@@ -63,6 +63,19 @@ npm run qa:visual -- <label>              # writes reports/visual/<label>/ (need
 npm run dev                  # local server via wrangler
 ```
 
+## GitHub from agent sessions
+
+GitHub's GraphQL API is blocked from Claude Code sessions, so `gh pr create`, `gh pr comment`, `gh pr view` and `gh issue create` fail there. Use the REST API through `gh api`:
+
+```
+gh api repos/versluys/rome/pulls -f title='...' -f head='agent/sim/12-melee' -f base=main -F body=@pr.md
+gh api repos/versluys/rome/issues/<n>/comments -F body=@comment.md
+gh api repos/versluys/rome/issues -f title='...' -F body=@issue.md -f 'labels[]=agent:sim'
+gh api repos/versluys/rome/pulls/<n>/merge -X PUT -f merge_method=squash     # Lead only, gate green
+```
+
+The workflows in `.github/workflows/` run on GitHub's runners, where `gh pr` commands work normally.
+
 ## Writing style
 
 Plain sentences. No em-dashes. Explain any named concept or tool the first time it appears in an issue or PR.
