@@ -1,0 +1,20 @@
+{
+  "name": "rome",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test \"tests/**/*.test.js\"",
+    "qa:balance": "node scripts/qa/balance.mjs",
+    "qa:visual": "node scripts/qa/visual.mjs",
+    "dev": "npm run build && npx wrangler dev"
+  },
+  "dependencies": {
+    "babylonjs": "7.54.3"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "playwright": "^1.65.2",
+    "wrangler": "^4.171.0"
+  }
+}

@@ -1,0 +1,722 @@
+// Battle simulation. No rendering, no DOM. Owned by the Sim agent.
+// Every random roll goes through rnd(), which is seeded in init({ seed }).
+import { mulberry32, randomSeed } from './rng.js';
+
+export const SIM = (() => {
+  const DT = 1 / 30, G = 9.81, HALF = 320, CELL = 3;
+
+  function H(x, z) {
+    return 5.5 * Math.sin(x * 0.011 + 0.6) * Math.cos(z * 0.009)
+      + 2.6 * Math.sin(x * 0.027 + 1.7) * Math.sin(z * 0.023 + 0.4)
+      + 1.2 * Math.cos(x * 0.05 + z * 0.04)
+      + 7 * Math.exp(-((x - 110) ** 2 + (z - 40) ** 2) / 4000)
+      + 5 * Math.exp(-((x + 140) ** 2 + (z + 20) ** 2) / 5000);
+  }
+
+  // dsk = defence skill, arm = armour, shd = shield, chg = charge bonus, mor = base morale, reach = strike distance (m)
+  const TYPES = {
+    heavy:   { key: 'heavy', label: 'Heavy Infantry', cls: 'inf', men: 80, files: 20, sp: 1.15, rk: 1.35, walk: 2.1, run: 4.3, atk: 10, dsk: 6, arm: 6, shd: 4, chg: 5, mor: 13, val: 1.25, rad: 0.4, reach: 1.15, special: 'testudo' },
+    warband: { key: 'warband', label: 'Warband', cls: 'inf', men: 110, files: 26, sp: 1.1, rk: 1.3, walk: 2.3, run: 4.8, atk: 12, dsk: 4, arm: 2, shd: 3, chg: 10, mor: 11, val: 1.0, rad: 0.4, reach: 1.15, special: 'wall' },
+    archer:  { key: 'archer', label: 'Archers', cls: 'archer', men: 60, files: 20, sp: 1.5, rk: 1.7, walk: 2.1, run: 4.3, atk: 3, dsk: 2, arm: 1, shd: 0, chg: 1, mor: 8, val: 0.7, rad: 0.4, reach: 1.15,
+      mis: { atk: 6, ap: false, range: 150, ammo: 30, reload: 5.2, hs: 38, kind: 0 } },
+    skirm:   { key: 'skirm', label: 'Skirmishers', cls: 'skirm', men: 40, files: 20, sp: 2.3, rk: 2.6, walk: 2.5, run: 5.4, atk: 4, dsk: 2, arm: 1, shd: 2, chg: 2, mor: 8, val: 0.6, rad: 0.4, reach: 1.15,
+      mis: { atk: 10, ap: true, range: 55, ammo: 6, reload: 3.5, hs: 20, kind: 1 } },
+    captain: { key: 'captain', label: 'Captain and Guard', cls: 'cap', mounted: true, men: 16, files: 8, sp: 2.4, rk: 3.2, walk: 3.0, run: 8.5, atk: 12, dsk: 6, arm: 7, shd: 3, chg: 14, mor: 16, val: 3, rad: 0.95, reach: 1.9 },
+  };
+
+  const ARMIES = [
+    { name: 'River Republic', captain: 'Legate Cassian', units: [
+      { t: 'captain', n: 'Legate Cassian', x: 0, z: -168 },
+      { t: 'skirm', n: 'Javelins I', x: -78, z: -80 }, { t: 'skirm', n: 'Javelins II', x: 78, z: -80 },
+      { t: 'heavy', n: 'Legion I', x: -52, z: -110 }, { t: 'heavy', n: 'Legion II', x: 0, z: -110 }, { t: 'heavy', n: 'Legion III', x: 52, z: -110 },
+      { t: 'archer', n: 'Bowmen I', x: -34, z: -140 }, { t: 'archer', n: 'Bowmen II', x: 34, z: -140 } ] },
+    { name: 'Highland Clans', captain: 'Chief Brannoc', units: [
+      { t: 'captain', n: 'Chief Brannoc', x: 0, z: 168 },
+      { t: 'skirm', n: 'Clan Javelins I', x: -80, z: 80 }, { t: 'skirm', n: 'Clan Javelins II', x: 80, z: 80 },
+      { t: 'warband', n: 'Bear Warband', x: -62, z: 110 }, { t: 'warband', n: 'Wolf Warband', x: 0, z: 110 }, { t: 'warband', n: 'Elk Warband', x: 62, z: 110 },
+      { t: 'archer', n: 'Clan Archers I', x: -36, z: 140 }, { t: 'archer', n: 'Clan Archers II', x: 36, z: 140 } ] },
+  ];
+
+  let S = null;
+  let rnd = mulberry32(randomSeed());
+  function gauss() { let u = 0; while (!u) u = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rnd()); }
+  function angDiff(a, b) { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; }
+  function turn(a, t, m) { const d = angDiff(a, t); return a + Math.max(-m, Math.min(m, d)); }
+  const clampXY = v => Math.max(-HALF + 30, Math.min(HALF - 30, v));
+
+  // ---------- spatial grid ----------
+  const gkey = (ix, iz) => (ix + 2000) * 8192 + (iz + 2000);
+  function buildGrid() {
+    S.grid.clear();
+    for (const s of S.soldiers) {
+      if (!s.alive) continue;
+      const k = gkey(Math.floor(s.x / CELL), Math.floor(s.z / CELL));
+      let a = S.grid.get(k); if (!a) { a = []; S.grid.set(k, a); } a.push(s);
+    }
+  }
+  function query(x, z, r, fn) {
+    const x0 = Math.floor((x - r) / CELL), x1 = Math.floor((x + r) / CELL);
+    const z0 = Math.floor((z - r) / CELL), z1 = Math.floor((z + r) / CELL);
+    for (let ix = x0; ix <= x1; ix++) for (let iz = z0; iz <= z1; iz++) {
+      const a = S.grid.get(gkey(ix, iz)); if (a) for (let i = 0; i < a.length; i++) fn(a[i]);
+    }
+  }
+  function nearestEnemy(s, r, wantRout) { // wantRout: false = only fighting enemies, true = only routing enemies
+    let best = null, bd = r * r;
+    query(s.x, s.z, r, o => {
+      if (o.side === s.side || !o.alive || (o.state === 'rout') !== wantRout) return;
+      const dx = o.x - s.x, dz = o.z - s.z, d = dx * dx + dz * dz;
+      if (d < bd) { bd = d; best = o; }
+    });
+    return best;
+  }
+  function nearestOf(u, x, z) {
+    let best = null, bd = 1e12;
+    for (const o of u.soldiers) { if (!o.alive) continue; const d = (o.x - x) ** 2 + (o.z - z) ** 2; if (d < bd) { bd = d; best = o; } }
+    return best;
+  }
+  function randomAlive(u) {
+    for (let i = 0; i < 12; i++) { const o = u.soldiers[(rnd() * u.soldiers.length) | 0]; if (o.alive) return o; }
+    return nearestOf(u, u.mx, u.mz);
+  }
+
+  // ---------- formations ----------
+  const active = u => u.state !== 'destroyed' && u.state !== 'gone';
+  const ready = u => u.state === 'ready';
+  const udist = (a, b) => Math.hypot(a.mx - b.mx, a.mz - b.mz);
+  function unitAmmo(u) { let a = 0; for (const s of u.soldiers) if (s.alive) a += s.ammo; return a; }
+
+  function formMods(u) {
+    const f = { sp: 1, rk: 1, speed: 1, run: true, atk: 0, def: 0, mAll: 0, mFront: 0, chg: 1, mor: 0 };
+    if (u.form === 'testudo') Object.assign(f, { sp: 0.78, rk: 0.8, speed: 0.45, run: false, atk: -4, def: 1, mAll: 6, mFront: 4, chg: 0, mor: 1 });
+    else if (u.form === 'wall') Object.assign(f, { sp: 0.85, rk: 0.9, speed: 0.6, run: false, def: 3, chg: 0, mor: 1 });
+    else if (u.loose) { f.sp = 1.75; f.rk = 1.35; f.def = -2; }
+    return f;
+  }
+  function refreshForm(u, full) { u.F = formMods(u); if (!u.F.run) u.running = false; assignSlots(u, full); }
+
+  function assignSlots(u, full) {
+    const al = u.soldiers.filter(s => s.alive && s.state !== 'rout');
+    const n = al.length; u.formN = n; u.dirty = false;
+    if (!n) return;
+    const F = Math.max(1, Math.min(u.files, n));
+    if (full || F !== u.curFiles || al.some(s => s.file < 0 || s.file >= F)) {
+      al.sort((a, b) => (a.rank - b.rank) || (a.file - b.file));
+      al.forEach((s, i) => { s.rank = Math.floor(i / F); s.file = i % F; });
+    } else {
+      const cols = Array.from({ length: F }, () => []);
+      for (const s of al) cols[s.file].push(s);
+      for (const c of cols) { c.sort((a, b) => a.rank - b.rank); c.forEach((s, i) => { s.rank = i; }); }
+      for (let g = 0; g < n; g++) { // keep files even: rear man of the deepest file moves to the shallowest
+        let mi = 0, ma = 0;
+        for (let i = 0; i < F; i++) { if (cols[i].length < cols[mi].length) mi = i; if (cols[i].length > cols[ma].length) ma = i; }
+        if (cols[ma].length - cols[mi].length <= 1) break;
+        const s = cols[ma].pop(); s.file = mi; s.rank = cols[mi].length; cols[mi].push(s);
+      }
+    }
+    u.curFiles = F;
+    u.depth = 1; for (const s of al) u.depth = Math.max(u.depth, s.rank + 1);
+    for (const s of al) s.edge = s.file <= 1 || s.file >= F - 2;
+  }
+  function slotPos(u, s) {
+    const sp = u.T.sp * u.F.sp, rk = u.T.rk * u.F.rk;
+    const lx = (s.file - (u.curFiles - 1) / 2) * sp, lz = -(s.rank - (u.depth - 1) / 2) * rk;
+    const ca = Math.cos(u.a), sa = Math.sin(u.a);
+    return [u.cx + lx * ca + lz * sa, u.cz - lx * sa + lz * ca];
+  }
+  const unitWidth = u => Math.min(u.files, Math.max(1, u.n)) * u.T.sp * u.F.sp;
+  const halfDepth = u => (u.depth - 1) / 2 * u.T.rk * u.F.rk;
+
+  function makeUnit(side, d) {
+    const T = TYPES[d.t], a = side === 0 ? 0 : Math.PI;
+    const u = { id: S.units.length, side, T, name: d.n, cx: d.x, cz: d.z, mx: d.x, mz: d.z, a, ta: a,
+      order: { kind: 'hold' }, running: false, runToggle: false, fireAtWill: true, skirmish: T.cls === 'skirm',
+      guard: false, loose: T.cls === 'skirm', form: 'normal', files: T.files, curFiles: T.files, depth: 1, group: 0,
+      state: 'ready', mlabel: 'Steady', morale: T.mor, start: T.men, n: T.men, killed: 0, fled: 0, kills: 0,
+      recent: 0, recentK: 0, fire: 0, flank: 0, rallyBonus: 0, capShock: 0, inspired: false, routT: 0, rallies: 0,
+      engaged: false, noFightT: 0, fightN: 0, contactN: 0, pFightN: 0, pContactN: 0, ptx: 0, ptz: 0, tgx: 0, tgz: 0, idleT: 0, lastContact: -99, charged: false,
+      pursueT: 0, moving: false, soldiers: [], homeX: d.x, homeZ: d.z, formN: T.men, dirty: false, lag: 0, lagSum: 0, lagN: 0,
+      skT: rnd() * 0.4, fireTarget: null, lineSet: false };
+    u.F = formMods(u);
+    for (let i = 0; i < T.men; i++) {
+      const s = { u, side, alive: true, fled: false, state: 'form', x: 0, z: 0, vx: 0, vz: 0, a, file: -1, rank: i, edge: false,
+        target: null, cd: rnd(), chk: rnd() * 0.3, chg: 0, chasing: false, wrap: false, mcd: rnd() * 2.5,
+        ammo: T.mis ? T.mis.ammo : 0, lunge: 0, phase: rnd() * 6.28, fleeX: 0, dieT: 0, dieDir: 1,
+        hp: 1, isCap: false, rad: T.rad };
+      u.soldiers.push(s); S.soldiers.push(s);
+    }
+    if (T.cls === 'cap') { const c = u.soldiers[0]; c.isCap = true; c.hp = 4; u.capSoldier = c; S.captain[side] = u; }
+    assignSlots(u, true);
+    for (const s of u.soldiers) { const p = slotPos(u, s); s.x = p[0] + gauss() * 0.15; s.z = p[1] + gauss() * 0.15; }
+    S.units.push(u);
+    return u;
+  }
+
+  function init(opts = {}) {
+    const seed = opts.seed ?? randomSeed();
+    rnd = mulberry32(seed);
+    S = { seed, t: 0, started: false, units: [], soldiers: [], proj: [], newStuck: [], dead: [], events: [], grid: new Map(),
+      over: false, winner: -1, lostT: 0, mT: 0, aT: 0, str: [1, 1], captain: [null, null], capDead: [false, false], rallyCd: [0, 0],
+      ai: [{ engage: false, engageT: 0 }, { engage: false, engageT: 0 }], aiSides: [false, true], kMelee: 0.15, kMissile: 0.4, groupSeq: 0 };
+    ARMIES.forEach((A, side) => A.units.forEach(d => makeUnit(side, d)));
+    computeStrength();
+    return S;
+  }
+
+  function computeStrength() {
+    S.str = [0, 0];
+    for (const u of S.units) if (ready(u)) S.str[u.side] += u.n * u.T.val;
+  }
+  function event(side, text, kind) { S.events.push({ side, text, t: S.t, kind: kind || '' }); }
+
+  // ---------- orders ----------
+  function halt(u) { u.order = { kind: 'hold' }; u.cx = u.mx; u.cz = u.mz; u.running = u.runToggle && u.F.run; u.pursueT = 0; u.moving = false; u.charged = false; }
+  function disengage(u) { for (const s of u.soldiers) if (s.alive && s.state === 'fight') { s.state = 'form'; s.target = null; s.chasing = false; } u.engaged = false; }
+  function moveTo(u, x, z, fa, run, extra) {
+    if (!ready(u)) return;
+    const dis = u.engaged ? S.t + 4 : 0;
+    if (u.engaged) disengage(u);
+    u.order = Object.assign({ kind: 'move', x: clampXY(x), z: clampXY(z), fa, disengage: dis }, extra || {});
+    u.cx = u.mx; u.cz = u.mz; u.pursueT = 0; u.charged = false;
+    u.running = (!!run || u.runToggle) && u.F.run;
+    if (fa !== undefined) u.ta = fa;
+  }
+  function orderMove(us, x, z, run, auto) {
+    us = us.filter(ready); if (!us.length) return;
+    let gx = 0, gz = 0; for (const u of us) { gx += u.mx; gz += u.mz; } gx /= us.length; gz /= us.length;
+    const far = Math.hypot(x - gx, z - gz) > 4, fa = far ? Math.atan2(x - gx, z - gz) : undefined;
+    const grp = us.length > 1 && us.every(u => u.group && u.group === us[0].group);
+    let maxSp;
+    if (grp) maxSp = Math.min(...us.map(u => ((run || u.runToggle) && u.F.run ? u.T.run : u.T.walk) * u.F.speed));
+    for (const u of us) moveTo(u, us.length > 1 ? x + (u.mx - gx) : x, us.length > 1 ? z + (u.mz - gz) : z, fa, run, { auto: !!auto, maxSp });
+  }
+  function orderAttack(us, target) {
+    if (!target || !active(target)) return;
+    for (const u of us) { if (!ready(u) || u.side === target.side) continue; u.order = { kind: 'attack', target }; u.pursueT = 0; u.charged = false; }
+  }
+  function orderHalt(us) { for (const u of us) if (ready(u)) halt(u); }
+  function setRun(us, v) { for (const u of us) { u.runToggle = v; if (u.order.kind !== 'attack') u.running = v && u.F.run; } }
+  function setFire(us, v) { for (const u of us) if (u.T.mis) u.fireAtWill = v; }
+  function setSkirm(us, v) { for (const u of us) if (u.T.mis) u.skirmish = v; }
+  function setGuard(us, v) { for (const u of us) u.guard = v; }
+  function setLoose(us, v) { for (const u of us) { if (u.form !== 'normal') u.form = 'normal'; u.loose = v; refreshForm(u, false); } }
+  function setSpecial(us, v) { // testudo / shield wall
+    for (const u of us) { if (!u.T.special) continue; u.form = v ? u.T.special : 'normal'; if (v) u.loose = false; refreshForm(u, false); }
+  }
+  function setWidth(us, delta) {
+    for (const u of us) { const nf = Math.max(4, Math.min(Math.max(4, u.n), (u.curFiles || u.files) + delta)); if (nf !== u.files) { u.files = nf; assignSlots(u, true); } }
+  }
+  function turnUnits(us, da) {
+    for (const u of us) { if (!ready(u)) continue; u.ta += da; if (u.order.kind === 'move' && u.order.fa !== undefined) u.order.fa += da; }
+  }
+  function setGroup(us) {
+    us = us.filter(active);
+    const same = us.length && us[0].group && us.every(u => u.group === us[0].group);
+    if (same) { const g = us[0].group; for (const u of S.units) if (u.group === g) u.group = 0; return 0; }
+    if (us.length < 2) return 0;
+    const g = ++S.groupSeq; for (const u of us) u.group = g; return g;
+  }
+  function applyPreset(us, kind) {
+    us = us.filter(ready); if (us.length < 2) return;
+    let gx = 0, gz = 0; for (const u of us) { gx += u.mx; gz += u.mz; } gx /= us.length; gz /= us.length;
+    let ex = 0, ez = 0, en = 0; for (const o of S.units) if (o.side !== us[0].side && ready(o)) { ex += o.mx; ez += o.mz; en++; }
+    const fa = en ? Math.atan2(ex / en - gx, ez / en - gz) : us[0].a;
+    const fw = [Math.sin(fa), Math.cos(fa)], rt = [Math.cos(fa), -Math.sin(fa)];
+    const by = c => us.filter(u => u.T.cls === c);
+    const inf = by('inf'), arc = by('archer'), sk = by('skirm'), cap = by('cap');
+    let rows;
+    if (kind === 'double') { const k = Math.ceil(inf.length / 2); rows = [[sk, 28], [inf.slice(0, k), 0], [inf.slice(k), -22], [arc, -46], [cap, -68]]; }
+    else if (kind === 'missiles') rows = [[sk, 46], [arc, 22], [inf, -6], [cap, -36]];
+    else rows = [[sk, 28], [inf, 0], [arc, -30], [cap, -55]];
+    for (const [list, off] of rows) {
+      if (!list.length) continue;
+      const gap = list[0].T.cls === 'skirm' ? 22 : 6;
+      const W = list.reduce((a, u) => a + unitWidth(u), 0) + gap * (list.length - 1);
+      let c = -W / 2;
+      for (const u of list) {
+        const w = unitWidth(u), lx = c + w / 2; c += w + gap;
+        moveTo(u, gx + rt[0] * lx + fw[0] * off, gz + rt[1] * lx + fw[1] * off, fa, false);
+      }
+    }
+  }
+  function captainRally(side) {
+    const cu = S.captain[side];
+    if (!cu || !ready(cu) || S.capDead[side] || S.rallyCd[side] > 0) return 0;
+    const c = cu.capSoldier; let k = 0;
+    for (const u of S.units) {
+      if (u.side !== side || u.state !== 'routing' || u.n / u.start < 0.25) continue;
+      if (Math.hypot(u.mx - c.x, u.mz - c.z) < 90) { rally(u, true); k++; }
+    }
+    S.rallyCd[side] = 50;
+    event(side, k ? `${cu.name} rallies ${k} unit${k > 1 ? 's' : ''}!` : `${cu.name} calls the rally, but no routing units are near`, 'cap');
+    return k;
+  }
+
+  // ---------- unit logic ----------
+  function moveAnchor(u, x, z, dt, attack) {
+    const dx = x - u.cx, dz = z - u.cz, d = Math.hypot(dx, dz);
+    if (d < 0.4) {
+      u.moving = false;
+      if (u.order.kind === 'move') { u.order = { kind: 'hold' }; u.running = u.runToggle && u.F.run; }
+      return;
+    }
+    let sp = (u.running && u.F.run ? u.T.run : u.T.walk) * u.F.speed;
+    if (u.order.maxSp) sp = Math.min(sp, u.order.maxSp);
+    if (u.lag > 3) sp *= 0.6; if (u.lag > 6) sp *= 0.4;
+    const st = Math.min(d, sp * dt);
+    u.cx += dx / d * st; u.cz += dz / d * st; u.moving = true;
+    if (!attack && d > 3 && u.order.fa === undefined) u.ta = Math.atan2(dx, dz);
+  }
+
+  function autoTarget(u) {
+    let best = null, bd = u.T.mis.range;
+    for (const o of S.units) {
+      if (o.side === u.side || !ready(o) || o.engaged) continue;
+      const d = udist(u, o); if (d < bd) { bd = d; best = o; }
+    }
+    return best;
+  }
+
+  function evade(u) {
+    let threat = null, td = u.T.cls === 'skirm' ? 38 : 42;
+    for (const o of S.units) {
+      if (o.side === u.side || !ready(o) || o.T.mis) continue;
+      const ns = nearestOf(o, u.mx, u.mz); if (!ns) continue;
+      const d = Math.hypot(ns.x - u.mx, ns.z - u.mz);
+      if (d < td) { td = d; threat = o; }
+    }
+    if (!threat) return;
+    const dx = u.mx - threat.mx, dz = u.mz - threat.mz, d = Math.hypot(dx, dz) || 1;
+    moveTo(u, u.mx + dx / d * 45, u.mz + dz / d * 45, undefined, true, { auto: true });
+  }
+
+  function press(u, dt, speed) {
+    // engaged but few men actually in contact: close the gap toward the men we are fighting
+    if (u.pFightN > 0 && u.pContactN < Math.max(2, u.pFightN * 0.4)) {
+      const dx = u.ptx - u.cx, dz = u.ptz - u.cz, d = Math.hypot(dx, dz);
+      const keep = halfDepth(u) + u.T.reach * 0.6;
+      if (d > keep) { const st = Math.min(d - keep, speed * dt); u.cx += dx / d * st; u.cz += dz / d * st; }
+    }
+  }
+  function unitStep(u, dt) {
+    const T = u.T;
+    u.fireTarget = null;
+    if (u.state !== 'ready') { if (u.state === 'routing') u.routT += dt; return; }
+    if (u.pFightN > 0) { u.engaged = true; u.noFightT = 0; } else { u.noFightT += dt; if (u.noFightT > 1) { u.engaged = false; if (u.noFightT > 3) u.charged = false; } }
+
+    u.skT -= dt;
+    if (u.skT <= 0) { u.skT = 0.4; if (T.mis && u.skirmish && !u.engaged && unitAmmo(u) > 0) evade(u); }
+
+    const o = u.order;
+    if (o.kind === 'move') {
+      if (u.engaged && !(o.disengage && S.t < o.disengage)) halt(u);
+      else moveAnchor(u, o.x, o.z, dt, false);
+    } else if (o.kind === 'attack') {
+      const tg = o.target;
+      let drop = !active(tg);
+      if (!drop && tg.state === 'routing') { u.pursueT += dt; if (u.pursueT > (T.mis || u.guard ? 0 : 6)) drop = true; }
+      if (drop) halt(u);
+      else {
+        if (tg.state !== 'routing') u.pursueT = 0;
+        const useMissile = T.mis && !u.engaged && unitAmmo(u) > 0;
+        if (useMissile) {
+          const d = udist(u, tg), R = T.mis.range;
+          if (d > R * 0.92) { const k = (d - R * 0.82) / d; moveAnchor(u, u.cx + (tg.mx - u.cx) * k, u.cz + (tg.mz - u.cz) * k, dt, true); }
+          else u.moving = false;
+          u.ta = Math.atan2(tg.mx - u.mx, tg.mz - u.mz);
+          if (!u.moving) u.fireTarget = tg;
+        } else {
+          const ns = nearestOf(tg, u.cx, u.cz);
+          if (ns) {
+            const dx = ns.x - u.cx, dz = ns.z - u.cz, dd = Math.hypot(dx, dz) || 1;
+            if (u.pContactN < 2) {
+              // close in: stop the anchor so the front rank meets the enemy
+              const stand = halfDepth(u) + T.reach * 0.6;
+              u.ta = Math.atan2(dx, dz);
+              if (dd < 45 && u.F.run) u.running = true;
+              moveAnchor(u, ns.x - dx / dd * stand, ns.z - dz / dd * stand, dt, true);
+              if (dd - halfDepth(u) < 12 && u.running && !u.charged && u.F.chg > 0) {
+                u.charged = true; for (const s of u.soldiers) if (s.alive && s.state !== 'rout') s.chg = 2.5;
+              }
+            } else {
+              // pressing: creep forward only while few men are in contact
+              u.moving = false;
+              if (u.pContactN < u.curFiles * 0.5) { const st = Math.min(dd, 0.35 * dt); u.cx += dx / dd * st; u.cz += dz / dd * st; }
+              press(u, dt, 0.6);
+            }
+          }
+        }
+      }
+    } else {
+      u.moving = false;
+      if (u.engaged) press(u, dt, u.guard ? 0.3 : 0.6);
+      if (T.mis && u.fireAtWill && !u.engaged && unitAmmo(u) > 0) {
+        const tg = autoTarget(u);
+        if (tg) { u.ta = Math.atan2(tg.mx - u.mx, tg.mz - u.mz); u.fireTarget = tg; }
+      }
+    }
+    u.a = turn(u.a, u.ta, dt * (T.mounted ? 1.6 : 0.9) * (u.form === 'testudo' ? 0.5 : 1));
+  }
+
+  // ---------- soldier logic ----------
+  function kill(e, by) {
+    if (--e.hp > 0) return;
+    e.alive = false; e.dieT = S.t; e.dieDir = rnd() < 0.5 ? 1 : -1;
+    const u = e.u; u.n--; u.killed++; u.recent += 1; u.dirty = true;
+    if (by) { by.kills++; by.recentK += 1; }
+    S.dead.push(e);
+    if (e.isCap && !S.capDead[e.side]) {
+      S.capDead[e.side] = true;
+      for (const o of S.units) if (o.side === e.side) o.capShock = 6;
+      event(e.side, `${u.name} has fallen!`, 'cap');
+    }
+  }
+
+  function strike(s, e) {
+    const u = s.u, T = u.T, E = e.u.T, Fa = u.F, Fd = e.u.F;
+    let atk = T.atk + Fa.atk + (s.chg > 0 ? T.chg * Fa.chg : 0);
+    atk += Math.max(-2, Math.min(2, (H(s.x, s.z) - H(e.x, e.z)) * 0.5));
+    const dx = s.x - e.x, dz = s.z - e.z, d = Math.hypot(dx, dz) || 1;
+    const dotS = (dx * Math.sin(e.a) + dz * Math.cos(e.a)) / d;      // vs the soldier's own facing (shield)
+    const dotU = (dx * Math.sin(e.u.a) + dz * Math.cos(e.u.a)) / d;  // vs the unit's facing (flank/rear)
+    let def;
+    if (e.state === 'rout') def = E.arm * 0.5;
+    else {
+      def = E.dsk + E.arm + Fd.def + (dotS > 0.2 ? E.shd : 0);
+      if (dotU < -0.4) { def -= E.dsk * 0.7; e.u.flank += 1.5; } else if (dotU < 0.2) e.u.flank += 0.5;
+    }
+    const p = Math.max(0.05, Math.min(0.92, 0.5 + (atk - def) * 0.035)) * S.kMelee;
+    if (s.chg > 0) {
+      const kb = T.mounted ? 3 : 1.6; e.vx -= dx / d * kb; e.vz -= dz / d * kb; s.chg = 0;
+      if (T.mounted && e.state !== 'rout') e.u.flank += 1;
+    }
+    u.lastContact = S.t; e.u.lastContact = S.t;
+    if (rnd() < p) kill(e, u);
+  }
+
+  function shoot(s, tg) {
+    const M = s.u.T.mis, t0 = randomAlive(tg); if (!t0) return;
+    const d = Math.hypot(t0.x - s.x, t0.z - s.z);
+    if (d > M.range * 1.05) return;
+    s.ammo--;
+    const spread = M.kind === 0 ? 0.9 + d * 0.028 : 0.5 + d * 0.022;
+    const lead = d / M.hs * 0.6;
+    const ax = t0.x + t0.vx * lead + gauss() * spread, az = t0.z + t0.vz * lead + gauss() * spread;
+    const sy = H(s.x, s.z) + 1.5, ty = H(ax, az) + 0.3;
+    const dx = ax - s.x, dz = az - s.z, dh = Math.hypot(dx, dz) || 1, tf = dh / M.hs;
+    const vy = (ty - sy + 0.5 * G * tf * tf) / tf;
+    S.proj.push({ x: s.x, y: sy, z: s.z, vx: dx / tf, vy, vz: dz / tf, kind: M.kind, u: s.u, atk: M.atk, ap: M.ap, tested: false, life: tf + 2 });
+    s.a = Math.atan2(dx, dz);
+  }
+
+  function soldierStep(s, dt) {
+    const u = s.u, T = u.T;
+    let dvx = 0, dvz = 0, faceA = null;
+    s.lunge = Math.max(0, s.lunge - dt * 2.5);
+    if (s.chg > 0) s.chg -= dt;
+
+    if (s.state === 'rout') {
+      const tz = s.side === 0 ? -HALF - 20 : HALF + 20;
+      const dx = s.fleeX - s.x, dz = tz - s.z, d = Math.hypot(dx, dz) || 1, sp = T.run * 0.92;
+      dvx = dx / d * sp; dvz = dz / d * sp; faceA = Math.atan2(dvx, dvz);
+      if (Math.abs(s.z) > HALF) { s.alive = false; s.fled = true; u.n--; u.fled++; S.dead.push(s); return; }
+    } else {
+      // --- who is in reach? ---
+      s.chk -= dt;
+      const dis = u.order.disengage && S.t < u.order.disengage;
+      if (s.chk <= 0) {
+        s.chk = 0.2 + rnd() * 0.15;
+        s.wrap = false; s.chasing = false;
+        let e = null;
+        if (!dis) {
+          const reach = s.chg > 0 ? 6 : (u.guard ? 1.9 : 2.5) + (T.mounted ? 0.8 : 0);
+          e = nearestEnemy(s, reach, false);
+          if (!e && !u.guard && s.edge && u.engaged) { e = nearestEnemy(s, 9, false); if (e) s.wrap = true; }
+          if (!e && !u.guard && S.t - u.lastContact < 7) { e = nearestEnemy(s, T.mounted ? 25 : 12, true); if (e) s.chasing = true; }
+        }
+        if (e) { s.target = e; s.state = 'fight'; }
+        else { s.state = 'form'; s.target = null; }
+      }
+      const p = slotPos(u, s);
+      if (s.state === 'fight' && s.target && s.target.alive) {
+        const e = s.target, dx = e.x - s.x, dz = e.z - s.z, d = Math.hypot(dx, dz) || 0.01;
+        const want = Math.atan2(dx, dz);
+        // men turn quickly within their front arc, slowly to face an attack from flank or rear
+        faceA = Math.abs(angDiff(u.a, want)) < 1.75 || s.chasing ? want : null;
+        if (faceA === null) s.a = turn(s.a, want, dt * 0.7);
+        const leash = s.chasing ? 60 : s.wrap ? 7 : s.chg > 0 ? 5 : (u.guard ? 1.1 : 1.8);
+        const stand = T.reach * 0.82;
+        let gx = e.x - dx / d * stand, gz = e.z - dz / d * stand;
+        const lx = gx - p[0], lz = gz - p[1], ld = Math.hypot(lx, lz);
+        if (ld > leash) { gx = p[0] + lx / ld * leash; gz = p[1] + lz / ld * leash; }
+        const mx = gx - s.x, mz = gz - s.z, md = Math.hypot(mx, mz);
+        if (md > 0.08) { const sp = Math.min((s.chg > 0 || s.chasing) ? T.run : T.walk * 1.25, md * 3); dvx = mx / md * sp; dvz = mz / md * sp; }
+        if (d <= T.reach) {
+          u.contactN++;
+          s.cd -= dt;
+          if (s.cd <= 0) { strike(s, e); s.cd = 1.2 + rnd() * 0.9; s.lunge = 1; }
+        }
+        u.fightN++; u.tgx += e.x; u.tgz += e.z;
+      } else {
+        s.state = 'form'; s.target = null;
+        const dx = p[0] - s.x, dz = p[1] - s.z, d = Math.hypot(dx, dz);
+        u.lagSum += d; u.lagN++;
+        const base = (u.moving ? (u.running ? T.run : T.walk) : T.walk) * u.F.speed;
+        if (d > 0.08) { const sp = Math.min(Math.max(base * 1.35, T.walk * 0.6), d * 2.2 + (u.moving ? base * 0.6 : 0)); dvx = dx / d * sp; dvz = dz / d * sp; }
+        faceA = (d > 1.2 && Math.hypot(dvx, dvz) > 0.6) ? Math.atan2(dvx, dvz) : u.a;
+        if (u.fireTarget && s.ammo > 0) {
+          s.mcd -= dt;
+          if (s.mcd <= 0 && d < 3) { shoot(s, u.fireTarget); s.mcd = T.mis.reload * (0.75 + rnd() * 0.5); faceA = s.a; }
+        }
+      }
+    }
+
+    const k = Math.min(1, dt * 7);
+    s.vx += (dvx - s.vx) * k; s.vz += (dvz - s.vz) * k;
+    s.x += s.vx * dt; s.z += s.vz * dt;
+    if (s.state !== 'rout') { s.x = Math.max(-HALF + 2, Math.min(HALF - 2, s.x)); s.z = Math.max(-HALF + 2, Math.min(HALF - 2, s.z)); }
+    if (faceA !== null) s.a = turn(s.a, faceA, dt * 5);
+  }
+
+  function separate() {
+    for (const s of S.soldiers) {
+      if (!s.alive) continue;
+      let px = 0, pz = 0;
+      const r0 = s.rad * 2 + 0.05;
+      query(s.x, s.z, r0 + 1, o => {
+        if (o === s || !o.alive) return;
+        const R = s.rad + o.rad, dx = s.x - o.x, dz = s.z - o.z, d2 = dx * dx + dz * dz;
+        if (d2 < R * R) {
+          if (d2 < 1e-6) { px += rnd() - 0.5; pz += rnd() - 0.5; }
+          else {
+            const d = Math.sqrt(d2), f = (R - d) / d * (o.rad > s.rad ? 1.4 : s.rad > o.rad ? 0.5 : 1);
+            px += dx * f; pz += dz * f;
+          }
+        }
+      });
+      s.x += px * 0.35; s.z += pz * 0.35;
+    }
+  }
+
+  function projStep(dt) {
+    for (let i = S.proj.length - 1; i >= 0; i--) {
+      const p = S.proj[i];
+      p.vy -= G * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.life -= dt;
+      const gy = H(p.x, p.z);
+      if (!p.tested && p.vy < 0 && p.y < gy + 1.8) {
+        p.tested = true;
+        let best = null, bd = 0;
+        query(p.x, p.z, 2, o => {
+          if (!o.alive) return;
+          const r = o.rad + (p.kind === 0 ? 0.1 : 0.2), d = (o.x - p.x) ** 2 + (o.z - p.z) ** 2;
+          if (d < r * r && (!best || d < bd)) { bd = d; best = o; }
+        });
+        if (best) {
+          const E = best.u.T, Fd = best.u.F, hv = Math.hypot(p.vx, p.vz) || 1;
+          const dot = (-p.vx * Math.sin(best.a) - p.vz * Math.cos(best.a)) / hv;
+          const front = dot > 0.2 && best.state !== 'rout';
+          const def = (p.ap ? E.arm * 0.5 : E.arm) + (front ? E.shd + Fd.mFront : 0) + (best.state !== 'rout' ? Fd.mAll : 0);
+          const pr = Math.max(0.04, Math.min(0.9, 0.55 + (p.atk - def) * 0.06)) * S.kMissile;
+          best.u.fire += 1;
+          if (rnd() < pr) { kill(best, p.u); S.proj.splice(i, 1); continue; }
+        }
+      }
+      if (p.y <= gy || p.life < 0) {
+        const hv = Math.hypot(p.vx, p.vz) || 1;
+        S.newStuck.push({ x: p.x, y: gy, z: p.z, yaw: Math.atan2(p.vx, p.vz), pitch: -Math.atan2(p.vy, hv), kind: p.kind });
+        S.proj.splice(i, 1);
+      }
+    }
+  }
+
+  // ---------- morale ----------
+  function nearestEnemyUnitDist(u) {
+    let bd = 1e9;
+    for (const o of S.units) if (o.side !== u.side && ready(o)) bd = Math.min(bd, udist(u, o));
+    return bd;
+  }
+  function rout(u) {
+    u.state = 'routing'; u.mlabel = 'Routing'; u.routT = 0; u.engaged = false; u.order = { kind: 'hold' };
+    for (const s of u.soldiers) if (s.alive) { s.state = 'rout'; s.target = null; s.fleeX = s.x * 0.7 + gauss() * 20; }
+    event(u.side, `${u.name} ${u.side === 0 ? 'is' : 'are'} routing!`);
+  }
+  function rally(u, byCaptain) {
+    u.state = 'ready'; u.rallies++; u.mlabel = 'Rallied'; u.rallyBonus = byCaptain ? 6 : 4; u.recent = 0; u.flank = 0; u.fire = 0;
+    u.cx = u.mx; u.cz = u.mz;
+    let best = null, bd = 1e9; for (const o of S.units) if (o.side !== u.side && ready(o)) { const d = udist(u, o); if (d < bd) { bd = d; best = o; } }
+    u.a = u.ta = best ? Math.atan2(best.mx - u.mx, best.mz - u.mz) : u.a;
+    for (const s of u.soldiers) if (s.alive) s.state = 'form';
+    assignSlots(u, true); halt(u);
+    if (!byCaptain) event(u.side, `${u.name} ${u.side === 0 ? 'has' : 'have'} rallied`);
+  }
+  function morale(u) {
+    if (!active(u)) return;
+    const T = u.T, frac = u.n / u.start;
+    let m = T.mor + u.rallyBonus + u.F.mor - u.capShock;
+    m -= (1 - frac) * 11;
+    m -= Math.min(5, u.recent * 0.15);
+    m -= Math.min(3, u.fire * 0.06);
+    m -= Math.min(4, u.flank * 0.2);
+    if (u.recentK > u.recent * 1.5 && u.recentK > 3) m += 1.5;
+    const cu = S.captain[u.side];
+    u.inspired = !!(cu && cu !== u && ready(cu) && !S.capDead[u.side] && Math.hypot(cu.capSoldier.x - u.mx, cu.capSoldier.z - u.mz) < 70);
+    if (u.inspired) m += 2;
+    let routNear = 0, steadyNear = 0;
+    for (const o of S.units) {
+      if (o === u || o.side !== u.side || !active(o)) continue;
+      const d = udist(u, o);
+      if (o.state === 'routing' && d < 60) routNear++; else if (o.state === 'ready' && d < 40) steadyNear++;
+    }
+    m -= Math.min(4.5, routNear * 1.5); m += Math.min(2, steadyNear);
+    if (!S.units.some(o => o !== u && o.side === u.side && ready(o))) m -= 6; // last unit on the field
+    const ratio = S.str[u.side] / Math.max(1, S.str[1 - u.side]);
+    if (ratio < 0.3) m -= 4; else if (ratio < 0.55) m -= 2; else if (ratio > 2) m += 1.5;
+    u.morale = m;
+    if (u.state === 'ready') {
+      if (m <= 0) rout(u);
+      else u.mlabel = m < 2.5 ? 'Wavering' : m > 9 ? 'Eager' : 'Steady';
+    } else if (u.state === 'routing') {
+      if (frac < 0.3) u.mlabel = 'Shattered';
+      else if (u.routT > 10 && u.rallies < 2 && nearestEnemyUnitDist(u) > 60 && rnd() < 0.12) rally(u);
+    }
+  }
+
+  // ---------- AI ----------
+  function aiThink(side) {
+    const me = S.units.filter(u => u.side === side && ready(u));
+    const foes = S.units.filter(u => u.side !== side && ready(u));
+    if (!foes.length || !me.length) return;
+    const A = S.ai[side], dir = side === 0 ? 1 : -1, t = S.t;
+    let minD = 1e9;
+    for (const u of me) if (u.T.cls === 'inf') for (const f of foes) minD = Math.min(minD, udist(u, f));
+    const archers = me.filter(u => u.T.cls === 'archer');
+    const ammo = archers.reduce((a, u) => a + unitAmmo(u), 0);
+    if (!A.engage && (t > 50 || minD < 75 || (archers.length && ammo === 0) || S.str[side] < S.str[1 - side] * 0.8)) { A.engage = true; A.engageT = t; }
+
+    // captain: rally first
+    const cu = S.captain[side];
+    if (cu && ready(cu) && !S.capDead[side] && S.rallyCd[side] <= 0) {
+      const c = cu.capSoldier;
+      if (S.units.some(u => u.side === side && u.state === 'routing' && u.n / u.start >= 0.25 && Math.hypot(u.mx - c.x, u.mz - c.z) < 90)) captainRally(side);
+    }
+
+    for (const u of me) {
+      if (u.order.kind === 'move' && u.order.auto) continue;
+      const T = u.T;
+      if (A.engage && u.idleT > 25 && T.cls !== 'cap') {
+        let near = null, nd = 1e9; for (const f of foes) { const d = udist(u, f); if (d < nd) { nd = d; near = f; } }
+        if (near) {
+          if (T.mis && unitAmmo(u) > 0) { const k = Math.max(0, (nd - T.mis.range * 0.6) / nd); moveTo(u, u.mx + (near.mx - u.mx) * k, u.mz + (near.mz - u.mz) * k, undefined, false); }
+          else orderAttack([u], near);
+          u.idleT = 0; continue;
+        }
+      }
+      if (T.cls === 'cap') {
+        const inf = me.filter(o => o.T.cls === 'inf');
+        if (u.n < 7) { if (u.order.kind !== 'move' && Math.hypot(u.mx - u.homeX, u.mz - u.homeZ) > 20) moveTo(u, u.homeX, u.homeZ, undefined, true); continue; }
+        if (u.engaged || (u.order.kind === 'attack' && ready(u.order.target))) continue;
+        if (A.engage && t - A.engageT > 25) {
+          // hit an enemy unit already locked in melee, preferably in the flank
+          const byD = list => list.sort((a, b) => udist(u, a) - udist(u, b))[0];
+          const busy = byD(foes.filter(f => f.engaged && f.T.cls !== 'cap'));
+          if (busy && udist(u, busy) < 220) { orderAttack([u], busy); continue; }
+          const soft = byD(foes.filter(f => f.T.mis || f.mlabel === 'Wavering'));
+          if (soft && udist(u, soft) < 160 && u.n >= 10) { orderAttack([u], soft); continue; }
+          if (!inf.length && u.n >= 8) { const any = byD(foes.slice()); if (any) { orderAttack([u], any); continue; } }
+        }
+        if (inf.length) {
+          let x = 0, z = 0; for (const o of inf) { x += o.mx; z += o.mz; } x /= inf.length; z /= inf.length;
+          const tx = x, tz = z - dir * 45;
+          if (Math.hypot(u.mx - tx, u.mz - tz) > 25 && u.order.kind !== 'move') moveTo(u, tx, tz, dir > 0 ? 0 : Math.PI, false);
+        }
+        continue;
+      }
+      if (T.cls === 'inf') {
+        if (!A.engage) {
+          if (T.special) { const want = u.fire > 2 ? T.special : 'normal'; if (u.form !== want) { u.form = want; refreshForm(u, false); } }
+          if (!u.lineSet && t > 6) { u.lineSet = true; moveTo(u, u.homeX, -dir * 70, dir > 0 ? 0 : Math.PI, false); }
+        } else {
+          if (u.form !== 'normal') { u.form = 'normal'; refreshForm(u, false); }
+          if (u.order.kind === 'attack' && ready(u.order.target)) continue;
+          if (u.engaged) continue;
+          let best = null, bs = 1e9;
+          for (const f of foes) {
+            let sc = udist(u, f); if (f.T.mis) sc *= 0.85; if (f.mlabel === 'Wavering') sc *= 0.8; if (f.T.cls === 'cap') sc *= 1.3;
+            const already = me.filter(m => m !== u && m.order.kind === 'attack' && m.order.target === f).length;
+            sc *= 1 + already * 0.35;
+            if (sc < bs) { bs = sc; best = f; }
+          }
+          if (best) orderAttack([u], best);
+        }
+      } else {
+        if (t < (T.cls === 'skirm' ? 2 : 5)) continue;
+        if (unitAmmo(u) <= 0) {
+          if (A.engage && !u.engaged && u.order.kind !== 'attack') {
+            const tg = foes.filter(f => f.T.mis).sort((a, b) => udist(u, a) - udist(u, b))[0];
+            if (tg && udist(u, tg) < 120) orderAttack([u], tg);
+          }
+          continue;
+        }
+        let near = null, nd = 1e9; for (const f of foes) { const d = udist(u, f); if (d < nd) { nd = d; near = f; } }
+        if (!near) continue;
+        const R = T.mis.range;
+        if (nd > R * 0.95) {
+          if (u.order.kind !== 'move') { const k = (nd - R * 0.8) / nd; moveTo(u, u.mx + (near.mx - u.mx) * k, u.mz + (near.mz - u.mz) * k, undefined, false); }
+        } else if (u.order.kind === 'move') halt(u);
+      }
+    }
+  }
+
+  function checkVictory() {
+    if (S.over) return;
+    const alive = [0, 1].map(sd => S.units.some(u => u.side === sd && ready(u)));
+    if (!alive[0] || !alive[1]) {
+      S.lostT++;
+      if (S.lostT >= 3) {
+        S.over = true; S.winner = alive[0] ? 0 : alive[1] ? 1 : -1;
+        event(S.winner, S.winner === 0 ? 'The enemy army is broken!' : 'Your army is broken!');
+      }
+    } else S.lostT = 0;
+  }
+
+  // ---------- main step ----------
+  function step(dt) {
+    if (!S.started) return;
+    S.t += dt;
+    S.rallyCd[0] = Math.max(0, S.rallyCd[0] - dt); S.rallyCd[1] = Math.max(0, S.rallyCd[1] - dt);
+    buildGrid();
+    S.mT -= dt;
+    if (S.mT <= 0) { S.mT = 0.5; computeStrength(); for (const u of S.units) morale(u); }
+    S.aT -= dt;
+    if (S.aT <= 0) { S.aT = 1; for (let sd = 0; sd < 2; sd++) if (S.aiSides[sd] && !S.over) aiThink(sd); checkVictory(); }
+    for (const u of S.units) { u.lagSum = 0; u.lagN = 0; if (active(u)) unitStep(u, dt); u.fightN = 0; u.contactN = 0; u.tgx = 0; u.tgz = 0; }
+    for (const s of S.soldiers) if (s.alive) soldierStep(s, dt);
+    separate();
+    projStep(dt);
+    for (const u of S.units) {
+      if (!active(u)) continue;
+      u.lag = u.lagN ? u.lagSum / u.lagN : 0;
+      u.pFightN = u.fightN; u.pContactN = u.contactN; if (u.fightN) { u.ptx = u.tgx / u.fightN; u.ptz = u.tgz / u.fightN; }
+      u.idleT = (u.state === 'ready' && u.order.kind === 'hold' && !u.engaged && !u.fireTarget) ? (u.idleT || 0) + dt : 0;
+      let sx = 0, sz = 0, c = 0;
+      for (const s of u.soldiers) if (s.alive) { sx += s.x; sz += s.z; c++; }
+      if (c) { u.mx = sx / c; u.mz = sz / c; }
+      if (u.n <= 0) {
+        u.state = u.fled > 0 ? 'gone' : 'destroyed'; u.mlabel = u.fled > 0 ? 'Fled' : 'Destroyed';
+        if (u.fled === 0) event(u.side, `${u.name} ${u.side === 0 ? 'has' : 'have'} been destroyed`);
+        continue;
+      }
+      const e7 = Math.exp(-dt / 7);
+      u.recent *= e7; u.recentK *= e7; u.fire *= Math.exp(-dt / 5); u.flank *= Math.exp(-dt / 6);
+      u.rallyBonus *= Math.exp(-dt / 20); u.capShock *= Math.exp(-dt / 90);
+      if (u.dirty && u.state === 'ready') assignSlots(u, false);
+    }
+  }
+
+  return {
+    DT, HALF, TYPES, ARMIES, H, init, step, orderMove, orderAttack, orderHalt, setRun, setFire, setSkirm,
+    setGuard, setLoose, setSpecial, setWidth, turnUnits, setGroup, applyPreset, captainRally, unitAmmo, active,
+    get S() { return S; },
+  };
+})();
+if (typeof module !== 'undefined') module.exports = SIM;

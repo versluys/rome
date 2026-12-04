@@ -1,0 +1,44 @@
+name: merge-gate
+
+# Labels each PR needs-eric or ci-only from the paths it touches (.github/merge-gate.json).
+# needs-eric PRs stay red until Eric adds the eric-approved label after playing the preview.
+# New commits remove eric-approved, so Eric re-checks what changed.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+jobs:
+  merge-gate:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR: ${{ github.event.pull_request.number }}
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Classify
+        id: cls
+        run: echo "class=$(node scripts/ci/gate.mjs)" >> "$GITHUB_OUTPUT"
+      - name: Apply label
+        run: |
+          C="${{ steps.cls.outputs.class }}"
+          OTHER=$([ "$C" = needs-eric ] && echo ci-only || echo needs-eric)
+          gh pr edit "$PR" --add-label "$C" --remove-label "$OTHER" || gh pr edit "$PR" --add-label "$C"
+      - name: Drop stale approval on new commits
+        if: github.event.action == 'synchronize'
+        run: gh pr edit "$PR" --remove-label eric-approved || true
+      - name: Check approval
+        run: |
+          C="${{ steps.cls.outputs.class }}"
+          if [ "$C" = ci-only ]; then echo "ci-only: no playtest needed."; exit 0; fi
+          LABELS=$(gh pr view "$PR" --json labels --jq '.labels[].name')
+          if echo "$LABELS" | grep -qx eric-approved; then echo "Eric approved."; exit 0; fi
+          echo "::error::This PR changes how the game plays or looks. Eric must play the preview and add the eric-approved label."
+          exit 1

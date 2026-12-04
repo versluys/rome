@@ -1,0 +1,9 @@
+{
+  "_comment": "Path classes for the merge gate. A PR touching any needsEric path, or any path in neither list, needs Eric's playtest approval (label eric-approved).",
+  "needsEric": ["src/sim/", "src/render/", "src/shared/", "src/campaign/", "assets/"],
+  "ciOnly": [
+    ".github/", ".claude/", "scripts/", "tests/", "docs/", "reports/", "playtest/", "lore/",
+    "pipeline/", "data/hex/", "src/ui/", "src/main.js",
+    "CLAUDE.md", "ROADMAP.md", "README.md", "wrangler.toml", "package.json", "package-lock.json", ".gitignore"
+  ]
+}
