@@ -1,0 +1,33 @@
+{
+  "name": "rome",
+  "version": "0.0.1",
+  "description": "Rome USA: Roman-era strategy on a US map",
+  "scripts": {
+    "test": "vitest run",
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "deploy": "npm run build && wrangler deploy"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Versluys/rome.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Versluys/rome/issues"
+  },
+  "homepage": "https://github.com/Versluys/rome#readme",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@babylonjs/core": "^9.38.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "typescript": "~5.9",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.171.0"
+  }
+}
