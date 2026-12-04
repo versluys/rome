@@ -1,0 +1,9 @@
+# Cloudflare Worker that serves the built game as static assets.
+# No Worker script yet: Cloudflare serves ./dist directly.
+# Custom domain (e.g. a versluys.us subdomain) gets added under [[routes]] once chosen.
+name = "rome"
+compatibility_date = "2026-12-01"
+
+[assets]
+directory = "./dist"
+not_found_handling = "single-page-application"
