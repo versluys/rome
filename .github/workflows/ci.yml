@@ -31,6 +31,7 @@ jobs:
         env:
           BRANCH: ${{ github.head_ref }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: node scripts/ci/ownership.mjs
       - uses: actions/upload-artifact@v4
         with: { name: dist, path: dist, retention-days: 7 }
