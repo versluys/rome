@@ -27,7 +27,8 @@ export default defineConfig({
     chunkSizeWarningLimit: 8192,
   },
   test: {
-    include: ["tests/**/*.test.ts"],
+    // Agents keep unit tests next to their code when they cannot write in tests/ (src/ui/aar/aar.test.ts).
+    include: ["tests/**/*.test.ts", "src/**/*.test.ts"],
     environment: "node",
     // Gate tests run whole battles (thousands of ticks). Run files one at a time so the
     // performance gate measures the sim, not CPU contention between test workers.

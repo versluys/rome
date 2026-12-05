@@ -58,7 +58,11 @@
           "type": "choice",
           "ref": "changed.1",
           "text": "Could you find your general on the minimap by his star?",
-          "options": ["Yes, at a glance", "Yes, after looking for it", "No, I could not find it"]
+          "options": [
+            "Yes, at a glance",
+            "Yes, after looking for it",
+            "No, I could not find it"
+          ]
         },
         {
           "id": "clutter",
@@ -85,7 +89,12 @@
           "type": "choice",
           "ref": "watch.0",
           "text": "What happened when the guard charged the front of the infantry?",
-          "options": ["The charge hit hard, then the riders lost", "The riders stopped dead with no impact", "The riders still won", "I did not try it"]
+          "options": [
+            "The charge hit hard, then the riders lost",
+            "The riders stopped dead with no impact",
+            "The riders still won",
+            "I did not try it"
+          ]
         },
         {
           "id": "flank",
@@ -100,9 +109,64 @@
           "type": "choice",
           "ref": "changed.1",
           "text": "Did you see the enemy general swing wide before charging, or pull back behind his infantry when hurt?",
-          "options": ["Yes, and it looked smart", "Yes, but it looked odd", "No, I did not notice", "I did not watch him"]
+          "options": [
+            "Yes, and it looked smart",
+            "Yes, but it looked odd",
+            "No, I did not notice",
+            "I did not watch him"
+          ]
         }
       ]
+    },
+    "55": {
+      "changed": [
+        "When two infantry lines meet, they now fight along a straight front instead of melting into a crowd.",
+        "The men behind the front rank hold their places and step forward to replace the fallen.",
+        "A charge into the side of a unit breaks up only that end of its line."
+      ],
+      "watch": [
+        "Zoom in when a Legion meets a warband head on: does the front stay a clean line for the first half minute, with the back ranks waiting their turn?",
+        "Send a unit into the side of an enemy line that is already fighting."
+      ],
+      "questions": [
+        {
+          "id": "front",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "How did the front look in the first half minute of a head-on fight?",
+          "options": [
+            "A clean line, back ranks waiting",
+            "Mostly a line, a bit ragged",
+            "Still a crowd",
+            "I did not watch it"
+          ]
+        },
+        {
+          "id": "flank",
+          "type": "scale",
+          "ref": "watch.1",
+          "text": "What did the flank charge do to the enemy line?",
+          "low": "Nothing special: it looked like a frontal fight",
+          "high": "Caved in one end of the line"
+        },
+        {
+          "id": "fight_length",
+          "type": "scale",
+          "ref": "changed.0",
+          "text": "How did the length of an even infantry fight feel?",
+          "low": "Dragged: the lines just stood there",
+          "high": "Rushed: over before I could do anything"
+        }
+      ]
+    },
+    "52": {
+      "changed": [
+        "Nothing changes in this battle. The four new unit looks only appear once the new roster is built."
+      ],
+      "watch": [
+        "Look at the screenshots on PR #52 instead, starting with the before and after comparison. Play a free battle if you like."
+      ],
+      "questions": []
     }
   }
 }

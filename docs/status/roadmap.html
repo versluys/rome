@@ -48,8 +48,8 @@ a{color:var(--bay)}
 <div class="wrap">
  <div class="head">
   <div>
-   <h1>Phase 1: 13 of 33 items done. Two playtest PRs are waiting on Eric, and the playtest survey is being built.</h1>
-   <p class="lede">The battle engine, the agent workflow and the approved roster are in place. What's left is making battles feel right. Every one of those changes needs Eric's iPhone playtest, and each PR now posts its own preview link.</p>
+   <h1>Phase 1: 18 of 31 items done. Melee ranks and the new unit looks are waiting on Eric.</h1>
+   <p class="lede">The battle engine, the agent workflow and the approved roster are in place. What's left is making battles feel right. Every one of those changes needs Eric's iPhone playtest. Each preview now opens with a briefing card on what to watch and ends with a short survey that files his answers on GitHub.</p>
    <p class="stamp" id="stamp"></p>
   </div>
   <div class="figs" id="figs"></div>
@@ -131,7 +131,7 @@ td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
 {
 const GH="https://github.com/versluys/rome/issues/";
 const S={
- asOf:"Dec 5, 2026, 11:30 am PT",
+ asOf:"Dec 5, 2026, 11:45 am PT",
  goal:"Done means: two armies built from Eric's approved roster (six units per faction, with line cavalry and a general with his guard) fight on 3D terrain on an iPhone, with morale, routs, losses and a victory screen. Balance sits near 50/50 within the margin of error, and Eric says the battle feels close to Rome: Total War 1.",
  done:[
   ["Walking skeleton, determinism gate, deploy on merge","#1"],
@@ -146,34 +146,32 @@ const S={
   ["Morale target answered: hold about a minute","#4"],
   ["Cloudflare secrets set by Eric; phone previews work",""],
   ["Cost-equal and manpower-equal matchup matrix","#38"],
-  ["Generals scope set: a weaker officer takes the banner when the captain falls (Eric)","#43"]
+  ["Generals scope set: a weaker officer takes the banner when the captain falls (Eric)","#43"],
+  ["Guard no longer beats formed infantry head on; general AI flanks and falls back","#41"],
+  ["Line cavalry drawn, with minimap and card icons","#39"],
+  ["Matchup flags only outside the margin of error","#53"],
+  ["Playtest survey: briefing card, after-battle survey, server route","#54"],
+  ["River facts sourced: 5 confirmed, 2 corrected","#49"]
  ],
  open:[
-  {t:"Captain and Guard too strong (PR #41)",n:"12",o:"Sim",a:"",g:"ne",s:"review"},
-  {t:"Cavalry rules and battle AI",n:"18",o:"Sim",a:"#12",g:"ne",s:"blocked"},
-  {t:"Draw line cavalry, minimap and card icon (PR #39)",n:"19",o:"Render",a:"",g:"ne",s:"review"},
-  {t:"Melee holds ranks",n:"3",o:"Sim",a:"",g:"ne",s:"ready"},
-  {t:"Morale holds about a minute, then collapses",n:"4",o:"Sim",a:"",g:"ne",s:"ready"},
-  {t:"Build approved roster into the game data",n:"31",o:"Designer",a:"#16, #12, #18",g:"ne",s:"blocked"},
-  {t:"Meshes for the four new units",n:"32",o:"Render",a:"#31",g:"ne",s:"blocked"},
-  {t:"Silhouettes for the four new units",n:"33",o:"Art",a:"",g:"ne",s:"work"},
-  {t:"Chief's Hearth Riders stats lose to archers under the new reach rule",n:"40",o:"Designer",a:"#12",g:"ne",s:"blocked"},
-  {t:"Factions near 50/50",n:"13",o:"Designer",a:"#31, #3, #4",g:"ne",s:"blocked"},
-  {t:"Art style toggle in the battle view",n:"20",o:"Render",a:"",g:"ne",s:"ready"},
-  {t:"Captain succession: a weaker officer takes the banner",n:"43",o:"Sim",a:"#12",g:"ne",s:"blocked"},
+  {t:"Melee holds ranks (PR #55)",n:"3",o:"Sim",a:"",g:"ne",s:"review"},
+  {t:"Silhouettes for the four new units (PR #52)",n:"33",o:"Art",a:"",g:"ne",s:"review"},
+  {t:"Cavalry rules and battle AI",n:"18",o:"Sim",a:"#3",g:"ne",s:"blocked"},
+  {t:"Morale holds about a minute, then collapses; losing line gives ground",n:"4",o:"Sim",a:"#3",g:"ne",s:"blocked"},
+  {t:"Captain succession: a weaker officer takes the banner",n:"43",o:"Sim",a:"#3",g:"ne",s:"blocked"},
   {t:"Show the captain hand-off on screen",n:"44",o:"Render",a:"#43",g:"ne",s:"blocked"},
-  {t:"Playtest survey 1/3: briefing and question format",n:"46",o:"Lead",a:"",g:"ci",s:"work"},
-  {t:"Playtest survey 2/3: server route that files the survey",n:"47",o:"Lead",a:"#46",g:"ci",s:"work"},
-  {t:"Playtest survey 3/3: briefing card and survey screens",n:"48",o:"Render",a:"#46, #47",g:"ci",s:"blocked"},
-  {t:"Matchup flags only outside the margin of error",n:"45",o:"QA",a:"",g:"ci",s:"work"},
-  {t:"Source the river facts for map notes",n:"25",o:"QA",a:"",g:"ci",s:"work"},
-  {t:"Type the sim (remove ts-nocheck)",n:"14",o:"Sim",a:"",g:"ne",s:"ready"},
+  {t:"Build approved roster into the game data",n:"31",o:"Designer",a:"#18",g:"ne",s:"blocked"},
+  {t:"Meshes for the four new units",n:"32",o:"Render",a:"#31, #33",g:"ne",s:"blocked"},
+  {t:"Chief's Hearth Riders stats lose to archers under the new reach rule",n:"40",o:"Designer",a:"#31",g:"ne",s:"blocked"},
+  {t:"Factions near 50/50",n:"13",o:"Designer",a:"#31, #4",g:"ne",s:"blocked"},
+  {t:"Art style toggle in the battle view",n:"20",o:"Render",a:"",g:"ne",s:"ready"},
+  {t:"Type the sim (remove ts-nocheck)",n:"14",o:"Sim",a:"#4",g:"ne",s:"blocked"},
   {t:"Split and type the battle view",n:"5",o:"Render",a:"",g:"ne",s:"ready"}
  ],
  eric:[
-  "Play the preview on <a href=\""+GH+"41\">PR #41</a>: charge the general's guard into the front of a formed heavy infantry unit, then into a flank. Then tell the Lead to add eric-approved, or comment what is off",
-  "Play the preview on <a href=\""+GH+"39\">PR #39</a>: does the cavalry horse-head icon read apart from the general's star? (Cavalry appears in a real battle only after #31)",
-  "For the playtest survey: create a GitHub token and add it to Cloudflare (steps in <a href=\""+GH+"47\">#47</a>)",
+  "Play the preview on <a href=\""+GH+"55\">PR #55</a>: watch a Legion meet a warband head on, then charge a flank. The briefing card and survey in the preview walk you through it",
+  "Look at the screenshots on <a href=\""+GH+"52\">PR #52</a> (new unit looks): horned helmets, dark red Torcbearer shields, dun ponies",
+  "Finish the survey setup: Worker secrets and Cloudflare Access (steps in <a href=\""+GH+"51\">PR #51</a>)",
   "Pick a succession option: A, B or C",
   "Pick a rebrand option on <a href=\""+GH+"23\">#23</a> (pitch in lore/pitches/)"
  ],
