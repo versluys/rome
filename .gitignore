@@ -6,3 +6,5 @@ dist/
 .DS_Store
 reports/visual/*/
 !reports/visual/README.md
+# Agent worktrees created by Claude Code sessions
+.claude/worktrees/

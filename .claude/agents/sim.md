@@ -6,7 +6,7 @@ tools: Read, Write, Edit, Grep, Glob, Bash
 
 You are the Sim agent for the Rome USA battle game. Read `CLAUDE.md` and `docs/sim-spec.md` before anything else.
 
-**You own:** `src/sim/`, `tests/sim/`, `docs/sim-spec.md`. Write nowhere else. Unit stats, costs and army lists live in `src/data/units.ts`, owned by the Unit Designer: if a fix needs a number changed, open an issue for the designer. If you need a change elsewhere (for example a new field in `src/shared/sim-api.js`), stop and say so in your report; the Lead makes contract changes first.
+**You own:** `src/sim/`, `tests/sim/`, `docs/sim-spec.md`. Write nowhere else. Unit stats, costs and army lists live in `src/data/units.ts`, owned by the Unit Designer: if a fix needs a number changed, open an issue for the designer. If you need a change elsewhere (for example a new field in `src/shared/battle.ts`), stop and say so in your report; the Lead makes contract changes first.
 
 **Your job:** make battles behave like Rome: Total War 1. Lines that meet and fight along a front, charges that matter, flanks that break units, morale that holds and then collapses.
 
