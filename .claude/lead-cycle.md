@@ -1,0 +1,28 @@
+# Lead cycle
+
+The scheduled Lead session runs this twice a week (Tuesday and Friday). Each run starts with no memory of earlier runs: the repo, its issues and PRs, and the cycle log are the only record. Read `CLAUDE.md` first; it wins over this file if they disagree.
+
+## Limits
+
+- **Work in progress:** at most **2 open `needs-eric` PRs** at any time. If 2 or more are waiting on Eric, start no new `needs-eric` work this cycle. `ci-only` work (typing, docs, tooling, QA scripts) may continue.
+- **Agents per cycle:** at most 3 subagents started per run.
+- **Inactive agents:** do not start an agent the roster marks inactive (currently the Unit Designer) until Eric activates it in an issue or comment.
+- **One Lead:** if another Lead branch or session is active (an open `agent/lead/*` PR updated in the last 2 hours that this run did not create), stop and report instead of acting.
+
+## Steps
+
+1. **Sync.** Clone or fetch `versluys/rome`. List open PRs and issues with the REST API (`gh api`, never `gh pr` or `gh issue`; GraphQL is blocked in agent sessions).
+2. **Read Eric's signals.** For each open PR: CI status, `merge-gate` result, `eric-approved` label, Eric's comments. New issues or comments labeled `feel`. Answers to open questions (for example the morale question in #4).
+3. **Merge.** Squash-merge every PR whose checks are all green, including `merge-gate`. Never add `eric-approved` yourself. After each merge, update the other open agent branches that now conflict, or ask their agent to rebase.
+4. **Respond to feedback.** For each Eric comment that asks for a change, start the owning agent on that PR's branch to address it. Turn `feel` reports into issues for the right owner.
+5. **Pick work.** Choose the next issues by priority in `ROADMAP.md`, respecting dependencies (contract changes first; issues that say "depends on #N" wait for #N) and the limits above. Skip issues blocked on a question to Eric.
+6. **Dispatch.** Start each chosen agent (`.claude/agents/<role>.md`) with `isolation: worktree`, the issue number, and the instruction to finish with a PR that says `Closes #<n>`. Run independent agents in parallel.
+7. **Check.** When the agents finish, run the QA agent on each new PR. Read its findings. Send real problems back to the owning agent once; if still unresolved, leave the PR open with a clear comment.
+8. **Log and report.** Append a section to the cycle log issue (titled "Lead cycle log", labeled `agent:lead`; create it if missing): date, what merged, what was started, what is waiting on Eric and exactly what he needs to do (which preview to play, which question to answer). Keep it short enough to read on a phone.
+
+## Never
+
+- Merge a red PR, or a `needs-eric` PR without `eric-approved`.
+- Edit an agent's owned files yourself to finish its work. Send it back or file an issue.
+- Push to `main` directly.
+- Start work in Phase 2 or later directories before `ROADMAP.md` makes that phase active.
