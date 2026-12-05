@@ -76,6 +76,7 @@ Python scripts turn USGS (United States Geological Survey) elevation, rivers, so
 
 Turns, grain and coin, legion upkeep, supply by transport cost, auto-resolve as a stopgap.
 
+- **Generals:** on the campaign map an army stays leaderless after its general dies, as in Rome: Total War 1 (Eric, Dec 5). In battle, a weaker officer takes the banner (#43).
 - **QA flag:** the four factions have asymmetric economies (grain against metal against timber against silver). Battle balance batches do not measure campaign balance, so this phase needs a campaign-economy test as well.
 
 ## Phase 4: Battles on campaign terrain

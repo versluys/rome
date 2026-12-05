@@ -1,0 +1,108 @@
+{
+  "version": 1,
+  "standing": {
+    "id": "standing",
+    "type": "text",
+    "text": "What did you try to do that the game would not let you, or what felt wrong?",
+    "optional": true
+  },
+  "fallback": [
+    {
+      "id": "pace",
+      "type": "scale",
+      "text": "How did the pace of the battle feel?",
+      "low": "Dragged: long stretches where nothing changed",
+      "high": "Rushed: it was over before I could react"
+    },
+    {
+      "id": "impact",
+      "type": "scale",
+      "text": "How heavy did the clashes feel when units met?",
+      "low": "Weightless: units slid into each other",
+      "high": "Heavy: you could feel each charge land"
+    },
+    {
+      "id": "read",
+      "type": "scale",
+      "text": "Could you tell what was happening on the field?",
+      "low": "Lost: I could not tell who was winning where",
+      "high": "Clear: I could read every fight at a glance"
+    },
+    {
+      "id": "controls",
+      "type": "scale",
+      "text": "Did your orders do what you meant?",
+      "low": "Often not: units went the wrong way or ignored me",
+      "high": "Always: every tap did what I meant"
+    },
+    {
+      "id": "earned",
+      "type": "scale",
+      "text": "Did the result feel earned?",
+      "low": "Random: it felt like luck or a bug decided it",
+      "high": "Earned: I can say why I won or lost"
+    }
+  ],
+  "builds": {
+    "39": {
+      "changed": [
+        "Line cavalry now has its own icon: a horse head on the unit card, the banner and the minimap.",
+        "Each general now has a star on the minimap."
+      ],
+      "watch": [
+        "Find your general on the minimap and on his card. Today's armies have no line cavalry yet, so the horse head only shows once the new roster is built."
+      ],
+      "questions": [
+        {
+          "id": "star",
+          "type": "choice",
+          "ref": "changed.1",
+          "text": "Could you find your general on the minimap by his star?",
+          "options": ["Yes, at a glance", "Yes, after looking for it", "No, I could not find it"]
+        },
+        {
+          "id": "clutter",
+          "type": "scale",
+          "ref": "changed.1",
+          "text": "Does the general's star help or clutter the minimap?",
+          "low": "Clutter: it covers things I need to see",
+          "high": "Helps: I want to see where he is"
+        }
+      ]
+    },
+    "41": {
+      "changed": [
+        "Infantry can now strike riders. The general's guard should lose a charge into the front of formed infantry, but still win a charge into a flank or rear.",
+        "The computer's general rides round to the side before charging, and falls back behind his infantry when his guard is down to a few riders."
+      ],
+      "watch": [
+        "Charge your general's guard straight into the front of a standing heavy infantry unit and watch the next 10 seconds.",
+        "Then lock two infantry lines together and send the guard into the flank or rear of the enemy unit."
+      ],
+      "questions": [
+        {
+          "id": "frontal",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "What happened when the guard charged the front of the infantry?",
+          "options": ["The charge hit hard, then the riders lost", "The riders stopped dead with no impact", "The riders still won", "I did not try it"]
+        },
+        {
+          "id": "flank",
+          "type": "scale",
+          "ref": "watch.1",
+          "text": "How much sooner did the enemy unit break after the flank or rear charge?",
+          "low": "No difference: it fought on as before",
+          "high": "Much sooner: it broke within seconds"
+        },
+        {
+          "id": "ai_general",
+          "type": "choice",
+          "ref": "changed.1",
+          "text": "Did you see the enemy general swing wide before charging, or pull back behind his infantry when hurt?",
+          "options": ["Yes, and it looked smart", "Yes, but it looked odd", "No, I did not notice", "I did not watch him"]
+        }
+      ]
+    }
+  }
+}

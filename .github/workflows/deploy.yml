@@ -27,7 +27,11 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
-      - run: npm run build
+      - name: Build (commit baked in for the playtest survey)
+        env:
+          VITE_PR: ""
+          VITE_SHA: ${{ github.sha }}
+        run: npm run build
       - name: Deploy to rome.versluys.us
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "::warning::Cloudflare secrets not set; nothing deployed."; exit 0; fi
