@@ -4,7 +4,7 @@ Build order: (1) battle sandbox, (2) data pipeline, (3) campaign loop, (4) battl
 
 ## Phase 1: Battle sandbox (current)
 
-Done means: two armies of infantry, archers and skirmishers fight on 3D terrain on an iPhone, with morale, routs, losses and a victory screen, and Eric says the battle feels close to RTW 1.
+Done means: two armies built from Eric's approved roster (six units per faction, including line cavalry and a general with his guard; `docs/units/roster.md`) fight on 3D terrain on an iPhone, with morale, routs, losses and a victory screen, balanced near 50/50 within the margin of error, and Eric says the battle feels close to RTW 1. (Updated by Eric, Dec 4.)
 
 ### 1.0 Walking skeleton (PR #1, merged)
 
@@ -31,7 +31,9 @@ Done means: two armies of infantry, archers and skirmishers fight on 3D terrain 
 - [ ] Type `src/sim/battle.ts` and remove `@ts-nocheck` (Sim)
 - [ ] Split and type `src/render/battle-view.ts`; tree-shake Babylon imports (Render)
 - [ ] Art direction: style options, faction palettes, unit silhouettes (Art)
-- [ ] Later in phase 1: cavalry beyond the captain's guard, generals, sound, vertex-animated soldiers
+- [ ] Line cavalry: Sim rules (#18), drawing (#19)
+- [ ] Generals: stays in Phase 1 (Eric, Dec 4)
+- [ ] Approved roster built into `src/data/units.ts` (#31), with meshes (#32) and silhouettes (#33)
 
 ## Campaign map (issues #8 and #22)
 
@@ -83,5 +85,7 @@ A battle loads the real terrain of the hex where the armies meet.
 Invented factions with Eric's backstories, campaign AI, long-run balance. Story direction (Eric, Dec 4): family succession inside the Valley, with the other three factions backing rival heirs. The Storyteller's options are in `lore/pitches/`; Eric picks and writes his draft before the Lore Keeper starts.
 
 ## Later
+
+Sound and vertex-animated soldiers (moved out of Phase 1 by Eric, Dec 4).
 
 Multiplayer battles (lockstep over the order log; the determinism gate must stay green the whole way), WebGPU on laptop Chrome.
