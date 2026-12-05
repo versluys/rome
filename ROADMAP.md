@@ -33,6 +33,21 @@ Done means: two armies of infantry, archers and skirmishers fight on 3D terrain 
 - [ ] Art direction: style options, faction palettes, unit silhouettes (Art)
 - [ ] Later in phase 1: cavalry beyond the captain's guard, generals, sound, vertex-animated soldiers
 
+## Campaign map (issue #8)
+
+Requirements and agent packages live on issue #8. Work starts with Phase 2 (data) and Phase 3 (campaign), after Phase 1 closes.
+
+### v1 decisions
+
+- Land: North America from the Arctic coast of Alaska and Canada south to Mexico's southern border. Everything south of it is ocean.
+- Islands: Cuba, the Bahamas, Hispaniola, Jamaica and Puerto Rico. No Lesser Antilles. No Greenland.
+- Southern strait: a hazardous sea channel along Mexico's former southern border joins the Gulf and Caribbean to the Pacific. Two hexes wide.
+- North: no Arctic sea passage. Hudson Bay opens from the Atlantic in summer and freezes in winter.
+
+### Future release
+
+- Narrow the southern strait to a one-hex chokepoint that a single fleet can blockade.
+
 ## Phase 2: Data pipeline
 
 Python scripts turn USGS elevation, rivers, soils, ores, harbors and ORBIS sea/river/land transport costs (about 1 : 5 : 52) into compact hex files stored in R2. Runs at build time, never at game time.
