@@ -1,6 +1,19 @@
-# Unit roster options (draft, issue #11)
+# Unit roster options (issue #11): decided
 
-Status: **options for Eric to pick from. Nothing here is approved or built.** Once Eric picks, the chosen units move into `docs/units/roster.md` and `src/data/units.ts` in a separate PR that he playtests.
+Status: **decided. Eric picked from these options on PR #16 (Eric, 2026-12-04, PR #16).** The approved roster, with every decision, is in `docs/units/roster.md`; that file is the one to build from. The options below stay as the record of what he chose from; the only edit is a "Decided" note on the phalanx toggle question. Nothing here is built yet; the approved numbers move into `src/data/units.ts` in a separate PR that Eric playtests.
+
+What Eric picked, in short:
+
+- **v1 starting set:** the recommended twelve, except **Clan Bowmen** (today's Archers) instead of Crag Slingers. Rule R3 (sling bullet) is not needed for v1.
+- **Names:** no renames for now, including "Warband". Labels will shift with the storyline rebrand in issue #23. So the units that exist today keep their labels (Heavy Infantry, Warband, Archers, Skirmishers) and both factions share Archers and Skirmishers.
+- **Cavalry:** line cavalry in v1 (Citizen Horse, Clan Riders). **Chariots:** after v1.
+- **General's guard:** the weaker mounted guard (Legate's Horse, Chief's Hearth Riders), **free with a general**.
+- **Manpower:** weighted, horsemen 3 and nobles 2 per man.
+- **City league (after v1):** Ward Shields as the phalanx ("simplest is best"), Cornel Lances as the heavy cavalry, phalanx as a **toggle** like the shield wall. Contract fields go in now (Lead PR #27).
+
+The original options text follows.
+
+---
 
 This file offers two or three candidate units per battlefield role for each of the two v1 factions, plus a section on a planned third faction that comes after v1. Each candidate lists what it does on the field, the history it draws on (numbered sources at the end), what it beats, what beats it, and what it would cost the other agents to build.
 
@@ -389,7 +402,7 @@ How Eric described it: a spear wall that beats a frontal charge, turns slowly, a
 - **Front:** while in phalanx, attacks from the front arc (the same front test the sim already uses for shields) face extra defence, about +4. A charge that hits the front gets no charge bonus and causes no knock-back. A mounted charge from the front adds no flank shock.
 - **Turning and moving:** turn rate about 0.4 times normal, walking speed about 0.7 times, no running. (The shield wall today uses 0.6 speed and no running; the phalanx should feel heavier.)
 - **Flanks and rear:** hits from the side or rear add about twice the usual flank shock to morale, and the defender loses its shield and most of its defence skill there as now. Being flanked while the front is engaged should break the unit within seconds, not minutes; this ties into the open question in `docs/sim-spec.md` about units holding and then collapsing suddenly.
-- **Open design choice for Eric:** is phalanx a toggle, like the shield wall, so the player can drop it to move faster, or is the unit always in phalanx?
+- **Open design choice for Eric:** is phalanx a toggle, like the shield wall, so the player can drop it to move faster, or is the unit always in phalanx? **Decided: a toggle (Eric, 2026-12-04, PR #16).**
 - **Tests:** a phalanx unit beats a frontal warband charge in most seeds, and loses most seeds when a second unit hits its flank mid-fight.
 
 ### 7.2 Heavy cavalry

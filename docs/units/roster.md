@@ -1,0 +1,264 @@
+# Approved unit roster
+
+Status: **approved by Eric on PR #16 (issue #11). Not built yet.** The numbers move into `src/data/units.ts` in a separate PR that Eric playtests. Until then the game still runs the five units of the original sandbox.
+
+This file records what Eric picked. The full set of options he picked from, with every candidate and its history, stays in `docs/units/roster-options.md`. Intended results are in `docs/units/counters.json`; prices come from the formula in `docs/units/costs.md`.
+
+**Unit labels are placeholders.** Eric decided to keep the current names for now, because names will shift with the storyline update and the rebrand in issue #23 (Eric, 2026-12-04, PR #16). So units that exist today keep their keys and labels (Heavy Infantry, Warband, Archers, Skirmishers). New units carry the working names from the options doc. Every label in this file can change when #23 lands; the keys and roles should not.
+
+## Decisions on PR #16
+
+Each decision is recorded as Eric, 2026-12-04, PR #16 (his answers were posted as PR comments).
+
+| # | Question | Eric's answer |
+|---|---|---|
+| 1 | Starting set | The recommended twelve, with decision 2's swap |
+| 2 | Clans' missile troops | Clan Bowmen, the same unit as today's Archers, not Crag Slingers. The sling rule (R3) is not needed for v1 |
+| 3 | Cavalry | Line cavalry in v1, not only mounted generals |
+| 4 | Clan chariots | Later, after v1 |
+| 5 | General's guard | The recommended weaker mounted guard |
+| 6 | Rename "Warband" to "Clan Warriors" | No. Keep current names; they will shift with the storyline (#23) |
+| 7 | Guard cost | Free with a general (no coin) |
+| 8 | Manpower | Weighted: horsemen 3 per man, nobles 2 per man, so elite units stay scarce |
+| 9 | League phalanx | "Simplest is best": Ward Shields (see below for why it is the simplest) |
+| 10 | League heavy cavalry | Cornel Lances |
+| 11 | Phalanx control | A toggle, like the shield wall |
+| 12 | Contract fields for phalanx and cavalry weight | Add them now (Lead PR #27) |
+
+## Build tiers
+
+The tier is the work for the Sim, Render and Art agents, not the unit's strength. Full definitions are in `roster-options.md`.
+
+- **T0:** a unit we already have, or a retune of one. No new rule, no new mesh.
+- **T1:** new look, existing rules. New procedural mesh and a silhouette.
+- **T2:** one new combat rule, plus T1 work.
+- **T3:** new body type or several rules (none in the approved set).
+
+## The v1 roster
+
+Twelve slots, six per faction. Both factions field the same Archers and the same Skirmishers, so the twelve slots use ten unit types.
+
+| Role | River Republic | Highland Clans |
+|---|---|---|
+| Heavy infantry | Heavy Infantry (`heavy`, T0) | Torcbearers (`hc_torc`, T1) |
+| Light infantry | River Marines (`rr_marine`, T1) | Warband (`warband`, T0) |
+| Missile | Archers (`archer`, T0) | Archers (`archer`, T0) |
+| Skirmisher | Skirmishers (`skirm`, T0) | Skirmishers (`skirm`, T0) |
+| Cavalry | Citizen Horse (`rr_horse`, T2) | Clan Riders (`hc_riders`, T2) |
+| General's guard | Legate's Horse (`rr_legate`, T0) | Chief's Hearth Riders (`hc_hearth`, T0) |
+
+New Sim rules for v1: only R1 (the cavalry class and its battle AI, issue #18). The guard retune also depends on the Sim fix for over-strong mounted combat (issue #12). Everything else is stats and meshes.
+
+The two factions still differ: the Republic has armour, discipline and a light infantry flank guard; the Clans have the hardest charge, a small elite noble unit, and more riders. Sharing archers and skirmishers costs some faction flavour in those two slots. Art can still give each faction its own look for them (Art work, no Sim work).
+
+### Counter chart (v1)
+
+Row against column, one on one at recruited size. W = row should win, L = row should lose, E = even. The same intents are in `counters.json`.
+
+| | Heavy Inf | Torc | Warband | Marines | Archers | Skirm | Cit Horse | Clan Riders | Legate | Hearth |
+|---|---|---|---|---|---|---|---|---|---|---|
+| **Heavy Infantry** | · | E | E | W | W | W | W | W | W | W |
+| **Torcbearers** | E | · | E | W | W | W | W | W | W | W |
+| **Warband** | E | E | · | W | W | W | W | W | W | W |
+| **River Marines** | L | L | L | · | W | W | L | L | W | W |
+| **Archers** | L | L | L | L | · | W | L | L | L | L |
+| **Skirmishers** | L | L | L | L | L | · | L | L | L | L |
+| **Citizen Horse** | L | L | L | W | W | W | · | E | W | W |
+| **Clan Riders** | L | L | L | W | W | W | E | · | W | W |
+| **Legate's Horse** | L | L | L | L | W | W | L | L | · | E |
+| **Hearth Riders** | L | L | L | L | W | W | L | L | E | · |
+
+Two things this chart cannot show. Skirmishers lose every one-on-one fight on purpose: they win battles by screening and wearing units down, which only a full battle shows. Cavalry "loses" to heavy infantry from the front, but its job is the flank and rear, which a one-on-one test does not stage.
+
+### Prices (v1)
+
+From `costs.md`. Coin once to recruit, grain each campaign turn, manpower once from the region's pool (men times the manpower rate).
+
+| Unit | Men | Coin | Grain | Manpower rate | Manpower |
+|---|---|---|---|---|---|
+| Heavy Infantry | 80 | 595 | 8 | 1 | 80 |
+| Torcbearers | 60 | 540 | 6 | 2 (nobles) | 120 |
+| Warband | 110 | 600 | 11 | 1 | 110 |
+| River Marines | 80 | 415 | 8 | 1 | 80 |
+| Archers | 60 | 240 | 6 | 1 | 60 |
+| Skirmishers | 40 | 180 | 4 | 1 | 40 |
+| Citizen Horse | 40 | 580 | 16 | 3 (horsemen) | 120 |
+| Clan Riders | 48 | 615 | 20 | 3 (horsemen) | 144 |
+| Legate's Horse | 16 | 0 (free with a general) | 7 | comes with the general | 0 |
+| Chief's Hearth Riders | 16 | 0 (free with a general) | 7 | comes with the general | 0 |
+
+---
+
+## River Republic
+
+### Heavy Infantry (`heavy`) · T0
+- **Role:** the backbone of the line. Tall oblong shield, short stabbing sword, two heavy javelins, helmet and greaves. Grinds down anything in front of it and can lock shields into a testudo against arrows. In the options doc this was "Line Swordsmen"; per decision 6 it keeps today's label and stats.
+- **History:** Polybius's second-line Roman infantry: shield, sword on the right thigh, two heavy javelins, bronze helmet and greaves, breastplate or mail [1, 6.23].
+- **Strengths:** armour, morale 13, testudo. Wins a long melee.
+- **Weaknesses:** slow (runs 4.3 m/s), vulnerable while engaged to a flank or rear attack, dear in coin.
+- **Beats:** River Marines, all missile and skirmish units, cavalry from the front, both guards. **Even with:** Torcbearers, Warband. **Loses to:** a flank attack while engaged.
+- **Stats:** today's values in `src/data/units.ts`, unchanged. **Cost:** 595 coin, 8 grain, 80 manpower.
+- **Build:** nothing new.
+- **Decision:** Eric, 2026-12-04, PR #16 (starting set, names kept).
+
+### River Marines (`rr_marine`) · T1
+- **Role:** fast light infantry with light armour, shield and sword. Hunts missile troops and guards the flanks of the line. Fits a republic that lives on its river.
+- **History:** Rome's First Punic War fleets carried 120 soldiers on each ship besides the rowers, to board and fight hand to hand [2, 1.26].
+- **Strengths:** faster than the line (runs 5.0 m/s), cheap for a melee unit.
+- **Weaknesses:** loses a straight fight to any heavy infantry or cavalry.
+- **Beats:** Archers, Skirmishers, both guards. **Loses to:** Heavy Infantry, Torcbearers, Warband, both cavalry.
+- **Proposed stats:** 80 men, atk 8, dsk 5, arm 3, shd 3, chg 4, mor 10, run 5.0. **Cost:** 415 coin, 8 grain, 80 manpower.
+- **Build:** Render: new mesh (light armour, smaller shield). Art: silhouette and palette. No new rule.
+- **Decision:** Eric, 2026-12-04, PR #16 (starting set).
+
+### Archers (`archer`) · T0 · shared with the Clans
+- **Role:** long-range fire to wear a target down before melee. Longest range, many arrows, weak in melee. In the options doc this slot was "Hired Bowmen", hired island archers.
+- **History:** Cretan bowmen served as hired specialists in Greek armies; Xenophon names them on the retreat of the Ten Thousand [3, 3.3].
+- **Strengths:** 150 m range, 30 arrows.
+- **Weaknesses:** loses any fight that reaches it.
+- **Beats:** Skirmishers (outranges them). **Loses to:** every melee unit, both cavalry, both guards.
+- **Stats:** today's values, unchanged. The options doc sketched morale 9 for Hired Bowmen; that is dropped so both factions share one unit. **Cost:** 240 coin, 6 grain, 60 manpower.
+- **Build:** nothing new. A faction look for each side is optional Art work.
+- **Decision:** Eric, 2026-12-04, PR #16 (starting set, names kept).
+
+### Skirmishers (`skirm`) · T0 · shared with the Clans
+- **Role:** javelin throwers who screen the line, harass, and run. Fast, fragile, few javelins that hit hard. In the options doc these were "Javelin Youths" for the Republic and "Clan Javelins" for the Clans, already the same unit.
+- **History:** Polybius: the youngest Roman soldiers carry a sword, javelins and a small round shield, and a plain helmet sometimes covered with a wolf skin [1, 6.22]. For the Clans, the javelin-then-sword fighting Diodorus describes among the Gauls [4, 5.29].
+- **Strengths:** fastest foot unit (runs 5.4 m/s), armour-piercing javelins.
+- **Weaknesses:** six javelins, then nothing.
+- **Beats:** nothing one on one. **Loses to:** everything one on one; its value shows only in a full battle.
+- **Stats:** today's values, unchanged. **Cost:** 180 coin, 4 grain, 40 manpower.
+- **Build:** nothing new.
+- **Decision:** Eric, 2026-12-04, PR #16 (starting set, names kept).
+
+### Citizen Horse (`rr_horse`) · T2
+- **Role:** medium cavalry. The richest citizens on horseback with spear, round shield and helmet. Charges flanks and rears, chases routers, kills archers and skirmishers.
+- **History:** each Roman legion had 300 horsemen, who had copied Greek cavalry equipment after finding their old gear useless [1, 6.21, 6.25].
+- **Strengths:** speed (runs 8.0 m/s), charge 10.
+- **Weaknesses:** loses a frontal fight with formed infantry; eats 16 grain a turn; 3 manpower per rider.
+- **Beats:** River Marines, Archers, Skirmishers, both guards. **Even with:** Clan Riders. **Loses to:** Heavy Infantry, Torcbearers and Warband from the front.
+- **Proposed stats:** 40 men, atk 9, dsk 5, arm 4, shd 3, chg 10, mor 11, run 8.0, mounted, class `cav`. **Cost:** 580 coin, 16 grain, 120 manpower.
+- **Build:** Sim: R1, the cavalry class and battle AI (#18; the `cav` class is in the contract from PR #17). Render: draw cavalry (#19); the general's horse mesh can be reused. `weight` stays unset (light).
+- **Decision:** Eric, 2026-12-04, PR #16 (cavalry in v1, starting set).
+
+### Legate's Horse (`rr_legate`) · T0
+- **Role:** the general and a picked mounted escort. Inspires nearby units, rallies routers, can finish a wavering unit or hit a flank. No longer able to beat a full infantry unit alone. Replaces today's Captain and Guard for the Republic.
+- **History:** Polybius on the picked allied horsemen and footmen kept close to the consul [1, 6.26].
+- **Strengths:** morale 15, the inspire and rally abilities.
+- **Weaknesses:** 16 men; losing the general hurts the whole army.
+- **Beats:** Archers, Skirmishers. **Even with:** Chief's Hearth Riders. **Loses to:** every infantry and cavalry unit one on one.
+- **Proposed stats:** 16 men, atk 10, dsk 6, arm 6, shd 3, chg 8, mor 15, run 8.0, mounted, class `cap`. **Cost:** free with a general: 0 coin, 7 grain, no manpower.
+- **Build:** retune of today's captain. Whether the stats alone make it lose to infantry depends on the Sim fix for over-strong mounted combat (#12); QA's baseline has today's captain winning all 20 fights against Heavy Infantry.
+- **Decision:** Eric, 2026-12-04, PR #16 (weaker mounted guard; free with a general).
+
+## Highland Clans
+
+### Torcbearers (`hc_torc`) · T1
+- **Role:** the chief's kin and nobles in iron mail and bronze helmets with long slashing swords and gold neck rings. A small, expensive unit that hits as hard as the Warband but does not melt under arrows. The Clans' heavy slot.
+- **History:** Diodorus describes Gallic nobles with chain-mail shirts, crested bronze helmets and long swords on iron or bronze chains [4, 5.30]. Polybius describes the leading Gallic companies at Telamon wearing gold neck rings and armlets [5].
+- **Strengths:** attack 14, morale 15, armour 6.
+- **Weaknesses:** only 60 men; with weighted manpower they draw 120 from the pool, more than a Warband.
+- **Beats:** River Marines, Archers, Skirmishers, both cavalry, both guards. **Even with:** Heavy Infantry, Warband. **Loses to:** being surrounded.
+- **Proposed stats:** 60 men, atk 14, dsk 7, arm 6, shd 4, chg 10, mor 15, run 4.4. **Cost:** 540 coin, 6 grain, 120 manpower (nobles, rate 2).
+- **Build:** Render: new mesh (mail, long sword). Art: silhouette. No new rule.
+- **Decision:** Eric, 2026-12-04, PR #16 (starting set; nobles weighted 2).
+
+### Warband (`warband`) · T0
+- **Role:** the mass of the clan. Big unit, little armour, the hardest first charge in v1. If the charge breaks the enemy, the battle is won; if it stalls, they tire and break. Fills the Clans' light infantry slot. Keeps its label per decision 6, even though "Warband" is also an RTW unit name; the rebrand in #23 is where it changes.
+- **History:** Diodorus on Gallic fighters with tall shields, long spears and swords, some in nothing but a belt [4, 5.30]; Tacitus on the Caledonians at Mons Graupius with long swords and small shields [6, ch. 36].
+- **Strengths:** 110 men, charge 10, shield wall.
+- **Weaknesses:** armour 2; brittle under sustained missile fire and on a flank.
+- **Beats:** River Marines, Archers, Skirmishers, both cavalry from the front, both guards. **Even with:** Heavy Infantry, Torcbearers.
+- **Stats:** today's values, unchanged. **Cost:** 600 coin, 11 grain, 110 manpower.
+- **Build:** nothing new.
+- **Decision:** Eric, 2026-12-04, PR #16 (starting set; no rename).
+
+### Archers (`archer`) · T0 · shared with the Republic
+- **Role and stats:** as the Republic's Archers above. This is Eric's swap: Clan Bowmen instead of Crag Slingers.
+- **History:** stronger than the options doc said. Caesar writes that Vercingetorix ordered all the archers, "of whom there was a very great number in Gaul", to be collected and sent to him, and later mixed archers in with his cavalry [7, 7.31, 7.36]. Archery was less central for Celtic peoples than for Cretans, but it was not rare.
+- **Decision:** Eric, 2026-12-04, PR #16 (Clan Bowmen, not Crag Slingers; R3 not needed for v1).
+
+### Skirmishers (`skirm`) · T0 · shared with the Republic
+- As the Republic's Skirmishers above.
+
+### Clan Riders (`hc_riders`) · T2
+- **Role:** clan nobles' sons on hardy hill horses with spear, javelins and long sword. Lighter than Citizen Horse but more of them.
+- **History:** Caesar's account of German horsemen [8, 1.48] and Diodorus on Gallic warriors throwing javelins before closing with swords [4, 5.29]. Gallic and German horsemen were good enough that Caesar hired them.
+- **Strengths:** speed (runs 8.5 m/s), 48 riders.
+- **Weaknesses:** light armour; eats 20 grain a turn, the most in v1; 144 manpower, the most in v1.
+- **Beats:** River Marines, Archers, Skirmishers, both guards. **Even with:** Citizen Horse. **Loses to:** Heavy Infantry, Torcbearers and Warband from the front.
+- **Proposed stats:** 48 men, atk 8, dsk 4, arm 2, shd 3, chg 8, mor 10, run 8.5, mounted, class `cav`. **Cost:** 615 coin, 20 grain, 144 manpower.
+- **Build:** R1, as Citizen Horse. Javelins are not in v1 (they would need R6, mounted throwing).
+- **Decision:** Eric, 2026-12-04, PR #16 (cavalry in v1, starting set).
+
+### Chief's Hearth Riders (`hc_hearth`) · T0
+- **Role:** the chief and his sworn household on horseback. Same job as Legate's Horse with a harder charge and less armour. Replaces today's Captain and Guard for the Clans.
+- **History:** Tacitus: a chief is surrounded by picked young followers who fight for him, and coming home alive after the chief has fallen is a lifelong disgrace [9, ch. 13-14].
+- **Strengths:** charge 10, morale 15, inspire and rally.
+- **Weaknesses:** 16 men, armour 5.
+- **Beats:** Archers, Skirmishers. **Even with:** Legate's Horse. **Loses to:** every infantry and cavalry unit one on one.
+- **Proposed stats:** 16 men, atk 11, dsk 5, arm 5, shd 3, chg 10, mor 15, run 8.5, mounted, class `cap`. **Cost:** free with a general: 0 coin, 7 grain, no manpower.
+- **Build:** retune of today's captain; same dependency on #12 as Legate's Horse. The optional "guard refuses to rout if the chief falls" rule is not in v1.
+- **Decision:** Eric, 2026-12-04, PR #16 (weaker mounted guard; free with a general).
+
+---
+
+## Approved for later: the city league (after v1)
+
+A third faction of Greek-style cities, decided by Eric on PR #16. "City League" is a working name; the faction's name and story are Eric's to write in `lore/`. Two units are approved now so Sim can plan the rules. The rest of the league's army (sketched in `roster-options.md` section 7.3) is not picked yet.
+
+Both units need contract fields that the Lead is adding in PR #27: `SpecialFormation` gains `'phalanx'`, and `UnitType` gains an optional `weight?: 'light' | 'heavy'` (missing means light).
+
+### Ward Shields (`cl_ward`) · T2 · phalanx
+- **Role:** citizen hoplites (Greek citizen spearmen with big round shields) in a block eight deep, shields overlapping, spears forward. The strongest front in the game: cannot be pushed back head-on. Slow to wheel, and breaks quickly if flanked.
+- **History:** Thucydides on why every hoplite army drifts right: each man tucks his unshielded side behind the shield of the man on his right [10, 5.71]. The drift is flavour for Render and AI, not a rule.
+- **Strengths:** about +4 defence against attacks from the front; frontal charges get no charge bonus or knock-back.
+- **Weaknesses:** turns at about 0.4 times normal and walks at about 0.7 times in phalanx; double flank shock to morale from the side or rear.
+- **Beats:** Torcbearers, Warband, River Marines, Archers and Skirmishers (once they run dry), both guards. **Even with:** Heavy Infantry, both light cavalry, Cornel Lances. **Loses to:** anything on its flank while its front is engaged, which a one-on-one test does not show.
+- **Proposed stats:** 96 men, atk 8, dsk 5, arm 6, shd 5, chg 3, mor 12, run 4.0, `special: 'phalanx'`. **Cost:** 700 coin, 10 grain, 96 manpower (rate 1; citizens, not nobles).
+- **Why this is the simplest phalanx option** (Eric's "simplest is best"): Ward Shields need R10 and nothing else. Long Pikes need R10 plus a second change letting ranks 2 to 5 strike past the front rank, and a 6 m pike mesh. Sworn Pairs need R10 plus an optional morale floor to play as described, and as a small elite unit they would leave the league without a mass line. Ward Shields are the plain version of the formation that the league's line needs anyway.
+- **Phalanx control:** a toggle, like the shield wall. The player drops it to move faster and raises it to hold (Eric, 2026-12-04, PR #16). The sim's formation toggle already sets the formation from `special`, so no new order is needed.
+- **Build:** Sim: R10 (contract field in PR #27). Render: round-shield hoplite mesh and a slow-wheel pose. Art: crested helmet silhouette.
+- **Decision:** Eric, 2026-12-04, PR #16 (phalanx: simplest option; toggle).
+
+### Cornel Lances (`cl_lance`) · T2 · heavy cavalry
+- **Role:** shock cavalry with long cornel-wood lances and no shields. The hardest charge in the game: the hammer that smashes a flank while the phalanx holds the front. Weak if caught standing in a melee.
+- **History:** Arrian on the cavalry fight at the Granicus in 334 BC, where the Macedonian horsemen's cornel-wood spears beat Persian javelins in a crowded melee [11, 1.15].
+- **Strengths:** charge 15; with R11, beats light cavalry head-on.
+- **Weaknesses:** no shield; loses to formed infantry from the front and to a phalanx front; 3 manpower per rider.
+- **Beats:** Citizen Horse, Clan Riders, River Marines, Archers, Skirmishers, both guards. **Even with:** Warband, Ward Shields. **Loses to:** Heavy Infantry, Torcbearers.
+- **Proposed stats:** 40 men, atk 11, dsk 5, arm 5, shd 0, chg 15, mor 13, run 8.5, mounted, class `cav`, `weight: 'heavy'`. **Cost:** 625 coin, 16 grain, 120 manpower (horsemen, rate 3).
+- **Build:** Sim: R11, built after the light cavalry rules in #18 (contract field in PR #27). Render: long-lance mesh on the general's horse mesh. Art: shieldless lancer silhouette.
+- **Decision:** Eric, 2026-12-04, PR #16 (heavy cavalry: Cornel Lances).
+
+## Deferred or not picked
+
+- **Clan chariots** (Hill Chariots, Chief's Chariot): after v1 (Eric, 2026-12-04, PR #16). They need a new body type and rule R7.
+- **Crag Slingers and Island Slingers:** not in v1; rule R3 (sling bullet) is not needed for now.
+- **Renames:** none until the storyline rebrand in #23.
+- All other options in `roster-options.md` stay on file as candidates for later factions or additions.
+
+## Rules the approved roster needs from Sim
+
+| Rule | What it does | Needed by | Status |
+|---|---|---|---|
+| R1 | Cavalry class with its own battle AI (flank, chase, avoid frontal charges into spears) | Citizen Horse, Clan Riders, Cornel Lances | Contract done (PR #17); Sim issue #18; Render #19 |
+| (fix) | Mounted units are far stronger than their stats suggest | Legate's Horse, Chief's Hearth Riders | Sim issue #12 |
+| R10 | Phalanx: strong front, slow turn, collapses when flanked; a toggle | Ward Shields | Contract in PR #27; Sim issue to file when the league is scheduled |
+| R11 | Heavy against light cavalry: weight changes charge impact | Cornel Lances | Contract in PR #27; Sim issue to file after #18, when the league is scheduled |
+
+The full R10 and R11 specifications, as they would be filed for Sim, are in `roster-options.md` section 7.
+
+## Sources
+
+1. Polybius, *Histories* book 6 (chapters 21 to 26), trans. W. R. Paton, on LacusCurtius: https://penelope.uchicago.edu/Thayer/e/roman/texts/polybius/6*.html
+2. Polybius, *Histories* 1.26, Perseus: https://scaife.perseus.org/library/passage/urn:cts:greekLit:tlg0543.tlg001.perseus-eng2:1.26/xml/
+3. Xenophon, *Anabasis* 3.3, Perseus: https://cts.perseids.org/read/greekLit/tlg0032/tlg006/perseus-eng2/3.3.12-3.3.19
+4. Diodorus Siculus, *Library of History* 5.29 to 30, on LacusCurtius: https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Diodorus_Siculus/5B*.html
+5. "Gaesatae", Wikipedia, summarising Polybius 2.28 to 30 on Telamon: https://en.wikipedia.org/wiki/Gaesatae
+6. Tacitus, *Agricola* 36, Dickinson College Commentaries: https://dcc.dickinson.edu/tr/tacitus-agricola/36
+7. Caesar, *Gallic War* 7.31 and 7.36 (Vercingetorix gathers archers; archers mixed with cavalry), Perseus: https://fgh.perseids.org/read/latinLit/phi0448/phi001/perseus-eng2/7.27-7.36
+8. Caesar, *Gallic War* 1.48, Perseus: https://fgh.perseids.org/read/latinLit/phi0448/phi001/perseus-eng2/1.48
+9. Tacitus, *Germania* 13 to 14: https://pages.pomona.edu/~cmc24747/sources/germania.htm
+10. Thucydides, *History of the Peloponnesian War* 5.71, Perseus: https://fgh.perseids.org/read/greekLit/tlg0003/tlg001/1st1K-eng2/5.71.1-5.71.3
+11. Arrian, *Anabasis of Alexander* 1.15, Wikisource text (mirror): https://kiwix.lema.org/wikisource_en_all_nopic_2023-08/A/The_Anabasis_of_Alexander/Book_I/Chapter_XV
