@@ -17,6 +17,7 @@
     "reports/",
     "playtest/",
     "lore/",
+    "worker/",
     "pipeline/",
     "data/hex/",
     "src/ui/",
