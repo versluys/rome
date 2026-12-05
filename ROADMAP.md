@@ -57,8 +57,10 @@ The rebalance after the river overrides is locked. The Valley's edge is San Fran
 
 1. **Willamette River:** navigable from the sea. Willamette Falls at Oregon City does not exist in the game.
 2. **Columbia and lower Snake:** navigable from the sea to Lewiston, Idaho. The Cascade Rapids, Celilo Falls, the Long Narrows at The Dalles and the lower Snake rapids do not exist in the game. The Columbia River bar stays as it is.
-3. Everything else follows real data, exactly, since children may learn from it.
-4. The map shows a note wherever an override applies, for example: "In our world, Willamette Falls blocks this river at Oregon City." Any fact used in a note is confirmed by QA first.
+3. **Snake River:** boats stop at Lewiston. Hells Canyon above it stays as it really is (Eric, Dec 4).
+4. **Lake Pend Oreille (Idaho panhandle):** no water route from the sea, as in our world. Its outlet, the Pend Oreille River, runs north-west into Canada and joins the Columbia just past the border, off the map, and the upper Columbia rapids (Priest Rapids, Rock Island, Kettle Falls) and Box Canyon on the Pend Oreille stay real. The lake is reached two ways (Eric, Dec 4): a road north from Lewiston, and a lake fleet built on the lake that sails the lake and the Clark Fork but cannot reach the sea, as real steamboats ran above the rapids.
+5. Everything else follows real data, exactly, since children may learn from it.
+6. The map shows a note wherever an override applies, for example: "In our world, Willamette Falls blocks this river at Oregon City." Any fact used in a note is confirmed by QA first.
 
 ## Phase 2: Data pipeline
 
