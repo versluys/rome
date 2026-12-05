@@ -1,0 +1,66 @@
+{
+  "sceneAtAdvance": {
+    "sandbox": 692620,
+    "flat": 766684,
+    "painted": 501492,
+    "miniature": 818124
+  },
+  "perSoldier": {
+    "sandbox": {
+      "soldier-sandbox-heavy-0": 532,
+      "soldier-sandbox-heavy-0-testudo": 508,
+      "soldier-sandbox-archer-0": 312,
+      "soldier-sandbox-skirm-0": 320,
+      "soldier-sandbox-cavalry-0": 436,
+      "soldier-sandbox-captain-0": 472,
+      "soldier-sandbox-warband-1": 760,
+      "soldier-sandbox-warband-1-testudo": 760,
+      "soldier-sandbox-archer-1": 312,
+      "soldier-sandbox-skirm-1": 320,
+      "soldier-sandbox-cavalry-1": 436,
+      "soldier-sandbox-captain-1": 472
+    },
+    "flat": {
+      "soldier-flat-heavy-0": 472,
+      "soldier-flat-heavy-0-testudo": 276,
+      "soldier-flat-archer-0": 420,
+      "soldier-flat-skirm-0": 548,
+      "soldier-flat-cavalry-0": 700,
+      "soldier-flat-captain-0": 568,
+      "soldier-flat-warband-1": 720,
+      "soldier-flat-warband-1-testudo": 720,
+      "soldier-flat-archer-1": 580,
+      "soldier-flat-skirm-1": 548,
+      "soldier-flat-cavalry-1": 880,
+      "soldier-flat-captain-1": 568
+    },
+    "painted": {
+      "soldier-painted-heavy-0": 288,
+      "soldier-painted-heavy-0-testudo": 216,
+      "soldier-painted-archer-0": 240,
+      "soldier-painted-skirm-0": 324,
+      "soldier-painted-cavalry-0": 452,
+      "soldier-painted-captain-0": 336,
+      "soldier-painted-warband-1": 396,
+      "soldier-painted-warband-1-testudo": 396,
+      "soldier-painted-archer-1": 296,
+      "soldier-painted-skirm-1": 324,
+      "soldier-painted-cavalry-1": 496,
+      "soldier-painted-captain-1": 336
+    },
+    "miniature": {
+      "soldier-miniature-heavy-0": 496,
+      "soldier-miniature-heavy-0-testudo": 300,
+      "soldier-miniature-archer-0": 516,
+      "soldier-miniature-skirm-0": 628,
+      "soldier-miniature-cavalry-0": 724,
+      "soldier-miniature-captain-0": 592,
+      "soldier-miniature-warband-1": 744,
+      "soldier-miniature-warband-1-testudo": 744,
+      "soldier-miniature-archer-1": 676,
+      "soldier-miniature-skirm-1": 628,
+      "soldier-miniature-cavalry-1": 904,
+      "soldier-miniature-captain-1": 592
+    }
+  }
+}

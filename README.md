@@ -1,6 +1,6 @@
 # rome
 
-Rome USA: a Roman-era strategy game on a United States map, with 3D real-time battles that run in the browser.
+Rome USA: a Roman-era strategy game on a map of five western states (California, Oregon, Washington, Nevada, Idaho), with 3D real-time battles that run in the browser.
 
 Current state: Phase 1 battle sandbox. Two invented armies (River Republic and Highland Clans) of infantry, archers, skirmishers and a mounted captain fight on 3D terrain with morale, routs and a victory screen. Playable on a phone in landscape. See `ROADMAP.md`.
 
@@ -37,3 +37,5 @@ Push to `main` and GitHub Actions runs `wrangler deploy`. Every PR also gets a p
 | `tests/gates/` | Merge gates: determinism, replay, smoke battles, perf, math | Lead |
 | `scripts/qa/`, `reports/` | Balance batches, screenshots | QA agent |
 | `.claude/agents/` | Agent definitions | Lead |
+| `lore/pitches/` | Story options for Eric to pick from | Storyteller agent |
+| `lore/` | Eric's story drafts | Eric |
