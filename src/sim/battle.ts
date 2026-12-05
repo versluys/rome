@@ -9,6 +9,20 @@ import { Rng } from './rng';
 import { PI, sq, hypot, sin, cos, atan2, exp, log } from './dmath';
 import { TYPES, ARMIES } from '../data/units';
 
+/** Body radius of a foot soldier, metres. Weapon reach values in TYPES are tuned against it. */
+export const FOOT_RAD = 0.4;
+
+/**
+ * How close (centre to centre, metres) a soldier with weapon reach `reach` must be to strike a
+ * target with body radius `targetRad`. Reach counts to the edge of the target's body, so a horse
+ * (radius 0.95) can be struck from 0.55 m further away than a man. Without this, separate() keeps
+ * a foot soldier and a horse 1.35 m apart and an infantryman (reach 1.15) could never hit a rider
+ * (issue #12).
+ */
+export function meleeReach(reach: number, targetRad: number): number {
+  return reach + Math.max(0, targetRad - FOOT_RAD);
+}
+
 export const SIM = (() => {
   const DT = 1 / 30, G = 9.81, HALF = 320, CELL = 3;
 
@@ -29,6 +43,7 @@ export const SIM = (() => {
   function angDiff(a, b) { let d = b - a; while (d > PI) d -= 2 * PI; while (d < -PI) d += 2 * PI; return d; }
   function turn(a, t, m) { const d = angDiff(a, t); return a + Math.max(-m, Math.min(m, d)); }
   const clampXY = v => Math.max(-HALF + 30, Math.min(HALF - 30, v));
+  const reachTo = (s, e) => meleeReach(s.u.T.reach, e.rad);
 
   // ---------- spatial grid ----------
   const gkey = (ix, iz) => (ix + 2000) * 8192 + (iz + 2000);
@@ -433,13 +448,13 @@ export const SIM = (() => {
         faceA = Math.abs(angDiff(u.a, want)) < 1.75 || s.chasing ? want : null;
         if (faceA === null) s.a = turn(s.a, want, dt * 0.7);
         const leash = s.chasing ? 60 : s.wrap ? 7 : s.chg > 0 ? 5 : (u.guard ? 1.1 : 1.8);
-        const stand = T.reach * 0.82;
+        const reach = reachTo(s, e), stand = reach * 0.82;
         let gx = e.x - dx / d * stand, gz = e.z - dz / d * stand;
         const lx = gx - p[0], lz = gz - p[1], ld = hypot(lx, lz);
         if (ld > leash) { gx = p[0] + lx / ld * leash; gz = p[1] + lz / ld * leash; }
         const mx = gx - s.x, mz = gz - s.z, md = hypot(mx, mz);
         if (md > 0.08) { const sp = Math.min((s.chg > 0 || s.chasing) ? T.run : T.walk * 1.25, md * 3); dvx = mx / md * sp; dvz = mz / md * sp; }
-        if (d <= T.reach) {
+        if (d <= reach) {
           u.contactN++;
           s.cd -= dt;
           if (s.cd <= 0) { strike(s, e); s.cd = 1.2 + rnd() * 0.9; s.lunge = 1; }
@@ -601,13 +616,36 @@ export const SIM = (() => {
       }
       if (T.cls === 'cap') {
         const inf = me.filter(o => o.T.cls === 'inf');
+        if ((u.n < 7 || (u.engaged && u.order.kind !== 'attack')) && me.some(o => o !== u)) {
+          // a weakened guard, or one caught in a fight it did not choose, rides clear of enemy
+          // foot instead of standing to be cut down, while it still has an army to command;
+          // riders can now be hit (issue #12)
+          const o0 = u.order; evade(u); if (u.order !== o0) continue;
+        }
         if (u.n < 7) { if (u.order.kind !== 'move' && hypot(u.mx - u.homeX, u.mz - u.homeZ) > 20) moveTo(u, u.homeX, u.homeZ, undefined, true); continue; }
         if (u.engaged || (u.order.kind === 'attack' && ready(u.order.target))) continue;
+        const byD = list => list.sort((a, b) => udist(u, a) - udist(u, b))[0];
+        if (u.fire > 3 && u.n >= 8) {
+          // under missile fire from a unit no enemy melee troops are guarding: ride it down
+          // instead of standing still and taking it (issue #12)
+          const exposed = byD(foes.filter(f => f.T.mis && udist(u, f) < f.T.mis.range + 20
+            && !foes.some(g => !g.T.mis && udist(g, f) < 40)));
+          if (exposed) { orderAttack([u], exposed); continue; }
+        }
         if (A.engage && t - A.engageT > 25) {
           // hit an enemy unit already locked in melee, preferably in the flank
-          const byD = list => list.sort((a, b) => udist(u, a) - udist(u, b))[0];
           const busy = byD(foes.filter(f => f.engaged && f.T.cls !== 'cap'));
-          if (busy && udist(u, busy) < 220) { orderAttack([u], busy); continue; }
+          if (busy && udist(u, busy) < 220) {
+            // its front rank faces our line, so ride round to its side and rear first (issue #12)
+            const fx = sin(busy.a), fz = cos(busy.a), rx = cos(busy.a), rz = -sin(busy.a);
+            const ox = u.mx - busy.mx, oz = u.mz - busy.mz, od = hypot(ox, oz) || 1;
+            if ((ox * fx + oz * fz) / od > -0.3) {
+              const side = ox * rx + oz * rz >= 0 ? 1 : -1, off = unitWidth(busy) / 2 + 18;
+              const wx = busy.mx + rx * side * off - fx * 15, wz = busy.mz + rz * side * off - fz * 15;
+              if (hypot(wx - u.mx, wz - u.mz) > 10) { moveTo(u, wx, wz, undefined, true, { auto: true }); continue; }
+            }
+            orderAttack([u], busy); continue;
+          }
           const soft = byD(foes.filter(f => f.T.mis || f.mlabel === 'Wavering'));
           if (soft && udist(u, soft) < 160 && u.n >= 10) { orderAttack([u], soft); continue; }
           if (!inf.length && u.n >= 8) { const any = byD(foes.slice()); if (any) { orderAttack([u], any); continue; } }
