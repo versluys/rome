@@ -133,6 +133,8 @@ tr.tot td{font-weight:700;border-top:1px solid var(--bronze)}
 <canvas id="mmBigC" aria-label="Full map, tap to move the camera"></canvas>
 <div class="legend"><span><i style="background:#5b86ff"></i>Your army</span><span><i style="background:#ff5a45"></i>Clans</span><span><i style="background:#ffd970"></i>Selected</span><span><i style="background:#fff"></i>Camera view</span></div></div></div>
 <div id="startOv" class="ov hide"><div class="box panel">
+  <div id="brStrip" class="brstrip" hidden></div>
+  <p id="aarQueued" class="aarq" hidden></p>
   <h1>Battle of the Ford</h1>
   <p class="sub">Battle sandbox v0.3. One field battle, fought in real time.</p>
   <div class="vs">
@@ -184,6 +186,57 @@ tr.tot td{font-weight:700;border-top:1px solid var(--bronze)}
 }
 .ov .box.mmbox{width:auto;max-width:none}
 </style>
+<style>
+/* Playtest briefing card and after-battle survey (src/ui/aar/). Sized for 844 x 390 landscape. */
+#briefOv,#aarOv{z-index:6}
+.kick{margin:0 0 2px;font:600 13px/1.2 "Alegreya Sans",sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.kick b{color:var(--bronze2);font-weight:700}
+.brbox{width:min(680px,100%)}
+.brbox h2{margin:10px 0 4px}
+.box.brbox ul{columns:1;margin:4px 0;padding-left:20px}
+.box.brbox li{font-size:16px;line-height:1.35;margin:4px 0}
+.brcols{display:grid;grid-template-columns:1fr;gap:4px 18px}
+.brwatch{padding:2px 12px 6px;border-left:4px solid var(--bronze2);background:rgba(225,194,126,.08);border-radius:0 6px 6px 0}
+.brwatch h2{margin-top:6px}
+.brstrip{display:flex;align-items:center;gap:10px;margin:0 0 8px;padding:6px 6px 6px 12px;border-left:4px solid var(--bronze2);background:rgba(225,194,126,.1);border-radius:0 6px 6px 0}
+.brstrip[hidden],.aarq[hidden]{display:none}
+.brstrip span{flex:1;font-size:15px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.brstrip b{color:var(--bronze2)}
+.brstrip button{flex:none;min-height:44px}
+.box p.aarq{margin:0 0 8px;font-size:14px;color:var(--mute)}
+.aarq a,.aarbox a{color:var(--bronze2);font-weight:700}
+.aarq button{min-height:36px;margin-left:4px}
+.aarbox{width:min(720px,100%);display:flex;flex-direction:column;gap:10px}
+.aarbox.txt{align-self:flex-start}
+.aqhead{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}
+.aqhead button{min-height:44px;min-width:72px}
+.box .aqq{margin:0;font:700 19px/1.3 "Alegreya Sans",sans-serif;color:var(--ink)}
+.aqopts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.aqo{min-height:52px;padding:8px 14px;font-size:16px;line-height:1.2;text-align:left;white-space:normal}
+.aqscale{display:flex;gap:8px}
+.aqs{flex:1;min-height:56px;font:700 20px/1 "Cinzel",serif}
+.aqo.on,.aqs.on{background:linear-gradient(180deg,#8c6c33,#5e4720);border-color:var(--bronze2);color:#fff}
+.aqends{display:flex;justify-content:space-between;gap:16px;margin-top:6px;font-size:14px;line-height:1.25;color:var(--mute)}
+.aqends span{flex:1}.aqends span:last-child{text-align:right}
+.aqfoot{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.aqfoot button,.aqfoot .btn,.aqcol button{min-height:48px;min-width:96px;font-size:16px;padding:0 18px}
+.aqfoot .pri,.aqcol .pri{background:linear-gradient(180deg,#a5803e,#6a5024);border-color:var(--bronze2)}
+.aqtrow{display:flex;gap:10px;align-items:stretch}
+.aqcol{display:flex;flex-direction:column;gap:8px}
+.aqtext{flex:1;min-height:96px;resize:none;padding:10px 12px;font:16px/1.35 "Alegreya Sans",sans-serif;color:var(--ink);background:#14170f;border:1px solid rgba(185,146,79,.6);border-radius:6px;-webkit-user-select:text;user-select:text;touch-action:manipulation}
+.aqtext:focus{outline:2px solid var(--bronze2);outline-offset:1px}
+a.btn{display:inline-flex;align-items:center;justify-content:center;font:600 16px/1 "Alegreya Sans",sans-serif;color:#fff;text-decoration:none;background:linear-gradient(180deg,#a5803e,#6a5024);border:1px solid var(--bronze2);border-radius:6px}
+@media (orientation:landscape) and (max-height:520px){
+.brcols{grid-template-columns:1fr 1fr}
+.box.brbox li{font-size:15px}
+.box .aqq{font-size:17px}
+.aarbox{gap:8px;padding:10px 16px 14px}
+.aarbox.txt{margin-top:0}
+}
+@media(max-width:600px){.aqopts{grid-template-columns:1fr}}
+</style>
+<div id="briefOv" class="ov hide" role="dialog" aria-modal="true" aria-label="Playtest briefing"><div class="box panel brbox" id="brBox"></div></div>
+<div id="aarOv" class="ov hide" role="dialog" aria-modal="true" aria-label="After-action report"><div class="box panel aarbox" id="aarBox"></div></div>
 <div id="loading">Mustering the legions<small id="ldMsg">Loading the 3D engine</small></div>
 <script type="module" src="/src/main.ts"></script>
 </body>
