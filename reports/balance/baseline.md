@@ -11,7 +11,7 @@
 
 - Unfinished after 15 min: 2
 - Battle length: median 7:24, shortest 2:24, longest 15:00
-- Sim cost: 0.426 ms per step on this machine
+- Sim cost: 0.389 ms per step on this machine
 
 **Reading this:** the ± is the 95% margin of error from running only 100 battles; differences smaller than that are noise. A win split far from 50/50 means one roster is stronger, not that the AI is better.
 These numbers show balance on paper. They cannot show whether a battle feels right; that is Eric's call.

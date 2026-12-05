@@ -6,6 +6,15 @@ and in brackets the average share of each unit killed (row / column). A win with
 **Manpower-equal mode.** Every unit is resized so it draws the same manpower: 110 manpower each.
 A unit is not a fixed size here; it is as many men as that manpower buys.
 
+**When a cell is flagged.** A cell holds when it matches the intended counter in `docs/units/counters.json`
+(a win means the row unit wins at least 60% of its 20 battles, a loss means it loses at least 60%, anything between is even).
+20 battles cannot pin a win rate down exactly, so each rate has a 95% range: the span of true rates that could plausibly
+give this result (Wilson score interval). A cell that misses the intent gets ⚠ only when that range rules the intent out:
+an intended win whose win rate range lies entirely below 50%, an intended loss whose loss rate range lies entirely below 50%,
+or an intended even where either side's win rate range lies entirely above 50%. A cell that misses the intent but is not ruled
+out is listed under "Close" and has no mark. Draws count as a win for neither side.
+The intents are written for recruited size, so a ⚠ here is evidence about manpower prices for the Unit Designer, not necessarily a bug.
+
 **Scaling rule.**
 - Manpower per man = the unit's manpower price / its recruited men. The price is treated as linear in men.
 - Men in this matrix = 110 / manpower per man, rounded to the nearest whole man. The budget is the dearest unit's price, so no unit is scaled below its recruited size.
@@ -24,8 +33,8 @@ A unit is not a fixed size here; it is as many men as that manpower buys.
 
 | Row beats column | Heavy Infantry (110) | Warband (110) | Archers (110) | Skirmishers (110) |
 |---|---|---|---|---|
-| **Heavy Infantry** (110) | · | 100% (44/64) | 100% (15/31) | 100% (7/11) |
-| **Warband** (110) | 0% (69/54) | · | 100% (56/50) | 100% (11/20) |
+| **Heavy Infantry** (110) | · | 100% (44/64) ⚠ | 100% (15/31) | 100% (7/11) |
+| **Warband** (110) | 0% (69/54) ⚠ | · | 100% (56/50) | 100% (11/20) |
 | **Archers** (110) | 0% (33/18) | 0% (49/55) | · | 90% (47/48) |
 | **Skirmishers** (110) | 0% (11/7) | 0% (19/10) | 5% (49/47) | · |
 
@@ -47,11 +56,15 @@ and a general inspires and rallies. Those units will look overpriced here by des
 ## Pairs `counters.json` marks even
 
 `docs/units/costs.md` asks for these to land between 40% and 60% at equal manpower once the formula is calibrated.
-- **Heavy Infantry vs Warband:** 100% (20-0-0); outside 40 to 60%.
+Read with the same rule as the matrix.
+- **Heavy Infantry vs Warband:** 100% (20-0-0); disagrees: one side wins by more than the margin of error (row win rate 95% range 84% to 100%, loss rate 95% range 0% to 16%).
 
-The intents in `docs/units/counters.json` are written for recruited size, so cells here are not marked ⚠.
+## Disagrees with the design
 
-A 20-battle cell is uncertain by up to about ±22 points; treat close calls as even.
+- **Heavy Infantry vs Warband:** intended even, got win (20-0-0); row win rate 95% range 84% to 100%, loss rate 95% range 0% to 16%
+- **Warband vs Heavy Infantry:** intended even, got lose (0-20-0); row win rate 95% range 0% to 16%, loss rate 95% range 84% to 100%
+
+A 20-battle cell is uncertain by up to about ±22 points; that is the margin of error, and the ⚠ rule above already allows for it.
 
 Battles run in matchup mode, which switches off the "last unit on the field" morale penalty (otherwise
 every one-on-one fight would start with both units near breaking). Units are AI-controlled, so missile

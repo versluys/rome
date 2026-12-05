@@ -1,7 +1,8 @@
 // QA matchup matrix. Owned by the QA agent.
 // Every unit type fights every other one on one, both AI-controlled, over many seeds.
 // If the Unit Designer has written docs/units/counters.json, each cell is checked against
-// the intended result and mismatches are flagged.
+// the intended result. A cell is flagged only when it disagrees by more than the margin of error
+// (issue #45); cells that miss the intent but sit inside the margin are listed as "close".
 //
 // Usage: npm run qa:matchups -- [label] [battles per pair] [--cost-equal | --manpower-equal] [--budget=N]
 //
@@ -157,6 +158,41 @@ function fight(a: string, b: string): Cell {
 
 const verdict = (c: Cell): Intent => (c.win / N >= 0.6 ? 'win' : c.lose / N >= 0.6 ? 'lose' : 'even');
 
+/**
+ * 95% Wilson score interval for a rate of k out of n. Unlike the plain "p ± 1.96 standard errors"
+ * interval it stays sensible at 0 and 100%, where most cells of this matrix sit.
+ */
+function wilson(k: number, n: number): [number, number] {
+  const z = 1.96, p = k / n, z2 = z * z;
+  const centre = (p + z2 / (2 * n)) / (1 + z2 / n);
+  const half = (z / (1 + z2 / n)) * Math.sqrt((p * (1 - p)) / n + z2 / (4 * n * n));
+  return [Math.max(0, centre - half), Math.min(1, centre + half)];
+}
+
+type Status = 'holds' | 'close' | 'disagrees';
+/**
+ * The rule (issue #45). "Holds" uses the same 60% verdict as before. A cell that misses it is flagged
+ * only if the 95% range rules out the intent; otherwise it is "close". Draws count as a win for neither side.
+ * - Intended win: flagged if the row unit's 95% range for its win rate lies entirely below 50%.
+ * - Intended lose: flagged if the row unit's 95% range for its loss rate lies entirely below 50%.
+ * - Intended even: flagged if either side's 95% range for its win rate lies entirely above 50%.
+ */
+function status(c: Cell, want: Intent): Status {
+  if (verdict(c) === want) return 'holds';
+  const [winLo, winHi] = wilson(c.win, N);
+  const [loseLo, loseHi] = wilson(c.lose, N);
+  const off = want === 'win' ? winHi < 0.5 : want === 'lose' ? loseHi < 0.5 : winLo > 0.5 || loseLo > 0.5;
+  return off ? 'disagrees' : 'close';
+}
+
+const pctRange = (k: number) => wilson(k, N).map((x) => `${Math.round(100 * x)}%`).join(' to ');
+/** The numbers behind a status, in plain words. */
+function why(c: Cell, want: Intent): string {
+  if (want === 'win') return `row win rate ${Math.round((100 * c.win) / N)}%, 95% range ${pctRange(c.win)}`;
+  if (want === 'lose') return `row loss rate ${Math.round((100 * c.lose) / N)}%, 95% range ${pctRange(c.lose)}`;
+  return `row win rate 95% range ${pctRange(c.win)}, loss rate 95% range ${pctRange(c.lose)}`;
+}
+
 // The sim reads men and files from the unit type when it builds a unit (makeUnit in src/sim/battle.ts).
 // In a scaled mode this QA process resizes the types for its own run and puts them back afterwards.
 // Nothing is written to src/data/.
@@ -173,6 +209,7 @@ if (mode !== 'recruited') {
 
 const grid: Record<string, Record<string, Cell>> = {};
 const mismatches: string[] = [];
+const closeCalls: string[] = [];
 try {
   for (const a of keys) {
     grid[a] = {};
@@ -181,9 +218,11 @@ try {
       const c = fight(a, b);
       grid[a]![b] = c;
       const want = intents[a]?.[b];
-      if (mode === 'recruited' && want && want !== verdict(c)) {
-        mismatches.push(`- **${SIM.TYPES[a]!.label} vs ${SIM.TYPES[b]!.label}:** intended ${want}, got ${verdict(c)} (${c.win}-${c.lose}-${c.draw})`);
-      }
+      if (!want) continue;
+      const st = status(c, want);
+      const line = `- **${SIM.TYPES[a]!.label} vs ${SIM.TYPES[b]!.label}:** intended ${want}, got ${verdict(c)} (${c.win}-${c.lose}-${c.draw}); ${why(c, want)}`;
+      if (st === 'disagrees') mismatches.push(line);
+      else if (st === 'close') closeCalls.push(line);
     }
   }
 } finally {
@@ -198,9 +237,28 @@ const cellText = (a: string, b: string) => {
   if (a === b) return '·';
   const c = grid[a]![b]!;
   const want = intents[a]?.[b];
-  const flag = mode === 'recruited' && want && want !== verdict(c) ? ' ⚠' : '';
+  const flag = want && status(c, want) === 'disagrees' ? ' ⚠' : '';
   return `${Math.round((100 * c.win) / N)}% (${Math.round(100 * c.deadA)}/${Math.round(100 * c.deadB)})${flag}`;
 };
+
+/** Margin of error for a rate near 50% from n battles, in points (95%). */
+const moe = (n: number) => Math.round(196 * Math.sqrt(0.25 / n));
+const hasIntents = Object.keys(intents).length > 0;
+const ruleText = `**When a cell is flagged.** A cell holds when it matches the intended counter in \`docs/units/counters.json\`
+(a win means the row unit wins at least 60% of its ${N} battles, a loss means it loses at least 60%, anything between is even).
+${N} battles cannot pin a win rate down exactly, so each rate has a 95% range: the span of true rates that could plausibly
+give this result (Wilson score interval). A cell that misses the intent gets ⚠ only when that range rules the intent out:
+an intended win whose win rate range lies entirely below 50%, an intended loss whose loss rate range lies entirely below 50%,
+or an intended even where either side's win rate range lies entirely above 50%. A cell that misses the intent but is not ruled
+out is listed under "Close" and has no mark. Draws count as a win for neither side.`;
+
+const designSections = !hasIntents
+  ? '_No `docs/units/counters.json` yet, so nothing is checked against a design._'
+  : [
+      mismatches.length ? `## Disagrees with the design\n\n${mismatches.join('\n')}` : '## No intended counter fails by more than the margin of error.',
+      closeCalls.length ? `## Close: misses the intent, but inside the margin of error\n\nNot flagged. More battles (\`npm run qa:matchups -- <label> 100\`) would settle these.\n\n${closeCalls.join('\n')}` : '',
+      !mismatches.length && !closeCalls.length ? '## Every intended counter holds.' : '',
+    ].filter(Boolean).join('\n\n');
 
 let md: string;
 if (mode === 'recruited') {
@@ -209,15 +267,16 @@ if (mode === 'recruited') {
 Each cell: how often the **row** unit beats the **column** unit one on one, over ${N} seeded battles,
 and in brackets the average share of each unit killed (row / column). A win with few deaths on either side means the loser broke and ran.
 Units fight at their recruited size (they are not cost-equal yet). ⚠ marks a cell that disagrees
-with the intended counter in \`docs/units/counters.json\`.
+with the intended counter in \`docs/units/counters.json\` by more than the margin of error.
 
+${hasIntents ? ruleText + '\n' : ''}
 | Row beats column | ${keys.map(name).join(' | ')} |
 |---|${keys.map(() => '---').join('|')}|
 ${keys.map((a) => `| **${name(a)}** | ${keys.map((b) => cellText(a, b)).join(' | ')} |`).join('\n')}
 
-${Object.keys(intents).length ? (mismatches.length ? `## Disagrees with the design\n\n${mismatches.join('\n')}` : '## Every intended counter holds.') : '_No `docs/units/counters.json` yet, so nothing is checked against a design._'}
+${designSections}
 
-A 20-battle cell is uncertain by up to about ±22 points; treat close calls as even.
+A ${N}-battle cell is uncertain by up to about ±${moe(N)} points; that is the margin of error, and the ⚠ rule above already allows for it.
 
 Battles run in matchup mode, which switches off the "last unit on the field" morale penalty (otherwise
 every one-on-one fight would start with both units near breaking). Units are AI-controlled, so missile
@@ -226,7 +285,6 @@ units skirmish and infantry charge, as they would in a full battle.
 } else {
   const unitWord = mode === 'coin' ? 'coin' : 'manpower';
   const title = mode === 'coin' ? 'cost-equal (equal coin)' : 'manpower-equal';
-  const moe = (n: number) => Math.round(196 * Math.sqrt(0.25 / n));
   const cols = keys.length - 1;
   const fmt = (x: number) => (Number.isInteger(x) ? String(x) : x.toFixed(2));
 
@@ -257,7 +315,11 @@ units skirmish and infantry charge, as they would in a full battle.
     if (a < b && intents[a]?.[b] === 'even') {
       const c = grid[a]![b]!;
       const p = Math.round((100 * c.win) / N);
-      evens.push(`- **${name(a)} vs ${name(b)}:** ${p}% (${c.win}-${c.lose}-${c.draw}); ${p >= 40 && p <= 60 ? 'inside' : 'outside'} 40 to 60%.`);
+      const st = status(c, 'even');
+      const read = st === 'holds' ? 'holds: neither side wins 60% or more'
+        : st === 'close' ? 'close: one side wins 60% or more, but inside the margin of error'
+        : 'disagrees: one side wins by more than the margin of error';
+      evens.push(`- **${name(a)} vs ${name(b)}:** ${p}% (${c.win}-${c.lose}-${c.draw}); ${read} (${why(c, 'even')}).`);
     }
   }
 
@@ -269,6 +331,7 @@ and in brackets the average share of each unit killed (row / column). A win with
 **${mode === 'coin' ? 'Cost-equal' : 'Manpower-equal'} mode.** Every unit is resized so it ${mode === 'coin' ? 'costs the same coin' : 'draws the same manpower'}: ${budget} ${unitWord} each.
 A unit is not a fixed size here; it is as many men as that ${unitWord} buys.
 
+${hasIntents ? ruleText + `\nThe intents are written for recruited size, so a ⚠ here is evidence about ${unitWord} prices for the Unit Designer, not necessarily a bug.\n` : ''}
 **Scaling rule.**
 - ${unitWord[0]!.toUpperCase() + unitWord.slice(1)} per man = the unit's ${unitWord} price / its recruited men. The price is treated as linear in men${mode === 'coin' ? ', so the 40-coin fixed cost per unit in the `docs/units/costs.md` formula is spread over the men rather than charged once' : ''}.
 - Men in this matrix = ${budget} / ${unitWord} per man, rounded to the nearest whole man. ${budgetArg === undefined ? `The budget is the dearest unit's price, so no unit is scaled below its recruited size.` : `The budget was set with \`--budget=${budget}\`.`}
@@ -300,11 +363,12 @@ and a general inspires and rallies. Those units will look overpriced here by des
 ## Pairs \`counters.json\` marks even
 
 \`docs/units/costs.md\` asks for these to land between 40% and 60% at equal ${unitWord} once the formula is calibrated.
+Read with the same rule as the matrix.
 ${evens.length ? evens.join('\n') : '_No pair of units in the sim is marked even._'}
 
-The intents in \`docs/units/counters.json\` are written for recruited size, so cells here are not marked ⚠.
+${designSections}
 
-A ${N}-battle cell is uncertain by up to about ±${moe(N)} points; treat close calls as even.
+A ${N}-battle cell is uncertain by up to about ±${moe(N)} points; that is the margin of error, and the ⚠ rule above already allows for it.
 
 Battles run in matchup mode, which switches off the "last unit on the field" morale penalty (otherwise
 every one-on-one fight would start with both units near breaking). Units are AI-controlled, so missile
