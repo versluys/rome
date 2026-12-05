@@ -128,20 +128,22 @@ describe('Captain AI keeps the general alive to command', () => {
   type Inner = { order: { kind: string; target?: Unit }; engaged: boolean; a: number };
   const inner = (u: Unit) => u as unknown as Inner;
 
-  it('rides clear when enemy foot catch it, while it still has an army', () => {
-    let clear = 0;
+  it('falls back behind its own infantry when enemy foot catch it, so the chasers meet our line', () => {
+    let sheltered = 0;
     for (const seed of SEEDS) {
       // The guard's own infantry is far off; enemy heavy infantry marches onto the guard.
       setup(seed, [{ t: 'captain', n: 'G', x: 0, z: -40 }, { t: 'heavy', n: 'A', x: 200, z: -200 }],
         [{ t: 'heavy', n: 'B', x: 0, z: 0 }]);
       SIM.setAI(0, true);
       SIM.orderAttack([byName('B')], byName('G'));
-      let caught = -1;
-      runUntilOver(90, (t) => { if (caught < 0 && inner(byName('B')).engaged) caught = t; });
-      // After 90 s the guard is out of the fight and has lost few riders.
-      if (!inner(byName('G')).engaged && byName('G').n >= 12) clear++;
+      let ridersLostWhenLineMet = -1;
+      runUntilOver(120, () => {
+        if (ridersLostWhenLineMet < 0 && inner(byName('A')).engaged) ridersLostWhenLineMet = byName('G').killed;
+      });
+      // B ended up fighting A, and the guard had lost at most 2 riders by then.
+      if (ridersLostWhenLineMet >= 0 && ridersLostWhenLineMet <= 2 && !(SIM.S.capDead as boolean[])[0]) sheltered++;
     }
-    expect(clear, 'guards clear of the fight, out of 5').toBeGreaterThanOrEqual(4);
+    expect(sheltered, 'guards that reached their own line in good order, out of 5').toBeGreaterThanOrEqual(4);
   });
 
   it('comes in on the side or rear of an enemy unit already in melee', () => {

@@ -49,7 +49,7 @@ A unit's morale starts at its base value plus rally and formation bonuses, then 
 ### Captain AI
 
 - Rallies routing units first, when the cooldown allows.
-- Keeps the general alive to command: if the guard is below 7 men, or is caught in a melee it did not order, it rides 45 m clear of the nearest enemy melee unit (the same evade move skirmishers use). It does this only while other friendly units are still on the field; a general with no army left fights.
+- Keeps the general alive to command: if the guard is below 7 men, or is caught in a melee it did not order, and an enemy melee unit is within 42 m, it falls back to a point 25 m behind the nearest friendly unit (infantry first), on that unit's far side from the threat. The chasers then run into our line. It does this only while other friendly units are still on the field; a general with no army left fights. (Riding straight away instead left generals and infantry chasing each other round the field: 13 of 100 battles ran out the 15 minutes.)
 - Below 7 men and with no threat near, it rides back to its start point.
 - If the guard is under missile fire (has 8 or more men) from a missile unit that no enemy melee unit is guarding (none within 40 m of it), it charges that unit instead of standing still.
 - After the army engages, it looks for an enemy unit already in melee within 220 m. Unless it is already behind that unit's line, it first rides to a point 18 m beyond the end of the unit's line and 15 m behind its centre, then charges, so it hits the side or rear rather than the front rank. Otherwise it charges a missile or wavering unit, and failing that waits behind its infantry.

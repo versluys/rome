@@ -280,7 +280,7 @@ export const SIM = (() => {
     return best;
   }
 
-  function evade(u) {
+  function evade(u, toFriends) {
     let threat = null, td = u.T.cls === 'skirm' ? 38 : 42;
     for (const o of S.units) {
       if (o.side === u.side || !ready(o) || o.T.mis) continue;
@@ -289,6 +289,21 @@ export const SIM = (() => {
       if (d < td) { td = d; threat = o; }
     }
     if (!threat) return;
+    if (toFriends) {
+      // fall back 25 m behind the nearest friendly unit (infantry first), on its far side from
+      // the threat, so the chasers run into our line instead of chasing us round the field
+      let fr = null, fd = 1e9;
+      for (const o of S.units) {
+        if (o.side !== u.side || o === u || !ready(o) || o.T.cls === 'cap') continue;
+        const d = udist(u, o) * (o.T.cls === 'inf' ? 1 : 3);
+        if (d < fd) { fd = d; fr = o; }
+      }
+      if (fr) {
+        const bx = fr.mx - threat.mx, bz = fr.mz - threat.mz, bd = hypot(bx, bz) || 1;
+        moveTo(u, fr.mx + bx / bd * 25, fr.mz + bz / bd * 25, undefined, true, { auto: true });
+        return;
+      }
+    }
     const dx = u.mx - threat.mx, dz = u.mz - threat.mz, d = hypot(dx, dz) || 1;
     moveTo(u, u.mx + dx / d * 45, u.mz + dz / d * 45, undefined, true, { auto: true });
   }
@@ -620,7 +635,7 @@ export const SIM = (() => {
           // a weakened guard, or one caught in a fight it did not choose, rides clear of enemy
           // foot instead of standing to be cut down, while it still has an army to command;
           // riders can now be hit (issue #12)
-          const o0 = u.order; evade(u); if (u.order !== o0) continue;
+          const o0 = u.order; evade(u, true); if (u.order !== o0) continue;
         }
         if (u.n < 7) { if (u.order.kind !== 'move' && hypot(u.mx - u.homeX, u.mz - u.homeZ) > 20) moveTo(u, u.homeX, u.homeZ, undefined, true); continue; }
         if (u.engaged || (u.order.kind === 'attack' && ready(u.order.target))) continue;
