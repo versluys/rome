@@ -11,7 +11,8 @@
     "deploy": "npm run build && wrangler deploy",
     "qa:balance": "tsx scripts/qa/balance.ts",
     "qa:visual": "tsx scripts/qa/visual.ts",
-    "qa:matchups": "tsx scripts/qa/matchups.ts"
+    "qa:matchups": "tsx scripts/qa/matchups.ts",
+    "map:build": "node scripts/map/build.mjs"
   },
   "repository": {
     "type": "git",
@@ -29,8 +30,11 @@
   "devDependencies": {
     "@types/node": "^22.20.7",
     "playwright": "^1.65.2",
+    "sane-topojson": "^4.0.0",
+    "topojson-client": "^3.1.0",
     "tsx": "^4.23.15",
     "typescript": "~5.9",
+    "us-atlas": "^3.0.1",
     "vite": "^8.4.1",
     "vitest": "^5.1.2",
     "wrangler": "^4.171.0"
