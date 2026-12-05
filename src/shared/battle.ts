@@ -1,61 +1,152 @@
 // Contracts between the battle simulation and everything that reads it.
 // Owner: Lead. Change this file in its own PR before Sim or Render build on it.
+//
+// The simulation internals are still untyped (ported from the Battle Sandbox). This file
+// types the surface other code relies on. Fields not listed here are internal and may change.
 
 /** Simulation ticks per second. The sim always advances in steps of SIM_DT. */
-export const SIM_HZ = 20;
+export const SIM_HZ = 30;
 export const SIM_DT = 1 / SIM_HZ;
 
 export type Side = 0 | 1;
+export type UnitClass = 'inf' | 'archer' | 'skirm' | 'cap';
+export type UnitLifeState = 'ready' | 'routing' | 'gone' | 'destroyed';
 
-export type UnitStatus = "advancing" | "moving" | "holding";
-
-/** One formation (a block of soldiers that takes orders together). */
-export interface UnitState {
-  readonly id: number;
-  readonly side: Side;
-  /** Center of the front rank, in meters. x is east, z is north. */
-  x: number;
-  z: number;
-  /** Unit facing as a normalized vector. Vectors, not angles, keep the sim free of trig. */
-  fx: number;
-  fz: number;
-  status: UnitStatus;
-  /** Soldiers of this unit occupy indices [soldierStart, soldierStart + soldierCount). */
-  readonly soldierStart: number;
-  readonly soldierCount: number;
-  readonly files: number;
-  readonly ranks: number;
+export interface MissileStats {
+  /** Damage per hit. */ readonly atk: number;
+  /** Armour-piercing: ignores most armour. */ readonly ap: boolean;
+  /** Maximum range in metres. */ readonly range: number;
+  /** Shots per soldier. */ readonly ammo: number;
+  /** Seconds between shots. */ readonly reload: number;
+  /** Projectile horizontal speed in m/s. */ readonly hs: number;
+  /** Projectile model: 0 arrow, 1 javelin. */ readonly kind: 0 | 1;
 }
 
 /**
- * Per-soldier state in flat typed arrays (struct of arrays).
- * Flat buffers keep the sim cache friendly, hash cheaply, and upload straight to the GPU.
+ * What a unit costs. Recruiting spends coin and draws men from a regional manpower pool;
+ * every campaign turn the unit eats grain. Used by the campaign (Phase 3) and by QA for
+ * cost-equal matchups. All three are set by the Unit Designer in src/data/units.ts.
  */
-export interface SoldierBuffers {
-  readonly count: number;
-  readonly x: Float32Array;
-  readonly z: Float32Array;
-  /** Facing vector per soldier. */
-  readonly fx: Float32Array;
-  readonly fz: Float32Array;
-  readonly side: Uint8Array;
-  readonly unit: Uint16Array;
+export interface UnitCost {
+  /** Coin paid once to recruit the unit. */ readonly coin: number;
+  /** Grain eaten per campaign turn while the unit exists. */ readonly grain: number;
+  /** Men drawn from the recruiting region's manpower pool. Usually equal to the unit's men. */ readonly manpower: number;
 }
 
-export type Order =
-  | { readonly kind: "move"; readonly unitId: number; readonly x: number; readonly z: number }
-  | { readonly kind: "halt"; readonly unitId: number };
-
-/** An order stamped with the tick it takes effect. The full log replays a battle exactly. */
-export interface StampedOrder {
-  readonly tick: number;
-  readonly order: Order;
+/** Full battle and cost profile of one unit type. Owned by the Unit Designer (src/data/units.ts). */
+export interface UnitType {
+  readonly key: string;
+  readonly label: string;
+  /** Broad class used by AI, UI icons and missile logic. */
+  readonly cls: UnitClass;
+  readonly mounted?: boolean;
+  /** Soldiers in the unit, and how many stand in the front rank by default. */
+  readonly men: number; readonly files: number;
+  /** Spacing between files and between ranks, in metres. */
+  readonly sp: number; readonly rk: number;
+  /** Walking and running speed, m/s. */
+  readonly walk: number; readonly run: number;
+  /** Melee attack, defence skill, armour, shield, charge bonus. */
+  readonly atk: number; readonly dsk: number; readonly arm: number; readonly shd: number; readonly chg: number;
+  /** Base morale. */
+  readonly mor: number;
+  /** Battle value per man, used for army strength and morale ratios. */
+  readonly val: number;
+  /** Body radius and melee strike distance, metres. */
+  readonly rad: number; readonly reach: number;
+  /** Special formation the unit can adopt. */
+  readonly special?: 'testudo' | 'wall';
+  readonly mis?: MissileStats;
+  /** Recruiting and upkeep cost. Optional until the Unit Designer prices the roster. */
+  readonly cost?: UnitCost;
 }
 
-/** Read-only view of a battle that Render and UI consume. */
-export interface BattleView {
-  readonly seed: number;
-  readonly tick: number;
-  readonly units: readonly Readonly<UnitState>[];
-  readonly soldiers: SoldierBuffers;
+/** One unit placed in an army list: type key, display name, starting position (x east, z north, metres). */
+export interface ArmySlot { readonly t: string; readonly n: string; readonly x: number; readonly z: number; }
+
+/** A side's army for one battle. */
+export interface ArmySpec { readonly name: string; readonly captain: string; readonly units: readonly ArmySlot[]; }
+
+export interface Soldier {
+  readonly side: Side; readonly alive: boolean; readonly state: string;
+  readonly x: number; readonly z: number; readonly a: number; readonly isCap: boolean;
+  readonly u: Unit;
+}
+
+export interface Unit {
+  readonly id: number; readonly side: Side; readonly name: string; readonly T: UnitType;
+  readonly state: UnitLifeState; readonly mlabel: string; readonly morale: number;
+  /** Men still alive, men at the start, and men lost by cause. */
+  readonly n: number; readonly start: number; readonly killed: number; readonly fled: number;
+  /** Centre of mass of living soldiers. */
+  readonly mx: number; readonly mz: number;
+  readonly soldiers: readonly Soldier[];
+  readonly group: number; readonly form: 'normal' | 'testudo' | 'wall'; readonly loose: boolean;
+  readonly guard: boolean; readonly fireAtWill: boolean; readonly skirmish: boolean; readonly runToggle: boolean;
+}
+
+export interface BattleEvent { readonly side: Side | -1; readonly text: string; readonly t: number; readonly kind: string; }
+
+/** An order stamped with the tick it takes effect. Replaying the log reproduces the battle. */
+export interface StampedOrder { readonly tick: number; readonly kind: OrderKind; readonly args: readonly unknown[]; }
+
+export type OrderKind =
+  | 'orderMove' | 'orderAttack' | 'orderHalt' | 'setRun' | 'setFire' | 'setSkirm' | 'setGuard'
+  | 'setLoose' | 'setSpecial' | 'setWidth' | 'turnUnits' | 'setGroup' | 'applyPreset'
+  | 'captainRally' | 'start' | 'setAI';
+
+/** Battle state. Read freely; change it only through SimApi orders. */
+export interface BattleState {
+  readonly seed: number; readonly tick: number; readonly t: number;
+  readonly started: boolean; readonly over: boolean; readonly winner: Side | -1;
+  readonly units: readonly Unit[]; readonly soldiers: readonly Soldier[];
+  readonly events: readonly BattleEvent[]; readonly orderLog: readonly StampedOrder[];
+  readonly aiSides: readonly [boolean, boolean];
+  /** Fighting strength per side, weighted by unit quality. */
+  readonly str: readonly [number, number];
+  readonly [internal: string]: unknown;
+}
+
+export interface BattleConfig {
+  readonly seed?: number;
+  /** Override the default armies, for example for QA matchup battles. Logged orders replay only with the same armies. */
+  readonly armies?: readonly [ArmySpec, ArmySpec];
+  /** QA one-on-one mode: turns off the last-unit-on-the-field morale penalty so matchups measure the units, not that rule. */
+  readonly matchup?: boolean;
+}
+
+type Units = readonly Unit[];
+
+export interface SimApi {
+  readonly DT: number;
+  readonly HALF: number;
+  readonly TYPES: Readonly<Record<string, UnitType>>;
+  readonly ARMIES: readonly ArmySpec[];
+  /** Terrain height in metres at (x, z). */
+  H(x: number, z: number): number;
+  init(config?: BattleConfig): BattleState;
+  step(dt?: number): void;
+  replay(config: BattleConfig, log: readonly StampedOrder[], ticks: number): BattleState;
+  hash(): string;
+  unitAmmo(u: Unit): number;
+  active(u: Unit): boolean;
+  readonly S: BattleState;
+
+  // Orders. Each is logged with the current tick.
+  start(): void;
+  setAI(side: Side, on: boolean): void;
+  orderMove(us: Units, x: number, z: number, run?: boolean): void;
+  orderAttack(us: Units, target: Unit): void;
+  orderHalt(us: Units): void;
+  setRun(us: Units, on: boolean): void;
+  setFire(us: Units, on: boolean): void;
+  setSkirm(us: Units, on: boolean): void;
+  setGuard(us: Units, on: boolean): void;
+  setLoose(us: Units, on: boolean): void;
+  setSpecial(us: Units, on: boolean): void;
+  setWidth(us: Units, delta: number): void;
+  turnUnits(us: Units, angle: number): void;
+  setGroup(us: Units): number | false;
+  applyPreset(us: Units, kind: string): void;
+  captainRally(side: Side): void;
 }

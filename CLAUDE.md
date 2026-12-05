@@ -1,55 +1,103 @@
-# Rome USA
+# Rome USA: rules for every agent in this repo
 
-A strategy game on a United States map with Roman-era economics and warfare, invented factions, and 3D real-time battles. Quality and gameplay baseline: Rome: Total War (2004). This is original IP: no RTW names, art, UI, or music.
+## The goal
 
-v1 is solo vs AI. Target device: iPhone in landscape, Safari, WebGL2. WebGPU later.
+A strategy game at Rome: Total War 1 (Creative Assembly, 2004) quality, set on a US map. Roman-era economics driven by real physical data (elevation, rivers, soils, ORBIS transport costs), invented factions, real-time 3D battles. Solo vs AI for v1. Target device: iPhone in landscape, Safari, WebGL2. WebGPU later.
+
+Build order, from `ROADMAP.md`: (1) battle sandbox, (2) data pipeline, (3) campaign loop, (4) battles on campaign terrain, (5) AI factions and balance.
+
+Original IP only. Game mechanics may follow RTW (morale, flanking, routing, fire at will). Names, art, UI layouts and music from RTW are off limits.
 
 ## Stack
 
-- TypeScript, Vite, Babylon.js (`@babylonjs/core`, tree-shaken imports only)
-- Vitest for tests
-- Cloudflare Worker serving `dist/` as static assets (`wrangler.toml`)
-- GitHub Actions: CI on every PR, `wrangler deploy` on push to `main`
+- TypeScript (strict), Vite, Babylon.js (`@babylonjs/core`)
+- Vitest for tests, `tsx` for QA scripts, Playwright for headless screenshots
+- Cloudflare Worker serving `dist/` as static assets (`wrangler.toml`), production at `rome.versluys.us`
+- GitHub Actions: CI and a preview URL on every PR, `wrangler deploy` on push to `main`
 
 ## Commands
 
 ```
-npm run dev        # local dev server
-npm run typecheck  # tsc --noEmit
-npm test           # vitest, includes the determinism gate
-npm run build      # production build into dist/
+npm run dev          # local dev server
+npm run typecheck    # tsc --noEmit
+npm test             # vitest: the merge gates in tests/gates/ plus unit tests
+npm run build        # production build into dist/
+npm run qa:balance -- <label> [battles]   # writes reports/balance/<label>.md
+npm run qa:matchups -- <label> [battles]  # unit-vs-unit matrix; writes reports/matchups/<label>.md
+npm run qa:visual -- <label>              # needs a built dist/; writes reports/visual/<label>/
 ```
+
+## Who is who
+
+| Agent | Writes only in | Definition |
+|---|---|---|
+| Eric (human) | `playtest/`, `lore/`, issues labeled `feel` | |
+| Lead / Integrator (main session) | anything; owns `CLAUDE.md`, `ROADMAP.md`, `src/shared/`, `tests/gates/`, `scripts/ci/`, `.github/`, `.claude/`, `wrangler.toml`, root config | this file |
+| Unit Designer | `src/data/` (unit stats, costs, army lists), `docs/units/` | `.claude/agents/designer.md` |
+| Sim | `src/sim/`, `tests/sim/`, `docs/sim-spec.md` | `.claude/agents/sim.md` |
+| Render / UI | `src/render/` (except `style/`), `src/ui/`, `src/main.ts`, `index.html` | `.claude/agents/render.md` |
+| QA / Balance | `reports/`, `scripts/qa/` | `.claude/agents/qa.md` |
+| Art | `src/render/style/`, `assets/` | `.claude/agents/art.md` |
+
+Phase 2 adds Data Pipeline (`pipeline/`, `data/hex/`). Phase 3 adds Campaign (`src/campaign/`, `tests/campaign/`). Lore Keeper (`lore/canon/`) starts when Eric writes factions. Do not create those directories before their phase.
+
+The machine-readable version of this table is `.github/ownership.json`. CI fails any PR from an `agent/<role>/...` branch that writes outside its role's paths. If you need a change in someone else's area, open an issue for them instead.
+
+**One Lead at a time.** Two sessions acting as Lead on the same day produced two conflicting scaffolds (PRs #1 and #2). Before starting Lead work, check open branches and PRs.
 
 ## Architecture rule
 
 The battle simulation is headless and deterministic. Rendering only reads sim state.
 
-- `src/shared/` holds the contracts (unit state, orders, battle events). Sim and Render both import from here.
-- `src/sim/` never imports Babylon or anything from `src/render/` or `src/ui/`.
-- `src/render/` never imports `src/sim/` internals. It may import `src/sim/index.ts` (the public API) and `src/shared/`.
-- Sim runs on a fixed timestep with seeded RNG only. No `Math.random()`, no `Date.now()`, no wall-clock time inside `src/sim/`.
+- `src/shared/battle.ts` holds the contract: the typed surface of the sim (`SimApi`, `BattleState`, `Unit`, orders). Sim and Render both import from here.
+- `src/sim/` never imports Babylon or anything from `src/render/` or `src/ui/`. It reads unit numbers from `src/data/units.ts`; the Unit Designer decides the numbers, the Sim agent decides the rules.
+- `src/render/` and `src/ui/` import the sim only from `src/sim/index.ts` (the public API) and types from `src/shared/`.
+- Render reads `SIM.S` freely but changes battle state only through SIM orders (`orderMove`, `setAI`, `start`, ...). Every order is logged with its tick, so `SIM.replay(config, orderLog, ticks)` reproduces the battle exactly.
 
-## Ownership (one writer per directory)
+## How work moves
 
-| Agent | Writes only here |
-|---|---|
-| Eric (human) | `playtest/`, `lore/` drafts, issues labeled `feel` |
-| Lead / Integrator | `ROADMAP.md`, `CLAUDE.md`, `src/shared/`, `.github/`, `wrangler.toml`, root config |
-| Sim | `src/sim/`, `tests/sim/`, `docs/sim-spec.md` |
-| Render / UI | `src/render/`, `src/ui/`, `src/main.ts`, `index.html` |
-| QA / Balance | `reports/` only, read-only on code |
-| Art | `assets/`, `src/render/style/` |
-| Data Pipeline (Phase 2) | `pipeline/`, `data/hex/` |
-| Campaign (Phase 3) | `src/campaign/`, `tests/campaign/` |
-| Lore Keeper | `lore/canon/` |
+1. Lead turns the current phase in `ROADMAP.md` into GitHub issues, each with an owner label (`agent:designer`, `agent:sim`, `agent:render`, `agent:qa`, `agent:art`) and acceptance criteria.
+2. The owning agent works on branch `agent/<role>/<issue#>-<slug>` in its own worktree, commits only in its own paths, and opens a PR that says `Closes #<issue>`.
+3. CI runs: typecheck, build, gate tests, ownership check, merge-gate classification, QA report, PR preview deploy.
+4. QA posts a balance report and screenshots on the PR.
+5. Merge gate (below). Lead merges. Push to `main` deploys to production.
 
-## Merge gates
+The repo is the only shared memory. Agents never rely on another agent's conversation. Issues are requests, PRs are deliverables, `reports/` is evidence, `docs/` is the spec.
 
-- Typecheck and tests pass.
-- Determinism: same seed and same orders produce the same final state hash (`tests/sim/determinism.test.ts`).
-- Changes to `src/shared/` land in their own PR before Sim or Render build on them.
-- Feel is Eric's call, on his iPhone.
+## Merge gate
+
+CI labels every PR from the paths it touches (`.github/merge-gate.json`):
+
+- `needs-eric`: unit stats, costs and army lists (`src/data/`), battle rules (`src/sim/`), the contract (`src/shared/`), anything in `src/render/` (camera, touch input, drawing), art, campaign rules. Eric plays the PR preview on his phone and adds the `eric-approved` label. The `merge-gate` check stays red until he does. New commits remove the label.
+- `ci-only`: build and deploy config, docs, reports, QA scripts, gate tests, page shell (`index.html`, `src/ui/`), data pipeline. Merges when checks pass.
+- A PR touching both groups, or any path not listed, is `needs-eric`.
+
+**Eric approves the unit roster.** The Unit Designer brings options; nothing new is built into `src/data/` until he has picked.
+
+**Only Eric adds `eric-approved`.** All agents push through Eric's GitHub account, so GitHub cannot tell an agent's label from his. This rule is enforced by trust, not by software. Never add, re-add or work around that label.
+
+## Hard rules
+
+- **Determinism.** Inside `src/sim/`: seeded RNG only (`src/sim/rng.ts`). No `Math.random`, `Date.now`, `performance.now`. No built-in transcendental math (`Math.sin`, `cos`, `tan`, `atan`, `atan2`, `exp`, `log`, `pow`, `hypot`, or `**` with a number): use `src/sim/dmath.ts`, which gives bit-identical results on every browser engine. `tests/gates/determinism.test.ts` enforces all of this.
+- **Contracts change first, alone.** A change to `src/shared/` is its own Lead PR, merged before work that depends on it.
+- **Do not edit `tests/gates/`** unless you are the Lead. Loosening a gate to pass it defeats the gate.
+- **Feel is Eric's call.** Tests prove it runs, holds frame rate and is balanced on paper. Only Eric can say it feels like RTW. When reporting, say what you verified and what only he can check.
+- **Phone first.** Test at 844 x 390 landscape with touch. Keep the average sim step under the budget in `tests/gates/perf.test.ts`.
+- **Untyped legacy.** `src/sim/battle.ts` and `src/render/battle-view.ts` start with `// @ts-nocheck` because they were ported from the sandbox. Typing them is tracked in issues; do not add `@ts-nocheck` to any other file.
+
+## GitHub from agent sessions
+
+GitHub's GraphQL API is blocked from Claude Code sessions, so `gh pr create`, `gh pr comment`, `gh pr view` and `gh issue create` fail there. Use the REST API through `gh api`:
+
+```
+gh api repos/versluys/rome/pulls -f title='...' -f head='agent/sim/12-melee' -f base=main -F body=@pr.md
+gh api repos/versluys/rome/issues/<n>/comments -F body=@comment.md
+gh api repos/versluys/rome/issues -f title='...' -F body=@issue.md -f 'labels[]=agent:sim'
+gh api repos/versluys/rome/pulls/<n>/merge -X PUT -f merge_method=squash     # Lead only, gate green
+```
+
+The workflows in `.github/workflows/` run on GitHub's runners, where `gh pr` commands work normally.
 
 ## Writing style
 
-No em-dashes in docs, comments, or UI copy.
+Plain sentences. No em-dashes in docs, comments or UI copy. Explain any named concept or tool the first time it appears in an issue or PR.

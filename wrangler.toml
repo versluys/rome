@@ -1,9 +1,13 @@
-# Cloudflare Worker that serves the built game as static assets.
-# No Worker script yet: Cloudflare serves ./dist directly.
-# Custom domain (e.g. a versluys.us subdomain) gets added under [[routes]] once chosen.
+# Cloudflare Worker that serves the built game as static assets from ./dist.
 name = "rome"
 compatibility_date = "2026-12-01"
+workers_dev = true
+# One preview URL per PR (pr-<n>-rome.<account>.workers.dev), uploaded by CI.
+preview_urls = true
 
 [assets]
 directory = "./dist"
 not_found_handling = "single-page-application"
+
+# Production subdomain. Change the pattern here if you want a different name.
+routes = [{ pattern = "rome.versluys.us", custom_domain = true }]

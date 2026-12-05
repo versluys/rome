@@ -1,42 +1,190 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="theme-color" content="#1b1f17" />
-    <link rel="icon" href="data:," />
-    <title>Rome USA: Battle Sandbox</title>
-    <style>
-      html, body { margin: 0; height: 100%; overflow: hidden; background: #1b1f17; overscroll-behavior: none; }
-      #view { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; display: block; touch-action: none; outline: none; }
-      #hud {
-        position: fixed;
-        top: calc(env(safe-area-inset-top) + 8px);
-        left: calc(env(safe-area-inset-left) + 8px);
-        display: flex; gap: 8px; align-items: center;
-        font: 600 12px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-        color: #f2ead3; user-select: none; -webkit-user-select: none;
-      }
-      #hud .stats { background: rgba(20, 18, 12, 0.6); padding: 6px 10px; border-radius: 6px; font-variant-numeric: tabular-nums; }
-      #hud button {
-        font: inherit; color: inherit; background: rgba(120, 30, 20, 0.75);
-        border: 1px solid rgba(242, 234, 211, 0.35); border-radius: 6px; padding: 6px 12px; min-height: 32px;
-      }
-      #rotate {
-        display: none; position: fixed; bottom: calc(env(safe-area-inset-bottom) + 12px); left: 50%; transform: translateX(-50%);
-        background: rgba(20, 18, 12, 0.75); color: #f2ead3; padding: 8px 14px; border-radius: 6px;
-        font: 600 13px -apple-system, BlinkMacSystemFont, sans-serif;
-      }
-      @media (orientation: portrait) { #rotate { display: block; } }
-    </style>
-  </head>
-  <body>
-    <canvas id="view"></canvas>
-    <div id="hud"></div>
-    <div id="rotate">Turn your phone sideways for the full battlefield</div>
-    <script type="module" src="/src/main.ts"></script>
-  </body>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="data:,">
+<title>Rome USA: Battle Sandbox</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a field commander's console, terse and martial.
+   IDEA: a bronze-and-stone campaign tent table laid over the live battlefield.
+   PICTURE: the 3D battle itself, edge to edge; UI lives at the rims.
+   COLOUR and TYPE: dark olive stone, worn bronze, team blue and red; Cinzel capitals for titles, Alegreya Sans for text.
+   LAYOUT: strength bar and clock on top, order buttons and unit cards along the bottom, overlays centred. */
+:root{color-scheme:dark;--stone:#1c2018;--stone2:#272c21;--bronze:#b9924f;--bronze2:#e1c27e;--ink:#f1ead8;--mute:#b7ae98;--blue:#3d6fe0;--red:#c8382a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#9fb4c8;color:var(--ink);font:16px/1.4 "Alegreya Sans",system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
+.panel{background:linear-gradient(180deg,rgba(39,44,33,.94),rgba(24,27,20,.94));border:1px solid rgba(185,146,79,.55);box-shadow:0 2px 10px rgba(0,0,0,.35),inset 0 1px 0 rgba(225,194,126,.18);border-radius:8px}
+button{font:600 14px/1 "Alegreya Sans",sans-serif;color:var(--ink);background:linear-gradient(180deg,#3a3f30,#262a1f);border:1px solid rgba(185,146,79,.6);border-radius:6px;min-height:40px;min-width:40px;padding:0 12px;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:2px solid var(--bronze2);outline-offset:2px}
+button.on{background:linear-gradient(180deg,#8c6c33,#5e4720);border-color:var(--bronze2);color:#fff}
+button:disabled{opacity:.4;cursor:default}
+#top{position:fixed;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;pointer-events:none}
+#top>*{pointer-events:auto}
+.pow{display:flex;flex-direction:column;gap:4px;padding:5px 10px;flex:1 1 240px;max-width:480px}
+.pr{display:flex;align-items:center;gap:8px}.lb{font-size:13px;color:var(--mute);width:4.4em;flex:none}
+.pow b{font:700 15px/1 "Cinzel",serif;min-width:2.9em;text-align:center;flex:none}.bc{color:#9db8ff}.rc{color:#ffaa9e}
+.track.thin{height:8px}
+.track{flex:1;height:12px;border-radius:6px;overflow:hidden;display:flex;background:#111;border:1px solid rgba(0,0,0,.6)}
+.track i{display:block;height:100%;transition:width .4s}
+.bb{background:linear-gradient(180deg,#6d97ff,var(--blue))}.rb{background:linear-gradient(180deg,#f06a5a,var(--red))}
+.clock{display:flex;align-items:center;gap:6px;padding:4px 6px}
+.clock span{font:700 15px/1 "Cinzel",serif;min-width:3.2em;text-align:center}
+.clock button{min-width:40px;padding:0 8px}
+#log{position:fixed;top:calc(max(8px,env(safe-area-inset-top)) + 104px);left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:4px;align-items:center;pointer-events:none;width:min(92vw,520px)}
+#log div{padding:5px 12px;border-radius:6px;background:rgba(18,20,15,.82);font-weight:700;font-size:15px;transition:opacity .6s;text-align:center}
+#log .cap{color:#ffd970!important}#log .s0{color:#9db8ff;border-left:3px solid var(--blue)}#log .s1{color:#ffaa9e;border-left:3px solid var(--red)}
+#toast{position:fixed;left:50%;top:calc(max(8px,env(safe-area-inset-top)) + 62px);transform:translateX(-50%);padding:8px 14px;border-radius:6px;background:rgba(18,20,15,.88);font-size:15px;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
+</style>
+<canvas id="c" aria-label="3D battlefield"></canvas>
+<div id="top">
+  <div class="pow panel">
+    <div class="pr" title="Men alive on the field, including those fleeing"><span class="lb">Men</span><b id="bN" class="bc">0</b><div class="track"><i id="bMen" class="bb" style="width:50%"></i><i id="rMen" class="rb" style="width:50%"></i></div><b id="rN" class="rc">0</b></div>
+    <div class="pr" title="Fighting strength: men still in the fight, weighted by unit quality, as a share of each army's starting strength"><span class="lb">Strength</span><b id="bS" class="bc">100%</b><div class="track thin"><i id="bBar" class="bb" style="width:50%"></i><i id="rBar" class="rb" style="width:50%"></i></div><b id="rS" class="rc">100%</b></div>
+  </div>
+  <div class="clock panel"><span id="clock">0:00</span>
+    <button data-sp="0" aria-label="Pause">II</button><button data-sp="1" class="on">1x</button><button data-sp="2">2x</button><button data-sp="4">4x</button>
+    <button id="restart">Restart</button></div>
+</div>
+<div id="log" aria-live="polite"></div>
+<div id="toast"></div>
+
+<style>
+#bottom{position:fixed;left:0;right:0;bottom:0;padding:0 max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:6px;pointer-events:none}
+#bottom>*{pointer-events:auto}
+#orders{display:flex;gap:6px;flex-wrap:wrap;align-self:center;padding:6px;justify-content:center}
+button[hidden]{display:none!important}
+#orders button{white-space:nowrap}
+#fmenu{display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:center;align-self:center;padding:8px}#fmenu.hide{display:none}#fmenu span{font:600 15px 'Cinzel',serif;color:var(--bronze2);margin-right:4px}
+.card .gb{position:absolute;top:3px;right:4px;font:700 13px/1 'Alegreya Sans',sans-serif;color:#ffd970}.card.insp .ic{box-shadow:inset 0 0 0 2px #ffd970}
+#cards{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px;align-self:center;max-width:100%}
+.card{flex:none;scroll-snap-align:start;width:88px;padding:6px 6px 7px;border-radius:7px;background:linear-gradient(180deg,#2f3527,#1d2118);border:1px solid rgba(185,146,79,.45);cursor:pointer;position:relative;touch-action:manipulation}
+.card.sel{border-color:var(--bronze2);box-shadow:0 0 0 2px rgba(225,194,126,.55),0 0 14px rgba(225,194,126,.35);background:linear-gradient(180deg,#4a4026,#2a2617)}
+.card .ic{height:34px;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#3758b8,#1f356f);border-radius:5px;margin-bottom:4px}
+.card .ic svg{width:30px;height:30px;stroke:#f1ead8;fill:none;stroke-width:2.2;stroke-linecap:round}
+.card .nm{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .ct{font:700 16px/1.1 "Cinzel",serif}
+.card .ml{font-size:13px;color:var(--mute)}
+.bar{height:5px;border-radius:3px;background:#0d0f0b;margin-top:3px;overflow:hidden}.bar i{display:block;height:100%;background:#5fbf5a;transition:width .3s}
+.bar.am i{background:#d9b65e}
+.card.wav .bar.mo i{background:#e3b634}.card.rout{animation:fl .8s infinite alternate}.card.rout .bar.mo i{background:#d8432f}
+.card.dead{opacity:.38;cursor:default}
+@keyframes fl{from{background:#2a1714}to{background:#4a1d17}}
+</style>
+<div id="bottom">
+  <div id="orders" class="panel">
+    <button id="oHalt" title="Stop where you are">Halt</button><button id="oRun" title="Move at the run">Run</button><button id="oGuard" title="Hold formation and position; never chase">Guard</button><button id="oLoose" title="Open order: fewer arrow hits, weaker in melee">Loose</button><button id="oTest" title="Shields overhead: arrows bounce off, slow, weak in melee">Testudo</button><button id="oWall" title="Braced line: better defence, no charge">Shield wall</button><button id="oFire" title="Missile units shoot at will">Fire at will</button><button id="oSkirm" title="Missile units fall back from melee">Skirmish</button><button id="oRally" title="Rally routing units near your captain">Rally</button>
+    <button id="oWide" title="More men in the front rank">Wider</button><button id="oDeep" title="Fewer men in front, more ranks">Deeper</button><button id="oTL" aria-label="Turn left 45 degrees" title="Turn left">&#8634;</button><button id="oTR" aria-label="Turn right 45 degrees" title="Turn right">&#8635;</button>
+    <button id="oForm" title="Arrange the selected units">Formation</button><button id="oGroup" title="Lock the selected units together">Group</button>
+    <button id="oAll">All</button><button id="oNone">None</button><button id="oFocus" title="Fly the camera to the selected units (F)">Zoom to</button><button id="oAuto" title="Let the AI command your army">Auto</button>
+  </div>
+  <div id="fmenu" class="panel hide"><span>Arrange selected units</span><button data-pre="line">Battle line</button><button data-pre="double">Double line</button><button data-pre="missiles">Missiles forward</button><button id="fClose">Cancel</button></div>
+  <div id="cards" class="panel"></div>
+</div>
+
+<style>
+.ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(10,12,8,.55);z-index:5}
+.ov.hide{display:none}
+.box{width:min(560px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:22px 22px 20px}
+.box h1{font:700 clamp(26px,6vw,40px)/1.05 "Cinzel",serif;margin:0 0 6px;color:var(--bronze2);text-wrap:balance}
+.box h2{font:600 17px/1.2 "Cinzel",serif;margin:16px 0 6px;color:var(--bronze2)}
+.box p{margin:6px 0;color:var(--ink)}
+.box .sub{color:var(--mute)}
+.box ul{margin:6px 0;padding-left:18px}.box li{margin:3px 0}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.vs div{padding:10px;border-radius:7px;background:rgba(0,0,0,.25)}
+.vs b{font-family:"Cinzel",serif}
+.vs .b0{border-left:4px solid var(--blue)}.vs .b1{border-left:4px solid var(--red)}
+.act{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;position:sticky;bottom:-20px;margin-bottom:-20px;padding:12px 0 16px;background:linear-gradient(180deg,rgba(26,30,22,0),#1b1e16 35%)}
+.act button{min-height:46px;font-size:16px;padding:0 18px}
+.act .pri{background:linear-gradient(180deg,#a5803e,#6a5024);border-color:var(--bronze2)}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}
+th,td{padding:5px 6px;border-bottom:1px solid rgba(185,146,79,.25);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+th{font-weight:700;color:var(--mute)}
+tr.tot td{font-weight:700;border-top:1px solid var(--bronze)}
+#loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;background:#1c2018;z-index:9;font:600 20px "Cinzel",serif;color:var(--bronze2)}
+#loading small{font:15px "Alegreya Sans",sans-serif;color:var(--mute)}
+</style>
+<style>
+#mm{position:fixed;right:max(8px,env(safe-area-inset-right));bottom:190px;width:128px;height:128px;padding:3px;z-index:2}
+#mm canvas{width:100%;height:100%;display:block;border-radius:5px;cursor:crosshair;touch-action:none}
+#mmBig{position:absolute;top:5px;right:5px;min-width:30px;min-height:30px;width:30px;height:30px;padding:0;display:flex;align-items:center;justify-content:center;background:rgba(28,32,24,.85)}
+#mmBig svg{width:16px;height:16px;stroke:#f1ead8;fill:none;stroke-width:2.2;stroke-linecap:round}
+.mmbox{width:auto;max-width:none;padding:12px}
+.mmhead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}.mmhead h2{margin:0}
+#mmBigC{display:block;width:min(84vw,72vh);height:min(84vw,72vh);border-radius:6px;cursor:crosshair;touch-action:none}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:8px}.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+</style>
+<div id="mm" class="panel"><canvas id="mmc" aria-label="Minimap, tap to move the camera"></canvas><button id="mmBig" aria-label="Open the full map"><svg viewBox="0 0 16 16"><path d="M9 2h5v5M14 2L9 7M7 14H2V9M2 14l5-5"/></svg></button></div>
+<div id="mmOv" class="ov hide"><div class="box panel mmbox"><div class="mmhead"><h2>Battlefield</h2><button id="mmClose">Close</button></div>
+<canvas id="mmBigC" aria-label="Full map, tap to move the camera"></canvas>
+<div class="legend"><span><i style="background:#5b86ff"></i>Your army</span><span><i style="background:#ff5a45"></i>Clans</span><span><i style="background:#ffd970"></i>Selected</span><span><i style="background:#fff"></i>Camera view</span></div></div></div>
+<div id="startOv" class="ov hide"><div class="box panel">
+  <h1>Battle of the Ford</h1>
+  <p class="sub">Battle sandbox v0.3. One field battle, fought in real time.</p>
+  <div class="vs">
+    <div class="b0"><b>River Republic</b><br>You. Legate Cassian and his mounted guard, 3 legions of heavy infantry, 2 bowmen, 2 javelin skirmishers. Fewer men, better armour, steadier nerves.</div>
+    <div class="b1"><b>Highland Clans</b><br>AI. Chief Brannoc and his riders, 3 big warbands that hit hard on the charge and can lock shields, 2 archer units, 2 javelin skirmishers.</div>
+  </div>
+  <h2>Orders</h2>
+  <ul>
+    <li><b>Select:</b> tap a unit's soldiers, banner or card. Tapping more cards adds to the selection. Double-tap a card or unit to zoom to it.</li>
+    <li><b>Move:</b> tap open ground. Double-tap to run.</li>
+    <li><b>Attack:</b> tap an enemy unit. Missile units shoot from range.</li>
+    <li><b>Camera:</b> one finger drags the map, two fingers rotate and tilt, pinch to zoom. Tap the minimap to jump there; its corner button opens the full map. Mouse: left-drag moves, right-drag rotates, wheel zooms, WASD pans, right-click orders.</li>
+  </ul>
+  <h2>Formations and captains</h2>
+  <ul>
+    <li><b>Shape:</b> Wider, Deeper and the turn arrows reshape the selected unit. Deep units keep refilling their front rank; wide ones overlap and wrap the enemy's flank.</li>
+    <li><b>Modes:</b> Guard holds the line and never chases. Loose spreads out against arrows. Legions can form Testudo, shields overhead.</li>
+    <li><b>Army:</b> select two or more units for Formation presets and Group, which locks them together at the pace of the slowest.</li>
+    <li><b>Captain:</b> your Legate rides with a mounted guard. Units within 70 m fight harder; if he falls, the whole army shakes. Rally restores routing units near him, once every 50 seconds.</li>
+  </ul>
+  <p class="sub">Units break when morale fails: losses, flank and rear attacks, arrows, and friends fleeing nearby all count. Hit them in the flank.</p>
+  <div class="act"><button class="pri" id="bBegin">Begin battle</button><button id="bWatch">Watch AI vs AI</button></div>
+</div></div>
+<div id="endOv" class="ov hide"><div class="box panel">
+  <h1 id="eTitle">Victory</h1>
+  <p class="sub" id="eSub"></p>
+  <div id="eTables"></div>
+  <div class="act"><button class="pri" id="bAgain">Fight again</button><button id="bKeep">Keep watching</button></div>
+</div></div>
+<style>
+@media(max-width:600px){#top{top:max(6px,env(safe-area-inset-top))}.pow{flex-basis:100%;max-width:none;order:2}.clock{flex:1 1 100%;justify-content:space-between;order:1}#toast,#log{top:calc(max(6px,env(safe-area-inset-top)) + 106px)}#log{top:calc(max(6px,env(safe-area-inset-top)) + 146px)}#orders{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-auto-columns:max-content;overflow-x:auto;align-self:stretch;justify-content:start;padding:4px;gap:4px}#orders button{flex:none;padding:0 9px;font-size:13px;min-height:38px}#cards{align-self:stretch;padding:4px;gap:4px}.card{width:72px;padding:4px 5px 5px}.card .ic{height:24px;margin-bottom:2px}.card .ic svg{width:22px;height:22px}.card .ct{font-size:14px}#bottom{gap:4px}}
+@media(max-width:600px){#mm{width:112px;height:112px}}
+@media (orientation:landscape) and (max-height:520px){
+#mm{width:116px;height:116px}
+#top{top:max(6px,env(safe-area-inset-top));flex-wrap:nowrap}
+.pow{padding:3px 8px;max-width:none;gap:2px}.pow b{font-size:13px}.lb{font-size:13px;width:4.2em}.track{height:9px}.track.thin{height:6px}
+.clock{padding:3px 4px;gap:4px}.clock button{min-height:34px;min-width:34px;padding:0 7px;font-size:13px}.clock span{font-size:14px}
+#toast{top:calc(max(6px,env(safe-area-inset-top)) + 48px);font-size:14px}
+#log{top:calc(max(6px,env(safe-area-inset-top)) + 84px);gap:3px}#log div{font-size:13px;padding:3px 10px}
+#bottom{flex-direction:row;align-items:flex-end;gap:6px;padding-bottom:max(6px,env(safe-area-inset-bottom))}
+#cards{order:1;flex:1;align-self:auto;padding:4px;gap:4px}
+#orders{order:2;flex:none;display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-auto-columns:max-content;gap:4px;padding:4px;align-self:auto;overflow-x:auto;max-width:50vw}#fmenu{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);z-index:4}
+#orders button{min-height:34px;min-width:34px;padding:0 8px;font-size:13px}
+.card{width:70px;padding:4px 5px 5px}.card .ic{height:22px;margin-bottom:2px}.card .ic svg{width:20px;height:20px}.card .ct{font-size:14px}.card .ml{font-size:13px;line-height:1.1}
+.ov{padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+.box{width:min(820px,100%);max-height:calc(100vh - 16px);padding:14px 18px}
+.box h1{font-size:26px}.box p,.box li{font-size:14px}.box ul{columns:2;column-gap:24px}.box li{break-inside:avoid}
+.vs{margin:8px 0}.act{margin-top:6px;bottom:-14px;margin-bottom:-14px;padding:8px 0 12px}.act button{min-height:40px}
+}
+.ov .box.mmbox{width:auto;max-width:none}
+</style>
+<div id="loading">Mustering the legions<small id="ldMsg">Loading the 3D engine</small></div>
+<script type="module" src="/src/main.ts"></script>
+</body>
 </html>

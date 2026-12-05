@@ -1,29 +1,39 @@
-# Battle sim spec
+# Battle simulation spec
 
-Owner: Sim agent. Update this file whenever a rule changes.
+Owned by the Sim agent. Describes intended behavior; update it in the same PR as any rule change, so QA knows what to measure and Render knows what to show.
 
-## Clock
+## Clock and randomness
 
-- Fixed timestep: 20 ticks per second (`SIM_HZ` in `src/shared/battle.ts`).
-- Orders take effect at the start of the tick after they are issued. Every order is logged with its tick, so seed + order log replays a battle exactly.
+- Fixed tick: `SIM.DT` = 1/30 s (`SIM_HZ` = 30 in `src/shared/battle.ts`). Render calls `SIM.step()` a whole number of times per frame.
+- `SIM.init({ seed })` seeds the generator (`src/sim/rng.ts`). Every random roll goes through it.
+- All trigonometry, `exp` and `log` come from `src/sim/dmath.ts`, so Safari and Chrome compute bit-identical battles.
+- Every player order goes through a SIM order function, which logs `{ tick, kind, args }` in `S.orderLog`. `SIM.replay(config, log, ticks)` rebuilds the battle exactly; `SIM.hash()` fingerprints the state.
+- Morale is re-evaluated every 0.5 s of game time. Battle AI thinks every 1 s. Victory is checked every 1 s and needs one side with no ready units for 3 checks in a row.
 
-## Determinism rules
+## Unit types (current values in `TYPES`, `src/sim/battle.ts`)
 
-- Randomness comes only from the seeded `Rng` (Mulberry32) in `src/sim/rng.ts`.
-- No `Math.random`, `Date.now`, `performance.now`, or transcendental functions (`sin`, `cos`, `atan2`, `exp`, `log`, `pow`). Their results can differ between browsers, which would desync multiplayer. `Math.sqrt` is allowed because IEEE 754 requires it to be exactly rounded.
-- Facing is a normalized vector, never an angle. Render converts to angles if it needs them.
-- A test scans `src/sim/` for banned calls and fails the build if it finds one.
+| Type | Men | Role | Notes |
+|---|---|---|---|
+| Captain and Guard | 16 | Mounted command unit | Inspires units within 70 m (+2 morale); can rally once per cooldown |
+| Heavy Infantry | 80 | Line infantry | Can form testudo |
+| Warband | 110 | Shock infantry | Big charge bonus; can form shield wall |
+| Archers | 60 | Ranged | 150 m range, 30 arrows |
+| Skirmishers | 40 | Javelins | 55 m range, 6 javelins, armour-piercing |
 
-## Formations (walking skeleton)
+## Morale (current behavior)
 
-- Default army: 8 units per side, 30 files by 5 ranks (150 soldiers per unit, 2,400 total).
-- File spacing 1.0 m, rank spacing 1.4 m, up to 0.18 m of seeded jitter per soldier so lines look human.
-- Unit position is the center of its front rank.
-- Each unit marches at a seeded speed between 1.1 and 1.4 m/s. Soldiers may move up to 1.6 times unit speed to reach their slot, with a seeded personal pace between 0.9 and 1.1.
+A unit's morale starts at its base value plus rally and formation bonuses, then loses points for: casualties taken, recent losses, missile fire, flank attacks, nearby routing friends, being the last unit standing, and being badly outnumbered. It gains points for: killing faster than it dies, a captain nearby, steady friends nearby, outnumbering the enemy.
 
-## Unit states
+- At 0 or below a ready unit routs. Labels: Wavering under 2.5, Eager over 9, Steady in between.
+- A routing unit may rally after 10 s if no enemy is within 60 m (12% chance per check, at most 2 rallies).
+- Known gap: morale erodes steadily. RTW units held for a long time and then broke suddenly.
 
-- `advancing`: march straight ahead along facing.
-- `moving`: turn toward a move order's target and march until arrival, then hold.
-- `holding`: stand still.
-- Any advancing or moving unit halts 1.5 m short of an enemy unit ahead whose frontage overlaps its own. Melee does not exist yet.
+## Melee (current behavior)
+
+- Soldiers hold formation slots until an enemy is within reach, then pick a target and fight.
+- Known gap: after contact, soldiers chase their targets and the line turns into a blob instead of fighting along a front.
+
+## Open questions for Eric
+
+- How long should a good unit hold under pressure before it breaks?
+- When two lines meet, should the front stay mostly fixed (RTW style), or should a stronger unit visibly push the line back?
