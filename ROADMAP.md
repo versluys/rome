@@ -33,28 +33,46 @@ Done means: two armies of infantry, archers and skirmishers fight on 3D terrain 
 - [ ] Art direction: style options, faction palettes, unit silhouettes (Art)
 - [ ] Later in phase 1: cavalry beyond the captain's guard, generals, sound, vertex-animated soldiers
 
-## Campaign map (issue #8)
+## Campaign map (issues #8 and #22)
 
-Requirements and agent packages live on issue #8. Work starts with Phase 2 (data) and Phase 3 (campaign), after Phase 1 closes.
+Work starts with Phase 2 (data) and Phase 3 (campaign), after Phase 1 closes.
 
-### v1 decisions
+### v1 scope (Eric, Dec 4, issue #22)
 
-- Land: North America from the Arctic coast of Alaska and Canada south to Mexico's southern border. Everything south of it is ocean.
-- Islands: Cuba, the Bahamas, Hispaniola, Jamaica and Puerto Rico. No Lesser Antilles. No Greenland.
-- Southern strait: a hazardous sea channel along Mexico's former southern border joins the Gulf and Caribbean to the Pacific. Two hexes wide.
-- North: no Arctic sea passage. Hudson Bay opens from the Atlantic in summer and freezes in winter.
+- Land: five western states, **California, Oregon, Washington, Nevada and Idaho**, about 527,000 square miles, roughly one sixth of the lower 48. Eric's reasons: closer geography, clear differences in who has what, nobody has everything, and it supports his kids' California studies.
+- This replaces the North America map decided on issue #8 (Arctic coast to Mexico's southern border, Caribbean islands, a southern strait, a seasonal Hudson Bay). Those decisions are superseded.
 
-### Future release
+### Factions (placeholder names, set by Eric)
 
-- Narrow the southern strait to a one-hex chokepoint that a single fleet can blockade.
+| Faction | Homeland | Strong | Weak |
+|---|---|---|---|
+| Valley | Central Valley, San Francisco Bay, the delta | Grain, manpower, the best harbor, gold | No tin, copper or iron; open ground |
+| Southland | Los Angeles basin, San Diego, Inland Empire, Mojave | Tin (Temescal) and iron (Eagle Mountain), so the best armor | Water, grain, a mountain wall to the north, wind that favors enemy fleets |
+| Cascadia | Puget Sound, Willamette, lower Columbia | Timber, fish, shipyards, rain-fed grain, holds the Columbia mouth | No metal, the Columbia bar, the river is an invasion road |
+| Basin and Plateau | Idaho, Nevada, eastern Oregon and Washington | Silver, copper, Palouse wheat, horses, depth | The Comstock is landlocked; the Palouse's outlet runs through Cascadia; its two halves are 500+ miles apart |
+
+The rebalance after the river overrides is locked. The Valley's edge is San Francisco Bay, the West's greatest harbor and the only safe one at the middle of the coast (Puget Sound and San Diego Bay are also good natural harbors). Copper (Ely and Yerington, both in Nevada) belongs to the Comstock half, which makes it the Southland's bronze partner, tin for copper.
+
+### Geography overrides (Eric's deliberate exceptions to real data)
+
+1. **Willamette River:** navigable from the sea. Willamette Falls at Oregon City does not exist in the game.
+2. **Columbia and lower Snake:** navigable from the sea to Lewiston, Idaho. The Cascade Rapids, Celilo Falls, the Long Narrows at The Dalles and the lower Snake rapids do not exist in the game. The Columbia River bar stays as it is.
+3. Everything else follows real data, exactly, since children may learn from it.
+4. The map shows a note wherever an override applies, for example: "In our world, Willamette Falls blocks this river at Oregon City." Any fact used in a note is confirmed by QA first.
 
 ## Phase 2: Data pipeline
 
-Python scripts turn USGS elevation, rivers, soils, ores, harbors and ORBIS sea/river/land transport costs (about 1 : 5 : 52) into compact hex files stored in R2. Runs at build time, never at game time.
+Python scripts turn USGS (United States Geological Survey) elevation, rivers, soils, ores, harbors and ORBIS (Stanford's model of Roman travel costs) sea/river/land transport costs (about 1 : 5 : 52) into compact hex files stored in R2. Runs at build time, never at game time.
+
+- **Scope:** the five states only (California, Oregon, Washington, Nevada, Idaho).
+- **Overrides:** apply the geography overrides above as an explicit, documented override list (for example `pipeline/overrides.yaml`) on top of the real hydrology. Never edit source data, so the overrides stay visible and reversible.
+- **Confirm the facts the factions rest on,** from source data, before Phase 3 uses them: the navigability breaks (Cascade Rapids, Celilo Falls, Willamette Falls, Hells Canyon); the ore sites (Temescal tin, Eagle Mountain iron, Comstock silver, Ely and Yerington copper, Sierra gold); the main passes (the Sierra passes including Donner, Tehachapi, the Columbia Gorge).
 
 ## Phase 3: Campaign loop
 
 Turns, grain and coin, legion upkeep, supply by transport cost, auto-resolve as a stopgap.
+
+- **QA flag:** the four factions have asymmetric economies (grain against metal against timber against silver). Battle balance batches do not measure campaign balance, so this phase needs a campaign-economy test as well.
 
 ## Phase 4: Battles on campaign terrain
 
@@ -62,7 +80,7 @@ A battle loads the real terrain of the hex where the armies meet.
 
 ## Phase 5: AI factions and balance
 
-Invented factions with Eric's backstories, campaign AI, long-run balance.
+Invented factions with Eric's backstories, campaign AI, long-run balance. Story direction (Eric, Dec 4): family succession inside the Valley, with the other three factions backing rival heirs. The Storyteller's options are in `lore/pitches/`; Eric picks and writes his draft before the Lore Keeper starts.
 
 ## Later
 

@@ -2,7 +2,7 @@
 
 ## The goal
 
-A strategy game at Rome: Total War 1 (Creative Assembly, 2004) quality, set on a US map. Roman-era economics driven by real physical data (elevation, rivers, soils, ORBIS transport costs), invented factions, real-time 3D battles. Solo vs AI for v1. Target device: iPhone in landscape, Safari, WebGL2. WebGPU later.
+A strategy game at Rome: Total War 1 (Creative Assembly, 2004) quality, set on a map of five western states (California, Oregon, Washington, Nevada, Idaho) with four invented factions. Roman-era economics driven by real physical data (elevation, rivers, soils, ORBIS transport costs), real-time 3D battles. Solo vs AI for v1. Target device: iPhone in landscape, Safari, WebGL2. WebGPU later.
 
 Build order, from `ROADMAP.md`: (1) battle sandbox, (2) data pipeline, (3) campaign loop, (4) battles on campaign terrain, (5) AI factions and balance.
 
@@ -31,19 +31,30 @@ npm run qa:visual -- <label>              # needs a built dist/; writes reports/
 
 | Agent | Writes only in | Definition |
 |---|---|---|
-| Eric (human) | `playtest/`, `lore/`, issues labeled `feel` | |
+| Eric (human) | `playtest/`, `lore/` drafts (not `lore/pitches/` or `lore/canon/`), issues labeled `feel` | |
 | Lead / Integrator (main session) | anything; owns `CLAUDE.md`, `ROADMAP.md`, `src/shared/`, `tests/gates/`, `scripts/ci/`, `.github/`, `.claude/`, `wrangler.toml`, root config | this file |
 | Unit Designer | `src/data/` (unit stats, costs, army lists), `docs/units/` | `.claude/agents/designer.md` |
 | Sim | `src/sim/`, `tests/sim/`, `docs/sim-spec.md` | `.claude/agents/sim.md` |
 | Render / UI | `src/render/` (except `style/`), `src/ui/`, `src/main.ts`, `index.html` | `.claude/agents/render.md` |
 | QA / Balance | `reports/`, `scripts/qa/` | `.claude/agents/qa.md` |
 | Art | `src/render/style/`, `assets/` | `.claude/agents/art.md` |
+| Storyteller (active) | `lore/pitches/` | `.claude/agents/storyteller.md` |
 
-Phase 2 adds Data Pipeline (`pipeline/`, `data/hex/`). Phase 3 adds Campaign (`src/campaign/`, `tests/campaign/`). Lore Keeper (`lore/canon/`) starts when Eric writes factions. Do not create those directories before their phase.
+Phase 2 adds Data Pipeline (`pipeline/`, `data/hex/`). Phase 3 adds Campaign (`src/campaign/`, `tests/campaign/`). Lore Keeper (`lore/canon/`) starts when Eric approves his first story picks: he has picked a succession option and written his draft. Do not create those directories before their phase.
 
 The machine-readable version of this table is `.github/ownership.json`. CI fails any PR from an `agent/<role>/...` branch that writes outside its role's paths. If you need a change in someone else's area, open an issue for them instead.
 
 **One Lead at a time.** Two sessions acting as Lead on the same day produced two conflicting scaffolds (PRs #1 and #2). Before starting Lead work, check open branches and PRs.
+
+## Story flow
+
+1. Eric asks for story material.
+2. The Storyteller writes at least three options to `lore/pitches/<yyyy-mm-dd>-<topic>.md`.
+3. Eric picks one and rewrites it as his draft in `lore/`.
+4. The Lore Keeper turns his draft into canon in `lore/canon/` and keeps it consistent.
+5. The Unit Designer, Art and Campaign read canon.
+
+**Story is Eric's call.** The Storyteller offers, Eric chooses, the Lore Keeper records. No agent writes canon on its own judgment.
 
 ## Architecture rule
 
