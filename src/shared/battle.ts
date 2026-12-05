@@ -9,7 +9,8 @@ export const SIM_HZ = 30;
 export const SIM_DT = 1 / SIM_HZ;
 
 export type Side = 0 | 1;
-export type UnitClass = 'inf' | 'archer' | 'skirm' | 'cap';
+/** Broad unit class. 'cav' is line cavalry with its own battle AI; 'cap' is the general and his guard. */
+export type UnitClass = 'inf' | 'archer' | 'skirm' | 'cav' | 'cap';
 export type UnitLifeState = 'ready' | 'routing' | 'gone' | 'destroyed';
 
 export interface MissileStats {
