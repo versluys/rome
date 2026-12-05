@@ -24,7 +24,11 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm run typecheck
-      - run: npm run build
+      - name: Build (PR number and commit baked in for the playtest survey)
+        env:
+          VITE_PR: ${{ github.event.pull_request.number }}
+          VITE_SHA: ${{ github.event.pull_request.head.sha }}
+        run: npm run build
       - name: Gate tests (determinism, smoke battle, perf budget, gate rules)
         run: npm test
       - name: Ownership check
@@ -91,11 +95,25 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
       - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
       - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - uses: actions/download-artifact@v4
         with: { name: dist, path: dist }
+      - name: Use main's latest playtest briefing
+        # The Lead often writes a PR's briefing on main after the PR opened. Rerunning this job
+        # picks it up without a new commit on the PR. A PR that edits the file itself keeps its own.
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          F=docs/playtest/questions.json
+          git fetch -q origin main
+          if [ -n "$(git diff --name-only "$BASE_SHA"...HEAD -- "$F")" ]; then
+            echo "This PR edits $F; keeping its own copy."
+          elif git cat-file -e "origin/main:$F" 2>/dev/null; then
+            mkdir -p dist/playtest && git show "origin/main:$F" > dist/playtest/questions.json && echo "Briefing taken from main."
+          fi
       - name: Upload preview version
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then

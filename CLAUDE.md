@@ -32,7 +32,7 @@ npm run qa:visual -- <label>              # needs a built dist/; writes reports/
 | Agent | Writes only in | Definition |
 |---|---|---|
 | Eric (human) | `playtest/`, `lore/` drafts (not `lore/pitches/` or `lore/canon/`), issues labeled `feel` | |
-| Lead / Integrator (main session) | anything; owns `CLAUDE.md`, `ROADMAP.md`, `src/shared/`, `tests/gates/`, `scripts/ci/`, `.github/`, `.claude/`, `wrangler.toml`, root config | this file |
+| Lead / Integrator (main session) | anything; owns `CLAUDE.md`, `ROADMAP.md`, `src/shared/`, `tests/gates/`, `scripts/ci/`, `.github/`, `.claude/`, `docs/playtest/`, `docs/status/`, `wrangler.toml`, root config | this file |
 | Unit Designer | `src/data/` (unit stats, costs, army lists), `docs/units/` | `.claude/agents/designer.md` |
 | Sim | `src/sim/`, `tests/sim/`, `docs/sim-spec.md` | `.claude/agents/sim.md` |
 | Render / UI | `src/render/` (except `style/`), `src/ui/`, `src/main.ts`, `index.html` | `.claude/agents/render.md` |
@@ -71,9 +71,12 @@ The battle simulation is headless and deterministic. Rendering only reads sim st
 2. The owning agent works on branch `agent/<role>/<issue#>-<slug>` in its own worktree, commits only in its own paths, and opens a PR that says `Closes #<issue>`.
 3. CI runs: typecheck, build, gate tests, ownership check, merge-gate classification, QA report, PR preview deploy.
 4. QA posts a balance report and screenshots on the PR.
-5. Merge gate (below). Lead merges. Push to `main` deploys to production.
+5. If the PR changes what Eric sees or how the game plays, the Lead writes its briefing and questions in `docs/playtest/questions.json` (format in `docs/playtest/README.md`) before asking Eric to play the preview. The briefing card and the after-battle survey read it.
+6. Merge gate (below). Lead merges. Push to `main` deploys to production.
 
 A scheduled Lead session runs this loop twice a week, following `.claude/lead-cycle.md` (limits: at most 2 open `needs-eric` PRs, at most 3 agents per run, inactive agents stay idle).
+
+Eric's playtest answers arrive as issues labeled `playtest` (one per battle, opened by the survey). The Lead reads them at the start of each cycle and routes findings to the owning agents.
 
 The repo is the only shared memory. Agents never rely on another agent's conversation. Issues are requests, PRs are deliverables, `reports/` is evidence, `docs/` is the spec.
 
