@@ -6,7 +6,7 @@ Art agent's palettes, silhouettes and materials go here. Render code reads from 
 |---|---|
 | `types.ts` | Shared types: color roles, silhouette parts, style options. No Babylon. |
 | `palettes.ts` | Faction palettes for River Republic and Highland Clans, per style. |
-| `silhouettes.ts` | Soldier shapes as data, one per unit type: heavy infantry, warband, archers, skirmishers, line cavalry, captain's guard. |
+| `silhouettes.ts` | Soldier shapes as data, one per unit type: heavy infantry, warband, archers, skirmishers, line cavalry, captain's guard, and the v1 roster units River Marines (`rr_marine`), Torcbearers (`hc_torc`), Citizen Horse (`rr_horse`) and Clan Riders (`hc_riders`). The guards' roster keys `rr_legate` and `hc_hearth` draw the captain. |
 | `styles.ts` | The style options for Eric: sandbox (baseline), A bold flat, B painted low-poly, C tabletop miniatures. |
 | `build.ts` | `buildSoldierMesh()`: turns a silhouette and a style into one merged Babylon mesh with vertex colors and baked outlines, ready for thin instances. |
 | `scene.ts` | Terrain colors, sky, fog and lights for a style. |
@@ -29,7 +29,13 @@ and lights, and `drawBanner()` for unit banners. Unknown unit types fall back by
 npx tsx src/render/style/preview/report.ts                 # color-vision distance table
 npx tsx src/render/style/preview/capture.ts                # screenshots into assets/style-options/
 npx tsx src/render/style/preview/capture.ts /tmp/out flat  # one style, somewhere else
+npx tsx src/render/style/preview/capture.ts assets/v1-roster sandbox,flat,painted,miniature v1   # v1 roster (#33)
 ```
+
+The v1 roster keys are not in `src/data/` yet (#31), so the `v1` mode draws them in the preview only:
+a `roster` lineup with each faction's units side by side, and the battle shots with the left-hand line
+unit of each army drawn as Marines or Torcbearers and the faction cavalry hand-placed on the right wing.
+`before=1` draws the same scene with the class fallback these keys got before #33.
 
 The preview runs the real sim to the same moments as `npm run qa:visual`, with the game's default camera
 at 844 x 390. The sim has no cavalry yet, so the preview places one cavalry block by hand on each army's

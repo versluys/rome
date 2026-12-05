@@ -16,6 +16,7 @@ export type Role =
   | 'legs'         // trousers, greaves, leg wraps
   | 'skin' | 'hair' | 'metal' | 'bronze' | 'wood' | 'leather'
   | 'horse' | 'horseDark'
+  | 'pony'         // hill pony coat (Clan Riders): dun, lighter than the bay horses of every other mounted unit
   | 'base'         // tabletop base top (miniature style)
   | 'baseRim';     // tabletop base edge
 

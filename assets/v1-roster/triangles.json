@@ -1,0 +1,74 @@
+{
+  "sceneAtAdvance": {
+    "sandbox": 692496,
+    "flat": 797416,
+    "painted": 526344,
+    "miniature": 850008
+  },
+  "perSoldier": {
+    "sandbox": {
+      "soldier-sandbox-heavy-0": 532,
+      "soldier-sandbox-rr_marine-0": 464,
+      "soldier-sandbox-archer-0": 312,
+      "soldier-sandbox-skirm-0": 320,
+      "soldier-sandbox-rr_horse-0": 584,
+      "soldier-sandbox-cavalry-0": 436,
+      "soldier-sandbox-rr_legate-0": 472,
+      "soldier-sandbox-warband-1": 760,
+      "soldier-sandbox-hc_torc-1": 512,
+      "soldier-sandbox-archer-1": 312,
+      "soldier-sandbox-skirm-1": 320,
+      "soldier-sandbox-hc_riders-1": 772,
+      "soldier-sandbox-cavalry-1": 436,
+      "soldier-sandbox-hc_hearth-1": 472
+    },
+    "flat": {
+      "soldier-flat-heavy-0": 472,
+      "soldier-flat-rr_marine-0": 552,
+      "soldier-flat-archer-0": 420,
+      "soldier-flat-skirm-0": 548,
+      "soldier-flat-rr_horse-0": 700,
+      "soldier-flat-cavalry-0": 700,
+      "soldier-flat-rr_legate-0": 568,
+      "soldier-flat-warband-1": 720,
+      "soldier-flat-hc_torc-1": 596,
+      "soldier-flat-archer-1": 580,
+      "soldier-flat-skirm-1": 548,
+      "soldier-flat-hc_riders-1": 880,
+      "soldier-flat-cavalry-1": 880,
+      "soldier-flat-hc_hearth-1": 568
+    },
+    "painted": {
+      "soldier-painted-heavy-0": 288,
+      "soldier-painted-rr_marine-0": 332,
+      "soldier-painted-archer-0": 240,
+      "soldier-painted-skirm-0": 324,
+      "soldier-painted-rr_horse-0": 452,
+      "soldier-painted-cavalry-0": 452,
+      "soldier-painted-rr_legate-0": 336,
+      "soldier-painted-warband-1": 396,
+      "soldier-painted-hc_torc-1": 380,
+      "soldier-painted-archer-1": 296,
+      "soldier-painted-skirm-1": 324,
+      "soldier-painted-hc_riders-1": 508,
+      "soldier-painted-cavalry-1": 496,
+      "soldier-painted-hc_hearth-1": 336
+    },
+    "miniature": {
+      "soldier-miniature-heavy-0": 496,
+      "soldier-miniature-rr_marine-0": 576,
+      "soldier-miniature-archer-0": 516,
+      "soldier-miniature-skirm-0": 628,
+      "soldier-miniature-rr_horse-0": 724,
+      "soldier-miniature-cavalry-0": 724,
+      "soldier-miniature-rr_legate-0": 592,
+      "soldier-miniature-warband-1": 744,
+      "soldier-miniature-hc_torc-1": 620,
+      "soldier-miniature-archer-1": 676,
+      "soldier-miniature-skirm-1": 628,
+      "soldier-miniature-hc_riders-1": 904,
+      "soldier-miniature-cavalry-1": 904,
+      "soldier-miniature-hc_hearth-1": 592
+    }
+  }
+}

@@ -14,6 +14,17 @@
 //   Captain's guard: the whole horse draped in the faction color, armoured rider with a cloak,
 //                   a tall plume (white for the River, oxblood for the Clans) and a levelled lance.
 //                   Reads as a solid block of color where line cavalry reads as dark horses.
+// v1 roster additions (issue #33), keyed by the roster keys, one silhouette for every style:
+//   River Marines (rr_marine): bright blue tunic, bronze pot helmet, no spear, smaller blue round shield
+//                   with a white band, white waist sash. A blue block dotted with warm bronze heads and a
+//                   flat top, where the line shows grey helmets, white crests and spear points.
+//   Torcbearers (hc_torc): grey mail, gold neck ring, horned bronze helmet, raised long sword, tall dark
+//                   oxblood shield with a saffron spine. A dark red block among the bright Warbands.
+//   Citizen Horse (rr_horse): bay horse under a white saddle cloth, blue rider and cloak, bronze helmet,
+//                   big white shield, spear sloped forward. Pale flanks and diagonal spears.
+//   Clan Riders (hc_riders): small dun pony with a dark mane, bare-armed rider with wild hair, saffron
+//                   cloak flying back, round bone shield, short upright spear. A pale low unit, where the
+//                   chief's guard is a solid saffron block with levelled lances.
 import type { Part, Pose, Side } from './types';
 
 const PI2 = Math.PI / 2;
@@ -165,6 +176,132 @@ function cavalry(side: Side): Part[] {
   ];
 }
 
+// ---------------------------------------------------------------- v1 roster additions (issue #33)
+// Keyed by the unit keys in docs/units/roster.md. Labels there are placeholders until the rebrand (#23);
+// the keys and the looks are meant to survive it.
+
+/** River Marines (`rr_marine`): light boarding infantry. No spear, so the unit has a low flat top. */
+function marine(): Part[] {
+  return [
+    ...infantryBody('legs', 'skin'),
+    // white sash at the waist of the bright blue tunic. Kept low: from the camera's height a dense block
+    // shows mostly heads and shoulders, and those must stay blue.
+    B([0.56, 0.12, 0.36], [0, 0.95, 0], 'secondary'),
+    // bronze pot helmet with a neck guard, no crest
+    C(0.2, 0.22, 0.34, [0, 1.74, 0], 'bronze', undefined, 8, true),
+    B([0.3, 0.07, 0.14], [0, 1.66, -0.15], 'bronze'),
+    // round shield, smaller than the line's, held at the side: white rim, blue field, white river band
+    C(0.05, 0.72, 0.72, [-0.31, 1.1, 0.25], 'secondary', [PI2, 0, 0], 10, true),
+    C(0.06, 0.6, 0.6, [-0.31, 1.1, 0.265], 'primary', [PI2, 0, 0], 10),
+    B([0.58, 0.1, 0.07], [-0.31, 1.1, 0.27], 'secondary'),
+    C(0.07, 0.14, 0.14, [-0.31, 1.1, 0.3], 'bronze', [PI2, 0, 0], 6),
+    // short sword held up and forward, ready to board
+    B([0.07, 0.56, 0.025], [0.36, 1.52, 0.2], 'metal', false, [0.35, 0, 0]),
+    B([0.2, 0.05, 0.07], [0.36, 1.25, 0.1], 'bronze'),
+  ];
+}
+
+/** Torcbearers (`hc_torc`): the chief's kin in mail. Dark tall shields and raised long swords. */
+function torc(): Part[] {
+  return [
+    ...infantryBody('legs', 'skin'),
+    // iron mail shirt to the hips, with short sleeves
+    B([0.57, 0.64, 0.37], [0, 1.15, 0], 'metal', true),
+    B([0.16, 0.24, 0.17], [-0.33, 1.3, 0.02], 'metal'), B([0.16, 0.24, 0.17], [0.33, 1.3, 0.05], 'metal'),
+    // saffron cloak behind, so the unit keeps its faction color from the back
+    B([0.6, 0.74, 0.06], [0, 1.1, -0.21], 'primary', true),
+    // the gold neck ring that names them
+    C(0.08, 0.4, 0.4, [0, 1.47, 0], 'primary', undefined, 10),
+    // bronze helmet with a tall knob and two short bone horns
+    C(0.22, 0.2, 0.34, [0, 1.76, 0], 'bronze', undefined, 8, true),
+    C(0.18, 0.04, 0.09, [0, 1.95, 0], 'bronze', undefined, 5),
+    C(0.3, 0, 0.09, [-0.21, 1.93, 0], 'secondary', [0, 0, 0.65], 4), C(0.3, 0, 0.09, [0.21, 1.93, 0], 'secondary', [0, 0, -0.65], 4),
+    // tall narrow shield: dark oxblood field with a saffron spine, bronze boss. A dark block among the
+    // bright Warband shields; a vertical stripe where the River's line infantry has a horizontal band.
+    B([0.52, 1.22, 0.07], [-0.08, 1.06, 0.32], 'accent', true),
+    B([0.11, 1.22, 0.08], [-0.08, 1.06, 0.33], 'primary'),
+    C(0.08, 0.2, 0.2, [-0.08, 1.06, 0.37], 'bronze', [PI2, 0, 0], 6),
+    // long slashing sword raised at the shoulder: a row of short steel blades, not a forest of spears
+    B([0.08, 1.0, 0.03], [0.37, 1.8, 0.17], 'metal', false, [0.18, 0, 0]),
+    B([0.24, 0.05, 0.08], [0.37, 1.28, 0.08], 'bronze'),
+  ];
+}
+
+/** Rider seated on a full-size horse (saddle at about y = 1.55). `dy` lowers him for a pony. */
+function rider(top: Part['c'], arm: Part['c'], dy = 0): Part[] {
+  return [
+    B([0.15, 0.52, 0.22], [-0.36, 1.5 + dy, 0.06], 'legs'), B([0.15, 0.52, 0.22], [0.36, 1.5 + dy, 0.06], 'legs'),
+    B([0.46, 0.6, 0.28], [0, 1.98 + dy, 0], top, true),
+    B([0.48, 0.07, 0.3], [0, 1.72 + dy, 0], 'leather'),
+    B([0.12, 0.5, 0.13], [0.3, 2.02 + dy, 0.08], arm),
+    S(0.28, [0, 2.45 + dy, 0], 'skin', true),
+  ];
+}
+
+/** Citizen Horse (`rr_horse`): the River's medium cavalry. Blue cloak over a white saddle cloth, big white shield, spears sloped forward. */
+function citizenHorse(): Part[] {
+  // spear sloped about 40 degrees forward, gripped at a third of its length
+  const a = 0.7, L = 3.0, hx = 0.36, hy = 2.0, hz = 0.12, dy = Math.cos(a), dz = Math.sin(a);
+  return [
+    ...horse(),
+    // white saddle cloth with a blue hem, so the horse's flanks show a pale panel
+    B([0.76, 0.46, 1.08], [0, 1.36, -0.05], 'secondary', true),
+    B([0.78, 0.09, 1.1], [0, 1.12, -0.05], 'primary'),
+    ...rider('primary', 'primary'),
+    // blue riding cloak spread over the horse's back: the faction color from behind
+    B([0.62, 0.07, 0.9], [0, 1.84, -0.5], 'primaryDark', true, [-0.6, 0, 0]),
+    // bronze helmet: the citizens' own kit, warmer than the guard's steel
+    C(0.2, 0.22, 0.31, [0, 2.57, 0], 'bronze', undefined, 8),
+    B([0.28, 0.07, 0.12], [0, 2.49, -0.14], 'bronze'),
+    // large round shield on the left: blue rim, white field, bronze boss
+    C(0.05, 0.9, 0.9, [-0.38, 1.98, 0], 'primary', [0, 0, PI2], 10, true),
+    C(0.06, 0.76, 0.76, [-0.4, 1.98, 0], 'secondary', [0, 0, PI2], 10),
+    C(0.07, 0.16, 0.16, [-0.44, 1.98, 0], 'bronze', [0, 0, PI2], 6),
+    // sloped spear: diagonal hatching over the unit, between the upright picket of line cavalry
+    // and the levelled lances of the guard
+    C(L, 0.04, 0.05, [hx, hy + dy * L * 0.17, hz + dz * L * 0.17], 'wood', [a, 0, 0], 5),
+    C(0.3, 0, 0.1, [hx, hy + dy * (L * 0.67 + 0.15), hz + dz * (L * 0.67 + 0.15)], 'metal', [a, 0, 0], 4),
+  ];
+}
+
+/** Dun hill pony facing +z, feet at y = 0. Back at about y = 1.36, lower and shorter than horse(). */
+function pony(): Part[] {
+  const P: Part[] = [
+    B([0.58, 0.6, 1.72], [0, 1.06, 0], 'pony', true),
+    B([0.32, 0.74, 0.38], [0, 1.5, 0.78], 'pony', true, [-0.55, 0, 0]),
+    B([0.27, 0.3, 0.58], [0, 1.8, 1.04], 'pony', true, [0.35, 0, 0]),
+    // heavy dark mane and tail: the hill pony's mark
+    B([0.14, 0.66, 0.24], [0, 1.66, 0.64], 'horseDark', false, [-0.55, 0, 0]),
+    B([0.16, 0.78, 0.18], [0, 1.0, -0.92], 'horseDark', false, [0.3, 0, 0]),
+  ];
+  for (const [lx, lz] of [[-0.18, 0.62], [0.18, 0.62], [-0.18, -0.62], [0.18, -0.62]] as const) P.push(B([0.15, 0.8, 0.17], [lx, 0.4, lz], 'horseDark'));
+  return P;
+}
+
+/** Clan Riders (`hc_riders`): many light riders on dun ponies, saffron cloaks flying, round bone shields, short spears. */
+function clanRiders(): Part[] {
+  const d = -0.2;
+  return [
+    ...pony(),
+    // sheepskin pad, no saddle cloth: the pony's own coat shows
+    B([0.68, 0.12, 0.72], [0, 1.38, -0.05], 'secondary'),
+    ...rider('primary', 'skin', d),
+    // wild hair, and a saffron cloak flying back over the pony's rump
+    S(0.33, [0, 2.3, -0.05], 'hair', true), B([0.16, 0.3, 0.12], [0, 2.14, -0.2], 'hair'),
+    B([0.58, 0.07, 0.95], [0, 1.82, -0.52], 'primary', true, [-0.55, 0, 0]),
+    B([0.6, 0.08, 0.2], [0, 1.58, -0.92], 'accent', false, [-0.55, 0, 0]),
+    // round bone shield with an oxblood ring, the same shield language as the Warband
+    C(0.04, 0.68, 0.68, [-0.37, 1.76, 0.04], 'secondary', [0, 0, PI2], 10, true),
+    C(0.05, 0.36, 0.36, [-0.39, 1.76, 0.04], 'accent', [0, 0, PI2], 8),
+    C(0.06, 0.13, 0.13, [-0.41, 1.76, 0.04], 'metal', [0, 0, PI2], 6),
+    // short spear held upright, and a bundle of javelins at the right knee
+    C(2.3, 0.035, 0.045, [0.34, 2.12, 0.1], 'wood', [-0.08, 0, 0], 5),
+    C(0.26, 0, 0.09, [0.34, 3.37, 0.0], 'metal', [-0.08, 0, 0], 4),
+    C(1.2, 0.03, 0.03, [0.44, 1.45, -0.18], 'wood', [-0.55, 0, 0], 4),
+    C(1.2, 0.03, 0.03, [0.5, 1.45, -0.12], 'wood', [-0.45, 0, 0.08], 4),
+  ];
+}
+
 // ---------------------------------------------------------------- sandbox set (the look before this PR)
 function sandbox(type: string, pose: Pose): Part[] {
   const body = (): Part[] => [
@@ -219,6 +356,16 @@ function sandbox(type: string, pose: Pose): Part[] {
 // ---------------------------------------------------------------- public
 /** Map a unit type key, or failing that its class, to a silhouette. Unknown new types fall back by class. */
 export function silhouette(set: 'sandbox' | 'heroic', type: string, cls: string, side: Side, pose: Pose = 'stand'): Part[] {
+  // v1 roster units have one silhouette for every style. In the sandbox look they lose their outlines
+  // and take the sandbox colors, like everything else.
+  switch (type) {
+    case 'rr_marine': return marine();
+    case 'hc_torc': return torc();
+    case 'rr_horse': return citizenHorse();
+    case 'hc_riders': return clanRiders();
+  }
+  // The two generals' guards are today's captain under their roster keys.
+  if (type === 'rr_legate' || type === 'hc_hearth') type = 'captain';
   if (set === 'sandbox') {
     const known = ['heavy', 'warband', 'archer', 'skirm', 'captain'];
     const t = known.includes(type) ? type

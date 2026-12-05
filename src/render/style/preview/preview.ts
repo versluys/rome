@@ -8,6 +8,11 @@
 //   cvd=protanopia|deuteranopia|tritanopia   simulate color blindness on the canvas
 //   seed=<n>                                 battle seed (default 7)
 //   caption=0                                hide the caption
+//   shot=roster                              the v1 roster lineup (issue #33): each faction's units side by side
+//   v1=1                                     battle shots: draw one line unit per side as River Marines and
+//                                            Torcbearers, and hand-place both the generic cavalry and the
+//                                            faction cavalry (Citizen Horse, Clan Riders)
+//   before=1                                 draw v1 roster keys with the class fallback they got before #33
 import { ArcRotateCamera, Camera, Color3, DirectionalLight, DynamicTexture, Engine, HemisphericLight, Matrix, Mesh, MeshBuilder, Quaternion, Scene, StandardMaterial, TransformNode, Vector3, VertexBuffer, VertexData } from '@babylonjs/core';
 import { SIM } from '../../../sim';
 import { STYLES, STYLE_IDS } from '../styles';
@@ -25,13 +30,18 @@ const style = STYLES[styleId];
 const shot = q.get('shot') ?? 'advance';
 const cvd = q.get('cvd') as Vision | null;
 const seed = Number(q.get('seed')) || 7;
+const v1 = q.get('v1') === '1' || shot === 'roster';
+const before = q.get('before') === '1';
+// What buildSoldierMesh drew for these keys before issue #33: the class fallback.
+const BEFORE: Record<string, string> = { rr_marine: 'heavy', hc_torc: 'warband', rr_horse: 'cavalry', hc_riders: 'cavalry', rr_legate: 'captain', hc_hearth: 'captain' };
+const drawKey = (k: string) => (before ? BEFORE[k] ?? k : k);
 
 if (cvd && cvd !== 'normal' && CVD_MATRIX[cvd]) {
   const m = CVD_MATRIX[cvd];
   document.getElementById('cvdm')!.setAttribute('values', `${m[0]} ${m[1]} ${m[2]} 0 0 ${m[3]} ${m[4]} ${m[5]} 0 0 ${m[6]} ${m[7]} ${m[8]} 0 0 0 0 0 1 0`);
   (document.getElementById('c') as HTMLCanvasElement).style.filter = 'url(#cvd)';
 }
-if (q.get('caption') !== '0') document.getElementById('cap')!.textContent = `${style.label} | ${shot}${cvd ? ' | ' + cvd : ''}${shot !== 'lineup' ? ' | cavalry hand-placed' : ''}`;
+if (q.get('caption') !== '0') document.getElementById('cap')!.textContent = `${style.label} | ${shot}${before ? ' | before #33' : ''}${cvd ? ' | ' + cvd : ''}${shot !== 'lineup' && shot !== 'roster' ? ' | cavalry hand-placed' : ''}${v1 && shot !== 'roster' ? ' | v1 units stand in for a Legion and a Warband' : ''}`;
 
 const canvas = document.getElementById('c') as HTMLCanvasElement;
 const engine = new Engine(canvas, true, { stencil: false, antialias: true, preserveDrawingBuffer: true }, true);
@@ -121,7 +131,7 @@ interface Group { key: string; side: Side; cls: string; pose: 'stand' | 'testudo
 const groups = new Map<string, Group>();
 function add(key: string, side: Side, cls: string, pose: 'stand' | 'testudo', x: number, z: number, a: number) {
   const id = `${key}/${side}/${pose}`;
-  let g = groups.get(id); if (!g) { g = { key, side, cls, pose, xs: [] }; groups.set(id, g); }
+  let g = groups.get(id); if (!g) { g = { key: drawKey(key), side, cls, pose, xs: [] }; groups.set(id, g); }
   g.xs.push([x, z, a]);
 }
 
@@ -142,32 +152,62 @@ if (shot === 'lineup') {
     });
   }
   cam.target.set(0, H(0, 0) + 1, 0); cam.radius = 29; cam.beta = 1.15; cam.alpha = -Math.PI / 2 - 0.08;
+} else if (shot === 'roster') {
+  // The v1 roster, one row per faction, with the generic line cavalry beside each faction's own
+  // cavalry and the general's guard, so the three mounted looks can be compared side by side.
+  const rows: [Side, [string, string, 'stand' | 'testudo'][]][] = [
+    [0, [['heavy', 'inf', 'stand'], ['rr_marine', 'inf', 'stand'], ['archer', 'archer', 'stand'], ['skirm', 'skirm', 'stand'], ['rr_horse', 'cav', 'stand'], ['cavalry', 'cav', 'stand'], ['rr_legate', 'cap', 'stand']]],
+    [1, [['warband', 'inf', 'stand'], ['hc_torc', 'inf', 'stand'], ['archer', 'archer', 'stand'], ['skirm', 'skirm', 'stand'], ['hc_riders', 'cav', 'stand'], ['cavalry', 'cav', 'stand'], ['hc_hearth', 'cap', 'stand']]],
+  ];
+  const yaw = Math.PI - 0.55;
+  for (const [side, types] of rows) {
+    types.forEach(([key, cls, pose], i) => {
+      const mounted = cls === 'cap' || cls === 'cav';
+      const gx = -27 + i * 9, gz = side === 0 ? 5.5 : -5.5, sp = mounted ? 1.9 : cls === 'skirm' ? 1.6 : 1.2;
+      const n = mounted ? 2 : 3;
+      for (let a = 0; a < n; a++) for (let b = 0; b < 2; b++) add(key, side, cls, pose, gx + (a - (n - 1) / 2) * sp, gz + b * (mounted ? 2.6 : 1.4), yaw);
+      banner(side, cls, gx, gz + 4.2, 0.55);
+    });
+  }
+  cam.target.set(0, H(0, 0) + 1, 0); cam.radius = 36; cam.beta = 1.12; cam.alpha = -Math.PI / 2 - 0.06;
 } else {
   SIM.init({ seed });
   const S = SIM.S;
+  // With v1=1, the left-hand line unit of each army is drawn as the faction's new infantry
+  // (it keeps the sim's formation and head count), and the captains use their roster keys.
+  const stand = new Map<Unit, string>();
+  if (v1) for (const side of [0, 1] as const) {
+    const line = (S.units as readonly Unit[]).filter(u => u.side === side && u.T.cls === 'inf');
+    const left = line.reduce<Unit | null>((m, u) => (!m || (side === 0 ? u.mx < m.mx : u.mx > m.mx) ? u : m), null);
+    if (left) stand.set(left, side === 0 ? 'rr_marine' : 'hc_torc');
+  }
+  const v1Key = (u: Unit): string => stand.get(u) ?? (v1 && u.T.cls === 'cap' ? (u.side === 0 ? 'rr_legate' : 'hc_hearth') : u.T.key);
   const T = shot === 'deploy' ? 0 : shot === 'advance' ? 24 : 62;
   if (T > 0) { SIM.setAI(0, true); SIM.start(); while (S.t < T && !S.over) SIM.step(SIM.DT); }
   for (const s of S.soldiers as readonly (Soldier & { rank?: number })[]) {
     if (!s.alive) continue;
     const u = s.u, alt = (u.form === 'testudo' || u.form === 'wall') && (s.rank ?? 0) > 0 && s.state !== 'rout';
-    add(u.T.key, s.side, u.T.cls, alt ? 'testudo' : 'stand', s.x, s.z, s.a);
+    add(v1Key(u), s.side, u.T.cls, alt ? 'testudo' : 'stand', s.x, s.z, s.a);
   }
   const bs = Math.max(0.7, Math.min(4, (shot === 'mid' ? 60 : 115) / 110));
   // The sim has no cavalry yet (Sim #18, Render #19). Place one 24-rider block on each army's left
   // wing, beside its leftmost infantry unit and facing the same way, so the cavalry silhouette can
   // be judged at the real camera distance. Preview only: these riders do not move or fight.
-  for (const side of [0, 1] as const) {
+  // With v1=1, the faction's own cavalry goes on the right wing as well.
+  for (const side of [0, 1] as const) for (const wing of v1 ? [-1, 1] : [-1]) {
     const line = (S.units as readonly Unit[]).filter(u => u.side === side && u.T.cls === 'inf' && SIM.active(u));
-    const ref = line.reduce<Unit | null>((m, u) => (!m || (side === 0 ? u.mx < m.mx : u.mx > m.mx) ? u : m), null);
+    const outer = (side === 0) === (wing < 0);
+    const ref = line.reduce<Unit | null>((m, u) => (!m || (outer ? u.mx < m.mx : u.mx > m.mx) ? u : m), null);
     const s0 = ref?.soldiers.find(x => x.alive);
     if (!ref || !s0) continue;
     const a = s0.a, fx = Math.sin(a), fz = Math.cos(a), rx = Math.cos(a), rz = -Math.sin(a);
     const files = 12, ranks = 2, sp = 2.4, rk = 3.2;
-    const off = (ref.T.files * ref.T.sp) / 2 + 10 + files * sp / 2;
+    const off = ((ref.T.files * ref.T.sp) / 2 + 10 + files * sp / 2) * -wing;
     const cx = ref.mx - rx * off, cz = ref.mz - rz * off;
+    const key = wing < 0 ? 'cavalry' : side === 0 ? 'rr_horse' : 'hc_riders';
     for (let f = 0; f < files; f++) for (let r = 0; r < ranks; r++) {
       const lx = (f - (files - 1) / 2) * sp, lz = -r * rk;
-      add('cavalry', side, 'cav', 'stand', cx + rx * lx + fx * lz, cz + rz * lx + fz * lz, a);
+      add(key, side, 'cav', 'stand', cx + rx * lx + fx * lz, cz + rz * lx + fz * lz, a);
     }
     banner(side, 'cav', cx, cz, bs);
   }
