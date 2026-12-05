@@ -4,10 +4,13 @@
 // Ported from the Battle Sandbox artifact; typing this file is tracked in its own issue.
 import * as BABYLON from '@babylonjs/core';
 import { SIM } from '../sim';
+import { STYLES, buildSoldierMesh, drawUnitIcon } from './style';
 
 const $ = id => document.getElementById(id);
 if (typeof BABYLON === 'undefined') { $('ldMsg').textContent = 'The 3D engine could not load. Check your connection and reload.'; throw new Error('no babylon'); }
-const H = SIM.H, TKEYS = ['captain', 'heavy', 'warband', 'archer', 'skirm'];
+const H = SIM.H;
+// Unit types this file has its own soldier mesh for. Other types are drawn by class (soldierMesh).
+const MESH_KEYS = ['captain', 'heavy', 'warband', 'archer', 'skirm'];
 // ?seed=123 replays a specific battle; otherwise each battle gets a fresh seed.
 const urlSeed = Number(new URLSearchParams(location.search).get('seed'));
 const newSeed = () => urlSeed || ((Math.random() * 4294967296) >>> 0);
@@ -190,6 +193,15 @@ function buildSoldier(type, side) {
   }
   const m = merge(P); m.material = vmat; return m;
 }
+// Soldier mesh for any unit type. Line cavalry ('cav') uses the Art module's sandbox cavalry: the
+// captain's horse and rider without his markings (no plume, cuirass, saddle cloth or levelled lance),
+// carrying an upright spear instead. Other unknown types fall back to the mesh of their class.
+// The ?style= switch is issue #20; until then this always uses the sandbox look.
+function soldierMesh(tk, cls, side) {
+  if (cls === 'cav') return buildSoldierMesh(scene, STYLES.sandbox, tk, side, { cls });
+  if (MESH_KEYS.includes(tk)) return buildSoldier(tk, side);
+  return buildSoldier(cls === 'cap' ? 'captain' : cls === 'archer' ? 'archer' : cls === 'skirm' ? 'skirm' : side === 0 ? 'heavy' : 'warband', side);
+}
 
 // ---------- trees ----------
 {
@@ -228,10 +240,12 @@ function buildArmies() {
   for (const m of live) m.dispose(); for (const m of corpses) m.dispose();
   for (const b of banners) { b.tex.dispose(); b.mat.dispose(); b.root.dispose(); }
   live = []; corpses = []; dying = []; banners = [];
-  for (let side = 0; side < 2; side++) for (const tk of TKEYS) {
-    const list = S.soldiers.filter(s => s.side === side && s.u.T.key === tk);
+  // one live and one corpse mesh per unit type on the field, in the order types first appear
+  const types = [...new Map(S.soldiers.map(s => [s.u.T.key, s.u.T])).values()];
+  for (let side = 0; side < 2; side++) for (const T of types) {
+    const tk = T.key, list = S.soldiers.filter(s => s.side === side && s.u.T.key === tk);
     if (!list.length) continue;
-    const m = buildSoldier(tk, side), dm = buildSoldier(tk, side); dm.material = deadMat; // separate geometry: thin-instance buffers live on the geometry
+    const m = soldierMesh(tk, T.cls, side), dm = soldierMesh(tk, T.cls, side); dm.material = deadMat; // separate geometry: thin-instance buffers live on the geometry
     m._list = list; m._buf = new Float32Array(list.length * 16); m.thinInstanceSetBuffer('matrix', m._buf, 16, false);
     dm._buf = new Float32Array(list.length * 16); dm._n = 0; dm.thinInstanceSetBuffer('matrix', dm._buf, 16, false); dm.thinInstanceCount = 0; dm.isVisible = false;
     list.forEach(s => { s._dm = dm; s._alt = false; });
@@ -257,6 +271,7 @@ function makeBanner(u) {
   const b = { u, root, flag, tex, mat, key: '' }; drawBanner(b); return b;
 }
 function icon(ctx, cls, x, y, s) {
+  if (cls === 'cav') { drawUnitIcon(ctx, cls, x, y, s); return; } // Art's horse head, the same shape as the card and minimap icon
   ctx.beginPath();
   if (cls === 'inf') { ctx.moveTo(x - s, y - s); ctx.lineTo(x + s, y + s); ctx.moveTo(x + s, y - s); ctx.lineTo(x - s, y + s); ctx.moveTo(x - s * 0.6, y + s * 0.2); ctx.lineTo(x - s * 0.2, y + s * 0.6); ctx.moveTo(x + s * 0.6, y + s * 0.2); ctx.lineTo(x + s * 0.2, y + s * 0.6); }
   else if (cls === 'archer') { ctx.arc(x - s * 0.5, y, s * 1.05, -1.2, 1.2); ctx.moveTo(x - s * 0.5 + Math.cos(-1.2) * s * 1.05, y + Math.sin(-1.2) * s * 1.05); ctx.lineTo(x - s * 0.5 + Math.cos(1.2) * s * 1.05, y + Math.sin(1.2) * s * 1.05); ctx.moveTo(x - s * 0.6, y); ctx.lineTo(x + s * 1.1, y); ctx.moveTo(x + s * 0.7, y - s * 0.35); ctx.lineTo(x + s * 1.1, y); ctx.lineTo(x + s * 0.7, y + s * 0.35); }
@@ -321,14 +336,20 @@ scene.onPointerObservable.add(pi => {
 });
 
 // ---------- HUD ----------
+// Icon outlines in a 32 x 32 box, shared by the unit cards (SVG) and the minimap (Path2D).
+// The general is a five-pointed star. Line cavalry is a horse head in profile over a ground bar,
+// the same shape as Art's banner icon (drawUnitIcon in src/render/style/banner.ts).
+const STAR_D = 'M16 4l3.5 7.5 8 .9-6 5.5 1.7 8-7.2-4.2-7.2 4.2 1.7-8-6-5.5 8-.9z';
+const HORSE_D = 'M9.4 27L11.6 13.8L17.1 5L20.4 8.3L27 14.9L23.7 17.6L18.8 14.4L19.9 27M5 27H27';
 const ICONS = {
   inf: '<svg viewBox="0 0 32 32"><path d="M7 7l18 18M25 7L7 25M9 19l4 4M23 19l-4 4"/></svg>',
   archer: '<svg viewBox="0 0 32 32"><path d="M11 5a14 14 0 0 1 0 22M11 5v22M8 16h19M23 12l4 4-4 4"/></svg>',
   skirm: '<svg viewBox="0 0 32 32"><path d="M6 25L24 7M11 28L28 11M24 7l3-3M28 11l2-3"/></svg>',
-  cap: '<svg viewBox="0 0 32 32"><path d="M16 4l3.5 7.5 8 .9-6 5.5 1.7 8-7.2-4.2-7.2 4.2 1.7-8-6-5.5 8-.9z"/></svg>',
+  cav: `<svg viewBox="0 0 32 32"><path d="${HORSE_D}" stroke-linejoin="round"/></svg>`,
+  cap: `<svg viewBox="0 0 32 32"><path d="${STAR_D}"/></svg>`,
 };
 function buildCards() {
-  $('cards').innerHTML = mine().map(u => `<div class="card" data-id="${u.id}" role="button" tabindex="0"><span class="gb"></span><div class="ic">${ICONS[u.T.cls]}</div><div class="nm"></div><div class="ct"></div><div class="ml"></div><div class="bar mo"><i></i></div>${u.T.mis ? '<div class="bar am"><i></i></div>' : ''}</div>`).join('');
+  $('cards').innerHTML = mine().map(u => `<div class="card" data-id="${u.id}" role="button" tabindex="0"><span class="gb"></span><div class="ic">${ICONS[u.T.cls] || ''}</div><div class="nm"></div><div class="ct"></div><div class="ml"></div><div class="bar mo"><i></i></div>${u.T.mis ? '<div class="bar am"><i></i></div>' : ''}</div>`).join('');
   for (const el of $('cards').children) {
     const u = S.units[+el.dataset.id]; el.querySelector('.nm').textContent = u.name; el._u = u;
     el.addEventListener('click', () => {
@@ -532,6 +553,23 @@ function drawMap(cv) {
   if (foot) {
     g.beginPath(); foot.forEach(([x, z], i) => { const [px, py] = toMap(x, z, W); i ? g.lineTo(px, py) : g.moveTo(px, py); }); g.closePath();
     g.fillStyle = 'rgba(255,255,255,.12)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = Math.max(1.2, W / 140); g.stroke();
+  }
+  mapGlyphs(g, W);
+}
+// Mounted units get an icon on the map so the general (star) and line cavalry (horse head) can be
+// found at a glance: light fill in the side's tint, dark halo, gold when selected.
+let glyphs = null;
+function mapGlyphs(g, W) {
+  if (!glyphs) glyphs = { cap: new Path2D(STAR_D), cav: new Path2D(HORSE_D) };
+  const sc = Math.min(1.1, Math.max(0.6, W / 330)); // about 8 CSS px on the phone minimap, 12 on the full map
+  g.lineJoin = 'round'; g.lineCap = 'round';
+  for (const u of S.units) {
+    const p = glyphs[u.T.cls]; if (!p || !SIM.active(u) || u.n <= 0) continue;
+    const [px, py] = toMap(u.mx, u.mz, W), col = sel.has(u) ? '#ffd970' : u.side ? '#ffd6ce' : '#dce6ff';
+    g.save(); g.translate(px, py); g.scale(sc, sc); g.translate(-16, -16);
+    g.strokeStyle = 'rgba(20,16,10,.9)'; g.lineWidth = 6; g.stroke(p);
+    g.fillStyle = col; g.fill(p); g.strokeStyle = col; g.lineWidth = 2.2; g.stroke(p);
+    g.restore();
   }
 }
 function mapTap(cv, e, close) {
