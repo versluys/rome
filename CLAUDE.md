@@ -12,7 +12,7 @@ Original IP only. Game mechanics may follow RTW (morale, flanking, routing, fire
 
 - TypeScript (strict), Vite, Babylon.js (`@babylonjs/core`)
 - Vitest for tests, `tsx` for QA scripts, Playwright for headless screenshots
-- Cloudflare Worker serving `dist/` as static assets (`wrangler.toml`), production at `rome.versluys.us`
+- Cloudflare Worker serving `dist/` as static assets (`wrangler.toml`), production at `rome.versluys.us`; `worker/` handles only `/api/*` (the playtest survey route)
 - GitHub Actions: CI and a preview URL on every PR, `wrangler deploy` on push to `main`
 
 ## Commands
@@ -32,7 +32,7 @@ npm run qa:visual -- <label>              # needs a built dist/; writes reports/
 | Agent | Writes only in | Definition |
 |---|---|---|
 | Eric (human) | `playtest/`, `lore/` drafts (not `lore/pitches/` or `lore/canon/`), issues labeled `feel` | |
-| Lead / Integrator (main session) | anything; owns `CLAUDE.md`, `ROADMAP.md`, `src/shared/`, `tests/gates/`, `scripts/ci/`, `.github/`, `.claude/`, `docs/playtest/`, `docs/status/`, `wrangler.toml`, root config | this file |
+| Lead / Integrator (main session) | anything; owns `CLAUDE.md`, `ROADMAP.md`, `src/shared/`, `tests/gates/`, `scripts/ci/`, `.github/`, `.claude/`, `docs/playtest/`, `docs/status/`, `worker/`, `wrangler.toml`, root config | this file |
 | Unit Designer | `src/data/` (unit stats, costs, army lists), `docs/units/` | `.claude/agents/designer.md` |
 | Sim | `src/sim/`, `tests/sim/`, `docs/sim-spec.md` | `.claude/agents/sim.md` |
 | Render / UI | `src/render/` (except `style/`), `src/ui/`, `src/main.ts`, `index.html` | `.claude/agents/render.md` |
