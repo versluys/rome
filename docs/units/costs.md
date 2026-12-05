@@ -98,6 +98,25 @@ What the table shows:
 - **Cavalry is dear to feed.** Clan Riders eat 20 grain a turn, more than twice a Clan Warriors unit. That keeps cavalry a deliberate choice rather than the default.
 - **Missile units are cheap in coin** because they are weak in melee. Their real price is that they lose any fight that reaches them.
 
+## Prices for the planned third faction (after v1)
+
+The city league's phalanx and heavy cavalry (see section 7 of `roster-options.md`) need two additions to the formula, because their strength comes from rules that the stats alone do not show:
+
+- **Formation term**, added to Melee: +0.10 for a hoplite phalanx (rule R10; a front defence bonus of about +4, counted at half weight because it only works from the front), +0.25 for a pike phalanx (R10 plus extra ranks striking). Both are guesses to be calibrated like everything else.
+- **Mount** becomes 1.6 for heavy cavalry (rule R11, field `weight: 'heavy'`) and stays 1.5 for light.
+- **Kit:** horse armour adds 3 coin per man.
+
+| Unit | Men | atk | dsk | arm | shd | chg | mor | run | V | Value | Coin | Grain |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Ward Shields (phalanx) | 96 | 8 | 5 | 6 | 5 | 3 | 12 | 4.0 | 1.64 | 158 | 700 | 10 |
+| Sworn Pairs (phalanx) | 60 | 11 | 7 | 6 | 5 | 5 | 17 | 4.2 | 2.34 | 140 | 555 | 6 |
+| Long Pikes (pike phalanx) | 128 | 7 | 3 | 3 | 2 | 2 | 11 | 3.9 | 1.24 | 159 | 595 | 13 |
+| Diamond Horse (heavy) | 40 | 10 | 6 | 6 | 3 | 12 | 13 | 8.3 | 3.57 | 143 | 685 | 16 |
+| Cornel Lances (heavy) | 40 | 11 | 5 | 5 | 0 | 15 | 13 | 8.5 | 3.35 | 134 | 625 | 16 |
+| Barded Riders (heavy, horse armour) | 32 | 9 | 6 | 10 | 2 | 10 | 13 | 7.2 | 3.52 | 113 | 675 | 13 |
+
+For comparison, the light Citizen Horse is value 108 for 580 coin. Diamond Horse and Cornel Lances cost 8 to 18% more coin for 24 to 32% more value. Barded Riders pay for their horse armour but score only about 5% more, because the formula does not yet value near-immunity to arrows; that is one of the things calibration has to fix. All heavy cavalry needs rule R11 to be worth its price; without it the sim treats heavy cavalry as light cavalry with more armour.
+
 ## How the formula will be tuned
 
 The coefficients above are a starting point. Once Eric picks a roster and it is built:

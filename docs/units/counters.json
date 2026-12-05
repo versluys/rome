@@ -1,6 +1,6 @@
 {
   "_status": "DRAFT for issue #11. Nothing here is approved until Eric picks the roster. Intents are one-on-one results at recruited size, both sides AI-controlled, as QA runs them.",
-  "_keys": "heavy, warband, archer, skirm, captain are the five types in src/data/units.ts today. rr_* and hc_* are the recommended options in docs/units/roster-options.md and do not exist in the sim yet.",
+  "_keys": "heavy, warband, archer, skirm, captain are the five types in src/data/units.ts today. rr_* and hc_* are the recommended v1 options in docs/units/roster-options.md; cl_* are the recommended units of the planned third faction (after v1). None of them exist in the sim yet.",
   "expect": {
     "heavy": {
       "warband": "even",
@@ -43,7 +43,9 @@
       "rr_horse": "win",
       "hc_riders": "win",
       "rr_legate": "win",
-      "hc_hearth": "win"
+      "hc_hearth": "win",
+      "cl_ward": "even",
+      "cl_lance": "win"
     },
     "hc_torc": {
       "rr_line": "even",
@@ -56,7 +58,9 @@
       "rr_horse": "win",
       "hc_riders": "win",
       "rr_legate": "win",
-      "hc_hearth": "win"
+      "hc_hearth": "win",
+      "cl_ward": "lose",
+      "cl_lance": "win"
     },
     "hc_clan": {
       "rr_line": "even",
@@ -69,7 +73,9 @@
       "rr_horse": "win",
       "hc_riders": "win",
       "rr_legate": "win",
-      "hc_hearth": "win"
+      "hc_hearth": "win",
+      "cl_ward": "lose",
+      "cl_lance": "even"
     },
     "rr_marine": {
       "rr_line": "lose",
@@ -82,7 +88,9 @@
       "rr_legate": "win",
       "hc_hearth": "win",
       "rr_horse": "lose",
-      "hc_riders": "lose"
+      "hc_riders": "lose",
+      "cl_ward": "lose",
+      "cl_lance": "lose"
     },
     "rr_bow": {
       "rr_line": "lose",
@@ -95,7 +103,9 @@
       "rr_horse": "lose",
       "hc_riders": "lose",
       "rr_legate": "lose",
-      "hc_hearth": "lose"
+      "hc_hearth": "lose",
+      "cl_ward": "lose",
+      "cl_lance": "lose"
     },
     "hc_sling": {
       "rr_line": "lose",
@@ -108,7 +118,9 @@
       "rr_horse": "lose",
       "hc_riders": "lose",
       "rr_legate": "lose",
-      "hc_hearth": "lose"
+      "hc_hearth": "lose",
+      "cl_ward": "lose",
+      "cl_lance": "lose"
     },
     "rr_jav": {
       "rr_line": "lose",
@@ -121,7 +133,9 @@
       "rr_horse": "lose",
       "hc_riders": "lose",
       "rr_legate": "lose",
-      "hc_hearth": "lose"
+      "hc_hearth": "lose",
+      "cl_ward": "lose",
+      "cl_lance": "lose"
     },
     "hc_jav": {
       "rr_line": "lose",
@@ -134,7 +148,9 @@
       "rr_horse": "lose",
       "hc_riders": "lose",
       "rr_legate": "lose",
-      "hc_hearth": "lose"
+      "hc_hearth": "lose",
+      "cl_ward": "lose",
+      "cl_lance": "lose"
     },
     "rr_horse": {
       "rr_line": "lose",
@@ -147,7 +163,9 @@
       "rr_jav": "win",
       "hc_jav": "win",
       "rr_legate": "win",
-      "hc_hearth": "win"
+      "hc_hearth": "win",
+      "cl_ward": "even",
+      "cl_lance": "lose"
     },
     "hc_riders": {
       "rr_line": "lose",
@@ -160,7 +178,9 @@
       "rr_jav": "win",
       "hc_jav": "win",
       "rr_legate": "win",
-      "hc_hearth": "win"
+      "hc_hearth": "win",
+      "cl_ward": "even",
+      "cl_lance": "lose"
     },
     "rr_legate": {
       "rr_line": "lose",
@@ -173,7 +193,9 @@
       "rr_bow": "win",
       "hc_sling": "win",
       "rr_jav": "win",
-      "hc_jav": "win"
+      "hc_jav": "win",
+      "cl_ward": "lose",
+      "cl_lance": "lose"
     },
     "hc_hearth": {
       "rr_line": "lose",
@@ -186,7 +208,39 @@
       "rr_bow": "win",
       "hc_sling": "win",
       "rr_jav": "win",
-      "hc_jav": "win"
+      "hc_jav": "win",
+      "cl_ward": "lose",
+      "cl_lance": "lose"
+    },
+    "cl_ward": {
+      "hc_torc": "win",
+      "hc_clan": "win",
+      "rr_marine": "win",
+      "rr_bow": "win",
+      "hc_sling": "win",
+      "rr_jav": "win",
+      "hc_jav": "win",
+      "rr_legate": "win",
+      "hc_hearth": "win",
+      "rr_line": "even",
+      "rr_horse": "even",
+      "hc_riders": "even",
+      "cl_lance": "even"
+    },
+    "cl_lance": {
+      "cl_ward": "even",
+      "rr_horse": "win",
+      "hc_riders": "win",
+      "rr_marine": "win",
+      "rr_bow": "win",
+      "hc_sling": "win",
+      "rr_jav": "win",
+      "hc_jav": "win",
+      "rr_legate": "win",
+      "hc_hearth": "win",
+      "hc_clan": "even",
+      "rr_line": "lose",
+      "hc_torc": "lose"
     }
   }
 }

@@ -2,7 +2,7 @@
 
 Status: **options for Eric to pick from. Nothing here is approved or built.** Once Eric picks, the chosen units move into `docs/units/roster.md` and `src/data/units.ts` in a separate PR that he playtests.
 
-This file offers two or three candidate units per battlefield role for each faction. Each candidate lists what it does on the field, the history it draws on (numbered sources at the end), what it beats, what beats it, and what it would cost the other agents to build.
+This file offers two or three candidate units per battlefield role for each of the two v1 factions, plus a section on a planned third faction that comes after v1. Each candidate lists what it does on the field, the history it draws on (numbered sources at the end), what it beats, what beats it, and what it would cost the other agents to build.
 
 Companion drafts: `docs/units/counters.json` (who should beat whom, read by QA's matchup matrix) and `docs/units/costs.md` (how stats turn into coin, grain and manpower).
 
@@ -218,6 +218,8 @@ Javelin throwers who screen the line, harass, and run.
 
 Fast flankers and hunters. Today only the general rides, so every option here needs at least one new Sim rule.
 
+**Decided:** Eric chose line cavalry for v1 on 2026-12-04. The Lead's contract PR #17 adds the `cav` class; Sim builds the rules in #18 after fixing over-strong mounted combat in #12; Render draws cavalry in #19. Which cavalry unit each faction gets is still open.
+
 ### River Republic
 
 **5a. Citizen Horse** (`rr_horse`) · **T2** · recommended
@@ -332,7 +334,7 @@ The Sim agent owns rules. These are the requests I would file as Sim issues once
 
 | Rule | What it does | Needed by | Contract |
 |---|---|---|---|
-| R1 | Cavalry class with its own battle AI (flank, chase, avoid frontal charges into spears) | All cavalry options | yes: new class `cav` |
+| R1 | Cavalry class with its own battle AI (flank, chase, avoid frontal charges into spears) | All cavalry options | yes: new class `cav` (PR #17); Sim issue #18 |
 | R2 | Bonus against mounted units; a braced charge stops horses | Reserve Spears, Hedge Spears | maybe: a flag on the unit |
 | R3 | Sling bullet: third missile kind, flat fast shot | Island Slingers, Crag Slingers | yes: missile kind 2 |
 | R4 | Infantry throws a javelin volley just before contact | Line Swordsmen (optional), Hill Allies | probably not |
@@ -341,6 +343,109 @@ The Sim agent owns rules. These are the requests I would file as Sim issues once
 | R7 | Chariot body: wide, heavy, wheeled, drops and picks up its warrior | Hill Chariots, Chief's Chariot | yes |
 | R8 | Morale penalty to enemy units near this unit | Bare Spears | maybe: a field |
 | R9 | General on foot | Picked Foot Guard, Chief and Champions | no |
+| R10 | Phalanx: strong front, slow turn, collapses when flanked | Third faction: all phalanx options | yes: `'phalanx'` added to `special` |
+| R11 | Heavy against light cavalry: weight changes charge impact | Third faction: all heavy cavalry options | yes: new field `weight` |
+
+R10 and R11 are specified in detail in the third-faction section below.
+
+## 7. Planned third faction: a Greek-style city league (after v1)
+
+**Not part of the v1 recommendation above.** Eric decided on 2026-12-04 that hoplites and heavy cavalry belong to a third faction that comes later: a league of Greek-style cities. "City League" is only a working name; the faction's real name and story are Eric's to write in `lore/`. He asked for the phalanx unit and the heavy cavalry to be specified now. Sim builds heavy cavalry after the light cavalry rules in #18.
+
+"Hoplite" (a Greek citizen spearman with a big round shield) and "phalanx" (a solid block of spearmen several ranks deep) are used here as historical terms. Unit labels are invented.
+
+**Identity.** Citizen spearmen who win by holding a front nobody can break, with wealthy horsemen who decide the battle on the wings. Strengths: the strongest front in the game, the best heavy cavalry. Weaknesses: slow to turn, helpless when flanked or in broken ground, few good missile troops of their own.
+
+### 7.1 Phalanx
+
+How Eric described it: a spear wall that beats a frontal charge, turns slowly, and breaks if flanked. All three options share rule R10.
+
+**7a. Ward Shields** (`cl_ward`) · **T2** · recommended
+- **On the field:** citizen hoplites in a block eight deep, big round shields overlapping, thrusting spears forward. Walk forward and cannot be pushed back from the front. Slow to wheel, and the right end of the line tends to drift as each man edges toward his neighbour's shield.
+- **Draws on:** Thucydides on why every hoplite army drifts right: each man tucks his unshielded side behind the shield of the man on his right [18, 5.71]. The drift is flavour for Render and AI, not a required rule.
+- **Beats:** any frontal charge: Clan Warriors, Torcbearers, River Marines. Missile and skirmish units once they run dry, the general's guard.
+- **Loses to:** anything that reaches its flank or rear while its front is engaged. About even with Line Swordsmen one on one, and with cavalry (it depends whether the cavalry gets round it).
+- **Cost (formula, proposed stats):** 96 men, value 158, **700 coin, 10 grain, 96 manpower**. Dear in coin because of the bronze.
+- **Build:** R10 (contract field first). Render: round-shield hoplite mesh, a slow-wheel pose. Art: crested helmet silhouette.
+
+**7b. Sworn Pairs** (`cl_pairs`) · **T2**
+- **On the field:** a small picked unit of paired companions who fight beside each other for years. Same phalanx, harder hitting, and almost never routs.
+- **Draws on:** the Sacred Band of Thebes, 300 men in 150 pairs, which fixed the Spartan right at Leuctra in 371 BC while the Theban left, about 50 ranks deep, broke it; Plutarch's *Life of Pelopidas* is the main ancient source [20].
+- **Beats:** everything Ward Shields beat, plus Line Swordsmen from the front.
+- **Loses to:** being surrounded (at Chaeronea in 338 BC the Band died where it stood [20]); they are few and very costly to replace.
+- **Cost:** 60 men, value 140, **555 coin, 6 grain, 60 manpower**.
+- **Build:** R10 only. Optional: a morale floor so they rout only when cut off (a small extra rule).
+
+**7c. Long Pikes** (`cl_pike`) · **T2 plus**
+- **On the field:** a deep block with pikes so long that the points of five ranks stick out ahead of the front man. Even harder to attack from the front than hoplites, but nearly helpless if anything gets inside, in broken ground, or on a flank.
+- **Draws on:** Polybius on the pike phalanx: pikes of 14 cubits (about 6 metres), five points projecting in front of each front-rank man, irresistible face to face on level ground, but unable to turn about once broken, and beaten by Roman units that exploited gaps and struck its flanks [19, 18.28-32].
+- **Beats:** any frontal charge, including heavy cavalry, by a wider margin than Ward Shields.
+- **Loses to:** Line Swordsmen and River Marines that find a gap or a flank, missile fire (small shields), any cavalry in the flank.
+- **Cost:** 128 men, value 159, **595 coin, 13 grain, 128 manpower**. Cheap in coin per man, expensive in bodies.
+- **Build:** R10, plus rear ranks striking past the front ranks. `UnitType` already has a `reach` field that the sim uses for striking distance, so this needs no new contract field, but Sim must let ranks 2 to 5 strike when reach allows. Render: pike mesh (about 6 m) and a lowered-pike pose. Art: new silhouette.
+
+**Rule R10, phalanx, as I would file it for Sim:**
+- **Contract first (Lead):** add `'phalanx'` to the `special` union on `UnitType` in `src/shared/battle.ts`, so it becomes `'testudo' | 'wall' | 'phalanx'`. The formation state `Unit.form` gains the same value.
+- **Front:** while in phalanx, attacks from the front arc (the same front test the sim already uses for shields) face extra defence, about +4. A charge that hits the front gets no charge bonus and causes no knock-back. A mounted charge from the front adds no flank shock.
+- **Turning and moving:** turn rate about 0.4 times normal, walking speed about 0.7 times, no running. (The shield wall today uses 0.6 speed and no running; the phalanx should feel heavier.)
+- **Flanks and rear:** hits from the side or rear add about twice the usual flank shock to morale, and the defender loses its shield and most of its defence skill there as now. Being flanked while the front is engaged should break the unit within seconds, not minutes; this ties into the open question in `docs/sim-spec.md` about units holding and then collapsing suddenly.
+- **Open design choice for Eric:** is phalanx a toggle, like the shield wall, so the player can drop it to move faster, or is the unit always in phalanx?
+- **Tests:** a phalanx unit beats a frontal warband charge in most seeds, and loses most seeds when a second unit hits its flank mid-fight.
+
+### 7.2 Heavy cavalry
+
+All three options share rule R11 and build on the light cavalry rules in #18.
+
+**7d. Diamond Horse** (`cl_diamond`) · **T2**
+- **On the field:** armoured horsemen with spear and sword who ride in a diamond-shaped squadron with a leader at each point, so they can turn in any direction almost at once. The most agile heavy cavalry.
+- **Draws on:** the Thessalian cavalry's rhombus (diamond) formation, with the best men on the sides and corners; Asclepiodotus describes it and Arrian credits Jason of Pherae with it [22].
+- **Beats:** light cavalry (with R11), missile and skirmish units, any infantry in the flank, the general's guard.
+- **Loses to:** a phalanx or braced spears from the front, Line Swordsmen from the front.
+- **Cost:** 40 men, value 143, **685 coin, 16 grain, 40 manpower**.
+- **Build:** R11. The fast turn could be just a higher turn rate on the unit (Sim sets turn speed for mounted units now). Render: horse and armoured rider; a diamond layout of slots is optional.
+
+**7e. Cornel Lances** (`cl_lance`) · **T2** · recommended
+- **On the field:** shock cavalry with long cornel-wood lances and no shields. The hardest charge in the game: the hammer that smashes a flank while the phalanx holds the front. Weak if caught standing in a melee.
+- **Draws on:** Arrian on the cavalry fight at the Granicus in 334 BC, where the Macedonian horsemen's cornel-wood spears beat Persian javelins in a crowded melee and Alexander struck an enemy commander in the face [23, 1.15].
+- **Beats:** light cavalry (with R11), missile and skirmish units, River Marines, any infantry in the flank, the general's guard. About even with Clan Warriors.
+- **Loses to:** a phalanx, braced spears or Line Swordsmen from the front; Torcbearers.
+- **Cost:** 40 men, value 134, **625 coin, 16 grain, 40 manpower**.
+- **Build:** R11. Render: long-lance mesh; the general's horse mesh can be reused. Art: shieldless lancer silhouette.
+
+**7f. Barded Riders** (`cl_barded`) · **T2 plus**
+- **On the field:** rider and horse both armoured. Slower than other horsemen, close to immune to arrows, throws two javelins and then closes with a curved sabre.
+- **Draws on:** Xenophon's *On Horsemanship* recommends a close-fitting breastplate, a Boeotian helmet, a guard for the rein arm, armour for the horse's head, chest and thighs, a curved sabre over the sword, and two cornel-wood javelins instead of one long spear [21, ch. 12].
+- **Beats:** light cavalry, all missile units (they can ride through the fire), skirmishers, the general's guard.
+- **Loses to:** a phalanx from the front, Cornel Lances on the charge, any heavy infantry from the front.
+- **Cost:** 32 men, value 113, **675 coin, 13 grain, 32 manpower**. The horse armour adds 3 coin per man.
+- **Build:** R11 and, for the javelins, R6 (mounted throwing). Render: barded horse mesh, a new mesh family. Art: new silhouette. The most work of the three.
+
+**Rule R11, heavy against light cavalry, as I would file it for Sim:**
+- **Contract first (Lead):** add an optional field `weight?: 'light' | 'heavy'` to `UnitType` in `src/shared/battle.ts`. It only matters for mounted units; missing means light. A named field is clearer than guessing weight from armour, and lets a lightly armoured unit still count as heavy if Eric wants.
+- **Charge impact:** heavy cavalry keeps today's mounted knock-back (3 in `strike()`); light cavalry's is lower (about 1.8). A heavy charge adds the full flank shock to its target; a light one about half.
+- **Cavalry against cavalry:** when heavy meets light, the light unit takes the heavy unit's charge bonus in full and gets only half of its own. Light cavalry should lose a straight fight with heavy cavalry most of the time.
+- **Light cavalry's advantages:** light units run faster, accelerate faster, and pull out of a melee and reform faster (the "charge, pull out, charge again" behaviour #18 already asks for). Heavy units lose their edge sooner in a static melee.
+- **Front of a phalanx:** R10's front rule wins over R11: neither weight gets a charge bonus into a phalanx front.
+- **Tests:** heavy beats light cavalry head-on in most seeds; light cavalry escapes heavy cavalry in a chase; heavy cavalry into a phalanx front loses.
+
+### 7.3 What else the league would need for a full army
+
+One line per role, to show the faction can stand on its own. Not specified yet.
+
+- **Light infantry:** *Oval Shields*, mercenaries with an oval shield, spear and javelins who fill gaps and guard the phalanx's flanks (T1).
+- **Missile:** *League Bowmen*, hired island archers, the same as the Republic's Hired Bowmen [4] (T0).
+- **Skirmisher:** *Javelin Boys*, poor citizens with javelins and stones; Iphicrates' peltasts show how dangerous they could be [5] (T0).
+- **Light cavalry:** *Scout Horse*, javelin riders who screen and harass, built on R1 and R6 (T2).
+- **General's guard:** *Elected General's Horse*, the year's elected general and his mounted friends, a retune of today's captain (T0).
+
+### 7.4 Draft matchups for the league's recommended units
+
+In `docs/units/counters.json` I added intents for Ward Shields and Cornel Lances against the v1 recommended set. QA ignores them until the units exist. Summary:
+
+| | Wins against | Even with | Loses to |
+|---|---|---|---|
+| Ward Shields | Torcbearers, Clan Warriors, River Marines, all missile and skirmish units, both guards | Line Swordsmen, all cavalry including Cornel Lances | nothing one on one; anything on its flank in a real battle |
+| Cornel Lances | Citizen Horse, Clan Riders, River Marines, all missile and skirmish units, both guards | Clan Warriors, Ward Shields | Line Swordsmen, Torcbearers |
 
 ## Sources
 
@@ -362,4 +467,11 @@ The Sim agent owns rules. These are the requests I would file as Sim issues once
 16. "Gaesatae", Wikipedia, summarising Polybius 2.28 to 30 on Telamon: https://en.wikipedia.org/wiki/Gaesatae
 17. "Balearic slinger", Wikipedia, citing Strabo, Diodorus, Livy and Florus: https://en.wikipedia.org/wiki/Balearic_slinger
 
-Sources 6, 14, 16 and 17 are encyclopedia summaries of the ancient texts; I checked the primary text directly for the others.
+18. Thucydides, *History of the Peloponnesian War* 5.71 (the rightward drift), Perseus: https://fgh.perseids.org/read/greekLit/tlg0003/tlg001/1st1K-eng2/5.71.1-5.71.3
+19. Polybius, *Histories* 18.28 to 32 (phalanx against legion), Internet Ancient History Sourcebook, Fordham University: https://sourcebooks.web.fordham.edu/ancient/polybius-maniple.asp
+20. "Sacred Band of Thebes", Wikipedia, summarising Plutarch's *Life of Pelopidas* and other sources: https://en.wikipedia.org/wiki/Sacred_Band_of_Thebes
+21. Xenophon, *On Horsemanship* 12 (cavalry armour and weapons), Perseus: https://fgh.perseids.org/read/greekLit/tlg0032/tlg013/perseus-eng2/12.1-12.14
+22. "Rhombus formation", Wikipedia, summarising Asclepiodotus, *Tactics* 7, Arrian and Aelian: https://en.wikipedia.org/wiki/Rhombus_formation
+23. Arrian, *Anabasis of Alexander* 1.15 (Granicus), Wikisource text (mirror): https://kiwix.lema.org/wikisource_en_all_nopic_2023-08/A/The_Anabasis_of_Alexander/Book_I/Chapter_XV
+
+Sources 6, 14, 16, 17, 20 and 22 are encyclopedia summaries of the ancient texts; I checked the primary text directly for the others.
