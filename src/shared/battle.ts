@@ -11,6 +11,8 @@ export const SIM_DT = 1 / SIM_HZ;
 export type Side = 0 | 1;
 /** Broad unit class. 'cav' is line cavalry with its own battle AI; 'cap' is the general and his guard. */
 export type UnitClass = 'inf' | 'archer' | 'skirm' | 'cav' | 'cap';
+/** Special formations a unit type may offer. 'normal' is the default formation, not listed here. */
+export type SpecialFormation = 'testudo' | 'wall' | 'phalanx';
 export type UnitLifeState = 'ready' | 'routing' | 'gone' | 'destroyed';
 
 export interface MissileStats {
@@ -55,8 +57,16 @@ export interface UnitType {
   readonly val: number;
   /** Body radius and melee strike distance, metres. */
   readonly rad: number; readonly reach: number;
-  /** Special formation the unit can adopt. */
-  readonly special?: 'testudo' | 'wall';
+  /**
+   * Special formation the unit can adopt, toggled like the shield wall. 'phalanx' is a solid
+   * spear block with a strong front that turns slowly and breaks if flanked (rule R10, issue #11).
+   */
+  readonly special?: SpecialFormation;
+  /**
+   * Charge weight, for mounted units only (rule R11, issue #11): heavy cavalry hits harder and
+   * beats light cavalry head-on; light cavalry is faster and escapes. Missing means light.
+   */
+  readonly weight?: 'light' | 'heavy';
   readonly mis?: MissileStats;
   /** Recruiting and upkeep cost. Optional until the Unit Designer prices the roster. */
   readonly cost?: UnitCost;
@@ -82,7 +92,7 @@ export interface Unit {
   /** Centre of mass of living soldiers. */
   readonly mx: number; readonly mz: number;
   readonly soldiers: readonly Soldier[];
-  readonly group: number; readonly form: 'normal' | 'testudo' | 'wall'; readonly loose: boolean;
+  readonly group: number; readonly form: 'normal' | SpecialFormation; readonly loose: boolean;
   readonly guard: boolean; readonly fireAtWill: boolean; readonly skirmish: boolean; readonly runToggle: boolean;
 }
 
