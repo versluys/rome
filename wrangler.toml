@@ -1,6 +1,9 @@
 # Cloudflare Worker that serves the built game as static assets from ./dist.
 name = "rome"
 compatibility_date = "2026-12-01"
+# Worker script: only /api/* runs it (run_worker_first below); every other path is served
+# straight from dist/. Today that is the playtest survey route, POST /api/aar (worker/index.ts).
+main = "worker/index.ts"
 workers_dev = true
 # One preview URL per PR (pr-<n>-rome.<account>.workers.dev), uploaded by CI.
 preview_urls = true
@@ -10,4 +13,6 @@ routes = [{ pattern = "rome.versluys.us", custom_domain = true }]
 
 [assets]
 directory = "./dist"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
 not_found_handling = "single-page-application"
