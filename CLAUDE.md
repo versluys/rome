@@ -62,6 +62,8 @@ The battle simulation is headless and deterministic. Rendering only reads sim st
 4. QA posts a balance report and screenshots on the PR.
 5. Merge gate (below). Lead merges. Push to `main` deploys to production.
 
+A scheduled Lead session runs this loop twice a week, following `.claude/lead-cycle.md` (limits: at most 2 open `needs-eric` PRs, at most 3 agents per run, inactive agents stay idle).
+
 The repo is the only shared memory. Agents never rely on another agent's conversation. Issues are requests, PRs are deliverables, `reports/` is evidence, `docs/` is the spec.
 
 ## Merge gate
