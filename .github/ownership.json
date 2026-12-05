@@ -1,5 +1,5 @@
 {
-  "_comment": "Which paths each agent branch (agent/<role>/...) may write. The Lead may write anything. Human-readable version: CLAUDE.md.",
+  "_comment": "Which paths each agent branch (agent/<role>/...) may write. The Lead may write anything. Eric is not a role here: humans are not ownership-checked. By rule he writes playtest/, lore/ drafts (not lore/pitches/ or lore/canon/) and feel issues. Human-readable version: CLAUDE.md.",
   "roles": {
     "lead": {
       "allow": [
@@ -40,6 +40,11 @@
       "allow": [
         "src/data/",
         "docs/units/"
+      ]
+    },
+    "storyteller": {
+      "allow": [
+        "lore/pitches/"
       ]
     }
   }
