@@ -16,6 +16,7 @@ jobs:
   checks:
     name: build, gates, ownership
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
         with: { fetch-depth: 0 }
@@ -38,6 +39,7 @@ jobs:
     name: QA balance and screenshots
     needs: checks
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     env:
       GH_TOKEN: ${{ github.token }}
       PR: ${{ github.event.pull_request.number }}
@@ -54,6 +56,7 @@ jobs:
       - name: Matchup matrix (every unit vs every unit, 20 battles each)
         run: npm run -s qa:matchups -- pr-$PR 20 > /dev/null
       - name: Headless screenshots at iPhone landscape size
+        timeout-minutes: 10
         run: npm run qa:visual -- pr-$PR
       - uses: actions/upload-artifact@v4
         if: always()
@@ -79,6 +82,7 @@ jobs:
     needs: checks
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     env:
       GH_TOKEN: ${{ github.token }}
       PR: ${{ github.event.pull_request.number }}

@@ -16,6 +16,7 @@ permissions:
 jobs:
   merge-gate:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     env:
       GH_TOKEN: ${{ github.token }}
       PR: ${{ github.event.pull_request.number }}
