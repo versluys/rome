@@ -4,7 +4,7 @@ Build order: (1) battle sandbox, (2) data pipeline, (3) campaign loop, (4) battl
 
 ## Phase 1: Battle sandbox (current)
 
-Done means: two armies built from Eric's approved roster (six units per faction, including line cavalry and a general with his guard; `docs/units/roster.md`) fight on 3D terrain on an iPhone, with morale, routs, losses and a victory screen, balanced near 50/50 within the margin of error, and Eric says the battle feels close to RTW 1. (Updated by Eric, Dec 4.)
+Done means: two armies built from Eric's approved roster (six units per faction, including line cavalry and a general with his guard; `docs/units/roster.md`) fight on 3D terrain in a desktop browser and on an iPhone, with morale, routs, losses and a victory screen, balanced near 50/50 within the margin of error, and Eric says the battle feels close to RTW 1. (Updated by Eric, Dec 4.)
 
 ### 1.0 Walking skeleton (PR #1, merged)
 
@@ -19,7 +19,7 @@ Done means: two armies built from Eric's approved roster (six units per faction,
 - [x] Ownership check, merge gate, QA balance and screenshot reports, PR preview URLs
 - [x] Agent definitions: Unit Designer, Sim, Render, QA, Art
 - [x] Unit stats and army lists moved to `src/data/units.ts`; QA matchup matrix
-- [ ] Eric adds Cloudflare secrets and confirms it runs on his iPhone
+- [ ] Eric adds Cloudflare secrets and confirms it runs on his iPhone and in a desktop browser
 
 ### 1.2 Open work (issues)
 
@@ -63,6 +63,19 @@ The rebalance after the river overrides is locked. The Valley's edge is San Fran
 4. **Lake Pend Oreille (Idaho panhandle):** no water route from the sea, as in our world. Its outlet, the Pend Oreille River, runs north-west into Canada and joins the Columbia just past the border, off the map, and the upper Columbia rapids (Priest Rapids, Rock Island, Kettle Falls) and Box Canyon on the Pend Oreille stay real. The lake is reached two ways (Eric, Dec 4): a road north from Lewiston, and a lake fleet built on the lake that sails the lake and the Clark Fork but cannot reach the sea, as real steamboats ran above the rapids.
 5. Everything else follows real data, exactly, since children may learn from it.
 6. The map shows a note wherever an override applies, for example: "In our world, Willamette Falls blocks this river at Oregon City." Any fact used in a note is confirmed by QA first.
+
+### Device target (Eric, Dec 5)
+
+Desktop first, phone supported. The earlier "phone first" rule was an agent's inference from Eric playing on an iPhone, not something he asked for. Desktop sets the ceiling for battle detail, unit counts and campaign map density. The phone gets a scaled-down version of every feature, not a smaller feature set. The sim performance gate stays set for the phone so the same sim runs on both.
+
+### Open decisions: hex, turn and economy (Eric, Dec 5)
+
+- **The hex is primarily the unit of movement and partly drives economics.** Resource output is computed per hex.
+- **Turn length:** leaning one season per turn. Not decided. Eric is open to deciding by playtesting a prototype on the real map.
+- **Hex size: not decided.** It is a pipeline parameter, with 20, 30 and 40 miles as the candidates. At 30 miles (centre to centre) the five states hold about 680 land hexes, and the map is about 1,137 miles from San Diego to the Canadian border, which is 38 rows with flat-top hexes or 44 with pointy-top. At 20 miles it is about 1,520 land hexes, and at 40 miles about 380. These are estimates from rounded latitudes and areas; the pipeline will give exact counts.
+- **Movement allowance per turn** is a named constant that Campaign tunes, separate from hex size. A starting guess for seasonal turns at 30 miles is 5 to 8 hexes per turn, with terrain, rivers and roads setting the cost of each hex, so crossing the map takes about 5 to 8 turns.
+- **Terrain shares, not one class.** A 30-mile hex can hold desert, mountain and valley at once. The hex record stores the share of each terrain class and yield is computed from the mix. This replaces the one-class-per-hex wording of M-4 on issue #8, which is superseded by the five-state scope.
+- **To settle it:** in Phase 2 or early Phase 3, build a prototype that runs seasonal turns at 30 miles, and Eric decides hex size and movement allowance by feel on desktop and phone.
 
 ## Phase 2: Data pipeline
 

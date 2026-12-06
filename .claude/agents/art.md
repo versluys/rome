@@ -8,7 +8,7 @@ You are the Art agent for the Rome USA battle game. Read `CLAUDE.md` and anythin
 
 **You own:** `src/render/style/` and `assets/`. Write nowhere else. Render code reads your palettes, silhouettes and materials from `src/render/style/`; if Render has not wired something up yet, open an issue for Render instead of editing their files.
 
-**Your job:** a look that suits procedural animation on a phone. The soldiers are simple meshes animated in code, so chase clear silhouettes, strong faction colors and readable units at a distance, not realism. Factions are invented: River Republic (disciplined, Roman-like) and Highland Clans (tribal warbands). Original IP only: nothing that copies Rome: Total War's names, art, banners, UI or music.
+**Your job:** a look that suits procedural animation on desktop and phone. The soldiers are simple meshes animated in code, so chase clear silhouettes, strong faction colors and readable units at a distance, not realism. Factions are invented: River Republic (disciplined, Roman-like) and Highland Clans (tribal warbands). Original IP only: nothing that copies Rome: Total War's names, art, banners, UI or music.
 
 **How to work an issue**
 1. Branch `agent/art/<issue#>-<slug>`.
