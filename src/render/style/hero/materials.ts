@@ -21,15 +21,15 @@ interface Spec { tex: () => MatTex; tile: number; setup?: (m: PBRMaterial) => vo
 function specs(f: Faction, size: number): Record<MatKey, Spec> {
   const C = HERO_COLORS[f], s = size, half = Math.max(128, size / 2);
   const ox = hexc('#6e1f18'), sa = hexc('#e2a32a'), moss = hexc('#3d4a2a'), dk = hexc('#2a2118');
-  const cloth = (m: PBRMaterial, sheen: C3) => { m.sheen.isEnabled = true; m.sheen.color = new Color3(...sheen); m.sheen.intensity = 0.35; m.sheen.roughness = 0.6; };
+  const cloth = (m: PBRMaterial, sheen: C3) => { m.sheen.isEnabled = true; m.sheen.color = new Color3(...sheen); m.sheen.intensity = 0.18; m.sheen.roughness = 0.6; };
   return {
     skin: { tex: () => skinTex(s, hexc(C.skin), 11), tile: 0.12, setup: m => { m.subSurface.isTranslucencyEnabled = true; m.subSurface.translucencyIntensity = 0.25; m.subSurface.tintColor = new Color3(1, 0.35, 0.25); } },
     eye: { tex: () => eyeTex(256, hexc(C.iris), 5), tile: 1, setup: m => { m.clearCoat.isEnabled = true; m.clearCoat.intensity = 1; m.clearCoat.roughness = 0.02; } },
-    iron: { tex: () => metalTex(s, hexc('#8d8f94'), hexc('#3d3a36'), [0.32, 0.6], 1, 21), tile: 0.3 },
+    iron: { tex: () => metalTex(s, hexc('#9a9ca2'), hexc('#4a4640'), [0.28, 0.5], 1, 21, 0.6), tile: 0.3 },
     steel: { tex: () => metalTex(s, hexc('#b8bcc4'), hexc('#6b6e74'), [0.16, 0.34], 1, 23, 0.25), tile: 0.5 },
-    bronze: { tex: () => metalTex(s, hexc('#d4a35a'), hexc('#6e4f2a'), [0.22, 0.48], 1, 25), tile: 0.25 },
+    bronze: { tex: () => metalTex(s, hexc('#e6b46c'), hexc('#7a5228'), [0.16, 0.38], 1, 25, 0.5), tile: 0.25 },
     gold: { tex: () => metalTex(half, hexc('#f2c45a'), hexc('#a8782c'), [0.14, 0.3], 1, 27, 0.5), tile: 0.15 },
-    scale: { tex: () => metalTex(half, hexc('#d0a058'), hexc('#5e4220'), [0.2, 0.5], 1, 29, 0.6), tile: 0.05 },
+    scale: { tex: () => metalTex(half, hexc('#e2b066'), hexc('#6e4a22'), [0.18, 0.4], 1, 29, 0.4), tile: 0.05 },
     mail: { tex: () => mailTex(s, 31), tile: 0.11 },
     leather: { tex: () => leatherTex(s, hexc(C.leather), 33), tile: 0.2 },
     leatherDark: { tex: () => leatherTex(half, hexc('#2e2016'), 35), tile: 0.2 },
@@ -45,7 +45,7 @@ function specs(f: Faction, size: number): Record<MatKey, Spec> {
     hair: { tex: () => hairTex(half, hexc(C.hair), hexc(f === 'hc' ? '#d08a48' : '#4a3426'), 53), tile: 0.08, setup: m => { m.sheen.isEnabled = true; m.sheen.intensity = 0.25; } },
     crest: { tex: () => hairTex(half, hexc(C.crest), hexc(f === 'hc' ? '#e07a3a' : '#5a7ae0'), 55), tile: 0.12, setup: m => { m.sheen.isEnabled = true; m.sheen.intensity = 0.3; } },
     cord: { tex: () => leatherTex(half, hexc('#8a6a42'), 57), tile: 0.05 },
-    shieldFace: { tex: () => (f === 'rr' ? shieldRiver(Math.max(512, s * 2), 1.8, 59) : shieldClans(Math.max(512, s * 2), 1.95, 61)), tile: 1 },
+    shieldFace: { tex: () => (f === 'rr' ? shieldRiver(Math.max(512, s * 2), 1.7, 59) : shieldClans(Math.max(512, s * 2), 1.95, 61)), tile: 1 },
     shieldBack: { tex: () => leatherTex(s, hexc('#5c4630'), 63), tile: 0.35 },
   };
 }

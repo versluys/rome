@@ -117,7 +117,7 @@ export class Body {
     const P = this.pose, top = add(P.head, [0, -0.06, -0.012]);
     limb(m.g(bone, 'skin'), P.neck, top, (t, d) => {
       const front = Math.max(0, d[2]), side = Math.abs(d[0]);
-      return 0.054 + 0.004 * side + 0.007 * bump(t - 0.55, 0.12) * Math.pow(front, 6) + 0.004 * bump(t - 0.4, 0.3) * Math.pow(Math.max(0, Math.abs(d[0]) * 0.7 + d[2] * 0.7), 4);
+      return 0.049 + 0.004 * side + 0.007 * bump(t - 0.55, 0.12) * Math.pow(front, 6) + 0.004 * bump(t - 0.4, 0.3) * Math.pow(Math.max(0, Math.abs(d[0]) * 0.7 + d[2] * 0.7), 4);
     }, m.n(28, 8), m.n(12, 3), [0, 0, 1]);
   }
 
@@ -219,10 +219,12 @@ export class Body {
   // ---------------------------------------------------------------- head
   /** Head-space point: angle a (pi/2 = face), height y (eye level 0). */
   static headRaw(a: number, y: number): V3 {
-    const v = clamp((y - HEAD_Y0) / (HEAD_Y1 - HEAD_Y0)), cap = capped(v, 0.05, 0.13);
+    const top = y > 0.055 ? Math.sqrt(Math.max(0, 1 - Math.pow((y - 0.055) / (HEAD_Y1 - 0.055), 2))) : 1;
+    const bot = y < -0.112 ? Math.sqrt(Math.max(0, 1 - Math.pow((y + 0.112) / (HEAD_Y0 + 0.112), 2))) : 1;
+    const cap = top * bot, yy = clamp(y, -0.112, 0.055);
     const c = Math.cos(a), s = Math.sin(a), e = s > 0 ? 0.78 : 0.95;
-    const W = (HW(y) + 0.004 * g2(0, 1, y + 0.008, 0.014) * Math.max(0, s)) * cap, D = (s > 0 ? HF(y) : HB(y)) * cap;
-    const x = W * sgnpow(c, e), z = HZ(y) + D * sgnpow(s, e);
+    const W = (HW(yy) + 0.004 * g2(0, 1, y + 0.008, 0.014) * Math.max(0, s)) * cap, D = (s > 0 ? HF(yy) : HB(yy)) * cap;
+    const x = W * sgnpow(c, e), z = HZ(yy) + D * sgnpow(s, e);
     const mask = smooth(0.25, 0.8, s);
     return [x, y, z + faceDz(x, y) * mask];
   }
@@ -242,13 +244,13 @@ export class Body {
       col: (u, v) => {
         const a = u * TAU, y = mix(HEAD_Y0, HEAD_Y1, v), p = Body.headRaw(a, y), x = p[0], ax = Math.abs(x), s = Math.sin(a);
         const front = smooth(0.2, 0.7, s);
-        const lip = (g2(x, 0.021, y + 0.056, 0.005) + g2(x, 0.019, y + 0.068, 0.0055)) * front;
+        const lip = (g2(x, 0.019, y + 0.061, 0.0048) + g2(x, 0.017, y + 0.073, 0.0055)) * front;
         const cheek = g2(ax - 0.045, 0.02, y + 0.02, 0.02) * front;
         const ey = 0.032 - 22 * (ax - 0.028) * (ax - 0.028);
         const browk = g2(ax - 0.03, 0.019, y - ey, 0.0045) * front * smooth(0.002, 0.012, ax);
         const lidk = g2(ax - 0.031, 0.016, y - 0.008, 0.01) * front;
         const nos = g2(ax - 0.008, 0.004, y + 0.044, 0.003) * front;
-        const jaw = stub * smooth(-0.04, -0.07, y) * smooth(-0.2, 0.4, s) * (1 - 0.8 * lip) + stub * 0.8 * g2(x, 0.022, y + 0.049, 0.005) * front;
+        const jaw = stub * smooth(-0.04, -0.07, y) * smooth(-0.2, 0.4, s) * (1 - 0.8 * lip) + stub * 0.8 * g2(x, 0.022, y + 0.053, 0.006) * front;
         let r = 1, gg = 1, b = 1;
         r *= 1 - 0.22 * lip; gg *= 1 - 0.42 * lip; b *= 1 - 0.36 * lip;
         r *= 1 + 0.02 * cheek; gg *= 1 - 0.07 * cheek; b *= 1 - 0.06 * cheek;
@@ -265,8 +267,8 @@ export class Body {
       const E = chain(rotY(0.12 * sx), translate(ex, ey, ez), H);
       surface(m.g('head', 'eye'), m.n(24, 8), m.n(16, 6), (u, v) => {
         const a = u * TAU, ph = Math.PI * (1 - v);
-        return apply(E, [Math.sin(ph) * Math.cos(a) * R, Math.sin(ph) * Math.sin(a) * R, -Math.cos(ph) * R]);
-      }, { closedU: true, size: [1, 1] });
+        return apply(E, [Math.sin(ph) * Math.cos(a) * R, Math.sin(ph) * Math.sin(a) * R, Math.cos(ph) * R]);
+      }, { closedU: true, size: [1, 1], flip: true });
       const lid = (top: boolean) => surface(g, m.n(20, 6), m.n(9, 3), (u, v) => {
         const th = mix(-1.45, 1.45, u), edge = top ? 0.2 + 0.18 * th * th / 2.1 : -0.42 - 0.12 * th * th / 2.1;
         const ph = top ? mix(1.55, edge, v) : mix(-1.5, edge, v), roll = smooth(0.7, 1, v);
@@ -275,9 +277,9 @@ export class Body {
       }, { flip: !top, size: [0.03, 0.02], col: (_u, v) => (top ? mix(1, 0.45, smooth(0.75, 1, v)) : mix(0.95, 0.8, smooth(0.8, 1, v))) });
       lid(true); lid(false);
       // ear: a cupped disc with a rolled rim, tilted back
-      const EarXf = chain(rotX(0.2), rotY(-0.32 * sx), translate(0.071 * sx, -0.012, -0.014), H);
+      const EarXf = chain(rotX(0.2), rotY(-0.32 * sx), translate(0.066 * sx, -0.012, -0.016), H);
       blob(g, 0.009, 0.031, 0.019, chain(translate(0.004 * sx, 0, 0), EarXf), m.n(18, 6), m.n(14, 5), d => -0.45 * Math.max(0, d[0] * sx) * g2(d[1], 0.6, d[2], 0.7));
-      torus(g, 1, 0.0034, chain(rotZ90(), scale3(1, 0.029, 0.017), translate(0.009 * sx, 0.002, 0), EarXf), -0.3, 3.9, m.n(30, 8), m.n(8, 4));
+      torus(g, 1, 0.0028, chain(rotZ90(), scale3(1, 0.029, 0.017), translate(0.009 * sx, 0.002, 0), EarXf), -0.3, 3.9, m.n(30, 8), m.n(8, 4));
     }
   }
 }
@@ -285,12 +287,12 @@ export class Body {
 const rotZ90 = (): Xf => [0, -1, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0];
 
 // ---------------------------------------------------------------- head profile (head space, metres)
-export const HEAD_Y0 = -0.128, HEAD_Y1 = 0.122;
-const HYk = [-0.128, -0.118, -0.100, -0.080, -0.055, -0.030, 0.000, 0.030, 0.060, 0.090, 0.110, 0.122];
-const HW = knots(HYk, [0.018, 0.026, 0.038, 0.051, 0.060, 0.066, 0.071, 0.074, 0.074, 0.066, 0.048, 0.03]);
-const HF = knots(HYk, [0.040, 0.060, 0.075, 0.079, 0.082, 0.086, 0.088, 0.090, 0.087, 0.076, 0.055, 0.03]);
-const HB = knots(HYk, [0.004, 0.010, 0.022, 0.044, 0.066, 0.084, 0.097, 0.103, 0.100, 0.087, 0.060, 0.03]);
-const HZ = knots(HYk, [0.026, 0.026, 0.018, 0.011, 0.006, 0.002, 0.000, -0.004, -0.006, -0.008, -0.008, -0.008]);
+export const HEAD_Y0 = -0.124, HEAD_Y1 = 0.124;
+const HYk = [-0.112, -0.100, -0.080, -0.055, -0.030, 0.000, 0.030, 0.055];
+const HW = knots(HYk, [0.036, 0.046, 0.057, 0.063, 0.067, 0.071, 0.074, 0.075]);
+const HF = knots(HYk, [0.066, 0.076, 0.079, 0.082, 0.086, 0.088, 0.090, 0.088]);
+const HB = knots(HYk, [0.012, 0.024, 0.046, 0.068, 0.085, 0.097, 0.103, 0.102]);
+const HZ = knots(HYk, [0.022, 0.017, 0.011, 0.006, 0.002, 0.000, -0.004, -0.006]);
 
 /** Facial relief added along +z: sockets, brow, nose, lips, chin, cheekbones. */
 function faceDz(x: number, y: number): number {
@@ -299,20 +301,21 @@ function faceDz(x: number, y: number): number {
   d -= 0.0115 * g2(ax - 0.031, 0.017, y - 0.006, 0.011);           // eye sockets
   d += 0.0055 * g2(ax - 0.027, 0.026, y - 0.027, 0.0085);          // brow ridge
   d += 0.004 * g2(x, 0.011, y - 0.016, 0.01);                      // glabella
-  const nh = 0.025 * smooth(0.016, -0.031, y) * (1 - smooth(-0.036, -0.048, y));
-  const nw = 0.0075 + 0.0085 * smooth(0.004, -0.034, y);
+  const nh = 0.023 * smooth(0.016, -0.03, y) * (1 - smooth(-0.033, -0.05, y));
+  const nw = 0.008 + 0.009 * smooth(0.004, -0.034, y);
   d += nh * Math.exp(-Math.pow(ax / nw, 2.4));                     // nose
   d += 0.0045 * g2(x, 0.009, y + 0.033, 0.006);                    // nose tip
-  d += 0.0085 * g2(ax - 0.0145, 0.0065, y + 0.038, 0.0065);        // nostril wings
+  d += 0.0095 * g2(ax - 0.0155, 0.0068, y + 0.039, 0.0068);        // nostril wings
   d -= 0.0035 * g2(ax - 0.008, 0.0035, y + 0.045, 0.0025);         // nostrils
-  d += 0.006 * g2(x, 0.022, y + 0.0555, 0.0058);                   // upper lip
-  d -= 0.0015 * g2(x, 0.003, y + 0.05, 0.004);                     // philtrum groove
-  d -= 0.0048 * g2(x, 0.025, y + 0.0615, 0.0021);                  // mouth line
-  d += 0.0068 * g2(x, 0.019, y + 0.068, 0.0058);                   // lower lip
-  d -= 0.0042 * g2(x, 0.02, y + 0.079, 0.0048);                    // under the lip
-  d += 0.009 * g2(x, 0.023, y + 0.097, 0.012);                     // chin
+  const bow = y + 0.0605 + 0.0022 * Math.exp(-Math.pow((ax - 0.006) / 0.004, 2)) - 0.002 * Math.exp(-Math.pow(ax / 0.0025, 2));
+  d += 0.0068 * g2(x, 0.019, bow, 0.0052);                          // upper lip with a cupid's bow
+  d -= 0.0015 * g2(x, 0.003, y + 0.053, 0.006);                     // philtrum groove
+  d -= 0.0052 * g2(x, 0.021, y + 0.0665 - 0.0025 * Math.pow(ax / 0.02, 2), 0.0019);  // mouth line, corners turned
+  d += 0.0078 * g2(x, 0.017, y + 0.0735, 0.0058);                  // lower lip
+  d -= 0.0042 * g2(x, 0.02, y + 0.084, 0.0048);                    // under the lip
+  d += 0.0105 * Math.exp(-Math.pow(ax / 0.022, 4) - Math.pow((y + 0.097) / 0.012, 2)); // square chin
   d += 0.006 * g2(ax - 0.049, 0.016, y + 0.008, 0.012);            // cheekbones
-  d -= 0.0028 * g2(ax - 0.026, 0.0045, y + 0.062, 0.0045);         // mouth corners
+  d -= 0.0028 * g2(ax - 0.024, 0.0045, y + 0.067, 0.0045);         // mouth corners
   d -= 0.0022 * g2(ax - 0.024, 0.005, y + 0.035, 0.016);           // nasolabial fold
   return d;
 }

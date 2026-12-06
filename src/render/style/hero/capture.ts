@@ -10,6 +10,8 @@ import { join, resolve } from 'node:path';
 
 const out = resolve(process.argv[2] || 'assets/north-star');
 const only = process.argv[3] ? process.argv[3].split(',') : null;
+// extra ad-hoc shots for iteration: name=query@WxH, for example back=hero=rr&view=back@1440x900
+const extra = (process.argv[4] || '').split(',').filter(Boolean);
 const DESK = { width: 1440, height: 900, touch: false };
 const PHONE = { width: 844, height: 390, touch: true };
 const SHOTS: { name: string; q: string; size: typeof DESK }[] = [
@@ -28,6 +30,7 @@ const SHOTS: { name: string; q: string; size: typeof DESK }[] = [
   { name: 'phone-clans', q: 'hero=hc&view=kit', size: PHONE },
 ];
 
+for (const e of extra) { const [nm, rest] = [e.slice(0, e.indexOf('=')), e.slice(e.indexOf('=') + 1)]; const [qq, wh] = rest.split('@'); const [w, h] = (wh || '1440x900').split('x').map(Number); SHOTS.push({ name: nm!, q: qq!, size: { width: w!, height: h!, touch: w! < 1000 } }); only?.push(nm!); }
 const server = await createServer({ root: process.cwd(), logLevel: 'error', server: { port: 0, host: '127.0.0.1' } });
 await server.listen();
 const addr = server.httpServer!.address() as { port: number };

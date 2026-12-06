@@ -17,12 +17,11 @@ const toSun = SUN_DIR.scale(-1);
 /** Sky radiance (linear RGB) in direction d. */
 function sky(d: Vector3): [number, number, number] {
   const y = d.y, sd = Math.max(0, Vector3.Dot(d, toSun));
-  const up = Math.max(0, y), hz = Math.exp(-Math.abs(y) * 5);
-  let r = 0.22 + 0.1 * up, g = 0.32 + 0.12 * up, b = 0.58 + 0.12 * up;          // blue dome
-  r += 1.05 * hz; g += 0.7 * hz; b += 0.45 * hz;                                  // warm haze at the horizon
-  const glow = Math.pow(sd, 8) * 1.6 + Math.pow(sd, 64) * 6;                      // sun glow
+  const up = Math.max(0, y), k = Math.pow(up, 0.45);
+  let r = 1.0 + (0.12 - 1.0) * k, g = 0.72 + (0.24 - 0.72) * k, b = 0.46 + (0.58 - 0.46) * k;     // golden haze to deep blue dome
+  const glow = Math.pow(sd, 8) * 1.4 + Math.pow(sd, 64) * 6;                      // sun glow
   r += glow; g += glow * 0.8; b += glow * 0.55;
-  if (y < 0) { const k = Math.min(1, -y * 6); r = r * (1 - k) + 0.16 * k; g = g * (1 - k) + 0.13 * k; b = b * (1 - k) + 0.09 * k; } // ground
+  if (y < 0) { const k = Math.min(1, -y * 8); r = r * (1 - k) + 0.09 * k; g = g * (1 - k) + 0.08 * k; b = b * (1 - k) + 0.05 * k; } // ground
   return [r, g, b];
 }
 export const HORIZON = (() => { const c = sky(new Vector3(0.3, 0.02, 0.95).normalize()); return new Color3(c[0], c[1], c[2]); })();
@@ -64,7 +63,7 @@ export async function setupEnvironment(scene: Scene): Promise<void> {
   });
   try { await new HDRFiltering(scene.getEngine(), { quality: Constants.TEXTURE_FILTERING_QUALITY_HIGH }).prefilter(tex); } catch { /* WebGL1: unfiltered reflections */ }
   scene.environmentTexture = tex;
-  scene.environmentIntensity = 0.75;
+  scene.environmentIntensity = 0.6;
   const box = scene.createDefaultSkybox(tex, true, 400, 0.35, false);
   if (box) { box.isPickable = false; box.infiniteDistance = true; }
 }
@@ -74,10 +73,10 @@ export interface Stage { sun: DirectionalLight; shadows: ShadowGenerator; ground
 export function setupLights(scene: Scene, high: boolean): Stage {
   scene.clearColor = new Color4(HORIZON.r, HORIZON.g, HORIZON.b, 1);
   scene.fogMode = 2; // exp2
-  scene.fogDensity = 0.028; scene.fogColor = HORIZON;
+  scene.fogDensity = 0.014; scene.fogColor = HORIZON;
   const sun = new DirectionalLight('sun', SUN_DIR, scene);
   sun.position = SUN_DIR.scale(-12);
-  sun.intensity = 3.4; sun.diffuse = new Color3(1, 0.88, 0.72); sun.specular = sun.diffuse;
+  sun.intensity = 4.2; sun.diffuse = new Color3(1, 0.88, 0.72); sun.specular = sun.diffuse;
   sun.shadowMinZ = 1; sun.shadowMaxZ = 30;
   const rim = new DirectionalLight('rim', new Vector3(0.45, -0.25, 0.85).normalize(), scene);
   rim.intensity = 1.6; rim.diffuse = new Color3(0.62, 0.74, 1); rim.specular = rim.diffuse;

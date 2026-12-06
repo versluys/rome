@@ -95,6 +95,13 @@ export interface SurfOpts {
   /** Remap of the u and v parameters before f is called, for denser sampling where detail is. */
   warpU?: (u: number) => number;
   warpV?: (v: number) => number;
+  /**
+   * Orientation: normals face away from this point. Closed-in-u surfaces default to their own centroid,
+   * so a parameterisation that happens to be left-handed cannot come out inside-out. `false` turns it off.
+   */
+  inside?: V3 | false;
+  /** Custom UVs (planar decals), replacing the metre-scaled parameter UVs. */
+  uvFn?: (u: number, v: number, p: V3) => [number, number];
 }
 
 /** Add a parametric surface with nu x nv quads. u and v run 0..1. */
@@ -107,16 +114,30 @@ export function surface(g: Geo, nu: number, nv: number, f: SurfFn, o: SurfOpts =
       const u = wu ? wu(i / nu) : i / nu, p = f(u, v);
       let n = normalAt(f, u, v, eu, ev, !!o.closedU);
       if (o.flip) n = mul(n, -1);
-      g.pos.push(p[0], p[1], p[2]); g.nrm.push(n[0], n[1], n[2]); g.uv.push(ou + u * su, ov + v * sv);
+      g.pos.push(p[0], p[1], p[2]); g.nrm.push(n[0], n[1], n[2]);
+      if (o.uvFn) { const t = o.uvFn(u, v, p); g.uv.push(t[0], t[1]); } else g.uv.push(ou + u * su, ov + v * sv);
       const c = o.col ? o.col(u, v, p) : 1;
       if (typeof c === 'number') g.col.push(c, c, c); else g.col.push(c[0], c[1], c[2]);
     }
+  }
+  // orientation check against the inside point (see SurfOpts.inside)
+  let flip = !!o.flip;
+  const inside = o.inside === undefined ? (o.closedU && !o.flip ? 'centroid' : null) : o.inside || null;
+  if (inside) {
+    const n0 = base * 3, n1 = g.pos.length;
+    let c: V3 = [0, 0, 0];
+    if (inside === 'centroid') { for (let k = n0; k < n1; k += 3) { c[0] += g.pos[k]!; c[1] += g.pos[k + 1]!; c[2] += g.pos[k + 2]!; } c = mul(c, 3 / (n1 - n0)); }
+    else c = inside;
+    let sdot = 0;
+    for (let k = n0; k < n1; k += 3) sdot += g.nrm[k]! * (g.pos[k]! - c[0]) + g.nrm[k + 1]! * (g.pos[k + 1]! - c[1]) + g.nrm[k + 2]! * (g.pos[k + 2]! - c[2]);
+    if (sdot < 0) { for (let k = n0; k < n1; k++) g.nrm[k] = -g.nrm[k]!; flip = !flip; }
   }
   const row = nu + 1;
   for (let j = 0; j < nv; j++) {
     for (let i = 0; i < nu; i++) {
       const a = base + j * row + i, b = a + 1, c = a + row, d = c + 1;
-      if (o.flip) g.idx.push(a, b, c, b, d, c); else g.idx.push(a, c, b, b, c, d);
+      // Babylon is left-handed: front faces wind clockwise as seen from outside.
+      if (flip) g.idx.push(a, c, b, b, c, d); else g.idx.push(a, b, c, b, d, c);
     }
   }
   return g;

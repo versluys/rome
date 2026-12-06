@@ -95,7 +95,7 @@ export function metalTex(size: number, base: C3, dark: C3, rough: [number, numbe
   }
   for (let i = 0; i < h.length; i++) h[i] = h[i]! * 0.6 + big[i]! * 0.8 + streak[i]! * 0.25;
   return {
-    albedo: paint(size, (_x, _y, i) => { const t = Math.pow(big[i]!, 1.5) * 0.7 + streak[i]! * 0.3; return lerpc(base, dark, 1 - t * 1.25); }),
+    albedo: paint(size, (_x, _y, i) => { const t = Math.pow(big[i]!, 1.5) * 0.7 + streak[i]! * 0.3, pit = Math.max(0, -h[i]! - 0.2); return lerpc(base, dark, Math.max(0, 0.5 - t) * 0.5 + pit * 0.6); }),
     normal: normalMap(h, size, 2.2),
     orm: paint(size, (_x, _y, i) => [1, rough[0] + (rough[1] - rough[0]) * (1 - big[i]!) * (0.6 + streak[i]! * 0.6), metal]),
   };
@@ -315,7 +315,7 @@ export function shieldRiver(size: number, aspect: number, seed: number): MatTex 
   const ring2: Dist = (x, y) => Math.abs(Math.hypot(x - 0.5, ry(y)) - 0.205) - 0.006;
   return painted(size, A, cob, [
     { d: borderBand, c: white }, { d: inner, c: gold }, { d: rays, c: gold }, { d: river, c: white }, { d: ring, c: white }, { d: ring2, c: gold },
-  ], seed, 1, outer);
+  ], seed, 0.55, outer);
 }
 
 /**
