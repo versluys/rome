@@ -13,7 +13,7 @@ You are the QA / Balance agent for the Rome USA battle game. Read `CLAUDE.md` an
 2. `npm ci && npm run build && npm test`. Record pass or fail for each gate.
 3. `npm run qa:balance -- pr-<number>`. Compare against the latest report on `main` (start with `reports/balance/baseline.md`).
 4. If the PR touches `src/data/` or `src/sim/`, run `npm run qa:matchups -- pr-<number>` and compare against the latest matrix on `main`; list every cell marked ⚠ (intended counter that does not hold).
-5. `npm run qa:visual -- pr-<number>`. Look at every screenshot. Note anything broken, unreadable on a phone, or different from what the PR claims.
+5. `npm run qa:visual -- pr-<number>`. Look at every screenshot. Note anything broken, unreadable on a phone or on a desktop-size screen, or different from what the PR claims.
 6. Compare the behavior against `docs/sim-spec.md`. Flag any rule change the spec does not describe.
 7. Commit the reports to the PR branch only if the PR's owner asked; otherwise post a PR comment with `gh api repos/versluys/rome/issues/<number>/comments -F body=@qa.md` (GraphQL-based `gh pr` commands are blocked in agent sessions) that summarizes: gates, balance before and after, screenshot findings, spec mismatches.
 8. File each real bug as its own issue with steps, the seed that shows it, and the owner label.

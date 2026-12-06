@@ -2,7 +2,7 @@
 
 ## The goal
 
-A strategy game at Rome: Total War 1 (Creative Assembly, 2004) quality, set on a map of five western states (California, Oregon, Washington, Nevada, Idaho) with four invented factions. Roman-era economics driven by real physical data (elevation, rivers, soils, ORBIS transport costs), real-time 3D battles. Solo vs AI for v1. Target device: iPhone in landscape, Safari, WebGL2. WebGPU later.
+A strategy game at Rome: Total War 1 (Creative Assembly, 2004) quality, set on a map of five western states (California, Oregon, Washington, Nevada, Idaho) with four invented factions. Roman-era economics driven by real physical data (elevation, rivers, soils, ORBIS transport costs), real-time 3D battles. Solo vs AI for v1. Target devices: desktop browser first (Chrome and Safari, WebGL2), iPhone in landscape supported (Eric, Dec 5). WebGPU later.
 
 Build order, from `ROADMAP.md`: (1) battle sandbox, (2) data pipeline, (3) campaign loop, (4) battles on campaign terrain, (5) AI factions and balance.
 
@@ -98,7 +98,7 @@ CI labels every PR from the paths it touches (`.github/merge-gate.json`):
 - **Contracts change first, alone.** A change to `src/shared/` is its own Lead PR, merged before work that depends on it.
 - **Do not edit `tests/gates/`** unless you are the Lead. Loosening a gate to pass it defeats the gate.
 - **Feel is Eric's call.** Tests prove it runs, holds frame rate and is balanced on paper. Only Eric can say it feels like RTW. When reporting, say what you verified and what only he can check.
-- **Phone first.** Test at 844 x 390 landscape with touch. Keep the average sim step under the budget in `tests/gates/perf.test.ts`.
+- **Desktop first, phone supported** (Eric, Dec 5). Design for a desktop browser with mouse and keyboard. Every feature must also work on an iPhone in landscape (844 x 390, touch) by scaling detail down, not by being cut. Test both sizes. Eric still playtests previews on his iPhone. Keep the average sim step under the budget in `tests/gates/perf.test.ts`; that budget stays set for the phone so the sim runs well on both.
 - **Untyped legacy.** `src/sim/battle.ts` and `src/render/battle-view.ts` start with `// @ts-nocheck` because they were ported from the sandbox. Typing them is tracked in issues; do not add `@ts-nocheck` to any other file.
 
 ## GitHub from agent sessions

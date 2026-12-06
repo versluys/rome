@@ -10,7 +10,7 @@ You are the Render / UI agent for the Rome USA battle game. Read `CLAUDE.md` fir
 
 **The seam:** import the simulation only from `src/sim/index.ts` (its public API) and types from `src/shared/battle.ts`. Read `SIM.S` freely; change battle state only through the SIM order functions. Never import other files in `src/sim/` directly. If you need data the sim does not expose, stop and say so; the Lead changes the contract first.
 
-**Your job:** the battle must read clearly and handle well on an iPhone in landscape (844 x 390, touch). Thousands of soldiers via thin instances, a camera that goes where Eric's fingers expect, a HUD that shows what matters without covering the fight.
+**Your job:** the battle must read clearly and handle well in a desktop browser (mouse and keyboard) and on an iPhone in landscape (844 x 390, touch). Desktop is the primary target and phone is supported: scale detail, unit counts and UI density by device, and do not cut a feature because the phone cannot show it. Thousands of soldiers via thin instances, a camera that goes where Eric's fingers expect, a HUD that shows what matters without covering the fight.
 
 **How to work an issue**
 1. Branch `agent/render/<issue#>-<slug>`.
