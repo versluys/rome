@@ -43,6 +43,42 @@ export function stepOut(u): number {
   return Math.max(0.7, u.T.sp * u.F.sp * 0.5) * (u.guard ? 0.7 : 1);
 }
 
+/**
+ * Line cavalry bogs down in a static melee (issue #18). After `CAV_BOG_GRACE` seconds of melee
+ * the riders lose attack and defence, growing to the caps after a further 10 s. Returns
+ * [attack penalty, defence penalty]. In RTW cavalry won by charging, pulling out and charging again.
+ */
+export const CAV_BOG_GRACE = 4;
+export function cavBogPenalty(meleeT: number): [number, number] {
+  const k = Math.max(0, Math.min(1, (meleeT - CAV_BOG_GRACE) / 10));
+  return [4 * k, 3 * k];
+}
+
+/**
+ * How a line cavalry charge strike lands, by where it hits the target unit (issue #18).
+ * `dotU` is the attacker's direction seen from the target unit's facing: above 0.2 is the front,
+ * below -0.4 the rear, in between the side. `form` and `guard` describe the target unit, `soft` is
+ * true for missile troops, skirmishers and loose order, `tgtMounted` and the two weights cover rider
+ * against rider. Returns [charge bonus multiplier, knock-back multiplier, hit chance multiplier,
+ * counter-strike multiplier]. A counter-strike multiplier above 0 means the braced front strikes
+ * back at the rider at once, with that multiplier on its hit chance. A frontal charge on formed,
+ * unbraced foot is [1, 1, 1, 0]: the rule that held before #18.
+ */
+export function mountedChargeFactor(dotU: number, form: string, guard: boolean, soft: boolean, tgtMounted: boolean,
+  atkWeight: string | undefined, tgtWeight: string | undefined): [number, number, number, number] {
+  if (dotU < -0.4) return [1.5, 1.3, 3, 0];  // rear: the riders go straight through
+  if (dotU < 0.2) return [1.25, 1.15, 2, 0]; // side
+  if (tgtMounted) {
+    const a = atkWeight === 'heavy', t = tgtWeight === 'heavy';
+    return a === t ? [1, 1, 1, 0] : a ? [1.25, 1.3, 1.5, 0] : [0.6, 0.6, 1, 0];
+  }
+  if (form === 'phalanx') return [0, 0, 1, 3];                 // a wall of spear points
+  if (form === 'wall' || form === 'testudo') return [0.5, 0.4, 1, 2];
+  if (guard) return [0.7, 0.6, 1, 2];                          // braced to receive the charge
+  if (soft) return [1, 1.15, 2, 0];                            // light troops: ridden over
+  return [1, 1, 1, 0];                                         // formed foot, not braced
+}
+
 export const SIM = (() => {
   const DT = 1 / 30, G = 9.81, HALF = 320, CELL = 3;
 
@@ -171,7 +207,7 @@ export const SIM = (() => {
       recent: 0, recentK: 0, fire: 0, flank: 0, rallyBonus: 0, capShock: 0, inspired: false, routT: 0, rallies: 0,
       engaged: false, noFightT: 0, fightN: 0, contactN: 0, pFightN: 0, pContactN: 0, fN: 0, fL: 0, fR: 0, pfN: 0, pfL: 0, pfR: 0, ptx: 0, ptz: 0, tgx: 0, tgz: 0, idleT: 0, lastContact: -99, charged: false,
       pursueT: 0, moving: false, soldiers: [], homeX: d.x, homeZ: d.z, formN: T.men, dirty: false, lag: 0, lagSum: 0, lagN: 0,
-      skT: rnd() * 0.4, fireTarget: null, lineSet: false };
+      skT: rnd() * 0.4, fireTarget: null, lineSet: false, meleeT: 0, flankSide: 0, cavWait: 0 };
     u.F = formMods(u);
     for (let i = 0; i < T.men; i++) {
       const s = { u, side, alive: true, fled: false, state: 'form', x: 0, z: 0, vx: 0, vz: 0, a, file: -1, rank: i,
@@ -275,6 +311,18 @@ export const SIM = (() => {
         moveTo(u, gx + rt[0] * lx + fw[0] * off, gz + rt[1] * lx + fw[1] * off, fa, false);
       }
     }
+    // line cavalry goes on the wings of the infantry line, alternating right and left (#18)
+    const cav = by('cav');
+    if (cav.length) {
+      const iw = inf.length ? inf.reduce((a, u) => a + unitWidth(u), 0) + 6 * (inf.length - 1) : 0;
+      const fOff = 0;
+      const edge = [iw / 2 + 15, iw / 2 + 15];
+      cav.forEach((u, i) => {
+        const sd = i % 2 ? -1 : 1, w = unitWidth(u), lx = sd * (edge[i % 2] + w / 2);
+        edge[i % 2] += w + 8;
+        moveTo(u, gx + rt[0] * lx + fw[0] * fOff, gz + rt[1] * lx + fw[1] * fOff, fa, false);
+      });
+    }
   }
   function captainRally(side) {
     const cu = S.captain[side];
@@ -361,6 +409,8 @@ export const SIM = (() => {
     u.fireTarget = null;
     if (u.state !== 'ready') { if (u.state === 'routing') u.routT += dt; return; }
     if (u.pFightN > 0) { u.engaged = true; u.noFightT = 0; } else { u.noFightT += dt; if (u.noFightT > 1) { u.engaged = false; if (u.noFightT > 3) u.charged = false; } }
+    // line cavalry tires in a static melee and recovers twice as fast once clear of it (#18)
+    if (T.cls === 'cav') u.meleeT = u.engaged ? u.meleeT + dt : Math.max(0, u.meleeT - 2 * dt);
 
     u.skT -= dt;
     if (u.skT <= 0) { u.skT = 0.4; if (T.mis && u.skirmish && !u.engaged && unitAmmo(u) > 0) evade(u); }
@@ -372,7 +422,7 @@ export const SIM = (() => {
     } else if (o.kind === 'attack') {
       const tg = o.target;
       let drop = !active(tg);
-      if (!drop && tg.state === 'routing') { u.pursueT += dt; if (u.pursueT > (T.mis || u.guard ? 0 : 6)) drop = true; }
+      if (!drop && tg.state === 'routing') { u.pursueT += dt; if (u.pursueT > (T.mis || u.guard ? 0 : T.cls === 'cav' ? 15 : 6)) drop = true; }
       if (drop) halt(u);
       else {
         if (tg.state !== 'routing') u.pursueT = 0;
@@ -391,7 +441,7 @@ export const SIM = (() => {
               // close in: stop the anchor so the front rank meets the enemy
               const stand = halfDepth(u) + T.reach * 0.6;
               u.ta = atan2(dx, dz);
-              if (dd < 45 && u.F.run) u.running = true;
+              if ((dd < 45 || T.cls === 'cav') && u.F.run) u.running = true;
               moveAnchor(u, ns.x - dx / dd * stand, ns.z - dz / dd * stand, dt, true);
               if (dd - halfDepth(u) < 12 && u.running && !u.charged && u.F.chg > 0) {
                 u.charged = true; for (const s of u.soldiers) if (s.alive && s.state !== 'rout') s.chg = 2.5;
@@ -429,26 +479,37 @@ export const SIM = (() => {
     }
   }
 
-  function strike(s, e) {
+  function strike(s, e, counter = 1) {
     const u = s.u, T = u.T, E = e.u.T, Fa = u.F, Fd = e.u.F;
-    let atk = T.atk + Fa.atk + (s.chg > 0 ? T.chg * Fa.chg : 0);
-    atk += Math.max(-2, Math.min(2, (H(s.x, s.z) - H(e.x, e.z)) * 0.5));
     const dx = s.x - e.x, dz = s.z - e.z, d = hypot(dx, dz) || 1;
     const dotS = (dx * sin(e.a) + dz * cos(e.a)) / d;      // vs the soldier's own facing (shield)
     const dotU = (dx * sin(e.u.a) + dz * cos(e.u.a)) / d;  // vs the unit's facing (flank/rear)
+    const charging = s.chg > 0;
+    // a mounted charge lands by where it hits: harder in the flank and rear, blunted by a braced
+    // front, heavy against light rider against rider (#18)
+    const mc = charging && T.cls === 'cav' && e.state !== 'rout'
+      ? mountedChargeFactor(dotU, e.u.form, e.u.guard, !!E.mis || e.u.loose, !!E.mounted, T.weight, E.weight) : null;
+    let atk = T.atk + Fa.atk + (charging ? T.chg * Fa.chg * (mc ? mc[0] : 1) : 0);
+    atk += Math.max(-2, Math.min(2, (H(s.x, s.z) - H(e.x, e.z)) * 0.5));
+    if (T.cls === 'cav') atk -= cavBogPenalty(u.meleeT)[0];
     let def;
     if (e.state === 'rout') def = E.arm * 0.5;
     else {
       def = E.dsk + E.arm + Fd.def + (dotS > 0.2 ? E.shd : 0);
       if (dotU < -0.4) { def -= E.dsk * 0.7; e.u.flank += 1.5; } else if (dotU < 0.2) e.u.flank += 0.5;
+      if (E.cls === 'cav') def -= cavBogPenalty(e.u.meleeT)[1];
     }
-    const p = Math.max(0.05, Math.min(0.92, 0.5 + (atk - def) * 0.035)) * S.kMelee;
-    if (s.chg > 0) {
-      const kb = T.mounted ? 3 : 1.6; e.vx -= dx / d * kb; e.vz -= dz / d * kb; s.chg = 0;
-      if (T.mounted && e.state !== 'rout') e.u.flank += 1;
+    const p = Math.max(0.05, Math.min(0.92, 0.5 + (atk - def) * 0.035)) * S.kMelee * (mc ? mc[2] : 1) * counter
+      * (T.cls === 'cav' && e.state === 'rout' ? 3 : 1); // riders cut down fleeing men (#18)
+    if (charging) {
+      const kb = (T.mounted ? (T.weight === 'heavy' ? 3.6 : 3) : 1.6) * (mc ? mc[1] : 1);
+      e.vx -= dx / d * kb; e.vz -= dz / d * kb; s.chg = 0;
+      if (T.mounted && e.state !== 'rout') e.u.flank += mc && mc[0] > 1 && !E.mounted ? 2 : mc && mc[0] < 1 ? 0.3 : 1;
     }
     u.lastContact = S.t; e.u.lastContact = S.t;
     if (rnd() < p) kill(e, u);
+    // riders who charge a braced front meet the points: the man charged strikes back at once
+    if (mc && mc[3] > 0 && s.alive && e.alive && e.state !== 'rout') strike(e, s, mc[3]);
   }
 
   function shoot(s, tg) {
@@ -506,7 +567,10 @@ export const SIM = (() => {
               }
             }
           }
-          if (!e && !u.guard && S.t - u.lastContact < 7) { e = nearestEnemy(s, T.mounted ? 25 : 12, true); if (e) s.chasing = true; }
+          if (!e && !u.guard && (S.t - u.lastContact < 7 || (T.cls === 'cav' && u.order.kind === 'attack' && u.order.target.state === 'routing'))) {
+            // pursuit: line cavalry sent after a routing unit cuts down the fleeing men it rides into (#18)
+            e = nearestEnemy(s, T.mounted ? 25 : 12, true); if (e) s.chasing = true;
+          }
         }
         if (e) { s.target = e; s.state = 'fight'; }
         else { s.state = 'form'; s.target = null; }
@@ -525,7 +589,9 @@ export const SIM = (() => {
         const lx = gx - p[0], lz = gz - p[1], ld = hypot(lx, lz);
         if (ld > leash) { gx = p[0] + lx / ld * leash; gz = p[1] + lz / ld * leash; }
         const mx = gx - s.x, mz = gz - s.z, md = hypot(mx, mz);
-        if (md > 0.08) { const sp = Math.min((s.chg > 0 || s.chasing) ? T.run : T.walk * 1.25, md * 3); dvx = mx / md * sp; dvz = mz / md * sp; }
+        // riders chasing a fleeing man match his speed instead of trailing just out of reach (#18)
+        const lead = s.chasing && T.cls === 'cav' ? hypot(e.vx, e.vz) : 0;
+        if (md > 0.08) { const sp = Math.min((s.chg > 0 || s.chasing) ? T.run : T.walk * 1.25, md * 3 + lead); dvx = mx / md * sp; dvz = mz / md * sp; }
         if (d <= reach) {
           u.contactN++;
           s.cd -= dt;
@@ -661,6 +727,112 @@ export const SIM = (() => {
     }
   }
 
+  // ---------- line cavalry AI (issue #18) ----------
+  /** Where (x, z) lies seen from unit f's facing: 1 straight ahead, -1 straight behind. */
+  function facingDot(f, x, z) { const dx = x - f.mx, dz = z - f.mz, d = hypot(dx, dz) || 1; return (dx * sin(f.a) + dz * cos(f.a)) / d; }
+  /** The enemy unit most of u's fighting men are fighting. */
+  function meleeFoe(u) {
+    const c = new Map(); let best = null, bn = 0;
+    for (const s of u.soldiers) {
+      if (!s.alive || s.state !== 'fight' || !s.target) continue;
+      const k = (c.get(s.target.u) || 0) + 1; c.set(s.target.u, k);
+      if (k > bn) { bn = k; best = s.target.u; }
+    }
+    return best;
+  }
+  /**
+   * Ride round to the side and rear of tg instead of into its front: first level with the end of
+   * its line, then behind it. Returns true while still riding, false once in place to charge.
+   */
+  function rideRound(u, tg) {
+    const fx = sin(tg.a), fz = cos(tg.a), rx = cos(tg.a), rz = -sin(tg.a);
+    const ox = u.mx - tg.mx, oz = u.mz - tg.mz;
+    const dot = facingDot(tg, u.mx, u.mz);
+    if (dot < -0.3) return false;
+    const side = ox * rx + oz * rz >= 0 ? 1 : -1, off = unitWidth(tg) / 2 + 22, back = dot > 0.3 ? 0 : 25;
+    const wx = clampXY(tg.mx + rx * side * off - fx * back), wz = clampXY(tg.mz + rz * side * off - fz * back);
+    if (hypot(wx - u.mx, wz - u.mz) < 8) return false;
+    const o = u.order;
+    if (o.kind !== 'move' || !o.cavRide || hypot(o.x - wx, o.z - wz) > 6) moveTo(u, wx, wz, undefined, true, { cavRide: true });
+    return true;
+  }
+  function cavCharge(u, tg) { orderAttack([u], tg); }
+  function cavThink(u, me, foes, A) {
+    const side = u.side, dir = side === 0 ? 1 : -1, o = u.order;
+    const line = me.filter(m => m.T.cls !== 'cav' && m.T.cls !== 'cap');
+    const alone = !line.length; // no foot or missile troops left to fight beside
+    const byD = list => list.sort((a, b) => udist(u, a) - udist(u, b))[0];
+    const formedFoot = f => f.T.cls === 'inf' && f.mlabel !== 'Wavering';
+
+    // 1. In melee: hit, then pull out and reform before the riders bog down.
+    if (u.engaged) {
+      const foe = meleeFoe(u);
+      if (!foe || u.meleeT < CAV_BOG_GRACE + 2) return;
+      let out = false;
+      if (!foe.T.mounted) out = foe.mlabel !== 'Wavering' && foe.state === 'ready';
+      else if (foe.T.mounted) out = u.n * u.T.val < foe.n * foe.T.val * 0.8;
+      if (!out) return;
+      const dx = u.mx - foe.mx, dz = u.mz - foe.mz, d = hypot(dx, dz) || 1;
+      moveTo(u, foe.mx + dx / d * 55, foe.mz + dz / d * 55, undefined, true, { auto: true });
+      return;
+    }
+
+    // 2. Already charging: keep at it, unless the target is formed foot that has turned its front to us.
+    if (o.kind === 'attack' && active(o.target)) {
+      const tg = o.target;
+      if (tg.state === 'routing' || !ready(tg)) return;
+      if (formedFoot(tg) && !tg.engaged && !(alone && u.cavWait > 30) && facingDot(tg, u.mx, u.mz) > 0.3 && udist(u, tg) < 70) rideRound(u, tg);
+      return;
+    }
+
+    // 3. The hammer: an enemy unit locked in melee, hit in the flank or rear.
+    if (A.engage) {
+      const busy = byD(foes.filter(f => f.engaged && f.T.cls !== 'cap' && udist(u, f) < 250));
+      if (busy) { if (!rideRound(u, busy)) cavCharge(u, busy); return; }
+    }
+
+    // 4. Enemy foot closing on us while we stand: ride clear rather than be caught at the halt.
+    const threat = byD(foes.filter(f => formedFoot(f) && !f.engaged && udist(u, f) < 40 && facingDot(f, u.mx, u.mz) > 0.3));
+    if (threat && !(alone && u.cavWait > 30)) {
+      const dx = u.mx - threat.mx, dz = u.mz - threat.mz - dir * 20, d = hypot(dx, dz) || 1;
+      moveTo(u, u.mx + dx / d * 45, u.mz + dz / d * 45, undefined, true, { auto: true });
+      return;
+    }
+
+    // 5. Pick a job.
+    const guarded = f => foes.some(g => g !== f && (g.T.cls === 'inf' || g.T.cls === 'cav') && udist(g, f) < 35);
+    const soft = byD(foes.filter(f => f.T.mis && !guarded(f) && udist(u, f) < (A.engage || u.fire > 3 ? 200 : f.T.mis.range + 30)));
+    if (soft) { cavCharge(u, soft); return; }
+    const riders = byD(foes.filter(f => f.T.mounted && !f.engaged && udist(u, f) < 70
+      && !(u.T.weight !== 'heavy' && f.T.weight === 'heavy')));
+    if (riders) { cavCharge(u, riders); return; }
+    const fleeing = byD(S.units.filter(f => f.side !== side && f.state === 'routing' && f.n >= 4 && udist(u, f) < 150));
+    if (fleeing) { cavCharge(u, fleeing); return; }
+    if (A.engage) {
+      const weak = byD(foes.filter(f => f.mlabel === 'Wavering' && udist(u, f) < 160));
+      if (weak) { if (!rideRound(u, weak)) cavCharge(u, weak); return; }
+      if (alone) {
+        // nothing left to support: try the flank, and after a while charge whatever is there
+        u.cavWait++;
+        const any = byD(foes.slice());
+        if (any) { if (u.cavWait > 30 || !rideRound(u, any)) cavCharge(u, any); }
+        return;
+      }
+    }
+
+    // 6. Screen the flank of our line.
+    if (alone || o.kind === 'move') return;
+    if (!u.flankSide) {
+      let mx = 0; for (const m of me) mx += m.homeX; mx /= me.length;
+      u.flankSide = u.homeX > mx + 1 ? 1 : u.homeX < mx - 1 ? -1 : (u.id % 2 ? 1 : -1);
+    }
+    let lo = 1e9, hi = -1e9, z = 0;
+    for (const m of line) { const w = unitWidth(m) / 2; lo = Math.min(lo, m.mx - w); hi = Math.max(hi, m.mx + w); z += m.mz; }
+    z /= line.length;
+    const tx = (u.flankSide > 0 ? hi : lo) + u.flankSide * (18 + unitWidth(u) / 2), tz = z - dir * 8;
+    if (hypot(u.mx - tx, u.mz - tz) > 15) moveTo(u, tx, tz, dir > 0 ? 0 : PI, false);
+  }
+
   // ---------- AI ----------
   function aiThink(side) {
     const me = S.units.filter(u => u.side === side && ready(u));
@@ -668,7 +840,7 @@ export const SIM = (() => {
     if (!foes.length || !me.length) return;
     const A = S.ai[side], dir = side === 0 ? 1 : -1, t = S.t;
     let minD = 1e9;
-    for (const u of me) if (u.T.cls === 'inf') for (const f of foes) minD = Math.min(minD, udist(u, f));
+    for (const u of me) if (u.T.cls === 'inf' || u.T.cls === 'cav') for (const f of foes) minD = Math.min(minD, udist(u, f));
     const archers = me.filter(u => u.T.cls === 'archer');
     const ammo = archers.reduce((a, u) => a + unitAmmo(u), 0);
     if (!A.engage && (t > 50 || minD < 75 || (archers.length && ammo === 0) || S.str[side] < S.str[1 - side] * 0.8)) { A.engage = true; A.engageT = t; }
@@ -683,6 +855,7 @@ export const SIM = (() => {
     for (const u of me) {
       if (u.order.kind === 'move' && u.order.auto) continue;
       const T = u.T;
+      if (T.cls === 'cav') { cavThink(u, me, foes, A); continue; }
       if (A.engage && u.idleT > 25 && T.cls !== 'cap') {
         let near = null, nd = 1e9; for (const f of foes) { const d = udist(u, f); if (d < nd) { nd = d; near = f; } }
         if (near) {
@@ -740,11 +913,13 @@ export const SIM = (() => {
           if (!u.lineSet && t > 6) { u.lineSet = true; moveTo(u, u.homeX, -dir * 70, dir > 0 ? 0 : PI, false); }
         } else {
           if (u.form !== 'normal') { u.form = 'normal'; refreshForm(u, false); }
-          if (u.order.kind === 'attack' && ready(u.order.target)) continue;
           if (u.engaged) continue;
+          const ot = u.order.kind === 'attack' ? u.order.target : null;
+          // keep an attack, except a chase after riders who are not fighting and have got away (#18)
+          if (ot && ready(ot) && !(ot.T.cls === 'cav' && !ot.engaged && udist(u, ot) > 40)) continue;
           let best = null, bs = 1e9;
           for (const f of foes) {
-            let sc = udist(u, f); if (f.T.mis) sc *= 0.85; if (f.mlabel === 'Wavering') sc *= 0.8; if (f.T.cls === 'cap') sc *= 1.3;
+            let sc = udist(u, f); if (f.T.mis) sc *= 0.85; if (f.mlabel === 'Wavering') sc *= 0.8; if (f.T.cls === 'cap') sc *= 1.3; if (f.T.cls === 'cav' && !f.engaged) sc *= 2.5; // foot cannot catch riders (#18)
             const already = me.filter(m => m !== u && m.order.kind === 'attack' && m.order.target === f).length;
             sc *= 1 + already * 0.35;
             if (sc < bs) { bs = sc; best = f; }
