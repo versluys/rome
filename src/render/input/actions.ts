@@ -1,6 +1,7 @@
-// Every battle action the player can take, defined once. Input profiles (the touch-first default
-// in default-profile.ts now, a desktop mouse-and-keyboard profile later, issue #62) only map
-// gestures, keys and buttons to these calls. Orders reach the sim only through SIM's order functions.
+// Every battle action the player can take, defined once. Input profiles (touch in default-profile.ts,
+// mouse in desktop-profile.ts, keys in keyboard.ts) only map gestures, keys and buttons to these
+// calls. Orders reach the sim only through SIM's order functions, which log them with their tick.
+// Selection, control groups, the camera and the HUD are view state and never enter the order log.
 import { SIM } from '../../sim';
 import type { BattleCamera } from '../camera/camera';
 import type { Hud } from '../hud/hud';
@@ -12,6 +13,7 @@ import type { Session } from '../session';
 import type { UnitView } from '../sim-view';
 import type { Armies } from '../soldiers/armies';
 import type { Banners } from '../soldiers/banners';
+import { angleTo, type Placement } from './formation-drag';
 
 export interface BattleActions {
   // Selection
@@ -43,6 +45,14 @@ export interface BattleActions {
   toggleGroup(): void;
   /** The captain rallies routing units near him. */ rally(): void;
   /** Hand the player's army to the AI, or take it back. */ toggleAuto(): void;
+  /** Testudo or shield wall, whichever the selected units can form. */ toggleSpecial(): void;
+  /** Send each unit to its placement from a right-drag: move, turn to face, set its front rank. */ deploy(ps: readonly Placement[], run: boolean): void;
+
+  // Selection helpers for the mouse and keyboard
+  /** Select these units (a drag box); with add, keep the current selection too. */ selectUnits(units: readonly UnitView[], add: boolean): void;
+  /** Remember the selection as control group n (1 to 9). */ saveGroup(n: number): void;
+  /** Select control group n; a second call within half a second also flies the camera there. */ recallGroup(n: number): void;
+  /** Select the next (dir 1) or previous (dir -1) ready unit of the army and fly there. */ cycleUnit(dir: 1 | -1): void;
 
   // Camera
   /** Fly to frame these units. */ focus(units: readonly UnitView[]): void;
@@ -53,9 +63,12 @@ export interface BattleActions {
   /** Zoom as a pinch whose span went from `from` to `to` pixels: wider means closer. */ zoom(from: number, to: number): void;
   /** Turn the view at rate radians per second for dt seconds. */ spin(rate: number, dt: number): void;
   /** Move the view forward (f) and right (r), each -1..1, for dt seconds. */ strafe(f: number, r: number, dt: number): void;
+  /** Zoom by a factor toward a client pixel (the desktop wheel). */ zoomAt(factor: number, cx: number, cy: number): void;
+  /** Back to the start-of-battle view. */ resetCamera(): void;
 
   // Battle flow
   setSpeed(v: number): void;
+  /** One step up or down through 1x, 2x and 4x; up from pause resumes at 1x. */ speedStep(dir: 1 | -1): void;
   togglePause(): void;
   begin(auto: boolean): void;
   restart(): void;
@@ -68,12 +81,19 @@ export interface BattleActions {
 export interface ActionDeps {
   readonly session: Session; readonly sel: Selection; readonly hud: Hud; readonly camera: BattleCamera;
   readonly minimap: Minimap; readonly marker: OrderMarker; readonly armies: Armies; readonly banners: Banners;
+  /** The first hint after Begin battle; it names the active profile's move gesture. */
+  readonly orderHint?: () => string;
 }
+
+const SPEEDS = [1, 2, 4];
 
 export function createActions(d: ActionDeps): BattleActions {
   const { session, sel, hud, camera, minimap, marker } = d;
   const ready = () => sel.ready();
   const refresh = () => hud.refreshSel();
+  // Control groups: view state only, forgotten on restart.
+  const groups = new Map<number, UnitView[]>();
+  let lastRecall = { n: 0, t: 0 };
   const a: BattleActions = {
     select(u) { sel.clear(); sel.add(u); refresh(); },
     addToSelection(u) { sel.add(u); refresh(); },
@@ -102,6 +122,50 @@ export function createActions(d: ActionDeps): BattleActions {
     toggleGroup() { const g = SIM.setGroup(ready()); hud.toast(g ? 'Grouped: they now move together' : 'Ungrouped'); refresh(); hud.update(); },
     rally() { SIM.captainRally(0); hud.refreshRally(); },
     toggleAuto() { const S = session.S; SIM.setAI(0, !S.aiSides[0]); refresh(); hud.toast(session.S.aiSides[0] ? 'The AI now commands your army' : 'You have command'); },
+    toggleSpecial() {
+      const us = ready();
+      if (us.some(u => u.T.special === 'testudo')) a.toggleTestudo();
+      if (us.some(u => u.T.special === 'wall')) a.toggleShieldWall();
+    },
+    deploy(ps, run) {
+      const byId = new Map(ready().map(u => [u.id, u]));
+      for (const p of ps) {
+        const u = byId.get(p.id); if (!u) continue;
+        const files = u.curFiles || u.files;
+        if (p.files !== files) SIM.setWidth([u], p.files - files);
+        SIM.orderMove([u], p.x, p.z, run);
+        // orderMove faces the unit along its path; turn it the rest of the way (read after the order).
+        const da = angleTo(u.ta, p.face);
+        if (Math.abs(da) > 1e-3) SIM.turnUnits([u], da);
+      }
+      if (ps.length) { const m = ps[Math.floor(ps.length / 2)]!; marker.show(m.x, m.z, false); }
+      refresh();
+    },
+
+    selectUnits(units, add) {
+      if (!add) sel.clear();
+      for (const u of units) sel.add(u);
+      refresh();
+    },
+    saveGroup(n) {
+      const us = sel.all(); if (!us.length) { hud.toast('Select units first, then save them as a group'); return; }
+      groups.set(n, us); hud.toast(`Saved as group ${n} (press ${n} to select)`);
+    },
+    recallGroup(n) {
+      const us = (groups.get(n) ?? []).filter(u => SIM.active(u));
+      if (!us.length) { hud.toast(`Group ${n} is empty (Ctrl or Shift + ${n} saves one)`); return; }
+      sel.clear(); for (const u of us) sel.addOnly(u); refresh();
+      const now = performance.now();
+      if (lastRecall.n === n && now - lastRecall.t < 500) a.focus(us);
+      lastRecall = { n, t: now };
+    },
+    cycleUnit(dir) {
+      const us = session.S.units.filter(u => u.side === 0 && u.state === 'ready');
+      if (!us.length) return;
+      const cur = sel.all()[0], i = cur ? us.indexOf(cur) : -1;
+      const next = us[((i < 0 ? (dir > 0 ? -1 : 0) : i) + dir + us.length) % us.length]!;
+      sel.clear(); sel.add(next); refresh(); a.focus([next]);
+    },
 
     focus(units) { camera.focusUnits(units); },
     focusSelection() { camera.focusUnits(ready().length ? ready() : sel.all()); },
@@ -111,12 +175,20 @@ export function createActions(d: ActionDeps): BattleActions {
     zoom(from, to) { camera.setRadius(camera.radius * from / to); },
     spin(rate, dt) { camera.spin(rate, dt); },
     strafe(f, r, dt) { camera.strafe(f, r, dt); },
+    zoomAt(factor, cx, cy) { camera.stopMotion(); camera.zoomAt(factor, cx, cy); },
+    resetCamera() { camera.stopMotion(); camera.reset(); },
 
     setSpeed(v) { session.speed = v; hud.showSpeed(v); },
     togglePause() { a.setSpeed(session.speed ? 0 : 1); },
-    begin(auto) { SIM.setAI(0, auto); SIM.start(); hideStart(); a.setSpeed(1); refresh(); hud.toast(auto ? 'Watching the AI fight' : 'Select a unit, then tap where it should go'); },
+    speedStep(dir) {
+      const i = SPEEDS.indexOf(session.speed);
+      if (session.speed === 0) a.setSpeed(1);
+      else a.setSpeed(SPEEDS[Math.max(0, Math.min(SPEEDS.length - 1, (i < 0 ? 0 : i) + dir))]!);
+      hud.toast(`Speed ${session.speed}x`);
+    },
+    begin(auto) { SIM.setAI(0, auto); SIM.start(); hideStart(); a.setSpeed(1); refresh(); hud.toast(auto ? 'Watching the AI fight' : d.orderHint?.() ?? 'Select a unit, then tap where it should go'); },
     restart() {
-      session.reinit(); sel.clear(); hud.reset();
+      session.reinit(); sel.clear(); groups.clear(); hud.reset();
       d.armies.rebuild(session.S, d.banners); hud.buildCards(); refresh(); hud.update(); a.setSpeed(1);
       camera.reset();
       showStart();

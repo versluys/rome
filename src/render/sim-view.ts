@@ -19,6 +19,9 @@ export interface UnitView extends Unit {
   /** Facing, radians. */ readonly a: number;
   /** Within the captain's inspiration radius. */ readonly inspired: boolean;
   /** Enemy soldiers this unit has killed. */ readonly kills: number;
+  /** Facing the unit is turning toward, radians. Read after an order to aim a following turn (issue #62). */ readonly ta: number;
+  /** Men the unit wants in its front rank, and how many stand there now (0 before the first layout). */
+  readonly files: number; readonly curFiles: number;
 }
 
 /** A missile in flight. kind 0 is an arrow, 1 a javelin. */
