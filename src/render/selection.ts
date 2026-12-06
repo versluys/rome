@@ -1,0 +1,31 @@
+// The player's selected units. Selecting one unit of a group selects the whole group.
+import type { BattleStateView, UnitView } from './sim-view';
+
+export class Selection {
+  private readonly set = new Set<UnitView>();
+
+  constructor(private readonly state: () => BattleStateView, private readonly active: (u: UnitView) => boolean) {}
+
+  get size(): number { return this.set.size; }
+  has(u: UnitView): boolean { return this.set.has(u); }
+  /** Every selected unit, in selection order. */
+  all(): UnitView[] { return [...this.set]; }
+  /** Selected units that can take orders (not routing or gone). */
+  ready(): UnitView[] { return [...this.set].filter(u => u.state === 'ready'); }
+  clear(): void { this.set.clear(); }
+
+  /** Add a unit, and every active unit of its group. */
+  add(u: UnitView): void {
+    if (u.group) { for (const o of this.state().units) if (o.group === u.group && this.active(o)) this.set.add(o); }
+    else this.set.add(u);
+  }
+  /** Remove a unit, and its whole group. */
+  remove(u: UnitView): void {
+    if (u.group) { for (const o of this.state().units) if (o.group === u.group) this.set.delete(o); }
+    else this.set.delete(u);
+  }
+  /** Add a single unit without group expansion (the All button). */
+  addOnly(u: UnitView): void { this.set.add(u); }
+  /** Drop units that left the field. */
+  prune(): void { for (const u of [...this.set]) if (!this.active(u)) this.set.delete(u); }
+}

@@ -1,0 +1,154 @@
+// The default input profile: the sandbox's touch-first controls plus its basic mouse and keyboard.
+// It maps gestures, keys and HUD buttons to BattleActions and holds no game logic of its own.
+// A desktop profile (issue #62) will be a second mapping onto the same actions.
+//
+// Touch: one finger drags the map, two fingers rotate and tilt, pinch zooms. Tap a unit to select,
+// tap ground to move (double-tap to run), tap an enemy to attack.
+// Mouse: left-drag pans, other buttons rotate, wheel zooms (Babylon's own wheel input).
+// Keys: WASD or arrows pan, Q and E turn, Space pauses, Esc clears, F focus, G group, R rally, M map.
+import type { Scene } from '@babylonjs/core/scene';
+import { PointerEventTypes } from '@babylonjs/core/Events/pointerEvents';
+import type { IMouseEvent } from '@babylonjs/core/Events/deviceInputEvents';
+import { SIM } from '../../sim';
+import type { BattleCamera } from '../camera/camera';
+import { $, $canvas } from '../dom';
+import type { Hud } from '../hud/hud';
+import type { Minimap } from '../hud/minimap';
+import { startShown } from '../hud/overlays';
+import type { Selection } from '../selection';
+import type { Session } from '../session';
+import type { BattleActions } from './actions';
+import { pickAt } from './pick';
+
+export interface InputProfile {
+  /** Per frame, before the camera steps: continuous input such as held keys. */
+  frame(dt: number): void;
+  /** True while a finger or mouse button is down on the battlefield (pauses pan inertia). */
+  pointersDown(): boolean;
+}
+
+export interface ProfileDeps {
+  readonly canvas: HTMLCanvasElement; readonly scene: Scene; readonly camera: BattleCamera;
+  readonly session: Session; readonly sel: Selection; readonly hud: Hud; readonly minimap: Minimap;
+}
+
+interface Ptr { x: number; y: number; b: number; type: string; t: number }
+
+export function installDefaultProfile(act: BattleActions, d: ProfileDeps): InputProfile {
+  const { canvas, scene, camera, session, sel, hud, minimap } = d;
+
+  // ---------- battlefield pointer gestures: camera ----------
+  const ptrs = new Map<number, Ptr>();
+  let lastMid: { x: number; y: number } | null = null, lastDist = 0;
+  canvas.addEventListener('pointerdown', e => {
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, b: e.button, type: e.pointerType, t: performance.now() });
+    try { canvas.setPointerCapture(e.pointerId); } catch { /* the pointer may already be gone */ }
+    camera.stopMotion(); lastMid = null;
+  });
+  canvas.addEventListener('pointermove', e => {
+    const p = ptrs.get(e.pointerId); if (!p) return;
+    const dx = e.clientX - p.x, dy = e.clientY - p.y, now = performance.now(), dt = Math.max(1, now - p.t) / 1000;
+    p.x = e.clientX; p.y = e.clientY; p.t = now;
+    if (ptrs.size === 1) {
+      if (p.type === 'mouse' && p.b !== 0) act.rotate(dx, dy);
+      else { act.pan(dx, dy, e.clientX, e.clientY); camera.trackPanVelocity(dx / dt, dy / dt); }
+    } else if (ptrs.size === 2) {
+      const [a, b] = [...ptrs.values()] as [Ptr, Ptr], mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, dd = Math.hypot(a.x - b.x, a.y - b.y);
+      if (lastMid) { act.rotate(mx - lastMid.x, my - lastMid.y); if (lastDist > 10 && dd > 10) act.zoom(lastDist, dd); }
+      lastMid = { x: mx, y: my }; lastDist = dd; camera.stopInertia();
+    }
+  });
+  const ptrEnd = (e: PointerEvent): void => {
+    const p = ptrs.get(e.pointerId); ptrs.delete(e.pointerId); lastMid = null;
+    if (p && performance.now() - p.t > 80) camera.stopInertia();
+    if (ptrs.size) camera.stopInertia();
+  };
+  canvas.addEventListener('pointerup', ptrEnd); canvas.addEventListener('pointercancel', ptrEnd);
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+  // ---------- battlefield taps: selection and orders ----------
+  const handleTap = (evt: IMouseEvent, dbl: boolean): void => {
+    if (!session.S.started || startShown()) return;
+    const r = pickAt(scene, camera.cam, session.S, scene.pointerX, scene.pointerY), right = evt.button === 2;
+    const u = r.unit;
+    if (u && u.side === 0 && !right && dbl) { act.select(u); act.focus([u]); return; }
+    if (u && u.side === 0 && !right) {
+      if (evt.shiftKey || evt.ctrlKey || evt.metaKey) act.toggleSelection(u);
+      else if (sel.has(u) && sel.all().every(o => o === u || (u.group && o.group === u.group))) act.selectNone();
+      else act.select(u);
+      return;
+    }
+    if (!sel.ready().length) { if (u) act.inspect(u); return; }
+    if (u && u.side === 1) { act.attack(u); return; }
+    if (r.point) act.move(r.point.x, r.point.z, dbl);
+  };
+  scene.onPointerObservable.add(pi => {
+    if (pi.type === PointerEventTypes.POINTERTAP) handleTap(pi.event, false);
+    else if (pi.type === PointerEventTypes.POINTERDOUBLETAP) handleTap(pi.event, true);
+  });
+
+  // ---------- unit cards: tap toggles, double-tap selects and flies there ----------
+  const lastTap = new WeakMap<Element, number>();
+  $('cards').addEventListener('click', e => {
+    const el = (e.target as Element | null)?.closest('.card');
+    const u = el ? hud.unitOfCard(el) : undefined;
+    if (!el || !u) return;
+    if (!SIM.active(u)) return;
+    const now = performance.now(), lt = lastTap.get(el) ?? 0;
+    if (lt && now - lt < 450) { lastTap.set(el, 0); act.addToSelection(u); act.focus([u]); return; }
+    lastTap.set(el, now); act.toggleSelection(u);
+  });
+
+  // ---------- order buttons ----------
+  const on = (id: string, f: () => void): void => { $(id).onclick = f; };
+  on('oHalt', act.halt); on('oRun', act.toggleRun); on('oGuard', act.toggleGuard); on('oLoose', act.toggleLoose);
+  on('oTest', act.toggleTestudo); on('oWall', act.toggleShieldWall); on('oFire', act.toggleFireAtWill); on('oSkirm', act.toggleSkirmish);
+  on('oRally', act.rally); on('oWide', act.wider); on('oDeep', act.deeper); on('oTL', act.turnLeft); on('oTR', act.turnRight);
+  on('oForm', act.toggleFormationMenu); on('fClose', act.closeFormationMenu);
+  for (const b of document.querySelectorAll<HTMLElement>('[data-pre]')) b.onclick = () => act.applyFormation(b.dataset.pre ?? '', b.textContent ?? '');
+  on('oGroup', act.toggleGroup); on('oAll', act.selectAll); on('oNone', act.selectNone); on('oFocus', act.focusSelection); on('oAuto', act.toggleAuto);
+  for (const b of document.querySelectorAll<HTMLElement>('[data-sp]')) b.onclick = () => act.setSpeed(Number(b.dataset.sp));
+
+  // ---------- overlays ----------
+  on('bBegin', () => act.begin(false)); on('bWatch', () => act.begin(true));
+  on('bKeep', act.closeEndScreen); on('bAgain', () => { act.closeEndScreen(); act.restart(); }); on('restart', act.restart);
+
+  // ---------- minimap: tap to fly there; the corner button opens the full map ----------
+  const mapTap = (cv: HTMLCanvasElement, e: PointerEvent, close: boolean): void => {
+    const [x, z] = minimap.toWorld(cv, e.clientX, e.clientY); act.jumpTo(x, z);
+    if (close) act.closeFullMap();
+  };
+  const mmc = $canvas('mmc'), mmBigC = $canvas('mmBigC'), mmOv = $('mmOv');
+  mmc.addEventListener('pointerdown', e => { e.stopPropagation(); mapTap(mmc, e, false); });
+  mmBigC.addEventListener('pointerdown', e => { e.stopPropagation(); mapTap(mmBigC, e, true); });
+  on('mmBig', act.openFullMap); on('mmClose', act.closeFullMap);
+  mmOv.addEventListener('pointerdown', e => { if (e.target === mmOv) act.closeFullMap(); });
+
+  // ---------- keyboard ----------
+  const keys: Record<string, boolean> = {};
+  window.addEventListener('keydown', e => {
+    const k = e.key.toLowerCase();
+    keys[k] = true;
+    if (e.key === ' ') { act.togglePause(); e.preventDefault(); }
+    if (e.key === 'Escape') { act.selectNone(); act.closeFullMap(); }
+    if (k === 'f' && sel.size) act.focus(sel.all());
+    if (k === 'g' && sel.ready().length) act.toggleGroup();
+    if (k === 'r') act.rally();
+    if (k === 'm') act.toggleFullMap();
+  });
+  window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+
+  return {
+    frame(dt) {
+      let f = 0, r = 0;
+      if (keys.w || keys.arrowup) f++;
+      if (keys.s || keys.arrowdown) f--;
+      if (keys.d || keys.arrowright) r++;
+      if (keys.a || keys.arrowleft) r--;
+      if (keys.q) act.spin(1.2, dt);
+      if (keys.e) act.spin(-1.2, dt);
+      act.strafe(f, r, dt);
+    },
+    pointersDown: () => ptrs.size > 0,
+  };
+}
