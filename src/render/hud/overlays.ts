@@ -3,12 +3,13 @@ import { SIM } from '../../sim';
 import type { Side } from '../../shared/battle';
 import { $ } from '../dom';
 import type { BattleStateView } from '../sim-view';
-import { fmtTime } from './hud';
+import { fmtTime, tickSeconds } from './hud';
 
 export function showStart(): void { $('startOv').classList.remove('hide'); }
 export function hideStart(): void { $('startOv').classList.add('hide'); }
 export function startShown(): boolean { return !$('startOv').classList.contains('hide'); }
 export function hideEnd(): void { $('endOv').classList.add('hide'); }
+export function endVisible(): boolean { return !$('endOv').classList.contains('hide'); }
 
 function verdict(S: BattleStateView): string {
   const loss = (sd: Side) => S.units.filter(u => u.side === sd).reduce((a, u) => a + u.killed, 0);
@@ -28,9 +29,24 @@ function table(S: BattleStateView, side: Side): string {
     + `<tr class="tot"><td>Total</td><td>${sum('start')}</td><td>${sum('killed')}</td><td>${sum('fled')}</td><td>${sum('n')}</td><td>${sum('kills')}</td></tr></tbody></table>`;
 }
 
-export function showEnd(S: BattleStateView): void {
+/**
+ * Fill in and show the end screen. battleNo marks which battle it reports (data-battle on #endOv),
+ * so the after-battle survey in src/ui/aar/ opens once per battle.
+ */
+export function showEnd(S: BattleStateView, battleNo: number): void {
   $('eTitle').textContent = verdict(S);
-  $('eSub').textContent = (S.winner === 0 ? 'The clans are broken and flee the field.' : S.winner === 1 ? 'Your army has broken.' : 'Neither army holds the field.') + ' Battle time ' + fmtTime(S.t) + '.';
+  $('eSub').textContent = (S.winner === 0 ? 'The clans are broken and flee the field.' : S.winner === 1 ? 'Your army has broken.' : 'Neither army holds the field.') + ' Battle time ' + fmtTime(tickSeconds(S.tick)) + '.';
   $('eTables').innerHTML = table(S, 0) + table(S, 1);
+  const ov = $('endOv');
+  ov.dataset.battle = String(battleNo);
+  reshowEnd(true);
+}
+
+/**
+ * Show the end screen again as it was filled in, for example when leaving a replay. Keep watching
+ * only shows when the field holds the live battle's state, so the battle can go on from it.
+ */
+export function reshowEnd(canContinue: boolean): void {
+  $('bKeep').hidden = !canContinue;
   $('endOv').classList.remove('hide');
 }

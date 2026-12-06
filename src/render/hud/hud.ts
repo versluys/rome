@@ -1,6 +1,7 @@
 // The battle HUD: strength bars and clock, unit cards, which order buttons show and which are lit,
 // the event log and the toast line. It only draws; src/render/input/ wires clicks to actions.
 import { SIM } from '../../sim';
+import { SIM_HZ } from '../../shared/battle';
 import { $, $button, show } from '../dom';
 import type { Selection } from '../selection';
 import type { BattleStateView, UnitView } from '../sim-view';
@@ -9,7 +10,14 @@ import { ICONS } from './icons';
 /** Order buttons shown whenever a ready unit is selected. */
 const BASIC_ORDERS = ['oHalt', 'oRun', 'oGuard', 'oWide', 'oDeep', 'oTL', 'oTR', 'oNone', 'oFocus'];
 
-export function fmtTime(t: number): string { const m = Math.floor(t / 60), s = Math.floor(t % 60); return m + ':' + String(s).padStart(2, '0'); }
+/**
+ * Battle seconds at a tick. Use this for display, not S.t: S.t is a running float sum of 1/30 s
+ * steps that falls just short of whole seconds (59.999999999999 at tick 1800, issue #74).
+ */
+export function tickSeconds(tick: number): number { return tick / SIM_HZ; }
+
+/** m:ss. The tiny epsilon keeps a value a hair under a whole second from showing one second less. */
+export function fmtTime(t: number): string { const w = Math.floor(t + 1e-6), m = Math.floor(w / 60), s = w % 60; return m + ':' + String(s).padStart(2, '0'); }
 
 export class Hud {
   private cardUnits = new Map<Element, UnitView>();
@@ -17,6 +25,8 @@ export class Hud {
   private evIdx = 0;
   /** Starting strength per side, computed once per battle. */
   private str0: { S: BattleStateView; v: [number, number] } | null = null;
+  /** During a replay, the tick it ends at: the clock then reads "played / total". */
+  replayEnd: number | null = null;
 
   constructor(private readonly state: () => BattleStateView, private readonly sel: Selection) {}
 
@@ -111,7 +121,7 @@ export class Hud {
     }
     const str0 = this.str0.v;
     $('bS').textContent = Math.round(sb / str0[0] * 100) + '%'; $('rS').textContent = Math.round(sr / str0[1] * 100) + '%';
-    $('bN').textContent = String(nb); $('rN').textContent = String(nr); $('clock').textContent = fmtTime(S.t);
+    $('bN').textContent = String(nb); $('rN').textContent = String(nr); $('clock').textContent = fmtTime(tickSeconds(S.tick)) + (this.replayEnd === null ? '' : ' / ' + fmtTime(tickSeconds(this.replayEnd)));
     for (const el of $('cards').children) {
       const u = this.cardUnits.get(el)!, T = u.T, q = (s: string) => el.querySelector(s) as HTMLElement;
       q('.ct').textContent = u.n + '/' + u.start;

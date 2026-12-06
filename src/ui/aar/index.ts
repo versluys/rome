@@ -170,5 +170,14 @@ export function initAar(): void {
     survey.start();
     aarOv.classList.remove('hide');
   };
-  watchShown(endOv, visible => { if (visible) openSurvey(); });
+  // Once per battle: the end screen also comes back after a post-battle replay (issue #71) and from
+  // the Results button. The battle view marks which battle it reports with data-battle.
+  let surveyed: string | undefined;
+  watchShown(endOv, visible => {
+    if (!visible) return;
+    const battle = endOv.dataset.battle;
+    if (battle !== undefined && battle === surveyed) return;
+    surveyed = battle;
+    openSurvey();
+  });
 }

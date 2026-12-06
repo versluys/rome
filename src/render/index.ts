@@ -23,6 +23,7 @@ import { createActions } from './input/actions';
 import { installDefaultProfile } from './input/default-profile';
 import { Selection } from './selection';
 import { Session } from './session';
+import { lockOrdersDuringReplay, ReplayMode } from './replay-mode';
 
 export function startBattleView(): void {
   const H = SIM.H, active = SIM.active;
@@ -46,14 +47,19 @@ export function startBattleView(): void {
   const hud = new Hud(state, sel);
   const minimap = new Minimap(state, sel, () => camera.footprint());
 
-  const actions = createActions({ session, sel, hud, camera, minimap, marker, armies, banners });
+  // Orders are locked during a post-battle replay (issue #71); the replay mode must wrap the actions
+  // before the input profile reads them.
+  const actions = lockOrdersDuringReplay(createActions({ session, sel, hud, camera, minimap, marker, armies, banners }), session);
+  const replay = new ReplayMode({ session, sel, hud, camera, armies, banners }, actions);
   const input = installDefaultProfile(actions, { canvas, scene, camera, session, sel, hud, minimap });
 
   // ---------- frame loop ----------
   let acc = 0, hudT = 0;
   scene.onBeforeRenderObservable.add(() => {
     const S = session.S, dt = Math.min(engine.getDeltaTime() / 1000, 0.1);
-    if (S.started && session.speed > 0) {
+    if (session.replaying) replay.frame(dt);
+    // After leaving a replay early the sim holds its half-way state: that must not run on as the battle.
+    else if (S.started && session.speed > 0 && session.atLiveEnd) {
       acc += dt * session.speed; let k = 0;
       while (acc >= SIM.DT && k < 10) { SIM.step(SIM.DT); acc -= SIM.DT; k++; }
       if (k >= 10) acc = 0;
@@ -63,11 +69,11 @@ export function startBattleView(): void {
     banners.frame(H, active, camera.radius);
     marker.frame(dt);
     hud.frame(dt);
-    hudT -= dt; if (hudT <= 0) { hudT = 0.2; hud.update(); minimap.place(); }
+    hudT -= dt; if (hudT <= 0) { hudT = 0.2; hud.update(); minimap.place(); replay.update(); }
     minimap.frame(dt);
-    if (S.over && !session.endShown) {
+    if (S.over && !session.endShown && !session.replaying) {
       if (session.overAt < 0) session.overAt = S.t;
-      if (S.t - session.overAt > 3 || session.speed === 0) { session.endShown = true; showEnd(S); }
+      if (S.t - session.overAt > 3 || session.speed === 0) { session.endShown = true; showEnd(S, session.battleNo); }
     }
   });
 
@@ -79,5 +85,12 @@ export function startBattleView(): void {
   // Hook for QA scripts (scripts/qa/visual.ts) and debugging in the browser console.
   (window as unknown as { __battle: unknown }).__battle = {
     get S() { return session.S; }, scene, cam: camera.cam, SIM, setSpeed: actions.setSpeed, begin: actions.begin,
+    // Post-battle replay: enter() and leave() are what the end screen and Exit replay buttons call;
+    // step() advances a paused replay one tick; check is the hash comparison when a replay ends.
+    replay: {
+      enter: () => replay.enter(), leave: () => replay.leave(),
+      step: () => { const ok = session.replay?.step() ?? false; replay.frame(0); return ok; },
+      get active() { return session.replaying; }, get check() { return replay.lastCheck; },
+    },
   };
 }
