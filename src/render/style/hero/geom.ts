@@ -57,6 +57,8 @@ export class Geo {
   pos: number[] = [];
   nrm: number[] = [];
   uv: number[] = [];
+  /** Per-vertex color, multiplied into the albedo: baked cavity shading and tints. */
+  col: number[] = [];
   idx: number[] = [];
   get tris(): number { return this.idx.length / 3; }
   get verts(): number { return this.pos.length / 3; }
@@ -72,7 +74,8 @@ export class Geo {
       const n = norm(applyDir(it, [g.nrm[k]!, g.nrm[k + 1]!, g.nrm[k + 2]!]));
       this.pos.push(p[0], p[1], p[2]); this.nrm.push(n[0], n[1], n[2]);
     }
-    this.uv.push(...g.uv);
+    for (const x of g.uv) this.uv.push(x);
+    for (const x of g.col) this.col.push(x);
     for (const k of g.idx) this.idx.push(k + base);
     return this;
   }
@@ -87,19 +90,26 @@ export interface SurfOpts {
   flip?: boolean;
   /** UV offset, so repeated parts do not show the same texture patch. */
   uvOff?: [number, number];
+  /** Vertex color (linear multiplier of the albedo) at (u, v, point). Default white. */
+  col?: (u: number, v: number, p: V3) => number | V3;
+  /** Remap of the u and v parameters before f is called, for denser sampling where detail is. */
+  warpU?: (u: number) => number;
+  warpV?: (v: number) => number;
 }
 
 /** Add a parametric surface with nu x nv quads. u and v run 0..1. */
 export function surface(g: Geo, nu: number, nv: number, f: SurfFn, o: SurfOpts = {}): Geo {
   const base = g.verts, su = o.size?.[0] ?? 1, sv = o.size?.[1] ?? 1, ou = o.uvOff?.[0] ?? 0, ov = o.uvOff?.[1] ?? 0;
-  const eu = 0.5 / nu, ev = 0.5 / nv;
+  const eu = 0.5 / nu, ev = 0.5 / nv, wu = o.warpU, wv = o.warpV;
   for (let j = 0; j <= nv; j++) {
-    const v = j / nv;
+    const v = wv ? wv(j / nv) : j / nv;
     for (let i = 0; i <= nu; i++) {
-      const u = i / nu, p = f(u, v);
+      const u = wu ? wu(i / nu) : i / nu, p = f(u, v);
       let n = normalAt(f, u, v, eu, ev, !!o.closedU);
       if (o.flip) n = mul(n, -1);
       g.pos.push(p[0], p[1], p[2]); g.nrm.push(n[0], n[1], n[2]); g.uv.push(ou + u * su, ov + v * sv);
+      const c = o.col ? o.col(u, v, p) : 1;
+      if (typeof c === 'number') g.col.push(c, c, c); else g.col.push(c[0], c[1], c[2]);
     }
   }
   const row = nu + 1;
@@ -202,24 +212,41 @@ export function blob(g: Geo, rx: number, ry: number, rz: number, m: Xf, nu = 20,
 
 /** Torus segment around +Y in the XZ plane, from angle a0 to a1. */
 export function torus(g: Geo, R: number, r: number, m: Xf, a0 = 0, a1 = TAU, nu = 24, nv = 8, rr?: (t: number) => number): Geo {
-  const closed = Math.abs(a1 - a0 - TAU) < 1e-6;
-  return surface(g, nv, nu, (u, v) => {
+    return surface(g, nv, nu, (u, v) => {
     const a = a0 + (a1 - a0) * v, b = u * TAU, rad = r * (rr ? rr(v) : 1);
     const c = R + Math.cos(b) * rad;
     return apply(m, [Math.cos(a) * c, Math.sin(b) * rad, Math.sin(a) * c]);
-  }, { closedU: true, size: [TAU * r, (a1 - a0) * R], flip: !closed ? false : false });
+  }, { closedU: true, size: [TAU * r, (a1 - a0) * R] });
 }
 
 /** Flat ribbon (strap) along a path on top of a surface, with width and thickness. */
-export function strap(g: Geo, path: (t: number) => V3, up: (t: number) => V3, w: number, th: number, nv: number): Geo {
+export function strap(g: Geo, path: (t: number) => V3, up: (t: number) => V3, w: number, th: number, nv: number, nu = 12): Geo {
   // A flattened tube: rectangle-ish cross-section with rounded corners.
-  return surface(g, 12, nv, (u, t) => {
+  return surface(g, nu, nv, (u, t) => {
     const p = path(t), T = norm(sub(path(Math.min(1, t + 1e-3)), path(Math.max(0, t - 1e-3))));
     let N = up(t); N = norm(sub(N, mul(T, dot(N, T)))); const B = cross(T, N);
     const a = u * TAU, c = Math.cos(a), s = Math.sin(a);
     const sx = Math.sign(c) * Math.pow(Math.abs(c), 0.3), sy = Math.sign(s) * Math.pow(Math.abs(s), 0.3);
     return add(p, add(mul(B, sx * w / 2), mul(N, sy * th / 2 + th / 2)));
   }, { closedU: true, size: [2 * w, 1] });
+}
+
+/** Warp for a closed u that packs samples near u = c, `k` 0..0.9 sets how tightly. Maps 0..1 onto c-0.5..c+0.5. */
+export const denseAt = (c: number, k: number) => (u: number): number => {
+  const s = 2 * u - 1, w = s * (1 - k) + k * s * s * s;
+  return c + w / 2;
+};
+/** Warp for an open v that packs samples near v = c (0..1). */
+export const denseNear = (c: number, k: number) => (v: number): number => {
+  // blend between identity and a cubic whose slope is zero at c: the slope at c becomes 1 - k
+  const f = (x: number) => (x < c ? c - c * Math.pow((c - x) / c, 3) : c + (1 - c) * Math.pow((x - c) / (1 - c), 3));
+  return c <= 0 || c >= 1 ? v : (1 - k) * v + k * f(v);
+};
+
+/** Smooth minimum (polynomial), for blending signed distance fields. */
+export function smin(a: number, b: number, k: number): number {
+  const h = clamp(0.5 + 0.5 * (b - a) / k);
+  return mix(b, a, h) - k * h * (1 - h);
 }
 
 /** Seeded random numbers for repeated parts (scale jitter, stitch spacing). */

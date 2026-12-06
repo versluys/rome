@@ -239,3 +239,112 @@ export function groundTex(size: number, seed: number): MatTex {
     orm: paint(size, (_x, _y, i) => [0.8 + 0.2 * h[i]!, 0.88, 0]),
   };
 }
+
+// ---------------------------------------------------------------- eyes and painted shields
+const smoothstep = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+/** Eyeball: v runs from the back of the eye (0) to the front (1). Sclera, iris with fibres, pupil. */
+export function eyeTex(size: number, iris: C3, seed: number): MatTex {
+  const fib = fbm(size, 32, 2, seed, 0.25);
+  const albedo = paint(size, (x, y, i) => {
+    const v = y / size, vein = Math.max(0, fib[i]! - 0.62) * 0.8;
+    let c: C3 = [0.86 - vein * 0.2, 0.82 - vein * 0.5, 0.78 - vein * 0.5];
+    const irisT = smoothstep(0.855, 0.87, v), pupil = smoothstep(0.94, 0.948, v), limbal = Math.exp(-Math.pow((v - 0.864) / 0.007, 2));
+    const fibre = 0.8 + 0.25 * Math.sin((x / size) * Math.PI * 2 * 60 + fib[i]! * 6) + (v - 0.86) * 3;
+    c = lerpc(c, [iris[0] * fibre, iris[1] * fibre, iris[2] * fibre], irisT);
+    c = lerpc(c, [0.03, 0.025, 0.02], Math.max(pupil, limbal * 0.7));
+    return c;
+  });
+  return { albedo, normal: normalMap(new Float32Array(size * size), size, 1), orm: paint(size, () => [1, 0.1, 0]) };
+}
+
+/** Painting helper for shield devices: signed-distance layers over a field, then paint wear and grime. */
+type Dist = (x: number, y: number) => number;
+type Layer = { d: Dist; c: C3 };
+function painted(size: number, aspect: number, field: C3, layers: Layer[], seed: number, wearAmt: number, edgeOf: Dist): MatTex {
+  const grain = fbm(size, 6, 4, seed), chip = fbm(size, 24, 3, seed + 3), streak = fbm(size, 4, 3, seed + 9, 6), fine = noise(size, 200, seed + 4);
+  const h = new Float32Array(size * size), ao = new Float32Array(size * size), rough = new Float32Array(size * size);
+  const aa = 1.2 / size;
+  const albedo = paint(size, (px, py, i) => {
+    const x = px / size, y = 1 - py / size;
+    let c = field, ridge = 0;
+    for (const L of layers) {
+      const d = L.d(x, y);
+      c = lerpc(c, L.c, smoothstep(aa, -aa, d));
+      ridge = Math.max(ridge, Math.exp(-Math.pow(d / 0.0025, 2)));
+    }
+    // wear: chips showing the pale gesso, rubbed edges, grime toward the bottom
+    const edge = Math.max(0, -edgeOf(x, y));
+    const chipped = chip[i]! + smoothstep(0.06, 0, edge) * 0.2 > 0.8 - wearAmt * 0.06;
+    const grime = Math.max(0, (0.45 - y) * 0.35) + Math.max(0, streak[i]! - 0.5) * 0.5 + smoothstep(0.05, 0, edge) * 0.35;
+    if (chipped) c = lerpc(c, [0.6, 0.53, 0.42], 0.85);
+    const k = 1 - grime * wearAmt * 0.4 + (grain[i]! - 0.5) * 0.1 + (fine[i]! - 0.5) * 0.04;
+    h[i] = grain[i]! * 0.2 + fine[i]! * 0.05 + (chipped ? -0.25 : 0) + ridge * 0.1;
+    ao[i] = 1 - grime * 0.3;
+    rough[i] = chipped ? 0.85 : 0.42 + grain[i]! * 0.18 + grime * 0.25;
+    return [c[0] * k, c[1] * k, c[2] * k];
+  });
+  return { albedo, normal: normalMap(h, size, 2.5), orm: paint(size, (_x, _y, i) => [ao[i]!, rough[i]!, 0]) };
+}
+
+/**
+ * River Republic shield: a cobalt field with a bone border and a bronze inner line, a white ring
+ * round the boss with eight bronze rays, and the river: a white meander running up and down the spine.
+ * The texture is square; the shield is `aspect` times taller than wide, so y distances are scaled.
+ */
+export function shieldRiver(size: number, aspect: number, seed: number): MatTex {
+  const A = aspect, cob = hexc('#2348b4'), white = hexc('#efe9da'), gold = hexc('#c99a45');
+  const ry = (y: number) => (y - 0.5) * A; // y in shield widths from the centre
+  const rect = (m: number): Dist => (x, y) => -Math.min(x - m, 1 - m - x, y * A - m, (1 - y) * A - m);
+  const outer = rect(0.035), innerR = rect(0.07), line = rect(0.088);
+  const borderBand: Dist = (x, y) => Math.max(outer(x, y), -innerR(x, y));
+  const inner: Dist = (x, y) => Math.abs(line(x, y)) - 0.006;
+  const river: Dist = (x, y) => {
+    const yy = ry(y), ay = Math.abs(yy), top = A * 0.5 - 0.12;
+    if (ay < 0.19 || ay > top) return Math.min(Math.abs(ay - 0.19), Math.abs(ay - top)) + 0.001;
+    const cx = 0.5 + 0.075 * Math.sin(yy * 9.5) * Math.min(1, (ay - 0.19) * 6);
+    return Math.abs(x - cx) - (0.042 - 0.018 * ((ay - 0.19) / top));
+  };
+  const rays: Dist = (x, y) => {
+    const dx = x - 0.5, dy = ry(y), r = Math.hypot(dx, dy), a = Math.atan2(dy, dx) + Math.PI / 8;
+    const k = Math.abs((((a / (Math.PI / 4)) % 1) + 1) % 1 - 0.5); // 0 on a ray's centre line
+    const w = 0.42 * (1 - (r - 0.2) / 0.17);
+    return Math.max(k - w, 0.2 - r, r - 0.37) * 0.3;
+  };
+  const ring: Dist = (x, y) => Math.abs(Math.hypot(x - 0.5, ry(y)) - 0.165) - 0.028;
+  const ring2: Dist = (x, y) => Math.abs(Math.hypot(x - 0.5, ry(y)) - 0.205) - 0.006;
+  return painted(size, A, cob, [
+    { d: borderBand, c: white }, { d: inner, c: gold }, { d: rays, c: gold }, { d: river, c: white }, { d: ring, c: white }, { d: ring2, c: gold },
+  ], seed, 1, outer);
+}
+
+/**
+ * Highland Clans shield: bone field, an oxblood rim band, and a running scroll of two spirals above
+ * and below the boss joined along the spine, with rows of dots. A generic Iron Age curvilinear motif.
+ */
+export function shieldClans(size: number, aspect: number, seed: number): MatTex {
+  const A = aspect, boneC = hexc('#e8dbb8'), ox = hexc('#7a2219'), dark = hexc('#2b2620');
+  const ry = (y: number) => (y - 0.5) * A;
+  const ell: Dist = (x, y) => Math.hypot((x - 0.5) / 0.5, ry(y) / (A * 0.5)); // 1 at the oval rim
+  const rimBand: Dist = (x, y) => Math.max(ell(x, y) - 0.965, 0.885 - ell(x, y)) * 0.25;
+  const spiral = (cy: number, turns: number, R: number, flip: number): Dist => (x, y) => {
+    const dx = (x - 0.5) * flip, dy = (ry(y) - cy) * flip, r = Math.hypot(dx, dy);
+    if (r > R) return r - R + 0.001;
+    const a = Math.atan2(dy, dx), pitch = R / turns;
+    let s = r / pitch - a / (Math.PI * 2); s -= Math.floor(s);
+    return (Math.abs(s - 0.5) - 0.2) * pitch;
+  };
+  const sA = spiral(0.42, 2.4, 0.2, 1), sB = spiral(-0.42, 2.4, 0.2, -1);
+  const scroll: Dist = (x, y) => {
+    const ay = Math.abs(ry(y));
+    const stem = ay > 0.12 && ay < 0.26 ? Math.abs(x - 0.5 - 0.035 * Math.sin(ry(y) * 9)) - 0.022 : 1;
+    return Math.min(sA(x, y), sB(x, y), stem);
+  };
+  const dots: Dist = (x, y) => {
+    let d = 1;
+    for (let k = -6; k <= 6; k++) { if (Math.abs(k) < 2) continue; const yy = k * 0.08; d = Math.min(d, Math.hypot(x - 0.22, ry(y) - yy) - 0.013, Math.hypot(x - 0.78, ry(y) - yy) - 0.013); }
+    return d;
+  };
+  const bossRing: Dist = (x, y) => Math.abs(Math.hypot(x - 0.5, ry(y)) - 0.13) - 0.012;
+  return painted(size, A, boneC, [{ d: rimBand, c: ox }, { d: scroll, c: ox }, { d: dots, c: dark }, { d: bossRing, c: dark }], seed, 1.3, (x, y) => ell(x, y) - 1);
+}

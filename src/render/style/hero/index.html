@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>Rome USA north star soldier</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #c9b597; font: 13px/1.35 system-ui, -apple-system, sans-serif; color: #fff; }
+  #c { width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
+  #ui { position: fixed; inset: 0; pointer-events: none; padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+  #head { display: inline-block; background: rgba(14, 12, 10, .55); padding: 7px 11px; border-radius: 6px; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+  #head h1 { font-size: 15px; margin: 0 0 3px; font-weight: 650; letter-spacing: .02em; }
+  #stats b { color: #ffd98a; font-weight: 650; }
+  .dim { opacity: .7; font-size: 12px; }
+  #bar { position: absolute; left: 50%; transform: translateX(-50%); bottom: max(10px, env(safe-area-inset-bottom)); display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; pointer-events: auto; }
+  #bar .grp { display: flex; background: rgba(14, 12, 10, .55); border-radius: 6px; overflow: hidden; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+  #bar button { all: unset; cursor: pointer; padding: 7px 11px; color: #f2eadb; font-weight: 600; font-size: 12.5px; }
+  #bar button.on { background: rgba(255, 210, 120, .28); color: #fff; }
+  @media (max-height: 460px) {
+    #head { padding: 5px 8px; font-size: 11px; }
+    #head h1 { font-size: 12.5px; margin: 0 0 1px; }
+    .dim { display: none; }
+    #bar button { padding: 6px 8px; font-size: 11px; }
+    #bar { gap: 4px; }
+  }
+</style>
+</head>
+<body>
+<!-- Art agent's north star preview (issue #73). Not part of the game build. See src/render/style/README.md. -->
+<canvas id="c"></canvas>
+<div id="ui">
+  <div id="head"><h1>North star soldier</h1><div id="stats">Building the soldiers...</div></div>
+  <div id="bar">
+    <div class="grp"><button id="b-rr">Republic</button><button id="b-hc">Clans</button><button id="b-both">Both</button></div>
+    <div class="grp"><button id="b-old">Today's soldier</button><button id="b-wire">Wireframe</button></div>
+    <div class="grp"><button id="b-hero">Hero</button><button id="b-near">Near</button><button id="b-mid">Mid</button><button id="b-far">Far</button></div>
+  </div>
+</div>
+<script type="module" src="./hero.ts"></script>
+</body>
+</html>

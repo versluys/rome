@@ -1,0 +1,132 @@
+// Lighting and set for the hero preview (issue #73). Owned by the Art agent.
+// A late-afternoon sky is computed in code as an HDR cube map, prefiltered for image-based lighting,
+// so every metal and cloth reflects the same sky the viewer sees. A low warm sun casts soft shadows;
+// a cool light from behind rims the silhouette. Nothing is downloaded.
+import {
+  Color3, Color4, Constants, DefaultRenderingPipeline, DirectionalLight, HDRFiltering, ImageProcessingConfiguration, Mesh,
+  MeshBuilder, PBRMaterial, RawCubeTexture, SSAO2RenderingPipeline, ShadowGenerator, Vector3, VertexBuffer,
+  CubeMapToSphericalPolynomialTools,
+} from '@babylonjs/core';
+import type { AbstractMesh, Camera, Scene } from '@babylonjs/core';
+import { groundTex } from './textures';
+import { RawTexture } from '@babylonjs/core';
+
+export const SUN_DIR = new Vector3(-0.55, -0.62, -0.56).normalize();
+const toSun = SUN_DIR.scale(-1);
+
+/** Sky radiance (linear RGB) in direction d. */
+function sky(d: Vector3): [number, number, number] {
+  const y = d.y, sd = Math.max(0, Vector3.Dot(d, toSun));
+  const up = Math.max(0, y), hz = Math.exp(-Math.abs(y) * 5);
+  let r = 0.22 + 0.1 * up, g = 0.32 + 0.12 * up, b = 0.58 + 0.12 * up;          // blue dome
+  r += 1.05 * hz; g += 0.7 * hz; b += 0.45 * hz;                                  // warm haze at the horizon
+  const glow = Math.pow(sd, 8) * 1.6 + Math.pow(sd, 64) * 6;                      // sun glow
+  r += glow; g += glow * 0.8; b += glow * 0.55;
+  if (y < 0) { const k = Math.min(1, -y * 6); r = r * (1 - k) + 0.16 * k; g = g * (1 - k) + 0.13 * k; b = b * (1 - k) + 0.09 * k; } // ground
+  return [r, g, b];
+}
+export const HORIZON = (() => { const c = sky(new Vector3(0.3, 0.02, 0.95).normalize()); return new Color3(c[0], c[1], c[2]); })();
+
+function toHalf(v: number): number {
+  const f = new Float32Array([v]), i = new Uint32Array(f.buffer)[0]!;
+  const s = (i >> 16) & 0x8000, e = ((i >> 23) & 0xff) - 112, m = i & 0x7fffff;
+  if (e <= 0) return s;
+  if (e >= 31) return s | 0x7c00;
+  return s | (e << 10) | (m >> 13);
+}
+
+/** Build the sky cube, prefilter it, and set it as the scene environment and a blurred backdrop. */
+export async function setupEnvironment(scene: Scene): Promise<void> {
+  const N = 128;
+  // Face orientation matches Babylon's own cube readers (CubeMapToSphericalPolynomialTools).
+  const faces: [string, number[], number[], number[]][] = [
+    ['right', [1, 0, 0], [0, 0, -1], [0, -1, 0]], ['left', [-1, 0, 0], [0, 0, 1], [0, -1, 0]],
+    ['up', [0, 1, 0], [1, 0, 0], [0, 0, 1]], ['down', [0, -1, 0], [1, 0, 0], [0, 0, -1]],
+    ['front', [0, 0, 1], [1, 0, 0], [0, -1, 0]], ['back', [0, 0, -1], [-1, 0, 0], [0, -1, 0]],
+  ];
+  const f32: Float32Array[] = [], f16: Uint16Array[] = [];
+  for (const [, n, xa, ya] of faces) {
+    const a = new Float32Array(N * N * 4), h = new Uint16Array(N * N * 4);
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const u = (i + 0.5) / N * 2 - 1, v = (j + 0.5) / N * 2 - 1;
+      const d = new Vector3(n[0]! + u * xa[0]! + v * ya[0]!, n[1]! + u * xa[1]! + v * ya[1]!, n[2]! + u * xa[2]! + v * ya[2]!).normalize();
+      const c = sky(d), k = (j * N + i) * 4;
+      a[k] = c[0]; a[k + 1] = c[1]; a[k + 2] = c[2]; a[k + 3] = 1;
+      h[k] = toHalf(c[0]); h[k + 1] = toHalf(c[1]); h[k + 2] = toHalf(c[2]); h[k + 3] = toHalf(1);
+    }
+    f32.push(a); f16.push(h);
+  }
+  const tex = new RawCubeTexture(scene, f16, N, Constants.TEXTUREFORMAT_RGBA, Constants.TEXTURETYPE_HALF_FLOAT, true, false, Constants.TEXTURE_TRILINEAR_SAMPLINGMODE);
+  tex.gammaSpace = false;
+  tex.sphericalPolynomial = CubeMapToSphericalPolynomialTools.ConvertCubeMapToSphericalPolynomial({
+    size: N, right: f32[0]!, left: f32[1]!, up: f32[2]!, down: f32[3]!, front: f32[4]!, back: f32[5]!,
+    format: Constants.TEXTUREFORMAT_RGBA, type: Constants.TEXTURETYPE_FLOAT, gammaSpace: false,
+  });
+  try { await new HDRFiltering(scene.getEngine(), { quality: Constants.TEXTURE_FILTERING_QUALITY_HIGH }).prefilter(tex); } catch { /* WebGL1: unfiltered reflections */ }
+  scene.environmentTexture = tex;
+  scene.environmentIntensity = 0.75;
+  const box = scene.createDefaultSkybox(tex, true, 400, 0.35, false);
+  if (box) { box.isPickable = false; box.infiniteDistance = true; }
+}
+
+export interface Stage { sun: DirectionalLight; shadows: ShadowGenerator; ground: Mesh }
+
+export function setupLights(scene: Scene, high: boolean): Stage {
+  scene.clearColor = new Color4(HORIZON.r, HORIZON.g, HORIZON.b, 1);
+  scene.fogMode = 2; // exp2
+  scene.fogDensity = 0.028; scene.fogColor = HORIZON;
+  const sun = new DirectionalLight('sun', SUN_DIR, scene);
+  sun.position = SUN_DIR.scale(-12);
+  sun.intensity = 3.4; sun.diffuse = new Color3(1, 0.88, 0.72); sun.specular = sun.diffuse;
+  sun.shadowMinZ = 1; sun.shadowMaxZ = 30;
+  const rim = new DirectionalLight('rim', new Vector3(0.45, -0.25, 0.85).normalize(), scene);
+  rim.intensity = 1.6; rim.diffuse = new Color3(0.62, 0.74, 1); rim.specular = rim.diffuse;
+  const shadows = new ShadowGenerator(high ? 4096 : 2048, sun);
+  shadows.usePercentageCloserFiltering = true;
+  shadows.filteringQuality = high ? ShadowGenerator.QUALITY_HIGH : ShadowGenerator.QUALITY_MEDIUM;
+  shadows.bias = 0.0008; shadows.normalBias = 0.012;
+  shadows.transparencyShadow = false;
+  // ground: trodden earth and grass, fading into the haze
+  const ground = MeshBuilder.CreateGround('ground', { width: 120, height: 120, subdivisions: 2 }, scene);
+  const gt = groundTex(high ? 1024 : 512, 77), gm = new PBRMaterial('ground', scene);
+  const mk = (t: { size: number; data: Uint8Array }, srgb: boolean) => {
+    const r = RawTexture.CreateRGBATexture(t.data, t.size, t.size, scene, true, false, Constants.TEXTURE_TRILINEAR_SAMPLINGMODE);
+    r.gammaSpace = srgb; r.uScale = r.vScale = 40; r.anisotropicFilteringLevel = 8; return r;
+  };
+  gm.albedoTexture = mk(gt.albedo, true); gm.bumpTexture = mk(gt.normal, false); gm.metallicTexture = mk(gt.orm, false);
+  gm.useAmbientOcclusionFromMetallicTextureRed = gm.useRoughnessFromMetallicTextureGreen = gm.useMetallnessFromMetallicTextureBlue = true;
+  gm.metallic = 1; gm.roughness = 1;
+  ground.material = gm; ground.receiveShadows = true; ground.isPickable = false;
+  // soft contact darkening under the feet (a cheap baked ambient occlusion disc)
+  const disc = MeshBuilder.CreateDisc('contact', { radius: 1.1, tessellation: 48 }, scene);
+  disc.rotation.x = Math.PI / 2; disc.position.y = 0.002;
+  const cols: number[] = [], pos = disc.getVerticesData(VertexBuffer.PositionKind)!;
+  for (let i = 0; i < pos.length; i += 3) { const r = Math.hypot(pos[i]!, pos[i + 1]!) / 1.1; cols.push(0, 0, 0, 0.55 * Math.pow(Math.max(0, 1 - r), 2)); }
+  disc.setVerticesData(VertexBuffer.ColorKind, cols, false, 4);
+  const dm = new PBRMaterial('contact', scene); dm.albedoColor = Color3.Black(); dm.unlit = true; dm.alpha = 0.999; dm.useAlphaFromAlbedoTexture = false;
+  disc.hasVertexAlpha = true; disc.material = dm; disc.isPickable = false;
+  return { sun, shadows, ground };
+}
+
+export function addCaster(st: Stage, m: AbstractMesh): void {
+  st.shadows.addShadowCaster(m, false);
+  m.receiveShadows = true;
+}
+
+export function setupPost(scene: Scene, cam: Camera, high: boolean): DefaultRenderingPipeline {
+  if (high) {
+    const ao = new SSAO2RenderingPipeline('ssao', scene, { ssaoRatio: 0.75, blurRatio: 1 }, [cam], false, Constants.TEXTURETYPE_HALF_FLOAT);
+    ao.radius = 0.12; ao.totalStrength = 1.1; ao.base = 0.15; ao.samples = 16; ao.maxZ = 40; ao.minZAspect = 0.4; ao.expensiveBlur = true;
+  }
+  const p = new DefaultRenderingPipeline('post', true, scene, [cam]);
+  p.samples = 4;
+  p.imageProcessingEnabled = true;
+  const ip = p.imageProcessing;
+  ip.toneMappingEnabled = true; ip.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES;
+  ip.exposure = 1.05; ip.contrast = 1.12;
+  ip.vignetteEnabled = true; ip.vignetteWeight = 1.6; ip.vignetteColor = new Color4(0.05, 0.03, 0.02, 0); ip.vignetteCameraFov = 0.6;
+  p.bloomEnabled = true; p.bloomThreshold = 0.9; p.bloomWeight = 0.18; p.bloomKernel = 48; p.bloomScale = 0.5;
+  p.sharpenEnabled = true; p.sharpen.edgeAmount = 0.22;
+  p.fxaaEnabled = !high;
+  return p;
+}
