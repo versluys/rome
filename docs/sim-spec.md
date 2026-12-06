@@ -20,6 +20,8 @@ Owned by the Sim agent. Describes intended behavior; update it in the same PR as
 | Archers | 60 | Ranged | 150 m range, 30 arrows |
 | Skirmishers | 40 | Javelins | 55 m range, 6 javelins, armour-piercing |
 
+Line cavalry (class `cav`) has rules and AI (below) but no unit in `src/data/units.ts` yet; the approved roster adds Citizen Horse and Clan Riders in #31.
+
 ## Morale (current behavior)
 
 A unit's morale starts at its base value plus rally and formation bonuses, then loses points for: casualties taken, recent losses, missile fire, flank attacks, nearby routing friends, being the last unit standing, and being badly outnumbered. It gains points for: killing faster than it dies, a captain nearby, steady friends nearby, outnumbering the enemy.
@@ -72,6 +74,46 @@ Fewer men fight at once (about 20 per unit in a head-on fight, against about 36 
 - Strikes from behind a unit's line (more than about 115 degrees off its facing) lower the target's defence by 70% of its defence skill and add heavy flank pressure; strikes from the side add lighter flank pressure.
 - Intended results, checked in `tests/sim/mounted-combat.test.ts`: the Captain's guard loses a frontal fight with formed heavy infantry, wins when it charges the rear of a unit already locked in melee (and ends that fight much sooner), and beats archers.
 
+### Line cavalry (issue #18)
+
+Units of class `cav` are line cavalry. They move as riders (the `mounted` flag) and fight loose like the general's guard. The rules below apply to `cav` only; the Captain and Guard (`cap`) keeps the mounted rules above, and the general is still the only unit that inspires and rallies.
+
+**Where the charge lands.** Each rider's charge strike is scored by where it hits the target unit (`mountedChargeFactor` in `src/sim/battle.ts`), measured against the target unit's facing as for flank pressure:
+
+| Hit | Charge bonus | Knock-back | Hit chance | Notes |
+|---|---|---|---|---|
+| Rear (more than about 115 degrees off the facing) | x1.5 | x1.3 | x3 | Rear strikes also lower defence by 70% of defence skill (existing rule) |
+| Side | x1.25 | x1.15 | x2 | |
+| Front, missile troops, skirmishers or loose order | x1 | x1.15 | x2 | Light troops are ridden over |
+| Front, formed foot, not braced | x1 | x1 | x1 | The rule before #18 |
+| Front, unit on guard | x0.7 | x0.6 | x1 | The man charged strikes back at once, hit chance x2 |
+| Front, shield wall or testudo | x0.5 | x0.4 | x1 | Strikes back, x2 |
+| Front, phalanx | none | none | x1 | Strikes back, x3. Only the charge part of R10; the rest of the phalanx rule is a later issue |
+| Front, rider against rider | heavy on light x1.25, light on heavy x0.6 | heavy on light x1.3, light on heavy x0.6 | heavy on light x1.5 | Same weight: x1 (the R11 head-on part) |
+
+Heavy cavalry (`weight: 'heavy'`) knocks men back 3.6 m/s instead of 3. A charge into a flank or rear adds 2 flank pressure to a foot unit's morale, a blunted charge 0.3, any other 1.
+
+Measured in `tests/sim/cavalry.test.ts` (test cavalry modelled on Citizen Horse, 40 riders, 6 seeds): in the first 5 s after contact the riders kill 6.3 men charging the rear of a locked heavy infantry unit, 2.5 charging a fresh one from the front (losing 4.8 riders), and 0.8 charging the front of a phalanx (losing 6.7).
+
+**Bogging down.** Line cavalry tires in a static melee. After 4 s of melee (`CAV_BOG_GRACE`) it loses attack and defence, growing evenly to -4 attack and -3 defence 10 s later (`cavBogPenalty`). Out of melee the clock runs down twice as fast as it ran up. In the test, cavalry left 30 s in the side of a locked unit kills 22 and loses 23; the same cavalry kept fresh kills 31 and loses 24.
+
+**Pursuit.** Line cavalry sent after a routing unit chases it for up to 15 s (infantry 6 s), its riders cut down any fleeing man within 25 m even if they have not fought for 7 s, ride at the fleeing man's pace instead of trailing out of reach, and strike fleeing men with 3 times the usual hit chance.
+
+**Cavalry battle AI** (`cavThink`, every 1 s, AI sides only), in order:
+
+1. In melee: after the charge window (6 s of melee), pull out 55 m straight away from the foe if it is foot that is not wavering, or riders that outweigh us by more than 5 to 4. Stay in against wavering foot. The pull-out is a committed move; the next decision comes when the riders arrive.
+2. Already charging: keep going, unless the target is formed foot, not engaged, has turned its front to us and is within 70 m. Then ride round instead.
+3. Once the armies engage, the hammer: the nearest enemy unit locked in melee within 250 m. Ride first level with the end of its line (22 m beyond it), then to a point 25 m behind it, then charge into its side or rear.
+4. Ride clear, 45 m away and back towards our side, of formed enemy foot that is not engaged, faces us and is within 40 m.
+5. Otherwise, in order: missile troops no enemy foot or cavalry is guarding (within 35 m), within 200 m once engaged (before that, within their range plus 30 m, or 200 m if they are shooting us); enemy riders within 70 m that are not heavy when we are light; routing units of 4 or more men within 150 m; wavering units within 160 m, from the side or rear.
+6. Screen the flank: stand 18 m beyond the end of our line, on the side the unit started on, 8 m back.
+
+If the cavalry is the only kind of unit we have left, it tries the flank for 30 s and then charges whatever is nearest, cycling charge and pull-out.
+
+The infantry AI scores an unengaged enemy cavalry unit as 2.5 times further away than it is, and drops a chase after riders who are not fighting and are more than 40 m off: foot cannot catch horse. An army counts as engaged (the AI's `engage` flag) when cavalry as well as infantry gets within 75 m of the enemy. The `applyPreset` formations put line cavalry on the wings of the infantry line, alternating right and left.
+
+In the test battles (heavy infantry plus cavalry against heavy infantry, both sides AI, 6 seeds), the cavalry never launched a charge at the front of formed foot that was not engaged, launched every charge at a locked unit from its side or rear, charged, pulled out and charged again in all 6 battles, and its side won 6 of 6 against 3 of 6 without it.
+
 ### Captain AI
 
 - Rallies routing units first, when the cooldown allows.
@@ -83,6 +125,7 @@ Fewer men fight at once (about 20 per unit in a head-on fight, against about 36 
 
 ## Open questions for Eric
 
+- Should the general's guard get the line cavalry charge rules (flank and rear multipliers, braced fronts)? Today they apply to `cav` only, so `cap` plays exactly as before #18.
 - Should a frontal cavalry charge on steady infantry do more on impact before the riders bog down? Today the guard kills about 3 men in the first 6 s of a frontal charge and loses about 3 riders.
 
 - How long should a good unit hold under pressure before it breaks?
