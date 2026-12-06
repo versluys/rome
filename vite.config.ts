@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
 
@@ -19,12 +19,19 @@ const playtestQuestions = (): Plugin => ({
   },
 });
 
+// Extra pages built beside the game. Art's north star preview (issue #73, Lead issue #82) is
+// served at /src/render/style/hero/index.html once its PR lands; until then the entry is skipped.
+const HERO = "src/render/style/hero/index.html";
+const input: Record<string, string> = { main: "index.html" };
+if (existsSync(HERO)) input.hero = HERO;
+
 export default defineConfig({
   plugins: [playtestQuestions()],
   build: {
     target: "es2022",
     outDir: "dist",
     chunkSizeWarningLimit: 8192,
+    rollupOptions: { input },
   },
   test: {
     // Agents keep unit tests next to their code when they cannot write in tests/ (src/ui/aar/aar.test.ts).
