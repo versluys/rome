@@ -49,7 +49,7 @@ export function buildClans(detail = 1): Model {
     const g = m.g('root', 'trousers'), f = foldField({ n: 6, amp: 1, seed: 20 + side });
     const thigh = (t: number, d: V3) => mix(0.086, 0.056, t) + 0.012 * bump(t - 0.5, 0.3) * Math.max(0, d[2]) ** 2 + 0.01 * bump(t - 0.15, 0.25) * Math.max(0, dot(d, inner));
     const calf = (t: number, d: V3) => mix(0.05, 0.03, smooth(0.1, 1, t)) + 0.019 * bump(t - 0.27, 0.17) * Math.max(0, -d[2]);
-    limbW(g, add(hip, [0, 0.08, 0]), kn, (t, d, a) => thigh(clamp(t * 1.2 - 0.2), d) + 0.016 + 0.006 * f(a, t) * (0.4 + bump(t - 0.95, 0.12)) + 0.006 * bump(t - 0.97, 0.05), n(40, 10), n(26, 4));
+    limbW(g, hip, kn, (t, d, a) => thigh(t, d) * mix(0.8, 1, smooth(0, 0.25, t)) + 0.012 + 0.006 * f(a, t) * (0.4 + bump(t - 0.95, 0.12)) + 0.006 * bump(t - 0.97, 0.05), n(40, 10), n(26, 4));
     limbW(g, kn, an, (t, d, a) => calf(t, d) + 0.016 + 0.005 * f(a + 2, t) * bump(t, 0.25) + 0.003 * Math.sin(t * 40 + a * 2) * bump(t - 1, 0.25), n(40, 10), n(26, 4));
     blob(g, 0.07, 0.07, 0.072, translate(kn[0], kn[1], kn[2] + 0.004), n(20, 8), n(12, 4));
     // leather garters crossing up the shin
@@ -80,7 +80,7 @@ export function buildClans(detail = 1): Model {
   for (const side of [1, -1] as const) {
     const C = shoulderSurface(b, side, 0.036, 0.075, 0.245, -1.6, 1.45);
     surface(m.g('torso', 'mail'), n(16, 4), n(44, 6), C, { size: [0.2, 0.42], inside: [side * 0.15, 1.3, 0] });
-    rimOf(m.g('torso', 'leatherDark'), C, 0.006, n(8, 4), n(44, 6), ['s0', 's1', 't0', 't1']);
+    rimOf(m.g('torso', 'bronze'), C, 0.004, n(8, 4), n(44, 6), ['s0', 's1', 't0', 't1']);
     for (let k = 0; k < 9; k++) { const p = C(1, k / 8), o = norm(sub(p, [side * 0.12, 1.3, 0])); stud(m.g('torso', 'bronze'), add(p, mul(o, 0.004)), o, 0.006, 0.005, n(10, 5), n(4, 2)); }
   }
   {
@@ -117,7 +117,7 @@ export function buildClans(detail = 1): Model {
 
   // ---------------- gold torc and arm rings
   {
-    const c: V3 = [0, 1.492, -0.006], gap = 0.32, base = (t: number): V3 => { const a = Math.PI / 2 + gap + t * (TAU - 2 * gap); return add(c, [Math.cos(a) * 0.086, -0.012 * Math.sin(a) - 0.004, Math.sin(a) * 0.082]); };
+    const c: V3 = [0, 1.522, -0.006], gap = 0.36, base = (t: number): V3 => { const a = Math.PI / 2 + gap + t * (TAU - 2 * gap); return add(c, [Math.cos(a) * 0.069, -0.016 * Math.sin(a), Math.sin(a) * 0.067]); };
     for (let k = 0; k < 3; k++) {
       pipe(m.g('torso', 'gold'), t => {
         const p = base(t), q = base(Math.min(1, t + 0.002)), tg = norm(sub(q, p)), out = norm([p[0] - c[0], 0, p[2] - c[2]]), up = cross(tg, out), a = t * 34 + (k * TAU) / 3;
@@ -172,7 +172,7 @@ export function buildClans(detail = 1): Model {
       col: (u, v) => { const f = cloak(u, v)[1]; return (0.7 + 0.3 * smooth(-0.8, 0.7, f)) * mix(0.75, 1, smooth(0, 0.12, v)); },
     });
     // rolled top edge and the brooch at the right shoulder
-    pipe(m.g('cloak', 'cloak'), t => add(cloak(t, 0)[0], [0, 0.004, 0]), t => 0.013 * capped(t, 0.02, 0.02) + 0.004, n(10, 4), n(80, 10));
+    pipe(m.g('cloak', 'cloak'), t => add(cloak(t, 0)[0], [0, 0.002, 0]), t => 0.007 * capped(t, 0.02, 0.02) + 0.003, n(10, 4), n(80, 10));
     const bp = add(cloak(0.02, 0.02)[0], [0.0, 0.0, 0.012]), bn = norm([0.6, 0.2, 0.8]);
     stud(m.g('cloak', 'gold'), bp, bn, 0.03, 0.012, n(24, 8), n(6, 3));
     torus(m.g('cloak', 'gold'), 0.03, 0.004, basis(norm(cross([0, 1, 0], bn)), bn, cross(norm(cross([0, 1, 0], bn)), bn), bp), 0, TAU, n(28, 8), n(6, 3));

@@ -12,8 +12,8 @@ export type Faction = 'rr' | 'hc';
 // Faction identities from palettes.ts (River Republic: cobalt, linen, bronze; Highland Clans: saffron,
 // bone, oxblood), taken a little deeper and less saturated for physically based lighting.
 export const HERO_COLORS = {
-  rr: { tunic: '#2a4cb0', linen: '#e6dfcc', crest: '#2546a8', skin: '#c99272', hair: '#2e2018', iris: '#4a3322', leather: '#5a3a22', cloak: '#1e3576' },
-  hc: { tunic: '#e0a028', linen: '#e9dcb8', crest: '#b8401c', skin: '#e0b090', hair: '#9a4a1e', iris: '#5d7a8c', leather: '#6a4426', cloak: '#d99a22' },
+  rr: { tunic: '#2a4cb0', linen: '#e6dfcc', crest: '#2546a8', skin: '#b67a58', hair: '#2e2018', iris: '#4a3322', leather: '#5a3a22', cloak: '#1e3576' },
+  hc: { tunic: '#e0a028', linen: '#e9dcb8', crest: '#b8401c', skin: '#d29a76', hair: '#9a4a1e', iris: '#5d7a8c', leather: '#6a4426', cloak: '#d99a22' },
 } as const;
 
 interface Spec { tex: () => MatTex; tile: number; setup?: (m: PBRMaterial) => void }
@@ -23,7 +23,7 @@ function specs(f: Faction, size: number): Record<MatKey, Spec> {
   const ox = hexc('#6e1f18'), sa = hexc('#e2a32a'), moss = hexc('#3d4a2a'), dk = hexc('#2a2118');
   const cloth = (m: PBRMaterial, sheen: C3) => { m.sheen.isEnabled = true; m.sheen.color = new Color3(...sheen); m.sheen.intensity = 0.18; m.sheen.roughness = 0.6; };
   return {
-    skin: { tex: () => skinTex(s, hexc(C.skin), 11), tile: 0.12, setup: m => { m.subSurface.isTranslucencyEnabled = true; m.subSurface.translucencyIntensity = 0.25; m.subSurface.tintColor = new Color3(1, 0.35, 0.25); } },
+    skin: { tex: () => skinTex(s, hexc(C.skin), 11), tile: 0.12, setup: m => { m.subSurface.isTranslucencyEnabled = true; m.subSurface.translucencyIntensity = 0.12; m.subSurface.tintColor = new Color3(1, 0.35, 0.25); } },
     eye: { tex: () => eyeTex(256, hexc(C.iris), 5), tile: 1, setup: m => { m.clearCoat.isEnabled = true; m.clearCoat.intensity = 1; m.clearCoat.roughness = 0.02; } },
     iron: { tex: () => metalTex(s, hexc('#9a9ca2'), hexc('#4a4640'), [0.28, 0.5], 1, 21, 0.6), tile: 0.3 },
     steel: { tex: () => metalTex(s, hexc('#b8bcc4'), hexc('#6b6e74'), [0.16, 0.34], 1, 23, 0.25), tile: 0.5 },
@@ -79,6 +79,7 @@ export function heroMaterial(scene: Scene, f: Faction, key: MatKey, size: number
   m.bumpTexture = raw(scene, id + ':n', memo.normal, false, sp.tile);
   m.metallicTexture = raw(scene, id + ':o', memo.orm, false, sp.tile);
   m.useAmbientOcclusionFromMetallicTextureRed = true;
+  m.useRoughnessFromMetallicTextureAlpha = false; // Babylon defaults to alpha, which would override green
   m.useRoughnessFromMetallicTextureGreen = true;
   m.useMetallnessFromMetallicTextureBlue = true;
   m.metallic = 1; m.roughness = 1;

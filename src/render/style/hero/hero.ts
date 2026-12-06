@@ -123,7 +123,7 @@ function build(): void {
     oldMesh.alwaysSelectAsActiveMesh = false;
     const bb = oldMesh.getBoundingInfo().boundingBox, h = bb.maximumWorld.y - bb.minimumWorld.y;
     oldMesh.scaling.setAll(1.8 / h);
-    oldMesh.position.set(both ? 1.55 : 0.95, 0, 0.1);
+    oldMesh.position.set(both ? -2.0 : -1.05, 0, -0.45);
     oldMesh.material!.wireframe = state.wire;
     addCaster(stage, oldMesh);
   }
@@ -137,7 +137,7 @@ function frame(): void {
   const halfW = state.view === 'face' || state.view === 'faceHc' ? 0.2 : state.view === 'kit' ? 0.5 : (both ? 1.35 : 0.62) + (state.old ? 0.55 : 0);
   const fitH = halfH / Math.tan(cam.fov / 2), fitW = halfW / (Math.tan(cam.fov / 2) * wide);
   cam.radius = Math.max(fitH, fitW) * 1.08;
-  const tx = state.view === 'faceHc' ? 0.62 : state.view === 'face' ? (both ? -0.62 : 0) : state.old ? (both ? 0.3 : 0.45) : 0;
+  const tx = state.view === 'faceHc' ? 0.62 : state.view === 'face' ? (both ? -0.62 : 0) : state.old ? (both ? -0.3 : -0.45) : 0;
   const ty = state.view === 'face' || state.view === 'faceHc' ? 1.66 : state.view === 'kit' ? 1.25 : 0.98;
   cam.target.set(tx, ty, 0);
   cam.alpha = { front: Math.PI / 2 - 0.42, back: -Math.PI / 2 - 0.5, side: 0.15, face: Math.PI / 2 - 0.3, faceHc: Math.PI / 2 - 0.3, kit: Math.PI / 2 - 0.55 }[state.view] ?? Math.PI / 2 - 0.42;
@@ -149,7 +149,9 @@ function stats(): void {
   const rows = placed.map(p => `${p === placed[0] && state.hero !== 'hc' ? 'River Republic heavy infantryman' : 'Highland Clans Torcbearer'}: <b>${p.model.tris.toLocaleString('en-US')}</b> triangles`);
   const oldTris = oldTriangles();
   rows.push(`Today's battle soldier (sandbox heavy infantry): <b>${oldTris.toLocaleString('en-US')}</b> triangles`);
-  el.innerHTML = rows.join('<br>') + `<br><span class="dim">Level of detail: ${state.lod}. Drag to orbit, wheel or pinch to zoom.</span>`;
+  const k = (t: number) => (t >= 10000 ? Math.round(t / 1000) + 'k' : String(t));
+  const short = placed.map(p => `${p.model === placed[0]?.model && state.hero !== 'hc' ? 'Republic' : 'Clans'} <b>${k(p.model.tris)}</b>`).join(' · ') + ` · today <b>${oldTris}</b> triangles`;
+  el.innerHTML = `<span class="long">${rows.join('<br>')}<br><span class="dim">Level of detail: ${state.lod}. Drag to orbit, wheel or pinch to zoom.</span></span><span class="short">${short}</span>`;
   (window as unknown as Record<string, unknown>).__stats = { heroes: placed.map(p => ({ tris: p.model.tris, verts: p.model.verts })), old: oldTris, lod: state.lod };
 }
 function oldTriangles(): number {

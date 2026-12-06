@@ -130,7 +130,7 @@ export function mailTex(size: number, seed: number): MatTex {
     }
   }
   return {
-    albedo: paint(size, (_x, _y, i) => { const g = 0.36 + 0.3 * h[i]! - grime[i]! * 0.12; return [g * 0.95, g * 0.93, g * 0.9]; }),
+    albedo: paint(size, (_x, _y, i) => { const g = 0.46 + 0.34 * h[i]! - grime[i]! * 0.12; return [g * 0.95, g * 0.93, g * 0.9]; }),
     normal: normalMap(h, size, 5),
     orm: paint(size, (_x, _y, i) => [ao[i]!, 0.32 + (1 - h[i]!) * 0.35 + grime[i]! * 0.15, h[i]! > 0.05 ? 1 : 0.6]),
   };
@@ -346,5 +346,5 @@ export function shieldClans(size: number, aspect: number, seed: number): MatTex 
     return d;
   };
   const bossRing: Dist = (x, y) => Math.abs(Math.hypot(x - 0.5, ry(y)) - 0.13) - 0.012;
-  return painted(size, A, boneC, [{ d: rimBand, c: ox }, { d: scroll, c: ox }, { d: dots, c: dark }, { d: bossRing, c: dark }], seed, 1.3, (x, y) => ell(x, y) - 1);
+  return painted(size, A, boneC, [{ d: rimBand, c: ox }, { d: scroll, c: ox }, { d: dots, c: dark }, { d: bossRing, c: dark }], seed, 0.6, (x, y) => ell(x, y) - 1);
 }

@@ -14,8 +14,10 @@ import { RawTexture } from '@babylonjs/core';
 export const SUN_DIR = new Vector3(-0.55, -0.62, -0.56).normalize();
 const toSun = SUN_DIR.scale(-1);
 
+const smoothEdge = (x: number) => Math.max(0, Math.min(1, x / 0.06 + 0.5));
+
 /** Sky radiance (linear RGB) in direction d. */
-function sky(d: Vector3): [number, number, number] {
+function sky(d: Vector3, visible = false): [number, number, number] {
   const y = d.y, sd = Math.max(0, Vector3.Dot(d, toSun));
   const up = Math.max(0, y), k = Math.pow(up, 0.45);
   let r = 1.0 + (0.12 - 1.0) * k, g = 0.72 + (0.24 - 0.72) * k, b = 0.46 + (0.58 - 0.46) * k;     // golden haze to deep blue dome
@@ -23,6 +25,7 @@ function sky(d: Vector3): [number, number, number] {
   r += glow; g += glow * 0.8; b += glow * 0.55;
   // studio softboxes hidden in the sky: they give metal crisp highlights and readable shapes
   const box = (dir: Vector3, w: number, h: number, power: number, col: [number, number, number]) => {
+    if (visible) return;
     const f = dir.normalize(), dt = Vector3.Dot(d, f);
     if (dt <= 0) return;
     const right = Vector3.Cross(Vector3.Up(), f).normalize(), upv = Vector3.Cross(f, right);
@@ -34,12 +37,16 @@ function sky(d: Vector3): [number, number, number] {
   box(new Vector3(-0.85, 0.35, -0.6), 0.18, 0.7, 4, [0.7, 0.8, 1]);     // rim strip, behind left
   box(new Vector3(0.1, 1, -0.2), 0.5, 0.5, 2.2, [1, 0.97, 0.92]);        // top light
   box(new Vector3(-0.9, 0.2, 0.7), 0.35, 0.25, 1.4, [1, 0.85, 0.7]);    // fill, front left
+  // distant ridges in the haze: far blue hills, nearer darker ones
+  const az = Math.atan2(d.z, d.x);
+  const h1 = 0.05 + 0.025 * Math.sin(3 * az + 1) + 0.014 * Math.sin(7 * az + 2) + 0.006 * Math.sin(19 * az);
+  const h2 = 0.022 + 0.012 * Math.sin(5 * az + 4) + 0.007 * Math.sin(11 * az + 1) + 0.003 * Math.sin(29 * az + 2);
+  if (y > -0.01 && y < h1) { const t = 0.35; r = r * (1 - t) + 0.42 * t; g = g * (1 - t) + 0.4 * t; b = b * (1 - t) + 0.42 * t; }
+  if (y > -0.01 && y < h2) { const t = 0.5; r = r * (1 - t) + 0.24 * t; g = g * (1 - t) + 0.22 * t; b = b * (1 - t) + 0.2 * t; }
   if (y < 0) { const k = Math.min(1, -y * 8); r = r * (1 - k) + 0.09 * k; g = g * (1 - k) + 0.08 * k; b = b * (1 - k) + 0.05 * k; } // ground
   return [r, g, b];
 }
 export const HORIZON = (() => { const c = sky(new Vector3(0.3, 0.02, 0.95).normalize()); return new Color3(c[0], c[1], c[2]); })();
-
-const smoothEdge = (x: number) => Math.max(0, Math.min(1, x / 0.06 + 0.5));
 
 function toHalf(v: number): number {
   const f = new Float32Array([v]), i = new Uint32Array(f.buffer)[0]!;
@@ -79,8 +86,13 @@ export async function setupEnvironment(scene: Scene): Promise<void> {
   try { await new HDRFiltering(scene.getEngine(), { quality: Constants.TEXTURE_FILTERING_QUALITY_HIGH }).prefilter(tex); } catch { /* WebGL1: unfiltered reflections */ }
   scene.environmentTexture = tex;
   scene.environmentIntensity = 0.6;
-  const box = scene.createDefaultSkybox(tex, true, 400, 0.35, false);
-  if (box) { box.isPickable = false; box.infiniteDistance = true; }
+  // the visible sky: a dome colored per vertex from the same sky function, unlit, so it stays crisp
+  const dome = MeshBuilder.CreateSphere('sky', { diameter: 400, segments: 96, sideOrientation: Mesh.BACKSIDE }, scene);
+  const dp = dome.getVerticesData(VertexBuffer.PositionKind)!, dc: number[] = [];
+  for (let i = 0; i < dp.length; i += 3) { const c = sky(new Vector3(dp[i]!, dp[i + 1]!, dp[i + 2]!).normalize(), true); dc.push(c[0] * 0.92, c[1] * 0.8, c[2] * 0.72, 1); }
+  dome.setVerticesData(VertexBuffer.ColorKind, dc);
+  const dm = new PBRMaterial('sky', scene); dm.unlit = true; dm.albedoColor = Color3.White(); dm.fogEnabled = false; dm.backFaceCulling = false;
+  dome.material = dm; dome.infiniteDistance = true; dome.isPickable = false; dome.applyFog = false;
 }
 
 export interface Stage { sun: DirectionalLight; shadows: ShadowGenerator; ground: Mesh }
@@ -109,6 +121,7 @@ export function setupLights(scene: Scene, high: boolean): Stage {
   };
   gm.albedoTexture = mk(gt.albedo, true); gm.bumpTexture = mk(gt.normal, false); gm.metallicTexture = mk(gt.orm, false);
   gm.useAmbientOcclusionFromMetallicTextureRed = gm.useRoughnessFromMetallicTextureGreen = gm.useMetallnessFromMetallicTextureBlue = true;
+  gm.useRoughnessFromMetallicTextureAlpha = false;
   gm.metallic = 1; gm.roughness = 1;
   ground.material = gm; ground.receiveShadows = true; ground.isPickable = false;
   // soft contact darkening under the feet (a cheap baked ambient occlusion disc)

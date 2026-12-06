@@ -208,7 +208,7 @@ export function curve(vals: number[]): (t: number) => number {
 }
 
 /** Closed end profile: 0 at t = 0 and 1, rising like a rounded cap over the given fraction. */
-export const capped = (t: number, a = 0.08, b = a): number => Math.sqrt(clamp(t / a)) * Math.sqrt(clamp((1 - t) / b));
+export const capped = (t: number, a = 0.08, b = a): number => (a > 0 ? Math.sqrt(clamp(t / a)) : 1) * (b > 0 ? Math.sqrt(clamp((1 - t) / b)) : 1);
 
 /** Rounded box built as a superellipsoid, a cheap smooth block for small parts. */
 export function rbox(g: Geo, w: number, h: number, d: number, m: Xf, round = 0.25, nu = 16, nv = 10, o: SurfOpts = {}): Geo {
