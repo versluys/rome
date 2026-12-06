@@ -49,6 +49,8 @@ export function stepOut(u): number {
  * [attack penalty, defence penalty]. In RTW cavalry won by charging, pulling out and charging again.
  */
 export const CAV_BOG_GRACE = 4;
+/** Seconds a line cavalry rider keeps his charge after his unit closes to 12 m (#87); foot keep 2.5. */
+export const CAV_CHARGE_WINDOW = 4;
 export function cavBogPenalty(meleeT: number): [number, number] {
   const k = Math.max(0, Math.min(1, (meleeT - CAV_BOG_GRACE) / 10));
   return [4 * k, 3 * k];
@@ -78,6 +80,40 @@ export function mountedChargeFactor(dotU: number, form: string, guard: boolean, 
   if (soft) return [1, 1.15, 2, 0];                            // light troops: ridden over
   return [1, 1, 1, 0];                                         // formed foot, not braced
 }
+
+/**
+ * The charge surge (issue #87). When a line cavalry rider lands his charge strike on foot, he keeps
+ * driving into the target for a short distance instead of stopping at its front rank, knocking
+ * down the men in his path. Arguments as for mountedChargeFactor. Returns [surge depth in metres,
+ * chance to knock down each man in the path]. Deepest from the rear, less from the side, short into
+ * a formed front, little into a braced one and none into a phalanx front or into other riders.
+ * Heavy cavalry drives SURGE_HEAVY times as deep.
+ */
+export const SURGE_HEAVY = 1.25;
+export function chargeSurge(dotU: number, form: string, guard: boolean, soft: boolean, tgtMounted: boolean): [number, number] {
+  if (tgtMounted) return [0, 0];
+  if (dotU < -0.4) return [6, 0.9];                       // rear: straight through the ranks
+  if (dotU < 0.2) return [5, 0.8];                        // side
+  if (form === 'phalanx') return [0, 0];
+  if (form === 'wall' || form === 'testudo') return [0.8, 0.15];
+  if (guard) return [1.2, 0.25];
+  if (soft) return [5, 0.9];                              // light troops are ridden over
+  return [1.5, 0.4];                                      // formed foot, not braced
+}
+/**
+ * Metres of surge spent when a man in the rider's path is knocked down, and when he keeps his feet
+ * and stops the horse. A rider in a surge drives at 2 m/s plus half his run speed, scaled down as
+ * the surge runs out.
+ */
+export const SURGE_KNOCK_COST = 0.5, SURGE_BLOCK_COST = 1.5;
+/** Seconds a knocked-down man stays on the ground: SURGE_DOWN plus up to SURGE_DOWN_RND more. */
+export const SURGE_DOWN = 1.2, SURGE_DOWN_RND = 1.3;
+/**
+ * Riders fold round a flank (#87): a line cavalry rider with no enemy in reach rides at an enemy
+ * foot soldier within RIDER_FOLD_R metres whose unit shows him its side or rear, up to
+ * RIDER_FOLD_LEASH metres from his slot.
+ */
+export const RIDER_FOLD_R = 12, RIDER_FOLD_LEASH = 10;
 
 // ---------- morale: hold, then collapse (issue #4) ----------
 
@@ -275,13 +311,13 @@ export const SIM = (() => {
       engaged: false, noFightT: 0, fightN: 0, contactN: 0, pFightN: 0, pContactN: 0, fN: 0, fL: 0, fR: 0, pfN: 0, pfL: 0, pfR: 0, ptx: 0, ptz: 0, tgx: 0, tgz: 0, idleT: 0, lastContact: -99, charged: false,
       pursueT: 0, moving: false, soldiers: [], homeX: d.x, homeZ: d.z, formN: T.men, dirty: false, lag: 0, lagSum: 0, lagN: 0,
       skT: rnd() * 0.4, fireTarget: null, lineSet: false, meleeT: 0, flankSide: 0, cavWait: 0,
-      shake: 0, give: 0 };
+      shake: 0, give: 0, surgeA: 0, surged: false };
     u.F = formMods(u);
     for (let i = 0; i < T.men; i++) {
       const s = { u, side, alive: true, fled: false, state: 'form', x: 0, z: 0, vx: 0, vz: 0, a, file: -1, rank: i,
         target: null, cd: rnd(), chk: rnd() * 0.3, chg: 0, chasing: false, wrap: false, mcd: rnd() * 2.5,
         ammo: T.mis ? T.mis.ammo : 0, lunge: 0, phase: rnd() * 6.28, fleeX: 0, dieT: 0, dieDir: 1,
-        hp: 1, isCap: false, rad: T.rad };
+        hp: 1, isCap: false, rad: T.rad, down: 0, surge: 0, surge0: 0, sdx: 0, sdz: 0, kd: 0, surgeId: 0, kdBy: 0 };
       u.soldiers.push(s); S.soldiers.push(s);
     }
     if (T.cls === 'cap') { const c = u.soldiers[0]; c.isCap = true; c.hp = 4; u.capSoldier = c; S.captain[side] = u; }
@@ -296,7 +332,7 @@ export const SIM = (() => {
     rng = new Rng(seed);
     S = { seed, tick: 0, orderLog: [], t: 0, started: false, units: [], soldiers: [], proj: [], newStuck: [], dead: [], events: [], grid: new Map(),
       over: false, winner: -1, lostT: 0, mT: 0, aT: 0, str: [1, 1], captain: [null, null], capDead: [false, false], rallyCd: [0, 0],
-      ai: [{ engage: false, engageT: 0 }, { engage: false, engageT: 0 }], aiSides: [false, true], kMelee: 0.15, kMissile: 0.4, groupSeq: 0 };
+      ai: [{ engage: false, engageT: 0 }, { engage: false, engageT: 0 }], aiSides: [false, true], kMelee: 0.15, kMissile: 0.4, groupSeq: 0, surgeSeq: 0 };
     S.armies = opts.armies ?? ARMIES;
     S.matchup = !!opts.matchup;
     S.armies.forEach((A, side) => A.units.forEach(d => makeUnit(side, d)));
@@ -317,6 +353,7 @@ export const SIM = (() => {
     if (!ready(u)) return;
     const dis = u.engaged ? S.t + 4 : 0;
     if (u.engaged) disengage(u);
+    u.surgeA = 0; for (const s of u.soldiers) s.surge = 0; // a new order ends a charge surge (#87)
     u.order = Object.assign({ kind: 'move', x: clampXY(x), z: clampXY(z), fa, disengage: dis }, extra || {});
     u.cx = u.mx; u.cz = u.mz; u.pursueT = 0; u.charged = false;
     u.running = (!!run || u.runToggle) && u.F.run;
@@ -472,7 +509,7 @@ export const SIM = (() => {
     // enemy front keeps pressing; the winner's line closes at `speed` and follows it
     if (u.give > 0 && gap < 0.5) st = -u.give * dt;
     else if (gap > 0.05) st = Math.min(gap, speed * dt);
-    else if (gap < -0.3) st = Math.max(gap + 0.3, -0.25 * dt); // crowded: ease back
+    else if (gap < -0.3 && u.T.cls !== 'cav') st = Math.max(gap + 0.3, -0.25 * dt); // crowded: ease back (line cavalry holds where its charge carried it, #87)
     if (st) { u.cx += sin(u.a) * st; u.cz += cos(u.a) * st; }
   }
   function unitStep(u, dt) {
@@ -515,12 +552,20 @@ export const SIM = (() => {
               if ((dd < 45 || T.cls === 'cav') && u.F.run) u.running = true;
               moveAnchor(u, ns.x - dx / dd * stand, ns.z - dz / dd * stand, dt, true);
               if (dd - halfDepth(u) < 12 && u.running && !u.charged && u.F.chg > 0) {
-                u.charged = true; for (const s of u.soldiers) if (s.alive && s.state !== 'rout') s.chg = 2.5;
+                u.charged = true; u.surged = false;
+                // line cavalry keeps its charge longer, so riders who wheel round the end of the line
+                // they hit still arrive at the gallop (#87)
+                const cw = T.cls === 'cav' ? CAV_CHARGE_WINDOW : 2.5;
+                for (const s of u.soldiers) if (s.alive && s.state !== 'rout') s.chg = cw;
               }
             } else {
               // in contact: hold the line at weapon reach of the enemy front
               u.moving = false;
-              holdLine(u, dt, 0.6);
+              if (u.surgeA > 0) {
+                // charge surge (#87): the formation drives on into the target with its riders
+                const st = Math.min(u.surgeA, (2 + T.run * 0.5) * dt);
+                u.cx += sin(u.a) * st; u.cz += cos(u.a) * st; u.surgeA -= st;
+              } else holdLine(u, dt, 0.6);
             }
           }
         }
@@ -550,11 +595,17 @@ export const SIM = (() => {
     }
   }
 
+  /** Where (x, z) lies seen from unit f's facing, from its centre: 1 straight ahead, -1 straight behind. */
+  function unitDot(f, x, z) { const dx = x - f.mx, dz = z - f.mz, d = hypot(dx, dz) || 1; return (dx * sin(f.a) + dz * cos(f.a)) / d; }
+
   function strike(s, e, counter = 1) {
     const u = s.u, T = u.T, E = e.u.T, Fa = u.F, Fd = e.u.F;
     const dx = s.x - e.x, dz = s.z - e.z, d = hypot(dx, dz) || 1;
     const dotS = (dx * sin(e.a) + dz * cos(e.a)) / d;      // vs the soldier's own facing (shield)
-    const dotU = (dx * sin(e.u.a) + dz * cos(e.u.a)) / d;  // vs the unit's facing (flank/rear)
+    // vs the target unit's facing (flank/rear). Riders fight loose, so for a mounted target it is
+    // judged unit to unit, from where the striker's unit stands (#87): foot that riders have charged
+    // into are in front of them even when some of those men end up behind a rider.
+    const dotU = E.mounted ? unitDot(e.u, u.mx, u.mz) : (dx * sin(e.u.a) + dz * cos(e.u.a)) / d;
     const charging = s.chg > 0;
     // a mounted charge lands by where it hits: harder in the flank and rear, blunted by a braced
     // front, heavy against light rider against rider (#18)
@@ -564,7 +615,7 @@ export const SIM = (() => {
     atk += Math.max(-2, Math.min(2, (H(s.x, s.z) - H(e.x, e.z)) * 0.5));
     if (T.cls === 'cav') atk -= cavBogPenalty(u.meleeT)[0];
     let def;
-    if (e.state === 'rout') def = E.arm * 0.5;
+    if (e.state === 'rout' || e.down > 0) def = E.arm * 0.5; // a fleeing or knocked-down man cannot parry (#87)
     else {
       def = E.dsk + E.arm + Fd.def + (dotS > 0.2 ? E.shd : 0);
       if (dotU < -0.4) { def -= E.dsk * 0.7; e.u.flank += 1.5; } else if (dotU < 0.2) e.u.flank += 0.5;
@@ -578,9 +629,38 @@ export const SIM = (() => {
       if (T.mounted && e.state !== 'rout') e.u.flank += mc && mc[0] > 1 && !E.mounted ? 2 : mc && mc[0] < 1 ? 0.3 : 1;
     }
     u.lastContact = S.t; e.u.lastContact = S.t;
+    // the charge surge (#87): the rider drives on into the target instead of stopping at its front
+    const sg = mc && !E.mounted ? chargeSurge(dotU, e.u.form, e.u.guard, !!E.mis || e.u.loose, false) : null;
+    if (sg && sg[0] > 0) {
+      const dep = sg[0] * (T.weight === 'heavy' ? SURGE_HEAVY : 1);
+      const sv = hypot(s.vx, s.vz);
+      // along the rider's own run if he is still moving, otherwise straight at the man he hit
+      if (sv > 1.5) { s.sdx = s.vx / sv; s.sdz = s.vz / sv; } else { s.sdx = -dx / d; s.sdz = -dz / d; }
+      s.surge = s.surge0 = dep; s.kd = sg[1]; s.surgeId = ++S.surgeSeq;
+      if (!u.surged) { u.surged = true; u.surgeA = dep; } // the formation follows its first riders in
+    }
     if (rnd() < p) kill(e, u);
+    else if (sg && e.alive && !(e.down > 0) && rnd() < sg[1]) knockDown(e, s);
     // riders who charge a braced front meet the points: the man charged strikes back at once
     if (mc && mc[3] > 0 && s.alive && e.alive && e.state !== 'rout') strike(e, s, mc[3]);
+  }
+
+  /**
+   * A charging rider knocks foot soldier e off his feet (#87): he is thrown clear of the horse, lies
+   * on the ground for a moment (`down`, seconds) unable to fight or parry, may be trampled, and his
+   * unit feels it as flank pressure.
+   */
+  function knockDown(e, s) {
+    const dx = e.x - s.x, dz = e.z - s.z, d = hypot(dx, dz) || 1;
+    const kb = s.u.T.weight === 'heavy' ? 3.6 : 3;
+    e.vx += dx / d * kb + s.sdx * 1.5; e.vz += dz / d * kb + s.sdz * 1.5;
+    e.down = SURGE_DOWN + rnd() * SURGE_DOWN_RND; e.state = 'form'; e.target = null;
+    e.u.flank += 0.5;
+    const T = s.u.T, E = e.u.T;
+    // trampled: the rider's charge strike against the man's armour alone
+    const p = Math.max(0.05, Math.min(0.92, 0.5 + (T.atk + T.chg - E.arm) * 0.035)) * S.kMelee;
+    s.u.lastContact = S.t; e.u.lastContact = S.t;
+    if (rnd() < p) kill(e, s.u);
   }
 
   function shoot(s, tg) {
@@ -609,6 +689,9 @@ export const SIM = (() => {
       const dx = s.fleeX - s.x, dz = tz - s.z, d = hypot(dx, dz) || 1, sp = T.run * 0.92;
       dvx = dx / d * sp; dvz = dz / d * sp; faceA = atan2(dvx, dvz);
       if (Math.abs(s.z) > HALF) { s.alive = false; s.fled = true; u.n--; u.fled++; S.dead.push(s); return; }
+    } else if (s.down > 0) {
+      // knocked down by a charging rider (#87): on the ground, not fighting, until he gets up
+      s.down = Math.max(0, s.down - dt); s.state = 'form'; s.target = null;
     } else {
       // --- who is in reach? ---
       s.chk -= dt;
@@ -621,6 +704,17 @@ export const SIM = (() => {
           if (T.mounted) {
             // riders fight loose: anyone within a horse's length or so
             e = nearestEnemy(s, s.chg > 0 ? 6 : (u.guard ? 1.9 : 2.5) + 0.8, false);
+            if (!e && T.cls === 'cav' && !u.guard && (u.engaged || u.order.kind === 'attack')) {
+              // riders fold round a flank (#87): a rider with no one in reach who sees the side or
+              // rear of an enemy foot unit near him rides in on it, so the riders who overlap the
+              // flank they charged wheel onto its rear instead of sitting idle. A formed front is not
+              // ridden at this way.
+              const w = nearestEnemy(s, RIDER_FOLD_R, false);
+              if (w && !w.u.T.mounted && (u.engaged || u.order.target === w.u)) {
+                const dx = s.x - w.x, dz = s.z - w.z, d = hypot(dx, dz) || 1;
+                if ((dx * sin(w.u.a) + dz * cos(w.u.a)) / d < 0.2) { e = w; s.wrap = true; }
+              }
+            }
           } else {
             // Foot soldiers keep their place in the line (issue #3): a man fights only an enemy
             // within his weapon reach plus a short step out of his slot. Only the front rank runs
@@ -656,7 +750,7 @@ export const SIM = (() => {
         // a line giving ground (#4) keeps the men fighting to its front close to their slots, so the
         // whole front steps back; men turned to face a flank or rear attack keep their usual step
         const giving = u.give > 0 && dx * sin(u.a) + dz * cos(u.a) > 0.5 * d;
-        const leash = s.chasing ? 60 : s.wrap ? 5 : T.mounted ? (s.chg > 0 ? 5 : u.guard ? 1.1 : 1.8)
+        const leash = s.chasing ? 60 : s.wrap ? (T.mounted ? RIDER_FOLD_LEASH : 5) : T.mounted ? (s.chg > 0 ? 5 : u.guard ? 1.1 : 1.8)
           : (s.chg > 0 && s.rank === 0) ? 3 : giving ? Math.min(0.3, stepOut(u)) : stepOut(u);
         const reach = reachTo(s, e), stand = reach * 0.82;
         let gx = e.x - dx / d * stand, gz = e.z - dz / d * stand;
@@ -689,6 +783,21 @@ export const SIM = (() => {
           if (s.mcd <= 0 && d < 3) { shoot(s, u.fireTarget); s.mcd = T.mis.reload * (0.75 + rnd() * 0.5); faceA = s.a; }
         }
       }
+      if (s.surge > 0) {
+        // charge surge (#87): the rider drives on along his charge, slowing as the surge runs out,
+        // and knocks down the men in his path. Each man knocked down costs a little of the surge;
+        // a man who keeps his feet stops the horse sooner.
+        const sp = 2 + T.run * 0.5 * (s.surge / s.surge0);
+        dvx = s.sdx * sp; dvz = s.sdz * sp; faceA = atan2(s.sdx, s.sdz);
+        s.surge -= sp * dt;
+        query(s.x + s.sdx * 0.9, s.z + s.sdz * 0.9, 1.6, o => {
+          if (s.surge <= 0 || o.side === s.side || !o.alive || o.state === 'rout' || o.u.T.mounted || o.down > 0 || o.kdBy === s.surgeId) return;
+          const ox = o.x - s.x, oz = o.z - s.z;
+          if (ox * s.sdx + oz * s.sdz <= 0 || ox * ox + oz * oz > sq(s.rad + o.rad + 0.35)) return;
+          o.kdBy = s.surgeId;
+          if (rnd() < s.kd) { s.surge -= SURGE_KNOCK_COST; knockDown(o, s); } else s.surge -= SURGE_BLOCK_COST;
+        });
+      }
     }
 
     const k = Math.min(1, dt * 7);
@@ -705,11 +814,15 @@ export const SIM = (() => {
       const r0 = s.rad * 2 + 0.05;
       query(s.x, s.z, r0 + 1, o => {
         if (o === s || !o.alive) return;
+        // a horse rides over a man on the ground (#87)
+        if ((s.down > 0 && o.u.T.mounted) || (o.down > 0 && s.u.T.mounted)) return;
         const R = s.rad + o.rad, dx = s.x - o.x, dz = s.z - o.z, d2 = dx * dx + dz * dz;
         if (d2 < R * R) {
           if (d2 < 1e-6) { px += rnd() - 0.5; pz += rnd() - 0.5; }
           else {
-            const d = Math.sqrt(d2), f = (R - d) / d * (o.rad > s.rad ? 1.4 : s.rad > o.rad ? 0.5 : 1);
+            // a rider in a charge surge shoulders foot aside and is barely slowed by them (#87)
+            const w = o.surge > 0 && o.rad > s.rad ? 2.5 : s.surge > 0 && s.rad > o.rad ? 0.15 : o.rad > s.rad ? 1.4 : s.rad > o.rad ? 0.5 : 1;
+            const d = Math.sqrt(d2), f = (R - d) / d * w;
             px += dx * f; pz += dz * f;
           }
         }
@@ -757,8 +870,8 @@ export const SIM = (() => {
   }
   function rout(u) {
     u.state = 'routing'; u.mlabel = 'Routing'; u.routT = 0; u.engaged = false; u.order = { kind: 'hold' };
-    for (const s of u.soldiers) if (s.alive) { s.state = 'rout'; s.target = null; s.fleeX = s.x * 0.7 + gauss() * 20; }
-    u.give = 0;
+    for (const s of u.soldiers) if (s.alive) { s.state = 'rout'; s.target = null; s.fleeX = s.x * 0.7 + gauss() * 20; s.surge = 0; s.down = 0; }
+    u.give = 0; u.surgeA = 0;
     // chain rout (#4): shaken friends who see it break are jolted into the collapse; steady ones hold
     for (const o of S.units) {
       if (o === u || o.side !== u.side || !ready(o) || o.morale >= SHAKEN || udist(u, o) >= ROUT_JOLT_R) continue;
