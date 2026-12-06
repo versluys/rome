@@ -1,6 +1,8 @@
 # Cost model (issue #11)
 
-Status: **Eric decided the two open pricing rules on PR #16: the general's guard is free with a general, and manpower is weighted (Eric, 2026-12-04, PR #16). No prices are in `src/data/units.ts` yet**; they go in with the build PR for the approved roster in `docs/units/roster.md`. The coefficients are still a first guess, to be calibrated once the units exist (see the end of this file).
+Status: **Eric decided the two open pricing rules on PR #16: the general's guard is free with a general, and manpower is weighted (Eric, 2026-12-04, PR #16). The v1 prices below are in `src/data/units.ts` as each unit's `cost` since issue #31.** The coefficients are still a first guess, to be calibrated now that the units exist (see the end of this file).
+
+**`val` in `src/data/units.ts`.** The sim uses `val` (battle value per man) to weigh army strength in morale. The four units that existed before #31 keep their hand-set `val`. The six new units take V from the table below divided by Warband's V (1.53), so Warband stays 1.0: River Marines 0.83, Citizen Horse 1.76, Legate's Horse 2.22, Torcbearers 1.52, Clan Riders 1.50, Chief's Hearth Riders 2.26.
 
 ## What the three costs mean
 
