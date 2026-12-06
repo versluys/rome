@@ -48,8 +48,8 @@ a{color:var(--bay)}
 <div class="wrap">
  <div class="head">
   <div>
-   <h1>Phase 1: 26 of 44 items done. The v1 roster and the new morale rules are ready for Eric to play.</h1>
-   <p class="lede">Formed melee, line cavalry, the new unit looks and the typed battle view are merged. The approved roster is built and battles now come out near 50/50. What's left is making battles feel right, and each of those changes needs Eric's playtest on desktop or iPhone. His playtests, with links, are just below.</p>
+   <h1>Phase 1: 29 of 45 items done. A critical phone touch fix is waiting on Eric; the north star soldiers are merged.</h1>
+   <p class="lede">Formed melee, line cavalry, the v1 roster and the new morale rules are merged, and battles now come out near 50/50. The roster merge broke one-finger panning on the phone; the fix is ready to play. What's left is making battles feel right, and each of those changes needs Eric's playtest on desktop or iPhone. His playtests, with links, are just below.</p>
    <p class="stamp" id="stamp"></p>
   </div>
   <div class="figs" id="figs"></div>
@@ -159,27 +159,26 @@ td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
 {
 const GH="https://github.com/versluys/rome/issues/";
 const S={
- asOf:"Dec 6, 2026, 7:30 am PT",
+ asOf:"Dec 6, 2026, 9:45 am PT",
  playtests:[
-  {t:"The v1 roster in a real battle",pr:"76",issue:"31",
-   changed:["Both armies field Eric's approved six units each: River Marines, Torcbearers, Citizen Horse, Clan Riders and the two general's guards join the line","Battles now come out near even: River Republic 46%, Highland Clans 52% (was 76 to 24)","First preview where line cavalry fights in a full battle"],
-   watch:["Do the six units on each side play differently from each other?","Cavalry charges: do Citizen Horse and Clan Riders hit, bog down and pursue the way you expect?"],
-   note:"River Marines, Torcbearers and both guards still borrow older meshes until #32. No briefing card in the preview yet.",
-   ask:"Pick a fix for the guards losing to Archers (A, B or C, in the PR), and say whether the captain at 4 hit points is tough enough."},
-  {t:"Morale holds, then collapses",pr:"79",issue:"4",
-   changed:["A veteran unit holds about 73 s in an even melee, then goes from Wavering to Routing in 2 to 4 s","A shaken unit next to a rout tends to break with it; steady neighbours hold","A unit losing a frontal melee steps back as a whole line, still facing the enemy"],
-   watch:["A unit's label stays Steady for about a minute, then breaks suddenly","The losing line gives ground a few metres before it breaks"],
-   note:"Battles are shorter: median 4:04 (was 7:34). Exactly 1 minute would push battles under the 4 minute floor, so the hold is 73 s. No briefing card in the preview yet.",
-   ask:"Does the collapse feel sudden enough, and is the step back visible on your screen?"}
+  {t:"Critical fix: one finger pans again on the phone",pr:"84",issue:"81",
+   changed:["Since the roster merge, one finger rotated and zoomed the map and could not pan. A finger lift the game never heard left a ghost finger behind, so every later drag counted as a pinch. The game now forgets ghost fingers."],
+   watch:["Swipe the unit card row sideways, tap a few cards and pinch, then drag the map with one finger: it should pan every time."],
+   note:"Reproduced and verified headless; not yet tested on a real iPhone. Pinch, two-finger rotate, card taps and the mouse behave exactly as before. Has a briefing card.",
+   ask:"Does one finger always pan now? If yes, approve PR #84."},
+  {t:"Art north star: a high-detail hero soldier (merged)",pr:"83",issue:"73",url:"https://rome.versluys.us/src/render/style/hero/index.html",
+   changed:["Two hero soldiers built in code: a River Republic heavy infantryman (297,068 triangles) and a Highland Clans Torcbearer (257,058). Today's battle soldier has 532.","A preview page turns them, with orbit, zoom, a faction switch, wireframe, and levels of detail (hero, near, mid)."],
+   watch:["The both-factions view beside today's soldier, then the face close-ups (the agent calls the faces the weakest part)","How it loads and runs on your iPhone; it builds about 550,000 triangles in the browser"],
+   note:"Merged in #83; the battle itself does not change. The page goes live on the main site when Lead PR #85 merges (it adds the page to the build). Screenshots are on PR #83.",
+   ask:"Does this meet or beat the 2004 baseline for you? What to keep and what to change: faction looks, shield devices, faces. Reply on #73."}
  ],
  queued:[
-  ["Art north star: a high-detail hero soldier preview page","73","In progress now"],
-  ["Meshes for the new units, on top of the roster","32","Partly built, paused"],
+  ["Meshes for the new units and both guards","32","Partly built, paused"],
   ["Desktop controls: mouse, wheel and hotkeys","62","Partly built, paused"],
   ["Post-battle replay from the end screen","71","Partly built, paused"],
   ["Larger, taller banners","72","Partly built, paused"],
-  ["Captain succession with named officers: \"General Marin is dead\", \"Captain Fremont takes command\"","43","After #79"],
-  ["Formations lose shape by discipline","70","After #79"],
+  ["Captain succession with named officers: \"General Marin is dead\", \"Captain Fremont takes command\"","43","Ready to start"],
+  ["Formations lose shape by discipline","70","Ready to start"],
   ["Art style toggle in the battle view","20","Ready to start"]
  ],
  goal:"Done means: two armies built from Eric's approved roster (six units per faction, with line cavalry and a general with his guard) fight on 3D terrain in a desktop browser and on an iPhone, with morale, routs, losses and a victory screen. Balance sits near 50/50 within the margin of error, and Eric says the battle feels close to Rome: Total War 1.",
@@ -209,31 +208,33 @@ const S={
   ["Desktop first, phone supported (Eric, Dec 5)","#60"],
   ["Low-res game map page: rivers, ranges, passes, cities","#58"],
   ["QA screenshots at desktop size beside the phone","#66"],
-  ["QA screenshots identical run to run, with a compare mode for refactors","#75"]
+  ["QA screenshots identical run to run, with a compare mode for refactors","#75"],
+  ["v1 roster built into the game: six units per side, battles near 50/50 (Eric approved)","#76"],
+  ["Morale holds, then collapses; the losing line gives ground (Eric approved)","#79"],
+  ["Art north star: two hero soldiers at about 300,000 triangles each, with a viewer page","#83"]
  ],
  open:[
-  {t:"Build approved roster into the game data (PR #76)",n:"31",o:"Designer",a:"",g:"ne",s:"review"},
-  {t:"Morale holds, then collapses; losing line gives ground (PR #79)",n:"4",o:"Sim",a:"",g:"ne",s:"review"},
-  {t:"Chief's Hearth Riders lose to archers: pick A, B or C on PR #76",n:"40",o:"Designer",a:"#31",g:"ne",s:"eric"},
-  {t:"Art north star: high-detail hero soldier",n:"73",o:"Art",a:"",g:"ne",s:"work"},
-  {t:"Meshes for the new units and both guards",n:"32",o:"Render",a:"#31",g:"ne",s:"blocked"},
-  {t:"Captain succession with named officers",n:"43",o:"Sim",a:"#4",g:"ne",s:"blocked"},
+  {t:"Phone: one finger rotates and zooms, cannot pan (fix in PR #84)",n:"81",o:"Lead",a:"",g:"ne",s:"review"},
+  {t:"Chief's Hearth Riders lose to archers: pick A, B or C (options on PR #76)",n:"40",o:"Designer",a:"",g:"ne",s:"eric"},
+  {t:"Meshes for the new units and both guards",n:"32",o:"Render",a:"",g:"ne",s:"ready"},
+  {t:"Captain succession with named officers",n:"43",o:"Sim",a:"",g:"ne",s:"ready"},
   {t:"Show the captain hand-off on screen",n:"44",o:"Render",a:"#43",g:"ne",s:"blocked"},
-  {t:"Formations lose shape by discipline",n:"70",o:"Sim",a:"#4",g:"ne",s:"blocked"},
-  {t:"Counters to recheck under the new morale rules",n:"78",o:"Designer",a:"#4, #31",g:"ne",s:"blocked"},
-  {t:"Factions near 50/50",n:"13",o:"Designer",a:"#31, #4",g:"ne",s:"blocked"},
+  {t:"Formations lose shape by discipline",n:"70",o:"Sim",a:"",g:"ne",s:"ready"},
+  {t:"Counters to recheck under the new morale rules",n:"78",o:"Designer",a:"#40",g:"ne",s:"blocked"},
+  {t:"Factions near 50/50",n:"13",o:"Designer",a:"#78",g:"ne",s:"blocked"},
   {t:"Desktop controls: mouse, wheel and hotkeys",n:"62",o:"Render",a:"",g:"ne",s:"ready"},
   {t:"Post-battle replay from the end screen",n:"71",o:"Render",a:"",g:"ne",s:"ready"},
   {t:"Clock shows 0:59 at 60 s",n:"74",o:"Render",a:"",g:"ne",s:"ready"},
   {t:"Larger, taller banners",n:"72",o:"Art",a:"",g:"ne",s:"ready"},
   {t:"Art style toggle in the battle view",n:"20",o:"Render",a:"",g:"ne",s:"ready"},
   {t:"Style module imports shrink the download (refactor)",n:"68",o:"Art",a:"",g:"ne",s:"ready"},
-  {t:"Move sim tests off the retired captain unit",n:"77",o:"Sim",a:"#31",g:"ci",s:"blocked"},
-  {t:"Type the sim (remove ts-nocheck)",n:"14",o:"Sim",a:"#4",g:"ne",s:"blocked"}
+  {t:"Move sim tests off the retired captain unit",n:"77",o:"Sim",a:"",g:"ci",s:"ready"},
+  {t:"Type the sim (remove ts-nocheck)",n:"14",o:"Sim",a:"#43",g:"ne",s:"blocked"}
  ],
  eric:[
-  "Play the two previews in <a href=\"#playtests\">Your playtests</a> above: the v1 roster (<a href=\""+GH+"76\">PR #76</a>) and morale (<a href=\""+GH+"79\">PR #79</a>)",
-  "Pick a fix for the guards losing to Archers: A, B or C on <a href=\""+GH+"76\">PR #76</a>",
+  "Critical: play the touch fix on <a href=\""+GH+"84\">PR #84</a> on your iPhone and approve it (one finger should pan again)",
+  "Look at the north star soldiers (merged in <a href=\""+GH+"83\">#83</a>) and say what to keep and change on <a href=\""+GH+"73\">#73</a>; the live page arrives with <a href=\""+GH+"85\">#85</a>",
+  "Pick a fix for the guards losing to Archers: A, B or C (options on <a href=\""+GH+"76\">PR #76</a>, issue <a href=\""+GH+"40\">#40</a>)",
   "Add the GitHub token to the Worker in Cloudflare so surveys file issues (steps in <a href=\""+GH+"51\">PR #51</a>)",
   "Pick a succession option: A, B or C",
   "Pick a rebrand option on <a href=\""+GH+"23\">#23</a> (pitch in lore/pitches/)"
@@ -268,12 +269,12 @@ document.getElementById("pace").textContent=`Pace: at most 2 playtest PRs open a
 document.getElementById("eric").innerHTML=S.eric.map(e=>`<li>${e}</li>`).join("");
 const PV=n=>`https://pr-${n}-rome.ejverslu.workers.dev`,PR=n=>`https://github.com/versluys/rome/pull/${n}`;
 document.getElementById("ptnote").textContent=`${S.playtests.length} ready to play now. Each preview runs in a desktop browser or on an iPhone in landscape.`;
-document.getElementById("pt").innerHTML=S.playtests.map(p=>`<article class="pc ready"><span class="pill r">Ready to play</span><h3>${esc(p.t)}</h3>
+document.getElementById("pt").innerHTML=S.playtests.map(p=>`<article class="pc ready"><span class="pill r">${p.url?"Merged, look":"Ready to play"}</span><h3>${esc(p.t)}</h3>
 <div class="k">What changed</div><ul>${p.changed.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
 <div class="k">Watch for</div><ul>${p.watch.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
 <div class="k">Your call</div><p>${esc(p.ask)}</p>
 <p class="note">${refs(p.note)}</p>
-<div class="acts"><a class="btn play" href="${PV(p.pr)}">Play preview</a><a class="btn pr" href="${PR(p.pr)}">PR #${esc(p.pr)}</a><a class="btn pr" href="${GH}${esc(p.issue)}">Issue #${esc(p.issue)}</a></div></article>`).join("");
+<div class="acts"><a class="btn play" href="${p.url||PV(p.pr)}">${p.url?"Open page":"Play preview"}</a><a class="btn pr" href="${PR(p.pr)}">PR #${esc(p.pr)}</a><a class="btn pr" href="${GH}${esc(p.issue)}">Issue #${esc(p.issue)}</a></div></article>`).join("");
 document.getElementById("ptq").innerHTML=S.queued.map(q=>`<li>${esc(q[0])} ${link(q[1])} <span class="note">(${esc(q[2])})</span></li>`).join("");
 document.getElementById("done").innerHTML=S.done.map(d=>`<li>${esc(d[0])} ${refs(d[1])}</li>`).join("");
 document.getElementById("phases").innerHTML=S.phases.slice(1).map(p=>`<div class="ph"><div class="num">${esc(p.i)}</div><h3>${esc(p.t)}</h3><p>${esc(p.p)}</p>${p.b.length?`<ul>${p.b.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}</div>`).join("");
