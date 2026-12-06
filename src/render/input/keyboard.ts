@@ -2,8 +2,9 @@
 // hints on the order buttons all read this table, so they cannot disagree.
 //
 // The keyboard works the same in both profiles: a keyboard plugged into an iPad gets the same keys
-// as a desktop. Keys never fire while a text field has focus (the survey), and browser shortcuts
-// with Ctrl, Cmd or Alt pass through unless a row below claims them.
+// as a desktop. Keys never fire while a text field has focus or the playtest briefing or survey is
+// open. Orders and selection keys wait until the battle has begun. Browser shortcuts with Ctrl, Cmd
+// or Alt pass through unless a row below claims them.
 import type { BattleActions } from './actions';
 import type { Selection } from '../selection';
 
@@ -17,16 +18,26 @@ export interface Hotkey {
   /** Buttons that do the same thing. */ readonly buttons?: readonly string[];
   /** Does this keydown belong to the row? k is e.key, lower-cased if it is one character. */ readonly match?: (k: string, e: KeyboardEvent) => boolean;
   readonly run?: (c: KeyContext, e: KeyboardEvent) => void;
+  /** Held down rather than pressed: the camera keys, read every frame. */ readonly held?: boolean;
+  /** Repeats while held (zoom keys). */ readonly repeat?: boolean;
 }
 
 export interface KeyContext {
   readonly act: BattleActions; readonly sel: Selection;
-  toggleHelp(): void; closeHelp(): void;
+  /** The battle has begun and the start screen is closed: orders and selection keys work. */ live(): boolean;
+  /** The playtest briefing or survey is open: no hotkeys at all. */ blocked(): boolean;
+  helpOpen(): boolean; toggleHelp(): void; closeHelp(): void;
+  /** The formation preset menu is open. */ formationOpen(): boolean;
+  /** Apply the n-th formation preset (1 based) from the menu. */ preset(n: number): void;
 }
 
 const plain = (e: KeyboardEvent): boolean => !e.ctrlKey && !e.metaKey && !e.altKey;
 const key = (...ks: string[]) => (k: string, e: KeyboardEvent): boolean => plain(e) && ks.includes(k);
-const digit = (e: KeyboardEvent): number => { const m = /^(?:Digit|Numpad)([1-9])$/.exec(e.code); return m ? Number(m[1]) : 0; };
+/** The digit 1 to 9 a key stands for, from its physical key, so Shift and keyboard layout do not matter; 0 if none. */
+export const digit = (e: Pick<KeyboardEvent, 'code'>): number => { const m = /^(?:Digit|Numpad)([1-9])$/.exec(e.code); return m ? Number(m[1]) : 0; };
+
+/** Sections whose keys wait until the battle has begun. */
+const LIVE_ONLY: readonly HotkeySection[] = ['Orders', 'Selection'];
 
 export const HOTKEYS: readonly Hotkey[] = [
   // Orders to the selected units
@@ -42,20 +53,27 @@ export const HOTKEYS: readonly Hotkey[] = [
   { section: 'Orders', keys: '[', does: 'Deeper: more ranks', buttons: ['oDeep'], match: key('['), run: c => c.act.deeper() },
   { section: 'Orders', keys: ',', does: 'Turn left 45 degrees', buttons: ['oTL'], match: key(',', '<'), run: c => c.act.turnLeft() },
   { section: 'Orders', keys: '.', does: 'Turn right 45 degrees', buttons: ['oTR'], match: key('.', '>'), run: c => c.act.turnRight() },
-  { section: 'Orders', keys: 'B', does: 'Formation presets for two or more units', buttons: ['oForm'], match: key('b'), run: c => c.act.toggleFormationMenu() },
+  { section: 'Orders', keys: 'B', does: 'Formation presets for two or more units', buttons: ['oForm'], match: key('b'), run: c => { if (c.sel.ready().length >= 2 || c.formationOpen()) c.act.toggleFormationMenu(); } },
+  { section: 'Orders', keys: '1, 2, 3', does: 'With the formation menu open: battle line, double line, missiles forward',
+    match: (_k, e) => plain(e) && !e.shiftKey && digit(e) >= 1 && digit(e) <= 3 && formationMenuOpen(), run: (c, e) => c.preset(digit(e)) },
   { section: 'Orders', keys: 'G', does: 'Group or ungroup the selected units', buttons: ['oGroup'], match: key('g'), run: c => { if (c.sel.ready().length) c.act.toggleGroup(); } },
   // Selection
   { section: 'Selection', keys: 'Ctrl+A', tag: 'Ctrl A', does: 'Select the whole army', buttons: ['oAll'], match: (k, e) => (e.ctrlKey || e.metaKey) && !e.altKey && k === 'a', run: c => c.act.selectAll() },
-  { section: 'Selection', keys: 'Esc', does: 'Clear the selection, close menus and maps', buttons: ['oNone'], match: k => k === 'Escape',
-    run: c => { c.act.selectNone(); c.act.closeFullMap(); c.act.closeFormationMenu(); c.closeHelp(); } },
-  { section: 'Selection', keys: 'Tab / Shift+Tab', does: 'Next or previous unit', match: (k, e) => k === 'Tab' && !e.ctrlKey && !e.metaKey && !e.altKey, run: (c, e) => c.act.cycleUnit(e.shiftKey ? -1 : 1) },
+  { section: 'Selection', keys: 'Esc', does: 'Close this list, the menus and the map, or clear the selection', buttons: ['oNone'], match: k => k === 'Escape',
+    run: c => {
+      if (c.helpOpen()) { c.closeHelp(); return; }
+      if (c.formationOpen()) { c.act.closeFormationMenu(); return; }
+      c.act.closeFullMap(); c.act.selectNone();
+    } },
+  { section: 'Selection', keys: 'Tab / Shift+Tab', does: 'Next or previous unit', match: (k, e) => k === 'Tab' && plain(e), run: (c, e) => c.act.cycleUnit(e.shiftKey ? -1 : 1) },
   { section: 'Selection', keys: '1 to 9', does: 'Select a saved group; press twice to fly there', match: (_k, e) => plain(e) && !e.shiftKey && digit(e) > 0, run: (c, e) => c.act.recallGroup(digit(e)) },
-  { section: 'Selection', keys: 'Ctrl or Shift + 1 to 9', does: 'Save the selection as a group', match: (_k, e) => (e.ctrlKey || e.metaKey || e.shiftKey) && !e.altKey && digit(e) > 0, run: (c, e) => c.act.saveGroup(digit(e)) },
+  { section: 'Selection', keys: 'Shift+1 to 9', does: 'Save the selection as group 1 to 9 (Ctrl works too where the browser allows it)',
+    match: (_k, e) => (e.ctrlKey || e.metaKey || e.shiftKey) && !e.altKey && digit(e) > 0, run: (c, e) => c.act.saveGroup(digit(e)) },
   // Camera
-  { section: 'Camera', keys: 'W A S D or arrows', does: 'Pan' },
-  { section: 'Camera', keys: 'Q / E', does: 'Rotate' },
-  { section: 'Camera', keys: 'Page Up / Page Down', does: 'Zoom in or out', match: key('PageUp', 'PageDown'), run: (c, e) => c.act.zoom(1, e.key === 'PageUp' ? 1.25 : 0.8) },
-  { section: 'Camera', keys: 'F', does: 'Fly to the selected units', buttons: ['oFocus'], match: key('f'), run: c => { if (c.sel.size) c.act.focus(c.sel.all()); } },
+  { section: 'Camera', keys: 'W A S D or arrows', does: 'Move the map', held: true },
+  { section: 'Camera', keys: 'Q / E', does: 'Rotate the view', held: true },
+  { section: 'Camera', keys: 'Page Up / Page Down', does: 'Zoom in or out', repeat: true, match: key('PageUp', 'PageDown'), run: (c, e) => c.act.zoom(1, e.key === 'PageUp' ? 1.25 : 0.8) },
+  { section: 'Camera', keys: 'F', does: 'Fly to the selected units', buttons: ['oFocus'], match: key('f'), run: c => { if (c.sel.size) c.act.focusSelection(); } },
   { section: 'Camera', keys: 'Home', does: 'Back to the starting view', match: key('Home'), run: c => c.act.resetCamera() },
   { section: 'Camera', keys: 'M', does: 'Full battlefield map', buttons: ['mmBig'], match: key('m'), run: c => c.act.toggleFullMap() },
   // Battle
@@ -65,12 +83,19 @@ export const HOTKEYS: readonly Hotkey[] = [
   { section: 'Battle', keys: '? or F1', does: 'This list of controls', buttons: ['bKeys'], match: k => k === '?' || k === 'F1', run: c => c.toggleHelp() },
 ];
 
+function formationMenuOpen(): boolean { if (typeof document === 'undefined') return false; const m = document.getElementById('fmenu'); return !!m && !m.classList.contains('hide'); }
+
+/** The first row that claims this keydown, or undefined. */
+export function hotkeyFor(k: string, e: KeyboardEvent): Hotkey | undefined {
+  return HOTKEYS.find(h => h.match && h.run && h.match(k, e));
+}
+
 /** Camera keys held down, read every frame. */
 const HELD = ['w', 'a', 's', 'd', 'q', 'e', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'];
 
 function typing(t: EventTarget | null): boolean {
   const el = t as HTMLElement | null;
-  return !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
+  return !!el && !!el.tagName && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
 }
 
 /** Add each row's key to its buttons' titles, and a data-key the desktop CSS prints on the button. */
@@ -82,6 +107,7 @@ export function labelButtons(): void {
     b.title = (base || h.does) + ' (' + h.keys + ')';
     b.dataset.key = h.tag ?? h.keys;
   }
+  document.querySelectorAll<HTMLElement>('[data-pre]').forEach((b, i) => { b.dataset.key = String(i + 1); b.title = `Press ${i + 1} while this menu is open`; });
 }
 
 export interface Keyboard { frame(dt: number): void }
@@ -89,17 +115,22 @@ export interface Keyboard { frame(dt: number): void }
 export function installKeyboard(c: KeyContext): Keyboard {
   const held = new Set<string>();
   window.addEventListener('keydown', e => {
-    if (typing(e.target)) return;
+    if (typing(e.target) || c.blocked()) return;
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-    if (plain(e) && HELD.includes(k.toLowerCase())) held.add(k.toLowerCase());
-    for (const h of HOTKEYS) {
-      if (!h.match || !h.run || !h.match(k, e)) continue;
-      e.preventDefault();
-      if (!e.repeat || k === 'PageUp' || k === 'PageDown') h.run(c, e);
-      return;
-    }
+    // The controls list is open: only its own keys work.
+    if (c.helpOpen() && k !== 'Escape' && k !== '?' && k !== 'F1') return;
+    if (plain(e) && HELD.includes(k.toLowerCase())) { held.add(k.toLowerCase()); e.preventDefault(); return; }
+    const h = hotkeyFor(k, e);
+    if (!h || !h.run) return;
+    e.preventDefault();
+    if (LIVE_ONLY.includes(h.section) && !c.live() && k !== 'Escape') return;
+    if (!e.repeat || h.repeat) h.run(c, e);
   });
-  window.addEventListener('keyup', e => { held.delete(e.key.toLowerCase()); });
+  // A focused button would also click on Space's keyup; Space is the pause key here.
+  window.addEventListener('keyup', e => {
+    held.delete(e.key.toLowerCase());
+    if (e.key === ' ' && !typing(e.target) && !c.blocked()) e.preventDefault();
+  });
   window.addEventListener('blur', () => held.clear());
   return {
     frame(dt) {

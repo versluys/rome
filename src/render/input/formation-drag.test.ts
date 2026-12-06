@@ -13,11 +13,12 @@ describe('right-drag deployment layout', () => {
     expect(lineFacing(0, 10, 0, -10, 1, 0)).toBeCloseTo(Math.PI / 2);
   });
 
-  it('sizes a single unit to the line', () => {
+  it('sizes a single unit to the line, front rank on the line', () => {
     const [p] = layoutLine([unit(0, 120, 0)], -15, 0, 15, 0, 0);
     expect(p!.files).toBe(30);
-    expect(p!.x).toBeCloseTo(0); expect(p!.z).toBeCloseTo(0);
     expect(p!.depth).toBe(4);
+    // Facing north (+z): four ranks 1 m apart, so the centre is 1.5 m behind the front rank.
+    expect(p!.x).toBeCloseTo(0); expect(p!.z).toBeCloseTo(-1.5);
   });
 
   it('keeps files between 4 and the unit size', () => {

@@ -43,12 +43,14 @@ export function lineFacing(ax: number, az: number, bx: number, bz: number, camFx
 /**
  * Spread units along the line from a to b, all facing `face`. Each unit gets a share of the line
  * in proportion to its natural width (men times spacing), units keep their left-to-right order,
- * and DEPLOY_GAP metres are left between neighbours.
+ * and DEPLOY_GAP metres are left between neighbours. The line is where the front rank stands:
+ * the sim places a unit by its centre, so each placement sits half a block behind the line.
  */
 export function layoutLine(units: readonly DeployUnit[], ax: number, az: number, bx: number, bz: number, face: number): Placement[] {
   if (!units.length) return [];
   const L = Math.hypot(bx - ax, bz - az);
   const rx = Math.cos(face), rz = -Math.sin(face); // the right hand of a unit facing `face`
+  const fx = Math.sin(face), fz = Math.cos(face); // its forward direction
   // Walk the line from the left end to the right end, as seen facing forward.
   let sx = ax, sz = az, ex = bx, ez = bz;
   if ((bx - ax) * rx + (bz - az) * rz < 0) { sx = bx; sz = bz; ex = ax; ez = az; }
@@ -63,8 +65,8 @@ export function layoutLine(units: readonly DeployUnit[], ax: number, az: number,
     const files = Math.max(4, Math.min(Math.max(4, u.n), Math.round(share / u.sp)));
     const front = Math.min(files, Math.max(1, u.n));
     const width = front * u.sp, depth = Math.ceil(Math.max(1, u.n) / front) * u.rk;
-    const c = at + share / 2;
-    out.push({ id: u.id, x: sx + dx * c, z: sz + dz * c, face, files, width, depth });
+    const c = at + share / 2, back = (depth - u.rk) / 2;
+    out.push({ id: u.id, x: sx + dx * c - fx * back, z: sz + dz * c - fz * back, face, files, width, depth });
     at += share + DEPLOY_GAP;
   });
   return out;

@@ -102,25 +102,30 @@ export function createActions(d: ActionDeps): BattleActions {
     selectNone() { sel.clear(); refresh(); },
     inspect(u) { hud.toast(`${u.name}: ${u.n} men, ${u.mlabel}`); },
 
-    move(x, z, run) { SIM.orderMove(ready(), x, z, run); marker.show(x, z, false); },
-    attack(target) { SIM.orderAttack(ready(), target); marker.show(target.mx, target.mz, true); hud.toast(`Attack ${target.name}`); },
-    halt() { SIM.orderHalt(ready()); },
-    toggleRun() { const us = ready(); SIM.setRun(us, !us.every(u => u.runToggle)); refresh(); },
-    toggleGuard() { const us = ready(); SIM.setGuard(us, !us.every(u => u.guard)); refresh(); },
-    toggleLoose() { const us = ready().filter(u => u.T.cls !== 'cap'); SIM.setLoose(us, !us.every(u => u.loose && u.form === 'normal')); refresh(); },
-    toggleTestudo() { const us = ready().filter(u => u.T.special === 'testudo'); SIM.setSpecial(us, !us.every(u => u.form === 'testudo')); refresh(); },
-    toggleShieldWall() { const us = ready().filter(u => u.T.special === 'wall'); SIM.setSpecial(us, !us.every(u => u.form === 'wall')); refresh(); },
-    toggleFireAtWill() { const us = ready().filter(u => u.T.mis); SIM.setFire(us, !us.every(u => u.fireAtWill)); refresh(); },
-    toggleSkirmish() { const us = ready().filter(u => u.T.mis); SIM.setSkirm(us, !us.every(u => u.skirmish)); refresh(); },
-    wider() { SIM.setWidth(ready(), 4); },
-    deeper() { SIM.setWidth(ready(), -4); },
-    turnLeft() { SIM.turnUnits(ready(), -Math.PI / 4); },
-    turnRight() { SIM.turnUnits(ready(), Math.PI / 4); },
+    move(x, z, run) { const us = ready(); if (!us.length) return; SIM.orderMove(us, x, z, run); marker.show(x, z, false); },
+    attack(target) { const us = ready(); if (!us.length) return; SIM.orderAttack(us, target); marker.show(target.mx, target.mz, true); hud.toast(`Attack ${target.name}`); },
+    halt() { const us = ready(); if (us.length) SIM.orderHalt(us); },
+    toggleRun() { const us = ready(); if (!us.length) return; SIM.setRun(us, !us.every(u => u.runToggle)); refresh(); },
+    toggleGuard() { const us = ready(); if (!us.length) return; SIM.setGuard(us, !us.every(u => u.guard)); refresh(); },
+    toggleLoose() { const us = ready().filter(u => u.T.cls !== 'cap'); if (!us.length) return; SIM.setLoose(us, !us.every(u => u.loose && u.form === 'normal')); refresh(); },
+    toggleTestudo() { const us = ready().filter(u => u.T.special === 'testudo'); if (!us.length) return; SIM.setSpecial(us, !us.every(u => u.form === 'testudo')); refresh(); },
+    toggleShieldWall() { const us = ready().filter(u => u.T.special === 'wall'); if (!us.length) return; SIM.setSpecial(us, !us.every(u => u.form === 'wall')); refresh(); },
+    toggleFireAtWill() { const us = ready().filter(u => u.T.mis); if (!us.length) return; SIM.setFire(us, !us.every(u => u.fireAtWill)); refresh(); },
+    toggleSkirmish() { const us = ready().filter(u => u.T.mis); if (!us.length) return; SIM.setSkirm(us, !us.every(u => u.skirmish)); refresh(); },
+    wider() { const us = ready(); if (us.length) SIM.setWidth(us, 4); },
+    deeper() { const us = ready(); if (us.length) SIM.setWidth(us, -4); },
+    turnLeft() { const us = ready(); if (us.length) SIM.turnUnits(us, -Math.PI / 4); },
+    turnRight() { const us = ready(); if (us.length) SIM.turnUnits(us, Math.PI / 4); },
     toggleFormationMenu() { hud.toggleFormationMenu(); },
     closeFormationMenu() { hud.closeFormationMenu(); },
-    applyFormation(kind, label) { SIM.applyPreset(ready(), kind); hud.closeFormationMenu(); hud.toast(label); },
-    toggleGroup() { const g = SIM.setGroup(ready()); hud.toast(g ? 'Grouped: they now move together' : 'Ungrouped'); refresh(); hud.update(); },
-    rally() { SIM.captainRally(0); hud.refreshRally(); },
+    applyFormation(kind, label) { const us = ready(); if (us.length) SIM.applyPreset(us, kind); hud.closeFormationMenu(); hud.toast(label); },
+    toggleGroup() { const us = ready(); if (!us.length) return; const g = SIM.setGroup(us); hud.toast(g ? 'Grouped: they now move together' : 'Ungrouped'); refresh(); hud.update(); },
+    rally() {
+      // The same conditions under which the Rally button is enabled, so a hotkey never logs an order that cannot act.
+      const S = session.S, cu = S.captain[0];
+      if (!cu || cu.state !== 'ready' || S.capDead[0] || S.rallyCd[0] > 0) return;
+      SIM.captainRally(0); hud.refreshRally();
+    },
     toggleAuto() { const S = session.S; SIM.setAI(0, !S.aiSides[0]); refresh(); hud.toast(session.S.aiSides[0] ? 'The AI now commands your army' : 'You have command'); },
     toggleSpecial() {
       const us = ready();
