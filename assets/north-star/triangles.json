@@ -1,0 +1,148 @@
+{
+  "desktop-both": {
+    "heroes": [
+      {
+        "tris": 297068,
+        "verts": 186655
+      },
+      {
+        "tris": 257058,
+        "verts": 145703
+      }
+    ],
+    "old": 532,
+    "lod": "hero"
+  },
+  "desktop-republic": {
+    "heroes": [
+      {
+        "tris": 297068,
+        "verts": 186655
+      }
+    ],
+    "old": 532,
+    "lod": "hero"
+  },
+  "desktop-clans": {
+    "heroes": [
+      {
+        "tris": 257058,
+        "verts": 145703
+      }
+    ],
+    "old": 532,
+    "lod": "hero"
+  },
+  "desktop-back": {
+    "heroes": [
+      {
+        "tris": 297068,
+        "verts": 186655
+      },
+      {
+        "tris": 257058,
+        "verts": 145703
+      }
+    ],
+    "old": 532,
+    "lod": "hero"
+  },
+  "desktop-face-republic": {
+    "heroes": [
+      {
+        "tris": 297068,
+        "verts": 186655
+      }
+    ],
+    "old": 532,
+    "lod": "hero"
+  },
+  "desktop-face-clans": {
+    "heroes": [
+      {
+        "tris": 257058,
+        "verts": 145703
+      }
+    ],
+    "old": 532,
+    "lod": "hero"
+  },
+  "desktop-kit-republic": {
+    "heroes": [
+      {
+        "tris": 297068,
+        "verts": 186655
+      }
+    ],
+    "old": 532,
+    "lod": "hero"
+  },
+  "desktop-kit-clans": {
+    "heroes": [
+      {
+        "tris": 257058,
+        "verts": 145703
+      }
+    ],
+    "old": 532,
+    "lod": "hero"
+  },
+  "desktop-wire": {
+    "heroes": [
+      {
+        "tris": 297068,
+        "verts": 186655
+      },
+      {
+        "tris": 257058,
+        "verts": 145703
+      }
+    ],
+    "old": 532,
+    "lod": "hero"
+  },
+  "desktop-lods": {
+    "heroes": [
+      {
+        "tris": 20614,
+        "verts": 14150
+      }
+    ],
+    "old": 532,
+    "lod": "near"
+  },
+  "phone-both": {
+    "heroes": [
+      {
+        "tris": 297068,
+        "verts": 186655
+      },
+      {
+        "tris": 257058,
+        "verts": 145703
+      }
+    ],
+    "old": 532,
+    "lod": "hero"
+  },
+  "phone-republic": {
+    "heroes": [
+      {
+        "tris": 297068,
+        "verts": 186655
+      }
+    ],
+    "old": 532,
+    "lod": "hero"
+  },
+  "phone-clans": {
+    "heroes": [
+      {
+        "tris": 257058,
+        "verts": 145703
+      }
+    ],
+    "old": 532,
+    "lod": "hero"
+  }
+}
