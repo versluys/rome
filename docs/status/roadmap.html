@@ -48,8 +48,8 @@ a{color:var(--bay)}
 <div class="wrap">
  <div class="head">
   <div>
-   <h1>Phase 1: 18 of 31 items done. Melee ranks and the new unit looks are waiting on Eric.</h1>
-   <p class="lede">The battle engine, the agent workflow and the approved roster are in place. What's left is making battles feel right. Every one of those changes needs Eric's iPhone playtest. Each preview now opens with a briefing card on what to watch and ends with a short survey that files his answers on GitHub.</p>
+   <h1>Phase 1: 26 of 44 items done. The v1 roster and the new morale rules are ready for Eric to play.</h1>
+   <p class="lede">Formed melee, line cavalry, the new unit looks and the typed battle view are merged. The approved roster is built and battles now come out near 50/50. What's left is making battles feel right, and each of those changes needs Eric's playtest on desktop or iPhone. His playtests, with links, are just below.</p>
    <p class="stamp" id="stamp"></p>
   </div>
   <div class="figs" id="figs"></div>
@@ -57,6 +57,34 @@ a{color:var(--bay)}
  <div class="fig" id="road" role="img" aria-label="The road of five phases with Phase 1 in progress"><svg id="roadsvg"></svg></div>
 </div>
 </header>
+
+<style>
+.pt{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22em),1fr));gap:16px}
+.pc{border:1px solid var(--line);border-radius:12px;padding:16px 18px;background:var(--bg);display:flex;flex-direction:column;gap:8px}
+.pc.ready{border:2px solid var(--terra)}
+.pc h3{margin:0;font-size:19px;line-height:1.25}
+.pc .k{font-size:13px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.04em;margin-top:4px}
+.pc ul{margin:0;padding-left:18px;font-size:15px}
+.pc p{margin:0;font-size:15px}
+.pc .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:auto;padding-top:8px}
+.btn{display:inline-block;padding:9px 16px;border-radius:8px;font-weight:700;text-decoration:none;min-height:44px;line-height:26px}
+.btn.play{background:var(--terra);color:var(--bg)}
+.btn.pr{border:1px solid var(--bay);color:var(--bay)}
+.pill{font-size:13px;padding:1px 9px;border-radius:99px;border:1px solid currentColor;align-self:flex-start}
+.pill.r{color:var(--terra);font-weight:700}.pill.q{color:var(--mute)}
+.ptq{margin-top:22px}
+.ptq h3{font-size:17px;margin:0 0 8px}
+.ptq ul{margin:0;padding-left:18px}
+.ptq li{margin-bottom:6px}
+</style>
+<section class="band" id="playtests">
+<div class="wrap">
+ <h2>Your playtests</h2>
+ <p class="note" id="ptnote"></p>
+ <div class="pt" id="pt"></div>
+ <div class="ptq"><h3>Coming next (no preview yet)</h3><ul id="ptq"></ul></div>
+</div>
+</section>
 
 <style>
 .p1{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:32px}
@@ -131,8 +159,30 @@ td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
 {
 const GH="https://github.com/versluys/rome/issues/";
 const S={
- asOf:"Dec 5, 2026, 11:45 am PT",
- goal:"Done means: two armies built from Eric's approved roster (six units per faction, with line cavalry and a general with his guard) fight on 3D terrain on an iPhone, with morale, routs, losses and a victory screen. Balance sits near 50/50 within the margin of error, and Eric says the battle feels close to Rome: Total War 1.",
+ asOf:"Dec 6, 2026, 7:30 am PT",
+ playtests:[
+  {t:"The v1 roster in a real battle",pr:"76",issue:"31",
+   changed:["Both armies field Eric's approved six units each: River Marines, Torcbearers, Citizen Horse, Clan Riders and the two general's guards join the line","Battles now come out near even: River Republic 46%, Highland Clans 52% (was 76 to 24)","First preview where line cavalry fights in a full battle"],
+   watch:["Do the six units on each side play differently from each other?","Cavalry charges: do Citizen Horse and Clan Riders hit, bog down and pursue the way you expect?"],
+   note:"River Marines, Torcbearers and both guards still borrow older meshes until #32. No briefing card in the preview yet.",
+   ask:"Pick a fix for the guards losing to Archers (A, B or C, in the PR), and say whether the captain at 4 hit points is tough enough."},
+  {t:"Morale holds, then collapses",pr:"79",issue:"4",
+   changed:["A veteran unit holds about 73 s in an even melee, then goes from Wavering to Routing in 2 to 4 s","A shaken unit next to a rout tends to break with it; steady neighbours hold","A unit losing a frontal melee steps back as a whole line, still facing the enemy"],
+   watch:["A unit's label stays Steady for about a minute, then breaks suddenly","The losing line gives ground a few metres before it breaks"],
+   note:"Battles are shorter: median 4:04 (was 7:34). Exactly 1 minute would push battles under the 4 minute floor, so the hold is 73 s. No briefing card in the preview yet.",
+   ask:"Does the collapse feel sudden enough, and is the step back visible on your screen?"}
+ ],
+ queued:[
+  ["Art north star: a high-detail hero soldier preview page","73","In progress now"],
+  ["Meshes for the new units, on top of the roster","32","Partly built, paused"],
+  ["Desktop controls: mouse, wheel and hotkeys","62","Partly built, paused"],
+  ["Post-battle replay from the end screen","71","Partly built, paused"],
+  ["Larger, taller banners","72","Partly built, paused"],
+  ["Captain succession with named officers: \"General Marin is dead\", \"Captain Fremont takes command\"","43","After #79"],
+  ["Formations lose shape by discipline","70","After #79"],
+  ["Art style toggle in the battle view","20","Ready to start"]
+ ],
+ goal:"Done means: two armies built from Eric's approved roster (six units per faction, with line cavalry and a general with his guard) fight on 3D terrain in a desktop browser and on an iPhone, with morale, routs, losses and a victory screen. Balance sits near 50/50 within the margin of error, and Eric says the battle feels close to Rome: Total War 1.",
  done:[
   ["Walking skeleton, determinism gate, deploy on merge","#1"],
   ["Sandbox ported to TypeScript: melee, missiles, morale, routs, rally, formations, touch camera, minimap","#7"],
@@ -151,27 +201,40 @@ const S={
   ["Line cavalry drawn, with minimap and card icons","#39"],
   ["Matchup flags only outside the margin of error","#53"],
   ["Playtest survey: briefing card, after-battle survey, server route","#54"],
-  ["River facts sourced: 5 confirmed, 2 corrected","#49"]
+  ["River facts sourced: 5 confirmed, 2 corrected","#49"],
+  ["Melee holds ranks: lines fight along a front","#55"],
+  ["Silhouettes for River Marines, Torcbearers, Citizen Horse, Clan Riders","#52"],
+  ["Line cavalry rules: charge, braced fronts, bogging down, pursuit, battle AI","#65"],
+  ["Battle view split into typed modules; first refactor PR","#69"],
+  ["Desktop first, phone supported (Eric, Dec 5)","#60"],
+  ["Low-res game map page: rivers, ranges, passes, cities","#58"],
+  ["QA screenshots at desktop size beside the phone","#66"],
+  ["QA screenshots identical run to run, with a compare mode for refactors","#75"]
  ],
  open:[
-  {t:"Melee holds ranks (PR #55)",n:"3",o:"Sim",a:"",g:"ne",s:"review"},
-  {t:"Silhouettes for the four new units (PR #52)",n:"33",o:"Art",a:"",g:"ne",s:"review"},
-  {t:"Cavalry rules and battle AI",n:"18",o:"Sim",a:"#3",g:"ne",s:"blocked"},
-  {t:"Morale holds about a minute, then collapses; losing line gives ground",n:"4",o:"Sim",a:"#3",g:"ne",s:"blocked"},
-  {t:"Captain succession: a weaker officer takes the banner",n:"43",o:"Sim",a:"#3",g:"ne",s:"blocked"},
+  {t:"Build approved roster into the game data (PR #76)",n:"31",o:"Designer",a:"",g:"ne",s:"review"},
+  {t:"Morale holds, then collapses; losing line gives ground (PR #79)",n:"4",o:"Sim",a:"",g:"ne",s:"review"},
+  {t:"Chief's Hearth Riders lose to archers: pick A, B or C on PR #76",n:"40",o:"Designer",a:"#31",g:"ne",s:"eric"},
+  {t:"Art north star: high-detail hero soldier",n:"73",o:"Art",a:"",g:"ne",s:"work"},
+  {t:"Meshes for the new units and both guards",n:"32",o:"Render",a:"#31",g:"ne",s:"blocked"},
+  {t:"Captain succession with named officers",n:"43",o:"Sim",a:"#4",g:"ne",s:"blocked"},
   {t:"Show the captain hand-off on screen",n:"44",o:"Render",a:"#43",g:"ne",s:"blocked"},
-  {t:"Build approved roster into the game data",n:"31",o:"Designer",a:"#18",g:"ne",s:"blocked"},
-  {t:"Meshes for the four new units",n:"32",o:"Render",a:"#31, #33",g:"ne",s:"blocked"},
-  {t:"Chief's Hearth Riders stats lose to archers under the new reach rule",n:"40",o:"Designer",a:"#31",g:"ne",s:"blocked"},
+  {t:"Formations lose shape by discipline",n:"70",o:"Sim",a:"#4",g:"ne",s:"blocked"},
+  {t:"Counters to recheck under the new morale rules",n:"78",o:"Designer",a:"#4, #31",g:"ne",s:"blocked"},
   {t:"Factions near 50/50",n:"13",o:"Designer",a:"#31, #4",g:"ne",s:"blocked"},
+  {t:"Desktop controls: mouse, wheel and hotkeys",n:"62",o:"Render",a:"",g:"ne",s:"ready"},
+  {t:"Post-battle replay from the end screen",n:"71",o:"Render",a:"",g:"ne",s:"ready"},
+  {t:"Clock shows 0:59 at 60 s",n:"74",o:"Render",a:"",g:"ne",s:"ready"},
+  {t:"Larger, taller banners",n:"72",o:"Art",a:"",g:"ne",s:"ready"},
   {t:"Art style toggle in the battle view",n:"20",o:"Render",a:"",g:"ne",s:"ready"},
-  {t:"Type the sim (remove ts-nocheck)",n:"14",o:"Sim",a:"#4",g:"ne",s:"blocked"},
-  {t:"Split and type the battle view",n:"5",o:"Render",a:"",g:"ne",s:"ready"}
+  {t:"Style module imports shrink the download (refactor)",n:"68",o:"Art",a:"",g:"ne",s:"ready"},
+  {t:"Move sim tests off the retired captain unit",n:"77",o:"Sim",a:"#31",g:"ci",s:"blocked"},
+  {t:"Type the sim (remove ts-nocheck)",n:"14",o:"Sim",a:"#4",g:"ne",s:"blocked"}
  ],
  eric:[
-  "Play the preview on <a href=\""+GH+"55\">PR #55</a>: watch a Legion meet a warband head on, then charge a flank. The briefing card and survey in the preview walk you through it",
-  "Look at the screenshots on <a href=\""+GH+"52\">PR #52</a> (new unit looks): horned helmets, dark red Torcbearer shields, dun ponies",
-  "Finish the survey setup: Worker secrets and Cloudflare Access (steps in <a href=\""+GH+"51\">PR #51</a>)",
+  "Play the two previews in <a href=\"#playtests\">Your playtests</a> above: the v1 roster (<a href=\""+GH+"76\">PR #76</a>) and morale (<a href=\""+GH+"79\">PR #79</a>)",
+  "Pick a fix for the guards losing to Archers: A, B or C on <a href=\""+GH+"76\">PR #76</a>",
+  "Add the GitHub token to the Worker in Cloudflare so surveys file issues (steps in <a href=\""+GH+"51\">PR #51</a>)",
   "Pick a succession option: A, B or C",
   "Pick a rebrand option on <a href=\""+GH+"23\">#23</a> (pitch in lore/pitches/)"
  ],
@@ -203,6 +266,15 @@ document.getElementById("open").innerHTML=S.open.map(o=>`<tr><td data-l="Item">$
 const weeks=Math.ceil(ne/4);
 document.getElementById("pace").textContent=`Pace: at most 2 playtest PRs open at once and two Lead cycles a week (Tuesday, Friday) means about 4 playtest merges a week. ${ne} items means at least ${weeks} weeks if every PR passes first time. Each rejection adds half a week.`;
 document.getElementById("eric").innerHTML=S.eric.map(e=>`<li>${e}</li>`).join("");
+const PV=n=>`https://pr-${n}-rome.ejverslu.workers.dev`,PR=n=>`https://github.com/versluys/rome/pull/${n}`;
+document.getElementById("ptnote").textContent=`${S.playtests.length} ready to play now. Each preview runs in a desktop browser or on an iPhone in landscape.`;
+document.getElementById("pt").innerHTML=S.playtests.map(p=>`<article class="pc ready"><span class="pill r">Ready to play</span><h3>${esc(p.t)}</h3>
+<div class="k">What changed</div><ul>${p.changed.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
+<div class="k">Watch for</div><ul>${p.watch.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
+<div class="k">Your call</div><p>${esc(p.ask)}</p>
+<p class="note">${refs(p.note)}</p>
+<div class="acts"><a class="btn play" href="${PV(p.pr)}">Play preview</a><a class="btn pr" href="${PR(p.pr)}">PR #${esc(p.pr)}</a><a class="btn pr" href="${GH}${esc(p.issue)}">Issue #${esc(p.issue)}</a></div></article>`).join("");
+document.getElementById("ptq").innerHTML=S.queued.map(q=>`<li>${esc(q[0])} ${link(q[1])} <span class="note">(${esc(q[2])})</span></li>`).join("");
 document.getElementById("done").innerHTML=S.done.map(d=>`<li>${esc(d[0])} ${refs(d[1])}</li>`).join("");
 document.getElementById("phases").innerHTML=S.phases.slice(1).map(p=>`<div class="ph"><div class="num">${esc(p.i)}</div><h3>${esc(p.t)}</h3><p>${esc(p.p)}</p>${p.b.length?`<ul>${p.b.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}</div>`).join("");
 document.getElementById("parked").innerHTML=S.parked.map(p=>`<li>${esc(p[0])} ${link(p[1])}</li>`).join("");
