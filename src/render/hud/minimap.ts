@@ -1,0 +1,94 @@
+// Minimap and full map: shaded terrain, every soldier as a dot, icons for mounted units, the
+// battlefield edge and the camera's view. Drawing only; taps are handled in src/render/input/.
+import { SIM } from '../../sim';
+import { $, $canvas } from '../dom';
+import type { Selection } from '../selection';
+import type { BattleStateView } from '../sim-view';
+import { HORSE_D, STAR_D } from './icons';
+
+/** Half-width of the area the map shows, metres. */
+const ME = SIM.HALF + 20;
+const toMap = (x: number, z: number, W: number): [number, number] => [(x + ME) / (2 * ME) * W, (ME - z) / (2 * ME) * W];
+
+export class Minimap {
+  private readonly tCache = new Map<number, HTMLCanvasElement>();
+  private foot: [number, number][] | null = null;
+  private glyphs: { cap: Path2D; cav: Path2D } | null = null;
+  private mmT = 0;
+
+  constructor(private readonly state: () => BattleStateView, private readonly sel: Selection, private readonly footprint: () => [number, number][]) {}
+
+  private terrainImg(n: number): HTMLCanvasElement {
+    const hit = this.tCache.get(n); if (hit) return hit;
+    const H = SIM.H, c = document.createElement('canvas'); c.width = c.height = n;
+    const g = c.getContext('2d')!, img = g.createImageData(n, n), d = img.data;
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const x = -ME + (i + 0.5) / n * 2 * ME, z = ME - (j + 0.5) / n * 2 * ME, h = H(x, z);
+      const sh = Math.max(0.62, Math.min(1.35, 1 + ((H(x - 3, z) - H(x + 3, z)) + (H(x, z + 3) - H(x, z - 3))) * 0.09));
+      const o = (j * n + i) * 4;
+      d[o] = (78 + h * 2.2) * sh; d[o + 1] = (112 + h * 3) * sh; d[o + 2] = (58 + h) * sh; d[o + 3] = 255;
+    }
+    g.putImageData(img, 0, 0); this.tCache.set(n, c); return c;
+  }
+
+  draw(cv: HTMLCanvasElement): void {
+    const S = this.state(), dpr = Math.min(window.devicePixelRatio || 1, 2), W = Math.round(cv.clientWidth * dpr);
+    if (!W) return;
+    if (cv.width !== W) { cv.width = W; cv.height = W; }
+    const g = cv.getContext('2d')!;
+    g.drawImage(this.terrainImg(Math.min(512, W)), 0, 0, W, W);
+    const [ex0, ez0] = toMap(-SIM.HALF, SIM.HALF, W), [ex1, ez1] = toMap(SIM.HALF, -SIM.HALF, W);
+    g.strokeStyle = 'rgba(20,16,10,.45)'; g.lineWidth = Math.max(1, W / 200); g.setLineDash([W / 60, W / 80]); g.strokeRect(ex0, ez0, ex1 - ex0, ez1 - ez0); g.setLineDash([]);
+    const k = Math.max(1.2, W / 170);
+    for (const s of S.soldiers) {
+      if (!s.alive) continue;
+      const [px, py] = toMap(s.x, s.z, W);
+      g.fillStyle = this.sel.has(s.u) ? '#ffd970' : s.state === 'rout' ? (s.side ? '#ffc2b8' : '#c9d6ff') : (s.side ? '#ff4a35' : '#4f7dff');
+      g.fillRect(px - k / 2, py - k / 2, k, k);
+    }
+    if (this.foot) {
+      g.beginPath(); this.foot.forEach(([x, z], i) => { const [px, py] = toMap(x, z, W); if (i) g.lineTo(px, py); else g.moveTo(px, py); }); g.closePath();
+      g.fillStyle = 'rgba(255,255,255,.12)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = Math.max(1.2, W / 140); g.stroke();
+    }
+    this.drawGlyphs(g, W);
+  }
+
+  // Mounted units get an icon on the map so the general (star) and line cavalry (horse head) can be
+  // found at a glance: light fill in the side's tint, dark halo, gold when selected.
+  private drawGlyphs(g: CanvasRenderingContext2D, W: number): void {
+    if (!this.glyphs) this.glyphs = { cap: new Path2D(STAR_D), cav: new Path2D(HORSE_D) };
+    const glyphs = this.glyphs, S = this.state();
+    const sc = Math.min(1.1, Math.max(0.6, W / 330)); // about 8 CSS px on the phone minimap, 12 on the full map
+    g.lineJoin = 'round'; g.lineCap = 'round';
+    for (const u of S.units) {
+      const cls = u.T.cls, p = cls === 'cap' || cls === 'cav' ? glyphs[cls] : undefined;
+      if (!p || !SIM.active(u) || u.n <= 0) continue;
+      const [px, py] = toMap(u.mx, u.mz, W), col = this.sel.has(u) ? '#ffd970' : u.side ? '#ffd6ce' : '#dce6ff';
+      g.save(); g.translate(px, py); g.scale(sc, sc); g.translate(-16, -16);
+      g.strokeStyle = 'rgba(20,16,10,.9)'; g.lineWidth = 6; g.stroke(p);
+      g.fillStyle = col; g.fill(p); g.strokeStyle = col; g.lineWidth = 2.2; g.stroke(p);
+      g.restore();
+    }
+  }
+
+  /** World point (x, z) under a client pixel on a map canvas, clamped to the battlefield. */
+  toWorld(cv: HTMLCanvasElement, clientX: number, clientY: number): [number, number] {
+    const r = cv.getBoundingClientRect(), x = -ME + (clientX - r.left) / r.width * 2 * ME, z = ME - (clientY - r.top) / r.height * 2 * ME;
+    return [Math.max(-SIM.HALF, Math.min(SIM.HALF, x)), Math.max(-SIM.HALF, Math.min(SIM.HALF, z))];
+  }
+
+  fullOpen(): boolean { return !$('mmOv').classList.contains('hide'); }
+  openFull(): void { $('mmOv').classList.remove('hide'); this.draw($canvas('mmBigC')); }
+  closeFull(): void { $('mmOv').classList.add('hide'); }
+  toggleFull(): void { $('mmOv').classList.toggle('hide'); }
+
+  /** Keep the minimap just above the bottom bar, whatever its height. */
+  place(): void { $('mm').style.bottom = ($('bottom').offsetHeight + 6) + 'px'; }
+
+  /** Per frame: redraw about eight times a second. */
+  frame(dt: number): void {
+    this.mmT -= dt; if (this.mmT > 0) return; this.mmT = 0.12;
+    this.foot = this.footprint(); this.draw($canvas('mmc'));
+    if (this.fullOpen()) this.draw($canvas('mmBigC'));
+  }
+}

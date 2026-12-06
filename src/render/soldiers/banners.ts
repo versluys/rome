@@ -1,0 +1,90 @@
+// Unit banners: a pole and a billboard flag over each unit, in the side's color with the class icon,
+// gold-edged when selected and pale when routing. The flag is pickable and carries its unit.
+import type { Scene } from '@babylonjs/core/scene';
+import { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder';
+import { CreatePlane } from '@babylonjs/core/Meshes/Builders/planeBuilder';
+import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import { Color3 } from '@babylonjs/core/Maths/math.color';
+import { drawUnitIcon } from '../style';
+import type { UnitView } from '../sim-view';
+
+export interface Banner { readonly u: UnitView; readonly root: TransformNode; readonly flag: Mesh; readonly tex: DynamicTexture; readonly mat: StandardMaterial; key: string }
+/** What a pickable flag carries. */
+export interface BannerMetadata { readonly unit: UnitView }
+
+type Ctx = CanvasRenderingContext2D;
+
+function icon(ctx: Ctx, cls: string, x: number, y: number, s: number): void {
+  if (cls === 'cav') { drawUnitIcon(ctx, cls, x, y, s); return; } // Art's horse head, the same shape as the card and minimap icon
+  ctx.beginPath();
+  if (cls === 'inf') { ctx.moveTo(x - s, y - s); ctx.lineTo(x + s, y + s); ctx.moveTo(x + s, y - s); ctx.lineTo(x - s, y + s); ctx.moveTo(x - s * 0.6, y + s * 0.2); ctx.lineTo(x - s * 0.2, y + s * 0.6); ctx.moveTo(x + s * 0.6, y + s * 0.2); ctx.lineTo(x + s * 0.2, y + s * 0.6); }
+  else if (cls === 'archer') { ctx.arc(x - s * 0.5, y, s * 1.05, -1.2, 1.2); ctx.moveTo(x - s * 0.5 + Math.cos(-1.2) * s * 1.05, y + Math.sin(-1.2) * s * 1.05); ctx.lineTo(x - s * 0.5 + Math.cos(1.2) * s * 1.05, y + Math.sin(1.2) * s * 1.05); ctx.moveTo(x - s * 0.6, y); ctx.lineTo(x + s * 1.1, y); ctx.moveTo(x + s * 0.7, y - s * 0.35); ctx.lineTo(x + s * 1.1, y); ctx.lineTo(x + s * 0.7, y + s * 0.35); }
+  else if (cls === 'cap') { for (let i = 0; i < 10; i++) { const r = i % 2 ? s * 0.45 : s * 1.15, an = -Math.PI / 2 + i * Math.PI / 5; if (i) ctx.lineTo(x + Math.cos(an) * r, y + Math.sin(an) * r); else ctx.moveTo(x + Math.cos(an) * r, y + Math.sin(an) * r); } ctx.closePath(); }
+  else { ctx.moveTo(x - s, y + s); ctx.lineTo(x + s * 0.7, y - s * 0.7); ctx.moveTo(x - s * 0.3, y + s * 1.1); ctx.lineTo(x + s * 1.1, y - s * 0.4); ctx.moveTo(x + s * 0.7, y - s * 0.7); ctx.lineTo(x + s, y - s); ctx.moveTo(x + s * 1.1, y - s * 0.4); ctx.lineTo(x + s * 1.35, y - s * 0.7); }
+  ctx.stroke();
+}
+
+export class Banners {
+  private readonly poleMat: StandardMaterial;
+  private list: Banner[] = [];
+
+  constructor(private readonly scene: Scene, private readonly isSelected: (u: UnitView) => boolean) {
+    this.poleMat = new StandardMaterial('pole', scene); this.poleMat.diffuseColor = new Color3(0.35, 0.25, 0.15);
+  }
+
+  get all(): readonly Banner[] { return this.list; }
+
+  /** Throw away the old banners and make one per unit. */
+  rebuild(units: readonly UnitView[]): void {
+    for (const b of this.list) { b.tex.dispose(); b.mat.dispose(); b.root.dispose(); }
+    this.list = [];
+    for (const u of units) this.list.push(this.make(u));
+  }
+
+  private make(u: UnitView): Banner {
+    const scene = this.scene;
+    const root = new TransformNode('b' + u.id, scene);
+    const pole = CreateCylinder('', { height: 5, diameter: 0.12, tessellation: 6 }, scene);
+    pole.parent = root; pole.position.y = 2.5; pole.material = this.poleMat; pole.isPickable = false;
+    const flag = CreatePlane('', { width: 2.8, height: 2 }, scene);
+    flag.parent = root; flag.position.y = 5.6; flag.billboardMode = Mesh.BILLBOARDMODE_ALL;
+    const tex = new DynamicTexture('', { width: 128, height: 92 }, scene, false); tex.hasAlpha = true;
+    const mat = new StandardMaterial('', scene);
+    mat.diffuseTexture = tex; mat.emissiveColor = Color3.White(); mat.disableLighting = true; mat.backFaceCulling = false; mat.useAlphaFromDiffuseTexture = true; mat.fogEnabled = false;
+    const md: BannerMetadata = { unit: u };
+    flag.material = mat; flag.isPickable = true; flag.metadata = md;
+    const b: Banner = { u, root, flag, tex, mat, key: '' }; this.draw(b); return b;
+  }
+
+  /** Redraw the flag texture only when the unit's state or selection changed. */
+  draw(b: Banner): void {
+    const u = b.u, isSel = this.isSelected(u), key = u.state + (isSel ? 's' : '');
+    if (key === b.key) return; b.key = key;
+    const ctx = b.tex.getContext() as Ctx; ctx.clearRect(0, 0, 128, 92);
+    const routing = u.state === 'routing';
+    ctx.fillStyle = routing ? '#ece6d4' : (u.side === 0 ? '#2d58c8' : '#b52e22');
+    ctx.beginPath(); ctx.moveTo(4, 4); ctx.lineTo(124, 4); ctx.lineTo(124, 70); ctx.lineTo(64, 88); ctx.lineTo(4, 70); ctx.closePath(); ctx.fill();
+    ctx.lineWidth = isSel ? 8 : 3; ctx.strokeStyle = isSel ? '#ffd970' : 'rgba(20,16,10,.8)'; ctx.stroke();
+    ctx.lineWidth = 6; ctx.strokeStyle = routing ? '#6b2a20' : '#f6efdc'; icon(ctx, u.T.cls, 64, 40, 18);
+    b.tex.update();
+  }
+
+  /**
+   * Per frame: place each live unit's banner on its soldier nearest the unit centre, scaled with
+   * camera distance, and hide banners of units that left the field.
+   */
+  frame(H: (x: number, z: number) => number, active: (u: UnitView) => boolean, camRadius: number): void {
+    const bs = Math.max(0.7, Math.min(4, camRadius / 110));
+    for (const b of this.list) {
+      const u = b.u, on = active(u) && u.n > 0;
+      b.root.setEnabled(on); if (!on) continue;
+      let bx = u.mx, bz = u.mz, bd = 1e12;
+      for (const s of u.soldiers) { if (!s.alive) continue; const d = (s.x - u.mx) ** 2 + (s.z - u.mz) ** 2; if (d < bd) { bd = d; bx = s.x; bz = s.z; } }
+      b.root.position.set(bx, H(bx, bz) + 0.5, bz); b.root.scaling.setAll(bs);
+      this.draw(b);
+    }
+  }
+}
