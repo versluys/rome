@@ -8,7 +8,11 @@ import { baseParts, silhouette } from './silhouettes';
 import type { Part, Pose, Rgb, Side, StyleOption } from './types';
 
 /** Class for the unit types the sandbox ships with. New types pass `cls` explicitly. */
-const KNOWN_CLS: Readonly<Record<string, string>> = { heavy: 'inf', warband: 'inf', archer: 'archer', skirm: 'skirm', captain: 'cap', cavalry: 'cav' };
+const KNOWN_CLS: Readonly<Record<string, string>> = {
+  heavy: 'inf', warband: 'inf', archer: 'archer', skirm: 'skirm', captain: 'cap', cavalry: 'cav',
+  // v1 roster keys (docs/units/roster.md)
+  rr_marine: 'inf', hc_torc: 'inf', rr_horse: 'cav', hc_riders: 'cav', rr_legate: 'cap', hc_hearth: 'cap',
+};
 
 export interface SoldierMeshOptions {
   /** 'testudo' gives heavy infantry the shield-roof pose and warbands the shield-wall pose. */
