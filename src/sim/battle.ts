@@ -23,6 +23,26 @@ export function meleeReach(reach: number, targetRad: number): number {
   return reach + Math.max(0, targetRad - FOOT_RAD);
 }
 
+/**
+ * World position of soldier `s`'s formation slot in unit `u`: files run left to right across the
+ * unit's facing, ranks run back from the front, centred on the unit's anchor (cx, cz).
+ */
+export function formationSlot(u, s): [number, number] {
+  const sp = u.T.sp * u.F.sp, rk = u.T.rk * u.F.rk;
+  const lx = (s.file - (u.curFiles - 1) / 2) * sp, lz = -(s.rank - (u.depth - 1) / 2) * rk;
+  const ca = cos(u.a), sa = sin(u.a);
+  return [u.cx + lx * ca + lz * sa, u.cz - lx * sa + lz * ca];
+}
+
+/**
+ * How far (metres) a foot soldier may step out of his slot to fight, and how far beyond his weapon
+ * reach he looks for an enemy to fight. About half the gap to the next file, so the line stays a
+ * line; loose formations get more room (issue #3).
+ */
+export function stepOut(u): number {
+  return Math.max(0.7, u.T.sp * u.F.sp * 0.5) * (u.guard ? 0.7 : 1);
+}
+
 export const SIM = (() => {
   const DT = 1 / 30, G = 9.81, HALF = 320, CELL = 3;
 
@@ -71,6 +91,19 @@ export const SIM = (() => {
     });
     return best;
   }
+  function enemyInReach(s, slack) {
+    // the fighting enemy nearest to the edge of this soldier's weapon reach, if within `slack` of it
+    const R = s.u.T.reach, q = R + slack + 0.6; // 0.6 m covers a rider's larger body
+    let best = null, bd = slack;
+    query(s.x, s.z, q, o => {
+      if (o.side === s.side || !o.alive || o.state === 'rout') return;
+      const dx = o.x - s.x, dz = o.z - s.z, d2 = dx * dx + dz * dz;
+      if (d2 > q * q) return;
+      const gap = Math.sqrt(d2) - meleeReach(R, o.rad);
+      if (gap <= bd) { bd = gap; best = o; }
+    });
+    return best;
+  }
   function nearestOf(u, x, z) {
     let best = null, bd = 1e12;
     for (const o of u.soldiers) { if (!o.alive) continue; const d = sq(o.x - x) + sq(o.z - z); if (d < bd) { bd = d; best = o; } }
@@ -116,15 +149,16 @@ export const SIM = (() => {
       }
     }
     u.curFiles = F;
+    const d0 = u.depth;
     u.depth = 1; for (const s of al) u.depth = Math.max(u.depth, s.rank + 1);
-    for (const s of al) s.edge = s.file <= 1 || s.file >= F - 2;
+    if (u.engaged && u.depth !== d0) {
+      // in melee the front rank holds its ground as the rear thins: move the anchor so the front
+      // stays where it is and the men behind step up to it (issue #3)
+      const k = (d0 - u.depth) / 2 * u.T.rk * u.F.rk;
+      u.cx += sin(u.a) * k; u.cz += cos(u.a) * k;
+    }
   }
-  function slotPos(u, s) {
-    const sp = u.T.sp * u.F.sp, rk = u.T.rk * u.F.rk;
-    const lx = (s.file - (u.curFiles - 1) / 2) * sp, lz = -(s.rank - (u.depth - 1) / 2) * rk;
-    const ca = cos(u.a), sa = sin(u.a);
-    return [u.cx + lx * ca + lz * sa, u.cz - lx * sa + lz * ca];
-  }
+  const slotPos = formationSlot;
   const unitWidth = u => Math.min(u.files, Math.max(1, u.n)) * u.T.sp * u.F.sp;
   const halfDepth = u => (u.depth - 1) / 2 * u.T.rk * u.F.rk;
 
@@ -135,12 +169,12 @@ export const SIM = (() => {
       guard: false, loose: T.cls === 'skirm', form: 'normal', files: T.files, curFiles: T.files, depth: 1, group: 0,
       state: 'ready', mlabel: 'Steady', morale: T.mor, start: T.men, n: T.men, killed: 0, fled: 0, kills: 0,
       recent: 0, recentK: 0, fire: 0, flank: 0, rallyBonus: 0, capShock: 0, inspired: false, routT: 0, rallies: 0,
-      engaged: false, noFightT: 0, fightN: 0, contactN: 0, pFightN: 0, pContactN: 0, ptx: 0, ptz: 0, tgx: 0, tgz: 0, idleT: 0, lastContact: -99, charged: false,
+      engaged: false, noFightT: 0, fightN: 0, contactN: 0, pFightN: 0, pContactN: 0, fN: 0, fL: 0, fR: 0, pfN: 0, pfL: 0, pfR: 0, ptx: 0, ptz: 0, tgx: 0, tgz: 0, idleT: 0, lastContact: -99, charged: false,
       pursueT: 0, moving: false, soldiers: [], homeX: d.x, homeZ: d.z, formN: T.men, dirty: false, lag: 0, lagSum: 0, lagN: 0,
       skT: rnd() * 0.4, fireTarget: null, lineSet: false };
     u.F = formMods(u);
     for (let i = 0; i < T.men; i++) {
-      const s = { u, side, alive: true, fled: false, state: 'form', x: 0, z: 0, vx: 0, vz: 0, a, file: -1, rank: i, edge: false,
+      const s = { u, side, alive: true, fled: false, state: 'form', x: 0, z: 0, vx: 0, vz: 0, a, file: -1, rank: i,
         target: null, cd: rnd(), chk: rnd() * 0.3, chg: 0, chasing: false, wrap: false, mcd: rnd() * 2.5,
         ammo: T.mis ? T.mis.ammo : 0, lunge: 0, phase: rnd() * 6.28, fleeX: 0, dieT: 0, dieDir: 1,
         hp: 1, isCap: false, rad: T.rad };
@@ -308,13 +342,19 @@ export const SIM = (() => {
     moveTo(u, u.mx + dx / d * 45, u.mz + dz / d * 45, undefined, true, { auto: true });
   }
 
-  function press(u, dt, speed) {
-    // engaged but few men actually in contact: close the gap toward the men we are fighting
-    if (u.pFightN > 0 && u.pContactN < Math.max(2, u.pFightN * 0.4)) {
-      const dx = u.ptx - u.cx, dz = u.ptz - u.cz, d = hypot(dx, dz);
-      const keep = halfDepth(u) + u.T.reach * 0.6;
-      if (d > keep) { const st = Math.min(d - keep, speed * dt); u.cx += dx / d * st; u.cz += dz / d * st; }
-    }
+  function holdLine(u, dt, speed) {
+    // Formed melee (issue #3): move the whole formation along its facing so the front rank stands
+    // just inside weapon reach of the enemy men it is fighting to its front. Men fight from their
+    // slots, so the contact line stays a line. Only frontal fights count; a fight on a flank or in
+    // the rear does not drag the formation round. Give-ground rules (#4) can move this line back
+    // as a whole by raising the standoff.
+    if (u.pfN < 1) return;
+    const standoff = Math.max(u.T.rad + u.pfR + 0.1, u.T.reach * 0.85);
+    const gap = u.pfL - (halfDepth(u) + standoff);
+    let st = 0;
+    if (gap > 0.05) st = Math.min(gap, speed * dt);
+    else if (gap < -0.3) st = Math.max(gap + 0.3, -0.25 * dt); // crowded: ease back
+    if (st) { u.cx += sin(u.a) * st; u.cz += cos(u.a) * st; }
   }
   function unitStep(u, dt) {
     const T = u.T;
@@ -357,17 +397,16 @@ export const SIM = (() => {
                 u.charged = true; for (const s of u.soldiers) if (s.alive && s.state !== 'rout') s.chg = 2.5;
               }
             } else {
-              // pressing: creep forward only while few men are in contact
+              // in contact: hold the line at weapon reach of the enemy front
               u.moving = false;
-              if (u.pContactN < u.curFiles * 0.5) { const st = Math.min(dd, 0.35 * dt); u.cx += dx / dd * st; u.cz += dz / dd * st; }
-              press(u, dt, 0.6);
+              holdLine(u, dt, 0.6);
             }
           }
         }
       }
     } else {
       u.moving = false;
-      if (u.engaged) press(u, dt, u.guard ? 0.3 : 0.6);
+      if (u.engaged) holdLine(u, dt, u.guard ? 0.3 : 0.6);
       if (T.mis && u.fireAtWill && !u.engaged && unitAmmo(u) > 0) {
         const tg = autoTarget(u);
         if (tg) { u.ta = atan2(tg.mx - u.mx, tg.mz - u.mz); u.fireTarget = tg; }
@@ -447,9 +486,26 @@ export const SIM = (() => {
         s.wrap = false; s.chasing = false;
         let e = null;
         if (!dis) {
-          const reach = s.chg > 0 ? 6 : (u.guard ? 1.9 : 2.5) + (T.mounted ? 0.8 : 0);
-          e = nearestEnemy(s, reach, false);
-          if (!e && !u.guard && s.edge && u.engaged) { e = nearestEnemy(s, 9, false); if (e) s.wrap = true; }
+          if (T.mounted) {
+            // riders fight loose: anyone within a horse's length or so
+            e = nearestEnemy(s, s.chg > 0 ? 6 : (u.guard ? 1.9 : 2.5) + 0.8, false);
+          } else {
+            // Foot soldiers keep their place in the line (issue #3): a man fights only an enemy
+            // within his weapon reach plus a short step out of his slot. Only the front rank runs
+            // in to deliver a charge.
+            if (s.chg > 0 && s.rank === 0) e = nearestEnemy(s, 4, false);
+            if (!e) e = enemyInReach(s, stepOut(u));
+            if (!e && !u.guard) {
+              // Men who find an enemy's side or rear in front of them close in on it: the end files
+              // of an overlapping line fold round the enemy's flank, and a unit that hits a flank
+              // swarms it. A formed enemy front is only fought from the line.
+              const w = nearestEnemy(s, 6, false);
+              if (w && (u.engaged || (u.order.kind === 'attack' && u.order.target === w.u))) {
+                const dx = s.x - w.x, dz = s.z - w.z, d = hypot(dx, dz) || 1;
+                if ((dx * sin(w.u.a) + dz * cos(w.u.a)) / d < 0.2) { e = w; s.wrap = true; }
+              }
+            }
+          }
           if (!e && !u.guard && S.t - u.lastContact < 7) { e = nearestEnemy(s, T.mounted ? 25 : 12, true); if (e) s.chasing = true; }
         }
         if (e) { s.target = e; s.state = 'fight'; }
@@ -462,7 +518,8 @@ export const SIM = (() => {
         // men turn quickly within their front arc, slowly to face an attack from flank or rear
         faceA = Math.abs(angDiff(u.a, want)) < 1.75 || s.chasing ? want : null;
         if (faceA === null) s.a = turn(s.a, want, dt * 0.7);
-        const leash = s.chasing ? 60 : s.wrap ? 7 : s.chg > 0 ? 5 : (u.guard ? 1.1 : 1.8);
+        const leash = s.chasing ? 60 : s.wrap ? 5 : T.mounted ? (s.chg > 0 ? 5 : u.guard ? 1.1 : 1.8)
+          : (s.chg > 0 && s.rank === 0) ? 3 : stepOut(u);
         const reach = reachTo(s, e), stand = reach * 0.82;
         let gx = e.x - dx / d * stand, gz = e.z - dz / d * stand;
         const lx = gx - p[0], lz = gz - p[1], ld = hypot(lx, lz);
@@ -475,6 +532,11 @@ export const SIM = (() => {
           if (s.cd <= 0) { strike(s, e); s.cd = 1.2 + rnd() * 0.9; s.lunge = 1; }
         }
         u.fightN++; u.tgx += e.x; u.tgz += e.z;
+        if (!s.chasing && !s.wrap) {
+          // a fight to the front of the line: where is the enemy front, measured along our facing?
+          const fx = sin(u.a), fz = cos(u.a);
+          if (dx * fx + dz * fz > 0.5 * d) { u.fN++; u.fL += (e.x - u.cx) * fx + (e.z - u.cz) * fz; u.fR += e.rad; }
+        }
       } else {
         s.state = 'form'; s.target = null;
         const dx = p[0] - s.x, dz = p[1] - s.z, d = hypot(dx, dz);
@@ -731,7 +793,7 @@ export const SIM = (() => {
     if (S.mT <= 0) { S.mT = 0.5; computeStrength(); for (const u of S.units) morale(u); }
     S.aT -= dt;
     if (S.aT <= 0) { S.aT = 1; for (let sd = 0; sd < 2; sd++) if (S.aiSides[sd] && !S.over) aiThink(sd); checkVictory(); }
-    for (const u of S.units) { u.lagSum = 0; u.lagN = 0; if (active(u)) unitStep(u, dt); u.fightN = 0; u.contactN = 0; u.tgx = 0; u.tgz = 0; }
+    for (const u of S.units) { u.lagSum = 0; u.lagN = 0; if (active(u)) unitStep(u, dt); u.fightN = 0; u.contactN = 0; u.tgx = 0; u.tgz = 0; u.fN = 0; u.fL = 0; u.fR = 0; }
     for (const s of S.soldiers) if (s.alive) soldierStep(s, dt);
     separate();
     projStep(dt);
@@ -739,6 +801,7 @@ export const SIM = (() => {
       if (!active(u)) continue;
       u.lag = u.lagN ? u.lagSum / u.lagN : 0;
       u.pFightN = u.fightN; u.pContactN = u.contactN; if (u.fightN) { u.ptx = u.tgx / u.fightN; u.ptz = u.tgz / u.fightN; }
+      u.pfN = u.fN; if (u.fN) { u.pfL = u.fL / u.fN; u.pfR = u.fR / u.fN; }
       u.idleT = (u.state === 'ready' && u.order.kind === 'hold' && !u.engaged && !u.fireTarget) ? (u.idleT || 0) + dt : 0;
       let sx = 0, sz = 0, c = 0;
       for (const s of u.soldiers) if (s.alive) { sx += s.x; sz += s.z; c++; }
