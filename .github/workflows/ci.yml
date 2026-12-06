@@ -60,8 +60,8 @@ jobs:
         run: npm run -s qa:balance -- pr-$PR 100 > /dev/null
       - name: Matchup matrix (every unit vs every unit, 20 battles each)
         run: npm run -s qa:matchups -- pr-$PR 20 > /dev/null
-      - name: Headless screenshots at iPhone landscape size
-        timeout-minutes: 10
+      - name: Headless screenshots at phone (844x390) and desktop (1440x900) sizes
+        timeout-minutes: 20
         run: npm run qa:visual -- pr-$PR
       - uses: actions/upload-artifact@v4
         if: always()
