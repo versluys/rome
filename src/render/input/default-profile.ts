@@ -41,6 +41,11 @@ export function installDefaultProfile(act: BattleActions, d: ProfileDeps): Input
   const ptrs = new Map<number, Ptr>();
   let lastMid: { x: number; y: number } | null = null, lastDist = 0;
   canvas.addEventListener('pointerdown', e => {
+    // A primary pointerdown starts a fresh gesture: no other finger or button is down. Anything still
+    // in the map lost its pointerup (iOS can drop it when a native scroll, such as the card row, takes
+    // the touch). Left there, a ghost entry makes every later one-finger drag rotate and zoom instead
+    // of pan (issue #81), so forget it.
+    if (e.isPrimary) ptrs.clear();
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, b: e.button, type: e.pointerType, t: performance.now() });
     try { canvas.setPointerCapture(e.pointerId); } catch { /* the pointer may already be gone */ }
     camera.stopMotion(); lastMid = null;
@@ -63,7 +68,10 @@ export function installDefaultProfile(act: BattleActions, d: ProfileDeps): Input
     if (p && performance.now() - p.t > 80) camera.stopInertia();
     if (ptrs.size) camera.stopInertia();
   };
-  canvas.addEventListener('pointerup', ptrEnd); canvas.addEventListener('pointercancel', ptrEnd);
+  // Listen on the window, not the canvas, so a pointerup that lands on another element still ends the
+  // gesture. Losing pointer capture ends it too.
+  window.addEventListener('pointerup', ptrEnd); window.addEventListener('pointercancel', ptrEnd);
+  canvas.addEventListener('lostpointercapture', ptrEnd);
   canvas.addEventListener('contextmenu', e => e.preventDefault());
 
   // ---------- battlefield taps: selection and orders ----------

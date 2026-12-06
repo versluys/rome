@@ -79,6 +79,73 @@ export function mountedChargeFactor(dotU: number, form: string, guard: boolean, 
   return [1, 1, 1, 0];                                         // formed foot, not braced
 }
 
+// ---------- morale: hold, then collapse (issue #4) ----------
+
+/** Morale below this is Wavering. A unit that falls below it starts to collapse. */
+export const WAVER = 2.5;
+/**
+ * Casualty penalty scale and cap (issue #4). See casualtyPenalty. With CAS_K = 47 a lone heavy
+ * infantry unit in an even melee with another breaks at about 48% losses, a little over a minute in.
+ */
+export const CAS_K = 47, CAS_CAP = 14;
+/**
+ * Steady friends within this distance (centre to centre, metres) add +1 morale each, up to +2.
+ * 60 m takes in the next unit along a line; before #4 it was 40 m, closer than units in the
+ * default armies ever stand (52 m), so a line never counted its neighbours.
+ */
+export const STEADY_R = 60;
+/**
+ * Morale lost by missile troops (archers, skirmishers) while melee troops (foot or riders) have
+ * them caught hand to hand (issue #4). They are not equipped or drilled for it; in RTW they broke
+ * fast once caught. Two missile units scuffling with each other do not count.
+ */
+export const MIS_MELEE = 2;
+
+/**
+ * Morale lost to casualties, from the share of the unit lost (0 to 1). It grows with the square of
+ * the losses: the first men down barely matter, then each further loss bites harder, so a good
+ * unit stays Steady for most of a fight and then crosses the Wavering line quickly. Capped so a
+ * rallied remnant can stand for a while.
+ */
+export function casualtyPenalty(lost: number): number {
+  return Math.min(CAS_CAP, CAS_K * lost * lost);
+}
+
+/**
+ * One morale check (every 0.5 s) of the collapse (issue #4). `shake` is morale already lost to the
+ * collapse. While the unit's situation `sit` is below WAVER the shake grows each check, faster for
+ * every friendly unit routing nearby (`routNear`, counted up to 2), so a Wavering unit breaks within
+ * a few seconds unless something lifts it. Once its situation is well clear of the line (a captain
+ * rides up, the enemy breaks) the shake fades. `r` is a roll in [0, 1) from the seeded rng.
+ */
+export function collapseStep(sit: number, shake: number, routNear: number, r: number): number {
+  if (sit < WAVER) return shake + (0.2 + 0.3 * r) * (1 + Math.min(2, routNear));
+  if (sit >= WAVER + 1.5) return Math.max(0, shake - 0.5);
+  return shake;
+}
+
+/**
+ * Chain rout (issue #4). When a unit routs, every friendly unit within ROUT_JOLT_R metres whose
+ * morale is already below SHAKEN takes ROUT_JOLT of shake at once: a Steady neighbour shrugs the
+ * rout off, a shaken one is pushed into the collapse (or further into it).
+ */
+export const ROUT_JOLT_R = 60, SHAKEN = 5, ROUT_JOLT = 1.5;
+
+/** Fastest a losing line gives ground, m/s. Slower than the 0.6 m/s a line closes, so the winner keeps up. */
+export const GIVE_MAX = 0.4;
+/**
+ * How fast (m/s) a foot unit in a frontal melee gives ground (issue #4). Pressure counts recent
+ * losses against the foe's (both decay over about 7 s), the morale gap, and +0.3 if this unit is
+ * Wavering. Small pressure is ignored, so an even fight surges a little but mostly stands; a unit
+ * that is clearly losing steps back at up to GIVE_MAX, facing the enemy.
+ */
+export function giveGroundSpeed(myRecent: number, foeRecent: number, myMorale: number, foeMorale: number, wavering: boolean): number {
+  const p = (myRecent - foeRecent) / (myRecent + foeRecent + 3)
+    + Math.max(-0.6, Math.min(0.6, (foeMorale - myMorale) / 8))
+    + (wavering ? 0.3 : 0);
+  return GIVE_MAX * Math.max(0, Math.min(1, (p - 0.1) / 0.4));
+}
+
 export const SIM = (() => {
   const DT = 1 / 30, G = 9.81, HALF = 320, CELL = 3;
 
@@ -207,7 +274,8 @@ export const SIM = (() => {
       recent: 0, recentK: 0, fire: 0, flank: 0, rallyBonus: 0, capShock: 0, inspired: false, routT: 0, rallies: 0,
       engaged: false, noFightT: 0, fightN: 0, contactN: 0, pFightN: 0, pContactN: 0, fN: 0, fL: 0, fR: 0, pfN: 0, pfL: 0, pfR: 0, ptx: 0, ptz: 0, tgx: 0, tgz: 0, idleT: 0, lastContact: -99, charged: false,
       pursueT: 0, moving: false, soldiers: [], homeX: d.x, homeZ: d.z, formN: T.men, dirty: false, lag: 0, lagSum: 0, lagN: 0,
-      skT: rnd() * 0.4, fireTarget: null, lineSet: false, meleeT: 0, flankSide: 0, cavWait: 0 };
+      skT: rnd() * 0.4, fireTarget: null, lineSet: false, meleeT: 0, flankSide: 0, cavWait: 0,
+      shake: 0, give: 0 };
     u.F = formMods(u);
     for (let i = 0; i < T.men; i++) {
       const s = { u, side, alive: true, fled: false, state: 'form', x: 0, z: 0, vx: 0, vz: 0, a, file: -1, rank: i,
@@ -400,7 +468,10 @@ export const SIM = (() => {
     const standoff = Math.max(u.T.rad + u.pfR + 0.1, u.T.reach * 0.85);
     const gap = u.pfL - (halfDepth(u) + standoff);
     let st = 0;
-    if (gap > 0.05) st = Math.min(gap, speed * dt);
+    // give ground (#4): a losing line steps back as a whole, still facing the enemy, as long as the
+    // enemy front keeps pressing; the winner's line closes at `speed` and follows it
+    if (u.give > 0 && gap < 0.5) st = -u.give * dt;
+    else if (gap > 0.05) st = Math.min(gap, speed * dt);
     else if (gap < -0.3) st = Math.max(gap + 0.3, -0.25 * dt); // crowded: ease back
     if (st) { u.cx += sin(u.a) * st; u.cz += cos(u.a) * st; }
   }
@@ -582,8 +653,11 @@ export const SIM = (() => {
         // men turn quickly within their front arc, slowly to face an attack from flank or rear
         faceA = Math.abs(angDiff(u.a, want)) < 1.75 || s.chasing ? want : null;
         if (faceA === null) s.a = turn(s.a, want, dt * 0.7);
+        // a line giving ground (#4) keeps the men fighting to its front close to their slots, so the
+        // whole front steps back; men turned to face a flank or rear attack keep their usual step
+        const giving = u.give > 0 && dx * sin(u.a) + dz * cos(u.a) > 0.5 * d;
         const leash = s.chasing ? 60 : s.wrap ? 5 : T.mounted ? (s.chg > 0 ? 5 : u.guard ? 1.1 : 1.8)
-          : (s.chg > 0 && s.rank === 0) ? 3 : stepOut(u);
+          : (s.chg > 0 && s.rank === 0) ? 3 : giving ? Math.min(0.3, stepOut(u)) : stepOut(u);
         const reach = reachTo(s, e), stand = reach * 0.82;
         let gx = e.x - dx / d * stand, gz = e.z - dz / d * stand;
         const lx = gx - p[0], lz = gz - p[1], ld = hypot(lx, lz);
@@ -684,10 +758,17 @@ export const SIM = (() => {
   function rout(u) {
     u.state = 'routing'; u.mlabel = 'Routing'; u.routT = 0; u.engaged = false; u.order = { kind: 'hold' };
     for (const s of u.soldiers) if (s.alive) { s.state = 'rout'; s.target = null; s.fleeX = s.x * 0.7 + gauss() * 20; }
+    u.give = 0;
+    // chain rout (#4): shaken friends who see it break are jolted into the collapse; steady ones hold
+    for (const o of S.units) {
+      if (o === u || o.side !== u.side || !ready(o) || o.morale >= SHAKEN || udist(u, o) >= ROUT_JOLT_R) continue;
+      o.shake += ROUT_JOLT;
+    }
     event(u.side, `${u.name} ${u.side === 0 ? 'is' : 'are'} routing!`);
   }
   function rally(u, byCaptain) {
     u.state = 'ready'; u.rallies++; u.mlabel = 'Rallied'; u.rallyBonus = byCaptain ? 6 : 4; u.recent = 0; u.flank = 0; u.fire = 0;
+    u.shake = 0; u.give = 0;
     u.cx = u.mx; u.cz = u.mz;
     let best = null, bd = 1e9; for (const o of S.units) if (o.side !== u.side && ready(o)) { const d = udist(u, o); if (d < bd) { bd = d; best = o; } }
     u.a = u.ta = best ? atan2(best.mx - u.mx, best.mz - u.mz) : u.a;
@@ -699,10 +780,12 @@ export const SIM = (() => {
     if (!active(u)) return;
     const T = u.T, frac = u.n / u.start;
     let m = T.mor + u.rallyBonus + u.F.mor - u.capShock;
-    m -= (1 - frac) * 11;
+    m -= casualtyPenalty(1 - frac);
     m -= Math.min(5, u.recent * 0.15);
     m -= Math.min(3, u.fire * 0.06);
     m -= Math.min(4, u.flank * 0.2);
+    const foe = u.engaged ? meleeFoe(u) : null;
+    if (T.mis && foe && !foe.T.mis) m -= MIS_MELEE; // missile troops caught by melee troops (#4)
     if (u.recentK > u.recent * 1.5 && u.recentK > 3) m += 1.5;
     const cu = S.captain[u.side];
     u.inspired = !!(cu && cu !== u && ready(cu) && !S.capDead[u.side] && hypot(cu.capSoldier.x - u.mx, cu.capSoldier.z - u.mz) < 70);
@@ -711,17 +794,28 @@ export const SIM = (() => {
     for (const o of S.units) {
       if (o === u || o.side !== u.side || !active(o)) continue;
       const d = udist(u, o);
-      if (o.state === 'routing' && d < 60) routNear++; else if (o.state === 'ready' && d < 40) steadyNear++;
+      if (o.state === 'routing' && d < 60) routNear++; else if (o.state === 'ready' && d < STEADY_R) steadyNear++;
     }
     m -= Math.min(4.5, routNear * 1.5); m += Math.min(2, steadyNear);
     if (!S.matchup && !S.units.some(o => o !== u && o.side === u.side && ready(o))) m -= 6; // last unit on the field (off in QA matchup mode)
     const ratio = S.str[u.side] / Math.max(1, S.str[1 - u.side]);
     if (ratio < 0.3) m -= 4; else if (ratio < 0.55) m -= 2; else if (ratio > 2) m += 1.5;
-    u.morale = m;
     if (u.state === 'ready') {
+      // hold, then collapse (#4): below the Wavering line the shake grows every check, faster
+      // with friends routing nearby, until the unit breaks or something lifts it clear
+      u.shake = collapseStep(m, u.shake, routNear, m < WAVER ? rnd() : 0); // roll only while collapsing
+      m -= u.shake;
+      u.morale = m;
       if (m <= 0) rout(u);
-      else u.mlabel = m < 2.5 ? 'Wavering' : m > 9 ? 'Eager' : 'Steady';
-    } else if (u.state === 'routing') {
+      else {
+        u.mlabel = m < WAVER ? 'Wavering' : m > 9 ? 'Eager' : 'Steady';
+        // give ground (#4): a foot unit losing a frontal fight steps back, facing the enemy
+        u.give = !T.mounted && foe && ready(foe) ? giveGroundSpeed(u.recent, foe.recent, m, foe.morale, m < WAVER) : 0;
+      }
+      return;
+    }
+    u.morale = m;
+    if (u.state === 'routing') {
       if (frac < 0.3) u.mlabel = 'Shattered';
       else if (u.routT > 10 && u.rallies < 2 && nearestEnemyUnitDist(u) > 60 && rnd() < 0.12) rally(u);
     }

@@ -22,13 +22,60 @@ Owned by the Sim agent. Describes intended behavior; update it in the same PR as
 
 Line cavalry (class `cav`) has rules and AI (below) but no unit in `src/data/units.ts` yet; the approved roster adds Citizen Horse and Clan Riders in #31.
 
-## Morale (current behavior)
+## Morale: hold, then collapse (issue #4)
 
-A unit's morale starts at its base value plus rally and formation bonuses, then loses points for: casualties taken, recent losses, missile fire, flank attacks, nearby routing friends, being the last unit standing, and being badly outnumbered. It gains points for: killing faster than it dies, a captain nearby, steady friends nearby, outnumbering the enemy.
+As in RTW, a good unit holds for most of a fight and then breaks suddenly, and a rout spreads to friends who are already shaken. Eric's anchor (issue #4): a veteran infantry unit in an even melee holds for about a minute before it breaks.
+
+**The situation.** Every 0.5 s a unit's situation is worked out from its base morale plus rally and formation bonuses, then:
+
+| Term | Points | Notes |
+|---|---|---|
+| Casualties | minus 47 x (share lost)², at most 14 | `casualtyPenalty`. 10% lost costs 0.5, 30% costs 4.2, 45% costs 9.5. Before #4 it was 11 x share lost, a straight line, so units fought on to 70 to 95% losses |
+| Recent losses | minus 0.15 per recent loss, at most 5 | Recent losses fade over about 7 s |
+| Missile fire, flank and rear attacks | at most 3 and 4 | As before |
+| Missile troops caught by melee troops | minus 2 | `MIS_MELEE`, new in #4. Archers and skirmishers fighting foot or riders that are not missile troops; they are not drilled to fight hand to hand. Without it, test cavalry won only 3 of 6 against archers once morale broke units at about half losses |
+| Killing faster than dying | plus 1.5 | |
+| Captain within 70 m | plus 2 | |
+| Steady friends within 60 m | plus 1 each, at most 2 | `STEADY_R`. It was 40 m, closer than units in the default line ever stand (52 m apart), so a line never counted its neighbours |
+| Routing friends within 60 m | minus 1.5 each, at most 4.5 | |
+| Last unit on the field | minus 6 | Off in QA matchup mode |
+| Army strength ratio | minus 4 below 0.3, minus 2 below 0.55, plus 1.5 above 2 | |
+
+**The collapse** (`collapseStep`). While the situation is below the Wavering line (2.5), the unit's shake grows every check by 0.2 to 0.5 (a seeded roll), times (1 + friends routing within 60 m, counted up to 2). Its morale is the situation minus the shake. So once a unit crosses the line it drops through Wavering to Routing in about 2 to 4 s, about twice as fast with a friend routing beside it. If the situation climbs back to 4 or more (a captain rides up, the enemy breaks), the shake fades by 0.5 a check; between 2.5 and 4 it holds.
+
+**Chain rout.** When a unit routs, every friendly unit within 60 m whose morale is already below 5 takes 1.5 shake at once (`ROUT_JOLT`). A Steady neighbour shrugs the rout off; a shaken one is pushed into the collapse. With the 1.5 per routing friend above and the faster collapse, a shaken unit beside a rout breaks within a few seconds.
 
 - At 0 or below a ready unit routs. Labels: Wavering under 2.5, Eager over 9, Steady in between.
-- A routing unit may rally after 10 s if no enemy is within 60 m (12% chance per check, at most 2 rallies).
-- Known gap: morale erodes steadily. RTW units held for a long time and then broke suddenly.
+- A routing unit may rally after 10 s if no enemy is within 60 m (12% chance per check, at most 2 rallies). Rallying clears the shake.
+
+Measured in `tests/sim/morale.test.ts` and in the QA reports:
+
+| Measure | Before #4 | After |
+|---|---|---|
+| Even heavy against heavy, contact to rout (median, 30 seeds) | 160 s | 73 s |
+| Same, share of the losing unit killed at the rout | 95% | 48% |
+| Same, first Wavering to Routing (mean) | 30 s | 2.7 s |
+| Same, share of the fight both units are Steady or better (10 seeds) | | 97% |
+| Full battles, infantry first melee to rout (median of two 12-seed runs) | 187 s | 70 and 83 s |
+| Full battles, share of an infantry unit killed when it routs | 72% | 39% |
+| Full battles, time an infantry unit is Wavering before it routs (mean) | 11 s | 2 s |
+| AI battle length, median of 100 (QA balance report) | 7:34 | 4:04 |
+| Shaken unit (morale about 4) beside a unit that routs: breaks within 6 s | | 5 of 5 (0 of 5 with no rout, 0 of 5 if it was Steady) |
+
+In a full battle infantry holds a little longer than in a lone fight, because friends and the captain support it.
+
+Why 47: at CAS_K 50 the lone hold was 66 s but the AI battle median fell to 3:58, under the 4 minute floor issue #4 sets. 47 gives 73 s and 4:04. Battle length follows the hold time closely: when an infantry unit routs in a full battle, casualties account for about 10 of its lost morale points and every other term for about 1 or less, so battles are now mostly one wave of melee about a minute long.
+
+## Giving ground (issue #4)
+
+Eric (issue #4): "The melee should visibly give ground to the stronger unit." The unit that is losing a frontal melee steps back as a whole, still facing the enemy, and the winner follows; the line stays a line.
+
+- Every morale check a foot unit in melee works out a pressure against the enemy unit most of its men are fighting (`giveGroundSpeed`): (its recent losses minus the enemy's) / (both + 3), plus the morale gap / 8 (at most 0.6 either way), plus 0.3 if it is Wavering. Below 0.1 nothing happens, so an even fight mostly stands and surges a little as luck swings. Above that the unit gives ground at up to 0.4 m/s (`GIVE_MAX`), reached at pressure 0.5.
+- Giving ground moves the formation's anchor back along its facing in `holdLine`, as long as the enemy front is still pressing (within 0.5 m of where the line would hold). Men fighting to the front keep within 0.3 m of their slots while the line steps back, so the whole front moves; men turned to face a flank or rear attack keep their usual step.
+- The winner's line closes at 0.6 m/s (`holdLine`), faster than the loser can give, so it follows and the fight stays in contact. If the winner does not follow, the loser stops.
+- Riders do not give ground.
+
+Measured in `tests/sim/morale.test.ts` (even heavy against heavy, 10 seeds): in the last 20 s before the rout the contact line moves about 4 m towards the unit that breaks, in at least 7 of 10 fights. While a line gives ground its front stays straight (0.10 m spread, against the 0.4 m formed melee allows).
 
 ## Melee (current behavior)
 
@@ -47,7 +94,7 @@ When two formed units meet, they fight along a front, as in RTW. The contact lin
 - **The line holds at weapon reach.** In melee the whole formation moves along its facing so the front rank stands about 1 m (85% of weapon reach, never closer than the two bodies allow) from the enemy men it is fighting to its front (`holdLine`). It closes at up to 0.6 m/s (0.3 on guard) and eases back at 0.25 m/s if the enemy crowds in more than 0.3 m. Only fights to the front count: a fight on a flank or in the rear does not drag the formation round or sideways.
 - **Filling gaps.** When a man falls, the men behind him in his file move up one rank, and files are kept even. In melee the anchor moves forward as the unit loses depth, so the front rank stays where it is and the rear thins.
 - **Flank and rear hits stay local.** Only the men within reach of the attackers turn to fight; the rest of the unit keeps its slots and its facing. The damage comes from morale (flank pressure) and from the defence penalty for strikes from behind (see Mounted combat), not from the whole unit dissolving.
-- **Room for give-ground (#4).** The line's position is set in one place, `holdLine`, by a standoff distance. A rule that makes the losing side step back can raise that standoff, and the whole formation moves back still in line and still facing the enemy.
+- **Giving ground (#4).** The line's position is set in one place, `holdLine`. A unit that is losing steps its whole formation back from there; see Giving ground below.
 
 Measured in `tests/sim/formed-melee.test.ts` (head-on, 5 seeds per pairing, sampled every 0.5 s for the first 30 s of melee):
 
@@ -93,9 +140,9 @@ Units of class `cav` are line cavalry. They move as riders (the `mounted` flag) 
 
 Heavy cavalry (`weight: 'heavy'`) knocks men back 3.6 m/s instead of 3. A charge into a flank or rear adds 2 flank pressure to a foot unit's morale, a blunted charge 0.3, any other 1.
 
-Measured in `tests/sim/cavalry.test.ts` (test cavalry modelled on Citizen Horse, 40 riders, 6 seeds): in the first 5 s after contact the riders kill 6.3 men charging the rear of a locked heavy infantry unit, 2.5 charging a fresh one from the front (losing 4.8 riders), and 0.8 charging the front of a phalanx (losing 6.7).
+Measured in `tests/sim/cavalry.test.ts` (test cavalry modelled on Citizen Horse, 40 riders, 6 seeds): in the first 5 s after contact the riders kill 7.5 men charging the rear of a locked heavy infantry unit, 2.5 charging a fresh one from the front (losing 4.5 riders), and 0.8 charging the front of a phalanx (losing 6.5). (Numbers since #4.)
 
-**Bogging down.** Line cavalry tires in a static melee. After 4 s of melee (`CAV_BOG_GRACE`) it loses attack and defence, growing evenly to -4 attack and -3 defence 10 s later (`cavBogPenalty`). Out of melee the clock runs down twice as fast as it ran up. In the test, cavalry left 30 s in the side of a locked unit kills 22 and loses 23; the same cavalry kept fresh kills 31 and loses 24.
+**Bogging down.** Line cavalry tires in a static melee. After 4 s of melee (`CAV_BOG_GRACE`) it loses attack and defence, growing evenly to -4 attack and -3 defence 10 s later (`cavBogPenalty`). Out of melee the clock runs down twice as fast as it ran up. In the test, cavalry left 30 s in the side of a locked unit kills 12 and loses 25; the same cavalry kept fresh kills 18 and loses 17. (Numbers since #4; fights end sooner now that units break at about half losses.)
 
 **Pursuit.** Line cavalry sent after a routing unit chases it for up to 15 s (infantry 6 s), its riders cut down any fleeing man within 25 m even if they have not fought for 7 s, ride at the fleeing man's pace instead of trailing out of reach, and strike fleeing men with 3 times the usual hit chance.
 
@@ -128,5 +175,5 @@ In the test battles (heavy infantry plus cavalry against heavy infantry, both si
 - Should the general's guard get the line cavalry charge rules (flank and rear multipliers, braced fronts)? Today they apply to `cav` only, so `cap` plays exactly as before #18.
 - Should a frontal cavalry charge on steady infantry do more on impact before the riders bog down? Today the guard kills about 3 men in the first 6 s of a frontal charge and loses about 3 riders.
 
-- How long should a good unit hold under pressure before it breaks?
-- When two lines meet, should the front stay mostly fixed (RTW style), or should a stronger unit visibly push the line back? Eric answered on #4: the melee should visibly give ground to the stronger unit. #4 builds that on top of the formed line above.
+- Answered on #4: a veteran infantry unit in an even melee holds about a minute, and the melee visibly gives ground to the stronger unit. Both are built above.
+- With units breaking at about half losses instead of fighting on to 70 to 95%, AI battles are much shorter than before #4 (see the balance report on the #4 PR). Is the pace right, or should units hold longer in a supported line than alone?

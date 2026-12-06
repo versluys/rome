@@ -2,27 +2,70 @@
 // Field meanings are documented on UnitType in src/shared/battle.ts.
 // The Sim agent owns the combat rules that use these numbers; changing a number here is a
 // design change and needs Eric's approval like any other change to how the game plays.
+//
+// The v1 roster Eric approved on PR #16 (docs/units/roster.md), built in issue #31.
+// Combat stats (men, atk, dsk, arm, shd, chg, mor, run) are the approved numbers. The shape
+// fields the roster does not set (files, sp, rk, walk, rad, reach) follow today's units:
+// foot like Heavy Infantry, riders like the Captain and Guard and the Sim's test cavalry.
+// val is the cost formula's fighting value per man (docs/units/costs.md) scaled so Warband is 1.0;
+// the four units that existed before keep their hand-set val.
+// cost: coin to recruit, grain per campaign turn, manpower from the region's pool (costs.md).
 import type { ArmySpec, UnitType } from '../shared/battle';
 
 export const TYPES = {
-  heavy:   { key: 'heavy', label: 'Heavy Infantry', cls: 'inf', men: 80, files: 20, sp: 1.15, rk: 1.35, walk: 2.1, run: 4.3, atk: 10, dsk: 6, arm: 6, shd: 4, chg: 5, mor: 13, val: 1.25, rad: 0.4, reach: 1.15, special: 'testudo' },
-  warband: { key: 'warband', label: 'Warband', cls: 'inf', men: 110, files: 26, sp: 1.1, rk: 1.3, walk: 2.3, run: 4.8, atk: 12, dsk: 4, arm: 2, shd: 3, chg: 10, mor: 11, val: 1.0, rad: 0.4, reach: 1.15, special: 'wall' },
-  archer:  { key: 'archer', label: 'Archers', cls: 'archer', men: 60, files: 20, sp: 1.5, rk: 1.7, walk: 2.1, run: 4.3, atk: 3, dsk: 2, arm: 1, shd: 0, chg: 1, mor: 8, val: 0.7, rad: 0.4, reach: 1.15,
-    mis: { atk: 6, ap: false, range: 150, ammo: 30, reload: 5.2, hs: 38, kind: 0 } },
-  skirm:   { key: 'skirm', label: 'Skirmishers', cls: 'skirm', men: 40, files: 20, sp: 2.3, rk: 2.6, walk: 2.5, run: 5.4, atk: 4, dsk: 2, arm: 1, shd: 2, chg: 2, mor: 8, val: 0.6, rad: 0.4, reach: 1.15,
-    mis: { atk: 10, ap: true, range: 55, ammo: 6, reload: 3.5, hs: 20, kind: 1 } },
-  captain: { key: 'captain', label: 'Captain and Guard', cls: 'cap', mounted: true, men: 16, files: 8, sp: 2.4, rk: 3.2, walk: 3.0, run: 8.5, atk: 12, dsk: 6, arm: 7, shd: 3, chg: 14, mor: 16, val: 3, rad: 0.95, reach: 1.9 },
+  // ---- River Republic
+  heavy:     { key: 'heavy', label: 'Heavy Infantry', cls: 'inf', men: 80, files: 20, sp: 1.15, rk: 1.35, walk: 2.1, run: 4.3, atk: 10, dsk: 6, arm: 6, shd: 4, chg: 5, mor: 13, val: 1.25, rad: 0.4, reach: 1.15, special: 'testudo',
+    cost: { coin: 595, grain: 8, manpower: 80 } },
+  rr_marine: { key: 'rr_marine', label: 'River Marines', cls: 'inf', men: 80, files: 20, sp: 1.15, rk: 1.35, walk: 2.3, run: 5.0, atk: 8, dsk: 5, arm: 3, shd: 3, chg: 4, mor: 10, val: 0.83, rad: 0.4, reach: 1.15,
+    cost: { coin: 415, grain: 8, manpower: 80 } },
+  rr_horse:  { key: 'rr_horse', label: 'Citizen Horse', cls: 'cav', mounted: true, men: 40, files: 10, sp: 2.4, rk: 3.2, walk: 3.0, run: 8.0, atk: 9, dsk: 5, arm: 4, shd: 3, chg: 10, mor: 11, val: 1.76, rad: 0.95, reach: 1.9,
+    cost: { coin: 580, grain: 16, manpower: 120 } },
+  // General's guard: free with a general (no coin, no manpower), still eats grain (Eric, PR #16).
+  rr_legate: { key: 'rr_legate', label: "Legate's Horse", cls: 'cap', mounted: true, men: 16, files: 8, sp: 2.4, rk: 3.2, walk: 3.0, run: 8.0, atk: 10, dsk: 6, arm: 6, shd: 3, chg: 8, mor: 15, val: 2.22, rad: 0.95, reach: 1.9,
+    cost: { coin: 0, grain: 7, manpower: 0 } },
+
+  // ---- Highland Clans
+  hc_torc:   { key: 'hc_torc', label: 'Torcbearers', cls: 'inf', men: 60, files: 15, sp: 1.15, rk: 1.35, walk: 2.1, run: 4.4, atk: 14, dsk: 7, arm: 6, shd: 4, chg: 10, mor: 15, val: 1.52, rad: 0.4, reach: 1.15,
+    cost: { coin: 540, grain: 6, manpower: 120 } },
+  warband:   { key: 'warband', label: 'Warband', cls: 'inf', men: 110, files: 26, sp: 1.1, rk: 1.3, walk: 2.3, run: 4.8, atk: 12, dsk: 4, arm: 2, shd: 3, chg: 10, mor: 11, val: 1.0, rad: 0.4, reach: 1.15, special: 'wall',
+    cost: { coin: 600, grain: 11, manpower: 110 } },
+  hc_riders: { key: 'hc_riders', label: 'Clan Riders', cls: 'cav', mounted: true, men: 48, files: 12, sp: 2.4, rk: 3.2, walk: 3.0, run: 8.5, atk: 8, dsk: 4, arm: 2, shd: 3, chg: 8, mor: 10, val: 1.50, rad: 0.95, reach: 1.9,
+    cost: { coin: 615, grain: 20, manpower: 144 } },
+  hc_hearth: { key: 'hc_hearth', label: "Chief's Hearth Riders", cls: 'cap', mounted: true, men: 16, files: 8, sp: 2.4, rk: 3.2, walk: 3.0, run: 8.5, atk: 11, dsk: 5, arm: 5, shd: 3, chg: 10, mor: 15, val: 2.26, rad: 0.95, reach: 1.9,
+    cost: { coin: 0, grain: 7, manpower: 0 } },
+
+  // ---- Both factions
+  archer:    { key: 'archer', label: 'Archers', cls: 'archer', men: 60, files: 20, sp: 1.5, rk: 1.7, walk: 2.1, run: 4.3, atk: 3, dsk: 2, arm: 1, shd: 0, chg: 1, mor: 8, val: 0.7, rad: 0.4, reach: 1.15,
+    mis: { atk: 6, ap: false, range: 150, ammo: 30, reload: 5.2, hs: 38, kind: 0 },
+    cost: { coin: 240, grain: 6, manpower: 60 } },
+  skirm:     { key: 'skirm', label: 'Skirmishers', cls: 'skirm', men: 40, files: 20, sp: 2.3, rk: 2.6, walk: 2.5, run: 5.4, atk: 4, dsk: 2, arm: 1, shd: 2, chg: 2, mor: 8, val: 0.6, rad: 0.4, reach: 1.15,
+    mis: { atk: 10, ap: true, range: 55, ammo: 6, reload: 3.5, hs: 20, kind: 1 },
+    cost: { coin: 180, grain: 4, manpower: 40 } },
+
+  // ---- Retired
+  // The sandbox's Captain and Guard. No army fields it any more: Legate's Horse and Chief's Hearth
+  // Riders replace it. It stays only because the Sim agent's tests (tests/sim/) stage fights with it;
+  // remove it once those tests move to the new guards.
+  captain:   { key: 'captain', label: 'Captain and Guard', cls: 'cap', mounted: true, men: 16, files: 8, sp: 2.4, rk: 3.2, walk: 3.0, run: 8.5, atk: 12, dsk: 6, arm: 7, shd: 3, chg: 14, mor: 16, val: 3, rad: 0.95, reach: 1.9,
+    cost: { coin: 0, grain: 7, manpower: 0 } },
 } satisfies Record<string, UnitType>;
 
+// Default battle: each faction fields all six of its v1 slots. Infantry line in the middle,
+// light or noble infantry on one wing, line cavalry on the other, archers behind, skirmishers ahead,
+// the general at the back. The Republic faces north (+z), the Clans south.
 export const ARMIES: readonly [ArmySpec, ArmySpec] = [
   { name: 'River Republic', captain: 'Legate Cassian', units: [
-    { t: 'captain', n: 'Legate Cassian', x: 0, z: -168 },
+    { t: 'rr_legate', n: 'Legate Cassian', x: 0, z: -168 },
     { t: 'skirm', n: 'Javelins I', x: -78, z: -80 }, { t: 'skirm', n: 'Javelins II', x: 78, z: -80 },
     { t: 'heavy', n: 'Legion I', x: -52, z: -110 }, { t: 'heavy', n: 'Legion II', x: 0, z: -110 }, { t: 'heavy', n: 'Legion III', x: 52, z: -110 },
+    { t: 'rr_marine', n: 'Marines', x: -104, z: -110 },
+    { t: 'rr_horse', n: 'Citizen Horse', x: 106, z: -120 },
     { t: 'archer', n: 'Bowmen I', x: -34, z: -140 }, { t: 'archer', n: 'Bowmen II', x: 34, z: -140 } ] },
   { name: 'Highland Clans', captain: 'Chief Brannoc', units: [
-    { t: 'captain', n: 'Chief Brannoc', x: 0, z: 168 },
+    { t: 'hc_hearth', n: 'Chief Brannoc', x: 0, z: 168 },
     { t: 'skirm', n: 'Clan Javelins I', x: -80, z: 80 }, { t: 'skirm', n: 'Clan Javelins II', x: 80, z: 80 },
     { t: 'warband', n: 'Bear Warband', x: -62, z: 110 }, { t: 'warband', n: 'Wolf Warband', x: 0, z: 110 }, { t: 'warband', n: 'Elk Warband', x: 62, z: 110 },
+    { t: 'hc_torc', n: 'Torcbearers', x: 110, z: 110 },
+    { t: 'hc_riders', n: 'Clan Riders', x: -118, z: 120 },
     { t: 'archer', n: 'Clan Archers I', x: -36, z: 140 }, { t: 'archer', n: 'Clan Archers II', x: 36, z: 140 } ] },
 ];

@@ -1,6 +1,6 @@
 # Approved unit roster
 
-Status: **approved by Eric on PR #16 (issue #11). Not built yet.** The numbers move into `src/data/units.ts` in a separate PR that Eric playtests. Until then the game still runs the five units of the original sandbox.
+Status: **approved by Eric on PR #16 (issue #11). Built into `src/data/units.ts` in issue #31, waiting for Eric's playtest.** The build uses the approved numbers unchanged. What the build added, what QA's matchups show, and the stat options waiting on Eric are in the section "Built in #31", after the unit sections.
 
 This file records what Eric picked. The full set of options he picked from, with every candidate and its history, stays in `docs/units/roster-options.md`. Intended results are in `docs/units/counters.json`; prices come from the formula in `docs/units/costs.md`.
 
@@ -148,7 +148,7 @@ From `costs.md`. Coin once to recruit, grain each campaign turn, manpower once f
 - **Weaknesses:** 16 men; losing the general hurts the whole army.
 - **Beats:** Archers, Skirmishers. **Even with:** Chief's Hearth Riders. **Loses to:** every infantry and cavalry unit one on one.
 - **Proposed stats:** 16 men, atk 10, dsk 6, arm 6, shd 3, chg 8, mor 15, run 8.0, mounted, class `cap`. **Cost:** free with a general: 0 coin, 7 grain, no manpower.
-- **Build:** retune of today's captain. Whether the stats alone make it lose to infantry depends on the Sim fix for over-strong mounted combat (#12); QA's baseline has today's captain winning all 20 fights against Heavy Infantry.
+- **Build:** retune of today's captain, built in #31. With the #12 fix it loses every one-on-one fight with infantry (0 of 20 against each). It is only even with Archers; see "Built in #31".
 - **Decision:** Eric, 2026-12-04, PR #16 (weaker mounted guard; free with a general).
 
 ## Highland Clans
@@ -198,8 +198,90 @@ From `costs.md`. Coin once to recruit, grain each campaign turn, manpower once f
 - **Weaknesses:** 16 men, armour 5.
 - **Beats:** Archers, Skirmishers. **Even with:** Legate's Horse. **Loses to:** every infantry and cavalry unit one on one.
 - **Proposed stats:** 16 men, atk 11, dsk 5, arm 5, shd 3, chg 10, mor 15, run 8.5, mounted, class `cap`. **Cost:** free with a general: 0 coin, 7 grain, no manpower.
-- **Build:** retune of today's captain; same dependency on #12 as Legate's Horse. The optional "guard refuses to rout if the chief falls" rule is not in v1.
+- **Build:** retune of today's captain, built in #31. Loses every one-on-one fight with infantry, as intended, but also loses to Archers (issue #40); options are under "Built in #31". The optional "guard refuses to rout if the chief falls" rule is not in v1.
 - **Decision:** Eric, 2026-12-04, PR #16 (weaker mounted guard; free with a general).
+
+---
+
+## Built in #31
+
+All ten v1 units are in `src/data/units.ts` with the approved combat stats (men, attack, defence skill, armour, shield, charge, morale, running speed) and the prices above as each unit's `cost`. No approved number was changed. The fixes below are proposals for Eric.
+
+### What the build had to fill in
+
+The roster sets combat stats; the sim also needs shape fields. They follow today's units, so nothing new is asked of the rules:
+
+| Unit | files | spacing (file / rank, m) | walk (m/s) | body radius / reach (m) | val |
+|---|---|---|---|---|---|
+| River Marines | 20 (4 deep) | 1.15 / 1.35, as Heavy Infantry | 2.3, as Warband | 0.4 / 1.15 | 0.83 |
+| Torcbearers | 15 (4 deep) | 1.15 / 1.35 | 2.1, as Heavy Infantry | 0.4 / 1.15 | 1.52 |
+| Citizen Horse | 10 (4 deep) | 2.4 / 3.2, as the general's guard and the Sim's test cavalry | 3.0 | 0.95 / 1.9 | 1.76 |
+| Clan Riders | 12 (4 deep) | 2.4 / 3.2 | 3.0 | 0.95 / 1.9 | 1.50 |
+| Legate's Horse | 8 | 2.4 / 3.2 | 3.0 | 0.95 / 1.9 | 2.22 |
+| Chief's Hearth Riders | 8 | 2.4 / 3.2 | 3.0 | 0.95 / 1.9 | 2.26 |
+
+`val` (battle value per man, used for army strength in morale) comes from the cost formula; see `costs.md`. No new unit has a special formation: none was approved.
+
+**Captain and Guard is retired** from both armies but stays in `TYPES`, because the Sim agent's tests in `tests/sim/` stage fights with it. It goes once those tests use the new guards.
+
+**Default battle.** Each faction fields all six of its slots:
+
+| | River Republic | Highland Clans |
+|---|---|---|
+| Line | 3 Heavy Infantry | 3 Warband |
+| Wing | River Marines (left) | Torcbearers (on the Republic's right) |
+| Other wing | Citizen Horse (right) | Clan Riders (on the Republic's left) |
+| Missile and screen | 2 Archers, 2 Skirmishers | 2 Archers, 2 Skirmishers |
+| General | Legate's Horse | Chief's Hearth Riders |
+| Men | 576 | 654 |
+| Coin, grain, manpower | 3,620, 75, 640 | 3,795, 86, 794 |
+
+### What QA's numbers show
+
+Balance (100 AI-vs-AI battles): before the build the Republic won 76% and the Clans 24%; with the v1 armies, 46% and 52% (2 unfinished), which is even within the ±10 margin.
+
+Matchups (20 battles per cell, `reports/matchups/after-31.md`): 8 cells miss an intent by more than the margin of error, in five pairs. Several were checked again with more battles in a scratch run (same procedure as QA, nothing in `src/` changed); those counts are marked.
+
+| Pair | Intent | Result | Why |
+|---|---|---|---|
+| Chief's Hearth Riders vs Archers (issue #40) | guard wins | guard wins 7 of 80 | Archers in melee hit a defence of 13 almost twice as often as Legate's 15 |
+| Legate's Horse vs Archers | guard wins | 39 of 80, even (close, not flagged) | Same cause, smaller gap |
+| River Marines vs both line cavalry | cavalry wins | Marines win 20 of 20 both ways | The cavalry AI pulls out of a fight with any steady formed foot and loses riders on every re-charge. No stat change fixes it: Marines at 60 men, or defence skill 3, still win 18 to 20 of 20 |
+| Clan Riders vs Legate's Horse | riders win | riders win 4-16 and 6-14 | Line cavalry bogs down in a long melee (rule from #18); the guard does not |
+| Clan Riders vs Citizen Horse | even | Clan Riders win 12 of 40 (close, not flagged) | Weaker per man than Citizen Horse |
+| Heavy Infantry vs Torcbearers | even | Torcbearers win 81 of 120 | Slightly strong |
+
+### Options for Eric
+
+**Guards against archers (#40).**
+
+| Option | Change | Guard beats archers (of 80) | Side effect |
+|---|---|---|---|
+| A. Keep | none; record that a lone guard does not beat a full archer unit | Hearth 7, Legate 39 | none |
+| B. Hearth gets Legate's defence | Hearth defence skill 5 to 6, armour 5 to 6 | Hearth 48, Legate 39 | Hearth Riders become even with Citizen Horse (20 of 40) and beat Clan Riders 34 of 40 |
+| C. Both guards to defence 16 | Legate armour 6 to 7; Hearth defence skill 5 to 7, armour 5 to 6 | Hearth 63, Legate 65 | Both guards beat both line cavalry units, 29 to 37 of 40 |
+
+Defence 16 (defence skill + armour + shield) is a sharp threshold: every guard tried at 16 beat archers 80 to 90% of the time, and every one at 15 or below won 60% or less. Option C also needs either a change of intent (guards beat line cavalry) or a Sim look at cavalry bogging down against riders. The guard's line-cavalry charge rules (the open Sim question in `docs/sim-spec.md`) were tried on a scratch copy of the sim and did not change the archer result. A tougher captain did not either.
+
+**The captain's toughness (Eric on #39).** The general is one rider with 4 hit points; each guard has 1. Twenty full default battles per setting:
+
+| Captain hit points | Generals killed (of 40) | When | Guards still alive when he fell (of 16) |
+|---|---|---|---|
+| 4 (today) | 9 | about 4 to 5 minutes in | 2.6 to 6.3 on average |
+| 6 | 4 | about 5 to 8 minutes in | 2 to 4 |
+| 8 | 1 | 8.7 minutes in | 2 |
+
+In one-on-one matchups (both guards against archers, at 4 and 8 hit points) his hit points changed the win counts by one battle at most. My reading: 4 is enough. He already outlives most of his guard, and he still falls in about one battle in five, so losing him remains a real risk. Hit points are set inside the sim, not in `src/data/`, so a tougher captain would need a contract field from the Lead and a Sim change.
+
+**River Marines against cavalry.** Either (a) change the intent: Marines, like all formed foot, beat cavalry head-on, and cavalry beats them only on the flank, which suits a flank guard; or (b) ask Sim for a rule that lets line cavalry ride over light infantry as it rides over missile troops. That needs a way to mark light infantry: a contract field from the Lead, or a rule keyed on armour.
+
+**Clan Riders.** Attack 8 to 9 and armour 2 to 3, coin 615 to 645 by the formula. Results: even with Citizen Horse (21 of 40), even with Legate's Horse (22 of 40, intent is a win), beats Hearth Riders 35 of 40.
+
+**Torcbearers.** Attack 14 to 13, coin 540 to 530 by the formula. Results: beats Heavy Infantry 66 of 120 (55%, even), and even with Warband (19 of 40). Attack 12 overshoots: they lose to Warband 32 of 40.
+
+### Render
+
+Nothing crashes, and every unit draws (headless check at 844 x 390 and 1440 x 900, no page errors). Citizen Horse and Clan Riders use Art's silhouettes. River Marines and Torcbearers draw as a copy of the Heavy Infantry or Warband figure, depending on their side, and both guards draw as today's captain figure. Their own meshes are issue #32. On the phone the card row now holds ten cards and scrolls sideways.
 
 ---
 
@@ -242,8 +324,8 @@ Both units need contract fields that the Lead is adding in PR #27: `SpecialForma
 
 | Rule | What it does | Needed by | Status |
 |---|---|---|---|
-| R1 | Cavalry class with its own battle AI (flank, chase, avoid frontal charges into spears) | Citizen Horse, Clan Riders, Cornel Lances | Contract done (PR #17); Sim issue #18; Render #19 |
-| (fix) | Mounted units are far stronger than their stats suggest | Legate's Horse, Chief's Hearth Riders | Sim issue #12 |
+| R1 | Cavalry class with its own battle AI (flank, chase, avoid frontal charges into spears) | Citizen Horse, Clan Riders, Cornel Lances | Done: contract PR #17, Sim #18 (PR #65), Render #19 (PR #39) |
+| (fix) | Mounted units are far stronger than their stats suggest | Legate's Horse, Chief's Hearth Riders | Done: Sim #12 (PR #41) |
 | R10 | Phalanx: strong front, slow turn, collapses when flanked; a toggle | Ward Shields | Contract in PR #27; Sim issue to file when the league is scheduled |
 | R11 | Heavy against light cavalry: weight changes charge impact | Cornel Lances | Contract in PR #27; Sim issue to file after #18, when the league is scheduled |
 
