@@ -217,7 +217,7 @@ export function buildClans(detail = 1): Model {
   {
     const r = rng(77), strands = small ? Math.round(170 * Math.min(1, detail * 1.2)) : 0, knob = top(0.04);
     for (let i = 0; i < strands; i++) {
-      const spread = (r() - 0.5) * 1.3, len = 0.22 + 0.12 * r(), shade = 0.75 + 0.4 * r();
+      const spread = (r() - 0.5) * 0.45, len = 0.22 + 0.12 * r(), shade = 0.75 + 0.4 * r();
       const path = (k: number): V3 => {
         // from the knob, arch back over the bowl and fall down behind the neck
         const a = 3 * Math.PI / 2 + spread * (0.4 + 0.6 * k), el = Math.PI / 2 - Math.min(1.75, k * 2.6);
