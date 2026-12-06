@@ -167,6 +167,34 @@
         "Look at the screenshots on PR #52 instead, starting with the before and after comparison. Play a free battle if you like."
       ],
       "questions": []
+    },
+    "84": {
+      "changed": [
+        "Fix for one finger rotating and zooming instead of panning on the phone (#81)."
+      ],
+      "watch": [
+        "Swipe the unit card row sideways, tap a few cards and pinch, then drag the map with one finger: it should pan every time."
+      ],
+      "questions": [
+        {
+          "id": "pan",
+          "type": "choice",
+          "text": "After swiping the cards and pinching, did one finger always pan the map?",
+          "ref": "watch.0",
+          "options": [
+            "Always panned",
+            "Sometimes rotated or zoomed",
+            "Never panned"
+          ]
+        },
+        {
+          "id": "other",
+          "type": "text",
+          "text": "Anything else about touch controls that felt wrong?",
+          "ref": "changed.0",
+          "optional": true
+        }
+      ]
     }
   }
 }
