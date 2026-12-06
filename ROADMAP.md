@@ -23,7 +23,7 @@ Done means: two armies built from Eric's approved roster (six units per faction,
 
 ### 1.2 Open work (issues)
 
-- [ ] Melee holds ranks instead of turning into a blob (Sim)
+- [x] Melee holds ranks instead of turning into a blob (Sim, #55 merged Dec 5)
 - [ ] Morale holds, then collapses suddenly, like RTW; needs Eric's answer first (Sim)
 - [ ] Unit roster: options for Eric to approve, counters, costs in coin, grain upkeep and manpower (Unit Designer)
 - [ ] Balance near 50/50; baseline River Republic 71% ± 9 over 100 battles (Unit Designer and Sim, measured by QA)
@@ -34,6 +34,8 @@ Done means: two armies built from Eric's approved roster (six units per faction,
 - [ ] Line cavalry: Sim rules (#18), drawing (#19)
 - [ ] Generals: stays in Phase 1 (Eric, Dec 4)
 - [ ] Approved roster built into `src/data/units.ts` (#31), with meshes (#32) and silhouettes (#33)
+- [ ] Split and type `battle-view.ts` (#5), a `refactor` PR that does not take a playtest slot
+- [ ] Desktop controls: mouse, wheel and hotkeys as a second input profile (#62, after #5). The desktop layout (#63) waits until Phase 1 closes
 
 ## Campaign map (issues #8 and #22)
 

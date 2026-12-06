@@ -74,7 +74,7 @@ The battle simulation is headless and deterministic. Rendering only reads sim st
 5. If the PR changes what Eric sees or how the game plays, the Lead writes its briefing and questions in `docs/playtest/questions.json` (format in `docs/playtest/README.md`) before asking Eric to play the preview. The briefing card and the after-battle survey read it.
 6. Merge gate (below). Lead merges. Push to `main` deploys to production.
 
-A scheduled Lead session runs this loop twice a week, following `.claude/lead-cycle.md` (limits: at most 2 open `needs-eric` PRs, at most 3 agents per run, inactive agents stay idle).
+A scheduled Lead session runs this loop twice a week, following `.claude/lead-cycle.md` (limits: at most 2 open `needs-eric` PRs, at most 3 agents per run, inactive agents stay idle). A PR labeled `refactor` (no behavior change, proven by QA's matching screenshots and seeded results) does not count toward the 2-PR limit and needs Eric's approval from QA's comparison, not a playtest. Details are in `.claude/lead-cycle.md`.
 
 Eric's playtest answers arrive as issues labeled `playtest` (one per battle, opened by the survey). The Lead reads them at the start of each cycle and routes findings to the owning agents.
 

@@ -4,10 +4,24 @@ The scheduled Lead session runs this twice a week (Tuesday and Friday). Each run
 
 ## Limits
 
-- **Work in progress:** at most **2 open `needs-eric` PRs** at any time. If 2 or more are waiting on Eric, start no new `needs-eric` work this cycle. `ci-only` work (typing, docs, tooling, QA scripts) may continue.
+- **Work in progress:** at most **2 open `needs-eric` PRs** at any time. If 2 or more are waiting on Eric, start no new `needs-eric` work this cycle. `ci-only` work (typing, docs, tooling, QA scripts) may continue. **Exemption (Eric, Dec 5):** a PR labeled `refactor` does not count toward this limit. See "Refactor PRs" below.
 - **Agents per cycle:** at most 3 subagents started per run.
 - **Inactive agents:** do not start an agent the roster marks inactive until Eric activates it in an issue or comment. Six agents are active: Unit Designer, Sim, Render, QA, Art (Eric activated the Unit Designer on 2026-12-04) and Storyteller (activated in issue #22, 2026-12-04). The Lore Keeper stays inactive until Eric has picked a succession option and written his draft in `lore/`.
 - **One Lead:** if another Lead branch or session is active (an open `agent/lead/*` PR updated in the last 2 hours that this run did not create), stop and report instead of acting.
+
+## Refactor PRs
+
+A refactor changes how code is organized or typed and nothing a player can see or feel (splitting `battle-view.ts`, removing `@ts-nocheck`, tree-shaking imports). Eric does not want these to use up his playtest slots. The Lead adds the `refactor` label only when all of this is true:
+
+- The PR's issue and body say there is no behavior change, and it touches no `src/shared/` contract and no rule in `src/sim/` (typing a sim file without changing its logic counts).
+- QA's report on the PR shows the evidence: `npm run qa:visual` screenshots match `main` at both sizes, and a seeded balance run with the same seeds gives identical numbers to `main` (sim or render changes), or the replay gate shows an identical hash.
+- No file in `tests/gates/` was edited.
+
+Rules for a labeled refactor:
+
+- It does not count toward the 2-PR limit. At most **1 open `refactor` PR** at a time, so refactors do not collide with each other.
+- It is still `needs-eric` in CI if it touches `src/render/` or `src/sim/`, so `merge-gate` stays red until Eric adds `eric-approved`. He approves from QA's comparison, without a playtest. A scheduled run never adds the label itself.
+- If QA finds any difference, the label comes off and the PR counts toward the limit and needs a playtest like any other.
 
 ## Steps
 
