@@ -9,7 +9,7 @@ import { Model } from './model';
 import type { Pose } from './model';
 import { add, apply, basis, blob, bump, capped, cross, dot, Geo, lathe, lerp3, mix, mul, norm, rbox, rng, smooth, strap, sub, surface, TAU, torus, translate, IDENT } from './geom';
 import type { V3 } from './geom';
-import { band, bowl, bowlPoint, pipe, rimEl, rimOf, scaleTemplate, scatter, shoulderSurface, skirt, sleeve, stud, torsoShell } from './kit';
+import { band, bowl, bowlPoint, DETAIL, pipe, rimEl, rimOf, scaleTemplate, scatter, shoulderSurface, skirt, sleeve, stud, torsoShell } from './kit';
 import type { Bowl } from './kit';
 
 export const RR_POSE: Pose = {
@@ -28,7 +28,8 @@ const HELM: Bowl = {
 };
 
 export function buildRepublic(detail = 1): Model {
-  const m = new Model(detail), b = new Body(RR_POSE), P = RR_POSE, n = (k: number, min = 3) => m.n(k, min);
+  const m = new Model(detail), b = new Body(RR_POSE), P = RR_POSE, n = (k: number, min = 3) => m.n(k, min), small = detail >= 0.25;
+  DETAIL.small = small;
   const H = b.headXf, dirH = (v: V3): V3 => sub(apply(H, v), apply(H, [0, 0, 0]));
   m.pivots.torso = [0, 0.95, 0]; m.pivots.head = [0, 1.56, -0.01]; m.pivots.cloak = [0, 1.45, -0.05];
   m.pivots.crest = apply(H, [0, HELM.cy + HELM.ry, HELM.cz]);
@@ -65,7 +66,7 @@ export function buildRepublic(detail = 1): Model {
       return { p, up, out: dot(out, [Math.cos(a), 0, Math.sin(a)]) < 0 ? mul(out, -1) : out };
     }, cols, rows);
     for (const side of [1, -1] as const) {
-      const D = shoulderSurface(b, side, 0.034, 0.06, 0.235, -1.75, 1.5), Ds = shoulderSurface(b, side, 0.039, 0.06, 0.235, -1.75, 1.5);
+      const D = shoulderSurface(b, side, 0.034, 0.075, 0.235, -1.75, 1.5), Ds = shoulderSurface(b, side, 0.039, 0.075, 0.235, -1.75, 1.5);
       surface(m.g('torso', 'leatherDark'), n(14, 4), n(40, 6), D, { size: [0.18, 0.4], inside: [side * 0.15, 1.3, 0] });
       const ni = 7, nj = 22;
       scatter(m.g('torso', 'scale'), tpl, (i, j) => {
@@ -180,7 +181,7 @@ export function buildRepublic(detail = 1): Model {
   };
   pipe(hb, t => apply(H, holder(t, 0.008)), t => 0.0065 * capped(t, 0.04, 0.04) + 0.001, n(10, 4), n(40, 6), [0, 0, 1]);
   stud(hb, apply(H, holder(0.5, 0.004)), dirH([0, 1, 0]), 0.014, 0.012, n(14, 6), n(5, 2));
-  const r = rng(91), strands = Math.round(460 * Math.min(1, detail * 1.2)), cg = m.g('crest', 'crest');
+  const r = rng(91), strands = small ? Math.round(460 * Math.min(1, detail * 1.2)) : 0, cg = m.g('crest', 'crest');
   const ctr: V3 = [0, HELM.cy, HELM.cz];
   for (let i = 0; i < strands; i++) {
     const p0 = 0.03 + 0.94 * r(), lat = (r() - 0.5) * 2, base = holder(p0, 0.014), up = norm(sub(base, ctr));
@@ -204,7 +205,7 @@ export function buildRepublic(detail = 1): Model {
       closedU: true, inside: sub(Sc, mul(Z, 1)),
       uvFn: (u, v) => { const ph = u * TAU, rr = mix(0.07, 1, v) * bound(ph); return [0.5 + (Math.cos(ph) * rr) / W, 0.5 + (Math.sin(ph) * rr) / Hs]; },
     });
-    surface(m.g('torso', 'shieldBack'), n(60, 12), n(10, 3), (u, v) => polar(u, v, -0.016), { closedU: true, inside: add(Sc, mul(Z, 1)), size: [2, 0.6] });
+    surface(m.g('torso', 'shieldBack'), n(60, 12), n(10, 3), (u, v) => { const ph = u * TAU, rr = v * bound(ph); return at(Math.cos(ph) * rr, Math.sin(ph) * rr, -0.016); }, { closedU: true, inside: add(Sc, mul(Z, 1)), size: [2, 0.6] });
     pipe(m.g('torso', 'bronze'), t => polar(t, 1, -0.008), () => 0.0105, n(10, 5), n(120, 16), Z);
     // boss on a flat flange, and a bronze-sheathed spine above and below
     const bossR = knots([0, 0.12, 0.25, 0.5, 0.8, 1], [0.113, 0.104, 0.086, 0.078, 0.052, 0.0]), bossH = knots([0, 0.12, 0.25, 0.5, 0.8, 1], [0.0, 0.004, 0.008, 0.026, 0.045, 0.05]);
@@ -248,6 +249,8 @@ export function buildRepublic(detail = 1): Model {
     blob(m.g('torso', 'bone'), 0.028, 0.02, 0.026, basis(wA, up, wB, hp(0.124)), n(20, 8), n(10, 4));
     stud(m.g('torso', 'bronze'), hp(0.143), up, 0.007, 0.004, n(10, 5), n(4, 2));
   }
+  if (!small) surface(m.g('crest', 'crest'), n(24, 6), n(6, 2), (u, v) => apply(H, add(holder(u, 0.014), [0, 0.07 * v * Math.pow(Math.sin(Math.PI * u), 0.5) , -0.01 * v])), { size: [0.3, 0.1], inside: false }); // a fin stands in for the strands
+  DETAIL.small = true;
   return m;
 }
 

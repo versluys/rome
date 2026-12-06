@@ -3,10 +3,13 @@
 // both legs, plates over the shoulders are found by casting rays at the body's distance field.
 // Cloth folds are sums of sines with sharpened valleys, deepest at the hem; the valleys are also darkened
 // in the vertex colors, a cheap baked occlusion.
-import { add, apply, basis, bump, capped, clamp, cross, dot, Geo, len, lerp3, mix, mul, norm, rng, smooth, sub, surface, TAU } from './geom';
+import { add, apply, basis, bump, capped, clamp, cross, dot, Geo, len, lerp3, mix, mul, norm, rng, smooth, spline, sub, surface, TAU } from './geom';
 import type { SurfOpts, V3, Xf } from './geom';
 import type { Body } from './body';
 import type { Model } from './model';
+
+/** Global switch for small parts (studs), set by the builders for low levels of detail. */
+export const DETAIL = { small: true };
 
 export interface Folds { n: number; amp: number; seed: number; sharp?: number }
 /** A fold field over angle a and depth k (0 at the top, 1 at the hem): returns -1..1. */
@@ -41,6 +44,14 @@ export interface SkirtOpts { yTop: number; yHem: number; off: number; flare: num
  * Its cross-section is the larger of the torso section and an ellipse round both legs.
  */
 export function skirt(g: Geo, body: Body, o: SkirtOpts): Geo {
+  const pt = skirtFn(body, o);
+  return surface(g, o.nu, o.nv, (u, v) => pt(u * TAU, v)[0], {
+    closedU: true, size: [1.2, o.yTop - o.yHem],
+    col: (u, v) => { const f = pt(u * TAU, v)[1], k = 1 - v; return (0.78 + 0.22 * smooth(-0.9, 0.6, f) * Math.min(1, 0.4 + k)) * mix(1, 0.62, smooth(0.85, 1, v)); },
+  });
+}
+/** The skirt's surface: angle a, v from the hem (0) to the top (1); returns the point and the fold value. */
+export function skirtFn(body: Body, o: SkirtOpts): (a: number, v: number) => [V3, number] {
   const P = body.pose, fold = foldField(o.folds), hw = o.hemWave ?? 0.012;
   const legs = (y: number) => {
     const t = (yy: V3, kn: V3) => clamp((yy[1] - y) / (yy[1] - kn[1]));
@@ -61,10 +72,7 @@ export function skirt(g: Geo, body: Body, o: SkirtOpts): Geo {
     const push = o.off + o.flare * k * k + o.folds.amp * f * Math.pow(k, o.stiff ?? 0.8);
     return [add(base, mul(d, push)), f];
   };
-  return surface(g, o.nu, o.nv, (u, v) => pt(u * TAU, v)[0], {
-    closedU: true, size: [1.2, o.yTop - o.yHem],
-    col: (u, v) => { const f = pt(u * TAU, v)[1], k = 1 - v; return (0.78 + 0.22 * smooth(-0.9, 0.6, f) * Math.min(1, 0.4 + k)) * mix(1, 0.62, smooth(0.85, 1, v)); },
-  });
+  return pt;
 }
 
 /** Sleeve over the upper arm from fraction t0 to t1, flaring at the hem, with folds. */
@@ -121,7 +129,7 @@ export function scatter(g: Geo, tpl: Geo, at: (i: number, j: number) => { p: V3;
  * (0) to the point of the shoulder (1), t from the back (0) over the top to the chest (1).
  */
 export function shoulderSurface(body: Body, side: 1 | -1, off: number, x0: number, x1: number, ph0: number, ph1: number): (s: number, t: number) => V3 {
-  const skipLegs = (i: number) => i < 6;
+  const skipLegs = (i: number) => i < 6 || i === 10; // legs and neck
   const f = (p: V3) => body.sdf(p, skipLegs);
   return (s, t) => {
     const x = mix(x0, x1, s) * side, c: V3 = [x, 1.3, -0.008], ph = mix(ph0, ph1, t);
@@ -157,12 +165,20 @@ export function bowl(g: Geo, b: Bowl, H: Xf, nu: number, nv: number, off = 0, o:
 
 /** Little dome (rivet, stud, boss) at p facing n. */
 export function stud(g: Geo, p: V3, n: V3, r: number, h: number, nu = 10, nv = 4): Geo {
+  if (DETAIL.small === false) return g;
   const z = norm(n), x = norm(cross(Math.abs(z[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0], z)), y = cross(z, x);
   const M = basis(x, y, z, p);
   return surface(g, nu, nv, (u, v) => {
     const a = u * TAU, el = (v * Math.PI) / 2;
     return apply(M, [Math.cos(a) * Math.cos(el) * r, Math.sin(a) * Math.cos(el) * r, Math.sin(el) * h - h * 0.15]);
   }, { closedU: true, size: [r * 6, r * 2] });
+}
+
+/** Sample an expensive path once and return a smooth spline through the samples. */
+export function sampled(path: (t: number) => V3, samples = 48): (t: number) => V3 {
+  const pts: V3[] = [];
+  for (let i = 0; i <= samples; i++) pts.push(path(i / samples));
+  return spline(pts);
 }
 
 /** Count of parts in a model by material, for the triangle report. */

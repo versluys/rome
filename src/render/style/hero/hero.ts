@@ -7,7 +7,7 @@
 //   view=front|back|side|face|faceHc|kit   camera preset (default front)
 //   old=1               stand today's battle soldier beside the hero
 //   wire=1              wireframe, to show the mesh density
-//   lod=hero|near|mid|far   level of detail (default hero)
+//   lod=hero|near|mid   level of detail (default hero): the same code at lower resolution
 //   fx=high|low         post effects and shadow quality (default: low on small touch screens)
 //   still=1             no turning and no idle motion (screenshots); t=<seconds> fixes the idle pose
 //   ui=0                hide the overlay
@@ -25,7 +25,7 @@ import { buildSoldierMesh } from '../build';
 import { STYLES } from '../styles';
 
 const q = new URLSearchParams(location.search);
-const LODS = { hero: 1, near: 0.3, mid: 0.14, far: 0.06 } as const;
+const LODS = { hero: 1, near: 0.3, mid: 0.12 } as const;
 type Lod = keyof typeof LODS;
 const state = {
   hero: (['rr', 'hc', 'both'].includes(q.get('hero') ?? '') ? q.get('hero') : 'both') as 'rr' | 'hc' | 'both',

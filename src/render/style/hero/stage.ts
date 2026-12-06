@@ -21,10 +21,25 @@ function sky(d: Vector3): [number, number, number] {
   let r = 1.0 + (0.12 - 1.0) * k, g = 0.72 + (0.24 - 0.72) * k, b = 0.46 + (0.58 - 0.46) * k;     // golden haze to deep blue dome
   const glow = Math.pow(sd, 8) * 1.4 + Math.pow(sd, 64) * 6;                      // sun glow
   r += glow; g += glow * 0.8; b += glow * 0.55;
+  // studio softboxes hidden in the sky: they give metal crisp highlights and readable shapes
+  const box = (dir: Vector3, w: number, h: number, power: number, col: [number, number, number]) => {
+    const f = dir.normalize(), dt = Vector3.Dot(d, f);
+    if (dt <= 0) return;
+    const right = Vector3.Cross(Vector3.Up(), f).normalize(), upv = Vector3.Cross(f, right);
+    const px = Vector3.Dot(d, right) / dt, py = Vector3.Dot(d, upv) / dt;
+    const k = smoothEdge(w - Math.abs(px)) * smoothEdge(h - Math.abs(py));
+    r += k * power * col[0]; g += k * power * col[1]; b += k * power * col[2];
+  };
+  box(new Vector3(0.7, 0.75, 0.9), 0.55, 0.38, 5, [1, 0.9, 0.75]);      // key, front right above
+  box(new Vector3(-0.85, 0.35, -0.6), 0.18, 0.7, 4, [0.7, 0.8, 1]);     // rim strip, behind left
+  box(new Vector3(0.1, 1, -0.2), 0.5, 0.5, 2.2, [1, 0.97, 0.92]);        // top light
+  box(new Vector3(-0.9, 0.2, 0.7), 0.35, 0.25, 1.4, [1, 0.85, 0.7]);    // fill, front left
   if (y < 0) { const k = Math.min(1, -y * 8); r = r * (1 - k) + 0.09 * k; g = g * (1 - k) + 0.08 * k; b = b * (1 - k) + 0.05 * k; } // ground
   return [r, g, b];
 }
 export const HORIZON = (() => { const c = sky(new Vector3(0.3, 0.02, 0.95).normalize()); return new Color3(c[0], c[1], c[2]); })();
+
+const smoothEdge = (x: number) => Math.max(0, Math.min(1, x / 0.06 + 0.5));
 
 function toHalf(v: number): number {
   const f = new Float32Array([v]), i = new Uint32Array(f.buffer)[0]!;
@@ -90,7 +105,7 @@ export function setupLights(scene: Scene, high: boolean): Stage {
   const gt = groundTex(high ? 1024 : 512, 77), gm = new PBRMaterial('ground', scene);
   const mk = (t: { size: number; data: Uint8Array }, srgb: boolean) => {
     const r = RawTexture.CreateRGBATexture(t.data, t.size, t.size, scene, true, false, Constants.TEXTURE_TRILINEAR_SAMPLINGMODE);
-    r.gammaSpace = srgb; r.uScale = r.vScale = 40; r.anisotropicFilteringLevel = 8; return r;
+    r.gammaSpace = srgb; r.uScale = r.vScale = 70; r.anisotropicFilteringLevel = 8; return r;
   };
   gm.albedoTexture = mk(gt.albedo, true); gm.bumpTexture = mk(gt.normal, false); gm.metallicTexture = mk(gt.orm, false);
   gm.useAmbientOcclusionFromMetallicTextureRed = gm.useRoughnessFromMetallicTextureGreen = gm.useMetallnessFromMetallicTextureBlue = true;
@@ -122,7 +137,7 @@ export function setupPost(scene: Scene, cam: Camera, high: boolean): DefaultRend
   p.imageProcessingEnabled = true;
   const ip = p.imageProcessing;
   ip.toneMappingEnabled = true; ip.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES;
-  ip.exposure = 1.05; ip.contrast = 1.12;
+  ip.exposure = 1.15; ip.contrast = 1.12;
   ip.vignetteEnabled = true; ip.vignetteWeight = 1.6; ip.vignetteColor = new Color4(0.05, 0.03, 0.02, 0); ip.vignetteCameraFov = 0.6;
   p.bloomEnabled = true; p.bloomThreshold = 0.9; p.bloomWeight = 0.18; p.bloomKernel = 48; p.bloomScale = 0.5;
   p.sharpenEnabled = true; p.sharpen.edgeAmount = 0.22;
