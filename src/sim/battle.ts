@@ -115,6 +115,38 @@ export const SURGE_DOWN = 1.2, SURGE_DOWN_RND = 1.3;
  */
 export const RIDER_FOLD_R = 12, RIDER_FOLD_LEASH = 10;
 
+// ---------- the general, and who carries the banner after him (issue #43) ----------
+
+/**
+ * The general's command: friendly units within CAP_INSPIRE_R metres of him get +CAP_INSPIRE morale;
+ * his rally turns routing units within CAP_RALLY_R metres, gives them CAP_RALLY_BONUS morale
+ * (fading over about 20 s), and can be called again after CAP_RALLY_CD seconds.
+ */
+export const CAP_INSPIRE = 2, CAP_INSPIRE_R = 70, CAP_RALLY_R = 90, CAP_RALLY_BONUS = 6, CAP_RALLY_CD = 50;
+/**
+ * An officer who has taken up the fallen general's banner (#43) commands the same way, but less:
+ * a smaller aura over a shorter range, a rally that reaches less far, lifts less (the same bonus a
+ * unit gets when it rallies on its own) and comes round less often. He is tougher than a plain
+ * rider of the guard but not as hard to kill as the general (4 hit points).
+ */
+export const OFFICER_INSPIRE = 1, OFFICER_INSPIRE_R = 45, OFFICER_RALLY_R = 60, OFFICER_RALLY_BONUS = 4, OFFICER_RALLY_CD = 80;
+export const OFFICER_HP = 2;
+/**
+ * Seconds the banner lies on the ground after its bearer falls, before the nearest surviving rider
+ * of the guard takes it up. If the guard is gone by then, nobody takes over.
+ */
+export const BANNER_PICKUP = 3;
+/**
+ * PLACEHOLDER officer names, per side, in the order they take the banner. Real names will come from
+ * src/data/ once Eric approves a list; until then the Sim keeps them here. Eric's own example is the
+ * first entry for side 0. Once a side's list runs out, BANNER_FALLBACK is used.
+ */
+export const PLACEHOLDER_OFFICERS: readonly [readonly string[], readonly string[]] = [
+  ['Captain Fremont', 'Captain Alder', 'Decurion Hollis', 'Decurion Reyes', 'Decurion Marsh', 'Decurion Pike'],
+  ['Captain Garrow', 'Captain Teague', 'Champion Islay', 'Champion Dunn', 'Champion Rook', 'Champion Venn'],
+];
+export const BANNER_FALLBACK = 'The standard-bearer';
+
 // ---------- morale: hold, then collapse (issue #4) ----------
 
 /** Morale below this is Wavering. A unit that falls below it starts to collapse. */
@@ -317,7 +349,7 @@ export const SIM = (() => {
       const s = { u, side, alive: true, fled: false, state: 'form', x: 0, z: 0, vx: 0, vz: 0, a, file: -1, rank: i,
         target: null, cd: rnd(), chk: rnd() * 0.3, chg: 0, chasing: false, wrap: false, mcd: rnd() * 2.5,
         ammo: T.mis ? T.mis.ammo : 0, lunge: 0, phase: rnd() * 6.28, fleeX: 0, dieT: 0, dieDir: 1,
-        hp: 1, isCap: false, rad: T.rad, down: 0, surge: 0, surge0: 0, sdx: 0, sdz: 0, kd: 0, surgeId: 0, kdBy: 0 };
+        hp: 1, isCap: false, officer: '', rad: T.rad, down: 0, surge: 0, surge0: 0, sdx: 0, sdz: 0, kd: 0, surgeId: 0, kdBy: 0 };
       u.soldiers.push(s); S.soldiers.push(s);
     }
     if (T.cls === 'cap') { const c = u.soldiers[0]; c.isCap = true; c.hp = 4; u.capSoldier = c; S.captain[side] = u; }
@@ -332,6 +364,7 @@ export const SIM = (() => {
     rng = new Rng(seed);
     S = { seed, tick: 0, orderLog: [], t: 0, started: false, units: [], soldiers: [], proj: [], newStuck: [], dead: [], events: [], grid: new Map(),
       over: false, winner: -1, lostT: 0, mT: 0, aT: 0, str: [1, 1], captain: [null, null], capDead: [false, false], rallyCd: [0, 0],
+      bannerT: [0, 0], bannerX: [0, 0], bannerZ: [0, 0], officers: [0, 0],
       ai: [{ engage: false, engageT: 0 }, { engage: false, engageT: 0 }], aiSides: [false, true], kMelee: 0.15, kMissile: 0.4, groupSeq: 0, surgeSeq: 0 };
     S.armies = opts.armies ?? ARMIES;
     S.matchup = !!opts.matchup;
@@ -345,6 +378,51 @@ export const SIM = (() => {
     for (const u of S.units) if (ready(u)) S.str[u.side] += u.n * u.T.val;
   }
   function event(side, text, kind) { S.events.push({ side, text, t: S.t, kind: kind || '' }); }
+
+  // ---------- the banner: the general, then an officer (#43) ----------
+  /** The general's name for messages: from the army list, else the guard unit's name. */
+  const generalName = side => (S.armies[side] && S.armies[side].captain) || (S.captain[side] ? S.captain[side].name : 'The general');
+  /**
+   * The soldier who carries the side's banner and commands from it: the general while he lives, then
+   * the officer who took it up. Null while the guard is not fighting (routing, gone), while the
+   * banner is on the ground, or once nobody is left to carry it.
+   */
+  function bannerHolder(side) {
+    const cu = S.captain[side];
+    if (!cu || !ready(cu)) return null;
+    const c = cu.capSoldier;
+    return c && c.alive ? c : null;
+  }
+  /** Command numbers for whoever holds the banner: [inspire bonus, inspire range, rally range, rally bonus, rally cooldown]. */
+  const command = side => S.capDead[side]
+    ? [OFFICER_INSPIRE, OFFICER_INSPIRE_R, OFFICER_RALLY_R, OFFICER_RALLY_BONUS, OFFICER_RALLY_CD]
+    : [CAP_INSPIRE, CAP_INSPIRE_R, CAP_RALLY_R, CAP_RALLY_BONUS, CAP_RALLY_CD];
+  /** The name the holder goes by in messages. */
+  const holderName = (side, c) => c.isCap ? S.captain[side].name : c.officer;
+  /**
+   * The banner bearer of the guard `u` has fallen (#43). The general's death is announced and shocks
+   * the army once (in kill); an officer's death is announced without a shock. Either way the banner
+   * lies where he fell until BANNER_PICKUP seconds later, when takeBanner hands it on.
+   */
+  function bannerFalls(u, e) {
+    const side = u.side;
+    if (!e.isCap) event(side, `${e.officer} is dead`, 'cap');
+    S.bannerT[side] = BANNER_PICKUP; S.bannerX[side] = e.x; S.bannerZ[side] = e.z;
+  }
+  /** The nearest surviving rider of the guard takes up the banner. If none is left, nobody does. */
+  function takeBanner(side) {
+    S.bannerT[side] = 0;
+    const cu = S.captain[side];
+    if (!cu || !active(cu)) return;
+    const c = nearestOf(cu, S.bannerX[side], S.bannerZ[side]);
+    if (!c) return;
+    const list = PLACEHOLDER_OFFICERS[side] || [];
+    c.officer = list[S.officers[side]] || BANNER_FALLBACK;
+    S.officers[side]++;
+    c.hp = Math.max(c.hp, OFFICER_HP);
+    cu.capSoldier = c;
+    event(side, `${c.officer} takes command`, 'handoff');
+  }
 
   // ---------- orders ----------
   function halt(u) { u.order = { kind: 'hold' }; u.cx = u.mx; u.cz = u.mz; u.running = u.runToggle && u.F.run; u.pursueT = 0; u.moving = false; u.charged = false; }
@@ -430,15 +508,16 @@ export const SIM = (() => {
     }
   }
   function captainRally(side) {
-    const cu = S.captain[side];
-    if (!cu || !ready(cu) || S.capDead[side] || S.rallyCd[side] > 0) return 0;
-    const c = cu.capSoldier; let k = 0;
+    // the general rallies; after his death the officer holding the banner does, less well (#43)
+    const c = bannerHolder(side);
+    if (!c || S.rallyCd[side] > 0) return 0;
+    const [, , rr, rb, rcd] = command(side), who = holderName(side, c); let k = 0;
     for (const u of S.units) {
       if (u.side !== side || u.state !== 'routing' || u.n / u.start < 0.25) continue;
-      if (hypot(u.mx - c.x, u.mz - c.z) < 90) { rally(u, true); k++; }
+      if (hypot(u.mx - c.x, u.mz - c.z) < rr) { rally(u, rb); k++; }
     }
-    S.rallyCd[side] = 50;
-    event(side, k ? `${cu.name} rallies ${k} unit${k > 1 ? 's' : ''}!` : `${cu.name} calls the rally, but no routing units are near`, 'cap');
+    S.rallyCd[side] = rcd;
+    event(side, k ? `${who} rallies ${k} unit${k > 1 ? 's' : ''}!` : `${who} calls the rally, but no routing units are near`, 'cap');
     return k;
   }
 
@@ -589,10 +668,12 @@ export const SIM = (() => {
     if (by) { by.kills++; by.recentK += 1; }
     S.dead.push(e);
     if (e.isCap && !S.capDead[e.side]) {
+      // the general's death shocks the whole army, once; an officer's death does not (#43)
       S.capDead[e.side] = true;
       for (const o of S.units) if (o.side === e.side) o.capShock = 6;
-      event(e.side, `${u.name} has fallen!`, 'cap');
+      event(e.side, `${generalName(e.side)} is dead`, 'cap');
     }
+    if (e === u.capSoldier && u === S.captain[e.side]) bannerFalls(u, e);
   }
 
   /** Where (x, z) lies seen from unit f's facing, from its centre: 1 straight ahead, -1 straight behind. */
@@ -879,8 +960,9 @@ export const SIM = (() => {
     }
     event(u.side, `${u.name} ${u.side === 0 ? 'is' : 'are'} routing!`);
   }
+  /** A routing unit rallies: on its own (bonus 4), or called by the general or an officer (their rally bonus). */
   function rally(u, byCaptain) {
-    u.state = 'ready'; u.rallies++; u.mlabel = 'Rallied'; u.rallyBonus = byCaptain ? 6 : 4; u.recent = 0; u.flank = 0; u.fire = 0;
+    u.state = 'ready'; u.rallies++; u.mlabel = 'Rallied'; u.rallyBonus = byCaptain || 4; u.recent = 0; u.flank = 0; u.fire = 0;
     u.shake = 0; u.give = 0;
     u.cx = u.mx; u.cz = u.mz;
     let best = null, bd = 1e9; for (const o of S.units) if (o.side !== u.side && ready(o)) { const d = udist(u, o); if (d < bd) { bd = d; best = o; } }
@@ -900,9 +982,10 @@ export const SIM = (() => {
     const foe = u.engaged ? meleeFoe(u) : null;
     if (T.mis && foe && !foe.T.mis) m -= MIS_MELEE; // missile troops caught by melee troops (#4)
     if (u.recentK > u.recent * 1.5 && u.recentK > 3) m += 1.5;
-    const cu = S.captain[u.side];
-    u.inspired = !!(cu && cu !== u && ready(cu) && !S.capDead[u.side] && hypot(cu.capSoldier.x - u.mx, cu.capSoldier.z - u.mz) < 70);
-    if (u.inspired) m += 2;
+    // inspired by the banner: the general's aura, or the weaker one of the officer who took it up (#43)
+    const bh = bannerHolder(u.side), cmd = command(u.side);
+    u.inspired = !!(bh && bh.u !== u && hypot(bh.x - u.mx, bh.z - u.mz) < cmd[1]);
+    if (u.inspired) m += cmd[0];
     let routNear = 0, steadyNear = 0;
     for (const o of S.units) {
       if (o === u || o.side !== u.side || !active(o)) continue;
@@ -1053,10 +1136,11 @@ export const SIM = (() => {
     if (!A.engage && (t > 50 || minD < 75 || (archers.length && ammo === 0) || S.str[side] < S.str[1 - side] * 0.8)) { A.engage = true; A.engageT = t; }
 
     // captain: rally first
-    const cu = S.captain[side];
-    if (cu && ready(cu) && !S.capDead[side] && S.rallyCd[side] <= 0) {
-      const c = cu.capSoldier;
-      if (S.units.some(u => u.side === side && u.state === 'routing' && u.n / u.start >= 0.25 && hypot(u.mx - c.x, u.mz - c.z) < 90)) captainRally(side);
+    // the general, or the officer holding his banner (#43), rallies first
+    const bh = bannerHolder(side);
+    if (bh && S.rallyCd[side] <= 0) {
+      const rr = command(side)[2];
+      if (S.units.some(u => u.side === side && u.state === 'routing' && u.n / u.start >= 0.25 && hypot(u.mx - bh.x, u.mz - bh.z) < rr)) captainRally(side);
     }
 
     for (const u of me) {
@@ -1170,6 +1254,8 @@ export const SIM = (() => {
     S.tick++;
     S.t += dt;
     S.rallyCd[0] = Math.max(0, S.rallyCd[0] - dt); S.rallyCd[1] = Math.max(0, S.rallyCd[1] - dt);
+    // a fallen banner is taken up after BANNER_PICKUP seconds (#43)
+    for (let sd = 0; sd < 2; sd++) if (S.bannerT[sd] > 0 && (S.bannerT[sd] -= dt) <= 0) takeBanner(sd);
     buildGrid();
     S.mT -= dt;
     if (S.mT <= 0) { S.mT = 0.5; computeStrength(); for (const u of S.units) morale(u); }

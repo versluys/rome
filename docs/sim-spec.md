@@ -35,7 +35,7 @@ As in RTW, a good unit holds for most of a fight and then breaks suddenly, and a
 | Missile fire, flank and rear attacks | at most 3 and 4 | As before |
 | Missile troops caught by melee troops | minus 2 | `MIS_MELEE`, new in #4. Archers and skirmishers fighting foot or riders that are not missile troops; they are not drilled to fight hand to hand. Without it, test cavalry won only 3 of 6 against archers once morale broke units at about half losses |
 | Killing faster than dying | plus 1.5 | |
-| Captain within 70 m | plus 2 | |
+| Captain within 70 m | plus 2 | After his death, an officer holding the banner within 45 m: plus 1 (#43) |
 | Steady friends within 60 m | plus 1 each, at most 2 | `STEADY_R`. It was 40 m, closer than units in the default line ever stand (52 m apart), so a line never counted its neighbours |
 | Routing friends within 60 m | minus 1.5 each, at most 4.5 | |
 | Last unit on the field | minus 6 | Off in QA matchup mode |
@@ -217,6 +217,43 @@ In the test battles (heavy infantry plus cavalry against heavy infantry, both si
 - If the guard is under missile fire (has 8 or more men) from a missile unit that no enemy melee unit is guarding (none within 40 m of it), it charges that unit instead of standing still.
 - After the army engages, it looks for an enemy unit already in melee within 220 m. Unless it is already behind that unit's line, it first rides to a point 18 m beyond the end of the unit's line and 15 m behind its centre, then charges, so it hits the side or rear rather than the front rank. Otherwise it charges a missile or wavering unit, and failing that waits behind its infantry.
 - Why (issue #12): once riders could be hit, the old AI threw the guard into the front rank of engaged units and left a weakened guard standing at its start point while enemy infantry walked up to it. The general died in 15 of 30 battles for the River Republic, against 3 before.
+- The same AI keeps running the guard after the general dies; the officer holding the banner rallies with the officer's numbers below.
+
+### The general's death and the banner (issue #43)
+
+Eric, on PR #39: "If the captain is killed the rest of the army loses morale. The banner switches to a lesser ranked officer." He confirmed the officer is weaker than the general. On PR #55 he asked for the messages "General Marin is dead", then "Captain Fremont takes command".
+
+The general is one rider of his guard unit (class `cap`, `isCap`) with 4 hit points; each other rider has 1.
+
+**When the general dies.**
+- Every unit on his side takes a morale shock of 6 that fades over about 90 s, once (`capShock`, unchanged). `S.capDead[side]` becomes true and stays true.
+- Event, kind `cap`: "<general> is dead", with the general's name from the army list (`ArmySpec.captain`, for example "Legate Cassian is dead"), or the guard unit's name if the list has none.
+- The banner lies on the ground for 3 s (`BANNER_PICKUP`). Nobody holds it: no aura, no rally.
+
+**The hand-off.** After those 3 s the surviving rider of the guard nearest to where the bearer fell takes up the banner as an officer. A routing guard can still pick it up; its aura and rally only work while the guard is not routing.
+- The guard unit's `capSoldier` becomes that rider and `S.captain[side]` still points at the guard unit. He gets `officer` (his rank and name) and 2 hit points (`OFFICER_HP`). `isCap` stays false: it marks the general only.
+- Event, kind `handoff`: "<rank> <name> takes command", for example "Captain Fremont takes command".
+- Names are placeholders, in order per side, in `PLACEHOLDER_OFFICERS` in `src/sim/battle.ts`; real names will come from `src/data/` once Eric approves a list. If a side's list runs out, the text is "The standard-bearer takes command".
+
+**The officer commands, less well than the general.**
+
+| | General | Officer | Constants |
+|---|---|---|---|
+| Inspire aura | plus 2 within 70 m | plus 1 within 45 m | `CAP_INSPIRE`, `CAP_INSPIRE_R`, `OFFICER_INSPIRE`, `OFFICER_INSPIRE_R` |
+| Rally reach | routing units within 90 m | within 60 m | `CAP_RALLY_R`, `OFFICER_RALLY_R` |
+| Rally bonus | 6 (fades over about 20 s) | 4, the same as a unit that rallies on its own | `CAP_RALLY_BONUS`, `OFFICER_RALLY_BONUS` |
+| Rally cooldown | 50 s | 80 s | `CAP_RALLY_CD`, `OFFICER_RALLY_CD` |
+| Hit points | 4 | 2 | `OFFICER_HP` |
+
+The 45 m aura covers the unit he rides behind and not much more; the general's 70 m covers about three units of a line. The side's rally cooldown carries over: an officer who takes the banner while the general's rally is cooling down waits for it.
+
+**When an officer dies.** Event, kind `cap`: "<rank> <name> is dead". No morale shock. The banner lies on the ground for 3 s again, then the next nearest rider takes it up with the next name. This goes on while the guard has riders.
+
+**Nobody takes over** if the guard has no living rider when the 3 s are up: the general was its last man, or the rest were cut down or fled meanwhile. Then no `handoff` event follows the `cap` one.
+
+**How Render reads it.** An officer holds the banner when `S.capDead[side]` is true, the guard unit `S.captain[side]` has state `ready` and its `capSoldier` is alive. The general holds it when `S.capDead[side]` is false under the same conditions. Otherwise nobody does. No contract field was added.
+
+Measured in `tests/sim/succession.test.ts` (scripted, AI off; the tests kill riders through the sim's own kill path): the death event, a 3 s gap with no holder, the hand-off to the nearest rider, one shock only, no hand-off when the guard is gone, the officer's aura (a unit about 36 m from him is inspired and loses exactly 1 morale when he falls; one about 54 m away is not inspired, though the general, 52 m from it, inspired it), and his rally (a routing unit about 46 m away rallies with bonus 4, one about 69 m away stays routing, cooldown 80 s; the general rallies both with bonus 6, cooldown 50 s). In 12 default AI battles the general fell in 4, late in each (135 to 153 s), and the banner passed every time.
 
 ## What Render can draw
 
@@ -224,6 +261,12 @@ Soldier fields the sim exposes beyond the contract (Render lists them in `src/re
 
 - `down`: seconds a foot soldier stays knocked down by a charging rider; above 0 means he is on the ground (#87). He also gets a velocity kick (`vx`, `vz`) away from the horse when he goes down.
 - `surge`: metres of charge surge a rider has left; above 0 means he is driving into the enemy formation (#87). His position already moves through the ranks; nothing extra is needed to show that.
+- `officer`: on a rider of the general's guard who has taken up the banner, his rank and name ("Captain Fremont"); empty for everyone else (#43). The banner holder is the guard unit's `capSoldier` (see The general's death and the banner).
+
+Events (`S.events`, `{ side, text, t, kind }`) Render may style by kind:
+
+- `cap`: the general or an officer is dead ("Legate Cassian is dead", "Captain Fremont is dead"). Rally calls also use `cap` ("Legate Cassian rallies 2 units!"), as before #43; a death message always ends in "is dead".
+- `handoff`: an officer takes the banner ("Captain Fremont takes command"), 3 s after the death message.
 
 ## Open questions for Eric
 
