@@ -20,7 +20,7 @@ Owned by the Sim agent. Describes intended behavior; update it in the same PR as
 | Archers | 60 | Ranged | 150 m range, 30 arrows |
 | Skirmishers | 40 | Javelins | 55 m range, 6 javelins, armour-piercing |
 
-Line cavalry (class `cav`) has rules and AI (below) but no unit in `src/data/units.ts` yet; the approved roster adds Citizen Horse and Clan Riders in #31.
+The table above is the sandbox set. The v1 roster in `src/data/units.ts` (#31, #76) adds River Marines, Torcbearers, the two generals' guards (Legate's Horse, Chief's Hearth Riders, class `cap`) and two line cavalry units (class `cav`): Citizen Horse and Clan Riders.
 
 ## Morale: hold, then collapse (issue #4)
 
@@ -93,7 +93,7 @@ When two formed units meet, they fight along a front, as in RTW. The contact lin
   - Riders fight loose: mounted men keep the older rule (enemy within 3.3 m, up to 1.8 m from their slot).
 - **The line holds at weapon reach.** In melee the whole formation moves along its facing so the front rank stands about 1 m (85% of weapon reach, never closer than the two bodies allow) from the enemy men it is fighting to its front (`holdLine`). It closes at up to 0.6 m/s (0.3 on guard) and eases back at 0.25 m/s if the enemy crowds in more than 0.3 m. Only fights to the front count: a fight on a flank or in the rear does not drag the formation round or sideways.
 - **Filling gaps.** When a man falls, the men behind him in his file move up one rank, and files are kept even. In melee the anchor moves forward as the unit loses depth, so the front rank stays where it is and the rear thins.
-- **Flank and rear hits stay local.** Only the men within reach of the attackers turn to fight; the rest of the unit keeps its slots and its facing. The damage comes from morale (flank pressure) and from the defence penalty for strikes from behind (see Mounted combat), not from the whole unit dissolving.
+- **Flank and rear hits stay local.** Only the men within reach of the attackers turn to fight; the rest of the unit keeps its slots and its facing. The damage comes from morale (flank pressure) and from the defence penalty for strikes from behind (see Mounted combat), not from the whole unit dissolving. The one exception is a line cavalry charge, which drives into the formation and knocks men out of their places (the charge surge, under Line cavalry).
 - **Giving ground (#4).** The line's position is set in one place, `holdLine`. A unit that is losing steps its whole formation back from there; see Giving ground below.
 
 Measured in `tests/sim/formed-melee.test.ts` (head-on, 5 seeds per pairing, sampled every 0.5 s for the first 30 s of melee):
@@ -119,6 +119,7 @@ Fewer men fight at once (about 20 per unit in a head-on fight, against about 36 
 - A unit charges when it runs into contact under an attack order. Each man gets one charge strike (`chg` added to attack) within 2.5 s; the charge is spent on that strike. A unit that breaks contact for 3 s can charge again.
 - A mounted charge knocks the target back harder (3 m/s against 1.6 for infantry) and adds flank pressure to the target's morale.
 - Strikes from behind a unit's line (more than about 115 degrees off its facing) lower the target's defence by 70% of its defence skill and add heavy flank pressure; strikes from the side add lighter flank pressure.
+- For a mounted target, side and rear are judged unit to unit (#87): from where the striker's unit stands (its centre) against the riders' unit's centre and facing, not from where each man stands. Riders fight loose, and riders who surge into a foot unit end up with some of its men behind them; those men are still the unit in front of the riders. A second unit that comes at the riders from behind still counts as a rear attack. For foot targets nothing changes: it is still judged strike by strike.
 - Intended results, checked in `tests/sim/mounted-combat.test.ts`: the Captain's guard loses a frontal fight with formed heavy infantry, wins when it charges the rear of a unit already locked in melee (and ends that fight much sooner), and beats archers.
 
 ### Line cavalry (issue #18)
@@ -140,9 +141,54 @@ Units of class `cav` are line cavalry. They move as riders (the `mounted` flag) 
 
 Heavy cavalry (`weight: 'heavy'`) knocks men back 3.6 m/s instead of 3. A charge into a flank or rear adds 2 flank pressure to a foot unit's morale, a blunted charge 0.3, any other 1.
 
-Measured in `tests/sim/cavalry.test.ts` (test cavalry modelled on Citizen Horse, 40 riders, 6 seeds): in the first 5 s after contact the riders kill 7.5 men charging the rear of a locked heavy infantry unit, 2.5 charging a fresh one from the front (losing 4.5 riders), and 0.8 charging the front of a phalanx (losing 6.5). (Numbers since #4.)
+**The charge window.** A line cavalry rider keeps his charge for 4 s (`CAV_CHARGE_WINDOW`) after his unit closes to 12 m; foot and the general's guard keep 2.5 s. Riders who wheel round the end of the line they hit (below) still arrive at the gallop.
 
-**Bogging down.** Line cavalry tires in a static melee. After 4 s of melee (`CAV_BOG_GRACE`) it loses attack and defence, growing evenly to -4 attack and -3 defence 10 s later (`cavBogPenalty`). Out of melee the clock runs down twice as fast as it ran up. In the test, cavalry left 30 s in the side of a locked unit kills 12 and loses 25; the same cavalry kept fresh kills 18 and loses 17. (Numbers since #4; fights end sooner now that units break at about half losses.)
+**The charge surge (#87).** Eric, on PR #84: "When they hit a unit they stop right at the front rank. There needs to be a cavalry charge surge and impact." A line cavalry rider who lands his charge strike on foot keeps driving into the target instead of stopping at its front rank (`chargeSurge`):
+
+| Hit | Surge depth | Chance to knock down each man in the path |
+|---|---|---|
+| Rear | 6 m | 90% |
+| Side | 5 m | 80% |
+| Front, missile troops, skirmishers or loose order | 5 m | 90% |
+| Front, formed foot, not braced | 1.5 m | 40% |
+| Front, unit on guard | 1.2 m | 25% |
+| Front, shield wall or testudo | 0.8 m | 15% |
+| Front, phalanx, or any rider | none | none |
+
+Heavy cavalry drives 1.25 times as deep (`SURGE_HEAVY`).
+
+- The rider drives on along his own run (or straight at the man he hit, if he had nearly stopped) at 2 m/s plus half his run speed, slowing as the surge runs out. Each foot soldier in his path (bodies touching, ahead of him) is rolled once: knocked down costs 0.5 m of the surge (`SURGE_KNOCK_COST`), a man who keeps his feet stops the horse 1.5 m sooner (`SURGE_BLOCK_COST`). The man he struck is rolled too if the strike did not kill him.
+- While surging, the horse shoulders foot aside (they take 2.5 times the usual push, the horse 0.15) and rides over men on the ground.
+- The formation follows its first rider in: the cavalry unit's anchor moves on along its facing by that rider's surge depth, so the rear ranks ride into the gap and the riders' slots end up inside the target. Afterwards line cavalry holds where the charge carried it; it does not ease back out when crowded.
+- **Knocked down.** A man knocked down is thrown clear (pushed 3 m/s away from the horse, 3.6 for heavy cavalry, plus 1.5 m/s along the rider's run), lies on the ground for 1.2 to 2.5 s (`SURGE_DOWN`, `SURGE_DOWN_RND`), cannot fight, and defends with half his armour only, like a man running away. He may be trampled: killed with the rider's charge strike chance against his armour alone (about 1 in 7 against Heavy Infantry). Each knock-down adds 0.5 flank pressure to his unit.
+- A new order (a move, a pull-out) or a rout ends a surge.
+
+**Riders fold round a flank (#87).** A line cavalry rider with no enemy in reach, whose unit is engaged or attacking, rides at an enemy foot soldier within 12 m whose unit shows him its side or rear (`RIDER_FOLD_R`), up to 10 m from his slot (`RIDER_FOLD_LEASH`). Without this, a 40-rider unit 24 m wide that hit the 5 m deep side of a four-rank unit reached it with 2 or 3 files and the other riders sat idle. A formed front is not ridden at this way, so riders overlapping the front of the unit they charged stay out.
+
+**Why flank charges lost before #87.** Measured with 8 seeds, Citizen Horse charging the side of a fresh Heavy Infantry unit: in the first 10 s the 40 riders landed only about 5 charge strikes per battle and about 7.6 riders fought at once, because only the files that lined up with the 5.4 m deep side could reach it. Over the same 10 s the foot made 279 strikes on riders (hit chance 0.069 each) against 159 rider strikes on foot (0.044), so 2.5 foot died for 3.4 riders. Taking shields away from men struck from the side, or switching off bogging down, changed that by less than one man; the frontage was the cause. Once the surge put more riders into the fight, riders deep in the formation were struck by foot they had ridden past, which counted as rear strikes on the riders and broke them on flank pressure (cavalry broke in 4 of 8 side charges on a locked unit, against 0 of 8 before); the unit-to-unit rule above is the fix for that.
+
+Measured in `tests/sim/charge-surge.test.ts` and a scratch run of the same cases with 8 seeds (riders charge Heavy Infantry facing away from them or locked in melee to its front, AI off so nobody pulls out; first 10 s after contact, then who breaks first within 120 s):
+
+| Case | Before #87: foot killed / riders lost | After | Breaks first, before / after |
+|---|---|---|---|
+| Citizen Horse, side of a fresh unit | 2.5 / 3.4 | 8.0 / 4.1 | riders 6 of 8 / riders 8 of 8 |
+| Clan Riders, side of a fresh unit | 2.0 / 3.8 | 7.3 / 4.0 | riders 8 / riders 8 |
+| Citizen Horse, side of a locked unit | 2.6 / 1.9 | 11.6 / 2.5 | foot 7 / foot 7 (riders 1) |
+| Clan Riders, side of a locked unit | 2.1 / 1.9 | 12.9 / 2.4 | foot 8 / foot 8 |
+| Citizen Horse, rear of a locked unit | 14.0 / 5.5 | 26.8 / 2.0 | foot 6 (riders 2) / foot 8 |
+| Clan Riders, rear of a locked unit | 10.4 / 8.9 | 32.1 / 0.6 | foot 8 / foot 8 |
+| Citizen Horse, front of a fresh unit | 4.4 / 9.6 | 6.9 / 7.3 | riders 8 / riders 8 |
+| Clan Riders, front of a fresh unit | 2.4 / 11.0 | 6.1 / 11.0 | riders 8 / riders 8 |
+| Citizen Horse, front of a unit on guard | 2.0 / 9.0 | 6.0 / 10.3 | riders 8 / riders 8 |
+| Clan Riders, front of a unit on guard | 3.8 / 11.3 | 6.6 / 14.1 | riders 8 / riders 8 |
+
+In the first 5 s of a rear charge on a locked unit about 11 riders are inside its formation and about 37 of its men are on the ground at once; into a braced front, 0 to 1 riders and 5 to 7 men.
+
+Riders left in a static melee in the side of a fresh Heavy Infantry unit still lose it: from 10 to 30 s after contact Citizen Horse kills 2.4 and loses 9.8, and breaks 20 to 49 s in (67 to 108 s before #87, when fewer riders were in the fight). Switching off bogging down entirely still leaves it at 7 killed to 10.6 lost over those 20 s: Heavy Infantry (attack 10, defence 16 with its shield) outfights Citizen Horse (attack 9, defence 12) man for man, as the counter chart intends. The cavalry AI pulls out and charges again; with it on, Citizen Horse breaks a fresh unit that leaves its flank open in 8 of 8 runs (0 of 8 before).
+
+In `tests/sim/cavalry.test.ts` (test cavalry modelled on Citizen Horse, 40 riders, 6 seeds), in the first 5 s after contact the riders kill 25 men charging the rear of a locked heavy infantry unit and lose 0.7 (7.5 killed before #87), kill 5 and lose 5 charging a fresh one from the front (2.5 and 4.5 before), and kill 2 and lose 6.8 charging the front of a phalanx (0.8 and 6.5 before).
+
+**Bogging down.** Line cavalry tires in a static melee. After 4 s of melee (`CAV_BOG_GRACE`) it loses attack and defence, growing evenly to -4 attack and -3 defence 10 s later (`cavBogPenalty`). Out of melee the clock runs down twice as fast as it ran up. In the test, cavalry left 30 s in the side of a locked unit kills 18 and loses 25; the same cavalry kept fresh kills 32 and loses 29. (Numbers since #87.)
 
 **Pursuit.** Line cavalry sent after a routing unit chases it for up to 15 s (infantry 6 s), its riders cut down any fleeing man within 25 m even if they have not fought for 7 s, ride at the fleeing man's pace instead of trailing out of reach, and strike fleeing men with 3 times the usual hit chance.
 
@@ -159,7 +205,9 @@ If the cavalry is the only kind of unit we have left, it tries the flank for 30 
 
 The infantry AI scores an unengaged enemy cavalry unit as 2.5 times further away than it is, and drops a chase after riders who are not fighting and are more than 40 m off: foot cannot catch horse. An army counts as engaged (the AI's `engage` flag) when cavalry as well as infantry gets within 75 m of the enemy. The `applyPreset` formations put line cavalry on the wings of the infantry line, alternating right and left.
 
-In the test battles (heavy infantry plus cavalry against heavy infantry, both sides AI, 6 seeds), the cavalry never launched a charge at the front of formed foot that was not engaged, launched every charge at a locked unit from its side or rear, charged, pulled out and charged again in all 6 battles, and its side won 6 of 6 against 3 of 6 without it.
+In the test battles (heavy infantry plus cavalry against heavy infantry, both sides AI, 6 seeds), the cavalry never launched a charge at the front of formed foot that was not engaged and launched every charge at a locked unit from its side or rear. Since #87 its first charge breaks the locked unit outright in 3 of 6 battles; in the other 3 it charged, pulled out and charged again. Its side won 6 of 6 against 2 of 6 without it.
+
+**One on one against a single formed foot unit** (the QA matchup arena), the cavalry AI's rule 4 (ride clear of formed foot that faces us within 40 m) fires every second while the foot chases it, so the riders ride straight away until they are pinned in a corner of the field, where the pull-out point is clamped onto their own position and they die in a frontal melee. The "alone" fallback never starts, because its 30 s wait only counts in step 5, which the riders never reach while chased. This is why River Marines beat both cavalry units 20 of 20 in both directions; the charge surge does not change it (still 20 of 20). Counting the wait during rule 4 as well moves it only to 16 or 17 of 20. It needs its own AI change.
 
 ### Captain AI
 
@@ -170,10 +218,18 @@ In the test battles (heavy infantry plus cavalry against heavy infantry, both si
 - After the army engages, it looks for an enemy unit already in melee within 220 m. Unless it is already behind that unit's line, it first rides to a point 18 m beyond the end of the unit's line and 15 m behind its centre, then charges, so it hits the side or rear rather than the front rank. Otherwise it charges a missile or wavering unit, and failing that waits behind its infantry.
 - Why (issue #12): once riders could be hit, the old AI threw the guard into the front rank of engaged units and left a weakened guard standing at its start point while enemy infantry walked up to it. The general died in 15 of 30 battles for the River Republic, against 3 before.
 
+## What Render can draw
+
+Soldier fields the sim exposes beyond the contract (Render lists them in `src/render/sim-view.ts`):
+
+- `down`: seconds a foot soldier stays knocked down by a charging rider; above 0 means he is on the ground (#87). He also gets a velocity kick (`vx`, `vz`) away from the horse when he goes down.
+- `surge`: metres of charge surge a rider has left; above 0 means he is driving into the enemy formation (#87). His position already moves through the ranks; nothing extra is needed to show that.
+
 ## Open questions for Eric
 
-- Should the general's guard get the line cavalry charge rules (flank and rear multipliers, braced fronts)? Today they apply to `cav` only, so `cap` plays exactly as before #18.
-- Should a frontal cavalry charge on steady infantry do more on impact before the riders bog down? Today the guard kills about 3 men in the first 6 s of a frontal charge and loses about 3 riders.
+- Should the general's guard get the line cavalry charge rules (flank and rear multipliers, braced fronts, the charge surge)? Today they apply to `cav` only, so `cap` plays as before #18, except that strikes on any riders are judged unit to unit (#87).
+- A frontal charge into formed, unbraced foot now does more on impact (Citizen Horse kills about 7 in the first 10 s and loses about 7, against 4 and 10 before) and still loses the fight. Is that the right size?
+- Riders left in a static melee in the side of a fresh Heavy Infantry unit still lose it once the impact is spent; the intended play is to pull out and charge again. Is that right, or should riders who hold a flank do better?
 
 - Answered on #4: a veteran infantry unit in an even melee holds about a minute, and the melee visibly gives ground to the stronger unit. Both are built above.
 - With units breaking at about half losses instead of fighting on to 70 to 95%, AI battles are much shorter than before #4 (see the balance report on the #4 PR). Is the pace right, or should units hold longer in a supported line than alone?
