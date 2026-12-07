@@ -48,8 +48,8 @@ a{color:var(--bay)}
 <div class="wrap">
  <div class="head">
   <div>
-   <h1>Phase 1: 29 of 45 items done. A critical phone touch fix is waiting on Eric; the north star soldiers are merged.</h1>
-   <p class="lede">Formed melee, line cavalry, the v1 roster and the new morale rules are merged, and battles now come out near 50/50. The roster merge broke one-finger panning on the phone; the fix is ready to play. What's left is making battles feel right, and each of those changes needs Eric's playtest on desktop or iPhone. His playtests, with links, are just below.</p>
+   <h1>Phase 1: 31 of 48 items done. Four previews are ready for Eric: cavalry charge, captain succession, desktop controls and replay.</h1>
+   <p class="lede">Formed melee, line cavalry, the v1 roster, the new morale rules and the phone touch fix are merged, and battles come out near 50/50. What's left is making battles feel right, and each of those changes needs Eric's playtest on desktop or iPhone. His playtests, with links, are just below.</p>
    <p class="stamp" id="stamp"></p>
   </div>
   <div class="figs" id="figs"></div>
@@ -159,26 +159,42 @@ td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
 {
 const GH="https://github.com/versluys/rome/issues/";
 const S={
- asOf:"Dec 6, 2026, 9:45 am PT",
+ asOf:"Dec 6, 2026, 9:45 pm PT",
  playtests:[
-  {t:"Critical fix: one finger pans again on the phone",pr:"84",issue:"81",
-   changed:["Since the roster merge, one finger rotated and zoomed the map and could not pan. A finger lift the game never heard left a ghost finger behind, so every later drag counted as a pinch. The game now forgets ghost fingers."],
-   watch:["Swipe the unit card row sideways, tap a few cards and pinch, then drag the map with one finger: it should pan every time."],
-   note:"Reproduced and verified headless; not yet tested on a real iPhone. Pinch, two-finger rotate, card taps and the mouse behave exactly as before. Has a briefing card.",
-   ask:"Does one finger always pan now? If yes, approve PR #84."},
-  {t:"Art north star: a high-detail hero soldier (merged)",pr:"83",issue:"73",url:"https://rome.versluys.us/src/render/style/hero/index.html",
-   changed:["Two hero soldiers built in code: a River Republic heavy infantryman (297,068 triangles) and a Highland Clans Torcbearer (257,058). Today's battle soldier has 532.","A preview page turns them, with orbit, zoom, a faction switch, wireframe, and levels of detail (hero, near, mid)."],
-   watch:["The both-factions view beside today's soldier, then the face close-ups (the agent calls the faces the weakest part)","How it loads and runs on your iPhone; it builds about 550,000 triangles in the browser"],
-   note:"Merged in #83; the battle itself does not change. The page goes live on the main site when Lead PR #85 merges (it adds the page to the build). Screenshots are on PR #83.",
-   ask:"Does this meet or beat the 2004 baseline for you? What to keep and what to change: faction looks, shield devices, faces. Reply on #73."}
+  {t:"Battle log on the left, star and eagle messages",pr:"98",issue:"44",
+   changed:["Battle messages run down a log on the left: each line stays 10 s of real time or until newer lines push it out (6 lines desktop, 4 phone).","A star marks the general's death, an eagle marks captain lines; the general's marker turns into a smaller hollow star under a captain, and Rally comes back."],
+   watch:["Send your guard at the enemy general early and read \"... is dead\", then 3 s later \"Captain ... takes command\".","In a busy moment, do the general and captain lines stand out?"],
+   note:"Built on #92 (succession), so it includes succession and the cavalry charge. Merge after #92. Known: after the hand-off the log can still name the dead general (#97, Sim).",
+   ask:"Do the log, the 10 s and the icons work for you?"},
+  {t:"Cavalry charge: surge and impact (merged)",pr:"89",issue:"87",
+   changed:["Riders now drive several metres into the target and knock men down: strongest from the rear, weaker from the side, blunted by braced foot.","Flank and rear charges win clearly (Citizen Horse into the side of a locked unit: 11.6 foot killed in 10 s, was 2.6). Head-on charges into formed foot still fail."],
+   watch:["Send Citizen Horse round the end of the Clans' line into the side or rear of a warband locked with your infantry: it should break in 10 to 30 s.","For contrast, charge a fresh warband head on: that should still fail."],
+   note:"Knocked-down men still draw standing until Render's follow-up (#95). Battles got shorter: median 3:45, under the 4 minute floor, flagged rather than tuned. Has a briefing card.",
+   ask:"Does the charge hit like a charge now? Approve PR #89, or say what is off."},
+  {t:"Captain succession with named officers",pr:"92",issue:"43",
+   changed:["\"Legate Cassian is dead\" or \"Chief Brannoc is dead\", then 3 s later \"Captain Fremont takes command\". The captain gives +1 morale within 45 m (the general gives +2 within 70 m) and rallies less often.","This preview includes the cavalry charge from #89, because it is built on top of it."],
+   watch:["Hunt down the enemy general early while the lines are still fighting, and read the two messages."],
+   note:"Your Rally button still hides after your general dies until Render's #44. Also moves the sim tests off the retired captain unit (#77). Merge after #89. Has a briefing card.",
+   ask:"Do the messages read well, is 3 s the right pause, and is the captain lesser by the right amount?"},
+  {t:"Desktop controls: mouse, wheel and hotkeys",pr:"88",issue:"62",
+   changed:["Left click selects, drag a box, right click moves or attacks, double right click runs, right drag draws the line to form up on, with ghost blocks.","Wheel zooms to the cursor, middle drag pans, WASD or arrows pan, Q and E rotate, every order has a hotkey (? lists them), Shift+1 to 9 saves groups."],
+   watch:["Play on desktop with mouse and keyboard only; try a right-drag line and a saved group.","On the iPhone nothing should feel different (all 8 phone screenshots match main)."],
+   note:"Tested headless: 33 of 33 desktop checks and 11 of 11 phone checks pass, and replays match. Not tested on a touch laptop or iPad with a keyboard. Has a briefing card.",
+   ask:"Do the controls feel natural? Should middle drag pan or rotate? Do the hotkey tabs on buttons help or clutter?"},
+  {t:"Post-battle replay, and the clock fix",pr:"91",issue:"71",
+   changed:["Watch replay on the end screen: the battle plays again from the start with pause, 1x, 2x, 4x and a free camera; no orders can be given.","The clock reads 1:00 at one minute (it read 0:59, #74). This preview includes the desktop controls from #88."],
+   watch:["Finish a battle, tap Watch replay, skim at 4x, leave with Exit replay or Esc.","Check the replay controls fit your thumbs on the iPhone."],
+   note:"The replay's final state matched the live battle on phone and desktop. Merge after #88. Has a briefing card.",
+   ask:"Is the replay what you wanted, and is 4x fast enough?"}
  ],
  queued:[
+  ["Show the captain hand-off on screen, and Rally while an officer holds the banner","44","After #92"],
+  ["Draw knocked-down men and the cavalry surge","95","After #89"],
+  ["Cavalry AI backs into a corner when chased (Marines beat cavalry 20 of 20)","94","After #89"],
+  ["Phone order bar clips Halt and Run","93","Ready to start"],
   ["Meshes for the new units and both guards","32","Partly built, paused"],
-  ["Desktop controls: mouse, wheel and hotkeys","62","Partly built, paused"],
-  ["Post-battle replay from the end screen","71","Partly built, paused"],
   ["Larger, taller banners","72","Partly built, paused"],
-  ["Captain succession with named officers: \"General Marin is dead\", \"Captain Fremont takes command\"","43","Ready to start"],
-  ["Formations lose shape by discipline","70","Ready to start"],
+  ["Formations lose shape by discipline","70","After #92"],
   ["Art style toggle in the battle view","20","Ready to start"]
  ],
  goal:"Done means: two armies built from Eric's approved roster (six units per faction, with line cavalry and a general with his guard) fight on 3D terrain in a desktop browser and on an iPhone, with morale, routs, losses and a victory screen. Balance sits near 50/50 within the margin of error, and Eric says the battle feels close to Rome: Total War 1.",
@@ -211,31 +227,34 @@ const S={
   ["QA screenshots identical run to run, with a compare mode for refactors","#75"],
   ["v1 roster built into the game: six units per side, battles near 50/50 (Eric approved)","#76"],
   ["Morale holds, then collapses; the losing line gives ground (Eric approved)","#79"],
-  ["Art north star: two hero soldiers at about 300,000 triangles each, with a viewer page","#83"]
+  ["Art north star: two hero soldiers at about 300,000 triangles each, with a viewer page","#83"],
+  ["North star viewer page live on the main site","#85"],
+  ["Phone touch fixed: one finger pans again (Eric approved)","#84"]
  ],
  open:[
-  {t:"Phone: one finger rotates and zooms, cannot pan (fix in PR #84)",n:"81",o:"Lead",a:"",g:"ne",s:"review"},
-  {t:"Chief's Hearth Riders lose to archers: pick A, B or C (options on PR #76)",n:"40",o:"Designer",a:"",g:"ne",s:"eric"},
+  {t:"Cavalry charge surge; flank charges win (PR #89)",n:"87",o:"Sim",a:"",g:"ne",s:"review"},
+  {t:"Captain succession with named officers (PR #92, on #89)",n:"43",o:"Sim",a:"#89",g:"ne",s:"review"},
+  {t:"Desktop controls: mouse, wheel and hotkeys (PR #88)",n:"62",o:"Render",a:"",g:"ne",s:"review"},
+  {t:"Post-battle replay and clock fix (PR #91, on #88)",n:"71",o:"Render",a:"#88",g:"ne",s:"review"},
+  {t:"Guards lose to Archers: A, B, C or re-measure (laid out on #40)",n:"40",o:"Designer",a:"",g:"ne",s:"eric"},
+  {t:"Show the captain hand-off on screen",n:"44",o:"Render",a:"#92",g:"ne",s:"blocked"},
+  {t:"Draw knocked-down men and the cavalry surge",n:"95",o:"Render",a:"#89",g:"ne",s:"blocked"},
+  {t:"Cavalry AI backs into a corner when chased",n:"94",o:"Sim",a:"#89",g:"ne",s:"blocked"},
+  {t:"Phone order bar clips Halt and Run",n:"93",o:"Render",a:"",g:"ne",s:"ready"},
   {t:"Meshes for the new units and both guards",n:"32",o:"Render",a:"",g:"ne",s:"ready"},
-  {t:"Captain succession with named officers",n:"43",o:"Sim",a:"",g:"ne",s:"ready"},
-  {t:"Show the captain hand-off on screen",n:"44",o:"Render",a:"#43",g:"ne",s:"blocked"},
-  {t:"Formations lose shape by discipline",n:"70",o:"Sim",a:"",g:"ne",s:"ready"},
+  {t:"Formations lose shape by discipline",n:"70",o:"Sim",a:"#92",g:"ne",s:"blocked"},
   {t:"Counters to recheck under the new morale rules",n:"78",o:"Designer",a:"#40",g:"ne",s:"blocked"},
   {t:"Factions near 50/50",n:"13",o:"Designer",a:"#78",g:"ne",s:"blocked"},
-  {t:"Desktop controls: mouse, wheel and hotkeys",n:"62",o:"Render",a:"",g:"ne",s:"ready"},
-  {t:"Post-battle replay from the end screen",n:"71",o:"Render",a:"",g:"ne",s:"ready"},
-  {t:"Clock shows 0:59 at 60 s",n:"74",o:"Render",a:"",g:"ne",s:"ready"},
   {t:"Larger, taller banners",n:"72",o:"Art",a:"",g:"ne",s:"ready"},
   {t:"Art style toggle in the battle view",n:"20",o:"Render",a:"",g:"ne",s:"ready"},
   {t:"Style module imports shrink the download (refactor)",n:"68",o:"Art",a:"",g:"ne",s:"ready"},
-  {t:"Move sim tests off the retired captain unit",n:"77",o:"Sim",a:"",g:"ci",s:"ready"},
-  {t:"Type the sim (remove ts-nocheck)",n:"14",o:"Sim",a:"#43",g:"ne",s:"blocked"}
+  {t:"Type the sim (remove ts-nocheck)",n:"14",o:"Sim",a:"#92",g:"ne",s:"blocked"}
  ],
  eric:[
-  "Critical: play the touch fix on <a href=\""+GH+"84\">PR #84</a> on your iPhone and approve it (one finger should pan again)",
-  "Look at the north star soldiers (merged in <a href=\""+GH+"83\">#83</a>) and say what to keep and change on <a href=\""+GH+"73\">#73</a>; the live page arrives with <a href=\""+GH+"85\">#85</a>",
-  "Pick a fix for the guards losing to Archers: A, B or C (options on <a href=\""+GH+"76\">PR #76</a>, issue <a href=\""+GH+"40\">#40</a>)",
-  "Add the GitHub token to the Worker in Cloudflare so surveys file issues (steps in <a href=\""+GH+"51\">PR #51</a>)",
+  "Play the four previews in <a href=\"#playtests\">Your playtests</a> and approve each PR. Merge <a href=\""+GH+"89\">#89</a> before <a href=\""+GH+"92\">#92</a>, and <a href=\""+GH+"88\">#88</a> before <a href=\""+GH+"91\">#91</a>, since each second one is built on the first",
+  "Guards against Archers: reply A, B, C or re-measure on <a href=\""+GH+"40\">#40</a> (now laid out in a table)",
+  "North star soldiers: what to keep and change, on <a href=\""+GH+"73\">#73</a> (<a href=\"https://rome.versluys.us/src/render/style/hero/index.html\">live page</a>)",
+  "No survey answer has reached GitHub yet: check the GitHub token on the Worker in Cloudflare (steps in <a href=\""+GH+"51\">PR #51</a>)",
   "Pick a succession option: A, B or C",
   "Pick a rebrand option on <a href=\""+GH+"23\">#23</a> (pitch in lore/pitches/)"
  ],
@@ -251,7 +270,7 @@ const S={
 };
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const link=n=>n?`<a href="${GH}${esc(n)}">#${esc(n)}</a>`:"";
-const refs=s=>esc(s).replace(/#(\d+)/g,(m,d)=>`<a href="${GH}${d}">#${d}</a>`);
+const refs=s=>esc(s).replace(/(?<!&)#(\d+)/g,(m,d)=>`<a href="${GH}${d}">#${d}</a>`);
 const total=S.done.length+S.open.length,pct=Math.round(S.done.length/total*100);
 const ne=S.open.filter(o=>o.g==="ne").length;
 document.getElementById("stamp").textContent="Status as of "+S.asOf+".";
