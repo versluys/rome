@@ -50,7 +50,7 @@ export function viewOf(S: BattleState): BattleStateView { return S as BattleStat
  * StampedOrder.args as unknown; the sim logs a list of units as { units: [ids] } and one unit as
  * { unit: id }, and every other argument as itself. The post-battle replay (issue #71) feeds logged
  * orders back through SIM's order functions one tick at a time, so it needs this. Moving the
- * encoding into the contract is a Lead change.
+ * encoding into the contract is a Lead change (issue #90).
  */
 export function decodeOrderArg(S: BattleState, a: unknown): unknown {
   if (a && typeof a === 'object') {
