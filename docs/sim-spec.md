@@ -120,7 +120,7 @@ Fewer men fight at once (about 20 per unit in a head-on fight, against about 36 
 - A mounted charge knocks the target back harder (3 m/s against 1.6 for infantry) and adds flank pressure to the target's morale.
 - Strikes from behind a unit's line (more than about 115 degrees off its facing) lower the target's defence by 70% of its defence skill and add heavy flank pressure; strikes from the side add lighter flank pressure.
 - For a mounted target, side and rear are judged unit to unit (#87): from where the striker's unit stands (its centre) against the riders' unit's centre and facing, not from where each man stands. Riders fight loose, and riders who surge into a foot unit end up with some of its men behind them; those men are still the unit in front of the riders. A second unit that comes at the riders from behind still counts as a rear attack. For foot targets nothing changes: it is still judged strike by strike.
-- Intended results, checked in `tests/sim/mounted-combat.test.ts`: the Captain's guard loses a frontal fight with formed heavy infantry, wins when it charges the rear of a unit already locked in melee (and ends that fight much sooner), and beats archers.
+- Intended results, checked in `tests/sim/mounted-combat.test.ts` with Legate's Horse (`rr_legate`; the tests used the retired sandbox `captain` type until #77): the general's guard loses a frontal fight with formed heavy infantry, wins when it charges the rear of a unit already locked in melee (and ends that fight much sooner), and beats archers.
 
 ### Line cavalry (issue #18)
 

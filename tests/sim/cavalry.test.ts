@@ -240,7 +240,7 @@ describe('cavalry battle AI', () => {
   });
 
   it('leaves the general as the only unit that rallies', () => {
-    setup(1, [{ t: 't_horse', n: 'C', x: 0, z: -40 }, { t: 'captain', n: 'G', x: 0, z: -90 }], [{ t: 'heavy', n: 'B', x: 0, z: 40 }]);
+    setup(1, [{ t: 't_horse', n: 'C', x: 0, z: -40 }, { t: 'rr_legate', n: 'G', x: 0, z: -90 }], [{ t: 'heavy', n: 'B', x: 0, z: 40 }]);
     expect((SIM.S.captain as Unit[])[0]).toBe(byName('G'));
   });
 
