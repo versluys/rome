@@ -364,6 +364,44 @@
           ]
         }
       ]
+    },
+    "98": {
+      "changed": [
+        "Battle messages now run down a log on the left. Each line stays 10 s of real time, or until newer lines push it out (6 lines on desktop, 4 on the phone).",
+        "A star marks the general's death and an eagle marks captain lines. The general's marker becomes a smaller hollow star when a captain carries the banner, and your Rally button comes back."
+      ],
+      "watch": [
+        "Send your general's guard at the enemy general early (or wait for a general to fall): read \"... is dead\", then 3 s later \"Captain ... takes command\".",
+        "Watch the log in a busy moment: do the death and takeover lines stand out from routine ones?"
+      ],
+      "questions": [
+        {
+          "id": "read",
+          "type": "choice",
+          "text": "Could you read the death and takeover lines in time?",
+          "ref": "watch.0",
+          "options": [
+            "Yes",
+            "Still too fast",
+            "Too slow, cluttered"
+          ]
+        },
+        {
+          "id": "stand",
+          "type": "scale",
+          "text": "How well do general and captain lines stand out?",
+          "ref": "watch.1",
+          "low": "Lost among routine lines",
+          "high": "Impossible to miss"
+        },
+        {
+          "id": "icons",
+          "type": "text",
+          "text": "Do the star, the eagle and the hollow star read as you wanted?",
+          "ref": "changed.1",
+          "optional": true
+        }
+      ]
     }
   }
 }

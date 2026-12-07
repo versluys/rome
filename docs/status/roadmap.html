@@ -159,9 +159,14 @@ td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
 {
 const GH="https://github.com/versluys/rome/issues/";
 const S={
- asOf:"Dec 6, 2026, 5:30 pm PT",
+ asOf:"Dec 6, 2026, 9:45 pm PT",
  playtests:[
-  {t:"Cavalry charge: surge and impact",pr:"89",issue:"87",
+  {t:"Battle log on the left, star and eagle messages",pr:"98",issue:"44",
+   changed:["Battle messages run down a log on the left: each line stays 10 s of real time or until newer lines push it out (6 lines desktop, 4 phone).","A star marks the general's death, an eagle marks captain lines; the general's marker turns into a smaller hollow star under a captain, and Rally comes back."],
+   watch:["Send your guard at the enemy general early and read \"... is dead\", then 3 s later \"Captain ... takes command\".","In a busy moment, do the general and captain lines stand out?"],
+   note:"Built on #92 (succession), so it includes succession and the cavalry charge. Merge after #92. Known: after the hand-off the log can still name the dead general (#97, Sim).",
+   ask:"Do the log, the 10 s and the icons work for you?"},
+  {t:"Cavalry charge: surge and impact (merged)",pr:"89",issue:"87",
    changed:["Riders now drive several metres into the target and knock men down: strongest from the rear, weaker from the side, blunted by braced foot.","Flank and rear charges win clearly (Citizen Horse into the side of a locked unit: 11.6 foot killed in 10 s, was 2.6). Head-on charges into formed foot still fail."],
    watch:["Send Citizen Horse round the end of the Clans' line into the side or rear of a warband locked with your infantry: it should break in 10 to 30 s.","For contrast, charge a fresh warband head on: that should still fail."],
    note:"Knocked-down men still draw standing until Render's follow-up (#95). Battles got shorter: median 3:45, under the 4 minute floor, flagged rather than tuned. Has a briefing card.",
