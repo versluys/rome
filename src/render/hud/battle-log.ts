@@ -23,12 +23,22 @@ export const LINE_FADE = 1.2;
 export const MAX_LINES_DESKTOP = 6, MAX_LINES_PHONE = 4;
 /** A unit that wavers again within this many battle seconds of its last wavering line is not logged again. */
 export const WAVER_REPEAT = 25;
+/**
+ * Events more than this many battle seconds old when the log first reads them are skipped. In play the
+ * log reads five times a second, so nothing is skipped; this only matters when the battle jumps ahead
+ * between reads (a replay seeking, a QA script stepping), so the log does not fill with old news.
+ */
+export const STALE_EVENT = 12;
+/** Whether an event at battle time t is still worth a line. */
+export const isFresh = (e: BattleEvent, t: number): boolean => t - e.t <= STALE_EVENT;
 
 /**
- * How a line looks. 'command' is the general and his officers (death, hand-off, rally calls): bold,
- * on the side's colour, with the star or the eagle. 'end' is the army breaking. 'routine' is the rest.
+ * How a line looks. 'command' is the general's death and a captain taking command or falling: a bold
+ * banner in the side's colour with the star or the eagle, and the last line a full log drops. 'order'
+ * is a rally call by the general or a captain: bold text with the star or the eagle, on the plain
+ * background, so it does not drown out a death. 'end' is the army breaking. 'routine' is the rest.
  */
-export type LineTone = 'command' | 'end' | 'routine';
+export type LineTone = 'command' | 'order' | 'end' | 'routine';
 /** The star is the general; the eagle, like a rank insignia, is a captain (an officer holding the banner). */
 export type LineIcon = 'star' | 'eagle' | null;
 export interface LogLine { readonly text: string; readonly side: Side | -1; readonly tone: LineTone; readonly icon: LineIcon }
@@ -44,8 +54,11 @@ export function classify(e: BattleEvent, generalDown: [boolean, boolean]): LogLi
   const side = e.side, sd: Side = side === 1 ? 1 : 0;
   if (e.kind === 'handoff') return { text: e.text, side, tone: 'command', icon: 'eagle' };
   if (e.kind === 'cap') {
-    if (/ is dead$/.test(e.text) && !generalDown[sd]) { generalDown[sd] = true; return { text: e.text, side, tone: 'command', icon: 'star' }; }
-    return { text: e.text, side, tone: 'command', icon: generalDown[sd] ? 'eagle' : 'star' };
+    if (/ is dead$/.test(e.text)) {
+      if (!generalDown[sd]) { generalDown[sd] = true; return { text: e.text, side, tone: 'command', icon: 'star' }; }
+      return { text: e.text, side, tone: 'command', icon: 'eagle' };
+    }
+    return { text: e.text, side, tone: 'order', icon: generalDown[sd] ? 'eagle' : 'star' };
   }
   if (/army is broken/.test(e.text)) return { text: e.text, side, tone: 'end', icon: null };
   return { text: e.text, side, tone: 'routine', icon: null };
@@ -71,15 +84,16 @@ export class LogModel {
   entries: LogEntry[] = [];
 
   /**
-   * Add a line on top. When the log is full the oldest line drops off, but a routine line goes
-   * before a general's or captain's line: the general's death sets half the army wavering at once,
-   * and those lines must not push "Legate ... is dead" off the screen before anyone reads it.
+   * Add a line on top. When the log is full the oldest line drops off, but any other line goes
+   * before a 'command' line (a death or a captain taking command): the general's death sets half the
+   * army routing at once, and those lines must not push "Legate ... is dead" off the screen before
+   * anyone reads it.
    */
   push(line: LogLine, now: number, cap: number): LogEntry {
     const e: LogEntry = { id: ++this.seq, line, born: now };
     this.entries.unshift(e);
     while (this.entries.length > Math.max(1, cap)) {
-      // the oldest routine line below the new one; if every older line is a command line, the oldest
+      // the oldest non-command line below the new one; if every older line is a command line, the oldest
       let drop = this.entries.length - 1;
       for (let i = drop; i > 0; i--) if (this.entries[i]!.line.tone !== 'command') { drop = i; break; }
       this.entries.splice(drop, 1);
@@ -112,6 +126,7 @@ const CSS = `
 #blog .command{font-weight:700;font-size:18px;color:#fff;padding:5px 12px 5px 7px;border-left-width:5px;box-shadow:0 1px 6px rgba(0,0,0,.4)}
 #blog .command.s0{background:linear-gradient(90deg,rgba(52,96,214,.95),rgba(29,52,122,.86));border-left-color:#9db8ff}
 #blog .command.s1{background:linear-gradient(90deg,rgba(190,50,36,.95),rgba(112,30,22,.86));border-left-color:#ffaa9e}
+#blog .order{font-weight:700}#blog .order.s0{color:#dfe7ff}#blog .order.s1{color:#ffe0da}
 #blog .ln.end{font-weight:700;color:#e1c27e;border-left-color:#e1c27e}
 #blog svg{flex:none;width:26px;height:26px;fill:#ffd970;stroke:rgba(20,14,6,.95);stroke-width:1.8;stroke-linejoin:round;paint-order:stroke;overflow:visible}
 @keyframes blogIn{from{max-height:0;opacity:0;transform:translateX(-10px)}to{max-height:5em;opacity:1;transform:none}}
@@ -160,7 +175,10 @@ export class BattleLog {
     if (S !== this.S) { this.reset(); this.S = S; }
     const now = performance.now(), cap = lineCap();
     if (this.evIdx > S.events.length) this.evIdx = 0;
-    while (this.evIdx < S.events.length) this.add(classify(S.events[this.evIdx++]!, this.generalDown), now, cap);
+    while (this.evIdx < S.events.length) {
+      const e = S.events[this.evIdx++]!, line = classify(e, this.generalDown); // classify every event: it tracks the general's death
+      if (isFresh(e, S.t)) this.add(line, now, cap);
+    }
     const wavering: [string[], string[]] = [[], []];
     for (const u of S.units) {
       const on = u.state === 'ready' && u.mlabel === 'Wavering', w = this.waver.get(u);
