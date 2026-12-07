@@ -106,19 +106,19 @@ const ICON_SVG: Readonly<Record<'star' | 'eagle', string>> = { star: svg(STAR_D)
 // it); the width keeps it clear of the minimap and of the centred toast. Lines and box ignore the pointer.
 const CSS = `
 #blog{position:fixed;left:max(8px,env(safe-area-inset-left));top:calc(max(8px,env(safe-area-inset-top)) + 66px);z-index:1;display:flex;flex-direction:column;align-items:flex-start;gap:4px;max-width:min(440px,36vw);pointer-events:none}
-#blog .ln{display:flex;align-items:center;gap:7px;padding:4px 10px 4px 8px;border-radius:5px;border-left:3px solid rgba(225,194,126,.6);background:rgba(18,20,15,.8);font:500 15px/1.25 "Alegreya Sans",system-ui,sans-serif;color:#ece5d0;text-align:left;text-shadow:0 1px 2px rgba(0,0,0,.7);overflow:hidden;animation:blogIn .22s ease-out}
+#blog .ln{display:flex;align-items:center;gap:7px;padding:4px 10px 4px 8px;border-radius:5px;border-left:3px solid rgba(225,194,126,.6);background:rgba(18,20,15,.8);font:500 16px/1.25 "Alegreya Sans",system-ui,sans-serif;color:#ece5d0;text-align:left;text-shadow:0 1px 2px rgba(0,0,0,.7);overflow:hidden;animation:blogIn .22s ease-out}
 #blog .ln.s0{border-left-color:var(--blue,#3d6fe0)}#blog .ln.s1{border-left-color:var(--red,#c8382a)}
 #blog .routine.s0{color:#c9d6ff}#blog .routine.s1{color:#ffc9bf}
-#blog .command{font-weight:700;font-size:16px;color:#fff;padding:5px 12px 5px 7px;border-left-width:5px;box-shadow:0 1px 6px rgba(0,0,0,.4)}
+#blog .command{font-weight:700;font-size:18px;color:#fff;padding:5px 12px 5px 7px;border-left-width:5px;box-shadow:0 1px 6px rgba(0,0,0,.4)}
 #blog .command.s0{background:linear-gradient(90deg,rgba(52,96,214,.95),rgba(29,52,122,.86));border-left-color:#9db8ff}
 #blog .command.s1{background:linear-gradient(90deg,rgba(190,50,36,.95),rgba(112,30,22,.86));border-left-color:#ffaa9e}
-#blog .end{font-weight:700;color:#e1c27e;border-left-color:#e1c27e}
-#blog svg{flex:none;width:22px;height:22px;fill:#ffd970;stroke:rgba(20,14,6,.95);stroke-width:1.8;stroke-linejoin:round;paint-order:stroke;overflow:visible}
+#blog .ln.end{font-weight:700;color:#e1c27e;border-left-color:#e1c27e}
+#blog svg{flex:none;width:26px;height:26px;fill:#ffd970;stroke:rgba(20,14,6,.95);stroke-width:1.8;stroke-linejoin:round;paint-order:stroke;overflow:visible}
 @keyframes blogIn{from{max-height:0;opacity:0;transform:translateX(-10px)}to{max-height:5em;opacity:1;transform:none}}
 @media (orientation:landscape) and (max-height:520px){
 #blog{top:calc(max(6px,env(safe-area-inset-top)) + 84px);gap:3px;max-width:min(330px,40vw)}
 #blog .ln{font-size:13px;padding:2px 8px 2px 6px}#blog .command{font-size:14px;padding:3px 10px 3px 6px;border-left-width:4px}
-#blog svg{width:18px;height:18px}
+#blog svg{width:20px;height:20px}
 }
 @media (max-width:600px){#blog{top:calc(max(6px,env(safe-area-inset-top)) + 146px);max-width:70vw}#blog .ln{font-size:13px}#blog .command{font-size:14px}}
 `;
