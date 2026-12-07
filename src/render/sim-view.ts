@@ -12,6 +12,8 @@ export interface SoldierView extends Soldier {
   /** Rank within the unit, 0 is the front. */ readonly rank: number;
   /** Which way the soldier falls when killed: 1 or -1. */ readonly dieDir: number;
   /** True if the soldier left the field instead of dying. */ readonly fled: boolean;
+  /** On a rider of the general's guard who took up the fallen general's banner: rank and name ("Captain Fremont"). Empty otherwise (#43). */
+  readonly officer: string;
 }
 
 export interface UnitView extends Unit {
@@ -22,6 +24,21 @@ export interface UnitView extends Unit {
   /** Facing the unit is turning toward, radians. Read after an order to aim a following turn (issue #62). */ readonly ta: number;
   /** Men the unit wants in its front rank, and how many stand there now (0 before the first layout). */
   readonly files: number; readonly curFiles: number;
+  /** On the general's guard (class 'cap'): the soldier carrying the banner, the general or the officer who took it up. May be dead (#43). */
+  readonly capSoldier?: SoldierView | null;
+}
+
+/**
+ * Who carries the general's banner in the guard unit u (#43, docs/sim-spec.md "The general's death
+ * and the banner"): the general, an officer who took it up, or nobody (the banner is on the ground
+ * for its 3 s, or nobody was left to take it). Not about routing: the caller checks u.state.
+ */
+export interface BannerHolder { readonly soldier: SoldierView; readonly rank: 'general' | 'officer' }
+export function bannerHolder(u: UnitView): BannerHolder | null {
+  if (u.T.cls !== 'cap') return null;
+  const c = u.capSoldier;
+  if (!c || !c.alive) return null;
+  return { soldier: c, rank: c.isCap ? 'general' : 'officer' };
 }
 
 /** A missile in flight. kind 0 is an arrow, 1 a javelin. */

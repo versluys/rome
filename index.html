@@ -51,9 +51,6 @@ button:disabled{opacity:.4;cursor:default}
 .clock [hidden]{display:none}
 body.replaying #orders,body.replaying #fmenu,body.replaying #restart{display:none}
 body.replaying .card{cursor:default}
-#log{position:fixed;top:calc(max(8px,env(safe-area-inset-top)) + 104px);left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:4px;align-items:center;pointer-events:none;width:min(92vw,520px)}
-#log div{padding:5px 12px;border-radius:6px;background:rgba(18,20,15,.82);font-weight:700;font-size:15px;transition:opacity .6s;text-align:center}
-#log .cap{color:#ffd970!important}#log .s0{color:#9db8ff;border-left:3px solid var(--blue)}#log .s1{color:#ffaa9e;border-left:3px solid var(--red)}
 #toast{position:fixed;left:50%;top:calc(max(8px,env(safe-area-inset-top)) + 62px);transform:translateX(-50%);padding:8px 14px;border-radius:6px;background:rgba(18,20,15,.88);font-size:15px;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
 </style>
 <canvas id="c" aria-label="3D battlefield"></canvas>
@@ -67,7 +64,6 @@ body.replaying .card{cursor:default}
     <button id="restart">Restart</button><button id="bResults" hidden title="Show the battle results again">Results</button><button id="rpExit" class="rpexit" hidden title="Leave the replay and go back to the results">Exit replay</button><button id="bKeys" aria-label="Controls and hotkeys" hidden>?</button>
     <i id="rpProg" class="rpprog" hidden></i></div>
 </div>
-<div id="log" aria-live="polite"></div>
 <div id="toast"></div>
 
 <style>
@@ -184,7 +180,7 @@ tr.tot td{font-weight:700;border-top:1px solid var(--bronze)}
   <div class="act"><button class="pri" id="bAgain">Fight again</button><button id="bReplay" title="Watch the whole battle again from the start">Watch replay</button><button id="bKeep">Keep watching</button></div>
 </div></div>
 <style>
-@media(max-width:600px){#top{top:max(6px,env(safe-area-inset-top))}.pow{flex-basis:100%;max-width:none;order:2}.clock{flex:1 1 100%;justify-content:space-between;order:1}#toast,#log{top:calc(max(6px,env(safe-area-inset-top)) + 106px)}#log{top:calc(max(6px,env(safe-area-inset-top)) + 146px)}#orders{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-auto-columns:max-content;overflow-x:auto;align-self:stretch;justify-content:start;padding:4px;gap:4px}#orders button{flex:none;padding:0 9px;font-size:13px;min-height:38px}#cards{align-self:stretch;padding:4px;gap:4px}.card{width:72px;padding:4px 5px 5px}.card .ic{height:24px;margin-bottom:2px}.card .ic svg{width:22px;height:22px}.card .ct{font-size:14px}#bottom{gap:4px}}
+@media(max-width:600px){#top{top:max(6px,env(safe-area-inset-top))}.pow{flex-basis:100%;max-width:none;order:2}.clock{flex:1 1 100%;justify-content:space-between;order:1}#toast{top:calc(max(6px,env(safe-area-inset-top)) + 106px)}#orders{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-auto-columns:max-content;overflow-x:auto;align-self:stretch;justify-content:start;padding:4px;gap:4px}#orders button{flex:none;padding:0 9px;font-size:13px;min-height:38px}#cards{align-self:stretch;padding:4px;gap:4px}.card{width:72px;padding:4px 5px 5px}.card .ic{height:24px;margin-bottom:2px}.card .ic svg{width:22px;height:22px}.card .ct{font-size:14px}#bottom{gap:4px}}
 @media(max-width:600px){#mm{width:112px;height:112px}}
 @media (orientation:landscape) and (max-height:520px){
 #mm{width:116px;height:116px}
@@ -192,7 +188,6 @@ tr.tot td{font-weight:700;border-top:1px solid var(--bronze)}
 .pow{padding:3px 8px;max-width:none;gap:2px}.pow b{font-size:13px}.lb{font-size:13px;width:4.2em}.track{height:9px}.track.thin{height:6px}
 .clock{padding:3px 4px;gap:4px}.clock button{min-height:34px;min-width:34px;padding:0 7px;font-size:13px}.clock span{font-size:14px}
 #toast{top:calc(max(6px,env(safe-area-inset-top)) + 48px);font-size:14px}
-#log{top:calc(max(6px,env(safe-area-inset-top)) + 84px);gap:3px}#log div{font-size:13px;padding:3px 10px}
 #bottom{flex-direction:row;align-items:flex-end;gap:6px;padding-bottom:max(6px,env(safe-area-inset-bottom))}
 #cards{order:1;flex:1;align-self:auto;padding:4px;gap:4px}
 #orders{order:2;flex:none;display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-auto-columns:max-content;gap:4px;padding:4px;align-self:auto;overflow-x:auto;max-width:50vw}#fmenu{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);z-index:4}

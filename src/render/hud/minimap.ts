@@ -3,7 +3,7 @@
 import { SIM } from '../../sim';
 import { $, $canvas } from '../dom';
 import type { Selection } from '../selection';
-import type { BattleStateView } from '../sim-view';
+import { bannerHolder, type BattleStateView } from '../sim-view';
 import { HORSE_D, STAR_D } from './icons';
 
 /** Half-width of the area the map shows, metres. */
@@ -55,18 +55,25 @@ export class Minimap {
 
   // Mounted units get an icon on the map so the general (star) and line cavalry (horse head) can be
   // found at a glance: light fill in the side's tint, dark halo, gold when selected.
+  // The star sits on whoever carries the general's banner (#43, #44): filled for the general, hollow
+  // and smaller for an officer who took it up. While nobody holds it (the 3 s it lies on the ground,
+  // or for good once nobody is left to take it) the guard shows as plain riders, a horse head.
   private drawGlyphs(g: CanvasRenderingContext2D, W: number): void {
     if (!this.glyphs) this.glyphs = { cap: new Path2D(STAR_D), cav: new Path2D(HORSE_D) };
     const glyphs = this.glyphs, S = this.state();
     const sc = Math.min(1.1, Math.max(0.6, W / 330)); // about 8 CSS px on the phone minimap, 12 on the full map
     g.lineJoin = 'round'; g.lineCap = 'round';
     for (const u of S.units) {
-      const cls = u.T.cls, p = cls === 'cap' || cls === 'cav' ? glyphs[cls] : undefined;
-      if (!p || !SIM.active(u) || u.n <= 0) continue;
-      const [px, py] = toMap(u.mx, u.mz, W), col = this.sel.has(u) ? '#ffd970' : u.side ? '#ffd6ce' : '#dce6ff';
-      g.save(); g.translate(px, py); g.scale(sc, sc); g.translate(-16, -16);
-      g.strokeStyle = 'rgba(20,16,10,.9)'; g.lineWidth = 6; g.stroke(p);
-      g.fillStyle = col; g.fill(p); g.strokeStyle = col; g.lineWidth = 2.2; g.stroke(p);
+      const cls = u.T.cls;
+      if ((cls !== 'cap' && cls !== 'cav') || !SIM.active(u) || u.n <= 0) continue;
+      const holder = cls === 'cap' ? bannerHolder(u) : null, officer = holder?.rank === 'officer';
+      const p = holder ? glyphs.cap : glyphs.cav, at = holder ? holder.soldier : null;
+      const [px, py] = toMap(at ? at.x : u.mx, at ? at.z : u.mz, W), col = this.sel.has(u) ? '#ffd970' : u.side ? '#ffd6ce' : '#dce6ff';
+      const k = officer ? sc * 0.8 : sc;
+      g.save(); g.translate(px, py); g.scale(k, k); g.translate(-16, -16);
+      g.strokeStyle = 'rgba(20,16,10,.9)'; g.lineWidth = officer ? 7 : 6; g.stroke(p);
+      if (officer) { g.strokeStyle = col; g.lineWidth = 3; g.stroke(p); }
+      else { g.fillStyle = col; g.fill(p); g.strokeStyle = col; g.lineWidth = 2.2; g.stroke(p); }
       g.restore();
     }
   }

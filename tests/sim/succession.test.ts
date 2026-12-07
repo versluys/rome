@@ -1,0 +1,232 @@
+// Captain succession (issue #43). When the general falls, the army takes his death shock once, and
+// a few seconds later the nearest surviving rider of his guard takes up the banner as a lesser
+// officer: a smaller inspire aura over a shorter range, a weaker rally that comes round less often.
+// If the guard is gone by then, nobody takes over. Render (#44) reads it as: S.capDead[side], the
+// guard unit is ready and its capSoldier is alive; and from the 'cap' and 'handoff' events.
+import { describe, expect, it } from 'vitest';
+import type { ArmySlot, ArmySpec, BattleEvent, Unit } from '../../src/shared/battle';
+import { SIM } from '../../src/sim';
+import {
+  BANNER_PICKUP, CAP_INSPIRE, CAP_INSPIRE_R, CAP_RALLY_BONUS, CAP_RALLY_CD, CAP_RALLY_R, OFFICER_HP, OFFICER_INSPIRE,
+  OFFICER_INSPIRE_R, OFFICER_RALLY_BONUS, OFFICER_RALLY_CD, OFFICER_RALLY_R, PLACEHOLDER_OFFICERS,
+} from '../../src/sim/battle';
+
+// Internal fields the sim keeps (battle.ts is still untyped).
+interface Man { alive: boolean; state: string; x: number; z: number; hp: number; isCap: boolean; officer: string; u: Inner }
+interface Inner { name: string; side: 0 | 1; state: string; n: number; mx: number; mz: number; morale: number; inspired: boolean;
+  capShock: number; rallyBonus: number; shake: number; soldiers: Man[]; capSoldier: Man }
+interface Inside { captain: [Inner | null, Inner | null]; capDead: [boolean, boolean]; rallyCd: [number, number];
+  kMissile: number; proj: unknown[] }
+const S = () => SIM.S as unknown as Inside & { t: number; events: BattleEvent[]; units: Unit[] };
+const I = (n: string) => SIM.S.units.find((u) => u.name === n) as unknown as Inner;
+
+const GENERAL = 'Legate Cassian';
+function setup(seed: number, a: readonly ArmySlot[], b: readonly ArmySlot[]) {
+  const armies: [ArmySpec, ArmySpec] = [{ name: 'a', captain: GENERAL, units: a }, { name: 'b', captain: 'Chief Brannoc', units: b }];
+  SIM.init({ seed, matchup: true, armies });
+  SIM.setAI(0, false);
+  SIM.setAI(1, false);
+  SIM.start();
+}
+const run = (seconds: number) => { const end = SIM.S.t + seconds; while (SIM.S.t < end - 1e-9) SIM.step(SIM.DT); };
+/** Morale is re-checked every 0.5 s; run past the next check. */
+const nextCheck = () => run(0.55);
+const eventsSince = (t0: number) => S().events.filter((e) => e.t >= t0);
+
+/**
+ * Kill soldier s through the sim's own kill path: drop an arrow straight onto him with a hit chance
+ * that cannot miss, and step once. He is set to one hit point first, so one arrow does it.
+ */
+function snipe(s: Man) {
+  const by = SIM.S.units.find((u) => u.side !== s.u.side)!;
+  const st = S(), k0 = st.kMissile;
+  s.hp = 1; st.kMissile = 1000;
+  st.proj.push({ x: s.x, y: SIM.H(s.x, s.z) + 1.0, z: s.z, vx: 0, vy: -1, vz: 0, kind: 0, u: by, atk: 10, ap: false, tested: false, life: 1 });
+  SIM.step(SIM.DT);
+  st.kMissile = k0;
+  expect(s.alive).toBe(false);
+}
+
+// Side 0: the general's guard, a friendly unit 30 m from its centre and one 60 m from it (the general
+// rides at the left end of the front rank, about 8 m left of the centre). Side 1: two units
+// far off, so nobody fights and only the banner moves morale.
+const GUARD: ArmySlot = { t: 'rr_legate', n: GENERAL, x: 0, z: -100 };
+const NEAR: ArmySlot = { t: 'heavy', n: 'Near', x: 30, z: -100 };
+const FAR: ArmySlot = { t: 'heavy', n: 'Far', x: -60, z: -100 };
+const FOES: ArmySlot[] = [{ t: 'heavy', n: 'X', x: -30, z: 250 }, { t: 'heavy', n: 'Y', x: 30, z: 250 }];
+const standard = (seed = 1) => { setup(seed, [GUARD, NEAR, FAR], FOES); run(1); };
+const guard = () => I(GENERAL);
+const general = () => guard().soldiers.find((s) => s.isCap)!;
+const holderAlive = (side: 0 | 1) => { const g = S().captain[side]; return !!(g && g.state === 'ready' && g.capSoldier.alive); };
+
+describe('captain succession (#43)', () => {
+  it('the officer is weaker than the general on every count', () => {
+    expect(OFFICER_INSPIRE).toBeLessThan(CAP_INSPIRE);
+    expect(OFFICER_INSPIRE_R).toBeLessThan(CAP_INSPIRE_R);
+    expect(OFFICER_RALLY_R).toBeLessThan(CAP_RALLY_R);
+    expect(OFFICER_RALLY_BONUS).toBeLessThan(CAP_RALLY_BONUS);
+    expect(OFFICER_RALLY_CD).toBeGreaterThan(CAP_RALLY_CD);
+    expect(OFFICER_HP).toBeLessThan(4); // the general has 4 hit points
+    expect(CAP_INSPIRE).toBe(2); expect(CAP_INSPIRE_R).toBe(70); // the general is unchanged
+  });
+
+  it('announces the general by name and, after a pause, hands the banner to the nearest rider', () => {
+    standard();
+    const g = guard(), gen = general(), t0 = SIM.S.t, fx = gen.x, fz = gen.z;
+    expect(S().capDead[0]).toBe(false);
+    snipe(gen);
+    expect(S().capDead[0]).toBe(true);
+    const dead = eventsSince(t0);
+    expect(dead.map((e) => [e.side, e.kind, e.text])).toEqual([[0, 'cap', `${GENERAL} is dead`]]);
+    // the banner is on the ground: nobody holds it, nobody is inspired
+    run(BANNER_PICKUP - 0.2);
+    expect(holderAlive(0)).toBe(false);
+    expect(eventsSince(t0).some((e) => e.kind === 'handoff')).toBe(false);
+    expect(I('Near').inspired).toBe(false);
+    // then the nearest surviving rider takes it up
+    const nearest = g.soldiers.filter((s) => s.alive).sort((a, b) => Math.hypot(a.x - fx, a.z - fz) - Math.hypot(b.x - fx, b.z - fz))[0]!;
+    run(0.4);
+    const hand = eventsSince(t0).filter((e) => e.kind === 'handoff');
+    expect(hand.map((e) => [e.side, e.text])).toEqual([[0, `${PLACEHOLDER_OFFICERS[0][0]} takes command`]]);
+    expect(hand[0]!.t - dead[0]!.t).toBeGreaterThan(BANNER_PICKUP - 0.1);
+    expect(hand[0]!.t - dead[0]!.t).toBeLessThan(BANNER_PICKUP + 0.1);
+    expect(S().captain[0]).toBe(g); // still the guard unit
+    expect(g.capSoldier).toBe(nearest);
+    expect(g.capSoldier.alive).toBe(true);
+    expect(g.capSoldier.isCap).toBe(false); // isCap stays the general's
+    expect(g.capSoldier.officer).toBe(PLACEHOLDER_OFFICERS[0][0]);
+    expect(g.capSoldier.hp).toBe(OFFICER_HP);
+    expect(holderAlive(0)).toBe(true);
+    expect(S().capDead[0]).toBe(true);
+  });
+
+  it("uses the guard unit's name when the army list has no general's name", () => {
+    SIM.init({ seed: 1, matchup: true, armies: [{ name: 'a', captain: '', units: [{ ...GUARD, n: 'Guard' }, NEAR] }, { name: 'b', captain: '', units: FOES }] });
+    SIM.start(); run(1);
+    const t0 = SIM.S.t;
+    snipe(I('Guard').soldiers.find((s) => s.isCap)!);
+    expect(eventsSince(t0)[0]!.text).toBe('Guard is dead');
+  });
+
+  it('the death shock fires once: an officer who falls is announced, shocks nobody, and the next rider takes over', () => {
+    standard();
+    snipe(general());
+    for (const u of SIM.S.units as unknown as Inner[]) expect(u.capShock).toBeCloseTo(u.side === 0 ? 6 : 0, 2);
+    run(BANNER_PICKUP + 0.2);
+    run(5);
+    const officer = guard().capSoldier, shock0 = I('Near').capShock, t1 = SIM.S.t;
+    expect(shock0).toBeLessThan(6);
+    snipe(officer);
+    expect(I('Near').capShock).toBeLessThanOrEqual(shock0); // no second shock
+    run(BANNER_PICKUP + 0.2);
+    const ev = eventsSince(t1).map((e) => [e.kind, e.text]);
+    expect(ev).toEqual([['cap', `${PLACEHOLDER_OFFICERS[0][0]} is dead`], ['handoff', `${PLACEHOLDER_OFFICERS[0][1]} takes command`]]);
+    for (const u of SIM.S.units as unknown as Inner[]) if (u.side === 0) expect(u.capShock).toBeLessThan(6);
+    expect(S().events.filter((e) => e.text === `${GENERAL} is dead`).length).toBe(1);
+    expect(holderAlive(0)).toBe(true);
+  });
+
+  it('nobody takes over when the guard is wiped out before the banner is taken up', () => {
+    standard();
+    const t0 = SIM.S.t;
+    snipe(general());
+    for (const s of guard().soldiers) if (s.alive) snipe(s); // 15 steps, half a second
+    expect(guard().n).toBe(0);
+    run(BANNER_PICKUP + 2);
+    expect(eventsSince(t0).some((e) => e.kind === 'handoff')).toBe(false);
+    expect(holderAlive(0)).toBe(false);
+    expect(guard().state).toBe('destroyed');
+    expect(I('Near').inspired).toBe(false);
+  });
+
+  it('nobody takes over when the general is the last man of his guard', () => {
+    standard();
+    const t0 = SIM.S.t;
+    for (const s of guard().soldiers) if (s.alive && !s.isCap) snipe(s);
+    snipe(general());
+    run(BANNER_PICKUP + 2);
+    expect(eventsSince(t0).filter((e) => e.kind === 'cap').map((e) => e.text)).toEqual([`${GENERAL} is dead`]);
+    expect(eventsSince(t0).some((e) => e.kind === 'handoff')).toBe(false);
+  });
+
+  it("the officer's aura is smaller and shorter than the general's", () => {
+    standard();
+    const dist = (u: Inner, s: Man) => Math.hypot(u.mx - s.x, u.mz - s.z);
+    // the general inspires both units: 40 m and 60 m away, inside his 70 m
+    nextCheck();
+    expect(dist(I('Near'), general())).toBeLessThan(OFFICER_INSPIRE_R);
+    expect(dist(I('Far'), general())).toBeGreaterThan(OFFICER_INSPIRE_R);
+    expect(dist(I('Far'), general())).toBeLessThan(CAP_INSPIRE_R);
+    expect(I('Near').inspired).toBe(true);
+    expect(I('Far').inspired).toBe(true);
+    // his death takes away his +2 and adds the shock of 6
+    const before = I('Near').morale;
+    snipe(general()); nextCheck();
+    expect(before - I('Near').morale).toBeCloseTo(CAP_INSPIRE + 6, 1);
+    // the officer inspires only the near unit, and by less
+    run(BANNER_PICKUP); nextCheck();
+    const off = guard().capSoldier;
+    expect(dist(I('Near'), off)).toBeLessThan(OFFICER_INSPIRE_R);
+    expect(dist(I('Far'), off)).toBeGreaterThan(OFFICER_INSPIRE_R);
+    expect(I('Near').inspired).toBe(true);
+    expect(I('Far').inspired).toBe(false);
+    // dropping his banner again costs the near unit exactly his bonus (the shock fades by a hair in 0.5 s)
+    const withOfficer = I('Near').morale;
+    snipe(off); nextCheck();
+    expect(withOfficer - I('Near').morale).toBeCloseTo(OFFICER_INSPIRE, 1);
+  });
+
+  // Routing friends about 48 m and 67 m from the general: inside his 90 m rally, only the first
+  // inside the officer's 60 m.
+  function rallySetup() {
+    setup(1, [GUARD, { t: 'heavy', n: 'R50', x: 40, z: -100 }, { t: 'heavy', n: 'R75', x: -75, z: -100 }], FOES);
+    run(1);
+  }
+  function breakUnits() { for (const n of ['R50', 'R75']) I(n).shake = 100; nextCheck(); for (const n of ['R50', 'R75']) expect(I(n).state).toBe('routing'); }
+
+  it('the general rallies routing units within 90 m with a bonus of 6, then waits 50 s', () => {
+    rallySetup(); breakUnits();
+    SIM.captainRally(0);
+    expect(I('R50').state).toBe('ready'); expect(I('R50').rallyBonus).toBe(CAP_RALLY_BONUS);
+    expect(I('R75').state).toBe('ready');
+    expect(S().rallyCd[0]).toBe(CAP_RALLY_CD);
+    expect(S().events.at(-1)!.text).toBe(`${GENERAL} rallies 2 units!`);
+  });
+
+  it('the officer rallies less far, lifts less and waits longer', () => {
+    rallySetup();
+    snipe(general());
+    run(BANNER_PICKUP + 0.2);
+    expect(holderAlive(0)).toBe(true);
+    run(5); // the general's death shock and the routs it may cause settle
+    for (const n of ['R50', 'R75']) { I(n).rallyBonus = 0; }
+    breakUnits();
+    const off = guard().capSoldier;
+    expect(Math.hypot(I('R50').mx - off.x, I('R50').mz - off.z)).toBeLessThan(OFFICER_RALLY_R);
+    expect(Math.hypot(I('R75').mx - off.x, I('R75').mz - off.z)).toBeGreaterThan(OFFICER_RALLY_R);
+    SIM.captainRally(0);
+    expect(I('R50').state).toBe('ready'); expect(I('R50').rallyBonus).toBe(OFFICER_RALLY_BONUS);
+    expect(I('R75').state).toBe('routing');
+    expect(S().rallyCd[0]).toBe(OFFICER_RALLY_CD);
+    expect(S().events.at(-1)!.text).toBe(`${PLACEHOLDER_OFFICERS[0][0]} rallies 1 unit!`);
+  });
+
+  it('nobody rallies while the banner is on the ground', () => {
+    rallySetup();
+    snipe(general());
+    breakUnits();
+    expect(SIM.captainRally(0) as unknown).toBe(0);
+    expect(I('R50').state).toBe('routing');
+  });
+
+  it('a battle with a hand-off replays exactly', () => {
+    // seed 10 of the default AI battle: the River Republic's general falls at about 135 s
+    const cfg = { seed: 10 };
+    SIM.init(cfg); SIM.setAI(0, true); SIM.setAI(1, true); SIM.start();
+    while (SIM.S.t < 145) SIM.step(SIM.DT);
+    expect(S().events.some((e) => e.kind === 'handoff')).toBe(true);
+    const h = SIM.hash(), log = [...SIM.S.orderLog], ticks = SIM.S.tick;
+    SIM.replay(cfg, log, ticks);
+    expect(SIM.hash()).toBe(h);
+  });
+});

@@ -175,8 +175,10 @@ describe('cavalry battle AI', () => {
     expect(flankCharges / charges).toBeGreaterThanOrEqual(0.8);
   });
 
-  it('pulls out of a static melee with formed infantry and charges again', () => {
-    let cycled = 0, sideWins = 0, aloneWins = 0;
+  it('pulls out of a static melee with formed infantry and charges again, unless its charge broke the unit', () => {
+    // Since the charge surge (#87) a charge into the side of a locked unit often breaks it outright,
+    // so there is nothing to pull out of. Every battle must show one or the other.
+    let cycled = 0, brokeByCharge = 0, sideWins = 0, aloneWins = 0;
     for (const seed of SEEDS) {
       for (const withCav of [true, false]) {
         const a: ArmySlot[] = [{ t: 'heavy', n: 'A', x: 0, z: -30 }];
@@ -184,7 +186,7 @@ describe('cavalry battle AI', () => {
         setup(seed, a, [{ t: 'heavy', n: 'B', x: 0, z: 30 }]);
         SIM.setAI(0, true);
         SIM.setAI(1, true);
-        let chargesLanded = 0, pullOuts = 0, wasCharged = false, wasEngaged = false;
+        let chargesLanded = 0, pullOuts = 0, wasCharged = false, wasEngaged = false, routedFirst = false;
         run(300, () => {
           if (!withCav) return;
           const c = I('C');
@@ -192,13 +194,17 @@ describe('cavalry battle AI', () => {
           if (wasEngaged && c.order.kind === 'move' && c.order.auto) { pullOuts++; wasEngaged = false; }
           else wasEngaged = c.engaged;
           wasCharged = c.charged;
+          if (I('B').state === 'routing' && chargesLanded === 1 && pullOuts === 0) routedFirst = true;
         });
-        if (withCav) { if (SIM.S.winner === 0) sideWins++; if (chargesLanded >= 2 && pullOuts >= 1) cycled++; }
-        else if (SIM.S.winner === 0) aloneWins++;
+        if (withCav) {
+          if (SIM.S.winner === 0) sideWins++;
+          if (chargesLanded >= 2 && pullOuts >= 1) cycled++; else if (routedFirst) brokeByCharge++;
+        } else if (SIM.S.winner === 0) aloneWins++;
       }
     }
-    console.log(`charge cycles: ${cycled}/${SEEDS.length}; wins with cavalry ${sideWins}, without ${aloneWins}`);
-    expect(cycled, 'battles where the cavalry charged, pulled out and charged again').toBeGreaterThanOrEqual(4);
+    console.log(`charge cycles: ${cycled}/${SEEDS.length}, broken by the first charge ${brokeByCharge}; wins with cavalry ${sideWins}, without ${aloneWins}`);
+    expect(cycled + brokeByCharge, 'battles where the cavalry charged, pulled out and charged again, or broke the unit with one charge').toBe(SEEDS.length);
+    expect(cycled, 'at least one battle shows the full charge, pull out, charge cycle').toBeGreaterThanOrEqual(1);
     expect(sideWins).toBeGreaterThanOrEqual(5);
     expect(sideWins).toBeGreaterThan(aloneWins);
   });
@@ -234,7 +240,7 @@ describe('cavalry battle AI', () => {
   });
 
   it('leaves the general as the only unit that rallies', () => {
-    setup(1, [{ t: 't_horse', n: 'C', x: 0, z: -40 }, { t: 'captain', n: 'G', x: 0, z: -90 }], [{ t: 'heavy', n: 'B', x: 0, z: 40 }]);
+    setup(1, [{ t: 't_horse', n: 'C', x: 0, z: -40 }, { t: 'rr_legate', n: 'G', x: 0, z: -90 }], [{ t: 'heavy', n: 'B', x: 0, z: 40 }]);
     expect((SIM.S.captain as Unit[])[0]).toBe(byName('G'));
   });
 

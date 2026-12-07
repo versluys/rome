@@ -1,10 +1,11 @@
 // The battle HUD: strength bars and clock, unit cards, which order buttons show and which are lit,
-// the event log and the toast line. It only draws; src/render/input/ wires clicks to actions.
+// the battle log (battle-log.ts) and the toast line. It only draws; src/render/input/ wires clicks to actions.
 import { SIM } from '../../sim';
 import { SIM_HZ } from '../../shared/battle';
 import { $, $button, show } from '../dom';
 import type { Selection } from '../selection';
-import type { BattleStateView, UnitView } from '../sim-view';
+import { bannerHolder, type BattleStateView, type UnitView } from '../sim-view';
+import { BattleLog } from './battle-log';
 import { ICONS } from './icons';
 
 /** Order buttons shown whenever a ready unit is selected. */
@@ -22,7 +23,8 @@ export function fmtTime(t: number): string { const w = Math.floor(t + 1e-6), m =
 export class Hud {
   private cardUnits = new Map<Element, UnitView>();
   private toastT = 0;
-  private evIdx = 0;
+  /** Battle events down the left side (#44). Command feedback stays in the toast. */
+  private readonly log = new BattleLog();
   /** Starting strength per side, computed once per battle. */
   private str0: { S: BattleStateView; v: [number, number] } | null = null;
   /** During a replay, the tick it ends at: the clock then reads "played / total". */
@@ -73,11 +75,15 @@ export class Hud {
     this.refreshRally();
   }
 
-  /** Rally shows while the captain lives and counts down its cooldown. */
+  /**
+   * Rally shows while someone holds the banner, the general or the officer who took it up after his
+   * death (#43), with the guard not routing; it counts down its cooldown.
+   */
   refreshRally(): void {
-    const S = this.state(), cu = S.captain[0], alive = cu && cu.state === 'ready' && !S.capDead[0];
-    show('oRally', !!alive);
+    const S = this.state(), cu = S.captain[0], holder = cu && cu.state === 'ready' ? bannerHolder(cu) : null;
+    show('oRally', !!holder);
     const cd = Math.ceil(S.rallyCd[0]), b = $button('oRally');
+    if (holder) b.title = holder.rank === 'general' ? 'Rally routing units near your general' : `Rally routing units near ${holder.soldier.officer || 'the officer holding the banner'}`;
     b.disabled = cd > 0; b.textContent = cd > 0 ? 'Rally ' + cd + 's' : 'Rally';
   }
 
@@ -89,23 +95,14 @@ export class Hud {
 
   toast(t: string): void { const el = $('toast'); el.textContent = t; el.style.opacity = '1'; this.toastT = 2.2; }
 
-  /** Per frame: fade the toast out after its time. */
+  /** Per frame: fade the toast out after its time; age and fade the battle log's lines. */
   frame(dt: number): void {
     if (this.toastT > 0) { this.toastT -= dt; if (this.toastT <= 0) $('toast').style.opacity = '0'; }
+    this.log.frame();
   }
 
-  /** New battle: forget the event log. */
-  reset(): void { this.evIdx = 0; $('log').innerHTML = ''; }
-
-  private pushLog(): void {
-    const S = this.state(), log = $('log');
-    while (this.evIdx < S.events.length) {
-      const e = S.events[this.evIdx++]!, d = document.createElement('div');
-      d.className = 's' + (e.side < 0 ? 0 : e.side) + (e.kind ? ' ' + e.kind : ''); d.textContent = e.text; log.prepend(d);
-      setTimeout(() => { d.style.opacity = '0'; setTimeout(() => d.remove(), 700); }, 4200);
-      while (log.children.length > 4) log.lastChild!.remove();
-    }
-  }
+  /** New battle: empty the battle log. */
+  reset(): void { this.log.reset(); }
 
   /** Refresh bars, clock, cards, log and rally. Runs five times a second. */
   update(): void {
@@ -131,6 +128,6 @@ export class Hud {
       q('.gb').textContent = u.group ? 'G' + u.group : ''; el.classList.toggle('insp', !!u.inspired && u.state === 'ready');
       el.classList.toggle('wav', u.mlabel === 'Wavering'); el.classList.toggle('rout', u.state === 'routing'); el.classList.toggle('dead', !SIM.active(u));
     }
-    this.pushLog(); this.refreshRally();
+    this.log.pull(S); this.refreshRally();
   }
 }
