@@ -9,7 +9,7 @@ import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTextur
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { drawUnitIcon } from '../style';
-import type { UnitView } from '../sim-view';
+import { bannerHolder, type UnitView } from '../sim-view';
 
 export interface Banner { readonly u: UnitView; readonly root: TransformNode; readonly flag: Mesh; readonly tex: DynamicTexture; readonly mat: StandardMaterial; key: string }
 /** What a pickable flag carries. */
@@ -59,16 +59,24 @@ export class Banners {
     const b: Banner = { u, root, flag, tex, mat, key: '' }; this.draw(b); return b;
   }
 
-  /** Redraw the flag texture only when the unit's state or selection changed. */
+  /**
+   * Redraw the flag texture only when the unit's state, selection or banner holder changed.
+   * The general's guard (#43, #44): a filled star while the general lives, a smaller hollow star
+   * once an officer has taken up his banner, and the horse head of plain riders while nobody holds it.
+   */
   draw(b: Banner): void {
-    const u = b.u, isSel = this.isSelected(u), key = u.state + (isSel ? 's' : '');
+    const u = b.u, isSel = this.isSelected(u), rank = u.T.cls === 'cap' ? bannerHolder(u)?.rank ?? 'none' : '';
+    const key = u.state + (isSel ? 's' : '') + rank;
     if (key === b.key) return; b.key = key;
     const ctx = b.tex.getContext() as Ctx; ctx.clearRect(0, 0, 128, 92);
     const routing = u.state === 'routing';
     ctx.fillStyle = routing ? '#ece6d4' : (u.side === 0 ? '#2d58c8' : '#b52e22');
     ctx.beginPath(); ctx.moveTo(4, 4); ctx.lineTo(124, 4); ctx.lineTo(124, 70); ctx.lineTo(64, 88); ctx.lineTo(4, 70); ctx.closePath(); ctx.fill();
     ctx.lineWidth = isSel ? 8 : 3; ctx.strokeStyle = isSel ? '#ffd970' : 'rgba(20,16,10,.8)'; ctx.stroke();
-    ctx.lineWidth = 6; ctx.strokeStyle = routing ? '#6b2a20' : '#f6efdc'; icon(ctx, u.T.cls, 64, 40, 18);
+    ctx.lineWidth = 6; ctx.strokeStyle = routing ? '#6b2a20' : '#f6efdc';
+    if (rank === 'general') { ctx.fillStyle = ctx.strokeStyle; icon(ctx, 'cap', 64, 40, 18); ctx.fill(); }
+    else if (rank === 'officer') { ctx.lineWidth = 5; icon(ctx, 'cap', 64, 42, 13); }
+    else icon(ctx, rank === 'none' ? 'cav' : u.T.cls, 64, 40, 18);
     b.tex.update();
   }
 
@@ -82,7 +90,9 @@ export class Banners {
       const u = b.u, on = active(u) && u.n > 0;
       b.root.setEnabled(on); if (!on) continue;
       let bx = u.mx, bz = u.mz, bd = 1e12;
-      for (const s of u.soldiers) { if (!s.alive) continue; const d = (s.x - u.mx) ** 2 + (s.z - u.mz) ** 2; if (d < bd) { bd = d; bx = s.x; bz = s.z; } }
+      const holder = bannerHolder(u); // the general's banner rides with whoever carries it
+      if (holder) { bx = holder.soldier.x; bz = holder.soldier.z; }
+      else for (const s of u.soldiers) { if (!s.alive) continue; const d = (s.x - u.mx) ** 2 + (s.z - u.mz) ** 2; if (d < bd) { bd = d; bx = s.x; bz = s.z; } }
       b.root.position.set(bx, H(bx, bz) + 0.5, bz); b.root.scaling.setAll(bs);
       this.draw(b);
     }
