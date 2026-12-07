@@ -195,6 +195,175 @@
           "optional": true
         }
       ]
+    },
+    "89": {
+      "changed": [
+        "Cavalry charges now surge several metres into the target and knock men down, strongest from the rear, weaker from the side, blunted by braced foot.",
+        "Riders fold round a flank, and side and rear charges should win clearly. Frontal charges into formed foot still fail."
+      ],
+      "watch": [
+        "Send Citizen Horse round the end of the Clans' line into the side or rear of a warband locked with your infantry: the riders should carry in and the unit should break in 10 to 30 s.",
+        "For contrast, charge a fresh warband head on: that should still fail."
+      ],
+      "questions": [
+        {
+          "id": "surge",
+          "type": "scale",
+          "text": "Did the charge hit with real impact?",
+          "ref": "changed.0",
+          "low": "Riders still stopped at the front rank",
+          "high": "Riders drove in and knocked men flat"
+        },
+        {
+          "id": "flank",
+          "type": "choice",
+          "text": "How did your flank or rear charge go?",
+          "ref": "watch.0",
+          "options": [
+            "Broke the unit quickly",
+            "Won, but slowly",
+            "Riders got cut down",
+            "Did not try it"
+          ]
+        },
+        {
+          "id": "front",
+          "type": "choice",
+          "text": "Did a head-on charge into fresh foot fail, as it should?",
+          "ref": "watch.1",
+          "options": [
+            "Yes, it failed",
+            "No, the riders won",
+            "Did not try it"
+          ]
+        }
+      ]
+    },
+    "92": {
+      "changed": [
+        "When a general dies, \"Legate Cassian is dead\" or \"Chief Brannoc is dead\" appears. 3 s later a captain from his guard takes the banner: \"Captain Fremont takes command\".",
+        "The captain is weaker than the general: +1 morale within 45 m instead of +2 within 70 m, and rallies less often. This preview also includes the cavalry charge from #89."
+      ],
+      "watch": [
+        "Hunt down the enemy general early, while the lines are still fighting, and read the two messages.",
+        "Note: your own Rally button still hides after your general dies, until Render's follow-up (#44)."
+      ],
+      "questions": [
+        {
+          "id": "msgs",
+          "type": "choice",
+          "text": "Did the death and take-command messages read well in sequence?",
+          "ref": "watch.0",
+          "options": [
+            "Yes",
+            "Too fast",
+            "Too slow",
+            "Did not see them"
+          ]
+        },
+        {
+          "id": "pause",
+          "type": "choice",
+          "text": "Is a 3 s pause before the captain takes over right?",
+          "ref": "changed.0",
+          "options": [
+            "About right",
+            "Shorter",
+            "Longer",
+            "No pause"
+          ]
+        },
+        {
+          "id": "weaker",
+          "type": "text",
+          "text": "Does the captain feel lesser by the right amount?",
+          "ref": "changed.1",
+          "optional": true
+        }
+      ]
+    },
+    "88": {
+      "changed": [
+        "On desktop: left click selects, drag a box to select, right click moves or attacks, double right click runs, right drag draws the line to form up on.",
+        "Wheel zooms to the cursor, middle drag pans, WASD or arrows pan, Q and E rotate, and every order has a hotkey (press ? for the list). The phone is unchanged."
+      ],
+      "watch": [
+        "Play a battle on desktop with mouse and keyboard only. Try right dragging a line for a selected unit, and group recall with Shift+1 then 1.",
+        "On the iPhone nothing should feel different."
+      ],
+      "questions": [
+        {
+          "id": "natural",
+          "type": "scale",
+          "text": "How natural did the desktop controls feel?",
+          "ref": "changed.0",
+          "low": "Fought the controls",
+          "high": "Did what I meant"
+        },
+        {
+          "id": "middle",
+          "type": "choice",
+          "text": "Should middle drag pan or rotate the camera?",
+          "ref": "changed.1",
+          "options": [
+            "Pan (as now)",
+            "Rotate"
+          ]
+        },
+        {
+          "id": "tabs",
+          "type": "choice",
+          "text": "The small hotkey tabs on the buttons:",
+          "ref": "watch.0",
+          "options": [
+            "Helpful",
+            "Clutter",
+            "Did not notice"
+          ]
+        }
+      ]
+    },
+    "91": {
+      "changed": [
+        "The end screen has Watch replay: the battle plays again from the start, with pause, 1x, 2x and 4x, and a free camera. No orders can be given in a replay.",
+        "The clock now shows 1:00 at one minute (it showed 0:59). This preview also includes the desktop controls from #88."
+      ],
+      "watch": [
+        "Finish a battle, tap Watch replay, skim it at 4x, then leave with Exit replay (or Esc).",
+        "Check the replay controls fit your thumbs on the iPhone."
+      ],
+      "questions": [
+        {
+          "id": "replay",
+          "type": "scale",
+          "text": "How useful was the replay?",
+          "ref": "changed.0",
+          "low": "Hard to use",
+          "high": "Exactly what I wanted"
+        },
+        {
+          "id": "speed",
+          "type": "choice",
+          "text": "Is 4x fast enough to skim a battle?",
+          "ref": "watch.0",
+          "options": [
+            "Yes",
+            "Need 8x",
+            "Too fast"
+          ]
+        },
+        {
+          "id": "fit",
+          "type": "choice",
+          "text": "Did the replay controls fit on the phone?",
+          "ref": "watch.1",
+          "options": [
+            "Yes",
+            "Cramped",
+            "Did not try on phone"
+          ]
+        }
+      ]
     }
   }
 }
