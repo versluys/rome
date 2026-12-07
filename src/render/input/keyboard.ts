@@ -29,6 +29,9 @@ export interface KeyContext {
   helpOpen(): boolean; toggleHelp(): void; closeHelp(): void;
   /** The formation preset menu is open. */ formationOpen(): boolean;
   /** Apply the n-th formation preset (1 based) from the menu. */ preset(n: number): void;
+  /** A post-battle replay is playing (issue #71). */ replaying?(): boolean;
+  /** Leave the replay, back to the results. */ leaveReplay?(): void;
+  /** The full battlefield map is open. */ mapOpen?(): boolean;
 }
 
 const plain = (e: KeyboardEvent): boolean => !e.ctrlKey && !e.metaKey && !e.altKey;
@@ -63,6 +66,7 @@ export const HOTKEYS: readonly Hotkey[] = [
     run: c => {
       if (c.helpOpen()) { c.closeHelp(); return; }
       if (c.formationOpen()) { c.act.closeFormationMenu(); return; }
+      if (c.replaying?.()) { if (c.mapOpen?.()) c.act.closeFullMap(); else c.leaveReplay?.(); return; }
       c.act.closeFullMap(); c.act.selectNone();
     } },
   { section: 'Selection', keys: 'Tab / Shift+Tab', does: 'Next or previous unit', match: (k, e) => k === 'Tab' && plain(e), run: (c, e) => c.act.cycleUnit(e.shiftKey ? -1 : 1) },
@@ -80,6 +84,7 @@ export const HOTKEYS: readonly Hotkey[] = [
   { section: 'Battle', keys: 'Space', does: 'Pause or resume', buttons: ['spPause'], match: (k, e) => plain(e) && k === ' ', run: c => c.act.togglePause() },
   { section: 'Battle', keys: '+ / -', does: 'Faster or slower (1x, 2x, 4x)', match: (k, e) => plain(e) && ['+', '=', '-', '_'].includes(k),
     run: (c, e) => c.act.speedStep(e.key === '-' || e.key === '_' ? -1 : 1) },
+  { section: 'Battle', keys: 'Esc in a replay', does: 'Leave the replay, back to the results' },
   { section: 'Battle', keys: '? or F1', does: 'This list of controls', buttons: ['bKeys'], match: k => k === '?' || k === 'F1', run: c => c.toggleHelp() },
 ];
 

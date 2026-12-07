@@ -43,6 +43,14 @@ button:disabled{opacity:.4;cursor:default}
 .clock{display:flex;align-items:center;gap:6px;padding:4px 6px}
 .clock span{font:700 15px/1 "Cinzel",serif;min-width:3.2em;text-align:center}
 .clock button{min-width:40px;padding:0 8px}
+/* Post-battle replay (issue #71): a tag and progress line on the clock panel; no order buttons. */
+.clock{position:relative}
+.rptag{font:700 12px/1 "Cinzel",serif;letter-spacing:.08em;text-transform:uppercase;color:#1c2018;background:var(--bronze2);border-radius:4px;padding:5px 6px}
+.rpexit{background:linear-gradient(180deg,#a5803e,#6a5024);border-color:var(--bronze2)}
+.rpprog{position:absolute;left:6px;right:6px;bottom:2px;height:3px;border-radius:2px;background:var(--bronze2);transform:scaleX(0);transform-origin:left;pointer-events:none}
+.clock [hidden]{display:none}
+body.replaying #orders,body.replaying #fmenu,body.replaying #restart{display:none}
+body.replaying .card{cursor:default}
 #log{position:fixed;top:calc(max(8px,env(safe-area-inset-top)) + 104px);left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:4px;align-items:center;pointer-events:none;width:min(92vw,520px)}
 #log div{padding:5px 12px;border-radius:6px;background:rgba(18,20,15,.82);font-weight:700;font-size:15px;transition:opacity .6s;text-align:center}
 #log .cap{color:#ffd970!important}#log .s0{color:#9db8ff;border-left:3px solid var(--blue)}#log .s1{color:#ffaa9e;border-left:3px solid var(--red)}
@@ -54,9 +62,10 @@ button:disabled{opacity:.4;cursor:default}
     <div class="pr" title="Men alive on the field, including those fleeing"><span class="lb">Men</span><b id="bN" class="bc">0</b><div class="track"><i id="bMen" class="bb" style="width:50%"></i><i id="rMen" class="rb" style="width:50%"></i></div><b id="rN" class="rc">0</b></div>
     <div class="pr" title="Fighting strength: men still in the fight, weighted by unit quality, as a share of each army's starting strength"><span class="lb">Strength</span><b id="bS" class="bc">100%</b><div class="track thin"><i id="bBar" class="bb" style="width:50%"></i><i id="rBar" class="rb" style="width:50%"></i></div><b id="rS" class="rc">100%</b></div>
   </div>
-  <div class="clock panel"><span id="clock">0:00</span>
+  <div class="clock panel"><b id="rpTag" class="rptag" hidden>Replay</b><span id="clock">0:00</span>
     <button id="spPause" data-sp="0" aria-label="Pause">II</button><button data-sp="1" class="on">1x</button><button data-sp="2">2x</button><button data-sp="4">4x</button>
-    <button id="restart">Restart</button><button id="bKeys" aria-label="Controls and hotkeys" hidden>?</button></div>
+    <button id="restart">Restart</button><button id="bResults" hidden title="Show the battle results again">Results</button><button id="rpExit" class="rpexit" hidden title="Leave the replay and go back to the results">Exit replay</button><button id="bKeys" aria-label="Controls and hotkeys" hidden>?</button>
+    <i id="rpProg" class="rpprog" hidden></i></div>
 </div>
 <div id="log" aria-live="polite"></div>
 <div id="toast"></div>
@@ -172,7 +181,7 @@ tr.tot td{font-weight:700;border-top:1px solid var(--bronze)}
   <h1 id="eTitle">Victory</h1>
   <p class="sub" id="eSub"></p>
   <div id="eTables"></div>
-  <div class="act"><button class="pri" id="bAgain">Fight again</button><button id="bKeep">Keep watching</button></div>
+  <div class="act"><button class="pri" id="bAgain">Fight again</button><button id="bReplay" title="Watch the whole battle again from the start">Watch replay</button><button id="bKeep">Keep watching</button></div>
 </div></div>
 <style>
 @media(max-width:600px){#top{top:max(6px,env(safe-area-inset-top))}.pow{flex-basis:100%;max-width:none;order:2}.clock{flex:1 1 100%;justify-content:space-between;order:1}#toast,#log{top:calc(max(6px,env(safe-area-inset-top)) + 106px)}#log{top:calc(max(6px,env(safe-area-inset-top)) + 146px)}#orders{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-auto-columns:max-content;overflow-x:auto;align-self:stretch;justify-content:start;padding:4px;gap:4px}#orders button{flex:none;padding:0 9px;font-size:13px;min-height:38px}#cards{align-self:stretch;padding:4px;gap:4px}.card{width:72px;padding:4px 5px 5px}.card .ic{height:24px;margin-bottom:2px}.card .ic svg{width:22px;height:22px}.card .ct{font-size:14px}#bottom{gap:4px}}
