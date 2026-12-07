@@ -249,8 +249,9 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;font:600 16p
 /* Desktop profile (issue #62): hotkey labels on the order buttons, the drag box, the hover card and the
    controls list. body.desk is set by src/render/index.ts when the mouse follows the desktop scheme. */
 body:not(.desk) .deskOnly,body.desk .touchOnly{display:none}
-body.desk #orders button[data-key]::after,body.desk #fmenu button[data-key]::after{content:attr(data-key);margin-left:6px;padding:2px 4px;font:600 11px/1 "Alegreya Sans",sans-serif;color:var(--mute);border:1px solid rgba(185,146,79,.45);border-radius:3px;vertical-align:1px}
-body.desk #orders button.on[data-key]::after{color:#f6e7c4;border-color:rgba(255,240,200,.55)}
+/* The key sits as a small tab on the button's top edge, so the buttons keep their size and the bar its layout. */
+body.desk #orders button[data-key],body.desk #fmenu button[data-key]{position:relative}
+body.desk #orders button[data-key]::after,body.desk #fmenu button[data-key]::after{content:attr(data-key);position:absolute;top:-7px;right:3px;padding:0 3px;font:700 10px/12px "Alegreya Sans",sans-serif;color:var(--bronze2);background:#1c2018;border:1px solid rgba(185,146,79,.6);border-radius:3px;pointer-events:none;white-space:nowrap}
 #selBox{position:fixed;z-index:3;pointer-events:none;border:1px solid var(--bronze2);background:rgba(225,194,126,.12);box-shadow:0 0 0 1px rgba(0,0,0,.35)}
 #selBox[hidden],#hoverTip[hidden]{display:none}
 #hoverTip{position:fixed;z-index:3;pointer-events:none;padding:6px 10px;max-width:280px;display:flex;flex-direction:column;gap:2px;font-size:14px;line-height:1.25}

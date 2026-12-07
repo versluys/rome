@@ -127,7 +127,7 @@ export function installDesktopProfile(act: BattleActions, d: DesktopDeps): Deskt
     else if (p.mode === 'press' && p.button !== 1) {
       const now = performance.now();
       const dbl = lastClick.button === p.button && now - lastClick.t < DBL_MS && Math.hypot(e.clientX - lastClick.x, e.clientY - lastClick.y) < DBL_PX;
-      lastClick = dbl ? { button: -1, x: 0, y: 0, t: 0 } : { button: p.button, x: e.clientX, y: e.clientY, t: now };
+      lastClick = { button: p.button, x: e.clientX, y: e.clientY, t: now }; // a third quick click counts as double too: run stays run
       if (p.button === 0) leftClick(e.clientX, e.clientY, e, dbl); else rightClick(e.clientX, e.clientY, dbl);
     }
   };
