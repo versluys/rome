@@ -51,6 +51,17 @@ export function classify(e: BattleEvent, generalDown: [boolean, boolean]): LogLi
   return { text: e.text, side, tone: 'routine', icon: null };
 }
 
+/**
+ * One line for every unit of a side that started wavering at the same look, so a shock that shakes
+ * half the army (the general's death) is one line, not five. Side 0 is the player's: "Legion I is
+ * wavering"; the clans read "Bear Warband are wavering", as in the sim's own messages.
+ */
+export function waverLine(side: Side, names: readonly string[]): LogLine {
+  const n = names.length;
+  const who = n === 1 ? names[0]! : n === 2 ? `${names[0]} and ${names[1]}` : n === 3 ? `${names[0]}, ${names[1]} and ${names[2]}` : `${names[0]}, ${names[1]} and ${n - 2} more`;
+  return { text: `${who} ${n === 1 && side === 0 ? 'is' : 'are'} wavering`, side, tone: 'routine', icon: null };
+}
+
 /** One line on screen. born is the performance.now() time it arrived, in milliseconds. */
 export interface LogEntry { readonly id: number; readonly line: LogLine; readonly born: number }
 
@@ -59,10 +70,20 @@ export class LogModel {
   private seq = 0;
   entries: LogEntry[] = [];
 
+  /**
+   * Add a line on top. When the log is full the oldest line drops off, but a routine line goes
+   * before a general's or captain's line: the general's death sets half the army wavering at once,
+   * and those lines must not push "Legate ... is dead" off the screen before anyone reads it.
+   */
   push(line: LogLine, now: number, cap: number): LogEntry {
     const e: LogEntry = { id: ++this.seq, line, born: now };
     this.entries.unshift(e);
-    if (this.entries.length > cap) this.entries.length = cap;
+    while (this.entries.length > Math.max(1, cap)) {
+      // the oldest routine line below the new one; if every older line is a command line, the oldest
+      let drop = this.entries.length - 1;
+      for (let i = drop; i > 0; i--) if (this.entries[i]!.line.tone !== 'command') { drop = i; break; }
+      this.entries.splice(drop, 1);
+    }
     return e;
   }
 
@@ -140,15 +161,14 @@ export class BattleLog {
     const now = performance.now(), cap = lineCap();
     if (this.evIdx > S.events.length) this.evIdx = 0;
     while (this.evIdx < S.events.length) this.add(classify(S.events[this.evIdx++]!, this.generalDown), now, cap);
+    const wavering: [string[], string[]] = [[], []];
     for (const u of S.units) {
       const on = u.state === 'ready' && u.mlabel === 'Wavering', w = this.waver.get(u);
       if (!w) { this.waver.set(u, { on, t: -1e9 }); continue; }
-      if (on && !w.on && S.t - w.t >= WAVER_REPEAT) {
-        w.t = S.t;
-        this.add({ text: `${u.name} ${u.side === 0 ? 'is' : 'are'} wavering`, side: u.side, tone: 'routine', icon: null }, now, cap);
-      }
+      if (on && !w.on && S.t - w.t >= WAVER_REPEAT) { w.t = S.t; wavering[u.side].push(u.name); }
       w.on = on;
     }
+    for (const side of [0, 1] as const) if (wavering[side].length) this.add(waverLine(side, wavering[side]), now, cap);
   }
 
   private add(line: LogLine, now: number, cap: number): void {

@@ -1,10 +1,10 @@
 // The battle log's rules (#44): which lines get the star or the eagle, and how long lines stay.
 import { describe, expect, it } from 'vitest';
 import type { BattleEvent } from '../../shared/battle';
-import { classify, LINE_FADE, LINE_LIFE, LogModel, type LogLine } from './battle-log';
+import { classify, LINE_FADE, LINE_LIFE, LogModel, waverLine, type LogLine } from './battle-log';
 
 const ev = (side: 0 | 1 | -1, text: string, kind = ''): BattleEvent => ({ side, text, t: 0, kind });
-const line = (text: string): LogLine => ({ text, side: 0, tone: 'routine', icon: null });
+const line = (text: string, tone: LogLine['tone'] = 'routine'): LogLine => ({ text, side: 0, tone, icon: null });
 
 describe('battle log: icons and tone', () => {
   it('stars the general, then eagles every officer line on that side', () => {
@@ -25,6 +25,14 @@ describe('battle log: icons and tone', () => {
     expect(classify(ev(0, 'Your army is broken!'), down)).toMatchObject({ tone: 'end' });
     expect(down).toEqual([false, false]);
   });
+
+  it('folds units that start wavering together into one line', () => {
+    expect(waverLine(0, ['Legion I']).text).toBe('Legion I is wavering');
+    expect(waverLine(1, ['Bear Warband']).text).toBe('Bear Warband are wavering');
+    expect(waverLine(0, ['Legion I', 'Legion III']).text).toBe('Legion I and Legion III are wavering');
+    expect(waverLine(0, ['A', 'B', 'C']).text).toBe('A, B and C are wavering');
+    expect(waverLine(0, ['A', 'B', 'C', 'D', 'E']).text).toBe('A, B and 3 more are wavering');
+  });
 });
 
 describe('battle log: timing', () => {
@@ -41,5 +49,17 @@ describe('battle log: timing', () => {
     const m = new LogModel();
     for (const t of ['a', 'b', 'c', 'd', 'e']) m.push(line(t), 0, 4);
     expect(m.entries.map(e => e.line.text)).toEqual(['e', 'd', 'c', 'b']);
+  });
+
+  it('drops routine lines before the general and captain lines when full', () => {
+    const m = new LogModel();
+    m.push(line('Legate Cassian is dead', 'command'), 0, 4);
+    for (const t of ['a', 'b', 'c', 'd', 'e']) m.push(line(t), 0, 4);
+    expect(m.entries.map(e => e.line.text)).toEqual(['e', 'd', 'c', 'Legate Cassian is dead']);
+    // a log full of command lines still takes the newest line and drops the oldest
+    const k = new LogModel();
+    for (const t of ['1', '2', '3']) k.push(line(t, 'command'), 0, 3);
+    k.push(line('x'), 0, 3);
+    expect(k.entries.map(e => e.line.text)).toEqual(['x', '3', '2']);
   });
 });
