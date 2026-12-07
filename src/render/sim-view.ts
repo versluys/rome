@@ -44,3 +44,19 @@ export interface BattleStateView extends BattleState {
 }
 
 export function viewOf(S: BattleState): BattleStateView { return S as BattleStateView; }
+
+/**
+ * Turns one logged order argument back into what the order function takes. The contract types
+ * StampedOrder.args as unknown; the sim logs a list of units as { units: [ids] } and one unit as
+ * { unit: id }, and every other argument as itself. The post-battle replay (issue #71) feeds logged
+ * orders back through SIM's order functions one tick at a time, so it needs this. Moving the
+ * encoding into the contract is a Lead change (issue #90).
+ */
+export function decodeOrderArg(S: BattleState, a: unknown): unknown {
+  if (a && typeof a === 'object') {
+    const o = a as { units?: unknown; unit?: unknown };
+    if (Array.isArray(o.units)) return o.units.map(i => S.units[i as number]);
+    if (typeof o.unit === 'number') return S.units[o.unit];
+  }
+  return a;
+}
