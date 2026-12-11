@@ -11,8 +11,15 @@
 //   fx=high|low         post effects and shadow quality (default: low on small touch screens)
 //   still=1             no turning and no idle motion (screenshots); t=<seconds> fixes the idle pose
 //   ui=0                hide the overlay
-import { ArcRotateCamera, Camera, Engine, Mesh, Scene, TransformNode, Vector3, VertexData } from '@babylonjs/core';
-import type { PBRMaterial } from '@babylonjs/core';
+import { Engine } from '@babylonjs/core/Engines/engine';
+import { Scene } from '@babylonjs/core/scene';
+import { ArcRotateCamera } from '@babylonjs/core/Cameras/arcRotateCamera';
+import { Camera } from '@babylonjs/core/Cameras/camera';
+import { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import type { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { buildRepublic } from './republic';
 import { buildClans } from './clans';
 import { heroMaterial } from './materials';

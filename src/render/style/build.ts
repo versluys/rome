@@ -2,8 +2,14 @@
 // Render calls buildSoldierMesh() where it used to call its own buildSoldier(), and gets back one
 // merged mesh with vertex colors, ready for thin instances. Outlines are inverted hulls baked into
 // the same mesh, so they need no extra draw call and no extra thin-instance buffer.
-import { Color3, Mesh, MeshBuilder, StandardMaterial, VertexBuffer } from '@babylonjs/core';
-import type { Scene } from '@babylonjs/core';
+import { Color3 } from '@babylonjs/core/Maths/math.color';
+import { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
+import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
+import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
+import type { Scene } from '@babylonjs/core/scene';
 import { baseParts, silhouette } from './silhouettes';
 import type { Part, Pose, Rgb, Side, StyleOption } from './types';
 
@@ -45,9 +51,9 @@ function hash01(n: number): number { let x = (n * 2654435761) >>> 0; x ^= x >>> 
 function prim(scene: Scene, part: Part, sc: number, grow: number, segs: number, back: boolean): Mesh {
   const so = back ? Mesh.BACKSIDE : Mesh.FRONTSIDE, g2 = grow * 2;
   let m: Mesh;
-  if (part.k === 'box') m = MeshBuilder.CreateBox('', { width: part.s[0] * sc + g2, height: part.s[1] * sc + g2, depth: part.s[2] * sc + g2, sideOrientation: so }, scene);
-  else if (part.k === 'sph') m = MeshBuilder.CreateSphere('', { diameter: part.d * sc + g2, segments: segs, sideOrientation: so }, scene);
-  else m = MeshBuilder.CreateCylinder('', { height: part.h * sc + g2, diameterTop: part.dt * sc + (part.dt > 0 ? g2 : 0), diameterBottom: part.db * sc + g2, tessellation: part.t ?? 8, sideOrientation: so }, scene);
+  if (part.k === 'box') m = CreateBox('', { width: part.s[0] * sc + g2, height: part.s[1] * sc + g2, depth: part.s[2] * sc + g2, sideOrientation: so }, scene);
+  else if (part.k === 'sph') m = CreateSphere('', { diameter: part.d * sc + g2, segments: segs, sideOrientation: so }, scene);
+  else m = CreateCylinder('', { height: part.h * sc + g2, diameterTop: part.dt * sc + (part.dt > 0 ? g2 : 0), diameterBottom: part.db * sc + g2, tessellation: part.t ?? 8, sideOrientation: so }, scene);
   m.position.set(part.p[0] * sc, part.p[1] * sc, part.p[2] * sc);
   if (part.k !== 'sph' && part.r) m.rotation.set(part.r[0], part.r[1], part.r[2]);
   m.bakeCurrentTransformIntoVertices();
