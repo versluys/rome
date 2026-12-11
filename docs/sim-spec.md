@@ -228,6 +228,7 @@ The general is one rider of his guard unit (class `cap`, `isCap`) with 4 hit poi
 **When the general dies.**
 - Every unit on his side takes a morale shock of 6 that fades over about 90 s, once (`capShock`, unchanged). `S.capDead[side]` becomes true and stays true.
 - Event, kind `cap`: "<general> is dead", with the general's name from the army list (`ArmySpec.captain`, for example "Legate Cassian is dead"), or the guard unit's name if the list has none.
+- If the guard unit is named after him (its name in the army list equals `ArmySpec.captain`, as in the v1 lists), the unit is renamed "<general>'s Guard" ("Legate Cassian's Guard") right after that event, in `u.name` and so in every later line and on the unit card (#97). The name does not change again when officers fall. A guard with a name of its own ("Legate's Horse") keeps it.
 - The banner lies on the ground for 3 s (`BANNER_PICKUP`). Nobody holds it: no aura, no rally.
 
 **The hand-off.** After those 3 s the surviving rider of the guard nearest to where the bearer fell takes up the banner as an officer. A routing guard can still pick it up; its aura and rally only work while the guard is not routing.
@@ -253,7 +254,7 @@ The 45 m aura covers the unit he rides behind and not much more; the general's 7
 
 **How Render reads it.** An officer holds the banner when `S.capDead[side]` is true, the guard unit `S.captain[side]` has state `ready` and its `capSoldier` is alive. The general holds it when `S.capDead[side]` is false under the same conditions. Otherwise nobody does. No contract field was added.
 
-Measured in `tests/sim/succession.test.ts` (scripted, AI off; the tests kill riders through the sim's own kill path): the death event, a 3 s gap with no holder, the hand-off to the nearest rider, one shock only, no hand-off when the guard is gone, the officer's aura (a unit about 36 m from him is inspired and loses exactly 1 morale when he falls; one about 54 m away is not inspired, though the general, 52 m from it, inspired it), and his rally (a routing unit about 46 m away rallies with bonus 4, one about 69 m away stays routing, cooldown 80 s; the general rallies both with bonus 6, cooldown 50 s). In 12 default AI battles the general fell in 4, late in each (135 to 153 s), and the banner passed every time.
+Measured in `tests/sim/succession.test.ts` (scripted, AI off; the tests kill riders through the sim's own kill path): the death event, a 3 s gap with no holder, the hand-off to the nearest rider, the guard's name and verb before and after the death (#97), one shock only, no hand-off when the guard is gone, the officer's aura (a unit about 36 m from him is inspired and loses exactly 1 morale when he falls; one about 54 m away is not inspired, though the general, 52 m from it, inspired it), and his rally (a routing unit about 46 m away rallies with bonus 4, one about 69 m away stays routing, cooldown 80 s; the general rallies both with bonus 6, cooldown 50 s). In 12 default AI battles the general fell in 4, late in each (135 to 153 s), and the banner passed every time.
 
 ## What Render can draw
 
@@ -267,6 +268,7 @@ Events (`S.events`, `{ side, text, t, kind }`) Render may style by kind:
 
 - `cap`: the general or an officer is dead ("Legate Cassian is dead", "Captain Fremont is dead"). Rally calls also use `cap` ("Legate Cassian rallies 2 units!"), as before #43; a death message always ends in "is dead".
 - `handoff`: an officer takes the banner ("Captain Fremont takes command"), 3 s after the death message.
+- No kind: a unit routs ("<unit> is routing!"), rallies on its own ("<unit> has rallied") or is destroyed ("<unit> has been destroyed"). Side 0's unit names take the singular verb and side 1's the plural ("Bear Warband are routing!"), except the general's guard, which is named for one man and takes the singular on both sides ("Chief Brannoc is routing!", then "Chief Brannoc's Guard is routing!") (#97).
 
 ## Open questions for Eric
 

@@ -400,6 +400,16 @@ export const SIM = (() => {
   /** The name the holder goes by in messages. */
   const holderName = (side, c) => c.isCap ? S.captain[side].name : c.officer;
   /**
+   * The guard is named after its general in the army list ("Legate Cassian"). Such a name is one man,
+   * so its lines take the singular verb on both sides ("Chief Brannoc is routing!"), and once he is
+   * dead the unit is renamed "Legate Cassian's Guard" so no later line reads as if he lived (#97).
+   */
+  const namedForGeneral = u => u === S.captain[u.side] && !!S.armies[u.side]?.captain
+    && (u.name === S.armies[u.side].captain || u.name === guardName(u.side));
+  const guardName = side => `${S.armies[side].captain}'s Guard`;
+  /** Verb agreement for unit lines: side 1's unit names read as plural ("Bear Warband are routing!"), side 0's as singular. */
+  const verb = (u, one, many) => (u.side === 0 || namedForGeneral(u)) ? one : many;
+  /**
    * The banner bearer of the guard `u` has fallen (#43). The general's death is announced and shocks
    * the army once (in kill); an officer's death is announced without a shock. Either way the banner
    * lies where he fell until BANNER_PICKUP seconds later, when takeBanner hands it on.
@@ -672,6 +682,7 @@ export const SIM = (() => {
       S.capDead[e.side] = true;
       for (const o of S.units) if (o.side === e.side) o.capShock = 6;
       event(e.side, `${generalName(e.side)} is dead`, 'cap');
+      if (namedForGeneral(u)) u.name = guardName(e.side);
     }
     if (e === u.capSoldier && u === S.captain[e.side]) bannerFalls(u, e);
   }
@@ -958,7 +969,7 @@ export const SIM = (() => {
       if (o === u || o.side !== u.side || !ready(o) || o.morale >= SHAKEN || udist(u, o) >= ROUT_JOLT_R) continue;
       o.shake += ROUT_JOLT;
     }
-    event(u.side, `${u.name} ${u.side === 0 ? 'is' : 'are'} routing!`);
+    event(u.side, `${u.name} ${verb(u, 'is', 'are')} routing!`);
   }
   /** A routing unit rallies: on its own (bonus 4), or called by the general or an officer (their rally bonus). */
   function rally(u, byCaptain) {
@@ -969,7 +980,7 @@ export const SIM = (() => {
     u.a = u.ta = best ? atan2(best.mx - u.mx, best.mz - u.mz) : u.a;
     for (const s of u.soldiers) if (s.alive) s.state = 'form';
     assignSlots(u, true); halt(u);
-    if (!byCaptain) event(u.side, `${u.name} ${u.side === 0 ? 'has' : 'have'} rallied`);
+    if (!byCaptain) event(u.side, `${u.name} ${verb(u, 'has', 'have')} rallied`);
   }
   function morale(u) {
     if (!active(u)) return;
@@ -1276,7 +1287,7 @@ export const SIM = (() => {
       if (c) { u.mx = sx / c; u.mz = sz / c; }
       if (u.n <= 0) {
         u.state = u.fled > 0 ? 'gone' : 'destroyed'; u.mlabel = u.fled > 0 ? 'Fled' : 'Destroyed';
-        if (u.fled === 0) event(u.side, `${u.name} ${u.side === 0 ? 'has' : 'have'} been destroyed`);
+        if (u.fled === 0) event(u.side, `${u.name} ${verb(u, 'has', 'have')} been destroyed`);
         continue;
       }
       const e7 = exp(-dt / 7);
