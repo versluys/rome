@@ -454,6 +454,48 @@
           "high": "Like a herald would say it"
         }
       ]
+    },
+    "117": {
+      "changed": [
+        "Cavalry that is chased by slower foot no longer backs away into a corner of the field. Once its own foot and archers are gone, it wheels and charges the chasers, pulls out, recovers away from the edge, then charges again."
+      ],
+      "watch": [
+        "Break every enemy foot and archer unit but leave their riders alive. Then send your marines or a legion after the riders and watch what the riders do.",
+        "Riders should turn and charge at about 40 m, fight a few seconds, ride out and come back, not die pinned in a corner."
+      ],
+      "questions": [
+        {
+          "id": "corner",
+          "type": "choice",
+          "text": "When your foot chased the enemy riders, where did the riders end up?",
+          "ref": "watch.0",
+          "options": [
+            "Charged and kept fighting in the open",
+            "Still backed into a corner",
+            "Ran off the field or routed",
+            "I could not set this up"
+          ]
+        },
+        {
+          "id": "rhythm",
+          "type": "scale",
+          "text": "How did the riders' charge, pull out and charge again look?",
+          "ref": "changed.0",
+          "low": "Like running away",
+          "high": "Like cavalry fighting, as in Rome: Total War 1"
+        },
+        {
+          "id": "sense",
+          "type": "choice",
+          "text": "Should lone riders charge foot that chase them, or keep their distance?",
+          "ref": "watch.1",
+          "options": [
+            "Charge, as now",
+            "Keep their distance",
+            "Leave the field"
+          ]
+        }
+      ]
     }
   }
 }
