@@ -55,7 +55,7 @@ const NEAR: ArmySlot = { t: 'heavy', n: 'Near', x: 30, z: -100 };
 const FAR: ArmySlot = { t: 'heavy', n: 'Far', x: -60, z: -100 };
 const FOES: ArmySlot[] = [{ t: 'heavy', n: 'X', x: -30, z: 250 }, { t: 'heavy', n: 'Y', x: 30, z: 250 }];
 const standard = (seed = 1) => { setup(seed, [GUARD, NEAR, FAR], FOES); run(1); };
-const guard = () => I(GENERAL);
+const guard = () => S().captain[0]!; // by reference: the guard is renamed when the general dies (#97)
 const general = () => guard().soldiers.find((s) => s.isCap)!;
 const holderAlive = (side: 0 | 1) => { const g = S().captain[side]; return !!(g && g.state === 'ready' && g.capSoldier.alive); };
 
@@ -217,6 +217,76 @@ describe('captain succession (#43)', () => {
     breakUnits();
     expect(SIM.captainRally(0) as unknown).toBe(0);
     expect(I('R50').state).toBe('routing');
+  });
+
+  // #97: the guard carries the general's name while he lives and a name for his guard once he is dead.
+  const breakGuard = (side: 0 | 1) => { S().captain[side]!.shake = 100; nextCheck(); expect(S().captain[side]!.state).toBe('routing'); };
+  const HEARTH: ArmySlot = { t: 'hc_hearth', n: 'Chief Brannoc', x: 0, z: 100 };
+
+  it("the guard keeps the general's name while he lives, and both sides' guard lines take the singular verb", () => {
+    setup(1, [GUARD, NEAR], [HEARTH, ...FOES]);
+    run(1);
+    expect(guard().name).toBe(GENERAL);
+    expect(S().captain[1]!.name).toBe('Chief Brannoc');
+    const t0 = SIM.S.t;
+    breakGuard(0); breakGuard(1);
+    const lines = eventsSince(t0).map((e) => e.text);
+    expect(lines).toContain(`${GENERAL} is routing!`);
+    expect(lines).toContain('Chief Brannoc is routing!');
+    expect(lines.some((l) => / are routing!$/.test(l) && /Brannoc/.test(l))).toBe(false);
+  });
+
+  it("other side 1 units keep their plural verb (\"Bear Warband are routing!\")", () => {
+    setup(1, [GUARD], [HEARTH, { t: 'warband', n: 'Bear Warband', x: 60, z: 100 }]);
+    run(1);
+    const t0 = SIM.S.t;
+    I('Bear Warband').shake = 100; nextCheck();
+    expect(eventsSince(t0).map((e) => e.text)).toContain('Bear Warband are routing!');
+  });
+
+  it("after the general's death the guard is \"<general>'s Guard\" in u.name and in every later line", () => {
+    setup(1, [GUARD, NEAR], [HEARTH, ...FOES]);
+    run(1);
+    snipe(general());
+    expect(guard().name).toBe(`${GENERAL}'s Guard`);
+    expect(S().events.at(-1)!.text).toBe(`${GENERAL} is dead`); // the death line still names him
+    run(BANNER_PICKUP + 0.2);
+    const t1 = SIM.S.t;
+    breakGuard(0);
+    expect(eventsSince(t1).map((e) => e.text)).toContain(`${GENERAL}'s Guard is routing!`);
+    // side 1 the same way, with the singular verb
+    snipe(S().captain[1]!.soldiers.find((s) => s.isCap)!);
+    expect(S().captain[1]!.name).toBe("Chief Brannoc's Guard");
+    run(BANNER_PICKUP + 0.2);
+    const t2 = SIM.S.t;
+    breakGuard(1);
+    expect(eventsSince(t2).map((e) => e.text)).toContain("Chief Brannoc's Guard is routing!");
+    // the name stays put when an officer falls in turn
+    snipe(guard().capSoldier);
+    expect(guard().name).toBe(`${GENERAL}'s Guard`);
+  });
+
+  it("keeps the guard's own name when it is not named after the general", () => {
+    setup(1, [{ ...GUARD, n: "Legate's Horse" }, NEAR], FOES);
+    run(1);
+    snipe(general());
+    expect(guard().name).toBe("Legate's Horse");
+    expect(S().events.at(-1)!.text).toBe(`${GENERAL} is dead`);
+  });
+
+  it('seed 7, the guard sent at the enemy general: no line after his death speaks of him as alive (#97)', () => {
+    SIM.init({ seed: 7 }); SIM.start();
+    const st = S();
+    for (let tick = 0; !SIM.S.over && tick < 30 * 60 * 6; tick++) {
+      if (tick === 30) SIM.orderAttack([st.captain[0] as unknown as Unit], st.captain[1] as unknown as Unit);
+      SIM.step(SIM.DT);
+    }
+    const death = st.events.findIndex((e) => e.text === 'Legate Cassian is dead');
+    expect(death).toBeGreaterThanOrEqual(0);
+    const after = st.events.slice(death + 1).map((e) => e.text).filter((t) => t.includes('Legate Cassian'));
+    expect(after.length).toBeGreaterThan(0); // the guard is still heard from after the hand-off
+    for (const t of after) expect(t.startsWith("Legate Cassian's Guard ")).toBe(true);
+    expect(guard().name).toBe("Legate Cassian's Guard");
   });
 
   it('a battle with a hand-off replays exactly', () => {
