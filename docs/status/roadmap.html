@@ -48,7 +48,7 @@ a{color:var(--bay)}
 <div class="wrap">
  <div class="head">
   <div>
-   <h1>Phase 1 scope is closed: the last loose ends are cavalry, skirmishers, discipline, art polish, surveys and Eric's sign-off.</h1>
+   <h1>Phase 1 scope is closed: the last loose ends are cavalry, skirmishers, discipline, art polish and Eric's sign-off.</h1>
    <p class="lede">Desktop controls on Eric's mouse scheme, the replay, the cavalry charge, captain succession, the battle log, the guard's name fix and a download about five times smaller are merged, and battles still come out near 50/50. Eric's Sierra decisions are in the roadmap, with the maritime layer in Phase 3. What's left is making battles feel right, and each of those changes needs Eric's playtest.</p>
    <p class="stamp" id="stamp"></p>
   </div>
@@ -159,7 +159,7 @@ td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
 {
 const GH="https://github.com/versluys/rome/issues/";
 const S={
- asOf:"Dec 12, 2026",
+ asOf:"Dec 12, 2026, 7:45 am PT",
  playtests:[
   {t:"Chased cavalry charges instead of dying in a corner",pr:"117",issue:"94",
    changed:["Cavalry chased by slower foot, with its own foot and archers gone, wheels and charges the chasers, pulls out, recovers away from the field edge, then charges again."],
@@ -230,21 +230,18 @@ const S={
   {t:"Factions near 50/50: 49% to 51% (± 10) on main",n:"13",o:"Designer",a:"#78",g:"ne",s:"blocked"},
   {t:"Larger, taller banners",n:"72",o:"Art",a:"#113",g:"ne",s:"blocked"},
   {t:"Skirmishers: one volley, then withdraw (confirm first)",n:"106",o:"Sim",a:"",g:"ne",s:"eric"},
-  {t:"Survey answers reach GitHub (Worker setup)",n:"51",o:"Eric",a:"",g:"ci",s:"eric"},
   {t:"Your sign-off: one full battle on production, desktop and iPhone",n:"",o:"Eric",a:"all above",g:"ne",s:"eric"}
  ],
  eric:[
-  "Survey answers still do not reach GitHub: open the preview's /api/aar page on your phone and tell the Lead what it shows",
   "Play PR <a href=\""+GH+"117\">#117</a>: chased cavalry should charge, not die in a corner",
   "Pick a color option A, B or C on <a href=\""+GH+"113\">#113</a>",
   "Heavy vs warband and skirmishers vs archers: options on <a href=\""+GH+"78\">#78</a>",
   "Confirm skirmishers throw one volley, then withdraw (<a href=\""+GH+"106\">#106</a>)",
-  "North star soldiers: what to keep and change, on <a href=\""+GH+"73\">#73</a>",
-  "Survey setup steps are in <a href=\""+GH+"51\">PR #51</a>"
+  "North star soldiers: what to keep and change, on <a href=\""+GH+"73\">#73</a>"
  ],
  phases:[
   {i:"I",t:"Battle sandbox",st:"In progress"},
-  {i:"II",t:"Data pipeline",st:"Next",p:"Python scripts turn real elevation, rivers, soils, ores, harbors and ORBIS transport costs into hex files.",b:["Five states only: CA, OR, WA, NV, ID","Likely battlefields first: Bakersfield, San Fernando Valley, Shasta and Redding","Coast data: harbors, Channel Islands, sheltered water, sea lanes","Eric's river overrides as an explicit list, never edits to source data","Confirm the facts the factions rest on: rapids, ore sites, passes","Pend Oreille: road from Lewiston plus a lake-only fleet"]},
+  {i:"II",t:"Data pipeline",st:"Next",p:"Python scripts turn real elevation, rivers, soils, ores, harbors and ORBIS transport costs into hex files.",b:["Five states only: CA, OR, WA, NV, ID","Playtest surveys reach GitHub (moved from Phase 1)","Likely battlefields first: Bakersfield, San Fernando Valley, Shasta and Redding","Coast data: harbors, Channel Islands, sheltered water, sea lanes","Eric's river overrides as an explicit list, never edits to source data","Confirm the facts the factions rest on: rapids, ore sites, passes","Pend Oreille: road from Lewiston plus a lake-only fleet"]},
   {i:"III",t:"Campaign loop",st:"Later",p:"Turns, grain and coin, upkeep, supply by transport cost, auto-resolve.",b:["Four asymmetric economies: grain, metal, timber, silver, plus cattle and wine","Maritime layer: navies for the three coastal factions, island and coast cities, sea battles resolved headless like RTW1","Opens war-first: The Fallen Empire","Needs a campaign-economy test, not only battle balance"]},
   {i:"IV",t:"Battles on campaign terrain",st:"Later",p:"A battle loads terrain for the hex where the armies meet.",b:["A set of average battle maps, a few per hex; custom maps only for key features","Map size and army size set together by playtest"]},
   {i:"V",t:"AI factions and balance",st:"Later",p:"Valley, Southland, Cascadia, Basin and Plateau, with campaign AI.",b:["Story: succession inside the Valley, neighbors back rival heirs","Lore Keeper starts after Eric's pick and draft"]}
