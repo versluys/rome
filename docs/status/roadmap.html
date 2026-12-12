@@ -48,7 +48,7 @@ a{color:var(--bay)}
 <div class="wrap">
  <div class="head">
   <div>
-   <h1>Phase 1: 39 of 52 items done. No preview is waiting; next up are the cavalry AI, knocked-down men and the skirmisher volley.</h1>
+   <h1>Phase 1 scope is closed: the last loose ends are cavalry, skirmishers, discipline, art polish, surveys and Eric's sign-off.</h1>
    <p class="lede">Desktop controls on Eric's mouse scheme, the replay, the cavalry charge, captain succession, the battle log, the guard's name fix and a download about five times smaller are merged, and battles still come out near 50/50. Eric's Sierra decisions are in the roadmap, with the maritime layer in Phase 3. What's left is making battles feel right, and each of those changes needs Eric's playtest.</p>
    <p class="stamp" id="stamp"></p>
   </div>
@@ -159,11 +159,10 @@ td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
 {
 const GH="https://github.com/versluys/rome/issues/";
 const S={
- asOf:"Dec 11, 2026, 5:55 pm PT",
+ asOf:"Dec 11, 2026, 6:30 pm PT",
  playtests:[],
  queued:[
-  ["Skirmishers throw one volley, then withdraw to reset","106","Confirm with Eric"],
-  ["Pull back without wheeling the formation","107","Later (Eric)"],
+  ["Skirmishers throw one volley, then withdraw to reset","106","Ready"],
   ["Draw knocked-down men and the cavalry surge","95","Ready"],
   ["Cavalry AI backs into a corner when chased (Marines beat cavalry 20 of 20)","94","Ready"],
   ["Formations lose shape by discipline","70","Needs a discipline stat in the contract first"],
@@ -214,7 +213,7 @@ const S={
   ["Desktop controls on Eric's mouse scheme, and the post-battle replay (Eric approved)","#88"]
  ],
  open:[
-  {t:"Guards lose to Archers: A, B, C or re-measure (laid out on #40)",n:"40",o:"Designer",a:"",g:"ne",s:"eric"},
+  {t:"Guards vs Archers: option A, update the counter chart",n:"40",o:"Designer",a:"",g:"ci",s:"ready"},
   {t:"Draw knocked-down men and the cavalry surge",n:"95",o:"Render",a:"",g:"ne",s:"ready"},
   {t:"Cavalry AI backs into a corner when chased",n:"94",o:"Sim",a:"",g:"ne",s:"ready"},
   {t:"Formations lose shape by discipline",n:"70",o:"Sim",a:"contract",g:"ne",s:"blocked"},
@@ -223,16 +222,13 @@ const S={
   {t:"Counters to recheck under the new morale rules",n:"78",o:"Designer",a:"#40",g:"ne",s:"blocked"},
   {t:"Factions near 50/50",n:"13",o:"Designer",a:"#78",g:"ne",s:"blocked"},
   {t:"Larger, taller banners",n:"72",o:"Art",a:"#104",g:"ne",s:"blocked"},
-  {t:"Art style toggle in the battle view",n:"20",o:"Render",a:"",g:"ne",s:"ready"},
-  {t:"Type the sim (remove ts-nocheck)",n:"14",o:"Sim",a:"",g:"ne",s:"ready"},
-  {t:"Skirmishers: one volley, then withdraw (confirm with Eric)",n:"106",o:"Sim",a:"",g:"ne",s:"eric"},
-  {t:"Pull back without wheeling (later)",n:"107",o:"Sim",a:"",g:"ne",s:"blocked"}
+  {t:"Skirmishers: one volley, then withdraw",n:"106",o:"Sim",a:"",g:"ne",s:"ready"},
+  {t:"Survey answers reach GitHub (Worker setup)",n:"51",o:"Eric",a:"",g:"ci",s:"eric"},
+  {t:"Your sign-off: one full battle on production, desktop and iPhone",n:"",o:"Eric",a:"all above",g:"ne",s:"eric"}
  ],
  eric:[
   "Survey answers still do not reach GitHub: open the preview's /api/aar page on your phone and tell the Lead what it shows",
-  "Skirmishers: confirm on <a href=\""+GH+"106\">#106</a> that you want one volley, then withdraw",
   "Sierra open questions on <a href=\""+GH+"104\">#104</a>: Basin's color, faction names, when to build the Southland and Basin rosters, Tulare Lake, and red and green against the grass",
-  "Guards against Archers: reply A, B, C or re-measure on <a href=\""+GH+"40\">#40</a>",
   "North star soldiers: what to keep and change, on <a href=\""+GH+"73\">#73</a>",
   "Survey setup steps are in <a href=\""+GH+"51\">PR #51</a>"
  ],
@@ -244,7 +240,7 @@ const S={
   {i:"V",t:"AI factions and balance",st:"Later",p:"Valley, Southland, Cascadia, Basin and Plateau, with campaign AI.",b:["Story: succession inside the Valley, neighbors back rival heirs","Lore Keeper starts after Eric's pick and draft"]}
  ],
  parked:[["Rebrand: Sierra, Fire and Gold, Hesperia","23"],["Story: The Fallen Empire picked; heirs and history still drafts","104"],["Map design","8"],["Later faction: Ward Shields, Cornel Lances (rules R10, R11)",""]],
- beyond:["Real-time 3D naval battles","Sound","Vertex-animated soldiers","Multiplayer battles over the order log","WebGPU on laptop Chrome"]
+ beyond:["Typing the sim, pulling back without wheeling, the art style toggle, the desktop layout (moved from Phase 1)","Real-time 3D naval battles","Sound","Vertex-animated soldiers","Multiplayer battles over the order log","WebGPU on laptop Chrome"]
 };
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const link=n=>n?`<a href="${GH}${esc(n)}">#${esc(n)}</a>`:"";
