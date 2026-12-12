@@ -27,7 +27,7 @@ Done means: two armies built from Eric's approved roster (six units per faction,
 - [x] Morale holds, then collapses suddenly, like RTW (Sim, #79)
 - [x] Unit roster approved by Eric (#16) and built into `src/data/units.ts` (#76); battles near 50/50
 - [x] Guards against Archers (#40): no change (Eric, Dec 12). On main both guards beat Archers, as the counter chart intends, so he dropped option A (PR #115 closed)
-- [ ] Counters still off under the morale rules: heavy vs warband, skirmishers vs archers (#78, options for Eric). Faction balance (#13) is 49/51, inside the target
+- [ ] Rebalance the counters on the new pace rules (Designer, #78, #116; after #123). Faction balance (#13) is 49/51, inside the target
 - [x] Captain and Guard no longer beat formed infantry head on (#41); captain succession (#92)
 - [x] Line cavalry: Sim rules (#65), drawing (#39), charge surge and flank charges (#89)
 - [x] Generals: a weaker officer takes the banner when the general falls (#92); battle log (#100); the guard's name after his death (#103)
@@ -35,7 +35,9 @@ Done means: two armies built from Eric's approved roster (six units per faction,
 - [x] Desktop controls on Eric's mouse scheme, and the post-battle replay (#88). The desktop layout (#63) waits until Phase 1 closes
 - [x] Phone order bar reaches every button (#101)
 - [ ] Art: meshes for the new units (#32), larger banners (#72), faction colors option A (#121)
-- [ ] Cavalry AI backs into a corner when chased (Sim, #94); draw knocked-down men (Render, #95)
+- [ ] **Order (Eric, Dec 12): cavalry first, then pace, then rebalancing.**
+- [ ] Cavalry: chased cavalry charges instead of backing into a corner (Sim, #94, PR #117); draw knocked-down men so a charge's impact shows (Render, #95). Draw first: the charge rule changes only if charges still feel weak once the impact is visible
+- [ ] Pace and morale: median battle 6 to 8 minutes (3:45 today), units hold longer, a visible wavering stage before a rout (Sim, #123)
 - [ ] Formations lose shape by discipline (Sim, #70; needs a contract field first)
 - [ ] Skirmishers: one volley, then withdraw (Sim, #106)
 - [ ] Eric's sign-off: one full battle on production (rome.versluys.us) on desktop and on iPhone, and he says it feels close to Rome: Total War 1
@@ -137,6 +139,7 @@ Rome: Total War 1 resolved sea battles off screen. This game does the same at fi
 A battle loads terrain for the hex where the armies meet.
 
 - **Terrain model (Eric, Dec 10):** a fixed set of average battle maps. Each hex is tagged with one or a few of them, and one loads when a battle happens there. A custom map is built only where a key geographic feature must be part of the battle (a river junction, for example). This replaces "the real terrain of the hex".
+- **Deployment phase (Eric, Dec 12, #124):** before a battle starts, the player places his army inside a deployment zone, as in Rome: Total War 1, on desktop and phone. Attacker and defender zones come with campaign battles. Contract first, then Sim, then Render.
 - **Map size and army size (Eric, Dec 10):** settings that change together, decided by playtest once campaign armies exist. Today's map is 1,500 m square with about 450 to 500 men a side. Bigger armies must still fit the phone performance gate, so the phone may field fewer men per unit rather than fewer units.
 
 ## Phase 5: AI factions and balance

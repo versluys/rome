@@ -159,7 +159,7 @@ td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
 {
 const GH="https://github.com/versluys/rome/issues/";
 const S={
- asOf:"Dec 12, 2026, 8:15 am PT",
+ asOf:"Dec 12, 2026, 9:00 am PT",
  playtests:[
   {t:"Chased cavalry charges instead of dying in a corner",pr:"117",issue:"94",
    changed:["Cavalry chased by slower foot, with its own foot and archers gone, wheels and charges the chasers, pulls out, recovers away from the field edge, then charges again."],
@@ -169,7 +169,8 @@ const S={
  ],
  queued:[
   ["Skirmishers throw one volley, then withdraw to reset","106","Ready"],
-  ["Draw knocked-down men and the cavalry surge","95","Ready"],
+  ["Draw knocked-down men so a charge's impact shows","95","Ready, cavalry first"],
+  ["Pace and morale retune","123","After cavalry"],
   ["Formations lose shape by discipline","70","Needs a discipline stat in the contract first"],
   ["Build faction colors option A: blue, gold, white, black","121","Ready"],
   ["Faction names with fantasy and local lore","114","Next cycle"],
@@ -221,13 +222,14 @@ const S={
   ["Faction colors picked: option A, with a black Basin (Eric)","#113"]
  ],
  open:[
-  {t:"Draw knocked-down men and the cavalry surge",n:"95",o:"Render",a:"",g:"ne",s:"ready"},
+  {t:"Draw knocked-down men so a charge's impact shows (cavalry first)",n:"95",o:"Render",a:"",g:"ne",s:"ready"},
+  {t:"Pace and morale: 6 to 8 minute battles, a wavering stage before a rout",n:"123",o:"Sim",a:"cavalry",g:"ne",s:"blocked"},
   {t:"Cavalry AI backs into a corner when chased: PR #117 ready to play",n:"117",o:"Sim",a:"",g:"ne",s:"eric"},
-  {t:"Marines vs cavalry: numbers or chart cell",n:"116",o:"Designer",a:"#117",g:"ne",s:"blocked"},
+  {t:"Marines vs cavalry: numbers or chart cell",n:"116",o:"Designer",a:"#123",g:"ne",s:"blocked"},
   {t:"Formations lose shape by discipline",n:"70",o:"Sim",a:"contract",g:"ne",s:"blocked"},
   {t:"Build faction colors option A (blue Valley, gold Cascadia, white Southland, black Basin)",n:"121",o:"Art",a:"",g:"ne",s:"ready"},
   {t:"Meshes for the new units and both guards",n:"32",o:"Render",a:"",g:"ne",s:"ready"},
-  {t:"Counters rechecked: heavy vs warband and skirmishers vs archers still off; options posted",n:"78",o:"Designer",a:"",g:"ne",s:"eric"},
+  {t:"Rebalance the counters on the new pace rules (12 pairings off)",n:"78",o:"Designer",a:"#123",g:"ne",s:"blocked"},
   {t:"Factions near 50/50: 49% to 51% (± 10) on main",n:"13",o:"Designer",a:"#78",g:"ne",s:"blocked"},
   {t:"Larger, taller banners",n:"72",o:"Art",a:"#121",g:"ne",s:"blocked"},
   {t:"Skirmishers: one volley, then withdraw (confirm first)",n:"106",o:"Sim",a:"",g:"ne",s:"eric"},
@@ -235,7 +237,6 @@ const S={
  ],
  eric:[
   "Play PR <a href=\""+GH+"117\">#117</a>: chased cavalry should charge, not die in a corner",
-  "Heavy vs warband and skirmishers vs archers: options on <a href=\""+GH+"78\">#78</a>",
   "Confirm skirmishers throw one volley, then withdraw (<a href=\""+GH+"106\">#106</a>)",
   "North star soldiers: what to keep and change, on <a href=\""+GH+"73\">#73</a>"
  ],
@@ -243,7 +244,7 @@ const S={
   {i:"I",t:"Battle sandbox",st:"In progress"},
   {i:"II",t:"Data pipeline",st:"Next",p:"Python scripts turn real elevation, rivers, soils, ores, harbors and ORBIS transport costs into hex files.",b:["Five states only: CA, OR, WA, NV, ID","Playtest surveys reach GitHub (moved from Phase 1)","Likely battlefields first: Bakersfield, San Fernando Valley, Shasta and Redding","Coast data: harbors, Channel Islands, sheltered water, sea lanes","Eric's river overrides as an explicit list, never edits to source data","Confirm the facts the factions rest on: rapids, ore sites, passes","Pend Oreille: road from Lewiston plus a lake-only fleet"]},
   {i:"III",t:"Campaign loop",st:"Later",p:"Turns, grain and coin, upkeep, supply by transport cost, auto-resolve.",b:["Four asymmetric economies: grain, metal, timber, silver, plus cattle and wine","Maritime layer: navies for the three coastal factions, island and coast cities, sea battles resolved headless like RTW1","Opens war-first: The Fallen Empire","Needs a campaign-economy test, not only battle balance"]},
-  {i:"IV",t:"Battles on campaign terrain",st:"Later",p:"A battle loads terrain for the hex where the armies meet.",b:["A set of average battle maps, a few per hex; custom maps only for key features","Map size and army size set together by playtest"]},
+  {i:"IV",t:"Battles on campaign terrain",st:"Later",p:"A battle loads terrain for the hex where the armies meet.",b:["Deployment phase: place your army in a zone before the battle (#124)","A set of average battle maps, a few per hex; custom maps only for key features","Map size and army size set together by playtest"]},
   {i:"V",t:"AI factions and balance",st:"Later",p:"Valley, Southland, Cascadia, Basin and Plateau, with campaign AI.",b:["Story: succession inside the Valley, neighbors back rival heirs","Lore Keeper starts after Eric's pick and draft"]}
  ],
  parked:[["Rebrand: Sierra, Fire and Gold, Hesperia","23"],["Story: The Fallen Empire picked; heirs and history still drafts","104"],["Map design","8"],["Later faction: Ward Shields, Cornel Lances (rules R10, R11)",""]],
