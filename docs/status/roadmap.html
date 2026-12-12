@@ -159,14 +159,20 @@ td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
 {
 const GH="https://github.com/versluys/rome/issues/";
 const S={
- asOf:"Dec 11, 2026, 6:30 pm PT",
- playtests:[],
+ asOf:"Dec 11, 2026, 10:15 pm PT",
+ playtests:[
+  {t:"Chased cavalry charges instead of dying in a corner",pr:"117",issue:"94",
+   changed:["Cavalry chased by slower foot, with its own foot and archers gone, wheels and charges the chasers, pulls out, recovers away from the field edge, then charges again."],
+   watch:["Break every enemy foot and archer unit but leave their riders. Send your marines or a legion after the riders.","At about 40 m the riders should turn and charge, fight a few seconds, ride out and come back."],
+   note:"Citizen Horse now wins 40% against River Marines (was 0%); Clan Riders 15% (was 0%). Full battles unchanged: 99 of 100 seeds identical. The rest of the gap is in the numbers, asked of the Designer on #116. 153 tests pass.",
+   ask:"Does it read as cavalry fighting, not running? Should lone riders charge foot that chases them?"}
+ ],
  queued:[
   ["Skirmishers throw one volley, then withdraw to reset","106","Ready"],
   ["Draw knocked-down men and the cavalry surge","95","Ready"],
-  ["Cavalry AI backs into a corner when chased (Marines beat cavalry 20 of 20)","94","Ready"],
   ["Formations lose shape by discipline","70","Needs a discipline stat in the contract first"],
-  ["Art options for Valley and Cascadia colors and banners","104","From your Sierra decisions"],
+  ["Faction color options: three posted, waiting for your pick","113","Your pick"],
+  ["Faction names with fantasy and local lore","114","Next cycle"],
   ["Meshes for the new units and both guards","32","Partly built, paused"],
   ["Larger, taller banners","72","Wait for the color decision on #104"]
  ],
@@ -213,22 +219,27 @@ const S={
   ["Desktop controls on Eric's mouse scheme, and the post-battle replay (Eric approved)","#88"]
  ],
  open:[
-  {t:"Guards vs Archers: option A, update the counter chart",n:"40",o:"Designer",a:"",g:"ci",s:"ready"},
+  {t:"Guards vs Archers: option A built (PR #115), but main now shows guards beating Archers. Keep, drop or split",n:"115",o:"Designer",a:"",g:"ci",s:"eric"},
   {t:"Draw knocked-down men and the cavalry surge",n:"95",o:"Render",a:"",g:"ne",s:"ready"},
-  {t:"Cavalry AI backs into a corner when chased",n:"94",o:"Sim",a:"",g:"ne",s:"ready"},
+  {t:"Cavalry AI backs into a corner when chased: PR #117 ready to play",n:"117",o:"Sim",a:"",g:"ne",s:"eric"},
+  {t:"Marines vs cavalry: numbers or chart cell",n:"116",o:"Designer",a:"#117",g:"ne",s:"blocked"},
   {t:"Formations lose shape by discipline",n:"70",o:"Sim",a:"contract",g:"ne",s:"blocked"},
-  {t:"Valley and Cascadia colors and banners vs color-blind readability",n:"104",o:"Art",a:"",g:"ne",s:"eric"},
+  {t:"Faction colors readable for color-blind players, and a Basin color: pick A, B or C",n:"113",o:"Art",a:"",g:"ne",s:"eric"},
   {t:"Meshes for the new units and both guards",n:"32",o:"Render",a:"",g:"ne",s:"ready"},
-  {t:"Counters to recheck under the new morale rules",n:"78",o:"Designer",a:"#40",g:"ne",s:"blocked"},
-  {t:"Factions near 50/50",n:"13",o:"Designer",a:"#78",g:"ne",s:"blocked"},
-  {t:"Larger, taller banners",n:"72",o:"Art",a:"#104",g:"ne",s:"blocked"},
-  {t:"Skirmishers: one volley, then withdraw",n:"106",o:"Sim",a:"",g:"ne",s:"ready"},
+  {t:"Counters rechecked: heavy vs warband and skirmishers vs archers still off; options posted",n:"78",o:"Designer",a:"",g:"ne",s:"eric"},
+  {t:"Factions near 50/50: 49% to 51% (± 10) on main",n:"13",o:"Designer",a:"#78",g:"ne",s:"blocked"},
+  {t:"Larger, taller banners",n:"72",o:"Art",a:"#113",g:"ne",s:"blocked"},
+  {t:"Skirmishers: one volley, then withdraw (confirm first)",n:"106",o:"Sim",a:"",g:"ne",s:"eric"},
   {t:"Survey answers reach GitHub (Worker setup)",n:"51",o:"Eric",a:"",g:"ci",s:"eric"},
   {t:"Your sign-off: one full battle on production, desktop and iPhone",n:"",o:"Eric",a:"all above",g:"ne",s:"eric"}
  ],
  eric:[
   "Survey answers still do not reach GitHub: open the preview's /api/aar page on your phone and tell the Lead what it shows",
-  "Sierra open questions on <a href=\""+GH+"104\">#104</a>: Basin's color, faction names, when to build the Southland and Basin rosters, Tulare Lake, and red and green against the grass",
+  "Play PR <a href=\""+GH+"117\">#117</a>: chased cavalry should charge, not die in a corner",
+  "Guards vs Archers on PR <a href=\""+GH+"115\">#115</a>: keep option A, drop it, or split, now that main shows guards winning",
+  "Pick a color option A, B or C on <a href=\""+GH+"113\">#113</a>",
+  "Heavy vs warband and skirmishers vs archers: options on <a href=\""+GH+"78\">#78</a>",
+  "Confirm skirmishers throw one volley, then withdraw (<a href=\""+GH+"106\">#106</a>)",
   "North star soldiers: what to keep and change, on <a href=\""+GH+"73\">#73</a>",
   "Survey setup steps are in <a href=\""+GH+"51\">PR #51</a>"
  ],

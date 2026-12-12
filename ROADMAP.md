@@ -33,7 +33,7 @@ Done means: two armies built from Eric's approved roster (six units per faction,
 - [x] Split and type `battle-view.ts` (#69); style imports by module path, download about five times smaller (#102)
 - [x] Desktop controls on Eric's mouse scheme, and the post-battle replay (#88). The desktop layout (#63) waits until Phase 1 closes
 - [x] Phone order bar reaches every button (#101)
-- [ ] Art: meshes for the new units (#32), larger banners (#72), Valley and Cascadia colors against color-blind readability (#104)
+- [ ] Art: meshes for the new units (#32), larger banners (#72), faction color options for color-blind readability and a Basin color (#113)
 - [ ] Cavalry AI backs into a corner when chased (Sim, #94); draw knocked-down men (Render, #95)
 - [ ] Formations lose shape by discipline (Sim, #70; needs a contract field first)
 - [ ] Skirmishers: one volley, then withdraw (Sim, #106)
@@ -69,7 +69,8 @@ Work starts with Phase 2 (data) and Phase 3 (campaign), after Phase 1 closes.
 | Cascadia | Seattle | Barbarian, pre-Viking | Orca | Green and gold | Morale |
 | Basin and Plateau | Boise | Greek or Macedonian | Horse | Not red (new color open) | Cavalry and phalanx |
 
-- Names are not locked. Eric's pages say "Southern" and "Cascades"; the repo keeps "Southland" and "Cascadia" until he picks.
+- Names are not locked. Eric's pages say "Southern" and "Cascades"; the repo keeps "Southland" and "Cascadia" until he picks. Eric wants names with fantasy and local lore behind them (Dec 11); the Storyteller pitches them in #114.
+- Colors: Eric asked Art for alternates that keep his colors readable for color-blind players, and for a new Basin color (Dec 11). Options in #113.
 - **The sandbox armies map onto two factions (Eric, Dec 11):** the River Republic roster (#16) is the Valley's, and the Highland Clans roster is Cascadia's. The Southland and Basin rosters are not built yet.
 
 The rebalance after the river overrides is locked. The Valley's edge is San Francisco Bay, the West's greatest harbor and the only safe one at the middle of the coast (Puget Sound and San Diego Bay are also good natural harbors). Copper (Ely and Yerington, both in Nevada) belongs to the Comstock half, which makes it the Southland's bronze partner, tin for copper.
@@ -80,8 +81,9 @@ The rebalance after the river overrides is locked. The Valley's edge is San Fran
 2. **Columbia and lower Snake:** navigable from the sea to Lewiston, Idaho. The Cascade Rapids, Celilo Falls, the Long Narrows at The Dalles and the lower Snake rapids do not exist in the game. The Columbia River bar stays as it is.
 3. **Snake River:** boats stop at Lewiston. Hells Canyon above it stays as it really is (Eric, Dec 4).
 4. **Lake Pend Oreille (Idaho panhandle):** no water route from the sea, as in our world. Its outlet, the Pend Oreille River, runs north-west into Canada and joins the Columbia just past the border, off the map, and the upper Columbia rapids (Priest Rapids, Rock Island, Kettle Falls) and Box Canyon on the Pend Oreille stay real. The lake is reached two ways (Eric, Dec 4): a road north from Lewiston, and a lake fleet built on the lake that sails the lake and the Clark Fork but cannot reach the sea, as real steamboats ran above the rapids.
-5. Everything else follows real data, exactly, since children may learn from it.
-6. The map shows a note wherever an override applies, for example: "In our world, Willamette Falls blocks this river at Oregon City." Any fact used in a note is confirmed by QA first.
+5. **Tulare Lake (Eric, Dec 11, #104):** the lake in the southern San Joaquin Valley stays full, as it was before farms drained it. Its historic extent and the facts in its map note come from sources QA confirms in Phase 2.
+6. Everything else follows real data, exactly, since children may learn from it.
+7. The map shows a note wherever an override applies, for example: "In our world, Willamette Falls blocks this river at Oregon City." Any fact used in a note is confirmed by QA first.
 
 ### Device target (Eric, Dec 5)
 
@@ -116,7 +118,7 @@ Turns, grain and coin, legion upkeep, supply by transport cost, auto-resolve as 
 - **QA flag:** the four factions have asymmetric economies (grain against metal against timber against silver). Battle balance batches do not measure campaign balance, so this phase needs a campaign-economy test as well.
 - **Goods (Eric, Dec 10):** cattle (leather) and wine join grain, metal, timber and silver. Costs stay coin to recruit, grain upkeep per turn, and manpower from a regional pool.
 - **Story start (Eric, Dec 10):** The Fallen Empire frame, and the campaign opens war-first, with the civil war's first battle already fought. Start positions come from the four capitals.
-- **Rosters:** every faction needs a battle roster before auto-resolve can price its armies. When the Southland and Basin rosters get built is Eric's call (open).
+- **Rosters:** every faction needs a battle roster before auto-resolve can price its armies. The Southland and Basin rosters are built after the first campaign tooling is in place (Eric, Dec 11).
 
 ### Maritime layer (part of Phase 3; Eric, Dec 10 and Dec 11)
 
