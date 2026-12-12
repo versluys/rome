@@ -159,20 +159,17 @@ td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
 {
 const GH="https://github.com/versluys/rome/issues/";
 const S={
- asOf:"Dec 11, 2026, 5:00 pm PT",
+ asOf:"Dec 11, 2026, 5:20 pm PT",
  playtests:[
   {t:"Desktop controls and the post-battle replay",pr:"88",issue:"62",
-   changed:["Mouse and keyboard on desktop: select, box select, orders, a dragged formation line, wheel zoom, hotkeys (? lists them), saved groups.","Watch replay on the end screen (you approved this as #91; it now rides in #88). The clock reads 1:00 at one minute."],
+   changed:["Left click selects, moves or attacks; double click runs, charges or zooms; right drag shapes the line; right click faces a spot.","Watch replay on the end screen (you approved this as #91; it now rides in #88). The clock reads 1:00 at one minute."],
    watch:["Play on desktop with mouse and keyboard only.","On the iPhone nothing should feel different."],
-   note:"Your Dec 11 comment asks for left click to give orders and right drag to shape formations. That change is being settled now and will add a commit, so approve after it lands.",
-   ask:"Do the controls do what you meant?"},
-  {t:"The guard stops speaking as the dead general",pr:"103",issue:"97",
-   changed:["After \"Legate Cassian is dead\", his guard is renamed \"Legate Cassian's Guard\" in the log and on its card.","The enemy general's riders read \"Chief Brannoc is routing!\", not \"are routing\"."],
-   watch:["Send your guard at the enemy general early, then read the log after the hand-off.","Check the longer name fits the guard's card on the phone."],
-   note:"Sim text only. Balance unchanged (49/51 over 100 battles).",
-   ask:"Do the log lines and the card read naturally?"}
+   note:"Now on your Dec 11 scheme: left click orders, right drag shapes the line, right click faces. 146 tests and a headless desktop check pass; phone shots unchanged.",
+   ask:"Do the controls do what you meant?"}
  ],
  queued:[
+  ["Skirmishers throw one volley, then withdraw to reset","106","Confirm with Eric"],
+  ["Pull back without wheeling the formation","107","Later (Eric)"],
   ["Draw knocked-down men and the cavalry surge","95","Ready"],
   ["Cavalry AI backs into a corner when chased (Marines beat cavalry 20 of 20)","94","Ready"],
   ["Formations lose shape by discipline","70","Needs a discipline stat in the contract first"],
@@ -215,13 +212,14 @@ const S={
   ["Phone touch fixed: one finger pans again (Eric approved)","#84"],
   ["Cavalry charge surge; flank and rear charges win (Eric approved)","#89"],
   ["Captain succession: an officer takes the fallen general's banner (Eric approved)","#92"],
-  ["Battle log on the left with star and eagle lines (Eric approved)","#100"]
+  ["Battle log on the left with star and eagle lines (Eric approved)","#100"],
+  ["Phone order bar: every button reachable","#101"],
+  ["Style imports: game download 1.6 MB to 0.3 MB gzip (Eric approved)","#102"],
+  ["The guard stops speaking as the dead general (Eric approved)","#103"],
+  ["Eric's Sierra decisions in the roadmap; maritime in Phase 3","#105"]
  ],
  open:[
-  {t:"Desktop controls and replay (PR #88), left-click change requested",n:"62",o:"Render",a:"",g:"ne",s:"work"},
-  {t:"Guard stops speaking as the dead general (PR #103)",n:"97",o:"Sim",a:"",g:"ne",s:"review"},
-  {t:"Phone order bar: every button reachable (PR #101)",n:"93",o:"Render",a:"",g:"ci",s:"work"},
-  {t:"Style imports: download 1.6 MB to 0.3 MB gzip (PR #102, refactor, needs QA's comparison)",n:"68",o:"Art",a:"",g:"ne",s:"work"},
+  {t:"Desktop controls and replay on your mouse scheme (PR #88)",n:"62",o:"Render",a:"",g:"ne",s:"review"},
   {t:"Guards lose to Archers: A, B, C or re-measure (laid out on #40)",n:"40",o:"Designer",a:"",g:"ne",s:"eric"},
   {t:"Draw knocked-down men and the cavalry surge",n:"95",o:"Render",a:"",g:"ne",s:"ready"},
   {t:"Cavalry AI backs into a corner when chased",n:"94",o:"Sim",a:"",g:"ne",s:"ready"},
@@ -232,15 +230,18 @@ const S={
   {t:"Factions near 50/50",n:"13",o:"Designer",a:"#78",g:"ne",s:"blocked"},
   {t:"Larger, taller banners",n:"72",o:"Art",a:"#104",g:"ne",s:"blocked"},
   {t:"Art style toggle in the battle view",n:"20",o:"Render",a:"",g:"ne",s:"ready"},
-  {t:"Type the sim (remove ts-nocheck)",n:"14",o:"Sim",a:"",g:"ne",s:"ready"}
+  {t:"Type the sim (remove ts-nocheck)",n:"14",o:"Sim",a:"",g:"ne",s:"ready"},
+  {t:"Skirmishers: one volley, then withdraw (confirm with Eric)",n:"106",o:"Sim",a:"",g:"ne",s:"eric"},
+  {t:"Pull back without wheeling (later)",n:"107",o:"Sim",a:"",g:"ne",s:"blocked"}
  ],
  eric:[
-  "Settle the mouse scheme for <a href=\""+GH+"88\">#88</a> (left click orders, right drag shapes formations), then play it and approve",
-  "Play <a href=\""+GH+"103\">#103</a>: kill the enemy general early and read the log",
+  "Play <a href=\""+GH+"88\">#88</a> on desktop with your new mouse scheme, then approve or comment",
+  "Survey answers still do not reach GitHub: open the preview's /api/aar page on your phone and tell the Lead what it shows",
+  "Skirmishers: confirm on <a href=\""+GH+"106\">#106</a> that you want one volley, then withdraw",
   "Sierra open questions on <a href=\""+GH+"104\">#104</a>: Basin's color, faction names, when to build the Southland and Basin rosters, Tulare Lake, and red and green against the grass",
   "Guards against Archers: reply A, B, C or re-measure on <a href=\""+GH+"40\">#40</a>",
   "North star soldiers: what to keep and change, on <a href=\""+GH+"73\">#73</a>",
-  "No survey answer has reached GitHub yet: check the GitHub token on the Worker in Cloudflare (steps in <a href=\""+GH+"51\">PR #51</a>)"
+  "Survey setup steps are in <a href=\""+GH+"51\">PR #51</a>"
  ],
  phases:[
   {i:"I",t:"Battle sandbox",st:"In progress"},

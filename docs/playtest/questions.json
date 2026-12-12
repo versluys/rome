@@ -284,42 +284,52 @@
     },
     "88": {
       "changed": [
-        "On desktop: left click selects, drag a box to select, right click moves or attacks, double right click runs, right drag draws the line to form up on.",
-        "Wheel zooms to the cursor, middle drag pans, WASD or arrows pan, Q and E rotate, and every order has a hotkey (press ? for the list). The phone is unchanged."
+        "Desktop mouse: left click selects your unit, moves to ground or attacks an enemy; left drag draws a selection box; double click runs, charges, or zooms to your unit.",
+        "Right drag draws the formation line; a right click turns the selected units to face that spot. Middle drag pans, wheel zooms, Q and E rotate, ? lists the hotkeys.",
+        "Watch replay on the end screen, and the clock reads 1:00 at one minute."
       ],
       "watch": [
-        "Play a battle on desktop with mouse and keyboard only. Try right dragging a line for a selected unit, and group recall with Shift+1 then 1.",
+        "Play a whole battle on desktop with mouse and keyboard only: select, move, charge with a double click, and shape a line with a right drag.",
         "On the iPhone nothing should feel different."
       ],
       "questions": [
         {
           "id": "natural",
           "type": "scale",
-          "text": "How natural did the desktop controls feel?",
+          "text": "How natural did the desktop mouse feel?",
           "ref": "changed.0",
           "low": "Fought the controls",
           "high": "Did what I meant"
         },
         {
-          "id": "middle",
+          "id": "clickmove",
           "type": "choice",
-          "text": "Should middle drag pan or rotate the camera?",
-          "ref": "changed.1",
+          "text": "Left click on open ground now moves instead of clearing the selection:",
+          "ref": "changed.0",
           "options": [
-            "Pan (as now)",
-            "Rotate"
+            "Right call",
+            "Too easy to move by accident",
+            "Not sure yet"
           ]
         },
         {
-          "id": "tabs",
+          "id": "face",
           "type": "choice",
-          "text": "The small hotkey tabs on the buttons:",
-          "ref": "watch.0",
+          "text": "Right click to face a spot (units turn on their own and may angle inward):",
+          "ref": "changed.1",
           "options": [
-            "Helpful",
-            "Clutter",
-            "Did not notice"
+            "Works",
+            "Should keep the line straight",
+            "Did not use it"
           ]
+        },
+        {
+          "id": "charge",
+          "type": "scale",
+          "text": "Double click to charge:",
+          "ref": "watch.0",
+          "low": "Fired when I did not mean it",
+          "high": "Always what I meant"
         }
       ]
     },
