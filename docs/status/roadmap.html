@@ -159,7 +159,7 @@ td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
 {
 const GH="https://github.com/versluys/rome/issues/";
 const S={
- asOf:"Dec 12, 2026, 7:45 am PT",
+ asOf:"Dec 12, 2026, 8:15 am PT",
  playtests:[
   {t:"Chased cavalry charges instead of dying in a corner",pr:"117",issue:"94",
    changed:["Cavalry chased by slower foot, with its own foot and archers gone, wheels and charges the chasers, pulls out, recovers away from the field edge, then charges again."],
@@ -171,7 +171,7 @@ const S={
   ["Skirmishers throw one volley, then withdraw to reset","106","Ready"],
   ["Draw knocked-down men and the cavalry surge","95","Ready"],
   ["Formations lose shape by discipline","70","Needs a discipline stat in the contract first"],
-  ["Faction color options: three posted, waiting for your pick","113","Your pick"],
+  ["Build faction colors option A: blue, gold, white, black","121","Ready"],
   ["Faction names with fantasy and local lore","114","Next cycle"],
   ["Meshes for the new units and both guards","32","Partly built, paused"],
   ["Larger, taller banners","72","Wait for the color decision on #104"]
@@ -217,24 +217,24 @@ const S={
   ["The guard stops speaking as the dead general (Eric approved)","#103"],
   ["Eric's Sierra decisions in the roadmap; maritime in Phase 3","#105"],
   ["Desktop controls on Eric's mouse scheme, and the post-battle replay (Eric approved)","#88"],
-  ["Guards vs Archers: no change needed; guards beat Archers on main (Eric dropped option A)","#40"]
+  ["Guards vs Archers: no change needed; guards beat Archers on main (Eric dropped option A)","#40"],
+  ["Faction colors picked: option A, with a black Basin (Eric)","#113"]
  ],
  open:[
   {t:"Draw knocked-down men and the cavalry surge",n:"95",o:"Render",a:"",g:"ne",s:"ready"},
   {t:"Cavalry AI backs into a corner when chased: PR #117 ready to play",n:"117",o:"Sim",a:"",g:"ne",s:"eric"},
   {t:"Marines vs cavalry: numbers or chart cell",n:"116",o:"Designer",a:"#117",g:"ne",s:"blocked"},
   {t:"Formations lose shape by discipline",n:"70",o:"Sim",a:"contract",g:"ne",s:"blocked"},
-  {t:"Faction colors readable for color-blind players, and a Basin color: pick A, B or C",n:"113",o:"Art",a:"",g:"ne",s:"eric"},
+  {t:"Build faction colors option A (blue Valley, gold Cascadia, white Southland, black Basin)",n:"121",o:"Art",a:"",g:"ne",s:"ready"},
   {t:"Meshes for the new units and both guards",n:"32",o:"Render",a:"",g:"ne",s:"ready"},
   {t:"Counters rechecked: heavy vs warband and skirmishers vs archers still off; options posted",n:"78",o:"Designer",a:"",g:"ne",s:"eric"},
   {t:"Factions near 50/50: 49% to 51% (± 10) on main",n:"13",o:"Designer",a:"#78",g:"ne",s:"blocked"},
-  {t:"Larger, taller banners",n:"72",o:"Art",a:"#113",g:"ne",s:"blocked"},
+  {t:"Larger, taller banners",n:"72",o:"Art",a:"#121",g:"ne",s:"blocked"},
   {t:"Skirmishers: one volley, then withdraw (confirm first)",n:"106",o:"Sim",a:"",g:"ne",s:"eric"},
   {t:"Your sign-off: one full battle on production, desktop and iPhone",n:"",o:"Eric",a:"all above",g:"ne",s:"eric"}
  ],
  eric:[
   "Play PR <a href=\""+GH+"117\">#117</a>: chased cavalry should charge, not die in a corner",
-  "Pick a color option A, B or C on <a href=\""+GH+"113\">#113</a>",
   "Heavy vs warband and skirmishers vs archers: options on <a href=\""+GH+"78\">#78</a>",
   "Confirm skirmishers throw one volley, then withdraw (<a href=\""+GH+"106\">#106</a>)",
   "North star soldiers: what to keep and change, on <a href=\""+GH+"73\">#73</a>"
