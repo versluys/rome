@@ -38,10 +38,9 @@ Done means: two armies built from Eric's approved roster (six units per faction,
 - [ ] Cavalry AI backs into a corner when chased (Sim, #94); draw knocked-down men (Render, #95)
 - [ ] Formations lose shape by discipline (Sim, #70; needs a contract field first)
 - [ ] Skirmishers: one volley, then withdraw (Sim, #106)
-- [ ] Playtest surveys reach GitHub (Worker setup from #51)
 - [ ] Eric's sign-off: one full battle on production (rome.versluys.us) on desktop and on iPhone, and he says it feels close to Rome: Total War 1
 
-**Phase 1 scope is closed (Eric, Dec 11):** the open items above are the last ones. Everything else moves to Later.
+**Phase 1 scope is closed (Eric, Dec 11):** the open items above are the last ones. Everything else moves to Later. Playtest surveys reaching GitHub moved to Phase 2 (Eric, Dec 12).
 
 ## Campaign map (issues #8 and #22)
 
@@ -104,6 +103,7 @@ Desktop first, phone supported. The earlier "phone first" rule was an agent's in
 Python scripts turn USGS (United States Geological Survey) elevation, rivers, soils, ores, harbors and ORBIS (Stanford's model of Roman travel costs) sea/river/land transport costs (about 1 : 5 : 52) into compact hex files stored in R2. Runs at build time, never at game time.
 
 - **Scope:** the five states only (California, Oregon, Washington, Nevada, Idaho).
+- **Playtest surveys reach GitHub (moved from Phase 1, Eric, Dec 12):** finish the Worker setup from #51 so after-battle surveys open `playtest` issues. Until then, Eric gives feedback in PR comments or the Lead session.
 - **Battlefield areas first (Eric, Dec 10).** Detailed terrain loads first for the likely set-piece battlefields. Eric's starting candidates: Bakersfield, the San Fernando Valley, and Shasta and Redding.
 - **Battle terrain tags.** Each hex records which one or few of a fixed set of average battle maps it uses (see Phase 4).
 - **New resource layers:** cattle (for leather) and wine (Eric, Dec 10).
