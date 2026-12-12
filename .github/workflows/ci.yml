@@ -40,31 +40,75 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: dist, path: dist, retention-days: 7 }
 
+  changes:
+    # Decides which QA work a PR needs, so docs, reports and config PRs do not run 100 battles.
+    # battle: anything that can change a battle's outcome (sim rules, unit data, the contract,
+    #   the QA scripts themselves, dependencies). Runs the balance batch and matchup matrix.
+    # visual: anything that can change what the game draws. Runs the screenshots.
+    name: What QA needs
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      battle: ${{ steps.paths.outputs.battle }}
+      visual: ${{ steps.paths.outputs.visual }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR: ${{ github.event.pull_request.number }}
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
+      - id: paths
+        name: Classify changed paths
+        run: |
+          git diff --name-only "$BASE_SHA...$HEAD_SHA" > changed.txt
+          cat changed.txt
+          battle=false; visual=false
+          grep -qE '^(src/sim/|src/data/|src/shared/|scripts/qa/|package\.json$|package-lock\.json$)' changed.txt && battle=true
+          grep -qE '^(src/|index\.html$|assets/|public/|vite\.config\.ts$|scripts/qa/|package\.json$|package-lock\.json$)' changed.txt && visual=true
+          echo "battle=$battle" >> "$GITHUB_OUTPUT"
+          echo "visual=$visual" >> "$GITHUB_OUTPUT"
+          echo "battle=$battle visual=$visual"
+      - name: Say QA was skipped
+        if: steps.paths.outputs.battle == 'false' && steps.paths.outputs.visual == 'false'
+        run: |
+          echo "QA skipped: this PR changes no battle code, unit data, contract, drawing or page files, so no balance batch, matchup matrix or screenshots were run." > qa.md
+          scripts/ci/upsert-comment.sh "$PR" qa-report qa.md
+
   qa:
     name: QA balance and screenshots
-    needs: checks
+    needs: [checks, changes]
+    if: needs.changes.outputs.battle == 'true' || needs.changes.outputs.visual == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
       GH_TOKEN: ${{ github.token }}
       PR: ${{ github.event.pull_request.number }}
+      BATTLE: ${{ needs.changes.outputs.battle }}
+      VISUAL: ${{ needs.changes.outputs.visual }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - uses: actions/download-artifact@v4
+        if: env.VISUAL == 'true'
         with: { name: dist, path: dist }
-      - run: npx playwright install --with-deps chromium
+      - if: env.VISUAL == 'true'
+        run: npx playwright install --with-deps chromium
       - name: Balance batch (100 seeded battles)
+        if: env.BATTLE == 'true'
         run: npm run -s qa:balance -- pr-$PR 100 > /dev/null
       - name: Matchup matrix (every unit vs every unit, 20 battles each)
+        if: env.BATTLE == 'true'
         run: npm run -s qa:matchups -- pr-$PR 20 > /dev/null
       - name: Headless screenshots at phone (844x390) and desktop (1440x900) sizes
+        if: env.VISUAL == 'true'
         timeout-minutes: 20
         run: npm run qa:visual -- pr-$PR
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && env.VISUAL == 'true'
         with:
           name: screenshots-pr-${{ github.event.pull_request.number }}
           path: reports/visual
@@ -73,12 +117,21 @@ jobs:
         if: always()
         run: |
           {
-            cat reports/balance/pr-$PR.md
+            if [ "$BATTLE" = true ]; then
+              cat reports/balance/pr-$PR.md
+              echo
+              cat reports/matchups/pr-$PR.md
+              echo
+              echo "Baseline for comparison: \`reports/balance/baseline.md\` on main."
+            else
+              echo "Balance batch and matchup matrix skipped: this PR changes no sim rules, unit data or contract."
+            fi
             echo
-            cat reports/matchups/pr-$PR.md
-            echo
-            echo "Screenshots: download **screenshots-pr-$PR** from the [workflow run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)."
-            echo "Baseline for comparison: \`reports/balance/baseline.md\` on main."
+            if [ "$VISUAL" = true ]; then
+              echo "Screenshots: download **screenshots-pr-$PR** from the [workflow run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)."
+            else
+              echo "Screenshots skipped: this PR changes nothing the game draws."
+            fi
           } > qa.md
           scripts/ci/upsert-comment.sh "$PR" qa-report qa.md
 

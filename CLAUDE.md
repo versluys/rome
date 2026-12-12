@@ -70,7 +70,7 @@ The battle simulation is headless and deterministic. Rendering only reads sim st
 1. Lead turns the current phase in `ROADMAP.md` into GitHub issues, each with an owner label (`agent:designer`, `agent:sim`, `agent:render`, `agent:qa`, `agent:art`) and acceptance criteria.
 2. The owning agent works on branch `agent/<role>/<issue#>-<slug>` in its own worktree, commits only in its own paths, and opens a PR that says `Closes #<issue>`.
 3. CI runs: typecheck, build, gate tests, ownership check, merge-gate classification, QA report, PR preview deploy.
-4. QA posts a balance report and screenshots on the PR.
+4. QA posts a balance report and screenshots on the PR. CI runs the balance batch and matchup matrix only when the PR touches `src/sim/`, `src/data/`, `src/shared/`, `scripts/qa/` or the dependencies, and the screenshots only when it touches `src/`, `index.html`, `assets/` or the build config. Docs, reports and CI-only PRs skip both (Eric, Dec 11).
 5. If the PR changes what Eric sees or how the game plays, the Lead writes its briefing and questions in `docs/playtest/questions.json` (format in `docs/playtest/README.md`) before asking Eric to play the preview. The briefing card and the after-battle survey read it.
 6. Merge gate (below). Lead merges. Push to `main` deploys to production.
 
