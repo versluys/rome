@@ -34,7 +34,7 @@ Done means: two armies built from Eric's approved roster (six units per faction,
 - [x] Split and type `battle-view.ts` (#69); style imports by module path, download about five times smaller (#102)
 - [x] Desktop controls on Eric's mouse scheme, and the post-battle replay (#88). The desktop layout (#63) waits until Phase 1 closes
 - [x] Phone order bar reaches every button (#101)
-- [ ] Art: meshes for the new units (#32), larger banners (#72), faction color options for color-blind readability and a Basin color (#113)
+- [ ] Art: meshes for the new units (#32), larger banners (#72), faction colors option A (#121)
 - [ ] Cavalry AI backs into a corner when chased (Sim, #94); draw knocked-down men (Render, #95)
 - [ ] Formations lose shape by discipline (Sim, #70; needs a contract field first)
 - [ ] Skirmishers: one volley, then withdraw (Sim, #106)
@@ -70,7 +70,7 @@ Work starts with Phase 2 (data) and Phase 3 (campaign), after Phase 1 closes.
 | Basin and Plateau | Boise | Greek or Macedonian | Horse | Not red (new color open) | Cavalry and phalanx |
 
 - Names are not locked. Eric's pages say "Southern" and "Cascades"; the repo keeps "Southland" and "Cascadia" until he picks. Eric wants names with fantasy and local lore behind them (Dec 11); the Storyteller pitches them in #114.
-- Colors: Eric asked Art for alternates that keep his colors readable for color-blind players, and for a new Basin color (Dec 11). Options in #113.
+- **Colors (Eric, Dec 12, option A on #113):** the Valley leads river blue with red trim, Cascadia bright gold with fir-green trim, Southland linen white with sun-yellow trim, and Basin obsidian black with turquoise trim. Each army owns a step of lightness, so all four stay apart from the grass and from each other for color-blind players. Build: #121.
 - **The sandbox armies map onto two factions (Eric, Dec 11):** the River Republic roster (#16) is the Valley's, and the Highland Clans roster is Cascadia's. The Southland and Basin rosters are not built yet.
 
 The rebalance after the river overrides is locked. The Valley's edge is San Francisco Bay, the West's greatest harbor and the only safe one at the middle of the coast (Puget Sound and San Diego Bay are also good natural harbors). Copper (Ely and Yerington, both in Nevada) belongs to the Comstock half, which makes it the Southland's bronze partner, tin for copper.
