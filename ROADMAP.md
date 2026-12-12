@@ -19,23 +19,27 @@ Done means: two armies built from Eric's approved roster (six units per faction,
 - [x] Ownership check, merge gate, QA balance and screenshot reports, PR preview URLs
 - [x] Agent definitions: Unit Designer, Sim, Render, QA, Art
 - [x] Unit stats and army lists moved to `src/data/units.ts`; QA matchup matrix
-- [ ] Eric adds Cloudflare secrets and confirms it runs on his iPhone and in a desktop browser
+- [x] Eric adds Cloudflare secrets; previews run on his iPhone and in a desktop browser (Dec 5)
 
 ### 1.2 Open work (issues)
 
 - [x] Melee holds ranks instead of turning into a blob (Sim, #55 merged Dec 5)
-- [ ] Morale holds, then collapses suddenly, like RTW; needs Eric's answer first (Sim)
-- [ ] Unit roster: options for Eric to approve, counters, costs in coin, grain upkeep and manpower (Unit Designer)
-- [ ] Balance near 50/50; baseline River Republic 71% ± 9 over 100 battles (Unit Designer and Sim, measured by QA)
-- [ ] Captain and Guard too strong: 16 mounted men beat 80 heavy infantry in every matchup (Unit Designer and Sim)
-- [ ] Type `src/sim/battle.ts` and remove `@ts-nocheck` (Sim)
-- [ ] Split and type `src/render/battle-view.ts`; tree-shake Babylon imports (Render)
-- [ ] Art direction: style options, faction palettes, unit silhouettes (Art)
-- [ ] Line cavalry: Sim rules (#18), drawing (#19)
-- [ ] Generals: stays in Phase 1 (Eric, Dec 4)
-- [ ] Approved roster built into `src/data/units.ts` (#31), with meshes (#32) and silhouettes (#33)
-- [ ] Split and type `battle-view.ts` (#5), a `refactor` PR that does not take a playtest slot
-- [ ] Desktop controls: mouse, wheel and hotkeys as a second input profile (#62, after #5). The desktop layout (#63) waits until Phase 1 closes
+- [x] Morale holds, then collapses suddenly, like RTW (Sim, #79)
+- [x] Unit roster approved by Eric (#16) and built into `src/data/units.ts` (#76); battles near 50/50
+- [ ] Counters to recheck under the new morale rules (#78), after Eric's call on Guards against Archers (#40)
+- [x] Captain and Guard no longer beat formed infantry head on (#41); captain succession (#92)
+- [x] Line cavalry: Sim rules (#65), drawing (#39), charge surge and flank charges (#89)
+- [x] Generals: a weaker officer takes the banner when the general falls (#92); battle log (#100); the guard's name after his death (#103)
+- [x] Split and type `battle-view.ts` (#69); style imports by module path, download about five times smaller (#102)
+- [x] Desktop controls on Eric's mouse scheme, and the post-battle replay (#88). The desktop layout (#63) waits until Phase 1 closes
+- [x] Phone order bar reaches every button (#101)
+- [ ] Type `src/sim/battle.ts` and remove `@ts-nocheck` (Sim, #14)
+- [ ] Art: meshes for the new units (#32), larger banners (#72), Valley and Cascadia colors against color-blind readability (#104)
+- [ ] Cavalry AI backs into a corner when chased (Sim, #94); draw knocked-down men (Render, #95)
+- [ ] Formations lose shape by discipline (Sim, #70; needs a contract field first)
+- [ ] Skirmishers: one volley, then withdraw (Sim, #106, to confirm with Eric). Pull back without wheeling (#107, later)
+- [ ] Playtest surveys reach GitHub (Worker setup from #51)
+- [ ] Eric says the battle feels close to Rome: Total War 1
 
 ## Campaign map (issues #8 and #22)
 
