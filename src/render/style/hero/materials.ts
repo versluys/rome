@@ -1,8 +1,12 @@
 // PBR materials for the hero soldiers (issue #73). Owned by the Art agent.
 // Each material slot gets procedural albedo, normal and ORM maps from textures.ts. UVs are in metres,
 // so `tile` (metres per texture repeat) sets the texture density on every part alike.
-import { Color3, Constants, PBRMaterial, RawTexture, Texture } from '@babylonjs/core';
-import type { Scene } from '@babylonjs/core';
+import { Color3 } from '@babylonjs/core/Maths/math.color';
+import { Constants } from '@babylonjs/core/Engines/constants';
+import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
+import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
+import type { Texture } from '@babylonjs/core/Materials/Textures/texture';
+import type { Scene } from '@babylonjs/core/scene';
 import type { MatKey } from './model';
 import { clothTex, eyeTex, hairTex, hexc, leatherTex, mailTex, metalTex, shieldClans, shieldRiver, skinTex, woodTex } from './textures';
 import type { C3, MatTex, Tex } from './textures';

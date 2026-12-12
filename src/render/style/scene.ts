@@ -1,7 +1,9 @@
 // Terrain colors, sky and lights for a style. Owned by the Art agent.
 // Render keeps building the terrain mesh and the lights; it asks this module for the colors.
-import { Color3, Color4 } from '@babylonjs/core';
-import type { DirectionalLight, HemisphericLight, Scene } from '@babylonjs/core';
+import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
+import type { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
+import type { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
+import type { Scene } from '@babylonjs/core/scene';
 import type { Rgb, StyleOption } from './types';
 
 /**

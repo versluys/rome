@@ -2,14 +2,30 @@
 // A late-afternoon sky is computed in code as an HDR cube map, prefiltered for image-based lighting,
 // so every metal and cloth reflects the same sky the viewer sees. A low warm sun casts soft shadows;
 // a cool light from behind rims the silhouette. Nothing is downloaded.
-import {
-  Color3, Color4, Constants, DefaultRenderingPipeline, DirectionalLight, HDRFiltering, ImageProcessingConfiguration, Mesh,
-  MeshBuilder, PBRMaterial, RawCubeTexture, SSAO2RenderingPipeline, ShadowGenerator, Vector3, VertexBuffer,
-  CubeMapToSphericalPolynomialTools,
-} from '@babylonjs/core';
-import type { AbstractMesh, Camera, Scene } from '@babylonjs/core';
+import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Constants } from '@babylonjs/core/Engines/constants';
+import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
+import { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
+import { CreateGround } from '@babylonjs/core/Meshes/Builders/groundBuilder';
+import { CreateDisc } from '@babylonjs/core/Meshes/Builders/discBuilder';
+import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
+import { ImageProcessingConfiguration } from '@babylonjs/core/Materials/imageProcessingConfiguration';
+import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
+import { RawCubeTexture } from '@babylonjs/core/Materials/Textures/rawCubeTexture';
+import { HDRFiltering } from '@babylonjs/core/Materials/Textures/Filtering/hdrFiltering';
+import { CubeMapToSphericalPolynomialTools } from '@babylonjs/core/Misc/HighDynamicRange/cubemapToSphericalPolynomial';
+import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
+// The non-pure module paths below also register the scene components each feature needs
+// (shadow generator, render pipeline manager, prepass and geometry buffer for SSAO).
+import { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator';
+import { DefaultRenderingPipeline } from '@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline';
+import { SSAO2RenderingPipeline } from '@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/ssao2RenderingPipeline';
+import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
+import type { Camera } from '@babylonjs/core/Cameras/camera';
+import type { Scene } from '@babylonjs/core/scene';
 import { groundTex } from './textures';
-import { RawTexture } from '@babylonjs/core';
 
 export const SUN_DIR = new Vector3(-0.55, -0.62, -0.56).normalize();
 const toSun = SUN_DIR.scale(-1);
@@ -87,7 +103,7 @@ export async function setupEnvironment(scene: Scene): Promise<void> {
   scene.environmentTexture = tex;
   scene.environmentIntensity = 0.6;
   // the visible sky: a dome colored per vertex from the same sky function, unlit, so it stays crisp
-  const dome = MeshBuilder.CreateSphere('sky', { diameter: 400, segments: 96, sideOrientation: Mesh.BACKSIDE }, scene);
+  const dome = CreateSphere('sky', { diameter: 400, segments: 96, sideOrientation: Mesh.BACKSIDE }, scene);
   const dp = dome.getVerticesData(VertexBuffer.PositionKind)!, dc: number[] = [];
   for (let i = 0; i < dp.length; i += 3) { const c = sky(new Vector3(dp[i]!, dp[i + 1]!, dp[i + 2]!).normalize(), true); dc.push(c[0] * 0.92, c[1] * 0.8, c[2] * 0.72, 1); }
   dome.setVerticesData(VertexBuffer.ColorKind, dc);
@@ -113,7 +129,7 @@ export function setupLights(scene: Scene, high: boolean): Stage {
   shadows.bias = 0.0008; shadows.normalBias = 0.012;
   shadows.transparencyShadow = false;
   // ground: trodden earth and grass, fading into the haze
-  const ground = MeshBuilder.CreateGround('ground', { width: 120, height: 120, subdivisions: 2 }, scene);
+  const ground = CreateGround('ground', { width: 120, height: 120, subdivisions: 2 }, scene);
   const gt = groundTex(high ? 1024 : 512, 77), gm = new PBRMaterial('ground', scene);
   const mk = (t: { size: number; data: Uint8Array }, srgb: boolean) => {
     const r = RawTexture.CreateRGBATexture(t.data, t.size, t.size, scene, true, false, Constants.TEXTURE_TRILINEAR_SAMPLINGMODE);
@@ -125,7 +141,7 @@ export function setupLights(scene: Scene, high: boolean): Stage {
   gm.metallic = 1; gm.roughness = 1;
   ground.material = gm; ground.receiveShadows = true; ground.isPickable = false;
   // soft contact darkening under the feet (a cheap baked ambient occlusion disc)
-  const disc = MeshBuilder.CreateDisc('contact', { radius: 1.1, tessellation: 48 }, scene);
+  const disc = CreateDisc('contact', { radius: 1.1, tessellation: 48 }, scene);
   disc.rotation.x = Math.PI / 2; disc.position.y = 0.002;
   const cols: number[] = [], pos = disc.getVerticesData(VertexBuffer.PositionKind)!;
   for (let i = 0; i < pos.length; i += 3) { const r = Math.hypot(pos[i]!, pos[i + 1]!) / 1.1; cols.push(0, 0, 0, 0.55 * Math.pow(Math.max(0, 1 - r), 2)); }
