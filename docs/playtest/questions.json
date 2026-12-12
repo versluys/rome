@@ -402,6 +402,48 @@
           "optional": true
         }
       ]
+    },
+    "103": {
+      "changed": [
+        "After a general falls, his guard is renamed, for example \"Legate Cassian's Guard\", in the log and on its card, so the log no longer reads as if he were alive.",
+        "The enemy general's riders now read \"Chief Brannoc is routing!\" instead of \"are routing\"."
+      ],
+      "watch": [
+        "Send your general's guard at the enemy general early. After the death and the hand-off, read the log and the guard's card.",
+        "On the phone, check the longer name fits on the card."
+      ],
+      "questions": [
+        {
+          "id": "log",
+          "type": "choice",
+          "text": "After the general fell, did any log line read as if he were still alive?",
+          "ref": "changed.0",
+          "options": [
+            "No, it read right",
+            "Yes, some still did",
+            "I did not see a death"
+          ]
+        },
+        {
+          "id": "card",
+          "type": "choice",
+          "text": "The guard's longer name on its card:",
+          "ref": "watch.1",
+          "options": [
+            "Fits and reads well",
+            "Cut off",
+            "Did not notice"
+          ]
+        },
+        {
+          "id": "verb",
+          "type": "scale",
+          "text": "How natural did the enemy general's lines read?",
+          "ref": "changed.1",
+          "low": "Awkward or wrong",
+          "high": "Like a herald would say it"
+        }
+      ]
     }
   }
 }
