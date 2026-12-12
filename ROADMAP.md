@@ -55,6 +55,18 @@ Work starts with Phase 2 (data) and Phase 3 (campaign), after Phase 1 closes.
 | Cascadia | Puget Sound, Willamette, lower Columbia | Timber, fish, shipyards, rain-fed grain, holds the Columbia mouth | No metal, the Columbia bar, the river is an invasion road |
 | Basin and Plateau | Idaho, Nevada, eastern Oregon and Washington | Silver, copper, Palouse wheat, horses, depth | The Comstock is landlocked; the Palouse's outlet runs through Cascadia; its two halves are 500+ miles apart |
 
+**Culture, capital and look (Eric, Dec 10, from his Notion "Sierra" pages; recorded in #104):**
+
+| Faction | Capital | Culture | Emblem | Colors | Army strength |
+|---|---|---|---|---|---|
+| Valley | Sacramento | Roman | Imperial eagle | Red and blue | Roman-style drilled army |
+| Southland | San Diego | Persian or Arabian | Sun | Yellow and white | Armor (settled); trade fleets second |
+| Cascadia | Seattle | Barbarian, pre-Viking | Orca | Green and gold | Morale |
+| Basin and Plateau | Boise | Greek or Macedonian | Horse | Not red (new color open) | Cavalry and phalanx |
+
+- Names are not locked. Eric's pages say "Southern" and "Cascades"; the repo keeps "Southland" and "Cascadia" until he picks.
+- **The sandbox armies map onto two factions (Eric, Dec 11):** the River Republic roster (#16) is the Valley's, and the Highland Clans roster is Cascadia's. The Southland and Basin rosters are not built yet.
+
 The rebalance after the river overrides is locked. The Valley's edge is San Francisco Bay, the West's greatest harbor and the only safe one at the middle of the coast (Puget Sound and San Diego Bay are also good natural harbors). Copper (Ely and Yerington, both in Nevada) belongs to the Comstock half, which makes it the Southland's bronze partner, tin for copper.
 
 ### Geography overrides (Eric's deliberate exceptions to real data)
@@ -84,6 +96,10 @@ Desktop first, phone supported. The earlier "phone first" rule was an agent's in
 Python scripts turn USGS (United States Geological Survey) elevation, rivers, soils, ores, harbors and ORBIS (Stanford's model of Roman travel costs) sea/river/land transport costs (about 1 : 5 : 52) into compact hex files stored in R2. Runs at build time, never at game time.
 
 - **Scope:** the five states only (California, Oregon, Washington, Nevada, Idaho).
+- **Battlefield areas first (Eric, Dec 10).** Detailed terrain loads first for the likely set-piece battlefields. Eric's starting candidates: Bakersfield, the San Fernando Valley, and Shasta and Redding.
+- **Battle terrain tags.** Each hex records which one or few of a fixed set of average battle maps it uses (see Phase 4).
+- **New resource layers:** cattle (for leather) and wine (Eric, Dec 10).
+- **Coast and sea data for the maritime layer:** harbors, the Channel Islands and remote coast where cities can be founded, sheltered water where oared ships work (San Francisco Bay, the delta, Puget Sound, the rivers up to Lewiston, the Santa Barbara Channel), and sea lanes with their ORBIS costs.
 - **Overrides:** apply the geography overrides above as an explicit, documented override list (for example `pipeline/overrides.yaml`) on top of the real hydrology. Never edit source data, so the overrides stay visible and reversible.
 - **Confirm the facts the factions rest on,** from source data, before Phase 3 uses them: the navigability breaks (Cascade Rapids, Celilo Falls, Willamette Falls, Hells Canyon); the ore sites (Temescal tin, Eagle Mountain iron, Comstock silver, Ely and Yerington copper, Sierra gold); the main passes (the Sierra passes including Donner, Tehachapi, the Columbia Gorge).
 
@@ -93,17 +109,36 @@ Turns, grain and coin, legion upkeep, supply by transport cost, auto-resolve as 
 
 - **Generals:** on the campaign map an army stays leaderless after its general dies, as in Rome: Total War 1 (Eric, Dec 5). In battle, a weaker officer takes the banner (#43).
 - **QA flag:** the four factions have asymmetric economies (grain against metal against timber against silver). Battle balance batches do not measure campaign balance, so this phase needs a campaign-economy test as well.
+- **Goods (Eric, Dec 10):** cattle (leather) and wine join grain, metal, timber and silver. Costs stay coin to recruit, grain upkeep per turn, and manpower from a regional pool.
+- **Story start (Eric, Dec 10):** The Fallen Empire frame, and the campaign opens war-first, with the civil war's first battle already fought. Start positions come from the four capitals.
+- **Rosters:** every faction needs a battle roster before auto-resolve can price its armies. When the Southland and Basin rosters get built is Eric's call (open).
+
+### Maritime layer (part of Phase 3; Eric, Dec 10 and Dec 11)
+
+Rome: Total War 1 resolved sea battles off screen. This game does the same at first.
+
+- **Navies:** the three coastal factions (Valley, Southland, Cascadia) build fleets. Basin has none; Lewiston is its only river port. The Lake Pend Oreille lake fleet stays as in override 4.
+- **Warships:** Southland builds few, costly, heavily armored ramming ships on its tin and iron. Cascadia builds many lighter, faster ships from its forests. The Valley's ships are not decided.
+- **Fleet movement and supply:** sea and river movement on the hex map, naval supply, and trade fleets with an economic job (open; the idea on Eric's pages is that trade fleets move surplus between hexes, which makes Southland's trade fleets matter).
+- **Island and coast cities:** factions can found or grow cities on the Channel Islands and remote coast that land armies reach only with difficulty.
+- **Sea battles are headless (Eric, Dec 11):** resolved by the sim with no 3D view, like Rome: Total War 1's auto-resolve. The real-time naval battle engine is in Later.
+- **Wind rule:** whether the summer northwesterlies slow northbound sailing is decided by a prototype playtest once hex movement exists.
 
 ## Phase 4: Battles on campaign terrain
 
-A battle loads the real terrain of the hex where the armies meet.
+A battle loads terrain for the hex where the armies meet.
+
+- **Terrain model (Eric, Dec 10):** a fixed set of average battle maps. Each hex is tagged with one or a few of them, and one loads when a battle happens there. A custom map is built only where a key geographic feature must be part of the battle (a river junction, for example). This replaces "the real terrain of the hex".
+- **Map size and army size (Eric, Dec 10):** settings that change together, decided by playtest once campaign armies exist. Today's map is 1,500 m square with about 450 to 500 men a side. Bigger armies must still fit the phone performance gate, so the phone may field fewer men per unit rather than fewer units.
 
 ## Phase 5: AI factions and balance
 
-Invented factions with Eric's backstories, campaign AI, long-run balance. Story direction (Eric, Dec 4): family succession inside the Valley, with the other three factions backing rival heirs. The Storyteller's options are in `lore/pitches/`; Eric picks and writes his draft before the Lore Keeper starts.
+Invented factions with Eric's backstories, campaign AI (including fleets), long-run balance. Story direction (Eric, Dec 4): family succession inside the Valley, with the other three factions backing rival heirs. Eric picked the frame "The Fallen Empire" on Dec 10, and Basin's own goal is a sea port at the Columbia mouth. The heirs, leaders and history on his Notion pages are still Claude drafts. The Lore Keeper starts when Eric writes his own draft in `lore/`.
 
 ## Later
 
 Sound and vertex-animated soldiers (moved out of Phase 1 by Eric, Dec 4).
 
 Multiplayer battles (lockstep over the order log; the determinism gate must stay green the whole way), WebGPU on laptop Chrome.
+
+Real-time 3D naval battles, the thing Rome: Total War 1 lacked (Eric, Dec 10). Until then, sea battles are headless (Phase 3).

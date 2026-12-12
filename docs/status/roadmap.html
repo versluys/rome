@@ -159,43 +159,26 @@ td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
 {
 const GH="https://github.com/versluys/rome/issues/";
 const S={
- asOf:"Dec 6, 2026, 9:45 pm PT",
+ asOf:"Dec 11, 2026, 5:00 pm PT",
  playtests:[
-  {t:"Battle log on the left, star and eagle messages",pr:"98",issue:"44",
-   changed:["Battle messages run down a log on the left: each line stays 10 s of real time or until newer lines push it out (6 lines desktop, 4 phone).","A star marks the general's death, an eagle marks captain lines; the general's marker turns into a smaller hollow star under a captain, and Rally comes back."],
-   watch:["Send your guard at the enemy general early and read \"... is dead\", then 3 s later \"Captain ... takes command\".","In a busy moment, do the general and captain lines stand out?"],
-   note:"Built on #92 (succession), so it includes succession and the cavalry charge. Merge after #92. Known: after the hand-off the log can still name the dead general (#97, Sim).",
-   ask:"Do the log, the 10 s and the icons work for you?"},
-  {t:"Cavalry charge: surge and impact (merged)",pr:"89",issue:"87",
-   changed:["Riders now drive several metres into the target and knock men down: strongest from the rear, weaker from the side, blunted by braced foot.","Flank and rear charges win clearly (Citizen Horse into the side of a locked unit: 11.6 foot killed in 10 s, was 2.6). Head-on charges into formed foot still fail."],
-   watch:["Send Citizen Horse round the end of the Clans' line into the side or rear of a warband locked with your infantry: it should break in 10 to 30 s.","For contrast, charge a fresh warband head on: that should still fail."],
-   note:"Knocked-down men still draw standing until Render's follow-up (#95). Battles got shorter: median 3:45, under the 4 minute floor, flagged rather than tuned. Has a briefing card.",
-   ask:"Does the charge hit like a charge now? Approve PR #89, or say what is off."},
-  {t:"Captain succession with named officers",pr:"92",issue:"43",
-   changed:["\"Legate Cassian is dead\" or \"Chief Brannoc is dead\", then 3 s later \"Captain Fremont takes command\". The captain gives +1 morale within 45 m (the general gives +2 within 70 m) and rallies less often.","This preview includes the cavalry charge from #89, because it is built on top of it."],
-   watch:["Hunt down the enemy general early while the lines are still fighting, and read the two messages."],
-   note:"Your Rally button still hides after your general dies until Render's #44. Also moves the sim tests off the retired captain unit (#77). Merge after #89. Has a briefing card.",
-   ask:"Do the messages read well, is 3 s the right pause, and is the captain lesser by the right amount?"},
-  {t:"Desktop controls: mouse, wheel and hotkeys",pr:"88",issue:"62",
-   changed:["Left click selects, drag a box, right click moves or attacks, double right click runs, right drag draws the line to form up on, with ghost blocks.","Wheel zooms to the cursor, middle drag pans, WASD or arrows pan, Q and E rotate, every order has a hotkey (? lists them), Shift+1 to 9 saves groups."],
-   watch:["Play on desktop with mouse and keyboard only; try a right-drag line and a saved group.","On the iPhone nothing should feel different (all 8 phone screenshots match main)."],
-   note:"Tested headless: 33 of 33 desktop checks and 11 of 11 phone checks pass, and replays match. Not tested on a touch laptop or iPad with a keyboard. Has a briefing card.",
-   ask:"Do the controls feel natural? Should middle drag pan or rotate? Do the hotkey tabs on buttons help or clutter?"},
-  {t:"Post-battle replay, and the clock fix",pr:"91",issue:"71",
-   changed:["Watch replay on the end screen: the battle plays again from the start with pause, 1x, 2x, 4x and a free camera; no orders can be given.","The clock reads 1:00 at one minute (it read 0:59, #74). This preview includes the desktop controls from #88."],
-   watch:["Finish a battle, tap Watch replay, skim at 4x, leave with Exit replay or Esc.","Check the replay controls fit your thumbs on the iPhone."],
-   note:"The replay's final state matched the live battle on phone and desktop. Merge after #88. Has a briefing card.",
-   ask:"Is the replay what you wanted, and is 4x fast enough?"}
+  {t:"Desktop controls and the post-battle replay",pr:"88",issue:"62",
+   changed:["Mouse and keyboard on desktop: select, box select, orders, a dragged formation line, wheel zoom, hotkeys (? lists them), saved groups.","Watch replay on the end screen (you approved this as #91; it now rides in #88). The clock reads 1:00 at one minute."],
+   watch:["Play on desktop with mouse and keyboard only.","On the iPhone nothing should feel different."],
+   note:"Your Dec 11 comment asks for left click to give orders and right drag to shape formations. That change is being settled now and will add a commit, so approve after it lands.",
+   ask:"Do the controls do what you meant?"},
+  {t:"The guard stops speaking as the dead general",pr:"103",issue:"97",
+   changed:["After \"Legate Cassian is dead\", his guard is renamed \"Legate Cassian's Guard\" in the log and on its card.","The enemy general's riders read \"Chief Brannoc is routing!\", not \"are routing\"."],
+   watch:["Send your guard at the enemy general early, then read the log after the hand-off.","Check the longer name fits the guard's card on the phone."],
+   note:"Sim text only. Balance unchanged (49/51 over 100 battles).",
+   ask:"Do the log lines and the card read naturally?"}
  ],
  queued:[
-  ["Show the captain hand-off on screen, and Rally while an officer holds the banner","44","After #92"],
-  ["Draw knocked-down men and the cavalry surge","95","After #89"],
-  ["Cavalry AI backs into a corner when chased (Marines beat cavalry 20 of 20)","94","After #89"],
-  ["Phone order bar clips Halt and Run","93","Ready to start"],
+  ["Draw knocked-down men and the cavalry surge","95","Ready"],
+  ["Cavalry AI backs into a corner when chased (Marines beat cavalry 20 of 20)","94","Ready"],
+  ["Formations lose shape by discipline","70","Needs a discipline stat in the contract first"],
+  ["Art options for Valley and Cascadia colors and banners","104","From your Sierra decisions"],
   ["Meshes for the new units and both guards","32","Partly built, paused"],
-  ["Larger, taller banners","72","Partly built, paused"],
-  ["Formations lose shape by discipline","70","After #92"],
-  ["Art style toggle in the battle view","20","Ready to start"]
+  ["Larger, taller banners","72","Wait for the color decision on #104"]
  ],
  goal:"Done means: two armies built from Eric's approved roster (six units per faction, with line cavalry and a general with his guard) fight on 3D terrain in a desktop browser and on an iPhone, with morale, routs, losses and a victory screen. Balance sits near 50/50 within the margin of error, and Eric says the battle feels close to Rome: Total War 1.",
  done:[
@@ -229,44 +212,45 @@ const S={
   ["Morale holds, then collapses; the losing line gives ground (Eric approved)","#79"],
   ["Art north star: two hero soldiers at about 300,000 triangles each, with a viewer page","#83"],
   ["North star viewer page live on the main site","#85"],
-  ["Phone touch fixed: one finger pans again (Eric approved)","#84"]
+  ["Phone touch fixed: one finger pans again (Eric approved)","#84"],
+  ["Cavalry charge surge; flank and rear charges win (Eric approved)","#89"],
+  ["Captain succession: an officer takes the fallen general's banner (Eric approved)","#92"],
+  ["Battle log on the left with star and eagle lines (Eric approved)","#100"]
  ],
  open:[
-  {t:"Cavalry charge surge; flank charges win (PR #89)",n:"87",o:"Sim",a:"",g:"ne",s:"review"},
-  {t:"Captain succession with named officers (PR #92, on #89)",n:"43",o:"Sim",a:"#89",g:"ne",s:"review"},
-  {t:"Desktop controls: mouse, wheel and hotkeys (PR #88)",n:"62",o:"Render",a:"",g:"ne",s:"review"},
-  {t:"Post-battle replay and clock fix (PR #91, on #88)",n:"71",o:"Render",a:"#88",g:"ne",s:"review"},
+  {t:"Desktop controls and replay (PR #88), left-click change requested",n:"62",o:"Render",a:"",g:"ne",s:"work"},
+  {t:"Guard stops speaking as the dead general (PR #103)",n:"97",o:"Sim",a:"",g:"ne",s:"review"},
+  {t:"Phone order bar: every button reachable (PR #101)",n:"93",o:"Render",a:"",g:"ci",s:"work"},
+  {t:"Style imports: download 1.6 MB to 0.3 MB gzip (PR #102, refactor, needs QA's comparison)",n:"68",o:"Art",a:"",g:"ne",s:"work"},
   {t:"Guards lose to Archers: A, B, C or re-measure (laid out on #40)",n:"40",o:"Designer",a:"",g:"ne",s:"eric"},
-  {t:"Show the captain hand-off on screen",n:"44",o:"Render",a:"#92",g:"ne",s:"blocked"},
-  {t:"Draw knocked-down men and the cavalry surge",n:"95",o:"Render",a:"#89",g:"ne",s:"blocked"},
-  {t:"Cavalry AI backs into a corner when chased",n:"94",o:"Sim",a:"#89",g:"ne",s:"blocked"},
-  {t:"Phone order bar clips Halt and Run",n:"93",o:"Render",a:"",g:"ne",s:"ready"},
+  {t:"Draw knocked-down men and the cavalry surge",n:"95",o:"Render",a:"",g:"ne",s:"ready"},
+  {t:"Cavalry AI backs into a corner when chased",n:"94",o:"Sim",a:"",g:"ne",s:"ready"},
+  {t:"Formations lose shape by discipline",n:"70",o:"Sim",a:"contract",g:"ne",s:"blocked"},
+  {t:"Valley and Cascadia colors and banners vs color-blind readability",n:"104",o:"Art",a:"",g:"ne",s:"eric"},
   {t:"Meshes for the new units and both guards",n:"32",o:"Render",a:"",g:"ne",s:"ready"},
-  {t:"Formations lose shape by discipline",n:"70",o:"Sim",a:"#92",g:"ne",s:"blocked"},
   {t:"Counters to recheck under the new morale rules",n:"78",o:"Designer",a:"#40",g:"ne",s:"blocked"},
   {t:"Factions near 50/50",n:"13",o:"Designer",a:"#78",g:"ne",s:"blocked"},
-  {t:"Larger, taller banners",n:"72",o:"Art",a:"",g:"ne",s:"ready"},
+  {t:"Larger, taller banners",n:"72",o:"Art",a:"#104",g:"ne",s:"blocked"},
   {t:"Art style toggle in the battle view",n:"20",o:"Render",a:"",g:"ne",s:"ready"},
-  {t:"Style module imports shrink the download (refactor)",n:"68",o:"Art",a:"",g:"ne",s:"ready"},
-  {t:"Type the sim (remove ts-nocheck)",n:"14",o:"Sim",a:"#92",g:"ne",s:"blocked"}
+  {t:"Type the sim (remove ts-nocheck)",n:"14",o:"Sim",a:"",g:"ne",s:"ready"}
  ],
  eric:[
-  "Play the four previews in <a href=\"#playtests\">Your playtests</a> and approve each PR. Merge <a href=\""+GH+"89\">#89</a> before <a href=\""+GH+"92\">#92</a>, and <a href=\""+GH+"88\">#88</a> before <a href=\""+GH+"91\">#91</a>, since each second one is built on the first",
-  "Guards against Archers: reply A, B, C or re-measure on <a href=\""+GH+"40\">#40</a> (now laid out in a table)",
-  "North star soldiers: what to keep and change, on <a href=\""+GH+"73\">#73</a> (<a href=\"https://rome.versluys.us/src/render/style/hero/index.html\">live page</a>)",
-  "No survey answer has reached GitHub yet: check the GitHub token on the Worker in Cloudflare (steps in <a href=\""+GH+"51\">PR #51</a>)",
-  "Pick a succession option: A, B or C",
-  "Pick a rebrand option on <a href=\""+GH+"23\">#23</a> (pitch in lore/pitches/)"
+  "Settle the mouse scheme for <a href=\""+GH+"88\">#88</a> (left click orders, right drag shapes formations), then play it and approve",
+  "Play <a href=\""+GH+"103\">#103</a>: kill the enemy general early and read the log",
+  "Sierra open questions on <a href=\""+GH+"104\">#104</a>: Basin's color, faction names, when to build the Southland and Basin rosters, Tulare Lake, and red and green against the grass",
+  "Guards against Archers: reply A, B, C or re-measure on <a href=\""+GH+"40\">#40</a>",
+  "North star soldiers: what to keep and change, on <a href=\""+GH+"73\">#73</a>",
+  "No survey answer has reached GitHub yet: check the GitHub token on the Worker in Cloudflare (steps in <a href=\""+GH+"51\">PR #51</a>)"
  ],
  phases:[
   {i:"I",t:"Battle sandbox",st:"In progress"},
-  {i:"II",t:"Data pipeline",st:"Next",p:"Python scripts turn real elevation, rivers, soils, ores, harbors and ORBIS transport costs into hex files.",b:["Five states only: CA, OR, WA, NV, ID","Eric's river overrides as an explicit list, never edits to source data","Confirm the facts the factions rest on: rapids, ore sites, passes","Pend Oreille: road from Lewiston plus a lake-only fleet"]},
-  {i:"III",t:"Campaign loop",st:"Later",p:"Turns, grain and coin, upkeep, supply by transport cost, auto-resolve.",b:["Four asymmetric economies: grain, metal, timber, silver","Needs a campaign-economy test, not only battle balance"]},
-  {i:"IV",t:"Battles on campaign terrain",st:"Later",p:"A battle loads the real terrain of the hex where the armies meet.",b:[]},
+  {i:"II",t:"Data pipeline",st:"Next",p:"Python scripts turn real elevation, rivers, soils, ores, harbors and ORBIS transport costs into hex files.",b:["Five states only: CA, OR, WA, NV, ID","Likely battlefields first: Bakersfield, San Fernando Valley, Shasta and Redding","Coast data: harbors, Channel Islands, sheltered water, sea lanes","Eric's river overrides as an explicit list, never edits to source data","Confirm the facts the factions rest on: rapids, ore sites, passes","Pend Oreille: road from Lewiston plus a lake-only fleet"]},
+  {i:"III",t:"Campaign loop",st:"Later",p:"Turns, grain and coin, upkeep, supply by transport cost, auto-resolve.",b:["Four asymmetric economies: grain, metal, timber, silver, plus cattle and wine","Maritime layer: navies for the three coastal factions, island and coast cities, sea battles resolved headless like RTW1","Opens war-first: The Fallen Empire","Needs a campaign-economy test, not only battle balance"]},
+  {i:"IV",t:"Battles on campaign terrain",st:"Later",p:"A battle loads terrain for the hex where the armies meet.",b:["A set of average battle maps, a few per hex; custom maps only for key features","Map size and army size set together by playtest"]},
   {i:"V",t:"AI factions and balance",st:"Later",p:"Valley, Southland, Cascadia, Basin and Plateau, with campaign AI.",b:["Story: succession inside the Valley, neighbors back rival heirs","Lore Keeper starts after Eric's pick and draft"]}
  ],
- parked:[["Rebrand: Sierra, Fire and Gold, Hesperia","23"],["Valley succession story pick",""],["Map design","8"],["Later faction: Ward Shields, Cornel Lances (rules R10, R11)",""]],
- beyond:["Sound","Vertex-animated soldiers","Multiplayer battles over the order log","WebGPU on laptop Chrome"]
+ parked:[["Rebrand: Sierra, Fire and Gold, Hesperia","23"],["Story: The Fallen Empire picked; heirs and history still drafts","104"],["Map design","8"],["Later faction: Ward Shields, Cornel Lances (rules R10, R11)",""]],
+ beyond:["Real-time 3D naval battles","Sound","Vertex-animated soldiers","Multiplayer battles over the order log","WebGPU on laptop Chrome"]
 };
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const link=n=>n?`<a href="${GH}${esc(n)}">#${esc(n)}</a>`:"";
