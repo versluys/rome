@@ -1,6 +1,7 @@
 {
   "_status": "Approved v1 set, Eric, 2026-12-04, PR #16. Intents are one-on-one results at recruited size, both sides AI-controlled, as QA runs them. See docs/units/roster.md.",
   "_keys": "The ten v1 units are in src/data/units.ts since issue #31: heavy, rr_marine, rr_horse, rr_legate (River Republic), hc_torc, warband, hc_riders, hc_hearth (Highland Clans), archer and skirm (both). captain is retired: no army fields it, and it stays in src/data/units.ts only until the Sim tests stop using it. cl_ward and cl_lance are approved for the later city-league faction; QA skips keys that are not in the sim. Intents are unchanged by the build; the misses QA found are listed with stat options in docs/units/roster.md under 'Built in #31', for Eric to decide.",
+  "_guards_vs_archers": "Both guards (rr_legate, hc_hearth) are even with Archers, not a win: a lone general's guard does not reliably beat a full unit of Archers. Eric picked option A on issue #40, 2026-12-11: guard stats unchanged, intent changed. captain (retired) keeps its old intent.",
   "expect": {
     "heavy": {
       "warband": "even",
@@ -64,8 +65,8 @@
       "skirm": "win",
       "rr_horse": "lose",
       "hc_riders": "lose",
-      "rr_legate": "lose",
-      "hc_hearth": "lose",
+      "rr_legate": "even",
+      "hc_hearth": "even",
       "captain": "lose",
       "cl_ward": "lose",
       "cl_lance": "lose"
@@ -115,7 +116,7 @@
       "warband": "lose",
       "hc_torc": "lose",
       "rr_marine": "lose",
-      "archer": "win",
+      "archer": "even",
       "skirm": "win",
       "rr_horse": "lose",
       "hc_riders": "lose",
@@ -128,7 +129,7 @@
       "warband": "lose",
       "hc_torc": "lose",
       "rr_marine": "lose",
-      "archer": "win",
+      "archer": "even",
       "skirm": "win",
       "rr_horse": "lose",
       "hc_riders": "lose",

@@ -61,12 +61,14 @@ Row against column, one on one at recruited size. W = row should win, L = row sh
 | **Torcbearers** | E | · | E | W | W | W | W | W | W | W |
 | **Warband** | E | E | · | W | W | W | W | W | W | W |
 | **River Marines** | L | L | L | · | W | W | L | L | W | W |
-| **Archers** | L | L | L | L | · | W | L | L | L | L |
+| **Archers** | L | L | L | L | · | W | L | L | E | E |
 | **Skirmishers** | L | L | L | L | L | · | L | L | L | L |
 | **Citizen Horse** | L | L | L | W | W | W | · | E | W | W |
 | **Clan Riders** | L | L | L | W | W | W | E | · | W | W |
-| **Legate's Horse** | L | L | L | L | W | W | L | L | · | E |
-| **Hearth Riders** | L | L | L | L | W | W | L | L | E | · |
+| **Legate's Horse** | L | L | L | L | E | W | L | L | · | E |
+| **Hearth Riders** | L | L | L | L | E | W | L | L | E | · |
+
+Guards against Archers are even, not a win: a lone general's guard does not reliably beat a full unit of Archers, so keep the general away from them. Eric picked this (option A on issue #40, 2026-12-11) over raising the guards' defence.
 
 Two things this chart cannot show. Skirmishers lose every one-on-one fight on purpose: they win battles by screening and wearing units down, which only a full battle shows. Cavalry "loses" to heavy infantry from the front, but its job is the flank and rear, which a one-on-one test does not stage.
 
@@ -116,7 +118,7 @@ From `costs.md`. Coin once to recruit, grain each campaign turn, manpower once f
 - **History:** Cretan bowmen served as hired specialists in Greek armies; Xenophon names them on the retreat of the Ten Thousand [3, 3.3].
 - **Strengths:** 150 m range, 30 arrows.
 - **Weaknesses:** loses any fight that reaches it.
-- **Beats:** Skirmishers (outranges them). **Loses to:** every melee unit, both cavalry, both guards.
+- **Beats:** Skirmishers (outranges them). **Even with:** both guards (Eric, option A on #40, 2026-12-11). **Loses to:** every melee unit, both cavalry.
 - **Stats:** today's values, unchanged. The options doc sketched morale 9 for Hired Bowmen; that is dropped so both factions share one unit. **Cost:** 240 coin, 6 grain, 60 manpower.
 - **Build:** nothing new. A faction look for each side is optional Art work.
 - **Decision:** Eric, 2026-12-04, PR #16 (starting set, names kept).
@@ -146,9 +148,9 @@ From `costs.md`. Coin once to recruit, grain each campaign turn, manpower once f
 - **History:** Polybius on the picked allied horsemen and footmen kept close to the consul [1, 6.26].
 - **Strengths:** morale 15, the inspire and rally abilities.
 - **Weaknesses:** 16 men; losing the general hurts the whole army.
-- **Beats:** Archers, Skirmishers. **Even with:** Chief's Hearth Riders. **Loses to:** every infantry and cavalry unit one on one.
+- **Beats:** Skirmishers. **Even with:** Chief's Hearth Riders, Archers (Eric, option A on #40, 2026-12-11). **Loses to:** every infantry and cavalry unit one on one.
 - **Proposed stats:** 16 men, atk 10, dsk 6, arm 6, shd 3, chg 8, mor 15, run 8.0, mounted, class `cap`. **Cost:** free with a general: 0 coin, 7 grain, no manpower.
-- **Build:** retune of today's captain, built in #31. With the #12 fix it loses every one-on-one fight with infantry (0 of 20 against each). It is only even with Archers; see "Built in #31".
+- **Build:** retune of today's captain, built in #31. With the #12 fix it loses every one-on-one fight with infantry (0 of 20 against each). It is only even with Archers, which is now the intent (option A on #40).
 - **Decision:** Eric, 2026-12-04, PR #16 (weaker mounted guard; free with a general).
 
 ## Highland Clans
@@ -196,9 +198,9 @@ From `costs.md`. Coin once to recruit, grain each campaign turn, manpower once f
 - **History:** Tacitus: a chief is surrounded by picked young followers who fight for him, and coming home alive after the chief has fallen is a lifelong disgrace [9, ch. 13-14].
 - **Strengths:** charge 10, morale 15, inspire and rally.
 - **Weaknesses:** 16 men, armour 5.
-- **Beats:** Archers, Skirmishers. **Even with:** Legate's Horse. **Loses to:** every infantry and cavalry unit one on one.
+- **Beats:** Skirmishers. **Even with:** Legate's Horse, Archers (Eric, option A on #40, 2026-12-11). **Loses to:** every infantry and cavalry unit one on one.
 - **Proposed stats:** 16 men, atk 11, dsk 5, arm 5, shd 3, chg 10, mor 15, run 8.5, mounted, class `cap`. **Cost:** free with a general: 0 coin, 7 grain, no manpower.
-- **Build:** retune of today's captain, built in #31. Loses every one-on-one fight with infantry, as intended, but also loses to Archers (issue #40); options are under "Built in #31". The optional "guard refuses to rout if the chief falls" rule is not in v1.
+- **Build:** retune of today's captain, built in #31. Loses every one-on-one fight with infantry, as intended. Against Archers the intent is now even (Eric picked option A on #40, 2026-12-11: stats unchanged); the options he chose from are under "Built in #31". The optional "guard refuses to rout if the chief falls" rule is not in v1.
 - **Decision:** Eric, 2026-12-04, PR #16 (weaker mounted guard; free with a general).
 
 ---
@@ -253,7 +255,7 @@ Matchups (20 battles per cell, `reports/matchups/after-31.md`): 8 cells miss an 
 
 ### Options for Eric
 
-**Guards against archers (#40).**
+**Guards against archers (#40).** Decided: Eric picked A on 2026-12-11. Guard stats stay as they are, and `counters.json` now marks both guards even with Archers. The table is kept as the record of what he chose from.
 
 | Option | Change | Guard beats archers (of 80) | Side effect |
 |---|---|---|---|
