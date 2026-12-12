@@ -26,7 +26,8 @@ Done means: two armies built from Eric's approved roster (six units per faction,
 - [x] Melee holds ranks instead of turning into a blob (Sim, #55 merged Dec 5)
 - [x] Morale holds, then collapses suddenly, like RTW (Sim, #79)
 - [x] Unit roster approved by Eric (#16) and built into `src/data/units.ts` (#76); battles near 50/50
-- [ ] Guards against Archers (#40): Eric picked A on Dec 11. Keep the stats and change the counter chart to say a guard does not reliably beat Archers (Designer). Then recheck the counters (#78) and close faction balance (#13), already 49/51
+- [x] Guards against Archers (#40): no change (Eric, Dec 12). On main both guards beat Archers, as the counter chart intends, so he dropped option A (PR #115 closed)
+- [ ] Counters still off under the morale rules: heavy vs warband, skirmishers vs archers (#78, options for Eric). Faction balance (#13) is 49/51, inside the target
 - [x] Captain and Guard no longer beat formed infantry head on (#41); captain succession (#92)
 - [x] Line cavalry: Sim rules (#65), drawing (#39), charge surge and flank charges (#89)
 - [x] Generals: a weaker officer takes the banner when the general falls (#92); battle log (#100); the guard's name after his death (#103)
