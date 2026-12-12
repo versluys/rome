@@ -97,6 +97,43 @@ export class BattleCamera {
     c.alpha -= dx * 0.006; c.beta = Math.max(this.lowerB, Math.min(this.upperB, c.beta - dy * 0.005));
   }
 
+  /**
+   * Zoom by a factor (below 1 is closer) toward the client pixel (cx, cy): the ground under the
+   * pointer stays under it, as far as the zoom limits allow. Used by the desktop wheel.
+   */
+  zoomAt(factor: number, cx: number, cy: number): void {
+    const c = this.cam, before = this.groundAt(cx, cy), r0 = c.radius;
+    this.setRadius(r0 * factor);
+    if (!before || c.radius === r0) return;
+    c.getViewMatrix(true);
+    const after = this.groundAt(cx, cy);
+    if (!after) return;
+    c.target.x += before[0] - after[0]; c.target.z += before[1] - after[1];
+  }
+
+  /** The camera's forward direction on the ground, as a unit vector (x, z). */
+  forward(): [number, number] { const a = this.cam.alpha; return [-Math.cos(a), -Math.sin(a)]; }
+
+  /** Client pixel of a world point, or null if it is behind the camera. */
+  project(x: number, y: number, z: number): [number, number] | null {
+    const w = this.canvas.clientWidth, h = this.canvas.clientHeight, c = this.cam;
+    const m = c.getViewMatrix().multiply(c.getProjectionMatrix());
+    const p = Vector3.Project(new Vector3(x, y, z), Matrix.IdentityReadOnly, m, c.viewport.toGlobal(w, h));
+    if (p.z < 0 || p.z > 1) return null;
+    const rc = this.canvas.getBoundingClientRect();
+    return [p.x + rc.left, p.y + rc.top];
+  }
+
+  /**
+   * Babylon's own wheel zoom (toward the screen centre, with inertia) is what the touch profile
+   * has always used with a mouse. The desktop profile turns it off and zooms toward the cursor.
+   */
+  setBuiltInWheel(on: boolean): void {
+    const has = !!this.cam.inputs.attached['mousewheel'];
+    if (on && !has) { this.cam.inputs.addMouseWheel(); this.cam.wheelDeltaPercentage = 0.012; }
+    if (!on && has) this.cam.inputs.removeByType('ArcRotateCameraMouseWheelInput');
+  }
+
   /** Turn about the target at a rate in radians per second, for dt seconds. */
   spin(rate: number, dt: number): void { this.cam.alpha += dt * rate; }
 

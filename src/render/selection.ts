@@ -4,14 +4,21 @@ import type { BattleStateView, UnitView } from './sim-view';
 export class Selection {
   private readonly set = new Set<UnitView>();
 
-  constructor(private readonly state: () => BattleStateView, private readonly active: (u: UnitView) => boolean) {}
+  /**
+   * orderable is false while no unit may take orders (a post-battle replay, issue #71): units can
+   * still be selected and looked at, but ready() is empty, so every order path has nothing to order.
+   */
+  constructor(
+    private readonly state: () => BattleStateView, private readonly active: (u: UnitView) => boolean,
+    private readonly orderable: () => boolean = () => true,
+  ) {}
 
   get size(): number { return this.set.size; }
   has(u: UnitView): boolean { return this.set.has(u); }
   /** Every selected unit, in selection order. */
   all(): UnitView[] { return [...this.set]; }
   /** Selected units that can take orders (not routing or gone). */
-  ready(): UnitView[] { return [...this.set].filter(u => u.state === 'ready'); }
+  ready(): UnitView[] { return this.orderable() ? [...this.set].filter(u => u.state === 'ready') : []; }
   clear(): void { this.set.clear(); }
 
   /** Add a unit, and every active unit of its group. */

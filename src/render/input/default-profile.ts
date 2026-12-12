@@ -1,11 +1,13 @@
-// The default input profile: the sandbox's touch-first controls plus its basic mouse and keyboard.
-// It maps gestures, keys and HUD buttons to BattleActions and holds no game logic of its own.
-// A desktop profile (issue #62) will be a second mapping onto the same actions.
+// The touch profile, and the HUD wiring both profiles share (order buttons, unit cards, minimap,
+// start and end screens). It maps gestures and buttons to BattleActions and holds no game logic.
+// The desktop profile (desktop-profile.ts) is a second mapping onto the same actions; the
+// keyboard (keyboard.ts) is shared by both.
 //
 // Touch: one finger drags the map, two fingers rotate and tilt, pinch zooms. Tap a unit to select,
 // tap ground to move (double-tap to run), tap an enemy to attack.
-// Mouse: left-drag pans, other buttons rotate, wheel zooms (Babylon's own wheel input).
-// Keys: WASD or arrows pan, Q and E turn, Space pauses, Esc clears, F focus, G group, R rally, M map.
+// Touch gestures work whichever profile is on, so a touch laptop or an iPad with a keyboard keeps
+// them. The mouse follows this profile only when the touch profile is chosen: left-drag pans,
+// other buttons rotate, wheel zooms (Babylon's own wheel input), click selects and orders.
 import type { Scene } from '@babylonjs/core/scene';
 import { PointerEventTypes } from '@babylonjs/core/Events/pointerEvents';
 import type { IMouseEvent } from '@babylonjs/core/Events/deviceInputEvents';
@@ -19,28 +21,43 @@ import type { Selection } from '../selection';
 import type { Session } from '../session';
 import type { BattleActions } from './actions';
 import { pickAt } from './pick';
+import type { InputPrefs } from './prefs';
+
+/** The touch controls, for the controls overlay. Keep in step with the code below. */
+export const TOUCH_CONTROLS: readonly (readonly [string, string])[] = [
+  ['Tap', 'Select a unit (its soldiers, banner or card). Tap more cards to add. Tap ground to move, an enemy to attack.'],
+  ['Double tap', 'Ground: move at the run. Your unit or card: select it and fly the camera there.'],
+  ['One finger drag', 'Move the map'],
+  ['Two fingers', 'Drag to rotate and tilt, pinch to zoom'],
+  ['Minimap', 'Tap to fly there. The corner button opens the full map.'],
+  ['Mouse (this profile)', 'Left drag moves the map, right or middle drag rotates, wheel zooms, click selects and orders'],
+];
 
 export interface InputProfile {
-  /** Per frame, before the camera steps: continuous input such as held keys. */
-  frame(dt: number): void;
   /** True while a finger or mouse button is down on the battlefield (pauses pan inertia). */
   pointersDown(): boolean;
+  /** Forget every pointer (the profile was switched). */
+  reset(): void;
 }
 
 export interface ProfileDeps {
   readonly canvas: HTMLCanvasElement; readonly scene: Scene; readonly camera: BattleCamera;
   readonly session: Session; readonly sel: Selection; readonly hud: Hud; readonly minimap: Minimap;
+  readonly prefs: InputPrefs;
 }
 
 interface Ptr { x: number; y: number; b: number; type: string; t: number }
 
 export function installDefaultProfile(act: BattleActions, d: ProfileDeps): InputProfile {
-  const { canvas, scene, camera, session, sel, hud, minimap } = d;
+  const { canvas, scene, camera, session, sel, hud, minimap, prefs } = d;
+  /** With the desktop profile on, the mouse belongs to desktop-profile.ts; touch and pen stay here. */
+  const ignored = (pointerType: string | undefined): boolean => pointerType === 'mouse' && prefs.desktop;
 
   // ---------- battlefield pointer gestures: camera ----------
   const ptrs = new Map<number, Ptr>();
   let lastMid: { x: number; y: number } | null = null, lastDist = 0;
   canvas.addEventListener('pointerdown', e => {
+    if (ignored(e.pointerType)) return;
     // A primary pointerdown starts a fresh gesture: no other finger or button is down. Anything still
     // in the map lost its pointerup (iOS can drop it when a native scroll, such as the card row, takes
     // the touch). Left there, a ghost entry makes every later one-finger drag rotate and zoom instead
@@ -91,6 +108,7 @@ export function installDefaultProfile(act: BattleActions, d: ProfileDeps): Input
     if (r.point) act.move(r.point.x, r.point.z, dbl);
   };
   scene.onPointerObservable.add(pi => {
+    if (ignored((pi.event as { pointerType?: string }).pointerType)) return;
     if (pi.type === PointerEventTypes.POINTERTAP) handleTap(pi.event, false);
     else if (pi.type === PointerEventTypes.POINTERDOUBLETAP) handleTap(pi.event, true);
   });
@@ -132,31 +150,8 @@ export function installDefaultProfile(act: BattleActions, d: ProfileDeps): Input
   on('mmBig', act.openFullMap); on('mmClose', act.closeFullMap);
   mmOv.addEventListener('pointerdown', e => { if (e.target === mmOv) act.closeFullMap(); });
 
-  // ---------- keyboard ----------
-  const keys: Record<string, boolean> = {};
-  window.addEventListener('keydown', e => {
-    const k = e.key.toLowerCase();
-    keys[k] = true;
-    if (e.key === ' ') { act.togglePause(); e.preventDefault(); }
-    if (e.key === 'Escape') { act.selectNone(); act.closeFullMap(); }
-    if (k === 'f' && sel.size) act.focus(sel.all());
-    if (k === 'g' && sel.ready().length) act.toggleGroup();
-    if (k === 'r') act.rally();
-    if (k === 'm') act.toggleFullMap();
-  });
-  window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
-
   return {
-    frame(dt) {
-      let f = 0, r = 0;
-      if (keys.w || keys.arrowup) f++;
-      if (keys.s || keys.arrowdown) f--;
-      if (keys.d || keys.arrowright) r++;
-      if (keys.a || keys.arrowleft) r--;
-      if (keys.q) act.spin(1.2, dt);
-      if (keys.e) act.spin(-1.2, dt);
-      act.strafe(f, r, dt);
-    },
     pointersDown: () => ptrs.size > 0,
+    reset() { ptrs.clear(); lastMid = null; },
   };
 }

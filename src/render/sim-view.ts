@@ -21,6 +21,12 @@ export interface UnitView extends Unit {
   /** Facing, radians. */ readonly a: number;
   /** Within the captain's inspiration radius. */ readonly inspired: boolean;
   /** Enemy soldiers this unit has killed. */ readonly kills: number;
+  /** Facing the unit is turning toward, radians. Read after an order to aim a following turn (issue #62). */ readonly ta: number;
+  /** In melee: some of its men are fighting (issue #62: a double-click charge does not pull them out). */ readonly engaged: boolean;
+  /** The unit's current order. For a move, where it is going and the facing it will take there, radians. */
+  readonly order: { readonly kind: string; readonly x?: number; readonly z?: number; readonly fa?: number };
+  /** Men the unit wants in its front rank, and how many stand there now (0 before the first layout). */
+  readonly files: number; readonly curFiles: number;
   /** On the general's guard (class 'cap'): the soldier carrying the banner, the general or the officer who took it up. May be dead (#43). */
   readonly capSoldier?: SoldierView | null;
 }
@@ -58,3 +64,19 @@ export interface BattleStateView extends BattleState {
 }
 
 export function viewOf(S: BattleState): BattleStateView { return S as BattleStateView; }
+
+/**
+ * Turns one logged order argument back into what the order function takes. The contract types
+ * StampedOrder.args as unknown; the sim logs a list of units as { units: [ids] } and one unit as
+ * { unit: id }, and every other argument as itself. The post-battle replay (issue #71) feeds logged
+ * orders back through SIM's order functions one tick at a time, so it needs this. Moving the
+ * encoding into the contract is a Lead change (issue #90).
+ */
+export function decodeOrderArg(S: BattleState, a: unknown): unknown {
+  if (a && typeof a === 'object') {
+    const o = a as { units?: unknown; unit?: unknown };
+    if (Array.isArray(o.units)) return o.units.map(i => S.units[i as number]);
+    if (typeof o.unit === 'number') return S.units[o.unit];
+  }
+  return a;
+}
