@@ -48,8 +48,8 @@ a{color:var(--bay)}
 <div class="wrap">
  <div class="head">
   <div>
-   <h1>Phase 1: 38 of 52 items done. One preview is ready for Eric: desktop controls on his new mouse scheme, with the replay.</h1>
-   <p class="lede">The cavalry charge, captain succession, battle log, the guard's name fix and a download about five times smaller are merged, and battles still come out near 50/50. Eric's Sierra decisions are in the roadmap, with the maritime layer in Phase 3. What's left is making battles feel right, and each of those changes needs Eric's playtest.</p>
+   <h1>Phase 1: 39 of 52 items done. No preview is waiting; next up are the cavalry AI, knocked-down men and the skirmisher volley.</h1>
+   <p class="lede">Desktop controls on Eric's mouse scheme, the replay, the cavalry charge, captain succession, the battle log, the guard's name fix and a download about five times smaller are merged, and battles still come out near 50/50. Eric's Sierra decisions are in the roadmap, with the maritime layer in Phase 3. What's left is making battles feel right, and each of those changes needs Eric's playtest.</p>
    <p class="stamp" id="stamp"></p>
   </div>
   <div class="figs" id="figs"></div>
@@ -159,14 +159,8 @@ td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
 {
 const GH="https://github.com/versluys/rome/issues/";
 const S={
- asOf:"Dec 11, 2026, 5:20 pm PT",
- playtests:[
-  {t:"Desktop controls and the post-battle replay",pr:"88",issue:"62",
-   changed:["Left click selects, moves or attacks; double click runs, charges or zooms; right drag shapes the line; right click faces a spot.","Watch replay on the end screen (you approved this as #91; it now rides in #88). The clock reads 1:00 at one minute."],
-   watch:["Play on desktop with mouse and keyboard only.","On the iPhone nothing should feel different."],
-   note:"Now on your Dec 11 scheme: left click orders, right drag shapes the line, right click faces. 146 tests and a headless desktop check pass; phone shots unchanged.",
-   ask:"Do the controls do what you meant?"}
- ],
+ asOf:"Dec 11, 2026, 5:55 pm PT",
+ playtests:[],
  queued:[
   ["Skirmishers throw one volley, then withdraw to reset","106","Confirm with Eric"],
   ["Pull back without wheeling the formation","107","Later (Eric)"],
@@ -216,10 +210,10 @@ const S={
   ["Phone order bar: every button reachable","#101"],
   ["Style imports: game download 1.6 MB to 0.3 MB gzip (Eric approved)","#102"],
   ["The guard stops speaking as the dead general (Eric approved)","#103"],
-  ["Eric's Sierra decisions in the roadmap; maritime in Phase 3","#105"]
+  ["Eric's Sierra decisions in the roadmap; maritime in Phase 3","#105"],
+  ["Desktop controls on Eric's mouse scheme, and the post-battle replay (Eric approved)","#88"]
  ],
  open:[
-  {t:"Desktop controls and replay on your mouse scheme (PR #88)",n:"62",o:"Render",a:"",g:"ne",s:"review"},
   {t:"Guards lose to Archers: A, B, C or re-measure (laid out on #40)",n:"40",o:"Designer",a:"",g:"ne",s:"eric"},
   {t:"Draw knocked-down men and the cavalry surge",n:"95",o:"Render",a:"",g:"ne",s:"ready"},
   {t:"Cavalry AI backs into a corner when chased",n:"94",o:"Sim",a:"",g:"ne",s:"ready"},
@@ -235,7 +229,6 @@ const S={
   {t:"Pull back without wheeling (later)",n:"107",o:"Sim",a:"",g:"ne",s:"blocked"}
  ],
  eric:[
-  "Play <a href=\""+GH+"88\">#88</a> on desktop with your new mouse scheme, then approve or comment",
   "Survey answers still do not reach GitHub: open the preview's /api/aar page on your phone and tell the Lead what it shows",
   "Skirmishers: confirm on <a href=\""+GH+"106\">#106</a> that you want one volley, then withdraw",
   "Sierra open questions on <a href=\""+GH+"104\">#104</a>: Basin's color, faction names, when to build the Southland and Basin rosters, Tulare Lake, and red and green against the grass",
@@ -272,7 +265,7 @@ const weeks=Math.ceil(ne/4);
 document.getElementById("pace").textContent=`Pace: at most 2 playtest PRs open at once and two Lead cycles a week (Tuesday, Friday) means about 4 playtest merges a week. ${ne} items means at least ${weeks} weeks if every PR passes first time. Each rejection adds half a week.`;
 document.getElementById("eric").innerHTML=S.eric.map(e=>`<li>${e}</li>`).join("");
 const PV=n=>`https://pr-${n}-rome.ejverslu.workers.dev`,PR=n=>`https://github.com/versluys/rome/pull/${n}`;
-document.getElementById("ptnote").textContent=`${S.playtests.length} ready to play now. Each preview runs in a desktop browser or on an iPhone in landscape.`;
+document.getElementById("ptnote").textContent=`${S.playtests.length||"None"} ready to play now. Each preview runs in a desktop browser or on an iPhone in landscape.`;
 document.getElementById("pt").innerHTML=S.playtests.map(p=>`<article class="pc ready"><span class="pill r">${p.url?"Merged, look":"Ready to play"}</span><h3>${esc(p.t)}</h3>
 <div class="k">What changed</div><ul>${p.changed.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
 <div class="k">Watch for</div><ul>${p.watch.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
