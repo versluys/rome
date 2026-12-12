@@ -55,7 +55,7 @@ export function startBattleView(): void {
 
   // ---------- input: two profiles and the keyboard, all mapping to the same actions ----------
   const prefs = new InputPrefs();
-  const orderHint = (): string => prefs.desktop ? 'Select a unit, then right-click where it should go' : 'Select a unit, then tap where it should go';
+  const orderHint = (): string => prefs.desktop ? 'Select a unit, then click where it should go' : 'Select a unit, then tap where it should go';
   // Orders are locked during a post-battle replay (issue #71): every action that would give an order
   // is wrapped before any profile reads the actions, and ReplayMode owns the replay's own buttons.
   const actions = lockOrdersDuringReplay(createActions({ session, sel, hud, camera, minimap, marker, armies, banners, orderHint }), session);

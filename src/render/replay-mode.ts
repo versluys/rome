@@ -26,7 +26,7 @@ import type { Banners } from './soldiers/banners';
  */
 export const ACTION_KIND: Readonly<Record<keyof BattleActions, 'order' | 'view'>> = {
   select: 'view', addToSelection: 'view', toggleSelection: 'view', selectAll: 'view', selectNone: 'view', inspect: 'view',
-  move: 'order', attack: 'order', halt: 'order', toggleRun: 'order', toggleGuard: 'order', toggleLoose: 'order',
+  move: 'order', attack: 'order', charge: 'order', faceToward: 'order', halt: 'order', toggleRun: 'order', toggleGuard: 'order', toggleLoose: 'order',
   toggleTestudo: 'order', toggleShieldWall: 'order', toggleFireAtWill: 'order', toggleSkirmish: 'order',
   wider: 'order', deeper: 'order', turnLeft: 'order', turnRight: 'order', toggleFormationMenu: 'order',
   closeFormationMenu: 'view', applyFormation: 'order', toggleGroup: 'order', rally: 'order', toggleAuto: 'order',

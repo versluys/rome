@@ -22,6 +22,9 @@ export interface UnitView extends Unit {
   /** Within the captain's inspiration radius. */ readonly inspired: boolean;
   /** Enemy soldiers this unit has killed. */ readonly kills: number;
   /** Facing the unit is turning toward, radians. Read after an order to aim a following turn (issue #62). */ readonly ta: number;
+  /** In melee: some of its men are fighting (issue #62: a double-click charge does not pull them out). */ readonly engaged: boolean;
+  /** The unit's current order. For a move, where it is going and the facing it will take there, radians. */
+  readonly order: { readonly kind: string; readonly x?: number; readonly z?: number; readonly fa?: number };
   /** Men the unit wants in its front rank, and how many stand there now (0 before the first layout). */
   readonly files: number; readonly curFiles: number;
   /** On the general's guard (class 'cap'): the soldier carrying the banner, the general or the officer who took it up. May be dead (#43). */

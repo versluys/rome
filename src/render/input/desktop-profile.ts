@@ -17,20 +17,20 @@ import type { UnitView } from '../sim-view';
 import type { BattleActions } from './actions';
 import { DragPreview } from './drag-preview';
 import { formSpacing, layoutLine, lineFacing, type Placement } from './formation-drag';
+import { clickIntent, dragMode, nextClick, pressMode, type ClickRecord, type DragMode, type Hit } from './mouse-map';
 import { pickAt } from './pick';
 import type { InputPrefs } from './prefs';
 
-/** The mouse controls, for the controls overlay. Keep in step with the code below. */
+/** The mouse controls, for the controls overlay. Keep in step with mouse-map.ts. */
 export const MOUSE_CONTROLS: readonly (readonly [string, string])[] = [
-  ['Left click', 'Select a unit. Shift or Ctrl adds or removes it. Click open ground to clear.'],
-  ['Left drag', 'Draw a box: select every unit of yours inside it. Shift adds to the selection.'],
-  ['Double left click', 'Select a unit and fly the camera to it'],
-  ['Right click', 'Move there, or attack the enemy unit under the cursor'],
-  ['Double right click', 'Move at the run'],
-  ['Right drag', 'Draw the line the selected units form up on. They face away from you; a longer line makes a wider front.'],
+  ['Left click', 'Your unit: select it (Shift or Ctrl adds or removes it). Ground: move there. Enemy: attack it.'],
+  ['Double left click', 'Ground: run there. Enemy: charge it. Your unit: fly the camera to it.'],
+  ['Left drag', 'Draw a box: select every unit of yours inside it. Shift adds to the selection; an empty box clears it.'],
+  ['Right drag', 'Draw the line the selected units form up on. Its length sets how wide they stand; they face across it, away from you.'],
+  ['Right click', 'The selected units turn to face that spot where they stand'],
   ['Wheel', 'Zoom toward the cursor'],
   ['Middle drag', 'Move the map (the ground stays under the cursor)'],
-  ['Alt or Ctrl + drag', 'Rotate and tilt the view. Right drag does the same when nothing is selected.'],
+  ['Alt + drag', 'Rotate and tilt the view. With nothing selected, a right drag does the same; so does Ctrl + left drag.'],
   ['Window edge', 'Move the map (can be turned off below)'],
   ['Hover', 'A small card for the unit under the cursor, without selecting it'],
 ];
@@ -48,14 +48,12 @@ export interface DesktopProfile {
 
 /** Pixels the mouse may move before a press becomes a drag. */
 const DRAG_PX = 6;
-/** Milliseconds and pixels within which a second click counts as a double click. */
-const DBL_MS = 350, DBL_PX = 8;
 /** Width of the window edge band that pans, pixels. */
 const EDGE_PX = 10;
 /** MouseEvent.buttons bit for each MouseEvent.button. */
 const BUTTON_BIT = [1, 4, 2];
 
-type Mode = 'press' | 'box' | 'line' | 'rotate' | 'pan';
+type Mode = 'press' | DragMode;
 
 interface Press {
   id: number; button: number; x0: number; y0: number; x: number; y: number; mode: Mode;
@@ -67,7 +65,7 @@ export function installDesktopProfile(act: BattleActions, d: DesktopDeps): Deskt
   const box = $('selBox'), tip = $('hoverTip');
   const preview = new DragPreview(scene, d.H);
   let press: Press | null = null;
-  let lastClick = { button: -1, x: 0, y: 0, t: 0 };
+  let lastClick: ClickRecord | null = null;
   let placements: Placement[] = [];
   const mouse = { x: -1, y: -1, overCanvas: false, inWindow: false };
   let hoverT = 0;
@@ -75,24 +73,27 @@ export function installDesktopProfile(act: BattleActions, d: DesktopDeps): Deskt
   const live = (): boolean => session.S.started && !startShown();
   const pick = (cx: number, cy: number) => { const rc = canvas.getBoundingClientRect(); return pickAt(scene, camera.cam, session.S, cx - rc.left, cy - rc.top); };
 
-  // ---------- clicks ----------
-  const leftClick = (cx: number, cy: number, e: { shiftKey: boolean; ctrlKey: boolean; metaKey: boolean }, dbl: boolean): void => {
-    if (!live()) return;
-    const u = pick(cx, cy).unit;
-    if (u && u.side === 0) {
-      if (dbl) { act.select(u); act.focus([u]); return; }
-      if (e.shiftKey || e.ctrlKey || e.metaKey) act.toggleSelection(u); else act.select(u);
-      return;
-    }
-    if (u) { act.inspect(u); return; }
-    if (!e.shiftKey && !e.ctrlKey && !e.metaKey) act.selectNone();
+  // ---------- clicks (the mapping itself is in mouse-map.ts) ----------
+  const hitAt = (cx: number, cy: number): Hit => {
+    const r = pick(cx, cy), u = r.unit, p = r.point;
+    if (u) return { kind: u.side === 0 ? 'own' : 'enemy', id: u.id, x: p ? p.x : u.mx, z: p ? p.z : u.mz };
+    return p ? { kind: 'ground', x: p.x, z: p.z } : { kind: 'none' };
   };
-  const rightClick = (cx: number, cy: number, dbl: boolean): void => {
+  const click = (button: number, e: { clientX: number; clientY: number; shiftKey: boolean; ctrlKey: boolean; metaKey: boolean }): void => {
     if (!live()) return;
-    const r = pick(cx, cy), u = r.unit;
-    if (!sel.ready().length) { if (u) act.inspect(u); return; }
-    if (u && u.side === 1) { act.attack(u); return; }
-    if (r.point) act.move(r.point.x, r.point.z, dbl);
+    lastClick = nextClick(lastClick, button, e.clientX, e.clientY, performance.now(), hitAt(e.clientX, e.clientY));
+    const it = clickIntent(lastClick, { add: e.shiftKey || e.ctrlKey || e.metaKey, canOrder: sel.ready().length > 0 });
+    const unit = (id: number): UnitView | undefined => session.S.units[id];
+    switch (it.do) {
+      case 'select': { const u = unit(it.id); if (u) act.select(u); break; }
+      case 'toggle': { const u = unit(it.id); if (u) act.toggleSelection(u); break; }
+      case 'focus': { const u = unit(it.id); if (u) { act.select(u); act.focus([u]); } break; }
+      case 'inspect': { const u = unit(it.id); if (u) act.inspect(u); break; }
+      case 'attack': { const u = unit(it.id); if (u) { if (it.charge) act.charge(u); else act.attack(u); } break; }
+      case 'move': act.move(it.x, it.z, it.run); break;
+      case 'face': act.faceToward(it.x, it.z); break;
+      case 'none': break;
+    }
   };
 
   // ---------- box select ----------
@@ -124,12 +125,7 @@ export function installDesktopProfile(act: BattleActions, d: DesktopDeps): Deskt
   const finish = (p: Press, e: { clientX: number; clientY: number; shiftKey: boolean; ctrlKey: boolean; metaKey: boolean }): void => {
     if (p.mode === 'box') act.selectUnits(unitsInBox(p), p.shift || e.shiftKey);
     else if (p.mode === 'line') { const ps = linePlacements(p); if (ps.length) act.deploy(ps, false); }
-    else if (p.mode === 'press' && p.button !== 1) {
-      const now = performance.now();
-      const dbl = lastClick.button === p.button && now - lastClick.t < DBL_MS && Math.hypot(e.clientX - lastClick.x, e.clientY - lastClick.y) < DBL_PX;
-      lastClick = { button: p.button, x: e.clientX, y: e.clientY, t: now }; // a third quick click counts as double too: run stays run
-      if (p.button === 0) leftClick(e.clientX, e.clientY, e, dbl); else rightClick(e.clientX, e.clientY, dbl);
-    }
+    else if (p.mode === 'press' && p.button !== 1) click(p.button, e);
   };
   /** End the press in progress; with an event it completes (click, box or line), without it is dropped. */
   const endPress = (e?: { clientX: number; clientY: number; shiftKey: boolean; ctrlKey: boolean; metaKey: boolean }): void => {
@@ -145,8 +141,7 @@ export function installDesktopProfile(act: BattleActions, d: DesktopDeps): Deskt
     if (!mine(e) || e.button > 2) return;
     // A new press while one is tracked means its end was lost: drop it, never finish it.
     endPress();
-    const mod = e.altKey;
-    const mode: Mode = e.button === 1 ? (mod || e.ctrlKey ? 'rotate' : 'pan') : e.button === 0 && mod ? 'rotate' : 'press';
+    const mode: Mode = pressMode(e.button, { alt: e.altKey, ctrl: e.ctrlKey || e.metaKey });
     press = { id: e.pointerId, button: e.button, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, mode, shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey, ground: null };
     if (e.button === 2 && live() && sel.ready().length) { const pt = pick(e.clientX, e.clientY).point; press.ground = pt ? { x: pt.x, z: pt.z } : null; }
     try { canvas.setPointerCapture(e.pointerId); } catch { /* the pointer may already be gone */ }
@@ -164,8 +159,8 @@ export function installDesktopProfile(act: BattleActions, d: DesktopDeps): Deskt
     if (p.mode === 'rotate') { act.rotate(dx, dy); return; }
     if (p.mode === 'pan') { act.pan(dx, dy, e.clientX, e.clientY); return; }
     if (p.mode === 'press' && Math.hypot(p.x - p.x0, p.y - p.y0) > DRAG_PX) {
-      if (p.button === 0) p.mode = p.ctrl || e.ctrlKey ? 'rotate' : live() ? 'box' : 'pan';
-      else if (p.button === 2) p.mode = p.ground ? 'line' : 'rotate'; // nothing to order: a right drag turns the view instead
+      // A right drag with nothing to order turns the view instead of drawing a line.
+      p.mode = dragMode(p.button, { alt: false, ctrl: p.ctrl || e.ctrlKey || e.metaKey, live: live(), canLine: !!p.ground });
       if (p.mode === 'rotate') { act.rotate(p.x - p.x0, p.y - p.y0); return; }
       if (p.mode === 'pan') { act.pan(p.x - p.x0, p.y - p.y0, p.x, p.y); return; }
     }

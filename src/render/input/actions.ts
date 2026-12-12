@@ -27,6 +27,8 @@ export interface BattleActions {
   // Orders to the selected units that can take them
   move(x: number, z: number, run: boolean): void;
   attack(target: UnitView): void;
+  /** Attack at the run from the start (a double click on an enemy), instead of walking up and running only the last stretch. */ charge(target: UnitView): void;
+  /** Turn each selected unit to face the spot, where it stands (or where it is marching to). */ faceToward(x: number, z: number): void;
   halt(): void;
   toggleRun(): void;
   toggleGuard(): void;
@@ -104,6 +106,28 @@ export function createActions(d: ActionDeps): BattleActions {
 
     move(x, z, run) { const us = ready(); if (!us.length) return; SIM.orderMove(us, x, z, run); marker.show(x, z, false); },
     attack(target) { const us = ready(); if (!us.length) return; SIM.orderAttack(us, target); marker.show(target.mx, target.mz, true); hud.toast(`Attack ${target.name}`); },
+    charge(target) {
+      const us = ready(); if (!us.length || !SIM.active(target)) return;
+      // Two existing orders in the same tick: a move at the run sets the units running, and the attack
+      // that replaces it keeps their pace (orderAttack leaves running alone). Units already in melee
+      // skip the move, which would pull them out of the fight first.
+      const free = us.filter(u => !u.engaged && u.side !== target.side);
+      if (free.length) SIM.orderMove(free, target.mx, target.mz, true);
+      SIM.orderAttack(us, target); marker.show(target.mx, target.mz, true); hud.toast(`Charge ${target.name}`);
+    },
+    faceToward(x, z) {
+      let n = 0;
+      for (const u of ready()) {
+        // An attack order steers the unit's facing every tick, so a turn would be lost: leave those alone.
+        if (u.order.kind === 'attack') continue;
+        const mv = u.order.kind === 'move' ? u.order : null;
+        const dx = x - (mv?.x ?? u.mx), dz = z - (mv?.z ?? u.mz);
+        if (dx * dx + dz * dz < 1) continue;
+        const da = angleTo(u.ta, Math.atan2(dx, dz));
+        if (Math.abs(da) > 1e-3) { SIM.turnUnits([u], da); n++; }
+      }
+      if (n) hud.toast('Turn to face');
+    },
     halt() { const us = ready(); if (us.length) SIM.orderHalt(us); },
     toggleRun() { const us = ready(); if (!us.length) return; SIM.setRun(us, !us.every(u => u.runToggle)); refresh(); },
     toggleGuard() { const us = ready(); if (!us.length) return; SIM.setGuard(us, !us.every(u => u.guard)); refresh(); },
