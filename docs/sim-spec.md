@@ -194,20 +194,44 @@ In `tests/sim/cavalry.test.ts` (test cavalry modelled on Citizen Horse, 40 rider
 
 **Cavalry battle AI** (`cavThink`, every 1 s, AI sides only), in order:
 
-1. In melee: after the charge window (6 s of melee), pull out 55 m straight away from the foe if it is foot that is not wavering, or riders that outweigh us by more than 5 to 4. Stay in against wavering foot. The pull-out is a committed move; the next decision comes when the riders arrive.
-2. Already charging: keep going, unless the target is formed foot, not engaged, has turned its front to us and is within 70 m. Then ride round instead.
+1. In melee: after the charge window (6 s of melee), pull out 55 m straight away from the foe if it is foot that is not wavering, or riders that outweigh us by more than 5 to 4. Stay in against wavering foot. The pull-out is a committed move; the next decision comes when the riders arrive. If the pull-out point lies within 50 m of the field edge, it swings round the foe towards the middle of the field (see Never into the edge, below).
+2. Already charging: keep going, unless the target is formed foot, not engaged, has turned its front to us and is within 70 m. Then ride round instead. Cavalry that is alone (below) does not ride round foot that is chasing it (whose attack order targets it); it charges home (#94).
 3. Once the armies engage, the hammer: the nearest enemy unit locked in melee within 250 m. Ride first level with the end of its line (22 m beyond it), then to a point 25 m behind it, then charge into its side or rear.
-4. Ride clear, 45 m away and back towards our side, of formed enemy foot that is not engaged, faces us and is within 40 m.
+4. Ride clear, 45 m away and back towards our side, of formed enemy foot that is not engaged, faces us and is within 40 m, swinging away from the field edge if that point lies within 50 m of it. Cavalry that is alone charges that foot instead, once it is fresh (#94, below).
 5. Otherwise, in order: missile troops no enemy foot or cavalry is guarding (within 35 m), within 200 m once engaged (before that, within their range plus 30 m, or 200 m if they are shooting us); enemy riders within 70 m that are not heavy when we are light; routing units of 4 or more men within 150 m; wavering units within 160 m, from the side or rear.
 6. Screen the flank: stand 18 m beyond the end of our line, on the side the unit started on, 8 m back.
 
-If the cavalry is the only kind of unit we have left, it tries the flank for 30 s and then charges whatever is nearest, cycling charge and pull-out.
+If the cavalry is the only kind of unit we have left (alone: no foot or missile troops on our side), it tries the flank for 30 s and then charges whatever is nearest, cycling charge and pull-out. A unit that is chasing it is charged at once instead of ridden round, once the riders are fresh (#94).
 
 The infantry AI scores an unengaged enemy cavalry unit as 2.5 times further away than it is, and drops a chase after riders who are not fighting and are more than 40 m off: foot cannot catch horse. An army counts as engaged (the AI's `engage` flag) when cavalry as well as infantry gets within 75 m of the enemy. The `applyPreset` formations put line cavalry on the wings of the infantry line, alternating right and left.
 
 In the test battles (heavy infantry plus cavalry against heavy infantry, both sides AI, 6 seeds), the cavalry never launched a charge at the front of formed foot that was not engaged and launched every charge at a locked unit from its side or rear. Since #87 its first charge breaks the locked unit outright in 3 of 6 battles; in the other 3 it charged, pulled out and charged again. Its side won 6 of 6 against 2 of 6 without it.
 
-**One on one against a single formed foot unit** (the QA matchup arena), the cavalry AI's rule 4 (ride clear of formed foot that faces us within 40 m) fires every second while the foot chases it, so the riders ride straight away until they are pinned in a corner of the field, where the pull-out point is clamped onto their own position and they die in a frontal melee. The "alone" fallback never starts, because its 30 s wait only counts in step 5, which the riders never reach while chased. This is why River Marines beat both cavalry units 20 of 20 in both directions; the charge surge does not change it (still 20 of 20). Counting the wait during rule 4 as well moves it only to 16 or 17 of 20. It needs its own AI change.
+**Chased cavalry (#94).** One on one against a single formed foot unit (the QA matchup arena), rule 4 used to fire every second while the foot chased the riders, so they rode straight away until they were pinned in a corner of the field, where the pull-out point was clamped onto their own position, and died there in a frontal melee at the halt. The "alone" fallback never started, because its 30 s wait only counted in step 5. River Marines beat both line cavalry units 20 of 20 in both directions. Now:
+
+- **Never into the edge.** Every ride-clear and pull-out point of the cavalry AI stays at least 50 m inside the field edge (`CAV_EDGE`, `cavRideClear`). If the usual point is closer, the ride swings round its starting point (the foe for a pull-out, the riders for a ride-clear) towards the middle of the field, 45 degrees at a time, until the point is in open ground. Away from the edges the point is exactly the one used before, so full battles that never come near an edge play out bit for bit as before.
+- **Alone and chased: turn and charge.** Riding clear only helps when there is a line to ride back to. Cavalry that is alone charges formed foot that closes within 40 m facing it (rule 4), charges a unit that is chasing it however far off (step 5) rather than riding round it, and does not break off that charge to ride round (rule 2). Riding round a chaser does not work: the foot turns with the riders (0.9 rad/s is enough at any radius they can ride), catches them side-on as they wheel and fights them at the halt.
+- **But only when fresh.** A charge needs riders who have got over their last fight. The riders count as fresh when what their flank pressure and recent losses cost their morale (as `morale` counts them: flank pressure x 0.2 up to 4, recent losses x 0.15 up to 5) is under 1 point (`CAV_FRESH`). Riders who have just pulled out are not: turning their backs on the foot cost them about 16 flank pressure in 1.5 s in a traced fight. Until they are fresh they ride clear (away from the edge) whenever the chaser is within 70 m (`CAV_SHAKEN_GAP`), and wait for it further off. So a lone cavalry unit chased by foot circles the field and comes back at it, instead of backing into a corner.
+
+What it does not change: rule 1's pull-out timing and the fight itself. Measured with 20 seeds before writing it: staying in melee instead of pulling out loses 20 of 20; pulling out after 3 or 4.5 s instead of 6, or swinging the pull-out 60 or 90 degrees to the side, or charging without waiting to be fresh, all land within a seed or two of the rule above.
+
+Measured in the QA matchup matrix (20 seeds a cell, both directions) and in `tests/sim/cavalry-chase.test.ts` (4 seeds: Citizen Horse chased by River Marines never comes within 50 m of the edge and lands a charge no later than its first contact; Clan Riders started 90 m from a corner do not back into it; on main both fail with the riders about 29 m from the edge):
+
+| Row beats column (20 seeds) | Before #94 | After |
+|---|---|---|
+| Citizen Horse vs River Marines | 0% | 40% |
+| River Marines vs Citizen Horse | 100% | 60% |
+| Clan Riders vs River Marines | 0% | 15% |
+| River Marines vs Clan Riders | 100% | 90% |
+| Heavy Infantry, Torcbearers, Warband vs either line cavalry unit, both directions | foot 100% | foot 100% |
+| Archers and Skirmishers vs either line cavalry unit, both directions | cavalry 100% | cavalry 100% |
+| Chief's Hearth Riders vs Citizen Horse / Clan Riders | 40% / 60% | 20% / 45% |
+| Legate's Horse vs Citizen Horse / Clan Riders | 75% / 85% | 80% / 85% |
+| Captain and Guard (retired sandbox type) vs Citizen Horse / Clan Riders | 100% / 100% | 90% / 90% |
+
+Full battles: 99 of the 100 seeded AI battles of the QA balance report play out bit for bit as before (no cavalry unit there rides clear near an edge or is left alone and chased); in the other (seed 100) the same side wins, 6 s later. The faction split is unchanged at 49% River Republic, 51% Highland Clans (±10), median length 3:45.
+
+The cavalry now wins about 40% (Citizen Horse) and 15% (Clan Riders) of its fights with River Marines, against none before. The rest of the gap to the counter chart's "cavalry wins" is in the fight itself, not the AI: a frontal charge into unbraced Marines trades about one rider for each Marine killed, and with half the men the riders reach the casualty penalty twice as fast. Closing it is a numbers question for the Unit Designer (#116) or a charge-rule question for Eric.
 
 ### Captain AI
 

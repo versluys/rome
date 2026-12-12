@@ -114,6 +114,20 @@ export const SURGE_DOWN = 1.2, SURGE_DOWN_RND = 1.3;
  * RIDER_FOLD_LEASH metres from his slot.
  */
 export const RIDER_FOLD_R = 12, RIDER_FOLD_LEASH = 10;
+/**
+ * Riding clear never backs into the edge of the field (#94): the cavalry AI's ride-clear and
+ * pull-out points stay at least CAV_EDGE metres inside the field edge, swinging the ride towards
+ * the middle by 45 degree steps (CAV_SWING, in units of 45 degrees, tried in order) until they do.
+ */
+export const CAV_EDGE = 50;
+const CAV_SWING = [1, -1, 2, -2, 3, -3];
+const CAV_SWING_COS = [1, Math.SQRT1_2, 0, -Math.SQRT1_2], CAV_SWING_SIN = [0, Math.SQRT1_2, 1, Math.SQRT1_2];
+/**
+ * Line cavalry with no foot left beside it, chased by foot (#94), charges the chaser only once it is
+ * fresh: the morale its flank pressure and recent losses cost (as `morale` counts them) is under
+ * CAV_FRESH. Until then it rides clear whenever the chaser is within CAV_SHAKEN_GAP metres.
+ */
+export const CAV_FRESH = 1, CAV_SHAKEN_GAP = 70;
 
 // ---------- the general, and who carries the banner after him (issue #43) ----------
 
@@ -1058,12 +1072,40 @@ export const SIM = (() => {
     return true;
   }
   function cavCharge(u, tg) { orderAttack([u], tg); }
+  /** Fresh enough to charge again: flank pressure and recent losses cost under CAV_FRESH morale (#94). */
+  function cavFresh(u) { return Math.min(4, u.flank * 0.2) + Math.min(5, u.recent * 0.15) < CAV_FRESH; }
+  /**
+   * Ride to the point dist metres from (ox, oz) along (dx, dz), but never into the edge of the field
+   * (#94): if that point lies within CAV_EDGE of an edge, swing the ride round (ox, oz) towards the
+   * middle of the field, 45 degrees at a time, until it lands in open ground. Riders backing
+   * straight away from a chaser used to end up pinned in a corner, where every pull-out was clamped
+   * onto their own position. Away from the edges the point is exactly the one used before #94.
+   */
+  function cavRideClear(u, ox, oz, dx, dz, dist) {
+    const d = hypot(dx, dz) || 1, lim = HALF - CAV_EDGE;
+    let x = ox + dx / d * dist, z = oz + dz / d * dist;
+    if (Math.abs(x) > lim || Math.abs(z) > lim) {
+      const ux = dx / d, uz = dz / d;
+      // turn towards the middle first: the side where the middle of the field lies, seen along the ride
+      const toMid = ux * -oz - uz * -ox >= 0 ? 1 : -1;
+      const m = hypot(ox, oz) || 1;
+      x = ox - ox / m * dist; z = oz - oz / m * dist; // if no swing lands in open ground: towards the middle
+      for (const k of CAV_SWING) {
+        const c = CAV_SWING_COS[Math.abs(k)], sn = CAV_SWING_SIN[Math.abs(k)] * (k < 0 ? -toMid : toMid);
+        const rx = ux * c - uz * sn, rz = ux * sn + uz * c; // (ux, uz) turned by k x 45 degrees
+        const px = ox + rx * dist, pz = oz + rz * dist;
+        if (Math.abs(px) <= lim && Math.abs(pz) <= lim) { x = px; z = pz; break; }
+      }
+    }
+    moveTo(u, x, z, undefined, true, { auto: true });
+  }
   function cavThink(u, me, foes, A) {
     const side = u.side, dir = side === 0 ? 1 : -1, o = u.order;
     const line = me.filter(m => m.T.cls !== 'cav' && m.T.cls !== 'cap');
     const alone = !line.length; // no foot or missile troops left to fight beside
     const byD = list => list.sort((a, b) => udist(u, a) - udist(u, b))[0];
     const formedFoot = f => f.T.cls === 'inf' && f.mlabel !== 'Wavering';
+    const chasing = f => f.order.kind === 'attack' && f.order.target === u; // f is coming after us
 
     // 1. In melee: hit, then pull out and reform before the riders bog down.
     if (u.engaged) {
@@ -1073,16 +1115,18 @@ export const SIM = (() => {
       if (!foe.T.mounted) out = foe.mlabel !== 'Wavering' && foe.state === 'ready';
       else if (foe.T.mounted) out = u.n * u.T.val < foe.n * foe.T.val * 0.8;
       if (!out) return;
-      const dx = u.mx - foe.mx, dz = u.mz - foe.mz, d = hypot(dx, dz) || 1;
-      moveTo(u, foe.mx + dx / d * 55, foe.mz + dz / d * 55, undefined, true, { auto: true });
+      // pull out to 55 m from the foe, swinging off the field edge if it lies that way (#94)
+      cavRideClear(u, foe.mx, foe.mz, u.mx - foe.mx, u.mz - foe.mz, 55);
       return;
     }
 
     // 2. Already charging: keep at it, unless the target is formed foot that has turned its front to us.
+    // Alone, riders do not ride round foot that is chasing them: it turns with them, catches them
+    // side-on as they wheel and fights them at the halt, so they charge home instead (#94).
     if (o.kind === 'attack' && active(o.target)) {
       const tg = o.target;
       if (tg.state === 'routing' || !ready(tg)) return;
-      if (formedFoot(tg) && !tg.engaged && !(alone && u.cavWait > 30) && facingDot(tg, u.mx, u.mz) > 0.3 && udist(u, tg) < 70) rideRound(u, tg);
+      if (formedFoot(tg) && !tg.engaged && !(alone && (u.cavWait > 30 || chasing(tg))) && facingDot(tg, u.mx, u.mz) > 0.3 && udist(u, tg) < 70) rideRound(u, tg);
       return;
     }
 
@@ -1092,11 +1136,14 @@ export const SIM = (() => {
       if (busy) { if (!rideRound(u, busy)) cavCharge(u, busy); return; }
     }
 
-    // 4. Enemy foot closing on us while we stand: ride clear rather than be caught at the halt.
+    // 4. Enemy foot closing on us while we stand: ride clear rather than be caught at the halt,
+    // back towards our side and never into the field edge. With no line left to fall back on,
+    // riding clear only leads into a corner, so riders who have got over their last fight turn and
+    // charge the foot instead; shaken ones ride clear and circle until they have (#94).
     const threat = byD(foes.filter(f => formedFoot(f) && !f.engaged && udist(u, f) < 40 && facingDot(f, u.mx, u.mz) > 0.3));
-    if (threat && !(alone && u.cavWait > 30)) {
-      const dx = u.mx - threat.mx, dz = u.mz - threat.mz - dir * 20, d = hypot(dx, dz) || 1;
-      moveTo(u, u.mx + dx / d * 45, u.mz + dz / d * 45, undefined, true, { auto: true });
+    if (threat) {
+      if (alone && cavFresh(u)) { cavCharge(u, threat); return; }
+      cavRideClear(u, u.mx, u.mz, u.mx - threat.mx, u.mz - threat.mz - dir * 20, 45);
       return;
     }
 
@@ -1116,7 +1163,10 @@ export const SIM = (() => {
         // nothing left to support: try the flank, and after a while charge whatever is there
         u.cavWait++;
         const any = byD(foes.slice());
-        if (any) { if (u.cavWait > 30 || !rideRound(u, any)) cavCharge(u, any); }
+        // a unit coming after us is charged head-on once we are fresh: riding round it only gets us
+        // caught side-on (#94); while shaken we keep out of its way
+        if (any && chasing(any) && !cavFresh(u)) { if (udist(u, any) < CAV_SHAKEN_GAP) cavRideClear(u, u.mx, u.mz, u.mx - any.mx, u.mz - any.mz, 45); return; }
+        if (any) { if (u.cavWait > 30 || chasing(any) || !rideRound(u, any)) cavCharge(u, any); }
         return;
       }
     }
