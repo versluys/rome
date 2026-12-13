@@ -1,8 +1,9 @@
 // Unit banners, drawn on a 2D canvas. Owned by the Art agent.
 // Faction is told by shape as well as color, so it survives color blindness:
-//   River Republic: square cloth with a fringe and a wavy white river band along the foot.
-//   Highland Clans: swallow-tailed pennant with a row of oxblood peaks along the foot.
-// The unit type icon sits in the middle, as before. All emblems here are original.
+//   Valley (River Republic): square blue cloth, a wavy red river band along the foot, white fringe.
+//   Cascadia (Highland Clans): gold swallow-tailed pennant with a row of fir-green peaks along the foot.
+// Every banner has a thin border in the faction trim. The unit type icon sits in the middle in the
+// emblem ink. All emblems here are original.
 import type { StyleOption } from './types';
 
 export interface BannerState {
@@ -53,7 +54,7 @@ export function drawUnitIcon(ctx: Ctx, cls: string, x: number, y: number, s: num
 export function drawBanner(ctx: Ctx, w: number, h: number, style: StyleOption, b: BannerState): void {
   const pal = style.factions[b.side].banner, routing = !!b.routing;
   ctx.clearRect(0, 0, w, h);
-  const field = routing ? '#ece6d4' : pal.field, ink = routing ? '#6b2a20' : pal.ink;
+  const field = routing ? '#ece6d4' : pal.field, ink = routing ? '#6b2a20' : pal.ink, trim = routing ? '#6b2a20' : pal.trim;
   const x0 = w * 0.04, x1 = w * 0.96, y0 = h * 0.05, y1 = h * 0.92;
   const outline = () => {
     ctx.beginPath();
@@ -65,8 +66,10 @@ export function drawBanner(ctx: Ctx, w: number, h: number, style: StyleOption, b
   outline();
   ctx.fillStyle = field; ctx.fill();
   ctx.save(); ctx.clip();
+  // trim border just inside the edge
+  ctx.lineWidth = w * 0.06; ctx.strokeStyle = trim; outline(); ctx.stroke();
   // faction band along the foot of the cloth
-  ctx.fillStyle = ink; ctx.strokeStyle = ink;
+  ctx.fillStyle = trim; ctx.strokeStyle = trim;
   if (pal.shape === 'swallowtail') {
     const by = y1 - h * 0.3; ctx.beginPath(); ctx.moveTo(x0, by + h * 0.12);
     const peaks = 4; for (let i = 0; i <= peaks * 2; i++) ctx.lineTo(x0 + (x1 - x0) * i / (peaks * 2), i % 2 ? by - h * 0.04 : by + h * 0.12);

@@ -1,63 +1,112 @@
 // Faction palettes. Owned by the Art agent.
 //
-// Why these colors: the sandbox used blue against red. Blue and red stay apart for color-blind
-// players, but red does not stay apart from green grass. Under deuteranopia (the most common
-// form, about 1 in 20 men) the sandbox red sits about 8 CIEDE2000 units from the grass, which
-// is hard to see at all. The Highland Clans therefore move to saffron and bone with an oxblood
-// accent: warm, tribal, and light enough to stand off the grass in every simulation.
-// `colorblind.ts` checks every palette below against the grass; run
-// `npx tsx src/render/style/preview/report.ts` for the table.
+// Eric picked option A, the "lightness ladder", on #113 (Dec 12, built in #121). Each of the four
+// factions owns a step of lightness against the grass, so armies stay apart for color-blind players:
+// under deuteranopia and protanopia (red-green color blindness) red and green both collapse toward the
+// olive of the grass, and only lightness and the blue-to-yellow axis are left.
 //
-// River Republic: cobalt blue, white linen, bronze. Ordered, civic, river water.
-// Highland Clans: saffron wool, bone shields, oxblood paint. Hill people, bright on the field.
-import type { FactionPalette, Rgb, Role } from './types';
+//   Basin (horse)      obsidian black, turquoise trim   darkest
+//   Valley (eagle)     river blue, red trim             dark, and the only blue
+//   (the grass)                                         middle
+//   Cascadia (orca)    bright gold, fir green trim      bright
+//   Southland (sun)    linen white, sun yellow trim     lightest
+//
+// Red and green live on trim (`accent` and the banner trim), where they are read against the lead
+// color they sit on, not against the grass. In the sandbox the River Republic army fights in Valley
+// colors and the Highland Clans army in Cascadia colors (#104). Southland and Basin are palettes
+// only, ready for when their rosters exist.
+//
+// `palettes.test.ts` checks every lead color against the grass of every style and against each
+// other, under normal vision, deuteranopia and protanopia. `npx tsx src/render/style/preview/report.ts`
+// prints the full table.
+import type { FactionId, FactionPalette, Rgb, Role, StyleId } from './types';
 
 export const hex = (h: string): Rgb => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
 export const toHex = (c: Rgb): string => '#' + c.map(v => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, '0')).join('');
 
 type Roles = Record<Role, Rgb>;
-const roles = (r: Record<Role, string>): Roles => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, hex(v)])) as Roles;
+type HexRoles = Record<Role, string>;
+const roles = (r: HexRoles): Roles => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, hex(v)])) as Roles;
 
-// ---------- the sandbox look, kept as the baseline ----------
-// The sandbox meshes never use `accent`. The Clans' sandbox accent is oxblood so the v1 roster units
-// (#33), which share one silhouette across styles, keep their dark Torcbearer shields in this look.
-const SANDBOX_COMMON = { skin: '#dbad85', metal: '#a8a8ad', bronze: '#c7994d', wood: '#66452a', leather: '#6b5338', hair: '#52331a', horseDark: '#2e2119', pony: '#c8aa7c', base: '#5a6b3a', baseRim: '#2a2a20' };
-export const SANDBOX: readonly [FactionPalette, FactionPalette] = [
-  { name: 'River Republic',
-    roles: roles({ ...SANDBOX_COMMON, primary: '#294cbd', primaryDark: '#3d6be0', secondary: '#e0c25c', accent: '#e0c25c', legs: '#5c452e', horse: '#734d2e' }),
-    banner: { field: '#2d58c8', ink: '#f6efdc', edge: 'rgba(20,16,10,.8)', shape: 'plain' },
-    ui: { main: '#2d58c8', light: '#9db8ff', dot: '#4f7dff' } },
-  { name: 'Highland Clans',
-    roles: roles({ ...SANDBOX_COMMON, primary: '#b32b1f', primaryDark: '#94663a', secondary: '#eadbb3', accent: '#5e1a14', legs: '#664d2b', horse: '#4d3626' }),
-    banner: { field: '#b52e22', ink: '#f6efdc', edge: 'rgba(20,16,10,.8)', shape: 'plain' },
-    ui: { main: '#b52e22', light: '#ffaa9e', dot: '#ff4a35' } },
-];
+export const FACTION_IDS: readonly FactionId[] = ['valley', 'cascadia', 'southland', 'basin'];
 
-// ---------- the proposed faction identities ----------
-// These are the "true" colors. Each style below adjusts them a little (flatter, earthier,
-// glossier) but keeps the hue families, so a faction looks like itself in every style.
-const RIVER = {
-  primary: '#2650c8', primaryDark: '#1a347f', secondary: '#f2f2ee', accent: '#c9973f',
-  legs: '#3c3a44', skin: '#d9a77f', hair: '#3b2a1e', metal: '#b9bcc4', bronze: '#c9973f',
-  wood: '#6b4a2b', leather: '#5a3d26', horse: '#7a4a2a', horseDark: '#3e2616', pony: '#bc9c6c', base: '#1f3f9e', baseRim: '#0f1a40',
+/** Option A as Eric picked it (#113, #121): lead, trim, banner field and emblem ink of each faction. */
+export const FACTION_COLORS: Readonly<Record<FactionId, { readonly name: string; readonly lead: string; readonly trim: string; readonly field: string; readonly ink: string }>> = {
+  valley: { name: 'Valley', lead: '#2650c8', trim: '#c8202a', field: '#2650c8', ink: '#f6f3ea' },
+  cascadia: { name: 'Cascadia', lead: '#ffc83c', trim: '#1e5a34', field: '#ffc83c', ink: '#14402a' },
+  southland: { name: 'Southland', lead: '#f5f0dc', trim: '#f2c230', field: '#f5f0dc', ink: '#d9a20e' },
+  basin: { name: 'Basin', lead: '#24242a', trim: '#2aa39a', field: '#24242a', ink: '#3fc2b6' },
 };
-const CLANS = {
-  primary: '#f0b030', primaryDark: '#a8661c', secondary: '#f3e6c6', accent: '#7c2420',
-  legs: '#5b4029', skin: '#e2b48c', hair: '#8a3c18', metal: '#8f8b84', bronze: '#a87b3a',
-  wood: '#6e4d2c', leather: '#6a4426', horse: '#5e3d24', horseDark: '#2a1c12', pony: '#c4a272', base: '#d9951f', baseRim: '#4a2a0c',
+
+/** The faction each sandbox army fights for: River Republic is the Valley's, Highland Clans Cascadia's (#104). */
+export const ARMY_FACTION: readonly [FactionId, FactionId] = ['valley', 'cascadia'];
+const ARMY_NAME: Readonly<Partial<Record<FactionId, string>>> = { valley: 'River Republic', cascadia: 'Highland Clans' };
+
+// ---------- the faction identities ----------
+// These are the "true" colors for the heroic silhouettes. Each style below adjusts them a little
+// (flatter, earthier, glossier) but keeps the hue families, so a faction looks like itself in every style.
+// primary: tunics, shield fields. primaryDark: cloaks. secondary: light cloth, shield rims, caps.
+// accent: the trim color on bosses, plumes and the Torcbearer shield. base and baseRim: miniature bases.
+const IDENTITY: Readonly<Record<FactionId, HexRoles>> = {
+  valley: {
+    primary: '#2650c8', primaryDark: '#1a347f', secondary: '#f2f2ee', accent: '#c8202a',
+    legs: '#3c3a44', skin: '#d9a77f', hair: '#3b2a1e', metal: '#b9bcc4', bronze: '#c9973f',
+    wood: '#6b4a2b', leather: '#5a3d26', horse: '#7a4a2a', horseDark: '#3e2616', pony: '#bc9c6c', base: '#1f3f9e', baseRim: '#0f1a40',
+  },
+  cascadia: {
+    primary: '#ffc83c', primaryDark: '#b07818', secondary: '#f3e6c6', accent: '#1e5a34',
+    legs: '#5b4029', skin: '#e2b48c', hair: '#8a3c18', metal: '#8f8b84', bronze: '#a87b3a',
+    wood: '#6e4d2c', leather: '#6a4426', horse: '#5e3d24', horseDark: '#2a1c12', pony: '#c4a272', base: '#e8aa24', baseRim: '#14402a',
+  },
+  southland: {
+    primary: '#f5f0dc', primaryDark: '#cfc5a6', secondary: '#f2c230', accent: '#d9a20e',
+    legs: '#8a6a44', skin: '#c99064', hair: '#2e2018', metal: '#c4c2bc', bronze: '#c9973f',
+    wood: '#7a5634', leather: '#7a5230', horse: '#8a5a30', horseDark: '#3e2616', pony: '#c8aa7c', base: '#ece6cf', baseRim: '#7a6234',
+  },
+  basin: {
+    primary: '#24242a', primaryDark: '#141418', secondary: '#c9c6bb', accent: '#2aa39a',
+    legs: '#4a4038', skin: '#c8946c', hair: '#1c1612', metal: '#9a9ca2', bronze: '#b08a4a',
+    wood: '#5e4430', leather: '#4e3826', horse: '#6a4428', horseDark: '#2a1c12', pony: '#b89a6e', base: '#24242a', baseRim: '#2aa39a',
+  },
 };
-// Horses are bay or dark for both factions: seen from behind, pale horses read as men in pale trousers.
+// Horses are bay or dark for every faction: seen from behind, pale horses read as men in pale trousers.
 // The one exception is the Clan Riders' dun hill pony (`pony`). The Clans are seen from the front at the
 // default camera, where a light pony under a dark mane reads as "many small riders", and it keeps them
-// apart from the chief's guard, whose horses are hidden under saffron cloth.
+// apart from the chief's guard, whose horses are hidden under the faction cloth.
 
-const RIVER_BANNER = { field: '#2650c8', ink: '#f6f3ea', edge: 'rgba(10,14,30,.85)', shape: 'square' as const };
-const CLANS_BANNER = { field: '#f0b030', ink: '#5a1712', edge: 'rgba(40,20,8,.85)', shape: 'swallowtail' as const };
-const RIVER_UI = { main: '#2650c8', light: '#a9c0ff', dot: '#4f7dff' };
-const CLANS_UI = { main: '#d9951f', light: '#ffd98a', dot: '#ffbf3a' };
+// ---------- the sandbox look ----------
+// The sandbox figures paint shields in `primaryDark` and crests in `secondary`, and never use `accent`
+// except on the v1 roster units (#33). Shields stay in the lead color's lane (a lighter or deeper shade),
+// so an army keeps one color from the front; crests carry the trim.
+const SANDBOX_COMMON = { skin: '#dbad85', metal: '#a8a8ad', bronze: '#c7994d', wood: '#66452a', leather: '#6b5338', hair: '#52331a', horseDark: '#2e2119', pony: '#c8aa7c' };
+const SANDBOX_ROLES: Readonly<Record<FactionId, HexRoles>> = {
+  valley: { ...SANDBOX_COMMON, primary: '#2650c8', primaryDark: '#3d6be0', secondary: '#c8202a', accent: '#c8202a', legs: '#5c452e', horse: '#734d2e', base: '#1f3f9e', baseRim: '#0f1a40' },
+  cascadia: { ...SANDBOX_COMMON, primary: '#ffc83c', primaryDark: '#f2b634', secondary: '#1e5a34', accent: '#1e5a34', legs: '#664d2b', horse: '#4d3626', base: '#e8aa24', baseRim: '#14402a' },
+  southland: { ...SANDBOX_COMMON, primary: '#f5f0dc', primaryDark: '#d8cfb0', secondary: '#f2c230', accent: '#d9a20e', legs: '#7a5c3a', horse: '#734d2e', base: '#ece6cf', baseRim: '#7a6234' },
+  basin: { ...SANDBOX_COMMON, primary: '#24242a', primaryDark: '#3a3a44', secondary: '#2aa39a', accent: '#2aa39a', legs: '#4a4038', horse: '#4d3626', base: '#24242a', baseRim: '#2aa39a' },
+};
+
+// ---------- banners and HUD ----------
+// Faction is told by banner shape as well as color, so it survives color blindness: the Valley's square
+// cloth with a fringe, Cascadia's swallowtail. Southland and Basin borrow the pointed and swallowtail cuts
+// until the larger banners (#72) give every faction its own shape.
+type Banner = FactionPalette['banner'];
+const BANNER: Readonly<Record<FactionId, Banner>> = {
+  valley: { field: '#2650c8', ink: '#f6f3ea', trim: '#c8202a', edge: 'rgba(10,14,30,.85)', shape: 'square' },
+  cascadia: { field: '#ffc83c', ink: '#14402a', trim: '#1e5a34', edge: 'rgba(30,24,8,.85)', shape: 'swallowtail' },
+  southland: { field: '#f5f0dc', ink: '#d9a20e', trim: '#f2c230', edge: 'rgba(60,44,16,.85)', shape: 'plain' },
+  basin: { field: '#24242a', ink: '#3fc2b6', trim: '#2aa39a', edge: 'rgba(200,200,190,.7)', shape: 'swallowtail' },
+};
+/** HUD colors: bars and card headers (main), text on dark (light), minimap dots (dot). */
+const UI: Readonly<Record<FactionId, FactionPalette['ui']>> = {
+  valley: { main: '#2650c8', light: '#a9c0ff', dot: '#4f7dff' },
+  cascadia: { main: '#e0a820', light: '#ffe08a', dot: '#ffc83c' },
+  southland: { main: '#c9c0a2', light: '#fffaf0', dot: '#f5f0dc' },
+  basin: { main: '#24242a', light: '#7fd8cf', dot: '#18181c' },
+};
 
 /** Mix every role toward a target color by amount t, then scale by gain. Used to derive style variants. */
-function shift(r: Record<Role, string>, target: string, t: number, gain = 1, keep: readonly Role[] = []): Roles {
+function shift(r: HexRoles, target: string, t: number, gain = 1, keep: readonly Role[] = []): Roles {
   const tg = hex(target), out = {} as Roles;
   for (const [k, v] of Object.entries(r) as [Role, string][]) {
     const c = hex(v);
@@ -66,7 +115,7 @@ function shift(r: Record<Role, string>, target: string, t: number, gain = 1, kee
   return out;
 }
 /** Push saturation up around the color's own luminance. */
-function saturate(r: Record<Role, string>, amt: number, keep: readonly Role[] = []): Roles {
+function saturate(r: HexRoles, amt: number, keep: readonly Role[] = []): Roles {
   const out = {} as Roles;
   for (const [k, v] of Object.entries(r) as [Role, string][]) {
     const c = hex(v), l = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
@@ -75,21 +124,38 @@ function saturate(r: Record<Role, string>, amt: number, keep: readonly Role[] = 
   return out;
 }
 const NEUTRALS: readonly Role[] = ['skin', 'metal', 'secondary', 'horse', 'horseDark', 'pony'];
+const PAINTED_TINT = '#7a6a50';
 
-/** Flat colors with outlines: the identities as they are, a touch more saturated. */
-export const FLAT: readonly [FactionPalette, FactionPalette] = [
-  { name: 'River Republic', roles: saturate(RIVER, 0.12, NEUTRALS), banner: RIVER_BANNER, ui: RIVER_UI },
-  { name: 'Highland Clans', roles: saturate(CLANS, 0.12, NEUTRALS), banner: CLANS_BANNER, ui: CLANS_UI },
-];
+function palette(f: FactionId, style: StyleId): FactionPalette {
+  const name = ARMY_NAME[f] ?? FACTION_COLORS[f].name, banner = BANNER[f], ui = UI[f], id = IDENTITY[f];
+  switch (style) {
+    case 'sandbox': return { name, roles: roles(SANDBOX_ROLES[f]), banner: { ...banner, shape: f === 'valley' || f === 'cascadia' ? 'plain' : banner.shape }, ui };
+    // A, bold flat: the identities as they are, a touch more saturated.
+    case 'flat': return { name, roles: saturate(id, 0.12, NEUTRALS), banner, ui };
+    // B, painted low-poly: earthier and a little warm, like gouache. The banner field gets the same wash.
+    case 'painted': {
+      const r = shift(id, PAINTED_TINT, f === 'valley' ? 0.2 : 0.14, f === 'valley' ? 1.04 : 1.02);
+      return { name, roles: r, banner: { ...banner, field: toHex(r.primary) }, ui };
+    }
+    // C, tabletop miniatures: bright enamel on bases painted in the faction color.
+    case 'miniature': return { name, roles: saturate(id, 0.28, NEUTRALS), banner, ui };
+  }
+}
 
-/** Painted low-poly: earthier, a little warm, like gouache. */
-export const PAINTED: readonly [FactionPalette, FactionPalette] = [
-  { name: 'River Republic', roles: shift(RIVER, '#7a6a50', 0.2, 1.04), banner: { ...RIVER_BANNER, field: '#33549f' }, ui: RIVER_UI },
-  { name: 'Highland Clans', roles: shift(CLANS, '#7a6a50', 0.14, 1.02), banner: { ...CLANS_BANNER, field: '#dca23a' }, ui: CLANS_UI },
-];
+const STYLE_KEYS: readonly StyleId[] = ['sandbox', 'flat', 'painted', 'miniature'];
 
-/** Tabletop miniatures: bright enamel colors on faction-colored bases. */
-export const MINIATURE: readonly [FactionPalette, FactionPalette] = [
-  { name: 'River Republic', roles: saturate(RIVER, 0.3, NEUTRALS), banner: RIVER_BANNER, ui: RIVER_UI },
-  { name: 'Highland Clans', roles: saturate(CLANS, 0.28, NEUTRALS), banner: CLANS_BANNER, ui: CLANS_UI },
-];
+/** Every faction's palette in every style. Southland and Basin have no army yet. */
+export const FACTION_PALETTES: Readonly<Record<FactionId, Readonly<Record<StyleId, FactionPalette>>>> = Object.fromEntries(
+  FACTION_IDS.map(f => [f, Object.fromEntries(STYLE_KEYS.map(s => [s, palette(f, s)]))]),
+) as Record<FactionId, Record<StyleId, FactionPalette>>;
+
+const armies = (s: StyleId): readonly [FactionPalette, FactionPalette] => [FACTION_PALETTES[ARMY_FACTION[0]][s], FACTION_PALETTES[ARMY_FACTION[1]][s]];
+
+/** The sandbox look: the sandbox figures in the faction colors. The default style until Eric picks one. */
+export const SANDBOX = armies('sandbox');
+/** A: flat colors with outlines. */
+export const FLAT = armies('flat');
+/** B: painted low-poly. */
+export const PAINTED = armies('painted');
+/** C: tabletop miniatures. */
+export const MINIATURE = armies('miniature');
