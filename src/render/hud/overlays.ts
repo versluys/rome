@@ -4,6 +4,7 @@ import type { Side } from '../../shared/battle';
 import { $ } from '../dom';
 import type { BattleStateView } from '../sim-view';
 import { fmtTime, tickSeconds } from './hud';
+import { SIDE } from './faction-colors';
 
 export function showStart(): void { $('startOv').classList.remove('hide'); }
 export function hideStart(): void { $('startOv').classList.add('hide'); }
@@ -24,7 +25,7 @@ function table(S: BattleStateView, side: Side): string {
   const us = S.units.filter(u => u.side === side);
   const row = (n: string, a: number, b: number, c: number, d: number, e: number) => `<tr><td>${n}</td><td>${a}</td><td>${b}</td><td>${c}</td><td>${d}</td><td>${e}</td></tr>`;
   const sum = (k: 'start' | 'killed' | 'fled' | 'n' | 'kills') => us.reduce((a, u) => a + u[k], 0);
-  return `<h2 style="color:${side ? '#ffaa9e' : '#9db8ff'}">${SIM.ARMIES[side]!.name}</h2><table><thead><tr><th>Unit</th><th>Start</th><th>Killed</th><th>Fled</th><th>Left</th><th>Kills</th></tr></thead><tbody>`
+  return `<h2 style="color:${SIDE[side].light}">${SIM.ARMIES[side]!.name}</h2><table><thead><tr><th>Unit</th><th>Start</th><th>Killed</th><th>Fled</th><th>Left</th><th>Kills</th></tr></thead><tbody>`
     + us.map(u => row(u.name, u.start, u.killed, u.fled, u.n, u.kills)).join('')
     + `<tr class="tot"><td>Total</td><td>${sum('start')}</td><td>${sum('killed')}</td><td>${sum('fled')}</td><td>${sum('n')}</td><td>${sum('kills')}</td></tr></tbody></table>`;
 }
