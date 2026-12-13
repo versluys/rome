@@ -18,6 +18,7 @@ import { BattleCamera } from './camera/camera';
 import { Armies } from './soldiers/armies';
 import { Banners } from './soldiers/banners';
 import { Hud } from './hud/hud';
+import { applySideCss } from './hud/faction-colors';
 import { Minimap } from './hud/minimap';
 import { showEnd, showStart } from './hud/overlays';
 import { createActions } from './input/actions';
@@ -32,6 +33,7 @@ import { Session } from './session';
 import { lockOrdersDuringReplay, ReplayMode } from './replay-mode';
 
 export function startBattleView(): void {
+  applySideCss(); // faction colors from src/render/style/ for index.html and the battle log
   const H = SIM.H, active = SIM.active;
   const session = new Session();
   const state = () => session.S;

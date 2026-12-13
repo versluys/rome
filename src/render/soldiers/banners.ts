@@ -1,5 +1,6 @@
-// Unit banners: a pole and a billboard flag over each unit, in the side's color with the class icon,
-// gold-edged when selected and pale when routing. The flag is pickable and carries its unit.
+// Unit banners: a pole and a billboard flag over each unit, in the side's faction colors from
+// src/render/style/ (field, trim border, emblem ink) with the class icon, gold-edged when selected and
+// pale when routing. The flag is pickable and carries its unit.
 import type { Scene } from '@babylonjs/core/scene';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
@@ -10,6 +11,7 @@ import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { drawUnitIcon } from '../style';
 import { bannerHolder, type UnitView } from '../sim-view';
+import { SIDE } from '../hud/faction-colors';
 
 export interface Banner { readonly u: UnitView; readonly root: TransformNode; readonly flag: Mesh; readonly tex: DynamicTexture; readonly mat: StandardMaterial; key: string }
 /** What a pickable flag carries. */
@@ -69,11 +71,13 @@ export class Banners {
     const key = u.state + (isSel ? 's' : '') + rank;
     if (key === b.key) return; b.key = key;
     const ctx = b.tex.getContext() as Ctx; ctx.clearRect(0, 0, 128, 92);
-    const routing = u.state === 'routing';
-    ctx.fillStyle = routing ? '#ece6d4' : (u.side === 0 ? '#2d58c8' : '#b52e22');
-    ctx.beginPath(); ctx.moveTo(4, 4); ctx.lineTo(124, 4); ctx.lineTo(124, 70); ctx.lineTo(64, 88); ctx.lineTo(4, 70); ctx.closePath(); ctx.fill();
-    ctx.lineWidth = isSel ? 8 : 3; ctx.strokeStyle = isSel ? '#ffd970' : 'rgba(20,16,10,.8)'; ctx.stroke();
-    ctx.lineWidth = 6; ctx.strokeStyle = routing ? '#6b2a20' : '#f6efdc';
+    const routing = u.state === 'routing', pal = SIDE[u.side].palette.banner;
+    // Routing cloth is the same pale linen with dark ink for every side, as in Art's drawBanner().
+    const cloth = () => { ctx.beginPath(); ctx.moveTo(4, 4); ctx.lineTo(124, 4); ctx.lineTo(124, 70); ctx.lineTo(64, 88); ctx.lineTo(4, 70); ctx.closePath(); };
+    cloth(); ctx.fillStyle = routing ? '#ece6d4' : pal.field; ctx.fill();
+    ctx.save(); ctx.clip(); ctx.lineWidth = 8; ctx.strokeStyle = routing ? '#6b2a20' : pal.trim; ctx.stroke(); ctx.restore(); // trim border inside the edge
+    cloth(); ctx.lineWidth = isSel ? 8 : 3; ctx.strokeStyle = isSel ? '#ffd970' : pal.edge; ctx.stroke();
+    ctx.lineWidth = 6; ctx.strokeStyle = routing ? '#6b2a20' : pal.ink;
     if (rank === 'general') { ctx.fillStyle = ctx.strokeStyle; icon(ctx, 'cap', 64, 40, 18); ctx.fill(); }
     else if (rank === 'officer') { ctx.lineWidth = 5; icon(ctx, 'cap', 64, 42, 13); }
     else icon(ctx, rank === 'none' ? 'cav' : u.T.cls, 64, 40, 18);
