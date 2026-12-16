@@ -14,6 +14,13 @@ export interface SoldierView extends Soldier {
   /** True if the soldier left the field instead of dying. */ readonly fled: boolean;
   /** On a rider of the general's guard who took up the fallen general's banner: rank and name ("Captain Fremont"). Empty otherwise (#43). */
   readonly officer: string;
+  /**
+   * Seconds a foot soldier stays on the ground after a charging rider knocked him down, counting
+   * down to 0 (#87, PR #89). Above 0 he is down; a fresh knock-down sets it to 1.2 to 2.5 s.
+   */
+  readonly down: number;
+  /** Metres a rider still drives into the enemy formation after his charge strike (#87). Above 0 he is surging. */
+  readonly surge: number;
 }
 
 export interface UnitView extends Unit {
