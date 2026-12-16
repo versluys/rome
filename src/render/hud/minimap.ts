@@ -5,6 +5,7 @@ import { $, $canvas } from '../dom';
 import type { Selection } from '../selection';
 import { bannerHolder, type BattleStateView } from '../sim-view';
 import { HORSE_D, STAR_D } from './icons';
+import { MAP_SELECTED, SIDE } from './faction-colors';
 
 /** Half-width of the area the map shows, metres. */
 const ME = SIM.HALF + 20;
@@ -43,7 +44,7 @@ export class Minimap {
     for (const s of S.soldiers) {
       if (!s.alive) continue;
       const [px, py] = toMap(s.x, s.z, W);
-      g.fillStyle = this.sel.has(s.u) ? '#ffd970' : s.state === 'rout' ? (s.side ? '#ffc2b8' : '#c9d6ff') : (s.side ? '#ff4a35' : '#4f7dff');
+      g.fillStyle = this.sel.has(s.u) ? MAP_SELECTED : s.state === 'rout' ? SIDE[s.side].rout : SIDE[s.side].dot;
       g.fillRect(px - k / 2, py - k / 2, k, k);
     }
     if (this.foot) {
@@ -54,7 +55,7 @@ export class Minimap {
   }
 
   // Mounted units get an icon on the map so the general (star) and line cavalry (horse head) can be
-  // found at a glance: light fill in the side's tint, dark halo, gold when selected.
+  // found at a glance: light fill in the side's tint, dark halo, white when selected.
   // The star sits on whoever carries the general's banner (#43, #44): filled for the general, hollow
   // and smaller for an officer who took it up. While nobody holds it (the 3 s it lies on the ground,
   // or for good once nobody is left to take it) the guard shows as plain riders, a horse head.
@@ -68,7 +69,7 @@ export class Minimap {
       if ((cls !== 'cap' && cls !== 'cav') || !SIM.active(u) || u.n <= 0) continue;
       const holder = cls === 'cap' ? bannerHolder(u) : null, officer = holder?.rank === 'officer';
       const p = holder ? glyphs.cap : glyphs.cav, at = holder ? holder.soldier : null;
-      const [px, py] = toMap(at ? at.x : u.mx, at ? at.z : u.mz, W), col = this.sel.has(u) ? '#ffd970' : u.side ? '#ffd6ce' : '#dce6ff';
+      const [px, py] = toMap(at ? at.x : u.mx, at ? at.z : u.mz, W), col = this.sel.has(u) ? MAP_SELECTED : SIDE[u.side].light;
       const k = officer ? sc * 0.8 : sc;
       g.save(); g.translate(px, py); g.scale(k, k); g.translate(-16, -16);
       g.strokeStyle = 'rgba(20,16,10,.9)'; g.lineWidth = officer ? 7 : 6; g.stroke(p);

@@ -2,7 +2,7 @@
 // Usage: npx tsx src/render/style/preview/report.ts
 import { STYLES, STYLE_IDS } from '../styles';
 import { VISIONS, checkStyle, deltaE, grassColor, simulate } from '../colorblind';
-import { toHex } from '../palettes';
+import { FACTION_COLORS, FACTION_IDS, FACTION_PALETTES, toHex } from '../palettes';
 
 console.log('CIEDE2000 distance between faction signal colors and the grass. Under 10: easy to confuse. Over 20: clear.\n');
 console.log('| Style | Vision | River vs Clans | River vs grass | Clans vs grass |');
@@ -26,4 +26,23 @@ for (const id of STYLE_IDS) {
     const d = (a: typeof g, b: typeof g) => { const x = deltaE(simulate(a, v), simulate(b, v)); return x < 10 ? `**${x.toFixed(1)}**` : x.toFixed(1); };
     console.log(`| ${s.label} | ${v} | ${d(c.accent, g)} | ${d(c.accent, c.primary)} | ${d(c.pony, g)} | ${d(c.pony, c.primary)} |`);
   }
+}
+
+// All four factions (option A, #121): each lead color against every style's grass and against the others.
+// Grass cells show the default (sandbox) grass and, in brackets, the worst case over every style.
+const W: readonly (typeof VISIONS)[number][] = ['normal', 'deuteranopia', 'protanopia', 'tritanopia'];
+const pairs = FACTION_IDS.flatMap((a, i) => FACTION_IDS.slice(i + 1).map(b => [a, b] as const));
+const nm = (f: (typeof FACTION_IDS)[number]) => FACTION_COLORS[f].name;
+console.log('\nAll four factions, as each style draws them. Pairs are the worst case over every style. Under 20 in bold.\n');
+console.log('| Vision | ' + FACTION_IDS.map(f => `${nm(f)} vs grass`).join(' | ') + ' | ' + pairs.map(([a, b]) => `${nm(a)} vs ${nm(b)}`).join(' | ') + ' |');
+console.log('|---|' + FACTION_IDS.map(() => '---|').join('') + pairs.map(() => '---|').join(''));
+for (const v of W) {
+  const d = (a: Parameters<typeof simulate>[0], b: Parameters<typeof simulate>[0]) => deltaE(simulate(a, v), simulate(b, v));
+  const f = (x: number) => (x < 20 ? `**${x.toFixed(1)}**` : x.toFixed(1));
+  const grass = FACTION_IDS.map(id => {
+    const all = STYLE_IDS.map(s => d(FACTION_PALETTES[id][s].roles.primary, grassColor(STYLES[s])));
+    return `${f(all[0]!)} (${f(Math.min(...all))})`;
+  });
+  const pr = pairs.map(([a, b]) => f(Math.min(...STYLE_IDS.map(s => d(FACTION_PALETTES[a][s].roles.primary, FACTION_PALETTES[b][s].roles.primary)))));
+  console.log(`| ${v} | ${grass.join(' | ')} | ${pr.join(' | ')} |`);
 }

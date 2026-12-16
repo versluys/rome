@@ -20,11 +20,14 @@ export type Role =
   | 'base'         // tabletop base top (miniature style)
   | 'baseRim';     // tabletop base edge
 
+/** The four factions of the campaign map. Only Valley and Cascadia field armies so far (#104). */
+export type FactionId = 'valley' | 'cascadia' | 'southland' | 'basin';
+
 export interface FactionPalette {
   readonly name: string;
   readonly roles: Readonly<Record<Role, Rgb>>;
-  /** Banner field, ink (emblem and unit icon) and outline, as CSS colors. */
-  readonly banner: { readonly field: string; readonly ink: string; readonly edge: string; readonly shape: 'plain' | 'square' | 'swallowtail' };
+  /** Banner field, ink (emblem and unit icon), trim (border and foot band) and outline, as CSS colors. */
+  readonly banner: { readonly field: string; readonly ink: string; readonly trim: string; readonly edge: string; readonly shape: 'plain' | 'square' | 'swallowtail' };
   /** HUD colors for this faction: bars, card headers, minimap dots. */
   readonly ui: { readonly main: string; readonly light: string; readonly dot: string };
 }

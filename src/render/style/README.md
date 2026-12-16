@@ -5,13 +5,14 @@ Art agent's palettes, silhouettes and materials go here. Render code reads from 
 | File | What it holds |
 |---|---|
 | `types.ts` | Shared types: color roles, silhouette parts, style options. No Babylon. |
-| `palettes.ts` | Faction palettes for River Republic and Highland Clans, per style. |
+| `palettes.ts` | Faction palettes for all four factions (option A, #121), per style: Valley, Cascadia, Southland, Basin. The River Republic army wears the Valley palette, the Highland Clans army Cascadia's. `FACTION_PALETTES[faction][style]` has every faction; `STYLES[id].factions` has the two armies. |
 | `silhouettes.ts` | Soldier shapes as data, one per unit type: heavy infantry, warband, archers, skirmishers, line cavalry, captain's guard, and the v1 roster units River Marines (`rr_marine`), Torcbearers (`hc_torc`), Citizen Horse (`rr_horse`) and Clan Riders (`hc_riders`). The guards' roster keys `rr_legate` and `hc_hearth` draw the captain. |
 | `styles.ts` | The style options for Eric: sandbox (baseline), A bold flat, B painted low-poly, C tabletop miniatures. |
 | `build.ts` | `buildSoldierMesh()`: turns a silhouette and a style into one merged Babylon mesh with vertex colors and baked outlines, ready for thin instances. |
 | `scene.ts` | Terrain colors, sky, fog and lights for a style. |
-| `banner.ts` | Unit banners on a 2D canvas. Faction is told by shape (square with a fringe, or swallowtail) as well as color. |
+| `banner.ts` | Unit banners on a 2D canvas. Faction is told by shape (square with a fringe, or swallowtail) as well as color. Field, trim border and foot band, icon in the emblem ink. |
 | `colorblind.ts` | Color-vision simulation (Machado 2009) and CIEDE2000 color distance. |
+| `palettes.test.ts` | Unit test: every lead color at least 20 CIEDE2000 from the grass of every style and from each other, under normal vision, deuteranopia and protanopia. |
 | `index.ts` | The public surface. Render imports from here only. |
 | `preview/` | A standalone preview page and screenshot script. Not part of the game build. |
 | `hero/` | The art north star (issue #73): two high-detail soldiers modelled in code, with their own preview page. Not part of the game build. See below. |
@@ -50,7 +51,7 @@ and lights, and `drawBanner()` for unit banners. Unknown unit types fall back by
 ## Checking the look
 
 ```
-npx tsx src/render/style/preview/report.ts                 # color-vision distance table
+npx tsx src/render/style/preview/report.ts                 # color-vision distance tables, all four factions at the end
 npx tsx src/render/style/preview/capture.ts                # screenshots into assets/style-options/
 npx tsx src/render/style/preview/capture.ts /tmp/out flat  # one style, somewhere else
 npx tsx src/render/style/preview/capture.ts assets/v1-roster sandbox,flat,painted,miniature v1   # v1 roster (#33)
