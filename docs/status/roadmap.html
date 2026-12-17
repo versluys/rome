@@ -159,23 +159,28 @@ td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
 {
 const GH="https://github.com/versluys/rome/issues/";
 const S={
- asOf:"Dec 12, 2026, 9:00 am PT",
+ asOf:"Dec 16, 2026, evening PT",
  playtests:[
-  {t:"Chased cavalry charges instead of dying in a corner",pr:"117",issue:"94",
-   changed:["Cavalry chased by slower foot, with its own foot and archers gone, wheels and charges the chasers, pulls out, recovers away from the field edge, then charges again."],
-   watch:["Break every enemy foot and archer unit but leave their riders. Send your marines or a legion after the riders.","At about 40 m the riders should turn and charge, fight a few seconds, ride out and come back."],
-   note:"Citizen Horse now wins 40% against River Marines (was 0%); Clan Riders 15% (was 0%). Full battles unchanged: 99 of 100 seeds identical. The rest of the gap is in the numbers, asked of the Designer on #116. 153 tests pass.",
-   ask:"Does it read as cavalry fighting, not running? Should lone riders charge foot that chases them?"}
+  {t:"Charge impact: knocked-down men and dust",pr:"130",issue:"95",
+   changed:["When cavalry charges home, men it knocks over fall to the ground, then get up a second or two later.","Riders driving into a formation lean in and kick up dust, with a bigger puff where each man goes down."],
+   watch:["Open the preview with ?seed=7, press Watch AI vs AI, zoom in on the horses at about 1:04, 2:08 and 2:14.","In your own battle, charge Citizen Horse into the side or rear of a warband already fighting your infantry."],
+   note:"Render only; the battle itself is identical to main. Knocked-down men can be hidden under the horses in a crowded melee, and in a still frame they can look like corpses. 158 tests pass.",
+   ask:"Does a charge now look like it hits home? Can you tell the fallen from the dead?"},
+  {t:"Pace and morale: longer battles, a wavering stage before a rout",pr:"132",issue:"123",
+   changed:["Median battle 6:59, was 3:45 (100 seeded battles).","A losing unit wavers 12 to 20 s in a straight fight before it runs: it gives ground, its rear ranks loosen, its card says Wavering. Flank and rear charges still break units fast."],
+   watch:["Open the preview with ?seed=2, press Watch AI vs AI: the Bear Warband wavers at 3:07 and breaks at 3:22; Legion III wavers at 4:48.","In your own battle, watch your first wavering unit and try to save it."],
+   note:"Split 47/53 (± 10), inside target. Even heavy vs heavy now breaks after 206 s (was 73 s). In full battles the first unit to break was usually flanked, so it wavers about 7.5 s. Counters moved a lot; rebalancing waits for this and the QA fix in #133. The wavering stage has no field drawing yet (#131). 163 tests pass.",
+   ask:"Do 7-minute battles drag in the middle? Do you get enough warning before a unit breaks?"}
  ],
  queued:[
-  ["Skirmishers throw one volley, then withdraw to reset","106","Ready"],
-  ["Draw knocked-down men so a charge's impact shows","95","Ready, cavalry first"],
-  ["Pace and morale retune","123","After cavalry"],
+  ["Skirmishers throw one volley, then withdraw to reset","106","Ready, Eric confirmed Dec 15"],
+  ["Draw the wavering stage on the field","131","After #132"],
+  ["Matchup fights run to 600 s for the slower pace","133","Ready, before rebalancing"],
+  ["Rebalance the counters on the new pace","78","After #132 and #133"],
   ["Formations lose shape by discipline","70","Needs a discipline stat in the contract first"],
-  ["Build faction colors option A: blue, gold, white, black","121","Ready"],
   ["Faction names with fantasy and local lore","114","Next cycle"],
   ["Meshes for the new units and both guards","32","Partly built, paused"],
-  ["Larger, taller banners","72","Wait for the color decision on #104"]
+  ["Larger, taller banners","72","Ready, colors are in"]
  ],
  goal:"Done means: two armies built from Eric's approved roster (six units per faction, with line cavalry and a general with his guard) fight on 3D terrain in a desktop browser and on an iPhone, with morale, routs, losses and a victory screen. Balance sits near 50/50 within the margin of error, and Eric says the battle feels close to Rome: Total War 1.",
  done:[
@@ -219,25 +224,27 @@ const S={
   ["Eric's Sierra decisions in the roadmap; maritime in Phase 3","#105"],
   ["Desktop controls on Eric's mouse scheme, and the post-battle replay (Eric approved)","#88"],
   ["Guards vs Archers: no change needed; guards beat Archers on main (Eric dropped option A)","#40"],
-  ["Faction colors picked: option A, with a black Basin (Eric)","#113"]
+  ["Faction colors picked: option A, with a black Basin (Eric)","#113"],
+  ["Chased cavalry charges instead of dying in a corner (Eric approved)","#117"],
+  ["Faction colors option A drawn across the battle: soldiers, banners, minimap, HUD (Eric approved)","#129"]
  ],
  open:[
-  {t:"Draw knocked-down men so a charge's impact shows (cavalry first)",n:"95",o:"Render",a:"",g:"ne",s:"ready"},
-  {t:"Pace and morale: 6 to 8 minute battles, a wavering stage before a rout",n:"123",o:"Sim",a:"cavalry",g:"ne",s:"blocked"},
-  {t:"Cavalry AI backs into a corner when chased: PR #117 ready to play",n:"117",o:"Sim",a:"",g:"ne",s:"eric"},
-  {t:"Marines vs cavalry: numbers or chart cell",n:"116",o:"Designer",a:"#123",g:"ne",s:"blocked"},
+  {t:"Draw knocked-down men so a charge's impact shows: PR #130 ready to play",n:"95",o:"Render",a:"",g:"ne",s:"review"},
+  {t:"Pace and morale: 7 minute battles, a wavering stage before a rout: PR #132 ready to play",n:"123",o:"Sim",a:"",g:"ne",s:"review"},
+  {t:"Draw the wavering stage on the field",n:"131",o:"Render",a:"#132",g:"ne",s:"blocked"},
+  {t:"Matchup fights run to 600 s for the slower pace",n:"133",o:"QA",a:"",g:"ci",s:"ready"},
+  {t:"Marines vs cavalry: numbers or chart cell",n:"116",o:"Designer",a:"#132, #133",g:"ne",s:"blocked"},
+  {t:"Rebalance the counters on the new pace rules",n:"78",o:"Designer",a:"#132, #133",g:"ne",s:"blocked"},
+  {t:"Factions near 50/50: 47% to 53% (± 10) on the new pace",n:"13",o:"Designer",a:"#78",g:"ne",s:"blocked"},
+  {t:"Skirmishers: one volley, then withdraw",n:"106",o:"Sim",a:"",g:"ne",s:"ready"},
   {t:"Formations lose shape by discipline",n:"70",o:"Sim",a:"contract",g:"ne",s:"blocked"},
-  {t:"Build faction colors option A (blue Valley, gold Cascadia, white Southland, black Basin)",n:"121",o:"Art",a:"",g:"ne",s:"ready"},
   {t:"Meshes for the new units and both guards",n:"32",o:"Render",a:"",g:"ne",s:"ready"},
-  {t:"Rebalance the counters on the new pace rules (12 pairings off)",n:"78",o:"Designer",a:"#123",g:"ne",s:"blocked"},
-  {t:"Factions near 50/50: 49% to 51% (± 10) on main",n:"13",o:"Designer",a:"#78",g:"ne",s:"blocked"},
-  {t:"Larger, taller banners",n:"72",o:"Art",a:"#121",g:"ne",s:"blocked"},
-  {t:"Skirmishers: one volley, then withdraw (confirm first)",n:"106",o:"Sim",a:"",g:"ne",s:"eric"},
+  {t:"Larger, taller banners",n:"72",o:"Art",a:"",g:"ne",s:"ready"},
   {t:"Your sign-off: one full battle on production, desktop and iPhone",n:"",o:"Eric",a:"all above",g:"ne",s:"eric"}
  ],
  eric:[
-  "Play PR <a href=\""+GH+"117\">#117</a>: chased cavalry should charge, not die in a corner",
-  "Confirm skirmishers throw one volley, then withdraw (<a href=\""+GH+"106\">#106</a>)",
+  "Play PR <a href=\""+GH+"130\">#130</a>: cavalry charges knock men down",
+  "Play PR <a href=\""+GH+"132\">#132</a>: longer battles and a wavering stage before a rout",
   "North star soldiers: what to keep and change, on <a href=\""+GH+"73\">#73</a>"
  ],
  phases:[
