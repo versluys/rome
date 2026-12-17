@@ -115,8 +115,12 @@ describe('scripted charges', () => {
 
   it('cavalry left standing in a melee does worse than the same cavalry kept fresh', () => {
     // Same fight twice: cavalry ordered into the side of a locked unit and left there. In the
-    // control run its melee clock is held at zero, so it never bogs down.
+    // control run its melee clock is held at zero, so it never bogs down. Both units' morale is held
+    // up so the test measures the fight itself, not who breaks first (#123: with the slower melee
+    // and the wavering stage, who breaks first within the window decided this test by chance).
+    // Counted from the moment the bogged riders reach the full penalty, for 30 s.
     const res = { bog: { kills: 0, lost: 0 }, fresh: { kills: 0, lost: 0 } };
+    const from = CAV_BOG_GRACE + 10;
     for (const seed of SEEDS) {
       for (const mode of ['bog', 'fresh'] as const) {
         setup(seed, [{ t: 'heavy', n: 'A', x: 0, z: -20 }, { t: 't_horse', n: 'C', x: 90, z: 0 }], [{ t: 'heavy', n: 'B', x: 0, z: 20 }]);
@@ -127,12 +131,14 @@ describe('scripted charges', () => {
         run(90, (t) => {
           const c = I('C');
           if (mode === 'fresh') c.meleeT = 0;
-          if (t0 < 0 && c.engaged) { t0 = t; k0 = c.kills; l0 = c.killed; }
-          if (t0 >= 0 && Math.abs(t - t0 - 30) < SIM.DT / 2) { res[mode].kills += c.kills - k0; res[mode].lost += c.killed - l0; }
+          c.rallyBonus = 50; I('B').rallyBonus = 50;
+          if (t0 < 0 && c.engaged) t0 = t;
+          if (t0 >= 0 && Math.abs(t - t0 - from) < SIM.DT / 2) { k0 = c.kills; l0 = c.killed; }
+          if (t0 >= 0 && Math.abs(t - t0 - from - 30) < SIM.DT / 2) { res[mode].kills += c.kills - k0; res[mode].lost += c.killed - l0; }
         });
       }
     }
-    console.log(`30 s of static melee: bogged kills ${res.bog.kills} lost ${res.bog.lost}; fresh kills ${res.fresh.kills} lost ${res.fresh.lost}`);
+    console.log(`30 s of static melee after ${from} s: bogged kills ${res.bog.kills} lost ${res.bog.lost}; fresh kills ${res.fresh.kills} lost ${res.fresh.lost}`);
     expect(res.bog.kills - res.bog.lost).toBeLessThan(res.fresh.kills - res.fresh.lost);
   });
 
@@ -202,9 +208,30 @@ describe('cavalry battle AI', () => {
         } else if (SIM.S.winner === 0) aloneWins++;
       }
     }
-    console.log(`charge cycles: ${cycled}/${SEEDS.length}, broken by the first charge ${brokeByCharge}; wins with cavalry ${sideWins}, without ${aloneWins}`);
+    // How many battles show the cycle depends on how often the first charge breaks the unit, which
+    // #123 moved (flank pressure, the wavering stage); in one tuning it broke the unit every time. So
+    // the cycle is also checked on its own: the same battles with B's morale held up, so no charge
+    // can break it and the riders must pull out and come again.
+    let steadfastCycles = 0;
+    for (const seed of SEEDS) {
+      setup(seed, [{ t: 'heavy', n: 'A', x: 0, z: -30 }, { t: 't_horse', n: 'C', x: -80, z: -60 }], [{ t: 'heavy', n: 'B', x: 0, z: 30 }]);
+      SIM.setAI(0, true);
+      SIM.setAI(1, true);
+      let chargesLanded = 0, pullOuts = 0, wasCharged = false, wasEngaged = false;
+      run(150, () => {
+        I('B').rallyBonus = 50;
+        const c = I('C');
+        if (c.charged && !wasCharged && c.order.kind === 'attack') chargesLanded++;
+        if (wasEngaged && c.order.kind === 'move' && c.order.auto) { pullOuts++; wasEngaged = false; }
+        else wasEngaged = c.engaged;
+        wasCharged = c.charged;
+      });
+      if (chargesLanded >= 2 && pullOuts >= 1) steadfastCycles++;
+    }
+    console.log(`charge cycles: ${cycled}/${SEEDS.length}, broken by the first charge ${brokeByCharge}; wins with cavalry ${sideWins}, without ${aloneWins}; `
+      + `cycles against a unit that cannot break ${steadfastCycles}/${SEEDS.length}`);
     expect(cycled + brokeByCharge, 'battles where the cavalry charged, pulled out and charged again, or broke the unit with one charge').toBe(SEEDS.length);
-    expect(cycled, 'at least one battle shows the full charge, pull out, charge cycle').toBeGreaterThanOrEqual(1);
+    expect(cycled + steadfastCycles, 'battles that show the full charge, pull out, charge cycle').toBeGreaterThanOrEqual(3);
     expect(sideWins).toBeGreaterThanOrEqual(5);
     expect(sideWins).toBeGreaterThan(aloneWins);
   });

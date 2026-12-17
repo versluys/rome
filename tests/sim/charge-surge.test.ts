@@ -45,7 +45,7 @@ function run(seconds: number, each?: (t: number) => void) {
 }
 
 type Case = 'side-fresh' | 'side-locked' | 'rear-locked' | 'front-fresh' | 'front-guard';
-interface Result { kills: number; lost: number; broke: '' | 'foot' | 'cav'; inside: number; downed: number }
+interface Result { kills: number; lost: number; broke: '' | 'foot' | 'cav'; quick: boolean; inside: number; downed: number }
 
 /** Riders inside the footprint of unit b's formation (its files and ranks, less 1 m at each edge). */
 function ridersInside(c: Inner, b: Inner): number {
@@ -68,7 +68,8 @@ function ridersInside(c: Inner, b: Inner): number {
 /**
  * Cavalry C charges Heavy Infantry B (facing south, AI off, so nobody pulls out). In the locked cases
  * B has been fighting heavy infantry A to its front for 12 s first. Kills and losses count the first
- * 10 s after C makes contact; `broke` is whichever of B and C routs first within 120 s.
+ * 10 s after C makes contact; `broke` is whichever of B and C routs first within 180 s (120 s before
+ * #123 slowed the frontal melee), and `quick` is true if B routed within 30 s.
  */
 function stage(seed: number, cav: string, how: Case): Result {
   const locked = how.endsWith('locked');
@@ -81,9 +82,9 @@ function stage(seed: number, cav: string, how: Case): Result {
   if (locked) { SIM.orderAttack([byName('A')], byName('B')); SIM.orderAttack([byName('B')], byName('A')); run(12); }
   SIM.orderAttack([byName('C')], byName('B'));
   const C = inner(byName('C')), B = inner(byName('B'));
-  const r: Result = { kills: 0, lost: 0, broke: '', inside: 0, downed: 0 };
+  const r: Result = { kills: 0, lost: 0, broke: '', quick: false, inside: 0, downed: 0 };
   let t0 = -1, k0 = 0, l0 = 0;
-  run(150, (t) => {
+  run(200, (t) => {
     if (t0 < 0 && C.engaged) { t0 = t; k0 = C.kills; l0 = C.killed; }
     if (t0 < 0) return;
     if (t - t0 <= 10) { r.kills = C.kills - k0; r.lost = C.killed - l0; }
@@ -91,7 +92,8 @@ function stage(seed: number, cav: string, how: Case): Result {
       r.inside = Math.max(r.inside, ridersInside(C, B));
       r.downed = Math.max(r.downed, B.soldiers.filter((s) => s.alive && s.down > 0).length);
     }
-    if (!r.broke && t - t0 <= 120) r.broke = C.state === 'routing' ? 'cav' : B.state === 'routing' ? 'foot' : '';
+    if (!r.broke && t - t0 <= 180) r.broke = C.state === 'routing' ? 'cav' : B.state === 'routing' ? 'foot' : '';
+    if (t - t0 <= 30 && B.state === 'routing') r.quick = true;
   });
   return r;
 }
@@ -108,7 +110,7 @@ function get(cav: string, how: Case): Result[] {
     const n = (b: string) => rs.filter((x) => x.broke === b).length;
     console.log(`${k.padEnd(22)} first 10 s: foot killed ${mean(rs.map((x) => x.kills)).toFixed(1)}, riders lost ${mean(rs.map((x) => x.lost)).toFixed(1)}`
       + ` | riders inside the formation ${mean(rs.map((x) => x.inside)).toFixed(1)}, men down at once ${mean(rs.map((x) => x.downed)).toFixed(1)}`
-      + ` | broke: foot ${n('foot')}, cav ${n('cav')} of ${rs.length}`);
+      + ` | broke: foot ${n('foot')} (${rs.filter((x) => x.quick).length} within 30 s), cav ${n('cav')} of ${rs.length}`);
   }
   return results.get(k)!;
 }
@@ -126,11 +128,16 @@ describe.each(CAVS)('%s charging heavy infantry', (cav) => {
     expect(kills(rs)).toBeGreaterThan(2 * lost(rs));
     expect(broke(rs, 'foot'), 'the locked unit breaks').toBeGreaterThanOrEqual(5);
     expect(broke(rs, 'cav'), 'the riders break first').toBeLessThanOrEqual(1);
+    // #123: before it, every locked unit broke within 25 s. Now it wavers first (10 to 19 s), and the
+    // charge breaks 2 of 6 (Citizen Horse) and 5 of 6 (Clan Riders) within 30 s; the rest steady just
+    // above the Wavering line and give way later to the riders left in their flank
+    expect(rs.filter((x) => x.quick).length, 'the locked unit breaks within 30 s of the charge').toBeGreaterThanOrEqual(2);
   });
   it('wins overwhelmingly when it charges the rear of a unit locked in melee', () => {
     const rs = get(cav, 'rear-locked');
     expect(kills(rs)).toBeGreaterThan(3 * lost(rs));
     expect(broke(rs, 'foot')).toBe(SEEDS.length);
+    expect(rs.filter((x) => x.quick).length, 'the locked unit breaks within 30 s of the charge').toBe(SEEDS.length);
   });
   it('still loses a frontal charge into formed heavy infantry, braced or not (counters.json)', () => {
     const front = get(cav, 'front-fresh'), guard = get(cav, 'front-guard');

@@ -22,17 +22,18 @@ Owned by the Sim agent. Describes intended behavior; update it in the same PR as
 
 The table above is the sandbox set. The v1 roster in `src/data/units.ts` (#31, #76) adds River Marines, Torcbearers, the two generals' guards (Legate's Horse, Chief's Hearth Riders, class `cap`) and two line cavalry units (class `cav`): Citizen Horse and Clan Riders.
 
-## Morale: hold, then collapse (issue #4)
+## Morale: hold, waver, then collapse (issues #4, #123)
 
-As in RTW, a good unit holds for most of a fight and then breaks suddenly, and a rout spreads to friends who are already shaken. Eric's anchor (issue #4): a veteran infantry unit in an even melee holds for about a minute before it breaks.
+As in RTW, a good unit holds for most of a fight, wavers where the player can see it, and then breaks all at once, and a rout spreads to friends who are already shaken. Eric's anchors: on #4 a veteran infantry unit in an even melee held for about a minute. On #123 (Dec 12), after playing: units broke too soon, battles ended too fast and the collapse came with too little warning. He asked for battles of 6 to 8 minutes, units that take more losses or more time before they break, and a visible wavering stage before a rout, long enough to react, with the sudden break itself kept.
 
 **The situation.** Every 0.5 s a unit's situation is worked out from its base morale plus rally and formation bonuses, then:
 
 | Term | Points | Notes |
 |---|---|---|
-| Casualties | minus 47 x (share lost)², at most 14 | `casualtyPenalty`. 10% lost costs 0.5, 30% costs 4.2, 45% costs 9.5. Before #4 it was 11 x share lost, a straight line, so units fought on to 70 to 95% losses |
+| Casualties | minus 30 x (share lost)², at most 14 | `casualtyPenalty`, `CAS_K`. 10% lost costs 0.3, 30% costs 2.7, 55% costs 9.1. It was 47 from #4 to #123 (45% cost 9.5). Before #4 it was 11 x share lost, a straight line, so units fought on to 70 to 95% losses |
 | Recent losses | minus 0.15 per recent loss, at most 5 | Recent losses fade over about 7 s |
-| Missile fire, flank and rear attacks | at most 3 and 4 | As before |
+| Missile fire | at most 3 | As before |
+| Flank and rear attacks | minus 0.2 per point of flank pressure, at most 8 for foot and 4 for riders | `FLANK_CAP` (#123; it was 4 for everyone). Only pressure above 20 reaches the new part, which a charge into a side or rear produces (25 to 80) and a lapped line end (about 5 to 15) does not. Without it, a unit locked in melee and charged in the side sat at morale 3 to 4, just above the Wavering line, for minutes with the riders in its flank. Riders keep 4 so the cavalry rules of #87 and #94 are untouched |
 | Missile troops caught by melee troops | minus 2 | `MIS_MELEE`, new in #4. Archers and skirmishers fighting foot or riders that are not missile troops; they are not drilled to fight hand to hand. Without it, test cavalry won only 3 of 6 against archers once morale broke units at about half losses |
 | Killing faster than dying | plus 1.5 | |
 | Captain within 70 m | plus 2 | After his death, an officer holding the banner within 45 m: plus 1 (#43) |
@@ -41,30 +42,50 @@ As in RTW, a good unit holds for most of a fight and then breaks suddenly, and a
 | Last unit on the field | minus 6 | Off in QA matchup mode |
 | Army strength ratio | minus 4 below 0.3, minus 2 below 0.55, plus 1.5 above 2 | |
 
-**The collapse** (`collapseStep`). While the situation is below the Wavering line (2.5), the unit's shake grows every check by 0.2 to 0.5 (a seeded roll), times (1 + friends routing within 60 m, counted up to 2). Its morale is the situation minus the shake. So once a unit crosses the line it drops through Wavering to Routing in about 2 to 4 s, about twice as fast with a friend routing beside it. If the situation climbs back to 4 or more (a captain rides up, the enemy breaks), the shake fades by 0.5 a check; between 2.5 and 4 it holds.
+**The shake** (`collapseStep`). While the situation is below the Wavering line (2.5), the unit's shake grows every check by 0.06 to 0.14 (`SHAKE_BASE`, `SHAKE_RND`, a seeded roll), times (1 + 4 x friends routing within 60 m, counted up to 2, `SHAKE_ROUT`). Its morale is the situation minus the shake. Alone, the shake takes about 12 s to cost 2.5 points; beside a rout, 2 to 3 s. If the situation climbs back to 4 or more (a captain rides up, the enemy breaks), the shake fades by 0.5 a check; between 2.5 and 4 it holds. Before #123 it grew by 0.2 to 0.5 a check, times (1 + friends routing), so a unit went from Wavering to Routing in about 2.7 s.
 
-**Chain rout.** When a unit routs, every friendly unit within 60 m whose morale is already below 5 takes 1.5 shake at once (`ROUT_JOLT`). A Steady neighbour shrugs the rout off; a shaken one is pushed into the collapse. With the 1.5 per routing friend above and the faster collapse, a shaken unit beside a rout breaks within a few seconds.
+**The wavering stage** (#123, `breaksNow`, `WAVER_MIN`, `WAVER_RND`). The stage is what the player sees between "holding" and "gone".
 
-- At 0 or below a ready unit routs. Labels: Wavering under 2.5, Eager over 9, Steady in between.
-- A routing unit may rally after 10 s if no enemy is within 60 m (12% chance per check, at most 2 rallies). Rallying clears the shake.
+- A unit starts to waver when its morale falls below 2.5. It stays Wavering (its label, `mlabel`) until its morale climbs back to 3.5 (`WAVER_OUT`), so the label does not flicker.
+- The stage is a countdown of 12 s plus up to 8 s more (a seeded roll when it starts). A unit still Wavering when its countdown runs out routs, whatever its morale.
+- Until then it does not rout at 0: it fights on, gives ground (Giving ground, below) and its rear ranks edge back.
+- Two things cut the stage short. A friend routing within 60 m breaks it as soon as its morale is at 0 or below (the chain rout, below). Morale at or below minus 6 (`WAVER_FLOOR`) breaks it at once, Wavering or not: heavy losses on top of a charge into its flank or rear, or the general's death (minus 6) on a unit already shaken.
+- Before #123 every unit routed the moment its morale reached 0.
+- Charged in the flank or rear, the countdown runs faster (`waverPace`, `WAVER_FLANK_FREE`, `WAVER_FLANK_K`): it advances by 1 + (flank pressure - 30) / 15 seconds per second, counting only pressure above 30. A line whose end files are lapped carries about 5 to 15 and keeps the full stage; a cavalry charge into the side of a locked unit (25 to 35) barely shortens it; a charge into its rear (40 to 80) runs it out 2 to 4 times as fast. Starting the speed-up at 20 instead (tried, 100 battles) cut the median stage before the first infantry rout of each side from 7.5 s to 4.3 s and the battle median from 6:59 to 6:35, because the unit that breaks first in a full battle is usually the one the enemy cavalry or general has hit (median flank pressure 41 when it breaks).
+- The rear ranks of a wavering foot unit edge back: each rank behind the first stands 0.4 m further back per rank than its usual place (`waverDrift`, `WAVER_DRIFT`), growing over the first 4 s, so the formation visibly loosens from the back while its front rank holds. Riders do not.
+- A unit lifted clear of the line during the stage (its morale back to 3.5: the general rides up, a reserve hits the enemy, it is pulled out) stops wavering; its countdown starts again from the beginning if it wavers later. In 100 AI battles about 1.7 units a battle waver and recover, and 15% of the infantry units that rout had wavered more than once.
+- What the player sees during the stage: the unit card and the morale label read Wavering, the battle log says "<unit> is wavering", the unit gives ground at up to 0.4 m/s if it is losing its fight, and its rear ranks edge back. A stronger visual cue on the field is Render's (see What Render can draw).
+
+**Chain rout.** When a unit routs, every friendly unit within 60 m whose morale is already below 5 takes 1.5 shake at once (`ROUT_JOLT`). A Steady neighbour shrugs the rout off; a shaken one is pushed into the collapse, and with the 1.5 per routing friend above and a lost steady neighbour that drop is usually a shock, so it breaks within a few seconds. The line holds, then goes.
+
+- Labels: Wavering during the stage, Eager over 9, Steady otherwise.
+- A routing unit may rally after 10 s if no enemy is within 60 m (12% chance per check, at most 2 rallies). Rallying clears the shake and the stage.
+
+**The pace of melee** (#123, `MELEE_PACE`, `meleePace`). Every melee strike kills with 0.45 times the chance it had before, except riders' charge strikes, riders' strikes into the side or rear of a unit (more than about 80 degrees off its facing), riders fighting riders, the braced front's strike back at riders it meets, and trampling, which keep their old chance. So a fight between lines grinds for minutes, foot lapping a line end included, while the cavalry and the general hitting a flank or rear do as much damage as before #123, and a cavalry fight is as quick as before. Foot fighting riders head-on, either way round, is slowed.
+
+Measured before choosing it:
+- With no exception for riders, a side charge on a locked unit broke it within 30 s in 1 of 6 runs and the general's guard no longer won its rear charge.
+- With every strike into a side or rear exempt (foot too), slowing the pace further stopped making battles longer (6:08 at 0.45, 6:01 at 0.4), because foot lapping the line ends then decided them.
+- Without the rider against rider exception, heavy cavalry beat light cavalry head-on in 4 of 6 runs (one ended with both routed) and the fights took 85 to 150 s, against 5 of 6 in about 40 s before #123. With it: 5 of 6 in 43 to 70 s.
 
 Measured in `tests/sim/morale.test.ts` and in the QA reports:
 
-| Measure | Before #4 | After |
-|---|---|---|
-| Even heavy against heavy, contact to rout (median, 30 seeds) | 160 s | 73 s |
-| Same, share of the losing unit killed at the rout | 95% | 48% |
-| Same, first Wavering to Routing (mean) | 30 s | 2.7 s |
-| Same, share of the fight both units are Steady or better (10 seeds) | | 97% |
-| Full battles, infantry first melee to rout (median of two 12-seed runs) | 187 s | 70 and 83 s |
-| Full battles, share of an infantry unit killed when it routs | 72% | 39% |
-| Full battles, time an infantry unit is Wavering before it routs (mean) | 11 s | 2 s |
-| AI battle length, median of 100 (QA balance report) | 7:34 | 4:04 |
-| Shaken unit (morale about 4) beside a unit that routs: breaks within 6 s | | 5 of 5 (0 of 5 with no rout, 0 of 5 if it was Steady) |
+| Measure | Before #4 | #4 to #123 | After #123 |
+|---|---|---|---|
+| Even heavy against heavy, contact to rout (median, 30 seeds) | 160 s | 73 s | 206 s (174 to 248) |
+| Same, share of the losing unit killed at the rout | 95% | 48% | 63% |
+| Same, last Wavering to Routing (median) | 30 s (mean) | 2.7 s | 15.5 s (12.8 to 20.8) |
+| Same, share of the fight both units are Steady or better (10 seeds) | | 97% | 93% |
+| Full battles, infantry first melee to rout (median, 100 battles) | 187 s | 75 s | 172 s |
+| Full battles, share of an infantry unit killed when it routs | 72% | 36 to 39% | 43% |
+| Full battles, time an infantry unit is Wavering before it routs | 11 s (mean) | 1.1 s median, 1.8 s mean | 8.0 s median, 8.6 s mean |
+| Same, the first infantry unit of each side to rout (median) | | | 7.5 s (a quarter under 3.2 s) |
+| AI battle length, median of 100 (QA balance report) | 7:34 | 4:04, then 3:45 | 6:59 (3:12 to 11:40; 10% of battles under 4:49, 10% over 9:44) |
+| Shaken unit (morale about 4) beside a unit that routs: breaks within 6 s | | 5 of 5 (0 of 5 with no rout, 0 of 5 if it was Steady) | the same |
 
-In a full battle infantry holds a little longer than in a lone fight, because friends and the captain support it.
+In a full battle the 580 infantry routs of 100 battles break three ways: 322 when the stage runs out (median 12.8 s of wavering), 180 in a chain beside a friend that routs (median 0.5 s: the line holds, then goes) and 78 at the morale floor (median 9.1 s). In the lone even melee every losing unit wavered at least 12.8 s before it routed (10 seeds, `tests/sim/morale.test.ts`).
 
-Why 47: at CAS_K 50 the lone hold was 66 s but the AI battle median fell to 3:58, under the 4 minute floor issue #4 sets. 47 gives 73 s and 4:04. Battle length follows the hold time closely: when an infantry unit routs in a full battle, casualties account for about 10 of its lost morale points and every other term for about 1 or less, so battles are now mostly one wave of melee about a minute long.
+Why 30 and 0.45 (#123): the casualty curve sets how much of a unit is gone when it breaks, the pace sets how long that takes. Tried on the way (an earlier form of the stage, 100 battles unless noted): CAS_K 40 with the pace at 0.65 gave an even heavy melee of 128 s and battles of 5:09 (30 battles); CAS_K 27 to 30 with the pace between 0.55 and 0.7 gave 147 to 171 s and battles of 6:02 to 6:50, with the split between 38% and 49% for the River Republic. CAS_K 30 and the pace at 0.45, with the rider exceptions above, give an even heavy melee of a little over three minutes, a wavering stage of 12 to 20 s and a battle median of about 7 minutes. Before #123 (CAS_K 47): battle length followed the hold time closely, casualties accounted for about 10 of a routing unit's lost morale points and every other term for about 1 or less, so battles were mostly one wave of melee about a minute long.
 
 ## Giving ground (issue #4)
 
@@ -186,9 +207,9 @@ In the first 5 s of a rear charge on a locked unit about 11 riders are inside it
 
 Riders left in a static melee in the side of a fresh Heavy Infantry unit still lose it: from 10 to 30 s after contact Citizen Horse kills 2.4 and loses 9.8, and breaks 20 to 49 s in (67 to 108 s before #87, when fewer riders were in the fight). Switching off bogging down entirely still leaves it at 7 killed to 10.6 lost over those 20 s: Heavy Infantry (attack 10, defence 16 with its shield) outfights Citizen Horse (attack 9, defence 12) man for man, as the counter chart intends. The cavalry AI pulls out and charges again; with it on, Citizen Horse breaks a fresh unit that leaves its flank open in 8 of 8 runs (0 of 8 before).
 
-In `tests/sim/cavalry.test.ts` (test cavalry modelled on Citizen Horse, 40 riders, 6 seeds), in the first 5 s after contact the riders kill 25 men charging the rear of a locked heavy infantry unit and lose 0.7 (7.5 killed before #87), kill 5 and lose 5 charging a fresh one from the front (2.5 and 4.5 before), and kill 2 and lose 6.8 charging the front of a phalanx (0.8 and 6.5 before).
+In `tests/sim/cavalry.test.ts` (test cavalry modelled on Citizen Horse, 40 riders, 6 seeds), in the first 5 s after contact the riders kill 25 men charging the rear of a locked heavy infantry unit and lose 0.7 (7.5 killed before #87), kill 5 and lose 5 charging a fresh one from the front (2.5 and 4.5 before), and kill 2 and lose 6.8 charging the front of a phalanx (0.8 and 6.5 before). Since #123 (foot strikes back at the slower pace, the charge strikes do not): 23.3 killed and 1.5 lost in the rear charge, 4.8 and 1.7 into a fresh front, 2.2 and 3.8 into a phalanx.
 
-**Bogging down.** Line cavalry tires in a static melee. After 4 s of melee (`CAV_BOG_GRACE`) it loses attack and defence, growing evenly to -4 attack and -3 defence 10 s later (`cavBogPenalty`). Out of melee the clock runs down twice as fast as it ran up. In the test, cavalry left 30 s in the side of a locked unit kills 18 and loses 25; the same cavalry kept fresh kills 32 and loses 29. (Numbers since #87.)
+**Bogging down.** Line cavalry tires in a static melee. After 4 s of melee (`CAV_BOG_GRACE`) it loses attack and defence, growing evenly to -4 attack and -3 defence 10 s later (`cavBogPenalty`). Out of melee the clock runs down twice as fast as it ran up. In the test, cavalry left 30 s in the side of a locked unit kills 18 and loses 25; the same cavalry kept fresh kills 32 and loses 29. (Numbers since #87.) Since #123 the test holds both units' morale up and counts the 30 s from the moment the riders reach the full penalty (14 s after contact), because with the slower melee who broke first decided it: bogged kills 22 and loses 35, fresh kills 38 and loses 27.
 
 **Pursuit.** Line cavalry sent after a routing unit chases it for up to 15 s (infantry 6 s), its riders cut down any fleeing man within 25 m even if they have not fought for 7 s, ride at the fleeing man's pace instead of trailing out of reach, and strike fleeing men with 3 times the usual hit chance.
 
@@ -205,7 +226,7 @@ If the cavalry is the only kind of unit we have left (alone: no foot or missile 
 
 The infantry AI scores an unengaged enemy cavalry unit as 2.5 times further away than it is, and drops a chase after riders who are not fighting and are more than 40 m off: foot cannot catch horse. An army counts as engaged (the AI's `engage` flag) when cavalry as well as infantry gets within 75 m of the enemy. The `applyPreset` formations put line cavalry on the wings of the infantry line, alternating right and left.
 
-In the test battles (heavy infantry plus cavalry against heavy infantry, both sides AI, 6 seeds), the cavalry never launched a charge at the front of formed foot that was not engaged and launched every charge at a locked unit from its side or rear. Since #87 its first charge breaks the locked unit outright in 3 of 6 battles; in the other 3 it charged, pulled out and charged again. Its side won 6 of 6 against 2 of 6 without it.
+In the test battles (heavy infantry plus cavalry against heavy infantry, both sides AI, 6 seeds), the cavalry never launched a charge at the front of formed foot that was not engaged and launched every charge at a locked unit from its side or rear. Since #87 its first charge breaks the locked unit outright in 3 of 6 battles; in the other 3 it charged, pulled out and charged again. Its side won 6 of 6 against 2 of 6 without it. Since #123: the first charge breaks the locked unit in 5 of 6 (the foot unit fights longer, so the cavalry arrives while it is still locked), the cycle shows in the sixth, and against the same unit with its morale held up so it cannot break the riders charge, pull out and charge again in 6 of 6. Its side wins 6 of 6 against 4 of 6 without it.
 
 **Chased cavalry (#94).** One on one against a single formed foot unit (the QA matchup arena), rule 4 used to fire every second while the foot chased the riders, so they rode straight away until they were pinned in a corner of the field, where the pull-out point was clamped onto their own position, and died there in a frontal melee at the halt. The "alone" fallback never started, because its 30 s wait only counted in step 5. River Marines beat both line cavalry units 20 of 20 in both directions. Now:
 
@@ -278,7 +299,7 @@ The 45 m aura covers the unit he rides behind and not much more; the general's 7
 
 **How Render reads it.** An officer holds the banner when `S.capDead[side]` is true, the guard unit `S.captain[side]` has state `ready` and its `capSoldier` is alive. The general holds it when `S.capDead[side]` is false under the same conditions. Otherwise nobody does. No contract field was added.
 
-Measured in `tests/sim/succession.test.ts` (scripted, AI off; the tests kill riders through the sim's own kill path): the death event, a 3 s gap with no holder, the hand-off to the nearest rider, the guard's name and verb before and after the death (#97), one shock only, no hand-off when the guard is gone, the officer's aura (a unit about 36 m from him is inspired and loses exactly 1 morale when he falls; one about 54 m away is not inspired, though the general, 52 m from it, inspired it), and his rally (a routing unit about 46 m away rallies with bonus 4, one about 69 m away stays routing, cooldown 80 s; the general rallies both with bonus 6, cooldown 50 s). In 12 default AI battles the general fell in 4, late in each (135 to 153 s), and the banner passed every time.
+Measured in `tests/sim/succession.test.ts` (scripted, AI off; the tests kill riders through the sim's own kill path): the death event, a 3 s gap with no holder, the hand-off to the nearest rider, the guard's name and verb before and after the death (#97), one shock only, no hand-off when the guard is gone, the officer's aura (a unit about 36 m from him is inspired and loses exactly 1 morale when he falls; one about 54 m away is not inspired, though the general, 52 m from it, inspired it), and his rally (a routing unit about 46 m away rallies with bonus 4, one about 69 m away stays routing, cooldown 80 s; the general rallies both with bonus 6, cooldown 50 s). In 12 default AI battles the general fell in 4, late in each (135 to 153 s), and the banner passed every time. Since #123 battles last longer and generals fall less often early on: in the first 5 minutes of 20 default AI battles a general fell in 1 (seed 4, hand-off at about 121 s), so the replay test uses seed 4 and the #97 naming test seed 15.
 
 ## What Render can draw
 
@@ -287,6 +308,12 @@ Soldier fields the sim exposes beyond the contract (Render lists them in `src/re
 - `down`: seconds a foot soldier stays knocked down by a charging rider; above 0 means he is on the ground (#87). He also gets a velocity kick (`vx`, `vz`) away from the horse when he goes down.
 - `surge`: metres of charge surge a rider has left; above 0 means he is driving into the enemy formation (#87). His position already moves through the ranks; nothing extra is needed to show that.
 - `officer`: on a rider of the general's guard who has taken up the banner, his rank and name ("Captain Fremont"); empty for everyone else (#43). The banner holder is the guard unit's `capSoldier` (see The general's death and the banner).
+
+Unit fields beyond the contract:
+
+- `waverT` (#123): seconds the unit has been in its wavering stage, in half-second steps; 0 when it is not wavering. It is above 0 exactly while `mlabel` is `Wavering`.
+- `waverRun` and `waverMin` (#123): how far the stage's countdown has run and how long it is, in seconds. `waverRun / waverMin` goes from 0 to 1 over the stage (faster under a heavy flank attack); at 1 the unit routs unless a lift has ended the stage. A unit can also rout earlier (a friend routing beside it, morale at minus 6), so a cue should not promise the full countdown.
+- The rear-rank drift of a wavering unit is already in the soldiers' positions (`waverDrift`); nothing extra is needed to draw it.
 
 Events (`S.events`, `{ side, text, t, kind }`) Render may style by kind:
 
@@ -301,4 +328,5 @@ Events (`S.events`, `{ side, text, t, kind }`) Render may style by kind:
 - Riders left in a static melee in the side of a fresh Heavy Infantry unit still lose it once the impact is spent; the intended play is to pull out and charge again. Is that right, or should riders who hold a flank do better?
 
 - Answered on #4: a veteran infantry unit in an even melee holds about a minute, and the melee visibly gives ground to the stronger unit. Both are built above.
-- With units breaking at about half losses instead of fighting on to 70 to 95%, AI battles are much shorter than before #4 (see the balance report on the #4 PR). Is the pace right, or should units hold longer in a supported line than alone?
+- Answered on #123 (Dec 12): units broke too soon and battles were too short. Built above: battles of about 7 minutes and a wavering stage before the rout.
+- Is the wavering stage long enough to act on in a real battle? In a lone even melee it is 12 to 20 s, but the first unit to break in a full battle has usually been hit in the flank or rear, and wavers a median of 7.5 s.
