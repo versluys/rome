@@ -13,44 +13,17 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # One job does the build, the gates, the QA classification and the preview upload. These used to be
+  # three jobs, and GitHub bills each job rounded up to a whole minute, so the two small ones cost a
+  # minute each for a few seconds of work and repeated checkout and npm ci (Dec 17 Actions review).
   checks:
-    name: build, gates, ownership
+    name: build, gates, ownership, preview
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v5
-        with: { fetch-depth: 0 }
-      - uses: actions/setup-node@v5
-        with: { node-version: 22, cache: npm }
-      - run: npm ci
-      - run: npm run typecheck
-      - name: Build (PR number and commit baked in for the playtest survey)
-        env:
-          VITE_PR: ${{ github.event.pull_request.number }}
-          VITE_SHA: ${{ github.event.pull_request.head.sha }}
-        run: npm run build
-      - name: Gate tests (determinism, smoke battle, perf budget, gate rules)
-        run: npm test
-      - name: Ownership check
-        env:
-          BRANCH: ${{ github.head_ref }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: node scripts/ci/ownership.mjs
-      - uses: actions/upload-artifact@v4
-        with: { name: dist, path: dist, retention-days: 7 }
-
-  changes:
-    # Decides which QA work a PR needs, so docs, reports and config PRs do not run 100 battles.
-    # battle: anything that can change a battle's outcome (sim rules, unit data, the contract,
-    #   the QA scripts themselves, dependencies). Runs the balance batch and matchup matrix.
-    # visual: anything that can change what the game draws. Runs the screenshots.
-    name: What QA needs
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 25
     outputs:
       battle: ${{ steps.paths.outputs.battle }}
       visual: ${{ steps.paths.outputs.visual }}
+      built: ${{ steps.built.outputs.ok }}
     env:
       GH_TOKEN: ${{ github.token }}
       PR: ${{ github.event.pull_request.number }}
@@ -59,6 +32,10 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with: { fetch-depth: 0 }
+      # Decides which QA work a PR needs, so docs, reports and config PRs do not run 100 battles.
+      # battle: anything that can change a battle's outcome (sim rules, unit data, the contract,
+      #   the QA scripts themselves, dependencies). Runs the balance batch and matchup matrix.
+      # visual: anything that can change what the game draws. Runs the screenshots.
       - id: paths
         name: Classify changed paths
         run: |
@@ -75,18 +52,89 @@ jobs:
         run: |
           echo "QA skipped: this PR changes no battle code, unit data, contract, drawing or page files, so no balance batch, matchup matrix or screenshots were run." > qa.md
           scripts/ci/upsert-comment.sh "$PR" qa-report qa.md
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck
+      - name: Build (PR number and commit baked in for the playtest survey)
+        env:
+          VITE_PR: ${{ github.event.pull_request.number }}
+          VITE_SHA: ${{ github.event.pull_request.head.sha }}
+        run: npm run build
+      - name: Gate tests (determinism, smoke battle, perf budget, gate rules)
+        run: npm test
+      - name: Ownership check
+        env:
+          BRANCH: ${{ github.head_ref }}
+        run: node scripts/ci/ownership.mjs
+      - uses: actions/upload-artifact@v4
+        with: { name: dist, path: dist, retention-days: 7 }
+      # QA runs off this flag, not the job result, so a failed preview upload (a Cloudflare problem)
+      # still fails this job but does not stop QA, as when preview was its own job.
+      - id: built
+        run: echo "ok=true" >> "$GITHUB_OUTPUT"
+      - name: Use main's latest playtest briefing
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        # The Lead often writes a PR's briefing on main after the PR opened. Rerunning this job
+        # picks it up without a new commit on the PR. A PR that edits the file itself keeps its own.
+        run: |
+          F=docs/playtest/questions.json
+          git fetch -q origin main
+          if [ -n "$(git diff --name-only "$BASE_SHA"...HEAD -- "$F")" ]; then
+            echo "This PR edits $F; keeping its own copy."
+          elif git cat-file -e "origin/main:$F" 2>/dev/null; then
+            mkdir -p dist/playtest && git show "origin/main:$F" > dist/playtest/questions.json && echo "Briefing taken from main."
+          fi
+      - name: Upload preview version
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "Cloudflare secrets not set yet; skipping preview." > preview.md
+          else
+            # Keep going if wrangler fails, so the comment can say why instead of posting an empty link.
+            npx wrangler versions upload --preview-alias pr-$PR --message "PR #$PR" 2>&1 | tee wrangler.log || true
+            URL=$(grep -oE "https://pr-$PR-[a-z0-9.-]+\.workers\.dev" wrangler.log | head -1 || true)
+            if [ -n "$URL" ]; then
+              echo "**Play this PR on your phone:** $URL" > preview.md
+              echo >> preview.md
+              echo "Turn the phone to landscape. The merge-gate check says whether this PR needs your approval." >> preview.md
+            else
+              {
+                echo "**Preview upload failed**, so there is no link to play yet. Wrangler said:"
+                echo
+                echo '```'
+                grep -E "ERROR|✘" wrangler.log | sed 's/\x1b\[[0-9;]*m//g' | head -5
+                echo '```'
+                echo
+                echo "Full output is in the Preview deploy job log."
+              } > preview.md
+            fi
+          fi
+          scripts/ci/upsert-comment.sh "$PR" preview preview.md
+          # Fail the job when there is no link, so a broken preview never shows as green.
+          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -z "$URL" ]; then exit 1; fi
 
   qa:
     name: QA balance and screenshots
-    needs: [checks, changes]
-    if: needs.changes.outputs.battle == 'true' || needs.changes.outputs.visual == 'true'
+    needs: checks
+    if: ${{ !cancelled() && needs.checks.outputs.built == 'true' && (needs.checks.outputs.battle == 'true' || needs.checks.outputs.visual == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 60  # 30 was cut off once battles slowed (#132) and matchup fights ran to 600 s (#136)
     env:
       GH_TOKEN: ${{ github.token }}
       PR: ${{ github.event.pull_request.number }}
-      BATTLE: ${{ needs.changes.outputs.battle }}
-      VISUAL: ${{ needs.changes.outputs.visual }}
+      BATTLE: ${{ needs.checks.outputs.battle }}
+      VISUAL: ${{ needs.checks.outputs.visual }}
+      # Battle counts. The balance batch runs one worker per CPU core, so it finishes about as many
+      # times faster as the runner has cores, with the same results. To spend fewer Actions minutes,
+      # set the repository variables QA_BALANCE_BATTLES (for example 40) and QA_MATCHUP_BATTLES
+      # (for example 10) in Settings > Secrets and variables > Actions. Fewer battles means a wider
+      # margin of error in the report.
+      BALANCE_BATTLES: ${{ vars.QA_BALANCE_BATTLES || '100' }}
+      MATCHUP_BATTLES: ${{ vars.QA_MATCHUP_BATTLES || '20' }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -97,12 +145,12 @@ jobs:
         with: { name: dist, path: dist }
       - if: env.VISUAL == 'true'
         run: npx playwright install --with-deps chromium
-      - name: Balance batch (100 seeded battles)
+      - name: Balance batch (seeded battles, one worker per core)
         if: env.BATTLE == 'true'
-        run: npm run -s qa:balance -- pr-$PR 100 > /dev/null
-      - name: Matchup matrix (every unit vs every unit, 20 battles each)
+        run: npm run -s qa:balance -- pr-$PR $BALANCE_BATTLES > /dev/null
+      - name: Matchup matrix (every unit vs every unit)
         if: env.BATTLE == 'true'
-        run: npm run -s qa:matchups -- pr-$PR 20 > /dev/null
+        run: npm run -s qa:matchups -- pr-$PR $MATCHUP_BATTLES > /dev/null
       - name: Headless screenshots at phone (844x390) and desktop (1440x900) sizes
         if: env.VISUAL == 'true'
         timeout-minutes: 20
@@ -134,63 +182,3 @@ jobs:
             fi
           } > qa.md
           scripts/ci/upsert-comment.sh "$PR" qa-report qa.md
-
-  preview:
-    name: Preview deploy
-    needs: checks
-    if: github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    env:
-      GH_TOKEN: ${{ github.token }}
-      PR: ${{ github.event.pull_request.number }}
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-    steps:
-      - uses: actions/checkout@v5
-        with: { fetch-depth: 0 }
-      - uses: actions/setup-node@v5
-        with: { node-version: 22, cache: npm }
-      - run: npm ci
-      - uses: actions/download-artifact@v4
-        with: { name: dist, path: dist }
-      - name: Use main's latest playtest briefing
-        # The Lead often writes a PR's briefing on main after the PR opened. Rerunning this job
-        # picks it up without a new commit on the PR. A PR that edits the file itself keeps its own.
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: |
-          F=docs/playtest/questions.json
-          git fetch -q origin main
-          if [ -n "$(git diff --name-only "$BASE_SHA"...HEAD -- "$F")" ]; then
-            echo "This PR edits $F; keeping its own copy."
-          elif git cat-file -e "origin/main:$F" 2>/dev/null; then
-            mkdir -p dist/playtest && git show "origin/main:$F" > dist/playtest/questions.json && echo "Briefing taken from main."
-          fi
-      - name: Upload preview version
-        run: |
-          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
-            echo "Cloudflare secrets not set yet; skipping preview." > preview.md
-          else
-            # Keep going if wrangler fails, so the comment can say why instead of posting an empty link.
-            npx wrangler versions upload --preview-alias pr-$PR --message "PR #$PR" 2>&1 | tee wrangler.log || true
-            URL=$(grep -oE "https://pr-$PR-[a-z0-9.-]+\.workers\.dev" wrangler.log | head -1 || true)
-            if [ -n "$URL" ]; then
-              echo "**Play this PR on your phone:** $URL" > preview.md
-              echo >> preview.md
-              echo "Turn the phone to landscape. The merge-gate check says whether this PR needs your approval." >> preview.md
-            else
-              {
-                echo "**Preview upload failed**, so there is no link to play yet. Wrangler said:"
-                echo
-                echo '```'
-                grep -E "ERROR|✘" wrangler.log | sed 's/\x1b\[[0-9;]*m//g' | head -5
-                echo '```'
-                echo
-                echo "Full output is in the Preview deploy job log."
-              } > preview.md
-            fi
-          fi
-          scripts/ci/upsert-comment.sh "$PR" preview preview.md
-          # Fail the job when there is no link, so a broken preview never shows as green.
-          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -z "$URL" ]; then exit 1; fi
