@@ -4,9 +4,18 @@
 // the intended result. A cell is flagged only when it disagrees by more than the margin of error
 // (issue #45); cells that miss the intent but sit inside the margin are listed as "close".
 //
-// Usage: npm run qa:matchups -- [label] [battles per pair] [--cost-equal | --manpower-equal] [--budget=N]
+// Usage: npm run qa:matchups -- [label] [battles per pair] [--battles=N] [--only=<key>,<key>,...]
+//                                [--max-seconds=S] [--cost-equal | --manpower-equal] [--budget=N]
 //
-// Default: units fight at their recruited size.
+// Default: units fight at their recruited size, 20 battles per cell, every unit against every unit.
+// --battles=N:      battles per cell (default 20). Same as the second positional argument, which still works.
+// --only=a,b,...:   run only the cells whose row and column units are both in the list. Keys are the unit
+//                   keys in src/data/units.ts (heavy, rr_marine, hc_torc, ...); an unknown key is an error.
+//                   Example: npm run qa:matchups -- t --only=rr_marine,hc_torc --battles=10
+//                   In the scaled modes the budget is still worked out over every unit, so a cell
+//                   is the same here as in the full run.
+// --max-seconds=S:  time limit per fight in sim seconds (default 600, issue #133). A fight still going
+//                   at the limit is a draw, and the report counts those per cell.
 // --cost-equal:     every unit is resized so it costs the same coin (issue #34).
 // --manpower-equal: every unit is resized so it draws the same manpower.
 // --budget=N:       the coin or manpower each unit gets; defaults to the dearest unit's price,
@@ -19,8 +28,19 @@ const args = process.argv.slice(2);
 const pos = args.filter((a) => !a.startsWith('--'));
 const flags = args.filter((a) => a.startsWith('--'));
 const label = pos[0] || 'local';
-const N = Number(pos[1] || 20);
-const MAX_SECONDS = 300;
+let N = 20;
+let nSet: string | undefined;
+let MAX_SECONDS = 600;
+let only: string[] | undefined;
+const setBattles = (v: string, from: string) => {
+  const n = Number(v);
+  if (!Number.isInteger(n) || n < 1) throw new Error(`Bad battle count: ${from}`);
+  if (nSet !== undefined && n !== N) throw new Error(`Two different battle counts: ${nSet} and ${from}.`);
+  N = n;
+  nSet = from;
+};
+if (pos[1] !== undefined) setBattles(pos[1], pos[1]);
+if (pos.length > 2) throw new Error(`Too many positional arguments: ${pos.join(' ')}. Usage: [label] [battles per pair] [--flags]`);
 
 type Mode = 'recruited' | 'coin' | 'manpower';
 let mode: Mode = 'recruited';
@@ -30,11 +50,18 @@ for (const f of flags) {
     const m: Mode = f === '--cost-equal' ? 'coin' : 'manpower';
     if (mode !== 'recruited' && mode !== m) throw new Error('Use either --cost-equal or --manpower-equal, not both.');
     mode = m;
+  } else if (f.startsWith('--battles=')) {
+    setBattles(f.slice('--battles='.length), f);
+  } else if (f.startsWith('--max-seconds=')) {
+    MAX_SECONDS = Number(f.slice('--max-seconds='.length));
+    if (!(MAX_SECONDS > 0)) throw new Error(`Bad time limit: ${f}`);
+  } else if (f.startsWith('--only=')) {
+    only = [...new Set(f.slice('--only='.length).split(',').map((k) => k.trim()).filter(Boolean))];
   } else if (f.startsWith('--budget=')) {
     budgetArg = Number(f.slice('--budget='.length));
     if (!(budgetArg > 0)) throw new Error(`Bad budget: ${f}`);
   } else {
-    throw new Error(`Unknown flag ${f}. Known: --cost-equal, --manpower-equal, --budget=N`);
+    throw new Error(`Unknown flag ${f}. Known: --battles=N, --only=<key>,<key>,..., --max-seconds=S, --cost-equal, --manpower-equal, --budget=N`);
   }
 }
 if (budgetArg !== undefined && mode === 'recruited') throw new Error('--budget needs --cost-equal or --manpower-equal.');
@@ -107,6 +134,11 @@ const capMen = (men: number) => men * 4;
 interface Size { men: number; files: number; price: number | null; perMan: number; target: number; clamped: boolean; src: Price }
 
 const allKeys = Object.keys(SIM.TYPES);
+if (only) {
+  const unknown = only.filter((k) => !allKeys.includes(k));
+  if (unknown.length) throw new Error(`Unknown unit key${unknown.length > 1 ? 's' : ''} in --only: ${unknown.join(', ')}. Known: ${allKeys.join(', ')}`);
+  if (only.length < 2) throw new Error('--only needs at least two unit keys.');
+}
 const sizes: Record<string, Size> = {};
 let budget = 0;
 if (mode !== 'recruited') {
@@ -128,7 +160,9 @@ if (mode !== 'recruited') {
     z.files = men === T.men ? T.files : Math.max(4, Math.min(men, Math.round(T.files * Math.sqrt(men / T.men))));
   }
 }
-const keys = mode === 'recruited' ? allKeys : allKeys.filter((k) => sizes[k]!.price);
+const inOnly = (k: string) => !only || only.includes(k);
+const keys = (mode === 'recruited' ? allKeys : allKeys.filter((k) => sizes[k]!.price)).filter(inOnly);
+if (only && keys.length < 2) throw new Error(`Fewer than two of the --only units can be run in this mode (left: ${keys.join(', ') || 'none'}).`);
 const menOf = (k: string) => (mode === 'recruited' ? SIM.TYPES[k]!.men : sizes[k]!.men);
 
 // ---------------------------------------------------------------------------------------------
@@ -136,10 +170,13 @@ const menOf = (k: string) => (mode === 'recruited' ? SIM.TYPES[k]!.men : sizes[k
 
 const army = (t: string, z: number): ArmySpec => ({ name: t, captain: '', units: [{ t, n: SIM.TYPES[t]!.label, x: 0, z }] });
 
-interface Cell { win: number; lose: number; draw: number; deadA: number; deadB: number }
+/** The longest fight that ended before the time limit, in sim seconds: shows how much headroom the limit has. */
+let longest = 0;
+/** draw counts every battle with no winner; timeout counts the draws that were still fighting at the time limit. */
+interface Cell { win: number; lose: number; draw: number; timeout: number; deadA: number; deadB: number }
 
 function fight(a: string, b: string): Cell {
-  let win = 0, lose = 0, draw = 0, lostA = 0, lostB = 0;
+  let win = 0, lose = 0, draw = 0, timeout = 0, lostA = 0, lostB = 0;
   for (let seed = 1; seed <= N; seed++) {
     SIM.init({ seed, armies: [army(a, -60), army(b, 60)], matchup: true });
     SIM.setAI(0, true);
@@ -147,13 +184,14 @@ function fight(a: string, b: string): Cell {
     SIM.start();
     while (!SIM.S.over && SIM.S.t < MAX_SECONDS) SIM.step(SIM.DT);
     const S = SIM.S;
+    if (!S.over) timeout++; else longest = Math.max(longest, S.t);
     if (!S.over || S.winner === -1) draw++; else if (S.winner === 0) win++; else lose++;
     // Share of each unit killed by the end.
     const dead = (side: 0 | 1, men: number) => S.soldiers.filter((s) => s.side === side && !s.alive).length / men;
     lostA += dead(0, menOf(a));
     lostB += dead(1, menOf(b));
   }
-  return { win, lose, draw, deadA: lostA / N, deadB: lostB / N };
+  return { win, lose, draw, timeout, deadA: lostA / N, deadB: lostB / N };
 }
 
 const verdict = (c: Cell): Intent => (c.win / N >= 0.6 ? 'win' : c.lose / N >= 0.6 ? 'lose' : 'even');
@@ -238,8 +276,23 @@ const cellText = (a: string, b: string) => {
   const c = grid[a]![b]!;
   const want = intents[a]?.[b];
   const flag = want && status(c, want) === 'disagrees' ? ' ⚠' : '';
-  return `${Math.round((100 * c.win) / N)}% (${Math.round(100 * c.deadA)}/${Math.round(100 * c.deadB)})${flag}`;
+  const drew = c.draw ? ` d${c.draw}` : '';
+  return `${Math.round((100 * c.win) / N)}% (${Math.round(100 * c.deadA)}/${Math.round(100 * c.deadB)})${drew}${flag}`;
 };
+const rowDraws = (a: string) => keys.reduce((s, b) => s + (a === b ? 0 : grid[a]![b]!.draw), 0);
+
+// Time limit, draws and the unit subset, in plain words for both report modes.
+const pairs = keys.length * (keys.length - 1);
+const totalDraws = keys.reduce((s, a) => s + rowDraws(a), 0);
+const totalTimeouts = keys.reduce((s, a) => s + keys.reduce((t, b) => t + (a === b ? 0 : grid[a]![b]!.timeout), 0), 0);
+const limitText = `**Time limit.** Each fight stops after ${MAX_SECONDS} sim seconds. A fight still going then is a draw.
+\`dN\` in a cell means N of its ${N} battles were draws; the Draws column is the row total.
+Draws in this run: ${totalDraws} of ${pairs * N} battles, ${totalTimeouts} of them stopped by the time limit.
+The longest fight that ended on its own took ${Math.round(longest)} s.${totalTimeouts > 0.05 * pairs * N ? `
+**More than 5% of battles hit the time limit,** so slow pairs are being scored as draws. Raise it with \`--max-seconds=S\`.` : ''}`;
+const subsetText = only
+  ? `**Units included (\`--only\`):** ${keys.map((k) => `${name(k)} (\`${k}\`)`).join(', ')}. Only cells between these units were run.\n`
+  : '';
 
 /** Margin of error for a rate near 50% from n battles, in points (95%). */
 const moe = (n: number) => Math.round(196 * Math.sqrt(0.25 / n));
@@ -255,8 +308,8 @@ out is listed under "Close" and has no mark. Draws count as a win for neither si
 const designSections = !hasIntents
   ? '_No `docs/units/counters.json` yet, so nothing is checked against a design._'
   : [
-      mismatches.length ? `## Disagrees with the design\n\n${mismatches.join('\n')}` : '## No intended counter fails by more than the margin of error.',
-      closeCalls.length ? `## Close: misses the intent, but inside the margin of error\n\nNot flagged. More battles (\`npm run qa:matchups -- <label> 100\`) would settle these.\n\n${closeCalls.join('\n')}` : '',
+      mismatches.length ? `## Disagrees with the design\n\n${mismatches.join('\n')}` : closeCalls.length ? '## No intended counter fails by more than the margin of error.' : '',
+      closeCalls.length ? `## Close: misses the intent, but inside the margin of error\n\nNot flagged. More battles (\`npm run qa:matchups -- <label> --battles=100\`, with \`--only=\` to run just these units) would settle these.\n\n${closeCalls.join('\n')}` : '',
       !mismatches.length && !closeCalls.length ? '## Every intended counter holds.' : '',
     ].filter(Boolean).join('\n\n');
 
@@ -269,10 +322,13 @@ and in brackets the average share of each unit killed (row / column). A win with
 Units fight at their recruited size (they are not cost-equal yet). ⚠ marks a cell that disagrees
 with the intended counter in \`docs/units/counters.json\` by more than the margin of error.
 
+${subsetText}
+${limitText}
+
 ${hasIntents ? ruleText + '\n' : ''}
-| Row beats column | ${keys.map(name).join(' | ')} |
-|---|${keys.map(() => '---').join('|')}|
-${keys.map((a) => `| **${name(a)}** | ${keys.map((b) => cellText(a, b)).join(' | ')} |`).join('\n')}
+| Row beats column | ${keys.map(name).join(' | ')} | Draws |
+|---|${keys.map(() => '---').join('|')}|---|
+${keys.map((a) => `| **${name(a)}** | ${keys.map((b) => cellText(a, b)).join(' | ')} | ${rowDraws(a)} |`).join('\n')}
 
 ${designSections}
 
@@ -288,7 +344,7 @@ units skirmish and infantry charge, as they would in a full battle.
   const cols = keys.length - 1;
   const fmt = (x: number) => (Number.isInteger(x) ? String(x) : x.toFixed(2));
 
-  const sizeRows = allKeys.map((k) => {
+  const sizeRows = allKeys.filter(inOnly).map((k) => {
     const T = SIM.TYPES[k]!, z = sizes[k]!;
     if (!z.price) return `| ${T.label} | ${T.men} | none | ${z.src.source} | | left out | | ${z.src.note} |`;
     const spent = Math.round(z.men * z.perMan);
@@ -331,6 +387,9 @@ and in brackets the average share of each unit killed (row / column). A win with
 **${mode === 'coin' ? 'Cost-equal' : 'Manpower-equal'} mode.** Every unit is resized so it ${mode === 'coin' ? 'costs the same coin' : 'draws the same manpower'}: ${budget} ${unitWord} each.
 A unit is not a fixed size here; it is as many men as that ${unitWord} buys.
 
+${subsetText}
+${limitText}
+
 ${hasIntents ? ruleText + `\nThe intents are written for recruited size, so a ⚠ here is evidence about ${unitWord} prices for the Unit Designer, not necessarily a bug.\n` : ''}
 **Scaling rule.**
 - ${unitWord[0]!.toUpperCase() + unitWord.slice(1)} per man = the unit's ${unitWord} price / its recruited men. The price is treated as linear in men${mode === 'coin' ? ', so the 40-coin fixed cost per unit in the `docs/units/costs.md` formula is spread over the men rather than charged once' : ''}.
@@ -344,9 +403,9 @@ ${hasIntents ? ruleText + `\nThe intents are written for recruited size, so a �
 |---|---|---|---|---|---|---|---|
 ${sizeRows}
 
-${mode === 'coin' ? '`src/data/units.ts` has no `cost` field on any unit yet (prices arrive with the roster build, #31), so a price is taken from `docs/units/` only when a table row there has the same label and the same number of men as a unit in the sim.\n\n' : ''}| Row beats column | ${keys.map((k) => `${name(k)} (${menOf(k)})`).join(' | ')} |
-|---|${keys.map(() => '---').join('|')}|
-${keys.map((a) => `| **${name(a)}** (${menOf(a)}) | ${keys.map((b) => cellText(a, b)).join(' | ')} |`).join('\n')}
+${mode === 'coin' ? '`src/data/units.ts` has no `cost` field on any unit yet (prices arrive with the roster build, #31), so a price is taken from `docs/units/` only when a table row there has the same label and the same number of men as a unit in the sim.\n\n' : ''}| Row beats column | ${keys.map((k) => `${name(k)} (${menOf(k)})`).join(' | ')} | Draws |
+|---|${keys.map(() => '---').join('|')}|---|
+${keys.map((a) => `| **${name(a)}** (${menOf(a)}) | ${keys.map((b) => cellText(a, b)).join(' | ')} | ${rowDraws(a)} |`).join('\n')}
 
 ## Value for ${unitWord}
 
