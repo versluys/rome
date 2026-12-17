@@ -160,10 +160,15 @@ td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
 const GH="https://github.com/versluys/rome/issues/";
 const S={
  asOf:"Dec 16, 2026, 8:30 pm PT",
- playtests:[],
+ playtests:[
+  {t:"Guard cavalry loses to line cavalry head on (balancing chunk 1)",pr:"138",issue:"116",
+   changed:["Legate's Horse: attack 10 to 8, defence skill 6 to 5. Chief's Hearth Riders: attack 11 to 9, defence skill 5 to 4, armour 5 to 6.","Line cavalry, Marines and all infantry unchanged."],
+   watch:["The first time a general's guard meets enemy line cavalry, the guard should lose.","Charge your guard into the rear of an enemy unit already fighting: it should still help."],
+   note:"All three flagged cavalry cells cleared (guard vs line cavalry was 15-5 and 17-3 the wrong way). Two cells sit close to the line, inside the margin of error. Legate's Horse vs Archers slipped from 95% to 85%, still a win. Faction split comes from CI's run on the PR. Alternatives in the PR: strengthen Clan Riders, or keep the guards and change the chart or the bog-down rule.",
+   ask:"Is the guard still worth protecting and committing, or now too weak?"}
+ ],
  queued:[
-  ["Rebalance cavalry: guard cavalry vs line cavalry, Marines vs cavalry","116","In progress"],
-  ["Rebalance infantry: Torcbearers too strong against heavy and warband","78","After cavalry"],
+    ["Rebalance infantry: Torcbearers too strong against heavy and warband","78","After cavalry"],
   ["Whole-army balance check","13","After both"],
   ["Draw the wavering stage on the field","131","Ready"],
   ["Skirmishers throw one volley, then withdraw to reset","106","Ready, Eric confirmed Dec 15"],
@@ -221,7 +226,7 @@ const S={
   ["Matchup tool: 600 s fight limit, unit filter, draws shown","#136"]
  ],
  open:[
-  {t:"Rebalance cavalry: guard cavalry should lose to line cavalry; Marines vs cavalry",n:"116",o:"Designer",a:"",g:"ne",s:"work"},
+  {t:"Rebalance cavalry: guard cavalry loses to line cavalry: PR #138 ready to play",n:"116",o:"Designer",a:"",g:"ne",s:"review"},
   {t:"Rebalance infantry: Torcbearers beat heavy and warband (meant even); heavy vs warband",n:"78",o:"Designer",a:"#116",g:"ne",s:"blocked"},
   {t:"Factions near 50/50: 47% to 53% (± 10) on the new pace",n:"13",o:"Designer",a:"#78",g:"ne",s:"blocked"},
   {t:"Draw the wavering stage on the field",n:"131",o:"Render",a:"",g:"ne",s:"ready"},
@@ -232,6 +237,7 @@ const S={
   {t:"Your sign-off: one full battle on production, desktop and iPhone",n:"",o:"Eric",a:"all above",g:"ne",s:"eric"}
  ],
  eric:[
+  "Play PR <a href=\""+GH+"138\">#138</a>: guard cavalry should lose to line cavalry head on",
   "North star soldiers: what to keep and change, on <a href=\""+GH+"73\">#73</a>"
  ],
  phases:[
