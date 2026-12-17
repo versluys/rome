@@ -25,8 +25,9 @@ jobs:
       - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm }
       - run: npm ci
+      # The gate tests run on every PR (CI), so they do not run again here (Eric, Dec 17, to save
+      # Actions minutes). Typecheck stays because it takes seconds.
       - run: npm run typecheck
-      - run: npm test
       - name: Build (commit baked in for the playtest survey)
         env:
           VITE_PR: ""
