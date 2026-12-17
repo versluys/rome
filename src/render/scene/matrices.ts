@@ -7,6 +7,12 @@ export function setY(b: Float32Array, o: number, x: number, y: number, z: number
   b[o + 8] = s; b[o + 9] = 0; b[o + 10] = c; b[o + 11] = 0; b[o + 12] = x; b[o + 13] = y; b[o + 14] = z; b[o + 15] = 1;
 }
 
+/** Scale by (sx, sy, sz) and translate to (x, y, z), no turn (a dust puff). */
+export function setS(b: Float32Array, o: number, x: number, y: number, z: number, sx: number, sy: number, sz: number): void {
+  b[o] = sx; b[o + 1] = 0; b[o + 2] = 0; b[o + 3] = 0; b[o + 4] = 0; b[o + 5] = sy; b[o + 6] = 0; b[o + 7] = 0;
+  b[o + 8] = 0; b[o + 9] = 0; b[o + 10] = sz; b[o + 11] = 0; b[o + 12] = x; b[o + 13] = y; b[o + 14] = z; b[o + 15] = 1;
+}
+
 /** Yaw, then roll by r about the forward axis (a horse falling on its side). */
 export function setYR(b: Float32Array, o: number, x: number, y: number, z: number, yaw: number, r: number): void {
   const cy = Math.cos(yaw), sy = Math.sin(yaw), c = Math.cos(r), s = Math.sin(r);
