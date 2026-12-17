@@ -147,7 +147,7 @@ From `costs.md`. Coin once to recruit, grain each campaign turn, manpower once f
 - **Strengths:** morale 15, the inspire and rally abilities.
 - **Weaknesses:** 16 men; losing the general hurts the whole army.
 - **Beats:** Archers, Skirmishers. **Even with:** Chief's Hearth Riders. **Loses to:** every infantry and cavalry unit one on one.
-- **Proposed stats:** 16 men, atk 10, dsk 6, arm 6, shd 3, chg 8, mor 15, run 8.0, mounted, class `cap`. **Cost:** free with a general: 0 coin, 7 grain, no manpower.
+- **Stats:** 16 men, atk 8, dsk 5, arm 6, shd 3, chg 8, mor 15, run 8.0, mounted, class `cap` (atk 10 and dsk 6 until #116, see 'Retuned in #116'). **Cost:** free with a general: 0 coin, 7 grain, no manpower.
 - **Build:** retune of today's captain, built in #31. With the #12 fix it loses every one-on-one fight with infantry (0 of 20 against each). It is only even with Archers; see "Built in #31".
 - **Decision:** Eric, 2026-12-04, PR #16 (weaker mounted guard; free with a general).
 
@@ -197,7 +197,7 @@ From `costs.md`. Coin once to recruit, grain each campaign turn, manpower once f
 - **Strengths:** charge 10, morale 15, inspire and rally.
 - **Weaknesses:** 16 men, armour 5.
 - **Beats:** Archers, Skirmishers. **Even with:** Legate's Horse. **Loses to:** every infantry and cavalry unit one on one.
-- **Proposed stats:** 16 men, atk 11, dsk 5, arm 5, shd 3, chg 10, mor 15, run 8.5, mounted, class `cap`. **Cost:** free with a general: 0 coin, 7 grain, no manpower.
+- **Stats:** 16 men, atk 9, dsk 4, arm 6, shd 3, chg 10, mor 15, run 8.5, mounted, class `cap` (atk 11, dsk 5, arm 5 until #116, see 'Retuned in #116'). **Cost:** free with a general: 0 coin, 7 grain, no manpower.
 - **Build:** retune of today's captain, built in #31. Loses every one-on-one fight with infantry, as intended, but also loses to Archers (issue #40); options are under "Built in #31". The optional "guard refuses to rout if the chief falls" rule is not in v1.
 - **Decision:** Eric, 2026-12-04, PR #16 (weaker mounted guard; free with a general).
 
@@ -217,8 +217,8 @@ The roster sets combat stats; the sim also needs shape fields. They follow today
 | Torcbearers | 15 (4 deep) | 1.15 / 1.35 | 2.1, as Heavy Infantry | 0.4 / 1.15 | 1.52 |
 | Citizen Horse | 10 (4 deep) | 2.4 / 3.2, as the general's guard and the Sim's test cavalry | 3.0 | 0.95 / 1.9 | 1.76 |
 | Clan Riders | 12 (4 deep) | 2.4 / 3.2 | 3.0 | 0.95 / 1.9 | 1.50 |
-| Legate's Horse | 8 | 2.4 / 3.2 | 3.0 | 0.95 / 1.9 | 2.22 |
-| Chief's Hearth Riders | 8 | 2.4 / 3.2 | 3.0 | 0.95 / 1.9 | 2.26 |
+| Legate's Horse | 8 | 2.4 / 3.2 | 3.0 | 0.95 / 1.9 | 2.22 (2.05 since #116) |
+| Chief's Hearth Riders | 8 | 2.4 / 3.2 | 3.0 | 0.95 / 1.9 | 2.26 (2.14 since #116) |
 
 `val` (battle value per man, used for army strength in morale) comes from the cost formula; see `costs.md`. No new unit has a special formation: none was approved.
 
@@ -284,6 +284,41 @@ In one-on-one matchups (both guards against archers, at 4 and 8 hit points) his 
 Nothing crashes, and every unit draws (headless check at 844 x 390 and 1440 x 900, no page errors). Citizen Horse and Clan Riders use Art's silhouettes. River Marines and Torcbearers draw as a copy of the Heavy Infantry or Warband figure, depending on their side, and both guards draw as today's captain figure. Their own meshes are issue #32. On the phone the card row now holds ten cards and scrolls sideways.
 
 ---
+
+## Retuned in #116 (balancing chunk 1, cavalry)
+
+**The problem.** With the slower melee pace from #132, QA's matrix had both generals' guards (16 riders) beating both line cavalry units (40 and 48 riders), against the chart: Legate's Horse beat Citizen Horse 15-5 and Clan Riders 17-3. The cause is a rule, not a price. Line cavalry bogs down after 4 seconds of melee and loses up to 4 attack and 3 defence (issue #18), and against other riders the cavalry AI only pulls out when it is the weaker side by `val`, so line cavalry stays in a long melee with a guard. The guard has class `cap`, which does not bog down. A bogged Citizen Horse rider hit a Legate's Horse rider about 15% of the time per strike and was hit back about 54% of the time.
+
+**The change.** Eric decided on PR #16 that the guard should be the weaker mounted unit, so the guards give ground, not the line cavalry. Attack is the main lever because it matters against riders and hardly at all against archers. Defence skill goes down by one only, because the archers' melee attack of 3 sits at the bottom of the hit chance curve, where each point of guard defence counts for a lot (the defence 16 threshold above). Hearth Riders get one point of armour back so their defence (13) and their protection from arrows do not fall. Attack 7 for Legate's Horse was also tried; it gave line cavalry clearer wins, but the guard then no longer shortened a fight by charging the rear of a locked infantry unit (the Sim test in `tests/sim/mounted-combat.test.ts`, the guard's flank job in its role), so attack stays at 8.
+
+| Unit | Before | After | `val` (costs.md formula) | Formula coin (reference only; the guard is free) |
+|---|---|---|---|---|
+| Legate's Horse | atk 10, dsk 6, arm 6 | atk 8, dsk 5, arm 6 | 2.22 to 2.05 | 290 to 280 |
+| Chief's Hearth Riders | atk 11, dsk 5, arm 5 | atk 9, dsk 4, arm 6 | 2.26 to 2.14 | 290 to 285 |
+
+Line cavalry and River Marines are unchanged, so every cell between them and the infantry is unchanged too.
+
+**Results** (20 battles a cell, recruited size, `--only` run of the ten v1 units; `reports/matchups/before-116.md` and `after-116.md` were generated locally and not committed). The matchup tool runs each pair twice, once from each side, and the two cells often differ by more than the stats explain, so the pooled count over both runs (40 battles) is the better guide.
+
+| Pair | Intent | Before (row / mirror) | After (row / mirror) | Pooled line cavalry wins, before to after |
+|---|---|---|---|---|
+| Legate's Horse vs Citizen Horse | horse wins | Legate 75% ⚠ / Horse 45% | Legate 50% / Horse 90% | 14 to 28 of 40 |
+| Legate's Horse vs Clan Riders | riders win | Legate 85% ⚠ / Riders 20% ⚠ | Legate 35% / Riders 55% | 7 to 24 of 40 |
+| Hearth Riders vs Citizen Horse | horse wins | Hearth 20% / Horse 50% | Hearth 15% / Horse 75% | 25 to 32 of 40 |
+| Hearth Riders vs Clan Riders | riders win | Hearth 45% / Riders 50% | Hearth 35% / Riders 65% | 21 to 26 of 40 |
+| Legate's Horse vs Hearth Riders | even | 45% / 55% | 50% / 55% | |
+| Legate's Horse vs Archers | guard wins | 95% / Archers 10% | 85% / Archers 15% | |
+| Hearth Riders vs Archers | guard wins | 75% / Archers 50% | 80% / Archers 45% | |
+| Citizen Horse vs River Marines | horse wins | 80% / Marines 25% | unchanged | |
+| Clan Riders vs River Marines | riders win | 60% / Marines 40% | unchanged | |
+
+No cavalry cell is flagged after the change. Two are still close: Legate's Horse against Citizen Horse from the Legate's side (50%) and Clan Riders against Legate's Horse (55%). Heavy Infantry, Warband and Torcbearers beat both line cavalry units exactly as before (85 to 100%), and the Skirmisher cells do not move.
+
+**Options for Eric** (pick one, or keep the recommended change):
+
+- **Recommended:** the guard change above. Cost: Legate's Horse wins a little less often against archers (95% to 85%, still inside the intent); Hearth Riders do slightly better against them.
+- **Also Clan Riders attack 8 to 9, armour 2 to 3** (coin 615 to 645 by the formula). Tested in #31 before the pace rules: even with Citizen Horse and a stronger line against both guards. Not re-measured here; it would firm up the two close cells above, and it also touches the infantry and Marines cells, so it needs its own run.
+- **Change the chart instead:** guards even with line cavalry, keeping the old guard numbers. Or ask Sim for a rule change (guards bog down too, or line cavalry pulls out of a long melee with riders) and keep the old guard numbers. Either keeps the guards' archer results as they were.
 
 ## Approved for later: the city league (after v1)
 
