@@ -27,19 +27,21 @@ Done means: two armies built from Eric's approved roster (six units per faction,
 - [x] Morale holds, then collapses suddenly, like RTW (Sim, #79)
 - [x] Unit roster approved by Eric (#16) and built into `src/data/units.ts` (#76); battles near 50/50
 - [x] Guards against Archers (#40): no change (Eric, Dec 12). On main both guards beat Archers, as the counter chart intends, so he dropped option A (PR #115 closed)
-- [ ] Rebalance the counters on the new pace rules (Designer, #78, #116; after #123). Faction balance (#13) is 49/51, inside the target
+- [ ] Rebalance the counters on the new pace rules (Designer, #78, #116; after #123 and #133). #133 (QA) raises the matchup fight limit from 300 s to about 600 s first, because slow fights now end as draws. Faction balance (#13) is 47/53 on PR #132, inside the target
 - [x] Captain and Guard no longer beat formed infantry head on (#41); captain succession (#92)
 - [x] Line cavalry: Sim rules (#65), drawing (#39), charge surge and flank charges (#89)
 - [x] Generals: a weaker officer takes the banner when the general falls (#92); battle log (#100); the guard's name after his death (#103)
 - [x] Split and type `battle-view.ts` (#69); style imports by module path, download about five times smaller (#102)
 - [x] Desktop controls on Eric's mouse scheme, and the post-battle replay (#88). The desktop layout (#63) waits until Phase 1 closes
 - [x] Phone order bar reaches every button (#101)
-- [ ] Art: meshes for the new units (#32), larger banners (#72), faction colors option A (#121)
+- [x] Faction colors option A drawn across the battle: soldiers, banners, minimap, HUD (Art #121, Render #126, merged as #129, Eric approved)
+- [ ] Art: meshes for the new units (#32), larger banners (#72)
 - [ ] **Order (Eric, Dec 12): cavalry first, then pace, then rebalancing.**
-- [ ] Cavalry: chased cavalry charges instead of backing into a corner (Sim, #94, PR #117); draw knocked-down men so a charge's impact shows (Render, #95). Draw first: the charge rule changes only if charges still feel weak once the impact is visible
-- [ ] Pace and morale: median battle 6 to 8 minutes (3:45 today), units hold longer, a visible wavering stage before a rout (Sim, #123)
+- [x] Chased cavalry charges instead of backing into a corner (Sim, #94, PR #117, Eric approved)
+- [ ] Draw knocked-down men so a charge's impact shows (Render, #95, PR #130 ready for Eric to play). The charge rule changes only if charges still feel weak once the impact is visible
+- [ ] Pace and morale: median battle 6 to 8 minutes (was 3:45), units hold longer, a visible wavering stage before a rout (Sim, #123, PR #132 ready for Eric to play: median 6:59, split 47/53). Drawing the wavering stage on the field follows (Render, #131)
 - [ ] Formations lose shape by discipline (Sim, #70; needs a contract field first)
-- [ ] Skirmishers: one volley, then withdraw (Sim, #106)
+- [ ] Skirmishers: one volley, then withdraw, archers unchanged (Sim, #106; Eric confirmed Dec 15)
 - [ ] Eric's sign-off: one full battle on production (rome.versluys.us) on desktop and on iPhone, and he says it feels close to Rome: Total War 1
 
 **Phase 1 scope is closed (Eric, Dec 11):** the open items above are the last ones. Everything else moves to Later. Playtest surveys reaching GitHub moved to Phase 2 (Eric, Dec 12).
