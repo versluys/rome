@@ -20,7 +20,15 @@
 // --manpower-equal: every unit is resized so it draws the same manpower.
 // --budget=N:       the coin or manpower each unit gets; defaults to the dearest unit's price,
 //                   so no unit is scaled below its recruited size.
+//
+// The cells run in parallel, one worker process per CPU core (QA_WORKERS sets the count; QA_WORKERS=1
+// runs everything in this process). Each cell depends only on its two units and the seeds, so the
+// report is the same however many workers run it. A worker is this script started with the same
+// arguments plus --worker=i/n: it runs every n-th cell and prints the results as JSON.
+import { execFile } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
+import { fileURLToPath } from 'node:url';
 import type { ArmySpec, UnitType } from '../../src/shared/battle';
 import { SIM } from '../../tests/gates/harness';
 
@@ -32,6 +40,7 @@ let N = 20;
 let nSet: string | undefined;
 let MAX_SECONDS = 600;
 let only: string[] | undefined;
+let worker: [number, number] | undefined;
 const setBattles = (v: string, from: string) => {
   const n = Number(v);
   if (!Number.isInteger(n) || n < 1) throw new Error(`Bad battle count: ${from}`);
@@ -57,6 +66,9 @@ for (const f of flags) {
     if (!(MAX_SECONDS > 0)) throw new Error(`Bad time limit: ${f}`);
   } else if (f.startsWith('--only=')) {
     only = [...new Set(f.slice('--only='.length).split(',').map((k) => k.trim()).filter(Boolean))];
+  } else if (f.startsWith('--worker=')) {
+    const [i, n] = f.slice('--worker='.length).split('/').map(Number);
+    worker = [i!, n!];
   } else if (f.startsWith('--budget=')) {
     budgetArg = Number(f.slice('--budget='.length));
     if (!(budgetArg > 0)) throw new Error(`Bad budget: ${f}`);
@@ -245,6 +257,35 @@ if (mode !== 'recruited') {
   }
 }
 
+// Every ordered pair of different units, in report order. Cells are dealt out to workers in turn.
+const cellKeys = keys.flatMap((a) => keys.filter((b) => b !== a).map((b) => `${a}|${b}`));
+const fightKey = (k: string) => { const [a, b] = k.split('|'); return fight(a!, b!); };
+
+if (worker) {
+  const [i, n] = worker;
+  const cells: Record<string, Cell> = {};
+  cellKeys.forEach((k, idx) => { if (idx % n === i) cells[k] = fightKey(k); });
+  process.stdout.write(JSON.stringify({ cells, longest }));
+  process.exit(0);
+}
+
+function runWorker(i: number, n: number): Promise<{ cells: Record<string, Cell>; longest: number }> {
+  const self = fileURLToPath(import.meta.url);
+  return new Promise((resolve, reject) => {
+    execFile(process.execPath, [...process.execArgv, self, ...args, `--worker=${i}/${n}`],
+      { maxBuffer: 64 * 1024 * 1024 },
+      (err, stdout) => (err ? reject(err) : resolve(JSON.parse(stdout))));
+  });
+}
+
+const workers = Math.max(1, Math.min(cellKeys.length, Number(process.env.QA_WORKERS) || availableParallelism()));
+let done: Record<string, Cell> | undefined;
+if (workers > 1) {
+  done = {};
+  const parts = await Promise.all(Array.from({ length: workers }, (_, i) => runWorker(i, workers)));
+  for (const part of parts) { Object.assign(done, part.cells); longest = Math.max(longest, part.longest); }
+}
+
 const grid: Record<string, Record<string, Cell>> = {};
 const mismatches: string[] = [];
 const closeCalls: string[] = [];
@@ -253,7 +294,7 @@ try {
     grid[a] = {};
     for (const b of keys) {
       if (a === b) continue;
-      const c = fight(a, b);
+      const c = done ? done[`${a}|${b}`]! : fight(a, b);
       grid[a]![b] = c;
       const want = intents[a]?.[b];
       if (!want) continue;

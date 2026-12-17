@@ -4,8 +4,9 @@
 //
 // Battles run in parallel, one worker process per CPU core (set QA_WORKERS to change that;
 // QA_WORKERS=1 runs them all in this process). Each battle depends only on its seed, so the report
-// is the same however many workers run it. Workers are this same script started with --seeds=a-b,
-// which prints that range's rows as JSON instead of writing a report.
+// is the same however many workers run it. Workers are this same script started with --seeds=i/n,
+// which runs every n-th seed starting at seed i+1 and prints those rows as JSON instead of writing
+// a report. Dealing seeds out in turn keeps the workers busy evenly when slow battles bunch together.
 import { execFile } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
@@ -23,9 +24,9 @@ interface Row { seed: number; winner: number; over: boolean; t: number; msPerSte
 
 const perSide = (f: (sd: Side) => number): Pair => [f(0), f(1)];
 
-function runSeeds(from: number, to: number): Row[] {
+function runSeeds(seeds: number[]): Row[] {
   const out: Row[] = [];
-  for (let seed = from; seed <= to; seed++) {
+  for (const seed of seeds) {
     const { S, msPerStep } = runBattle(seed);
     const units = (sd: Side) => S.units.filter((u) => u.side === sd);
     out.push({
@@ -38,17 +39,20 @@ function runSeeds(from: number, to: number): Row[] {
   return out;
 }
 
+/** Seeds 1 to N dealt out in turn: worker i of n gets seeds i+1, i+1+n, i+1+2n, ... */
+const share = (i: number, n: number) => Array.from({ length: N }, (_, k) => k + 1).filter((seed) => (seed - 1) % n === i);
+
 if (seedsArg) {
-  // Worker mode: run one range of seeds and hand the rows back to the parent as JSON.
-  const [from, to] = seedsArg.slice('--seeds='.length).split('-').map(Number);
-  process.stdout.write(JSON.stringify(runSeeds(from!, to!)));
+  // Worker mode: run this worker's share of the seeds and hand the rows back to the parent as JSON.
+  const [i, n] = seedsArg.slice('--seeds='.length).split('/').map(Number);
+  process.stdout.write(JSON.stringify(runSeeds(share(i!, n!))));
   process.exit(0);
 }
 
-function runWorker(from: number, to: number): Promise<Row[]> {
+function runWorker(i: number, n: number): Promise<Row[]> {
   const self = fileURLToPath(import.meta.url);
   return new Promise((resolve, reject) => {
-    execFile(process.execPath, [...process.execArgv, self, `--seeds=${from}-${to}`],
+    execFile(process.execPath, [...process.execArgv, self, label, String(N), `--seeds=${i}/${n}`],
       { maxBuffer: 64 * 1024 * 1024 },
       (err, stdout) => (err ? reject(err) : resolve(JSON.parse(stdout) as Row[])));
   });
@@ -57,12 +61,10 @@ function runWorker(from: number, to: number): Promise<Row[]> {
 const workers = Math.max(1, Math.min(N, Number(process.env.QA_WORKERS) || availableParallelism()));
 let rows: Row[];
 if (workers === 1) {
-  rows = runSeeds(1, N);
+  rows = runSeeds(share(0, 1));
 } else {
-  // Interleaved chunks would balance better, but contiguous ranges keep each worker's output simple.
-  const size = Math.ceil(N / workers);
   const jobs: Promise<Row[]>[] = [];
-  for (let from = 1; from <= N; from += size) jobs.push(runWorker(from, Math.min(N, from + size - 1)));
+  for (let i = 0; i < workers; i++) jobs.push(runWorker(i, workers));
   rows = (await Promise.all(jobs)).flat().sort((a, b) => a.seed - b.seed);
 }
 
