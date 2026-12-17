@@ -496,6 +496,108 @@
           ]
         }
       ]
+    },
+    "130": {
+      "changed": [
+        "When cavalry charges home, men it knocks over fall to the ground, then get up a second or two later.",
+        "Riders driving into a formation lean in and kick up dust, with a bigger puff where each man goes down."
+      ],
+      "watch": [
+        "Add ?seed=7 to the address, press Watch AI vs AI and zoom in on the horses at about 1:04, 2:08 and 2:14 on the battle clock.",
+        "In your own battle, charge your Citizen Horse into the side or rear of a warband already fighting your infantry."
+      ],
+      "questions": [
+        {
+          "id": "impact",
+          "type": "scale",
+          "ref": "changed.0",
+          "text": "How heavy did a cavalry charge look when it hit home?",
+          "low": "Weightless: riders slid in and nobody fell",
+          "high": "Heavy: men went down and the line buckled"
+        },
+        {
+          "id": "fallen",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "Could you tell knocked-down men from the dead?",
+          "options": [
+            "Yes, at a glance",
+            "Only once they got up",
+            "No, they looked like corpses"
+          ]
+        },
+        {
+          "id": "dust",
+          "type": "scale",
+          "ref": "changed.1",
+          "text": "How much dust did the charge throw up?",
+          "low": "Too little: I did not notice it",
+          "high": "Too much: it hid the fight"
+        },
+        {
+          "id": "vslast",
+          "type": "choice",
+          "ref": "watch.1",
+          "text": "Compared with the last build, did your own charge feel heavier?",
+          "options": [
+            "Heavier",
+            "About the same",
+            "Lighter",
+            "I did not charge"
+          ]
+        }
+      ]
+    },
+    "132": {
+      "changed": [
+        "Battles last about twice as long: around 7 minutes instead of under 4.",
+        "A losing unit now wavers before it runs: it gives ground, its rear ranks loosen and its card says Wavering. In a straight fight this lasts 12 to 20 seconds; a flank or rear charge cuts it short.",
+        "The break itself is still sudden once it comes."
+      ],
+      "watch": [
+        "Add ?seed=2 to the address and press Watch AI vs AI: the enemy Bear Warband starts wavering at 3:07 and breaks at 3:22; Legion III wavers at 4:48.",
+        "In your own battle, watch the first of your units that wavers and try to save it."
+      ],
+      "questions": [
+        {
+          "id": "pace",
+          "type": "scale",
+          "ref": "changed.0",
+          "text": "How did the length of the battle feel?",
+          "low": "Dragged: long stretches where nothing changed",
+          "high": "Rushed: over before I could react"
+        },
+        {
+          "id": "warning",
+          "type": "choice",
+          "ref": "watch.1",
+          "text": "When your first unit wavered, did you notice in time to act?",
+          "options": [
+            "Yes, and I saved it or pulled it out",
+            "Yes, but too late to help",
+            "No, it broke before I saw it"
+          ]
+        },
+        {
+          "id": "seen",
+          "type": "choice",
+          "ref": "changed.1",
+          "text": "Where did you see that a unit was wavering?",
+          "options": [
+            "On the field",
+            "Only on the card or the log",
+            "I did not see it"
+          ]
+        },
+        {
+          "id": "collapse",
+          "type": "scale",
+          "ref": "changed.2",
+          "text": "When a line finally broke, how did it feel?",
+          "low": "Too soft: it melted away",
+          "high": "Too sudden: no warning at all"
+        }
+      ]
     }
   }
 }
