@@ -81,7 +81,7 @@ jobs:
     needs: [checks, changes]
     if: needs.changes.outputs.battle == 'true' || needs.changes.outputs.visual == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60  # 30 was cut off once battles slowed (#132) and matchup fights ran to 600 s (#136)
     env:
       GH_TOKEN: ${{ github.token }}
       PR: ${{ github.event.pull_request.number }}
