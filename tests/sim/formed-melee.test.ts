@@ -156,7 +156,9 @@ describe('a flank attack breaks the shape where it lands', () => {
     console.log(`flank: men out of slot per sample, attacked half ${(nearOut / samples).toFixed(1)}, far half ${(farOut / samples).toFixed(1)}; `
       + `fight length with flank ${(tFlank / 5).toFixed(0)} s, without ${(tAlone / 5).toFixed(0)} s`);
     expect(samples).toBeGreaterThan(50);
-    expect(nearOut / samples, 'attacked half loses shape').toBeGreaterThan(2 * Math.max(0.5, farOut / samples));
+    // floor 0.25 (0.5 before #123): with the slower melee fewer men fall, so fewer step up into new
+    // slots, and both halves count fewer men out of place (1.3 and 0.2 at the old pace, 0.6 and 0.3 now)
+    expect(nearOut / samples, 'attacked half loses shape').toBeGreaterThan(2 * Math.max(0.25, farOut / samples));
     expect(farOut / samples, 'far half keeps formation (men out of slot)').toBeLessThan(3);
     expect(flankWins, 'side with the flank attack wins, out of 5').toBe(5);
     expect(tFlank, 'a flank attack ends the fight sooner').toBeLessThan(tAlone * 0.75);

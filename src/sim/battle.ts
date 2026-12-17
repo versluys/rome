@@ -29,9 +29,19 @@ export function meleeReach(reach: number, targetRad: number): number {
  */
 export function formationSlot(u, s): [number, number] {
   const sp = u.T.sp * u.F.sp, rk = u.T.rk * u.F.rk;
-  const lx = (s.file - (u.curFiles - 1) / 2) * sp, lz = -(s.rank - (u.depth - 1) / 2) * rk;
+  const lx = (s.file - (u.curFiles - 1) / 2) * sp, lz = -(s.rank - (u.depth - 1) / 2) * rk - waverDrift(u, s.rank);
   const ca = cos(u.a), sa = sin(u.a);
   return [u.cx + lx * ca + lz * sa, u.cz - lx * sa + lz * ca];
+}
+
+/**
+ * A wavering foot unit's rear ranks edge back (#123): the men at the back, who are not fighting, drift
+ * WAVER_DRIFT metres per rank behind their usual places, growing over the first 4 s of the stage, so the
+ * formation visibly loosens from the back while its front rank holds. Returns metres for rank `rank`.
+ */
+export const WAVER_DRIFT = 0.4;
+export function waverDrift(u, rank: number): number {
+  return u.waverT > 0 && rank > 0 && !u.T.mounted ? WAVER_DRIFT * rank * Math.min(1, u.waverT / 4) : 0;
 }
 
 /**
@@ -166,10 +176,38 @@ export const BANNER_FALLBACK = 'The standard-bearer';
 /** Morale below this is Wavering. A unit that falls below it starts to collapse. */
 export const WAVER = 2.5;
 /**
- * Casualty penalty scale and cap (issue #4). See casualtyPenalty. With CAS_K = 47 a lone heavy
- * infantry unit in an even melee with another breaks at about 48% losses, a little over a minute in.
+ * Casualty penalty scale and cap (issues #4, #123). See casualtyPenalty. With CAS_K = 30 a lone heavy
+ * infantry unit in an even melee with another starts to waver at about 55% losses and breaks at
+ * about 64%, a little over three minutes in. It was 47 (wavering and breaking at about 48%) before #123.
  */
-export const CAS_K = 47, CAS_CAP = 14;
+export const CAS_K = 30, CAS_CAP = 14;
+/**
+ * The pace of melee (#123): every melee strike's chance to kill is multiplied by MELEE_PACE, except
+ * riders' charge strikes, riders' strikes into the side or rear of a unit, riders fighting riders,
+ * and the braced front's strike back at the rider it meets. So a line fight lasts minutes, not one,
+ * while the cavalry and general's charge into a flank or rear keeps the force #18 and #87 gave it,
+ * and a cavalry fight is as quick as before. Trampling (knockDown) does not use it either.
+ */
+export const MELEE_PACE = 0.45;
+/**
+ * The multiplier on one melee strike's chance to kill (#123). `mounted` and `tgtMounted`: striker and
+ * target ride; `charging`: it is the striker's charge strike; `dotU`: the striker seen from the
+ * target unit's facing (below 0.2 is its side or rear); `counter`: the braced front's strike back
+ * (anything but 1).
+ */
+export function meleePace(mounted: boolean, tgtMounted: boolean, charging: boolean, dotU: number, counter: number): number {
+  if (counter !== 1) return 1;
+  if (mounted && (charging || tgtMounted || dotU < 0.2)) return 1;
+  return MELEE_PACE;
+}
+/**
+ * Most morale a foot unit loses to flank and rear attacks, at 0.2 per point of flank pressure (#123;
+ * riders keep the old cap of 4). It was 4 for everyone. Only pressure above 20 reaches the new part
+ * of the range: a charge into the side or rear (25 to 80), not a line whose end files are lapped
+ * (about 5 to 15). With casualties costing less and the old cap, a unit charged in the side while
+ * locked in melee sat just above the Wavering line for minutes with the riders in its flank.
+ */
+export const FLANK_CAP = 8;
 /**
  * Steady friends within this distance (centre to centre, metres) add +1 morale each, up to +2.
  * 60 m takes in the next unit along a line; before #4 it was 40 m, closer than units in the
@@ -194,14 +232,20 @@ export function casualtyPenalty(lost: number): number {
 }
 
 /**
- * One morale check (every 0.5 s) of the collapse (issue #4). `shake` is morale already lost to the
- * collapse. While the unit's situation `sit` is below WAVER the shake grows each check, faster for
- * every friendly unit routing nearby (`routNear`, counted up to 2), so a Wavering unit breaks within
- * a few seconds unless something lifts it. Once its situation is well clear of the line (a captain
- * rides up, the enemy breaks) the shake fades. `r` is a roll in [0, 1) from the seeded rng.
+ * Shake gained per morale check while below the Wavering line (#123): SHAKE_BASE plus up to SHAKE_RND
+ * more (a seeded roll), times (1 + SHAKE_ROUT x friendly units routing within 60 m, counted up to 2).
+ * Alone that takes a unit from the line to 0 in about 12 s; beside a rout, in 2 to 3 s.
+ */
+export const SHAKE_BASE = 0.06, SHAKE_RND = 0.08, SHAKE_ROUT = 4;
+/**
+ * One morale check (every 0.5 s) of the collapse (issues #4, #123). `shake` is morale already lost to
+ * the collapse. While the unit's situation `sit` is below WAVER the shake grows each check, much faster
+ * for every friendly unit routing nearby (`routNear`, counted up to 2). Once its situation is well clear
+ * of the line (a captain rides up, the enemy breaks) the shake fades. `r` is a roll in [0, 1) from the
+ * seeded rng.
  */
 export function collapseStep(sit: number, shake: number, routNear: number, r: number): number {
-  if (sit < WAVER) return shake + (0.2 + 0.3 * r) * (1 + Math.min(2, routNear));
+  if (sit < WAVER) return shake + (SHAKE_BASE + SHAKE_RND * r) * (1 + SHAKE_ROUT * Math.min(2, routNear));
   if (sit >= WAVER + 1.5) return Math.max(0, shake - 0.5);
   return shake;
 }
@@ -212,6 +256,38 @@ export function collapseStep(sit: number, shake: number, routNear: number, r: nu
  * rout off, a shaken one is pushed into the collapse (or further into it).
  */
 export const ROUT_JOLT_R = 60, SHAKEN = 5, ROUT_JOLT = 1.5;
+
+/**
+ * The wavering stage (#123). A unit whose morale drops below WAVER starts to waver and stays Wavering
+ * until its morale climbs back to WAVER + WAVER_OUT. The stage is a countdown of WAVER_MIN plus up to
+ * WAVER_RND more seconds (rolled once when it starts): a unit still Wavering when it runs out breaks.
+ * Until then it does not rout at 0, so the player sees it coming and has time to act. Two things cut
+ * it short: a friend routing within 60 m (the chain rout) breaks it at 0, and morale at or below
+ * -WAVER_FLOOR (heavy losses on top of a flank or rear charge, the general's death) breaks it at once.
+ */
+export const WAVER_MIN = 12, WAVER_RND = 8, WAVER_OUT = 1, WAVER_FLOOR = 6;
+/**
+ * Charged in the flank or rear, the stage runs out faster (#123): each check it advances by 0.5 s times
+ * (1 + (flank pressure - WAVER_FLANK_FREE) / WAVER_FLANK_K), counting only pressure above
+ * WAVER_FLANK_FREE. A line whose end files are lapped by a wider enemy line carries flank pressure of
+ * about 5 to 15; a cavalry charge into the side of a locked unit about 25 to 35, into its rear 40 to 80.
+ * So an overlapped line and a unit charged in the side keep about their full stage (10 to 19 s in the
+ * charge-surge cases), and one charged in the rear wavers 2 to 6 s, mostly cut short by WAVER_FLOOR.
+ * Starting the speed-up at 20 cut the stage before the first rout of a full battle from 7.5 to 4.3 s.
+ */
+export const WAVER_FLANK_FREE = 30, WAVER_FLANK_K = 15;
+/** How many seconds of its wavering stage a unit with flank pressure `flank` uses up in `dt` seconds. */
+export function waverPace(flank: number, dt: number): number {
+  return dt * (1 + Math.max(0, flank - WAVER_FLANK_FREE) / WAVER_FLANK_K);
+}
+/**
+ * Does a unit with morale `m` rout now? `routNear` counts friendly units routing within 60 m,
+ * `waverRun` is how far its wavering stage has run (seconds, sped up by flank attacks; 0 when it is
+ * not wavering) and `waverMin` the length of its stage.
+ */
+export function breaksNow(m: number, routNear: number, waverRun: number, waverMin: number): boolean {
+  return m <= -WAVER_FLOOR || (m <= 0 && routNear > 0) || (waverRun > 0 && waverRun > waverMin);
+}
 
 /** Fastest a losing line gives ground, m/s. Slower than the 0.6 m/s a line closes, so the winner keeps up. */
 export const GIVE_MAX = 0.4;
@@ -357,7 +433,7 @@ export const SIM = (() => {
       engaged: false, noFightT: 0, fightN: 0, contactN: 0, pFightN: 0, pContactN: 0, fN: 0, fL: 0, fR: 0, pfN: 0, pfL: 0, pfR: 0, ptx: 0, ptz: 0, tgx: 0, tgz: 0, idleT: 0, lastContact: -99, charged: false,
       pursueT: 0, moving: false, soldiers: [], homeX: d.x, homeZ: d.z, formN: T.men, dirty: false, lag: 0, lagSum: 0, lagN: 0,
       skT: rnd() * 0.4, fireTarget: null, lineSet: false, meleeT: 0, flankSide: 0, cavWait: 0,
-      shake: 0, give: 0, surgeA: 0, surged: false };
+      shake: 0, give: 0, surgeA: 0, surged: false, waverT: 0, waverRun: 0, waverMin: 0 };
     u.F = formMods(u);
     for (let i = 0; i < T.men; i++) {
       const s = { u, side, alive: true, fled: false, state: 'form', x: 0, z: 0, vx: 0, vz: 0, a, file: -1, rank: i,
@@ -728,6 +804,7 @@ export const SIM = (() => {
       if (E.cls === 'cav') def -= cavBogPenalty(e.u.meleeT)[1];
     }
     const p = Math.max(0.05, Math.min(0.92, 0.5 + (atk - def) * 0.035)) * S.kMelee * (mc ? mc[2] : 1) * counter
+      * meleePace(!!T.mounted, !!E.mounted, charging, dotU, counter) // the pace of melee (#123)
       * (T.cls === 'cav' && e.state === 'rout' ? 3 : 1); // riders cut down fleeing men (#18)
     if (charging) {
       const kb = (T.mounted ? (T.weight === 'heavy' ? 3.6 : 3) : 1.6) * (mc ? mc[1] : 1);
@@ -975,7 +1052,7 @@ export const SIM = (() => {
     return bd;
   }
   function rout(u) {
-    u.state = 'routing'; u.mlabel = 'Routing'; u.routT = 0; u.engaged = false; u.order = { kind: 'hold' };
+    u.state = 'routing'; u.mlabel = 'Routing'; u.routT = 0; u.engaged = false; u.order = { kind: 'hold' }; u.waverT = u.waverRun = 0;
     for (const s of u.soldiers) if (s.alive) { s.state = 'rout'; s.target = null; s.fleeX = s.x * 0.7 + gauss() * 20; s.surge = 0; s.down = 0; }
     u.give = 0; u.surgeA = 0;
     // chain rout (#4): shaken friends who see it break are jolted into the collapse; steady ones hold
@@ -988,7 +1065,7 @@ export const SIM = (() => {
   /** A routing unit rallies: on its own (bonus 4), or called by the general or an officer (their rally bonus). */
   function rally(u, byCaptain) {
     u.state = 'ready'; u.rallies++; u.mlabel = 'Rallied'; u.rallyBonus = byCaptain || 4; u.recent = 0; u.flank = 0; u.fire = 0;
-    u.shake = 0; u.give = 0;
+    u.shake = 0; u.give = 0; u.waverT = u.waverRun = 0;
     u.cx = u.mx; u.cz = u.mz;
     let best = null, bd = 1e9; for (const o of S.units) if (o.side !== u.side && ready(o)) { const d = udist(u, o); if (d < bd) { bd = d; best = o; } }
     u.a = u.ta = best ? atan2(best.mx - u.mx, best.mz - u.mz) : u.a;
@@ -1003,7 +1080,7 @@ export const SIM = (() => {
     m -= casualtyPenalty(1 - frac);
     m -= Math.min(5, u.recent * 0.15);
     m -= Math.min(3, u.fire * 0.06);
-    m -= Math.min(4, u.flank * 0.2);
+    m -= Math.min(T.mounted ? 4 : FLANK_CAP, u.flank * 0.2);
     const foe = u.engaged ? meleeFoe(u) : null;
     if (T.mis && foe && !foe.T.mis) m -= MIS_MELEE; // missile troops caught by melee troops (#4)
     if (u.recentK > u.recent * 1.5 && u.recentK > 3) m += 1.5;
@@ -1027,11 +1104,18 @@ export const SIM = (() => {
       u.shake = collapseStep(m, u.shake, routNear, m < WAVER ? rnd() : 0); // roll only while collapsing
       m -= u.shake;
       u.morale = m;
-      if (m <= 0) rout(u);
+      // the wavering stage (#123): it starts below the line, ends only once the unit is clear of it,
+      // and holds off the rout for a while unless a shock drives morale far below 0
+      if (u.waverT > 0) {
+        if (m >= WAVER + WAVER_OUT) u.waverT = u.waverRun = 0;
+        else { u.waverT += 0.5; u.waverRun += waverPace(u.flank, 0.5); }
+      } else if (m < WAVER) { u.waverT = u.waverRun = 0.5; u.waverMin = WAVER_MIN + WAVER_RND * rnd(); }
+      if (breaksNow(m, routNear, u.waverRun, u.waverMin)) rout(u);
       else {
-        u.mlabel = m < WAVER ? 'Wavering' : m > 9 ? 'Eager' : 'Steady';
+        const wav = u.waverT > 0;
+        u.mlabel = wav ? 'Wavering' : m > 9 ? 'Eager' : 'Steady';
         // give ground (#4): a foot unit losing a frontal fight steps back, facing the enemy
-        u.give = !T.mounted && foe && ready(foe) ? giveGroundSpeed(u.recent, foe.recent, m, foe.morale, m < WAVER) : 0;
+        u.give = !T.mounted && foe && ready(foe) ? giveGroundSpeed(u.recent, foe.recent, m, foe.morale, wav) : 0;
       }
       return;
     }

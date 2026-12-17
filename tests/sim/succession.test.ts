@@ -274,8 +274,10 @@ describe('captain succession (#43)', () => {
     expect(S().events.at(-1)!.text).toBe(`${GENERAL} is dead`);
   });
 
-  it('seed 7, the guard sent at the enemy general: no line after his death speaks of him as alive (#97)', () => {
-    SIM.init({ seed: 7 }); SIM.start();
+  it('seed 15, the guard sent at the enemy general: no line after his death speaks of him as alive (#97)', () => {
+    // seed 7 until #123 slowed the melee; in it the general no longer falls within the 6 minutes. In
+    // seed 15 he falls at about 80 s and his guard then routs, rallies and routs again.
+    SIM.init({ seed: 15 }); SIM.start();
     const st = S();
     for (let tick = 0; !SIM.S.over && tick < 30 * 60 * 6; tick++) {
       if (tick === 30) SIM.orderAttack([st.captain[0] as unknown as Unit], st.captain[1] as unknown as Unit);
@@ -290,10 +292,11 @@ describe('captain succession (#43)', () => {
   });
 
   it('a battle with a hand-off replays exactly', () => {
-    // seed 10 of the default AI battle: the River Republic's general falls at about 135 s
-    const cfg = { seed: 10 };
+    // seed 4 of the default AI battle: a general falls and the banner passes at about 121 s
+    // (seed 10 until #123 slowed the melee; in it no general falls any more)
+    const cfg = { seed: 4 };
     SIM.init(cfg); SIM.setAI(0, true); SIM.setAI(1, true); SIM.start();
-    while (SIM.S.t < 145) SIM.step(SIM.DT);
+    while (SIM.S.t < 130) SIM.step(SIM.DT);
     expect(S().events.some((e) => e.kind === 'handoff')).toBe(true);
     const h = SIM.hash(), log = [...SIM.S.orderLog], ticks = SIM.S.tick;
     SIM.replay(cfg, log, ticks);
