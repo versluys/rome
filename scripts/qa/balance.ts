@@ -1,28 +1,69 @@
 // QA balance report. Owned by the QA agent.
 // Runs many seeded AI-vs-AI battles and writes a markdown summary to reports/balance/<label>.md.
 // Usage: npm run qa:balance -- [label] [battles]
+//
+// Battles run in parallel, one worker process per CPU core (set QA_WORKERS to change that;
+// QA_WORKERS=1 runs them all in this process). Each battle depends only on its seed, so the report
+// is the same however many workers run it. Workers are this same script started with --seeds=a-b,
+// which prints that range's rows as JSON instead of writing a report.
+import { execFile } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
+import { fileURLToPath } from 'node:url';
 import type { Side } from '../../src/shared/battle';
 import { runBattle, SIM } from '../../tests/gates/harness';
 
-const label = process.argv[2] || 'local';
-const N = Number(process.argv[3] || 100);
+const seedsArg = process.argv.find((a) => a.startsWith('--seeds='));
+const pos = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+const label = pos[0] || 'local';
+const N = Number(pos[1] || 100);
 
 type Pair = [number, number];
 interface Row { seed: number; winner: number; over: boolean; t: number; msPerStep: number; dead: Pair; fled: Pair; broken: Pair }
 
 const perSide = (f: (sd: Side) => number): Pair => [f(0), f(1)];
 
-const rows: Row[] = [];
-for (let seed = 1; seed <= N; seed++) {
-  const { S, msPerStep } = runBattle(seed);
-  const units = (sd: Side) => S.units.filter((u) => u.side === sd);
-  rows.push({
-    seed, winner: S.winner, over: S.over, t: S.t, msPerStep,
-    dead: perSide((sd) => S.soldiers.filter((s) => s.side === sd && !s.alive).length),
-    fled: perSide((sd) => units(sd).reduce((a, u) => a + (u.fled || 0), 0)),
-    broken: perSide((sd) => units(sd).filter((u) => u.state === 'routing' || u.state === 'gone').length),
+function runSeeds(from: number, to: number): Row[] {
+  const out: Row[] = [];
+  for (let seed = from; seed <= to; seed++) {
+    const { S, msPerStep } = runBattle(seed);
+    const units = (sd: Side) => S.units.filter((u) => u.side === sd);
+    out.push({
+      seed, winner: S.winner, over: S.over, t: S.t, msPerStep,
+      dead: perSide((sd) => S.soldiers.filter((s) => s.side === sd && !s.alive).length),
+      fled: perSide((sd) => units(sd).reduce((a, u) => a + (u.fled || 0), 0)),
+      broken: perSide((sd) => units(sd).filter((u) => u.state === 'routing' || u.state === 'gone').length),
+    });
+  }
+  return out;
+}
+
+if (seedsArg) {
+  // Worker mode: run one range of seeds and hand the rows back to the parent as JSON.
+  const [from, to] = seedsArg.slice('--seeds='.length).split('-').map(Number);
+  process.stdout.write(JSON.stringify(runSeeds(from!, to!)));
+  process.exit(0);
+}
+
+function runWorker(from: number, to: number): Promise<Row[]> {
+  const self = fileURLToPath(import.meta.url);
+  return new Promise((resolve, reject) => {
+    execFile(process.execPath, [...process.execArgv, self, `--seeds=${from}-${to}`],
+      { maxBuffer: 64 * 1024 * 1024 },
+      (err, stdout) => (err ? reject(err) : resolve(JSON.parse(stdout) as Row[])));
   });
+}
+
+const workers = Math.max(1, Math.min(N, Number(process.env.QA_WORKERS) || availableParallelism()));
+let rows: Row[];
+if (workers === 1) {
+  rows = runSeeds(1, N);
+} else {
+  // Interleaved chunks would balance better, but contiguous ranges keep each worker's output simple.
+  const size = Math.ceil(N / workers);
+  const jobs: Promise<Row[]>[] = [];
+  for (let from = 1; from <= N; from += size) jobs.push(runWorker(from, Math.min(N, from + size - 1)));
+  rows = (await Promise.all(jobs)).flat().sort((a, b) => a.seed - b.seed);
 }
 
 const pct = (x: number) => `${((100 * x) / N).toFixed(0)}%`;
@@ -37,7 +78,7 @@ const moe = (sd: number) => { const p = wins(sd) / N; return (196 * Math.sqrt((p
 
 const md = `# Balance report: ${label}
 
-${N} seeded AI-vs-AI battles (seeds 1 to ${N}), both sides AI-controlled.
+${N} seeded AI-vs-AI battles (seeds 1 to ${N}), both sides AI-controlled, run on ${workers} worker${workers === 1 ? '' : 's'}.
 
 | Measure | ${names[0]} | ${names[1]} |
 |---|---|---|
