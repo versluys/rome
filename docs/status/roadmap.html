@@ -49,7 +49,7 @@ a{color:var(--bay)}
  <div class="head">
   <div>
    <h1>Phase 1 scope is closed: the last loose ends are cavalry, skirmishers, discipline, art polish and Eric's sign-off.</h1>
-   <p class="lede">Faction colors option A and the chased-cavalry fix are merged, and battles still come out near 50/50. Two playtests are ready: cavalry charges that knock men down, and longer battles with a wavering stage before a rout. Rebalancing the counters waits for the new pace. What's left is making battles feel right, and each of those changes needs Eric's playtest.</p>
+   <p class="lede">Faction colors, the charge impact and the slower pace with a wavering stage are all merged and approved, and battles still split near 50/50. Next is rebalancing the unit counters on the new pace, in small chunks: the matchup tool first, then cavalry, then infantry, then a whole-army check. Each number change still needs Eric's playtest.</p>
    <p class="stamp" id="stamp"></p>
   </div>
   <div class="figs" id="figs"></div>
@@ -159,26 +159,20 @@ td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
 {
 const GH="https://github.com/versluys/rome/issues/";
 const S={
- asOf:"Dec 16, 2026, evening PT",
+ asOf:"Dec 16, 2026, 8:30 pm PT",
  playtests:[
-  {t:"Charge impact: knocked-down men and dust",pr:"130",issue:"95",
-   changed:["When cavalry charges home, men it knocks over fall to the ground, then get up a second or two later.","Riders driving into a formation lean in and kick up dust, with a bigger puff where each man goes down."],
-   watch:["Open the preview with ?seed=7, press Watch AI vs AI, zoom in on the horses at about 1:04, 2:08 and 2:14.","In your own battle, charge Citizen Horse into the side or rear of a warband already fighting your infantry."],
-   note:"Render only; the battle itself is identical to main. Knocked-down men can be hidden under the horses in a crowded melee, and in a still frame they can look like corpses. 158 tests pass.",
-   ask:"Does a charge now look like it hits home? Can you tell the fallen from the dead?"},
-  {t:"Pace and morale: longer battles, a wavering stage before a rout",pr:"132",issue:"123",
-   changed:["Median battle 6:59, was 3:45 (100 seeded battles).","A losing unit wavers 12 to 20 s in a straight fight before it runs: it gives ground, its rear ranks loosen, its card says Wavering. Flank and rear charges still break units fast."],
-   watch:["Open the preview with ?seed=2, press Watch AI vs AI: the Bear Warband wavers at 3:07 and breaks at 3:22; Legion III wavers at 4:48.","In your own battle, watch your first wavering unit and try to save it."],
-   note:"Split 47/53 (± 10), inside target. Even heavy vs heavy now breaks after 206 s (was 73 s). In full battles the first unit to break was usually flanked, so it wavers about 7.5 s. Counters moved a lot; rebalancing waits for this and the QA fix in #133. The wavering stage has no field drawing yet (#131). 163 tests pass.",
-   ask:"Do 7-minute battles drag in the middle? Do you get enough warning before a unit breaks?"}
+  {t:"Guard cavalry loses to line cavalry head on (balancing chunk 1)",pr:"138",issue:"116",
+   changed:["Legate's Horse: attack 10 to 8, defence skill 6 to 5. Chief's Hearth Riders: attack 11 to 9, defence skill 5 to 4, armour 5 to 6.","Line cavalry, Marines and all infantry unchanged."],
+   watch:["The first time a general's guard meets enemy line cavalry, the guard should lose.","Charge your guard into the rear of an enemy unit already fighting: it should still help."],
+   note:"All three flagged cavalry cells cleared (guard vs line cavalry was 15-5 and 17-3 the wrong way). Two cells sit close to the line, inside the margin of error. Legate's Horse vs Archers slipped from 95% to 85%, still a win. Faction split comes from CI's run on the PR. Alternatives in the PR: strengthen Clan Riders, or keep the guards and change the chart or the bog-down rule.",
+   ask:"Is the guard still worth protecting and committing, or now too weak?"}
  ],
  queued:[
+    ["Rebalance infantry: Torcbearers too strong against heavy and warband","78","After cavalry"],
+  ["Whole-army balance check","13","After both"],
+  ["Draw the wavering stage on the field","131","Ready"],
   ["Skirmishers throw one volley, then withdraw to reset","106","Ready, Eric confirmed Dec 15"],
-  ["Draw the wavering stage on the field","131","After #132"],
-  ["Matchup fights run to 600 s for the slower pace","133","Ready, before rebalancing"],
-  ["Rebalance the counters on the new pace","78","After #132 and #133"],
   ["Formations lose shape by discipline","70","Needs a discipline stat in the contract first"],
-  ["Faction names with fantasy and local lore","114","Next cycle"],
   ["Meshes for the new units and both guards","32","Partly built, paused"],
   ["Larger, taller banners","72","Ready, colors are in"]
  ],
@@ -226,16 +220,16 @@ const S={
   ["Guards vs Archers: no change needed; guards beat Archers on main (Eric dropped option A)","#40"],
   ["Faction colors picked: option A, with a black Basin (Eric)","#113"],
   ["Chased cavalry charges instead of dying in a corner (Eric approved)","#117"],
-  ["Faction colors option A drawn across the battle: soldiers, banners, minimap, HUD (Eric approved)","#129"]
+  ["Faction colors option A drawn across the battle: soldiers, banners, minimap, HUD (Eric approved)","#129"],
+  ["Cavalry charges knock men down, with dust at the impact (Eric approved)","#130"],
+  ["Battles of about 7 minutes, a wavering stage before a rout (Eric approved)","#132"],
+  ["Matchup tool: 600 s fight limit, unit filter, draws shown","#136"]
  ],
  open:[
-  {t:"Draw knocked-down men so a charge's impact shows: PR #130 ready to play",n:"95",o:"Render",a:"",g:"ne",s:"review"},
-  {t:"Pace and morale: 7 minute battles, a wavering stage before a rout: PR #132 ready to play",n:"123",o:"Sim",a:"",g:"ne",s:"review"},
-  {t:"Draw the wavering stage on the field",n:"131",o:"Render",a:"#132",g:"ne",s:"blocked"},
-  {t:"Matchup fights run to 600 s for the slower pace",n:"133",o:"QA",a:"",g:"ci",s:"ready"},
-  {t:"Marines vs cavalry: numbers or chart cell",n:"116",o:"Designer",a:"#132, #133",g:"ne",s:"blocked"},
-  {t:"Rebalance the counters on the new pace rules",n:"78",o:"Designer",a:"#132, #133",g:"ne",s:"blocked"},
+  {t:"Rebalance cavalry: guard cavalry loses to line cavalry: PR #138 ready to play",n:"116",o:"Designer",a:"",g:"ne",s:"review"},
+  {t:"Rebalance infantry: Torcbearers beat heavy and warband (meant even); heavy vs warband",n:"78",o:"Designer",a:"#116",g:"ne",s:"blocked"},
   {t:"Factions near 50/50: 47% to 53% (± 10) on the new pace",n:"13",o:"Designer",a:"#78",g:"ne",s:"blocked"},
+  {t:"Draw the wavering stage on the field",n:"131",o:"Render",a:"",g:"ne",s:"ready"},
   {t:"Skirmishers: one volley, then withdraw",n:"106",o:"Sim",a:"",g:"ne",s:"ready"},
   {t:"Formations lose shape by discipline",n:"70",o:"Sim",a:"contract",g:"ne",s:"blocked"},
   {t:"Meshes for the new units and both guards",n:"32",o:"Render",a:"",g:"ne",s:"ready"},
@@ -243,8 +237,7 @@ const S={
   {t:"Your sign-off: one full battle on production, desktop and iPhone",n:"",o:"Eric",a:"all above",g:"ne",s:"eric"}
  ],
  eric:[
-  "Play PR <a href=\""+GH+"130\">#130</a>: cavalry charges knock men down",
-  "Play PR <a href=\""+GH+"132\">#132</a>: longer battles and a wavering stage before a rout",
+  "Play PR <a href=\""+GH+"138\">#138</a>: guard cavalry should lose to line cavalry head on",
   "North star soldiers: what to keep and change, on <a href=\""+GH+"73\">#73</a>"
  ],
  phases:[

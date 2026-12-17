@@ -24,6 +24,7 @@ npm test             # vitest: the merge gates in tests/gates/ plus unit tests
 npm run build        # production build into dist/
 npm run qa:balance -- <label> [battles]   # writes reports/balance/<label>.md
 npm run qa:matchups -- <label> [battles]  # unit-vs-unit matrix; writes reports/matchups/<label>.md
+                                          # --only=<unit>,<unit> --battles=N --max-seconds=S for small runs
 npm run qa:visual -- <label>              # needs a built dist/; writes reports/visual/<label>/
 ```
 
