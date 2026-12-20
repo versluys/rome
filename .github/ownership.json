@@ -46,6 +46,12 @@
       "allow": [
         "lore/pitches/"
       ]
+    },
+    "pipeline": {
+      "allow": [
+        "pipeline/",
+        "data/hex/"
+      ]
     }
   }
 }

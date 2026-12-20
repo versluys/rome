@@ -63,6 +63,11 @@ jobs:
         run: npm run build
       - name: Gate tests (determinism, smoke battle, perf budget, gate rules)
         run: npm test
+      - name: Pipeline tests (Phase 2, Python)
+        if: hashFiles('pipeline/requirements.txt') != ''
+        run: |
+          python3 -m pip install --quiet -r pipeline/requirements.txt pytest
+          python3 -m pytest -q pipeline
       - name: Ownership check
         env:
           BRANCH: ${{ github.head_ref }}
