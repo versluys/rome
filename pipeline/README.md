@@ -128,11 +128,11 @@ Seven classes: `plains`, `hills`, `mountains`, `forest`, `scrub` (desert and scr
 
 A hex's share of a class is its land share times the fraction of its land cells in that class, so the shares add up to the land share in `grid-<miles>mi.json` within rounding.
 
-Over five-state land at 30 miles: mountains 25.3%, scrub 22.0%, hills 21.2%, plains 16.5%, forest 12.7%, marsh 1.3%, lake 1.0%. A looser rule set (250 m relief, 6 degrees for mountains; 80 m, 2.5 degrees for hills) gives mountains 32.9% and forest 9.7%; a stricter one (400 m, 10 degrees; 120 m, 4 degrees) gives mountains 16.3% and forest 16.8%.
+Over five-state land (nearly the same at every hex size): mountains 25.3%, scrub 22.0%, hills 21.2%, plains 16.5%, forest 12.7%, marsh 1.3%, lake 1.0%. A looser rule set (250 m relief, 6 degrees for mountains; 80 m, 2.5 degrees for hills) gives mountains 32.9% and forest 9.7%; a stricter one (400 m, 10 degrees; 120 m, 4 degrees) gives mountains 16.3% and forest 16.8%.
 
 ### Terrain record format
 
-`data/hex/terrain-<miles>mi.json` sits beside each grid file and holds one record per grid hex, in the same order, with the same `id`. A parallel file keeps the grid files buildable in CI without any download. `meta` holds the format (`rome-hex-terrain/1`), hex size, class list, rules, sources, units, and `hexesWithoutCells` (hexes with a land sliver too small for any 250 m cell, given all plains and 0 m).
+`data/hex/terrain-<miles>mi.json` (15, 20, 30 and 40 miles: 594, 348, 162 and 97 KB) sits beside each grid file and holds one record per grid hex, in the same order, with the same `id`. A parallel file keeps the grid files buildable in CI without any download. `meta` holds the format (`rome-hex-terrain/1`), hex size, class list, rules, sources, units, and `hexesWithoutCells` (hexes with a land sliver too small for any 250 m cell, given all plains and 0 m).
 
 ```json
 {"elevMax":4404,"elevMean":2876,"elevMin":1163,"elevSd":694,"id":"-1,8","slopeMean":18.2,"terrain":{"forest":0.04,"hills":0.13,"mountains":0.81,"scrub":0.02}}
