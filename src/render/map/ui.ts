@@ -1,0 +1,135 @@
+// The map's page furniture: the size toggle, the counts panel, the hex info card and a controls
+// hint. It reuses index.html's .panel and button styles and hides the battle's DOM while open.
+import type { HexCounts, HexRecord, StateCode } from '../../shared/hexmap';
+import type { HexSize } from './data';
+
+const CSS = `
+body.mapview>*:not(#mapRoot):not(style):not(script){display:none!important}
+body.mapview{background:#1d2a33}
+#mapRoot{position:fixed;inset:0}
+#mapCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:none;touch-action:none}
+#mapRoot .mbar{position:absolute;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 8px;max-width:calc(100% - 16px)}
+#mapRoot .mbar h1{font:700 16px/1 "Cinzel",serif;color:var(--bronze2);margin:0 6px 0 2px;white-space:nowrap}
+#mapRoot .mbar .lbl{font-size:13px;color:var(--mute);margin-left:4px}
+#mapRoot .mbar a{color:var(--mute);font-size:13px;margin-left:6px;text-decoration:underline;white-space:nowrap}
+#mapRoot .mcounts{position:absolute;top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));padding:8px 10px;width:270px}
+#mapRoot .mcounts h2,#mapRoot .minfo h2{font:600 15px/1.1 "Cinzel",serif;color:var(--bronze2);margin:0 0 4px}
+#mapRoot table{font-size:13px;margin:0}
+#mapRoot td{padding:2px 4px}
+#mapRoot .minfo{position:absolute;left:max(8px,env(safe-area-inset-left));bottom:max(8px,env(safe-area-inset-bottom));padding:8px 10px;width:250px}
+#mapRoot .minfo .sub{color:var(--mute);font-size:13px;margin:0 0 4px}
+#mapRoot .minfo.empty table{display:none}
+#mapRoot .mhint{position:absolute;right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));padding:6px 10px;font-size:13px;color:var(--mute);max-width:260px}
+#mapRoot .mload{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:10px 16px;font:600 15px "Cinzel",serif}
+#mapRoot [hidden]{display:none!important}
+#mapRoot .mcbtn{display:none}
+@media (max-height:500px){
+  #mapRoot .mbar{padding:4px 6px;gap:4px}
+  #mapRoot .mbar h1{font-size:14px}
+  #mapRoot button{min-height:36px;min-width:36px;padding:0 8px;font-size:13px}
+  #mapRoot .mcbtn{display:inline-block}
+  #mapRoot .mcounts{top:auto;bottom:max(8px,env(safe-area-inset-bottom));width:240px;padding:6px 8px}
+  #mapRoot .mcounts.closed{display:none}
+  #mapRoot .minfo{width:215px;padding:6px 8px}
+  #mapRoot td{padding:1px 4px}
+  #mapRoot table{font-size:12px}
+  #mapRoot .mhint{display:none}
+}
+`;
+
+const STATE_NAMES: Record<StateCode, string> = { CA: 'California', OR: 'Oregon', WA: 'Washington', NV: 'Nevada', ID: 'Idaho' };
+const pct = (f: number) => `${(f * 100).toFixed(f > 0 && f < 0.01 ? 1 : 0)}%`;
+const num = (n: number) => n.toLocaleString('en-US');
+const esc = (s: string) => s.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+const row = (k: string, v: string) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`;
+
+export class MapUi {
+  readonly root: HTMLDivElement;
+  readonly canvas: HTMLCanvasElement;
+  private readonly sizeButtons = new Map<HexSize, HTMLButtonElement>();
+  private readonly counts: HTMLDivElement;
+  private readonly info: HTMLDivElement;
+  private readonly loading: HTMLDivElement;
+  onSize: (s: HexSize) => void = () => {};
+
+  constructor(touch: boolean) {
+    const style = document.createElement('style');
+    style.textContent = CSS;
+    document.head.appendChild(style);
+    document.body.classList.add('mapview');
+    document.title = 'Rome USA: Campaign Map';
+
+    this.root = document.createElement('div');
+    this.root.id = 'mapRoot';
+    this.root.innerHTML = `
+      <canvas id="mapCanvas" aria-label="Campaign map" tabindex="0"></canvas>
+      <div class="mbar panel"><h1>Campaign map</h1><span class="lbl">Hex</span>
+        <button data-size="15">15 mi</button><button data-size="20">20 mi</button><button data-size="30">30 mi</button><button data-size="40">40 mi</button>
+        <button class="mcbtn" aria-label="Show counts">Counts</button><a href="./">Battle</a></div>
+      <div class="mcounts panel closed"></div>
+      <div class="minfo panel empty"></div>
+      <div class="mhint panel">${touch ? 'One finger pans. Pinch zooms. Tap a hex.' : 'Drag or WASD to pan. Wheel or +/- to zoom. Hover a hex, click to pin it.'}</div>
+      <div class="mload panel">Loading map</div>`;
+    document.body.appendChild(this.root);
+    this.canvas = this.root.querySelector('#mapCanvas')!;
+    this.counts = this.root.querySelector('.mcounts')!;
+    this.info = this.root.querySelector('.minfo')!;
+    this.loading = this.root.querySelector('.mload')!;
+    for (const b of this.root.querySelectorAll<HTMLButtonElement>('button[data-size]')) {
+      const s = Number(b.dataset.size) as HexSize;
+      this.sizeButtons.set(s, b);
+      b.addEventListener('click', () => this.onSize(s));
+    }
+    const cb = this.root.querySelector<HTMLButtonElement>('.mcbtn')!;
+    cb.addEventListener('click', () => {
+      const closed = this.counts.classList.toggle('closed');
+      cb.classList.toggle('on', !closed);
+    });
+    this.showHex(undefined, false);
+  }
+
+  /** Bottom edge of the top bar, CSS px. */
+  barBottom(): number { return this.root.querySelector('.mbar')!.getBoundingClientRect().bottom; }
+
+  setLoading(msg: string | null): void {
+    this.loading.hidden = msg === null;
+    if (msg) this.loading.textContent = msg;
+  }
+
+  setSize(size: HexSize): void {
+    for (const [s, b] of this.sizeButtons) b.classList.toggle('on', s === size);
+  }
+
+  setCounts(size: HexSize, c: HexCounts, hexSqMi: number): void {
+    this.counts.innerHTML = `<h2>${size}-mile hexes</h2><table>${[
+      row('Hex area', `${num(Math.round(hexSqMi))} sq mi`),
+      row('Land, majority five-state', num(c.land_majority)),
+      row('Land, any five-state share', num(c.land_any)),
+      row('Five-state area in hexes', num(c.land_area_equiv)),
+      row('Coastal', num(c.coastal)),
+      row('Sea', num(c.sea)),
+      row('Hexes in file', num(c.hexes_in_file)),
+      row('Rows x columns', `${c.rows} x ${c.cols}`),
+    ].join('')}</table>`;
+  }
+
+  /** Hex details; `pinned` says whether it was clicked or tapped (true) or is only hovered. */
+  showHex(h: HexRecord | undefined, pinned: boolean): void {
+    if (!h) {
+      this.info.classList.add('empty');
+      this.info.innerHTML = `<h2>Hex</h2><p class="sub">${matchMedia('(hover: hover)').matches ? 'Hover or click a hex' : 'Tap a hex'}</p>`;
+      return;
+    }
+    this.info.classList.remove('empty');
+    const states = (Object.entries(h.states) as [StateCode, number][]).sort((a, b) => b[1] - a[1]);
+    const lat = `${Math.abs(h.lat).toFixed(2)}${h.lat >= 0 ? 'N' : 'S'}`, lon = `${Math.abs(h.lon).toFixed(2)}${h.lon >= 0 ? 'E' : 'W'}`;
+    this.info.innerHTML = `<h2>Hex ${esc(h.id)}${pinned ? '' : ' <span class="sub">(hover)</span>'}</h2>
+      <p class="sub">${lat} ${lon}, col ${h.col}, row ${h.row}</p><table>${[
+        ...states.map(([s, f]) => row(STATE_NAMES[s] ?? s, pct(f))),
+        ...(h.other > 0.0005 ? [row('Other land', pct(h.other))] : []),
+        row('Land', pct(h.land)),
+        row('Ocean', pct(h.ocean)),
+        row('Coast', h.coast ? 'yes' : 'no'),
+      ].join('')}</table>`;
+  }
+}

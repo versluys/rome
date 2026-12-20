@@ -1,0 +1,35 @@
+// What every map layer shares. Each layer is its own module and owns its meshes, so later spirals
+// (relief, terrain shading, battlefields, rivers, resources) add a file here instead of growing one.
+import type { Scene } from '@babylonjs/core/scene';
+import type { Rect } from '../camera';
+
+/** Draw order. Babylon clears depth between rendering groups, so a higher group always draws on top. */
+export const GROUP = { ground: 0, hexFill: 1, lines: 2, highlight: 3 } as const;
+
+export interface MapContext {
+  scene: Scene;
+  /** Longitude and latitude (degrees) to world x, z (km east and north of 40N 118W). */
+  toWorld: (lon: number, lat: number) => [number, number];
+  /** The ground plane's extent in world km. */
+  rect: Rect;
+  /** Phone-sized screen: smaller textures. */
+  small: boolean;
+}
+
+export interface MapLayer {
+  setVisible(on: boolean): void;
+  dispose(): void;
+}
+
+/** US state FIPS codes for the five map states. */
+export const FIVE_FIPS: Record<string, string> = { '06': 'CA', '41': 'OR', '53': 'WA', '32': 'NV', '16': 'ID' };
+
+/** Plain draft colors (art direction comes later). */
+export const COLORS = {
+  sea: '#34495a',
+  land: '#b3a684',
+  otherLand: '#8a8574',
+  stateLine: '#4a3a26',
+  coastLine: '#22303b',
+  label: 'rgba(58,44,26,0.7)',
+};
