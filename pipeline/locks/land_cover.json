@@ -1,0 +1,12 @@
+{
+ "files": [
+  {
+   "bytes": 1428217859,
+   "path": "Annual_NLCD_LndCov_2021_CU_C1V1.tif",
+   "sha256": "35686427e37824c97c1e94f517239b2bb9d98528bbd50018fd9a371efcf7e30b",
+   "url": "https://data.source.coop/kylebarron/usgs-landcover/annual-nlcd/c1/v1/cu/mosaic/Annual_NLCD_LndCov_2021_CU_C1V1.tif"
+  }
+ ],
+ "layer": "land_cover",
+ "total_bytes": 1428217859
+}

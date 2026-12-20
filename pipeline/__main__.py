@@ -28,7 +28,7 @@ from . import fetch, grid, output, terrain
 DEFAULT_SIZES = (20, 30, 40)
 SOURCES_TEXT = {
     "elevation": "Copernicus DEM GLO-90 (AWS open data, copernicus-dem-90m)",
-    "land_cover": "NLCD land cover (USGS MRLC)",
+    "land_cover": "Annual NLCD Collection 1.1 land cover, 2021 (USGS; Source Cooperative mirror)",
 }
 # Rule variants printed by --diagnose, so a single workflow run shows how sensitive the
 # classes are to the thresholds.

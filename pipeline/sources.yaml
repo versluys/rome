@@ -95,14 +95,14 @@ layers:
 
   land_cover:
     status: in_use
-    dataset: NLCD 2021 (National Land Cover Database), CONUS land cover
-    publisher: Multi-Resolution Land Characteristics Consortium (USGS lead)
-    url: https://www.mrlc.gov/data
-    version: NLCD 2021, release 2023-06-30 (file name nlcd_2021_land_cover_l48_20230630)
+    dataset: Annual NLCD (National Land Cover Database) Collection 1.1, CONUS land cover for 2021, Cloud Optimized GeoTIFF
+    publisher: U.S. Geological Survey EROS with the MRLC consortium; mirrored unchanged from the requester-pays bucket s3://usgs-landcover by Source Cooperative (source.coop/kylebarron/usgs-landcover)
+    url: https://www.usgs.gov/centers/eros/science/annual-nlcd-data-access
+    version: Collection 1 version 1 (C1V1), year 2021; size and SHA-256 locked in pipeline/locks/land_cover.json
     license: public domain (US government work)
-    resolution: 30 m raster; read at about 120 m and resampled by majority to the 250 m analysis grid
+    resolution: 30 m raster, same legend as NLCD 2021; read at about 120 m and resampled by majority to the 250 m analysis grid
     reachable: ci
-    size: about 2 GB zip
+    size: 1.43 GB
     used_for: forest, scrub, marsh and lake shares; US only, so Canada and Mexico land is classed by relief alone
     note: modern cover; farms and towns count as open ground (plains or hills by relief)
     fetch:
