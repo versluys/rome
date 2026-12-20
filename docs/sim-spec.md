@@ -264,6 +264,20 @@ The cavalry now wins about 40% (Citizen Horse) and 15% (Clan Riders) of its figh
 - Why (issue #12): once riders could be hit, the old AI threw the guard into the front rank of engaged units and left a weakened guard standing at its start point while enemy infantry walked up to it. The general died in 15 of 30 battles for the River Republic, against 3 before.
 - The same AI keeps running the guard after the general dies; the officer holding the banner rallies with the officer's numbers below.
 
+**Hit and pull out (#144).** The guard charges, then rides clear and charges again, as line cavalry does (`capPullOut`, `CAP_MELEE_MAX`). After 6 s in a melee it charged into, it pulls out 55 m straight away from the foe (swinging off the field edge, as `cavRideClear` does for line cavalry) if the foe is foot that is still holding (ready and not Wavering), or riders who outweigh the guard (men x `val`) by more than 5 to 4. Against a wavering or routing foe it stays in, and against missile troops (archers, skirmishers), which riders are there to ride down: pulling out of archers let them shoot the guard as it rode away and back, and archers then beat Legate's Horse 16 of 20 in the matchup arena (3 of 20 before). The pull-out is a committed move; when it arrives the AI picks its next target as before, which is usually the same locked unit, so it rides round and charges again.
+
+Why: before #144 the guard stayed in any melee it had charged into until it was down to 6 of its 16 riders. A guard that charged the side of a 110-man warband, or ran into the Clan Riders, ground there for 30 to 60 s while the general's hit points ticked down. In AI battles on seeds 1 to 40, with the default lists and with a third Bowmen added to the River Republic, a general fell in 20 of 80 battles, and the side that lost its general first lost 19 of those 20. How often the general found such a fight depended on the deployment, so small army-list changes moved the faction split through this one event (a third Bowmen: the Legate fell in 8 of 40 battles against 2 of 40 with the default lists). With the rule a general falls in 8 of the same 80 battles (the side that lost him still lost 7 of those 8: losing the general should hurt). Measured in `tests/sim/general-pullout.test.ts`: the Legate's guard against Torcbearers locked with a Legion, 6 seeds, never stays more than about 8 s in a fight with a foe that holds (110 s before), charges 2 to 6 times and survives.
+
+Measured (seeds 1 to 100, AI against AI; the two army-list variants were run locally and are not in `src/data/`):
+
+| Army lists | River Republic wins before #144 | After |
+|---|---|---|
+| Default (QA balance report) | 43% | 49% (median battle 6:48) |
+| Republic adds a third Javelins unit at the centre (x 0, z -80) | 46% | 56% |
+| Republic adds a third Bowmen unit (x 0, z -150) | 71% | 68% |
+
+The matchup matrix for both generals' guards against Heavy Infantry, Torcbearers, Warband, Archers, Skirmishers and each other (20 seeds a cell) matches main in every cell within 3 of 20 seeds (the largest move: Chief's Hearth Riders beat Legate's Horse 8 of 20, against 11 of 20, inside the margin of error); no cell is newly flagged.
+
 ### The general's death and the banner (issue #43)
 
 Eric, on PR #39: "If the captain is killed the rest of the army loses morale. The banner switches to a lesser ranked officer." He confirmed the officer is weaker than the general. On PR #55 he asked for the messages "General Marin is dead", then "Captain Fremont takes command".
