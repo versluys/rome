@@ -21,7 +21,8 @@ export const TYPES = {
   rr_horse:  { key: 'rr_horse', label: 'Citizen Horse', cls: 'cav', mounted: true, men: 40, files: 10, sp: 2.4, rk: 3.2, walk: 3.0, run: 8.0, atk: 9, dsk: 5, arm: 4, shd: 3, chg: 10, mor: 11, val: 1.76, rad: 0.95, reach: 1.9,
     cost: { coin: 580, grain: 16, manpower: 120 } },
   // General's guard: free with a general (no coin, no manpower), still eats grain (Eric, PR #16).
-  rr_legate: { key: 'rr_legate', label: "Legate's Horse", cls: 'cap', mounted: true, men: 16, files: 8, sp: 2.4, rk: 3.2, walk: 3.0, run: 8.0, atk: 10, dsk: 6, arm: 6, shd: 3, chg: 8, mor: 15, val: 2.22, rad: 0.95, reach: 1.9,
+  // Both guards lost attack and defence skill in #116 so that line cavalry beats them (roster.md, 'Retuned in #116').
+  rr_legate: { key: 'rr_legate', label: "Legate's Horse", cls: 'cap', mounted: true, men: 16, files: 8, sp: 2.4, rk: 3.2, walk: 3.0, run: 8.0, atk: 8, dsk: 5, arm: 6, shd: 3, chg: 8, mor: 15, val: 2.05, rad: 0.95, reach: 1.9,
     cost: { coin: 0, grain: 7, manpower: 0 } },
 
   // ---- Highland Clans
@@ -31,7 +32,7 @@ export const TYPES = {
     cost: { coin: 600, grain: 11, manpower: 110 } },
   hc_riders: { key: 'hc_riders', label: 'Clan Riders', cls: 'cav', mounted: true, men: 48, files: 12, sp: 2.4, rk: 3.2, walk: 3.0, run: 8.5, atk: 8, dsk: 4, arm: 2, shd: 3, chg: 8, mor: 10, val: 1.50, rad: 0.95, reach: 1.9,
     cost: { coin: 615, grain: 20, manpower: 144 } },
-  hc_hearth: { key: 'hc_hearth', label: "Chief's Hearth Riders", cls: 'cap', mounted: true, men: 16, files: 8, sp: 2.4, rk: 3.2, walk: 3.0, run: 8.5, atk: 11, dsk: 5, arm: 5, shd: 3, chg: 10, mor: 15, val: 2.26, rad: 0.95, reach: 1.9,
+  hc_hearth: { key: 'hc_hearth', label: "Chief's Hearth Riders", cls: 'cap', mounted: true, men: 16, files: 8, sp: 2.4, rk: 3.2, walk: 3.0, run: 8.5, atk: 9, dsk: 4, arm: 6, shd: 3, chg: 10, mor: 15, val: 2.14, rad: 0.95, reach: 1.9,
     cost: { coin: 0, grain: 7, manpower: 0 } },
 
   // ---- Both factions
