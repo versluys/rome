@@ -274,32 +274,58 @@ describe('captain succession (#43)', () => {
     expect(S().events.at(-1)!.text).toBe(`${GENERAL} is dead`);
   });
 
-  it('seed 15, the guard sent at the enemy general: no line after his death speaks of him as alive (#97)', () => {
-    // seed 7 until #123 slowed the melee; in it the general no longer falls within the 6 minutes. In
-    // seed 15 he falls at about 80 s and his guard then routs, rallies and routs again.
-    SIM.init({ seed: 15 }); SIM.start();
+  // The last two tests need a general to fall in a real fight, which no single seed promises: any
+  // change to unit numbers reshuffles who dies when. So they bring their own armies (not the default
+  // list) and search a bounded run of seeds for one where the general falls, then assert in full on it.
+  // Side 0: the general's guard and one line unit. Side 1: the enemy general with two warbands in
+  // front of him. At 1 s the guard is ordered at the enemy general and has to cut through the warbands.
+  const CHARGE: [ArmySpec, ArmySpec] = [
+    { name: 'a', captain: GENERAL, units: [GUARD, { t: 'heavy', n: 'Near', x: 60, z: -100 }] },
+    { name: 'b', captain: 'Chief Brannoc', units: [HEARTH, { t: 'warband', n: 'Bear Warband', x: -40, z: 60 }, { t: 'warband', n: 'Wolf Warband', x: 40, z: 60 }] },
+  ];
+  const SEEDS = 20;
+  /** Run the guard charge until `done` says so, the battle ends, or six minutes pass. */
+  function guardCharge(seed: number, ai0: boolean, done: () => boolean) {
+    SIM.init({ seed, matchup: true, armies: CHARGE }); SIM.setAI(0, ai0); SIM.setAI(1, true); SIM.start();
     const st = S();
-    for (let tick = 0; !SIM.S.over && tick < 30 * 60 * 6; tick++) {
+    for (let tick = 0; !SIM.S.over && tick < 30 * 60 * 6 && !done(); tick++) {
       if (tick === 30) SIM.orderAttack([st.captain[0] as unknown as Unit], st.captain[1] as unknown as Unit);
       SIM.step(SIM.DT);
     }
-    const death = st.events.findIndex((e) => e.text === 'Legate Cassian is dead');
+  }
+  const deathAt = () => S().events.findIndex((e) => e.text === `${GENERAL} is dead`);
+
+  it('the guard sent at the enemy general: no line after his death speaks of him as alive (#97)', () => {
+    // Search for a seed where he falls and his guard is heard from afterwards (it routs, often rallies
+    // and routs again); give it 90 s after his death to speak.
+    let found = -1;
+    for (let seed = 1; seed <= SEEDS && found < 0; seed++) {
+      guardCharge(seed, false, () => { const d = deathAt(); return d >= 0 && SIM.S.t > S().events[d]!.t + 90; });
+      const d = deathAt();
+      if (d >= 0 && S().events.slice(d + 1).some((e) => e.text.includes(GENERAL))) found = seed;
+    }
+    expect(found, `no seed in 1..${SEEDS} where ${GENERAL} falls and his guard speaks after`).toBeGreaterThan(0);
+    const st = S(), death = deathAt();
     expect(death).toBeGreaterThanOrEqual(0);
-    const after = st.events.slice(death + 1).map((e) => e.text).filter((t) => t.includes('Legate Cassian'));
+    const after = st.events.slice(death + 1).map((e) => e.text).filter((t) => t.includes(GENERAL));
     expect(after.length).toBeGreaterThan(0); // the guard is still heard from after the hand-off
-    for (const t of after) expect(t.startsWith("Legate Cassian's Guard ")).toBe(true);
-    expect(guard().name).toBe("Legate Cassian's Guard");
+    for (const t of after) expect(t.startsWith(`${GENERAL}'s Guard `)).toBe(true);
+    expect(guard().name).toBe(`${GENERAL}'s Guard`);
   });
 
   it('a battle with a hand-off replays exactly', () => {
-    // seed 4 of the default AI battle: a general falls and the banner passes at about 121 s
-    // (seed 10 until #123 slowed the melee; in it no general falls any more)
-    const cfg = { seed: 4 };
-    SIM.init(cfg); SIM.setAI(0, true); SIM.setAI(1, true); SIM.start();
-    while (SIM.S.t < 130) SIM.step(SIM.DT);
+    // Both sides on AI, plus the logged attack order. Search for a seed where a banner is handed on,
+    // stop 10 s after the hand-off, and replay the whole battle from its config and order log.
+    let cfg: { seed: number; matchup: boolean; armies: [ArmySpec, ArmySpec] } | null = null;
+    const handoff = () => S().events.find((e) => e.kind === 'handoff');
+    for (let seed = 1; seed <= SEEDS && !cfg; seed++) {
+      guardCharge(seed, true, () => { const h = handoff(); return !!h && SIM.S.t > h.t + 10; });
+      if (handoff()) cfg = { seed, matchup: true, armies: CHARGE };
+    }
+    expect(cfg, `no seed in 1..${SEEDS} with a hand-off`).not.toBeNull();
     expect(S().events.some((e) => e.kind === 'handoff')).toBe(true);
     const h = SIM.hash(), log = [...SIM.S.orderLog], ticks = SIM.S.tick;
-    SIM.replay(cfg, log, ticks);
+    SIM.replay(cfg!, log, ticks);
     expect(SIM.hash()).toBe(h);
   });
 });
