@@ -1,0 +1,35 @@
+{
+ "20": {
+  "coastal": 133,
+  "cols": 41,
+  "five_state_sq_mi": 517328,
+  "hexes_in_file": 1877,
+  "land_any": 1629,
+  "land_area_equiv": 1493.4,
+  "land_majority": 1495,
+  "rows": 59,
+  "sea": 248
+ },
+ "30": {
+  "coastal": 80,
+  "cols": 28,
+  "five_state_sq_mi": 517328,
+  "hexes_in_file": 857,
+  "land_any": 747,
+  "land_area_equiv": 663.7,
+  "land_majority": 665,
+  "rows": 39,
+  "sea": 110
+ },
+ "40": {
+  "coastal": 61,
+  "cols": 21,
+  "five_state_sq_mi": 517328,
+  "hexes_in_file": 518,
+  "land_any": 435,
+  "land_area_equiv": 373.3,
+  "land_majority": 377,
+  "rows": 30,
+  "sea": 83
+ }
+}

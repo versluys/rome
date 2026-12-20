@@ -1,0 +1,92 @@
+"""Tests on the built grid. They read us-atlas and sane-topojson from node_modules/
+(CI runs `npm ci` first), so they skip with a clear reason if it is missing."""
+
+import json
+from pathlib import Path
+
+import pytest
+
+from pipeline import __main__ as cli
+from pipeline import grid, hexgrid, output
+
+ROOT = Path(__file__).resolve().parents[2]
+pytestmark = pytest.mark.skipif(
+    not (ROOT / grid.US_ATLAS).exists(), reason="node_modules/ missing: run npm ci"
+)
+
+
+@pytest.fixture(scope="module")
+def grids():
+    return {m: grid.build(ROOT, m) for m in cli.DEFAULT_SIZES}
+
+
+def _at(g, lat, lon):
+    return min(g["hexes"], key=lambda h: (h["lat"] - lat) ** 2 + (h["lon"] - lon) ** 2)
+
+
+def test_shares_add_up(grids):
+    for g in grids.values():
+        for h in g["hexes"]:
+            assert sum(h["states"].values()) + h["other"] == pytest.approx(h["land"], abs=6e-4)
+            assert h["land"] + h["ocean"] == pytest.approx(1.0, abs=1e-9)
+            assert all(0 < v <= 1 for v in h["states"].values())
+            assert set(h["states"]) <= set(grid.STATE_CODES)
+
+
+def test_five_state_area_matches_census(grids):
+    # Census land plus inland water for the five states is about 517,000 square miles once
+    # coastal water (Puget Sound, San Francisco Bay) is left out; total area is about 527,500.
+    for m, g in grids.items():
+        assert 505_000 < g["meta"]["counts"]["five_state_sq_mi"] < 530_000, m
+
+
+def test_counts_near_roadmap_estimates(grids):
+    estimates = {20: 1520, 30: 680, 40: 380}
+    for m, g in grids.items():
+        c = g["meta"]["counts"]
+        assert abs(c["land_majority"] - estimates[m]) / estimates[m] < 0.05, (m, c)
+
+
+def test_known_places(grids):
+    g = grids[30]
+    assert _at(g, 38.58, -121.49)["states"] == {"CA": 1.0}  # Sacramento
+    assert _at(g, 38.58, -121.49)["coast"] is False
+    assert "NV" in _at(g, 39.53, -119.81)["states"]  # Reno
+    assert "ID" in _at(g, 43.62, -116.2)["states"]  # Boise
+    assert _at(g, 47.61, -122.33)["coast"] is True  # Seattle, on Puget Sound
+    assert _at(g, 32.72, -117.16)["coast"] is True  # San Diego
+    # No coast east of the Sierra and Cascades: the Canada and Mexico borders are not coast.
+    assert all(h["lon"] < -117.0 for h in g["hexes"] if h["coast"])
+
+
+def test_grid_is_connected(grids):
+    for g in grids.values():
+        keys = {(h["q"], h["r"]) for h in g["hexes"] if h["states"]}
+        start = next(iter(keys))
+        seen, todo = {start}, [start]
+        while todo:
+            for n in hexgrid.neighbours(*todo.pop()):
+                if n in keys and n not in seen:
+                    seen.add(n)
+                    todo.append(n)
+        # Offshore islands (the Channel Islands, San Juans) may sit apart from the mainland.
+        assert len(seen) / len(keys) > 0.98
+
+
+def test_ids_unique_and_sorted(grids):
+    for g in grids.values():
+        ids = [h["id"] for h in g["hexes"]]
+        assert len(ids) == len(set(ids))
+        assert [(h["row"], h["col"]) for h in g["hexes"]] == sorted(
+            (h["row"], h["col"]) for h in g["hexes"]
+        )
+
+
+def test_two_runs_identical_and_committed_outputs_current(grids):
+    for m, g in grids.items():
+        text = output.dumps_grid(g)
+        assert output.dumps_grid(grid.build(ROOT, m)) == text
+        assert len(text.encode()) < 1_000_000
+        committed = cli.grid_path(ROOT, m)
+        assert committed.read_text(encoding="utf-8") == text, f"{committed} is stale"
+        json.loads(text)
