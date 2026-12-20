@@ -1,8 +1,10 @@
 name: merge-gate
 
-# Labels each PR needs-eric or ci-only from the paths it touches (.github/merge-gate.json).
+# Labels each PR needs-eric, stats or ci-only from the paths it touches (.github/merge-gate.json).
 # needs-eric PRs stay red until Eric adds the eric-approved label after playing the preview.
-# New commits remove eric-approved, so Eric re-checks what changed.
+# stats PRs (unit numbers and costs only) pass with eric-approved or with lead-approved, which the
+# Lead adds after checking CI's matchup matrix and faction split (Eric, Dec 20).
+# New commits remove both approval labels, so the change is checked again.
 
 on:
   pull_request:
@@ -31,16 +33,22 @@ jobs:
       - name: Apply label
         run: |
           C="${{ steps.cls.outputs.class }}"
-          OTHER=$([ "$C" = needs-eric ] && echo ci-only || echo needs-eric)
-          gh pr edit "$PR" --add-label "$C" --remove-label "$OTHER" || gh pr edit "$PR" --add-label "$C"
+          for L in needs-eric stats ci-only; do
+            [ "$L" = "$C" ] || gh pr edit "$PR" --remove-label "$L" || true
+          done
+          gh pr edit "$PR" --add-label "$C"
       - name: Drop stale approval on new commits
         if: github.event.action == 'synchronize'
-        run: gh pr edit "$PR" --remove-label eric-approved || true
+        run: |
+          gh pr edit "$PR" --remove-label eric-approved || true
+          gh pr edit "$PR" --remove-label lead-approved || true
       - name: Check approval
         run: |
           C="${{ steps.cls.outputs.class }}"
           if [ "$C" = ci-only ]; then echo "ci-only: no playtest needed."; exit 0; fi
           LABELS=$(gh pr view "$PR" --json labels --jq '.labels[].name')
           if echo "$LABELS" | grep -qx eric-approved; then echo "Eric approved."; exit 0; fi
+          if [ "$C" = stats ] && echo "$LABELS" | grep -qx lead-approved; then echo "Unit numbers only; Lead approved on the sims."; exit 0; fi
+          if [ "$C" = stats ]; then echo "::error::Unit numbers only. The Lead adds lead-approved after checking CI's matchup matrix and faction split, or Eric adds eric-approved."; exit 1; fi
           echo "::error::This PR changes how the game plays or looks. Eric must play the preview and add the eric-approved label."
           exit 1

@@ -27,7 +27,7 @@ Rules for a labeled refactor:
 
 1. **Sync.** Clone or fetch `versluys/rome`. List open PRs and issues with the REST API (`gh api`, never `gh pr` or `gh issue`; GraphQL is blocked in agent sessions).
 2. **Read Eric's signals.** First, open issues labeled `playtest`: each is one after-battle survey from a preview, with the build, his answers and the order log (replay it with `SIM.replay` to see exactly what he saw). Turn each finding into an issue or PR comment for the owning agent, then close the survey issue with links to where its findings went. Then, for each open PR: CI status, `merge-gate` result, `eric-approved` label, Eric's comments. New issues or comments labeled `feel`. Answers to open questions (for example the morale question in #4).
-3. **Merge.** Squash-merge every PR whose checks are all green, including `merge-gate`. A scheduled run has no Eric in the session, so it never adds `eric-approved`. After each merge, update the other open agent branches that now conflict, or ask their agent to rebase.
+3. **Merge.** For each `stats` PR (unit numbers only), check CI's matchup matrix and faction split against `main` and add `lead-approved` if it meets the rules in `CLAUDE.md` ("Stat changes"); otherwise comment what is missing. A `stats` PR needs no playtest briefing. Squash-merge every PR whose checks are all green, including `merge-gate`. A scheduled run has no Eric in the session, so it never adds `eric-approved`. After each merge, update the other open agent branches that now conflict, or ask their agent to rebase.
 4. **Respond to feedback.** For each Eric comment that asks for a change, start the owning agent on that PR's branch to address it. Turn `feel` reports into issues for the right owner.
 5. **Pick work.** Choose the next issues by priority in `ROADMAP.md`, respecting dependencies (contract changes first; issues that say "depends on #N" wait for #N) and the limits above. Skip issues blocked on a question to Eric.
 6. **Dispatch.** Start each chosen agent (`.claude/agents/<role>.md`) with `isolation: worktree`, the issue number, and the instruction to finish with a PR that says `Closes #<n>`. Run independent agents in parallel.
@@ -38,6 +38,7 @@ Rules for a labeled refactor:
 ## Never
 
 - Merge a red PR, or a `needs-eric` PR without `eric-approved`.
+- Add `lead-approved` to anything but a `stats` PR that meets the rules in `CLAUDE.md` ("Stat changes").
 - Edit an agent's owned files yourself to finish its work. Send it back or file an issue.
 - Push to `main` directly.
 - Start work in Phase 2 or later directories before `ROADMAP.md` makes that phase active.

@@ -10,3 +10,5 @@ it('sim change needs Eric', () => expect(gate(['src/sim/battle.ts'])).toBe('need
 it('camera and render code needs Eric', () => expect(gate(['src/render/battle-view.ts'])).toBe('needs-eric'));
 it('mixed PR needs Eric', () => expect(gate(['docs/x.md', 'assets/banner.png'])).toBe('needs-eric'));
 it('unlisted path needs Eric', () => expect(gate(['mystery/file.ts'])).toBe('needs-eric'));
+it('unit numbers only: the Lead may approve on the sims', () => expect(gate(['src/data/units.ts', 'docs/units/roster.md'])).toBe('stats'));
+it('unit numbers plus a rule change still need Eric', () => expect(gate(['src/data/units.ts', 'src/sim/battle.ts'])).toBe('needs-eric'));
