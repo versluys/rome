@@ -18,10 +18,10 @@ A grid build takes about 2 seconds. Terrain needs the source rasters, which only
 
 ```
 python3 -m pipeline fetch --layers elevation+land_cover --cache .source-cache
-python3 -m pipeline build --cache .source-cache [--diagnose]
+python3 -m pipeline build --cache .source-cache
 ```
 
-Without `--cache`, `build` and `check` leave `terrain-*.json` and the heightmap as committed, and `check` confirms they still match the grid files (same hexes in the same order, shares that add up to each hex's land share). Layers in `--layers` can be separated by `+`, commas or spaces; use `+` in the workflow, because its cache key may not contain commas. `--diagnose` also prints the outputs as base64 into the job log, between `BEGIN-OUTPUTS` and `END-OUTPUTS`, because agent sessions cannot reach the host that serves workflow artifacts. Decode with `grep -oP '(?<=Z B64 ).*' log | tr -d '\r\n' | base64 -d > out.tgz` and check the printed SHA-256.
+Without `--cache`, `build` and `check` leave `terrain-*.json` and the heightmap as committed, and `check` confirms they still match the grid files (same hexes in the same order, shares that add up to each hex's land share). Layers in `--layers` can be separated by `+`, commas or spaces; use `+` in the workflow, because its cache key may not contain commas.
 
 ## Layout
 
