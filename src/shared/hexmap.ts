@@ -64,8 +64,11 @@ export interface HexGridFile {
   hexes: HexRecord[];
 }
 
-/** Hex sizes the pipeline builds until Eric picks one (ROADMAP, "Open decisions"). */
-export const HEX_SIZES_MILES = [20, 30, 40] as const;
+/** Hex sizes the pipeline builds. 15 was added on Dec 20 for comparison. */
+export const HEX_SIZES_MILES = [15, 20, 30, 40] as const;
+
+/** The campaign's hex size, centre to centre (Eric, Dec 20, after comparing 15 and 20 on the map view). */
+export const HEX_MILES = 15;
 
 // ---- Spiral 1: terrain and relief (format rome-hex-terrain/1, rome-heightmap/1), Dec 20 ----
 
