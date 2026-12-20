@@ -64,7 +64,7 @@ export class MapUi {
     this.root.innerHTML = `
       <canvas id="mapCanvas" aria-label="Campaign map" tabindex="0"></canvas>
       <div class="mbar panel"><h1>Campaign map</h1><span class="lbl">Hex</span>
-        <button data-size="20">20 mi</button><button data-size="30">30 mi</button><button data-size="40">40 mi</button>
+        <button data-size="15">15 mi</button><button data-size="20">20 mi</button><button data-size="30">30 mi</button><button data-size="40">40 mi</button>
         <button class="mcbtn" aria-label="Show counts">Counts</button><a href="./">Battle</a></div>
       <div class="mcounts panel closed"></div>
       <div class="minfo panel empty"></div>

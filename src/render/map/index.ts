@@ -14,7 +14,7 @@ import { Engine } from '@babylonjs/core/Engines/engine';
 import { Scene } from '@babylonjs/core/scene';
 import { Color4 } from '@babylonjs/core/Maths/math.color';
 import { MapCamera, type Rect } from './camera';
-import { loadBoundaries, loadGrid, type HexSize } from './data';
+import { loadBoundaries, loadGrid, MAP_HEX_SIZES, type HexSize } from './data';
 import { MapInput } from './input';
 import { albers, parseProj } from './projection';
 import { BaseLayer } from './layers/base';
@@ -26,7 +26,8 @@ import type { HexRecord } from '../../shared/hexmap';
 
 /** Geography painted on the ground: a lon/lat box around the five states with room for the sea hexes. */
 const GROUND_BOX = { west: -129.5, east: -108.5, south: 30.8, north: 50.6 };
-const DEFAULT_SIZE: HexSize = 30;
+/** Eric's frontrunner after the first review (Dec 20). */
+const DEFAULT_SIZE: HexSize = 20;
 
 export async function startMapView(): Promise<void> {
   const touch = matchMedia('(pointer: coarse)').matches;
@@ -44,7 +45,7 @@ export async function startMapView(): Promise<void> {
   scene.autoClear = true;
 
   const params = new URLSearchParams(location.search);
-  const startSize = ([20, 30, 40] as const).find(s => String(s) === params.get('hex')) ?? DEFAULT_SIZE;
+  const startSize = MAP_HEX_SIZES.find(s => String(s) === params.get('hex')) ?? DEFAULT_SIZE;
   const [first, bounds] = await Promise.all([
     loadGrid(startSize), loadBoundaries(),
     // The state labels use Cinzel; wait briefly for it so the texture is not drawn in a fallback font.

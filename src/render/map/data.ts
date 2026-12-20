@@ -3,14 +3,17 @@
 // battle's bundle and a grid is only downloaded when its size is picked.
 import type { HexGridFile } from '../../shared/hexmap';
 import type { Topology } from './topo';
+import grid15Url from '../../../data/hex/grid-15mi.json?url';
 import grid20Url from '../../../data/hex/grid-20mi.json?url';
 import grid30Url from '../../../data/hex/grid-30mi.json?url';
 import grid40Url from '../../../data/hex/grid-40mi.json?url';
 import statesUrl from 'us-atlas/states-10m.json?url';
 import northAmericaUrl from 'sane-topojson/dist/north-america_110m.json?url';
 
-export type HexSize = 20 | 30 | 40;
-const GRID_URLS: Record<HexSize, string> = { 20: grid20Url, 30: grid30Url, 40: grid40Url };
+export type HexSize = 15 | 20 | 30 | 40;
+/** Sizes on the toggle. 15 was added for Eric's review (Dec 20); src/shared/hexmap.ts still lists the pipeline's original three. */
+export const MAP_HEX_SIZES: readonly HexSize[] = [15, 20, 30, 40];
+const GRID_URLS: Record<HexSize, string> = { 15: grid15Url, 20: grid20Url, 30: grid30Url, 40: grid40Url };
 
 async function getJson<T>(url: string): Promise<T> {
   const res = await fetch(url);

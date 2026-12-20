@@ -9,7 +9,7 @@ import { decodeTopo } from './topo';
 const grid = (mi: number) => JSON.parse(readFileSync(`data/hex/grid-${mi}mi.json`, 'utf8')) as HexGridFile;
 
 describe('campaign map geometry', () => {
-  for (const mi of [20, 30, 40]) {
+  for (const mi of [15, 20, 30, 40]) {
     it(`projects every ${mi}-mile hex centre onto its axial position`, () => {
       const g = grid(mi);
       const project = albers(parseProj(g.meta.projection));
