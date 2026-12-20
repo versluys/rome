@@ -1,6 +1,6 @@
 """Entry point.
 
-    python3 -m pipeline build                    # all three candidate sizes: 20, 30, 40 miles
+    python3 -m pipeline build                    # all candidate sizes: 15, 20, 30, 40 miles
     python3 -m pipeline build --hex-miles 30     # one size
     python3 -m pipeline check                    # rebuild in memory, fail if data/hex/ is stale
 
@@ -16,7 +16,7 @@ from pathlib import Path
 
 from . import grid, output
 
-DEFAULT_SIZES = (20, 30, 40)
+DEFAULT_SIZES = (15, 20, 30, 40)
 
 
 def grid_path(root: Path, miles: float) -> Path:
