@@ -46,6 +46,8 @@ describe("general's guard pulls out (#144)", () => {
     expect(capPullOut(CAP_MELEE_MAX - 0.5, false, true, 30, 100)).toBe(false);
     expect(capPullOut(CAP_MELEE_MAX, false, true, 30, 100)).toBe(true);
     expect(capPullOut(CAP_MELEE_MAX + 10, false, false, 30, 100)).toBe(false);
+    // it rides missile troops down instead of letting them shoot it as it rides away
+    expect(capPullOut(CAP_MELEE_MAX + 10, false, true, 30, 40, true)).toBe(false);
     // riders: only out of a fight with riders who outweigh the guard by more than 5 to 4
     expect(capPullOut(CAP_MELEE_MAX, true, true, 30, 70)).toBe(true);
     expect(capPullOut(CAP_MELEE_MAX, true, true, 30, 30)).toBe(false);

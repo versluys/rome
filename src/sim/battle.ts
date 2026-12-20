@@ -69,10 +69,12 @@ export const CAP_MELEE_MAX = 6;
 /**
  * Should the general's guard pull out of its melee (#144)? Like line cavalry (cavThink rule 1): out of
  * a fight with foot that is still holding, or with riders who outweigh the guard by more than 5 to 4,
- * once it has had CAP_MELEE_MAX seconds to deliver its charge. It stays in against a wavering foe.
+ * once it has had CAP_MELEE_MAX seconds to deliver its charge. It stays in against a wavering foe, and
+ * against missile troops, which riders are there to ride down (pulling out of archers let them shoot
+ * the guard as it rode away and back: archers beat Legate's Horse 16 of 20 in the matchup arena).
  */
-export function capPullOut(meleeT: number, foeMounted: boolean, foeHolding: boolean, myWeight: number, foeWeight: number): boolean {
-  if (meleeT < CAP_MELEE_MAX || !foeHolding) return false;
+export function capPullOut(meleeT: number, foeMounted: boolean, foeHolding: boolean, myWeight: number, foeWeight: number, foeMissile = false): boolean {
+  if (meleeT < CAP_MELEE_MAX || !foeHolding || foeMissile) return false;
   return !foeMounted || myWeight < foeWeight * 0.8;
 }
 /** Seconds a line cavalry rider keeps his charge after his unit closes to 12 m (#87); foot keep 2.5. */
@@ -1330,7 +1332,7 @@ export const SIM = (() => {
           // hit and pull out (#144): the guard charges, then rides clear and charges again instead
           // of grinding in a melee until the general falls
           const foe = meleeFoe(u);
-          if (foe && capPullOut(u.meleeT, !!foe.T.mounted, foe.state === 'ready' && foe.mlabel !== 'Wavering', u.n * u.T.val, foe.n * foe.T.val)) {
+          if (foe && capPullOut(u.meleeT, !!foe.T.mounted, foe.state === 'ready' && foe.mlabel !== 'Wavering', u.n * u.T.val, foe.n * foe.T.val, !!foe.T.mis)) {
             cavRideClear(u, foe.mx, foe.mz, u.mx - foe.mx, u.mz - foe.mz, 55);
             continue;
           }
