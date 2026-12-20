@@ -16,8 +16,9 @@ export const TYPES = {
   // ---- River Republic
   heavy:     { key: 'heavy', label: 'Heavy Infantry', cls: 'inf', men: 80, files: 20, sp: 1.15, rk: 1.35, walk: 2.1, run: 4.3, atk: 10, dsk: 6, arm: 6, shd: 4, chg: 5, mor: 13, val: 1.25, rad: 0.4, reach: 1.15, special: 'testudo',
     cost: { coin: 595, grain: 8, manpower: 80 } },
-  rr_marine: { key: 'rr_marine', label: 'River Marines', cls: 'inf', men: 80, files: 20, sp: 1.15, rk: 1.35, walk: 2.3, run: 5.0, atk: 8, dsk: 5, arm: 3, shd: 3, chg: 4, mor: 10, val: 0.83, rad: 0.4, reach: 1.15,
-    cost: { coin: 415, grain: 8, manpower: 80 } },
+  // River Marines morale 10 to 12 and Torcbearers 56 to 53 men in #13, for the faction split (roster.md).
+  rr_marine: { key: 'rr_marine', label: 'River Marines', cls: 'inf', men: 80, files: 20, sp: 1.15, rk: 1.35, walk: 2.3, run: 5.0, atk: 8, dsk: 5, arm: 3, shd: 3, chg: 4, mor: 12, val: 0.90, rad: 0.4, reach: 1.15,
+    cost: { coin: 435, grain: 8, manpower: 80 } },
   rr_horse:  { key: 'rr_horse', label: 'Citizen Horse', cls: 'cav', mounted: true, men: 40, files: 10, sp: 2.4, rk: 3.2, walk: 3.0, run: 8.0, atk: 9, dsk: 5, arm: 4, shd: 3, chg: 10, mor: 11, val: 1.76, rad: 0.95, reach: 1.9,
     cost: { coin: 580, grain: 16, manpower: 120 } },
   // General's guard: free with a general (no coin, no manpower), still eats grain (Eric, PR #16).
@@ -28,8 +29,8 @@ export const TYPES = {
   // ---- Highland Clans
   // Torcbearers lost 4 men and 2 attack, and the Warband gained 1 morale and 0.3 m/s running speed,
   // in #78 so that the three heavy foot units fight each other evenly (roster.md, 'Retuned in #78').
-  hc_torc:   { key: 'hc_torc', label: 'Torcbearers', cls: 'inf', men: 56, files: 15, sp: 1.15, rk: 1.35, walk: 2.1, run: 4.4, atk: 12, dsk: 7, arm: 6, shd: 4, chg: 10, mor: 15, val: 1.44, rad: 0.4, reach: 1.15,
-    cost: { coin: 490, grain: 6, manpower: 112 } },
+  hc_torc:   { key: 'hc_torc', label: 'Torcbearers', cls: 'inf', men: 53, files: 15, sp: 1.15, rk: 1.35, walk: 2.1, run: 4.4, atk: 12, dsk: 7, arm: 6, shd: 4, chg: 10, mor: 15, val: 1.44, rad: 0.4, reach: 1.15,
+    cost: { coin: 465, grain: 6, manpower: 106 } },
   warband:   { key: 'warband', label: 'Warband', cls: 'inf', men: 110, files: 26, sp: 1.1, rk: 1.3, walk: 2.3, run: 5.1, atk: 12, dsk: 4, arm: 2, shd: 3, chg: 10, mor: 12, val: 1.06, rad: 0.4, reach: 1.15, special: 'wall',
     cost: { coin: 620, grain: 11, manpower: 110 } },
   hc_riders: { key: 'hc_riders', label: 'Clan Riders', cls: 'cav', mounted: true, men: 48, files: 12, sp: 2.4, rk: 3.2, walk: 3.0, run: 8.5, atk: 8, dsk: 4, arm: 2, shd: 3, chg: 8, mor: 10, val: 1.50, rad: 0.95, reach: 1.9,

@@ -2,7 +2,7 @@
 
 Status: **Eric decided the two open pricing rules on PR #16: the general's guard is free with a general, and manpower is weighted (Eric, 2026-12-04, PR #16). The v1 prices below are in `src/data/units.ts` as each unit's `cost` since issue #31.** The coefficients are still a first guess, to be calibrated now that the units exist (see the end of this file).
 
-**`val` in `src/data/units.ts`.** The sim uses `val` (battle value per man) to weigh army strength in morale. The four units that existed before #31 keep their hand-set `val`. The six new units take V from the table below divided by Warband's V (1.53), so Warband stays 1.0: River Marines 0.83, Citizen Horse 1.76, Legate's Horse 2.22, Torcbearers 1.52, Clan Riders 1.50, Chief's Hearth Riders 2.26. Since #116 the two guards fight with less attack and defence skill, so their `val` follows the formula down: Legate's Horse 2.05, Chief's Hearth Riders 2.14. Since #78 the Torcbearers have 56 men and attack 12, and the Warband morale 12 and running speed 5.1, so their `val` follows the formula too: Torcbearers 2.21 / 1.53 = 1.44, Warband 1.62 / 1.53 = 1.06. The divisor stays 1.53 (the Warband's V before #78) so that no other unit's `val` moves; Warband is now 1.06 instead of exactly 1.0.
+**`val` in `src/data/units.ts`.** The sim uses `val` (battle value per man) to weigh army strength in morale. The four units that existed before #31 keep their hand-set `val`. The six new units take V from the table below divided by Warband's V (1.53), so Warband stays 1.0: River Marines 0.83, Citizen Horse 1.76, Legate's Horse 2.22, Torcbearers 1.52, Clan Riders 1.50, Chief's Hearth Riders 2.26. Since #116 the two guards fight with less attack and defence skill, so their `val` follows the formula down: Legate's Horse 2.05, Chief's Hearth Riders 2.14. Since #78 the Torcbearers have attack 12 (and 53 men since #13), and the Warband morale 12 and running speed 5.1, so their `val` follows the formula too: Torcbearers 2.21 / 1.53 = 1.44, Warband 1.62 / 1.53 = 1.06. The divisor stays 1.53 (the Warband's V before #78) so that no other unit's `val` moves; Warband is now 1.06 instead of exactly 1.0. Since #13 River Marines have morale 12, so their `val` is 1.37 / 1.53 = 0.90 (0.83 before).
 
 ## What the three costs mean
 
@@ -94,10 +94,10 @@ Stats for the six new units are proposals: Eric approved the units on PR #16, an
 | Unit | Faction | Men | atk | dsk | arm | shd | chg | mor | run | Missile | V | Value | Coin | Grain | Rate | Manpower |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Heavy Infantry | Republic | 80 | 10 | 6 | 6 | 4 | 5 | 13 | 4.3 | | 1.77 | 142 | 595 | 8 | 1 | 80 |
-| River Marines | Republic | 80 | 8 | 5 | 3 | 3 | 4 | 10 | 5.0 | | 1.27 | 102 | 415 | 8 | 1 | 80 |
+| River Marines | Republic | 80 | 8 | 5 | 3 | 3 | 4 | 12 | 5.0 | | 1.37 | 110 | 435 | 8 | 1 | 80 |
 | Citizen Horse | Republic | 40 | 9 | 5 | 4 | 3 | 10 | 11 | 8.0 | | 2.70 | 108 | 580 | 16 | 3 | 120 |
 | Legate's Horse | Republic | 16 | 8 | 5 | 6 | 3 | 8 | 15 | 8.0 | | 3.13 | 50 | 0 (formula: 280) | 7 | 0 | 0 |
-| Torcbearers | Clans | 56 | 12 | 7 | 6 | 4 | 10 | 15 | 4.4 | | 2.21 | 124 | 490 | 6 | 2 | 112 |
+| Torcbearers | Clans | 53 | 12 | 7 | 6 | 4 | 10 | 15 | 4.4 | | 2.21 | 117 | 465 | 6 | 2 | 106 |
 | Warband | Clans | 110 | 12 | 4 | 2 | 3 | 10 | 12 | 5.1 | | 1.62 | 178 | 620 | 11 | 1 | 110 |
 | Clan Riders | Clans | 48 | 8 | 4 | 2 | 3 | 8 | 10 | 8.5 | | 2.30 | 110 | 615 | 20 | 3 | 144 |
 | Chief's Hearth Riders | Clans | 16 | 9 | 4 | 6 | 3 | 10 | 15 | 8.5 | | 3.28 | 52 | 0 (formula: 285) | 7 | 0 | 0 |
@@ -109,7 +109,7 @@ Changes from the draft: Clan Bowmen replace Crag Slingers, so the Clans use toda
 What the table shows:
 
 - **Coin per point of value.** Heavy Infantry cost 4.2 coin per point; Warband 3.5. The Republic pays more coin for the same fighting power; the Clans pay in men (110 against 80) and grain (11 against 8).
-- **Weighted manpower makes elites scarce.** Value per point of manpower: Heavy Infantry 1.78, Warband 1.62, Torcbearers 1.11, Citizen Horse 0.90, Clan Riders 0.76. Before weighting, Torcbearers were the Clans' cheapest unit in men (60) and so the answer to a thin manpower pool. Now they draw 112 (120 before #78), about as many as a Warband, so a region can field only a few. That is what Eric asked for.
+- **Weighted manpower makes elites scarce.** Value per point of manpower: Heavy Infantry 1.78, Warband 1.62, Torcbearers 1.10, Citizen Horse 0.90, Clan Riders 0.76. Before weighting, Torcbearers were the Clans' cheapest unit in men (60) and so the answer to a thin manpower pool. Now they draw 106 (120 before #78), about as many as a Warband, so a region can field only a few. That is what Eric asked for.
 - **Cavalry is dear in every currency.** Clan Riders eat 20 grain a turn and draw 144 manpower, the most of any v1 unit. Cavalry stays a deliberate choice rather than the default.
 - **The guard costs only grain.** A general's guard eats 7 grain a turn and nothing else. Its fighting value (50 to 52 since #116) is meant to be small, so a free guard is fair only if Sim's fix in #12 makes it fight like its stats. Today's captain beats a full Heavy Infantry unit in every QA battle; a free unit that strong would be a free win.
 - **Missile units are cheap in coin** because they are weak in melee. Their real price is that they lose any fight that reaches them.

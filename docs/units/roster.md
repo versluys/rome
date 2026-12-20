@@ -77,9 +77,9 @@ From `costs.md`. Coin once to recruit, grain each campaign turn, manpower once f
 | Unit | Men | Coin | Grain | Manpower rate | Manpower |
 |---|---|---|---|---|---|
 | Heavy Infantry | 80 | 595 | 8 | 1 | 80 |
-| Torcbearers | 56 | 490 | 6 | 2 (nobles) | 112 |
+| Torcbearers | 53 | 465 | 6 | 2 (nobles) | 106 |
 | Warband | 110 | 620 | 11 | 1 | 110 |
-| River Marines | 80 | 415 | 8 | 1 | 80 |
+| River Marines | 80 | 435 | 8 | 1 | 80 |
 | Archers | 60 | 240 | 6 | 1 | 60 |
 | Skirmishers | 40 | 180 | 4 | 1 | 40 |
 | Citizen Horse | 40 | 580 | 16 | 3 (horsemen) | 120 |
@@ -107,7 +107,7 @@ From `costs.md`. Coin once to recruit, grain each campaign turn, manpower once f
 - **Strengths:** faster than the line (runs 5.0 m/s), cheap for a melee unit.
 - **Weaknesses:** loses a straight fight to any heavy infantry or cavalry.
 - **Beats:** Archers, Skirmishers, both guards. **Loses to:** Heavy Infantry, Torcbearers, Warband, both cavalry.
-- **Proposed stats:** 80 men, atk 8, dsk 5, arm 3, shd 3, chg 4, mor 10, run 5.0. **Cost:** 415 coin, 8 grain, 80 manpower.
+- **Proposed stats:** 80 men, atk 8, dsk 5, arm 3, shd 3, chg 4, mor 12, run 5.0 (morale 10 until #13). **Cost:** 435 coin, 8 grain, 80 manpower.
 - **Build:** Render: new mesh (light armour, smaller shield). Art: silhouette and palette. No new rule.
 - **Decision:** Eric, 2026-12-04, PR #16 (starting set).
 
@@ -157,9 +157,9 @@ From `costs.md`. Coin once to recruit, grain each campaign turn, manpower once f
 - **Role:** the chief's kin and nobles in iron mail and bronze helmets with long slashing swords and gold neck rings. A small, expensive unit that hits as hard as the Warband but does not melt under arrows. The Clans' heavy slot.
 - **History:** Diodorus describes Gallic nobles with chain-mail shirts, crested bronze helmets and long swords on iron or bronze chains [4, 5.30]. Polybius describes the leading Gallic companies at Telamon wearing gold neck rings and armlets [5].
 - **Strengths:** attack 12, defence skill 7, morale 15, armour 6. Man for man the best foot in v1.
-- **Weaknesses:** only 56 men; with weighted manpower they draw 112 from the pool, about as many as a Warband.
+- **Weaknesses:** only 53 men; with weighted manpower they draw 106 from the pool, about as many as a Warband.
 - **Beats:** River Marines, Archers, Skirmishers, both cavalry, both guards. **Even with:** Heavy Infantry, Warband. **Loses to:** being surrounded.
-- **Proposed stats:** 56 men, atk 12, dsk 7, arm 6, shd 4, chg 10, mor 15, run 4.4 (60 men and atk 14 until #78). **Cost:** 490 coin, 6 grain, 112 manpower (nobles, rate 2).
+- **Proposed stats:** 53 men, atk 12, dsk 7, arm 6, shd 4, chg 10, mor 15, run 4.4 (60 men and atk 14 until #78; 56 men in #78, 53 for the faction split in #13). **Cost:** 465 coin, 6 grain, 106 manpower (nobles, rate 2).
 - **Build:** Render: new mesh (mail, long sword). Art: silhouette. No new rule.
 - **Decision:** Eric, 2026-12-04, PR #16 (starting set; nobles weighted 2).
 
@@ -350,6 +350,16 @@ Five flagged cells before, one after: Warband against Heavy Infantry from the Wa
 **Why these levers.** Attack is what made the Torcbearers win every exchange, and cutting the men keeps each Torcbearer as good as before while making the unit smaller, which is the role. Attack 12 with 60 men (round 1) still beat the Warband 35 of 40. Warband charge 10 to 12 (round 1) changed nothing against Heavy Infantry, because in that pairing the charge rarely lands. Morale is what decides who breaks first under the #4 rules; morale 13 (round 2) and 12 (round 3) gave the same results within noise, so the smaller step was kept to give the Clans less in the full battle, where they already win 58%.
 
 **The running speed.** Round 3 (Torcbearers 55 men, Warband run 4.8) failed two Sim tests in `tests/sim/succession.test.ts` that depend on one seed of the default battle: in seed 15 the Legate must fall, and in seed 4 a general must fall and hand over his banner before 130 s. Almost any stronger Warband removed the seed 4 handover: of about 125 nearby number sets tried with a headless probe of just those two battles, 2 kept it and 1 of those also passed seed 15. Torcbearers 56 men and Warband run 5.1 pass both and fit the Warband's role, so they were kept, and the final matrix above was run on those numbers.
+
+## Faction split (chunk 3, #13)
+
+**The problem.** With the #78 numbers CI's 100 AI battles gave River Republic 38% and Highland Clans 62% (main was 42/58; target 45 to 55). Headless runs of the default battle (12 seeds) showed the Republic's wings breaking first: River Marines in 11 of 12 battles (left wing, against Clan Riders and the Bear Warband), Citizen Horse in 11 of 12 (it starts in front of the Torcbearers), the Legate in 9 of 12, while the Torcbearers broke in 4 of 12. By the costs.md formula the Clans' default army was about 15% bigger in fighting value (1026 against 884).
+
+**The change.** River Marines morale 10 to 12 (`val` 0.83 to 0.90, coin 415 to 435): citizen marines who hold their part of the line a little longer. Torcbearers 56 to 53 men (coin 490 to 465, manpower 112 to 106): a smaller noble company, keeping their per-man stats. Fighting value of the default armies is now 892 against 1019.
+
+**Results.** `npm run qa:balance -- <label> 40` (seeds 1 to 40, ±15): River Republic 15 of 40 on the #78 numbers, 17 with Marines morale 12 alone, 24 with Torcbearers at 50 men, **19 of 40 (48%) with Torcbearers at 53**, with units broken at the end 6.6 against 6.8 (7.6 against 5.4 in CI before). Matchups (`--only` with every unit whose cells change, 20 battles per cell): no new flagged cell; Warband vs Heavy Infantry stays flagged in Heavy's favour (5-15). Two cells moved toward even but stay unflagged: Clan Riders vs River Marines (riders 6-14 from the riders' side, pooled 21 to 19 for the riders) and Citizen Horse vs Torcbearers (pooled 22 to 16 for the Torcbearers).
+
+**Tried and not taken.** Deployment only (Marines next to Legion I, Citizen Horse wider or on the left wing): no gain in 20-seed screens. Citizen Horse morale 13: Republic 50% locally, but Citizen Horse then beat Clan Riders 17-2, flagging an intended even cell. A fourth Legion in place of the Marines (with Citizen Horse moved wide): 55% locally, but removing the Marines from the default army is a roster decision for Eric.
 
 ## Approved for later: the city league (after v1)
 
