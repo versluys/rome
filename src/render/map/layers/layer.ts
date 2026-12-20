@@ -1,5 +1,5 @@
 // What every map layer shares. Each layer is its own module and owns its meshes, so later spirals
-// (relief, terrain shading, battlefields, rivers, resources) add a file here instead of growing one.
+// (battlefields, rivers, resources) add a file here instead of growing one.
 import type { Scene } from '@babylonjs/core/scene';
 import type { Rect } from '../camera';
 
@@ -12,8 +12,10 @@ export interface MapContext {
   toWorld: (lon: number, lat: number) => [number, number];
   /** The ground plane's extent in world km. */
   rect: Rect;
-  /** Phone-sized screen: smaller textures. */
+  /** Phone-sized screen: smaller textures and a coarser relief mesh. */
   small: boolean;
+  /** Drawn ground height (world km, exaggerated) at world x, z, so lines and labels lie on the relief. */
+  groundY: (x: number, z: number) => number;
 }
 
 export interface MapLayer {

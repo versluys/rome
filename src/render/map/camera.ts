@@ -5,8 +5,23 @@ import type { Scene } from '@babylonjs/core/scene';
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 
-/** Camera angle from straight down, in degrees (issue #151 asks for 50 to 60). */
+/**
+ * Camera angle from straight down, in degrees (issue #151 asked for 50 to 60). This is the one
+ * place to change it. `?tilt=<degrees>` on the map page overrides it for a look without a new build.
+ */
 export const TILT_DEG = 55;
+/** Range accepted from `?tilt=`. */
+const TILT_MIN = 20, TILT_MAX = 80;
+
+/** The tilt for this page load: `?tilt=` when it is a number in range, else TILT_DEG. */
+export function tiltFromUrl(search: string): number {
+  const raw = new URLSearchParams(search).get('tilt');
+  const t = raw === null || raw.trim() === '' ? NaN : Number(raw);
+  return Number.isFinite(t) ? Math.min(TILT_MAX, Math.max(TILT_MIN, t)) : TILT_DEG;
+}
+
+/** Drawn ground height at world x, z, for picking on the relief. */
+export interface Terrain { yAt(x: number, z: number): number; minY: number; maxY: number }
 
 export interface Rect { minX: number; maxX: number; minZ: number; maxZ: number }
 
@@ -18,13 +33,14 @@ export class MapCamera {
   dist = 2000;
   minDist = 100; maxDist = 4000;
   private bounds: Rect = { minX: -1, maxX: 1, minZ: -1, maxZ: 1 };
-  private readonly tilt = (TILT_DEG * Math.PI) / 180;
+  private readonly tilt: number;
   /** Screen space (CSS px) the whole-map view keeps clear at the top and bottom, for the page's bars. */
   insets = { top: 0, bottom: 0 };
   /** Called after every move, so the view can redraw only when something changed. */
   onChange: () => void = () => {};
 
-  constructor(private readonly scene: Scene, private readonly canvas: HTMLCanvasElement) {
+  constructor(private readonly scene: Scene, private readonly canvas: HTMLCanvasElement, tiltDeg = TILT_DEG) {
+    this.tilt = (tiltDeg * Math.PI) / 180;
     this.cam = new FreeCamera('mapCam', new Vector3(0, 1000, -1000), scene);
     this.cam.fov = 0.75;
     this.cam.inputs.clear();
@@ -123,6 +139,43 @@ export class MapCamera {
     const s = -a.y / dy;
     if (s < 0) return null;
     return new Vector3(a.x + (b.x - a.x) * s, 0, a.z + (b.z - a.z) * s);
+  }
+
+  /**
+   * The point on the relief under a screen position: march along the pick ray between the highest
+   * and lowest ground, then refine by bisection. Used for hover and tap; panning stays on the flat
+   * plane (groundAt) so a drag across a mountain does not jump.
+   */
+  pickAt(px: number, py: number, t: Terrain): Vector3 | null {
+    const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
+    const nx = (2 * px) / w - 1, ny = 1 - (2 * py) / h;
+    const inv = this.cam.getViewMatrix(true).multiply(this.cam.getProjectionMatrix(true));
+    inv.invert();
+    const a = Vector3.TransformCoordinates(new Vector3(nx, ny, 0.1), inv);
+    const b = Vector3.TransformCoordinates(new Vector3(nx, ny, 0.9), inv);
+    const dy = b.y - a.y;
+    if (dy > -1e-9) return null; // ray does not descend
+    const atY = (y: number) => (y - a.y) / dy;
+    const s0 = Math.max(0, atY(t.maxY + 0.01)), s1 = atY(t.minY - 0.01);
+    const point = (s: number) => new Vector3(a.x + (b.x - a.x) * s, a.y + dy * s, a.z + (b.z - a.z) * s);
+    const above = (s: number) => { const p = point(s); return p.y > t.yAt(p.x, p.z); };
+    const steps = 96;
+    let lo = s0, hi = s1;
+    for (let i = 1; i <= steps; i++) {
+      const s = s0 + ((s1 - s0) * i) / steps;
+      if (!above(s)) { hi = s; lo = s0 + ((s1 - s0) * (i - 1)) / steps; break; }
+    }
+    for (let i = 0; i < 20; i++) { const m = (lo + hi) / 2; if (above(m)) lo = m; else hi = m; }
+    return point(hi);
+  }
+
+  /** CSS pixel position of a world point, or null when it is behind the camera. */
+  toScreen(x: number, y: number, z: number): { x: number; y: number } | null {
+    const vp = this.cam.getViewMatrix().multiply(this.cam.getProjectionMatrix());
+    const v = Vector3.TransformCoordinates(new Vector3(x, y, z), vp);
+    const view = Vector3.TransformCoordinates(new Vector3(x, y, z), this.cam.getViewMatrix());
+    if (view.z <= 0) return null;
+    return { x: ((v.x + 1) / 2) * this.canvas.clientWidth, y: ((1 - v.y) / 2) * this.canvas.clientHeight };
   }
 
   panBy(dx: number, dz: number): void { this.tx += dx; this.tz += dz; this.apply(); }

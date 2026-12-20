@@ -11,6 +11,8 @@ import { COLORS, FIVE_FIPS, GROUP, type MapContext, type MapLayer } from './laye
 
 /** Height above the ground, km, so borders sit over the hex lines in the same group. */
 const LIFT = 0.4;
+/** Longest segment (km) before a border line is split so it follows the relief. */
+const MAX_SEG_KM = 2;
 
 export class BorderLayer implements MapLayer {
   private readonly meshes: LinesMesh[] = [];
@@ -26,7 +28,20 @@ export class BorderLayer implements MapLayer {
     }
     const inner: Vector3[][] = [], outer: Vector3[][] = [];
     for (const [a, n] of five) {
-      const line = arcs[a]!.map(([lon, lat]) => { const [x, z] = ctx.toWorld(lon, lat); return new Vector3(x, LIFT, z); });
+      const line: Vector3[] = [];
+      let prev: [number, number] | null = null;
+      for (const [lon, lat] of arcs[a]!) {
+        const [x, z] = ctx.toWorld(lon, lat);
+        if (prev) {
+          const n = Math.ceil(Math.hypot(x - prev[0], z - prev[1]) / MAX_SEG_KM);
+          for (let i = 1; i < n; i++) {
+            const px = prev[0] + ((x - prev[0]) * i) / n, pz = prev[1] + ((z - prev[1]) * i) / n;
+            line.push(new Vector3(px, ctx.groundY(px, pz) + LIFT, pz));
+          }
+        }
+        line.push(new Vector3(x, ctx.groundY(x, z) + LIFT, z));
+        prev = [x, z];
+      }
       (n >= 2 || (any.get(a) ?? 0) >= 2 ? inner : outer).push(line);
     }
     this.add(ctx, 'mapStateLines', inner, COLORS.stateLine);

@@ -8,26 +8,32 @@
 //   topo.ts        a small TopoJSON reader
 //   camera.ts      fixed three-quarter camera facing north: pan and zoom only
 //   input.ts       mouse, touch and keys mapped to camera moves, hover and tap
-//   layers/        one module per drawn layer (base geography, borders, hexes); later spirals add more
+//   png16.ts       reads the 16-bit heightmap PNG from its bytes (a canvas would cut it to 8 bits)
+//   heightfield.ts heights in world units, with the vertical exaggeration
+//   features.ts    approximate reference names for ranges and passes (not game data)
+//   layers/        one module per drawn layer (base, relief, borders, hexes, labels); later spirals add more
 //   ui.ts          size toggle, counts panel, hex info card
 import { Engine } from '@babylonjs/core/Engines/engine';
 import { Scene } from '@babylonjs/core/scene';
 import { Color4 } from '@babylonjs/core/Maths/math.color';
-import { MapCamera, type Rect } from './camera';
-import { loadBoundaries, loadGrid, MAP_HEX_SIZES, type HexSize } from './data';
+import { MapCamera, tiltFromUrl, type Rect } from './camera';
+import { loadBoundaries, loadGrid, loadHeightfield, loadTerrain, MAP_HEX_SIZES, type HexSize } from './data';
+import { HEIGHT_EXAGGERATION } from './heightfield';
 import { MapInput } from './input';
 import { albers, parseProj } from './projection';
 import { BaseLayer } from './layers/base';
 import { BorderLayer } from './layers/borders';
 import { HexLayer } from './layers/hexes';
+import { LabelLayer } from './layers/labels';
+import { ReliefLayer } from './layers/relief';
 import type { MapContext } from './layers/layer';
 import { MapUi } from './ui';
-import type { HexRecord } from '../../shared/hexmap';
+import { HEX_MILES, type HexRecord, type HexTerrain } from '../../shared/hexmap';
 
 /** Geography painted on the ground: a lon/lat box around the five states with room for the sea hexes. */
 const GROUND_BOX = { west: -129.5, east: -108.5, south: 30.8, north: 50.6 };
-/** Eric's frontrunner after the first review (Dec 20). */
-const DEFAULT_SIZE: HexSize = 20;
+/** Eric's pick after comparing 15 and 20 (Dec 20); the toggle keeps the others for comparison. */
+const DEFAULT_SIZE: HexSize = MAP_HEX_SIZES.find(s => s === HEX_MILES) ?? 15;
 
 export async function startMapView(): Promise<void> {
   const touch = matchMedia('(pointer: coarse)').matches;
@@ -46,8 +52,10 @@ export async function startMapView(): Promise<void> {
 
   const params = new URLSearchParams(location.search);
   const startSize = MAP_HEX_SIZES.find(s => String(s) === params.get('hex')) ?? DEFAULT_SIZE;
-  const [first, bounds] = await Promise.all([
-    loadGrid(startSize), loadBoundaries(),
+  const exagParam = Number(params.get('exag'));
+  const exaggeration = params.get('exag') && Number.isFinite(exagParam) ? Math.min(40, Math.max(0, exagParam)) : HEIGHT_EXAGGERATION;
+  const [first, bounds, hf] = await Promise.all([
+    loadGrid(startSize), loadBoundaries(), loadHeightfield(exaggeration),
     // The state labels use Cinzel; wait briefly for it so the texture is not drawn in a fallback font.
     Promise.race([document.fonts.load('600 40px Cinzel'), new Promise(r => setTimeout(r, 1500))]).catch(() => undefined),
   ]);
@@ -62,28 +70,40 @@ export async function startMapView(): Promise<void> {
       rect.minX = Math.min(rect.minX, x); rect.maxX = Math.max(rect.maxX, x); rect.minZ = Math.min(rect.minZ, z); rect.maxZ = Math.max(rect.maxZ, z);
     }
   }
-  const ctx: MapContext = { scene, toWorld, rect, small };
+  const ctx: MapContext = { scene, toWorld, rect, small, groundY: (x, z) => hf.yAt(x, z) };
 
-  const camera = new MapCamera(scene, ui.canvas);
+  const camera = new MapCamera(scene, ui.canvas, tiltFromUrl(location.search));
   const setInsets = () => { camera.insets = { top: ui.barBottom() + 6, bottom: 10 }; };
   setInsets();
   let dirty = true;
-  camera.onChange = () => { dirty = true; };
+  const fadeHexes = () => {
+    const span = Math.log(camera.maxDist / camera.minDist);
+    hexes?.setZoomFade(span > 0 ? Math.log(camera.dist / camera.minDist) / span : 1);
+  };
+  camera.onChange = () => { dirty = true; fadeHexes(); };
 
-  new BaseLayer(ctx, bounds);
+  // The flat base sits below the lowest ground (Death Valley), so it only shows past the relief's edge.
+  new BaseLayer(ctx, bounds, hf.minY - 2);
+  const relief = new ReliefLayer(ctx, hf, bounds);
   new BorderLayer(ctx, bounds);
+  const labels = new LabelLayer(ctx, ui.root, camera);
+  ui.onLabels = on => { labels.setVisible(on); };
 
   let hexes: HexLayer | null = null;
   let size: HexSize = startSize;
   let pinned: HexRecord | undefined;
   let hovered: HexRecord | undefined;
-  const refreshInfo = () => ui.showHex(pinned ?? hovered, !!pinned);
+  let terrainById = new Map<string, HexTerrain>();
+  const refreshInfo = () => { const h = pinned ?? hovered; ui.showHex(h, !!pinned, h && terrainById.get(h.id)); };
 
   const showGrid = async (s: HexSize) => {
     size = s;
     ui.setSize(s);
-    const grid = await loadGrid(s);
+    const [grid, terrain] = await Promise.all([loadGrid(s), loadTerrain(s)]);
     if (size !== s) return; // a newer pick arrived while this one loaded
+    if (terrain.hexes.length !== grid.hexes.length) console.warn(`map: terrain-${s}mi.json has ${terrain.hexes.length} hexes, the grid ${grid.hexes.length}`);
+    terrainById = new Map(terrain.hexes.map(t => [t.id, t]));
+    relief.setTerrain(grid, terrain);
     const keepView = hexes !== null;
     hexes?.dispose();
     hexes = new HexLayer(ctx, grid);
@@ -96,6 +116,7 @@ export async function startMapView(): Promise<void> {
     const pad = 60;
     camera.setLimits({ minX: hexes.bounds.minX - pad, maxX: hexes.bounds.maxX + pad, minZ: hexes.bounds.minZ - pad, maxZ: hexes.bounds.maxZ + pad }, hexes.spacingKm);
     if (!keepView) camera.fit();
+    fadeHexes();
     const u = new URL(location.href);
     u.searchParams.set('hex', String(s));
     history.replaceState(null, '', u);
@@ -104,7 +125,7 @@ export async function startMapView(): Promise<void> {
   ui.onSize = s => { void showGrid(s); };
 
   const hexUnder = (px: number, py: number) => {
-    const g = camera.groundAt(px, py);
+    const g = camera.pickAt(px, py, hf);
     return g && hexes ? hexes.hexAtWorld(g.x, g.z) : undefined;
   };
   const input = new MapInput(ui.canvas, camera, {
@@ -149,10 +170,11 @@ export async function startMapView(): Promise<void> {
     if (!dirty) return;
     dirty = false;
     scene.render();
+    labels.update();
     // Shaders compile in the background; keep drawing until every mesh is ready.
     if (!scene.isReady()) dirty = true;
   });
 
   // For QA scripts: the camera and current state, read-only by convention.
-  (window as unknown as { __map: unknown }).__map = { camera, get size() { return size; }, get pinned() { return pinned; }, ready: true };
+  (window as unknown as { __map: unknown }).__map = { camera, exaggeration, toWorld, get size() { return size; }, get pinned() { return pinned; }, ready: true };
 }

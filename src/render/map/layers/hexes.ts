@@ -16,6 +16,9 @@ const LAND_LINE = Color3.FromHexString('#3b3122');
 const SEA_LINE = Color3.FromHexString('#9db6c8');
 const SEA_FILL = [0.12, 0.19, 0.25, 0.3] as const;
 
+/** Pieces each hex edge is split into so it follows the relief. */
+const EDGE_PIECES = 4;
+
 /** A hex is drawn as sea when it holds none of the five states. */
 export const isSeaHex = (h: HexRecord) => Object.keys(h.states).length === 0;
 
@@ -25,6 +28,7 @@ export class HexLayer implements MapLayer {
   private readonly radiusKm: number;
   private hover: LinesMesh | null = null;
   private selected: LinesMesh | null = null;
+  private landLines: LinesMesh | null = null;
   /** World extent of the hex centres, for the camera's pan limits. */
   readonly bounds: Rect;
   readonly spacingKm: number;
@@ -53,12 +57,22 @@ export class HexLayer implements MapLayer {
         const key = `${Math.round((p[0] + q[0]) * 50)},${Math.round((p[1] + q[1]) * 50)}`;
         if (seen.has(key)) continue;
         seen.add(key);
-        (isSeaHex(h) ? sea : land).push([new Vector3(p[0], 0, p[1]), new Vector3(q[0], 0, q[1])]);
+        (isSeaHex(h) ? sea : land).push(this.draped(p, q, 0.1));
       }
     }
     this.lines('mapHexSea', sea, SEA_LINE, 0.45);
-    this.lines('mapHexLand', land, LAND_LINE, 0.55);
+    this.landLines = this.lines('mapHexLand', land, LAND_LINE, 0.55);
     this.seaFill(grid.hexes.filter(isSeaHex));
+  }
+
+  /** A straight edge from p to q, split into pieces that sit on the relief `lift` km up. */
+  private draped(p: [number, number], q: [number, number], lift: number): Vector3[] {
+    const out: Vector3[] = [];
+    for (let i = 0; i <= EDGE_PIECES; i++) {
+      const x = p[0] + ((q[0] - p[0]) * i) / EDGE_PIECES, z = p[1] + ((q[1] - p[1]) * i) / EDGE_PIECES;
+      out.push(new Vector3(x, this.ctx.groundY(x, z) + lift, z));
+    }
+    return out;
   }
 
   /** World x, z of a hex centre. */
@@ -85,8 +99,9 @@ export class HexLayer implements MapLayer {
 
   private outline(h: HexRecord, color: string, alpha: number): LinesMesh {
     const [cx, cz] = this.centre(h);
-    const pts = hexCorners(cx, cz, this.radiusKm * 0.96).map(([x, z]) => new Vector3(x, 0.5, z));
-    pts.push(pts[0]!.clone());
+    const cs = hexCorners(cx, cz, this.radiusKm * 0.96);
+    const pts: Vector3[] = [];
+    for (let i = 0; i < 6; i++) pts.push(...this.draped(cs[i]!, cs[(i + 1) % 6]!, 0.5).slice(i ? 1 : 0));
     const m = CreateLines('mapHexHi', { points: pts }, this.ctx.scene);
     m.color = Color3.FromHexString(color);
     m.alpha = alpha;
@@ -95,14 +110,24 @@ export class HexLayer implements MapLayer {
     return m;
   }
 
-  private lines(name: string, lines: Vector3[][], color: Color3, alpha: number): void {
-    if (!lines.length) return;
+  /**
+   * Fade land outlines as the camera pulls back (`zoomOut` 0 = closest, 1 = whole map), so at the
+   * whole-map view the relief reads through a dense 15-mile grid, and up close the hexes are crisp.
+   */
+  setZoomFade(zoomOut: number): void {
+    const f = Math.min(1, Math.max(0, zoomOut));
+    if (this.landLines) this.landLines.alpha = 0.6 - 0.42 * f;
+  }
+
+  private lines(name: string, lines: Vector3[][], color: Color3, alpha: number): LinesMesh | null {
+    if (!lines.length) return null;
     const m = CreateLineSystem(name, { lines }, this.ctx.scene);
     m.color = color;
     m.alpha = alpha;
     m.isPickable = false;
     m.renderingGroupId = GROUP.lines;
     this.meshes.push(m);
+    return m;
   }
 
   private seaFill(hexes: HexRecord[]): void {
@@ -110,8 +135,9 @@ export class HexLayer implements MapLayer {
     for (const h of hexes) {
       const [cx, cz] = this.centre(h);
       const base = positions.length / 3;
-      positions.push(cx, 0, cz);
-      for (const [x, z] of hexCorners(cx, cz, this.radiusKm)) positions.push(x, 0, z);
+      const y = (x: number, z: number) => this.ctx.groundY(x, z);
+      positions.push(cx, y(cx, cz), cz);
+      for (const [x, z] of hexCorners(cx, cz, this.radiusKm)) positions.push(x, y(x, z), z);
       for (let i = 0; i < 7; i++) colors.push(...SEA_FILL);
       // Corners run counter-clockwise seen from above; Babylon's default front face wants clockwise.
       for (let i = 0; i < 6; i++) indices.push(base, base + 1 + ((i + 1) % 6), base + 1 + i);

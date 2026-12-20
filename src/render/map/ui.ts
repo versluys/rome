@@ -1,6 +1,7 @@
 // The map's page furniture: the size toggle, the counts panel, the hex info card and a controls
 // hint. It reuses index.html's .panel and button styles and hides the battle's DOM while open.
-import type { HexCounts, HexRecord, StateCode } from '../../shared/hexmap';
+import type { HexCounts, HexRecord, HexTerrain, StateCode, TerrainClass } from '../../shared/hexmap';
+import { TERRAIN_COLORS, TERRAIN_LABELS } from './layers/relief';
 import type { HexSize } from './data';
 
 const CSS = `
@@ -22,6 +23,8 @@ body.mapview{background:#1d2a33}
 #mapRoot .mhint{position:absolute;right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));padding:6px 10px;font-size:13px;color:var(--mute);max-width:260px}
 #mapRoot .mload{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:10px 16px;font:600 15px "Cinzel",serif}
 #mapRoot [hidden]{display:none!important}
+#mapRoot .sw{display:inline-block;width:9px;height:9px;margin-right:5px;border:1px solid rgba(0,0,0,.5);vertical-align:baseline}
+#mapRoot .minfo .sep td{padding-top:5px;color:var(--mute)}
 #mapRoot .mcbtn{display:none}
 @media (max-height:500px){
   #mapRoot .mbar{padding:4px 6px;gap:4px}
@@ -43,6 +46,21 @@ const num = (n: number) => n.toLocaleString('en-US');
 const esc = (s: string) => s.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const row = (k: string, v: string) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`;
 
+const m = (n: number) => `${num(n)} m`;
+
+/** Terrain rows for the hex card: elevation, ruggedness, slope and class shares (largest first). */
+function terrainRows(t: HexTerrain): string[] {
+  const classes = (Object.entries(t.terrain) as [TerrainClass, number][]).filter(([, f]) => f >= 0.005).sort((a, b) => b[1] - a[1]);
+  if (!classes.length && !t.elevMax) return [];
+  return [
+    '<tr class="sep"><td colspan="2">Terrain</td></tr>',
+    row('Elevation', `${m(t.elevMean)} mean`),
+    row('Low to high', `${num(t.elevMin)} to ${m(t.elevMax)}`),
+    row('Ruggedness', `sd ${m(t.elevSd)}, ${t.slopeMean.toFixed(1)}°`),
+    ...classes.map(([c, f]) => `<tr><td><span class="sw" style="background:${TERRAIN_COLORS[c]}"></span>${esc(TERRAIN_LABELS[c] ?? c)}</td><td>${pct(f)}</td></tr>`),
+  ];
+}
+
 export class MapUi {
   readonly root: HTMLDivElement;
   readonly canvas: HTMLCanvasElement;
@@ -51,6 +69,7 @@ export class MapUi {
   private readonly info: HTMLDivElement;
   private readonly loading: HTMLDivElement;
   onSize: (s: HexSize) => void = () => {};
+  onLabels: (on: boolean) => void = () => {};
 
   constructor(touch: boolean) {
     const style = document.createElement('style');
@@ -65,7 +84,7 @@ export class MapUi {
       <canvas id="mapCanvas" aria-label="Campaign map" tabindex="0"></canvas>
       <div class="mbar panel"><h1>Campaign map</h1><span class="lbl">Hex</span>
         <button data-size="15">15 mi</button><button data-size="20">20 mi</button><button data-size="30">30 mi</button><button data-size="40">40 mi</button>
-        <button class="mcbtn" aria-label="Show counts">Counts</button><a href="./">Battle</a></div>
+        <button class="mlbtn on" aria-label="Show range and pass labels">Labels</button><button class="mcbtn" aria-label="Show counts">Counts</button><a href="./">Battle</a></div>
       <div class="mcounts panel closed"></div>
       <div class="minfo panel empty"></div>
       <div class="mhint panel">${touch ? 'One finger pans. Pinch zooms. Tap a hex.' : 'Drag or WASD to pan. Wheel or +/- to zoom. Hover a hex, click to pin it.'}</div>
@@ -80,6 +99,8 @@ export class MapUi {
       this.sizeButtons.set(s, b);
       b.addEventListener('click', () => this.onSize(s));
     }
+    const lb = this.root.querySelector<HTMLButtonElement>('.mlbtn')!;
+    lb.addEventListener('click', () => this.onLabels(lb.classList.toggle('on')));
     const cb = this.root.querySelector<HTMLButtonElement>('.mcbtn')!;
     cb.addEventListener('click', () => {
       const closed = this.counts.classList.toggle('closed');
@@ -114,7 +135,7 @@ export class MapUi {
   }
 
   /** Hex details; `pinned` says whether it was clicked or tapped (true) or is only hovered. */
-  showHex(h: HexRecord | undefined, pinned: boolean): void {
+  showHex(h: HexRecord | undefined, pinned: boolean, t?: HexTerrain): void {
     if (!h) {
       this.info.classList.add('empty');
       this.info.innerHTML = `<h2>Hex</h2><p class="sub">${matchMedia('(hover: hover)').matches ? 'Hover or click a hex' : 'Tap a hex'}</p>`;
@@ -127,9 +148,9 @@ export class MapUi {
       <p class="sub">${lat} ${lon}, col ${h.col}, row ${h.row}</p><table>${[
         ...states.map(([s, f]) => row(STATE_NAMES[s] ?? s, pct(f))),
         ...(h.other > 0.0005 ? [row('Other land', pct(h.other))] : []),
-        row('Land', pct(h.land)),
-        row('Ocean', pct(h.ocean)),
+        ...(h.ocean > 0.0005 ? [row('Land', pct(h.land)), row('Ocean', pct(h.ocean))] : []),
         row('Coast', h.coast ? 'yes' : 'no'),
+        ...(t ? terrainRows(t) : []),
       ].join('')}</table>`;
   }
 }
