@@ -59,6 +59,22 @@ export function stepOut(u): number {
  * [attack penalty, defence penalty]. In RTW cavalry won by charging, pulling out and charging again.
  */
 export const CAV_BOG_GRACE = 4;
+/**
+ * Seconds the general's guard stays in a melee it charged into before it pulls out (#144), unless
+ * the foe is wavering or routing. Before #144 the guard stayed until it was down to 6 of its 16
+ * riders, so a general who charged the side of a 110-man warband usually died there, and the side
+ * that lost its general first lost 19 of the 20 AI battles where one fell.
+ */
+export const CAP_MELEE_MAX = 6;
+/**
+ * Should the general's guard pull out of its melee (#144)? Like line cavalry (cavThink rule 1): out of
+ * a fight with foot that is still holding, or with riders who outweigh the guard by more than 5 to 4,
+ * once it has had CAP_MELEE_MAX seconds to deliver its charge. It stays in against a wavering foe.
+ */
+export function capPullOut(meleeT: number, foeMounted: boolean, foeHolding: boolean, myWeight: number, foeWeight: number): boolean {
+  if (meleeT < CAP_MELEE_MAX || !foeHolding) return false;
+  return !foeMounted || myWeight < foeWeight * 0.8;
+}
 /** Seconds a line cavalry rider keeps his charge after his unit closes to 12 m (#87); foot keep 2.5. */
 export const CAV_CHARGE_WINDOW = 4;
 export function cavBogPenalty(meleeT: number): [number, number] {
@@ -696,8 +712,9 @@ export const SIM = (() => {
     u.fireTarget = null;
     if (u.state !== 'ready') { if (u.state === 'routing') u.routT += dt; return; }
     if (u.pFightN > 0) { u.engaged = true; u.noFightT = 0; } else { u.noFightT += dt; if (u.noFightT > 1) { u.engaged = false; if (u.noFightT > 3) u.charged = false; } }
-    // line cavalry tires in a static melee and recovers twice as fast once clear of it (#18)
-    if (T.cls === 'cav') u.meleeT = u.engaged ? u.meleeT + dt : Math.max(0, u.meleeT - 2 * dt);
+    // line cavalry tires in a static melee (only cav takes the penalty); the general's guard counts
+    // its melee time too, to know when to pull out (#144)
+    if (T.cls === 'cav' || T.cls === 'cap') u.meleeT = u.engaged ? u.meleeT + dt : Math.max(0, u.meleeT - 2 * dt);
 
     u.skT -= dt;
     if (u.skT <= 0) { u.skT = 0.4; if (T.mis && u.skirmish && !u.engaged && unitAmmo(u) > 0) evade(u); }
@@ -1309,6 +1326,15 @@ export const SIM = (() => {
           const o0 = u.order; evade(u, true); if (u.order !== o0) continue;
         }
         if (u.n < 7) { if (u.order.kind !== 'move' && hypot(u.mx - u.homeX, u.mz - u.homeZ) > 20) moveTo(u, u.homeX, u.homeZ, undefined, true); continue; }
+        if (u.engaged && u.order.kind === 'attack') {
+          // hit and pull out (#144): the guard charges, then rides clear and charges again instead
+          // of grinding in a melee until the general falls
+          const foe = meleeFoe(u);
+          if (foe && capPullOut(u.meleeT, !!foe.T.mounted, foe.state === 'ready' && foe.mlabel !== 'Wavering', u.n * u.T.val, foe.n * foe.T.val)) {
+            cavRideClear(u, foe.mx, foe.mz, u.mx - foe.mx, u.mz - foe.mz, 55);
+            continue;
+          }
+        }
         if (u.engaged || (u.order.kind === 'attack' && ready(u.order.target))) continue;
         const byD = list => list.sort((a, b) => udist(u, a) - udist(u, b))[0];
         if (u.fire > 3 && u.n >= 8) {
