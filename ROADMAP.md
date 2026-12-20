@@ -107,7 +107,18 @@ Desktop first, phone supported. The earlier "phone first" rule was an agent's in
 
 **Active from Dec 20, 2026, alongside the last Phase 1 work (Eric).** The Data Pipeline agent owns `pipeline/` and `data/hex/`. First steps: the pipeline scaffold, a source manifest, and the hex grid over the five states at the three candidate sizes (#147).
 
-**Where data comes from.** Agent sessions reach only package registries (PyPI, npm) and GitHub, so USGS and Census servers are out of reach there. Boundary data that ships as a package (for example `us-atlas`, already used by `docs/map/`) can be used directly. Large source downloads (elevation, hydrography, soils, mineral sites) run in a GitHub Actions workflow the Lead adds when the pipeline needs it; the repo is public, so its Actions minutes are free. Source files are never committed; outputs in `data/hex/` stay small.
+**Spiral development (Eric, Dec 20).** Phase 2 runs in spirals. Each one is a thin slice from source data to hexes to the map view, and it ends with a review: the map view (#151) updated with the new layer, and two or three questions for Eric. The next spiral starts only after he answers. If an answer changes an earlier layer, that rework comes first in the next spiral. The map view is a three-quarter view with the camera facing north, which Eric can pan and zoom, like the Rome: Total War 1 campaign map.
+
+| Spiral | Builds | Eric checks |
+|---|---|---|
+| 0 (grid done in #149) | Hex grid at 20, 30 and 40 miles; the map view (#151) | Hex size by eye; what to do with hexes only partly in the five states |
+| 1 | Elevation and terrain shares per hex; the download workflow (`pipeline-fetch`) | Do the Sierra, the Cascades, the Central Valley and the deserts read right? |
+| 2 | Detailed terrain for the battlefield areas: Bakersfield, the San Fernando Valley, Shasta and Redding (moved up by Eric) | Does each read as a place to fight? |
+| 3 | Rivers, navigability, Eric's five overrides applied | Are the river roads where he wants them? |
+| 4 | Resources: soils and grain, ores, timber, cattle, wine | Who owns what; does each faction's strength and weakness show? |
+| 5 | Coast, harbors, movement costs by sea, river and land | Crossing the map in about 5 to 8 turns |
+
+**Where data comes from.** Agent sessions reach only package registries (PyPI, npm) and GitHub, so USGS and Census servers are out of reach there. Boundary data that ships as a package (for example `us-atlas`, already used by `docs/map/`) can be used directly. Large source downloads (elevation, hydrography, soils, mineral sites) run in the `pipeline-fetch` GitHub Actions workflow, which uploads the outputs as an artifact that the Data Pipeline agent commits; the repo is public, so its Actions minutes are free. Source files are never committed; outputs in `data/hex/` stay small.
 
 Python scripts turn USGS (United States Geological Survey) elevation, rivers, soils, ores, harbors and ORBIS (Stanford's model of Roman travel costs) sea/river/land transport costs (about 1 : 5 : 52) into compact hex files stored in R2. Runs at build time, never at game time.
 

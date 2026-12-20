@@ -8,3 +8,5 @@ reports/visual/*/
 !reports/visual/README.md
 # Agent worktrees created by Claude Code sessions
 .claude/worktrees/
+.source-cache/
+.pytest_cache/
