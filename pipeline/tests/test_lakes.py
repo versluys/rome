@@ -75,8 +75,9 @@ def test_historic_masks_level_area_and_group(monkeypatch):
     ]}
     out = {h["spec"]["id"]: h for h in lakes.historic_masks(a, cfg)}
     assert out["w"]["levelM"] == 60.0 and out["w"]["alsoReport"]["55"] < out["w"]["cellKm2"]
-    assert out["e1"]["levelM"] == out["e2"]["levelM"]  # one level per group
-    assert out["e1"]["cellKm2"] >= 50.0  # same seed twice: the shared flood alone reaches the target
+    # Same seed twice: one shared flood reaches the target, and the second lake of the group
+    # merges into the first (left out instead of drawn twice).
+    assert out["e1"]["cellKm2"] >= 50.0 and "e2" not in out
 
 
 def test_modern_lakes_clip_floor_and_merge():
