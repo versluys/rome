@@ -64,5 +64,72 @@ export interface HexGridFile {
   hexes: HexRecord[];
 }
 
-/** Hex sizes the pipeline builds until Eric picks one (ROADMAP, "Open decisions"). */
-export const HEX_SIZES_MILES = [20, 30, 40] as const;
+/** Hex sizes the pipeline builds. 15 was added on Dec 20 for comparison. */
+export const HEX_SIZES_MILES = [15, 20, 30, 40] as const;
+
+/** The campaign's hex size, centre to centre (Eric, Dec 20, after comparing 15 and 20 on the map view). */
+export const HEX_MILES = 15;
+
+// ---- Spiral 1: terrain and relief (format rome-hex-terrain/1, rome-heightmap/1), Dec 20 ----
+
+/** Terrain classes a hex is split into. Shares of a hex sum to its grid record's `land`. */
+export type TerrainClass = 'plains' | 'hills' | 'mountains' | 'forest' | 'scrub' | 'marsh' | 'lake';
+
+/** One hex of `data/hex/terrain-<miles>mi.json`, same order and ids as the grid file of that size. */
+export interface HexTerrain {
+  id: string;
+  /** Mean, lowest and highest ground over the hex's land, whole metres above sea level. 0 when the hex has no land. */
+  elevMean: number;
+  elevMin: number;
+  elevMax: number;
+  /** Standard deviation of cell elevations in whole metres: a ruggedness measure. */
+  elevSd: number;
+  /** Mean slope of cells, degrees. */
+  slopeMean: number;
+  /** Share of the hex area in each class; only nonzero entries. */
+  terrain: Partial<Record<TerrainClass, number>>;
+}
+
+/** Terrain file header. Extra keys may appear; readers ignore what they do not know. */
+export interface HexTerrainMeta {
+  format: 'rome-hex-terrain/1';
+  hexMiles: number;
+  /** File name of the grid this terrain belongs to. */
+  grid: string;
+  classes: TerrainClass[];
+  /** Thresholds behind the class rules (documented in pipeline/README.md). */
+  rules: Record<string, number>;
+  /** Size of the analysis cells, metres. */
+  analysisCellM: number;
+  /** True when land cover was used, false when classes come from elevation and slope only. */
+  landCover: boolean;
+  sources: string[];
+  units: string;
+  /** Land slivers too small for any cell: recorded as all plains at 0 m. */
+  hexesWithoutCells: number;
+  [extra: string]: unknown;
+}
+
+export interface HexTerrainFile {
+  meta: HexTerrainMeta;
+  hexes: HexTerrain[];
+}
+
+/** `data/hex/heightmap.json`, describing `data/hex/heightmap.png` (16-bit grey, value = metres + offsetM, 0 = sea). */
+export interface HeightmapMeta {
+  format: 'rome-heightmap/1';
+  file: 'heightmap.png';
+  /** Same PROJ string as the grid files. */
+  projection: string;
+  /** Pixel size, metres. */
+  cellM: number;
+  width: number;
+  height: number;
+  /** West, south, east, north, in projected metres. */
+  boundsM: [number, number, number, number];
+  cornersLonLat: Record<'nw' | 'ne' | 'sw' | 'se', [number, number]>;
+  offsetM: number;
+  elevMinM: number;
+  elevMaxM: number;
+  [extra: string]: unknown;
+}
