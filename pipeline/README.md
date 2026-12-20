@@ -67,21 +67,23 @@ That is the 30-mile hex where California, Nevada and Oregon meet (the `0.0001` o
 | `ocean` | `1 - land` |
 | `coast` | True when the hex holds five-state land and ocean |
 
-`meta` holds the format name (`rome-hex-grid/1`), hex size, orientation, PROJ string, spacing and radius in metres, hex area, the sources, and the counts below. `data/hex/counts.json` repeats the counts for all three sizes.
+`meta` holds the format name (`rome-hex-grid/1`), hex size, orientation, PROJ string, spacing and radius in metres, hex area, the sources, and the counts below. `data/hex/counts.json` repeats the counts for every size.
 
 ## Counts
 
-| | 20 miles | 30 miles | 40 miles |
-|---|---|---|---|
-| ROADMAP estimate, land hexes | about 1,520 | about 680 | about 380 |
-| Land hexes, majority in the five states | 1,495 | 665 | 377 |
-| Land hexes, any share in the five states | 1,629 | 747 | 435 |
-| Five-state area in whole hexes | 1,493.4 | 663.7 | 373.3 |
-| Coastal hexes | 133 | 80 | 61 |
-| Sea hexes in the file | 248 | 110 | 83 |
-| Rows (north to south) | 59 | 39 | 30 |
-| Columns (west to east) | 41 | 28 | 21 |
-| File size | 279 KB | 127 KB | 77 KB |
+15 miles was added on Dec 20, when Eric reviewed the grid and asked to see a size below 20.
+
+| | 15 miles | 20 miles | 30 miles | 40 miles |
+|---|---|---|---|---|
+| ROADMAP estimate, land hexes | about 2,700 (added Dec 20) | about 1,520 | about 680 | about 380 |
+| Land hexes, majority in the five states | 2,649 | 1,495 | 665 | 377 |
+| Land hexes, any share in the five states | 2,842 | 1,629 | 747 | 435 |
+| Five-state area in whole hexes | 2,654.9 | 1,493.4 | 663.7 | 373.3 |
+| Coastal hexes | 190 | 133 | 80 | 61 |
+| Sea hexes in the file | 450 | 248 | 110 | 83 |
+| Rows (north to south) | 77 | 59 | 39 | 30 |
+| Columns (west to east) | 54 | 41 | 28 | 21 |
+| File size | 490 KB | 279 KB | 127 KB | 77 KB |
 
 The five states measure 517,328 square miles in these boundaries. The ROADMAP figure of about 527,000 is total area including coastal water (Puget Sound, San Francisco Bay), which the Census coastline leaves out; that difference is why every count is about 2% under the estimate. At 30 miles the map is 39 rows tall, one more than the ROADMAP's 38, because the grid's rows do not line up exactly with the southern and northern borders.
 

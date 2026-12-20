@@ -1,4 +1,15 @@
 {
+ "15": {
+  "coastal": 190,
+  "cols": 54,
+  "five_state_sq_mi": 517328,
+  "hexes_in_file": 3292,
+  "land_any": 2842,
+  "land_area_equiv": 2654.9,
+  "land_majority": 2649,
+  "rows": 77,
+  "sea": 450
+ },
  "20": {
   "coastal": 133,
   "cols": 41,

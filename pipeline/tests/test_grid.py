@@ -41,7 +41,7 @@ def test_five_state_area_matches_census(grids):
 
 
 def test_counts_near_roadmap_estimates(grids):
-    estimates = {20: 1520, 30: 680, 40: 380}
+    estimates = {15: 2700, 20: 1520, 30: 680, 40: 380}
     for m, g in grids.items():
         c = g["meta"]["counts"]
         assert abs(c["land_majority"] - estimates[m]) / estimates[m] < 0.05, (m, c)
