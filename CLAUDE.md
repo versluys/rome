@@ -86,8 +86,16 @@ The repo is the only shared memory. Agents never rely on another agent's convers
 CI labels every PR from the paths it touches (`.github/merge-gate.json`):
 
 - `needs-eric`: unit stats, costs and army lists (`src/data/`), battle rules (`src/sim/`), the contract (`src/shared/`), anything in `src/render/` (camera, touch input, drawing), art, campaign rules. Eric plays the PR preview on his phone, then adds the `eric-approved` label or tells an agent to (see below). The `merge-gate` check stays red until he does. New commits remove the label.
+- `stats`: unit numbers and costs only (every path that is not `ci-only` is in `src/data/`). No playtest (Eric, Dec 20, effective Dec 21). The Lead approves on CI's sims by adding `lead-approved`, under the rules in "Stat changes" below. `eric-approved` also passes it.
 - `ci-only`: build and deploy config, docs, reports, QA scripts, gate tests, page shell (`index.html`, `src/ui/`), data pipeline. Merges when checks pass.
-- A PR touching both groups, or any path not listed, is `needs-eric`.
+- A PR touching both groups, or any path not listed, is `needs-eric`. A PR that changes battle rules in `src/sim/` stays with Eric even when it only rebalances.
+
+**Stat changes** (Eric, Dec 20). The Lead may add `lead-approved` to a `stats` PR only when all of this holds:
+- It changes numbers of units already on the roster (stats, `val`, costs). Adding or removing a unit, or changing which units an army fields in `ARMIES`, is a roster call: Eric approves it with `eric-approved`.
+- CI's matchup matrix on the PR's head commit adds no flagged cell compared with `main`, and CI's faction split is no further from 50% than `main`'s, or is inside 45 to 55%.
+- Every check except `merge-gate` is green.
+- In the same step the Lead posts a PR comment naming the commit and the evidence (flagged cells before and after, split before and after).
+New commits remove `lead-approved`. `lead-approved` is never added to any other class.
 
 **Eric approves the unit roster.** The Unit Designer brings options; nothing new is built into `src/data/` until he has picked.
 

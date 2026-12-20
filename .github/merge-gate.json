@@ -1,5 +1,6 @@
 {
   "_comment": "Path classes for the merge gate. A PR touching any needsEric path, or any path in neither list, needs Eric's playtest approval (label eric-approved).",
+  "_stats": "A PR whose only needsEric paths are in leadStats is class 'stats': unit numbers and costs, which the Lead approves on CI's sims with the lead-approved label (Eric, Dec 20; effective Dec 21). Eric's eric-approved also passes it.",
   "needsEric": [
     "src/sim/",
     "src/data/",
@@ -7,6 +8,9 @@
     "src/shared/",
     "src/campaign/",
     "assets/"
+  ],
+  "leadStats": [
+    "src/data/"
   ],
   "ciOnly": [
     ".github/",
