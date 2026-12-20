@@ -28,7 +28,13 @@ from . import fetch, grid, output, terrain
 DEFAULT_SIZES = (20, 30, 40)
 SOURCES_TEXT = {
     "elevation": "Copernicus DEM GLO-90 (AWS open data, copernicus-dem-90m)",
-    "land_cover": "NLCD 2021 land cover (USGS MRLC)",
+    "land_cover": "NLCD land cover (USGS MRLC)",
+}
+# Rule variants printed by --diagnose, so a single workflow run shows how sensitive the
+# classes are to the thresholds.
+VARIANTS = {
+    "loose": {"mountain_relief_m": 250.0, "mountain_slope_deg": 6.0, "hill_relief_m": 80.0, "hill_slope_deg": 2.5},
+    "strict": {"mountain_relief_m": 400.0, "mountain_slope_deg": 10.0, "hill_relief_m": 120.0, "hill_slope_deg": 4.0},
 }
 
 
@@ -84,26 +90,32 @@ def make_analysis(root: Path, cache: Path, cell: float) -> dict:
     print(f"analysis: {len(tiles)} DEM tiles, land cover: {lc or 'none'}", flush=True)
     a = terrain.analysis(tiles, lc, full.land, layers.five.bounds, cell=cell,
                          margin_m=terrain.ANALYSIS_MARGIN_M)
-    a["sources"] = np.array(["elevation"] + (["land_cover"] if lc else []))
+    a["sources"] = np.array(["elevation"] + ([f"land_cover:{Path(lc).name}"] if lc else []))
     return a
 
 
-def render_terrain(root: Path, a: dict, grids: dict, heightmap_m: float) -> dict[Path, bytes]:
+def _source_text(s: str) -> str:
+    name, _, detail = s.partition(":")
+    return SOURCES_TEXT[name] + (f", {detail}" if detail else "")
+
+
+def render_terrain(root: Path, a: dict, grids: dict, heightmap_m: float,
+                   rules=terrain.RULES) -> dict[Path, bytes]:
     files: dict[Path, bytes] = {}
     used = [str(s) for s in a.get("sources", ["elevation"])]
     g = terrain.unpack_grid(a)
     summary = {}
     for m, gr in grids.items():
-        t = terrain.hex_terrain(a, gr["hexes"], m)
+        t = terrain.hex_terrain(a, gr["hexes"], m, rules)
         meta = {
             "format": "rome-hex-terrain/1",
             "hexMiles": m,
             "grid": grid_path(root, m).name,
             "classes": list(terrain.CLASSES),
-            "rules": terrain.RULES,
+            "rules": rules,
             "analysisCellM": g.cell,
-            "landCover": "land_cover" in used,
-            "sources": [SOURCES_TEXT[s] for s in used],
+            "landCover": any(s.startswith("land_cover") for s in used),
+            "sources": [_source_text(s) for s in used],
             "units": "elevations in metres above sea level (EGM2008 geoid); slopeMean in degrees; terrain shares are fractions of hex area and sum to the grid file's land share",
             "hexesWithoutCells": t["no_cells"],
         }
@@ -150,6 +162,29 @@ def validate_terrain(path: Path, hexes: list[dict]) -> list[str]:
     return errs
 
 
+def emit_log(root: Path, paths) -> None:
+    """Print the outputs as a base64 tar.gz between markers, so they can be read back from the
+    job log (agent sessions cannot reach the artifact storage host)."""
+    import base64
+    import hashlib
+    import io
+    import tarfile
+
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w:gz") as tar:
+        for p in sorted(paths, key=lambda x: x.as_posix()):
+            if p.exists() and "grid-" not in p.name and p.name != "counts.json":
+                tar.add(p, arcname=p.relative_to(root).as_posix())
+        for p in sorted((root / "pipeline" / "out").glob("fetch-*.json")):
+            tar.add(p, arcname=p.relative_to(root).as_posix())
+    data = buf.getvalue()
+    text = base64.b64encode(data).decode()
+    print(f"BEGIN-OUTPUTS sha256={hashlib.sha256(data).hexdigest()} bytes={len(data)}")
+    for i in range(0, len(text), 76):
+        print("B64 " + text[i:i + 76])
+    print("END-OUTPUTS", flush=True)
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="pipeline")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -166,6 +201,10 @@ def main(argv=None) -> int:
         s.add_argument("--analysis", type=Path, default=None)
         s.add_argument("--cell-m", type=float, default=250.0)
         s.add_argument("--heightmap-m", type=float, default=2000.0)
+        s.add_argument("--rules", type=json.loads, default={},
+                       help="JSON object overriding terrain.RULES values")
+        s.add_argument("--diagnose", action="store_true",
+                       help="print rule variants' class totals and the outputs (base64) to the log")
     a = p.parse_args(argv)
     if a.cmd == "fetch":
         # Commas, plus signs or spaces separate layers. The workflow puts the layer list in an
@@ -186,7 +225,15 @@ def main(argv=None) -> int:
         if a.analysis is not None or (a.cmd == "check" and ap.exists()):
             an = terrain.load(ap)
     if an is not None:
-        files.update(render_terrain(a.root, an, grids, a.heightmap_m))
+        rules = {**terrain.RULES, **a.rules}
+        files.update(render_terrain(a.root, an, grids, a.heightmap_m, rules))
+        if a.diagnose:
+            for name, v in VARIANTS.items():
+                vf = render_terrain(a.root, an, {30: grids[30]} if 30 in grids else grids,
+                                    a.heightmap_m, {**rules, **v})
+                for path, data in vf.items():
+                    if path.name.startswith("terrain-"):
+                        files[a.root / "pipeline" / "out" / "variants" / f"{name}-{path.name}"] = data
 
     stale, errs = [], []
     if an is None:
@@ -201,6 +248,8 @@ def main(argv=None) -> int:
             continue
         elif not path.exists() or path.read_bytes() != data:
             stale.append(path)
+    if a.cmd == "build" and a.diagnose:
+        emit_log(a.root, [p for p in files if p.suffix in (".json", ".png")])
     if stale:
         print("stale outputs, run `python3 -m pipeline build`:", *stale, sep="\n  ")
     for e in errs:

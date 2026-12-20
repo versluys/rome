@@ -108,8 +108,18 @@ layers:
     fetch:
       kind: single_file
       optional: true
-      url: https://s3-us-west-2.amazonaws.com/mrlc/nlcd_2021_land_cover_l48_20230630.zip
-      file: nlcd_2021_land_cover_l48_20230630.zip
+      # Tried in order. The first run found the old MRLC S3 link refuses requests (HTTP 403).
+      # Annual NLCD (the 2024 successor, same legend) sits in a requester-pays USGS bucket;
+      # Source Cooperative mirrors its CONUS mosaics as public Cloud Optimized GeoTIFFs.
+      url: https://data.source.coop/kylebarron/usgs-landcover/annual-nlcd/c1/v1/cu/mosaic/Annual_NLCD_LndCov_2021_CU_C1V1.tif
+      file: Annual_NLCD_LndCov_2021_CU_C1V1.tif
+      candidates:
+        - url: https://data.source.coop/kylebarron/usgs-landcover/annual-nlcd/c1/v0/cu/mosaic/Annual_NLCD_LndCov_2021_CU_C1V0.tif
+          file: Annual_NLCD_LndCov_2021_CU_C1V0.tif
+        - url: https://www.mrlc.gov/downloads/sciweb1/shared/mrlc/data-bundles/nlcd_2021_land_cover_l48_20230630.zip
+          file: nlcd_2021_land_cover_l48_20230630.zip
+        - url: https://s3-us-west-2.amazonaws.com/mrlc/nlcd_2021_land_cover_l48_20230630.zip
+          file: nlcd_2021_land_cover_l48_20230630.zip
 
   mineral_sites:
     status: planned
