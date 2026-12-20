@@ -6,7 +6,7 @@ The scheduled Lead session runs this twice a week (Tuesday and Friday). Each run
 
 - **Work in progress:** at most **2 open `needs-eric` PRs** at any time. If 2 or more are waiting on Eric, start no new `needs-eric` work this cycle. `ci-only` work (typing, docs, tooling, QA scripts) may continue. **Exemption (Eric, Dec 5):** a PR labeled `refactor` does not count toward this limit. See "Refactor PRs" below.
 - **Agents per cycle:** at most 3 subagents started per run.
-- **Inactive agents:** do not start an agent the roster marks inactive until Eric activates it in an issue or comment. Six agents are active: Unit Designer, Sim, Render, QA, Art (Eric activated the Unit Designer on 2026-12-04) and Storyteller (activated in issue #22, 2026-12-04). The Lore Keeper stays inactive until Eric has picked a succession option and written his draft in `lore/`.
+- **Inactive agents:** do not start an agent the roster marks inactive until Eric activates it in an issue or comment. Seven agents are active: Unit Designer, Sim, Render, QA, Art (Eric activated the Unit Designer on 2026-12-04), Storyteller (activated in issue #22, 2026-12-04) and Data Pipeline (Eric started Phase 2 on 2026-12-20). The Lore Keeper stays inactive until Eric has picked a succession option and written his draft in `lore/`.
 - **One Lead:** if another Lead branch or session is active (an open `agent/lead/*` PR updated in the last 2 hours that this run did not create), stop and report instead of acting.
 
 ## Refactor PRs

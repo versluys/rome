@@ -105,6 +105,10 @@ Desktop first, phone supported. The earlier "phone first" rule was an agent's in
 
 ## Phase 2: Data pipeline
 
+**Active from Dec 20, 2026, alongside the last Phase 1 work (Eric).** The Data Pipeline agent owns `pipeline/` and `data/hex/`. First steps: the pipeline scaffold, a source manifest, and the hex grid over the five states at the three candidate sizes (#147).
+
+**Where data comes from.** Agent sessions reach only package registries (PyPI, npm) and GitHub, so USGS and Census servers are out of reach there. Boundary data that ships as a package (for example `us-atlas`, already used by `docs/map/`) can be used directly. Large source downloads (elevation, hydrography, soils, mineral sites) run in a GitHub Actions workflow the Lead adds when the pipeline needs it; the repo is public, so its Actions minutes are free. Source files are never committed; outputs in `data/hex/` stay small.
+
 Python scripts turn USGS (United States Geological Survey) elevation, rivers, soils, ores, harbors and ORBIS (Stanford's model of Roman travel costs) sea/river/land transport costs (about 1 : 5 : 52) into compact hex files stored in R2. Runs at build time, never at game time.
 
 - **Scope:** the five states only (California, Oregon, Washington, Nevada, Idaho).
