@@ -53,3 +53,25 @@ it('data/hex/heightmap.json follows rome-heightmap/1', () => {
   const g = JSON.parse(readFileSync('data/hex/grid-15mi.json', 'utf8')) as Grid;
   expect(m.projection).toBe(g.meta.projection);
 });
+
+import type { LakesFile } from '../../src/shared/hexmap';
+
+it('data/hex/lakes.json follows rome-lakes/1', () => {
+  const f = JSON.parse(readFileSync('data/hex/lakes.json', 'utf8')) as LakesFile;
+  expect(f.meta.format).toBe('rome-lakes/1');
+  const g = JSON.parse(readFileSync('data/hex/grid-15mi.json', 'utf8')) as HexGridFile;
+  expect(f.meta.projection).toBe(g.meta.projection);
+  const ids = new Set<string>();
+  for (const l of f.lakes) {
+    ids.add(l.id);
+    expect(['modern', 'historic']).toContain(l.kind);
+    expect(l.polygons.length).toBeGreaterThan(0);
+    for (const poly of l.polygons) for (const ring of poly) {
+      expect(ring.length).toBeGreaterThanOrEqual(4);
+      expect(ring[0]).toEqual(ring[ring.length - 1]);
+    }
+    if (l.kind === 'historic') expect(l.source.length).toBeGreaterThan(0);
+  }
+  expect(ids.size).toBe(f.lakes.length);
+  for (const w of ['Tulare', 'Owens']) expect(f.lakes.some(l => l.kind === 'historic' && (l.name ?? '').startsWith(w))).toBe(true);
+});
