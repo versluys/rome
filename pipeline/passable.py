@@ -133,6 +133,39 @@ def _path(index: dict, blocked: set, band, west, east, miles):
     return None
 
 
+def easiest_crossing(index: dict, elev: dict, blocked: set, band, west, east, miles):
+    """The crossing whose highest hex is lowest (a minimax path), as that highest hex's key,
+    or None when the sides are not joined."""
+    import heapq
+
+    lo, hi = band
+
+    def ok(k):
+        h = index.get(k)
+        return h is not None and lo <= h["lat"] <= hi and h["land"] >= 0.5 and k not in blocked
+
+    dst = {hex_of(a, b, miles) for a, b in east}
+    best: dict = {}
+    heap = []
+    for s in sorted({hex_of(a, b, miles) for a, b in west}):
+        if ok(s):
+            best[s] = (elev[s], s)
+            heapq.heappush(heap, (elev[s], s, s))
+    while heap:
+        top, k, top_k = heapq.heappop(heap)
+        if best.get(k, (None,))[0] is not None and (top, top_k) > best[k]:
+            continue
+        if k in dst:
+            return top_k
+        for n in hexgrid.neighbours(*k):
+            if ok(n):
+                cand = max((top, top_k), (elev[n], n))
+                if n not in best or cand < best[n]:
+                    best[n] = cand
+                    heapq.heappush(heap, (cand[0], n, cand[1]))
+    return None
+
+
 def wall_report(records: list[dict], hexes: list[dict], miles: float, rules: dict,
                 passes: list[dict] | None = None) -> dict:
     """Counts and, for each range in WALLS, whether it is sealed except at the passes (no
@@ -148,15 +181,14 @@ def wall_report(records: list[dict], hexes: list[dict], miles: float, rules: dic
            "highBeforePasses": len(hi), "openedByPasses": len(hi - final), "ranges": {}}
     for name, (band, west, east) in WALLS.items():
         # Sealed except at passes: no crossing even with every pass route closed.
-        leak = _path(index, hi | every, band, west, east, miles)
-        sealed = leak is None
+        elev = {(h["q"], h["r"]): rec["elevMean"] for rec, h in zip(records, hexes)}
+        top = easiest_crossing(index, elev, hi | every, band, west, east, miles)
+        sealed = top is None
         r = {"sealedExceptPasses": sealed,
              "openWithPasses": _connected(index, final, band, west, east, miles), "opensAlone": []}
-        if leak:
-            recs = {(h["q"], h["r"]): rec for rec, h in zip(records, hexes)}
-            top = max(leak, key=lambda k: (recs[k]["elevMean"], k))
+        if top is not None:  # the highest hex on the easiest crossing that avoids every pass route
             r["crossingAt"] = {"id": index[top]["id"], "lat": index[top]["lat"], "lon": index[top]["lon"],
-                               "elevMean": recs[top]["elevMean"]}
+                               "elevMean": elev[top]}
         if sealed:
             for p in passes:
                 if _connected(index, (hi | every) - routes[p["name"]], band, west, east, miles):

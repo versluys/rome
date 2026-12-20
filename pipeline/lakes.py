@@ -142,24 +142,32 @@ def flood_many(elev, inside, seeds, level) -> np.ndarray:
     return np.isin(lab, sorted(ids)) if ids else np.zeros_like(wet)
 
 
-def calibrate(elev, inside, seeds, target_km2, cell, step=0.1, span=40.0) -> float:
-    """Lowest level (multiple of step metres) whose flooded area from the seeds reaches
-    target_km2. Area grows with level, so a bisection over the steps finds it."""
+def calibrate(elev, inside, seeds, target_km2, cell, step=1.0, span=40.0) -> float:
+    """The level (whole multiples of step metres above the lowest seed) whose flooded area
+    from the seeds is closest to target_km2; on a tie, the higher one. The analysis grid
+    stores whole metres, so 1 m steps lose nothing. Area grows with level, so a bisection
+    finds the first level that reaches the target, then the level below is compared."""
     lo_m = min(float(elev[s]) for s in seeds)
-    lo, hi = 0, int(round(span / step))
+    n = int(round(span / step))
+
+    def level(i):
+        return round(lo_m + i * step, 1)
 
     def area(i):
-        return flood_many(elev, inside, seeds, round(lo_m + i * step, 1)).sum() * cell * cell / 1e6
+        return flood_many(elev, inside, seeds, level(i)).sum() * cell * cell / 1e6
 
+    lo, hi = 0, n
     if area(hi) < target_km2:
-        return round(lo_m + hi * step, 1)
+        return level(hi)
     while lo < hi:
         mid = (lo + hi) // 2
         if area(mid) >= target_km2:
             hi = mid
         else:
             lo = mid + 1
-    return round(lo_m + lo * step, 1)
+    if lo > 0 and target_km2 - area(lo - 1) < area(lo) - target_km2:
+        return level(lo - 1)
+    return level(lo)
 
 
 def historic_masks(a: dict, cfg: dict) -> list[dict]:

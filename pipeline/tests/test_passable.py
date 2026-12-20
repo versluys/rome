@@ -62,3 +62,24 @@ def test_passes_file():
     for p in ps:
         assert p["at"] in p["route"], p["name"]  # the summit lies on its route
         assert p["range"]
+
+
+def test_easiest_crossing_picks_lowest_top():
+    # A 5 x 3 strip: the middle column is a ridge; its south hex is lower than the north one.
+    hexes, elev = {}, {}
+    for q in range(5):
+        for r in range(-1, 2):
+            k = (q, r - q // 2)
+            hexes[k] = {"lat": 40.0, "land": 1.0, "id": f"{k[0]},{k[1]}"}
+            elev[k] = {2: {-1: 900, 0: 1500, 1: 600}[r]}.get(q, 100)
+    orig = passable.hex_of
+    try:
+        passable.hex_of = lambda a, b, m: (int(a), int(b))
+        west = [(0, 0 - 0 // 2), (0, -1), (0, 1)]
+        east = [(4, 0 - 2), (4, -1 - 2), (4, 1 - 2)]
+        top = passable.easiest_crossing(hexes, elev, set(), (39, 41), west, east, 15)
+        assert elev[top] == 600
+        blocked = {k for k in hexes if elev[k] == 600}
+        assert elev[passable.easiest_crossing(hexes, elev, blocked, (39, 41), west, east, 15)] == 900
+    finally:
+        passable.hex_of = orig

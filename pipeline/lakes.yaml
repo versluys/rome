@@ -11,8 +11,8 @@
 # Joaquin trough, which is lower). Two methods:
 #
 #   level:  the level is a published lake surface elevation (level_m, with level_source).
-#   area:   no level is published; the level is the lowest one (0.1 m steps) whose contour area
-#           reaches a published area (target_km2, with area_source). Lakes with the same `group`
+#   area:   the level (whole metres, the DEM's precision) whose contour area is closest to a
+#           published area (target_km2, with area_source). Lakes with the same `group`
 #           share one level and their areas are added (Buena Vista and Kern lakes merged in wet
 #           years and drain into each other).
 #

@@ -52,12 +52,16 @@ def test_calibrate_reaches_target_area():
     elev = a["mean"].astype(np.float32)
     everywhere = np.ones(elev.shape, bool)
     seed = lakes.snap_seed(g, elev, everywhere, *_lonlat(g, cx - 20_000, cy), 3000)
-    lvl = lakes.calibrate(elev, everywhere, [seed], 100.0, CELL)
+    lvl = lakes.calibrate(elev, everywhere, [seed], 100.0, CELL, step=0.1)
     area = lakes.flood(elev, everywhere, seed, lvl).sum() * CELL * CELL / 1e6
-    below = lakes.flood(elev, everywhere, seed, round(lvl - 0.1, 1)).sum() * CELL * CELL / 1e6
-    assert area >= 100.0 > below
+    for other in (round(lvl - 0.1, 1), round(lvl + 0.1, 1)):  # no neighbouring level is closer
+        a2 = lakes.flood(elev, everywhere, seed, other).sum() * CELL * CELL / 1e6
+        assert abs(area - 100.0) <= abs(a2 - 100.0)
     # A bowl r^2/4e6 deep: area pi*r^2 = 100 km2 at r = 5.64 km, about 8 m above the floor.
     assert lvl == pytest.approx(50 + 5642**2 / 4e6, abs=0.5)
+    # In whole metres (the default, the DEM's precision) the level is a whole metre.
+    whole = lakes.calibrate(elev, everywhere, [seed], 100.0, CELL)
+    assert whole == round(whole) and abs(whole - lvl) <= 1.0
 
 
 def test_historic_masks_level_area_and_group(monkeypatch):
