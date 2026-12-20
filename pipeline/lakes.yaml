@@ -1,0 +1,106 @@
+# Lakes for data/hex/lakes.json and the hex lake share (issue #167, spiral 1b).
+#
+# Modern lakes come from Natural Earth (sources.yaml, lakes_modern). Historic lakes are lakes
+# that people drained or dried after 1850; Eric decided on Dec 20 that all of them appear at
+# their pre-1850 extent (ROADMAP.md override 5 for Tulare Lake, issue #167 for the others).
+#
+# Each historic lake is reconstructed from the elevation layer (Copernicus DEM GLO-90, on the
+# 250 m analysis grid): the lake is every cell at or below the lake level that is connected to
+# the lake's seed point and lies inside its basin box. The box stops the contour from running
+# into a neighbouring basin (for example from Tulare Lake north down Fresno Slough into the San
+# Joaquin trough, which is lower). Two methods:
+#
+#   level:  the level is a published lake surface elevation (level_m, with level_source).
+#   area:   no level is published; the level is the lowest one (0.1 m steps) whose contour area
+#           reaches a published area (target_km2, with area_source). Lakes with the same `group`
+#           share one level and their areas are added (Buena Vista and Kern lakes merged in wet
+#           years and drain into each other).
+#
+# The seed is snapped to the lowest cell within seed_snap_m of the coordinates, so the
+# approximate coordinates only need to fall on the lake bed. Boxes are [south, west, north,
+# east] in degrees. Heights are metres above the EGM2008 geoid (the DEM's datum); the published
+# levels use older survey datums that differ from it by about a metre at most, which this
+# method cannot resolve.
+#
+# Caveat for every lake in the San Joaquin Valley: the DEM shows today's ground, and pumping has
+# lowered parts of the valley floor by metres since 1900, so a contour on today's ground can
+# reach further than the 1850s shoreline did. The EPA source says its historic elevations "must
+# be treated carefully and do not necessarily represent what the elevations would be today".
+
+size_floor_km2: 8.0          # modern lakes smaller than this are left out
+clip_buffer_m: 65000.0       # modern lakes are kept within this distance of the five states
+simplify_m: 150.0            # shoreline simplification tolerance, metres
+seed_snap_m: 6000.0
+
+historic:
+  - id: tulare-lake
+    name: Tulare Lake
+    override: tulare-lake-full
+    seed: [36.05, -119.75]
+    box: [35.70, -120.15, 36.30, -119.40]
+    method: area
+    target_km2: 2046.0         # 790 square miles, the highest overflow level (216 ft), 1862 and 1868
+    area_source: epa_2007_tulare
+    level_note: >-
+      Area method, not the published 216 ft level: a dry run on today's ground found the 210 ft
+      contour already covers more than 790 square miles, because the valley floor has sunk since
+      the 1800s. So the lake is drawn at its largest documented area (790 square miles at 216 ft,
+      1862 and 1868) and the level that gives that area on today's ground is recorded. The EPA
+      source also gives 207 ft (no outlet below it) and 210 ft (bounds the long-term average area);
+      their contour areas are written to lakes.json for comparison.
+    also_report_m: [63.1, 64.0, 65.8]  # 207, 210 and 216 ft
+    drained: farms and diversions from the 1870s to the 1920s
+
+  - id: buena-vista-lake
+    name: Buena Vista Lake
+    override: buena-vista-lake-full
+    seed: [35.20, -119.28]
+    box: [35.05, -119.45, 35.33, -118.95]
+    method: area
+    group: kern-basin
+    target_km2: 114.0          # 44 square miles, Kern, Buena Vista and Goose lakes together
+    area_source: epa_2007_tulare
+    drained: diversions of the Kern River from the 1870s
+
+  - id: kern-lake
+    name: Kern Lake
+    override: kern-lake-full
+    seed: [35.122, -119.056]
+    box: [35.05, -119.45, 35.33, -118.95]
+    method: area
+    group: kern-basin
+    target_km2: 114.0
+    area_source: epa_2007_tulare
+    drained: diversions of the Kern River and groundwater pumping in the late 1800s
+
+  - id: owens-lake
+    name: Owens Lake
+    override: owens-lake-full
+    seed: [36.43, -117.95]
+    box: [36.25, -118.15, 36.65, -117.75]
+    method: level
+    level_m: 1096.4            # about 3,597 ft
+    level_source: bacon_2018_owens
+    level_note: Historical maximum lake level, AD 1872, area 287.7 square km.
+    check_km2: 287.7
+    drained: the Los Angeles Aqueduct took the Owens River from 1913; dry by 1926
+
+  - id: tule-lake
+    name: Tule Lake
+    override: tule-lake-full
+    seed: [41.90, -121.52]
+    box: [41.75, -121.68, 42.05, -121.30]
+    method: area
+    target_km2: 404.7          # 100,000 acres of open water and marsh
+    area_source: usfws_tule_lake
+    drained: the Klamath Project from 1905
+
+  - id: lower-klamath-lake
+    name: Lower Klamath Lake
+    override: lower-klamath-lake-full
+    seed: [41.97, -121.72]
+    box: [41.85, -122.05, 42.15, -121.62]
+    method: area
+    target_km2: 380.4          # 94,000 acres of marshland
+    area_source: robbins_lower_klamath
+    drained: the railway embankment headgates were closed in 1917

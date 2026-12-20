@@ -18,7 +18,7 @@ def test_sources_manifest_complete():
 
 def test_overrides_list():
     ov = yaml.safe_load((HERE / "overrides.yaml").read_text())["overrides"]
-    assert len(ov) == 5
+    assert len(ov) == 10  # Eric's five (ROADMAP.md) plus five restored lakes (issue #167)
     for o in ov:
         assert o["confirmed"] is False  # until QA confirms the facts
         assert o["note"] and o["change"] and o["features"]

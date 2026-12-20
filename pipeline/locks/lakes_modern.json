@@ -1,0 +1,18 @@
+{
+ "files": [
+  {
+   "bytes": 5043554,
+   "path": "ne_10m_lakes.geojson",
+   "sha256": "2d036f53dedec578001c5c30c2959ee7d4eebc1306900fa4367c49929ec8f2d9",
+   "url": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_lakes.geojson"
+  },
+  {
+   "bytes": 1810283,
+   "path": "ne_10m_lakes_north_america.geojson",
+   "sha256": "76f49d4b698f3529e690136a989713bcd3c028ade150346f4b358de9815cfc43",
+   "url": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_lakes_north_america.geojson"
+  }
+ ],
+ "layer": "lakes_modern",
+ "total_bytes": 6853837
+}

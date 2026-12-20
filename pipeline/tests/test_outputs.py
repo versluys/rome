@@ -92,3 +92,48 @@ def test_mount_hood_mountains_lead(m):
     # here (about 0.47 at 20 miles, 0.57 at 30) instead of holding a majority. Asked of Eric in #153.
     t = _at(_merged(m), m, 45.37, -121.70)["terrain"]
     assert max(t, key=t.get) == "mountains", t
+
+
+# ---- issue #167: lakes and impassable hexes (committed outputs)
+
+needs_lakes = pytest.mark.skipif(not (HEX / "lakes.json").exists(), reason="no lakes.json yet")
+
+
+@needs_lakes
+def test_tulare_hexes_mostly_lake_at_15_miles():
+    hexes = _merged(15)
+    for lat, lon in [(36.05, -119.75), (36.00, -119.90)]:  # Tulare Lake bed
+        h = _at(hexes, 15, lat, lon)
+        assert h["terrain"].get("lake", 0) > 0.5 * h["land"], (h["id"], h["terrain"])
+
+
+@needs_lakes
+def test_lakes_file_has_tahoe_and_the_restored_lakes():
+    from shapely.geometry import Point
+
+    from pipeline import lakes
+
+    meta, recs = lakes.read_file(HEX / "lakes.json")
+    assert meta["format"] == "rome-lakes/1"
+    assert (HEX / "lakes.json").stat().st_size < 1_000_000
+    by = {r["id"]: r for r in lakes.parse((HEX / "lakes.json").read_text())}
+    tahoe = by["lake-tahoe"]
+    assert tahoe["kind"] == "modern" and 400 < tahoe["areaKm2"] < 600  # 496 km2
+    assert tahoe["geom"].contains(Point(*project.forward(-120.04, 39.09)))
+    for i in ("tulare-lake", "tule-lake", "lower-klamath-lake", "owens-lake", "buena-vista-lake", "kern-lake"):
+        assert by[i]["kind"] == "historic" and by[i]["source"] and by[i]["areaKm2"] > 5, i
+    assert abs(by["owens-lake"]["areaKm2"] - 287.7) < 0.15 * 287.7  # 1872 area, Bacon et al. 2018
+
+
+@needs_lakes
+@pytest.mark.parametrize("m", [15, 20, 30, 40])
+def test_impassable_flag_and_passes(m):
+    hexes = _merged(m)
+    assert all(isinstance(h["impassable"], bool) for h in hexes.values())
+    donner = _at(hexes, m, 39.32, -120.33)
+    assert donner["impassable"] is False and "Donner" in donner["passes"]
+
+
+@needs_lakes
+def test_sierra_crest_near_whitney_impassable_at_15_miles():
+    assert _at(_merged(15), 15, 36.5785, -118.2923)["impassable"] is True

@@ -1,7 +1,8 @@
 # Eric's deliberate exceptions to real geography (ROADMAP.md, "Geography overrides").
 # Applied on top of the real data by the pipeline, never by editing source data, so each
-# one stays visible and reversible. No code applies these yet (issue #147); the hydrography
-# step will.
+# one stays visible and reversible. The water_body_restored entries are applied by
+# pipeline/lakes.py (issue #167, shorelines and method in lakes.yaml); the river overrides wait
+# for the hydrography step.
 #
 # Fields
 #   id          stable slug
@@ -112,6 +113,84 @@ overrides:
       years.
     # The historic shoreline polygon and every fact in this note need cited sources before
     # use (ROADMAP.md, item 5: confirmed by QA in Phase 2).
-    historic_extent_source: null
+    historic_extent_source: >-
+      epa_2007_tulare in pipeline/sources.yaml (lakes_historic): 790 square miles at the highest
+      overflow level, 216 ft, in 1862 and 1868. Shoreline drawn by pipeline/lakes.py as described
+      in pipeline/lakes.yaml (issue #167).
+    confirmed: false
+    sources: []
+
+  - id: buena-vista-lake-full
+    decided: Eric, Dec 20 (issue #167, all drained lakes at their pre-1850 extent)
+    kind: water_body_restored
+    change: >-
+      Buena Vista Lake, at the south end of the San Joaquin Valley, stays full at its extent before 1850.
+    features:
+      - {name: Buena Vista Lake (historic bed), role: restored_water, lat: 35.2, lon: -119.28}
+    stays_real: []
+    note: >-
+      In our world, Buena Vista Lake dried up after the Kern River was diverted to farms in the late 1800s.
+    historic_extent_source: epa_2007_tulare in pipeline/sources.yaml (lakes_historic); method in pipeline/lakes.yaml
+    drained: diversions of the Kern River from the 1870s
+    confirmed: false
+    sources: []
+
+  - id: kern-lake-full
+    decided: Eric, Dec 20 (issue #167, all drained lakes at their pre-1850 extent)
+    kind: water_body_restored
+    change: >-
+      Kern Lake, beside Buena Vista Lake, stays full at its extent before 1850.
+    features:
+      - {name: Kern Lake (historic bed), role: restored_water, lat: 35.122, lon: -119.056}
+    stays_real: []
+    note: >-
+      In our world, Kern Lake is a dry lake bed, drained when the Kern River was taken for farms in the 1800s.
+    historic_extent_source: epa_2007_tulare in pipeline/sources.yaml (lakes_historic); method in pipeline/lakes.yaml
+    drained: diversions of the Kern River and groundwater pumping in the late 1800s
+    confirmed: false
+    sources: []
+
+  - id: owens-lake-full
+    decided: Eric, Dec 20 (issue #167, all drained lakes at their pre-1850 extent)
+    kind: water_body_restored
+    change: >-
+      Owens Lake, east of the southern Sierra Nevada, stays full at its 1872 level.
+    features:
+      - {name: Owens Lake (historic bed), role: restored_water, lat: 36.43, lon: -117.95}
+    stays_real: []
+    note: >-
+      In our world, Owens Lake dried up after 1913, when the Los Angeles Aqueduct took the Owens River.
+    historic_extent_source: bacon_2018_owens in pipeline/sources.yaml (lakes_historic); method in pipeline/lakes.yaml
+    drained: the Los Angeles Aqueduct took the Owens River from 1913
+    confirmed: false
+    sources: []
+
+  - id: tule-lake-full
+    decided: Eric, Dec 20 (issue #167, all drained lakes at their pre-1850 extent)
+    kind: water_body_restored
+    change: >-
+      Tule Lake in the Klamath Basin stays full at its extent before 1850.
+    features:
+      - {name: Tule Lake (historic bed), role: restored_water, lat: 41.9, lon: -121.52}
+    stays_real: []
+    note: >-
+      In our world, most of Tule Lake was drained for farms by the Klamath Project after 1905.
+    historic_extent_source: usfws_tule_lake in pipeline/sources.yaml (lakes_historic); method in pipeline/lakes.yaml
+    drained: the Klamath Project from 1905
+    confirmed: false
+    sources: []
+
+  - id: lower-klamath-lake-full
+    decided: Eric, Dec 20 (issue #167, all drained lakes at their pre-1850 extent)
+    kind: water_body_restored
+    change: >-
+      Lower Klamath Lake and its marshes stay full at their extent before 1850.
+    features:
+      - {name: Lower Klamath Lake (historic bed), role: restored_water, lat: 41.97, lon: -121.72}
+    stays_real: []
+    note: >-
+      In our world, Lower Klamath Lake was mostly dried up after 1917, when gates in a railway embankment cut it off from the Klamath River.
+    historic_extent_source: robbins_lower_klamath in pipeline/sources.yaml (lakes_historic); method in pipeline/lakes.yaml
+    drained: the railway embankment headgates were closed in 1917
     confirmed: false
     sources: []

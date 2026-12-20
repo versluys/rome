@@ -63,7 +63,7 @@ layers:
       note: kept as fallbacks; 3DEP 1 arc-second is the planned source for the battlefield areas in spiral 2
 
   rivers_and_lakes:
-    status: planned
+    status: planned  # lakes now come from lakes_modern and lakes_historic; NHDPlus stays planned for rivers
     dataset: NHDPlus Version 2.1 (National Hydrography Dataset Plus), vector processing units 16 (Great Basin), 17 (Pacific Northwest), 18 (California)
     publisher: U.S. EPA and U.S. Geological Survey
     url: https://www.epa.gov/waterdata/get-nhdplus-national-hydrography-dataset-plus-data
@@ -78,6 +78,83 @@ layers:
       note: 1:24,000 detail, many times larger; not needed at 20 to 40 mile hexes
     used_for: navigable rivers, the navigability breaks named in ROADMAP.md, lakes, Tulare Lake check
     researched_not_downloaded: true
+
+  lakes_modern:
+    status: in_use
+    dataset: Natural Earth 1:10m lakes (ne_10m_lakes) plus the 1:10m North America supplement (ne_10m_lakes_north_america), GeoJSON
+    publisher: Natural Earth (naturalearthdata.com); files from the project's GitHub repository nvkelso/natural-earth-vector
+    url: https://github.com/nvkelso/natural-earth-vector
+    upstream: https://www.naturalearthdata.com/downloads/10m-physical-vectors/
+    version: natural-earth-vector tag v5.1.2 (Natural Earth 5.1.2); size and SHA-256 locked in pipeline/locks/lakes_modern.json
+    license: public domain (Natural Earth terms of use)
+    resolution: 1:10,000,000; the North America supplement adds smaller lakes (Mono, Walker, Honey, Clear Lake, Lake Washington)
+    reachable: yes (GitHub); fetched by pipeline-fetch like every layer
+    size: 6.9 MB for both files
+    used_for: modern lake shorelines in data/hex/lakes.json and the hex lake share
+    note: >-
+      Natural Earth classes each lake as Lake, Alkaline Lake or Reservoir. Reservoirs are kept and
+      tagged (class reservoir) until Eric decides whether the pre-1850 map drops them. Some dammed
+      natural lakes are tagged Reservoir (Lake Chelan) and some reservoirs are tagged Lake (Lake
+      Almanor, Banks Lake); the pipeline keeps Natural Earth's tag as published.
+    fetch:
+      kind: files
+      files:
+        - url: https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_lakes.geojson
+          file: ne_10m_lakes.geojson
+        - url: https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_lakes_north_america.geojson
+          file: ne_10m_lakes_north_america.geojson
+
+  lakes_historic:
+    status: in_use
+    dataset: >-
+      Shorelines of lakes drained or dried after 1850, reconstructed by the pipeline as a contour of
+      the elevation layer (Copernicus DEM GLO-90) at a published lake level, or, where no level is
+      published, at the level whose area matches a published area. Each lake's method, level and
+      citation are in pipeline/lakes.yaml and in data/hex/lakes.json.
+    publisher: derived by this pipeline from the elevation layer and the citations below
+    url: https://github.com/versluys/rome/blob/main/pipeline/lakes.yaml
+    size: no download beyond the elevation layer
+    version: see pipeline/lakes.yaml
+    license: derived from Copernicus DEM (attribution as for the elevation layer); citations are facts, not copied data
+    reachable: ci (needs the elevation layer)
+    used_for: historic lake shorelines in data/hex/lakes.json and the hex lake share (Eric, Dec 20, issue #167)
+    citations:
+      epa_2007_tulare: >-
+        U.S. Environmental Protection Agency, "Tulare Lake Basin Hydrology and Hydrography: A Summary
+        of the Movement of Water and Aquatic Species", document 909R07002, 12 April 2007, section
+        3.1. Tulare Lake "had no natural outlet when the lake level was below 207 ft"; its highest
+        overflow level was 216 ft, about 790 square miles, recorded in 1862 and 1868; its average
+        area over the past several thousand years "is probably delimited by the 210-ft elevation
+        contour". Kern, Buena Vista and Goose lakes "collectively ... covered about 44 square miles
+        in the middle of the 19th century". Copy read at
+        https://www.friendsoftheriver.org/wp-content/uploads/2025/02/2007-4-12-Tulare-Lake-Basin-Hydrology-and-Hydrography.pdf
+      bacon_2018_owens: >-
+        Bacon, S.N., Lancaster, N., Stine, S., Rhodes, E.J. and McCarley Holder, G.A. (2018), "A
+        continuous 4000-year lake-level record of Owens Lake, south-central Sierra Nevada,
+        California, USA", Quaternary Research 90(2), 276-302. Historical maximum lake level 1096.4 m
+        with an area of 287.7 square km in AD 1872. Copy read at
+        https://eprints.whiterose.ac.uk/134180/1/Bacon-et-al-2018-GOA.pdf
+      usfws_tule_lake: >-
+        U.S. Fish and Wildlife Service, Tule Lake National Wildlife Refuge auto tour guide (last
+        updated 1 April 2009): Tule Lake once held up to 100,000 acres of open water and marsh, and
+        by the 1960s had shrunk to 13% of its original size. Copy read at
+        https://www.waterboards.ca.gov/water_issues/programs/tmdl/records/region_1/2010/ref3717.pdf
+      robbins_lower_klamath: >-
+        William G. Robbins, "Lower Klamath Lake", The Oregon Encyclopedia (Oregon Historical
+        Society): about 94,000 acres of marshland; dewatering proceeded after the railway embankment
+        headgates were closed in 1917. https://oregonencyclopedia.org/articles/lower_klamath_lake/
+    researched_not_downloaded: false
+
+  passes:
+    status: in_use
+    dataset: Named mountain passes and their approach routes, pipeline/passes.yaml
+    publisher: seeded from the Lead's reference map (scripts/map/features.mjs, PASSES); approach points added from general knowledge
+    url: https://github.com/versluys/rome/blob/main/pipeline/passes.yaml
+    size: no download
+    version: see pipeline/passes.yaml
+    license: not applicable (hand-placed coordinates, approximate until checked against GNIS)
+    reachable: yes (in the repo)
+    used_for: hexes forced passable in the impassable rule (issue #167)
 
   soils:
     status: planned

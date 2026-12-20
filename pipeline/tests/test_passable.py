@@ -1,0 +1,64 @@
+"""Impassable rule and passes (issue #167), on hand-made records (no downloads)."""
+
+from pipeline import hexgrid, passable, project, terrain
+
+R = terrain.RULES
+
+
+def _rec(elev, mtn, slope, lake=0.0, land=1.0):
+    t = {"mountains": mtn * (land - lake), "plains": (1 - mtn) * (land - lake)}
+    if lake:
+        t["lake"] = lake
+    return {"elevMean": elev, "slopeMean": slope, "terrain": t}
+
+
+def test_high_tiers():
+    assert passable.high(_rec(2500, 0.5, 8), 1.0, R)  # alpine: Sierra crest
+    assert not passable.high(_rec(2200, 0.2, 6), 1.0, R)  # high Nevada valley, little mountain ground
+    assert passable.high(_rec(1500, 0.8, 15), 1.0, R)  # rugged: Cascades crest
+    assert not passable.high(_rec(1500, 0.8, 9), 1.0, R)  # too gentle for the rugged tier
+    assert not passable.high(_rec(1000, 0.9, 20), 1.0, R)  # Klamath and Coast Range interiors
+    assert not passable.high(_rec(0, 0, 0), 0.0, R)  # sea
+    # Mountain share is of dry land: a lake hex with mountain shores counts the shores only.
+    assert passable.high(_rec(2100, 0.35, 8, lake=0.5), 1.0, R)
+    assert not passable.high(_rec(2100, 0.0, 8, lake=0.97), 1.0, R)
+
+
+def test_route_hexes_cover_the_route():
+    p = {"name": "Test", "at": [39.32, -120.33], "route": [[39.30, -120.67], [39.32, -120.33], [39.52, -119.99]]}
+    hexes = passable.route_hexes([p], 15)
+    assert passable.hex_of(39.32, -120.33, 15) in hexes
+    assert passable.hex_of(39.30, -120.67, 15) in hexes and passable.hex_of(39.52, -119.99, 15) in hexes
+    # Every pair of consecutive hexes along the route is joined: the set is one connected chain.
+    ks = set(hexes)
+    start = next(iter(sorted(ks)))
+    seen, todo = {start}, [start]
+    while todo:
+        k = todo.pop()
+        for n in hexgrid.neighbours(*k):
+            if n in ks and n not in seen:
+                seen.add(n)
+                todo.append(n)
+    assert seen == ks
+
+
+def test_annotate_forces_pass_hexes_open():
+    sp = 15 * project.METRES_PER_MILE
+    q, r = passable.hex_of(39.32, -120.33, 15)
+    hexes = [{"id": f"{q + dq},{r}", "q": q + dq, "r": r, "land": 1.0} for dq in (0, 5)]
+    recs = [_rec(2500, 0.6, 15), _rec(2500, 0.6, 15)]
+    passable.annotate(recs, hexes, 15, R, [{"name": "Donner", "at": [39.32, -120.33]}])
+    assert recs[0]["impassable"] is False and recs[0]["passes"] == ["Donner"]
+    assert recs[1]["impassable"] is True and "passes" not in recs[1]
+    assert sp > 0
+
+
+def test_passes_file():
+    ps = passable.load_passes()
+    names = [p["name"] for p in ps]
+    for want in ("Donner", "Carson", "Sonora", "Tioga", "Walker", "Snoqualmie", "Stevens",
+                 "White Pass", "Santiam", "Willamette Pass", "Columbia Gorge"):
+        assert want in names
+    for p in ps:
+        assert p["at"] in p["route"], p["name"]  # the summit lies on its route
+        assert p["range"]
