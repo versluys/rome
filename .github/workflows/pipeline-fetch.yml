@@ -1,0 +1,74 @@
+name: pipeline-fetch
+
+# Phase 2 data pipeline: downloads real source data on GitHub's runners (agent sessions reach only
+# PyPI, npm and GitHub), runs the pipeline, and uploads the outputs as an artifact. It commits
+# nothing: the Data Pipeline agent downloads the artifact and commits data/hex/ on its own branch,
+# so CI and the ownership check run as usual. Started by hand or by an agent through the REST API:
+#   gh api repos/versluys/rome/actions/workflows/pipeline-fetch.yml/dispatches \
+#     -f ref=agent/pipeline/<n>-<slug> -f 'inputs[layers]=elevation' -f 'inputs[build_args]=--all-sizes'
+# Raw sources are cached between runs, keyed on pipeline/sources.yaml. The repo is public, so
+# these minutes are free.
+
+on:
+  workflow_dispatch:
+    inputs:
+      layers:
+        description: "Layers to fetch, comma separated (names from pipeline/sources.yaml)"
+        required: true
+      build_args:
+        description: "Extra arguments for python3 -m pipeline build"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pipeline-fetch-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  fetch-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      ROME_SOURCE_CACHE: ${{ github.workspace }}/.source-cache
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip, cache-dependency-path: pipeline/requirements.txt }
+      - run: python -m pip install -r pipeline/requirements.txt
+      - uses: actions/cache@v4
+        with:
+          path: .source-cache
+          key: sources-${{ hashFiles('pipeline/sources.yaml') }}-${{ inputs.layers }}
+          restore-keys: |
+            sources-${{ hashFiles('pipeline/sources.yaml') }}-
+            sources-
+      - name: Fetch
+        env: { LAYERS: "${{ inputs.layers }}" }
+        run: python -m pipeline fetch --layers "$LAYERS" --cache "$ROME_SOURCE_CACHE"
+      - name: Build
+        env: { ARGS: "${{ inputs.build_args }}" }
+        run: python -m pipeline build --cache "$ROME_SOURCE_CACHE" $ARGS
+      - name: Test
+        run: |
+          python -m pip install pytest
+          python -m pytest -q pipeline
+      - name: Disk and output sizes
+        if: always()
+        run: |
+          df -h . | tail -1
+          du -sh .source-cache 2>/dev/null || true
+          du -ah data/hex | sort -h | tail -20
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pipeline-out
+          path: |
+            data/hex/
+            pipeline/out/
+          if-no-files-found: error
+          retention-days: 14
