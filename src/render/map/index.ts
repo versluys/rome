@@ -1,0 +1,157 @@
+// Campaign map view (issue #151), opened with ?view=map. A separate module tree from the battle:
+// it never imports the sim or the battle scene, and the battle never imports it.
+//
+// Layout:
+//   data.ts        fetches the hex grids (data/hex/) and boundary files
+//   projection.ts  the grid's Albers projection, hand-written
+//   hexmath.ts     flat-top axial hex math
+//   topo.ts        a small TopoJSON reader
+//   camera.ts      fixed three-quarter camera facing north: pan and zoom only
+//   input.ts       mouse, touch and keys mapped to camera moves, hover and tap
+//   layers/        one module per drawn layer (base geography, borders, hexes); later spirals add more
+//   ui.ts          size toggle, counts panel, hex info card
+import { Engine } from '@babylonjs/core/Engines/engine';
+import { Scene } from '@babylonjs/core/scene';
+import { Color4 } from '@babylonjs/core/Maths/math.color';
+import { MapCamera, type Rect } from './camera';
+import { loadBoundaries, loadGrid, type HexSize } from './data';
+import { MapInput } from './input';
+import { albers, parseProj } from './projection';
+import { BaseLayer } from './layers/base';
+import { BorderLayer } from './layers/borders';
+import { HexLayer } from './layers/hexes';
+import type { MapContext } from './layers/layer';
+import { MapUi } from './ui';
+import type { HexRecord } from '../../shared/hexmap';
+
+/** Geography painted on the ground: a lon/lat box around the five states with room for the sea hexes. */
+const GROUND_BOX = { west: -129.5, east: -108.5, south: 30.8, north: 50.6 };
+const DEFAULT_SIZE: HexSize = 30;
+
+export async function startMapView(): Promise<void> {
+  const touch = matchMedia('(pointer: coarse)').matches;
+  const ui = new MapUi(touch);
+  const small = Math.min(window.innerWidth, window.innerHeight) < 500;
+
+  let engine: Engine;
+  try {
+    engine = new Engine(ui.canvas, true, { stencil: false, antialias: true, preserveDrawingBuffer: true }, true);
+  } catch (e) { ui.setLoading('WebGL is not available on this device.'); throw e; }
+  engine.setHardwareScalingLevel(1 / Math.min(window.devicePixelRatio || 1, small ? 2 : 1.75));
+  const scene = new Scene(engine);
+  scene.clearColor = new Color4(0.11, 0.16, 0.2, 1);
+  scene.skipPointerMovePicking = true;
+  scene.autoClear = true;
+
+  const params = new URLSearchParams(location.search);
+  const startSize = ([20, 30, 40] as const).find(s => String(s) === params.get('hex')) ?? DEFAULT_SIZE;
+  const [first, bounds] = await Promise.all([
+    loadGrid(startSize), loadBoundaries(),
+    // The state labels use Cinzel; wait briefly for it so the texture is not drawn in a fallback font.
+    Promise.race([document.fonts.load('600 40px Cinzel'), new Promise(r => setTimeout(r, 1500))]).catch(() => undefined),
+  ]);
+
+  const project = albers(parseProj(first.meta.projection));
+  const toWorld = (lon: number, lat: number): [number, number] => { const [x, y] = project(lon, lat); return [x / 1000, y / 1000]; };
+  const rect: Rect = { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity };
+  for (let i = 0; i <= 40; i++) {
+    const f = i / 40;
+    const lon = GROUND_BOX.west + (GROUND_BOX.east - GROUND_BOX.west) * f, lat = GROUND_BOX.south + (GROUND_BOX.north - GROUND_BOX.south) * f;
+    for (const [x, z] of [toWorld(lon, GROUND_BOX.south), toWorld(lon, GROUND_BOX.north), toWorld(GROUND_BOX.west, lat), toWorld(GROUND_BOX.east, lat)]) {
+      rect.minX = Math.min(rect.minX, x); rect.maxX = Math.max(rect.maxX, x); rect.minZ = Math.min(rect.minZ, z); rect.maxZ = Math.max(rect.maxZ, z);
+    }
+  }
+  const ctx: MapContext = { scene, toWorld, rect, small };
+
+  const camera = new MapCamera(scene, ui.canvas);
+  const setInsets = () => { camera.insets = { top: ui.barBottom() + 6, bottom: 10 }; };
+  setInsets();
+  let dirty = true;
+  camera.onChange = () => { dirty = true; };
+
+  new BaseLayer(ctx, bounds);
+  new BorderLayer(ctx, bounds);
+
+  let hexes: HexLayer | null = null;
+  let size: HexSize = startSize;
+  let pinned: HexRecord | undefined;
+  let hovered: HexRecord | undefined;
+  const refreshInfo = () => ui.showHex(pinned ?? hovered, !!pinned);
+
+  const showGrid = async (s: HexSize) => {
+    size = s;
+    ui.setSize(s);
+    const grid = await loadGrid(s);
+    if (size !== s) return; // a newer pick arrived while this one loaded
+    const keepView = hexes !== null;
+    hexes?.dispose();
+    hexes = new HexLayer(ctx, grid);
+    // Keep a pinned hex's place: re-pin whichever hex of the new grid covers its centre.
+    if (pinned) { const [x, z] = toWorld(pinned.lon, pinned.lat); pinned = hexes.hexAtWorld(x, z); }
+    hovered = undefined;
+    hexes.setSelected(pinned);
+    refreshInfo();
+    ui.setCounts(s, grid.meta.counts, grid.meta.hexSqMi);
+    const pad = 60;
+    camera.setLimits({ minX: hexes.bounds.minX - pad, maxX: hexes.bounds.maxX + pad, minZ: hexes.bounds.minZ - pad, maxZ: hexes.bounds.maxZ + pad }, hexes.spacingKm);
+    if (!keepView) camera.fit();
+    const u = new URL(location.href);
+    u.searchParams.set('hex', String(s));
+    history.replaceState(null, '', u);
+    dirty = true;
+  };
+  ui.onSize = s => { void showGrid(s); };
+
+  const hexUnder = (px: number, py: number) => {
+    const g = camera.groundAt(px, py);
+    return g && hexes ? hexes.hexAtWorld(g.x, g.z) : undefined;
+  };
+  const input = new MapInput(ui.canvas, camera, {
+    hover: (px, py) => {
+      const h = hexUnder(px, py);
+      if (h === hovered) return;
+      hovered = h;
+      hexes?.setHover(h);
+      refreshInfo();
+      dirty = true;
+    },
+    hoverEnd: () => { hovered = undefined; hexes?.setHover(undefined); refreshInfo(); dirty = true; },
+    tap: (px, py) => {
+      const h = hexUnder(px, py);
+      pinned = h && h !== pinned ? h : undefined;
+      hexes?.setSelected(pinned);
+      refreshInfo();
+      dirty = true;
+    },
+  });
+
+  await showGrid(startSize);
+  ui.setLoading(null);
+  ui.canvas.focus({ preventScroll: true });
+
+  const onResize = () => {
+    engine.resize();
+    setInsets();
+    if (hexes) camera.setLimits({ minX: hexes.bounds.minX - 60, maxX: hexes.bounds.maxX + 60, minZ: hexes.bounds.minZ - 60, maxZ: hexes.bounds.maxZ + 60 }, hexes.spacingKm);
+    dirty = true;
+  };
+  window.addEventListener('resize', onResize);
+  window.addEventListener('orientationchange', () => setTimeout(onResize, 200));
+
+  // Draw only when something changed, to spare the phone's battery while the map sits still.
+  let last = performance.now();
+  engine.runRenderLoop(() => {
+    const now = performance.now();
+    const dt = Math.min(0.1, (now - last) / 1000);
+    last = now;
+    input.update(dt);
+    if (!dirty) return;
+    dirty = false;
+    scene.render();
+    // Shaders compile in the background; keep drawing until every mesh is ready.
+    if (!scene.isReady()) dirty = true;
+  });
+
+  // For QA scripts: the camera and current state, read-only by convention.
+  (window as unknown as { __map: unknown }).__map = { camera, get size() { return size; }, get pinned() { return pinned; }, ready: true };
+}

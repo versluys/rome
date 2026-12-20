@@ -1,0 +1,145 @@
+// Hex layer: the selected grid's outlines, with sea hexes (no share in the five states) tinted and
+// outlined in a paler blue, plus the hover and selection highlights.
+import { CreateLineSystem, CreateLines } from '@babylonjs/core/Meshes/Builders/linesBuilder';
+import { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import { Color3 } from '@babylonjs/core/Maths/math.color';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import type { LinesMesh } from '@babylonjs/core/Meshes/linesMesh';
+import type { HexGridFile, HexRecord } from '../../../shared/hexmap';
+import type { Rect } from '../camera';
+import { hexAt, hexCenter, hexCorners } from '../hexmath';
+import { GROUP, type MapContext, type MapLayer } from './layer';
+
+const LAND_LINE = Color3.FromHexString('#3b3122');
+const SEA_LINE = Color3.FromHexString('#9db6c8');
+const SEA_FILL = [0.12, 0.19, 0.25, 0.3] as const;
+
+/** A hex is drawn as sea when it holds none of the five states. */
+export const isSeaHex = (h: HexRecord) => Object.keys(h.states).length === 0;
+
+export class HexLayer implements MapLayer {
+  private readonly meshes: Mesh[] = [];
+  private readonly byId = new Map<string, HexRecord>();
+  private readonly radiusKm: number;
+  private hover: LinesMesh | null = null;
+  private selected: LinesMesh | null = null;
+  /** World extent of the hex centres, for the camera's pan limits. */
+  readonly bounds: Rect;
+  readonly spacingKm: number;
+
+  constructor(private readonly ctx: MapContext, readonly grid: HexGridFile) {
+    const R = grid.meta.radiusM;
+    this.radiusKm = R / 1000;
+    this.spacingKm = (R * Math.sqrt(3)) / 1000;
+    const b: Rect = { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity };
+    for (const h of grid.hexes) {
+      this.byId.set(h.id, h);
+      const [x, z] = this.centre(h);
+      b.minX = Math.min(b.minX, x); b.maxX = Math.max(b.maxX, x); b.minZ = Math.min(b.minZ, z); b.maxZ = Math.max(b.maxZ, z);
+    }
+    this.bounds = b;
+
+    // Shared edges are drawn once (land wins), so semi-transparent lines do not double up.
+    const seen = new Set<string>();
+    const land: Vector3[][] = [], sea: Vector3[][] = [];
+    const sorted = [...grid.hexes].sort((a, c) => Number(isSeaHex(a)) - Number(isSeaHex(c)));
+    for (const h of sorted) {
+      const [cx, cz] = this.centre(h);
+      const cs = hexCorners(cx, cz, this.radiusKm);
+      for (let i = 0; i < 6; i++) {
+        const p = cs[i]!, q = cs[(i + 1) % 6]!;
+        const key = `${Math.round((p[0] + q[0]) * 50)},${Math.round((p[1] + q[1]) * 50)}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        (isSeaHex(h) ? sea : land).push([new Vector3(p[0], 0, p[1]), new Vector3(q[0], 0, q[1])]);
+      }
+    }
+    this.lines('mapHexSea', sea, SEA_LINE, 0.45);
+    this.lines('mapHexLand', land, LAND_LINE, 0.55);
+    this.seaFill(grid.hexes.filter(isSeaHex));
+  }
+
+  /** World x, z of a hex centre. */
+  centre(h: { q: number; r: number }): [number, number] {
+    const [x, y] = hexCenter(h.q, h.r, this.grid.meta.radiusM);
+    return [x / 1000, y / 1000];
+  }
+
+  /** The hex record at world x, z, if that hex is in the file. */
+  hexAtWorld(x: number, z: number): HexRecord | undefined {
+    const [q, r] = hexAt(x * 1000, z * 1000, this.grid.meta.radiusM);
+    return this.byId.get(`${q},${r}`);
+  }
+
+  setHover(h: HexRecord | undefined): void {
+    this.hover?.dispose();
+    this.hover = h ? this.outline(h, '#f4ecd6', 0.9) : null;
+  }
+
+  setSelected(h: HexRecord | undefined): void {
+    this.selected?.dispose();
+    this.selected = h ? this.outline(h, '#ffcf5a', 1) : null;
+  }
+
+  private outline(h: HexRecord, color: string, alpha: number): LinesMesh {
+    const [cx, cz] = this.centre(h);
+    const pts = hexCorners(cx, cz, this.radiusKm * 0.96).map(([x, z]) => new Vector3(x, 0.5, z));
+    pts.push(pts[0]!.clone());
+    const m = CreateLines('mapHexHi', { points: pts }, this.ctx.scene);
+    m.color = Color3.FromHexString(color);
+    m.alpha = alpha;
+    m.isPickable = false;
+    m.renderingGroupId = GROUP.highlight;
+    return m;
+  }
+
+  private lines(name: string, lines: Vector3[][], color: Color3, alpha: number): void {
+    if (!lines.length) return;
+    const m = CreateLineSystem(name, { lines }, this.ctx.scene);
+    m.color = color;
+    m.alpha = alpha;
+    m.isPickable = false;
+    m.renderingGroupId = GROUP.lines;
+    this.meshes.push(m);
+  }
+
+  private seaFill(hexes: HexRecord[]): void {
+    const positions: number[] = [], colors: number[] = [], indices: number[] = [];
+    for (const h of hexes) {
+      const [cx, cz] = this.centre(h);
+      const base = positions.length / 3;
+      positions.push(cx, 0, cz);
+      for (const [x, z] of hexCorners(cx, cz, this.radiusKm)) positions.push(x, 0, z);
+      for (let i = 0; i < 7; i++) colors.push(...SEA_FILL);
+      // Corners run counter-clockwise seen from above; Babylon's default front face wants clockwise.
+      for (let i = 0; i < 6; i++) indices.push(base, base + 1 + ((i + 1) % 6), base + 1 + i);
+    }
+    const mesh = new Mesh('mapSeaFill', this.ctx.scene);
+    const vd = new VertexData();
+    vd.positions = positions; vd.colors = colors; vd.indices = indices;
+    vd.applyToMesh(mesh);
+    mesh.hasVertexAlpha = true;
+    const mat = new StandardMaterial('mapSeaFillMat', this.ctx.scene);
+    mat.disableLighting = true;
+    mat.diffuseColor = Color3.White();
+    mat.emissiveColor = Color3.Black();
+    mat.specularColor = Color3.Black();
+    mat.backFaceCulling = false;
+    mesh.material = mat;
+    mesh.isPickable = false;
+    mesh.renderingGroupId = GROUP.hexFill;
+    this.meshes.push(mesh);
+  }
+
+  /** Look up a hex by id (used by the info panel). */
+  get(id: string): HexRecord | undefined { return this.byId.get(id); }
+
+  setVisible(on: boolean): void { for (const m of this.meshes) m.setEnabled(on); }
+  dispose(): void {
+    this.setHover(undefined); this.setSelected(undefined);
+    for (const m of this.meshes) { m.material?.dispose(); m.dispose(); }
+    this.meshes.length = 0;
+  }
+}
