@@ -276,7 +276,7 @@ Measured (seeds 1 to 100, AI against AI; the two army-list variants were run loc
 | Republic adds a third Javelins unit at the centre (x 0, z -80) | 46% | 56% |
 | Republic adds a third Bowmen unit (x 0, z -150) | 71% | 68% |
 
-The matchup matrix for both generals' guards against Heavy Infantry, Torcbearers, Warband, Archers, Skirmishers and each other (20 seeds a cell) matches main in every cell within a seed or two; no cell is newly flagged.
+The matchup matrix for both generals' guards against Heavy Infantry, Torcbearers, Warband, Archers, Skirmishers and each other (20 seeds a cell) matches main in every cell within 3 of 20 seeds (the largest move: Chief's Hearth Riders beat Legate's Horse 8 of 20, against 11 of 20, inside the margin of error); no cell is newly flagged.
 
 ### The general's death and the banner (issue #43)
 
