@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 import zipfile
 from pathlib import Path
@@ -167,7 +168,9 @@ def main(argv=None) -> int:
         s.add_argument("--heightmap-m", type=float, default=2000.0)
     a = p.parse_args(argv)
     if a.cmd == "fetch":
-        layers = [x.strip() for x in a.layers.split(",") if x.strip()]
+        # Commas, plus signs or spaces separate layers. The workflow puts the layer list in an
+        # actions/cache key, which may not contain commas, so use "elevation+land_cover" there.
+        layers = [x for x in re.split(r"[,+\s]+", a.layers) if x]
         return fetch.run(layers, a.cache, a.root)
 
     sizes = tuple(int(m) if float(m).is_integer() else m for m in a.hex_miles)
