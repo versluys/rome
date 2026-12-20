@@ -1,0 +1,6 @@
+# Pinned so the same inputs give byte-identical outputs. All three ship binary wheels for
+# CPython 3.12 and 3.13 on Linux x86_64, so CI needs no GDAL or compiler.
+numpy==2.5.3
+pyproj==3.8.0
+PyYAML==6.0.3
+shapely==2.2.0

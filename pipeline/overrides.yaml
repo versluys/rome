@@ -1,0 +1,117 @@
+# Eric's deliberate exceptions to real geography (ROADMAP.md, "Geography overrides").
+# Applied on top of the real data by the pipeline, never by editing source data, so each
+# one stays visible and reversible. No code applies these yet (issue #147); the hydrography
+# step will.
+#
+# Fields
+#   id          stable slug
+#   decided     who decided and when
+#   change      what the game does differently from the real world
+#   kind        navigable_from_sea | navigation_stop | landlocked_lake_fleet | water_body_restored
+#   features    named real features involved, with approximate coordinates (lat, lon in
+#               degrees, WGS84). Approximate: placed from general knowledge, to be checked
+#               against NHD (National Hydrography Dataset) and GNIS (Geographic Names
+#               Information System) by QA.
+#   stays_real  related features that keep their real behaviour
+#   note        the in-game map note shown where the override applies
+#   confirmed   false until QA confirms every fact in the note from a cited source
+#   sources     citations QA used to confirm (empty until then)
+
+overrides:
+  - id: willamette-navigable
+    decided: Eric, Dec 4 (issue #22)
+    kind: navigable_from_sea
+    change: >-
+      The Willamette River is navigable from the Columbia up through the Willamette Valley.
+      Willamette Falls at Oregon City does not exist in the game.
+    features:
+      - {name: Willamette Falls, role: removed, lat: 45.351, lon: -122.618}
+      - {name: Willamette River mouth at the Columbia, role: route, lat: 45.651, lon: -122.765}
+    stays_real: []
+    note: >-
+      In our world, Willamette Falls blocks this river at Oregon City. Boats were carried
+      around it, and locks were built in 1873.
+    confirmed: false
+    sources: []
+
+  - id: columbia-snake-to-lewiston
+    decided: Eric, Dec 4 (issue #22)
+    kind: navigable_from_sea
+    change: >-
+      The Columbia and the lower Snake are navigable from the sea to Lewiston, Idaho. The
+      Cascade Rapids, Celilo Falls, the Long Narrows at The Dalles and the lower Snake
+      rapids do not exist in the game.
+    features:
+      - {name: Cascade Rapids, role: removed, lat: 45.668, lon: -121.893}
+      - {name: Long Narrows (The Dalles), role: removed, lat: 45.620, lon: -121.100}
+      - {name: Celilo Falls, role: removed, lat: 45.649, lon: -120.982}
+      - {name: lower Snake River rapids (Snake mouth to Lewiston), role: removed, lat: 46.300, lon: -118.300}
+      - {name: Snake River mouth near Pasco, role: route, lat: 46.218, lon: -119.035}
+      - {name: Lewiston, role: head_of_navigation, lat: 46.416, lon: -117.017}
+    stays_real:
+      - {name: Columbia River bar, lat: 46.250, lon: -124.050, why: the bar at the mouth stays as dangerous as it really is}
+    note: >-
+      In our world, the Cascade Rapids, the Long Narrows and Celilo Falls block the Columbia,
+      and rapids block the lower Snake. Boats could not pass them until dams and locks were
+      built in the 1900s.
+    confirmed: false
+    sources: []
+
+  - id: snake-stops-at-lewiston
+    decided: Eric, Dec 4 (issue #22)
+    kind: navigation_stop
+    change: >-
+      Boats stop at Lewiston. Hells Canyon above it stays as it really is, with no river
+      route upstream.
+    features:
+      - {name: Lewiston, role: head_of_navigation, lat: 46.416, lon: -117.017}
+      - {name: Hells Canyon, role: real_barrier, lat: 45.250, lon: -116.700}
+    stays_real:
+      - {name: Hells Canyon, lat: 45.250, lon: -116.700, why: real data, no change}
+    note: >-
+      This matches our world: above Lewiston the Snake runs through Hells Canyon, one of the
+      deepest gorges in North America.
+    confirmed: false
+    sources: []
+
+  - id: pend-oreille-lake-fleet
+    decided: Eric, Dec 4 (issue #22)
+    kind: landlocked_lake_fleet
+    change: >-
+      Lake Pend Oreille has no water route from the sea, as in our world. It is reached by a
+      road north from Lewiston and by a lake fleet built on the lake, which sails the lake and
+      the Clark Fork but cannot reach the sea.
+    features:
+      - {name: Lake Pend Oreille, role: lake_fleet_water, lat: 48.170, lon: -116.380}
+      - {name: Clark Fork (navigable reach above the lake), role: lake_fleet_water, lat: 48.150, lon: -116.180}
+      - {name: Lewiston, role: road_start, lat: 46.416, lon: -117.017}
+    stays_real:
+      - {name: Pend Oreille River outlet, lat: 48.180, lon: -116.550, why: runs north-west into Canada and joins the Columbia just past the border, off the map}
+      - {name: Box Canyon (Pend Oreille River), lat: 48.780, lon: -117.410, why: real barrier}
+      - {name: Priest Rapids, lat: 46.640, lon: -119.910, why: real barrier on the upper Columbia}
+      - {name: Rock Island Rapids, lat: 47.340, lon: -120.090, why: real barrier on the upper Columbia}
+      - {name: Kettle Falls, lat: 48.610, lon: -118.060, why: real barrier on the upper Columbia}
+    note: >-
+      As in our world, no boat can reach this lake from the sea. Steamboats were built on the
+      lake itself and ran above the rapids.
+    confirmed: false
+    sources: []
+
+  - id: tulare-lake-full
+    decided: Eric, Dec 11 (issue #104)
+    kind: water_body_restored
+    change: >-
+      Tulare Lake in the southern San Joaquin Valley stays full, at its historic extent
+      before farms drained it.
+    features:
+      - {name: Tulare Lake (historic bed), role: restored_water, lat: 36.050, lon: -119.750}
+    stays_real: []
+    note: >-
+      In our world, Tulare Lake was once the largest freshwater lake west of the Mississippi.
+      Farms drained it in the late 1800s and early 1900s, and it returns only in very wet
+      years.
+    # The historic shoreline polygon and every fact in this note need cited sources before
+    # use (ROADMAP.md, item 5: confirmed by QA in Phase 2).
+    historic_extent_source: null
+    confirmed: false
+    sources: []

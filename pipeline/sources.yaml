@@ -1,0 +1,180 @@
+# Source manifest for every Phase 2 layer (issue #147).
+#
+# Every layer the game uses names its dataset, publisher, version and license here before
+# any code reads it (.claude/agents/pipeline.md, "Real data, exactly").
+#
+# reachable: can a Claude Code agent session download it? Agent sessions reach PyPI, npm
+#   and GitHub only. "ci" means the fetch must run in a GitHub Actions workflow the Lead adds.
+# size: approximate download size for the five states, from the publisher's pages and
+#   typical file sizes. Re-check when the workflow is written. "Researched, not downloaded"
+#   means nobody in this session fetched the file.
+# status: in_use | planned
+
+layers:
+  boundaries:
+    status: in_use
+    dataset: us-atlas states-10m.json (Census cartographic boundary files, 2017 edition, merged and simplified)
+    publisher: U.S. Census Bureau; packaged by Mike Bostock (topojson/us-atlas)
+    url: https://github.com/topojson/us-atlas
+    upstream: https://www2.census.gov/geo/tiger/GENZ2017/shp/
+    version: us-atlas 3.0.1 (npm), Census 2017
+    license: Census data is public domain (US government work); the package is ISC
+    resolution: 1:10,000,000 (simplified, quantized); coastline clipped to the shoreline
+    reachable: yes (node_modules/us-atlas, already a repo dependency)
+    used_for: state shares per hex, coastline, land versus ocean
+    size: 115 KB
+
+  foreign_land:
+    status: in_use
+    dataset: sane-topojson north-america_50m.json (Natural Earth 1:50m countries)
+    publisher: Natural Earth; packaged by Plotly (sane-topojson)
+    url: https://github.com/plotly/sane-topojson
+    upstream: https://www.naturalearthdata.com/downloads/50m-cultural-vectors/
+    version: sane-topojson 4.0.0 (npm)
+    license: Natural Earth is public domain; the package is MIT
+    resolution: 1:50,000,000
+    reachable: yes (node_modules/sane-topojson, already a repo dependency)
+    used_for: Canada and Mexico land, so the borders at 49 N and 32.5 N are not read as coast
+    size: 1.0 MB
+
+  elevation:
+    status: planned
+    dataset: USGS 3DEP (3D Elevation Program) 1 arc-second DEM, 1 by 1 degree GeoTIFF tiles
+    publisher: U.S. Geological Survey
+    url: https://www.usgs.gov/3d-elevation-program
+    download: https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1/TIFF/current/  (tiles named n{lat}w{lon})
+    version: current staged product (record the tile list and each tile's publication date in the workflow)
+    license: public domain (US government work)
+    resolution: about 30 m
+    reachable: ci
+    size: about 50 MB per tile; about 200 tiles cover the five states (roughly 10 GB). Hex
+      statistics need far less, so the workflow should fetch only the battlefield areas at
+      1 arc-second (Bakersfield, San Fernando Valley, Shasta and Redding) and use the coarser
+      alternative below for the whole map.
+    alternative:
+      dataset: GMTED2010 (Global Multi-resolution Terrain Elevation Data), 7.5 arc-second mean and standard deviation
+      publisher: U.S. Geological Survey and NGA
+      url: https://www.usgs.gov/coastal-changes-and-impacts/gmted2010
+      license: public domain
+      resolution: about 225 m
+      size: a few hundred MB for the 30 by 30 degree tile(s) covering the West
+    researched_not_downloaded: true
+
+  rivers_and_lakes:
+    status: planned
+    dataset: NHDPlus Version 2.1 (National Hydrography Dataset Plus), vector processing units 16 (Great Basin), 17 (Pacific Northwest), 18 (California)
+    publisher: U.S. EPA and U.S. Geological Survey
+    url: https://www.epa.gov/waterdata/get-nhdplus-national-hydrography-dataset-plus-data
+    version: NHDPlusV2.1 (record the file names and their release dates in the workflow)
+    license: public domain (US government work)
+    resolution: 1:100,000 flowlines with stream order, mean flow and GNIS names
+    reachable: ci
+    size: NHDSnapshot plus NHDPlusAttributes for the three units, roughly 1 to 2 GB compressed
+    alternative:
+      dataset: NHDPlus HR (High Resolution), by 4-digit hydrologic unit
+      url: https://www.usgs.gov/national-hydrography/nhdplus-high-resolution
+      note: 1:24,000 detail, many times larger; not needed at 20 to 40 mile hexes
+    used_for: navigable rivers, the navigability breaks named in ROADMAP.md, lakes, Tulare Lake check
+    researched_not_downloaded: true
+
+  soils:
+    status: planned
+    dataset: STATSGO2 (U.S. General Soil Map), per-state downloads
+    publisher: USDA Natural Resources Conservation Service
+    url: https://www.nrcs.usda.gov/resources/data-and-reports/description-of-statsgo2-database
+    download: https://websoilsurvey.nrcs.usda.gov/ (Download Soils Data, U.S. General Soil Map)
+    version: record the state survey dates in the workflow
+    license: public domain (US government work)
+    resolution: 1:250,000, which matches 20 to 40 mile hexes better than SSURGO's 1:24,000
+    reachable: ci
+    size: roughly 10 to 60 MB per state
+    used_for: yields (non-irrigated capability class), grain and wine suitability
+    researched_not_downloaded: true
+
+  land_cover:
+    status: planned
+    dataset: NLCD 2021 (National Land Cover Database), CONUS land cover
+    publisher: Multi-Resolution Land Characteristics Consortium (USGS lead)
+    url: https://www.mrlc.gov/data
+    version: NLCD 2021
+    license: public domain (US government work)
+    resolution: 30 m raster
+    reachable: ci
+    size: about 2 to 3 GB for the CONUS file; the workflow should clip and resample to the five states
+    used_for: terrain shares (forest, shrub, grass, wetland, open water); not in the issue list, added because terrain shares need it
+    note: modern cover; farmland and cities must be mapped back to their natural class
+    researched_not_downloaded: true
+
+  mineral_sites:
+    status: planned
+    dataset: MRDS (Mineral Resources Data System)
+    publisher: U.S. Geological Survey
+    url: https://mrdata.usgs.gov/mrds/
+    download: https://mrdata.usgs.gov/mrds/mrds-csv.zip
+    version: final release (MRDS stopped being updated in 2011; record the file date)
+    license: public domain (US government work)
+    resolution: point records with commodity, development status and location accuracy
+    reachable: ci
+    size: tens of MB (CSV, whole US)
+    used_for: Temescal tin, Eagle Mountain iron, Comstock silver, Ely and Yerington copper, Sierra gold
+    researched_not_downloaded: true
+
+  harbors:
+    status: planned
+    dataset: World Port Index (Pub. 150)
+    publisher: U.S. National Geospatial-Intelligence Agency
+    url: https://msi.nga.mil/Publications/WPI
+    version: record the edition in the workflow
+    license: public domain (US government work)
+    resolution: point records with harbor size, type and shelter
+    reachable: ci
+    size: about 2 MB (CSV)
+    used_for: harbor quality and shelter; natural harbors (San Francisco Bay, Puget Sound, San Diego Bay) judged from shelter, not modern works
+    note: modern ports; a Roman-era harbor needs natural shelter, so the pipeline uses the shelter field and the coastline shape
+    researched_not_downloaded: true
+
+  transport_costs:
+    status: planned
+    dataset: "ORBIS (v2): The Stanford Geospatial Network Model of the Roman World, network edge and node tables"
+    publisher: Stanford University (Walter Scheidel, Elijah Meeks, Jonathan Weiland, Scott Arcenas)
+    url: https://purl.stanford.edu/mn425tz9757
+    version: v2, deposited 2014-05-08
+    license: CC BY 3.0 (attribution required in the game credits)
+    resolution: network of Roman Mediterranean routes
+    reachable: ci (Stanford Digital Repository); a GitHub mirror may exist but must be checked against the deposit
+    size: a few MB
+    used_for: "the sea : river : land cost ratio (about 1 : 5 : 52 in ROADMAP.md). ORBIS covers the Roman world only, so the game uses its cost model, not its network"
+    researched_not_downloaded: true
+
+  place_names:
+    status: planned
+    dataset: GNIS (Geographic Names Information System) domestic names, per state
+    publisher: U.S. Geological Survey
+    url: https://www.usgs.gov/us-board-on-geographic-names/download-gnis-data
+    license: public domain (US government work)
+    reachable: ci
+    size: a few MB per state
+    used_for: checking coordinates of named features (passes, falls, rapids, ore districts) in overrides.yaml and later notes
+    researched_not_downloaded: true
+
+  wine:
+    status: planned
+    dataset: American Viticultural Areas (AVA) boundaries
+    publisher: UC Davis Library AVA Digitizing Project
+    url: https://github.com/UCDavisLibrary/ava
+    license: CC0 (check the repo before use)
+    reachable: yes (GitHub)
+    size: a few MB (GeoJSON)
+    used_for: wine suitability; modern appellations, so pair with soils and climate rather than use alone
+    researched_not_downloaded: true
+
+  cattle:
+    status: planned
+    dataset: 2022 Census of Agriculture, cattle and calves inventory by county (Quick Stats)
+    publisher: USDA National Agricultural Statistics Service
+    url: https://quickstats.nass.usda.gov/
+    license: public domain (US government work)
+    reachable: ci
+    size: under 1 MB for the five states
+    used_for: cattle (leather) as a check on rangeland from land cover; modern herds, so not used alone
+    researched_not_downloaded: true
