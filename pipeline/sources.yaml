@@ -38,27 +38,29 @@ layers:
     size: 1.0 MB
 
   elevation:
-    status: planned
-    dataset: USGS 3DEP (3D Elevation Program) 1 arc-second DEM, 1 by 1 degree GeoTIFF tiles
-    publisher: U.S. Geological Survey
-    url: https://www.usgs.gov/3d-elevation-program
-    download: https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1/TIFF/current/  (tiles named n{lat}w{lon})
-    version: current staged product (record the tile list and each tile's publication date in the workflow)
-    license: public domain (US government work)
-    resolution: about 30 m
+    status: in_use
+    dataset: Copernicus DEM GLO-90 (3 arc-second, about 90 m), 1 by 1 degree Cloud Optimized GeoTIFF tiles
+    publisher: European Space Agency and Airbus, under the EU Copernicus programme; hosted on the AWS Open Data registry
+    url: https://registry.opendata.aws/copernicus-dem/
+    download: https://copernicus-dem-90m.s3.amazonaws.com/  (tileList.txt, then <tile>/<tile>.tif)
+    version: the release in the AWS bucket when fetched; every tile's size and SHA-256 are locked in pipeline/locks/elevation.json
+    license: Copernicus DEM licence (GLO-90 is free for any use, commercial included, worldwide, with attribution)
+    attribution: "Produced using Copernicus WorldDEM-30 (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved"
+    resolution: about 90 m; heights in metres above the EGM2008 geoid; a surface model (tree and roof tops, which do not matter at hex scale)
     reachable: ci
-    size: about 50 MB per tile; about 200 tiles cover the five states (roughly 10 GB). Hex
-      statistics need far less, so the workflow should fetch only the battlefield areas at
-      1 arc-second (Bakersfield, San Fernando Valley, Shasta and Redding) and use the coarser
-      alternative below for the whole map.
+    size: about 300 tiles of 1 to 8 MB for the map area; ocean has no tiles
+    used_for: elevation, slope and relief per hex; the heightmap; terrain classes
+    why: covers Canada and Mexico border hexes too (USGS 3DEP stops near the border), one public bucket with no sign-in, a tile list to skip ocean, and 90 m keeps peaks (Whitney) and sinks (Badwater) that 225 m GMTED2010 and 450 m ETOPO 2022 smooth away
+    fetch:
+      kind: copernicus_tiles
+      base: https://copernicus-dem-90m.s3.amazonaws.com
+      tile_list: tileList.txt
+      resolution_code: "30"
+      lat: [30, 50]       # south edges of tiles, degrees north
+      lon_west: [108, 128] # west edges of tiles, degrees west
     alternative:
-      dataset: GMTED2010 (Global Multi-resolution Terrain Elevation Data), 7.5 arc-second mean and standard deviation
-      publisher: U.S. Geological Survey and NGA
-      url: https://www.usgs.gov/coastal-changes-and-impacts/gmted2010
-      license: public domain
-      resolution: about 225 m
-      size: a few hundred MB for the 30 by 30 degree tile(s) covering the West
-    researched_not_downloaded: true
+      dataset: USGS 3DEP 1 arc-second; GMTED2010 7.5 arc-second; NOAA ETOPO 2022 15 arc-second
+      note: kept as fallbacks; 3DEP 1 arc-second is the planned source for the battlefield areas in spiral 2
 
   rivers_and_lakes:
     status: planned
@@ -92,18 +94,32 @@ layers:
     researched_not_downloaded: true
 
   land_cover:
-    status: planned
-    dataset: NLCD 2021 (National Land Cover Database), CONUS land cover
-    publisher: Multi-Resolution Land Characteristics Consortium (USGS lead)
-    url: https://www.mrlc.gov/data
-    version: NLCD 2021
+    status: in_use
+    dataset: Annual NLCD (National Land Cover Database) Collection 1.1, CONUS land cover for 2021, Cloud Optimized GeoTIFF
+    publisher: U.S. Geological Survey EROS with the MRLC consortium; mirrored unchanged from the requester-pays bucket s3://usgs-landcover by Source Cooperative (source.coop/kylebarron/usgs-landcover)
+    url: https://www.usgs.gov/centers/eros/science/annual-nlcd-data-access
+    version: Collection 1 version 1 (C1V1), year 2021; size and SHA-256 locked in pipeline/locks/land_cover.json
     license: public domain (US government work)
-    resolution: 30 m raster
+    resolution: 30 m raster, same legend as NLCD 2021; read at about 120 m and resampled by majority to the 250 m analysis grid
     reachable: ci
-    size: about 2 to 3 GB for the CONUS file; the workflow should clip and resample to the five states
-    used_for: terrain shares (forest, shrub, grass, wetland, open water); not in the issue list, added because terrain shares need it
-    note: modern cover; farmland and cities must be mapped back to their natural class
-    researched_not_downloaded: true
+    size: 1.43 GB
+    used_for: forest, scrub, marsh and lake shares; US only, so Canada and Mexico land is classed by relief alone
+    note: modern cover; farms and towns count as open ground (plains or hills by relief)
+    fetch:
+      kind: single_file
+      optional: true
+      # Tried in order. The first run found the old MRLC S3 link refuses requests (HTTP 403).
+      # Annual NLCD (the 2024 successor, same legend) sits in a requester-pays USGS bucket;
+      # Source Cooperative mirrors its CONUS mosaics as public Cloud Optimized GeoTIFFs.
+      url: https://data.source.coop/kylebarron/usgs-landcover/annual-nlcd/c1/v1/cu/mosaic/Annual_NLCD_LndCov_2021_CU_C1V1.tif
+      file: Annual_NLCD_LndCov_2021_CU_C1V1.tif
+      candidates:
+        - url: https://data.source.coop/kylebarron/usgs-landcover/annual-nlcd/c1/v0/cu/mosaic/Annual_NLCD_LndCov_2021_CU_C1V0.tif
+          file: Annual_NLCD_LndCov_2021_CU_C1V0.tif
+        - url: https://www.mrlc.gov/downloads/sciweb1/shared/mrlc/data-bundles/nlcd_2021_land_cover_l48_20230630.zip
+          file: nlcd_2021_land_cover_l48_20230630.zip
+        - url: https://s3-us-west-2.amazonaws.com/mrlc/nlcd_2021_land_cover_l48_20230630.zip
+          file: nlcd_2021_land_cover_l48_20230630.zip
 
   mineral_sites:
     status: planned
