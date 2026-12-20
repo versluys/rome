@@ -33,7 +33,7 @@ def _at(hexes, miles, lat, lon):
     return hexes[f"{q},{r}"]
 
 
-@pytest.fixture(scope="module", params=[20, 30, 40])
+@pytest.fixture(scope="module", params=[15, 20, 30, 40])
 def sized(request):
     return request.param, _merged(request.param)
 
@@ -62,7 +62,7 @@ def test_central_valley_is_plains(sized):
         assert h["terrain"].get("plains", 0) > 0.5 * h["land"], (m, h["id"], h["terrain"])
 
 
-@pytest.mark.parametrize("m", [20, 30])
+@pytest.mark.parametrize("m", [15, 20, 30])
 def test_crest_hexes_are_mountains(m):
     hexes = _merged(m)
     crests = [
@@ -86,7 +86,7 @@ def test_heightmap_matches_sidecar():
     assert (HEX / "heightmap.png").stat().st_size < 2_000_000
 
 
-@pytest.mark.parametrize("m", [20, 30])
+@pytest.mark.parametrize("m", [15, 20, 30])
 def test_mount_hood_mountains_lead(m):
     # The Oregon Cascades are forested and gentler at 250 m cells, so mountains only lead
     # here (about 0.47 at 20 miles, 0.57 at 30) instead of holding a majority. Asked of Eric in #153.

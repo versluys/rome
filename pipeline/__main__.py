@@ -1,6 +1,6 @@
 """Entry point.
 
-    python3 -m pipeline build                    # grids at 20, 30, 40 miles (no downloads needed)
+    python3 -m pipeline build                    # grids at 15, 20, 30, 40 miles (no downloads needed)
     python3 -m pipeline build --hex-miles 30     # one size
     python3 -m pipeline fetch --layers elevation,land_cover --cache DIR   # pipeline-fetch workflow
     python3 -m pipeline build --cache DIR        # also terrain and heightmap from the sources
@@ -25,7 +25,7 @@ import numpy as np
 
 from . import fetch, grid, output, terrain
 
-DEFAULT_SIZES = (20, 30, 40)
+DEFAULT_SIZES = (15, 20, 30, 40)
 SOURCES_TEXT = {
     "elevation": "Copernicus DEM GLO-90 (AWS open data, copernicus-dem-90m)",
     "land_cover": "Annual NLCD Collection 1.1 land cover, 2021 (USGS; Source Cooperative mirror)",
