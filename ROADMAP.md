@@ -2,7 +2,19 @@
 
 Build order: (1) battle sandbox, (2) data pipeline, (3) campaign loop, (4) battles on campaign terrain, (5) AI factions and balance. Eric approves changes to phase goals; the Lead turns the active phase into issues.
 
-## Phase 1: Battle sandbox (current)
+## Progress by phase (Dec 20, 2026)
+
+| Phase | Done | Basis |
+|---|---|---|
+| 1. Battle sandbox | about 90% | 53 of 59 Phase 1 items done. Left: 5 open issues and Eric's sign-off battle. |
+| 2. Data pipeline | about 35% | Spirals 0, 1 and 1b built (hex grid, map view, terrain, lakes, walls), in review. Spirals 2 to 5 to go (battlefields, rivers, resources, coast and movement), the larger half. |
+| 3. Campaign loop | about 5% | The campaign map view from Phase 2 is its base. No turns, economy or supply yet. |
+| 4. Battles on campaign terrain | 0% | Not started. Spiral 2 (battlefield terrain) feeds it. |
+| 5. AI factions and balance | 0% | Not started. Phase 1 balanced battles only (#160). |
+
+The status page (`docs/status/roadmap.html`) shows the same figures. The Lead updates both at the end of each cycle.
+
+## Phase 1: Battle sandbox (current, about 90%)
 
 Done means: two armies built from Eric's approved roster (six units per faction, including line cavalry and a general with his guard; `docs/units/roster.md`) fight on 3D terrain in a desktop browser and on an iPhone, with morale, routs, losses and a victory screen, balanced near 50/50 within the margin of error, and Eric says the battle feels close to RTW 1. (Updated by Eric, Dec 4.)
 
@@ -107,7 +119,7 @@ Desktop first, phone supported. The earlier "phone first" rule was an agent's in
 - **Terrain shares, not one class.** A 30-mile hex can hold desert, mountain and valley at once. The hex record stores the share of each terrain class and yield is computed from the mix. This replaces the one-class-per-hex wording of M-4 on issue #8, which is superseded by the five-state scope.
 - **To settle it:** in Phase 2 or early Phase 3, build a prototype that runs seasonal turns at 30 miles, and Eric decides hex size and movement allowance by feel on desktop and phone.
 
-## Phase 2: Data pipeline
+## Phase 2: Data pipeline (in progress, about 35%)
 
 **Active from Dec 20, 2026, alongside the last Phase 1 work (Eric).** The Data Pipeline agent owns `pipeline/` and `data/hex/`. First steps: the pipeline scaffold, a source manifest, and the hex grid over the five states at the three candidate sizes (#147).
 

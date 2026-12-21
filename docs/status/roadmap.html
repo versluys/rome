@@ -48,8 +48,8 @@ a{color:var(--bay)}
 <div class="wrap">
  <div class="head">
   <div>
-   <h1>Phase 1 scope is closed: the last loose ends are cavalry, skirmishers, discipline, art polish and Eric's sign-off.</h1>
-   <p class="lede">Faction colors, the charge impact and the slower pace with a wavering stage are all merged and approved, and battles still split near 50/50. Next is rebalancing the unit counters on the new pace, in small chunks: the matchup tool first, then cavalry, then infantry, then a whole-army check. Each number change still needs Eric's playtest.</p>
+   <h1>Battles are balanced at 49/50, and the campaign map has real ground: terrain, lakes and mountain walls.</h1>
+   <p class="lede">Balancing is done: the faction split was fixed at its cause, generals stuck in melee (#160). Stat-only balancing PRs no longer need Eric's playtest. Phase 2 runs in spirals that Eric reviews on the map view: the 15-mile hex grid, elevation and terrain, the drained lakes restored, and impassable high hexes with passes are built. Steep forest, scrub and alkali flats will cost extra movement instead of blocking it. Next: Eric's review of the map on #163, then spiral 2, battlefield terrain.</p>
    <p class="stamp" id="stamp"></p>
   </div>
   <div class="figs" id="figs"></div>
@@ -133,6 +133,7 @@ td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
 
 <style>
 .later{background:var(--card)}
+.ph .pct{color:var(--terra);margin:.2em 0 .5em}
 .phases{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:16px}
 .ph{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:16px}
 .ph .num{font-family:Cinzel,Georgia,serif;font-size:28px;color:var(--gold);line-height:1}
@@ -238,11 +239,11 @@ const S={
   "North star soldiers: what to keep and change, on <a href=\""+GH+"73\">#73</a>"
  ],
  phases:[
-  {i:"I",t:"Battle sandbox",st:"In progress"},
-  {i:"II",t:"Data pipeline",st:"In progress, spiral 1b review",p:"Python scripts turn real elevation, rivers, soils, ores, harbors and ORBIS transport costs into hex files.",b:["Five states only: CA, OR, WA, NV, ID","Playtest surveys reach GitHub (moved from Phase 1)","Likely battlefields first: Bakersfield, San Fernando Valley, Shasta and Redding","Coast data: harbors, Channel Islands, sheltered water, sea lanes","Eric's river overrides as an explicit list, never edits to source data","Confirm the facts the factions rest on: rapids, ore sites, passes","Pend Oreille: road from Lewiston plus a lake-only fleet"]},
-  {i:"III",t:"Campaign loop",st:"Later",p:"Turns, grain and coin, upkeep, supply by transport cost, auto-resolve.",b:["Four asymmetric economies: grain, metal, timber, silver, plus cattle and wine","Maritime layer: navies for the three coastal factions, island and coast cities, sea battles resolved headless like RTW1","Opens war-first: The Fallen Empire","Needs a campaign-economy test, not only battle balance"]},
-  {i:"IV",t:"Battles on campaign terrain",st:"Later",p:"A battle loads terrain for the hex where the armies meet.",b:["Deployment phase: place your army in a zone before the battle (#124)","A set of average battle maps, a few per hex; custom maps only for key features","Map size and army size set together by playtest"]},
-  {i:"V",t:"AI factions and balance",st:"Later",p:"Valley, Southland, Cascadia, Basin and Plateau, with campaign AI.",b:["Story: succession inside the Valley, neighbors back rival heirs","Lore Keeper starts after Eric's pick and draft"]}
+  {i:"I",t:"Battle sandbox",st:"In progress",basis:"Share of Phase 1 items done (the progress bar above). Left: 5 open issues and your sign-off battle."},
+  {i:"II",t:"Data pipeline",st:"In progress, spiral 1b review",pct:35,basis:"Spirals 0, 1 and 1b built (hex grid, map view, terrain, lakes, walls), awaiting your review. Spirals 2 to 5 to go: battlefields, rivers, resources, coast and movement, which are the larger half.",p:"Python scripts turn real elevation, rivers, soils, ores, harbors and ORBIS transport costs into hex files.",b:["Five states only: CA, OR, WA, NV, ID","Playtest surveys reach GitHub (moved from Phase 1)","Likely battlefields first: Bakersfield, San Fernando Valley, Shasta and Redding","Coast data: harbors, Channel Islands, sheltered water, sea lanes","Eric's river overrides as an explicit list, never edits to source data","Confirm the facts the factions rest on: rapids, ore sites, passes","Pend Oreille: road from Lewiston plus a lake-only fleet"]},
+  {i:"III",t:"Campaign loop",st:"Later",pct:5,basis:"The campaign map view from Phase 2 is its base. No turns, economy or supply yet.",p:"Turns, grain and coin, upkeep, supply by transport cost, auto-resolve.",b:["Four asymmetric economies: grain, metal, timber, silver, plus cattle and wine","Maritime layer: navies for the three coastal factions, island and coast cities, sea battles resolved headless like RTW1","Opens war-first: The Fallen Empire","Needs a campaign-economy test, not only battle balance"]},
+  {i:"IV",t:"Battles on campaign terrain",st:"Later",pct:0,basis:"Not started. Spiral 2 (battlefield terrain) feeds it.",p:"A battle loads terrain for the hex where the armies meet.",b:["Deployment phase: place your army in a zone before the battle (#124)","A set of average battle maps, a few per hex; custom maps only for key features","Map size and army size set together by playtest"]},
+  {i:"V",t:"AI factions and balance",st:"Later",pct:0,basis:"Not started. Phase 1 balanced battles only (#160); campaign AI and economy balance come after Phase 3.",p:"Valley, Southland, Cascadia, Basin and Plateau, with campaign AI.",b:["Story: succession inside the Valley, neighbors back rival heirs","Lore Keeper starts after Eric's pick and draft"]}
  ],
  parked:[["Rebrand: Sierra, Fire and Gold, Hesperia","23"],["Story: The Fallen Empire picked; heirs and history still drafts","104"],["Map design","8"],["Later faction: Ward Shields, Cornel Lances (rules R10, R11)",""]],
  beyond:["Typing the sim, pulling back without wheeling, the art style toggle, the desktop layout (moved from Phase 1)","Real-time 3D naval battles","Sound","Vertex-animated soldiers","Multiplayer battles over the order log","WebGPU on laptop Chrome"]
@@ -275,7 +276,7 @@ document.getElementById("pt").innerHTML=S.playtests.map(p=>`<article class="pc r
 <div class="acts"><a class="btn play" href="${p.url||PV(p.pr)}">${p.url?"Open page":"Play preview"}</a><a class="btn pr" href="${PR(p.pr)}">PR #${esc(p.pr)}</a><a class="btn pr" href="${GH}${esc(p.issue)}">Issue #${esc(p.issue)}</a></div></article>`).join("");
 document.getElementById("ptq").innerHTML=S.queued.map(q=>`<li>${esc(q[0])} ${link(q[1])} <span class="note">(${esc(q[2])})</span></li>`).join("");
 document.getElementById("done").innerHTML=S.done.map(d=>`<li>${esc(d[0])} ${refs(d[1])}</li>`).join("");
-document.getElementById("phases").innerHTML=S.phases.slice(1).map(p=>`<div class="ph"><div class="num">${esc(p.i)}</div><h3>${esc(p.t)}</h3><p>${esc(p.p)}</p>${p.b.length?`<ul>${p.b.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}</div>`).join("");
+document.getElementById("phases").innerHTML=S.phases.slice(1).map(p=>`<div class="ph"><div class="num">${esc(p.i)}</div><h3>${esc(p.t)}</h3><p class="pct"><b>${esc(String(p.pct))}% done.</b> ${esc(p.basis||"")}</p><p>${esc(p.p)}</p>${p.b.length?`<ul>${p.b.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}</div>`).join("");
 document.getElementById("parked").innerHTML=S.parked.map(p=>`<li>${esc(p[0])} ${link(p[1])}</li>`).join("");
 document.getElementById("beyond").innerHTML=S.beyond.map(b=>`<li>${esc(b)}</li>`).join("");
 
@@ -305,7 +306,7 @@ const draw=()=>{
    out+=stone(x,y-16,62,p.i,st);
    const anchor=i===0?"start":i===n-1?"end":"middle",tx=i===0?x-17:i===n-1?x+17:x;
    out+=`<text x="${tx}" y="${y+40}" text-anchor="${anchor}" font-weight="700" font-size="15" fill="var(--ink)">${esc(p.t)}</text>`;
-   out+=`<text x="${tx}" y="${y+60}" text-anchor="${anchor}" font-size="14" fill="${i===0?"var(--terra)":"var(--mute)"}">${esc(i===0?p.st+", "+pct+"%":p.st)}</text>`;
+   out+=`<text x="${tx}" y="${y+60}" text-anchor="${anchor}" font-size="14" fill="${i===0?"var(--terra)":"var(--mute)"}">${esc(p.st+", "+(i===0?pct:p.pct)+"%")}</text>`;
   });
   const mx=L+step*frac;
   out+=`<path d="M${mx} ${y-14} l-7 -14 h14 z" fill="var(--terra)"/><text x="${mx+12}" y="${y-30}" font-size="14" fill="var(--terra)" font-weight="600">We are here</text>`;
@@ -317,7 +318,7 @@ const draw=()=>{
    const y=T+step*i;
    out+=stone(x,y+24,48,p.i,i===0?"now":"todo");
    out+=`<text x="${x+40}" y="${y}" font-weight="700" font-size="16" fill="var(--ink)">${esc(p.t)}</text>`;
-   out+=`<text x="${x+40}" y="${y+20}" font-size="14" fill="${i===0?"var(--terra)":"var(--mute)"}">${esc(i===0?p.st+", "+pct+"%":p.st)}</text>`;
+   out+=`<text x="${x+40}" y="${y+20}" font-size="14" fill="${i===0?"var(--terra)":"var(--mute)"}">${esc(p.st+", "+(i===0?pct:p.pct)+"%")}</text>`;
   });
  }
  s.innerHTML=out;
