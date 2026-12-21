@@ -1,6 +1,7 @@
 // Unit banners: a pole and a billboard flag over each unit, in the side's faction colors from
 // src/render/style/ (field, trim border, emblem ink) with the class icon, gold-edged when selected and
-// pale when routing. The flag is pickable and carries its unit.
+// pale when routing. The flag is pickable and carries its unit. While a unit wavers its banner sags
+// and rocks, and the cloth is torn along the foot, with hazard stripes on its other three edges (#131).
 import type { Scene } from '@babylonjs/core/scene';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
@@ -13,7 +14,7 @@ import { drawUnitIcon } from '../style';
 import { bannerHolder, type UnitView } from '../sim-view';
 import { SIDE } from '../hud/faction-colors';
 
-export interface Banner { readonly u: UnitView; readonly root: TransformNode; readonly flag: Mesh; readonly tex: DynamicTexture; readonly mat: StandardMaterial; key: string }
+export interface Banner { readonly u: UnitView; readonly root: TransformNode; readonly flag: Mesh; readonly tex: DynamicTexture; readonly mat: StandardMaterial; key: string; /** Battle time the unit began to waver, or -1. */ waverAt: number }
 /**
  * Banner size in metres before the camera-distance scale (#72): pole height, flag width and height,
  * and the height of the flag's centre. The flag is also the tap and click target, so it grows with it.
@@ -21,6 +22,13 @@ export interface Banner { readonly u: UnitView; readonly root: TransformNode; re
 const POLE_H = 8.4, FLAG_W = 4.5, FLAG_H = 3.23, FLAG_Y = 8.6;
 /** Flag texture: drawn on a 128 x 92 grid, at this many pixels per grid unit. */
 const TEX_W = 128, TEX_H = 92, TEX_K = 2;
+/**
+ * The wavering cue (#131). The flag sags WAVER_SAG metres down its pole over the first WAVER_EASE
+ * seconds, and rocks at WAVER_W radians a second by WAVER_ROCK[0] radians when the stage starts,
+ * growing to WAVER_ROCK[1] near its end. It says "shaken", not how long is left. All of it follows
+ * battle time, so it stops with the battle when the game is paused.
+ */
+const WAVER_SAG = 1.9, WAVER_EASE = 1.2, WAVER_W = 5.2, WAVER_ROCK = [0.12, 0.34] as const;
 /** What a pickable flag carries. */
 export interface BannerMetadata { readonly unit: UnitView }
 
@@ -65,7 +73,7 @@ export class Banners {
     mat.diffuseTexture = tex; mat.emissiveColor = Color3.White(); mat.disableLighting = true; mat.backFaceCulling = false; mat.useAlphaFromDiffuseTexture = true; mat.fogEnabled = false;
     const md: BannerMetadata = { unit: u };
     flag.material = mat; flag.isPickable = true; flag.metadata = md;
-    const b: Banner = { u, root, flag, tex, mat, key: '' }; this.draw(b); return b;
+    const b: Banner = { u, root, flag, tex, mat, key: '', waverAt: -1 }; this.draw(b); return b;
   }
 
   /**
@@ -75,14 +83,25 @@ export class Banners {
    */
   draw(b: Banner): void {
     const u = b.u, isSel = this.isSelected(u), rank = u.T.cls === 'cap' ? bannerHolder(u)?.rank ?? 'none' : '';
-    const key = u.state + (isSel ? 's' : '') + rank;
+    const wavers = b.waverAt >= 0;
+    const key = u.state + (isSel ? 's' : '') + (wavers ? 'w' : '') + rank;
     if (key === b.key) return; b.key = key;
     const ctx = b.tex.getContext() as Ctx; ctx.setTransform(TEX_K, 0, 0, TEX_K, 0, 0); ctx.clearRect(0, 0, TEX_W, TEX_H);
     const routing = u.state === 'routing', pal = SIDE[u.side].palette.banner;
     // Routing cloth is the same pale linen with dark ink for every side, as in Art's drawBanner().
-    const cloth = () => { ctx.beginPath(); ctx.moveTo(4, 4); ctx.lineTo(124, 4); ctx.lineTo(124, 70); ctx.lineTo(64, 88); ctx.lineTo(4, 70); ctx.closePath(); };
+    // A wavering unit's cloth has the same outline with three tears up from the foot.
+    const foot: readonly (readonly [number, number])[] = wavers
+      ? [[124, 78], [106, 84], [99, 62], [90, 86], [70, 90], [63, 68], [54, 88], [34, 84], [27, 62], [18, 80], [4, 74]]
+      : [[124, 70], [64, 88], [4, 70]];
+    const cloth = () => { ctx.beginPath(); ctx.moveTo(4, 4); ctx.lineTo(124, 4); for (const [x, y] of foot) ctx.lineTo(x, y); ctx.closePath(); };
     cloth(); ctx.fillStyle = routing ? '#ece6d4' : pal.field; ctx.fill();
-    ctx.save(); ctx.clip(); ctx.lineWidth = 8; ctx.strokeStyle = routing ? '#6b2a20' : pal.trim; ctx.stroke(); ctx.restore(); // trim border inside the edge
+    ctx.save(); ctx.clip(); ctx.lineWidth = 8; ctx.strokeStyle = routing ? '#6b2a20' : pal.trim; ctx.stroke(); // trim border inside the edge
+    if (wavers) { // hazard stripes over the trim: near-black and amber read on every faction's cloth
+      const sides = () => { ctx.beginPath(); ctx.moveTo(4, 78); ctx.lineTo(4, 4); ctx.lineTo(124, 4); ctx.lineTo(124, 78); };
+      sides(); ctx.lineWidth = 24; ctx.strokeStyle = '#1a1410'; ctx.stroke();
+      sides(); ctx.lineWidth = 18; ctx.setLineDash([12, 14]); ctx.strokeStyle = '#ffb020'; ctx.stroke(); ctx.setLineDash([]);
+    }
+    ctx.restore();
     cloth(); ctx.lineWidth = isSel ? 8 : 3; ctx.strokeStyle = isSel ? '#ffd970' : pal.edge; ctx.stroke();
     ctx.lineWidth = 6; ctx.strokeStyle = routing ? '#6b2a20' : pal.ink;
     if (rank === 'general') { ctx.fillStyle = ctx.strokeStyle; icon(ctx, 'cap', 64, 40, 18); ctx.fill(); }
@@ -91,11 +110,25 @@ export class Banners {
     b.tex.update();
   }
 
+  /** Sag and rock the flag of a wavering unit, and set it straight again when it steadies or breaks. */
+  private waver(b: Banner, t: number): void {
+    const u = b.u;
+    if (u.state !== 'ready' || !(u.waverT > 0)) {
+      if (b.waverAt >= 0) { b.waverAt = -1; b.flag.position.y = FLAG_Y; b.flag.rotation.z = 0; }
+      return;
+    }
+    if (b.waverAt < 0 || t < b.waverAt) b.waverAt = Math.max(0, t - u.waverT);
+    const since = t - b.waverAt, run = u.waverMin > 0 ? Math.min(1, u.waverRun / u.waverMin) : 0;
+    const [r0, r1] = WAVER_ROCK;
+    b.flag.position.y = FLAG_Y - WAVER_SAG * Math.min(1, since / WAVER_EASE);
+    b.flag.rotation.z = (r0 + (r1 - r0) * run) * Math.sin(t * WAVER_W + u.id * 1.7);
+  }
+
   /**
    * Per frame: place each live unit's banner on its soldier nearest the unit centre, scaled with
    * camera distance, and hide banners of units that left the field.
    */
-  frame(H: (x: number, z: number) => number, active: (u: UnitView) => boolean, camRadius: number): void {
+  frame(H: (x: number, z: number) => number, active: (u: UnitView) => boolean, camRadius: number, t: number): void {
     const bs = Math.max(0.7, Math.min(4, camRadius / 110));
     for (const b of this.list) {
       const u = b.u, on = active(u) && u.n > 0;
@@ -105,6 +138,7 @@ export class Banners {
       if (holder) { bx = holder.soldier.x; bz = holder.soldier.z; }
       else for (const s of u.soldiers) { if (!s.alive) continue; const d = (s.x - u.mx) ** 2 + (s.z - u.mz) ** 2; if (d < bd) { bd = d; bx = s.x; bz = s.z; } }
       b.root.position.set(bx, H(bx, bz) + 0.5, bz); b.root.scaling.setAll(bs);
+      this.waver(b, t);
       this.draw(b);
     }
   }

@@ -102,7 +102,7 @@ export function startBattleView(): void {
     }
     keyboard.frame(dt); desk.frame(dt); camera.step(dt, touch.pointersDown() || desk.pointersDown()); camera.clampTarget();
     armies.frame(S);
-    banners.frame(H, active, camera.radius);
+    banners.frame(H, active, camera.radius, S.t);
     marker.frame(dt);
     hud.frame(dt);
     hudT -= dt; if (hudT <= 0) { hudT = 0.2; hud.update(); minimap.place(); replay.update(); }
