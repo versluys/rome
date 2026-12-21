@@ -1,46 +1,67 @@
 {
+ "10": {
+  "coastal": 281,
+  "cols": 81,
+  "five_state_sq_mi": 517328,
+  "hexes_in_file": 7373,
+  "land_any": 6250,
+  "land_area_equiv": 5973.6,
+  "land_majority": 5971,
+  "region_land_any": 50,
+  "region_sq_mi": 2544,
+  "rows": 116,
+  "sea": 1074
+ },
  "15": {
   "coastal": 190,
   "cols": 54,
   "five_state_sq_mi": 517328,
-  "hexes_in_file": 3292,
+  "hexes_in_file": 3333,
   "land_any": 2842,
   "land_area_equiv": 2654.9,
   "land_majority": 2649,
+  "region_land_any": 26,
+  "region_sq_mi": 2544,
   "rows": 77,
-  "sea": 450
+  "sea": 467
  },
  "20": {
   "coastal": 133,
   "cols": 41,
   "five_state_sq_mi": 517328,
-  "hexes_in_file": 1877,
+  "hexes_in_file": 1901,
   "land_any": 1629,
   "land_area_equiv": 1493.4,
   "land_majority": 1495,
+  "region_land_any": 19,
+  "region_sq_mi": 2544,
   "rows": 59,
-  "sea": 248
+  "sea": 258
  },
  "30": {
   "coastal": 80,
   "cols": 28,
   "five_state_sq_mi": 517328,
-  "hexes_in_file": 857,
+  "hexes_in_file": 869,
   "land_any": 747,
   "land_area_equiv": 663.7,
   "land_majority": 665,
+  "region_land_any": 12,
+  "region_sq_mi": 2544,
   "rows": 39,
-  "sea": 110
+  "sea": 115
  },
  "40": {
   "coastal": 61,
   "cols": 21,
   "five_state_sq_mi": 517328,
-  "hexes_in_file": 518,
+  "hexes_in_file": 525,
   "land_any": 435,
   "land_area_equiv": 373.3,
   "land_majority": 377,
+  "region_land_any": 6,
+  "region_sq_mi": 2544,
   "rows": 30,
-  "sea": 83
+  "sea": 87
  }
 }

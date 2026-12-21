@@ -1,6 +1,6 @@
 """Entry point.
 
-    python3 -m pipeline build                    # grids at 15, 20, 30, 40 miles (no downloads needed)
+    python3 -m pipeline build                    # grids at 10, 15, 20, 30, 40 miles (no downloads needed)
     python3 -m pipeline build --hex-miles 30     # one size
     python3 -m pipeline fetch --layers elevation,land_cover --cache DIR   # pipeline-fetch workflow
     python3 -m pipeline build --cache DIR        # also terrain and heightmap from the sources
@@ -25,7 +25,7 @@ import numpy as np
 
 from . import fetch, grid, lakes, output, passable, terrain
 
-DEFAULT_SIZES = (15, 20, 30, 40)
+DEFAULT_SIZES = (10, 15, 20, 30, 40)
 SOURCES_TEXT = {
     "elevation": "Copernicus DEM GLO-90 (AWS open data, copernicus-dem-90m)",
     "land_cover": "Annual NLCD Collection 1.1 land cover, 2021 (USGS; Source Cooperative mirror)",
@@ -105,8 +105,8 @@ def render_lakes(root: Path, a: dict, cache: Path | None) -> tuple[dict[Path, by
     text = None
     ne_dir = cache / "lakes_modern" if cache is not None else None
     if ne_dir is not None and ne_dir.exists():
-        five = grid.load_layers(root, margin_m=0.0).five
-        text, _, _ = lakes.build(a, lakes.read_ne(ne_dir), five)
+        playable = grid.load_layers(root, margin_m=0.0).playable  # five states and regions (issue #179)
+        text, _, _ = lakes.build(a, lakes.read_ne(ne_dir), playable)
         files[lakes_path(root)] = text.encode()
     elif lakes_path(root).exists():
         text = lakes_path(root).read_text(encoding="utf-8")
@@ -138,7 +138,7 @@ def render_terrain(root: Path, a: dict, grids: dict, heightmap_m: float,
             "hexesWithoutCells": t["no_cells"],
             "lakes": "lakes.json" if water is not None else "NLCD open water",
             "impassable": {
-                "rule": "high hexes are impassable for armies on foot (Eric, Dec 20): alpine (elevMean >= imp_alpine_elev_m and mountains >= imp_alpine_mountain_share of dry land) or rugged (elevMean >= imp_rugged_elev_m, mountains >= imp_rugged_mountain_share of dry land, slopeMean >= imp_rugged_slope_deg); hexes on a named pass route (pipeline/passes.yaml) stay passable",
+                "rule": "high hexes are impassable for armies on foot (Eric, Dec 20): alpine (elevMean >= imp_alpine_elev_m and mountains >= imp_alpine_mountain_share of dry land) or rugged (elevMean >= imp_rugged_elev_m, mountains >= imp_rugged_mountain_share of dry land, slopeMean >= imp_rugged_slope_deg); hexes on a named pass route (pipeline/passes.yaml) stay passable; hand overrides in pipeline/passability.yaml decide last (record field override)",
                 **report,
             },
         }
@@ -185,12 +185,13 @@ def validate_terrain(path: Path, hexes: list[dict]) -> list[str]:
     meta = json.loads(lines[0][len('{"meta":'):-len(',"hexes":[')])
     if all("impassable" in r for r in recs):
         rules = {**terrain.RULES, **meta.get("rules", {})}
-        want = [{k: v for k, v in r.items() if k not in ("impassable", "passes")} for r in recs]
+        want = [{k: v for k, v in r.items() if k not in ("impassable", "passes", "override")} for r in recs]
         passable.annotate(want, hexes, meta["hexMiles"], rules)
         bad = [r["id"] for r, w in zip(recs, want)
-               if r["impassable"] != w["impassable"] or r.get("passes") != w.get("passes")]
+               if r["impassable"] != w["impassable"] or r.get("passes") != w.get("passes")
+               or r.get("override") != w.get("override")]
         if bad:
-            errs.append(f"{path.name}: impassable or passes differ from the rule and passes.yaml at {len(bad)} hexes, first {bad[0]}")
+            errs.append(f"{path.name}: impassable, passes or override differ from the rule, passes.yaml and passability.yaml at {len(bad)} hexes, first {bad[0]}")
     return errs
 
 

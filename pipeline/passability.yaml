@@ -1,0 +1,30 @@
+# Hand overrides of passability for armies on foot (Eric, Dec 21, issue #179).
+#
+# The elevation rule in passable.py decides which hexes are impassable, and named passes in
+# passes.yaml keep crests open. An entry here has the last word for the hexes it covers, at
+# every hex size: it is placed by latitude and longitude, not by hex id, so the same entry
+# works on the 10, 15, 20, 30 and 40 mile grids. Applied after the rule and the passes.
+#
+# These are game-design choices, not geography, so they live here and not in overrides.yaml
+# (which holds changes to real water and rivers and needs cited sources for its notes).
+#
+# Fields
+#   id        stable slug; written to each covered hex as `override` in terrain-<miles>mi.json
+#   decided   who decided and when
+#   set       passable | impassable
+#   at        [lat, lon] of one point; the hex holding it is covered
+#   route     optional list of [lat, lon] points; every hex the line between them crosses is
+#             covered too (sampled every 500 m, as for pass routes)
+#   why       one line on the reason, shown in the hex card
+#
+# Example (not active):
+#   - id: example-ridge-gap
+#     decided: Eric, Dec 21
+#     set: passable
+#     at: [44.0, -121.8]
+#     route: [[44.05, -121.9], [43.95, -121.7]]
+#     why: an old trail crosses here
+#
+# Where two entries cover the same hex, the later one in this list wins.
+
+overrides: []

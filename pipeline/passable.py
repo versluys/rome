@@ -15,6 +15,10 @@ valleys (mean near 2,000 m, little mountain ground) stay open. The thresholds li
 terrain.RULES and can be changed with `build --rules '{...}'`.
 
 Passes come from passes.yaml: every hex that a pass's route line crosses is forced passable.
+
+Hand overrides come from passability.yaml (Eric, Dec 21, issue #179): placed by latitude and
+longitude so they work at every hex size, applied last, and written to each covered record
+as `override: <id>`.
 """
 
 from __future__ import annotations
@@ -34,6 +38,34 @@ RULE_KEYS = ("imp_alpine_elev_m", "imp_alpine_mountain_share", "imp_rugged_elev_
 
 def load_passes(path: Path = HERE / "passes.yaml") -> list[dict]:
     return yaml.safe_load(path.read_text(encoding="utf-8"))["passes"]
+
+
+OVERRIDE_SETS = ("passable", "impassable")
+
+
+def load_overrides(path: Path = HERE / "passability.yaml") -> list[dict]:
+    """Hand passability overrides, checked: unique ids, a known `set`, an `at` point."""
+    items = yaml.safe_load(path.read_text(encoding="utf-8")).get("overrides") or []
+    seen = set()
+    for o in items:
+        if o.get("id") in seen or not o.get("id"):
+            raise ValueError(f"passability.yaml: missing or repeated id {o.get('id')!r}")
+        seen.add(o["id"])
+        if o.get("set") not in OVERRIDE_SETS:
+            raise ValueError(f"passability.yaml: {o['id']}: set must be one of {OVERRIDE_SETS}")
+        if not (isinstance(o.get("at"), list) and len(o["at"]) == 2):
+            raise ValueError(f"passability.yaml: {o['id']}: at must be [lat, lon]")
+    return items
+
+
+def override_hexes(overrides: list[dict], miles: float) -> dict[tuple[int, int], dict]:
+    """Hex -> the override that covers it (the later entry wins where two cover one hex)."""
+    out: dict[tuple[int, int], dict] = {}
+    for o in overrides:
+        cells = route_hexes([{"name": o["id"], "at": o["at"], "route": o.get("route")}], miles)
+        for c in cells:
+            out[c] = o
+    return out
 
 
 def hex_of(lat: float, lon: float, miles: float) -> tuple[int, int]:
@@ -74,14 +106,20 @@ def high(rec: dict, land: float, rules: dict) -> bool:
 
 
 def annotate(records: list[dict], hexes: list[dict], miles: float, rules: dict,
-             passes: list[dict] | None = None) -> None:
-    """Add `impassable` to every record, and `passes` (names) where a pass route crosses."""
+             passes: list[dict] | None = None, overrides: list[dict] | None = None) -> None:
+    """Add `impassable` to every record, `passes` (names) where a pass route crosses, and
+    `override` (an id from passability.yaml) where a hand override decides instead."""
     routes = route_hexes(passes if passes is not None else load_passes(), miles)
+    hand = override_hexes(overrides if overrides is not None else load_overrides(), miles)
     for rec, h in zip(records, hexes):
         names = routes.get((h["q"], h["r"]))
         rec["impassable"] = high(rec, h["land"], rules) and not names
         if names:
             rec["passes"] = names
+        o = hand.get((h["q"], h["r"]))
+        if o is not None and h["land"] > 0:
+            rec["impassable"] = o["set"] == "impassable"
+            rec["override"] = o["id"]
 
 
 # ---------------------------------------------------------------- report (README and PR table)

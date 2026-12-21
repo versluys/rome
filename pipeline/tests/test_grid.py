@@ -41,7 +41,7 @@ def test_five_state_area_matches_census(grids):
 
 
 def test_counts_near_roadmap_estimates(grids):
-    estimates = {15: 2700, 20: 1520, 30: 680, 40: 380}
+    estimates = {10: 6075, 15: 2700, 20: 1520, 30: 680, 40: 380}
     for m, g in grids.items():
         c = g["meta"]["counts"]
         assert abs(c["land_majority"] - estimates[m]) / estimates[m] < 0.05, (m, c)
@@ -57,6 +57,26 @@ def test_known_places(grids):
     assert _at(g, 32.72, -117.16)["coast"] is True  # San Diego
     # No coast east of the Sierra and Cascades: the Canada and Mexico borders are not coast.
     assert all(h["lon"] < -117.0 for h in g["hexes"] if h["coast"])
+
+
+def test_vancouver_island_region(grids):
+    """Issue #179: Vancouver Island south of 49 N is a playable region (VI), also counted in other."""
+    for m, g in grids.items():
+        vi = [h for h in g["hexes"] if h.get("regions")]
+        assert vi, m
+        assert all(set(h["regions"]) == {"VI"} for h in vi)
+        assert all(h["regions"]["VI"] <= h["other"] + 1e-4 for h in vi)
+        # Nothing north of the 49th parallel beyond what a border hex straddles.
+        assert max(h["lat"] for h in vi) < 49.0 + 0.6 * m / 69.0, m
+        # About 2,500 square miles of island south of 49 N (Natural Earth 50m).
+        assert 2_300 < g["meta"]["counts"]["region_sq_mi"] < 2_800, m
+        assert g["meta"]["counts"]["region_land_any"] == len(vi)
+    g = grids[15]
+    victoria = _at(g, 48.43, -123.37)
+    assert victoria["regions"]["VI"] > 0.2 and victoria["coast"] is True
+    assert "VI" in _at(g, 48.85, -124.6)["regions"]  # the island's interior, near Cowichan Lake
+    assert not _at(g, 49.6, -125.0).get("regions")  # Courtenay, north of 49 N: not playable
+    assert not _at(g, 48.2, -123.0).get("regions")  # the Strait of Juan de Fuca side of Washington
 
 
 def test_grid_is_connected(grids):
@@ -86,7 +106,7 @@ def test_two_runs_identical_and_committed_outputs_current(grids):
     for m, g in grids.items():
         text = output.dumps_grid(g)
         assert output.dumps_grid(grid.build(ROOT, m)) == text
-        assert len(text.encode()) < 1_000_000
+        assert len(text.encode()) < 1_500_000  # 10-mile grid is about 1.1 MB (issue #179)
         committed = cli.grid_path(ROOT, m)
         assert committed.read_text(encoding="utf-8") == text, f"{committed} is stale"
         json.loads(text)
