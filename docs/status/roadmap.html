@@ -159,10 +159,9 @@ td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
 {
 const GH="https://github.com/versluys/rome/issues/";
 const S={
- asOf:"Dec 20, 2026, 9:30 am PT",
+ asOf:"Dec 20, 2026, 6:15 pm PT",
  playtests:[],
  queued:[
-   ["Find why the faction split swings on small army changes","144","Ready, before more tuning"],
   ["Draw the wavering stage on the field","131","Ready"],
   ["Skirmishers throw one volley, then withdraw to reset","106","Ready, Eric confirmed Dec 15"],
   ["Formations lose shape by discipline","70","Needs a discipline stat in the contract first"],
@@ -219,11 +218,13 @@ const S={
   ["Matchup tool: 600 s fight limit, unit filter, draws shown","#136"],
    ["Guard cavalry loses to line cavalry head on (balancing chunk 1, approved on sims)","#138"],
    ["Infantry rebalance: flagged counter cells 5 to 1 (chunk 2, approved on sims)","#141"],
-   ["Succession tests no longer pinned to one seed of the default battle","#143"]
+   ["Succession tests no longer pinned to one seed of the default battle","#143"],
+   ["Faction split fixed at its cause: generals ride out of a stuck melee (49/50)","#160"],
+   ["Phase 2 started: Data Pipeline agent, hex grid at 15/20/30/40 miles","#148, #149, #155"],
+   ["Campaign map view: three-quarter camera facing north, pan and zoom, hex size 15 miles","#154, #158"],
+   ["Real elevation and terrain per hex; drained lakes restored; impassable high hexes with passes","#156, #169, #172"]
  ],
  open:[
-   {t:"Why the faction split swings 6 to 36 points on small army-list changes",n:"144",o:"Sim",a:"",g:"ne",s:"ready"},
-   {t:"Factions near 50/50: 43% ± 6 over 300 battles; paused",n:"13",o:"Designer",a:"#144",g:"ne",s:"blocked"},
   {t:"Draw the wavering stage on the field",n:"131",o:"Render",a:"",g:"ne",s:"ready"},
   {t:"Skirmishers: one volley, then withdraw",n:"106",o:"Sim",a:"",g:"ne",s:"ready"},
   {t:"Formations lose shape by discipline",n:"70",o:"Sim",a:"contract",g:"ne",s:"blocked"},
@@ -232,12 +233,13 @@ const S={
   {t:"Your sign-off: one full battle on production, desktop and iPhone",n:"",o:"Eric",a:"all above",g:"ne",s:"eric"}
  ],
  eric:[
-   "Legion IV in place of the River Marines in the default battle (fixes the split, removes the Marines): yes or no, on <a href=\""+GH+"13\">#13</a>",
+   "Review the campaign map on PR <a href=\""+GH+"163\">#163</a> (terrain, lakes, walls): camera tilt, Oregon forest as mountains, drop reservoirs and the Salton Sea, terrain mix, deserts vs scrub; then approve",
+   "Lakes on <a href=\""+GH+"172\">#172</a>: keep Winnemucca (dry in the 1840s) or leave it dry; Carson Sink at 624 km² or as marsh",
   "North star soldiers: what to keep and change, on <a href=\""+GH+"73\">#73</a>"
  ],
  phases:[
   {i:"I",t:"Battle sandbox",st:"In progress"},
-  {i:"II",t:"Data pipeline",st:"Next",p:"Python scripts turn real elevation, rivers, soils, ores, harbors and ORBIS transport costs into hex files.",b:["Five states only: CA, OR, WA, NV, ID","Playtest surveys reach GitHub (moved from Phase 1)","Likely battlefields first: Bakersfield, San Fernando Valley, Shasta and Redding","Coast data: harbors, Channel Islands, sheltered water, sea lanes","Eric's river overrides as an explicit list, never edits to source data","Confirm the facts the factions rest on: rapids, ore sites, passes","Pend Oreille: road from Lewiston plus a lake-only fleet"]},
+  {i:"II",t:"Data pipeline",st:"In progress, spiral 1b review",p:"Python scripts turn real elevation, rivers, soils, ores, harbors and ORBIS transport costs into hex files.",b:["Five states only: CA, OR, WA, NV, ID","Playtest surveys reach GitHub (moved from Phase 1)","Likely battlefields first: Bakersfield, San Fernando Valley, Shasta and Redding","Coast data: harbors, Channel Islands, sheltered water, sea lanes","Eric's river overrides as an explicit list, never edits to source data","Confirm the facts the factions rest on: rapids, ore sites, passes","Pend Oreille: road from Lewiston plus a lake-only fleet"]},
   {i:"III",t:"Campaign loop",st:"Later",p:"Turns, grain and coin, upkeep, supply by transport cost, auto-resolve.",b:["Four asymmetric economies: grain, metal, timber, silver, plus cattle and wine","Maritime layer: navies for the three coastal factions, island and coast cities, sea battles resolved headless like RTW1","Opens war-first: The Fallen Empire","Needs a campaign-economy test, not only battle balance"]},
   {i:"IV",t:"Battles on campaign terrain",st:"Later",p:"A battle loads terrain for the hex where the armies meet.",b:["Deployment phase: place your army in a zone before the battle (#124)","A set of average battle maps, a few per hex; custom maps only for key features","Map size and army size set together by playtest"]},
   {i:"V",t:"AI factions and balance",st:"Later",p:"Valley, Southland, Cascadia, Basin and Plateau, with campaign AI.",b:["Story: succession inside the Valley, neighbors back rival heirs","Lore Keeper starts after Eric's pick and draft"]}
