@@ -104,3 +104,75 @@ historic:
     target_km2: 380.4          # 94,000 acres of marshland
     area_source: robbins_lower_klamath
     drained: the railway embankment headgates were closed in 1917
+
+  # Issue #171 (Eric, Dec 20): five Great Basin lakes at their size before the diversions.
+  # Pyramid and Winnemucca lakes are kept apart: the source says they were never at the same
+  # level in the late 1800s, and Pyramid's 1882 level (1178 m) is below the Mud Lake Slough sill
+  # (about 1178.5 m). On the 250 m grid the contours would join through the slough, so the basin
+# boxes are kept apart: Winnemucca's box starts at 39.93 N and 119.42 W (the Lake Range), and that
+# corner is cut out of Pyramid's box with `exclude` (boxes removed from the basin box).
+
+  - id: mono-lake
+    name: Mono Lake
+    override: mono-lake-full
+    class: alkaline             # a salt lake, about 51 g/l in 1941 (same source)
+    seed: [38.00, -119.03]
+    box: [37.88, -119.25, 38.15, -118.85]
+    method: level
+    level_m: 1955.9            # 6,417 ft, 1941, before the diversions
+    level_source: swrcb_2007_mono
+    level_note: Level in 1941, before Los Angeles began diverting its streams; area 55,180 acres.
+    check_km2: 223.3
+    drained: Los Angeles diverted the streams that feed it from 1941
+
+  - id: walker-lake
+    name: Walker Lake
+    override: walker-lake-full
+    seed: [38.70, -118.72]
+    box: [38.50, -118.92, 38.92, -118.55]
+    method: level
+    level_m: 1244.2            # 4,082 ft, 1882, the probable value of the 4,080 to 4,086 ft estimate
+    level_source: lopes_smith_2007_walker
+    drained: irrigation diversions of the Walker River; the lake has fallen about 150 ft since 1882
+
+  - id: pyramid-lake
+    name: Pyramid Lake
+    override: pyramid-lake-full
+    class: alkaline            # as Natural Earth tags it
+    seed: [40.00, -119.55]
+    box: [39.80, -119.80, 40.30, -119.36]
+    exclude: [[39.93, -119.42, 40.30, -119.36]]
+    method: level
+    level_m: 1178.0            # 1882
+    level_source: adams_rhodes_2019_pyramid
+    drained: Derby Dam diverted the Truckee River from 1905; the lake fell to 1154 m by 1967
+
+  - id: winnemucca-lake
+    name: Winnemucca Lake
+    override: winnemucca-lake-full
+    seed: [40.20, -119.25]
+    box: [39.93, -119.42, 40.60, -119.02]
+    method: level
+    level_m: 1175.0            # 1882 (also its historic highstand, 1882 and 1890)
+    level_source: adams_rhodes_2019_pyramid
+    level_note: >-
+      The source says Winnemucca Lake was dry in the 1840s and filled from Pyramid Lake's overflow
+      later in the century, so this is its pre-diversion size (1882), not an 1840s one.
+    drained: fed only by Pyramid Lake's overflow, it dried up by the mid-1930s after Derby Dam
+
+  - id: carson-sink
+    name: Carson Sink
+    override: carson-sink-full
+    class: alkaline            # a salt playa that floods each wet season
+    seed: [39.82, -118.35]
+    box: [39.58, -118.70, 40.12, -118.00]
+    method: area
+    target_km2: 424.9          # 105,000 acres, the average seasonally flooded area before development
+    area_source: usgs_1993_carson
+    also_report_m: [1178.0, 1179.0, 1180.0, 1181.0]   # the playa is flat: areas a metre apart, for comparison
+    level_note: >-
+      The source's average wet-season extent, not a flood year (its range is 0 to 190,000 acres,
+      and the 1984-85 flood of 212,000 acres it calls anomalous). The source warns the average is
+      an estimate, not a usual or normal year. Drawn as open water; the source does not split
+      lake from marsh, and Stillwater Marsh and Carson Lake to the south are left out.
+    drained: the Newlands Project (from 1905) took most of the Carson River's water

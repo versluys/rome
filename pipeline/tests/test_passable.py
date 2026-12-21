@@ -83,3 +83,44 @@ def test_easiest_crossing_picks_lowest_top():
         assert elev[passable.easiest_crossing(hexes, elev, blocked, (39, 41), west, east, 15)] == 900
     finally:
         passable.hex_of = orig
+
+
+def _hexes_and_records(points, miles=15):
+    hexes, recs = [], []
+    for lat, lon in points:
+        q, r = passable.hex_of(lat, lon, miles)
+        hexes.append({"q": q, "r": r, "land": 1.0, "id": f"{q},{r}"})
+        recs.append(_rec(1500, 0.8, 15))  # rugged: impassable by the rule
+    return hexes, recs
+
+
+def test_hand_overrides_decide_last():
+    """Issue #179: passability.yaml entries override the rule and the passes, at any size."""
+    pts = [(44.0, -121.8), (44.0, -121.0), (45.0, -120.0)]
+    for miles in (10, 15, 40):
+        hexes, recs = _hexes_and_records(pts, miles)
+        recs[2] = _rec(200, 0.0, 1)  # low and gentle: passable by the rule
+        ov = [{"id": "open-ridge", "set": "passable", "at": [44.0, -121.8]},
+              {"id": "close-plain", "set": "impassable", "at": [45.0, -120.0]}]
+        passable.annotate(recs, hexes, miles, R, passes=[], overrides=ov)
+        assert recs[0]["impassable"] is False and recs[0]["override"] == "open-ridge"
+        assert recs[1]["impassable"] is True and "override" not in recs[1]
+        assert recs[2]["impassable"] is True and recs[2]["override"] == "close-plain"
+
+
+def test_override_route_and_later_entry_wins():
+    ov = [{"id": "a", "set": "impassable", "at": [44.0, -121.8], "route": [[44.0, -121.8], [44.0, -121.0]]},
+          {"id": "b", "set": "passable", "at": [44.0, -121.0]}]
+    cells = passable.override_hexes(ov, 15)
+    assert cells[passable.hex_of(44.0, -121.8, 15)]["id"] == "a"
+    assert cells[passable.hex_of(44.0, -121.4, 15)]["id"] == "a"
+    assert cells[passable.hex_of(44.0, -121.0, 15)]["id"] == "b"
+
+
+def test_committed_override_list_loads(tmp_path):
+    assert isinstance(passable.load_overrides(), list)
+    bad = tmp_path / "p.yaml"
+    bad.write_text("overrides:\n  - {id: x, set: maybe, at: [44, -121]}\n")
+    import pytest
+    with pytest.raises(ValueError):
+        passable.load_overrides(bad)

@@ -2,7 +2,19 @@
 
 Build order: (1) battle sandbox, (2) data pipeline, (3) campaign loop, (4) battles on campaign terrain, (5) AI factions and balance. Eric approves changes to phase goals; the Lead turns the active phase into issues.
 
-## Phase 1: Battle sandbox (current)
+## Progress by phase (Dec 20, 2026)
+
+| Phase | Done | Basis |
+|---|---|---|
+| 1. Battle sandbox | about 90% | 53 of 59 Phase 1 items done. Left: 5 open issues and Eric's sign-off battle. |
+| 2. Data pipeline | about 35% | Spirals 0, 1 and 1b built (hex grid, map view, terrain, lakes, walls), in review. Spirals 2 to 5 to go (battlefields, rivers, resources, coast and movement), the larger half. |
+| 3. Campaign loop | about 5% | The campaign map view from Phase 2 is its base. No turns, economy or supply yet. |
+| 4. Battles on campaign terrain | 0% | Not started. Spiral 2 (battlefield terrain) feeds it. |
+| 5. AI factions and balance | 0% | Not started. Phase 1 balanced battles only (#160). |
+
+The status page (`docs/status/roadmap.html`) shows the same figures. The Lead updates both at the end of each cycle.
+
+## Phase 1: Battle sandbox (current, about 90%)
 
 Done means: two armies built from Eric's approved roster (six units per faction, including line cavalry and a general with his guard; `docs/units/roster.md`) fight on 3D terrain in a desktop browser and on an iPhone, with morale, routs, losses and a victory screen, balanced near 50/50 within the margin of error, and Eric says the battle feels close to RTW 1. (Updated by Eric, Dec 4.)
 
@@ -75,6 +87,7 @@ Work starts with Phase 2 (data) and Phase 3 (campaign), after Phase 1 closes.
 | Basin and Plateau | Boise | Greek or Macedonian | Horse | Not red (new color open) | Cavalry and phalanx |
 
 - Names are not locked. Eric's pages say "Southern" and "Cascades"; the repo keeps "Southland" and "Cascadia" until he picks. Eric wants names with fantasy and local lore behind them (Dec 11); the Storyteller pitches them in #114.
+- **Movement traits (Eric, Dec 20), usable anywhere:** Cascadia moves quickly through forest; Southland handles desert better; Basin and Plateau moves faster on open, dry plains; the Valley moves more cheaply by river. Details are under "Campaign map", movement cost.
 - **Colors (Eric, Dec 12, option A on #113):** the Valley leads river blue with red trim, Cascadia bright gold with fir-green trim, Southland linen white with sun-yellow trim, and Basin obsidian black with turquoise trim. Each army owns a step of lightness, so all four stay apart from the grass and from each other for color-blind players. Build: #121.
 - **The sandbox armies map onto two factions (Eric, Dec 11):** the River Republic roster (#16) is the Valley's, and the Highland Clans roster is Cascadia's. The Southland and Basin rosters are not built yet.
 
@@ -99,14 +112,27 @@ Desktop first, phone supported. The earlier "phone first" rule was an agent's in
 
 - **The hex is primarily the unit of movement and partly drives economics.** Resource output is computed per hex.
 - **Turn length:** leaning one season per turn. Not decided. Eric is open to deciding by playtesting a prototype on the real map.
+- **Trying 10-mile hexes (Eric, Dec 21, #179):** the pipeline builds 10 beside the others and the map view opens on it. The size stays 15 until he decides.
+- **Vancouver Island is playable up to the 49th parallel (Eric, Dec 21, #179):** the island and the Gulf Islands south of the horizontal Washington and British Columbia border join the five states as region VI.
+- **Map view (Eric, Dec 21, PR #163):** relief drawn at 6x height; the camera tilt runs from 55 degrees zoomed out to 65 degrees once about 15 hexes fill the window top to bottom, staying near 55 for most of the zoom; no state lines or state names.
+- **Hand passability overrides (Eric, Dec 21, #179):** in a later phase Eric marks single hexes passable or impassable over the elevation rule. The list is `pipeline/passability.yaml`, placed by latitude and longitude so it works at every hex size; it is empty until then.
 - **Hex size: 15 miles (Eric, Dec 20),** picked on the map view after comparing 15, 20 and 30 ("30 is borderline too large"). At 15 miles the five states hold 2,649 land hexes, 77 rows by 54 columns. The notes below were the earlier analysis.
 - **Hex size (earlier analysis):** It is a pipeline parameter, with 20, 30 and 40 miles as the candidates. At 30 miles (centre to centre) the five states hold about 680 land hexes, and the map is about 1,137 miles from San Diego to the Canadian border, which is 38 rows with flat-top hexes or 44 with pointy-top. At 20 miles it is about 1,520 land hexes, and at 40 miles about 380. These are estimates from rounded latitudes and areas; the pipeline will give exact counts.
 - **Impassable terrain for armies on foot (Eric, Dec 20):** high hexes are impassable, chosen over blocking movement on hex edges. A hex that holds a named pass stays passable whatever its height. The threshold is a pipeline rule (#167) that Eric judges on the map view. Lakes and sea need boats. Other terrain is passable at a cost set in spiral 5.
+- **Movement penalties, not walls, for rough ground (Eric, Dec 20):** steep forested country (for example the Calapooya, Umpqua, Klamath and Siskiyou mountains south of the Willamette Valley) stays passable but costs extra movement, like scrub desert and dry alkali flats. The impassable rule stays as merged in #169 (Eric declined to lower it, #173). Spiral 5 sets these costs.
+- **What movement cost is made of (Eric, Dec 20):** four factors, all from real data:
+  - **Slope:** how steep the ground is underfoot (`slopeMean`).
+  - **Climb:** how much height an army gains and loses crossing the hex. `elevSd` and local relief are proxies; a better measure is total ascent along a crossing.
+  - **Forest density:** tree canopy cover, not just the forest class. A source is the USFS and NLCD Tree Canopy Cover dataset.
+  - **Water scarcity:** distance to reliable water. Rivers and springs come in spiral 3; rainfall normals (for example PRISM) cover the dry basins.
+
+  Spiral 5 combines them into one cost per hex, and Eric judges it on the map against routes he knows. The data for each factor is gathered in the spiral where it fits: canopy with terrain, water with rivers.
+- **Factions feel the factors differently (Eric, Dec 20):** **Cascadia moves quickly through forest** (a smaller forest-density penalty). **Southland handles desert better** (smaller penalties for water scarcity and for scrub and alkali ground). **Basin and Plateau moves faster on open, dry plains** (its horses and the plateau). **The Valley moves more cheaply by river** (a smaller river-movement cost). These are multipliers on single factors, not new movement rules. **Traits work anywhere, not only at home (Eric, Dec 20):** Southland can push through the Great Basin and Cascadia through any forest. Phase 3 applies them per faction, and Phase 5 checks they do not unbalance the campaign.
 - **Movement allowance per turn** is a named constant that Campaign tunes, separate from hex size. A starting guess for seasonal turns at 30 miles is 5 to 8 hexes per turn, with terrain, rivers and roads setting the cost of each hex, so crossing the map takes about 5 to 8 turns.
 - **Terrain shares, not one class.** A 30-mile hex can hold desert, mountain and valley at once. The hex record stores the share of each terrain class and yield is computed from the mix. This replaces the one-class-per-hex wording of M-4 on issue #8, which is superseded by the five-state scope.
 - **To settle it:** in Phase 2 or early Phase 3, build a prototype that runs seasonal turns at 30 miles, and Eric decides hex size and movement allowance by feel on desktop and phone.
 
-## Phase 2: Data pipeline
+## Phase 2: Data pipeline (in progress, about 35%)
 
 **Active from Dec 20, 2026, alongside the last Phase 1 work (Eric).** The Data Pipeline agent owns `pipeline/` and `data/hex/`. First steps: the pipeline scaffold, a source manifest, and the hex grid over the five states at the three candidate sizes (#147).
 
@@ -119,7 +145,7 @@ Desktop first, phone supported. The earlier "phone first" rule was an agent's in
 | 2 | Detailed terrain for the battlefield areas: Bakersfield, the San Fernando Valley, Shasta and Redding (moved up by Eric) | Does each read as a place to fight? |
 | 3 | Rivers, navigability, Eric's five overrides applied | Are the river roads where he wants them? |
 | 4 | Resources: soils and grain, ores, timber, cattle, wine | Who owns what; does each faction's strength and weakness show? |
-| 5 | Coast, harbors, movement costs by sea, river and land | Crossing the map in about 5 to 8 turns |
+| 5 | Coast, harbors, movement costs by sea, river and land; land cost from slope, climb, forest density and water scarcity | Crossing the map in about 5 to 8 turns; do the costs match routes he knows? |
 
 **Where data comes from.** Agent sessions reach only package registries (PyPI, npm) and GitHub, so USGS and Census servers are out of reach there. Boundary data that ships as a package (for example `us-atlas`, already used by `docs/map/`) can be used directly. Large source downloads (elevation, hydrography, soils, mineral sites) run in the `pipeline-fetch` GitHub Actions workflow, which uploads the outputs as an artifact that the Data Pipeline agent commits; the repo is public, so its Actions minutes are free. Source files are never committed; outputs in `data/hex/` stay small.
 
