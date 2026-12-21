@@ -173,6 +173,24 @@ def test_pyramid_and_winnemucca_boxes_do_not_overlap():
     """Eric (issue #171): two lakes unless a source shows them joined before 1850."""
     from shapely.geometry import box as sbox
 
-    by = {h["id"]: h["box"] for h in lakes.load_config()["historic"]}
-    p, w = by["pyramid-lake"], by["winnemucca-lake"]
-    assert sbox(p[1], p[0], p[3], p[2]).intersection(sbox(w[1], w[0], w[3], w[2])).area == 0
+    def region(h):
+        b = sbox(h["box"][1], h["box"][0], h["box"][3], h["box"][2])
+        for s, w, n, e in h.get("exclude", []):
+            b = b.difference(sbox(w, s, e, n))
+        return b
+
+    by = {h["id"]: h for h in lakes.load_config()["historic"]}
+    assert region(by["pyramid-lake"]).intersection(region(by["winnemucca-lake"])).area < 1e-12
+
+
+
+def test_exclude_box_cuts_the_basin():
+    g, a, (cx, cy) = _bowls()
+    lat_c, lon_c = _lonlat(g, cx, cy)
+    wlat, wlon = _lonlat(g, cx - 20_000, cy)
+    spec = {"id": "w", "name": "West", "seed": [wlat, wlon], "box": [lat_c - 0.3, lon_c - 1, lat_c + 0.3, lon_c - 0.05],
+            "method": "level", "level_m": 60.0}
+    full = lakes.historic_masks(a, {"seed_snap_m": 3000, "historic": [spec]})[0]["cellKm2"]
+    cut = dict(spec, exclude=[[lat_c - 0.3, lon_c - 1, wlat - 0.01, lon_c - 0.05]])  # south of the seed
+    part = lakes.historic_masks(a, {"seed_snap_m": 3000, "historic": [cut]})[0]["cellKm2"]
+    assert 0 < part < full

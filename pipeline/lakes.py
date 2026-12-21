@@ -181,6 +181,8 @@ def historic_masks(a: dict, cfg: dict) -> list[dict]:
     prep = {}
     for s in specs:
         inside = box_mask(g, s["box"]) & a["land"]
+        for ex in s.get("exclude", []):  # boxes cut out of the basin box (to keep two lakes apart)
+            inside &= ~box_mask(g, ex)
         seed = snap_seed(g, elev, inside, *s["seed"], cfg["seed_snap_m"])
         rows, cols = np.nonzero(inside)
         sl = (slice(int(rows.min()), int(rows.max()) + 1), slice(int(cols.min()), int(cols.max()) + 1))

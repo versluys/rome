@@ -108,7 +108,9 @@ historic:
   # Issue #171 (Eric, Dec 20): five Great Basin lakes at their size before the diversions.
   # Pyramid and Winnemucca lakes are kept apart: the source says they were never at the same
   # level in the late 1800s, and Pyramid's 1882 level (1178 m) is below the Mud Lake Slough sill
-  # (about 1178.5 m). Their boxes meet at 119.36 W so the contours cannot join.
+  # (about 1178.5 m). On the 250 m grid the contours would join through the slough, so the basin
+# boxes are kept apart: Winnemucca's box starts at 39.93 N and 119.42 W (the Lake Range), and that
+# corner is cut out of Pyramid's box with `exclude` (boxes removed from the basin box).
 
   - id: mono-lake
     name: Mono Lake
@@ -139,6 +141,7 @@ historic:
     class: alkaline            # as Natural Earth tags it
     seed: [40.00, -119.55]
     box: [39.80, -119.80, 40.30, -119.36]
+    exclude: [[39.93, -119.42, 40.30, -119.36]]
     method: level
     level_m: 1178.0            # 1882
     level_source: adams_rhodes_2019_pyramid
@@ -148,7 +151,7 @@ historic:
     name: Winnemucca Lake
     override: winnemucca-lake-full
     seed: [40.20, -119.25]
-    box: [39.90, -119.36, 40.60, -119.02]
+    box: [39.93, -119.42, 40.60, -119.02]
     method: level
     level_m: 1175.0            # 1882 (also its historic highstand, 1882 and 1890)
     level_source: adams_rhodes_2019_pyramid
@@ -166,6 +169,7 @@ historic:
     method: area
     target_km2: 424.9          # 105,000 acres, the average seasonally flooded area before development
     area_source: usgs_1993_carson
+    also_report_m: [1178.0, 1179.0, 1180.0, 1181.0]   # the playa is flat: areas a metre apart, for comparison
     level_note: >-
       The source's average wet-season extent, not a flood year (its range is 0 to 190,000 acres,
       and the 1984-85 flood of 212,000 acres it calls anomalous). The source warns the average is
