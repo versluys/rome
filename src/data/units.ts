@@ -9,40 +9,41 @@
 // foot like Heavy Infantry, riders like the Captain and Guard and the Sim's test cavalry.
 // val is the cost formula's fighting value per man (docs/units/costs.md) scaled so Warband is 1.0;
 // the four units that existed before keep their hand-set val.
+// disc: discipline, 0 to 1 (#70): how long the unit keeps its ranks. Eric set Torcbearers at 0.70 on Dec 21.
 // cost: coin to recruit, grain per campaign turn, manpower from the region's pool (costs.md).
 import type { ArmySpec, UnitType } from '../shared/battle';
 
 export const TYPES = {
   // ---- River Republic
-  heavy:     { key: 'heavy', label: 'Heavy Infantry', cls: 'inf', men: 80, files: 20, sp: 1.15, rk: 1.35, walk: 2.1, run: 4.3, atk: 10, dsk: 6, arm: 6, shd: 4, chg: 5, mor: 13, val: 1.25, rad: 0.4, reach: 1.15, special: 'testudo',
+  heavy:     { key: 'heavy', label: 'Heavy Infantry', cls: 'inf', men: 80, files: 20, sp: 1.15, rk: 1.35, walk: 2.1, run: 4.3, atk: 10, dsk: 6, arm: 6, shd: 4, chg: 5, mor: 13, disc: 0.85, val: 1.25, rad: 0.4, reach: 1.15, special: 'testudo',
     cost: { coin: 595, grain: 8, manpower: 80 } },
   // River Marines morale 10 to 12 and Torcbearers 56 to 53 men in #13, for the faction split (roster.md).
-  rr_marine: { key: 'rr_marine', label: 'River Marines', cls: 'inf', men: 80, files: 20, sp: 1.15, rk: 1.35, walk: 2.3, run: 5.0, atk: 8, dsk: 5, arm: 3, shd: 3, chg: 4, mor: 12, val: 0.90, rad: 0.4, reach: 1.15,
+  rr_marine: { key: 'rr_marine', label: 'River Marines', cls: 'inf', men: 80, files: 20, sp: 1.15, rk: 1.35, walk: 2.3, run: 5.0, atk: 8, dsk: 5, arm: 3, shd: 3, chg: 4, mor: 12, disc: 0.65, val: 0.90, rad: 0.4, reach: 1.15,
     cost: { coin: 435, grain: 8, manpower: 80 } },
-  rr_horse:  { key: 'rr_horse', label: 'Citizen Horse', cls: 'cav', mounted: true, men: 40, files: 10, sp: 2.4, rk: 3.2, walk: 3.0, run: 8.0, atk: 9, dsk: 5, arm: 4, shd: 3, chg: 10, mor: 11, val: 1.76, rad: 0.95, reach: 1.9,
+  rr_horse:  { key: 'rr_horse', label: 'Citizen Horse', cls: 'cav', mounted: true, men: 40, files: 10, sp: 2.4, rk: 3.2, walk: 3.0, run: 8.0, atk: 9, dsk: 5, arm: 4, shd: 3, chg: 10, mor: 11, disc: 0.7, val: 1.76, rad: 0.95, reach: 1.9,
     cost: { coin: 580, grain: 16, manpower: 120 } },
   // General's guard: free with a general (no coin, no manpower), still eats grain (Eric, PR #16).
   // Both guards lost attack and defence skill in #116 so that line cavalry beats them (roster.md, 'Retuned in #116').
-  rr_legate: { key: 'rr_legate', label: "Legate's Horse", cls: 'cap', mounted: true, men: 16, files: 8, sp: 2.4, rk: 3.2, walk: 3.0, run: 8.0, atk: 8, dsk: 5, arm: 6, shd: 3, chg: 8, mor: 15, val: 2.05, rad: 0.95, reach: 1.9,
+  rr_legate: { key: 'rr_legate', label: "Legate's Horse", cls: 'cap', mounted: true, men: 16, files: 8, sp: 2.4, rk: 3.2, walk: 3.0, run: 8.0, atk: 8, dsk: 5, arm: 6, shd: 3, chg: 8, mor: 15, disc: 0.9, val: 2.05, rad: 0.95, reach: 1.9,
     cost: { coin: 0, grain: 7, manpower: 0 } },
 
   // ---- Highland Clans
   // Torcbearers lost 4 men and 2 attack, and the Warband gained 1 morale and 0.3 m/s running speed,
   // in #78 so that the three heavy foot units fight each other evenly (roster.md, 'Retuned in #78').
-  hc_torc:   { key: 'hc_torc', label: 'Torcbearers', cls: 'inf', men: 53, files: 15, sp: 1.15, rk: 1.35, walk: 2.1, run: 4.4, atk: 12, dsk: 7, arm: 6, shd: 4, chg: 10, mor: 15, val: 1.44, rad: 0.4, reach: 1.15,
+  hc_torc:   { key: 'hc_torc', label: 'Torcbearers', cls: 'inf', men: 53, files: 15, sp: 1.15, rk: 1.35, walk: 2.1, run: 4.4, atk: 12, dsk: 7, arm: 6, shd: 4, chg: 10, mor: 15, disc: 0.7, val: 1.44, rad: 0.4, reach: 1.15,
     cost: { coin: 465, grain: 6, manpower: 106 } },
-  warband:   { key: 'warband', label: 'Warband', cls: 'inf', men: 110, files: 26, sp: 1.1, rk: 1.3, walk: 2.3, run: 5.1, atk: 12, dsk: 4, arm: 2, shd: 3, chg: 10, mor: 12, val: 1.06, rad: 0.4, reach: 1.15, special: 'wall',
+  warband:   { key: 'warband', label: 'Warband', cls: 'inf', men: 110, files: 26, sp: 1.1, rk: 1.3, walk: 2.3, run: 5.1, atk: 12, dsk: 4, arm: 2, shd: 3, chg: 10, mor: 12, disc: 0.35, val: 1.06, rad: 0.4, reach: 1.15, special: 'wall',
     cost: { coin: 620, grain: 11, manpower: 110 } },
-  hc_riders: { key: 'hc_riders', label: 'Clan Riders', cls: 'cav', mounted: true, men: 48, files: 12, sp: 2.4, rk: 3.2, walk: 3.0, run: 8.5, atk: 8, dsk: 4, arm: 2, shd: 3, chg: 8, mor: 10, val: 1.50, rad: 0.95, reach: 1.9,
+  hc_riders: { key: 'hc_riders', label: 'Clan Riders', cls: 'cav', mounted: true, men: 48, files: 12, sp: 2.4, rk: 3.2, walk: 3.0, run: 8.5, atk: 8, dsk: 4, arm: 2, shd: 3, chg: 8, mor: 10, disc: 0.45, val: 1.50, rad: 0.95, reach: 1.9,
     cost: { coin: 615, grain: 20, manpower: 144 } },
-  hc_hearth: { key: 'hc_hearth', label: "Chief's Hearth Riders", cls: 'cap', mounted: true, men: 16, files: 8, sp: 2.4, rk: 3.2, walk: 3.0, run: 8.5, atk: 9, dsk: 4, arm: 6, shd: 3, chg: 10, mor: 15, val: 2.14, rad: 0.95, reach: 1.9,
+  hc_hearth: { key: 'hc_hearth', label: "Chief's Hearth Riders", cls: 'cap', mounted: true, men: 16, files: 8, sp: 2.4, rk: 3.2, walk: 3.0, run: 8.5, atk: 9, dsk: 4, arm: 6, shd: 3, chg: 10, mor: 15, disc: 0.8, val: 2.14, rad: 0.95, reach: 1.9,
     cost: { coin: 0, grain: 7, manpower: 0 } },
 
   // ---- Both factions
-  archer:    { key: 'archer', label: 'Archers', cls: 'archer', men: 60, files: 20, sp: 1.5, rk: 1.7, walk: 2.1, run: 4.3, atk: 3, dsk: 2, arm: 1, shd: 0, chg: 1, mor: 8, val: 0.7, rad: 0.4, reach: 1.15,
+  archer:    { key: 'archer', label: 'Archers', cls: 'archer', men: 60, files: 20, sp: 1.5, rk: 1.7, walk: 2.1, run: 4.3, atk: 3, dsk: 2, arm: 1, shd: 0, chg: 1, mor: 8, disc: 0.45, val: 0.7, rad: 0.4, reach: 1.15,
     mis: { atk: 6, ap: false, range: 150, ammo: 30, reload: 5.2, hs: 38, kind: 0 },
     cost: { coin: 240, grain: 6, manpower: 60 } },
-  skirm:     { key: 'skirm', label: 'Skirmishers', cls: 'skirm', men: 40, files: 20, sp: 2.3, rk: 2.6, walk: 2.5, run: 5.4, atk: 4, dsk: 2, arm: 1, shd: 2, chg: 2, mor: 8, val: 0.6, rad: 0.4, reach: 1.15,
+  skirm:     { key: 'skirm', label: 'Skirmishers', cls: 'skirm', men: 40, files: 20, sp: 2.3, rk: 2.6, walk: 2.5, run: 5.4, atk: 4, dsk: 2, arm: 1, shd: 2, chg: 2, mor: 8, disc: 0.4, val: 0.6, rad: 0.4, reach: 1.15,
     mis: { atk: 10, ap: true, range: 55, ammo: 6, reload: 3.5, hs: 20, kind: 1 },
     cost: { coin: 180, grain: 4, manpower: 40 } },
 
@@ -50,7 +51,7 @@ export const TYPES = {
   // The sandbox's Captain and Guard. No army fields it any more: Legate's Horse and Chief's Hearth
   // Riders replace it. It stays only because the Sim agent's tests (tests/sim/) stage fights with it;
   // remove it once those tests move to the new guards.
-  captain:   { key: 'captain', label: 'Captain and Guard', cls: 'cap', mounted: true, men: 16, files: 8, sp: 2.4, rk: 3.2, walk: 3.0, run: 8.5, atk: 12, dsk: 6, arm: 7, shd: 3, chg: 14, mor: 16, val: 3, rad: 0.95, reach: 1.9,
+  captain:   { key: 'captain', label: 'Captain and Guard', cls: 'cap', mounted: true, men: 16, files: 8, sp: 2.4, rk: 3.2, walk: 3.0, run: 8.5, atk: 12, dsk: 6, arm: 7, shd: 3, chg: 14, mor: 16, disc: 0.9, val: 3, rad: 0.95, reach: 1.9,
     cost: { coin: 0, grain: 7, manpower: 0 } },
 } satisfies Record<string, UnitType>;
 
