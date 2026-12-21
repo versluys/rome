@@ -4,6 +4,8 @@ import type { Side, UnitClass } from '../../shared/battle';
 import { STYLES, buildSoldierMesh } from '../style';
 import type { MeshKit } from '../scene/mesh-kit';
 
+/** Unit types drawn with their own figure from the Art module, in the sandbox style (#32). */
+const ART_KEYS = ['rr_marine', 'hc_torc', 'rr_horse', 'hc_riders'];
 /** Unit types with their own figure here. Other types are drawn by class (soldierMesh). */
 const MESH_KEYS = ['captain', 'heavy', 'warband', 'archer', 'skirm'];
 /** Figure keys: the sandbox types plus 'heavyT', heavy infantry in the testudo pose. */
@@ -63,13 +65,13 @@ export function buildSoldier(kit: MeshKit, type: FigureKey, side: Side): Mesh {
 }
 
 /**
- * Soldier mesh for any unit type. Line cavalry ('cav') uses the Art module's sandbox cavalry: the
- * captain's horse and rider without his markings (no plume, cuirass, saddle cloth or levelled lance),
- * carrying an upright spear instead. Other unknown types fall back to the figure of their class.
- * The ?style= switch is issue #20; until then this always uses the sandbox look.
+ * Soldier mesh for any unit type. The v1 roster's Marines, Torcbearers, Citizen Horse and Clan Riders
+ * use Art's silhouettes (#32), and so does any other line cavalry ('cav'). Both generals' guards
+ * (rr_legate, hc_hearth) are drawn as the captain. Other unknown types fall back to the figure of
+ * their class. The ?style= switch is issue #20; until then this always uses the sandbox look.
  */
 export function soldierMesh(kit: MeshKit, tk: string, cls: UnitClass, side: Side): Mesh {
-  if (cls === 'cav') return buildSoldierMesh(kit.scene, STYLES.sandbox, tk, side, { cls });
+  if (ART_KEYS.includes(tk) || cls === 'cav') return buildSoldierMesh(kit.scene, STYLES.sandbox, tk, side, { cls });
   if (MESH_KEYS.includes(tk)) return buildSoldier(kit, tk as FigureKey, side);
   return buildSoldier(kit, cls === 'cap' ? 'captain' : cls === 'archer' ? 'archer' : cls === 'skirm' ? 'skirm' : side === 0 ? 'heavy' : 'warband', side);
 }

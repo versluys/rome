@@ -32,6 +32,11 @@ export interface UnitView extends Unit {
   /** In melee: some of its men are fighting (issue #62: a double-click charge does not pull them out). */ readonly engaged: boolean;
   /** The unit's current order. For a move, where it is going and the facing it will take there, radians. */
   readonly order: { readonly kind: string; readonly x?: number; readonly z?: number; readonly fa?: number };
+  /**
+   * The wavering stage before a rout (#123, #131). waverT: seconds spent wavering, 0 when it is not.
+   * waverRun / waverMin: how far the stage has run, 0 to 1. The unit can break before 1 or steady.
+   */
+  readonly waverT: number; readonly waverRun: number; readonly waverMin: number;
   /** Men the unit wants in its front rank, and how many stand there now (0 before the first layout). */
   readonly files: number; readonly curFiles: number;
   /** On the general's guard (class 'cap'): the soldier carrying the banner, the general or the officer who took it up. May be dead (#43). */
