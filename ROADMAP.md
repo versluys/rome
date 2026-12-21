@@ -2,12 +2,12 @@
 
 Build order: (1) battle sandbox, (2) data pipeline, (3) campaign loop, (4) battles on campaign terrain, (5) AI factions and balance. Eric approves changes to phase goals; the Lead turns the active phase into issues.
 
-## Progress by phase (Dec 20, 2026)
+## Progress by phase (Dec 21, 2026)
 
 | Phase | Done | Basis |
 |---|---|---|
 | 1. Battle sandbox | about 90% | 53 of 59 Phase 1 items done. Left: 5 open issues and Eric's sign-off battle. |
-| 2. Data pipeline | about 35% | Spirals 0, 1 and 1b built (hex grid, map view, terrain, lakes, walls), in review. Spirals 2 to 5 to go (battlefields, rivers, resources, coast and movement), the larger half. |
+| 2. Data pipeline | about 40% | Spirals 0, 1 and 1b done and approved by Eric on Dec 21 (10-mile hex grid, map view, terrain, lakes, walls, Vancouver Island). Spirals 2 to 5 to go (battlefields, rivers, resources, coast and movement), the larger half. |
 | 3. Campaign loop | about 5% | The campaign map view from Phase 2 is its base. No turns, economy or supply yet. |
 | 4. Battles on campaign terrain | 0% | Not started. Spiral 2 (battlefield terrain) feeds it. |
 | 5. AI factions and balance | 0% | Not started. Phase 1 balanced battles only (#160). |
@@ -117,6 +117,8 @@ Desktop first, phone supported. The earlier "phone first" rule was an agent's in
 - **Vancouver Island is playable up to the 49th parallel (Eric, Dec 21, #179):** the island and the Gulf Islands south of the horizontal Washington and British Columbia border join the five states as region VI.
 - **Map view (Eric, Dec 21, PR #163):** relief drawn at 6x height; the camera tilt runs from 55 degrees zoomed out to 65 degrees once about 15 hexes fill the window top to bottom, staying near 55 for most of the zoom; no state lines or state names.
 - **Hand passability overrides (Eric, Dec 21, #179):** in a later phase Eric marks single hexes passable or impassable over the elevation rule. The list is `pipeline/passability.yaml`, placed by latitude and longitude so it works at every hex size; it is empty until then.
+- **Vancouver Island terrain by hand (Eric, Dec 21):** US land cover (NLCD) stops at the 49th parallel, so the island's hexes got classes from relief only and show no forest. No Canadian dataset is added. Instead, a documented hand rule: on region VI land, every cell that is not mountains or lake counts as forest. It lives in `pipeline/overrides.yaml` as its own kind (`terrain_by_hand`), applied on top of the real data like the other overrides. Rework item: done first in spiral 2.
+- **No modern borders on the map (Eric, Dec 21):** state lines and state names do not belong on a first-century, Iron Age rendition of the western side of North America, so the map never draws them. The five states stay only as the pipeline's data scope. Wayfinding is fine without them: the coast, lakes, ranges and pass labels are the landmarks (Eric confirmed on #163).
 - **Hex size: 15 miles (Eric, Dec 20, replaced by 10 on Dec 21),** picked on the map view after comparing 15, 20 and 30 ("30 is borderline too large"). At 15 miles the five states hold 2,649 land hexes, 77 rows by 54 columns. The notes below were the earlier analysis.
 - **Hex size (earlier analysis):** It is a pipeline parameter, with 20, 30 and 40 miles as the candidates. At 30 miles (centre to centre) the five states hold about 680 land hexes, and the map is about 1,137 miles from San Diego to the Canadian border, which is 38 rows with flat-top hexes or 44 with pointy-top. At 20 miles it is about 1,520 land hexes, and at 40 miles about 380. These are estimates from rounded latitudes and areas; the pipeline will give exact counts.
 - **Impassable terrain for armies on foot (Eric, Dec 20):** high hexes are impassable, chosen over blocking movement on hex edges. A hex that holds a named pass stays passable whatever its height. The threshold is a pipeline rule (#167) that Eric judges on the map view. Lakes and sea need boats. Other terrain is passable at a cost set in spiral 5.
@@ -133,7 +135,7 @@ Desktop first, phone supported. The earlier "phone first" rule was an agent's in
 - **Terrain shares, not one class.** A 30-mile hex can hold desert, mountain and valley at once. The hex record stores the share of each terrain class and yield is computed from the mix. This replaces the one-class-per-hex wording of M-4 on issue #8, which is superseded by the five-state scope.
 - **To settle it:** in Phase 2 or early Phase 3, build a prototype that runs seasonal turns at 30 miles, and Eric decides hex size and movement allowance by feel on desktop and phone.
 
-## Phase 2: Data pipeline (in progress, about 35%)
+## Phase 2: Data pipeline (in progress, about 40%)
 
 **Active from Dec 20, 2026, alongside the last Phase 1 work (Eric).** The Data Pipeline agent owns `pipeline/` and `data/hex/`. First steps: the pipeline scaffold, a source manifest, and the hex grid over the five states at the three candidate sizes (#147).
 
@@ -141,9 +143,9 @@ Desktop first, phone supported. The earlier "phone first" rule was an agent's in
 
 | Spiral | Builds | Eric checks |
 |---|---|---|
-| 0 (grid done in #149) | Hex grid at 20, 30 and 40 miles; the map view (#151) | Hex size by eye; what to do with hexes only partly in the five states |
-| 1 | Elevation and terrain shares per hex; the download workflow (`pipeline-fetch`) | Do the Sierra, the Cascades, the Central Valley and the deserts read right? |
-| 2 | Detailed terrain for the battlefield areas: Bakersfield, the San Fernando Valley, Shasta and Redding (moved up by Eric) | Does each read as a place to fight? |
+| 0 (done: #149, #151) | Hex grid at 20, 30 and 40 miles; the map view (#151) | Hex size by eye; what to do with hexes only partly in the five states |
+| 1 and 1b (done, approved Dec 21: #156, #163, #169, #172, #180) | Elevation and terrain shares per hex; the download workflow (`pipeline-fetch`); lakes at pre-1850 extent; impassable high hexes and passes; 10-mile grid; Vancouver Island south of 49 N; hand passability list | Do the Sierra, the Cascades, the Central Valley and the deserts read right? (Yes; hex size 10 miles, tilt and zoom approved) |
+| 2 | Rework first: Vancouver Island forest by hand (Eric, Dec 21). Then detailed terrain for the battlefield areas: Bakersfield, the San Fernando Valley, Shasta and Redding (moved up by Eric) | Does each read as a place to fight? |
 | 3 | Rivers, navigability, Eric's five overrides applied | Are the river roads where he wants them? |
 | 4 | Resources: soils and grain, ores, timber, cattle, wine | Who owns what; does each faction's strength and weakness show? |
 | 5 | Coast, harbors, movement costs by sea, river and land; land cost from slope, climb, forest density and water scarcity | Crossing the map in about 5 to 8 turns; do the costs match routes he knows? |
@@ -152,7 +154,7 @@ Desktop first, phone supported. The earlier "phone first" rule was an agent's in
 
 Python scripts turn USGS (United States Geological Survey) elevation, rivers, soils, ores, harbors and ORBIS (Stanford's model of Roman travel costs) sea/river/land transport costs (about 1 : 5 : 52) into compact hex files stored in R2. Runs at build time, never at game time.
 
-- **Scope:** the five states only (California, Oregon, Washington, Nevada, Idaho).
+- **Scope:** the five states (California, Oregon, Washington, Nevada, Idaho) plus Vancouver Island and the Gulf Islands south of the 49th parallel (Eric, Dec 21).
 - **Playtest surveys reach GitHub (moved from Phase 1, Eric, Dec 12):** finish the Worker setup from #51 so after-battle surveys open `playtest` issues. Until then, Eric gives feedback in PR comments or the Lead session.
 - **Battlefield areas first (Eric, Dec 10).** Detailed terrain loads first for the likely set-piece battlefields. Eric's starting candidates: Bakersfield, the San Fernando Valley, and Shasta and Redding.
 - **Battle terrain tags.** Each hex records which one or few of a fixed set of average battle maps it uses (see Phase 4).
