@@ -88,6 +88,10 @@ export interface HexTerrain {
   slopeMean: number;
   /** Share of the hex area in each class; only nonzero entries. */
   terrain: Partial<Record<TerrainClass, number>>;
+  /** Spiral 1b: armies on foot cannot enter (a high hex that no pass route crosses). Rule in `HexTerrainMeta.impassable`. */
+  impassable?: boolean;
+  /** Spiral 1b: names of passes (pipeline/passes.yaml) whose route crosses this hex. Present only when not empty. */
+  passes?: string[];
 }
 
 /** Terrain file header. Extra keys may appear; readers ignore what they do not know. */
@@ -107,7 +111,32 @@ export interface HexTerrainMeta {
   units: string;
   /** Land slivers too small for any cell: recorded as all plains at 0 m. */
   hexesWithoutCells: number;
+  /** Spiral 1b: how impassable hexes were chosen and which ranges they wall off. */
+  impassable?: HexImpassableReport;
+  /** Spiral 1b: where the lake share comes from ('lakes.json' or 'NLCD open water'). */
+  lakes?: string;
   [extra: string]: unknown;
+}
+
+/** One mountain range in the impassable report. */
+export interface RangeWallResult {
+  /** No passable chain joins the two sides once every pass route is closed. */
+  sealedExceptPasses: boolean;
+  /** The sides are joined with the pass routes open. */
+  openWithPasses: boolean;
+  /** Passes that open a sealed range on their own. */
+  opensAlone: string[];
+  /** When not sealed: the highest hex on the easiest crossing that avoids every pass route. */
+  crossingAt?: { id: string; lat: number; lon: number; elevMean: number };
+}
+
+export interface HexImpassableReport {
+  rule: string;
+  impassable: number;
+  impassableFiveStateMajority: number;
+  highBeforePasses: number;
+  openedByPasses: number;
+  ranges: Record<string, RangeWallResult>;
 }
 
 export interface HexTerrainFile {
@@ -132,4 +161,56 @@ export interface HeightmapMeta {
   elevMinM: number;
   elevMaxM: number;
   [extra: string]: unknown;
+}
+
+// ---- Spiral 1b: lakes (format rome-lakes/1), Dec 20 ----
+
+export type LakeKind = 'modern' | 'historic';
+export type LakeClass = 'lake' | 'alkaline' | 'reservoir';
+/** Rings of [x, y] in whole projected metres (x east, y north), outer ring first and counter-clockwise, then holes; every ring closed. */
+export type LakePolygon = [number, number][][];
+
+/** One lake of `data/hex/lakes.json`. Historic lakes are drained lakes restored to their pre-1850 extent (ROADMAP override 6). */
+export interface LakeRecord {
+  id: string;
+  /** Left out for unnamed lakes. */
+  name?: string;
+  kind: LakeKind;
+  class: LakeClass;
+  areaKm2: number;
+  /** Citation for the shoreline. */
+  source: string;
+  polygons: LakePolygon[];
+  /** Historic lakes only: */
+  sourceKey?: string;
+  /** Drawn at a published level, or at the level that matches a published area. */
+  method?: 'level' | 'area';
+  /** Contour level in metres above the geoid. */
+  levelM?: number;
+  /** One sentence: how the shoreline was drawn. */
+  how?: string;
+  /** When and how people drained it, for an in-game note. */
+  drained?: string;
+  /** Id in pipeline/overrides.yaml. */
+  override?: string;
+  targetKm2?: number;
+  checkKm2?: number;
+  /** Contour area at other levels, keyed by level in metres. */
+  areaAtLevelKm2?: Record<string, number>;
+}
+
+export interface LakesMeta {
+  format: 'rome-lakes/1';
+  /** Same PROJ string as the grid files. */
+  projection: string;
+  sizeFloorKm2: number;
+  simplifyM: number;
+  sources: string[];
+  [extra: string]: unknown;
+}
+
+/** Header plus lakes sorted by kind, then id. */
+export interface LakesFile {
+  meta: LakesMeta;
+  lakes: LakeRecord[];
 }
