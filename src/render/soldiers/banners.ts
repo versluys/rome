@@ -14,6 +14,13 @@ import { bannerHolder, type UnitView } from '../sim-view';
 import { SIDE } from '../hud/faction-colors';
 
 export interface Banner { readonly u: UnitView; readonly root: TransformNode; readonly flag: Mesh; readonly tex: DynamicTexture; readonly mat: StandardMaterial; key: string }
+/**
+ * Banner size in metres before the camera-distance scale (#72): pole height, flag width and height,
+ * and the height of the flag's centre. The flag is also the tap and click target, so it grows with it.
+ */
+const POLE_H = 8.4, FLAG_W = 4.5, FLAG_H = 3.23, FLAG_Y = 8.6;
+/** Flag texture: drawn on a 128 x 92 grid, at this many pixels per grid unit. */
+const TEX_W = 128, TEX_H = 92, TEX_K = 2;
 /** What a pickable flag carries. */
 export interface BannerMetadata { readonly unit: UnitView }
 
@@ -49,11 +56,11 @@ export class Banners {
   private make(u: UnitView): Banner {
     const scene = this.scene;
     const root = new TransformNode('b' + u.id, scene);
-    const pole = CreateCylinder('', { height: 5, diameter: 0.12, tessellation: 6 }, scene);
-    pole.parent = root; pole.position.y = 2.5; pole.material = this.poleMat; pole.isPickable = false;
-    const flag = CreatePlane('', { width: 2.8, height: 2 }, scene);
-    flag.parent = root; flag.position.y = 5.6; flag.billboardMode = Mesh.BILLBOARDMODE_ALL;
-    const tex = new DynamicTexture('', { width: 128, height: 92 }, scene, false); tex.hasAlpha = true;
+    const pole = CreateCylinder('', { height: POLE_H, diameter: 0.18, tessellation: 6 }, scene);
+    pole.parent = root; pole.position.y = POLE_H / 2; pole.material = this.poleMat; pole.isPickable = false;
+    const flag = CreatePlane('', { width: FLAG_W, height: FLAG_H }, scene);
+    flag.parent = root; flag.position.y = FLAG_Y; flag.billboardMode = Mesh.BILLBOARDMODE_ALL;
+    const tex = new DynamicTexture('', { width: TEX_W * TEX_K, height: TEX_H * TEX_K }, scene, false); tex.hasAlpha = true;
     const mat = new StandardMaterial('', scene);
     mat.diffuseTexture = tex; mat.emissiveColor = Color3.White(); mat.disableLighting = true; mat.backFaceCulling = false; mat.useAlphaFromDiffuseTexture = true; mat.fogEnabled = false;
     const md: BannerMetadata = { unit: u };
@@ -70,7 +77,7 @@ export class Banners {
     const u = b.u, isSel = this.isSelected(u), rank = u.T.cls === 'cap' ? bannerHolder(u)?.rank ?? 'none' : '';
     const key = u.state + (isSel ? 's' : '') + rank;
     if (key === b.key) return; b.key = key;
-    const ctx = b.tex.getContext() as Ctx; ctx.clearRect(0, 0, 128, 92);
+    const ctx = b.tex.getContext() as Ctx; ctx.setTransform(TEX_K, 0, 0, TEX_K, 0, 0); ctx.clearRect(0, 0, TEX_W, TEX_H);
     const routing = u.state === 'routing', pal = SIDE[u.side].palette.banner;
     // Routing cloth is the same pale linen with dark ink for every side, as in Art's drawBanner().
     const cloth = () => { ctx.beginPath(); ctx.moveTo(4, 4); ctx.lineTo(124, 4); ctx.lineTo(124, 70); ctx.lineTo(64, 88); ctx.lineTo(4, 70); ctx.closePath(); };
