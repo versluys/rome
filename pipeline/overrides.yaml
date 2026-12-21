@@ -194,3 +194,79 @@ overrides:
     drained: the railway embankment headgates were closed in 1917
     confirmed: false
     sources: []
+
+  # Issue #171 (Eric, Dec 20): five Great Basin lakes at their size before the diversions.
+  - id: mono-lake-full
+    decided: Eric, Dec 20 (issue #171, answering #169)
+    kind: water_body_restored
+    change: >-
+      Mono Lake, east of Yosemite, stays at its 1941 level, before Los Angeles began diverting its streams.
+    features:
+      - {name: Mono Lake, role: restored_water, lat: 38.0, lon: -119.03}
+    stays_real: []
+    note: >-
+      In our world, Mono Lake fell after 1941, when Los Angeles began diverting the streams that feed it.
+    historic_extent_source: swrcb_2007_mono in pipeline/sources.yaml (lakes_historic); method in pipeline/lakes.yaml
+    drained: Los Angeles diverted the streams that feed it from 1941
+    confirmed: false
+    sources: []
+
+  - id: walker-lake-full
+    decided: Eric, Dec 20 (issue #171, answering #169)
+    kind: water_body_restored
+    change: >-
+      Walker Lake in western Nevada stays at its 1882 level.
+    features:
+      - {name: Walker Lake, role: restored_water, lat: 38.7, lon: -118.72}
+    stays_real: []
+    note: >-
+      In our world, Walker Lake has fallen about 150 ft since 1882, partly because the Walker River is diverted for irrigation.
+    historic_extent_source: lopes_smith_2007_walker in pipeline/sources.yaml (lakes_historic); method in pipeline/lakes.yaml
+    drained: irrigation diversions of the Walker River
+    confirmed: false
+    sources: []
+
+  - id: pyramid-lake-full
+    decided: Eric, Dec 20 (issue #171, answering #169)
+    kind: water_body_restored
+    change: >-
+      Pyramid Lake, at the end of the Truckee River, stays at its 1882 level.
+    features:
+      - {name: Pyramid Lake, role: restored_water, lat: 40.0, lon: -119.55}
+    stays_real: []
+    note: >-
+      In our world, Derby Dam (1905) diverted the Truckee River and Pyramid Lake fell about 24 m by 1967.
+    historic_extent_source: adams_rhodes_2019_pyramid in pipeline/sources.yaml (lakes_historic); method in pipeline/lakes.yaml
+    drained: Derby Dam diverted the Truckee River from 1905 (nps_derby_dam)
+    confirmed: false
+    sources: []
+
+  - id: winnemucca-lake-full
+    decided: Eric, Dec 20 (issue #171, answering #169)
+    kind: water_body_restored
+    change: >-
+      Winnemucca Lake, east of Pyramid Lake, stays full at its 1882 level. It was dry in the 1840s, so this is its size before the diversions, not before 1850.
+    features:
+      - {name: Winnemucca Lake (dry bed), role: restored_water, lat: 40.2, lon: -119.25}
+    stays_real: []
+    note: >-
+      In our world, Winnemucca Lake was fed only by overflow from Pyramid Lake and dried up completely by the mid-1930s after Derby Dam.
+    historic_extent_source: adams_rhodes_2019_pyramid in pipeline/sources.yaml (lakes_historic); method in pipeline/lakes.yaml
+    drained: dried up by the mid-1930s after Derby Dam lowered Pyramid Lake
+    confirmed: false
+    sources: []
+
+  - id: carson-sink-full
+    decided: Eric, Dec 20 (issue #171, answering #169)
+    kind: water_body_restored
+    change: >-
+      Carson Sink, where the Carson River ends, holds its average wet-season flood before the Newlands Project, not a flood-year extent.
+    features:
+      - {name: Carson Sink, role: restored_water, lat: 39.82, lon: -118.35}
+    stays_real: []
+    note: >-
+      In our world, the Newlands Project (from 1905) takes most of the Carson River's water, and the sink is a dry salt flat in most years.
+    historic_extent_source: usgs_1993_carson in pipeline/sources.yaml (lakes_historic); method in pipeline/lakes.yaml
+    drained: the Newlands Project took most of the Carson River's water from 1905
+    confirmed: false
+    sources: []

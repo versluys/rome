@@ -181,6 +181,8 @@ def historic_masks(a: dict, cfg: dict) -> list[dict]:
     prep = {}
     for s in specs:
         inside = box_mask(g, s["box"]) & a["land"]
+        for ex in s.get("exclude", []):  # boxes cut out of the basin box (to keep two lakes apart)
+            inside &= ~box_mask(g, ex)
         seed = snap_seed(g, elev, inside, *s["seed"], cfg["seed_snap_m"])
         rows, cols = np.nonzero(inside)
         sl = (slice(int(rows.min()), int(rows.max()) + 1), slice(int(cols.min()), int(cols.max()) + 1))
@@ -269,7 +271,7 @@ def lake_records(modern: list[dict], historic: list[dict], g, cfg: dict, cites: 
                + ("a published lake level" if s["method"] == "level"
                   else f"the level whose area reaches the published {s['target_km2']:g} square km"))
         recs.append({
-            "id": s["id"], "name": s["name"], "kind": "historic", "class": "lake",
+            "id": s["id"], "name": s["name"], "kind": "historic", "class": s.get("class", "lake"),
             "areaKm2": round(geom.area / 1e6, 1), "levelM": h["levelM"],
             "method": s["method"], "how": how, "drained": s.get("drained"),
             "source": cites[src_key].split(". Copy read at")[0].strip(),

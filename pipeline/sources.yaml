@@ -143,6 +143,39 @@ layers:
         William G. Robbins, "Lower Klamath Lake", The Oregon Encyclopedia (Oregon Historical
         Society): about 94,000 acres of marshland; dewatering proceeded after the railway embankment
         headgates were closed in 1917. https://oregonencyclopedia.org/articles/lower_klamath_lake/
+      swrcb_2007_mono: >-
+        California State Water Resources Control Board, "Mono Lake Background", State Water Board
+        member field tour, 26 April 2007 (data credited to the Mono Lake Committee). Level 6,417 ft
+        "in 1941 before diversions", surface area 55,180 acres (86.2 square miles), salinity 51.3 g/l.
+        Copy read at
+        https://www.waterboards.ca.gov/waterrights/water_issues/programs/mono_lake/docs/backgroundinfo.pdf
+      lopes_smith_2007_walker: >-
+        Lopes, T.J. and Smith, J.L. (2007), "Bathymetry of Walker Lake, West-Central Nevada", U.S.
+        Geological Survey Scientific Investigations Report 2007-5012. The 1882 lake-surface altitude
+        is estimated at 4,080 to 4,086 ft, probably 4,082 ft; the lake has fallen about 150 ft since
+        1882, partly from streamflow diversion for irrigation. Copy read at
+        https://pubs.usgs.gov/sir/2007/5012/section5.html
+      adams_rhodes_2019_pyramid: >-
+        Adams, K.D. and Rhodes, E.J. (2019), "Late Pleistocene to present lake-level fluctuations at
+        Pyramid and Winnemucca lakes, Nevada, USA", Quaternary Research 92(1), 146-164,
+        doi:10.1017/qua.2018.134. In 1882 Pyramid Lake was at about 1178 m and Winnemucca Lake at
+        about 1175 m (NAVD88); the Mud Lake Slough sill between them is about 1178.5 m and the two
+        were never at the same level in the late 1800s; Winnemucca Lake was dry in the 1840s and
+        evaporated completely by the mid-1930s after Derby Dam's diversions lowered Pyramid Lake,
+        which fell to about 1154 m in 1967. Copy read at
+        https://eprints.whiterose.ac.uk/145784/8/Adams___Rhodes_Pyramid-Winnemucca_Chronology_Accepted_version_GOA.pdf
+      usgs_1993_carson: >-
+        Kerley, L.L., Ekechukwu, G.A. and Hallock, R.J., "Estimated historical conditions of the
+        lower Carson River wetlands", in Hallock, R.J. and Hallock, L.L. (eds.), U.S. Geological
+        Survey Water-Resources Investigations Report 92-4024B (1993). Before development the Carson
+        River "seasonally flooded an average of 105,000 surface acres of wetlands on Carson Sink",
+        varying from 0 to 190,000 acres; the 212,000-acre flood of 1984-85 was anomalous. The report
+        notes the average is an estimate and not a usual or normal year. Copy read at
+        https://pubs.usgs.gov/wri/1992/4024b/report.pdf
+      nps_derby_dam: >-
+        U.S. National Park Service, "Nevada: Derby Diversion Dam" (article): completed in May 1905;
+        water diverted from the Truckee River lowered the level of Pyramid Lake.
+        https://www.nps.gov/articles/nevada-derby-diversion-dam.htm
     researched_not_downloaded: false
 
   passes:
