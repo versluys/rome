@@ -53,6 +53,12 @@ export interface UnitType {
   readonly atk: number; readonly dsk: number; readonly arm: number; readonly shd: number; readonly chg: number;
   /** Base morale. */
   readonly mor: number;
+  /**
+   * Discipline, 0 to 1 (#70): how long the unit keeps its ranks under pressure and how fast
+   * survivors close up after losses. 1 is a drilled veteran, 0 is a mob. Separate from morale,
+   * which decides when the unit runs. Missing means the Sim's middle default.
+   */
+  readonly disc?: number;
   /** Battle value per man, used for army strength and morale ratios. */
   readonly val: number;
   /** Body radius and melee strike distance, metres. */
