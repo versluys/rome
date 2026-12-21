@@ -1,7 +1,7 @@
 // Loads the map's data: the three committed hex grids (data/hex/, written by the pipeline) and the
 // boundary files the pipeline used. Everything is fetched as a static asset, so none of it is in the
 // battle's bundle and a grid is only downloaded when its size is picked.
-import type { HeightmapMeta, HexGridFile, HexTerrainFile } from '../../shared/hexmap';
+import type { HeightmapMeta, HexGridFile, HexTerrainFile, LakesFile } from '../../shared/hexmap';
 import { decodeGreyPng } from './png16';
 import { Heightfield } from './heightfield';
 import type { Topology } from './topo';
@@ -13,6 +13,7 @@ import terrain15Url from '../../../data/hex/terrain-15mi.json?url';
 import terrain20Url from '../../../data/hex/terrain-20mi.json?url';
 import terrain30Url from '../../../data/hex/terrain-30mi.json?url';
 import terrain40Url from '../../../data/hex/terrain-40mi.json?url';
+import lakesUrl from '../../../data/hex/lakes.json?url';
 import heightmapMetaUrl from '../../../data/hex/heightmap.json?url';
 import heightmapPngUrl from '../../../data/hex/heightmap.png?url';
 import statesUrl from 'us-atlas/states-10m.json?url';
@@ -68,6 +69,13 @@ export async function loadHeightfield(exaggeration: number): Promise<Heightfield
   ]);
   if (meta.format !== 'rome-heightmap/1') throw new Error(`map: heightmap.json has format ${String(meta.format)}`);
   return new Heightfield(meta, await decodeGreyPng(png), exaggeration);
+}
+
+/** Lake shorelines (spiral 1b): modern lakes and drained lakes restored to their pre-1850 extent. */
+export async function loadLakes(): Promise<LakesFile> {
+  const f = await getJson<LakesFile>(lakesUrl);
+  if (f.meta?.format !== 'rome-lakes/1') throw new Error(`map: lakes.json has format ${String(f.meta?.format)}`);
+  return f;
 }
 
 export interface Boundaries {

@@ -1,6 +1,6 @@
 // The map's page furniture: the size toggle, the counts panel, the hex info card and a controls
 // hint. It reuses index.html's .panel and button styles and hides the battle's DOM while open.
-import type { HexCounts, HexRecord, HexTerrain, StateCode, TerrainClass } from '../../shared/hexmap';
+import type { HexCounts, HexRecord, HexTerrain, LakeRecord, StateCode, TerrainClass } from '../../shared/hexmap';
 import { TERRAIN_COLORS, TERRAIN_LABELS } from './layers/relief';
 import type { HexSize } from './data';
 
@@ -17,7 +17,12 @@ body.mapview{background:#1d2a33}
 #mapRoot .mcounts h2,#mapRoot .minfo h2{font:600 15px/1.1 "Cinzel",serif;color:var(--bronze2);margin:0 0 4px}
 #mapRoot table{font-size:13px;margin:0}
 #mapRoot td{padding:2px 4px}
-#mapRoot .minfo{position:absolute;left:max(8px,env(safe-area-inset-left));bottom:max(8px,env(safe-area-inset-bottom));padding:8px 10px;width:250px}
+#mapRoot .minfo{position:absolute;left:max(8px,env(safe-area-inset-left));bottom:max(8px,env(safe-area-inset-bottom));padding:8px 10px;width:250px;max-height:calc(100% - 90px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+#mapRoot .minfo .wall td:last-child{color:#ffb08a;font-weight:600}
+#mapRoot .minfo .pass td:last-child{color:#ffd76e;font-weight:600}
+#mapRoot .minfo .note{font-size:12px;line-height:1.3;margin:2px 0 0;color:var(--ink,#e8dcc0)}
+#mapRoot .minfo .src{font-size:11px;line-height:1.3;color:var(--mute);margin:3px 0 0}
+#mapRoot .minfo .src.clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 #mapRoot .minfo .sub{color:var(--mute);font-size:13px;margin:0 0 4px}
 #mapRoot .minfo.empty table{display:none}
 #mapRoot .mhint{position:absolute;right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));padding:6px 10px;font-size:13px;color:var(--mute);max-width:260px}
@@ -33,7 +38,7 @@ body.mapview{background:#1d2a33}
   #mapRoot .mcbtn{display:inline-block}
   #mapRoot .mcounts{top:auto;bottom:max(8px,env(safe-area-inset-bottom));width:240px;padding:6px 8px}
   #mapRoot .mcounts.closed{display:none}
-  #mapRoot .minfo{width:215px;padding:6px 8px}
+  #mapRoot .minfo{width:225px;padding:6px 8px;max-height:calc(100% - 64px)}
   #mapRoot td{padding:1px 4px}
   #mapRoot table{font-size:12px}
   #mapRoot .mhint{display:none}
@@ -52,13 +57,29 @@ const m = (n: number) => `${num(n)} m`;
 function terrainRows(t: HexTerrain): string[] {
   const classes = (Object.entries(t.terrain) as [TerrainClass, number][]).filter(([, f]) => f >= 0.005).sort((a, b) => b[1] - a[1]);
   if (!classes.length && !t.elevMax) return [];
+  const move = t.impassable ? ['<tr class="wall"><td>Movement</td><td>Impassable on foot</td></tr>']
+    : t.passes?.length ? [`<tr class="pass"><td>${t.passes.length > 1 ? 'Passes' : 'Pass'}</td><td>${esc(t.passes.join(', '))}</td></tr>`] : [];
   return [
     '<tr class="sep"><td colspan="2">Terrain</td></tr>',
+    ...move,
     row('Elevation', `${m(t.elevMean)} mean`),
     row('Low to high', `${num(t.elevMin)} to ${m(t.elevMax)}`),
     row('Ruggedness', `sd ${m(t.elevSd)}, ${t.slopeMean.toFixed(1)}°`),
     ...classes.map(([c, f]) => `<tr><td><span class="sw" style="background:${TERRAIN_COLORS[c]}"></span>${esc(TERRAIN_LABELS[c] ?? c)}</td><td>${pct(f)}</td></tr>`),
   ];
+}
+
+const LAKE_KIND: Record<LakeRecord['class'], string> = { lake: 'Lake', alkaline: 'Alkaline lake', reservoir: 'Reservoir (modern)' };
+
+/** The lake under the pointer: name and kind; for a restored lake also how and when it was drained, and its source. */
+function lakeBlock(l: LakeRecord, pinned: boolean): string {
+  const rows = [row('Kind', l.kind === 'historic' ? 'Restored lake' : LAKE_KIND[l.class] ?? l.class), row('Area', `${num(Math.round(l.areaKm2))} km² (${num(Math.round(l.areaKm2 / 2.59))} sq mi)`)];
+  if (l.levelM !== undefined) rows.push(row('Level', `${num(Math.round(l.levelM))} m (${num(Math.round(l.levelM * 3.28084))} ft)`));
+  const notes = l.kind === 'historic'
+    ? `<p class="note">Restored to its pre-1850 extent.${l.drained ? ` Drained: ${esc(l.drained)}.` : ''}</p>`
+    : '';
+  return `<table><tr class="sep"><td colspan="2">${esc(l.name ?? 'Unnamed lake')}</td></tr>${rows.join('')}</table>${notes}`
+    + `<p class="src${pinned ? '' : ' clamp'}">Source: ${esc(l.source)}</p>`;
 }
 
 export class MapUi {
@@ -70,6 +91,7 @@ export class MapUi {
   private readonly loading: HTMLDivElement;
   onSize: (s: HexSize) => void = () => {};
   onLabels: (on: boolean) => void = () => {};
+  onWalls: (on: boolean) => void = () => {};
 
   constructor(touch: boolean) {
     const style = document.createElement('style');
@@ -84,7 +106,7 @@ export class MapUi {
       <canvas id="mapCanvas" aria-label="Campaign map" tabindex="0"></canvas>
       <div class="mbar panel"><h1>Campaign map</h1><span class="lbl">Hex</span>
         <button data-size="15">15 mi</button><button data-size="20">20 mi</button><button data-size="30">30 mi</button><button data-size="40">40 mi</button>
-        <button class="mlbtn on" aria-label="Show range and pass labels">Labels</button><button class="mcbtn" aria-label="Show counts">Counts</button><a href="./">Battle</a></div>
+        <button class="mlbtn on" aria-label="Show range and pass labels">Labels</button><button class="mwbtn on" aria-label="Show impassable hexes and passes">Walls</button><button class="mcbtn" aria-label="Show counts">Counts</button><a href="./">Battle</a></div>
       <div class="mcounts panel closed"></div>
       <div class="minfo panel empty"></div>
       <div class="mhint panel">${touch ? 'One finger pans. Pinch zooms. Tap a hex.' : 'Drag or WASD to pan. Wheel or +/- to zoom. Hover a hex, click to pin it.'}</div>
@@ -101,6 +123,8 @@ export class MapUi {
     }
     const lb = this.root.querySelector<HTMLButtonElement>('.mlbtn')!;
     lb.addEventListener('click', () => this.onLabels(lb.classList.toggle('on')));
+    const wb = this.root.querySelector<HTMLButtonElement>('.mwbtn')!;
+    wb.addEventListener('click', () => this.onWalls(wb.classList.toggle('on')));
     const cb = this.root.querySelector<HTMLButtonElement>('.mcbtn')!;
     cb.addEventListener('click', () => {
       const closed = this.counts.classList.toggle('closed');
@@ -135,7 +159,7 @@ export class MapUi {
   }
 
   /** Hex details; `pinned` says whether it was clicked or tapped (true) or is only hovered. */
-  showHex(h: HexRecord | undefined, pinned: boolean, t?: HexTerrain): void {
+  showHex(h: HexRecord | undefined, pinned: boolean, t?: HexTerrain, lake?: LakeRecord): void {
     if (!h) {
       this.info.classList.add('empty');
       this.info.innerHTML = `<h2>Hex</h2><p class="sub">${matchMedia('(hover: hover)').matches ? 'Hover or click a hex' : 'Tap a hex'}</p>`;
@@ -151,6 +175,6 @@ export class MapUi {
         ...(h.ocean > 0.0005 ? [row('Land', pct(h.land)), row('Ocean', pct(h.ocean))] : []),
         row('Coast', h.coast ? 'yes' : 'no'),
         ...(t ? terrainRows(t) : []),
-      ].join('')}</table>`;
+      ].join('')}</table>${lake ? lakeBlock(lake, pinned) : ''}`;
   }
 }
