@@ -17,6 +17,11 @@ for (const miles of HEX_SIZES_MILES) {
       expect(typeof h.coast).toBe('boolean');
       expect(Math.abs(h.land + h.ocean - 1)).toBeLessThan(0.001);
       for (const s of Object.keys(h.states)) expect(['CA', 'OR', 'WA', 'NV', 'ID']).toContain(s);
+      if (h.regions !== undefined) {
+        let sum = 0;
+        for (const [k, v] of Object.entries(h.regions)) { expect(['VI']).toContain(k); expect(v).toBeGreaterThan(0); sum += v ?? 0; }
+        expect(sum).toBeLessThanOrEqual(h.other + 0.001); // region land is part of other
+      }
     }
     expect(ids.size).toBe(f.hexes.length);
   });
@@ -36,6 +41,7 @@ for (const miles of HEX_SIZES_MILES) {
     t.hexes.forEach((h, i) => {
       for (const k of ['elevMean', 'elevMin', 'elevMax', 'elevSd', 'slopeMean'] as const) expect(typeof h[k]).toBe('number');
       expect(h.elevMin).toBeLessThanOrEqual(h.elevMax);
+      if (h.override !== undefined) { expect(typeof h.override).toBe('string'); expect(typeof h.impassable).toBe('boolean'); }
       let sum = 0;
       for (const [c, v] of Object.entries(h.terrain)) { expect(CLASSES).toContain(c); sum += v ?? 0; }
       expect(Math.abs(sum - (g.hexes[i]?.land ?? -1))).toBeLessThan(0.02);
@@ -51,6 +57,8 @@ it('data/hex/heightmap.json follows rome-heightmap/1', () => {
   expect(m.width * m.cellM).toBeCloseTo(m.boundsM[2] - m.boundsM[0], 0);
   expect(m.height * m.cellM).toBeCloseTo(m.boundsM[3] - m.boundsM[1], 0);
   const g = JSON.parse(readFileSync('data/hex/grid-15mi.json', 'utf8')) as Grid;
+  // #179: Vancouver Island south of 49 N is in every grid as region VI.
+  expect(g.hexes.some(h => (h.regions?.VI ?? 0) > 0.5)).toBe(true);
   expect(m.projection).toBe(g.meta.projection);
 });
 
