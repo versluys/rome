@@ -109,6 +109,23 @@ export function capPullOut(meleeT: number, foeMounted: boolean, foeHolding: bool
   if (meleeT < CAP_MELEE_MAX || !foeHolding || foeMissile) return false;
   return !foeMounted || myWeight < foeWeight * 0.8;
 }
+/**
+ * Skirmishers in skirmish mode throw one volley, then withdraw to reset (#106), like Roman velites
+ * (light javelin men who threw and fell back through their own line). The volley ends when every man
+ * has thrown, or VOLLEY_MAX seconds after the first javelin, so men out of range do not hold it up.
+ * They then run behind the nearest friendly infantry within VOLLEY_LINE_R metres, or VOLLEY_BACK
+ * metres straight back when there is none, and come forward again to throw the next one.
+ */
+export const VOLLEY_MAX = 4;
+export const VOLLEY_LINE_R = 110;
+export const VOLLEY_BACK = 45;
+/**
+ * Enemy melee troops this close (metres, nearest man) send skirmishers back: SKIRM_EVADE once the
+ * volley has begun, or for riders at any time; SKIRM_STAND for foot when no javelin of this volley has
+ * been thrown yet, so skirmishers chased by foot can turn, throw and run again.
+ */
+export const SKIRM_EVADE = 38;
+export const SKIRM_STAND = 24;
 /** Seconds a line cavalry rider keeps his charge after his unit closes to 12 m (#87); foot keep 2.5. */
 export const CAV_CHARGE_WINDOW = 4;
 export function cavBogPenalty(meleeT: number): [number, number] {
@@ -490,14 +507,14 @@ export const SIM = (() => {
       recent: 0, recentK: 0, fire: 0, flank: 0, rallyBonus: 0, capShock: 0, inspired: false, routT: 0, rallies: 0,
       engaged: false, noFightT: 0, fightN: 0, contactN: 0, pFightN: 0, pContactN: 0, fN: 0, fL: 0, fR: 0, pfN: 0, pfL: 0, pfR: 0, ptx: 0, ptz: 0, tgx: 0, tgz: 0, idleT: 0, lastContact: -99, charged: false,
       pursueT: 0, moving: false, soldiers: [], homeX: d.x, homeZ: d.z, formN: T.men, dirty: false, lag: 0, lagSum: 0, lagN: 0,
-      skT: rnd() * 0.4, fireTarget: null, lineSet: false, meleeT: 0, flankSide: 0, cavWait: 0,
-      coh: cohesionCap(discipline(T)), closeT: 0, shake: 0, give: 0, surgeA: 0, surged: false, waverT: 0, waverRun: 0, waverMin: 0 };
+      skT: rnd() * 0.4, fireTarget: null, fireTarget0: null, lineSet: false, meleeT: 0, flankSide: 0, cavWait: 0,
+      coh: cohesionCap(discipline(T)), closeT: 0, shake: 0, volN: 1, volT: 0, volPost: null, give: 0, surgeA: 0, surged: false, waverT: 0, waverRun: 0, waverMin: 0 };
     u.F = formMods(u);
     for (let i = 0; i < T.men; i++) {
       const s = { u, side, alive: true, fled: false, state: 'form', x: 0, z: 0, vx: 0, vz: 0, a, file: -1, rank: i,
         target: null, cd: rnd(), chk: rnd() * 0.3, chg: 0, chasing: false, wrap: false, mcd: rnd() * 2.5,
         ammo: T.mis ? T.mis.ammo : 0, lunge: 0, phase: rnd() * 6.28, fleeX: 0, dieT: 0, dieDir: 1,
-        hp: 1, isCap: false, officer: '', rad: T.rad, down: 0, surge: 0, surge0: 0, sdx: 0, sdz: 0, kd: 0, surgeId: 0, kdBy: 0,
+        hp: 1, isCap: false, officer: '', rad: T.rad, down: 0, surge: 0, surge0: 0, sdx: 0, sdz: 0, kd: 0, surgeId: 0, kdBy: 0, volN: 0,
         strayX: sin(i * 12.9898 + 1), strayZ: sin(i * 78.233 + 2) }; // which way he strays when the ranks loosen (#70)
       u.soldiers.push(s); S.soldiers.push(s);
     }
@@ -584,7 +601,7 @@ export const SIM = (() => {
   }
 
   // ---------- orders ----------
-  function halt(u) { u.order = { kind: 'hold' }; u.cx = u.mx; u.cz = u.mz; u.running = u.runToggle && u.F.run; u.pursueT = 0; u.moving = false; u.charged = false; }
+  function halt(u) { u.order = { kind: 'hold' }; u.cx = u.mx; u.cz = u.mz; u.running = u.runToggle && u.F.run; u.pursueT = 0; u.moving = false; u.charged = false; u.volPost = null; }
   function disengage(u) { for (const s of u.soldiers) if (s.alive && s.state === 'fight') { s.state = 'form'; s.target = null; s.chasing = false; } u.engaged = false; }
   function moveTo(u, x, z, fa, run, extra) {
     if (!ready(u)) return;
@@ -593,6 +610,7 @@ export const SIM = (() => {
     u.surgeA = 0; for (const s of u.soldiers) s.surge = 0; // a new order ends a charge surge (#87)
     u.order = Object.assign({ kind: 'move', x: clampXY(x), z: clampXY(z), fa, disengage: dis }, extra || {});
     u.cx = u.mx; u.cz = u.mz; u.pursueT = 0; u.charged = false;
+    if (!u.order.volley) { u.volPost = null; if (u.volT > 0) nextVolley(u); } // any other order ends the volley cycle (#106)
     u.running = (!!run || u.runToggle) && u.F.run;
     if (fa !== undefined) u.ta = fa;
   }
@@ -607,7 +625,7 @@ export const SIM = (() => {
   }
   function orderAttack(us, target) {
     if (!target || !active(target)) return;
-    for (const u of us) { if (!ready(u) || u.side === target.side) continue; u.order = { kind: 'attack', target }; u.pursueT = 0; u.charged = false; }
+    for (const u of us) { if (!ready(u) || u.side === target.side) continue; u.order = { kind: 'attack', target }; u.volPost = null; u.pursueT = 0; u.charged = false; }
   }
   function orderHalt(us) { for (const u of us) if (ready(u)) halt(u); }
   function setRun(us, v) { for (const u of us) { u.runToggle = v; if (u.order.kind !== 'attack') u.running = v && u.F.run; } }
@@ -706,7 +724,7 @@ export const SIM = (() => {
   }
 
   function evade(u, toFriends) {
-    let threat = null, td = u.T.cls === 'skirm' ? 38 : 42;
+    let threat = null, td = u.T.cls === 'skirm' ? SKIRM_EVADE : 42;
     for (const o of S.units) {
       if (o.side === u.side || !ready(o) || o.T.mis) continue;
       const ns = nearestOf(o, u.mx, u.mz); if (!ns) continue;
@@ -733,6 +751,76 @@ export const SIM = (() => {
     moveTo(u, u.mx + dx / d * 45, u.mz + dz / d * 45, undefined, true, { auto: true });
   }
 
+  // ---------- skirmisher volleys (#106) ----------
+  /** The next volley: every man may throw once more, not all at the same instant. */
+  function nextVolley(u) {
+    u.volN++; u.volT = 0;
+    for (const s of u.soldiers) if (s.alive) s.mcd = Math.max(s.mcd, 0) * 0.3 + rnd() * 1.2;
+  }
+  /** The nearest enemy unit of melee troops, by its nearest man to (x, z): [unit, metres]. */
+  function nearestMelee(u, x, z) {
+    let best = null, bd = 1e9;
+    for (const o of S.units) {
+      if (o.side === u.side || !ready(o) || o.T.mis) continue;
+      const ns = nearestOf(o, x, z); if (!ns) continue;
+      const d = hypot(ns.x - x, ns.z - z);
+      if (d < bd) { bd = d; best = o; }
+    }
+    return [best, bd];
+  }
+  /** Fall back from (tx, tz): behind the nearest friendly infantry on the way, or straight back. */
+  function withdraw(u, tx, tz) {
+    // where to come back to: the attack in hand, or the ground the unit was holding
+    if (!u.volPost) u.volPost = u.order.kind === 'attack' ? { target: u.order.target } : { x: u.mx, z: u.mz };
+    nextVolley(u);
+    const dx = u.mx - tx, dz = u.mz - tz, d = hypot(dx, dz) || 1, ax = dx / d, az = dz / d;
+    let fr = null, fd = VOLLEY_LINE_R;
+    for (const o of S.units) {
+      if (o.side !== u.side || !ready(o) || o.T.cls !== 'inf') continue;
+      // only a line that stands on our side of the enemy: never run through him to reach a friend
+      if ((o.mx - u.mx) * ax + (o.mz - u.mz) * az < 0) continue;
+      const q = udist(u, o); if (q < fd) { fd = q; fr = o; }
+    }
+    let x = u.mx + ax * VOLLEY_BACK, z = u.mz + az * VOLLEY_BACK;
+    if (fr) { const bx = fr.mx - tx, bz = fr.mz - tz, bd = hypot(bx, bz) || 1; x = fr.mx + bx / bd * 25; z = fr.mz + bz / bd * 25; }
+    if (hypot(clampXY(x) - u.mx, clampXY(z) - u.mz) < 8) return; // backed against the field edge: stand and throw
+    // the men turn and run; the line itself keeps its facing, because wheeling 46 m of line about takes too long
+    moveTo(u, x, z, u.a, true, { auto: true, volley: 'back' });
+  }
+  /** Every 0.4 s for skirmishers in skirmish mode with javelins left, out of melee. */
+  function skirmStep(u) {
+    const o = u.order;
+    if (o.kind === 'move' && o.volley === 'back') {
+      // already falling back: keep going, unless the enemy now stands where we are heading
+      const [e, d] = nearestMelee(u, o.x, o.z);
+      if (e && d < SKIRM_STAND && nearestMelee(u, u.mx, u.mz)[1] < SKIRM_EVADE) withdraw(u, e.mx, e.mz);
+      return;
+    }
+    const [threat, td] = nearestMelee(u, u.mx, u.mz);
+    if (threat && td < (u.volT > 0 || threat.T.mounted ? SKIRM_EVADE : SKIRM_STAND)) { withdraw(u, threat.mx, threat.mz); return; }
+    if (u.volT > 0) {
+      if (u.volT < VOLLEY_MAX && u.soldiers.some(s => s.alive && s.ammo > 0 && s.volN !== u.volN)) return;
+      const tg = u.fireTarget0 && active(u.fireTarget0) ? u.fireTarget0 : threat;
+      if (tg) withdraw(u, tg.mx, tg.mz); else nextVolley(u);
+      return;
+    }
+    // reset: come forward for the next volley, unless an enemy is already in range or the way is closed
+    if (o.kind !== 'hold' || !u.volPost || !u.fireAtWill && !u.volPost.target || autoTarget(u)) return;
+    const post = u.volPost, R = u.T.mis.range;
+    if (post.target) {
+      if (ready(post.target)) { u.order = { kind: 'attack', target: post.target }; u.pursueT = 0; } else u.volPost = null;
+      return;
+    }
+    let near = null, nd = R + 40, x = post.x, z = post.z;
+    for (const e of S.units) {
+      if (e.side === u.side || !ready(e) || e.engaged) continue;
+      const d = hypot(e.mx - post.x, e.mz - post.z); if (d < nd) { nd = d; near = e; }
+    }
+    if (near) { const k = R * 0.85 / (nd || 1); x = near.mx + (post.x - near.mx) * k; z = near.mz + (post.z - near.mz) * k; }
+    if (nearestMelee(u, x, z)[1] < SKIRM_EVADE + 5 || hypot(x - u.mx, z - u.mz) < 4) return;
+    moveTo(u, x, z, near ? atan2(near.mx - x, near.mz - z) : u.a, true, { auto: true, volley: 'forward' });
+  }
+
   function holdLine(u, dt, speed) {
     // Formed melee (issue #3): move the whole formation along its facing so the front rank stands
     // just inside weapon reach of the enemy men it is fighting to its front. Men fight from their
@@ -752,6 +840,7 @@ export const SIM = (() => {
   }
   function unitStep(u, dt) {
     const T = u.T;
+    if (u.fireTarget) u.fireTarget0 = u.fireTarget; // the last unit shot at: skirmishers fall back from it (#106)
     u.fireTarget = null;
     if (u.state !== 'ready') { if (u.state === 'routing') u.routT += dt; return; }
     if (u.pFightN > 0) { u.engaged = true; u.noFightT = 0; } else { u.noFightT += dt; if (u.noFightT > 1) { u.engaged = false; if (u.noFightT > 3) u.charged = false; } }
@@ -760,7 +849,8 @@ export const SIM = (() => {
     if (T.cls === 'cav' || T.cls === 'cap') u.meleeT = u.engaged ? u.meleeT + dt : Math.max(0, u.meleeT - 2 * dt);
 
     u.skT -= dt;
-    if (u.skT <= 0) { u.skT = 0.4; if (T.mis && u.skirmish && !u.engaged && unitAmmo(u) > 0) evade(u); }
+    if (u.skT <= 0) { u.skT = 0.4; if (T.mis && u.skirmish && !u.engaged && (u.volT > 0 || unitAmmo(u) > 0)) { if (T.cls === 'skirm') skirmStep(u); else evade(u); } }
+    if (u.volT > 0) u.volT += dt;
 
     const o = u.order;
     if (o.kind === 'move') {
@@ -1025,7 +1115,13 @@ export const SIM = (() => {
         faceA = (d > 1.2 && hypot(dvx, dvz) > 0.6) ? atan2(dvx, dvz) : u.a + s.strayX * 0.8 * disorder(u);
         if (u.fireTarget && s.ammo > 0) {
           s.mcd -= dt;
-          if (s.mcd <= 0 && d < 3) { shoot(s, u.fireTarget); s.mcd = T.mis.reload * (0.75 + rnd() * 0.5); faceA = s.a; }
+          // one javelin a man per volley in skirmish mode (#106)
+          const volley = T.cls === 'skirm' && u.skirmish;
+          if (s.mcd <= 0 && d < 3 && !(volley && s.volN === u.volN)) {
+            const am = s.ammo;
+            shoot(s, u.fireTarget); s.mcd = T.mis.reload * (0.75 + rnd() * 0.5); faceA = s.a;
+            if (volley && s.ammo < am) { s.volN = u.volN; if (!(u.volT > 0)) u.volT = dt; }
+          }
         }
       }
       if (s.surge > 0) {

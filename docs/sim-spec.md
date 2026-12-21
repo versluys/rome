@@ -332,6 +332,17 @@ Discipline (`disc` in `src/data/units.ts`, 0 to 1) says how long a unit keeps it
 **What it does.** Attacks on the flank and rear cost a disordered unit up to 1.5 times the morale (`COH_FLANK`). A frontal fight is not affected. A flat defence penalty was tried first (1, then 0.5) and dropped: it only taxed the warband, which then lost to Heavy Infantry and Torcbearers more often than the design allows.
 
 **Closing up.** When a man falls, the ranks close over him after 2 x (1 - discipline) seconds: 0.3 s for Legions, 1.3 s for a warband. Drilled men also step up faster. Men leave the files at the ends first and fill the centre, and a short last rank stands behind the centre, so the front rank is always filled first. Riders close up at once, as before: a delay made Clan Riders lose to Citizen Horse 1 to 19.
+## Skirmishers: one volley, then withdraw (issue #106)
+
+Eric confirmed this on Dec 15. Skirmishers in skirmish mode fight like Roman velites, light javelin men who threw, fell back through their own line, and came out again. The same rule runs for the player and the AI (`skirmStep`, `withdraw`, checked every 0.4 s). Archers keep the older rule (`evade`). With skirmish mode off, skirmishers stand and throw until the javelins are gone.
+
+1. **Volley.** With an enemy in range, each man throws one javelin. The volley ends when every man has thrown, or 4 s after the first javelin (`VOLLEY_MAX`), so men out of range do not hold it up.
+2. **Withdraw.** The unit runs to a place 25 m behind the nearest friendly infantry within 110 m (`VOLLEY_LINE_R`) that stands on its own side of the enemy, or 45 m straight back if there is none (`VOLLEY_BACK`). The men turn and run; the line keeps its facing, since wheeling a 46 m line about is slower than the enemy's charge.
+3. **Reset.** With an enemy in range where it stops, it throws again. Otherwise it runs forward to 85% of its range from an enemy near its post (the ground it held when the cycle began), or back to its post. It does not go forward to a place within 43 m of enemy melee troops. If it was ordered to attack, it takes up that attack again.
+
+Enemy melee troops cut this short: riders within 38 m, or foot within 38 m once the volley has begun (`SKIRM_EVADE`) or within 24 m if it has not (`SKIRM_STAND`), so skirmishers chased by foot can turn, throw and run again. Backed against the field edge, they stand and throw. Any order from the player ends the cycle, and it begins again from the new position.
+
+**Effect.** In 80 AI battles the split was 43 to 37, with battles averaging 6:46 (7:00 in 20 battles on main). A skirmisher unit throws about 92 javelins a battle instead of 210, and kills 6.6 men instead of 5.1. One on one it still loses to all foot or draws, but costs them far more: 42% of Torcbearers killed against 7% before.
 
 ## What Render can draw
 
