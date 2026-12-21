@@ -18,10 +18,10 @@ A grid build takes about 2 seconds. Terrain needs the source rasters, which only
 
 ```
 python3 -m pipeline fetch --layers elevation+land_cover --cache .source-cache
-python3 -m pipeline build --cache .source-cache [--diagnose]
+python3 -m pipeline build --cache .source-cache
 ```
 
-Without `--cache`, `build` and `check` leave `terrain-*.json` and the heightmap as committed, and `check` confirms they still match the grid files (same hexes in the same order, shares that add up to each hex's land share). Layers in `--layers` can be separated by `+`, commas or spaces; use `+` in the workflow, because its cache key may not contain commas. `--diagnose` also prints the outputs as base64 into the job log, between `BEGIN-OUTPUTS` and `END-OUTPUTS`, because agent sessions cannot reach the host that serves workflow artifacts. Decode with `grep -oP '(?<=Z B64 ).*' log | tr -d '\r\n' | base64 -d > out.tgz` and check the printed SHA-256.
+Without `--cache`, `build` and `check` leave `terrain-*.json` and the heightmap as committed, and `check` confirms they still match the grid files (same hexes in the same order, shares that add up to each hex's land share). Layers in `--layers` can be separated by `+`, commas or spaces; use `+` in the workflow, because its cache key may not contain commas.
 
 ## Layout
 
@@ -37,7 +37,9 @@ Without `--cache`, `build` and `check` leave `terrain-*.json` and the heightmap 
 | `terrain.py` | Elevation, terrain classes and the heightmap |
 | `locks/` | Size and SHA-256 of every source file used for the committed outputs |
 | `sources.yaml` | Source manifest: every layer, its publisher, version, license and whether a session can reach it |
-| `overrides.yaml` | Eric's five geography overrides, as data. Not applied yet |
+| `overrides.yaml` | Eric's geography overrides, as data: the five from ROADMAP.md (river ones not applied yet) and the five restored lakes of issue #167 |
+| `lakes.py`, `lakes.yaml` | Lake shorelines: modern from Natural Earth, historic from the elevation model; config and method per lake |
+| `passable.py`, `passes.yaml` | The impassable rule and the named passes that keep crests open |
 | `tests/` | pytest tests for every transform |
 | `requirements.txt` | Pinned packages; all ship wheels (rasterio bundles its own GDAL) |
 
@@ -49,7 +51,7 @@ Without `--cache`, `build` and `check` leave `terrain-*.json` and the heightmap 
 
 **Coordinates.** Axial `q, r` as in Red Blob Games' hex guide (redblobgames.com/grids/hexagons). Hex `0,0` is centred on 40 N 118 W at every size, so the grid is stable when data changes. `col, row` are the matching "odd-q" offset coordinates (odd columns sit half a hex further south); row numbers grow southward as on a screen. Both can be negative.
 
-**Shares.** Each hex is intersected with each state. Land outside the five states (Utah, Montana, Arizona, British Columbia, Baja California) is `other`. Canada and Mexico come from Natural Earth (1:50m) and are grown by 3 km so the small gaps between the Census and Natural Earth border lines are not read as sea. Everything that is not land is `ocean`: open sea, and coastal water the Census coastline leaves out (Puget Sound, San Francisco Bay). Lakes inside a state (Tahoe, the Salton Sea, Great Salt Lake in Utah) count as land until the hydrography layer splits them out.
+**Shares.** Each hex is intersected with each state. Land outside the five states (Utah, Montana, Arizona, British Columbia, Baja California) is `other`. Canada and Mexico come from Natural Earth (1:50m) and are grown by 3 km so the small gaps between the Census and Natural Earth border lines are not read as sea. Everything that is not land is `ocean`: open sea, and coastal water the Census coastline leaves out (Puget Sound, San Francisco Bay). Lakes inside a state (Tahoe, the Salton Sea, Great Salt Lake in Utah) count as land in the grid files; the terrain files split them out as the `lake` class (see Lakes below).
 
 **Coast.** A hex is coastal when it holds some of the five states and at least 0.05% of it is ocean. The tests check that no hex east of 117 W is coastal, so the land borders never count as coast.
 
@@ -116,7 +118,7 @@ Everything is computed on one raster in the map projection with 250 m cells, cov
 
 Seven classes: `plains`, `hills`, `mountains`, `forest`, `scrub` (desert and scrub), `marsh`, `lake`. Each land cell gets one; the first rule that matches wins:
 
-1. **lake**: NLCD open water (11).
+1. **lake**: inside a lake polygon of `lakes.json` (since issue #167). Before that it was NLCD open water (11); NLCD water outside the polygons (rivers, ponds below the size floor) now falls through to the rules below as open ground.
 2. **mountains**: NLCD ice and snow (12), or relief of at least 300 m and slope of at least 8 degrees.
 3. **marsh**: NLCD woody or herbaceous wetland (90, 95).
 4. **forest**: NLCD deciduous, evergreen or mixed forest (41, 42, 43).
@@ -149,3 +151,55 @@ Over five-state land (nearly the same at every hex size): mountains 25.3%, scrub
 ### Heightmap
 
 `data/hex/heightmap.png` is a 16-bit greyscale PNG, 656 by 1021 pixels, 2 km per pixel, in the grid's projection, north up. Pixel value = mean land elevation in metres + 1000; 0 = sea. `heightmap.json` gives the bounds in projected metres (west -640,500, south -929,500, east 671,500, north 1,112,500), the corner longitudes and latitudes, and the range (-86 m to 4,106 m at this resolution). Hex `q, r` centres map onto it with the plane formulas in `hexgrid.py` (plane y is minus northing).
+
+## Lakes and impassable hexes (spiral 1b, issue #167)
+
+### Lakes: `data/hex/lakes.json` (format `rome-lakes/1`)
+
+Header line, then one lake per line, sorted by `kind` then `id`. Coordinates are whole projected metres `[x east, y north]` in the grid's projection (the heightmap's `boundsM` use the same plane; the hex plane's y is minus this y). Each lake is a list of polygons, each a list of closed rings, outer ring first (counter-clockwise), then holes.
+
+| Field | Meaning |
+|---|---|
+| `id`, `name` | Slug and name (`name` left out for unnamed Natural Earth lakes) |
+| `kind` | `modern` (a lake today) or `historic` (drained or dried after 1850, drawn at its pre-1850 extent) |
+| `class` | `lake`, `alkaline` or `reservoir`, as Natural Earth tags it; historic lakes are `lake` |
+| `areaKm2` | Area of the drawn polygons, square km |
+| `source` | Citation; for historic lakes also `sourceKey` (in `sources.yaml`), `method`, `levelM`, `how`, `drained`, `override`, and `targetKm2` or `checkKm2` |
+| `areaAtLevelKm2` | Tulare only: contour areas at 207, 210 and 216 ft, for comparison |
+| `polygons` | The shoreline |
+
+**Modern lakes** are Natural Earth 1:10m lakes plus its North America supplement, version 5.1.2, fetched from the project's GitHub repository. Lakes of at least 8 square km within 65 km of the five states are kept; shorelines are simplified to 150 m. Reservoirs are kept and tagged until Eric decides whether the pre-1850 map drops them.
+
+**Historic lakes** are drawn on the 250 m analysis grid: every cell at or below the lake level, connected to the lake's seed point, inside a basin box that stops the contour running into a lower neighbouring basin. The level is either a published lake level (`level`) or the whole-metre level whose area is closest to a published area (`area`). Method, box and citation per lake are in `lakes.yaml`; the citations are in `sources.yaml` under `lakes_historic`. The modern Natural Earth polygon of a restored lake (Lower Klamath Lake) is replaced by the historic one.
+
+The lake share in the terrain files is counted from these same polygons, read back from the committed file, so the drawn shorelines and the shares always agree.
+
+### Impassable: `impassable` and `passes` in the terrain records
+
+Eric, Dec 20: high hexes are impassable for armies on foot, and a hex that holds a named pass stays passable. "High" is two tiers judged on the terrain record (`passable.py`, thresholds in `terrain.RULES`, recorded in each file's `meta.rules`):
+
+- **alpine**: `elevMean` at least 2,000 m and mountains at least 30% of the hex's dry land (land minus lake);
+- **rugged**: `elevMean` at least 1,400 m, mountains at least 60% of dry land and `slopeMean` at least 12 degrees.
+
+Every hex that a pass's route line crosses (`passes.yaml`, seeded from `scripts/map/features.mjs` with approach points added, all approximate) is passable and lists the pass in `passes`. `meta.impassable` in each terrain file holds the counts and, for the Sierra Nevada, the Washington and Oregon Cascades, the Klamath Mountains and the California Coast Ranges, whether the range is sealed except at its passes, which passes open it on their own, and otherwise where its easiest crossing tops out. `check` recomputes the flag from the committed records and `passes.yaml` and fails if they disagree.
+
+### Results (run 50695833611)
+
+`lakes.json` is 114 KB: 64 modern lakes and 6 historic ones. Lake is 0.8% of five-state land (it was 1.0% from NLCD water, which also counted rivers and reservoir arms).
+
+| Historic lake | Method | Level | Drawn area | Published |
+|---|---|---|---|---|
+| Tulare Lake | area | 63 m (207 ft) | 1,989 km2 (768 sq mi) | 790 sq mi at 216 ft, 1862 and 1868 (EPA 2007) |
+| Buena Vista and Kern lakes | area, one level | 86 m (282 ft) | 66 + 54 km2 | 44 sq mi (114 km2) with Goose Lake (EPA 2007) |
+| Owens Lake | level | 1,096.4 m | 294 km2 | 287.7 km2 in 1872 (Bacon and others 2018) |
+| Tule Lake | area | 1,237 m (4,058 ft) | 400 km2 | 100,000 acres, 405 km2 (USFWS) |
+| Lower Klamath Lake | area | 1,247 m (4,091 ft) | 381 km2 | 94,000 acres of marsh, 380 km2 (Robbins) |
+
+| Hex size | Impassable | of them majority five-state | High hexes opened by a pass route |
+|---|---|---|---|
+| 15 miles | 263 | 242 | 21 |
+| 20 miles | 138 | 126 | 15 |
+| 30 miles | 57 | 45 | 9 |
+| 40 miles | 33 | 25 | 5 |
+
+At 15 miles the Sierra Nevada is sealed except at its passes, and Donner, Carson, Sonora and Tioga each open it on their own. The Cascades are not sealed: their easiest crossings off the pass routes top out at hex means of 1,112 m (46.0 N, 121.8 W, between Mount St. Helens and Mount Adams) and 1,166 m (45.1 N, 121.7 W, south of Mount Hood). The Klamath Mountains and the California Coast Ranges stay open, as the issue asked.

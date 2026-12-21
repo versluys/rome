@@ -23,18 +23,12 @@ from pathlib import Path
 
 import numpy as np
 
-from . import fetch, grid, output, terrain
+from . import fetch, grid, lakes, output, passable, terrain
 
 DEFAULT_SIZES = (15, 20, 30, 40)
 SOURCES_TEXT = {
     "elevation": "Copernicus DEM GLO-90 (AWS open data, copernicus-dem-90m)",
     "land_cover": "Annual NLCD Collection 1.1 land cover, 2021 (USGS; Source Cooperative mirror)",
-}
-# Rule variants printed by --diagnose, so a single workflow run shows how sensitive the
-# classes are to the thresholds.
-VARIANTS = {
-    "loose": {"mountain_relief_m": 250.0, "mountain_slope_deg": 6.0, "hill_relief_m": 80.0, "hill_slope_deg": 2.5},
-    "strict": {"mountain_relief_m": 400.0, "mountain_slope_deg": 10.0, "hill_relief_m": 120.0, "hill_slope_deg": 4.0},
 }
 
 
@@ -44,6 +38,10 @@ def grid_path(root: Path, miles: float) -> Path:
 
 def terrain_path(root: Path, miles: float) -> Path:
     return root / "data" / "hex" / f"terrain-{miles:g}mi.json"
+
+
+def lakes_path(root: Path) -> Path:
+    return root / "data" / "hex" / "lakes.json"
 
 
 def analysis_path(root: Path, cell: float) -> Path:
@@ -99,14 +97,34 @@ def _source_text(s: str) -> str:
     return SOURCES_TEXT[name] + (f", {detail}" if detail else "")
 
 
+def render_lakes(root: Path, a: dict, cache: Path | None) -> tuple[dict[Path, bytes], np.ndarray | None]:
+    """lakes.json (rebuilt when the Natural Earth files are in the cache) and the lake cell mask.
+    The mask is always rasterised from the file's own rounded polygons, so a later build from
+    a saved analysis grid gives the same terrain bytes."""
+    files: dict[Path, bytes] = {}
+    text = None
+    ne_dir = cache / "lakes_modern" if cache is not None else None
+    if ne_dir is not None and ne_dir.exists():
+        five = grid.load_layers(root, margin_m=0.0).five
+        text, _, _ = lakes.build(a, lakes.read_ne(ne_dir), five)
+        files[lakes_path(root)] = text.encode()
+    elif lakes_path(root).exists():
+        text = lakes_path(root).read_text(encoding="utf-8")
+    if text is None:
+        return files, None
+    recs = lakes.parse(text)
+    return files, lakes.water_mask(recs, terrain.unpack_grid(a), a["land"])
+
+
 def render_terrain(root: Path, a: dict, grids: dict, heightmap_m: float,
-                   rules=terrain.RULES) -> dict[Path, bytes]:
+                   rules=terrain.RULES, water=None) -> dict[Path, bytes]:
     files: dict[Path, bytes] = {}
     used = [str(s) for s in a.get("sources", ["elevation"])]
     g = terrain.unpack_grid(a)
     summary = {}
     for m, gr in grids.items():
-        t = terrain.hex_terrain(a, gr["hexes"], m, rules)
+        t = terrain.hex_terrain(a, gr["hexes"], m, rules, water)
+        report = passable.wall_report(t["records"], gr["hexes"], m, rules)
         meta = {
             "format": "rome-hex-terrain/1",
             "hexMiles": m,
@@ -118,10 +136,15 @@ def render_terrain(root: Path, a: dict, grids: dict, heightmap_m: float,
             "sources": [_source_text(s) for s in used],
             "units": "elevations in metres above sea level (EGM2008 geoid); slopeMean in degrees; terrain shares are fractions of hex area and sum to the grid file's land share",
             "hexesWithoutCells": t["no_cells"],
+            "lakes": "lakes.json" if water is not None else "NLCD open water",
+            "impassable": {
+                "rule": "high hexes are impassable for armies on foot (Eric, Dec 20): alpine (elevMean >= imp_alpine_elev_m and mountains >= imp_alpine_mountain_share of dry land) or rugged (elevMean >= imp_rugged_elev_m, mountains >= imp_rugged_mountain_share of dry land, slopeMean >= imp_rugged_slope_deg); hexes on a named pass route (pipeline/passes.yaml) stay passable",
+                **report,
+            },
         }
         files[terrain_path(root, m)] = output.dumps_grid(
             {"meta": meta, "hexes": t["records"]}).encode()
-        summary[f"{m:g}"] = _terrain_summary(t["records"], gr["hexes"])
+        summary[f"{m:g}"] = {**_terrain_summary(t["records"], gr["hexes"]), "impassable": report}
     val, hm = terrain.heightmap(a, heightmap_m)
     files[root / "data" / "hex" / "heightmap.png"] = terrain.png16(val)
     files[root / "data" / "hex" / "heightmap.json"] = (
@@ -159,30 +182,16 @@ def validate_terrain(path: Path, hexes: list[dict]) -> list[str]:
         if abs(sum(r["terrain"].values()) - h["land"]) > 2e-3:
             errs.append(f"{path.name}: hex {r['id']} shares do not add up to land {h['land']}")
             break
+    meta = json.loads(lines[0][len('{"meta":'):-len(',"hexes":[')])
+    if all("impassable" in r for r in recs):
+        rules = {**terrain.RULES, **meta.get("rules", {})}
+        want = [{k: v for k, v in r.items() if k not in ("impassable", "passes")} for r in recs]
+        passable.annotate(want, hexes, meta["hexMiles"], rules)
+        bad = [r["id"] for r, w in zip(recs, want)
+               if r["impassable"] != w["impassable"] or r.get("passes") != w.get("passes")]
+        if bad:
+            errs.append(f"{path.name}: impassable or passes differ from the rule and passes.yaml at {len(bad)} hexes, first {bad[0]}")
     return errs
-
-
-def emit_log(root: Path, paths) -> None:
-    """Print the outputs as a base64 tar.gz between markers, so they can be read back from the
-    job log (agent sessions cannot reach the artifact storage host)."""
-    import base64
-    import hashlib
-    import io
-    import tarfile
-
-    buf = io.BytesIO()
-    with tarfile.open(fileobj=buf, mode="w:gz") as tar:
-        for p in sorted(paths, key=lambda x: x.as_posix()):
-            if p.exists() and "grid-" not in p.name and p.name != "counts.json":
-                tar.add(p, arcname=p.relative_to(root).as_posix())
-        for p in sorted((root / "pipeline" / "out").glob("fetch-*.json")):
-            tar.add(p, arcname=p.relative_to(root).as_posix())
-    data = buf.getvalue()
-    text = base64.b64encode(data).decode()
-    print(f"BEGIN-OUTPUTS sha256={hashlib.sha256(data).hexdigest()} bytes={len(data)}")
-    for i in range(0, len(text), 76):
-        print("B64 " + text[i:i + 76])
-    print("END-OUTPUTS", flush=True)
 
 
 def main(argv=None) -> int:
@@ -203,8 +212,6 @@ def main(argv=None) -> int:
         s.add_argument("--heightmap-m", type=float, default=2000.0)
         s.add_argument("--rules", type=json.loads, default={},
                        help="JSON object overriding terrain.RULES values")
-        s.add_argument("--diagnose", action="store_true",
-                       help="print rule variants' class totals and the outputs (base64) to the log")
     a = p.parse_args(argv)
     if a.cmd == "fetch":
         # Commas, plus signs or spaces separate layers. The workflow puts the layer list in an
@@ -226,19 +233,15 @@ def main(argv=None) -> int:
             an = terrain.load(ap)
     if an is not None:
         rules = {**terrain.RULES, **a.rules}
-        files.update(render_terrain(a.root, an, grids, a.heightmap_m, rules))
-        if a.diagnose:
-            for name, v in VARIANTS.items():
-                vf = render_terrain(a.root, an, {30: grids[30]} if 30 in grids else grids,
-                                    a.heightmap_m, {**rules, **v})
-                for path, data in vf.items():
-                    if path.name.startswith("terrain-"):
-                        files[a.root / "pipeline" / "out" / "variants" / f"{name}-{path.name}"] = data
+        lake_files, water = render_lakes(a.root, an, a.cache)
+        files.update(lake_files)
+        files.update(render_terrain(a.root, an, grids, a.heightmap_m, rules, water))
 
     stale, errs = [], []
     if an is None:
         for m, g in grids.items():
             errs += validate_terrain(terrain_path(a.root, m), g["hexes"])
+        errs += lakes.validate(lakes_path(a.root))
     for path, data in files.items():
         if a.cmd == "build":
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -248,8 +251,6 @@ def main(argv=None) -> int:
             continue
         elif not path.exists() or path.read_bytes() != data:
             stale.append(path)
-    if a.cmd == "build" and a.diagnose:
-        emit_log(a.root, [p for p in files if p.suffix in (".json", ".png")])
     if stale:
         print("stale outputs, run `python3 -m pipeline build`:", *stale, sep="\n  ")
     for e in errs:

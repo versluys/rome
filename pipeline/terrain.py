@@ -37,6 +37,12 @@ RULES = {
     "mountain_slope_deg": 8.0,
     "hill_relief_m": 100.0,
     "hill_slope_deg": 3.0,
+    # Impassable hexes for armies on foot (issue #167; rule in passable.py).
+    "imp_alpine_elev_m": 2000.0,
+    "imp_alpine_mountain_share": 0.3,
+    "imp_rugged_elev_m": 1400.0,
+    "imp_rugged_mountain_share": 0.6,
+    "imp_rugged_slope_deg": 12.0,
 }
 
 # NLCD 2021 legend (https://www.mrlc.gov/data/legends/national-land-cover-database-class-legend-and-description).
@@ -211,10 +217,14 @@ def relief(elev: np.ndarray, cell: float, window_m: float) -> np.ndarray:
     return maximum_filter(e, n, mode="nearest") - minimum_filter(e, n, mode="nearest")
 
 
-def classify(elev, cover, land, cell, rules=RULES):
+def classify(elev, cover, land, cell, rules=RULES, water=None):
     """Terrain class code per cell. Order of precedence, first match wins:
-    lake (NLCD open water), mountains (ice, or steep and high relief), marsh, forest,
-    hills (moderate relief and slope), scrub (shrub or barren), plains."""
+    lake, mountains (ice, or steep and high relief), marsh, forest,
+    hills (moderate relief and slope), scrub (shrub or barren), plains.
+
+    Lake is NLCD open water, or, when `water` (a cell mask from the lake polygons in
+    lakes.py) is given, exactly the cells in that mask. NLCD water outside the mask (rivers,
+    ponds below the size floor) then falls through to the other rules as open ground."""
     s = slope_deg(elev, cell)
     rel = relief(elev, cell, rules["relief_window_m"])
     mountain = (rel >= rules["mountain_relief_m"]) & (s >= rules["mountain_slope_deg"])
@@ -226,7 +236,7 @@ def classify(elev, cover, land, cell, rules=RULES):
     out[isin(NLCD_FOREST)] = CODE["forest"]
     out[isin(NLCD_MARSH)] = CODE["marsh"]
     out[mountain | isin(NLCD_ICE)] = CODE["mountains"]
-    out[isin(NLCD_WATER)] = CODE["lake"]
+    out[isin(NLCD_WATER) if water is None else water] = CODE["lake"]
     out[~land] = 0
     return out, s
 
@@ -267,8 +277,10 @@ def _key(q, r):
     return (q.astype(np.int64) + 100_000) * 1_000_000 + (r.astype(np.int64) + 100_000)
 
 
-def hex_terrain(a: dict, hexes: list[dict], hex_miles: float, rules=RULES) -> dict:
-    """Terrain record for every hex of a grid file, in the grid file's order."""
+def hex_terrain(a: dict, hexes: list[dict], hex_miles: float, rules=RULES, water=None,
+                passes=None) -> dict:
+    """Terrain record for every hex of a grid file, in the grid file's order, with the
+    impassable flag (passable.annotate). `water`: lake cell mask (see classify)."""
     g = unpack_grid(a)
     spacing = hex_miles * project.METRES_PER_MILE
     elev = a["mean"].astype(np.float32)
@@ -277,7 +289,7 @@ def hex_terrain(a: dict, hexes: list[dict], hex_miles: float, rules=RULES) -> di
     lo = np.where(a["min"] == -32768, 0, a["min"]).astype(np.int32)
     hi = np.where(a["max"] == -32768, 0, a["max"]).astype(np.int32)
     land = a["land"]
-    cls, slope = classify(elev, a["cover"], land, g.cell, rules)
+    cls, slope = classify(elev, a["cover"], land, g.cell, rules, water)
 
     key = hex_keys(g, spacing)
     m = land.ravel()
@@ -320,6 +332,9 @@ def hex_terrain(a: dict, hexes: list[dict], hex_miles: float, rules=RULES) -> di
             rec.update(elevMean=int(round(mean)), elevMin=int(mn[i]), elevMax=int(mx[i]),
                        elevSd=int(round(sd)), slopeMean=rnd(s_sum[i] / n[i], 1), terrain=shares)
         records.append(rec)
+    from . import passable
+
+    passable.annotate(records, hexes, hex_miles, rules, passes)
     return {"records": records, "no_cells": empty}
 
 

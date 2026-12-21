@@ -135,6 +135,27 @@ Eric approved Ward Shields and Cornel Lances for the league (Eric, 2026-12-04, P
 
 For comparison, the light Citizen Horse is value 108 for 580 coin. Diamond Horse and Cornel Lances cost 8 to 18% more coin for 24 to 32% more value. Barded Riders pay for their horse armour but score only about 5% more, because the formula does not yet value near-immunity to arrows; that is one of the things calibration has to fix. All heavy cavalry needs rule R11 to be worth its price; without it the sim treats heavy cavalry as light cavalry with more armour.
 
+## Measured check: is Archers' `val` too low? (issue #161)
+
+Sim found while tracing #144 that a third Bowmen unit moves the River Republic's win rate by about 19 points, against about 7 to 10 for a third Javelins unit, and asked whether Archers' `val` of 0.7 is too low. I measured it by adding one unit to the Republic's default list and running seeds 1 to 100, both sides AI, on `main` after #160. Adding a unit changes every later random roll, so the runs share seeds but are not truly paired; the margin on each is about 10 points.
+
+| Added to the Republic | Unit value (men x `val`) | Republic wins | Change | Change in log-odds per point of unit value |
+|---|---|---|---|---|
+| nothing (CI on `main`) | | 49% | | |
+| Bowmen III (x 0, z -150) | 60 x 0.7 = 42 | 68% | +19 | 0.019 |
+| Javelins III (x 0, z -80, Sim's run on #144) | 40 x 0.6 = 24 | 56% | +7 | 0.012 |
+| Boar Warband (x 0, z -165) | 110 x 1.06 = 117 | 90% | +41 | 0.019 |
+| Legion IV (x 0, z -165) | 80 x 1.25 = 100 | 93% | +44 | 0.026 |
+
+Win rates bunch up near 100%, so a big unit's raw change understates it. The last column uses log-odds (ln of wins over losses), which does not saturate, divided by the unit's value.
+
+What it shows:
+
+- **Archers are not undervalued.** A Bowmen unit has 1.75 times the value of a Javelins unit, so its larger effect is expected. Per point of value it adds exactly what a Warband adds (0.019 each), and less than a Legion (0.026). Raising Archers' `val` would make them look stronger than a Warband per point, which the battles do not support.
+- **Coin agrees.** Coin per point of win rate gained: Bowmen 240 / 19 = 12.6, Legion 595 / 44 = 13.5, Warband 620 / 41 = 15.1. Archers are priced in line with the line infantry.
+- **So no change**: Archers keep `val` 0.7 and their price (240 coin, 6 grain, 60 manpower).
+- **Two loose ends, not changed here.** Heavy Infantry gives more per point than its `val` of 1.25 says (it would be about 1.7 at the Warband's rate), and Javelins give less than their 0.6 (about 0.4). The Javelins figure rests on a +7 change inside a 10-point margin, so it may be noise. Both feed the army-strength term in morale and the general's pull-out rule, so a change would move the faction split; they are candidates for the cost-equal calibration below, not for a quick fix.
+
 ## How the formula will be tuned
 
 The coefficients above are a starting point. Eric has picked the roster; once it is built:

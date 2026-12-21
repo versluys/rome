@@ -97,6 +97,8 @@ def _files_for(layer: str, spec: dict, cache: Path) -> list[tuple[str, str]]:
         return [(f"{base}/{n}/{n}.tif", f"tiles/{n}.tif") for n in names]
     if kind == "single_file":
         return [(spec["url"], spec["file"])]
+    if kind == "files":
+        return [(f["url"], f["file"]) for f in spec["files"]]
     raise FetchError(f"{layer}: unknown fetch kind {kind!r}")
 
 
