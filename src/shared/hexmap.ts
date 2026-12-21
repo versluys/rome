@@ -6,6 +6,12 @@
 /** The five states of the v1 map. */
 export type StateCode = 'CA' | 'OR' | 'WA' | 'NV' | 'ID';
 
+/**
+ * Playable regions outside the five states (Eric, Dec 21, #179). VI: Vancouver Island and the Gulf
+ * Islands south of the 49th parallel (British Columbia).
+ */
+export type RegionCode = 'VI';
+
 /** One hex of `data/hex/grid-<miles>mi.json` (format `rome-hex-grid/1`). Shares are fractions of the hex's area. */
 export interface HexRecord {
   /** `"q,r"`, unique within a file. */
@@ -21,13 +27,15 @@ export interface HexRecord {
   lon: number;
   /** Share of the hex in each of the five states; only nonzero entries; empty for sea hexes. */
   states: Partial<Record<StateCode, number>>;
-  /** Share that is land outside the five states (Canada, Mexico, other US states). */
+  /** Share that is land outside the five states (Canada, Mexico, other US states). Includes any `regions` land. */
   other: number;
+  /** #179: share in each playable region outside the five states; present only when nonzero. Also counted in `other`. */
+  regions?: Partial<Record<RegionCode, number>>;
   /** Share that is land: sum of `states` plus `other`, within rounding. */
   land: number;
   /** 1 - land. */
   ocean: number;
-  /** True when the hex holds five-state land and ocean. */
+  /** True when the hex holds playable land (five states or a region) and ocean. */
   coast: boolean;
 }
 
@@ -42,6 +50,9 @@ export interface HexCounts {
   land_area_equiv: number;
   land_majority: number;
   sea: number;
+  /** #179: hexes with region land, and the region land area in square miles. */
+  region_land_any?: number;
+  region_sq_mi?: number;
 }
 
 /** File header. Extra keys may appear; readers ignore what they do not know. */
@@ -64,10 +75,10 @@ export interface HexGridFile {
   hexes: HexRecord[];
 }
 
-/** Hex sizes the pipeline builds. 15 was added on Dec 20 for comparison. */
-export const HEX_SIZES_MILES = [15, 20, 30, 40] as const;
+/** Hex sizes the pipeline builds. 15 was added on Dec 20 for comparison, 10 on Dec 21 for Eric's trial (#179). */
+export const HEX_SIZES_MILES = [10, 15, 20, 30, 40] as const;
 
-/** The campaign's hex size, centre to centre (Eric, Dec 20, after comparing 15 and 20 on the map view). */
+/** The campaign's hex size, centre to centre (Eric, Dec 20, after comparing 15 and 20 on the map view). Eric is trying 10 (Dec 21); this stays 15 until he decides. */
 export const HEX_MILES = 15;
 
 // ---- Spiral 1: terrain and relief (format rome-hex-terrain/1, rome-heightmap/1), Dec 20 ----
@@ -92,6 +103,8 @@ export interface HexTerrain {
   impassable?: boolean;
   /** Spiral 1b: names of passes (pipeline/passes.yaml) whose route crosses this hex. Present only when not empty. */
   passes?: string[];
+  /** #179: id of the hand override in pipeline/passability.yaml that set `impassable` here, overriding the rule and the passes. */
+  override?: string;
 }
 
 /** Terrain file header. Extra keys may appear; readers ignore what they do not know. */
