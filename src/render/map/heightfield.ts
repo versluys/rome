@@ -5,11 +5,11 @@ import type { HeightmapMeta } from '../../shared/hexmap';
 import type { GreyImage } from './png16';
 
 /**
- * Vertical exaggeration of the relief (issue #162 suggested 6 to 10). At 8x Mount Whitney's 2 km
- * cell (about 4,100 m) stands 33 km tall over a map 2,000 km from south to north. Try others with
- * `?exag=<factor>` on the map page.
+ * Vertical exaggeration of the relief: 6x (Eric, Dec 21, after comparing 6, 8 and 12). At 6x Mount
+ * Whitney's 2 km cell (about 4,100 m) stands about 25 km tall over a map 2,000 km from south to
+ * north. `?exag=<factor>` on the map page still overrides it for a comparison.
  */
-export const HEIGHT_EXAGGERATION = 8;
+export const HEIGHT_EXAGGERATION = 6;
 
 export class Heightfield {
   readonly width: number;

@@ -1,13 +1,17 @@
-// Border layer: the five states' borders and coastline as crisp lines, from the same us-atlas file
-// the pipeline used. An arc shared by two of the five states is a state line; any other arc of a
-// five-state outline is a coast or an outer border.
+// Border layer: the edge of the play area and the five states' coastline as crisp lines, from the
+// same us-atlas file the pipeline used. An arc shared by two of the five states is a state line and
+// is not drawn (Eric, Dec 21: no state lines). Every other arc of a five-state outline is a coast or
+// the play area's outer edge. The 49th parallel across Vancouver Island closes the edge there.
 import { CreateLineSystem } from '@babylonjs/core/Meshes/Builders/linesBuilder';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { LinesMesh } from '@babylonjs/core/Meshes/linesMesh';
 import type { Boundaries } from '../data';
 import { decodeArcs, decodeTopo } from '../topo';
-import { COLORS, FIVE_FIPS, GROUP, type MapContext, type MapLayer } from './layer';
+import { COLORS, FIVE_FIPS, GROUP, VI_BOX, type MapContext, type MapLayer } from './layer';
+
+/** Where the 49th parallel crosses Vancouver Island and the Gulf Islands (west coast to the Strait of Georgia), degrees. */
+const VI_NORTH_EDGE: [number, number] = [-125.85, -123.55];
 
 /** Height above the ground, km, so borders sit over the hex lines in the same group. */
 const LIFT = 0.4;
@@ -21,16 +25,12 @@ export class BorderLayer implements MapLayer {
     const arcs = decodeArcs(bounds.states);
     const states = decodeTopo(bounds.states, 'states', arcs);
     const five = new Map<number, number>(); // arc -> number of five-state outlines using it
-    const any = new Map<number, number>();  // arc -> number of state outlines using it
-    for (const s of states) for (const a of s.arcs) {
-      any.set(a, (any.get(a) ?? 0) + 1);
-      if (FIVE_FIPS[s.id]) five.set(a, (five.get(a) ?? 0) + 1);
-    }
-    const inner: Vector3[][] = [], outer: Vector3[][] = [];
-    for (const [a, n] of five) {
+    for (const s of states) for (const a of s.arcs) if (FIVE_FIPS[s.id]) five.set(a, (five.get(a) ?? 0) + 1);
+    const outer: Vector3[][] = [];
+    const drape = (pts: Iterable<[number, number]>): Vector3[] => {
       const line: Vector3[] = [];
       let prev: [number, number] | null = null;
-      for (const [lon, lat] of arcs[a]!) {
+      for (const [lon, lat] of pts) {
         const [x, z] = ctx.toWorld(lon, lat);
         if (prev) {
           const n = Math.ceil(Math.hypot(x - prev[0], z - prev[1]) / MAX_SEG_KM);
@@ -42,9 +42,12 @@ export class BorderLayer implements MapLayer {
         line.push(new Vector3(x, ctx.groundY(x, z) + LIFT, z));
         prev = [x, z];
       }
-      (n >= 2 || (any.get(a) ?? 0) >= 2 ? inner : outer).push(line);
-    }
-    this.add(ctx, 'mapStateLines', inner, COLORS.stateLine);
+      return line;
+    };
+    for (const [a, n] of five) if (n < 2) outer.push(drape(arcs[a]! as [number, number][]));
+    const north: [number, number][] = [];
+    for (let k = 0; k <= 40; k++) north.push([VI_NORTH_EDGE[0] + ((VI_NORTH_EDGE[1] - VI_NORTH_EDGE[0]) * k) / 40, VI_BOX.north]);
+    outer.push(drape(north));
     this.add(ctx, 'mapCoastLines', outer, COLORS.coastLine);
   }
 

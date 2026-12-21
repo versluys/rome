@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { decodeGreyPng } from './png16';
-import { tiltFromUrl, TILT_DEG } from './camera';
+import { tiltForDistance, tiltFromUrl, TILT_FAR_DEG, TILT_NEAR_DEG } from './camera';
 
 describe('16-bit heightmap PNG', () => {
   it('decodes data/hex/heightmap.png to the same samples as Pillow', async () => {
@@ -30,11 +30,25 @@ describe('16-bit heightmap PNG', () => {
 });
 
 describe('map tilt', () => {
-  it('reads ?tilt= within range and falls back to the constant', () => {
-    expect(tiltFromUrl('?view=map')).toBe(TILT_DEG);
+  it('reads ?tilt= within range as a fixed tilt, else null (the zoom sweep)', () => {
+    expect(tiltFromUrl('?view=map')).toBeNull();
     expect(tiltFromUrl('?view=map&tilt=45')).toBe(45);
     expect(tiltFromUrl('?tilt=95')).toBe(80);
-    expect(tiltFromUrl('?tilt=abc')).toBe(TILT_DEG);
-    expect(tiltFromUrl('?tilt=')).toBe(TILT_DEG);
+    expect(tiltFromUrl('?tilt=abc')).toBeNull();
+    expect(tiltFromUrl('?tilt=')).toBeNull();
+  });
+
+  it('sweeps from 55 zoomed out to 65 at the near distance, weighted toward 55', () => {
+    const far = 3000, near = 130;
+    expect(tiltForDistance(far, far, near)).toBe(TILT_FAR_DEG);
+    expect(tiltForDistance(far * 2, far, near)).toBe(TILT_FAR_DEG);
+    expect(tiltForDistance(near, far, near)).toBeCloseTo(TILT_NEAR_DEG, 9);
+    expect(tiltForDistance(near / 3, far, near)).toBeCloseTo(TILT_NEAR_DEG, 9);
+    const mid = Math.sqrt(far * near); // halfway in log distance
+    expect(tiltForDistance(mid, far, near)).toBeLessThan(57);
+    expect(tiltForDistance(mid, far, near)).toBeGreaterThan(TILT_FAR_DEG);
+    // Never goes backwards as the camera moves in.
+    let last = 0;
+    for (let d = far; d >= near; d *= 0.95) { const t = tiltForDistance(d, far, near); expect(t).toBeGreaterThanOrEqual(last); last = t; }
   });
 });

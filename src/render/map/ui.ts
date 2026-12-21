@@ -2,7 +2,7 @@
 // hint. It reuses index.html's .panel and button styles and hides the battle's DOM while open.
 import type { HexCounts, HexRecord, HexTerrain, LakeRecord, StateCode, TerrainClass } from '../../shared/hexmap';
 import { TERRAIN_COLORS, TERRAIN_LABELS } from './layers/relief';
-import type { HexSize } from './data';
+import { MAP_HEX_SIZES, type HexSize } from './data';
 
 const CSS = `
 body.mapview>*:not(#mapRoot):not(style):not(script){display:none!important}
@@ -46,6 +46,8 @@ body.mapview{background:#1d2a33}
 `;
 
 const STATE_NAMES: Record<StateCode, string> = { CA: 'California', OR: 'Oregon', WA: 'Washington', NV: 'Nevada', ID: 'Idaho' };
+/** Playable regions outside the five states (grid field `regions`, issue #179). */
+const REGION_NAMES: Record<string, string> = { VI: 'Vancouver Island (BC)' };
 const pct = (f: number) => `${(f * 100).toFixed(f > 0 && f < 0.01 ? 1 : 0)}%`;
 const num = (n: number) => n.toLocaleString('en-US');
 const esc = (s: string) => s.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
@@ -105,7 +107,7 @@ export class MapUi {
     this.root.innerHTML = `
       <canvas id="mapCanvas" aria-label="Campaign map" tabindex="0"></canvas>
       <div class="mbar panel"><h1>Campaign map</h1><span class="lbl">Hex</span>
-        <button data-size="15">15 mi</button><button data-size="20">20 mi</button><button data-size="30">30 mi</button><button data-size="40">40 mi</button>
+        ${MAP_HEX_SIZES.map(s => `<button data-size="${s}">${s} mi</button>`).join('')}
         <button class="mlbtn on" aria-label="Show range and pass labels">Labels</button><button class="mwbtn on" aria-label="Show impassable hexes and passes">Walls</button><button class="mcbtn" aria-label="Show counts">Counts</button><a href="./">Battle</a></div>
       <div class="mcounts panel closed"></div>
       <div class="minfo panel empty"></div>
@@ -167,11 +169,15 @@ export class MapUi {
     }
     this.info.classList.remove('empty');
     const states = (Object.entries(h.states) as [StateCode, number][]).sort((a, b) => b[1] - a[1]);
+    // Region land is also counted in `other`, so it is taken out of the "Other land" row.
+    const regions = Object.entries((h as HexRecord & { regions?: Record<string, number> }).regions ?? {});
+    const regionTotal = regions.reduce((a, [, f]) => a + f, 0);
     const lat = `${Math.abs(h.lat).toFixed(2)}${h.lat >= 0 ? 'N' : 'S'}`, lon = `${Math.abs(h.lon).toFixed(2)}${h.lon >= 0 ? 'E' : 'W'}`;
     this.info.innerHTML = `<h2>Hex ${esc(h.id)}${pinned ? '' : ' <span class="sub">(hover)</span>'}</h2>
       <p class="sub">${lat} ${lon}, col ${h.col}, row ${h.row}</p><table>${[
         ...states.map(([s, f]) => row(STATE_NAMES[s] ?? s, pct(f))),
-        ...(h.other > 0.0005 ? [row('Other land', pct(h.other))] : []),
+        ...regions.map(([r, f]) => row(REGION_NAMES[r] ?? r, pct(f))),
+        ...(h.other - regionTotal > 0.0005 ? [row('Other land', pct(h.other - regionTotal))] : []),
         ...(h.ocean > 0.0005 ? [row('Land', pct(h.land)), row('Ocean', pct(h.ocean))] : []),
         row('Coast', h.coast ? 'yes' : 'no'),
         ...(t ? terrainRows(t) : []),

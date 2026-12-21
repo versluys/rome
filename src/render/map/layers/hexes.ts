@@ -10,7 +10,7 @@ import type { LinesMesh } from '@babylonjs/core/Meshes/linesMesh';
 import type { HexGridFile, HexRecord } from '../../../shared/hexmap';
 import type { Rect } from '../camera';
 import { hexAt, hexCenter, hexCorners } from '../hexmath';
-import { GROUP, type MapContext, type MapLayer } from './layer';
+import { GROUP, regionShare, type MapContext, type MapLayer } from './layer';
 
 const LAND_LINE = Color3.FromHexString('#3b3122');
 const SEA_LINE = Color3.FromHexString('#9db6c8');
@@ -19,8 +19,8 @@ const SEA_FILL = [0.12, 0.19, 0.25, 0.3] as const;
 /** Pieces each hex edge is split into so it follows the relief. */
 const EDGE_PIECES = 4;
 
-/** A hex is drawn as sea when it holds none of the five states. */
-export const isSeaHex = (h: HexRecord) => Object.keys(h.states).length === 0;
+/** A hex is drawn as sea when it holds no playable land: none of the five states and no region (Vancouver Island). */
+export const isSeaHex = (h: HexRecord) => Object.keys(h.states).length === 0 && regionShare(h) === 0;
 
 export class HexLayer implements MapLayer {
   private readonly meshes: Mesh[] = [];
@@ -112,7 +112,7 @@ export class HexLayer implements MapLayer {
 
   /**
    * Fade land outlines as the camera pulls back (`zoomOut` 0 = closest, 1 = whole map), so at the
-   * whole-map view the relief reads through a dense 15-mile grid, and up close the hexes are crisp.
+   * whole-map view the relief reads through a dense 10 or 15-mile grid, and up close the hexes are crisp.
    */
   setZoomFade(zoomOut: number): void {
     const f = Math.min(1, Math.max(0, zoomOut));

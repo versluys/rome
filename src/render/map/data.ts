@@ -5,10 +5,12 @@ import type { HeightmapMeta, HexGridFile, HexTerrainFile, LakesFile } from '../.
 import { decodeGreyPng } from './png16';
 import { Heightfield } from './heightfield';
 import type { Topology } from './topo';
+import grid10Url from '../../../data/hex/grid-10mi.json?url';
 import grid15Url from '../../../data/hex/grid-15mi.json?url';
 import grid20Url from '../../../data/hex/grid-20mi.json?url';
 import grid30Url from '../../../data/hex/grid-30mi.json?url';
 import grid40Url from '../../../data/hex/grid-40mi.json?url';
+import terrain10Url from '../../../data/hex/terrain-10mi.json?url';
 import terrain15Url from '../../../data/hex/terrain-15mi.json?url';
 import terrain20Url from '../../../data/hex/terrain-20mi.json?url';
 import terrain30Url from '../../../data/hex/terrain-30mi.json?url';
@@ -19,11 +21,11 @@ import heightmapPngUrl from '../../../data/hex/heightmap.png?url';
 import statesUrl from 'us-atlas/states-10m.json?url';
 import northAmericaUrl from 'sane-topojson/dist/north-america_110m.json?url';
 
-export type HexSize = 15 | 20 | 30 | 40;
-/** Sizes on the toggle. 15 was added for Eric's review (Dec 20); src/shared/hexmap.ts still lists the pipeline's original three. */
-export const MAP_HEX_SIZES: readonly HexSize[] = [15, 20, 30, 40];
-const GRID_URLS: Record<HexSize, string> = { 15: grid15Url, 20: grid20Url, 30: grid30Url, 40: grid40Url };
-const TERRAIN_URLS: Record<HexSize, string> = { 15: terrain15Url, 20: terrain20Url, 30: terrain30Url, 40: terrain40Url };
+export type HexSize = 10 | 15 | 20 | 30 | 40;
+/** Sizes on the toggle. 15 was added for Eric's review (Dec 20), 10 for his trial (Dec 21, issue #179). */
+export const MAP_HEX_SIZES: readonly HexSize[] = [10, 15, 20, 30, 40];
+const GRID_URLS: Record<HexSize, string> = { 10: grid10Url, 15: grid15Url, 20: grid20Url, 30: grid30Url, 40: grid40Url };
+const TERRAIN_URLS: Record<HexSize, string> = { 10: terrain10Url, 15: terrain15Url, 20: terrain20Url, 30: terrain30Url, 40: terrain40Url };
 
 async function getJson<T>(url: string): Promise<T> {
   const res = await fetch(url);

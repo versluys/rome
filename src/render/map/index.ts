@@ -32,10 +32,15 @@ import type { MapContext } from './layers/layer';
 import { MapUi } from './ui';
 import { HEX_MILES, type HexRecord, type HexTerrain } from '../../shared/hexmap';
 
-/** Geography painted on the ground: a lon/lat box around the five states with room for the sea hexes. */
+/** Geography painted on the ground: a lon/lat box around the play area with room for the sea hexes. */
 const GROUND_BOX = { west: -129.5, east: -108.5, south: 30.8, north: 50.6 };
-/** Eric's pick after comparing 15 and 20 (Dec 20); the toggle keeps the others for comparison. */
-const DEFAULT_SIZE: HexSize = MAP_HEX_SIZES.find(s => s === HEX_MILES) ?? 15;
+/**
+ * Opening size. Eric is trying 10-mile hexes (Dec 21), so the map opens on 10 while HEX_MILES (the
+ * campaign's size in src/shared/hexmap.ts) stays at his Dec 20 pick of 15 until he decides.
+ * `?hex=15` opens another size; the toggle keeps the rest for comparison.
+ */
+const TRIAL_SIZE: HexSize = 10;
+const DEFAULT_SIZE: HexSize = MAP_HEX_SIZES.find(s => s === TRIAL_SIZE) ?? MAP_HEX_SIZES.find(s => s === HEX_MILES) ?? 15;
 
 export async function startMapView(): Promise<void> {
   const touch = matchMedia('(pointer: coarse)').matches;
@@ -58,8 +63,6 @@ export async function startMapView(): Promise<void> {
   const exaggeration = params.get('exag') && Number.isFinite(exagParam) ? Math.min(40, Math.max(0, exagParam)) : HEIGHT_EXAGGERATION;
   const [first, bounds, hf, lakesFile] = await Promise.all([
     loadGrid(startSize), loadBoundaries(), loadHeightfield(exaggeration), loadLakes(),
-    // The state labels use Cinzel; wait briefly for it so the texture is not drawn in a fallback font.
-    Promise.race([document.fonts.load('600 40px Cinzel'), new Promise(r => setTimeout(r, 1500))]).catch(() => undefined),
   ]);
 
   // Lakes carve the ground to their water level, so this runs before anything reads heights.

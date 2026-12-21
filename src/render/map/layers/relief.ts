@@ -1,7 +1,7 @@
 // Relief layer (issue #162): one ground mesh displaced by the pipeline's 16-bit heightmap, colored
 // by each hex's terrain class shares, with snow on the high ground and soft hillshading lit from
-// the north-west baked into its texture. The texture also carries the state borders and names, so
-// they lie on the hills instead of floating over them.
+// the north-west baked into its texture. The texture also carries the lakes, walls and passes, so
+// they lie on the hills instead of floating over them. No state lines or state names (Eric, Dec 21).
 //
 // Shading is baked rather than lit in a shader: the page draws only when the camera moves, and a
 // baked texture costs the phone nothing per frame beyond sampling one texture.
@@ -16,9 +16,8 @@ import type { Boundaries } from '../data';
 import type { Heightfield } from '../heightfield';
 import { hexAt, hexCenter, hexCorners } from '../hexmath';
 import { decodeTopo, type Ring } from '../topo';
-import { STATE_LABELS } from './base';
 import { ALKALINE_COLOR, LAKE_COLOR, SHORE_COLOR, type LakeShape } from './lakes';
-import { COLORS, FIVE_FIPS, GROUP, type MapContext, type MapLayer } from './layer';
+import { COLORS, FIVE_FIPS, GROUP, VI_BOX, type MapContext, type MapLayer } from './layer';
 
 /** Muted terrain palette (draft; Art may restyle). */
 export const TERRAIN_COLORS: Record<TerrainClass, string> = {
@@ -36,7 +35,7 @@ export const TERRAIN_LABELS: Record<TerrainClass, string> = {
 const SNOW = '#eeede6';
 /** Snow fades in between these heights (metres, 2 km cell means, so peaks run higher than shown). */
 const SNOW_FROM = 2500, SNOW_FULL = 3000;
-/** Land outside the five states: one neutral color, shaded but untinted, so the play area stands out. */
+/** Land outside the play area (five states and Vancouver Island south of 49 N): one neutral color, shaded but untinted, so the play area stands out. */
 const OTHER_LAND = '#8f8a7b';
 /** Light from the north-west, 40 degrees above the horizon. */
 const LIGHT_AZIMUTH_DEG = 315, LIGHT_ALTITUDE_DEG = 40;
@@ -106,7 +105,6 @@ export class ReliefLayer implements MapLayer {
   private grid: HexGridFile | null = null;
   private terrain: HexTerrainFile | null = null;
   private walls = true;
-  private states: ReturnType<typeof decodeTopo> | null = null;
 
   constructor(private readonly ctx: MapContext, private readonly hf: Heightfield, private readonly bounds: Boundaries, private readonly lakes: LakeShape[] = []) {
     this.mat = new StandardMaterial('mapReliefMat', ctx.scene);
@@ -157,7 +155,8 @@ export class ReliefLayer implements MapLayer {
     const hf = this.hf, W = hf.width, H = hf.height, N = W * H;
     const scene = this.ctx.scene;
 
-    // Five-state mask, drawn at heightmap resolution. Reading a drawn mask back is fine; only the
+    // Play-area mask (five states, plus the Vancouver Island box cut to land by the heightmap's sea
+    // test below), drawn at heightmap resolution. Reading a drawn mask back is fine; only the
     // heights must never go through a canvas.
     const maskCanvas = document.createElement('canvas');
     maskCanvas.width = W; maskCanvas.height = H;
@@ -178,6 +177,13 @@ export class ReliefLayer implements MapLayer {
     mg.beginPath();
     for (const s of states) if (FIVE_FIPS[s.id]) for (const poly of s.polygons) pathRings(mg, poly, toPxAt(1));
     mg.fill('evenodd');
+    // Vancouver Island south of 49 N (issue #179). The north edge is densified: a parallel is a curve in the projection.
+    const vi: [number, number][] = [];
+    for (let k = 0; k <= 40; k++) vi.push([VI_BOX.west + ((VI_BOX.east - VI_BOX.west) * k) / 40, VI_BOX.north]);
+    vi.push([VI_BOX.east, VI_BOX.south], [VI_BOX.west, VI_BOX.south]);
+    mg.beginPath();
+    pathRings(mg, [vi], toPxAt(1));
+    mg.fill();
     const mask = mg.getImageData(0, 0, W, H).data;
 
     // Hex tint per pixel, then blurred so hex edges do not show as color steps.
@@ -261,18 +267,7 @@ export class ReliefLayer implements MapLayer {
     g.imageSmoothingQuality = 'high';
     g.drawImage(src, 0, 0, tw, th);
 
-    const toPxAt = (scale: number) => (lon: number, lat: number): [number, number] => {
-      const [x, z] = this.ctx.toWorld(lon, lat);
-      return [((x - hf.west) / hf.cellKm) * scale, ((hf.north - z) / hf.cellKm) * scale];
-    };
-    const states = (this.states ??= decodeTopo(this.bounds.states, 'states'));
-    const pathRings = (rings: Ring[], toPx: (lon: number, lat: number) => [number, number]) => {
-      for (const ring of rings) {
-        ring.forEach(([lon, lat], i) => { const [x, y] = toPx(lon, lat); if (i) g.lineTo(x, y); else g.moveTo(x, y); });
-        g.closePath();
-      }
-    };
-    const toPx = toPxAt(S), pxPerKm = S / hf.cellKm;
+    const pxPerKm = S / hf.cellKm;
     // Projected metres (lakes, hexes) to texture pixels.
     const mx = (x: number) => ((x / 1000 - hf.west) / hf.cellKm) * S, my = (y: number) => ((hf.north - y / 1000) / hf.cellKm) * S;
 
@@ -295,19 +290,6 @@ export class ReliefLayer implements MapLayer {
     }
 
 
-    g.lineJoin = 'round';
-    g.strokeStyle = COLORS.stateLine;
-    g.globalAlpha = 0.8;
-    g.lineWidth = Math.max(1.5, pxPerKm * 1.2);
-    for (const s of states) if (FIVE_FIPS[s.id]) { g.beginPath(); for (const poly of s.polygons) pathRings(poly, toPx); g.stroke(); }
-    g.globalAlpha = 1;
-    g.fillStyle = 'rgba(40,30,18,0.55)';
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    const fontPx = Math.round(pxPerKm * 34);
-    g.font = `700 ${fontPx}px Cinzel, Georgia, serif`;
-    (g as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${Math.round(fontPx * 0.25)}px`;
-    for (const [name, lon, lat] of STATE_LABELS) { const [x, y] = toPx(lon, lat); g.fillText(name, x, y); }
     g.restore();
     tex.update(true);
     this.tex = tex;

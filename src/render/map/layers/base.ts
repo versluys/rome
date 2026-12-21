@@ -1,5 +1,6 @@
 // Base layer: the ground plane with the five states, the neighbouring states and Canada and Mexico
-// painted into one texture (sea, then neighbours, then the five states, then their borders).
+// painted into one texture (sea, then neighbours, then the five states). No state lines or state
+// names (Eric, Dec 21).
 // Since spiral 1 the relief layer covers the heightmap's extent; this plane sits under it and only
 // shows in the margin beyond the heightmap.
 import { CreateGround } from '@babylonjs/core/Meshes/Builders/groundBuilder';
@@ -11,12 +12,6 @@ import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { Boundaries } from '../data';
 import { decodeTopo, type Ring } from '../topo';
 import { COLORS, FIVE_FIPS, GROUP, type MapContext, type MapLayer } from './layer';
-
-/** State labels, placed by hand near each state's middle. */
-export const STATE_LABELS: [string, number, number][] = [
-  ['WASHINGTON', -120.4, 47.3], ['OREGON', -120.6, 43.8], ['CALIFORNIA', -119.9, 37.2],
-  ['NEVADA', -116.8, 39.0], ['IDAHO', -114.9, 43.4],
-];
 
 export class BaseLayer implements MapLayer {
   private readonly ground: Mesh;
@@ -40,7 +35,6 @@ export class BaseLayer implements MapLayer {
         g.closePath();
       }
     };
-    const pxPerKm = th / H;
 
     g.fillStyle = COLORS.sea;
     g.fillRect(0, 0, tw, th);
@@ -57,24 +51,6 @@ export class BaseLayer implements MapLayer {
     g.beginPath();
     for (const s of states) if (FIVE_FIPS[s.id]) for (const p of s.polygons) path(p);
     g.fill('evenodd');
-
-    // Borders, thick enough to read when zoomed out; the border layer adds crisp lines on top.
-    g.lineJoin = 'round';
-    g.strokeStyle = COLORS.stateLine;
-    g.lineWidth = Math.max(1.5, pxPerKm * 1.6);
-    for (const s of states) if (FIVE_FIPS[s.id]) { g.beginPath(); for (const p of s.polygons) path(p); g.stroke(); }
-
-    g.fillStyle = COLORS.label;
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    const fontPx = Math.round(pxPerKm * 40);
-    g.font = `700 ${fontPx}px Cinzel, Georgia, serif`;
-    // Wide letter spacing, where the browser's canvas supports it (Chrome, Safari 17+).
-    (g as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${Math.round(fontPx * 0.25)}px`;
-    for (const [name, lon, lat] of STATE_LABELS) {
-      const [x, y] = toPx(lon, lat);
-      g.fillText(name, x, y);
-    }
     this.tex.update(true);
 
     this.ground = CreateGround('mapGround', { width: W, height: H }, scene);
