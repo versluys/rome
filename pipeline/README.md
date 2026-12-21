@@ -37,7 +37,7 @@ Without `--cache`, `build` and `check` leave `terrain-*.json` and the heightmap 
 | `terrain.py` | Elevation, terrain classes and the heightmap |
 | `locks/` | Size and SHA-256 of every source file used for the committed outputs |
 | `sources.yaml` | Source manifest: every layer, its publisher, version, license and whether a session can reach it |
-| `overrides.yaml` | Eric's geography overrides, as data: the five from ROADMAP.md (river ones not applied yet) and the five restored lakes of issue #167 |
+| `overrides.yaml` | Eric's geography overrides, as data: the five from ROADMAP.md (river ones not applied yet) the five restored lakes of issue #167 and the five Great Basin lakes of issue #171 |
 | `lakes.py`, `lakes.yaml` | Lake shorelines: modern from Natural Earth, historic from the elevation model; config and method per lake |
 | `passable.py`, `passes.yaml` | The impassable rule and the named passes that keep crests open |
 | `tests/` | pytest tests for every transform |
@@ -170,7 +170,7 @@ Header line, then one lake per line, sorted by `kind` then `id`. Coordinates are
 
 **Modern lakes** are Natural Earth 1:10m lakes plus its North America supplement, version 5.1.2, fetched from the project's GitHub repository. Lakes of at least 8 square km within 65 km of the five states are kept; shorelines are simplified to 150 m. Reservoirs are kept and tagged until Eric decides whether the pre-1850 map drops them.
 
-**Historic lakes** are drawn on the 250 m analysis grid: every cell at or below the lake level, connected to the lake's seed point, inside a basin box that stops the contour running into a lower neighbouring basin. The level is either a published lake level (`level`) or the whole-metre level whose area is closest to a published area (`area`). Method, box and citation per lake are in `lakes.yaml`; the citations are in `sources.yaml` under `lakes_historic`. The modern Natural Earth polygon of a restored lake (Lower Klamath Lake) is replaced by the historic one.
+**Historic lakes** are drawn on the 250 m analysis grid: every cell at or below the lake level, connected to the lake's seed point, inside a basin box (less any `exclude` boxes) that stops the contour running into a lower neighbouring basin. The level is either a published lake level (`level`) or the whole-metre level whose area is closest to a published area (`area`). Method, box and citation per lake are in `lakes.yaml`; the citations are in `sources.yaml` under `lakes_historic`. The modern Natural Earth polygon of a restored lake (Lower Klamath, Mono, Walker and Pyramid lakes) is replaced by the historic one. A lake's `class` can be set in `lakes.yaml` (`alkaline` for the salt lakes); the default is `lake`.
 
 The lake share in the terrain files is counted from these same polygons, read back from the committed file, so the drawn shorelines and the shares always agree.
 
@@ -183,9 +183,9 @@ Eric, Dec 20: high hexes are impassable for armies on foot, and a hex that holds
 
 Every hex that a pass's route line crosses (`passes.yaml`, seeded from `scripts/map/features.mjs` with approach points added, all approximate) is passable and lists the pass in `passes`. `meta.impassable` in each terrain file holds the counts and, for the Sierra Nevada, the Washington and Oregon Cascades, the Klamath Mountains and the California Coast Ranges, whether the range is sealed except at its passes, which passes open it on their own, and otherwise where its easiest crossing tops out. `check` recomputes the flag from the committed records and `passes.yaml` and fails if they disagree.
 
-### Results (run 50695833611)
+### Results (run 50699659395, issue #171)
 
-`lakes.json` is 114 KB: 64 modern lakes and 6 historic ones. Lake is 0.8% of five-state land (it was 1.0% from NLCD water, which also counted rivers and reservoir arms).
+`lakes.json` is 143 KB: 61 modern lakes and 11 historic ones. Lake is 0.88% of five-state land at every hex size (0.8% before #171; it was 1.0% from NLCD water, which also counted rivers and reservoir arms). Hexes with some lake: 185 (15 miles), 151 (20), 105 (30), 95 (40). Impassable counts did not change.
 
 | Historic lake | Method | Level | Drawn area | Published |
 |---|---|---|---|---|
@@ -194,6 +194,13 @@ Every hex that a pass's route line crosses (`passes.yaml`, seeded from `scripts/
 | Owens Lake | level | 1,096.4 m | 294 km2 | 287.7 km2 in 1872 (Bacon and others 2018) |
 | Tule Lake | area | 1,237 m (4,058 ft) | 400 km2 | 100,000 acres, 405 km2 (USFWS) |
 | Lower Klamath Lake | area | 1,247 m (4,091 ft) | 381 km2 | 94,000 acres of marsh, 380 km2 (Robbins) |
+| Mono Lake | level | 1,955.9 m (6,417 ft), 1941 | 220 km2 | 55,180 acres, 223.3 km2 (State Water Board 2007) |
+| Walker Lake | level | 1,244.2 m (4,082 ft), 1882 | 277 km2 | level only (Lopes and Smith 2007, USGS) |
+| Pyramid Lake | level | 1,178 m, 1882 | 571 km2 | level only (Adams and Rhodes 2019) |
+| Winnemucca Lake | level | 1,175 m, 1882 | 245 km2 | level only (Adams and Rhodes 2019) |
+| Carson Sink | area | 1,180 m | 624 km2 | 105,000 acres, 425 km2, average wet-season flood (USGS 1993) |
+
+Carson Sink overshoots: the playa floor is flat on the DEM, so the contour covers nothing at 1,179 m and 624 km2 at 1,180 m (802 km2 at 1,181 m); whole metres are the DEM's precision. Pyramid and Winnemucca lakes are kept apart by their boxes (they would join through Mud Lake Slough on the 250 m grid; the source says they were never at one level in the late 1800s). Winnemucca Lake was dry in the 1840s, so it is drawn at its 1882 size, before the diversions.
 
 | Hex size | Impassable | of them majority five-state | High hexes opened by a pass route |
 |---|---|---|---|
