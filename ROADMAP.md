@@ -115,6 +115,13 @@ Desktop first, phone supported. The earlier "phone first" rule was an agent's in
 - **Hex size (earlier analysis):** It is a pipeline parameter, with 20, 30 and 40 miles as the candidates. At 30 miles (centre to centre) the five states hold about 680 land hexes, and the map is about 1,137 miles from San Diego to the Canadian border, which is 38 rows with flat-top hexes or 44 with pointy-top. At 20 miles it is about 1,520 land hexes, and at 40 miles about 380. These are estimates from rounded latitudes and areas; the pipeline will give exact counts.
 - **Impassable terrain for armies on foot (Eric, Dec 20):** high hexes are impassable, chosen over blocking movement on hex edges. A hex that holds a named pass stays passable whatever its height. The threshold is a pipeline rule (#167) that Eric judges on the map view. Lakes and sea need boats. Other terrain is passable at a cost set in spiral 5.
 - **Movement penalties, not walls, for rough ground (Eric, Dec 20):** steep forested country (for example the Calapooya, Umpqua, Klamath and Siskiyou mountains south of the Willamette Valley) stays passable but costs extra movement, like scrub desert and dry alkali flats. The impassable rule stays as merged in #169 (Eric declined to lower it, #173). Spiral 5 sets these costs.
+- **What movement cost is made of (Eric, Dec 20):** four factors, all from real data:
+  - **Slope:** how steep the ground is underfoot (`slopeMean`).
+  - **Climb:** how much height an army gains and loses crossing the hex. `elevSd` and local relief are proxies; a better measure is total ascent along a crossing.
+  - **Forest density:** tree canopy cover, not just the forest class. A source is the USFS and NLCD Tree Canopy Cover dataset.
+  - **Water scarcity:** distance to reliable water. Rivers and springs come in spiral 3; rainfall normals (for example PRISM) cover the dry basins.
+
+  Spiral 5 combines them into one cost per hex, and Eric judges it on the map against routes he knows. The data for each factor is gathered in the spiral where it fits: canopy with terrain, water with rivers.
 - **Movement allowance per turn** is a named constant that Campaign tunes, separate from hex size. A starting guess for seasonal turns at 30 miles is 5 to 8 hexes per turn, with terrain, rivers and roads setting the cost of each hex, so crossing the map takes about 5 to 8 turns.
 - **Terrain shares, not one class.** A 30-mile hex can hold desert, mountain and valley at once. The hex record stores the share of each terrain class and yield is computed from the mix. This replaces the one-class-per-hex wording of M-4 on issue #8, which is superseded by the five-state scope.
 - **To settle it:** in Phase 2 or early Phase 3, build a prototype that runs seasonal turns at 30 miles, and Eric decides hex size and movement allowance by feel on desktop and phone.
@@ -132,7 +139,7 @@ Desktop first, phone supported. The earlier "phone first" rule was an agent's in
 | 2 | Detailed terrain for the battlefield areas: Bakersfield, the San Fernando Valley, Shasta and Redding (moved up by Eric) | Does each read as a place to fight? |
 | 3 | Rivers, navigability, Eric's five overrides applied | Are the river roads where he wants them? |
 | 4 | Resources: soils and grain, ores, timber, cattle, wine | Who owns what; does each faction's strength and weakness show? |
-| 5 | Coast, harbors, movement costs by sea, river and land | Crossing the map in about 5 to 8 turns |
+| 5 | Coast, harbors, movement costs by sea, river and land; land cost from slope, climb, forest density and water scarcity | Crossing the map in about 5 to 8 turns; do the costs match routes he knows? |
 
 **Where data comes from.** Agent sessions reach only package registries (PyPI, npm) and GitHub, so USGS and Census servers are out of reach there. Boundary data that ships as a package (for example `us-atlas`, already used by `docs/map/`) can be used directly. Large source downloads (elevation, hydrography, soils, mineral sites) run in the `pipeline-fetch` GitHub Actions workflow, which uploads the outputs as an artifact that the Data Pipeline agent commits; the repo is public, so its Actions minutes are free. Source files are never committed; outputs in `data/hex/` stay small.
 
