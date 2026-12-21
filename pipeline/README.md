@@ -8,7 +8,7 @@ From the repo root, after `npm ci` (the boundary data comes from npm packages):
 
 ```
 python3 -m pip install -r pipeline/requirements.txt pytest
-python3 -m pipeline build                  # all four candidate sizes: 15, 20, 30 and 40 miles
+python3 -m pipeline build                  # all five sizes: 10, 15, 20, 30 and 40 miles
 python3 -m pipeline build --hex-miles 25   # any other size, for experiments
 python3 -m pipeline check                  # exit 1 if data/hex/ does not match a fresh build
 python3 -m pytest -q pipeline
@@ -40,6 +40,7 @@ Without `--cache`, `build` and `check` leave `terrain-*.json` and the heightmap 
 | `overrides.yaml` | Eric's geography overrides, as data: the five from ROADMAP.md (river ones not applied yet) the five restored lakes of issue #167 and the five Great Basin lakes of issue #171 |
 | `lakes.py`, `lakes.yaml` | Lake shorelines: modern from Natural Earth, historic from the elevation model; config and method per lake |
 | `passable.py`, `passes.yaml` | The impassable rule and the named passes that keep crests open |
+| `passability.yaml` | Eric's hand overrides of passability, placed by latitude and longitude (empty for now, issue #179) |
 | `tests/` | pytest tests for every transform |
 | `requirements.txt` | Pinned packages; all ship wheels (rasterio bundles its own GDAL) |
 
@@ -151,6 +152,12 @@ Over five-state land (nearly the same at every hex size): mountains 25.3%, scrub
 ### Heightmap
 
 `data/hex/heightmap.png` is a 16-bit greyscale PNG, 656 by 1021 pixels, 2 km per pixel, in the grid's projection, north up. Pixel value = mean land elevation in metres + 1000; 0 = sea. `heightmap.json` gives the bounds in projected metres (west -640,500, south -929,500, east 671,500, north 1,112,500), the corner longitudes and latitudes, and the range (-86 m to 4,106 m at this resolution). Hex `q, r` centres map onto it with the plane formulas in `hexgrid.py` (plane y is minus northing).
+
+## 10-mile grid, Vancouver Island, passability overrides (issue #179, Eric Dec 21)
+
+- **10 miles** is built beside 15, 20, 30 and 40 for Eric's trial (7,373 hexes; grid 1.1 MB, terrain 1.4 MB). The campaign size stays 15 until he decides.
+- **Region VI.** Vancouver Island and the Gulf Islands south of the 49th parallel are playable. Grid records there carry `regions: {"VI": share}`, the island's real land share from Natural Earth 50m, not grown by the 3 km foreign-land buffer. That land is also counted in `other`, so `other` keeps its meaning. Region hexes count as playable for the sea rings and the `coast` flag, and the lake clip covers them. Counts add `region_land_any` and `region_sq_mi` (about 2,540 square miles). `sea` no longer counts region hexes. Land cover (NLCD) stops at the border, so island hexes get classes from relief only: no forest, which the real island mostly is.
+- **Hand overrides** in `passability.yaml` decide last, after the rule and the passes. Each entry has an `at` point and an optional `route` line, so one entry covers the right hexes at every size; a covered hex gets `override: <id>`. `check` confirms committed files against the list.
 
 ## Lakes and impassable hexes (spiral 1b, issue #167)
 
