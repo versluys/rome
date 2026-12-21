@@ -1,5 +1,5 @@
 // What every map layer shares. Each layer is its own module and owns its meshes, so later spirals
-// (relief, terrain shading, battlefields, rivers, resources) add a file here instead of growing one.
+// (battlefields, rivers, resources) add a file here instead of growing one.
 import type { Scene } from '@babylonjs/core/scene';
 import type { Rect } from '../camera';
 
@@ -12,8 +12,10 @@ export interface MapContext {
   toWorld: (lon: number, lat: number) => [number, number];
   /** The ground plane's extent in world km. */
   rect: Rect;
-  /** Phone-sized screen: smaller textures. */
+  /** Phone-sized screen: smaller textures and a coarser relief mesh. */
   small: boolean;
+  /** Drawn ground height (world km, exaggerated) at world x, z, so lines and labels lie on the relief. */
+  groundY: (x: number, z: number) => number;
 }
 
 export interface MapLayer {
@@ -23,6 +25,18 @@ export interface MapLayer {
 
 /** US state FIPS codes for the five map states. */
 export const FIVE_FIPS: Record<string, string> = { '06': 'CA', '41': 'OR', '53': 'WA', '32': 'NV', '16': 'ID' };
+
+/**
+ * Playable land outside the five states (Eric, Dec 21, issue #179): Vancouver Island and the Gulf
+ * Islands south of the 49th parallel, region code VI in the grid files. The lon/lat box matches
+ * pipeline/grid.py; on the relief it is cut to land by the heightmap's own coastline, and every
+ * land pixel in it that is not one of the five states is British Columbia.
+ */
+export const VI_BOX = { west: -126.5, south: 48.0, east: -123.0, north: 49.0 } as const;
+
+/** Share of a hex in the playable regions (the grid's optional `regions` field, issue #179). */
+export const regionShare = (h: { regions?: Record<string, number> } | object): number =>
+  Object.values((h as { regions?: Record<string, number> }).regions ?? {}).reduce((a, b) => a + b, 0);
 
 /** Plain draft colors (art direction comes later). */
 export const COLORS = {

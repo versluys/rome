@@ -1,19 +1,31 @@
 // Loads the map's data: the three committed hex grids (data/hex/, written by the pipeline) and the
 // boundary files the pipeline used. Everything is fetched as a static asset, so none of it is in the
 // battle's bundle and a grid is only downloaded when its size is picked.
-import type { HexGridFile } from '../../shared/hexmap';
+import type { HeightmapMeta, HexGridFile, HexTerrainFile, LakesFile } from '../../shared/hexmap';
+import { decodeGreyPng } from './png16';
+import { Heightfield } from './heightfield';
 import type { Topology } from './topo';
+import grid10Url from '../../../data/hex/grid-10mi.json?url';
 import grid15Url from '../../../data/hex/grid-15mi.json?url';
 import grid20Url from '../../../data/hex/grid-20mi.json?url';
 import grid30Url from '../../../data/hex/grid-30mi.json?url';
 import grid40Url from '../../../data/hex/grid-40mi.json?url';
+import terrain10Url from '../../../data/hex/terrain-10mi.json?url';
+import terrain15Url from '../../../data/hex/terrain-15mi.json?url';
+import terrain20Url from '../../../data/hex/terrain-20mi.json?url';
+import terrain30Url from '../../../data/hex/terrain-30mi.json?url';
+import terrain40Url from '../../../data/hex/terrain-40mi.json?url';
+import lakesUrl from '../../../data/hex/lakes.json?url';
+import heightmapMetaUrl from '../../../data/hex/heightmap.json?url';
+import heightmapPngUrl from '../../../data/hex/heightmap.png?url';
 import statesUrl from 'us-atlas/states-10m.json?url';
 import northAmericaUrl from 'sane-topojson/dist/north-america_110m.json?url';
 
-export type HexSize = 15 | 20 | 30 | 40;
-/** Sizes on the toggle. 15 was added for Eric's review (Dec 20); src/shared/hexmap.ts still lists the pipeline's original three. */
-export const MAP_HEX_SIZES: readonly HexSize[] = [15, 20, 30, 40];
-const GRID_URLS: Record<HexSize, string> = { 15: grid15Url, 20: grid20Url, 30: grid30Url, 40: grid40Url };
+export type HexSize = 10 | 15 | 20 | 30 | 40;
+/** Sizes on the toggle. 15 was added for Eric's review (Dec 20), 10 for his trial (Dec 21, issue #179). */
+export const MAP_HEX_SIZES: readonly HexSize[] = [10, 15, 20, 30, 40];
+const GRID_URLS: Record<HexSize, string> = { 10: grid10Url, 15: grid15Url, 20: grid20Url, 30: grid30Url, 40: grid40Url };
+const TERRAIN_URLS: Record<HexSize, string> = { 10: terrain10Url, 15: terrain15Url, 20: terrain20Url, 30: terrain30Url, 40: terrain40Url };
 
 async function getJson<T>(url: string): Promise<T> {
   const res = await fetch(url);
@@ -34,6 +46,38 @@ export function loadGrid(size: HexSize): Promise<HexGridFile> {
     grids.set(size, p);
   }
   return p;
+}
+
+const terrains = new Map<HexSize, Promise<HexTerrainFile>>();
+
+/** One terrain file (same hexes and order as the grid of that size), fetched once and kept. */
+export function loadTerrain(size: HexSize): Promise<HexTerrainFile> {
+  let p = terrains.get(size);
+  if (!p) {
+    p = getJson<HexTerrainFile>(TERRAIN_URLS[size]).then(t => {
+      if (t.meta?.format !== 'rome-hex-terrain/1') throw new Error(`map: terrain-${size}mi.json has format ${String(t.meta?.format)}`);
+      return t;
+    });
+    terrains.set(size, p);
+  }
+  return p;
+}
+
+/** The heightmap: JSON header plus the 16-bit PNG, decoded from its own bytes (never through a canvas). */
+export async function loadHeightfield(exaggeration: number): Promise<Heightfield> {
+  const [meta, png] = await Promise.all([
+    getJson<HeightmapMeta>(heightmapMetaUrl),
+    fetch(heightmapPngUrl).then(r => { if (!r.ok) throw new Error(`map: heightmap.png returned ${r.status}`); return r.arrayBuffer(); }),
+  ]);
+  if (meta.format !== 'rome-heightmap/1') throw new Error(`map: heightmap.json has format ${String(meta.format)}`);
+  return new Heightfield(meta, await decodeGreyPng(png), exaggeration);
+}
+
+/** Lake shorelines (spiral 1b): modern lakes and drained lakes restored to their pre-1850 extent. */
+export async function loadLakes(): Promise<LakesFile> {
+  const f = await getJson<LakesFile>(lakesUrl);
+  if (f.meta?.format !== 'rome-lakes/1') throw new Error(`map: lakes.json has format ${String(f.meta?.format)}`);
+  return f;
 }
 
 export interface Boundaries {

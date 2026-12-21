@@ -1,12 +1,49 @@
-// The campaign map camera: a fixed three-quarter view looking north. It never rotates; it only
-// slides over the map (pan) and moves along its view line (zoom). World units are kilometres,
+// The campaign map camera: a three-quarter view looking north. It never turns; it slides over the
+// map (pan) and moves along its view line (zoom), and the tilt steepens toward the horizon as it
+// zooms in (TILT_FAR_DEG to TILT_NEAR_DEG). World units are kilometres,
 // x east and z north, ground at y = 0.
 import type { Scene } from '@babylonjs/core/scene';
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 
-/** Camera angle from straight down, in degrees (issue #151 asks for 50 to 60). */
-export const TILT_DEG = 55;
+/**
+ * Camera angle from straight down, in degrees, set by zoom (Eric, Dec 21). Zoomed all the way out it
+ * is TILT_FAR_DEG. Zooming in it stays near that for most of the way, then sweeps up to
+ * TILT_NEAR_DEG by the time about TILT_NEAR_HEXES hexes fill the window from top to bottom, and
+ * stays there closer in. These are the places to change it.
+ */
+export const TILT_FAR_DEG = 55;
+export const TILT_NEAR_DEG = 65;
+/** Hexes from the top to the bottom of the window (counted at the middle of the screen) where the tilt reaches TILT_NEAR_DEG. */
+export const TILT_NEAR_HEXES = 15;
+/**
+ * Shape of the sweep: tilt = far + (near - far) * s^TILT_EASE, where s runs 0 to 1 in log distance
+ * from the whole-map view to the TILT_NEAR_HEXES view. Above 1 holds the far tilt longer: at 2.5,
+ * halfway through the zoom the tilt is still under 57 degrees.
+ */
+export const TILT_EASE = 2.5;
+/** Range accepted from `?tilt=`. */
+const TILT_MIN = 20, TILT_MAX = 80;
+
+/** A fixed tilt from `?tilt=<degrees>` (for comparison; turns the zoom sweep off), or null. */
+export function tiltFromUrl(search: string): number | null {
+  const raw = new URLSearchParams(search).get('tilt');
+  const t = raw === null || raw.trim() === '' ? NaN : Number(raw);
+  return Number.isFinite(t) ? Math.min(TILT_MAX, Math.max(TILT_MIN, t)) : null;
+}
+
+/**
+ * Tilt in degrees at camera distance `dist`, for a sweep from `farDist` (whole map, TILT_FAR_DEG)
+ * to `nearDist` (TILT_NEAR_DEG). Pure, so it is unit tested.
+ */
+export function tiltForDistance(dist: number, farDist: number, nearDist: number): number {
+  if (!(farDist > nearDist)) return TILT_NEAR_DEG;
+  const s = Math.min(1, Math.max(0, Math.log(farDist / dist) / Math.log(farDist / nearDist)));
+  return TILT_FAR_DEG + (TILT_NEAR_DEG - TILT_FAR_DEG) * s ** TILT_EASE;
+}
+
+/** Drawn ground height at world x, z, for picking on the relief. */
+export interface Terrain { yAt(x: number, z: number): number; minY: number; maxY: number }
 
 export interface Rect { minX: number; maxX: number; minZ: number; maxZ: number }
 
@@ -18,13 +55,19 @@ export class MapCamera {
   dist = 2000;
   minDist = 100; maxDist = 4000;
   private bounds: Rect = { minX: -1, maxX: 1, minZ: -1, maxZ: 1 };
-  private readonly tilt = (TILT_DEG * Math.PI) / 180;
+  /** Fixed tilt in radians from `?tilt=`, or null for the zoom sweep. */
+  private readonly fixedTilt: number | null;
+  /** Distance where the sweep reaches TILT_NEAR_DEG (set from the hex size in setLimits). */
+  private nearDist = 0;
+  /** True while fitView searches: the whole-map view is always framed at TILT_FAR_DEG. */
+  private fitting = false;
   /** Screen space (CSS px) the whole-map view keeps clear at the top and bottom, for the page's bars. */
   insets = { top: 0, bottom: 0 };
   /** Called after every move, so the view can redraw only when something changed. */
   onChange: () => void = () => {};
 
-  constructor(private readonly scene: Scene, private readonly canvas: HTMLCanvasElement) {
+  constructor(private readonly scene: Scene, private readonly canvas: HTMLCanvasElement, fixedTiltDeg: number | null = null) {
+    this.fixedTilt = fixedTiltDeg === null ? null : (fixedTiltDeg * Math.PI) / 180;
     this.cam = new FreeCamera('mapCam', new Vector3(0, 1000, -1000), scene);
     this.cam.fov = 0.75;
     this.cam.inputs.clear();
@@ -37,10 +80,22 @@ export class MapCamera {
     const t = Math.tan(this.cam.fov / 2);
     const aspect = this.canvas.clientWidth / Math.max(1, this.canvas.clientHeight);
     this.minDist = (5 * hexSpacingKm) / (2 * t * aspect);
+    // At the middle of the screen a row of hexes (one spacing north to south on the ground) shows
+    // foreshortened by cos(tilt), and the window spans 2 * dist * tan(fov / 2) there.
+    this.nearDist = (TILT_NEAR_HEXES * hexSpacingKm * Math.cos((TILT_NEAR_DEG * Math.PI) / 180)) / (2 * t);
     this.maxDist = Infinity;
     const f = this.fitView();
     this.maxDist = Math.max(this.minDist, f.dist * 1.08);
     this.apply();
+  }
+
+  /** Current tilt in degrees (for the QA scripts and the tests). */
+  get tiltDeg(): number { return (this.tiltRad() * 180) / Math.PI; }
+
+  private tiltRad(): number {
+    if (this.fixedTilt !== null) return this.fixedTilt;
+    if (this.fitting || !Number.isFinite(this.maxDist)) return (TILT_FAR_DEG * Math.PI) / 180;
+    return (tiltForDistance(this.dist, this.maxDist, this.nearDist) * Math.PI) / 180;
   }
 
   /** Whole map in view. */
@@ -60,6 +115,7 @@ export class MapCamera {
     const corners = [[b.minX, b.minZ], [b.maxX, b.minZ], [b.minX, b.maxZ], [b.maxX, b.maxZ]] as const;
     const save = { tx: this.tx, tz: this.tz, dist: this.dist, max: this.maxDist };
     this.maxDist = Infinity;
+    this.fitting = true;
     const screen = (dist: number, tz: number) => {
       this.tx = tx; this.tz = tz; this.dist = dist;
       this.place();
@@ -88,13 +144,14 @@ export class MapCamera {
     for (let i = 0; i < 30; i++) { const mid = (lo + hi) / 2; if (fits(mid)) hi = mid; else lo = mid; }
     const out = { tx, tz: centreTz(hi), dist: hi };
     this.tx = save.tx; this.tz = save.tz; this.dist = save.dist; this.maxDist = save.max;
+    this.fitting = false;
     return out;
   }
 
   /** Position the camera for the current target and distance, without limits or callbacks. */
   private place(): void {
-    const c = this.cam;
-    c.position.set(this.tx, this.dist * Math.cos(this.tilt), this.tz - this.dist * Math.sin(this.tilt));
+    const c = this.cam, tilt = this.tiltRad();
+    c.position.set(this.tx, this.dist * Math.cos(tilt), this.tz - this.dist * Math.sin(tilt));
     c.setTarget(new Vector3(this.tx, 0, this.tz));
     // Near plane scales with distance so depth stays precise for lines lying just above the ground.
     c.minZ = this.dist * 0.15; c.maxZ = this.dist * 8;
@@ -123,6 +180,43 @@ export class MapCamera {
     const s = -a.y / dy;
     if (s < 0) return null;
     return new Vector3(a.x + (b.x - a.x) * s, 0, a.z + (b.z - a.z) * s);
+  }
+
+  /**
+   * The point on the relief under a screen position: march along the pick ray between the highest
+   * and lowest ground, then refine by bisection. Used for hover and tap; panning stays on the flat
+   * plane (groundAt) so a drag across a mountain does not jump.
+   */
+  pickAt(px: number, py: number, t: Terrain): Vector3 | null {
+    const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
+    const nx = (2 * px) / w - 1, ny = 1 - (2 * py) / h;
+    const inv = this.cam.getViewMatrix(true).multiply(this.cam.getProjectionMatrix(true));
+    inv.invert();
+    const a = Vector3.TransformCoordinates(new Vector3(nx, ny, 0.1), inv);
+    const b = Vector3.TransformCoordinates(new Vector3(nx, ny, 0.9), inv);
+    const dy = b.y - a.y;
+    if (dy > -1e-9) return null; // ray does not descend
+    const atY = (y: number) => (y - a.y) / dy;
+    const s0 = Math.max(0, atY(t.maxY + 0.01)), s1 = atY(t.minY - 0.01);
+    const point = (s: number) => new Vector3(a.x + (b.x - a.x) * s, a.y + dy * s, a.z + (b.z - a.z) * s);
+    const above = (s: number) => { const p = point(s); return p.y > t.yAt(p.x, p.z); };
+    const steps = 96;
+    let lo = s0, hi = s1;
+    for (let i = 1; i <= steps; i++) {
+      const s = s0 + ((s1 - s0) * i) / steps;
+      if (!above(s)) { hi = s; lo = s0 + ((s1 - s0) * (i - 1)) / steps; break; }
+    }
+    for (let i = 0; i < 20; i++) { const m = (lo + hi) / 2; if (above(m)) lo = m; else hi = m; }
+    return point(hi);
+  }
+
+  /** CSS pixel position of a world point, or null when it is behind the camera. */
+  toScreen(x: number, y: number, z: number): { x: number; y: number } | null {
+    const vp = this.cam.getViewMatrix().multiply(this.cam.getProjectionMatrix());
+    const v = Vector3.TransformCoordinates(new Vector3(x, y, z), vp);
+    const view = Vector3.TransformCoordinates(new Vector3(x, y, z), this.cam.getViewMatrix());
+    if (view.z <= 0) return null;
+    return { x: ((v.x + 1) / 2) * this.canvas.clientWidth, y: ((1 - v.y) / 2) * this.canvas.clientHeight };
   }
 
   panBy(dx: number, dz: number): void { this.tx += dx; this.tz += dz; this.apply(); }
