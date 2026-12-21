@@ -156,9 +156,23 @@ def test_config_and_citations_agree():
     assert {h["override"] for h in cfg["historic"]} <= overrides
     cites = lakes.citations()
     ids = [h["id"] for h in cfg["historic"]]
-    assert {"tulare-lake", "tule-lake", "lower-klamath-lake", "owens-lake", "buena-vista-lake", "kern-lake"} <= set(ids)
+    assert {"tulare-lake", "tule-lake", "lower-klamath-lake", "owens-lake", "buena-vista-lake", "kern-lake",
+            "mono-lake", "walker-lake", "pyramid-lake", "winnemucca-lake", "carson-sink"} <= set(ids)
+    over = {o["id"]: o for o in yaml.safe_load((lakes.HERE / "overrides.yaml").read_text())["overrides"]}
     for h in cfg["historic"]:
         key = h.get("level_source") or h.get("area_source")
         assert key in cites, h["id"]
         s, w, n, e = h["box"]
         assert s < h["seed"][0] < n and w < h["seed"][1] < e, h["id"]
+        assert h.get("class", "lake") in ("lake", "alkaline"), h["id"]
+        assert over[h["override"]]["kind"] == "water_body_restored", h["id"]
+        assert over[h["override"]]["confirmed"] is False, h["id"]
+
+
+def test_pyramid_and_winnemucca_boxes_do_not_overlap():
+    """Eric (issue #171): two lakes unless a source shows them joined before 1850."""
+    from shapely.geometry import box as sbox
+
+    by = {h["id"]: h["box"] for h in lakes.load_config()["historic"]}
+    p, w = by["pyramid-lake"], by["winnemucca-lake"]
+    assert sbox(p[1], p[0], p[3], p[2]).intersection(sbox(w[1], w[0], w[3], w[2])).area == 0
