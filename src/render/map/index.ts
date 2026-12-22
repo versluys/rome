@@ -12,10 +12,11 @@
 //   heightfield.ts heights in world units, with the vertical exaggeration
 //   ground.ts      close-up ground tiles: loading, colors and fine texture
 //   smooth.ts      hex edges to natural border lines
-//   ribbon.ts      strips laid on the relief (roads, region borders)
+//   ribbon.ts      strips laid on the relief (roads, rivers, region borders)
+//   rivers.ts      river strips, widths and where their names go
 //   features.ts    approximate reference names for ranges and passes (not game data)
 //   triangulate.ts ear clipping for the lake shorelines
-//   layers/        one module per drawn layer (base, relief, lakes, borders, hexes, regions, roads, trees, labels); later spirals add more
+//   layers/        one module per drawn layer (base, relief, lakes, borders, hexes, regions, rivers, roads, trees, labels); later spirals add more
 //   ui.ts          size toggle, counts panel, hex info card
 import { Engine } from '@babylonjs/core/Engines/engine';
 import { Scene } from '@babylonjs/core/scene';
@@ -33,11 +34,14 @@ import { LabelLayer } from './layers/labels';
 import { LakeLayer, prepareLakes, type LakeShape } from './layers/lakes';
 import { RegionLayer } from './layers/regions';
 import { ReliefLayer } from './layers/relief';
+import { RiverLayer } from './layers/rivers';
 import { RoadLayer } from './layers/roads';
+import { riverNames } from './rivers';
 import { TreeLayer } from './layers/trees';
 import { GroundSource } from './ground';
 import type { MapContext } from './layers/layer';
 import { MapUi } from './ui';
+import { riverPlaces } from './river-places';
 import { HEX_MILES, type HexRecord, type HexTerrain } from '../../shared/hexmap';
 
 /** Geography painted on the ground: a lon/lat box around the play area with room for the sea hexes. */
@@ -45,11 +49,12 @@ const GROUND_BOX = { west: -129.5, east: -108.5, south: 30.8, north: 50.6 };
 /** Opening size: the campaign's. `?hex=15` opens another; the toggle keeps the rest for comparison. */
 const DEFAULT_SIZE: HexSize = MAP_HEX_SIZES.find(s => s === HEX_MILES) ?? 10;
 
-/** Whether a spot must stay clear of trees: within about 1.3 km of a road, or 4 km of a capital. */
+/** Whether a spot must stay clear of trees: within about 1.3 km of a road or a river that shows, or 4 km of a capital. */
 function openGround(n: Network): (x: number, z: number) => boolean {
   const C = 1.3, cells = new Set<string>(), mark = (x: number, z: number) => { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) cells.add(`${Math.floor(x / C) + a},${Math.floor(z / C) + b}`); };
-  for (const t of n.roads.tracks) t.points.forEach(([x, y], i) => {
-    const [px, py] = i ? t.points[i - 1]! : [x, y], k = Math.max(1, Math.ceil(Math.hypot(x - px, y - py) / (C * 1000)));
+  const lines = [...n.roads.tracks.map(t => t.points), ...n.rivers.rivers.filter(r => r.cfs >= 400).map(r => r.points.slice(r.flow.find(f => f[1] >= 400)![0]))];
+  for (const line of lines) line.forEach(([x, y], i) => {
+    const [px, py] = i ? line[i - 1]! : [x, y], k = Math.max(1, Math.ceil(Math.hypot(x - px, y - py) / (C * 1000)));
     for (let s = 1; s <= k; s++) mark((px + ((x - px) * s) / k) / 1000, (py + ((y - py) * s) / k) / 1000);
   });
   for (const r of n.regions.regions) for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) mark(r.xy[0] / 1000 + a * C, r.xy[1] / 1000 + b * C);
@@ -102,12 +107,14 @@ export async function startMapView(): Promise<void> {
     const out = span > 0 ? Math.log(camera.dist / camera.minDist) / span : 1;
     hexes?.setZoomFade(out);
     roads?.setZoom(out);
+    rivers?.setZoom(out);
     const h = ui.canvas.clientHeight, focal = h / (2 * Math.tan(camera.cam.fov / 2)), seen = camera.footprint();
     relief?.setView(camera.cam.position, focal, 1 / engine.getHardwareScalingLevel(), seen);
     trees?.setView(camera.cam.position, seen);
   };
   let relief: ReliefLayer | null = null;
   let roads: RoadLayer | null = null;
+  let rivers: RiverLayer | null = null;
   let trees: TreeLayer | null = null;
   camera.onChange = () => { dirty = true; fadeHexes(); };
 
@@ -123,24 +130,28 @@ export async function startMapView(): Promise<void> {
   const border = params.get('border'), bladeKm = Number(border);
   const bladeTop = border === 'flat' ? null : border && bladeKm > 0 ? Math.min(100, bladeKm) : undefined;
   const regions = new RegionLayer(ctx, networkGrid, network.regions, bladeTop);
+  rivers = new RiverLayer(ctx, network.rivers, network.riverHexes.meta.bigCfs, (x, z) => hf.isSea(x, z) || !!lakes.lakeAt(x, z));
   roads = new RoadLayer(ctx, network.roads);
   trees = new TreeLayer(ctx, ground, hf.west, hf.north, openGround(network));
   trees.onReady = () => { dirty = true; };
-  const labels = new LabelLayer(ctx, ui.root, camera, network.peaks.peaks, network.regions.regions, network.regions.candidates);
+  const labels = new LabelLayer(ctx, ui.root, camera, network.peaks.peaks, network.regions.regions, network.regions.candidates, { names: riverNames(network.rivers.rivers, 260), crossings: network.riverHexes.crossings });
   // Regions and roads are built on the campaign's hexes, so other sizes hide them.
-  let regionsOn = true, roadsOn = true;
+  let regionsOn = true, roadsOn = true, riversOn = true;
   const showNetwork = () => {
     const on = size === NETWORK_SIZE;
     regions.setVisible(on && regionsOn); labels.setCapitals(on && regionsOn); roads?.setVisible(on && roadsOn);
+    rivers?.setVisible(riversOn); labels.setRivers(riversOn, on);
     dirty = true;
   };
   ui.onRegions = on => { regionsOn = on; showNetwork(); };
+  ui.onRivers = on => { riversOn = on; showNetwork(); };
   ui.onRoads = on => { roadsOn = on; showNetwork(); };
   const roadNames = new Map<string, string[]>(); // hex id -> the roads through it, by their capitals' names
   const capName = new Map(network.regions.regions.map(r => [r.id, r.name]));
   for (const r of network.roads.roads) for (const h of r.hexes) roadNames.set(h, [...(roadNames.get(h) ?? []), `${capName.get(r.from) ?? r.from} to ${capName.get(r.to) ?? r.to}`]);
   const ferryAt = new Map<string, string>();
   for (const r of network.roads.roads) for (const f of r.ferries ?? []) ferryAt.set(f.hex, f.name ?? 'Crossing');
+  const riverAt = riverPlaces(network.riverHexes);
   const peakAt = new Map<string, string[]>();
   for (const p of network.peaks.peaks) {
     const [q, r] = hexAt(p.xy[0], p.xy[1], networkGrid.meta.radiusM), id = `${q},${r}`;
@@ -157,7 +168,7 @@ export async function startMapView(): Promise<void> {
   let terrainById = new Map<string, HexTerrain>();
   const refreshInfo = () => {
     const h = pinned ?? hovered, lake = pinned ? pinnedLake : hoveredLake;
-    const place = h && size === NETWORK_SIZE ? { region: regions.at(h.id), roads: roadNames.get(h.id), peaks: peakAt.get(h.id), ferry: ferryAt.get(h.id) } : undefined;
+    const place = h && size === NETWORK_SIZE ? { region: regions.at(h.id), roads: roadNames.get(h.id), peaks: peakAt.get(h.id), ferry: ferryAt.get(h.id), river: riverAt.get(h.id) } : undefined;
     ui.showHex(h, !!pinned, h && terrainById.get(h.id), lake?.rec, place);
   };
 

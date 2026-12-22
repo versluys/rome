@@ -3,7 +3,8 @@
 // any zoom. Positions follow the camera; the page calls
 // update() after each redraw. On by default, with a toggle in the top bar.
 import { PASS_LABELS, RANGE_LABELS } from '../features';
-import type { CapitalRecord, PeakRecord } from '../../../shared/hexmap';
+import type { RiverName } from '../rivers';
+import type { CapitalRecord, PeakRecord, RiverCrossing } from '../../../shared/hexmap';
 import type { MapCamera } from '../camera';
 import { FACTION_COLORS } from './regions';
 import type { MapContext, MapLayer } from './layer';
@@ -29,6 +30,12 @@ const CSS = `
 #mapRoot .mlabels .peak.t2{font-size:12px;font-weight:600}
 #mapRoot .mlabels .peak.t2::after{border-width:0 4px 7px;border-bottom-color:#d5e6f2}
 #mapRoot .mlabels .cap.dot,#mapRoot .mlabels .peak.dot,#mapRoot .mlabels .peak.dot small{color:transparent;text-shadow:none}
+#mapRoot .mlabels .river{font:italic 600 13px/1 Georgia,serif;letter-spacing:.06em;color:#d3ecfa;text-shadow:0 0 2px #0a2233,0 0 4px #0a2233,0 0 6px #0a2233}
+#mapRoot .mlabels .river.small{font-size:11px;font-weight:400}
+#mapRoot .mlabels .xing{font:600 12px/1 system-ui,sans-serif;color:#e8f7ff;text-shadow:0 0 3px #04121c,0 0 5px #04121c}
+#mapRoot .mlabels .xing::before{content:"";display:inline-block;width:9px;height:9px;margin:0 5px 1px 0;transform:rotate(45deg);background:#7fe08a;border:2px solid #10202b;box-shadow:0 0 0 1px #eafbff;vertical-align:middle}
+#mapRoot .mlabels .xing.ferry::before{background:#ffd84d}
+#mapRoot .mlabels .xing.dot{color:transparent;text-shadow:none}
 #mapRoot .mlabels .note{position:absolute;left:50%;top:auto;bottom:10px;transform:translateX(-50%);font:12px system-ui,sans-serif;color:rgba(255,246,220,.75);text-shadow:0 0 3px #000}
 @media (max-height:500px){
   #mapRoot .mlabels .rng{font-size:11px;letter-spacing:.08em}
@@ -37,22 +44,28 @@ const CSS = `
   #mapRoot .mlabels .cap::before{width:7px;height:7px;margin-right:4px}
   #mapRoot .mlabels .cap.seat{font-size:13px}
   #mapRoot .mlabels .cap.seat::before{width:9px;height:9px}
+  #mapRoot .mlabels .river{font-size:11px}
+  #mapRoot .mlabels .river.small{font-size:9px}
+  #mapRoot .mlabels .xing{font-size:10px}
+  #mapRoot .mlabels .xing::before{width:6px;height:6px;margin-right:4px}
   #mapRoot .mlabels .peak{font-size:10px}
   #mapRoot .mlabels .peak small{font-size:9px}
   #mapRoot .mlabels .note{display:none}
 }
 `;
 
-type Kind = 'cap' | 'peak' | 'pass' | 'range';
-interface Placed { el: HTMLDivElement; x: number; y: number; z: number; minor: boolean; kind: Kind; w: number; h: number }
+type Kind = 'cap' | 'peak' | 'pass' | 'range' | 'river' | 'xing';
+interface Placed { el: HTMLDivElement; x: number; y: number; z: number; minor: boolean; kind: Kind; w: number; h: number; /** Rivers: a point downstream that sets the slant, and how far out the name still shows (share of the farthest view). */ to?: [number, number, number]; upTo?: number }
 
 export class LabelLayer implements MapLayer {
   private readonly root: HTMLDivElement;
   private items: Placed[] = [];
   private visible = true;
   private capitals = true;
+  private rivers = true;
+  private crossings = true;
 
-  constructor(private readonly ctx: MapContext, parent: HTMLElement, private readonly camera: MapCamera, peaks: readonly PeakRecord[], capitals: readonly CapitalRecord[], candidates: readonly CapitalRecord[]) {
+  constructor(private readonly ctx: MapContext, parent: HTMLElement, private readonly camera: MapCamera, peaks: readonly PeakRecord[], capitals: readonly CapitalRecord[], candidates: readonly CapitalRecord[], rivers: { names: readonly RiverName[]; crossings: readonly RiverCrossing[] }) {
     const style = document.createElement('style');
     style.textContent = CSS;
     document.head.appendChild(style);
@@ -72,10 +85,19 @@ export class LabelLayer implements MapLayer {
     for (const c of capitals) if (c.seat) capital(c);
     for (const p of peaks) if (p.tier === 1) peak(p);
     for (const c of capitals) if (!c.seat) capital(c);
+    for (const c of rivers.crossings) this.add(`${c.river.replace(/ River$/, '')} ${c.kind}`, km(c.xy), `xing ${c.kind}`, 'xing', false);
     for (const p of PASS_LABELS) this.add(p.name, at(...p.at), p.corridor ? 'pass cor' : 'pass', 'pass', false);
     for (const c of candidates) this.add(`${c.name}?`, km(c.xy), 'cap cand', 'cap', false);
     for (const r of RANGE_LABELS) if (!r.minor) this.add(r.name, at(...r.at), 'rng', 'range', false);
+    const river = (r: RiverName, upTo: number) => {
+      this.add(r.name, r.at, upTo < 0.6 ? 'river small' : 'river', 'river', false);
+      const it = this.items[this.items.length - 1]!;
+      it.to = [r.to[0], it.y, r.to[1]];
+      it.upTo = upTo;
+    };
+    for (const r of rivers.names) if (r.cfs >= 15000) river(r, 1);
     for (const p of peaks) if (p.tier === 2) peak(p);
+    for (const r of rivers.names) if (r.cfs < 15000) river(r, r.cfs >= 5000 ? 0.6 : r.cfs >= 1500 ? 0.35 : 0.16);
     for (const r of RANGE_LABELS) if (r.minor) this.add(r.name, at(...r.at), 'rng', 'range', true);
     const note = document.createElement('div');
     note.className = 'note';
@@ -110,12 +132,22 @@ export class LabelLayer implements MapLayer {
     const boxes: [number, number, number, number][] = [];
     const hits = (b: [number, number, number, number]) => boxes.some(o => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]);
     for (const it of this.items) {
-      const on = it.kind === 'cap' ? this.capitals : this.visible;
-      const s = !on || (it.minor && !showMinor) ? null : this.camera.toScreen(it.x, it.y, it.z);
+      const on = it.kind === 'cap' ? this.capitals : it.kind === 'river' ? this.rivers && this.visible : it.kind === 'xing' ? this.rivers && this.crossings : this.visible;
+      const s = !on || (it.minor && !showMinor) || (it.upTo !== undefined && this.camera.dist > this.camera.maxDist * it.upTo) ? null : this.camera.toScreen(it.x, it.y, it.z);
       if (!s || s.x < -100 || s.x > w + 100 || s.y < -20 || s.y > h + 40) { it.el.style.display = 'none'; continue; }
       // Ranges centre on their point, a summit's label stands on it, and a pass's or capital's marker sits on it.
-      const marker = it.kind === 'cap' ? 7 : 4;
-      const left = it.kind === 'pass' || it.kind === 'cap' ? s.x - marker : s.x - it.w / 2;
+      if (it.to) {
+        const t = this.camera.toScreen(...it.to), a = t ? Math.atan2(t.y - s.y, t.x - s.x) : 0, turn = a > Math.PI / 2 ? a - Math.PI : a < -Math.PI / 2 ? a + Math.PI : a;
+        const bw = Math.abs(Math.cos(turn)) * it.w + Math.abs(Math.sin(turn)) * it.h, bh = Math.abs(Math.sin(turn)) * it.w + Math.abs(Math.cos(turn)) * it.h;
+        const box: [number, number, number, number] = [s.x - bw / 2, s.y - bh / 2, s.x + bw / 2, s.y + bh / 2];
+        if (hits(box)) { it.el.style.display = 'none'; continue; }
+        boxes.push(box);
+        it.el.style.display = '';
+        it.el.style.transform = `translate(${s.x - it.w / 2}px,${s.y - it.h / 2}px) rotate(${turn}rad)`;
+        continue;
+      }
+      const marker = it.kind === 'cap' ? 7 : it.kind === 'xing' ? 6 : 4;
+      const left = it.kind === 'pass' || it.kind === 'cap' || it.kind === 'xing' ? s.x - marker : s.x - it.w / 2;
       const top = it.kind === 'peak' ? s.y - it.h : it.kind === 'range' ? s.y - it.h / 2 : s.y - it.h / 2;
       const box: [number, number, number, number] = [left, top, left + it.w, top + it.h];
       const crowded = hits(box);
@@ -127,10 +159,12 @@ export class LabelLayer implements MapLayer {
     }
   }
 
-  private refresh(): void { this.root.hidden = !this.visible && !this.capitals; this.update(); }
+  private refresh(): void { this.root.hidden = !this.visible && !this.capitals && !this.rivers; this.update(); }
   /** Summits, ranges and passes. */
   setVisible(on: boolean): void { this.visible = on; this.refresh(); }
   /** Regional capitals (off for hex sizes that have no regions, or with the Regions button). */
   setCapitals(on: boolean): void { this.capitals = on; this.refresh(); }
+  /** River names, and the crossings, which belong to the campaign's hex size. */
+  setRivers(on: boolean, crossings: boolean): void { this.rivers = on; this.crossings = crossings; this.refresh(); }
   dispose(): void { this.root.remove(); }
 }
