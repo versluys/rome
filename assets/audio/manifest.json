@@ -49,6 +49,174 @@
           "loop": false
         }
       ]
+    },
+    {
+      "id": "voice-hold",
+      "title": "\"Hold the line!\"",
+      "about": "An officer shouts across the field.",
+      "versions": [
+        {
+          "id": "a",
+          "label": "A",
+          "how": "Qwen3-TTS, a free voice model that builds a new voice from a description in words.",
+          "file": "listen/voice-hold-a.mp3",
+          "loop": false
+        },
+        {
+          "id": "b",
+          "label": "B",
+          "how": "Chatterbox, a free voice model with a setting for intensity, copying a made-up voice from tool A.",
+          "file": "listen/voice-hold-b.mp3",
+          "loop": false
+        },
+        {
+          "id": "c",
+          "label": "C",
+          "how": "Parler-TTS, a free voice model trained on audiobooks, asked in words to shout.",
+          "file": "listen/voice-hold-c.mp3",
+          "loop": false
+        }
+      ]
+    },
+    {
+      "id": "voice-charge",
+      "title": "\"Cavalry, charge!\"",
+      "about": "An officer shouts across the field.",
+      "versions": [
+        {
+          "id": "a",
+          "label": "A",
+          "how": "Qwen3-TTS, a free voice model that builds a new voice from a description in words.",
+          "file": "listen/voice-charge-a.mp3",
+          "loop": false
+        },
+        {
+          "id": "b",
+          "label": "B",
+          "how": "Chatterbox, a free voice model with a setting for intensity, copying a made-up voice from tool A.",
+          "file": "listen/voice-charge-b.mp3",
+          "loop": false
+        },
+        {
+          "id": "c",
+          "label": "C",
+          "how": "Parler-TTS, a free voice model trained on audiobooks, asked in words to shout.",
+          "file": "listen/voice-charge-c.mp3",
+          "loop": false
+        }
+      ]
+    },
+    {
+      "id": "voice-flank",
+      "title": "\"Our flank is failing!\"",
+      "about": "An officer shouts across the field.",
+      "versions": [
+        {
+          "id": "a",
+          "label": "A",
+          "how": "Qwen3-TTS, a free voice model that builds a new voice from a description in words.",
+          "file": "listen/voice-flank-a.mp3",
+          "loop": false
+        },
+        {
+          "id": "b",
+          "label": "B",
+          "how": "Chatterbox, a free voice model with a setting for intensity, copying a made-up voice from tool A.",
+          "file": "listen/voice-flank-b.mp3",
+          "loop": false
+        },
+        {
+          "id": "c",
+          "label": "C",
+          "how": "Parler-TTS, a free voice model trained on audiobooks, asked in words to shout.",
+          "file": "listen/voice-flank-c.mp3",
+          "loop": false
+        }
+      ]
+    },
+    {
+      "id": "voice-pursue",
+      "title": "\"They are breaking! After them!\"",
+      "about": "An officer shouts across the field.",
+      "versions": [
+        {
+          "id": "a",
+          "label": "A",
+          "how": "Qwen3-TTS, a free voice model that builds a new voice from a description in words.",
+          "file": "listen/voice-pursue-a.mp3",
+          "loop": false
+        },
+        {
+          "id": "b",
+          "label": "B",
+          "how": "Chatterbox, a free voice model with a setting for intensity, copying a made-up voice from tool A.",
+          "file": "listen/voice-pursue-b.mp3",
+          "loop": false
+        },
+        {
+          "id": "c",
+          "label": "C",
+          "how": "Parler-TTS, a free voice model trained on audiobooks, asked in words to shout.",
+          "file": "listen/voice-pursue-c.mp3",
+          "loop": false
+        }
+      ]
+    },
+    {
+      "id": "voice-cry",
+      "title": "War cry: \"Miles, faciem feri!\", one man",
+      "about": "Latin for \"Soldier, strike the face!\", Caesar's order at the battle of Pharsalus, as Florus wrote it down more than a century later.",
+      "versions": [
+        {
+          "id": "a",
+          "label": "A",
+          "how": "Qwen3-TTS, a free voice model that builds a new voice from a description in words.",
+          "file": "listen/voice-cry-a.mp3",
+          "loop": false
+        },
+        {
+          "id": "b",
+          "label": "B",
+          "how": "Chatterbox, a free voice model with a setting for intensity, copying a made-up voice from tool A.",
+          "file": "listen/voice-cry-b.mp3",
+          "loop": false
+        },
+        {
+          "id": "c",
+          "label": "C",
+          "how": "Parler-TTS, a free voice model trained on audiobooks, asked in words to shout.",
+          "file": "listen/voice-cry-c.mp3",
+          "loop": false
+        }
+      ]
+    },
+    {
+      "id": "voice-crowd",
+      "title": "War cry, a crowd",
+      "about": "The same cry: one man calls it, then a rank of men answers twice.",
+      "versions": [
+        {
+          "id": "a",
+          "label": "A",
+          "how": "Qwen3-TTS, a free voice model that builds a new voice from a description in words.",
+          "file": "listen/voice-crowd-a.mp3",
+          "loop": false
+        },
+        {
+          "id": "b",
+          "label": "B",
+          "how": "Chatterbox, a free voice model with a setting for intensity, copying a made-up voice from tool A.",
+          "file": "listen/voice-crowd-b.mp3",
+          "loop": false
+        },
+        {
+          "id": "c",
+          "label": "C",
+          "how": "Parler-TTS, a free voice model trained on audiobooks, asked in words to shout.",
+          "file": "listen/voice-crowd-c.mp3",
+          "loop": false
+        }
+      ]
     }
   ],
   "cues": {}

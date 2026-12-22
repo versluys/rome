@@ -231,6 +231,618 @@
         "tail_ms": 391,
         "kb": 578
       }
+    },
+    {
+      "file": "listen/voice-charge-a.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/QwenLM/Qwen3-TTS",
+          "title": "Qwen3-TTS (tool)",
+          "author": "Alibaba Qwen team",
+          "license": "Apache-2.0"
+        },
+        {
+          "source": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
+          "title": "Qwen3-TTS 1.7B VoiceDesign (model)",
+          "author": "Alibaba Qwen team",
+          "license": "Apache-2.0"
+        },
+        {
+          "source": "scripts/audio/voices.py",
+          "title": "The voice: described in our own words, no recording of a person given to the tool",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "Apache-2.0 and CC0 1.0",
+      "changes": "Best of 5 takes; raised in pitch, squeezed and roughened, set about 14 m away out of doors.",
+      "measured": {
+        "seconds": 2.57,
+        "lufs": -16.0,
+        "dbtp": -8.6,
+        "head_ms": 12,
+        "tail_ms": 403,
+        "kb": 36
+      },
+      "recognizer_heard": "Cavalry! Charge!"
+    },
+    {
+      "file": "listen/voice-charge-b.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/resemble-ai/chatterbox",
+          "title": "Chatterbox (tool)",
+          "author": "Resemble AI",
+          "license": "MIT"
+        },
+        {
+          "source": "https://huggingface.co/ResembleAI/chatterbox",
+          "title": "Chatterbox (model)",
+          "author": "Resemble AI",
+          "license": "MIT"
+        },
+        {
+          "source": "scripts/audio/voices.py",
+          "title": "The voice: a made-up one, first spoken by Qwen3-TTS (Apache-2.0)",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0 and MIT",
+      "changes": "Best of 5 takes; raised in pitch, squeezed and roughened, set about 14 m away out of doors.",
+      "measured": {
+        "seconds": 1.9,
+        "lufs": -16.0,
+        "dbtp": -6.1,
+        "head_ms": 10,
+        "tail_ms": 387,
+        "kb": 27
+      },
+      "recognizer_heard": "Calorie Charge!"
+    },
+    {
+      "file": "listen/voice-charge-c.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/huggingface/parler-tts",
+          "title": "Parler-TTS (tool)",
+          "author": "Hugging Face",
+          "license": "Apache-2.0"
+        },
+        {
+          "source": "https://huggingface.co/parler-tts/parler-tts-mini-v1.1",
+          "title": "Parler-TTS Mini v1.1 (model)",
+          "author": "Hugging Face",
+          "license": "Apache-2.0"
+        },
+        {
+          "source": "scripts/audio/voices.py",
+          "title": "The voice: described in our own words, no named speaker",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "Apache-2.0 and CC0 1.0",
+      "changes": "Best of 5 takes; raised in pitch, squeezed and roughened, set about 14 m away out of doors.",
+      "measured": {
+        "seconds": 1.62,
+        "lufs": -16.0,
+        "dbtp": -6.7,
+        "head_ms": 4,
+        "tail_ms": 357,
+        "kb": 23
+      },
+      "recognizer_heard": "Calvary charge!"
+    },
+    {
+      "file": "listen/voice-crowd-a.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/QwenLM/Qwen3-TTS",
+          "title": "Qwen3-TTS (tool)",
+          "author": "Alibaba Qwen team",
+          "license": "Apache-2.0"
+        },
+        {
+          "source": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
+          "title": "Qwen3-TTS 1.7B VoiceDesign (model)",
+          "author": "Alibaba Qwen team",
+          "license": "Apache-2.0"
+        },
+        {
+          "source": "scripts/audio/voices.py",
+          "title": "The voice: described in our own words, no recording of a person given to the tool",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "Apache-2.0 and CC0 1.0",
+      "changes": "6 takes copied to 60 men, each moved in pitch, speed, place and time.",
+      "measured": {
+        "seconds": 9.44,
+        "lufs": -16.0,
+        "dbtp": -7.7,
+        "head_ms": 59,
+        "tail_ms": 1127,
+        "kb": 149
+      },
+      "recognizer_heard": "Miles! Fuck him Ferry! Miles! Fuck him Ferry! Miles! Fuck him Ferry!"
+    },
+    {
+      "file": "listen/voice-crowd-b.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/resemble-ai/chatterbox",
+          "title": "Chatterbox (tool)",
+          "author": "Resemble AI",
+          "license": "MIT"
+        },
+        {
+          "source": "https://huggingface.co/ResembleAI/chatterbox",
+          "title": "Chatterbox (model)",
+          "author": "Resemble AI",
+          "license": "MIT"
+        },
+        {
+          "source": "scripts/audio/voices.py",
+          "title": "The voice: a made-up one, first spoken by Qwen3-TTS (Apache-2.0)",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0 and MIT",
+      "changes": "6 takes copied to 60 men, each moved in pitch, speed, place and time.",
+      "measured": {
+        "seconds": 8.74,
+        "lufs": -16.0,
+        "dbtp": -6.9,
+        "head_ms": 61,
+        "tail_ms": 688,
+        "kb": 138
+      },
+      "recognizer_heard": "Miles, facchiam Ferry! Miles, facchiam Ferry! Ferry, maio, facchiam Ferry! Ferry, maio, facchiam Ferry!"
+    },
+    {
+      "file": "listen/voice-crowd-c.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/huggingface/parler-tts",
+          "title": "Parler-TTS (tool)",
+          "author": "Hugging Face",
+          "license": "Apache-2.0"
+        },
+        {
+          "source": "https://huggingface.co/parler-tts/parler-tts-mini-v1.1",
+          "title": "Parler-TTS Mini v1.1 (model)",
+          "author": "Hugging Face",
+          "license": "Apache-2.0"
+        },
+        {
+          "source": "scripts/audio/voices.py",
+          "title": "The voice: described in our own words, no named speaker",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "Apache-2.0 and CC0 1.0",
+      "changes": "6 takes copied to 60 men, each moved in pitch, speed, place and time.",
+      "measured": {
+        "seconds": 7.96,
+        "lufs": -16.0,
+        "dbtp": -7.3,
+        "head_ms": 60,
+        "tail_ms": 1147,
+        "kb": 125
+      },
+      "recognizer_heard": "Milus fachiamferi! Milus fachiamferi!"
+    },
+    {
+      "file": "listen/voice-cry-a.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/QwenLM/Qwen3-TTS",
+          "title": "Qwen3-TTS (tool)",
+          "author": "Alibaba Qwen team",
+          "license": "Apache-2.0"
+        },
+        {
+          "source": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
+          "title": "Qwen3-TTS 1.7B VoiceDesign (model)",
+          "author": "Alibaba Qwen team",
+          "license": "Apache-2.0"
+        },
+        {
+          "source": "scripts/audio/voices.py",
+          "title": "The voice: described in our own words, no recording of a person given to the tool",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "Apache-2.0 and CC0 1.0",
+      "changes": "Best of 9 takes; raised in pitch, squeezed and roughened, set about 14 m away out of doors.",
+      "measured": {
+        "seconds": 3.07,
+        "lufs": -16.0,
+        "dbtp": -8.8,
+        "head_ms": 9,
+        "tail_ms": 337,
+        "kb": 43
+      },
+      "recognizer_heard": "Miles, fuck him Fanny!"
+    },
+    {
+      "file": "listen/voice-cry-b.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/resemble-ai/chatterbox",
+          "title": "Chatterbox (tool)",
+          "author": "Resemble AI",
+          "license": "MIT"
+        },
+        {
+          "source": "https://huggingface.co/ResembleAI/chatterbox",
+          "title": "Chatterbox (model)",
+          "author": "Resemble AI",
+          "license": "MIT"
+        },
+        {
+          "source": "scripts/audio/voices.py",
+          "title": "The voice: a made-up one, first spoken by Qwen3-TTS (Apache-2.0)",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0 and MIT",
+      "changes": "Best of 9 takes; raised in pitch, squeezed and roughened, set about 14 m away out of doors.",
+      "measured": {
+        "seconds": 3.57,
+        "lufs": -16.0,
+        "dbtp": -8.0,
+        "head_ms": 11,
+        "tail_ms": 380,
+        "kb": 50
+      },
+      "recognizer_heard": "Miles, facchiamo Ferry! Ferry..."
+    },
+    {
+      "file": "listen/voice-cry-c.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/huggingface/parler-tts",
+          "title": "Parler-TTS (tool)",
+          "author": "Hugging Face",
+          "license": "Apache-2.0"
+        },
+        {
+          "source": "https://huggingface.co/parler-tts/parler-tts-mini-v1.1",
+          "title": "Parler-TTS Mini v1.1 (model)",
+          "author": "Hugging Face",
+          "license": "Apache-2.0"
+        },
+        {
+          "source": "scripts/audio/voices.py",
+          "title": "The voice: described in our own words, no named speaker",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "Apache-2.0 and CC0 1.0",
+      "changes": "Best of 9 takes; raised in pitch, squeezed and roughened, set about 14 m away out of doors.",
+      "measured": {
+        "seconds": 2.25,
+        "lufs": -16.0,
+        "dbtp": -6.8,
+        "head_ms": 9,
+        "tail_ms": 383,
+        "kb": 31
+      },
+      "recognizer_heard": "Milus, fa' chi è un fairi?"
+    },
+    {
+      "file": "listen/voice-flank-a.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/QwenLM/Qwen3-TTS",
+          "title": "Qwen3-TTS (tool)",
+          "author": "Alibaba Qwen team",
+          "license": "Apache-2.0"
+        },
+        {
+          "source": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
+          "title": "Qwen3-TTS 1.7B VoiceDesign (model)",
+          "author": "Alibaba Qwen team",
+          "license": "Apache-2.0"
+        },
+        {
+          "source": "scripts/audio/voices.py",
+          "title": "The voice: described in our own words, no recording of a person given to the tool",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "Apache-2.0 and CC0 1.0",
+      "changes": "Best of 5 takes; raised in pitch, squeezed and roughened, set about 14 m away out of doors.",
+      "measured": {
+        "seconds": 2.42,
+        "lufs": -15.9,
+        "dbtp": -7.7,
+        "head_ms": 13,
+        "tail_ms": 410,
+        "kb": 34
+      },
+      "recognizer_heard": "Our flank is failing!"
+    },
+    {
+      "file": "listen/voice-flank-b.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/resemble-ai/chatterbox",
+          "title": "Chatterbox (tool)",
+          "author": "Resemble AI",
+          "license": "MIT"
+        },
+        {
+          "source": "https://huggingface.co/ResembleAI/chatterbox",
+          "title": "Chatterbox (model)",
+          "author": "Resemble AI",
+          "license": "MIT"
+        },
+        {
+          "source": "scripts/audio/voices.py",
+          "title": "The voice: a made-up one, first spoken by Qwen3-TTS (Apache-2.0)",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0 and MIT",
+      "changes": "Best of 5 takes; raised in pitch, squeezed and roughened, set about 14 m away out of doors.",
+      "measured": {
+        "seconds": 1.69,
+        "lufs": -16.0,
+        "dbtp": -8.4,
+        "head_ms": 10,
+        "tail_ms": 359,
+        "kb": 24
+      },
+      "recognizer_heard": "Our flank is failing!"
+    },
+    {
+      "file": "listen/voice-flank-c.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/huggingface/parler-tts",
+          "title": "Parler-TTS (tool)",
+          "author": "Hugging Face",
+          "license": "Apache-2.0"
+        },
+        {
+          "source": "https://huggingface.co/parler-tts/parler-tts-mini-v1.1",
+          "title": "Parler-TTS Mini v1.1 (model)",
+          "author": "Hugging Face",
+          "license": "Apache-2.0"
+        },
+        {
+          "source": "scripts/audio/voices.py",
+          "title": "The voice: described in our own words, no named speaker",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "Apache-2.0 and CC0 1.0",
+      "changes": "Best of 5 takes; raised in pitch, squeezed and roughened, set about 14 m away out of doors.",
+      "measured": {
+        "seconds": 1.85,
+        "lufs": -16.0,
+        "dbtp": -7.2,
+        "head_ms": 2,
+        "tail_ms": 444,
+        "kb": 26
+      },
+      "recognizer_heard": "Our flank is failing."
+    },
+    {
+      "file": "listen/voice-hold-a.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/QwenLM/Qwen3-TTS",
+          "title": "Qwen3-TTS (tool)",
+          "author": "Alibaba Qwen team",
+          "license": "Apache-2.0"
+        },
+        {
+          "source": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
+          "title": "Qwen3-TTS 1.7B VoiceDesign (model)",
+          "author": "Alibaba Qwen team",
+          "license": "Apache-2.0"
+        },
+        {
+          "source": "scripts/audio/voices.py",
+          "title": "The voice: described in our own words, no recording of a person given to the tool",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "Apache-2.0 and CC0 1.0",
+      "changes": "Best of 5 takes; raised in pitch, squeezed and roughened, set about 14 m away out of doors.",
+      "measured": {
+        "seconds": 1.99,
+        "lufs": -15.8,
+        "dbtp": -11.6,
+        "head_ms": 7,
+        "tail_ms": 360,
+        "kb": 28
+      },
+      "recognizer_heard": "Hold the line!"
+    },
+    {
+      "file": "listen/voice-hold-b.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/resemble-ai/chatterbox",
+          "title": "Chatterbox (tool)",
+          "author": "Resemble AI",
+          "license": "MIT"
+        },
+        {
+          "source": "https://huggingface.co/ResembleAI/chatterbox",
+          "title": "Chatterbox (model)",
+          "author": "Resemble AI",
+          "license": "MIT"
+        },
+        {
+          "source": "scripts/audio/voices.py",
+          "title": "The voice: a made-up one, first spoken by Qwen3-TTS (Apache-2.0)",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0 and MIT",
+      "changes": "Best of 5 takes; raised in pitch, squeezed and roughened, set about 14 m away out of doors.",
+      "measured": {
+        "seconds": 1.37,
+        "lufs": -15.9,
+        "dbtp": -8.6,
+        "head_ms": 9,
+        "tail_ms": 360,
+        "kb": 20
+      },
+      "recognizer_heard": "Hold the line!"
+    },
+    {
+      "file": "listen/voice-hold-c.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/huggingface/parler-tts",
+          "title": "Parler-TTS (tool)",
+          "author": "Hugging Face",
+          "license": "Apache-2.0"
+        },
+        {
+          "source": "https://huggingface.co/parler-tts/parler-tts-mini-v1.1",
+          "title": "Parler-TTS Mini v1.1 (model)",
+          "author": "Hugging Face",
+          "license": "Apache-2.0"
+        },
+        {
+          "source": "scripts/audio/voices.py",
+          "title": "The voice: described in our own words, no named speaker",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "Apache-2.0 and CC0 1.0",
+      "changes": "Best of 5 takes; raised in pitch, squeezed and roughened, set about 14 m away out of doors.",
+      "measured": {
+        "seconds": 1.34,
+        "lufs": -16.0,
+        "dbtp": -6.6,
+        "head_ms": 2,
+        "tail_ms": 268,
+        "kb": 19
+      },
+      "recognizer_heard": "Hold a line!"
+    },
+    {
+      "file": "listen/voice-pursue-a.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/QwenLM/Qwen3-TTS",
+          "title": "Qwen3-TTS (tool)",
+          "author": "Alibaba Qwen team",
+          "license": "Apache-2.0"
+        },
+        {
+          "source": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
+          "title": "Qwen3-TTS 1.7B VoiceDesign (model)",
+          "author": "Alibaba Qwen team",
+          "license": "Apache-2.0"
+        },
+        {
+          "source": "scripts/audio/voices.py",
+          "title": "The voice: described in our own words, no recording of a person given to the tool",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "Apache-2.0 and CC0 1.0",
+      "changes": "Best of 5 takes; raised in pitch, squeezed and roughened, set about 14 m away out of doors.",
+      "measured": {
+        "seconds": 3.31,
+        "lufs": -15.9,
+        "dbtp": -9.9,
+        "head_ms": 12,
+        "tail_ms": 349,
+        "kb": 46
+      },
+      "recognizer_heard": "They are breaking! After them!"
+    },
+    {
+      "file": "listen/voice-pursue-b.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/resemble-ai/chatterbox",
+          "title": "Chatterbox (tool)",
+          "author": "Resemble AI",
+          "license": "MIT"
+        },
+        {
+          "source": "https://huggingface.co/ResembleAI/chatterbox",
+          "title": "Chatterbox (model)",
+          "author": "Resemble AI",
+          "license": "MIT"
+        },
+        {
+          "source": "scripts/audio/voices.py",
+          "title": "The voice: a made-up one, first spoken by Qwen3-TTS (Apache-2.0)",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0 and MIT",
+      "changes": "Best of 5 takes; raised in pitch, squeezed and roughened, set about 14 m away out of doors.",
+      "measured": {
+        "seconds": 2.5,
+        "lufs": -16.0,
+        "dbtp": -7.7,
+        "head_ms": 9,
+        "tail_ms": 360,
+        "kb": 35
+      },
+      "recognizer_heard": "They are breaking! After them!"
+    },
+    {
+      "file": "listen/voice-pursue-c.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/huggingface/parler-tts",
+          "title": "Parler-TTS (tool)",
+          "author": "Hugging Face",
+          "license": "Apache-2.0"
+        },
+        {
+          "source": "https://huggingface.co/parler-tts/parler-tts-mini-v1.1",
+          "title": "Parler-TTS Mini v1.1 (model)",
+          "author": "Hugging Face",
+          "license": "Apache-2.0"
+        },
+        {
+          "source": "scripts/audio/voices.py",
+          "title": "The voice: described in our own words, no named speaker",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "Apache-2.0 and CC0 1.0",
+      "changes": "Best of 5 takes; raised in pitch, squeezed and roughened, set about 14 m away out of doors.",
+      "measured": {
+        "seconds": 2.16,
+        "lufs": -16.0,
+        "dbtp": -4.5,
+        "head_ms": 13,
+        "tail_ms": 360,
+        "kb": 30
+      },
+      "recognizer_heard": "They are breaking after them."
     }
   ]
 }
