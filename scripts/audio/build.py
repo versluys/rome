@@ -3,7 +3,7 @@
 
     python scripts/audio/build.py <target> --cache <dir>
 
-Targets: music, clash, cues, voices (or voices-qwen, voices-chatterbox, voices-parler for one tool's
+Targets: music, clash, cues, voices (or voices-qwen, voices-chatterbox for one tool's
 takes, then voices), all, and check, which measures the files and changes nothing. clash, cues and
 voices need Freesound and Hugging Face, so they run in the audio-build workflow."""
 import argparse
@@ -36,7 +36,7 @@ PAGE = [
         {"id": "a", "label": "A", "how": "Aquilar: Roman horns over a Spanish 12-beat with hand claps and plucked strings.", "file": "listen/music-a.mp3"},
         {"id": "b", "label": "B", "how": "Morivik: harp, flute and drone, then war horns, drums and beaten shields.", "file": "listen/music-b.mp3"}]},
 ]
-ABOUT_CRY = "Latin for \"Soldier, strike the face!\", Caesar's order at the battle of Pharsalus, as Florus wrote it down more than a century later."
+ABOUT_CRY = "Latin for \"To arms!\", the shout of a Roman army running to fight, in Caesar and Livy."
 
 
 class Book:
@@ -107,15 +107,15 @@ def do_voices(src, book, cache, only=None):
         print(f"{tool}: takes, best first", flush=True)
         best = voices.choose(cache, takes)
         for k, L in voices.LINES.items():
-            if not best[k]:
+            if not best[k] or L.get("crowd"):
                 continue
             name = f"listen/voice-{k}-{T['letter']}.mp3"
             book.ship(voices.shout(dsp.load(best[k][0])), name, LISTEN_LUFS["voice"], T["credit"],
                       f"Best of {len(takes[k])} takes; raised in pitch, squeezed and roughened, set about 14 m away out of doors.", kbps=112)
             shipped.append((name, k))
-        if len(best["cry"]) >= 2:
+        if len(best["chant"]) >= 2:
             name = f"listen/voice-crowd-{T['letter']}.mp3"
-            pool = [dsp.load(f) for f in best["cry"][:6]]
+            pool = [dsp.load(f) for f in best["chant"][:8]]
             book.ship(voices.crowd(pool, 40), name, LISTEN_LUFS["voice"], T["credit"],
                       f"{len(pool)} takes copied to 60 men, each moved in pitch, speed, place and time.", kbps=128)
             shipped.append((name, "cry"))
@@ -133,6 +133,8 @@ def manifest():
     page = [dict(g) for g in PAGE]
     for k, L in voices.LINES.items():
         latin = L.get("latin")
+        if L.get("crowd"):
+            continue
         page.append({"id": f"voice-{k}", "title": L["title"] + (", one man" if latin else ""),
                      "about": ABOUT_CRY if latin else "An officer shouts across the field.",
                      "versions": [{"id": T["letter"], "label": T["label"], "how": T["how"], "file": f"listen/voice-{k}-{T['letter']}.mp3"} for T in voices.TOOLS.values()]})
