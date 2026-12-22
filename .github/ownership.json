@@ -95,6 +95,29 @@
         "src/render/index.ts",
         "src/render/map/index.ts"
       ]
+    },
+    "campaign": {
+      "allow": [
+        "src/campaign/",
+        "tests/campaign/",
+        "docs/campaign-spec.md"
+      ]
+    },
+    "server": {
+      "allow": [
+        "worker/",
+        "tests/worker/",
+        "src/saves/",
+        "tests/saves/",
+        "docs/server.md"
+      ]
+    },
+    "interface": {
+      "allow": [
+        "src/screens/",
+        "tests/screens/",
+        "docs/screens/"
+      ]
     }
   }
 }

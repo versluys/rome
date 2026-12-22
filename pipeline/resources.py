@@ -415,12 +415,19 @@ def km(a, b) -> float:
     return float(np.hypot(a[0] - b[0], a[1] - b[1])) / 1000
 
 
-def unworkable(name: str, cfg: dict) -> str | None:
-    return next((why for why, rx in cfg["not_workable"].items() if re.search(rx.strip(), name.lower())), None)
+def unworkable(name: str, ore: str, cfg: dict) -> str | None:
+    """Why no Iron Age miner could work this ore here, or None. A rule is a pattern on the name, or
+    {ore, names} where it bars one ore only."""
+    for why, rule in cfg["not_workable"].items():
+        only, rx = (rule["ore"], rule["names"]) if isinstance(rule, dict) else (ore, rule)
+        if only == ore and re.search(rx.strip(), name.lower()):
+            return why
+    return None
 
 
-def pick_ores(sites: list[list], cfg: dict, hex_of) -> list[dict]:
-    """Majors (and a few minors) by hand, the other minors by rule. `hex_of(xy)` gives the playable hex id at a point, or None."""
+def pick_ores(sites: list[list], cfg: dict, hex_of, left_out=lambda ore, h: False) -> list[dict]:
+    """Majors (and a few minors) by hand, the other minors by rule. `hex_of(xy)` gives the playable hex id at a point, or None.
+    `left_out(ore, hex)` is true where Eric leaves an ore off the map (overrides.yaml, kind ore_left_out)."""
     from .rivers import slug
 
     recs = []
@@ -436,6 +443,8 @@ def pick_ores(sites: list[list], cfg: dict, hex_of) -> list[dict]:
         h = hex_of(r["xy"])
         if h is None:
             raise SystemExit(f"ore site {name} (MRDS {r['id']}) is not on playable land")
+        if left_out(ore, h):
+            raise SystemExit(f"ore site {name}: overrides.yaml leaves {ore} out there")
         out.append({"id": ident, "name": name, "ore": ore, "size": size, "at": [r["lat"], r["lon"]], "xy": r["xy"], "hex": h,
                     "source": f"USGS MRDS {r['id']} ({r['name']})"})
 
@@ -453,7 +462,8 @@ def pick_ores(sites: list[list], cfg: dict, hex_of) -> list[dict]:
     rule = cfg["minor"]
     rank = {"L": 0, "M": 1}
     for ore, most in rule["most"].items():
-        pool = [r for r in recs if r["ore"] == ore and not unworkable(r["name"], cfg) and "Producer" in r["status"] and hex_of(r["xy"])]
+        pool = [r for r in recs if r["ore"] == ore and not unworkable(r["name"], ore, cfg) and "Producer" in r["status"]
+                and (h := hex_of(r["xy"])) and not left_out(ore, h)]
         worth = {r["id"]: rule["size_worth"].get(r["size"], rule["size_worth"]["other"]) for r in pool}
         district = {r["id"]: round(sum(worth[o["id"]] for o in pool if km(r["xy"], o["xy"]) <= rule["district_km"]), 2) for r in pool}
         pool.sort(key=lambda r: (-district[r["id"]], rank.get(r["size"], 2), int(r["id"])))
@@ -479,9 +489,24 @@ def judge(claims: dict, share: dict, note) -> list[dict]:
     return out
 
 
-def by_hand(root: Path) -> list[dict]:
+def overrides(root: Path, kind: str) -> list[dict]:
     items = yaml.safe_load((root / "pipeline" / "overrides.yaml").read_text(encoding="utf-8"))["overrides"]
-    return [o for o in items if o["kind"] == "resources_by_hand"]
+    return [o for o in items if o["kind"] == kind]
+
+
+def by_hand(root: Path) -> list[dict]:
+    return overrides(root, "resources_by_hand")
+
+
+def left_out(root: Path, home: dict[str, str]):
+    """The test pick_ores uses for the ore_left_out overrides. It bars the ore in the whole region, so
+    another record of the same place cannot take the empty slot. `home` maps a hex to its region."""
+    pairs = set()
+    for o in overrides(root, "ore_left_out"):
+        if o["ore"] not in ORES or o["region"] not in home.values():
+            raise SystemExit(f"overrides.yaml {o['id']}: no ore {o['ore']} or no region {o['region']}")
+        pairs.add((o["ore"], o["region"]))
+    return lambda ore, h: (ore, home[h]) in pairs
 
 
 FACTIONS = ("valley", "southland", "cascadia", "basin")
@@ -519,7 +544,7 @@ def build(root: Path) -> dict[Path, str]:
         return k if k in home else None
 
     sites = json.loads((d / "mrds-sites.json").read_text(encoding="utf-8"))["sites"]
-    ores = pick_ores(sites, cfg["ores"], hex_of)
+    ores = pick_ores(sites, cfg["ores"], hex_of, left_out(root, home))
     hexes = [{"id": i, "yields": {g: v for g, v in vals[i].items() if v > 0}} for i in grids if i in vals and i in home and any(vals[i].values())]
     out = []
     for r in regs:

@@ -134,6 +134,18 @@ def test_minor_ore_rule_keeps_distance_and_skips_what_nobody_could_work():
         resources.pick_ores(sites, cfg, lambda xy: None)
 
 
+def test_a_rule_can_bar_one_ore_and_an_override_a_whole_region():
+    cfg = {"major": [], "hand_minor": [], "names": {}, "not_workable": {"underground": {"ore": "tin", "names": "deep hill"}},
+           "minor": {"apart_km": 60, "district_km": 20, "size_worth": {"other": 0.2}, "most": {"gold": 9, "tin": 9}}}
+    sites = [_site(1, "tin", 0, name="Deep Hill Mine"), _site(2, "gold", 0, name="Deep Hill Mine"), _site(3, "tin", 100), _site(4, "tin", 200)]
+    pick = lambda **k: [int(o["source"].split()[2]) for o in resources.pick_ores(sites, cfg, lambda xy: "a" if xy[0] < 150000 else "b", **k)]  # noqa: E731
+    assert pick() == [2, 3, 4]
+    assert pick(left_out=lambda ore, h: (ore, h) == ("tin", "a")) == [2, 4]
+    cfg["hand_minor"] = [{"id": "x", "name": "X", "ore": "tin", "mrds": 3}]
+    with pytest.raises(SystemExit):  # a site placed by hand where an override forbids it is an error
+        pick(left_out=lambda ore, h: (ore, h) == ("tin", "a"))
+
+
 def test_verdicts():
     c = {"strong": {"holds": 0.3, "partly": 0.2}, "weak": {"holds": 0.15, "partly": 0.25},
          "list": [{"faction": f, "good": "grain", "claim": k} for k in ("strong", "weak") for f in ("a", "b", "c")]}
@@ -188,3 +200,41 @@ def test_ores_and_totals(out):
     for g in resources.GOODS:
         assert sum(r["yields"].get(g, 0) for r in f["regions"]) == sum(y.get(g, 0) for y in by.values())
         assert sum(v[g] for v in f["meta"]["factions"].values()) == pytest.approx(1, abs=0.002)
+
+
+@needs
+def test_tin_is_only_in_almadena(out):
+    """Issue #255: Talassa (basin) depends on Almadena (southland) for tin."""
+    f, _ = out
+    tin = {o["id"] for o in f["ores"] if o["ore"] == "tin"}
+    assert tin == {"temescal", "blue-bell-10262475", "evening-star-10035358", "gorman-10110529"}  # nothing moved up
+    assert {r["faction"] for r in f["regions"] if tin & set(r["ores"])} == {"southland"}
+    assert {k: v["tin"] for k, v in f["meta"]["factions"].items()} == {"southland": 1, "basin": 0, "cascadia": 0, "valley": 0}
+    assert {c["faction"]: (c["claim"], c["verdict"]) for c in f["claims"] if c["good"] == "tin"}["basin"] == ("weak", "holds")
+
+
+@needs
+def test_no_other_record_of_the_two_hills_can_return():
+    """Give every record of Majuba Hill and every tin record in the Palouse the best rank there is, and
+    room for all of them. None may come back as tin."""
+    from pipeline import hexgrid
+
+    sites = json.loads((HEX / "mrds-sites.json").read_text())["sites"]
+    home = {h: r["id"] for r in json.loads((HEX / "regions-10mi.json").read_text())["regions"] for h in r["hexes"]}
+    status, size, ores = (resources.SITE_COLUMNS.index(c) for c in ("status", "size", "ores"))
+
+    def hex_of(xy):
+        k = "{},{}".format(*hexgrid.from_plane(xy[0], -xy[1], 10 * project.METRES_PER_MILE))
+        return k if k in home else None
+
+    changed = 0
+    for s in sites:
+        h = hex_of(project.forward(s[3], s[2]))
+        if s[1].startswith("Majuba Hill") or ("tin" in s[ores].split("|") and h and home[h] == "palouse"):
+            s[status], s[size], s[ores] = "Producer", "L", "tin"
+            changed += 1
+    assert changed >= 6  # two records of Majuba Hill, four of Silver Hill
+    cfg = resources.config()["ores"]
+    cfg["minor"]["most"]["tin"] = 99
+    got = resources.pick_ores(sites, cfg, hex_of, resources.left_out(ROOT, home))
+    assert {home[o["hex"]] for o in got if o["ore"] == "tin"} == {"bernardino", "indio", "vegas", "antelope"}

@@ -6,7 +6,7 @@ The scheduled Lead session runs this twice a week (Tuesday and Friday). Each run
 
 - **Work in progress:** at most **2 open `needs-eric` PRs** at any time. If 2 or more are waiting on Eric, start no new `needs-eric` work this cycle. `ci-only` work (typing, docs, tooling, QA scripts) may continue. **Exemption (Eric, Dec 5):** a PR labeled `refactor` does not count toward this limit. See "Refactor PRs" below. PRs labeled `phase-6` (sound) do not count either (Eric, Dec 22): they have their own limit of one.
 - **Agents per cycle:** at most 3 subagents started per run.
-- **Inactive agents:** do not start an agent the roster marks inactive until Eric activates it in an issue or comment. Seven agents are active: Unit Designer, Sim, Render, QA, Art (Eric activated the Unit Designer on 2026-12-04), Storyteller (activated in issue #22, 2026-12-04) and Data Pipeline (Eric started Phase 2 on 2026-12-20). The Lore Keeper stays inactive until Eric has picked a succession option and written his draft in `lore/`.
+- **Inactive agents:** do not start an agent the roster marks inactive until Eric activates it in an issue or comment. Ten agents are active besides sound: Unit Designer, Sim, Render, QA, Art (Eric activated the Unit Designer on 2026-12-04), Storyteller (activated in issue #22, 2026-12-04) and Data Pipeline (Eric started Phase 2 on 2026-12-20). Campaign, Server and Interface are active (Eric approved the Phase 3 plan on 2026-12-22, PR #258). The Lore Keeper stays inactive until Eric has picked a succession option and written his draft in `lore/`.
 - **One Lead:** if another Lead branch or session is active (an open `agent/lead/*` PR updated in the last 2 hours that this run did not create), stop and report instead of acting.
 - **Leave sound alone:** PRs and issues labeled `phase-6`, and `agent/sound-lead/`, `agent/sound/`, `agent/sound-design/` and `agent/sound-review/` branches, belong to the Sound Lead session (Eric, Dec 22). Do not merge, rebase or dispatch work on them. They do not count as another active Lead.
 
@@ -42,4 +42,4 @@ Rules for a labeled refactor:
 - Add `lead-approved` to anything but a `stats` PR that meets the rules in `CLAUDE.md` ("Stat changes").
 - Edit an agent's owned files yourself to finish its work. Send it back or file an issue.
 - Push to `main` directly.
-- Start work in Phase 2 or later directories before `ROADMAP.md` makes that phase active.
+- Start a Phase 3 spiral before Eric has answered the questions of the one before it (`ROADMAP.md`, "Phase 3"), or Phase 4 or 5 work before `ROADMAP.md` makes that phase active.
