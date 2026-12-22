@@ -329,3 +329,83 @@ export interface PeaksFile {
   meta: { format: 'rome-peaks/1'; projection: string; source: string; confirmed: boolean; [extra: string]: unknown };
   peaks: PeakRecord[];
 }
+
+// ---- Spiral 3: rivers (rome-rivers/1, rome-river-hexes/1), Dec 21 ----
+
+/** One river of `data/hex/rivers.json`, from where it first matters to its mouth or the edge of the data. */
+export interface RiverRecord {
+  /** NHDPlus level path number, which stays the same between builds. */
+  id: number;
+  name?: string;
+  /** Whole projected metres, source to mouth. */
+  points: [number, number][];
+  /** Mean yearly flow in cubic feet per second: `[point index, cfs]`, in force from that point on. It never falls. */
+  flow: [number, number][];
+  /** Flow at the last point. */
+  cfs: number;
+  /** Where the name changes along the way: `[point index, name]`. */
+  names?: [number, string][];
+  /** Id of the river it joins, when that river is in the file. */
+  into?: number;
+}
+
+export interface RiversFile {
+  meta: { format: 'rome-rivers/1'; projection: string; [extra: string]: unknown };
+  /** Largest first. */
+  rivers: RiverRecord[];
+}
+
+/** The step between two neighbouring hexes, in either direction. */
+export interface RiverStep { a: string; b: string; river: string }
+
+/**
+ * A place where an army can cross a big river (Eric, Dec 21: big rivers stop armies except at fords,
+ * bridges and ferries; small rivers only slow them). Bridges are a later campaign upgrade of a crossing.
+ */
+export interface RiverCrossing {
+  id: string;
+  river: string;
+  kind: 'ford' | 'ferry';
+  /** Flow there. */
+  cfs: number;
+  at: [number, number];
+  xy: [number, number];
+  /** Roads that use it. */
+  roads: string[];
+  /** The hex steps it opens. None of them is in `blocked`. */
+  steps: [string, string][];
+  /** No road: it is there because rivers alone would otherwise cut the land off. */
+  wild?: true;
+}
+
+/** How far boats go on one river system. */
+export interface BoatRoute {
+  id: string;
+  name: string;
+  /** Hex ids from the sea (or `from`) to the head; each touches the next. */
+  hexes: string[];
+  points: [number, number][];
+  miles: number;
+  from?: { name: string; at: [number, number] };
+  /** Where boats stop. */
+  head: { name: string; at: [number, number] };
+  /** The entry of pipeline/overrides.yaml that sets it, and that entry's map note. */
+  override?: string;
+  note?: string;
+  /** Citation, where history decides instead of an override. */
+  source?: string;
+  /** A lake fleet: boats here never reach the sea. */
+  landlocked?: true;
+}
+
+export interface RiverHexesFile {
+  meta: { format: 'rome-river-hexes/1'; hexMiles: number; grid: string; projection: string; bigCfs: number; slowCfs: number; ferryCfs: number; waterNearM: number; [extra: string]: unknown };
+  /** Steps an army cannot take. */
+  blocked: RiverStep[];
+  /** Steps that cost extra (the amount is spiral 5's). */
+  slow: RiverStep[];
+  crossings: RiverCrossing[];
+  navigable: BoatRoute[];
+  /** For each playable land hex, the share of its land near a year-round stream. */
+  water: { id: string; near: number }[];
+}

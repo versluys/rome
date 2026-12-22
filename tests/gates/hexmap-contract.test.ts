@@ -143,3 +143,49 @@ it.skipIf(!existsSync(PEAKS))('peaks follow rome-peaks/1', () => {
     expect(Math.abs(p.elevFt * 0.3048 - p.elevM)).toBeLessThan(1);
   }
 });
+
+// Spiral 3 (#204). The pipeline's PR lands after this contract, so each check waits for its file.
+import type { RiverHexesFile, RiversFile } from '../../src/shared/hexmap';
+
+const RIVERS = 'data/hex/rivers.json', RIVER_HEXES = `data/hex/rivers-${HEX_MILES}mi.json`;
+const touch = (a: string, b: string) => {
+  const [q0, r0] = a.split(',').map(Number) as [number, number], [q1, r1] = b.split(',').map(Number) as [number, number], dq = q1 - q0, dr = r1 - r0;
+  return Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr) === 2;
+};
+const step = (a: string, b: string) => [a, b].sort().join('|');
+
+it.skipIf(!existsSync(RIVERS))('rivers follow rome-rivers/1', () => {
+  const f = read<RiversFile>(RIVERS);
+  expect(f.meta.format).toBe('rome-rivers/1');
+  const ids = new Set(f.rivers.map(r => r.id));
+  expect(ids.size).toBe(f.rivers.length);
+  for (const r of f.rivers) {
+    expect(r.points.length).toBeGreaterThanOrEqual(2);
+    expect(r.flow[0]![0]).toBe(0);
+    r.flow.forEach(([k, cfs], i) => {
+      expect(k).toBeLessThan(r.points.length);
+      if (i) { expect(k).toBeGreaterThan(r.flow[i - 1]![0]); expect(cfs).toBeGreaterThanOrEqual(r.flow[i - 1]![1]); }
+    });
+    expect(r.cfs).toBe(r.flow[r.flow.length - 1]![1]);
+    if (r.into !== undefined) expect(ids.has(r.into)).toBe(true);
+  }
+});
+
+it.skipIf(!existsSync(RIVER_HEXES))('river hexes follow rome-river-hexes/1, and roads cross big rivers only at crossings', () => {
+  const f = read<RiverHexesFile>(RIVER_HEXES), roads = read<RoadsFile>(ROADS).roads;
+  expect(f.meta.format).toBe('rome-river-hexes/1');
+  for (const s of [...f.blocked, ...f.slow]) expect(touch(s.a, s.b)).toBe(true);
+  const blocked = new Set(f.blocked.map(s => step(s.a, s.b)));
+  for (const s of f.slow) expect(blocked.has(step(s.a, s.b))).toBe(false);
+  for (const r of roads) r.hexes.forEach((h, i) => { if (i) expect(blocked.has(step(r.hexes[i - 1]!, h))).toBe(false); });
+  const names = new Set(roads.map(r => r.id));
+  for (const c of f.crossings) {
+    expect(['ford', 'ferry']).toContain(c.kind);
+    expect(c.steps.length).toBeGreaterThan(0);
+    for (const [a, b] of c.steps) { expect(touch(a, b)).toBe(true); expect(blocked.has(step(a, b))).toBe(false); }
+    for (const r of c.roads) expect(names.has(r)).toBe(true);
+    expect(!!c.wild).toBe(c.roads.length === 0);
+  }
+  for (const n of f.navigable) n.hexes.forEach((h, i) => { if (i) expect(touch(n.hexes[i - 1]!, h)).toBe(true); });
+  for (const w of f.water) { expect(w.near).toBeGreaterThanOrEqual(0); expect(w.near).toBeLessThanOrEqual(1); }
+});
