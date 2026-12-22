@@ -3,6 +3,8 @@
 import { describe, expect, it } from 'vitest';
 import { buildRepublic } from './republic';
 import { buildClans } from './clans';
+import { buildSouthland } from './southland';
+import { buildBasin } from './basin';
 import type { Model } from './model';
 
 function check(m: Model): void {
@@ -20,7 +22,7 @@ function check(m: Model): void {
 }
 
 describe('north star soldiers', () => {
-  for (const [name, build] of [['River Republic heavy infantryman', buildRepublic], ['Highland Clans Torcbearer', buildClans]] as const) {
+  for (const [name, build] of [['River Republic heavy infantryman', buildRepublic], ['Highland Clans Torcbearer', buildClans], ['Southland armoured guardsman', buildSouthland], ['Basin Ward Shield', buildBasin]] as const) {
     it(`${name}: hero detail is far above the battle soldier, and valid`, () => {
       const hero = build(1);
       expect(hero.tris).toBeGreaterThan(150_000);

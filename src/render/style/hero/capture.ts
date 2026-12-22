@@ -5,7 +5,7 @@
 // Writes JPEGs to assets/north-star/ by default, and triangles.json with the counts the page reports.
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 const out = resolve(process.argv[2] || 'assets/north-star');
@@ -18,6 +18,9 @@ const SHOTS: { name: string; q: string; size: typeof DESK }[] = [
   { name: 'desktop-both', q: 'hero=both&old=1', size: DESK },
   { name: 'desktop-republic', q: 'hero=rr', size: DESK },
   { name: 'desktop-clans', q: 'hero=hc', size: DESK },
+  { name: 'desktop-southland', q: 'hero=sl', size: DESK },
+  { name: 'desktop-basin', q: 'hero=bn', size: DESK },
+  { name: 'desktop-all', q: 'hero=all', size: DESK },
   { name: 'desktop-back', q: 'hero=both&view=back', size: DESK },
   { name: 'desktop-face-republic', q: 'hero=rr&view=face&ui=0', size: DESK },
   { name: 'desktop-face-clans', q: 'hero=hc&view=face&ui=0', size: DESK },
@@ -41,7 +44,8 @@ const browser = await chromium.launch({
 });
 mkdirSync(out, { recursive: true });
 const errors: string[] = [];
-const tris: Record<string, unknown> = {};
+const counts = join(out, 'triangles.json');
+const tris: Record<string, unknown> = existsSync(counts) ? JSON.parse(readFileSync(counts, 'utf8')) : {}; // shooting a few shots keeps the other counts
 try {
   for (const s of SHOTS) {
     if (only && !only.includes(s.name)) continue;
@@ -60,5 +64,5 @@ try {
   await browser.close();
   await server.close();
 }
-writeFileSync(join(out, 'triangles.json'), JSON.stringify(tris, null, 2) + '\n');
+writeFileSync(counts, JSON.stringify(tris, null, 2) + '\n');
 if (errors.length) { console.error(errors.join('\n')); process.exit(1); }

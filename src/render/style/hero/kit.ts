@@ -75,19 +75,19 @@ export function skirtFn(body: Body, o: SkirtOpts): (a: number, v: number) => [V3
   return pt;
 }
 
-/** Sleeve over the upper arm from fraction t0 to t1, flaring at the hem, with folds. */
+/** Sleeve over the upper arm from fraction t0 to t1, cut to the arm's own shape and flaring at the hem, with folds. */
 export function sleeve(g: Geo, body: Body, side: 1 | -1, t0: number, t1: number, off: number, folds: Folds, nu: number, nv: number): Geo {
-  const P = body.pose, sh = side > 0 ? P.shoulderR : P.shoulderL, el = side > 0 ? P.elbowR : P.elbowL;
-  const a = lerp3(sh, el, t0), b = lerp3(sh, el, t1), T = norm(sub(b, a)), fold = foldField(folds);
-  let N = sub([0, 0, 1], mul(T, T[2])); N = norm(N); const B = cross(T, N);
+  const fold = foldField(folds);
   const at = (u: number, v: number): [V3, number] => {
-    const ang = u * TAU, d = add(mul(B, Math.cos(ang)), mul(N, Math.sin(ang)));
-    const t = mix(t0, t1, v), k = v, f = fold(ang, k);
-    const r = mix(0.052, 0.04, t) + 0.012 * bump(t - 0.12, 0.14) * Math.max(0, d[0] * side) + off + 0.012 * k * k + folds.amp * f * k;
-    const hem = 0.008 * Math.sin(3 * ang + folds.seed);
-    return [add(lerp3(a, b, v + hem / len(sub(b, a)) * k), mul(d, r)), f];
+    const ang = u * TAU, f = fold(ang, v), hem = 0.03 * Math.sin(3 * ang + folds.seed) * v;
+    return [body.round(side, 0, mix(t0, t1, v) + hem * (t1 - t0), ang, off + 0.012 * v * v + folds.amp * f * v).p, f];
   };
-  return surface(g, nu, nv, (u, v) => at(u, v)[0], { closedU: true, size: [0.3, 0.15], col: (u, v) => 0.8 + 0.2 * smooth(-0.9, 0.6, at(u, v)[1]) });
+  return surface(g, nu, nv, (u, v) => at(u, v)[0], { closedU: true, size: [0.38, 0.15], col: (u, v) => 0.8 + 0.2 * smooth(-0.9, 0.6, at(u, v)[1]) });
+}
+
+/** A ring lying on the arm: guard edges, arm rings, cords. */
+export function armRing(g: Geo, body: Body, side: 1 | -1, seg: 0 | 1, t: number, off: number, r: number, nu: number, nv: number): Geo {
+  return pipe(g, k => body.round(side, seg, t, k * TAU, off).p, () => r, nu, nv, [0, 0.3, 1]);
 }
 
 /** Tube along a path with radius r(t). Ends close when r goes to zero. */
@@ -132,7 +132,7 @@ export function shoulderSurface(body: Body, side: 1 | -1, off: number, x0: numbe
   const skipLegs = (i: number) => i < 6 || i === 10; // legs and neck
   const f = (p: V3) => body.sdf(p, skipLegs);
   return (s, t) => {
-    const x = mix(x0, x1, s) * side, c: V3 = [x, 1.3, -0.008], ph = mix(ph0, ph1, t);
+    const x = mix(x0 * 1.12, x1 * 1.17, s) * side, c: V3 = [x, 1.3, -0.008], ph = mix(ph0, ph1, t);
     const d: V3 = [0, Math.cos(ph), Math.sin(ph)];
     return add(c, mul(d, body.hit(c, d, off, 0.4, f)));
   };

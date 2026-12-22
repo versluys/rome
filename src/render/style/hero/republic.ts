@@ -1,25 +1,26 @@
 // River Republic heavy infantryman, the hero model (issue #73). Owned by the Art agent.
-// Polybius's line infantryman as an original design: bronze helmet with a cobalt horsehair crest,
+// Polybius's line infantryman as an original design: bronze helmet with a red horsehair crest,
 // hinged cheek guards, a brow peak and a ribbed neck guard; a shirt of bronze scales with scaled shoulder
-// doublers over a cobalt wool tunic; a studded strap apron; bronze greaves; a tall curved shield painted
-// with the River device; a heavy javelin; a short sword on the right hip.
+// doublers over a blue wool tunic hemmed in red; a red neck scarf; a studded strap apron; bronze greaves; a tall curved shield painted
+// with the imperial eagle over the river; a heavy javelin; a short sword on the right hip.
 // Stance "at ease": javelin upright in the right hand, shield resting on the ground at his left.
-import { Body, knots } from './body';
+import { Body, heroic, knots } from './body';
 import { Model } from './model';
 import type { Pose } from './model';
 import { add, apply, basis, blob, bump, capped, cross, dot, Geo, lathe, lerp3, mix, mul, norm, rbox, rng, smooth, strap, sub, surface, TAU, torus, translate, IDENT } from './geom';
 import type { V3 } from './geom';
 import { band, bowl, bowlPoint, DETAIL, pipe, rimEl, rimOf, scaleTemplate, scatter, shoulderSurface, skirt, sleeve, stud, torsoShell } from './kit';
-import type { Bowl } from './kit';
+import type { Bowl, SkirtOpts } from './kit';
+import { hemBand } from './parts';
 
-export const RR_POSE: Pose = {
+export const RR_POSE: Pose = heroic({
   hipR: [0.092, 0.94, 0], kneeR: [0.108, 0.51, 0.03], ankleR: [0.115, 0.085, -0.01], footYawR: 0.15,
   hipL: [-0.092, 0.94, 0], kneeL: [-0.13, 0.515, 0.07], ankleL: [-0.16, 0.085, 0.06], footYawL: -0.35,
   shoulderR: [0.19, 1.405, -0.015], elbowR: [0.255, 1.14, 0.03], handR: { wrist: [0.28, 1.07, 0.265], axis: norm([0.03, 1, 0.05]), r: 0.0145 },
-  shoulderL: [-0.19, 1.405, -0.015], elbowL: [-0.29, 1.15, -0.02], handL: { wrist: [-0.345, 1.125, 0.215], axis: norm([0.8, 0, 0.6]), r: 0.02 },
+  shoulderL: [-0.19, 1.405, -0.015], elbowL: [-0.3, 1.15, -0.02], handL: { wrist: [-0.39, 1.125, 0.2], axis: norm([0.98, 0, 0.2]), r: 0.02 },
   neck: [0, 1.47, -0.02],
   head: [0, 1.655, 0.02], headYaw: -0.15, headPitch: 0.03,
-};
+});
 
 /** The helmet bowl, in head space. Rim above the brow, above the ears, low at the nape. */
 const HELM: Bowl = {
@@ -49,15 +50,18 @@ export function buildRepublic(detail = 1): Model {
   }
 
   // ---------------- tunic: skirt and short sleeves, cobalt wool
-  skirt(m.g('root', 'tunic'), b, { yTop: 1.0, yHem: 0.61, off: 0.008, flare: 0.05, folds: { n: 11, amp: 0.02, seed: 3 }, nu: n(170, 24), nv: n(44, 6) });
-  sleeve(m.g('torso', 'tunic'), b, 1, 0, 0.5, 0.012, { n: 5, amp: 0.006, seed: 5 }, n(56, 10), n(16, 3));
-  sleeve(m.g('torso', 'tunic'), b, -1, 0, 0.5, 0.012, { n: 5, amp: 0.006, seed: 7 }, n(56, 10), n(16, 3));
+  const tunic: SkirtOpts = { yTop: 1.0, yHem: 0.61, off: 0.008, flare: 0.05, folds: { n: 11, amp: 0.02, seed: 3 }, nu: n(170, 24), nv: n(44, 6) };
+  skirt(m.g('root', 'tunic'), b, tunic);
+  hemBand(m.g('root', 'trim'), b, tunic, 0.1); hemBand(m.g('root', 'trim'), b, tunic, 0.022, 0.002, 0.135);
+  for (const s of [1, -1] as const) sleeve(m.g('torso', 'trim'), b, s, 0.44, 0.505, 0.0205, { n: 5, amp: 0.005, seed: s > 0 ? 5 : 7 }, n(56, 10), n(5, 2));
+  sleeve(m.g('torso', 'tunic'), b, 1, 0, 0.5, 0.01, { n: 5, amp: 0.006, seed: 5 }, n(56, 10), n(16, 3));
+  sleeve(m.g('torso', 'tunic'), b, -1, 0, 0.5, 0.01, { n: 5, amp: 0.006, seed: 7 }, n(56, 10), n(16, 3));
 
   // ---------------- scale shirt: leather backing, rows of bronze scales, scaled shoulder doublers
   const scaled = detail >= 0.5;
   torsoShell(m.g('torso', scaled ? 'leatherDark' : 'scale'), b, 0.962, 1.48, () => 0.017, n(96, 16), n(30, 5));
   if (scaled) {
-    const tpl = scaleTemplate(0.028, 0.034, n(5, 2), n(6, 2)), cols = 46, y0 = 0.985, dy = 0.0172, rows = 26;
+    const tpl = scaleTemplate(0.028, 0.034, n(5, 2), n(6, 2)), cols = 54, y0 = 0.985, dy = 0.0172, rows = 26;
     scatter(m.g('torso', 'scale'), tpl, (i, j) => {
       const y = y0 + j * dy, a = ((i + (j % 2) * 0.5) / cols) * TAU, c = Math.cos(a);
       if (y > 1.32 && Math.abs(c) > 0.86) return null; // under the arms; the doublers cover the top
@@ -68,7 +72,7 @@ export function buildRepublic(detail = 1): Model {
     for (const side of [1, -1] as const) {
       const D = shoulderSurface(b, side, 0.034, 0.075, 0.235, -1.75, 1.5), Ds = shoulderSurface(b, side, 0.039, 0.075, 0.235, -1.75, 1.5);
       surface(m.g('torso', 'leatherDark'), n(14, 4), n(40, 6), D, { size: [0.18, 0.4], inside: [side * 0.15, 1.3, 0] });
-      const ni = 7, nj = 22;
+      const ni = 8, nj = 23;
       scatter(m.g('torso', 'scale'), tpl, (i, j) => {
         const s = (i + 0.5 + (j % 2) * 0.35) / (ni + 0.3), t = (j + 0.5) / nj, p = Ds(s, t);
         if (s > 1) return null;
@@ -85,12 +89,12 @@ export function buildRepublic(detail = 1): Model {
     }
     pipe(m.g('torso', 'bronze'), t => lerp3(add(shoulderSurface(b, 1, 0.034, 0.06, 0.235, -1.75, 1.5)(0.45, 1), [0, 0, 0.012]), add(shoulderSurface(b, -1, 0.034, 0.06, 0.235, -1.75, 1.5)(0.45, 1), [0, 0, 0.012]), t), () => 0.0035, n(8, 4), n(10, 2));
   }
-  // linen neck scarf, rolled, knotted at the front
-  const scarfC: V3 = [0, 1.468, -0.012];
-  pipe(m.g('torso', 'linen'), t => { const a = t * TAU; return add(scarfC, [Math.cos(a) * 0.076, 0.006 * Math.sin(3 * a), Math.sin(a) * 0.072]); },
+  // red neck scarf, rolled, knotted at the front
+  const scarfC: V3 = [0, 1.49, -0.012];
+  pipe(m.g('torso', 'trim'), t => { const a = t * TAU; return add(scarfC, [Math.cos(a) * 0.086, 0.006 * Math.sin(3 * a), Math.sin(a) * 0.08]); },
     t => 0.021 + 0.004 * Math.sin(t * TAU * 7) + 0.002 * Math.sin(t * TAU * 17), n(16, 6), n(80, 12), [0, 1, 0]);
-  blob(m.g('torso', 'linen'), 0.022, 0.02, 0.016, translate(0.004, 1.448, 0.075), n(16, 6), n(10, 4));
-  for (const s of [1, -1]) strap(m.g('torso', 'linen'), t => [0.004 + s * 0.012 * t, 1.44 - 0.11 * t, 0.083 + 0.02 * Math.sin(Math.PI * t * 0.8) + 0.03 * t], () => [0, 0, 1], 0.03 - 0.008 * 1, 0.004, n(10, 3));
+  blob(m.g('torso', 'trim'), 0.022, 0.02, 0.016, translate(0.004, 1.462, 0.092), n(16, 6), n(10, 4));
+  for (const s of [1, -1]) strap(m.g('torso', 'trim'), t => [0.004 + s * 0.02 * t, 1.455 - 0.095 * t, 0.106 + 0.02 * Math.sin(Math.PI * t * 0.8) + 0.036 * t], () => [0, 0, 1], 0.03 - 0.008 * 1, 0.004, n(10, 3));
 
   // ---------------- belt, plaques, strap apron
   band(m.g('torso', 'leather'), b, 0.985, 0.05, 0.036, n(96, 16));
@@ -203,14 +207,13 @@ export function buildRepublic(detail = 1): Model {
     const polar = (u: number, v: number, z: number) => { const ph = u * TAU, rr = mix(0.07, 1, v) * bound(ph); return at(Math.cos(ph) * rr, Math.sin(ph) * rr, z); };
     surface(m.g('torso', 'shieldFace'), n(120, 16), n(28, 5), (u, v) => polar(u, v, 0), {
       closedU: true, inside: sub(Sc, mul(Z, 1)),
-      uvFn: (u, v) => { const ph = u * TAU, rr = mix(0.07, 1, v) * bound(ph); return [0.5 + (Math.cos(ph) * rr) / W, 0.5 + (Math.sin(ph) * rr) / Hs]; },
+      uvFn: (u, v) => { const ph = u * TAU, rr = mix(0.07, 1, v) * bound(ph); return [0.5 + (Math.cos(ph) * rr) / W, 0.5 - (Math.sin(ph) * rr) / Hs]; },
     });
     surface(m.g('torso', 'shieldBack'), n(60, 12), n(10, 3), (u, v) => { const ph = u * TAU, rr = v * bound(ph); return at(Math.cos(ph) * rr, Math.sin(ph) * rr, -0.016); }, { closedU: true, inside: add(Sc, mul(Z, 1)), size: [2, 0.6] });
     pipe(m.g('torso', 'bronze'), t => polar(t, 1, -0.008), () => 0.0105, n(10, 5), n(120, 16), Z);
-    // boss on a flat flange, and a bronze-sheathed spine above and below
+    // boss on a flat flange, over the eagle's breast
     const bossR = knots([0, 0.12, 0.25, 0.5, 0.8, 1], [0.113, 0.104, 0.086, 0.078, 0.052, 0.0]), bossH = knots([0, 0.12, 0.25, 0.5, 0.8, 1], [0.0, 0.004, 0.008, 0.026, 0.045, 0.05]);
     lathe(m.g('torso', 'bronze'), v => [bossR(v), bossH(v)], n(48, 10), n(16, 4), basis(X, Z, mul(Y, -1), at(0, 0, 0.002)));
-    for (const s of [1, -1]) pipe(m.g('torso', 'bronze'), t => at(0, s * mix(0.11, hh - 0.04, t), 0.003), t => 0.009 * (1 - 0.35 * t) * capped(t, 0.02, 0.05), n(8, 4), n(24, 4), X);
     for (let k = 0; k < 4; k++) { const a = (k / 4) * TAU + Math.PI / 4, p = at(Math.cos(a) * 0.098, Math.sin(a) * 0.098, 0.008); stud(m.g('torso', 'bronze'), p, Z, 0.006, 0.005, n(10, 5), n(4, 2)); }
   }
 

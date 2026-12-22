@@ -287,64 +287,148 @@ function painted(size: number, aspect: number, field: C3, layers: Layer[], seed:
   return { albedo, normal: normalMap(h, size, 2.5), orm: paint(size, (_x, _y, i) => [ao[i]!, rough[i]!, 0]) };
 }
 
-/**
- * River Republic shield: a cobalt field with a bone border and a bronze inner line, a white ring
- * round the boss with eight bronze rays, and the river: a white meander running up and down the spine.
- * The texture is square; the shield is `aspect` times taller than wide, so y distances are scaled.
- */
-export function shieldRiver(size: number, aspect: number, seed: number): MatTex {
-  const A = aspect, cob = hexc('#2348b4'), white = hexc('#efe9da'), gold = hexc('#c99a45');
-  const ry = (y: number) => (y - 0.5) * A; // y in shield widths from the centre
-  const rect = (m: number): Dist => (x, y) => -Math.min(x - m, 1 - m - x, y * A - m, (1 - y) * A - m);
-  const outer = rect(0.035), innerR = rect(0.07), line = rect(0.088);
-  const borderBand: Dist = (x, y) => Math.max(outer(x, y), -innerR(x, y));
-  const inner: Dist = (x, y) => Math.abs(line(x, y)) - 0.006;
-  const river: Dist = (x, y) => {
-    const yy = ry(y), ay = Math.abs(yy), top = A * 0.5 - 0.12;
-    if (ay < 0.19 || ay > top) return Math.min(Math.abs(ay - 0.19), Math.abs(ay - top)) + 0.001;
-    const cx = 0.5 + 0.075 * Math.sin(yy * 9.5) * Math.min(1, (ay - 0.19) * 6);
-    return Math.abs(x - cx) - (0.042 - 0.018 * ((ay - 0.19) / top));
-  };
-  const rays: Dist = (x, y) => {
-    const dx = x - 0.5, dy = ry(y), r = Math.hypot(dx, dy), a = Math.atan2(dy, dx) + Math.PI / 8;
-    const k = Math.abs((((a / (Math.PI / 4)) % 1) + 1) % 1 - 0.5); // 0 on a ray's centre line
-    const w = 0.42 * (1 - (r - 0.2) / 0.17);
-    return Math.max(k - w, 0.2 - r, r - 0.37) * 0.3;
-  };
-  const ring: Dist = (x, y) => Math.abs(Math.hypot(x - 0.5, ry(y)) - 0.165) - 0.028;
-  const ring2: Dist = (x, y) => Math.abs(Math.hypot(x - 0.5, ry(y)) - 0.205) - 0.006;
-  return painted(size, A, cob, [
-    { d: borderBand, c: white }, { d: inner, c: gold }, { d: rays, c: gold }, { d: river, c: white }, { d: ring, c: white }, { d: ring2, c: gold },
-  ], seed, 0.55, outer);
+/** Southland shield outline, metres: an oval with a waist, so it reads apart from the other three by shape alone. */
+export const SUN_SHIELD = { w: 0.64, h: 1.06 } as const;
+/** Radius of the waisted outline at angle ph (0 = the right-hand notch). */
+export function waisted(ph: number): number {
+  const c = Math.cos(ph), s = Math.sin(ph), e = 1 / Math.hypot(c / (SUN_SHIELD.w / 2), s / (SUN_SHIELD.h / 2));
+  return e * (1 - 0.3 * Math.exp(-Math.pow(Math.atan2(Math.abs(s), Math.abs(c)) / 0.3, 2)));
 }
 
-/**
- * Highland Clans shield: bone field, an oxblood rim band, and a running scroll of two spirals above
- * and below the boss joined along the spine, with rows of dots. A generic Iron Age curvilinear motif.
- */
-export function shieldClans(size: number, aspect: number, seed: number): MatTex {
-  const A = aspect, boneC = hexc('#e8dbb8'), ox = hexc('#7a2219'), dark = hexc('#2b2620');
-  const ry = (y: number) => (y - 0.5) * A;
-  const ell: Dist = (x, y) => Math.hypot((x - 0.5) / 0.5, ry(y) / (A * 0.5)); // 1 at the oval rim
-  const rimBand: Dist = (x, y) => Math.max(ell(x, y) - 0.965, 0.885 - ell(x, y)) * 0.25;
-  const spiral = (cy: number, turns: number, R: number, flip: number): Dist => (x, y) => {
-    const dx = (x - 0.5) * flip, dy = (ry(y) - cy) * flip, r = Math.hypot(dx, dy);
-    if (r > R) return r - R + 0.001;
-    const a = Math.atan2(dy, dx), pitch = R / turns;
-    let s = r / pitch - a / (Math.PI * 2); s -= Math.floor(s);
-    return (Math.abs(s - 0.5) - 0.2) * pitch;
+/** Southland shield: linen white, a sun-yellow rim, and a sixteen-rayed sun round the boss. */
+export function shieldSun(size: number, seed: number): MatTex {
+  const white = hexc('#efe8d2'), sun = hexc('#e8b020'), deep = hexc('#a8720e'), { w, h } = SUN_SHIELD;
+  const pol = (x: number, y: number) => { const dx = (x - 0.5) * w, dy = (y - 0.5) * h; return [Math.hypot(dx, dy), Math.atan2(dy, dx)] as const; };
+  const rel: Dist = (x, y) => { const [r, a] = pol(x, y); return r - waisted(a); }; // metres outside the rim
+  const rim: Dist = (x, y) => { const d = rel(x, y); return Math.max(d, -0.042 - d); };
+  const line: Dist = (x, y) => Math.abs(rel(x, y) + 0.056) - 0.0032;
+  const rays = (r1: number, wd: number, ph: number, grow: number): Dist => (x, y) => {
+    const [r, a] = pol(x, y), k = Math.PI / 4, q = (((a + ph) / k) % 1 + 1) % 1 - 0.5, off = Math.abs(q) * k * r;
+    return Math.max(off - (wd * (1 - (r - 0.085) / (r1 - 0.085)) + grow), 0.08 - r, r - r1 - grow);
   };
-  const sA = spiral(0.42, 2.4, 0.2, 1), sB = spiral(-0.42, 2.4, 0.2, -1);
-  const scroll: Dist = (x, y) => {
-    const ay = Math.abs(ry(y));
-    const stem = ay > 0.12 && ay < 0.26 ? Math.abs(x - 0.5 - 0.035 * Math.sin(ry(y) * 9)) - 0.022 : 1;
-    return Math.min(sA(x, y), sB(x, y), stem);
+  const P0 = Math.PI / 8, ring: Dist = (x, y) => Math.abs(pol(x, y)[0] - 0.094) - 0.011;
+  return painted(size, h / w, white, [
+    { d: rim, c: sun }, { d: line, c: deep }, { d: rays(0.152, 0.017, 0, 0.004), c: deep }, { d: rays(0.152, 0.017, 0, 0), c: sun },
+    { d: rays(0.205, 0.024, P0, 0.004), c: deep }, { d: rays(0.205, 0.024, P0, 0), c: sun }, { d: ring, c: sun },
+  ], seed, 0.5, rel);
+}
+
+type P2 = [number, number];
+/** Closed smooth outline through the points, `k` steps per span; a point given twice stays a corner. */
+function outline(pts: P2[], k: number): P2[] {
+  const N = pts.length, out: P2[] = [];
+  for (let i = 0; i < N; i++) {
+    const a = pts[(i + N - 1) % N]!, b = pts[i]!, c = pts[(i + 1) % N]!, d = pts[(i + 2) % N]!;
+    if (b[0] === c[0] && b[1] === c[1]) continue;
+    for (let j = 0; j < k; j++) { const t = j / k, f = (q: 0 | 1) => 0.5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t * t + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * t * t * t); out.push([f(0), f(1)]); }
+  }
+  return out;
+}
+/** Signed distance to a closed polygon, negative inside; far points return a cheap bound. */
+function polyDist(p: P2[]): Dist {
+  const x0 = Math.min(...p.map(q => q[0])), x1 = Math.max(...p.map(q => q[0])), y0 = Math.min(...p.map(q => q[1])), y1 = Math.max(...p.map(q => q[1]));
+  return (x, y) => {
+    const bx = Math.max(x0 - x, x - x1, y0 - y, y - y1); if (bx > 0.03) return bx;
+    let d = Infinity, s = 1;
+    for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
+      const [ax, ay] = p[i]!, [cx, cy] = p[j]!, ex = cx - ax, ey = cy - ay, wx = x - ax, wy = y - ay, t = Math.max(0, Math.min(1, (wx * ex + wy * ey) / (ex * ex + ey * ey || 1)));
+      d = Math.min(d, (wx - ex * t) ** 2 + (wy - ey * t) ** 2);
+      if ((ay > y) !== (cy > y) && x < ((cx - ax) * (y - ay)) / (cy - ay) + ax) s = -s;
+    }
+    return s * Math.sqrt(d);
   };
-  const dots: Dist = (x, y) => {
-    let d = 1;
-    for (let k = -6; k <= 6; k++) { if (Math.abs(k) < 2) continue; const yy = k * 0.08; d = Math.min(d, Math.hypot(x - 0.22, ry(y) - yy) - 0.013, Math.hypot(x - 0.78, ry(y) - yy) - 0.013); }
-    return d;
+}
+
+/** Basin shield: obsidian black, a turquoise rim, and a horse's head and mane. An original device. */
+export function shieldHorse(size: number, seed: number): MatTex {
+  const black = hexc('#1d1d22'), turq = hexc('#2aa39a'), pale = hexc('#c9c6bb');
+  const S = 0.27, at = (q: P2): P2 => [0.5 - q[0] * S + 0.012, 0.5 + q[1] * S], D = (pts: P2[], k = 6) => polyDist(outline(pts.map(at), k));
+  const head = D([
+    [-0.92, -0.72], [-0.92, -0.72], [-0.8, -0.3], [-0.62, 0.12], [-0.38, 0.48], [-0.12, 0.72], [-0.05, 0.77], [-0.05, 0.77], [-0.02, 0.94], [0.05, 1.08], [0.05, 1.08], [0.16, 0.92], [0.2, 0.76], [0.2, 0.76],
+    [0.34, 0.62], [0.52, 0.32], [0.72, 0.0], [0.88, -0.2], [0.91, -0.36], [0.8, -0.47], [0.66, -0.44], [0.62, -0.5], [0.5, -0.47], [0.38, -0.3], [0.2, -0.2], [0.04, -0.16], [-0.06, -0.3], [-0.04, -0.58], [0.1, -0.98], [0.1, -0.98], [-0.42, -0.94],
+  ]);
+  const locks: Dist[] = [];
+  const neck: P2[] = [[-0.03, 0.8], [-0.24, 0.66], [-0.42, 0.48], [-0.57, 0.28], [-0.69, 0.06], [-0.79, -0.16], [-0.87, -0.4], [-0.94, -0.62]];
+  for (let i = 0; i < neck.length - 1; i++) {
+    const [ax, ay] = neck[i]!, [cx, cy] = neck[i + 1]!, dx = cx - ax, dy = cy - ay, l = Math.hypot(dx, dy), nx = dy / l, ny = -dx / l, o = 0.045, L = 0.27;
+    const a: P2 = [ax + nx * o, ay + ny * o], c: P2 = [cx + nx * o - dx * 0.12, cy + ny * o - dy * 0.12], tip: P2 = [cx + nx * L + dx * 0.55, cy + ny * L + dy * 0.55], mid: P2 = [ax + nx * 0.2 + dx * 0.25, ay + ny * 0.2 + dy * 0.25];
+    locks.push(D([a, a, mid, tip, tip, [cx + nx * 0.12 + dx * 0.1, cy + ny * 0.12 + dy * 0.1], c, c], 5));
+  }
+  const fore = D([[0.12, 0.86], [0.12, 0.86], [0.3, 0.8], [0.5, 0.58], [0.5, 0.58], [0.34, 0.68], [0.2, 0.74], [0.2, 0.74]], 5);
+  const mane: Dist = (x, y) => { let d = fore(x, y); for (const l of locks) d = Math.min(d, l(x, y)); return d; };
+  const seg = (a: P2, c: P2, w: number): Dist => { const [ax, ay] = at(a), [cx, cy] = at(c), ex = cx - ax, ey = cy - ay; return (x, y) => { const t = Math.max(0, Math.min(1, ((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey))); return Math.hypot(x - ax - ex * t, y - ay - ey * t) - w; }; };
+  const [ex, ey] = at([0.27, 0.36]), eye: Dist = (x, y) => Math.hypot((x - ex) * 0.8, (y - ey) * 1.3) - 0.0115, [nx, ny] = at([0.79, -0.27]), nos: Dist = (x, y) => Math.hypot(x - nx, y - ny) - 0.0075;
+  const lines = [seg([0.5, 0.33], [0.36, -0.27], 0.0032), seg([0.05, 0.74], [0.13, -0.17], 0.0032), seg([0.43, 0.05], [0.09, 0.32], 0.0032), seg([0.66, -0.37], [0.8, -0.4], 0.0028)];
+  const marks: Dist = (x, y) => Math.min(eye(x, y), nos(x, y), ...lines.map(l => l(x, y)));
+  const R: Dist = (x, y) => Math.hypot(x - 0.5, y - 0.5);
+  return painted(size, 1, black, [
+    { d: (x, y) => 0.443 - R(x, y), c: turq }, { d: (x, y) => Math.abs(R(x, y) - 0.425) - 0.0035, c: pale }, { d: mane, c: pale }, { d: head, c: turq }, { d: marks, c: black },
+  ], seed, 0.42, (x, y) => R(x, y) - 0.5);
+}
+
+// Shield devices in metres. Every shield's texture x runs from the viewer's right to his left, so these flip it back.
+const metres = (w: number, h: number, f: Dist): Dist => (x, y) => f((0.5 - x) * w, (y - 0.5) * h);
+const smoothPoly = (pts: P2[], k = 6): Dist => polyDist(outline(pts, k));
+
+/** Valley shield: river blue, a red border, and an imperial eagle with raised wings over the river. An original device. */
+export function shieldEagle(size: number, w: number, h: number, seed: number): MatTex {
+  const blue = hexc('#2348b4'), deep = hexc('#152c74'), white = hexc('#f1ebdc'), gold = hexc('#d0a04a'), red = hexc('#a81a24');
+  const M = (f: Dist) => metres(w, h, f), layers: Layer[] = [];
+  const rect = (m: number): Dist => (x, y) => Math.max(Math.abs(x) - w / 2 + m, Math.abs(y) - h / 2 + m);
+  const put = (d: Dist, c: C3, edge = 0) => { if (edge) layers.push({ d: M((x, y) => d(x, y) - edge), c: deep }); layers.push({ d: M(d), c }); };
+  const both = (d: Dist): Dist => (x, y) => d(Math.abs(x), y);
+  /** One feather: narrow at the quill, widest past the middle, blunt at the tip. */
+  const feather = (bx: number, by: number, deg: number, L: number, wd: number): Dist => {
+    const a = (deg * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a), at = (u: number, v: number): P2 => [bx + c * u * L - s * v * wd, by + s * u * L + c * v * wd];
+    return smoothPoly([at(0, -0.3), at(0.4, -0.46), at(0.8, -0.46), at(0.97, -0.2), at(1, 0.12), at(0.85, 0.44), at(0.4, 0.46), at(0, 0.3)], 5);
   };
-  const bossRing: Dist = (x, y) => Math.abs(Math.hypot(x - 0.5, ry(y)) - 0.13) - 0.012;
-  return painted(size, A, boneC, [{ d: rimBand, c: ox }, { d: scroll, c: ox }, { d: dots, c: dark }, { d: bossRing, c: dark }], seed, 0.6, (x, y) => ell(x, y) - 1);
+  const ring = (r: number, t: number): Dist => (x, y) => Math.abs(Math.hypot(x, y) - r) - t;
+  put((x, y) => Math.max(rect(0.018)(x, y), -rect(0.05)(x, y)), red);
+  put((x, y) => Math.abs(rect(0.0535)(x, y)) - 0.004, white); put((x, y) => Math.abs(rect(0.066)(x, y)) - 0.0022, gold);
+  // the river along the foot
+  for (const [y0, t] of [[-0.415, 0.0085], [-0.441, 0.0045]] as const) put((x, y) => Math.max(Math.abs(y - y0 - 0.011 * Math.sin(x * 42)) * 0.92 - t, Math.abs(x) - 0.215), white);
+  // tail, and the spear the talons hold
+  for (const k of [2, 1]) put(both(feather(0.012 * k, -0.07, -90 + 15 * k, 0.262 - 0.016 * k, 0.05)), white, 0.0035);
+  put(feather(0, -0.07, -90, 0.27, 0.052), white, 0.0035);
+  put(both((x, y) => Math.max(Math.abs(y + 0.232) - 0.0065, x - 0.19)), gold, 0.003);
+  put(both(smoothPoly([[0.18, -0.232], [0.18, -0.232], [0.195, -0.214], [0.236, -0.232], [0.236, -0.232], [0.195, -0.25]], 5)), gold, 0.003);
+  put(both(smoothPoly([[0.05, -0.08], [0.105, -0.09], [0.128, -0.14], [0.118, -0.2], [0.095, -0.2], [0.085, -0.15]], 6)), white, 0.0035);
+  for (const dx of [-0.018, 0, 0.018]) put(both(smoothPoly([[0.098 + dx * 0.4, -0.196], [0.114 + dx * 0.4, -0.196], [0.115 + dx, -0.236], [0.106 + dx, -0.256], [0.106 + dx, -0.256], [0.097 + dx, -0.234]], 4)), gold, 0.002);
+  // wings: flight feathers from the innermost out, then the covering of the arm
+  const F: [number, number, number, number, number][] = [[0.07, 0.1, -40, 0.16, 0.042], [0.08, 0.135, -26, 0.172, 0.042], [0.092, 0.17, -12, 0.168, 0.042], [0.104, 0.205, 2, 0.156, 0.042], [0.114, 0.235, 17, 0.153, 0.041], [0.122, 0.26, 34, 0.163, 0.041], [0.122, 0.275, 52, 0.18, 0.041], [0.116, 0.285, 70, 0.192, 0.04], [0.104, 0.285, 86, 0.19, 0.038]];
+  for (const f of F) put(both(feather(...f)), white, 0.0035);
+  put(both(smoothPoly([[0.02, 0.05], [0.04, 0.13], [0.064, 0.21], [0.082, 0.295], [0.104, 0.325], [0.13, 0.318], [0.146, 0.285], [0.142, 0.24], [0.13, 0.19], [0.118, 0.13], [0.1, 0.07]], 6)), white, 0.0035);
+  for (const t of [0.3, 0.52, 0.74]) put(both((x, y) => { const cx = 0.082 + 0.034 * t, cy = 0.09 + 0.2 * t, dx = x - cx, dy = y - cy, r = Math.hypot(dx, dy); return Math.max(Math.abs(r - 0.028) - 0.0018, dy * 0.4 - dx + 0.004); }), deep);
+  // neck and head, looking to his right
+  put(smoothPoly([[-0.085, 0.05], [-0.082, 0.12], [-0.092, 0.142], [-0.092, 0.142], [-0.066, 0.152], [-0.07, 0.178], [-0.07, 0.178], [-0.047, 0.186], [-0.042, 0.212], [-0.052, 0.236], [-0.054, 0.262], [-0.04, 0.281], [-0.008, 0.289], [0.022, 0.281], [0.04, 0.262], [0.062, 0.25], [0.062, 0.25], [0.052, 0.222], [0.078, 0.2], [0.078, 0.2], [0.068, 0.168], [0.096, 0.142], [0.096, 0.142], [0.084, 0.11], [0.085, 0.05]], 5), white, 0.0035);
+  put(smoothPoly([[-0.044, 0.274], [-0.044, 0.274], [-0.07, 0.276], [-0.091, 0.262], [-0.096, 0.238], [-0.089, 0.218], [-0.089, 0.218], [-0.08, 0.234], [-0.066, 0.238], [-0.046, 0.23], [-0.046, 0.23]], 5), gold, 0.003);
+  put((x, y) => Math.max(Math.hypot(x + 0.027, y - 0.259) - 0.0072, y - 0.2625 - (x + 0.027) * 0.45), deep); put((x, y) => Math.max(Math.abs(y - 0.2655 + (x + 0.027) * -0.45) - 0.0027, Math.abs(x + 0.027) - 0.017), deep);
+  put(ring(0.124, 0.0055), gold, 0.003);
+  return painted(size, h / w, blue, layers, seed, 0.42, M(rect(0.018)));
+}
+
+/** Cascadia shield: bright gold, a fir-green rim, and an orca breaching the length of the oval. An original device. */
+export function shieldOrca(size: number, w: number, h: number, seed: number): MatTex {
+  const gold = hexc('#f0b226'), fir = hexc('#1c5230'), ink = hexc('#10301f'), pale = hexc('#f1e8cf'), M = (f: Dist) => metres(w, h, f);
+  const ell: Dist = (x, y) => Math.hypot(x / (w / 2), y / (h / 2)), E: Dist = (x, y) => (ell(x, y) - 1) * (w / 2);
+  // body: a line from nose to tail with a half width at each point
+  const mid: P2[] = [[0.088, 0.432], [0.066, 0.375], [0.032, 0.28], [0.006, 0.17], [-0.008, 0.05], [-0.008, -0.08], [0.006, -0.2], [0.026, -0.3], [0.034, -0.345]], hw = [0.027, 0.056, 0.083, 0.1, 0.106, 0.092, 0.062, 0.031, 0.021];
+  const side = (i: number, k: number): P2 => { const a = mid[Math.max(0, i - 1)]!, c = mid[Math.min(mid.length - 1, i + 1)]!, dx = c[0] - a[0], dy = c[1] - a[1], l = Math.hypot(dx, dy); return [mid[i]![0] - (dy / l) * hw[i]! * k, mid[i]![1] + (dx / l) * hw[i]! * k]; };
+  const idx = mid.map((_p, i) => i), body = smoothPoly([...idx.map(i => side(i, 1)), ...idx.slice().reverse().map(i => side(i, -1))], 7);
+  const dorsal = smoothPoly([[-0.05, 0.235], [-0.05, 0.235], [-0.118, 0.2], [-0.19, 0.128], [-0.232, 0.06], [-0.232, 0.06], [-0.168, 0.085], [-0.1, 0.075], [-0.06, 0.06], [-0.06, 0.06]], 6);
+  const flipper = smoothPoly([[0.07, 0.235], [0.12, 0.215], [0.176, 0.165], [0.212, 0.1], [0.2, 0.074], [0.17, 0.08], [0.12, 0.115], [0.07, 0.14]], 6);
+  const flukes = smoothPoly([[0.018, -0.335], [-0.012, -0.362], [-0.06, -0.388], [-0.104, -0.42], [-0.104, -0.42], [-0.05, -0.418], [0.0, -0.412], [0.036, -0.396], [0.036, -0.396], [0.075, -0.404], [0.12, -0.4], [0.163, -0.388], [0.163, -0.388], [0.128, -0.362], [0.08, -0.348], [0.052, -0.332]], 6);
+  const orca: Dist = (x, y) => Math.min(body(x, y), dorsal(x, y), flipper(x, y), flukes(x, y));
+  const belly = smoothPoly([[0.1, 0.4], ...[1, 2, 3, 4, 5, 6].map(i => side(i, [0, 0.8, 0.86, 0.88, 0.88, 0.86, 0.72][i]!)), ...[6, 5, 4, 3, 2, 1].map(i => side(i, [0, 0.42, 0.44, 0.52, 0.4, 0.2, 0.35][i]!))] as P2[], 6);
+  const lens = (cx: number, cy: number, deg: number, a: number, b: number): Dist => { const c = Math.cos((deg * Math.PI) / 180), s = Math.sin((deg * Math.PI) / 180); return (x, y) => { const u = (x - cx) * c + (y - cy) * s, v = -(x - cx) * s + (y - cy) * c; return (Math.hypot(u / a, v / b) - 1) * b; }; };
+  return painted(size, h / w, gold, [
+    { d: M((x, y) => Math.max(E(x, y), -0.034 - E(x, y))), c: fir }, { d: M((x, y) => Math.abs(E(x, y) + 0.0375) - 0.0036), c: pale },
+    { d: M((x, y) => orca(x, y) - 0.006), c: pale }, { d: M(orca), c: ink }, { d: M((x, y) => Math.max(belly(x, y), -flipper(x, y) + 0.004)), c: pale },
+    { d: M(lens(0.034, 0.345, 66, 0.031, 0.0125)), c: pale }, { d: M(lens(0.066, 0.375, 66, 0.0055, 0.0045)), c: pale }, { d: M(lens(-0.066, -0.1, 82, 0.05, 0.013)), c: pale },
+    // sword cuts down to the lime wood
+    ...([[-0.2, 0.3, -0.06, 0.2], [0.13, 0.33, 0.21, 0.19], [-0.24, -0.02, -0.13, -0.16], [0.06, -0.12, 0.23, -0.2], [-0.16, -0.24, -0.02, -0.3], [0.17, 0.02, 0.24, -0.08], [-0.05, 0.46, 0.05, 0.38]] as const).flatMap(([ax, ay, bx, by]) => {
+      const ex = bx - ax, ey = by - ay, l2 = ex * ex + ey * ey, cut = (g: number): Dist => (x, y) => { const t = Math.max(0, Math.min(1, ((x - ax) * ex + (y - ay) * ey) / l2)); return Math.hypot(x - ax - ex * t, y - ay - ey * t) - (0.0045 * Math.sin(Math.PI * Math.min(0.97, t + 0.03)) + g); };
+      return [{ d: M(cut(0.0016)), c: hexc('#3a2a18') }, { d: M(cut(-0.0004)), c: hexc('#b89a6a') }];
+    }),
+  ], seed, 1.25, M(E));
 }
