@@ -25,7 +25,7 @@ from pathlib import Path
 import numpy as np
 import yaml
 
-from . import fetch, grid, lakes, network, output, passable, terrain
+from . import fetch, grid, ground, lakes, network, output, passable, terrain
 
 DEFAULT_SIZES = (10, 15, 20, 30, 40)
 SOURCES_TEXT = {
@@ -231,6 +231,8 @@ def main(argv=None) -> int:
         s.add_argument("--analysis", type=Path, default=None)
         s.add_argument("--cell-m", type=float, default=250.0)
         s.add_argument("--heightmap-m", type=float, default=500.0)
+        s.add_argument("--ground", action="store_true", help="also build the close-up ground tiles (needs --cache)")
+        s.add_argument("--ground-sample", default=None, help="only raw arrays for these tiles, 'col,row;col,row' (for tuning)")
         s.add_argument("--rules", type=json.loads, default={},
                        help="JSON object overriding terrain.RULES values")
     a = p.parse_args(argv)
@@ -259,6 +261,12 @@ def main(argv=None) -> int:
         lake_files, water = render_lakes(a.root, an, a.cache)
         files.update(lake_files)
         files.update(render_terrain(a.root, an, grids, a.heightmap_m, rules, water))
+
+    if a.cmd == "build" and a.cache is not None and (a.ground or a.ground_sample):
+        for path, data in files.items():  # the tiles read the heightmap's bounds and the lakes
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+        files.update(ground.build(a.root, sorted((a.cache / "elevation" / "tiles").glob("*.tif")), _landcover_source(a.cache), a.ground_sample))
 
     stale, errs = [], []
     if an is None:

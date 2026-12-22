@@ -11,8 +11,8 @@
 #   status: selected  he circled it, so it has a region
 #   status: candidate recommended by the pipeline to fill an oversized region; it has no region
 #                     until Eric selects it
-#   faction           inferred from where the circle sits; the totals match his counts for
-#                     Cascadia (11), Basin (11) and Valley (14). Southland has 14 against his 13.
+#   faction           inferred from where the circle sits; the totals are Cascadia 11,
+#                     Basin 15 (his 11 circles plus 4 added), Valley 14 and Southland 14 (Eric, Dec 21).
 #   near              what is really there, from general knowledge, for finding it on a modern map
 
 capitals:
@@ -70,12 +70,12 @@ capitals:
   - {id: vegas, name: Vegas, named: suggested, status: selected, faction: southland, at: [36.469, -115.252], near: north of Las Vegas}
   - {id: eagle, name: Eagle, named: eric, status: selected, faction: southland, at: [34.307, -115.056], near: eastern Mojave Desert}
   - {id: indio, name: Indio, named: eric, status: selected, faction: southland, at: [33.669, -116.232], near: Indio}
-  # Recommended by the pipeline (not circled by Eric): the four largest regions are all in Basin and
-  # Plateau, four to six times the median. These split them at places the plan already needs.
-  - {id: clearwater, name: Clearwater, named: suggested, status: candidate, faction: basin, at: [46.416, -117.017], near: "Lewiston, the head of navigation and Basin's only river port"}
-  - {id: ponderay, name: Ponderay, named: suggested, status: candidate, faction: basin, at: [48.280, -116.550], near: "Sandpoint, where the Lake Pend Oreille fleet is built"}
-  - {id: portneuf, name: Portneuf, named: suggested, status: candidate, faction: basin, at: [42.871, -112.445], near: "Pocatello, the eastern Snake River Plain"}
-  - {id: ruby, name: Ruby, named: suggested, status: candidate, faction: basin, at: [40.832, -115.763], near: "Elko, below the Ruby Mountains"}
+  # Added by Eric on Dec 21 from the pipeline's recommendation (not circled on his pages), to split
+  # Basin and Plateau's oversized regions at places the plan already needs.
+  - {id: clearwater, name: Clearwater, named: suggested, status: selected, faction: basin, at: [46.416, -117.017], near: "Lewiston, the head of navigation and Basin's only river port"}
+  - {id: ponderay, name: Ponderay, named: suggested, status: selected, faction: basin, at: [48.280, -116.550], near: "Sandpoint, where the Lake Pend Oreille fleet is built"}
+  - {id: portneuf, name: Portneuf, named: suggested, status: selected, faction: basin, at: [42.871, -112.445], near: "Pocatello, the eastern Snake River Plain"}
+  - {id: ruby, name: Ruby, named: suggested, status: selected, faction: basin, at: [40.832, -115.763], near: "Elko, below the Ruby Mountains"}
 
 # Roads Eric's notes name (Notion, "The six borders between factions"), built first and made to go
 # through the named pass even where another way is a little cheaper. The Donner Pass road and the
