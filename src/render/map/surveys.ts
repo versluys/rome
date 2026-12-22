@@ -1,13 +1,13 @@
 // Map surveys (spirals 4 to 6): what each choice in the Survey menu colors, and what the hex card adds.
 // Pure data in, colors and words out, so tests can run it. The files are optional: a menu entry shows
 // only when its file is there.
-import type { BattleMap, BattleTagsFile, CostPart, MovementFile, Ore, ResourcesFile, WaterKind, Yield } from '../../shared/hexmap';
+import type { BattlefieldsFile, BattleMap, BattleTagsFile, CostPart, MovementFile, Ore, ResourcesFile, WaterKind, Yield } from '../../shared/hexmap';
 
 export type SurveyId = 'none' | Yield | 'ores' | 'march' | 'coast' | 'battle';
 export type Rgba = [number, number, number, number];
-export interface SurveyFiles { resources?: ResourcesFile; movement?: MovementFile; battle?: BattleTagsFile }
+export interface SurveyFiles { resources?: ResourcesFile; movement?: MovementFile; battle?: BattleTagsFile; fields?: BattlefieldsFile }
 export interface Survey { id: SurveyId; label: string; fill: Map<string, Rgba>; legend: { color: string; text: string }[]; note: string }
-export interface Mark { name: string; kind: Ore | 'harbor'; big: boolean; xy: [number, number] }
+export interface Mark { name: string; kind: Ore | 'harbor' | 'field'; big: boolean; xy: [number, number]; /** Page it opens. */ href?: string }
 
 const rgb = (h: string): [number, number, number] => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255) as [number, number, number];
 /** Light to dark, one hue each: more of the good is darker. */
@@ -56,7 +56,7 @@ export function surveys(f: SurveyFiles): Survey[] {
   if (f.battle) {
     const fill = new Map<string, Rgba>(), used = new Set<BattleMap>();
     for (const h of f.battle.hexes) { const m = h.maps[0]!; used.add(m); fill.set(h.id, [...rgb(BATTLE[m][0]), 0.62]); }
-    out.push({ id: 'battle', label: 'Battle maps', fill, legend: (Object.keys(BATTLE) as BattleMap[]).filter(m => used.has(m)).map(m => ({ color: BATTLE[m][0], text: BATTLE[m][1] })), note: 'The most likely map in each hex. Tap a hex for the others.' });
+    out.push({ id: 'battle', label: 'Battle maps', fill, legend: (Object.keys(BATTLE) as BattleMap[]).filter(m => used.has(m)).map(m => ({ color: BATTLE[m][0], text: BATTLE[m][1] })), note: 'The most likely map in each hex. Tap a hex for the others, or a named battlefield to stand on it.' });
   }
   return out;
 }
@@ -64,6 +64,7 @@ export function surveys(f: SurveyFiles): Survey[] {
 export function marks(f: SurveyFiles, id: SurveyId): Mark[] {
   if (id === 'ores') return (f.resources?.ores ?? []).map(o => ({ name: o.name, kind: o.ore, big: o.size === 'major', xy: o.xy }));
   if (id === 'coast') return (f.movement?.harbors ?? []).map(h => ({ name: `${h.name} (${h.quality})`, kind: 'harbor' as const, big: h.quality === 'great', xy: h.xy }));
+  if (id === 'battle') return (f.fields?.fields ?? []).map(b => ({ name: b.name, kind: 'field' as const, big: true, xy: b.xy, href: `?view=field&f=${encodeURIComponent(b.id)}` }));
   return [];
 }
 

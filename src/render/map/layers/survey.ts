@@ -16,12 +16,13 @@ const CSS = `
 #mapRoot .mlegend h2{font:600 15px/1.1 "Cinzel",serif;color:var(--bronze2);margin:0 0 4px}
 #mapRoot .mlegend p{margin:4px 0 0;font-size:12px;color:var(--mute)}
 #mapRoot .smarks{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-#mapRoot .smarks div{position:absolute;left:0;top:0;white-space:nowrap;font:600 12px/14px system-ui,sans-serif;color:#fff;text-shadow:0 0 3px #000,0 0 5px #000}
-#mapRoot .smarks div::before{content:"";display:inline-block;width:9px;height:9px;margin:0 5px 0 0;border-radius:50%;background:var(--c);border:2px solid #14100a;box-shadow:0 0 0 1px #fff8;vertical-align:middle}
-#mapRoot .smarks div.big::before{width:15px;height:15px}
-#mapRoot .smarks div.harbor::before{border-radius:2px}
-#mapRoot .smarks div.dot{color:transparent;text-shadow:none}
-@media (max-height:500px){#mapRoot .msurvey{min-height:36px;font-size:13px;max-width:118px}#mapRoot .mlegend{top:calc(max(8px,env(safe-area-inset-top)) + 48px);font-size:11px;line-height:1.35;padding:6px 8px;max-width:190px}#mapRoot .mlegend h2,#mapRoot .mlegend p{font-size:11px}#mapRoot .smarks div{font-size:10px}}
+#mapRoot .smarks>*{position:absolute;left:0;top:0;white-space:nowrap;font:600 12px/14px system-ui,sans-serif;color:#fff;text-shadow:0 0 3px #000,0 0 5px #000}
+#mapRoot .smarks>*::before{content:"";display:inline-block;width:9px;height:9px;margin:0 5px 0 0;border-radius:50%;background:var(--c);border:2px solid #14100a;box-shadow:0 0 0 1px #fff8;vertical-align:middle}
+#mapRoot .smarks>*.big::before{width:15px;height:15px}
+#mapRoot .smarks>*.harbor::before{border-radius:2px}
+#mapRoot .smarks>a{pointer-events:auto;text-decoration:underline;padding:10px 6px 10px 0;margin:-10px 0 0}
+#mapRoot .smarks>*.dot{color:transparent;text-shadow:none}
+@media (max-height:500px){#mapRoot .msurvey{min-height:36px;font-size:13px;max-width:118px}#mapRoot .mlegend{top:calc(max(8px,env(safe-area-inset-top)) + 48px);font-size:11px;line-height:1.35;padding:6px 8px;max-width:190px}#mapRoot .mlegend h2,#mapRoot .mlegend p{font-size:11px}#mapRoot .smarks>*{font-size:10px}}
 `;
 
 const files = { ...import.meta.glob('../../../../data/hex/{resources,movement,battle-tags}-10mi.json', { query: '?url', import: 'default' }), ...import.meta.glob('../../../../data/hex/battlefields/index.json', { query: '?url', import: 'default' }) } as Record<string, () => Promise<string>>;
@@ -42,7 +43,7 @@ export class SurveyLayer implements MapLayer {
   private readonly legend = document.createElement('div');
   private readonly root = document.createElement('div');
   private mesh: Mesh | null = null;
-  private items: { el: HTMLDivElement; m: Mark; w: number }[] = [];
+  private items: { el: HTMLElement; m: Mark; w: number }[] = [];
   private now: SurveyId = 'none';
   private visible = true;
   readonly menu = document.createElement('select');
@@ -85,10 +86,11 @@ export class SurveyLayer implements MapLayer {
     if (s) this.legend.innerHTML = `<h2>${s.label}</h2>${s.legend.map(l => `<div><span class="sw" style="background:${l.color}"></span>${l.text}</div>`).join('')}<p>${s.note}</p>`;
     this.root.replaceChildren();
     this.items = marks(this.f, this.now).sort((a, b) => Number(b.big) - Number(a.big)).map(m => {
-      const el = document.createElement('div');
+      const el = document.createElement(m.href ? 'a' : 'div');
+      if (m.href) (el as HTMLAnchorElement).href = m.href;
       el.textContent = m.name;
       el.className = `${m.big ? 'big' : ''}${m.kind === 'harbor' ? ' harbor' : ''}`;
-      el.style.setProperty('--c', m.kind === 'harbor' ? '#8fd0ff' : ORE_COLOR[m.kind]);
+      el.style.setProperty('--c', m.kind === 'harbor' ? '#8fd0ff' : m.kind === 'field' ? '#e0392c' : ORE_COLOR[m.kind]);
       this.root.append(el);
       return { el, m, w: 0 };
     });

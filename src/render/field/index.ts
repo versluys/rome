@@ -155,7 +155,7 @@ export async function startFieldView(): Promise<void> {
     const s = boxFacts(ground, f), up = Math.abs(s.higher) < 3 ? 'Neither side stands higher.' : `The ${s.higher > 0 ? 'blue' : 'gold'} army stands ${Math.round(Math.abs(s.higher))} m higher.`;
     info.innerHTML = `<h2>${esc(f.name)}</h2><div class="sub">${esc(AREA[f.area])}, ${f.at[0].toFixed(3)}N ${(-f.at[1]).toFixed(3)}W, ${f.elevMinM.toFixed(0)} to ${f.elevMaxM.toFixed(0)} m</div><p>${esc(f.why)}</p>
       <p>The square is ${f.box.sizeM.toLocaleString('en-US')} m across, rises ${Math.round(s.rise)} m, slopes ${s.meanSlope.toFixed(1)}° on average${s.steepShare > 0.02 ? `, and ${Math.round(s.steepShare * 100)}% of it is too steep to fight in ranks` : ''}. ${up} Blue faces ${compass(f.box.facing)}.</p>
-      ${f.changes.length ? `<p class="chg">Changed from today: ${esc(f.changes.join('; '))}.</p>` : ''}`;
+      ${f.changes.length ? `<p class="chg">Changed from today. ${f.changes.map(c => esc(`${c.replace(/\.$/, '')}.`)).join(' ')}</p>` : ''}`;
     info.hidden = false; load.hidden = true;
     const u = new URL(location.href); u.searchParams.set('f', f.id); history.replaceState(null, '', u);
     look('first');
