@@ -97,6 +97,7 @@ ores:
   # and MRDS sizes the placers of south-west Oregon as medium, so the rule passes over a real gold
   # country that a man with a pan could work.
   hand_minor:
+    - {id: big-horn, name: Big Horn, ore: gold, mrds: 10310697, why: "Eric's choice (Dec 22): a gold quartz vein on Mount Baden-Powell above Wrightwood, found in 1895 (https://digital-desert.com/bighorn-mine/)"}
     - {id: sterling-placers, name: Sterling Creek Placers, ore: gold, mrds: 10042889, why: "gold found in 1854; one of Oregon's largest placer workings later (https://www.oregonencyclopedia.org/articles/sterlingville/)"}
   # The other minor sites follow a rule, so nobody picks who gets them. Only mines whose main ore it is and that
   # produced count. Each is ranked by its district: the summed worth of the mines of that ore within

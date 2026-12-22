@@ -72,7 +72,8 @@ capitals:
   - {id: bernardino, name: Bernardino, named: suggested, status: selected, faction: southland, at: [34.004, -117.241], near: San Bernardino and Riverside}
   - {id: coronado, seat: true, name: Coronado, named: eric, status: selected, faction: southland, at: [32.698, -117.105], near: San Diego}
   - {id: vegas, name: Vegas, named: suggested, status: selected, faction: southland, at: [36.469, -115.252], near: north of Las Vegas}
-  - {id: eagle, name: Eagle, named: eric, status: selected, faction: southland, at: [34.307, -115.056], near: eastern Mojave Desert}
+  # Eagle stands on the Eagle Mountain iron mine, as Eric meant it to (Dec 22). His circle read 40 miles north-east of it.
+  - {id: eagle, name: Eagle, named: eric, status: selected, faction: southland, at: [33.865, -115.521], near: "the Eagle Mountain iron mine, north of Desert Center"}
   - {id: indio, name: Indio, named: eric, status: selected, faction: southland, at: [33.669, -116.232], near: Indio}
   # Added by Eric on Dec 21 from the pipeline's recommendation (not circled on his pages), to split
   # Basin and Plateau's oversized regions at places the plan already needs.

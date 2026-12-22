@@ -100,12 +100,12 @@ towns:
   - {region: angeles, name: Pueblo, at: [34.06, -118.24], holds: [farmland], near: "downtown Los Angeles"}
   - {region: coronado, name: Rey, at: [33.22, -117.30], holds: [farmland], near: "Oceanside, at San Luis Rey"}
   - {region: bernardino, name: Temescal, at: [33.78, -117.47], holds: ["ore:Temescal"], near: "Temescal Valley, south of Corona"}
+  - {region: antelope, name: Wrightwood, named: eric, at: [34.361, -117.633], holds: ["ore:Big Horn"], near: Wrightwood}
   - {region: antelope, name: Gorman, at: [34.78, -118.80], holds: ["ore:Gorman"], near: Gorman}
   - {region: coso, name: Randsburg, at: [35.37, -117.65], holds: ["ore:Randsburg"], near: Randsburg}
   - {region: mojave, name: Calico, at: [34.95, -116.86], holds: ["ore:Calico"], near: "Calico and Barstow"}
   - {region: eagle, name: Needles, at: [34.84, -114.62], holds: [farmland], near: Needles}
   - {region: eagle, name: Amboy, at: [34.55, -115.70], holds: ["ore:Iron Hat"], near: Amboy}
-  - {region: indio, name: Chiriaco, at: [33.80, -115.55], holds: ["ore:Eagle Mountain"], near: "Desert Center, below Eagle Mountain"}
   - {region: indio, name: Tumco, at: [32.87, -114.55], holds: ["ore:Tumco"], near: "the Cargo Muchacho Mountains, by the Colorado"}
   - {region: inyo, name: Pine, at: [36.60, -118.06], holds: ["ore:Cerro Gordo"], near: "Lone Pine, in the Owens Valley"}
   - {region: mammoth, name: Bodie, at: [38.21, -119.01], holds: ["ore:Bodie"], near: Bodie}
