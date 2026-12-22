@@ -782,6 +782,62 @@
           "high": "It spoils the fight"
         }
       ]
+    },
+    "212": {
+      "changed": [
+        "Soldiers and horses move their arms and legs: marching, charging, striking, throwing, shooting, falling.",
+        "Fighting churns the grass to mud, and the fallen bleed. The battle rules are the same."
+      ],
+      "watch": [
+        "Follow one unit from its march into its first clash with the camera close.",
+        "Zoom into the biggest melee and watch for stutter."
+      ],
+      "questions": [
+        {
+          "id": "smooth",
+          "type": "choice",
+          "ref": "watch.1",
+          "text": "How did it run with the camera close to a big melee?",
+          "options": [
+            "Smooth",
+            "Small hitches",
+            "Choppy, hard to play",
+            "I did not zoom in"
+          ]
+        },
+        {
+          "id": "motion",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "Which motion looked most wrong?",
+          "options": [
+            "None stood out",
+            "Walking or running",
+            "Horses",
+            "Striking",
+            "Throwing, shooting or falling"
+          ]
+        },
+        {
+          "id": "gore",
+          "type": "choice",
+          "ref": "changed.1",
+          "text": "How is the mud and blood?",
+          "options": [
+            "About right",
+            "Too much",
+            "Too little"
+          ]
+        },
+        {
+          "id": "rtw",
+          "type": "scale",
+          "ref": "watch.0",
+          "text": "How close does the battle feel to Rome: Total War 1 now?",
+          "low": "Not close",
+          "high": "That is it"
+        }
+      ]
     }
   }
 }
