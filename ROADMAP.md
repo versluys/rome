@@ -2,14 +2,14 @@
 
 Build order: (1) battle sandbox, (2) data pipeline, (3) campaign loop, (4) battles on campaign terrain, (5) AI factions and balance. Eric approves changes to phase goals; the Lead turns the active phase into issues.
 
-## Progress by phase (Dec 21, 2026)
+## Progress by phase (Dec 22, 2026)
 
 | Phase | Done | Basis |
 |---|---|---|
 | 1. Battle sandbox | about 98% | 60 of 61 Phase 1 items done. Left: Eric's sign-off battle on production. |
-| 2. Data pipeline | about 90% | Spirals 0 to 3 approved by Eric on Dec 21. Spirals 4, 5 and 6 (resources, movement and coast, battlefields) are built and wait for his review, with a hero army that marches on the map. Left: his answers, QA of the facts in map notes, and the playtest surveys. |
+| 2. Data pipeline | about 95% | All spirals approved by Eric: 0 to 3 on Dec 21, and 4 to 6 (resources, movement and coast, battlefields) on Dec 22, with a hero army that marches on the map (#226). Left: QA of the facts in map notes, pass and peak heights and harbors, and the playtest surveys. |
 | 3. Campaign loop | about 5% | The campaign map view from Phase 2 is its base. No turns, economy or supply yet. |
-| 4. Battles on campaign terrain | 0% | Not started. Spiral 6 (battlefield terrain) feeds it. |
+| 4. Battles on campaign terrain | 0% | Not started. The nine battlefields from spiral 6 feed it, and Eric agreed the terrain rules for battles (#229). |
 | 5. AI factions and balance | 0% | Not started. Phase 1 balanced battles only (#160). |
 
 The status page (`docs/status/roadmap.html`) shows the same figures. The Lead updates both at the end of each cycle.
@@ -74,7 +74,7 @@ Work starts with Phase 2 (data) and Phase 3 (campaign), after Phase 1 closes.
 
 | Faction | Homeland | Strong | Weak |
 |---|---|---|---|
-| Valley | Central Valley, San Francisco Bay, the delta | Grain, manpower, the best harbor, gold | No tin, copper or iron; open ground |
+| Valley | Central Valley, San Francisco Bay, the delta | Grain, manpower, the best harbor, gold | No tin (Eric, Dec 22); open ground |
 | Southland | Los Angeles basin, San Diego, Inland Empire, Mojave | Tin (Temescal) and iron (Eagle Mountain), so the best armor | Water, grain, a mountain wall to the north, wind that favors enemy fleets |
 | Cascadia | Puget Sound, Willamette, lower Columbia | Timber, fish, shipyards, rain-fed grain, holds the Columbia mouth | No metal, the Columbia bar, the river is an invasion road |
 | Basin and Plateau | Idaho, Nevada, eastern Oregon and Washington | Silver, copper, Palouse wheat, horses, depth | The Comstock is landlocked; the Palouse's outlet runs through Cascadia; its two halves are 500+ miles apart |
@@ -140,7 +140,7 @@ Desktop first, phone supported. The earlier "phone first" rule was an agent's in
 - **Terrain shares, not one class.** A 30-mile hex can hold desert, mountain and valley at once. The hex record stores the share of each terrain class and yield is computed from the mix. This replaces the one-class-per-hex wording of M-4 on issue #8, which is superseded by the five-state scope.
 - **To settle it:** in Phase 2 or early Phase 3, build a prototype that runs seasonal turns at 30 miles, and Eric decides hex size and movement allowance by feel on desktop and phone.
 
-## Phase 2: Data pipeline (in progress, about 90%)
+## Phase 2: Data pipeline (in progress, about 95%)
 
 **Active from Dec 20, 2026, alongside the last Phase 1 work (Eric).** The Data Pipeline agent owns `pipeline/` and `data/hex/`. First steps: the pipeline scaffold, a source manifest, and the hex grid over the five states at the three candidate sizes (#147).
 
@@ -152,9 +152,9 @@ Desktop first, phone supported. The earlier "phone first" rule was an agent's in
 | 1 and 1b (done, approved Dec 21: #156, #163, #169, #172, #180) | Elevation and terrain shares per hex; the download workflow (`pipeline-fetch`); lakes at pre-1850 extent; impassable high hexes and passes; 10-mile grid; Vancouver Island south of 49 N; hand passability list | Do the Sierra, the Cascades, the Central Valley and the deserts read right? (Yes; hex size 10 miles, tilt and zoom approved) |
 | 2 (done, approved Dec 21: #194 to #196) | Rework first: Vancouver Island forest by hand. Then regions and roads (Eric, Dec 21): major cities as regional capitals, the regions around them, and the road network joining them as lightly meandering tracks along the path of least resistance and through the marked passes | Are the capitals the right places (Eric selects or moves them)? Do the roads run where armies would walk? |
 | 3 (done, approved Dec 21: #208 to #210) | Rivers, navigability, Eric's five overrides applied | Are the river roads where he wants them? |
-| 4 (built, in review: #216) | Resources: soils and grain, ores, timber, cattle, wine | Who owns what; does each faction's strength and weakness show? |
-| 5 (built, in review: #217) | Coast, harbors, movement costs by sea, river and land; land cost from slope, climb, forest density and water scarcity; road cost by surface and season | Crossing the map in about 5 to 8 turns; do the costs match routes he knows? |
-| 6 (built, in review: #218) | Detailed terrain for the battlefield areas: Bakersfield, the San Fernando Valley, Shasta and Redding (moved to the end of Phase 2 by Eric, Dec 21; it feeds Phase 4) | Does each read as a place to fight? |
+| 4 (done, approved Dec 22: #216, #226) | Resources: soils and grain, ores, timber, cattle, wine | Who owns what; does each faction's strength and weakness show? |
+| 5 (done, approved Dec 22: #217, #226) | Coast, harbors, movement costs by sea, river and land; land cost from slope, climb, forest density and water scarcity; road cost by surface and season | Crossing the map in about 5 to 8 turns; do the costs match routes he knows? |
+| 6 (done, approved Dec 22: #218, #226) | Detailed terrain for the battlefield areas: Bakersfield, the San Fernando Valley, Shasta and Redding (moved to the end of Phase 2 by Eric, Dec 21; it feeds Phase 4) | Does each read as a place to fight? |
 
 **Where data comes from.** Agent sessions reach only package registries (PyPI, npm) and GitHub, so USGS and Census servers are out of reach there. Boundary data that ships as a package (for example `us-atlas`, already used by `docs/map/`) can be used directly. Large source downloads (elevation, hydrography, soils, mineral sites) run in the `pipeline-fetch` GitHub Actions workflow, which uploads the outputs as an artifact that the Data Pipeline agent commits; the repo is public, so its Actions minutes are free. Source files are never committed; outputs in `data/hex/` stay small.
 
