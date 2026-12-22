@@ -11,10 +11,10 @@ import type { V3 } from './shapes';
 const file = readFileSync('assets/troops/troops.bin'), data = decode(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength) as ArrayBuffer);
 const tables = new Map<FigureId, MotionTable>(FIGURES.map(id => [id, motionTable(id)]));
 const at = (T: MotionTable, row: number, b: number, p: V3): V3 => { const o = (row * T.bones + b) * 12, d = T.data; return [0, 4, 8].map(k => d[o + k]! * p[0] + d[o + k + 1]! * p[1] + d[o + k + 2]! * p[2] + d[o + k + 3]!) as unknown as V3; };
-/** Lowest and highest point of a figure in one frame, at the far level of detail. */
+/** Lowest and highest point of a body in one frame, at the far level of detail. A shield, a weapon or a cloak may stand on edge or lie under him. */
 function reach(id: FigureId, row: number): [number, number] {
   const T = tables.get(id)!, m = data[id]![2]!; let lo = 9, hi = -9;
-  for (let v = 0; v < m.pos.length / 3; v++) { const p: V3 = [m.pos[v * 3]!, m.pos[v * 3 + 1]!, m.pos[v * 3 + 2]!]; let y = 0; for (let j = 0; j < 3; j++) { const w = m.wgt[v * 4 + j]! / 255; if (w) y += w * at(T, row, m.bone[v * 4 + j]!, p)[1]; } lo = Math.min(lo, y); hi = Math.max(hi, y); }
+  for (let v = 0; v < m.pos.length / 3; v++) { const held = m.bone[v * 4]!; if (held === B.handR || held === B.handL || held === B.prop1 || held === B.prop2) continue; const p: V3 = [m.pos[v * 3]!, m.pos[v * 3 + 1]!, m.pos[v * 3 + 2]!]; let y = 0; for (let j = 0; j < 3; j++) { const w = m.wgt[v * 4 + j]! / 255; if (w) y += w * at(T, row, m.bone[v * 4 + j]!, p)[1]; } lo = Math.min(lo, y); hi = Math.max(hi, y); }
   return [lo, hi];
 }
 
@@ -35,7 +35,7 @@ describe('soldier motion (#207)', () => {
   it('leaves the fallen lying on the ground, not in it or over it', () => {
     for (const id of FIGURES) { if (id === 'heavyT') continue; // the shield-roof figure never falls: the standing Legionary takes his place
       const T = tables.get(id)!, mt = !!troop(id).horse;
-      for (const a of mt ? ['fallL', 'fallR'] as const : ['dieBack', 'dieFront', 'dieSide', 'dieSpin'] as const) { const r = T.at[a]!, [lo, hi] = reach(id, r[0] + r[1] - 1); expect(lo, `${id} ${a}`).toBeGreaterThan(-0.45); expect(lo, `${id} ${a}`).toBeLessThan(0.08); expect(hi, `${id} ${a}`).toBeLessThan(1.25); } }
+      for (const a of mt ? ['fallL', 'fallR'] as const : ['dieBack', 'dieFront', 'dieSide', 'dieSpin'] as const) { const r = T.at[a]!, [lo, hi] = reach(id, r[0] + r[1] - 1); expect(lo, `${id} ${a}`).toBeGreaterThan(-0.2); expect(lo, `${id} ${a}`).toBeLessThan(0.08); expect(hi, `${id} ${a}`).toBeLessThan(0.75); } }
   });
   it('puts a blow at its furthest reach at the moment it lands', () => {
     for (const id of ['heavy', 'warband', 'hc_torc'] as const) { const T = tables.get(id)!, R = rigOf(id), [r, n] = T.at.strikeA!; let best = 0, z = -9; for (let i = 0; i < n; i++) { const q = at(T, r + i, B.handR, R.handR.c)[2]; if (q > z) { z = q; best = i; } } expect(Math.abs(best / (n - 1) - ACTIONS.strikeA.hit / ACTIONS.strikeA.s)).toBeLessThan(0.12); expect(z).toBeGreaterThan(0.5); }
