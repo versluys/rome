@@ -1,6 +1,8 @@
 // What the browser and phone need before they play anything: a tap to start, a restart after a call
 // or a trip to another app, and the iPhone's silent switch.
 
+import type { SoundSettings } from './settings';
+
 /** Opens the browser's sound system (Web Audio), or null where there is none. */
 export type OpenContext = () => AudioContext | null;
 export const openContext: OpenContext = () => {
@@ -15,16 +17,27 @@ export function isPhone(): boolean {
 interface AudioSession { type: string }
 const session = (): AudioSession | undefined => (typeof navigator === 'undefined' ? undefined : (navigator as { audioSession?: AudioSession }).audioSession);
 
+/** The device is a phone, not a computer with a small window. */
+function onPhone(): boolean { return isPhone() && matchMedia('(pointer: coarse)').matches; }
+
 /** This browser lets a page say what its sound is for (Safari 16.4 and later). */
 export function canAskOverSilent(): boolean { return !!session(); }
+/** Offer "Play on silent" in the battle: only a phone has the switch, and only some browsers can ask. */
+export function offerOverSilent(): boolean { return canAskOverSilent() && onPhone(); }
 /**
- * Ask the phone to treat our sound like a music player's, which is reported to play with the silent
- * switch on, or go back to normal. Only a real iPhone can show whether it works, so the phone check
- * on the listening page tries it and the player's answer decides.
+ * Ask the phone to treat our sound like a music player's, which plays with the silent switch on, or go
+ * back to normal, where the switch mutes us. Eric's iPhone did both (Dec 22, 2026).
  */
 export function askOverSilent(on: boolean): void {
   const s = session(); if (!s) return;
   try { s.type = on ? 'playback' : 'auto'; } catch { /* the browser said no: stay as we were */ }
+}
+
+/** Keep the phone in step with the player's choice, now and whenever it changes. changed: called after a change. */
+export function followOverSilent(settings: Pick<SoundSettings, 'overSilent' | 'onChange'>, changed: () => void = () => undefined): void {
+  let on = settings.overSilent;
+  if (on) askOverSilent(true);
+  settings.onChange(() => { if (settings.overSilent !== on) { on = settings.overSilent; askOverSilent(on); changed(); } });
 }
 
 /** The moments browsers accept as the player's go-ahead for sound. */

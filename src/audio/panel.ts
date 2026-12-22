@@ -1,8 +1,9 @@
 // The sound button under the clock and the small panel it opens: one mute, and a volume each
-// for effects, music and voices. It builds its own elements and styles, so index.html does not change.
+// for effects, music and voices. On a phone that can do it, also "Play on silent". It builds its own elements and styles, so index.html does not change.
 // It keeps clear of every battle control at 1440 x 900 and 844 x 390: the battle log owns the left
 // edge, the minimap the right edge lower down. On a phone the open panel therefore stands to the left
 // of the minimap, and in first person it drops below the "Exit first person" bar.
+import { offerOverSilent } from './device';
 import type { SoundEngine } from './engine';
 import { BUSES, type Bus, type SoundSettings } from './settings';
 
@@ -13,13 +14,15 @@ const CSS = `
 #sndBtn .x{display:none}#sndBtn.off .x{display:inline}#sndBtn.off .w{display:none}#sndBtn.off{color:var(--mute)}
 #sndBox{position:absolute;top:0;right:0;width:226px;padding:8px 10px 10px}
 #sndBox .head{display:flex;gap:8px}#sndMute{flex:1;white-space:nowrap}#sndClose{flex:none;font-size:18px}
-#sndBtn[hidden],#sndBox[hidden]{display:none}
+/* "Play on silent" shares the first row: a row of its own would push the phone panel onto the unit cards. */
+#sndBox.wide{width:304px}#sndBox.wide .head button{padding:0 8px;font-size:13px}#sndSilent{flex:none;white-space:nowrap}
+#sndBtn[hidden],#sndBox[hidden],#sndSilent[hidden]{display:none}
 #sndBox .row{display:flex;align-items:center;gap:8px;min-height:38px;font-size:15px}
 #sndBox .row span{width:4.1em;flex:none}
 #sndBox input{flex:1;min-width:0;height:36px;margin:0;accent-color:var(--bronze2);cursor:pointer}
 #sndBox p{margin:4px 0 0;font-size:13px;line-height:1.3;color:var(--mute)}
 #sndBox p:empty{display:none}
-@media (orientation:landscape) and (max-height:520px){#sndBox{right:122px;padding:5px 10px 6px}body.fpv #sndBox{top:52px}body.fpv #sndBox p{display:none}#sndBox .row{min-height:31px}#sndBox input{height:31px}#sndBox button{min-height:36px}#sndBox p{margin:0}}
+@media (orientation:landscape) and (max-height:520px){#sndBox{right:122px;padding:5px 10px 6px}body.fpv #sndBox{top:52px}body.fpv #sndBox p:not(.lost){display:none}#sndBox .row{min-height:31px}#sndBox input{height:31px}#sndBox button{min-height:36px}#sndBox p{margin:0}}
 `;
 const NAME: Record<Bus, string> = { fx: 'Effects', music: 'Music', voice: 'Voices' };
 
@@ -34,23 +37,28 @@ export class SoundPanel {
     css.textContent = CSS; document.head.append(css);
     root.id = 'snd';
     root.innerHTML = `<button id="sndBtn" aria-label="Sound" title="Sound" aria-expanded="false" aria-controls="sndBox"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500z"/><path class="w" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path class="x" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
-      <div id="sndBox" class="panel" role="group" aria-label="Sound" hidden><div class="head"><button id="sndMute"></button><button id="sndClose" aria-label="Close the sound panel">&#215;</button></div>${BUSES.map(b => `<label class="row"><span>${NAME[b]}</span><input type="range" min="0" max="100" data-bus="${b}"></label>`).join('')}<p aria-live="polite"></p></div>`;
+      <div id="sndBox" class="panel" role="group" aria-label="Sound" hidden><div class="head"><button id="sndMute"></button><button id="sndSilent" title="Play sound even when the phone's silent switch is on" hidden></button><button id="sndClose" aria-label="Close the sound panel">&#215;</button></div>${BUSES.map(b => `<label class="row"><span>${NAME[b]}</span><input type="range" min="0" max="100" data-bus="${b}"></label>`).join('')}<p aria-live="polite"></p></div>`;
     document.body.append(root);
-    const btn = root.querySelector<HTMLButtonElement>('#sndBtn')!, mute = root.querySelector<HTMLButtonElement>('#sndMute')!;
+    const btn = root.querySelector<HTMLButtonElement>('#sndBtn')!, mute = root.querySelector<HTMLButtonElement>('#sndMute')!, silent = root.querySelector<HTMLButtonElement>('#sndSilent')!, sliders = [...root.querySelectorAll('input')];
     this.box = root.querySelector<HTMLDivElement>('#sndBox')!; this.note = root.querySelector('p')!;
 
-    const open = (on: boolean): void => { this.box.hidden = !on; btn.hidden = on; btn.setAttribute('aria-expanded', String(on)); this.say(); };
+    const open = (on: boolean): void => { const offer = offerOverSilent(); silent.hidden = !offer; this.box.classList.toggle('wide', offer); this.box.hidden = !on; btn.hidden = on; btn.setAttribute('aria-expanded', String(on)); this.say(); };
     btn.onclick = () => open(true);
     root.querySelector<HTMLButtonElement>('#sndClose')!.onclick = () => open(false);
     mute.onclick = () => settings.setMute(!settings.mute);
-    for (const i of root.querySelectorAll('input')) {
+    silent.onclick = () => settings.setOverSilent(!settings.overSilent);
+    for (const i of sliders) {
       const b = i.dataset.bus as Bus;
-      i.value = String(Math.round(settings.level(b) * 100));
       i.oninput = () => settings.setLevel(b, Number(i.value) / 100);
       // The battle's hotkeys stop while a slider has the focus, so hand it back after a drag.
       i.addEventListener('pointerup', () => i.blur());
     }
-    const show = (): void => { const m = settings.mute; btn.classList.toggle('off', m); mute.classList.toggle('on', m); mute.textContent = m ? 'Turn sound on' : 'Mute'; };
+    const show = (): void => {
+      const m = settings.mute, s = settings.overSilent;
+      btn.classList.toggle('off', m); mute.classList.toggle('on', m); mute.textContent = m ? 'Unmute' : 'Mute';
+      silent.classList.toggle('on', s); silent.setAttribute('aria-pressed', String(s)); silent.textContent = `Play on silent: ${s ? 'on' : 'off'}`;
+      for (const i of sliders) i.value = String(Math.round(settings.level(i.dataset.bus as Bus) * 100));
+    };
     settings.onChange(show); show();
 
     // Stay just under the top bar, which takes two rows on a narrow screen.
@@ -61,12 +69,15 @@ export class SoundPanel {
   }
 
   /** The sound list has loaded. */
-  ready(engine: SoundEngine, cues: readonly string[]): void { this.engine = engine; this.cues = cues; this.say(); }
+  ready(engine: SoundEngine, cues: readonly string[]): void { this.engine = engine; this.cues = cues; engine.onSkip = () => this.say(); this.say(); }
 
   private say(): void {
     const has = (p: string): boolean => this.cues.some(c => c.startsWith(p));
+    const lost = !!this.engine?.skipped.length;
+    this.note.classList.toggle('lost', lost);
     this.note.textContent = !this.engine ? '' : !this.cues.length ? 'This build has no sounds yet.'
       : this.engine.state === 'none' ? 'This browser will not play sound.'
+      : lost ? 'Some sounds did not load on this device.'
       : !has('music.') && !has('voice.') ? 'Music and voices come later.' : '';
   }
 }

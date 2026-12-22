@@ -3,7 +3,7 @@
 // the first unexpected error turns sound off for the visit and the battle goes on.
 import type { BattleStateView } from '../render/sim-view';
 import { BattleListener, CROWD, type Ear } from './battle-listener';
-import { askOverSilent, isPhone, onGesture } from './device';
+import { followOverSilent, isPhone, onGesture } from './device';
 import { SoundEngine } from './engine';
 import { loadManifest } from './manifest';
 import { SoundPanel } from './panel';
@@ -35,7 +35,8 @@ export function startBattleSound(session: SessionLike, camera: CameraLike): Batt
     const settings = new SoundSettings(), limits = isPhone() ? LIMITS.phone : LIMITS.desktop;
     const panel = new SoundPanel(settings);
     const wake = (): void => { woken = true; if (off || !engine) return; try { engine.wake(); } catch (e) { stop(e); } };
-    if (settings.overSilent) askOverSilent(true);
+    // The switch-over may stop sound for a moment on some phones; waking it again is harmless.
+    followOverSilent(settings, () => { if (woken && !document.hidden) wake(); });
     onGesture(wake, () => engine?.sleep(), () => engine?.resume());
     loadManifest().then(m => {
       const e = engine = new SoundEngine(m.cues, settings, limits.cap, [CROWD]);
@@ -44,7 +45,7 @@ export function startBattleSound(session: SessionLike, camera: CameraLike): Batt
       panel.ready(e, Object.keys(m.cues));
       // A tap that came while the list was loading still counts in most browsers; if not, the next one does.
       if (woken) e.wake();
-      (window as unknown as { __sound: unknown }).__sound = { get playing() { return e.playing; }, get peak() { return e.peak; }, get state() { return e.state; } }; // for QA scripts, like __battle
+      (window as unknown as { __sound: unknown }).__sound = { get playing() { return e.playing; }, get peak() { return e.peak; }, get state() { return e.state; }, get skipped() { return [...e.skipped]; } }; // for QA scripts, like __battle
     }).catch(stop);
   } catch (e) { stop(e); }
   return {

@@ -6,8 +6,8 @@ import { SIM } from '../../src/sim';
 import { Replayer, recordBattle } from '../../src/render/replay';
 import { viewOf, type BattleStateView } from '../../src/render/sim-view';
 import { earOf, isLive, LIMITS } from '../../src/audio/battle';
-import { BattleListener, CROWD, crowdGain, crowdShare, NEAR, blowGain, type Ear } from '../../src/audio/battle-listener';
-import { SoundEngine, type SoundOut } from '../../src/audio/engine';
+import { BattleListener, blowGain, CROWD, crowdGain, crowdShare, NEAR, type Ear } from '../../src/audio/battle-listener';
+import { LIMITER, SoundEngine, type SoundOut } from '../../src/audio/engine';
 import { SoundSettings } from '../../src/audio/settings';
 import { FakeContext, readOnly, settle } from './fakes';
 
@@ -156,19 +156,39 @@ describe('pause, restart and replay', () => {
 });
 
 describe('the mix', () => {
-  it('grows louder from the drone to the ground, with blows only near them', () => {
-    const S = begin(3); while (S.t < 90) SIM.step(SIM.DT);
-    const men = S.soldiers.filter(s => s.alive && s.state === 'fight'), at = men[0]!;
-    const crowd = (r: number): number => {
-      let g = 0; const out: SoundOut = { play: () => true, bed: (_c, v) => { g = v; }, silence: () => undefined };
-      new BattleListener(out, 14).frame(S, earOf({ cam: { target: { x: at.x, z: at.z }, radius: r, alpha: -Math.PI / 2, beta: 1.12 } }), 1, true); return g;
-    };
-    const g = [520, 250, 115, 60, 30, 10].map(crowd);
-    for (let i = 1; i < g.length; i++) expect(g[i]!).toBeGreaterThan(g[i - 1]!);
-    expect(blowGain(115)).toBe(0); expect(blowGain(2)).toBeGreaterThan(0.7);
-    for (let d = 0; d < 60; d++) { expect(blowGain(d + 1)).toBeLessThanOrEqual(blowGain(d)); expect(crowdShare(d + 1)).toBeLessThan(crowdShare(d)); }
-    expect(crowdGain(400, 1)).toBeLessThan(1);
-    console.info(`[sound] crowd loudness at 520, 250, 115, 60, 30, 10 m: ${g.map(v => v.toFixed(2)).join(', ')} with ${men.length} men fighting`);
+  /** What reaches the speaker, LUFS, with the crowd file at -20 and the volume where it starts. */
+  const lufs = (gain: number): number => -20 + 20 * Math.log10(gain * new SoundSettings(null).gain('fx'));
+  const heard = (men: number, metres: number): number => lufs(crowdGain(men * crowdShare(metres)));
+
+  it('the crowd is heard as loud as Eric needs it on a phone, from every distance', () => {
+    // men, metres, target. Set after his first test: "it was silent until I zoomed in". The middle
+    // distances sit up to 2.5 above target, because the opening camera is 205 m from the first contact.
+    const table = [[40, 115, -27], [150, 115, -23], [400, 115, -20], [150, 200, -26], [150, 300, -29], [400, 520, -30]] as const;
+    for (const [men, m, want] of table) expect(Math.abs(heard(men, m) - want), `${men} men at ${m} m: ${heard(men, m).toFixed(1)}, wanted ${want}`).toBeLessThanOrEqual(2.5);
+    expect(heard(150, 20) - heard(150, 300)).toBeGreaterThanOrEqual(6);
+    for (let d = 1; d < 600; d++) expect(heard(150, d + 1)).toBeLessThanOrEqual(heard(150, d));
+    console.info(`[sound] heard, LUFS: ${[...table.map(([n, m]) => [n, m] as const), [150, 20] as const, [400, 20] as const].map(([n, m]) => `${n} men at ${m} m ${heard(n, m).toFixed(1)}`).join(', ')}`);
+  });
+
+  it('the first contact is heard from the opening camera in real battles', () => {
+    const opening = earOf({ cam: { target: { x: 0, z: -95 }, radius: 115, alpha: -Math.PI / 2, beta: 1.12 } }); // HOME in src/render/camera/camera.ts
+    for (const seed of [3, 7]) {
+      const S = begin(seed), fighting = () => S.soldiers.filter(s => s.alive && s.state === 'fight').length;
+      const level = (): number => { let g = 0; new BattleListener({ play: () => true, bed: (_c, v) => { g = v; }, silence: () => undefined }, 14).frame(S, opening, 1, true); return lufs(g); };
+      const at = [40, 150].map(n => { while (fighting() < n) SIM.step(SIM.DT); return level(); });
+      expect(at[0]!).toBeGreaterThanOrEqual(-28.5); expect(at[1]!).toBeGreaterThanOrEqual(-24.5);
+      console.info(`[sound] opening camera, seed ${seed}: 40 men ${at[0]!.toFixed(1)}, 150 men ${at[1]!.toFixed(1)} LUFS`);
+    }
+  });
+
+  it('the crowd alone never works the limiter, even with 400 men close by', () => {
+    const peak = -11.5; // of the shipped loop, dB
+    expect(peak + 20 * Math.log10(crowdGain(400)) - LIMITER.lift).toBeLessThan(LIMITER.threshold - LIMITER.knee / 2);
+  });
+
+  it('blows are heard only near them, louder the nearer', () => {
+    expect(blowGain(115)).toBe(0); expect(blowGain(2)).toBeGreaterThan(1);
+    for (let d = 0; d < 60; d++) expect(blowGain(d + 1)).toBeLessThanOrEqual(blowGain(d));
   });
 
   it('hears a man on the right of the view on the right', () => {
