@@ -7,8 +7,8 @@ const view = new URLSearchParams(location.search).get('view');
 if (view === 'map') {
   import('./render/map').then(m => m.startMapView()).catch(e => console.error('map view failed to start', e));
 } else {
-  Promise.all([import('./render'), import('./ui/aar')]).then(([render, aar]) => {
-    render.startBattleView();
+  Promise.all([import('./render'), import('./ui/aar')]).then(async ([render, aar]) => {
+    await render.startBattleView();
     // The playtest briefing card and after-battle survey (issue #48). The battle view has
     // already shown its start screen by now; the survey watches it from outside src/render/.
     aar.initAar();

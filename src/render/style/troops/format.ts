@@ -1,0 +1,40 @@
+// File format of assets/troops/troops.bin: baked soldier meshes (North Star troops, #201).
+// uint32 header length, a JSON header, then each mesh's arrays on 4-byte boundaries: positions as
+// int16 (1/8192 m), normals as int8, colors as uint8 RGBA (alpha is gloss), indices as uint16.
+export interface LodMesh { readonly pos: Float32Array; readonly nrm: Float32Array; readonly col: Float32Array; readonly idx: Uint16Array }
+/** Triangle targets for the near, middle and far level, on foot and mounted. */
+export const FOOT_TRIS = [12000, 2400, 560] as const;
+export const RIDER_TRIS = [17000, 3800, 960] as const;
+
+const Q = 8192;
+interface Entry { readonly v: number; readonly i: number; readonly at: number }
+const pad = (n: number) => (n + 3) & ~3;
+const size = (v: number, i: number) => pad(v * 6) + pad(v * 3) + v * 4 + pad(i * 2);
+
+export function encode(all: Readonly<Record<string, readonly LodMesh[]>>): Uint8Array {
+  const head: Record<string, Entry[]> = {}; let at = 0;
+  for (const [id, lods] of Object.entries(all)) head[id] = lods.map(m => { const v = m.pos.length / 3, e = { v, i: m.idx.length, at }; at += size(v, m.idx.length); return e; });
+  let json = JSON.stringify(head); while (json.length % 4) json += ' ';
+  const out = new Uint8Array(4 + json.length + at), dv = new DataView(out.buffer), base = 4 + json.length;
+  dv.setUint32(0, json.length, true); for (let i = 0; i < json.length; i++) out[4 + i] = json.charCodeAt(i);
+  for (const [id, lods] of Object.entries(all)) lods.forEach((m, k) => {
+    const e = head[id]![k]!; let o = base + e.at;
+    m.pos.forEach((x, i) => dv.setInt16(o + i * 2, Math.max(-32767, Math.min(32767, Math.round(x * Q))), true)); o += pad(e.v * 6);
+    m.nrm.forEach((x, i) => dv.setInt8(o + i, Math.max(-127, Math.min(127, Math.round(x * 127))))); o += pad(e.v * 3);
+    m.col.forEach((x, i) => { out[o + i] = Math.max(0, Math.min(255, Math.round(x * 255))); }); o += e.v * 4;
+    m.idx.forEach((x, i) => dv.setUint16(o + i * 2, x, true));
+  });
+  return out;
+}
+
+export function decode(buf: ArrayBuffer): Record<string, LodMesh[]> {
+  const n = new DataView(buf).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))) as Record<string, Entry[]>, base = 4 + n, out: Record<string, LodMesh[]> = {};
+  for (const [id, es] of Object.entries(head)) out[id] = es.map(e => {
+    let o = base + e.at;
+    const pos = Float32Array.from(new Int16Array(buf, o, e.v * 3), x => x / Q); o += pad(e.v * 6);
+    const nrm = Float32Array.from(new Int8Array(buf, o, e.v * 3), x => x / 127); o += pad(e.v * 3);
+    const col = Float32Array.from(new Uint8Array(buf, o, e.v * 4), x => x / 255); o += e.v * 4;
+    return { pos, nrm, col, idx: new Uint16Array(buf.slice(o, o + e.i * 2)) };
+  });
+  return out;
+}

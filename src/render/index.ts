@@ -16,6 +16,7 @@ import { createMeshKit } from './scene/mesh-kit';
 import { OrderMarker } from './scene/marker';
 import { BattleCamera } from './camera/camera';
 import { Armies } from './soldiers/armies';
+import { loadTroops } from './style/troops/load';
 import { Banners } from './soldiers/banners';
 import { Hud } from './hud/hud';
 import { applySideCss } from './hud/faction-colors';
@@ -32,7 +33,8 @@ import { Selection } from './selection';
 import { Session } from './session';
 import { lockOrdersDuringReplay, ReplayMode } from './replay-mode';
 
-export function startBattleView(): void {
+export async function startBattleView(): Promise<void> {
+  await loadTroops(); // the baked figures (#201); without them the battle runs with the box figures
   applySideCss(); // faction colors from src/render/style/ for index.html and the battle log
   const H = SIM.H, active = SIM.active;
   const session = new Session();
