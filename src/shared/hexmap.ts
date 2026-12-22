@@ -8,9 +8,11 @@ export type StateCode = 'CA' | 'OR' | 'WA' | 'NV' | 'ID';
 
 /**
  * Playable regions outside the five states (Eric, Dec 21, #179). VI: Vancouver Island and the Gulf
- * Islands south of the 49th parallel (British Columbia).
+ * Islands south of the 49th parallel (British Columbia). EB (Eric, Dec 22, #234): the eastern Basin,
+ * from Nevada and Idaho to the Wasatch crest and the Colorado River. No new capital: it belongs to
+ * the regions Ruby, Groom, Portneuf and Vegas.
  */
-export type RegionCode = 'VI';
+export type RegionCode = 'VI' | 'EB';
 
 /** One hex of `data/hex/grid-<miles>mi.json` (format `rome-hex-grid/1`). Shares are fractions of the hex's area. */
 export interface HexRecord {

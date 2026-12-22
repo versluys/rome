@@ -19,7 +19,7 @@ for (const miles of HEX_SIZES_MILES) {
       for (const s of Object.keys(h.states)) expect(['CA', 'OR', 'WA', 'NV', 'ID']).toContain(s);
       if (h.regions !== undefined) {
         let sum = 0;
-        for (const [k, v] of Object.entries(h.regions)) { expect(['VI']).toContain(k); expect(v).toBeGreaterThan(0); sum += v ?? 0; }
+        for (const [k, v] of Object.entries(h.regions)) { expect(['VI', 'EB']).toContain(k); expect(v).toBeGreaterThan(0); sum += v ?? 0; }
         expect(sum).toBeLessThanOrEqual(h.other + 0.001); // region land is part of other
       }
     }
@@ -59,6 +59,8 @@ it('data/hex/heightmap.json follows rome-heightmap/1', () => {
   const g = JSON.parse(readFileSync('data/hex/grid-15mi.json', 'utf8')) as Grid;
   // #179: Vancouver Island south of 49 N is in every grid as region VI.
   expect(g.hexes.some(h => (h.regions?.VI ?? 0) > 0.5)).toBe(true);
+  // #234: so is the land west of the Wasatch and north of the Colorado, as region EB.
+  expect(g.hexes.some(h => (h.regions?.EB ?? 0) > 0.99)).toBe(true);
   expect(m.projection).toBe(g.meta.projection);
 });
 
@@ -243,7 +245,7 @@ it.skipIf(!existsSync(TAGS))('every hex an army can enter has one to three battl
 });
 
 const SETTLE = `data/hex/settlements-${HEX_MILES}mi.json`;
-it.skipIf(!existsSync(SETTLE))('settlements follow rome-settlements/1: one to three towns a region, each worth taking', () => {
+it.skipIf(!existsSync(SETTLE))('settlements follow rome-settlements/1: one to three towns a region, up to five in the largest, each worth taking', () => {
   const f = read<SettlementsFile>(SETTLE), open = enterable(), regions = read<RegionsFile>(REGIONS).regions;
   const harbors = new Set(read<MovementFile>(MOV).harbors.map(h => h.id)), ores = new Set(read<ResourcesFile>(RES).ores.map(o => o.id));
   expect(f.meta.format).toBe('rome-settlements/1');
@@ -252,7 +254,7 @@ it.skipIf(!existsSync(SETTLE))('settlements follow rome-settlements/1: one to th
   expect(new Set(f.towns.map(t => t.hex)).size).toBe(f.towns.length);
   for (const r of regions) {
     const mine = f.towns.filter(t => t.region === r.id), land = new Set(r.hexes);
-    expect(mine.length, r.id).toBeGreaterThanOrEqual(1); expect(mine.length, r.id).toBeLessThanOrEqual(3);
+    expect(mine.length, r.id).toBeGreaterThanOrEqual(1); expect(mine.length, r.id).toBeLessThanOrEqual(r.hexes.length > 300 ? 5 : 3);
     expect(mine.reduce((n, t) => n + t.share, 0), r.id).toBeLessThan(0.5);
     for (const t of mine) { expect(land.has(t.hex) && open.has(t.hex) && t.hex !== r.hex, t.id).toBe(true); expect(t.share, t.id).toBeGreaterThan(0); }
   }

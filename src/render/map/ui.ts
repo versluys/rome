@@ -195,7 +195,7 @@ export class MapUi {
     }
     this.info.classList.remove('empty');
     // No modern state or province names on the card (Eric, Dec 21): only how much of the hex is in
-    // the play area (five states plus Vancouver Island, whose land is also counted in `other`).
+    // the play area (five states plus Vancouver Island and the land east of Nevada, which is also counted in `other`).
     const regionTotal = Object.values(h.regions ?? {}).reduce((a, f) => a + (f ?? 0), 0);
     const playable = Object.values(h.states).reduce((a, f) => a + (f ?? 0), 0) + regionTotal;
     const offMap = h.other - regionTotal;
