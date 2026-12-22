@@ -6,7 +6,11 @@ import numpy as np
 import pytest
 import shapely
 
-from pipeline import fetch, project, rivers
+from pathlib import Path
+
+from pipeline import fetch, hexgrid, network, project, rivers
+
+HEX = Path(__file__).resolve().parents[2] / "data" / "hex"
 
 
 def _unit(tmp_path):
@@ -74,3 +78,70 @@ def test_s3_listing(tmp_path, monkeypatch):
 
 def test_diverted_rivers_use_the_runoff_estimate():
     assert rivers.natural(np.array([37302.0, 24988.0]), np.array([3617.0, 18752.0])).tolist() == [37302.0, 18752.0]
+
+
+def test_a_step_is_crossed_only_when_it_ends_on_the_far_bank():
+    river = [{"line": shapely.LineString([(0, -10), (0, 10), (6, 10), (6, -10)])}]  # a hairpin
+    seg = lambda a, b: shapely.LineString([a, b])  # noqa: E731
+    assert rivers.crossed(river, [seg((-3, 0), (3, 0)), seg((-3, 0), (9, 0)), seg((9, 0), (12, 0))]) == {0: [0]}
+
+
+def test_land_cut_off_by_rivers_gets_one_ford():
+    a, b, c, d = (0, 0), (1, 0), (2, 0), (3, 0)
+    steps = [(a, b), (b, c), (c, d)]
+    out = rivers.wild_fords(steps, {1: [7]}, {}, lambda i, j: i)
+    assert out == [(1, 7, False)]
+    assert rivers.wild_fords(steps, {1: [7]}, {1: {7}}, lambda i, j: i) == []
+
+
+def _hexes():
+    return json.loads((HEX / "rivers-10mi.json").read_text())
+
+
+def test_big_rivers_are_real_borders():
+    v = _hexes()
+    walls = {frozenset((s["a"], s["b"])) for s in v["blocked"]}
+    assert sum(s["river"] == "Columbia River" for s in v["blocked"]) > 80
+    by = {}
+    for c in v["crossings"]:
+        by.setdefault(c["river"], []).append(c)
+        assert c["cfs"] >= v["meta"]["bigCfs"] and (c["kind"] == "ferry") == (c["cfs"] >= v["meta"]["ferryCfs"])
+    assert 3 <= len(by["Columbia River"]) <= 8 and len(by["Snake River"]) >= 3
+    # The rivers cut no land off: everything joined on foot before is still joined.
+    G = {(h["q"], h["r"]) for h in network.read_lines(HEX / "grid-10mi.json") if network.playable(h)}
+    P = G - {tuple(map(int, t["id"].split(","))) for t in network.read_lines(HEX / "terrain-10mi.json") if t["impassable"]}
+
+    def pieces(shut):
+        seen, n = set(), 0
+        for k in P:
+            if k in seen:
+                continue
+            n += 1
+            todo = [k]
+            seen.add(k)
+            while todo:
+                a = todo.pop()
+                for m in hexgrid.neighbours(*a):
+                    if m in P and m not in seen and frozenset((f"{a[0]},{a[1]}", f"{m[0]},{m[1]}")) not in shut:
+                        seen.add(m)
+                        todo.append(m)
+        return n
+
+    assert pieces(walls) == pieces(set())
+
+
+def test_boats_follow_erics_overrides():
+    n = {r["id"]: r for r in _hexes()["navigable"]}
+    assert n["columbia-snake"]["head"]["name"] == "Lewiston" and 430 < n["columbia-snake"]["miles"] < 480  # 465 river miles
+    assert n["willamette"]["head"]["name"] == "Eugene" and n["pend-oreille"]["landlocked"]
+    for r in n.values():
+        ks = [tuple(map(int, k.split(","))) for k in r["hexes"]]
+        assert all(hexgrid.distance(a, b) == 1 for a, b in zip(ks[:-1], ks[1:])), r["id"]
+        x, y = project.forward(r["head"]["at"][1], r["head"]["at"][0])
+        assert np.hypot(r["points"][-1][0] - x, r["points"][-1][1] - y) < 4000, r["id"]
+
+
+def test_the_rivers_eric_would_look_for():
+    r = {x.get("name"): x["cfs"] for x in json.loads((HEX / "rivers.json").read_text())["rivers"][::-1]}
+    assert r["Columbia River"] > r["Snake River"] > r["Willamette River"] > r["Klamath River"] > 5000
+    assert {"Humboldt River", "Owens River", "Truckee River", "Mojave River"} <= set(r)

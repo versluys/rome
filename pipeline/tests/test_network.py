@@ -78,7 +78,7 @@ def test_regions_and_peaks_rebuild_byte_identical():
     lake = network.lake_mask(HEX, h)
     h.sea |= network.water_share(HEX, h, lake) >= network.WET_SHARE
     sel, cand, *_ = network.build_regions(network.read_lines(HEX / "grid-10mi.json"), network.read_lines(HEX / "terrain-10mi.json"),
-                                          network.load_capitals(), h, lake)
+                                          network.load_capitals(), h, lake, network.rivers.Rivers(HEX))
     assert network.enc(sel) == network.enc(d["regions"]) and network.enc(cand) == network.enc(d["candidates"])
     pk = network.build_peaks(h)
     assert network.dumps(pk["meta"], peaks=pk["peaks"]) == (HEX / "peaks.json").read_text()

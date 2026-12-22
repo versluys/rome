@@ -1,8 +1,8 @@
 # Eric's deliberate exceptions to real geography (ROADMAP.md, "Geography overrides").
 # Applied on top of the real data by the pipeline, never by editing source data, so each
 # one stays visible and reversible. The water_body_restored entries are applied by
-# pipeline/lakes.py (issue #167, shorelines and method in lakes.yaml); the river overrides wait
-# for the hydrography step.
+# pipeline/lakes.py (issue #167, shorelines and method in lakes.yaml); the river
+# overrides are applied by pipeline/rivers.py (issue #204, routes in rivers.yaml).
 #
 # terrain_by_hand entries (issue #189) are applied by terrain.terrain_by_hand: every land cell of
 # `region` takes `class`, except cells whose class is in `keep`. `grow_m` widens the region's

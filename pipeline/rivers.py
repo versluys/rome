@@ -13,6 +13,7 @@ from pathlib import Path
 
 import numpy as np
 import shapely
+import shapely.ops
 import yaml
 
 from . import grid, project
@@ -165,6 +166,15 @@ def thin(pts: np.ndarray, flow: list[tuple[int, float]], tol: float, names=()):
     return out, [[where[k], int(round(f))] for k, f in steps if k in where], [[where[k], v] for k, v in names if k in where]
 
 
+def rename(recs: list[dict], names: dict[str, str]) -> None:
+    """Names to correct, from rivers.yaml."""
+    for r in recs:
+        if "name" in r:
+            r["name"] = names.get(r["name"], r["name"])
+        for m in r.get("names", []):
+            m[1] = names.get(m[1], m[1])
+
+
 def extract(root: Path, cache: Path) -> int:
     cfg = config()
     src = cache / "rivers_and_lakes"
@@ -192,6 +202,7 @@ def extract(root: Path, cache: Path) -> int:
         if r["reachesEnd"] and into in ids and into != r["id"]:
             rec["into"] = into
         recs.append(rec)
+    rename(recs, cfg["rename"])
     recs.sort(key=lambda r: (-r["cfs"], r["id"]))
     meta = {"format": "rome-rivers/1", "projection": project.PROJ, "units": "cubic feet per second, mean annual flow (NHDPlus V2.1 EROM Q0001E, or Q0001A where diversions took over 40 percent)",
             "keepCfs": cfg["keep_cfs"], "bigCfs": cfg["big_cfs"], "simplifyM": cfg["simplify_m"],
@@ -202,7 +213,8 @@ def extract(root: Path, cache: Path) -> int:
     (d / "rivers.json").write_text(network.dumps(meta, rivers=recs), encoding="utf-8", newline="\n")
     save_water(d / "water-near.png", np.concatenate([w for w in water if len(w)]), root)
     # Comes back with the outputs, then moves to pipeline/locks/ by hand.
-    (d / "rivers-lock.json").write_text((src / "manifest.json").read_text(), encoding="utf-8")
+    if not (HERE / "locks" / "rivers_and_lakes.json").exists():
+        (d / "rivers-lock.json").write_text((src / "manifest.json").read_text(), encoding="utf-8")
     for r in recs[:60]:
         print(r["cfs"], r.get("name", "?"), len(r["points"]))
     print(f"{len(recs)} rivers, {sum(len(r['points']) for r in recs):,} points, {(d / 'rivers.json').stat().st_size:,} bytes")
@@ -232,3 +244,255 @@ def save_water(path: Path, pts: np.ndarray, root: Path) -> None:
     ok = (r >= 0) & (c >= 0) & (r < shape[0]) & (c < shape[1])
     hit[r[ok], c[ok]] = True
     Image.fromarray(np.clip(distance_transform_edt(~hit) * 2, 0, 255).astype(np.uint8)).save(path)
+
+
+# ---- movement: what a river does to an army, on the hexes
+
+
+class Rivers:
+    """The committed rivers, with the parts an army cannot wade."""
+
+    def __init__(self, hexdir: Path, cfg: dict | None = None):
+        self.cfg = cfg or config()
+        self.recs = json.loads((hexdir / "rivers.json").read_text(encoding="utf-8"))["rivers"]
+        self.big = self._parts(self.cfg["big_cfs"], float("inf"))
+        self.slow = self._parts(self.cfg["slow_cfs"], self.cfg["big_cfs"])
+
+    def _parts(self, lo: float, hi: float) -> list[dict]:
+        """Each river's stretch with a flow from lo up to hi, as one line."""
+        out = []
+        for r in self.recs:
+            ks = [k for k, f in r["flow"] if f >= lo]
+            if not ks:
+                continue
+            end = next((k for k, f in r["flow"] if f >= hi), len(r["points"]) - 1)
+            if end > ks[0]:
+                out.append({"rec": r, "line": shapely.LineString(r["points"][ks[0]:end + 1])})
+        return out
+
+    def flow_at(self, r: dict, x: float, y: float) -> int:
+        k = int(np.argmin(np.hypot(*(np.array(r["points"], float) - (x, y)).T)))
+        return [f for i, f in r["flow"] if i <= k][-1]
+
+    def name_at(self, r: dict, x: float, y: float) -> str:
+        k = int(np.argmin(np.hypot(*(np.array(r["points"], float) - (x, y)).T)))
+        return ([n for i, n in r.get("names", []) if i <= k] or [r.get("name", "river")])[-1]
+
+
+def crossed(parts: list[dict], segs: list) -> dict[int, list[int]]:
+    """Segment index -> rivers it ends up on the far side of: those it crosses an odd number of times."""
+    if not parts:
+        return {}
+    lines = np.array([p["line"] for p in parts], object)
+    tree = shapely.STRtree(lines)
+    si, li = tree.query(np.array(segs, object), predicate="intersects")
+    out: dict[int, list[int]] = {}
+    for a, b in zip(si, li):
+        n = shapely.get_num_geometries(segs[a].intersection(lines[b]))
+        if n % 2:
+            out.setdefault(int(a), []).append(int(b))
+    return {k: sorted(v) for k, v in sorted(out.items())}
+
+
+def slug(s: str) -> str:
+    return "-".join("".join(c if c.isalnum() else " " for c in s.lower().replace("'", "")).split())
+
+
+def movement(rv: Rivers, rec: dict, playable: set, capitals: list[dict], roads: list[dict], paths: list, height, sp: float, land=None) -> tuple[list, list, list, list]:
+    """Blocked steps, slow steps and crossings.
+
+    Each hex is judged at one spot: its capital, else where a road comes nearest its middle, else its
+    middle. A step between two neighbours is blocked when the spots lie on opposite sides of a big
+    river, unless a road crosses that river there."""
+    from . import hexgrid
+
+    spot = {k: (lambda p: (p[0], -p[1]))(hexgrid.to_plane(*k, sp)) for k in playable}
+    if land is not None:  # a border hex is judged at a point on our side of the line
+        shapely.prepare(land)
+        ks = sorted(spot)
+        inside = shapely.contains_xy(land, [spot[k][0] for k in ks], [spot[k][1] for k in ks])
+        for k in (k for k, ok in zip(ks, inside) if not ok):
+            part = shapely.Polygon([(x, -y) for x, y in hexgrid.corners(*k, sp)]).intersection(land)
+            if not part.is_empty:
+                spot[k] = shapely.get_coordinates(shapely.point_on_surface(part))[0].tolist()
+                spot[k] = (spot[k][0], spot[k][1])
+    own: list[dict] = []  # per road, the point of the road nearest the middle of each hex it uses
+    for path in paths:
+        pts: dict = {}
+        for r, c in path:
+            x, y = height.xy(r, c)
+            k = hexgrid.from_plane(x, -y, sp)
+            if k in playable:
+                cx, cy = hexgrid.to_plane(*k, sp)
+                d = float(np.hypot(x - cx, y + cy))
+                if k not in pts or d < pts[k][0]:
+                    pts[k] = (d, (x, y))
+        own.append(pts)
+    fixed = {tuple(map(int, c["hex"].split(","))): tuple(c["xy"]) for c in capitals}
+    for pts in own:
+        for k, v in pts.items():
+            if spot[k] not in {o[k][1] for o in own if k in o} or v[0] < min(o[k][0] for o in own if k in o and o[k][1] == spot[k]):
+                spot[k] = v[1]
+    spot.update(fixed)
+    chain = [[tuple(map(int, k.split(","))) for k in road["hexes"]] for road in roads]
+    lines = [shapely.LineString([height.xy(r, c) for r, c in path]) for path in paths]
+    hits = [{j: shapely.get_coordinates(line.intersection(p["line"])) for j, p in enumerate(rv.big) if line.intersects(p["line"])} for line in lines]
+
+    def phantoms(users: list[int]) -> list[tuple[int, tuple, int]]:
+        """Steps of these roads that change banks where the road itself does not cross."""
+        out = []
+        for n in users:
+            pairs = list(zip(chain[n][:-1], chain[n][1:]))
+            segs = [shapely.LineString([spot[a], spot[b]]) for a, b in pairs]
+            for i, js in crossed(rv.big, segs).items():
+                for j in js:
+                    at, m = hits[n].get(j), segs[i].centroid
+                    if at is None or np.hypot(at[:, 0] - m.x, at[:, 1] - m.y).min() > 1.2 * sp:
+                        out.append((n, pairs[i], j))
+        return out
+
+    # A hex two roads share can be judged on the wrong bank for one of them. Try each road's own point.
+    for n, pair, _ in phantoms(list(range(len(roads)))):
+        for k in pair:
+            if k in fixed:
+                continue
+            users = [m for m in range(len(roads)) if k in chain[m]]
+            before = spot[k]
+            choices = [before] + [own[m][k][1] for m in users if k in own[m]]
+            score = []
+            for c in choices:
+                spot[k] = c
+                score.append(len(phantoms(users)))
+            spot[k] = choices[int(np.argmin(score))]
+
+    steps = [(k, n) for k in sorted(playable) for n in sorted(hexgrid.neighbours(*k)) if k < n and n in playable
+             and not rec[k]["impassable"] and not rec[n]["impassable"]]
+    segs = [shapely.LineString([spot[a], spot[b]]) for a, b in steps]
+    index = {s: i for i, s in enumerate(steps)}
+    big, slow = crossed(rv.big, segs), crossed(rv.slow, segs)
+    found: list[dict] = []
+    open_: dict[tuple, set] = {}
+    for n, road in enumerate(roads):
+        for a, b in zip(chain[n][:-1], chain[n][1:]):
+            i = index.get((min(a, b), max(a, b)))
+            for j in big.get(i, []):
+                open_.setdefault(i, set()).add(j)
+                at, mid = hits[n].get(j), segs[i].centroid
+                if at is None:
+                    continue  # it passes the mouth of j: the crossing is of the river j joins
+                x, y = at[int(np.argmin(np.hypot(at[:, 0] - mid.x, at[:, 1] - mid.y)))]
+                c = next((c for c in found if c["j"] == j and np.hypot(c["xy"][0] - x, c["xy"][1] - y) < 8000), None)
+                if c is None:
+                    c = {"j": j, "xy": (x, y), "steps": set(), "roads": set()}
+                    found.append(c)
+                c["steps"].add(i)
+                c["roads"].add(road["id"])
+    left = [(roads[n]["id"], pair, rv.big[j]["rec"].get("name")) for n, pair, j in phantoms(list(range(len(roads))))]
+    for i, j, lone in wild_fords(steps, big, open_, lambda i, j: (rv.flow_at(rv.big[j]["rec"], *segs[i].centroid.coords[0]), i)):
+        open_.setdefault(i, set()).update(big[i])
+        if lone:  # one hex that only clips the far bank of a border river: no real ford
+            continue
+        x, y = shapely.get_coordinates(segs[i].intersection(rv.big[j]["line"]))[0]
+        found.append({"j": j, "xy": (x, y), "steps": {i}, "roads": set()})
+    hid = lambda k: f"{k[0]},{k[1]}"  # noqa: E731
+    out, used = [], {}
+    for c in sorted(found, key=lambda c: (-c["xy"][1], c["xy"][0])):
+        r, (x, y) = rv.big[c["j"]]["rec"], c["xy"]
+        cfs, name = rv.flow_at(r, x, y), rv.name_at(r, x, y)
+        base = slug(name.replace(" River", ""))
+        used[base] = used.get(base, 0) + 1
+        lon, lat = project.inverse(x, y)
+        out.append({"id": f"{base}-{used[base]}", "river": name, "kind": "ferry" if cfs >= rv.cfg["ferry_cfs"] else "ford", "cfs": cfs,
+                    "at": [round(lat, 4), round(lon, 4)], "xy": [int(round(x)), int(round(y))], **({} if c["roads"] else {"wild": True}), "roads": sorted(c["roads"]),
+                    "steps": [[hid(a), hid(b)] for a, b in (steps[i] for i in sorted(c["steps"]))]})
+    label = lambda parts, i, js: {"a": hid(steps[i][0]), "b": hid(steps[i][1]), "river": rv.name_at(parts[js[0]]["rec"], *segs[i].centroid.coords[0])}  # noqa: E731
+    blocked = [label(rv.big, i, js) for i, js in big.items() if set(js) - open_.get(i, set())]
+    shut = {i for i, js in big.items() if set(js) - open_.get(i, set())}
+    return blocked, [label(rv.slow, i, js) for i, js in slow.items() if i not in shut], out, left
+
+
+def wild_fords(steps: list, big: dict, open_: dict, price) -> list[tuple[int, int, bool]]:
+    """One ford for each piece of land that only big rivers cut off, where the river is smallest."""
+    group: dict = {}
+
+    def top(k):
+        while group.setdefault(k, k) != k:
+            k = group[k]
+        return k
+
+    shut = {i for i, js in big.items() if set(js) - open_.get(i, set())}
+    size: dict = {}
+    for i, (a, b) in enumerate(steps):
+        a, b = top(a), top(b)
+        if i not in shut and a != b:
+            group[max(a, b)] = min(a, b)
+    for k in list(group):
+        size[top(k)] = size.get(top(k), 0) + 1
+    out = []
+    while True:
+        across = [i for i in shut if top(steps[i][0]) != top(steps[i][1])]
+        if not across:
+            return out
+        # The smallest piece first, by its best step.
+        piece = min({top(k) for i in across for k in steps[i]}, key=lambda t: (size[t], t))
+        mine = [i for i in across if piece in (top(steps[i][0]), top(steps[i][1]))]
+        i = min(mine, key=lambda i: (len(big[i]), price(i, big[i][0])))
+        out.append((i, big[i][0], size[piece] == 1))
+        a, b = top(steps[i][0]), top(steps[i][1])
+        group[max(a, b)] = min(a, b)
+        size[min(a, b)] = size[a] + size[b]
+
+
+def navigable(rv: Rivers, height, sp: float, hexes: set) -> list[dict]:
+    """Boat routes: the river line from the sea (or `from`) up to the head, and the hexes along it."""
+    from . import hexgrid
+
+    notes = {o["id"]: " ".join(o["note"].split()) for o in yaml.safe_load((HERE / "overrides.yaml").read_text(encoding="utf-8"))["overrides"] if "note" in o}
+    out = []
+    for n in rv.cfg["navigable"]:
+        line, start = [], None
+        for i, name in enumerate(n["up"]):
+            r = next(r for r in rv.recs if r.get("name") == name)
+            pts = np.array(r["points"], float)[::-1]  # mouth to source
+            near = lambda at: int(np.argmin(np.hypot(*(pts - project.forward(at[1], at[0])).T)))  # noqa: E731,B023
+            a = near(n["from"]["at"]) if i == 0 and "from" in n else 0
+            if i + 1 < len(n["up"]):
+                nxt = next(r for r in rv.recs if r.get("name") == n["up"][i + 1])["points"][-1]
+                b = int(np.argmin(np.hypot(*(pts - nxt).T)))
+            else:
+                b = near(n["head"]["at"])
+            line += pts[a:b + 1].tolist()
+        dense = shapely.get_coordinates(shapely.segmentize(shapely.LineString(line), 400))
+        ks = []
+        for x, y in dense:
+            k = hexgrid.from_plane(x, -y, sp)
+            if k in hexes and (not ks or ks[-1] != k):
+                ks.append(k)
+        from .network import cut_loops
+
+        rec = {"id": n["id"], "name": n["name"], "head": n["head"], "miles": int(round(shapely.LineString(line).length / project.METRES_PER_MILE)),
+               "hexes": [f"{q},{r}" for q, r in cut_loops(ks)], "points": [[int(x), int(y)] for x, y in line]}
+        if "override" in n:
+            rec["note"] = notes[n["override"]]
+        for k in ("from", "override", "source", "landlocked"):
+            if k in n:
+                rec[k] = n[k]
+        out.append(rec)
+    return out
+
+
+def water_share(hexdir: Path, height, sp: float, near_m: float) -> dict[tuple[int, int], float]:
+    """Share of each hex's land within `near_m` of a year-round stream."""
+    from PIL import Image
+
+    from . import hexgrid
+
+    near = np.asarray(Image.open(hexdir / "water-near.png")).astype(np.int32) * 500 <= near_m
+    f = int(1000 // height.cell)
+    land = ~height.sea[::f, ::f][:near.shape[0], :near.shape[1]]
+    tot, wet = {}, {}
+    for r, c in zip(*np.nonzero(land)):
+        k = hexgrid.from_plane(height.x0 + (c + 0.5) * 1000, -(height.y1 - (r + 0.5) * 1000), sp)
+        tot[k] = tot.get(k, 0) + 1
+        wet[k] = wet.get(k, 0) + bool(near[r, c])
+    return {k: wet[k] / tot[k] for k in tot}
