@@ -26,6 +26,8 @@ export interface ArmiesInput {
   /** Dry ground, neither sea nor lake, at world km. */
   isLand: (x: number, z: number) => boolean;
   lakeAt: (x: number, z: number) => string | undefined;
+  /** Where to draw an army that is at a point: beside a town instead of on it. */
+  beside: (x: number, z: number) => Pt;
   mark: (hex: string | undefined) => void;
   onSeason: (s: Season) => void;
 }

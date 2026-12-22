@@ -81,7 +81,7 @@ export async function startMapView(): Promise<void> {
 
   let engine: Engine;
   try {
-    engine = new Engine(ui.canvas, true, { stencil: false, antialias: true, preserveDrawingBuffer: true }, true);
+    engine = new Engine(ui.canvas, true, { stencil: true, antialias: true, preserveDrawingBuffer: true }, true);
   } catch (e) { ui.setLoading('WebGL is not available on this device.'); throw e; }
   engine.setHardwareScalingLevel(1 / Math.min(window.devicePixelRatio || 1, small ? 2 : 1.75));
   const scene = new Scene(engine);
@@ -125,7 +125,7 @@ export async function startMapView(): Promise<void> {
     const h = ui.canvas.clientHeight, focal = h / (2 * Math.tan(camera.cam.fov / 2)), seen = camera.footprint();
     relief?.setView(camera.cam.position, focal, 1 / engine.getHardwareScalingLevel(), seen);
     trees?.setView(camera.cam.position, seen);
-    towns?.setView(camera.cam.position, seen);
+    towns?.setView(camera.cam.position, camera.dist, (focal / camera.dist) * (small ? 1.35 : 1), seen);
   };
   let relief: ReliefLayer | null = null;
   let roads: RoadLayer | null = null;
@@ -152,10 +152,12 @@ export async function startMapView(): Promise<void> {
   roads = new RoadLayer(ctx, network.roads);
   const places = settlementsFile ? placesOf(settlementsFile, network.regions) : [];
   const site = landSite(ctx.groundY, (x, z) => ground.isWater(x, z) || hf.isSea(x, z), network.roads, network.rivers);
-  trees = new TreeLayer(ctx, ground, hf.west, hf.north, openGround(network, places.map(p => [p.x, p.z, clearKm(p.size)])));
+  trees = new TreeLayer(ctx, ground, hf.west, hf.north, openGround(network, places.map(p => [p.x, p.z, clearKm(p)])));
   towns = new SettlementLayer(ctx, places, site);
   trees.onReady = () => { dirty = true; };
   const labels = new LabelLayer(ctx, ui.root, camera, network.peaks.peaks, network.regions.regions, network.regions.candidates, { names: riverNames(network.rivers.rivers, 260), crossings: network.riverHexes.crossings });
+  const capitalPlaces = new Map(places.filter(p => p.id.startsWith('capital:')).map(p => [p.id.slice(8), p]));
+  labels.edge = id => { const p = capitalPlaces.get(id); return p && size === NETWORK_SIZE ? towns?.radius(p) ?? 0 : 0; };
   surveyFiles.movement = movement;
   const survey = new SurveyLayer(ctx, ui.root, camera, surveyFiles, networkGrid.meta.radiusM), cardRows = surveyRows(surveyFiles);
   survey.onChange = () => { dirty = true; };
@@ -169,6 +171,8 @@ export async function startMapView(): Promise<void> {
     barriers?.setVisible(on && barriersOn);
     rivers?.setVisible(riversOn); labels.setRivers(riversOn, on);
     armies?.setVisible(on);
+    towns?.setVisible(on);
+    fadeHexes();
     dirty = true;
   };
   ui.onRegions = on => { regionsOn = on; showNetwork(); };
@@ -238,6 +242,7 @@ export async function startMapView(): Promise<void> {
   armies = startArmies({
     ctx, camera, root: ui.root, touch, small, grid: networkGrid, network, terrain: networkTerrain, movement,
     isLand: (x, z) => !hf.isSea(x, z) && !lakes.lakeAt(x, z), lakeAt: (x, z) => lakes.lakeAt(x, z)?.rec.name ?? (lakes.lakeAt(x, z) ? 'A lake' : undefined),
+    beside: (x, z) => towns?.beside(x, z) ?? [x, z],
     mark: id => { hexes?.setHover(id ? hexes.get(id) : undefined); dirty = true; },
     onSeason: s => { snow.setWinter(s === 'winter'); labels.setSnow(s === 'winter' ? shut : new Set()); dirty = true; },
   });
