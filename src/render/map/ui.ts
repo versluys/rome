@@ -85,7 +85,7 @@ function lakeBlock(l: LakeRecord, pinned: boolean): string {
 }
 
 /** What spiral 2 knows about a hex: its region, the roads through it, a ferry and any landmark summit in it. */
-export interface HexPlace { region?: RegionRecord; roads?: string[]; peaks?: string[]; ferry?: string; river?: RiverPlace }
+export interface HexPlace { region?: RegionRecord; roads?: string[]; peaks?: string[]; ferry?: string; river?: RiverPlace; /** Lines from the surveys (surveys.ts). */ more?: [string, string][] }
 
 function placeRows(id: string, p: HexPlace): string[] {
   const r = p.region;
@@ -95,6 +95,7 @@ function placeRows(id: string, p: HexPlace): string[] {
     ...(p.peaks ?? []).map(n => row('Summit', n)),
     ...(p.roads?.length ? [row('Road', p.roads.length > 3 ? `${p.roads.slice(0, 3).join('; ')}; ${p.roads.length - 3} more` : p.roads.join('; ')), row('Surface', 'Dirt track')] : []),
     ...riverRows(p.river).map(([k, v]) => row(k, v)),
+    ...(p.more ?? []).map(([k, v]) => row(k, v)),
     ...(p.ferry ? [row('Ferry', `${p.ferry}, slightly slower`)] : []),
   ];
 }
@@ -125,8 +126,8 @@ export class MapUi {
     this.root.id = 'mapRoot';
     this.root.innerHTML = `
       <canvas id="mapCanvas" aria-label="Campaign map" tabindex="0"></canvas>
-      <div class="mbar panel"><h1>Campaign map</h1><span class="lbl">Hex</span>
-        ${MAP_HEX_SIZES.map(s => `<button data-size="${s}">${s} mi</button>`).join('')}
+      <div class="mbar panel"><h1>Campaign map</h1>
+        ${(/[?&]hex=(?!10\b)|[?&]sizes\b/.test(location.search) ? MAP_HEX_SIZES : []).map(s => `<button data-size="${s}">${s} mi</button>`).join('')}
         <button class="mrbtn on" aria-label="Show regions and capitals">Regions</button><button class="mvbtn on" aria-label="Show rivers and crossings">Rivers</button><button class="mxbtn" aria-label="Show where rivers stop armies">Barriers</button><button class="mdbtn on" aria-label="Show roads">Roads</button><button class="mlbtn on" aria-label="Show summit, range and pass labels">Labels</button><button class="mwbtn on" aria-label="Show impassable hexes and passes">Walls</button><button class="mcbtn" aria-label="Show counts">Counts</button><a href="./">Battle</a></div>
       <div class="mcounts panel closed"></div>
       <div class="minfo panel empty"></div>

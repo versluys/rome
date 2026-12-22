@@ -13,10 +13,11 @@
 //   ground.ts      close-up ground tiles: loading, colors and fine texture
 //   smooth.ts      hex edges to natural border lines
 //   ribbon.ts      strips laid on the relief (roads, rivers, region borders)
+//   surveys.ts     what the Survey menu colors (yields, ores, marching cost, coast, battle maps)
 //   rivers.ts      river strips, widths and where their names go
 //   features.ts    approximate reference names for ranges and passes (not game data)
 //   triangulate.ts ear clipping for the lake shorelines
-//   layers/        one module per drawn layer (base, relief, lakes, borders, hexes, regions, rivers, barriers, roads, trees, labels); later spirals add more
+//   layers/        one module per drawn layer (base, relief, lakes, borders, hexes, regions, rivers, barriers, roads, trees, survey, labels); later spirals add more
 //   ui.ts          size toggle, counts panel, hex info card
 import { Engine } from '@babylonjs/core/Engines/engine';
 import { Scene } from '@babylonjs/core/scene';
@@ -37,6 +38,8 @@ import { RegionLayer } from './layers/regions';
 import { ReliefLayer } from './layers/relief';
 import { RiverLayer } from './layers/rivers';
 import { RoadLayer } from './layers/roads';
+import { loadSurveys, SurveyLayer } from './layers/survey';
+import { surveyRows } from './surveys';
 import { riverNames } from './rivers';
 import { TreeLayer } from './layers/trees';
 import { GroundSource } from './ground';
@@ -81,8 +84,8 @@ export async function startMapView(): Promise<void> {
   const startSize = MAP_HEX_SIZES.find(s => String(s) === params.get('hex')) ?? DEFAULT_SIZE;
   const exagParam = Number(params.get('exag'));
   const exaggeration = params.get('exag') && Number.isFinite(exagParam) ? Math.min(40, Math.max(0, exagParam)) : HEIGHT_EXAGGERATION;
-  const [first, bounds, hf, lakesFile, network, networkGrid, ground] = await Promise.all([
-    loadGrid(startSize), loadBoundaries(), loadHeightfield(exaggeration), loadLakes(), loadNetwork(), loadGrid(NETWORK_SIZE), GroundSource.load(),
+  const [first, bounds, hf, lakesFile, network, networkGrid, ground, surveyFiles] = await Promise.all([
+    loadGrid(startSize), loadBoundaries(), loadHeightfield(exaggeration), loadLakes(), loadNetwork(), loadGrid(NETWORK_SIZE), GroundSource.load(), loadSurveys(),
   ]);
 
   // Lakes carve the ground to their water level, so this runs before anything reads heights.
@@ -139,11 +142,14 @@ export async function startMapView(): Promise<void> {
   trees = new TreeLayer(ctx, ground, hf.west, hf.north, openGround(network));
   trees.onReady = () => { dirty = true; };
   const labels = new LabelLayer(ctx, ui.root, camera, network.peaks.peaks, network.regions.regions, network.regions.candidates, { names: riverNames(network.rivers.rivers, 260), crossings: network.riverHexes.crossings });
+  const survey = new SurveyLayer(ctx, ui.root, camera, surveyFiles, networkGrid.meta.radiusM), cardRows = surveyRows(surveyFiles);
+  survey.onChange = () => { dirty = true; };
   // Regions and roads are built on the campaign's hexes, so other sizes hide them.
   let regionsOn = true, roadsOn = true, riversOn = true, barriersOn = false;
   const showNetwork = () => {
     const on = size === NETWORK_SIZE;
     regions.setVisible(on && regionsOn); labels.setCapitals(on && regionsOn); roads?.setVisible(on && roadsOn);
+    survey.setVisible(on);
     barriers?.setVisible(on && barriersOn);
     rivers?.setVisible(riversOn); labels.setRivers(riversOn, on);
     dirty = true;
@@ -174,7 +180,7 @@ export async function startMapView(): Promise<void> {
   let terrainById = new Map<string, HexTerrain>();
   const refreshInfo = () => {
     const h = pinned ?? hovered, lake = pinned ? pinnedLake : hoveredLake;
-    const place = h && size === NETWORK_SIZE ? { region: regions.at(h.id), roads: roadNames.get(h.id), peaks: peakAt.get(h.id), ferry: ferryAt.get(h.id), river: riverAt.get(h.id) } : undefined;
+    const place = h && size === NETWORK_SIZE ? { region: regions.at(h.id), roads: roadNames.get(h.id), peaks: peakAt.get(h.id), ferry: ferryAt.get(h.id), river: riverAt.get(h.id), more: cardRows(h.id) } : undefined;
     ui.showHex(h, !!pinned, h && terrainById.get(h.id), lake?.rec, place);
   };
 
@@ -257,12 +263,13 @@ export async function startMapView(): Promise<void> {
     dirty = relief?.pump() ?? false;
     scene.render();
     labels.update();
+    survey.update();
     // Shaders compile in the background; keep drawing until every mesh is ready.
     if (!scene.isReady()) dirty = true;
   });
 
   // For QA scripts: the camera and current state, read-only by convention.
-  (window as unknown as { __map: unknown }).__map = { camera, exaggeration, toWorld, get size() { return size; }, get pinned() { return pinned; }, get pinnedLake() { return pinnedLake?.rec.id; }, lakeTriangles: lakes.triangles, /** Ground in the window within 300 km that lacks its close-up picture, by picking a grid of screen points. */
+  (window as unknown as { __map: unknown }).__map = { camera, survey: (id: Parameters<SurveyLayer['show']>[0]) => survey.show(id), exaggeration, toWorld, get size() { return size; }, get pinned() { return pinned; }, get pinnedLake() { return pinnedLake?.rec.id; }, lakeTriangles: lakes.triangles, /** Ground in the window within 300 km that lacks its close-up picture, by picking a grid of screen points. */
     unsharp: () => {
       const out = { n: 0, bad: 0, near: Infinity }, w = ui.canvas.clientWidth, h = ui.canvas.clientHeight, e = camera.cam.position;
       for (let j = 0; j <= 16; j++) for (let i = 0; i <= 16; i++) {

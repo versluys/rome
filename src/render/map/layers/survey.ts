@@ -1,0 +1,140 @@
+// Survey layer (spirals 4 to 6): colors the hexes by one survey at a time, puts ore sites and harbors
+// on the map, and carries its own menu and legend. See surveys.ts for what is colored and why.
+import { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import { Color3 } from '@babylonjs/core/Maths/math.color';
+import type { BattlefieldsFile, BattleTagsFile, MovementFile, ResourcesFile } from '../../../shared/hexmap';
+import type { MapCamera } from '../camera';
+import { hexCenter, hexCorners } from '../hexmath';
+import { marks, ORE_COLOR, surveys, type Mark, type Rgba, type Survey, type SurveyFiles, type SurveyId } from '../surveys';
+import { GROUP, type MapContext, type MapLayer } from './layer';
+
+const CSS = `
+#mapRoot .msurvey{min-height:44px;padding:0 8px;font:600 14px system-ui,sans-serif;color:#f3e6c4;background:#2a2f27;border:1px solid var(--bronze,#8a6a3a);border-radius:6px}
+#mapRoot .mlegend{position:absolute;right:max(8px,env(safe-area-inset-right));top:calc(max(8px,env(safe-area-inset-top)) + 64px);padding:8px 10px;font:13px/1.45 system-ui,sans-serif;max-width:230px;z-index:2}
+#mapRoot .mlegend h2{font:600 15px/1.1 "Cinzel",serif;color:var(--bronze2);margin:0 0 4px}
+#mapRoot .mlegend p{margin:4px 0 0;font-size:12px;color:var(--mute)}
+#mapRoot .smarks{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#mapRoot .smarks div{position:absolute;left:0;top:0;white-space:nowrap;font:600 12px/14px system-ui,sans-serif;color:#fff;text-shadow:0 0 3px #000,0 0 5px #000}
+#mapRoot .smarks div::before{content:"";display:inline-block;width:9px;height:9px;margin:0 5px 0 0;border-radius:50%;background:var(--c);border:2px solid #14100a;box-shadow:0 0 0 1px #fff8;vertical-align:middle}
+#mapRoot .smarks div.big::before{width:15px;height:15px}
+#mapRoot .smarks div.harbor::before{border-radius:2px}
+#mapRoot .smarks div.dot{color:transparent;text-shadow:none}
+@media (max-height:500px){#mapRoot .msurvey{min-height:36px;font-size:13px;max-width:118px}#mapRoot .mlegend{top:calc(max(8px,env(safe-area-inset-top)) + 48px);font-size:11px;line-height:1.35;padding:6px 8px;max-width:190px}#mapRoot .mlegend h2,#mapRoot .mlegend p{font-size:11px}#mapRoot .smarks div{font-size:10px}}
+`;
+
+const files = { ...import.meta.glob('../../../../data/hex/{resources,movement,battle-tags}-10mi.json', { query: '?url', import: 'default' }), ...import.meta.glob('../../../../data/hex/battlefields/index.json', { query: '?url', import: 'default' }) } as Record<string, () => Promise<string>>;
+async function get<T>(name: string): Promise<T | undefined> {
+  const key = Object.keys(files).find(k => k.endsWith(name));
+  if (!key) return undefined;
+  try { return await (await fetch(await files[key]!())).json() as T; } catch (e) { console.warn(`map: ${name} did not load`, e); return undefined; }
+}
+/** The survey files that exist. Missing ones only leave their menu entries out. */
+export async function loadSurveys(): Promise<SurveyFiles & { fields?: BattlefieldsFile }> {
+  const [resources, movement, battle, fields] = await Promise.all([get<ResourcesFile>('resources-10mi.json'), get<MovementFile>('movement-10mi.json'), get<BattleTagsFile>('battle-tags-10mi.json'), get<BattlefieldsFile>('battlefields/index.json')]);
+  return { resources, movement, battle, fields };
+}
+
+export class SurveyLayer implements MapLayer {
+  private readonly all: Survey[];
+  private readonly mat: StandardMaterial;
+  private readonly legend = document.createElement('div');
+  private readonly root = document.createElement('div');
+  private mesh: Mesh | null = null;
+  private items: { el: HTMLDivElement; m: Mark; w: number }[] = [];
+  private now: SurveyId = 'none';
+  private visible = true;
+  readonly menu = document.createElement('select');
+  onChange: () => void = () => {};
+
+  constructor(private readonly ctx: MapContext, parent: HTMLElement, private readonly camera: MapCamera, private readonly f: SurveyFiles, private readonly radiusM: number) {
+    this.all = surveys(f);
+    const css = document.createElement('style');
+    css.textContent = CSS;
+    document.head.appendChild(css);
+    const mat = this.mat = new StandardMaterial('mapSurveyMat', ctx.scene);
+    mat.disableLighting = true;
+    mat.emissiveColor = Color3.White();
+    mat.diffuseColor = Color3.Black();
+    mat.specularColor = Color3.Black();
+    mat.backFaceCulling = false;
+    this.menu.className = 'msurvey';
+    this.menu.setAttribute('aria-label', 'Survey: color the map by');
+    this.menu.innerHTML = `<option value="none">Survey</option>${this.all.map(s => `<option value="${s.id}">${s.label}</option>`).join('')}`;
+    this.menu.hidden = !this.all.length;
+    this.menu.addEventListener('change', () => { this.show(this.menu.value as SurveyId); this.menu.blur(); });
+    this.legend.className = 'mlegend panel';
+    this.legend.hidden = true;
+    this.root.className = 'smarks';
+    parent.querySelector('.mbar')?.querySelector('a')?.before(this.menu);
+    parent.append(this.legend);
+    parent.querySelector('#mapCanvas')!.after(this.root);
+  }
+
+  get current(): SurveyId { return this.now; }
+
+  show(id: SurveyId): void {
+    const s = this.all.find(x => x.id === id);
+    this.now = s ? id : 'none';
+    this.menu.value = this.now;
+    this.mesh?.dispose();
+    this.mesh = s?.fill.size ? this.fill(s.fill) : null;
+    this.mesh?.setEnabled(this.visible);
+    this.legend.hidden = !s || !this.visible;
+    if (s) this.legend.innerHTML = `<h2>${s.label}</h2>${s.legend.map(l => `<div><span class="sw" style="background:${l.color}"></span>${l.text}</div>`).join('')}<p>${s.note}</p>`;
+    this.root.replaceChildren();
+    this.items = marks(this.f, this.now).sort((a, b) => Number(b.big) - Number(a.big)).map(m => {
+      const el = document.createElement('div');
+      el.textContent = m.name;
+      el.className = `${m.big ? 'big' : ''}${m.kind === 'harbor' ? ' harbor' : ''}`;
+      el.style.setProperty('--c', m.kind === 'harbor' ? '#8fd0ff' : ORE_COLOR[m.kind]);
+      this.root.append(el);
+      return { el, m, w: 0 };
+    });
+    for (const i of this.items) i.w = i.el.offsetWidth;
+    this.onChange();
+  }
+
+  /** Every colored hex as one mesh that follows the ground: a middle, six points half way out and twelve round the edge. */
+  private fill(colors: ReadonlyMap<string, Rgba>): Mesh {
+    const pos: number[] = [], col: number[] = [], idx: number[] = [], R = this.radiusM / 1000;
+    for (const [id, c] of colors) {
+      const [q, r] = id.split(',').map(Number) as [number, number], [x, y] = hexCenter(q, r, this.radiusM), cx = x / 1000, cz = y / 1000, b = pos.length / 3;
+      const at = (px: number, pz: number) => { pos.push(px, this.ctx.groundY(px, pz) + 0.25, pz); col.push(...c); };
+      const out = hexCorners(cx, cz, R * 0.97);
+      at(cx, cz);
+      for (const [px, pz] of out) at((cx + px) / 2, (cz + pz) / 2);
+      out.forEach(([px, pz], i) => { const [nx, nz] = out[(i + 1) % 6]!; at(px, pz); at((px + nx) / 2, (pz + nz) / 2); });
+      for (let i = 0; i < 6; i++) { const n = (i + 1) % 6, a = b + 1 + i, d = b + 1 + n, e = b + 7 + 2 * i, f = e + 1, g = b + 7 + 2 * n; idx.push(b, a, d, a, e, f, a, f, d, d, f, g); }
+    }
+    const m = new Mesh('mapSurvey', this.ctx.scene), vd = new VertexData();
+    vd.positions = pos; vd.colors = col; vd.indices = idx;
+    vd.applyToMesh(m);
+    m.hasVertexAlpha = true;
+    m.material = this.mat;
+    m.isPickable = false;
+    m.renderingGroupId = GROUP.hexFill;
+    m.freezeWorldMatrix();
+    return m;
+  }
+
+  /** Move the marks with the camera. A name that would cover another is left out until there is room. */
+  update(): void {
+    if (!this.items.length || !this.visible) return;
+    const w = this.root.clientWidth, h = this.root.clientHeight, boxes: [number, number, number, number][] = [];
+    for (const { el, m, w: ew } of this.items) {
+      const x = m.xy[0] / 1000, z = m.xy[1] / 1000, s = this.camera.toScreen(x, this.ctx.groundY(x, z), z);
+      if (!s || s.x < -20 || s.x > w + 20 || s.y < -20 || s.y > h + 20) { el.style.display = 'none'; continue; }
+      const l = s.x - (m.big ? 9 : 6), t = s.y - 7, b: [number, number, number, number] = [l, t, l + ew, t + 14], hit = boxes.some(o => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]);
+      el.style.display = '';
+      el.classList.toggle('dot', hit);
+      boxes.push(hit ? [l, t, l + 16, t + 14] : b);
+      el.style.transform = `translate(${l}px,${t}px)`;
+    }
+  }
+
+  /** Off for hex sizes the surveys were not made for. */
+  setVisible(on: boolean): void { this.visible = on; this.mesh?.setEnabled(on); this.root.hidden = !on; this.legend.hidden = !on || this.now === 'none'; }
+  dispose(): void { this.mesh?.dispose(); this.mat.dispose(); this.menu.remove(); this.legend.remove(); this.root.remove(); }
+}
