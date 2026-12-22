@@ -63,21 +63,35 @@ layers:
       note: kept as fallbacks; 3DEP 1 arc-second is the planned source for the battlefield areas in spiral 2
 
   rivers_and_lakes:
-    status: planned  # lakes now come from lakes_modern and lakes_historic; NHDPlus stays planned for rivers
-    dataset: NHDPlus Version 2.1 (National Hydrography Dataset Plus), vector processing units 16 (Great Basin), 17 (Pacific Northwest), 18 (California)
+    status: in_use  # rivers (issue #204); lakes come from lakes_modern and lakes_historic
+    dataset: >-
+      NHDPlus Version 2.1 (National Hydrography Dataset Plus): flowlines, network attributes and
+      EROM mean annual flow, for vector processing units 15 (Lower Colorado), 16 (Great Basin),
+      17 (Pacific Northwest) and 18 (California)
     publisher: U.S. EPA and U.S. Geological Survey
     url: https://www.epa.gov/waterdata/get-nhdplus-national-hydrography-dataset-plus-data
-    version: NHDPlusV2.1 (record the file names and their release dates in the workflow)
+    version: NHDPlusV2.1; the newest release of each file, pinned in pipeline/locks/rivers_and_lakes.json
     license: public domain (US government work)
     resolution: 1:100,000 flowlines with stream order, mean flow and GNIS names
     reachable: ci
-    size: NHDSnapshot plus NHDPlusAttributes for the three units, roughly 1 to 2 GB compressed
-    alternative:
-      dataset: NHDPlus HR (High Resolution), by 4-digit hydrologic unit
-      url: https://www.usgs.gov/national-hydrography/nhdplus-high-resolution
-      note: 1:24,000 detail, many times larger; not needed at 20 to 40 mile hexes
-    used_for: navigable rivers, the navigability breaks named in ROADMAP.md, lakes, Tulare Lake check
-    researched_not_downloaded: true
+    size: NHDSnapshot, NHDPlusAttributes and EROMExtension for the four units, a few hundred MB compressed
+    used_for: rivers, their size, navigability, and water near each hex
+    note: >-
+      Size uses the EROM gage-corrected flow Q0001E, except where diversions took over 40 percent of
+      the runoff estimate Q0001A (the Colorado, the Yakima), where Q0001A stands in, because the map
+      shows the country before dams and canals.
+    fetch:
+      kind: s3_listing
+      bucket: https://dmap-data-commons-ow.s3.amazonaws.com
+      prefixes:
+        - {path: NHDPlusV21/Data/NHDPlusCO/, unit: 15}
+        - {path: NHDPlusV21/Data/NHDPlusGB/, unit: 16}
+        - {path: NHDPlusV21/Data/NHDPlusPN/, unit: 17}
+        - {path: NHDPlusV21/Data/NHDPlusCA/, unit: 18}
+      patterns:
+        - '_{unit}_NHDSnapshot_(\d+)\.7z$'
+        - '_{unit}_NHDPlusAttributes_(\d+)\.7z$'
+        - '_{unit}_EROMExtension_(\d+)\.7z$'
 
   lakes_modern:
     status: in_use

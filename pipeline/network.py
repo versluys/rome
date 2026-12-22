@@ -22,7 +22,7 @@ from pathlib import Path
 import numpy as np
 import yaml
 
-from . import hexgrid, lakes, passable, project
+from . import hexgrid, lakes, passable, project, rivers
 
 HERE = Path(__file__).resolve().parent
 MILES = 10
@@ -44,6 +44,9 @@ NARROW_M = 1300.0  # open water no farther than this from land can be crossed
 FERRY_COST = 28.0
 FERRY_MIN_M = 900.0
 SHORE_COST = 1.6  # cells touching water
+RIVER_COST = 24.0  # a road cell on a big river: roads cross rarely, where the ground is kind (issue #204)
+BROOK_COST = 2.5  # and on a smaller one, so a road does not hop back and forth
+RIVER_STEP = 9.0  # a region reaches across a big river only when it is far the better way
 DETOUR = 1.3  # no new road when the network already joins two capitals within this factor
 
 
@@ -146,7 +149,7 @@ def playable(h: dict) -> bool:
     return bool(h["states"]) or bool(h.get("regions"))
 
 
-def assign(hexes: dict, cost: dict, seeds: dict) -> tuple[dict, dict]:
+def assign(hexes: dict, cost: dict, seeds: dict, extra: dict = {}) -> tuple[dict, dict]:
     """Hex -> capital id by cheapest walk from any seed (ties go to the smaller id)."""
     best = {k: (0.0, cid) for cid, k in seeds.items()}
     heap = [(0.0, cid, k) for cid, k in seeds.items()]
@@ -158,14 +161,23 @@ def assign(hexes: dict, cost: dict, seeds: dict) -> tuple[dict, dict]:
         for n in hexgrid.neighbours(*k):
             if n not in hexes:
                 continue
-            c = (d + (cost[k] + cost[n]) / 2, cid)
+            c = (d + (cost[k] + cost[n]) / 2 + extra.get((min(k, n), max(k, n)), 0.0), cid)
             if n not in best or c < best[n]:
                 best[n] = c
                 heapq.heappush(heap, (c[0], cid, n))
     return {k: v[1] for k, v in best.items()}, {k: v[0] for k, v in best.items()}
 
 
-def build_regions(grid_hexes, terr, caps, height, lake):
+def river_steps(hx: dict, seeds_xy: dict, rv, sp: float) -> dict:
+    """The added cost of each step between neighbours that a big river separates."""
+    from shapely.geometry import LineString
+
+    spot = {k: (lambda p: (p[0], -p[1]))(hexgrid.to_plane(*k, sp)) for k in hx} | seeds_xy
+    steps = [(k, n) for k in hx for n in hexgrid.neighbours(*k) if k < n and n in hx]
+    return {steps[i]: RIVER_STEP for i in rivers.crossed(rv.big, [LineString([spot[a], spot[b]]) for a, b in steps])}
+
+
+def build_regions(grid_hexes, terr, caps, height, lake, rv=None):
     hx = {(h["q"], h["r"]): h for h in grid_hexes}
     rec = {k: t for k, t in zip(hx, terr)}
     cost = {k: hex_cost(rec[k], hx[k]["land"]) for k in hx}
@@ -183,7 +195,8 @@ def build_regions(grid_hexes, terr, caps, height, lake):
             if k in seeds.values():
                 raise ValueError(f"two capitals in hex {k}")
             seeds[c["id"]] = k
-    owner, dist = assign(hx, cost, seeds)
+    over = river_steps(hx, {seeds[c["id"]]: tuple(c["xy"]) for c in sel}, rv, sp) if rv else {}
+    owner, dist = assign(hx, cost, seeds, over)
     land = [k for k in hx if playable(hx[k])]
     members, nb = {i: [] for i in seeds}, {i: set() for i in seeds}
     for k in land:
@@ -386,7 +399,18 @@ def ferry_runs(path, wet, cell) -> list[tuple[int, int]]:
     return out
 
 
-def build_roads(regions, rec, height, water, log=print, routes=(), names=(), never=()):
+def river_cells(parts: list[dict], height) -> np.ndarray:
+    """Cells a river runs through, one cell wider each way so no diagonal step slips across."""
+    from rasterio.features import rasterize
+    from rasterio.transform import from_origin
+    from scipy.ndimage import binary_dilation
+
+    m = rasterize([p["line"] for p in parts], out_shape=height.m.shape, transform=from_origin(height.x0, height.y1, height.cell, height.cell),
+                  fill=0, default_value=1, all_touched=True, dtype=np.uint8).astype(bool)
+    return binary_dilation(m)
+
+
+def build_roads(regions, rec, height, water, log=print, routes=(), names=(), never=(), rv=None):
     sp = MILES * project.METRES_PER_MILE
     from . import terrain
 
@@ -406,6 +430,9 @@ def build_roads(regions, rec, height, water, log=print, routes=(), names=(), nev
         box = (slice(r - k, r + k + 1), slice(c - k, c + k + 1))
         closed[box] |= wet[box] & (rr * rr + cc * cc <= k * k)
     price = np.where(wet, FERRY_COST, np.where(binary_dilation(wet, np.ones((3, 3), bool)), SHORE_COST, 1.0))
+    if rv:
+        big, small = river_cells(rv.big, height), river_cells(rv.slow, height)
+        price = np.where(big & ~wet, RIVER_COST, np.where(small & ~wet, np.maximum(price, BROOK_COST), price))
     router = Router(height, closed, mult * price * (1 + RIPPLE * ripple(closed.shape, height.cell)))
     cell = {c["id"]: height.rc(*c["xy"]) for c in regions}
     direct = {}
@@ -465,7 +492,8 @@ def build_roads(regions, rec, height, water, log=print, routes=(), names=(), nev
             tracks.append({"ferry": True, "points": [[int(v) for v in height.xy(*c)] for c in (x[0], x[-1])]})
         else:
             tracks.append({"points": smooth(x, height)})
-    return sorted(roads, key=lambda r: r["id"]), tracks
+    order = sorted(range(len(roads)), key=lambda i: roads[i]["id"])
+    return [roads[i] for i in order], tracks, [paths[i] for i in order]
 
 
 # ---- peaks
@@ -500,6 +528,12 @@ def dumps(meta: dict, **lists) -> str:
     return '{"meta":' + enc(meta) + ",\n" + body + "}\n"
 
 
+def play_area(root: Path):
+    from . import grid
+
+    return grid.load_layers(root, margin_m=0.0).playable
+
+
 def build(root: Path, log=print) -> dict[Path, str]:
     d = root / "data" / "hex"
     gridh, terr = read_lines(d / f"grid-{MILES}mi.json"), read_lines(d / f"terrain-{MILES}mi.json")
@@ -507,8 +541,9 @@ def build(root: Path, log=print) -> dict[Path, str]:
     lake = lake_mask(d, height)
     water = water_share(d, height, lake)
     height.sea |= water >= WET_SHARE  # capitals stand on dry ground too
-    sel, cand, _, _, _, rec = build_regions(gridh, terr, load_capitals(), height, lake)
-    roads, tracks = build_roads(sel, rec, height, water, log, load_routes(), *load_ferries())
+    rv = rivers.Rivers(d)
+    sel, cand, _, _, hx, rec = build_regions(gridh, terr, load_capitals(), height, lake, rv)
+    roads, tracks, paths = build_roads(sel, rec, height, water, log, load_routes(), *load_ferries(), rv=rv)
     pk = build_peaks(height)
     n = sorted(len(c["hexes"]) for c in sel)
     rmeta = {"format": "rome-regions/1", "hexMiles": MILES, "grid": f"grid-{MILES}mi.json", "projection": project.PROJ,
@@ -518,7 +553,20 @@ def build(root: Path, log=print) -> dict[Path, str]:
              "rule": "least-cost track on the heightmap; impassable hexes and open water are closed, narrow water is crossed by ferry (pipeline/network.py)",
              "counts": {"roads": len(roads), "tracks": len(tracks), "miles": int(round(sum(
                  np.hypot(*(np.diff(np.array(t["points"], float), axis=0).T)).sum() for t in tracks) / project.METRES_PER_MILE))}}
-    return {d / f"regions-{MILES}mi.json": dumps(rmeta, regions=sel, candidates=cand),
+    sp = MILES * project.METRES_PER_MILE
+    play = {k for k in hx if playable(hx[k])}
+    blocked, slow, cross, left = rivers.movement(rv, rec, play, sel, roads, paths, height, sp, play_area(root))
+    for x in left:
+        log(f"rivers: {x} changes banks where the road does not cross")
+    boats = rivers.navigable(rv, height, sp, set(hx))
+    near = rivers.water_share(d, height, sp, rv.cfg["water_near_m"])
+    vmeta = {"format": "rome-river-hexes/1", "hexMiles": MILES, "grid": f"grid-{MILES}mi.json", "projection": project.PROJ,
+             "bigCfs": rv.cfg["big_cfs"], "slowCfs": rv.cfg["slow_cfs"], "ferryCfs": rv.cfg["ferry_cfs"], "waterNearM": rv.cfg["water_near_m"],
+             "rule": "a step between hexes on opposite sides of a big river is blocked unless a crossing opens it; a smaller river slows it (pipeline/rivers.py)",
+             "counts": {"blocked": len(blocked), "slow": len(slow), "crossings": len(cross)}}
+    return {d / f"rivers-{MILES}mi.json": dumps(vmeta, blocked=blocked, slow=slow, crossings=cross, navigable=boats,
+                                                water=[{"id": h["id"], "near": round(near.get((h["q"], h["r"]), 0.0), 2)} for h in gridh if playable(h)]),
+            d / f"regions-{MILES}mi.json": dumps(rmeta, regions=sel, candidates=cand),
             d / f"roads-{MILES}mi.json": dumps(dmeta, roads=roads, tracks=tracks),
             d / "peaks.json": dumps(pk["meta"], peaks=pk["peaks"])}
 
@@ -549,6 +597,21 @@ def validate(root: Path) -> list[str]:
             errs.append(f"roads: {r['id']} skips a hex")
         if shut & set(r["hexes"]):
             errs.append(f"roads: {r['id']} enters an impassable hex")
+    v = json.loads((d / f"rivers-{MILES}mi.json").read_text(encoding="utf-8"))
+    ids = {h["id"] for h in gridh}
+    apart = lambda a, b: hexgrid.distance(tuple(map(int, a.split(","))), tuple(map(int, b.split(",")))) != 1  # noqa: E731
+    for k in ("blocked", "slow"):
+        if any(s["a"] not in ids or s["b"] not in ids or apart(s["a"], s["b"]) for s in v[k]):
+            errs.append(f"rivers: a {k} step does not join two neighbours")
+    walls = {frozenset((s["a"], s["b"])) for s in v["blocked"]}
+    for r in roads:
+        if any(frozenset(p) in walls for p in zip(r["hexes"][:-1], r["hexes"][1:])):
+            errs.append(f"rivers: road {r['id']} crosses a big river with no crossing")
+    if any(frozenset(s) in walls for c in v["crossings"] for s in c["steps"]):
+        errs.append("rivers: a crossing leads over a blocked step")
+    known = {r["id"] for r in roads}
+    if any(set(c["roads"]) - known for c in v["crossings"]):
+        errs.append("rivers: a crossing names a road that does not exist")
     return errs
 
 

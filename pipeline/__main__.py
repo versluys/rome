@@ -25,7 +25,7 @@ from pathlib import Path
 import numpy as np
 import yaml
 
-from . import fetch, grid, ground, lakes, network, output, passable, terrain
+from . import fetch, grid, ground, lakes, network, output, passable, rivers, terrain
 
 DEFAULT_SIZES = (10, 15, 20, 30, 40)
 SOURCES_TEXT = {
@@ -233,6 +233,7 @@ def main(argv=None) -> int:
         s.add_argument("--heightmap-m", type=float, default=500.0)
         s.add_argument("--ground", action="store_true", help="also build the close-up ground tiles (needs --cache)")
         s.add_argument("--ground-sample", default=None, help="only raw arrays for these tiles, 'col,row;col,row' (for tuning)")
+        s.add_argument("--rivers-only", action="store_true", help="only read the rivers from --cache (issue #204)")
         s.add_argument("--rules", type=json.loads, default={},
                        help="JSON object overriding terrain.RULES values")
     a = p.parse_args(argv)
@@ -243,6 +244,9 @@ def main(argv=None) -> int:
         # actions/cache key, which may not contain commas, so use "elevation+land_cover" there.
         layers = [x for x in re.split(r"[,+\s]+", a.layers) if x]
         return fetch.run(layers, a.cache, a.root)
+
+    if a.cmd == "build" and a.rivers_only:
+        return rivers.extract(a.root, a.cache)
 
     sizes = tuple(int(m) if float(m).is_integer() else m for m in a.hex_miles)
     texts, grids = render_grids(a.root, sizes, a.sea_miles)

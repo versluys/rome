@@ -105,7 +105,7 @@ The five states measure 517,328 square miles in these boundaries. The ROADMAP fi
 
 ## Overrides
 
-`overrides.yaml` lists Eric's five deliberate exceptions to real geography (ROADMAP.md, "Geography overrides"): what changes, the named features with approximate coordinates, the in-game note, and `confirmed: false` until QA confirms every fact from a cited source. The hydrography step will apply them on top of the real river data. Source data is never edited.
+`overrides.yaml` lists Eric's five deliberate exceptions to real geography (ROADMAP.md, "Geography overrides"): what changes, the named features with approximate coordinates, the in-game note, and `confirmed: false` until QA confirms every fact from a cited source. `rivers.py` applies the river entries (issue #204): the boat routes in `rivers.yaml` name the override that sets each one. Source data is never edited.
 
 ## Elevation and terrain (spiral 1, issue #153)
 
@@ -245,3 +245,17 @@ At 15 miles the Sierra Nevada is sealed except at its passes, and Donner, Carson
 - **Shoreline:** the elevation model holds open water at exactly 0 m, which gives a much finer coast than the Census outline. The heightmap uses it too.
 - **Forest type:** NLCD deciduous forest is drawn as oak, evergreen as pine, mixed as both. NLCD counts California's live oaks as evergreen, so evergreen forest in California's inland foothills below about 700 m is drawn as oak. That last rule is from general knowledge, not data; a forest type dataset (USFS or LANDFIRE) would replace it.
 - **Rivers** are not drawn yet (spiral 3).
+
+## Rivers
+
+`python3 -m pipeline build --rivers-only --cache <dir>` reads NHDPlus Version 2.1 (the national river network, from the EPA and USGS) and writes `data/hex/rivers.json` (each river from source to mouth, with its flow and name along it) and `water-near.png` (distance to the nearest year-round stream, 1 km squares). It runs in the `pipeline-fetch` workflow, because agent sessions cannot reach the source.
+
+`python3 -m pipeline network` then works from the committed files and writes `rivers-10mi.json`:
+
+- **blocked**: steps between neighbouring hexes that a big river separates. An army cannot take them.
+- **slow**: steps across a smaller river. They cost extra (the amount comes in spiral 5).
+- **crossings**: the fords and ferries that open a step across a big river. Roads pay a high price to cross, so they gather at few places. Land that rivers alone would cut off gets one ford marked `wild`.
+- **navigable**: how far boats go, from Eric's overrides and, where he has not decided, from cited steamboat history.
+- **water**: the share of each hex near a year-round stream.
+
+The limits (5,000 cubic feet per second for a big river, 1,000 for a slow one, 20,000 for a ferry) are in `rivers.yaml`. Flow is the source's gage-corrected estimate, except where canals took more than 40 percent of the river, where its runoff estimate stands in.

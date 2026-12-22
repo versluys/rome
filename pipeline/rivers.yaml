@@ -1,0 +1,39 @@
+# Rivers (issue #204). Flows are mean annual flow in cubic feet per second (cfs), before dams and canals.
+keep_cfs: 150        # rivers are kept from where they first carry this much
+big_cfs: 5000        # from here down a river stops an army except at a crossing (Eric's rule, Dec 21)
+# Dry-country rivers that matter whatever their flow. They are kept from min_cfs down.
+min_cfs: 8
+always: [Humboldt River, Owens River, Mojave River, Amargosa River, Truckee River, Carson River, Walker River,
+         Quinn River, Reese River, Susan River, Donner und Blitzen River, Malheur River, Santa Ana River, Santa Clara River,
+         Santa Ynez River, Santa Maria River, Salinas River, San Luis Rey River, San Diego River, Los Angeles River, San Gabriel River, Kern River, Kings River,
+         Kaweah River, Tule River]
+near_play_m: 15000   # kept this far beyond the play area
+simplify_m: 90
+
+# Names in the source that read wrongly on the map.
+rename:
+  Middle Fork Clark Fork: Lake Pend Oreille  # the lake arm of the river's line
+  Freshwater Slough: Skagit River
+  New York Slough: San Joaquin River
+
+# ---- movement (spiral 3, `python3 -m pipeline network`)
+slow_cfs: 1000       # from here up to big_cfs a river can be waded, and slows the step across it
+ferry_cfs: 20000     # a crossing of this much water is a ferry; less is a ford
+water_near_m: 5000   # a hex's `water` is the share of its land this near a year-round stream
+
+# How far boats go. `head` is where they stop, on the named river. `up` lists the rivers from the sea.
+# `override` names the entry of overrides.yaml that sets it; the others follow the record cited.
+navigable:
+  - {id: columbia-snake, name: Columbia and Snake, up: [Columbia River, Snake River], head: {name: Lewiston, at: [46.425, -117.035]}, override: columbia-snake-to-lewiston}
+  - {id: columbia-upper, name: Upper Columbia, up: [Columbia River], from: {name: Snake River mouth, at: [46.19, -119.03]}, head: {name: Priest Rapids, at: [46.64, -119.91]}}  # a real barrier (overrides.yaml, stays_real)
+  - {id: pend-oreille, name: Lake Pend Oreille, up: [Columbia River], from: {name: lake outlet, at: [48.18, -116.55]}, head: {name: Clark Fork, at: [48.09, -116.07]}, override: pend-oreille-lake-fleet, landlocked: true}
+  - {id: willamette, name: Willamette, up: [Willamette River], head: {name: Eugene, at: [44.055, -123.085]}, override: willamette-navigable,
+     source: "https://www.hmdb.org/m.asp?m=117465"}
+  - {id: sacramento, name: Sacramento, up: [Sacramento River], head: {name: Red Bluff, at: [40.175, -122.235]},
+     source: "https://calisphere.org/item/fe5b25118951f3ca165ad50c5742a56e"}
+  - {id: feather, name: Feather, up: [Feather River], head: {name: Marysville, at: [39.135, -121.605]},
+     source: "https://en.wikipedia.org/wiki/Steamboats_of_California"}
+  - {id: san-joaquin, name: San Joaquin, up: [San Joaquin River], head: {name: Stockton, at: [37.955, -121.34]},
+     source: "https://en.wikipedia.org/wiki/California_Steam_Navigation_Company"}
+  - {id: colorado, name: Colorado, up: [Colorado River], head: {name: Hardyville, at: [35.13, -114.62]},
+     source: "https://www.coloradoriverhistoricalsociety.org/resources/steamboats.pdf"}
