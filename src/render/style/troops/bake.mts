@@ -1,0 +1,76 @@
+// Offline baker for the troop figures (North Star troops, #201). Owned by the Art agent.
+//   npx tsx src/render/style/troops/bake.mts [figure ...]
+// Builds every figure, bakes color, gloss and ambient shading into its vertices, makes three levels
+// of detail with meshoptimizer (a mesh simplifier), and writes assets/troops/troops.bin (see format.ts).
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { MeshoptSimplifier } from 'meshoptimizer';
+import { encode, FOOT_TRIS, RIDER_TRIS } from './format';
+import type { LodMesh } from './format';
+import { painter } from './paint';
+import { buildFigure, FIGURES, troop } from './roster';
+import type { FigureId } from './roster';
+
+await MeshoptSimplifier.ready;
+const CELL = 0.022;
+
+/** Ambient shading: how open to the sky each vertex is, by marching rays through a voxel copy of the figure. */
+function occlusion(pos: Float32Array, nrm: Float32Array, idx: Uint32Array): Float32Array {
+  const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+  for (let i = 0; i < pos.length; i++) { const k = i % 3; lo[k] = Math.min(lo[k]!, pos[i]!); hi[k] = Math.max(hi[k]!, pos[i]!); }
+  const n = [0, 1, 2].map(k => Math.ceil((hi[k]! - lo[k]!) / CELL) + 3), g = new Uint8Array(n[0]! * n[1]! * n[2]!);
+  const cell = (x: number, y: number, z: number): number => { const i = Math.floor((x - lo[0]!) / CELL) + 1, j = Math.floor((y - lo[1]!) / CELL) + 1, k = Math.floor((z - lo[2]!) / CELL) + 1; return i < 0 || j < 0 || k < 0 || i >= n[0]! || j >= n[1]! || k >= n[2]! ? -1 : (k * n[1]! + j) * n[0]! + i; };
+  for (let t = 0; t < idx.length; t += 3) { // sample every triangle densely enough to fill its cells
+    const a = idx[t]! * 3, b = idx[t + 1]! * 3, c = idx[t + 2]! * 3, L = Math.max(Math.hypot(pos[b]! - pos[a]!, pos[b + 1]! - pos[a + 1]!, pos[b + 2]! - pos[a + 2]!), Math.hypot(pos[c]! - pos[a]!, pos[c + 1]! - pos[a + 1]!, pos[c + 2]! - pos[a + 2]!)), m = Math.max(1, Math.ceil(L / CELL * 1.5));
+    for (let i = 0; i <= m; i++) for (let j = 0; j <= m - i; j++) { const u = i / m, v = j / m, w = 1 - u - v, q = cell(pos[a]! * w + pos[b]! * u + pos[c]! * v, pos[a + 1]! * w + pos[b + 1]! * u + pos[c + 1]! * v, pos[a + 2]! * w + pos[b + 2]! * u + pos[c + 2]! * v); if (q >= 0) g[q] = 1; }
+  }
+  const dirs: number[][] = []; for (let i = 0; i < 40; i++) { const y = 1 - (2 * i + 1) / 40, r = Math.sqrt(1 - y * y), a = i * 2.39996; dirs.push([Math.cos(a) * r, y, Math.sin(a) * r]); }
+  const out = new Float32Array(pos.length / 3);
+  for (let v = 0; v < out.length; v++) {
+    const x = pos[v * 3]!, y = pos[v * 3 + 1]!, z = pos[v * 3 + 2]!, nx = nrm[v * 3]!, ny = nrm[v * 3 + 1]!, nz = nrm[v * 3 + 2]!;
+    let open = 0, tot = 0;
+    for (const d of dirs) {
+      const c = d[0]! * nx + d[1]! * ny + d[2]! * nz; if (c < 0.12) continue;
+      const w = c * (0.55 + 0.45 * Math.max(0, d[1]!)); tot += w; let hit = 0;
+      for (let s = 2.2; s < 17; s += 1) { const px = x + nx * CELL * 0.8 + d[0]! * s * CELL, py = y + ny * CELL * 0.8 + d[1]! * s * CELL; if (py < 0) { hit = 0.7; break; } const q = cell(px, py, z + nz * CELL * 0.8 + d[2]! * s * CELL); if (q >= 0 && g[q]) { hit = 1 - s / 22; break; } }
+      open += w * (1 - hit);
+    }
+    out[v] = tot ? open / tot : 1;
+  }
+  return out;
+}
+
+function bake(id: FigureId): LodMesh[] {
+  const fig = buildFigure(id, 0.62), P: number[] = [], N: number[] = [], I: number[] = [], src: { slot: string; u: number; v: number; c: number[] }[] = [];
+  for (const part of fig.parts.values()) {
+    const g = part.geo, base = P.length / 3;
+    for (let i = 0; i < g.verts; i++) { P.push(g.pos[i * 3]!, g.pos[i * 3 + 1]!, g.pos[i * 3 + 2]!); N.push(g.nrm[i * 3]!, g.nrm[i * 3 + 1]!, g.nrm[i * 3 + 2]!); src.push({ slot: part.mat, u: g.uv[i * 2]!, v: g.uv[i * 2 + 1]!, c: [g.col[i * 3]!, g.col[i * 3 + 1]!, g.col[i * 3 + 2]!] }); }
+    for (const k of g.idx) I.push(k + base);
+  }
+  const pos = new Float32Array(P), nrm = new Float32Array(N), idx = new Uint32Array(I), ao = occlusion(pos, nrm, idx), paint = painter(id);
+  if (pos.some(x => !Number.isFinite(x)) || nrm.some(x => !Number.isFinite(x))) throw new Error(`${id}: bad geometry`);
+  const out: LodMesh[] = [], want = troop(id).horse ? RIDER_TRIS : FOOT_TRIS;
+  want.forEach((target, lod) => {
+    const col = new Float32Array(src.length * 4), blur = [0.012, 0.045, 0.13][lod]!;
+    src.forEach((s, i) => { const c = paint.color(s.slot, s.u, s.v, blur), k = [0.32, 0.46, 0.66][lod]! + [0.78, 0.68, 0.56][lod]! * Math.pow(ao[i]!, 0.9), // softer and lighter far off, where shading only muddies the faction color
+        mud = pos[i * 3 + 1]! < 0.22 ? 0.75 + 0.25 * (pos[i * 3 + 1]! / 0.22) : 1; for (let j = 0; j < 3; j++) col[i * 4 + j] = Math.min(1, c[j]! * s.c[j]! * k * mud); col[i * 4 + 3] = paint.gloss(s.slot) * (0.35 + 0.65 * ao[i]!); });
+    // simplify on position, color and normal together, so painted edges and folds keep their shape
+    const at = new Float32Array(src.length * 7);
+    for (let i = 0; i < src.length; i++) { at.set([col[i * 4]!, col[i * 4 + 1]!, col[i * 4 + 2]!, col[i * 4 + 3]!, nrm[i * 3]!, nrm[i * 3 + 1]!, nrm[i * 3 + 2]!], i * 7); }
+    const cw = [0.55, 0.45, 0.30][lod]!, nw = [0.25, 0.18, 0.10][lod]!;
+    let [li, err] = MeshoptSimplifier.simplifyWithAttributes(idx, pos, 3, at, 7, [cw, cw, cw, cw * 0.3, nw, nw, nw], null, target * 3, 1, lod ? ['Prune'] : []);
+    if (li.length > target * 3 * 1.25) { const s = MeshoptSimplifier.simplifySloppy(idx, pos, 3, null, target * 3, 1); if (s[0].length) { console.log(`  ${id} lod ${lod}: stopped at ${li.length / 3}, using the sloppy pass`); [li, err] = s; } }
+    const map = new Int32Array(src.length).fill(-1), keep: number[] = [], ii = new Uint16Array(li.length);
+    li.forEach((v, k) => { if (map[v]! < 0) { map[v] = keep.length; keep.push(v); } ii[k] = map[v]!; });
+    if (keep.length > 65535) throw new Error(`${id}: too many vertices`);
+    out.push({ pos: Float32Array.from(keep.flatMap(v => [pos[v * 3]!, pos[v * 3 + 1]!, pos[v * 3 + 2]!])), nrm: Float32Array.from(keep.flatMap(v => [nrm[v * 3]!, nrm[v * 3 + 1]!, nrm[v * 3 + 2]!])), col: Float32Array.from(keep.flatMap(v => [col[v * 4]!, col[v * 4 + 1]!, col[v * 4 + 2]!, col[v * 4 + 3]!])), idx: ii });
+    void err;
+  });
+  console.log(`${id}: model ${idx.length / 3} triangles, levels ${out.map(o => o.idx.length / 3).join(' / ')}, vertices ${out.map(o => o.pos.length / 3).join(' / ')}`);
+  return out;
+}
+
+const only = process.argv.slice(2), dir = only.length ? '/tmp' : 'assets/troops', all = {} as Record<string, LodMesh[]>;
+for (const id of FIGURES) if (!only.length || only.includes(id)) all[id] = bake(id);
+const buf = encode(all);
+mkdirSync(dir, { recursive: true }); writeFileSync(`${dir}/troops.bin`, buf);
+console.log(`${dir}/troops.bin ${(buf.length / 1e6).toFixed(2)} MB`);

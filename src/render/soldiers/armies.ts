@@ -1,13 +1,17 @@
-// Draws every soldier, corpse and missile with thin instances: one mesh per unit type and side,
-// one matrix per soldier, rewritten each frame from sim state.
+// Draws every soldier, corpse and missile with thin instances: one crowd per unit type and side
+// (crowd.ts), one matrix per soldier, rewritten each frame from sim state.
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import '@babylonjs/core/Meshes/thinInstanceMesh';
 import type { MeshKit, Rgb } from '../scene/mesh-kit';
 import { setY, setYP, setYR } from '../scene/matrices';
 import type { BattleStateView, SoldierView } from '../sim-view';
+import { figureFor } from '../style/troops/roster';
+import { BoxCrowd, CrowdView, DESKTOP_LOD, PHONE_LOD, TroopCrowd, troopsReady } from './crowd';
+import type { Crowd } from './crowd';
 import { buildSoldier, soldierMesh } from './meshes';
 import type { Banners } from './banners';
 import { Dust } from './dust';
+import { Shadows } from './shadows';
 import { downAmount, fallSign, LIE_LIFT, LIE_PITCH, thrownHeight } from './knockdown';
 
 type HeightFn = (x: number, z: number) => number;
@@ -19,12 +23,11 @@ type HeightFn = (x: number, z: number) => number;
  * his hooves next kick up dust while he surges into a formation.
  */
 interface LiveMesh {
-  readonly mesh: Mesh; readonly buf: Float32Array; readonly list: readonly SoldierView[]; readonly alt: AltMesh | null; readonly usingAlt: Uint8Array; readonly zeroed: Uint8Array;
+  readonly crowd: Crowd; readonly list: readonly SoldierView[]; readonly alt: Crowd | null; readonly usingAlt: Uint8Array; readonly zeroed: Uint8Array;
   readonly downT: Float32Array; readonly downLast: Float32Array; readonly fall: Int8Array; readonly dustT: Float32Array;
 }
-interface AltMesh { readonly mesh: Mesh; readonly buf: Float32Array }
 /** Corpses of one type and side; n grows as soldiers die. */
-interface CorpseMesh { readonly mesh: Mesh; readonly buf: Float32Array; n: number }
+interface CorpseMesh { readonly crowd: Crowd; n: number }
 /**
  * A soldier falling over: half a second from standing to lying. p0 and y0 are the pitch and lift
  * he starts from: 0 for a man standing, his lying pose for a man killed while knocked down.
@@ -46,11 +49,16 @@ export class Armies {
   private downPose = new Map<SoldierView, number>();
   /** Dust where riders hit (#95). */
   private readonly dust: Dust;
+  /** Level of detail and shadows for the baked figures (#201); null while the box figures are in use. */
+  private readonly view: CrowdView | null;
+  private readonly shadows: Shadows | null;
 
   constructor(private readonly kit: MeshKit, private readonly H: HeightFn) {
     // a phone gets fewer puffs at once; the cue is the same
     const phone = typeof matchMedia === 'function' && matchMedia('(orientation: landscape) and (max-height: 520px), (max-width: 600px)').matches;
     this.dust = new Dust(kit.scene, phone ? 120 : 240);
+    this.view = troopsReady() ? new CrowdView(kit.scene, phone ? PHONE_LOD : DESKTOP_LOD) : null;
+    this.shadows = this.view ? new Shadows(kit.scene, 2500) : null;
     this.flyM = [this.missile(0.85, 0.035, 2500, [0.25, 0.18, 0.1]), this.missile(1.6, 0.045, 600, [0.42, 0.3, 0.17])];
     this.stuckM = [this.missile(0.85, 0.035, 1800, [0.25, 0.18, 0.1]), this.missile(1.6, 0.045, 400, [0.42, 0.3, 0.17])];
   }
@@ -66,8 +74,8 @@ export class Armies {
 
   /** Throw away all soldier meshes and banners and build them for a new battle. */
   rebuild(S: BattleStateView, banners: Banners): void {
-    for (const m of this.live) { m.mesh.dispose(); if (m.alt) m.alt.mesh.dispose(); }
-    for (const c of this.corpses) c.mesh.dispose();
+    for (const m of this.live) { m.crowd.dispose(); m.alt?.dispose(); }
+    for (const c of this.corpses) c.crowd.dispose();
     banners.rebuild([]);
     this.live = []; this.corpses = []; this.dying = []; this.corpseOf = new Map(); this.downPose = new Map();
     this.dust.clear();
@@ -76,17 +84,18 @@ export class Armies {
     for (const side of [0, 1] as const) for (const T of types) {
       const tk = T.key, list = S.soldiers.filter(s => s.side === side && s.u.T.key === tk);
       if (!list.length) continue;
+      const n = list.length, view = this.view;
       // separate geometry for corpses: thin-instance buffers live on the geometry
-      const m = soldierMesh(this.kit, tk, T.cls, side), dm = soldierMesh(this.kit, tk, T.cls, side); dm.material = this.kit.deadMat;
-      const buf = new Float32Array(list.length * 16); m.thinInstanceSetBuffer('matrix', buf, 16, false);
-      const corpse: CorpseMesh = { mesh: dm, buf: new Float32Array(list.length * 16), n: 0 };
-      dm.thinInstanceSetBuffer('matrix', corpse.buf, 16, false); dm.thinInstanceCount = 0; dm.isVisible = false;
+      const crowd = (dead: boolean): Crowd => {
+        if (view) return new TroopCrowd(view, figureFor(tk, T.cls, side), n, dead);
+        const m = soldierMesh(this.kit, tk, T.cls, side); if (dead) m.material = this.kit.deadMat;
+        return new BoxCrowd(m, n);
+      };
+      const corpse: CorpseMesh = { crowd: crowd(true), n: 0 };
       for (const s of list) this.corpseOf.set(s, corpse);
-      let alt: AltMesh | null = null;
-      if (tk === 'heavy') { const mt = buildSoldier(this.kit, 'heavyT', side), ab = new Float32Array(list.length * 16); mt.thinInstanceSetBuffer('matrix', ab, 16, false); alt = { mesh: mt, buf: ab }; }
-      const n = list.length;
+      const alt = tk !== 'heavy' ? null : view ? new TroopCrowd(view, side === 0 ? 'heavyT' : figureFor(tk, T.cls, side), n) : new BoxCrowd(buildSoldier(this.kit, 'heavyT', side), n);
       this.live.push({
-        mesh: m, buf, list, alt, usingAlt: new Uint8Array(n), zeroed: new Uint8Array(n),
+        crowd: crowd(false), list, alt, usingAlt: new Uint8Array(n), zeroed: new Uint8Array(n),
         downT: new Float32Array(n), downLast: new Float32Array(n), fall: new Int8Array(n), dustT: new Float32Array(n),
       });
       this.corpses.push(corpse);
@@ -97,16 +106,18 @@ export class Armies {
 
   /** Per frame: pose live soldiers, start new falls, animate falls, place missiles. Drains S.dead and S.newStuck. */
   frame(S: BattleStateView): void {
-    const H = this.H, t = S.t, dust = this.dust, downPose = this.downPose;
+    const H = this.H, t = S.t, dust = this.dust, downPose = this.downPose, shadows = this.shadows;
+    this.view?.begin(); shadows?.begin();
     for (const L of this.live) {
-      const list = L.list, alt = L.alt, ab = alt ? alt.buf : null;
+      const list = L.list, lb = L.crowd.buf, ab = L.alt ? L.alt.buf : null;
       for (let i = 0; i < list.length; i++) {
         const s = list[i]!, o = i * 16;
-        if (!s.alive) { if (!L.zeroed[i]) { L.buf.fill(0, o, o + 16); if (ab) ab.fill(0, o, o + 16); L.zeroed[i] = 1; } continue; }
+        if (!s.alive) { if (!L.zeroed[i]) { lb.fill(0, o, o + 16); if (ab) ab.fill(0, o, o + 16); L.zeroed[i] = 1; } continue; }
+        shadows?.add(H, s.x, s.z, s.u.T.mounted ? 1.15 : 0.55, s.a, !!s.u.T.mounted);
         const dn = s.down > 0 ? s.down : 0;
         const useAlt = !!ab && s.u.form === 'testudo' && s.rank > 0 && s.state !== 'rout' && !dn;
-        if (useAlt !== !!L.usingAlt[i]) { (useAlt ? L.buf : ab!).fill(0, o, o + 16); L.usingAlt[i] = useAlt ? 1 : 0; }
-        const b = useAlt ? ab! : L.buf;
+        if (useAlt !== !!L.usingAlt[i]) { (useAlt ? lb : ab!).fill(0, o, o + 16); L.usingAlt[i] = useAlt ? 1 : 0; }
+        const b = useAlt ? ab! : lb;
         if (dn > 0) {
           // knocked down by a charging rider (#95): falls the way he was thrown, lies, gets up
           if (dn > L.downLast[i]! + 1e-3) {
@@ -132,7 +143,7 @@ export class Armies {
           setYP(b, o, s.x + Math.sin(s.a) * l, y, s.z + Math.cos(s.a) * l, s.a, 0.1);
         } else setY(b, o, s.x + Math.sin(s.a) * l, y, s.z + Math.cos(s.a) * l, s.a);
       }
-      L.mesh.thinInstanceBufferUpdated('matrix'); if (alt) alt.mesh.thinInstanceBufferUpdated('matrix');
+      L.crowd.frame(); L.alt?.frame();
     }
     // new dead
     for (const s of S.dead) {
@@ -143,18 +154,16 @@ export class Armies {
       const p0 = downPose.get(s) ?? 0; downPose.delete(s);
       const dir = p0 ? Math.sign(p0) : s.dieDir;
       this.dying.push({ dm, idx, t0: t, x: s.x, z: s.z, a: s.a, dir, mt: !!s.u.T.mounted, p0, y0: p0 ? LIE_LIFT * Math.abs(p0) / LIE_PITCH : 0 });
-      dm.mesh.thinInstanceCount = dm.n; dm.mesh.isVisible = true;
     }
     S.dead.length = 0;
-    const touched = new Set<CorpseMesh>();
     for (let i = this.dying.length - 1; i >= 0; i--) {
       const d = this.dying[i]!, p = Math.min(1, (t - d.t0) / 0.5), e = p * p;
-      if (d.mt) setYR(d.dm.buf, d.idx * 16, d.x, H(d.x, d.z) + 0.3 * e, d.z, d.a, d.dir * Math.PI / 2 * e);
-      else setYP(d.dm.buf, d.idx * 16, d.x, H(d.x, d.z) + d.y0 + (0.16 - d.y0) * e, d.z, d.a, d.p0 + (d.dir * Math.PI / 2 - d.p0) * e);
-      touched.add(d.dm);
+      if (d.mt) setYR(d.dm.crowd.buf, d.idx * 16, d.x, H(d.x, d.z) + 0.3 * e, d.z, d.a, d.dir * Math.PI / 2 * e);
+      else setYP(d.dm.crowd.buf, d.idx * 16, d.x, H(d.x, d.z) + d.y0 + (0.16 - d.y0) * e, d.z, d.a, d.p0 + (d.dir * Math.PI / 2 - d.p0) * e);
       if (p >= 1) this.dying.splice(i, 1);
     }
-    for (const dm of touched) dm.mesh.thinInstanceBufferUpdated('matrix');
+    for (const c of this.corpses) if (c.n) c.crowd.frame();
+    shadows?.end();
     dust.frame(t);
     // missiles in flight
     const cnt = [0, 0];

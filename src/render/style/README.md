@@ -65,3 +65,16 @@ unit of each army drawn as Marines or Torcbearers and the faction cavalry hand-p
 The preview runs the real sim to the same moments as `npm run qa:visual`, with the game's default camera
 at 844 x 390. The sim has no cavalry yet, so the preview places one cavalry block by hand on each army's
 left wing.
+
+## Battle troops (`troops/`, #201)
+
+The soldiers in the battle, in the North Star style. `roster.ts` describes every figure both armies field, `men.ts` and `horse.ts` model them with the hero kit in `hero/`, and `paint.ts` colors them. They are baked offline:
+
+```
+npx tsx src/render/style/troops/bake.mts    # writes assets/troops/troops.bin; commit the result
+npm run dev                                 # then open /src/render/style/troops/index.html for a lineup
+```
+
+The bake puts color, gloss and ambient shading into the vertices and makes three levels of detail with meshoptimizer (a mesh simplifier): about 12,000, 2,400 and 560 triangles on foot, 17,000, 3,800 and 960 mounted. `load.ts` loads the file in the game and holds the material. `src/render/soldiers/crowd.ts` picks the level for each man. If the file does not load, the battle uses the box figures.
+
+The Legionary (`heavy`) and Torcbearer (`hc_torc`) stand in for Art's hero soldiers in a fighting stance. When the hero designs change, bring their shields and colors over in `paint.ts` and bake again.

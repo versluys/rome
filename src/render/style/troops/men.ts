@@ -1,0 +1,280 @@
+// The men of both armies, composed from the hero soldiers' body and kit (North Star troops, #201).
+// Owned by the Art agent. man() builds one figure from a description: stance, helmet, armour, clothes,
+// shield and weapon. roster.ts holds the descriptions. All designs are original.
+import { Body, knots } from '../hero/body';
+import type { Pose } from '../hero/model';
+import { band, bowl, bowlPoint, DETAIL, foldField, rimEl, shoulderSurface, skirt, sleeve, torsoShell } from '../hero/kit';
+import type { Bowl } from '../hero/kit';
+import { add, apply, basis, blob, bump, capped, chain, cross, curve, dot, lathe, lerp3, mix, mul, norm, rotX, rotZ, smooth, spline, sub, surface, TAU, torus, translate, tube } from './shapes';
+import type { V3, Xf } from './shapes';
+import { Fig } from './fig';
+
+export type Stance = 'line' | 'sword' | 'spear' | 'throw' | 'bow' | 'roof' | 'ride' | 'rideLance';
+export interface ManOpts {
+  readonly stance: Stance;
+  readonly helmet: 'crest' | 'pot' | 'knob' | 'plume' | 'felt' | 'hood' | 'band' | 'none';
+  readonly hair?: 'short' | 'wild' | 'braids'; readonly beard?: 'moustache' | 'full';
+  readonly armour: 'scale' | 'mail' | 'none';
+  readonly doublers?: boolean;
+  /** 'tunic' for the faction cloth, 'bare' for a bare chest. */ readonly chest?: 'tunic' | 'bare';
+  readonly hem?: number;
+  readonly legs: 'greaves' | 'bare' | 'trousers';
+  readonly cloak?: 'long' | 'short'; readonly torc?: boolean; readonly sash?: boolean; readonly apron?: boolean;
+  readonly shield?: 'tall' | 'oval' | 'round' | 'small';
+  readonly weapon?: 'javelin' | 'spear' | 'sword' | 'javelins' | 'bow' | 'lance';
+  /** A rolled scarf at the neck. */ readonly scarf?: boolean;
+  readonly quiver?: boolean; readonly scabbard?: boolean;
+}
+
+const LEGS = { // left foot forward, weight between the feet
+  hipR: [0.095, 0.94, 0] as V3, kneeR: [0.115, 0.515, 0.0] as V3, ankleR: [0.135, 0.085, -0.13] as V3, footYawR: 0.35,
+  hipL: [-0.095, 0.94, 0] as V3, kneeL: [-0.11, 0.525, 0.12] as V3, ankleL: [-0.125, 0.085, 0.13] as V3, footYawL: -0.08,
+};
+const SEAT = { // astride: thighs over the barrel, shins hanging a little back
+  hipR: [0.10, 0.94, 0] as V3, kneeR: [0.335, 0.76, 0.28] as V3, ankleR: [0.375, 0.355, 0.16] as V3, footYawR: 0.2,
+  hipL: [-0.10, 0.94, 0] as V3, kneeL: [-0.335, 0.76, 0.28] as V3, ankleL: [-0.375, 0.355, 0.16] as V3, footYawL: -0.2,
+};
+const HEADS = { neck: [0, 1.47, -0.02] as V3, head: [0, 1.655, 0.02] as V3, headYaw: 0, headPitch: 0 };
+const SHO = { shoulderR: [0.19, 1.405, -0.015] as V3, shoulderL: [-0.19, 1.405, -0.015] as V3 };
+const ax = (x: number, y: number, z: number) => norm([x, y, z]);
+
+/** Shield arm across the body, the fist behind the boss. */
+const SHIELD_L = { elbowL: [-0.285, 1.17, 0.06] as V3, handL: { wrist: [-0.205, 1.14, 0.29] as V3, axis: ax(1, 0, 0.12), r: 0.016 } };
+const POSES: Record<Stance, Pose> = {
+  line: { ...LEGS, ...HEADS, ...SHO, ...SHIELD_L, elbowR: [0.275, 1.16, -0.02], handR: { wrist: [0.305, 1.09, 0.22], axis: ax(0.02, 1, 0.12), r: 0.0145 } },
+  spear: { ...LEGS, ...HEADS, ...SHO, ...SHIELD_L, elbowR: [0.275, 1.16, -0.02], handR: { wrist: [0.31, 1.13, 0.22], axis: ax(0.02, 1, 0.16), r: 0.0145 } },
+  sword: { ...LEGS, ...HEADS, ...SHO, ...SHIELD_L, elbowR: [0.30, 1.18, -0.08], handR: { wrist: [0.335, 1.33, 0.12], axis: ax(0.05, 0.93, 0.32), r: 0.016 } },
+  throw: { ...LEGS, ...HEADS, ...SHO, ...SHIELD_L, elbowR: [0.375, 1.38, -0.17], handR: { wrist: [0.36, 1.60, -0.06], axis: ax(-0.03, 0.14, 1), r: 0.0125 } },
+  bow: { ...LEGS, ...HEADS, ...SHO, elbowL: [-0.26, 1.24, 0.17], handL: { wrist: [-0.23, 1.27, 0.42], axis: ax(0.1, 1, -0.05), r: 0.014 }, elbowR: [0.29, 1.15, -0.06], handR: { wrist: [0.24, 1.07, 0.18], axis: ax(-0.5, -0.12, 0.85), r: 0.008 } },
+  roof: { ...LEGS, ...HEADS, ...SHO, headPitch: -0.12, elbowL: [-0.31, 1.53, 0.16], handL: { wrist: [-0.13, 1.72, 0.13], axis: ax(1, 0, 0), r: 0.016 }, elbowR: [0.275, 1.16, -0.02], handR: { wrist: [0.305, 1.09, 0.22], axis: ax(0.02, 0.35, 1), r: 0.0145 } },
+  ride: { ...SEAT, ...HEADS, ...SHO, elbowL: [-0.30, 1.17, 0.03], handL: { wrist: [-0.17, 1.10, 0.25], axis: ax(0.7, 0.5, 0.2), r: 0.014 }, elbowR: [0.29, 1.16, 0.0], handR: { wrist: [0.33, 1.14, 0.24], axis: ax(0.02, 0.8, 0.6), r: 0.0145 } },
+  rideLance: { ...SEAT, ...HEADS, ...SHO, elbowL: [-0.30, 1.17, 0.03], handL: { wrist: [-0.17, 1.10, 0.25], axis: ax(0.7, 0.5, 0.2), r: 0.014 }, elbowR: [0.30, 1.17, -0.10], handR: { wrist: [0.32, 1.13, 0.14], axis: ax(-0.02, 0.36, 0.93), r: 0.0145 } },
+};
+
+const POT: Bowl = { rx: 0.096, ry: 0.146, rzF: 0.108, rzB: 0.122, cy: -0.005, cz: -0.004, rimY: a => { const s = Math.sin(a); return s > 0 ? mix(0.022, 0.04, s) : mix(0.022, -0.042, Math.pow(-s, 0.8)); } };
+const KNOB: Bowl = { rx: 0.098, ry: 0.165, rzF: 0.11, rzB: 0.122, cy: -0.012, cz: -0.004, rimY: a => { const s = Math.sin(a); return s > 0 ? mix(0.016, 0.036, s) : mix(0.016, -0.02, -s); }, point: (_a, el) => 1 - 0.2 * Math.pow(Math.max(0, Math.sin(el)), 3) };
+const CAP: Bowl = { rx: 0.097, ry: 0.15, rzF: 0.112, rzB: 0.124, cy: 0, cz: -0.006, rimY: () => 0.03, point: (_a, el) => 1 - 0.12 * Math.max(0, Math.sin(el)) };
+
+export function man(m: Fig, o: ManOpts): void {
+  const P = POSES[o.stance], b = new Body(P), H = b.headXf, n = (k: number, min = 4) => m.n(k, min), seated = o.stance === 'ride' || o.stance === 'rideLance';
+  DETAIL.small = true;
+  const g = (slot: string) => m.p(slot);
+
+  // ---------------- skin
+  b.head(m, { stubble: o.beard ? 0.1 : 0.45, brow: 0.3 });
+  b.neck(m);
+  b.arm(m, 1, 0); b.arm(m, -1, 0);
+  b.hand(m, 1); b.hand(m, -1);
+  if (o.chest === 'bare') for (const s of [1, -1]) blob(g('skin'), 0.066, 0.066, 0.066, translate(s * 0.178, 1.405, -0.014), n(18), n(12)); // shoulders
+  if (o.chest === 'bare') torsoShell(g('skin'), b, 0.94, 1.505, (a, y) => {
+    const f = Math.max(0, Math.sin(a)), x = Math.cos(a) * 0.16; // chest and stomach muscles, shoulder blades
+    return 0.004 + 0.012 * f * bump(Math.abs(x) - 0.075, 0.05) * bump(y - 1.31, 0.07) - 0.004 * f * bump(x, 0.012) + 0.004 * f * Math.abs(Math.sin((y - 0.98) * 34)) * bump(Math.abs(x) - 0.035, 0.035) * smooth(1.24, 1.18, y);
+  }, n(110), n(80), { col: (u, v) => { // war paint: green bars raked across the ribs
+    const a = u * TAU, y = mix(0.94, 1.505, v), bar = Math.sin(a) > 0.1 && y > 1.06 && y < 1.36 && Math.abs(((y + Math.abs(Math.cos(a)) * 0.10) / 0.085) % 1 - 0.5) < 0.2 && Math.abs(Math.cos(a)) > 0.28;
+    return bar ? [0.22, 0.62, 0.42] : 1;
+  } });
+
+  // ---------------- legs
+  // the hero's shoe stands on the ground; a rider's hangs at his ankle
+  const shoes = (top: number): void => { const f = new Fig(m.detail); b.shoe(f, 1, 'leather', top); b.shoe(f, -1, 'leather', top); m.add(f, translate(0, P.ankleR[1] - 0.085, 0)); };
+  const cloth = 'tunic';
+  if (o.legs === 'trousers') {
+    for (const side of [1, -1] as const) {
+      const hip = side > 0 ? P.hipR : P.hipL, kn = side > 0 ? P.kneeR : P.kneeL, an = side > 0 ? P.ankleR : P.ankleL, f = foldField({ n: 6, amp: 1, seed: 20 + side });
+      limbW(m, 'trousers', hip, kn, (t, d, a) => mix(0.088, 0.058, t) * mix(seated ? 0.9 : 0.72, 1, smooth(0, 0.3, t)) + 0.012 * bump(t - 0.5, 0.3) * Math.max(0, d[2]) ** 2 + 0.014 + 0.006 * f(a, t) * (0.4 + bump(t - 0.95, 0.12)), 30, 24);
+      limbW(m, 'trousers', kn, an, (t, d, a) => mix(0.05, 0.03, smooth(0.1, 1, t)) + 0.019 * bump(t - 0.27, 0.17) * Math.max(0, -d[2]) + 0.017 + 0.005 * f(a + 2, t) * bump(t, 0.25), 30, 26);
+      blob(g('trousers'), 0.072, 0.072, 0.074, translate(kn[0], kn[1], kn[2] + 0.004), n(18), n(12));
+      const T = norm(sub(kn, an)); let N = sub([0, 0, 1], mul(T, T[2])); N = norm(N); const B = cross(T, N);
+      for (const dir of [1, -1]) tube(g('leatherDark'), t => { const tt = mix(0.06, 0.6, t), a = dir * t * TAU * 2 + 1, d = add(mul(B, Math.cos(a)), mul(N, Math.sin(a))); return add(lerp3(an, kn, tt), mul(d, mix(0.047, 0.062, tt / 0.6) + 0.010 * Math.max(0, -d[2]) * (tt / 0.6))); }, () => 0.0055, n(5), n(44), T);
+    }
+    shoes(0.1);
+  } else {
+    b.leg(m, 1, 0.1); b.leg(m, -1, 0.1);
+    shoes(0.13);
+    if (o.legs === 'greaves') for (const side of [1, -1] as const) {
+      const kn = side > 0 ? P.kneeR : P.kneeL, an = side > 0 ? P.ankleR : P.ankleL, T = norm(sub(an, kn)); let N = sub([0, 0, 1], mul(T, T[2])); N = norm(N); const B = cross(T, N);
+      const G = (u: number, t: number): V3 => { // a plate round the front of the shin, flared at the knee
+        const a = mix(-0.5, Math.PI + 0.5, u), d = add(mul(B, Math.cos(a)), mul(N, Math.sin(a))), tt = mix(-0.12, 0.88, t);
+        const r = mix(0.058, 0.040, smooth(0.0, 1, Math.max(0, tt))) + 0.013 * bump(tt - 0.27, 0.18) + 0.012 * bump(tt + 0.1, 0.08) + 0.010 + 0.005 * bump(u - 0.5, 0.06);
+        return add(lerp3(kn, an, tt), mul(d, r));
+      };
+      surface(g('bronze'), n(26), n(24), G, { size: [0.25, 0.4], inside: lerp3(kn, an, 0.5) });
+      for (const t of [0.02, 0.98]) tube(g('bronze'), k => G(k, t), () => 0.006, n(5), n(20));
+    }
+  }
+
+  // ---------------- tunic and armour
+  const hem = o.hem ?? 0.60, tunic = o.chest !== 'bare';
+  if (tunic) {
+    torsoShell(g(cloth), b, 0.95, 1.49, a => 0.010 + 0.004 * Math.sin(a * 7), n(56), n(24));
+    for (const s of [1, -1] as const) sleeve(g(cloth), b, s, 0, o.armour === 'mail' ? 0.55 : 0.5, 0.013, { n: 5, amp: 0.006, seed: 5 + s }, n(36), n(12));
+    if (seated) for (const s of [1, -1] as const) { // the skirt lies over the thighs
+      const hip = s > 0 ? P.hipR : P.hipL, kn = s > 0 ? P.kneeR : P.kneeL, f = foldField({ n: 6, amp: 1, seed: 31 + s });
+      limbW(m, cloth, hip, lerp3(hip, kn, 0.72), (t, _d, a) => mix(0.118, 0.092, t) + 0.010 * f(a, t) * t, 32, 14);
+    } else skirt(g('skirt'), b, { yTop: 1.0, yHem: hem, off: o.legs === 'trousers' ? 0.034 : 0.012, flare: 0.045, folds: { n: 10, amp: 0.018, seed: 3 }, nu: n(110, 20), nv: n(40, 6) });
+  } else if (!seated) skirt(g('skirt'), b, { yTop: 0.99, yHem: hem, off: 0.034, flare: 0.04, folds: { n: 9, amp: 0.016, seed: 9 }, nu: n(100, 20), nv: n(34, 6) });
+  if (seated) blob(g(cloth), 0.180, 0.12, 0.15, translate(0, 0.93, -0.01), n(28), n(16)); // hips in the saddle
+
+  if (o.armour !== 'none') {
+    const slot = o.armour === 'scale' ? 'scale' : 'mail', off = 0.026;
+    // scales are rows of rounded plates: relief and shading from one pattern
+    const pat = (a: number, y: number): number => {
+      if (slot === 'mail') return 0;
+      const row = y / 0.026, j = Math.floor(row), fy = row - j, x = (a / TAU) * 40 + (j % 2) * 0.5, fx = Math.abs(x - Math.floor(x) - 0.5) * 2;
+      return Math.max(0, 1 - fy - 0.45 * fx * fx);
+    };
+    torsoShell(g(slot), b, seated ? 0.90 : 0.96, 1.47, (a, y) => off + 0.005 * pat(a, y), n(150), n(84), { col: (u, v) => { const y = mix(seated ? 0.90 : 0.96, 1.47, v); return slot === 'mail' ? 1 : 0.62 + 0.45 * Math.min(1, pat(u * TAU, y) * 1.6); } });
+    if (slot === 'mail') {
+      if (!seated) skirt(g(slot), b, { yTop: 1.0, yHem: 0.74, off: o.legs === 'trousers' ? 0.044 : 0.022, flare: 0.032, folds: { n: 7, amp: 0.008, seed: 11 }, nu: n(90, 20), nv: n(16, 5), stiff: 1.2, hemWave: 0.008 });
+      for (const s of [1, -1] as const) sleeve(g(slot), b, s, 0, 0.42, 0.018, { n: 4, amp: 0.004, seed: 13 + s }, n(32), n(10));
+    } else if (!seated) skirt(g('leather'), b, { yTop: 0.985, yHem: 0.80, off: 0.020, flare: 0.03, folds: { n: 14, amp: 0.012, seed: 4 }, nu: n(110, 20), nv: n(10, 4), stiff: 0.4, hemWave: 0.002 });
+    if (o.doublers !== false) for (const s of [1, -1] as const) {
+      const D = shoulderSurface(b, s, off + 0.012, 0.075, 0.235, -1.7, 1.45);
+      surface(g(slot), n(22), n(44), D, { size: [0.18, 0.4], inside: [s * 0.15, 1.3, 0], col: (u, v) => slot === 'mail' ? 1.06 : 0.62 + 0.45 * Math.abs(Math.sin(v * 38)) * (0.7 + 0.3 * Math.abs(Math.sin(u * 20))) });
+      for (const e of [0, 1]) tube(g('bronze'), t => D(e, t), () => 0.006, n(5), n(28));
+      tube(g('bronze'), t => D(t, 1), () => 0.006, n(5), n(8));
+    }
+  }
+
+  // ---------------- belt, sash, apron
+  if (o.sash) { band(g('trim'), b, 0.985, 0.085, 0.034, n(60), n(6), 0.01); tube(g('trim'), t => add(b.torso(Math.PI / 2 - 0.9, 0.96, 0.04), [0.01 * Math.sin(t * 6), -0.24 * t, 0.035 * t]), t => 0.026 * capped(t, 0.05, 0.02), n(8), n(10)); }
+  else { band(g('leather'), b, 0.985, 0.05, 0.038, n(60), n(5)); const p = b.torso(Math.PI / 2, 0.985, 0.045); blob(g('bronze'), 0.032, 0.026, 0.010, translate(...p), n(14), n(8)); }
+  if (o.apron && !seated) for (let k = 0; k < 5; k++) {
+    const a = Math.PI / 2 + (k - 2) * 0.135, top = b.torso(a, 0.968, 0.05), out = norm([Math.cos(a), 0, Math.sin(a)]), path = (t: number): V3 => add(add(top, [0, -0.27 * t, 0]), mul(out, 0.045 * t));
+    tube(g('leather'), path, (_t, q) => 1 / Math.hypot(Math.cos(q) / 0.013, Math.sin(q) / 0.004), n(8), n(5), out);
+    for (let s = 0; s < 4; s++) blob(g('bronze'), 0.010, 0.010, 0.007, translate(...add(path(0.15 + s * 0.27), mul(out, 0.005))), n(7), n(5));
+  }
+
+  head(m, o, H, b, n);
+  if (o.scarf) { tube(g('trim'), t => { const a = t * TAU; return [Math.cos(a) * 0.080, 1.475 + 0.006 * Math.sin(3 * a), -0.010 + Math.sin(a) * 0.076]; }, t => 0.020 + 0.003 * Math.sin(t * 44), n(9), n(40), [0, 1, 0]); blob(g('trim'), 0.024, 0.030, 0.017, translate(0.004, 1.445, 0.082), n(10), n(7)); }
+  if (o.torc) for (const s of [0, 1]) { torus(g('gold'), 0.075, 0.0105, translate(0, 1.515 - s * 0.001, -0.004), Math.PI / 2 + 0.3, Math.PI / 2 + TAU - 0.3, n(30), n(7)); blob(g('gold'), 0.018, 0.018, 0.018, translate((s ? 1 : -1) * 0.024, 1.512, 0.070), n(9), n(7)); }
+  if (o.cloak) cloak(m, b, o.cloak === 'long' ? (seated ? 0.92 : 0.42) : 1.0, seated, n);
+
+  // ---------------- things carried
+  if (o.quiver) { const Q = chain(rotZ(0.38), rotX(-0.12), translate(0.10, 1.10, -0.185)); lathe(g('leather'), v => [mix(0.042, 0.055, v) * capped(v, 0.03, 0.001), v * 0.44], n(16), n(8), Q); for (let i = 0; i < 7; i++) { const a = i * 0.9, p = apply(Q, [Math.cos(a) * 0.028, 0.43, Math.sin(a) * 0.028]), q = apply(Q, [Math.cos(a) * 0.034, 0.56, Math.sin(a) * 0.034]); tube(g('fletch'), t => lerp3(p, q, t), t => 0.011 * smooth(0.2, 0.5, t) + 0.004, n(4), n(4)); } }
+  if (o.scabbard) { const d = norm([0.05, -1, -0.32]), top: V3 = seated ? [-0.25, 0.98, -0.10] : [0.235, 0.96, -0.07]; tube(g('leatherDark'), t => add(top, mul(d, 0.62 * t)), (t, a) => capped(t, 0.02, 0.06) / Math.hypot(Math.cos(a) / 0.011, Math.sin(a) / 0.029), n(10), n(8), [0, 0, 1]); tube(g('bronze'), t => add(top, mul(d, 0.52 + 0.1 * t)), (t, a) => (1.12 * capped(t, 0.05, 0.3)) / Math.hypot(Math.cos(a) / 0.011, Math.sin(a) / 0.029), n(10), n(4), [0, 0, 1]); tube(g('bone'), t => add(top, mul(d, -0.13 * t)), t => 0.015 + 0.008 * bump(t - 1, 0.18) + 0.010 * bump(t, 0.1), n(9), n(8)); }
+  if (o.shield) shield(m, o, b, n);
+  if (o.weapon) weapon(m, o, b, n);
+}
+
+type N = (k: number, min?: number) => number;
+
+function head(m: Fig, o: ManOpts, H: Xf, b: Body, n: N): void {
+  const g = (slot: string) => m.p(slot), hel = o.helmet;
+  const hairShell = (y0: number, y1: number, grow: number, wild: number) => surface(g('hair'), n(56), n(26), (u, v) => {
+    const a = mix(-0.35, Math.PI + 0.35, u) + Math.PI, y = mix(y0, y1, v), p = Body.headRaw(a, Math.max(y, -0.1)), out = norm([p[0], 0.15, p[2]]), lock = 0.5 + 0.5 * Math.sin(u * 60 + v * 7) * Math.sin(u * 23);
+    const hang = Math.max(0, -0.1 - y);
+    return apply(H, add([p[0], y, p[2]], mul(out, grow + wild * lock + hang * 0.3)));
+  }, { size: [0.4, 0.3], inside: apply(H, [0, -0.02, 0.02]), col: u => 0.62 + 0.42 * Math.abs(Math.sin(u * 60) * Math.sin(u * 23 + 1)) });
+  if (hel === 'none' || hel === 'band') {
+    const wild = o.hair === 'wild' ? 0.03 : 0.008;
+    hairShell(o.hair === 'wild' ? -0.24 : -0.09, 0.06, 0.012, wild);
+    surface(g('hair'), n(48), n(16), (u, v) => { const a = u * TAU, y = mix(0.045, 0.1235, v), p = Body.headRaw(a, y), k = 0.5 + 0.5 * Math.sin(u * 60) * Math.sin(u * 23 + v * 5); return apply(H, add(p, mul(norm([p[0], 0.06 + 0.9 * v, p[2]]), 0.012 + wild * k))); }, { closedU: true, size: [0.5, 0.15], col: u => 0.65 + 0.4 * Math.abs(Math.sin(u * 60)) });
+    if (hel === 'band') surface(g('trim'), n(40), n(4), (u, v) => { const p = Body.headRaw(u * TAU, 0.046 + 0.022 * (v - 0.5)); return apply(H, add(p, mul(norm([p[0], 0, p[2]]), 0.020 + wild * 0.6))); }, { closedU: true, size: [0.6, 0.03] });
+  } else if (o.hair) hairShell(o.hair === 'short' ? -0.09 : -0.2, 0.0, 0.008, 0.008);
+  if (o.beard === 'full') surface(g('hair'), n(36), n(18), (u, v) => { const a = mix(0.25, Math.PI - 0.25, u), y = mix(-0.165, -0.035, v), p = Body.headRaw(a, Math.max(-0.105, y)), k = Math.sin(Math.PI * u); return apply(H, add([p[0], y, p[2]], mul(norm([p[0], 0, p[2]]), (0.012 + 0.006 * Math.sin(u * 50)) * smooth(0, 0.12, u) * smooth(1, 0.88, u) - 0.012 * bump(u - 0.5, 0.09) * smooth(0.72, 0.95, v) + 0.012 * k * (1 - v)))); }, { size: [0.2, 0.12], inside: apply(H, [0, -0.08, 0]), col: u => 0.7 + 0.35 * Math.abs(Math.sin(u * 50)) });
+  if (o.beard) for (const s of [1, -1]) tube(g('hair'), spline([0, 0.4, 1].map(t => { const x = s * mix(0.003, 0.038, t), y = -0.052 - 0.045 * t * t; return apply(H, [x, y, Body.frontZ(x, y) + 0.006]); })), t => 0.0075 * capped(t, 0.1, 0.4), n(6), n(8));
+  if (o.hair === 'braids') for (const s of [1, -1]) tube(g('hair'), spline([apply(H, [s * 0.07, -0.05, 0.0]), [s * 0.115, 1.49, 0.05], [s * 0.115, 1.39, 0.125], [s * 0.10, 1.27, 0.145]]), t => 0.0135 * (1 + 0.28 * Math.sin(t * 60)) * capped(t, 0.02, 0.06), n(7), n(40));
+
+  if (hel === 'crest' || hel === 'pot' || hel === 'plume' || hel === 'knob') {
+    const B = hel === 'knob' ? KNOB : POT, metal = g(hel === 'plume' ? 'silver' : 'bronze'), rim = (a: number, off = 0, del = 0) => apply(H, bowlPoint(B, a, rimEl(B, a) + del, off));
+    bowl(metal, B, H, n(64), n(24));
+    tube(metal, t => rim(t * TAU, 0.002), () => 0.0065, n(6), n(56));
+    tube(metal, t => rim(t * TAU, 0.002, 0.2), () => 0.0042, n(5), n(56));
+    surface(metal, n(36), n(8), (u, v) => { const a = mix(Math.PI + 0.3, TAU - 0.3, u), w = Math.pow(Math.sin(u * Math.PI), 0.6), p = bowlPoint(B, a, rimEl(B, a) + 0.03, 0.001); return apply(H, add(add(p, mul(norm([Math.cos(a), 0, Math.sin(a)]), 0.055 * Math.pow(v, 1.2) * w)), [0, -0.03 * v * w, 0])); }, { size: [0.3, 0.06], inside: apply(H, [0, -0.3, 0]) });
+    const aF = knots([0, 0.25, 0.45, 0.7, 0.9, 1], [0.98, 0.8, 0.86, 1.06, 1.0, 0.82]);
+    for (const sx of [1, -1]) surface(metal, n(14), n(18), (s, t) => { const a = mix(0.12, aF(t), s), y = mix(B.rimY(a) - 0.004, -0.1, t), p = Body.headRaw(a, y), q = add(p, mul(norm([p[0], 0, p[2]]), 0.011 + 0.006 * Math.sin(Math.PI * s) * Math.sin(Math.PI * t))); if (sx < 0) q[0] = -q[0]; return apply(H, q); }, { size: [0.06, 0.12], inside: apply(H, [0, -0.02, 0]) });
+    if (hel === 'knob') { lathe(metal, v => { const r = knots([0, 0.25, 0.45, 0.62, 0.85, 1], [0.034, 0.016, 0.012, 0.021, 0.017, 0.0])(v); return [r, v * 0.06]; }, n(14), n(12), chain(translate(0, KNOB.cy + KNOB.ry - 0.006, KNOB.cz), H)); for (let k = 0; k < 14; k++) { const p = rim((k / 14) * TAU, 0.002, 0.11); blob(metal, 0.010, 0.010, 0.010, translate(...p), n(6), n(4)); } }
+    if (hel === 'crest' || hel === 'plume') {
+      // a solid horsehair crest over the crown, front to back, streaked and ragged at the top
+      const tall = hel === 'plume' ? 0.135 : 0.095, len = hel === 'plume' ? -1.75 : -1.05;
+      const edge = (u: number) => { const ps = mix(0.85, len, u), a = ps > 0 ? Math.PI / 2 : 1.5 * Math.PI, el = Math.PI / 2 - Math.abs(ps), p = bowlPoint(POT, a, Math.max(-0.2, el), 0.004), c = bowlPoint(POT, a, Math.max(-0.2, el), 0.03); return { p, up: norm(sub(c, p)) }; };
+      surface(g('crest'), n(18), n(52), (v, u) => { const { p, up } = edge(u), a = v * TAU, h = tall * Math.pow(Math.sin(Math.PI * mix(0.08, 0.94, u)), 0.5) * (0.92 + 0.08 * Math.sin(u * 90)), end = capped(u, 0.03, 0.03), y = (0.5 - 0.5 * Math.cos(a)) * h; return apply(H, add(add(p, mul(up, y * end)), [Math.sin(a) * mix(0.010, 0.021, y / h) * end, 0, -0.012 * (y / h)])); }, { closedU: true, size: [0.2, 0.35], col: (v, u) => (0.6 + 0.4 * Math.abs(Math.sin(u * 90))) * mix(0.7, 1.08, 0.5 - 0.5 * Math.cos(v * TAU)) });
+    }
+  }
+  if (hel === 'felt') { bowl(g('linen'), CAP, H, n(40), n(16)); tube(g('trim'), t => apply(H, bowlPoint(CAP, t * TAU, rimEl(CAP, t * TAU) + 0.03, 0.002)), () => 0.0115, n(6), n(36)); }
+  if (hel === 'hood') { // a wool hood with a short point, open at the face, over the shoulders
+    surface(g('linen'), n(44), n(30), (u, v) => { const a = mix(-0.6, Math.PI + 0.6, u) + Math.PI, y = mix(-0.2, 0.1235, v), p = Body.headRaw(a, Math.max(-0.1, y)), low = smooth(-0.08, -0.2, y); return apply(H, add([p[0], y, p[2]], mul(norm([p[0], 0.25 * v, p[2]]), 0.020 + 0.050 * low + 0.005 * Math.sin(u * 14)))); }, { size: [0.6, 0.35], inside: apply(H, [0, -0.04, 0.03]), col: u => 0.82 + 0.18 * Math.sin(u * 14) });
+    surface(g('linen'), n(40), n(14), (u, v) => { const a = u * TAU, y = mix(0.05, 0.1235, v), p = Body.headRaw(a, y); return apply(H, add(p, mul(norm([p[0], 0.05 + 0.9 * v, p[2]]), 0.020))); }, { closedU: true, size: [0.6, 0.12] });
+    tube(g('linen'), t => apply(H, lerp3([0, 0.11, -0.06], [0, 0.10, -0.19], t)), t => 0.05 * (1 - t) + 0.006, n(12), n(6));
+  }
+  void b;
+}
+
+/** Cloth hung from the shoulders down the back, folded, with a trim along the hem. */
+function cloak(m: Fig, b: Body, yLow: number, seated: boolean, n: N): void {
+  const fold = foldField({ n: 9, amp: 1, seed: 31, sharp: 0.7 }), A0 = -0.12, A1 = -Math.PI + 0.12, yTop = 1.475;
+  const at = (u: number, v: number, off: number): V3 => {
+    const a = mix(A0, A1, u), y = mix(yTop, yLow, v), q = b.torso(a, Math.max(0.95, y), 0), over = smooth(0, 0.14, v), f = fold(a * 1.6, v);
+    const flow = seated ? 0.42 * v * v : 0.10 * v * v, r = 0.055 + (0.03 * v + 0.004) * f, d = norm([q[0], 0, q[2]]);
+    const wide = 1 + 0.18 * over * (1 - v * 0.4);
+    return add([q[0] * wide, y, q[2]], add(mul(d, r + off), [0, 0, -flow]));
+  };
+  for (const [slot, off, flip] of [['cloak', 0, false], ['cloak', -0.006, true]] as const) surface(m.p(slot), n(64), n(30), (u, v) => at(u, v, off), { size: [1.4, 1.1], inside: flip ? [0, 1.1, -1.5] : [0, 1.1, 0.05], col: (u, v) => (0.72 + 0.28 * smooth(-0.8, 0.7, fold(mix(A0, A1, u) * 1.6, v))) });
+  tube(m.p('trim'), t => at(t, 0.985, 0.0), (_t, a) => 1 / Math.hypot(Math.cos(a) / 0.03, Math.sin(a) / 0.007), n(8), n(64), [0, 0, -1]);
+  for (const s of [1, -1]) blob(m.p('gold'), 0.024, 0.024, 0.012, translate(s * 0.155, 1.455, 0.075), n(12), n(7));
+}
+
+function shield(m: Fig, o: ManOpts, b: Body, n: N): void {
+  const g = (slot: string) => m.p(slot), roof = o.stance === 'roof', seated = o.stance === 'ride' || o.stance === 'rideLance';
+  const kind = o.shield!, W = kind === 'tall' ? 0.66 : kind === 'oval' ? 0.60 : kind === 'round' ? 0.80 : 0.50, Hh = kind === 'tall' ? 1.10 : kind === 'oval' ? 1.14 : W;
+  const C = b.grip(-1).C;
+  // shield frame: X across, Y up, Z out of the face
+  const Z = roof ? norm([0, 1, 0.10]) : seated ? norm([-1, 0.05, 0.22]) : norm([-0.18, 0.03, 1]), Y0: V3 = roof ? [0, 0, -1] : [0, 1, 0];
+  const X = norm(cross(Y0, Z)), Y = cross(Z, X);
+  const Sc = roof ? [0, 2.02, 0.10] as V3 : seated ? [-0.42, 1.22, 0.06] as V3 : add(C, add(mul(Z, kind === 'tall' ? 0.035 : -0.012), [kind === 'small' ? -0.06 : -0.02, kind === 'tall' ? -0.10 : kind === 'oval' ? -0.06 : 0, 0]));
+  const hw = W / 2, hh = Hh / 2, pw = kind === 'tall' ? 7 : 2, R = 0.52;
+  const bound = (ph: number) => 1 / Math.pow(Math.pow(Math.abs(Math.cos(ph)) / hw, pw) + Math.pow(Math.abs(Math.sin(ph)) / hh, pw), 1 / pw);
+  const at = (x: number, y: number, z: number): V3 => {
+    if (kind === 'tall') { const th = x / R; return add(add(add(Sc, mul(X, R * Math.sin(th))), mul(Y, y)), mul(Z, R * Math.cos(th) - R + z)); }
+    return add(add(add(Sc, mul(X, x)), mul(Y, y)), mul(Z, z + 0.055 * (1 - (x / hw) ** 2 - (y / hh) ** 2)));
+  };
+  const polar = (u: number, v: number, z: number) => { const ph = u * TAU, rr = v * bound(ph); return at(Math.cos(ph) * rr, Math.sin(ph) * rr, z); };
+  surface(g(kind === 'tall' ? 'shieldRiver' : kind === 'oval' ? 'shieldClans' : 'shieldRound'), 168, 64, (u, v) => polar(u, v, 0), { closedU: true, inside: sub(Sc, Z), uvFn: (u, v) => { const ph = u * TAU, rr = v * bound(ph); return [0.5 + (Math.cos(ph) * rr) / W, 0.5 + (Math.sin(ph) * rr) / Hh]; } });
+  surface(g('shieldBack'), n(48), n(6), (u, v) => polar(u, v, -0.018), { closedU: true, inside: add(Sc, Z), size: [2, 0.6] });
+  tube(g(kind === 'tall' ? 'bronze' : 'leatherDark'), t => polar(t, 1, -0.008), () => 0.0125, n(6), n(90), Z);
+  lathe(g(kind === 'oval' ? 'iron' : 'bronze'), v => [knots([0, 0.12, 0.25, 0.5, 0.8, 1], [0.113, 0.104, 0.088, 0.080, 0.052, 0.0])(v) * (kind === 'small' ? 0.7 : 1), knots([0, 0.12, 0.25, 0.5, 0.8, 1], [0, 0.004, 0.010, 0.032, 0.056, 0.062])(v)], n(26), n(12), basis(X, Z, mul(Y, -1), at(0, 0, 0.002)));
+  if (kind === 'tall' || kind === 'oval') for (const s of [1, -1]) tube(g(kind === 'tall' ? 'bronze' : 'shaft'), t => at(0, s * mix(0.10, hh - 0.05, t), 0.003), t => 0.012 * (1 - 0.4 * t) * capped(t, 0.02, 0.05), n(6), n(14), X);
+}
+
+function weapon(m: Fig, o: ManOpts, b: Body, n: N): void {
+  const g = (slot: string) => m.p(slot), { C, g: ax0, e2 } = b.grip(1), w = o.weapon!;
+  /** A shaft along the grip from s0 to s1 with a leaf point of length p. */
+  const shaft = (c: V3, d: V3, s0: number, s1: number, r: number, p: number, pw: number): void => {
+    const at = (s: number) => add(c, mul(d, s)), x = norm(cross(d, Math.abs(d[2]) > 0.9 ? [0, 1, 0] : [0, 0, 1]));
+    tube(g('shaft'), t => at(mix(s0, s1, t)), () => r, n(7), n(10), x);
+    tube(g('steel'), t => at(mix(s1 - 0.06, s1 + p, t)), (t, a) => { const k = t < 0.25 ? r * 1.25 : pw * Math.pow(Math.max(0, 1 - (t - 0.25) / 0.75), 0.8) * smooth(0.2, 0.42, t) + r * 0.5 * (1 - t); return k / Math.hypot(Math.sin(a), Math.cos(a) * mix(1, 3.2, smooth(0.25, 0.4, t))); }, n(8), n(14), x);
+    tube(g('iron'), t => at(mix(s0 - 0.07, s0 + 0.03, t)), t => r * 1.2 * capped(t, 0.6, 0.001), n(7), n(4), x);
+  };
+  if (w === 'spear') shaft(C, ax0, -1.02, 1.28, 0.0135, 0.27, 0.034);
+  if (w === 'lance') shaft(C, ax0, -1.0, 1.75, 0.0145, 0.26, 0.030);
+  if (w === 'javelins') { shaft(C, ax0, -0.62, 0.72, 0.010, 0.17, 0.020); if (o.shield) for (const k of [0, 1]) shaft(add(b.grip(-1).C, [0.03 + 0.04 * k, 0, -0.05]), norm([0.10 + 0.06 * k, 1, 0.12]), -0.55, 0.68, 0.0095, 0.17, 0.019); }
+  if (w === 'javelin') { // the Legion's heavy javelin: a wooden shaft, a pyramid block and a long iron shank
+    const at = (s: number) => add(C, mul(ax0, s)), roof = o.stance === 'roof', s0 = roof ? -0.55 : -1.02;
+    tube(g('iron'), t => at(mix(s0 - 0.08, s0 + 0.01, t)), t => 0.017 * capped(t, 0.6, 0.001), n(7), n(4));
+    tube(g('shaft'), t => at(mix(s0, 0.34, t)), () => 0.0150, n(7), n(8));
+    tube(g('shaft'), t => at(mix(0.32, 0.44, t)), () => 0.0225, n(5), n(3));
+    tube(g('iron'), t => at(mix(0.42, 1.00, t)), () => 0.0078, n(6), n(5));
+    tube(g('steel'), t => at(mix(0.98, 1.08, t)), t => 0.0165 * Math.pow(1 - t, 0.9) + 0.0005, n(5), n(5));
+  }
+  if (w === 'sword') {
+    const wd = norm(sub(e2, mul(ax0, dot(e2, ax0)))), L = o.torc ? 0.80 : 0.56, at = (s: number) => add(C, mul(ax0, s)), W = curve([0.027, 0.026, 0.025, 0.022, 0.0]);
+    tube(g('steel'), t => at(mix(0.06, 0.06 + L, t)), (t, a) => 1 / Math.hypot(Math.sin(a) / (W(t) + 5e-4), Math.cos(a) / 0.0046), n(10), n(22), wd);
+    tube(g('leatherDark'), t => at(mix(-0.06, 0.06, t)), () => 0.0155, n(8), n(6));
+    tube(g('bronze'), t => add(at(0.062), mul(wd, mix(-0.048, 0.048, t))), t => 0.0125 * capped(t, 0.1, 0.1), n(7), n(8), ax0);
+    blob(g('bronze'), 0.024, 0.024, 0.018, translate(...at(-0.075)), n(12), n(8));
+  }
+  if (w === 'bow') {
+    const L = b.grip(-1), at = (t: number): V3 => { const k = 2 * t - 1; return add(add(L.C, mul(L.g, k * 0.78)), [0, 0, 0.06 - 0.30 * k * k + 0.09 * k ** 6]); };
+    tube(g('shaft'), at, t => mix(0.017, 0.008, Math.abs(2 * t - 1)) * capped(t, 0.01, 0.01), n(8), n(40));
+    tube(g('bone'), t => lerp3(at(0.015), at(0.985), t), () => 0.0035, n(4), n(4));
+    const d = ax0, s = (k: number) => add(C, mul(d, k)); // an arrow in the right hand
+    tube(g('shaft'), t => s(mix(-0.12, 0.6, t)), () => 0.0052, n(5), n(6)); tube(g('steel'), t => s(mix(0.59, 0.65, t)), t => 0.011 * (1 - t) + 0.0005, n(5), n(4)); tube(g('fletch'), t => s(mix(-0.12, 0.0, t)), () => 0.013, n(3), n(3));
+  }
+}
+
+/** Limb sleeve with radius r(t, direction, angle): trousers and seated tunic skirts. */
+function limbW(m: Fig, slot: string, a: V3, b: V3, r: (t: number, d: V3, ang: number) => number, nu: number, nv: number): void {
+  const T = norm(sub(b, a)); let N = sub([0, 0, 1], mul(T, T[2])); if (Math.hypot(...N) < 1e-3) N = [0, 1, 0]; N = norm(N); const B = cross(T, N);
+  surface(m.p(slot), m.n(nu, 6), m.n(nv, 4), (u, t) => { const ang = u * TAU, d = add(mul(B, Math.cos(ang)), mul(N, Math.sin(ang))); return add(lerp3(a, b, t), mul(d, r(t, d, ang))); }, { closedU: true, size: [0.4, 0.45] });
+}
