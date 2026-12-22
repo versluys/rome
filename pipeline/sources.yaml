@@ -260,31 +260,75 @@ layers:
     researched_not_downloaded: true
 
   harbors:
-    status: planned
-    dataset: World Port Index (Pub. 150)
-    publisher: U.S. National Geospatial-Intelligence Agency
+    status: in_use  # a list of modern ports to check pipeline/harbors.yaml against (issue #217)
+    dataset: World Port Index (Pub. 150), ports.csv
+    publisher: U.S. National Geospatial-Intelligence Agency; packaged by DataHub (datahub.io/core/world-port-index)
     url: https://msi.nga.mil/Publications/WPI
-    version: record the edition in the workflow
+    version: size and SHA-256 locked in pipeline/locks/harbors.json
     license: public domain (US government work)
     resolution: point records with harbor size, type and shelter
     reachable: ci
     size: about 2 MB (CSV)
-    used_for: harbor quality and shelter; natural harbors (San Francisco Bay, Puget Sound, San Diego Bay) judged from shelter, not modern works
-    note: modern ports; a Roman-era harbor needs natural shelter, so the pipeline uses the shelter field and the coastline shape
-    researched_not_downloaded: true
+    used_for: positions and the shelter field, as a check only
+    note: modern ports. Natural shelter is judged by hand in pipeline/harbors.yaml, with a citation for each harbor
+    fetch:
+      kind: single_file
+      url: https://datahub.io/core/world-port-index/_r/-/data/ports.csv
+      file: ports.csv
+      candidates:
+        - url: https://msi.nga.mil/api/publications/download?type=view&key=16920959/SFH00000/UpdatedPub150.csv
+          file: UpdatedPub150.csv
 
   transport_costs:
-    status: planned
-    dataset: "ORBIS (v2): The Stanford Geospatial Network Model of the Roman World, network edge and node tables"
-    publisher: Stanford University (Walter Scheidel, Elijah Meeks, Jonathan Weiland, Scott Arcenas)
-    url: https://purl.stanford.edu/mn425tz9757
-    version: v2, deposited 2014-05-08
-    license: CC BY 3.0 (attribution required in the game credits)
-    resolution: network of Roman Mediterranean routes
-    reachable: ci (Stanford Digital Repository); a GitHub mirror may exist but must be checked against the deposit
+    status: in_use  # speeds and prices copied by hand into pipeline/movement.yaml (issue #217); no file is read
+    dataset: "ORBIS: The Stanford Geospatial Network Model of the Roman World, version 1.0 paper, and Scheidel, The Shape of the Roman World"
+    publisher: Stanford University (Walter Scheidel, Elijah Meeks, Jonathan Weiland)
+    url: https://orbis.stanford.edu/orbis2012/ORBIS_v1paper_20120501.pdf
+    also: https://orbis.stanford.edu/assets/Scheidel_59.pdf
+    version: May 2012; the price ratios are on page 4 of the second paper, the daily distances on pages 20 to 24 of the first
+    license: facts, cited; no table or text is copied
+    reachable: read in a browser or with a web reader
+    size: a few numbers
+    used_for: "speed of ships, river boats and armies; freight price by sea, down a river, up a river and by wagon, 1 : 5 : 10 : 52"
+
+  canopy:
+    status: in_use
+    dataset: NLCD Tree Canopy Cover, conterminous United States (percent of each 30 m square under trees)
+    publisher: USDA Forest Service, for the MRLC consortium
+    url: https://data.fs.usda.gov/geodata/rastergateway/treecanopycover/
+    version: size and SHA-256 locked in pipeline/locks/canopy.json
+    license: public domain (US government work); "can be used without additional permissions or fees"
+    resolution: 30 m, read from the Forest Service image server at 480 m and averaged to 2 km
+    reachable: ci
+    size: about 10 MB as exported
+    used_for: forest density in movement cost (data/hex/canopy.png)
+    note: US only. Vancouver Island takes a value set by hand (movement.yaml, by_hand)
+    fetch:
+      kind: files
+      files:
+        - url: https://apps.fs.usda.gov/fsgisx01/rest/services/RDW_LandscapeAndWildlife/NLCD_TCC_CONUS/ImageServer/exportImage?bbox=-2500000,1000000,-1000000,3280000&bboxSR=5070&imageSR=5070&size=3125,4750&format=tiff&pixelType=U8&interpolation=RSP_NearestNeighbor&f=image
+          file: tcc.tif
+        - url: https://apps.fs.usda.gov/fsgisx01/rest/services/RDW_LandscapeAndWildlife/NLCD_TCC_CONUS/ImageServer?f=json
+          file: service.json
+        - url: https://apps.fs.usda.gov/fsgisx01/rest/services/RDW_LandscapeAndWildlife/NLCD_TCC_CONUS/ImageServer/query?where=1%3D1&outFields=*&returnGeometry=false&f=json
+          file: catalog.json
+
+  rain:
+    status: in_use
+    dataset: PRISM 30-year normals, 1991 to 2020, annual precipitation, 4 km
+    publisher: PRISM Climate Group, Oregon State University, https://prism.oregonstate.edu
+    url: https://prism.oregonstate.edu/normals
+    version: size and SHA-256 locked in pipeline/locks/rain.json; read on Dec 21, 2026
+    license: free to reproduce and distribute with the publisher's name, URL and the date of access (https://prism.oregonstate.edu/terms)
+    resolution: 2.5 arc-minutes, about 4 km
+    reachable: ci
     size: a few MB
-    used_for: "the sea : river : land cost ratio (about 1 : 5 : 52 in ROADMAP.md). ORBIS covers the Roman world only, so the game uses its cost model, not its network"
-    researched_not_downloaded: true
+    used_for: where dry country starts, in movement cost (data/hex/rain.png)
+    note: US only. Vancouver Island counts as wet by hand (movement.yaml, by_hand)
+    fetch:
+      kind: single_file
+      url: https://data.prism.oregonstate.edu/normals/us/4km/ppt/monthly/prism_ppt_us_25m_2020_avg_30y.zip
+      file: prism_ppt_us_25m_2020_avg_30y.zip
 
   place_names:
     status: planned
