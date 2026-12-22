@@ -1,0 +1,1469 @@
+{
+  "version": 1,
+  "files": [
+    {
+      "file": "cues/clash-crowd.flac",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/182112/",
+          "title": "Shield / sword hits",
+          "author": "PixelsphereStudios",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/345308/",
+          "title": "Sword sounds compilation",
+          "author": "SamsterBirdies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/449955/",
+          "title": "Wooden Thud (Mono)",
+          "author": "Breviceps",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/635051/",
+          "title": "Running Footsteps on Grass",
+          "author": "sillygrizzlies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/658736/",
+          "title": "Sword Clashes (Assorted)",
+          "author": "courter",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/763821/",
+          "title": "Crowd Commotion, Battle, Riot",
+          "author": "ShangusBurger (Shane Vincent)",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/764049/",
+          "title": "Crowd Yells Charge, Continues",
+          "author": "ShangusBurger (Shane Vincent)",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/815763/",
+          "title": "Sword hit (low metal)",
+          "author": "xkeril",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "scripts/audio/",
+          "title": "Made in code for this game",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Hundreds of blows, steps and voices laid on a 10 s circle so the end runs into the start.",
+      "measured": {
+        "seconds": 10.0,
+        "lufs": -20.0,
+        "dbtp": -11.5,
+        "head_ms": 0,
+        "tail_ms": 0,
+        "kb": 968
+      }
+    },
+    {
+      "file": "cues/clash-near-1.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/182112/",
+          "title": "Shield / sword hits",
+          "author": "PixelsphereStudios",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/345308/",
+          "title": "Sword sounds compilation",
+          "author": "SamsterBirdies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/449955/",
+          "title": "Wooden Thud (Mono)",
+          "author": "Breviceps",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/635051/",
+          "title": "Running Footsteps on Grass",
+          "author": "sillygrizzlies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/658736/",
+          "title": "Sword Clashes (Assorted)",
+          "author": "courter",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/763821/",
+          "title": "Crowd Commotion, Battle, Riot",
+          "author": "ShangusBurger (Shane Vincent)",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/764049/",
+          "title": "Crowd Yells Charge, Continues",
+          "author": "ShangusBurger (Shane Vincent)",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/815763/",
+          "title": "Sword hit (low metal)",
+          "author": "xkeril",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "scripts/audio/",
+          "title": "Made in code for this game",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "One blow: a recorded one and a coded one layered.",
+      "measured": {
+        "seconds": 0.7,
+        "lufs": -19.3,
+        "dbtp": -1.7,
+        "head_ms": 0,
+        "tail_ms": 459,
+        "kb": 9
+      }
+    },
+    {
+      "file": "cues/clash-near-10.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/182112/",
+          "title": "Shield / sword hits",
+          "author": "PixelsphereStudios",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/345308/",
+          "title": "Sword sounds compilation",
+          "author": "SamsterBirdies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/449955/",
+          "title": "Wooden Thud (Mono)",
+          "author": "Breviceps",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/635051/",
+          "title": "Running Footsteps on Grass",
+          "author": "sillygrizzlies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/658736/",
+          "title": "Sword Clashes (Assorted)",
+          "author": "courter",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/763821/",
+          "title": "Crowd Commotion, Battle, Riot",
+          "author": "ShangusBurger (Shane Vincent)",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/764049/",
+          "title": "Crowd Yells Charge, Continues",
+          "author": "ShangusBurger (Shane Vincent)",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/815763/",
+          "title": "Sword hit (low metal)",
+          "author": "xkeril",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "scripts/audio/",
+          "title": "Made in code for this game",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "One blow: a recorded one and a coded one layered.",
+      "measured": {
+        "seconds": 0.7,
+        "lufs": -16.2,
+        "dbtp": -1.9,
+        "head_ms": 0,
+        "tail_ms": 276,
+        "kb": 9
+      }
+    },
+    {
+      "file": "cues/clash-near-2.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/182112/",
+          "title": "Shield / sword hits",
+          "author": "PixelsphereStudios",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/345308/",
+          "title": "Sword sounds compilation",
+          "author": "SamsterBirdies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/449955/",
+          "title": "Wooden Thud (Mono)",
+          "author": "Breviceps",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/635051/",
+          "title": "Running Footsteps on Grass",
+          "author": "sillygrizzlies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/658736/",
+          "title": "Sword Clashes (Assorted)",
+          "author": "courter",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/763821/",
+          "title": "Crowd Commotion, Battle, Riot",
+          "author": "ShangusBurger (Shane Vincent)",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/764049/",
+          "title": "Crowd Yells Charge, Continues",
+          "author": "ShangusBurger (Shane Vincent)",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/815763/",
+          "title": "Sword hit (low metal)",
+          "author": "xkeril",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "scripts/audio/",
+          "title": "Made in code for this game",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "One blow: a recorded one and a coded one layered.",
+      "measured": {
+        "seconds": 0.7,
+        "lufs": -16.3,
+        "dbtp": -1.7,
+        "head_ms": 0,
+        "tail_ms": 390,
+        "kb": 9
+      }
+    },
+    {
+      "file": "cues/clash-near-3.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/182112/",
+          "title": "Shield / sword hits",
+          "author": "PixelsphereStudios",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/345308/",
+          "title": "Sword sounds compilation",
+          "author": "SamsterBirdies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/449955/",
+          "title": "Wooden Thud (Mono)",
+          "author": "Breviceps",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/635051/",
+          "title": "Running Footsteps on Grass",
+          "author": "sillygrizzlies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/658736/",
+          "title": "Sword Clashes (Assorted)",
+          "author": "courter",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/763821/",
+          "title": "Crowd Commotion, Battle, Riot",
+          "author": "ShangusBurger (Shane Vincent)",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/764049/",
+          "title": "Crowd Yells Charge, Continues",
+          "author": "ShangusBurger (Shane Vincent)",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/815763/",
+          "title": "Sword hit (low metal)",
+          "author": "xkeril",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "scripts/audio/",
+          "title": "Made in code for this game",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "One blow: a recorded one and a coded one layered.",
+      "measured": {
+        "seconds": 0.7,
+        "lufs": -16.3,
+        "dbtp": -1.8,
+        "head_ms": 0,
+        "tail_ms": 442,
+        "kb": 9
+      }
+    },
+    {
+      "file": "cues/clash-near-4.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/182112/",
+          "title": "Shield / sword hits",
+          "author": "PixelsphereStudios",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/345308/",
+          "title": "Sword sounds compilation",
+          "author": "SamsterBirdies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/449955/",
+          "title": "Wooden Thud (Mono)",
+          "author": "Breviceps",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/635051/",
+          "title": "Running Footsteps on Grass",
+          "author": "sillygrizzlies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/658736/",
+          "title": "Sword Clashes (Assorted)",
+          "author": "courter",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/763821/",
+          "title": "Crowd Commotion, Battle, Riot",
+          "author": "ShangusBurger (Shane Vincent)",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/764049/",
+          "title": "Crowd Yells Charge, Continues",
+          "author": "ShangusBurger (Shane Vincent)",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/815763/",
+          "title": "Sword hit (low metal)",
+          "author": "xkeril",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "scripts/audio/",
+          "title": "Made in code for this game",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "One blow: a recorded one and a coded one layered.",
+      "measured": {
+        "seconds": 0.7,
+        "lufs": -16.1,
+        "dbtp": -1.9,
+        "head_ms": 0,
+        "tail_ms": 382,
+        "kb": 9
+      }
+    },
+    {
+      "file": "cues/clash-near-5.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/182112/",
+          "title": "Shield / sword hits",
+          "author": "PixelsphereStudios",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/345308/",
+          "title": "Sword sounds compilation",
+          "author": "SamsterBirdies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/449955/",
+          "title": "Wooden Thud (Mono)",
+          "author": "Breviceps",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/635051/",
+          "title": "Running Footsteps on Grass",
+          "author": "sillygrizzlies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/658736/",
+          "title": "Sword Clashes (Assorted)",
+          "author": "courter",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/763821/",
+          "title": "Crowd Commotion, Battle, Riot",
+          "author": "ShangusBurger (Shane Vincent)",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/764049/",
+          "title": "Crowd Yells Charge, Continues",
+          "author": "ShangusBurger (Shane Vincent)",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/815763/",
+          "title": "Sword hit (low metal)",
+          "author": "xkeril",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "scripts/audio/",
+          "title": "Made in code for this game",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "One blow: a recorded one and a coded one layered.",
+      "measured": {
+        "seconds": 0.7,
+        "lufs": -16.2,
+        "dbtp": -1.9,
+        "head_ms": 0,
+        "tail_ms": 374,
+        "kb": 9
+      }
+    },
+    {
+      "file": "cues/clash-near-6.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/182112/",
+          "title": "Shield / sword hits",
+          "author": "PixelsphereStudios",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/345308/",
+          "title": "Sword sounds compilation",
+          "author": "SamsterBirdies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/449955/",
+          "title": "Wooden Thud (Mono)",
+          "author": "Breviceps",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/635051/",
+          "title": "Running Footsteps on Grass",
+          "author": "sillygrizzlies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/658736/",
+          "title": "Sword Clashes (Assorted)",
+          "author": "courter",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/763821/",
+          "title": "Crowd Commotion, Battle, Riot",
+          "author": "ShangusBurger (Shane Vincent)",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/764049/",
+          "title": "Crowd Yells Charge, Continues",
+          "author": "ShangusBurger (Shane Vincent)",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/815763/",
+          "title": "Sword hit (low metal)",
+          "author": "xkeril",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "scripts/audio/",
+          "title": "Made in code for this game",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "One blow: a recorded one and a coded one layered.",
+      "measured": {
+        "seconds": 0.7,
+        "lufs": -16.2,
+        "dbtp": -1.7,
+        "head_ms": 0,
+        "tail_ms": 209,
+        "kb": 9
+      }
+    },
+    {
+      "file": "cues/clash-near-7.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/182112/",
+          "title": "Shield / sword hits",
+          "author": "PixelsphereStudios",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/345308/",
+          "title": "Sword sounds compilation",
+          "author": "SamsterBirdies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/449955/",
+          "title": "Wooden Thud (Mono)",
+          "author": "Breviceps",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/635051/",
+          "title": "Running Footsteps on Grass",
+          "author": "sillygrizzlies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/658736/",
+          "title": "Sword Clashes (Assorted)",
+          "author": "courter",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/763821/",
+          "title": "Crowd Commotion, Battle, Riot",
+          "author": "ShangusBurger (Shane Vincent)",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/764049/",
+          "title": "Crowd Yells Charge, Continues",
+          "author": "ShangusBurger (Shane Vincent)",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/815763/",
+          "title": "Sword hit (low metal)",
+          "author": "xkeril",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "scripts/audio/",
+          "title": "Made in code for this game",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "One blow: a recorded one and a coded one layered.",
+      "measured": {
+        "seconds": 0.7,
+        "lufs": -16.2,
+        "dbtp": -1.2,
+        "head_ms": 0,
+        "tail_ms": 296,
+        "kb": 9
+      }
+    },
+    {
+      "file": "cues/clash-near-8.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/182112/",
+          "title": "Shield / sword hits",
+          "author": "PixelsphereStudios",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/345308/",
+          "title": "Sword sounds compilation",
+          "author": "SamsterBirdies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/449955/",
+          "title": "Wooden Thud (Mono)",
+          "author": "Breviceps",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/635051/",
+          "title": "Running Footsteps on Grass",
+          "author": "sillygrizzlies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/658736/",
+          "title": "Sword Clashes (Assorted)",
+          "author": "courter",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/763821/",
+          "title": "Crowd Commotion, Battle, Riot",
+          "author": "ShangusBurger (Shane Vincent)",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/764049/",
+          "title": "Crowd Yells Charge, Continues",
+          "author": "ShangusBurger (Shane Vincent)",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/815763/",
+          "title": "Sword hit (low metal)",
+          "author": "xkeril",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "scripts/audio/",
+          "title": "Made in code for this game",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "One blow: a recorded one and a coded one layered.",
+      "measured": {
+        "seconds": 0.7,
+        "lufs": -16.2,
+        "dbtp": -1.4,
+        "head_ms": 0,
+        "tail_ms": 376,
+        "kb": 9
+      }
+    },
+    {
+      "file": "cues/clash-near-9.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/182112/",
+          "title": "Shield / sword hits",
+          "author": "PixelsphereStudios",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/345308/",
+          "title": "Sword sounds compilation",
+          "author": "SamsterBirdies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/449955/",
+          "title": "Wooden Thud (Mono)",
+          "author": "Breviceps",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/635051/",
+          "title": "Running Footsteps on Grass",
+          "author": "sillygrizzlies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/658736/",
+          "title": "Sword Clashes (Assorted)",
+          "author": "courter",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/763821/",
+          "title": "Crowd Commotion, Battle, Riot",
+          "author": "ShangusBurger (Shane Vincent)",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/764049/",
+          "title": "Crowd Yells Charge, Continues",
+          "author": "ShangusBurger (Shane Vincent)",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/815763/",
+          "title": "Sword hit (low metal)",
+          "author": "xkeril",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "scripts/audio/",
+          "title": "Made in code for this game",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "One blow: a recorded one and a coded one layered.",
+      "measured": {
+        "seconds": 0.7,
+        "lufs": -16.1,
+        "dbtp": -1.9,
+        "head_ms": 0,
+        "tail_ms": 271,
+        "kb": 9
+      }
+    },
+    {
+      "file": "listen/clash-a.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/182112/",
+          "title": "Shield / sword hits",
+          "author": "PixelsphereStudios",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/345308/",
+          "title": "Sword sounds compilation",
+          "author": "SamsterBirdies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/449955/",
+          "title": "Wooden Thud (Mono)",
+          "author": "Breviceps",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/635051/",
+          "title": "Running Footsteps on Grass",
+          "author": "sillygrizzlies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/658736/",
+          "title": "Sword Clashes (Assorted)",
+          "author": "courter",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/763821/",
+          "title": "Crowd Commotion, Battle, Riot",
+          "author": "ShangusBurger (Shane Vincent)",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/764049/",
+          "title": "Crowd Yells Charge, Continues",
+          "author": "ShangusBurger (Shane Vincent)",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/815763/",
+          "title": "Sword hit (low metal)",
+          "author": "xkeril",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Blows cut out one by one, lowered in pitch, choked and layered; the crowd lowered and doubled; laid out in space by scripts/audio/clash.py.",
+      "measured": {
+        "seconds": 8.5,
+        "lufs": -18.0,
+        "dbtp": -1.9,
+        "head_ms": 30,
+        "tail_ms": 145,
+        "kb": 167
+      }
+    },
+    {
+      "file": "listen/clash-b.mp3",
+      "sources": [
+        {
+          "source": "scripts/audio/",
+          "title": "Made in code for this game",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Calculated in scripts/audio/clash.py. No recording used.",
+      "measured": {
+        "seconds": 8.5,
+        "lufs": -18.0,
+        "dbtp": -4.6,
+        "head_ms": 43,
+        "tail_ms": 122,
+        "kb": 167
+      }
+    },
+    {
+      "file": "listen/clash-c.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/182112/",
+          "title": "Shield / sword hits",
+          "author": "PixelsphereStudios",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/345308/",
+          "title": "Sword sounds compilation",
+          "author": "SamsterBirdies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/449955/",
+          "title": "Wooden Thud (Mono)",
+          "author": "Breviceps",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/635051/",
+          "title": "Running Footsteps on Grass",
+          "author": "sillygrizzlies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/658736/",
+          "title": "Sword Clashes (Assorted)",
+          "author": "courter",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/763821/",
+          "title": "Crowd Commotion, Battle, Riot",
+          "author": "ShangusBurger (Shane Vincent)",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/764049/",
+          "title": "Crowd Yells Charge, Continues",
+          "author": "ShangusBurger (Shane Vincent)",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/815763/",
+          "title": "Sword hit (low metal)",
+          "author": "xkeril",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "scripts/audio/",
+          "title": "Made in code for this game",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "The sounds of versions A and B in one scene.",
+      "measured": {
+        "seconds": 8.5,
+        "lufs": -18.0,
+        "dbtp": -2.3,
+        "head_ms": 36,
+        "tail_ms": 95,
+        "kb": 167
+      }
+    },
+    {
+      "file": "listen/music-a.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e",
+          "title": "VSCO 2 Community Edition",
+          "author": "Versilian Studios (Sam Gossner) and Simon Dalzell",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "scripts/audio/",
+          "title": "Made in code for this game",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Original score written in scripts/audio/music.py; single notes from the libraries retuned, shaped, mixed and given an echo.",
+      "measured": {
+        "seconds": 30.5,
+        "lufs": -18.0,
+        "dbtp": -1.7,
+        "head_ms": 253,
+        "tail_ms": 522,
+        "kb": 597
+      }
+    },
+    {
+      "file": "listen/music-b.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e",
+          "title": "VSCO 2 Community Edition",
+          "author": "Versilian Studios (Sam Gossner) and Simon Dalzell",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "scripts/audio/",
+          "title": "Made in code for this game",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Original score written in scripts/audio/music.py; single notes from the libraries retuned, shaped, mixed and given an echo.",
+      "measured": {
+        "seconds": 29.5,
+        "lufs": -18.0,
+        "dbtp": -1.7,
+        "head_ms": 255,
+        "tail_ms": 391,
+        "kb": 578
+      }
+    },
+    {
+      "file": "listen/voice-charge-a.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/QwenLM/Qwen3-TTS",
+          "title": "Qwen3-TTS (tool)",
+          "author": "Alibaba Qwen team",
+          "license": "Apache-2.0"
+        },
+        {
+          "source": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
+          "title": "Qwen3-TTS 1.7B VoiceDesign (model)",
+          "author": "Alibaba Qwen team",
+          "license": "Apache-2.0"
+        },
+        {
+          "source": "scripts/audio/voices.py",
+          "title": "The voice: described in our own words, no recording of a person given to the tool",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "Apache-2.0 and CC0 1.0",
+      "changes": "Best of 5 takes; raised in pitch, squeezed and roughened, set about 14 m away out of doors.",
+      "measured": {
+        "seconds": 2.56,
+        "lufs": -16.0,
+        "dbtp": -7.9,
+        "head_ms": 12,
+        "tail_ms": 410,
+        "kb": 36
+      },
+      "recognizer_heard": "Cabaret, charge!"
+    },
+    {
+      "file": "listen/voice-charge-b.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/resemble-ai/chatterbox",
+          "title": "Chatterbox (tool)",
+          "author": "Resemble AI",
+          "license": "MIT"
+        },
+        {
+          "source": "https://huggingface.co/ResembleAI/chatterbox",
+          "title": "Chatterbox (model)",
+          "author": "Resemble AI",
+          "license": "MIT"
+        },
+        {
+          "source": "scripts/audio/voices.py",
+          "title": "The voice: a made-up one, first spoken by Qwen3-TTS (Apache-2.0)",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0 and MIT",
+      "changes": "Best of 5 takes; raised in pitch, squeezed and roughened, set about 14 m away out of doors.",
+      "measured": {
+        "seconds": 1.89,
+        "lufs": -15.9,
+        "dbtp": -5.4,
+        "head_ms": 8,
+        "tail_ms": 398,
+        "kb": 27
+      },
+      "recognizer_heard": "Cavalry charge!"
+    },
+    {
+      "file": "listen/voice-crowd-a.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/QwenLM/Qwen3-TTS",
+          "title": "Qwen3-TTS (tool)",
+          "author": "Alibaba Qwen team",
+          "license": "Apache-2.0"
+        },
+        {
+          "source": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
+          "title": "Qwen3-TTS 1.7B VoiceDesign (model)",
+          "author": "Alibaba Qwen team",
+          "license": "Apache-2.0"
+        },
+        {
+          "source": "scripts/audio/voices.py",
+          "title": "The voice: described in our own words, no recording of a person given to the tool",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "Apache-2.0 and CC0 1.0",
+      "changes": "7 takes copied to 60 men, each moved in pitch, speed, place and time.",
+      "measured": {
+        "seconds": 5.43,
+        "lufs": -16.0,
+        "dbtp": -7.1,
+        "head_ms": 64,
+        "tail_ms": 1343,
+        "kb": 86
+      },
+      "recognizer_heard": "Adarma!"
+    },
+    {
+      "file": "listen/voice-crowd-b.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/resemble-ai/chatterbox",
+          "title": "Chatterbox (tool)",
+          "author": "Resemble AI",
+          "license": "MIT"
+        },
+        {
+          "source": "https://huggingface.co/ResembleAI/chatterbox",
+          "title": "Chatterbox (model)",
+          "author": "Resemble AI",
+          "license": "MIT"
+        },
+        {
+          "source": "scripts/audio/voices.py",
+          "title": "The voice: a made-up one, first spoken by Qwen3-TTS (Apache-2.0)",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0 and MIT",
+      "changes": "6 takes copied to 60 men, each moved in pitch, speed, place and time.",
+      "measured": {
+        "seconds": 4.87,
+        "lufs": -16.0,
+        "dbtp": -6.2,
+        "head_ms": 57,
+        "tail_ms": 378,
+        "kb": 77
+      },
+      "recognizer_heard": "Adarma! Adama! Adama! Iui!"
+    },
+    {
+      "file": "listen/voice-cry-a.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/QwenLM/Qwen3-TTS",
+          "title": "Qwen3-TTS (tool)",
+          "author": "Alibaba Qwen team",
+          "license": "Apache-2.0"
+        },
+        {
+          "source": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
+          "title": "Qwen3-TTS 1.7B VoiceDesign (model)",
+          "author": "Alibaba Qwen team",
+          "license": "Apache-2.0"
+        },
+        {
+          "source": "scripts/audio/voices.py",
+          "title": "The voice: described in our own words, no recording of a person given to the tool",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "Apache-2.0 and CC0 1.0",
+      "changes": "Best of 5 takes; raised in pitch, squeezed and roughened, set about 14 m away out of doors.",
+      "measured": {
+        "seconds": 2.39,
+        "lufs": -15.9,
+        "dbtp": -8.3,
+        "head_ms": 9,
+        "tail_ms": 353,
+        "kb": 34
+      },
+      "recognizer_heard": "Adarma! Adarma!"
+    },
+    {
+      "file": "listen/voice-cry-b.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/resemble-ai/chatterbox",
+          "title": "Chatterbox (tool)",
+          "author": "Resemble AI",
+          "license": "MIT"
+        },
+        {
+          "source": "https://huggingface.co/ResembleAI/chatterbox",
+          "title": "Chatterbox (model)",
+          "author": "Resemble AI",
+          "license": "MIT"
+        },
+        {
+          "source": "scripts/audio/voices.py",
+          "title": "The voice: a made-up one, first spoken by Qwen3-TTS (Apache-2.0)",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0 and MIT",
+      "changes": "Best of 5 takes; raised in pitch, squeezed and roughened, set about 14 m away out of doors.",
+      "measured": {
+        "seconds": 1.84,
+        "lufs": -16.0,
+        "dbtp": -5.5,
+        "head_ms": 4,
+        "tail_ms": 307,
+        "kb": 26
+      },
+      "recognizer_heard": "Adarma! Adarma!"
+    },
+    {
+      "file": "listen/voice-flank-a.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/QwenLM/Qwen3-TTS",
+          "title": "Qwen3-TTS (tool)",
+          "author": "Alibaba Qwen team",
+          "license": "Apache-2.0"
+        },
+        {
+          "source": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
+          "title": "Qwen3-TTS 1.7B VoiceDesign (model)",
+          "author": "Alibaba Qwen team",
+          "license": "Apache-2.0"
+        },
+        {
+          "source": "scripts/audio/voices.py",
+          "title": "The voice: described in our own words, no recording of a person given to the tool",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "Apache-2.0 and CC0 1.0",
+      "changes": "Best of 5 takes; raised in pitch, squeezed and roughened, set about 14 m away out of doors.",
+      "measured": {
+        "seconds": 2.41,
+        "lufs": -16.0,
+        "dbtp": -6.2,
+        "head_ms": 13,
+        "tail_ms": 408,
+        "kb": 34
+      },
+      "recognizer_heard": "Our flank is failing!"
+    },
+    {
+      "file": "listen/voice-flank-b.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/resemble-ai/chatterbox",
+          "title": "Chatterbox (tool)",
+          "author": "Resemble AI",
+          "license": "MIT"
+        },
+        {
+          "source": "https://huggingface.co/ResembleAI/chatterbox",
+          "title": "Chatterbox (model)",
+          "author": "Resemble AI",
+          "license": "MIT"
+        },
+        {
+          "source": "scripts/audio/voices.py",
+          "title": "The voice: a made-up one, first spoken by Qwen3-TTS (Apache-2.0)",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0 and MIT",
+      "changes": "Best of 5 takes; raised in pitch, squeezed and roughened, set about 14 m away out of doors.",
+      "measured": {
+        "seconds": 1.66,
+        "lufs": -16.1,
+        "dbtp": -6.9,
+        "head_ms": 6,
+        "tail_ms": 340,
+        "kb": 24
+      },
+      "recognizer_heard": "Our flake is failing!"
+    },
+    {
+      "file": "listen/voice-hold-a.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/QwenLM/Qwen3-TTS",
+          "title": "Qwen3-TTS (tool)",
+          "author": "Alibaba Qwen team",
+          "license": "Apache-2.0"
+        },
+        {
+          "source": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
+          "title": "Qwen3-TTS 1.7B VoiceDesign (model)",
+          "author": "Alibaba Qwen team",
+          "license": "Apache-2.0"
+        },
+        {
+          "source": "scripts/audio/voices.py",
+          "title": "The voice: described in our own words, no recording of a person given to the tool",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "Apache-2.0 and CC0 1.0",
+      "changes": "Best of 5 takes; raised in pitch, squeezed and roughened, set about 14 m away out of doors.",
+      "measured": {
+        "seconds": 2.01,
+        "lufs": -16.0,
+        "dbtp": -8.8,
+        "head_ms": 13,
+        "tail_ms": 376,
+        "kb": 28
+      },
+      "recognizer_heard": "Hold the line!"
+    },
+    {
+      "file": "listen/voice-hold-b.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/resemble-ai/chatterbox",
+          "title": "Chatterbox (tool)",
+          "author": "Resemble AI",
+          "license": "MIT"
+        },
+        {
+          "source": "https://huggingface.co/ResembleAI/chatterbox",
+          "title": "Chatterbox (model)",
+          "author": "Resemble AI",
+          "license": "MIT"
+        },
+        {
+          "source": "scripts/audio/voices.py",
+          "title": "The voice: a made-up one, first spoken by Qwen3-TTS (Apache-2.0)",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0 and MIT",
+      "changes": "Best of 5 takes; raised in pitch, squeezed and roughened, set about 14 m away out of doors.",
+      "measured": {
+        "seconds": 1.37,
+        "lufs": -16.0,
+        "dbtp": -7.3,
+        "head_ms": 9,
+        "tail_ms": 355,
+        "kb": 20
+      },
+      "recognizer_heard": "Hold the line!"
+    },
+    {
+      "file": "listen/voice-pursue-a.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/QwenLM/Qwen3-TTS",
+          "title": "Qwen3-TTS (tool)",
+          "author": "Alibaba Qwen team",
+          "license": "Apache-2.0"
+        },
+        {
+          "source": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
+          "title": "Qwen3-TTS 1.7B VoiceDesign (model)",
+          "author": "Alibaba Qwen team",
+          "license": "Apache-2.0"
+        },
+        {
+          "source": "scripts/audio/voices.py",
+          "title": "The voice: described in our own words, no recording of a person given to the tool",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "Apache-2.0 and CC0 1.0",
+      "changes": "Best of 5 takes; raised in pitch, squeezed and roughened, set about 14 m away out of doors.",
+      "measured": {
+        "seconds": 2.99,
+        "lufs": -16.0,
+        "dbtp": -8.6,
+        "head_ms": 2,
+        "tail_ms": 444,
+        "kb": 42
+      },
+      "recognizer_heard": "They are breaking after them!"
+    },
+    {
+      "file": "listen/voice-pursue-b.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/resemble-ai/chatterbox",
+          "title": "Chatterbox (tool)",
+          "author": "Resemble AI",
+          "license": "MIT"
+        },
+        {
+          "source": "https://huggingface.co/ResembleAI/chatterbox",
+          "title": "Chatterbox (model)",
+          "author": "Resemble AI",
+          "license": "MIT"
+        },
+        {
+          "source": "scripts/audio/voices.py",
+          "title": "The voice: a made-up one, first spoken by Qwen3-TTS (Apache-2.0)",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0 and MIT",
+      "changes": "Best of 5 takes; raised in pitch, squeezed and roughened, set about 14 m away out of doors.",
+      "measured": {
+        "seconds": 2.48,
+        "lufs": -16.0,
+        "dbtp": -6.6,
+        "head_ms": 2,
+        "tail_ms": 363,
+        "kb": 35
+      },
+      "recognizer_heard": "They are breaking after them!"
+    }
+  ]
+}
