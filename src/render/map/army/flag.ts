@@ -6,7 +6,7 @@ import type { FactionCode } from '../../../shared/hexmap';
 
 /** Cloth size in metres, on a man of 1.8 m. */
 export const CLOTH: Record<FactionCode, { w: number; h: number; tail: number }> = {
-  valley: { w: 1.75, h: 1.75, tail: 0 }, cascadia: { w: 2.15, h: 1.7, tail: 0.24 }, southland: { w: 1.75, h: 1.75, tail: 0 }, basin: { w: 2.15, h: 1.7, tail: 0.24 },
+  valley: { w: 1.45, h: 1.45, tail: 0 }, cascadia: { w: 1.75, h: 1.4, tail: 0.24 }, southland: { w: 1.45, h: 1.45, tail: 0 }, basin: { w: 1.75, h: 1.4, tail: 0.24 },
 };
 
 /** The part of each shield that holds the device: x0, y0, x1, y1 as shares of the picture, and its height over its width. */
@@ -31,8 +31,26 @@ function device(code: FactionCode): HTMLCanvasElement {
     const r = data[i]!, gr = data[i + 1]!, b = data[i + 2]!, e = Math.hypot(r - f[0]!, gr - f[1]!, b - f[2]!);
     img.data[o] = r; img.data[o + 1] = gr; img.data[o + 2] = b; img.data[o + 3] = Math.max(0, Math.min(255, (e - 34) * 7));
   }
+  if (code === 'cascadia') keepLargest(img); // the oval shield also shows its rim and sword cuts
   g.putImageData(img, 0, 0);
   return c;
+}
+
+/** Clear everything but the largest shape in a picture. */
+function keepLargest(img: ImageData): void {
+  const { width: w, height: h, data: d } = img, id = new Int32Array(w * h), size = [0];
+  for (let s = 0; s < id.length; s++) {
+    if (id[s] || d[s * 4 + 3]! < 128) continue;
+    const me = size.length, todo = [s];
+    id[s] = me; size.push(0);
+    while (todo.length) {
+      const p = todo.pop()!, x = p % w;
+      size[me]!++;
+      for (const q of [x ? p - 1 : -1, x < w - 1 ? p + 1 : -1, p - w, p + w]) if (q >= 0 && q < id.length && !id[q] && d[q * 4 + 3]! >= 128) { id[q] = me; todo.push(q); }
+    }
+  }
+  const best = size.indexOf(Math.max(...size)), near = (p: number) => [p, p - 1, p + 1, p - w, p + w].some(q => id[q] === best);
+  for (let p = 0; p < id.length; p++) if (!near(p)) d[p * 4 + 3] = 0; // its soft edge stays
 }
 
 export function paintFlag(code: FactionCode, px: number): HTMLCanvasElement {

@@ -23,7 +23,7 @@ import { GROUP, type MapContext } from './layer';
 
 const FIGURE: Partial<Record<FactionCode, FigureId>> = { valley: 'heavy', cascadia: 'hc_torc' };
 /** The banner pole, metres on a man of 1.8 m. */
-const POLE = 4.7, POLE_R = 0.034;
+const POLE = 3.75, POLE_R = 0.032;
 const COLS = 14, ROWS = 6;
 /** Seconds to blend from one pace to the next. */
 const BLEND_S = 0.22;
@@ -58,8 +58,8 @@ class Patch {
     for (let i = 0; i <= this.n; i++) {
       const a = (2 * Math.PI * i) / this.n, ca = Math.cos(a), sa = Math.sin(a);
       for (const { r } of this.rows) {
-        // The light comes from the south-west, so a shadow reaches to the north-east.
-        const along = this.stretch * Math.max(0, (ca + sa) * 0.7071) * r, px = x + (ca * r + along * 0.7071) * s, pz = z + (sa * r + along * 0.7071) * s;
+        // The light comes from the west and a little north, like the light on the relief, so a shadow reaches east.
+        const along = this.stretch * Math.max(0, ca * 0.95 - sa * 0.3) * r, px = x + (ca * r + along * 0.95) * s, pz = z + (sa * r * (this.stretch ? 0.75 : 1) - along * 0.3) * s;
         this.pos[o++] = px;
         // On the ground, but never up over his legs nor far below his feet.
         this.pos[o++] = Math.min(y + 0.1 * s, Math.max(y - 0.5 * s, this.ctx.groundY(px, pz) + 0.02 * s));
@@ -143,7 +143,7 @@ export class ArmyFigure {
     const wood = [0.42, 0.29, 0.17] as const, gold = [0.95, 0.74, 0.3] as const, r = POLE_R;
     this.pole = solid(ctx, `army-${code}-pole`, [
       { y: 0, r: 0.012, c: gold }, { y: 0.14, r, c: gold }, { y: 0.15, r, c: wood }, { y: POLE - 0.16, r: r * 0.9, c: wood }, { y: POLE - 0.15, r: r * 1.5, c: gold }, { y: POLE - 0.08, r: r * 1.5, c: gold },
-      { y: POLE - 0.06, r: r * 0.8, c: gold }, { y: POLE + 0.02, r: r * 0.8, c: gold }, { y: POLE + 0.14, r: 0.085, c: gold }, { y: POLE + 0.5, r: 0.001, c: gold }], 8);
+      { y: POLE - 0.06, r: r * 0.8, c: gold }, { y: POLE + 0.02, r: r * 0.8, c: gold }, { y: POLE + 0.12, r: 0.075, c: gold }, { y: POLE + 0.42, r: 0.001, c: gold }], 8);
     this.pole.material = kit.solid; this.pole.parent = this.root; kit.lit(this.pole);
     const { w, h } = CLOTH[code], uv: number[] = [], idx: number[] = [], n = (COLS + 1) * (ROWS + 1), px = ctx.small ? 256 : 512, art = paintFlag(code, px);
     this.clothPos = new Float32Array(n * 3); this.clothNrm = new Float32Array(n * 3); this.clothIdx = idx;
@@ -163,7 +163,7 @@ export class ArmyFigure {
     mat.diffuseTexture = tex; mat.specularColor = Color3.Black(); mat.emissiveColor = new Color3(0.42, 0.42, 0.42); mat.backFaceCulling = false; mat.twoSidedLighting = true;
     this.cloth.material = mat; this.cloth.parent = this.root; kit.lit(this.cloth);
     this.boat = boat(ctx); this.boat.material = kit.solid; this.boat.parent = this.body; kit.lit(this.boat); this.boat.setEnabled(false);
-    this.shadow = new Patch(ctx, `army-${code}-shadow`, [{ r: 0, c: [0.03, 0.02, 0.01, 0.62] }, { r: 0.3, c: [0.03, 0.02, 0.01, 0.55] }, { r: 0.75, c: [0.03, 0.02, 0.01, 0] }], kit.flat, 1.1);
+    this.shadow = new Patch(ctx, `army-${code}-shadow`, [{ r: 0, c: [0.03, 0.02, 0.01, 0.66] }, { r: 0.42, c: [0.03, 0.02, 0.01, 0.56] }, { r: 0.72, c: [0.03, 0.02, 0.01, 0.2] }, { r: 1, c: [0.03, 0.02, 0.01, 0] }], kit.flat, 1.5);
     this.ring = new Patch(ctx, `army-${code}-ring`, [{ r: 0.72, c: [1, 0.85, 0.4, 0] }, { r: 0.86, c: [1, 0.88, 0.5, 0.95] }, { r: 0.95, c: [1, 0.88, 0.5, 0.95] }, { r: 1.12, c: [1, 0.8, 0.3, 0] }], kit.flat, 0);
     this.shadow.mesh.alphaIndex = 1; this.ring.mesh.alphaIndex = 2;
   }
@@ -251,7 +251,7 @@ export class Kit {
   readonly solid: StandardMaterial; readonly flat: StandardMaterial;
   private readonly lights: (HemisphericLight | DirectionalLight)[];
   constructor(ctx: MapContext) {
-    const hemi = new HemisphericLight('mapArmyHemi', new Vector3(0.1, 1, -0.45), ctx.scene), sun = new DirectionalLight('mapArmySun', new Vector3(0.55, -0.75, 0.5), ctx.scene);
+    const hemi = new HemisphericLight('mapArmyHemi', new Vector3(0.1, 1, -0.45), ctx.scene), sun = new DirectionalLight('mapArmySun', new Vector3(0.72, -0.62, 0.34), ctx.scene);
     hemi.intensity = 0.72; hemi.groundColor = new Color3(0.42, 0.36, 0.3); sun.intensity = 0.85;
     this.lights = [hemi, sun];
     this.solid = new StandardMaterial('mapArmySolid', ctx.scene); this.solid.specularColor = Color3.Black(); this.solid.backFaceCulling = false; this.solid.twoSidedLighting = true;

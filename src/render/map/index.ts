@@ -272,6 +272,7 @@ export async function startMapView(): Promise<void> {
     // One tile's picture a frame, then draw again while more wait.
     dirty = relief?.pump() ?? false;
     scene.render();
+    labels.armies = armies?.standing() ?? labels.armies;
     labels.update();
     armies?.overlay();
     // Shaders compile in the background; keep drawing until every mesh is ready.

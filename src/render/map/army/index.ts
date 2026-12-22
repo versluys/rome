@@ -43,7 +43,7 @@ export function startArmies(i: ArmiesInput): ArmyControl {
   for (const c of rivers.crossings) for (const [a, b] of c.steps) crossings.set(stepKey(a, b), { at: [c.xy[0] / 1000, c.xy[1] / 1000], ferry: c.kind === 'ferry' });
 
   // Where an army stands off the road: the dry ground nearest the hex's middle.
-  const spots = new Map<string, Pt>();
+  const spots = new Map<string, Pt>(regions.map(r => [r.hex, [r.xy[0] / 1000, r.xy[1] / 1000]])); // in a capital's hex, the capital
   const spot = (hex: string): Pt => {
     let p = spots.get(hex);
     if (p) return p;

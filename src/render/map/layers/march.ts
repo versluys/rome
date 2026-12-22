@@ -11,7 +11,7 @@ import { chainEdges, type Edge } from '../smooth';
 import { pointAt, type Route } from '../army/route';
 import { GROUP, type MapContext } from './layer';
 
-const FILL = [1, 0.95, 0.72, 0.17] as const;
+const FILL = [1, 0.95, 0.72, 0.2] as const;
 const EDGE: Row[] = [
   { at: -2.6, color: [1, 0.93, 0.62, 0] }, { at: -1, color: [1, 0.93, 0.62, 0.35] }, { at: -0.7, color: [1, 0.96, 0.76, 0.95] },
   { at: 0.7, color: [1, 0.96, 0.76, 0.95] }, { at: 1, color: [0.16, 0.1, 0.03, 0.6] }, { at: 1.8, color: [0.16, 0.1, 0.03, 0] },
@@ -27,6 +27,7 @@ const DASH_PTS = 5, DASH_INDICES = (DASH_PTS - 1) * (NOW.length - 1) * 6;
 export class MarchLayer {
   private fill: Mesh | null = null;
   private edge: Mesh | null = null;
+  private rim: [number, number][][] = [];
   private readonly way: Mesh[] = []; // on the ground, and faint through hills
   private readonly mats: Record<'fill' | 'line' | 'ghost', StandardMaterial>;
   private route: Route | null = null;
@@ -55,8 +56,8 @@ export class MarchLayer {
 
   /** Light up these hexes, or none. */
   setReach(ids: Iterable<string> | null): void {
-    this.fill?.dispose(); this.edge?.dispose(); this.fill = this.edge = null;
-    if (!ids) return;
+    this.fill?.dispose(); this.fill = null; this.rim = [];
+    if (!ids) { this.outline(); return; }
     const inside = new Set(ids), R = this.radiusM, y = this.ctx.groundY, n = this.ctx.small ? 5 : 9;
     const f: Ribbon = { positions: [], colors: [], indices: [] }, edges: Edge[] = [];
     for (const id of inside) {
@@ -74,8 +75,16 @@ export class MarchLayer {
       }
     }
     this.fill = this.mesh('mapReach', f, this.mats.fill, GROUP.ground, 3);
-    const e: Ribbon = { positions: [], colors: [], indices: [] };
-    for (const c of chainEdges(edges)) addRibbon(e, resample(c.line, 1), EDGE, () => 0.42, y, 0.3);
+    this.rim = chainEdges(edges).map(c => resample(c.line, 1));
+    this.outline();
+  }
+
+  /** The line around the reach, wider from afar like the dashes. */
+  private outline(): void {
+    this.edge?.dispose(); this.edge = null;
+    if (!this.rim.length) return;
+    const e: Ribbon = { positions: [], colors: [], indices: [] }, half = Math.max(0.3, this.half * 0.55);
+    for (const l of this.rim) addRibbon(e, l, EDGE, () => half, this.ctx.groundY, 0.25 + half * 0.2);
     this.edge = this.mesh('mapReachEdge', e, this.mats.line, GROUP.ground, 4);
   }
 
@@ -87,8 +96,8 @@ export class MarchLayer {
 
   /** Dashes keep their size on the screen: `dist` is the camera's distance. */
   setZoom(dist: number): void {
-    const half = Math.min(4.5, Math.max(0.3, dist * 0.0021)) * (this.ctx.small ? 1.35 : 1);
-    if (half > this.half * 1.25 || half < this.half * 0.8) { this.half = half; if (this.route) this.build(); }
+    const half = Math.min(4.5, Math.max(0.3, dist * 0.0026)) * (this.ctx.small ? 1.35 : 1);
+    if (half > this.half * 1.25 || half < this.half * 0.8) { this.half = half; if (this.route) this.build(); this.outline(); }
   }
 
   private build(): void {

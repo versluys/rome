@@ -13,7 +13,7 @@ import { buildRoute, facingAt, onFerry, pointAt, type Pt, type RoadNet, type Rou
 import { MarchWords, SEASON_WORDS } from './words';
 
 /** The man's height on the map, km, `NEAR_KM` at `NEAR_DIST` from the camera; he grows with the square root of the distance. */
-const NEAR_KM = 7.5, NEAR_DIST = 64, GROW = 0.52;
+const NEAR_KM = 11, NEAR_DIST = 64, GROW = 0.5;
 const MAN_M = 1.8;
 /** Pace on the map, metres a second of the figure: a brisk walk, up to a jog so a turn's march takes about `MARCH_S` seconds. */
 const WALK = 1.9, JOG = 3.6, MARCH_S = 11;
@@ -100,9 +100,9 @@ export class ArmyControl {
     for (const u of this.units) {
       const g = this.i.ctx.groundY(...u.pos), foot = this.i.camera.toScreen(u.pos[0], g, u.pos[1]);
       if (!foot) continue;
-      const k = this.scale(), top = this.i.camera.toScreen(u.pos[0], g + k * (u === this.sel ? 1.9 : 4.6), u.pos[1])!, man = (foot.y - top.y) / (u === this.sel ? 1.9 : 4.6);
+      const k = this.scale(), top = this.i.camera.toScreen(u.pos[0], g + k * (u === this.sel ? 1.9 : 3.8), u.pos[1])!, man = (foot.y - top.y) / (u === this.sel ? 1.9 : 3.8);
       const pad = touch ? 16 : 5, half = Math.max(touch ? 24 : 12, man * 0.55) + pad;
-      const right = u === this.sel ? half : Math.max(half, man * 2.1 + pad);
+      const right = u === this.sel ? half : Math.max(half, man * 1.8 + pad);
       if (px < foot.x - half || px > foot.x + right || py > foot.y + pad + 6 || py < top.y - pad) continue;
       const e = Math.hypot(px - foot.x, py - (foot.y + top.y) / 2);
       if (e < d) { d = e; best = u; }
@@ -277,9 +277,12 @@ export class ArmyControl {
       s.lines.push(spent ? 'No movement left. End the turn to rest him.' : `${tapWord} a hex to ${this.i.touch ? 'see the way, then tap it again to march' : 'march there'}.`);
       if (!spent) s.small = 'The pale area is as far as he gets this turn.';
     }
+    if (u.walk) s.left = this.leftNow(u);
+    this.shown = s;
     this.panel.show(s);
   }
   private lit = '';
+  private shown: PanelState | null = null;
 
   /** Move everything by `dt` seconds. Says what must be drawn: all of it, or only the banners, or nothing. */
   update(dt: number): 'move' | 'wave' | null {
@@ -299,7 +302,11 @@ export class ArmyControl {
       u.s = Math.min(end, u.s + u.speed * dt);
       u.pos = pointAt(u.route, u.s);
       u.facing = facingAt(u.route, Math.min(u.s, u.route.cum[u.route.cum.length - 1]! - 1), Math.max(1.2, k * 0.55));
-      if (u === this.sel) this.layer.walked(u.s);
+      if (u === this.sel) {
+        this.layer.walked(u.s);
+        const left = this.leftNow(u);
+        if (this.shown && this.shown.left !== left) { this.shown.left = left; this.panel.show(this.shown); }
+      }
       if (u.s >= end - 1e-6) { this.arrive(u); this.refresh(); }
     }
     if (this.follow?.walk) {
@@ -329,14 +336,23 @@ export class ArmyControl {
     this.layer.setZoom(c.dist);
   }
 
+  /** Hexes with an army in them, and how much room its man takes beside his feet, CSS px. Capital names there step aside for him. */
+  standing(): Map<string, number> {
+    const out = new Map<string, number>();
+    if (!this.visible) return out;
+    const px = (this.scale() * this.i.root.clientHeight) / (2 * this.i.camera.dist * Math.tan(this.i.camera.cam.fov / 2));
+    for (const u of this.units) if (!u.walk) out.set(u.army.at, Math.max(14, px * 0.75));
+    return out;
+  }
+
   /** Name tags and flags, after each redraw. */
   overlay(): void {
     const t = new Map<string, Tag>();
-    for (const u of this.units) t.set(u.army.code, { x: u.pos[0], y: this.i.ctx.groundY(...u.pos), z: u.pos[1], left: u.walk ? Math.max(0, u.army.left - this.spent(u)) : u.army.left, selected: u === this.sel });
+    for (const u of this.units) t.set(u.army.code, { x: u.pos[0], y: this.i.ctx.groundY(...u.pos), z: u.pos[1], left: this.leftNow(u), selected: u === this.sel });
     this.panel.update(this.i.camera, t, this.i.marches.map.rules.allowance, this.visible);
   }
-  /** Movement used so far on the march under way. */
-  private spent(u: Unit): number { const w = u.walk!; let k = 0; while (k < w.end && this.mark(u, w.plan, k + 1) <= u.s) k++; return w.plan.path.costs[k]!; }
+  /** Movement left, counting the hexes already crossed on the march under way. */
+  private leftNow(u: Unit): number { const w = u.walk; if (!w) return u.army.left; let k = 0; while (k < w.end && this.mark(u, w.plan, k + 1) <= u.s) k++; return Math.max(0, u.army.left - w.plan.path.costs[k]!); }
 
   /** For the QA scripts. */
   readonly qa = {
