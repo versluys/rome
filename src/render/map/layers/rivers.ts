@@ -8,7 +8,7 @@ import { Color3 } from '@babylonjs/core/Maths/math.color';
 import type { RiversFile } from '../../../shared/hexmap';
 import { addRibbon, type Ribbon, type Row } from '../ribbon';
 import { cutRiver, halfKm } from '../rivers';
-import { GROUP, type MapContext, type MapLayer } from './layer';
+import { GROUP, skipBuildings, type MapContext, type MapLayer } from './layer';
 
 const LIFT_KM = 0.14;
 /** How far a river's edges may climb its banks, km of drawn height. */
@@ -37,6 +37,7 @@ export class RiverLayer implements MapLayer {
     mat.diffuseColor = Color3.Black();
     mat.specularColor = Color3.Black();
     mat.backFaceCulling = false;
+    skipBuildings(mat);
     mat.zOffset = -3; // over the ground, under the roads
     this.show();
   }

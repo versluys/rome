@@ -8,7 +8,7 @@ import type { LinesMesh } from '@babylonjs/core/Meshes/linesMesh';
 import type { HexGridFile, HexRecord } from '../../../shared/hexmap';
 import type { Rect } from '../camera';
 import { hexAt, hexCenter, hexCorners } from '../hexmath';
-import { GROUP, regionShare, type MapContext, type MapLayer } from './layer';
+import { GROUP, regionShare, skipBuildings, type MapContext, type MapLayer } from './layer';
 
 const LAND_LINE = Color3.FromHexString('#3b3122');
 const SEA_LINE = Color3.FromHexString('#9db6c8');
@@ -103,6 +103,7 @@ export class HexLayer implements MapLayer {
     m.alpha = alpha;
     m.isPickable = false;
     m.renderingGroupId = GROUP.highlight;
+    skipBuildings(m.material);
     return m;
   }
 
@@ -122,6 +123,7 @@ export class HexLayer implements MapLayer {
     m.alpha = alpha;
     m.isPickable = false;
     m.renderingGroupId = GROUP.lines;
+    skipBuildings(m.material);
     this.meshes.push(m);
     return m;
   }
