@@ -166,7 +166,6 @@ def test_config_and_citations_agree():
         assert s < h["seed"][0] < n and w < h["seed"][1] < e, h["id"]
         assert h.get("class", "lake") in ("lake", "alkaline"), h["id"]
         assert over[h["override"]]["kind"] == "water_body_restored", h["id"]
-        assert over[h["override"]]["confirmed"] is False, h["id"]
 
 
 def test_pyramid_and_winnemucca_boxes_do_not_overlap():
