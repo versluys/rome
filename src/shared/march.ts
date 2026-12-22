@@ -4,7 +4,7 @@
 // A flat, open, watered hex costs 1. Slope, climb, forest, dryness and ground each add to that. A road
 // takes away most of what they add, and its surface matters by season. Big rivers block a step unless a
 // crossing opens it (Eric, Dec 21); small rivers, fords and ferries add to it.
-import type { CostPart, FactionCode, HexMovement, HexTerrain, MovementRules, RiverHexesFile, RoadsFile, RoadSurface, Season } from './hexmap';
+import type { CostPart, FactionCode, HexMovement, HexTerrain, MovementRules, RiverHexesFile, RoadsFile, RoadSurface, Season, SnowPass } from './hexmap';
 
 export const SEASONS: readonly Season[] = ['spring', 'summer', 'autumn', 'winter'];
 export const COST_PARTS: readonly CostPart[] = ['slope', 'climb', 'forest', 'dry', 'ground'];
@@ -33,6 +33,8 @@ export interface MarchInput {
   rivers: Pick<RiverHexesFile, 'blocked' | 'slow' | 'crossings'>;
   /** Steps with only water between them (`meta.straits` of the movement file). Closed, unless a road's ferry crosses. */
   straits?: readonly (readonly [string, string])[];
+  /** Passes that snow closes in winter. */
+  snow?: readonly SnowPass[];
   rules: MovementRules;
 }
 
@@ -43,6 +45,8 @@ export interface MarchMap {
   readonly blocked: ReadonlySet<string>;
   /** Added cost of a step, by key: rivers, fords and ferries. */
   readonly extra: ReadonlyMap<string, number>;
+  /** Hex to the pass it belongs to, for passes that close in winter. */
+  readonly snow: ReadonlyMap<string, string>;
 }
 
 /** Who marches, and when. */
@@ -81,13 +85,21 @@ export function marchMap(i: MarchInput): MarchMap {
   }
   const blocked = new Set(i.rivers.blocked.map(s => stepKey(s.a, s.b)));
   for (const [a, b] of i.straits ?? []) if (!road.has(stepKey(a, b))) blocked.add(stepKey(a, b));
-  return { rules: i.rules, parts, road, blocked, extra };
+  return { rules: i.rules, parts, road, blocked, extra, snow: new Map((i.snow ?? []).flatMap(p => p.hexes.map(h => [h, p.name] as const))) };
 }
 
-/** Cost of one step between neighbours. Infinity when an army cannot take it. */
+/** The pass that snow has closed around a hex this season, if any. */
+export const snowbound = (m: MarchMap, hex: string, season: Season): string | undefined => (season === 'winter' ? m.snow.get(hex) : undefined);
+
+/**
+ * Cost of one step between neighbours, from a to b. Infinity when an army cannot take it. In winter nobody
+ * marches onto a closed pass, but an army caught on one can march off it.
+ */
 export function stepCost(m: MarchMap, a: string, b: string, who: March): number {
   const pa = m.parts.get(a), pb = m.parts.get(b), key = stepKey(a, b);
   if (!pa || !pb || m.blocked.has(key)) return Infinity;
+  const snow = snowbound(m, b, who.season);
+  if (snow && snow !== m.snow.get(a)) return Infinity;
   const surface = m.road.get(key), traits = who.faction ? m.rules.traits[who.faction] : {};
   let sum = 1;
   for (const p of COST_PARTS) sum += (((pa[p] ?? 0) + (pb[p] ?? 0)) / 2) * (traits[p] ?? 1) * (surface ? m.rules.roadParts[p] : 1);

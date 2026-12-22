@@ -37,6 +37,29 @@ export async function loadSurveys(): Promise<SurveyFiles & { fields?: Battlefiel
   return { resources, battle, fields };
 }
 
+/** Every colored hex as one mesh that follows the ground: a middle, six points half way out and twelve round the edge. */
+export function hexFill(ctx: MapContext, name: string, mat: StandardMaterial, colors: ReadonlyMap<string, Rgba>, radiusM: number, lift: number): Mesh {
+  const pos: number[] = [], col: number[] = [], idx: number[] = [], R = radiusM / 1000;
+  for (const [id, c] of colors) {
+    const [q, r] = id.split(',').map(Number) as [number, number], [x, y] = hexCenter(q, r, radiusM), cx = x / 1000, cz = y / 1000, b = pos.length / 3;
+    const at = (px: number, pz: number) => { pos.push(px, ctx.groundY(px, pz) + lift, pz); col.push(...c); };
+    const out = hexCorners(cx, cz, R * 0.97);
+    at(cx, cz);
+    for (const [px, pz] of out) at((cx + px) / 2, (cz + pz) / 2);
+    out.forEach(([px, pz], i) => { const [nx, nz] = out[(i + 1) % 6]!; at(px, pz); at((px + nx) / 2, (pz + nz) / 2); });
+    for (let i = 0; i < 6; i++) { const n = (i + 1) % 6, a = b + 1 + i, d = b + 1 + n, e = b + 7 + 2 * i, f = e + 1, g = b + 7 + 2 * n; idx.push(b, a, d, a, e, f, a, f, d, d, f, g); }
+  }
+  const m = new Mesh(name, ctx.scene), vd = new VertexData();
+  vd.positions = pos; vd.colors = col; vd.indices = idx;
+  vd.applyToMesh(m);
+  m.hasVertexAlpha = true;
+  m.material = mat;
+  m.isPickable = false;
+  m.renderingGroupId = GROUP.hexFill;
+  m.freezeWorldMatrix();
+  return m;
+}
+
 export class SurveyLayer implements MapLayer {
   private readonly all: Survey[];
   private readonly mat: StandardMaterial;
@@ -80,7 +103,7 @@ export class SurveyLayer implements MapLayer {
     this.now = s ? id : 'none';
     this.menu.value = this.now;
     this.mesh?.dispose();
-    this.mesh = s?.fill.size ? this.fill(s.fill) : null;
+    this.mesh = s?.fill.size ? hexFill(this.ctx, 'mapSurvey', this.mat, s.fill, this.radiusM, 0.25) : null;
     this.mesh?.setEnabled(this.visible);
     this.legend.hidden = !s || !this.visible;
     if (s) this.legend.innerHTML = `<h2>${s.label}</h2>${s.legend.map(l => `<div><span class="sw" style="background:${l.color}"></span>${l.text}</div>`).join('')}<p>${s.note}</p>`;
@@ -96,29 +119,6 @@ export class SurveyLayer implements MapLayer {
     });
     for (const i of this.items) i.w = i.el.offsetWidth;
     this.onChange();
-  }
-
-  /** Every colored hex as one mesh that follows the ground: a middle, six points half way out and twelve round the edge. */
-  private fill(colors: ReadonlyMap<string, Rgba>): Mesh {
-    const pos: number[] = [], col: number[] = [], idx: number[] = [], R = this.radiusM / 1000;
-    for (const [id, c] of colors) {
-      const [q, r] = id.split(',').map(Number) as [number, number], [x, y] = hexCenter(q, r, this.radiusM), cx = x / 1000, cz = y / 1000, b = pos.length / 3;
-      const at = (px: number, pz: number) => { pos.push(px, this.ctx.groundY(px, pz) + 0.25, pz); col.push(...c); };
-      const out = hexCorners(cx, cz, R * 0.97);
-      at(cx, cz);
-      for (const [px, pz] of out) at((cx + px) / 2, (cz + pz) / 2);
-      out.forEach(([px, pz], i) => { const [nx, nz] = out[(i + 1) % 6]!; at(px, pz); at((px + nx) / 2, (pz + nz) / 2); });
-      for (let i = 0; i < 6; i++) { const n = (i + 1) % 6, a = b + 1 + i, d = b + 1 + n, e = b + 7 + 2 * i, f = e + 1, g = b + 7 + 2 * n; idx.push(b, a, d, a, e, f, a, f, d, d, f, g); }
-    }
-    const m = new Mesh('mapSurvey', this.ctx.scene), vd = new VertexData();
-    vd.positions = pos; vd.colors = col; vd.indices = idx;
-    vd.applyToMesh(m);
-    m.hasVertexAlpha = true;
-    m.material = this.mat;
-    m.isPickable = false;
-    m.renderingGroupId = GROUP.hexFill;
-    m.freezeWorldMatrix();
-    return m;
   }
 
   /** Move the marks with the camera. A name that would cover another is left out until there is room. */

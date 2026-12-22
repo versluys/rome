@@ -8,7 +8,7 @@
 //   flag.ts     the banner cloths
 // Drawing: layers/armies.ts (figures and banners, loaded late) and layers/march.ts (reach and path).
 import { INTERIM_RULES, marchHexes, marchMap, stepKey } from '../../../shared/march';
-import type { FactionCode, HexGridFile, HexTerrainFile, MovementFile } from '../../../shared/hexmap';
+import type { FactionCode, HexGridFile, HexTerrainFile, MovementFile, Season } from '../../../shared/hexmap';
 import type { MapCamera } from '../camera';
 import type { Network } from '../data';
 import { FACTION_COLORS, FACTION_NAMES } from '../layers/regions';
@@ -27,6 +27,7 @@ export interface ArmiesInput {
   isLand: (x: number, z: number) => boolean;
   lakeAt: (x: number, z: number) => string | undefined;
   mark: (hex: string | undefined) => void;
+  onSeason: (s: Season) => void;
 }
 
 /** Without the movement file, a hex that is mostly lake is still no place for an army. */
@@ -37,7 +38,7 @@ export function startArmies(i: ArmiesInput): ArmyControl {
   const terrain = new Map(i.terrain.hexes.map(t => [t.id, t])), net = new RoadNet(tracks, R);
   const wet = (id: string) => { const t = terrain.get(id)?.terrain ?? {}; return (t.lake ?? 0) / (Object.values(t).reduce((a, b) => a + b, 0) || 1) > LAKE_SHARE; };
   const playable = regions.flatMap(r => r.hexes).filter(h => i.movement || !wet(h));
-  const map = marchMap({ hexes: marchHexes(playable, terrain, i.movement ? new Map(i.movement.hexes.map(h => [h.id, h])) : undefined), roads, rivers, rules: i.movement?.rules ?? INTERIM_RULES, straits: i.movement?.meta.straits });
+  const map = marchMap({ hexes: marchHexes(playable, terrain, i.movement ? new Map(i.movement.hexes.map(h => [h.id, h])) : undefined), roads, rivers, rules: i.movement?.rules ?? INTERIM_RULES, straits: i.movement?.meta.straits, snow: i.movement?.snow });
 
   const crossings = new Map<string, { at: Pt; ferry: boolean }>();
   for (const c of rivers.crossings) for (const [a, b] of c.steps) crossings.set(stepKey(a, b), { at: [c.xy[0] / 1000, c.xy[1] / 1000], ferry: c.kind === 'ferry' });

@@ -16,7 +16,7 @@ from pathlib import Path
 import numpy as np
 import yaml
 
-from . import hexgrid, lakes, network, output, project, terrain
+from . import hexgrid, lakes, network, output, passable, project, terrain
 
 HERE = Path(__file__).resolve().parent
 PARTS = ("slope", "climb", "forest", "dry", "ground")
@@ -302,6 +302,26 @@ def ashore(harbors: list[dict], at: dict[str, int], army: set[int]) -> list[dict
     return harbors
 
 
+def snow_line(cfg: dict, lat: float) -> float:
+    """Height in feet above which winter closes a pass at this latitude."""
+    return cfg["line_ft"] - cfg["fall_ft_per_degree"] * (lat - cfg["at_lat"])
+
+
+def snow_passes(cfg: dict, passes: list[dict], gridh: list[dict], terr: list[dict], army: set[int]) -> list[dict]:
+    """The named passes that close in winter, and the hexes that close with them."""
+    out = []
+    for p in passes:
+        line = snow_line(cfg, p["at"][0])
+        if p.get("corridor") or p["ft"] < line:
+            continue
+        x, y = project.forward(p["at"][1], p["at"][0])
+        near = {i: float(np.hypot(*(np.array(project.forward(g["lon"], g["lat"])) - (x, y)))) for i, g in enumerate(gridh)
+                if i in army and p["name"] in terr[i].get("passes", [])}
+        hs = [i for i, d in near.items() if d <= cfg["reach_miles"] * project.METRES_PER_MILE and terr[i]["elevMax"] / network.FT >= line]
+        out.append({"name": p["name"], "ft": p["ft"], "lineFt": int(round(line, -1)), "hexes": sorted(gridh[i]["id"] for i in hs)})
+    return sorted(out, key=lambda p: -p["ft"])
+
+
 # ---- the file
 
 
@@ -335,7 +355,7 @@ def build(root: Path) -> str:
             "straitsRule": "steps between two hexes an army can enter with only water between them; close them like the blocked steps of the rivers file",
             "counts": {"land": len(parts), "harbors": len(harbors), **n}}
     enc = network.enc
-    return ('{"meta":' + enc(meta) + ',\n"rules":' + enc(cfg["rules"]) + ',\n"harbors":[\n' + ",\n".join(map(enc, harbors))
+    return ('{"meta":' + enc(meta) + ',\n"rules":' + enc(cfg["rules"]) + ',\n"snow":[\n' + ",\n".join(map(enc, snow_passes(cfg["snow"], passable.load_passes(), gridh, terr, set(parts)))) + '\n],\n"harbors":[\n' + ",\n".join(map(enc, harbors))
             + '\n],\n"hexes":[\n' + ",\n".join(map(enc, hexes)) + "\n]}\n")
 
 
@@ -358,8 +378,9 @@ def run(root: Path) -> int:
 
 
 class March:
-    def __init__(self, parts: dict[str, dict], roads: list[dict], rivers: dict, rules: dict):
+    def __init__(self, parts: dict[str, dict], roads: list[dict], rivers: dict, rules: dict, snow: list[dict] = ()):
         self.parts, self.rules, self.road, self.extra = parts, rules, {}, {}
+        self.snow = {h: p["name"] for p in snow for h in p["hexes"]}
         self.blocked = {step(s["a"], s["b"]) for s in rivers["blocked"]}
         for s in rivers["slow"]:
             self._add(step(s["a"], s["b"]), rules["slowRiver"])
@@ -382,7 +403,7 @@ class March:
         read = lambda f: json.loads((d / f"{f}-{network.MILES}mi.json").read_text(encoding="utf-8"))  # noqa: E731
         mv, rivers = read("movement"), read("rivers")
         rivers["blocked"] += [{"a": a, "b": b} for a, b in mv["meta"]["straits"]]
-        return cls({x["id"]: x["parts"] for x in mv["hexes"] if "parts" in x}, read("roads")["roads"] if roads else [], rivers, rules or mv["rules"])
+        return cls({x["id"]: x["parts"] for x in mv["hexes"] if "parts" in x}, read("roads")["roads"] if roads else [], rivers, rules or mv["rules"], mv["snow"])
 
     def _add(self, k, v):
         self.extra[k] = max(self.extra.get(k, 0), v)
@@ -390,6 +411,8 @@ class March:
     def step_cost(self, a: str, b: str, season: str, faction: str | None = None) -> float:
         k = step(a, b)
         if a not in self.parts or b not in self.parts or k in self.blocked:
+            return float("inf")
+        if season == "winter" and b in self.snow and self.snow[b] != self.snow.get(a):
             return float("inf")
         pa, pb, surface = self.parts[a], self.parts[b], self.road.get(k)
         trait = self.rules["traits"][faction] if faction else {}

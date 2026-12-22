@@ -18,6 +18,9 @@ const CSS = `
 #mapRoot .mlabels .pass::before{content:"";display:inline-block;width:6px;height:6px;margin:0 4px 1px 0;border-radius:50%;background:#ffcf5a;border:1px solid #2a1d0c;vertical-align:middle}
 #mapRoot .mlabels .pass.dot{color:transparent;text-shadow:none}
 #mapRoot .mlabels .pass.cor::before{border-radius:1px;background:#8fd0ff}
+#mapRoot .mlabels .pass.shut{color:#dff1ff}
+#mapRoot .mlabels .pass.shut::before{background:#fff;border-color:#4d86b8;box-shadow:0 0 0 2px #cfe8ff}
+#mapRoot .mlabels .pass.shut::after{content:", snow"}
 #mapRoot .mlabels .cap{font:700 14px/1 "Cinzel",Georgia,serif;color:#fffaf0;text-shadow:0 0 2px #000,0 0 4px #000,0 1px 6px rgba(0,0,0,.9)}
 #mapRoot .mlabels .cap::before{content:"";display:inline-block;width:10px;height:10px;margin:0 6px 1px 0;border-radius:2px;background:var(--fc);border:2px solid #1b1209;box-shadow:0 0 0 1px #f3e6c4;vertical-align:middle}
 #mapRoot .mlabels .cap.seat{font-size:17px;color:#ffe9b0}
@@ -171,6 +174,8 @@ export class LabelLayer implements MapLayer {
   setVisible(on: boolean): void { this.visible = on; this.refresh(); }
   /** Regional capitals (off for hex sizes that have no regions, or with the Regions button). */
   setCapitals(on: boolean): void { this.capitals = on; this.refresh(); }
+  /** Mark the passes that snow has closed. */
+  setSnow(closed: ReadonlySet<string>): void { for (const i of this.items) if (i.kind === 'pass') { i.el.classList.toggle('shut', closed.has(i.el.textContent!)); i.w = i.el.offsetWidth || i.w; } this.update(); }
   /** River names, and the crossings, which belong to the campaign's hex size. */
   setRivers(on: boolean, crossings: boolean): void { this.rivers = on; this.crossings = crossings; this.refresh(); }
   dispose(): void { this.root.remove(); }

@@ -2,7 +2,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { HEX_MILES, type HexGridFile, type HexTerrainFile, type MovementFile, type RegionsFile, type RiverHexesFile, type RoadsFile } from '../../src/shared/hexmap';
-import { findPath, INTERIM_RULES, marchHexes, marchMap, reach, stepCost, stepKey, turnStops, type MarchInput } from '../../src/shared/march';
+import { findPath, INTERIM_RULES, marchHexes, marchMap, reach, snowbound, stepCost, stepKey, turnStops, type MarchInput } from '../../src/shared/march';
 
 const row = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `${i},0`, parts: {} }));
 const base: MarchInput = { hexes: row(6), roads: [], rivers: { blocked: [], slow: [], crossings: [] }, rules: INTERIM_RULES };
@@ -21,6 +21,16 @@ it('flat open ground costs 1 a hex, a road less, a river more, a big river every
   expect(findPath(marchMap({ ...base, straits: [['2,0', '3,0']] }), '0,0', '5,0', summer)).toBeNull();
 });
 
+it('snow closes a pass in winter to those outside it, and lets out those caught on it', () => {
+  const m = marchMap({ ...base, snow: [{ name: 'Donner', ft: 7088, lineFt: 6992, hexes: ['2,0', '3,0'] }] }), winter = { season: 'winter' } as const;
+  expect(findPath(m, '0,0', '5,0', winter)).toBeNull();
+  expect(findPath(m, '0,0', '5,0', summer)).not.toBeNull();
+  expect(findPath(m, '2,0', '5,0', winter)).not.toBeNull();
+  expect(findPath(m, '2,0', '0,0', winter)).not.toBeNull();
+  expect(snowbound(m, '2,0', 'winter')).toBe('Donner');
+  expect(snowbound(m, '2,0', 'autumn')).toBeUndefined();
+});
+
 it('traits ease one part, reach stops at the budget, and turns split a long path', () => {
   const m = marchMap({ ...base, hexes: row(6).map(h => ({ ...h, parts: { forest: 1 } })) });
   expect(stepCost(m, '0,0', '1,0', { season: 'summer', faction: 'cascadia' })).toBeLessThan(stepCost(m, '0,0', '1,0', { season: 'summer', faction: 'valley' }));
@@ -37,7 +47,7 @@ it('on the real map every road can be marched, end to end', () => {
   const grid = read<HexGridFile>(`grid-${HEX_MILES}mi.json`), terrain = new Map(read<HexTerrainFile>(`terrain-${HEX_MILES}mi.json`).hexes.map(t => [t.id, t]));
   const mv = existsSync(`data/hex/${MOVE}`) ? read<MovementFile>(MOVE) : undefined, roads = read<RoadsFile>(`roads-${HEX_MILES}mi.json`).roads;
   const playable = grid.hexes.filter(h => Object.keys(h.states).length || h.regions).map(h => h.id);
-  const m = marchMap({ hexes: marchHexes(playable, terrain, mv && new Map(mv.hexes.map(h => [h.id, h]))), roads, rivers: read<RiverHexesFile>(`rivers-${HEX_MILES}mi.json`), rules: mv?.rules ?? INTERIM_RULES, straits: mv?.meta.straits });
+  const m = marchMap({ hexes: marchHexes(playable, terrain, mv && new Map(mv.hexes.map(h => [h.id, h]))), roads, rivers: read<RiverHexesFile>(`rivers-${HEX_MILES}mi.json`), rules: mv?.rules ?? INTERIM_RULES, straits: mv?.meta.straits, snow: mv?.snow });
   const broken = roads.flatMap(r => r.hexes.slice(1).map((h, i) => [r.id, r.hexes[i]!, h] as const)).filter(([, a, b]) => !Number.isFinite(stepCost(m, a, b, summer)));
   expect(broken).toEqual([]);
   expect(m.road.has(stepKey(roads[0]!.hexes[0]!, roads[0]!.hexes[1]!))).toBe(true);
@@ -45,6 +55,13 @@ it('on the real map every road can be marched, end to end', () => {
   const at = new Map(read<RegionsFile>(`regions-${HEX_MILES}mi.json`).regions.map(r => [r.id, r.hex]));
   const p = findPath(m, at.get('coronado')!, at.get('adriatica')!, summer)!, turns = turnStops(p, m.rules.allowance, m.rules.allowance).length;
   console.log(`march: Coronado to Adriatica ${p.hexes.length - 1} hexes, cost ${p.total.toFixed(1)}, ${turns} turns${mv ? '' : ' (interim rules)'}`);
+  if (mv?.snow) {
+    // Winter shuts Donner, and the way round is much longer. No capital is cut off.
+    const cost = (a: string, b: string, season: 'summer' | 'winter') => findPath(m, at.get(a)!, at.get(b)!, { season })!.total;
+    expect(cost('gabriel', 'lahontan', 'winter')).toBeGreaterThan(cost('gabriel', 'lahontan', 'summer') * 2);
+    const ways = (season: 'summer' | 'winter') => { const r = reach(m, at.get('gabriel')!, 1e9, { season }); return [...at.values()].filter(h => r.has(h)).length; };
+    expect(ways('winter')).toBe(ways('summer'));
+  }
   // Nobody walks to Vancouver Island.
   if (mv?.meta.straits) expect(findPath(m, at.get('adriatica')!, at.get('victoria')!, summer)).toBeNull();
   if (mv) { expect(turns).toBeGreaterThanOrEqual(5); expect(turns).toBeLessThanOrEqual(8); }

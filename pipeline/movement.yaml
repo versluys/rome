@@ -49,12 +49,24 @@ rules:
   riverDown: 0.15
   riverUp: 0.36
   board: {harbor: 1, shore: 3}
+  # An army caught on a closed pass when winter comes loses this share of its men, once, and may then
+  # march out (Eric, Dec 22; the amount is a first guess to tune in Phase 3).
+  snowLoss: 0.15
   # Eric, Dec 20. Multipliers on one part each, usable anywhere on the map.
   traits:
     valley: {river: 0.6}
     southland: {dry: 0.5, ground: 0.5}
     cascadia: {forest: 0.5}
     basin: {dry: 0.75, ground: 0.5}
+
+# Winter closes the high named passes (Eric, Dec 22). The snow line is 7,000 ft at Donner and falls about
+# 1,000 ft for every 175 miles north, because snow lies lower there. A pass whose summit (ft in passes.yaml)
+# stands above the line closes: its hexes within reach_miles of the summit that rise above the line.
+snow:
+  line_ft: 7000
+  at_lat: 39.3
+  fall_ft_per_degree: 390
+  reach_miles: 9
 
 # Supply and trade follow PRICE (ORBIS, freight from Diocletian's price edict): for Phase 3.
 supply: {sea: 1, riverDown: 5, riverUp: 10, land: 52}

@@ -1,6 +1,6 @@
 // The state of the armies on the map (#219): where each stands, what it has left this turn, where it is
 // going, and the turn and season. All costs and paths come from src/shared/march.ts. No drawing here.
-import { findPath, SEASONS, turnStops, type March, type MarchMap, type Path } from '../../../shared/march';
+import { findPath, SEASONS, snowbound, turnStops, type March, type MarchMap, type Path } from '../../../shared/march';
 import type { FactionCode, Season } from '../../../shared/hexmap';
 
 export interface Plan { path: Path; /** Index in the path where each turn ends. */ stops: number[] }
@@ -10,6 +10,10 @@ export interface Army {
   readonly name: string;
   at: string;
   left: number;
+  /** Share of its men still with the army, 1 at the start. */
+  strength?: number;
+  /** The pass where winter caught it this turn. */
+  caught?: string;
   /** The way still to go, starting at `at`. */
   plan: Plan | null;
 }
@@ -48,10 +52,13 @@ export class Marches {
     a.plan = { path, stops: turnStops(path, a.left, this.map.rules.allowance) };
   }
 
-  /** Next season: every army is rested, and picks its way again, because the season changes the costs. */
+  /** Next season: every army is rested, and picks its way again, because the season changes the costs.
+   * An army that winter finds on a closed pass loses men, once, and may then march out (Eric, Dec 22). */
   endTurn(): void {
     this.turn++;
     for (const a of this.armies) {
+      a.caught = snowbound(this.map, a.at, this.season);
+      if (a.caught) a.strength = (a.strength ?? 1) * (1 - (this.map.rules.snowLoss ?? 0));
       a.left = this.map.rules.allowance;
       const goal = a.plan?.path.hexes[a.plan.path.hexes.length - 1];
       if (goal) a.plan = this.planTo(a, goal);

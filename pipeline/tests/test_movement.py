@@ -156,8 +156,17 @@ def test_mojave_to_vegas_is_dry_and_slow_without_the_road(m, wild, at):
     assert cost(wild, at, "mojave", "vegas", faction="southland")[-1] < c[-1]
 
 
+def test_the_snow_line_closes_the_passes_eric_agreed(at):
+    mv = json.loads(movement.path_of(ROOT).read_text())
+    assert [p["name"] for p in mv["snow"]] == ["Tioga", "Sonora", "Carson", "Donner", "Lolo", "Lookout", "White Pass", "Stevens"]
+    assert all(p["ft"] >= p["lineFt"] and p["hexes"] for p in mv["snow"])
+    assert not {h for p in mv["snow"] for h in p["hexes"]} & set(at.values())  # no capital stands on one
+    cfg = movement.config()["snow"]
+    assert movement.snow_line(cfg, 39.3) == 7000 and movement.snow_line(cfg, 47.42) > 3015  # Snoqualmie stays open
+
+
 def test_winter_is_far_worse_over_donner(m, at):
-    assert cost(m, at, "gabriel", "lahontan", "winter")[-1] > 1.4 * cost(m, at, "gabriel", "lahontan")[-1]
+    assert cost(m, at, "gabriel", "lahontan", "winter")[-1] > 2 * cost(m, at, "gabriel", "lahontan")[-1]
 
 
 def test_the_inland_way_north_beats_the_coast(m, at):
@@ -179,7 +188,7 @@ const read = (f: string) => JSON.parse(readFileSync(`data/hex/${f}-10mi.json`, '
 const mv = read('movement'), rivers = read('rivers');
 rivers.blocked.push(...mv.meta.straits.map(([a, b]: string[]) => ({ a, b, river: '' })));
 const hexes = mv.hexes.filter((h: any) => h.parts);
-const maps = [read('roads').roads, []].map(roads => marchMap({ hexes, roads, rivers, rules: mv.rules }));
+const maps = [read('roads').roads, []].map(roads => marchMap({ hexes, roads, rivers, rules: mv.rules, snow: mv.snow }));
 const asked = JSON.parse(process.argv[process.argv.length - 1]!);
 console.log(JSON.stringify(asked.map(([road, a, b, season, faction]: any[]) => {
   const p = findPath(maps[road ? 0 : 1]!, a, b, { season, faction: faction ?? undefined })!;

@@ -2,7 +2,7 @@
 // src/shared), the drawing (layers/armies.ts, layers/march.ts) and the panel. The map page passes it
 // clicks, taps and hovers, and asks it every frame what has moved.
 import { reach, stepKey } from '../../../shared/march';
-import type { FactionCode, HexRecord } from '../../../shared/hexmap';
+import type { FactionCode, HexRecord, Season } from '../../../shared/hexmap';
 import type { MapCamera } from '../camera';
 import type { MapContext } from '../layers/layer';
 import { MarchLayer } from '../layers/march';
@@ -10,7 +10,7 @@ import type { ArmyFigure } from '../layers/armies';
 import { ArmyPanel, type PanelState, type Tag } from './panel';
 import { Marches, type Army, type Plan } from './march';
 import { buildRoute, facingAt, onFerry, pointAt, type Pt, type RoadNet, type Route } from './route';
-import { MarchWords, SEASON_WORDS } from './words';
+import { MarchWords, passName, SEASON_WORDS } from './words';
 
 /** The man's height on the map, km, `NEAR_KM` at `NEAR_DIST` from the camera; he grows with the square root of the distance. */
 const NEAR_KM = 13, NEAR_DIST = 64, GROW = 0.5;
@@ -44,6 +44,8 @@ export interface ControlInput {
   water: (hex: string) => { sea: boolean; lake?: string };
   /** Outline a hex as the goal. */
   mark: (hex: string | undefined) => void;
+  /** The season has changed. */
+  onSeason: (s: Season) => void;
 }
 
 export class ArmyControl {
@@ -207,6 +209,7 @@ export class ArmyControl {
     this.idle = 0;
     for (const u of this.units) if (u.walk) { u.s = this.mark(u, u.walk.plan, u.walk.end); this.arrive(u); }
     this.i.marches.endTurn();
+    this.i.onSeason(this.i.marches.season);
     this.look = null;
     for (const u of this.units) { u.route = null; u.s = 0; if (u.army.plan) this.start(u); }
     if (this.sel?.walk) this.follow = this.sel;
@@ -281,6 +284,12 @@ export class ArmyControl {
       s.lines.push(spent ? 'No movement left. End the turn to rest him.' : `${tapWord} a hex to ${this.i.touch ? 'see the way, then tap it again to march' : 'march there'}.`);
       if (!spent) s.small = 'The pale area is as far as he gets this turn.';
     }
+    if (a.caught && !this.look) s.lines.unshift(`Winter caught him on ${passName(a.caught)}. He lost ${Math.round(100 * (marches.map.rules.snowLoss ?? 0))}% of his men and can march out.`);
+    if (!u.walk && !s.blocked) {
+      const stand = plan && marches.thisTurn(a, plan) ? plan.path.hexes[marches.thisTurn(a, plan)]! : a.at, warn = who.season === 'winter' ? null : words.beforeWinter(stand, marches.seasonIn(1));
+      if (warn) s.lines.push(warn);
+    }
+    if ((a.strength ?? 1) < 0.995) s.name = `${a.name}, ${Math.round(100 * a.strength!)}% of its men`;
     if (u.walk) s.left = this.leftNow(u);
     this.shown = s;
     this.panel.show(s);
@@ -387,6 +396,6 @@ export class ArmyControl {
     /** Freeze everything, for a picture. */ hold: (on: boolean) => { this.held = on; this.changed = true; },
     march: () => this.go(), stop: () => this.halt(), endTurn: () => this.endTurn(),
     /** Jump ahead on the march under way, km. */ skip: (km: number) => { const u = this.sel; if (u?.walk) u.s = Math.min(this.mark(u, u.walk.plan, u.walk.end), u.s + km); },
-    state: () => ({ turn: this.i.marches.turn, season: this.i.marches.season, selected: this.sel?.army.code ?? null, look: this.look?.goal ?? null, following: !!this.follow, figures: this.units.map(u => u.fig?.hasMan ?? null), armies: this.units.map(u => ({ code: u.army.code, at: u.army.at, left: u.army.left, goal: this.planGoal(u) ?? null, walking: !!u.walk, ferry: !!u.route && onFerry(u.route, u.s), pos: u.pos, s: u.s })) }),
+    state: () => ({ turn: this.i.marches.turn, season: this.i.marches.season, selected: this.sel?.army.code ?? null, look: this.look?.goal ?? null, following: !!this.follow, figures: this.units.map(u => u.fig?.hasMan ?? null), armies: this.units.map(u => ({ code: u.army.code, at: u.army.at, left: u.army.left, strength: u.army.strength ?? 1, caught: u.army.caught, goal: this.planGoal(u) ?? null, walking: !!u.walk, ferry: !!u.route && onFerry(u.route, u.s), pos: u.pos, s: u.s })) }),
   };
 }

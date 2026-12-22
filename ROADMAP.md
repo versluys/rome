@@ -113,7 +113,7 @@ Desktop first, phone supported. The earlier "phone first" rule was an agent's in
 ### Open decisions: hex, turn and economy (Eric, Dec 5)
 
 - **The hex is primarily the unit of movement and partly drives economics.** Resource output is computed per hex.
-- **Turn length:** leaning one season per turn. Not decided. Eric is open to deciding by playtesting a prototype on the real map.
+- **Turn length:** one season, three months (Eric, Dec 22).
 - **Hex size: 10 miles (Eric, Dec 21),** picked after trying 10 on the map view (#179). It replaces his Dec 20 pick of 15. At 10 miles the five states hold 5,971 land hexes, 116 rows by 81 columns. The pipeline still builds 15, 20, 30 and 40 for comparison.
 - **Map tilt and zoom approved (Eric, Dec 21, #163).**
 - **Vancouver Island is playable up to the 49th parallel (Eric, Dec 21, #179):** the island and the Gulf Islands south of the horizontal Washington and British Columbia border join the five states as region VI.
@@ -135,6 +135,7 @@ Desktop first, phone supported. The earlier "phone first" rule was an agent's in
 
   Spiral 5 combines them into one cost per hex, and Eric judges it on the map against routes he knows. The data for each factor is gathered in the spiral where it fits: canopy with terrain, water with rivers.
 - **Factions feel the factors differently (Eric, Dec 20):** **Cascadia moves quickly through forest** (a smaller forest-density penalty). **Southland handles desert better** (smaller penalties for water scarcity and for scrub and alkali ground). **Basin and Plateau moves faster on open, dry plains** (its horses and the plateau). **The Valley moves more cheaply by river** (a smaller river-movement cost). These are multipliers on single factors, not new movement rules. **Traits work anywhere, not only at home (Eric, Dec 20):** Southland can push through the Great Basin and Cascadia through any forest. Phase 3 applies them per faction, and Phase 5 checks they do not unbalance the campaign.
+- **A turn is one season, three months, and crossing the map takes 6 to 8 of them on dirt roads (Eric, Dec 22).** High passes close in winter above a snow line of 7,000 ft at Donner that falls about 1,000 ft for every 175 miles north; an army caught on one loses men and may march out (#217).
 - **Movement allowance per turn** is a named constant that Campaign tunes, separate from hex size. A starting guess for seasonal turns at 30 miles is 5 to 8 hexes per turn, with terrain, rivers and roads setting the cost of each hex, so crossing the map takes about 5 to 8 turns. At 10-mile hexes (Eric, Dec 21) the same pace is 15 to 24 hexes per turn, so per-hex detail (rivers, roads, passes) carries more of the movement cost.
 - **Terrain shares, not one class.** A 30-mile hex can hold desert, mountain and valley at once. The hex record stores the share of each terrain class and yield is computed from the mix. This replaces the one-class-per-hex wording of M-4 on issue #8, which is superseded by the five-state scope.
 - **To settle it:** in Phase 2 or early Phase 3, build a prototype that runs seasonal turns at 30 miles, and Eric decides hex size and movement allowance by feel on desktop and phone.

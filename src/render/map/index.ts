@@ -17,7 +17,7 @@
 //   rivers.ts      river strips, widths and where their names go
 //   features.ts    approximate reference names for ranges and passes (not game data)
 //   triangulate.ts ear clipping for the lake shorelines
-//   layers/        one module per drawn layer (base, relief, lakes, borders, hexes, regions, rivers, barriers, roads, trees, survey, labels); later spirals add more
+//   layers/        one module per drawn layer (base, relief, lakes, borders, hexes, regions, rivers, barriers, roads, trees, survey, snow, labels); later spirals add more
 //   army/          the hero armies: the line they walk, turns, orders, panel (issue #219)
 //   ui.ts          size toggle, counts panel, hex info card
 import { Engine } from '@babylonjs/core/Engines/engine';
@@ -40,6 +40,7 @@ import { RegionLayer } from './layers/regions';
 import { ReliefLayer } from './layers/relief';
 import { RiverLayer } from './layers/rivers';
 import { RoadLayer } from './layers/roads';
+import { SnowLayer } from './layers/snow';
 import { loadSurveys, SurveyLayer } from './layers/survey';
 import { surveyRows } from './surveys';
 import { riverNames } from './rivers';
@@ -222,10 +223,12 @@ export async function startMapView(): Promise<void> {
     const g = camera.pickAt(px, py, hf);
     return { hex: g && hexes ? hexes.hexAtWorld(g.x, g.z) : undefined, lake: g ? lakes.lakeAt(g.x, g.z) : undefined };
   };
+  const snowPasses = movement?.snow ?? [], snow = new SnowLayer(ctx, snowPasses, networkGrid.meta.radiusM), shut = new Set(snowPasses.map(p => p.name));
   armies = startArmies({
     ctx, camera, root: ui.root, touch, small, grid: networkGrid, network, terrain: networkTerrain, movement,
     isLand: (x, z) => !hf.isSea(x, z) && !lakes.lakeAt(x, z), lakeAt: (x, z) => lakes.lakeAt(x, z)?.rec.name ?? (lakes.lakeAt(x, z) ? 'A lake' : undefined),
     mark: id => { hexes?.setHover(id ? hexes.get(id) : undefined); dirty = true; },
+    onSeason: s => { snow.setWinter(s === 'winter'); labels.setSnow(s === 'winter' ? shut : new Set()); dirty = true; },
   });
   const input = new MapInput(ui.canvas, camera, {
     panned: () => armies?.released(),

@@ -1,6 +1,6 @@
 // What the march panel says (#219): the cost of a way and what slows it, and why a goal cannot be
 // reached. Plain words, no drawing, unit tested.
-import { COST_PARTS, findPath, stepCost, stepKey, type March, type MarchMap, type Path } from '../../../shared/march';
+import { COST_PARTS, findPath, snowbound, stepCost, stepKey, type March, type MarchMap, type Path } from '../../../shared/march';
 import type { CostPart, HexTerrain, RegionsFile, RiverHexesFile, RoadsFile, Season } from '../../../shared/hexmap';
 import { PASS_LABELS } from '../features';
 
@@ -23,6 +23,8 @@ export const riverName = (river: string): string => (/^Lake /.test(river) ? rive
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const PART_WORDS: Record<CostPart, string> = { slope: 'hills', climb: 'hills', forest: 'forest', dry: 'dry country', ground: 'soft ground' };
 export const SEASON_WORDS: Record<Season, string> = { spring: 'Spring', summer: 'Summer', autumn: 'Autumn', winter: 'Winter' };
+/** "Donner Pass", "White Pass". */
+export const passName = (n: string): string => (/Pass$/.test(n) ? n : `${n} Pass`);
 const one = (n: number) => (Math.round(n * 10) / 10).toFixed(1);
 
 export class MarchWords {
@@ -78,8 +80,23 @@ export class MarchWords {
     };
   }
 
+  /** The closed pass an army would have crossed, when snow sends it well out of its way or stops it. */
+  private snowed(from: string, goal: string, who: March, total: number): string | null {
+    if (who.season !== 'winter' || !this.f.map.snow.size) return null;
+    const free = findPath({ ...this.f.map, snow: new Map() }, from, goal, who);
+    return free && total > free.total + 1.5 ? free.hexes.map(h => this.f.map.snow.get(h)).find(p => p && p !== this.f.map.snow.get(from)) ?? null : null;
+  }
+
+  /** A warning for an army that stands on, or will end this turn on, a pass that closes next season. */
+  beforeWinter(hex: string, next: Season): string | null {
+    const p = snowbound(this.f.map, hex, next);
+    return p ? `Snow closes ${passName(p)} next turn. An army caught there loses men.` : null;
+  }
+
   /** When the way goes well out of the straight line because of a big river, which river and where it crosses. */
   detour(p: Path, who: March): string | null {
+    const snow = this.snowed(p.hexes[0]!, p.hexes[p.hexes.length - 1]!, who, p.total);
+    if (snow) return `Snow closes ${passName(snow)} in winter, so he goes round.`;
     const direct = findPath(this.open, p.hexes[0]!, p.hexes[p.hexes.length - 1]!, who);
     if (!direct || p.total < direct.total * 1.3 + 1.5) return null;
     const wall = this.firstWall(direct);
@@ -116,6 +133,8 @@ export class MarchWords {
     if (ground.sea) return 'Open sea. Armies march on land; ships come in a later version.';
     if (!this.regionOf.has(goal)) return 'Off the edge of the map.';
     if (!this.f.map.parts.has(goal)) return 'No ground here an army can stand on.';
+    const pass = snowbound(this.f.map, goal, who.season) ?? this.snowed(from, goal, who, Infinity);
+    if (pass) return `Snow closes ${passName(pass)} in winter. It opens in spring.`;
     const direct = findPath(this.open, from, goal, who), wall = direct && this.firstWall(direct);
     if (wall) {
       const [x, z] = this.f.centre(wall.hex);

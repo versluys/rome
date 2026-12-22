@@ -505,11 +505,24 @@ export interface MovementRules {
   /** Cost of boarding or landing, at a harbor and on open shore. */
   board: { harbor: number; shore: number };
   traits: Record<FactionCode, MarchTraits>;
+  /** Share of its men an army loses when winter catches it on a closed pass (Eric, Dec 22). Paid once; it may then march out. */
+  snowLoss?: number;
+}
+
+/** A named pass that snow closes every winter (Eric, Dec 22): its summit stands above the snow line, which is lower in the north. */
+export interface SnowPass {
+  name: string;
+  /** Summit, and the snow line at its latitude, feet. */
+  ft: number;
+  lineFt: number;
+  /** The hexes no army can enter in winter. */
+  hexes: string[];
 }
 
 export interface MovementFile {
   meta: { format: 'rome-movement/1'; hexMiles: number; grid: string; projection: string; sources: string[]; /** Steps between land hexes with only water between them, as `[hex, hex]`. An army needs a ship, unless a road's ferry crosses there. */ straits?: [string, string][]; [extra: string]: unknown };
   rules: MovementRules;
+  snow?: SnowPass[];
   hexes: HexMovement[];
   harbors: Harbor[];
 }

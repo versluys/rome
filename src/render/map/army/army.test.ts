@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { INTERIM_RULES, findPath, marchHexes, marchMap, reach, stepKey, turnStops } from '../../../shared/march';
-import type { HexGridFile, HexTerrainFile, RegionsFile, RiverHexesFile, RoadsFile } from '../../../shared/hexmap';
+import type { HexGridFile, HexTerrainFile, MovementFile, RegionsFile, RiverHexesFile, RoadsFile } from '../../../shared/hexmap';
 import { Marches, type Army } from './march';
 import { buildRoute, facingAt, onFerry, pointAt, RoadNet, slice, type Pt, type Route } from './route';
 import { MarchWords } from './words';
@@ -112,5 +112,30 @@ describe('the panel in plain words', () => {
     for (const s of rivers.blocked) { const p = findPath(map, s.a, s.b, who), d = p && words.detour(p, who); if (d) said.add(d); }
     expect([...said].some(s => /is in the way, so he goes round by the (ford|ferry) near \w+\.$/.test(s))).toBe(true);
     for (const s of said) expect(s).not.toMatch(/undefined|\u2014/);
+  });
+});
+
+describe('winter', () => {
+  const mv = json<MovementFile>('movement-10mi.json'), donner = mv.snow!.find(p => p.name === 'Donner')!.hexes[0]!, from = capital('gabriel').hex;
+  const cold = marchMap({ hexes: marchHexes(regions.flatMap(r => r.hexes), terrain, new Map(mv.hexes.map(h => [h.id, h]))), roads: roads.roads, rivers, rules: mv.rules, straits: mv.meta.straits, snow: mv.snow });
+  const words = new MarchWords({ map: cold, terrain, regions, rivers, roads: roads.roads, centre: h => net.centre(h), toWorld: () => [0, 0] }), winter = { season: 'winter', faction: 'valley' } as const;
+  it('catches an army on a closed pass once, then lets it out', () => {
+    const g = new Marches(cold, [army(donner), army(from)]), [a, b] = g.armies as [Army, Army];
+    g.endTurn(); g.endTurn();
+    expect([g.season, a.caught, a.strength]).toEqual(['autumn', undefined, undefined]);
+    g.endTurn();
+    expect([g.season, a.caught, a.strength]).toEqual(['winter', 'Donner', 0.85]);
+    expect(b.strength).toBeUndefined();
+    expect(g.planTo(a, from)).not.toBeNull();
+    expect(g.planTo(b, donner)).toBeNull();
+    g.endTurn();
+    expect([a.caught, a.strength]).toEqual([undefined, 0.85]);
+  });
+  it('says so in plain words', () => {
+    expect(words.whyNot(donner, from, winter, { sea: false })).toBe('Snow closes Donner Pass in winter. It opens in spring.');
+    expect(words.detour(findPath(cold, from, capital('lahontan').hex, winter)!, winter)).toBe('Snow closes Donner Pass in winter, so he goes round.');
+    expect(words.detour(findPath(cold, from, capital('lahontan').hex, { ...winter, season: 'autumn' })!, { ...winter, season: 'autumn' })).toBeNull();
+    expect(words.beforeWinter(donner, 'winter')).toBe('Snow closes Donner Pass next turn. An army caught there loses men.');
+    expect(words.beforeWinter(donner, 'summer')).toBeNull();
   });
 });
