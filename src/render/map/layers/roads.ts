@@ -8,7 +8,7 @@ import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import type { RoadsFile } from '../../../shared/hexmap';
 import { addRibbon, resample, type Ribbon, type Row } from '../ribbon';
-import { GROUP, type MapContext, type MapLayer } from './layer';
+import { GROUP, skipBuildings, type MapContext, type MapLayer } from './layer';
 
 /** Half width of a road, km: a map symbol, far wider than a real road. */
 const HALF_KM = 0.95;
@@ -47,6 +47,7 @@ export class RoadLayer implements MapLayer {
     mat.specularColor = Color3.Black();
     mat.backFaceCulling = false;
     mat.zOffset = -4;
+    skipBuildings(mat);
     // Two widths: close in, and the whole map.
     for (const w of [1, FAR_WIDEN]) {
       const r: Ribbon = { positions: [], colors: [], indices: [] };

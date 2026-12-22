@@ -42,6 +42,8 @@ export interface ControlInput {
   colors: Record<FactionCode, string>;
   /** What a hex with no ground for an army is. */
   water: (hex: string) => { sea: boolean; lake?: string };
+  /** Where to draw an army that is at a point: beside a town instead of on it. */
+  beside: (x: number, z: number) => Pt;
   /** Outline a hex as the goal. */
   mark: (hex: string | undefined) => void;
   /** The season has changed. */
@@ -336,8 +338,11 @@ export class ArmyControl {
     return 'wave';
   }
 
+  /** Where he is drawn: beside a town he stands in, so his hex and his line stay as they are. */
+  private at(u: Unit): Pt { return this.i.beside(...u.pos); }
+
   private onScreen(u: Unit): boolean {
-    const c = this.i.camera, w = this.i.root.clientWidth, h = this.i.root.clientHeight, s = c.toScreen(u.pos[0], this.i.ctx.groundY(...u.pos), u.pos[1]);
+    const c = this.i.camera, w = this.i.root.clientWidth, h = this.i.root.clientHeight, [x, z] = this.at(u), s = c.toScreen(x, this.i.ctx.groundY(x, z), z);
     return !!s && s.x > -w * 0.15 && s.x < w * 1.1 && s.y > -10 && s.y < h * 1.5;
   }
 
@@ -347,22 +352,22 @@ export class ArmyControl {
     // Frames may be far apart when only the banner moves, so the wind gets the time that has really passed.
     const wind = Math.max(dt, Math.min(0.12, this.sinceWave));
     this.sinceWave = 0;
-    for (const u of this.units) u.fig?.update({ x: u.pos[0], y: this.i.ctx.groundY(...u.pos), z: u.pos[1], scale: k, facing: u.facing, speed: u.speed, ferry: !!u.route && !!u.walk && onFerry(u.route, u.s), px }, wind);
+    for (const u of this.units) { const [x, z] = this.at(u); u.fig?.update({ x, y: this.i.ctx.groundY(x, z), z, scale: k, facing: u.facing, speed: u.speed, ferry: !!u.route && !!u.walk && onFerry(u.route, u.s), px }, wind); }
     this.layer.setZoom(c.dist);
   }
 
-  /** Hexes with an army in them, and how much room its man takes beside his feet, CSS px. Capital names there step aside for him. */
-  standing(): Map<string, number> {
-    const out = new Map<string, number>();
+  /** Hexes with an army in them: how much room its man takes beside his feet and where they are, CSS px. Capital names there step aside for him. */
+  standing(): Map<string, { room: number; x: number }> {
+    const out = new Map<string, { room: number; x: number }>();
     if (!this.visible) return out;
     const px = (this.scale() * this.i.root.clientHeight) / (2 * this.i.camera.dist * Math.tan(this.i.camera.cam.fov / 2));
-    for (const u of this.units) if (!u.walk) out.set(u.army.at, Math.max(14, px * 0.75));
+    for (const u of this.units) if (!u.walk) out.set(u.army.at, { room: Math.max(14, px * 0.75), x: this.frame(u)?.foot.x ?? 0 });
     return out;
   }
 
   /** His feet and the top of his banner on the screen, and how many CSS px one metre of him takes. */
   private frame(u: Unit): { foot: { x: number; y: number }; top: { x: number; y: number }; m: number } | null {
-    const c = this.i.camera, g = this.i.ctx.groundY(...u.pos), foot = c.toScreen(u.pos[0], g, u.pos[1]), top = c.toScreen(u.pos[0], g + 3.6 * this.scale(), u.pos[1]);
+    const c = this.i.camera, [x, z] = this.at(u), g = this.i.ctx.groundY(x, z), foot = c.toScreen(x, g, z), top = c.toScreen(x, g + 3.6 * this.scale(), z);
     return foot && top && { foot, top, m: (foot.y - top.y) / 3.6 };
   }
 
@@ -383,7 +388,7 @@ export class ArmyControl {
   /** Name tags and flags, after each redraw. */
   overlay(): void {
     const t = new Map<string, Tag>();
-    for (const u of this.units) t.set(u.army.code, { x: u.pos[0], y: this.i.ctx.groundY(...u.pos), z: u.pos[1], left: this.leftNow(u), selected: u === this.sel });
+    for (const u of this.units) { const [x, z] = this.at(u); t.set(u.army.code, { x, y: this.i.ctx.groundY(x, z), z, left: this.leftNow(u), selected: u === this.sel }); }
     this.panel.update(this.i.camera, t, this.i.marches.map.rules.allowance, this.visible);
   }
   /** Movement left, counting the hexes already crossed on the march under way. */

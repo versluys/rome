@@ -8,7 +8,7 @@ import type { BattlefieldsFile, BattleTagsFile, ResourcesFile } from '../../../s
 import type { MapCamera } from '../camera';
 import { hexCenter, hexCorners } from '../hexmath';
 import { marks, ORE_COLOR, surveys, type Mark, type Rgba, type Survey, type SurveyFiles, type SurveyId } from '../surveys';
-import { GROUP, type MapContext, type MapLayer } from './layer';
+import { GROUP, skipBuildings, type MapContext, type MapLayer } from './layer';
 
 const CSS = `
 #mapRoot .msurvey{min-height:44px;padding:0 8px;font:600 14px system-ui,sans-serif;color:#f3e6c4;background:#2a2f27;border:1px solid var(--bronze,#8a6a3a);border-radius:6px}
@@ -56,6 +56,7 @@ export function hexFill(ctx: MapContext, name: string, mat: StandardMaterial, co
   m.material = mat;
   m.isPickable = false;
   m.renderingGroupId = GROUP.hexFill;
+  skipBuildings(m.material);
   m.freezeWorldMatrix();
   return m;
 }

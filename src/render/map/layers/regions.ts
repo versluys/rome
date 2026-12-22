@@ -9,7 +9,7 @@ import type { FactionCode, HexGridFile, RegionRecord, RegionsFile } from '../../
 import { hexAt, hexCenter, hexCorners } from '../hexmath';
 import { addRibbon, type Rgba, type Ribbon } from '../ribbon';
 import { chainEdges, onLand, soften, type Edge, type Pt } from '../smooth';
-import { GROUP, type MapContext, type MapLayer } from './layer';
+import { GROUP, skipBuildings, type MapContext, type MapLayer } from './layer';
 
 /** The settled names (Eric, Dec 21). The codes stay. */
 export const FACTION_NAMES: Record<FactionCode, string> = { valley: 'Aquilar', southland: 'Almadena', cascadia: 'Morivik', basin: 'Talassa' };
@@ -119,6 +119,7 @@ export class RegionLayer implements MapLayer {
     }
     this.mesh = flatMesh(ctx, 'mapRegions', out, -6);
     this.mesh.alphaIndex = 1;
+    skipBuildings(this.mesh.material);
     // The camera looks north, so a border's blade takes the color of the holder on its southern side.
     const sheets = chains.filter(c => c.left !== c.right).map(c => {
       const [a, b] = c.left < c.right ? [c.left, c.right] : [c.right, c.left];

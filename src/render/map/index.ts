@@ -17,7 +17,8 @@
 //   rivers.ts      river strips, widths and where their names go
 //   features.ts    approximate reference names for ranges and passes (not game data)
 //   triangulate.ts ear clipping for the lake shorelines
-//   layers/        one module per drawn layer (base, relief, lakes, borders, hexes, regions, rivers, barriers, roads, trees, survey, snow, labels); later spirals add more
+//   settlements/   the building kits, where each building stands, what the land allows
+//   layers/        one module per drawn layer (base, relief, lakes, borders, hexes, regions, rivers, barriers, roads, trees, settlements, survey, snow, labels); later spirals add more
 //   army/          the hero armies: the line they walk, turns, orders, panel (issue #219)
 //   ui.ts          size toggle, counts panel, hex info card
 import { Engine } from '@babylonjs/core/Engines/engine';
@@ -25,7 +26,7 @@ import { Scene } from '@babylonjs/core/scene';
 import { Color4 } from '@babylonjs/core/Maths/math.color';
 import { MapCamera, tiltFromUrl, type Rect } from './camera';
 import { startArmies, type ArmyControl } from './army';
-import { loadBoundaries, loadGrid, loadHeightfield, loadLakes, loadMovement, loadNetwork, loadTerrain, MAP_HEX_SIZES, NETWORK_SIZE, type HexSize, type Network } from './data';
+import { loadBoundaries, loadGrid, loadHeightfield, loadLakes, loadMovement, loadNetwork, loadSettlements, loadTerrain, MAP_HEX_SIZES, NETWORK_SIZE, type HexSize, type Network } from './data';
 import { HEIGHT_EXAGGERATION } from './heightfield';
 import { hexAt } from './hexmath';
 import { MapInput } from './input';
@@ -40,10 +41,13 @@ import { RegionLayer } from './layers/regions';
 import { ReliefLayer } from './layers/relief';
 import { RiverLayer } from './layers/rivers';
 import { RoadLayer } from './layers/roads';
+import { SettlementLayer } from './layers/settlements';
 import { SnowLayer } from './layers/snow';
 import { loadSurveys, SurveyLayer } from './layers/survey';
 import { surveyRows } from './surveys';
 import { riverNames } from './rivers';
+import { clearKm, settle } from './settlements/layout';
+import { harborsOf, landSite, placesOf } from './settlements/places';
 import { TreeLayer } from './layers/trees';
 import { GroundSource } from './ground';
 import type { MapContext } from './layers/layer';
@@ -56,8 +60,8 @@ const GROUND_BOX = { west: -129.5, east: -108.5, south: 30.8, north: 50.6 };
 /** Opening size: the campaign's. `?hex=15` opens another; the toggle keeps the rest for comparison. */
 const DEFAULT_SIZE: HexSize = MAP_HEX_SIZES.find(s => s === HEX_MILES) ?? 10;
 
-/** Whether a spot must stay clear of trees: within about 1.3 km of a road or a river that shows, or 4 km of a capital. */
-function openGround(n: Network): (x: number, z: number) => boolean {
+/** Whether a spot must stay clear of trees: within about 1.3 km of a road or a river that shows, 4 km of a capital, or the room a settlement takes (x, z, radius, km). */
+function openGround(n: Network, rooms: readonly (readonly [number, number, number])[]): (x: number, z: number) => boolean {
   const C = 1.3, cells = new Set<string>(), mark = (x: number, z: number) => { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) cells.add(`${Math.floor(x / C) + a},${Math.floor(z / C) + b}`); };
   const lines = [...n.roads.tracks.map(t => t.points), ...n.rivers.rivers.filter(r => r.cfs >= 400).map(r => r.points.slice(r.flow.find(f => f[1] >= 400)![0]))];
   for (const line of lines) line.forEach(([x, y], i) => {
@@ -65,7 +69,9 @@ function openGround(n: Network): (x: number, z: number) => boolean {
     for (let s = 1; s <= k; s++) mark((px + ((x - px) * s) / k) / 1000, (py + ((y - py) * s) / k) / 1000);
   });
   for (const r of n.regions.regions) for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) mark(r.xy[0] / 1000 + a * C, r.xy[1] / 1000 + b * C);
-  return (x, z) => cells.has(`${Math.floor(x / C)},${Math.floor(z / C)}`);
+  const S = 16, near = new Map<string, (readonly [number, number, number])[]>();
+  for (const r of rooms) for (let a = Math.floor((r[0] - r[2]) / S); a <= Math.floor((r[0] + r[2]) / S); a++) for (let b = Math.floor((r[1] - r[2]) / S); b <= Math.floor((r[1] + r[2]) / S); b++) { const k = `${a},${b}`; near.set(k, [...(near.get(k) ?? []), r]); }
+  return (x, z) => cells.has(`${Math.floor(x / C)},${Math.floor(z / C)}`) || (near.get(`${Math.floor(x / S)},${Math.floor(z / S)}`)?.some(r => Math.hypot(x - r[0], z - r[1]) < r[2]) ?? false);
 }
 
 export async function startMapView(): Promise<void> {
@@ -75,7 +81,7 @@ export async function startMapView(): Promise<void> {
 
   let engine: Engine;
   try {
-    engine = new Engine(ui.canvas, true, { stencil: false, antialias: true, preserveDrawingBuffer: true }, true);
+    engine = new Engine(ui.canvas, true, { stencil: true, antialias: true, preserveDrawingBuffer: true }, true);
   } catch (e) { ui.setLoading('WebGL is not available on this device.'); throw e; }
   engine.setHardwareScalingLevel(1 / Math.min(window.devicePixelRatio || 1, small ? 2 : 1.75));
   const scene = new Scene(engine);
@@ -87,8 +93,8 @@ export async function startMapView(): Promise<void> {
   const startSize = MAP_HEX_SIZES.find(s => String(s) === params.get('hex')) ?? DEFAULT_SIZE;
   const exagParam = Number(params.get('exag'));
   const exaggeration = params.get('exag') && Number.isFinite(exagParam) ? Math.min(40, Math.max(0, exagParam)) : HEIGHT_EXAGGERATION;
-  const [first, bounds, hf, lakesFile, network, networkGrid, ground, movement, networkTerrain, surveyFiles] = await Promise.all([
-    loadGrid(startSize), loadBoundaries(), loadHeightfield(exaggeration), loadLakes(), loadNetwork(), loadGrid(NETWORK_SIZE), GroundSource.load(), loadMovement(), loadTerrain(NETWORK_SIZE), loadSurveys(),
+  const [first, bounds, hf, lakesFile, network, networkGrid, ground, movement, networkTerrain, surveyFiles, settlementsFile] = await Promise.all([
+    loadGrid(startSize), loadBoundaries(), loadHeightfield(exaggeration), loadLakes(), loadNetwork(), loadGrid(NETWORK_SIZE), GroundSource.load(), loadMovement(), loadTerrain(NETWORK_SIZE), loadSurveys(), loadSettlements(),
   ]);
 
   // Lakes carve the ground to their water level, so this runs before anything reads heights.
@@ -119,12 +125,14 @@ export async function startMapView(): Promise<void> {
     const h = ui.canvas.clientHeight, focal = h / (2 * Math.tan(camera.cam.fov / 2)), seen = camera.footprint();
     relief?.setView(camera.cam.position, focal, 1 / engine.getHardwareScalingLevel(), seen);
     trees?.setView(camera.cam.position, seen);
+    towns?.setView(camera.cam.position, camera.dist, (focal / camera.dist) * (small ? 1.35 : 1), seen);
   };
   let relief: ReliefLayer | null = null;
   let roads: RoadLayer | null = null;
   let rivers: RiverLayer | null = null;
   let barriers: BarrierLayer | null = null;
   let trees: TreeLayer | null = null;
+  let towns: SettlementLayer | null = null;
   camera.onChange = () => { dirty = true; fadeHexes(); };
 
   // The flat base sits below the lowest ground (Death Valley), so it only shows past the relief's edge.
@@ -142,9 +150,16 @@ export async function startMapView(): Promise<void> {
   rivers = new RiverLayer(ctx, network.rivers, network.riverHexes.meta.bigCfs, (x, z) => hf.isSea(x, z) || !!lakes.lakeAt(x, z));
   barriers = new BarrierLayer(ctx, network.riverHexes.blocked, networkGrid.meta.radiusM / 1000);
   roads = new RoadLayer(ctx, network.roads);
-  trees = new TreeLayer(ctx, ground, hf.west, hf.north, openGround(network));
+  const site = landSite(ctx.groundY, (x, z) => ground.isWater(x, z) || hf.isSea(x, z), network.roads, network.rivers);
+  const places = settlementsFile ? placesOf(settlementsFile, network.regions).map(p => settle(p, site)) : [];
+  towns = new SettlementLayer(ctx, places, site, settlementsFile && movement ? harborsOf(movement.harbors, network.regions, settlementsFile.towns) : []);
+  trees = new TreeLayer(ctx, ground, hf.west, hf.north, openGround(network, [...places.map(p => [p.x, p.z, clearKm(p)] as const), ...towns.ports.map(p => [p.at.x, p.at.z, p.h.quality === 'poor' ? 2 : 3.2] as const)]));
   trees.onReady = () => { dirty = true; };
   const labels = new LabelLayer(ctx, ui.root, camera, network.peaks.peaks, network.regions.regions, network.regions.candidates, { names: riverNames(network.rivers.rivers, 260), crossings: network.riverHexes.crossings });
+  const quays = towns.ports.map(p => [p.at.x + p.at.dx, p.at.z + p.at.dz] as const);
+  const capitalPlaces = new Map(places.filter(p => p.id.startsWith('capital:')).map(p => [p.id.slice(8), p]));
+  labels.addTowns((settlementsFile?.towns ?? []).flatMap(t => { const p = places.find(q => q.id === `town:${t.id}`); return p ? [{ name: t.name, x: p.x, z: p.z, edge: () => (size === NETWORK_SIZE ? towns?.radius(p) ?? 0 : 0) }] : []; }));
+  labels.edge = id => { const p = capitalPlaces.get(id); return p && size === NETWORK_SIZE ? towns?.radius(p) ?? 0 : 0; };
   surveyFiles.movement = movement;
   const survey = new SurveyLayer(ctx, ui.root, camera, surveyFiles, networkGrid.meta.radiusM), cardRows = surveyRows(surveyFiles);
   survey.onChange = () => { dirty = true; };
@@ -158,6 +173,8 @@ export async function startMapView(): Promise<void> {
     barriers?.setVisible(on && barriersOn);
     rivers?.setVisible(riversOn); labels.setRivers(riversOn, on);
     armies?.setVisible(on);
+    towns?.setVisible(on);
+    fadeHexes();
     dirty = true;
   };
   ui.onRegions = on => { regionsOn = on; showNetwork(); };
@@ -227,6 +244,7 @@ export async function startMapView(): Promise<void> {
   armies = startArmies({
     ctx, camera, root: ui.root, touch, small, grid: networkGrid, network, terrain: networkTerrain, movement,
     isLand: (x, z) => !hf.isSea(x, z) && !lakes.lakeAt(x, z), lakeAt: (x, z) => lakes.lakeAt(x, z)?.rec.name ?? (lakes.lakeAt(x, z) ? 'A lake' : undefined),
+    beside: (x, z) => towns?.beside(x, z) ?? [x, z],
     mark: id => { hexes?.setHover(id ? hexes.get(id) : undefined); dirty = true; },
     onSeason: s => { snow.setWinter(s === 'winter'); labels.setSnow(s === 'winter' ? shut : new Set()); dirty = true; },
   });
@@ -280,9 +298,11 @@ export async function startMapView(): Promise<void> {
     if (!dirty) { if (moved === 'wave') scene.render(); return; } // only the banners stir
     armies?.pose(moved === 'move' ? 0 : dt);
     // One tile's picture a frame, then draw again while more wait.
-    dirty = relief?.pump() ?? false;
+    if (towns?.more) fadeHexes();
+    dirty = (relief?.pump() ?? false) || (towns?.more ?? false);
     scene.render();
     if (armies) { labels.armies = armies.standing(); labels.keepClear = armies.boxes(); }
+    labels.quays = towns && towns.view >= 0 && size === NETWORK_SIZE ? quays : [];
     labels.update();
     survey.update();
     armies?.overlay();
@@ -291,7 +311,7 @@ export async function startMapView(): Promise<void> {
   });
 
   // For QA scripts: the camera and current state, read-only by convention.
-  (window as unknown as { __map: unknown }).__map = { camera, armies: armies.qa, survey: (id: Parameters<SurveyLayer['show']>[0]) => survey.show(id), exaggeration, toWorld, get size() { return size; }, get pinned() { return pinned; }, get pinnedLake() { return pinnedLake?.rec.id; }, lakeTriangles: lakes.triangles, /** Ground in the window within 300 km that lacks its close-up picture, by picking a grid of screen points. */
+  (window as unknown as { __map: unknown }).__map = { camera, towns, places, armies: armies.qa, survey: (id: Parameters<SurveyLayer['show']>[0]) => survey.show(id), exaggeration, toWorld, get size() { return size; }, get pinned() { return pinned; }, get pinnedLake() { return pinnedLake?.rec.id; }, lakeTriangles: lakes.triangles, /** Ground in the window within 300 km that lacks its close-up picture, by picking a grid of screen points. */
     unsharp: () => {
       const out = { n: 0, bad: 0, near: Infinity }, w = ui.canvas.clientWidth, h = ui.canvas.clientHeight, e = camera.cam.position;
       for (let j = 0; j <= 16; j++) for (let i = 0; i <= 16; i++) {
@@ -301,5 +321,5 @@ export async function startMapView(): Promise<void> {
         if (!relief?.sharpAt(g.x, g.z)) { out.bad++; out.near = Math.min(out.near, Math.round(d)); }
       }
       return out;
-    }, get detail() { return { ...relief?.detail, trees: trees?.count }; }, lakes, groundY: ctx.groundY, lakeLevels: () => lakeShapes.map(s => [s.rec.id, s.levelM]), ready: true };
+    }, get detail() { return { ...relief?.detail, trees: trees?.count, buildings: towns?.count }; }, lakes, groundY: ctx.groundY, lakeLevels: () => lakeShapes.map(s => [s.rec.id, s.levelM]), ready: true };
 }

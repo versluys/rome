@@ -1,7 +1,7 @@
 // Loads the map's data: the three committed hex grids (data/hex/, written by the pipeline) and the
 // boundary files the pipeline used. Everything is fetched as a static asset, so none of it is in the
 // battle's bundle and a grid is only downloaded when its size is picked.
-import { HEX_MILES, type HeightmapMeta, type HexGridFile, type HexTerrainFile, type LakesFile, type MovementFile, type PeaksFile, RiverHexesFile, RiversFile, type RegionsFile, type RoadsFile } from '../../shared/hexmap';
+import { HEX_MILES, type HeightmapMeta, type HexGridFile, type HexTerrainFile, type LakesFile, type MovementFile, type PeaksFile, RiverHexesFile, RiversFile, type RegionsFile, type RoadsFile, type SettlementsFile } from '../../shared/hexmap';
 import { decodeGreyPng } from './png16';
 import { Heightfield } from './heightfield';
 import type { Topology } from './topo';
@@ -105,6 +105,15 @@ export async function loadMovement(): Promise<MovementFile | undefined> {
   if (!url) return undefined;
   const f = await getJson<MovementFile>(url);
   if (f.meta?.format !== 'rome-movement/1') throw new Error(`map: movement-10mi.json has format ${String(f.meta?.format)}`);
+  return f;
+}
+
+/** Capitals' sizes, towns and villages (issue #232), or undefined while the build has no such file; the map then draws no buildings. */
+export async function loadSettlements(): Promise<SettlementsFile | undefined> {
+  const url = Object.values(import.meta.glob<string>('../../../data/hex/settlements-10mi.json', { query: '?url', import: 'default', eager: true }))[0];
+  if (!url) return undefined;
+  const f = await getJson<SettlementsFile>(url);
+  if (f.meta?.format !== 'rome-settlements/1') throw new Error(`map: settlements-10mi.json has format ${String(f.meta?.format)}`);
   return f;
 }
 
