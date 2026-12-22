@@ -11,6 +11,10 @@
 #   status: selected  he circled it, so it has a region
 #   status: candidate recommended by the pipeline to fill an oversized region; it has no region
 #                     until Eric selects it
+#   seat              the faction's own capital (Eric, Dec 21: Gabriel, Payette and Adriatica; Coronado is
+#                     the San Diego he settled on Dec 10)
+#   renames           the name changes to `to` once the capital has everything in `when` (Eric, Dec 21).
+#                     A campaign surprise for Phase 3: the map must not give it away
 #   faction           inferred from where the circle sits; the totals are Cascadia 11,
 #                     Basin 15 (his 11 circles plus 4 added), Valley 14 and Southland 14 (Eric, Dec 21).
 #   near              what is really there, from general knowledge, for finding it on a modern map
@@ -18,7 +22,7 @@
 capitals:
   # Cascadia
   - {id: victoria, name: Victoria, named: eric, status: selected, faction: cascadia, at: [48.494, -123.714], near: "Vancouver Island, west of Victoria"}
-  - {id: kitsap, name: Kitsap, named: eric, status: selected, faction: cascadia, at: [47.584, -122.801], near: Kitsap Peninsula}
+  - {id: adriatica, seat: true, name: Adriatica, named: eric, status: selected, faction: cascadia, at: [47.584, -122.801], near: Kitsap Peninsula}
   - {id: rainier, name: Rainier, named: eric, status: selected, faction: cascadia, at: [47.708, -121.964], near: "Duvall, east of Seattle"}
   - {id: willapa, name: Willapa, named: suggested, status: selected, faction: cascadia, at: [46.825, -123.865], near: between Willapa Bay and Grays Harbor}
   - {id: multnomah, name: Multnomah, named: suggested, status: selected, faction: cascadia, at: [45.710, -122.896], near: "Sauvie Island, below Portland"}
@@ -36,7 +40,7 @@ capitals:
   - {id: ochoco, name: Ochoco, named: suggested, status: selected, faction: basin, at: [43.528, -120.249], near: "Hampton, in Oregon's high desert"}
   - {id: lamore, name: Lamore, named: eric, status: selected, faction: basin, at: [42.652, -119.233], near: west of Steens Mountain}
   - {id: lassen, name: Lassen, named: eric, status: selected, faction: basin, at: [41.497, -121.220], near: Modoc Plateau}
-  - {id: payette, name: Payette, named: suggested, status: selected, faction: basin, at: [43.898, -116.908], near: "New Plymouth, 40 miles north-west of Boise"}
+  - {id: payette, seat: true, name: Payette, named: suggested, status: selected, faction: basin, at: [43.898, -116.908], near: "New Plymouth, 40 miles north-west of Boise"}
   - {id: tonopah, name: Tonopah, named: eric, status: selected, faction: basin, at: [41.876, -116.655], near: northern Nevada near Owyhee}
   - {id: lahontan, name: Lahontan, named: suggested, status: selected, faction: basin, at: [39.536, -118.911], near: Fallon}
   - {id: groom, name: Groom, named: eric, status: selected, faction: basin, at: [38.888, -115.794], near: central Nevada south-west of Ely}
@@ -47,7 +51,7 @@ capitals:
   - {id: yuba, name: Yuba, named: suggested, status: selected, faction: valley, at: [39.339, -121.409], near: between Oroville and Marysville}
   - {id: solano, name: Solano, named: eric, status: selected, faction: valley, at: [38.148, -122.280], near: "Vallejo and Napa"}
   - {id: moraga, name: Moraga, named: eric, status: selected, faction: valley, at: [37.734, -122.468], near: San Francisco}
-  - {id: gabriel, name: Gabriel, named: eric, status: selected, faction: valley, at: [38.229, -121.207], near: "Galt, 27 miles south-east of Sacramento"}
+  - {id: gabriel, seat: true, name: Gabriel, named: eric, status: selected, faction: valley, at: [38.229, -121.207], near: "Galt, 27 miles south-east of Sacramento"}
   - {id: mariposa, name: Mariposa, named: suggested, status: selected, faction: valley, at: [37.518, -120.231], near: foothills between Merced and Mariposa}
   - {id: merced, name: Merced, named: suggested, status: selected, faction: valley, at: [37.282, -120.998], near: Gustine}
   - {id: carmel, name: Carmel, named: eric, status: selected, faction: valley, at: [36.639, -121.768], near: Monterey and Salinas}
@@ -66,7 +70,7 @@ capitals:
   - {id: avalon, name: Avalon, named: eric, status: selected, faction: southland, at: [33.371, -118.398], near: Santa Catalina Island}
   - {id: angeles, name: Angeles, named: eric, status: selected, faction: southland, at: [33.776, -118.044], near: Long Beach and Seal Beach}
   - {id: bernardino, name: Bernardino, named: suggested, status: selected, faction: southland, at: [34.004, -117.241], near: San Bernardino and Riverside}
-  - {id: coronado, name: Coronado, named: eric, status: selected, faction: southland, at: [32.698, -117.105], near: San Diego}
+  - {id: coronado, seat: true, name: Coronado, named: eric, status: selected, faction: southland, at: [32.698, -117.105], near: San Diego}
   - {id: vegas, name: Vegas, named: suggested, status: selected, faction: southland, at: [36.469, -115.252], near: north of Las Vegas}
   - {id: eagle, name: Eagle, named: eric, status: selected, faction: southland, at: [34.307, -115.056], near: eastern Mojave Desert}
   - {id: indio, name: Indio, named: eric, status: selected, faction: southland, at: [33.669, -116.232], near: Indio}
@@ -74,7 +78,7 @@ capitals:
   # Basin and Plateau's oversized regions at places the plan already needs.
   - {id: clearwater, name: Clearwater, named: suggested, status: selected, faction: basin, at: [46.416, -117.017], near: "Lewiston, the head of navigation and Basin's only river port"}
   - {id: ponderay, name: Ponderay, named: suggested, status: selected, faction: basin, at: [48.280, -116.550], near: "Sandpoint, where the Lake Pend Oreille fleet is built"}
-  - {id: portneuf, name: Portneuf, named: suggested, status: selected, faction: basin, at: [42.871, -112.445], near: "Pocatello, the eastern Snake River Plain"}
+  - {id: portneuf, name: Portneuf, renames: {to: Bonksinko, when: [garrison, wall]}, named: suggested, status: selected, faction: basin, at: [42.871, -112.445], near: "Pocatello, the eastern Snake River Plain"}
   - {id: ruby, name: Ruby, named: suggested, status: selected, faction: basin, at: [40.832, -115.763], near: "Elko, below the Ruby Mountains"}
 
 # Roads Eric's notes name (Notion, "The six borders between factions"), built first and made to go
@@ -82,3 +86,14 @@ capitals:
 # Mojave road come out of the least-cost search on their own.
 routes:
   - {from: coso, to: tejon, via: Tehachapi}
+  - {from: moraga, to: solano, via: Carquinez Strait}
+
+# Names for water crossings the road search finds (network.py, FERRY_*). A crossing within 10 km of
+# one of these takes its name. Eric, Dec 21: an army may cross at Carquinez for a slight movement
+# penalty. The size of the penalty is set with the other movement costs in spiral 5.
+ferries:
+  - {name: Carquinez Strait, at: [38.055, -122.225]}
+  - {name: The Narrows, at: [47.265, -122.554]}
+# Narrow water that is never crossed: `km` around the point stays closed.
+no_ferry:
+  - {name: Golden Gate, at: [37.815, -122.480], km: 6}

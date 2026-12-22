@@ -58,7 +58,7 @@ def test_capitals_file():
     by = {f: sum(c["faction"] == f for c in sel) for f in ("cascadia", "basin", "valley", "southland")}
     assert by == {"cascadia": 11, "basin": 15, "valley": 14, "southland": 14}
     names = {c["name"] for c in sel if c["named"] == "eric"}
-    assert names == {"Victoria", "Kitsap", "Rainier", "Lamore", "Lassen", "Tonopah", "Groom", "Shasta", "Solano", "Moraga", "Gabriel",
+    assert names == {"Victoria", "Adriatica", "Rainier", "Lamore", "Lassen", "Tonopah", "Groom", "Shasta", "Solano", "Moraga", "Gabriel",
                      "Carmel", "Joaquin", "Robles", "Tejon", "Mammoth", "Inyo", "Mojave", "Avalon", "Angeles", "Coronado", "Eagle", "Indio"}
     assert len({c["name"] for c in caps}) == len(caps)
 
@@ -75,8 +75,10 @@ def test_committed_files_pass_their_checks():
 def test_regions_and_peaks_rebuild_byte_identical():
     d = json.loads((HEX / "regions-10mi.json").read_text())
     h = network.Height(HEX)
+    lake = network.lake_mask(HEX, h)
+    h.sea |= network.water_share(HEX, h, lake) >= network.WET_SHARE
     sel, cand, *_ = network.build_regions(network.read_lines(HEX / "grid-10mi.json"), network.read_lines(HEX / "terrain-10mi.json"),
-                                          network.load_capitals(), h, network.lake_mask(HEX, h))
+                                          network.load_capitals(), h, lake)
     assert network.enc(sel) == network.enc(d["regions"]) and network.enc(cand) == network.enc(d["candidates"])
     pk = network.build_peaks(h)
     assert network.dumps(pk["meta"], peaks=pk["peaks"]) == (HEX / "peaks.json").read_text()
@@ -92,10 +94,31 @@ def test_named_roads_use_their_passes():
 @needs
 def test_roads_stay_out_of_the_water():
     h = network.Height(HEX)
-    lake = network.lake_mask(HEX, h)
-    pts = [p for t in json.loads((HEX / "roads-10mi.json").read_text())["tracks"] for p in t["points"]]
-    wet = sum(bool(h.sea[h.rc(*p)] or lake[h.rc(*p)]) for p in pts)
-    assert wet <= 0.01 * len(pts)  # smoothing may graze a shore
+    share = network.water_share(HEX, h, network.lake_mask(HEX, h))
+    pts = [p for t in json.loads((HEX / "roads-10mi.json").read_text())["tracks"] if not t.get("ferry") for p in t["points"]]
+    wet = sum(bool(share[h.rc(*p)] > 0.5) for p in pts)
+    assert wet <= 0.01 * len(pts)  # small river mouths, and smoothing may graze a shore
+
+
+@needs
+def test_ferries_and_seats():
+    d = json.loads((HEX / "roads-10mi.json").read_text())
+    ferries = [f for r in d["roads"] for f in r.get("ferries", [])]
+    assert any(f.get("name") == "Carquinez Strait" for f in ferries)
+    assert all(f["km"] < 4.5 for f in ferries)
+    assert all(f["hex"] in r["hexes"] for r in d["roads"] for f in r.get("ferries", []))
+    assert any(t.get("ferry") for t in d["tracks"])
+    regs = json.loads((HEX / "regions-10mi.json").read_text())["regions"]
+    assert [r["renames"] for r in regs if r.get("renames")] == [{"to": "Bonksinko", "when": ["garrison", "wall"]}]
+    assert not any(abs(f["at"][0] - 37.815) < 0.05 and abs(f["at"][1] + 122.48) < 0.05 for f in ferries)  # no Golden Gate ferry
+    seats = {r["faction"]: r["name"] for r in json.loads((HEX / "regions-10mi.json").read_text())["regions"] if r.get("seat")}
+    assert seats == {"valley": "Gabriel", "basin": "Payette", "cascadia": "Adriatica", "southland": "Coronado"}
+
+
+def test_ferry_runs_need_width():
+    wet = np.zeros((1, 12), bool)
+    wet[0, 2] = wet[0, 6:9] = True
+    assert network.ferry_runs([(0, c) for c in range(12)], wet, 500.0) == [(5, 9)]
 
 
 @needs

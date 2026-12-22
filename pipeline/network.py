@@ -37,6 +37,13 @@ GRADE_LINEAR, GRADE_SQUARE = 12.0, 1 / 0.08**2  # road cost of climbing: 1 + 12 
 RIPPLE = 0.5  # a road on dead-flat ground still wanders: seeded cost noise of 0 to 50%
 RIPPLE_M = 7000.0
 ROAD_REUSE = 0.45  # following an existing road costs this fraction, so tracks merge
+# Water: closed, except that a road may cross where it is narrow, at a steep price, so roads keep off
+# the beach and cross only where going round is far worse. A crossing this wide or wider is a ferry.
+WET_SHARE = 0.2  # a road cell is water when this share of it is, on the 125 m ground tiles
+NARROW_M = 1300.0  # open water no farther than this from land can be crossed
+FERRY_COST = 28.0
+FERRY_MIN_M = 900.0
+SHORE_COST = 1.6  # cells touching water
 DETOUR = 1.3  # no new road when the network already joins two capitals within this factor
 
 
@@ -76,6 +83,12 @@ def load_routes(path: Path = HERE / "capitals.yaml") -> list[dict]:
     return yaml.safe_load(path.read_text(encoding="utf-8")).get("routes") or []
 
 
+def load_ferries(path: Path = HERE / "capitals.yaml") -> tuple[list[dict], list[dict]]:
+    """Named crossings, and narrow water that stays closed."""
+    y = yaml.safe_load(path.read_text(encoding="utf-8"))
+    return y.get("ferries") or [], y.get("no_ferry") or []
+
+
 class Height:
     """The committed heightmap: metres (0 where sea), a sea mask, and pixel maths."""
 
@@ -95,6 +108,26 @@ class Height:
 
     def xy(self, r, c):
         return self.x0 + (c + 0.5) * self.cell, self.y1 - (r + 0.5) * self.cell
+
+
+def water_share(hexdir: Path, h: Height, lake: np.ndarray) -> np.ndarray:
+    """Share of each heightmap pixel that is water, from the fine ground tiles where they exist
+    (issue #189), else from the heightmap's sea and the lake outlines."""
+    from PIL import Image
+
+    out = (h.sea | lake).astype(np.float32)
+    ix = hexdir / "ground" / "index.json"
+    if not ix.exists():
+        return out
+    m = json.loads(ix.read_text(encoding="utf-8"))
+    wet = [i for i, n in enumerate(m["cover"]) if n in ("sea", "shoal", "shallow", "lake", "salt")]
+    f = int(h.cell // m["cellM"])
+    n = m["tilePx"] // f
+    for c, r in m["tiles"]:
+        a = np.round(np.asarray(Image.open(hexdir / "ground" / f"{c}-{r}-c.webp").convert("L")) / m["codeStep"])
+        part = out[r * n:(r + 1) * n, c * n:(c + 1) * n]
+        part[:] = np.isin(a, wet).reshape(n, f, n, f).mean(axis=(1, 3))[:part.shape[0], :part.shape[1]]
+    return out
 
 
 def lake_mask(hexdir: Path, h: Height) -> np.ndarray:
@@ -143,7 +176,7 @@ def build_regions(grid_hexes, terr, caps, height, lake):
         k = hexgrid.from_plane(x, -y, sp)
         lon, lat = project.inverse(x, y)
         out = {"id": c["id"], "name": c["name"], "named": c["named"], "faction": c["faction"],
-               "near": c["near"], "at": [round(lat, 4), round(lon, 4)], "xy": [int(x), int(y)],
+               "near": c["near"], **({"seat": True} if c.get("seat") else {}), **({"renames": c["renames"]} if c.get("renames") else {}), "at": [round(lat, 4), round(lon, 4)], "xy": [int(x), int(y)],
                "hex": f"{k[0]},{k[1]}"}
         (sel if c["status"] == "selected" else cand).append(out)
         if c["status"] == "selected":
@@ -335,7 +368,25 @@ def smooth(line, height, tol_m=60.0) -> list[list[int]]:
     return [[int(round(x)), int(round(y))] for x, y in LineString(p).simplify(tol_m).coords]
 
 
-def build_roads(regions, rec, height, lake, log=print, routes=()):
+def ferry_runs(path, wet, cell) -> list[tuple[int, int]]:
+    """Stretches of a cell path over water at least FERRY_MIN_M long, as (last dry index before, first
+    dry index after)."""
+    out, i = [], 0
+    while i < len(path):
+        if not wet[path[i]]:
+            i += 1
+            continue
+        j = i
+        while j + 1 < len(path) and wet[path[j + 1]]:
+            j += 1
+        a, b = max(0, i - 1), min(len(path) - 1, j + 1)
+        if np.hypot(path[a][0] - path[b][0], path[a][1] - path[b][1]) * cell >= FERRY_MIN_M + cell:
+            out.append((a, b))
+        i = j + 1
+    return out
+
+
+def build_roads(regions, rec, height, water, log=print, routes=(), names=(), never=()):
     sp = MILES * project.METRES_PER_MILE
     from . import terrain
 
@@ -345,8 +396,17 @@ def build_roads(regions, rec, height, lake, log=print, routes=()):
              for k, t in rec.items() if not t["impassable"]}
     uk, inv = np.unique(key, return_inverse=True)
     mult = np.array([openk.get(int(k), 0.0) for k in uk])[inv].reshape(key.shape)
-    closed = height.sea | lake | (mult == 0)
-    router = Router(height, closed, mult * (1 + RIPPLE * ripple(closed.shape, height.cell)))
+    from scipy.ndimage import binary_dilation, distance_transform_edt
+
+    wet = water >= WET_SHARE
+    closed = (mult == 0) | (wet & (distance_transform_edt(wet) * height.cell > NARROW_M))
+    for n in never:
+        (r, c), k = height.rc(*project.forward(n["at"][1], n["at"][0])), int(n["km"] * 1000 / height.cell)
+        rr, cc = np.ogrid[-k:k + 1, -k:k + 1]
+        box = (slice(r - k, r + k + 1), slice(c - k, c + k + 1))
+        closed[box] |= wet[box] & (rr * rr + cc * cc <= k * k)
+    price = np.where(wet, FERRY_COST, np.where(binary_dilation(wet, np.ones((3, 3), bool)), SHORE_COST, 1.0))
+    router = Router(height, closed, mult * price * (1 + RIPPLE * ripple(closed.shape, height.cell)))
     cell = {c["id"]: height.rc(*c["xy"]) for c in regions}
     direct = {}
     for c in regions:
@@ -358,9 +418,9 @@ def build_roads(regions, rec, height, lake, log=print, routes=()):
     log(f"roads: {len(direct)} neighbouring pairs can be joined over land")
     owner_cap = {tuple(map(int, c["hex"].split(","))): c["id"] for c in regions}
     shut = {k for k, t in rec.items() if t["impassable"]}
-    edges, roads, paths = {}, [], []
+    edges, roads, paths, stops = {}, [], [], set(cell.values())
     via = {tuple(sorted((r["from"], r["to"]))): r["via"] for r in routes}
-    at = {p["name"]: p["at"] for p in passable.load_passes()}
+    at = {p["name"]: p["at"] for p in [*passable.load_passes(), *names]}
     for (a, b), d in sorted(direct.items(), key=lambda e: (e[0] not in via, e[1], e[0])):
         if (a, b) in via:
             mid = height.rc(*project.forward(*at[via[(a, b)]][::-1]))
@@ -377,14 +437,34 @@ def build_roads(regions, rec, height, lake, log=print, routes=()):
             router.road[r, c] = True
         edges[(a, b)] = d
         length = sum(np.hypot(p[0] - q[0], p[1] - q[1]) for p, q in zip(path[:-1], path[1:])) * height.cell
-        names = sorted({n for k in hexes for n in rec[k].get("passes", [])})
+        passes = sorted({n for k in hexes for n in rec[k].get("passes", [])})
         road = {"id": f"{a}-{b}", "from": a, "to": b, "surface": "dirt", "class": "major",
                 "miles": int(round(length / project.METRES_PER_MILE)), "hexes": [f"{q},{r}" for q, r in hexes]}
-        if names:
-            road["passes"] = names
+        if passes:
+            road["passes"] = passes
+        ferries = []
+        for i, j in ferry_runs(path, wet, height.cell):
+            (x0, y0), (x1, y1) = height.xy(*path[i]), height.xy(*path[j])
+            mx, my = (x0 + x1) / 2, (y0 + y1) / 2
+            lon, lat = project.inverse(mx, my)
+            k = min(hexes, key=lambda h: np.hypot(*(np.array(hexgrid.to_plane(*h, sp)) - (mx, -my))))
+            f = {"hex": f"{k[0]},{k[1]}", "at": [round(lat, 3), round(lon, 3)], "km": round(float(np.hypot(x1 - x0, y1 - y0)) / 1000, 1)}
+            for n in names:
+                nx, ny = project.forward(n["at"][1], n["at"][0])
+                if np.hypot(nx - mx, ny - my) < 10_000:
+                    f["name"] = n["name"]
+            ferries.append(f)
+            stops.update((path[i], path[j]))
+        if ferries:
+            road["ferries"] = ferries
         roads.append(road)
         paths.append(path)
-    tracks = [{"points": smooth(x, height)} for x in chains(paths, set(cell.values()))]
+    tracks = []
+    for x in chains(paths, stops):
+        if len(x) > 2 and x[0] in stops and x[-1] in stops and all(wet[c] for c in x[1:-1]) and (x[0] not in cell.values()):
+            tracks.append({"ferry": True, "points": [[int(v) for v in height.xy(*c)] for c in (x[0], x[-1])]})
+        else:
+            tracks.append({"points": smooth(x, height)})
     return sorted(roads, key=lambda r: r["id"]), tracks
 
 
@@ -425,15 +505,17 @@ def build(root: Path, log=print) -> dict[Path, str]:
     gridh, terr = read_lines(d / f"grid-{MILES}mi.json"), read_lines(d / f"terrain-{MILES}mi.json")
     height = Height(d)
     lake = lake_mask(d, height)
+    water = water_share(d, height, lake)
+    height.sea |= water >= WET_SHARE  # capitals stand on dry ground too
     sel, cand, _, _, _, rec = build_regions(gridh, terr, load_capitals(), height, lake)
-    roads, tracks = build_roads(sel, rec, height, lake, log, load_routes())
+    roads, tracks = build_roads(sel, rec, height, water, log, load_routes(), *load_ferries())
     pk = build_peaks(height)
     n = sorted(len(c["hexes"]) for c in sel)
     rmeta = {"format": "rome-regions/1", "hexMiles": MILES, "grid": f"grid-{MILES}mi.json", "projection": project.PROJ,
              "rule": "each playable land hex joins the capital with the cheapest walk (pipeline/network.py)",
              "counts": {"regions": len(sel), "hexes": sum(n), "smallest": n[0], "median": n[len(n) // 2], "largest": n[-1]}}
     dmeta = {"format": "rome-roads/1", "hexMiles": MILES, "grid": f"grid-{MILES}mi.json", "projection": project.PROJ,
-             "rule": "least-cost track on the heightmap; impassable hexes, lakes and sea are closed (pipeline/network.py)",
+             "rule": "least-cost track on the heightmap; impassable hexes and open water are closed, narrow water is crossed by ferry (pipeline/network.py)",
              "counts": {"roads": len(roads), "tracks": len(tracks), "miles": int(round(sum(
                  np.hypot(*(np.diff(np.array(t["points"], float), axis=0).T)).sum() for t in tracks) / project.METRES_PER_MILE))}}
     return {d / f"regions-{MILES}mi.json": dumps(rmeta, regions=sel, candidates=cand),
