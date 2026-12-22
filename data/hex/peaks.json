@@ -1,4 +1,4 @@
-{"meta":{"confirmed":false,"format":"rome-peaks/1","projection":"+proj=aea +lat_0=40 +lon_0=-118 +lat_1=34 +lat_2=46 +x_0=0 +y_0=0 +ellps=GRS80 +towgs84=0,0,0 +units=m +no_defs","source":"Wikipedia, List of the most prominent summits of the United States and List of mountain peaks of California (read Dec 21, 2026), which cite NGS and USGS; Mount McLoughlin from Cascade Volcanoes"},
+{"meta":{"confirmed":false,"format":"rome-peaks/1","projection":"+proj=aea +lat_0=40 +lon_0=-118 +lat_1=34 +lat_2=46 +x_0=0 +y_0=0 +ellps=GRS80 +towgs84=0,0,0 +units=m +no_defs","source":"Wikipedia, List of the most prominent summits of the United States and List of mountain peaks of California (read Dec 21, 2026), which cite NGS and USGS; Mount McLoughlin from Cascade Volcanoes; Mammoth Mountain from the USGS, https://www.usgs.gov/volcanoes/mammoth-mountain"},
 "peaks":[
 {"at":[36.5786,-118.292],"elevFt":14505,"elevM":4421,"id":"whitney","name":"Mount Whitney","tier":1,"xy":[-26250,-381750]},
 {"at":[46.8529,-121.7604],"elevFt":14417,"elevM":4394,"id":"rainier","name":"Mount Rainier","tier":1,"xy":[-287250,769750]},
@@ -8,7 +8,7 @@
 {"at":[46.2024,-121.4909],"elevFt":12281,"elevM":3743,"id":"adams","name":"Mount Adams","tier":1,"xy":[-269750,696750]},
 {"at":[34.0992,-116.8249],"elevFt":11503,"elevM":3506,"id":"san-gorgonio","name":"San Gorgonio","tier":1,"xy":[108250,-656750]},
 {"at":[45.3735,-121.6959],"elevFt":11249,"elevM":3429,"id":"hood","name":"Mount Hood","tier":1,"xy":[-289250,605250]},
-{"at":[37.6305,-119.0326],"elevFt":11036,"elevM":3364,"id":"mammoth","name":"Mammoth Mountain","tier":1,"xy":[-90750,-264250]},
+{"at":[37.6305,-119.0326],"elevFt":11053,"elevM":3369,"id":"mammoth","name":"Mammoth Mountain","tier":1,"xy":[-90750,-264250]},
 {"at":[48.7768,-121.8145],"elevFt":10787,"elevM":3288,"id":"baker","name":"Mount Baker","tier":1,"xy":[-282750,982750]},
 {"at":[40.4882,-121.505],"elevFt":10462,"elevM":3189,"id":"lassen","name":"Lassen Peak","tier":1,"xy":[-295750,60250]},
 {"at":[47.8013,-123.7108],"elevFt":7980,"elevM":2432,"id":"olympus","name":"Mount Olympus","tier":1,"xy":[-429250,882750]},

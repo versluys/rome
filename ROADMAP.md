@@ -7,7 +7,7 @@ Build order: (1) battle sandbox, (2) data pipeline, (3) campaign loop, (4) battl
 | Phase | Done | Basis |
 |---|---|---|
 | 1. Battle sandbox | 100% | Done. Eric signed it off on Dec 22, 2026. 62 of 62 items. |
-| 2. Data pipeline | about 95% | All spirals approved by Eric: 0 to 3 on Dec 21, and 4 to 6 (resources, movement and coast, battlefields) on Dec 22, with a hero army that marches on the map (#226). Left: QA of the facts in map notes, peak heights and harbors, and the playtest surveys. |
+| 2. Data pipeline | about 95% | All spirals approved by Eric: 0 to 3 on Dec 21, and 4 to 6 (resources, movement and coast, battlefields) on Dec 22, with a hero army that marches on the map (#226). Eric accepted the map as played and closed the speed question on Dec 22, so no survey is needed. Facts were checked the same day. Still unconfirmed: a second source for the peak heights, San Pedro and Hueneme harbors, and the Buena Vista Lake note. |
 | 3. Campaign loop | about 5% | The campaign map view from Phase 2 is its base. No turns, economy or supply yet. |
 | 4. Battles on campaign terrain | 0% | Not started. The nine battlefields from spiral 6 feed it, and Eric agreed the terrain rules for battles (#229). |
 | 5. AI factions and balance | 0% | Not started. Phase 1 balanced battles only (#160). |

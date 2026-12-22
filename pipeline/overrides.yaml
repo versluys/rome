@@ -37,8 +37,10 @@ overrides:
     note: >-
       In our world, Willamette Falls blocks this river at Oregon City. Boats were carried
       around it, and locks were built in 1873.
-    confirmed: false
-    sources: []
+    confirmed: true
+    sources:
+      - "Oregon History Project, https://www.oregonhistoryproject.org/articles/historical-records/oregon-city-and-willamette-falls/"
+      - "US Army Corps of Engineers history of the Willamette Falls Locks (first day Jan 1, 1873; link not recorded)"
 
   - id: columbia-snake-to-lewiston
     decided: Eric, Dec 4 (issue #22)
@@ -57,11 +59,13 @@ overrides:
     stays_real:
       - {name: Columbia River bar, lat: 46.250, lon: -124.050, why: the bar at the mouth stays as dangerous as it really is}
     note: >-
-      In our world, the Cascade Rapids, the Long Narrows and Celilo Falls block the Columbia,
-      and rapids block the lower Snake. Boats could not pass them until dams and locks were
-      built in the 1900s.
-    confirmed: false
-    sources: []
+      In our world, the Cascade Rapids, the Long Narrows and Celilo Falls block the Columbia, and
+      rapids slow the lower Snake. Goods were carried around them until locks opened at the Cascades
+      in 1896 and a canal past Celilo in 1915.
+    confirmed: true
+    sources:
+      - "HistoryLink 7815, https://www.historylink.org/file/7815"
+      - "Northwest Power and Conservation Council, https://www.nwcouncil.org/reports/columbia-river-history/Navigation"
 
   - id: snake-stops-at-lewiston
     decided: Eric, Dec 4 (issue #22)
@@ -77,8 +81,10 @@ overrides:
     note: >-
       This matches our world: above Lewiston the Snake runs through Hells Canyon, one of the
       deepest gorges in North America.
-    confirmed: false
-    sources: []
+    confirmed: true
+    sources:
+      - "https://en.wikipedia.org/wiki/Snake_River"
+      - "American Heritage, Hells Canyon, https://www.americanheritage.com/hells-canyon"
 
   - id: pend-oreille-lake-fleet
     decided: Eric, Dec 4 (issue #22)
@@ -98,10 +104,11 @@ overrides:
       - {name: Rock Island Rapids, lat: 47.340, lon: -120.090, why: real barrier on the upper Columbia}
       - {name: Kettle Falls, lat: 48.610, lon: -118.060, why: real barrier on the upper Columbia}
     note: >-
-      As in our world, no boat can reach this lake from the sea. Steamboats were built on the
-      lake itself and ran above the rapids.
-    confirmed: false
-    sources: []
+      As in our world, no boat can reach this lake from the sea. In 1866 a steamboat was built above
+      the rapids to carry miners and freight up the lake.
+    confirmed: true
+    sources:
+      - "Sandpoint Magazine, Voyage by Water (the Mary Moody), https://www.sandpointonline.com/sandpointmag/sms98/VoyageByWater.html"
 
   - id: tulare-lake-full
     decided: Eric, Dec 11 (issue #104)
@@ -122,8 +129,10 @@ overrides:
       epa_2007_tulare in pipeline/sources.yaml (lakes_historic): 790 square miles at the highest
       overflow level, 216 ft, in 1862 and 1868. Shoreline drawn by pipeline/lakes.py as described
       in pipeline/lakes.yaml (issue #167).
-    confirmed: false
-    sources: []
+    confirmed: true
+    sources:
+      - "USGS, Tulare Lake refills 2023, https://www.usgs.gov/media/images/tulare-lake-refills-2023"
+      - "https://en.wikipedia.org/wiki/Tulare_Lake"
 
   - id: buena-vista-lake-full
     decided: Eric, Dec 20 (issue #167, all drained lakes at their pre-1850 extent)
@@ -134,10 +143,10 @@ overrides:
       - {name: Buena Vista Lake (historic bed), role: restored_water, lat: 35.2, lon: -119.28}
     stays_real: []
     note: >-
-      In our world, Buena Vista Lake dried up after the Kern River was diverted to farms in the late 1800s.
+      In our world, Buena Vista Lake dried up after the Kern River was diverted to farms.
     historic_extent_source: epa_2007_tulare in pipeline/sources.yaml (lakes_historic); method in pipeline/lakes.yaml
     drained: diversions of the Kern River from the 1870s
-    confirmed: false
+    confirmed: false  # cause seen in a search, but no source link was recorded
     sources: []
 
   - id: kern-lake-full
@@ -149,11 +158,12 @@ overrides:
       - {name: Kern Lake (historic bed), role: restored_water, lat: 35.122, lon: -119.056}
     stays_real: []
     note: >-
-      In our world, Kern Lake is a dry lake bed, drained when the Kern River was taken for farms in the 1800s.
+      In our world, Kern Lake is a dry lake bed, because the Kern River was taken for farms.
     historic_extent_source: epa_2007_tulare in pipeline/sources.yaml (lakes_historic); method in pipeline/lakes.yaml
     drained: diversions of the Kern River and groundwater pumping in the late 1800s
-    confirmed: false
-    sources: []
+    confirmed: true
+    sources:
+      - "https://en.wikipedia.org/wiki/Kern_Lake"
 
   - id: owens-lake-full
     decided: Eric, Dec 20 (issue #167, all drained lakes at their pre-1850 extent)
@@ -164,11 +174,13 @@ overrides:
       - {name: Owens Lake (historic bed), role: restored_water, lat: 36.43, lon: -117.95}
     stays_real: []
     note: >-
-      In our world, Owens Lake dried up after 1913, when the Los Angeles Aqueduct took the Owens River.
+      In our world, Owens Lake was dry by 1926. The Los Angeles Aqueduct began taking the Owens River
+      in 1913.
     historic_extent_source: bacon_2018_owens in pipeline/sources.yaml (lakes_historic); method in pipeline/lakes.yaml
     drained: the Los Angeles Aqueduct took the Owens River from 1913
-    confirmed: false
-    sources: []
+    confirmed: true
+    sources:
+      - "https://en.wikipedia.org/wiki/Owens_Lake"
 
   - id: tule-lake-full
     decided: Eric, Dec 20 (issue #167, all drained lakes at their pre-1850 extent)
@@ -182,8 +194,9 @@ overrides:
       In our world, most of Tule Lake was drained for farms by the Klamath Project after 1905.
     historic_extent_source: usfws_tule_lake in pipeline/sources.yaml (lakes_historic); method in pipeline/lakes.yaml
     drained: the Klamath Project from 1905
-    confirmed: false
-    sources: []
+    confirmed: true
+    sources:
+      - "US Bureau of Reclamation, https://www.usbr.gov/mp/kbao/programs/land-lease/1-bidding-program/2008/brief-history.pdf"
 
   - id: lower-klamath-lake-full
     decided: Eric, Dec 20 (issue #167, all drained lakes at their pre-1850 extent)
@@ -197,8 +210,9 @@ overrides:
       In our world, Lower Klamath Lake was mostly dried up after 1917, when gates in a railway embankment cut it off from the Klamath River.
     historic_extent_source: robbins_lower_klamath in pipeline/sources.yaml (lakes_historic); method in pipeline/lakes.yaml
     drained: the railway embankment headgates were closed in 1917
-    confirmed: false
-    sources: []
+    confirmed: true
+    sources:
+      - "US Bureau of Reclamation, https://www.usbr.gov/mp/kbao/programs/land-lease/1-bidding-program/2008/brief-history.pdf"
 
   # Issue #171 (Eric, Dec 20): five Great Basin lakes at their size before the diversions.
   - id: mono-lake-full
@@ -210,11 +224,13 @@ overrides:
       - {name: Mono Lake, role: restored_water, lat: 38.0, lon: -119.03}
     stays_real: []
     note: >-
-      In our world, Mono Lake fell after 1941, when Los Angeles began diverting the streams that feed it.
+      In our world, Mono Lake fell 45 ft between 1941 and 1982, while Los Angeles diverted the streams
+      that feed it.
     historic_extent_source: swrcb_2007_mono in pipeline/sources.yaml (lakes_historic); method in pipeline/lakes.yaml
     drained: Los Angeles diverted the streams that feed it from 1941
-    confirmed: false
-    sources: []
+    confirmed: true
+    sources:
+      - "California State Water Resources Control Board, https://www.waterboards.ca.gov/waterrights/water_issues/programs/mono_lake/"
 
   - id: walker-lake-full
     decided: Eric, Dec 20 (issue #171, answering #169)
@@ -225,11 +241,13 @@ overrides:
       - {name: Walker Lake, role: restored_water, lat: 38.7, lon: -118.72}
     stays_real: []
     note: >-
-      In our world, Walker Lake has fallen about 150 ft since 1882, partly because the Walker River is diverted for irrigation.
+      In our world, Walker Lake has fallen almost 160 ft since 1882, mostly because the Walker River
+      is diverted for irrigation.
     historic_extent_source: lopes_smith_2007_walker in pipeline/sources.yaml (lakes_historic); method in pipeline/lakes.yaml
     drained: irrigation diversions of the Walker River
-    confirmed: false
-    sources: []
+    confirmed: true
+    sources:
+      - "USGS, https://www.usgs.gov/centers/nevada-water-science-center/science/hydrology-walker-river-basin"
 
   - id: pyramid-lake-full
     decided: Eric, Dec 20 (issue #171, answering #169)
@@ -240,11 +258,13 @@ overrides:
       - {name: Pyramid Lake, role: restored_water, lat: 40.0, lon: -119.55}
     stays_real: []
     note: >-
-      In our world, Derby Dam (1905) diverted the Truckee River and Pyramid Lake fell about 24 m by 1967.
+      In our world, Derby Dam (1905) diverted the Truckee River and Pyramid Lake fell more than 80 ft
+      by 1967.
     historic_extent_source: adams_rhodes_2019_pyramid in pipeline/sources.yaml (lakes_historic); method in pipeline/lakes.yaml
     drained: Derby Dam diverted the Truckee River from 1905 (nps_derby_dam)
-    confirmed: false
-    sources: []
+    confirmed: true
+    sources:
+      - "https://en.wikipedia.org/wiki/Derby_Dam"
 
   - id: winnemucca-lake-full
     decided: Eric, Dec 20 (issue #171, answering #169)
@@ -255,11 +275,12 @@ overrides:
       - {name: Winnemucca Lake (dry bed), role: restored_water, lat: 40.2, lon: -119.25}
     stays_real: []
     note: >-
-      In our world, Winnemucca Lake was fed only by overflow from Pyramid Lake and dried up completely by the mid-1930s after Derby Dam.
+      In our world, Winnemucca Lake dried up by the 1930s, after Derby Dam took the water that fed it.
     historic_extent_source: adams_rhodes_2019_pyramid in pipeline/sources.yaml (lakes_historic); method in pipeline/lakes.yaml
     drained: dried up by the mid-1930s after Derby Dam lowered Pyramid Lake
-    confirmed: false
-    sources: []
+    confirmed: true
+    sources:
+      - "National Park Service, https://www.nps.gov/articles/pyramidlakepaiute.htm"
 
   - id: carson-sink-full
     decided: Eric, Dec 20 (issue #171, answering #169)
@@ -270,11 +291,14 @@ overrides:
       - {name: Carson Sink, role: restored_water, lat: 39.82, lon: -118.35}
     stays_real: []
     note: >-
-      In our world, the Newlands Project (from 1905) takes most of the Carson River's water, and the sink is a dry salt flat in most years.
+      In our world, the Newlands Project (from 1905) uses most of the Carson River's water, and little
+      of it reaches the sink.
     historic_extent_source: usgs_1993_carson in pipeline/sources.yaml (lakes_historic); method in pipeline/lakes.yaml
     drained: the Newlands Project took most of the Carson River's water from 1905
-    confirmed: false
-    sources: []
+    confirmed: true
+    sources:
+      - "US Bureau of Reclamation, https://usbr.gov/projects/index.php?id=52"
+      - "https://en.wikipedia.org/wiki/Carson_River"
 
   - id: vancouver-island-forest
     decided: Eric, Dec 21 (issue #189, spiral 2 rework)

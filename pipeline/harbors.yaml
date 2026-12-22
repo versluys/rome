@@ -4,7 +4,8 @@
 #          poor: an open roadstead, a cramped cove, or a bar that often breaks.
 # The quality is a hand judgment. Breakwaters, jetties and dredged channels are left out of it.
 # basis    read: the cited Coast Pilot chapter, or the World Port Index record in `wpi`, was read for this
-#          harbor. unverified: the source was found by search and not opened, so the judgment rests on
+#          harbor. excerpt: only search excerpts were seen (Dec 22), and they agree with the judgment.
+#          unverified: the source was found by search and not opened, so the judgment rests on
 #          general knowledge until QA reads it.
 # wpi      World Port Index record (sources.yaml, harbors): number, port and its shelter rating. The index
 #          rates the port as it is now and does not count the bar outside. Where a bar makes the way in
@@ -15,6 +16,7 @@
 # at       a point on the harbor, latitude and longitude, placed from general knowledge.
 
 sources:
+  neah: "Neah Bay, Wash., report of the Corps of Engineers, 1911, https://www.govinfo.gov/content/pkg/SERIALSET-06207_00_00-023-0472-0000/pdf/SERIALSET-06207_00_00-023-0472-0000.pdf"
   cp7-4: "NOAA, U.S. Coast Pilot 7, chapter 4, https://nauticalcharts.noaa.gov/publications/coast-pilot/files/cp7/CPB7_C04_WEB.pdf"
   cp7-5: "NOAA, U.S. Coast Pilot 7, chapter 5, https://nauticalcharts.noaa.gov/publications/coast-pilot/files/cp7/CPB7_C05_WEB.pdf"
   cp7-6: "NOAA, U.S. Coast Pilot 7, chapter 6, https://nauticalcharts.noaa.gov/publications/coast-pilot/files/cp7/CPB7_C06_WEB.pdf"
@@ -33,7 +35,7 @@ sources:
   townsend: "https://en.wikipedia.org/wiki/Port_Townsend_Bay"
   elliott: "https://en.wikipedia.org/wiki/Elliott_Bay"
   puget: "https://en.wikipedia.org/wiki/Puget_Sound"
-  lewiston: "Override columbia-snake-to-lewiston, pipeline/overrides.yaml (Eric, Dec 4)"
+  lewiston: "American Heritage, Hells Canyon, https://www.americanheritage.com/hells-canyon; override columbia-snake-to-lewiston, pipeline/overrides.yaml (Eric, Dec 4)"
   willamette: "Override willamette-navigable, pipeline/overrides.yaml (Eric, Dec 4)"
 
 harbors:
@@ -43,7 +45,7 @@ harbors:
   - {id: avalon, name: Avalon, quality: good, at: [33.35, -118.32], source: cp7-5, basis: read, wpi: {number: 16050, port: Avalon, shelter: fair}}
   - {id: catalina-harbor, name: Catalina Harbor, quality: good, at: [33.43, -118.51], source: cp7-5, basis: read}
   - {id: hueneme, name: Hueneme, quality: poor, at: [34.15, -119.22], source: dana, basis: unverified}
-  - {id: santa-barbara, name: Santa Barbara, quality: poor, at: [34.40, -119.69], source: dana, basis: unverified}  # an open roadstead
+  - {id: santa-barbara, name: Santa Barbara, quality: poor, at: [34.40, -119.69], source: dana, basis: excerpt}  # an open roadstead
   - {id: prisoners-harbor, name: Prisoners Harbor, quality: poor, at: [34.02, -119.69], source: cp7-5, basis: read, wpi: {number: 16130, port: Prisoners, shelter: poor}}
   - {id: bechers-bay, name: Bechers Bay, quality: poor, at: [34.00, -120.04], source: cp7-5, basis: read}
   - {id: cuyler-harbor, name: Cuyler Harbor, quality: poor, at: [34.05, -120.35], source: cp7-5, basis: read}
@@ -55,25 +57,25 @@ harbors:
   - {id: san-francisco-bay, name: San Francisco Bay, quality: great, at: [37.80, -122.39], source: cp7-7, basis: read, wpi: {number: 16300, port: San Francisco, shelter: excellent}}
   - {id: carquinez, name: Carquinez, quality: great, at: [38.07, -122.25], source: cp7-7, basis: read, wpi: {number: 16420, port: South Vallejo, shelter: excellent}}
   # Northern California
-  - {id: drakes-bay, name: Drakes Bay, quality: good, at: [38.01, -122.96], source: cp7-8, basis: unverified}
+  - {id: drakes-bay, name: Drakes Bay, quality: good, at: [38.01, -122.96], source: cp7-7, basis: excerpt}
   - {id: bodega, name: Bodega Harbor, quality: poor, at: [38.31, -123.04], source: bodega, basis: read, wpi: {number: 16630, port: Bodega Bay, shelter: fair}}
-  - {id: mendocino, name: Mendocino Bay, quality: poor, at: [39.30, -123.81], source: doghole, basis: unverified}
+  - {id: mendocino, name: Mendocino Bay, quality: poor, at: [39.30, -123.81], source: cp7-8, basis: read}
   - {id: humboldt-bay, name: Humboldt Bay, quality: poor, at: [40.76, -124.21], source: humboldt, basis: read, wpi: {number: 16670, port: Eureka, shelter: good}}  # roomy inside, behind a dangerous bar
-  - {id: trinidad, name: Trinidad, quality: poor, at: [41.05, -124.14], source: cp7-8, basis: unverified}
-  - {id: crescent-city, name: Crescent City, quality: poor, at: [41.74, -124.19], source: cp7-8, basis: unverified}
+  - {id: trinidad, name: Trinidad, quality: poor, at: [41.05, -124.14], source: cp7-8, basis: read}
+  - {id: crescent-city, name: Crescent City, quality: poor, at: [41.74, -124.19], source: cp7-8, basis: read}
   # Oregon
   - {id: coos-bay, name: Coos Bay, quality: poor, at: [43.36, -124.32], source: oregon, basis: read, wpi: {number: 16770, port: Coos Bay, shelter: excellent}}  # as Humboldt Bay
   - {id: umpqua-mouth, name: Umpqua Mouth, quality: poor, at: [43.68, -124.19], source: oregon, basis: read, wpi: {number: 16790, port: Winchester Bay, shelter: excellent}}
   - {id: yaquina-bay, name: Yaquina Bay, quality: poor, at: [44.62, -124.04], source: oregon, basis: read, wpi: {number: 16820, port: Newport, shelter: excellent}}
-  - {id: tillamook-bay, name: Tillamook Bay, quality: poor, at: [45.53, -123.92], source: oregon, basis: unverified}
+  - {id: tillamook-bay, name: Tillamook Bay, quality: poor, at: [45.53, -123.92], source: oregon, basis: excerpt}
   - {id: columbia-mouth, name: Columbia Mouth, quality: poor, at: [46.21, -123.85], source: columbia, basis: read, wpi: {number: 16850, port: Astoria, shelter: excellent}}  # the bar stays as it is (Eric, Dec 4)
   - {id: multnomah, name: Multnomah, quality: good, kind: river, at: [45.66, -122.78], source: willamette, basis: read, wpi: {number: 16930, port: St Helens, shelter: excellent}}
   # Washington and Vancouver Island
   - {id: willapa-bay, name: Willapa Bay, quality: poor, at: [46.69, -123.96], source: graveyard, basis: read, wpi: {number: 17030, port: Willapa Harbor, shelter: excellent}}
   - {id: grays-harbor, name: Grays Harbor, quality: poor, at: [46.95, -124.05], source: graveyard, basis: read, wpi: {number: 17040, port: Westhaven Cove, shelter: excellent}}
-  - {id: neah-bay, name: Neah Bay, quality: good, at: [48.38, -124.61], source: cp10, basis: unverified}
+  - {id: neah-bay, name: Neah Bay, quality: poor, at: [48.38, -124.61], source: neah, basis: read}  # open to the north and north-west before the breakwater
   - {id: port-townsend, name: Port Townsend, quality: good, at: [48.09, -122.76], source: townsend, basis: read, wpi: {number: 17160, port: Port Townsend, shelter: good}}
   - {id: elliott-bay, name: Elliott Bay, quality: great, at: [47.61, -122.37], source: elliott, basis: read, wpi: {number: 17730, port: Seattle, shelter: excellent}}
   - {id: sinclair-inlet, name: Sinclair Inlet, quality: great, at: [47.55, -122.64], source: puget, basis: read, wpi: {number: 17430, port: Bremerton, shelter: excellent}}  # Adriatica's own harbor
-  - {id: esquimalt, name: Esquimalt, quality: great, at: [48.43, -123.44], source: esquimalt, basis: unverified}  # Skarvik's harbor
-  - {id: lewiston, name: Lewiston, quality: good, kind: river, at: [46.42, -117.03], source: lewiston, basis: unverified}
+  - {id: esquimalt, name: Esquimalt, quality: great, at: [48.43, -123.44], source: esquimalt, basis: excerpt}  # Skarvik's harbor
+  - {id: lewiston, name: Lewiston, quality: good, kind: river, at: [46.42, -117.03], source: lewiston, basis: excerpt}
