@@ -47,6 +47,10 @@ def sha256(path: Path) -> str:
     return h.hexdigest()
 
 
+# A server that sends less than this on average after a minute has stalled: try again, or the next mirror.
+STALL_BYTES_PER_S = 50_000
+
+
 def download(url: str, dest: Path, retries: int = 4) -> None:
     """Stream url to dest through a temporary file, with retries and backoff."""
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -55,12 +59,19 @@ def download(url: str, dest: Path, retries: int = 4) -> None:
     for attempt in range(retries):
         try:
             req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-            with urllib.request.urlopen(req, timeout=120) as r, open(tmp, "wb") as f:
-                shutil.copyfileobj(r, f, 1 << 20)
+            start = time.monotonic()
+            with urllib.request.urlopen(req, timeout=60) as r, open(tmp, "wb") as f:
+                while part := r.read1(1 << 20):
+                    f.write(part)
+                    spent = time.monotonic() - start
+                    if spent > 60 and f.tell() < STALL_BYTES_PER_S * spent:
+                        raise TimeoutError(f"stalled at {f.tell():,} bytes after {spent:.0f} s")
             tmp.replace(dest)
+            print(f"got {dest.name}: {dest.stat().st_size:,} bytes in {time.monotonic() - start:.0f} s", flush=True)
             return
         except (urllib.error.URLError, OSError, TimeoutError) as e:
             last = e
+            print(f"{url}: try {attempt + 1}: {e}", flush=True)
             if isinstance(e, urllib.error.HTTPError) and e.code in (403, 404):
                 break
             time.sleep(2**attempt)
