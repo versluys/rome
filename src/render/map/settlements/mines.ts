@@ -5,7 +5,7 @@ import type { FactionCode, Ore, OreSite, RegionsFile, SettlementsFile } from '..
 import { ORE_COLOR } from '../surveys';
 import { capitalNear, holderOf } from '../holdings';
 import { ROOM, type AnyPart, type MinePart } from './kit';
-import { clash, floorOf, RADIUS, stream, VIEWS, type Item, type Place, type Site, type View } from './layout';
+import { clash, floorOf, RADIUS, stream, veiled, VIEWS, type Item, type Place, type Site, type View } from './layout';
 import { FOOT_KM, rgb, Solid, type P3, type Rgb, type Shape } from './solid';
 
 const ROCK = rgb('#8d8475'), ROCK_LIT = rgb('#a89d8a'), ROCK_DARK = rgb('#6d6558'), TIMBER = rgb('#8a6137'), BEAM = rgb('#a87c48'), DARK = rgb('#211a14'), STONE = rgb('#b3a994'), WATER = rgb('#5f9db8');
@@ -149,14 +149,6 @@ export function mineLayout(m: MinePlace, site: Site, view: View = VIEWS[0]!): Mi
   return { items, takes: items.map(i => [i.x, i.z, Math.max(...ROOM[i.part]) * i.scale * 1.08]), whole: !!works && !!lift && heaps.filter(Boolean).length > 1 && !!sheds[0] };
 }
 
-/** Km of ground that a ridge to the south hides from the camera, which looks north and, close in, down at 25 degrees; 0 when all is in sight. */
-function hidden(site: Site, x: number, z: number): number {
-  const y = site.groundY(x, z);
-  let over = 0;
-  for (let d = 1; d <= 16; d++) over = Math.max(over, site.groundY(x, z - d) - y - d * Math.tan((25 * Math.PI) / 180));
-  return over;
-}
-
 /**
  * Where a mine is drawn: firm dry ground near its point and in its own hex (`inHex`), because the hex
  * card is what names it; beside its town when they share the hex, and not in front of it, else on a slope that faces the camera.
@@ -173,9 +165,9 @@ export function findMine(m: MinePlace, site: Site, inHex: (x: number, z: number)
       if (!inHex(x + u, z + v)) good -= 0.45;
       const y = site.groundY(x + u, z + v); lo = Math.min(lo, y); hi = Math.max(hi, y);
     }
-    const shade = Math.min(1.5, Math.max(hidden(site, x, z), hidden(site, x, z - 0.6 * r)));
+    const shade = veiled(site, x, z, r);
     const d = b ? Math.hypot(x - b.x, z - b.z) - b.r - r : 0;
-    all.push({ x, z, score: good * 0.8 - (shade > 0 ? 1.2 + 1.6 * shade : 0) - 1.1 * Math.max(0, (hi - lo) / r - 0.35) + Math.min(0.5, (site.groundY(x, z + r) - site.groundY(x, z - r)) * 0.4) - (b ? 0.45 * Math.abs(d - 0.4) + 0.05 * off + 1.1 * Math.max(0, (b.z - z) / Math.hypot(x - b.x, z - b.z) - 0.35) : 0.22 * off) });
+    all.push({ x, z, score: good * 0.8 - (shade > 0.05 ? 0.6 + 4 * shade : 0) - 1.1 * Math.max(0, (hi - lo) / r - 0.35) + Math.min(0.5, (site.groundY(x, z + r) - site.groundY(x, z - r)) * 0.4) - (b ? 0.45 * Math.abs(d - 0.4) + 0.05 * off + 1.1 * Math.max(0, (b.z - z) / Math.hypot(x - b.x, z - b.z) - 0.35) : 0.22 * off) });
   }
   all.sort((p, q) => q.score - p.score);
   const at = (p: { x: number; z: number }) => ({ ...m, x: p.x, z: p.z });

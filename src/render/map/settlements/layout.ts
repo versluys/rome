@@ -67,10 +67,21 @@ function outline(style: FactionCode, a: number, k: number): number {
   return 0.97 + 0.07 * Math.sin(3 * a + 6.28 * k) + 0.06 * Math.sin(5 * a + 9 * k); // Greek: the line follows the ground
 }
 
+/** Km of ground that a ridge to the south hides from the camera, which looks north and, in the upper half of a close view, down at about 20 degrees; 0 when all is in sight. */
+export function hidden(site: Site, x: number, z: number): number {
+  const y = site.groundY(x, z);
+  let over = 0;
+  for (let d = 1; d <= 30; d++) over = Math.max(over, site.groundY(x, z - d) - y - d * Math.tan((20 * Math.PI) / 180));
+  return over;
+}
+
+/** The same over a round of ground: the average of its middle and its sides, km. */
+export const veiled = (site: Site, x: number, z: number, r: number): number => ([[0, 0], [-0.8, 0], [0.8, 0], [0, -0.8], [0, 0.5], [-0.55, -0.55], [0.55, -0.55]] as const).reduce((a, [u, v]) => a + Math.min(2, hidden(site, x + u * r, z + v * r)), 0) / 7;
 /**
  * The place itself, or a better one a few km away when water or steep ground fills much of its room
  * (Clearwater's point lies where two rivers meet in a canyon). It stays in its own hex (`inHex`), because
- * the hex card is what tells the player about it.
+ * the hex card is what tells the player about it. A town behind a ridge comes out to where it can be seen,
+ * as Wrightwood does from under Mount San Antonio; a capital stays where the roads meet.
  */
 export function settle(p: Place, site: Site, inHex: (x: number, z: number) => boolean = () => true): Place {
   const R = RADIUS[p.size] * (p.village ? VILLAGE.room : 1), n = 4, far = R * 1.3;
@@ -84,8 +95,19 @@ export function settle(p: Place, site: Site, inHex: (x: number, z: number) => bo
     }
     return ok / all;
   };
-  let best = good(p.x, p.z), at: [number, number] = [p.x, p.z];
+  const town = p.id.startsWith('town:'), shade = (x: number, z: number) => (town ? Math.max(0, veiled(site, x, z, R) - 0.05) : 0), behind = shade(p.x, p.z) > 0.2;
+  let best = good(p.x, p.z) - (behind ? 0.3 + 3 * shade(p.x, p.z) : 0), at: [number, number] = [p.x, p.z];
   if (best >= 0.8) return p;
+  if (behind) {
+    // The whole hex, because a high ridge hides much of it.
+    for (let j = -16; j <= 16; j++) for (let i = -16; i <= 16; i++) {
+      const x = p.x + i * 0.75, z = p.z + j * 0.75;
+      if (!inHex(x, z)) continue;
+      const h = shade(x, z), g = good(x, z) - 0.03 * Math.hypot(i, j) * 0.75 - (h > 0 ? 0.3 + 3 * h : 0) - 0.25 * (Math.abs(site.groundY(x + 0.8, z) - site.groundY(x - 0.8, z)) + Math.abs(site.groundY(x, z + 0.8) - site.groundY(x, z - 0.8))) - (inHex(x + R, z) && inHex(x - R, z) && inHex(x, z - R) ? 0 : 0.1);
+      if (g > best) { best = g; at = [x, z]; }
+    }
+    return { ...p, x: at[0], z: at[1] };
+  }
   for (let r = 0.25; r <= 1; r += 0.25) for (let k = 0; k < 16; k++) { const x = p.x + far * r * Math.cos((k * Math.PI) / 8), z = p.z + far * r * Math.sin((k * Math.PI) / 8), g = inHex(x, z) ? good(x, z) - 0.1 * r : -1; if (g > best) { best = g; at = [x, z]; } }
   return { ...p, x: at[0], z: at[1] };
 }
