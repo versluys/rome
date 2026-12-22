@@ -215,6 +215,14 @@ def water_lines(lines, z, g, recs, given: dict) -> list[tuple]:
     return done
 
 
+def islands(m, cells: float) -> np.ndarray:
+    """The connected parts of a mask smaller than this many cells."""
+    from scipy.ndimage import label
+
+    parts, _ = label(m)
+    return m & (np.bincount(parts.ravel())[parts] < cells)
+
+
 def restore(z, nlcd, lines, g, field: dict, recs) -> tuple[np.ndarray, np.ndarray]:
     """Heights and cover with the modern works taken out. Rules are in pipeline/README.md."""
     from scipy.ndimage import binary_dilation, binary_opening, distance_transform_edt
@@ -238,9 +246,11 @@ def restore(z, nlcd, lines, g, field: dict, recs) -> tuple[np.ndarray, np.ndarra
     modern = np.isin(nlcd, MODERN) | (today & ~river)
     if field.get("bare_is_modern"):
         modern |= nlcd == 31
-    town = gauss(binary_opening(np.isin(nlcd, (22, 23, 24))), 60, cell) > 0.3
+    modern |= islands(~modern & ~river, 20_000 / cell**2)  # scraps of open ground inside a town count as town
+    town = gauss(binary_opening(np.isin(nlcd, (22, 23, 24))), 60, cell)
+    town = np.clip((town - 0.1) / 0.4, 0, 1)
     steep = np.clip((slope(gauss(z1, 60, cell), cell) - 3) / 6, 0, 1)
-    soft = steep * gauss(z1, 25, cell) + (1 - steep) * np.where(town, gauss(z1, 110, cell), gauss(z1, 45, cell))
+    soft = steep * gauss(z1, 25, cell) + (1 - steep) * (town * gauss(z1, 110, cell) + (1 - town) * gauss(z1, 45, cell))
     w = np.clip(gauss(binary_dilation(modern, iterations=2), 20, cell) * 1.6 - 0.2, 0, 1)
     concrete = field.get("concrete_river", False)
     if not concrete:  # a natural bed stays as it is
@@ -275,14 +285,14 @@ def cover(nlcd, z, river, modern, water, lines, g, field) -> np.ndarray:
     rough = (rough - rough.mean()) / rough.std()
     belt = np.zeros(nlcd.shape, bool)
     for _, q, w in water:
-        belt |= distance_transform_edt(~raster([q.buffer(g.cell)], g)) * g.cell < max(50.0, 4 * w) * np.clip(1 + 0.35 * rough, 0.3, 1.9)
-    # Wet patches under 3 hectares away from a river are stock ponds and ditches.
+        belt |= distance_transform_edt(~raster([q.buffer(g.cell)], g)) * g.cell < max(50.0, 4 * w) * np.clip(1 + 0.22 * rough, 0.4, 1.6)
+    # Wet patches under 4 hectares that do not reach a river are stock ponds and ditches.
     parts, n = label((out == C["marsh"]) & known)
     if n:
-        size = np.bincount(parts.ravel()) * g.cell**2
+        bank = raster([q.buffer(w / 2 + 60) for _, q, w in water], g)
         by_river = np.zeros(n + 1, bool)
-        by_river[np.unique(parts[belt])] = True
-        known &= ~((parts > 0) & (size[parts] < 30_000) & ~by_river[parts])
+        by_river[np.unique(parts[bank])] = True
+        known &= ~(islands(parts > 0, 40_000 / g.cell**2) & ~by_river[parts])
     # Hillside takes the commonest natural cover within a few hundred metres; the flat is grassland.
     sl = slope(gauss(z, 40, g.cell), g.cell)
     dry = [C[k] for k in ("grass", "scrub", "forest", "oak")]

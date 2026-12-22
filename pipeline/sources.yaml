@@ -60,7 +60,7 @@ layers:
       lon_west: [108, 128] # west edges of tiles, degrees west
     alternative:
       dataset: USGS 3DEP 1 arc-second; GMTED2010 7.5 arc-second; NOAA ETOPO 2022 15 arc-second
-      note: kept as fallbacks; 3DEP 1 arc-second is the planned source for the battlefield areas in spiral 2
+      note: kept as fallbacks; the battlefields use 3DEP 1/3 arc-second (battlefield_elevation)
 
   rivers_and_lakes:
     status: in_use  # rivers (issue #204); lakes come from lakes_modern and lakes_historic

@@ -18,6 +18,8 @@ fields:
     area: bakersfield
     at: [35.4384, -118.9399]
     box: {x: 0, y: 300, sizeM: 1500, facing: 30}
+    remove:
+      - {line: [[35.4470, -118.9515], [35.4445, -118.9502]], half_m: 170}  # oil field sumps
     why: >-
       The Kern River leaves the hills in a tight bend north-east of Bakersfield, with 60 m bluffs over a flat floor.
       Whoever holds the bend holds the way out of the canyon, and the attacker must cross the river under the bluffs.
@@ -43,7 +45,7 @@ fields:
     box: {x: 600, y: -300, sizeM: 1500, facing: 150}
     wash: {Caliente Creek: 40}
     why: >-
-      Caliente Creek cuts a flat-floored defile about 500 m wide through the hills on the way up to Tehachapi Pass.
+      Caliente Creek cuts a flat-floored defile 300 to 600 m wide through the hills on the way up to Tehachapi Pass.
       A small army can block a large one here, unless the large one climbs the ridges.
     changes:
       - The railway and road banks taken out.
@@ -54,6 +56,8 @@ fields:
     at: [34.1433, -118.3677]
     box: {x: 100, y: 0, sizeM: 1500, facing: 330}
     concrete_river: true
+    remove:
+      - {line: [[34.1379, -118.3702], [34.1374, -118.3697]], half_m: 60}  # a pit cut into the hill
     # The Battle of Providencia, 19 and 20 February 1845, was fought in Cahuenga Pass:
     # https://en.wikipedia.org/wiki/Battle_of_Providencia (tertiary, needs QA)
     why: >-
@@ -94,7 +98,7 @@ fields:
     box: {x: -136, y: 636, sizeM: 1500, facing: 315}
     why: >-
       This is the only crossing of the upper Sacramento on the map's roads, a ford below Redding. The attacker wades
-      a river over 100 m wide between belts of riverside trees, under a 25 m bluff on the east bank.
+      a river over 100 m wide between belts of riverside trees, under a 30 m bluff on the east bank.
     changes:
       - The city of Redding, its bridges, freeway, canal, levees and gravel ponds taken out; the terraces are smoothed.
       - Riverside trees put back on built land, about 470 m to each side. The width is a rule, not a record.
@@ -117,11 +121,13 @@ fields:
     box: {x: 150, y: 0, sizeM: 1500, facing: 110}
     water: {Butte Slough: 45}
     bare_is_modern: true
+    # "originally an overflow basin of the Sacramento and Feather Rivers, covered by a sea of tules": Sutter County
+    # Historical Society News Bulletin, January 1965, https://www.cagenweb.org/sutter/sutter%20county%20historical%20society%20bulletins/196501.pdf
     marsh_below_m: 14.4
     why: >-
       The Sutter Buttes come down to Butte Slough here, and only a narrow shelf of dry ground lies between the spurs
       and the tule marsh. Boats can put men ashore on the slough; an army marching round the Buttes must pass the shelf.
     changes:
       - Levees, the Sutter Bypass, roads, ditches, orchards and a quarry taken out.
-      - Farmed ground below 14.4 m is drawn as tule marsh, because the Sutter Basin was a wetland before it was drained. The height of its edge is a guess, since no mapped shoreline was found.
+      - Farmed ground below 14.4 m is drawn as tule marsh, because the Sutter Basin was an overflow basin covered by tules before it was drained. The height of its edge is a guess, since no mapped shoreline was found.
       - The slough ends in the marsh, where today's bypass canals begin.
