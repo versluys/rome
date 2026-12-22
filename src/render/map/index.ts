@@ -104,7 +104,10 @@ export async function startMapView(): Promise<void> {
   relief = new ReliefLayer(ctx, hf, bounds, lakeShapes);
   const lakes = new LakeLayer(ctx, lakeShapes, exaggeration);
   new BorderLayer(ctx, bounds);
-  const regions = new RegionLayer(ctx, networkGrid, network.regions);
+  // Trial: `?border=flat` draws the flat lines instead of the blade, `?border=<km>` moves the blade's top.
+  const border = params.get('border'), bladeKm = Number(border);
+  const bladeTop = border === 'flat' ? null : border && bladeKm > 0 ? Math.min(100, bladeKm) : undefined;
+  const regions = new RegionLayer(ctx, networkGrid, network.regions, bladeTop);
   roads = new RoadLayer(ctx, network.roads);
   const labels = new LabelLayer(ctx, ui.root, camera, network.peaks.peaks, network.regions.regions, network.regions.candidates);
   // Regions and roads are built on the campaign's hexes, so other sizes hide them.
