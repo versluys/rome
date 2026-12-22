@@ -27,4 +27,9 @@
 #
 # Where two entries cover the same hex, the later one in this list wins.
 
-overrides: []
+overrides:
+  - id: wrightwood
+    decided: Eric, Dec 22 (he asked for the town; opening the hex follows from it)
+    set: passable
+    at: [34.361, -117.633]
+    why: the Swarthout Valley leads up to Wrightwood and the Big Horn mine
