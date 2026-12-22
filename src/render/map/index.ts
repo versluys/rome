@@ -91,7 +91,7 @@ export async function startMapView(): Promise<void> {
       rect.minX = Math.min(rect.minX, x); rect.maxX = Math.max(rect.maxX, x); rect.minZ = Math.min(rect.minZ, z); rect.maxZ = Math.max(rect.maxZ, z);
     }
   }
-  const ctx: MapContext = { scene, toWorld, rect, small, groundY: (x, z) => hf.yAt(x, z), metresAt: (x, z) => hf.metresAt(x, z) };
+  const ctx: MapContext = { scene, toWorld, rect, small, groundY: (x, z) => hf.yAt(x, z), metresAt: (x, z) => hf.metresAt(x, z), isSea: (x, z) => hf.isSea(x, z) };
 
   const camera = new MapCamera(scene, ui.canvas, tiltFromUrl(location.search));
   const setInsets = () => { camera.insets = { top: ui.barBottom() + 6, bottom: 10 }; };

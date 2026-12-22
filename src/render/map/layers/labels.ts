@@ -73,7 +73,7 @@ export class LabelLayer implements MapLayer {
     for (const r of RANGE_LABELS) if (r.minor) this.add(r.name, at(...r.at), 'rng', 'range', true);
     const note = document.createElement('div');
     note.className = 'note';
-    note.textContent = 'Range and pass names are approximate. Dashed circles are suggested extra capitals.';
+    note.textContent = `Range and pass names are approximate.${candidates.length ? ' Dashed circles are suggested extra capitals.' : ''}`;
     this.root.appendChild(note);
     // Below the page's panels, above the canvas.
     parent.insertBefore(this.root, parent.querySelector('#mapCanvas')!.nextSibling);

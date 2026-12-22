@@ -38,7 +38,7 @@ const FULL_AT_PX = 1.2;
 /** Tiles hang a skirt this deep (km) below their edges, so no gap shows where a full tile meets a thinned one. */
 const SKIRT_KM = 2.5;
 /** A tile gets its own 125 m picture once one overview pixel covers this many device pixels, and grain at twice the size once one 125 m pixel does. */
-const PICTURE_AT_PX = 0.45, GRAIN_AT_PX = 0.7;
+const PICTURE_AT_PX = 0.55, GRAIN_AT_PX = 0.7;
 /** Most tiles holding each kind of picture at once (graphics memory: about 1.4 MB and 5.6 MB each). */
 const MAX_PLAIN = 110, MAX_PLAIN_SMALL = 44, MAX_GRAIN = 32, MAX_GRAIN_SMALL = 12;
 
@@ -74,6 +74,8 @@ export class ReliefLayer implements MapLayer {
   private loading = 0;
   private readonly ready: { tile: Tile; px: GroundPixels; detail: Detail; stamp: number }[] = [];
   private stamp = 0;
+  private painted = 0;
+  private paintMs = 0;
   /** Called when a tile's picture has arrived and is waiting for `pump`. */
   onReady: () => void = () => {};
 
@@ -185,12 +187,19 @@ export class ReliefLayer implements MapLayer {
     }
   }
 
-  /** Paint at most one waiting picture; true if the view changed. Called once a frame, so panning stays smooth. */
-  pump(): boolean {
+  /** Paint waiting pictures for up to `ms` milliseconds, at least one; true if the view changed. Called once a frame, so panning stays smooth. */
+  pump(ms = 10): boolean {
+    const end = performance.now() + ms;
+    let any = false;
+    while (this.paintNext()) { any = true; if (performance.now() > end) break; }
+    return any;
+  }
+
+  private paintNext(): boolean {
     this.ready.sort((a, b) => a.tile.dist - b.tile.dist);
     const job = this.ready.shift();
     if (!job) return false;
-    const { tile: t, px, detail } = job;
+    const t0 = performance.now(), { tile: t, px, detail } = job;
     t.busy = false;
     if (job.stamp === this.stamp && t.want > 0) {
       const scale = detail === 2 ? 2 : 1, w = this.hf.west + t.col * this.tileKm, n = this.hf.north - t.row * this.tileKm, km = this.tileKm / px.w;
@@ -201,6 +210,7 @@ export class ReliefLayer implements MapLayer {
       t.mat = this.unlit(`mapTileMat${t.col},${t.row}`);
       t.mat.emissiveTexture = tex;
       t.has = detail;
+      this.painted++; this.paintMs += performance.now() - t0;
       t.far.material = t.mat; if (t.full) t.full.material = t.mat;
     }
     this.fetch();
@@ -274,13 +284,13 @@ export class ReliefLayer implements MapLayer {
     if (walls.length) {
       g.beginPath();
       for (const t of walls) hexPath(...qr(t), 1.001);
-      g.fillStyle = close ? 'rgba(28,18,10,0.16)' : 'rgba(28,18,10,0.24)';
+      g.fillStyle = close ? 'rgba(24,16,12,0.26)' : 'rgba(28,18,10,0.24)';
       g.fill();
       g.save();
       g.clip();
       // Hatch lines sit at fixed places on the map (multiples of `step`), so they join across tiles.
       const step = 7, W = g.canvas.width, H = g.canvas.height, c0 = f.x0 + f.z1, span = (W + H) / pxPerKm;
-      g.strokeStyle = close ? 'rgba(20,12,6,0.16)' : 'rgba(20,12,6,0.28)';
+      g.strokeStyle = close ? 'rgba(20,12,6,0.22)' : 'rgba(20,12,6,0.28)';
       g.lineWidth = Math.max(1, pxPerKm * (close ? 0.5 : 1.4));
       g.beginPath();
       for (let k = Math.floor((f.x0 + f.z0) / step) * step; k <= c0 + span; k += step) { g.moveTo((k - f.z1 - f.x0) * pxPerKm, 0); g.lineTo((k - f.z1 - f.x0) * pxPerKm + H, H); }
@@ -299,8 +309,8 @@ export class ReliefLayer implements MapLayer {
           g.moveTo(mx(p[0]), my(p[1])); g.lineTo(mx(q[0]), my(q[1]));
         }
       }
-      g.strokeStyle = close ? 'rgba(24,14,6,0.6)' : 'rgba(24,14,6,0.8)';
-      g.lineWidth = Math.max(1.5, pxPerKm * (close ? 0.7 : 1.7));
+      g.strokeStyle = close ? 'rgba(20,11,5,0.85)' : 'rgba(24,14,6,0.8)';
+      g.lineWidth = Math.max(1.5, pxPerKm * (close ? 0.9 : 1.7));
       g.lineCap = 'round';
       g.stroke();
     }
@@ -320,7 +330,7 @@ export class ReliefLayer implements MapLayer {
   /** What is drawn now, for the QA scripts. */
   get detail(): Record<string, number> {
     const n = (d: Detail) => this.tiles.filter(t => t.has === d && t.mat).length;
-    return { shapes: this.tiles.filter(t => t.near).length, plain: n(1), grain: n(2), pending: this.pending };
+    return { shapes: this.tiles.filter(t => t.near).length, plain: n(1), grain: n(2), pending: this.pending, msPerTile: Math.round(this.paintMs / Math.max(1, this.painted)) };
   }
 
   private show(): void {

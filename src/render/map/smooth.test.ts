@@ -1,10 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { chainEdges, soften, type Edge, type Pt } from './smooth';
+import { chainEdges, onLand, soften, type Edge, type Pt } from './smooth';
 
 const zig: Pt[] = [[0, 0], [5, 3], [10, 0], [15, 3], [20, 0]];
 const edges = (pts: Pt[], left: string, right: string): Edge[] => pts.slice(1).map((b, i) => (i % 2 ? { a: b, b: pts[i]!, left: right, right: left } : { a: pts[i]!, b, left, right }));
 
 describe('natural borders', () => {
+  it('end at the shore but cross narrow water', () => {
+    const line = Array.from({ length: 30 }, (_, i): Pt => [i, 0]);
+    const parts = onLand(line, x => x < 4 || x === 10 || x > 18, 3);
+    expect(parts).toHaveLength(1);
+    expect([parts[0]![0]![0], parts[0]![parts[0]!.length - 1]![0]]).toEqual([4, 18]);
+  });
   it('joins edges drawn in either direction into one line', () => {
     const c = chainEdges(edges(zig, 'a', 'b'));
     expect(c).toHaveLength(1);

@@ -63,3 +63,22 @@ export function soften(line: readonly Pt[], passes: number, stepKm: number): Pt[
   out.push(p[p.length - 1]!);
   return out;
 }
+
+/** The parts of a line on land. Water narrower than `bridgeKm` (a river mouth, a slough) does not break it. */
+export function onLand(line: readonly Pt[], isSea: (x: number, z: number) => boolean, bridgeKm: number): Pt[][] {
+  const out: Pt[][] = [];
+  let run: Pt[] = [], wet: Pt[] = [], wetKm = 0;
+  for (const p of line) {
+    if (isSea(p[0], p[1])) {
+      const q = wet[wet.length - 1] ?? run[run.length - 1] ?? p;
+      wetKm += Math.hypot(p[0] - q[0], p[1] - q[1]);
+      wet.push(p);
+      continue;
+    }
+    if (run.length && wetKm <= bridgeKm) run.push(...wet); else { if (run.length > 1) out.push(run); run = []; }
+    wet = []; wetKm = 0;
+    run.push(p);
+  }
+  if (run.length > 1) out.push(run);
+  return out;
+}

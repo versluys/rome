@@ -8,7 +8,7 @@ import { Color3 } from '@babylonjs/core/Maths/math.color';
 import type { FactionCode, HexGridFile, RegionRecord, RegionsFile } from '../../../shared/hexmap';
 import { hexAt, hexCenter, hexCorners } from '../hexmath';
 import { addRibbon, type Rgba, type Ribbon } from '../ribbon';
-import { chainEdges, soften, type Edge, type Pt } from '../smooth';
+import { chainEdges, onLand, soften, type Edge, type Pt } from '../smooth';
 import { GROUP, type MapContext, type MapLayer } from './layer';
 
 /** Draft map colors, after the leading or trim color of each army (ROADMAP, colors option A). */
@@ -24,7 +24,7 @@ const SMOOTH = 14;
  * The blade (Eric, Dec 21, trial): it stands straight up from the border and fades to nothing at one
  * fixed altitude, so its top is level whatever the ground does below. Half transparent at the ground.
  */
-const BLADE_TOP_KM = 27, BLADE_ALPHA = 0.5;
+const BLADE_TOP_KM = 18, BLADE_ALPHA = 0.5;
 /** Heights up the blade (0 ground, 1 top) and how strong the glow is there. */
 const BLADE_ROWS = [[0, 1], [0.1, 0.84], [0.25, 0.58], [0.45, 0.32], [0.7, 0.11], [1, 0]] as const;
 
@@ -99,7 +99,7 @@ export class RegionLayer implements MapLayer {
         edges.push({ a: [p[0] / 1000, p[1] / 1000], b: [s[0] / 1000, s[1] / 1000], left: reg.id, right: other.id });
       }
     }
-    const chains = chainEdges(edges).map(c => ({ line: soften(c.line, SMOOTH, STEP_KM), left: byId.get(c.left)!.faction, right: byId.get(c.right)!.faction }));
+    const chains = chainEdges(edges).flatMap(c => onLand(soften(c.line, SMOOTH, STEP_KM), ctx.isSea, 3).map(line => ({ line, left: byId.get(c.left)!.faction, right: byId.get(c.right)!.faction })));
 
     const out: Ribbon = { positions: [], colors: [], indices: [] };
     const thin = rgba('#2a1c10', 0.75), clear = rgba('#2a1c10', 0), dark = rgba('#120b06', 0.9);

@@ -11,7 +11,7 @@ import { GROUP, type MapContext, type MapLayer } from './layer';
 
 /** One possible tree every this many km, and the share of those that stand in full forest. */
 export const SPACING_KM = 1.35, FILL = 0.5;
-const PINE_KM = 2.1, OAK_KM = 1.35;
+const PINE_KM = 1.9, OAK_KM = 1.2;
 /** How far out trees are drawn, km from the camera. */
 const REACH_KM = 300, REACH_KM_SMALL = 190;
 const MAX_TILES = 60, MAX_TILES_SMALL = 26;
@@ -61,7 +61,7 @@ function shape(rings: { y: number; r: number; c: [number, number, number] }[], s
   return vd;
 }
 const TRUNK: [number, number, number] = [0.3, 0.22, 0.15], DARK: [number, number, number] = [0.15, 0.25, 0.14], PINE: [number, number, number] = [0.25, 0.39, 0.21], TIP: [number, number, number] = [0.36, 0.5, 0.29];
-const OAK_LOW: [number, number, number] = [0.27, 0.31, 0.13], OAK: [number, number, number] = [0.42, 0.47, 0.2], OAK_TOP: [number, number, number] = [0.55, 0.58, 0.28];
+const OAK_LOW: [number, number, number] = [0.2, 0.25, 0.12], OAK: [number, number, number] = [0.32, 0.38, 0.17], OAK_TOP: [number, number, number] = [0.43, 0.48, 0.23];
 const pineShape = () => shape([
   { y: -0.15, r: 0.05, c: TRUNK }, { y: 0.16, r: 0.05, c: TRUNK },
   { y: 0.12, r: 0.27, c: DARK }, { y: 0.5, r: 0.07, c: PINE },
@@ -70,7 +70,7 @@ const pineShape = () => shape([
 ], 6, [2, 4, 6]);
 const oakShape = () => shape([
   { y: -0.15, r: 0.08, c: TRUNK }, { y: 0.34, r: 0.07, c: TRUNK },
-  { y: 0.26, r: 0.2, c: OAK_LOW }, { y: 0.42, r: 0.56, c: OAK_LOW }, { y: 0.66, r: 0.6, c: OAK }, { y: 0.88, r: 0.4, c: OAK_TOP }, { y: 1, r: 0.06, c: OAK_TOP },
+  { y: 0.24, r: 0.2, c: OAK_LOW }, { y: 0.4, r: 0.44, c: OAK_LOW }, { y: 0.68, r: 0.48, c: OAK }, { y: 0.95, r: 0.34, c: OAK_TOP }, { y: 1.1, r: 0.05, c: OAK_TOP },
 ], 7, [2]);
 
 export class TreeLayer implements MapLayer {
@@ -129,6 +129,7 @@ export class TreeLayer implements MapLayer {
         const kind = trees.filter(t => t.oak === oak).map(t => ({ t, y: this.ctx.groundY(t.x, t.z) })).map(o => ({ ...o, room: snowLine(40 + o.t.z / 111, -118 + o.t.x / 85) - 150 - this.ctx.metresAt(o.t.x, o.t.z) })).filter(o => o.room > 0);
         if (!kind.length) continue;
         const m = this.protos[oak ? 1 : 0].clone(`mapTrees${key}${oak ? 'o' : 'p'}`);
+        m.makeGeometryUnique(); // clones share buffers, and the tree positions are stored in them
         const mats = new Float32Array(kind.length * 16), cols = new Float32Array(kind.length * 4);
         kind.forEach(({ t, y, room }, i) => {
           const h = (oak ? OAK_KM : PINE_KM) * t.size * Math.min(1, 0.45 + room / 900), a = t.tone * 6.28, c = Math.cos(a) * h, s = Math.sin(a) * h;

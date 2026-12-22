@@ -18,6 +18,7 @@ export interface MapContext {
   groundY: (x: number, z: number) => number;
   /** Real height, metres above sea level, at world x, z. */
   metresAt: (x: number, z: number) => number;
+  isSea: (x: number, z: number) => boolean;
 }
 
 export interface MapLayer {
