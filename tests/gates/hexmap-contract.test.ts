@@ -191,7 +191,7 @@ it.skipIf(!existsSync(RIVER_HEXES))('river hexes follow rome-river-hexes/1, and 
 });
 
 // Spirals 4 to 6. Each check waits for its file.
-import type { BattlefieldsFile, BattleTagsFile, MovementFile, ResourcesFile } from '../../src/shared/hexmap';
+import type { BattlefieldsFile, SettlementsFile, BattleTagsFile, MovementFile, ResourcesFile } from '../../src/shared/hexmap';
 const RES = `data/hex/resources-${HEX_MILES}mi.json`, MOV = `data/hex/movement-${HEX_MILES}mi.json`, FIELDS = 'data/hex/battlefields/index.json', TAGS = `data/hex/battle-tags-${HEX_MILES}mi.json`;
 const playableIds = () => new Set(read<HexGridFile>(`data/hex/grid-${HEX_MILES}mi.json`).hexes.filter(h => Object.keys(h.states).length || h.regions).map(h => h.id));
 const enterable = () => { const p = playableIds(); for (const t of read<HexTerrainFile>(`data/hex/terrain-${HEX_MILES}mi.json`).hexes) if (t.impassable) p.delete(t.id); return p; };
@@ -240,4 +240,24 @@ it.skipIf(!existsSync(TAGS))('every hex an army can enter has one to three battl
   expect(f.meta.format).toBe('rome-battle-tags/1');
   expect(f.hexes.map(h => h.id).sort()).toEqual([...enterable()].sort());
   for (const h of f.hexes) { expect(h.maps.length).toBeGreaterThanOrEqual(1); expect(h.maps.length).toBeLessThanOrEqual(3); }
+});
+
+const SETTLE = `data/hex/settlements-${HEX_MILES}mi.json`;
+it.skipIf(!existsSync(SETTLE))('settlements follow rome-settlements/1: one to three towns a region, each worth taking', () => {
+  const f = read<SettlementsFile>(SETTLE), open = enterable(), regions = read<RegionsFile>(REGIONS).regions;
+  const harbors = new Set(read<MovementFile>(MOV).harbors.map(h => h.id)), ores = new Set(read<ResourcesFile>(RES).ores.map(o => o.id));
+  expect(f.meta.format).toBe('rome-settlements/1');
+  expect(Object.keys(f.capitals).sort()).toEqual(regions.map(r => r.id).sort());
+  expect(new Set([...f.towns.map(t => t.id), ...regions.map(r => r.id)]).size).toBe(f.towns.length + regions.length);
+  expect(new Set(f.towns.map(t => t.hex)).size).toBe(f.towns.length);
+  for (const r of regions) {
+    const mine = f.towns.filter(t => t.region === r.id), land = new Set(r.hexes);
+    expect(mine.length, r.id).toBeGreaterThanOrEqual(1); expect(mine.length, r.id).toBeLessThanOrEqual(3);
+    expect(mine.reduce((n, t) => n + t.share, 0), r.id).toBeLessThan(0.5);
+    for (const t of mine) { expect(land.has(t.hex) && open.has(t.hex) && t.hex !== r.hex, t.id).toBe(true); expect(t.share, t.id).toBeGreaterThan(0); }
+  }
+  for (const t of f.towns) {
+    expect(t.holds.length, t.id).toBeGreaterThan(0);
+    for (const h of t.holds) if (h.kind === 'harbor' || h.kind === 'ore') expect((h.kind === 'ore' ? ores : harbors).has(h.id!), t.id).toBe(true);
+  }
 });

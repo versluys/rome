@@ -573,3 +573,49 @@ export interface BattleTagsFile {
   /** Every hex an army can enter. Most likely map first. `field` is a battlefield that stands in this hex. */
   hexes: { id: string; maps: BattleMap[]; field?: string }[];
 }
+
+// ---- Settlements (rome-settlements/1), Dec 22 (issue #231). Capitals are in RegionsFile. ----
+
+/** 1 a hamlet, 2 a small town, 3 a town, 4 a walled city, 5 a great city. Growth is the campaign's (Phase 3). */
+export type SettlementSize = 1 | 2 | 3 | 4 | 5;
+
+/** What a town sits on. Whoever takes the town takes this. */
+export interface TownHold {
+  kind: 'harbor' | 'ore' | 'crossroads' | 'farmland';
+  /** The harbor's id in MovementFile or the ore site's id in ResourcesFile. Absent on the other two. */
+  id?: string;
+}
+
+/**
+ * A place to fight over inside a region (Eric, Dec 22). Taking it takes what it holds and its share
+ * of the region's income, not the region. When the capital falls, a town with a garrison holds out
+ * and an empty one goes with the capital. It starts with the region's faction.
+ */
+export interface TownRecord {
+  id: string;
+  name: string;
+  named: 'eric' | 'suggested';
+  /** Id of its region in RegionsFile. */
+  region: string;
+  /** The real place, for finding it on a modern map. */
+  near: string;
+  at: [number, number];
+  xy: [number, number];
+  hex: string;
+  size: SettlementSize;
+  /** At least one, the most valuable first. */
+  holds: TownHold[];
+  /** Part of the region's yields that comes from the land round it, 0 to 0.5. */
+  share: number;
+}
+
+/** Drawn only: nobody fights over a village. */
+export interface VillageRecord { xy: [number, number]; region: string; size: 1 | 2 }
+
+export interface SettlementsFile {
+  meta: { format: 'rome-settlements/1'; hexMiles: number; grid: string; projection: string; rules: Record<string, unknown>; [extra: string]: unknown };
+  /** Starting size of every capital, by region id. */
+  capitals: Record<string, SettlementSize>;
+  towns: TownRecord[];
+  villages: VillageRecord[];
+}
