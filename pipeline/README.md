@@ -44,6 +44,7 @@ Without `--cache`, `build` and `check` leave `terrain-*.json` and the heightmap 
 | `network.py` | Regions, roads and landmark peaks, from committed files only (issue #189) |
 | `capitals.yaml`, `peaks.yaml` | Eric's regional capitals and named roads; landmark summits |
 | `passability.yaml` | Eric's hand overrides of passability, placed by latitude and longitude (empty for now, issue #179) |
+| `resources.py`, `resources.yaml` | Yields, ore sites, totals and faction claims; every weight and choice (issue #216) |
 | `tests/` | pytest tests for every transform |
 | `requirements.txt` | Pinned packages; all ship wheels (rasterio bundles its own GDAL) |
 
@@ -259,3 +260,35 @@ At 15 miles the Sierra Nevada is sealed except at its passes, and Donner, Carson
 - **water**: the share of each hex near a year-round stream.
 
 The limits (5,000 cubic feet per second for a big river, 1,000 for a slow one, 20,000 for a ferry) are in `rivers.yaml`. Flow is the source's gage-corrected estimate, except where canals took more than 40 percent of the river, where its runoff estimate stands in.
+
+## Resources (spiral 4, issue #216)
+
+`python3 -m pipeline resources` writes `data/hex/resources-10mi.json` (format `rome-resources/1` in `src/shared/hexmap.ts`): grain, timber, cattle and wine from 0 to 100 for every playable hex, ore sites, totals per region, and a verdict on every strength and weakness in ROADMAP.md's faction table that is about a good. 100 is the best hex on the map for that good, so the scales of two goods cannot be compared. Yields are what the land could give; one hex can score on several goods, and the campaign decides what it is used for.
+
+Two committed files feed it, both written on the runner by `build --resources-only` (layers `soils+mineral_sites+climate+rain+wine+land_cover`), so weights can change in any session without a download:
+
+- `resource-inputs-10mi.json`: measured facts per hex and no judgment. Columns and units are in its header.
+- `mrds-sites.json`: the US Geological Survey mineral records worth choosing from.
+
+All weights are in `resources.yaml`, with a comment on each.
+
+**Grain** is soil times rain times warmth.
+- *Soil* is the land capability class from STATSGO2, the US soil map (class 1 has few limits, classes 5 to 8 are not ploughed). The better of a soil's irrigated and non-irrigated class is used. The non-irrigated class already marks a soil down for a dry climate; with rain as its own factor, using it alone would count drought twice.
+- *Rain* is the PRISM yearly normal. Dry-farmed wheat starts at 200 mm and does fully well from 600 mm.
+- *Modern irrigation is not counted.* The Imperial Valley scores 0.
+- *Natural floods are.* Before levees and dams the Sacramento, San Joaquin, Colorado and Snake spread over their plains each year, and seed can go into the wet silt as the water falls. A 500 m square is natural floodplain when it is gentle, at most 6 m above the nearest river, and within a reach that grows with the river's flow before dams (1 km at 300 cubic feet per second, 8 km at 5,000, 15 km at 20,000). There the river's water is worth 0.75 of full rain. This covers about 11,200 square miles. It matters most on the lower Colorado and the San Joaquin; it hardly moves the faction totals, because the Sacramento Valley gets enough rain anyway.
+- Delta ground at or below 1 m counts as tidal marsh, not farmland.
+
+**Timber** is the forest share of modern land cover times a growth factor from rain and warmth. The soil map's forest growth figures would be better but are nearly absent in Oregon and Washington, so one curve, shaped on the figures from California and Idaho, serves every state. Clear-cuts show as scrub in the land cover, so the Coast Range reads a little low.
+
+**Cattle** is open ground up to 10 degrees of slope times its forage times water. Forage is the soil map's range production (pounds per acre in a normal year). Where it has none, mostly ploughed valleys, a curve by rain fills in; it follows the medians of the hexes that have a figure. Water is the share of land within 5 km of a year-round stream, and dry ground keeps a quarter of its value. Modern herds are not used, because they follow feedlots and irrigated hay.
+
+**Wine** is open ground, raised where a legal wine appellation (AVA) lies and again where a small one does, times warmth, winter cold and rain. Vines are not irrigated either, so the Yakima Valley, a leading wine country today, scores almost nothing.
+
+**Ores.** Majors are picked by hand in `resources.yaml`, each with its MRDS record number and a reason: a leading district whose ore an Iron Age miner could find and work near the surface. Minor sites follow a rule, so nobody chooses who gets them: mines are ranked by the summed size of same-ore mines within 20 km and taken from the top, at least 60 km apart, up to a limit per ore. Gold too fine to see, deep ore bodies, and lead or paint pits listed under another ore are left out by name. One minor site, Sterling Creek in south-west Oregon, is placed by hand, because the rule passes over that gold country. A deposit's real tonnage is not modelled.
+
+**Claims.** A strength holds from 30% of the map's total and holds partly from 20% (an even share for four factions is 25%). A weakness holds up to 15% and partly up to 25%. A major ore site counts 3 and a minor one 1. The thresholds were set before the first result was seen. The verdicts live in the output file, not here, so they cannot go stale.
+
+**Vancouver Island** has set values (`vancouver-island-resources` in `overrides.yaml`), because every source stops at 49 N. It has no ore sites.
+
+**Known limits.** Today's climate stands in for the Iron Age's. Rain is 4 km data and soils are 1:250,000, so a small valley inside a rough hex can be missed. Only the 10-mile grid is built.

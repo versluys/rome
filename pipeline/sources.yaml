@@ -204,18 +204,34 @@ layers:
     used_for: hexes forced passable in the impassable rule (issue #167)
 
   soils:
-    status: planned
-    dataset: STATSGO2 (U.S. General Soil Map), per-state downloads
+    status: in_use
+    dataset: STATSGO2 (U.S. General Soil Map), one download per state for CA, ID, NV, OR and WA
     publisher: USDA Natural Resources Conservation Service
     url: https://www.nrcs.usda.gov/resources/data-and-reports/description-of-statsgo2-database
-    download: https://websoilsurvey.nrcs.usda.gov/ (Download Soils Data, U.S. General Soil Map)
-    version: record the state survey dates in the workflow
+    version: the 2016-10-13 release; size and SHA-256 locked in pipeline/locks/soils.json
     license: public domain (US government work)
-    resolution: 1:250,000, which matches 20 to 40 mile hexes better than SSURGO's 1:24,000
+    resolution: 1:250,000 map units, each a mix of named soils with their shares
     reachable: ci
     size: roughly 10 to 60 MB per state
-    used_for: yields (non-irrigated capability class), grain and wine suitability
-    researched_not_downloaded: true
+    used_for: grain (land capability class), cattle (range production), timber (forest productivity) per hex
+    fetch:
+      kind: files
+      files:
+        - file: gsmsoil_CA.zip
+          url: https://websoilsurvey.sc.egov.usda.gov/DSD/Download/Cache/STATSGO2/wss_gsmsoil_CA_%5B2016-10-13%5D.zip
+          mirrors: [https://websoilsurvey.nrcs.usda.gov/DSD/Download/Cache/STATSGO2/wss_gsmsoil_CA_%5B2016-10-13%5D.zip]
+        - file: gsmsoil_ID.zip
+          url: https://websoilsurvey.sc.egov.usda.gov/DSD/Download/Cache/STATSGO2/wss_gsmsoil_ID_%5B2016-10-13%5D.zip
+          mirrors: [https://websoilsurvey.nrcs.usda.gov/DSD/Download/Cache/STATSGO2/wss_gsmsoil_ID_%5B2016-10-13%5D.zip]
+        - file: gsmsoil_NV.zip
+          url: https://websoilsurvey.sc.egov.usda.gov/DSD/Download/Cache/STATSGO2/wss_gsmsoil_NV_%5B2016-10-13%5D.zip
+          mirrors: [https://websoilsurvey.nrcs.usda.gov/DSD/Download/Cache/STATSGO2/wss_gsmsoil_NV_%5B2016-10-13%5D.zip]
+        - file: gsmsoil_OR.zip
+          url: https://websoilsurvey.sc.egov.usda.gov/DSD/Download/Cache/STATSGO2/wss_gsmsoil_OR_%5B2016-10-13%5D.zip
+          mirrors: [https://websoilsurvey.nrcs.usda.gov/DSD/Download/Cache/STATSGO2/wss_gsmsoil_OR_%5B2016-10-13%5D.zip]
+        - file: gsmsoil_WA.zip
+          url: https://websoilsurvey.sc.egov.usda.gov/DSD/Download/Cache/STATSGO2/wss_gsmsoil_WA_%5B2016-10-13%5D.zip
+          mirrors: [https://websoilsurvey.nrcs.usda.gov/DSD/Download/Cache/STATSGO2/wss_gsmsoil_WA_%5B2016-10-13%5D.zip]
 
   land_cover:
     status: in_use
@@ -246,18 +262,56 @@ layers:
           file: nlcd_2021_land_cover_l48_20230630.zip
 
   mineral_sites:
-    status: planned
-    dataset: MRDS (Mineral Resources Data System)
+    status: in_use
+    dataset: MRDS (Mineral Resources Data System), the flattened CSV
     publisher: U.S. Geological Survey
     url: https://mrdata.usgs.gov/mrds/
-    download: https://mrdata.usgs.gov/mrds/mrds-csv.zip
-    version: final release (MRDS stopped being updated in 2011; record the file date)
+    version: final release (USGS stopped systematic updates in 2011); size and SHA-256 locked in pipeline/locks/mineral_sites.json
     license: public domain (US government work)
-    resolution: point records with commodity, development status and location accuracy
+    resolution: point records with commodity, development status and production size
     reachable: ci
-    size: tens of MB (CSV, whole US)
-    used_for: Temescal tin, Eagle Mountain iron, Comstock silver, Ely and Yerington copper, Sierra gold
-    researched_not_downloaded: true
+    size: 23 MB
+    used_for: gold, silver, copper, tin and iron sites (data/hex/mrds-sites.json, then resources-10mi.json)
+    fetch:
+      kind: files
+      files:
+        - {file: mrds-csv.zip, url: "https://mrdata.usgs.gov/mrds/mrds-csv.zip"}
+
+  climate:
+    status: in_use
+    dataset: "CHELSA V2.1 bioclim, 1981 to 2010: gdd5 and gdd10 (warmth above 5 and 10 C), bio06 (coldest month's daily minimum)"
+    publisher: Swiss Federal Institute for Forest, Snow and Landscape Research (WSL); Karger et al. 2017, doi:10.1038/sdata.2017.122; data doi:10.16904/envidat.228
+    url: https://www.chelsa-climate.org/datasets/chelsa_climatologies
+    version: V2.1; size and SHA-256 locked in pipeline/locks/climate.json
+    license: CC0 1.0
+    resolution: 30 arc-seconds, about 1 km
+    reachable: ci
+    size: 1.40 GB (global rasters)
+    used_for: warmth and winter cold for grain, timber and wine
+    note: today's climate stands in for the Iron Age's; no paleoclimate correction is made
+    fetch:
+      kind: files
+      files:
+        - {file: bio06.tif, url: "https://zhc-c.s3.cloud.switch.ch/chelsa02/chelsa/global/bioclim/bio06/1981-2010/CHELSA_bio06_1981-2010_V.2.1.tif"}
+        - {file: gdd5.tif, url: "https://zhc-c.s3.cloud.switch.ch/chelsa02/chelsa/global/bioclim/gdd5/1981-2010/CHELSA_gdd5_1981-2010_V.2.1.tif"}
+        - {file: gdd10.tif, url: "https://zhc-c.s3.cloud.switch.ch/chelsa02/chelsa/global/bioclim/gdd10/1981-2010/CHELSA_gdd10_1981-2010_V.2.1.tif"}
+
+  rain:
+    status: in_use
+    dataset: PRISM 30-year normals 1991 to 2020, yearly precipitation, 4 km (prism_ppt_us_25m_2020_avg_30y)
+    publisher: PRISM Climate Group, Oregon State University, https://prism.oregonstate.edu
+    url: https://prism.oregonstate.edu/normals/
+    version: the file on the server when fetched; size and SHA-256 locked in pipeline/locks/rain.json
+    license: "PRISM terms of use: data may be freely reproduced and distributed, with the PRISM Group named, its URL and the date of access (fetched 2026-12-22)"
+    resolution: about 4 km
+    reachable: ci
+    size: a few MB
+    used_for: rain and snow for grain, cattle, timber and wine
+    why: CHELSA's rain ran wet in the dry valleys (its Riverside, California hex read 358 mm); PRISM is built from US stations with mountains and rain shadows in mind
+    fetch:
+      kind: files
+      files:
+        - {file: ppt.zip, url: "https://data.prism.oregonstate.edu/normals/us/4km/ppt/monthly/prism_ppt_us_25m_2020_avg_30y.zip"}
 
   harbors:
     status: planned
@@ -298,15 +352,20 @@ layers:
     researched_not_downloaded: true
 
   wine:
-    status: planned
-    dataset: American Viticultural Areas (AVA) boundaries
+    status: in_use
+    dataset: American Viticultural Areas (AVA) boundaries, avas_aggregated_files/avas.geojson
     publisher: UC Davis Library AVA Digitizing Project
     url: https://github.com/UCDavisLibrary/ava
-    license: CC0 (check the repo before use)
+    version: commit a00174df3809f4edcea101f4489961d8b97e4ff9; SHA-256 locked in pipeline/locks/wine.json
+    license: CC0 1.0
+    resolution: legal boundaries digitized from the USGS topographic maps the rules cite
     reachable: yes (GitHub)
-    size: a few MB (GeoJSON)
-    used_for: wine suitability; modern appellations, so pair with soils and climate rather than use alone
-    researched_not_downloaded: true
+    size: 43 MB (GeoJSON)
+    used_for: wine, one part of it; modern appellations are blended with warmth, frost, rain and slope
+    fetch:
+      kind: files
+      files:
+        - {file: avas.geojson, url: "https://raw.githubusercontent.com/UCDavisLibrary/ava/a00174df3809f4edcea101f4489961d8b97e4ff9/avas_aggregated_files/avas.geojson"}
 
   cattle:
     status: planned
@@ -316,7 +375,9 @@ layers:
     license: public domain (US government work)
     reachable: ci
     size: under 1 MB for the five states
-    used_for: cattle (leather) as a check on rangeland from land cover; modern herds, so not used alone
+    used_for: >-
+      nothing yet. Cattle yields come from STATSGO2 range production instead (issue #216), because
+      modern herds follow feedlots and irrigated hay. The census is kept as a possible check.
     researched_not_downloaded: true
 
   capitals:
