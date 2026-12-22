@@ -6,7 +6,7 @@ Build order: (1) battle sandbox, (2) data pipeline, (3) campaign loop, (4) battl
 
 | Phase | Done | Basis |
 |---|---|---|
-| 1. Battle sandbox | about 95% | 56 of 59 Phase 1 items done. Left: skirmishers (#193) and formations (#197), both built and waiting on Eric's playtest, then his sign-off battle. |
+| 1. Battle sandbox | about 97% | 57 of 59 Phase 1 items done. Left: skirmishers (#193), reworked after Eric's playtest and waiting on him, then his sign-off battle. |
 | 2. Data pipeline | about 35% | Spirals 0, 1 and 1b done and approved by Eric on Dec 21 (10-mile hex grid, map view, terrain, lakes, walls, Vancouver Island). Spirals 2 to 6 to go (regions and roads, rivers, resources, coast and movement, battlefields), the larger half; regions and roads were added Dec 21. |
 | 3. Campaign loop | about 5% | The campaign map view from Phase 2 is its base. No turns, economy or supply yet. |
 | 4. Battles on campaign terrain | 0% | Not started. Spiral 6 (battlefield terrain) feeds it. |
@@ -14,7 +14,7 @@ Build order: (1) battle sandbox, (2) data pipeline, (3) campaign loop, (4) battl
 
 The status page (`docs/status/roadmap.html`) shows the same figures. The Lead updates both at the end of each cycle.
 
-## Phase 1: Battle sandbox (current, about 95%)
+## Phase 1: Battle sandbox (current, about 97%)
 
 Done means: two armies built from Eric's approved roster (six units per faction, including line cavalry and a general with his guard; `docs/units/roster.md`) fight on 3D terrain in a desktop browser and on an iPhone, with morale, routs, losses and a victory screen, balanced near 50/50 within the margin of error, and Eric says the battle feels close to RTW 1. (Updated by Eric, Dec 4.)
 
@@ -53,8 +53,8 @@ Done means: two armies built from Eric's approved roster (six units per faction,
 - [x] Draw knocked-down men so a charge's impact shows (Render, #95, PR #130, Eric approved). The charge rule changes only if charges still feel weak once the impact is visible
 - [x] Pace and morale: median battle 6:59 (was 3:45), units hold longer, a wavering stage before a rout (Sim, #123, PR #132, Eric approved; split 47/53)
 - [x] Draw the wavering stage on the field (#131, PR #191, Eric approved)
-- [ ] Formations lose shape by discipline (Sim, #70). Contract (#190) and discipline values (#192) merged; the rule is PR #197, waiting on Eric. It merges after #193
-- [ ] Skirmishers: one volley, then withdraw, archers unchanged (Sim, #106; Eric confirmed Dec 15). PR #193, waiting on Eric
+- [x] Formations lose shape by discipline (Sim, #70, PR #197, Eric approved)
+- [ ] Skirmishers: one volley, then withdraw, archers unchanged (Sim, #106; Eric confirmed Dec 15). PR #193. Eric, Dec 21: they should return once just out of range of the target; reworked, waiting on him
 - [ ] Eric's sign-off: one full battle on production (rome.versluys.us) on desktop and on iPhone, and he says it feels close to Rome: Total War 1
 
 **Phase 1 scope is closed (Eric, Dec 11):** the open items above are the last ones. Everything else moves to Later. Playtest surveys reaching GitHub moved to Phase 2 (Eric, Dec 12).

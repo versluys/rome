@@ -645,34 +645,33 @@
     },
     "193": {
       "changed": [
-        "Skirmishers in skirmish mode throw one volley, run back behind your infantry, then come forward to throw again. Archers are unchanged.",
-        "The computer's skirmishers do the same."
+        "Skirmishers now run back only until they are just out of range, then come forward and throw again. A cycle takes about ten seconds.",
+        "Enemy infantry no longer chases skirmishers it cannot catch. It goes for your line."
       ],
       "watch": [
-        "Leave a javelin unit out in front and let a warband walk onto it.",
+        "Hold a javelin unit out in front and let the enemy come on.",
         "Give that unit a direct order while it is falling back."
       ],
       "questions": [
         {
-          "id": "volley",
-          "type": "choice",
-          "ref": "watch.0",
-          "text": "What did your javelins do when the warband came on?",
-          "options": [
-            "Threw together, fell back, came again",
-            "Threw, but fell back too late",
-            "Fell back before most had thrown",
-            "Milled about",
-            "I did not see it"
-          ]
-        },
-        {
-          "id": "return",
+          "id": "distance",
           "type": "scale",
           "ref": "changed.0",
-          "text": "When did they come forward for the next volley?",
-          "low": "Too late: they sat behind the line",
-          "high": "Too eager: they ran back into danger"
+          "text": "How far did they run back between volleys?",
+          "low": "Too short: they hardly moved",
+          "high": "Still too far: out of the fight too long"
+        },
+        {
+          "id": "rhythm",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "How did the throw, run, return rhythm look?",
+          "options": [
+            "Right: throw, back off, come again",
+            "Too fast, like a twitch",
+            "Too slow",
+            "Milled about"
+          ]
         },
         {
           "id": "obey",

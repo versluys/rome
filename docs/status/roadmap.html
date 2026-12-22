@@ -160,10 +160,9 @@ td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
 {
 const GH="https://github.com/versluys/rome/issues/";
 const S={
- asOf:"Dec 21, 2026, 5:30 pm PT (Phase 1)",
+ asOf:"Dec 21, 2026, 6:45 pm PT (Phase 1)",
  playtests:[
-  {pr:"193",issue:"106",t:"Skirmishers throw one volley, then withdraw",changed:["Javelin units throw once a man, run back behind your infantry, then come forward again","The computer's skirmishers do the same; archers are unchanged"],watch:["Leave javelins out in front and let a warband walk onto them","Give them a direct order while they fall back"],ask:"Does it read as a volley and a withdrawal, and do they come back at the right moment?",note:"Sims: split 52/48, median battle 6:43. Play this one first."},
-  {pr:"197",issue:"70",t:"Formations lose shape by discipline",changed:["Warbands turn into a crowd within about a minute of fighting; Legions hold ranks far longer","Survivors close up to the front and the centre"],watch:["Zoom in where a Legion meets a warband, about a minute after contact"],ask:"Does the warband look like barbarians or like a bug?",note:"Sims: split 47/53, median battle 6:39. Two matchups flagged, against one on main. Includes #193, and merges after it."}
+  {pr:"193",issue:"106",t:"Skirmishers: throw, back off, throw again",changed:["They run back only until just out of range, then come forward again; about ten seconds a cycle","Enemy infantry goes for your line instead of chasing them"],watch:["Hold javelins out in front and let the enemy come on"],ask:"Are the distance and the rhythm right now?",note:"Reworked after your Dec 21 playtest. Sims: 43 to 41 over 84 battles, averaging 6:58."}
  ],
  queued:[],
  goal:"Done means: two armies built from Eric's approved roster (six units per faction, with line cavalry and a general with his guard) fight on 3D terrain in a desktop browser and on an iPhone, with morale, routs, losses and a victory screen. Balance sits near 50/50 within the margin of error, and Eric says the battle feels close to Rome: Total War 1.",
@@ -223,11 +222,11 @@ const S={
    ["Real elevation and terrain per hex; drained lakes restored; impassable high hexes with passes","#156, #169, #172"],
    ["River Marines and Torcbearers drawn with their own figures (Eric approved)","#191"],
    ["Larger, taller banners (Eric approved)","#191"],
-   ["A wavering unit's banner sags, rocks and tears (Eric approved)","#191"]
+   ["A wavering unit's banner sags, rocks and tears (Eric approved)","#191"],
+   ["Formations lose shape by discipline, survivors close up (Eric approved)","#197"]
  ],
  open:[
   {t:"Skirmishers: one volley, then withdraw",n:"106",o:"Sim",a:"",g:"ne",s:"review"},
-  {t:"Formations lose shape by discipline",n:"70",o:"Sim",a:"#106",g:"ne",s:"review"},
   {t:"Your sign-off: one full battle on production, desktop and iPhone",n:"",o:"Eric",a:"all above",g:"ne",s:"eric"}
  ],
  eric:[
@@ -236,7 +235,7 @@ const S={
   "North star soldiers: what to keep and change, on <a href=\""+GH+"73\">#73</a>"
  ],
  phases:[
-  {i:"I",t:"Battle sandbox",st:"In progress",basis:"Share of Phase 1 items done (the progress bar above). Left: two built changes waiting on your playtest, then your sign-off battle."},
+  {i:"I",t:"Battle sandbox",st:"In progress",basis:"Share of Phase 1 items done (the progress bar above). Left: the reworked skirmishers, then your sign-off battle."},
   {i:"II",t:"Data pipeline",st:"In progress, spiral 2 next",pct:35,basis:"Spirals 0, 1 and 1b done and approved Dec 21 (10-mile hex grid, map view, terrain, lakes, walls, Vancouver Island). Spirals 2 to 6 to go: regions and roads (added Dec 21), rivers, resources, coast and movement, battlefields, which are the larger half.",p:"Python scripts turn real elevation, rivers, soils, ores, harbors and ORBIS transport costs into hex files.",b:["Five states (CA, OR, WA, NV, ID) plus Vancouver Island south of 49 N","Playtest surveys reach GitHub (moved from Phase 1)","Regional capitals and the roads between them, dirt or paved, slower when wet","Likely battlefields last: Bakersfield, San Fernando Valley, Shasta and Redding","Coast data: harbors, Channel Islands, sheltered water, sea lanes","Eric's river overrides as an explicit list, never edits to source data","Confirm the facts the factions rest on: rapids, ore sites, passes","Pend Oreille: road from Lewiston plus a lake-only fleet"]},
   {i:"III",t:"Campaign loop",st:"Later",pct:5,basis:"The campaign map view from Phase 2 is its base. No turns, economy or supply yet.",p:"Turns, grain and coin, upkeep, supply by transport cost, auto-resolve.",b:["Four asymmetric economies: grain, metal, timber, silver, plus cattle and wine","Maritime layer: navies for the three coastal factions, island and coast cities, sea battles resolved headless like RTW1","Opens war-first: The Fallen Empire","Needs a campaign-economy test, not only battle balance"]},
   {i:"IV",t:"Battles on campaign terrain",st:"Later",pct:0,basis:"Not started. Spiral 6 (battlefield terrain) feeds it.",p:"A battle loads terrain for the hex where the armies meet.",b:["Deployment phase: place your army in a zone before the battle (#124)","A set of average battle maps, a few per hex; custom maps only for key features","Map size and army size set together by playtest"]},
