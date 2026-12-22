@@ -9,19 +9,20 @@ const run = (secs: number, each?: () => void) => { for (let i = 0; i < secs * 30
 const J: ArmySlot = { t: 'skirm', n: 'J', x: 0, z: -30 };
 
 describe('skirmisher volleys (#106)', () => {
-  it('throws once a man, withdraws behind the line, then comes forward and throws again', () => {
-    SIM.init(setup([J, { t: 'heavy', n: 'L', x: 70, z: -60 }], [{ t: 'archer', n: 'T', x: 0, z: 20 }]));
+  it('throws once a man, runs back only just out of range, then comes forward and throws again', () => {
+    SIM.init(setup([J, { t: 'heavy', n: 'L', x: 0, z: -90 }], [{ t: 'archer', n: 'T', x: 0, z: 20 }]));
     SIM.setAI(0, false); SIM.setAI(1, false); SIM.start();
-    const [j, line] = SIM.S.units as [typeof SIM.S.units[0], typeof SIM.S.units[0]], foe = SIM.S.units[2]!;
+    const j = SIM.S.units[0]!, foe = SIM.S.units[2]!, range = j.T.mis!.range;
     SIM.setFire([foe], false); // a target that stands still
-    const a0 = SIM.unitAmmo(j);
-    let back = 0, thrownFirst = 0;
-    run(20, () => { if (!back && j.mz < line.mz - 10) { back = SIM.S.t; thrownFirst = a0 - SIM.unitAmmo(j); } });
-    expect(back).toBeGreaterThan(0);
+    const a0 = SIM.unitAmmo(j), dist = () => Math.hypot(j.mx - foe.mx, j.mz - foe.mz);
+    let far = 0, thrownFirst = 0;
+    run(8, () => { if (!thrownFirst && dist() > range) thrownFirst = a0 - SIM.unitAmmo(j); far = Math.max(far, dist()); });
     expect(thrownFirst).toBeGreaterThan(20);
     expect(thrownFirst).toBeLessThanOrEqual(40); // at most one javelin a man
-    run(40);
-    expect(a0 - SIM.unitAmmo(j)).toBeGreaterThan(thrownFirst + 20); // a second volley
+    run(32, () => { far = Math.max(far, dist()); });
+    expect(far).toBeGreaterThan(range); // they do break contact
+    expect(far).toBeLessThan(range + 12); // but do not run far (Eric, Dec 21)
+    expect(a0 - SIM.unitAmmo(j)).toBeGreaterThan(thrownFirst + 60); // two more volleys within 40 s
   });
 
   it('outruns advancing foot and keeps throwing', () => {
@@ -31,6 +32,16 @@ describe('skirmisher volleys (#106)', () => {
     run(60, () => { if (j.n < j.start) hit = true; });
     expect(hit).toBe(false);
     expect(240 - SIM.unitAmmo(j)).toBeGreaterThan(40);
+  });
+
+  it('AI foot goes for the line, not for skirmishers it cannot catch', () => {
+    SIM.init(setup([{ ...J, z: 0 }, { t: 'heavy', n: 'L', x: 0, z: -60 }], [{ t: 'warband', n: 'W', x: 0, z: 70 }]));
+    SIM.setAI(0, false); SIM.setAI(1, true); SIM.start();
+    const w = SIM.S.units[2]! as unknown as { engaged: boolean; order: { kind: string; target?: { name: string } } };
+    let chasing = 0, met = 0;
+    run(90, () => { if (!w.engaged && w.order.kind === 'attack' && w.order.target!.name === 'J') chasing += SIM.DT; if (w.engaged) met += SIM.DT; });
+    expect(chasing).toBeLessThan(5);
+    expect(met).toBeGreaterThan(10);
   });
 
   it('obeys a direct order instead of the cycle', () => {

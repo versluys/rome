@@ -111,13 +111,14 @@ export function capPullOut(meleeT: number, foeMounted: boolean, foeHolding: bool
 }
 /**
  * Skirmishers in skirmish mode throw one volley, then withdraw to reset (#106), like Roman velites
- * (light javelin men who threw and fell back through their own line). The volley ends when every man
+ * (light javelin men who threw and fell back). The volley ends when every man
  * has thrown, or VOLLEY_MAX seconds after the first javelin, so men out of range do not hold it up.
- * They then run behind the nearest friendly infantry within VOLLEY_LINE_R metres, or VOLLEY_BACK
- * metres straight back when there is none, and come forward again to throw the next one.
+ * They then run straight back until they are VOLLEY_CLEAR metres outside their own javelin range of the
+ * unit they threw at (Eric, Dec 21: the first version ran behind the infantry, far too long), and come
+ * forward again to throw the next one. With an enemy chasing, they run VOLLEY_BACK metres at a time.
  */
 export const VOLLEY_MAX = 4;
-export const VOLLEY_LINE_R = 110;
+export const VOLLEY_CLEAR = 4;
 export const VOLLEY_BACK = 45;
 /**
  * Enemy melee troops this close (metres, nearest man) send skirmishers back: SKIRM_EVADE once the
@@ -768,40 +769,40 @@ export const SIM = (() => {
     }
     return [best, bd];
   }
-  /** Fall back from (tx, tz): behind the nearest friendly infantry on the way, or straight back. */
-  function withdraw(u, tx, tz) {
+  /** Fall back straight away from enemy unit `from`; skirmStep ends the run once the unit is out of range. */
+  function withdraw(u, from) {
     // where to come back to: the attack in hand, or the ground the unit was holding
     if (!u.volPost) u.volPost = u.order.kind === 'attack' ? { target: u.order.target } : { x: u.mx, z: u.mz };
     nextVolley(u);
-    const dx = u.mx - tx, dz = u.mz - tz, d = hypot(dx, dz) || 1, ax = dx / d, az = dz / d;
-    let fr = null, fd = VOLLEY_LINE_R;
-    for (const o of S.units) {
-      if (o.side !== u.side || !ready(o) || o.T.cls !== 'inf') continue;
-      // only a line that stands on our side of the enemy: never run through him to reach a friend
-      if ((o.mx - u.mx) * ax + (o.mz - u.mz) * az < 0) continue;
-      const q = udist(u, o); if (q < fd) { fd = q; fr = o; }
-    }
-    let x = u.mx + ax * VOLLEY_BACK, z = u.mz + az * VOLLEY_BACK;
-    if (fr) { const bx = fr.mx - tx, bz = fr.mz - tz, bd = hypot(bx, bz) || 1; x = fr.mx + bx / bd * 25; z = fr.mz + bz / bd * 25; }
+    const dx = u.mx - from.mx, dz = u.mz - from.mz, d = hypot(dx, dz) || 1;
+    const x = u.mx + dx / d * VOLLEY_BACK, z = u.mz + dz / d * VOLLEY_BACK;
     if (hypot(clampXY(x) - u.mx, clampXY(z) - u.mz) < 8) return; // backed against the field edge: stand and throw
     // the men turn and run; the line itself keeps its facing, because wheeling 46 m of line about takes too long
-    moveTo(u, x, z, u.a, true, { auto: true, volley: 'back' });
+    moveTo(u, x, z, u.a, true, { auto: true, volley: 'back', from });
   }
+  /** Skirmishers who throw and run: foot that chases them never catches them. */
+  const kiting = u => u.T.cls === 'skirm' && u.skirmish && !u.engaged && unitAmmo(u) > 0;
   /** Every 0.4 s for skirmishers in skirmish mode with javelins left, out of melee. */
   function skirmStep(u) {
     const o = u.order;
     if (o.kind === 'move' && o.volley === 'back') {
-      // already falling back: keep going, unless the enemy now stands where we are heading
+      const near = nearestMelee(u, u.mx, u.mz)[1];
+      // out of range of the unit they threw at, and nobody on their heels: stop, then come forward
+      if (near > SKIRM_EVADE && (!ready(o.from) || udist(u, o.from) > u.T.mis.range + VOLLEY_CLEAR)) {
+        u.order = { kind: 'hold' }; u.cx = u.mx; u.cz = u.mz; u.moving = false; u.running = u.runToggle && u.F.run;
+        return;
+      }
+      // still falling back: keep going, unless the enemy now stands where we are heading
       const [e, d] = nearestMelee(u, o.x, o.z);
-      if (e && d < SKIRM_STAND && nearestMelee(u, u.mx, u.mz)[1] < SKIRM_EVADE) withdraw(u, e.mx, e.mz);
+      if (e && d < SKIRM_STAND && near < SKIRM_EVADE) withdraw(u, e);
       return;
     }
     const [threat, td] = nearestMelee(u, u.mx, u.mz);
-    if (threat && td < (u.volT > 0 || threat.T.mounted ? SKIRM_EVADE : SKIRM_STAND)) { withdraw(u, threat.mx, threat.mz); return; }
+    if (threat && td < (u.volT > 0 || threat.T.mounted ? SKIRM_EVADE : SKIRM_STAND)) { withdraw(u, threat); return; }
     if (u.volT > 0) {
       if (u.volT < VOLLEY_MAX && u.soldiers.some(s => s.alive && s.ammo > 0 && s.volN !== u.volN)) return;
       const tg = u.fireTarget0 && active(u.fireTarget0) ? u.fireTarget0 : threat;
-      if (tg) withdraw(u, tg.mx, tg.mz); else nextVolley(u);
+      if (tg) withdraw(u, tg); else nextVolley(u);
       return;
     }
     // reset: come forward for the next volley, unless an enemy is already in range or the way is closed
@@ -1519,10 +1520,11 @@ export const SIM = (() => {
           if (u.engaged) continue;
           const ot = u.order.kind === 'attack' ? u.order.target : null;
           // keep an attack, except a chase after riders who are not fighting and have got away (#18)
-          if (ot && ready(ot) && !(ot.T.cls === 'cav' && !ot.engaged && udist(u, ot) > 40)) continue;
+          if (ot && ready(ot) && !((ot.T.cls === 'cav' || kiting(ot)) && !ot.engaged && udist(u, ot) > (ot.T.cls === 'cav' ? 40 : 30))) continue;
           let best = null, bs = 1e9;
           for (const f of foes) {
-            let sc = udist(u, f); if (f.T.mis) sc *= 0.85; if (f.mlabel === 'Wavering') sc *= 0.8; if (f.T.cls === 'cap') sc *= 1.3; if (f.T.cls === 'cav' && !f.engaged) sc *= 2.5; // foot cannot catch riders (#18)
+            let sc = udist(u, f); if (kiting(f)) sc *= 2.5; else if (f.T.mis) sc *= 0.85; // foot cannot catch skirmishers who throw and run either (#106)
+            if (f.mlabel === 'Wavering') sc *= 0.8; if (f.T.cls === 'cap') sc *= 1.3; if (f.T.cls === 'cav' && !f.engaged) sc *= 2.5; // foot cannot catch riders (#18)
             const already = me.filter(m => m !== u && m.order.kind === 'attack' && m.order.target === f).length;
             sc *= 1 + already * 0.35;
             if (sc < bs) { bs = sc; best = f; }
