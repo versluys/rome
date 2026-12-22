@@ -8,7 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE work: a status board for one builder and his agents
-   IDEA five round dials, one per phase, each filled to its percent done (Eric, Dec 22)
+   IDEA six round dials, one per phase, each filled to its percent done (Eric, Dec 22)
    PICTURE the row of dials: finished in gold, the current phase in terracotta, the rest in bay blue
    COLOUR white ground, wheat gold field, bay blue ink, terracotta for the current phase and blockers
    TYPE Cinzel (inscription capitals) for titles + Source Sans 3
@@ -61,7 +61,7 @@ a{color:var(--bay)}
   </div>
   <div class="figs" id="figs"></div>
  </div>
- <ul class="dials" id="dials" aria-label="Percent done for each of the five phases"></ul>
+ <ul class="dials" id="dials" aria-label="Percent done for each of the six phases"></ul>
 </div>
 </header>
 
@@ -158,7 +158,7 @@ td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
  <div class="phases" id="phases"></div>
  <div class="cols">
   <div><h3>Parked</h3><ul id="parked"></ul></div>
-  <div><h3>Later, after Phase 5</h3><ul id="beyond"></ul></div>
+  <div><h3>Later</h3><ul id="beyond"></ul></div>
  </div>
  <p class="note" style="margin-top:24px">Source of truth: <a href="https://github.com/versluys/rome/blob/main/ROADMAP.md">ROADMAP.md</a> and the <a href="https://github.com/versluys/rome/issues">issues</a> in versluys/rome. The Lead updates this page each cycle.</p>
 </div>
@@ -243,10 +243,11 @@ const S={
   {i:"II",t:"Data pipeline",st:"In progress",pct:90,basis:"Spirals 0 to 6 are built and merged, with a hero army that marches on the map. Left: QA of the facts in map notes, and the playtest surveys.",p:"Python scripts turn real elevation, rivers, soils, ores, harbors and ORBIS transport costs into hex files.",b:["Five states (CA, OR, WA, NV, ID) plus Vancouver Island south of 49 N","Playtest surveys reach GitHub (moved from Phase 1)","Regional capitals and the roads between them, dirt or paved, slower when wet","Likely battlefields last: Bakersfield, San Fernando Valley, Shasta and Redding","Coast data: harbors, Channel Islands, sheltered water, sea lanes","Eric's river overrides as an explicit list, never edits to source data","Confirm the facts the factions rest on: rapids, ore sites, passes","Pend Oreille: road from Lewiston plus a lake-only fleet"]},
   {i:"III",t:"Campaign loop",st:"Later",pct:5,basis:"The campaign map view from Phase 2 is its base. No turns, economy or supply yet.",p:"Turns, grain and coin, upkeep, supply by transport cost, auto-resolve.",b:["First step: title screen, new game, saves, and moving between map, city and battle (#236)","Google sign-in, separate saves for each player on any device, and an admin screen for who has access and what they have done","City view as a panel over the map","Last step: one design pass over every screen","Four asymmetric economies: grain, metal, timber, silver, plus cattle and wine","Maritime layer: navies for the three coastal factions, island and coast cities, sea battles resolved headless like RTW1","Opens war-first: The Fallen Empire","Needs a campaign-economy test, not only battle balance"]},
   {i:"IV",t:"Battles on campaign terrain",st:"Later",pct:0,basis:"Not started. Spiral 6 (battlefield terrain) feeds it.",p:"A battle loads terrain for the hex where the armies meet.",b:["Deployment phase: place your army in a zone before the battle (#124)","A set of average battle maps, a few per hex; custom maps only for key features","Map size and army size set together by playtest"]},
-  {i:"V",t:"AI factions and balance",st:"Later",pct:0,basis:"Not started. Phase 1 balanced battles only (#160); campaign AI and economy balance come after Phase 3.",p:"Valley, Southland, Cascadia, Basin and Plateau, with campaign AI.",b:["Story: succession inside the Valley, neighbors back rival heirs","Lore Keeper starts after Eric's pick and draft"]}
+  {i:"V",t:"AI factions and balance",st:"Later",pct:0,basis:"Not started. Phase 1 balanced battles only (#160); campaign AI and economy balance come after Phase 3.",p:"Valley, Southland, Cascadia, Basin and Plateau, with campaign AI.",b:["Story: succession inside the Valley, neighbors back rival heirs","Lore Keeper starts after Eric's pick and draft"]},
+  {i:"VI",t:"Sound",st:"In progress",pct:0,basis:"Started Dec 22, beside the other phases. Spiral 0 (proof of sound) is next. Each approved spiral counts one sixth.",p:"Battle and campaign effects, music and voices, in six spirals.",b:["0: sound engine, one clash in the battle, and a listening page to pick sources","1: battle effects","2: battle music that follows the fight","3: battle voices: English orders, war cries in older tongues","4: campaign map, finished once Phase 3 has turns and cities","5: all four cultures, speeches and the full mix","Voices from free, open-source tools only","Needs Eric's ears: no agent can hear"]}
  ],
  parked:[["Rebrand: Sierra, Fire and Gold, Hesperia","23"],["Story: The Fallen Empire picked; heirs and history still drafts","104"],["Map design","8"],["Later faction: Ward Shields, Cornel Lances (rules R10, R11)",""]],
- beyond:["City views with art, then a 3D city","Typing the sim, pulling back without wheeling, the art style toggle (moved from Phase 1)","Real-time 3D naval battles","Sound","Multiplayer battles over the order log","WebGPU on laptop Chrome"]
+ beyond:["City views with art, then a 3D city","Typing the sim, pulling back without wheeling, the art style toggle (moved from Phase 1)","Real-time 3D naval battles","Multiplayer battles over the order log","WebGPU on laptop Chrome"]
 };
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const link=n=>n?`<a href="${GH}${esc(n)}">#${esc(n)}</a>`:"";
