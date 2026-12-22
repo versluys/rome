@@ -55,8 +55,9 @@ The machine-readable version of this table is `.github/ownership.json`. CI fails
 
 Eric started Phase 6 on Dec 22, 2026, to run beside the other phases under its own Lead session.
 
-- **Scope.** The Sound Lead opens and merges only PRs labeled `phase-6`, on `agent/sound-lead/`, `agent/sound/` and `agent/sound-design/` branches. Other Leads and the scheduled cycle leave those PRs alone.
+- **Scope.** The Sound Lead opens and merges only PRs labeled `phase-6`, on `agent/sound-lead/`, `agent/sound/`, `agent/sound-design/` and `agent/sound-review/` branches, plus the connecting Render PRs below. Other Leads and the scheduled cycle leave those PRs alone.
 - **Shared files.** Connecting sound to the battle, the map, the page or its settings is a small Render PR (`agent/render/<issue#>-sound-...`, labeled `phase-6`). It waits if another open PR changes the same file.
+- **One preview per spiral.** The Sound Lead combines the agents' finished branches on `agent/sound-review/<issue#>-<slug>`, so Eric plays one build. That branch may touch only the sound folders and the four files that connect them (`src/main.ts`, `index.html`, `src/render/index.ts`, `src/render/map/index.ts`).
 - **Sound only listens.** `src/audio/` reads the battle state and never writes to it, gives orders or uses the sim's random numbers. A battle ends the same with sound on or off.
 - **Approval.** Anything Eric can hear is `needs-eric`. Sound has its own limit of one PR waiting on him, on top of the two the other phases share. If sound delays an answer another phase needs, sound pauses.
 - **Files.** The repo is public, so audio in it is CC0 (public domain) or made by our own scripts, with a row in `assets/audio/licenses.json`. Voices come from free, open-source tools only.

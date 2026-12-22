@@ -8,7 +8,7 @@ The scheduled Lead session runs this twice a week (Tuesday and Friday). Each run
 - **Agents per cycle:** at most 3 subagents started per run.
 - **Inactive agents:** do not start an agent the roster marks inactive until Eric activates it in an issue or comment. Seven agents are active: Unit Designer, Sim, Render, QA, Art (Eric activated the Unit Designer on 2026-12-04), Storyteller (activated in issue #22, 2026-12-04) and Data Pipeline (Eric started Phase 2 on 2026-12-20). The Lore Keeper stays inactive until Eric has picked a succession option and written his draft in `lore/`.
 - **One Lead:** if another Lead branch or session is active (an open `agent/lead/*` PR updated in the last 2 hours that this run did not create), stop and report instead of acting.
-- **Leave sound alone:** PRs and issues labeled `phase-6`, and `agent/sound-lead/`, `agent/sound/` and `agent/sound-design/` branches, belong to the Sound Lead session (Eric, Dec 22). Do not merge, rebase or dispatch work on them. They do not count as another active Lead.
+- **Leave sound alone:** PRs and issues labeled `phase-6`, and `agent/sound-lead/`, `agent/sound/`, `agent/sound-design/` and `agent/sound-review/` branches, belong to the Sound Lead session (Eric, Dec 22). Do not merge, rebase or dispatch work on them. They do not count as another active Lead.
 
 ## Refactor PRs
 

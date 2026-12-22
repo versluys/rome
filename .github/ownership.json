@@ -79,6 +79,22 @@
         "docs/playtest/",
         "docs/audio/"
       ]
+    },
+    "sound-review": {
+      "allow": [
+        "src/audio/",
+        "tests/audio/",
+        "assets/audio/",
+        "scripts/audio/",
+        "docs/audio/",
+        "docs/playtest/",
+        "reports/",
+        "scripts/qa/",
+        "src/main.ts",
+        "index.html",
+        "src/render/index.ts",
+        "src/render/map/index.ts"
+      ]
     }
   }
 }
