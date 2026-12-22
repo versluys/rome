@@ -522,7 +522,9 @@ export type FieldCover = 'grass' | 'scrub' | 'forest' | 'oak' | 'marsh' | 'water
 export interface BattlefieldRecord {
   id: string;
   name: string;
-  area: 'bakersfield' | 'san-fernando' | 'shasta-redding';
+  area: 'bakersfield' | 'san-fernando' | 'shasta-redding' | 'yuba';
+  /** True when the place rests on a story draft Eric has not approved. */
+  draft?: true;
   /** Middle of the field. */
   at: [number, number];
   xy: [number, number];
