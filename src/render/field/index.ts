@@ -133,7 +133,7 @@ export async function startFieldView(): Promise<void> {
 
   const look = (v: string) => {
     if (!field) return;
-    const { armies } = battleBox(field), [a, b] = armies as [{ at: [number, number]; facing: number }, { at: [number, number]; facing: number }], me = v === 'second' ? b : a;
+    const { armies } = battleBox(field), [a, b] = armies, me = v === 'second' ? b : a;
     if (v === 'top') { cam.target = new Vector3(field.box.x, y(field.box.x, field.box.y), field.box.y); cam.alpha = -Math.PI / 2; cam.beta = 0.05; cam.radius = small ? 3400 : 3000; }
     else {
       // From behind that army, looking the way it faces.

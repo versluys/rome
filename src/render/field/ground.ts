@@ -24,6 +24,13 @@ export function heightAt(g: FieldGround, x: number, z: number): number {
 export const coverAt = (g: FieldGround, x: number, z: number): number =>
   g.cover[Math.min(g.n - 1, Math.max(0, Math.floor((g.half - z) / g.cell))) * g.n + Math.min(g.n - 1, Math.max(0, Math.floor((x + g.half) / g.cell)))]!;
 
+/** How much of the ground around x, z is cover `code`, 0 to 1, blended between cells so an edge at 0.5 is a smooth line. */
+function shareAt(g: FieldGround, x: number, z: number, code: number): number {
+  const c = (x + g.half) / g.cell - 0.5, r = (g.half - z) / g.cell - 0.5, i = Math.floor(c), j = Math.floor(r), u = c - i, v = r - j;
+  const at = (a: number, b: number) => (g.cover[Math.min(g.n - 1, Math.max(0, b)) * g.n + Math.min(g.n - 1, Math.max(0, a))] === code ? 1 : 0), s = (a: number, b: number) => (at(a - 1, b) + at(a + 1, b) + at(a, b - 1) + at(a, b + 1) + 2 * at(a, b)) / 6;
+  return (s(i, j) * (1 - u) + s(i + 1, j) * u) * (1 - v) + (s(i, j + 1) * (1 - u) + s(i + 1, j + 1) * u) * v;
+}
+
 /** Repeatable 0 to 1. */
 export const hash = (a: number, b: number, k: number): number => { let h = Math.imul(a, 374761393) + Math.imul(b, 668265263) + Math.imul(k, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 /** Smooth noise, 0 to 1, features about `size` metres across. */
@@ -40,6 +47,12 @@ const TONE: Record<FieldCover, [C3, C3]> = {
 };
 const SUN: C3 = [-0.5, 0.62, 0.6]; // from the north-west, as on the campaign map
 
+/** The cover beside the water, for a bank whose own cell is water. */
+function dryNear(g: FieldGround, x: number, z: number, wet: number): number {
+  for (let d = 0; d <= 40; d += 10) for (const [i, j] of [[d, 0], [-d, 0], [0, d], [0, -d]] as const) { const c = coverAt(g, x + i, z + j); if (c !== wet) return c; }
+  return 0;
+}
+
 /** The ground's colors as RGBA, `px` on a side: cover with soft edges, sun and shade, fine grain. */
 export function paintField(g: FieldGround, cover: readonly FieldCover[], px: number): Uint8ClampedArray {
   const out = new Uint8ClampedArray(px * px * 4), m = (2 * g.half) / px, tones = cover.map(c => TONE[c]), wet = cover.indexOf('water');
@@ -47,7 +60,8 @@ export function paintField(g: FieldGround, cover: readonly FieldCover[], px: num
     const x = -g.half + (i + 0.5) * m, z = g.half - (j + 0.5) * m;
     // Cover cells are squares: wander the lookup so their edges look like ground, except along water.
     const wx = (noise(x, z, 34, 1) - 0.5) * 30 + (noise(x, z, 9, 2) - 0.5) * 10, wz = (noise(x, z, 34, 3) - 0.5) * 30 + (noise(x, z, 9, 4) - 0.5) * 10;
-    const here = coverAt(g, x, z), c = here === wet ? here : (() => { const w = coverAt(g, x + wx, z + wz); return w === wet ? here : w; })();
+    const water = wet >= 0 && shareAt(g, x, z, wet) + (noise(x, z, 11, 11) - 0.5) * 0.18 > 0.5, seen = coverAt(g, x + wx, z + wz);
+    const c = water ? wet : seen !== wet ? seen : dryNear(g, x, z, wet);
     const [a, b] = tones[c] ?? tones[0]!, d = 7, sx = (heightAt(g, x + d, z) - heightAt(g, x - d, z)) / (2 * d), sz = (heightAt(g, x, z + d) - heightAt(g, x, z - d)) / (2 * d), l = Math.hypot(sx, sz, 1);
     let sun = (-sx * SUN[0] + SUN[1] - sz * SUN[2]) / l / SUN[1];
     let t = 0.65 * noise(x, z, 140, 5) + 0.35 * noise(x, z, 26, 6), grain = 1 + (noise(x, z, 6, 7) - 0.5) * 0.14 + (hash(i, j, 8) - 0.5) * 0.09;
@@ -72,8 +86,9 @@ export function fieldTrees(g: FieldGround, cover: readonly FieldCover[], max: nu
   return all.length <= max ? all : all.sort((a, b) => a.r - b.r).slice(0, max);
 }
 
+export interface Army { at: [number, number]; facing: number }
 /** Corners of the battle square, and where each army stands: the first faces `facing`, the second faces it. */
-export function battleBox(f: BattlefieldRecord): { corners: [number, number][]; armies: { at: [number, number]; facing: number }[] } {
+export function battleBox(f: BattlefieldRecord): { corners: [number, number][]; armies: [Army, Army] } {
   const { x, y, sizeM, facing } = f.box, a = (facing * Math.PI) / 180, fx = Math.sin(a), fz = Math.cos(a), rx = fz, rz = -fx, h = sizeM / 2;
   const p = (f0: number, r0: number): [number, number] => [x + fx * f0 + rx * r0, y + fz * f0 + rz * r0];
   return { corners: [[-h, -h], [h, -h], [h, h], [-h, h]].map(([i, j]) => { const q: [number, number] = [x + i!, y + j!]; return q; }), armies: [{ at: p(-h * 0.62, 0), facing }, { at: p(h * 0.62, 0), facing: (facing + 180) % 360 }] };
@@ -87,6 +102,6 @@ export function boxFacts(g: FieldGround, f: BattlefieldRecord): { rise: number; 
     const v = heightAt(g, x, z), d = (Math.atan(Math.hypot(heightAt(g, x + 10, z) - heightAt(g, x - 10, z), heightAt(g, x, z + 10) - heightAt(g, x, z - 10)) / 20) * 180) / Math.PI;
     lo = Math.min(lo, v); hi = Math.max(hi, v); sum += d; n++; if (d > 20) steep++;
   }
-  const [a, b] = battleBox(f).armies as [{ at: [number, number] }, { at: [number, number] }];
+  const [a, b] = battleBox(f).armies;
   return { rise: hi - lo, meanSlope: sum / n, steepShare: steep / n, higher: heightAt(g, ...a.at) - heightAt(g, ...b.at) };
 }
