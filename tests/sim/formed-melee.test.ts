@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ArmySlot, Unit } from '../../src/shared/battle';
 import { SIM } from '../../src/sim';
-import { formationSlot } from '../../src/sim/battle';
+import { disorder, formationSlot } from '../../src/sim/battle';
 
 // Internal fields the sim keeps on units and soldiers (battle.ts is still untyped).
 interface Man { alive: boolean; state: string; x: number; z: number; rank: number; file: number; target: Man | null; chasing: boolean; wrap: boolean; rad: number; u: Inner }
@@ -23,6 +23,9 @@ const std = (v: number[]) => { const m = v.reduce((x, y) => x + y, 0) / v.length
 const mean = (v: number[]) => v.reduce((x, y) => x + y, 0) / Math.max(1, v.length);
 const fighting = (u: Inner) => u.soldiers.filter((s) => s.alive && s.state !== 'rout');
 
+/** Metres between files now: a unit whose cohesion has gone stands up to 15% wider (#70). */
+const fileGap = (u: Inner) => u.T.sp * u.F.sp * (1 + 0.15 * disorder(u));
+
 /** Unit frame: lateral (to the right of the facing) and forward offsets of a point from the anchor. */
 function local(u: Inner, x: number, z: number) {
   const fx = Math.sin(u.a), fz = Math.cos(u.a);
@@ -36,7 +39,7 @@ function local(u: Inner, x: number, z: number) {
  * flank, which is intended. Zero means a ruler-straight front.
  */
 export function frontSpread(u: Inner): number {
-  const sp = u.T.sp * u.F.sp, F = u.curFiles, best = new Map<number, number>();
+  const sp = fileGap(u), F = u.curFiles, best = new Map<number, number>();
   for (const s of fighting(u)) {
     const p = local(u, s.x, s.z), b = Math.round(p.lat / sp + (F - 1) / 2);
     if (b < 2 || b > F - 3) continue;
@@ -55,7 +58,7 @@ function rearOut(u: Inner): number {
 
 /** Share of the front rank's files that have a man standing on the front line (within 0.8 m). */
 function frontFilled(u: Inner): number {
-  const sp = u.T.sp * u.F.sp, F = u.curFiles;
+  const sp = fileGap(u), F = u.curFiles;
   const slot0 = fighting(u).filter((s) => s.rank === 0);
   if (!slot0.length) return 0;
   const line = mean(slot0.map((s) => local(u, ...formationSlot(u, s)).fwd));
@@ -99,6 +102,7 @@ function headOn(seed: number, ta: string, tb: string) {
 }
 
 const SEEDS = [1, 2, 3, 4, 5];
+const MORE_SEEDS = Array.from({ length: 15 }, (_, i) => i + 1);
 const PAIRS: [string, string][] = [['heavy', 'heavy'], ['heavy', 'warband'], ['warband', 'warband']];
 
 describe('head-on infantry melee holds a front', () => {
@@ -126,8 +130,9 @@ describe('head-on infantry melee holds a front', () => {
 
 describe('a flank attack breaks the shape where it lands', () => {
   it('only the attacked end of the line loses formation, and the flank attack still decides the fight', () => {
+    // 15 seeds: fight lengths vary too much for 5 to compare them (#70)
     let nearOut = 0, farOut = 0, samples = 0, tFlank = 0, tAlone = 0, flankWins = 0;
-    for (const seed of SEEDS) {
+    for (const seed of MORE_SEEDS) {
       for (const withFlank of [true, false]) {
         const b: ArmySlot[] = [{ t: 'heavy', n: 'B', x: 0, z: 20 }];
         if (withFlank) b.push({ t: 'heavy', n: 'C', x: -70, z: -24 });
@@ -154,13 +159,13 @@ describe('a flank attack breaks the shape where it lands', () => {
       }
     }
     console.log(`flank: men out of slot per sample, attacked half ${(nearOut / samples).toFixed(1)}, far half ${(farOut / samples).toFixed(1)}; `
-      + `fight length with flank ${(tFlank / 5).toFixed(0)} s, without ${(tAlone / 5).toFixed(0)} s`);
+      + `fight length with flank ${(tFlank / MORE_SEEDS.length).toFixed(0)} s, without ${(tAlone / MORE_SEEDS.length).toFixed(0)} s`);
     expect(samples).toBeGreaterThan(50);
     // floor 0.25 (0.5 before #123): with the slower melee fewer men fall, so fewer step up into new
     // slots, and both halves count fewer men out of place (1.3 and 0.2 at the old pace, 0.6 and 0.3 now)
     expect(nearOut / samples, 'attacked half loses shape').toBeGreaterThan(2 * Math.max(0.25, farOut / samples));
     expect(farOut / samples, 'far half keeps formation (men out of slot)').toBeLessThan(3);
-    expect(flankWins, 'side with the flank attack wins, out of 5').toBe(5);
+    expect(flankWins, 'side with the flank attack wins every fight').toBe(MORE_SEEDS.length);
     expect(tFlank, 'a flank attack ends the fight sooner').toBeLessThan(tAlone * 0.75);
   });
 });
