@@ -225,9 +225,9 @@ At 15 miles the Sierra Nevada is sealed except at its passes, and Donner, Carson
 
 `python3 -m pipeline network` builds three files from committed ones, so it runs in any session. All lie in the grid's projection, as whole metres `[x east, y north]`.
 
-**Capitals.** `capitals.yaml` holds the 50 places Eric circled on the printed map, with the names he wrote (`named: eric`) and suggested names for the open circles (`named: suggested`). `status: candidate` marks places the pipeline recommends; they get no region until Eric selects them. A capital that falls on water or in an impassable hex moves to the nearest open ground.
+**Capitals.** `capitals.yaml` holds the 50 places Eric circled on the printed map and four he added to Basin on Dec 21, with the names he wrote (`named: eric`) and suggested names for the open circles (`named: suggested`). `status: candidate` would mark places the pipeline recommends; they get no region until Eric selects them (none are open). A capital that falls on water or in an impassable hex moves to the nearest open ground.
 
-**`regions-10mi.json`** (`rome-regions/1`): one region per line with its capital, faction, hex list, neighbours and area, then the candidates. Every playable land hex belongs to the capital with the cheapest walk to it, so ranges and walls shape the borders. Impassable hexes belong to a region too, at a high cost, and islands join over water. 6,299 hexes; the smallest region has 11 (Avalon), the median 97, the largest 631 (Tonopah).
+**`regions-10mi.json`** (`rome-regions/1`): one region per line with its capital, faction, hex list, neighbours and area, then the candidates. Every playable land hex belongs to the capital with the cheapest walk to it, so ranges and walls shape the borders. Impassable hexes belong to a region too, at a high cost, and islands join over water. 6,299 hexes; the smallest region has 11 (Avalon), the median 98, the largest 476 (Portneuf).
 
 **`roads-10mi.json`** (`rome-roads/1`): `roads` are capital-to-capital links with the hexes they cross in order; `tracks` are the drawn lines, with a stretch that several roads share listed once. Roads follow the least-cost path on the 500 m heightmap. Sea, lakes and impassable hexes are closed, so a road crosses a wall only at a named pass. A pair gets no road of its own when the network already joins it within 1.3 times the direct cost, or when its road would pass through a third capital. On flat ground a small seeded cost noise makes tracks wander lightly. `routes` in `capitals.yaml` lists roads that must use a named pass (Tehachapi). Islands have no roads.
 
@@ -236,3 +236,12 @@ At 15 miles the Sierra Nevada is sealed except at its passes, and Donner, Carson
 `hex_cost` and `step_cost` in `network.py` are the interim cost surface. Spiral 5 replaces them.
 
 **Vancouver Island** is forest by hand wherever it is not mountains or lake (`terrain_by_hand` in `overrides.yaml`).
+
+## Close-up ground (issue #189)
+
+`data/hex/ground/` holds what the map draws when the camera is near: tiles of 64 by 64 km at 125 m per pixel (`rome-ground/1`, `ground.py`), 19 MB in all, fetched only where the player looks. Each tile is two WebP images: relief shading from the elevation model, and ground cover (`COVER` lists the codes). `overview-*.webp` holds the same two layers for the whole map at 500 m. Colors are mixed in the page, so restyling needs no rebuild. Build them in `pipeline-fetch` with `build_args` `--ground`; that run took about 12 minutes.
+
+- They are for drawing only. Hex terrain, regions and roads do not read them.
+- **Shoreline:** the elevation model holds open water at exactly 0 m, which gives a much finer coast than the Census outline. The heightmap uses it too.
+- **Forest type:** NLCD deciduous forest is drawn as oak, evergreen as pine, mixed as both. NLCD counts California's live oaks as evergreen, so evergreen forest in California's inland foothills below about 700 m is drawn as oak. That last rule is from general knowledge, not data; a forest type dataset (USFS or LANDFIRE) would replace it.
+- **Rivers** are not drawn yet (spiral 3).
