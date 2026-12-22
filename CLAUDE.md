@@ -33,7 +33,7 @@ npm run qa:visual -- <label>              # needs a built dist/; writes reports/
 | Agent | Writes only in | Definition |
 |---|---|---|
 | Eric (human) | `playtest/`, `lore/` drafts (not `lore/pitches/` or `lore/canon/`), issues labeled `feel` | |
-| Lead / Integrator (main session) | anything; owns `CLAUDE.md`, `ROADMAP.md`, `src/shared/`, `tests/gates/`, `scripts/ci/`, `.github/`, `.claude/`, `docs/playtest/`, `docs/status/`, `worker/`, `wrangler.toml`, root config | this file |
+| Lead / Integrator (main session) | anything; owns `CLAUDE.md`, `ROADMAP.md`, `src/shared/`, `tests/gates/`, `scripts/ci/`, `.github/`, `.claude/`, `docs/playtest/`, `docs/status/`, `wrangler.toml`, root config | this file |
 | Unit Designer | `src/data/` (unit stats, costs, army lists), `docs/units/` | `.claude/agents/designer.md` |
 | Sim | `src/sim/`, `tests/sim/`, `docs/sim-spec.md` | `.claude/agents/sim.md` |
 | Render / UI | `src/render/` (except `style/`), `src/ui/`, `src/main.ts`, `index.html` | `.claude/agents/render.md` |
@@ -41,11 +41,14 @@ npm run qa:visual -- <label>              # needs a built dist/; writes reports/
 | Art | `src/render/style/`, `assets/` | `.claude/agents/art.md` |
 | Storyteller (active) | `lore/pitches/` | `.claude/agents/storyteller.md` |
 | Data Pipeline (active from Dec 20) | `pipeline/`, `data/hex/` | `.claude/agents/pipeline.md` |
+| Campaign (Phase 3) | `src/campaign/`, `tests/campaign/`, `docs/campaign-spec.md` | `.claude/agents/campaign.md` |
+| Server (Phase 3) | `worker/`, `tests/worker/`, `src/saves/`, `tests/saves/`, `docs/server.md` | `.claude/agents/server.md` |
+| Interface (Phase 3) | `src/screens/`, `tests/screens/`, `docs/screens/` | `.claude/agents/interface.md` |
 | Sound Lead (Phase 6 session, active from Dec 22) | the Phase 6 parts of `ROADMAP.md` and `docs/status/`, sound briefings in `docs/playtest/`, sound rules and workflows | this file, "Sound (Phase 6)" |
 | Sound Engineer (Phase 6) | `src/audio/`, `tests/audio/` | `.claude/agents/sound.md` |
 | Sound Designer (Phase 6) | `assets/audio/`, `scripts/audio/`, `docs/audio/` | `.claude/agents/sound-design.md` |
 
-Phase 1 (the battle sandbox) is done: Eric signed it off on Dec 22, 2026. Phase 2 started on Dec 20. Phase 3 adds Campaign (`src/campaign/`, `tests/campaign/`). Lore Keeper (`lore/canon/`) starts when Eric approves his first story picks: he has picked a succession option and written his draft. Do not create those directories before their phase.
+Phase 1 (the battle sandbox) is done: Eric signed it off on Dec 22, 2026. Phase 2 (the map data) is done: he closed it the same day. Phase 3 (the campaign) is next, with three new agents: Campaign, Server and Interface. Lore Keeper (`lore/canon/`) starts when Eric approves his first story picks: he has picked a succession option and written his draft. Do not create its directory before then.
 
 The machine-readable version of this table is `.github/ownership.json`. CI fails any PR from an `agent/<role>/...` branch that writes outside its role's paths. If you need a change in someone else's area, open an issue for them instead.
 
@@ -62,6 +65,16 @@ Eric started Phase 6 on Dec 22, 2026, to run beside the other phases under its o
 - **Approval.** Anything Eric can hear is `needs-eric`. Sound has its own limit of one PR waiting on him, on top of the two the other phases share. If sound delays an answer another phase needs, sound pauses.
 - **Files.** The repo is public, so audio in it is CC0 (public domain) or made by our own scripts, with a row in `assets/audio/licenses.json`. Voices come from free, open-source tools only.
 - **No agent can hear.** Agents report measurements. Only Eric says whether it sounds right.
+
+## Campaign (Phase 3)
+
+The plan, the spirals and their questions are in `ROADMAP.md`, "Phase 3".
+
+- **Rules, drawing and panels are separate.** `src/campaign/` holds the rules and imports nothing from `src/render/`, `src/screens/` or `src/ui/`. The map and the panels read the campaign state and change it only by orders from `src/shared/campaign.ts`.
+- **A campaign repeats exactly.** Same seed and same orders give the same campaign, and a loaded save plays on as if the player never left. The rules under "Determinism" below cover `src/campaign/` too.
+- **One preview per spiral.** The agents' finished branches are combined on `agent/lead/<issue#>-review`, so Eric plays one build and one PR waits on him, not five. The spiral's contract change goes onto that branch first, and the other branches start from it. The next spiral starts after he answers.
+- **Tin comes from Almadena (Eric, Dec 22).** Talassa has none of its own and must bring it over the desert roads. Any PR that touches trade, ships, passage or ore keeps that true, and QA tests it.
+- **Sign-in and saves.** The repo is public. No secret, token or player email goes into code, tests, issues, PRs or logs. Only Eric, or the Lead on his word in session, changes a live Cloudflare or Google setting.
 
 ## Story flow
 
@@ -84,7 +97,7 @@ The battle simulation is headless and deterministic. Rendering only reads sim st
 
 ## How work moves
 
-1. Lead turns the current phase in `ROADMAP.md` into GitHub issues, each with an owner label (`agent:designer`, `agent:sim`, `agent:render`, `agent:qa`, `agent:art`) and acceptance criteria.
+1. Lead turns the current phase in `ROADMAP.md` into GitHub issues, each with an owner label (`agent:designer`, `agent:sim`, `agent:render`, `agent:qa`, `agent:art`, `agent:campaign`, `agent:server`, `agent:interface`) and acceptance criteria.
 2. The owning agent works on branch `agent/<role>/<issue#>-<slug>` in its own worktree, commits only in its own paths, and opens a PR that says `Closes #<issue>`.
 3. CI runs: typecheck, build, gate tests, ownership check, merge-gate classification, QA report, PR preview deploy.
 4. QA posts a balance report and screenshots on the PR. CI runs the balance batch and matchup matrix only when the PR touches `src/sim/`, `src/data/`, `src/shared/`, `scripts/qa/` or the dependencies, and the screenshots only when it touches `src/`, `index.html`, `assets/` or the build config. Docs, reports and CI-only PRs skip both (Eric, Dec 11).
@@ -101,7 +114,7 @@ The repo is the only shared memory. Agents never rely on another agent's convers
 
 CI labels every PR from the paths it touches (`.github/merge-gate.json`):
 
-- `needs-eric`: unit stats, costs and army lists (`src/data/`), battle rules (`src/sim/`), the contract (`src/shared/`), anything in `src/render/` (camera, touch input, drawing), art, campaign rules. Eric plays the PR preview on his phone, then adds the `eric-approved` label or tells an agent to (see below). The `merge-gate` check stays red until he does. New commits remove the label.
+- `needs-eric`: unit stats, costs and army lists (`src/data/`), battle rules (`src/sim/`), the contract (`src/shared/`), anything in `src/render/` (camera, touch input, drawing), art, campaign rules (`src/campaign/`), screens (`src/screens/`) and saves (`src/saves/`). Eric plays the PR preview on his phone, then adds the `eric-approved` label or tells an agent to (see below). The `merge-gate` check stays red until he does. New commits remove the label.
 - `stats`: unit numbers and costs only (every path that is not `ci-only` is in `src/data/`). No playtest (Eric, Dec 20, effective Dec 21). The Lead approves on CI's sims by adding `lead-approved`, under the rules in "Stat changes" below. `eric-approved` also passes it.
 - `ci-only`: build and deploy config, docs, reports, QA scripts, gate tests, page shell (`index.html`, `src/ui/`), data pipeline. Merges when checks pass.
 - A PR touching both groups, or any path not listed, is `needs-eric`. A PR that changes battle rules in `src/sim/` stays with Eric even when it only rebalances.
@@ -119,7 +132,7 @@ New commits remove `lead-approved`. `lead-approved` is never added to any other 
 
 ## Hard rules
 
-- **Determinism.** Inside `src/sim/`: seeded RNG only (`src/sim/rng.ts`). No `Math.random`, `Date.now`, `performance.now`. No built-in transcendental math (`Math.sin`, `cos`, `tan`, `atan`, `atan2`, `exp`, `log`, `pow`, `hypot`, or `**` with a number): use `src/sim/dmath.ts`, which gives bit-identical results on every browser engine. `tests/gates/determinism.test.ts` enforces all of this.
+- **Determinism.** Inside `src/sim/`, and `src/campaign/` with its own seeded generator: seeded RNG only (`src/sim/rng.ts`). No `Math.random`, `Date.now`, `performance.now`. No built-in transcendental math (`Math.sin`, `cos`, `tan`, `atan`, `atan2`, `exp`, `log`, `pow`, `hypot`, or `**` with a number): use `src/sim/dmath.ts`, which gives bit-identical results on every browser engine. `tests/gates/determinism.test.ts` enforces all of this.
 - **Contracts change first, alone.** A change to `src/shared/` is its own Lead PR, merged before work that depends on it.
 - **Do not edit `tests/gates/`** unless you are the Lead. Loosening a gate to pass it defeats the gate.
 - **Feel is Eric's call.** Tests prove it runs, holds frame rate and is balanced on paper. Only Eric can say it feels like RTW. When reporting, say what you verified and what only he can check.

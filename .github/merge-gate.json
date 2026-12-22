@@ -7,6 +7,8 @@
     "src/render/",
     "src/shared/",
     "src/campaign/",
+    "src/screens/",
+    "src/saves/",
     "src/audio/",
     "assets/"
   ],
