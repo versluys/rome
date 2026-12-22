@@ -27,6 +27,7 @@ it('traits ease one part, reach stops at the budget, and turns split a long path
   const p = findPath(m, '0,0', '5,0', summer)!;
   expect(turnStops(p, 4, 4)).toEqual([2, 4, 5]);
   expect(turnStops(p, 0, 1)).toEqual([0, 1, 2, 3, 4, 5]); // each step costs more than a turn, and still gets there
+  expect(turnStops(p, 1, 1)[0]).toBe(1); // a fresh army takes such a step at once, or it would wait forever
 });
 
 const read = <T>(f: string) => JSON.parse(readFileSync(`data/hex/${f}`, 'utf8')) as T;
