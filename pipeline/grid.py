@@ -7,13 +7,15 @@ fractions of real ground):
   land    all land = sum(states) + other
   ocean   1 - land (open sea, straits and bays that the Census coastline leaves out)
   regions share in playable regions outside the five states, nonzero only. This land is
-          also counted in `other`, so `other` keeps its meaning. v1 has one region, VI:
-          Vancouver Island and the Gulf Islands south of 49 N (Eric, Dec 21, issue #179).
+          also counted in `other`, so `other` keeps its meaning. VI is Vancouver Island
+          and the Gulf Islands south of 49 N (Eric, Dec 21, issue #179). EB is the eastern
+          Basin, west of the Wasatch crest and north of the Colorado (Eric, Dec 22, issue #234).
 Lakes inside a state count as land for now; inland water arrives with the hydrography layer.
 """
 
 from __future__ import annotations
 
+import json
 import math
 from dataclasses import dataclass
 from pathlib import Path
@@ -46,7 +48,11 @@ DECIMALS = 4
 # horizontal Washington and British Columbia border. Natural Earth's 50m Canada also puts a
 # sliver of the BC mainland just south of 49 N next to Point Roberts; parts that lie wholly
 # east of -123.15 are that sliver and are dropped.
-REGIONS = {"VI": {"country": "CAN", "box": (-126.5, 48.0, -123.0, 49.0), "max_west": -123.15}}
+REGIONS = {"VI": {"country": "CAN", "box": (-126.5, 48.0, -123.0, 49.0), "max_west": -123.15},
+           # US land from the Nevada and Idaho lines east to a traced ridge and river. `corners` close
+           # the outline on the west, inside the five states. A hex that holds none of the five states
+           # joins only when at least `min_share` of it is inside, so the edge has no slivers.
+           "EB": {"edge": "pipeline/east-edge.json", "corners": [(-115.2, 36.0), (-115.2, 42.2), (-111.05, 42.2)], "min_share": 0.3}}
 REGION_CODES = sorted(REGIONS)
 
 
@@ -90,8 +96,17 @@ def load_layers(root: Path, margin_m: float) -> Layers:
         for c in ("CAN", "MEX")
     ]
     land = unary_union([five, *other_us, *foreign]).intersection(aoi)
-    regions = {code: region_geom(countries, spec, five, aoi) for code, spec in REGIONS.items()}
+    regions = {code: edge_geom(root, spec, five, aoi) if "edge" in spec else region_geom(countries, spec, five, aoi)
+               for code, spec in REGIONS.items()}
     return Layers(states=states, five=five, land=land, aoi=aoi, regions=regions)
+
+
+def edge_geom(root: Path, spec: dict, five, aoi):
+    """A playable region of US land, from the five states out to the line in its edge file."""
+    pts = json.loads((root / spec["edge"]).read_text(encoding="utf-8"))["points"] + [list(p) for p in spec["corners"]]
+    x, y = project.forward(np.array([p[0] for p in pts]), np.array([p[1] for p in pts]))
+    part = shapely.Polygon(np.column_stack([x, y])).buffer(0).difference(five).intersection(aoi)
+    return max(getattr(part, "geoms", [part]), key=lambda g: g.area)
 
 
 def region_geom(countries: dict, spec: dict, five, aoi):
@@ -150,7 +165,8 @@ def build(root: Path, hex_miles: float, sea_miles: float = 60.0) -> dict:
     for i, k in enumerate(keys):
         s = {c: float(st[c][i]) for c in STATE_CODES}
         info[k] = (s, float(five[i]), float(land[i]))
-        reg[k] = {c: min(float(rg[c][i]), float(land[i])) for c in REGION_CODES}
+        reg[k] = {c: min(float(rg[c][i]), float(land[i])) if five[i] > 0 or rg[c][i] >= REGIONS[c].get("min_share", 0) else 0.0
+                  for c in REGION_CODES}
 
     # Playable hexes: any five-state or region land. The sea rings are counted from these.
     in_states = {k for k, v in info.items() if v[1] > 0 or any(_r(x) > 0 for x in reg[k].values())}

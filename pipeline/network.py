@@ -82,7 +82,7 @@ def load_capitals(path: Path = HERE / "capitals.yaml") -> list[dict]:
 
 
 def load_routes(path: Path = HERE / "capitals.yaml") -> list[dict]:
-    """Roads that must go through a named pass."""
+    """Roads that must go through a named pass (`via`) or through places (`through`, latitude and longitude)."""
     return yaml.safe_load(path.read_text(encoding="utf-8")).get("routes") or []
 
 
@@ -177,6 +177,10 @@ def river_steps(hx: dict, seeds_xy: dict, rv, sp: float) -> dict:
     return {steps[i]: RIVER_STEP for i in rivers.crossed(rv.big, [LineString([spot[a], spot[b]]) for a, b in steps])}
 
 
+# Eric, Dec 22 (issue #234): the land east of Nevada belongs to these four regions.
+EXTRA_OWNERS = {"EB": ("groom", "portneuf", "ruby", "vegas")}
+
+
 def build_regions(grid_hexes, terr, caps, height, lake, rv=None):
     hx = {(h["q"], h["r"]): h for h in grid_hexes}
     rec = {k: t for k, t in zip(hx, terr)}
@@ -197,6 +201,9 @@ def build_regions(grid_hexes, terr, caps, height, lake, rv=None):
             seeds[c["id"]] = k
     over = river_steps(hx, {seeds[c["id"]]: tuple(c["xy"]) for c in sel}, rv, sp) if rv else {}
     owner, dist = assign(hx, cost, seeds, over)
+    for code, ids in EXTRA_OWNERS.items():  # land that joins only the regions Eric named
+        near, _ = assign(hx, cost, {i: k for i, k in seeds.items() if i in ids}, over)
+        owner |= {k: near[k] for k, h in hx.items() if code in h.get("regions", {}) and not h["states"] and k in near}
     land = [k for k in hx if playable(hx[k])]
     members, nb = {i: [] for i in seeds}, {i: set() for i in seeds}
     for k in land:
@@ -446,10 +453,16 @@ def build_roads(regions, rec, height, water, log=print, routes=(), names=(), nev
     owner_cap = {tuple(map(int, c["hex"].split(","))): c["id"] for c in regions}
     shut = {k for k, t in rec.items() if t["impassable"]}
     edges, roads, paths, stops = {}, [], [], set(cell.values())
-    via = {tuple(sorted((r["from"], r["to"]))): r["via"] for r in routes}
+    via = {tuple(sorted((r["from"], r["to"]))): r["via"] for r in routes if "via" in r}
+    long = {tuple(sorted((r["from"], r["to"]))): r["through"] if r["from"] < r["to"] else r["through"][::-1] for r in routes if "through" in r}
     at = {p["name"]: p["at"] for p in [*passable.load_passes(), *names]}
-    for (a, b), d in sorted(direct.items(), key=lambda e: (e[0] not in via, e[1], e[0])):
-        if (a, b) in via:
+    for (a, b), d in sorted((direct | dict.fromkeys(long, float("inf"))).items(), key=lambda e: (e[0] not in via, e[0] not in long, e[1], e[0])):
+        if (a, b) in long:
+            spots, path, d = [cell[a], *(height.rc(*project.forward(p[1], p[0])) for p in long[(a, b)]), cell[b]], [], 0.0
+            for p, q in zip(spots, spots[1:]):
+                part, leg = router.solve(p, [q], 60_000)[0]
+                d, path = d + part, path + leg[1 if path else 0:]
+        elif (a, b) in via:
             mid = height.rc(*project.forward(*at[via[(a, b)]][::-1]))
             (_, p1), (_, p2) = router.solve(mid, [cell[a], cell[b]], 60_000)
             path = p1[::-1] + p2[1:]

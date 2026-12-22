@@ -259,7 +259,8 @@ def extract(root: Path, cache: Path) -> int:
     g = height_grid(height)
     layers = grid.load_layers(root, margin_m=0.0)
     lake = network.lake_mask(d, height)
-    five = terrain.land_mask(layers.five, g)  # Vancouver Island is by hand (overrides.yaml)
+    ours = layers.five.union(layers.regions["EB"])
+    five = terrain.land_mask(ours, g)  # Vancouver Island is by hand (overrides.yaml)
     slope = terrain.slope_deg(height.m, g.cell)
     marsh = np.zeros(five.shape, bool)
     s, n, w, e = cfg["tidal_marsh"]["box"]
@@ -299,7 +300,7 @@ def extract(root: Path, cache: Path) -> int:
     c = cache / "climate"
     a |= {"rain": warp_climate(tif_in(cache / "rain" / "ppt.zip"), g), "gdd5": warp_climate(c / "gdd5.tif", g),
           "gdd10": warp_climate(c / "gdd10.tif", g), "cold": warp_climate(c / "bio06.tif", g)}
-    hexes = [h for h in network.read_lines(d / f"grid-{MILES}mi.json") if h["states"]]
+    hexes = [h for h in network.read_lines(d / f"grid-{MILES}mi.json") if h["states"] or "EB" in h.get("regions", {})]
     rows = hex_inputs(a, hexes, MILES)
     meta = {"format": "rome-resource-inputs/1", "hexMiles": MILES, "columns": COLUMNS, "grid": f"grid-{MILES}mi.json",
             "units": "shares in thousandths of the hex over dry five-state land; k1 to k4 soil capability class, f1 to f4 the part on natural floodplain; rain and vineRain mm a year; gdd5 and gdd10 degree days C; cold C; wood cubic feet per acre per year; forage pounds per acre per year",
@@ -310,8 +311,9 @@ def extract(root: Path, cache: Path) -> int:
                                        "sizes": cfg["mrds_sizes"]}, "sites", sites)
     print(f"{len(rows)} hexes, {len(sites)} mineral records")
     # New locks come back with the outputs, then move to pipeline/locks/ by hand.
-    locks = {n: json.loads((cache / n / "manifest.json").read_text()) for n in ("soils", "climate", "rain", "mineral_sites", "wine")
-             if not (HERE / "locks" / f"{n}.json").exists()}
+    lock = lambda n: HERE / "locks" / f"{n}.json"  # noqa: E731
+    locks = {n: json.loads((cache / n / "manifest.json").read_text()) for n in ("soils", "climate", "rain", "mineral_sites", "wine")}
+    locks = {n: m for n, m in locks.items() if not lock(n).exists() or json.loads(lock(n).read_text())["files"] != m["files"]}
     if locks:
         (d / "resources-locks.json").write_text(json.dumps(locks, sort_keys=True, indent=1) + "\n", encoding="utf-8")
     return 0
