@@ -532,7 +532,7 @@ def build(root: Path) -> dict[Path, str]:
         mine = [s for s in ores if s["ore"] == g and who[home[s["hex"]]] == f]
         big = [s["name"] for s in mine if s["size"] == "major"]
         return (f"{len(big)} major and {len(mine) - len(big)} minor {g} sites{' (' + ', '.join(big) + ')' if big else ''}, "
-                f"{share[(f, g)]:.0%} of the weighted total, number {rank} of 4{also}")
+                + (f"{share[(f, g)]:.0%} of the weighted total, number {rank} of 4{also}" if mine else f"none of the map's {g}{also}"))
 
     meta = {"format": "rome-resources/1", "hexMiles": MILES, "grid": f"grid-{MILES}mi.json", "projection": project.PROJ,
             "sources": ["STATSGO2, 2016-10-13 (USDA NRCS)", "PRISM normals 1991 to 2020 (PRISM Climate Group, Oregon State University)",
