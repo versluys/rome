@@ -48,7 +48,7 @@ npm run qa:visual -- <label>              # needs a built dist/; writes reports/
 | Sound Engineer (Phase 6) | `src/audio/`, `tests/audio/` | `.claude/agents/sound.md` |
 | Sound Designer (Phase 6) | `assets/audio/`, `scripts/audio/`, `docs/audio/` | `.claude/agents/sound-design.md` |
 
-Phase 1 (the battle sandbox) is done: Eric signed it off on Dec 22, 2026. Phase 2 (the map data) is done: he closed it the same day. Phase 3 (the campaign) is next, with three new agents: Campaign, Server and Interface. Lore Keeper (`lore/canon/`) starts when Eric approves his first story picks: he has picked a succession option and written his draft. Do not create its directory before then.
+Phase 1 (the battle sandbox) is done: Eric signed it off on Dec 22, 2026. Phase 2 (the map data) is done: he closed it the same day. Phase 3 (the campaign) is under way (Eric approved the plan the same day), with three new agents: Campaign, Server and Interface. Lore Keeper (`lore/canon/`) starts when Eric approves his first story picks: he has picked a succession option and written his draft. Do not create its directory before then.
 
 The machine-readable version of this table is `.github/ownership.json`. CI fails any PR from an `agent/<role>/...` branch that writes outside its role's paths. If you need a change in someone else's area, open an issue for them instead.
 

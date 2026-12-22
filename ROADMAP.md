@@ -188,7 +188,7 @@ Python scripts turn USGS (United States Geological Survey) elevation, rivers, so
 
 ## Phase 3: Campaign loop
 
-**Planned Dec 22, 2026. Work starts when Eric approves this plan.** Turns, grain and coin, upkeep, goods moved at a real cost, war between four factions, and ships, with everything saved.
+**Active from Dec 22, 2026: Eric approved this plan (PR #258).** Turns, grain and coin, upkeep, goods moved at a real cost, war between four factions, and ships, with everything saved.
 
 Done means: Eric signs in, starts a campaign as any of the four factions, and plays it over many sittings on laptop and iPhone. He marches, recruits, feeds his armies, trades, fights and sails, against factions that do sensible things. Talassa cannot arm its best troops without tin from Almadena. And he says it feels like a campaign and not a demo.
 
@@ -214,11 +214,11 @@ Same method as Phase 2: each spiral is a thin slice that ends with one preview a
 
 **Eric's decision:** Talassa has to depend on Almadena for tin, through a supply network that travels over the desert.
 
-Three things stand in the way today. The rest of this part is the Lead's proposal for removing them.
+Three things stood in the way. Eric settled all three on Dec 22 (PR #258).
 
 **1. Talassa has tin of its own.** Two of the map's six tin sites, a quarter of the tin by weight. Both come off (#255). Majuba Hill goes because its tin was found underground in 1917, so an Iron Age miner would not have worked it. Silver Hill goes as override 7 above, with a map note.
 
-**2. Talassa may not need tin at all.** It holds 37% of the iron, with a major site at Iron Springs. If iron does the same job as bronze, the road carries nothing anyone wants. Proposal: its phalanx and heavy horse each need bronze, to recruit and to replace losses. The Designer brings options and Eric picks (#256).
+**2. Talassa may not need tin at all.** It holds 37% of the iron, with a major site at Iron Springs. If iron does the same job as bronze, the road carries nothing anyone wants. **Decided:** Talassa's best troops, the phalanx and the heavy horse, need bronze to recruit and to replace losses. Its light horse and levies do not. The Designer builds the roster options on that (#256).
 
 **3. Ships beat the desert.** The data already holds Roman freight prices: 1 by sea, 5 to 10 by river, 52 by land. The Lead's estimate of the cost from the Temescal mine:
 
@@ -228,7 +228,7 @@ Three things stand in the way today. The rest of this part is the Lead's proposa
 | Lahontan, beside the Yerington copper | 3,967 | 2,076, through San Francisco Bay |
 | Payette, the capital | 6,802 | 2,253, up the Columbia |
 
-Left alone, the tin for the capital would sail up the Columbia at a third of the price and the desert would sit empty. Proposal: whoever holds the Columbia mouth or the Golden Gate decides what passes, and at the start neither lets metal through to Talassa. Until spiral 5 all trade is by land, so the road works from the day it is built and ships must then respect it.
+Left alone, the tin for the capital would sail up the Columbia at a third of the price and the desert would sit empty. **Decided:** whoever holds the mouth of a river or bay decides what passes. At the start Morivik holds the Columbia mouth and shuts out metal, and Talassa breaks free of the desert by taking it. The Lead applies the same rule to Aquilar at the Golden Gate. Until spiral 5 all trade is by land, so the road works from the day it is built and ships must then respect it.
 
 **The two roads.** The **Mojave road** runs Bernardino, Mojave, Vegas, Groom: about 2 turns on dirt in summer. The **Owens road** runs up the dry side of the Sierra by Coso, Inyo and Mammoth to Lahontan, about as long. Cut one and tin takes the other at a higher price. Cutting both means war in two places.
 
@@ -241,7 +241,7 @@ Left alone, the tin for the capital would sail up the Columbia at a third of the
 ### What Phase 3 needs from Eric
 
 - **Before spiral 0 ends:** a Google sign-in client and its secret in the Worker, once. The Server agent writes the steps (#249).
-- **Before spiral 3:** what bronze buys, and the two rosters (#256).
+- **Before spiral 3:** his pick of the two rosters (#256).
 - **Before spiral 5:** the Valley's (Aquilar's) warships, still undecided.
 - **Before spiral 6:** his own version of the heirs and the opening. The pages in Notion are Claude drafts, and the Lore Keeper waits for his.
 - **One playtest per spiral,** seven in all, plus any rework. They share the two review slots with everything except sound.
