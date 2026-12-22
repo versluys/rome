@@ -40,7 +40,8 @@ TOOLS = {
                    {"source": "scripts/audio/voices.py", "title": "The voice: a made-up one, first spoken by Qwen3-TTS (Apache-2.0)", "author": "Rome USA project", "license": "CC0 1.0"}]},
     "parler": {
         "letter": "c", "label": "C", "script": "say_parler.py", "minutes": 25,
-        "pip": ["torch==2.6.0", "torchaudio==2.6.0", "soundfile", "git+https://github.com/huggingface/parler-tts.git@d108732cd57788ec86bc857d99a6cabd66663d68"],
+        "pip": ["torch==2.6.0", "torchaudio==2.6.0", "soundfile", "sentencepiece==0.2.0", "git+https://github.com/huggingface/parler-tts.git@d108732cd57788ec86bc857d99a6cabd66663d68"],
+        "after": ["protobuf==4.25.8"],      # one of its needs asks for an older protobuf that the text reader cannot use
         "model": "parler-tts/parler-tts-mini-v1.1", "revision": "fbb2dd281092c5b414ef29cf9d8895f386f1feef",
         "how": "Parler-TTS, a free voice model trained on audiobooks, asked in words to shout.",
         "credit": [{"source": "https://github.com/huggingface/parler-tts", "title": "Parler-TTS (tool)", "author": "Hugging Face", "license": "Apache-2.0"},
@@ -98,15 +99,17 @@ def jobs(tool, takes):
     return out
 
 
-def env(cache, name, pips):
+def env(cache, name, pips, after=()):
     """A Python environment for one tool, remade when its list of packages changes."""
-    tag = hashlib.sha1(json.dumps(pips).encode()).hexdigest()[:8]
+    tag = hashlib.sha1(json.dumps([pips, *after]).encode()).hexdigest()[:8]
     d = cache / "envs" / f"{name}-{tag}"
     py = d / "bin" / "python"
     if not (d / "ready").exists():
         shutil.rmtree(d, ignore_errors=True)
         venv.create(d, with_pip=True)
         subprocess.run([py, "-m", "pip", "install", "-q", "--no-cache-dir", *CPU, *pips], check=True)
+        if after:
+            subprocess.run([py, "-m", "pip", "install", "-q", "--no-cache-dir", *after], check=True)
         (d / "ready").touch()
     return py
 
@@ -212,7 +215,7 @@ def make_takes(cache, tool):
     if not mark.exists() or mark.read_text() != sig:
         for f in takes.glob(f"{tool}-*.wav"):
             f.unlink()
-        py = env(cache, tool, T["pip"])
+        py = env(cache, tool, T["pip"], T.get("after", ()))
         plan = cache / f"{tool}.plan.json"
         models = cache / "models" / tool
         plan.write_text(json.dumps({"model": T["model"], "revision": T["revision"], "minutes": T["minutes"], "models": str(models), "jobs": todo}))
