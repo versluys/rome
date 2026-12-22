@@ -68,13 +68,6 @@
           "how": "Chatterbox, a free voice model with a setting for intensity, copying a made-up voice from tool A.",
           "file": "listen/voice-hold-b.mp3",
           "loop": false
-        },
-        {
-          "id": "c",
-          "label": "C",
-          "how": "Parler-TTS, a free voice model trained on audiobooks, asked in words to shout.",
-          "file": "listen/voice-hold-c.mp3",
-          "loop": false
         }
       ]
     },
@@ -95,13 +88,6 @@
           "label": "B",
           "how": "Chatterbox, a free voice model with a setting for intensity, copying a made-up voice from tool A.",
           "file": "listen/voice-charge-b.mp3",
-          "loop": false
-        },
-        {
-          "id": "c",
-          "label": "C",
-          "how": "Parler-TTS, a free voice model trained on audiobooks, asked in words to shout.",
-          "file": "listen/voice-charge-c.mp3",
           "loop": false
         }
       ]
@@ -124,13 +110,6 @@
           "how": "Chatterbox, a free voice model with a setting for intensity, copying a made-up voice from tool A.",
           "file": "listen/voice-flank-b.mp3",
           "loop": false
-        },
-        {
-          "id": "c",
-          "label": "C",
-          "how": "Parler-TTS, a free voice model trained on audiobooks, asked in words to shout.",
-          "file": "listen/voice-flank-c.mp3",
-          "loop": false
         }
       ]
     },
@@ -152,20 +131,13 @@
           "how": "Chatterbox, a free voice model with a setting for intensity, copying a made-up voice from tool A.",
           "file": "listen/voice-pursue-b.mp3",
           "loop": false
-        },
-        {
-          "id": "c",
-          "label": "C",
-          "how": "Parler-TTS, a free voice model trained on audiobooks, asked in words to shout.",
-          "file": "listen/voice-pursue-c.mp3",
-          "loop": false
         }
       ]
     },
     {
       "id": "voice-cry",
-      "title": "War cry: \"Miles, faciem feri!\", one man",
-      "about": "Latin for \"Soldier, strike the face!\", Caesar's order at the battle of Pharsalus, as Florus wrote it down more than a century later.",
+      "title": "War cry: \"Ad arma!\", one man",
+      "about": "Latin for \"To arms!\", the shout of a Roman army running to fight, in Caesar and Livy.",
       "versions": [
         {
           "id": "a",
@@ -179,13 +151,6 @@
           "label": "B",
           "how": "Chatterbox, a free voice model with a setting for intensity, copying a made-up voice from tool A.",
           "file": "listen/voice-cry-b.mp3",
-          "loop": false
-        },
-        {
-          "id": "c",
-          "label": "C",
-          "how": "Parler-TTS, a free voice model trained on audiobooks, asked in words to shout.",
-          "file": "listen/voice-cry-c.mp3",
           "loop": false
         }
       ]
@@ -208,16 +173,25 @@
           "how": "Chatterbox, a free voice model with a setting for intensity, copying a made-up voice from tool A.",
           "file": "listen/voice-crowd-b.mp3",
           "loop": false
-        },
-        {
-          "id": "c",
-          "label": "C",
-          "how": "Parler-TTS, a free voice model trained on audiobooks, asked in words to shout.",
-          "file": "listen/voice-crowd-c.mp3",
-          "loop": false
         }
       ]
     }
   ],
-  "cues": {}
+  "cues": {
+    "clash.near": [
+      "cues/clash-near-1.mp3",
+      "cues/clash-near-2.mp3",
+      "cues/clash-near-3.mp3",
+      "cues/clash-near-4.mp3",
+      "cues/clash-near-5.mp3",
+      "cues/clash-near-6.mp3",
+      "cues/clash-near-7.mp3",
+      "cues/clash-near-8.mp3",
+      "cues/clash-near-9.mp3",
+      "cues/clash-near-10.mp3"
+    ],
+    "clash.crowd": [
+      "cues/clash-crowd.flac"
+    ]
+  }
 }
