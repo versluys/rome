@@ -7,6 +7,7 @@
     python3 -m pipeline build --analysis pipeline/out/analysis-250m.npz   # terrain from a saved analysis grid
     python3 -m pipeline network                  # regions, roads and peaks (no downloads needed)
     python3 -m pipeline movement                 # what each hex costs to cross, and harbors (no downloads needed)
+    python3 -m pipeline resources                # yields, ore sites, claims (no downloads needed)
     python3 -m pipeline check                    # rebuild in memory, fail if data/hex/ is stale
 
 Run from the repo root (it reads node_modules/ and writes data/hex/ and pipeline/out/).
@@ -26,7 +27,7 @@ from pathlib import Path
 import numpy as np
 import yaml
 
-from . import fetch, grid, ground, lakes, movement, network, output, passable, rivers, terrain
+from . import fetch, grid, ground, lakes, movement, network, output, passable, resources, rivers, terrain
 
 DEFAULT_SIZES = (10, 15, 20, 30, 40)
 SOURCES_TEXT = {
@@ -225,6 +226,9 @@ def main(argv=None) -> int:
     n.add_argument("--root", type=Path, default=Path("."))
     mv = sub.add_parser("movement", help="what each hex costs to cross, from committed files only")
     mv.add_argument("--root", type=Path, default=Path("."))
+    n = sub.add_parser("resources", help="yields, ore sites and claims, from committed files only")
+    n.add_argument("--check", action="store_true")
+    n.add_argument("--root", type=Path, default=Path("."))
     for name in ("build", "check"):
         s = sub.add_parser(name)
         s.add_argument("--hex-miles", type=float, nargs="*", default=list(DEFAULT_SIZES))
@@ -237,7 +241,8 @@ def main(argv=None) -> int:
         s.add_argument("--ground", action="store_true", help="also build the close-up ground tiles (needs --cache)")
         s.add_argument("--ground-sample", default=None, help="only raw arrays for these tiles, 'col,row;col,row' (for tuning)")
         s.add_argument("--rivers-only", action="store_true", help="only read the rivers from --cache (issue #204)")
-        s.add_argument("--movement-only", action="store_true", help="only read canopy and rain from --cache (issue #217)")
+        s.add_argument("--movement-only", action="store_true", help="only read canopy and ports from --cache (issue #217)")
+        s.add_argument("--resources-only", action="store_true", help="only read soils, climate, wine and ores from --cache (issue #216)")
         s.add_argument("--rules", type=json.loads, default={},
                        help="JSON object overriding terrain.RULES values")
     a = p.parse_args(argv)
@@ -245,6 +250,8 @@ def main(argv=None) -> int:
         return network.run(a.root, a.check)
     if a.cmd == "movement":
         return movement.run(a.root)
+    if a.cmd == "resources":
+        return resources.run(a.root, a.check)
     if a.cmd == "fetch":
         # Commas, plus signs or spaces separate layers. The workflow puts the layer list in an
         # actions/cache key, which may not contain commas, so use "elevation+land_cover" there.
@@ -256,6 +263,8 @@ def main(argv=None) -> int:
 
     if a.cmd == "build" and a.movement_only:
         return movement.extract(a.root, a.cache)
+    if a.cmd == "build" and a.resources_only:
+        return resources.extract(a.root, a.cache)
 
     sizes = tuple(int(m) if float(m).is_integer() else m for m in a.hex_miles)
     texts, grids = render_grids(a.root, sizes, a.sea_miles)
@@ -290,6 +299,7 @@ def main(argv=None) -> int:
             errs += validate_terrain(terrain_path(a.root, m), g["hexes"])
         errs += lakes.validate(lakes_path(a.root))
         errs += network.validate(a.root)
+        errs += resources.validate(a.root)
     for path, data in files.items():
         if a.cmd == "build":
             path.parent.mkdir(parents=True, exist_ok=True)

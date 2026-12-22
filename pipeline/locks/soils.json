@@ -1,0 +1,36 @@
+{
+ "files": [
+  {
+   "bytes": 24358169,
+   "path": "gsmsoil_CA.zip",
+   "sha256": "75768410d76d538cc29208e25618fbd64dc98f08b999447d79a77dd78c80b31b",
+   "url": "https://websoilsurvey.sc.egov.usda.gov/DSD/Download/Cache/STATSGO2/wss_gsmsoil_CA_%5B2016-10-13%5D.zip"
+  },
+  {
+   "bytes": 14290539,
+   "path": "gsmsoil_ID.zip",
+   "sha256": "3d05b9b4250416be905e55a576dbe7955e73a3427f222c082e35420ddefc1f8c",
+   "url": "https://websoilsurvey.sc.egov.usda.gov/DSD/Download/Cache/STATSGO2/wss_gsmsoil_ID_%5B2016-10-13%5D.zip"
+  },
+  {
+   "bytes": 18142363,
+   "path": "gsmsoil_NV.zip",
+   "sha256": "7ff55d39ababc7e774461e9371e2ab65efed178b787b997d95215d9eac89d5c7",
+   "url": "https://websoilsurvey.sc.egov.usda.gov/DSD/Download/Cache/STATSGO2/wss_gsmsoil_NV_%5B2016-10-13%5D.zip"
+  },
+  {
+   "bytes": 11897011,
+   "path": "gsmsoil_OR.zip",
+   "sha256": "3be0c34ff861d44c2031b3f4c97c1acc54414d331fec6b986bc93102f0fd727c",
+   "url": "https://websoilsurvey.sc.egov.usda.gov/DSD/Download/Cache/STATSGO2/wss_gsmsoil_OR_%5B2016-10-13%5D.zip"
+  },
+  {
+   "bytes": 16530394,
+   "path": "gsmsoil_WA.zip",
+   "sha256": "51b6217deb52a091ae1064cc3ba0a543c74057fca267fc1885c3dfba0aa95572",
+   "url": "https://websoilsurvey.sc.egov.usda.gov/DSD/Download/Cache/STATSGO2/wss_gsmsoil_WA_%5B2016-10-13%5D.zip"
+  }
+ ],
+ "layer": "soils",
+ "total_bytes": 85218476
+}
