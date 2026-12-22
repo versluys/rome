@@ -28,6 +28,10 @@ const CSS = `
 #mapRoot .mlabels .cap.cand{font-style:italic;font-weight:500;color:#e6dcc6}
 #mapRoot .mlabels .cap.cand::before{background:transparent;border:2px dashed #f3e6c4;box-shadow:none;border-radius:50%}
 #mapRoot .mlabels .cap.held::before{display:none}
+#mapRoot .mlabels .town{font:600 12.5px/1 "Cinzel",Georgia,serif;color:#fdf3dc;text-shadow:0 0 2px #1a1008,0 0 4px #1a1008,0 1px 5px rgba(0,0,0,.9)}
+#mapRoot .mlabels .cap.built{padding:3px 7px 3px 6px;border-left:5px solid var(--fc);border-radius:3px;background:rgba(24,16,8,.62)}
+#mapRoot .mlabels .cap.built::before{display:none}
+#mapRoot .mlabels .cap.built.dot{width:0;padding:3px 0;overflow:hidden;background:none}
 #mapRoot .mlabels .peak{font:700 13px/1.1 system-ui,sans-serif;color:#fff;text-align:center;text-shadow:0 0 2px #0b1a2a,0 0 4px #0b1a2a,0 1px 6px rgba(0,0,0,.9)}
 #mapRoot .mlabels .peak small{display:block;font:600 11px/1.1 system-ui,sans-serif;color:#d5e6f2}
 #mapRoot .mlabels .peak::after{content:"";display:block;width:0;height:0;margin:2px auto 0;border:6px solid transparent;border-top:0;border-bottom:10px solid #fff;filter:drop-shadow(0 0 1px #0b1a2a) drop-shadow(0 0 1px #0b1a2a)}
@@ -47,6 +51,7 @@ const CSS = `
   #mapRoot .mlabels .cap{font-size:11px}
   #mapRoot .mlabels .cap::before{width:7px;height:7px;margin-right:4px}
   #mapRoot .mlabels .cap.seat{font-size:13px}
+  #mapRoot .mlabels .town{font-size:10px}
   #mapRoot .mlabels .cap.seat::before{width:9px;height:9px}
   #mapRoot .mlabels .river{font-size:11px}
   #mapRoot .mlabels .river.small{font-size:9px}
@@ -58,8 +63,11 @@ const CSS = `
 }
 `;
 
-type Kind = 'cap' | 'peak' | 'pass' | 'range' | 'river' | 'xing';
-interface Placed { el: HTMLDivElement; x: number; y: number; z: number; minor: boolean; kind: Kind; w: number; h: number; /** Rivers: a point downstream that sets the slant, and how far out the name still shows (share of the farthest view). */ to?: [number, number, number]; upTo?: number; /** Capitals: their hex. */ hex?: string }
+/** Screen px (CSS) a km must take at the middle of the window before town names show. */
+const TOWN_NAME_PX = 5.2;
+
+type Kind = 'cap' | 'town' | 'peak' | 'pass' | 'range' | 'river' | 'xing';
+interface Placed { el: HTMLDivElement; x: number; y: number; z: number; minor: boolean; kind: Kind; w: number; h: number; /** Rivers: a point downstream that sets the slant, and how far out the name still shows (share of the farthest view). */ to?: [number, number, number]; upTo?: number; /** Capitals: their hex and region. */ hex?: string; region?: string; /** Towns: km from the middle to the edge as drawn, 0 when not drawn. */ edge?: () => number }
 
 export class LabelLayer implements MapLayer {
   private readonly root: HTMLDivElement;
@@ -69,7 +77,11 @@ export class LabelLayer implements MapLayer {
   private rivers = true;
   private crossings = true;
   /** Hexes where an army stands, and the room it takes, CSS px: a capital there drops its marker and moves its name aside. */
-  armies: ReadonlyMap<string, number> = new Map();
+  armies: ReadonlyMap<string, { room: number; x: number }> = new Map();
+  /** Km from a capital's middle to the edge of its buildings, or 0 when none are drawn. Its marker then gives way to them, and its name goes below. */
+  edge: (region: string) => number = () => 0;
+  /** Harbors and mines as drawn now, world km: a capital's or town's name looks for a place that hides none. */
+  quays: readonly (readonly [number, number])[] = [];
   /** Boxes on the screen that no name may cover (left, top, right, bottom): the armies and their banners. */
   keepClear: [number, number, number, number][] = [];
 
@@ -88,7 +100,7 @@ export class LabelLayer implements MapLayer {
       ft.textContent = `${p.elevFt.toLocaleString('en-US')} ft`;
       el.appendChild(ft);
     };
-    const capital = (c: CapitalRecord) => { this.add(c.name, km(c.xy), c.seat ? 'cap seat' : 'cap', 'cap', false).style.setProperty('--fc', FACTION_COLORS[c.faction]); this.items[this.items.length - 1]!.hex = c.hex; };
+    const capital = (c: CapitalRecord) => { this.add(c.name, km(c.xy), c.seat ? 'cap seat' : 'cap', 'cap', false).style.setProperty('--fc', FACTION_COLORS[c.faction]); const it = this.items[this.items.length - 1]!; it.hex = c.hex; it.region = c.id; };
     // Placement priority on crowding: faction capitals, the main summits, capitals, passes, main ranges, then the minor ones.
     for (const c of capitals) if (c.seat) capital(c);
     for (const p of peaks) if (p.tier === 1) peak(p);
@@ -124,6 +136,12 @@ export class LabelLayer implements MapLayer {
     return el;
   }
 
+  /** Names of towns: the last to find room, and only close in. */
+  addTowns(list: readonly { name: string; x: number; z: number; edge: () => number }[]): void {
+    for (const t of list) { this.add(t.name, [t.x, t.z], 'town', 'town', false); this.items[this.items.length - 1]!.edge = t.edge; }
+    if (this.items[0]) this.items[0].w = 0; // measure again
+  }
+
   /** Reposition every label for the current camera. */
   update(): void {
     if (this.root.hidden) return;
@@ -139,7 +157,20 @@ export class LabelLayer implements MapLayer {
     // summit or pass keeps its marker) until the camera moves in far enough to separate them.
     const boxes: [number, number, number, number][] = [...this.keepClear];
     const hits = (b: [number, number, number, number]) => boxes.some(o => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]);
+    const quays = this.quays.flatMap(([x, z]) => this.camera.toScreen(x, this.ctx.groundY(x, z), z) ?? []);
+    const kmPx = h / (2 * this.camera.dist * Math.tan(this.camera.cam.fov / 2)) * (h < 500 ? 1.35 : 1);
     for (const it of this.items) {
+      if (it.edge) {
+        // Under the town, or over it when that place is taken; otherwise not at all.
+        const e = kmPx > TOWN_NAME_PX && this.capitals ? it.edge() : 0, f = e ? this.camera.toScreen(it.x, this.ctx.groundY(it.x, it.z - e), it.z - e) : null, n = e ? this.camera.toScreen(it.x, this.ctx.groundY(it.x, it.z + e), it.z + e) : null;
+        const open = f && n && f.x > -60 && f.x < w + 60 && f.y > 0 && f.y < h + 20 ? [f.y + 3, n.y - it.h - 8].filter(t => !hits([f.x - it.w / 2, t, f.x + it.w / 2, t + it.h])) : [];
+        const spot = open.find(t => !quays.some(q => Math.abs(q.x - f!.x) < it.w / 2 + 12 && q.y > t - 6 && q.y < t + it.h + 14)) ?? open[0];
+        it.el.style.display = spot === undefined ? 'none' : '';
+        if (spot === undefined) continue;
+        boxes.push([f!.x - it.w / 2, spot, f!.x + it.w / 2, spot + it.h]);
+        it.el.style.transform = `translate(${f!.x - it.w / 2}px,${spot}px)`;
+        continue;
+      }
       const on = it.kind === 'cap' ? this.capitals : it.kind === 'river' ? this.rivers && this.visible : it.kind === 'xing' ? this.rivers && this.crossings : this.visible;
       const s = !on || (it.minor && !showMinor) || (it.kind === 'xing' && this.camera.dist > this.camera.maxDist * 0.5) || (it.upTo !== undefined && this.camera.dist > this.camera.maxDist * it.upTo) ? null : this.camera.toScreen(it.x, it.y, it.z);
       if (!s || s.x < -100 || s.x > w + 100 || s.y < -20 || s.y > h + 40) { it.el.style.display = 'none'; continue; }
@@ -154,7 +185,23 @@ export class LabelLayer implements MapLayer {
         it.el.style.transform = `translate(${s.x - it.w / 2}px,${s.y - it.h / 2}px) rotate(${turn}rad)`;
         continue;
       }
-      const aside = (it.hex && this.armies.get(it.hex)) || 0;
+      const edge = it.region ? this.edge(it.region) : 0;
+      it.el.classList.toggle('built', edge > 0);
+      if (edge > 0) {
+        // Under the city's near edge, else over it or beside it. An army's name tag, about 50 px either side of his feet, keeps its place.
+        const at = (dx: number, dz: number) => this.camera.toScreen(it.x + dx * edge, this.ctx.groundY(it.x + dx * edge, it.z + dz * edge), it.z + dz * edge) ?? s;
+        const f = at(0, -1), e = at(1, 0), n = at(0, 1), bw = it.w + 4, bh = it.h + 4, man = it.hex ? this.armies.get(it.hex) : undefined, mid = man ? Math.min(s.x - bw / 2, man.x - 54 - bw) : s.x - bw / 2;
+        const tries: [number, number][] = [[mid, f.y + 5], [s.x - bw / 2, n.y - bh - 9], [2 * s.x - e.x - bw - 5, s.y - bh / 2], [e.x + 5, s.y - bh / 2]];
+        const clear = tries.filter(([l, t]) => !hits([l, t, l + bw, t + bh])), free = clear.find(([l, t]) => !quays.some(q => q.x > l - 14 && q.x < l + bw + 14 && q.y > t - 6 && q.y < t + bh + 14)) ?? clear[0], [left, top] = free ?? tries[0]!;
+        it.el.style.display = '';
+        it.el.classList.remove('held');
+        it.el.classList.toggle('dot', !free && this.camera.dist > this.camera.maxDist * 0.12); // close in, the name always shows
+        if (free) boxes.push([left, top, left + bw, top + bh]);
+        boxes.push([2 * s.x - e.x, n.y - 4, e.x, f.y]); // no later name over the roofs
+        it.el.style.transform = `translate(${left}px,${top}px)`;
+        continue;
+      }
+      const aside = (it.hex && this.armies.get(it.hex)?.room) || 0;
       it.el.classList.toggle('held', aside > 0);
       const marker = it.kind === 'cap' ? 7 : it.kind === 'xing' ? 6 : 4;
       const left = it.kind === 'pass' || it.kind === 'cap' || it.kind === 'xing' ? s.x - marker + aside : s.x - it.w / 2;

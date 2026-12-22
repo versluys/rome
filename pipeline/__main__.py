@@ -8,6 +8,7 @@
     python3 -m pipeline network                  # regions, roads and peaks (no downloads needed)
     python3 -m pipeline movement                 # what each hex costs to cross, and harbors (no downloads needed)
     python3 -m pipeline resources                # yields, ore sites, claims (no downloads needed)
+    python3 -m pipeline settlements              # towns, villages and starting sizes (no downloads needed)
     python3 -m pipeline check                    # rebuild in memory, fail if data/hex/ is stale
 
 Run from the repo root (it reads node_modules/ and writes data/hex/ and pipeline/out/).
@@ -27,7 +28,7 @@ from pathlib import Path
 import numpy as np
 import yaml
 
-from . import battlefields, fetch, grid, ground, lakes, movement, network, output, passable, resources, rivers, terrain
+from . import battlefields, fetch, grid, ground, lakes, movement, network, output, passable, resources, rivers, settlements, terrain
 
 DEFAULT_SIZES = (10, 15, 20, 30, 40)
 SOURCES_TEXT = {
@@ -229,6 +230,8 @@ def main(argv=None) -> int:
     n = sub.add_parser("resources", help="yields, ore sites and claims, from committed files only")
     n.add_argument("--check", action="store_true")
     n.add_argument("--root", type=Path, default=Path("."))
+    st = sub.add_parser("settlements", help="towns, villages and starting sizes, from committed files only")
+    st.add_argument("--root", type=Path, default=Path("."))
     for name in ("build", "check"):
         s = sub.add_parser(name)
         s.add_argument("--hex-miles", type=float, nargs="*", default=list(DEFAULT_SIZES))
@@ -250,6 +253,8 @@ def main(argv=None) -> int:
         return network.run(a.root, a.check)
     if a.cmd == "movement":
         return movement.run(a.root)
+    if a.cmd == "settlements":
+        return settlements.run(a.root)
     if a.cmd == "resources":
         return resources.run(a.root, a.check)
     if a.cmd == "fetch":
@@ -300,6 +305,7 @@ def main(argv=None) -> int:
         errs += lakes.validate(lakes_path(a.root))
         errs += network.validate(a.root)
         errs += resources.validate(a.root)
+        errs += settlements.validate(a.root)
     for path, data in files.items():
         if a.cmd == "build":
             path.parent.mkdir(parents=True, exist_ok=True)

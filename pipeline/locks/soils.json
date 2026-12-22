@@ -1,6 +1,12 @@
 {
  "files": [
   {
+   "bytes": 9544682,
+   "path": "gsmsoil_AZ.zip",
+   "sha256": "4bcffdde30c9b2067a527e049bf00023d7fa7e0bc41f9a3bd5a2c75b7a37e97a",
+   "url": "https://websoilsurvey.sc.egov.usda.gov/DSD/Download/Cache/STATSGO2/wss_gsmsoil_AZ_%5B2016-10-13%5D.zip"
+  },
+  {
    "bytes": 24358169,
    "path": "gsmsoil_CA.zip",
    "sha256": "75768410d76d538cc29208e25618fbd64dc98f08b999447d79a77dd78c80b31b",
@@ -25,6 +31,12 @@
    "url": "https://websoilsurvey.sc.egov.usda.gov/DSD/Download/Cache/STATSGO2/wss_gsmsoil_OR_%5B2016-10-13%5D.zip"
   },
   {
+   "bytes": 13068893,
+   "path": "gsmsoil_UT.zip",
+   "sha256": "fd5dd315d0ce7a9779458e4cc3366e9cd1ed177104f04cf2776cdd68c8e4480e",
+   "url": "https://websoilsurvey.sc.egov.usda.gov/DSD/Download/Cache/STATSGO2/wss_gsmsoil_UT_%5B2016-10-13%5D.zip"
+  },
+  {
    "bytes": 16530394,
    "path": "gsmsoil_WA.zip",
    "sha256": "51b6217deb52a091ae1064cc3ba0a543c74057fca267fc1885c3dfba0aa95572",
@@ -32,5 +44,5 @@
   }
  ],
  "layer": "soils",
- "total_bytes": 85218476
+ "total_bytes": 107832051
 }

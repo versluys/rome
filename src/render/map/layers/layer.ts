@@ -1,10 +1,23 @@
 // What every map layer shares. Each layer is its own module and owns its meshes, so later spirals
 // (battlefields, rivers, resources) add a file here instead of growing one.
+import type { Material } from '@babylonjs/core/Materials/material';
 import type { Scene } from '@babylonjs/core/scene';
 import type { Rect } from '../camera';
 
 /** Draw order. Babylon clears depth between rendering groups, so a higher group always draws on top. */
 export const GROUP = { ground: 0, hexFill: 1, lines: 2, highlight: 3 } as const;
+
+/**
+ * Buildings leave a mark in the stencil buffer (a spare number the graphics card keeps for every
+ * pixel), and lines and washes drawn later skip the marked pixels, so none crosses a roof.
+ */
+export const markBuildings = (m: Material): void => { m.stencil.enabled = true; };
+export const skipBuildings = (m: Material | null): void => {
+  if (!m) return;
+  m.stencil.enabled = true; m.stencil.funcMask = 1;
+  m.stencil.func = m.stencil.backFunc = 0x0205; // draw where the mark is not there
+  m.stencil.opStencilDepthPass = m.stencil.backOpStencilDepthPass = 0x1e00; // and leave the mark alone
+};
 
 export interface MapContext {
   scene: Scene;

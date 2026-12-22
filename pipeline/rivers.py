@@ -307,15 +307,26 @@ def movement(rv: Rivers, rec: dict, playable: set, capitals: list[dict], roads: 
     from . import hexgrid
 
     spot = {k: (lambda p: (p[0], -p[1]))(hexgrid.to_plane(*k, sp)) for k in playable}
+    far: set = set()
     if land is not None:  # a border hex is judged at a point on our side of the line
         shapely.prepare(land)
         ks = sorted(spot)
         inside = shapely.contains_xy(land, [spot[k][0] for k in ks], [spot[k][1] for k in ks])
-        for k in (k for k, ok in zip(ks, inside) if not ok):
-            part = shapely.Polygon([(x, -y) for x, y in hexgrid.corners(*k, sp)]).intersection(land)
+        edge = [p["line"] for p in rv.big if p["rec"].get("name") in rv.cfg["border_rivers"]]
+        cut_by = {k for k in ks if any(q.intersects(shapely.Polygon([(x, -y) for x, y in hexgrid.corners(*k, sp)])) for q in edge)}
+        for k in (k for k, ok in zip(ks, inside) if not ok or k in cut_by):
+            whole = shapely.Polygon([(x, -y) for x, y in hexgrid.corners(*k, sp)])
+            part = whole.intersection(land)
             if not part.is_empty:
-                spot[k] = shapely.get_coordinates(shapely.point_on_surface(part))[0].tolist()
-                spot[k] = (spot[k][0], spot[k][1])
+                # The largest piece that no big river cuts, so the point is on the bank that holds most of our land.
+                near = [p["line"] for p in rv.big if p["line"].intersects(part)]
+                cut = part.difference(shapely.union_all(near).buffer(50)) if near else part
+                cut = max(getattr(cut, "geoms", [cut]), key=lambda q: q.area)
+                ours = tuple(shapely.get_coordinates(shapely.point_on_surface(cut))[0].tolist())
+                if part.area < whole.area / 2 and crossed(rv.big, [shapely.LineString([spot[k], ours])]):
+                    far.add(k)  # most of it lies across a big border river (the Colorado): it stays on the far bank (Eric, Dec 22)
+                else:
+                    spot[k] = ours
     own: list[dict] = []  # per road, the point of the road nearest the middle of each hex it uses
     for path in paths:
         pts: dict = {}
@@ -388,7 +399,7 @@ def movement(rv: Rivers, rec: dict, playable: set, capitals: list[dict], roads: 
                 c["steps"].add(i)
                 c["roads"].add(road["id"])
     left = [(roads[n]["id"], pair, rv.big[j]["rec"].get("name")) for n, pair, j in phantoms(list(range(len(roads))))]
-    for i, j, lone in wild_fords(steps, big, open_, lambda i, j: (rv.flow_at(rv.big[j]["rec"], *segs[i].centroid.coords[0]), i)):
+    for i, j, lone in wild_fords(steps, big, open_, lambda i, j: (rv.flow_at(rv.big[j]["rec"], *segs[i].centroid.coords[0]), i), far - set().union(*map(set, own), fixed)):
         open_.setdefault(i, set()).update(big[i])
         if lone:  # one hex that only clips the far bank of a border river: no real ford
             continue
@@ -411,8 +422,9 @@ def movement(rv: Rivers, rec: dict, playable: set, capitals: list[dict], roads: 
     return blocked, [label(rv.slow, i, js) for i, js in slow.items() if i not in shut], out, left
 
 
-def wild_fords(steps: list, big: dict, open_: dict, price) -> list[tuple[int, int, bool]]:
-    """One ford for each piece of land that only big rivers cut off, where the river is smallest."""
+def wild_fords(steps: list, big: dict, open_: dict, price, far=frozenset()) -> list[tuple[int, int, bool]]:
+    """One ford for each piece of land that only big rivers cut off, where the river is smallest.
+    `far` hexes are the bank beyond the map's edge: they get no ford."""
     group: dict = {}
 
     def top(k):
@@ -430,7 +442,7 @@ def wild_fords(steps: list, big: dict, open_: dict, price) -> list[tuple[int, in
         size[top(k)] = size.get(top(k), 0) + 1
     out = []
     while True:
-        across = [i for i in shut if top(steps[i][0]) != top(steps[i][1])]
+        across = [i for i in shut if top(steps[i][0]) != top(steps[i][1]) and not far & set(steps[i])]
         if not across:
             return out
         # The smallest piece first, by its best step.

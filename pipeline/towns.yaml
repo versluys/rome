@@ -1,0 +1,115 @@
+# Towns: places to fight over inside a region (issue #231, Eric, Dec 22).
+#
+# Taking a town takes what it holds (a mine, a harbor, a road junction) and a share of the region's
+# income, not the region. Every region has one to three,
+# and up to five where it has more than 300 hexes (the land east of Nevada, issue #234).
+#
+#   name     one word, a real local place, in Eric's pattern for capitals; San, Los, Santa and Fort are
+#            dropped. All are suggestions until Eric accepts them.
+#   at       latitude and longitude from general knowledge, good to about one hex
+#   holds    `ore:<name>` or `harbor:<id>` for a site in the resource and movement files (ore names as in
+#            resources-10mi.json), `crossroads`, or `farmland` where a region has no better prize
+#   near     what is really there, for finding it on a modern map
+#
+# A site within one hex of a capital belongs to the capital and needs no town.
+
+rules:
+  reach_hexes: 3        # a town's land: hexes this near, and nearer to it than to the capital or another town
+  max_share: 0.45       # the most that a region's towns hold together, so the capital stays the main prize
+  site_hexes: 2         # a town may hold a mine or harbor this far off (the mine itself can sit in a closed mountain hex)
+  apart_hexes: 2        # the least distance between two settlements; `close: true` allows less
+  crossroads_hexes: 2   # a town that holds a junction has three roads meeting this near
+  # Starting size of a town: 1, and one more for each of these, up to 3.
+  town_size: {grain: 500, major_site: 1, crossroads: 1}
+  # A capital starts at 3; 4 in the richest third of regions or on a great harbor; a faction's own capital at 5.
+  villages: {grain: 25, large: 60, apart_km: 9}
+
+towns:
+  # Cascadia
+  - {region: victoria, name: Esquimalt, at: [48.44, -123.42], holds: ["harbor:esquimalt"], near: "Esquimalt and Victoria"}
+  - {region: victoria, name: Neah, at: [48.35, -124.60], holds: ["harbor:neah-bay"], near: Neah Bay}
+  - {region: adriatica, name: Alki, at: [47.58, -122.36], holds: ["harbor:elliott-bay"], near: "Seattle, at Alki Point"}
+  - {region: adriatica, name: Townsend, at: [48.09, -122.80], holds: ["harbor:port-townsend"], near: Port Townsend}
+  - {region: rainier, name: Index, at: [47.82, -121.60], holds: ["ore:Kromona"], near: "Index, on the Skykomish River"}
+  - {region: rainier, name: Skagit, at: [48.43, -122.30], holds: [farmland], near: Mount Vernon}
+  - {region: willapa, name: Astoria, at: [46.18, -123.80], holds: ["harbor:columbia-mouth"], near: Astoria}
+  - {region: multnomah, name: Oswego, at: [45.38, -122.68], holds: ["ore:Petes Mountain", farmland], near: "Lake Oswego, an old iron town"}
+  - {region: multnomah, name: Tillamook, at: [45.46, -123.80], holds: ["harbor:tillamook-bay"], near: Tillamook}
+  - {region: hood, name: Tygh, at: [45.24, -121.17], holds: [farmland], near: Tygh Valley}
+  - {region: willamette, name: Calapooia, at: [44.60, -123.10], holds: [farmland], near: "Albany and Corvallis"}
+  - {region: willamette, name: Yaquina, at: [44.62, -124.00], holds: ["harbor:yaquina-bay"], near: Newport}
+  - {region: umpqua, name: Coos, at: [43.36, -124.18], holds: ["harbor:coos-bay"], near: Coos Bay}
+  - {region: deschutes, name: Crescent, at: [43.55, -121.81], holds: [crossroads], near: "Crescent and Gilchrist"}
+  - {region: rogue, name: Sterling, at: [42.25, -122.85], holds: ["ore:Sterling Creek Placers"], near: "Jacksonville and Medford"}
+  - {region: josephine, name: Applegate, at: [42.35, -123.35], holds: [crossroads], near: Grants Pass}
+  - {region: josephine, name: Battery, at: [41.76, -124.18], holds: ["harbor:crescent-city"], near: "Crescent City, at Battery Point"}
+  # Basin and Plateau
+  - {region: coulee, name: Wenatchee, at: [47.42, -120.31], holds: [farmland], near: Wenatchee}
+  - {region: coulee, name: Okanogan, at: [48.36, -119.58], holds: [farmland], near: Okanogan}
+  - {region: palouse, name: Wallace, at: [47.47, -115.93], holds: ["ore:Coeur d'Alene"], near: "Wallace, in the Silver Valley"}
+  - {region: palouse, name: Colfax, at: [46.88, -117.36], holds: [farmland], near: Colfax}
+  - {region: ponderay, name: Metaline, at: [48.86, -117.39], holds: ["ore:Lehigh"], near: "Metaline Falls, on the Pend Oreille River"}
+  - {region: clearwater, name: Grangeville, at: [45.93, -116.12], holds: [farmland], near: Grangeville}
+  - {region: umatilla, name: Pendleton, at: [45.70, -118.80], holds: [crossroads, farmland], near: Pendleton}
+  - {region: umatilla, name: Yakima, at: [46.60, -120.50], holds: [farmland], near: Yakima}
+  - {region: wallowa, name: Auburn, at: [44.78, -117.83], holds: [crossroads], near: Baker City}
+  - {region: ochoco, name: Dayville, at: [44.42, -119.55], holds: [crossroads], near: Dayville}
+  - {region: lamore, name: Warner, at: [42.66, -119.60], holds: [crossroads], near: "the Warner Valley, north of Adel"}
+  - {region: lamore, name: Alvord, at: [42.45, -118.55], holds: [crossroads], near: "Fields, by the Alvord Desert"}
+  - {region: lassen, name: Honey, at: [40.40, -120.55], holds: [farmland], near: "Susanville, by Honey Lake"}
+  - {region: lassen, name: Goose, at: [42.18, -120.38], holds: [farmland], near: "Lakeview, by Goose Lake"}
+  - {region: payette, name: Boise, at: [43.62, -116.20], holds: [farmland], near: Boise}
+  - {region: payette, name: Placer, at: [43.83, -115.83], holds: ["ore:Boise Basin"], near: Idaho City}
+  - {region: payette, name: Hailey, at: [43.52, -114.31], holds: ["ore:Wood River"], near: Hailey}
+  - {region: tonopah, name: Silver, at: [43.02, -116.70], holds: ["ore:Silver City"], near: "Silver City, Idaho"}
+  - {region: tonopah, name: Paradise, at: [41.35, -117.40], holds: [crossroads], near: Paradise Valley}
+  - {region: lahontan, name: Comstock, at: [39.31, -119.60], holds: ["ore:Comstock Lode", crossroads], near: Virginia City}
+  - {region: lahontan, name: Yerington, at: [38.99, -119.16], holds: ["ore:Yerington"], near: Yerington}
+  - {region: ruby, name: Battle, at: [40.64, -116.93], holds: ["ore:Battle Mountain"], near: Battle Mountain}
+  - {region: ruby, name: Contact, at: [41.70, -114.80], holds: ["ore:Contact"], near: "Contact and Wells"}
+  - {region: ruby, name: Sevier, at: [39.35, -112.57], holds: [farmland], near: "Delta, on the Sevier River"}
+  - {region: groom, name: Ely, at: [39.25, -114.89], holds: ["ore:Ely"], near: Ely}
+  - {region: groom, name: Goldfield, at: [37.80, -117.23], holds: ["ore:Goldfield", "ore:Tonopah"], near: "Goldfield and the town of Tonopah"}
+  - {region: groom, name: Pioche, at: [37.93, -114.45], holds: ["ore:Pioche"], near: Pioche}
+  - {region: groom, name: Cedar, at: [37.69, -113.07], holds: ["ore:Iron Springs"], near: Cedar City}
+  - {region: portneuf, name: Raft, at: [42.45, -113.74], holds: [crossroads], near: "Burley and the Raft River"}
+  - {region: portneuf, name: Teton, at: [43.87, -111.70], holds: [farmland], near: "Rexburg, west of the Tetons"}
+  - {region: portneuf, name: Saltair, at: [40.76, -111.95], holds: ["ore:Bingham", farmland], near: "Salt Lake City, under the Wasatch"}
+  - {region: portneuf, name: Cache, at: [41.73, -111.86], holds: [farmland], near: "Logan, in the Cache Valley"}
+  # Valley
+  - {region: humboldt, name: Orleans, at: [41.25, -123.50], holds: ["ore:Black Bear"], near: "Orleans, on the Klamath River"}
+  - {region: shasta, name: Trinity, at: [40.73, -122.90], holds: ["ore:Trinity Lodes"], near: Weaverville}
+  - {region: shasta, name: Bluff, at: [40.18, -122.24], holds: [farmland], near: Red Bluff}
+  - {region: mendocino, name: Ukiah, at: [39.15, -123.20], holds: [farmland], near: Ukiah}
+  - {region: yuba, name: Empire, at: [39.21, -121.05], holds: ["ore:Grass Valley"], near: "Grass Valley, at the Empire Mine"}
+  - {region: solano, name: Drakes, at: [38.06, -122.80], holds: ["harbor:drakes-bay"], near: Point Reyes Station}
+  - {region: moraga, name: Clara, at: [37.38, -121.95], holds: [crossroads, farmland], near: "Santa Clara and San Jose"}
+  - {region: gabriel, name: Sutter, at: [38.57, -121.45], holds: [farmland], near: "Sacramento, at Sutter's Fort"}
+  - {region: gabriel, name: Angels, at: [38.07, -120.55], holds: ["ore:Carson Hill", "ore:Copperopolis"], near: Angels Camp}
+  - {region: mariposa, name: Oakhurst, at: [37.33, -119.65], holds: [farmland], near: Oakhurst}
+  - {region: merced, name: Banos, at: [37.02, -120.80], holds: [farmland], near: "Los Banos, below Pacheco Pass"}
+  - {region: carmel, name: Cruz, at: [37.00, -122.00], holds: ["harbor:santa-cruz"], near: Santa Cruz}
+  - {region: fresno, name: Kaweah, at: [36.33, -119.29], holds: [farmland], near: Visalia}
+  - {region: joaquin, name: Morro, at: [35.45, -120.88], holds: ["harbor:morro-bay"], near: "Morro Bay and Cayucos"}
+  - {region: robles, name: Avila, at: [35.18, -120.73], holds: ["harbor:san-luis-bay"], near: Avila Beach}
+  - {region: tejon, name: Hills, at: [35.62, -119.90], holds: [crossroads], near: Lost Hills}
+  # Southland
+  - {region: rosa, name: Pelican, at: [34.02, -119.70], holds: ["harbor:prisoners-harbor"], near: "Prisoners Harbor, Santa Cruz Island"}
+  - {region: avalon, name: Descanso, at: [33.35, -118.33], holds: ["harbor:avalon"], close: true, near: "the town of Avalon, Catalina Island"}
+  - {region: ventura, name: Barbara, at: [34.43, -119.70], holds: ["harbor:santa-barbara"], near: Santa Barbara}
+  - {region: angeles, name: Pueblo, at: [34.06, -118.24], holds: [farmland], near: "downtown Los Angeles"}
+  - {region: coronado, name: Rey, at: [33.22, -117.30], holds: [farmland], near: "Oceanside, at San Luis Rey"}
+  - {region: bernardino, name: Temescal, at: [33.78, -117.47], holds: ["ore:Temescal"], near: "Temescal Valley, south of Corona"}
+  - {region: antelope, name: Wrightwood, named: eric, at: [34.361, -117.633], holds: ["ore:Big Horn"], near: Wrightwood}
+  - {region: antelope, name: Gorman, at: [34.78, -118.80], holds: ["ore:Gorman"], near: Gorman}
+  - {region: coso, name: Randsburg, at: [35.37, -117.65], holds: ["ore:Randsburg"], near: Randsburg}
+  - {region: mojave, name: Calico, at: [34.95, -116.86], holds: ["ore:Calico"], near: "Calico and Barstow"}
+  - {region: eagle, name: Needles, at: [34.84, -114.62], holds: [farmland], near: Needles}
+  - {region: eagle, name: Amboy, at: [34.55, -115.70], holds: ["ore:Iron Hat"], near: Amboy}
+  - {region: indio, name: Tumco, at: [32.87, -114.55], holds: ["ore:Tumco"], near: "the Cargo Muchacho Mountains, by the Colorado"}
+  - {region: inyo, name: Pine, at: [36.60, -118.06], holds: ["ore:Cerro Gordo"], near: "Lone Pine, in the Owens Valley"}
+  - {region: mammoth, name: Bodie, at: [38.21, -119.01], holds: ["ore:Bodie"], near: Bodie}
+  - {region: vegas, name: Eldorado, at: [35.70, -114.75], holds: ["ore:Eldorado Canyon"], near: "Eldorado Canyon, on the Colorado"}
+  - {region: vegas, name: Bullfrog, at: [36.91, -116.76], holds: ["ore:Bullfrog"], near: Beatty}
+  - {region: vegas, name: Delamar, at: [37.46, -114.77], holds: ["ore:Delamar"], near: "Delamar, south of Caliente"}
+  - {region: vegas, name: George, at: [37.10, -113.57], holds: [farmland], near: "St. George, on the Virgin River"}

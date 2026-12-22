@@ -2,11 +2,13 @@
 // same us-atlas file the pipeline used. An arc shared by two of the five states is a state line and
 // is not drawn (Eric, Dec 21: no state lines). An arc shared with another state, or on
 // the Canadian or Mexican border, is the play area's outer edge. The 49th parallel across Vancouver Island closes the edge there.
+// In the east it is the Wasatch crest and the Colorado River (Eric, Dec 22, #234), not the lines of Nevada and Idaho.
 import { CreateLineSystem } from '@babylonjs/core/Meshes/Builders/linesBuilder';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { LinesMesh } from '@babylonjs/core/Meshes/linesMesh';
 import type { Boundaries } from '../data';
+import eastEdge from '../../../../pipeline/east-edge.json';
 import { decodeArcs, decodeTopo } from '../topo';
 import { COLORS, FIVE_FIPS, GROUP, VI_BOX, type MapContext, type MapLayer } from './layer';
 
@@ -49,18 +51,21 @@ export class BorderLayer implements MapLayer {
     for (const s of states) for (const a of s.arcs) users.set(a, (users.get(a) ?? 0) + 1);
     /** On the 49th parallel, or the straight line of the Mexican border from the Pacific to the Colorado River. */
     const foreign = ([lon, lat]: [number, number]) => lat > 48.985 || (lon > -117.13 && lon < -114.7 && Math.abs(lat - (32.534 + ((lon + 117.12) * 0.184) / 2.4)) < 0.03);
+    /** The lines of Nevada and Idaho that now run through the map, and the Colorado above Hoover Dam, which the traced edge draws. */
+    const inside = ([lon, lat]: [number, number]) => lat > 36.01 && lat < 42.02 && lon > -114.76 && lon < -111.03;
     for (const [a, n] of five) {
       if (n > 1) continue;
       const pts = arcs[a]! as [number, number][];
-      if ((users.get(a) ?? 0) > 1) { outer.push(drape(pts)); continue; }
       let run: [number, number][] = [];
       const flush = () => { if (run.length > 1) outer.push(drape(run)); run = []; };
-      for (const p of pts) { if (foreign(p)) run.push(p); else flush(); }
+      const shared = (users.get(a) ?? 0) > 1;
+      for (const p of pts) { if (shared ? !inside(p) : foreign(p)) run.push(p); else flush(); }
       flush();
     }
     const north: [number, number][] = [];
     for (let k = 0; k <= 40; k++) north.push([VI_NORTH_EDGE[0] + ((VI_NORTH_EDGE[1] - VI_NORTH_EDGE[0]) * k) / 40, VI_BOX.north]);
     outer.push(drape(north));
+    outer.push(drape(eastEdge.points as [number, number][]));
     this.add(ctx, 'mapCoastLines', outer, COLORS.coastLine);
   }
 

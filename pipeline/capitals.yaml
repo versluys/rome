@@ -72,7 +72,8 @@ capitals:
   - {id: bernardino, name: Bernardino, named: suggested, status: selected, faction: southland, at: [34.004, -117.241], near: San Bernardino and Riverside}
   - {id: coronado, seat: true, name: Coronado, named: eric, status: selected, faction: southland, at: [32.698, -117.105], near: San Diego}
   - {id: vegas, name: Vegas, named: suggested, status: selected, faction: southland, at: [36.469, -115.252], near: north of Las Vegas}
-  - {id: eagle, name: Eagle, named: eric, status: selected, faction: southland, at: [34.307, -115.056], near: eastern Mojave Desert}
+  # Eagle stands on the Eagle Mountain iron mine, as Eric meant it to (Dec 22). His circle read 40 miles north-east of it.
+  - {id: eagle, name: Eagle, named: eric, status: selected, faction: southland, at: [33.865, -115.521], near: "the Eagle Mountain iron mine, north of Desert Center"}
   - {id: indio, name: Indio, named: eric, status: selected, faction: southland, at: [33.669, -116.232], near: Indio}
   # Added by Eric on Dec 21 from the pipeline's recommendation (not circled on his pages), to split
   # Basin and Plateau's oversized regions at places the plan already needs.
@@ -87,6 +88,9 @@ capitals:
 routes:
   - {from: coso, to: tejon, via: Tehachapi}
   - {from: moraga, to: solano, via: Carquinez Strait}
+  # The road under the Wasatch (issue #234), so an army can reach the towns there: Logan, Salt Lake City,
+  # Fillmore, Cedar City and St. George.
+  - {from: portneuf, to: vegas, through: [[41.73, -111.86], [40.76, -111.93], [38.97, -112.35], [37.70, -113.08], [37.11, -113.55]]}
 
 # Names for water crossings the road search finds (network.py, FERRY_*). A crossing within 10 km of
 # one of these takes its name. Eric, Dec 21: an army may cross at Carquinez for a slight movement
