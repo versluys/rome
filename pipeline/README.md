@@ -10,6 +10,7 @@ From the repo root, after `npm ci` (the boundary data comes from npm packages):
 python3 -m pip install -r pipeline/requirements.txt pytest
 python3 -m pipeline build                  # all five sizes: 10, 15, 20, 30 and 40 miles
 python3 -m pipeline build --hex-miles 25   # any other size, for experiments
+python3 -m pipeline network                # regions, roads and peaks; no downloads, about 40 seconds
 python3 -m pipeline check                  # exit 1 if data/hex/ does not match a fresh build
 python3 -m pytest -q pipeline
 ```
@@ -40,6 +41,8 @@ Without `--cache`, `build` and `check` leave `terrain-*.json` and the heightmap 
 | `overrides.yaml` | Eric's geography overrides, as data: the five from ROADMAP.md (river ones not applied yet) the five restored lakes of issue #167 and the five Great Basin lakes of issue #171 |
 | `lakes.py`, `lakes.yaml` | Lake shorelines: modern from Natural Earth, historic from the elevation model; config and method per lake |
 | `passable.py`, `passes.yaml` | The impassable rule and the named passes that keep crests open |
+| `network.py` | Regions, roads and landmark peaks, from committed files only (issue #189) |
+| `capitals.yaml`, `peaks.yaml` | Eric's regional capitals and named roads; landmark summits |
 | `passability.yaml` | Eric's hand overrides of passability, placed by latitude and longitude (empty for now, issue #179) |
 | `tests/` | pytest tests for every transform |
 | `requirements.txt` | Pinned packages; all ship wheels (rasterio bundles its own GDAL) |
@@ -151,7 +154,7 @@ Over five-state land (nearly the same at every hex size): mountains 25.3%, scrub
 
 ### Heightmap
 
-`data/hex/heightmap.png` is a 16-bit greyscale PNG, 656 by 1021 pixels, 2 km per pixel, in the grid's projection, north up. Pixel value = mean land elevation in metres + 1000; 0 = sea. `heightmap.json` gives the bounds in projected metres (west -640,500, south -929,500, east 671,500, north 1,112,500), the corner longitudes and latitudes, and the range (-86 m to 4,106 m at this resolution). Hex `q, r` centres map onto it with the plane formulas in `hexgrid.py` (plane y is minus northing).
+`data/hex/heightmap.png` is a 16-bit greyscale PNG, 2624 by 4084 pixels, 500 m per pixel (2 km until issue #189; 9.6 MB), in the grid's projection, north up. Pixel value = mean land elevation in metres + 1000; 0 = sea. `heightmap.json` gives the bounds in projected metres (west -640,500, south -929,500, east 671,500, north 1,112,500), the corner longitudes and latitudes, and the range at this resolution. Hex `q, r` centres map onto it with the plane formulas in `hexgrid.py` (plane y is minus northing).
 
 ## 10-mile grid, Vancouver Island, passability overrides (issue #179, Eric Dec 21)
 
@@ -217,3 +220,28 @@ Carson Sink overshoots: the playa floor is flat on the DEM, so the contour cover
 | 40 miles | 33 | 25 | 5 |
 
 At 15 miles the Sierra Nevada is sealed except at its passes, and Donner, Carson, Sonora and Tioga each open it on their own. The Cascades are not sealed: their easiest crossings off the pass routes top out at hex means of 1,112 m (46.0 N, 121.8 W, between Mount St. Helens and Mount Adams) and 1,166 m (45.1 N, 121.7 W, south of Mount Hood). The Klamath Mountains and the California Coast Ranges stay open, as the issue asked.
+
+## Regions, roads and peaks (spiral 2, issue #189)
+
+`python3 -m pipeline network` builds three files from committed ones, so it runs in any session. All lie in the grid's projection, as whole metres `[x east, y north]`.
+
+**Capitals.** `capitals.yaml` holds the 50 places Eric circled on the printed map and four he added to Basin on Dec 21, with the names he wrote (`named: eric`) and suggested names for the open circles (`named: suggested`). `status: candidate` would mark places the pipeline recommends; they get no region until Eric selects them (none are open). `seat: true` marks each faction's own capital. A capital that falls on water or in an impassable hex moves to the nearest open ground.
+
+**`regions-10mi.json`** (`rome-regions/1`): one region per line with its capital, faction, hex list, neighbours and area, then the candidates. Every playable land hex belongs to the capital with the cheapest walk to it, so ranges and walls shape the borders. Impassable hexes belong to a region too, at a high cost, and islands join over water. 6,299 hexes; the smallest region has 11 (Avalon), the median 98, the largest 476 (Portneuf).
+
+**`roads-10mi.json`** (`rome-roads/1`): `roads` are capital-to-capital links with the hexes they cross in order; `tracks` are the drawn lines, with a stretch that several roads share listed once. Roads follow the least-cost path on the 500 m heightmap. Impassable hexes and open water are closed, so a road crosses a wall only at a named pass. Water is read from the 125 m ground tiles, so coast roads stay off the beach. A road may cross narrow water at a steep price; a crossing of 900 m or more is recorded as a ferry (`ferries` on the road, a track with `ferry: true`), which costs an army a slight movement penalty that spiral 5 sets. There are two: Carquinez Strait and The Narrows in Puget Sound. The Golden Gate stays closed (`no_ferry`). A pair gets no road of its own when the network already joins it within 1.3 times the direct cost, or when its road would pass through a third capital. On flat ground a small seeded cost noise makes tracks wander lightly. `routes` in `capitals.yaml` lists roads that must use a named pass (Tehachapi). Islands have no roads.
+
+**`peaks.json`** (`rome-peaks/1`): landmark summits with published heights. The marker sits on the highest heightmap pixel within 2 km. Heights are unconfirmed until QA checks them.
+
+`hex_cost` and `step_cost` in `network.py` are the interim cost surface. Spiral 5 replaces them.
+
+**Vancouver Island** is forest by hand wherever it is not mountains or lake (`terrain_by_hand` in `overrides.yaml`).
+
+## Close-up ground (issue #189)
+
+`data/hex/ground/` holds what the map draws when the camera is near: tiles of 64 by 64 km at 125 m per pixel (`rome-ground/1`, `ground.py`), 19 MB in all, fetched only where the player looks. Each tile is two WebP images: relief shading from the elevation model, and ground cover (`COVER` lists the codes). `overview-*.webp` holds the same two layers for the whole map at 500 m. Colors are mixed in the page, so restyling needs no rebuild. Build them in `pipeline-fetch` with `build_args` `--ground`; that run took about 12 minutes.
+
+- They are for drawing only. Hex terrain, regions and roads do not read them.
+- **Shoreline:** the elevation model holds open water at exactly 0 m, which gives a much finer coast than the Census outline. The heightmap uses it too.
+- **Forest type:** NLCD deciduous forest is drawn as oak, evergreen as pine, mixed as both. NLCD counts California's live oaks as evergreen, so evergreen forest in California's inland foothills below about 700 m is drawn as oak. That last rule is from general knowledge, not data; a forest type dataset (USFS or LANDFIRE) would replace it.
+- **Rivers** are not drawn yet (spiral 3).

@@ -304,3 +304,23 @@ layers:
     size: under 1 MB for the five states
     used_for: cattle (leather) as a check on rangeland from land cover; modern herds, so not used alone
     researched_not_downloaded: true
+
+  capitals:
+    status: in_use
+    dataset: Eric's regional capitals, circled by hand on four printed pages of the 10-mile map (Dec 21, 2026)
+    publisher: Eric Versluys (Notion, Sierra, "Map and Borders")
+    url: https://app.notion.com/p/433cd6d3550381589e55c3ffb14b648f
+    license: project original
+    reachable: yes (pipeline/capitals.yaml)
+    used_for: regional capitals, regions and roads
+    size: 50 points
+
+  peaks:
+    status: in_use
+    dataset: Names, heights and coordinates of 33 landmark summits
+    publisher: Wikipedia contributors, citing NGS and USGS (tertiary; each height still needs QA against a datasheet)
+    url: https://en.wikipedia.org/wiki/List_of_the_most_prominent_summits_of_the_United_States
+    license: facts; page text is CC BY-SA 4.0 and none is copied
+    reachable: yes (pipeline/peaks.yaml)
+    used_for: the summit markers and heights on the map
+    size: 33 points

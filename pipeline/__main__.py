@@ -5,6 +5,7 @@
     python3 -m pipeline fetch --layers elevation,land_cover --cache DIR   # pipeline-fetch workflow
     python3 -m pipeline build --cache DIR        # also terrain and heightmap from the sources
     python3 -m pipeline build --analysis pipeline/out/analysis-250m.npz   # terrain from a saved analysis grid
+    python3 -m pipeline network                  # regions, roads and peaks (no downloads needed)
     python3 -m pipeline check                    # rebuild in memory, fail if data/hex/ is stale
 
 Run from the repo root (it reads node_modules/ and writes data/hex/ and pipeline/out/).
@@ -22,8 +23,9 @@ import zipfile
 from pathlib import Path
 
 import numpy as np
+import yaml
 
-from . import fetch, grid, lakes, output, passable, terrain
+from . import fetch, grid, ground, lakes, network, output, passable, terrain
 
 DEFAULT_SIZES = (10, 15, 20, 30, 40)
 SOURCES_TEXT = {
@@ -116,14 +118,29 @@ def render_lakes(root: Path, a: dict, cache: Path | None) -> tuple[dict[Path, by
     return files, lakes.water_mask(recs, terrain.unpack_grid(a), a["land"])
 
 
+def hand_terrain(root: Path, g) -> list[tuple]:
+    """Cell masks for the `terrain_by_hand` overrides: (mask, class, classes to keep)."""
+    path = root / "pipeline" / "overrides.yaml"
+    if not path.exists():
+        return []
+    items = yaml.safe_load(path.read_text(encoding="utf-8"))["overrides"]
+    items = [o for o in items if o["kind"] == "terrain_by_hand"]
+    if not items:
+        return []
+    layers = grid.load_layers(root, margin_m=0.0)
+    return [(terrain.land_mask(layers.regions[o["region"]].buffer(o.get("grow_m", 0)).difference(layers.five), g),
+             o["class"], o["keep"]) for o in items]
+
+
 def render_terrain(root: Path, a: dict, grids: dict, heightmap_m: float,
                    rules=terrain.RULES, water=None) -> dict[Path, bytes]:
     files: dict[Path, bytes] = {}
     used = [str(s) for s in a.get("sources", ["elevation"])]
     g = terrain.unpack_grid(a)
     summary = {}
+    hand = hand_terrain(root, g)
     for m, gr in grids.items():
-        t = terrain.hex_terrain(a, gr["hexes"], m, rules, water)
+        t = terrain.hex_terrain(a, gr["hexes"], m, rules, water, hand=hand)
         report = passable.wall_report(t["records"], gr["hexes"], m, rules)
         meta = {
             "format": "rome-hex-terrain/1",
@@ -202,6 +219,9 @@ def main(argv=None) -> int:
     f.add_argument("--layers", required=True)
     f.add_argument("--cache", type=Path, required=True)
     f.add_argument("--root", type=Path, default=Path("."))
+    n = sub.add_parser("network", help="regions, roads and peaks, from committed files only")
+    n.add_argument("--check", action="store_true")
+    n.add_argument("--root", type=Path, default=Path("."))
     for name in ("build", "check"):
         s = sub.add_parser(name)
         s.add_argument("--hex-miles", type=float, nargs="*", default=list(DEFAULT_SIZES))
@@ -210,10 +230,14 @@ def main(argv=None) -> int:
         s.add_argument("--cache", type=Path, default=None)
         s.add_argument("--analysis", type=Path, default=None)
         s.add_argument("--cell-m", type=float, default=250.0)
-        s.add_argument("--heightmap-m", type=float, default=2000.0)
+        s.add_argument("--heightmap-m", type=float, default=500.0)
+        s.add_argument("--ground", action="store_true", help="also build the close-up ground tiles (needs --cache)")
+        s.add_argument("--ground-sample", default=None, help="only raw arrays for these tiles, 'col,row;col,row' (for tuning)")
         s.add_argument("--rules", type=json.loads, default={},
                        help="JSON object overriding terrain.RULES values")
     a = p.parse_args(argv)
+    if a.cmd == "network":
+        return network.run(a.root, a.check)
     if a.cmd == "fetch":
         # Commas, plus signs or spaces separate layers. The workflow puts the layer list in an
         # actions/cache key, which may not contain commas, so use "elevation+land_cover" there.
@@ -238,11 +262,21 @@ def main(argv=None) -> int:
         files.update(lake_files)
         files.update(render_terrain(a.root, an, grids, a.heightmap_m, rules, water))
 
+    if a.cmd == "build" and an is not None:
+        for path, data in files.items():  # the steps below read these back
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+        files.update({p: t.encode() for p, t in network.build(a.root).items()})  # follow the new ground
+    if a.cmd == "build" and a.cache is not None:
+        for sample in ([None] if a.ground else []) + ([a.ground_sample] if a.ground_sample else []):
+            files.update(ground.build(a.root, sorted((a.cache / "elevation" / "tiles").glob("*.tif")), _landcover_source(a.cache), sample))
+
     stale, errs = [], []
     if an is None:
         for m, g in grids.items():
             errs += validate_terrain(terrain_path(a.root, m), g["hexes"])
         errs += lakes.validate(lakes_path(a.root))
+        errs += network.validate(a.root)
     for path, data in files.items():
         if a.cmd == "build":
             path.parent.mkdir(parents=True, exist_ok=True)

@@ -83,7 +83,7 @@ def test_heightmap_matches_sidecar():
     assert img.dtype == np.uint16 and img.shape == (meta["height"], meta["width"])
     land = img[img > 0].astype(int) - meta["offsetM"]
     assert land.min() == meta["elevMinM"] and land.max() == meta["elevMaxM"]
-    assert (HEX / "heightmap.png").stat().st_size < 2_000_000
+    assert (HEX / "heightmap.png").stat().st_size < 16_000_000  # 500 m pixels (#189)
 
 
 @pytest.mark.parametrize("m", [15, 20, 30])

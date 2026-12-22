@@ -1,37 +1,37 @@
 {
  "boundsM": [
   -640500.0,
-  -929500.0,
-  671500.0,
+  -930000.0,
+  672500.0,
   1112500.0
  ],
  "boundsNote": "projected metres [west, south, east, north]; pixel 0,0 is the north-west corner; row grows southward",
- "cellM": 2000.0,
+ "cellM": 500.0,
  "cornersLonLat": {
   "ne": [
-   -108.7727,
-   49.6941
+   -108.759,
+   49.6932
   ],
   "nw": [
    -126.8042,
    49.7224
   ],
   "se": [
-   -110.9683,
-   31.4
+   -110.9583,
+   31.3948
   ],
   "sw": [
-   -124.7083,
-   31.4215
+   -124.7079,
+   31.417
   ]
  },
- "elevMaxM": 4106,
+ "elevMaxM": 4356,
  "elevMinM": -86,
  "encoding": "16-bit greyscale PNG; value = mean land elevation in metres + 1000; 0 = no land (sea)",
  "file": "heightmap.png",
  "format": "rome-heightmap/1",
- "height": 1021,
+ "height": 4085,
  "offsetM": 1000,
  "projection": "+proj=aea +lat_0=40 +lon_0=-118 +lat_1=34 +lat_2=46 +x_0=0 +y_0=0 +ellps=GRS80 +towgs84=0,0,0 +units=m +no_defs",
- "width": 656
+ "width": 2626
 }

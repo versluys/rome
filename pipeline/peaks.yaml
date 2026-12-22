@@ -1,0 +1,43 @@
+# Landmark peaks the map marks and names (issue #189, Eric, Dec 21: "highlight key mountains").
+# tier 1 shows at every zoom, tier 2 once zoomed in. asked: true marks the six Eric named.
+# Heights (feet) and coordinates are from the two lists named under `source`. They are a tertiary
+# source, so `confirmed` stays false until QA checks each against USGS or NGS datasheets. The build
+# moves each marker to the highest heightmap pixel within 2 km, so it sits on the drawn summit.
+source: >-
+  Wikipedia, List of the most prominent summits of the United States and List of mountain peaks
+  of California (read Dec 21, 2026), which cite NGS and USGS; Mount McLoughlin from Cascade Volcanoes
+confirmed: false
+peaks:
+  - {id: whitney, name: Mount Whitney, ft: 14505, at: [36.5786, -118.2920], tier: 1, asked: true}
+  - {id: shasta, name: Mount Shasta, ft: 14179, at: [41.4092, -122.1949], tier: 1, asked: true}
+  - {id: lassen, name: Lassen Peak, ft: 10462, at: [40.4882, -121.5050], tier: 1, asked: true}
+  - {id: mammoth, name: Mammoth Mountain, ft: 11036, at: [37.6305, -119.0326], tier: 1, asked: true}
+  - {id: hood, name: Mount Hood, ft: 11249, at: [45.3735, -121.6959], tier: 1, asked: true}
+  - {id: rainier, name: Mount Rainier, ft: 14417, at: [46.8529, -121.7604], tier: 1, asked: true}
+  - {id: baker, name: Mount Baker, ft: 10787, at: [48.7768, -121.8145], tier: 1}
+  - {id: olympus, name: Mount Olympus, ft: 7980, at: [47.8013, -123.7108], tier: 1}
+  - {id: adams, name: Mount Adams, ft: 12281, at: [46.2024, -121.4909], tier: 1}
+  - {id: borah, name: Borah Peak, ft: 12668, at: [44.1374, -113.7811], tier: 1}
+  - {id: wheeler, name: Wheeler Peak, ft: 13065, at: [38.9858, -114.3139], tier: 1}
+  - {id: san-gorgonio, name: San Gorgonio, ft: 11503, at: [34.0992, -116.8249], tier: 1}
+  - {id: st-helens, name: Mount St. Helens, ft: 8363, at: [46.1914, -122.1956], tier: 2}
+  - {id: glacier, name: Glacier Peak, ft: 10545, at: [48.1125, -121.1138], tier: 2}
+  - {id: stuart, name: Mount Stuart, ft: 9420, at: [47.4751, -120.9024], tier: 2}
+  - {id: jefferson, name: Mount Jefferson, ft: 10502, at: [44.6743, -121.7996], tier: 2}
+  - {id: south-sister, name: South Sister, ft: 10363, at: [44.1035, -121.7693], tier: 2}
+  - {id: mcloughlin, name: Mount McLoughlin, ft: 9495, at: [42.4444, -122.3156], tier: 2}
+  - {id: sacajawea, name: Sacajawea Peak, ft: 9843, at: [45.2450, -117.2929], tier: 2}
+  - {id: steens, name: Steens Mountain, ft: 9738, at: [42.6364, -118.5767], tier: 2}
+  - {id: hyndman, name: Hyndman Peak, ft: 12008, at: [43.7495, -114.1311], tier: 2}
+  - {id: eddy, name: Mount Eddy, ft: 9037, at: [41.3196, -122.4790], tier: 2}
+  - {id: ritter, name: Mount Ritter, ft: 13149, at: [37.6891, -119.1996], tier: 2}
+  - {id: north-palisade, name: North Palisade, ft: 14248, at: [37.0943, -118.5145], tier: 2}
+  - {id: white-mountain, name: White Mountain Peak, ft: 14252, at: [37.6341, -118.2557], tier: 2}
+  - {id: telescope, name: Telescope Peak, ft: 11043, at: [36.1698, -117.0892], tier: 2}
+  - {id: charleston, name: Charleston Peak, ft: 11916, at: [36.2716, -115.6956], tier: 2}
+  - {id: ruby-dome, name: Ruby Dome, ft: 11392, at: [40.6217, -115.4754], tier: 2}
+  - {id: star, name: Star Peak, ft: 9840, at: [40.5224, -118.1708], tier: 2}
+  - {id: diablo, name: Mount Diablo, ft: 3864, at: [37.8817, -121.9142], tier: 2}
+  - {id: pinos, name: Mount Pinos, ft: 8847, at: [34.8128, -119.1454], tier: 2}
+  - {id: san-antonio, name: Mount San Antonio, ft: 10068, at: [34.2891, -117.6463], tier: 2}
+  - {id: san-jacinto, name: San Jacinto Peak, ft: 10834, at: [33.8147, -116.6794], tier: 2}

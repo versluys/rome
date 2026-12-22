@@ -277,8 +277,19 @@ def _key(q, r):
     return (q.astype(np.int64) + 100_000) * 1_000_000 + (r.astype(np.int64) + 100_000)
 
 
+def terrain_by_hand(cls: np.ndarray, hand) -> np.ndarray:
+    """Apply overrides of kind `terrain_by_hand` (overrides.yaml, issue #189). `hand` is a list
+    of (cell mask, class name, class names to keep): every land cell in the mask takes the
+    class, unless its own class is one of those to keep."""
+    out = cls.copy()
+    for mask, name, keep in hand or []:
+        kept = np.isin(cls, [CODE[k] for k in keep])
+        out[mask & (cls != 0) & ~kept] = CODE[name]
+    return out
+
+
 def hex_terrain(a: dict, hexes: list[dict], hex_miles: float, rules=RULES, water=None,
-                passes=None) -> dict:
+                passes=None, hand=None) -> dict:
     """Terrain record for every hex of a grid file, in the grid file's order, with the
     impassable flag (passable.annotate). `water`: lake cell mask (see classify)."""
     g = unpack_grid(a)
@@ -290,6 +301,7 @@ def hex_terrain(a: dict, hexes: list[dict], hex_miles: float, rules=RULES, water
     hi = np.where(a["max"] == -32768, 0, a["max"]).astype(np.int32)
     land = a["land"]
     cls, slope = classify(elev, a["cover"], land, g.cell, rules, water)
+    cls = terrain_by_hand(cls, hand)
 
     key = hex_keys(g, spacing)
     m = land.ravel()
@@ -341,14 +353,16 @@ def hex_terrain(a: dict, hexes: list[dict], hex_miles: float, rules=RULES, water
 # ---------------------------------------------------------------- stage 2: heightmap
 
 
-def heightmap(a: dict, cell_m: float = 2000.0):
+def heightmap(a: dict, cell_m: float = 500.0):
     """Block-average the analysis grid's land elevation into a coarse grid.
     Returns (uint16 array, meta dict). Value = metres + 1000; 0 = no land (sea)."""
     g = unpack_grid(a)
     f = max(1, int(round(cell_m / g.cell)))
     h, w = g.height // f * f, g.width // f * f
     e = np.where(a["mean"] == -32768, 0, a["mean"]).astype(np.float64)[:h, :w]
-    land = a["land"][:h, :w]
+    # Drawn land is wherever the elevation model has ground: it holds open water at exactly 0 m, a much
+    # finer shoreline than the Census outline that the hex shares use (issue #189).
+    land = ~((a["mean"] == -32768) | ((a["min"] == 0) & (a["max"] == 0)))[:h, :w]
     shape = (h // f, f, w // f, f)
     s = np.where(land, e, 0.0).reshape(shape).sum(axis=(1, 3))
     n = land.reshape(shape).sum(axis=(1, 3))
