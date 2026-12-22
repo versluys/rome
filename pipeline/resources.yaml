@@ -108,13 +108,19 @@ ores:
     district_km: 20
     size_worth: {L: 3, M: 1, other: 0.2}
     most: {gold: 16, silver: 9, copper: 9, iron: 10, tin: 6}
-  # Ore no Iron Age miner could work or see. Regular expressions on the MRDS name.
+  # Ore no Iron Age miner could work or see. Regular expressions on the MRDS name. An entry written as
+  # {ore, names} bars only that ore, where the place holds other ore that could be worked.
   not_workable:
     invisible or very low grade gold, worked today by bulk mining and cyanide: >-
       gold quarry|goldstrike|^post deposit|deep post|meikle|chukar|rossi|twin creeks|turquoise ridge|chimney creek|rabbit creek|cortez gold|pipeline|bald mountain|alligator ridge|windfall|osgood|mahoney|hansen creek|lime mountain|castle mountain|colosseum|briggs|morning star|daisy|rawhide|paradise peak|rochester|cove - mccoy|hog ranch|kramer hills|delamar  mine
     deep or buried ore with no copper to see at the surface: rio tinto|mount hope|copper canyon
     lead and zinc mines that MRDS lists under copper: nabob|golconda lead|east page|douglas mine|liberal king|national project|twin peaks|metaline|warm springs
     pigment, slag or sand pits listed as iron: ocher|sienna|paint|slag|placer|pit and mill|washougal|pitwash|quarry
+    # Majuba Hill, Nevada (issue #255). The tin was found underground in the mine in 1917, during exploration for
+    # copper (USGS Bulletin 931-C, https://pubs.usgs.gov/bul/0931c/report.pdf). One loose piece of tin ore was
+    # found on the hill in 1907, and nobody found where it came from (USGS Bulletin 1046-I,
+    # https://pubs.usgs.gov/bul/1046i/report.pdf). The hill's copper is real and is not barred here.
+    tin known only underground, found in 1917 by miners after copper: {ore: tin, names: majuba hill}
   names:  # tidier names for minor sites, by MRDS number; the record's own name stays in `source`
     60001742: "Coeur d'Alene Gold"
     60001009: Battle Mountain
@@ -149,7 +155,6 @@ ores:
     10036827: Kromona
     10045942: Contact
     10262475: Blue Bell
-    10042468: Majuba Hill
     10110529: Gorman
     10045114: Jackson Mountains
     10037609: Iron Crown
@@ -186,5 +191,6 @@ claims:
     - {faction: cascadia, good: iron, claim: weak}
     - {faction: basin, good: silver, claim: strong}
     - {faction: basin, good: copper, claim: strong}
+    - {faction: basin, good: tin, claim: weak}  # Eric, Dec 22: it depends on Almadena (southland) for tin (issue #255)
     - {faction: basin, good: grain, claim: strong}
     - {faction: basin, good: cattle, claim: strong}  # stands in for the table's horses, which graze the same land

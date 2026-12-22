@@ -109,6 +109,8 @@ The five states measure 517,328 square miles in these boundaries. The ROADMAP fi
 
 `overrides.yaml` lists Eric's five deliberate exceptions to real geography (ROADMAP.md, "Geography overrides"): what changes, the named features with approximate coordinates, the in-game note, and `confirmed: false` until QA confirms every fact from a cited source. `rivers.py` applies the river entries (issue #204): the boat routes in `rivers.yaml` name the override that sets each one. Source data is never edited.
 
+One later exception is about ore, not water: `silver-hill-tin-left-out` (kind `ore_left_out`, issue #255). Silver Hill, near Spokane, really holds a little tin. Eric leaves it off so that Talassa depends on Almadena for tin. The rule bars the ore in the whole region, so another record of the same hill cannot take its place.
+
 ## Elevation and terrain (spiral 1, issue #153)
 
 ### Sources
@@ -286,7 +288,7 @@ All weights are in `resources.yaml`, with a comment on each.
 
 **Wine** is open ground, raised where a legal wine appellation (AVA) lies and again where a small one does, times warmth, winter cold and rain. Vines are not irrigated either, so the Yakima Valley, a leading wine country today, scores almost nothing.
 
-**Ores.** Majors are picked by hand in `resources.yaml`, each with its MRDS record number and a reason: a leading district whose ore an Iron Age miner could find and work near the surface. Minor sites follow a rule, so nobody chooses who gets them: mines are ranked by the summed size of same-ore mines within 20 km and taken from the top, at least 60 km apart, up to a limit per ore. Gold too fine to see, deep ore bodies, and lead or paint pits listed under another ore are left out by name. One minor site, Sterling Creek in south-west Oregon, is placed by hand, because the rule passes over that gold country. A deposit's real tonnage is not modelled.
+**Ores.** Majors are picked by hand in `resources.yaml`, each with its MRDS record number and a reason: a leading district whose ore an Iron Age miner could find and work near the surface. Minor sites follow a rule, so nobody chooses who gets them: mines are ranked by the summed size of same-ore mines within 20 km and taken from the top, at least 60 km apart, up to a limit per ore. Gold too fine to see, deep ore bodies, and lead or paint pits listed under another ore are left out by name. So is the tin of Majuba Hill, Nevada, which was found underground in 1917 by miners exploring for copper. One minor site, Sterling Creek in south-west Oregon, is placed by hand, because the rule passes over that gold country. A deposit's real tonnage is not modelled.
 
 **Claims.** A strength holds from 30% of the map's total and holds partly from 20% (an even share for four factions is 25%). A weakness holds up to 15% and partly up to 25%. A major ore site counts 3 and a minor one 1. The thresholds were set before the first result was seen. The verdicts live in the output file, not here, so they cannot go stale.
 

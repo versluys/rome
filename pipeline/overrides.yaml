@@ -8,12 +8,15 @@
 # `region` takes `class`, except cells whose class is in `keep`. `grow_m` widens the region's
 # outline to match the land layer, which grows foreign coasts by 3 km (grid.FOREIGN_BUFFER_M).
 #
+# ore_left_out entries (issue #255) are applied by resources.left_out: no site of `ore` is placed anywhere
+# in `region` (an id in regions-10mi.json). `mrds` lists the US Geological Survey records of the real place.
+#
 # Fields
 #   id          stable slug
 #   decided     who decided and when
 #   change      what the game does differently from the real world
 #   kind        navigable_from_sea | navigation_stop | landlocked_lake_fleet | water_body_restored |
-#               terrain_by_hand
+#               terrain_by_hand | resources_by_hand | ore_left_out
 #   features    named real features involved, with approximate coordinates (lat, lon in
 #               degrees, WGS84). Approximate: placed from general knowledge, to be checked
 #               against NHD (National Hydrography Dataset) and GNIS (Geographic Names
@@ -335,5 +338,23 @@ overrides:
     stays_real: []
     note: >-
       Resources here were set by hand from local patterns, not from soil or land cover data.
+    confirmed: false
+    sources: []
+
+  - id: silver-hill-tin-left-out
+    decided: Eric, Dec 22 (ROADMAP.md, "The tin road", PR #258; issue #255)
+    kind: ore_left_out
+    ore: tin
+    region: palouse
+    mrds: [10008910, 10056127, 10067207, 10204272]
+    change: >-
+      Silver Hill, near Spokane, has no tin site, and neither does the rest of its region. Real tin is
+      there. It is left off so that Talassa has to bring its tin from Almadena.
+    features:
+      - {name: Silver Hill, role: ore_left_out, lat: 47.5602, lon: -117.3267}
+    stays_real: []
+    note: >-
+      In our world, there is a little tin at Silver Hill, near Spokane.
+    # QA: confirm from USGS Bulletin 931-H, https://pubs.usgs.gov/publication/b931H
     confirmed: false
     sources: []
