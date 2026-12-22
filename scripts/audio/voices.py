@@ -62,6 +62,14 @@ SLOW = {
     "cry": ["Ad arma! Ad arma!", "Ad aaarma! Ad aaarma!", "Ad aaaaarma! Ad aaaaarma!", "AD AAARMA! AD AAARMA!"],
     "chant": ["Ad arma!", "Ad aaarma!", "Ad aaaaarma!", "AD AAARMA!"],
 }
+# A second set for the lines where the first gave a pace or a force too far off: the slow voice sample,
+# but pushed as hard as in round one, because the first set lost force whenever it was pushed less.
+SLOW_HARD = {
+    "hold": ["HOLD the line!", "Hoold the line!", "HOOOLD THE LINE!", "Hold the liine!"],
+    "flank": ["Our FLANK is failing!", "Our flaank is faailing!", "OUR FLANK IS FAAAILING!", "Our flank is faiiling!"],
+    "pursue": ["They are BREAKING! After them!", "They are breaaking! After them!", "They are breeaking! Aafter them!", "THEY ARE BREAKING! AFTER THEM!"],
+    "chant": ["AD AAARMA!", "AD AARMA!", "Ad aarma!", "AD ARMA!"],
+}
 LONGER = (1.25, 1.40)       # wanted length against the round one take
 OFFICER = ("A Roman army officer in his forties. Very deep chest, rough, hoarse, gravelly male voice. He is SHOUTING at the very top of his lungs "
            "across a wide, noisy battlefield so that hundreds of men can hear him. Full-force screaming, strained vocal cords, high effort, "
@@ -96,11 +104,12 @@ def jobs(tool, takes):
                 for i, v in enumerate((RANKER, OFFICER, YOUTH))]
         out = made + out
     if tool == "chatterbox":    # slower: less push, a looser hold on the text, and a voice sample that is itself slower
-        for n in range(12):
-            for k, texts in SLOW.items():
-                push, cfg, ref = [(0.7, 0.2, 3), (1.0, 0.15, 3), (0.5, 0.15, 0)][n // 4]
-                out.append({"line": f"{k}-slow", "seed": 5000 + 41 * n, "longest": 8, "must": n < 2, "text": texts[n % 4],
-                            "language": "it" if LINES[k].get("latin") else "en", "push": push, "cfg": cfg, "reference": ref})
+        for lines, seed, ways in ((SLOW, 5000, [(0.7, 0.2, 3), (1.0, 0.15, 3), (0.5, 0.15, 0)]), (SLOW_HARD, 7000, [(1.3, 0.2, 3), (1.3, 0.3, 3), (1.1, 0.3, 3)])):
+            for n in range(12):
+                for k, texts in lines.items():
+                    push, cfg, ref = ways[n // 4]
+                    out.append({"line": f"{k}-slow", "seed": seed + 41 * n, "longest": 8, "must": n < 2, "text": texts[n % 4],
+                                "language": "it" if LINES[k].get("latin") else "en", "push": push, "cfg": cfg, "reference": ref})
     # A take is named by everything that shaped it, so a run makes only what is new or changed.
     for j in out:
         if "reference" in j:        # number 3 is the first voice slowed down: the same man, speaking slower
@@ -291,16 +300,16 @@ def slower(cache, takes, now):
             x = trim(dsp.load(f))
             c, f0, e, (said, hush, _) = close(heard[str(f)], LINES[k]["say"]), tone(x), effort(x), pace(x)
             longer = (said + hush) / (said0 + hush0)
-            off = max(0, LONGER[0] - longer, longer - LONGER[1]) + max(0, hush - hush0 - 0.12)
+            off = 2.5 * max(0, LONGER[0] - longer) + max(0, longer - LONGER[1]) + max(0, hush - hush0 - 0.12)
             score = 40 * min(c, 0.95) + e - 2 * max(0, e0 - 2 - e) + 0.04 * min(f0, 300) - 0.08 * max(0, f0 - 360) - 40 * off
             rows.append((score, f, c))
             print(f"    {f.stem[11:]:22s} score {score:5.1f}  {longer:.2f}x as long, {said + hush:.2f} s (silence {hush:.2f})  effort {e:+5.1f} dB  pitch {f0:4.0f} Hz  match {c:.2f}  heard: {heard[str(f)][:50]}")
         rows.sort(key=lambda q: -q[0])
-        ranked[k] = [q[1] for q in rows if q[2] >= 0.85] or [rows[0][1]]
+        ranked[k] = [q[1] for q in rows if q[2] >= (0.8 if k == "chant" else 0.85) and q[0] > 25] or [rows[0][1]]
     tries = cache / "tries"
-    tests = {(k, f): tries / f"{f.stem}.wav" for k, fs in ranked.items() if not LINES[k].get("crowd") for f in fs[:4]}
+    tests = {(k, f): tries / f"{f.stem}.mp3" for k, fs in ranked.items() if not LINES[k].get("crowd") for f in fs[:4]}
     for (k, f), out in tests.items():
-        dsp.write_raw(shout(dsp.load(f)), out, ["-c:a", "pcm_s16le"])
+        dsp.ship(shout(dsp.load(f)), out, -16.0, kbps=112)
     again = hear(cache, [(out, lang(k)) for (k, _), out in tests.items()])
     for (k, f), out in tests.items():
         tests[(k, f)] = close(again[str(out)], LINES[k]["say"])
