@@ -14,7 +14,9 @@ import { GROUP, type MapContext, type MapLayer } from './layer';
 export const FACTION_COLORS: Record<FactionCode, string> = { valley: '#c4473c', southland: '#f2c53d', cascadia: '#4f9a5c', basin: '#35b3b0' };
 export const FACTION_NAMES: Record<FactionCode, string> = { valley: 'Valley', southland: 'Southland', cascadia: 'Cascadia', basin: 'Basin and Plateau' };
 
-const REGION_HALF_KM = 0.55, FACTION_HALF_KM = 1.3, LIFT_KM = 0.2;
+const REGION_HALF_KM = 0.45, FACTION_HALF_KM = 0.95, LIFT_KM = 0.35;
+/** Pieces this long (km), under the heightmap's 500 m pixel, so a border hugs steep ground. */
+const STEP_KM = 0.4;
 
 const rgba = (hex: string, a: number): Rgba => { const c = Color3.FromHexString(hex); return [c.r, c.g, c.b, a]; };
 
@@ -34,13 +36,13 @@ export class RegionLayer implements MapLayer {
         const other = this.byHex.get(`${nq},${nr}`);
         if (!other || other.id <= reg.id) continue; // each shared edge once; no line on the coast
         const p = cs[i]!, s = cs[(i + 1) % 6]!;
-        const line = resample([[p[0] / 1000, p[1] / 1000], [s[0] / 1000, s[1] / 1000]], 1);
+        const line = resample([[p[0] / 1000, p[1] / 1000], [s[0] / 1000, s[1] / 1000]], STEP_KM);
         const split = other.faction !== reg.faction, half = split ? FACTION_HALF_KM : REGION_HALF_KM;
         // Left of the edge direction is this hex's side (corners run counter-clockwise).
         const mine = rgba(split ? FACTION_COLORS[reg.faction] : '#2a1c10', split ? 0.95 : 0.7), theirs = rgba(split ? FACTION_COLORS[other.faction] : '#2a1c10', split ? 0.95 : 0.7), mid = rgba('#1c120a', 0.95);
         addRibbon(out, line, split
-          ? [{ at: 1, color: mine }, { at: 0.2, color: mine }, { at: 0.12, color: mid }, { at: -0.12, color: mid }, { at: -0.2, color: theirs }, { at: -1, color: theirs }]
-          : [{ at: 1, color: mine }, { at: -1, color: theirs }], () => half, ctx.groundY, LIFT_KM);
+          ? [{ at: 1, color: mine }, { at: 0.6, color: mine }, { at: 0.2, color: mine }, { at: 0.12, color: mid }, { at: -0.12, color: mid }, { at: -0.2, color: theirs }, { at: -0.6, color: theirs }, { at: -1, color: theirs }]
+          : [{ at: 1, color: mine }, { at: 0, color: mine }, { at: -1, color: theirs }], () => half, ctx.groundY, LIFT_KM);
       }
     }
     const mesh = new Mesh('mapRegions', ctx.scene);
@@ -54,7 +56,7 @@ export class RegionLayer implements MapLayer {
     mat.diffuseColor = Color3.Black();
     mat.specularColor = Color3.Black();
     mat.backFaceCulling = false;
-    mat.zOffset = -3;
+    mat.zOffset = -6;
     mesh.material = mat;
     mesh.isPickable = false;
     mesh.renderingGroupId = GROUP.ground;

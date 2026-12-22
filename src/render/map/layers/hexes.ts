@@ -17,7 +17,7 @@ const SEA_LINE = Color3.FromHexString('#9db6c8');
 const SEA_FILL = [0.12, 0.19, 0.25, 0.3] as const;
 
 /** Pieces each hex edge is split into so it follows the relief. */
-const EDGE_PIECES = 4;
+const EDGE_PIECES = 10;
 
 /** A hex is drawn as sea when it holds no playable land: none of the five states and no region (Vancouver Island). */
 export const isSeaHex = (h: HexRecord) => Object.keys(h.states).length === 0 && regionShare(h) === 0;
