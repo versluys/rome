@@ -13,7 +13,8 @@ const rgb = (h: string): [number, number, number] => [1, 3, 5].map(i => parseInt
 /** Light to dark, one hue each: more of the good is darker. By square root, because most hexes yield far less than the best one. */
 const RAMP: Record<Yield, [string, string]> = { grain: ['#fff6c4', '#b34a00'], timber: ['#e2f5d2', '#064d22'], cattle: ['#fbe6d4', '#6e1f0a'], wine: ['#f8dcea', '#6a0640'] };
 const YIELD_NAME: Record<Yield, string> = { grain: 'Grain', timber: 'Timber', cattle: 'Cattle', wine: 'Wine' };
-export const ORE_COLOR: Record<Ore, string> = { gold: '#ffd447', silver: '#e8eef4', copper: '#f0894a', tin: '#9fd8d2', iron: '#c0604f' };
+/** One color for each ore, in the Survey menu and on the spoil heaps of the drawn mines (settlements/mines.ts). */
+export const ORE_COLOR: Record<Ore, string> = { gold: '#ffc31f', silver: '#d3e0ee', copper: '#2f9e6b', tin: '#435680', iron: '#a13c22' };
 /** Slow ground, blue to yellow to red: easy to hard. */
 const MARCH: [number, string][] = [[1, '#2c7bb6'], [1.6, '#7fc3dc'], [2.3, '#ffffbf'], [3.4, '#f9a14a'], [5, '#c1191c']];
 const SEA: Record<WaterKind, [string, string]> = { sheltered: ['#36c9b4', 'Sheltered: oared ships work here'], coastal: ['#4f8fe0', 'Coastal'], open: ['#22407c', 'Open sea'] };
@@ -68,19 +69,16 @@ export function marks(f: SurveyFiles, id: SurveyId): Mark[] {
   return [];
 }
 
-/** Lines the hex card adds, by hex. */
+/** Lines the hex card adds, by hex. Towns, mines and harbors are in holdings.ts. */
 export function surveyRows(f: SurveyFiles): (id: string) => [string, string][] {
   const res = new Map(f.resources?.hexes.map(h => [h.id, h.yields])), mov = new Map(f.movement?.hexes.map(h => [h.id, h])), bat = new Map(f.battle?.hexes.map(h => [h.id, h.maps]));
-  const at = <T extends { hex: string }>(l: readonly T[] | undefined, id: string) => (l ?? []).filter(o => o.hex === id);
   return id => {
     const rows: [string, string][] = [], y = res.get(id), m = mov.get(id), b = bat.get(id);
     if (y) rows.push(['Yields', (Object.entries(y) as [Yield, number][]).sort((a, c) => c[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', ')]);
-    for (const o of at(f.resources?.ores, id)) rows.push([o.ore[0]!.toUpperCase() + o.ore.slice(1), `${o.name}${o.size === 'major' ? ', major' : ''}`]);
     if (m?.parts) {
       const worst = (Object.entries(m.parts) as [CostPart, number][]).filter(([, v]) => v >= 0.25).sort((a, c) => c[1] - a[1]).slice(0, 2).map(([k]) => PART_WORD[k]);
       rows.push(['Marching cost', `${hexCost(m.parts).toFixed(1)}${worst.length ? `, from ${worst.join(' and ')}` : ''}`]);
     }
-    for (const h of at(f.movement?.harbors, id)) rows.push(['Harbor', `${h.name}, ${h.quality}`]);
     if (b) rows.push(['Battle map', b.map(k => BATTLE[k][1]).join(', ')]);
     return rows;
   };

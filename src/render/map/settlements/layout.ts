@@ -1,7 +1,7 @@
 // Where each building of a settlement stands (issue #232). Everything comes from a repeatable hash of
 // the settlement's id, so nothing moves between visits. No Babylon here, so tests can run it.
 import type { FactionCode, SettlementSize } from '../../../shared/hexmap';
-import { ROOM, type Part } from './kit';
+import { ROOM, type AnyPart, type Part } from './kit';
 import { FOOT_KM } from './solid';
 
 /** What a layout needs to know about the land, world km. */
@@ -13,6 +13,8 @@ export interface Site {
   road: (x: number, z: number) => number;
   /** Ground already taken, such as a harbor's sheds. */
   taken?: (x: number, z: number) => boolean;
+  /** Ground that must stay outside a wall: a mine. */
+  outside?: (x: number, z: number) => boolean;
 }
 export interface Place { id: string; x: number; z: number; size: SettlementSize; style: FactionCode; /** A village: drawn only, and always smaller than a town. */ village?: true }
 /** How a settlement is drawn at one range of zoom: `grow` its buildings' size, `room` its radius, `homes` the share of its homes that show. */
@@ -21,7 +23,7 @@ export interface View { grow: number; room: number; homes: number }
 export const VIEWS: readonly View[] = [{ grow: 1, room: 1, homes: 1 }, { grow: 1.55, room: 1.22, homes: 0.62 }, { grow: 2.4, room: 1.6, homes: 0.45 }];
 const VILLAGE: View = { grow: 0.6, room: 0.6, homes: 1 };
 /** One building. `turn`: radians, east toward north. `to` is set on wall pieces: they run from x, z to there and lean with the ground. */
-export interface Item { part: Part; x: number; z: number; turn: number; scale: number; tone: number; to?: [number, number] }
+export interface Item { part: AnyPart; x: number; z: number; turn: number; scale: number; tone: number; to?: [number, number]; /** Color it is dyed in: the ore, on a mine's heaps. */ tint?: readonly [number, number, number] }
 export interface Field { x: number; z: number; w: number; d: number; turn: number; crop: number }
 export interface Layout { items: Item[]; fields: Field[]; /** Km from the middle that the settlement fills. */ radius: number; /** The wall's line, or empty. */ wall: [number, number][] }
 
@@ -40,7 +42,7 @@ export function stream(id: string): () => number {
 }
 
 type Box = { x: number; z: number; c: number; s: number; w: number; d: number };
-const box = (part: Part, x: number, z: number, turn: number, scale: number, pad = 0): Box => ({ x, z, c: Math.cos(turn), s: Math.sin(turn), w: ROOM[part][0] * scale + pad, d: ROOM[part][1] * scale + pad });
+const box = (part: AnyPart, x: number, z: number, turn: number, scale: number, pad = 0): Box => ({ x, z, c: Math.cos(turn), s: Math.sin(turn), w: ROOM[part][0] * scale + pad, d: ROOM[part][1] * scale + pad });
 /** The four corners of an item's floor. */
 export function corners(b: Box): [number, number][] { return ([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).map(([i, j]) => [b.x + i * b.w * b.c - j * b.d * b.s, b.z + i * b.w * b.s + j * b.d * b.c]); }
 export const floorOf = (i: Item): [number, number][] => corners(box(i.part, i.x, i.z, i.turn, i.scale));
@@ -65,11 +67,23 @@ function outline(style: FactionCode, a: number, k: number): number {
   return 0.97 + 0.07 * Math.sin(3 * a + 6.28 * k) + 0.06 * Math.sin(5 * a + 9 * k); // Greek: the line follows the ground
 }
 
+/** Km of ground that a ridge to the south hides from the camera, which looks north and, in the upper half of a close view, down at about 20 degrees; 0 when all is in sight. */
+export function hidden(site: Site, x: number, z: number): number {
+  const y = site.groundY(x, z);
+  let over = 0;
+  for (let d = 1; d <= 30; d++) over = Math.max(over, site.groundY(x, z - d) - y - d * Math.tan((20 * Math.PI) / 180));
+  return over;
+}
+
+/** The same over a round of ground: the average of its middle and its sides, km. */
+export const veiled = (site: Site, x: number, z: number, r: number): number => ([[0, 0], [-0.8, 0], [0.8, 0], [0, -0.8], [0, 0.5], [-0.55, -0.55], [0.55, -0.55]] as const).reduce((a, [u, v]) => a + Math.min(2, hidden(site, x + u * r, z + v * r)), 0) / 7;
 /**
  * The place itself, or a better one a few km away when water or steep ground fills much of its room
- * (Clearwater's point lies where two rivers meet in a canyon). Only the drawing moves, never the hex.
+ * (Clearwater's point lies where two rivers meet in a canyon). It stays in its own hex (`inHex`), because
+ * the hex card is what tells the player about it. A town behind a ridge comes out to where it can be seen,
+ * as Wrightwood does from under Mount San Antonio; a capital stays where the roads meet.
  */
-export function settle(p: Place, site: Site): Place {
+export function settle(p: Place, site: Site, inHex: (x: number, z: number) => boolean = () => true): Place {
   const R = RADIUS[p.size] * (p.village ? VILLAGE.room : 1), n = 4, far = R * 1.3;
   const good = (cx: number, cz: number): number => {
     let ok = 0, all = 0;
@@ -81,9 +95,20 @@ export function settle(p: Place, site: Site): Place {
     }
     return ok / all;
   };
-  let best = good(p.x, p.z), at: [number, number] = [p.x, p.z];
+  const town = p.id.startsWith('town:'), shade = (x: number, z: number) => (town ? Math.max(0, veiled(site, x, z, R) - 0.05) : 0), behind = shade(p.x, p.z) > 0.2;
+  let best = good(p.x, p.z) - (behind ? 0.3 + 3 * shade(p.x, p.z) : 0), at: [number, number] = [p.x, p.z];
   if (best >= 0.8) return p;
-  for (let r = 0.25; r <= 1; r += 0.25) for (let k = 0; k < 16; k++) { const x = p.x + far * r * Math.cos((k * Math.PI) / 8), z = p.z + far * r * Math.sin((k * Math.PI) / 8), g = good(x, z) - 0.1 * r; if (g > best) { best = g; at = [x, z]; } }
+  if (behind) {
+    // The whole hex, because a high ridge hides much of it.
+    for (let j = -16; j <= 16; j++) for (let i = -16; i <= 16; i++) {
+      const x = p.x + i * 0.75, z = p.z + j * 0.75;
+      if (!inHex(x, z)) continue;
+      const h = shade(x, z), g = good(x, z) - 0.03 * Math.hypot(i, j) * 0.75 - (h > 0 ? 0.3 + 3 * h : 0) - 0.25 * (Math.abs(site.groundY(x + 0.8, z) - site.groundY(x - 0.8, z)) + Math.abs(site.groundY(x, z + 0.8) - site.groundY(x, z - 0.8))) - (inHex(x + R, z) && inHex(x - R, z) && inHex(x, z - R) ? 0 : 0.1);
+      if (g > best) { best = g; at = [x, z]; }
+    }
+    return { ...p, x: at[0], z: at[1] };
+  }
+  for (let r = 0.25; r <= 1; r += 0.25) for (let k = 0; k < 16; k++) { const x = p.x + far * r * Math.cos((k * Math.PI) / 8), z = p.z + far * r * Math.sin((k * Math.PI) / 8), g = inHex(x, z) ? good(x, z) - 0.1 * r : -1; if (g > best) { best = g; at = [x, z]; } }
   return { ...p, x: at[0], z: at[1] };
 }
 
@@ -106,7 +131,7 @@ export function layout(p: Place, site: Site, view: View = VIEWS[0]!): Layout {
 function fit(p: Place, site: Site, v: View, wanted: number): Layout {
   const g = v.grow, X = (x: number) => p.x + x * g, Z = (z: number) => p.z + z * g, taken = site.taken;
   const l = plan({ ...p, x: 0, z: 0 }, {
-    groundY: (x, z) => site.groundY(X(x), Z(z)) / g, dry: (x, z) => site.dry(X(x), Z(z)), road: (x, z) => site.road(X(x), Z(z)) / g + Math.max(0, g - 1) * 0.3, ...(taken && { taken: (x: number, z: number) => taken(X(x), Z(z)) }),
+    groundY: (x, z) => site.groundY(X(x), Z(z)) / g, dry: (x, z) => site.dry(X(x), Z(z)), road: (x, z) => site.road(X(x), Z(z)) / g + Math.max(0, g - 1) * 0.3, ...(taken && { taken: (x: number, z: number) => taken(X(x), Z(z)) }), ...(site.outside && { outside: (x: number, z: number) => site.outside!(X(x), Z(z)) }),
   }, (RADIUS[p.size] * v.room) / g, wanted);
   return {
     items: l.items.map(i => ({ ...i, x: X(i.x), z: Z(i.z), scale: i.scale * g, ...(i.to && { to: [X(i.to[0]), Z(i.to[1])] as [number, number] }) })),
@@ -123,6 +148,7 @@ function plan(p: Place, site: Site, R: number, wanted: number): Layout {
   if (walled) for (let i = 0; i < steps; i++) {
     const a = (2 * Math.PI * i) / steps + (style === 'valley' ? lean : 0);
     let r = R * outline(style, (2 * Math.PI * i) / steps, kind);
+    if (site.outside) for (let q = R * 0.35; q < r + 0.5; q += 0.25) if (site.outside(p.x + q * Math.cos(a), p.z + q * Math.sin(a))) { r = Math.max(R * 0.35, q - 0.5); break; }
     const taken = (q: number) => site.taken?.(p.x + q * Math.cos(a), p.z + q * Math.sin(a));
     while (r > R * 0.35 && (taken(r) || taken(r - 0.3) || taken(r + 0.3) || !(site.dry(p.x + r * Math.cos(a), p.z + r * Math.sin(a)) && site.dry(p.x + (r + 0.3) * Math.cos(a), p.z + (r + 0.3) * Math.sin(a))))) r -= 0.2;
     reach.push(r);

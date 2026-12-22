@@ -11,8 +11,8 @@ it('only surveys with a file are offered', () => {
   expect(surveys({ resources }).map(s => s.id)).toEqual(['grain', 'timber', 'cattle', 'wine', 'ores']);
   expect(surveys({ resources })[1]!.fill.size).toBe(0);
 });
-it('the card names yields, ore, cost with its causes, and harbors', () => {
-  expect(surveyRows({ resources, movement })('0,0')).toEqual([['Yields', 'grain 80, wine 5'], ['Tin', 'Temescal, major'], ['Marching cost', '2.6, from slope and lack of water'], ['Harbor', 'San Diego Bay, great']]);
+it('the card names yields and cost with its causes', () => {
+  expect(surveyRows({ resources, movement })('0,0')).toEqual([['Yields', 'grain 80, wine 5'], ['Marching cost', '2.6, from slope and lack of water']]);
   expect(surveyRows({})('0,0')).toEqual([]);
 });
 it('harder ground is redder, and marks know which are big', () => {
