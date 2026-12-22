@@ -1,0 +1,29 @@
+name: sound-webkit-check
+
+# Phase 6 (sound): plays a PR preview in WebKit, the engine inside Safari, on a Mac runner and reports
+# whether the battle makes sound. Agent sessions have Chrome only. A real iPhone can still differ
+# (silent switch, phone calls), so this narrows a fault down and does not clear a build.
+
+on:
+  workflow_dispatch:
+    inputs:
+      url: { description: "Preview address", required: true }
+  push:
+    branches: [agent/sound-lead/245-webkit-check]
+
+permissions:
+  contents: read
+
+jobs:
+  webkit:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - run: npm init -y >/dev/null && npm i --no-save playwright@1.65.2 && npx playwright install webkit
+        working-directory: ${{ runner.temp }}
+      - run: cp "$GITHUB_WORKSPACE/.github/sound-webkit-check.mjs" . && node sound-webkit-check.mjs "$URL"
+        working-directory: ${{ runner.temp }}
+        env: { URL: "${{ inputs.url || 'https://pr-245-rome.ejverslu.workers.dev' }}" }
