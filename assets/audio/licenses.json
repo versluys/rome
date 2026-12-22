@@ -1412,19 +1412,19 @@
       "license": "CC0 1.0 and MIT",
       "changes": "Best of 24 slower takes; raised in pitch if low, squeezed and roughened, set about 14 m away out of doors.",
       "measured": {
-        "seconds": 1.96,
+        "seconds": 1.95,
         "lufs": -16.1,
-        "dbtp": -6.4,
-        "head_ms": 6,
-        "tail_ms": 381,
+        "dbtp": -7.1,
+        "head_ms": 10,
+        "tail_ms": 389,
         "kb": 28
       },
       "speech": {
-        "seconds": 1.41,
-        "silence": 0.4,
-        "effort_db": 6.13,
-        "attack_db": 21.53,
-        "clear_db": 16.93
+        "seconds": 1.4,
+        "silence": 0.26,
+        "effort_db": 3.95,
+        "attack_db": 18.41,
+        "clear_db": 16.91
       },
       "recognizer_heard": "Our flank is failing!"
     },
