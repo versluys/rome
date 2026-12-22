@@ -8,7 +8,6 @@ takes, then voices), all, and check, which measures the files and changes nothin
 voices need Freesound and Hugging Face, so they run in the audio-build workflow."""
 import argparse
 import json
-import subprocess
 import sys
 from pathlib import Path
 
@@ -16,6 +15,8 @@ sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 OUT = HERE.parents[1] / "assets" / "audio"
+
+import numpy as np  # noqa: E402
 
 import clash  # noqa: E402
 import dsp  # noqa: E402
@@ -25,19 +26,20 @@ import voices  # noqa: E402
 
 OURS = {"source": "scripts/audio/", "title": "Made in code for this game", "author": "Rome USA project", "license": sources.CC0}
 # Loudness inside a group must match, or the loudest version wins instead of the best.
+SR_TOP = dsp.SR / 2
 LISTEN_LUFS = {"clash": -18.0, "music": -18.0, "voice": -16.0}
 
-PAGE = [
-    {"id": "clash", "title": "Clash", "about": "Two lines of men with shields and iron meet, heard from about 20 metres.", "versions": [
-        {"id": "a", "label": "A", "how": "Free recordings of blades, wood, drums, running feet and a crowd, cut up and layered.", "file": "listen/clash-a.mp3"},
-        {"id": "b", "label": "B", "how": "No recordings: every blow, step and voice is calculated in code.", "file": "listen/clash-b.mp3"},
-        {"id": "c", "label": "C", "how": "A and B together.", "file": "listen/clash-c.mp3"}]},
-    # One piece for each army, not rivals, so each is its own group: good enough to build on, or not.
-    {"id": "music-aquilar", "title": "Aquilar, before the lines meet", "about": "About 30 seconds that build and then stop.", "versions": [
-        {"id": "a", "label": "A", "how": "Roman horns over a Spanish 12-beat with hand claps and plucked strings.", "file": "listen/music-a.mp3"}]},
-    {"id": "music-morivik", "title": "Morivik, before the lines meet", "about": "About 30 seconds that build and then stop.", "versions": [
-        {"id": "a", "label": "A", "how": "Harp, flute and drone, then war horns, drums and beaten shields.", "file": "listen/music-b.mp3"}]},
+# Round two: only the voices are a choice. The rest is listed because the build keeps it.
+PICKED = "Kept from round one, unchanged."
+KEPT = [
+    {"id": "kept-clash", "title": "Kept: the clash", "about": PICKED, "how": "Free recordings of blades, wood, drums, running feet and a crowd, cut up and layered.", "file": "listen/clash-a.mp3"},
+    {"id": "kept-aquilar", "title": "Kept: Aquilar, before the lines meet", "about": PICKED, "how": "Roman horns over a Spanish 12-beat with hand claps and plucked strings.", "file": "listen/music-a.mp3"},
+    {"id": "kept-morivik", "title": "Kept: Morivik, before the lines meet", "about": PICKED, "how": "Harp, flute and drone, then war horns, drums and beaten shields.", "file": "listen/music-b.mp3"},
 ]
+VERSIONS = {        # letter on the page: file ending, and what it is
+    "a": ("current", "Chatterbox, as you heard it"), "b": ("slower", "Chatterbox, a new take asked to speak slower"),
+    "c": ("stretched", "Chatterbox, the take in A slowed down by the computer, same pitch"), "d": ("qwen", "Qwen, the version you picked"),
+}
 ABOUT_CRY = "Latin for \"To arms!\", the shout of a Roman army hurrying out to fight, in Caesar's Civil War."
 
 
@@ -70,83 +72,86 @@ def do_music(src, book, cache):
                   "Original score written in scripts/audio/music.py; single notes from the libraries retuned, shaped, mixed and given an echo.", kbps=160)
 
 
-def kits(src):
-    a = clash.Recorded(src, 3)
-    return a, src.credits(), clash.Coded(4)
-
-
 def do_clash(src, book, cache):
-    A, credit, B = kits(src)
-    for letter, ks, cr, did in (
-            ("a", [A], credit, "Blows cut out one by one, lowered in pitch, choked and layered; the crowd lowered and doubled; laid out in space by scripts/audio/clash.py."),
-            ("b", [B], [OURS], "Calculated in scripts/audio/clash.py. No recording used."),
-            ("c", [A, B], credit + [OURS], "The sounds of versions A and B in one scene.")):
-        book.ship(clash.fight(ks, 8.5, 11), f"listen/clash-{letter}.mp3", LISTEN_LUFS["clash"], cr, did, kbps=160)
+    kit = clash.Recorded(src, 3)
+    book.ship(clash.fight(kit, 8.5, 11), "listen/clash-a.mp3", LISTEN_LUFS["clash"], src.credits(),
+              "Blows cut out one by one, lowered in pitch, choked and layered; the crowd lowered and doubled; laid out in space by scripts/audio/clash.py.", kbps=160)
+
+
+def joins(path):
+    print(f"  energy: {dsp.share(path, 500, 4000)}% from 500 Hz to 4 kHz, {dsp.share(path, 500, SR_TOP)}% above 500 Hz")
+    for pad in (0.0, 0.05):
+        print(f"  loop join with {pad} s of silence at the ends:", dsp.seam(path, pad))
 
 
 def do_cues(src, book, cache):
-    A, credit, B = kits(src)
-    for i, x in enumerate(clash.near([A, B], 5)):
-        book.ship(x, f"cues/clash-near-{i + 1}.mp3", -19.5, credit + [OURS], "One blow: a recorded one and a coded one layered.", kbps=96)
-    book.ship(clash.crowd_loop([A, B], 10.0, 9), "cues/clash-crowd.flac", -20.0, credit + [OURS],
-              "Hundreds of blows, steps and voices laid on a 10 s circle so the end runs into the start.", wrap=True)
-    print("  loop join:", dsp.seam(OUT / "cues/clash-crowd.flac"))
+    kit = clash.Recorded(src, 3)
+    credit = src.credits()
+    for i, x in enumerate(clash.near(kit, 5)):
+        book.ship(x, f"cues/clash-near-{i + 1}.mp3", -19.5, credit, "One blow, from the recordings only: cut out, lowered in pitch, choked and layered.", kbps=96)
+    book.ship(clash.crowd_loop(kit, 14.0, 9), "cues/clash-crowd.mp3", -20.0, credit,
+              "Hundreds of recorded blows and steps and a recorded crowd, laid on a 14 s circle so the end runs into the start; voices and iron lifted for small speakers.",
+              kbps=160, wrap=True)
+    joins(OUT / "cues/clash-crowd.mp3")
 
 
 def do_voices(src, book, cache, only=None):
-    pools, dropped = {}, []
     for tool in ([only] if only else voices.TOOLS):
-        try:
-            pools[tool] = voices.make_takes(cache, tool)
-        except subprocess.CalledProcessError as e:
-            print(f"!! {tool} did not run: {e}", flush=True)
-            dropped.append(tool)
+        takes = voices.make_takes(cache, tool)
     if only:
         return
+    get = lambda tool, k: [dsp.load(takes / f"{tool}-{k}-{t}.wav") for t in voices.HEARD[tool].get(k, [])]
+    now = {k: get("chatterbox", k) for k in voices.LINES}
+    ranked = voices.slower(cache, takes, now)
+    treated = "raised in pitch if low, squeezed and roughened, set about 14 m away out of doors."
     shipped = []
-    for tool, takes in pools.items():
-        T = voices.TOOLS[tool]
-        print(f"{tool}: takes, best first", flush=True)
-        best = voices.choose(cache, takes)
-        for k, L in voices.LINES.items():
-            if not best[k] or L.get("crowd"):
-                continue
-            name = f"listen/voice-{k}-{T['letter']}.mp3"
-            book.ship(voices.shout(dsp.load(best[k][0])), name, LISTEN_LUFS["voice"], T["credit"],
-                      f"Best of {len(takes[k])} takes; raised in pitch, squeezed and roughened, set about 14 m away out of doors.", kbps=112)
-            shipped.append((name, k))
-        if len(best["chant"]) >= 2:
-            name = f"listen/voice-crowd-{T['letter']}.mp3"
-            pool = [dsp.load(f) for f in best["chant"][:8]]
-            book.ship(voices.crowd(pool, 40), name, LISTEN_LUFS["voice"], T["credit"],
-                      f"{len(pool)} takes copied to 60 men, each moved in pitch, speed, place and time.", kbps=128)
-            shipped.append((name, "cry"))
+
+    def ship(k, letter, x, tool, did, raw):
+        """raw: the untreated speech in it, for its length and effort (energy at 1 to 4 kHz over that below 600 Hz)."""
+        name = f"listen/voice-{'crowd' if k == 'chant' else k}-{VERSIONS[letter][0]}.mp3"
+        book.ship(x, name, LISTEN_LUFS["voice"], voices.TOOLS[tool]["credit"], did, kbps=128 if k == "chant" else 112)
+        med = lambda f: round(float(np.median([f(voices.trim(t)) for t in raw])), 2)
+        book.rows[name]["speech"] = {"seconds": med(lambda t: len(t) / dsp.SR), "silence": med(lambda t: voices.pace(t)[1]), "effort_db": med(voices.effort),
+                                     "attack_db": med(voices.attack), "clear_db": med(voices.clear)}
+        print("    ", book.rows[name]["speech"], flush=True)
+        shipped.append((name, k))
+
+    for k in voices.LINES:
+        many = k == "chant"
+        make = (lambda xs: voices.crowd(xs, 40)) if many else (lambda xs: voices.shout(xs[0]))
+        slow = [dsp.load(f) for f in ranked[k][:6 if many else 1]]
+        long = [voices.stretch(x, 1.25) for x in now[k]]
+        made = len(list(takes.glob(f"chatterbox-{k}-slow-*")))
+        men = "copied to 60 men, each moved in pitch, speed, place and time."
+        ship(k, "a", make(now[k]), "chatterbox", f"The {len(now[k])} takes heard in round one, {men}" if many else f"The take heard in round one; {treated}", now[k])
+        ship(k, "b", make(slow), "chatterbox", f"The best {len(slow)} of {made} slower takes, {men}" if many else f"Best of {made} slower takes; {treated}", slow)
+        ship(k, "c", make(long), "chatterbox", "The speech of version A made 1.25 times as long, pitch and silences kept; then " + (men if many else treated), long)
+        if q := get("qwen", k):
+            ship(k, "d", make(q), "qwen", f"The take picked in round one; {treated}", q)
     print("What the recognizer hears in the finished files:")
-    heard = voices.hear(cache, [(OUT / n, "it" if k == "cry" else "en") for n, k in shipped])
+    heard = voices.hear(cache, [(OUT / n, "it" if voices.LINES[k].get("latin") else "en") for n, k in shipped])
     for n, k in shipped:
         book.rows[n]["recognizer_heard"] = heard[str(OUT / n)]
         print(f"  {n}: {heard[str(OUT / n)]!r}")
-    if dropped:
-        print("Dropped tools:", dropped)
 
 
 def manifest():
     """The list the game reads: only files that exist get in."""
-    page = [dict(g) for g in PAGE]
-    for k, L in voices.LINES.items():
-        latin = L.get("latin")
-        if L.get("crowd"):
-            continue
-        page.append({"id": f"voice-{k}", "title": L["title"] + (", one man" if latin else ""),
-                     "about": ABOUT_CRY if latin else "An officer shouts across the field.",
-                     "versions": [{"id": T["letter"], "label": T["label"], "how": T["how"], "file": f"listen/voice-{k}-{T['letter']}.mp3"} for T in voices.TOOLS.values()]})
-    page.append({"id": "voice-crowd", "title": "War cry, a crowd", "about": "The same cry: one man calls it, then a rank of men answers twice.",
-                 "versions": [{"id": T["letter"], "label": T["label"], "how": T["how"], "file": f"listen/voice-crowd-{T['letter']}.mp3"} for T in voices.TOOLS.values()]})
+    rows = {r["file"]: r for r in json.loads((OUT / "licenses.json").read_text())["files"]}
     listen = []
-    for g in page:
-        vs = [{**v, "loop": False} for v in g["versions"] if (OUT / v["file"]).exists()]
+    for k, L in voices.LINES.items():
+        crowd, vs = L.get("crowd"), []
+        for letter, (ending, what) in VERSIONS.items():
+            f = f"listen/voice-{'crowd' if crowd else k}-{ending}.mp3"
+            if (OUT / f).exists() and "speech" in rows.get(f, {}):
+                how = f"{what}. {'Each shout lasts' if crowd else 'Lasts'} {rows[f]['speech']['seconds']:.1f} seconds."
+                vs.append({"id": letter, "label": letter.upper(), "how": how, "file": f, "loop": False})
         if vs:
-            listen.append({"id": g["id"], "title": g["title"], "about": g["about"], "versions": vs})
+            listen.append({"id": f"voice-{'crowd' if crowd else k}-2", "title": "War cry, a crowd: \"Ad arma!\"" if crowd else L["title"] + (", one man" if L.get("latin") else ""),
+                           "about": "One man calls it, then a rank of men answers twice." if crowd else ABOUT_CRY if L.get("latin") else "An officer shouts across the field.", "versions": vs})
+    for g in KEPT:
+        if (OUT / g["file"]).exists():
+            listen.append({"id": g["id"], "title": g["title"], "about": g["about"], "versions": [{"id": "a", "label": "A", "how": g["how"], "file": g["file"], "loop": False}]})
     rel = lambda ps: [p.relative_to(OUT).as_posix() for p in ps]
     near = sorted((OUT / "cues").glob("clash-near-*.mp3"), key=lambda p: int(p.stem.split("-")[-1]))
     cues = {"clash.near": rel(near), "clash.crowd": rel(sorted((OUT / "cues").glob("clash-crowd.*")))}
@@ -173,7 +178,7 @@ def check():
         if max(l) - min(l) > 1:
             bad.append(f"{g['id']}: versions differ by {max(l) - min(l):.1f} LU")
     for f in man["cues"].get("clash.crowd", []):
-        print("loop join:", f, dsp.seam(OUT / f))
+        joins(OUT / f)
     size = sum(p.stat().st_size for p in OUT.rglob("*") if p.is_file())
     print(f"total {size / 1e6:.2f} MB")
     if size > 8e6:

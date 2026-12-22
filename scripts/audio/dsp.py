@@ -213,14 +213,35 @@ def measure(path):
             "head_ms": round(head * 1000), "tail_ms": round(tail * 1000), "kb": round(Path(path).stat().st_size / 1024)}
 
 
-def seam(path):
-    """How a loop joins: the step between last and first sample against the usual step inside the file,
-    and the level just before the join against just after it (dB)."""
-    x = load(path, 2).mean(1)
-    step = abs(x[0] - x[-1]) / np.sqrt(np.mean(np.diff(x) ** 2))
-    k = SR // 10
-    a, b = np.sqrt(np.mean(x[-k:] ** 2)), np.sqrt(np.mean(x[:k] ** 2))
-    return {"step_vs_typical": round(float(step), 2), "level_change_db": round(float(20 * np.log10(b / a)), 1)}
+def seam(path, pad=0.0):
+    """How a loop joins after the game's player has prepared it. This repeats src/audio/loop.ts: cut quiet
+    ends (up to 0.12 s), then fold the last 0.25 s into the start. `pad` adds the silence some browsers
+    leave at each end of an MP3. Gives the step at the join against the usual step, the level of the 0.1 s
+    after the join against the 0.1 s before it, and how much such neighbours differ inside the loop."""
+    x = load(path, 2)
+    x = np.pad(x, ((int(pad * SR), int(pad * SR)), (0, 0)))
+    n, loud = len(x), np.abs(x).max(1) >= 1e-3
+    cap = int(min(0.12 * SR, n / 4))
+    a = int(np.argmax(loud[:cap])) if loud[:cap].any() else cap
+    b = n - (int(np.argmax(loud[::-1][:cap])) if loud[-cap:].any() else cap)
+    f = int(min(0.25 * SR, (b - a) / 3))
+    m = b - a - f
+    y = x[a:a + m].copy()
+    k = (np.arange(f) / f * np.pi / 2)[:, None]
+    y[:f] = x[a:a + f] * np.sin(k) + x[a + m:a + m + f] * np.cos(k)
+    y = y.mean(1)
+    w = SR // 10
+    level = 10 * np.log10(np.mean(np.roll(y, -(m // 2))[:m // w * w].reshape(-1, w) ** 2, 1))      # join now mid-file
+    db = lambda q: 10 * np.log10(np.mean(q ** 2))
+    return {"seconds": round(m / SR, 2), "step_vs_typical": round(float(abs(y[0] - y[-1]) / np.sqrt(np.mean(np.diff(y) ** 2))), 2),
+            "level_change_db": round(float(db(y[:w]) - db(y[-w:])), 1), "usual_change_db": round(float(np.abs(np.diff(level)).mean()), 1),
+            "fold_vs_loop_db": round(float(db(y[:f]) - db(y)), 1)}
+
+
+def share(path, low, high):
+    """Percent of a file's energy between two frequencies."""
+    f, p = signal.welch(load(path), SR, nperseg=8192)
+    return round(float(100 * p[(f >= low) & (f < high)].sum() / p.sum()))
 
 
 def picture(paths, out, cols=2):
