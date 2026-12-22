@@ -292,3 +292,28 @@ All weights are in `resources.yaml`, with a comment on each.
 **Vancouver Island** has set values (`vancouver-island-resources` in `overrides.yaml`), because every source stops at 49 N. It has no ore sites.
 
 **Known limits.** Today's climate stands in for the Iron Age's. Rain is 4 km data and soils are 1:250,000, so a small valley inside a rough hex can be missed. Only the 10-mile grid is built.
+
+## Battlefields and battle tags (spiral 6, issue #218)
+
+```
+python3 -m pipeline build --cache DIR --battlefields build   # the fields and the tags (pipeline-fetch workflow)
+python3 -m pipeline build --battlefields tags                # the tags only, from committed files
+```
+
+The workflow needs the layers `battlefield_elevation+modern_works+land_cover+rivers_and_lakes`. To try a new place, add it to `battlefields.yaml` and run `--battlefields scout` (12 km windows at 20 m) or `raw` (5.2 km at 10 m) with the places under `scout:` or `candidates:`. The windows come back as `.npz` files for looking at. Delete them before the PR.
+
+**`data/hex/battlefields/`** (format `rome-battlefields/1`): `index.json` and, per field, a height PNG and a cover PNG, 400 by 400 pixels at 10 m, grid north up. `battlefields.yaml` holds each place, its battle box and every hand decision with its source. `meta.boxes` reports the slope and relief in each box, and the slope, height and wet share where each army stands (400 m front, 120 m deep, 465 m from the middle of the box).
+
+Taking the modern world out, in order (`restore` in `battlefields.py`):
+
+1. Strips along TIGER roads and railways and NHDPlus canals (60 m each side of a freeway, 20 m of a street, 45 m of a canal), and shapes drawn by hand under `remove`, are cut out and filled like a stretched skin from the ground beside them.
+2. Land that NLCD calls built or farmed is smoothed: over 110 m in towns and 45 m on fields where it is flat, and over 25 m on slopes. River beds and banks keep their real shape. A scrap of open ground under 2 hectares inside a town counts as town.
+3. A river in a concrete channel gets a plain bed 1.8 m deep.
+
+Cover comes from NLCD. Evergreen forest is oak or pine by the same rule as the ground tiles. Built and farmed land becomes grass on the flat, and on hillsides the commonest natural cover within a few hundred metres. A strip of trees about four river widths to each side is put back beside a river on such land; its uneven edge is seeded noise, not data. Lone wet patches under 4 hectares are stock ponds and become grass. A river is the NHDPlus line moved onto the lowest ground near it, as wide as 7.2 times the square root of its flow in cubic metres a second (Andreadis, Schumann and Pavelsky 2013).
+
+What this cannot do: it does not know what a hill looked like before it was graded, so ground under a city is a smooth guess. Rivers keep today's course. Heights come from the newest survey, so gravel pits and mine tailings that no data marks may remain.
+
+**Places looked at and left out:** Newhall Pass (freeway junction, landfill and reservoirs), Santa Susana Pass (freeway cut and housing over the whole pass floor), Las Virgenes (good ground, but 12 degrees on average and no level place for two armies), the Panorama Bluffs at Bakersfield (city and oil field), and the north foot of the Sutter Buttes (squared-off duck ponds).
+
+**`battle-tags-10mi.json`** (format `rome-battle-tags/1`): one to three average battle maps for each playable hex that is not impassable. The rules are in `meta.rules`, in plain words, and in `tag`. Cover shares come from the 500 m overview of the ground tiles, which keeps the forest on mountains that the terrain file counts as mountains.

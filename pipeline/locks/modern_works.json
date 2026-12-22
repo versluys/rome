@@ -1,0 +1,54 @@
+{
+ "files": [
+  {
+   "bytes": 10687903,
+   "path": "tl_2023_06029_roads.zip",
+   "sha256": "4e2cdb95dfc4a38174ba0cc00a67b9c4b19494bd4f7c9b8151b29772452df2dd",
+   "url": "https://www2.census.gov/geo/tiger/TIGER2023/ROADS/tl_2023_06029_roads.zip"
+  },
+  {
+   "bytes": 20867070,
+   "path": "tl_2023_06037_roads.zip",
+   "sha256": "8edc126cb2bd5f8cc6009a73e26e2aa43209fc897c6743677ada0cc1c9201243",
+   "url": "https://www2.census.gov/geo/tiger/TIGER2023/ROADS/tl_2023_06037_roads.zip"
+  },
+  {
+   "bytes": 7931803,
+   "path": "tl_2023_06089_roads.zip",
+   "sha256": "ba3652095a712bc7c966e7abf5307acf0974819112bfe349c81728a20acbe420",
+   "url": "https://www2.census.gov/geo/tiger/TIGER2023/ROADS/tl_2023_06089_roads.zip"
+  },
+  {
+   "bytes": 12926907,
+   "path": "tl_2023_06093_roads.zip",
+   "sha256": "38611c26f62507429dc934f5f12c5f05dc718bfc71c7314232293b8d1c005b95",
+   "url": "https://www2.census.gov/geo/tiger/TIGER2023/ROADS/tl_2023_06093_roads.zip"
+  },
+  {
+   "bytes": 540042,
+   "path": "tl_2023_06101_roads.zip",
+   "sha256": "b02028e7a7581ae7afa9c17c90668afef339698fa9c0ddc6136c9624f57af6d5",
+   "url": "https://www2.census.gov/geo/tiger/TIGER2023/ROADS/tl_2023_06101_roads.zip"
+  },
+  {
+   "bytes": 5178164,
+   "path": "tl_2023_06103_roads.zip",
+   "sha256": "f5f5e7a011dba0eabc5593195b3165dba5f5c0390c0958502aad68dac19f451a",
+   "url": "https://www2.census.gov/geo/tiger/TIGER2023/ROADS/tl_2023_06103_roads.zip"
+  },
+  {
+   "bytes": 6008142,
+   "path": "tl_2023_06111_roads.zip",
+   "sha256": "6e86c0196de202cc611b50632a2d508f2ae8a4a63fe6e8526ad0ea8b82f82d77",
+   "url": "https://www2.census.gov/geo/tiger/TIGER2023/ROADS/tl_2023_06111_roads.zip"
+  },
+  {
+   "bytes": 33405492,
+   "path": "tl_2023_us_rails.zip",
+   "sha256": "43cc393be3dc4afb07b021ed7a029e578e173bf43af313681855732d5224ab28",
+   "url": "https://www2.census.gov/geo/tiger/TIGER2023/RAILS/tl_2023_us_rails.zip"
+  }
+ ],
+ "layer": "modern_works",
+ "total_bytes": 97545523
+}

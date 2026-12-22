@@ -26,7 +26,7 @@ from pathlib import Path
 import numpy as np
 import yaml
 
-from . import fetch, grid, ground, lakes, network, output, passable, resources, rivers, terrain
+from . import battlefields, fetch, grid, ground, lakes, network, output, passable, resources, rivers, terrain
 
 DEFAULT_SIZES = (10, 15, 20, 30, 40)
 SOURCES_TEXT = {
@@ -239,6 +239,7 @@ def main(argv=None) -> int:
         s.add_argument("--ground-sample", default=None, help="only raw arrays for these tiles, 'col,row;col,row' (for tuning)")
         s.add_argument("--rivers-only", action="store_true", help="only read the rivers from --cache (issue #204)")
         s.add_argument("--resources-only", action="store_true", help="only read soils, climate, wine and ores from --cache (issue #216)")
+        s.add_argument("--battlefields", choices=("scout", "raw", "build", "tags"), help="only the battlefields, from --cache; tags needs no cache (issue #218)")
         s.add_argument("--rules", type=json.loads, default={},
                        help="JSON object overriding terrain.RULES values")
     a = p.parse_args(argv)
@@ -252,6 +253,8 @@ def main(argv=None) -> int:
         layers = [x for x in re.split(r"[,+\s]+", a.layers) if x]
         return fetch.run(layers, a.cache, a.root)
 
+    if a.cmd == "build" and a.battlefields:
+        return battlefields.run(a.root, a.cache, a.battlefields)
     if a.cmd == "build" and a.rivers_only:
         return rivers.extract(a.root, a.cache)
 
