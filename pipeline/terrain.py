@@ -360,7 +360,9 @@ def heightmap(a: dict, cell_m: float = 500.0):
     f = max(1, int(round(cell_m / g.cell)))
     h, w = g.height // f * f, g.width // f * f
     e = np.where(a["mean"] == -32768, 0, a["mean"]).astype(np.float64)[:h, :w]
-    land = a["land"][:h, :w]
+    # Drawn land is wherever the elevation model has ground: it holds open water at exactly 0 m, a much
+    # finer shoreline than the Census outline that the hex shares use (issue #189).
+    land = ~((a["mean"] == -32768) | ((a["min"] == 0) & (a["max"] == 0)))[:h, :w]
     shape = (h // f, f, w // f, f)
     s = np.where(land, e, 0.0).reshape(shape).sum(axis=(1, 3))
     n = land.reshape(shape).sum(axis=(1, 3))

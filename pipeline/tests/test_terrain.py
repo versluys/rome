@@ -135,6 +135,8 @@ def test_hex_terrain_shares_and_stats():
 
 def test_heightmap_and_png_roundtrip():
     a = _synthetic_analysis()
+    for k in ("min", "max"):  # open water is exactly 0 m in the elevation model
+        a[k] = np.where(a["land"], a[k], 0).astype(np.int16)
     val, meta = terrain.heightmap(a, 2000.0)
     assert val.shape == (meta["height"], meta["width"]) == (100, 150)
     assert (val[:, 0] == 0).all()  # sea strip
