@@ -4,7 +4,7 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
-import type { BattlefieldsFile, BattleTagsFile, MovementFile, ResourcesFile } from '../../../shared/hexmap';
+import type { BattlefieldsFile, BattleTagsFile, ResourcesFile } from '../../../shared/hexmap';
 import type { MapCamera } from '../camera';
 import { hexCenter, hexCorners } from '../hexmath';
 import { marks, ORE_COLOR, surveys, type Mark, type Rgba, type Survey, type SurveyFiles, type SurveyId } from '../surveys';
@@ -25,16 +25,16 @@ const CSS = `
 @media (max-height:500px){#mapRoot .msurvey{min-height:36px;font-size:13px;max-width:118px}#mapRoot .mlegend{top:calc(max(8px,env(safe-area-inset-top)) + 48px);font-size:11px;line-height:1.35;padding:6px 8px;max-width:190px}#mapRoot .mlegend h2,#mapRoot .mlegend p{font-size:11px}#mapRoot .smarks>*{font-size:10px}}
 `;
 
-const files = { ...import.meta.glob('../../../../data/hex/{resources,movement,battle-tags}-10mi.json', { query: '?url', import: 'default' }), ...import.meta.glob('../../../../data/hex/battlefields/index.json', { query: '?url', import: 'default' }) } as Record<string, () => Promise<string>>;
+const files = { ...import.meta.glob('../../../../data/hex/{resources,battle-tags}-10mi.json', { query: '?url', import: 'default' }), ...import.meta.glob('../../../../data/hex/battlefields/index.json', { query: '?url', import: 'default' }) } as Record<string, () => Promise<string>>;
 async function get<T>(name: string): Promise<T | undefined> {
   const key = Object.keys(files).find(k => k.endsWith(name));
   if (!key) return undefined;
   try { return await (await fetch(await files[key]!())).json() as T; } catch (e) { console.warn(`map: ${name} did not load`, e); return undefined; }
 }
-/** The survey files that exist. Missing ones only leave their menu entries out. */
+/** The survey files that exist, but for movement, which the armies load too (data.ts). Missing ones only leave their menu entries out. */
 export async function loadSurveys(): Promise<SurveyFiles & { fields?: BattlefieldsFile }> {
-  const [resources, movement, battle, fields] = await Promise.all([get<ResourcesFile>('resources-10mi.json'), get<MovementFile>('movement-10mi.json'), get<BattleTagsFile>('battle-tags-10mi.json'), get<BattlefieldsFile>('battlefields/index.json')]);
-  return { resources, movement, battle, fields };
+  const [resources, battle, fields] = await Promise.all([get<ResourcesFile>('resources-10mi.json'), get<BattleTagsFile>('battle-tags-10mi.json'), get<BattlefieldsFile>('battlefields/index.json')]);
+  return { resources, battle, fields };
 }
 
 export class SurveyLayer implements MapLayer {
