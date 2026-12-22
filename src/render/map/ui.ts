@@ -33,14 +33,12 @@ body.mapview{background:#1d2a33}
 #mapRoot [hidden]{display:none!important}
 #mapRoot .sw{display:inline-block;width:9px;height:9px;margin-right:5px;border:1px solid rgba(0,0,0,.5);vertical-align:baseline}
 #mapRoot .minfo .sep td{padding-top:5px;color:var(--mute)}
-#mapRoot .mcbtn{display:none}
+#mapRoot .mcounts.closed{display:none}
 @media (max-height:500px){
   #mapRoot .mbar{padding:4px 6px;gap:4px}
   #mapRoot .mbar h1,#mapRoot .mbar .lbl{display:none}
   #mapRoot button{min-height:36px;min-width:36px;padding:0 8px;font-size:13px}
-  #mapRoot .mcbtn{display:inline-block}
   #mapRoot .mcounts{top:auto;bottom:max(8px,env(safe-area-inset-bottom));width:240px;padding:6px 8px}
-  #mapRoot .mcounts.closed{display:none}
   #mapRoot .minfo{width:225px;padding:6px 8px;max-height:calc(100% - 64px)}
   #mapRoot td{padding:1px 4px}
   #mapRoot table{font-size:12px}
