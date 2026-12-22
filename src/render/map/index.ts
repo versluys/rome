@@ -102,12 +102,7 @@ export async function startMapView(): Promise<void> {
     const out = span > 0 ? Math.log(camera.dist / camera.minDist) / span : 1;
     hexes?.setZoomFade(out);
     roads?.setZoom(out);
-    // Ground detail: a tile counts as seen when its center is in the window or within its own size of it.
-    const w = ui.canvas.clientWidth, h = ui.canvas.clientHeight, focal = h / (2 * Math.tan(camera.cam.fov / 2));
-    const seen = (x: number, z: number, r: number) => {
-      const s = camera.toScreen(x, 0, z), pad = (r * focal) / Math.max(1, camera.dist * 0.4);
-      return !s || (s.x > -pad && s.x < w + pad && s.y > -pad && s.y < h + pad);
-    };
+    const h = ui.canvas.clientHeight, focal = h / (2 * Math.tan(camera.cam.fov / 2)), seen = camera.footprint();
     relief?.setView(camera.cam.position, focal, 1 / engine.getHardwareScalingLevel(), seen);
     trees?.setView(camera.cam.position, seen);
   };
@@ -144,6 +139,8 @@ export async function startMapView(): Promise<void> {
   const roadNames = new Map<string, string[]>(); // hex id -> the roads through it, by their capitals' names
   const capName = new Map(network.regions.regions.map(r => [r.id, r.name]));
   for (const r of network.roads.roads) for (const h of r.hexes) roadNames.set(h, [...(roadNames.get(h) ?? []), `${capName.get(r.from) ?? r.from} to ${capName.get(r.to) ?? r.to}`]);
+  const ferryAt = new Map<string, string>();
+  for (const r of network.roads.roads) for (const f of r.ferries ?? []) ferryAt.set(f.hex, f.name ?? 'Crossing');
   const peakAt = new Map<string, string[]>();
   for (const p of network.peaks.peaks) {
     const [q, r] = hexAt(p.xy[0], p.xy[1], networkGrid.meta.radiusM), id = `${q},${r}`;
@@ -160,7 +157,7 @@ export async function startMapView(): Promise<void> {
   let terrainById = new Map<string, HexTerrain>();
   const refreshInfo = () => {
     const h = pinned ?? hovered, lake = pinned ? pinnedLake : hoveredLake;
-    const place = h && size === NETWORK_SIZE ? { region: regions.at(h.id), roads: roadNames.get(h.id), peaks: peakAt.get(h.id) } : undefined;
+    const place = h && size === NETWORK_SIZE ? { region: regions.at(h.id), roads: roadNames.get(h.id), peaks: peakAt.get(h.id), ferry: ferryAt.get(h.id) } : undefined;
     ui.showHex(h, !!pinned, h && terrainById.get(h.id), lake?.rec, place);
   };
 
@@ -248,5 +245,15 @@ export async function startMapView(): Promise<void> {
   });
 
   // For QA scripts: the camera and current state, read-only by convention.
-  (window as unknown as { __map: unknown }).__map = { camera, exaggeration, toWorld, get size() { return size; }, get pinned() { return pinned; }, get pinnedLake() { return pinnedLake?.rec.id; }, lakeTriangles: lakes.triangles, get detail() { return { ...relief?.detail, trees: trees?.count }; }, lakes, groundY: ctx.groundY, lakeLevels: () => lakeShapes.map(s => [s.rec.id, s.levelM]), ready: true };
+  (window as unknown as { __map: unknown }).__map = { camera, exaggeration, toWorld, get size() { return size; }, get pinned() { return pinned; }, get pinnedLake() { return pinnedLake?.rec.id; }, lakeTriangles: lakes.triangles, /** Ground in the window within 300 km that lacks its close-up picture, by picking a grid of screen points. */
+    unsharp: () => {
+      const out = { n: 0, bad: 0, near: Infinity }, w = ui.canvas.clientWidth, h = ui.canvas.clientHeight, e = camera.cam.position;
+      for (let j = 0; j <= 16; j++) for (let i = 0; i <= 16; i++) {
+        const g = camera.pickAt((w * i) / 16, (h * j) / 16, hf), d = g ? Math.hypot(g.x - e.x, g.z - e.z) : Infinity;
+        if (!g || d > 300) continue;
+        out.n++;
+        if (!relief?.sharpAt(g.x, g.z)) { out.bad++; out.near = Math.min(out.near, Math.round(d)); }
+      }
+      return out;
+    }, get detail() { return { ...relief?.detail, trees: trees?.count }; }, lakes, groundY: ctx.groundY, lakeLevels: () => lakeShapes.map(s => [s.rec.id, s.levelM]), ready: true };
 }

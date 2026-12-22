@@ -82,16 +82,17 @@ function lakeBlock(l: LakeRecord, pinned: boolean): string {
     + `<p class="src${pinned ? '' : ' clamp'}">Source: ${esc(l.source)}</p>`;
 }
 
-/** What spiral 2 knows about a hex: its region, the roads through it and any landmark summit in it. */
-export interface HexPlace { region?: RegionRecord; roads?: string[]; peaks?: string[] }
+/** What spiral 2 knows about a hex: its region, the roads through it, a ferry and any landmark summit in it. */
+export interface HexPlace { region?: RegionRecord; roads?: string[]; peaks?: string[]; ferry?: string }
 
 function placeRows(id: string, p: HexPlace): string[] {
   const r = p.region;
   return [
-    ...(r ? [`<tr><td>Region</td><td><span class="sw" style="background:${FACTION_COLORS[r.faction]}"></span>${esc(r.name)}${r.hex === id ? ' (capital)' : ''}</td></tr>`, row('Held by', FACTION_NAMES[r.faction]),
+    ...(r ? [`<tr><td>Region</td><td><span class="sw" style="background:${FACTION_COLORS[r.faction]}"></span>${esc(r.name)}${r.hex === id ? (r.seat ? ' (faction capital)' : ' (capital)') : ''}</td></tr>`, row('Held by', FACTION_NAMES[r.faction]),
       ...(r.hex === id ? [row('Region size', `${num(r.hexes.length)} hexes`), row('Near', r.near)] : [])] : []),
     ...(p.peaks ?? []).map(n => row('Summit', n)),
     ...(p.roads?.length ? [row('Road', p.roads.length > 3 ? `${p.roads.slice(0, 3).join('; ')}; ${p.roads.length - 3} more` : p.roads.join('; ')), row('Surface', 'Dirt track')] : []),
+    ...(p.ferry ? [row('Ferry', `${p.ferry}, slightly slower`)] : []),
   ];
 }
 

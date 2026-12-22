@@ -29,6 +29,8 @@ const DIRT: Row[] = [
   { at: 1.45, color: [0.23, 0.16, 0.09, 0] },
 ];
 
+const FERRY: Row[] = [{ at: -1.5, color: [0.12, 0.2, 0.27, 0.7] }, { at: -1, color: [0.95, 0.9, 0.76, 1] }, { at: 1, color: [0.95, 0.9, 0.76, 1] }, { at: 1.5, color: [0.12, 0.2, 0.27, 0.7] }];
+
 /** A small repeatable wobble, 0 to 1, so edges look worn (no randomness between visits). */
 const wobble = (x: number, z: number) => { const s = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return s - Math.floor(s); };
 
@@ -49,6 +51,15 @@ export class RoadLayer implements MapLayer {
     for (const w of [1, FAR_WIDEN]) {
       const r: Ribbon = { positions: [], colors: [], indices: [] };
       for (const t of file.tracks) {
+        if (t.ferry) {
+          // A ferry: pale dashes from landing to landing.
+          const [a, b] = [t.points[0]!, t.points[t.points.length - 1]!], km = Math.hypot(b[0] - a[0], b[1] - a[1]) / 1000, n = Math.max(3, Math.round(km / (0.5 * w)));
+          for (let k = 0; k < n; k++) {
+            const at = (f: number): [number, number] => [(a[0] + (b[0] - a[0]) * f) / 1000, (a[1] + (b[1] - a[1]) * f) / 1000];
+            addRibbon(r, [at((k + 0.2) / n), at((k + 0.8) / n)], FERRY, () => 0.45 * w, ctx.groundY, LIFT_KM * w * 1.5);
+          }
+          continue;
+        }
         const line = resample(t.points.map(([x, y]) => [x / 1000, y / 1000] as const), STEP_KM * Math.sqrt(w));
         addRibbon(r, line, DIRT, i => HALF_KM * w * (0.86 + 0.28 * wobble(line[i]![0], line[i]![1])), ctx.groundY, LIFT_KM * w * 1.5);
       }

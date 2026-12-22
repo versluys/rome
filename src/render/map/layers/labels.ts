@@ -19,6 +19,8 @@ const CSS = `
 #mapRoot .mlabels .pass.cor::before{border-radius:1px;background:#8fd0ff}
 #mapRoot .mlabels .cap{font:700 14px/1 "Cinzel",Georgia,serif;color:#fffaf0;text-shadow:0 0 2px #000,0 0 4px #000,0 1px 6px rgba(0,0,0,.9)}
 #mapRoot .mlabels .cap::before{content:"";display:inline-block;width:10px;height:10px;margin:0 6px 1px 0;border-radius:2px;background:var(--fc);border:2px solid #1b1209;box-shadow:0 0 0 1px #f3e6c4;vertical-align:middle}
+#mapRoot .mlabels .cap.seat{font-size:17px;color:#ffe9b0}
+#mapRoot .mlabels .cap.seat::before{width:14px;height:14px;border-radius:50%;box-shadow:0 0 0 2px #ffcf5a,0 0 8px 2px rgba(255,207,90,.6)}
 #mapRoot .mlabels .cap.cand{font-style:italic;font-weight:500;color:#e6dcc6}
 #mapRoot .mlabels .cap.cand::before{background:transparent;border:2px dashed #f3e6c4;box-shadow:none;border-radius:50%}
 #mapRoot .mlabels .peak{font:700 13px/1.1 system-ui,sans-serif;color:#fff;text-align:center;text-shadow:0 0 2px #0b1a2a,0 0 4px #0b1a2a,0 1px 6px rgba(0,0,0,.9)}
@@ -33,6 +35,8 @@ const CSS = `
   #mapRoot .mlabels .pass{font-size:10px}
   #mapRoot .mlabels .cap{font-size:11px}
   #mapRoot .mlabels .cap::before{width:7px;height:7px;margin-right:4px}
+  #mapRoot .mlabels .cap.seat{font-size:13px}
+  #mapRoot .mlabels .cap.seat::before{width:9px;height:9px}
   #mapRoot .mlabels .peak{font-size:10px}
   #mapRoot .mlabels .peak small{font-size:9px}
   #mapRoot .mlabels .note{display:none}
@@ -63,9 +67,11 @@ export class LabelLayer implements MapLayer {
       ft.textContent = `${p.elevFt.toLocaleString('en-US')} ft`;
       el.appendChild(ft);
     };
-    // Placement priority on crowding: the main summits, capitals, passes, main ranges, then the minor ones.
+    const capital = (c: CapitalRecord) => { this.add(c.name, km(c.xy), c.seat ? 'cap seat' : 'cap', 'cap', false).style.setProperty('--fc', FACTION_COLORS[c.faction]); };
+    // Placement priority on crowding: faction capitals, the main summits, capitals, passes, main ranges, then the minor ones.
+    for (const c of capitals) if (c.seat) capital(c);
     for (const p of peaks) if (p.tier === 1) peak(p);
-    for (const c of capitals) this.add(c.name, km(c.xy), 'cap', 'cap', false).style.setProperty('--fc', FACTION_COLORS[c.faction]);
+    for (const c of capitals) if (!c.seat) capital(c);
     for (const p of PASS_LABELS) this.add(p.name, at(...p.at), p.corridor ? 'pass cor' : 'pass', 'pass', false);
     for (const c of candidates) this.add(`${c.name}?`, km(c.xy), 'cap cand', 'cap', false);
     for (const r of RANGE_LABELS) if (!r.minor) this.add(r.name, at(...r.at), 'rng', 'range', false);

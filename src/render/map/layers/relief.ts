@@ -333,6 +333,12 @@ export class ReliefLayer implements MapLayer {
     return { shapes: this.tiles.filter(t => t.near).length, plain: n(1), grain: n(2), pending: this.pending, msPerTile: Math.round(this.paintMs / Math.max(1, this.painted)) };
   }
 
+  /** Whether the ground at world x, z shows its own close-up picture, or has none to show (for the QA scripts). */
+  sharpAt(x: number, z: number): boolean {
+    const t = this.tiles.find(q => q.col === Math.floor((x - this.hf.west) / this.tileKm) && q.row === Math.floor((this.hf.north - z) / this.tileKm));
+    return !t || !this.source.has(t.col, t.row) || t.has > 0;
+  }
+
   private show(): void {
     const any = this.tiles.some(t => t.near || t.mat);
     this.whole.setEnabled(this.visible && !any);
