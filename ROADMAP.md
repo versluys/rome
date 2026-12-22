@@ -6,7 +6,7 @@ Build order: (1) battle sandbox, (2) data pipeline, (3) campaign loop, (4) battl
 
 | Phase | Done | Basis |
 |---|---|---|
-| 1. Battle sandbox | about 97% | 57 of 59 Phase 1 items done. Left: skirmishers (#193), reworked after Eric's playtest and waiting on him, then his sign-off battle. |
+| 1. Battle sandbox | about 97% | 58 of 60 Phase 1 items done. Left: the modelled soldiers for both armies (#201, PR #203), waiting on Eric's playtest, then his sign-off battle. |
 | 2. Data pipeline | about 35% | Spirals 0, 1 and 1b done and approved by Eric on Dec 21 (10-mile hex grid, map view, terrain, lakes, walls, Vancouver Island). Spirals 2 to 6 to go (regions and roads, rivers, resources, coast and movement, battlefields), the larger half; regions and roads were added Dec 21. |
 | 3. Campaign loop | about 5% | The campaign map view from Phase 2 is its base. No turns, economy or supply yet. |
 | 4. Battles on campaign terrain | 0% | Not started. Spiral 6 (battlefield terrain) feeds it. |
@@ -54,7 +54,8 @@ Done means: two armies built from Eric's approved roster (six units per faction,
 - [x] Pace and morale: median battle 6:59 (was 3:45), units hold longer, a wavering stage before a rout (Sim, #123, PR #132, Eric approved; split 47/53)
 - [x] Draw the wavering stage on the field (#131, PR #191, Eric approved)
 - [x] Formations lose shape by discipline (Sim, #70, PR #197, Eric approved)
-- [ ] Skirmishers: one volley, then withdraw, archers unchanged (Sim, #106; Eric confirmed Dec 15). PR #193. Eric, Dec 21: they should return once just out of range of the target; reworked, waiting on him
+- [x] Skirmishers: one volley, back until just out of range, then return; archers unchanged (Sim, #106, PR #193, Eric approved)
+- [ ] Modelled soldiers in the North Star style replace the box figures in both armies (#201, added by Eric Dec 21). PR #203, waiting on his playtest. Art's hero Legionary and Torcbearer replace two stand-ins when they are pushed
 - [ ] Eric's sign-off: one full battle on production (rome.versluys.us) on desktop and on iPhone, and he says it feels close to Rome: Total War 1
 
 **Phase 1 scope is closed (Eric, Dec 11):** the open items above are the last ones. Everything else moves to Later. Playtest surveys reaching GitHub moved to Phase 2 (Eric, Dec 12).
