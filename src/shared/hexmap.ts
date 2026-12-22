@@ -409,3 +409,152 @@ export interface RiverHexesFile {
   /** For each playable land hex, the share of its land near a year-round stream. */
   water: { id: string; near: number }[];
 }
+
+// ---- Spiral 4: resources (rome-resources/1), Dec 21 ----
+
+/** Goods a hex yields. */
+export type Yield = 'grain' | 'timber' | 'cattle' | 'wine';
+/** Goods that come from single places. */
+export type Ore = 'gold' | 'silver' | 'copper' | 'tin' | 'iron';
+
+export interface HexResources {
+  id: string;
+  /** 0 to 100, whole numbers, only nonzero entries. 100 is the best hex on the map for that good. */
+  yields: Partial<Record<Yield, number>>;
+}
+
+export interface OreSite {
+  id: string;
+  name: string;
+  ore: Ore;
+  size: 'major' | 'minor';
+  at: [number, number];
+  xy: [number, number];
+  hex: string;
+  /** Record number and data set, or a citation. */
+  source: string;
+}
+
+/** One strength or weakness the faction design rests on, judged against the data. */
+export interface FactionClaim {
+  faction: FactionCode;
+  good: Yield | Ore;
+  claim: 'strong' | 'weak';
+  verdict: 'holds' | 'partly' | 'fails';
+  /** The faction's share of the five-state total, 0 to 1. */
+  share: number;
+  note: string;
+}
+
+export interface ResourcesFile {
+  meta: { format: 'rome-resources/1'; hexMiles: number; grid: string; projection: string; sources: string[]; rules: Record<string, unknown>; [extra: string]: unknown };
+  /** Playable land hexes with at least one yield. */
+  hexes: HexResources[];
+  ores: OreSite[];
+  /** Sum of hex yields per region, and the ids of its ore sites. */
+  regions: { id: string; faction: FactionCode; yields: Partial<Record<Yield, number>>; ores: string[] }[];
+  claims: FactionClaim[];
+}
+
+// ---- Spiral 5: movement (rome-movement/1), Dec 21. The rules that use it are in march.ts. ----
+
+export type Season = 'spring' | 'summer' | 'autumn' | 'winter';
+/** What makes land slow. Each part adds to 1, the cost of a flat, open, watered hex. */
+export type CostPart = 'slope' | 'climb' | 'forest' | 'dry' | 'ground';
+export type WaterKind = 'open' | 'coastal' | 'sheltered';
+
+export interface HexMovement {
+  id: string;
+  /** Added cost of each part, two decimals, only nonzero entries. Absent on hexes no army can enter (impassable, sea, lake). */
+  parts?: Partial<Record<CostPart, number>>;
+  /** Set on every hex a ship can enter. A coastal land hex can have both. */
+  water?: WaterKind;
+}
+
+export interface Harbor {
+  id: string;
+  name: string;
+  /** Natural shelter, as a ship without modern works would find it. */
+  quality: 'great' | 'good' | 'poor';
+  at: [number, number];
+  xy: [number, number];
+  hex: string;
+  source: string;
+}
+
+/** Multipliers on single parts, `river` on river travel. 1 when absent. Traits work anywhere (Eric, Dec 20). */
+export type MarchTraits = Partial<Record<CostPart | 'river', number>>;
+
+export interface MovementRules {
+  /** Cost points an army on foot may spend in a turn (one season). */
+  allowance: number;
+  /** On a road, the surface factor by season, applied to 1 plus the parts below. */
+  road: Record<RoadSurface, Record<Season, number>>;
+  /** How much of each part a road still feels. */
+  roadParts: Record<CostPart, number>;
+  /** Off-road factor by season. */
+  season: Record<Season, number>;
+  /** Added cost of the step across: a slow river, a ford, a ferry (big river or strait). */
+  slowRiver: number;
+  ford: number;
+  ferry: number;
+  /** Cost per hex by water, on the same scale as land. */
+  sea: Record<WaterKind, number>;
+  riverDown: number;
+  riverUp: number;
+  /** Cost of boarding or landing, at a harbor and on open shore. */
+  board: { harbor: number; shore: number };
+  traits: Record<FactionCode, MarchTraits>;
+}
+
+export interface MovementFile {
+  meta: { format: 'rome-movement/1'; hexMiles: number; grid: string; projection: string; sources: string[]; [extra: string]: unknown };
+  rules: MovementRules;
+  hexes: HexMovement[];
+  harbors: Harbor[];
+}
+
+// ---- Spiral 6: battlefields (rome-battlefields/1, rome-battle-tags/1), Dec 21 ----
+
+export type FieldCover = 'grass' | 'scrub' | 'forest' | 'oak' | 'marsh' | 'water' | 'bare';
+
+/** One real place to fight, `data/hex/battlefields/`. */
+export interface BattlefieldRecord {
+  id: string;
+  name: string;
+  area: 'bakersfield' | 'san-fernando' | 'shasta-redding';
+  /** Middle of the field. */
+  at: [number, number];
+  xy: [number, number];
+  hex: string;
+  /** Edge length and pixel size, metres. North is up; `grid north` of the map projection. */
+  sizeM: number;
+  cellM: number;
+  /** 16-bit grey PNG: value * heightStepM + elevMinM is metres above sea level. */
+  height: string;
+  heightStepM: number;
+  elevMinM: number;
+  elevMaxM: number;
+  /** 8-bit grey PNG: code * codeStep, codes in the file's `cover` order. */
+  coverMap: string;
+  /** Proposed battle square: its middle in metres east and north of the field's middle, edge, and the compass bearing the first side faces. */
+  box: { x: number; y: number; sizeM: number; facing: number };
+  /** Why armies would meet here, in a sentence or two. */
+  why: string;
+  /** Real things changed: modern works taken out, a drained water body put back. */
+  changes: string[];
+}
+
+export interface BattlefieldsFile {
+  meta: { format: 'rome-battlefields/1'; projection: string; cover: FieldCover[]; codeStep: number; sources: string[]; [extra: string]: unknown };
+  fields: BattlefieldRecord[];
+}
+
+/** The fixed set of average battle maps (Eric, Dec 10). */
+export type BattleMap = 'open-plain' | 'rolling-hills' | 'steep-hills' | 'mountain-pass' | 'pine-forest' | 'oak-savanna' | 'desert-scrub' | 'marsh' | 'river-crossing' | 'coast';
+
+export interface BattleTagsFile {
+  meta: { format: 'rome-battle-tags/1'; hexMiles: number; grid: string; projection: string; rules: Record<string, string>; [extra: string]: unknown };
+  /** Every hex an army can enter. Most likely map first. `field` is a battlefield that stands in this hex. */
+  hexes: { id: string; maps: BattleMap[]; field?: string }[];
+}
