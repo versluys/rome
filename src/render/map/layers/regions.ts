@@ -11,9 +11,10 @@ import { addRibbon, type Rgba, type Ribbon } from '../ribbon';
 import { chainEdges, onLand, soften, type Edge, type Pt } from '../smooth';
 import { GROUP, type MapContext, type MapLayer } from './layer';
 
+/** The settled names (Eric, Dec 21). The codes stay. */
+export const FACTION_NAMES: Record<FactionCode, string> = { valley: 'Aquilar', southland: 'Almadena', cascadia: 'Morivik', basin: 'Talassa' };
 /** Draft map colors, after the leading or trim color of each army (ROADMAP, colors option A). */
 export const FACTION_COLORS: Record<FactionCode, string> = { valley: '#c4473c', southland: '#f2c53d', cascadia: '#4f9a5c', basin: '#35b3b0' };
-export const FACTION_NAMES: Record<FactionCode, string> = { valley: 'Valley', southland: 'Southland', cascadia: 'Cascadia', basin: 'Basin and Plateau' };
 
 const REGION_HALF_KM = 0.4, FACTION_HALF_KM = 0.6, LIFT_KM = 0.3;
 /** Pieces this long (km), under the ground's 500 m vertex spacing, so a border hugs steep ground. */

@@ -17,12 +17,14 @@
 //   features.ts    approximate reference names for ranges and passes (not game data)
 //   triangulate.ts ear clipping for the lake shorelines
 //   layers/        one module per drawn layer (base, relief, lakes, borders, hexes, regions, rivers, barriers, roads, trees, labels); later spirals add more
+//   army/          the hero armies: the line they walk, turns, orders, panel (issue #219)
 //   ui.ts          size toggle, counts panel, hex info card
 import { Engine } from '@babylonjs/core/Engines/engine';
 import { Scene } from '@babylonjs/core/scene';
 import { Color4 } from '@babylonjs/core/Maths/math.color';
 import { MapCamera, tiltFromUrl, type Rect } from './camera';
-import { loadBoundaries, loadGrid, loadHeightfield, loadLakes, loadNetwork, loadTerrain, MAP_HEX_SIZES, NETWORK_SIZE, type HexSize, type Network } from './data';
+import { startArmies, type ArmyControl } from './army';
+import { loadBoundaries, loadGrid, loadHeightfield, loadLakes, loadMovement, loadNetwork, loadTerrain, MAP_HEX_SIZES, NETWORK_SIZE, type HexSize, type Network } from './data';
 import { HEIGHT_EXAGGERATION } from './heightfield';
 import { hexAt } from './hexmath';
 import { MapInput } from './input';
@@ -81,8 +83,8 @@ export async function startMapView(): Promise<void> {
   const startSize = MAP_HEX_SIZES.find(s => String(s) === params.get('hex')) ?? DEFAULT_SIZE;
   const exagParam = Number(params.get('exag'));
   const exaggeration = params.get('exag') && Number.isFinite(exagParam) ? Math.min(40, Math.max(0, exagParam)) : HEIGHT_EXAGGERATION;
-  const [first, bounds, hf, lakesFile, network, networkGrid, ground] = await Promise.all([
-    loadGrid(startSize), loadBoundaries(), loadHeightfield(exaggeration), loadLakes(), loadNetwork(), loadGrid(NETWORK_SIZE), GroundSource.load(),
+  const [first, bounds, hf, lakesFile, network, networkGrid, ground, movement, networkTerrain] = await Promise.all([
+    loadGrid(startSize), loadBoundaries(), loadHeightfield(exaggeration), loadLakes(), loadNetwork(), loadGrid(NETWORK_SIZE), GroundSource.load(), loadMovement(), loadTerrain(NETWORK_SIZE),
   ]);
 
   // Lakes carve the ground to their water level, so this runs before anything reads heights.
@@ -139,6 +141,7 @@ export async function startMapView(): Promise<void> {
   trees = new TreeLayer(ctx, ground, hf.west, hf.north, openGround(network));
   trees.onReady = () => { dirty = true; };
   const labels = new LabelLayer(ctx, ui.root, camera, network.peaks.peaks, network.regions.regions, network.regions.candidates, { names: riverNames(network.rivers.rivers, 260), crossings: network.riverHexes.crossings });
+  let armies: ArmyControl | null = null;
   // Regions and roads are built on the campaign's hexes, so other sizes hide them.
   let regionsOn = true, roadsOn = true, riversOn = true, barriersOn = false;
   const showNetwork = () => {
@@ -146,6 +149,7 @@ export async function startMapView(): Promise<void> {
     regions.setVisible(on && regionsOn); labels.setCapitals(on && regionsOn); roads?.setVisible(on && roadsOn);
     barriers?.setVisible(on && barriersOn);
     rivers?.setVisible(riversOn); labels.setRivers(riversOn, on);
+    armies?.setVisible(on);
     dirty = true;
   };
   ui.onRegions = on => { regionsOn = on; showNetwork(); };
@@ -211,18 +215,26 @@ export async function startMapView(): Promise<void> {
     const g = camera.pickAt(px, py, hf);
     return { hex: g && hexes ? hexes.hexAtWorld(g.x, g.z) : undefined, lake: g ? lakes.lakeAt(g.x, g.z) : undefined };
   };
+  armies = startArmies({
+    ctx, camera, root: ui.root, touch, small, grid: networkGrid, network, terrain: networkTerrain, movement,
+    isLand: (x, z) => !hf.isSea(x, z) && !lakes.lakeAt(x, z), lakeAt: (x, z) => lakes.lakeAt(x, z)?.rec.name ?? (lakes.lakeAt(x, z) ? 'A lake' : undefined),
+    mark: id => { hexes?.setHover(id ? hexes.get(id) : undefined); dirty = true; },
+  });
   const input = new MapInput(ui.canvas, camera, {
+    panned: () => armies?.released(),
     hover: (px, py) => {
       const { hex: h, lake } = under(px, py);
+      ui.canvas.style.cursor = armies?.hover(px, py, h) ? 'pointer' : '';
       if (h === hovered && lake === hoveredLake) return;
       hovered = h; hoveredLake = lake;
       hexes?.setHover(h);
       refreshInfo();
       dirty = true;
     },
-    hoverEnd: () => { hovered = undefined; hoveredLake = undefined; hexes?.setHover(undefined); refreshInfo(); dirty = true; },
-    tap: (px, py) => {
-      const { hex: h, lake } = under(px, py);
+    hoverEnd: () => { armies?.hoverEnd(); hovered = undefined; hoveredLake = undefined; hexes?.setHover(undefined); refreshInfo(); dirty = true; },
+    tap: (px, py, finger) => {
+      const { hex: h, lake } = under(px, py), mine = armies?.tap(px, py, h, finger);
+      if (mine) { pinned = undefined; pinnedLake = undefined; hexes?.setSelected(undefined); refreshInfo(); dirty = true; return; }
       // Tapping the pinned hex again unpins it, unless the tap moved onto a different lake.
       pinned = h && (h !== pinned || lake !== pinnedLake) ? h : undefined;
       pinnedLake = pinned ? lake : undefined;
@@ -235,6 +247,7 @@ export async function startMapView(): Promise<void> {
   await showGrid(startSize);
   ui.setLoading(null);
   ui.canvas.focus({ preventScroll: true });
+  void armies.load();
 
   const onResize = () => {
     engine.resize();
@@ -252,17 +265,21 @@ export async function startMapView(): Promise<void> {
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     input.update(dt);
-    if (!dirty) return;
+    const moved = armies?.update(dt);
+    if (moved === 'move') dirty = true;
+    if (!dirty) { if (moved === 'wave') scene.render(); return; } // only the banners stir
+    armies?.pose(moved === 'move' ? 0 : dt);
     // One tile's picture a frame, then draw again while more wait.
     dirty = relief?.pump() ?? false;
     scene.render();
     labels.update();
+    armies?.overlay();
     // Shaders compile in the background; keep drawing until every mesh is ready.
     if (!scene.isReady()) dirty = true;
   });
 
   // For QA scripts: the camera and current state, read-only by convention.
-  (window as unknown as { __map: unknown }).__map = { camera, exaggeration, toWorld, get size() { return size; }, get pinned() { return pinned; }, get pinnedLake() { return pinnedLake?.rec.id; }, lakeTriangles: lakes.triangles, /** Ground in the window within 300 km that lacks its close-up picture, by picking a grid of screen points. */
+  (window as unknown as { __map: unknown }).__map = { camera, armies: armies.qa, exaggeration, toWorld, get size() { return size; }, get pinned() { return pinned; }, get pinnedLake() { return pinnedLake?.rec.id; }, lakeTriangles: lakes.triangles, /** Ground in the window within 300 km that lacks its close-up picture, by picking a grid of screen points. */
     unsharp: () => {
       const out = { n: 0, bad: 0, near: Infinity }, w = ui.canvas.clientWidth, h = ui.canvas.clientHeight, e = camera.cam.position;
       for (let j = 0; j <= 16; j++) for (let i = 0; i <= 16; i++) {
