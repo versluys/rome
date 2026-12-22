@@ -365,3 +365,200 @@ def read_mrds(path: Path, cfg: dict, land) -> list[list]:
     x, y = project.forward(np.array([k[3] for k in keep]), np.array([k[2] for k in keep]))
     ok = shapely.contains_xy(land, x, y)
     return sorted((k for k, o in zip(keep, ok) if o), key=lambda k: int(k[0]))
+
+
+# ---- step 2: yields, sites, totals and claims, from committed files only
+
+
+def curve(points, v):
+    return np.interp(v, [p[0] for p in points], [p[1] for p in points])
+
+
+def raw_yields(col: dict, near: np.ndarray, cfg: dict) -> dict[str, np.ndarray]:
+    """Unscaled yields per hex. `col` holds the input columns as arrays (shares 0 to 1)."""
+    out = {}
+    g = cfg["grain"]
+    worth = lambda p: sum(w * col[f"{p}{i + 1}"] for i, w in enumerate(g["class_worth"]))  # noqa: E731
+    rain, flood = curve(g["rain"], col["rain"]), worth("f")
+    out["grain"] = ((worth("k") - flood) * rain + flood * np.maximum(rain, g["flood_water"])) * curve(g["warmth"], col["gdd5"])
+    t = cfg["timber"]
+    out["timber"] = col["forest"] * curve(t["rain"], col["rain"]) * curve(t["warmth"], col["gdd5"])
+    c = cfg["cattle"]
+    ground = col["graze"] + c["oak_worth"] * col["oak"]
+    known = np.clip(col["forageKnown"] / np.maximum(col["graze"] + col["oak"], 1e-9), 0, 1)
+    forage = known * col["forage"] + (1 - known) * curve(c["forage"], col["rain"])
+    wet = np.clip(sum(col[f"f{i + 1}"] for i in range(CLASSES)) / np.maximum(ground, 1e-9), 0, 1)
+    forage = wet * np.maximum(forage, c["flood_forage"]) + (1 - wet) * forage
+    out["cattle"] = ground * forage * curve(c["water"], near)
+    w = cfg["wine"]
+    site = np.minimum(w["site"]["open_ground"] * col["graze"] + w["site"]["appellation"] * col["ava"]
+                      + w["site"]["small_appellation"] * col["avaSmall"], col["graze"])
+    vr = np.where(col["ava"] > 0, col["vineRain"], col["rain"])
+    out["wine"] = site * curve(w["warmth"], col["gdd10"]) * curve(w["cold"], col["cold"]) * curve(w["rain"], vr)
+    return out
+
+
+def scale(raw: dict[str, np.ndarray]) -> dict[str, np.ndarray]:
+    """Whole numbers with the best hex at 100."""
+    return {k: np.round(100 * v / v.max()).astype(int) if v.max() > 0 else v.astype(int) for k, v in raw.items()}
+
+
+def km(a, b) -> float:
+    return float(np.hypot(a[0] - b[0], a[1] - b[1])) / 1000
+
+
+def unworkable(name: str, cfg: dict) -> str | None:
+    return next((why for why, rx in cfg["not_workable"].items() if re.search(rx.strip(), name.lower())), None)
+
+
+def pick_ores(sites: list[list], cfg: dict, hex_of) -> list[dict]:
+    """Majors (and a few minors) by hand, the other minors by rule. `hex_of(xy)` gives the playable hex id at a point, or None."""
+    from .rivers import slug
+
+    recs = []
+    for s in sites:
+        r = dict(zip(SITE_COLUMNS, s))
+        r["xy"] = [int(round(v)) for v in project.forward(r["lon"], r["lat"])]
+        r["ore"] = r["ores"].split("|")[0]  # by-products do not make a site
+        recs.append(r)
+    by = {int(r["id"]): r for r in recs}
+    out = []
+
+    def add(r, ident, name, ore, size):
+        h = hex_of(r["xy"])
+        if h is None:
+            raise SystemExit(f"ore site {name} (MRDS {r['id']}) is not on playable land")
+        out.append({"id": ident, "name": name, "ore": ore, "size": size, "at": [r["lat"], r["lon"]], "xy": r["xy"], "hex": h,
+                    "source": f"USGS MRDS {r['id']} ({r['name']})"})
+
+    for size, listed in (("major", cfg["major"]), ("minor", cfg["hand_minor"])):
+        for m in listed:
+            if m["mrds"] not in by:
+                raise SystemExit(f"ore site {m['id']}: MRDS {m['mrds']} is not in mrds-sites.json")
+            add(by[m["mrds"]], m["id"], m["name"], m["ore"], size)
+    rule = cfg["minor"]
+    rank = {"L": 0, "M": 1}
+    for ore, most in rule["most"].items():
+        pool = [r for r in recs if r["ore"] == ore and not unworkable(r["name"], cfg) and "Producer" in r["status"] and hex_of(r["xy"])]
+        worth = {r["id"]: rule["size_worth"].get(r["size"], rule["size_worth"]["other"]) for r in pool}
+        district = {r["id"]: round(sum(worth[o["id"]] for o in pool if km(r["xy"], o["xy"]) <= rule["district_km"]), 2) for r in pool}
+        pool.sort(key=lambda r: (-district[r["id"]], rank.get(r["size"], 2), int(r["id"])))
+        n = 0
+        for r in pool:
+            if n == most:
+                break
+            if all(o["ore"] != ore or km(r["xy"], o["xy"]) >= rule["apart_km"] for o in out):
+                name = cfg["names"].get(int(r["id"]), r["name"])
+                add(r, f"{slug(name)}-{r['id']}", name, ore, "minor")
+                n += 1
+    return sorted(out, key=lambda o: (ORES.index(o["ore"]), o["size"], o["id"]))
+
+
+def judge(claims: dict, share: dict, note) -> list[dict]:
+    """Verdicts from the shares and the fixed thresholds. `share[(faction, good)]` is 0 to 1."""
+    out = []
+    for c in claims["list"]:
+        v, t = share[(c["faction"], c["good"])], claims[c["claim"]]
+        ok = (lambda lim: v >= lim) if c["claim"] == "strong" else (lambda lim: v <= lim)
+        verdict = "holds" if ok(t["holds"]) else "partly" if ok(t["partly"]) else "fails"
+        out.append({**c, "verdict": verdict, "share": round(v, 3), "note": note(c["faction"], c["good"])})
+    return out
+
+
+def by_hand(root: Path) -> list[dict]:
+    items = yaml.safe_load((root / "pipeline" / "overrides.yaml").read_text(encoding="utf-8"))["overrides"]
+    return [o for o in items if o["kind"] == "resources_by_hand"]
+
+
+FACTIONS = ("valley", "southland", "cascadia", "basin")
+GOODS = ("grain", "timber", "cattle", "wine")
+
+
+def build(root: Path) -> dict[Path, str]:
+    from . import hexgrid
+
+    d, cfg = root / "data" / "hex", config()
+    src = json.loads((d / f"resource-inputs-{MILES}mi.json").read_text(encoding="utf-8"))
+    ids = [r[0] for r in src["hexes"]]
+    a = np.array([r[1:] for r in src["hexes"]], float)
+    shares = {"land", "forest", "woodKnown", "graze", "oak", "forageKnown", "ava", "avaSmall", *(f"{p}{i + 1}" for p in "kf" for i in range(CLASSES))}
+    col = {c: np.clip(a[:, i] / 1000, 0, 1) if c in shares else a[:, i] for i, c in enumerate(COLUMNS[1:])}
+    water = {w["id"]: w["near"] for w in json.loads((d / f"rivers-{MILES}mi.json").read_text(encoding="utf-8"))["water"]}
+    y = scale(raw_yields(col, np.array([water.get(i, 0.0) for i in ids]), cfg))
+    vals = {h: {g: int(y[g][i]) for g in GOODS} for i, h in enumerate(ids)}
+    grids = {h["id"]: h for h in network.read_lines(d / f"grid-{MILES}mi.json")}
+    terr = {t["id"]: t for t in network.read_lines(d / f"terrain-{MILES}mi.json")}
+    for o in by_hand(root):  # added on top: a border hex keeps what its five-state part yields
+        for i, h in grids.items():
+            part = (h.get("regions") or {}).get(o["region"], 0.0)
+            if part:
+                lake = terr[i]["terrain"].get("lake", 0.0) / max(h["land"], 1e-9)
+                v = vals.setdefault(i, dict.fromkeys(GOODS, 0))
+                for g in GOODS:
+                    v[g] = min(100, v[g] + int(round(o["yields"].get(g, 0) * part * (1 - lake))))
+    regs = json.loads((d / f"regions-{MILES}mi.json").read_text(encoding="utf-8"))["regions"]
+    home = {h: r["id"] for r in regs for h in r["hexes"]}
+    sp = MILES * project.METRES_PER_MILE
+
+    def hex_of(xy):
+        k = "{},{}".format(*hexgrid.from_plane(xy[0], -xy[1], sp))
+        return k if k in home else None
+
+    sites = json.loads((d / "mrds-sites.json").read_text(encoding="utf-8"))["sites"]
+    ores = pick_ores(sites, cfg["ores"], hex_of)
+    hexes = [{"id": i, "yields": {g: v for g, v in vals[i].items() if v > 0}} for i in grids if i in vals and i in home and any(vals[i].values())]
+    out = []
+    for r in regs:
+        t = {g: sum(vals.get(h, {}).get(g, 0) for h in r["hexes"]) for g in GOODS}
+        out.append({"id": r["id"], "faction": r["faction"], "yields": {g: v for g, v in t.items() if v}, "ores": sorted(o["id"] for o in ores if home[o["hex"]] == r["id"])})
+    who = {r["id"]: r["faction"] for r in regs}
+    total = {(f, g): float(sum(r["yields"].get(g, 0) for r in out if r["faction"] == f)) for f in FACTIONS for g in GOODS}
+    wt = cfg["claims"]["ore_weight"]
+    for f in FACTIONS:
+        for o in ORES:
+            total[(f, o)] = float(sum(wt[s["size"]] for s in ores if s["ore"] == o and who[home[s["hex"]]] == f))
+    whole = {g: sum(total[(f, g)] for f in FACTIONS) for g in (*GOODS, *ORES)}
+    share = {(f, g): v / whole[g] if whole[g] else 0.0 for (f, g), v in total.items()}
+    area = {f: sum(len(r["hexes"]) for r in regs if r["faction"] == f) for f in FACTIONS}
+
+    def note(f, g):
+        rank = sorted(FACTIONS, key=lambda x: -share[(x, g)]).index(f) + 1
+        lead = max(FACTIONS, key=lambda x: share[(x, g)])
+        also = f", behind {lead} at {share[(lead, g)]:.0%}" if lead != f else ""
+        if g in GOODS:
+            top = sorted((r for r in out if r["faction"] == f), key=lambda r: -r["yields"].get(g, 0))[:2]
+            best = " and ".join(f"{r['id']} {r['yields'].get(g, 0)}" for r in top)
+            return f"{share[(f, g)]:.0%} of the {g}, number {rank} of 4{also}; {total[(f, g)] / area[f]:.1f} per hex against {whole[g] / sum(area.values()):.1f} on the whole map; best regions {best}"
+        mine = [s for s in ores if s["ore"] == g and who[home[s["hex"]]] == f]
+        big = [s["name"] for s in mine if s["size"] == "major"]
+        return (f"{len(big)} major and {len(mine) - len(big)} minor {g} sites{' (' + ', '.join(big) + ')' if big else ''}, "
+                f"{share[(f, g)]:.0%} of the weighted total, number {rank} of 4{also}")
+
+    meta = {"format": "rome-resources/1", "hexMiles": MILES, "grid": f"grid-{MILES}mi.json", "projection": project.PROJ,
+            "sources": ["STATSGO2, 2016-10-13 (USDA NRCS)", "PRISM normals 1991 to 2020 (PRISM Climate Group, Oregon State University)",
+                        "CHELSA V2.1, 1981 to 2010 (WSL)", "Annual NLCD Collection 1.1, 2021 (USGS)", "AVA Digitizing Project (UC Davis Library)",
+                        "MRDS (USGS)", "NHDPlus V2.1 (U.S. EPA and USGS)"],
+            "rules": {k: cfg[k] for k in GOODS} | {"flood": cfg["extract"]["flood"], "claims": {k: v for k, v in cfg["claims"].items() if k != "list"},
+                                                  "minorOres": cfg["ores"]["minor"]},
+            "byHand": [o["id"] for o in by_hand(root)],
+            "factions": {f: {g: round(share[(f, g)], 3) for g in (*GOODS, *ORES)} for f in FACTIONS},
+            "counts": {"hexes": len(hexes), "ores": len(ores), "major": sum(o["size"] == "major" for o in ores)}}
+    return {d / f"resources-{MILES}mi.json": network.dumps(meta, hexes=hexes, ores=ores, regions=out, claims=judge(cfg["claims"], share, note))}
+
+
+def validate(root: Path) -> list[str]:
+    """The committed file must be what the inputs and resources.yaml give."""
+    if not (root / "data" / "hex" / f"resource-inputs-{MILES}mi.json").exists():
+        return []
+    return [f"{p.name}: stale, run `python3 -m pipeline resources`" for p, t in build(root).items()
+            if not p.exists() or p.read_text(encoding="utf-8") != t]
+
+
+def run(root: Path, check: bool) -> int:
+    if not check:
+        for p, t in build(root).items():
+            p.write_text(t, encoding="utf-8", newline="\n")
+            print(f"wrote {p} ({len(t):,} bytes)")
+    errs = validate(root)
+    print(*errs, sep="\n", end="\n" if errs else "")
+    return 1 if errs else 0

@@ -97,3 +97,94 @@ def test_floodplain_is_low_gentle_ground_near_the_river():
     f = resources.floodplain(elev, np.ones(elev.shape, bool), g, [river], cfg)
     assert f[20, 20] and f[20, 33] and not f[20, 38] and not f[20, 45]  # by the river, 6.5 km off, 9 km off, terrace
     assert not resources.floodplain(elev, np.ones(elev.shape, bool), g, [{**river, "flow": [[0, 500]]}], cfg).any()
+
+
+def test_curve_yield_and_scale_rules():
+    cfg = resources.config()
+    n = 4  # best wheat land, the same soil in a desert, the same desert on a floodplain, steep forest
+    z = np.zeros(n)
+    col = {c: z.copy() for c in resources.COLUMNS[1:]}
+    col["k1"], col["f1"] = np.array([1, 1, 1, 0.0]), np.array([0, 0, 1.0, 0])
+    col["rain"], col["gdd5"] = np.array([800, 100, 100, 2500.0]), np.full(n, 2500.0)
+    col["graze"], col["forest"] = np.array([1, 1, 1, 0.0]), np.array([0, 0, 0, 1.0])
+    raw = resources.raw_yields(col, np.ones(n), cfg)
+    y = resources.scale(raw)
+    assert y["grain"].tolist() == [100, 0, round(100 * cfg["grain"]["flood_water"]), 0]
+    assert y["timber"].tolist() == [0, 0, 0, 100]
+    assert y["cattle"][1] < y["cattle"][2] and y["cattle"][3] == 0  # wet meadow beats dry scrub
+    dry = resources.raw_yields(col, np.zeros(n), cfg)["cattle"]
+    assert np.allclose(dry[:3], raw["cattle"][:3] * cfg["cattle"]["water"][0][1])  # far from water
+
+
+def _site(i, ore, x_km, size="", status="Past Producer", name=None):
+    lon, lat = project.inverse(x_km * 1000.0, 0.0)
+    return [str(i), name or f"Mine {i}", float(lat), float(lon), "NV", "Nye", ore, size, status, ""]
+
+
+def test_minor_ore_rule_keeps_distance_and_skips_what_nobody_could_work():
+    cfg = {"major": [{"id": "big", "name": "Big", "ore": "gold", "mrds": 1}], "hand_minor": [], "names": {4: "Tidy"},
+           "not_workable": {"too fine": "pit"},
+           "minor": {"apart_km": 60, "district_km": 20, "size_worth": {"L": 3, "M": 1, "other": 0.2}, "most": {"gold": 2, "tin": 5}}}
+    sites = [_site(1, "gold", 0, "L"), _site(2, "gold", 30, "L"), _site(3, "gold", 100, "S"), _site(4, "gold", 200, "M"),
+             _site(5, "gold", 300, "L", name="Deep Pit"), _site(6, "gold", 400, "M"), _site(7, "gold", 410, "M"), _site(8, "tin", 500, status="Occurrence")]
+    got = resources.pick_ores(sites, cfg, lambda xy: "0,0")
+    assert [(o["name"], o["size"]) for o in got] == [("Big", "major"), ("Mine 6", "minor"), ("Tidy", "minor")]
+    assert got[2]["source"] == "USGS MRDS 4 (Mine 4)"
+    with pytest.raises(SystemExit):  # a site off the map is an error, not a silent drop
+        resources.pick_ores(sites, cfg, lambda xy: None)
+
+
+def test_verdicts():
+    c = {"strong": {"holds": 0.3, "partly": 0.2}, "weak": {"holds": 0.15, "partly": 0.25},
+         "list": [{"faction": f, "good": "grain", "claim": k} for k in ("strong", "weak") for f in ("a", "b", "c")]}
+    share = {("a", "grain"): 0.35, ("b", "grain"): 0.2, ("c", "grain"): 0.1}
+    assert [v["verdict"] for v in resources.judge(c, share, lambda f, g: "")] == ["holds", "partly", "fails", "fails", "partly", "holds"]
+
+
+# ---- the committed file
+
+needs = pytest.mark.skipif(not (HEX / "resources-10mi.json").exists(), reason="no resources file")
+
+
+@pytest.fixture(scope="module")
+def out():
+    f = json.loads((HEX / "resources-10mi.json").read_text())
+    return f, {h["id"]: h["yields"] for h in f["hexes"]}
+
+
+def _at(by, lat, lon):
+    from pipeline import hexgrid
+
+    x, y = project.forward(lon, lat)
+    return by.get("{},{}".format(*hexgrid.from_plane(x, -y, 10 * project.METRES_PER_MILE)), {})
+
+
+@needs
+def test_committed_file_is_current():
+    assert resources.validate(ROOT) == []
+    for g in resources.GOODS:
+        assert max(h["yields"].get(g, 0) for h in json.loads((HEX / "resources-10mi.json").read_text())["hexes"]) == 100
+
+
+@needs
+def test_known_places(out):
+    _, by = out
+    grain = lambda la, lo: _at(by, la, lo).get("grain", 0)  # noqa: E731
+    assert grain(44.94, -123.04) > 80 and grain(39.21, -122.01) > 70 and grain(46.73, -117.18) > 55  # Salem, Colusa, Pullman
+    assert grain(34.9, -117.02) == 0 and grain(32.79, -115.56) == 0  # Barstow; the Imperial Valley has soil but no rain
+    assert _at(by, 33.61, -114.6)["grain"] > 20  # Blythe, on the Colorado's floodplain
+    assert _at(by, 47.8, -123.9)["timber"] > 80 and _at(by, 36.74, -119.79).get("timber", 0) == 0  # Hoh valley, Fresno
+    assert _at(by, 38.4, -122.36)["wine"] > 60 and _at(by, 46.6, -120.5).get("wine", 0) < 10  # Napa; Yakima needs irrigation
+    assert _at(by, 48.5, -123.5)["timber"] > 50  # Vancouver Island, by hand
+
+
+@needs
+def test_ores_and_totals(out):
+    f, by = out
+    assert 40 <= len(f["ores"]) <= 90
+    big = {(o["id"], o["ore"]) for o in f["ores"] if o["size"] == "major"}
+    assert {("temescal", "tin"), ("eagle-mountain", "iron"), ("comstock", "silver"), ("ely", "copper"), ("yerington", "copper"), ("grass-valley", "gold")} <= big
+    assert all(o["source"].startswith("USGS MRDS ") for o in f["ores"])
+    for g in resources.GOODS:
+        assert sum(r["yields"].get(g, 0) for r in f["regions"]) == sum(y.get(g, 0) for y in by.values())
+        assert sum(v[g] for v in f["meta"]["factions"].values()) == pytest.approx(1, abs=0.002)
