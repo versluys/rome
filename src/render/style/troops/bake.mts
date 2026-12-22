@@ -69,6 +69,9 @@ function bake(id: FigureId): LodMesh[] {
     keep.forEach((v, k) => { const w = [...W[v]!].sort((a, b) => b[1] - a[1]); let left = 255; w.forEach(([b, x], j) => { const q = j === w.length - 1 ? left : Math.round(x * 255); left -= q; bone[k * 4 + j] = b; wgt[k * 4 + j] = q; }); });
     if (keep.length > 65535) throw new Error(`${id}: too many vertices`);
     out.push({ pos: Float32Array.from(keep.flatMap(v => [pos[v * 3]!, pos[v * 3 + 1]!, pos[v * 3 + 2]!])), nrm: Float32Array.from(keep.flatMap(v => [nrm[v * 3]!, nrm[v * 3 + 1]!, nrm[v * 3 + 2]!])), col: Float32Array.from(keep.flatMap(v => [col[v * 4]!, col[v * 4 + 1]!, col[v * 4 + 2]!, col[v * 4 + 3]!])), bone, wgt, idx: ii });
+    // simplifying can shave a hoof or a sole off the far level: let the feet down to the ground again
+    const P3 = out[out.length - 1]!.pos; let low = 9; for (let i = 1; i < P3.length; i += 3) low = Math.min(low, P3[i]!);
+    if (low > 0.01) for (let i = 1; i < P3.length; i += 3) P3[i]! -= low * Math.max(0, 1 - (P3[i]! - low) / 0.25);
     void err;
   });
   console.log(`${id}: model ${idx.length / 3} triangles, levels ${out.map(o => o.idx.length / 3).join(' / ')}, vertices ${out.map(o => o.pos.length / 3).join(' / ')}`);

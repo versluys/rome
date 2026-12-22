@@ -74,13 +74,24 @@ export class Armies {
     this.view = troopsReady() ? new CrowdView(kit.scene, phone ? PHONE_LOD : DESKTOP_LOD) : null;
     this.shadows = this.view ? new Shadows(kit.scene, 2500) : null;
     this.mire = this.view ? new Mire(kit.scene) : null; this.pools = this.view ? new Pools(kit.scene, 1500) : null; this.bits = this.view ? new Bits(kit.scene, phone ? 260 : 600) : null;
-    this.flyM = [this.missile(0.85, 0.035, 2500, [0.25, 0.18, 0.1]), this.missile(1.6, 0.045, 600, [0.42, 0.3, 0.17])];
-    this.stuckM = [this.missile(0.80, 0.020, 1800, [0.25, 0.18, 0.1], 3), this.missile(1.6, 0.030, 400, [0.42, 0.3, 0.17])];
+    this.flyM = [this.missile(0.85, 0.035, 2500, [0.25, 0.18, 0.1]), this.javelin(600, 1.35)];
+    this.stuckM = [this.missile(0.80, 0.020, 1800, [0.25, 0.18, 0.1], 3), this.javelin(400, 1)];
   }
 
   private missile(len: number, th: number, cap: number, col: Rgb, vane = 4): MissileMesh {
     const { box } = this.kit;
     const m = this.kit.merge([box(th, th, len, 0, 0, 0, col), box(th * vane, th * 0.6, len * 0.15, 0, 0, -len * 0.42, [0.85, 0.85, 0.8])]);
+    m.material = this.kit.vmat;
+    const buf = new Float32Array(cap * 16);
+    m.thinInstanceSetBuffer('matrix', buf, 16, false); m.thinInstanceCount = 0; m.isVisible = false;
+    return { mesh: m, buf, cap };
+  }
+
+  /** A javelin: a long wooden shaft, a leather grip and an iron leaf head. No feathers. `fat` thickens it so it reads in flight. */
+  private javelin(cap: number, fat: number): MissileMesh {
+    const { cyl } = this.kit, q = Math.PI / 2, iron: Rgb = [0.62, 0.64, 0.68], wood: Rgb = [0.52, 0.38, 0.22];
+    const m = this.kit.merge([cyl(1.30, 0.024 * fat, 0.017 * fat, 0, 0, -0.15, wood, q, 0, 6), cyl(0.15, 0.034 * fat, 0.034 * fat, 0, 0, -0.10, [0.26, 0.16, 0.09], q, 0, 6),
+      cyl(0.08, 0.030 * fat, 0.030 * fat, 0, 0, 0.52, iron, q, 0, 6), cyl(0.07, 0.072 * fat, 0.022 * fat, 0, 0, 0.59, iron, q, 0, 4), cyl(0.21, 0, 0.072 * fat, 0, 0, 0.73, iron, q, 0, 4)]);
     m.material = this.kit.vmat;
     const buf = new Float32Array(cap * 16);
     m.thinInstanceSetBuffer('matrix', buf, 16, false); m.thinInstanceCount = 0; m.isVisible = false;

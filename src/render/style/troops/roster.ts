@@ -1,6 +1,6 @@
 // Every figure the two armies field, by figure key (North Star troops, #201). Owned by the Art agent.
 // River Republic (blue, red trim): drilled, matching kit. Highland Clans (gold, fir green trim): each
-// man in his own clothes, plaid and bare arms. The Legionary and the Torcbearer follow Art's hero soldiers
+// man in his own clothes, plaid and bare arms. The Legionary and the Torcbearer are Art's hero soldiers
 // (../hero) in a fighting stance; the rest of the roster is designed here to stand beside them. figureFor() maps a unit type and side to a figure.
 import { Fig } from './fig';
 import { horse } from './horse';
@@ -21,10 +21,10 @@ export const TROOPS = {
   rr_horse: { side: 0, man: { stance: 'ride', helmet: 'pot', armour: 'mail', doublers: false, legs: 'bare', scarf: true, cloak: 'short', shield: 'round', weapon: 'spear' }, horse: { coat: 'bay', cloth: { z0: -0.40, z1: 0.17, drop: 1.05 } } },
   rr_legate: { side: 0, man: { stance: 'rideLance', helmet: 'plume', armour: 'scale', legs: 'bare', cloak: 'long', scabbard: true, weapon: 'lance' }, horse: { coat: 'grey', cloth: { z0: -0.55, z1: 0.17, drop: 1.35 } } },
 
-  hc_torc: { side: 1, man: { stance: 'sword', helmet: 'knob', hair: 'braids', beard: 'moustache', armour: 'mail', legs: 'trousers', torc: true, cloak: 'long', shield: 'oval', weapon: 'sword' } },
-  warband: { side: 1, man: { stance: 'spear', helmet: 'none', hair: 'wild', beard: 'full', armour: 'none', chest: 'tunic', hem: 0.72, legs: 'trousers', shield: 'round', weapon: 'spear' } },
+  hc_torc: { side: 1, man: { stance: 'sword', helmet: 'knob', hair: 'wild', beard: 'full', armour: 'mail', doublers: false, legs: 'trousers', torc: true, cloak: 'long', fur: true, warPaint: true, shield: 'oval', weapon: 'sword' } },
+  warband: { side: 1, man: { stance: 'spear', helmet: 'none', hair: 'wild', beard: 'full', warPaint: true, armour: 'none', chest: 'tunic', hem: 0.72, legs: 'trousers', shield: 'round', weapon: 'spear' } },
   hc_archer: { side: 1, man: { stance: 'bow', helmet: 'hood', beard: 'full', armour: 'none', hem: 0.70, legs: 'trousers', weapon: 'bow', quiver: true } },
-  hc_skirm: { side: 1, man: { stance: 'throw', helmet: 'none', hair: 'wild', beard: 'moustache', armour: 'none', chest: 'bare', hem: 0.72, legs: 'trousers', shield: 'small', weapon: 'javelins' } },
+  hc_skirm: { side: 1, man: { stance: 'throw', helmet: 'none', hair: 'wild', beard: 'moustache', warPaint: true, armour: 'none', chest: 'bare', hem: 0.72, legs: 'trousers', shield: 'small', weapon: 'javelins' } },
   hc_riders: { side: 1, man: { stance: 'ride', helmet: 'none', hair: 'wild', beard: 'moustache', armour: 'none', legs: 'trousers', cloak: 'short', shield: 'round', weapon: 'spear' }, horse: { coat: 'dun', pony: true, cloth: { z0: -0.30, z1: 0.15, drop: 0.75 }, breast: false } },
   hc_hearth: { side: 1, man: { stance: 'rideLance', helmet: 'knob', hair: 'braids', beard: 'full', armour: 'mail', legs: 'trousers', torc: true, cloak: 'long', scabbard: true, weapon: 'lance' }, horse: { coat: 'dark', cloth: { z0: -0.48, z1: 0.17, drop: 1.2 } } },
 } as const satisfies Record<string, Troop>;

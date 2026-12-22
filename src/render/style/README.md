@@ -91,4 +91,4 @@ The bake puts color, gloss and ambient shading into the vertices and makes three
 
 New geometry needs a body part (`m.at('armR')`) before it is built, and a new bake. `src/render/soldiers/mover.ts` decides which motion each man plays, from the sim's speeds and timers. `mire.ts`, `pools.ts` and `bits.ts` draw mud, blood on the ground, and what flies.
 
-The Legionary (`heavy`) and Torcbearer (`hc_torc`) stand in for Art's hero soldiers in a fighting stance. When the hero designs change, bring their shields and colors over in `paint.ts` and bake again.
+The Legionary (`heavy`) and Torcbearer (`hc_torc`) are Art's hero soldiers (`hero/republic.ts`, `hero/clans.ts`) at battle weight. Every man shares their body and `heroic()` build. The pelt and fur boots are a few hundred thick tufts instead of ten thousand hairs. When a hero changes, bring it over in `men.ts` and `paint.ts` and bake again.

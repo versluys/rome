@@ -8,7 +8,7 @@ import type { Geo, Xf } from '../hero/geom';
 /** Body parts of a man and a horse. `prop1` and `prop2` are things that can leave the hand (rig.ts). */
 export type Part =
   | 'torso' | 'chest' | 'pelvis' | 'neck' | 'head' | 'armR' | 'armL' | 'handR' | 'handL' | 'legR' | 'legL' | 'footR' | 'footL'
-  | 'skirt' | 'cloak' | 'prop1' | 'prop2'
+  | 'skirt' | 'cloak' | 'pelt' | 'prop1' | 'prop2'
   | 'hBody' | 'hNeck' | 'hHead' | 'hReins' | 'hTail' | 'hLeg0' | 'hLeg1' | 'hLeg2' | 'hLeg3';
 
 export class Fig extends Model {

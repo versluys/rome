@@ -786,6 +786,7 @@
     "212": {
       "changed": [
         "Soldiers and horses move their arms and legs: marching, charging, striking, throwing, shooting, falling.",
+        "Every man has the new heroes' build, and the Torcbearers wear wolf pelts and war paint. Javelins look like javelins.",
         "Fighting churns the grass to mud, and the fallen bleed. The battle rules are the same."
       ],
       "watch": [
@@ -821,7 +822,7 @@
         {
           "id": "gore",
           "type": "choice",
-          "ref": "changed.1",
+          "ref": "changed.2",
           "text": "How is the mud and blood?",
           "options": [
             "About right",

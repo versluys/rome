@@ -88,7 +88,8 @@ function slots(id: FigureId): Record<string, Slot> {
   return {
     skin: { tex: () => memo(rr ? 'skinr' : 'skinh', () => skinTex(S, hexc(rr ? '#b98260' : '#cf9a78'), 11).albedo), tile: 0.2, gloss: 0.10 },
     eye: { rgb: hexc('#16120f'), gloss: 0.5 },
-    hair: { rgb: hexc(rr ? '#33241a' : id === 'warband' ? '#94512a' : id === 'hc_skirm' ? '#6b4426' : '#a8672f'), gloss: 0.14 },
+    hair: { rgb: hexc(rr ? '#33241a' : id === 'warband' ? '#94512a' : id === 'hc_torc' ? '#a4451f' : id === 'hc_skirm' ? '#6b4426' : '#a8672f'), gloss: 0.14 },
+    fur: { rgb: hexc('#6f655a'), gloss: 0.03 },
     coat: { rgb: hexc(coat[0]), gloss: 0.20 }, points: { rgb: hexc(coat[1]), gloss: 0.12 }, mane: { rgb: hexc(id === 'rr_legate' ? '#e4e0d6' : coat[1]), gloss: 0.16 },
     tunic: rr ? cl('tr' + (dark ? 'd' : ''), dark ? '#2850b8' : '#3060dc', 43) : id === 'hc_archer' ? cl('tha', '#d99b2c', 44) : cl('th', '#f2b63a', 45),
     // the skirt of a tunic: its texture coordinate runs up from the hem, so the lowest hand's breadth is trim

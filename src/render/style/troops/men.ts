@@ -1,7 +1,7 @@
 // The men of both armies, composed from the hero soldiers' body and kit (North Star troops, #201).
 // Owned by the Art agent. man() builds one figure from a description: stance, helmet, armour, clothes,
 // shield and weapon. roster.ts holds the descriptions. All designs are original.
-import { Body, knots } from '../hero/body';
+import { Body, heroic, knots } from '../hero/body';
 import type { Pose } from '../hero/model';
 import { band, bowl, bowlPoint, DETAIL, foldField, rimEl, shoulderSurface, skirt, sleeve, torsoShell } from '../hero/kit';
 import type { Bowl } from '../hero/kit';
@@ -22,6 +22,7 @@ export interface ManOpts {
   readonly cloak?: 'long' | 'short'; readonly torc?: boolean; readonly sash?: boolean; readonly apron?: boolean;
   readonly shield?: 'tall' | 'oval' | 'round' | 'small';
   readonly weapon?: 'javelin' | 'spear' | 'sword' | 'javelins' | 'bow' | 'lance';
+  /** A wolf pelt over the shoulders and fur round the shins. */ readonly fur?: boolean; /** Fir green war paint across the eyes. */ readonly warPaint?: boolean;
   /** A rolled scarf at the neck. */ readonly scarf?: boolean;
   readonly quiver?: boolean; readonly scabbard?: boolean;
 }
@@ -40,7 +41,7 @@ const ax = (x: number, y: number, z: number) => norm([x, y, z]);
 
 /** Shield arm across the body, the fist behind the boss. */
 const SHIELD_L = { elbowL: [-0.285, 1.17, 0.06] as V3, handL: { wrist: [-0.205, 1.14, 0.29] as V3, axis: ax(1, 0, 0.12), r: 0.016 } };
-export const POSES: Record<Stance, Pose> = {
+const BASE: Record<Stance, Pose> = {
   line: { ...LEGS, ...HEADS, ...SHO, ...SHIELD_L, elbowR: [0.275, 1.16, -0.02], handR: { wrist: [0.305, 1.09, 0.22], axis: ax(0.02, 1, 0.12), r: 0.0145 } },
   spear: { ...LEGS, ...HEADS, ...SHO, ...SHIELD_L, elbowR: [0.275, 1.16, -0.02], handR: { wrist: [0.31, 1.13, 0.22], axis: ax(0.02, 1, 0.16), r: 0.0145 } },
   sword: { ...LEGS, ...HEADS, ...SHO, ...SHIELD_L, elbowR: [0.30, 1.18, -0.08], handR: { wrist: [0.335, 1.33, 0.12], axis: ax(0.05, 0.93, 0.32), r: 0.016 } },
@@ -50,6 +51,9 @@ export const POSES: Record<Stance, Pose> = {
   ride: { ...SEAT, ...HEADS, ...SHO, elbowL: [-0.30, 1.17, 0.03], handL: { wrist: [-0.17, 1.10, 0.25], axis: ax(0.7, 0.5, 0.2), r: 0.014 }, elbowR: [0.29, 1.16, 0.0], handR: { wrist: [0.33, 1.14, 0.24], axis: ax(0.02, 0.8, 0.6), r: 0.0145 } },
   rideLance: { ...SEAT, ...HEADS, ...SHO, elbowL: [-0.30, 1.17, 0.03], handL: { wrist: [-0.17, 1.10, 0.25], axis: ax(0.7, 0.5, 0.2), r: 0.014 }, elbowR: [0.30, 1.17, -0.10], handR: { wrist: [0.32, 1.13, 0.14], axis: ax(-0.02, 0.36, 0.93), r: 0.0145 } },
 };
+
+/** Every man has the hero's build: broad shoulders, the arms carried out to match. */
+export const POSES = Object.fromEntries(Object.entries(BASE).map(([k, p]) => [k, heroic(p)])) as Record<Stance, Pose>;
 
 const POT: Bowl = { rx: 0.096, ry: 0.146, rzF: 0.108, rzB: 0.122, cy: -0.005, cz: -0.004, rimY: a => { const s = Math.sin(a); return s > 0 ? mix(0.022, 0.04, s) : mix(0.022, -0.042, Math.pow(-s, 0.8)); } };
 const KNOB: Bowl = { rx: 0.098, ry: 0.165, rzF: 0.11, rzB: 0.122, cy: -0.012, cz: -0.004, rimY: a => { const s = Math.sin(a); return s > 0 ? mix(0.016, 0.036, s) : mix(0.016, -0.02, -s); }, point: (_a, el) => 1 - 0.2 * Math.pow(Math.max(0, Math.sin(el)), 3) };
@@ -61,11 +65,13 @@ export function man(m: Fig, o: ManOpts): void {
   const g = (slot: string) => m.p(slot);
 
   // ---------------- skin
-  m.at('head'); b.head(m, { stubble: o.beard ? 0.1 : 0.45, brow: 0.3 });
+  m.at('head'); b.head(m, { stubble: o.beard ? 0.1 : 0.45, brow: 0.3, ...(o.warPaint ? { paint: (x: number, y: number): V3 | null => {
+    const streak = [0.026, 0.040, 0.053].some(c => Math.abs(Math.abs(x) - c) < 0.0045) && y < 0 && y > -0.05; // a band across the eyes, streaks running from it
+    return (y > -0.014 && y < 0.024) || streak ? [0.17, 0.40, 0.28] : null;
+  } } : {}) });
   m.at('neck'); b.neck(m);
-  b.arm(m.at('armR'), 1, 0); b.arm(m.at('armL'), -1, 0);
-  b.hand(m.at('handR'), 1); b.hand(m.at('handL'), -1);
-  if (o.chest === 'bare') for (const s of [1, -1]) blob(m.at(s > 0 ? 'armR' : 'armL').p('skin'), 0.066, 0.066, 0.066, translate(s * 0.178, 1.405, -0.014), n(18), n(12)); // shoulders
+  b.arm(m.at('armR'), 1, 0); b.arm(m.at('armL'), -1, 0); // arm and hand are one surface
+  if (o.chest === 'bare') for (const s of [1, -1]) blob(m.at(s > 0 ? 'armR' : 'armL').p('skin'), 0.084, 0.080, 0.078, translate(s * 0.196, 1.398, -0.014), n(22), n(14)); // shoulders
   m.at('torso');
   if (o.chest === 'bare') torsoShell(g('skin'), b, 0.94, 1.505, (a, y) => {
     const f = Math.max(0, Math.sin(a)), x = Math.cos(a) * 0.16; // chest and stomach muscles, shoulder blades
@@ -158,6 +164,7 @@ export function man(m: Fig, o: ManOpts): void {
 
   head(m, o, H, b, n);
   m.at('chest');
+  if (o.fur) furs(m, b, P, n);
   if (o.scarf) { tube(g('trim'), t => { const a = t * TAU; return [Math.cos(a) * 0.080, 1.475 + 0.006 * Math.sin(3 * a), -0.010 + Math.sin(a) * 0.076]; }, t => 0.020 + 0.003 * Math.sin(t * 44), n(9), n(40), [0, 1, 0]); blob(g('trim'), 0.024, 0.030, 0.017, translate(0.004, 1.445, 0.082), n(10), n(7)); }
   if (o.torc) for (const s of [0, 1]) { torus(g('gold'), 0.075, 0.0105, translate(0, 1.515 - s * 0.001, -0.004), Math.PI / 2 + 0.3, Math.PI / 2 + TAU - 0.3, n(30), n(7)); blob(g('gold'), 0.018, 0.018, 0.018, translate((s ? 1 : -1) * 0.024, 1.512, 0.070), n(9), n(7)); }
   if (o.cloak) cloak(m, b, o.cloak === 'long' ? (seated ? 0.92 : 0.42) : 1.0, seated, n);
@@ -195,13 +202,13 @@ function head(m: Fig, o: ManOpts, H: Xf, b: Body, n: N): void {
 
   m.at('head');
   if (hel === 'crest' || hel === 'pot' || hel === 'plume' || hel === 'knob') {
-    const B = hel === 'knob' ? KNOB : POT, metal = g(hel === 'plume' ? 'silver' : 'bronze'), rim = (a: number, off = 0, del = 0) => apply(H, bowlPoint(B, a, rimEl(B, a) + del, off));
+    const B = hel === 'knob' ? KNOB : POT, metal = g(hel === 'plume' ? 'silver' : hel === 'knob' ? 'iron' : 'bronze'), rim = (a: number, off = 0, del = 0) => apply(H, bowlPoint(B, a, rimEl(B, a) + del, off));
     bowl(metal, B, H, n(64), n(24));
     tube(metal, t => rim(t * TAU, 0.002), () => 0.0065, n(6), n(56));
     tube(metal, t => rim(t * TAU, 0.002, 0.2), () => 0.0042, n(5), n(56));
     surface(metal, n(36), n(8), (u, v) => { const a = mix(Math.PI + 0.3, TAU - 0.3, u), w = Math.pow(Math.sin(u * Math.PI), 0.6), p = bowlPoint(B, a, rimEl(B, a) + 0.03, 0.001); return apply(H, add(add(p, mul(norm([Math.cos(a), 0, Math.sin(a)]), 0.055 * Math.pow(v, 1.2) * w)), [0, -0.03 * v * w, 0])); }, { size: [0.3, 0.06], inside: apply(H, [0, -0.3, 0]) });
     const aF = knots([0, 0.25, 0.45, 0.7, 0.9, 1], [0.98, 0.8, 0.86, 1.06, 1.0, 0.82]);
-    for (const sx of [1, -1]) surface(metal, n(14), n(18), (s, t) => { const a = mix(0.12, aF(t), s), y = mix(B.rimY(a) - 0.004, -0.1, t), p = Body.headRaw(a, y), q = add(p, mul(norm([p[0], 0, p[2]]), 0.011 + 0.006 * Math.sin(Math.PI * s) * Math.sin(Math.PI * t))); if (sx < 0) q[0] = -q[0]; return apply(H, q); }, { size: [0.06, 0.12], inside: apply(H, [0, -0.02, 0]) });
+    if (hel !== 'knob') for (const sx of [1, -1]) surface(metal, n(14), n(18), (s, t) => { const a = mix(0.12, aF(t), s), y = mix(B.rimY(a) - 0.004, -0.1, t), p = Body.headRaw(a, y), q = add(p, mul(norm([p[0], 0, p[2]]), 0.011 + 0.006 * Math.sin(Math.PI * s) * Math.sin(Math.PI * t))); if (sx < 0) q[0] = -q[0]; return apply(H, q); }, { size: [0.06, 0.12], inside: apply(H, [0, -0.02, 0]) });
     if (hel === 'knob') { lathe(metal, v => { const r = knots([0, 0.25, 0.45, 0.62, 0.85, 1], [0.034, 0.016, 0.012, 0.021, 0.017, 0.0])(v); return [r, v * 0.06]; }, n(14), n(12), chain(translate(0, KNOB.cy + KNOB.ry - 0.006, KNOB.cz), H)); for (let k = 0; k < 14; k++) { const p = rim((k / 14) * TAU, 0.002, 0.11); blob(metal, 0.010, 0.010, 0.010, translate(...p), n(6), n(4)); } }
     if (hel === 'crest' || hel === 'plume') {
       // a solid horsehair crest over the crown, front to back, streaked and ragged at the top
@@ -217,6 +224,37 @@ function head(m: Fig, o: ManOpts, H: Xf, b: Body, n: N): void {
     tube(g('linen'), t => apply(H, lerp3([0, 0.11, -0.06], [0, 0.10, -0.19], t)), t => 0.05 * (1 - t) + 0.006, n(12), n(6));
   }
   void b;
+}
+
+/**
+ * Fur a battle figure can afford: a rough hide with a few hundred thick tufts, where the hero has ten
+ * thousand hairs. f(u, v) is the hide, and v = 1 is the end the hair lies toward.
+ */
+function hide(m: Fig, f: (u: number, v: number) => V3, inside: V3, tufts: number, L: number, lift: number, seed: number, n: N, nu: number, nv: number): void {
+  const g = m.p('fur'), r = (i: number, k: number) => { const x = Math.sin(seed + i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
+  surface(g, n(nu), n(nv), f, { size: [1, 0.3], inside, col: (u, v) => 0.5 + 0.35 * Math.abs(Math.sin(u * 90 + v * 7) * Math.sin(v * 21 + u * 31)) });
+  for (let i = 0; i < tufts; i++) {
+    const u = r(i, 1), v = Math.pow(r(i, 2), 0.6) * 0.98, p = f(u, v), dn = norm(sub(f(u, Math.min(1, v + 0.04)), f(u, Math.max(0, v - 0.04)))), sd = norm(sub(f(Math.min(1, u + 0.01), v), f(Math.max(0, u - 0.01), v)));
+    let out = norm(cross(sd, dn)); if (dot(out, sub(p, inside)) < 0) out = mul(out, -1);
+    const len = L * (0.7 + 0.7 * r(i, 3)), tone = 0.55 + 0.75 * r(i, 4), end = add(add(p, mul(dn, len)), add(mul(out, lift * (0.4 + r(i, 5))), mul(sd, (r(i, 6) - 0.5) * len * 0.8)));
+    tube(g, t => add(lerp3(p, end, t), mul(out, lift * 0.5 * Math.sin(Math.PI * t))), t => 0.013 * (1 - 0.9 * t), 4, 3, sd, { col: (_u, t) => tone * mix(0.6, 1.15, t) });
+  }
+}
+/** The Torcbearer's wolf pelt, open at the chest, and his fur boots. */
+function furs(m: Fig, b: Body, P: Pose, n: N): void {
+  const c: V3 = [0, 1.3, -0.012], skip = (i: number) => i < 6 || i === 10, open = 0.5, NU = 48, NV = 12;
+  const at = (u: number, v: number): V3 => {
+    const a = mix(Math.PI / 2 + open, Math.PI / 2 + TAU - open, u), back = Math.max(0, -Math.sin(a)), end = smooth(0.1, 0, Math.min(u, 1 - u)), low = 0.12 - 0.62 * back - 0.5 * end + 0.07 * Math.sin(a * 7), el = mix(1.12, low, v), ce = Math.cos(el), d: V3 = [Math.cos(a) * ce, Math.sin(el), Math.sin(a) * ce];
+    return add(c, mul(d, b.hit(c, d, 0.066, 0.45, p => b.sdf(p, skip))));
+  };
+  const tab: V3[] = []; for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) tab.push(at(i / NU, j / NV));
+  const f = (u: number, v: number): V3 => { const x = clamp(u) * NU, y = clamp(v) * NV, i = Math.min(NU - 1, Math.floor(x)), j = Math.min(NV - 1, Math.floor(y)), T = (p: number, q: number) => tab[q * (NU + 1) + p]!; return lerp3(lerp3(T(i, j), T(i + 1, j), x - i), lerp3(T(i, j + 1), T(i + 1, j + 1), x - i), y - j); };
+  hide(m.at('pelt'), f, c, 330, 0.085, 0.034, 57, n, 64, 14);
+  for (const s of [1, -1] as const) {
+    const kn = s > 0 ? P.kneeR : P.kneeL, an = s > 0 ? P.ankleR : P.ankleL, T = norm(sub(kn, an)), N0 = norm(sub([0, 0, 1], mul(T, T[2]))), B0 = cross(T, N0);
+    hide(m.at(s > 0 ? 'legR' : 'legL'), (u, v) => { const a = u * TAU, d = add(mul(B0, Math.cos(a)), mul(N0, Math.sin(a))), t = mix(0.24 + 0.03 * Math.sin(a * 5), 0.97, v), r = mix(0.05, 0.03, smooth(0.1, 1, t)) + 0.019 * bump(t - 0.27, 0.17) * Math.max(0, -d[2]); return add(lerp3(kn, an, t), mul(d, r + 0.030)); }, lerp3(kn, an, 0.6), 80, 0.055, 0.016, 90 + s, n, 26, 10);
+  }
+  m.at('chest');
 }
 
 /** Cloth hung from the shoulders down the back, folded, with a trim along the hem. */
