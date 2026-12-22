@@ -110,6 +110,8 @@ it.skipIf(!existsSync(REGIONS))('regions follow rome-regions/1 and cover every p
     expect(c.name.length).toBeGreaterThan(0);
   }
   for (const c of f.candidates) expect(ids.has(c.id)).toBe(false);
+  const seats = f.regions.filter(r => r.seat).map(r => r.faction).sort();
+  if (seats.length) expect(seats).toEqual([...FACTIONS].sort());
 });
 
 it.skipIf(!existsSync(ROADS))('roads follow rome-roads/1, join capitals and stay on passable hexes', () => {
@@ -120,6 +122,7 @@ it.skipIf(!existsSync(ROADS))('roads follow rome-roads/1, join capitals and stay
   for (const r of f.roads) {
     expect([r.hexes[0], r.hexes[r.hexes.length - 1]]).toEqual([hexOf.get(r.from), hexOf.get(r.to)]);
     expect(['dirt', 'paved']).toContain(r.surface);
+    for (const y of r.ferries ?? []) { expect(r.hexes).toContain(y.hex); expect(y.km).toBeGreaterThan(0); }
     r.hexes.forEach((h, i) => {
       expect(shut.has(h)).toBe(false);
       if (!i) return;
