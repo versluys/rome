@@ -10,16 +10,18 @@
 //   input.ts       mouse, touch and keys mapped to camera moves, hover and tap
 //   png16.ts       reads the 16-bit heightmap PNG from its bytes (a canvas would cut it to 8 bits)
 //   heightfield.ts heights in world units, with the vertical exaggeration
+//   ribbon.ts      strips laid on the relief (roads, region borders)
 //   features.ts    approximate reference names for ranges and passes (not game data)
 //   triangulate.ts ear clipping for the lake shorelines
-//   layers/        one module per drawn layer (base, relief, lakes, borders, hexes, labels); later spirals add more
+//   layers/        one module per drawn layer (base, relief, lakes, borders, hexes, regions, roads, labels); later spirals add more
 //   ui.ts          size toggle, counts panel, hex info card
 import { Engine } from '@babylonjs/core/Engines/engine';
 import { Scene } from '@babylonjs/core/scene';
 import { Color4 } from '@babylonjs/core/Maths/math.color';
 import { MapCamera, tiltFromUrl, type Rect } from './camera';
-import { loadBoundaries, loadGrid, loadHeightfield, loadLakes, loadTerrain, MAP_HEX_SIZES, type HexSize } from './data';
+import { loadBoundaries, loadGrid, loadHeightfield, loadLakes, loadNetwork, loadTerrain, MAP_HEX_SIZES, NETWORK_SIZE, type HexSize } from './data';
 import { HEIGHT_EXAGGERATION } from './heightfield';
+import { hexAt } from './hexmath';
 import { MapInput } from './input';
 import { albers, parseProj } from './projection';
 import { BaseLayer } from './layers/base';
@@ -27,20 +29,17 @@ import { BorderLayer } from './layers/borders';
 import { HexLayer } from './layers/hexes';
 import { LabelLayer } from './layers/labels';
 import { LakeLayer, prepareLakes, type LakeShape } from './layers/lakes';
+import { RegionLayer } from './layers/regions';
 import { ReliefLayer } from './layers/relief';
+import { RoadLayer } from './layers/roads';
 import type { MapContext } from './layers/layer';
 import { MapUi } from './ui';
 import { HEX_MILES, type HexRecord, type HexTerrain } from '../../shared/hexmap';
 
 /** Geography painted on the ground: a lon/lat box around the play area with room for the sea hexes. */
 const GROUND_BOX = { west: -129.5, east: -108.5, south: 30.8, north: 50.6 };
-/**
- * Opening size. Eric is trying 10-mile hexes (Dec 21), so the map opens on 10 while HEX_MILES (the
- * campaign's size in src/shared/hexmap.ts) stays at his Dec 20 pick of 15 until he decides.
- * `?hex=15` opens another size; the toggle keeps the rest for comparison.
- */
-const TRIAL_SIZE: HexSize = 10;
-const DEFAULT_SIZE: HexSize = MAP_HEX_SIZES.find(s => s === TRIAL_SIZE) ?? MAP_HEX_SIZES.find(s => s === HEX_MILES) ?? 15;
+/** Opening size: the campaign's. `?hex=15` opens another; the toggle keeps the rest for comparison. */
+const DEFAULT_SIZE: HexSize = MAP_HEX_SIZES.find(s => s === HEX_MILES) ?? 10;
 
 export async function startMapView(): Promise<void> {
   const touch = matchMedia('(pointer: coarse)').matches;
@@ -61,12 +60,13 @@ export async function startMapView(): Promise<void> {
   const startSize = MAP_HEX_SIZES.find(s => String(s) === params.get('hex')) ?? DEFAULT_SIZE;
   const exagParam = Number(params.get('exag'));
   const exaggeration = params.get('exag') && Number.isFinite(exagParam) ? Math.min(40, Math.max(0, exagParam)) : HEIGHT_EXAGGERATION;
-  const [first, bounds, hf, lakesFile] = await Promise.all([
-    loadGrid(startSize), loadBoundaries(), loadHeightfield(exaggeration), loadLakes(),
+  // A phone draws the ground at 1 km per pixel instead of 500 m.
+  const [first, bounds, hf, lakesFile, network, networkGrid] = await Promise.all([
+    loadGrid(startSize), loadBoundaries(), loadHeightfield(exaggeration, small ? 2 : 1), loadLakes(), loadNetwork(), loadGrid(NETWORK_SIZE),
   ]);
 
   // Lakes carve the ground to their water level, so this runs before anything reads heights.
-  const lakeShapes = prepareLakes(lakesFile, hf, small ? 2 : 1);
+  const lakeShapes = prepareLakes(lakesFile, hf, 1);
   const project = albers(parseProj(first.meta.projection));
   const toWorld = (lon: number, lat: number): [number, number] => { const [x, y] = project(lon, lat); return [x / 1000, y / 1000]; };
   const rect: Rect = { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity };
@@ -85,18 +85,47 @@ export async function startMapView(): Promise<void> {
   let dirty = true;
   const fadeHexes = () => {
     const span = Math.log(camera.maxDist / camera.minDist);
-    hexes?.setZoomFade(span > 0 ? Math.log(camera.dist / camera.minDist) / span : 1);
+    const out = span > 0 ? Math.log(camera.dist / camera.minDist) / span : 1;
+    hexes?.setZoomFade(out);
+    roads?.setZoom(out);
+    // Ground detail: a tile counts as seen when its center is in the window or within its own size of it.
+    const w = ui.canvas.clientWidth, h = ui.canvas.clientHeight, focal = h / (2 * Math.tan(camera.cam.fov / 2));
+    relief?.setView(camera.cam.position, focal, (x, z, r) => {
+      const s = camera.toScreen(x, 0, z), pad = (r * focal) / Math.max(1, camera.dist * 0.4);
+      return !s || (s.x > -pad && s.x < w + pad && s.y > -pad && s.y < h + pad);
+    });
   };
+  let relief: ReliefLayer | null = null;
+  let roads: RoadLayer | null = null;
   camera.onChange = () => { dirty = true; fadeHexes(); };
 
   // The flat base sits below the lowest ground (Death Valley), so it only shows past the relief's edge.
   new BaseLayer(ctx, bounds, hf.minY - 2);
-  const relief = new ReliefLayer(ctx, hf, bounds, lakeShapes);
+  relief = new ReliefLayer(ctx, hf, bounds, lakeShapes);
   const lakes = new LakeLayer(ctx, lakeShapes, exaggeration);
   new BorderLayer(ctx, bounds);
-  const labels = new LabelLayer(ctx, ui.root, camera);
+  const regions = new RegionLayer(ctx, networkGrid, network.regions);
+  roads = new RoadLayer(ctx, network.roads);
+  const labels = new LabelLayer(ctx, ui.root, camera, network.peaks.peaks, network.regions.regions, network.regions.candidates);
+  // Regions and roads are built on the campaign's hexes, so other sizes hide them.
+  let regionsOn = true, roadsOn = true;
+  const showNetwork = () => {
+    const on = size === NETWORK_SIZE;
+    regions.setVisible(on && regionsOn); labels.setCapitals(on && regionsOn); roads?.setVisible(on && roadsOn);
+    dirty = true;
+  };
+  ui.onRegions = on => { regionsOn = on; showNetwork(); };
+  ui.onRoads = on => { roadsOn = on; showNetwork(); };
+  const roadNames = new Map<string, string[]>(); // hex id -> the roads through it, by their capitals' names
+  const capName = new Map(network.regions.regions.map(r => [r.id, r.name]));
+  for (const r of network.roads.roads) for (const h of r.hexes) roadNames.set(h, [...(roadNames.get(h) ?? []), `${capName.get(r.from) ?? r.from} to ${capName.get(r.to) ?? r.to}`]);
+  const peakAt = new Map<string, string[]>();
+  for (const p of network.peaks.peaks) {
+    const [q, r] = hexAt(p.xy[0], p.xy[1], networkGrid.meta.radiusM), id = `${q},${r}`;
+    peakAt.set(id, [...(peakAt.get(id) ?? []), `${p.name}, ${p.elevFt.toLocaleString('en-US')} ft`]);
+  }
   ui.onLabels = on => { labels.setVisible(on); };
-  ui.onWalls = on => { relief.setWalls(on); dirty = true; };
+  ui.onWalls = on => { relief?.setWalls(on); dirty = true; };
 
   let hexes: HexLayer | null = null;
   let size: HexSize = startSize;
@@ -106,7 +135,8 @@ export async function startMapView(): Promise<void> {
   let terrainById = new Map<string, HexTerrain>();
   const refreshInfo = () => {
     const h = pinned ?? hovered, lake = pinned ? pinnedLake : hoveredLake;
-    ui.showHex(h, !!pinned, h && terrainById.get(h.id), lake?.rec);
+    const place = h && size === NETWORK_SIZE ? { region: regions.at(h.id), roads: roadNames.get(h.id), peaks: peakAt.get(h.id) } : undefined;
+    ui.showHex(h, !!pinned, h && terrainById.get(h.id), lake?.rec, place);
   };
 
   const showGrid = async (s: HexSize) => {
@@ -116,7 +146,8 @@ export async function startMapView(): Promise<void> {
     if (size !== s) return; // a newer pick arrived while this one loaded
     if (terrain.hexes.length !== grid.hexes.length) console.warn(`map: terrain-${s}mi.json has ${terrain.hexes.length} hexes, the grid ${grid.hexes.length}`);
     terrainById = new Map(terrain.hexes.map(t => [t.id, t]));
-    relief.setTerrain(grid, terrain);
+    relief?.setTerrain(grid, terrain);
+    showNetwork();
     const keepView = hexes !== null;
     hexes?.dispose();
     hexes = new HexLayer(ctx, grid);
@@ -191,5 +222,5 @@ export async function startMapView(): Promise<void> {
   });
 
   // For QA scripts: the camera and current state, read-only by convention.
-  (window as unknown as { __map: unknown }).__map = { camera, exaggeration, toWorld, get size() { return size; }, get pinned() { return pinned; }, get pinnedLake() { return pinnedLake?.rec.id; }, lakeTriangles: lakes.triangles, lakes, groundY: ctx.groundY, lakeLevels: () => lakeShapes.map(s => [s.rec.id, s.levelM]), ready: true };
+  (window as unknown as { __map: unknown }).__map = { camera, exaggeration, toWorld, get size() { return size; }, get pinned() { return pinned; }, get pinnedLake() { return pinnedLake?.rec.id; }, lakeTriangles: lakes.triangles, get detail() { return relief?.detail; }, lakes, groundY: ctx.groundY, lakeLevels: () => lakeShapes.map(s => [s.rec.id, s.levelM]), ready: true };
 }

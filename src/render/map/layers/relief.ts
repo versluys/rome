@@ -1,4 +1,5 @@
-// Relief layer (issue #162): one ground mesh displaced by the pipeline's 16-bit heightmap, colored
+// Relief layer (issue #162): the ground, displaced by the pipeline's 16-bit heightmap in tiles
+// that are full detail near the camera and thinned toward the horizon (issue #189), colored
 // by each hex's terrain class shares, with snow on the high ground and soft hillshading lit from
 // the north-west baked into its texture. The texture also carries the lakes, walls and passes, so
 // they lie on the hills instead of floating over them. No state lines or state names (Eric, Dec 21).
@@ -33,16 +34,31 @@ export const TERRAIN_LABELS: Record<TerrainClass, string> = {
   plains: 'Plains', hills: 'Hills', mountains: 'Mountains', forest: 'Forest', scrub: 'Scrub', marsh: 'Marsh', lake: 'Lake',
 };
 const SNOW = '#eeede6';
-/** Snow fades in between these heights (metres, 2 km cell means, so peaks run higher than shown). */
-const SNOW_FROM = 2500, SNOW_FULL = 3000;
+/**
+ * Height (metres) where snow starts. It drops toward the north and rises inland, as the real snow line
+ * does, so Mount Hood, Mount Baker and the Olympics are capped and Nevada's and Idaho's ranges are not
+ * all white. A drawing choice, not data. Snow is full SNOW_DEPTH metres higher.
+ */
+const snowLine = (lat: number, lon: number) => 3200 - 110 * (lat - 36.5) + 70 * Math.max(0, lon + 121);
+const SNOW_DEPTH = 350, SNOW_ALPHA = 0.92;
 /** Land outside the play area (five states and Vancouver Island south of 49 N): one neutral color, shaded but untinted, so the play area stands out. */
 const OTHER_LAND = '#8f8a7b';
 /** Light from the north-west, 40 degrees above the horizon. */
 const LIGHT_AZIMUTH_DEG = 315, LIGHT_ALTITUDE_DEG = 40;
 /** How far shading may darken (0 = flat) or brighten slopes; soft so colors still read on a phone. */
 const SHADE_MIN = 0.5, SHADE_MAX = 1.2;
-/** Blur radius (pixels of the 2 km heightmap) that softens the edges between hex colors. */
+/** Hex colors are worked out on squares of about this size (km), then blended up to the ground's own pixels. */
+const TINT_CELL_KM = 2;
+/** Blur radius, in those squares, that softens the edges between hex colors. */
 const TINT_BLUR_PX = 4;
+/** Cells along one side of a ground tile. */
+const TILE = 192;
+/** Far tiles keep one vertex in this many heightmap pixels. */
+const FAR_STEP = 4;
+/** A tile is drawn in full once one heightmap pixel covers about this many screen pixels at its distance. */
+const FULL_AT_PX = 1.2;
+/** Tiles hang a skirt this deep (km) below their edges, so no gap shows where a full tile meets a thinned one. */
+const SKIRT_KM = 2.5;
 
 /** Axial q, r from a hex id "q,r". */
 const qr = (t: { id: string }): [number, number] => { const [q, r] = t.id.split(',').map(Number); return [q!, r!]; };
@@ -97,11 +113,14 @@ function blurWeighted(rgbF: Float32Array, wgt: Float32Array, W: number, H: numbe
 }
 
 export class ReliefLayer implements MapLayer {
-  private mesh: Mesh | null = null;
+  /** The ground in square tiles: a thinned mesh each, and a full one built the first time it is needed. */
+  private readonly tiles: { i0: number; j0: number; i1: number; j1: number; x: number; z: number; far: Mesh; full: Mesh | null; near: boolean }[] = [];
+  private visible = true;
   private tex: DynamicTexture | null = null;
   private readonly mat: StandardMaterial;
   /** The shaded, tinted ground at heightmap resolution, kept so overlays can be repainted cheaply. */
   private base: HTMLCanvasElement | null = null;
+  private snow: HTMLCanvasElement | null = null;
   private grid: HexGridFile | null = null;
   private terrain: HexTerrainFile | null = null;
   private walls = true;
@@ -115,18 +134,30 @@ export class ReliefLayer implements MapLayer {
     this.buildMesh();
   }
 
-  /** Vertex grid: every heightmap pixel on desktop, every second one on a phone (328 x 511). */
   private buildMesh(): void {
-    const hf = this.hf, step = this.ctx.small ? 2 : 1;
-    const nx = Math.ceil(hf.width / step), nz = Math.ceil(hf.height / step);
+    const hf = this.hf;
+    for (let j0 = 0; j0 < hf.height - 1; j0 += TILE) for (let i0 = 0; i0 < hf.width - 1; i0 += TILE) {
+      const i1 = Math.min(hf.width - 1, i0 + TILE), j1 = Math.min(hf.height - 1, j0 + TILE);
+      this.tiles.push({
+        i0, j0, i1, j1, x: hf.west + ((i0 + i1) / 2) * hf.cellKm, z: hf.north - ((j0 + j1) / 2) * hf.cellKm,
+        far: this.patch(`mapFar${i0},${j0}`, i0, j0, i1, j1, FAR_STEP), full: null, near: false,
+      });
+    }
+  }
+
+  /** A ground mesh over heightmap pixels i0..i1, j0..j1 (inclusive), one vertex every `step` pixels and always one on the last, with a skirt around it. */
+  private patch(name: string, i0: number, j0: number, i1: number, j1: number, step: number): Mesh {
+    const hf = this.hf;
+    // One extra vertex all round: the edge again, lowered, which makes the skirt.
+    const nx = Math.ceil((i1 - i0) / step) + 3, nz = Math.ceil((j1 - j0) / step) + 3;
     const positions = new Float32Array(nx * nz * 3), uvs = new Float32Array(nx * nz * 2);
     let p = 0, t = 0;
     for (let jj = 0; jj < nz; jj++) {
-      const j = Math.min(hf.height - 1, jj * step);
+      const j = Math.min(j1, j0 + Math.max(0, jj - 1) * step), rim = jj === 0 || jj === nz - 1;
       for (let ii = 0; ii < nx; ii++) {
-        const i = Math.min(hf.width - 1, ii * step);
+        const i = Math.min(i1, i0 + Math.max(0, ii - 1) * step);
         positions[p++] = hf.west + (i + 0.5) * hf.cellKm;
-        positions[p++] = (hf.at(i, j) / 1000) * hf.exaggeration;
+        positions[p++] = (hf.at(i, j) / 1000) * hf.exaggeration - (rim || ii === 0 || ii === nx - 1 ? SKIRT_KM : 0);
         positions[p++] = hf.north - (j + 0.5) * hf.cellKm;
         uvs[t++] = (i + 0.5) / hf.width;
         uvs[t++] = 1 - (j + 0.5) / hf.height;
@@ -139,7 +170,7 @@ export class ReliefLayer implements MapLayer {
       indices[k++] = a; indices[k++] = b; indices[k++] = c;
       indices[k++] = b; indices[k++] = d; indices[k++] = c;
     }
-    const mesh = new Mesh('mapRelief', this.ctx.scene);
+    const mesh = new Mesh(name, this.ctx.scene);
     const vd = new VertexData();
     vd.positions = positions; vd.uvs = uvs; vd.indices = indices;
     vd.applyToMesh(mesh);
@@ -147,12 +178,35 @@ export class ReliefLayer implements MapLayer {
     mesh.isPickable = false;
     mesh.renderingGroupId = GROUP.ground;
     mesh.freezeWorldMatrix();
-    this.mesh = mesh;
+    return mesh;
+  }
+
+  /**
+   * Choose each tile's detail from its distance to the camera (world km) and the window's height in
+   * pixels: full close to the camera, thinned toward the horizon. Full tiles are built when first needed.
+   */
+  setView(eye: { x: number; y: number; z: number }, focalPx: number, seen: (x: number, z: number, r: number) => boolean): void {
+    const reach = (this.hf.cellKm * focalPx) / FULL_AT_PX, r = (TILE * this.hf.cellKm) / Math.SQRT2;
+    for (const t of this.tiles) {
+      const d = Math.hypot(t.x - eye.x, eye.y, t.z - eye.z) - r;
+      t.near = d < reach && (t.full !== null || seen(t.x, t.z, r));
+      if (t.near && !t.full) t.full = this.patch(`mapFull${t.i0},${t.j0}`, t.i0, t.j0, t.i1, t.j1, 1);
+    }
+    this.show();
+  }
+
+  /** Tiles drawn in full now, and built so far, for the QA scripts. */
+  get detail(): { full: number; built: number; tiles: number } {
+    return { full: this.tiles.filter(t => t.near).length, built: this.tiles.filter(t => t.full).length, tiles: this.tiles.length };
+  }
+
+  private show(): void {
+    for (const t of this.tiles) { t.far.setEnabled(this.visible && !t.near); t.full?.setEnabled(this.visible && t.near); }
   }
 
   /** Paint the texture for one hex size's terrain (the tint follows the hexes, so it changes with the size). */
   setTerrain(grid: HexGridFile, terrain: HexTerrainFile): void {
-    const hf = this.hf, W = hf.width, H = hf.height, N = W * H;
+    const hf = this.hf, W = hf.width, H = hf.height;
     const scene = this.ctx.scene;
 
     // Play-area mask (five states, plus the Vancouver Island box cut to land by the heightmap's sea
@@ -186,23 +240,23 @@ export class ReliefLayer implements MapLayer {
     mg.fill();
     const mask = mg.getImageData(0, 0, W, H).data;
 
-    // Hex tint per pixel, then blurred so hex edges do not show as color steps.
+    // Hex tint on coarse squares, then blurred so hex edges do not show as color steps.
     const byId = new Map<string, HexTerrain>();
     for (const h of terrain.hexes) byId.set(h.id, h);
     const hexColor = new Map<string, [number, number, number] | null>();
     const R = grid.meta.radiusM;
-    const tint = new Float32Array(N * 3), wgt = new Float32Array(N);
-    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
-      const o = j * W + i;
-      if (hf.sea[o]) continue;
-      const [q, r] = hexAt((hf.west + (i + 0.5) * hf.cellKm) * 1000, (hf.north - (j + 0.5) * hf.cellKm) * 1000, R);
+    const T = Math.max(1, Math.round(TINT_CELL_KM / hf.cellKm)), tw = Math.ceil(W / T), th = Math.ceil(H / T);
+    const tint = new Float32Array(tw * th * 3), wgt = new Float32Array(tw * th);
+    for (let j = 0; j < th; j++) for (let i = 0; i < tw; i++) {
+      const o = j * tw + i;
+      const [q, r] = hexAt((hf.west + (i + 0.5) * T * hf.cellKm) * 1000, (hf.north - (j + 0.5) * T * hf.cellKm) * 1000, R);
       const id = `${q},${r}`;
       let c = hexColor.get(id);
       if (c === undefined) { const rec = byId.get(id); c = rec ? blendTerrain(rec) : null; hexColor.set(id, c); }
       if (!c) continue;
       tint[3 * o] = c[0]; tint[3 * o + 1] = c[1]; tint[3 * o + 2] = c[2]; wgt[o] = 1;
     }
-    blurWeighted(tint, wgt, W, H, TINT_BLUR_PX);
+    blurWeighted(tint, wgt, tw, th, TINT_BLUR_PX);
 
     // Hillshade from the exaggerated surface.
     const az = (LIGHT_AZIMUTH_DEG * Math.PI) / 180, alt = (LIGHT_ALTITUDE_DEG * Math.PI) / 180;
@@ -211,23 +265,42 @@ export class ReliefLayer implements MapLayer {
     const sea = rgb(COLORS.sea), other = rgb(OTHER_LAND), snow = rgb(SNOW);
     const img = new ImageData(W, H);
     const px = img.data;
+    // The snow again on its own, drawn over the wall shading so summits inside walls stay white.
+    const snowImg = new ImageData(W, H), white = snowImg.data;
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
       const o = j * W + i;
       let r: number, g: number, b: number;
       if (hf.sea[o]) { [r, g, b] = sea; }
       else {
         const m = hf.metres[o]!;
-        if (mask[4 * o]! > 127 && wgt[o]! > 0) { r = tint[3 * o]!; g = tint[3 * o + 1]!; b = tint[3 * o + 2]!; }
-        else [r, g, b] = other;
-        if (m > SNOW_FROM) {
-          const f = Math.min(1, (m - SNOW_FROM) / (SNOW_FULL - SNOW_FROM)) * 0.85;
-          r += (snow[0] - r) * f; g += (snow[1] - g) * f; b += (snow[2] - b) * f;
+        // The four tint squares around this pixel, blended by distance (squares with no color are left out).
+        r = g = b = 0;
+        let sum = 0;
+        if (mask[4 * o]! > 127) {
+          const fi = (i + 0.5) / T - 0.5, fj = (j + 0.5) / T - 0.5, ti = Math.floor(fi), tj = Math.floor(fj), u = fi - ti, v = fj - tj;
+          for (let k = 0; k < 4; k++) {
+            const a = ti + (k & 1), c = tj + (k >> 1);
+            if (a < 0 || c < 0 || a >= tw || c >= th) continue;
+            const n = c * tw + a;
+            if (!(wgt[n]! > 0)) continue;
+            const w = (k & 1 ? u : 1 - u) * (k >> 1 ? v : 1 - v);
+            r += tint[3 * n]! * w; g += tint[3 * n + 1]! * w; b += tint[3 * n + 2]! * w; sum += w;
+          }
         }
+        if (sum > 1e-3) { r /= sum; g /= sum; b /= sum; } else [r, g, b] = other;
+        // About how far north and east this pixel is (degrees): plenty for a snow line.
+        const lat = 40 + (hf.north - (j + 0.5) * hf.cellKm) / 111, lon = -118 + (hf.west + (i + 0.5) * hf.cellKm) / 85;
+        const cap = Math.min(1, Math.max(0, (m - snowLine(lat, lon)) / SNOW_DEPTH));
         // Slope: east and north gradients of the drawn surface; the normal is (-dx, -dy, 1).
         const dx = (hf.at(i + 1, j) - hf.at(i - 1, j)) * zf, dy = (hf.at(i, j - 1) - hf.at(i, j + 1)) * zf;
         const lambert = (-dx * lx - dy * ly + lz) / Math.sqrt(dx * dx + dy * dy + 1);
         const shade = Math.min(SHADE_MAX, Math.max(SHADE_MIN, 0.45 + 0.55 * (lambert / lz)));
         r *= shade; g *= shade; b *= shade;
+        if (cap > 0) {
+          const f = SNOW_ALPHA * cap, lit = Math.min(1, 0.35 + 0.65 * shade); // snow's own shadows are softer than rock's
+          r += (snow[0] * lit - r) * f; g += (snow[1] * lit - g) * f; b += (snow[2] * lit - b) * f;
+          white[4 * o] = snow[0] * lit; white[4 * o + 1] = snow[1] * lit; white[4 * o + 2] = snow[2] * lit; white[4 * o + 3] = 255 * f;
+        }
       }
       px[4 * o] = r; px[4 * o + 1] = g; px[4 * o + 2] = b; px[4 * o + 3] = 255;
     }
@@ -235,6 +308,10 @@ export class ReliefLayer implements MapLayer {
     const src = document.createElement('canvas');
     src.width = W; src.height = H;
     src.getContext('2d')!.putImageData(img, 0, 0);
+    const sc = document.createElement('canvas');
+    sc.width = W; sc.height = H;
+    sc.getContext('2d')!.putImageData(snowImg, 0, 0);
+    this.snow = sc;
     this.base = src; this.grid = grid; this.terrain = terrain;
     this.paint();
   }
@@ -271,7 +348,10 @@ export class ReliefLayer implements MapLayer {
     // Projected metres (lakes, hexes) to texture pixels.
     const mx = (x: number) => ((x / 1000 - hf.west) / hf.cellKm) * S, my = (y: number) => ((hf.north - y / 1000) / hf.cellKm) * S;
 
-    if (this.walls) this.paintWalls(g, grid, terrain, mx, my, pxPerKm);
+    if (this.walls) {
+      this.paintWalls(g, grid, terrain, mx, my, pxPerKm);
+      if (this.snow) g.drawImage(this.snow, 0, 0, tw, th);
+    }
     // Lakes (over the walls, so water inside a wall reads as water): under the lake mesh, with a dark shore rim that shows just outside it.
     g.lineJoin = 'round';
     for (const lake of this.lakes) {
@@ -362,6 +442,6 @@ export class ReliefLayer implements MapLayer {
     }
   }
 
-  setVisible(on: boolean): void { this.mesh?.setEnabled(on); }
-  dispose(): void { this.mesh?.dispose(); this.tex?.dispose(); this.mat.dispose(); }
+  setVisible(on: boolean): void { this.visible = on; this.show(); }
+  dispose(): void { for (const t of this.tiles) { t.far.dispose(); t.full?.dispose(); } this.tex?.dispose(); this.mat.dispose(); }
 }

@@ -6,7 +6,7 @@ import type { GreyImage } from './png16';
 
 /**
  * Vertical exaggeration of the relief: 6x (Eric, Dec 21, after comparing 6, 8 and 12). At 6x Mount
- * Whitney's 2 km cell (about 4,100 m) stands about 25 km tall over a map 2,000 km from south to
+ * Whitney (about 4,300 m as drawn) stands about 26 km tall over a map 2,000 km from south to
  * north. `?exag=<factor>` on the map page still overrides it for a comparison.
  */
 export const HEIGHT_EXAGGERATION = 6;
@@ -37,6 +37,27 @@ export class Heightfield {
     const [w, s, e, n] = meta.boundsM;
     this.west = w / 1000; this.south = s / 1000; this.east = e / 1000; this.north = n / 1000;
     this.cellKm = meta.cellM / 1000;
+  }
+
+  /**
+   * The same ground at a coarser pixel (each output pixel is the mean of the land in an n x n block),
+   * for phones. A block with no land stays sea.
+   */
+  static shrink(meta: HeightmapMeta, img: GreyImage, n: number): { meta: HeightmapMeta; img: GreyImage } {
+    const W = Math.floor(img.width / n), H = Math.floor(img.height / n), data = new Uint16Array(W * H);
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      let sum = 0, c = 0;
+      for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) {
+        const v = img.data[(j * n + b) * img.width + i * n + a]!;
+        if (v) { sum += v; c++; }
+      }
+      data[j * W + i] = c ? Math.round(sum / c) : 0;
+    }
+    const [w, , , no] = meta.boundsM, cellM = meta.cellM * n;
+    return {
+      meta: { ...meta, cellM, width: W, height: H, boundsM: [w, no - H * cellM, w + W * cellM, no] },
+      img: { width: W, height: H, bitDepth: img.bitDepth, data },
+    };
   }
 
   /** Metres at pixel column i, row j (clamped to the image). */
