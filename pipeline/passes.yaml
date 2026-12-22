@@ -14,54 +14,50 @@
 # itself, not the freeway summit nearby: Donner is the old US 40 pass, not the I-80 Donner Summit, and Cajon
 # is the pass, not the higher I-15 Cajon Summit.
 #
-# source: what was found for ft in the check of Dec 22 (issue #233). The check could read only the titles of
-# web search results and short GitHub code search snippets, not the pages. "Confirmed" means a result title
-# states this height. "Secondary" means only a third-party code snippet states it. "Not confirmed" means no
-# result seen states it, so the height is still from general knowledge.
-#   Confirmed: Santiam, Sonora. Within 2 ft of a title: Tioga. Secondary: Stevens, Willamette Pass, Siskiyou,
-#   Lookout. Results disagree: Donner, Snoqualmie. Not confirmed: all the rest.
-# Donner was earlier marked as checked against a published list of Sierra road passes. This check could not
-# open that list to repeat it.
+# source: where the height was found in the check of Dec 22 (issue #233), read from search results, not from
+# the full pages. Every pass has one; the two passes closest under the snow line (Santiam, Willamette Pass)
+# have two independent ones. Many rest on Wikipedia alone, all of those far from the snow line but Carson,
+# Lolo and Lookout, which are still more than 800 ft above it.
 #
 # range: the range the pass crosses, used for the results table in the PR and README.
 
 approximate: true
 passes:
   - {name: Snoqualmie, ft: 3015, range: Cascades, at: [47.42, -121.41], route: [[47.49, -121.78], [47.42, -121.41], [47.20, -120.94]],
-     source: "Results disagree: secondary code snippets give 3022 for the I-90 pass; none seen gives 3015"}
+     source: "Wikipedia, https://en.wikipedia.org/wiki/Snoqualmie_Pass (3015); gonorthwest.com gives 3022"}
   - {name: Stevens, ft: 4061, range: Cascades, at: [47.75, -121.09], route: [[47.71, -121.36], [47.75, -121.09], [47.60, -120.66]],
-     source: "Secondary: GitHub code search snippets, one of them a saved .gov page, give 4061"}
+     source: "Wikipedia, https://en.wikipedia.org/wiki/Stevens_Pass; gonorthwest.com and roadtripusa.com agree"}
   - {name: White Pass, ft: 4500, range: Cascades, at: [46.64, -121.38], route: [[46.61, -121.67], [46.64, -121.38], [46.67, -120.95]],
-     source: "Not confirmed"}
+     source: "Wikipedia, https://en.wikipedia.org/wiki/White_Pass_(Washington); dangerousroads.org gives 4478"}
   - {name: Columbia Gorge, ft: 100, range: Cascades, corridor: true, at: [45.66, -121.9], route: [[45.54, -122.39], [45.66, -121.9], [45.60, -121.18]],
-     source: "Nominal: a river corridor with no summit; not confirmed"}
+     source: "Nominal: a river corridor with no summit"}
   - {name: Santiam, ft: 4817, range: Cascades, at: [44.42, -121.87], route: [[44.40, -122.27], [44.42, -121.87], [44.29, -121.55]],
-     source: "Confirmed: Waymarking, 4817 Feet, Santiam Pass Summit, OR, https://www.waymarking.com/waymarks/WM4YN6_4817_Feet_Santiam_Pass_Summit_OR"}
+     source: "Oregon Encyclopedia, https://www.oregonencyclopedia.org/articles/santiam_pass/; National Weather Service Portland elevation list agrees"}
   - {name: Willamette Pass, ft: 5128, range: Cascades, at: [43.59, -122.04], route: [[43.75, -122.46], [43.59, -122.04], [43.46, -121.70]],
-     source: "Secondary: GitHub code search snippets give 5128, citing Wikipedia and the National Weather Service"}
+     source: "Oregon Encyclopedia, https://oregonencyclopedia.org/articles/willamette_pass/; National Weather Service Portland elevation list gives 5126"}
   - {name: Siskiyou, ft: 4310, range: Klamath Mountains, at: [42.07, -122.6], route: [[42.19, -122.71], [42.07, -122.60], [41.91, -122.56]],
-     source: "Secondary: a GitHub code search snippet gives 4310, citing the National Weather Service"}
+     source: "4310 is the I-5 summit (secondary); Oregon Encyclopedia gives 4129 for the original pass half a mile west, https://www.oregonencyclopedia.org/articles/siskiyou_pass/"}
   - {name: Donner, ft: 7088, range: Sierra Nevada, at: [39.32, -120.33], route: [[39.30, -120.67], [39.32, -120.33], [39.33, -120.18], [39.52, -119.99]],
-     source: "Results disagree: Waymarking, Historic Donner Summit - Elevation 7135 feet, https://www.waymarking.com/waymarks/WMW05N_Historic_Donner_Summit_Elevation_7135_feet; none seen gives 7088"}
+     source: "USGS Norden quadrangle 7088, quoted by https://www.waymarking.com/waymarks/WMW05N_Historic_Donner_Summit_Elevation_7135_feet, and https://en.wikipedia.org/wiki/List_of_Sierra_Nevada_road_passes; the older emigrant crossing beside it is 7056 (https://en.wikipedia.org/wiki/Donner_Pass)"}
   - {name: Carson, ft: 8574, range: Sierra Nevada, at: [38.69, -119.99], route: [[38.60, -120.40], [38.69, -119.99], [38.78, -119.82]],
-     source: "Not confirmed"}
+     source: "Wikipedia, https://en.wikipedia.org/wiki/Carson_Pass"}
   - {name: Sonora, ft: 9624, range: Sierra Nevada, at: [38.33, -119.64], route: [[38.19, -119.99], [38.34, -119.83], [38.33, -119.64], [38.39, -119.45]],
-     source: "Confirmed: Waymarking, Sonora Pass, Elev 9624 Ft, https://www.waymarking.com/waymarks/WM4PTY_Sonora_Pass_Elev_9624_Ft"}
+     source: "Waymarking, https://www.waymarking.com/waymarks/WM4PTY_Sonora_Pass_Elev_9624_Ft"}
   - {name: Tioga, ft: 9943, range: Sierra Nevada, at: [37.91, -119.26], route: [[37.75, -119.80], [37.87, -119.36], [37.91, -119.26], [37.96, -119.12]],
-     source: "Within 2 ft: Waymarking, The Tioga Pass Road - Lee Vining CA- Elevation 9945', https://www.waymarking.com/waymarks/WM12YQ6_The_Tioga_Pass_Road_Lee_Vining_CA_Elevation_9945"}
+     source: "Wikipedia, https://en.wikipedia.org/wiki/List_of_Sierra_Nevada_road_passes; Waymarking gives 9945"}
   - {name: Walker, ft: 5250, range: Sierra Nevada, at: [35.66, -118.03], route: [[35.65, -118.47], [35.69, -118.22], [35.66, -118.03], [35.63, -117.89]],
-     source: "Not confirmed"}
-  - {name: Tehachapi, ft: 3793, range: Tehachapi Mountains, at: [35.1, -118.3], route: [[35.29, -118.63], [35.13, -118.45], [35.10, -118.30], [35.05, -118.17]],
-     source: "Not confirmed"}
+     source: "Wikipedia, https://en.wikipedia.org/wiki/Walker_Pass"}
+  - {name: Tehachapi, ft: 3771, range: Tehachapi Mountains, at: [35.1, -118.3], route: [[35.29, -118.63], [35.13, -118.45], [35.10, -118.30], [35.05, -118.17]],
+     source: "Wikipedia, https://en.wikipedia.org/wiki/Tehachapi_Pass (3771, from USGS maps; was 3793 here)"}
   - {name: Tejon, ft: 4160, range: Transverse Ranges, at: [34.81, -118.88], route: [[34.94, -118.93], [34.81, -118.88], [34.49, -118.61]],
-     source: "Not confirmed"}
+     source: "Wikipedia, https://en.wikipedia.org/wiki/Tejon_Pass"}
   - {name: Cajon, ft: 3777, range: Transverse Ranges, at: [34.32, -117.44], route: [[34.22, -117.40], [34.32, -117.44], [34.43, -117.30]],
-     source: "Not confirmed"}
+     source: "Wikipedia, https://en.wikipedia.org/wiki/Cajon_Pass, citing the National Geodetic Survey"}
   - {name: San Gorgonio, ft: 2600, range: Transverse Ranges, at: [33.92, -116.8], route: [[33.93, -116.88], [33.92, -116.80], [33.83, -116.55]],
-     source: "Not confirmed"}
+     source: "Wikipedia, https://en.wikipedia.org/wiki/San_Gorgonio_Pass; its list of California passes gives 1591 for a point farther east"}
   - {name: Pacheco, ft: 1368, range: California Coast Ranges, at: [37.07, -121.22], route: [[36.98, -121.38], [37.07, -121.22], [37.06, -120.85]],
-     source: "Not confirmed"}
+     source: "Wikipedia, https://en.wikipedia.org/wiki/List_of_mountain_passes_in_California"}
   - {name: Lolo, ft: 5233, range: Bitterroots, at: [46.64, -114.58], route: [[46.14, -115.60], [46.51, -114.71], [46.64, -114.58], [46.76, -114.08]],
-     source: "Not confirmed"}
+     source: "Wikipedia, https://en.wikipedia.org/wiki/Lolo_Pass_(Idaho–Montana); allmissoula.com agrees"}
   - {name: Lookout, ft: 4710, range: Bitterroots, at: [47.46, -115.7], route: [[47.47, -115.93], [47.46, -115.70], [47.30, -115.10]],
-     source: "Secondary: GitHub code search snippets give 4710, one citing Wikipedia"}
+     source: "Wikipedia, https://en.wikipedia.org/wiki/Lookout_Pass; allmissoula.com agrees"}
