@@ -642,6 +642,96 @@
           "high": "Yes: still a hammer I want to use"
         }
       ]
+    },
+    "193": {
+      "changed": [
+        "Skirmishers in skirmish mode throw one volley, run back behind your infantry, then come forward to throw again. Archers are unchanged.",
+        "The computer's skirmishers do the same."
+      ],
+      "watch": [
+        "Leave a javelin unit out in front and let a warband walk onto it.",
+        "Give that unit a direct order while it is falling back."
+      ],
+      "questions": [
+        {
+          "id": "volley",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "What did your javelins do when the warband came on?",
+          "options": [
+            "Threw together, fell back, came again",
+            "Threw, but fell back too late",
+            "Fell back before most had thrown",
+            "Milled about",
+            "I did not see it"
+          ]
+        },
+        {
+          "id": "return",
+          "type": "scale",
+          "ref": "changed.0",
+          "text": "When did they come forward for the next volley?",
+          "low": "Too late: they sat behind the line",
+          "high": "Too eager: they ran back into danger"
+        },
+        {
+          "id": "obey",
+          "type": "choice",
+          "ref": "watch.1",
+          "text": "Did they obey your direct order straight away?",
+          "options": [
+            "Yes",
+            "After a delay",
+            "No",
+            "I did not try it"
+          ]
+        }
+      ]
+    },
+    "197": {
+      "changed": [
+        "Formations loosen as they fight. Warbands turn into a crowd quickly; Legions hold their ranks far longer.",
+        "When men fall, the rest close up toward the front and the centre.",
+        "This build also has the new skirmisher volleys."
+      ],
+      "watch": [
+        "Zoom in on a Legion fighting a warband about a minute after they meet.",
+        "Pull a mauled unit out of a fight and turn it to face a new enemy."
+      ],
+      "questions": [
+        {
+          "id": "crowd",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "After a minute of fighting, how did the warband look?",
+          "options": [
+            "Like a barbarian crowd",
+            "Too neat, still in ranks",
+            "So scattered it looked broken",
+            "I did not see it"
+          ]
+        },
+        {
+          "id": "legion",
+          "type": "scale",
+          "ref": "changed.0",
+          "text": "How well did your Legions hold their ranks?",
+          "low": "Fell apart too soon for trained men",
+          "high": "Too stiff: nothing seemed to touch them"
+        },
+        {
+          "id": "front",
+          "type": "choice",
+          "ref": "watch.1",
+          "text": "When a mauled unit turned, was its front rank full?",
+          "options": [
+            "Yes, men closed up",
+            "Gaps, but they filled",
+            "Half the front was empty",
+            "I did not try it"
+          ]
+        }
+      ]
     }
   }
 }

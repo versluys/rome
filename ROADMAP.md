@@ -6,7 +6,7 @@ Build order: (1) battle sandbox, (2) data pipeline, (3) campaign loop, (4) battl
 
 | Phase | Done | Basis |
 |---|---|---|
-| 1. Battle sandbox | about 90% | 53 of 59 Phase 1 items done. Left: 5 open issues and Eric's sign-off battle. |
+| 1. Battle sandbox | about 95% | 56 of 59 Phase 1 items done. Left: skirmishers (#193) and formations (#197), both built and waiting on Eric's playtest, then his sign-off battle. |
 | 2. Data pipeline | about 35% | Spirals 0, 1 and 1b done and approved by Eric on Dec 21 (10-mile hex grid, map view, terrain, lakes, walls, Vancouver Island). Spirals 2 to 6 to go (regions and roads, rivers, resources, coast and movement, battlefields), the larger half; regions and roads were added Dec 21. |
 | 3. Campaign loop | about 5% | The campaign map view from Phase 2 is its base. No turns, economy or supply yet. |
 | 4. Battles on campaign terrain | 0% | Not started. Spiral 6 (battlefield terrain) feeds it. |
@@ -14,7 +14,7 @@ Build order: (1) battle sandbox, (2) data pipeline, (3) campaign loop, (4) battl
 
 The status page (`docs/status/roadmap.html`) shows the same figures. The Lead updates both at the end of each cycle.
 
-## Phase 1: Battle sandbox (current, about 90%)
+## Phase 1: Battle sandbox (current, about 95%)
 
 Done means: two armies built from Eric's approved roster (six units per faction, including line cavalry and a general with his guard; `docs/units/roster.md`) fight on 3D terrain in a desktop browser and on an iPhone, with morale, routs, losses and a victory screen, balanced near 50/50 within the margin of error, and Eric says the battle feels close to RTW 1. (Updated by Eric, Dec 4.)
 
@@ -39,7 +39,7 @@ Done means: two armies built from Eric's approved roster (six units per faction,
 - [x] Morale holds, then collapses suddenly, like RTW (Sim, #79)
 - [x] Unit roster approved by Eric (#16) and built into `src/data/units.ts` (#76); battles near 50/50
 - [x] Guards against Archers (#40): no change (Eric, Dec 12). On main both guards beat Archers, as the counter chart intends, so he dropped option A (PR #115 closed)
-- [ ] Rebalance the counters on the new pace rules, in chunks of half a usage window each (plan on #15, Eric approved Dec 16): (0) QA matchup tool, 600 s limit and a unit filter (#133, done in #136); (1) cavalry (Designer, #116 and the guard cavalry cells); (2) infantry (Designer, #78: at 600 s Torcbearers beat Heavy Infantry and Warband, which are meant to be even, and Heavy beats Warband); (3) whole-army check (Designer, #13). Faction balance is 47/53, inside the target
+- [x] Rebalance the counters on the new pace rules, in chunks of half a usage window each (plan on #15, Eric approved Dec 16): (0) QA matchup tool, 600 s limit and a unit filter (#133, done in #136); (1) cavalry (Designer, #116 and the guard cavalry cells); (2) infantry (Designer, #78: at 600 s Torcbearers beat Heavy Infantry and Warband, which are meant to be even, and Heavy beats Warband); (3) whole-army check (Designer, #13). Faction balance is 47/53, inside the target
 - [x] Captain and Guard no longer beat formed infantry head on (#41); captain succession (#92)
 - [x] Line cavalry: Sim rules (#65), drawing (#39), charge surge and flank charges (#89)
 - [x] Generals: a weaker officer takes the banner when the general falls (#92); battle log (#100); the guard's name after his death (#103)
@@ -47,14 +47,14 @@ Done means: two armies built from Eric's approved roster (six units per faction,
 - [x] Desktop controls on Eric's mouse scheme, and the post-battle replay (#88). The desktop layout (#63) waits until Phase 1 closes
 - [x] Phone order bar reaches every button (#101)
 - [x] Faction colors option A drawn across the battle: soldiers, banners, minimap, HUD (Art #121, Render #126, merged as #129, Eric approved)
-- [ ] Art: meshes for the new units (#32), larger banners (#72)
+- [x] Figures for the new units (#32), larger banners (#72) (PR #191, Eric approved)
 - [ ] **Order (Eric, Dec 12): cavalry first, then pace, then rebalancing.**
 - [x] Chased cavalry charges instead of backing into a corner (Sim, #94, PR #117, Eric approved)
 - [x] Draw knocked-down men so a charge's impact shows (Render, #95, PR #130, Eric approved). The charge rule changes only if charges still feel weak once the impact is visible
 - [x] Pace and morale: median battle 6:59 (was 3:45), units hold longer, a wavering stage before a rout (Sim, #123, PR #132, Eric approved; split 47/53)
-- [ ] Draw the wavering stage on the field (Render, #131)
-- [ ] Formations lose shape by discipline (Sim, #70; needs a contract field first)
-- [ ] Skirmishers: one volley, then withdraw, archers unchanged (Sim, #106; Eric confirmed Dec 15)
+- [x] Draw the wavering stage on the field (#131, PR #191, Eric approved)
+- [ ] Formations lose shape by discipline (Sim, #70). Contract (#190) and discipline values (#192) merged; the rule is PR #197, waiting on Eric. It merges after #193
+- [ ] Skirmishers: one volley, then withdraw, archers unchanged (Sim, #106; Eric confirmed Dec 15). PR #193, waiting on Eric
 - [ ] Eric's sign-off: one full battle on production (rome.versluys.us) on desktop and on iPhone, and he says it feels close to Rome: Total War 1
 
 **Phase 1 scope is closed (Eric, Dec 11):** the open items above are the last ones. Everything else moves to Later. Playtest surveys reaching GitHub moved to Phase 2 (Eric, Dec 12).
