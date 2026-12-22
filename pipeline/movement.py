@@ -64,68 +64,43 @@ class Cells:
         return s / np.maximum(np.bincount(self.of[ok], minlength=self.n), 1)
 
 
-# ---- canopy and rain, read once on the fetch runner
+# ---- canopy and ports, read once on the fetch runner
 
 
 def extract(root: Path, cache: Path) -> int:
-    """Two small grids for data/hex/: tree canopy in percent and yearly rain in steps of 20 mm, 2 km squares."""
-    from PIL import Image
-
-    d = root / "data" / "hex"
-    m = json.loads((d / "heightmap.json").read_text(encoding="utf-8"))
-    w, s, e, n = m["boundsM"]
-    size = (int((n - s) // SMALL_M), int((e - w) // SMALL_M))
-    cat = cache / "canopy"
-    print((cat / "service.json").read_text(encoding="utf-8")[:3000], (cat / "catalog.json").read_text(encoding="utf-8")[:6000], sep="\n")
-    z = next((cache / "rain").glob("*.zip"))
+    """canopy.png: percent under trees in 2 km squares, when the source could be had. ports-check.json: the
+    World Port Index records on this coast, to judge harbors.yaml by; it is not committed for good."""
+    import csv
     import zipfile
 
-    tif = next(x for x in sorted(zipfile.ZipFile(z).namelist()) if x.endswith((".tif", ".bil")))
-    for name, src, scale in (("canopy", str(cat / "tcc.tif"), 1), ("rain", f"/vsizip/{z}/{tif}", 1 / RAIN_STEP)):
-        a = warp(src, (w, n), size)
-        print(name, "mean", round(float(np.nanmean(a)), 2), "max", float(np.nanmax(a)), "empty", round(float(np.isnan(a).mean()), 3))
-        Image.fromarray(np.where(np.isnan(a), 255, np.clip(np.rint(a * scale), 0, 254)).astype(np.uint8)).save(d / f"{name}.png")
-    for f in ("canopy", "rain", "harbors"):
-        if not (HERE / "locks" / f"{f}.json").exists() and (cache / f / "manifest.json").exists():
-            (d / f"{f}-lock.json").write_text((cache / f / "manifest.json").read_text(), encoding="utf-8")
-    ports(cache / "harbors")
-    return 0
-
-
-SMALL_M, RAIN_STEP = 2000, 20
-
-
-def warp(src: str, nw: tuple[float, float], size: tuple[int, int]) -> np.ndarray:
-    """Average of a raster over 2 km squares of the map projection; not a number where it has no data."""
     import rasterio
+    from PIL import Image
     from rasterio.transform import from_origin
-    from rasterio.warp import Resampling, reproject
+    from rasterio.warp import Resampling, reproject, transform_bounds
+    from rasterio.windows import from_bounds
 
-    with rasterio.open(src) as r:
-        a = r.read(1).astype(np.float32)
-        print(src, r.crs, r.shape, r.res, r.nodata, a.min(), a.max())
-        a[(a < 0) | ((a > 100) if r.dtypes[0] == "uint8" else (a > 20000))] = np.nan
-        out = np.full(size, np.nan, np.float32)
-        reproject(a, out, src_transform=r.transform, src_crs=r.crs, src_nodata=np.nan, dst_nodata=np.nan,
-                  dst_transform=from_origin(*nw, SMALL_M, SMALL_M), dst_crs=project.PROJ,
-                  resampling=Resampling.average if r.res[0] > 1 and r.res[0] < SMALL_M else Resampling.bilinear)
-    return out
-
-
-def ports(d: Path) -> None:
-    """Print the World Port Index records on this coast, to check harbors.yaml by."""
-    import csv
-
-    f = next(iter(sorted(d.glob("*.csv"))), None)
-    for r in csv.DictReader(open(f, encoding="utf-8-sig")) if f else []:
-        k = {x.lower().replace("_", " "): v for x, v in r.items()}
-        try:
-            lat, lon = float(k["latitude"]), float(k["longitude"])
-        except (KeyError, ValueError):
-            print("port without a place:", list(r)[:12])
-            break
-        if 32 < lat < 49.2 and -126 < lon < -116:
-            print("PORT", lat, lon, *(k.get(x, "") for x in ("main port name", "harbor size", "harbor type", "shelter afforded", "entrance restriction - swell")), sep=" | ")
+    d = root / "data" / "hex"
+    z = next(iter(sorted((cache / "canopy").glob("*.zip"))), None)
+    if z:
+        w, s, e, n = json.loads((d / "heightmap.json").read_text(encoding="utf-8"))["boundsM"]
+        tif = next(x for x in sorted(zipfile.ZipFile(z).namelist()) if x.lower().endswith(".tif"))
+        with rasterio.open(f"/vsizip/{z}/{tif}") as r:
+            box = from_bounds(*transform_bounds(project.PROJ, r.crs, w, s, e, n), r.transform).round_offsets().round_lengths()
+            a = r.read(1, window=box, boundless=True, fill_value=255, out_shape=(int(box.height // 4), int(box.width // 4))).astype(np.float32)
+            a[a > 100] = np.nan
+            t = r.window_transform(box) * rasterio.Affine.scale(box.width / a.shape[1], box.height / a.shape[0])
+            out = np.full((int((n - s) // 2000), int((e - w) // 2000)), np.nan, np.float32)
+            reproject(a, out, src_transform=t, src_crs=r.crs, src_nodata=np.nan, dst_nodata=np.nan, dst_transform=from_origin(w, n, 2000, 2000), dst_crs=project.PROJ, resampling=Resampling.average)
+        Image.fromarray(np.where(np.isnan(out), 255, np.rint(out)).astype(np.uint8)).save(d / "canopy.png")
+    f = next(iter(sorted((cache / "harbors").glob("*.csv"))))
+    rows = [{k.lower().replace("_", " "): v for k, v in r.items()} for r in csv.DictReader(open(f, encoding="utf-8-sig"))]
+    here = [{k: v for k, v in r.items() if any(x in k for x in ("name", "number", "size", "type", "shelter", "swell", "latitude", "longitude"))}
+            for r in rows if 32 < float(r["latitude"]) < 49.2 and -126 < float(r["longitude"]) < -116]
+    (d / "ports-check.json").write_text(json.dumps(here, indent=0, sort_keys=True), encoding="utf-8")
+    for name in ("canopy", "harbors"):
+        if not (HERE / "locks" / f"{name}.json").exists() and (cache / name / "manifest.json").exists():
+            (d / f"{name}-lock.json").write_text((cache / name / "manifest.json").read_text(), encoding="utf-8")
+    return 0
 
 
 # ---- land

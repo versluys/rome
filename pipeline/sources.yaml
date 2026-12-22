@@ -358,31 +358,11 @@ layers:
     used_for: forest density in movement cost (data/hex/canopy.png)
     note: US only. Vancouver Island takes a value set by hand (movement.yaml, by_hand)
     fetch:
-      kind: files
-      files:
-        - url: https://apps.fs.usda.gov/fsgisx01/rest/services/RDW_LandscapeAndWildlife/NLCD_TCC_CONUS/ImageServer/exportImage?bbox=-2500000,1000000,-1000000,3280000&bboxSR=5070&imageSR=5070&size=3125,4750&format=tiff&pixelType=U8&interpolation=RSP_NearestNeighbor&f=image
-          file: tcc.tif
-        - url: https://apps.fs.usda.gov/fsgisx01/rest/services/RDW_LandscapeAndWildlife/NLCD_TCC_CONUS/ImageServer?f=json
-          file: service.json
-        - url: https://apps.fs.usda.gov/fsgisx01/rest/services/RDW_LandscapeAndWildlife/NLCD_TCC_CONUS/ImageServer/query?where=1%3D1&outFields=*&returnGeometry=false&f=json
-          file: catalog.json
-
-  rain:
-    status: in_use
-    dataset: PRISM 30-year normals, 1991 to 2020, annual precipitation, 4 km
-    publisher: PRISM Climate Group, Oregon State University, https://prism.oregonstate.edu
-    url: https://prism.oregonstate.edu/normals
-    version: size and SHA-256 locked in pipeline/locks/rain.json; read on Dec 21, 2026
-    license: free to reproduce and distribute with the publisher's name, URL and the date of access (https://prism.oregonstate.edu/terms)
-    resolution: 2.5 arc-minutes, about 4 km
-    reachable: ci
-    size: a few MB
-    used_for: where dry country starts, in movement cost (data/hex/rain.png)
-    note: US only. Vancouver Island counts as wet by hand (movement.yaml, by_hand)
-    fetch:
       kind: single_file
-      url: https://data.prism.oregonstate.edu/normals/us/4km/ppt/monthly/prism_ppt_us_25m_2020_avg_30y.zip
-      file: prism_ppt_us_25m_2020_avg_30y.zip
+      optional: true
+      # The Forest Service image server refuses requests from the runner (HTTP 403).
+      url: https://www.mrlc.gov/downloads/sciweb1/shared/mrlc/data-bundles/nlcd_tcc_CONUS_2021_v2021-4.zip
+      file: nlcd_tcc_CONUS_2021_v2021-4.zip
 
   place_names:
     status: planned
