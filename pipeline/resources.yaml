@@ -1,0 +1,17 @@
+# What a hex can produce (issue #216, spiral 4). Every weight and choice is here; pipeline/README.md
+# explains them. Yields are set from the land, never from the faction table: `claims` below only
+# judges the result.
+#
+# extract: used on the runner, where the big sources are. A change needs a new pipeline-fetch run.
+extract:
+  # Natural floodplain: gentle ground no more than `rise_m` above the nearest river, out to a reach
+  # that grows with the river's mean flow before dams [cubic feet per second, km].
+  flood: {rise_m: 6, slope_deg: 1.0, reach_km: [[300, 1], [1000, 3], [5000, 8], [20000, 15]]}
+  # Tidal freshwater marsh, not farmland: ground at or below `below_m` in this box (S, N, W, E).
+  # The Sacramento-San Joaquin delta islands lie below the sea today because farming drained them.
+  tidal_marsh: {box: [37.6, 38.45, -122.2, -121.3], below_m: 1}
+  graze_slope_deg: 10    # herds use ground up to about this steep (measured on 500 m squares)
+  soil_data_floor: 0.2   # a soil figure counts where at least this share of the map unit has one
+  ava_small_km2: 2000    # appellations up to this size name real wine country, not half a state
+  # Mineral records kept from MRDS: the five ores, in the five states.
+  mrds_sizes: [L, M]     # production size large or medium; any size where the ore is tin
