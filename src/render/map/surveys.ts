@@ -10,8 +10,8 @@ export interface Survey { id: SurveyId; label: string; fill: Map<string, Rgba>; 
 export interface Mark { name: string; kind: Ore | 'harbor' | 'field'; big: boolean; xy: [number, number]; /** Page it opens. */ href?: string }
 
 const rgb = (h: string): [number, number, number] => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255) as [number, number, number];
-/** Light to dark, one hue each: more of the good is darker. */
-const RAMP: Record<Yield, [string, string]> = { grain: ['#fff3b8', '#c67a00'], timber: ['#d8f0c8', '#0b5d2a'], cattle: ['#f6dcc6', '#8a3b12'], wine: ['#f3d3e4', '#7a0f4a'] };
+/** Light to dark, one hue each: more of the good is darker. By square root, because most hexes yield far less than the best one. */
+const RAMP: Record<Yield, [string, string]> = { grain: ['#fff6c4', '#b34a00'], timber: ['#e2f5d2', '#064d22'], cattle: ['#fbe6d4', '#6e1f0a'], wine: ['#f8dcea', '#6a0640'] };
 const YIELD_NAME: Record<Yield, string> = { grain: 'Grain', timber: 'Timber', cattle: 'Cattle', wine: 'Wine' };
 export const ORE_COLOR: Record<Ore, string> = { gold: '#ffd447', silver: '#e8eef4', copper: '#f0894a', tin: '#9fd8d2', iron: '#c0604f' };
 /** Slow ground, blue to yellow to red: easy to hard. */
@@ -39,7 +39,7 @@ export function surveys(f: SurveyFiles): Survey[] {
   if (f.resources) {
     for (const y of ['grain', 'timber', 'cattle', 'wine'] as const) {
       const [lo, hi] = RAMP[y].map(rgb) as [[number, number, number], [number, number, number]], fill = new Map<string, Rgba>();
-      for (const h of f.resources.hexes) { const v = h.yields[y]; if (v) fill.set(h.id, [...mix(lo, hi, v / 100), 0.35 + 0.5 * (v / 100)]); }
+      for (const h of f.resources.hexes) { const v = h.yields[y]; if (v) { const t = Math.sqrt(v / 100); fill.set(h.id, [...mix(lo, hi, t), 0.5 + 0.4 * t]); } }
       out.push({ id: y, label: YIELD_NAME[y], fill, legend: [{ color: RAMP[y][0], text: 'A little' }, { color: RAMP[y][1], text: 'The most on the map' }], note: 'Uncolored hexes yield none.' });
     }
     out.push({ id: 'ores', label: 'Ores', fill: new Map(), legend: (Object.keys(ORE_COLOR) as Ore[]).map(o => ({ color: ORE_COLOR[o], text: o[0]!.toUpperCase() + o.slice(1) })), note: 'Large marks are major sites.' });
