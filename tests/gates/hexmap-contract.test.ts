@@ -189,3 +189,55 @@ it.skipIf(!existsSync(RIVER_HEXES))('river hexes follow rome-river-hexes/1, and 
   for (const n of f.navigable) n.hexes.forEach((h, i) => { if (i) expect(touch(n.hexes[i - 1]!, h)).toBe(true); });
   for (const w of f.water) { expect(w.near).toBeGreaterThanOrEqual(0); expect(w.near).toBeLessThanOrEqual(1); }
 });
+
+// Spirals 4 to 6. Each check waits for its file.
+import type { BattlefieldsFile, BattleTagsFile, MovementFile, ResourcesFile } from '../../src/shared/hexmap';
+const RES = `data/hex/resources-${HEX_MILES}mi.json`, MOV = `data/hex/movement-${HEX_MILES}mi.json`, FIELDS = 'data/hex/battlefields/index.json', TAGS = `data/hex/battle-tags-${HEX_MILES}mi.json`;
+const playableIds = () => new Set(read<HexGridFile>(`data/hex/grid-${HEX_MILES}mi.json`).hexes.filter(h => Object.keys(h.states).length || h.regions).map(h => h.id));
+const enterable = () => { const p = playableIds(); for (const t of read<HexTerrainFile>(`data/hex/terrain-${HEX_MILES}mi.json`).hexes) if (t.impassable) p.delete(t.id); return p; };
+
+it.skipIf(!existsSync(RES))('resources follow rome-resources/1', () => {
+  const f = read<ResourcesFile>(RES), land = playableIds(), regions = read<RegionsFile>(REGIONS).regions;
+  expect(f.meta.format).toBe('rome-resources/1');
+  expect(new Set(f.hexes.map(h => h.id)).size).toBe(f.hexes.length);
+  for (const h of f.hexes) {
+    expect(land.has(h.id)).toBe(true);
+    for (const v of Object.values(h.yields)) { expect(Number.isInteger(v)).toBe(true); expect(v).toBeGreaterThan(0); expect(v).toBeLessThanOrEqual(100); }
+  }
+  const ores = new Set(f.ores.map(o => o.id));
+  expect(ores.size).toBe(f.ores.length);
+  for (const o of f.ores) { expect(land.has(o.hex)).toBe(true); expect(o.source.length).toBeGreaterThan(3); }
+  expect(f.regions.map(r => r.id).sort()).toEqual(regions.map(r => r.id).sort());
+  expect(f.regions.flatMap(r => r.ores).sort()).toEqual([...ores].sort());
+  for (const c of f.claims) { expect(c.share).toBeGreaterThanOrEqual(0); expect(c.share).toBeLessThanOrEqual(1); expect(c.note.length).toBeGreaterThan(10); }
+});
+
+it.skipIf(!existsSync(MOV))('movement follows rome-movement/1 and prices every hex an army can enter', () => {
+  const f = read<MovementFile>(MOV), by = new Map(f.hexes.map(h => [h.id, h])), grid = new Set(read<HexGridFile>(`data/hex/grid-${HEX_MILES}mi.json`).hexes.map(h => h.id));
+  expect(f.meta.format).toBe('rome-movement/1');
+  for (const h of f.hexes) { expect(grid.has(h.id)).toBe(true); for (const v of Object.values(h.parts ?? {})) expect(v).toBeGreaterThan(0); }
+  const open = enterable(), missing = read<RoadsFile>(ROADS).roads.flatMap(r => r.hexes).filter(h => open.has(h) && !by.get(h)?.parts);
+  expect(missing).toEqual([]);
+  for (const s of ['spring', 'summer', 'autumn', 'winter'] as const) expect(f.rules.road.paved[s]).toBeLessThan(f.rules.road.dirt[s]);
+  for (const h of f.harbors) expect(by.get(h.hex)?.water).toBeTruthy();
+});
+
+it.skipIf(!existsSync(FIELDS))('battlefields follow rome-battlefields/1 and their pictures exist', () => {
+  const f = read<BattlefieldsFile>(FIELDS), open = enterable();
+  expect(f.meta.format).toBe('rome-battlefields/1');
+  for (const b of f.fields) {
+    expect(open.has(b.hex)).toBe(true);
+    for (const p of [b.height, b.coverMap]) {
+      const png = readFileSync(`data/hex/battlefields/${p}`);
+      expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([b.sizeM / b.cellM, b.sizeM / b.cellM]);
+    }
+    expect(Math.max(Math.abs(b.box.x), Math.abs(b.box.y)) + b.box.sizeM / 2).toBeLessThanOrEqual(b.sizeM / 2);
+  }
+});
+
+it.skipIf(!existsSync(TAGS))('every hex an army can enter has one to three battle maps', () => {
+  const f = read<BattleTagsFile>(TAGS);
+  expect(f.meta.format).toBe('rome-battle-tags/1');
+  expect(f.hexes.map(h => h.id).sort()).toEqual([...enterable()].sort());
+  for (const h of f.hexes) { expect(h.maps.length).toBeGreaterThanOrEqual(1); expect(h.maps.length).toBeLessThanOrEqual(3); }
+});

@@ -1,11 +1,14 @@
 // Browser entry point. Vite bundles from here.
-// The battle is the default page. `?view=map` opens the campaign map instead (issue #151). Each is
+// The battle is the default page. `?view=map` opens the campaign map instead (issue #151) and
+// `?view=field` the battlefield viewer (issue #218). Each is
 // loaded with a dynamic import, so the map page never loads the sim or battle scene and the battle
 // never loads the map's code or data.
 const view = new URLSearchParams(location.search).get('view');
 
 if (view === 'map') {
   import('./render/map').then(m => m.startMapView()).catch(e => console.error('map view failed to start', e));
+} else if (view === 'field') {
+  import('./render/field').then(m => m.startFieldView()).catch(e => console.error('field view failed to start', e));
 } else {
   Promise.all([import('./render'), import('./ui/aar')]).then(async ([render, aar]) => {
     await render.startBattleView();

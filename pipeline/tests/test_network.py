@@ -58,7 +58,7 @@ def test_capitals_file():
     by = {f: sum(c["faction"] == f for c in sel) for f in ("cascadia", "basin", "valley", "southland")}
     assert by == {"cascadia": 11, "basin": 15, "valley": 14, "southland": 14}
     names = {c["name"] for c in sel if c["named"] == "eric"}
-    assert names == {"Victoria", "Adriatica", "Rainier", "Lamore", "Lassen", "Tonopah", "Groom", "Shasta", "Solano", "Moraga", "Gabriel",
+    assert names == {"Skarvik", "Adriatica", "Rainier", "Lamore", "Lassen", "Tonopah", "Groom", "Shasta", "Solano", "Moraga", "Gabriel",
                      "Carmel", "Joaquin", "Robles", "Tejon", "Mammoth", "Inyo", "Mojave", "Avalon", "Angeles", "Coronado", "Eagle", "Indio"}
     assert len({c["name"] for c in caps}) == len(caps)
 

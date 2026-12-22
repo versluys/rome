@@ -1,0 +1,136 @@
+// The army's page furniture (#219): name tags and turn flags over the map, the march panel at the
+// bottom middle, and the turn box with the End turn button at the bottom right.
+import type { MapCamera } from '../camera';
+
+const CSS = `
+#mapRoot .atag{position:absolute;left:0;top:0;pointer-events:none;white-space:nowrap;will-change:transform;font:600 13px/1 "Cinzel",Georgia,serif;color:#fff7e2;padding:4px 8px 4px 7px;border-radius:3px;background:rgba(24,16,8,.78);border:1px solid rgba(255,224,150,.45);border-left:5px solid var(--fc)}
+#mapRoot .atag.sel{border-color:#ffd970;border-left-color:var(--fc);box-shadow:0 0 8px rgba(255,217,112,.5)}
+#mapRoot .atag i{display:block;height:3px;margin-top:4px;background:rgba(255,255,255,.22)}
+#mapRoot .atag i b{display:block;height:100%;background:#ffd970}
+#mapRoot .tflag{position:absolute;left:0;top:0;pointer-events:none;width:30px;height:30px;will-change:transform}
+#mapRoot .tflag svg{display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.7))}
+#mapRoot .mturn{position:absolute;right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));padding:6px 6px 6px 12px;display:flex;align-items:center;gap:12px}
+#mapRoot .mturn div{font:700 15px/1.15 "Cinzel",serif;color:var(--bronze2);min-width:62px}
+#mapRoot .mturn small{display:block;font:12px/1.2 system-ui,sans-serif;color:var(--mute)}
+#mapRoot .mturn button{min-height:44px;padding:0 14px;font-weight:700}
+#mapRoot .mmarch{position:absolute;left:50%;bottom:max(34px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(470px,calc(100% - 560px));min-width:330px;padding:9px 12px;display:flex;gap:12px;align-items:center}
+#mapRoot .mmarch .txt{flex:1;min-width:0}
+#mapRoot .mmarch h2{font:700 15px/1.2 "Cinzel",serif;color:var(--bronze2);margin:0}
+#mapRoot .mmarch h2 span{font:12px system-ui,sans-serif;color:var(--mute);margin-left:8px;white-space:nowrap}
+#mapRoot .mmarch p{margin:3px 0 0;font-size:13px;line-height:1.3}
+#mapRoot .mmarch p.dim{color:var(--mute);font-size:12px}
+#mapRoot .mmarch p.no{color:#ffb08a;font-weight:600}
+#mapRoot .mmarch .btns{display:flex;flex-direction:column;gap:6px}
+#mapRoot .mmarch button{min-height:40px;min-width:78px}
+#mapRoot .mhint{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 66px)}
+@media (max-height:500px){
+  #mapRoot .atag{font-size:10px;padding:3px 5px}
+  #mapRoot .atag i{margin-top:2px;height:2px}
+  #mapRoot .mturn{gap:8px;padding:4px 4px 4px 9px}
+  #mapRoot .mturn div{font-size:13px;min-width:50px}
+  #mapRoot .mturn small{font-size:11px}
+  #mapRoot .mturn button{min-height:44px;padding:0 10px}
+  #mapRoot .mmarch{left:max(8px,env(safe-area-inset-left));right:calc(max(8px,env(safe-area-inset-right)) + 168px);bottom:max(8px,env(safe-area-inset-bottom));transform:none;width:auto;max-width:520px;min-width:0;padding:6px 9px;gap:8px}
+  #mapRoot .mmarch h2{font-size:14px}
+  #mapRoot .mmarch p{font-size:12px;margin-top:2px}
+  #mapRoot .mmarch p.dim{font-size:11px}
+  #mapRoot .mmarch button{min-height:40px;min-width:70px}
+  #mapRoot .mcounts{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 58px)}
+  #mapRoot.army .minfo{display:none}
+}
+#mapRoot.army .mlabels .note{display:none}
+`;
+
+export interface PanelState {
+  name: string; left: number; allowance: number;
+  /** First line, plain lines, small print. */
+  title?: string; lines: string[]; small?: string; blocked?: boolean;
+  march?: string; stop?: boolean;
+}
+
+export interface Tag { x: number; y: number; z: number; left: number; selected: boolean }
+
+export class ArmyPanel {
+  private readonly box: HTMLDivElement;
+  private readonly turnBox: HTMLDivElement;
+  private readonly over: HTMLDivElement;
+  private readonly tags = new Map<string, HTMLDivElement>();
+  private flags: { el: HTMLDivElement; at: [number, number, number] }[] = [];
+  private shownHtml = '';
+  onMarch: () => void = () => {};
+  onStop: () => void = () => {};
+  onClose: () => void = () => {};
+  onEndTurn: () => void = () => {};
+
+  constructor(private readonly root: HTMLElement) {
+    const style = document.createElement('style');
+    style.textContent = CSS;
+    document.head.appendChild(style);
+    const div = (cls: string) => { const d = document.createElement('div'); d.className = cls; return d; };
+    this.over = div('aover'); this.over.style.cssText = 'position:absolute;inset:0;overflow:hidden;pointer-events:none';
+    root.insertBefore(this.over, root.querySelector('.mbar'));
+    this.box = div('mmarch panel'); this.box.hidden = true;
+    this.turnBox = div('mturn panel');
+    this.turnBox.innerHTML = '<div></div><button aria-label="End turn">End turn</button>';
+    root.append(this.box, this.turnBox);
+    this.turnBox.querySelector('button')!.addEventListener('click', () => this.onEndTurn());
+    this.box.addEventListener('click', e => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
+      if (b) ({ march: this.onMarch, stop: this.onStop, close: this.onClose } as Record<string, () => void>)[b.dataset.do!]?.();
+    });
+  }
+
+  setTurn(season: string, turn: number): void { this.turnBox.firstElementChild!.innerHTML = `${season}<small>Turn ${turn}</small>`; }
+
+  /** The march panel, or null to hide it. */
+  show(s: PanelState | null): void {
+    this.root.classList.toggle('army', !!s);
+    this.box.hidden = !s;
+    if (!s) { this.shownHtml = ''; return; }
+    const esc = (t: string) => t.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+    const html = `<div class="txt"><h2>${esc(s.title ?? s.name)}<span>${s.title ? `${esc(s.name)}, ` : ''}${s.left.toFixed(1)} of ${s.allowance} movement</span></h2>${s.lines.map(l => `<p${s.blocked ? ' class="no"' : ''}>${esc(l)}</p>`).join('')}${s.small ? `<p class="dim">${esc(s.small)}</p>` : ''}</div>`
+      + `<div class="btns">${s.march ? `<button data-do="march" class="on">${esc(s.march)}</button>` : ''}${s.stop ? '<button data-do="stop">Stop</button>' : ''}${!s.stop && !s.march ? '<button data-do="close">Done</button>' : ''}</div>`;
+    if (html !== this.shownHtml) { this.box.innerHTML = html; this.shownHtml = html; }
+  }
+
+  addTag(code: string, name: string, color: string): void {
+    const el = document.createElement('div');
+    el.className = 'atag'; el.style.setProperty('--fc', color);
+    el.innerHTML = `${name}<i><b></b></i>`;
+    this.over.appendChild(el);
+    this.tags.set(code, el);
+  }
+
+  /** Flags where each turn ends; the last is the goal. */
+  setFlags(at: { p: [number, number, number]; goal: boolean }[]): void {
+    for (const f of this.flags) f.el.remove();
+    this.flags = at.map(({ p, goal }, i) => {
+      const el = document.createElement('div');
+      el.className = 'tflag';
+      const c = goal ? '#ffd23c' : '#f3ead2';
+      el.innerHTML = `<svg width="30" height="30" viewBox="0 0 30 30"><path d="M4 29V2" stroke="#1d120a" stroke-width="4"/><path d="M4 29V2" stroke="#e9d8b0" stroke-width="2"/><path d="M5 3h21l-5 6.5 5 6.5H5z" fill="${c}" stroke="#1d120a" stroke-width="1.5"/><text x="12.5" y="14" font-family="system-ui,sans-serif" font-size="12" font-weight="800" text-anchor="middle" fill="#1d120a">${i + 1}</text></svg>`;
+      this.over.appendChild(el);
+      return { el, at: p };
+    });
+  }
+
+  /** Put the tags and flags in place for the camera. */
+  update(camera: MapCamera, tags: ReadonlyMap<string, Tag>, allowance: number, visible: boolean): void {
+    this.over.hidden = !visible;
+    this.turnBox.hidden = !visible;
+    if (!visible) return;
+    const put = (el: HTMLElement, x: number, y: number, z: number, dx: string, dy: string) => {
+      const s = camera.toScreen(x, y, z);
+      el.style.display = s ? '' : 'none';
+      if (s) el.style.transform = `translate(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px) translate(${dx},${dy})`;
+    };
+    for (const [code, t] of tags) {
+      const el = this.tags.get(code);
+      if (!el) continue;
+      el.classList.toggle('sel', t.selected);
+      (el.querySelector('b') as HTMLElement).style.width = `${Math.round((100 * t.left) / allowance)}%`;
+      put(el, t.x, t.y, t.z, '-50%', '10px');
+    }
+    for (const f of this.flags) put(f.el, ...f.at, '-4px', '-29px');
+  }
+}

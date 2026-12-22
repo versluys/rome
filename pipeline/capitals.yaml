@@ -21,7 +21,7 @@
 
 capitals:
   # Cascadia
-  - {id: victoria, name: Victoria, named: eric, status: selected, faction: cascadia, at: [48.494, -123.714], near: "Vancouver Island, west of Victoria"}
+  - {id: victoria, name: Skarvik, named: eric, status: selected, faction: cascadia, at: [48.494, -123.714], near: "Vancouver Island, west of Victoria"}
   - {id: adriatica, seat: true, name: Adriatica, named: eric, status: selected, faction: cascadia, at: [47.584, -122.801], near: Kitsap Peninsula}
   - {id: rainier, name: Rainier, named: eric, status: selected, faction: cascadia, at: [47.708, -121.964], near: "Duvall, east of Seattle"}
   - {id: willapa, name: Willapa, named: suggested, status: selected, faction: cascadia, at: [46.825, -123.865], near: between Willapa Bay and Grays Harbor}
