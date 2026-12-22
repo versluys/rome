@@ -6,7 +6,7 @@ import type { FactionCode } from '../../../shared/hexmap';
 
 /** Cloth size in metres, on a man of 1.8 m. */
 export const CLOTH: Record<FactionCode, { w: number; h: number; tail: number }> = {
-  valley: { w: 1.45, h: 1.45, tail: 0 }, cascadia: { w: 1.75, h: 1.4, tail: 0.24 }, southland: { w: 1.45, h: 1.45, tail: 0 }, basin: { w: 1.75, h: 1.4, tail: 0.24 },
+  valley: { w: 1.22, h: 1.22, tail: 0 }, cascadia: { w: 1.5, h: 1.2, tail: 0.24 }, southland: { w: 1.22, h: 1.22, tail: 0 }, basin: { w: 1.5, h: 1.2, tail: 0.24 },
 };
 
 /** The part of each shield that holds the device: x0, y0, x1, y1 as shares of the picture, and its height over its width. */

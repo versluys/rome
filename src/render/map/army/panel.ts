@@ -38,6 +38,7 @@ const CSS = `
   #mapRoot .mcounts{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 58px)}
   #mapRoot.army .minfo{display:none}
 }
+#mapRoot.army .mlabels .note{display:none}
 `;
 
 export interface PanelState {

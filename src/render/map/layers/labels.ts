@@ -67,6 +67,8 @@ export class LabelLayer implements MapLayer {
   private crossings = true;
   /** Hexes where an army stands, and the room it takes, CSS px: a capital there drops its marker and moves its name aside. */
   armies: ReadonlyMap<string, number> = new Map();
+  /** Boxes on the screen that no name may cover (left, top, right, bottom): the armies and their banners. */
+  keepClear: [number, number, number, number][] = [];
 
   constructor(private readonly ctx: MapContext, parent: HTMLElement, private readonly camera: MapCamera, peaks: readonly PeakRecord[], capitals: readonly CapitalRecord[], candidates: readonly CapitalRecord[], rivers: { names: readonly RiverName[]; crossings: readonly RiverCrossing[] }) {
     const style = document.createElement('style');
@@ -132,7 +134,7 @@ export class LabelLayer implements MapLayer {
     }
     // Greedy declutter: a label that would overlap one already placed loses its name (a capital,
     // summit or pass keeps its marker) until the camera moves in far enough to separate them.
-    const boxes: [number, number, number, number][] = [];
+    const boxes: [number, number, number, number][] = [...this.keepClear];
     const hits = (b: [number, number, number, number]) => boxes.some(o => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]);
     for (const it of this.items) {
       const on = it.kind === 'cap' ? this.capitals : it.kind === 'river' ? this.rivers && this.visible : it.kind === 'xing' ? this.rivers && this.crossings : this.visible;

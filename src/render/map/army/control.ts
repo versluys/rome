@@ -13,8 +13,10 @@ import { buildRoute, facingAt, onFerry, pointAt, type Pt, type RoadNet, type Rou
 import { MarchWords, SEASON_WORDS } from './words';
 
 /** The man's height on the map, km, `NEAR_KM` at `NEAR_DIST` from the camera; he grows with the square root of the distance. */
-const NEAR_KM = 11, NEAR_DIST = 64, GROW = 0.5;
+const NEAR_KM = 13, NEAR_DIST = 64, GROW = 0.5;
 const MAN_M = 1.8;
+/** Standing, he turns three-quarters to the camera, his shield to the side: radians from north toward east. */
+const AT_EASE = Math.PI * 0.84;
 /** Pace on the map, metres a second of the figure: a brisk walk, up to a jog so a turn's march takes about `MARCH_S` seconds. */
 const WALK = 1.9, JOG = 3.6, MARCH_S = 11;
 /** Frames a second for the banner of an army that stands still, and how long it goes on after the last touch on a phone. */
@@ -57,7 +59,8 @@ export class ArmyControl {
   /** How long the frame after a banner frame took: a slow device waves less often. */
   private cost = 0; private waved = false;
   private follow: Unit | null = null;
-  private now = 0;
+  private turning = 0;
+  private held = false;
 
   constructor(private readonly i: ControlInput) {
     this.layer = new MarchLayer(i.ctx, i.radiusM);
@@ -65,7 +68,7 @@ export class ArmyControl {
     this.units = i.marches.armies.map(army => {
       const n = i.net.nearest(army.at, i.spot(army.at));
       this.panel.addTag(army.code, army.name, i.colors[army.code]);
-      return { army, pos: n >= 0 ? i.net.pts[n]! : i.spot(army.at), facing: Math.PI, route: null, s: 0, walk: null, speed: 0 };
+      return { army, pos: n >= 0 ? i.net.pts[n]! : i.spot(army.at), facing: AT_EASE, route: null, s: 0, walk: null, speed: 0 };
     });
     this.panel.onMarch = () => this.go();
     this.panel.onStop = () => this.halt();
@@ -98,13 +101,13 @@ export class ArmyControl {
     if (!this.visible) return null;
     let best: Unit | null = null, d = Infinity;
     for (const u of this.units) {
-      const g = this.i.ctx.groundY(...u.pos), foot = this.i.camera.toScreen(u.pos[0], g, u.pos[1]);
-      if (!foot) continue;
-      const k = this.scale(), top = this.i.camera.toScreen(u.pos[0], g + k * (u === this.sel ? 1.9 : 3.8), u.pos[1])!, man = (foot.y - top.y) / (u === this.sel ? 1.9 : 3.8);
-      const pad = touch ? 16 : 5, half = Math.max(touch ? 24 : 12, man * 0.55) + pad;
-      const right = u === this.sel ? half : Math.max(half, man * 1.8 + pad);
-      if (px < foot.x - half || px > foot.x + right || py > foot.y + pad + 6 || py < top.y - pad) continue;
-      const e = Math.hypot(px - foot.x, py - (foot.y + top.y) / 2);
+      const box = this.frame(u);
+      if (!box) continue;
+      const { foot, m, top } = box, pad = touch ? 16 : 5, half = Math.max(touch ? 24 : 12, m * 0.55) + pad;
+      const man = Math.abs(px - foot.x) < half && py < foot.y + pad + 6 && py > foot.y - 1.9 * m - pad;
+      const flag = u !== this.sel && px > foot.x - pad - 0.3 * m && px < foot.x + 1.4 * m + pad && py > top.y - pad && py < foot.y - 1.9 * m + pad;
+      if (!man && !flag) continue;
+      const e = Math.hypot(px - foot.x, py - (foot.y - m));
       if (e < d) { d = e; best = u; }
     }
     return best;
@@ -225,6 +228,7 @@ export class ArmyControl {
     const w = u.walk!;
     this.i.marches.arrive(u.army, w.plan, w.end, w.keep);
     u.walk = null; u.speed = 0;
+    u.facing = AT_EASE; this.turning = 1;
     u.pos = pointAt(u.route!, u.s);
     if (!u.army.plan) { u.route = null; u.s = 0; }
     if (this.follow === u) this.follow = null;
@@ -286,8 +290,9 @@ export class ArmyControl {
 
   /** Move everything by `dt` seconds. Says what must be drawn: all of it, or only the banners, or nothing. */
   update(dt: number): 'move' | 'wave' | null {
+    if (this.held) return this.changed ? (this.changed = false, 'move') : null;
     if (!this.visible) { const c = this.changed; this.changed = false; if (c) this.panel.update(this.i.camera, new Map(), 1, false); return c ? 'move' : null; }
-    this.now += dt; this.idle += dt; this.sinceWave += dt;
+    this.idle += dt; this.sinceWave += dt;
     if (this.waved) { this.cost = dt; this.waved = false; }
     const k = this.scale();
     let moving = false;
@@ -313,7 +318,8 @@ export class ArmyControl {
       const c = this.i.camera, [x, z] = this.follow.pos, f = 1 - Math.exp(-dt * 1.6), dx = x - c.tx, dz = z - c.tz;
       if (Math.hypot(dx, dz) > c.dist * 0.004) c.panBy(dx * f, dz * f);
     }
-    if (moving || this.changed) { this.changed = false; this.pose(dt); return 'move'; }
+    this.turning -= dt; // a second for him to turn about and settle
+    if (moving || this.changed || this.turning > 0) { this.changed = false; this.pose(dt); return 'move'; }
     // Standing still, only the banner moves, a few times a second, and only where it can be seen.
     if (!this.units[0]?.fig || document.hidden || this.sinceWave < Math.max(1 / (this.i.small ? WAVE_FPS_SMALL : WAVE_FPS), this.cost * 3) || (this.i.small && this.idle > WAVE_REST_S) || !this.units.some(u => this.onScreen(u))) return null;
     this.pose(0);
@@ -328,7 +334,7 @@ export class ArmyControl {
 
   /** Stand every figure in its place at the size the camera asks for. Called again whenever the camera moves. */
   pose(dt: number): void {
-    const k = this.scale(), c = this.i.camera, px = (k * MAN_M * this.i.root.clientHeight * 0.9) / (2 * c.dist * Math.tan(c.cam.fov / 2));
+    const k = this.scale(), c = this.i.camera, px = (k * MAN_M * this.i.root.clientHeight * 0.9) / (2 * c.dist * Math.tan(c.cam.fov / 2)) * Math.min(2, window.devicePixelRatio || 1);
     // Frames may be far apart when only the banner moves, so the wind gets the time that has really passed.
     const wind = Math.max(dt, Math.min(0.12, this.sinceWave));
     this.sinceWave = 0;
@@ -345,6 +351,26 @@ export class ArmyControl {
     return out;
   }
 
+  /** His feet and the top of his banner on the screen, and how many CSS px one metre of him takes. */
+  private frame(u: Unit): { foot: { x: number; y: number }; top: { x: number; y: number }; m: number } | null {
+    const c = this.i.camera, g = this.i.ctx.groundY(...u.pos), foot = c.toScreen(u.pos[0], g, u.pos[1]), top = c.toScreen(u.pos[0], g + 3.6 * this.scale(), u.pos[1]);
+    return foot && top && { foot, top, m: (foot.y - top.y) / 3.6 };
+  }
+
+  /** Where the men and their banners are on the screen: left, top, right, bottom. */
+  boxes(): [number, number, number, number][] {
+    if (!this.visible) return [];
+    const out: [number, number, number, number][] = [];
+    for (const u of this.units) {
+      const box = this.frame(u);
+      if (!box) continue;
+      const { foot, top, m } = box;
+      if (u.fig?.hasMan) out.push([foot.x - 0.5 * m, foot.y - 1.9 * m, foot.x + 0.5 * m, foot.y]);
+      out.push([foot.x - 0.6 * m, top.y, foot.x + 1.4 * m, foot.y - 1.9 * m]);
+    }
+    return out;
+  }
+
   /** Name tags and flags, after each redraw. */
   overlay(): void {
     const t = new Map<string, Tag>();
@@ -358,6 +384,7 @@ export class ArmyControl {
   readonly qa = {
     select: (code: FactionCode | null) => this.select(code ? this.units.find(u => u.army.code === code) ?? null : null),
     plan: (hex: string) => { this.preview(hex); return this.look && { why: this.look.why, path: this.look.plan?.path, stops: this.look.plan?.stops, wet: this.look.route?.wet, km: this.look.route?.cum[this.look.route.cum.length - 1] }; },
+    /** Freeze everything, for a picture. */ hold: (on: boolean) => { this.held = on; this.changed = true; },
     march: () => this.go(), stop: () => this.halt(), endTurn: () => this.endTurn(),
     /** Jump ahead on the march under way, km. */ skip: (km: number) => { const u = this.sel; if (u?.walk) u.s = Math.min(this.mark(u, u.walk.plan, u.walk.end), u.s + km); },
     state: () => ({ turn: this.i.marches.turn, season: this.i.marches.season, selected: this.sel?.army.code ?? null, look: this.look?.goal ?? null, following: !!this.follow, figures: this.units.map(u => u.fig?.hasMan ?? null), armies: this.units.map(u => ({ code: u.army.code, at: u.army.at, left: u.army.left, goal: this.planGoal(u) ?? null, walking: !!u.walk, ferry: !!u.route && onFerry(u.route, u.s), pos: u.pos, s: u.s })) }),

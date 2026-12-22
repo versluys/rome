@@ -22,7 +22,7 @@ export type { ArmyControl };
 
 export interface ArmiesInput {
   ctx: MapContext; camera: MapCamera; root: HTMLElement; touch: boolean; small: boolean;
-  grid: HexGridFile; network: Network; terrain: HexTerrainFile; movement: MovementFile | null;
+  grid: HexGridFile; network: Network; terrain: HexTerrainFile; movement: MovementFile | undefined;
   /** Dry ground, neither sea nor lake, at world km. */
   isLand: (x: number, z: number) => boolean;
   lakeAt: (x: number, z: number) => string | undefined;

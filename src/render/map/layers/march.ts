@@ -7,11 +7,11 @@ import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { hexAt, hexCenter, hexCorners } from '../hexmath';
 import { addRibbon, resample, type Ribbon, type Row } from '../ribbon';
-import { chainEdges, type Edge } from '../smooth';
+import { chainEdges, onLand, type Edge } from '../smooth';
 import { pointAt, type Route } from '../army/route';
 import { GROUP, type MapContext } from './layer';
 
-const FILL = [1, 0.95, 0.72, 0.2] as const;
+const FILL = [1, 0.98, 0.82, 0.3] as const;
 const EDGE: Row[] = [
   { at: -2.6, color: [1, 0.93, 0.62, 0] }, { at: -1, color: [1, 0.93, 0.62, 0.35] }, { at: -0.7, color: [1, 0.96, 0.76, 0.95] },
   { at: 0.7, color: [1, 0.96, 0.76, 0.95] }, { at: 1, color: [0.16, 0.1, 0.03, 0.6] }, { at: 1.8, color: [0.16, 0.1, 0.03, 0] },
@@ -68,14 +68,15 @@ export class MarchLayer {
         for (let i = 0; i <= n; i++) for (let j = 0; j <= i; j++) {
           const u = (i - j) / n, v = j / n, x = c[0] + (a[0] - c[0]) * u + (b[0] - c[0]) * v, z = c[1] + (a[1] - c[1]) * u + (b[1] - c[1]) * v;
           f.positions.push(x, y(x, z) + 0.2, z); f.colors.push(...FILL);
-          if (i < n) { f.indices.push(at(i, j), at(i + 1, j), at(i + 1, j + 1)); if (j < i) f.indices.push(at(i, j), at(i + 1, j + 1), at(i, j + 1)); }
+          // Each triangle is washed only when its place is land, so the wash ends at the coast.
+          if (i < n && !this.ctx.isSea(x, z)) { f.indices.push(at(i, j), at(i + 1, j), at(i + 1, j + 1)); if (j < i) f.indices.push(at(i, j), at(i + 1, j + 1), at(i, j + 1)); }
         }
         const an = (Math.PI / 3) * k + Math.PI / 6, d = R * Math.sqrt(3);
         if (!inside.has(hexAt(cx + d * Math.cos(an), cy + d * Math.sin(an), R).join(','))) edges.push({ a, b, left: 'in', right: 'out' });
       }
     }
     this.fill = this.mesh('mapReach', f, this.mats.fill, GROUP.ground, 3);
-    this.rim = chainEdges(edges).map(c => resample(c.line, 1));
+    this.rim = chainEdges(edges).flatMap(c => onLand(resample(c.line, 1), this.ctx.isSea, 3));
     this.outline();
   }
 
@@ -123,6 +124,8 @@ export class MarchLayer {
     for (const m of this.way) {
       const sub = m.subMeshes[0] as SubMesh | undefined;
       if (!sub) continue;
+      // A part of a mesh needs its own bounds, or Babylon cannot sort it.
+      sub.setBoundingInfo(m.getBoundingInfo());
       sub.indexStart = n * DASH_INDICES; sub.indexCount = (this.dashes - n) * DASH_INDICES;
       m.setEnabled(n < this.dashes);
     }

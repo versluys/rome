@@ -99,10 +99,10 @@ export async function loadNetwork(): Promise<Network> {
   return { regions, roads, peaks, rivers, riverHexes };
 }
 
-/** Movement costs (spiral 5, issue #217), or null while the build has no such file; the map then marches by the interim rules. */
-export async function loadMovement(): Promise<MovementFile | null> {
+/** Movement costs (spiral 5, issue #217), or undefined while the build has no such file; the map then marches by the interim rules. */
+export async function loadMovement(): Promise<MovementFile | undefined> {
   const url = Object.values(import.meta.glob<string>('../../../data/hex/movement-10mi.json', { query: '?url', import: 'default', eager: true }))[0];
-  if (!url) return null;
+  if (!url) return undefined;
   const f = await getJson<MovementFile>(url);
   if (f.meta?.format !== 'rome-movement/1') throw new Error(`map: movement-10mi.json has format ${String(f.meta?.format)}`);
   return f;

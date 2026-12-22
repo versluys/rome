@@ -23,7 +23,7 @@ import { GROUP, type MapContext } from './layer';
 
 const FIGURE: Partial<Record<FactionCode, FigureId>> = { valley: 'heavy', cascadia: 'hc_torc' };
 /** The banner pole, metres on a man of 1.8 m. */
-const POLE = 3.75, POLE_R = 0.032;
+const POLE = 3.4, POLE_R = 0.03;
 const COLS = 14, ROWS = 6;
 /** Seconds to blend from one pace to the next. */
 const BLEND_S = 0.22;
@@ -84,12 +84,12 @@ function solid(ctx: MapContext, name: string, rings: { y: number; r: number; c: 
   return m;
 }
 
-/** A plain wooden boat, 4 m long, pointed at both ends, bow toward +z. */
+/** A plain wooden boat, 3.4 m long, pointed at both ends, bow toward +z. */
 function boat(ctx: MapContext): Mesh {
   const pos: number[] = [], col: number[] = [], idx: number[] = [], nrm: number[] = [], n = 10;
-  const beam = (t: number) => 0.92 * Math.sqrt(Math.max(0, 1 - (2 * t - 1) ** 2)), wood = [0.46, 0.31, 0.18], pale = [0.66, 0.5, 0.32];
+  const beam = (t: number) => 0.72 * Math.sqrt(Math.max(0, 1 - (2 * t - 1) ** 2)), wood = [0.46, 0.31, 0.18], pale = [0.66, 0.5, 0.32];
   for (let i = 0; i <= n; i++) {
-    const t = i / n, z = -2.3 + 4.6 * t, w = beam(t), up = 0.42 + 0.55 * (2 * t - 1) ** 4;
+    const t = i / n, z = -1.7 + 3.4 * t, w = beam(t), up = 0.38 + 0.4 * (2 * t - 1) ** 4;
     // keel, side, rim, inside, deck
     for (const [x, y, c] of [[0, -0.1, wood], [w * 0.75, 0, wood], [w + 0.03, up, pale], [w - 0.06, up - 0.02, pale], [Math.max(0, w - 0.1), 0.2, wood], [0, 0.2, wood]] as const) for (const s of [1, -1]) { pos.push(x * s, y, z); col.push(...c, 1); }
     if (i) for (let k = 0; k < 5; k++) for (const s of [0, 1]) { const a = (i - 1) * 12 + k * 2 + s, b = a + 12; idx.push(a, a + 2, b, a + 2, b + 2, b); }
@@ -104,7 +104,7 @@ function boat(ctx: MapContext): Mesh {
 /** Turn an angle toward another by at most `step`, the short way round. */
 const turnTo = (a: number, to: number, step: number) => { let d = (to - a) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; return a + Math.max(-step, Math.min(step, d)); };
 
-export interface Pose { x: number; y: number; z: number; /** km drawn per metre of the figure. */ scale: number; /** Radians from north toward east. */ facing: number; /** Ground speed, km a second. */ speed: number; ferry: boolean; /** His height on the screen, CSS px. */ px: number }
+export interface Pose { x: number; y: number; z: number; /** km drawn per metre of the figure. */ scale: number; /** Radians from north toward east. */ facing: number; /** Ground speed, km a second. */ speed: number; ferry: boolean; /** His height on the screen, in the device's own pixels. */ px: number }
 
 /** One army: its man, his banner, and the marks under him. */
 export class ArmyFigure {
@@ -162,7 +162,7 @@ export class ArmyFigure {
     const mat = new StandardMaterial(`army-${code}-clothMat`, scene);
     mat.diffuseTexture = tex; mat.specularColor = Color3.Black(); mat.emissiveColor = new Color3(0.42, 0.42, 0.42); mat.backFaceCulling = false; mat.twoSidedLighting = true;
     this.cloth.material = mat; this.cloth.parent = this.root; kit.lit(this.cloth);
-    this.boat = boat(ctx); this.boat.material = kit.solid; this.boat.parent = this.body; kit.lit(this.boat); this.boat.setEnabled(false);
+    this.boat = boat(ctx); this.boat.material = kit.solid; this.boat.parent = this.body; kit.lit(this.boat); this.boat.setEnabled(false); this.boat.position.y = -0.2;
     this.shadow = new Patch(ctx, `army-${code}-shadow`, [{ r: 0, c: [0.03, 0.02, 0.01, 0.66] }, { r: 0.42, c: [0.03, 0.02, 0.01, 0.56] }, { r: 0.72, c: [0.03, 0.02, 0.01, 0.2] }, { r: 1, c: [0.03, 0.02, 0.01, 0] }], kit.flat, 1.5);
     this.ring = new Patch(ctx, `army-${code}-ring`, [{ r: 0.72, c: [1, 0.85, 0.4, 0] }, { r: 0.86, c: [1, 0.88, 0.5, 0.95] }, { r: 0.95, c: [1, 0.88, 0.5, 0.95] }, { r: 1.12, c: [1, 0.8, 0.3, 0] }], kit.flat, 0);
     this.shadow.mesh.alphaIndex = 1; this.ring.mesh.alphaIndex = 2;
@@ -231,7 +231,6 @@ export class ArmyFigure {
     this.wave(w, h);
     this.cloth.updateVerticesData(VertexBuffer.PositionKind, this.clothPos); this.cloth.updateVerticesData(VertexBuffer.NormalKind, this.clothNrm);
     this.boat.setEnabled(q.ferry);
-    if (q.ferry) this.boat.position.y = -0.2;
 
     const place = `${q.x.toFixed(3)},${q.z.toFixed(3)},${s.toFixed(3)},${this.selected}`;
     if (place !== this.lastPlace) {
@@ -239,7 +238,7 @@ export class ArmyFigure {
       this.shadow.place(q.x, q.y, q.z, s * (M ? 1 : 0.7));
       if (this.selected) this.ring.place(q.x, q.y, q.z, s);
     }
-    this.shadow.mesh.setEnabled(this.shown && !q.ferry); this.ring.mesh.setEnabled(this.shown && this.selected);
+    this.shadow.mesh.setEnabled(this.shown && !q.ferry); this.ring.mesh.setEnabled(this.shown && this.selected && !q.ferry);
   }
 
   private shown = true;
