@@ -80,6 +80,8 @@ export class LabelLayer implements MapLayer {
   armies: ReadonlyMap<string, { room: number; x: number }> = new Map();
   /** Km from a capital's middle to the edge of its buildings, or 0 when none are drawn. Its marker then gives way to them, and its name goes below. */
   edge: (region: string) => number = () => 0;
+  /** Harbors as drawn now, world km: a capital's name looks for a place that hides none. */
+  quays: readonly (readonly [number, number])[] = [];
   /** Boxes on the screen that no name may cover (left, top, right, bottom): the armies and their banners. */
   keepClear: [number, number, number, number][] = [];
 
@@ -155,6 +157,7 @@ export class LabelLayer implements MapLayer {
     // summit or pass keeps its marker) until the camera moves in far enough to separate them.
     const boxes: [number, number, number, number][] = [...this.keepClear];
     const hits = (b: [number, number, number, number]) => boxes.some(o => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]);
+    const quays = this.quays.flatMap(([x, z]) => this.camera.toScreen(x, this.ctx.groundY(x, z), z) ?? []);
     const kmPx = h / (2 * this.camera.dist * Math.tan(this.camera.cam.fov / 2)) * (h < 500 ? 1.35 : 1);
     for (const it of this.items) {
       if (it.edge) {
@@ -188,7 +191,7 @@ export class LabelLayer implements MapLayer {
         const at = (dx: number, dz: number) => this.camera.toScreen(it.x + dx * edge, this.ctx.groundY(it.x + dx * edge, it.z + dz * edge), it.z + dz * edge) ?? s;
         const f = at(0, -1), e = at(1, 0), n = at(0, 1), bw = it.w + 4, bh = it.h + 4, man = it.hex ? this.armies.get(it.hex) : undefined, mid = man ? Math.min(s.x - bw / 2, man.x - 54 - bw) : s.x - bw / 2;
         const tries: [number, number][] = [[mid, f.y + 5], [s.x - bw / 2, n.y - bh - 9], [2 * s.x - e.x - bw - 5, s.y - bh / 2], [e.x + 5, s.y - bh / 2]];
-        const free = tries.find(([l, t]) => !hits([l, t, l + bw, t + bh])), [left, top] = free ?? tries[0]!;
+        const clear = tries.filter(([l, t]) => !hits([l, t, l + bw, t + bh])), free = clear.find(([l, t]) => !quays.some(q => q.x > l - 14 && q.x < l + bw + 14 && q.y > t - 6 && q.y < t + bh + 14)) ?? clear[0], [left, top] = free ?? tries[0]!;
         it.el.style.display = '';
         it.el.classList.remove('held');
         it.el.classList.toggle('dot', !free && this.camera.dist > this.camera.maxDist * 0.12); // close in, the name always shows

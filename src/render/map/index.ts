@@ -156,6 +156,7 @@ export async function startMapView(): Promise<void> {
   trees = new TreeLayer(ctx, ground, hf.west, hf.north, openGround(network, [...places.map(p => [p.x, p.z, clearKm(p)] as const), ...towns.ports.map(p => [p.at.x, p.at.z, p.h.quality === 'poor' ? 2 : 3.2] as const)]));
   trees.onReady = () => { dirty = true; };
   const labels = new LabelLayer(ctx, ui.root, camera, network.peaks.peaks, network.regions.regions, network.regions.candidates, { names: riverNames(network.rivers.rivers, 260), crossings: network.riverHexes.crossings });
+  const quays = towns.ports.map(p => [p.at.x + p.at.dx, p.at.z + p.at.dz] as const);
   const capitalPlaces = new Map(places.filter(p => p.id.startsWith('capital:')).map(p => [p.id.slice(8), p]));
   labels.addTowns((settlementsFile?.towns ?? []).flatMap(t => { const p = places.find(q => q.id === `town:${t.id}`); return p ? [{ name: t.name, x: p.x, z: p.z, edge: () => (size === NETWORK_SIZE ? towns?.radius(p) ?? 0 : 0) }] : []; }));
   labels.edge = id => { const p = capitalPlaces.get(id); return p && size === NETWORK_SIZE ? towns?.radius(p) ?? 0 : 0; };
@@ -301,6 +302,7 @@ export async function startMapView(): Promise<void> {
     dirty = (relief?.pump() ?? false) || (towns?.more ?? false);
     scene.render();
     if (armies) { labels.armies = armies.standing(); labels.keepClear = armies.boxes(); }
+    labels.quays = towns && towns.view >= 0 && size === NETWORK_SIZE ? quays : [];
     labels.update();
     survey.update();
     armies?.overlay();

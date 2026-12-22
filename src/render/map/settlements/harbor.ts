@@ -60,7 +60,7 @@ export function findLanding(h: Pick<HarborPlace, 'x' | 'z' | 'home'>, site: Harb
       const home = h.home, d = home ? Math.hypot(home[0] - x, home[1] - z) : 0;
       let over = 0;
       if (home) for (let q = 0.1; q < 1; q += 0.1) if (sea(x + (home[0] - x) * q, z + (home[1] - z) * q)) over++;
-      const apart = (over > 1 ? 1.8 : 0) + 0.06 * Math.min(d, 20) + (site.road(x, z) < 1.4 ? 1 : 0);
+      const apart = (over > 1 ? 3.5 : 0) + 0.08 * Math.min(d, 20) + (site.road(x, z) < 1.4 ? 0.6 : 0);
       all.push({ score: -apart + ahead / 3 + 1.6 * wide + land / 5 - 0.55 * off - 0.7 * Math.min(3, hi - lo) - crowd, l: { x, z, dx, dz, run: ahead } });
     }
   }
