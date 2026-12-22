@@ -136,14 +136,15 @@ export function findPath(m: MarchMap, from: string, to: string, who: March): Pat
 
 /**
  * The hex an army reaches at the end of each turn along a path, given what it has left this turn. An army
- * stops when the next step costs more than it has; a step dearer than a full turn takes one whole turn.
+ * stops when the next step costs more than it has; a step dearer than a full turn takes one whole turn,
+ * so a fresh army always gets on.
  */
 export function turnStops(p: Path, left: number, allowance: number): number[] {
   const stops: number[] = [];
   let have = left;
   for (let i = 1; i < p.hexes.length; i++) {
     const c = p.costs[i]! - p.costs[i - 1]!;
-    if (c > have + 1e-9) { stops.push(i - 1); have = allowance; }
+    if (c > have + 1e-9 && have < allowance) { stops.push(i - 1); have = allowance; }
     have = Math.max(0, have - c);
   }
   stops.push(p.hexes.length - 1);
