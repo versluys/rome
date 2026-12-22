@@ -1,4 +1,4 @@
-{"meta":{"coordinates":"axial q,r; odd-q offset col,row (global, may be negative); row grows southward","counts":{"coastal":80,"cols":28,"five_state_sq_mi":517328,"hexes_in_file":926,"land_any":747,"land_area_equiv":663.7,"land_majority":665,"region_land_any":92,"region_sq_mi":51745,"rows":39,"sea":115},"format":"rome-hex-grid/1","hexMiles":30,"hexSqMi":779.4229,"orientation":"flat-top","origin":"hex 0,0 is centred on 40N 118W","projection":"+proj=aea +lat_0=40 +lon_0=-118 +lat_1=34 +lat_2=46 +x_0=0 +y_0=0 +ellps=GRS80 +towgs84=0,0,0 +units=m +no_defs","radiusM":27874.6557,"regions":{"VI":"Vancouver Island and the Gulf Islands south of 49 N (British Columbia), playable (Eric, Dec 21)"},"seaRings":2,"shares":"fractions of hex area; land = sum(states) + other; ocean = 1 - land; regions (playable land outside the five states) is part of other","sources":["us-atlas 3.0.1 states-10m","sane-topojson 4.0.0 north-america_50m"],"spacingM":48280.32},"hexes":[
+{"meta":{"coordinates":"axial q,r; odd-q offset col,row (global, may be negative); row grows southward","counts":{"coastal":80,"cols":28,"five_state_sq_mi":517328,"hexes_in_file":926,"land_any":747,"land_area_equiv":663.7,"land_majority":665,"region_land_any":92,"region_sq_mi":51739,"rows":39,"sea":115},"format":"rome-hex-grid/1","hexMiles":30,"hexSqMi":779.4229,"orientation":"flat-top","origin":"hex 0,0 is centred on 40N 118W","projection":"+proj=aea +lat_0=40 +lon_0=-118 +lat_1=34 +lat_2=46 +x_0=0 +y_0=0 +ellps=GRS80 +towgs84=0,0,0 +units=m +no_defs","radiusM":27874.6557,"regions":{"VI":"Vancouver Island and the Gulf Islands south of 49 N (British Columbia), playable (Eric, Dec 21)"},"seaRings":2,"shares":"fractions of hex area; land = sum(states) + other; ocean = 1 - land; regions (playable land outside the five states) is part of other","sources":["us-atlas 3.0.1 states-10m","sane-topojson 4.0.0 north-america_50m"],"spacingM":48280.32},"hexes":[
 {"coast":false,"col":-15,"id":"-15,-15","land":0.4883,"lat":49.4974,"lon":-126.5878,"ocean":0.5117,"other":0.4883,"q":-15,"r":-15,"row":-23,"states":{}},
 {"coast":false,"col":-12,"id":"-12,-17","land":0.4826,"lat":49.8142,"lon":-124.9032,"ocean":0.5174,"other":0.4826,"q":-12,"r":-17,"row":-23,"states":{}},
 {"coast":false,"col":-11,"id":"-11,-17","land":0.491,"lat":49.6234,"lon":-124.3066,"ocean":0.509,"other":0.491,"q":-11,"r":-17,"row":-23,"states":{}},
@@ -766,10 +766,10 @@
 {"coast":false,"col":6,"id":"6,5","land":1.0,"lat":36.5015,"lon":-115.1897,"ocean":0.0,"other":0.0,"q":6,"r":5,"row":8,"states":{"NV":1.0}},
 {"coast":false,"col":7,"id":"7,5","land":1.0,"lat":36.2721,"lon":-114.7315,"ocean":0.0,"other":0.0725,"q":7,"r":5,"row":8,"states":{"NV":0.9275}},
 {"coast":false,"col":8,"id":"8,4","land":1.0,"lat":36.4741,"lon":-114.2538,"ocean":0.0,"other":0.0771,"q":8,"r":4,"regions":{"EB":0.0771},"row":8,"states":{"NV":0.9229}},
-{"coast":false,"col":9,"id":"9,4","land":1.0,"lat":36.2408,"lon":-113.7989,"ocean":0.0,"other":0.9745,"q":9,"r":4,"regions":{"EB":0.9002},"row":8,"states":{"NV":0.0255}},
+{"coast":false,"col":9,"id":"9,4","land":1.0,"lat":36.2408,"lon":-113.7989,"ocean":0.0,"other":0.9745,"q":9,"r":4,"regions":{"EB":0.8964},"row":8,"states":{"NV":0.0255}},
 {"coast":false,"col":10,"id":"10,3","land":1.0,"lat":36.4388,"lon":-113.3188,"ocean":0.0,"other":1.0,"q":10,"r":3,"regions":{"EB":1.0},"row":8,"states":{}},
-{"coast":false,"col":11,"id":"11,3","land":1.0,"lat":36.2017,"lon":-112.8672,"ocean":0.0,"other":1.0,"q":11,"r":3,"regions":{"EB":0.3198},"row":8,"states":{}},
-{"coast":false,"col":12,"id":"12,2","land":1.0,"lat":36.3956,"lon":-112.3849,"ocean":0.0,"other":1.0,"q":12,"r":2,"regions":{"EB":0.8308},"row":8,"states":{}},
+{"coast":false,"col":11,"id":"11,3","land":1.0,"lat":36.2017,"lon":-112.8672,"ocean":0.0,"other":1.0,"q":11,"r":3,"regions":{"EB":0.32},"row":8,"states":{}},
+{"coast":false,"col":12,"id":"12,2","land":1.0,"lat":36.3956,"lon":-112.3849,"ocean":0.0,"other":1.0,"q":12,"r":2,"regions":{"EB":0.8258},"row":8,"states":{}},
 {"coast":false,"col":-10,"id":"-10,14","land":0.0,"lat":36.0056,"lon":-122.6531,"ocean":1.0,"other":0.0,"q":-10,"r":14,"row":9,"states":{}},
 {"coast":false,"col":-9,"id":"-9,14","land":0.0,"lat":35.8074,"lon":-122.176,"ocean":1.0,"other":0.0,"q":-9,"r":14,"row":9,"states":{}},
 {"coast":true,"col":-8,"id":"-8,13","land":0.2373,"lat":36.0407,"lon":-121.7237,"ocean":0.7627,"other":0.0,"q":-8,"r":13,"row":9,"states":{"CA":0.2373}},
@@ -789,7 +789,7 @@
 {"coast":false,"col":6,"id":"6,6","land":1.0,"lat":36.068,"lon":-115.2065,"ocean":0.0,"other":0.0,"q":6,"r":6,"row":9,"states":{"NV":1.0}},
 {"coast":false,"col":7,"id":"7,6","land":1.0,"lat":35.8385,"lon":-114.7511,"ocean":0.0,"other":0.4027,"q":7,"r":6,"row":9,"states":{"NV":0.5973}},
 {"coast":false,"col":8,"id":"8,5","land":1.0,"lat":36.0407,"lon":-114.2763,"ocean":0.0,"other":0.661,"q":8,"r":5,"row":9,"states":{"NV":0.339}},
-{"coast":false,"col":10,"id":"10,4","land":1.0,"lat":36.0056,"lon":-113.3469,"ocean":0.0,"other":1.0,"q":10,"r":4,"regions":{"EB":0.6225},"row":9,"states":{}},
+{"coast":false,"col":10,"id":"10,4","land":1.0,"lat":36.0056,"lon":-113.3469,"ocean":0.0,"other":1.0,"q":10,"r":4,"regions":{"EB":0.6239},"row":9,"states":{}},
 {"coast":false,"col":-10,"id":"-10,15","land":0.0,"lat":35.5722,"lon":-122.6254,"ocean":1.0,"other":0.0,"q":-10,"r":15,"row":10,"states":{}},
 {"coast":false,"col":-9,"id":"-9,15","land":0.0,"lat":35.3738,"lon":-122.1512,"ocean":1.0,"other":0.0,"q":-9,"r":15,"row":10,"states":{}},
 {"coast":false,"col":-8,"id":"-8,14","land":0.0,"lat":35.6071,"lon":-121.7015,"ocean":1.0,"other":0.0,"q":-8,"r":14,"row":10,"states":{}},

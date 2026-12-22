@@ -62,15 +62,15 @@ def test_known_places(grids):
 def test_vancouver_island_region(grids):
     """Issue #179: Vancouver Island south of 49 N is a playable region (VI), also counted in other."""
     for m, g in grids.items():
-        vi = [h for h in g["hexes"] if h.get("regions")]
+        vi = [h for h in g["hexes"] if "VI" in h.get("regions", {})]
         assert vi, m
-        assert all(set(h["regions"]) == {"VI"} for h in vi)
+        assert not any(h["states"].get("ID") or "EB" in h["regions"] for h in vi)
         assert all(h["regions"]["VI"] <= h["other"] + 1e-4 for h in vi)
         # Nothing north of the 49th parallel beyond what a border hex straddles.
         assert max(h["lat"] for h in vi) < 49.0 + 0.6 * m / 69.0, m
         # About 2,500 square miles of island south of 49 N (Natural Earth 50m).
         assert 2_300 < g["meta"]["counts"]["region_sq_mi"] < 2_800, m
-        assert g["meta"]["counts"]["region_land_any"] == len(vi)
+        assert g["meta"]["counts"]["region_land_any"] == sum(bool(h.get("regions")) for h in g["hexes"])
     g = grids[15]
     victoria = _at(g, 48.43, -123.37)
     assert victoria["regions"]["VI"] > 0.2 and victoria["coast"] is True
@@ -110,3 +110,15 @@ def test_two_runs_identical_and_committed_outputs_current(grids):
         committed = cli.grid_path(ROOT, m)
         assert committed.read_text(encoding="utf-8") == text, f"{committed} is stale"
         json.loads(text)
+
+
+def test_the_eastern_basin(grids):
+    """Issue #234 (Eric, Dec 22): the map runs east to the Wasatch crest and the Colorado River."""
+    g = grids[10]
+    eb = [h for h in g["hexes"] if "EB" in h.get("regions", {})]
+    assert 500 < sum(not h["states"] for h in eb) < 620
+    assert all(h["regions"]["EB"] >= 0.3 for h in eb if not h["states"])
+    for lat, lon in ((40.76, -111.95), (37.69, -113.07), (37.1, -113.57), (36.5, -112.4)):  # Salt Lake, Cedar City, St. George, the North Rim
+        assert _at(g, lat, lon)["regions"]["EB"] > 0.9, (lat, lon)
+    for lat, lon in ((40.6, -111.2), (39.3, -110.8), (35.6, -112.8), (37.0, -111.0)):  # past the crest, and south of the river
+        assert not (_at(g, lat, lon) or {}).get("regions"), (lat, lon)

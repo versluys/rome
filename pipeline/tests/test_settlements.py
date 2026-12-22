@@ -23,9 +23,9 @@ def test_the_file_is_what_the_list_gives():
 def test_every_region_has_a_town_and_the_capital_stays_the_main_prize(f):
     for r in load("regions")["regions"]:
         mine = [t for t in f["towns"] if t["region"] == r["id"]]
-        assert 1 <= len(mine) <= 3, r["id"]
+        assert 1 <= len(mine) <= (5 if len(r["hexes"]) > 300 else 3), r["id"]
         assert sum(t["share"] for t in mine) <= f["meta"]["rules"]["max_share"] + 1e-9 + 0.01 * len(mine)
-    assert 75 <= len(f["towns"]) <= 85  # Eric was told about 80
+    assert 80 <= len(f["towns"]) <= 90  # Eric was told about 80, and asked for a few more in the east
 
 
 def test_towns_keep_clear_of_each_other_and_of_capitals(f):

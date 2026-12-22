@@ -1,7 +1,8 @@
 # Towns: places to fight over inside a region (issue #231, Eric, Dec 22).
 #
 # Taking a town takes what it holds (a mine, a harbor, a road junction) and a share of the region's
-# income, not the region. Every region has one to three.
+# income, not the region. Every region has one to three,
+# and up to five where it has more than 300 hexes (the land east of Nevada, issue #234).
 #
 #   name     one word, a real local place, in Eric's pattern for capitals; San, Los, Santa and Fort are
 #            dropped. All are suggestions until Eric accepts them.
@@ -66,12 +67,16 @@ towns:
   - {region: lahontan, name: Yerington, at: [38.99, -119.16], holds: ["ore:Yerington"], near: Yerington}
   - {region: ruby, name: Battle, at: [40.64, -116.93], holds: ["ore:Battle Mountain"], near: Battle Mountain}
   - {region: ruby, name: Contact, at: [41.70, -114.80], holds: ["ore:Contact"], near: "Contact and Wells"}
+  - {region: ruby, name: Sevier, at: [39.35, -112.57], holds: [farmland], near: "Delta, on the Sevier River"}
   - {region: groom, name: Ely, at: [39.25, -114.89], holds: ["ore:Ely"], near: Ely}
   - {region: groom, name: Goldfield, at: [37.80, -117.23], holds: ["ore:Goldfield", "ore:Tonopah"], near: "Goldfield and the town of Tonopah"}
   - {region: groom, name: Pioche, at: [37.93, -114.45], holds: ["ore:Pioche"], near: Pioche}
+  - {region: groom, name: Cedar, at: [37.69, -113.07], holds: ["ore:Iron Springs"], near: Cedar City}
   - {region: portneuf, name: Raft, at: [42.45, -113.74], holds: [crossroads], near: "Burley and the Raft River"}
   - {region: portneuf, name: Teton, at: [43.87, -111.70], holds: [farmland], near: "Rexburg, west of the Tetons"}
   - {region: portneuf, name: Challis, at: [44.50, -114.20], holds: ["ore:Bayhorse"], near: Challis}
+  - {region: portneuf, name: Saltair, at: [40.76, -111.95], holds: ["ore:Bingham", farmland], near: "Salt Lake City, under the Wasatch"}
+  - {region: portneuf, name: Cache, at: [41.73, -111.86], holds: [farmland], near: "Logan, in the Cache Valley"}
   # Valley
   - {region: humboldt, name: Orleans, at: [41.25, -123.50], holds: ["ore:Black Bear"], near: "Orleans, on the Klamath River"}
   - {region: shasta, name: Trinity, at: [40.73, -122.90], holds: ["ore:Trinity Lodes"], near: Weaverville}
@@ -108,3 +113,4 @@ towns:
   - {region: vegas, name: Eldorado, at: [35.70, -114.75], holds: ["ore:Eldorado Canyon"], near: "Eldorado Canyon, on the Colorado"}
   - {region: vegas, name: Bullfrog, at: [36.91, -116.76], holds: ["ore:Bullfrog"], near: Beatty}
   - {region: vegas, name: Delamar, at: [37.46, -114.77], holds: ["ore:Delamar"], near: "Delamar, south of Caliente"}
+  - {region: vegas, name: George, at: [37.10, -113.57], holds: [farmland], near: "St. George, on the Virgin River"}

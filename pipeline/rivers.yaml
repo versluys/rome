@@ -17,6 +17,9 @@ rename:
   New York Slough: San Joaquin River
 
 # ---- movement (spiral 3, `python3 -m pipeline network`)
+# Big rivers that are the map's own edge. A hex on one belongs to the bank that holds most of its playable
+# land, and a hex that lies mostly beyond it is the far bank, closed to armies (Eric, Dec 22, issue #234).
+border_rivers: [Colorado River]
 slow_cfs: 1000       # from here up to big_cfs a river can be waded, and slows the step across it
 ferry_cfs: 20000     # a crossing of this much water is a ferry; less is a ford
 water_near_m: 5000   # a hex's `water` is the share of its land this near a year-round stream

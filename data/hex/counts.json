@@ -8,7 +8,7 @@
   "land_area_equiv": 5973.6,
   "land_majority": 5971,
   "region_land_any": 678,
-  "region_sq_mi": 52425,
+  "region_sq_mi": 52424,
   "rows": 116,
   "sea": 1074
  },
@@ -21,7 +21,7 @@
   "land_area_equiv": 2654.9,
   "land_majority": 2649,
   "region_land_any": 318,
-  "region_sq_mi": 52262,
+  "region_sq_mi": 52258,
   "rows": 77,
   "sea": 467
  },
@@ -34,7 +34,7 @@
   "land_area_equiv": 1493.4,
   "land_majority": 1495,
   "region_land_any": 186,
-  "region_sq_mi": 51945,
+  "region_sq_mi": 51944,
   "rows": 59,
   "sea": 258
  },
@@ -47,7 +47,7 @@
   "land_area_equiv": 663.7,
   "land_majority": 665,
   "region_land_any": 92,
-  "region_sq_mi": 51745,
+  "region_sq_mi": 51739,
   "rows": 39,
   "sea": 115
  },
@@ -60,7 +60,7 @@
   "land_area_equiv": 373.3,
   "land_majority": 377,
   "region_land_any": 53,
-  "region_sq_mi": 51244,
+  "region_sq_mi": 51240,
   "rows": 30,
   "sea": 86
  }

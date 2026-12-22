@@ -312,12 +312,19 @@ def movement(rv: Rivers, rec: dict, playable: set, capitals: list[dict], roads: 
         shapely.prepare(land)
         ks = sorted(spot)
         inside = shapely.contains_xy(land, [spot[k][0] for k in ks], [spot[k][1] for k in ks])
-        for k in (k for k, ok in zip(ks, inside) if not ok):
-            part = shapely.Polygon([(x, -y) for x, y in hexgrid.corners(*k, sp)]).intersection(land)
+        edge = [p["line"] for p in rv.big if p["rec"].get("name") in rv.cfg["border_rivers"]]
+        cut_by = {k for k in ks if any(q.intersects(shapely.Polygon([(x, -y) for x, y in hexgrid.corners(*k, sp)])) for q in edge)}
+        for k in (k for k, ok in zip(ks, inside) if not ok or k in cut_by):
+            whole = shapely.Polygon([(x, -y) for x, y in hexgrid.corners(*k, sp)])
+            part = whole.intersection(land)
             if not part.is_empty:
-                ours = tuple(shapely.get_coordinates(shapely.point_on_surface(part))[0].tolist())
-                if crossed(rv.big, [shapely.LineString([spot[k], ours])]):
-                    far.add(k)  # its middle is across a big border river (the Colorado): it stays on the far bank (Eric, Dec 22)
+                # The largest piece that no big river cuts, so the point is on the bank that holds most of our land.
+                near = [p["line"] for p in rv.big if p["line"].intersects(part)]
+                cut = part.difference(shapely.union_all(near).buffer(50)) if near else part
+                cut = max(getattr(cut, "geoms", [cut]), key=lambda q: q.area)
+                ours = tuple(shapely.get_coordinates(shapely.point_on_surface(cut))[0].tolist())
+                if part.area < whole.area / 2 and crossed(rv.big, [shapely.LineString([spot[k], ours])]):
+                    far.add(k)  # most of it lies across a big border river (the Colorado): it stays on the far bank (Eric, Dec 22)
                 else:
                     spot[k] = ours
     own: list[dict] = []  # per road, the point of the road nearest the middle of each hex it uses

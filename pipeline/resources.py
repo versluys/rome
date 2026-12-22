@@ -435,6 +435,12 @@ def pick_ores(sites: list[list], cfg: dict, hex_of) -> list[dict]:
 
     for size, listed in (("major", cfg["major"]), ("minor", cfg["hand_minor"])):
         for m in listed:
+            if "at" in m:  # outside the five states, where MRDS is not read
+                x, y = project.forward(m["at"][1], m["at"][0])
+                r = {"id": m["id"], "name": m["name"], "lat": m["at"][0], "lon": m["at"][1], "xy": [int(round(float(x))), int(round(float(y)))]}
+                add(r, m["id"], m["name"], m["ore"], size)
+                out[-1]["source"] = m["source"]
+                continue
             if m["mrds"] not in by:
                 raise SystemExit(f"ore site {m['id']}: MRDS {m['mrds']} is not in mrds-sites.json")
             add(by[m["mrds"]], m["id"], m["name"], m["ore"], size)
