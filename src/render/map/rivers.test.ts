@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { RiverRecord } from '../../shared/hexmap';
-import { cutRiver, halfKm, riverNames } from './rivers';
+import { cutRiver, halfKm, riverNames, sharedEdge } from './rivers';
 
 const line = (n: number): [number, number][] => Array.from({ length: n }, (_, i) => [i * 1000, 0]);
 const river: RiverRecord = { id: 1, name: 'Clearwater River', points: line(101), flow: [[0, 200], [30, 1500], [60, 9000]], cfs: 9000, names: [[0, 'Selway River'], [50, 'Clearwater River']] };
@@ -29,4 +29,14 @@ it('wider with more water', () => { expect(halfKm(200000)).toBeGreaterThan(2 * h
 
 it('names follow the stretch they belong to', () => {
   expect(riverNames([river], 300).map(n => n.name)).toEqual(['Clearwater', 'Selway']);
+});
+
+it('a barrier lies on the edge two hexes share', () => {
+  const [p, q] = sharedEdge('0,0', '0,1', 10); // the hex to the south
+  expect(p[1]).toBeCloseTo(-5 * Math.sqrt(3));
+  expect(q[1]).toBeCloseTo(p[1]);
+  expect(Math.abs(q[0] - p[0])).toBeCloseTo(10);
+  // Edges round one hex meet at their corners, so barriers join up.
+  const [, c] = sharedEdge('0,0', '1,0', 10), ends = [p, q].map(e => Math.min(Math.hypot(e[0] - c[0], e[1] - c[1]), Math.hypot(e[0] - sharedEdge('0,0', '1,0', 10)[0][0], e[1] - sharedEdge('0,0', '1,0', 10)[0][1])));
+  expect(Math.min(...ends)).toBeCloseTo(0);
 });

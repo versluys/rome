@@ -16,7 +16,7 @@
 //   rivers.ts      river strips, widths and where their names go
 //   features.ts    approximate reference names for ranges and passes (not game data)
 //   triangulate.ts ear clipping for the lake shorelines
-//   layers/        one module per drawn layer (base, relief, lakes, borders, hexes, regions, rivers, roads, trees, labels); later spirals add more
+//   layers/        one module per drawn layer (base, relief, lakes, borders, hexes, regions, rivers, barriers, roads, trees, labels); later spirals add more
 //   ui.ts          size toggle, counts panel, hex info card
 import { Engine } from '@babylonjs/core/Engines/engine';
 import { Scene } from '@babylonjs/core/scene';
@@ -27,6 +27,7 @@ import { HEIGHT_EXAGGERATION } from './heightfield';
 import { hexAt } from './hexmath';
 import { MapInput } from './input';
 import { albers, parseProj } from './projection';
+import { BarrierLayer } from './layers/barriers';
 import { BaseLayer } from './layers/base';
 import { BorderLayer } from './layers/borders';
 import { HexLayer } from './layers/hexes';
@@ -108,6 +109,7 @@ export async function startMapView(): Promise<void> {
     hexes?.setZoomFade(out);
     roads?.setZoom(out);
     rivers?.setZoom(out);
+    barriers?.setZoom(out);
     const h = ui.canvas.clientHeight, focal = h / (2 * Math.tan(camera.cam.fov / 2)), seen = camera.footprint();
     relief?.setView(camera.cam.position, focal, 1 / engine.getHardwareScalingLevel(), seen);
     trees?.setView(camera.cam.position, seen);
@@ -115,6 +117,7 @@ export async function startMapView(): Promise<void> {
   let relief: ReliefLayer | null = null;
   let roads: RoadLayer | null = null;
   let rivers: RiverLayer | null = null;
+  let barriers: BarrierLayer | null = null;
   let trees: TreeLayer | null = null;
   camera.onChange = () => { dirty = true; fadeHexes(); };
 
@@ -131,19 +134,22 @@ export async function startMapView(): Promise<void> {
   const bladeTop = border === 'flat' ? null : border && bladeKm > 0 ? Math.min(100, bladeKm) : undefined;
   const regions = new RegionLayer(ctx, networkGrid, network.regions, bladeTop);
   rivers = new RiverLayer(ctx, network.rivers, network.riverHexes.meta.bigCfs, (x, z) => hf.isSea(x, z) || !!lakes.lakeAt(x, z));
+  barriers = new BarrierLayer(ctx, network.riverHexes.blocked, networkGrid.meta.radiusM / 1000);
   roads = new RoadLayer(ctx, network.roads);
   trees = new TreeLayer(ctx, ground, hf.west, hf.north, openGround(network));
   trees.onReady = () => { dirty = true; };
   const labels = new LabelLayer(ctx, ui.root, camera, network.peaks.peaks, network.regions.regions, network.regions.candidates, { names: riverNames(network.rivers.rivers, 260), crossings: network.riverHexes.crossings });
   // Regions and roads are built on the campaign's hexes, so other sizes hide them.
-  let regionsOn = true, roadsOn = true, riversOn = true;
+  let regionsOn = true, roadsOn = true, riversOn = true, barriersOn = false;
   const showNetwork = () => {
     const on = size === NETWORK_SIZE;
     regions.setVisible(on && regionsOn); labels.setCapitals(on && regionsOn); roads?.setVisible(on && roadsOn);
+    barriers?.setVisible(on && barriersOn);
     rivers?.setVisible(riversOn); labels.setRivers(riversOn, on);
     dirty = true;
   };
   ui.onRegions = on => { regionsOn = on; showNetwork(); };
+  ui.onBarriers = on => { barriersOn = on; showNetwork(); };
   ui.onRivers = on => { riversOn = on; showNetwork(); };
   ui.onRoads = on => { roadsOn = on; showNetwork(); };
   const roadNames = new Map<string, string[]>(); // hex id -> the roads through it, by their capitals' names

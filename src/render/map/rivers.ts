@@ -80,3 +80,11 @@ export function riverNames(rivers: readonly RiverRecord[], every: number): River
   }
   return out.sort((a, b) => b.cfs - a.cfs);
 }
+
+/** The edge two neighbouring flat-top hexes share, world km (north up). `radius` is centre to corner. */
+export function sharedEdge(a: string, b: string, radius: number): [[number, number], [number, number]] {
+  const at = (id: string): [number, number] => { const [q, r] = id.split(',').map(Number) as [number, number]; return [radius * 1.5 * q, -radius * Math.sqrt(3) * (r + q / 2)]; };
+  const [ax, az] = at(a), [bx, bz] = at(b), mx = (ax + bx) / 2, mz = (az + bz) / 2, d = Math.hypot(bx - ax, bz - az);
+  const ux = ((-(bz - az)) / d) * (radius / 2), uz = ((bx - ax) / d) * (radius / 2);
+  return [[mx - ux, mz - uz], [mx + ux, mz + uz]];
+}
