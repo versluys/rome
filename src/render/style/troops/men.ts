@@ -125,7 +125,7 @@ export function man(m: Fig, o: ManOpts): void {
     };
     torsoShell(g(slot), b, seated ? 0.90 : 0.96, 1.47, (a, y) => off + 0.005 * pat(a, y), n(150), n(84), { col: (u, v) => { const y = mix(seated ? 0.90 : 0.96, 1.47, v); return slot === 'mail' ? 1 : 0.62 + 0.45 * Math.min(1, pat(u * TAU, y) * 1.6); } });
     if (slot === 'mail') {
-      if (!seated) skirt(g(slot), b, { yTop: 1.0, yHem: 0.74, off: 0.022, flare: 0.032, folds: { n: 7, amp: 0.008, seed: 11 }, nu: n(90, 20), nv: n(16, 5), stiff: 1.2, hemWave: 0.008 });
+      if (!seated) skirt(g(slot), b, { yTop: 1.0, yHem: 0.74, off: o.legs === 'trousers' ? 0.044 : 0.022, flare: 0.032, folds: { n: 7, amp: 0.008, seed: 11 }, nu: n(90, 20), nv: n(16, 5), stiff: 1.2, hemWave: 0.008 });
       for (const s of [1, -1] as const) sleeve(g(slot), b, s, 0, 0.42, 0.018, { n: 4, amp: 0.004, seed: 13 + s }, n(32), n(10));
     } else if (!seated) skirt(g('leather'), b, { yTop: 0.985, yHem: 0.80, off: 0.020, flare: 0.03, folds: { n: 14, amp: 0.012, seed: 4 }, nu: n(110, 20), nv: n(10, 4), stiff: 0.4, hemWave: 0.002 });
     if (o.doublers !== false) for (const s of [1, -1] as const) {
