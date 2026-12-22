@@ -2,6 +2,171 @@
   "version": 1,
   "files": [
     {
+      "file": "listen/clash-a.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/182112/",
+          "title": "Shield / sword hits",
+          "author": "PixelsphereStudios",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/345308/",
+          "title": "Sword sounds compilation",
+          "author": "SamsterBirdies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/449955/",
+          "title": "Wooden Thud (Mono)",
+          "author": "Breviceps",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/635051/",
+          "title": "Running Footsteps on Grass",
+          "author": "sillygrizzlies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/658736/",
+          "title": "Sword Clashes (Assorted)",
+          "author": "courter",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/763821/",
+          "title": "Crowd Commotion, Battle, Riot",
+          "author": "ShangusBurger (Shane Vincent)",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/764049/",
+          "title": "Crowd Yells Charge, Continues",
+          "author": "ShangusBurger (Shane Vincent)",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/815763/",
+          "title": "Sword hit (low metal)",
+          "author": "xkeril",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Blows cut out one by one, lowered in pitch, choked and layered; the crowd lowered and doubled; laid out in space by scripts/audio/clash.py.",
+      "measured": {
+        "seconds": 8.5,
+        "lufs": -18.0,
+        "dbtp": -1.8,
+        "head_ms": 30,
+        "tail_ms": 169,
+        "kb": 167
+      }
+    },
+    {
+      "file": "listen/clash-b.mp3",
+      "sources": [
+        {
+          "source": "scripts/audio/",
+          "title": "Made in code for this game",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Calculated in scripts/audio/clash.py. No recording used.",
+      "measured": {
+        "seconds": 8.5,
+        "lufs": -18.0,
+        "dbtp": -4.4,
+        "head_ms": 40,
+        "tail_ms": 122,
+        "kb": 167
+      }
+    },
+    {
+      "file": "listen/clash-c.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/182112/",
+          "title": "Shield / sword hits",
+          "author": "PixelsphereStudios",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/345308/",
+          "title": "Sword sounds compilation",
+          "author": "SamsterBirdies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/449955/",
+          "title": "Wooden Thud (Mono)",
+          "author": "Breviceps",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/635051/",
+          "title": "Running Footsteps on Grass",
+          "author": "sillygrizzlies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/658736/",
+          "title": "Sword Clashes (Assorted)",
+          "author": "courter",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/763821/",
+          "title": "Crowd Commotion, Battle, Riot",
+          "author": "ShangusBurger (Shane Vincent)",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/764049/",
+          "title": "Crowd Yells Charge, Continues",
+          "author": "ShangusBurger (Shane Vincent)",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/815763/",
+          "title": "Sword hit (low metal)",
+          "author": "xkeril",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "scripts/audio/",
+          "title": "Made in code for this game",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "The sounds of versions A and B in one scene.",
+      "measured": {
+        "seconds": 8.5,
+        "lufs": -18.0,
+        "dbtp": -2.5,
+        "head_ms": 27,
+        "tail_ms": 95,
+        "kb": 167
+      }
+    },
+    {
       "file": "listen/music-a.mp3",
       "sources": [
         {

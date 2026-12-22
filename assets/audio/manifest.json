@@ -2,6 +2,34 @@
   "version": 1,
   "listen": [
     {
+      "id": "clash",
+      "title": "Clash",
+      "about": "Two lines of men with shields and iron meet, heard from about 20 metres.",
+      "versions": [
+        {
+          "id": "a",
+          "label": "A",
+          "how": "Free recordings of blades, wood, drums, running feet and a crowd, cut up and layered.",
+          "file": "listen/clash-a.mp3",
+          "loop": false
+        },
+        {
+          "id": "b",
+          "label": "B",
+          "how": "No recordings: every blow, step and voice is calculated in code.",
+          "file": "listen/clash-b.mp3",
+          "loop": false
+        },
+        {
+          "id": "c",
+          "label": "C",
+          "how": "A and B together.",
+          "file": "listen/clash-c.mp3",
+          "loop": false
+        }
+      ]
+    },
+    {
       "id": "music",
       "title": "Music before the lines meet",
       "about": "About 30 seconds that build and then stop, one piece for each army.",
