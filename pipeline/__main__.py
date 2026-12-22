@@ -262,11 +262,14 @@ def main(argv=None) -> int:
         files.update(lake_files)
         files.update(render_terrain(a.root, an, grids, a.heightmap_m, rules, water))
 
-    if a.cmd == "build" and a.cache is not None and (a.ground or a.ground_sample):
-        for path, data in files.items():  # the tiles read the heightmap's bounds and the lakes
+    if a.cmd == "build" and an is not None:
+        for path, data in files.items():  # the steps below read these back
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(data)
-        files.update(ground.build(a.root, sorted((a.cache / "elevation" / "tiles").glob("*.tif")), _landcover_source(a.cache), a.ground_sample))
+        files.update({p: t.encode() for p, t in network.build(a.root).items()})  # follow the new ground
+    if a.cmd == "build" and a.cache is not None:
+        for sample in ([None] if a.ground else []) + ([a.ground_sample] if a.ground_sample else []):
+            files.update(ground.build(a.root, sorted((a.cache / "elevation" / "tiles").glob("*.tif")), _landcover_source(a.cache), sample))
 
     stale, errs = [], []
     if an is None:
