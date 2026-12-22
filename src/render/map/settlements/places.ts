@@ -1,6 +1,7 @@
 // What the settlement layer draws, from the data files, and what it needs to know about the land there.
-import type { FactionCode, RegionsFile, RiversFile, RoadsFile, SettlementsFile } from '../../../shared/hexmap';
+import type { FactionCode, Harbor, RegionsFile, RiversFile, RoadsFile, SettlementsFile } from '../../../shared/hexmap';
 import type { Place, Site } from './layout';
+import type { HarborPlace, HarborSite } from './harbor';
 import { halfKm } from '../rivers';
 
 /** Capitals, towns and villages in the style of the faction that holds their region. */
@@ -11,6 +12,16 @@ export function placesOf(f: SettlementsFile, regions: RegionsFile): Place[] {
     ...f.towns.map((t): Place => ({ id: `town:${t.id}`, x: t.xy[0] / 1000, z: t.xy[1] / 1000, size: t.size, style: style(t.region) })),
     ...f.villages.map((v): Place => ({ id: `village:${v.xy.join()}`, x: v.xy[0] / 1000, z: v.xy[1] / 1000, size: v.size, style: style(v.region), village: true })),
   ];
+}
+
+/** Harbors in the style of the faction that holds their hex, or the nearest capital's. */
+export function harborsOf(list: readonly Harbor[], regions: RegionsFile, towns: SettlementsFile['towns']): HarborPlace[] {
+  const by = new Map(regions.regions.flatMap(r => r.hexes.map(h => [h, r] as const)));
+  return list.map(h => {
+    const near = () => regions.regions.reduce((a, b) => (Math.hypot(a.xy[0] - h.xy[0], a.xy[1] - h.xy[1]) <= Math.hypot(b.xy[0] - h.xy[0], b.xy[1] - h.xy[1]) ? a : b));
+    const town = towns.find(t => t.holds.some(o => o.kind === 'harbor' && o.id === h.id)), cap = near(), beside = Math.hypot(cap.xy[0] - h.xy[0], cap.xy[1] - h.xy[1]) < 17000, home = town ?? (beside ? cap : undefined);
+    return { ...(home && { home: [home.xy[0] / 1000, home.xy[1] / 1000] as const }), id: h.id, x: h.xy[0] / 1000, z: h.xy[1] / 1000, quality: h.quality, style: (by.get(h.hex) ?? near()).faction };
+  });
 }
 
 /** Lines cut into short pieces and filed by square, for asking how far the nearest one is. */
@@ -43,7 +54,7 @@ export class LineIndex {
 
 /** Rivers under this flow (cubic feet a second) are thin lines a town may straddle. */
 const SHOWS_CFS = 400;
-export function landSite(groundY: Site['groundY'], water: (x: number, z: number) => boolean, roads: RoadsFile, rivers: RiversFile): Site & { river: (x: number, z: number) => number } {
+export function landSite(groundY: Site['groundY'], water: (x: number, z: number) => boolean, roads: RoadsFile, rivers: RiversFile): HarborSite & { /** Km to the nearest river bank as drawn, less than 0 inside. */ river: (x: number, z: number) => number } {
   const road = new LineIndex(1.5), river = new LineIndex(2.5);
   for (const t of roads.tracks) if (!t.ferry) t.points.forEach(([x, y], i) => { const p = t.points[i - 1]; if (p) road.add(p[0] / 1000, p[1] / 1000, x / 1000, y / 1000); });
   for (const r of rivers.rivers) {
@@ -55,5 +66,5 @@ export function landSite(groundY: Site['groundY'], water: (x: number, z: number)
     });
   }
   const riv = (x: number, z: number) => river.edge(x, z);
-  return { groundY, river: riv, road: (x, z) => road.edge(x, z), dry: (x, z) => !water(x, z) && riv(x, z) > 0.05 };
+  return { groundY, river: riv, wet: (x, z) => water(x, z) || riv(x, z) < -0.12, road: (x, z) => road.edge(x, z), dry: (x, z) => !water(x, z) && riv(x, z) > 0.05 };
 }

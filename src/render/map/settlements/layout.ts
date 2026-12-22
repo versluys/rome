@@ -66,14 +66,48 @@ function outline(style: FactionCode, a: number, k: number): number {
 }
 
 /**
+ * The place itself, or a better one a few km away when water or steep ground fills much of its room
+ * (Clearwater's point lies where two rivers meet in a canyon). Only the drawing moves, never the hex.
+ */
+export function settle(p: Place, site: Site): Place {
+  const R = RADIUS[p.size] * (p.village ? VILLAGE.room : 1), n = 4, far = R * 1.3;
+  const good = (cx: number, cz: number): number => {
+    let ok = 0, all = 0;
+    for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) {
+      if (i * i + j * j > n * n) continue;
+      const x = cx + (i / n) * R, z = cz + (j / n) * R;
+      all++;
+      if (site.dry(x, z) && Math.abs(site.groundY(x + 0.5, z) - site.groundY(x - 0.5, z)) + Math.abs(site.groundY(x, z + 0.5) - site.groundY(x, z - 0.5)) < 0.55) ok++;
+    }
+    return ok / all;
+  };
+  let best = good(p.x, p.z), at: [number, number] = [p.x, p.z];
+  if (best >= 0.8) return p;
+  for (let r = 0.25; r <= 1; r += 0.25) for (let k = 0; k < 16; k++) { const x = p.x + far * r * Math.cos((k * Math.PI) / 8), z = p.z + far * r * Math.sin((k * Math.PI) / 8), g = good(x, z) - 0.1 * r; if (g > best) { best = g; at = [x, z]; } }
+  return { ...p, x: at[0], z: at[1] };
+}
+
+/**
  * Work out a settlement for one view. Larger buildings are laid out on the same land in a shrunken
  * measure, so whatever the view, nothing stands in water or on a slope it cannot take.
  */
 export function layout(p: Place, site: Site, view: View = VIEWS[0]!): Layout {
-  const v = p.village ? VILLAGE : view, g = v.grow, X = (x: number) => p.x + x * g, Z = (z: number) => p.z + z * g, taken = site.taken;
+  const v = p.village ? VILLAGE : view, wanted = Math.max(2, Math.round(HOMES[p.size] * v.homes)), homes = (l: Layout) => l.items.filter(i => i.part === 'hut' || i.part === 'house' || i.part === 'house2').length;
+  // On a narrow shore or in a canyon, smaller buildings if the full size leaves too few homes standing.
+  let best = fit(p, site, v, wanted);
+  for (const k of [0.8, 0.64]) {
+    if (homes(best) >= wanted * 0.6) break;
+    const l = fit(p, site, { ...v, grow: v.grow * k }, wanted);
+    if (homes(l) > homes(best)) best = l;
+  }
+  return best;
+}
+
+function fit(p: Place, site: Site, v: View, wanted: number): Layout {
+  const g = v.grow, X = (x: number) => p.x + x * g, Z = (z: number) => p.z + z * g, taken = site.taken;
   const l = plan({ ...p, x: 0, z: 0 }, {
-    groundY: (x, z) => site.groundY(X(x), Z(z)) / g, dry: (x, z) => site.dry(X(x), Z(z)), road: (x, z) => site.road(X(x), Z(z)) / g, ...(taken && { taken: (x: number, z: number) => taken(X(x), Z(z)) }),
-  }, (RADIUS[p.size] * v.room) / g, Math.max(2, Math.round(HOMES[p.size] * v.homes)));
+    groundY: (x, z) => site.groundY(X(x), Z(z)) / g, dry: (x, z) => site.dry(X(x), Z(z)), road: (x, z) => site.road(X(x), Z(z)) / g + Math.max(0, g - 1) * 0.3, ...(taken && { taken: (x: number, z: number) => taken(X(x), Z(z)) }),
+  }, (RADIUS[p.size] * v.room) / g, wanted);
   return {
     items: l.items.map(i => ({ ...i, x: X(i.x), z: Z(i.z), scale: i.scale * g, ...(i.to && { to: [X(i.to[0]), Z(i.to[1])] as [number, number] }) })),
     fields: l.fields.map(f => ({ ...f, x: X(f.x), z: Z(f.z), w: f.w * g, d: f.d * g })), radius: l.radius * g, wall: l.wall.map(([x, z]) => [X(x), Z(z)]),
@@ -89,7 +123,8 @@ function plan(p: Place, site: Site, R: number, wanted: number): Layout {
   if (walled) for (let i = 0; i < steps; i++) {
     const a = (2 * Math.PI * i) / steps + (style === 'valley' ? lean : 0);
     let r = R * outline(style, (2 * Math.PI * i) / steps, kind);
-    while (r > R * 0.35 && !(site.dry(p.x + r * Math.cos(a), p.z + r * Math.sin(a)) && site.dry(p.x + (r + 0.3) * Math.cos(a), p.z + (r + 0.3) * Math.sin(a)))) r -= 0.2;
+    const taken = (q: number) => site.taken?.(p.x + q * Math.cos(a), p.z + q * Math.sin(a));
+    while (r > R * 0.35 && (taken(r) || taken(r - 0.3) || taken(r + 0.3) || !(site.dry(p.x + r * Math.cos(a), p.z + r * Math.sin(a)) && site.dry(p.x + (r + 0.3) * Math.cos(a), p.z + (r + 0.3) * Math.sin(a))))) r -= 0.2;
     reach.push(r);
     wall.push([p.x + r * Math.cos(a), p.z + r * Math.sin(a)]);
   }
@@ -123,7 +158,9 @@ function plan(p: Place, site: Site, R: number, wanted: number): Layout {
 
   // The large buildings, tall ones to the north where they hide nothing from the camera.
   const big = size >= 4 ? 1.05 : 0.95;
-  if (size === 5) { seek('landmark', 0, 1.9, 1.25, false, 4); seek('market', 0, -0.9, 1.05, false, 3); seek('second', style === 'southland' ? -3.4 : 3.5, style === 'basin' ? 2.2 : -0.6, 1.1, true, 4); seek('hall', -2.7, 0.9, big, true, 4); seek('hall', 2.6, -2.8, big, true, 4); }
+  // Drawn small and simple from far off: the one building that names the place, and homes.
+  if (k0 < 0.72 && size >= 3) { if (size === 5) seek('landmark', 0, 1.5, 1.05, false, 4); else seek('hall', 0, 1, 0.9, false, 3); }
+  else if (size === 5) { seek('landmark', 0, 1.9, 1.25, false, 4); seek('market', 0, -0.9, 1.05, false, 3); seek('second', style === 'southland' ? -3.4 : 3.5, style === 'basin' ? 2.2 : -0.6, 1.1, true, 4); seek('hall', -2.7, 0.9, big, true, 4); seek('hall', 2.6, -2.8, big, true, 4); }
   else if (size === 4) { seek('hall', 0, 1.5, 1.1, true, 3); seek('market', 0, -0.6, 1, false, 3); }
   else if (size === 3) { seek('market', 0, -0.3, 0.95, false, 3); seek('hall', 0.2, 1.6, big, true, 3); }
   else if (size === 2 && !p.village) seek('hall', 0, 0.55, 0.9, true, 3);
@@ -205,7 +242,7 @@ function raiseWall(p: Place, style: FactionCode, site: Site, line: readonly [num
 export function matrix(i: Item, groundY: Site['groundY'], out: Float32Array, at: number): void {
   if (i.to) {
     const dx = i.to[0] - i.x, dz = i.to[1] - i.z, len = Math.hypot(dx, dz) || 1, y0 = groundY(i.x, i.z), y1 = groundY(...i.to), mid = groundY(i.x + dx / 2, i.z + dz / 2), up = Math.max(0, mid - (y0 + y1) / 2);
-    out.set([dx, y1 - y0, dz, 0, 0, i.scale, 0, 0, (-dz / len) * i.scale, 0, (dx / len) * i.scale, 0, i.x + dx / 2, (y0 + y1) / 2 + up / 2, i.z + dz / 2, 1], at);
+    out.set([dx, y1 - y0, dz, 0, 0, i.scale, 0, 0, (-dz / len) * i.scale, 0, (dx / len) * i.scale, 0, i.x + dx / 2, (y0 + y1) / 2 + (i.part === 'jetty' ? 0 : up / 2), i.z + dz / 2, 1], at);
     return;
   }
   const c = Math.cos(i.turn) * i.scale, s = Math.sin(i.turn) * i.scale;

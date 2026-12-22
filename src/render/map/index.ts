@@ -46,8 +46,8 @@ import { SnowLayer } from './layers/snow';
 import { loadSurveys, SurveyLayer } from './layers/survey';
 import { surveyRows } from './surveys';
 import { riverNames } from './rivers';
-import { clearKm } from './settlements/layout';
-import { landSite, placesOf } from './settlements/places';
+import { clearKm, settle } from './settlements/layout';
+import { harborsOf, landSite, placesOf } from './settlements/places';
 import { TreeLayer } from './layers/trees';
 import { GroundSource } from './ground';
 import type { MapContext } from './layers/layer';
@@ -150,13 +150,14 @@ export async function startMapView(): Promise<void> {
   rivers = new RiverLayer(ctx, network.rivers, network.riverHexes.meta.bigCfs, (x, z) => hf.isSea(x, z) || !!lakes.lakeAt(x, z));
   barriers = new BarrierLayer(ctx, network.riverHexes.blocked, networkGrid.meta.radiusM / 1000);
   roads = new RoadLayer(ctx, network.roads);
-  const places = settlementsFile ? placesOf(settlementsFile, network.regions) : [];
   const site = landSite(ctx.groundY, (x, z) => ground.isWater(x, z) || hf.isSea(x, z), network.roads, network.rivers);
-  trees = new TreeLayer(ctx, ground, hf.west, hf.north, openGround(network, places.map(p => [p.x, p.z, clearKm(p)])));
-  towns = new SettlementLayer(ctx, places, site);
+  const places = settlementsFile ? placesOf(settlementsFile, network.regions).map(p => settle(p, site)) : [];
+  towns = new SettlementLayer(ctx, places, site, settlementsFile && movement ? harborsOf(movement.harbors, network.regions, settlementsFile.towns) : []);
+  trees = new TreeLayer(ctx, ground, hf.west, hf.north, openGround(network, [...places.map(p => [p.x, p.z, clearKm(p)] as const), ...towns.ports.map(p => [p.at.x, p.at.z, p.h.quality === 'poor' ? 2 : 3.2] as const)]));
   trees.onReady = () => { dirty = true; };
   const labels = new LabelLayer(ctx, ui.root, camera, network.peaks.peaks, network.regions.regions, network.regions.candidates, { names: riverNames(network.rivers.rivers, 260), crossings: network.riverHexes.crossings });
   const capitalPlaces = new Map(places.filter(p => p.id.startsWith('capital:')).map(p => [p.id.slice(8), p]));
+  labels.addTowns((settlementsFile?.towns ?? []).flatMap(t => { const p = places.find(q => q.id === `town:${t.id}`); return p ? [{ name: t.name, x: p.x, z: p.z, edge: () => (size === NETWORK_SIZE ? towns?.radius(p) ?? 0 : 0) }] : []; }));
   labels.edge = id => { const p = capitalPlaces.get(id); return p && size === NETWORK_SIZE ? towns?.radius(p) ?? 0 : 0; };
   surveyFiles.movement = movement;
   const survey = new SurveyLayer(ctx, ui.root, camera, surveyFiles, networkGrid.meta.radiusM), cardRows = surveyRows(surveyFiles);
@@ -296,7 +297,8 @@ export async function startMapView(): Promise<void> {
     if (!dirty) { if (moved === 'wave') scene.render(); return; } // only the banners stir
     armies?.pose(moved === 'move' ? 0 : dt);
     // One tile's picture a frame, then draw again while more wait.
-    dirty = relief?.pump() ?? false;
+    if (towns?.more) fadeHexes();
+    dirty = (relief?.pump() ?? false) || (towns?.more ?? false);
     scene.render();
     if (armies) { labels.armies = armies.standing(); labels.keepClear = armies.boxes(); }
     labels.update();

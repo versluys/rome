@@ -13,6 +13,7 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { FactionCode } from '../../../shared/hexmap';
 import { KIT, type Part } from '../settlements/kit';
 import { floorOf, layout, matrix, RADIUS, stream, VIEWS, type Item, type Layout, type Place, type Site } from '../settlements/layout';
+import { findLanding, harborLayout, type HarborLayout, type HarborPlace, type HarborSite, type Landing } from '../settlements/harbor';
 import type { Rgb } from '../settlements/solid';
 import { GROUP, markBuildings, skipBuildings, type MapContext, type MapLayer } from './layer';
 
@@ -29,10 +30,14 @@ const REACH = [3.2, 2.1] as const;
 const EARTH: Record<FactionCode, readonly [Rgb, Rgb]> = { valley: [[0.76, 0.69, 0.54], [0.68, 0.58, 0.41]], southland: [[0.85, 0.74, 0.53], [0.74, 0.61, 0.41]], cascadia: [[0.6, 0.51, 0.35], [0.5, 0.46, 0.29]], basin: [[0.8, 0.78, 0.7], [0.66, 0.61, 0.5]] };
 const CROPS: readonly Rgb[] = [[0.8, 0.67, 0.3], [0.45, 0.52, 0.24], [0.5, 0.38, 0.25]];
 /** Drawn height of each part's shadow caster, km. */
-const TALL: Partial<Record<Part, number>> = { landmark: 1.9, second: 0.9, market: 0.45, hall: 0.8, tower: 1.2, gate: 1.1, plant: 0.6, beacon: 1.7, wall: 0.7, hut: 0.45 };
+const TALL: Partial<Record<Part, number>> = { landmark: 1.9, second: 0.9, market: 0.45, hall: 0.8, tower: 1.2, gate: 1.1, plant: 0.6, beacon: 1.7, wall: 0.7, ship: 0.7, skiff: 0.1, hut: 0.45 };
 
+/** Longest a frame may spend on working out settlements, ms (one tile more can start inside it). */
+const BUILD_MS = 12;
+
+interface Port { h: HarborPlace; at: Landing }
 interface Built { packs: Map<string, { m: Float32Array; c: Float32Array }>; ground: Mesh | null }
-interface Tile { x: number; z: number; minor: boolean; places: Place[]; /** One for each view, worked out when first needed. */ built: (Built | undefined)[] }
+interface Tile { x: number; z: number; minor: boolean; places: Place[]; harbors: Port[]; /** One for each view, worked out when first needed. */ built: (Built | undefined)[] }
 
 export class SettlementLayer implements MapLayer {
   private readonly protos = new Map<string, Mesh>();
@@ -42,13 +47,25 @@ export class SettlementLayer implements MapLayer {
   private readonly solidV: StandardMaterial; private readonly flatV: StandardMaterial;
   private readonly lights: [HemisphericLight, DirectionalLight];
   private shown = ''; private visible = true; private fade = 1;
+  /** True while tiles in sight still wait to be worked out: call setView again. */
+  more = false;
   private majors: Place[] = [];
+  /** Every harbor that found its shore. */
+  readonly ports: Port[] = [];
+  private readonly docks = new Map<string, HarborLayout>();
+  /** A harbor as drawn in one view. */
+  dock(p: Port, view: number): HarborLayout { const k = `${view}|${p.h.id}`; let d = this.docks.get(k); if (!d) this.docks.set(k, d = harborLayout(p.h, p.at, this.site, VIEWS[view])); return d; }
+  /** The land as a town sees it: a harbor's quay and sheds were there first. */
+  private around(p: Place, view: number): Site {
+    const near = this.ports.filter(q => Math.hypot(q.at.x - p.x, q.at.z - p.z) < 30).flatMap(q => this.dock(q, view).takes);
+    return near.length ? { ...this.site, taken: (x, z) => near.some(([a, b, r]) => Math.hypot(a - x, b - z) < r) } : this.site;
+  }
   /** The view in use: an index into VIEWS, or -1 when only the flat markers show. */
   view = -1;
   /** Each settlement's layout, by view and id. */
   readonly layouts = new Map<string, Layout>();
 
-  constructor(private readonly ctx: MapContext, places: readonly Place[], private readonly site: Site) {
+  constructor(private readonly ctx: MapContext, places: readonly Place[], private readonly site: HarborSite, harbors: readonly HarborPlace[] = []) {
     const hemi = new HemisphericLight('mapTownHemi', new Vector3(-0.25, 1, -0.55), ctx.scene), sun = new DirectionalLight('mapTownSun', new Vector3(0.8, -0.58, 0.1), ctx.scene);
     hemi.intensity = 0.72; hemi.groundColor = new Color3(0.42, 0.4, 0.42); hemi.specular = Color3.Black();
     sun.intensity = 0.5; sun.diffuse = new Color3(1, 0.95, 0.84); sun.specular = Color3.Black();
@@ -65,18 +82,24 @@ export class SettlementLayer implements MapLayer {
     const last = (s: { getMesh(): { name: string } }) => (s.getMesh().name.startsWith('mapTown:') ? 1 : 0);
     ctx.scene.setRenderingOrder(GROUP.ground, (a, b) => last(a) - last(b));
     for (const g of [GROUP.hexFill, GROUP.lines, GROUP.highlight]) ctx.scene.setRenderingAutoClearDepthStencil(g, true, true, false);
-    this.setPlaces(places);
+    this.setPlaces(places, harbors);
   }
 
-  setPlaces(places: readonly Place[]): void {
+  setPlaces(places: readonly Place[], harbors: readonly HarborPlace[] = []): void {
     this.drop();
     this.majors = places.filter(p => !p.village);
     const by = new Map<string, Tile>();
-    for (const p of places) {
-      const minor = !!p.village, c = Math.floor(p.x / TILE_KM), r = Math.floor(p.z / TILE_KM), k = `${minor}${c},${r}`;
+    const tile = (x: number, z: number, minor: boolean): Tile => {
+      const c = Math.floor(x / TILE_KM), r = Math.floor(z / TILE_KM), k = `${minor}${c},${r}`;
       let t = by.get(k);
-      if (!t) { t = { x: (c + 0.5) * TILE_KM, z: (r + 0.5) * TILE_KM, minor, places: [], built: [] }; by.set(k, t); this.tiles.push(t); }
-      t.places.push(p);
+      if (!t) { t = { x: (c + 0.5) * TILE_KM, z: (r + 0.5) * TILE_KM, minor, places: [], harbors: [], built: [] }; by.set(k, t); this.tiles.push(t); }
+      return t;
+    };
+    for (const p of places) tile(p.x, p.z, !!p.village).places.push(p);
+    const towns = this.majors.map(p => [p.x, p.z, RADIUS[p.size]] as const);
+    for (const h of harbors) {
+      const at = findLanding(h, this.site, towns.filter(t => Math.hypot(t[0] - h.x, t[1] - h.z) < 25));
+      if (at) { const port = { h, at }; this.ports.push(port); tile(at.x, at.z, false).harbors.push(port); } else console.warn(`map: no shore found for the harbor ${h.id}`);
     }
   }
 
@@ -95,14 +118,23 @@ export class SettlementLayer implements MapLayer {
     return m;
   }
 
+  /** Where a settlement's buildings stand in one view. */
+  plan(p: Place, view: number): Layout { return layout(p, this.around(p, view), VIEWS[view]); }
+
   private build(t: Tile, view: number): Built {
     const packs = new Map<string, Item[]>(), g = new GroundPaint(this.ctx.groundY);
     for (const p of t.places) {
-      const l = layout(p, this.site, VIEWS[view]);
+      const l = this.plan(p, view);
       this.layouts.set(`${view}|${p.id}`, l);
+      if (!l.items.length) continue; // no room at all
       g.earth(p, l, this.site);
       for (const f of l.fields) g.field(f);
       for (const i of l.items) { g.shadow(i, TALL[i.part] ?? 0.62, SHADE[view]!); const k = `${p.style}/${i.part}${t.minor ? '/v' : ''}`; let a = packs.get(k); if (!a) packs.set(k, a = []); a.push(i); }
+    }
+    for (const q of t.harbors) {
+      const d = this.dock(q, view);
+      for (const [x, z, r] of d.takes) g.yard(x, z, r, q.h.style, this.site);
+      for (const i of d.items) { if (i.part !== 'jetty') g.shadow(i, TALL[i.part] ?? 0.62, SHADE[view]!); const k = `${q.h.style}/${i.part}`; const a = packs.get(k); if (a) a.push(i); else packs.set(k, [i]); }
     }
     return { packs: new Map([...packs].map(([k, a]) => [k, pack(a, this.ctx.groundY, BRIGHT[view]!)])), ground: g.mesh(this.ctx, t.minor ? this.flatV : this.flat) };
   }
@@ -113,16 +145,22 @@ export class SettlementLayer implements MapLayer {
     const at = (p: number) => VIEW_PX.findIndex(v => p > v), now = at(px), slack = at(px * 1.06) === this.view || at(px / 1.06) === this.view;
     if (!slack || this.shown === '') this.view = now;
     const view = this.visible ? this.view : -1, fade = Math.min(1, Math.max(0, (px - VILLAGE_PX[1]) / (VILLAGE_PX[0] - VILLAGE_PX[1])));
-    const near = view < 0 ? [] : this.tiles.filter(t => (!t.minor || fade > 0) && Math.hypot(t.x - eye.x, eye.y, t.z - eye.z) - TILE_KM * 0.7 < dist * REACH[t.minor ? 1 : 0] && seen(t.x, t.z, TILE_KM * 0.78));
+    let near = view < 0 ? [] : this.tiles.filter(t => (!t.minor || fade > 0) && Math.hypot(t.x - eye.x, eye.y, t.z - eye.z) - TILE_KM * 0.7 < dist * REACH[t.minor ? 1 : 0] && seen(t.x, t.z, TILE_KM * 0.78));
     if (fade !== this.fade) {
       this.fade = fade;
       this.flatV.alpha = fade;
       for (const [k, m] of this.protos) if (k.endsWith('/v')) m.visibility = fade;
     }
+    // Working out a new view takes time, so it is spread over a few frames, nearest tiles first.
+    this.more = false;
+    const end = performance.now() + BUILD_MS;
+    near.sort((a, b) => Math.hypot(a.x - eye.x, a.z - eye.z) - Math.hypot(b.x - eye.x, b.z - eye.z));
+    for (const t of near) if (!t.built[view]) { if (performance.now() > end) { this.more = true; break; } t.built[view] = this.build(t, view); }
+    if (this.more) near = near.filter(t => t.built[view]);
+    near.sort((a, b) => this.tiles.indexOf(a) - this.tiles.indexOf(b));
     const key = `${view}:${near.map(t => this.tiles.indexOf(t)).join()}`;
     if (key === this.shown) return;
     this.shown = key;
-    for (const t of near) t.built[view] ??= this.build(t, view);
     const on = new Set(near), all = new Map<string, { m: Float32Array; c: Float32Array }[]>();
     for (const t of this.tiles) t.built.forEach((b, v) => b?.ground?.setEnabled(v === view && on.has(t)));
     for (const t of near) for (const [k, v] of t.built[view]!.packs) { const a = all.get(k); if (a) a.push(v); else all.set(k, [v]); }
@@ -162,7 +200,7 @@ export class SettlementLayer implements MapLayer {
   /** Buildings drawn now, for the QA scripts. */
   get count(): number { let n = 0; for (const m of this.protos.values()) if (m.isEnabled()) n += m.thinInstanceCount; return n; }
   setVisible(on: boolean): void { this.visible = on; this.shown = ''; }
-  private drop(): void { for (const t of this.tiles) for (const b of t.built) b?.ground?.dispose(); this.tiles.length = 0; this.shown = ''; this.layouts.clear(); this.feet.clear(); }
+  private drop(): void { for (const t of this.tiles) for (const b of t.built) b?.ground?.dispose(); this.tiles.length = 0; this.shown = ''; this.layouts.clear(); this.feet.clear(); this.docks.clear(); this.ports.length = 0; }
   dispose(): void { this.drop(); for (const m of this.protos.values()) m.dispose(); for (const m of [this.solid, this.flat, this.solidV, this.flatV]) m.dispose(); for (const l of this.lights) l.dispose(); }
 }
 
@@ -188,7 +226,17 @@ class GroundPaint {
       const x = p.x + ex * k, z = p.z + ez * k, t = Math.min(1, k), c: Rgb = [mid[0] + (edge[0] - mid[0]) * t, mid[1] + (edge[1] - mid[1]) * t, mid[2] + (edge[2] - mid[2]) * t];
       this.at(x, z, 0.1, c, k > 1.1 || !site.dry(x, z) ? 0 : walled ? 0.92 : k > 0.8 ? 0.55 : 0.85);
     }
-    for (let k = 0; k < rows.length - 1; k++) for (let i = 0; i < n; i++) { const a = first + k * n + i, b = first + k * n + ((i + 1) % n); this.idx.push(a, b, a + n, b, b + n, a + n); }
+    const tri = (a: number, b: number, c: number) => {
+      const mid = (i: number, j: number) => site.dry((this.pos[3 * i]! + this.pos[3 * j]!) / 2, (this.pos[3 * i + 2]! + this.pos[3 * j + 2]!) / 2);
+      if (mid(a, b) && mid(b, c) && mid(c, a)) this.idx.push(a, b, c);
+    };
+    for (let k = 0; k < rows.length - 1; k++) for (let i = 0; i < n; i++) { const a = first + k * n + i, b = first + k * n + ((i + 1) % n); tri(a, b, a + n); tri(b, b + n, a + n); }
+  }
+
+  /** A small round of trodden earth, for a quay. */
+  yard(x: number, z: number, r: number, style: FactionCode, site: Site): void {
+    const n = 12, c = EARTH[style][0], m = this.at(x, z, 0.1, c, site.dry(x, z) ? 0.85 : 0), ids = Array.from({ length: n }, (_, i) => { const a = (2 * Math.PI * i) / n; return this.at(x + r * 1.25 * Math.cos(a), z + r * 1.25 * Math.sin(a), 0.1, c, 0); });
+    for (let i = 0; i < n; i++) this.idx.push(m, ids[i]!, ids[(i + 1) % n]!);
   }
 
   /** Ploughed strips in a crop's color. */

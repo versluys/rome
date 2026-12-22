@@ -28,6 +28,7 @@ const CSS = `
 #mapRoot .mlabels .cap.cand{font-style:italic;font-weight:500;color:#e6dcc6}
 #mapRoot .mlabels .cap.cand::before{background:transparent;border:2px dashed #f3e6c4;box-shadow:none;border-radius:50%}
 #mapRoot .mlabels .cap.held::before{display:none}
+#mapRoot .mlabels .town{font:600 12.5px/1 "Cinzel",Georgia,serif;color:#fdf3dc;text-shadow:0 0 2px #1a1008,0 0 4px #1a1008,0 1px 5px rgba(0,0,0,.9)}
 #mapRoot .mlabels .cap.built{padding:3px 7px 3px 6px;border-left:5px solid var(--fc);border-radius:3px;background:rgba(24,16,8,.62)}
 #mapRoot .mlabels .cap.built::before{display:none}
 #mapRoot .mlabels .cap.built.dot{width:0;padding:3px 0;overflow:hidden;background:none}
@@ -50,6 +51,7 @@ const CSS = `
   #mapRoot .mlabels .cap{font-size:11px}
   #mapRoot .mlabels .cap::before{width:7px;height:7px;margin-right:4px}
   #mapRoot .mlabels .cap.seat{font-size:13px}
+  #mapRoot .mlabels .town{font-size:10px}
   #mapRoot .mlabels .cap.seat::before{width:9px;height:9px}
   #mapRoot .mlabels .river{font-size:11px}
   #mapRoot .mlabels .river.small{font-size:9px}
@@ -61,8 +63,11 @@ const CSS = `
 }
 `;
 
-type Kind = 'cap' | 'peak' | 'pass' | 'range' | 'river' | 'xing';
-interface Placed { el: HTMLDivElement; x: number; y: number; z: number; minor: boolean; kind: Kind; w: number; h: number; /** Rivers: a point downstream that sets the slant, and how far out the name still shows (share of the farthest view). */ to?: [number, number, number]; upTo?: number; /** Capitals: their hex and region. */ hex?: string; region?: string }
+/** Screen px (CSS) a km must take at the middle of the window before town names show. */
+const TOWN_NAME_PX = 5.2;
+
+type Kind = 'cap' | 'town' | 'peak' | 'pass' | 'range' | 'river' | 'xing';
+interface Placed { el: HTMLDivElement; x: number; y: number; z: number; minor: boolean; kind: Kind; w: number; h: number; /** Rivers: a point downstream that sets the slant, and how far out the name still shows (share of the farthest view). */ to?: [number, number, number]; upTo?: number; /** Capitals: their hex and region. */ hex?: string; region?: string; /** Towns: km from the middle to the edge as drawn, 0 when not drawn. */ edge?: () => number }
 
 export class LabelLayer implements MapLayer {
   private readonly root: HTMLDivElement;
@@ -129,6 +134,12 @@ export class LabelLayer implements MapLayer {
     return el;
   }
 
+  /** Names of towns: the last to find room, and only close in. */
+  addTowns(list: readonly { name: string; x: number; z: number; edge: () => number }[]): void {
+    for (const t of list) { this.add(t.name, [t.x, t.z], 'town', 'town', false); this.items[this.items.length - 1]!.edge = t.edge; }
+    if (this.items[0]) this.items[0].w = 0; // measure again
+  }
+
   /** Reposition every label for the current camera. */
   update(): void {
     if (this.root.hidden) return;
@@ -144,7 +155,18 @@ export class LabelLayer implements MapLayer {
     // summit or pass keeps its marker) until the camera moves in far enough to separate them.
     const boxes: [number, number, number, number][] = [...this.keepClear];
     const hits = (b: [number, number, number, number]) => boxes.some(o => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]);
+    const kmPx = h / (2 * this.camera.dist * Math.tan(this.camera.cam.fov / 2)) * (h < 500 ? 1.35 : 1);
     for (const it of this.items) {
+      if (it.edge) {
+        // Under the town, or over it when that place is taken; otherwise not at all.
+        const e = kmPx > TOWN_NAME_PX && this.capitals ? it.edge() : 0, f = e ? this.camera.toScreen(it.x, this.ctx.groundY(it.x, it.z - e), it.z - e) : null, n = e ? this.camera.toScreen(it.x, this.ctx.groundY(it.x, it.z + e), it.z + e) : null;
+        const spot = f && n && f.x > -60 && f.x < w + 60 && f.y > 0 && f.y < h + 20 ? [f.y + 3, n.y - it.h - 8].find(t => !hits([f.x - it.w / 2, t, f.x + it.w / 2, t + it.h])) : undefined;
+        it.el.style.display = spot === undefined ? 'none' : '';
+        if (spot === undefined) continue;
+        boxes.push([f!.x - it.w / 2, spot, f!.x + it.w / 2, spot + it.h]);
+        it.el.style.transform = `translate(${f!.x - it.w / 2}px,${spot}px)`;
+        continue;
+      }
       const on = it.kind === 'cap' ? this.capitals : it.kind === 'river' ? this.rivers && this.visible : it.kind === 'xing' ? this.rivers && this.crossings : this.visible;
       const s = !on || (it.minor && !showMinor) || (it.kind === 'xing' && this.camera.dist > this.camera.maxDist * 0.5) || (it.upTo !== undefined && this.camera.dist > this.camera.maxDist * it.upTo) ? null : this.camera.toScreen(it.x, it.y, it.z);
       if (!s || s.x < -100 || s.x > w + 100 || s.y < -20 || s.y > h + 40) { it.el.style.display = 'none'; continue; }
