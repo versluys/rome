@@ -171,7 +171,7 @@ const southland: Kit = {
 };
 
 // ---- cascadia: pre-Viking timber ----
-const C = { log: rgb('#7c5a39'), plank: rgb('#94703f'), roof: rgb('#57503f'), moss: rgb('#5c6e3f'), pale: rgb('#c8a673'), gold: rgb('#e3b13a'), stone: rgb('#7f7d72'), bank: rgb('#74744a'), door: rgb('#241a12'), green: rgb('#3e7a4b') };
+const C = { log: rgb('#865f3a'), plank: rgb('#a87c45'), roof: rgb('#8d8069'), moss: rgb('#788a4f'), pale: rgb('#c8a673'), gold: rgb('#f0b92f'), stone: rgb('#8f8d82'), bank: rgb('#74744a'), door: rgb('#241a12'), green: rgb('#3e7a4b') };
 /** The two roof boards that cross above a gable end. `along`: the way the ridge runs. */
 function horns(s: Solid, x: number, z: number, y: number, r: number, along: 'x' | 'z', c = C.pale): void {
   for (const k of [-1, 1]) {
@@ -181,7 +181,7 @@ function horns(s: Solid, x: number, z: number, y: number, r: number, along: 'x' 
 }
 const cascadia: Kit = {
   hut: () => new Solid().footing(-0.4, 0.4, -0.3, 0.3, C.stone, 0).box(-0.38, 0.38, 0, 0.16, -0.28, 0.28, C.log).gable(-0.38, 0.38, -0.28, 0.28, 0.16, 0.68, 'x', C.moss, C.plank, 0.09).door(0, -0.3, 0.14, 0, 0.12, C.door).out,
-  house: () => { const s = new Solid().footing(-0.56, 0.56, -0.4, 0.4, C.stone).box(-0.52, 0.52, 0, 0.3, -0.36, 0.36, C.log).gable(-0.52, 0.52, -0.36, 0.36, 0.3, 0.98, 'x', C.roof, C.plank, 0.08); horns(s, -0.61, 0, 0.98, 0.14, 'x'); horns(s, 0.61, 0, 0.98, 0.14, 'x'); return s.door(0.1, -0.37, 0.18, 0.05, 0.16, C.door).out; },
+  house: () => { const s = new Solid().footing(-0.56, 0.56, -0.4, 0.4, C.stone).box(-0.52, 0.52, 0, 0.3, -0.36, 0.36, C.log).gable(-0.52, 0.52, -0.36, 0.36, 0.3, 0.98, 'x', C.roof, C.plank, 0.08); s.box(-0.6, 0.6, 0.95, 1.01, -0.035, 0.035, C.gold); horns(s, -0.61, 0, 0.98, 0.14, 'x'); horns(s, 0.61, 0, 0.98, 0.14, 'x'); return s.door(0.1, -0.37, 0.18, 0.05, 0.16, C.door).out; },
   // Gable end to the front, with a carved door.
   house2: () => { const s = new Solid().footing(-0.42, 0.42, -0.58, 0.58, C.stone).box(-0.38, 0.38, 0, 0.26, -0.54, 0.54, C.log).gable(-0.38, 0.38, -0.54, 0.54, 0.26, 1.02, 'z', C.moss, C.plank, 0.09); horns(s, 0, -0.64, 1.02, 0.15, 'z', C.gold); return s.door(0, -0.54, 0.18, 0.05, 0.36, C.door).out; },
   // A longhouse: walls bowed like a ship, one long roof that dips in the middle, a porch on the side.
@@ -189,7 +189,7 @@ const cascadia: Kit = {
     const s = new Solid().footing(-1.02, 1.02, -0.46, 0.46, C.stone), n = 6, at = (i: number) => { const t = (2 * i) / n - 1; return { x: t, w: 0.42 - 0.13 * t * t, y: 1.02 + 0.2 * t * t }; };
     for (let i = 0; i < n; i++) {
       const a = at(i), b = at(i + 1);
-      for (const k of [-1, 1]) s.face([[a.x, 0, k * a.w], [b.x, 0, k * b.w], [b.x, 0.28, k * b.w], [a.x, 0.28, k * a.w]], C.log, [0, 0, 0]).face([[a.x * 1.06, 0.18, k * (a.w + 0.08)], [b.x * 1.06, 0.18, k * (b.w + 0.08)], [b.x * 1.06, b.y, 0], [a.x * 1.06, a.y, 0]], i % 2 ? C.roof : rgb('#4b4738'), [0, -0.5, 0]);
+      for (const k of [-1, 1]) s.face([[a.x, 0, k * a.w], [b.x, 0, k * b.w], [b.x, 0.28, k * b.w], [a.x, 0.28, k * a.w]], C.log, [0, 0, 0]).face([[a.x * 1.06, 0.18, k * (a.w + 0.08)], [b.x * 1.06, 0.18, k * (b.w + 0.08)], [b.x * 1.06, b.y, 0], [a.x * 1.06, a.y, 0]], i % 2 ? C.roof : rgb('#7d725c'), [0, -0.5, 0]);
     }
     for (const k of [-1, 1]) { const e = at(k < 0 ? 0 : n); s.face([[e.x, 0, -e.w], [e.x, 0, e.w], [e.x, 0.26, e.w], [e.x, e.y - 0.05, 0], [e.x, 0.26, -e.w]], C.plank, [0, 0.3, 0]); horns(s, e.x * 1.07, 0, e.y + 0.04, 0.2, 'x', C.gold); }
     return s.box(-0.17, 0.17, 0, 0.32, -0.62, -0.3, C.log).gable(-0.2, 0.2, -0.64, -0.2, 0.32, 0.72, 'z', C.moss, C.plank, 0.06).door(0, -0.64, 0.2, 0, 0.34, C.door).out;
@@ -209,7 +209,7 @@ const cascadia: Kit = {
     const s = new Solid().footing(-1.3, 1.3, -1.05, 1.05, C.stone, 0.16).box(-1.12, 1.12, 0.16, 0.5, -0.85, 0.85, C.log);
     s.hip(-1.32, 1.32, -1.05, 1.05, 0.44, 0.98, 0.5, C.roof).box(-0.8, 0.8, 0.9, 1.2, -0.53, 0.53, C.plank).gable(-0.8, 0.8, -0.53, 0.53, 1.2, 2.05, 'x', C.moss, C.plank, 0.14);
     s.box(-0.3, 0.3, 1.6, 2.1, -0.3, 0.3, C.plank).hip(-0.4, 0.4, -0.4, 0.4, 2.06, 2.95, 0.4, C.roof).drum(0, 0, 0.045, 0, 2.86, 3.3, 4, C.gold, null);
-    horns(s, -0.96, 0, 2.1, 0.26, 'x', C.gold); horns(s, 0.96, 0, 2.1, 0.26, 'x', C.gold);
+    s.box(-0.94, 0.94, 2.0, 2.08, -0.05, 0.05, C.gold).box(-1.14, 1.14, 0.44, 0.51, -0.87, 0.87, C.gold); horns(s, -0.96, 0, 2.1, 0.26, 'x', C.gold); horns(s, 0.96, 0, 2.1, 0.26, 'x', C.gold);
     s.box(-0.3, 0.3, 0.16, 0.62, -1.18, -0.84, C.log).gable(-0.32, 0.32, -1.18, -0.6, 0.62, 1.24, 'z', C.roof, C.plank, 0.09).door(0, -1.18, 0.28, 0.16, 0.5, C.door); horns(s, 0, -1.29, 1.24, 0.2, 'z', C.gold);
     return s.out;
   },
@@ -231,8 +231,8 @@ const cascadia: Kit = {
     }
     return s.out;
   },
-  tower: () => new Solid().box(-0.26, 0.26, -FOOT, 0.86, -0.26, 0.26, C.log).box(-0.32, 0.32, 0.86, 1.02, -0.32, 0.32, C.plank).hip(-0.38, 0.38, -0.38, 0.38, 1.1, 1.68, 0.38, C.roof).columns(-0.27, -0.27, 0.27, -0.27, 2, 0.03, 1, 1.14, C.log).door(0, -0.26, 0.12, 0.5, 0.2, C.door).out,
-  gate: () => { const s = new Solid().box(-0.68, -0.32, -FOOT, 0.95, -0.24, 0.24, C.log).box(0.32, 0.68, -FOOT, 0.95, -0.24, 0.24, C.log).box(-0.32, 0.32, 0.7, 0.98, -0.2, 0.2, C.plank).door(0, -0.1, 0.64, 0, 0.72, C.door).gable(-0.7, 0.7, -0.26, 0.26, 0.98, 1.55, 'x', C.roof, C.plank, 0.1); horns(s, -0.81, 0, 1.56, 0.17, 'x', C.gold); horns(s, 0.81, 0, 1.56, 0.17, 'x', C.gold); return s.out; },
+  tower: () => new Solid().box(-0.26, 0.26, -FOOT, 0.86, -0.26, 0.26, C.log).box(-0.32, 0.32, 0.86, 1.02, -0.32, 0.32, C.plank).hip(-0.38, 0.38, -0.38, 0.38, 1.1, 1.68, 0.38, C.roof).drum(0, 0, 0.05, 0, 1.6, 1.92, 4, C.gold, null).columns(-0.27, -0.27, 0.27, -0.27, 2, 0.03, 1, 1.14, C.log).door(0, -0.26, 0.12, 0.5, 0.2, C.door).out,
+  gate: () => { const s = new Solid().box(-0.8, 0.8, 1.52, 1.59, -0.04, 0.04, C.gold).box(-0.68, -0.32, -FOOT, 0.95, -0.24, 0.24, C.log).box(0.32, 0.68, -FOOT, 0.95, -0.24, 0.24, C.log).box(-0.32, 0.32, 0.7, 0.98, -0.2, 0.2, C.plank).door(0, -0.1, 0.64, 0, 0.72, C.door).gable(-0.7, 0.7, -0.26, 0.26, 0.98, 1.55, 'x', C.roof, C.plank, 0.1); horns(s, -0.81, 0, 1.56, 0.17, 'x', C.gold); horns(s, 0.81, 0, 1.56, 0.17, 'x', C.gold); return s.out; },
   // Stacked timber.
   plant: () => new Solid().box(-0.2, 0.2, 0, 0.12, -0.13, 0.13, C.log, C.pale).box(-0.13, 0.13, 0.12, 0.23, -0.12, 0.12, C.log, C.pale).out,
   shed: () => { const s = new Solid().footing(-0.55, 0.55, -0.38, 0.38, C.stone).box(-0.52, 0.52, 0, 0.26, -0.34, 0.34, C.log).gable(-0.52, 0.52, -0.34, 0.34, 0.26, 0.82, 'x', C.roof, C.plank, 0.07); horns(s, -0.6, 0, 0.82, 0.12, 'x'); horns(s, 0.6, 0, 0.82, 0.12, 'x'); return s.door(0, -0.35, 0.34, 0.05, 0.14, C.door).out; },
