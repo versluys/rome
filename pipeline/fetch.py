@@ -83,6 +83,41 @@ def copernicus_tile_names(spec: dict, tile_list: list[str]) -> list[str]:
     return sorted(want & names)
 
 
+def newest(keys: list[str], pattern: str) -> str:
+    """The key matching `pattern` with the highest version number (the pattern's one group)."""
+    import re
+
+    hits = [(int(m.group(1)), k) for k in keys if (m := re.search(pattern, k))]
+    if not hits:
+        raise FetchError(f"no file matches {pattern}; the listing has {len(keys)} keys, for example {keys[:3]}")
+    return max(hits)[1]
+
+
+def s3_files(layer: str, spec: dict, cache: Path) -> list[tuple[str, str]]:
+    """Files picked from a public bucket's listing: for each prefix, the newest match of each
+    pattern. The lock file then pins what was picked."""
+    import urllib.parse
+    import xml.etree.ElementTree as ET
+
+    out = []
+    for prefix in spec["prefixes"]:
+        keys, token = [], None
+        while True:
+            q = {"list-type": "2", "prefix": prefix["path"], **({"continuation-token": token} if token else {})}
+            dest = cache / layer / "listing.xml"
+            download(f"{spec['bucket']}/?{urllib.parse.urlencode(q)}", dest)
+            root = ET.parse(dest).getroot()
+            ns = root.tag[:root.tag.index("}") + 1] if root.tag.startswith("{") else ""
+            keys += [e.findtext(f"{ns}Key") for e in root.iter(f"{ns}Contents")]
+            token = root.findtext(f"{ns}NextContinuationToken")
+            if not token:
+                break
+        for pattern in spec["patterns"]:
+            k = newest(keys, pattern.replace("{unit}", str(prefix["unit"])))
+            out.append((f"{spec['bucket']}/{urllib.parse.quote(k)}", k.rsplit("/", 1)[1]))
+    return out
+
+
 def _files_for(layer: str, spec: dict, cache: Path) -> list[tuple[str, str]]:
     """(url, relative path in the layer cache) for every file of a layer."""
     kind = spec["kind"]
@@ -97,6 +132,8 @@ def _files_for(layer: str, spec: dict, cache: Path) -> list[tuple[str, str]]:
         return [(f"{base}/{n}/{n}.tif", f"tiles/{n}.tif") for n in names]
     if kind == "single_file":
         return [(spec["url"], spec["file"])]
+    if kind == "s3_listing":
+        return s3_files(layer, spec, cache)
     if kind == "files":
         return [(f["url"], f["file"]) for f in spec["files"]]
     raise FetchError(f"{layer}: unknown fetch kind {kind!r}")

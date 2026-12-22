@@ -1,0 +1,11 @@
+# Rivers (issue #204). Flows are natural mean annual flow in cubic feet per second (cfs).
+keep_cfs: 150        # rivers are kept from where they first carry this much
+big_cfs: 5000        # from here down a river stops an army except at a crossing (Eric's rule, Dec 21)
+# Dry-country rivers that matter whatever their flow. They are kept from min_cfs down.
+min_cfs: 8
+always: [Humboldt River, Owens River, Mojave River, Amargosa River, Truckee River, Carson River, Walker River,
+         Quinn River, Reese River, Susan River, Donner und Blitzen River, Malheur River, Santa Ana River, Santa Clara River,
+         Santa Ynez River, Santa Maria River, Salinas River, San Luis Rey River, San Diego River, Los Angeles River, San Gabriel River, Kern River, Kings River,
+         Kaweah River, Tule River]
+near_play_m: 15000   # kept this far beyond the play area
+simplify_m: 90
