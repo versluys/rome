@@ -1,0 +1,87 @@
+// Map surveys (spirals 4 to 6): what each choice in the Survey menu colors, and what the hex card adds.
+// Pure data in, colors and words out, so tests can run it. The files are optional: a menu entry shows
+// only when its file is there.
+import type { BattlefieldsFile, BattleMap, BattleTagsFile, CostPart, MovementFile, Ore, ResourcesFile, WaterKind, Yield } from '../../shared/hexmap';
+
+export type SurveyId = 'none' | Yield | 'ores' | 'march' | 'coast' | 'battle';
+export type Rgba = [number, number, number, number];
+export interface SurveyFiles { resources?: ResourcesFile; movement?: MovementFile; battle?: BattleTagsFile; fields?: BattlefieldsFile }
+export interface Survey { id: SurveyId; label: string; fill: Map<string, Rgba>; legend: { color: string; text: string }[]; note: string }
+export interface Mark { name: string; kind: Ore | 'harbor' | 'field'; big: boolean; xy: [number, number]; /** Page it opens. */ href?: string }
+
+const rgb = (h: string): [number, number, number] => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255) as [number, number, number];
+/** Light to dark, one hue each: more of the good is darker. */
+const RAMP: Record<Yield, [string, string]> = { grain: ['#fff3b8', '#c67a00'], timber: ['#d8f0c8', '#0b5d2a'], cattle: ['#f6dcc6', '#8a3b12'], wine: ['#f3d3e4', '#7a0f4a'] };
+const YIELD_NAME: Record<Yield, string> = { grain: 'Grain', timber: 'Timber', cattle: 'Cattle', wine: 'Wine' };
+export const ORE_COLOR: Record<Ore, string> = { gold: '#ffd447', silver: '#e8eef4', copper: '#f0894a', tin: '#9fd8d2', iron: '#c0604f' };
+/** Slow ground, blue to yellow to red: easy to hard. */
+const MARCH: [number, string][] = [[1, '#2c7bb6'], [1.6, '#7fc3dc'], [2.3, '#ffffbf'], [3.4, '#f9a14a'], [5, '#c1191c']];
+const SEA: Record<WaterKind, [string, string]> = { sheltered: ['#36c9b4', 'Sheltered: oared ships work here'], coastal: ['#4f8fe0', 'Coastal'], open: ['#22407c', 'Open sea'] };
+export const BATTLE: Record<BattleMap, [string, string]> = {
+  'open-plain': ['#f2d670', 'Open plain'], 'rolling-hills': ['#c9a24e', 'Rolling hills'], 'steep-hills': ['#9a6a3a', 'Steep hills'], 'mountain-pass': ['#7d7f92', 'Mountain pass'],
+  'pine-forest': ['#1f6b45', 'Pine forest'], 'oak-savanna': ['#8fae3c', 'Oak savanna'], 'desert-scrub': ['#e3a27a', 'Desert scrub'], marsh: ['#4fae9c', 'Marsh'], 'river-crossing': ['#2f74d0', 'River crossing'], coast: ['#a7d5ee', 'Coast'],
+};
+const PART_WORD: Record<CostPart, string> = { slope: 'slope', climb: 'climbing', forest: 'forest', dry: 'lack of water', ground: 'rough or soft ground' };
+
+const mix = (a: [number, number, number], b: [number, number, number], t: number): [number, number, number] => [0, 1, 2].map(i => a[i]! + (b[i]! - a[i]!) * t) as [number, number, number];
+/** Cost of a hex to a color, along MARCH. */
+export function marchColor(c: number): [number, number, number] {
+  const k = MARCH.findIndex(([v]) => v >= c);
+  if (k <= 0) return rgb(MARCH[k < 0 ? MARCH.length - 1 : 0]![1]);
+  const [a, ca] = MARCH[k - 1]!, [b, cb] = MARCH[k]!;
+  return mix(rgb(ca), rgb(cb), (c - a) / (b - a));
+}
+/** What a hex costs off the road in summer, before faction traits: 1 plus its parts. */
+export const hexCost = (parts: Partial<Record<CostPart, number>>): number => 1 + Object.values(parts).reduce((a, b) => a + b, 0);
+
+export function surveys(f: SurveyFiles): Survey[] {
+  const out: Survey[] = [];
+  if (f.resources) {
+    for (const y of ['grain', 'timber', 'cattle', 'wine'] as const) {
+      const [lo, hi] = RAMP[y].map(rgb) as [[number, number, number], [number, number, number]], fill = new Map<string, Rgba>();
+      for (const h of f.resources.hexes) { const v = h.yields[y]; if (v) fill.set(h.id, [...mix(lo, hi, v / 100), 0.35 + 0.5 * (v / 100)]); }
+      out.push({ id: y, label: YIELD_NAME[y], fill, legend: [{ color: RAMP[y][0], text: 'A little' }, { color: RAMP[y][1], text: 'The most on the map' }], note: 'Uncolored hexes yield none.' });
+    }
+    out.push({ id: 'ores', label: 'Ores', fill: new Map(), legend: (Object.keys(ORE_COLOR) as Ore[]).map(o => ({ color: ORE_COLOR[o], text: o[0]!.toUpperCase() + o.slice(1) })), note: 'Large marks are major sites.' });
+  }
+  if (f.movement) {
+    const cost = new Map<string, Rgba>(), sea = new Map<string, Rgba>();
+    for (const h of f.movement.hexes) {
+      if (h.parts) cost.set(h.id, [...marchColor(hexCost(h.parts)), 0.62]);
+      if (h.water) sea.set(h.id, [...rgb(SEA[h.water][0]), 0.6]);
+    }
+    out.push({ id: 'march', label: 'Marching cost', fill: cost, legend: MARCH.map(([v, color], i) => ({ color, text: i === 0 ? '1: flat, open, watered' : i === MARCH.length - 1 ? `${v} or more` : String(v) })), note: 'Per hex, off the road, in summer. Uncolored land cannot be entered.' });
+    out.push({ id: 'coast', label: 'Coast and harbors', fill: sea, legend: Object.values(SEA).map(([color, text]) => ({ color, text })), note: 'Large marks are great harbors.' });
+  }
+  if (f.battle) {
+    const fill = new Map<string, Rgba>(), used = new Set<BattleMap>();
+    for (const h of f.battle.hexes) { const m = h.maps[0]!; used.add(m); fill.set(h.id, [...rgb(BATTLE[m][0]), 0.62]); }
+    out.push({ id: 'battle', label: 'Battle maps', fill, legend: (Object.keys(BATTLE) as BattleMap[]).filter(m => used.has(m)).map(m => ({ color: BATTLE[m][0], text: BATTLE[m][1] })), note: 'The most likely map in each hex. Tap a hex for the others, or a named battlefield to stand on it.' });
+  }
+  return out;
+}
+
+export function marks(f: SurveyFiles, id: SurveyId): Mark[] {
+  if (id === 'ores') return (f.resources?.ores ?? []).map(o => ({ name: o.name, kind: o.ore, big: o.size === 'major', xy: o.xy }));
+  if (id === 'coast') return (f.movement?.harbors ?? []).map(h => ({ name: `${h.name} (${h.quality})`, kind: 'harbor' as const, big: h.quality === 'great', xy: h.xy }));
+  if (id === 'battle') return (f.fields?.fields ?? []).map(b => ({ name: b.name, kind: 'field' as const, big: true, xy: b.xy, href: `?view=field&f=${encodeURIComponent(b.id)}` }));
+  return [];
+}
+
+/** Lines the hex card adds, by hex. */
+export function surveyRows(f: SurveyFiles): (id: string) => [string, string][] {
+  const res = new Map(f.resources?.hexes.map(h => [h.id, h.yields])), mov = new Map(f.movement?.hexes.map(h => [h.id, h])), bat = new Map(f.battle?.hexes.map(h => [h.id, h.maps]));
+  const at = <T extends { hex: string }>(l: readonly T[] | undefined, id: string) => (l ?? []).filter(o => o.hex === id);
+  return id => {
+    const rows: [string, string][] = [], y = res.get(id), m = mov.get(id), b = bat.get(id);
+    if (y) rows.push(['Yields', (Object.entries(y) as [Yield, number][]).sort((a, c) => c[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', ')]);
+    for (const o of at(f.resources?.ores, id)) rows.push([o.ore[0]!.toUpperCase() + o.ore.slice(1), `${o.name}${o.size === 'major' ? ', major' : ''}`]);
+    if (m?.parts) {
+      const worst = (Object.entries(m.parts) as [CostPart, number][]).filter(([, v]) => v >= 0.25).sort((a, c) => c[1] - a[1]).slice(0, 2).map(([k]) => PART_WORD[k]);
+      rows.push(['Marching cost', `${hexCost(m.parts).toFixed(1)}${worst.length ? `, from ${worst.join(' and ')}` : ''}`]);
+    }
+    for (const h of at(f.movement?.harbors, id)) rows.push(['Harbor', `${h.name}, ${h.quality}`]);
+    if (b) rows.push(['Battle map', b.map(k => BATTLE[k][1]).join(', ')]);
+    return rows;
+  };
+}

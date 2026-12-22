@@ -8,8 +8,10 @@ export interface MapInputHandlers {
   /** Pointer hovering (mouse only) at canvas position, or null when it leaves. */
   hover(px: number, py: number): void;
   hoverEnd(): void;
-  /** A click or tap that did not move. */
-  tap(px: number, py: number): void;
+  /** A click or tap that did not move. `touch` is true for a finger or pen. */
+  tap(px: number, py: number, touch: boolean): void;
+  /** The player slid the map himself, by drag, fingers or keys. */
+  panned?(): void;
 }
 
 /** Movement (CSS px) past which a press becomes a drag and is no longer a tap. */
@@ -81,12 +83,14 @@ export class MapInput {
       if (this.down && Math.hypot(p.x - this.down.x, p.y - this.down.y) > TAP_SLOP) this.moved = true;
       if (!this.moved || !this.anchor) return;
       const g = this.cam.groundAt(p.x, p.y);
+      this.h.panned?.();
       if (g) this.cam.panBy(this.anchor.x - g.x, this.anchor.z - g.z);
       if (e.pointerType === 'mouse') this.h.hover(p.x, p.y);
     } else if (this.pts.size === 2 && this.pinch) {
       const [a, b] = [...this.pts.values()] as [{ x: number; y: number }, { x: number; y: number }];
       const d = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
       // Keep the ground under the old midpoint under the new one, and scale distance by the finger spread.
+      this.h.panned?.();
       const before = this.cam.groundAt(this.pinch.mx, this.pinch.my);
       if (d > 4) this.cam.dist *= this.pinch.d / d;
       this.cam.apply();
@@ -101,7 +105,7 @@ export class MapInput {
     const p = this.pos(e);
     const wasSingle = this.pts.size === 1;
     this.pts.delete(e.pointerId);
-    if (wasSingle && !this.moved && !cancel) this.h.tap(p.x, p.y);
+    if (wasSingle && !this.moved && !cancel) this.h.tap(p.x, p.y, e.pointerType !== 'mouse');
     if (this.pts.size === 1) {
       // Back to one finger after a pinch: keep panning from where that finger is now.
       const q = [...this.pts.values()][0]!;
@@ -142,7 +146,7 @@ export class MapInput {
     for (const k of this.held) { const v = PAN_KEYS[k]!; dx += v[0]; dz += v[1]; }
     // Pan speed scales with zoom: about 60% of the view width per second.
     const speed = this.cam.dist * 0.6 * dt;
-    if (dx || dz) this.cam.panBy(dx * speed, dz * speed);
+    if (dx || dz) { this.h.panned?.(); this.cam.panBy(dx * speed, dz * speed); }
     if (this.zoomKey) {
       const w = this.canvas.clientWidth, hgt = this.canvas.clientHeight;
       this.cam.zoomAt(Math.exp(this.zoomKey * 1.4 * dt), w / 2, hgt / 2);

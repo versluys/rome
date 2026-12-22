@@ -1,7 +1,7 @@
 // Loads the map's data: the three committed hex grids (data/hex/, written by the pipeline) and the
 // boundary files the pipeline used. Everything is fetched as a static asset, so none of it is in the
 // battle's bundle and a grid is only downloaded when its size is picked.
-import { HEX_MILES, type HeightmapMeta, type HexGridFile, type HexTerrainFile, type LakesFile, type PeaksFile, RiverHexesFile, RiversFile, type RegionsFile, type RoadsFile } from '../../shared/hexmap';
+import { HEX_MILES, type HeightmapMeta, type HexGridFile, type HexTerrainFile, type LakesFile, type MovementFile, type PeaksFile, RiverHexesFile, RiversFile, type RegionsFile, type RoadsFile } from '../../shared/hexmap';
 import { decodeGreyPng } from './png16';
 import { Heightfield } from './heightfield';
 import type { Topology } from './topo';
@@ -97,6 +97,15 @@ export async function loadNetwork(): Promise<Network> {
   if (regions.meta.hexMiles !== NETWORK_SIZE) throw new Error(`map: regions are for ${regions.meta.hexMiles}-mile hexes, expected ${NETWORK_SIZE}`);
   if (rivers.meta?.format !== 'rome-rivers/1' || riverHexes.meta?.format !== 'rome-river-hexes/1') throw new Error('map: rivers have an unknown format');
   return { regions, roads, peaks, rivers, riverHexes };
+}
+
+/** Movement costs (spiral 5, issue #217), or undefined while the build has no such file; the map then marches by the interim rules. */
+export async function loadMovement(): Promise<MovementFile | undefined> {
+  const url = Object.values(import.meta.glob<string>('../../../data/hex/movement-10mi.json', { query: '?url', import: 'default', eager: true }))[0];
+  if (!url) return undefined;
+  const f = await getJson<MovementFile>(url);
+  if (f.meta?.format !== 'rome-movement/1') throw new Error(`map: movement-10mi.json has format ${String(f.meta?.format)}`);
+  return f;
 }
 
 export interface Boundaries {

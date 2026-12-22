@@ -62,13 +62,13 @@ function shape(rings: { y: number; r: number; c: [number, number, number] }[], s
 }
 const TRUNK: [number, number, number] = [0.3, 0.22, 0.15], DARK: [number, number, number] = [0.15, 0.25, 0.14], PINE: [number, number, number] = [0.25, 0.39, 0.21], TIP: [number, number, number] = [0.36, 0.5, 0.29];
 const OAK_LOW: [number, number, number] = [0.2, 0.25, 0.12], OAK: [number, number, number] = [0.32, 0.38, 0.17], OAK_TOP: [number, number, number] = [0.43, 0.48, 0.23];
-const pineShape = () => shape([
+export const pineShape = () => shape([
   { y: -0.15, r: 0.05, c: TRUNK }, { y: 0.16, r: 0.05, c: TRUNK },
   { y: 0.12, r: 0.27, c: DARK }, { y: 0.5, r: 0.07, c: PINE },
   { y: 0.36, r: 0.21, c: DARK }, { y: 0.74, r: 0.05, c: PINE },
   { y: 0.6, r: 0.145, c: DARK }, { y: 1, r: 0.004, c: TIP },
 ], 6, [2, 4, 6]);
-const oakShape = () => shape([
+export const oakShape = () => shape([
   { y: -0.15, r: 0.08, c: TRUNK }, { y: 0.34, r: 0.07, c: TRUNK },
   { y: 0.24, r: 0.2, c: OAK_LOW }, { y: 0.4, r: 0.44, c: OAK_LOW }, { y: 0.68, r: 0.48, c: OAK }, { y: 0.95, r: 0.34, c: OAK_TOP }, { y: 1.1, r: 0.05, c: OAK_TOP },
 ], 7, [2]);

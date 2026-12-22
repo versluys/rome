@@ -1,0 +1,73 @@
+// The armies on the campaign map (issue #219): the one place that joins the hex files, the marching
+// rules (src/shared/march.ts) and the drawing. A review tool for the map's data, not the campaign loop.
+//   route.ts    the line an army walks: along the road's own track, or rounded from hex to hex
+//   march.ts    where each army stands, what it has left, turns and seasons
+//   words.ts    costs and reasons in plain words
+//   control.ts  selecting, planning, walking, following with the camera
+//   panel.ts    march panel, End turn box, name tags and turn flags
+//   flag.ts     the banner cloths
+// Drawing: layers/armies.ts (figures and banners, loaded late) and layers/march.ts (reach and path).
+import { INTERIM_RULES, marchHexes, marchMap, stepKey } from '../../../shared/march';
+import type { FactionCode, HexGridFile, HexTerrainFile, MovementFile } from '../../../shared/hexmap';
+import type { MapCamera } from '../camera';
+import type { Network } from '../data';
+import { FACTION_COLORS, FACTION_NAMES } from '../layers/regions';
+import type { MapContext } from '../layers/layer';
+import { ArmyControl } from './control';
+import { Marches } from './march';
+import { RoadNet, type Pt } from './route';
+import { MarchWords } from './words';
+
+export type { ArmyControl };
+
+export interface ArmiesInput {
+  ctx: MapContext; camera: MapCamera; root: HTMLElement; touch: boolean; small: boolean;
+  grid: HexGridFile; network: Network; terrain: HexTerrainFile; movement: MovementFile | undefined;
+  /** Dry ground, neither sea nor lake, at world km. */
+  isLand: (x: number, z: number) => boolean;
+  lakeAt: (x: number, z: number) => string | undefined;
+  mark: (hex: string | undefined) => void;
+}
+
+/** Without the movement file, a hex that is mostly lake is still no place for an army. */
+const LAKE_SHARE = 0.7;
+
+export function startArmies(i: ArmiesInput): ArmyControl {
+  const { regions } = i.network.regions, { roads, tracks } = i.network.roads, rivers = i.network.riverHexes, R = i.grid.meta.radiusM;
+  const terrain = new Map(i.terrain.hexes.map(t => [t.id, t])), net = new RoadNet(tracks, R);
+  const wet = (id: string) => { const t = terrain.get(id)?.terrain ?? {}; return (t.lake ?? 0) / (Object.values(t).reduce((a, b) => a + b, 0) || 1) > LAKE_SHARE; };
+  const playable = regions.flatMap(r => r.hexes).filter(h => i.movement || !wet(h));
+  const map = marchMap({ hexes: marchHexes(playable, terrain, i.movement ? new Map(i.movement.hexes.map(h => [h.id, h])) : undefined), roads, rivers, rules: i.movement?.rules ?? INTERIM_RULES });
+
+  const crossings = new Map<string, { at: Pt; ferry: boolean }>();
+  for (const c of rivers.crossings) for (const [a, b] of c.steps) crossings.set(stepKey(a, b), { at: [c.xy[0] / 1000, c.xy[1] / 1000], ferry: c.kind === 'ferry' });
+
+  // Where an army stands off the road: the dry ground nearest the hex's middle.
+  const spots = new Map<string, Pt>(regions.map(r => [r.hex, [r.xy[0] / 1000, r.xy[1] / 1000]])); // in a capital's hex, the capital
+  const spot = (hex: string): Pt => {
+    let p = spots.get(hex);
+    if (p) return p;
+    const [x, z] = net.centre(hex);
+    p = [x, z];
+    find: for (let r = 0; r <= 7; r += 1) for (let k = 0; k < (r ? 12 : 1); k++) {
+      const q: Pt = [x + r * Math.cos((k * Math.PI) / 6), z + r * Math.sin((k * Math.PI) / 6)];
+      if (i.isLand(...q)) { p = q; break find; }
+    }
+    spots.set(hex, p);
+    return p;
+  };
+
+  const seats = regions.filter(r => r.seat), order: FactionCode[] = ['valley', 'cascadia', 'basin', 'southland'];
+  const armies = order.flatMap(code => { const s = seats.find(r => r.faction === code); return s ? [{ code, name: `${FACTION_NAMES[code]} army`, at: s.hex, left: map.rules.allowance, plan: null }] : []; });
+  const gridById = new Map(i.grid.hexes.map(h => [h.id, h]));
+  const words = new MarchWords({ map, terrain, regions, rivers, roads, centre: h => net.centre(h), toWorld: i.ctx.toWorld });
+  const control = new ArmyControl({
+    ...i, marches: new Marches(map, armies), words, net, radiusM: R, spot, colors: FACTION_COLORS, crossing: (a, b) => crossings.get(stepKey(a, b)),
+    water: hex => { const [x, z] = net.centre(hex), g = gridById.get(hex); return { sea: !g || g.land < 0.5, lake: map.parts.has(hex) ? undefined : i.lakeAt(x, z) }; },
+  });
+  // The figures are about 4 MB, so the page asks for them once the map is on the screen.
+  control.load = async () => {
+    try { control.setFigures(await (await import('../layers/armies')).loadArmies(i.ctx, armies.map(a => a.code))); } catch (e) { console.warn('map: the armies could not be drawn', e); }
+  };
+  return control;
+}
