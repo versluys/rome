@@ -1,0 +1,4 @@
+# What scripts/audio/build.py itself needs. The voice models have heavy, conflicting needs, so each
+# one gets its own environment (see voices.py).
+numpy==2.3.5
+scipy==1.16.3

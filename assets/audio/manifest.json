@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "listen": [
+    {
+      "id": "music",
+      "title": "Music before the lines meet",
+      "about": "About 30 seconds that build and then stop, one piece for each army.",
+      "versions": [
+        {
+          "id": "a",
+          "label": "A",
+          "how": "Aquilar: Roman horns over a Spanish 12-beat with hand claps and plucked strings.",
+          "file": "listen/music-a.mp3",
+          "loop": false
+        },
+        {
+          "id": "b",
+          "label": "B",
+          "how": "Morivik: harp, flute and drone, then war horns, drums and beaten shields.",
+          "file": "listen/music-b.mp3",
+          "loop": false
+        }
+      ]
+    }
+  ],
+  "cues": {}
+}

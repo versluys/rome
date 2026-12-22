@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "files": [
+    {
+      "file": "listen/music-a.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e",
+          "title": "VSCO 2 Community Edition",
+          "author": "Versilian Studios (Sam Gossner) and Simon Dalzell",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "scripts/audio/",
+          "title": "Made in code for this game",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Original score written in scripts/audio/music.py; single notes from the libraries retuned, shaped, mixed and given an echo.",
+      "measured": {
+        "seconds": 30.5,
+        "lufs": -18.0,
+        "dbtp": -1.8,
+        "head_ms": 253,
+        "tail_ms": 522,
+        "kb": 597
+      }
+    },
+    {
+      "file": "listen/music-b.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e",
+          "title": "VSCO 2 Community Edition",
+          "author": "Versilian Studios (Sam Gossner) and Simon Dalzell",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "scripts/audio/",
+          "title": "Made in code for this game",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Original score written in scripts/audio/music.py; single notes from the libraries retuned, shaped, mixed and given an echo.",
+      "measured": {
+        "seconds": 29.5,
+        "lufs": -18.0,
+        "dbtp": -1.7,
+        "head_ms": 255,
+        "tail_ms": 391,
+        "kb": 578
+      }
+    }
+  ]
+}
