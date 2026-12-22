@@ -187,7 +187,10 @@ The battle, the map and the battlefield viewer are separate pages today, and not
 
 - **Screens:** title screen, new game (pick a faction), load, settings, campaign map, city panel, battle, and the way between them. Plain and working first.
 - **Saves:** automatic every turn and just before each battle, plus saves the player names. No saving during a battle.
-- **Saves follow the player (Eric, Dec 22):** a campaign started on the laptop continues on the iPhone. They are stored on Cloudflare behind the sign-in written for the playtest surveys (#51), which Eric has to switch on once.
+- **Sign in with Google (Eric, Dec 22):** the live game opens only for people Eric has let in. The Worker (the small server program that runs on Cloudflare) handles the sign-in and checks the player list on every request for saves or admin data.
+- **Each player has his own saves (Eric, Dec 22):** stored on Cloudflare under his account, so a campaign started on the laptop continues on the iPhone. No player can read another's.
+- **Admin screen (Eric, Dec 22):** Eric adds and removes players, and sees a summary of what each has done: last played, faction, turn, regions held, battles won and lost. It shows no save contents and changes nobody's campaign.
+- **Playtest surveys use the same sign-in.** It replaces the Cloudflare Access login planned in #51, so Eric sets up one sign-in, not two.
 - **City view (Eric, Dec 22):** a panel over the map in the first version: build queue, recruiting, taxes, garrison. A full screen with city art and a 3D city are possible growth later.
 - **How the look gets done:** each screen gets its real design when its part of the campaign is built. Art and Render bring options and Eric picks. Phase 3 ends with one pass over all screens together, including the desktop battle layout (#63).
 
