@@ -18,7 +18,7 @@ import { decodeGreyPng } from '../map/png16';
 import { addRibbon, resample, type Ribbon, type Row } from '../map/ribbon';
 import { battleBox, boxFacts, fieldGround, fieldTrees, heightAt, paintField, type FieldGround } from './ground';
 
-const urls = import.meta.glob('../../../data/hex/battlefields/*', { query: '?url', import: 'default', eager: true }) as Record<string, string>;
+const urls = import.meta.glob('../../../data/hex/battlefields/*.{png,json}', { query: '?url', import: 'default', eager: true }) as Record<string, string>;
 const urlOf = (name: string) => { const k = Object.keys(urls).find(u => u.endsWith(`/${name}`)); if (!k) throw new Error(`no file ${name}`); return urls[k]!; };
 const AREA: Record<BattlefieldRecord['area'], string> = { bakersfield: 'Bakersfield', 'san-fernando': 'San Fernando Valley', 'shasta-redding': 'Shasta and Redding', yuba: 'Yuba (story draft)' };
 const SIDES = ['#3f6fd0', '#d9a520'], SKY = '#b9cbd6';
