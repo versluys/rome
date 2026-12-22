@@ -508,7 +508,7 @@ export interface MovementRules {
 }
 
 export interface MovementFile {
-  meta: { format: 'rome-movement/1'; hexMiles: number; grid: string; projection: string; sources: string[]; [extra: string]: unknown };
+  meta: { format: 'rome-movement/1'; hexMiles: number; grid: string; projection: string; sources: string[]; /** Steps between land hexes with only water between them, as `[hex, hex]`. An army needs a ship, unless a road's ferry crosses there. */ straits?: [string, string][]; [extra: string]: unknown };
   rules: MovementRules;
   hexes: HexMovement[];
   harbors: Harbor[];
