@@ -133,7 +133,7 @@ export class LabelLayer implements MapLayer {
     const hits = (b: [number, number, number, number]) => boxes.some(o => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]);
     for (const it of this.items) {
       const on = it.kind === 'cap' ? this.capitals : it.kind === 'river' ? this.rivers && this.visible : it.kind === 'xing' ? this.rivers && this.crossings : this.visible;
-      const s = !on || (it.minor && !showMinor) || (it.upTo !== undefined && this.camera.dist > this.camera.maxDist * it.upTo) ? null : this.camera.toScreen(it.x, it.y, it.z);
+      const s = !on || (it.minor && !showMinor) || (it.kind === 'xing' && this.camera.dist > this.camera.maxDist * 0.5) || (it.upTo !== undefined && this.camera.dist > this.camera.maxDist * it.upTo) ? null : this.camera.toScreen(it.x, it.y, it.z);
       if (!s || s.x < -100 || s.x > w + 100 || s.y < -20 || s.y > h + 40) { it.el.style.display = 'none'; continue; }
       // Ranges centre on their point, a summit's label stands on it, and a pass's or capital's marker sits on it.
       if (it.to) {

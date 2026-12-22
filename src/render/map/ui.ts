@@ -25,6 +25,7 @@ body.mapview{background:#1d2a33}
 #mapRoot .minfo .note{font-size:12px;line-height:1.3;margin:2px 0 0;color:var(--ink,#e8dcc0)}
 #mapRoot .minfo .src{font-size:11px;line-height:1.3;color:var(--mute);margin:3px 0 0}
 #mapRoot .minfo .src.clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#mapRoot .minfo td{white-space:normal}
 #mapRoot .minfo .sub{color:var(--mute);font-size:13px;margin:0 0 4px}
 #mapRoot .minfo.empty table{display:none}
 #mapRoot .mhint{position:absolute;right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));padding:6px 10px;font-size:13px;color:var(--mute);max-width:260px}
@@ -35,7 +36,7 @@ body.mapview{background:#1d2a33}
 #mapRoot .mcbtn{display:none}
 @media (max-height:500px){
   #mapRoot .mbar{padding:4px 6px;gap:4px}
-  #mapRoot .mbar h1{font-size:14px}
+  #mapRoot .mbar h1,#mapRoot .mbar .lbl{display:none}
   #mapRoot button{min-height:36px;min-width:36px;padding:0 8px;font-size:13px}
   #mapRoot .mcbtn{display:inline-block}
   #mapRoot .mcounts{top:auto;bottom:max(8px,env(safe-area-inset-bottom));width:240px;padding:6px 8px}

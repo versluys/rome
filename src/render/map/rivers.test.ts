@@ -20,6 +20,11 @@ it('far views leave the headwaters out, and strips stop in lakes', () => {
   expect(runs[0]!.line[runs[0]!.line.length - 1]![0]).toBeLessThanOrEqual(42);
 });
 
+it('a short dry gap between two waters is not drawn', () => {
+  const runs = cutRiver(river, { ...opts, wet: x => (x > 40 && x < 50) || (x > 54 && x < 60) });
+  expect(runs.some(r => r.line.some(([x]) => x > 51 && x < 53))).toBe(false);
+});
+
 it('wider with more water', () => { expect(halfKm(200000)).toBeGreaterThan(2 * halfKm(5000)); });
 
 it('names follow the stretch they belong to', () => {

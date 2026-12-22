@@ -5,6 +5,8 @@ import type { RiverRecord } from '../../shared/hexmap';
 export const halfKm = (cfs: number): number => Math.max(0.2, 0.42 * (Math.max(cfs, 1) / 1000) ** 0.33);
 
 export interface RiverRun { line: [number, number][]; cfs: number[]; big: boolean }
+/** Dry stretches shorter than this between two waters are left out: there the river is a bay or a strait. */
+const SCRAP_KM = 9;
 export interface CutOptions { min: number; big: number; step: number; piece: number; wet: (x: number, z: number) => boolean }
 
 /**
@@ -33,10 +35,17 @@ export function cutRiver(r: RiverRecord, o: CutOptions): RiverRun[] {
   // Ease each jump in width over a few points, so a river swells below a mouth instead of stepping.
   const w = pts.map(p => p.cfs);
   for (let i = 1; i < w.length; i++) w[i] = Math.min(w[i]!, w[i - 1]! * 1.12 + 5);
+  const wet = pts.map(p => o.wet(p.x, p.z));
+  for (let i = 0, from = -1, len = 0; i < pts.length; i++) {
+    if (i) len += Math.hypot(pts[i]!.x - pts[i - 1]!.x, pts[i]!.z - pts[i - 1]!.z);
+    if (!wet[i]) continue;
+    if (from >= 0 && len < SCRAP_KM) wet.fill(true, from, i);
+    from = i; len = 0;
+  }
   const out: RiverRun[] = [];
   let run: RiverRun | null = null, len = 0;
   pts.forEach((p, i) => {
-    if (o.wet(p.x, p.z)) { if (run) { run.line.push([p.x, p.z]); run.cfs.push(w[i]!); } run = null; return; }
+    if (wet[i]) { if (run) { run.line.push([p.x, p.z]); run.cfs.push(w[i]!); } run = null; return; }
     const big = p.cfs >= o.big, last = run?.line[run.line.length - 1];
     if (last) len += Math.hypot(p.x - last[0], p.z - last[1]);
     if (!run || run.big !== big || len > o.piece) {

@@ -10,7 +10,9 @@ import { addRibbon, type Ribbon, type Row } from '../ribbon';
 import { cutRiver, halfKm } from '../rivers';
 import { GROUP, type MapContext, type MapLayer } from './layer';
 
-const LIFT_KM = 0.1;
+const LIFT_KM = 0.14;
+/** How far a river's edges may climb its banks, km of drawn height. */
+const CLIMB_KM = 0.4;
 /** Strips are grouped into squares this size, so the engine skips those out of view. */
 const CHUNK_KM = 260;
 const BIG: Row[] = [
@@ -20,7 +22,7 @@ const BIG: Row[] = [
 ];
 const SMALL: Row[] = [{ at: -1.3, color: [0.24, 0.42, 0.5, 0] }, { at: -0.6, color: [0.28, 0.49, 0.6, 0.95] }, { at: 0.6, color: [0.28, 0.49, 0.6, 0.95] }, { at: 1.3, color: [0.24, 0.42, 0.5, 0] }];
 /** Three drawings: zoomOut up to `until`, smallest flow drawn, widening, and spacing of the points (km). */
-const LEVELS = [{ until: 0.42, min: 0, widen: 1, step: 0.8 }, { until: 0.66, min: 400, widen: 1.5, step: 1.6 }, { until: 9, min: 1000, widen: 2.3, step: 3 }];
+const LEVELS = [{ until: 0.42, min: 0, widen: 1, step: 0.5 }, { until: 0.66, min: 400, widen: 1.7, step: 1.6 }, { until: 9, min: 1000, widen: 3.2, step: 3 }];
 
 export class RiverLayer implements MapLayer {
   private readonly levels: (Mesh[] | null)[] = LEVELS.map(() => null);
@@ -48,7 +50,7 @@ export class RiverLayer implements MapLayer {
         const [x, z] = run.line[0]!, key = `${run.big ? 1 : 0},${Math.floor(x / CHUNK_KM)},${Math.floor(z / CHUNK_KM)}`;
         let c = chunks.get(key);
         if (!c) chunks.set(key, c = { positions: [], colors: [], indices: [] });
-        addRibbon(c, run.line, run.big ? BIG : SMALL, i => halfKm(run.cfs[i]!) * widen, this.ctx.groundY, LIFT_KM * widen);
+        addRibbon(c, run.line, run.big ? BIG : SMALL, i => halfKm(run.cfs[i]!) * widen, this.ctx.groundY, LIFT_KM * widen, CLIMB_KM * widen);
       }
     }
     return [...chunks].map(([key, c]) => {

@@ -22,17 +22,18 @@ export function resample(line: readonly (readonly [number, number])[], step: num
   return out;
 }
 
-/** Append one strip. `half` gives the half width (km) at each point, so an edge can waver. */
-export function addRibbon(out: Ribbon, line: readonly [number, number][], rows: readonly Row[], half: (i: number) => number, groundY: (x: number, z: number) => number, lift: number): void {
+/** Append one strip. `half` gives the half width (km) at each point, so an edge can waver. `climb`
+ * caps how far (km) its edges may rise above its center, so water lies near level and steep banks hide its edges. */
+export function addRibbon(out: Ribbon, line: readonly [number, number][], rows: readonly Row[], half: (i: number) => number, groundY: (x: number, z: number) => number, lift: number, climb = Infinity): void {
   const n = line.length, m = rows.length;
   if (n < 2) return;
   const base = out.positions.length / 3;
   for (let i = 0; i < n; i++) {
     const [ax, az] = line[Math.max(0, i - 1)]!, [bx, bz] = line[Math.min(n - 1, i + 1)]!, [x, z] = line[i]!;
-    const len = Math.hypot(bx - ax, bz - az) || 1, nx = -(bz - az) / len, nz = (bx - ax) / len, h = half(i);
+    const len = Math.hypot(bx - ax, bz - az) || 1, nx = -(bz - az) / len, nz = (bx - ax) / len, h = half(i), top = groundY(x, z) + climb;
     for (const row of rows) {
       const px = x + nx * h * row.at, pz = z + nz * h * row.at;
-      out.positions.push(px, groundY(px, pz) + lift, pz);
+      out.positions.push(px, Math.min(groundY(px, pz), top) + lift, pz);
       out.colors.push(...row.color);
     }
   }

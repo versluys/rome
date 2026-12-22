@@ -19,12 +19,12 @@ export function riverPlaces(f: RiverHexesFile): Map<string, RiverPlace> {
 /** The card's lines, as label and text. */
 export function riverRows(p?: RiverPlace): [string, string][] {
   if (!p) return [];
-  const rows: [string, string][] = [], blocked = p.blocked.filter(n => !p.crossings.some(c => c.river === n));
-  if (blocked.length) rows.push(['River', `${blocked.join(', ')}: no crossing here`]);
-  for (const c of p.crossings) rows.push(['Crossing', `${c.river}, by ${c.kind}`]);
-  const slow = p.slow.filter(n => !p.blocked.includes(n));
-  if (slow.length) rows.push(['Stream', `${slow.join(', ')}: slows an army`]);
-  for (const b of p.boats) rows.push(['Boats', b.landlocked ? `${b.name} only, no way to the sea` : `reach here from the sea, as far as ${b.head.name}`]);
-  rows.push(['Water', `${Math.round(p.water * 100)}% of the land is near a year-round stream`]);
+  const short = (n: string) => n.replace(/ River$/, ''), rows: [string, string][] = [];
+  const blocked = p.blocked.filter(n => !p.crossings.some(c => c.river === n)), slow = p.slow.filter(n => !p.blocked.includes(n));
+  if (blocked.length) rows.push(['Cannot cross', blocked.map(short).join(', ')]);
+  for (const c of p.crossings) rows.push(['Crossing', `${short(c.river)} ${c.kind}`]);
+  if (slow.length) rows.push(['Slow to cross', slow.map(short).join(', ')]);
+  for (const b of p.boats) rows.push(['Boats', b.landlocked ? 'lake only, not the sea' : `sea to ${b.head.name}`]);
+  rows.push(['Near water', `${Math.round(p.water * 100)}% of land`]);
   return rows;
 }
