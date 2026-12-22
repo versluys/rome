@@ -1,0 +1,12 @@
+{
+ "files": [
+  {
+   "bytes": 3262070,
+   "path": "ports.csv",
+   "sha256": "376398f57a7070976de51c30f8dc6acda7782b9143622ffb14c8a472425c47c2",
+   "url": "https://datahub.io/core/world-port-index/_r/-/data/ports.csv"
+  }
+ ],
+ "layer": "harbors",
+ "total_bytes": 3262070
+}
