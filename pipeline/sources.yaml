@@ -77,8 +77,9 @@ layers:
     size: NHDSnapshot, NHDPlusAttributes and EROMExtension for the four units, a few hundred MB compressed
     used_for: rivers, their size, navigability, and water near each hex
     note: >-
-      Size uses the EROM flow estimate Q0001C (runoff adjusted by reference gages), which leaves out
-      dams and diversions, because the map shows the country before them.
+      Size uses the EROM gage-corrected flow Q0001E, except where diversions took over 40 percent of
+      the runoff estimate Q0001A (the Colorado, the Yakima), where Q0001A stands in, because the map
+      shows the country before dams and canals.
     fetch:
       kind: s3_listing
       bucket: https://dmap-data-commons-ow.s3.amazonaws.com

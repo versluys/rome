@@ -27,7 +27,7 @@ def _unit(tmp_path):
 
     dbf(d / "NHDPlusAttributes/PlusFlowlineVAA.dbf", {"ComID": [1, 2, 3, 4, 5], "LevelPathI": [100, 100, 100, 400, 500], "Hydroseq": [120, 110, 100, 400, 500],
                                                      "DnHydroseq": [110, 100, 0, 110, 0], "TerminalPa": [100] * 5, "StreamOrde": [3, 4, 4, 1, 1]})
-    dbf(d / "EROMExtension/EROM_MA0001.dbf", {"ComID": [1, 2, 3, 4, 5], **{k: [120.0, 400.0, 390.0, 200.0, 9000.0] for k in ("Q0001A", "Q0001C", "Q0001E")}})
+    dbf(d / "EROMExtension/EROM_MA0001.dbf", {"ComID": [1, 2, 3, 4, 5], **{k: [120.0, 400.0, 390.0, 200.0, 9000.0] for k in ("Q0001A", "Q0001E")}})
     return tmp_path
 
 
@@ -70,3 +70,7 @@ def test_s3_listing(tmp_path, monkeypatch):
     monkeypatch.setattr(fetch, "download", fake)
     spec = {"kind": "s3_listing", "bucket": "https://b", "prefixes": [{"path": "p/", "unit": 17}], "patterns": [r"_{unit}_NHDSnapshot_(\d+)\.7z$"]}
     assert fetch._files_for("r", spec, tmp_path) == [("https://b/p/X_17_NHDSnapshot_08.7z", "X_17_NHDSnapshot_08.7z")]
+
+
+def test_diverted_rivers_use_the_runoff_estimate():
+    assert rivers.natural(np.array([37302.0, 24988.0]), np.array([3617.0, 18752.0])).tolist() == [37302.0, 18752.0]

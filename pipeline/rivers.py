@@ -20,7 +20,10 @@ from . import grid, project
 HERE = Path(__file__).resolve().parent
 # NHD feature codes left out: canals and ditches, pipelines and aqueducts, coastline.
 SKIP_FTYPE = {"CanalDitch", "Pipeline", "Coastline"}
-FLOWS = ["q0001a", "q0001c", "q0001e"]  # EROM estimates: runoff alone, adjusted by reference gages, adjusted by all gages
+# EROM mean annual flow estimates: Q0001A from runoff alone, Q0001E corrected by every gage. The
+# first runs high; the second is sound but measures today's dammed and diverted rivers.
+FLOWS = ["q0001a", "q0001e"]
+DRAINED = 0.6  # a river with less than this share of its runoff left counts as diverted
 PERENNIAL = {46006, 55800, 33400}  # streams that run all year, paths through water bodies, connectors
 
 
@@ -79,9 +82,15 @@ def read_unit(d: Path) -> dict:
     at = np.array([q.get(int(f["comid"][i]), -1) for i in keep])
     for k in FLOWS:
         out[k] = np.where(at >= 0, np.nan_to_num(e[k][at].astype(float)), 0.0)
-    out["cfs"] = out["q0001c"]
+    out["cfs"] = natural(out["q0001a"], out["q0001e"])
     out["geom"] = shapely.force_2d(shapely.from_wkb(geom[keep]))
     return out
+
+
+def natural(runoff: np.ndarray, gaged: np.ndarray) -> np.ndarray:
+    """Flow before dams and canals, as near as this data gives it: the gaged estimate, except where
+    diversions took a large part of the river, where the runoff estimate stands in."""
+    return np.where(gaged < DRAINED * runoff, runoff, gaged)
 
 
 def stems(u: dict, cfg: dict, near) -> list[dict]:
@@ -118,7 +127,7 @@ def stems(u: dict, cfg: dict, near) -> list[dict]:
         a, b = inside[0], inside[-1]
         last = idx[-1]
         out.append({"id": int(u["levelpathi"][last]), "pts": np.array(pts)[a:b + 1], "names": _shift(names, a, b),
-                    "flow": _shift(at, a, b), "mouth": [float(u[k][last]) for k in FLOWS], "reachesEnd": bool(b >= len(pts) - 2),
+                    "flow": _shift(at, a, b), "reachesEnd": bool(b >= len(pts) - 2),
                     "down": int(u["dnhydroseq"][last]), "terminal": int(u["terminalpa"][last])})
     return out
 
@@ -180,12 +189,11 @@ def extract(root: Path, cache: Path) -> int:
             rec["name"] = main_name(names, len(pts))
         if len(names) > 1:
             rec["names"] = names
-        rec["mouth"] = [round(v) for v in r["mouth"]]
         if r["reachesEnd"] and into in ids and into != r["id"]:
             rec["into"] = into
         recs.append(rec)
     recs.sort(key=lambda r: (-r["cfs"], r["id"]))
-    meta = {"format": "rome-rivers/1", "projection": project.PROJ, "units": "cubic feet per second, natural mean annual flow (NHDPlus V2.1 EROM Q0001C)",
+    meta = {"format": "rome-rivers/1", "projection": project.PROJ, "units": "cubic feet per second, mean annual flow (NHDPlus V2.1 EROM Q0001E, or Q0001A where diversions took over 40 percent)",
             "keepCfs": cfg["keep_cfs"], "bigCfs": cfg["big_cfs"], "simplifyM": cfg["simplify_m"],
             "sources": ["NHDPlus Version 2.1, units 15, 16, 17 and 18 (U.S. EPA and USGS)"]}
     from . import network

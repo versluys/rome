@@ -1,4 +1,4 @@
-# Rivers (issue #204). Flows are natural mean annual flow in cubic feet per second (cfs).
+# Rivers (issue #204). Flows are mean annual flow in cubic feet per second (cfs), before dams and canals.
 keep_cfs: 150        # rivers are kept from where they first carry this much
 big_cfs: 5000        # from here down a river stops an army except at a crossing (Eric's rule, Dec 21)
 # Dry-country rivers that matter whatever their flow. They are kept from min_cfs down.
