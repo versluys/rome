@@ -168,7 +168,7 @@ td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
 {
 const GH="https://github.com/versluys/rome/issues/";
 const S={
- asOf:"Dec 22, 2026, 9 am PT",
+ asOf:"Dec 22, 2026, 9:15 am PT",
  playtests:[],
  queued:[],
  goal:"Done means: two armies built from Eric's approved roster (six units per faction, with line cavalry and a general with his guard) fight on 3D terrain in a desktop browser and on an iPhone, with morale, routs, losses and a victory screen. Balance sits near 50/50 within the margin of error, and Eric says the battle feels close to Rome: Total War 1.",
@@ -241,12 +241,12 @@ const S={
  phases:[
   {i:"I",t:"Battle sandbox",st:"Done",basis:"Signed off by Eric on Dec 22, 2026."},
   {i:"II",t:"Data pipeline",st:"In progress",pct:90,basis:"Spirals 0 to 6 are built and merged, with a hero army that marches on the map. Left: QA of the facts in map notes, and the playtest surveys.",p:"Python scripts turn real elevation, rivers, soils, ores, harbors and ORBIS transport costs into hex files.",b:["Five states (CA, OR, WA, NV, ID) plus Vancouver Island south of 49 N","Playtest surveys reach GitHub (moved from Phase 1)","Regional capitals and the roads between them, dirt or paved, slower when wet","Likely battlefields last: Bakersfield, San Fernando Valley, Shasta and Redding","Coast data: harbors, Channel Islands, sheltered water, sea lanes","Eric's river overrides as an explicit list, never edits to source data","Confirm the facts the factions rest on: rapids, ore sites, passes","Pend Oreille: road from Lewiston plus a lake-only fleet"]},
-  {i:"III",t:"Campaign loop",st:"Later",pct:5,basis:"The campaign map view from Phase 2 is its base. No turns, economy or supply yet.",p:"Turns, grain and coin, upkeep, supply by transport cost, auto-resolve.",b:["Four asymmetric economies: grain, metal, timber, silver, plus cattle and wine","Maritime layer: navies for the three coastal factions, island and coast cities, sea battles resolved headless like RTW1","Opens war-first: The Fallen Empire","Needs a campaign-economy test, not only battle balance"]},
+  {i:"III",t:"Campaign loop",st:"Later",pct:5,basis:"The campaign map view from Phase 2 is its base. No turns, economy or supply yet.",p:"Turns, grain and coin, upkeep, supply by transport cost, auto-resolve.",b:["First step: title screen, new game, saves that follow you between laptop and iPhone, and moving between map, city and battle (#236)","City view as a panel over the map","Last step: one design pass over every screen","Four asymmetric economies: grain, metal, timber, silver, plus cattle and wine","Maritime layer: navies for the three coastal factions, island and coast cities, sea battles resolved headless like RTW1","Opens war-first: The Fallen Empire","Needs a campaign-economy test, not only battle balance"]},
   {i:"IV",t:"Battles on campaign terrain",st:"Later",pct:0,basis:"Not started. Spiral 6 (battlefield terrain) feeds it.",p:"A battle loads terrain for the hex where the armies meet.",b:["Deployment phase: place your army in a zone before the battle (#124)","A set of average battle maps, a few per hex; custom maps only for key features","Map size and army size set together by playtest"]},
   {i:"V",t:"AI factions and balance",st:"Later",pct:0,basis:"Not started. Phase 1 balanced battles only (#160); campaign AI and economy balance come after Phase 3.",p:"Valley, Southland, Cascadia, Basin and Plateau, with campaign AI.",b:["Story: succession inside the Valley, neighbors back rival heirs","Lore Keeper starts after Eric's pick and draft"]}
  ],
  parked:[["Rebrand: Sierra, Fire and Gold, Hesperia","23"],["Story: The Fallen Empire picked; heirs and history still drafts","104"],["Map design","8"],["Later faction: Ward Shields, Cornel Lances (rules R10, R11)",""]],
- beyond:["Typing the sim, pulling back without wheeling, the art style toggle, the desktop layout (moved from Phase 1)","Real-time 3D naval battles","Sound","Multiplayer battles over the order log","WebGPU on laptop Chrome"]
+ beyond:["City views with art, then a 3D city","Typing the sim, pulling back without wheeling, the art style toggle (moved from Phase 1)","Real-time 3D naval battles","Sound","Multiplayer battles over the order log","WebGPU on laptop Chrome"]
 };
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const link=n=>n?`<a href="${GH}${esc(n)}">#${esc(n)}</a>`:"";
@@ -279,7 +279,7 @@ document.getElementById("pt").innerHTML=S.playtests.map(p=>`<article class="pc r
 <div class="acts"><a class="btn play" href="${p.url||PV(p.pr)}">${p.url?"Open page":"Play preview"}</a><a class="btn pr" href="${PR(p.pr)}">PR #${esc(p.pr)}</a><a class="btn pr" href="${GH}${esc(p.issue)}">Issue #${esc(p.issue)}</a></div></article>`).join("");
 document.getElementById("ptq").innerHTML=S.queued.map(q=>`<li>${esc(q[0])} ${link(q[1])} <span class="note">(${esc(q[2])})</span></li>`).join("");
 document.getElementById("done").innerHTML=S.done.map(d=>`<li>${esc(d[0])} ${refs(d[1])}</li>`).join("");
-document.getElementById("phases").innerHTML=S.phases.slice(1).map(p=>`<div class="ph"><div class="num">${esc(p.i)}</div><h3>${esc(p.t)}</h3><p class="pct"><b>${esc(String(p.pct))}% done.</b> ${esc(p.basis||"")}</p><p>${esc(p.p)}</p>${p.b.length?`<ul>${p.b.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}</div>`).join("");
+document.getElementById("phases").innerHTML=S.phases.slice(1).map(p=>`<div class="ph"><div class="num">${esc(p.i)}</div><h3>${esc(p.t)}</h3><p class="pct"><b>${esc(String(p.pct))}% done.</b> ${esc(p.basis||"")}</p><p>${esc(p.p)}</p>${p.b.length?`<ul>${p.b.map(x=>`<li>${refs(x)}</li>`).join("")}</ul>`:""}</div>`).join("");
 document.getElementById("parked").innerHTML=S.parked.map(p=>`<li>${esc(p[0])} ${link(p[1])}</li>`).join("");
 document.getElementById("beyond").innerHTML=S.beyond.map(b=>`<li>${esc(b)}</li>`).join("");
 

@@ -181,6 +181,18 @@ Python scripts turn USGS (United States Geological Survey) elevation, rivers, so
 
 Turns, grain and coin, legion upkeep, supply by transport cost, auto-resolve as a stopgap.
 
+### 3.0 The game around the battle (first step; Eric, Dec 22, #236)
+
+The battle, the map and the battlefield viewer are separate pages today, and nothing is saved. This step joins them into one game before any campaign rules are built, because a save is the whole campaign written down and is hard to add afterwards. It also lets Eric's playtests pick up where he left off.
+
+- **Screens:** title screen, new game (pick a faction), load, settings, campaign map, city panel, battle, and the way between them. Plain and working first.
+- **Saves:** automatic every turn and just before each battle, plus saves the player names. No saving during a battle.
+- **Saves follow the player (Eric, Dec 22):** a campaign started on the laptop continues on the iPhone. They are stored on Cloudflare behind the sign-in written for the playtest surveys (#51), which Eric has to switch on once.
+- **City view (Eric, Dec 22):** a panel over the map in the first version: build queue, recruiting, taxes, garrison. A full screen with city art and a 3D city are possible growth later.
+- **How the look gets done:** each screen gets its real design when its part of the campaign is built. Art and Render bring options and Eric picks. Phase 3 ends with one pass over all screens together, including the desktop battle layout (#63).
+
+### Campaign rules
+
 - **Generals:** on the campaign map an army stays leaderless after its general dies, as in Rome: Total War 1 (Eric, Dec 5). In battle, a weaker officer takes the banner (#43).
 - **QA flag:** the four factions have asymmetric economies (grain against metal against timber against silver). Battle balance batches do not measure campaign balance, so this phase needs a campaign-economy test as well.
 - **Goods (Eric, Dec 10):** cattle (leather) and wine join grain, metal, timber and silver. Costs stay coin to recruit, grain upkeep per turn, and manpower from a regional pool.
@@ -216,6 +228,8 @@ Sound (moved out of Phase 1 by Eric, Dec 4). Animated soldiers were moved out th
 
 Multiplayer battles (lockstep over the order log; the determinism gate must stay green the whole way), WebGPU on laptop Chrome.
 
+City views beyond the panel: a full screen with city art that changes as the city grows, then a 3D city to look around (Eric, Dec 22; growth options, not promised). The 3D city needs models for four cultures.
+
 Real-time 3D naval battles, the thing Rome: Total War 1 lacked (Eric, Dec 10). Until then, sea battles are headless (Phase 3).
 
-Moved out of Phase 1 (Eric, Dec 11): typing `src/sim/battle.ts` (#14), pulling back without wheeling the formation (#107), the art style toggle (#20) and the desktop layout (#63).
+Moved out of Phase 1 (Eric, Dec 11): typing `src/sim/battle.ts` (#14), pulling back without wheeling the formation (#107), the art style toggle (#20) and the desktop layout (#63, now part of the last step of Phase 3).
