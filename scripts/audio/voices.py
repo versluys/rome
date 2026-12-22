@@ -228,7 +228,8 @@ def choose(cache, takes):
         rows.sort(key=lambda r: -r[0])
         for _, f, c, f0, e, s in rows:
             print(f"    {f.stem:28s} match {c:.2f}  pitch {f0:4.0f} Hz  effort {e:+5.1f} dB  {s:.1f} s  heard: {heard[str(f)][:60]}")
-        ranked[k] = [r[1] for r in rows if r[2] >= 0.7] or [r[1] for r in rows[:1]]
+        good = [[r[1] for r in rows if r[2] >= bar] for bar in (0.9, 0.7)]     # stray words spoil a crowd
+        ranked[k] = good[0] if len(good[0]) >= 3 else good[1] or [rows[0][1]]
     tries = cache / "tries"
     tests = {(k, f): tries / f"{f.stem}.wav" for k, fs in ranked.items() if not LINES[k].get("crowd") for f in fs[:3]}
     for (k, f), out in tests.items():

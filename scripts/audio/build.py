@@ -36,7 +36,7 @@ PAGE = [
         {"id": "a", "label": "A", "how": "Aquilar: Roman horns over a Spanish 12-beat with hand claps and plucked strings.", "file": "listen/music-a.mp3"},
         {"id": "b", "label": "B", "how": "Morivik: harp, flute and drone, then war horns, drums and beaten shields.", "file": "listen/music-b.mp3"}]},
 ]
-ABOUT_CRY = "Latin for \"To arms!\", the shout of a Roman army running to fight, in Caesar and Livy."
+ABOUT_CRY = "Latin for \"To arms!\", the shout of a Roman army hurrying out to fight, in Caesar's Civil War."
 
 
 class Book:
@@ -85,7 +85,7 @@ def do_clash(src, book, cache):
 def do_cues(src, book, cache):
     A, credit, B = kits(src)
     for i, x in enumerate(clash.near([A, B], 5)):
-        book.ship(x, f"cues/clash-near-{i + 1}.mp3", -16.0, credit + [OURS], "One blow: a recorded one and a coded one layered.", kbps=96)
+        book.ship(x, f"cues/clash-near-{i + 1}.mp3", -19.5, credit + [OURS], "One blow: a recorded one and a coded one layered.", kbps=96)
     book.ship(clash.crowd_loop([A, B], 10.0, 9), "cues/clash-crowd.flac", -20.0, credit + [OURS],
               "Hundreds of blows, steps and voices laid on a 10 s circle so the end runs into the start.", wrap=True)
     print("  loop join:", dsp.seam(OUT / "cues/clash-crowd.flac"))
