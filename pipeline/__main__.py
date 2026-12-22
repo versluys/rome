@@ -22,6 +22,7 @@ import zipfile
 from pathlib import Path
 
 import numpy as np
+import yaml
 
 from . import fetch, grid, lakes, output, passable, terrain
 
@@ -116,14 +117,29 @@ def render_lakes(root: Path, a: dict, cache: Path | None) -> tuple[dict[Path, by
     return files, lakes.water_mask(recs, terrain.unpack_grid(a), a["land"])
 
 
+def hand_terrain(root: Path, g) -> list[tuple]:
+    """Cell masks for the `terrain_by_hand` overrides: (mask, class, classes to keep)."""
+    path = root / "pipeline" / "overrides.yaml"
+    if not path.exists():
+        return []
+    items = yaml.safe_load(path.read_text(encoding="utf-8"))["overrides"]
+    items = [o for o in items if o["kind"] == "terrain_by_hand"]
+    if not items:
+        return []
+    layers = grid.load_layers(root, margin_m=0.0)
+    return [(terrain.land_mask(layers.regions[o["region"]].buffer(o.get("grow_m", 0)).difference(layers.five), g),
+             o["class"], o["keep"]) for o in items]
+
+
 def render_terrain(root: Path, a: dict, grids: dict, heightmap_m: float,
                    rules=terrain.RULES, water=None) -> dict[Path, bytes]:
     files: dict[Path, bytes] = {}
     used = [str(s) for s in a.get("sources", ["elevation"])]
     g = terrain.unpack_grid(a)
     summary = {}
+    hand = hand_terrain(root, g)
     for m, gr in grids.items():
-        t = terrain.hex_terrain(a, gr["hexes"], m, rules, water)
+        t = terrain.hex_terrain(a, gr["hexes"], m, rules, water, hand=hand)
         report = passable.wall_report(t["records"], gr["hexes"], m, rules)
         meta = {
             "format": "rome-hex-terrain/1",
@@ -210,7 +226,7 @@ def main(argv=None) -> int:
         s.add_argument("--cache", type=Path, default=None)
         s.add_argument("--analysis", type=Path, default=None)
         s.add_argument("--cell-m", type=float, default=250.0)
-        s.add_argument("--heightmap-m", type=float, default=2000.0)
+        s.add_argument("--heightmap-m", type=float, default=500.0)
         s.add_argument("--rules", type=json.loads, default={},
                        help="JSON object overriding terrain.RULES values")
     a = p.parse_args(argv)

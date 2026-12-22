@@ -190,3 +190,13 @@ def test_warp_landcover_from_albers_zip(tmp_path):
     cover = terrain.warp_landcover(src, g)
     w, e = cover[:, :8], cover[:, -8:]
     assert (w == 42).mean() > 0.9 and (e == 11).mean() > 0.9
+
+
+def test_terrain_by_hand_keeps_mountains_lakes_and_sea():
+    c = terrain.CODE
+    cls = np.array([[c["plains"], c["hills"], c["mountains"]], [c["lake"], 0, c["scrub"]]], np.uint8)
+    mask = np.array([[True, True, True], [True, True, False]])
+    out = terrain.terrain_by_hand(cls, [(mask, "forest", ["mountains", "lake"])])
+    assert out.tolist() == [[c["forest"], c["forest"], c["mountains"]], [c["lake"], 0, c["scrub"]]]
+    assert cls[0, 0] == c["plains"]  # the input is not changed
+    assert terrain.terrain_by_hand(cls, None).tolist() == cls.tolist()

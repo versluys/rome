@@ -4,11 +4,16 @@
 # pipeline/lakes.py (issue #167, shorelines and method in lakes.yaml); the river overrides wait
 # for the hydrography step.
 #
+# terrain_by_hand entries (issue #189) are applied by terrain.terrain_by_hand: every land cell of
+# `region` takes `class`, except cells whose class is in `keep`. `grow_m` widens the region's
+# outline to match the land layer, which grows foreign coasts by 3 km (grid.FOREIGN_BUFFER_M).
+#
 # Fields
 #   id          stable slug
 #   decided     who decided and when
 #   change      what the game does differently from the real world
-#   kind        navigable_from_sea | navigation_stop | landlocked_lake_fleet | water_body_restored
+#   kind        navigable_from_sea | navigation_stop | landlocked_lake_fleet | water_body_restored |
+#               terrain_by_hand
 #   features    named real features involved, with approximate coordinates (lat, lon in
 #               degrees, WGS84). Approximate: placed from general knowledge, to be checked
 #               against NHD (National Hydrography Dataset) and GNIS (Geographic Names
@@ -268,5 +273,24 @@ overrides:
       In our world, the Newlands Project (from 1905) takes most of the Carson River's water, and the sink is a dry salt flat in most years.
     historic_extent_source: usgs_1993_carson in pipeline/sources.yaml (lakes_historic); method in pipeline/lakes.yaml
     drained: the Newlands Project took most of the Carson River's water from 1905
+    confirmed: false
+    sources: []
+
+  - id: vancouver-island-forest
+    decided: Eric, Dec 21 (issue #189, spiral 2 rework)
+    kind: terrain_by_hand
+    region: VI
+    class: forest
+    keep: [mountains, lake]
+    grow_m: 3000
+    change: >-
+      On Vancouver Island and the Gulf Islands south of 49 N, all land that is not mountains or
+      lake is forest. The US land cover data stops at the border, so without this the island
+      showed none.
+    features:
+      - {name: Vancouver Island (south of 49 N), role: forest_by_hand, lat: 48.75, lon: -124.2}
+    stays_real: []
+    note: >-
+      Forest here was set by hand from local patterns, not from land cover data.
     confirmed: false
     sources: []
