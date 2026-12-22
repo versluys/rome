@@ -47,6 +47,8 @@ import { loadSurveys, SurveyLayer } from './layers/survey';
 import { surveyRows } from './surveys';
 import { riverNames } from './rivers';
 import { clearKm, settle } from './settlements/layout';
+import { holdingRows } from './holdings';
+import { mineRadius, minesOf } from './settlements/mines';
 import { harborsOf, landSite, placesOf } from './settlements/places';
 import { TreeLayer } from './layers/trees';
 import { GroundSource } from './ground';
@@ -151,17 +153,22 @@ export async function startMapView(): Promise<void> {
   barriers = new BarrierLayer(ctx, network.riverHexes.blocked, networkGrid.meta.radiusM / 1000);
   roads = new RoadLayer(ctx, network.roads);
   const site = landSite(ctx.groundY, (x, z) => ground.isWater(x, z) || hf.isSea(x, z), network.roads, network.rivers);
-  const places = settlementsFile ? placesOf(settlementsFile, network.regions).map(p => settle(p, site)) : [];
-  towns = new SettlementLayer(ctx, places, site, settlementsFile && movement ? harborsOf(movement.harbors, network.regions, settlementsFile.towns) : []);
-  trees = new TreeLayer(ctx, ground, hf.west, hf.north, openGround(network, [...places.map(p => [p.x, p.z, clearKm(p)] as const), ...towns.ports.map(p => [p.at.x, p.at.z, p.h.quality === 'poor' ? 2 : 3.2] as const)]));
+  /** Whether a point lies in the same hex as a place: what is drawn stays in the hex whose card names it. */
+  const sameHex = (p: { x: number; z: number }) => { const R = networkGrid.meta.radiusM, home = hexAt(p.x * 1000, p.z * 1000, R).join(); return (x: number, z: number) => hexAt(x * 1000, z * 1000, R).join() === home; };
+  const places = settlementsFile ? placesOf(settlementsFile, network.regions).map(p => settle(p, site, sameHex(p))) : [];
+  towns = new SettlementLayer(ctx, places, site, settlementsFile && movement ? harborsOf(movement.harbors, network.regions, settlementsFile.towns) : [], settlementsFile ? minesOf(surveyFiles.resources?.ores ?? [], network.regions, settlementsFile.towns, places) : [], sameHex);
+  trees = new TreeLayer(ctx, ground, hf.west, hf.north, openGround(network, [...places.map(p => [p.x, p.z, clearKm(p)] as const), ...towns.ports.map(p => [p.at.x, p.at.z, p.h.quality === 'poor' ? 2 : 3.2] as const), ...towns.mines.flatMap(m => [[m.x, m.z, mineRadius(m) + 0.7], [m.x, m.z - 1.6 * mineRadius(m), mineRadius(m)]] as const)]));
   trees.onReady = () => { dirty = true; };
   const labels = new LabelLayer(ctx, ui.root, camera, network.peaks.peaks, network.regions.regions, network.regions.candidates, { names: riverNames(network.rivers.rivers, 260), crossings: network.riverHexes.crossings });
-  const quays = towns.ports.map(p => [p.at.x + p.at.dx, p.at.z + p.at.dz] as const);
+  const quays = [...towns.ports.map(p => [p.at.x + p.at.dx, p.at.z + p.at.dz] as const), ...towns.mines.flatMap(m => [-0.6, 0, 0.6].map(k => [m.x + k * mineRadius(m), m.z] as const))];
   const capitalPlaces = new Map(places.filter(p => p.id.startsWith('capital:')).map(p => [p.id.slice(8), p]));
   labels.addTowns((settlementsFile?.towns ?? []).flatMap(t => { const p = places.find(q => q.id === `town:${t.id}`); return p ? [{ name: t.name, x: p.x, z: p.z, edge: () => (size === NETWORK_SIZE ? towns?.radius(p) ?? 0 : 0) }] : []; }));
   labels.edge = id => { const p = capitalPlaces.get(id); return p && size === NETWORK_SIZE ? towns?.radius(p) ?? 0 : 0; };
   surveyFiles.movement = movement;
-  const survey = new SurveyLayer(ctx, ui.root, camera, surveyFiles, networkGrid.meta.radiusM), cardRows = surveyRows(surveyFiles);
+  const cardRows = surveyRows(surveyFiles), holdings = holdingRows({ ...surveyFiles, settlements: settlementsFile, regions: network.regions });
+  // The Survey menu's marks go where the mines are drawn, a few km from their points at most.
+  const drawn = new Map(towns.mines.map(m => [m.id, m])), res = surveyFiles.resources;
+  const survey = new SurveyLayer(ctx, ui.root, camera, res ? { ...surveyFiles, resources: { ...res, ores: res.ores.map(o => { const d = drawn.get(o.id); return d ? { ...o, xy: [d.x * 1000, d.z * 1000] as [number, number] } : o; }) } } : surveyFiles, networkGrid.meta.radiusM);
   survey.onChange = () => { dirty = true; };
   let armies: ArmyControl | null = null;
   // Regions and roads are built on the campaign's hexes, so other sizes hide them.
@@ -203,7 +210,7 @@ export async function startMapView(): Promise<void> {
   let terrainById = new Map<string, HexTerrain>();
   const refreshInfo = () => {
     const h = pinned ?? hovered, lake = pinned ? pinnedLake : hoveredLake;
-    const place = h && size === NETWORK_SIZE ? { region: regions.at(h.id), roads: roadNames.get(h.id), peaks: peakAt.get(h.id), ferry: ferryAt.get(h.id), river: riverAt.get(h.id), more: cardRows(h.id) } : undefined;
+    const place = h && size === NETWORK_SIZE ? { region: regions.at(h.id), roads: roadNames.get(h.id), peaks: peakAt.get(h.id), ferry: ferryAt.get(h.id), river: riverAt.get(h.id), holdings: holdings(h.id), more: cardRows(h.id) } : undefined;
     ui.showHex(h, !!pinned, h && terrainById.get(h.id), lake?.rec, place);
   };
 

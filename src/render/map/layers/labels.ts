@@ -80,7 +80,7 @@ export class LabelLayer implements MapLayer {
   armies: ReadonlyMap<string, { room: number; x: number }> = new Map();
   /** Km from a capital's middle to the edge of its buildings, or 0 when none are drawn. Its marker then gives way to them, and its name goes below. */
   edge: (region: string) => number = () => 0;
-  /** Harbors as drawn now, world km: a capital's name looks for a place that hides none. */
+  /** Harbors and mines as drawn now, world km: a capital's or town's name looks for a place that hides none. */
   quays: readonly (readonly [number, number])[] = [];
   /** Boxes on the screen that no name may cover (left, top, right, bottom): the armies and their banners. */
   keepClear: [number, number, number, number][] = [];
@@ -163,7 +163,8 @@ export class LabelLayer implements MapLayer {
       if (it.edge) {
         // Under the town, or over it when that place is taken; otherwise not at all.
         const e = kmPx > TOWN_NAME_PX && this.capitals ? it.edge() : 0, f = e ? this.camera.toScreen(it.x, this.ctx.groundY(it.x, it.z - e), it.z - e) : null, n = e ? this.camera.toScreen(it.x, this.ctx.groundY(it.x, it.z + e), it.z + e) : null;
-        const spot = f && n && f.x > -60 && f.x < w + 60 && f.y > 0 && f.y < h + 20 ? [f.y + 3, n.y - it.h - 8].find(t => !hits([f.x - it.w / 2, t, f.x + it.w / 2, t + it.h])) : undefined;
+        const open = f && n && f.x > -60 && f.x < w + 60 && f.y > 0 && f.y < h + 20 ? [f.y + 3, n.y - it.h - 8].filter(t => !hits([f.x - it.w / 2, t, f.x + it.w / 2, t + it.h])) : [];
+        const spot = open.find(t => !quays.some(q => Math.abs(q.x - f!.x) < it.w / 2 + 12 && q.y > t - 6 && q.y < t + it.h + 14)) ?? open[0];
         it.el.style.display = spot === undefined ? 'none' : '';
         if (spot === undefined) continue;
         boxes.push([f!.x - it.w / 2, spot, f!.x + it.w / 2, spot + it.h]);
