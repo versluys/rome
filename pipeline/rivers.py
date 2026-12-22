@@ -20,6 +20,7 @@ from . import grid, project
 HERE = Path(__file__).resolve().parent
 # NHD feature codes left out: canals and ditches, pipelines and aqueducts, coastline.
 SKIP_FTYPE = {"CanalDitch", "Pipeline", "Coastline"}
+FLOWS = ["q0001a", "q0001c", "q0001e"]  # EROM estimates: runoff alone, adjusted by reference gages, adjusted by all gages
 PERENNIAL = {46006, 55800, 33400}  # streams that run all year, paths through water bodies, connectors
 
 
@@ -67,15 +68,18 @@ def read_unit(d: Path) -> dict:
     """One unit's flowlines joined to their attributes and flow."""
     f, geom = _table(_find(d, "NHDFlowline.shp"), ["comid", "gnis_name", "ftype", "fcode"], geometry=True)
     v, _ = _table(_find(d, "PlusFlowlineVAA.dbf"), ["comid", "levelpathi", "hydroseq", "dnhydroseq", "terminalpa", "streamorde"])
-    e, _ = _table(_find(d, "EROM_MA0001.dbf"), ["comid", "q0001c"])
+    e, _ = _table(_find(d, "EROM_MA0001.dbf"), ["comid", *FLOWS])
     vi = {int(c): i for i, c in enumerate(v["comid"])}
-    q = dict(zip((int(c) for c in e["comid"]), e["q0001c"]))
+    q = {int(c): i for i, c in enumerate(e["comid"])}
     keep = [i for i, c in enumerate(f["comid"]) if int(c) in vi and str(f["ftype"][i]) not in SKIP_FTYPE]
     j = np.array([vi[int(f["comid"][i])] for i in keep])
     out = {k: v[k][j].astype(np.int64) for k in ("levelpathi", "hydroseq", "dnhydroseq", "terminalpa", "streamorde")}
     out["name"] = np.array([str(f["gnis_name"][i] or "").strip() for i in keep], object)
     out["fcode"] = f["fcode"][keep].astype(np.int64)
-    out["cfs"] = np.array([float(q.get(int(f["comid"][i]), 0.0) or 0.0) for i in keep])
+    at = np.array([q.get(int(f["comid"][i]), -1) for i in keep])
+    for k in FLOWS:
+        out[k] = np.where(at >= 0, np.nan_to_num(e[k][at].astype(float)), 0.0)
+    out["cfs"] = out["q0001c"]
     out["geom"] = shapely.force_2d(shapely.from_wkb(geom[keep]))
     return out
 
@@ -89,20 +93,20 @@ def stems(u: dict, cfg: dict, near) -> list[dict]:
     cuts = np.flatnonzero(np.diff(paths)) + 1
     always = set(cfg["always"])
     for idx in np.split(order, cuts):
-        names, inv = np.unique(u["name"][idx].astype(str), return_inverse=True)
-        named = [k for k, n in enumerate(names) if n]
-        name = names[max(named, key=lambda k: (np.sum(inv == k), names[k]))] if named else ""
+        called = set(u["name"][idx])
         q = np.maximum.accumulate(u["cfs"][idx])  # the estimate can dip a little; a river does not shrink here
-        floor = cfg["min_cfs"] if name in always else cfg["keep_cfs"]
+        floor = cfg["min_cfs"] if called & always else cfg["keep_cfs"]
         big = np.flatnonzero(q >= floor)
         if not len(big):
             continue
         idx, q = idx[big[0]:], q[big[0]:]
-        pts, at = [], []
+        pts, at, names = [], [], []
         for i, f in zip(idx, q):
             c = np.vstack([shapely.get_coordinates(p) for p in getattr(u["geom"][i], "geoms", [u["geom"][i]])])
             x, y = project.forward(c[:, 0], c[:, 1])
-            at.append([len(pts), f])
+            at.append([max(0, len(pts) - 1), f])
+            if u["name"][i] and (not names or names[-1][1] != u["name"][i]):
+                names.append([at[-1][0], str(u["name"][i])])
             pts += list(zip(x, y)) if not pts else list(zip(x, y))[1:]
         line = shapely.LineString(pts)
         if not line.intersects(near):
@@ -113,29 +117,43 @@ def stems(u: dict, cfg: dict, near) -> list[dict]:
             continue
         a, b = inside[0], inside[-1]
         last = idx[-1]
-        out.append({"id": int(u["levelpathi"][last]), "name": name, "pts": np.array(pts)[a:b + 1],
-                    "flow": [(max(0, k - a), f) for k, f in at if k <= b], "reachesEnd": bool(b >= len(pts) - 2),
+        out.append({"id": int(u["levelpathi"][last]), "pts": np.array(pts)[a:b + 1], "names": _shift(names, a, b),
+                    "flow": _shift(at, a, b), "mouth": [float(u[k][last]) for k in FLOWS], "reachesEnd": bool(b >= len(pts) - 2),
                     "down": int(u["dnhydroseq"][last]), "terminal": int(u["terminalpa"][last])})
     return out
 
 
-def thin(pts: np.ndarray, flow: list[tuple[int, float]], tol: float):
-    """Simplify a stem, keeping flow steps of a tenth or more at their places. Returns whole-metre
-    points and [[point index, cfs], ...]."""
+def _shift(marks: list, a: int, b: int) -> list[tuple]:
+    """Marks [point index, value] after the line is cut to points a..b: the value in force at the
+    cut comes along, later ones move."""
+    before = [v for k, v in marks if k <= a]
+    return ([(0, before[-1])] if before else []) + [(k - a, v) for k, v in marks if a < k < b]
+
+
+def main_name(names: list[list], n: int) -> str:
+    """What the river is called: the name nearest the mouth that covers a tenth of its points."""
+    ends = [k for k, _ in names[1:]] + [n]
+    long = [v for (k, v), e in zip(names, ends) if e - k >= n / 10]
+    return long[-1] if long else names[-1][1] if names else ""
+
+
+def thin(pts: np.ndarray, flow: list[tuple[int, float]], tol: float, names=()):
+    """Simplify a stem, keeping flow steps of a tenth or more, and name changes, at their places.
+    Returns whole-metre points, [[point index, cfs], ...] and [[point index, name], ...]."""
     steps = []
     for k, f in flow:
         if steps and steps[-1][0] == k:
             steps[-1] = (k, f)
         elif not steps or f >= 1.1 * steps[-1][1]:
             steps.append((k, f))
-    marks = sorted({0, len(pts) - 1, *(k for k, _ in steps if k < len(pts))})
+    marks = sorted({0, len(pts) - 1, *(k for k, _ in steps if k < len(pts)), *(k for k, _ in names)})
     out, where = [], {}
     for a, b in zip(marks[:-1], marks[1:]):
         part = np.array(shapely.LineString(pts[a:b + 1]).simplify(tol).coords)
         where[a] = len(out)
         out += [[int(round(x)), int(round(y))] for x, y in part[:-1]]
     out.append([int(round(v)) for v in pts[-1]])
-    return out, [[where[k], int(round(f))] for k, f in steps if k in where]
+    return out, [[where[k], int(round(f))] for k, f in steps if k in where], [[where[k], v] for k, v in names if k in where]
 
 
 def extract(root: Path, cache: Path) -> int:
@@ -155,11 +173,14 @@ def extract(root: Path, cache: Path) -> int:
     ids = {r["id"] for r in found}
     recs = []
     for r in found:
-        pts, flow = thin(r["pts"], r["flow"], cfg["simplify_m"])
+        pts, flow, names = thin(r["pts"], r["flow"], cfg["simplify_m"], r["names"])
         into = owner.get(r["down"])
         rec = {"id": r["id"], "points": pts, "flow": flow, "cfs": flow[-1][1]}
-        if r["name"]:
-            rec["name"] = r["name"]
+        if names:
+            rec["name"] = main_name(names, len(pts))
+        if len(names) > 1:
+            rec["names"] = names
+        rec["mouth"] = [round(v) for v in r["mouth"]]
         if r["reachesEnd"] and into in ids and into != r["id"]:
             rec["into"] = into
         recs.append(rec)

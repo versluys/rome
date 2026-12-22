@@ -27,7 +27,7 @@ def _unit(tmp_path):
 
     dbf(d / "NHDPlusAttributes/PlusFlowlineVAA.dbf", {"ComID": [1, 2, 3, 4, 5], "LevelPathI": [100, 100, 100, 400, 500], "Hydroseq": [120, 110, 100, 400, 500],
                                                      "DnHydroseq": [110, 100, 0, 110, 0], "TerminalPa": [100] * 5, "StreamOrde": [3, 4, 4, 1, 1]})
-    dbf(d / "EROMExtension/EROM_MA0001.dbf", {"ComID": [1, 2, 3, 4, 5], "Q0001C": [120.0, 400.0, 390.0, 200.0, 9000.0]})
+    dbf(d / "EROMExtension/EROM_MA0001.dbf", {"ComID": [1, 2, 3, 4, 5], **{k: [120.0, 400.0, 390.0, 200.0, 9000.0] for k in ("Q0001A", "Q0001C", "Q0001E")}})
     return tmp_path
 
 
@@ -35,7 +35,7 @@ def test_a_unit_becomes_main_stems(tmp_path):
     u = rivers.read_unit(_unit(tmp_path))
     assert len(u["cfs"]) == 4  # the ditch is left out
     cfg = {"keep_cfs": 150, "min_cfs": 8, "always": []}
-    out = {r["name"]: r for r in rivers.stems(u, cfg, shapely.box(-3e5, -3e5, 3e5, 8e5))}
+    out = {r["names"][0][1]: r for r in rivers.stems(u, cfg, shapely.box(-3e5, -3e5, 3e5, 8e5))}
     assert set(out) == {"Big River", "Dry Creek"}
     big = out["Big River"]
     x, y = project.forward(-118, 43.9)
@@ -48,8 +48,9 @@ def test_a_unit_becomes_main_stems(tmp_path):
 
 def test_thin_keeps_flow_steps_in_place():
     pts = np.array([(0, 0), (10, 1), (100, 0), (200, 3), (300, 0)], float)
-    out, flow = rivers.thin(pts, [(0, 100.0), (1, 101.0), (2, 200.0)], 5.0)
-    assert out == [[0, 0], [100, 0], [300, 0]] and flow == [[0, 100], [1, 200]]
+    out, flow, names = rivers.thin(pts, [(0, 100.0), (1, 101.0), (2, 200.0)], 5.0, [(0, "Selway River"), (3, "Clearwater River")])
+    assert out == [[0, 0], [100, 0], [200, 3], [300, 0]] and flow == [[0, 100], [1, 200]]
+    assert names == [[0, "Selway River"], [2, "Clearwater River"]] and rivers.main_name(names, 4) == "Clearwater River"
 
 
 def test_newest_release_is_picked():
