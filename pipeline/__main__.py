@@ -6,6 +6,7 @@
     python3 -m pipeline build --cache DIR        # also terrain and heightmap from the sources
     python3 -m pipeline build --analysis pipeline/out/analysis-250m.npz   # terrain from a saved analysis grid
     python3 -m pipeline network                  # regions, roads and peaks (no downloads needed)
+    python3 -m pipeline movement                 # what each hex costs to cross, and harbors (no downloads needed)
     python3 -m pipeline check                    # rebuild in memory, fail if data/hex/ is stale
 
 Run from the repo root (it reads node_modules/ and writes data/hex/ and pipeline/out/).
@@ -25,7 +26,7 @@ from pathlib import Path
 import numpy as np
 import yaml
 
-from . import fetch, grid, ground, lakes, network, output, passable, rivers, terrain
+from . import fetch, grid, ground, lakes, movement, network, output, passable, rivers, terrain
 
 DEFAULT_SIZES = (10, 15, 20, 30, 40)
 SOURCES_TEXT = {
@@ -222,6 +223,8 @@ def main(argv=None) -> int:
     n = sub.add_parser("network", help="regions, roads and peaks, from committed files only")
     n.add_argument("--check", action="store_true")
     n.add_argument("--root", type=Path, default=Path("."))
+    mv = sub.add_parser("movement", help="what each hex costs to cross, from committed files only")
+    mv.add_argument("--root", type=Path, default=Path("."))
     for name in ("build", "check"):
         s = sub.add_parser(name)
         s.add_argument("--hex-miles", type=float, nargs="*", default=list(DEFAULT_SIZES))
@@ -239,6 +242,8 @@ def main(argv=None) -> int:
     a = p.parse_args(argv)
     if a.cmd == "network":
         return network.run(a.root, a.check)
+    if a.cmd == "movement":
+        return movement.run(a.root)
     if a.cmd == "fetch":
         # Commas, plus signs or spaces separate layers. The workflow puts the layer list in an
         # actions/cache key, which may not contain commas, so use "elevation+land_cover" there.

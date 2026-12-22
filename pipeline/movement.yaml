@@ -1,0 +1,60 @@
+# What it costs to cross a hex (issue #217, spiral 5). Every number the marching rules use is here.
+# The rules themselves are in src/shared/march.ts; pipeline/movement.py holds a copy for the tests.
+#
+# Scale: a flat, open, watered hex off the road costs 1. Each part adds to that 1. The parts are
+# Eric's four factors of Dec 20 (slope, climb, forest density, water scarcity) plus the ground itself.
+
+parts:
+  # Slope underfoot. Tobler's hiking function (1993) halves walking speed at about 14 degrees, averaged
+  # over up and down, which is what 0.08 a degree gives. The first degree is free: plains are not dead flat.
+  slope: {per_degree: 0.08, free_degrees: 1.0}
+  # Climb. Metres gained and lost on the easiest way across the hex, halved, on the 500 m heightmap.
+  # Naismith's rule (1892) prices 1,000 m of ascent as about half a hex (8 km) for a walker. An army with
+  # animals and baggage pays twice that.
+  climb: {per_1000_m: 1.0}
+  # Forest. Share of the ground under tree canopy, times this. Full canopy nearly halves the pace.
+  forest: {full_canopy: 0.8}
+  # Water. `thirst` is 0 within near_m of a year-round stream and 1 at far_m, a hard day's march; it
+  # counts only where little rain falls: in full at dry_mm a year or less, not at all at wet_mm or more.
+  dry: {full: 1.0, near_m: 5000, far_m: 30000, dry_mm: 200, wet_mm: 500}
+  # Ground. Shares of the hex in brush, marsh, and bare ground (sand, dunes, alkali flats, lava). Soule and
+  # Goldman (1972) measured the energy of walking: light brush 1.2 times a road, swamp 1.8, loose sand 2.1.
+  # Marsh is dearer here because carts and animals bog down.
+  ground: {scrub: 0.2, marsh: 1.5, bare: 0.6}
+min_part: 0.02          # smaller parts are left out of the file
+
+rules:
+  allowance: 18         # cost points an army on foot spends in one turn (a season)
+  road:
+    dirt: {spring: 0.8, summer: 0.6, autumn: 0.65, winter: 0.95}     # mud in winter and spring
+    paved: {spring: 0.45, summer: 0.42, autumn: 0.45, winter: 0.5}   # a road all year
+  roadParts: {slope: 0.4, climb: 0.5, forest: 0, dry: 0.5, ground: 0}  # a road picks its grade and its wells
+  season: {spring: 1.1, summer: 1, autumn: 1, winter: 1.35}          # off the road
+  slowRiver: 0.5
+  ford: 1.5
+  ferry: 2.5
+  # By water, per hex. These follow SPEED, not price, because they are spent from the same allowance as a
+  # march (README, "Movement"). ORBIS: an army marches 30 km a day; oared military boats make 120 km a day
+  # downriver and 50 up; 0.1 denarii a day against 0.00067 a km puts a ship at about 150 km a day. With the
+  # dirt road in summer (0.6) as the 30 km, that gives 0.12, 0.15 and 0.36.
+  sea: {open: 0.12, coastal: 0.12, sheltered: 0.1}
+  riverDown: 0.15
+  riverUp: 0.36
+  board: {harbor: 1, shore: 3}
+  # Eric, Dec 20. Multipliers on one part each, usable anywhere on the map.
+  traits:
+    valley: {river: 0.6}
+    southland: {dry: 0.5, ground: 0.5}
+    cascadia: {forest: 0.5}
+    basin: {dry: 0.75, ground: 0.5}
+
+# Supply and trade follow PRICE (ORBIS, freight from Diocletian's price edict): for Phase 3.
+supply: {sea: 1, riverDown: 5, riverUp: 10, land: 52}
+
+water:
+  min_share: 0.08       # a ship enters a hex when this much of it is water joined to the sea
+  coastal_hexes: 2      # within this many hexes of land the water is coastal, farther out it is open
+  # Sheltered: from the middle water of the hex, land closes off at least this share of 24 bearings
+  # within fetch_km.
+  fetch_km: 30
+  closed_share: 0.8
