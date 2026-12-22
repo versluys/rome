@@ -8,11 +8,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE work: a status board for one builder and his agents
-   IDEA a Roman road itinerary: the five phases are milestones on one road west
-   PICTURE the road band with five milestone columns, Phase 1 partly paved, a marker where we stand
-   COLOUR white ground, wheat gold field, bay blue ink and road, terracotta for blockers
+   IDEA five round dials, one per phase, each filled to its percent done (Eric, Dec 22)
+   PICTURE the row of dials: finished in gold, the current phase in terracotta, the rest in bay blue
+   COLOUR white ground, wheat gold field, bay blue ink, terracotta for the current phase and blockers
    TYPE Cinzel (inscription capitals) for titles + Source Sans 3
-   LAYOUT laptop: title and figures over the full-width road, then punchlist; phone: stacked, road turns vertical */
+   LAYOUT laptop: title and figures over the full-width row of dials, then punchlist; phone: stacked, dials wrap two to a row */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f151c);--ink:light-dark(#14212e,#e8edf2);--mute:light-dark(#5a6673,#9aa7b4);--gold:light-dark(#e2ac22,#b98a12);--goldf:light-dark(#fbf0d2,#2a2312);--bay:light-dark(#1f4e79,#7fb2e0);--terra:light-dark(#c4552d,#ef8a63);--line:light-dark(#dfe3e8,#26313c);--card:light-dark(#f6f8fa,#151d26);--ok:light-dark(#2f6f4f,#7cc9a0)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -24,7 +24,6 @@ h1,h2{font-family:Cinzel,Georgia,serif;line-height:1.08;letter-spacing:-.01em;ma
 h1{font-size:clamp(30px,4.4vw,48px)}
 h2{font-size:clamp(22px,2.6vw,30px);margin-bottom:14px}
 a{color:var(--bay)}
-.fig{position:relative;min-height:230px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
 .scroll{overflow-x:auto}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -41,8 +40,16 @@ a{color:var(--bay)}
 .fg b{display:block;font-size:clamp(28px,3.4vw,40px);line-height:1;font-variant-numeric:tabular-nums}
 .fg span{font-size:14px;color:var(--mute)}
 .fg.warn b{color:var(--terra)}
-#road{margin-top:24px;min-height:250px}
-@media(max-width:760px){.head{grid-template-columns:minmax(0,1fr)}#road{min-height:560px}}
+.dials{list-style:none;margin:36px 0 0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:28px 16px}
+.dial{flex:1 1 170px;max-width:230px;text-align:center}
+.dial svg{display:block;width:min(100%,168px);margin:0 auto 12px}
+.dial .bg{stroke:var(--line)}.dial .arc{stroke:var(--bay)}.dial.done .arc{stroke:var(--gold)}.dial.now .arc{stroke:var(--terra)}
+.dial .n{font:700 15px Cinzel,Georgia,serif;fill:var(--mute)}
+.dial .v{font:700 29px "Source Sans 3",system-ui,sans-serif;fill:var(--ink);font-variant-numeric:tabular-nums}
+.dial h3{margin:0;font-size:17px;line-height:1.25;text-wrap:balance}
+.dial p{margin:2px 0 0;font-size:14px;color:var(--mute)}.dial.now p{color:var(--terra);font-weight:600}
+@media(max-width:760px){.head{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.dial{flex:0 1 calc(50% - 8px)}.dial svg{width:min(100%,132px)}}
 </style>
 <header class="band top">
 <div class="wrap">
@@ -54,7 +61,7 @@ a{color:var(--bay)}
   </div>
   <div class="figs" id="figs"></div>
  </div>
- <div class="fig" id="road" role="img" aria-label="The road of five phases: Phase 1 done, Phase 2 in progress"><svg id="roadsvg"></svg></div>
+ <ul class="dials" id="dials" aria-label="Percent done for each of the five phases"></ul>
 </div>
 </header>
 
@@ -147,7 +154,7 @@ td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
 </style>
 <section class="band later" id="ahead">
 <div class="wrap">
- <h2>The road after Phase 1</h2>
+ <h2>After Phase 1</h2>
  <div class="phases" id="phases"></div>
  <div class="cols">
   <div><h3>Parked</h3><ul id="parked"></ul></div>
@@ -276,52 +283,12 @@ document.getElementById("phases").innerHTML=S.phases.slice(1).map(p=>`<div class
 document.getElementById("parked").innerHTML=S.parked.map(p=>`<li>${esc(p[0])} ${link(p[1])}</li>`).join("");
 document.getElementById("beyond").innerHTML=S.beyond.map(b=>`<li>${esc(b)}</li>`).join("");
 
-const s=document.getElementById("roadsvg");
-const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-function stone(x,y,h,num,state){
- const w=34,cap=8;
- const body=state==="todo"?"var(--card)":"var(--bg)";
- const edge=state==="now"?"var(--terra)":state==="done"?"var(--gold)":"var(--line)";
- return `<g><ellipse cx="${x}" cy="${y+2}" rx="${w*.8}" ry="6" fill="var(--ink)" opacity=".12"/>
- <rect x="${x-w/2}" y="${y-h}" width="${w}" height="${h}" rx="4" fill="${body}" stroke="${edge}" stroke-width="2.5"/>
- <rect x="${x-w/2}" y="${y-h}" width="${w*.32}" height="${h}" rx="4" fill="var(--ink)" opacity=".06"/>
- <ellipse cx="${x}" cy="${y-h}" rx="${w/2}" ry="${cap}" fill="${body}" stroke="${edge}" stroke-width="2.5"/>
- <text x="${x}" y="${y-h/2+6}" text-anchor="middle" font-family="Cinzel,Georgia,serif" font-weight="700" font-size="17" fill="var(--ink)">${num}</text></g>`;
-}
-const draw=()=>{
- const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
- const vert=W<520,n=S.phases.length;
- // the phase being worked on, and how far along the whole road that is
- const at=i=>i===0?pct:S.phases[i].pct,now=Math.max(0,S.phases.findIndex(p=>p.st!=="Done")),frac=now+at(now)/100;
- let out="";
- if(!vert){
-  const L=40,R=W-40,y=H*0.58,step=(R-L)/(n-1);
-  out+=`<rect x="${L-30}" y="${y-14}" width="${R-L+60}" height="28" rx="14" fill="var(--line)"/>`;
-  out+=`<rect x="${L-30}" y="${y-14}" width="${30+step*frac}" height="28" rx="14" fill="var(--bay)"/>`;
-  out+=`<line x1="${L}" y1="${y}" x2="${R}" y2="${y}" stroke="var(--bg)" stroke-width="2" stroke-dasharray="10 12" opacity=".7"/>`;
-  S.phases.forEach((p,i)=>{
-   const x=L+step*i,st=i===now?"now":i<now?"done":"todo";
-   out+=stone(x,y-16,62,p.i,st);
-   const anchor=i===0?"start":i===n-1?"end":"middle",tx=i===0?x-17:i===n-1?x+17:x;
-   out+=`<text x="${tx}" y="${y+40}" text-anchor="${anchor}" font-weight="700" font-size="15" fill="var(--ink)">${esc(p.t)}</text>`;
-   out+=`<text x="${tx}" y="${y+60}" text-anchor="${anchor}" font-size="14" fill="${i===now?"var(--terra)":"var(--mute)"}">${esc(p.st+", "+at(i)+"%")}</text>`;
-  });
-  const mx=L+step*frac;
-  out+=`<path d="M${mx} ${y-14} l-7 -14 h14 z" fill="var(--terra)"/><text x="${mx+(frac%1>.5?-12:12)}" y="${y-30}" text-anchor="${frac%1>.5?"end":"start"}" font-size="14" fill="var(--terra)" font-weight="600">We are here</text>`;
- } else {
-  const T=60,B=H-40,x=60,step=(B-T)/(n-1);
-  out+=`<rect x="${x-14}" y="${T-30}" width="28" height="${B-T+50}" rx="14" fill="var(--line)"/>`;
-  out+=`<rect x="${x-14}" y="${T-30}" width="28" height="${30+step*frac}" rx="14" fill="var(--bay)"/>`;
-  S.phases.forEach((p,i)=>{
-   const y=T+step*i;
-   out+=stone(x,y+24,48,p.i,i===now?"now":i<now?"done":"todo");
-   out+=`<text x="${x+40}" y="${y}" font-weight="700" font-size="16" fill="var(--ink)">${esc(p.t)}</text>`;
-   out+=`<text x="${x+40}" y="${y+20}" font-size="14" fill="${i===now?"var(--terra)":"var(--mute)"}">${esc(p.st+", "+at(i)+"%")}</text>`;
-  });
- }
- s.innerHTML=out;
-};
-const ro=new ResizeObserver(draw);ro.observe(s);
+// One dial per phase. Phase 1 counts its own items; the others carry their percent in S.phases.
+const now=S.phases.findIndex(p=>p.st!=="Done");
+document.getElementById("dials").innerHTML=S.phases.map((p,i)=>{
+ const v=i===0?pct:p.pct,k=p.st==="Done"?"done":i===now?"now":"todo";
+ return `<li class="dial ${k}"><svg viewBox="0 0 120 120" role="img" aria-label="Phase ${i+1}, ${esc(p.t)}: ${v}% done"><g fill="none" stroke-width="11" transform="rotate(-90 60 60)"><circle class="bg" cx="60" cy="60" r="52"/>${v>0?`<circle class="arc" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="${v} 100"/>`:""}</g><text class="n" x="60" y="43" text-anchor="middle">${esc(p.i)}</text><text class="v" x="60" y="73" text-anchor="middle">${v}%</text></svg><h3>${esc(p.t)}</h3><p>${esc(p.st)}</p></li>`;
+}).join("");
 }
 </script>
 </body>
