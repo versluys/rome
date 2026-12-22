@@ -359,31 +359,47 @@ layers:
         - {file: ppt.zip, url: "https://data.prism.oregonstate.edu/normals/us/4km/ppt/monthly/prism_ppt_us_25m_2020_avg_30y.zip"}
 
   harbors:
-    status: planned
-    dataset: World Port Index (Pub. 150)
-    publisher: U.S. National Geospatial-Intelligence Agency
+    status: in_use  # a list of modern ports to check pipeline/harbors.yaml against (issue #217)
+    dataset: World Port Index (Pub. 150), ports.csv
+    publisher: U.S. National Geospatial-Intelligence Agency; packaged by DataHub (datahub.io/core/world-port-index)
     url: https://msi.nga.mil/Publications/WPI
-    version: record the edition in the workflow
+    version: size and SHA-256 locked in pipeline/locks/harbors.json
     license: public domain (US government work)
     resolution: point records with harbor size, type and shelter
     reachable: ci
     size: about 2 MB (CSV)
-    used_for: harbor quality and shelter; natural harbors (San Francisco Bay, Puget Sound, San Diego Bay) judged from shelter, not modern works
-    note: modern ports; a Roman-era harbor needs natural shelter, so the pipeline uses the shelter field and the coastline shape
-    researched_not_downloaded: true
+    used_for: positions and the shelter field, copied by hand into pipeline/harbors.yaml (wpi)
+    note: modern ports. Natural shelter is judged by hand in pipeline/harbors.yaml, with a citation for each harbor
+    fetch:
+      kind: single_file
+      url: https://datahub.io/core/world-port-index/_r/-/data/ports.csv
+      file: ports.csv
+      candidates:
+        - url: https://msi.nga.mil/api/publications/download?type=view&key=16920959/SFH00000/UpdatedPub150.csv
+          file: UpdatedPub150.csv
 
   transport_costs:
-    status: planned
-    dataset: "ORBIS (v2): The Stanford Geospatial Network Model of the Roman World, network edge and node tables"
-    publisher: Stanford University (Walter Scheidel, Elijah Meeks, Jonathan Weiland, Scott Arcenas)
-    url: https://purl.stanford.edu/mn425tz9757
-    version: v2, deposited 2014-05-08
-    license: CC BY 3.0 (attribution required in the game credits)
-    resolution: network of Roman Mediterranean routes
-    reachable: ci (Stanford Digital Repository); a GitHub mirror may exist but must be checked against the deposit
-    size: a few MB
-    used_for: "the sea : river : land cost ratio (about 1 : 5 : 52 in ROADMAP.md). ORBIS covers the Roman world only, so the game uses its cost model, not its network"
-    researched_not_downloaded: true
+    status: in_use  # speeds and prices copied by hand into pipeline/movement.yaml (issue #217); no file is read
+    dataset: "ORBIS: The Stanford Geospatial Network Model of the Roman World, version 1.0 paper, and Scheidel, The Shape of the Roman World"
+    publisher: Stanford University (Walter Scheidel, Elijah Meeks, Jonathan Weiland)
+    url: https://orbis.stanford.edu/orbis2012/ORBIS_v1paper_20120501.pdf
+    also: https://orbis.stanford.edu/assets/Scheidel_59.pdf
+    version: May 2012; the price ratios are on page 4 of the second paper, the daily distances on pages 20 to 24 of the first
+    license: facts, cited; no table or text is copied
+    reachable: read in a browser or with a web reader
+    size: a few numbers
+    used_for: "speed of ships, river boats and armies; freight price by sea, down a river, up a river and by wagon, 1 : 5 : 10 : 52"
+
+  canopy:
+    status: planned  # wanted for movement (issue #217); two addresses failed on the fetch runner
+    dataset: NLCD Tree Canopy Cover, conterminous United States (percent of each 30 m square under trees)
+    publisher: USDA Forest Service, for the MRLC consortium
+    url: https://data.fs.usda.gov/geodata/rastergateway/treecanopycover/
+    license: "can be used without additional permissions or fees (USDA Forest Service)"
+    resolution: 30 m
+    reachable: "not yet: the Forest Service image server refuses the runner (HTTP 403), and the MRLC bundle address guessed from its naming does not exist (404)"
+    size: a few GB
+    used_for: "forest density in movement cost. Until then canopy is a typical value per forest class of the 125 m ground tiles (movement.yaml, parts.forest.canopy)"
 
   place_names:
     status: planned

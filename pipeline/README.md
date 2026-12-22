@@ -42,6 +42,7 @@ Without `--cache`, `build` and `check` leave `terrain-*.json` and the heightmap 
 | `lakes.py`, `lakes.yaml` | Lake shorelines: modern from Natural Earth, historic from the elevation model; config and method per lake |
 | `passable.py`, `passes.yaml` | The impassable rule and the named passes that keep crests open |
 | `network.py` | Regions, roads and landmark peaks, from committed files only (issue #189) |
+| `movement.py`, `movement.yaml`, `harbors.yaml` | What each hex costs to cross, by land and sea; every weight; natural harbors (issue #217) |
 | `capitals.yaml`, `peaks.yaml` | Eric's regional capitals and named roads; landmark summits |
 | `passability.yaml` | Eric's hand overrides of passability, placed by latitude and longitude (empty for now, issue #179) |
 | `resources.py`, `resources.yaml` | Yields, ore sites, totals and faction claims; every weight and choice (issue #216) |
@@ -317,3 +318,31 @@ What this cannot do: it does not know what a hill looked like before it was grad
 **Places looked at and left out:** Newhall Pass (freeway junction, landfill and reservoirs), Santa Susana Pass (freeway cut and housing over the whole pass floor), Las Virgenes (good ground, but 12 degrees on average and no level place for two armies), the Panorama Bluffs at Bakersfield (city and oil field), and the north foot of the Sutter Buttes (squared-off duck ponds).
 
 **`battle-tags-10mi.json`** (format `rome-battle-tags/1`): one to three average battle maps for each playable hex that is not impassable. The rules are in `meta.rules`, in plain words, and in `tag`. Cover shares come from the 500 m overview of the ground tiles, which keeps the forest on mountains that the terrain file counts as mountains.
+
+## Movement (spiral 5, issue #217)
+
+`python3 -m pipeline movement` writes `data/hex/movement-10mi.json` (format `rome-movement/1`) from committed files in about 15 seconds. The rules that turn it into a march are in `src/shared/march.ts`. `movement.py` holds a copy of them, and a test compares the two on 22 routes. Every weight, with its reason, is in `movement.yaml`.
+
+**Land.** A flat, open, watered hex off the road costs 1. Each part adds to that.
+
+| Part | From | Weight |
+|---|---|---|
+| slope | `slopeMean` in the terrain file | 0.08 a degree above 1 degree, close to Tobler's hiking function |
+| climb | Metres gained and lost, halved, on the easiest way through the hex on the 500 m heightmap, averaged over its three crossings | 1 per 1,000 m, twice Naismith's rule, for animals and baggage |
+| forest | Canopy, a typical value for each forest class of the 125 m ground tiles | 0.8 at full canopy |
+| dry | Distance to a year-round stream or fresh lake (0 at 5 km, full at 30 km), times how dry the climate is (PRISM rain: full at 200 mm a year, none at 500 mm) | 1 at most |
+| ground | Shares of brush, marsh and bare ground | 0.2, 1.5 and 0.6 |
+
+**Lakes and sea need boats.** A hex has no `parts` when lakes cover more than half of its land or less than a tenth of it is dry, unless a road runs through it. `meta.straits` lists steps between two enterable hexes with only water between them (the Golden Gate, Juan de Fuca, the San Juan Islands). `march.ts` does not read that list: a caller must add it to the blocked river steps, or an army can walk to Vancouver Island.
+
+**Water.** A ship enters a hex when 8% of it is water joined to the sea. Within two hexes of land it is coastal, farther out open. It is sheltered when land closes off at least 80% of the bearings within 30 km. Lake Pend Oreille and the two river ports are sheltered by hand; other lakes carry no ships. Rivers are not in `water`: river travel follows `navigable` in the rivers file.
+
+**Price or speed.** ORBIS, Stanford's model of Roman travel, gives freight prices of 1 by sea, 5 down a river, 10 up it and 52 by wagon. That is what moving grain costs, not how fast an army goes: ships were about 5 times as fast as marching men, not 52. `rules.sea`, `riverDown` and `riverUp` follow speed, because an army at sea spends the same allowance as on a march. `meta.supply` holds the prices, for supply and trade in Phase 3.
+
+**Harbors.** 35, in `harbors.yaml`. The quality is a hand judgment of the place without modern works. Entries marked `basis: unverified` rest on general knowledge until QA reads the source they name.
+
+**Known limits**
+- Winter is mud, everywhere alike. The rules have one factor per season, so snow on Donner is no worse than mud in the valley.
+- Canopy is by class, not measured: neither address tried for the Tree Canopy Cover data worked on the runner.
+- Streams in the source are today's. Desert springs are missing, so some waterless country had water an army could find.
+- No road runs straight from Shasta over the Siskiyou, and none joins Fresno and Merced directly, so the way Interstate 5 takes is longer here than in life.
