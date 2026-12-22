@@ -13,7 +13,7 @@ export const BONES: Record<Bone, { parent: Bone | null }> = {
 
 export type MatKey =
   | 'skin' | 'eye' | 'iron' | 'steel' | 'bronze' | 'gold' | 'leather' | 'leatherDark' | 'wood' | 'shaft'
-  | 'tunic' | 'linen' | 'cloak' | 'trousers' | 'hair' | 'crest' | 'mail' | 'shieldFace' | 'shieldBack' | 'scale' | 'cord' | 'bone';
+  | 'tunic' | 'linen' | 'cloak' | 'trousers' | 'hair' | 'crest' | 'mail' | 'shieldFace' | 'shieldBack' | 'scale' | 'cord' | 'bone' | 'trim' | 'lino' | 'fur';
 
 export class Model {
   readonly parts = new Map<string, { bone: Bone; mat: MatKey; geo: Geo }>();

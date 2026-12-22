@@ -3,13 +3,15 @@
 // and triangle count. Orbit with mouse or one finger, zoom with the wheel or a pinch.
 //
 // URL parameters:
-//   hero=rr|hc|both     which soldier (default both)
+//   hero=rr|hc|sl|bn    one soldier: Valley (rr), Cascadia (hc), Southland (sl), Basin (bn)
+//   hero=both|new|all   the first pair (default), the Southland and Basin pair, or all four in a row
 //   view=front|back|side|face|faceHc|kit   camera preset (default front)
 //   old=1               stand today's battle soldier beside the hero
 //   wire=1              wireframe, to show the mesh density
 //   lod=hero|near|mid   level of detail (default hero): the same code at lower resolution
 //   fx=high|low         post effects and shadow quality (default: low on small touch screens)
 //   still=1             no turning and no idle motion (screenshots); t=<seconds> fixes the idle pose
+//   cam=x,y,z,h,a,b     free camera: target, half height in view, alpha, beta
 //   ui=0                hide the overlay
 import { Engine } from '@babylonjs/core/Engines/engine';
 import { Scene } from '@babylonjs/core/scene';
@@ -22,6 +24,8 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { buildRepublic } from './republic';
 import { buildClans } from './clans';
+import { buildSouthland } from './southland';
+import { buildBasin } from './basin';
 import { heroMaterial } from './materials';
 import type { Faction } from './materials';
 import { addCaster, setupEnvironment, setupLights, setupPost } from './stage';
@@ -34,8 +38,18 @@ import { STYLES } from '../styles';
 const q = new URLSearchParams(location.search);
 const LODS = { hero: 1, near: 0.3, mid: 0.12 } as const;
 type Lod = keyof typeof LODS;
+const HEROES: Record<Faction, { build: (d: number) => Model; label: string; short: string }> = {
+  rr: { build: buildRepublic, label: 'Valley heavy infantryman', short: 'Valley' },
+  hc: { build: buildClans, label: 'Cascadia Torcbearer', short: 'Cascadia' },
+  sl: { build: buildSouthland, label: 'Southland armoured guardsman', short: 'Southland' },
+  bn: { build: buildBasin, label: 'Basin Ward Shield', short: 'Basin' },
+};
+const GROUPS = { rr: ['rr'], hc: ['hc'], sl: ['sl'], bn: ['bn'], both: ['rr', 'hc'], new: ['sl', 'bn'], all: ['rr', 'hc', 'sl', 'bn'] } as const satisfies Record<string, readonly Faction[]>;
+type Shown = keyof typeof GROUPS;
+/** Distance between soldiers standing side by side: the pairs as they always stood, the four with room for the raised sword. */
+const gap = () => (state.hero === 'all' ? 1.3 : 1.24);
 const state = {
-  hero: (['rr', 'hc', 'both'].includes(q.get('hero') ?? '') ? q.get('hero') : 'both') as 'rr' | 'hc' | 'both',
+  hero: ((q.get('hero') ?? '') in GROUPS ? q.get('hero') : 'both') as Shown,
   old: q.get('old') === '1',
   wire: q.get('wire') === '1',
   lod: (q.get('lod') && q.get('lod')! in LODS ? q.get('lod') : 'hero') as Lod,
@@ -53,7 +67,7 @@ const scene = new Scene(engine);
 const cam = new ArcRotateCamera('cam', Math.PI / 2 - 0.5, 1.38, 4.2, new Vector3(0, 1.0, 0), scene);
 cam.fovMode = Camera.FOVMODE_VERTICAL_FIXED; cam.fov = 0.6;
 cam.minZ = 0.05; cam.maxZ = 600;
-cam.lowerRadiusLimit = 0.45; cam.upperRadiusLimit = 12; cam.lowerBetaLimit = 0.25; cam.upperBetaLimit = 1.62;
+cam.lowerRadiusLimit = 0.2; cam.upperRadiusLimit = 12; cam.lowerBetaLimit = 0.25; cam.upperBetaLimit = 1.62;
 cam.wheelDeltaPercentage = 0.012; cam.pinchDeltaPercentage = 0.004; cam.panningSensibility = 0;
 cam.attachControl(canvas, true);
 if (!state.still) {
@@ -120,9 +134,8 @@ function clearHeroes(): void {
 function build(): void {
   clearHeroes();
   const d = LODS[state.lod];
-  const both = state.hero === 'both';
-  if (state.hero !== 'hc') placed.push(place(buildRepublic(d), 'rr', both ? -0.62 : 0, both ? 0.12 : 0, 0));
-  if (state.hero !== 'rr') placed.push(place(buildClans(d), 'hc', both ? 0.62 : 0, both ? -0.12 : 0, 1.7));
+  const list: readonly Faction[] = GROUPS[state.hero], mid = (list.length - 1) / 2, both = list.length > 1;
+  list.forEach((f, i) => placed.push(place(HEROES[f].build(d), f, (i - mid) * gap(), list.length === 2 ? (i ? -0.12 : 0.12) : 0, i * 1.7)));
   for (const m of mats.values()) m.wireframe = state.wire;
   if (oldMesh) { oldMesh.dispose(); oldMesh = null; }
   if (state.old) {
@@ -130,7 +143,7 @@ function build(): void {
     oldMesh.alwaysSelectAsActiveMesh = false;
     const bb = oldMesh.getBoundingInfo().boundingBox, h = bb.maximumWorld.y - bb.minimumWorld.y;
     oldMesh.scaling.setAll(1.8 / h);
-    oldMesh.position.set(both ? -2.0 : -1.05, 0, -0.45);
+    oldMesh.position.set(both ? -mid * gap() - 1.38 : -1.05, 0, -0.45);
     oldMesh.material!.wireframe = state.wire;
     addCaster(stage, oldMesh);
   }
@@ -139,25 +152,28 @@ function build(): void {
 }
 
 function frame(): void {
-  const both = state.hero === 'both', wide = engine.getRenderWidth() / engine.getRenderHeight();
-  const halfH = state.view === 'face' || state.view === 'faceHc' ? 0.2 : state.view === 'kit' ? 0.62 : 1.08;
-  const halfW = state.view === 'face' || state.view === 'faceHc' ? 0.2 : state.view === 'kit' ? 0.5 : (both ? 1.35 : 0.62) + (state.old ? 0.55 : 0);
+  const count = GROUPS[state.hero].length, both = count > 1, tall = (GROUPS[state.hero] as readonly Faction[]).includes('bn'), wide = engine.getRenderWidth() / engine.getRenderHeight();
+  const halfH = state.view === 'face' || state.view === 'faceHc' ? 0.2 : state.view === 'kit' ? 0.62 : tall ? (count > 1 ? 1.4 : 1.32) : 1.14; // the Basin spear is 2.5 m
+  const halfW = state.view === 'face' || state.view === 'faceHc' ? 0.2 : state.view === 'kit' ? 0.5 : (both ? 0.73 + ((count - 1) / 2) * gap() : 0.62) + (state.old ? 0.55 : 0);
   const fitH = halfH / Math.tan(cam.fov / 2), fitW = halfW / (Math.tan(cam.fov / 2) * wide);
   cam.radius = Math.max(fitH, fitW) * 1.08;
   const tx = state.view === 'faceHc' ? 0.62 : state.view === 'face' ? (both ? -0.62 : 0) : state.old ? (both ? -0.3 : -0.45) : 0;
-  const ty = state.view === 'face' || state.view === 'faceHc' ? 1.66 : state.view === 'kit' ? 1.25 : 0.98;
+  const ty = state.view === 'face' || state.view === 'faceHc' ? 1.66 : state.view === 'kit' ? 1.25 : tall ? 1.22 : 1.02;
   cam.target.set(tx, ty, 0);
-  cam.alpha = { front: Math.PI / 2 - 0.42, back: -Math.PI / 2 - 0.5, side: 0.15, face: Math.PI / 2 - 0.3, faceHc: Math.PI / 2 - 0.3, kit: Math.PI / 2 - 0.55 }[state.view] ?? Math.PI / 2 - 0.42;
+  cam.alpha = { front: Math.PI / 2 - (count > 2 ? 0.16 : 0.42), back: -Math.PI / 2 - 0.5, side: 0.15, face: Math.PI / 2 - 0.3, faceHc: Math.PI / 2 - 0.3, kit: Math.PI / 2 - 0.55 }[state.view] ?? Math.PI / 2 - 0.42;
+  const free = q.get('cam')?.split(/[,;]/).map(Number); // cam=x,y,z,half height,alpha,beta: any framing, for close-ups
+  if (free) { cam.target.set(free[0]!, free[1]!, free[2]!); cam.radius = free[3]! / Math.tan(cam.fov / 2); cam.alpha = free[4] ?? 1.2; cam.beta = free[5] ?? 1.45; return; }
   cam.beta = state.view === 'face' || state.view === 'faceHc' ? 1.5 : state.view === 'kit' ? 1.42 : 1.43;
 }
 
 function stats(): void {
   const el = document.getElementById('stats')!;
-  const rows = placed.map(p => `${p === placed[0] && state.hero !== 'hc' ? 'River Republic heavy infantryman' : 'Highland Clans Torcbearer'}: <b>${p.model.tris.toLocaleString('en-US')}</b> triangles`);
+  const list: readonly Faction[] = GROUPS[state.hero];
+  const rows = placed.map((p, i) => `${HEROES[list[i]!].label}: <b>${p.model.tris.toLocaleString('en-US')}</b> triangles`);
   const oldTris = oldTriangles();
   rows.push(`Today's battle soldier (sandbox heavy infantry): <b>${oldTris.toLocaleString('en-US')}</b> triangles`);
   const k = (t: number) => (t >= 10000 ? Math.round(t / 1000) + 'k' : String(t));
-  const short = placed.map(p => `${p.model === placed[0]?.model && state.hero !== 'hc' ? 'Republic' : 'Clans'} <b>${k(p.model.tris)}</b>`).join(' · ') + ` · today <b>${oldTris}</b> triangles`;
+  const short = placed.map((p, i) => `${HEROES[list[i]!].short} <b>${k(p.model.tris)}</b>`).join(' · ') + ` · today <b>${oldTris}</b> triangles`;
   el.innerHTML = `<span class="long">${rows.join('<br>')}<br><span class="dim">Level of detail: ${state.lod}. Drag to orbit, wheel or pinch to zoom.</span></span><span class="short">${short}</span>`;
   (window as unknown as Record<string, unknown>).__stats = { heroes: placed.map(p => ({ tris: p.model.tris, verts: p.model.verts })), old: oldTris, lod: state.lod };
 }
@@ -173,14 +189,12 @@ function bindUi(): void {
   if (q.get('ui') === '0') { document.getElementById('ui')!.style.display = 'none'; return; }
   const set = (id: string, on: boolean) => document.getElementById(id)?.classList.toggle('on', on);
   const refresh = () => {
-    set('b-rr', state.hero === 'rr'); set('b-hc', state.hero === 'hc'); set('b-both', state.hero === 'both');
+    for (const k of Object.keys(GROUPS)) set('b-' + k, state.hero === k);
     set('b-old', state.old); set('b-wire', state.wire);
     for (const k of Object.keys(LODS)) set('b-' + k, state.lod === k);
   };
   const on = (id: string, f: () => void) => document.getElementById(id)?.addEventListener('click', () => { f(); refresh(); });
-  on('b-rr', () => { state.hero = 'rr'; build(); });
-  on('b-hc', () => { state.hero = 'hc'; build(); });
-  on('b-both', () => { state.hero = 'both'; build(); });
+  for (const k of Object.keys(GROUPS) as Shown[]) on('b-' + k, () => { state.hero = k; build(); });
   on('b-old', () => { state.old = !state.old; build(); });
   on('b-wire', () => { state.wire = !state.wire; for (const m of mats.values()) m.wireframe = state.wire; if (oldMesh) oldMesh.material!.wireframe = state.wire; });
   for (const k of Object.keys(LODS) as Lod[]) on('b-' + k, () => { state.lod = k; build(); });

@@ -15,20 +15,22 @@ Art agent's palettes, silhouettes and materials go here. Render code reads from 
 | `palettes.test.ts` | Unit test: every lead color at least 20 CIEDE2000 from the grass of every style and from each other, under normal vision, deuteranopia and protanopia. |
 | `index.ts` | The public surface. Render imports from here only. |
 | `preview/` | A standalone preview page and screenshot script. Not part of the game build. |
-| `hero/` | The art north star (issue #73): two high-detail soldiers modelled in code, with their own preview page. Not part of the game build. See below. |
+| `hero/` | The art north star (issue #73): four high-detail soldiers modelled in code, with their own preview page. Not part of the game build. See below. |
 
 ## The north star soldiers (`hero/`)
 
-Two hero models, a River Republic heavy infantryman and a Highland Clans Torcbearer, built procedurally
-with Babylon.js at about 260,000 to 300,000 triangles each. They are the target look for unit design,
+Four hero models, one per faction: the Valley's heavy infantryman (River Republic), Cascadia's Torcbearer
+(Highland Clans), a Southland armoured guardsman and a Basin Ward Shield. All are built procedurally with
+Babylon.js at about 500,000 triangles each, and nearly 1,000,000 for Cascadia, whose furs are drawn hair by hair. They are the target look for unit design,
 not battle meshes.
 
 | File | What it holds |
 |---|---|
-| `geom.ts` | Parametric surfaces with analytic-style normals, transforms, splines. No Babylon. |
-| `body.ts` | The body: a signed distance field for draping clothes, and the skin (face, eyes, ears, gripping hands, limbs, shoes). |
+| `geom.ts` | Parametric surfaces with analytic-style normals, transforms, splines, and `isoMesh()`, which skins a distance field. No Babylon. |
+| `body.ts` | The body: a signed distance field for draping clothes, and the skin (face, eyes, ears, limbs, shoes). Each arm and its gripping hand are one distance field, `flesh()`, so muscles and knuckles have no joins; `round()` wraps sleeves, guards and rings on it. `heroic()` widens a pose's shoulders to suit the broad torso. |
 | `kit.ts` | Garment and armour builders: skirts with folds, sleeves, scales, shoulder plates cast onto the body, helmet bowls. |
-| `republic.ts`, `clans.ts` | The two soldiers: pose and kit. `build*(detail)` returns a headless `Model`; `detail` below 1 gives the lower levels of detail. |
+| `parts.ts` | Greaves, beards, cheek guards, the hanging cloak, pelts and scabbards, shared by the soldiers. |
+| `republic.ts`, `clans.ts`, `southland.ts`, `basin.ts` | The four soldiers: pose and kit. `build*(detail)` returns a headless `Model`; `detail` below 1 gives the lower levels of detail. |
 | `textures.ts`, `materials.ts` | Procedural PBR textures (albedo, normal, occlusion-roughness-metal) and the materials. Nothing is downloaded. |
 | `stage.ts` | A late-afternoon HDR sky computed in code (image-based lighting with softboxes), sun with soft shadows, rim light, post effects. |
 | `index.html`, `hero.ts` | The preview page: orbit and zoom (mouse or touch), faction switch, wireframe, level of detail, today's battle soldier for comparison. |
@@ -38,6 +40,7 @@ not battle meshes.
 npm run dev   # then open /src/render/style/hero/index.html
 npx tsx src/render/style/hero/capture.ts                      # all screenshots into assets/north-star/
 npx tsx src/render/style/hero/capture.ts /tmp/out desktop-both # one shot
+                              # add &cam=x,y,z,h,a,b to the page URL for a close-up from anywhere
 ```
 
 ## How Render uses it
