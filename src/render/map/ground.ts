@@ -48,6 +48,9 @@ async function pair(name: string, step: number): Promise<GroundPixels> {
   return { w: s.w, h: s.h, shade: s.v, cover: c.v };
 }
 
+/** Km a pixel of the overview: the heightmap's own cells (pipeline/ground.py). */
+const OVERVIEW_KM = 0.5;
+
 export class GroundSource {
   private readonly have: Set<string>;
   private readonly cache = new Map<string, Promise<GroundPixels>>();
@@ -59,6 +62,12 @@ export class GroundSource {
     if (index.format !== 'rome-ground/1') throw new Error(`map: ground tiles have format ${String(index.format)}`);
     if (index.cover.join() !== COVER.join()) throw new Error('map: ground cover codes differ from src/render/map/ground.ts');
     return new GroundSource(index, await pair('overview', index.codeStep));
+  }
+
+  /** Whether the ground's picture shows water at world x, z (km), from the overview: about 500 m a pixel. */
+  isWater(x: number, z: number): boolean {
+    const o = this.overview, i = Math.floor((x - this.index.originM[0] / 1000) / OVERVIEW_KM), j = Math.floor((this.index.originM[1] / 1000 - z) / OVERVIEW_KM);
+    return i < 0 || j < 0 || i >= o.w || j >= o.h || WATER[o.cover[j * o.w + i]!] === true;
   }
 
   has(col: number, row: number): boolean { return this.have.has(`${col}-${row}`); }

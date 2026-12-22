@@ -1,0 +1,59 @@
+// What the settlement layer draws, from the data files, and what it needs to know about the land there.
+import type { FactionCode, RegionsFile, RiversFile, RoadsFile, SettlementsFile } from '../../../shared/hexmap';
+import type { Place, Site } from './layout';
+import { halfKm } from '../rivers';
+
+/** Capitals, towns and villages in the style of the faction that holds their region. */
+export function placesOf(f: SettlementsFile, regions: RegionsFile): Place[] {
+  const by = new Map(regions.regions.map(r => [r.id, r])), style = (id: string): FactionCode => by.get(id)?.faction ?? 'valley';
+  return [
+    ...regions.regions.map((r): Place => ({ id: `capital:${r.id}`, x: r.xy[0] / 1000, z: r.xy[1] / 1000, size: f.capitals[r.id] ?? 3, style: r.faction })),
+    ...f.towns.map((t): Place => ({ id: `town:${t.id}`, x: t.xy[0] / 1000, z: t.xy[1] / 1000, size: t.size, style: style(t.region) })),
+    ...f.villages.map((v): Place => ({ id: `village:${v.xy.join()}`, x: v.xy[0] / 1000, z: v.xy[1] / 1000, size: v.size, style: style(v.region) })),
+  ];
+}
+
+/** Lines cut into short pieces and filed by square, for asking how far the nearest one is. */
+export class LineIndex {
+  private readonly cells = new Map<number, number[]>(); // ax, az, bx, bz, half width, ...
+  private readonly key = (c: number, r: number) => (c + 5000) * 10000 + r + 5000;
+  constructor(private readonly km: number) {}
+  add(ax: number, az: number, bx: number, bz: number, half = 0): void {
+    const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / this.km));
+    for (let i = 0; i < n; i++) {
+      const x0 = ax + ((bx - ax) * i) / n, z0 = az + ((bz - az) * i) / n, x1 = ax + ((bx - ax) * (i + 1)) / n, z1 = az + ((bz - az) * (i + 1)) / n, k = this.key(Math.floor((x0 + x1) / 2 / this.km), Math.floor((z0 + z1) / 2 / this.km));
+      let a = this.cells.get(k); if (!a) this.cells.set(k, a = []);
+      a.push(x0, z0, x1, z1, half);
+    }
+  }
+  /** Km from a point to the edge of the nearest line, or Infinity past about one square away. */
+  edge(x: number, z: number): number {
+    const c = Math.floor(x / this.km), r = Math.floor(z / this.km);
+    let best = Infinity;
+    for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) {
+      const a = this.cells.get(this.key(c + i, r + j));
+      if (a) for (let k = 0; k < a.length; k += 5) {
+        const ux = a[k + 2]! - a[k]!, uz = a[k + 3]! - a[k + 1]!, t = Math.min(1, Math.max(0, ((x - a[k]!) * ux + (z - a[k + 1]!) * uz) / (ux * ux + uz * uz || 1)));
+        best = Math.min(best, Math.hypot(x - a[k]! - t * ux, z - a[k + 1]! - t * uz) - a[k + 4]!);
+      }
+    }
+    return best;
+  }
+}
+
+/** Rivers under this flow (cubic feet a second) are thin lines a town may straddle. */
+const SHOWS_CFS = 400;
+export function landSite(groundY: Site['groundY'], water: (x: number, z: number) => boolean, roads: RoadsFile, rivers: RiversFile): Site & { river: (x: number, z: number) => number } {
+  const road = new LineIndex(1.5), river = new LineIndex(2.5);
+  for (const t of roads.tracks) if (!t.ferry) t.points.forEach(([x, y], i) => { const p = t.points[i - 1]; if (p) road.add(p[0] / 1000, p[1] / 1000, x / 1000, y / 1000); });
+  for (const r of rivers.rivers) {
+    let f = 0;
+    r.points.forEach(([x, y], i) => {
+      while (f + 1 < r.flow.length && r.flow[f + 1]![0] <= i) f++;
+      const cfs = r.flow[f]![1], p = r.points[i - 1];
+      if (p && cfs >= SHOWS_CFS) river.add(p[0] / 1000, p[1] / 1000, x / 1000, y / 1000, halfKm(cfs) * 1.15);
+    });
+  }
+  const riv = (x: number, z: number) => river.edge(x, z);
+  return { groundY, river: riv, road: (x, z) => road.edge(x, z), dry: (x, z) => !water(x, z) && riv(x, z) > 0.05 };
+}
