@@ -32,9 +32,11 @@ PAGE = [
         {"id": "a", "label": "A", "how": "Free recordings of blades, wood, drums, running feet and a crowd, cut up and layered.", "file": "listen/clash-a.mp3"},
         {"id": "b", "label": "B", "how": "No recordings: every blow, step and voice is calculated in code.", "file": "listen/clash-b.mp3"},
         {"id": "c", "label": "C", "how": "A and B together.", "file": "listen/clash-c.mp3"}]},
-    {"id": "music", "title": "Music before the lines meet", "about": "About 30 seconds that build and then stop, one piece for each army.", "versions": [
-        {"id": "a", "label": "A", "how": "Aquilar: Roman horns over a Spanish 12-beat with hand claps and plucked strings.", "file": "listen/music-a.mp3"},
-        {"id": "b", "label": "B", "how": "Morivik: harp, flute and drone, then war horns, drums and beaten shields.", "file": "listen/music-b.mp3"}]},
+    # One piece for each army, not rivals, so each is its own group: good enough to build on, or not.
+    {"id": "music-aquilar", "title": "Aquilar, before the lines meet", "about": "About 30 seconds that build and then stop.", "versions": [
+        {"id": "a", "label": "A", "how": "Roman horns over a Spanish 12-beat with hand claps and plucked strings.", "file": "listen/music-a.mp3"}]},
+    {"id": "music-morivik", "title": "Morivik, before the lines meet", "about": "About 30 seconds that build and then stop.", "versions": [
+        {"id": "a", "label": "A", "how": "Harp, flute and drone, then war horns, drums and beaten shields.", "file": "listen/music-b.mp3"}]},
 ]
 ABOUT_CRY = "Latin for \"To arms!\", the shout of a Roman army hurrying out to fight, in Caesar's Civil War."
 

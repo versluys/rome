@@ -30,21 +30,28 @@
       ]
     },
     {
-      "id": "music",
-      "title": "Music before the lines meet",
-      "about": "About 30 seconds that build and then stop, one piece for each army.",
+      "id": "music-aquilar",
+      "title": "Aquilar, before the lines meet",
+      "about": "About 30 seconds that build and then stop.",
       "versions": [
         {
           "id": "a",
           "label": "A",
-          "how": "Aquilar: Roman horns over a Spanish 12-beat with hand claps and plucked strings.",
+          "how": "Roman horns over a Spanish 12-beat with hand claps and plucked strings.",
           "file": "listen/music-a.mp3",
           "loop": false
-        },
+        }
+      ]
+    },
+    {
+      "id": "music-morivik",
+      "title": "Morivik, before the lines meet",
+      "about": "About 30 seconds that build and then stop.",
+      "versions": [
         {
-          "id": "b",
-          "label": "B",
-          "how": "Morivik: harp, flute and drone, then war horns, drums and beaten shields.",
+          "id": "a",
+          "label": "A",
+          "how": "Harp, flute and drone, then war horns, drums and beaten shields.",
           "file": "listen/music-b.mp3",
           "loop": false
         }
@@ -137,7 +144,7 @@
     {
       "id": "voice-cry",
       "title": "War cry: \"Ad arma!\", one man",
-      "about": "Latin for \"To arms!\", the shout of a Roman army running to fight, in Caesar and Livy.",
+      "about": "Latin for \"To arms!\", the shout of a Roman army hurrying out to fight, in Caesar's Civil War.",
       "versions": [
         {
           "id": "a",
