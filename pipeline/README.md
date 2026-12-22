@@ -348,3 +348,15 @@ What this cannot do: it does not know what a hill looked like before it was grad
 - No road runs straight from Shasta over the Siskiyou, and none joins Fresno and Merced directly, so the way Interstate 5 takes is longer here than in life.
 
 **Winter passes** (Eric, Dec 22). A named pass closes in winter when its summit stands above the snow line: 7,000 ft at Donner, about 1,000 ft lower for every 175 miles north (`snow` in `movement.yaml`, summit heights in `passes.yaml`). That closes Tioga, Sonora, Carson, Donner, Lolo, Lookout, White Pass and Stevens. Snoqualmie, Santiam and Willamette Pass stay open. The list with its hexes is `snow` in the movement file. An army caught on a closed pass when winter comes loses a share of its men (`snowLoss`), once, and may then march out. No capital is cut off (tested). The line is close to Donner (about 100 ft), Santiam and Willamette Pass (about 200 ft): those three are Eric's choice as much as the data's.
+
+## Settlements (issue #231)
+
+`python3 -m pipeline settlements` writes `data/hex/settlements-10mi.json` (`rome-settlements/1`) from the committed regions, roads, resources and movement files and the list in `towns.yaml`. No download is needed.
+
+Eric's decisions (Dec 22): a region has a capital, one to three towns, and villages. Taking the capital takes the region. Taking a town takes what it holds and a share of the region's income. When the capital falls, a town with a garrison holds out and an empty one goes with it. Villages are only drawn.
+
+- **Where towns stand.** On a real mine, harbor or road junction, chosen by hand from the sites the other files hold, or on farmland where a region has nothing better. The build refuses a town in the wrong region, too close to another settlement, or too far from what it says it holds. A site within one hex of a capital belongs to the capital.
+- **Share.** The part of the region's yields (grain, timber, cattle and wine added together) from hexes within 3 of the town and nearer to it than to the capital or another town, at most 45% for a region's towns together. Ore and harbor income is not in the share: it comes with the site.
+- **Size, 1 to 5.** A town starts at 1, plus 1 each for a grain total of 500, a major mine or good harbor, and a junction, up to 3. A capital starts at 3, at 4 in the richest third of regions or on a great harbor, and a faction's own capital at 5. Growth is Phase 3.
+- **Villages.** One in each hex with a grain yield of 25 or more (of 100), at a repeatable spot on dry ground at least 9 km from a capital or town.
+- **Names** are suggestions in Eric's pattern until he accepts them (`named: suggested`).
