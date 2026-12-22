@@ -31,6 +31,8 @@ export interface MarchInput {
   hexes: Iterable<{ id: string; parts: Partial<Record<CostPart, number>> }>;
   roads: RoadsFile['roads'];
   rivers: Pick<RiverHexesFile, 'blocked' | 'slow' | 'crossings'>;
+  /** Steps with only water between them (`meta.straits` of the movement file). Closed, unless a road's ferry crosses. */
+  straits?: readonly (readonly [string, string])[];
   rules: MovementRules;
 }
 
@@ -77,7 +79,9 @@ export function marchMap(i: MarchInput): MarchMap {
     // A ferry over a strait: paid once, on the step that enters the hex it stands in.
     for (const f of r.ferries ?? []) { const at = r.hexes.indexOf(f.hex); if (at >= 0) { const [a, b] = at ? [r.hexes[at - 1]!, r.hexes[at]!] : [r.hexes[0]!, r.hexes[1]!]; add(stepKey(a, b), i.rules.ferry); } }
   }
-  return { rules: i.rules, parts, road, blocked: new Set(i.rivers.blocked.map(s => stepKey(s.a, s.b))), extra };
+  const blocked = new Set(i.rivers.blocked.map(s => stepKey(s.a, s.b)));
+  for (const [a, b] of i.straits ?? []) if (!road.has(stepKey(a, b))) blocked.add(stepKey(a, b));
+  return { rules: i.rules, parts, road, blocked, extra };
 }
 
 /** Cost of one step between neighbours. Infinity when an army cannot take it. */

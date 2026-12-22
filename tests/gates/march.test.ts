@@ -18,6 +18,7 @@ it('flat open ground costs 1 a hex, a road less, a river more, a big river every
   const wall = marchMap({ ...base, rivers: { ...base.rivers, blocked: [{ a: '2,0', b: '3,0', river: 'x' }] } });
   expect(stepCost(wall, '3,0', '2,0', summer)).toBe(Infinity);
   expect(findPath(wall, '0,0', '5,0', summer)).toBeNull();
+  expect(findPath(marchMap({ ...base, straits: [['2,0', '3,0']] }), '0,0', '5,0', summer)).toBeNull();
 });
 
 it('traits ease one part, reach stops at the budget, and turns split a long path', () => {
@@ -36,7 +37,7 @@ it('on the real map every road can be marched, end to end', () => {
   const grid = read<HexGridFile>(`grid-${HEX_MILES}mi.json`), terrain = new Map(read<HexTerrainFile>(`terrain-${HEX_MILES}mi.json`).hexes.map(t => [t.id, t]));
   const mv = existsSync(`data/hex/${MOVE}`) ? read<MovementFile>(MOVE) : undefined, roads = read<RoadsFile>(`roads-${HEX_MILES}mi.json`).roads;
   const playable = grid.hexes.filter(h => Object.keys(h.states).length || h.regions).map(h => h.id);
-  const m = marchMap({ hexes: marchHexes(playable, terrain, mv && new Map(mv.hexes.map(h => [h.id, h]))), roads, rivers: read<RiverHexesFile>(`rivers-${HEX_MILES}mi.json`), rules: mv?.rules ?? INTERIM_RULES });
+  const m = marchMap({ hexes: marchHexes(playable, terrain, mv && new Map(mv.hexes.map(h => [h.id, h]))), roads, rivers: read<RiverHexesFile>(`rivers-${HEX_MILES}mi.json`), rules: mv?.rules ?? INTERIM_RULES, straits: mv?.meta.straits });
   const broken = roads.flatMap(r => r.hexes.slice(1).map((h, i) => [r.id, r.hexes[i]!, h] as const)).filter(([, a, b]) => !Number.isFinite(stepCost(m, a, b, summer)));
   expect(broken).toEqual([]);
   expect(m.road.has(stepKey(roads[0]!.hexes[0]!, roads[0]!.hexes[1]!))).toBe(true);
@@ -44,5 +45,7 @@ it('on the real map every road can be marched, end to end', () => {
   const at = new Map(read<RegionsFile>(`regions-${HEX_MILES}mi.json`).regions.map(r => [r.id, r.hex]));
   const p = findPath(m, at.get('coronado')!, at.get('adriatica')!, summer)!, turns = turnStops(p, m.rules.allowance, m.rules.allowance).length;
   console.log(`march: Coronado to Adriatica ${p.hexes.length - 1} hexes, cost ${p.total.toFixed(1)}, ${turns} turns${mv ? '' : ' (interim rules)'}`);
+  // Nobody walks to Vancouver Island.
+  if (mv?.meta.straits) expect(findPath(m, at.get('adriatica')!, at.get('victoria')!, summer)).toBeNull();
   if (mv) { expect(turns).toBeGreaterThanOrEqual(5); expect(turns).toBeLessThanOrEqual(8); }
 });
