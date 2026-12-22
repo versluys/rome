@@ -1,10 +1,12 @@
 // The list of sounds: assets/audio/manifest.json, written by the Sound Designer (format in issue #240).
 //
-// How the files reach the browser: Vite finds every MP3 and M4A under assets/audio/ at build time,
-// copies it into the build and gives us its address. `urlOf` turns a path from the manifest
+// How the files reach the browser: Vite finds every MP3, M4A and FLAC under assets/audio/ at build
+// time, copies it into the build and gives us its address. `urlOf` turns a path from the manifest
 // ("cues/clash-near-1.mp3") into that address. With no assets/audio/ folder the list is simply empty.
 // Other formats are left out on purpose: raw recordings kept beside the finished files must not ship.
-const FILES = import.meta.glob('../../assets/audio/**/*.{mp3,m4a}', { query: '?url', import: 'default', eager: true }) as Record<string, string>;
+// Vite needs the pattern below written out, so EXTENSIONS repeats it; tests/audio checks they agree.
+export const EXTENSIONS = ['mp3', 'm4a', 'flac'] as const;
+const FILES = import.meta.glob('../../assets/audio/**/*.{mp3,m4a,flac}', { query: '?url', import: 'default', eager: true }) as Record<string, string>;
 const MANIFEST = import.meta.glob('../../assets/audio/manifest.json', { query: '?url', import: 'default', eager: true }) as Record<string, string>;
 const ROOT = '../../assets/audio/';
 

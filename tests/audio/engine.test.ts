@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SoundEngine, type EngineDeps } from '../../src/audio/engine';
-import { loopChannels } from '../../src/audio/loop';
+import { loopBuffer, loopChannels } from '../../src/audio/loop';
 import { picksText } from '../../src/audio/listen/picks';
 import { EMPTY, loadManifest, parseManifest, urlOf } from '../../src/audio/manifest';
 import { SoundSettings } from '../../src/audio/settings';
@@ -69,6 +69,30 @@ describe('engine', () => {
     const [out] = loopChannels([x], rate), jump = Math.abs(out![0]! - out![out!.length - 1]!);
     expect(jump).toBeLessThan(0.15); expect(out!.length).toBeLessThan(2911); expect(out!.length).toBeGreaterThan(2500);
     expect(Math.max(...out!.slice(0, 20).map(Math.abs))).toBeGreaterThan(0.5);
+  });
+});
+
+describe('loops by format', () => {
+  /** A clean loop: a whole number of waves, so the last sample runs on into the first. */
+  const clean = () => {
+    const data = Float32Array.from({ length: 4000 }, (_, i) => 0.5 * Math.sin((i / 4000) * 2 * Math.PI * 8));
+    return { numberOfChannels: 1, length: 4000, sampleRate: 1000, duration: 4, getChannelData: () => data } as unknown as AudioBuffer;
+  };
+  const ctx = new FakeContext() as unknown as BaseAudioContext;
+  it('leaves a FLAC loop exactly as it was made', () => {
+    const buf = clean(), before = buf.getChannelData(0).slice();
+    for (const f of ['cues/clash-crowd.flac', 'cues/CROWD.FLAC']) expect(loopBuffer(ctx, buf, f)).toBe(buf);
+    expect(buf.getChannelData(0)).toEqual(before);
+  });
+  it('still trims and joins MP3 and M4A loops', () => {
+    for (const f of ['a.mp3', 'a.m4a']) { const buf = clean(), out = loopBuffer(ctx, buf, f); expect(out).not.toBe(buf); expect(out.length).toBeLessThan(buf.length); }
+  });
+  it('the engine loops a FLAC crowd at its full length and an MP3 crowd folded', async () => {
+    for (const [file, whole] of [['roar.flac', true], ['roar.mp3', false]] as const) {
+      const ctx = new FakeContext(4), e = new SoundEngine({ roar: [file] }, new SoundSettings(null), 4, ['roar'], { open: () => ctx as unknown as AudioContext, resolve: p => p, fetchBytes: bytes });
+      e.wake(); await settle(); e.bed('roar', 0.5, 0);
+      expect([...ctx.live].map(s => s.buffer!.duration === 4)).toEqual([whole]);
+    }
   });
 });
 

@@ -1,6 +1,12 @@
-// Makes any recording loop without a click. MP3 files carry a few hundredths of a second of silence
-// at each end, which a plain loop would play as a stutter. Cut that off, then fold the end of the
-// recording into its start so the last sample runs straight on into the first.
+// Makes any recording loop without a click. MP3 and M4A files carry a few hundredths of a second of
+// silence at each end, which a plain loop would play as a stutter. Cut that off, then fold the end of
+// the recording into its start so the last sample runs straight on into the first.
+//
+// FLAC keeps every sample as it was made, so a FLAC loop joins as its maker left it. It is played
+// untouched: cutting or folding it could only spoil a clean join.
+
+/** The format gives back exactly the samples that went in, so a loop needs no repair. */
+export function isLossless(file: string): boolean { return /\.flac$/i.test(file); }
 
 const QUIET = 1e-3;
 /** Most silence to cut from one end, and how much of the end is folded into the start, seconds. */
@@ -20,7 +26,9 @@ export function loopChannels(chs: readonly Float32Array[], rate: number): Float3
   });
 }
 
-export function loopBuffer(ctx: BaseAudioContext, buf: AudioBuffer): AudioBuffer {
+/** The recording ready to loop. file is its path in the manifest, which tells the format. */
+export function loopBuffer(ctx: BaseAudioContext, buf: AudioBuffer, file: string): AudioBuffer {
+  if (isLossless(file)) return buf;
   const chs = loopChannels(Array.from({ length: buf.numberOfChannels }, (_, c) => buf.getChannelData(c)), buf.sampleRate);
   if (!chs[0]?.length) return buf;
   const out = ctx.createBuffer(chs.length, chs[0].length, buf.sampleRate);

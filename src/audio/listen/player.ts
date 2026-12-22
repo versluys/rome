@@ -5,10 +5,12 @@
 // Short files are decoded into memory. Long ones play through an <audio> element, which unpacks them
 // as it goes: a decoded stereo minute would hold about 23 MB on a phone. The file is handed over as a
 // blob because Safari's <audio> needs a server that sends files in parts.
-import { loopBuffer } from '../loop';
+import { isLossless, loopBuffer } from '../loop';
 
-/** Packed files above this size are streamed: about 15 seconds of MP3. */
+/** Packed files above this size are streamed: about 15 seconds of MP3. A FLAC loop never is, because <audio> leaves a gap where it repeats. */
 const STREAM_OVER = 240_000;
+/** What to call each format when handing it to <audio>. */
+const MIME: Record<string, string> = { mp3: 'audio/mpeg', m4a: 'audio/mp4', flac: 'audio/flac' };
 /** Seconds of cross-fade, and how long a version must be to keep its place on a swap. */
 const FADE = 0.15, KEEP_PLACE = 8;
 /** Seconds the old version holds before the cross-fade, so a slow start of the new one is not heard. */
@@ -16,7 +18,7 @@ const HOLD = 0.06;
 /** Curves whose two loudnesses always add up to the same, so a swap has no dip in the middle. */
 const RISE = Float32Array.from({ length: 33 }, (_, i) => Math.sin((i / 32) * Math.PI / 2)), FALL = Float32Array.from(RISE).reverse();
 
-export interface Item { readonly key: string; readonly group: string; readonly url: string; readonly loop: boolean }
+export interface Item { readonly key: string; readonly group: string; /** Path in the manifest. */ readonly file: string; readonly url: string; readonly loop: boolean }
 /** up and down: the fade in and the fade out, one after the other, so a quick second swap cannot make them clash. */
 interface Track { readonly item: Item; readonly up: GainNode; readonly down: GainNode; at(): number; readonly length: number; stop(): void }
 
@@ -75,15 +77,15 @@ export class Player {
   private async open(item: Item, wanted: () => boolean): Promise<Track> {
     const ctx = this.ctx, bytes = await this.fetch(item.url), up = ctx.createGain(), down = ctx.createGain();
     up.connect(down).connect(ctx.destination);
-    if (bytes.byteLength <= STREAM_OVER) {
-      const raw = await ctx.decodeAudioData(bytes.slice(0)), buf = item.loop ? loopBuffer(ctx, raw) : raw, src = ctx.createBufferSource();
+    if (bytes.byteLength <= STREAM_OVER || (item.loop && isLossless(item.file))) {
+      const raw = await ctx.decodeAudioData(bytes.slice(0)), buf = item.loop ? loopBuffer(ctx, raw, item.file) : raw, src = ctx.createBufferSource();
       if (!wanted()) return { item, up, down, at: () => 0, length: 0, stop: () => down.disconnect() };
       const from = this.place(item, buf.duration), t0 = ctx.currentTime;
       up.gain.value = from ? 0 : 1; // from the start: no fade, or the first hit of a clash would be lost
       src.buffer = buf; src.loop = item.loop; src.connect(up); src.start(0, from); src.onended = () => this.ended(up);
       return { item, up, down, length: buf.duration, at: () => from + ctx.currentTime - t0, stop: () => { src.onended = null; src.stop(); down.disconnect(); } };
     }
-    const el = new Audio(), url = URL.createObjectURL(new Blob([bytes], { type: item.url.includes('.m4a') ? 'audio/mp4' : 'audio/mpeg' })), src = ctx.createMediaElementSource(el);
+    const el = new Audio(), url = URL.createObjectURL(new Blob([bytes], { type: MIME[item.file.split('.').pop()!.toLowerCase()] ?? '' })), src = ctx.createMediaElementSource(el);
     const stop = (): void => { el.onended = null; el.pause(); el.removeAttribute('src'); el.load(); URL.revokeObjectURL(url); src.disconnect(); down.disconnect(); };
     try {
       src.connect(up); el.loop = item.loop; el.src = url;
