@@ -40,7 +40,9 @@ export class MarchWords {
       if (i >= 0 && a && b) this.water.set(stepKey(a, b), w.name ? `the ferry at ${w.name.replace(/^The /, 'the ')}` : 'a ferry');
     }
     for (const c of f.rivers.crossings) for (const [a, b] of c.steps) this.water.set(stepKey(a, b), `${riverName(c.river)} ${c.kind}`);
-    this.open = { ...f.map, blocked: new Set<string>() };
+    // The land with every river open but the straits still closed, to tell a river in the way from the sea.
+    const rivers = new Set(f.rivers.blocked.map(b => stepKey(b.a, b.b)));
+    this.open = { ...f.map, blocked: new Set([...f.map.blocked].filter(k => !rivers.has(k))) };
   }
 
   /** "Yuba" for its capital, "Yuba land" elsewhere in its region. */
