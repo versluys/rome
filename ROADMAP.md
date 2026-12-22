@@ -6,7 +6,7 @@ Build order: (1) battle sandbox, (2) data pipeline, (3) campaign loop, (4) battl
 
 | Phase | Done | Basis |
 |---|---|---|
-| 1. Battle sandbox | about 98% | 60 of 61 Phase 1 items done. Left: Eric's sign-off battle on production. |
+| 1. Battle sandbox | about 98% | 61 of 62 Phase 1 items done. Left: Eric's sign-off battle on production. |
 | 2. Data pipeline | about 90% | Spirals 0 to 3 approved by Eric on Dec 21. Spirals 4, 5 and 6 (resources, movement and coast, battlefields) are built and wait for his review, with a hero army that marches on the map. Left: his answers, QA of the facts in map notes, and the playtest surveys. |
 | 3. Campaign loop | about 5% | The campaign map view from Phase 2 is its base. No turns, economy or supply yet. |
 | 4. Battles on campaign terrain | 0% | Not started. Spiral 6 (battlefield terrain) feeds it. |
@@ -57,6 +57,7 @@ Done means: two armies built from Eric's approved roster (six units per faction,
 - [x] Skirmishers: one volley, back until just out of range, then return; archers unchanged (Sim, #106, PR #193, Eric approved)
 - [x] Modelled soldiers in the North Star style replace the box figures in both armies (#201, added by Eric Dec 21; PR #203, Eric approved).
 - [x] Soldiers and horses move their joints; mud and blood; Art's heroes and real javelins in the battle (#207, brought back into Phase 1 by Eric Dec 21; PRs #212 and #214, Eric approved)
+- [x] First-person view: stand at eye level inside a formation, look around, give it orders, and a clear way back to the drone view (#227, added by Eric Dec 22 as the last Phase 1 feature; PR #228, Eric approved)
 - [ ] Eric's sign-off: one full battle on production (rome.versluys.us) on desktop and on iPhone, and he says it feels close to Rome: Total War 1
 
 **Phase 1 scope is closed (Eric, Dec 11):** the open items above are the last ones. Everything else moves to Later. Playtest surveys reaching GitHub moved to Phase 2 (Eric, Dec 12).

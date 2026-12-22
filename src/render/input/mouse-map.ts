@@ -93,6 +93,7 @@ export interface DragContext {
   /** Ctrl or Cmd was held when the button went down or is held now. */ readonly ctrl: boolean;
   /** The battle has begun: orders and selection work. */ readonly live: boolean;
   /** Units that can take orders are selected and the press started on the ground. */ readonly canLine: boolean;
+  /** In first person: a left drag turns the view, since there is no box to draw from inside a unit (#227). */ readonly look?: boolean;
 }
 
 /** The mode a press starts in: middle and Alt presses drag the view at once, others wait to see. */
@@ -104,7 +105,7 @@ export function pressMode(button: number, ctx: Pick<DragContext, 'alt' | 'ctrl'>
 
 /** The mode a press becomes when the mouse moves past the drag threshold. */
 export function dragMode(button: number, ctx: DragContext): DragMode {
-  if (button === 0) return ctx.ctrl ? 'rotate' : ctx.live ? 'box' : 'pan';
+  if (button === 0) return ctx.ctrl ? 'rotate' : ctx.live && !ctx.look ? 'box' : 'pan';
   if (button === 2) return ctx.canLine ? 'line' : 'rotate';
   return ctx.alt || ctx.ctrl ? 'rotate' : 'pan';
 }

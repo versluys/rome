@@ -32,6 +32,7 @@ export interface KeyContext {
   /** A post-battle replay is playing (issue #71). */ replaying?(): boolean;
   /** Leave the replay, back to the results. */ leaveReplay?(): void;
   /** The full battlefield map is open. */ mapOpen?(): boolean;
+  /** The player stands inside a unit (#227). */ firstPerson?(): boolean;
 }
 
 const plain = (e: KeyboardEvent): boolean => !e.ctrlKey && !e.metaKey && !e.altKey;
@@ -62,10 +63,11 @@ export const HOTKEYS: readonly Hotkey[] = [
   { section: 'Orders', keys: 'G', does: 'Group or ungroup the selected units', buttons: ['oGroup'], match: key('g'), run: c => { if (c.sel.ready().length) c.act.toggleGroup(); } },
   // Selection
   { section: 'Selection', keys: 'Ctrl+A', tag: 'Ctrl A', does: 'Select the whole army', buttons: ['oAll'], match: (k, e) => (e.ctrlKey || e.metaKey) && !e.altKey && k === 'a', run: c => c.act.selectAll() },
-  { section: 'Selection', keys: 'Esc', does: 'Close this list, the menus and the map, or clear the selection', buttons: ['oNone'], match: k => k === 'Escape',
+  { section: 'Selection', keys: 'Esc', does: 'Close this list, the menus and the map, leave first person, or clear the selection', buttons: ['oNone'], match: k => k === 'Escape',
     run: c => {
       if (c.helpOpen()) { c.closeHelp(); return; }
       if (c.formationOpen()) { c.act.closeFormationMenu(); return; }
+      if (c.firstPerson?.()) { if (c.mapOpen?.()) c.act.closeFullMap(); else c.act.leaveFirstPerson(); return; }
       if (c.replaying?.()) { if (c.mapOpen?.()) c.act.closeFullMap(); else c.leaveReplay?.(); return; }
       c.act.closeFullMap(); c.act.selectNone();
     } },
@@ -74,10 +76,11 @@ export const HOTKEYS: readonly Hotkey[] = [
   { section: 'Selection', keys: 'Shift+1 to 9', does: 'Save the selection as group 1 to 9 (Ctrl works too where the browser allows it)',
     match: (_k, e) => (e.ctrlKey || e.metaKey || e.shiftKey) && !e.altKey && digit(e) > 0, run: (c, e) => c.act.saveGroup(digit(e)) },
   // Camera
-  { section: 'Camera', keys: 'W A S D or arrows', does: 'Move the map', held: true },
+  { section: 'Camera', keys: 'W A S D or arrows', does: 'Move the map. In first person, A and D turn your head', held: true },
   { section: 'Camera', keys: 'Q / E', does: 'Rotate the view', held: true },
   { section: 'Camera', keys: 'Page Up / Page Down', does: 'Zoom in or out', repeat: true, match: key('PageUp', 'PageDown'), run: (c, e) => c.act.zoom(1, e.key === 'PageUp' ? 1.25 : 0.8) },
   { section: 'Camera', keys: 'F', does: 'Fly to the selected units', buttons: ['oFocus'], match: key('f'), run: c => { if (c.sel.size) c.act.focusSelection(); } },
+  { section: 'Camera', keys: 'I', does: 'First person: stand in the selected unit, and back again', buttons: ['oFpv'], match: key('i'), run: c => c.act.toggleFirstPerson() },
   { section: 'Camera', keys: 'Home', does: 'Back to the starting view', match: key('Home'), run: c => c.act.resetCamera() },
   { section: 'Camera', keys: 'M', does: 'Full battlefield map', buttons: ['mmBig'], match: key('m'), run: c => c.act.toggleFullMap() },
   // Battle

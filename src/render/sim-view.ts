@@ -28,6 +28,8 @@ export interface SoldierView extends Soldier {
 
 export interface UnitView extends Unit {
   readonly soldiers: readonly SoldierView[];
+  /** The formation's anchor: the middle of its ranks and files. The sim holds it in place as men die (#227). */
+  readonly cx: number; readonly cz: number;
   /** Facing, radians. */ readonly a: number;
   /** Within the captain's inspiration radius. */ readonly inspired: boolean;
   /** Enemy soldiers this unit has killed. */ readonly kills: number;

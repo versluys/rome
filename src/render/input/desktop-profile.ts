@@ -32,6 +32,7 @@ export const MOUSE_CONTROLS: readonly (readonly [string, string])[] = [
   ['Middle drag', 'Move the map (the ground stays under the cursor)'],
   ['Alt + drag', 'Rotate and tilt the view. With nothing selected, a right drag does the same; so does Ctrl + left drag.'],
   ['Window edge', 'Move the map (can be turned off below)'],
+  ['First person', 'Select a unit, then press I or keep zooming in. Left or middle drag, A and D, or the window edge turn your head; Alt + drag also looks up and down. Clicks give orders as usual. Esc, I, or zooming out leaves.'],
   ['Hover', 'A small card for the unit under the cursor, without selecting it'],
 ];
 
@@ -71,7 +72,7 @@ export function installDesktopProfile(act: BattleActions, d: DesktopDeps): Deskt
   let hoverT = 0;
 
   const live = (): boolean => session.S.started && !startShown();
-  const pick = (cx: number, cy: number) => { const rc = canvas.getBoundingClientRect(); return pickAt(scene, camera.cam, session.S, cx - rc.left, cy - rc.top); };
+  const pick = (cx: number, cy: number) => { const rc = canvas.getBoundingClientRect(); return pickAt(scene, camera.cam, session.S, cx - rc.left, cy - rc.top, camera.eyeLevel); };
 
   // ---------- clicks (the mapping itself is in mouse-map.ts) ----------
   const hitAt = (cx: number, cy: number): Hit => {
@@ -160,7 +161,7 @@ export function installDesktopProfile(act: BattleActions, d: DesktopDeps): Deskt
     if (p.mode === 'pan') { act.pan(dx, dy, e.clientX, e.clientY); return; }
     if (p.mode === 'press' && Math.hypot(p.x - p.x0, p.y - p.y0) > DRAG_PX) {
       // A right drag with nothing to order turns the view instead of drawing a line.
-      p.mode = dragMode(p.button, { alt: false, ctrl: p.ctrl || e.ctrlKey || e.metaKey, live: live(), canLine: !!p.ground });
+      p.mode = dragMode(p.button, { alt: false, ctrl: p.ctrl || e.ctrlKey || e.metaKey, live: live(), canLine: !!p.ground, look: !!camera.riding });
       if (p.mode === 'rotate') { act.rotate(p.x - p.x0, p.y - p.y0); return; }
       if (p.mode === 'pan') { act.pan(p.x - p.x0, p.y - p.y0, p.x, p.y); return; }
     }

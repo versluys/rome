@@ -33,7 +33,7 @@ export const ACTION_KIND: Readonly<Record<keyof BattleActions, 'order' | 'view'>
   toggleSpecial: 'order', deploy: 'order',
   selectUnits: 'view', saveGroup: 'view', recallGroup: 'view', cycleUnit: 'view',
   focus: 'view', focusSelection: 'view', jumpTo: 'view', pan: 'view', rotate: 'view', zoom: 'view', spin: 'view',
-  strafe: 'view', zoomAt: 'view', resetCamera: 'view',
+  strafe: 'view', zoomAt: 'view', resetCamera: 'view', toggleFirstPerson: 'view', leaveFirstPerson: 'view',
   setSpeed: 'view', speedStep: 'view', togglePause: 'view', begin: 'order', restart: 'view',
   openFullMap: 'view', closeFullMap: 'view', toggleFullMap: 'view', closeEndScreen: 'view',
 };
@@ -146,7 +146,7 @@ export class ReplayMode {
   /** Leave replay mode without showing anything. */
   private teardown(): void {
     const { session, sel, hud } = this.d;
-    session.leaveReplay(); sel.clear();
+    this.d.camera.leaveFirstPerson(); session.leaveReplay(); sel.clear();
     document.body.classList.remove('replaying');
     show('rpTag', false); show('rpExit', false); show('rpProg', false);
     hud.replayEnd = null; hud.refreshSel(); hud.update();
