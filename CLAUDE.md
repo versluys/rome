@@ -41,12 +41,26 @@ npm run qa:visual -- <label>              # needs a built dist/; writes reports/
 | Art | `src/render/style/`, `assets/` | `.claude/agents/art.md` |
 | Storyteller (active) | `lore/pitches/` | `.claude/agents/storyteller.md` |
 | Data Pipeline (active from Dec 20) | `pipeline/`, `data/hex/` | `.claude/agents/pipeline.md` |
+| Sound Lead (Phase 6 session, active from Dec 22) | the Phase 6 parts of `ROADMAP.md` and `docs/status/`, sound briefings in `docs/playtest/`, sound rules and workflows | this file, "Sound (Phase 6)" |
+| Sound Engineer (Phase 6) | `src/audio/`, `tests/audio/` | `.claude/agents/sound.md` |
+| Sound Designer (Phase 6) | `assets/audio/`, `scripts/audio/`, `docs/audio/` | `.claude/agents/sound-design.md` |
 
 Phase 1 (the battle sandbox) is done: Eric signed it off on Dec 22, 2026. Phase 2 started on Dec 20. Phase 3 adds Campaign (`src/campaign/`, `tests/campaign/`). Lore Keeper (`lore/canon/`) starts when Eric approves his first story picks: he has picked a succession option and written his draft. Do not create those directories before their phase.
 
 The machine-readable version of this table is `.github/ownership.json`. CI fails any PR from an `agent/<role>/...` branch that writes outside its role's paths. If you need a change in someone else's area, open an issue for them instead.
 
-**One Lead at a time.** Two sessions acting as Lead on the same day produced two conflicting scaffolds (PRs #1 and #2). Before starting Lead work, check open branches and PRs.
+**One Lead at a time.** Two sessions acting as Lead on the same day produced two conflicting scaffolds (PRs #1 and #2). Before starting Lead work, check open branches and PRs. The one exception is the Sound Lead below.
+
+## Sound (Phase 6)
+
+Eric started Phase 6 on Dec 22, 2026, to run beside the other phases under its own Lead session.
+
+- **Scope.** The Sound Lead opens and merges only PRs labeled `phase-6`, on `agent/sound-lead/`, `agent/sound/` and `agent/sound-design/` branches. Other Leads and the scheduled cycle leave those PRs alone.
+- **Shared files.** Connecting sound to the battle, the map, the page or its settings is a small Render PR (`agent/render/<issue#>-sound-...`, labeled `phase-6`). It waits if another open PR changes the same file.
+- **Sound only listens.** `src/audio/` reads the battle state and never writes to it, gives orders or uses the sim's random numbers. A battle ends the same with sound on or off.
+- **Approval.** Anything Eric can hear is `needs-eric`. Sound has its own limit of one PR waiting on him, on top of the two the other phases share. If sound delays an answer another phase needs, sound pauses.
+- **Files.** The repo is public, so audio in it is CC0 (public domain) or made by our own scripts, with a row in `assets/audio/licenses.json`. Voices come from free, open-source tools only.
+- **No agent can hear.** Agents report measurements. Only Eric says whether it sounds right.
 
 ## Story flow
 
@@ -76,7 +90,7 @@ The battle simulation is headless and deterministic. Rendering only reads sim st
 5. If the PR changes what Eric sees or how the game plays, the Lead writes its briefing and questions in `docs/playtest/questions.json` (format in `docs/playtest/README.md`) before asking Eric to play the preview. The briefing card and the after-battle survey read it.
 6. Merge gate (below). Lead merges. Push to `main` deploys to production.
 
-A scheduled Lead session runs this loop twice a week, following `.claude/lead-cycle.md` (limits: at most 2 open `needs-eric` PRs, at most 3 agents per run, inactive agents stay idle). A PR labeled `refactor` (no behavior change, proven by QA's matching screenshots and seeded results) does not count toward the 2-PR limit and needs Eric's approval from QA's comparison, not a playtest. Details are in `.claude/lead-cycle.md`.
+A scheduled Lead session runs this loop twice a week, following `.claude/lead-cycle.md` (limits: at most 2 open `needs-eric` PRs not counting `phase-6`, at most 3 agents per run, inactive agents stay idle). A PR labeled `refactor` (no behavior change, proven by QA's matching screenshots and seeded results) does not count toward the 2-PR limit and needs Eric's approval from QA's comparison, not a playtest. Details are in `.claude/lead-cycle.md`.
 
 Eric's playtest answers arrive as issues labeled `playtest` (one per battle, opened by the survey). The Lead reads them at the start of each cycle and routes findings to the owning agents.
 
