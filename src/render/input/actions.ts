@@ -4,6 +4,7 @@
 // Selection, control groups, the camera and the HUD are view state and never enter the order log.
 import { SIM } from '../../sim';
 import type { BattleCamera } from '../camera/camera';
+import { ZoomPush } from '../camera/viewpoint';
 import type { Hud } from '../hud/hud';
 import type { Minimap } from '../hud/minimap';
 import { hideEnd, hideStart, showStart } from '../hud/overlays';
@@ -67,6 +68,8 @@ export interface BattleActions {
   /** Move the view forward (f) and right (r), each -1..1, for dt seconds. */ strafe(f: number, r: number, dt: number): void;
   /** Zoom by a factor toward a client pixel (the desktop wheel). */ zoomAt(factor: number, cx: number, cy: number): void;
   /** Back to the start-of-battle view. */ resetCamera(): void;
+  /** Stand at eye level inside the selected unit, or go back to the drone view (#227). */ toggleFirstPerson(): void;
+  /** Back to the drone view, over the unit. */ leaveFirstPerson(): void;
 
   // Battle flow
   setSpeed(v: number): void;
@@ -96,6 +99,21 @@ export function createActions(d: ActionDeps): BattleActions {
   // Control groups: view state only, forgotten on restart.
   const groups = new Map<number, UnitView[]>();
   let lastRecall = { n: 0, t: 0 };
+  // Zooming in past the closest drone view goes into first person; zooming out leaves it (#227).
+  const pushIn = new ZoomPush(), pushOut = new ZoomPush();
+  /** The selected unit to stand in: one that can fight on, nearest the middle of the view. */
+  const toRide = (): UnitView | undefined => {
+    const us = sel.all().filter(u => SIM.active(u) && u.n > 0), able = us.filter(u => u.state === 'ready'), t = camera.cam.target;
+    const far = (u: UnitView): number => (u.mx - t.x) ** 2 + (u.mz - t.z) ** 2;
+    return (able.length ? able : us).sort((p, q) => far(p) - far(q))[0];
+  };
+  /** Take a zoom step for first person. True if it was used up. */
+  const zoomThrough = (factor: number): boolean => {
+    const now = performance.now();
+    if (camera.riding) { if (pushOut.push(factor, now)) a.leaveFirstPerson(); return true; }
+    if (camera.closest && factor < 1 && session.S.started && toRide()) { if (pushIn.push(1 / factor, now)) a.toggleFirstPerson(); return true; }
+    return false;
+  };
   const a: BattleActions = {
     select(u) { sel.clear(); sel.add(u); refresh(); },
     addToSelection(u) { sel.add(u); refresh(); },
@@ -201,11 +219,19 @@ export function createActions(d: ActionDeps): BattleActions {
     jumpTo(x, z) { camera.flyTo(x, z); },
     pan(dx, dy, cx, cy) { camera.pan(dx, dy, cx, cy); },
     rotate(dx, dy) { camera.rotate(dx, dy); },
-    zoom(from, to) { camera.setRadius(camera.radius * from / to); },
+    zoom(from, to) { if (!zoomThrough(from / to)) camera.setRadius(camera.radius * from / to); },
     spin(rate, dt) { camera.spin(rate, dt); },
     strafe(f, r, dt) { camera.strafe(f, r, dt); },
-    zoomAt(factor, cx, cy) { camera.stopMotion(); camera.zoomAt(factor, cx, cy); },
+    zoomAt(factor, cx, cy) { if (zoomThrough(factor)) return; camera.stopMotion(); camera.zoomAt(factor, cx, cy); },
     resetCamera() { camera.stopMotion(); camera.reset(); },
+    toggleFirstPerson() {
+      if (camera.riding) { a.leaveFirstPerson(); return; }
+      if (!session.S.started) return;
+      const u = toRide();
+      if (!u) { hud.toast('Select a unit first, then stand in it'); return; }
+      camera.enterFirstPerson(u); hud.toast('Drag to look around. Orders move you.');
+    },
+    leaveFirstPerson() { camera.leaveFirstPerson(); },
 
     setSpeed(v) { session.speed = v; hud.showSpeed(v); },
     togglePause() { a.setSpeed(session.speed ? 0 : 1); },

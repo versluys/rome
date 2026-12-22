@@ -839,6 +839,61 @@
           "high": "That is it"
         }
       ]
+    },
+    "228": {
+      "changed": [
+        "You can stand inside a unit at eye level. Select it, then tap First person, or keep zooming in.",
+        "Dragging turns your head. Only orders move you. Exit first person, at the top, takes you back."
+      ],
+      "watch": [
+        "Stand in a Legion as it marches into its first melee and stays there while men fall.",
+        "Tap the ground and an enemy from eye level. Do the orders go where you meant?"
+      ],
+      "questions": [
+        {
+          "id": "steady",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "While men fell around you, how did your spot in the formation hold?",
+          "options": [
+            "Steady",
+            "It drifted",
+            "It jumped",
+            "I did not get into a melee"
+          ]
+        },
+        {
+          "id": "turning",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "When the formation wheeled, your view turned with it. How was that?",
+          "options": [
+            "Right",
+            "Too fast or dizzying",
+            "I want to keep facing my own way",
+            "I did not notice"
+          ]
+        },
+        {
+          "id": "aim",
+          "type": "scale",
+          "ref": "watch.1",
+          "text": "How well could you aim orders from eye level?",
+          "low": "Guesswork past the front rank",
+          "high": "Units went where I pointed"
+        },
+        {
+          "id": "smooth",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "How did it run in the thick of a melee?",
+          "options": [
+            "Smooth",
+            "Small hitches",
+            "Choppy, hard to play"
+          ]
+        }
+      ]
     }
   }
 }

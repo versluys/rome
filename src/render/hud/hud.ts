@@ -9,7 +9,7 @@ import { BattleLog } from './battle-log';
 import { ICONS } from './icons';
 
 /** Order buttons shown whenever a ready unit is selected. */
-const BASIC_ORDERS = ['oHalt', 'oRun', 'oGuard', 'oWide', 'oDeep', 'oTL', 'oTR', 'oNone', 'oFocus'];
+const BASIC_ORDERS = ['oHalt', 'oRun', 'oGuard', 'oWide', 'oDeep', 'oTL', 'oTR', 'oNone', 'oFocus', 'oFpv'];
 
 /**
  * Battle seconds at a tick. Use this for display, not S.t: S.t is a running float sum of 1/30 s
@@ -23,6 +23,7 @@ export function fmtTime(t: number): string { const w = Math.floor(t + 1e-6), m =
 export class Hud {
   private cardUnits = new Map<Element, UnitView>();
   private toastT = 0;
+  private inside: UnitView | null = null;
   /** Battle events down the left side (#44). Command feedback stays in the toast. */
   private readonly log = new BattleLog();
   /** Starting strength per side, computed once per battle. */
@@ -94,6 +95,14 @@ export class Hud {
   showSpeed(v: number): void { for (const b of document.querySelectorAll<HTMLElement>('[data-sp]')) b.classList.toggle('on', Number(b.dataset.sp) === v); }
 
   toast(t: string): void { const el = $('toast'); el.textContent = t; el.style.opacity = '1'; this.toastT = 2.2; }
+
+  /** The unit the player stands in, or null: its name and the way out, always on screen (#227). */
+  showFirstPerson(u: UnitView | null): void {
+    if (u === this.inside) return;
+    this.inside = u;
+    document.body.classList.toggle('fpv', !!u); show('fpBar', !!u); $('oFpv').classList.toggle('on', !!u);
+    if (u) $('fpName').textContent = u.name;
+  }
 
   /** Per frame: fade the toast out after its time; age and fade the battle log's lines. */
   frame(dt: number): void {

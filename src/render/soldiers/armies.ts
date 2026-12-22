@@ -67,6 +67,14 @@ export class Armies {
   private readonly mire: Mire | null; private readonly pools: Pools | null; private readonly bits: Bits | null;
   private falls: Fall[] = []; private slot = new Map<SoldierView, readonly [LiveMesh, number]>(); private lastT = 0;
 
+  /**
+   * First person only (#227). lead: draw each man this many battle seconds from the last tick, 0 or a
+   * little below, because at eye level the step from tick to tick shows in the men beside you. clear:
+   * see CrowdView.clear.
+   */
+  lead = 0;
+  set clear(m: number) { if (this.view) this.view.clear = m; }
+
   constructor(private readonly kit: MeshKit, private readonly H: HeightFn) {
     // a phone gets fewer puffs at once; the cue is the same
     const phone = typeof matchMedia === 'function' && matchMedia('(orientation: landscape) and (max-height: 520px), (max-width: 600px)').matches;
@@ -136,13 +144,14 @@ export class Armies {
   frame(S: BattleStateView): void {
     const dt = Math.min(0.5, Math.max(0, S.t - this.lastT)); this.lastT = S.t;
     const H = this.H, t = S.t, dust = this.dust, downPose = this.downPose, shadows = this.shadows;
+    const lead = this.lead;
     this.view?.begin(); shadows?.begin();
     for (const L of this.live) {
       const list = L.list, lb = L.crowd.buf, ab = L.alt ? L.alt.buf : null;
       for (let i = 0; i < list.length; i++) {
         const s = list[i]!, o = i * 16;
         if (!s.alive) { if (!L.zeroed[i]) { lb.fill(0, o, o + 16); if (ab) ab.fill(0, o, o + 16); L.zeroed[i] = 1; } continue; }
-        shadows?.add(H, s.x, s.z, s.u.T.mounted ? 1.15 : 0.55, s.a, !!s.u.T.mounted);
+        shadows?.add(H, s.x + s.vx * lead, s.z + s.vz * lead, s.u.T.mounted ? 1.15 : 0.55, s.a, !!s.u.T.mounted);
         const dn = s.down > 0 ? s.down : 0;
         const useAlt = !!ab && s.u.form === 'testudo' && s.rank > 0 && s.state !== 'rout' && !dn;
         if (useAlt !== !!L.usingAlt[i]) { (useAlt ? lb : ab!).fill(0, o, o + 16); L.usingAlt[i] = useAlt ? 1 : 0; }
@@ -234,7 +243,8 @@ export class Armies {
       this.bits!.clods(s.x - Math.sin(s.a) * 0.8, y, s.z - Math.cos(s.a) * 0.8, s.a, t, s.surge > 0 ? 4 : churn > 0.2 ? 3 : 2);
       if (s.surge > 0) this.dust.puff(s.x - Math.sin(s.a) * 0.9, y, s.z - Math.cos(s.a) * 0.9, t, 2);
     } else if (t < L.dustT[i]! - 2) L.dustT[i] = 0;
-    setY(crowd.buf, i * 16, s.x, y, s.z, s.a);
+    const x = s.x + s.vx * this.lead, z = s.z + s.vz * this.lead;
+    setY(crowd.buf, i * 16, x, this.lead ? H(x, z) : y, z, s.a);
   }
 
   private readonly marks: Marks = {

@@ -8,11 +8,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE work: a status board for one builder and his agents
-   IDEA a Roman road itinerary: the five phases are milestones on one road west
-   PICTURE the road band with five milestone columns, Phase 1 partly paved, a marker where we stand
-   COLOUR white ground, wheat gold field, bay blue ink and road, terracotta for blockers
+   IDEA five round dials, one per phase, each filled to its percent done (Eric, Dec 22)
+   PICTURE the row of dials: finished in gold, the current phase in terracotta, the rest in bay blue
+   COLOUR white ground, wheat gold field, bay blue ink, terracotta for the current phase and blockers
    TYPE Cinzel (inscription capitals) for titles + Source Sans 3
-   LAYOUT laptop: title and figures over the full-width road, then punchlist; phone: stacked, road turns vertical */
+   LAYOUT laptop: title and figures over the full-width row of dials, then punchlist; phone: stacked, dials wrap two to a row */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f151c);--ink:light-dark(#14212e,#e8edf2);--mute:light-dark(#5a6673,#9aa7b4);--gold:light-dark(#e2ac22,#b98a12);--goldf:light-dark(#fbf0d2,#2a2312);--bay:light-dark(#1f4e79,#7fb2e0);--terra:light-dark(#c4552d,#ef8a63);--line:light-dark(#dfe3e8,#26313c);--card:light-dark(#f6f8fa,#151d26);--ok:light-dark(#2f6f4f,#7cc9a0)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -24,7 +24,6 @@ h1,h2{font-family:Cinzel,Georgia,serif;line-height:1.08;letter-spacing:-.01em;ma
 h1{font-size:clamp(30px,4.4vw,48px)}
 h2{font-size:clamp(22px,2.6vw,30px);margin-bottom:14px}
 a{color:var(--bay)}
-.fig{position:relative;min-height:230px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
 .scroll{overflow-x:auto}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -41,20 +40,28 @@ a{color:var(--bay)}
 .fg b{display:block;font-size:clamp(28px,3.4vw,40px);line-height:1;font-variant-numeric:tabular-nums}
 .fg span{font-size:14px;color:var(--mute)}
 .fg.warn b{color:var(--terra)}
-#road{margin-top:24px;min-height:250px}
-@media(max-width:760px){.head{grid-template-columns:minmax(0,1fr)}#road{min-height:560px}}
+.dials{list-style:none;margin:36px 0 0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:28px 16px}
+.dial{flex:1 1 170px;max-width:230px;text-align:center}
+.dial svg{display:block;width:min(100%,168px);margin:0 auto 12px}
+.dial .bg{stroke:var(--line)}.dial .arc{stroke:var(--bay)}.dial.done .arc{stroke:var(--gold)}.dial.now .arc{stroke:var(--terra)}
+.dial .n{font:700 15px Cinzel,Georgia,serif;fill:var(--mute)}
+.dial .v{font:700 29px "Source Sans 3",system-ui,sans-serif;fill:var(--ink);font-variant-numeric:tabular-nums}
+.dial h3{margin:0;font-size:17px;line-height:1.25;text-wrap:balance}
+.dial p{margin:2px 0 0;font-size:14px;color:var(--mute)}.dial.now p{color:var(--terra);font-weight:600}
+@media(max-width:760px){.head{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.dial{flex:0 1 calc(50% - 8px)}.dial svg{width:min(100%,132px)}}
 </style>
 <header class="band top">
 <div class="wrap">
  <div class="head">
   <div>
-   <h1>Battles are balanced at 49/50, and the campaign map has real ground: terrain, lakes and mountain walls.</h1>
-   <p class="lede">Balancing is done: the faction split was fixed at its cause, generals stuck in melee (#160). Stat-only balancing PRs no longer need Eric's playtest. Phase 2 runs in spirals that Eric reviews on the map view: the 10-mile hex grid, elevation and terrain, the drained lakes restored, impassable high hexes with passes, and Vancouver Island south of 49 N are built and approved. Steep forest, scrub and alkali flats will cost extra movement instead of blocking it. Next: spiral 2, starting with Vancouver Island forest by hand, then regional capitals and the roads between them. Battlefield terrain moved to the end of Phase 2.</p>
+   <h1>Phase 1 is done. Eric signed off the battle sandbox on Dec 22.</h1>
+   <p class="lede">Two armies of six units a side fight on 3D ground, on a laptop or an iPhone, with balance at 51/49 over 100 battles. The last additions were modelled soldiers that move, mud and blood, and a first-person view from inside a formation. Work now centers on Phase 2, the data behind the campaign map: terrain, lakes, regions, roads, rivers, resources, movement costs and nine real battlefields are built and merged.</p>
    <p class="stamp" id="stamp"></p>
   </div>
   <div class="figs" id="figs"></div>
  </div>
- <div class="fig" id="road" role="img" aria-label="The road of five phases with Phase 1 in progress"><svg id="roadsvg"></svg></div>
+ <ul class="dials" id="dials" aria-label="Percent done for each of the five phases"></ul>
 </div>
 </header>
 
@@ -106,11 +113,12 @@ td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
 .wait{background:color-mix(in srgb,var(--terra) 9%,var(--bg));border:1px solid color-mix(in srgb,var(--terra) 35%,var(--bg));border-radius:10px;padding:14px 16px 4px;margin-bottom:22px}
 .note{font-size:14px;color:var(--mute)}
 @media(max-width:860px){.p1{grid-template-columns:minmax(0,1fr)}}
+.p1.closed{grid-template-columns:minmax(0,1fr);gap:0}.p1.closed .done{columns:3 20em;column-gap:32px}.p1.closed .done li{break-inside:avoid}.p1.closed .wait{display:none}
 @media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mute);font-size:13px;flex:none}}
 </style>
 <section class="band" id="phase1">
 <div class="wrap">
- <h2>Phase 1 punchlist: battle sandbox</h2>
+ <h2>Phase 1: battle sandbox, done</h2>
  <p class="goal" id="goal"></p>
  <div class="p1">
   <div>
@@ -146,10 +154,10 @@ td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
 </style>
 <section class="band later" id="ahead">
 <div class="wrap">
- <h2>The road after Phase 1</h2>
+ <h2>After Phase 1</h2>
  <div class="phases" id="phases"></div>
  <div class="cols">
-  <div><h3>Parked until Phase 1 closes</h3><ul id="parked"></ul></div>
+  <div><h3>Parked</h3><ul id="parked"></ul></div>
   <div><h3>Later, after Phase 5</h3><ul id="beyond"></ul></div>
  </div>
  <p class="note" style="margin-top:24px">Source of truth: <a href="https://github.com/versluys/rome/blob/main/ROADMAP.md">ROADMAP.md</a> and the <a href="https://github.com/versluys/rome/issues">issues</a> in versluys/rome. The Lead updates this page each cycle.</p>
@@ -160,10 +168,8 @@ td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
 {
 const GH="https://github.com/versluys/rome/issues/";
 const S={
- asOf:"Dec 21, 2026, 10 pm PT (Phase 1)",
- playtests:[
-  {pr:"212",issue:"207",url:"https://rome.versluys.us",t:"Your sign-off battle",changed:["Everything in Phase 1 is on the live site: moving soldiers, mud and blood, the new heroes, real javelins"],watch:["One full battle on desktop, one on the iPhone in landscape"],ask:"Does it feel close to Rome: Total War 1? A yes closes Phase 1.",note:"Last item in Phase 1."}
- ],
+ asOf:"Dec 22, 2026, 9:15 am PT",
+ playtests:[],
  queued:[],
  goal:"Done means: two armies built from Eric's approved roster (six units per faction, with line cavalry and a general with his guard) fight on 3D terrain in a desktop browser and on an iPhone, with morale, routs, losses and a victory screen. Balance sits near 50/50 within the margin of error, and Eric says the battle feels close to Rome: Total War 1.",
  done:[
@@ -226,25 +232,21 @@ const S={
    ["Formations lose shape by discipline, survivors close up (Eric approved)","#197"],
    ["Skirmishers throw, back off just out of range, then return (Eric approved)","#193"],
    ["Modelled soldiers in both armies replace the box figures (Eric approved)","#203"],
-   ["Soldiers and horses move their joints; mud and blood; new heroes and javelins (Eric approved)","#212, #214"]
+   ["Soldiers and horses move their joints; mud and blood; new heroes and javelins (Eric approved)","#212, #214"],
+   ["First-person view: stand in a formation at eye level and give it orders (Eric approved)","#228"],
+   ["Eric signed off Phase 1 (Dec 22)",""]
  ],
- open:[
-  {t:"Your sign-off: one full battle on production, desktop and iPhone",n:"",o:"Eric",a:"all above",g:"ne",s:"eric"}
- ],
- eric:[
-   "Review the campaign map on PR <a href=\""+GH+"163\">#163</a> (terrain, lakes, walls): camera tilt, Oregon forest as mountains, drop reservoirs and the Salton Sea, terrain mix, deserts vs scrub; then approve",
-   "Lakes on <a href=\""+GH+"172\">#172</a>: keep Winnemucca (dry in the 1840s) or leave it dry; Carson Sink at 624 km² or as marsh",
-  "North star soldiers: what to keep and change, on <a href=\""+GH+"73\">#73</a>"
- ],
+ open:[],
+ eric:[],
  phases:[
-  {i:"I",t:"Battle sandbox",st:"In progress",basis:"Share of Phase 1 items done (the progress bar above). Left: your sign-off battle on the live site."},
-  {i:"II",t:"Data pipeline",st:"In progress, spiral 2 next",pct:35,basis:"Spirals 0, 1 and 1b done and approved Dec 21 (10-mile hex grid, map view, terrain, lakes, walls, Vancouver Island). Spirals 2 to 6 to go: regions and roads (added Dec 21), rivers, resources, coast and movement, battlefields, which are the larger half.",p:"Python scripts turn real elevation, rivers, soils, ores, harbors and ORBIS transport costs into hex files.",b:["Five states (CA, OR, WA, NV, ID) plus Vancouver Island south of 49 N","Playtest surveys reach GitHub (moved from Phase 1)","Regional capitals and the roads between them, dirt or paved, slower when wet","Likely battlefields last: Bakersfield, San Fernando Valley, Shasta and Redding","Coast data: harbors, Channel Islands, sheltered water, sea lanes","Eric's river overrides as an explicit list, never edits to source data","Confirm the facts the factions rest on: rapids, ore sites, passes","Pend Oreille: road from Lewiston plus a lake-only fleet"]},
-  {i:"III",t:"Campaign loop",st:"Later",pct:5,basis:"The campaign map view from Phase 2 is its base. No turns, economy or supply yet.",p:"Turns, grain and coin, upkeep, supply by transport cost, auto-resolve.",b:["Four asymmetric economies: grain, metal, timber, silver, plus cattle and wine","Maritime layer: navies for the three coastal factions, island and coast cities, sea battles resolved headless like RTW1","Opens war-first: The Fallen Empire","Needs a campaign-economy test, not only battle balance"]},
+  {i:"I",t:"Battle sandbox",st:"Done",basis:"Signed off by Eric on Dec 22, 2026."},
+  {i:"II",t:"Data pipeline",st:"In progress",pct:90,basis:"Spirals 0 to 6 are built and merged, with a hero army that marches on the map. Left: QA of the facts in map notes, and the playtest surveys.",p:"Python scripts turn real elevation, rivers, soils, ores, harbors and ORBIS transport costs into hex files.",b:["Five states (CA, OR, WA, NV, ID) plus Vancouver Island south of 49 N","Playtest surveys reach GitHub (moved from Phase 1)","Regional capitals and the roads between them, dirt or paved, slower when wet","Likely battlefields last: Bakersfield, San Fernando Valley, Shasta and Redding","Coast data: harbors, Channel Islands, sheltered water, sea lanes","Eric's river overrides as an explicit list, never edits to source data","Confirm the facts the factions rest on: rapids, ore sites, passes","Pend Oreille: road from Lewiston plus a lake-only fleet"]},
+  {i:"III",t:"Campaign loop",st:"Later",pct:5,basis:"The campaign map view from Phase 2 is its base. No turns, economy or supply yet.",p:"Turns, grain and coin, upkeep, supply by transport cost, auto-resolve.",b:["First step: title screen, new game, saves, and moving between map, city and battle (#236)","Google sign-in, separate saves for each player on any device, and an admin screen for who has access and what they have done","City view as a panel over the map","Last step: one design pass over every screen","Four asymmetric economies: grain, metal, timber, silver, plus cattle and wine","Maritime layer: navies for the three coastal factions, island and coast cities, sea battles resolved headless like RTW1","Opens war-first: The Fallen Empire","Needs a campaign-economy test, not only battle balance"]},
   {i:"IV",t:"Battles on campaign terrain",st:"Later",pct:0,basis:"Not started. Spiral 6 (battlefield terrain) feeds it.",p:"A battle loads terrain for the hex where the armies meet.",b:["Deployment phase: place your army in a zone before the battle (#124)","A set of average battle maps, a few per hex; custom maps only for key features","Map size and army size set together by playtest"]},
   {i:"V",t:"AI factions and balance",st:"Later",pct:0,basis:"Not started. Phase 1 balanced battles only (#160); campaign AI and economy balance come after Phase 3.",p:"Valley, Southland, Cascadia, Basin and Plateau, with campaign AI.",b:["Story: succession inside the Valley, neighbors back rival heirs","Lore Keeper starts after Eric's pick and draft"]}
  ],
  parked:[["Rebrand: Sierra, Fire and Gold, Hesperia","23"],["Story: The Fallen Empire picked; heirs and history still drafts","104"],["Map design","8"],["Later faction: Ward Shields, Cornel Lances (rules R10, R11)",""]],
- beyond:["Typing the sim, pulling back without wheeling, the art style toggle, the desktop layout (moved from Phase 1)","Real-time 3D naval battles","Sound","Multiplayer battles over the order log","WebGPU on laptop Chrome"]
+ beyond:["City views with art, then a 3D city","Typing the sim, pulling back without wheeling, the art style toggle (moved from Phase 1)","Real-time 3D naval battles","Sound","Multiplayer battles over the order log","WebGPU on laptop Chrome"]
 };
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const link=n=>n?`<a href="${GH}${esc(n)}">#${esc(n)}</a>`:"";
@@ -262,8 +264,11 @@ document.getElementById("figs").innerHTML=[
 const lab={ready:["Ready","t-ready"],blocked:["Blocked","t-blocked"],eric:["Eric","t-eric"],review:["Eric to play","t-eric"],work:["In progress","t-ready"]};
 document.getElementById("open").innerHTML=S.open.map(o=>`<tr><td data-l="Item">${esc(o.t)} ${link(o.n)}</td><td data-l="Owner">${esc(o.o)}</td><td data-l="After" class="n">${refs(o.a)||"none"}</td><td data-l="Gate"><span class="gate ${o.g==="ne"?"ne":""}">${o.g==="ne"?"Eric playtest":o.g==="ci"?"CI only":"n/a"}</span></td><td data-l="Status"><span class="tag ${lab[o.s][1]}">${lab[o.s][0]}</span></td></tr>`).join("");
 const weeks=Math.ceil(ne/4);
-document.getElementById("pace").textContent=`Pace: at most 2 playtest PRs open at once and two Lead cycles a week (Tuesday, Friday) means about 4 playtest merges a week. ${ne} items means at least ${weeks} weeks if every PR passes first time. Each rejection adds half a week.`;
-document.getElementById("eric").innerHTML=S.eric.map(e=>`<li>${e}</li>`).join("");
+document.getElementById("pace").textContent=!ne?"Nothing is left in Phase 1.":`Pace: at most 2 playtest PRs open at once and two Lead cycles a week (Tuesday, Friday) means about 4 playtest merges a week. ${ne} items means at least ${weeks} weeks if every PR passes first time. Each rejection adds half a week.`;
+document.getElementById("eric").innerHTML=S.eric.map(e=>`<li>${e}</li>`).join("")||"<li>Nothing in Phase 1.</li>";
+document.querySelector("#phase1 .stack").hidden=!S.open.length;
+document.querySelector("#phase1 .p1").classList.toggle("closed",!S.open.length&&!S.eric.length);
+document.querySelector("#playtests .ptq").hidden=!S.queued.length;
 const PV=n=>`https://pr-${n}-rome.ejverslu.workers.dev`,PR=n=>`https://github.com/versluys/rome/pull/${n}`;
 document.getElementById("ptnote").textContent=`${S.playtests.length||"None"} ready to play now. Each preview runs in a desktop browser or on an iPhone in landscape.`;
 document.getElementById("pt").innerHTML=S.playtests.map(p=>`<article class="pc ready"><span class="pill r">${p.url?"Merged, look":"Ready to play"}</span><h3>${esc(p.t)}</h3>
@@ -274,54 +279,16 @@ document.getElementById("pt").innerHTML=S.playtests.map(p=>`<article class="pc r
 <div class="acts"><a class="btn play" href="${p.url||PV(p.pr)}">${p.url?"Open page":"Play preview"}</a><a class="btn pr" href="${PR(p.pr)}">PR #${esc(p.pr)}</a><a class="btn pr" href="${GH}${esc(p.issue)}">Issue #${esc(p.issue)}</a></div></article>`).join("");
 document.getElementById("ptq").innerHTML=S.queued.map(q=>`<li>${esc(q[0])} ${link(q[1])} <span class="note">(${esc(q[2])})</span></li>`).join("");
 document.getElementById("done").innerHTML=S.done.map(d=>`<li>${esc(d[0])} ${refs(d[1])}</li>`).join("");
-document.getElementById("phases").innerHTML=S.phases.slice(1).map(p=>`<div class="ph"><div class="num">${esc(p.i)}</div><h3>${esc(p.t)}</h3><p class="pct"><b>${esc(String(p.pct))}% done.</b> ${esc(p.basis||"")}</p><p>${esc(p.p)}</p>${p.b.length?`<ul>${p.b.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}</div>`).join("");
+document.getElementById("phases").innerHTML=S.phases.slice(1).map(p=>`<div class="ph"><div class="num">${esc(p.i)}</div><h3>${esc(p.t)}</h3><p class="pct"><b>${esc(String(p.pct))}% done.</b> ${esc(p.basis||"")}</p><p>${esc(p.p)}</p>${p.b.length?`<ul>${p.b.map(x=>`<li>${refs(x)}</li>`).join("")}</ul>`:""}</div>`).join("");
 document.getElementById("parked").innerHTML=S.parked.map(p=>`<li>${esc(p[0])} ${link(p[1])}</li>`).join("");
 document.getElementById("beyond").innerHTML=S.beyond.map(b=>`<li>${esc(b)}</li>`).join("");
 
-const s=document.getElementById("roadsvg");
-const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-function stone(x,y,h,num,state){
- const w=34,cap=8;
- const body=state==="todo"?"var(--card)":"var(--bg)";
- const edge=state==="now"?"var(--terra)":state==="done"?"var(--gold)":"var(--line)";
- return `<g><ellipse cx="${x}" cy="${y+2}" rx="${w*.8}" ry="6" fill="var(--ink)" opacity=".12"/>
- <rect x="${x-w/2}" y="${y-h}" width="${w}" height="${h}" rx="4" fill="${body}" stroke="${edge}" stroke-width="2.5"/>
- <rect x="${x-w/2}" y="${y-h}" width="${w*.32}" height="${h}" rx="4" fill="var(--ink)" opacity=".06"/>
- <ellipse cx="${x}" cy="${y-h}" rx="${w/2}" ry="${cap}" fill="${body}" stroke="${edge}" stroke-width="2.5"/>
- <text x="${x}" y="${y-h/2+6}" text-anchor="middle" font-family="Cinzel,Georgia,serif" font-weight="700" font-size="17" fill="var(--ink)">${num}</text></g>`;
-}
-const draw=()=>{
- const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
- const vert=W<520,n=S.phases.length,frac=S.done.length/total;
- let out="";
- if(!vert){
-  const L=40,R=W-40,y=H*0.58,step=(R-L)/(n-1);
-  out+=`<rect x="${L-30}" y="${y-14}" width="${R-L+60}" height="28" rx="14" fill="var(--line)"/>`;
-  out+=`<rect x="${L-30}" y="${y-14}" width="${30+step*frac}" height="28" rx="14" fill="var(--bay)"/>`;
-  out+=`<line x1="${L}" y1="${y}" x2="${R}" y2="${y}" stroke="var(--bg)" stroke-width="2" stroke-dasharray="10 12" opacity=".7"/>`;
-  S.phases.forEach((p,i)=>{
-   const x=L+step*i,st=i===0?"now":"todo";
-   out+=stone(x,y-16,62,p.i,st);
-   const anchor=i===0?"start":i===n-1?"end":"middle",tx=i===0?x-17:i===n-1?x+17:x;
-   out+=`<text x="${tx}" y="${y+40}" text-anchor="${anchor}" font-weight="700" font-size="15" fill="var(--ink)">${esc(p.t)}</text>`;
-   out+=`<text x="${tx}" y="${y+60}" text-anchor="${anchor}" font-size="14" fill="${i===0?"var(--terra)":"var(--mute)"}">${esc(p.st+", "+(i===0?pct:p.pct)+"%")}</text>`;
-  });
-  const mx=L+step*frac;
-  out+=`<path d="M${mx} ${y-14} l-7 -14 h14 z" fill="var(--terra)"/><text x="${mx+12}" y="${y-30}" font-size="14" fill="var(--terra)" font-weight="600">We are here</text>`;
- } else {
-  const T=60,B=H-40,x=60,step=(B-T)/(n-1);
-  out+=`<rect x="${x-14}" y="${T-30}" width="28" height="${B-T+50}" rx="14" fill="var(--line)"/>`;
-  out+=`<rect x="${x-14}" y="${T-30}" width="28" height="${30+step*frac}" rx="14" fill="var(--bay)"/>`;
-  S.phases.forEach((p,i)=>{
-   const y=T+step*i;
-   out+=stone(x,y+24,48,p.i,i===0?"now":"todo");
-   out+=`<text x="${x+40}" y="${y}" font-weight="700" font-size="16" fill="var(--ink)">${esc(p.t)}</text>`;
-   out+=`<text x="${x+40}" y="${y+20}" font-size="14" fill="${i===0?"var(--terra)":"var(--mute)"}">${esc(p.st+", "+(i===0?pct:p.pct)+"%")}</text>`;
-  });
- }
- s.innerHTML=out;
-};
-const ro=new ResizeObserver(draw);ro.observe(s);
+// One dial per phase. Phase 1 counts its own items; the others carry their percent in S.phases.
+const now=S.phases.findIndex(p=>p.st!=="Done");
+document.getElementById("dials").innerHTML=S.phases.map((p,i)=>{
+ const v=i===0?pct:p.pct,k=p.st==="Done"?"done":i===now?"now":"todo";
+ return `<li class="dial ${k}"><svg viewBox="0 0 120 120" role="img" aria-label="Phase ${i+1}, ${esc(p.t)}: ${v}% done"><g fill="none" stroke-width="11" transform="rotate(-90 60 60)"><circle class="bg" cx="60" cy="60" r="52"/>${v>0?`<circle class="arc" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="${v} 100"/>`:""}</g><text class="n" x="60" y="43" text-anchor="middle">${esc(p.i)}</text><text class="v" x="60" y="73" text-anchor="middle">${v}%</text></svg><h3>${esc(p.t)}</h3><p>${esc(p.st)}</p></li>`;
+}).join("");
 }
 </script>
 </body>

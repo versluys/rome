@@ -6,15 +6,15 @@ Build order: (1) battle sandbox, (2) data pipeline, (3) campaign loop, (4) battl
 
 | Phase | Done | Basis |
 |---|---|---|
-| 1. Battle sandbox | about 98% | 60 of 61 Phase 1 items done. Left: Eric's sign-off battle on production. |
-| 2. Data pipeline | about 95% | All spirals approved by Eric: 0 to 3 on Dec 21, and 4 to 6 (resources, movement and coast, battlefields) on Dec 22, with a hero army that marches on the map (#226). Left: QA of the facts in map notes, pass and peak heights and harbors, and the playtest surveys. |
+| 1. Battle sandbox | 100% | Done. Eric signed it off on Dec 22, 2026. 62 of 62 items. |
+| 2. Data pipeline | about 95% | All spirals approved by Eric: 0 to 3 on Dec 21, and 4 to 6 (resources, movement and coast, battlefields) on Dec 22, with a hero army that marches on the map (#226). Left: QA of the facts in map notes, peak heights and harbors, and the playtest surveys. |
 | 3. Campaign loop | about 5% | The campaign map view from Phase 2 is its base. No turns, economy or supply yet. |
 | 4. Battles on campaign terrain | 0% | Not started. The nine battlefields from spiral 6 feed it, and Eric agreed the terrain rules for battles (#229). |
 | 5. AI factions and balance | 0% | Not started. Phase 1 balanced battles only (#160). |
 
 The status page (`docs/status/roadmap.html`) shows the same figures. The Lead updates both at the end of each cycle.
 
-## Phase 1: Battle sandbox (current, about 98%)
+## Phase 1: Battle sandbox (done, signed off by Eric on Dec 22, 2026)
 
 Done means: two armies built from Eric's approved roster (six units per faction, including line cavalry and a general with his guard; `docs/units/roster.md`) fight on 3D terrain in a desktop browser and on an iPhone, with morale, routs, losses and a victory screen, balanced near 50/50 within the margin of error, and Eric says the battle feels close to RTW 1. (Updated by Eric, Dec 4.)
 
@@ -44,7 +44,7 @@ Done means: two armies built from Eric's approved roster (six units per faction,
 - [x] Line cavalry: Sim rules (#65), drawing (#39), charge surge and flank charges (#89)
 - [x] Generals: a weaker officer takes the banner when the general falls (#92); battle log (#100); the guard's name after his death (#103)
 - [x] Split and type `battle-view.ts` (#69); style imports by module path, download about five times smaller (#102)
-- [x] Desktop controls on Eric's mouse scheme, and the post-battle replay (#88). The desktop layout (#63) waits until Phase 1 closes
+- [x] Desktop controls on Eric's mouse scheme, and the post-battle replay (#88). The desktop layout (#63) was held until Phase 1 closed and is now free to start
 - [x] Phone order bar reaches every button (#101)
 - [x] Faction colors option A drawn across the battle: soldiers, banners, minimap, HUD (Art #121, Render #126, merged as #129, Eric approved)
 - [x] Figures for the new units (#32), larger banners (#72) (PR #191, Eric approved)
@@ -57,13 +57,21 @@ Done means: two armies built from Eric's approved roster (six units per faction,
 - [x] Skirmishers: one volley, back until just out of range, then return; archers unchanged (Sim, #106, PR #193, Eric approved)
 - [x] Modelled soldiers in the North Star style replace the box figures in both armies (#201, added by Eric Dec 21; PR #203, Eric approved).
 - [x] Soldiers and horses move their joints; mud and blood; Art's heroes and real javelins in the battle (#207, brought back into Phase 1 by Eric Dec 21; PRs #212 and #214, Eric approved)
-- [ ] Eric's sign-off: one full battle on production (rome.versluys.us) on desktop and on iPhone, and he says it feels close to Rome: Total War 1
+- [x] First-person view: stand at eye level inside a formation, look around, give it orders, and a clear way back to the drone view (#227, added by Eric Dec 22 as the last Phase 1 feature; PR #228, Eric approved)
+- [x] Eric's sign-off (Dec 22, 2026, in the Lead session: "Phase 1 is signed off.")
 
-**Phase 1 scope is closed (Eric, Dec 11):** the open items above are the last ones. Everything else moves to Later. Playtest surveys reaching GitHub moved to Phase 2 (Eric, Dec 12).
+**Phase 1 is closed.** Eric closed its scope on Dec 11, added the modelled and moving soldiers on Dec 21 and the first-person view on Dec 22, and signed it off the same day. Playtest surveys reaching GitHub moved to Phase 2 (Eric, Dec 12).
+
+Known and accepted at sign-off, not blocking:
+
+- Two unit matchups miss their design: Clan Riders lose to River Marines (meant to win) and Heavy Infantry beats Warband (meant to be even). A `stats` PR can fix either.
+- Archers in skirmish mode barely move when they fall back (#199).
+- The battle still uses the old faction names. Eric chose Aquilar, Talassa, Almadena and Morivik on Dec 21.
+- No agent has measured frame rate or load time on a real laptop or iPhone.
 
 ## Campaign map (issues #8 and #22)
 
-Work starts with Phase 2 (data) and Phase 3 (campaign), after Phase 1 closes.
+Work started with Phase 2 (data). Phase 3 (campaign) builds on it.
 
 ### v1 scope (Eric, Dec 4, issue #22)
 
@@ -175,6 +183,21 @@ Python scripts turn USGS (United States Geological Survey) elevation, rivers, so
 
 Turns, grain and coin, legion upkeep, supply by transport cost, auto-resolve as a stopgap.
 
+### 3.0 The game around the battle (first step; Eric, Dec 22, #236)
+
+The battle, the map and the battlefield viewer are separate pages today, and nothing is saved. This step joins them into one game before any campaign rules are built, because a save is the whole campaign written down and is hard to add afterwards. It also lets Eric's playtests pick up where he left off.
+
+- **Screens:** title screen, new game (pick a faction), load, settings, campaign map, city panel, battle, and the way between them. Plain and working first.
+- **Saves:** automatic every turn and just before each battle, plus saves the player names. No saving during a battle.
+- **Sign in with Google (Eric, Dec 22):** the live game opens only for people Eric has let in. The Worker (the small server program that runs on Cloudflare) handles the sign-in and checks the player list on every request for saves or admin data.
+- **Each player has his own saves (Eric, Dec 22):** stored on Cloudflare under his account, so a campaign started on the laptop continues on the iPhone. No player can read another's.
+- **Admin screen (Eric, Dec 22):** Eric adds and removes players, and sees a summary of what each has done: last played, faction, turn, regions held, battles won and lost. It shows no save contents and changes nobody's campaign.
+- **Playtest surveys use the same sign-in.** It replaces the Cloudflare Access login planned in #51, so Eric sets up one sign-in, not two.
+- **City view (Eric, Dec 22):** a panel over the map in the first version: build queue, recruiting, taxes, garrison. A full screen with city art and a 3D city are possible growth later.
+- **How the look gets done:** each screen gets its real design when its part of the campaign is built. Art and Render bring options and Eric picks. Phase 3 ends with one pass over all screens together, including the desktop battle layout (#63).
+
+### Campaign rules
+
 - **Generals:** on the campaign map an army stays leaderless after its general dies, as in Rome: Total War 1 (Eric, Dec 5). In battle, a weaker officer takes the banner (#43).
 - **QA flag:** the four factions have asymmetric economies (grain against metal against timber against silver). Battle balance batches do not measure campaign balance, so this phase needs a campaign-economy test as well.
 - **Goods (Eric, Dec 10):** cattle (leather) and wine join grain, metal, timber and silver. Costs stay coin to recruit, grain upkeep per turn, and manpower from a regional pool.
@@ -210,6 +233,8 @@ Sound (moved out of Phase 1 by Eric, Dec 4). Animated soldiers were moved out th
 
 Multiplayer battles (lockstep over the order log; the determinism gate must stay green the whole way), WebGPU on laptop Chrome.
 
+City views beyond the panel: a full screen with city art that changes as the city grows, then a 3D city to look around (Eric, Dec 22; growth options, not promised). The 3D city needs models for four cultures.
+
 Real-time 3D naval battles, the thing Rome: Total War 1 lacked (Eric, Dec 10). Until then, sea battles are headless (Phase 3).
 
-Moved out of Phase 1 (Eric, Dec 11): typing `src/sim/battle.ts` (#14), pulling back without wheeling the formation (#107), the art style toggle (#20) and the desktop layout (#63).
+Moved out of Phase 1 (Eric, Dec 11): typing `src/sim/battle.ts` (#14), pulling back without wheeling the formation (#107), the art style toggle (#20) and the desktop layout (#63, now part of the last step of Phase 3).
