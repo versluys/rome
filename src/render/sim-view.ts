@@ -19,6 +19,9 @@ export interface SoldierView extends Soldier {
    * down to 0 (#87, PR #89). Above 0 he is down; a fresh knock-down sets it to 1.2 to 2.5 s.
    */
   readonly down: number;
+  /** Seconds until his next blow lands, counting down while an enemy is in reach. */ readonly cd: number;
+  /** Seconds until he shoots or throws, counting down while he has a target and ammunition. */ readonly mcd: number;
+  /** The enemy he is fighting. */ readonly target: SoldierView | null;
   /** Metres a rider still drives into the enemy formation after his charge strike (#87). Above 0 he is surging. */
   readonly surge: number;
 }

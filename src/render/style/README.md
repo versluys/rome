@@ -77,4 +77,15 @@ npm run dev                                 # then open /src/render/style/troops
 
 The bake puts color, gloss and ambient shading into the vertices and makes three levels of detail with meshoptimizer (a mesh simplifier): about 12,000, 2,400 and 560 triangles on foot, 17,000, 3,800 and 960 mounted. `load.ts` loads the file in the game and holds the material. `src/render/soldiers/crowd.ts` picks the level for each man. If the file does not load, the battle uses the box figures.
 
+### How they move (#207)
+
+`rig.ts` is the skeleton: 17 bones for a man, 17 more for a horse, and which bones pull each point of the model. `motion.ts` holds every motion as joint targets: strides at 13 speeds, horse gaits (walk, trot, canter, gallop) at 12, strikes, a block, the javelin throw, the bow draw, four deaths on foot, two in the saddle, and getting up. They are worked out when the game loads and handed to the graphics chip as one texture per figure; `load.ts` has the shader that bends the figure. Add or change a motion there and look at it as a strip:
+
+```
+/src/render/style/troops/index.html?ids=heavy&do=strikeA&n=8&yaw=1.57&a=-1.57&r=6
+/src/render/style/troops/index.html?ids=rr_horse&do=walk:8.5&n=6&gap=3&yaw=1.57&a=-1.57&r=10
+```
+
+New geometry needs a body part (`m.at('armR')`) before it is built, and a new bake. `src/render/soldiers/mover.ts` decides which motion each man plays, from the sim's speeds and timers. `mire.ts`, `pools.ts` and `bits.ts` draw mud, blood on the ground, and what flies.
+
 The Legionary (`heavy`) and Torcbearer (`hc_torc`) stand in for Art's hero soldiers in a fighting stance. When the hero designs change, bring their shields and colors over in `paint.ts` and bake again.

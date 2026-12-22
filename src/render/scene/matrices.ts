@@ -7,6 +7,14 @@ export function setY(b: Float32Array, o: number, x: number, y: number, z: number
   b[o + 8] = s; b[o + 9] = 0; b[o + 10] = c; b[o + 11] = 0; b[o + 12] = x; b[o + 13] = y; b[o + 14] = z; b[o + 15] = 1;
 }
 
+/** Stand at (x, y, z) facing yaw a, tilted by k (0 upright to 1) onto a slope that rises gx per metre east and gz per metre north. */
+export function setG(b: Float32Array, o: number, x: number, y: number, z: number, a: number, gx: number, gz: number, k: number): void {
+  const ux0 = -gx * k, uz0 = -gz * k, ul = Math.hypot(ux0, 1, uz0), ux = ux0 / ul, uy = 1 / ul, uz = uz0 / ul, s = Math.sin(a), c = Math.cos(a), d = s * ux + c * uz;
+  let fx = s - ux * d, fy = -uy * d, fz = c - uz * d; const fl = Math.hypot(fx, fy, fz) || 1; fx /= fl; fy /= fl; fz /= fl;
+  b[o] = uy * fz - uz * fy; b[o + 1] = uz * fx - ux * fz; b[o + 2] = ux * fy - uy * fx; b[o + 3] = 0; b[o + 4] = ux; b[o + 5] = uy; b[o + 6] = uz; b[o + 7] = 0;
+  b[o + 8] = fx; b[o + 9] = fy; b[o + 10] = fz; b[o + 11] = 0; b[o + 12] = x; b[o + 13] = y; b[o + 14] = z; b[o + 15] = 1;
+}
+
 /** Scale by (sx, sy, sz) and translate to (x, y, z), no turn (a dust puff). */
 export function setS(b: Float32Array, o: number, x: number, y: number, z: number, sx: number, sy: number, sz: number): void {
   b[o] = sx; b[o + 1] = 0; b[o + 2] = 0; b[o + 3] = 0; b[o + 4] = 0; b[o + 5] = sy; b[o + 6] = 0; b[o + 7] = 0;
