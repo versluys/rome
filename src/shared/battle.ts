@@ -79,7 +79,11 @@ export interface UnitType {
 }
 
 /** One unit placed in an army list: type key, display name, starting position (x east, z north, metres). */
-export interface ArmySlot { readonly t: string; readonly n: string; readonly x: number; readonly z: number; }
+export interface ArmySlot {
+  readonly t: string; readonly n: string; readonly x: number; readonly z: number;
+  /** Men this unit brings, 1 to its type's `men`. Missing means full strength. A campaign unit keeps its losses (#254). */
+  readonly men?: number;
+}
 
 /** A side's army for one battle. */
 export interface ArmySpec { readonly name: string; readonly captain: string; readonly units: readonly ArmySlot[]; }
