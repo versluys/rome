@@ -68,6 +68,17 @@ def download(url: str, dest: Path, retries: int = 4) -> None:
     raise FetchError(f"{url}: {last}")
 
 
+def fetch_any(urls: list[str], dest: Path) -> None:
+    """The first of a file's addresses that works (a `files` entry may list `mirrors`)."""
+    errors = []
+    for u in urls:
+        try:
+            return download(u, dest)
+        except FetchError as e:
+            errors.append(str(e))
+    raise FetchError("; ".join(errors))
+
+
 def copernicus_tile_names(spec: dict, tile_list: list[str]) -> list[str]:
     """Tiles from the bucket's tile list whose south-west corner is inside the spec's ranges.
     Ocean has no tiles, so the tile list leaves those out."""
@@ -164,13 +175,14 @@ def fetch_layer(layer: str, spec: dict, cache: Path, lock: dict | None, workers:
     else:
         files = _files_for(layer, spec, cache)
     known = {f["path"]: f for f in (lock or {}).get("files", [])}
+    mirrors = {f["file"]: f.get("mirrors", []) for f in spec.get("files", [])}
 
     def one(item):
         url, rel = item
         dest = cache / layer / rel
         k = known.get(rel)
         if not (dest.exists() and (k is None or dest.stat().st_size == k["bytes"])):
-            download(url, dest)
+            fetch_any([url, *mirrors.get(rel, [])], dest)
         digest = sha256(dest)
         if k is not None and digest != k["sha256"]:
             raise FetchError(f"{layer}/{rel}: checksum differs from pipeline/locks/{layer}.json")
