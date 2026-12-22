@@ -1,7 +1,8 @@
 // File format of assets/troops/troops.bin: baked soldier meshes (North Star troops, #201).
 // uint32 header length, a JSON header, then each mesh's arrays on 4-byte boundaries: positions as
-// int16 (1/8192 m), normals as int8, colors as uint8 RGBA (alpha is gloss), indices as uint16.
-export interface LodMesh { readonly pos: Float32Array; readonly nrm: Float32Array; readonly col: Float32Array; readonly idx: Uint16Array }
+// int16 (1/8192 m), normals as int8, colors as uint8 RGBA (alpha is gloss), three bones and their
+// weights as uint8 (#207, see rig.ts), indices as uint16.
+export interface LodMesh { readonly pos: Float32Array; readonly nrm: Float32Array; readonly col: Float32Array; /** Four per vertex: three bone numbers and a spare. */ readonly bone: Uint8Array; /** Their weights, 0 to 255. */ readonly wgt: Uint8Array; readonly idx: Uint16Array }
 /** Triangle targets for the near, middle and far level, on foot and mounted. */
 export const FOOT_TRIS = [12000, 2400, 560] as const;
 export const RIDER_TRIS = [17000, 3800, 960] as const;
@@ -9,7 +10,7 @@ export const RIDER_TRIS = [17000, 3800, 960] as const;
 const Q = 8192;
 interface Entry { readonly v: number; readonly i: number; readonly at: number }
 const pad = (n: number) => (n + 3) & ~3;
-const size = (v: number, i: number) => pad(v * 6) + pad(v * 3) + v * 4 + pad(i * 2);
+const size = (v: number, i: number) => pad(v * 6) + pad(v * 3) + v * 12 + pad(i * 2);
 
 export function encode(all: Readonly<Record<string, readonly LodMesh[]>>): Uint8Array {
   const head: Record<string, Entry[]> = {}; let at = 0;
@@ -22,6 +23,7 @@ export function encode(all: Readonly<Record<string, readonly LodMesh[]>>): Uint8
     m.pos.forEach((x, i) => dv.setInt16(o + i * 2, Math.max(-32767, Math.min(32767, Math.round(x * Q))), true)); o += pad(e.v * 6);
     m.nrm.forEach((x, i) => dv.setInt8(o + i, Math.max(-127, Math.min(127, Math.round(x * 127))))); o += pad(e.v * 3);
     m.col.forEach((x, i) => { out[o + i] = Math.max(0, Math.min(255, Math.round(x * 255))); }); o += e.v * 4;
+    out.set(m.bone, o); o += e.v * 4; out.set(m.wgt, o); o += e.v * 4;
     m.idx.forEach((x, i) => dv.setUint16(o + i * 2, x, true));
   });
   return out;
@@ -34,7 +36,9 @@ export function decode(buf: ArrayBuffer): Record<string, LodMesh[]> {
     const pos = Float32Array.from(new Int16Array(buf, o, e.v * 3), x => x / Q); o += pad(e.v * 6);
     const nrm = Float32Array.from(new Int8Array(buf, o, e.v * 3), x => x / 127); o += pad(e.v * 3);
     const col = Float32Array.from(new Uint8Array(buf, o, e.v * 4), x => x / 255); o += e.v * 4;
-    return { pos, nrm, col, idx: new Uint16Array(buf.slice(o, o + e.i * 2)) };
+    const bone = new Uint8Array(buf.slice(o, o + e.v * 4)); o += e.v * 4;
+    const wgt = new Uint8Array(buf.slice(o, o + e.v * 4)); o += e.v * 4;
+    return { pos, nrm, col, bone, wgt, idx: new Uint16Array(buf.slice(o, o + e.i * 2)) };
   });
   return out;
 }

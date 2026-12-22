@@ -6,8 +6,9 @@ import type { Scene } from '@babylonjs/core/scene';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import '@babylonjs/core/Meshes/thinInstanceMesh';
 import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
-import { LODS, troopMaterial, troopMesh, troopsReady } from '../style/troops/load';
+import { LODS, motionOf, troopMaterial, troopMesh, troopsReady } from '../style/troops/load';
 import type { FigureId } from '../style/troops/roster';
+import type { MotionTable } from '../style/troops/motion';
 
 /** Metres from the camera to the end of the near and the middle level, and the most men drawn near. */
 export interface LodBudget { readonly near: number; readonly mid: number; readonly nearMen: number }
@@ -26,13 +27,12 @@ export function nextNear(near: number, men: number, b: LodBudget): number {
 /** Which level a man at squared distance d2 gets. */
 export const levelFor = (d2: number, near: number, mid: number): 0 | 1 | 2 => (d2 < near * near ? 0 : d2 < mid * mid ? 1 : 2);
 
-/** Shared by every crowd in the battle: camera view, distances and the two materials. */
+/** Shared by every crowd in the battle: camera view and distances. */
 export class CrowdView {
-  readonly live: StandardMaterial; readonly dead: StandardMaterial;
   near: number; men = 0;
   private readonly pl = new Float32Array(24); private planes = 0;
   cx = 0; cy = 0; cz = 0;
-  constructor(readonly scene: Scene, readonly budget: LodBudget) { this.live = troopMaterial(scene); this.dead = troopMaterial(scene, true); this.near = budget.near; }
+  constructor(readonly scene: Scene, readonly budget: LodBudget) { this.near = budget.near; }
   /** Once per frame, before any crowd is drawn. */
   begin(): void {
     this.near = nextNear(this.near, this.men, this.budget); this.men = 0;
@@ -59,20 +59,26 @@ export class BoxCrowd implements Crowd {
 
 const rand = (i: number, k: number): number => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
 
-/** A baked figure at three levels of detail. Corpses skip the near level. */
+/**
+ * A baked figure at three levels of detail. Corpses skip the near level. The caller also writes each
+ * man's pose into `anim` and his mud and blood into `dirt` (four numbers each, see load.ts).
+ */
 export class TroopCrowd implements Crowd {
-  readonly buf: Float32Array;
-  private readonly lod: { mesh: Mesh; m: Float32Array; c: Float32Array; n: number }[] = [];
-  private readonly size: Float32Array; private readonly tint: Float32Array;
+  readonly buf: Float32Array; readonly anim: Float32Array; readonly dirt: Float32Array;
+  readonly motion: MotionTable; private readonly mat: StandardMaterial;
+  private readonly lod: { mesh: Mesh; m: Float32Array; c: Float32Array; a: Float32Array; d: Float32Array; n: number }[] = [];
+  /** How tall each man is drawn, 1 is as modelled. */ readonly size: Float32Array; private readonly tint: Float32Array;
   constructor(private readonly view: CrowdView, id: FigureId, n: number, private readonly corpse = false) {
+    this.motion = motionOf(id); this.mat = troopMaterial(view.scene, id, corpse); this.anim = new Float32Array(n * 4); this.dirt = new Float32Array(n * 4);
     this.buf = new Float32Array(n * 16); this.size = new Float32Array(n); this.tint = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) { this.size[i] = 0.965 + 0.075 * rand(i, 1); const b = 0.88 + 0.2 * rand(i, 2), w = (rand(i, 3) - 0.5) * 0.06; this.tint[i * 3] = b + w; this.tint[i * 3 + 1] = b; this.tint[i * 3 + 2] = b - w; }
     for (let k = 0; k < LODS; k++) {
-      const mesh = troopMesh(view.scene, id, k); mesh.material = corpse ? view.dead : view.live;
-      const m = new Float32Array(n * 16), c = new Float32Array(n * 4).fill(1);
+      const mesh = troopMesh(view.scene, id, k); mesh.material = this.mat;
+      const m = new Float32Array(n * 16), c = new Float32Array(n * 4).fill(1), a = new Float32Array(n * 4), d = new Float32Array(n * 4);
       mesh.thinInstanceSetBuffer('matrix', m, 16, false); mesh.thinInstanceSetBuffer('color', c, 4, false);
+      mesh.thinInstanceSetBuffer('anim', a, 4, false); mesh.thinInstanceSetBuffer('dirt', d, 4, false);
       mesh.thinInstanceCount = 0; mesh.isVisible = false;
-      this.lod.push({ mesh, m, c, n: 0 });
+      this.lod.push({ mesh, m, c, a, d, n: 0 });
     }
   }
   frame(): void {
@@ -88,10 +94,11 @@ export class TroopCrowd implements Crowd {
       for (let j = 0; j < 11; j++) m[q + j] = b[o + j]! * s;
       m[q + 11] = 0; m[q + 12] = x; m[q + 13] = y; m[q + 14] = z; m[q + 15] = 1;
       const w = l.n * 4; l.c[w] = this.tint[i * 3]!; l.c[w + 1] = this.tint[i * 3 + 1]!; l.c[w + 2] = this.tint[i * 3 + 2]!;
+      for (let j = 0; j < 4; j++) { l.a[w + j] = this.anim[i * 4 + j]!; l.d[w + j] = this.dirt[i * 4 + j]!; }
       l.n++;
     }
-    for (const l of this.lod) { l.mesh.thinInstanceCount = l.n; l.mesh.isVisible = l.n > 0; if (l.n) { l.mesh.thinInstanceBufferUpdated('matrix'); l.mesh.thinInstanceBufferUpdated('color'); } }
+    for (const l of this.lod) { l.mesh.thinInstanceCount = l.n; l.mesh.isVisible = l.n > 0; if (l.n) { l.mesh.thinInstanceBufferUpdated('matrix'); l.mesh.thinInstanceBufferUpdated('color'); l.mesh.thinInstanceBufferUpdated('anim'); l.mesh.thinInstanceBufferUpdated('dirt'); } }
   }
-  dispose(): void { for (const l of this.lod) l.mesh.dispose(); }
+  dispose(): void { for (const l of this.lod) l.mesh.dispose(); this.mat.dispose(); }
 }
 export { troopsReady };
