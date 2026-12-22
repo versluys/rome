@@ -243,6 +243,13 @@ export interface CapitalRecord {
   faction: FactionCode;
   /** The real place, for finding it on a modern map. */
   near: string;
+  /** True for a faction's own capital: one per faction. */
+  seat?: true;
+  /**
+   * A new name the capital takes once it has everything in `when` (Eric, Dec 21). For the campaign
+   * (Phase 3) to apply. It is a surprise: nothing on the map may show it before then.
+   */
+  renames?: { to: string; when: ('garrison' | 'wall')[] };
   /** Latitude, longitude. */
   at: [number, number];
   /** Whole projected metres, x east and y north. */
@@ -270,6 +277,17 @@ export interface RegionsFile {
 
 export type RoadSurface = 'dirt' | 'paved';
 
+/** Where a road crosses narrow water. An army may cross for a slight movement penalty (Eric, Dec 21), set in spiral 5. */
+export interface FerryRecord {
+  name?: string;
+  /** The hex the penalty applies in, one of the road's. */
+  hex: string;
+  /** Latitude, longitude of mid-water. */
+  at: [number, number];
+  /** Shore to shore. */
+  km: number;
+}
+
 /** A road between two capitals. */
 export interface RoadRecord {
   id: string;
@@ -283,13 +301,14 @@ export interface RoadRecord {
   hexes: string[];
   /** Named passes it uses. */
   passes?: string[];
+  ferries?: FerryRecord[];
 }
 
 export interface RoadsFile {
   meta: { format: 'rome-roads/1'; hexMiles: number; grid: string; projection: string; [extra: string]: unknown };
   roads: RoadRecord[];
   /** What the map draws: lines in whole projected metres, with a stretch several roads share listed once. */
-  tracks: { points: [number, number][] }[];
+  tracks: { points: [number, number][]; /** Over water, shore to shore. */ ferry?: true }[];
 }
 
 /** One summit of `data/hex/peaks.json`. */
