@@ -275,3 +275,53 @@ export function rng(seed: number): () => number {
   let s = seed >>> 0;
   return () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296);
 }
+
+/**
+ * Mesh of the zero set of a distance field f inside a box, by surface nets: one vertex per grid cell the
+ * surface crosses, pulled onto the surface, normals from the field's gradient. For flesh, where separate
+ * tubes would show their joins.
+ */
+export function isoMesh(g: Geo, f: (p: V3) => number, lo: V3, hi: V3, step: number, o: { col?: (p: V3, n: V3) => V3; uv?: (p: V3) => [number, number] } = {}): Geo {
+  const N = [0, 1, 2].map(i => Math.ceil((hi[i]! - lo[i]!) / step) + 1) as V3, [nx, ny, nz] = N, val = new Float32Array(nx * ny * nz).fill(1);
+  const at = (i: number, j: number, k: number) => i + nx * (j + ny * k), P = (i: number, j: number, k: number): V3 => [lo[0] + i * step, lo[1] + j * step, lo[2] + k * step], B = 6;
+  // blocks far from the surface are skipped after one sample
+  for (let k0 = 0; k0 < nz; k0 += B) for (let j0 = 0; j0 < ny; j0 += B) for (let i0 = 0; i0 < nx; i0 += B) {
+    const c = f(P(i0 + B / 2, j0 + B / 2, k0 + B / 2)), far = Math.abs(c) > step * B * 1.05 + 0.02;
+    for (let k = k0; k < Math.min(nz, k0 + B); k++) for (let j = j0; j < Math.min(ny, j0 + B); j++) for (let i = i0; i < Math.min(nx, i0 + B); i++) val[at(i, j, k)] = far ? c : f(P(i, j, k));
+  }
+  const id = new Int32Array(nx * ny * nz).fill(-1), base = g.verts, e = step * 0.35;
+  const grad = (p: V3): V3 => norm([f([p[0] + e, p[1], p[2]]) - f([p[0] - e, p[1], p[2]]), f([p[0], p[1] + e, p[2]]) - f([p[0], p[1] - e, p[2]]), f([p[0], p[1], p[2] + e]) - f([p[0], p[1], p[2] - e])]);
+  const vp: V3[] = [], vn: V3[] = [];
+  for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+    let s: V3 = [0, 0, 0], n = 0;
+    for (let a = 0; a < 8; a++) for (let ax = 0; ax < 3; ax++) {
+      if (a & (1 << ax)) continue;
+      const b = a | (1 << ax), pa: V3 = [i + (a & 1), j + ((a >> 1) & 1), k + ((a >> 2) & 1)], pb: V3 = [i + (b & 1), j + ((b >> 1) & 1), k + ((b >> 2) & 1)], va = val[at(...pa)]!, vb = val[at(...pb)]!;
+      if (va < 0 === vb < 0) continue;
+      s = add(s, lerp3(pa, pb, va / (va - vb))); n++;
+    }
+    if (!n) continue;
+    let p: V3 = add(lo, mul(s, step / n)), nn = grad(p);
+    for (let it = 0; it < 2; it++) { p = add(p, mul(nn, -clamp(f(p), -step, step) * 0.9)); nn = grad(p); }
+    id[at(i, j, k)] = vp.length; vp.push(p); vn.push(nn);
+  }
+  for (let q = 0; q < vp.length; q++) {
+    const p = vp[q]!, n = vn[q]!, c = o.col ? o.col(p, n) : [1, 1, 1], t = o.uv ? o.uv(p) : [p[0] + p[2], p[1]];
+    g.pos.push(...p); g.nrm.push(...n); g.col.push(c[0]!, c[1]!, c[2]!); g.uv.push(t[0]!, t[1]!);
+  }
+  const tri = (a: number, b: number, c: number) => {
+    const n = cross(sub(vp[b]!, vp[a]!), sub(vp[c]!, vp[a]!)); // left-handed scene: front faces wind the other way round
+    if (dot(n, add(add(vn[a]!, vn[b]!), vn[c]!)) < 0) g.idx.push(base + a, base + b, base + c); else g.idx.push(base + a, base + c, base + b);
+  };
+  for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {
+    const v = val[at(i, j, k)]! < 0;
+    for (let ax = 0; ax < 3; ax++) {
+      const d: V3 = [0, 0, 0]; d[ax] = 1; if (val[at(i + d[0], j + d[1], k + d[2])]! < 0 === v) continue;
+      const u: V3 = [0, 0, 0], w: V3 = [0, 0, 0]; u[(ax + 1) % 3] = 1; w[(ax + 2) % 3] = 1;
+      const a = id[at(i, j, k)]!, b = id[at(i - u[0], j - u[1], k - u[2])]!, c = id[at(i - u[0] - w[0], j - u[1] - w[1], k - u[2] - w[2])]!, q = id[at(i - w[0], j - w[1], k - w[2])]!;
+      if (a < 0 || b < 0 || c < 0 || q < 0) continue;
+      tri(a, b, c); tri(a, c, q);
+    }
+  }
+  return g;
+}
