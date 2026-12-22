@@ -300,7 +300,7 @@ def slower(cache, takes, now):
             x = trim(dsp.load(f))
             c, f0, e, (said, hush, _) = close(heard[str(f)], LINES[k]["say"]), tone(x), effort(x), pace(x)
             longer = (said + hush) / (said0 + hush0)
-            off = 2.5 * max(0, LONGER[0] - longer) + max(0, longer - LONGER[1]) + max(0, hush - hush0 - 0.12)
+            off = 2.5 * max(0, LONGER[0] - longer) + max(0, longer - LONGER[1]) + max(0, hush - hush0 - 0.05)
             score = 40 * min(c, 0.95) + e - 2 * max(0, e0 - 2 - e) + 0.04 * min(f0, 300) - 0.08 * max(0, f0 - 360) - 40 * off
             rows.append((score, f, c))
             print(f"    {f.stem[11:]:22s} score {score:5.1f}  {longer:.2f}x as long, {said + hush:.2f} s (silence {hush:.2f})  effort {e:+5.1f} dB  pitch {f0:4.0f} Hz  match {c:.2f}  heard: {heard[str(f)][:50]}")
