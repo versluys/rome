@@ -234,7 +234,7 @@ def main(argv=None) -> int:
         s.add_argument("--ground", action="store_true", help="also build the close-up ground tiles (needs --cache)")
         s.add_argument("--ground-sample", default=None, help="only raw arrays for these tiles, 'col,row;col,row' (for tuning)")
         s.add_argument("--rivers-only", action="store_true", help="only read the rivers from --cache (issue #204)")
-        s.add_argument("--battlefields", choices=("scout", "raw", "build"), help="only the battlefields, from --cache (issue #218)")
+        s.add_argument("--battlefields", choices=("scout", "raw", "build", "tags"), help="only the battlefields, from --cache; tags needs no cache (issue #218)")
         s.add_argument("--rules", type=json.loads, default={},
                        help="JSON object overriding terrain.RULES values")
     a = p.parse_args(argv)
