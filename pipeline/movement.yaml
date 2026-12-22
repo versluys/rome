@@ -12,9 +12,10 @@ parts:
   # Naismith's rule (1892) prices 1,000 m of ascent as about half a hex (8 km) for a walker. An army with
   # animals and baggage pays twice that.
   climb: {per_1000_m: 1.0}
-  # Forest. Share of the ground under tree canopy, times this. Full canopy nearly halves the pace.
-  forest: {full_canopy: 0.8}
-  # Water. `thirst` is 0 within near_m of a year-round stream and 1 at far_m, a hard day's march; it
+  # Forest. Share of the ground under tree canopy, times this. Full canopy nearly halves the pace. The Tree
+  # Canopy Cover data could not be fetched, so canopy is a typical value for each class of the 125 m ground tiles.
+  forest: {full_canopy: 0.8, canopy: {pine: 0.7, mixed: 0.6, oak: 0.35}}
+  # Water. `thirst` is 0 within near_m of a year-round stream or a fresh lake and 1 at far_m, a hard day's march; it
   # counts only where little rain falls: in full at dry_mm a year or less, not at all at wet_mm or more.
   dry: {full: 1.0, near_m: 5000, far_m: 30000, dry_mm: 200, wet_mm: 500}
   # Ground. Shares of the hex in brush, marsh, and bare ground (sand, dunes, alkali flats, lava). Soule and
@@ -23,12 +24,18 @@ parts:
   ground: {scrub: 0.2, marsh: 1.5, bare: 0.6}
 min_part: 0.02          # smaller parts are left out of the file
 
+# Lakes and sea need boats (Eric, Dec 20). An army cannot enter a hex when lakes cover more than lake_share
+# of its land, or when less than dry_share of it is dry ground, unless a road runs through it.
+no_army: {lake_share: 0.5, dry_share: 0.1}
+
 rules:
-  allowance: 18         # cost points an army on foot spends in one turn (a season)
+  # Cost points an army on foot spends in one turn (a season). At 24, San Diego to Puget Sound by dirt road
+  # takes 6 turns in summer and 8 in the mud of winter: Eric's 5 to 8 turns to cross the map.
+  allowance: 24
   road:
-    dirt: {spring: 0.8, summer: 0.6, autumn: 0.65, winter: 0.95}     # mud in winter and spring
+    dirt: {spring: 0.8, summer: 0.6, autumn: 0.65, winter: 0.9}     # mud in winter and spring
     paved: {spring: 0.45, summer: 0.42, autumn: 0.45, winter: 0.5}   # a road all year
-  roadParts: {slope: 0.4, climb: 0.5, forest: 0, dry: 0.5, ground: 0}  # a road picks its grade and its wells
+  roadParts: {slope: 0.6, climb: 0.8, forest: 0, dry: 0.8, ground: 0}  # a track eases the grade a little; the height and the thirst mostly stay
   season: {spring: 1.1, summer: 1, autumn: 1, winter: 1.35}          # off the road
   slowRiver: 0.5
   ford: 1.5
@@ -36,7 +43,8 @@ rules:
   # By water, per hex. These follow SPEED, not price, because they are spent from the same allowance as a
   # march (README, "Movement"). ORBIS: an army marches 30 km a day; oared military boats make 120 km a day
   # downriver and 50 up; 0.1 denarii a day against 0.00067 a km puts a ship at about 150 km a day. With the
-  # dirt road in summer (0.6) as the 30 km, that gives 0.12, 0.15 and 0.36.
+  # dirt road in summer (0.6) as the 30 km, that gives 0.12, 0.15 and 0.36. Sheltered water is a
+  # little cheaper by choice: ships there need not wait for weather.
   sea: {open: 0.12, coastal: 0.12, sheltered: 0.1}
   riverDown: 0.15
   riverUp: 0.36
@@ -52,6 +60,8 @@ rules:
 supply: {sea: 1, riverDown: 5, riverUp: 10, land: 52}
 
 water:
+  # Eric's lake fleet sails Lake Pend Oreille (overrides.yaml). No other lake carries ships.
+  lake_fleets: [pend-oreille]     # boat routes in rivers.yaml; their hexes are sheltered water
   min_share: 0.08       # a ship enters a hex when this much of it is water joined to the sea
   coastal_hexes: 2      # within this many hexes of land the water is coastal, farther out it is open
   # Sheltered: from the middle water of the hex, land closes off at least this share of 24 bearings

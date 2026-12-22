@@ -241,7 +241,6 @@ def main(argv=None) -> int:
         s.add_argument("--ground", action="store_true", help="also build the close-up ground tiles (needs --cache)")
         s.add_argument("--ground-sample", default=None, help="only raw arrays for these tiles, 'col,row;col,row' (for tuning)")
         s.add_argument("--rivers-only", action="store_true", help="only read the rivers from --cache (issue #204)")
-        s.add_argument("--movement-only", action="store_true", help="only read canopy and ports from --cache (issue #217)")
         s.add_argument("--resources-only", action="store_true", help="only read soils, climate, wine and ores from --cache (issue #216)")
         s.add_argument("--rules", type=json.loads, default={},
                        help="JSON object overriding terrain.RULES values")
@@ -261,8 +260,6 @@ def main(argv=None) -> int:
     if a.cmd == "build" and a.rivers_only:
         return rivers.extract(a.root, a.cache)
 
-    if a.cmd == "build" and a.movement_only:
-        return movement.extract(a.root, a.cache)
     if a.cmd == "build" and a.resources_only:
         return resources.extract(a.root, a.cache)
 

@@ -323,7 +323,7 @@ layers:
     resolution: point records with harbor size, type and shelter
     reachable: ci
     size: about 2 MB (CSV)
-    used_for: positions and the shelter field, as a check only
+    used_for: positions and the shelter field, copied by hand into pipeline/harbors.yaml (wpi)
     note: modern ports. Natural shelter is judged by hand in pipeline/harbors.yaml, with a citation for each harbor
     fetch:
       kind: single_file
@@ -346,23 +346,15 @@ layers:
     used_for: "speed of ships, river boats and armies; freight price by sea, down a river, up a river and by wagon, 1 : 5 : 10 : 52"
 
   canopy:
-    status: in_use
+    status: planned  # wanted for movement (issue #217); two addresses failed on the fetch runner
     dataset: NLCD Tree Canopy Cover, conterminous United States (percent of each 30 m square under trees)
     publisher: USDA Forest Service, for the MRLC consortium
     url: https://data.fs.usda.gov/geodata/rastergateway/treecanopycover/
-    version: size and SHA-256 locked in pipeline/locks/canopy.json
-    license: public domain (US government work); "can be used without additional permissions or fees"
-    resolution: 30 m, read from the Forest Service image server at 480 m and averaged to 2 km
-    reachable: ci
-    size: about 10 MB as exported
-    used_for: forest density in movement cost (data/hex/canopy.png)
-    note: US only. Vancouver Island takes a value set by hand (movement.yaml, by_hand)
-    fetch:
-      kind: single_file
-      optional: true
-      # The Forest Service image server refuses requests from the runner (HTTP 403).
-      url: https://www.mrlc.gov/downloads/sciweb1/shared/mrlc/data-bundles/nlcd_tcc_CONUS_2021_v2021-4.zip
-      file: nlcd_tcc_CONUS_2021_v2021-4.zip
+    license: "can be used without additional permissions or fees (USDA Forest Service)"
+    resolution: 30 m
+    reachable: "not yet: the Forest Service image server refuses the runner (HTTP 403), and the MRLC bundle address guessed from its naming does not exist (404)"
+    size: a few GB
+    used_for: "forest density in movement cost. Until then canopy is a typical value per forest class of the 125 m ground tiles (movement.yaml, parts.forest.canopy)"
 
   place_names:
     status: planned
