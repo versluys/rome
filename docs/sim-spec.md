@@ -315,6 +315,24 @@ The 45 m aura covers the unit he rides behind and not much more; the general's 7
 
 Measured in `tests/sim/succession.test.ts` (scripted, AI off; the tests kill riders through the sim's own kill path): the death event, a 3 s gap with no holder, the hand-off to the nearest rider, the guard's name and verb before and after the death (#97), one shock only, no hand-off when the guard is gone, the officer's aura (a unit about 36 m from him is inspired and loses exactly 1 morale when he falls; one about 54 m away is not inspired, though the general, 52 m from it, inspired it), and his rally (a routing unit about 46 m away rallies with bonus 4, one about 69 m away stays routing, cooldown 80 s; the general rallies both with bonus 6, cooldown 50 s). In 12 default AI battles the general fell in 4, late in each (135 to 153 s), and the banner passed every time. Since #123 battles last longer and generals fall less often early on: in the first 5 minutes of 20 default AI battles a general fell in 1 (seed 4, hand-off at about 121 s), so the replay test uses seed 4 and the #97 naming test seed 15.
 
+## Discipline and cohesion (issue #70)
+
+Discipline (`disc` in `src/data/units.ts`, 0 to 1) says how long a unit keeps its ranks. It is separate from morale, which says when the unit runs. From Eric on #55: a veteran unit should hold formation longer, and a lower-experience one should turn into a blob sooner, like the peasants or barbarians of Rome: Total War.
+
+**Cohesion** (`cohesionStep`) runs from 1, drilled ranks, down to a loose mass. Foot in melee lose 0.015 x (1 - discipline) a second, to a floor of half their discipline. Out of melee it returns at 0.02 + 0.06 x discipline a second. Below discipline 0.5 a unit never forms up perfectly (`cohesionCap`). Riders, loose order, testudo and shield wall do not use it.
+
+| Seconds in melee | Heavy Infantry (0.85) | Torcbearers (0.70) | Warband (0.35) |
+|---|---|---|---|
+| 40 | 0.91 | 0.82 | 0.52 |
+| 80 | 0.82 | 0.64 | 0.17 |
+| 140 | 0.68 | 0.37 | 0.17 |
+
+**What the player sees** (`formationSlot`, `disorder`): files spread up to 15%, rear ranks up to 35%, each man strays his own way (the front rank only sideways, so the line of contact stays straight), and men not fighting face different ways. It is in the soldiers' positions, so Render has nothing to add.
+
+**What it does.** Attacks on the flank and rear cost a disordered unit up to 1.5 times the morale (`COH_FLANK`). A frontal fight is not affected. A flat defence penalty was tried first (1, then 0.5) and dropped: it only taxed the warband, which then lost to Heavy Infantry and Torcbearers more often than the design allows.
+
+**Closing up.** When a man falls, the ranks close over him after 2 x (1 - discipline) seconds: 0.3 s for Legions, 1.3 s for a warband. Drilled men also step up faster. Men leave the files at the ends first and fill the centre, and a short last rank stands behind the centre, so the front rank is always filled first. Riders close up at once, as before: a delay made Clan Riders lose to Citizen Horse 1 to 19.
+
 ## What Render can draw
 
 Soldier fields the sim exposes beyond the contract (Render lists them in `src/render/sim-view.ts`):

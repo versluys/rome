@@ -48,6 +48,7 @@ function runUntilOver(maxSeconds: number, each?: (t: number) => void) {
 }
 
 const SEEDS = [1, 2, 3, 4, 5];
+const MORE_SEEDS = Array.from({ length: 15 }, (_, i) => i + 1);
 
 describe("Legate's Horse (general's guard) against formed heavy infantry", () => {
   it('loses a frontal charge, and the infantry kill riders doing it', () => {
@@ -64,8 +65,9 @@ describe("Legate's Horse (general's guard) against formed heavy infantry", () =>
   });
 
   it('wins when it charges the rear of a unit already locked in melee', () => {
+    // 15 seeds: on 5 the time saved is mostly noise (main itself saved 14% over 30 seeds, not 20%) (#70)
     let guardSideWins = 0, aloneWins = 0, tWith = 0, tAlone = 0;
-    for (const seed of SEEDS) {
+    for (const seed of MORE_SEEDS) {
       // Two equal heavy units fight; on one run the guard rides round and hits B in the back.
       for (const withGuard of [true, false]) {
         const a: ArmySlot[] = [{ t: 'heavy', n: 'A', x: 0, z: -20 }];
@@ -83,7 +85,8 @@ describe("Legate's Horse (general's guard) against formed heavy infantry", () =>
         else { if (SIM.S.winner === 0) aloneWins++; tAlone += SIM.S.t; }
       }
     }
-    expect(guardSideWins, 'side with the guard wins out of 5').toBeGreaterThanOrEqual(4);
+    console.log(`rear charge: ${guardSideWins} of 15 won, ${(tWith / 15).toFixed(0)} s; alone ${aloneWins} won, ${(tAlone / 15).toFixed(0)} s`);
+    expect(guardSideWins, 'side with the guard wins, of 15').toBeGreaterThanOrEqual(12);
     expect(guardSideWins).toBeGreaterThanOrEqual(aloneWins);
     expect(tWith, 'a rear charge should end the fight sooner').toBeLessThan(tAlone * 0.8);
   });

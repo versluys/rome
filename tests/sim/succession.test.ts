@@ -316,13 +316,14 @@ describe('captain succession (#43)', () => {
   it('a battle with a hand-off replays exactly', () => {
     // Both sides on AI, plus the logged attack order. Search for a seed where a banner is handed on,
     // stop 10 s after the hand-off, and replay the whole battle from its config and order log.
+    // A hand-off is rare in this staged fight, so the search is long (#70).
     let cfg: { seed: number; matchup: boolean; armies: [ArmySpec, ArmySpec] } | null = null;
     const handoff = () => S().events.find((e) => e.kind === 'handoff');
-    for (let seed = 1; seed <= SEEDS && !cfg; seed++) {
+    for (let seed = 1; seed <= 80 && !cfg; seed++) {
       guardCharge(seed, true, () => { const h = handoff(); return !!h && SIM.S.t > h.t + 10; });
       if (handoff()) cfg = { seed, matchup: true, armies: CHARGE };
     }
-    expect(cfg, `no seed in 1..${SEEDS} with a hand-off`).not.toBeNull();
+    expect(cfg, `no seed in 1..80 with a hand-off`).not.toBeNull();
     expect(S().events.some((e) => e.kind === 'handoff')).toBe(true);
     const h = SIM.hash(), log = [...SIM.S.orderLog], ticks = SIM.S.tick;
     SIM.replay(cfg!, log, ticks);

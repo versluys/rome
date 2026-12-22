@@ -24,12 +24,44 @@ export function meleeReach(reach: number, targetRad: number): number {
 }
 
 /**
+ * Cohesion (#70): how well a foot unit keeps its shape, 1 for drilled ranks down to a loose mass. In
+ * melee it falls by COH_LOSS x (1 - discipline) a second, to a floor of COH_FLOOR x discipline; out of
+ * melee it comes back at COH_BACK[0] + COH_BACK[1] x discipline a second. Below discipline 0.5 a unit
+ * never forms up perfectly (cohesionCap). Riders, loose order and the special formations do not use it.
+ */
+export const COH_LOSS = 0.015, COH_FLOOR = 0.5, COH_BACK = [0.02, 0.06] as const;
+/**
+ * A disordered unit feels attacks on its flank and rear more: the morale they cost is multiplied by up
+ * to 1 + COH_FLANK as its cohesion goes to 0. A frontal fight is not affected, so a warband that turns
+ * into a crowd still fights as well as before; it just breaks sooner when something hits its side.
+ */
+export const COH_FLANK = 0.5;
+/** Discipline of a unit type, 0 to 1 (`disc` in src/data/units.ts), 0.6 if it has none. */
+export function discipline(T): number { return T.disc ?? 0.6; }
+export function cohesionCap(disc: number): number { return Math.min(1, 0.7 + 0.6 * disc); }
+/** Cohesion after `dt` more seconds, in melee or not. */
+export function cohesionStep(coh: number, disc: number, engaged: boolean, dt: number): number {
+  if (engaged) return Math.max(Math.min(coh, COH_FLOOR * disc), coh - COH_LOSS * (1 - disc) * dt);
+  return Math.min(cohesionCap(disc), coh + (COH_BACK[0] + COH_BACK[1] * disc) * dt);
+}
+/** How far a unit's shape has gone, 0 (drilled) to 1 (a mass). */
+export function disorder(u): number {
+  return u.T.mounted || u.loose || u.form !== 'normal' ? 0 : 1 - u.coh;
+}
+/** Seconds between a man falling and the ranks closing up over him (#70): 0.3 s for Legions, 1.3 s for a warband. Riders close up at once. */
+export function closeUpDelay(disc: number): number { return 2 * (1 - disc); }
+
+/**
  * World position of soldier `s`'s formation slot in unit `u`: files run left to right across the
  * unit's facing, ranks run back from the front, centred on the unit's anchor (cx, cz).
  */
 export function formationSlot(u, s): [number, number] {
   const sp = u.T.sp * u.F.sp, rk = u.T.rk * u.F.rk;
-  const lx = (s.file - (u.curFiles - 1) / 2) * sp, lz = -(s.rank - (u.depth - 1) / 2) * rk - waverDrift(u, s.rank);
+  // disorder (#70): files and rear ranks spread, and each man strays his own way. The front
+  // rank strays only sideways, so the line two units fight along stays a line (#55).
+  const L = disorder(u), stray = s.rank > 0 ? 0.9 : 0;
+  const lx = (s.file - (u.curFiles - 1) / 2) * sp * (1 + 0.15 * L) + s.strayX * 0.7 * L;
+  const lz = -(s.rank - (u.depth - 1) / 2) * rk - waverDrift(u, s.rank) - s.rank * rk * 0.35 * L + s.strayZ * stray * L;
   const ca = cos(u.a), sa = sin(u.a);
   return [u.cx + lx * ca + lz * sa, u.cz - lx * sa + lz * ca];
 }
@@ -415,14 +447,22 @@ export const SIM = (() => {
     const F = Math.max(1, Math.min(u.files, n));
     if (full || F !== u.curFiles || al.some(s => s.file < 0 || s.file >= F)) {
       al.sort((a, b) => (a.rank - b.rank) || (a.file - b.file));
-      al.forEach((s, i) => { s.rank = Math.floor(i / F); s.file = i % F; });
+      // a short last rank stands behind the centre, not at one end (#70)
+      const last = Math.floor((n - 1) / F), off = (F - (n - last * F)) >> 1;
+      al.forEach((s, i) => { s.rank = Math.floor(i / F); s.file = i % F + (s.rank === last ? off : 0); });
     } else {
       const cols = Array.from({ length: F }, () => []);
       for (const s of al) cols[s.file].push(s);
       for (const c of cols) { c.sort((a, b) => a.rank - b.rank); c.forEach((s, i) => { s.rank = i; }); }
       for (let g = 0; g < n; g++) { // keep files even: rear man of the deepest file moves to the shallowest
         let mi = 0, ma = 0;
-        for (let i = 0; i < F; i++) { if (cols[i].length < cols[mi].length) mi = i; if (cols[i].length > cols[ma].length) ma = i; }
+        // among equals, men leave the files at the ends first and fill the files nearest the centre (#70)
+        const mid = (F - 1) / 2, c = i => u.T.mounted ? 0 : Math.abs(i - mid);
+        for (let i = 0; i < F; i++) {
+          const li = cols[i].length;
+          if (li < cols[mi].length || (li === cols[mi].length && c(i) < c(mi))) mi = i;
+          if (li > cols[ma].length || (li === cols[ma].length && c(i) > c(ma))) ma = i;
+        }
         if (cols[ma].length - cols[mi].length <= 1) break;
         const s = cols[ma].pop(); s.file = mi; s.rank = cols[mi].length; cols[mi].push(s);
       }
@@ -451,13 +491,14 @@ export const SIM = (() => {
       engaged: false, noFightT: 0, fightN: 0, contactN: 0, pFightN: 0, pContactN: 0, fN: 0, fL: 0, fR: 0, pfN: 0, pfL: 0, pfR: 0, ptx: 0, ptz: 0, tgx: 0, tgz: 0, idleT: 0, lastContact: -99, charged: false,
       pursueT: 0, moving: false, soldiers: [], homeX: d.x, homeZ: d.z, formN: T.men, dirty: false, lag: 0, lagSum: 0, lagN: 0,
       skT: rnd() * 0.4, fireTarget: null, lineSet: false, meleeT: 0, flankSide: 0, cavWait: 0,
-      shake: 0, give: 0, surgeA: 0, surged: false, waverT: 0, waverRun: 0, waverMin: 0 };
+      coh: cohesionCap(discipline(T)), closeT: 0, shake: 0, give: 0, surgeA: 0, surged: false, waverT: 0, waverRun: 0, waverMin: 0 };
     u.F = formMods(u);
     for (let i = 0; i < T.men; i++) {
       const s = { u, side, alive: true, fled: false, state: 'form', x: 0, z: 0, vx: 0, vz: 0, a, file: -1, rank: i,
         target: null, cd: rnd(), chk: rnd() * 0.3, chg: 0, chasing: false, wrap: false, mcd: rnd() * 2.5,
         ammo: T.mis ? T.mis.ammo : 0, lunge: 0, phase: rnd() * 6.28, fleeX: 0, dieT: 0, dieDir: 1,
-        hp: 1, isCap: false, officer: '', rad: T.rad, down: 0, surge: 0, surge0: 0, sdx: 0, sdz: 0, kd: 0, surgeId: 0, kdBy: 0 };
+        hp: 1, isCap: false, officer: '', rad: T.rad, down: 0, surge: 0, surge0: 0, sdx: 0, sdz: 0, kd: 0, surgeId: 0, kdBy: 0,
+        strayX: sin(i * 12.9898 + 1), strayZ: sin(i * 78.233 + 2) }; // which way he strays when the ranks loosen (#70)
       u.soldiers.push(s); S.soldiers.push(s);
     }
     if (T.cls === 'cap') { const c = u.soldiers[0]; c.isCap = true; c.hp = 4; u.capSoldier = c; S.captain[side] = u; }
@@ -783,7 +824,8 @@ export const SIM = (() => {
   function kill(e, by) {
     if (--e.hp > 0) return;
     e.alive = false; e.dieT = S.t; e.dieDir = rnd() < 0.5 ? 1 : -1;
-    const u = e.u; u.n--; u.killed++; u.recent += 1; u.dirty = true;
+    const u = e.u; u.n--; u.killed++; u.recent += 1;
+    if (!u.dirty) { u.dirty = true; u.closeT = u.T.mounted ? 0 : closeUpDelay(discipline(u.T)); }
     if (by) { by.kills++; by.recentK += 1; }
     S.dead.push(e);
     if (e.isCap && !S.capDead[e.side]) {
@@ -977,9 +1019,10 @@ export const SIM = (() => {
         s.state = 'form'; s.target = null;
         const dx = p[0] - s.x, dz = p[1] - s.z, d = hypot(dx, dz);
         u.lagSum += d; u.lagN++;
-        const base = (u.moving ? (u.running ? T.run : T.walk) : T.walk) * u.F.speed;
+        // drilled men step into a gap faster than a crowd does (#70)
+        const base = (u.moving ? (u.running ? T.run : T.walk) : T.walk * (T.mounted ? 1 : 0.7 + 0.5 * discipline(T))) * u.F.speed;
         if (d > 0.08) { const sp = Math.min(Math.max(base * 1.35, T.walk * 0.6), d * 2.2 + (u.moving ? base * 0.6 : 0)); dvx = dx / d * sp; dvz = dz / d * sp; }
-        faceA = (d > 1.2 && hypot(dvx, dvz) > 0.6) ? atan2(dvx, dvz) : u.a;
+        faceA = (d > 1.2 && hypot(dvx, dvz) > 0.6) ? atan2(dvx, dvz) : u.a + s.strayX * 0.8 * disorder(u);
         if (u.fireTarget && s.ammo > 0) {
           s.mcd -= dt;
           if (s.mcd <= 0 && d < 3) { shoot(s, u.fireTarget); s.mcd = T.mis.reload * (0.75 + rnd() * 0.5); faceA = s.a; }
@@ -1099,7 +1142,7 @@ export const SIM = (() => {
     m -= casualtyPenalty(1 - frac);
     m -= Math.min(5, u.recent * 0.15);
     m -= Math.min(3, u.fire * 0.06);
-    m -= Math.min(T.mounted ? 4 : FLANK_CAP, u.flank * 0.2);
+    m -= Math.min(T.mounted ? 4 : FLANK_CAP, u.flank * 0.2) * (1 + COH_FLANK * disorder(u)); // a crowd fears its flanks more (#70)
     const foe = u.engaged ? meleeFoe(u) : null;
     if (T.mis && foe && !foe.T.mis) m -= MIS_MELEE; // missile troops caught by melee troops (#4)
     if (u.recentK > u.recent * 1.5 && u.recentK > 3) m += 1.5;
@@ -1455,7 +1498,8 @@ export const SIM = (() => {
       const e7 = exp(-dt / 7);
       u.recent *= e7; u.recentK *= e7; u.fire *= exp(-dt / 5); u.flank *= exp(-dt / 6);
       u.rallyBonus *= exp(-dt / 20); u.capShock *= exp(-dt / 90);
-      if (u.dirty && u.state === 'ready') assignSlots(u, false);
+      if (!u.T.mounted) u.coh = cohesionStep(u.coh, discipline(u.T), u.engaged, dt);
+      if (u.dirty && (u.closeT -= dt) <= 0 && u.state === 'ready') assignSlots(u, false);
     }
   }
 
