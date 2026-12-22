@@ -21,3 +21,17 @@ scout:
   buttes-east: [39.20, -121.72]
   buttes-south: [39.14, -121.80]
   buttes-north: [39.28, -121.80]
+
+candidates:
+  kern-bend: [35.4384, -118.9399]
+  grapevine: [34.9377, -118.9293]
+  caliente-gate: [35.3199, -118.7088]
+  cahuenga: [34.1433, -118.3677]
+  las-virgenes: [34.1786, -118.6901]
+  santa-susana: [34.2716, -118.6243]
+  tujunga: [34.2693, -118.3241]
+  iron-canyon: [40.2552, -122.1953]
+  redding-ford: [40.5671, -122.3709]
+  shasta-hummocks: [41.6181, -122.4776]
+  sutter-buttes: [39.1542, -121.8322]
+  buttes-north: [39.2950, -121.8078]

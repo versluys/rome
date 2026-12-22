@@ -115,4 +115,7 @@ def run(root: Path, cache: Path, mode: str) -> int:
             data = sample(at, 12_000, 20.0, cache)
             (d / f"scout-{k}.npz").write_bytes(data)
             print(k, len(data), flush=True)
+    if mode == "raw":
+        for k, at in cfg["candidates"].items():
+            (d / f"raw-{k}.npz").write_bytes(sample(at, SIZE_M + 1200, CELL_M, cache))
     return 0
