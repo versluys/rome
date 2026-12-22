@@ -144,10 +144,10 @@
       "changes": "One blow: a recorded one and a coded one layered.",
       "measured": {
         "seconds": 0.7,
-        "lufs": -19.3,
-        "dbtp": -1.7,
+        "lufs": -19.4,
+        "dbtp": -2.5,
         "head_ms": 0,
-        "tail_ms": 459,
+        "tail_ms": 478,
         "kb": 9
       }
     },
@@ -219,10 +219,10 @@
       "changes": "One blow: a recorded one and a coded one layered.",
       "measured": {
         "seconds": 0.7,
-        "lufs": -16.2,
-        "dbtp": -1.9,
+        "lufs": -19.5,
+        "dbtp": -2.2,
         "head_ms": 0,
-        "tail_ms": 276,
+        "tail_ms": 284,
         "kb": 9
       }
     },
@@ -294,10 +294,10 @@
       "changes": "One blow: a recorded one and a coded one layered.",
       "measured": {
         "seconds": 0.7,
-        "lufs": -16.3,
+        "lufs": -19.7,
         "dbtp": -1.7,
         "head_ms": 0,
-        "tail_ms": 390,
+        "tail_ms": 405,
         "kb": 9
       }
     },
@@ -369,10 +369,10 @@
       "changes": "One blow: a recorded one and a coded one layered.",
       "measured": {
         "seconds": 0.7,
-        "lufs": -16.3,
-        "dbtp": -1.8,
+        "lufs": -19.5,
+        "dbtp": -2.0,
         "head_ms": 0,
-        "tail_ms": 442,
+        "tail_ms": 472,
         "kb": 9
       }
     },
@@ -444,10 +444,10 @@
       "changes": "One blow: a recorded one and a coded one layered.",
       "measured": {
         "seconds": 0.7,
-        "lufs": -16.1,
-        "dbtp": -1.9,
+        "lufs": -19.5,
+        "dbtp": -3.5,
         "head_ms": 0,
-        "tail_ms": 382,
+        "tail_ms": 398,
         "kb": 9
       }
     },
@@ -519,10 +519,10 @@
       "changes": "One blow: a recorded one and a coded one layered.",
       "measured": {
         "seconds": 0.7,
-        "lufs": -16.2,
-        "dbtp": -1.9,
+        "lufs": -19.6,
+        "dbtp": -4.3,
         "head_ms": 0,
-        "tail_ms": 374,
+        "tail_ms": 380,
         "kb": 9
       }
     },
@@ -594,10 +594,10 @@
       "changes": "One blow: a recorded one and a coded one layered.",
       "measured": {
         "seconds": 0.7,
-        "lufs": -16.2,
+        "lufs": -19.7,
         "dbtp": -1.7,
         "head_ms": 0,
-        "tail_ms": 209,
+        "tail_ms": 224,
         "kb": 9
       }
     },
@@ -669,10 +669,10 @@
       "changes": "One blow: a recorded one and a coded one layered.",
       "measured": {
         "seconds": 0.7,
-        "lufs": -16.2,
+        "lufs": -19.7,
         "dbtp": -1.2,
         "head_ms": 0,
-        "tail_ms": 296,
+        "tail_ms": 310,
         "kb": 9
       }
     },
@@ -744,10 +744,10 @@
       "changes": "One blow: a recorded one and a coded one layered.",
       "measured": {
         "seconds": 0.7,
-        "lufs": -16.2,
-        "dbtp": -1.4,
+        "lufs": -19.4,
+        "dbtp": -1.8,
         "head_ms": 0,
-        "tail_ms": 376,
+        "tail_ms": 404,
         "kb": 9
       }
     },
@@ -819,10 +819,10 @@
       "changes": "One blow: a recorded one and a coded one layered.",
       "measured": {
         "seconds": 0.7,
-        "lufs": -16.1,
-        "dbtp": -1.9,
+        "lufs": -19.5,
+        "dbtp": -2.2,
         "head_ms": 0,
-        "tail_ms": 271,
+        "tail_ms": 281,
         "kb": 9
       }
     },
@@ -1182,16 +1182,16 @@
         }
       ],
       "license": "CC0 1.0 and MIT",
-      "changes": "6 takes copied to 60 men, each moved in pitch, speed, place and time.",
+      "changes": "5 takes copied to 60 men, each moved in pitch, speed, place and time.",
       "measured": {
-        "seconds": 4.87,
+        "seconds": 4.77,
         "lufs": -16.0,
-        "dbtp": -6.2,
+        "dbtp": -6.9,
         "head_ms": 57,
-        "tail_ms": 378,
-        "kb": 77
+        "tail_ms": 863,
+        "kb": 76
       },
-      "recognizer_heard": "Adarma! Adama! Adama! Iui!"
+      "recognizer_heard": "Adarma! Adarma! Adarma!"
     },
     {
       "file": "listen/voice-cry-a.mp3",
