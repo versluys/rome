@@ -2,9 +2,191 @@
   "version": 1,
   "listen": [
     {
-      "id": "clash",
-      "title": "Clash",
-      "about": "Two lines of men with shields and iron meet, heard from about 20 metres.",
+      "id": "voice-hold-2",
+      "title": "\"Hold the line!\"",
+      "about": "An officer shouts across the field.",
+      "versions": [
+        {
+          "id": "a",
+          "label": "A",
+          "how": "Chatterbox, as you heard it. Lasts 0.8 seconds.",
+          "file": "listen/voice-hold-current.mp3",
+          "loop": false
+        },
+        {
+          "id": "b",
+          "label": "B",
+          "how": "Chatterbox, a new take asked to speak slower. Lasts 1.1 seconds.",
+          "file": "listen/voice-hold-slower.mp3",
+          "loop": false
+        },
+        {
+          "id": "c",
+          "label": "C",
+          "how": "Chatterbox, the take in A slowed down by the computer, same pitch. Lasts 1.0 seconds.",
+          "file": "listen/voice-hold-stretched.mp3",
+          "loop": false
+        }
+      ]
+    },
+    {
+      "id": "voice-charge-2",
+      "title": "\"Cavalry, charge!\"",
+      "about": "An officer shouts across the field.",
+      "versions": [
+        {
+          "id": "a",
+          "label": "A",
+          "how": "Chatterbox, as you heard it. Lasts 1.3 seconds.",
+          "file": "listen/voice-charge-current.mp3",
+          "loop": false
+        },
+        {
+          "id": "b",
+          "label": "B",
+          "how": "Chatterbox, a new take asked to speak slower. Lasts 1.9 seconds.",
+          "file": "listen/voice-charge-slower.mp3",
+          "loop": false
+        },
+        {
+          "id": "c",
+          "label": "C",
+          "how": "Chatterbox, the take in A slowed down by the computer, same pitch. Lasts 1.6 seconds.",
+          "file": "listen/voice-charge-stretched.mp3",
+          "loop": false
+        }
+      ]
+    },
+    {
+      "id": "voice-flank-2",
+      "title": "\"Our flank is failing!\"",
+      "about": "An officer shouts across the field.",
+      "versions": [
+        {
+          "id": "a",
+          "label": "A",
+          "how": "Chatterbox, as you heard it. Lasts 1.1 seconds.",
+          "file": "listen/voice-flank-current.mp3",
+          "loop": false
+        },
+        {
+          "id": "b",
+          "label": "B",
+          "how": "Chatterbox, a new take asked to speak slower. Lasts 1.4 seconds.",
+          "file": "listen/voice-flank-slower.mp3",
+          "loop": false
+        },
+        {
+          "id": "c",
+          "label": "C",
+          "how": "Chatterbox, the take in A slowed down by the computer, same pitch. Lasts 1.4 seconds.",
+          "file": "listen/voice-flank-stretched.mp3",
+          "loop": false
+        },
+        {
+          "id": "d",
+          "label": "D",
+          "how": "Qwen, the version you picked. Lasts 1.8 seconds.",
+          "file": "listen/voice-flank-qwen.mp3",
+          "loop": false
+        }
+      ]
+    },
+    {
+      "id": "voice-pursue-2",
+      "title": "\"They are breaking! After them!\"",
+      "about": "An officer shouts across the field.",
+      "versions": [
+        {
+          "id": "a",
+          "label": "A",
+          "how": "Chatterbox, as you heard it. Lasts 1.9 seconds.",
+          "file": "listen/voice-pursue-current.mp3",
+          "loop": false
+        },
+        {
+          "id": "b",
+          "label": "B",
+          "how": "Chatterbox, a new take asked to speak slower. Lasts 2.7 seconds.",
+          "file": "listen/voice-pursue-slower.mp3",
+          "loop": false
+        },
+        {
+          "id": "c",
+          "label": "C",
+          "how": "Chatterbox, the take in A slowed down by the computer, same pitch. Lasts 2.4 seconds.",
+          "file": "listen/voice-pursue-stretched.mp3",
+          "loop": false
+        }
+      ]
+    },
+    {
+      "id": "voice-cry-2",
+      "title": "War cry: \"Ad arma!\", one man",
+      "about": "Latin for \"To arms!\", the shout of a Roman army hurrying out to fight, in Caesar's Civil War.",
+      "versions": [
+        {
+          "id": "a",
+          "label": "A",
+          "how": "Chatterbox, as you heard it. Lasts 1.3 seconds.",
+          "file": "listen/voice-cry-current.mp3",
+          "loop": false
+        },
+        {
+          "id": "b",
+          "label": "B",
+          "how": "Chatterbox, a new take asked to speak slower. Lasts 1.7 seconds.",
+          "file": "listen/voice-cry-slower.mp3",
+          "loop": false
+        },
+        {
+          "id": "c",
+          "label": "C",
+          "how": "Chatterbox, the take in A slowed down by the computer, same pitch. Lasts 1.6 seconds.",
+          "file": "listen/voice-cry-stretched.mp3",
+          "loop": false
+        },
+        {
+          "id": "d",
+          "label": "D",
+          "how": "Qwen, the version you picked. Lasts 1.8 seconds.",
+          "file": "listen/voice-cry-qwen.mp3",
+          "loop": false
+        }
+      ]
+    },
+    {
+      "id": "voice-crowd-2",
+      "title": "War cry, a crowd: \"Ad arma!\"",
+      "about": "One man calls it, then a rank of men answers twice.",
+      "versions": [
+        {
+          "id": "a",
+          "label": "A",
+          "how": "Chatterbox, as you heard it. Each shout lasts 0.7 seconds.",
+          "file": "listen/voice-crowd-current.mp3",
+          "loop": false
+        },
+        {
+          "id": "b",
+          "label": "B",
+          "how": "Chatterbox, a new take asked to speak slower. Each shout lasts 0.9 seconds.",
+          "file": "listen/voice-crowd-slower.mp3",
+          "loop": false
+        },
+        {
+          "id": "c",
+          "label": "C",
+          "how": "Chatterbox, the take in A slowed down by the computer, same pitch. Each shout lasts 0.8 seconds.",
+          "file": "listen/voice-crowd-stretched.mp3",
+          "loop": false
+        }
+      ]
+    },
+    {
+      "id": "kept-clash",
+      "title": "Kept: the clash",
+      "about": "Kept from round one, unchanged.",
       "versions": [
         {
           "id": "a",
@@ -12,27 +194,13 @@
           "how": "Free recordings of blades, wood, drums, running feet and a crowd, cut up and layered.",
           "file": "listen/clash-a.mp3",
           "loop": false
-        },
-        {
-          "id": "b",
-          "label": "B",
-          "how": "No recordings: every blow, step and voice is calculated in code.",
-          "file": "listen/clash-b.mp3",
-          "loop": false
-        },
-        {
-          "id": "c",
-          "label": "C",
-          "how": "A and B together.",
-          "file": "listen/clash-c.mp3",
-          "loop": false
         }
       ]
     },
     {
-      "id": "music-aquilar",
-      "title": "Aquilar, before the lines meet",
-      "about": "About 30 seconds that build and then stop.",
+      "id": "kept-aquilar",
+      "title": "Kept: Aquilar, before the lines meet",
+      "about": "Kept from round one, unchanged.",
       "versions": [
         {
           "id": "a",
@@ -44,141 +212,15 @@
       ]
     },
     {
-      "id": "music-morivik",
-      "title": "Morivik, before the lines meet",
-      "about": "About 30 seconds that build and then stop.",
+      "id": "kept-morivik",
+      "title": "Kept: Morivik, before the lines meet",
+      "about": "Kept from round one, unchanged.",
       "versions": [
         {
           "id": "a",
           "label": "A",
           "how": "Harp, flute and drone, then war horns, drums and beaten shields.",
           "file": "listen/music-b.mp3",
-          "loop": false
-        }
-      ]
-    },
-    {
-      "id": "voice-hold",
-      "title": "\"Hold the line!\"",
-      "about": "An officer shouts across the field.",
-      "versions": [
-        {
-          "id": "a",
-          "label": "A",
-          "how": "Qwen3-TTS, a free voice model that builds a new voice from a description in words.",
-          "file": "listen/voice-hold-a.mp3",
-          "loop": false
-        },
-        {
-          "id": "b",
-          "label": "B",
-          "how": "Chatterbox, a free voice model with a setting for intensity, copying a made-up voice from tool A.",
-          "file": "listen/voice-hold-b.mp3",
-          "loop": false
-        }
-      ]
-    },
-    {
-      "id": "voice-charge",
-      "title": "\"Cavalry, charge!\"",
-      "about": "An officer shouts across the field.",
-      "versions": [
-        {
-          "id": "a",
-          "label": "A",
-          "how": "Qwen3-TTS, a free voice model that builds a new voice from a description in words.",
-          "file": "listen/voice-charge-a.mp3",
-          "loop": false
-        },
-        {
-          "id": "b",
-          "label": "B",
-          "how": "Chatterbox, a free voice model with a setting for intensity, copying a made-up voice from tool A.",
-          "file": "listen/voice-charge-b.mp3",
-          "loop": false
-        }
-      ]
-    },
-    {
-      "id": "voice-flank",
-      "title": "\"Our flank is failing!\"",
-      "about": "An officer shouts across the field.",
-      "versions": [
-        {
-          "id": "a",
-          "label": "A",
-          "how": "Qwen3-TTS, a free voice model that builds a new voice from a description in words.",
-          "file": "listen/voice-flank-a.mp3",
-          "loop": false
-        },
-        {
-          "id": "b",
-          "label": "B",
-          "how": "Chatterbox, a free voice model with a setting for intensity, copying a made-up voice from tool A.",
-          "file": "listen/voice-flank-b.mp3",
-          "loop": false
-        }
-      ]
-    },
-    {
-      "id": "voice-pursue",
-      "title": "\"They are breaking! After them!\"",
-      "about": "An officer shouts across the field.",
-      "versions": [
-        {
-          "id": "a",
-          "label": "A",
-          "how": "Qwen3-TTS, a free voice model that builds a new voice from a description in words.",
-          "file": "listen/voice-pursue-a.mp3",
-          "loop": false
-        },
-        {
-          "id": "b",
-          "label": "B",
-          "how": "Chatterbox, a free voice model with a setting for intensity, copying a made-up voice from tool A.",
-          "file": "listen/voice-pursue-b.mp3",
-          "loop": false
-        }
-      ]
-    },
-    {
-      "id": "voice-cry",
-      "title": "War cry: \"Ad arma!\", one man",
-      "about": "Latin for \"To arms!\", the shout of a Roman army hurrying out to fight, in Caesar's Civil War.",
-      "versions": [
-        {
-          "id": "a",
-          "label": "A",
-          "how": "Qwen3-TTS, a free voice model that builds a new voice from a description in words.",
-          "file": "listen/voice-cry-a.mp3",
-          "loop": false
-        },
-        {
-          "id": "b",
-          "label": "B",
-          "how": "Chatterbox, a free voice model with a setting for intensity, copying a made-up voice from tool A.",
-          "file": "listen/voice-cry-b.mp3",
-          "loop": false
-        }
-      ]
-    },
-    {
-      "id": "voice-crowd",
-      "title": "War cry, a crowd",
-      "about": "The same cry: one man calls it, then a rank of men answers twice.",
-      "versions": [
-        {
-          "id": "a",
-          "label": "A",
-          "how": "Qwen3-TTS, a free voice model that builds a new voice from a description in words.",
-          "file": "listen/voice-crowd-a.mp3",
-          "loop": false
-        },
-        {
-          "id": "b",
-          "label": "B",
-          "how": "Chatterbox, a free voice model with a setting for intensity, copying a made-up voice from tool A.",
-          "file": "listen/voice-crowd-b.mp3",
           "loop": false
         }
       ]
@@ -198,7 +240,7 @@
       "cues/clash-near-10.mp3"
     ],
     "clash.crowd": [
-      "cues/clash-crowd.flac"
+      "cues/clash-crowd.mp3"
     ]
   }
 }

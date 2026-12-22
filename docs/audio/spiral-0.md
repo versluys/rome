@@ -1,5 +1,7 @@
 # Spiral 0: the listening test (#241)
 
+Round one comes first, as it was written. What Eric picked and what changed is under "Round two" at the end.
+
 What was made, how, what it measures, and what was dropped. Nobody on the agent side can hear. Everything here is a measurement or a design choice. Only Eric can say whether any of it sounds right.
 
 ## Rebuild it
@@ -61,14 +63,16 @@ Each English line and the war cry had five takes, the crowd's cry ten. An open s
 
 ## Cues for the battle
 
+(As in round one. Both were rebuilt in round two.)
+
 - `clash.near`: ten single blows of 0.7 seconds or more, a recorded blow and a coded blow layered: five on shields, three blade on blade, two that scrape.
 - `clash.crowd`: a 10 second loop, version C's material laid on a circle so the end runs into the start. It is FLAC (compressed without loss), not MP3, because MP3 adds a little silence at each end that some browsers leave in, and that would be heard as a gap on every pass. Chromium decodes it to exactly 441,000 samples. The site caniuse.com lists Safari support in full from version 13, for the plain audio player. It has not been tried on an iPhone.
 
 If Eric picks A or B for the clash, the cues must be rebuilt from that set.
 
-## Measurements
+## Measurements, round one
 
-Taken from the finished files with ffmpeg's ebur128 meter. LUFS is loudness as the ear weighs it, and dBTP is the highest peak. Total size of `assets/audio/` is 3.33 MB. Versions inside a group are within 0.2 LU of each other. The loop's join: the step from last to first sample is 0.76 of a usual step, and the level changes by 0.6 dB across it. `python scripts/audio/build.py check` prints this again. Sources and licenses are in `assets/audio/licenses.json`.
+These are the files as Eric first heard them, at commit 5b93968. Round two removed or renamed several. Taken from the finished files with ffmpeg's ebur128 meter. LUFS is loudness as the ear weighs it, and dBTP is the highest peak. Total size of `assets/audio/` is 3.33 MB. Versions inside a group are within 0.2 LU of each other. The loop's join: the step from last to first sample is 0.76 of a usual step, and the level changes by 0.6 dB across it. `python scripts/audio/build.py check` prints this again. Sources and licenses are in `assets/audio/licenses.json`.
 
 | File | Seconds | LUFS | dBTP | Recognizer heard |
 |---|---|---|---|---|
@@ -102,3 +106,96 @@ Taken from the finished files with ffmpeg's ebur128 meter. LUFS is loudness as t
 | listen/voice-pursue-b.mp3 | 2.48 | -16.0 | -6.6 | They are breaking after them! |
 
 Two finished lines were misheard once: "Cavalry, charge!" by tool A as "Cabaret, charge!" and "Our flank is failing!" by tool B as "Our flake is failing!". The crowd by tool A was written down as one shout, though it holds three. The recognizer guesses from context and is not a person, so a pass is not proof that a line is clear either.
+
+## Round two
+
+**Eric's picks, Dec 22, 2026.** Clash: A, the recordings. Aquilar and Morivik music: kept. "Hold the line!", "Cavalry, charge!", "They are breaking! After them!" and the war cry by a crowd: Chatterbox. "Our flank is failing!" and the war cry by one man: Qwen. In his words: "Chatterbox is better overall, but a bit too rushed." He also found the battle silent on his iPhone until he zoomed in.
+
+**What changed**
+- **Every line now has slower Chatterbox versions,** so one officer can speak them all. On the page, A is the take he heard, unchanged. B is a new, slower take. C is A slowed by the computer with its pitch kept. D, on the two lines where he picked Qwen, is that Qwen take, unchanged. The groups have new ids ending in `-2`, so his answers from round one do not show.
+- **Why round one was rushed.** The script ranked takes by clarity and force and never by pace. On all four English lines the winning take came from the highest intensity setting, which also makes Chatterbox speak faster.
+- **How B was made.** 12 new takes of each line, with a looser hold on the text, vowels spelled long on the stressed word, and a voice sample that was itself slowed by a quarter. Turning the intensity down cost too much force, so "hold", "flank", "pursue" and the crowd got 12 more with the intensity back up. The ranking now asks for 1.25 to 1.40 times the old length and counts silence between words against a take. B of the one man's war cry is the officer's voice from the other lines, not the younger voice in A.
+- **How C was made.** Only the speech is stretched; the silences between words are left nearly as they were. The result is 1.21 to 1.23 times as long, a little under the target.
+- **The battle cues come from clash A's recordings only.** `clash.near` keeps ten blows: five on shields, three blade on blade, two where a blade slides off onto a shield (these replace the scrapes, which were made in code).
+- **`clash.crowd` is now an MP3** (14 seconds, 160 kbit/s), because FLAC on an iPhone was untested and he heard silence. 77 percent of its energy sits between 500 Hz and 4 kHz and 81 percent above 500 Hz, against 58 percent before, so a phone's small speaker has more to work with. Low drum sounds are held back, not removed.
+- **Removed:** clash B and C, the Qwen takes he did not pick, the FLAC loop. The code for clash B is in git at 5b93968.
+
+**The loop's join** was checked by repeating in Python what `src/audio/loop.ts` does: cut quiet ends, fold the last 0.25 seconds into the start. With and without 0.05 seconds of silence at each end, as some browsers leave, 13.75 seconds remain. The step at the join is 0.89 of a usual step. The level moves 0.9 dB across it, where neighbouring tenths of a second inside the loop move 0.8 dB on average.
+
+### Pace and force
+
+Length and silence are of the speech itself, before the outdoor echo. Effort is energy at 1 to 4 kHz against energy below 600 Hz: higher is more like a shout. Attack is how fast consonants rise, and clear is how far the voice's tones stand above the noise between them. Smearing would lower both. For the crowd the numbers are the middle value of single shouts.
+
+| Line | Version | Seconds | Against A | Silence | Effort, dB | Attack, dB | Clear, dB | Recognizer heard |
+|---|---|---|---|---|---|---|---|---|
+| Hold the line! | A, as heard | 0.81 | 1.00x | 0.00 | +7.6 | 12.2 | 16.8 | Hold the line! |
+| Hold the line! | B, new take | 1.06 | 1.31x | 0.07 | +7.7 | 13.5 | 17.3 | Hold the line! |
+| Hold the line! | C, stretched | 0.99 | 1.22x | 0.07 | +8.3 | 15.3 | 17.7 | Hold the line! |
+| Cavalry, charge! | A, as heard | 1.31 | 1.00x | 0.35 | +5.4 | 18.2 | 16.9 | Cavalry charge! |
+| Cavalry, charge! | B, new take | 1.94 | 1.48x | 0.41 | +7.9 | 16.4 | 18.9 | Cavalry! Charge! |
+| Cavalry, charge! | C, stretched | 1.61 | 1.23x | 0.33 | +6.3 | 23.1 | 17.7 | Cavalry Charge! |
+| Our flank is failing! | A, as heard | 1.11 | 1.00x | 0.23 | +5.8 | 20.7 | 15.8 | Our flake is failing! |
+| Our flank is failing! | B, new take | 1.40 | 1.26x | 0.26 | +4.0 | 18.4 | 16.9 | Our flank is failing! |
+| Our flank is failing! | C, stretched | 1.36 | 1.23x | 0.31 | +6.9 | 23.4 | 16.7 | Our flake is failing! |
+| Our flank is failing! | D, Qwen | 1.83 | 1.65x | 0.46 | +9.7 | 26.0 | 15.7 | Our flank is failing! |
+| They are breaking! After them! | A, as heard | 1.95 | 1.00x | 0.46 | +6.1 | 22.7 | 16.1 | They are breaking after them! |
+| They are breaking! After them! | B, new take | 2.72 | 1.39x | 0.46 | +4.7 | 16.8 | 16.0 | They are BREAKING! After them! |
+| They are breaking! After them! | C, stretched | 2.38 | 1.22x | 0.58 | +5.3 | 23.7 | 16.5 | They are BREAKING! After them! |
+| Ad arma!, one man | A, as heard | 1.28 | 1.00x | 0.26 | +11.4 | 20.5 | 14.6 | Adarma! Adarma! |
+| Ad arma!, one man | B, new take | 1.70 | 1.33x | 0.10 | +9.9 | 19.6 | 16.9 | Adarma! Adarma! |
+| Ad arma!, one man | C, stretched | 1.58 | 1.23x | 0.25 | +11.5 | 24.0 | 15.1 | Adarma! Adarma! |
+| Ad arma!, one man | D, Qwen | 1.82 | 1.42x | 0.19 | +10.8 | 14.3 | 18.6 | Adarma! Adarma! |
+| Ad arma!, a crowd | A, as heard | 0.67 | 1.00x | 0.00 | +7.6 | 17.4 | 14.0 | Adarma! Adarma! Adarma! |
+| Ad arma!, a crowd | B, new take | 0.95 | 1.42x | 0.00 | +12.3 | 14.2 | 16.7 | Adarma! Adarma! Adarma! |
+| Ad arma!, a crowd | C, stretched | 0.81 | 1.21x | 0.00 | +7.7 | 19.9 | 14.5 | Adarma! |
+
+**What the numbers say.** C is not smeared by these measures or in its spectrograms (pictures of pitch over time): attack and clear are never lower than in A. B keeps its force within 2 dB of A on every line, and gains some on "charge" and the crowd.
+
+**Weak points**
+- "Our flank is failing!" loses 1.8 dB of effort in B. In A and C the recognizer hears "flake" for "flank".
+- "They are breaking! After them!" loses 1.3 dB of effort in B.
+- "Cavalry, charge!" in B is nearly half as long again as A, past the length asked for. It was the clearest and most forceful take.
+- The crowd in A and C ends on a stray shout, because one of its five takes runs on. B does not have it. The recognizer wrote C down as one shout.
+
+**No agent can judge whether these still feel rushed.** The pace is measured, and the target of 25 to 40 percent longer is a guess at what he meant.
+
+### Levels, round two
+
+The three kept pieces and every A and D are the same files, byte for byte, as in round one. Total size is 2.58 MB.
+
+| File | Seconds | LUFS | dBTP |
+|---|---|---|---|
+| cues/clash-crowd.mp3 | 14.0 | -20.0 | -11.8 |
+| cues/clash-near-1.mp3 | 0.7 | -19.7 | -1.8 |
+| cues/clash-near-10.mp3 | 0.7 | -19.7 | -1.9 |
+| cues/clash-near-2.mp3 | 0.7 | -19.5 | -3.3 |
+| cues/clash-near-3.mp3 | 0.7 | -19.5 | -3.6 |
+| cues/clash-near-4.mp3 | 0.7 | -19.6 | -4.2 |
+| cues/clash-near-5.mp3 | 0.7 | -19.5 | -3.7 |
+| cues/clash-near-6.mp3 | 0.7 | -19.7 | -1.3 |
+| cues/clash-near-7.mp3 | 0.7 | -19.7 | -1.5 |
+| cues/clash-near-8.mp3 | 0.7 | -19.7 | -1.8 |
+| cues/clash-near-9.mp3 | 0.7 | -19.6 | -1.7 |
+| listen/clash-a.mp3 | 8.5 | -18.0 | -1.9 |
+| listen/music-a.mp3 | 30.5 | -18.0 | -1.7 |
+| listen/music-b.mp3 | 29.5 | -18.0 | -1.7 |
+| listen/voice-charge-current.mp3 | 1.89 | -15.9 | -5.4 |
+| listen/voice-charge-slower.mp3 | 2.52 | -16.0 | -6.0 |
+| listen/voice-charge-stretched.mp3 | 2.16 | -16.0 | -6.6 |
+| listen/voice-crowd-current.mp3 | 4.77 | -16.0 | -6.9 |
+| listen/voice-crowd-slower.mp3 | 5.53 | -16.0 | -7.9 |
+| listen/voice-crowd-stretched.mp3 | 5.08 | -16.0 | -7.2 |
+| listen/voice-cry-current.mp3 | 1.84 | -16.0 | -5.5 |
+| listen/voice-cry-qwen.mp3 | 2.39 | -15.9 | -8.3 |
+| listen/voice-cry-slower.mp3 | 2.26 | -16.0 | -6.9 |
+| listen/voice-cry-stretched.mp3 | 2.13 | -16.0 | -6.2 |
+| listen/voice-flank-current.mp3 | 1.66 | -16.1 | -6.9 |
+| listen/voice-flank-qwen.mp3 | 2.41 | -16.0 | -6.2 |
+| listen/voice-flank-slower.mp3 | 1.95 | -16.1 | -7.1 |
+| listen/voice-flank-stretched.mp3 | 1.91 | -16.0 | -6.5 |
+| listen/voice-hold-current.mp3 | 1.37 | -16.0 | -7.3 |
+| listen/voice-hold-slower.mp3 | 1.62 | -16.0 | -8.2 |
+| listen/voice-hold-stretched.mp3 | 1.54 | -16.2 | -7.9 |
+| listen/voice-pursue-current.mp3 | 2.48 | -16.0 | -6.6 |
+| listen/voice-pursue-slower.mp3 | 3.24 | -16.0 | -5.5 |
+| listen/voice-pursue-stretched.mp3 | 2.93 | -16.0 | -6.3 |
