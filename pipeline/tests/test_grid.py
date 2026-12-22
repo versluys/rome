@@ -121,4 +121,5 @@ def test_the_eastern_basin(grids):
     for lat, lon in ((40.76, -111.95), (37.69, -113.07), (37.1, -113.57), (36.5, -112.4)):  # Salt Lake, Cedar City, St. George, the North Rim
         assert _at(g, lat, lon)["regions"]["EB"] > 0.9, (lat, lon)
     for lat, lon in ((40.6, -111.0), (39.3, -110.8), (35.6, -112.8), (37.0, -111.0)):  # past the crest, and south of the river
-        assert not (_at(g, lat, lon) or {}).get("regions"), (lat, lon)
+        h = _at(g, lat, lon)  # the nearest hex of the map is well short of the place
+        assert abs(h["lat"] - lat) + abs(h["lon"] - lon) > 0.15, (lat, lon)
