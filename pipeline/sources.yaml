@@ -279,23 +279,39 @@ layers:
 
   climate:
     status: in_use
-    dataset: "CHELSA V2.1 bioclim, 1981 to 2010: bio12 (yearly rain and snow), gdd5 and gdd10 (warmth above 5 and 10 C), bio06 (coldest month's daily minimum)"
+    dataset: "CHELSA V2.1 bioclim, 1981 to 2010: gdd5 and gdd10 (warmth above 5 and 10 C), bio06 (coldest month's daily minimum)"
     publisher: Swiss Federal Institute for Forest, Snow and Landscape Research (WSL); Karger et al. 2017, doi:10.1038/sdata.2017.122; data doi:10.16904/envidat.228
     url: https://www.chelsa-climate.org/datasets/chelsa_climatologies
     version: V2.1; size and SHA-256 locked in pipeline/locks/climate.json
     license: CC0 1.0
     resolution: 30 arc-seconds, about 1 km
     reachable: ci
-    size: 1.75 GB (global rasters)
-    used_for: rain and warmth for grain and wine
+    size: 1.40 GB (global rasters)
+    used_for: warmth and winter cold for grain, timber and wine
     note: today's climate stands in for the Iron Age's; no paleoclimate correction is made
     fetch:
       kind: files
       files:
-        - {file: bio12.tif, url: "https://zhc-c.s3.cloud.switch.ch/chelsa02/chelsa/global/bioclim/bio12/1981-2010/CHELSA_bio12_1981-2010_V.2.1.tif"}
         - {file: bio06.tif, url: "https://zhc-c.s3.cloud.switch.ch/chelsa02/chelsa/global/bioclim/bio06/1981-2010/CHELSA_bio06_1981-2010_V.2.1.tif"}
         - {file: gdd5.tif, url: "https://zhc-c.s3.cloud.switch.ch/chelsa02/chelsa/global/bioclim/gdd5/1981-2010/CHELSA_gdd5_1981-2010_V.2.1.tif"}
         - {file: gdd10.tif, url: "https://zhc-c.s3.cloud.switch.ch/chelsa02/chelsa/global/bioclim/gdd10/1981-2010/CHELSA_gdd10_1981-2010_V.2.1.tif"}
+
+  rain:
+    status: in_use
+    dataset: PRISM 30-year normals 1991 to 2020, yearly precipitation, 4 km (prism_ppt_us_25m_2020_avg_30y)
+    publisher: PRISM Climate Group, Oregon State University, https://prism.oregonstate.edu
+    url: https://prism.oregonstate.edu/normals/
+    version: the file on the server when fetched; size and SHA-256 locked in pipeline/locks/rain.json
+    license: "PRISM terms of use: data may be freely reproduced and distributed, with the PRISM Group named, its URL and the date of access (fetched 2026-12-22)"
+    resolution: about 4 km
+    reachable: ci
+    size: a few MB
+    used_for: rain and snow for grain, cattle, timber and wine
+    why: CHELSA's rain ran wet in the dry valleys (its Riverside, California hex read 358 mm); PRISM is built from US stations with mountains and rain shadows in mind
+    fetch:
+      kind: files
+      files:
+        - {file: ppt.zip, url: "https://data.prism.oregonstate.edu/normals/us/4km/ppt/monthly/prism_ppt_us_25m_2020_avg_30y.zip"}
 
   harbors:
     status: planned

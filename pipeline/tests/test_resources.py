@@ -60,15 +60,18 @@ def test_mrds_reader_keeps_large_sites_and_any_tin(tmp_path):
     rows = ['7,u,Big Lode,40.5,-116.5,United States,Nevada,Eureka,"Gold, Silver",Copper,,L,Past Producer',
             '3,u,Tin Hill,40.6,-116.5,United States,Nevada,Eureka,Tin,,,N,Prospect',
             '4,u,Small Lode,40.5,-116.5,United States,Nevada,Eureka,Gold,,,S,Producer',
+            '8,u,Iron Pit,40.5,-116.5,United States,Nevada,Eureka,Iron,,,S,Past Producer',
+            '9,u,Iron Show,40.5,-116.5,United States,Nevada,Eureka,Iron,,,N,Occurrence',
+            '2,u,Union Copper,40.5,-116.5,United States,Nevada,Eureka,Copper,,,,Past Producer',
             '5,u,Zinc Pit,40.5,-116.5,United States,Nevada,Eureka,Zinc,,,L,Producer',
             '6,u,Off Map,10.0,-116.5,United States,Nevada,Eureka,Gold,,,L,Producer']
     p = tmp_path / "m.zip"
     with zipfile.ZipFile(p, "w") as z:
         z.writestr("mrds.csv", head + "\n".join(rows) + "\n")
     land = shapely.box(*project.forward(-118, 39), *project.forward(-115, 42))
-    got = resources.read_mrds(p, {"mrds_sizes": ["L", "M"]}, land)
-    assert [r[0] for r in got] == ["3", "7"]  # by record number
-    assert got[1][6] == "gold|silver" and got[1][9] == "copper"
+    got = resources.read_mrds(p, {"mrds_sizes": ["L", "M"], "mrds_names": "^union"}, land)
+    assert [r[0] for r in got] == ["2", "3", "7", "8"]  # by record number
+    assert got[2][6] == "gold|silver" and got[2][9] == "copper"
 
 
 def test_climate_raster_uses_its_scale_and_offset(tmp_path):

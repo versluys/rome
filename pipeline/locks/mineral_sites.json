@@ -1,0 +1,12 @@
+{
+ "files": [
+  {
+   "bytes": 25791223,
+   "path": "mrds-csv.zip",
+   "sha256": "31be4baaa86b082787bc74989146183db21badf7157db39b3f0a6fe0b38a5477",
+   "url": "https://mrdata.usgs.gov/mrds/mrds-csv.zip"
+  }
+ ],
+ "layer": "mineral_sites",
+ "total_bytes": 25791223
+}

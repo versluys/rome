@@ -13,5 +13,8 @@ extract:
   graze_slope_deg: 10    # herds use ground up to about this steep (measured on 500 m squares)
   soil_data_floor: 0.2   # a soil figure counts where at least this share of the map unit has one
   ava_small_km2: 2000    # appellations up to this size name real wine country, not half a state
-  # Mineral records kept from MRDS: the five ores, in the five states.
-  mrds_sizes: [L, M]     # production size large or medium; any size where the ore is tin
+  # Mineral records kept from MRDS: the five ores, in the five states, where production was large or
+  # medium. Tin is so rare that every record is kept. Iron mines of any size are kept, because Iron
+  # Age smiths worked small ore bodies. `mrds_names` keeps known historic mines whose size is blank.
+  mrds_sizes: [L, M]
+  mrds_names: "copperopolis|^union|keystone|campo seco|iron mountain|oswego|scappoose|minaret|holden|blue ledge|queen of bronze|cerro gordo|calico|yellow aster|bodie|comstock|temescal|cinco|panamint|darwin|blewett|liberty|cle elum|monte cristo"

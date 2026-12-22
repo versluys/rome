@@ -15,6 +15,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+import re
 import zipfile
 from pathlib import Path
 
@@ -135,6 +136,12 @@ def burn(shapes, g, dtype=np.int32, fill=0) -> np.ndarray:
     return rasterize(shapes, out_shape=(g.height, g.width), transform=g.transform, fill=fill, dtype=dtype)
 
 
+def tif_in(path: Path) -> str:
+    """The raster inside a PRISM zip, as GDAL opens it."""
+    with zipfile.ZipFile(path) as z:
+        return f"/vsizip/{path}/" + next(n for n in sorted(z.namelist()) if n.endswith((".tif", ".bil")))
+
+
 def warp_climate(path: Path, g) -> np.ndarray:
     """A global raster on the analysis grid, in real units (the file's own scale and offset)."""
     import rasterio
@@ -142,7 +149,7 @@ def warp_climate(path: Path, g) -> np.ndarray:
     from rasterio.windows import Window, from_bounds
 
     out = np.full((g.height, g.width), np.nan, np.float32)
-    with rasterio.open(path) as src:
+    with rasterio.open(str(path)) as src:
         b = transform_bounds(project.PROJ, src.crs, *g.bounds, densify_pts=51)
         w = from_bounds(*b, src.transform).round_offsets().round_lengths()
         w = Window(w.col_off - 2, w.row_off - 2, w.width + 4, w.height + 4).intersection(Window(0, 0, src.width, src.height))
@@ -152,7 +159,7 @@ def warp_climate(path: Path, g) -> np.ndarray:
             data[raw == src.nodata] = np.nan
         reproject(data, out, src_transform=src.window_transform(w), src_crs=src.crs, src_nodata=np.nan,
                   dst_transform=g.transform, dst_crs=project.PROJ, dst_nodata=np.nan, resampling=Resampling.bilinear)
-        print(f"{path.name}: scale {src.scales[0]}, offset {src.offsets[0]}, range here {np.nanmin(out):.1f} to {np.nanmax(out):.1f}", flush=True)
+        print(f"{str(path).rsplit('/', 1)[1]}: scale {src.scales[0]}, offset {src.offsets[0]}, range here {np.nanmin(out):.1f} to {np.nanmax(out):.1f}", flush=True)
     return out
 
 
@@ -290,7 +297,7 @@ def extract(root: Path, cache: Path) -> int:
          "range": look(lambda r: r["range"]), "rangeOk": look(lambda r: r["rangePct"] >= floor),
          "ava": burn(every, g, np.uint8), "avaSmall": burn(small, g, np.uint8)}
     c = cache / "climate"
-    a |= {"rain": warp_climate(c / "bio12.tif", g), "gdd5": warp_climate(c / "gdd5.tif", g),
+    a |= {"rain": warp_climate(tif_in(cache / "rain" / "ppt.zip"), g), "gdd5": warp_climate(c / "gdd5.tif", g),
           "gdd10": warp_climate(c / "gdd10.tif", g), "cold": warp_climate(c / "bio06.tif", g)}
     hexes = [h for h in network.read_lines(d / f"grid-{MILES}mi.json") if h["states"]]
     rows = hex_inputs(a, hexes, MILES)
@@ -303,7 +310,7 @@ def extract(root: Path, cache: Path) -> int:
                                        "sizes": cfg["mrds_sizes"]}, "sites", sites)
     print(f"{len(rows)} hexes, {len(sites)} mineral records")
     # New locks come back with the outputs, then move to pipeline/locks/ by hand.
-    locks = {n: json.loads((cache / n / "manifest.json").read_text()) for n in ("soils", "climate", "mineral_sites", "wine")
+    locks = {n: json.loads((cache / n / "manifest.json").read_text()) for n in ("soils", "climate", "rain", "mineral_sites", "wine")
              if not (HERE / "locks" / f"{n}.json").exists()}
     if locks:
         (d / "resources-locks.json").write_text(json.dumps(locks, sort_keys=True, indent=1) + "\n", encoding="utf-8")
@@ -328,8 +335,7 @@ def ores_in(text: str) -> list[str]:
 
 
 def read_mrds(path: Path, cfg: dict, land) -> list[list]:
-    """Records of the five ores in the five states: large or medium producers, and any tin. `ores`
-    are the main commodities; `also` lists by-products."""
+    """Records of the five ores in the five states, by the rule in resources.yaml. `ores` are the main commodities; `also` lists by-products."""
     import collections
 
     import shapely
@@ -344,9 +350,9 @@ def read_mrds(path: Path, cfg: dict, land) -> list[list]:
             main = ores_in(r["commod1"])
             also = [o for o in ores_in(r["commod2"] + "," + r["commod3"]) if o not in main]
             sizes[r["prod_size"]] += 1
-            if not main and "tin" not in also:
-                continue
-            if r["prod_size"] not in cfg["mrds_sizes"] and "tin" not in main + also:
+            mined = "Producer" in r["dev_stat"]
+            if not ("tin" in main + also or (main and r["prod_size"] in cfg["mrds_sizes"]) or ("iron" in main and mined)
+                    or (main and mined and re.search(cfg["mrds_names"], r["site_name"].lower()))):
                 continue
             la, lo = _num(r["latitude"]), _num(r["longitude"])
             if la is None or lo is None:

@@ -1,0 +1,24 @@
+{
+ "files": [
+  {
+   "bytes": 155691034,
+   "path": "bio06.tif",
+   "sha256": "223c1c95fdafdf9a16a540b80018b3d9b7e38091dc070c30be6e8c455f182f89",
+   "url": "https://zhc-c.s3.cloud.switch.ch/chelsa02/chelsa/global/bioclim/bio06/1981-2010/CHELSA_bio06_1981-2010_V.2.1.tif"
+  },
+  {
+   "bytes": 591784268,
+   "path": "gdd10.tif",
+   "sha256": "f31a595c9bd211d9b8fb43616d221be77b7081bad8af8dd0d3ad2284246e1d28",
+   "url": "https://zhc-c.s3.cloud.switch.ch/chelsa02/chelsa/global/bioclim/gdd10/1981-2010/CHELSA_gdd10_1981-2010_V.2.1.tif"
+  },
+  {
+   "bytes": 654899143,
+   "path": "gdd5.tif",
+   "sha256": "321d1b4f1ac458f2ac781aa562542c2b82297041f7478a2374e7b4e8aeadf805",
+   "url": "https://zhc-c.s3.cloud.switch.ch/chelsa02/chelsa/global/bioclim/gdd5/1981-2010/CHELSA_gdd5_1981-2010_V.2.1.tif"
+  }
+ ],
+ "layer": "climate",
+ "total_bytes": 1402374445
+}
