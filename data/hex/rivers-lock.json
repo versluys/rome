@@ -1,0 +1,78 @@
+{
+ "files": [
+  {
+   "bytes": 67138094,
+   "path": "NHDPlusV21_CA_18_EROMExtension_07.7z",
+   "sha256": "5f83fcebab23ab9102aa538c02189618f070fc28f025ed38ce4ea8ef11026711",
+   "url": "https://dmap-data-commons-ow.s3.amazonaws.com/NHDPlusV21/Data/NHDPlusCA/NHDPlusV21_CA_18_EROMExtension_07.7z"
+  },
+  {
+   "bytes": 14292286,
+   "path": "NHDPlusV21_CA_18_NHDPlusAttributes_08.7z",
+   "sha256": "bd30342032091493ecc7ce8065c95112fa02639060156852a5463077f551b3d0",
+   "url": "https://dmap-data-commons-ow.s3.amazonaws.com/NHDPlusV21/Data/NHDPlusCA/NHDPlusV21_CA_18_NHDPlusAttributes_08.7z"
+  },
+  {
+   "bytes": 63156196,
+   "path": "NHDPlusV21_CA_18_NHDSnapshot_05.7z",
+   "sha256": "6e51ee61700d5ee40e1584d42a9266d4b1af635692787e131e68a2919796708f",
+   "url": "https://dmap-data-commons-ow.s3.amazonaws.com/NHDPlusV21/Data/NHDPlusCA/NHDPlusV21_CA_18_NHDSnapshot_05.7z"
+  },
+  {
+   "bytes": 45162587,
+   "path": "NHDPlusV21_CO_15_EROMExtension_07.7z",
+   "sha256": "e04e6824c834953eb931c2cc6e584bf17cea6c23f9ab97f7d38b3dc93513ac18",
+   "url": "https://dmap-data-commons-ow.s3.amazonaws.com/NHDPlusV21/Data/NHDPlusCO/NHDPlus15/NHDPlusV21_CO_15_EROMExtension_07.7z"
+  },
+  {
+   "bytes": 10049371,
+   "path": "NHDPlusV21_CO_15_NHDPlusAttributes_09.7z",
+   "sha256": "deb0c9c68738bcb3e26617b81ce572fdd979dd546e00d235daafd3a4e9bbc68a",
+   "url": "https://dmap-data-commons-ow.s3.amazonaws.com/NHDPlusV21/Data/NHDPlusCO/NHDPlus15/NHDPlusV21_CO_15_NHDPlusAttributes_09.7z"
+  },
+  {
+   "bytes": 56569362,
+   "path": "NHDPlusV21_CO_15_NHDSnapshot_04.7z",
+   "sha256": "95caa5585dcec015dbd2840048bbf11a619827d470bc6812e9341e65ec26de9d",
+   "url": "https://dmap-data-commons-ow.s3.amazonaws.com/NHDPlusV21/Data/NHDPlusCO/NHDPlus15/NHDPlusV21_CO_15_NHDSnapshot_04.7z"
+  },
+  {
+   "bytes": 41360748,
+   "path": "NHDPlusV21_GB_16_EROMExtension_04.7z",
+   "sha256": "9bb352cb373a8bed730fb0a46c7dc8e2a3d058fa52b8aa55937dc743eb111533",
+   "url": "https://dmap-data-commons-ow.s3.amazonaws.com/NHDPlusV21/Data/NHDPlusGB/NHDPlusV21_GB_16_EROMExtension_04.7z"
+  },
+  {
+   "bytes": 9555402,
+   "path": "NHDPlusV21_GB_16_NHDPlusAttributes_06.7z",
+   "sha256": "ad71a8cefa5cdec83ade91acf7dda5055127706ecafab9c8c0ee4cca60db14d4",
+   "url": "https://dmap-data-commons-ow.s3.amazonaws.com/NHDPlusV21/Data/NHDPlusGB/NHDPlusV21_GB_16_NHDPlusAttributes_06.7z"
+  },
+  {
+   "bytes": 51330036,
+   "path": "NHDPlusV21_GB_16_NHDSnapshot_06.7z",
+   "sha256": "659e4b48dd22a4bd1f82334df238376aa470426ed5ec82b3d8b746ee761ab720",
+   "url": "https://dmap-data-commons-ow.s3.amazonaws.com/NHDPlusV21/Data/NHDPlusGB/NHDPlusV21_GB_16_NHDSnapshot_06.7z"
+  },
+  {
+   "bytes": 111303747,
+   "path": "NHDPlusV21_PN_17_EROMExtension_09.7z",
+   "sha256": "e720e686da757dd58f0011bf002f70d15c282f2ae4896fe36b743718d46b210d",
+   "url": "https://dmap-data-commons-ow.s3.amazonaws.com/NHDPlusV21/Data/NHDPlusPN/NHDPlusV21_PN_17_EROMExtension_09.7z"
+  },
+  {
+   "bytes": 22721496,
+   "path": "NHDPlusV21_PN_17_NHDPlusAttributes_10.7z",
+   "sha256": "f080b63266f0b2ac7f5b51e48f8155f63a408a3f6d98815594605094f54b890e",
+   "url": "https://dmap-data-commons-ow.s3.amazonaws.com/NHDPlusV21/Data/NHDPlusPN/NHDPlusV21_PN_17_NHDPlusAttributes_10.7z"
+  },
+  {
+   "bytes": 107012670,
+   "path": "NHDPlusV21_PN_17_NHDSnapshot_08.7z",
+   "sha256": "c57e538887a7be611b35f856244fc7fc09943f835505e1f94053f5666c9a5c2e",
+   "url": "https://dmap-data-commons-ow.s3.amazonaws.com/NHDPlusV21/Data/NHDPlusPN/NHDPlusV21_PN_17_NHDSnapshot_08.7z"
+  }
+ ],
+ "layer": "rivers_and_lakes",
+ "total_bytes": 599651995
+}
