@@ -16,6 +16,8 @@ export interface MapContext {
   small: boolean;
   /** Drawn ground height (world km, exaggerated) at world x, z, so lines and labels lie on the relief. */
   groundY: (x: number, z: number) => number;
+  /** Real height, metres above sea level, at world x, z. */
+  metresAt: (x: number, z: number) => number;
 }
 
 export interface MapLayer {

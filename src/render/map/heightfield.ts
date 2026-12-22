@@ -39,27 +39,6 @@ export class Heightfield {
     this.cellKm = meta.cellM / 1000;
   }
 
-  /**
-   * The same ground at a coarser pixel (each output pixel is the mean of the land in an n x n block),
-   * for phones. A block with no land stays sea.
-   */
-  static shrink(meta: HeightmapMeta, img: GreyImage, n: number): { meta: HeightmapMeta; img: GreyImage } {
-    const W = Math.floor(img.width / n), H = Math.floor(img.height / n), data = new Uint16Array(W * H);
-    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
-      let sum = 0, c = 0;
-      for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) {
-        const v = img.data[(j * n + b) * img.width + i * n + a]!;
-        if (v) { sum += v; c++; }
-      }
-      data[j * W + i] = c ? Math.round(sum / c) : 0;
-    }
-    const [w, , , no] = meta.boundsM, cellM = meta.cellM * n;
-    return {
-      meta: { ...meta, cellM, width: W, height: H, boundsM: [w, no - H * cellM, w + W * cellM, no] },
-      img: { width: W, height: H, bitDepth: img.bitDepth, data },
-    };
-  }
-
   /** Metres at pixel column i, row j (clamped to the image). */
   at(i: number, j: number): number {
     i = i < 0 ? 0 : i >= this.width ? this.width - 1 : i;

@@ -67,16 +67,13 @@ export function loadTerrain(size: HexSize): Promise<HexTerrainFile> {
 }
 
 /** The heightmap: JSON header plus the 16-bit PNG, decoded from its own bytes (never through a canvas). */
-export async function loadHeightfield(exaggeration: number, shrink = 1): Promise<Heightfield> {
+export async function loadHeightfield(exaggeration: number): Promise<Heightfield> {
   const [meta, png] = await Promise.all([
     getJson<HeightmapMeta>(heightmapMetaUrl),
     fetch(heightmapPngUrl).then(r => { if (!r.ok) throw new Error(`map: heightmap.png returned ${r.status}`); return r.arrayBuffer(); }),
   ]);
   if (meta.format !== 'rome-heightmap/1') throw new Error(`map: heightmap.json has format ${String(meta.format)}`);
-  const img = await decodeGreyPng(png);
-  if (shrink === 1) return new Heightfield(meta, img, exaggeration);
-  const s = Heightfield.shrink(meta, img, shrink);
-  return new Heightfield(s.meta, s.img, exaggeration);
+  return new Heightfield(meta, await decodeGreyPng(png), exaggeration);
 }
 
 /** Lake shorelines (spiral 1b): modern lakes and drained lakes restored to their pre-1850 extent. */
