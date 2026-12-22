@@ -2,12 +2,12 @@
   "desktop-both": {
     "heroes": [
       {
-        "tris": 297068,
-        "verts": 186655
+        "tris": 499208,
+        "verts": 293831
       },
       {
-        "tris": 257058,
-        "verts": 145703
+        "tris": 963158,
+        "verts": 640853
       }
     ],
     "old": 532,
@@ -16,8 +16,8 @@
   "desktop-republic": {
     "heroes": [
       {
-        "tris": 297068,
-        "verts": 186655
+        "tris": 499208,
+        "verts": 293831
       }
     ],
     "old": 532,
@@ -26,8 +26,8 @@
   "desktop-clans": {
     "heroes": [
       {
-        "tris": 257058,
-        "verts": 145703
+        "tris": 963158,
+        "verts": 640853
       }
     ],
     "old": 532,
@@ -36,12 +36,12 @@
   "desktop-back": {
     "heroes": [
       {
-        "tris": 297068,
-        "verts": 186655
+        "tris": 499208,
+        "verts": 293831
       },
       {
-        "tris": 257058,
-        "verts": 145703
+        "tris": 963158,
+        "verts": 640853
       }
     ],
     "old": 532,
@@ -50,8 +50,8 @@
   "desktop-face-republic": {
     "heroes": [
       {
-        "tris": 297068,
-        "verts": 186655
+        "tris": 499208,
+        "verts": 293831
       }
     ],
     "old": 532,
@@ -60,8 +60,8 @@
   "desktop-face-clans": {
     "heroes": [
       {
-        "tris": 257058,
-        "verts": 145703
+        "tris": 963158,
+        "verts": 640853
       }
     ],
     "old": 532,
@@ -70,8 +70,8 @@
   "desktop-kit-republic": {
     "heroes": [
       {
-        "tris": 297068,
-        "verts": 186655
+        "tris": 499208,
+        "verts": 293831
       }
     ],
     "old": 532,
@@ -80,8 +80,8 @@
   "desktop-kit-clans": {
     "heroes": [
       {
-        "tris": 257058,
-        "verts": 145703
+        "tris": 963158,
+        "verts": 640853
       }
     ],
     "old": 532,
@@ -90,12 +90,12 @@
   "desktop-wire": {
     "heroes": [
       {
-        "tris": 297068,
-        "verts": 186655
+        "tris": 499208,
+        "verts": 293831
       },
       {
-        "tris": 257058,
-        "verts": 145703
+        "tris": 963158,
+        "verts": 640853
       }
     ],
     "old": 532,
@@ -104,8 +104,8 @@
   "desktop-lods": {
     "heroes": [
       {
-        "tris": 20614,
-        "verts": 14150
+        "tris": 26734,
+        "verts": 17281
       }
     ],
     "old": 532,
@@ -114,12 +114,12 @@
   "phone-both": {
     "heroes": [
       {
-        "tris": 297068,
-        "verts": 186655
+        "tris": 499208,
+        "verts": 293831
       },
       {
-        "tris": 257058,
-        "verts": 145703
+        "tris": 963158,
+        "verts": 640853
       }
     ],
     "old": 532,
@@ -128,8 +128,8 @@
   "phone-republic": {
     "heroes": [
       {
-        "tris": 297068,
-        "verts": 186655
+        "tris": 499208,
+        "verts": 293831
       }
     ],
     "old": 532,
@@ -138,8 +138,50 @@
   "phone-clans": {
     "heroes": [
       {
-        "tris": 257058,
-        "verts": 145703
+        "tris": 963158,
+        "verts": 640853
+      }
+    ],
+    "old": 532,
+    "lod": "hero"
+  },
+  "desktop-southland": {
+    "heroes": [
+      {
+        "tris": 512568,
+        "verts": 294619
+      }
+    ],
+    "old": 532,
+    "lod": "hero"
+  },
+  "desktop-basin": {
+    "heroes": [
+      {
+        "tris": 557160,
+        "verts": 325292
+      }
+    ],
+    "old": 532,
+    "lod": "hero"
+  },
+  "desktop-all": {
+    "heroes": [
+      {
+        "tris": 499208,
+        "verts": 293831
+      },
+      {
+        "tris": 963158,
+        "verts": 640853
+      },
+      {
+        "tris": 512568,
+        "verts": 294619
+      },
+      {
+        "tris": 557160,
+        "verts": 325292
       }
     ],
     "old": 532,
