@@ -894,6 +894,50 @@
           ]
         }
       ]
+    },
+    "245": {
+      "changed": [
+        "The battle has its first sound: a crowd when the lines meet, and single blows when you are close.",
+        "A sound button sits under the clock, with volume and mute."
+      ],
+      "watch": [
+        "Tap the field once to start sound. When the lines meet, zoom from high above down to the front rank, then step inside a unit.",
+        "On your iPhone, listen for the crowd with the silent switch off, then on."
+      ],
+      "questions": [
+        {
+          "id": "distance",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "As you zoomed in, what did the fight do?",
+          "options": [
+            "Went from a crowd to men I could pick out",
+            "Only got louder",
+            "Sounded wrong or broken",
+            "I heard nothing"
+          ]
+        },
+        {
+          "id": "weight",
+          "type": "scale",
+          "ref": "changed.0",
+          "text": "Did sound change how hard the lines hit?",
+          "low": "No: the clash still feels light",
+          "high": "Yes: I felt them meet"
+        },
+        {
+          "id": "iphone",
+          "type": "choice",
+          "ref": "watch.1",
+          "text": "On the iPhone, when did you hear the battle?",
+          "options": [
+            "Silent switch on and off",
+            "Only with the switch off",
+            "Never",
+            "Did not try a phone"
+          ]
+        }
+      ]
     }
   }
 }
