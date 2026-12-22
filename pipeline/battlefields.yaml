@@ -1,0 +1,23 @@
+# Battlefields (issue #218, spiral 6).
+# scout: places looked at while choosing, [lat, lon], read as wide 20 m windows by
+# `python3 -m pipeline build --cache DIR --battlefields scout`.
+scout:
+  kern-panorama: [35.413, -118.965]
+  kern-mouth: [35.45, -118.84]
+  grapevine: [34.945, -118.925]
+  wheeler: [35.00, -119.00]
+  bena: [35.32, -118.70]
+  cahuenga: [34.137, -118.36]
+  newhall: [34.345, -118.505]
+  susana: [34.268, -118.62]
+  las-virgenes: [34.175, -118.69]
+  tujunga: [34.28, -118.36]
+  redding: [40.575, -122.375]
+  iron-canyon: [40.255, -122.20]
+  jellys-ferry: [40.325, -122.18]
+  cow-creek: [40.53, -122.22]
+  shasta-valley: [41.60, -122.48]
+  shasta-valley-north: [41.68, -122.54]
+  buttes-east: [39.20, -121.72]
+  buttes-south: [39.14, -121.80]
+  buttes-north: [39.28, -121.80]

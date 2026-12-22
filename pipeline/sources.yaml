@@ -245,6 +245,51 @@ layers:
         - url: https://s3-us-west-2.amazonaws.com/mrlc/nlcd_2021_land_cover_l48_20230630.zip
           file: nlcd_2021_land_cover_l48_20230630.zip
 
+  battlefield_elevation:
+    status: in_use  # spiral 6 (issue #218)
+    dataset: USGS 3DEP (3D Elevation Program) seamless DEM, 1/3 arc-second (about 10 m), 1 by 1 degree Cloud Optimized GeoTIFF tiles
+    publisher: U.S. Geological Survey, The National Map; public bucket prd-tnm on AWS
+    url: https://www.usgs.gov/3d-elevation-program
+    version: the newest dated release of each tile; file name, size and SHA-256 locked in pipeline/locks/battlefield_elevation.json
+    license: public domain (US government work)
+    resolution: about 10 m; bare earth heights in metres above NAVD88 (the North American height datum)
+    reachable: ci
+    size: 5 tiles, about 0.4 GB each
+    used_for: height of the battlefields in data/hex/battlefields/
+    fetch:
+      kind: s3_listing
+      bucket: https://prd-tnm.s3.amazonaws.com
+      prefixes:
+        - {path: StagedProducts/Elevation/13/TIFF/historical/n35w119/, unit: n35w119}
+        - {path: StagedProducts/Elevation/13/TIFF/historical/n36w119/, unit: n36w119}
+        - {path: StagedProducts/Elevation/13/TIFF/historical/n40w122/, unit: n40w122}
+        - {path: StagedProducts/Elevation/13/TIFF/historical/n41w123/, unit: n41w123}
+        - {path: StagedProducts/Elevation/13/TIFF/historical/n42w123/, unit: n42w123}
+      patterns: ['/USGS_13_{unit}_(\d{8})\.tif$']
+
+  modern_works:
+    status: in_use  # spiral 6 (issue #218)
+    dataset: TIGER/Line 2023 roads by county and national rails
+    publisher: U.S. Census Bureau
+    url: https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.html
+    version: TIGER/Line 2023; sizes and SHA-256 locked in pipeline/locks/modern_works.json
+    license: public domain (US government work)
+    resolution: street centre lines, a few metres
+    reachable: ci
+    size: about 60 MB
+    used_for: finding road and railway cuts and banks to take out of the battlefields; nothing modern is drawn
+    fetch:
+      kind: files
+      files:
+        - {url: "https://www2.census.gov/geo/tiger/TIGER2023/ROADS/tl_2023_06029_roads.zip", file: tl_2023_06029_roads.zip}  # Kern
+        - {url: "https://www2.census.gov/geo/tiger/TIGER2023/ROADS/tl_2023_06037_roads.zip", file: tl_2023_06037_roads.zip}  # Los Angeles
+        - {url: "https://www2.census.gov/geo/tiger/TIGER2023/ROADS/tl_2023_06089_roads.zip", file: tl_2023_06089_roads.zip}  # Shasta
+        - {url: "https://www2.census.gov/geo/tiger/TIGER2023/ROADS/tl_2023_06093_roads.zip", file: tl_2023_06093_roads.zip}  # Siskiyou
+        - {url: "https://www2.census.gov/geo/tiger/TIGER2023/ROADS/tl_2023_06101_roads.zip", file: tl_2023_06101_roads.zip}  # Sutter
+        - {url: "https://www2.census.gov/geo/tiger/TIGER2023/ROADS/tl_2023_06103_roads.zip", file: tl_2023_06103_roads.zip}  # Tehama
+        - {url: "https://www2.census.gov/geo/tiger/TIGER2023/ROADS/tl_2023_06111_roads.zip", file: tl_2023_06111_roads.zip}  # Ventura
+        - {url: "https://www2.census.gov/geo/tiger/TIGER2023/RAILS/tl_2023_us_rails.zip", file: tl_2023_us_rails.zip}
+
   mineral_sites:
     status: planned
     dataset: MRDS (Mineral Resources Data System)
