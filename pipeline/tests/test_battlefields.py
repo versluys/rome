@@ -119,12 +119,18 @@ def test_river_width_and_dem_window(tmp_path):
 
 
 def test_tag_rules():
-    g = {"land": 1.0, "ocean": 0.0, "coast": False}
-    t = {"slopeMean": 1.0, "terrain": {}}
+    g = {"land": 1.0, "ocean": 0.0, "coast": False, "states": {"OR": 1.0}, "lat": 44.0, "lon": -120.0}
+    t = {"slopeMean": 1.0, "elevMean": 300, "terrain": {}}
     assert bf.tag(g, t, {"grass": 1.0}, False) == ["open-plain"]
     assert bf.tag(g, {**t, "slopeMean": 9, "passes": ["X"]}, {"pine": 0.6}, True) == ["mountain-pass", "river-crossing", "pine-forest"]
-    assert bf.tag(g, {**t, "slopeMean": 4}, {"oak": 0.2, "grass": 0.8}, False) == ["rolling-hills", "oak-savanna"]
-    assert bf.tag({"land": 0.6, "ocean": 0.4, "coast": True}, t, {"scrub": 0.7}, False) == ["desert-scrub", "coast", "open-plain"]
+    hill = {**t, "slopeMean": 4}
+    foothill = {**g, "states": {"CA": 1.0}, "lat": 37.5, "lon": -120.2}
+    assert bf.tag(foothill, hill, {"oak": 0.2, "grass": 0.8}, False) == ["oak-savanna", "rolling-hills"]
+    assert bf.tag(foothill, hill, {"mixed": 0.1}, True) == ["river-crossing", "oak-savanna", "rolling-hills"]
+    assert bf.tag(foothill, {**t, "slopeMean": 9}, {"oak": 0.6}, False) == ["steep-hills", "oak-savanna"]  # steep ground stays steep first
+    assert bf.tag(foothill, hill, {"oak": 0.1, "pine": 0.6}, False) == ["pine-forest", "rolling-hills", "oak-savanna"]
+    assert bf.tag(g, hill, {"oak": 0.4}, False) == ["rolling-hills", "pine-forest"]  # Oregon's broadleaf forest is not California oak
+    assert bf.tag({"land": 0.6, "ocean": 0.4, "coast": True, "states": {"CA": 1.0}, "lat": 34.0, "lon": -119.0}, t, {"scrub": 0.7}, False) == ["desert-scrub", "coast", "open-plain"]
 
 
 # ---- the committed files

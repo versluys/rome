@@ -404,13 +404,13 @@ HEX_MILES = 10
 # ---- battle tags
 
 TAG_RULES = {
-    "order": "At most three maps a hex, most likely first: pass and crossing, then ground cover that holds half the land or more, then coast, then relief, then lesser cover.",
+    "order": "At most three maps a hex, most likely first: pass and crossing, then oak savanna on open or rolling ground, then ground cover that holds half the land or more, then coast, then relief, then lesser cover.",
     "mountain-pass": "A named pass route runs through the hex.",
     "river-crossing": "The hex is one side of a crossing of a big river, or a road wades a smaller river (1,000 cubic feet a second or more) to or from it.",
     "coast": "The hex holds both land and sea, and sea is at least 5 percent of it.",
     "marsh": "Marsh covers at least 10 percent of the land.",
-    "pine-forest": "Conifer and mixed forest covers at least 30 percent of the land. Forest counts wherever it stands, on mountains too.",
-    "oak-savanna": "Oak woodland covers at least 5 percent of the land, since oaks stand scattered in grass (land cover's evergreen forest counts as oak in California below about 700 m, inland of the redwoods).",
+    "pine-forest": "Forest that is not oak covers at least 30 percent of the land: conifers, with the alder, maple and aspen among them. Forest counts wherever it stands, on mountains too.",
+    "oak-savanna": "Oak woodland covers at least 5 percent of the land. Land cover marks oak only where the trees stand close, so that much means oaks scattered over the grass between. It comes first where mean slope is under 8 degrees, unless other forest covers more. Only California south of 41 N has this map. There, broadleaf forest counts as oak below 1,200 m, and evergreen and mixed forest below about 700 m inland of the redwoods.",
     "desert-scrub": "Scrub, bare ground and salt flat cover at least 40 percent of the land.",
     "open-plain": "Relief: mean slope under 2.5 degrees.",
     "rolling-hills": "Relief: mean slope from 2.5 to 8 degrees.",
@@ -442,16 +442,27 @@ def cover_shares(hexdir: Path, keys: set, spacing_m: float) -> dict[tuple, dict]
 
 def tag(g: dict, t: dict, cov: dict, crossing: bool) -> list[str]:
     """Battle maps of one hex, by TAG_RULES."""
+    from .ground import oak_country
+
     land = max(g["land"], 1e-9)
-    share = {"pine-forest": cov.get("pine", 0) + cov.get("mixed", 0), "oak-savanna": cov.get("oak", 0),
+    california = g["states"].get("CA", 0) > 0 and g["lat"] < 41
+    broadleaf = cov.get("oak", 0)  # deciduous forest: oaks in California, but alder, maple and aspen farther north and inland
+    mixed = cov.get("mixed", 0)  # oak or conifer, by the rule the ground tiles use for evergreen forest
+    oak = broadleaf * (california and t["elevMean"] < 1200) + mixed * (california and bool(oak_country(t["elevMean"], g["lat"], g["lon"])))
+    share = {"pine-forest": cov.get("pine", 0) + broadleaf + mixed - oak, "oak-savanna": oak,
              "desert-scrub": cov.get("scrub", 0) + cov.get("bare", 0) + cov.get("salt", 0), "marsh": max(cov.get("marsh", 0), t["terrain"].get("marsh", 0) / land)}
     least = {"pine-forest": 0.30, "oak-savanna": 0.05, "desert-scrub": 0.40, "marsh": 0.10}
     ground = sorted((k for k in share if share[k] >= least[k]), key=lambda k: (-share[k], k))
     relief = "open-plain" if t["slopeMean"] < 2.5 else "rolling-hills" if t["slopeMean"] < 8 else "steep-hills"
     maps = ["mountain-pass"] * bool(t.get("passes")) + ["river-crossing"] * crossing
+    if "oak-savanna" in ground:
+        ground.remove("oak-savanna")
+        first = relief != "steep-hills" and share["oak-savanna"] >= share["pine-forest"]
+        maps += ["oak-savanna"] if first else [relief, "oak-savanna"] if relief == "steep-hills" else []
+        ground += [] if "oak-savanna" in maps else ["oak-savanna"]
     maps += [k for k in ground if share[k] >= 0.5]
     maps += ["coast"] * (g["coast"] and g["ocean"] >= 0.05) + [relief] + [k for k in ground if share[k] < 0.5]
-    return maps[:3]
+    return list(dict.fromkeys(maps))[:3]
 
 
 def build_tags(root: Path) -> dict[Path, bytes]:
