@@ -227,3 +227,105 @@ export interface LakesFile {
   meta: LakesMeta;
   lakes: LakeRecord[];
 }
+
+// ---- Spiral 2: regions, roads and landmark peaks (rome-regions/1, rome-roads/1, rome-peaks/1), Dec 21 ----
+
+export type FactionCode = 'valley' | 'southland' | 'cascadia' | 'basin';
+
+/** A place that is, or could become, a regional capital. */
+export interface CapitalRecord {
+  /** Stable slug. */
+  id: string;
+  name: string;
+  /** Whether Eric wrote the name or it is a suggestion for him to accept or change. */
+  named: 'eric' | 'suggested';
+  /** Who holds it at the start (inferred from Eric's page; draft). */
+  faction: FactionCode;
+  /** The real place, for finding it on a modern map. */
+  near: string;
+  /** True for a faction's own capital: one per faction. */
+  seat?: true;
+  /**
+   * A new name the capital takes once it has everything in `when` (Eric, Dec 21). For the campaign
+   * (Phase 3) to apply. It is a surprise: nothing on the map may show it before then.
+   */
+  renames?: { to: string; when: ('garrison' | 'wall')[] };
+  /** Latitude, longitude. */
+  at: [number, number];
+  /** Whole projected metres, x east and y north. */
+  xy: [number, number];
+  /** Id of the hex the capital stands in. */
+  hex: string;
+}
+
+/** One region of `data/hex/regions-<miles>mi.json`: a capital and the land that reaches it most cheaply. */
+export interface RegionRecord extends CapitalRecord {
+  /** Ids of every hex in the region, impassable ones included. */
+  hexes: string[];
+  /** Ids of the regions it touches. */
+  neighbours: string[];
+  areaSqMi: number;
+}
+
+export interface RegionsFile {
+  meta: { format: 'rome-regions/1'; hexMiles: number; grid: string; projection: string; [extra: string]: unknown };
+  /** Each playable land hex is in exactly one region. */
+  regions: RegionRecord[];
+  /** Recommended capitals Eric has not selected. They have no region. */
+  candidates: CapitalRecord[];
+}
+
+export type RoadSurface = 'dirt' | 'paved';
+
+/** Where a road crosses narrow water. An army may cross for a slight movement penalty (Eric, Dec 21), set in spiral 5. */
+export interface FerryRecord {
+  name?: string;
+  /** The hex the penalty applies in, one of the road's. */
+  hex: string;
+  /** Latitude, longitude of mid-water. */
+  at: [number, number];
+  /** Shore to shore. */
+  km: number;
+}
+
+/** A road between two capitals. */
+export interface RoadRecord {
+  id: string;
+  /** Region ids. */
+  from: string;
+  to: string;
+  surface: RoadSurface;
+  class: 'major';
+  miles: number;
+  /** Hex ids in order from one capital to the other; each touches the next. Never an impassable hex. */
+  hexes: string[];
+  /** Named passes it uses. */
+  passes?: string[];
+  ferries?: FerryRecord[];
+}
+
+export interface RoadsFile {
+  meta: { format: 'rome-roads/1'; hexMiles: number; grid: string; projection: string; [extra: string]: unknown };
+  roads: RoadRecord[];
+  /** What the map draws: lines in whole projected metres, with a stretch several roads share listed once. */
+  tracks: { points: [number, number][]; /** Over water, shore to shore. */ ferry?: true }[];
+}
+
+/** One summit of `data/hex/peaks.json`. */
+export interface PeakRecord {
+  id: string;
+  name: string;
+  /** Published height. The drawn ground is a little lower, because the heightmap averages 500 m squares. */
+  elevFt: number;
+  elevM: number;
+  at: [number, number];
+  /** Highest heightmap pixel near `at`, in projected metres. */
+  xy: [number, number];
+  /** 1 is named at every zoom, 2 only closer in. */
+  tier: 1 | 2;
+}
+
+export interface PeaksFile {
+  meta: { format: 'rome-peaks/1'; projection: string; source: string; confirmed: boolean; [extra: string]: unknown };
+  peaks: PeakRecord[];
+}
