@@ -126,12 +126,12 @@ export class Banners {
 
   /**
    * Per frame: place each live unit's banner on its soldier nearest the unit centre, scaled with
-   * camera distance, and hide banners of units that left the field.
+   * camera distance, and hide banners of units that left the field and of the unit the player stands in.
    */
-  frame(H: (x: number, z: number) => number, active: (u: UnitView) => boolean, camRadius: number, t: number): void {
+  frame(H: (x: number, z: number) => number, active: (u: UnitView) => boolean, camRadius: number, t: number, inside: UnitView | null = null): void {
     const bs = Math.max(0.7, Math.min(4, camRadius / 110));
     for (const b of this.list) {
-      const u = b.u, on = active(u) && u.n > 0;
+      const u = b.u, on = active(u) && u.n > 0 && u !== inside;
       b.root.setEnabled(on); if (!on) continue;
       let bx = u.mx, bz = u.mz, bd = 1e12;
       const holder = bannerHolder(u); // the general's banner rides with whoever carries it

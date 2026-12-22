@@ -29,6 +29,7 @@ export const TOUCH_CONTROLS: readonly (readonly [string, string])[] = [
   ['Double tap', 'Ground: move at the run. Your unit or card: select it and fly the camera there.'],
   ['One finger drag', 'Move the map'],
   ['Two fingers', 'Drag to rotate and tilt, pinch to zoom'],
+  ['First person', 'Select a unit, then tap First person or keep pinching in. One finger turns your head, two also look up and down. Tap the ground or an enemy to order the unit. Exit first person, or pinch out, to leave.'],
   ['Minimap', 'Tap to fly there. The corner button opens the full map.'],
   ['Mouse (this profile)', 'Left drag moves the map, right or middle drag rotates, wheel zooms, click selects and orders'],
 ];
@@ -94,7 +95,7 @@ export function installDefaultProfile(act: BattleActions, d: ProfileDeps): Input
   // ---------- battlefield taps: selection and orders ----------
   const handleTap = (evt: IMouseEvent, dbl: boolean): void => {
     if (!session.S.started || startShown()) return;
-    const r = pickAt(scene, camera.cam, session.S, scene.pointerX, scene.pointerY), right = evt.button === 2;
+    const r = pickAt(scene, camera.cam, session.S, scene.pointerX, scene.pointerY, camera.eyeLevel), right = evt.button === 2;
     const u = r.unit;
     if (u && u.side === 0 && !right && dbl) { act.select(u); act.focus([u]); return; }
     if (u && u.side === 0 && !right) {
@@ -132,7 +133,7 @@ export function installDefaultProfile(act: BattleActions, d: ProfileDeps): Input
   on('oRally', act.rally); on('oWide', act.wider); on('oDeep', act.deeper); on('oTL', act.turnLeft); on('oTR', act.turnRight);
   on('oForm', act.toggleFormationMenu); on('fClose', act.closeFormationMenu);
   for (const b of document.querySelectorAll<HTMLElement>('[data-pre]')) b.onclick = () => act.applyFormation(b.dataset.pre ?? '', b.textContent ?? '');
-  on('oGroup', act.toggleGroup); on('oAll', act.selectAll); on('oNone', act.selectNone); on('oFocus', act.focusSelection); on('oAuto', act.toggleAuto);
+  on('oGroup', act.toggleGroup); on('oAll', act.selectAll); on('oNone', act.selectNone); on('oFocus', act.focusSelection); on('oFpv', act.toggleFirstPerson); on('fpExit', act.leaveFirstPerson); on('oAuto', act.toggleAuto);
   for (const b of document.querySelectorAll<HTMLElement>('[data-sp]')) b.onclick = () => act.setSpeed(Number(b.dataset.sp));
 
   // ---------- overlays ----------

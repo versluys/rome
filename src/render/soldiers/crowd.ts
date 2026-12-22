@@ -32,6 +32,7 @@ export class CrowdView {
   near: number; men = 0;
   private readonly pl = new Float32Array(24); private planes = 0;
   cx = 0; cy = 0; cz = 0;
+  /** First person (#227): men within this many metres of the eye are not drawn; 0 draws everyone. */ clear = 0;
   constructor(readonly scene: Scene, readonly budget: LodBudget) { this.near = budget.near; }
   /** Once per frame, before any crowd is drawn. */
   begin(): void {
@@ -89,6 +90,7 @@ export class TroopCrowd implements Crowd {
       const x = b[o + 12]!, y = b[o + 13]!, z = b[o + 14]!;
       if (!v.sees(x, y, z)) continue;
       const dx = x - v.cx, dy = y - v.cy, dz = z - v.cz;
+      if (v.clear > 0 && dx * dx + dz * dz < v.clear * v.clear && dy > -3) continue;
       let k = levelFor(dx * dx + dy * dy + dz * dz, near, mid); if (this.corpse && k === 0) k = 1; if (k === 0) v.men++;
       const l = this.lod[k]!, q = l.n * 16, s = this.size[i]!, m = l.m;
       for (let j = 0; j < 11; j++) m[q + j] = b[o + j]! * s;

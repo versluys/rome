@@ -15,6 +15,7 @@ import { buildTerrain, buildTrees } from './scene/terrain';
 import { createMeshKit } from './scene/mesh-kit';
 import { OrderMarker } from './scene/marker';
 import { BattleCamera } from './camera/camera';
+import { CLEAR_FOOT, CLEAR_SADDLE } from './camera/first-person';
 import { Armies } from './soldiers/armies';
 import { loadTroops } from './style/troops/load';
 import { Banners } from './soldiers/banners';
@@ -32,6 +33,9 @@ import { startShown } from './hud/overlays';
 import { Selection } from './selection';
 import { Session } from './session';
 import { lockOrdersDuringReplay, ReplayMode } from './replay-mode';
+
+/** Banner size in first person, as a drone distance: big enough to read across the field. */
+const EYE_BANNERS = 110;
 
 export async function startBattleView(): Promise<void> {
   await loadTroops(); // the baked figures (#201); without them the battle runs with the box figures
@@ -75,7 +79,7 @@ export async function startBattleView(): Promise<void> {
     helpOpen: () => help.isOpen(), toggleHelp: () => help.toggle(), closeHelp: () => help.close(),
     formationOpen: () => visible('fmenu'),
     preset: n => { const b = document.querySelectorAll<HTMLElement>('[data-pre]')[n - 1]; if (b) actions.applyFormation(b.dataset.pre ?? '', b.textContent ?? ''); },
-    replaying: () => session.replaying, leaveReplay: () => replay.leave(), mapOpen: () => minimap.fullOpen(),
+    replaying: () => session.replaying, leaveReplay: () => replay.leave(), firstPerson: () => !!camera.riding, mapOpen: () => minimap.fullOpen(),
   });
   $('bKeys').onclick = () => help.toggle();
   labelButtons();
@@ -89,7 +93,7 @@ export async function startBattleView(): Promise<void> {
   prefs.onChange(applyProfile); applyProfile();
 
   // ---------- frame loop ----------
-  let acc = 0, hudT = 0;
+  let acc = 0, hudT = 0, seen = { S: session.S, tick: 0 };
   scene.onBeforeRenderObservable.add(() => {
     const S = session.S, dt = Math.min(engine.getDeltaTime() / 1000, 0.1);
     if (session.replaying) replay.frame(dt);
@@ -102,9 +106,18 @@ export async function startBattleView(): Promise<void> {
         if (k >= 10) acc = 0;
       }
     }
+    // first person (#227): carry the viewer with his formation, and draw between ticks while the battle runs
+    if (seen.S !== S) seen = { S, tick: S.tick };
+    camera.advance((S.tick - seen.tick) * SIM.DT); seen.tick = S.tick;
+    const inside = camera.riding;
+    if (inside && (!active(inside) || inside.n <= 0)) { actions.leaveFirstPerson(); hud.toast(`${inside.name} left the field`); }
+    armies.lead = camera.lead = camera.eye && S.started && !session.replaying && session.atLiveEnd ? acc - SIM.DT : 0;
     keyboard.frame(dt); desk.frame(dt); camera.step(dt, touch.pointersDown() || desk.pointersDown()); camera.clampTarget();
+    const eye = camera.eye;
+    armies.clear = eye ? eye.mounted ? CLEAR_SADDLE : CLEAR_FOOT : 0;
     armies.frame(S);
-    banners.frame(H, active, camera.radius, S.t);
+    banners.frame(H, active, eye ? EYE_BANNERS : camera.radius, S.t, eye?.unit);
+    hud.showFirstPerson(camera.riding);
     marker.frame(dt);
     hud.frame(dt);
     hudT -= dt; if (hudT <= 0) { hudT = 0.2; hud.update(); minimap.place(); replay.update(); }
@@ -124,6 +137,7 @@ export async function startBattleView(): Promise<void> {
   (window as unknown as { __battle: unknown }).__battle = {
     get S() { return session.S; }, scene, cam: camera.cam, SIM, setSpeed: actions.setSpeed, begin: actions.begin,
     profile: () => prefs.profile, project: (x: number, y: number, z: number) => camera.project(x, y, z),
+    get inside() { return camera.riding; }, get ground() { const e = camera.eye; return e && [e.x, e.z, e.yaw]; },
     // Post-battle replay: enter() and leave() are what the end screen and Exit replay buttons call;
     // step() advances a paused replay one tick; check is the hash comparison when a replay ends.
     replay: {

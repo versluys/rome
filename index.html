@@ -54,6 +54,12 @@ button:disabled{opacity:.4;cursor:default}
 body.replaying #orders,body.replaying #fmenu,body.replaying #restart{display:none}
 body.replaying .card{cursor:default}
 #toast{position:fixed;left:50%;top:calc(max(8px,env(safe-area-inset-top)) + 62px);transform:translateX(-50%);padding:8px 14px;border-radius:6px;background:rgba(18,20,15,.88);font-size:15px;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
+/* First person (issue #227): the unit's name and the way out, always on screen under the top bar. */
+#fpBar{position:fixed;left:50%;top:calc(max(8px,env(safe-area-inset-top)) + 58px);transform:translateX(-50%);z-index:2;display:flex;align-items:center;gap:12px;padding:5px 5px 5px 14px;white-space:nowrap;border-color:var(--bronze2)}
+#fpBar[hidden]{display:none}
+#fpBar span{color:var(--mute)}#fpBar b{font:700 15px/1 "Cinzel",serif;color:var(--ink)}
+#fpExit{min-height:44px;font-size:15px;padding:0 16px;background:linear-gradient(180deg,#a5803e,#6a5024);border-color:var(--bronze2);color:#fff}
+body.fpv #toast{margin-top:62px}
 </style>
 <canvas id="c" aria-label="3D battlefield"></canvas>
 <div id="top">
@@ -66,6 +72,7 @@ body.replaying .card{cursor:default}
     <button id="restart">Restart</button><button id="bResults" hidden title="Show the battle results again">Results</button><button id="rpExit" class="rpexit" hidden title="Leave the replay and go back to the results">Exit replay</button><button id="bKeys" aria-label="Controls and hotkeys" hidden>?</button>
     <i id="rpProg" class="rpprog" hidden></i></div>
 </div>
+<div id="fpBar" class="panel" hidden><span>In the ranks: <b id="fpName"></b></span><button id="fpExit" title="Back to the drone view (Esc)">Exit first person</button></div>
 <div id="toast"></div>
 
 <style>
@@ -92,7 +99,7 @@ button[hidden]{display:none!important}
 </style>
 <div id="bottom">
   <div id="orders" class="panel">
-    <button id="oHalt" title="Stop where you are">Halt</button><button id="oRun" title="Move at the run">Run</button><button id="oGuard" title="Hold formation and position; never chase">Guard</button><button id="oLoose" title="Open order: fewer arrow hits, weaker in melee">Loose</button><button id="oTest" title="Shields overhead: arrows bounce off, slow, weak in melee">Testudo</button><button id="oWall" title="Braced line: better defence, no charge">Shield wall</button><button id="oFire" title="Missile units shoot at will">Fire at will</button><button id="oSkirm" title="Missile units fall back from melee">Skirmish</button><button id="oRally" title="Rally routing units near your captain">Rally</button>
+    <button id="oHalt" title="Stop where you are">Halt</button><button id="oRun" title="Move at the run">Run</button><button id="oFpv" title="Stand at eye level inside the selected unit">First person</button><button id="oGuard" title="Hold formation and position; never chase">Guard</button><button id="oLoose" title="Open order: fewer arrow hits, weaker in melee">Loose</button><button id="oTest" title="Shields overhead: arrows bounce off, slow, weak in melee">Testudo</button><button id="oWall" title="Braced line: better defence, no charge">Shield wall</button><button id="oFire" title="Missile units shoot at will">Fire at will</button><button id="oSkirm" title="Missile units fall back from melee">Skirmish</button><button id="oRally" title="Rally routing units near your captain">Rally</button>
     <button id="oWide" title="More men in the front rank">Wider</button><button id="oDeep" title="Fewer men in front, more ranks">Deeper</button><button id="oTL" aria-label="Turn left 45 degrees" title="Turn left">&#8634;</button><button id="oTR" aria-label="Turn right 45 degrees" title="Turn right">&#8635;</button>
     <button id="oForm" title="Arrange the selected units">Formation</button><button id="oGroup" title="Lock the selected units together">Group</button>
     <button id="oAll">All</button><button id="oNone">None</button><button id="oFocus" title="Fly the camera to the selected units (F)">Zoom to</button><button id="oAuto" title="Let the AI command your army">Auto</button>
@@ -153,6 +160,7 @@ tr.tot td{font-weight:700;border-top:1px solid var(--bronze)}
     <li class="touchOnly"><b>Select:</b> tap a unit's soldiers, banner or card. Tapping more cards adds to the selection. Double-tap a card or unit to zoom to it.</li>
     <li class="touchOnly"><b>Move:</b> tap open ground. Double-tap to run.</li>
     <li class="touchOnly"><b>Attack:</b> tap an enemy unit. Missile units shoot from range.</li>
+    <li><b>First person:</b> select a unit, then use the First person button or keep zooming in to stand in its ranks. Drag to look around, give orders to move. Exit first person takes you back.</li>
     <li class="touchOnly"><b>Camera:</b> one finger drags the map, two fingers rotate and tilt, pinch to zoom. Tap the minimap to jump there; its corner button opens the full map. Mouse: left-drag moves, right-drag rotates, wheel zooms, WASD pans, right-click orders.</li>
     <li class="deskOnly"><b>Select:</b> left-click a unit or its card, or left-drag a box around several. Shift adds to the selection. Double-click your unit to fly to it.</li>
     <li class="deskOnly"><b>Move:</b> left-click open ground. Double-click to run. Right-drag to draw the line they form up on: its length sets how wide they stand, and they face across it, away from you. Right-click turns them to face a spot where they stand.</li>
@@ -182,7 +190,7 @@ tr.tot td{font-weight:700;border-top:1px solid var(--bronze)}
   <div class="act"><button class="pri" id="bAgain">Fight again</button><button id="bReplay" title="Watch the whole battle again from the start">Watch replay</button><button id="bKeep">Keep watching</button></div>
 </div></div>
 <style>
-@media(max-width:600px){#top{top:max(6px,env(safe-area-inset-top))}.pow{flex-basis:100%;max-width:none;order:2}.clock{flex:1 1 100%;justify-content:space-between;order:1}#toast{top:calc(max(6px,env(safe-area-inset-top)) + 106px)}#orders{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-auto-columns:max-content;overflow-x:auto;align-self:stretch;justify-content:start;padding:4px;gap:4px}#orders button{flex:none;padding:0 9px;font-size:13px;min-height:38px}#cards{align-self:stretch;padding:4px;gap:4px}.card{width:72px;padding:4px 5px 5px}.card .ic{height:24px;margin-bottom:2px}.card .ic svg{width:22px;height:22px}.card .ct{font-size:14px}#bottom{gap:4px}}
+@media(max-width:600px){#top{top:max(6px,env(safe-area-inset-top))}.pow{flex-basis:100%;max-width:none;order:2}.clock{flex:1 1 100%;justify-content:space-between;order:1}#toast{top:calc(max(6px,env(safe-area-inset-top)) + 106px)}#fpBar{top:calc(max(6px,env(safe-area-inset-top)) + 100px)}#orders{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-auto-columns:max-content;overflow-x:auto;align-self:stretch;justify-content:start;padding:4px;gap:4px}#orders button{flex:none;padding:0 9px;font-size:13px;min-height:38px}#cards{align-self:stretch;padding:4px;gap:4px}.card{width:72px;padding:4px 5px 5px}.card .ic{height:24px;margin-bottom:2px}.card .ic svg{width:22px;height:22px}.card .ct{font-size:14px}#bottom{gap:4px}}
 @media(max-width:600px){#mm{width:112px;height:112px}}
 @media (orientation:landscape) and (max-height:520px){
 #mm{width:116px;height:116px}
@@ -190,6 +198,7 @@ tr.tot td{font-weight:700;border-top:1px solid var(--bronze)}
 .pow{padding:3px 8px;max-width:none;gap:2px}.pow b{font-size:13px}.lb{font-size:13px;width:4.2em}.track{height:9px}.track.thin{height:6px}
 .clock{padding:3px 4px;gap:4px}.clock button{min-height:34px;min-width:34px;padding:0 7px;font-size:13px}.clock span{font-size:14px}
 #toast{top:calc(max(6px,env(safe-area-inset-top)) + 48px);font-size:14px}
+#fpBar{top:calc(max(6px,env(safe-area-inset-top)) + 46px)}#fpBar b{font-size:14px}body.fpv #toast{margin-top:56px}
 #bottom{flex-direction:row;align-items:flex-end;gap:6px;padding-bottom:max(6px,env(safe-area-inset-bottom))}
 #cards{order:1;flex:1;align-self:auto;padding:4px;gap:4px}
 #orders{order:2;flex:none;display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-auto-columns:max-content;justify-content:start;gap:4px;padding:4px;align-self:auto;overflow-x:auto;max-width:50vw}#fmenu{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);z-index:4}
