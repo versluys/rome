@@ -731,6 +731,57 @@
           ]
         }
       ]
+    },
+    "203": {
+      "changed": [
+        "Every soldier in both armies is a modelled figure now, on foot and mounted. The box men are gone.",
+        "The battle rules are the same as the last build. Arms and legs still do not move."
+      ],
+      "watch": [
+        "Zoom right in on the first clash of the lines, then pull all the way back out.",
+        "Watch for stutter when the camera is close to a big melee."
+      ],
+      "questions": [
+        {
+          "id": "smooth",
+          "type": "choice",
+          "ref": "watch.1",
+          "text": "How did it run with the camera close to a big melee?",
+          "options": [
+            "Smooth",
+            "Small hitches",
+            "Choppy, hard to play",
+            "I did not zoom in"
+          ]
+        },
+        {
+          "id": "sides",
+          "type": "scale",
+          "ref": "watch.0",
+          "text": "Zoomed out, how easily could you tell your men from the enemy?",
+          "low": "Hard: I had to look at the banners",
+          "high": "Instantly, by the men alone"
+        },
+        {
+          "id": "look",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "Next to Rome: Total War 1, how do the soldiers look?",
+          "options": [
+            "Better",
+            "About the same",
+            "Not there yet"
+          ]
+        },
+        {
+          "id": "stiff",
+          "type": "scale",
+          "ref": "changed.1",
+          "text": "How much do the still arms and legs bother you?",
+          "low": "I stopped noticing",
+          "high": "It spoils the fight"
+        }
+      ]
     }
   }
 }
