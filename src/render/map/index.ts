@@ -318,7 +318,7 @@ export async function startMapView(): Promise<void> {
   });
 
   // For QA scripts: the camera and current state, read-only by convention.
-  (window as unknown as { __map: unknown }).__map = { camera, towns, places, armies: armies.qa, survey: (id: Parameters<SurveyLayer['show']>[0]) => survey.show(id), exaggeration, toWorld, get size() { return size; }, get pinned() { return pinned; }, get pinnedLake() { return pinnedLake?.rec.id; }, lakeTriangles: lakes.triangles, /** Ground in the window within 300 km that lacks its close-up picture, by picking a grid of screen points. */
+  (window as unknown as { __map: unknown }).__map = { camera, towns, places, pick: (px: number, py: number) => camera.pickAt(px, py, hf), armies: armies.qa, survey: (id: Parameters<SurveyLayer['show']>[0]) => survey.show(id), exaggeration, toWorld, get size() { return size; }, get pinned() { return pinned; }, get pinnedLake() { return pinnedLake?.rec.id; }, lakeTriangles: lakes.triangles, /** Ground in the window within 300 km that lacks its close-up picture, by picking a grid of screen points. */
     unsharp: () => {
       const out = { n: 0, bad: 0, near: Infinity }, w = ui.canvas.clientWidth, h = ui.canvas.clientHeight, e = camera.cam.position;
       for (let j = 0; j <= 16; j++) for (let i = 0; i <= 16; i++) {
