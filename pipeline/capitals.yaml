@@ -87,6 +87,9 @@ capitals:
 routes:
   - {from: coso, to: tejon, via: Tehachapi}
   - {from: moraga, to: solano, via: Carquinez Strait}
+  # The road under the Wasatch (issue #234), so an army can reach the towns there: Logan, Salt Lake City,
+  # Fillmore, Cedar City and St. George.
+  - {from: portneuf, to: vegas, through: [[41.73, -111.86], [40.76, -111.93], [38.97, -112.35], [37.70, -113.08], [37.11, -113.55]]}
 
 # Names for water crossings the road search finds (network.py, FERRY_*). A crossing within 10 km of
 # one of these takes its name. Eric, Dec 21: an army may cross at Carquinez for a slight movement

@@ -259,7 +259,8 @@ def extract(root: Path, cache: Path) -> int:
     g = height_grid(height)
     layers = grid.load_layers(root, margin_m=0.0)
     lake = network.lake_mask(d, height)
-    five = terrain.land_mask(layers.five, g)  # Vancouver Island is by hand (overrides.yaml)
+    ours = layers.five.union(layers.regions["EB"])
+    five = terrain.land_mask(ours, g)  # Vancouver Island is by hand (overrides.yaml)
     slope = terrain.slope_deg(height.m, g.cell)
     marsh = np.zeros(five.shape, bool)
     s, n, w, e = cfg["tidal_marsh"]["box"]
@@ -299,19 +300,26 @@ def extract(root: Path, cache: Path) -> int:
     c = cache / "climate"
     a |= {"rain": warp_climate(tif_in(cache / "rain" / "ppt.zip"), g), "gdd5": warp_climate(c / "gdd5.tif", g),
           "gdd10": warp_climate(c / "gdd10.tif", g), "cold": warp_climate(c / "bio06.tif", g)}
-    hexes = [h for h in network.read_lines(d / f"grid-{MILES}mi.json") if h["states"]]
+    hexes = [h for h in network.read_lines(d / f"grid-{MILES}mi.json") if h["states"] or "EB" in h.get("regions", {})]
     rows = hex_inputs(a, hexes, MILES)
     meta = {"format": "rome-resource-inputs/1", "hexMiles": MILES, "columns": COLUMNS, "grid": f"grid-{MILES}mi.json",
             "units": "shares in thousandths of the hex over dry five-state land; k1 to k4 soil capability class, f1 to f4 the part on natural floodplain; rain and vineRain mm a year; gdd5 and gdd10 degree days C; cold C; wood cubic feet per acre per year; forage pounds per acre per year",
             "extract": cfg}
     write_rows(d / f"resource-inputs-{MILES}mi.json", meta, "hexes", rows)
-    sites = read_mrds(cache / "mineral_sites" / "mrds-csv.zip", cfg, layers.five)
-    write_rows(d / "mrds-sites.json", {"format": "rome-mrds-sites/1", "columns": SITE_COLUMNS, "source": "USGS MRDS",
-                                       "sizes": cfg["mrds_sizes"]}, "sites", sites)
-    print(f"{len(rows)} hexes, {len(sites)} mineral records")
+    mrds = cache / "mineral_sites" / "mrds-csv.zip"
+    if mrds.exists():
+        sites = read_mrds(mrds, cfg, layers.five)
+        write_rows(d / "mrds-sites.json", {"format": "rome-mrds-sites/1", "columns": SITE_COLUMNS, "source": "USGS MRDS",
+                                           "sizes": cfg["mrds_sizes"]}, "sites", sites)
+        print(f"{len(sites)} mineral records")
+    else:
+        print("mineral_sites not fetched: mrds-sites.json stays as it is", flush=True)
+    print(f"{len(rows)} hexes")
     # New locks come back with the outputs, then move to pipeline/locks/ by hand.
+    lock = lambda n: HERE / "locks" / f"{n}.json"  # noqa: E731
     locks = {n: json.loads((cache / n / "manifest.json").read_text()) for n in ("soils", "climate", "rain", "mineral_sites", "wine")
-             if not (HERE / "locks" / f"{n}.json").exists()}
+             if (cache / n / "manifest.json").exists()}
+    locks = {n: m for n, m in locks.items() if not lock(n).exists() or json.loads(lock(n).read_text())["files"] != m["files"]}
     if locks:
         (d / "resources-locks.json").write_text(json.dumps(locks, sort_keys=True, indent=1) + "\n", encoding="utf-8")
     return 0
@@ -433,6 +441,12 @@ def pick_ores(sites: list[list], cfg: dict, hex_of) -> list[dict]:
 
     for size, listed in (("major", cfg["major"]), ("minor", cfg["hand_minor"])):
         for m in listed:
+            if "at" in m:  # outside the five states, where MRDS is not read
+                x, y = project.forward(m["at"][1], m["at"][0])
+                r = {"id": m["id"], "name": m["name"], "lat": m["at"][0], "lon": m["at"][1], "xy": [int(round(float(x))), int(round(float(y)))]}
+                add(r, m["id"], m["name"], m["ore"], size)
+                out[-1]["source"] = m["source"]
+                continue
             if m["mrds"] not in by:
                 raise SystemExit(f"ore site {m['id']}: MRDS {m['mrds']} is not in mrds-sites.json")
             add(by[m["mrds"]], m["id"], m["name"], m["ore"], size)

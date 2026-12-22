@@ -107,9 +107,13 @@ def test_big_rivers_are_real_borders():
         by.setdefault(c["river"], []).append(c)
         assert c["cfs"] >= v["meta"]["bigCfs"] and (c["kind"] == "ferry") == (c["cfs"] >= v["meta"]["ferryCfs"])
     assert 3 <= len(by["Columbia River"]) <= 8 and len(by["Snake River"]) >= 3
-    # The rivers cut no land off: everything joined on foot before is still joined.
+    # The rivers cut no land off: everything joined on foot before is still joined, but for the far bank of
+    # the Colorado, the map's own edge (issue #234).
+    grid = {h["id"]: h for h in network.read_lines(HEX / "grid-10mi.json")}
+    ours = lambda h: sum(grid[h]["states"].values()) + sum(grid[h].get("regions", {}).values())  # noqa: E731
+    far = {tuple(map(int, h.split(","))) for b in v["blocked"] if b["river"] == "Colorado River" for h in (b["a"], b["b"]) if ours(h) < 0.5}
     G = {(h["q"], h["r"]) for h in network.read_lines(HEX / "grid-10mi.json") if network.playable(h)}
-    P = G - {tuple(map(int, t["id"].split(","))) for t in network.read_lines(HEX / "terrain-10mi.json") if t["impassable"]}
+    P = G - {tuple(map(int, t["id"].split(","))) for t in network.read_lines(HEX / "terrain-10mi.json") if t["impassable"]} - far
 
     def pieces(shut):
         seen, n = set(), 0
@@ -145,3 +149,18 @@ def test_the_rivers_eric_would_look_for():
     r = {x.get("name"): x["cfs"] for x in json.loads((HEX / "rivers.json").read_text())["rivers"][::-1]}
     assert r["Columbia River"] > r["Snake River"] > r["Willamette River"] > r["Klamath River"] > 5000
     assert {"Humboldt River", "Owens River", "Truckee River", "Mojave River"} <= set(r)
+
+
+def test_the_colorado_stops_armies():
+    """Eric, Dec 22 (issue #234): the river is the map's edge, with no crossing and a closed far bank."""
+    import json
+    from pathlib import Path
+
+    d = Path(__file__).resolve().parents[2] / "data" / "hex"
+    f = json.loads((d / "rivers-10mi.json").read_text())
+    grid = {h["id"]: h for h in json.loads((d / "grid-10mi.json").read_text())["hexes"]}
+    ours = lambda h: sum(grid[h]["states"].values()) + sum(grid[h].get("regions", {}).values())  # noqa: E731
+    steps = [b for b in f["blocked"] if b["river"] == "Colorado River"]
+    assert len(steps) > 30
+    assert all(min(ours(b["a"]), ours(b["b"])) < 0.6 for b in steps)  # every closed step leads to a border hex
+    assert not [c for c in f["crossings"] if "Colorado" in c["river"]]

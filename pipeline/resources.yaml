@@ -79,6 +79,10 @@ ores:
     - {id: calico, name: Calico, ore: silver, mrds: 10072434, why: "horn silver near the surface"}
     - {id: ely, name: Ely, ore: copper, mrds: 60001650, why: "large copper district; an Iron Age miner reaches its oxidised cap, not the deep low-grade ore"}
     - {id: yerington, name: Yerington, ore: copper, mrds: 60001104, why: "copper oxides at the surface"}
+    # East of Nevada (issue #234): Eric chose these two on Dec 22 to give armies a reason to go there. MRDS is only
+    # read for the five states, so the place and source are given here. Tintic silver is left out: his choice.
+    - {id: bingham, name: Bingham, ore: copper, at: [40.523, -112.151], source: "Utah Geological Survey, https://geology.utah.gov/energy-minerals/metals", why: "Utah's largest copper district; an Iron Age miner reaches its oxidised cap, not the deep low-grade ore"}
+    - {id: iron-springs, name: Iron Springs, ore: iron, at: [37.6189, -113.3794], source: "USGS MRDS 60000413 (Iron Springs District)", why: "for many years the largest iron district in the western United States (Rowley and others, Geology of the Intermountain West); ore stands at the surface"}
     - {id: west-shasta, name: West Shasta, ore: copper, mrds: 60000890, why: "sulphide lenses under rusty caps, like Rome's mines at Rio Tinto in Spain"}
     - {id: copperopolis, name: Copperopolis, ore: copper, mrds: 10028813, why: "leading mine of the Sierra foothill copper belt"}
     - {id: grass-valley, name: Grass Valley, ore: gold, mrds: 60001024, why: "California's richest gold quartz veins"}
