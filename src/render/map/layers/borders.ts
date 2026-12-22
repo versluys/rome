@@ -1,7 +1,7 @@
-// Border layer: the edge of the play area and the five states' coastline as crisp lines, from the
+// Border layer: the land edge of the play area as a crisp line, from the
 // same us-atlas file the pipeline used. An arc shared by two of the five states is a state line and
-// is not drawn (Eric, Dec 21: no state lines). Every other arc of a five-state outline is a coast or
-// the play area's outer edge. The 49th parallel across Vancouver Island closes the edge there.
+// is not drawn (Eric, Dec 21: no state lines). An arc shared with another state, or on
+// the Canadian or Mexican border, is the play area's outer edge. The 49th parallel across Vancouver Island closes the edge there.
 import { CreateLineSystem } from '@babylonjs/core/Meshes/Builders/linesBuilder';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
@@ -44,7 +44,20 @@ export class BorderLayer implements MapLayer {
       }
       return line;
     };
-    for (const [a, n] of five) if (n < 2) outer.push(drape(arcs[a]! as [number, number][]));
+    // Coasts are left out (issue #189): the ground tiles carry a much finer shoreline than this outline.
+    const users = new Map<number, number>();
+    for (const s of states) for (const a of s.arcs) users.set(a, (users.get(a) ?? 0) + 1);
+    /** On the 49th parallel, or the straight line of the Mexican border from the Pacific to the Colorado River. */
+    const foreign = ([lon, lat]: [number, number]) => lat > 48.985 || (lon > -117.13 && lon < -114.7 && Math.abs(lat - (32.534 + ((lon + 117.12) * 0.184) / 2.4)) < 0.03);
+    for (const [a, n] of five) {
+      if (n > 1) continue;
+      const pts = arcs[a]! as [number, number][];
+      if ((users.get(a) ?? 0) > 1) { outer.push(drape(pts)); continue; }
+      let run: [number, number][] = [];
+      const flush = () => { if (run.length > 1) outer.push(drape(run)); run = []; };
+      for (const p of pts) { if (foreign(p)) run.push(p); else flush(); }
+      flush();
+    }
     const north: [number, number][] = [];
     for (let k = 0; k <= 40; k++) north.push([VI_NORTH_EDGE[0] + ((VI_NORTH_EDGE[1] - VI_NORTH_EDGE[0]) * k) / 40, VI_BOX.north]);
     outer.push(drape(north));

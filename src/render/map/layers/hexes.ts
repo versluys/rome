@@ -1,9 +1,7 @@
-// Hex layer: the selected grid's outlines, with sea hexes (no share in the five states) tinted and
+// Hex layer: the selected grid's outlines, with sea hexes (no share in the five states)
 // outlined in a paler blue, plus the hover and selection highlights.
 import { CreateLineSystem, CreateLines } from '@babylonjs/core/Meshes/Builders/linesBuilder';
-import { Mesh } from '@babylonjs/core/Meshes/mesh';
-import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
-import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { LinesMesh } from '@babylonjs/core/Meshes/linesMesh';
@@ -14,10 +12,9 @@ import { GROUP, regionShare, type MapContext, type MapLayer } from './layer';
 
 const LAND_LINE = Color3.FromHexString('#3b3122');
 const SEA_LINE = Color3.FromHexString('#9db6c8');
-const SEA_FILL = [0.12, 0.19, 0.25, 0.3] as const;
 
 /** Pieces each hex edge is split into so it follows the relief. */
-const EDGE_PIECES = 4;
+const EDGE_PIECES = 10;
 
 /** A hex is drawn as sea when it holds no playable land: none of the five states and no region (Vancouver Island). */
 export const isSeaHex = (h: HexRecord) => Object.keys(h.states).length === 0 && regionShare(h) === 0;
@@ -60,9 +57,8 @@ export class HexLayer implements MapLayer {
         (isSeaHex(h) ? sea : land).push(this.draped(p, q, 0.1));
       }
     }
-    this.lines('mapHexSea', sea, SEA_LINE, 0.45);
+    this.lines('mapHexSea', sea, SEA_LINE, 0.22);
     this.landLines = this.lines('mapHexLand', land, LAND_LINE, 0.55);
-    this.seaFill(grid.hexes.filter(isSeaHex));
   }
 
   /** A straight edge from p to q, split into pieces that sit on the relief `lift` km up. */
@@ -128,35 +124,6 @@ export class HexLayer implements MapLayer {
     m.renderingGroupId = GROUP.lines;
     this.meshes.push(m);
     return m;
-  }
-
-  private seaFill(hexes: HexRecord[]): void {
-    const positions: number[] = [], colors: number[] = [], indices: number[] = [];
-    for (const h of hexes) {
-      const [cx, cz] = this.centre(h);
-      const base = positions.length / 3;
-      const y = (x: number, z: number) => this.ctx.groundY(x, z);
-      positions.push(cx, y(cx, cz), cz);
-      for (const [x, z] of hexCorners(cx, cz, this.radiusKm)) positions.push(x, y(x, z), z);
-      for (let i = 0; i < 7; i++) colors.push(...SEA_FILL);
-      // Corners run counter-clockwise seen from above; Babylon's default front face wants clockwise.
-      for (let i = 0; i < 6; i++) indices.push(base, base + 1 + ((i + 1) % 6), base + 1 + i);
-    }
-    const mesh = new Mesh('mapSeaFill', this.ctx.scene);
-    const vd = new VertexData();
-    vd.positions = positions; vd.colors = colors; vd.indices = indices;
-    vd.applyToMesh(mesh);
-    mesh.hasVertexAlpha = true;
-    const mat = new StandardMaterial('mapSeaFillMat', this.ctx.scene);
-    mat.disableLighting = true;
-    mat.diffuseColor = Color3.White();
-    mat.emissiveColor = Color3.Black();
-    mat.specularColor = Color3.Black();
-    mat.backFaceCulling = false;
-    mesh.material = mat;
-    mesh.isPickable = false;
-    mesh.renderingGroupId = GROUP.hexFill;
-    this.meshes.push(mesh);
   }
 
   /** Look up a hex by id (used by the info panel). */

@@ -5,11 +5,11 @@ import type { HeightmapMeta } from '../../shared/hexmap';
 import type { GreyImage } from './png16';
 
 /**
- * Vertical exaggeration of the relief: 6x (Eric, Dec 21, after comparing 6, 8 and 12). At 6x Mount
- * Whitney's 2 km cell (about 4,100 m) stands about 25 km tall over a map 2,000 km from south to
- * north. `?exag=<factor>` on the map page still overrides it for a comparison.
+ * Vertical exaggeration of the relief: 4x (Eric, Dec 21, on seeing the 125 m ground; it was 6x before,
+ * picked on the 2 km ground). At 4x Mount Whitney stands about 17 km tall over a map 2,000 km from
+ * south to north. `?exag=<factor>` on the map page still overrides it for a comparison.
  */
-export const HEIGHT_EXAGGERATION = 6;
+export const HEIGHT_EXAGGERATION = 4;
 
 export class Heightfield {
   readonly width: number;
@@ -53,6 +53,12 @@ export class Heightfield {
     const i = Math.floor(fi), j = Math.floor(fj), u = fi - i, v = fj - j;
     const a = this.at(i, j), b = this.at(i + 1, j), c = this.at(i, j + 1), d = this.at(i + 1, j + 1);
     return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v;
+  }
+
+  /** Whether world x, z is open sea (or off the map). */
+  isSea(x: number, z: number): boolean {
+    const i = Math.floor((x - this.west) / this.cellKm), j = Math.floor((this.north - z) / this.cellKm);
+    return i < 0 || j < 0 || i >= this.width || j >= this.height || this.sea[j * this.width + i] === 1;
   }
 
   /** Drawn height (world km, exaggerated) at world x, z. */

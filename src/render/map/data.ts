@@ -1,7 +1,7 @@
 // Loads the map's data: the three committed hex grids (data/hex/, written by the pipeline) and the
 // boundary files the pipeline used. Everything is fetched as a static asset, so none of it is in the
 // battle's bundle and a grid is only downloaded when its size is picked.
-import type { HeightmapMeta, HexGridFile, HexTerrainFile, LakesFile } from '../../shared/hexmap';
+import { HEX_MILES, type HeightmapMeta, type HexGridFile, type HexTerrainFile, type LakesFile, type PeaksFile, type RegionsFile, type RoadsFile } from '../../shared/hexmap';
 import { decodeGreyPng } from './png16';
 import { Heightfield } from './heightfield';
 import type { Topology } from './topo';
@@ -15,6 +15,9 @@ import terrain15Url from '../../../data/hex/terrain-15mi.json?url';
 import terrain20Url from '../../../data/hex/terrain-20mi.json?url';
 import terrain30Url from '../../../data/hex/terrain-30mi.json?url';
 import terrain40Url from '../../../data/hex/terrain-40mi.json?url';
+import regionsUrl from '../../../data/hex/regions-10mi.json?url';
+import roadsUrl from '../../../data/hex/roads-10mi.json?url';
+import peaksUrl from '../../../data/hex/peaks.json?url';
 import lakesUrl from '../../../data/hex/lakes.json?url';
 import heightmapMetaUrl from '../../../data/hex/heightmap.json?url';
 import heightmapPngUrl from '../../../data/hex/heightmap.png?url';
@@ -78,6 +81,19 @@ export async function loadLakes(): Promise<LakesFile> {
   const f = await getJson<LakesFile>(lakesUrl);
   if (f.meta?.format !== 'rome-lakes/1') throw new Error(`map: lakes.json has format ${String(f.meta?.format)}`);
   return f;
+}
+
+/** The hex size that has regions and roads: the campaign's (spiral 2). Other sizes show terrain only. */
+export const NETWORK_SIZE = HEX_MILES;
+
+export interface Network { regions: RegionsFile; roads: RoadsFile; peaks: PeaksFile }
+
+/** Regions, roads and landmark peaks (spiral 2, issue #189). */
+export async function loadNetwork(): Promise<Network> {
+  const [regions, roads, peaks] = await Promise.all([getJson<RegionsFile>(regionsUrl), getJson<RoadsFile>(roadsUrl), getJson<PeaksFile>(peaksUrl)]);
+  if (regions.meta?.format !== 'rome-regions/1' || roads.meta?.format !== 'rome-roads/1' || peaks.meta?.format !== 'rome-peaks/1') throw new Error('map: regions, roads or peaks have an unknown format');
+  if (regions.meta.hexMiles !== NETWORK_SIZE) throw new Error(`map: regions are for ${regions.meta.hexMiles}-mile hexes, expected ${NETWORK_SIZE}`);
+  return { regions, roads, peaks };
 }
 
 export interface Boundaries {

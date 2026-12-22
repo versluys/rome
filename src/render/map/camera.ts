@@ -22,6 +22,8 @@ export const TILT_NEAR_HEXES = 15;
  * halfway through the zoom the tilt is still under 57 degrees.
  */
 export const TILT_EASE = 2.5;
+/** How far ground outside the window can lie and still show, km: tall peaks seen at a low angle. */
+const RISE_KM = 30;
 /** Range accepted from `?tilt=`. */
 const TILT_MIN = 20, TILT_MAX = 80;
 
@@ -180,6 +182,30 @@ export class MapCamera {
     const s = -a.y / dy;
     if (s < 0) return null;
     return new Vector3(a.x + (b.x - a.x) * s, 0, a.z + (b.z - a.z) * s);
+  }
+
+  /**
+   * A test for whether a circle on the ground (world km) can be in the window. It works on the ground,
+   * not the screen: close in, a tile under the bottom edge has its centre far below the screen. The
+   * near edge is let out by `RISE_KM`, because high ground in front of the view still rises into it.
+   */
+  footprint(): (x: number, z: number, r: number) => boolean {
+    const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
+    const sw = this.groundAt(0, h), se = this.groundAt(w, h);
+    if (!sw || !se) return () => true;
+    // The side edges run out from the point on the ground below the camera's eye line; a second pair of
+    // points partway up the window fixes their slope even when the top edge is above the horizon.
+    let mw: Vector3 | null = null, me: Vector3 | null = null;
+    for (const f of [0, 0.25, 0.5, 0.75]) { mw = this.groundAt(0, h * f); me = this.groundAt(w, h * f); if (mw && me) break; }
+    if (!mw || !me || mw.z - sw.z < 1e-6) return () => true;
+    const top = this.groundAt(0, 0), farZ = top ? top.z : Infinity;
+    const left = (mw.x - sw.x) / (mw.z - sw.z), right = (me.x - se.x) / (me.z - se.z);
+    const lk = Math.hypot(1, left), rk = Math.hypot(1, right);
+    return (x, z, r) => {
+      if (z < sw.z - r - RISE_KM || z > farZ + r) return false;
+      const d = z - sw.z;
+      return (sw.x + left * d - x) / lk < r + RISE_KM / 2 && (x - se.x - right * d) / rk < r + RISE_KM / 2;
+    };
   }
 
   /**

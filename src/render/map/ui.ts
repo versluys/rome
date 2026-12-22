@@ -1,6 +1,7 @@
 // The map's page furniture: the size toggle, the counts panel, the hex info card and a controls
 // hint. It reuses index.html's .panel and button styles and hides the battle's DOM while open.
-import type { HexCounts, HexRecord, HexTerrain, LakeRecord, TerrainClass } from '../../shared/hexmap';
+import type { HexCounts, HexRecord, HexTerrain, LakeRecord, RegionRecord, TerrainClass } from '../../shared/hexmap';
+import { FACTION_COLORS, FACTION_NAMES } from './layers/regions';
 import { TERRAIN_COLORS, TERRAIN_LABELS } from './layers/relief';
 import { MAP_HEX_SIZES, type HexSize } from './data';
 
@@ -81,6 +82,20 @@ function lakeBlock(l: LakeRecord, pinned: boolean): string {
     + `<p class="src${pinned ? '' : ' clamp'}">Source: ${esc(l.source)}</p>`;
 }
 
+/** What spiral 2 knows about a hex: its region, the roads through it, a ferry and any landmark summit in it. */
+export interface HexPlace { region?: RegionRecord; roads?: string[]; peaks?: string[]; ferry?: string }
+
+function placeRows(id: string, p: HexPlace): string[] {
+  const r = p.region;
+  return [
+    ...(r ? [`<tr><td>Region</td><td><span class="sw" style="background:${FACTION_COLORS[r.faction]}"></span>${esc(r.name)}${r.hex === id ? (r.seat ? ' (faction capital)' : ' (capital)') : ''}</td></tr>`, row('Held by', FACTION_NAMES[r.faction]),
+      ...(r.hex === id ? [row('Region size', `${num(r.hexes.length)} hexes`), row('Near', r.near)] : [])] : []),
+    ...(p.peaks ?? []).map(n => row('Summit', n)),
+    ...(p.roads?.length ? [row('Road', p.roads.length > 3 ? `${p.roads.slice(0, 3).join('; ')}; ${p.roads.length - 3} more` : p.roads.join('; ')), row('Surface', 'Dirt track')] : []),
+    ...(p.ferry ? [row('Ferry', `${p.ferry}, slightly slower`)] : []),
+  ];
+}
+
 export class MapUi {
   readonly root: HTMLDivElement;
   readonly canvas: HTMLCanvasElement;
@@ -91,6 +106,8 @@ export class MapUi {
   onSize: (s: HexSize) => void = () => {};
   onLabels: (on: boolean) => void = () => {};
   onWalls: (on: boolean) => void = () => {};
+  onRegions: (on: boolean) => void = () => {};
+  onRoads: (on: boolean) => void = () => {};
 
   constructor(touch: boolean) {
     const style = document.createElement('style');
@@ -105,7 +122,7 @@ export class MapUi {
       <canvas id="mapCanvas" aria-label="Campaign map" tabindex="0"></canvas>
       <div class="mbar panel"><h1>Campaign map</h1><span class="lbl">Hex</span>
         ${MAP_HEX_SIZES.map(s => `<button data-size="${s}">${s} mi</button>`).join('')}
-        <button class="mlbtn on" aria-label="Show range and pass labels">Labels</button><button class="mwbtn on" aria-label="Show impassable hexes and passes">Walls</button><button class="mcbtn" aria-label="Show counts">Counts</button><a href="./">Battle</a></div>
+        <button class="mrbtn on" aria-label="Show regions and capitals">Regions</button><button class="mdbtn on" aria-label="Show roads">Roads</button><button class="mlbtn on" aria-label="Show summit, range and pass labels">Labels</button><button class="mwbtn on" aria-label="Show impassable hexes and passes">Walls</button><button class="mcbtn" aria-label="Show counts">Counts</button><a href="./">Battle</a></div>
       <div class="mcounts panel closed"></div>
       <div class="minfo panel empty"></div>
       <div class="mhint panel">${touch ? 'One finger pans. Pinch zooms. Tap a hex.' : 'Drag or WASD to pan. Wheel or +/- to zoom. Hover a hex, click to pin it.'}</div>
@@ -124,6 +141,10 @@ export class MapUi {
     lb.addEventListener('click', () => this.onLabels(lb.classList.toggle('on')));
     const wb = this.root.querySelector<HTMLButtonElement>('.mwbtn')!;
     wb.addEventListener('click', () => this.onWalls(wb.classList.toggle('on')));
+    const rb = this.root.querySelector<HTMLButtonElement>('.mrbtn')!;
+    rb.addEventListener('click', () => this.onRegions(rb.classList.toggle('on')));
+    const db = this.root.querySelector<HTMLButtonElement>('.mdbtn')!;
+    db.addEventListener('click', () => this.onRoads(db.classList.toggle('on')));
     const cb = this.root.querySelector<HTMLButtonElement>('.mcbtn')!;
     cb.addEventListener('click', () => {
       const closed = this.counts.classList.toggle('closed');
@@ -158,7 +179,7 @@ export class MapUi {
   }
 
   /** Hex details; `pinned` says whether it was clicked or tapped (true) or is only hovered. */
-  showHex(h: HexRecord | undefined, pinned: boolean, t?: HexTerrain, lake?: LakeRecord): void {
+  showHex(h: HexRecord | undefined, pinned: boolean, t?: HexTerrain, lake?: LakeRecord, place?: HexPlace): void {
     if (!h) {
       this.info.classList.add('empty');
       this.info.innerHTML = `<h2>Hex</h2><p class="sub">${matchMedia('(hover: hover)').matches ? 'Hover or click a hex' : 'Tap a hex'}</p>`;
@@ -173,6 +194,7 @@ export class MapUi {
     const lat = `${Math.abs(h.lat).toFixed(2)}${h.lat >= 0 ? 'N' : 'S'}`, lon = `${Math.abs(h.lon).toFixed(2)}${h.lon >= 0 ? 'E' : 'W'}`;
     this.info.innerHTML = `<h2>Hex ${esc(h.id)}${pinned ? '' : ' <span class="sub">(hover)</span>'}</h2>
       <p class="sub">${lat} ${lon}, col ${h.col}, row ${h.row}</p><table>${[
+        ...(place ? placeRows(h.id, place) : []),
         ...(playable > 0.0005 ? [row('Playable land', pct(playable))] : []),
         ...(offMap > 0.0005 ? [row('Land off the map', pct(offMap))] : []),
         ...(h.ocean > 0.0005 ? [row('Land', pct(h.land)), row('Ocean', pct(h.ocean))] : []),
