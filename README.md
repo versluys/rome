@@ -2,7 +2,7 @@
 
 Rome USA: a Roman-era strategy game on a map of five western states (California, Oregon, Washington, Nevada, Idaho), with 3D real-time battles that run in the browser.
 
-Current state: Phase 1 battle sandbox. Two invented armies (River Republic and Highland Clans) of infantry, archers, skirmishers and a mounted captain fight on 3D terrain with morale, routs and a victory screen. Playable on a phone in landscape. See `ROADMAP.md`.
+Current state: the Phase 1 battle sandbox is done (Dec 22, 2026) and Phase 2, the campaign map's data, is in progress. In the sandbox, two invented armies (River Republic and Highland Clans) of infantry, archers, skirmishers and a mounted captain fight on 3D terrain with morale, routs and a victory screen. Playable on a phone in landscape. See `ROADMAP.md`.
 
 - Production: https://rome.versluys.us (deployed on every push to `main`)
 - Rules for agents and humans: `CLAUDE.md`

@@ -42,7 +42,7 @@ npm run qa:visual -- <label>              # needs a built dist/; writes reports/
 | Storyteller (active) | `lore/pitches/` | `.claude/agents/storyteller.md` |
 | Data Pipeline (active from Dec 20) | `pipeline/`, `data/hex/` | `.claude/agents/pipeline.md` |
 
-Phase 2 started on Dec 20, alongside the last Phase 1 work (Eric). Phase 3 adds Campaign (`src/campaign/`, `tests/campaign/`). Lore Keeper (`lore/canon/`) starts when Eric approves his first story picks: he has picked a succession option and written his draft. Do not create those directories before their phase.
+Phase 1 (the battle sandbox) is done: Eric signed it off on Dec 22, 2026. Phase 2 started on Dec 20. Phase 3 adds Campaign (`src/campaign/`, `tests/campaign/`). Lore Keeper (`lore/canon/`) starts when Eric approves his first story picks: he has picked a succession option and written his draft. Do not create those directories before their phase.
 
 The machine-readable version of this table is `.github/ownership.json`. CI fails any PR from an `agent/<role>/...` branch that writes outside its role's paths. If you need a change in someone else's area, open an issue for them instead.
 
