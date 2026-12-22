@@ -306,13 +306,19 @@ def extract(root: Path, cache: Path) -> int:
             "units": "shares in thousandths of the hex over dry five-state land; k1 to k4 soil capability class, f1 to f4 the part on natural floodplain; rain and vineRain mm a year; gdd5 and gdd10 degree days C; cold C; wood cubic feet per acre per year; forage pounds per acre per year",
             "extract": cfg}
     write_rows(d / f"resource-inputs-{MILES}mi.json", meta, "hexes", rows)
-    sites = read_mrds(cache / "mineral_sites" / "mrds-csv.zip", cfg, layers.five)
-    write_rows(d / "mrds-sites.json", {"format": "rome-mrds-sites/1", "columns": SITE_COLUMNS, "source": "USGS MRDS",
-                                       "sizes": cfg["mrds_sizes"]}, "sites", sites)
-    print(f"{len(rows)} hexes, {len(sites)} mineral records")
+    mrds = cache / "mineral_sites" / "mrds-csv.zip"
+    if mrds.exists():
+        sites = read_mrds(mrds, cfg, layers.five)
+        write_rows(d / "mrds-sites.json", {"format": "rome-mrds-sites/1", "columns": SITE_COLUMNS, "source": "USGS MRDS",
+                                           "sizes": cfg["mrds_sizes"]}, "sites", sites)
+        print(f"{len(sites)} mineral records")
+    else:
+        print("mineral_sites not fetched: mrds-sites.json stays as it is", flush=True)
+    print(f"{len(rows)} hexes")
     # New locks come back with the outputs, then move to pipeline/locks/ by hand.
     lock = lambda n: HERE / "locks" / f"{n}.json"  # noqa: E731
-    locks = {n: json.loads((cache / n / "manifest.json").read_text()) for n in ("soils", "climate", "rain", "mineral_sites", "wine")}
+    locks = {n: json.loads((cache / n / "manifest.json").read_text()) for n in ("soils", "climate", "rain", "mineral_sites", "wine")
+             if (cache / n / "manifest.json").exists()}
     locks = {n: m for n, m in locks.items() if not lock(n).exists() or json.loads(lock(n).read_text())["files"] != m["files"]}
     if locks:
         (d / "resources-locks.json").write_text(json.dumps(locks, sort_keys=True, indent=1) + "\n", encoding="utf-8")
