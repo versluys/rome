@@ -42,8 +42,10 @@ Without `--cache`, `build` and `check` leave `terrain-*.json` and the heightmap 
 | `lakes.py`, `lakes.yaml` | Lake shorelines: modern from Natural Earth, historic from the elevation model; config and method per lake |
 | `passable.py`, `passes.yaml` | The impassable rule and the named passes that keep crests open |
 | `network.py` | Regions, roads and landmark peaks, from committed files only (issue #189) |
+| `movement.py`, `movement.yaml`, `harbors.yaml` | What each hex costs to cross, by land and sea; every weight; natural harbors (issue #217) |
 | `capitals.yaml`, `peaks.yaml` | Eric's regional capitals and named roads; landmark summits |
 | `passability.yaml` | Eric's hand overrides of passability, placed by latitude and longitude (empty for now, issue #179) |
+| `resources.py`, `resources.yaml` | Yields, ore sites, totals and faction claims; every weight and choice (issue #216) |
 | `tests/` | pytest tests for every transform |
 | `requirements.txt` | Pinned packages; all ship wheels (rasterio bundles its own GDAL) |
 
@@ -259,3 +261,90 @@ At 15 miles the Sierra Nevada is sealed except at its passes, and Donner, Carson
 - **water**: the share of each hex near a year-round stream.
 
 The limits (5,000 cubic feet per second for a big river, 1,000 for a slow one, 20,000 for a ferry) are in `rivers.yaml`. Flow is the source's gage-corrected estimate, except where canals took more than 40 percent of the river, where its runoff estimate stands in.
+
+## Resources (spiral 4, issue #216)
+
+`python3 -m pipeline resources` writes `data/hex/resources-10mi.json` (format `rome-resources/1` in `src/shared/hexmap.ts`): grain, timber, cattle and wine from 0 to 100 for every playable hex, ore sites, totals per region, and a verdict on every strength and weakness in ROADMAP.md's faction table that is about a good. 100 is the best hex on the map for that good, so the scales of two goods cannot be compared. Yields are what the land could give; one hex can score on several goods, and the campaign decides what it is used for.
+
+Two committed files feed it, both written on the runner by `build --resources-only` (layers `soils+mineral_sites+climate+rain+wine+land_cover`), so weights can change in any session without a download:
+
+- `resource-inputs-10mi.json`: measured facts per hex and no judgment. Columns and units are in its header.
+- `mrds-sites.json`: the US Geological Survey mineral records worth choosing from.
+
+All weights are in `resources.yaml`, with a comment on each.
+
+**Grain** is soil times rain times warmth.
+- *Soil* is the land capability class from STATSGO2, the US soil map (class 1 has few limits, classes 5 to 8 are not ploughed). The better of a soil's irrigated and non-irrigated class is used. The non-irrigated class already marks a soil down for a dry climate; with rain as its own factor, using it alone would count drought twice.
+- *Rain* is the PRISM yearly normal. Dry-farmed wheat starts at 200 mm and does fully well from 600 mm.
+- *Modern irrigation is not counted.* The Imperial Valley scores 0.
+- *Natural floods are.* Before levees and dams the Sacramento, San Joaquin, Colorado and Snake spread over their plains each year, and seed can go into the wet silt as the water falls. A 500 m square is natural floodplain when it is gentle, at most 6 m above the nearest river, and within a reach that grows with the river's flow before dams (1 km at 300 cubic feet per second, 8 km at 5,000, 15 km at 20,000). There the river's water is worth 0.75 of full rain. This covers about 11,200 square miles. It matters most on the lower Colorado and the San Joaquin; it hardly moves the faction totals, because the Sacramento Valley gets enough rain anyway.
+- Delta ground at or below 1 m counts as tidal marsh, not farmland.
+
+**Timber** is the forest share of modern land cover times a growth factor from rain and warmth. The soil map's forest growth figures would be better but are nearly absent in Oregon and Washington, so one curve, shaped on the figures from California and Idaho, serves every state. Clear-cuts show as scrub in the land cover, so the Coast Range reads a little low.
+
+**Cattle** is open ground up to 10 degrees of slope times its forage times water. Forage is the soil map's range production (pounds per acre in a normal year). Where it has none, mostly ploughed valleys, a curve by rain fills in; it follows the medians of the hexes that have a figure. Water is the share of land within 5 km of a year-round stream, and dry ground keeps a quarter of its value. Modern herds are not used, because they follow feedlots and irrigated hay.
+
+**Wine** is open ground, raised where a legal wine appellation (AVA) lies and again where a small one does, times warmth, winter cold and rain. Vines are not irrigated either, so the Yakima Valley, a leading wine country today, scores almost nothing.
+
+**Ores.** Majors are picked by hand in `resources.yaml`, each with its MRDS record number and a reason: a leading district whose ore an Iron Age miner could find and work near the surface. Minor sites follow a rule, so nobody chooses who gets them: mines are ranked by the summed size of same-ore mines within 20 km and taken from the top, at least 60 km apart, up to a limit per ore. Gold too fine to see, deep ore bodies, and lead or paint pits listed under another ore are left out by name. One minor site, Sterling Creek in south-west Oregon, is placed by hand, because the rule passes over that gold country. A deposit's real tonnage is not modelled.
+
+**Claims.** A strength holds from 30% of the map's total and holds partly from 20% (an even share for four factions is 25%). A weakness holds up to 15% and partly up to 25%. A major ore site counts 3 and a minor one 1. The thresholds were set before the first result was seen. The verdicts live in the output file, not here, so they cannot go stale.
+
+**Vancouver Island** has set values (`vancouver-island-resources` in `overrides.yaml`), because every source stops at 49 N. It has no ore sites.
+
+**Known limits.** Today's climate stands in for the Iron Age's. Rain is 4 km data and soils are 1:250,000, so a small valley inside a rough hex can be missed. Only the 10-mile grid is built.
+
+## Battlefields and battle tags (spiral 6, issue #218)
+
+```
+python3 -m pipeline build --cache DIR --battlefields build   # the fields and the tags (pipeline-fetch workflow)
+python3 -m pipeline build --battlefields tags                # the tags only, from committed files
+```
+
+The workflow needs the layers `battlefield_elevation+modern_works+land_cover+rivers_and_lakes`. To try a new place, add it to `battlefields.yaml` and run `--battlefields scout` (12 km windows at 20 m) or `raw` (5.2 km at 10 m) with the places under `scout:` or `candidates:`. The windows come back as `.npz` files for looking at. Delete them before the PR.
+
+**`data/hex/battlefields/`** (format `rome-battlefields/1`): `index.json` and, per field, a height PNG and a cover PNG, 400 by 400 pixels at 10 m, grid north up. `battlefields.yaml` holds each place, its battle box and every hand decision with its source. `meta.boxes` reports the slope and relief in each box, and the slope, height and wet share where each army stands (400 m front, 120 m deep, 465 m from the middle of the box).
+
+Taking the modern world out, in order (`restore` in `battlefields.py`):
+
+1. Strips along TIGER roads and railways and NHDPlus canals (60 m each side of a freeway, 20 m of a street, 45 m of a canal), and shapes drawn by hand under `remove`, are cut out and filled like a stretched skin from the ground beside them.
+2. Land that NLCD calls built or farmed is smoothed: over 110 m in towns and 45 m on fields where it is flat, and over 25 m on slopes. River beds and banks keep their real shape. A scrap of open ground under 2 hectares inside a town counts as town.
+3. A river in a concrete channel gets a plain bed 1.8 m deep.
+
+Cover comes from NLCD. Evergreen forest is oak or pine by the same rule as the ground tiles. Built and farmed land becomes grass on the flat, and on hillsides the commonest natural cover within a few hundred metres. A strip of trees about four river widths to each side is put back beside a river on such land; its uneven edge is seeded noise, not data. Lone wet patches under 4 hectares are stock ponds and become grass. A river is the NHDPlus line moved onto the lowest ground near it, as wide as 7.2 times the square root of its flow in cubic metres a second (Andreadis, Schumann and Pavelsky 2013).
+
+What this cannot do: it does not know what a hill looked like before it was graded, so ground under a city is a smooth guess. Rivers keep today's course. Heights come from the newest survey, so gravel pits and mine tailings that no data marks may remain.
+
+**Places looked at and left out:** Newhall Pass (freeway junction, landfill and reservoirs), Santa Susana Pass (freeway cut and housing over the whole pass floor), Las Virgenes (good ground, but 12 degrees on average and no level place for two armies), the Panorama Bluffs at Bakersfield (city and oil field), and the north foot of the Sutter Buttes (squared-off duck ponds).
+
+**`battle-tags-10mi.json`** (format `rome-battle-tags/1`): one to three average battle maps for each playable hex that is not impassable. The rules are in `meta.rules`, in plain words, and in `tag`. Cover shares come from the 500 m overview of the ground tiles, which keeps the forest on mountains that the terrain file counts as mountains.
+
+## Movement (spiral 5, issue #217)
+
+`python3 -m pipeline movement` writes `data/hex/movement-10mi.json` (format `rome-movement/1`) from committed files in about 15 seconds. The rules that turn it into a march are in `src/shared/march.ts`. `movement.py` holds a copy of them, and a test compares the two on 22 routes. Every weight, with its reason, is in `movement.yaml`.
+
+**Land.** A flat, open, watered hex off the road costs 1. Each part adds to that.
+
+| Part | From | Weight |
+|---|---|---|
+| slope | `slopeMean` in the terrain file | 0.08 a degree above 1 degree, close to Tobler's hiking function |
+| climb | Metres gained and lost, halved, on the easiest way through the hex on the 500 m heightmap, averaged over its three crossings | 1 per 1,000 m, twice Naismith's rule, for animals and baggage |
+| forest | Canopy, a typical value for each forest class of the 125 m ground tiles | 0.8 at full canopy |
+| dry | Distance to a year-round stream or fresh lake (0 at 5 km, full at 30 km), times how dry the climate is (PRISM rain: full at 200 mm a year, none at 500 mm) | 1 at most |
+| ground | Shares of brush, marsh and bare ground | 0.2, 1.5 and 0.6 |
+
+**Lakes and sea need boats.** A hex has no `parts` when lakes cover more than half of its land or less than a tenth of it is dry, unless a road runs through it. `meta.straits` lists steps between two enterable hexes with only water between them (the Golden Gate, Juan de Fuca, the San Juan Islands). `march.ts` does not read that list: a caller must add it to the blocked river steps, or an army can walk to Vancouver Island.
+
+**Water.** A ship enters a hex when 8% of it is water joined to the sea. Within two hexes of land it is coastal, farther out open. It is sheltered when land closes off at least 80% of the bearings within 30 km. Lake Pend Oreille and the two river ports are sheltered by hand; other lakes carry no ships. Rivers are not in `water`: river travel follows `navigable` in the rivers file.
+
+**Price or speed.** ORBIS, Stanford's model of Roman travel, gives freight prices of 1 by sea, 5 down a river, 10 up it and 52 by wagon. That is what moving grain costs, not how fast an army goes: ships were about 5 times as fast as marching men, not 52. `rules.sea`, `riverDown` and `riverUp` follow speed, because an army at sea spends the same allowance as on a march. `meta.supply` holds the prices, for supply and trade in Phase 3.
+
+**Harbors.** 35, in `harbors.yaml`. The quality is a hand judgment of the place without modern works. Entries marked `basis: unverified` rest on general knowledge until QA reads the source they name.
+
+**Known limits**
+- Winter is mud, everywhere alike. The rules have one factor per season, so snow on Donner is no worse than mud in the valley.
+- Canopy is by class, not measured: neither address tried for the Tree Canopy Cover data worked on the runner.
+- Streams in the source are today's. Desert springs are missing, so some waterless country had water an army could find.
+- No road runs straight from Shasta over the Siskiyou, and none joins Fresno and Merced directly, so the way Interstate 5 takes is longer here than in life.
+
+**Winter passes** (Eric, Dec 22). A named pass closes in winter when its summit stands above the snow line: 7,000 ft at Donner, about 1,000 ft lower for every 175 miles north (`snow` in `movement.yaml`, summit heights in `passes.yaml`). That closes Tioga, Sonora, Carson, Donner, Lolo, Lookout, White Pass and Stevens. Snoqualmie, Santiam and Willamette Pass stay open. The list with its hexes is `snow` in the movement file. An army caught on a closed pass when winter comes loses a share of its men (`snowLoss`), once, and may then march out. No capital is cut off (tested). The line is close to Donner (about 100 ft), Santiam and Willamette Pass (about 200 ft): those three are Eric's choice as much as the data's.

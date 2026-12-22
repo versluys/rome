@@ -1,0 +1,133 @@
+# Battlefields (issue #218, spiral 6): real places to fight, 4 km square at 10 m.
+#
+# at: middle of the field, [lat, lon]. box: the proposed 1,500 m battle square, its middle in metres
+# east and north of the field's middle, and the bearing the first side faces. The first side stands
+# 465 m behind the middle and the second 465 m beyond it, facing back.
+#
+# Options that change the ground (rules in pipeline/README.md):
+#   water: {stream: width in metres}  a stream that holds water but is not in rivers.json
+#   wash: {stream: width}             a stream that is a dry sandy bed most of the year
+#   remove: [{line, half_m}]          a modern work no road or canal data shows
+#   concrete_river: true              the river runs in a concrete channel today
+#   marsh_below_m                     farmed ground under this height is drained marsh, put back
+#   scrub_is, marsh_is                what the land cover's class really is here
+#   bare_is_modern: true              bare ground here is a quarry
+fields:
+  kern-bend:
+    name: The Kern Bend
+    area: bakersfield
+    at: [35.4384, -118.9399]
+    box: {x: 0, y: 300, sizeM: 1500, facing: 30}
+    remove:
+      - {line: [[35.4470, -118.9515], [35.4445, -118.9502]], half_m: 170}  # oil field sumps
+    why: >-
+      The Kern River leaves the hills in a tight bend north-east of Bakersfield, with 60 m bluffs over a flat floor.
+      Whoever holds the bend holds the way out of the canyon, and the attacker must cross the river under the bluffs.
+    changes:
+      - Roads, an irrigation canal, a golf course and oil field pads taken out of the ground; the built land is grass, with trees by the river.
+  grapevine:
+    name: The Grapevine Mouth
+    area: bakersfield
+    at: [34.9377, -118.9293]
+    box: {x: 100, y: 250, sizeM: 1500, facing: 170}
+    remove:
+      - {line: [[34.9430, -118.9290], [34.9385, -118.9255]], half_m: 160}  # the interchange and its buildings
+      - {line: [[34.9485, -118.9280], [34.9452, -118.9276]], half_m: 140}  # graded yards
+    why: >-
+      The canyon road from Tejon Pass comes out here onto the open valley. An army coming down is caught in column
+      as it leaves the canyon; an army going up attacks a rising fan of gravel with steep hills on both sides.
+    changes:
+      - Interstate 5, its interchange, truck yards and buildings taken out; the canyon walls beside the freeway are filled in smoothly, so their lowest slopes are a guess.
+  caliente-gate:
+    name: Caliente Gate
+    area: bakersfield
+    at: [35.3199, -118.7088]
+    box: {x: 600, y: -300, sizeM: 1500, facing: 150}
+    wash: {Caliente Creek: 40}
+    why: >-
+      Caliente Creek cuts a flat-floored defile 300 to 600 m wide through the hills on the way up to Tehachapi Pass.
+      A small army can block a large one here, unless the large one climbs the ridges.
+    changes:
+      - The railway and road banks taken out.
+      - Caliente Creek is drawn as a dry sandy bed.
+  cahuenga:
+    name: Cahuenga Pass
+    area: san-fernando
+    at: [34.1433, -118.3677]
+    box: {x: 100, y: 0, sizeM: 1500, facing: 330}
+    concrete_river: true
+    remove:
+      - {line: [[34.1379, -118.3702], [34.1374, -118.3697]], half_m: 60}  # a pit cut into the hill
+    # The Battle of Providencia, 19 and 20 February 1845, was fought in Cahuenga Pass:
+    # https://en.wikipedia.org/wiki/Battle_of_Providencia (tertiary, needs QA)
+    why: >-
+      The low pass between the Los Angeles plain and the San Fernando Valley opens here onto the Los Angeles River.
+      An army leaving the pass must form up between the hills and the river.
+    changes:
+      - A city, three freeways and the graded hilltops taken out; the valley floor is smoothed ground, and the hills are lower and rounder than they were.
+      - The concrete channel of the Los Angeles River is a plain bed 1.8 m deep with trees beside it. It keeps today's straightened course; the older winding course is not in the data.
+  tujunga-wash:
+    name: Tujunga Narrows
+    area: san-fernando
+    at: [34.2693, -118.3208]
+    box: {x: -300, y: -100, sizeM: 1500, facing: 90}
+    wash: {Big Tujunga Creek: 60, Tujunga Wash: 60}
+    marsh_is: scrub  # alluvial scrub: Hanes and others, https://fs.usda.gov/psw/publications/documents/psw_gtr110/psw_gtr110_e_hanes.pdf
+    why: >-
+      Big Tujunga Wash leaves the San Gabriel Mountains and squeezes between the mountain wall and a line of low hills.
+      It is the north-east door of the San Fernando Valley, and the gravel wash is the only wide way through.
+    changes:
+      - Streets, a freeway and gravel pits taken out; the built land south of the wash is grass.
+      - The land cover's wetland along the wash is drawn as scrub, which is what grows on this gravel.
+  iron-canyon:
+    name: Iron Canyon Bend
+    area: shasta-redding
+    at: [40.2552, -122.1953]
+    box: {x: 400, y: -850, sizeM: 1500, facing: 0}
+    scrub_is: oak  # blue oak savannah: https://www.blm.gov/visit/sacramento-river-bend-area
+    why: >-
+      Above Red Bluff the Sacramento loops round a tableland and shuts it in on three sides. An army caught inside the
+      loop has a river at its back and cliffs on its flank; an army that holds the neck has it trapped.
+    changes:
+      - Farm roads taken out, and orchards and pasture turned to grass, with trees by the river.
+      - Land the land cover calls scrub is drawn as oak, because this is blue oak savannah.
+  redding-ford:
+    name: The Ford at Shasta
+    area: shasta-redding
+    at: [40.5671, -122.3709]
+    box: {x: -136, y: 636, sizeM: 1500, facing: 315}
+    why: >-
+      This is the only crossing of the upper Sacramento on the map's roads, a ford below Redding. The attacker wades
+      a river over 100 m wide between belts of riverside trees, under a 30 m bluff on the east bank.
+    changes:
+      - The city of Redding, its bridges, freeway, canal, levees and gravel ponds taken out; the terraces are smoothed.
+      - Riverside trees put back on built land, about 470 m to each side. The width is a rule, not a record.
+  shasta-hummocks:
+    name: The Shasta Hummocks
+    area: shasta-redding
+    at: [41.6181, -122.4776]
+    box: {x: 600, y: 750, sizeM: 1500, facing: 150}
+    # https://www.usgs.gov/volcanoes/mount-shasta/catastrophic-debris-avalanche-mount-shasta
+    why: >-
+      Hundreds of steep mounds stand on a flat valley floor, left when a side of old Mount Shasta fell away. They hide
+      whole units and break up any line, so the side that holds the high mounds sees everything and the other sees nothing.
+    changes:
+      - Farm roads and ditches taken out, and hay fields turned to grass. Wet meadow along the river may owe some of its size to irrigation.
+  sutter-buttes:
+    name: Under the Buttes
+    area: yuba
+    draft: true  # rests on Eric's story draft: the first battle of the civil war, Cassor's marines against Tavian's legions
+    at: [39.1542, -121.8322]
+    box: {x: 150, y: 0, sizeM: 1500, facing: 110}
+    water: {Butte Slough: 45}
+    bare_is_modern: true
+    # "originally an overflow basin of the Sacramento and Feather Rivers, covered by a sea of tules": Sutter County
+    # Historical Society News Bulletin, January 1965, https://www.cagenweb.org/sutter/sutter%20county%20historical%20society%20bulletins/196501.pdf
+    marsh_below_m: 14.4
+    why: >-
+      The Sutter Buttes come down to Butte Slough here, and only a narrow shelf of dry ground lies between the spurs
+      and the tule marsh. Boats can put men ashore on the slough; an army marching round the Buttes must pass the shelf.
+    changes:
+      - Levees, the Sutter Bypass, roads, ditches, orchards and a quarry taken out.
+      - Farmed ground below 14.4 m is drawn as tule marsh, because the Sutter Basin was an overflow basin covered by tules before it was drained. The height of its edge is a guess, since no mapped shoreline was found.
+      - The slough ends in the marsh, where today's bypass canals begin.

@@ -18,12 +18,16 @@ const CSS = `
 #mapRoot .mlabels .pass::before{content:"";display:inline-block;width:6px;height:6px;margin:0 4px 1px 0;border-radius:50%;background:#ffcf5a;border:1px solid #2a1d0c;vertical-align:middle}
 #mapRoot .mlabels .pass.dot{color:transparent;text-shadow:none}
 #mapRoot .mlabels .pass.cor::before{border-radius:1px;background:#8fd0ff}
+#mapRoot .mlabels .pass.shut{color:#dff1ff}
+#mapRoot .mlabels .pass.shut::before{background:#fff;border-color:#4d86b8;box-shadow:0 0 0 2px #cfe8ff}
+#mapRoot .mlabels .pass.shut::after{content:", snow"}
 #mapRoot .mlabels .cap{font:700 14px/1 "Cinzel",Georgia,serif;color:#fffaf0;text-shadow:0 0 2px #000,0 0 4px #000,0 1px 6px rgba(0,0,0,.9)}
 #mapRoot .mlabels .cap::before{content:"";display:inline-block;width:10px;height:10px;margin:0 6px 1px 0;border-radius:2px;background:var(--fc);border:2px solid #1b1209;box-shadow:0 0 0 1px #f3e6c4;vertical-align:middle}
 #mapRoot .mlabels .cap.seat{font-size:17px;color:#ffe9b0}
 #mapRoot .mlabels .cap.seat::before{width:14px;height:14px;border-radius:50%;box-shadow:0 0 0 2px #ffcf5a,0 0 8px 2px rgba(255,207,90,.6)}
 #mapRoot .mlabels .cap.cand{font-style:italic;font-weight:500;color:#e6dcc6}
 #mapRoot .mlabels .cap.cand::before{background:transparent;border:2px dashed #f3e6c4;box-shadow:none;border-radius:50%}
+#mapRoot .mlabels .cap.held::before{display:none}
 #mapRoot .mlabels .peak{font:700 13px/1.1 system-ui,sans-serif;color:#fff;text-align:center;text-shadow:0 0 2px #0b1a2a,0 0 4px #0b1a2a,0 1px 6px rgba(0,0,0,.9)}
 #mapRoot .mlabels .peak small{display:block;font:600 11px/1.1 system-ui,sans-serif;color:#d5e6f2}
 #mapRoot .mlabels .peak::after{content:"";display:block;width:0;height:0;margin:2px auto 0;border:6px solid transparent;border-top:0;border-bottom:10px solid #fff;filter:drop-shadow(0 0 1px #0b1a2a) drop-shadow(0 0 1px #0b1a2a)}
@@ -55,7 +59,7 @@ const CSS = `
 `;
 
 type Kind = 'cap' | 'peak' | 'pass' | 'range' | 'river' | 'xing';
-interface Placed { el: HTMLDivElement; x: number; y: number; z: number; minor: boolean; kind: Kind; w: number; h: number; /** Rivers: a point downstream that sets the slant, and how far out the name still shows (share of the farthest view). */ to?: [number, number, number]; upTo?: number }
+interface Placed { el: HTMLDivElement; x: number; y: number; z: number; minor: boolean; kind: Kind; w: number; h: number; /** Rivers: a point downstream that sets the slant, and how far out the name still shows (share of the farthest view). */ to?: [number, number, number]; upTo?: number; /** Capitals: their hex. */ hex?: string }
 
 export class LabelLayer implements MapLayer {
   private readonly root: HTMLDivElement;
@@ -64,6 +68,10 @@ export class LabelLayer implements MapLayer {
   private capitals = true;
   private rivers = true;
   private crossings = true;
+  /** Hexes where an army stands, and the room it takes, CSS px: a capital there drops its marker and moves its name aside. */
+  armies: ReadonlyMap<string, number> = new Map();
+  /** Boxes on the screen that no name may cover (left, top, right, bottom): the armies and their banners. */
+  keepClear: [number, number, number, number][] = [];
 
   constructor(private readonly ctx: MapContext, parent: HTMLElement, private readonly camera: MapCamera, peaks: readonly PeakRecord[], capitals: readonly CapitalRecord[], candidates: readonly CapitalRecord[], rivers: { names: readonly RiverName[]; crossings: readonly RiverCrossing[] }) {
     const style = document.createElement('style');
@@ -80,7 +88,7 @@ export class LabelLayer implements MapLayer {
       ft.textContent = `${p.elevFt.toLocaleString('en-US')} ft`;
       el.appendChild(ft);
     };
-    const capital = (c: CapitalRecord) => { this.add(c.name, km(c.xy), c.seat ? 'cap seat' : 'cap', 'cap', false).style.setProperty('--fc', FACTION_COLORS[c.faction]); };
+    const capital = (c: CapitalRecord) => { this.add(c.name, km(c.xy), c.seat ? 'cap seat' : 'cap', 'cap', false).style.setProperty('--fc', FACTION_COLORS[c.faction]); this.items[this.items.length - 1]!.hex = c.hex; };
     // Placement priority on crowding: faction capitals, the main summits, capitals, passes, main ranges, then the minor ones.
     for (const c of capitals) if (c.seat) capital(c);
     for (const p of peaks) if (p.tier === 1) peak(p);
@@ -129,7 +137,7 @@ export class LabelLayer implements MapLayer {
     }
     // Greedy declutter: a label that would overlap one already placed loses its name (a capital,
     // summit or pass keeps its marker) until the camera moves in far enough to separate them.
-    const boxes: [number, number, number, number][] = [];
+    const boxes: [number, number, number, number][] = [...this.keepClear];
     const hits = (b: [number, number, number, number]) => boxes.some(o => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]);
     for (const it of this.items) {
       const on = it.kind === 'cap' ? this.capitals : it.kind === 'river' ? this.rivers && this.visible : it.kind === 'xing' ? this.rivers && this.crossings : this.visible;
@@ -146,8 +154,10 @@ export class LabelLayer implements MapLayer {
         it.el.style.transform = `translate(${s.x - it.w / 2}px,${s.y - it.h / 2}px) rotate(${turn}rad)`;
         continue;
       }
+      const aside = (it.hex && this.armies.get(it.hex)) || 0;
+      it.el.classList.toggle('held', aside > 0);
       const marker = it.kind === 'cap' ? 7 : it.kind === 'xing' ? 6 : 4;
-      const left = it.kind === 'pass' || it.kind === 'cap' || it.kind === 'xing' ? s.x - marker : s.x - it.w / 2;
+      const left = it.kind === 'pass' || it.kind === 'cap' || it.kind === 'xing' ? s.x - marker + aside : s.x - it.w / 2;
       const top = it.kind === 'peak' ? s.y - it.h : it.kind === 'range' ? s.y - it.h / 2 : s.y - it.h / 2;
       const box: [number, number, number, number] = [left, top, left + it.w, top + it.h];
       const crowded = hits(box);
@@ -164,6 +174,8 @@ export class LabelLayer implements MapLayer {
   setVisible(on: boolean): void { this.visible = on; this.refresh(); }
   /** Regional capitals (off for hex sizes that have no regions, or with the Regions button). */
   setCapitals(on: boolean): void { this.capitals = on; this.refresh(); }
+  /** Mark the passes that snow has closed. */
+  setSnow(closed: ReadonlySet<string>): void { for (const i of this.items) if (i.kind === 'pass') { i.el.classList.toggle('shut', closed.has(i.el.textContent!)); i.w = i.el.offsetWidth || i.w; } this.update(); }
   /** River names, and the crossings, which belong to the campaign's hex size. */
   setRivers(on: boolean, crossings: boolean): void { this.rivers = on; this.crossings = crossings; this.refresh(); }
   dispose(): void { this.root.remove(); }

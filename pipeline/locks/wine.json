@@ -1,0 +1,12 @@
+{
+ "files": [
+  {
+   "bytes": 42728278,
+   "path": "avas.geojson",
+   "sha256": "8ba4de95553e8f69fbd756a070998de578828636092eafa215c10ab09e6cd2c4",
+   "url": "https://raw.githubusercontent.com/UCDavisLibrary/ava/a00174df3809f4edcea101f4489961d8b97e4ff9/avas_aggregated_files/avas.geojson"
+  }
+ ],
+ "layer": "wine",
+ "total_bytes": 42728278
+}

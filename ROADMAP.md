@@ -7,7 +7,7 @@ Build order: (1) battle sandbox, (2) data pipeline, (3) campaign loop, (4) battl
 | Phase | Done | Basis |
 |---|---|---|
 | 1. Battle sandbox | about 98% | 60 of 61 Phase 1 items done. Left: Eric's sign-off battle on production. |
-| 2. Data pipeline | about 35% | Spirals 0, 1 and 1b done and approved by Eric on Dec 21 (10-mile hex grid, map view, terrain, lakes, walls, Vancouver Island). Spirals 2 to 6 to go (regions and roads, rivers, resources, coast and movement, battlefields), the larger half; regions and roads were added Dec 21. |
+| 2. Data pipeline | about 90% | Spirals 0 to 3 approved by Eric on Dec 21. Spirals 4, 5 and 6 (resources, movement and coast, battlefields) are built and wait for his review, with a hero army that marches on the map. Left: his answers, QA of the facts in map notes, and the playtest surveys. |
 | 3. Campaign loop | about 5% | The campaign map view from Phase 2 is its base. No turns, economy or supply yet. |
 | 4. Battles on campaign terrain | 0% | Not started. Spiral 6 (battlefield terrain) feeds it. |
 | 5. AI factions and balance | 0% | Not started. Phase 1 balanced battles only (#160). |
@@ -113,7 +113,7 @@ Desktop first, phone supported. The earlier "phone first" rule was an agent's in
 ### Open decisions: hex, turn and economy (Eric, Dec 5)
 
 - **The hex is primarily the unit of movement and partly drives economics.** Resource output is computed per hex.
-- **Turn length:** leaning one season per turn. Not decided. Eric is open to deciding by playtesting a prototype on the real map.
+- **Turn length:** one season, three months (Eric, Dec 22).
 - **Hex size: 10 miles (Eric, Dec 21),** picked after trying 10 on the map view (#179). It replaces his Dec 20 pick of 15. At 10 miles the five states hold 5,971 land hexes, 116 rows by 81 columns. The pipeline still builds 15, 20, 30 and 40 for comparison.
 - **Map tilt and zoom approved (Eric, Dec 21, #163).**
 - **Vancouver Island is playable up to the 49th parallel (Eric, Dec 21, #179):** the island and the Gulf Islands south of the horizontal Washington and British Columbia border join the five states as region VI.
@@ -135,11 +135,12 @@ Desktop first, phone supported. The earlier "phone first" rule was an agent's in
 
   Spiral 5 combines them into one cost per hex, and Eric judges it on the map against routes he knows. The data for each factor is gathered in the spiral where it fits: canopy with terrain, water with rivers.
 - **Factions feel the factors differently (Eric, Dec 20):** **Cascadia moves quickly through forest** (a smaller forest-density penalty). **Southland handles desert better** (smaller penalties for water scarcity and for scrub and alkali ground). **Basin and Plateau moves faster on open, dry plains** (its horses and the plateau). **The Valley moves more cheaply by river** (a smaller river-movement cost). These are multipliers on single factors, not new movement rules. **Traits work anywhere, not only at home (Eric, Dec 20):** Southland can push through the Great Basin and Cascadia through any forest. Phase 3 applies them per faction, and Phase 5 checks they do not unbalance the campaign.
+- **A turn is one season, three months, and crossing the map takes 6 to 8 of them on dirt roads (Eric, Dec 22).** High passes close in winter above a snow line of 7,000 ft at Donner that falls about 1,000 ft for every 175 miles north; an army caught on one loses men and may march out (#217).
 - **Movement allowance per turn** is a named constant that Campaign tunes, separate from hex size. A starting guess for seasonal turns at 30 miles is 5 to 8 hexes per turn, with terrain, rivers and roads setting the cost of each hex, so crossing the map takes about 5 to 8 turns. At 10-mile hexes (Eric, Dec 21) the same pace is 15 to 24 hexes per turn, so per-hex detail (rivers, roads, passes) carries more of the movement cost.
 - **Terrain shares, not one class.** A 30-mile hex can hold desert, mountain and valley at once. The hex record stores the share of each terrain class and yield is computed from the mix. This replaces the one-class-per-hex wording of M-4 on issue #8, which is superseded by the five-state scope.
 - **To settle it:** in Phase 2 or early Phase 3, build a prototype that runs seasonal turns at 30 miles, and Eric decides hex size and movement allowance by feel on desktop and phone.
 
-## Phase 2: Data pipeline (in progress, about 35%)
+## Phase 2: Data pipeline (in progress, about 90%)
 
 **Active from Dec 20, 2026, alongside the last Phase 1 work (Eric).** The Data Pipeline agent owns `pipeline/` and `data/hex/`. First steps: the pipeline scaffold, a source manifest, and the hex grid over the five states at the three candidate sizes (#147).
 
@@ -149,11 +150,11 @@ Desktop first, phone supported. The earlier "phone first" rule was an agent's in
 |---|---|---|
 | 0 (done: #149, #151) | Hex grid at 20, 30 and 40 miles; the map view (#151) | Hex size by eye; what to do with hexes only partly in the five states |
 | 1 and 1b (done, approved Dec 21: #156, #163, #169, #172, #180) | Elevation and terrain shares per hex; the download workflow (`pipeline-fetch`); lakes at pre-1850 extent; impassable high hexes and passes; 10-mile grid; Vancouver Island south of 49 N; hand passability list | Do the Sierra, the Cascades, the Central Valley and the deserts read right? (Yes; hex size 10 miles, tilt and zoom approved) |
-| 2 | Rework first: Vancouver Island forest by hand. Then regions and roads (Eric, Dec 21): major cities as regional capitals, the regions around them, and the road network joining them as lightly meandering tracks along the path of least resistance and through the marked passes | Are the capitals the right places (Eric selects or moves them)? Do the roads run where armies would walk? |
-| 3 | Rivers, navigability, Eric's five overrides applied | Are the river roads where he wants them? |
-| 4 | Resources: soils and grain, ores, timber, cattle, wine | Who owns what; does each faction's strength and weakness show? |
-| 5 | Coast, harbors, movement costs by sea, river and land; land cost from slope, climb, forest density and water scarcity; road cost by surface and season | Crossing the map in about 5 to 8 turns; do the costs match routes he knows? |
-| 6 | Detailed terrain for the battlefield areas: Bakersfield, the San Fernando Valley, Shasta and Redding (moved to the end of Phase 2 by Eric, Dec 21; it feeds Phase 4) | Does each read as a place to fight? |
+| 2 (done, approved Dec 21: #194 to #196) | Rework first: Vancouver Island forest by hand. Then regions and roads (Eric, Dec 21): major cities as regional capitals, the regions around them, and the road network joining them as lightly meandering tracks along the path of least resistance and through the marked passes | Are the capitals the right places (Eric selects or moves them)? Do the roads run where armies would walk? |
+| 3 (done, approved Dec 21: #208 to #210) | Rivers, navigability, Eric's five overrides applied | Are the river roads where he wants them? |
+| 4 (built, in review: #216) | Resources: soils and grain, ores, timber, cattle, wine | Who owns what; does each faction's strength and weakness show? |
+| 5 (built, in review: #217) | Coast, harbors, movement costs by sea, river and land; land cost from slope, climb, forest density and water scarcity; road cost by surface and season | Crossing the map in about 5 to 8 turns; do the costs match routes he knows? |
+| 6 (built, in review: #218) | Detailed terrain for the battlefield areas: Bakersfield, the San Fernando Valley, Shasta and Redding (moved to the end of Phase 2 by Eric, Dec 21; it feeds Phase 4) | Does each read as a place to fight? |
 
 **Where data comes from.** Agent sessions reach only package registries (PyPI, npm) and GitHub, so USGS and Census servers are out of reach there. Boundary data that ships as a package (for example `us-atlas`, already used by `docs/map/`) can be used directly. Large source downloads (elevation, hydrography, soils, mineral sites) run in the `pipeline-fetch` GitHub Actions workflow, which uploads the outputs as an artifact that the Data Pipeline agent commits; the repo is public, so its Actions minutes are free. Source files are never committed; outputs in `data/hex/` stay small.
 

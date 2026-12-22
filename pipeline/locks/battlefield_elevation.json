@@ -1,0 +1,36 @@
+{
+ "files": [
+  {
+   "bytes": 454839551,
+   "path": "USGS_13_n35w119_20250916.tif",
+   "sha256": "28fb065b1f33a57bee117377c65558e004488b97d5c61ec4f13c763b9b837afb",
+   "url": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/13/TIFF/historical/n35w119/USGS_13_n35w119_20250916.tif"
+  },
+  {
+   "bytes": 457680821,
+   "path": "USGS_13_n36w119_20260610.tif",
+   "sha256": "196033e8792d35b5a25659ce9ce5dbb6378c706ccff2c776b544f6ee322d8905",
+   "url": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/13/TIFF/historical/n36w119/USGS_13_n36w119_20260610.tif"
+  },
+  {
+   "bytes": 462429634,
+   "path": "USGS_13_n40w122_20250514.tif",
+   "sha256": "839f37991210f2673e9f5297dadc7b0946563f71e80f8c11e5fb450cc0ba57de",
+   "url": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/13/TIFF/historical/n40w122/USGS_13_n40w122_20250514.tif"
+  },
+  {
+   "bytes": 479066624,
+   "path": "USGS_13_n41w123_20260601.tif",
+   "sha256": "149e5b640ecaab235ce0041e6143a712a78992d062f78989979417d9d203824d",
+   "url": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/13/TIFF/historical/n41w123/USGS_13_n41w123_20260601.tif"
+  },
+  {
+   "bytes": 446432568,
+   "path": "USGS_13_n42w123_20260601.tif",
+   "sha256": "d4518e5aa1afcb8c59c7c9fc475bd902a1f5fc51374acafe31806d58420b0d5f",
+   "url": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/13/TIFF/historical/n42w123/USGS_13_n42w123_20260601.tif"
+  }
+ ],
+ "layer": "battlefield_elevation",
+ "total_bytes": 2300449198
+}

@@ -1,0 +1,185 @@
+# What a hex can produce (issue #216, spiral 4). Every weight and choice is here; pipeline/README.md
+# explains them. Yields are set from the land, never from the faction table: `claims` below only
+# judges the result.
+#
+# extract: used on the runner, where the big sources are. A change needs a new pipeline-fetch run.
+extract:
+  # Natural floodplain: gentle ground no more than `rise_m` above the nearest river, out to a reach
+  # that grows with the river's mean flow before dams [cubic feet per second, km].
+  flood: {rise_m: 6, slope_deg: 1.0, reach_km: [[300, 1], [1000, 3], [5000, 8], [20000, 15]]}
+  # Tidal freshwater marsh, not farmland: ground at or below `below_m` in this box (S, N, W, E).
+  # The Sacramento-San Joaquin delta islands lie below the sea today because farming drained them.
+  tidal_marsh: {box: [37.6, 38.45, -122.2, -121.3], below_m: 1}
+  graze_slope_deg: 10    # herds use ground up to about this steep (measured on 500 m squares)
+  soil_data_floor: 0.2   # a soil figure counts where at least this share of the map unit has one
+  ava_small_km2: 2000    # appellations up to this size name real wine country, not half a state
+  # Mineral records kept from MRDS: the five ores, in the five states, where production was large or
+  # medium. Tin is so rare that every record is kept. Iron mines of any size are kept, because Iron
+  # Age smiths worked small ore bodies. `mrds_names` keeps known historic mines whose size is blank.
+  mrds_sizes: [L, M]
+  mrds_names: "copperopolis|^union|keystone|campo seco|iron mountain|oswego|scappoose|minaret|holden|blue ledge|queen of bronze|cerro gordo|calico|yellow aster|bodie|comstock|temescal|cinco|panamint|darwin|blewett|liberty|cle elum|monte cristo"
+
+# ---- yields: read by `python3 -m pipeline resources`, no download needed.
+# Every curve is a list of [value, factor] points joined by straight lines and flat at both ends.
+# A yield is the product of its factors, scaled so the best hex on the map is 100.
+
+grain:  # wheat and barley sown with the rains, no canals or pumps
+  # What a soil is worth by land capability class (USDA: 1 has few limits, 4 has very severe limits
+  # for ploughing; 5 to 8 are not ploughed).
+  class_worth: [1.0, 0.9, 0.7, 0.4]
+  # Yearly rain and snow, mm. Dry-farmed wheat starts near 200 to 250 mm; very wet land rots and lodges it.
+  rain: [[200, 0], [300, 0.3], [450, 0.8], [600, 1], [1200, 1], [2000, 0.6], [3000, 0.2]]
+  # Warmth, degree days above 5 C in a year. Short, cold upland summers do not ripen grain.
+  warmth: [[800, 0], [1600, 1]]
+  # On natural floodplain the river waters the land even where rain does not: seed goes into the wet
+  # silt as the flood falls, as on the Nile. Not worth full rain, because floods drown some years.
+  flood_water: 0.75
+
+timber:
+  # Forest share times how fast the forest grows. The curves follow the soil survey's forest growth
+  # figures (cubic feet per acre per year), which are good in California and Idaho and nearly absent
+  # in Oregon and Washington; one curve for every state avoids a false step at the state lines.
+  rain: [[300, 0.35], [600, 0.6], [900, 0.75], [1200, 0.85], [1600, 0.95], [2000, 1]]
+  warmth: [[600, 0.45], [1000, 0.65], [1500, 0.85], [2000, 1]]
+
+cattle:  # grass, scrub and open oak country that is not steep, with water in reach
+  oak_worth: 0.5   # deciduous and mixed woodland grazes about half as well as open ground
+  # Pounds of forage per acre in a year by rain (mm), used where the soil survey has no range figure.
+  # It follows the medians of the hexes that have one.
+  forage: [[100, 200], [175, 360], [225, 560], [275, 690], [350, 870], [450, 1160], [600, 1350], [850, 1770], [1250, 2190]]
+  flood_forage: 1800  # wet meadow on natural floodplain grows at least this much
+  water: [[0, 0.25], [1, 1]]  # by the hex's share of land within 5 km of a year-round stream (rivers-10mi.json)
+
+wine:
+  # An appellation shows where vines do well today, so it counts for most of the site, not all.
+  site: {open_ground: 0.3, appellation: 0.4, small_appellation: 0.3}
+  warmth: [[900, 0], [1200, 0.7], [1500, 1], [2400, 1], [3200, 0.5], [4500, 0]]  # degree days above 10 C
+  cold: [[-10, 0], [-4, 1]]       # mean daily low of the coldest month, C
+  rain: [[250, 0], [450, 1], [1300, 1], [2500, 0.2]]  # vines without irrigation
+
+# ---- ores. Majors are picked by hand from real MRDS records (`mrds` is the record number; the place
+# comes from the record). A major was a leading district AND had ore an Iron Age miner could find and
+# work: at or near the surface, in veins, placers (gold in river gravel) or rich oxidised caps.
+# The `why` texts without a link are general knowledge, for QA to confirm before any goes in a map note.
+ores:
+  major:
+    - {id: temescal, name: Temescal, ore: tin, mrds: 10077106, why: "the main tin mine in the records of the five states, and a small one: 292,322 pounds of tin in all, mostly 1891 to 1892 (Page and Thayer 1945, USGS Open-File Report 45-13)"}
+    - {id: eagle-mountain, name: Eagle Mountain, ore: iron, mrds: 10077141, why: "large iron body standing in the open desert"}
+    - {id: shasta-iron, name: Shasta Iron, ore: iron, mrds: 10111070, why: "irregular lenses of magnetite, 1.8 to 4.7 million tons at about 38 to 40 percent iron, worked in open pits (comments in the MRDS record)"}
+    - {id: comstock, name: Comstock Lode, ore: silver, mrds: 10310576, why: "the richest silver lode in the West, with an outcrop"}
+    - {id: coeur-dalene, name: "Coeur d'Alene", ore: silver, mrds: 10105938, why: "Bunker Hill lode, silver with lead, found at the surface"}
+    # Sunshine, the belt's richest vein, is left out: its rich ore was found in
+    # 1930 on the 1,700 foot level (https://en.wikipedia.org/wiki/Sunshine_Mine).
+    - {id: tonopah, name: Tonopah, ore: silver, mrds: 10310396, why: "outcropping silver and gold veins"}
+    - {id: eureka, name: Eureka, ore: silver, mrds: 10310481, why: "rich oxidised silver-lead ore"}
+    - {id: treasure-hill, name: Treasure Hill, ore: silver, mrds: 10310457, why: "horn silver at the surface"}
+    - {id: pioche, name: Pioche, ore: silver, mrds: 60001661, why: "silver-lead lodes"}
+    - {id: silver-city, name: Silver City, ore: silver, mrds: 10069929, why: "Owyhee veins, silver with gold"}
+    - {id: cerro-gordo, name: Cerro Gordo, ore: silver, mrds: 10076617, why: "silver-lead ore above Owens Lake, California's main silver-lead camp"}
+    - {id: calico, name: Calico, ore: silver, mrds: 10072434, why: "horn silver near the surface"}
+    - {id: ely, name: Ely, ore: copper, mrds: 60001650, why: "large copper district; an Iron Age miner reaches its oxidised cap, not the deep low-grade ore"}
+    - {id: yerington, name: Yerington, ore: copper, mrds: 60001104, why: "copper oxides at the surface"}
+    - {id: west-shasta, name: West Shasta, ore: copper, mrds: 60000890, why: "sulphide lenses under rusty caps, like Rome's mines at Rio Tinto in Spain"}
+    - {id: copperopolis, name: Copperopolis, ore: copper, mrds: 10028813, why: "leading mine of the Sierra foothill copper belt"}
+    - {id: grass-valley, name: Grass Valley, ore: gold, mrds: 60001024, why: "California's richest gold quartz veins"}
+    - {id: carson-hill, name: Carson Hill, ore: gold, mrds: 10028998, why: "Mother Lode"}
+    - {id: yuba-placers, name: Yuba River Placers, ore: gold, mrds: 60000942, why: "gold in river gravel, the easiest gold to win"}
+    - {id: sierra-buttes, name: Sierra Buttes, ore: gold, mrds: 10106504, why: "outcropping gold quartz"}
+    - {id: brown-bear, name: Trinity Lodes, ore: gold, mrds: 10086642, why: "leading lode of the Trinity gold country"}
+    - {id: bodie, name: Bodie, ore: gold, mrds: 10101177, why: "gold and silver veins with an outcrop"}
+    - {id: boise-basin, name: Boise Basin, ore: gold, mrds: 10022713, why: "Idaho's main gold country, placers and lodes"}
+    - {id: goldfield, name: Goldfield, ore: gold, mrds: 60001656, why: "very rich oxidised gold ore at the surface"}
+  # Minor sites placed by hand, each with its reason. The rule below ranks by the size MRDS gives a mine,
+  # and MRDS sizes the placers of south-west Oregon as medium, so the rule passes over a real gold
+  # country that a man with a pan could work.
+  hand_minor:
+    - {id: sterling-placers, name: Sterling Creek Placers, ore: gold, mrds: 10042889, why: "gold found in 1854; one of Oregon's largest placer workings later (https://www.oregonencyclopedia.org/articles/sterlingville/)"}
+  # The other minor sites follow a rule, so nobody picks who gets them. Only mines whose main ore it is and that
+  # produced count. Each is ranked by its district: the summed worth of the mines of that ore within
+  # `district_km`. They are taken from the top while they stay `apart_km` from every site of the same
+  # ore already on the map, up to `most`. Ties go to the larger mine, then the lower record number.
+  minor:
+    apart_km: 60
+    district_km: 20
+    size_worth: {L: 3, M: 1, other: 0.2}
+    most: {gold: 16, silver: 9, copper: 9, iron: 10, tin: 6}
+  # Ore no Iron Age miner could work or see. Regular expressions on the MRDS name.
+  not_workable:
+    invisible or very low grade gold, worked today by bulk mining and cyanide: >-
+      gold quarry|goldstrike|^post deposit|deep post|meikle|chukar|rossi|twin creeks|turquoise ridge|chimney creek|rabbit creek|cortez gold|pipeline|bald mountain|alligator ridge|windfall|osgood|mahoney|hansen creek|lime mountain|castle mountain|colosseum|briggs|morning star|daisy|rawhide|paradise peak|rochester|cove - mccoy|hog ranch|kramer hills|delamar  mine
+    deep or buried ore with no copper to see at the surface: rio tinto|mount hope|copper canyon
+    lead and zinc mines that MRDS lists under copper: nabob|golconda lead|east page|douglas mine|liberal king|national project|twin peaks|metaline|warm springs
+    pigment, slag or sand pits listed as iron: ocher|sienna|paint|slag|placer|pit and mill|washougal|pitwash|quarry
+  names:  # tidier names for minor sites, by MRDS number; the record's own name stays in `source`
+    60001742: "Coeur d'Alene Gold"
+    60001009: Battle Mountain
+    60001664: Bullfrog
+    60001652: Eldorado Canyon
+    10310400: Delamar
+    10044773: Eureka Gold
+    10064448: Good Hope
+    10045530: Tuscarora
+    10043760: Wonder
+    10310455: Osceola
+    10103074: Princeton
+    10007073: Placerville
+    10069298: Round Mountain
+    10310404: Gold Hill
+    10065058: Tumco
+    10045604: April Fool
+    10042521: Bloody Canyon
+    10103918: Fairview
+    10048785: Randsburg
+    10103982: Mineral Hill
+    10042411: Wood River
+    10037551: Candelaria
+    10101411: Cherry Creek
+    10104120: Goodsprings
+    10045607: Railroad
+    60001731: Bayhorse
+    10104125: Bristol
+    10044007: Copper Queen
+    10070085: Mineral
+    60001725: Snowstorm
+    10036827: Kromona
+    10045942: Contact
+    10262475: Blue Bell
+    10042468: Majuba Hill
+    10110529: Gorman
+    10045114: Jackson Mountains
+    10037609: Iron Crown
+    10036152: Le Cyr
+    10036851: Lehigh
+    10036183: Bessemer
+    10045396: Buena Vista Hills
+    10052455: Petes Mountain
+    10036193: Iron Hat
+
+# ---- claims: what ROADMAP.md's faction table says about a good. The thresholds were set before the
+# first result was seen and are not adjusted to make a claim pass.
+claims:
+  # Share of the five-state total. Four factions, so 0.25 is an even share. Ore sites count 3 when
+  # major and 1 when minor.
+  strong: {holds: 0.30, partly: 0.20}
+  weak: {holds: 0.15, partly: 0.25}
+  ore_weight: {major: 3, minor: 1}
+  list:
+    - {faction: valley, good: grain, claim: strong}
+    - {faction: valley, good: gold, claim: strong}
+    - {faction: valley, good: tin, claim: weak}
+    - {faction: valley, good: copper, claim: weak}
+    - {faction: valley, good: iron, claim: weak}
+    - {faction: southland, good: tin, claim: strong}
+    - {faction: southland, good: iron, claim: strong}
+    - {faction: southland, good: grain, claim: weak}
+    - {faction: cascadia, good: timber, claim: strong}
+    - {faction: cascadia, good: grain, claim: strong}
+    - {faction: cascadia, good: gold, claim: weak}
+    - {faction: cascadia, good: silver, claim: weak}
+    - {faction: cascadia, good: copper, claim: weak}
+    - {faction: cascadia, good: tin, claim: weak}
+    - {faction: cascadia, good: iron, claim: weak}
+    - {faction: basin, good: silver, claim: strong}
+    - {faction: basin, good: copper, claim: strong}
+    - {faction: basin, good: grain, claim: strong}
+    - {faction: basin, good: cattle, claim: strong}  # stands in for the table's horses, which graze the same land
