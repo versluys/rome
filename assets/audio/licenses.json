@@ -1082,21 +1082,21 @@
         }
       ],
       "license": "CC0 1.0 and MIT",
-      "changes": "The best 1 of 12 slower takes, copied to 60 men, each moved in pitch, speed, place and time.",
+      "changes": "The best 6 of 24 slower takes, copied to 60 men, each moved in pitch, speed, place and time.",
       "measured": {
-        "seconds": 6.43,
+        "seconds": 5.53,
         "lufs": -16.0,
-        "dbtp": -7.2,
-        "head_ms": 59,
-        "tail_ms": 1468,
-        "kb": 101
+        "dbtp": -7.9,
+        "head_ms": 58,
+        "tail_ms": 1260,
+        "kb": 87
       },
       "speech": {
-        "seconds": 1.23,
+        "seconds": 0.95,
         "silence": 0.0,
-        "effort_db": 9.5,
-        "attack_db": 18.43,
-        "clear_db": 16.17
+        "effort_db": 12.28,
+        "attack_db": 14.19,
+        "clear_db": 16.69
       },
       "recognizer_heard": "Adarma! Adarma! Adarma!"
     },
@@ -1410,21 +1410,21 @@
         }
       ],
       "license": "CC0 1.0 and MIT",
-      "changes": "Best of 12 slower takes; raised in pitch if low, squeezed and roughened, set about 14 m away out of doors.",
+      "changes": "Best of 24 slower takes; raised in pitch if low, squeezed and roughened, set about 14 m away out of doors.",
       "measured": {
-        "seconds": 2.06,
-        "lufs": -16.0,
-        "dbtp": -5.9,
+        "seconds": 1.96,
+        "lufs": -16.1,
+        "dbtp": -6.4,
         "head_ms": 6,
-        "tail_ms": 342,
-        "kb": 29
+        "tail_ms": 381,
+        "kb": 28
       },
       "speech": {
-        "seconds": 1.51,
-        "silence": 0.36,
-        "effort_db": 1.38,
-        "attack_db": 18.13,
-        "clear_db": 16.91
+        "seconds": 1.41,
+        "silence": 0.4,
+        "effort_db": 6.13,
+        "attack_db": 21.53,
+        "clear_db": 16.93
       },
       "recognizer_heard": "Our flank is failing!"
     },
@@ -1533,23 +1533,23 @@
         }
       ],
       "license": "CC0 1.0 and MIT",
-      "changes": "Best of 12 slower takes; raised in pitch if low, squeezed and roughened, set about 14 m away out of doors.",
+      "changes": "Best of 24 slower takes; raised in pitch if low, squeezed and roughened, set about 14 m away out of doors.",
       "measured": {
-        "seconds": 1.8,
+        "seconds": 1.62,
         "lufs": -16.0,
-        "dbtp": -7.3,
-        "head_ms": 7,
-        "tail_ms": 391,
-        "kb": 25
+        "dbtp": -8.2,
+        "head_ms": 8,
+        "tail_ms": 385,
+        "kb": 23
       },
       "speech": {
-        "seconds": 1.26,
-        "silence": 0.08,
-        "effort_db": 2.28,
-        "attack_db": 14.02,
-        "clear_db": 17.18
+        "seconds": 1.06,
+        "silence": 0.07,
+        "effort_db": 7.73,
+        "attack_db": 13.54,
+        "clear_db": 17.32
       },
-      "recognizer_heard": "Pull the line!"
+      "recognizer_heard": "Hold the line!"
     },
     {
       "file": "listen/voice-hold-stretched.mp3",
@@ -1656,23 +1656,23 @@
         }
       ],
       "license": "CC0 1.0 and MIT",
-      "changes": "Best of 12 slower takes; raised in pitch if low, squeezed and roughened, set about 14 m away out of doors.",
+      "changes": "Best of 24 slower takes; raised in pitch if low, squeezed and roughened, set about 14 m away out of doors.",
       "measured": {
-        "seconds": 2.73,
+        "seconds": 3.24,
         "lufs": -16.0,
-        "dbtp": -5.6,
-        "head_ms": 9,
-        "tail_ms": 339,
-        "kb": 38
+        "dbtp": -5.5,
+        "head_ms": 3,
+        "tail_ms": 381,
+        "kb": 45
       },
       "speech": {
-        "seconds": 2.17,
-        "silence": 0.54,
-        "effort_db": 5.66,
-        "attack_db": 19.86,
-        "clear_db": 17.28
+        "seconds": 2.72,
+        "silence": 0.46,
+        "effort_db": 4.71,
+        "attack_db": 16.81,
+        "clear_db": 15.97
       },
-      "recognizer_heard": "They are breaking! After them!"
+      "recognizer_heard": "They are BREAKING! After them!"
     },
     {
       "file": "listen/voice-pursue-stretched.mp3",

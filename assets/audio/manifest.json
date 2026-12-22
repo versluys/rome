@@ -16,7 +16,7 @@
         {
           "id": "b",
           "label": "B",
-          "how": "Chatterbox, a new take asked to speak slower. Lasts 1.3 seconds.",
+          "how": "Chatterbox, a new take asked to speak slower. Lasts 1.1 seconds.",
           "file": "listen/voice-hold-slower.mp3",
           "loop": false
         },
@@ -72,7 +72,7 @@
         {
           "id": "b",
           "label": "B",
-          "how": "Chatterbox, a new take asked to speak slower. Lasts 1.5 seconds.",
+          "how": "Chatterbox, a new take asked to speak slower. Lasts 1.4 seconds.",
           "file": "listen/voice-flank-slower.mp3",
           "loop": false
         },
@@ -107,7 +107,7 @@
         {
           "id": "b",
           "label": "B",
-          "how": "Chatterbox, a new take asked to speak slower. Lasts 2.2 seconds.",
+          "how": "Chatterbox, a new take asked to speak slower. Lasts 2.7 seconds.",
           "file": "listen/voice-pursue-slower.mp3",
           "loop": false
         },
@@ -170,7 +170,7 @@
         {
           "id": "b",
           "label": "B",
-          "how": "Chatterbox, a new take asked to speak slower. Each shout lasts 1.2 seconds.",
+          "how": "Chatterbox, a new take asked to speak slower. Each shout lasts 0.9 seconds.",
           "file": "listen/voice-crowd-slower.mp3",
           "loop": false
         },
