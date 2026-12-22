@@ -39,5 +39,7 @@ In the frame loop, directly above `armies.frame(S);`:
 
 - Neither call can throw into the frame loop. After an unexpected error sound turns itself off with one console warning.
 - With `assets/audio/` missing or empty, the build works, the battle is silent and the panel says so.
-- Every MP3 and M4A under `assets/audio/` is copied into the build, named in the manifest or not. Keep raw recordings out of that folder, or in another format such as WAV.
+- The manifest may name MP3, M4A and FLAC files. Every one of those under `assets/audio/` is copied into the build, named in the manifest or not. Keep raw recordings out of that folder, or in another format such as WAV.
+- A FLAC loop is played exactly as it was made, so its end must already run on into its start. Make it at 48,000 samples a second, the usual rate of phones and computers: at any other rate the browser converts it and may leave a faint tick at the join. MP3 and M4A loops are trimmed and joined by `src/audio/loop.ts`.
+- `npm test` fails if `assets/audio/manifest.json` names a file the build cannot find.
 - `window.__sound` (`state`, `playing`, `peak`) is there for QA scripts, beside `window.__battle`.

@@ -105,7 +105,7 @@ export async function startListenView(): Promise<void> {
         wake();
         if (playing === k) player.stop();
         else if (!url || !ctx) fail(k);
-        else void player.play({ key: k, group: g.id, url, loop: v.loop });
+        else void player.play({ key: k, group: g.id, file: v.file, url, loop: v.loop });
       };
     }
     for (const b of sec.querySelectorAll<HTMLButtonElement>('[data-pick]')) b.onclick = () => {

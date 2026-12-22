@@ -156,7 +156,7 @@ export class SoundEngine implements SoundOut {
     await Promise.all(this.cues[cue]!.map(async file => {
       const buf = await this.decodeFile(ctx, file); if (!buf) return;
       const at = this.ready.get(cue) ?? [];
-      at.push(loop ? loopBuffer(ctx, buf) : buf); this.ready.set(cue, at);
+      at.push(loop ? loopBuffer(ctx, buf, file) : buf); this.ready.set(cue, at);
     }));
   }
 }
