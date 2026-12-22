@@ -37,7 +37,7 @@ export function startArmies(i: ArmiesInput): ArmyControl {
   const terrain = new Map(i.terrain.hexes.map(t => [t.id, t])), net = new RoadNet(tracks, R);
   const wet = (id: string) => { const t = terrain.get(id)?.terrain ?? {}; return (t.lake ?? 0) / (Object.values(t).reduce((a, b) => a + b, 0) || 1) > LAKE_SHARE; };
   const playable = regions.flatMap(r => r.hexes).filter(h => i.movement || !wet(h));
-  const map = marchMap({ hexes: marchHexes(playable, terrain, i.movement ? new Map(i.movement.hexes.map(h => [h.id, h])) : undefined), roads, rivers, rules: i.movement?.rules ?? INTERIM_RULES });
+  const map = marchMap({ hexes: marchHexes(playable, terrain, i.movement ? new Map(i.movement.hexes.map(h => [h.id, h])) : undefined), roads, rivers, rules: i.movement?.rules ?? INTERIM_RULES, straits: i.movement?.meta.straits });
 
   const crossings = new Map<string, { at: Pt; ferry: boolean }>();
   for (const c of rivers.crossings) for (const [a, b] of c.steps) crossings.set(stepKey(a, b), { at: [c.xy[0] / 1000, c.xy[1] / 1000], ferry: c.kind === 'ferry' });
