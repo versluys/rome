@@ -2,7 +2,7 @@
 // we need a hard cap on sounds at once, our own mix by distance, and a listening page that loads no
 // 3D code, and Babylon's engine is a layer over the same browser calls that gives none of the three.
 //
-//   cue -> its own volume and left/right -> effects sum -> limiter -> effects volume -> master -> speaker
+//   cue -> its own volume and left/right -> trim -> limiter -> effects volume -> master -> speaker
 //
 // Everything here fails quietly: a file that is missing or will not play is skipped with one console
 // warning, and a browser that refuses sound leaves the battle silent.
@@ -11,7 +11,14 @@ import { loopBuffer } from './loop';
 import { urlOf } from './manifest';
 import { BUSES, type Bus, type SoundSettings } from './settings';
 
-export interface PlayOptions { /** 0 to 1. */ gain: number; /** -1 left to 1 right. */ pan: number; /** Seconds from now. */ delay?: number; /** 1 is as recorded. */ rate?: number }
+/**
+ * The limiter catches the peaks when many blows land at once. A browser's limiter also makes everything
+ * it passes louder (`lift`, measured in Chrome; the formula is in the Web Audio standard). The trim ahead
+ * of it takes the same amount away, so a cue's volume is what the player gets.
+ */
+export const LIMITER = { threshold: -6, knee: 3, ratio: 20, attack: 0.003, release: 0.12, lift: 2.9 } as const;
+
+export interface PlayOptions { /** 1 is as recorded. */ gain: number; /** -1 left to 1 right. */ pan: number; /** Seconds from now. */ delay?: number; /** 1 is as recorded. */ rate?: number }
 /** What the battle listener needs. Tests put a fake here. */
 export interface SoundOut {
   /** Play a cue once. False if it was not played: no such cue, not loaded yet, or the cap is reached. */
@@ -41,6 +48,10 @@ export class SoundEngine implements SoundOut {
   private readonly ready = new Map<string, AudioBuffer[]>();
   private readonly voices = new Set<Voice>();
   private readonly beds = new Map<string, Bed>();
+  /** Files that did not load or that this browser cannot play, as named in the manifest. */
+  readonly skipped: string[] = [];
+  /** Called when a file joins that list. */
+  onSkip: () => void = () => undefined;
   /** Most sounds at once since the page loaded. */
   peak = 0;
 
@@ -118,10 +129,10 @@ export class SoundEngine implements SoundOut {
     this.master = ctx.createGain(); this.master.connect(ctx.destination);
     this.bus = { fx: ctx.createGain(), music: ctx.createGain(), voice: ctx.createGain() };
     for (const b of BUSES) this.bus[b].connect(this.master);
-    // Many blows at once add up past what a speaker can play. The limiter turns those peaks down.
-    const lim = ctx.createDynamicsCompressor();
-    lim.threshold.value = -9; lim.knee.value = 6; lim.ratio.value = 12; lim.attack.value = 0.003; lim.release.value = 0.2;
-    lim.connect(this.bus.fx); this.sum = lim;
+    const lim = ctx.createDynamicsCompressor(), trim = ctx.createGain();
+    for (const k of ['threshold', 'knee', 'ratio', 'attack', 'release'] as const) lim[k].value = LIMITER[k];
+    trim.gain.value = 10 ** (-LIMITER.lift / 20);
+    trim.connect(lim).connect(this.bus.fx); this.sum = trim;
     this.applyVolumes();
   }
 
@@ -131,11 +142,13 @@ export class SoundEngine implements SoundOut {
     glide(this.master.gain, this.settings.mute ? 0 : 1, this.ctx.currentTime, 0.03);
   }
 
+  private skip(file: string, why: string, e: unknown): null { console.warn(`[sound] skipping ${file}: ${why}`, e); this.skipped.push(file); this.onSkip(); return null; }
+
   private fetch(file: string): Promise<ArrayBuffer | null> {
     let p = this.bytes.get(file);
     if (!p) {
       const url = (this.deps.resolve ?? urlOf)(file);
-      p = (url ? (this.deps.fetchBytes ?? fetchFile)(url) : Promise.reject(new Error('not in this build'))).catch(e => { console.warn(`[sound] skipping ${file}:`, e); return null; });
+      p = (url ? (this.deps.fetchBytes ?? fetchFile)(url) : Promise.reject(new Error('not in this build'))).catch(e => this.skip(file, 'it did not load', e));
       this.bytes.set(file, p);
     }
     return p;
@@ -144,7 +157,7 @@ export class SoundEngine implements SoundOut {
   private decodeFile(ctx: AudioContext, file: string): Promise<AudioBuffer | null> {
     let p = this.decoded.get(file);
     if (!p) {
-      p = this.fetch(file).then(raw => raw && ctx.decodeAudioData(raw)).catch(e => { console.warn(`[sound] skipping ${file}: this browser cannot play it`, e); return null; })
+      p = this.fetch(file).then(raw => raw && ctx.decodeAudioData(raw)).catch(e => this.skip(file, 'this browser cannot play it', e))
         .finally(() => this.bytes.delete(file)); // the packed bytes are no longer needed
       this.decoded.set(file, p);
     }

@@ -20,12 +20,13 @@ describe('sound never breaks the game', () => {
   it('skips a missing file and plays the rest', async () => {
     const ctx = new FakeContext(), e = make(ctx, { resolve: p => (p === 'gone.mp3' ? undefined : p) });
     e.preload(); e.wake(); await settle();
-    expect(e.play('hit', hit)).toBe(true); expect(warn).toHaveBeenCalledTimes(1);
+    expect(e.play('hit', hit)).toBe(true); expect(warn).toHaveBeenCalledTimes(1); expect(e.skipped).toEqual(['gone.mp3']);
     expect(e.play('no such cue', hit)).toBe(false); expect(() => e.bed('no such cue', 1, 0)).not.toThrow();
   });
   it('stays silent when the server fails or no file can be decoded', async () => {
     for (const [ctx, deps] of [[new FakeContext(), { fetchBytes: () => Promise.reject(new Error('HTTP 404')) }], [new FakeContext(null), {}]] as const) {
-      const e = make(ctx, deps); e.wake(); await settle();
+      const e = make(ctx, deps), told = vi.fn(); e.onSkip = told; e.wake(); await settle();
+      expect([...e.skipped].sort()).toEqual(['gone.mp3', 'good.mp3', 'roar.mp3']); expect(told).toHaveBeenCalledTimes(3);
       expect(e.play('hit', hit)).toBe(false); e.bed('roar', 1, 0); e.silence(); expect(ctx.started).toBe(0);
     }
   });

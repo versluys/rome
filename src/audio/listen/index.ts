@@ -1,7 +1,7 @@
 // The listening page (issue #242), opened with ?view=listen. It plays the versions the Sound Designer
 // made, one at a time, so Eric can pick the best of each, and checks whether his phone plays sound.
 // It loads no 3D engine, no sim and no battle code.
-import { askOverSilent, canAskOverSilent, onGesture, openContext } from '../device';
+import { askOverSilent, canAskOverSilent, followOverSilent, onGesture, openContext } from '../device';
 import { loadManifest, urlOf, type Group } from '../manifest';
 import { SoundSettings } from '../settings';
 import { picksText, type Check, type Heard, type Picks } from './picks';
@@ -73,7 +73,7 @@ export async function startListenView(): Promise<void> {
   const wake = (): void => { ctx ??= openContext(); if (ctx && ctx.state !== 'running') void ctx.resume().catch(() => undefined); };
   onGesture(wake, () => void ctx?.suspend().catch(() => undefined), () => void ctx?.resume().catch(() => undefined));
 
-  if (settings.overSilent) askOverSilent(true);
+  followOverSilent(settings);
   const { listen: groups } = await loadManifest();
   const canOver = canAskOverSilent();
   const card = (g: Group): string => `<section class="panel" data-group="${esc(g.id)}"><h2>${esc(g.title)}</h2><p class="sub">${esc(g.about)}</p>
@@ -138,9 +138,10 @@ export async function startListenView(): Promise<void> {
       const a = b.dataset.heard as Heard;
       if (saved.heard[c.id] === a) delete saved.heard[c.id]; else saved.heard[c.id] = a;
       // His answer decides whether the battle asks the phone the same thing.
-      if (c.over) { settings.setOverSilent(saved.heard[c.id] === 'yes'); askOverSilent(settings.overSilent); }
+      if (c.over) { settings.setOverSilent(saved.heard[c.id] === 'yes'); askOverSilent(settings.overSilent); } // also after a tone that asked without saving
       save(); show();
     };
+    if (c.over) settings.onChange(show); // the battle's sound panel can change it too
     if (c.over && !canOver) for (const b of row.querySelectorAll('button')) b.disabled = true;
     show();
   }

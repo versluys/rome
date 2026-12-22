@@ -1,5 +1,6 @@
-// Volumes and mute, remembered in this browser. Also whether the player's phone check showed that
-// sound should play with the silent switch on (see device.ts).
+// Volumes and mute, remembered in this browser. Also whether sound should play with the phone's silent
+// switch on (see device.ts): off unless the player turns it on, in the battle's sound panel or by
+// answering the phone check on the listening page. Both pages share this one setting.
 
 export type Bus = 'fx' | 'music' | 'voice';
 export const BUSES: readonly Bus[] = ['fx', 'music', 'voice'];
@@ -12,16 +13,30 @@ const DEFAULTS: Stored = { fx: 0.8, music: 0.7, voice: 0.8, mute: false, overSil
 type Store = Pick<Storage, 'getItem' | 'setItem'>;
 function browserStore(): Store | null { try { return typeof localStorage === 'undefined' ? null : localStorage; } catch { return null; } }
 
+/** What the effects slider lets through where it starts. */
+export const DEFAULT_FX = DEFAULTS.fx ** 2;
+
 export class SoundSettings {
   private s: Stored = { ...DEFAULTS };
   private readonly listeners: (() => void)[] = [];
 
   constructor(private readonly store: Store | null = browserStore()) {
+    this.read();
+    if (typeof window === 'undefined') return;
+    // Changed on the other page: open in another tab, or shown again by the Back button without loading.
+    window.addEventListener('storage', e => { if (e.key === KEY) this.reload(); });
+    window.addEventListener('pageshow', e => { if (e.persisted) this.reload(); });
+  }
+
+  /** Take over what the other page has saved. */
+  reload(): void { this.read(); for (const f of this.listeners) f(); }
+
+  private read(): void {
     try {
-      const raw = JSON.parse(store?.getItem(KEY) ?? '{}') as Partial<Stored> | null;
+      const raw = JSON.parse(this.store?.getItem(KEY) ?? '{}') as Partial<Stored> | null;
       for (const b of BUSES) { const v = raw?.[b]; if (typeof v === 'number' && v >= 0 && v <= 1) this.s[b] = v; }
       this.s.mute = raw?.mute === true; this.s.overSilent = raw?.overSilent === true;
-    } catch { /* unreadable: start from the defaults */ }
+    } catch { /* unreadable: keep what we have, which starts as the defaults */ }
   }
 
   /** Slider position, 0 to 1. */
