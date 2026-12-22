@@ -14,18 +14,23 @@ export interface Site {
   /** Ground already taken, such as a harbor's sheds. */
   taken?: (x: number, z: number) => boolean;
 }
-export interface Place { id: string; x: number; z: number; size: SettlementSize; style: FactionCode }
+export interface Place { id: string; x: number; z: number; size: SettlementSize; style: FactionCode; /** A village: drawn only, and always smaller than a town. */ village?: true }
+/** How a settlement is drawn at one range of zoom: `grow` its buildings' size, `room` its radius, `homes` the share of its homes that show. */
+export interface View { grow: number; room: number; homes: number }
+/** Close in, middle and far zoom. As the camera pulls out, a settlement shows fewer and larger buildings on somewhat more ground. */
+export const VIEWS: readonly View[] = [{ grow: 1, room: 1, homes: 1 }, { grow: 1.55, room: 1.22, homes: 0.62 }, { grow: 2.4, room: 1.6, homes: 0.45 }];
+const VILLAGE: View = { grow: 0.6, room: 0.6, homes: 1 };
 /** One building. `turn`: radians, east toward north. `to` is set on wall pieces: they run from x, z to there and lean with the ground. */
 export interface Item { part: Part; x: number; z: number; turn: number; scale: number; tone: number; to?: [number, number] }
 export interface Field { x: number; z: number; w: number; d: number; turn: number; crop: number }
 export interface Layout { items: Item[]; fields: Field[]; /** Km from the middle that the settlement fills. */ radius: number; /** The wall's line, or empty. */ wall: [number, number][] }
 
 /** Km from the middle to the edge (to the wall from size 4), by size. Index 0 is unused. */
-export const RADIUS = [0, 1.5, 2.3, 3.4, 4.8, 6.6] as const;
+export const RADIUS = [0, 1.8, 2.5, 3.5, 4.8, 6.6] as const;
 /** Homes, by size. */
-export const HOMES = [0, 4, 6, 11, 19, 38] as const;
+export const HOMES = [0, 5, 7, 12, 19, 38] as const;
 /** How far trees keep off, km. */
-export const clearKm = (size: SettlementSize): number => RADIUS[size] + (size < 4 ? 1.1 : 0.9);
+export const clearKm = (p: Place): number => (RADIUS[p.size] + (p.size < 4 ? 1.1 : 0.9)) * (p.village ? VILLAGE.room : 1);
 
 /** Repeatable 0 to 1 stream from a text. */
 export function stream(id: string): () => number {
@@ -60,8 +65,23 @@ function outline(style: FactionCode, a: number, k: number): number {
   return 0.97 + 0.07 * Math.sin(3 * a + 6.28 * k) + 0.06 * Math.sin(5 * a + 9 * k); // Greek: the line follows the ground
 }
 
-export function layout(p: Place, site: Site): Layout {
-  const rnd = stream(p.id), { style, size } = p, R = RADIUS[size], lean = (rnd() - 0.5) * 0.3, kind = rnd(), items: Item[] = [], taken: Box[] = [], fields: Field[] = [];
+/**
+ * Work out a settlement for one view. Larger buildings are laid out on the same land in a shrunken
+ * measure, so whatever the view, nothing stands in water or on a slope it cannot take.
+ */
+export function layout(p: Place, site: Site, view: View = VIEWS[0]!): Layout {
+  const v = p.village ? VILLAGE : view, g = v.grow, X = (x: number) => p.x + x * g, Z = (z: number) => p.z + z * g, taken = site.taken;
+  const l = plan({ ...p, x: 0, z: 0 }, {
+    groundY: (x, z) => site.groundY(X(x), Z(z)) / g, dry: (x, z) => site.dry(X(x), Z(z)), road: (x, z) => site.road(X(x), Z(z)) / g, ...(taken && { taken: (x: number, z: number) => taken(X(x), Z(z)) }),
+  }, (RADIUS[p.size] * v.room) / g, Math.max(2, Math.round(HOMES[p.size] * v.homes)));
+  return {
+    items: l.items.map(i => ({ ...i, x: X(i.x), z: Z(i.z), scale: i.scale * g, ...(i.to && { to: [X(i.to[0]), Z(i.to[1])] as [number, number] }) })),
+    fields: l.fields.map(f => ({ ...f, x: X(f.x), z: Z(f.z), w: f.w * g, d: f.d * g })), radius: l.radius * g, wall: l.wall.map(([x, z]) => [X(x), Z(z)]),
+  };
+}
+
+function plan(p: Place, site: Site, R: number, wanted: number): Layout {
+  const rnd = stream(p.id), { style, size } = p, k0 = R / RADIUS[size], lean = (rnd() - 0.5) * 0.3, kind = rnd(), items: Item[] = [], taken: Box[] = [], fields: Field[] = [];
   const walled = size >= 4, houseScale = size === 1 ? 1.05 : size >= 4 ? 0.88 : 1;
 
   // The wall first, so that homes stay inside it.
@@ -95,6 +115,7 @@ export function layout(p: Place, site: Site): Layout {
   const put = (part: Part, x: number, z: number, turn: number, scale: number) => { items.push({ part, x, z, turn, scale, tone: rnd() }); taken.push(box(part, x, z, turn, scale)); };
   /** Try a spot, then wider and wider rings round it. */
   const seek = (part: Part, dx: number, dz: number, scale: number, lanes: boolean, far: number): boolean => {
+    dx *= k0; dz *= k0;
     const x0 = p.x + dx * Math.cos(lean) - dz * Math.sin(lean), z0 = p.z + dx * Math.sin(lean) + dz * Math.cos(lean);
     for (let r = 0; r <= far; r += 0.35) { const n = r ? Math.ceil((2 * Math.PI * r) / 0.5) : 1; for (let i = 0; i < n; i++) { const a = (2 * Math.PI * i) / n + 1.57, x = x0 + r * Math.cos(a), z = z0 + r * Math.sin(a); if (fits(part, x, z, lean, scale, lanes, 0.08)) { put(part, x, z, lean, scale); return true; } } }
     return false;
@@ -105,7 +126,7 @@ export function layout(p: Place, site: Site): Layout {
   if (size === 5) { seek('landmark', 0, 1.9, 1.25, false, 4); seek('market', 0, -0.9, 1.05, false, 3); seek('second', style === 'southland' ? -3.4 : 3.5, style === 'basin' ? 2.2 : -0.6, 1.1, true, 4); seek('hall', -2.7, 0.9, big, true, 4); seek('hall', 2.6, -2.8, big, true, 4); }
   else if (size === 4) { seek('hall', 0, 1.5, 1.1, true, 3); seek('market', 0, -0.6, 1, false, 3); }
   else if (size === 3) { seek('market', 0, -0.3, 0.95, false, 3); seek('hall', 0.2, 1.6, big, true, 3); }
-  else if (size === 2) seek('hall', 0, 0.55, 0.9, true, 3);
+  else if (size === 2 && !p.village) seek('hall', 0, 0.55, 0.9, true, 3);
 
   // Homes: each culture's own street pattern, filled from the middle out.
   const spots: { x: number; z: number; turn: number; d: number }[] = [], far = R * 1.6, add = (u: number, v: number, turn: number) => { const x = p.x + u * Math.cos(lean) - v * Math.sin(lean), z = p.z + u * Math.sin(lean) + v * Math.cos(lean); spots.push({ x, z, turn: lean + turn, d: Math.hypot(u, v * 1.1) }); };
@@ -126,20 +147,20 @@ export function layout(p: Place, site: Site): Layout {
   gaps.push(...spots.sort((a, b) => a.d - b.d));
   let homes = 0;
   for (const [gap, list] of [[0.1, pattern], [0.05, pattern], [0.1, gaps]] as const) for (const s of list) {
-    if (homes >= HOMES[size]) break;
-    const part: Part = list === gaps && homes % 4 ? 'hut' : size === 1 ? (homes === 0 ? 'house' : 'hut') : size === 2 && homes % 3 === 2 ? 'hut' : homes % 5 === 1 || homes % 5 === 3 ? 'house2' : 'house', scale = (list === gaps ? 0.86 : houseScale) * (0.92 + 0.16 * rnd());
+    if (homes >= wanted) break;
+    const part: Part = list === gaps && homes % 4 ? 'hut' : size === 1 || p.village ? (!p.village && homes % 2 === 0 ? 'house' : 'hut') : size === 2 && homes % 3 === 2 ? 'hut' : homes % 5 === 1 || homes % 5 === 3 ? 'house2' : 'house', scale = (list === gaps ? 0.86 : houseScale) * (0.92 + 0.16 * rnd());
     if (!fits(part, s.x, s.z, s.turn, scale, true, gap)) continue;
     put(part, s.x, s.z, s.turn, scale); homes++;
   }
 
   // Trees and stacked timber in the gaps.
-  const plants = [0, 1, 3, 6, 9, 16][size]!;
+  const plants = Math.round([0, 1, 3, 6, 9, 16][size]! * k0);
   for (let i = 0, k = 0; i < 90 && k < plants; i++) { const a = rnd() * 6.28, r = Math.sqrt(rnd()) * R * 0.95, x = p.x + r * Math.cos(a), z = p.z + r * Math.sin(a), sc = 0.8 + 0.4 * rnd(); if (fits('plant', x, z, a, sc, true, 0)) { put('plant', x, z, a, sc); k++; } }
 
   if (walled) raiseWall(p, style, site, wall, items, rnd);
   else {
     // Ploughed strips outside the houses, more for a larger place.
-    const n = [0, 2, 3, 4][size]!;
+    const n = [0, 3, 3, 4][size]! - (p.village ? 1 : 0);
     for (let i = 0, k = 0; i < 24 && k < n; i++) {
       const a = rnd() * 6.28, r = R + 0.55 + 0.4 * rnd(), f: Field = { x: p.x + r * Math.cos(a), z: p.z + r * Math.sin(a), w: 0.62 + 0.25 * rnd(), d: 0.42 + 0.15 * rnd(), turn: lean + (rnd() - 0.5) * 0.4, crop: Math.floor(rnd() * 3) };
       const b: Box = { x: f.x, z: f.z, c: Math.cos(f.turn), s: Math.sin(f.turn), w: f.w, d: f.d }, ys = corners(b).map(([x, z]) => site.groundY(x, z));
@@ -184,7 +205,7 @@ function raiseWall(p: Place, style: FactionCode, site: Site, line: readonly [num
 export function matrix(i: Item, groundY: Site['groundY'], out: Float32Array, at: number): void {
   if (i.to) {
     const dx = i.to[0] - i.x, dz = i.to[1] - i.z, len = Math.hypot(dx, dz) || 1, y0 = groundY(i.x, i.z), y1 = groundY(...i.to), mid = groundY(i.x + dx / 2, i.z + dz / 2), up = Math.max(0, mid - (y0 + y1) / 2);
-    out.set([dx, y1 - y0, dz, 0, 0, i.scale, 0, 0, -dz / len, 0, dx / len, 0, i.x + dx / 2, (y0 + y1) / 2 + up / 2, i.z + dz / 2, 1], at);
+    out.set([dx, y1 - y0, dz, 0, 0, i.scale, 0, 0, (-dz / len) * i.scale, 0, (dx / len) * i.scale, 0, i.x + dx / 2, (y0 + y1) / 2 + up / 2, i.z + dz / 2, 1], at);
     return;
   }
   const c = Math.cos(i.turn) * i.scale, s = Math.sin(i.turn) * i.scale;

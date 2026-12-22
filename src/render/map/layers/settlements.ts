@@ -12,27 +12,40 @@ import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { FactionCode } from '../../../shared/hexmap';
 import { KIT, type Part } from '../settlements/kit';
-import { floorOf, layout, matrix, stream, type Item, type Layout, type Place, type Site } from '../settlements/layout';
+import { floorOf, layout, matrix, RADIUS, stream, VIEWS, type Item, type Layout, type Place, type Site } from '../settlements/layout';
 import type { Rgb } from '../settlements/solid';
-import { GROUP, type MapContext, type MapLayer } from './layer';
+import { GROUP, markBuildings, skipBuildings, type MapContext, type MapLayer } from './layer';
 
 const TILE_KM = 64;
-/** How far out places are drawn, km from the camera: [towns and capitals, villages]. */
-const REACH = [900, 330] as const, REACH_SMALL = [620, 210] as const;
+/** Screen px (CSS) that one km takes at the middle of the window where the view changes: close, middle, far, and past the last only the flat markers show. */
+const VIEW_PX = [7.4, 3.7, 1.55] as const;
+/** Colors gain this much as the buildings get small on the screen, and shadows lose as much. */
+const BRIGHT = [1, 1.14, 1.26] as const, SHADE = [0.3, 0.22, 0.14] as const;
+/** Villages are whole above the first and gone below the second. */
+const VILLAGE_PX = [6.5, 5.7] as const;
+/** How far from the camera places are drawn, km for each km between the camera and the middle of the window: [towns and capitals, villages]. */
+const REACH = [3.2, 2.1] as const;
 /** Trodden or paved ground, [middle, edge]. */
 const EARTH: Record<FactionCode, readonly [Rgb, Rgb]> = { valley: [[0.76, 0.69, 0.54], [0.68, 0.58, 0.41]], southland: [[0.85, 0.74, 0.53], [0.74, 0.61, 0.41]], cascadia: [[0.6, 0.51, 0.35], [0.5, 0.46, 0.29]], basin: [[0.8, 0.78, 0.7], [0.66, 0.61, 0.5]] };
 const CROPS: readonly Rgb[] = [[0.8, 0.67, 0.3], [0.45, 0.52, 0.24], [0.5, 0.38, 0.25]];
 /** Drawn height of each part's shadow caster, km. */
 const TALL: Partial<Record<Part, number>> = { landmark: 1.9, second: 0.9, market: 0.45, hall: 0.8, tower: 1.2, gate: 1.1, plant: 0.6, beacon: 1.7, wall: 0.7, hut: 0.45 };
 
-interface Tile { x: number; z: number; minor: boolean; places: Place[]; built: { packs: Map<string, { m: Float32Array; c: Float32Array }>; ground: Mesh | null } | null }
+interface Built { packs: Map<string, { m: Float32Array; c: Float32Array }>; ground: Mesh | null }
+interface Tile { x: number; z: number; minor: boolean; places: Place[]; /** One for each view, worked out when first needed. */ built: (Built | undefined)[] }
 
 export class SettlementLayer implements MapLayer {
   private readonly protos = new Map<string, Mesh>();
   private readonly tiles: Tile[] = [];
   private readonly solid: StandardMaterial; private readonly flat: StandardMaterial;
+  /** The same for villages, which fade as the camera pulls out. */
+  private readonly solidV: StandardMaterial; private readonly flatV: StandardMaterial;
   private readonly lights: [HemisphericLight, DirectionalLight];
-  private shown = ''; private visible = true;
+  private shown = ''; private visible = true; private fade = 1;
+  private majors: Place[] = [];
+  /** The view in use: an index into VIEWS, or -1 when only the flat markers show. */
+  view = -1;
+  /** Each settlement's layout, by view and id. */
   readonly layouts = new Map<string, Layout>();
 
   constructor(private readonly ctx: MapContext, places: readonly Place[], private readonly site: Site) {
@@ -44,80 +57,119 @@ export class SettlementLayer implements MapLayer {
     this.solid.specularColor = Color3.Black(); this.solid.backFaceCulling = false; this.solid.maxSimultaneousLights = 2;
     this.flat = new StandardMaterial('mapTownGroundMat', ctx.scene);
     this.flat.disableLighting = true; this.flat.emissiveColor = Color3.White(); this.flat.diffuseColor = Color3.Black(); this.flat.specularColor = Color3.Black(); this.flat.backFaceCulling = false; this.flat.zOffset = -5;
+    this.solidV = this.solid.clone('mapVillageMat'); this.solidV.forceDepthWrite = true;
+    this.flatV = this.flat.clone('mapVillageGroundMat');
+    markBuildings(this.solid); markBuildings(this.solidV);
+    skipBuildings(this.flat); skipBuildings(this.flatV);
+    // Buildings go last among the solid things, so ground nearer the camera is already there and hides their mark too.
+    const last = (s: { getMesh(): { name: string } }) => (s.getMesh().name.startsWith('mapTown:') ? 1 : 0);
+    ctx.scene.setRenderingOrder(GROUP.ground, (a, b) => last(a) - last(b));
+    for (const g of [GROUP.hexFill, GROUP.lines, GROUP.highlight]) ctx.scene.setRenderingAutoClearDepthStencil(g, true, true, false);
     this.setPlaces(places);
   }
 
   setPlaces(places: readonly Place[]): void {
     this.drop();
+    this.majors = places.filter(p => !p.village);
     const by = new Map<string, Tile>();
     for (const p of places) {
-      const minor = p.id.startsWith('village:'), c = Math.floor(p.x / TILE_KM), r = Math.floor(p.z / TILE_KM), k = `${minor}${c},${r}`;
+      const minor = !!p.village, c = Math.floor(p.x / TILE_KM), r = Math.floor(p.z / TILE_KM), k = `${minor}${c},${r}`;
       let t = by.get(k);
-      if (!t) { t = { x: (c + 0.5) * TILE_KM, z: (r + 0.5) * TILE_KM, minor, places: [], built: null }; by.set(k, t); this.tiles.push(t); }
+      if (!t) { t = { x: (c + 0.5) * TILE_KM, z: (r + 0.5) * TILE_KM, minor, places: [], built: [] }; by.set(k, t); this.tiles.push(t); }
       t.places.push(p);
     }
   }
 
-  private proto(style: FactionCode, part: Part): Mesh {
-    const key = `${style}/${part}`;
+  private proto(key: string): Mesh {
+    const [style, part, minor] = key.split('/') as [FactionCode, Part, string?];
     let m = this.protos.get(key);
     if (!m) {
       const s = KIT[style][part](), vd = new VertexData();
       vd.positions = s.positions; vd.normals = s.normals; vd.colors = s.colors; vd.indices = s.indices;
       m = new Mesh(`mapTown:${key}`, this.ctx.scene);
       vd.applyToMesh(m);
-      m.material = this.solid; m.isPickable = false; m.renderingGroupId = GROUP.ground; m.alwaysSelectAsActiveMesh = true;
+      m.material = minor ? this.solidV : this.solid; m.isPickable = false; m.renderingGroupId = GROUP.ground; m.alwaysSelectAsActiveMesh = true;
       for (const l of this.lights) l.includedOnlyMeshes.push(m);
       this.protos.set(key, m);
     }
     return m;
   }
 
-  private build(t: Tile): NonNullable<Tile['built']> {
+  private build(t: Tile, view: number): Built {
     const packs = new Map<string, Item[]>(), g = new GroundPaint(this.ctx.groundY);
     for (const p of t.places) {
-      const l = layout(p, this.site);
-      this.layouts.set(p.id, l);
+      const l = layout(p, this.site, VIEWS[view]);
+      this.layouts.set(`${view}|${p.id}`, l);
       g.earth(p, l, this.site);
       for (const f of l.fields) g.field(f);
-      for (const i of l.items) { g.shadow(i, TALL[i.part] ?? 0.62); const k = `${p.style}/${i.part}`; let a = packs.get(k); if (!a) packs.set(k, a = []); a.push(i); }
+      for (const i of l.items) { g.shadow(i, TALL[i.part] ?? 0.62, SHADE[view]!); const k = `${p.style}/${i.part}${t.minor ? '/v' : ''}`; let a = packs.get(k); if (!a) packs.set(k, a = []); a.push(i); }
     }
-    return { packs: new Map([...packs].map(([k, a]) => [k, pack(a, this.ctx.groundY)])), ground: g.mesh(this.ctx, this.flat) };
+    return { packs: new Map([...packs].map(([k, a]) => [k, pack(a, this.ctx.groundY, BRIGHT[view]!)])), ground: g.mesh(this.ctx, t.minor ? this.flatV : this.flat) };
   }
 
-  /** Show the tiles near the camera. */
-  setView(eye: { x: number; y: number; z: number }, seen: (x: number, z: number, r: number) => boolean): void {
-    const reach = this.ctx.small ? REACH_SMALL : REACH, near = this.tiles.filter(t => Math.hypot(t.x - eye.x, eye.y, t.z - eye.z) - TILE_KM * 0.7 < reach[t.minor ? 1 : 0] && seen(t.x, t.z, TILE_KM * 0.78));
-    const key = near.map(t => this.tiles.indexOf(t)).join();
+  /** Show the tiles near the camera. `dist`: from the camera to the middle of the window, km; `px`: CSS px that a km takes there. */
+  setView(eye: { x: number; y: number; z: number }, dist: number, px: number, seen: (x: number, z: number, r: number) => boolean): void {
+    // A little slack, so a view does not flicker at its limit.
+    const at = (p: number) => VIEW_PX.findIndex(v => p > v), now = at(px), slack = at(px * 1.06) === this.view || at(px / 1.06) === this.view;
+    if (!slack || this.shown === '') this.view = now;
+    const view = this.visible ? this.view : -1, fade = Math.min(1, Math.max(0, (px - VILLAGE_PX[1]) / (VILLAGE_PX[0] - VILLAGE_PX[1])));
+    const near = view < 0 ? [] : this.tiles.filter(t => (!t.minor || fade > 0) && Math.hypot(t.x - eye.x, eye.y, t.z - eye.z) - TILE_KM * 0.7 < dist * REACH[t.minor ? 1 : 0] && seen(t.x, t.z, TILE_KM * 0.78));
+    if (fade !== this.fade) {
+      this.fade = fade;
+      this.flatV.alpha = fade;
+      for (const [k, m] of this.protos) if (k.endsWith('/v')) m.visibility = fade;
+    }
+    const key = `${view}:${near.map(t => this.tiles.indexOf(t)).join()}`;
     if (key === this.shown) return;
     this.shown = key;
-    for (const t of near) t.built ??= this.build(t);
-    const on = new Set(near);
-    for (const t of this.tiles) t.built?.ground?.setEnabled(this.visible && on.has(t));
-    const all = new Map<string, { m: Float32Array; c: Float32Array }[]>();
-    for (const t of near) for (const [k, v] of t.built!.packs) { const a = all.get(k); if (a) a.push(v); else all.set(k, [v]); }
+    for (const t of near) t.built[view] ??= this.build(t, view);
+    const on = new Set(near), all = new Map<string, { m: Float32Array; c: Float32Array }[]>();
+    for (const t of this.tiles) t.built.forEach((b, v) => b?.ground?.setEnabled(v === view && on.has(t)));
+    for (const t of near) for (const [k, v] of t.built[view]!.packs) { const a = all.get(k); if (a) a.push(v); else all.set(k, [v]); }
     for (const [k, m] of this.protos) if (!all.has(k)) m.setEnabled(false); // keeps its instances: an empty one would not compile
     for (const [k, parts] of all) {
-      const [style, part] = k.split('/') as [FactionCode, Part], m = this.proto(style, part), n = parts.reduce((s, q) => s + q.c.length / 4, 0), mats = new Float32Array(n * 16), cols = new Float32Array(n * 4);
+      const m = this.proto(k), n = parts.reduce((s, q) => s + q.c.length / 4, 0), mats = new Float32Array(n * 16), cols = new Float32Array(n * 4);
       let o = 0;
       for (const q of parts) { mats.set(q.m, o * 16); cols.set(q.c, o * 4); o += q.c.length / 4; }
       m.thinInstanceSetBuffer('matrix', mats, 16, true);
       m.thinInstanceSetBuffer('color', cols, 4, true);
-      m.setEnabled(this.visible);
+      if (k.endsWith('/v')) m.visibility = this.fade;
+      m.setEnabled(true);
     }
+  }
+
+  /** Km from a settlement's middle to its edge as drawn now, or 0 when only its flat marker shows. */
+  radius(p: Place): number { return this.view < 0 || !this.visible ? 0 : (this.layouts.get(`${this.view}|${p.id}`)?.radius ?? RADIUS[p.size] * VIEWS[this.view]!.room); }
+
+  private readonly feet = new Map<string, [number, number]>();
+  /** Dry ground just outside a settlement, on the side toward the camera and off to the right if it can be, where an army's banner hides least. */
+  private foot(p: Place): [number, number] {
+    const k = `${this.view}|${p.id}`, r = this.radius(p) + 0.9 * VIEWS[this.view]!.grow, at = (deg: number): [number, number] => [p.x + r * Math.cos((deg * Math.PI) / 180), p.z + r * Math.sin((deg * Math.PI) / 180)];
+    let f = this.feet.get(k);
+    if (!f) { f = at([-48, -70, -25, -95, -120, -140, 0, -165, 25, 180, 60, 120].find(a => this.site.dry(...at(a))) ?? -48); this.feet.set(k, f); }
+    return f;
+  }
+  /** Where to draw an army that is at x, z: beside a capital or town instead of on its roofs. It moves over little by little as the army comes near. */
+  beside(x: number, z: number): [number, number] {
+    if (this.view < 0 || !this.visible) return [x, z];
+    let near: Place | null = null, d = Infinity;
+    for (const p of this.majors) { const e = Math.hypot(p.x - x, p.z - z); if (e < d) { d = e; near = p; } }
+    if (!near) return [x, z];
+    const [fx, fz] = this.foot(near), r = Math.hypot(fx - near.x, fz - near.z), t = Math.min(1, Math.max(0, (d / r - 0.3) / 1.3)), w = 1 - t * t * (3 - 2 * t);
+    return [x + w * (fx - near.x), z + w * (fz - near.z)];
   }
 
   /** Buildings drawn now, for the QA scripts. */
   get count(): number { let n = 0; for (const m of this.protos.values()) if (m.isEnabled()) n += m.thinInstanceCount; return n; }
-  setVisible(on: boolean): void { this.visible = on; this.shown = ''; for (const m of this.protos.values()) m.setEnabled(false); for (const t of this.tiles) t.built?.ground?.setEnabled(false); }
-  private drop(): void { for (const t of this.tiles) t.built?.ground?.dispose(); this.tiles.length = 0; this.shown = ''; this.layouts.clear(); }
-  dispose(): void { this.drop(); for (const m of this.protos.values()) m.dispose(); this.solid.dispose(); this.flat.dispose(); for (const l of this.lights) l.dispose(); }
+  setVisible(on: boolean): void { this.visible = on; this.shown = ''; }
+  private drop(): void { for (const t of this.tiles) for (const b of t.built) b?.ground?.dispose(); this.tiles.length = 0; this.shown = ''; this.layouts.clear(); this.feet.clear(); }
+  dispose(): void { this.drop(); for (const m of this.protos.values()) m.dispose(); for (const m of [this.solid, this.flat, this.solidV, this.flatV]) m.dispose(); for (const l of this.lights) l.dispose(); }
 }
 
 /** Matrices and a small spread of brightness for a list of buildings. */
-function pack(items: readonly Item[], groundY: Site['groundY']): { m: Float32Array; c: Float32Array } {
+function pack(items: readonly Item[], groundY: Site['groundY'], bright: number): { m: Float32Array; c: Float32Array } {
   const m = new Float32Array(items.length * 16), c = new Float32Array(items.length * 4);
-  items.forEach((i, k) => { matrix(i, groundY, m, k * 16); const t = i.to ? 1 : 0.92 + 0.13 * i.tone; c.set([t, t, t * (0.97 + 0.05 * i.tone), 1], k * 4); });
+  items.forEach((i, k) => { matrix(i, groundY, m, k * 16); const t = bright * (i.to ? 1 : 0.92 + 0.13 * i.tone); c.set([t, t, t * (0.97 + 0.05 * i.tone), 1], k * 4); });
   return { m, c };
 }
 
@@ -149,9 +201,9 @@ class GroundPaint {
   }
 
   /** A shadow falling east, away from the light on the relief. */
-  shadow(i: Item, tall: number): void {
+  shadow(i: Item, tall: number, alpha: number): void {
     const h = tall * i.scale * 0.8, sx = h, sz = -0.12 * h, foot: [number, number][] = i.to ? [[i.x, i.z], [i.to[0], i.to[1]]] : floorOf(i);
-    const hull = convex([...foot, ...foot.map(([x, z]): [number, number] => [x + sx, z + sz])]), dark: Rgb = [0.1, 0.08, 0.07], ids = hull.map(([x, z]) => this.at(x, z, 0.13, dark, 0.3));
+    const hull = convex([...foot, ...foot.map(([x, z]): [number, number] => [x + sx, z + sz])]), dark: Rgb = [0.1, 0.08, 0.07], ids = hull.map(([x, z]) => this.at(x, z, 0.13, dark, alpha));
     for (let k = 1; k < ids.length - 1; k++) this.idx.push(ids[0]!, ids[k]!, ids[k + 1]!);
   }
 
