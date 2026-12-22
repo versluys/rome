@@ -3,6 +3,7 @@
 import type { HexCounts, HexRecord, HexTerrain, LakeRecord, RegionRecord, TerrainClass } from '../../shared/hexmap';
 import { FACTION_COLORS, FACTION_NAMES } from './layers/regions';
 import { TERRAIN_COLORS, TERRAIN_LABELS } from './layers/relief';
+import { riverRows, type RiverPlace } from './river-places';
 import { MAP_HEX_SIZES, type HexSize } from './data';
 
 const CSS = `
@@ -24,6 +25,7 @@ body.mapview{background:#1d2a33}
 #mapRoot .minfo .note{font-size:12px;line-height:1.3;margin:2px 0 0;color:var(--ink,#e8dcc0)}
 #mapRoot .minfo .src{font-size:11px;line-height:1.3;color:var(--mute);margin:3px 0 0}
 #mapRoot .minfo .src.clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#mapRoot .minfo td{white-space:normal}
 #mapRoot .minfo .sub{color:var(--mute);font-size:13px;margin:0 0 4px}
 #mapRoot .minfo.empty table{display:none}
 #mapRoot .mhint{position:absolute;right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));padding:6px 10px;font-size:13px;color:var(--mute);max-width:260px}
@@ -34,7 +36,7 @@ body.mapview{background:#1d2a33}
 #mapRoot .mcbtn{display:none}
 @media (max-height:500px){
   #mapRoot .mbar{padding:4px 6px;gap:4px}
-  #mapRoot .mbar h1{font-size:14px}
+  #mapRoot .mbar h1,#mapRoot .mbar .lbl{display:none}
   #mapRoot button{min-height:36px;min-width:36px;padding:0 8px;font-size:13px}
   #mapRoot .mcbtn{display:inline-block}
   #mapRoot .mcounts{top:auto;bottom:max(8px,env(safe-area-inset-bottom));width:240px;padding:6px 8px}
@@ -83,7 +85,7 @@ function lakeBlock(l: LakeRecord, pinned: boolean): string {
 }
 
 /** What spiral 2 knows about a hex: its region, the roads through it, a ferry and any landmark summit in it. */
-export interface HexPlace { region?: RegionRecord; roads?: string[]; peaks?: string[]; ferry?: string }
+export interface HexPlace { region?: RegionRecord; roads?: string[]; peaks?: string[]; ferry?: string; river?: RiverPlace }
 
 function placeRows(id: string, p: HexPlace): string[] {
   const r = p.region;
@@ -92,6 +94,7 @@ function placeRows(id: string, p: HexPlace): string[] {
       ...(r.hex === id ? [row('Region size', `${num(r.hexes.length)} hexes`), row('Near', r.near)] : [])] : []),
     ...(p.peaks ?? []).map(n => row('Summit', n)),
     ...(p.roads?.length ? [row('Road', p.roads.length > 3 ? `${p.roads.slice(0, 3).join('; ')}; ${p.roads.length - 3} more` : p.roads.join('; ')), row('Surface', 'Dirt track')] : []),
+    ...riverRows(p.river).map(([k, v]) => row(k, v)),
     ...(p.ferry ? [row('Ferry', `${p.ferry}, slightly slower`)] : []),
   ];
 }
@@ -107,6 +110,8 @@ export class MapUi {
   onLabels: (on: boolean) => void = () => {};
   onWalls: (on: boolean) => void = () => {};
   onRegions: (on: boolean) => void = () => {};
+  onRivers: (on: boolean) => void = () => {};
+  onBarriers: (on: boolean) => void = () => {};
   onRoads: (on: boolean) => void = () => {};
 
   constructor(touch: boolean) {
@@ -122,7 +127,7 @@ export class MapUi {
       <canvas id="mapCanvas" aria-label="Campaign map" tabindex="0"></canvas>
       <div class="mbar panel"><h1>Campaign map</h1><span class="lbl">Hex</span>
         ${MAP_HEX_SIZES.map(s => `<button data-size="${s}">${s} mi</button>`).join('')}
-        <button class="mrbtn on" aria-label="Show regions and capitals">Regions</button><button class="mdbtn on" aria-label="Show roads">Roads</button><button class="mlbtn on" aria-label="Show summit, range and pass labels">Labels</button><button class="mwbtn on" aria-label="Show impassable hexes and passes">Walls</button><button class="mcbtn" aria-label="Show counts">Counts</button><a href="./">Battle</a></div>
+        <button class="mrbtn on" aria-label="Show regions and capitals">Regions</button><button class="mvbtn on" aria-label="Show rivers and crossings">Rivers</button><button class="mxbtn" aria-label="Show where rivers stop armies">Barriers</button><button class="mdbtn on" aria-label="Show roads">Roads</button><button class="mlbtn on" aria-label="Show summit, range and pass labels">Labels</button><button class="mwbtn on" aria-label="Show impassable hexes and passes">Walls</button><button class="mcbtn" aria-label="Show counts">Counts</button><a href="./">Battle</a></div>
       <div class="mcounts panel closed"></div>
       <div class="minfo panel empty"></div>
       <div class="mhint panel">${touch ? 'One finger pans. Pinch zooms. Tap a hex.' : 'Drag or WASD to pan. Wheel or +/- to zoom. Hover a hex, click to pin it.'}</div>
@@ -143,6 +148,10 @@ export class MapUi {
     wb.addEventListener('click', () => this.onWalls(wb.classList.toggle('on')));
     const rb = this.root.querySelector<HTMLButtonElement>('.mrbtn')!;
     rb.addEventListener('click', () => this.onRegions(rb.classList.toggle('on')));
+    const vb = this.root.querySelector<HTMLButtonElement>('.mvbtn')!;
+    vb.addEventListener('click', () => this.onRivers(vb.classList.toggle('on')));
+    const xb = this.root.querySelector<HTMLButtonElement>('.mxbtn')!;
+    xb.addEventListener('click', () => this.onBarriers(xb.classList.toggle('on')));
     const db = this.root.querySelector<HTMLButtonElement>('.mdbtn')!;
     db.addEventListener('click', () => this.onRoads(db.classList.toggle('on')));
     const cb = this.root.querySelector<HTMLButtonElement>('.mcbtn')!;
