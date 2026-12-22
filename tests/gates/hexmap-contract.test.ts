@@ -83,3 +83,60 @@ it('data/hex/lakes.json follows rome-lakes/1', () => {
   expect(ids.size).toBe(f.lakes.length);
   for (const w of ['Tulare', 'Owens']) expect(f.lakes.some(l => l.kind === 'historic' && (l.name ?? '').startsWith(w))).toBe(true);
 });
+
+// Spiral 2 (#189). The pipeline's PR lands after this contract, so each check waits for its file.
+import { existsSync } from 'node:fs';
+import { HEX_MILES, type PeaksFile, type RegionsFile, type RoadsFile } from '../../src/shared/hexmap';
+
+const REGIONS = `data/hex/regions-${HEX_MILES}mi.json`, ROADS = `data/hex/roads-${HEX_MILES}mi.json`, PEAKS = 'data/hex/peaks.json';
+const read = <T>(p: string) => JSON.parse(readFileSync(p, 'utf8')) as T;
+const FACTIONS = ['valley', 'southland', 'cascadia', 'basin'];
+
+it.skipIf(!existsSync(REGIONS))('regions follow rome-regions/1 and cover every playable land hex once', () => {
+  const f = read<RegionsFile>(REGIONS), g = read<HexGridFile>(`data/hex/grid-${HEX_MILES}mi.json`);
+  expect(f.meta.format).toBe('rome-regions/1');
+  expect(f.meta.projection).toBe(g.meta.projection);
+  const want = g.hexes.filter(h => Object.keys(h.states).length || h.regions).map(h => h.id).sort();
+  expect(f.regions.flatMap(r => r.hexes).sort()).toEqual(want);
+  const ids = new Set(f.regions.map(r => r.id));
+  expect(ids.size).toBe(f.regions.length);
+  for (const r of f.regions) {
+    expect(r.hexes).toContain(r.hex);
+    for (const n of r.neighbours) expect(ids.has(n)).toBe(true);
+  }
+  for (const c of [...f.regions, ...f.candidates]) {
+    expect(FACTIONS).toContain(c.faction);
+    expect(['eric', 'suggested']).toContain(c.named);
+    expect(c.name.length).toBeGreaterThan(0);
+  }
+  for (const c of f.candidates) expect(ids.has(c.id)).toBe(false);
+});
+
+it.skipIf(!existsSync(ROADS))('roads follow rome-roads/1, join capitals and stay on passable hexes', () => {
+  const f = read<RoadsFile>(ROADS), reg = read<RegionsFile>(REGIONS);
+  expect(f.meta.format).toBe('rome-roads/1');
+  const shut = new Set(read<HexTerrainFile>(`data/hex/terrain-${HEX_MILES}mi.json`).hexes.filter(t => t.impassable).map(t => t.id));
+  const hexOf = new Map(reg.regions.map(r => [r.id, r.hex]));
+  for (const r of f.roads) {
+    expect([r.hexes[0], r.hexes[r.hexes.length - 1]]).toEqual([hexOf.get(r.from), hexOf.get(r.to)]);
+    expect(['dirt', 'paved']).toContain(r.surface);
+    r.hexes.forEach((h, i) => {
+      expect(shut.has(h)).toBe(false);
+      if (!i) return;
+      const [q0, r0] = r.hexes[i - 1]!.split(',').map(Number) as [number, number], [q1, r1] = h.split(',').map(Number) as [number, number];
+      const dq = q1 - q0, dr = r1 - r0;
+      expect((Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2).toBe(1);
+    });
+  }
+  for (const t of f.tracks) expect(t.points.length).toBeGreaterThanOrEqual(2);
+});
+
+it.skipIf(!existsSync(PEAKS))('peaks follow rome-peaks/1', () => {
+  const f = read<PeaksFile>(PEAKS);
+  expect(f.meta.format).toBe('rome-peaks/1');
+  expect(new Set(f.peaks.map(p => p.id)).size).toBe(f.peaks.length);
+  for (const p of f.peaks) {
+    expect([1, 2]).toContain(p.tier);
+    expect(Math.abs(p.elevFt * 0.3048 - p.elevM)).toBeLessThan(1);
+  }
+});
