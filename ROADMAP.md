@@ -6,7 +6,7 @@ Build order: (1) battle sandbox, (2) data pipeline, (3) campaign loop, (4) battl
 
 | Phase | Done | Basis |
 |---|---|---|
-| 1. Battle sandbox | about 98% | 59 of 60 Phase 1 items done. Left: Eric's sign-off battle on production. |
+| 1. Battle sandbox | about 97% | 59 of 61 Phase 1 items done. Left: soldiers that move their joints, with mud and blood (#207, PR #212), waiting on Eric's playtest, then his sign-off battle. |
 | 2. Data pipeline | about 35% | Spirals 0, 1 and 1b done and approved by Eric on Dec 21 (10-mile hex grid, map view, terrain, lakes, walls, Vancouver Island). Spirals 2 to 6 to go (regions and roads, rivers, resources, coast and movement, battlefields), the larger half; regions and roads were added Dec 21. |
 | 3. Campaign loop | about 5% | The campaign map view from Phase 2 is its base. No turns, economy or supply yet. |
 | 4. Battles on campaign terrain | 0% | Not started. Spiral 6 (battlefield terrain) feeds it. |
@@ -14,7 +14,7 @@ Build order: (1) battle sandbox, (2) data pipeline, (3) campaign loop, (4) battl
 
 The status page (`docs/status/roadmap.html`) shows the same figures. The Lead updates both at the end of each cycle.
 
-## Phase 1: Battle sandbox (current, about 98%)
+## Phase 1: Battle sandbox (current, about 97%)
 
 Done means: two armies built from Eric's approved roster (six units per faction, including line cavalry and a general with his guard; `docs/units/roster.md`) fight on 3D terrain in a desktop browser and on an iPhone, with morale, routs, losses and a victory screen, balanced near 50/50 within the margin of error, and Eric says the battle feels close to RTW 1. (Updated by Eric, Dec 4.)
 
@@ -56,6 +56,7 @@ Done means: two armies built from Eric's approved roster (six units per faction,
 - [x] Formations lose shape by discipline (Sim, #70, PR #197, Eric approved)
 - [x] Skirmishers: one volley, back until just out of range, then return; archers unchanged (Sim, #106, PR #193, Eric approved)
 - [x] Modelled soldiers in the North Star style replace the box figures in both armies (#201, added by Eric Dec 21; PR #203, Eric approved). Art's hero Legionary and Torcbearer replace two stand-ins when they are pushed
+- [ ] Soldiers and horses move their joints; mud and blood (#207, brought back into Phase 1 by Eric Dec 21). PR #212, waiting on his playtest
 - [ ] Eric's sign-off: one full battle on production (rome.versluys.us) on desktop and on iPhone, and he says it feels close to Rome: Total War 1
 
 **Phase 1 scope is closed (Eric, Dec 11):** the open items above are the last ones. Everything else moves to Later. Playtest surveys reaching GitHub moved to Phase 2 (Eric, Dec 12).
@@ -202,7 +203,7 @@ Invented factions with Eric's backstories, campaign AI (including fleets), long-
 
 ## Later
 
-Sound and vertex-animated soldiers (moved out of Phase 1 by Eric, Dec 4).
+Sound (moved out of Phase 1 by Eric, Dec 4). Animated soldiers were moved out the same day and brought back on Dec 21 (#207).
 
 Multiplayer battles (lockstep over the order log; the determinism gate must stay green the whole way), WebGPU on laptop Chrome.
 
