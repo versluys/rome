@@ -146,7 +146,6 @@ class Coded:
         self.shouts = [shout(r, r.uniform(0.7, 2.4), r.uniform(0.3, 1.3)) for _ in range(46)]
         self.grunts = [shout(r, r.uniform(0.16, 0.35), 0.4) for _ in range(12)]
         self.steps = [step(r) for _ in range(24)]
-        self.roar = None
 
 
 # ---------------------------------------------------------------- from recordings
@@ -196,13 +195,13 @@ class Recorded:
         self.shields = []
         for _ in range(30):
             x = np.zeros(int(0.8 * SR))
-            for pool, g, lo, hi, s in ((woods, 1.0, -9, -3, 0.35), (lows, 0.75, -5, 1, 0.22), (irons, r.uniform(0.15, 0.5), -5, 2, 0.12), (blades, r.uniform(0, 0.3), -6, -2, 0.15)):
+            for pool, g, lo, hi, s in ((woods, 1.0, -9, -3, 0.35), (lows, 0.38, -2, 3, 0.18), (irons, r.uniform(0.15, 0.5), -5, 2, 0.12), (blades, r.uniform(0, 0.3), -6, -2, 0.15)):
                 y = choke(dsp.resample(pool[r.integers(len(pool))], 2 ** (r.uniform(lo, hi) / 12)), s)
                 i = int(r.uniform(0, 0.007) * SR)
                 k = min(len(y), len(x) - i)
                 x[i:i + k] += g * dsp.norm(y)[:k]
             self.shields.append(dsp.norm(np.tanh(1.5 * dsp.norm(x))))
-        self.scrapes = [scrape(r, r.uniform(0.15, 0.4)) * 0 for _ in range(1)]
+        self.scrapes = [np.zeros(200)]               # no free recording of one was found
         run = dsp.filt(fs("running"), "highpass", 60)
         self.steps = slices(run, gap=0.2, longest=0.3, floor=0.2) or [dsp.norm(run[:SR // 3])]
         self.charge, self.riot = (dsp.filt(fs(k, 2), "highpass", 140) for k in ("charge", "riot"))
@@ -233,7 +232,7 @@ def fight(kits, seconds, seed, contact=1.9, roar=True):
 
     # Running feet of both lines, closer and closer, stopping at contact.
     for t in r.uniform(0, contact + 0.15, 230):
-        put(pick("steps"), t, r.uniform(12, 30), 0.26 * (0.35 + 0.65 * t / contact))
+        put(pick("steps"), t, r.uniform(12, 30), 0.24 * (0.15 + 0.85 * (max(t, 0) / contact) ** 1.5))
     # The crash runs along the line in about half a second: shields first.
     for t in contact + np.abs(r.normal(0, 0.2, 46)):
         put(pick("shields"), t, r.uniform(9, 28), r.uniform(0.75, 1.15))
@@ -250,7 +249,7 @@ def fight(kits, seconds, seed, contact=1.9, roar=True):
     for t in r.uniform(contact, seconds - 0.6, 10):
         put(pick("scrapes"), t, r.uniform(10, 25), 0.35)
     # Voices.
-    swell = lambda t: np.interp(t, [0, contact * 0.7, contact, contact + 1.5, seconds - 1.5, seconds], [0.25, 0.8, 1, 0.75, 0.6, 0.3])
+    swell = lambda t: np.interp(t, [0, contact * 0.7, contact, contact + 1.5, seconds - 1.5, seconds], [0.15, 0.6, 1, 0.8, 0.7, 0.35])
     coded = [k for k in kits if k.shouts]
     taped = [k for k in kits if k.shouts is None]
     share = 1 / np.sqrt(len(kits))
@@ -263,15 +262,15 @@ def fight(kits, seconds, seed, contact=1.9, roar=True):
         n = bus.n
         c = k.crowd(seconds + 1, r)
         c = dsp.filt(c, "lowpass", 6500, 1) * swell(np.arange(n) / SR)[:, None]
-        bus.b += 0.075 * share * c
+        bus.b += 0.12 * share * c
         for s, g, at in ((-2.0, 1, 0.0), (-4.5, 0.9, 0.12), (-6.0, 0.6, 0.25)):       # the yell of the charge
             y = np.stack([pitch(k.charge[:, j], s, 0) for j in (0, 1)], 1)
             i = int(max(0, np.argmax(np.abs(y).max(1) > 0.2 * np.abs(y).max()) - 0.05 * SR))
             y = dsp.fade(y[i:i + int((contact + 2.5) * SR)], 0.05, 1.8)
-            bus.add(dsp.filt(y / np.sqrt((y ** 2).mean()), "lowpass", 6500, 1), at, 0.085 * share * g)
+            bus.add(dsp.filt(y / np.sqrt((y ** 2).mean()), "lowpass", 6500, 1), at, 0.07 * share * g)
     x = dsp.echo(bus.b, dsp.space(0.7, seed + 1, 200, 3500, early=0.5), 0.12)[:bus.n]
     n = int(seconds * SR)
-    return dsp.fade(dsp.filt(glue(dsp.shelf(x[:n], 2500, 4)), "highpass", 45), 0.15, 0.9)
+    return dsp.fade(dsp.filt(glue(dsp.shelf(x[:n], 2500, 4)), "highpass", 70), 0.15, 0.9)
 
 
 def glue(x, drive=1.35):

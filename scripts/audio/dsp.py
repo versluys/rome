@@ -228,7 +228,7 @@ def picture(paths, out, cols=2):
     args, labels = [], []
     for k, p in enumerate(paths):
         args += ["-i", p]
-        labels.append(f"[{k}:a]aformat=channel_layouts=mono,showspectrumpic=s=700x220:legend=0:scale=log:fscale=log:drange=90:start=40:stop=16000[p{k}]")
+        labels.append(f"[{k}:a]aformat=channel_layouts=mono,showspectrumpic=s=700x220:legend=0:scale=log:drange=80:stop=12000[p{k}]")
     n = len(paths)
     lay = "|".join(f"{(k % cols) * 710}_{(k // cols) * 230}" for k in range(n))
     tail = ";" + "".join(f"[p{k}]" for k in range(n)) + f"xstack=inputs={n}:layout={lay}:fill=gray[o]" if n > 1 else ""

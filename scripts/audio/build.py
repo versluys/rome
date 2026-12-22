@@ -36,7 +36,7 @@ PAGE = [
         {"id": "a", "label": "A", "how": "Aquilar: Roman horns over a Spanish 12-beat with hand claps and plucked strings.", "file": "listen/music-a.mp3"},
         {"id": "b", "label": "B", "how": "Morivik: harp, flute and drone, then war horns, drums and beaten shields.", "file": "listen/music-b.mp3"}]},
 ]
-ABOUT_CRY = "Latin for \"Soldier, strike the face!\", Caesar's order at Pharsalus as Florus tells it about 150 years later."
+ABOUT_CRY = "Latin for \"Soldier, strike the face!\", Caesar's order at the battle of Pharsalus, as Florus wrote it down more than a century later."
 
 
 class Book:
