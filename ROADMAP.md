@@ -188,7 +188,8 @@ The battle, the map and the battlefield viewer are separate pages today, and not
 
 - **Screens:** title screen, new game (pick a faction), load, settings, campaign map, city panel, battle, and the way between them. Plain and working first.
 - **Saves:** automatic every turn and just before each battle, plus saves the player names. No saving during a battle.
-- **Sign in with Google (Eric, Dec 22):** the live game opens only for people Eric has let in. The Worker (the small server program that runs on Cloudflare) handles the sign-in and checks the player list on every request for saves or admin data.
+- **Open to everyone (Eric, Dec 22):** the sandbox battle, the battlefield viewer and the map, with no sign-in, as today. Playing them saves nothing.
+- **Sign in with Google (Eric, Dec 22):** starting or loading a campaign, and the admin screen, need a sign-in, and only people Eric has let in get through. The Worker (the small server program that runs on Cloudflare) handles the sign-in and checks the player list on every request for saves or admin data.
 - **Each player has his own saves (Eric, Dec 22):** stored on Cloudflare under his account, so a campaign started on the laptop continues on the iPhone. No player can read another's.
 - **Admin screen (Eric, Dec 22):** Eric adds and removes players, and sees a summary of what each has done: last played, faction, turn, regions held, battles won and lost. It shows no save contents and changes nobody's campaign.
 - **Playtest surveys use the same sign-in.** It replaces the Cloudflare Access login planned in #51, so Eric sets up one sign-in, not two.
