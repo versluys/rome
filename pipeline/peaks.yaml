@@ -1,17 +1,22 @@
 # Landmark peaks the map marks and names (issue #189, Eric, Dec 21: "highlight key mountains").
 # tier 1 shows at every zoom, tier 2 once zoomed in. asked: true marks the six Eric named.
-# Heights (feet) and coordinates are from the two lists named under `source`. They are a tertiary
-# source, so `confirmed` stays false until QA checks each against USGS or NGS datasheets. The build
-# moves each marker to the highest heightmap pixel within 2 km, so it sits on the drawn summit.
+# Heights (feet) and coordinates are from the lists named under `source`. On Dec 22 the heights were
+# compared with those lists again and match, except two: Mammoth Mountain now takes the USGS height
+# (11,053) in place of the list's 11,036, and Mount McLoughlin was not compared. That catches copying
+# errors, but it is not a second source, so `confirmed` stays false until someone checks each peak
+# against USGS or NGS datasheets. Some heights include an adjustment to the 1988 datum (NAVD 88), about
+# 6 ft for Mount Rainier, so they can stand a little above older published figures. The build moves each
+# marker to the highest heightmap pixel within 2 km, so it sits on the drawn summit.
 source: >-
   Wikipedia, List of the most prominent summits of the United States and List of mountain peaks
-  of California (read Dec 21, 2026), which cite NGS and USGS; Mount McLoughlin from Cascade Volcanoes
+  of California (read Dec 21, 2026), which cite NGS and USGS; Mount McLoughlin from Cascade Volcanoes;
+  Mammoth Mountain from the USGS, https://www.usgs.gov/volcanoes/mammoth-mountain
 confirmed: false
 peaks:
   - {id: whitney, name: Mount Whitney, ft: 14505, at: [36.5786, -118.2920], tier: 1, asked: true}
   - {id: shasta, name: Mount Shasta, ft: 14179, at: [41.4092, -122.1949], tier: 1, asked: true}
   - {id: lassen, name: Lassen Peak, ft: 10462, at: [40.4882, -121.5050], tier: 1, asked: true}
-  - {id: mammoth, name: Mammoth Mountain, ft: 11036, at: [37.6305, -119.0326], tier: 1, asked: true}
+  - {id: mammoth, name: Mammoth Mountain, ft: 11053, at: [37.6305, -119.0326], tier: 1, asked: true}
   - {id: hood, name: Mount Hood, ft: 11249, at: [45.3735, -121.6959], tier: 1, asked: true}
   - {id: rainier, name: Mount Rainier, ft: 14417, at: [46.8529, -121.7604], tier: 1, asked: true}
   - {id: baker, name: Mount Baker, ft: 10787, at: [48.7768, -121.8145], tier: 1}
