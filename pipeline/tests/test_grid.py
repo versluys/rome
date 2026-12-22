@@ -69,7 +69,7 @@ def test_vancouver_island_region(grids):
         # Nothing north of the 49th parallel beyond what a border hex straddles.
         assert max(h["lat"] for h in vi) < 49.0 + 0.6 * m / 69.0, m
         # About 2,500 square miles of island south of 49 N (Natural Earth 50m).
-        assert 2_300 < g["meta"]["counts"]["region_sq_mi"] < 2_800, m
+        assert 51_000 < g["meta"]["counts"]["region_sq_mi"] < 53_000, m  # the island (about 2,500) and the eastern Basin (about 50,000)
         assert g["meta"]["counts"]["region_land_any"] == sum(bool(h.get("regions")) for h in g["hexes"])
     g = grids[15]
     victoria = _at(g, 48.43, -123.37)
@@ -120,5 +120,5 @@ def test_the_eastern_basin(grids):
     assert all(h["regions"]["EB"] >= 0.3 for h in eb if not h["states"])
     for lat, lon in ((40.76, -111.95), (37.69, -113.07), (37.1, -113.57), (36.5, -112.4)):  # Salt Lake, Cedar City, St. George, the North Rim
         assert _at(g, lat, lon)["regions"]["EB"] > 0.9, (lat, lon)
-    for lat, lon in ((40.6, -111.2), (39.3, -110.8), (35.6, -112.8), (37.0, -111.0)):  # past the crest, and south of the river
+    for lat, lon in ((40.6, -111.0), (39.3, -110.8), (35.6, -112.8), (37.0, -111.0)):  # past the crest, and south of the river
         assert not (_at(g, lat, lon) or {}).get("regions"), (lat, lon)

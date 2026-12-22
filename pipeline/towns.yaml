@@ -74,7 +74,6 @@ towns:
   - {region: groom, name: Cedar, at: [37.69, -113.07], holds: ["ore:Iron Springs"], near: Cedar City}
   - {region: portneuf, name: Raft, at: [42.45, -113.74], holds: [crossroads], near: "Burley and the Raft River"}
   - {region: portneuf, name: Teton, at: [43.87, -111.70], holds: [farmland], near: "Rexburg, west of the Tetons"}
-  - {region: portneuf, name: Challis, at: [44.50, -114.20], holds: ["ore:Bayhorse"], near: Challis}
   - {region: portneuf, name: Saltair, at: [40.76, -111.95], holds: ["ore:Bingham", farmland], near: "Salt Lake City, under the Wasatch"}
   - {region: portneuf, name: Cache, at: [41.73, -111.86], holds: [farmland], near: "Logan, in the Cache Valley"}
   # Valley

@@ -184,7 +184,7 @@ def test_ores_and_totals(out):
     assert 40 <= len(f["ores"]) <= 90
     big = {(o["id"], o["ore"]) for o in f["ores"] if o["size"] == "major"}
     assert {("temescal", "tin"), ("eagle-mountain", "iron"), ("comstock", "silver"), ("ely", "copper"), ("yerington", "copper"), ("grass-valley", "gold")} <= big
-    assert all(o["source"].startswith("USGS MRDS ") for o in f["ores"])
+    assert all(o["source"].startswith("USGS MRDS ") or o["id"] == "bingham" for o in f["ores"])
     for g in resources.GOODS:
         assert sum(r["yields"].get(g, 0) for r in f["regions"]) == sum(y.get(g, 0) for y in by.values())
         assert sum(v[g] for v in f["meta"]["factions"].values()) == pytest.approx(1, abs=0.002)

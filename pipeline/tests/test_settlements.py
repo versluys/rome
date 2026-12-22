@@ -61,3 +61,17 @@ def test_a_wrong_place_is_refused():
     assert len(settlements.place({**cfg, "towns": [town]}, *args)) == 1
     with pytest.raises(SystemExit, match="is in .* not mammoth"):
         settlements.place({**cfg, "towns": [{**town, "at": [36.0, -120.0]}]}, *args)
+
+
+def test_an_army_can_walk_to_every_mainland_town(f):
+    mv, shut = load("movement"), {frozenset((b["a"], b["b"])) for b in load("rivers")["blocked"]}
+    land = {h["id"] for h in mv["hexes"] if h.get("parts")}
+    start = next(r["hex"] for r in load("regions")["regions"] if r["id"] == "gabriel")
+    seen, queue = {start}, [start]
+    for h in queue:
+        q, r = settlements.key(h)
+        for n in ("{},{}".format(*k) for k in settlements.hexgrid.neighbours(q, r)):
+            if n in land and n not in seen and frozenset((h, n)) not in shut:
+                seen.add(n)
+                queue.append(n)
+    assert {t["name"] for t in f["towns"] if t["hex"] not in seen} <= {"Pelican", "Descanso", "Esquimalt"}  # islands

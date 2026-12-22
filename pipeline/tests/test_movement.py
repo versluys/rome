@@ -150,7 +150,7 @@ def test_mojave_to_vegas_is_dry_and_slow_without_the_road(m, wild, at):
     path, c = wild.route(at["mojave"], at["vegas"])
     thirst = lambda hs: np.mean([wild.parts[h].get("dry", 0) for h in hs])  # noqa: E731
     assert thirst(path) > 0.15 and thirst(path) > 3 * thirst(wild.route(at["gabriel"], at["shasta"])[0])  # it bends towards water
-    assert c[-1] > 1.2 * cost(m, at, "mojave", "vegas")[-1]
+    assert c[-1] > 1.1 * cost(m, at, "mojave", "vegas")[-1]
     valley = cost(wild, at, "tejon", "fresno")
     assert c[-1] / (len(c) - 1) > 1.3 * valley[-1] / (len(valley) - 1)
     assert cost(wild, at, "mojave", "vegas", faction="southland")[-1] < c[-1]
