@@ -51,7 +51,7 @@ export async function startFieldView(): Promise<void> {
   document.body.classList.add('fieldview');
   document.title = 'Rome USA: Battlefields';
   root.id = 'fieldRoot';
-  root.innerHTML = `<canvas aria-label="Battlefield"></canvas><div class="fbar panel"><select aria-label="Battlefield"></select><button data-v="first">Blue side</button><button data-v="second">Gold side</button><button data-v="top">Above</button><button data-tall>Heights 2x</button><a href="?view=map">Map</a></div>
+  root.innerHTML = `<canvas aria-label="Battlefield"></canvas><div class="fbar panel"><select aria-label="Battlefield"></select><button data-v="first">Blue side</button><button data-v="second">Gold side</button><button data-v="top">Above</button><button data-tall>Heights 2x</button><a href="?view=map">Map</a><a href="/play">Campaign</a></div>
     <div class="finfo panel" hidden></div><div class="fnorth" aria-hidden="true">N</div><div class="flag" style="background:${SIDES[0]}">Blue army</div><div class="flag" style="background:${SIDES[1]};color:#241a04">Gold army</div><div class="fload panel">Loading the field</div>`;
   document.body.append(root);
   const $ = <T extends Element>(q: string) => root.querySelector<T>(q)!, canvas = $<HTMLCanvasElement>('canvas'), pick = $<HTMLSelectElement>('select'), info = $<HTMLDivElement>('.finfo'), load = $<HTMLDivElement>('.fload'), north = $<HTMLDivElement>('.fnorth'), flags = [...root.querySelectorAll<HTMLDivElement>('.flag')];

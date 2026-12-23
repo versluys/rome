@@ -1,5 +1,7 @@
 /* The battle's own styles, taken out of index.html (#253). Added when a battle opens and removed when it closes,
    by ./index.ts. What every page shares (buttons, panels, tables) is still in index.html. */
+/* A campaign's battle lies over the screens (src/screens/, z-index 1000). */
+#battle.campaign{position:fixed;inset:0;z-index:1001}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
 #top{position:fixed;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;pointer-events:none}
 #top>*{pointer-events:auto}

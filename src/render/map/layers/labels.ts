@@ -88,7 +88,7 @@ export class LabelLayer implements MapLayer {
   constructor(private readonly ctx: MapContext, parent: HTMLElement, private readonly camera: MapCamera, peaks: readonly PeakRecord[], capitals: readonly CapitalRecord[], candidates: readonly CapitalRecord[], rivers: { names: readonly RiverName[]; crossings: readonly RiverCrossing[] }) {
     const style = document.createElement('style');
     style.textContent = CSS;
-    document.head.appendChild(style);
+    parent.append(style);
     this.root = document.createElement('div');
     this.root.className = 'mlabels';
     this.root.setAttribute('aria-hidden', 'true');
@@ -221,6 +221,8 @@ export class LabelLayer implements MapLayer {
   setVisible(on: boolean): void { this.visible = on; this.refresh(); }
   /** Regional capitals (off for hex sizes that have no regions, or with the Regions button). */
   setCapitals(on: boolean): void { this.capitals = on; this.refresh(); }
+  /** Capitals in the colors of who holds them now. */
+  setOwners(regions: readonly CapitalRecord[]): void { const by = new Map(regions.map(r => [r.id, r.faction])); for (const i of this.items) { const f = i.region && by.get(i.region); if (f) i.el.style.setProperty('--fc', FACTION_COLORS[f]); } }
   /** Mark the passes that snow has closed. */
   setSnow(closed: ReadonlySet<string>): void { for (const i of this.items) if (i.kind === 'pass') { i.el.classList.toggle('shut', closed.has(i.el.textContent!)); i.w = i.el.offsetWidth || i.w; } this.update(); }
   /** River names, and the crossings, which belong to the campaign's hex size. */

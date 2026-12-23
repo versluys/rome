@@ -1,0 +1,154 @@
+// Standing and walking figures on the map (#219), whoever moves them: the open map's own armies
+// (control.ts) or a campaign's (src/render/campaign/armies.ts). Their size on the screen, which one is
+// under a finger, their pace along a line, and how often they are drawn. No orders and no rules here.
+import type { MapCamera } from '../camera';
+import type { ArmyFigure } from '../layers/armies';
+import type { MapContext } from '../layers/layer';
+import { facingAt, onFerry, pointAt, type Pt, type Route } from './route';
+
+/** The man's height on the map, km, `NEAR_KM` at `NEAR_DIST` from the camera; he grows with the square root of the distance. */
+const NEAR_KM = 13, NEAR_DIST = 64, GROW = 0.5;
+const MAN_M = 1.8;
+/** Standing, he turns three-quarters to the camera, his shield to the side: radians from north toward east. */
+export const AT_EASE = Math.PI * 0.84;
+/** Pace on the map, metres a second of the figure: a brisk walk, up to a jog so a turn's march takes about `MARCH_S` seconds. */
+const WALK = 1.9, JOG = 3.6, MARCH_S = 11;
+/** Frames a second for the banner of an army that stands still, and how long it goes on after the last touch on a phone. */
+const WAVE_FPS = 15, WAVE_FPS_SMALL = 9, WAVE_REST_S = 25;
+
+export interface Figure {
+  readonly hex: string;
+  readonly walking: boolean;
+  pos: Pt;
+  facing: number;
+  /** The line he walks, and how far along it he stands. */
+  route: Route | null; s: number;
+  /** Km a second. */
+  speed: number;
+  fig?: ArmyFigure;
+}
+
+export interface StageInput {
+  ctx: MapContext; camera: MapCamera; root: HTMLElement; small: boolean;
+  /** Where to draw an army that is at a point: beside a town instead of on it. */
+  beside: (x: number, z: number) => Pt;
+}
+
+export class Stage<U extends Figure> {
+  visible = true;
+  private sinceWave = 0; private idle = 0;
+  /** How long the frame after a banner frame took: a slow device waves less often. */
+  private cost = 0; private waved = false;
+  private turning = 0;
+
+  constructor(private readonly i: StageInput, private readonly units: () => readonly U[]) {}
+
+  /** The player did something: banners wave on. */
+  touched(): void { this.idle = 0; }
+
+  /** km drawn per metre of the figure, at the camera's distance. */
+  scale(): number { return ((NEAR_KM * (this.i.small ? 1.25 : 1)) / MAN_M) * (this.i.camera.dist / NEAR_DIST) ** GROW; }
+  /** The pace for a march of `km`. */
+  pace(km: number): number { return Math.min(JOG, Math.max(WALK, km / (this.scale() * MARCH_S))); }
+
+  /** Where he is drawn: beside a town he stands in, so his hex and his line stay as they are. */
+  at(u: U): Pt { return this.i.beside(...u.pos); }
+
+  /** The army drawn under a screen point. A finger gets more room than a mouse; the selected army only its body, so its flag does not cover hexes. */
+  hit(px: number, py: number, touch: boolean, selected: U | null): U | null {
+    if (!this.visible) return null;
+    let best: U | null = null, d = Infinity;
+    for (const u of this.units()) {
+      const box = this.frame(u);
+      if (!box) continue;
+      const { foot, m, top } = box, pad = touch ? 16 : 5, half = Math.max(touch ? 24 : 12, m * 0.55) + pad;
+      const man = Math.abs(px - foot.x) < half && py < foot.y + pad + 6 && py > foot.y - 1.9 * m - pad;
+      const flag = u !== selected && px > foot.x - pad - 0.3 * m && px < foot.x + 1.4 * m + pad && py > top.y - pad && py < foot.y - 1.9 * m + pad;
+      if (!man && !flag) continue;
+      const e = Math.hypot(px - foot.x, py - (foot.y - m));
+      if (e < d) { d = e; best = u; }
+    }
+    return best;
+  }
+
+  /** One frame of his march toward `end` km along his line. True when he is there. */
+  step(u: U, end: number, pace: number, dt: number): boolean {
+    const k = this.scale(), wet = onFerry(u.route!, u.s), full = pace * k * (wet ? 0.55 : 1);
+    // Up to pace in half a second, and slowing over the last steps.
+    const want = Math.min(full, Math.max(full * 0.3, (end - u.s) * 2.2));
+    u.speed += Math.max(-full * dt * 5, Math.min(full * dt * 2.5, want - u.speed));
+    u.s = Math.min(end, u.s + u.speed * dt);
+    u.pos = pointAt(u.route!, u.s);
+    u.facing = facingAt(u.route!, Math.min(u.s, u.route!.cum[u.route!.cum.length - 1]! - 1), Math.max(1.2, k * 0.55));
+    return u.s >= end - 1e-6;
+  }
+
+  /** He has arrived: he turns about to the camera and settles. */
+  rest(u: U): void { u.speed = 0; u.facing = AT_EASE; this.turning = 1; u.pos = pointAt(u.route!, u.s); }
+
+  /** Keep an army that marches near the middle of the window. */
+  follow(u: U, dt: number): void {
+    const c = this.i.camera, [x, z] = u.pos, f = 1 - Math.exp(-dt * 1.6), dx = x - c.tx, dz = z - c.tz;
+    if (Math.hypot(dx, dz) > c.dist * 0.004) c.panBy(dx * f, dz * f);
+  }
+
+  /** The time of a frame passes, before anything moves. */
+  tick(dt: number): void {
+    this.idle += dt; this.sinceWave += dt;
+    if (this.waved) { this.cost = dt; this.waved = false; }
+  }
+
+  /** Says what must be drawn: all of it when something moved, or only the banners, or nothing. */
+  draw(moved: boolean, dt: number): 'move' | 'wave' | null {
+    this.turning -= dt; // a second for him to turn about and settle
+    if (moved || this.turning > 0) { this.pose(dt); return 'move'; }
+    // Standing still, only the banner moves, a few times a second, and only where it can be seen.
+    if (!this.units()[0]?.fig || document.hidden || this.sinceWave < Math.max(1 / (this.i.small ? WAVE_FPS_SMALL : WAVE_FPS), this.cost * 3) || (this.i.small && this.idle > WAVE_REST_S) || !this.units().some(u => this.onScreen(u))) return null;
+    this.pose(0);
+    this.waved = true;
+    return 'wave';
+  }
+
+  private onScreen(u: U): boolean {
+    const c = this.i.camera, w = this.i.root.clientWidth, h = this.i.root.clientHeight, [x, z] = this.at(u), s = c.toScreen(x, this.i.ctx.groundY(x, z), z);
+    return !!s && s.x > -w * 0.15 && s.x < w * 1.1 && s.y > -10 && s.y < h * 1.5;
+  }
+
+  /** Stand every figure in its place at the size the camera asks for. Called again whenever the camera moves. */
+  pose(dt: number): void {
+    const k = this.scale(), c = this.i.camera, px = (k * MAN_M * this.i.root.clientHeight * 0.9) / (2 * c.dist * Math.tan(c.cam.fov / 2)) * Math.min(2, window.devicePixelRatio || 1);
+    // Frames may be far apart when only the banner moves, so the wind gets the time that has really passed.
+    const wind = Math.max(dt, Math.min(0.12, this.sinceWave));
+    this.sinceWave = 0;
+    for (const u of this.units()) { const [x, z] = this.at(u); u.fig?.update({ x, y: this.i.ctx.groundY(x, z), z, scale: k, facing: u.facing, speed: u.speed, ferry: !!u.route && u.walking && onFerry(u.route, u.s), px }, wind); }
+  }
+
+  /** Hexes with an army in them: how much room its man takes beside his feet and where they are, CSS px. Capital names there step aside for him. */
+  standing(): Map<string, { room: number; x: number }> {
+    const out = new Map<string, { room: number; x: number }>();
+    if (!this.visible) return out;
+    const px = (this.scale() * this.i.root.clientHeight) / (2 * this.i.camera.dist * Math.tan(this.i.camera.cam.fov / 2));
+    for (const u of this.units()) if (!u.walking) out.set(u.hex, { room: Math.max(14, px * 0.75), x: this.frame(u)?.foot.x ?? 0 });
+    return out;
+  }
+
+  /** His feet and the top of his banner on the screen, and how many CSS px one metre of him takes. */
+  private frame(u: U): { foot: { x: number; y: number }; top: { x: number; y: number }; m: number } | null {
+    const c = this.i.camera, [x, z] = this.at(u), g = this.i.ctx.groundY(x, z), foot = c.toScreen(x, g, z), top = c.toScreen(x, g + 3.6 * this.scale(), z);
+    return foot && top && { foot, top, m: (foot.y - top.y) / 3.6 };
+  }
+
+  /** Where the men and their banners are on the screen: left, top, right, bottom. */
+  boxes(): [number, number, number, number][] {
+    if (!this.visible) return [];
+    const out: [number, number, number, number][] = [];
+    for (const u of this.units()) {
+      const box = this.frame(u);
+      if (!box) continue;
+      const { foot, top, m } = box;
+      if (u.fig?.hasMan) out.push([foot.x - 0.5 * m, foot.y - 1.9 * m, foot.x + 0.5 * m, foot.y]);
+      out.push([foot.x - 0.6 * m, top.y, foot.x + 1.4 * m, foot.y - 1.9 * m]);
+    }
+    return out;
+  }
+}
