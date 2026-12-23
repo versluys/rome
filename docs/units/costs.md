@@ -114,7 +114,32 @@ What the table shows:
 - **The guard costs only grain.** A general's guard eats 7 grain a turn and nothing else. Its fighting value (50 to 52 since #116) is meant to be small, so a free guard is fair only if Sim's fix in #12 makes it fight like its stats. Today's captain beats a full Heavy Infantry unit in every QA battle; a free unit that strong would be a free win.
 - **Missile units are cheap in coin** because they are weak in melee. Their real price is that they lose any fight that reaches them.
 
-## Prices for the planned third faction (after v1)
+## Prices for Talassa and Almadena (#256)
+
+Eric picked these armies on Dec 22, 2026. Prices come from the formula above with the three additions made for the phalanx and heavy horse (next section): +0.10 to Melee for a phalanx, Mount 1.6 for heavy horse, and 3 coin a man for horse armour. `val` is V divided by 1.53, as for every other unit. Archers and Skirmishers keep their prices.
+
+| Unit | Faction | Men | atk | dsk | arm | shd | chg | mor | run | val | Coin | Grain | Rate | Manpower | Bronze |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Ward Shields | Talassa | 96 | 9 | 5 | 6 | 5 | 3 | 12 | 4 | 1.11 | 710 | 10 | 1 | 96 | 10 |
+| Cornel Lances | Talassa | 36 | 11 | 5 | 5 | 0 | 12 | 13 | 8.5 | 2.12 | 555 | 15 | 3 | 108 | 8 |
+| Hinge Guards | Talassa | 80 | 9 | 6 | 3 | 4 | 5 | 12 | 4.9 | 1.01 | 490 | 8 | 1 | 80 |  |
+| Hide Shields | Talassa | 100 | 8 | 4 | 1 | 4 | 3 | 10 | 4.6 | 0.73 | 445 | 10 | 1 | 100 |  |
+| Dust Riders | Talassa | 40 | 8 | 4 | 1 | 3 | 8 | 10 | 9 | 1.49 | 510 | 16 | 3 | 120 |  |
+| White Manes | Talassa | 16 | 9 | 5 | 6 | 2 | 11 | 15 | 8.5 | 2.16 | 0 | 7 | 0 | 0 |  |
+| Sun Axes | Almadena | 50 | 11 | 6 | 9 | 4 | 5 | 14 | 3.9 | 1.33 | 455 | 5 | 2 | 100 |  |
+| Palm Shields | Almadena | 80 | 7 | 6 | 5 | 6 | 2 | 12 | 4.1 | 0.99 | 565 | 8 | 1 | 80 |  |
+| Quarry Swords | Almadena | 72 | 10 | 6 | 3 | 2 | 8 | 12 | 5 | 1.02 | 410 | 8 | 1 | 72 |  |
+| Shade Bows | Almadena | 72 | 3 | 2 | 3 | 0 | 1 | 9 | 4.2 | 0.77 | 340 | 8 | 1 | 72 |  |
+| Kiln Riders | Almadena | 25 | 9 | 5 | 11 | 0 | 9 | 14 | 6.8 | 2.2 | 520 | 10 | 3 | 75 | 10 |
+| Noon Guard | Almadena | 16 | 8 | 5 | 8 | 2 | 8 | 15 | 7.4 | 2.05 | 0 | 7 | 0 | 0 |  |
+
+Ward Shields are not in `src/data/units.ts` yet (#276, #277), so their row is provisional.
+
+**Bronze** (Eric, Dec 22). Only these three units need it: 1 bronze arms 10 foot or 5 riders, rounded up, and horse armour counts the same again. Replacing losses costs the same share, rounded up. Coin does not change, because coin pays the smith and bronze is the metal. The numbers go into `src/data/units.ts` when the contract has the field (#283). The amounts are first guesses that spiral 3 tests.
+
+## The first prices for the phalanx and heavy horse (Dec 4)
+
+This section is the record from Dec 4. Ward Shields and Cornel Lances have since changed; the table above has today's numbers.
 
 The city league's phalanx and heavy cavalry (see section 7 of `roster-options.md`) need two additions to the formula, because their strength comes from rules that the stats alone do not show:
 

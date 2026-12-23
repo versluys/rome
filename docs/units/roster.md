@@ -1,6 +1,6 @@
 # Approved unit roster
 
-Status: **approved by Eric on PR #16 (issue #11). Built into `src/data/units.ts` in issue #31, waiting for Eric's playtest.** The build uses the approved numbers unchanged. What the build added, what QA's matchups show, and the stat options waiting on Eric are in the section "Built in #31", after the unit sections.
+Status: **the Aquilar and Morivik units were approved by Eric on PR #16 (issue #11) and built in issue #31. The Talassa and Almadena armies were picked by Eric on Dec 22 (issue #256), and he approved the eleven built units and Almadena's list on Dec 23 (PR #289); see "Built in #256".** The build uses the approved numbers unchanged. What the build added, what QA's matchups show, and the stat options waiting on Eric are in the section "Built in #31", after the unit sections.
 
 This file records what Eric picked. The full set of options he picked from, with every candidate and its history, stays in `docs/units/roster-options.md`. Intended results are in `docs/units/counters.json`; prices come from the formula in `docs/units/costs.md`.
 
@@ -361,33 +361,201 @@ Five flagged cells before, one after: Warband against Heavy Infantry from the Wa
 
 **Tried and not taken.** Deployment only (Marines next to Legion I, Citizen Horse wider or on the left wing): no gain in 20-seed screens. Citizen Horse morale 13: Republic 50% locally, but Citizen Horse then beat Clan Riders 17-2, flagging an intended even cell. A fourth Legion in place of the Marines (with Citizen Horse moved wide): 55% locally, but removing the Marines from the default army is a roster decision for Eric.
 
-## Approved for later: the city league (after v1)
+## Talassa
 
-A third faction of Greek-style cities, decided by Eric on PR #16. "City League" is a working name; the faction's name and story are Eric's to write in `lore/`. Two units are approved now so Sim can plan the rules. The rest of the league's army (sketched in `roster-options.md` section 7.3) is not picked yet.
+The army Eric picked on Dec 22 is "Hammer and Anvil" (#256): the phalanx pins the enemy and the heavy horse hits his side. Eight types: Ward Shields, Hinge Guards, Hide Shields, Archers, Skirmishers, Cornel Lances, Dust Riders and White Manes. Archers and Skirmishers are the shared units. Horse archers come later, as a ninth. The options he chose from, with numbered sources, are in `roster-options-talassa-almadena.md`; "[T3]" below means source 3 in that file.
 
-Both units need contract fields that the Lead is adding in PR #27: `SpecialFormation` gains `'phalanx'`, and `UnitType` gains an optional `weight?: 'light' | 'heavy'` (missing means light).
+Its two best units need bronze, and bronze needs tin, which comes only from Almadena (Eric, Dec 22).
 
 ### Ward Shields (`cl_ward`) · T2 · phalanx
-- **Role:** citizen hoplites (Greek citizen spearmen with big round shields) in a block eight deep, shields overlapping, spears forward. The strongest front in the game: cannot be pushed back head-on. Slow to wheel, and breaks quickly if flanked.
+- **Role:** citizen hoplites (Greek citizen spearmen with big round shields) in a deep block, shields overlapping, spears forward. The strongest front in the game: cannot be pushed back head-on. Slow to wheel, and breaks quickly if flanked.
 - **History:** Thucydides on why every hoplite army drifts right: each man tucks his unshielded side behind the shield of the man on his right [10, 5.71]. The drift is flavour for Render and AI, not a rule.
 - **Strengths:** about +4 defence against attacks from the front; frontal charges get no charge bonus or knock-back.
 - **Weaknesses:** turns at about 0.4 times normal and walks at about 0.7 times in phalanx; double flank shock to morale from the side or rear.
-- **Beats:** Torcbearers, Warband, River Marines, Archers and Skirmishers (once they run dry), both guards. **Even with:** Heavy Infantry, both light cavalry, Cornel Lances. **Loses to:** anything on its flank while its front is engaged, which a one-on-one test does not show.
-- **Proposed stats:** 96 men, atk 8, dsk 5, arm 6, shd 5, chg 3, mor 12, run 4.0, `special: 'phalanx'`. **Cost:** 700 coin, 10 grain, 96 manpower (rate 1; citizens, not nobles).
+- **Beats:** Torcbearers, Warband, River Marines, Archers and Skirmishers (once they run dry), light cavalry and Cornel Lances from the front, both guards. **Even with:** Heavy Infantry. **Loses to:** anything on its flank while its front is engaged, which a one-on-one test does not show.
+- **Stats (provisional, not in the game yet):** 96 men, atk 9, dsk 5, arm 6, shd 5, chg 3, mor 12, run 4.0, 24 files (4 deep), `special: 'phalanx'`. Approved at attack 8 and eight deep; see 'Built in #256'. **Cost:** 710 coin, 10 grain, 96 manpower (rate 1; citizens, not nobles), and 10 bronze once the field exists (#283).
 - **Why this is the simplest phalanx option** (Eric's "simplest is best"): Ward Shields need R10 and nothing else. Long Pikes need R10 plus a second change letting ranks 2 to 5 strike past the front rank, and a 6 m pike mesh. Sworn Pairs need R10 plus an optional morale floor to play as described, and as a small elite unit they would leave the league without a mass line. Ward Shields are the plain version of the formation that the league's line needs anyway.
 - **Phalanx control:** a toggle, like the shield wall. The player drops it to move faster and raises it to hold (Eric, 2026-12-04, PR #16). The sim's formation toggle already sets the formation from `special`, so no new order is needed.
-- **Build:** Sim: R10 (contract field in PR #27). Render: round-shield hoplite mesh and a slow-wheel pose. Art: crested helmet silhouette.
-- **Decision:** Eric, 2026-12-04, PR #16 (phalanx: simplest option; toggle).
+- **Build:** Sim: the rest of R10 (#276) and an AI that raises the phalanx (#277). **The unit waits for both.** Art: the Talassa hero at battle weight (#284).
+- **Decision:** Eric, 2026-12-04, PR #16 (phalanx: simplest option; toggle). Moved to Talassa, needs bronze: Eric, 2026-12-22, #256.
 
 ### Cornel Lances (`cl_lance`) · T2 · heavy cavalry
 - **Role:** shock cavalry with long cornel-wood lances and no shields. The hardest charge in the game: the hammer that smashes a flank while the phalanx holds the front. Weak if caught standing in a melee.
 - **History:** Arrian on the cavalry fight at the Granicus in 334 BC, where the Macedonian horsemen's cornel-wood spears beat Persian javelins in a crowded melee [11, 1.15].
-- **Strengths:** charge 15; with R11, beats light cavalry head-on.
+- **Strengths:** charge 12, the hardest in the game; beats light cavalry head-on.
 - **Weaknesses:** no shield; loses to formed infantry from the front and to a phalanx front; 3 manpower per rider.
-- **Beats:** Citizen Horse, Clan Riders, River Marines, Archers, Skirmishers, both guards. **Even with:** Warband, Ward Shields. **Loses to:** Heavy Infantry, Torcbearers.
-- **Proposed stats:** 40 men, atk 11, dsk 5, arm 5, shd 0, chg 15, mor 13, run 8.5, mounted, class `cav`, `weight: 'heavy'`. **Cost:** 625 coin, 16 grain, 120 manpower (horsemen, rate 3).
-- **Build:** Sim: R11, built after the light cavalry rules in #18 (contract field in PR #27). Render: long-lance mesh on the general's horse mesh. Art: shieldless lancer silhouette.
-- **Decision:** Eric, 2026-12-04, PR #16 (heavy cavalry: Cornel Lances).
+- **Beats:** Citizen Horse, Clan Riders, River Marines, Archers, Skirmishers, both guards. **Loses to:** Heavy Infantry, Torcbearers, Warband and Ward Shields from the front.
+- **Stats:** 36 men, atk 11, dsk 5, arm 5, shd 0, chg 12, mor 13, run 8.5, mounted, class `cav`, `weight: 'heavy'`. Approved at 40 men and charge 15; see 'Built in #256'. **Cost:** 555 coin, 15 grain, 108 manpower (horsemen, rate 3), and 8 bronze once the field exists (#283).
+- **Build:** the head-on part of R11 is in the game; the rest (#278) is optional. Art: a lancer with no shield (#284).
+- **Decision:** Eric, 2026-12-04, PR #16 (heavy cavalry: Cornel Lances). Moved to Talassa, needs bronze: Eric, 2026-12-22, #256.
+
+### Hinge Guards (`ta_hinge`) · T1
+- **Role:** light, drilled foot who stand between the phalanx and the horse and guard the phalanx's side.
+- **History:** the Macedonian foot who linked the phalanx and the cavalry [T3].
+- **Beats:** River Marines, Clan Riders, Hide Shields, Dust Riders, Quarry Swords, all missile troops, the guards.
+- **Loses to:** Heavy Infantry, Warband, Torcbearers, Sun Axes, Palm Shields, heavy horse.
+- **Stats:** 80 men, atk 9, dsk 6, arm 3, shd 4, chg 5, mor 12, run 4.9.
+- **Cost:** 490 coin, 8 grain, 80 manpower. No bronze.
+- **Build:** Art (#284). No new rule.
+- **Decision:** Eric, 2026-12-22, #256.
+
+### Hide Shields (`ta_levy`) · T1
+- **Role:** levy spearmen, many and cheap. What Talassa has left when the tin road is cut.
+- **History:** a design choice, not a specific source: farmers and herders with rawhide shields.
+- **Beats:** missile troops, Clan Riders, Dust Riders, the guards.
+- **Loses to:** all heavy foot, Sun Axes, Palm Shields, Quarry Swords, heavy horse.
+- **Stats:** 100 men, atk 8, dsk 4, arm 1, shd 4, chg 3, mor 10, run 4.6, shield wall (the AI does not use it yet, #277).
+- **Cost:** 445 coin, 10 grain, 100 manpower. No bronze.
+- **Build:** Art (#284). No new rule.
+- **Decision:** Eric, 2026-12-22, #256.
+
+### Dust Riders (`ta_dust`) · T1
+- **Role:** the fastest horse in the game. Screens, hunts archers, chases routers.
+- **History:** the light horsemen who made up most of a Mongol army [T4].
+- **Beats:** missile troops, the guards.
+- **Loses to:** all foot, every other line horse.
+- **Stats:** 40 men, atk 8, dsk 4, arm 1, shd 3, chg 8, mor 10, run 9.0, mounted, class `cav`, light.
+- **Cost:** 510 coin, 16 grain, 120 manpower (horsemen, rate 3). No bronze.
+- **Build:** Art (#284). No new rule.
+- **Decision:** Eric, 2026-12-22, #256.
+
+### White Manes (`ta_manes`) · T1
+- **Role:** the general and his picked riders. Same job as Legate's Horse.
+- **History:** a commander's own mounted household, as for the other guards.
+- **Beats:** missile troops.
+- **Loses to:** all foot and all line horse. Even with the other guards.
+- **Stats:** 16 men, atk 9, dsk 5, arm 6, shd 2, chg 11, mor 15, run 8.5, mounted, class `cap`.
+- **Cost:** free with a general: 0 coin, 7 grain, no manpower. No bronze.
+- **Build:** Art (#284). No new rule.
+- **Decision:** Eric, 2026-12-22, #256.
+
+## Almadena
+
+The army Eric picked on Dec 22 is "The Forge" (#256): few men, slow, in the best armor in the West. Seven types: Sun Axes, Palm Shields, Quarry Swords, Shade Bows, Skirmishers, Kiln Riders and Noon Guard. Skirmishers are the shared unit. Its starting list is `FACTION_LISTS.southland` in `src/data/units.ts`.
+
+Only the Kiln Riders need bronze (Eric, Dec 22), so a cut road hurts both sides.
+
+### Sun Axes (`al_axe`) · T1
+- **Role:** armored foot with long axes. The heaviest armor on foot and the slowest feet in the game.
+- **History:** Persian foot in iron scales [T8].
+- **Beats:** River Marines, Hinge Guards, Hide Shields, Quarry Swords, missile troops, light horse, the guards. Even with Palm Shields, Heavy Infantry, Warband and Torcbearers.
+- **Loses to:** being surrounded, and anything that will not stand and fight.
+- **Stats:** 50 men, atk 11, dsk 6, arm 9, shd 4, chg 5, mor 14, run 3.9.
+- **Cost:** 455 coin, 5 grain, 100 manpower (picked men, rate 2). Iron, no bronze.
+- **Build:** Art: the Almadena hero at battle weight, an axe and its swing (#284). No new rule.
+- **Decision:** Eric, 2026-12-22, #256.
+
+### Palm Shields (`al_palm`) · T1
+- **Role:** spearmen with tall shields. Steady, hard to kill, and slow to kill others. They hold the side the enemy's horse comes from.
+- **History:** the Persian shield fence at Plataea [T9].
+- **Beats:** River Marines, Clan Riders, Dust Riders, Hinge Guards, Hide Shields, Quarry Swords, missile troops, the guards.
+- **Loses to:** Heavy Infantry, Warband, Torcbearers.
+- **Stats:** 80 men, atk 7, dsk 6, arm 5, shd 6, chg 2, mor 12, run 4.1, shield wall (the AI does not use it yet, #277).
+- **Cost:** 565 coin, 8 grain, 80 manpower. No bronze.
+- **Build:** Art (#284). No new rule.
+- **Decision:** Eric, 2026-12-22, #256.
+
+### Quarry Swords (`al_quarry`) · T1
+- **Role:** fast swordsmen with a small shield and a hard charge. The only quick foot Almadena has.
+- **History:** the Celtiberians of Spain, who made swords from iron they had buried to rust away its weak part [T10].
+- **Beats:** River Marines, Clan Riders, Hide Shields, Dust Riders, missile troops, the guards.
+- **Loses to:** all heavy foot, Palm Shields, Hinge Guards, heavy horse.
+- **Stats:** 72 men, atk 10, dsk 6, arm 3, shd 2, chg 8, mor 12, run 5.0.
+- **Cost:** 410 coin, 8 grain, 72 manpower. Iron, no bronze.
+- **Build:** Art (#284). No new rule.
+- **Decision:** Eric, 2026-12-22, #256.
+
+### Shade Bows (`al_shade`) · T1
+- **Role:** more archers than anyone else fields in a unit, in light armor. They shoot like the shared Archers and last longer under return fire.
+- **History:** the Persian arrows that were to hide the sun at Thermopylae [T11].
+- **Beats:** Archers, Skirmishers.
+- **Loses to:** everything that reaches them.
+- **Stats:** 72 men, atk 3, dsk 2, arm 3, shd 0, chg 1, mor 9, run 4.2; arrow 6, 150 m, 30 arrows.
+- **Cost:** 340 coin, 8 grain, 72 manpower. No bronze.
+- **Build:** Art (#284). No new rule.
+- **Decision:** Eric, 2026-12-22, #256.
+
+### Kiln Riders (`al_kiln`) · T2
+- **Role:** armored riders on armored horses. Slow for horse, and very few.
+- **History:** Parthian lancers on horses covered in bronze and steel plates [T12]; one theory is that soldiers nicknamed such riders "oven-bearers" [T13].
+- **Beats:** River Marines, Clan Riders, Dust Riders, light foot, missile troops, the guards.
+- **Loses to:** Heavy Infantry, Warband, Cornel Lances.
+- **Stats:** 25 men, atk 9, dsk 5, arm 11, shd 0, chg 9, mor 14, run 6.8, mounted, class `cav`, `weight: 'heavy'`.
+- **Cost:** 520 coin, 10 grain, 75 manpower (horsemen, rate 3), and 10 bronze once the field exists (#283).
+- **Build:** Art: armor for the horse (#284). The rest of R11 (#278) is optional.
+- **Decision:** Eric, 2026-12-22, #256.
+
+### Noon Guard (`al_noon`) · T1
+- **Role:** the general and his household riders. Same job as Legate's Horse, better armored and slower.
+- **History:** a commander's own mounted household, as for the other guards.
+- **Beats:** missile troops.
+- **Loses to:** all heavy foot and line horse. Even with the other guards.
+- **Stats:** 16 men, atk 8, dsk 5, arm 8, shd 2, chg 8, mor 15, run 7.4, mounted, class `cap`.
+- **Cost:** free with a general: 0 coin, 7 grain, no manpower. No bronze.
+- **Build:** Art (#284). No new rule.
+- **Decision:** Eric, 2026-12-22, #256.
+
+## Built in #256
+
+Eleven of the twelve new units are in `src/data/units.ts`. **Ward Shields are not:** they wait for the phalanx rule (#276) and for an AI that raises it (#277), and so does Talassa's army list. The sandbox's default battle (`ARMIES`) is unchanged.
+
+### Balance
+
+Both sides AI, sides swapped every other battle, 95% margins. Aim: 45 to 55% between any two armies.
+
+| Pairing | Battles | Result | Margin | In range? |
+|---|---|---|---|---|
+| Almadena against Aquilar | 120 | Almadena 62% | ±9 | No, too strong |
+| Almadena against Morivik | 120 | Almadena 46% | ±9 | Yes |
+| Talassa against Almadena (provisional) | 90 | Talassa 54% | ±10 | Yes |
+| Talassa against Aquilar (provisional) | 100 | Talassa 55% | ±10 | Yes, at the edge |
+| Talassa against Morivik (provisional) | 100 | Talassa 59% | ±10 | No, a little strong |
+
+- **Almadena against Aquilar and Morivik ran on the game's real rules.** The first 60 battles helped choose the numbers and gave 55% and 52%. Sixty fresh ones gave 70% and 40%. The table pools both, so the true gap may be a little wider than it shows.
+- **Every Talassa figure is provisional.** They ran in a scratch copy with a rough phalanx rule, and against Aquilar and Morivik with 110 Hide Shields and White Manes at defence skill 4 (now 100 and 5). All of them are measured again when #276 and #277 are merged.
+- **What was tried for the Aquilar gap:** more or fewer Sun Axes, weaker Kiln Riders, more archers, and three orders of the line. Switching off the rule that makes a weak side charge at once (#266) changed nothing on an earlier version of the list. Cutting Almadena further would push it out of range against Morivik.
+
+**Almadena's list:** Noon Guard, 2 Skirmishers, Palm Shields, Sun Axes, Palm Shields, Quarry Swords, Kiln Riders, 2 Shade Bows. 547 men, 3,555 coin, 70 grain, 631 manpower. The order from left to right matters: Palm Shields face the side the enemy's horse comes from.
+
+**What changed from the options Eric read.** The list tested there had two Sun Axes and one Palm Shields. It is now the other way round. Sun Axes went from 60 men to 50 and are now about even with a Legion instead of beating it. Kiln Riders went from 32 to 25 and now lose to a Legion head-on. Shade Bows went from 60 to 72 and lost their hand-to-hand skill, because they were beating generals' guards.
+
+### Counter chart (new units)
+
+Row against column, one on one. W, L and E are what is intended. The two new guards follow the older guards: they beat missile troops, lose to line units and are even with each other. The full list is in `counters.json`.
+
+| | Heavy Inf | Torc | Warband | Marines | Cit Horse | Clan Riders | Ward | Hinge | Hide | Lances | Dust | Axes | Palm | Quarry | Kiln |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| **Ward Shields** | E | W | W | W | W | W | · | W | W | W | W | E | W | W | W |
+| **Cornel Lances** | L | L | L | W | W | W | L | W | W | · | W | E | E | W | W |
+| **Hinge Guards** | L | L | L | W | E | W | L | · | W | L | W | L | L | W | L |
+| **Hide Shields** | L | L | L | E | E | W | L | L | · | L | W | L | L | L | L |
+| **Dust Riders** | L | L | L | L | L | L | L | L | L | L | · | L | L | L | L |
+| **Sun Axes** | E | E | E | W | W | W | E | W | W | E | W | · | E | W | E |
+| **Palm Shields** | L | L | L | W | E | W | L | W | W | E | W | E | · | W | E |
+| **Quarry Swords** | L | L | L | W | E | W | L | L | W | L | W | L | L | · | L |
+| **Kiln Riders** | L | E | L | W | E | W | L | W | W | L | W | E | E | W | · |
+
+### Where a duel misses the chart
+
+20 battles a pair, sides swapped. Only misses beyond the margin of error are listed.
+
+| Pair | Intended | Result | Reading |
+|---|---|---|---|
+| Sun Axes vs Cornel Lances | even | Axes win 4 of 20 | Fifty men are few against 36 lancers. Open |
+| Palm Shields vs Kiln Riders | even | Palm wins 4 of 20 | Spearmen should do better. The AI does not raise their wall (#277). Look again after that |
+| Shade Bows vs White Manes | archers lose | archers win 15 of 20 | 72 archers against 16 riders. The older guards have the same trouble with Archers (#40) |
+
+Cornel Lances lose to Torcbearers 11 of 20 and Ward Shields lose to a Legion 12 of 20. Both fit the approved chart within the margin, which is what the Lead asked for.
+
+**Corrected on Dec 23 (Eric, PR #289).** Three pairs were marked even in the chart approved on Dec 4, before the units existed. Eric changed them to match how the units fight:
+
+| Pair | Was | Now | Result |
+|---|---|---|---|
+| Cornel Lances vs Warband | even | Lances lose | Lances won 1 of 20 |
+| Cornel Lances vs Ward Shields | even | Lances lose | Lances won 0 of 20 |
+| Ward Shields vs Citizen Horse and Clan Riders | even | Ward Shields win | 20 and 19 of 20 |
+
+The Ward Shields results come from the scratch phalanx rule and are measured again after #276 and #277.
 
 ## Deferred or not picked
 
@@ -402,8 +570,9 @@ Both units need contract fields that the Lead is adding in PR #27: `SpecialForma
 |---|---|---|---|
 | R1 | Cavalry class with its own battle AI (flank, chase, avoid frontal charges into spears) | Citizen Horse, Clan Riders, Cornel Lances | Done: contract PR #17, Sim #18 (PR #65), Render #19 (PR #39) |
 | (fix) | Mounted units are far stronger than their stats suggest | Legate's Horse, Chief's Hearth Riders | Done: Sim #12 (PR #41) |
-| R10 | Phalanx: strong front, slow turn, collapses when flanked; a toggle | Ward Shields | Contract in PR #27; Sim issue to file when the league is scheduled |
-| R11 | Heavy against light cavalry: weight changes charge impact | Cornel Lances | Contract in PR #27; Sim issue to file after #18, when the league is scheduled |
+| R10 | Phalanx: strong front, slow turn, collapses when flanked; a toggle | Ward Shields | Contract and the charge rule done; the rest is #276 |
+| (AI) | The battle AI raises the phalanx, later the shield wall | Ward Shields, then Palm Shields and Hide Shields | #277 |
+| R11 | Heavy against light cavalry: weight changes charge impact | Cornel Lances, Kiln Riders | Head-on part done (#18, #87); the rest is #278 and blocks nothing |
 
 The full R10 and R11 specifications, as they would be filed for Sim, are in `roster-options.md` section 7.
 
