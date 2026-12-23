@@ -940,10 +940,9 @@
     },
     "260": {
       "changed": [
-        "Your army no longer halts when it sights another. It walks on, and the news tells you who came into sight.",
+        "Your army no longer halts when it sights another. It walks on, and the news tells you who came into sight. Captains now have names of their own faction.",
         "The shading moves with your army as it walks. Towns, villages, mines and harbors stay hidden until you come near, and stay on the map afterwards. Every region's capital is known from the start.",
-        "A small scouting party stands near your capital in a new campaign, so you can chase an army far smaller than yours at once.",
-        "When a general dies, the captain who takes over has a name of his own faction."
+        "A small scouting party stands near your capital in a new campaign, so you can chase an army far smaller than yours at once."
       ],
       "watch": [
         "Start a new campaign: the scouts are only in new ones. Attack them, then chase them.",
