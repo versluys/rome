@@ -1,27 +1,7 @@
-// Tests for the playtest survey Worker route (worker/index.ts, worker/aar.ts).
-import { beforeEach, describe, expect, it } from 'vitest';
-import { MAX_GITHUB_BODY, clearKeyCache, issueBody, issueTitle, validate, type AarPayload } from '../../worker/aar';
-import { handleAar, type Deps, type Env } from '../../worker/index';
-
-const TEAM = 'test.cloudflareaccess.com';
-const AUD = 'aud-tag';
-const NOW = new Date('2026-12-05T18:00:00Z');
-const nowS = Math.floor(NOW.getTime() / 1000);
-
-const enc = (o: unknown) => Buffer.from(typeof o === 'string' ? o : JSON.stringify(o)).toString('base64url');
-
-async function keypair() {
-  const kp = await crypto.subtle.generateKey(
-    { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
-  const jwk = await crypto.subtle.exportKey('jwk', kp.publicKey);
-  return { priv: kp.privateKey, jwk: { kid: 'k1', kty: jwk.kty!, n: jwk.n!, e: jwk.e! } };
-}
-
-async function token(priv: CryptoKey, claims: Record<string, unknown>, kid = 'k1') {
-  const h = enc({ alg: 'RS256', kid }), p = enc(claims);
-  const sig = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', priv, new TextEncoder().encode(`${h}.${p}`));
-  return `${h}.${p}.${Buffer.from(sig).toString('base64url')}`;
-}
+// Tests for the playtest survey route (worker/aar.ts). Who may call it is also covered in access.test.ts.
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { MAX_GITHUB_BODY, issueBody, issueTitle, validate, type AarPayload } from '../../worker/aar';
+import { SITE, World, admin, ann, openDatabase, signingKey, type SigningKey } from './live';
 
 function payload(over: Partial<AarPayload> = {}): AarPayload {
   return {
@@ -38,11 +18,6 @@ function payload(over: Partial<AarPayload> = {}): AarPayload {
     ...over,
   };
 }
-
-const env: Env = {
-  ASSETS: { fetch: async () => new Response('asset') },
-  GITHUB_TOKEN: 'test-token', AAR_EMAIL: 'Eric@Example.com', ACCESS_TEAM_DOMAIN: TEAM, ACCESS_AUD: AUD,
-};
 
 describe('validate', () => {
   it('accepts the documented payload', () => expect(validate(payload()).ok).toBe(true));
@@ -90,73 +65,62 @@ describe('issue formatting', () => {
   });
 });
 
-describe('POST /api/aar', () => {
-  let priv: CryptoKey, jwk: { kid: string; kty: string; n: string; e: string };
-  let calls: { url: string; body?: unknown }[];
-  let deps: Deps;
+describe('/api/aar', () => {
+  let w: World, key: SigningKey, database: Awaited<ReturnType<typeof openDatabase>>;
+  beforeAll(async () => { key = await signingKey('k1'); database = await openDatabase(); });
+  afterAll(() => database.close());
+  beforeEach(async () => { w = new World(database.db, key); await w.wipe(); });
+  const issues = () => w.calls.filter(c => c.url.includes('api.github.com'));
 
-  beforeEach(async () => {
-    clearKeyCache();
-    ({ priv, jwk } = await keypair());
-    calls = [];
-    deps = {
-      now: () => NOW,
-      fetch: (async (input: RequestInfo | URL, init?: RequestInit) => {
-        const url = String(input);
-        calls.push({ url, body: init?.body ? JSON.parse(String(init.body)) : undefined });
-        if (url === `https://${TEAM}/cdn-cgi/access/certs`) return new Response(JSON.stringify({ keys: [jwk] }));
-        if (url.endsWith('/issues')) return new Response(JSON.stringify({ number: 99, html_url: 'https://github.com/versluys/rome/issues/99' }), { status: 201 });
-        if (url.includes('/comments')) return new Response('{}', { status: 201 });
-        return new Response('not found', { status: 404 });
-      }) as typeof fetch,
-    };
-  });
-
-  const goodClaims = () => ({ email: 'eric@example.com', iss: `https://${TEAM}`, aud: [AUD], exp: nowS + 600 });
-  const req = (method: string, tok?: string, body?: unknown) => new Request('https://pr-41-rome.x.workers.dev/api/aar', {
-    method, headers: tok ? { 'Cf-Access-Jwt-Assertion': tok } : {}, body: body === undefined ? undefined : JSON.stringify(body),
-  });
-
-  it('opens a playtest issue for the signed-in playtester', async () => {
-    const r = await handleAar(req('POST', await token(priv, goodClaims()), payload()), env, deps);
+  it('opens a playtest issue for the signed-in playtester, with his email nowhere in it', async () => {
+    const r = await (await w.signedIn(admin)).send('POST', '/api/aar', payload());
     expect(r.status).toBe(201);
     expect(await r.json()).toEqual({ issue: 99, url: 'https://github.com/versluys/rome/issues/99' });
-    const issue = calls.find(c => c.url === 'https://api.github.com/repos/versluys/rome/issues')!;
-    expect(issue.body).toMatchObject({ title: 'AAR: PR #41, 2026-12-05, win', labels: ['playtest'] });
+    expect(issues().map(c => c.url)).toEqual(['https://api.github.com/repos/versluys/rome/issues']);
+    expect(JSON.parse(issues()[0]!.body)).toMatchObject({ title: 'AAR: PR #41, 2026-12-22, win', labels: ['playtest'] });
+    expect(issues()[0]!.body).not.toContain(admin.email);
   });
 
-  it('refuses without a token, with a bad signature, the wrong email, audience or issuer, or an expired token', async () => {
-    const other = await keypair();
-    const cases: [string | undefined, number][] = [
-      [undefined, 401],
-      [await token(other.priv, goodClaims()), 401],
-      [await token(priv, { ...goodClaims(), email: 'someone@else.com' }), 403],
-      [await token(priv, { ...goodClaims(), aud: ['other'] }), 401],
-      [await token(priv, { ...goodClaims(), iss: 'https://evil.cloudflareaccess.com' }), 401],
-      [await token(priv, { ...goodClaims(), exp: nowS - 1 }), 401],
-    ];
-    for (const [tok, status] of cases) {
-      const r = await handleAar(req('POST', tok, payload()), env, deps);
-      expect(r.status).toBe(status);
-    }
-    expect(calls.some(c => c.url.includes('api.github.com'))).toBe(false);
+  it('refuses everyone else, another admin too', async () => {
+    const boss = await w.signedIn(admin), a = await w.signedIn(ann);
+    expect((await w.browser().send('POST', '/api/aar', payload())).status).toBe(401);
+    expect((await a.send('POST', '/api/aar', payload())).status).toBe(403);
+    const rows = (await (await boss.send('GET', '/api/admin/players')).json()) as { id: string; email: string }[];
+    const id = rows.find(r => r.email === ann.email)!.id;
+    expect((await boss.send('PUT', `/api/admin/players/${id}`, { status: 'admin' })).status).toBe(200);
+    expect((await a.send('POST', '/api/aar', payload())).status).toBe(403);
+    expect(issues()).toEqual([]);
   });
 
-  it('rejects an invalid body with 400 and says why', async () => {
-    const r = await handleAar(req('POST', await token(priv, goodClaims()), { ...payload(), result: 'tie' }), env, deps);
+  it('rejects an invalid or oversized body with 400 and says why', async () => {
+    const b = await w.signedIn(admin);
+    const r = await b.send('POST', '/api/aar', { ...payload(), result: 'tie' });
     expect(r.status).toBe(400);
     expect(((await r.json()) as { error: string }).error).toMatch(/result/);
+    expect((await b.send('POST', '/api/aar', { ...payload(), pad: 'x'.repeat(530_000) })).status).toBe(400);
+    expect(issues()).toEqual([]);
   });
 
-  it('returns 503 when the secrets are not set', async () => {
-    const r = await handleAar(req('POST', undefined, payload()), { ...env, GITHUB_TOKEN: undefined }, deps);
-    expect(r.status).toBe(503);
+  it('answers 502 when GitHub refuses, so the survey stays queued', async () => {
+    w.githubStatus = 401;
+    expect((await (await w.signedIn(admin)).send('POST', '/api/aar', payload())).status).toBe(502);
   });
 
-  it('GET shows a signed-in page for the playtester and 401 otherwise', async () => {
-    const ok = await handleAar(req('GET', await token(priv, goodClaims())), env, deps);
+  it('answers 503 while the GitHub token is missing, signed in or not, and the rest still works', async () => {
+    const b = await w.signedIn(admin);
+    w.env.GITHUB_TOKEN = undefined;
+    for (const who of [b, w.browser()]) for (const m of ['GET', 'POST']) expect((await who.send(m, '/api/aar', m === 'POST' ? payload() : undefined)).status).toBe(503);
+    expect(await b.me()).toMatchObject({ status: 'admin' });
+  });
+
+  it('opened in a tab: leads to the sign-in and back to a page that says he is signed in', async () => {
+    const b = w.browser();
+    const r = await b.send('GET', '/api/aar');
+    expect([r.status, r.headers.get('Location')]).toEqual([302, `${SITE}/api/signin?back=%2Fapi%2Faar`]);
+    expect((await b.signIn(admin, '/api/aar')).headers.get('Location')).toBe(`${SITE}/api/aar`);
+    const ok = await b.send('GET', '/api/aar');
     expect(ok.status).toBe(200);
-    expect(await ok.text()).toContain("signed in");
-    expect((await handleAar(req('GET'), env, deps)).status).toBe(401);
+    expect(await ok.text()).toMatch(/signed in/);
+    expect((await (await w.signedIn(ann)).send('GET', '/api/aar')).status).toBe(403);
   });
 });
