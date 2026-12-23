@@ -13,7 +13,7 @@ export interface MenuActions {
 
 export function menuPage(on: MenuActions): Page {
   const no = on.refusal(), wrong = trouble(), done = h('p', { role: 'status', class: 'good' });
-  const box = h('input', { type: 'text', id: 'sgName', maxlength: SAVE_NAME_MAX, autocomplete: 'off', placeholder: 'Before the march north' });
+  const box = h('input', { type: 'text', id: 'sgName', maxlength: SAVE_NAME_MAX, autocomplete: 'off', placeholder: 'For example: Before the march north' });
   let busy = false;
   const save = async (): Promise<void> => {
     if (busy) return;

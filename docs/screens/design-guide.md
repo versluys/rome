@@ -40,7 +40,7 @@ The icon: a gold coin with a saw-toothed ridge and four lit flames, one for each
 
 ## Proposed by the Interface agent, not decided (#251)
 
-The guide above is silent on these, so the first screens at `/play` make plain choices. They wait for Eric: until he picks, nothing here is a rule. The pictures are `title-*.jpg`, `new-game-*.jpg`, `load-desktop.jpg` and `players-desktop.jpg` in this folder.
+The guide above is silent on these, so the first screens at `/play` make plain choices. They wait for Eric: until he picks, nothing here is a rule. The pictures are the `.jpg` files in this folder.
 
 **Colors.** Only the five colors above, and mixes of them. No new hue.
 
