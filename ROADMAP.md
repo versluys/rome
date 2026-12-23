@@ -249,7 +249,7 @@ Left alone, the tin for the capital would sail up the Columbia at a third of the
 ### Eric's first playtest of spiral 0 (Dec 23)
 
 - He always knows how to get back, marching with a far goal feels right, and Fight then Begin battle is good as it is.
-- **Remnants.** An army under a least size cannot start a battle (100 men, the Lead's first guess). When an enemy attacks one, there is no battle: it slips away 8 to 10 hexes.
+- **Uneven armies.** Small means small beside the other army, not under a fixed size. When the attacker is far bigger, there is no battle: the defender flees 8 to 10 hexes. When the attacker is far smaller, it cannot start a battle. Far means 3 to 1 in men, the Lead's first guess.
 - **Fog of war.** An enemy army is hidden until it is near his armies or his land. Then he sees a rough size, and its units only up close. How near is a first guess.
 - **Army roster.** Clicking an army shows its units as small cards with the strength of each, not only a total.
 - **Comeback after a defeat waits for recruiting in spiral 2.** He does not find the campaign worth playing after one lost battle, and chose to leave it until then. So spirals 0 and 1 cannot be judged on whether a campaign lasts.

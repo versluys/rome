@@ -115,7 +115,7 @@ export interface Sighting {
  * count, and a `path` cut to the part he saw.
  */
 export interface CampaignEvent {
-  /** `spotted`: another faction's army came into sight. `slipped`: an army too small to fight got away without a battle. */
+  /** `spotted`: another faction's army came into sight. `slipped`: an army far smaller than its attacker got away without a battle. */
   readonly kind: 'marched' | 'met' | 'battle' | 'snow' | 'turn' | 'spotted' | 'slipped';
   readonly text: string;
   readonly hex?: string;
@@ -160,8 +160,12 @@ export interface CampaignApi {
    * counted or hinted at. The state holds everything, so this is the only thing a screen may ask.
    */
   sight(s: CampaignState): ReadonlyMap<number, Sighting>;
-  /** Whether an army may attack, and if not why, in plain words. An army under the least size may not (Eric, Dec 23). */
-  canAttack(s: CampaignState, army: number): true | string;
+  /**
+   * Whether an army may attack another, and if not why, in plain words. One far smaller than its foe may not
+   * (Eric, Dec 23). About a foe the player cannot see it answers as if that army did not exist, and the words
+   * never tell more of a foe than `sight` does.
+   */
+  canAttack(s: CampaignState, army: number, foe: number): true | string;
   /** Hexes an army can reach this turn, with what each costs. Never shaped by an enemy the player cannot see; nor is `plan`. */
   reach(s: CampaignState, army: number): ReadonlyMap<string, number>;
   /** The way `march` would take, or null when there is none. */
