@@ -55,7 +55,8 @@ export class CampaignArmies implements MapArmies {
     this.allowance = this.ground.map.rules.allowance;
     this.layer = new MarchLayer(i.ctx, this.ground.radiusM);
     this.panel = new ArmyPanel(i.root);
-    this.stage = new Stage(i, () => this.units);
+    this.panel.stack = true;
+    this.stage = new Stage({ ...i, apart: true }, () => this.units);
     this.panel.onMarch = () => this.go();
     this.panel.onStop = () => { if (this.sel) this.on.halt(this.sel.army.id); };
     this.panel.onClose = () => this.select(null);

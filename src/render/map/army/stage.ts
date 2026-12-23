@@ -9,6 +9,8 @@ import { facingAt, onFerry, pointAt, type Pt, type Route } from './route';
 /** The man's height on the map, km, `NEAR_KM` at `NEAR_DIST` from the camera; he grows with the square root of the distance. */
 const NEAR_KM = 13, NEAR_DIST = 64, GROW = 0.5;
 const MAN_M = 1.8;
+/** Room between two armies side by side, metres of the figure: a man and his banner. */
+const APART_M = 2.1;
 /** Standing, he turns three-quarters to the camera, his shield to the side: radians from north toward east. */
 export const AT_EASE = Math.PI * 0.84;
 /** Pace on the map, metres a second of the figure: a brisk walk, up to a jog so a turn's march takes about `MARCH_S` seconds. */
@@ -32,6 +34,8 @@ export interface StageInput {
   ctx: MapContext; camera: MapCamera; root: HTMLElement; small: boolean;
   /** Where to draw an army that is at a point: beside a town instead of on it. */
   beside: (x: number, z: number) => Pt;
+  /** Armies in neighbouring hexes stand a little apart, so that both can be seen and picked: these men are far bigger than a hex. */
+  apart?: boolean;
 }
 
 export class Stage<U extends Figure> {
@@ -52,7 +56,20 @@ export class Stage<U extends Figure> {
   pace(km: number): number { return Math.min(JOG, Math.max(WALK, km / (this.scale() * MARCH_S))); }
 
   /** Where he is drawn: beside a town he stands in, so his hex and his line stay as they are. */
-  at(u: U): Pt { return this.i.beside(...u.pos); }
+  at(u: U): Pt {
+    const p = this.i.beside(...u.pos);
+    if (!this.i.apart) return p;
+    const room = APART_M * this.scale();
+    let dx = 0;
+    for (const o of this.units()) {
+      if (o === u) continue;
+      const [x, z] = this.i.beside(...o.pos), gap = p[0] - x, far = Math.abs(p[1] - z);
+      if (Math.abs(gap) >= room || far >= room) continue;
+      const east = gap ? Math.sign(gap) : this.units().indexOf(u) > this.units().indexOf(o) ? 1 : -1;
+      dx += (east * (room - Math.abs(gap)) * (1 - far / room)) / 2;
+    }
+    return [p[0] + dx, p[1]];
+  }
 
   /** The army drawn under a screen point. A finger gets more room than a mouse; the selected army only its body, so its flag does not cover hexes. */
   hit(px: number, py: number, touch: boolean, selected: U | null): U | null {

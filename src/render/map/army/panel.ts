@@ -41,6 +41,9 @@ const CSS = `
 #mapRoot.army .mlabels .note{display:none}
 `;
 
+/** Room a stacked tag takes, CSS px. */
+const TAG_W = 118, TAG_H = 32;
+
 export interface PanelState {
   name: string;
   /** March left this turn. Missing for an army that is not the player's. */ left?: number; allowance?: number;
@@ -58,6 +61,8 @@ export class ArmyPanel {
   private readonly tags = new Map<string, HTMLDivElement>();
   private flags: { el: HTMLDivElement; at: [number, number, number] }[] = [];
   private shownHtml = '';
+  /** Tags that would cover each other stand one under the other (a campaign, where enemies are neighbours). */
+  stack = false;
   onMarch: () => void = () => {};
   onStop: () => void = () => {};
   onClose: () => void = () => {};
@@ -134,12 +139,19 @@ export class ArmyPanel {
       el.style.display = s ? '' : 'none';
       if (s) el.style.transform = `translate(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px) translate(${dx},${dy})`;
     };
-    for (const [code, t] of tags) {
+    const placed: { x: number; y: number }[] = [];
+    // The picked one first: it keeps its place.
+    for (const [code, t] of this.stack ? [...tags].sort((a, b) => Number(b[1].selected) - Number(a[1].selected)) : tags) {
       const el = this.tags.get(code);
       if (!el) continue;
+      let down = 10;
+      if (this.stack) {
+        const s = camera.toScreen(t.x, t.y, t.z);
+        if (s) { while (placed.some(p => Math.abs(p.x - s.x) < TAG_W && Math.abs(p.y - s.y - down) < TAG_H)) down += 4; placed.push({ x: s.x, y: s.y + down }); }
+      }
       el.classList.toggle('sel', t.selected);
       (el.querySelector('b') as HTMLElement).style.width = `${Math.round((100 * t.left) / allowance)}%`;
-      put(el, t.x, t.y, t.z, '-50%', '10px');
+      put(el, t.x, t.y, t.z, '-50%', `${down}px`);
     }
     for (const f of this.flags) put(f.el, ...f.at, '-4px', '-29px');
   }
