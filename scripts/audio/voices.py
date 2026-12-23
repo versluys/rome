@@ -1,9 +1,10 @@
 """Five lines, spoken by free tools, then treated the same way so they carry like a shout over a field.
 
 Each tool runs in its own Python environment because their needs clash. Round one: Eric heard one line
-from each tool, preferred Chatterbox, and found it "a bit too rushed". Round two keeps those takes and
-adds slower ones. Of the new takes an open speech recognizer drops those it cannot understand, and the
-rest are ranked by how much they measure like a shout and how close they come to the wanted pace."""
+from each tool and preferred Chatterbox, "but a bit too rushed". Round two: slower takes. Round three: he
+wants "a bit more toughness" like Qwen's, "a bit of desperation". So Qwen makes up one new man, hoarse and
+desperate, and Chatterbox speaks every line in his voice. An open speech recognizer drops the takes it
+cannot understand; the rest are ranked by force, by pace and by how close they stay to that one voice."""
 import difflib
 import hashlib
 import json
@@ -23,14 +24,14 @@ HERE = Path(__file__).parent
 CPU = ["--extra-index-url", "https://download.pytorch.org/whl/cpu"]
 TOOLS = {
     "qwen": {
-        "script": "say_qwen.py", "minutes": 40,
+        "script": "say_qwen.py", "minutes": 35,
         "pip": ["torch==2.8.0", "torchaudio==2.8.0", "qwen-tts==0.1.1"],
         "model": "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign", "revision": "5ecdb67327fd37bb2e042aab12ff7391903235d3",
         "credit": [{"source": "https://github.com/QwenLM/Qwen3-TTS", "title": "Qwen3-TTS (tool)", "author": "Alibaba Qwen team", "license": "Apache-2.0"},
                    {"source": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign", "title": "Qwen3-TTS 1.7B VoiceDesign (model)", "author": "Alibaba Qwen team", "license": "Apache-2.0"},
                    {"source": "scripts/audio/voices.py", "title": "The voice: described in our own words, no recording of a person given to the tool", "author": "Rome USA project", "license": "CC0 1.0"}]},
     "chatterbox": {
-        "script": "say_chatterbox.py", "minutes": 60,
+        "script": "say_chatterbox.py", "minutes": 85,
         "pip": ["setuptools<81", "chatterbox-tts==0.1.7"],
         "model": "ResembleAI/chatterbox", "revision": "5bb1f6ee58e50c3b8d408bc82a6d3740c2db6e18",
         "credit": [{"source": "https://github.com/resemble-ai/chatterbox", "title": "Chatterbox (tool)", "author": "Resemble AI", "license": "MIT"},
@@ -38,6 +39,8 @@ TOOLS = {
                    {"source": "scripts/audio/voices.py", "title": "The voice: a made-up one, first spoken by Qwen3-TTS (Apache-2.0)", "author": "Rome USA project", "license": "CC0 1.0"}]},
 }
 EAR = {"pip": ["faster-whisper==1.2.1"], "model": "Systran/faster-whisper-small", "revision": "536b0662742c02347bc0e980a01041f333bce120"}
+
+ALIKE = ["torch==2.8.0", "setuptools<81", "librosa==0.11.0", "resemblyzer==0.1.4"]
 
 LINES = {
     "hold": {"title": "\"Hold the line!\"", "text": "HOLD THE LINE!", "say": "Hold the line!", "mood": "Grim, commanding, stretching the word hold."},
@@ -49,28 +52,6 @@ LINES = {
     # The same cry once, only as a source for the crowd: a crowd holds together better on short shouts.
     "chant": {"text": "AD ARMA!", "say": "Ad arma!", "mood": "A savage call to arms, one short violent shout.", "latin": True, "crowd": True},
 }
-# What Eric heard in round one, by the tag in the take's file name. The chants are the crowd's five voices.
-HEARD = {"chatterbox": {"hold": ["52cbea5a"], "charge": ["564d0fa8"], "flank": ["201f11e3"], "pursue": ["9269d5aa"], "cry": ["7b3a60aa"],
-                        "chant": ["30bd9e3c", "8d9da888", "6e1a9537", "a14200f0", "ee31a85a"]},
-         "qwen": {"flank": ["5732bad6"], "cry": ["da0f3c35"]}}     # the two lines where he picked Qwen
-# Round two: spellings that lean on the stressed word, so the time goes there and not between words.
-SLOW = {
-    "hold": ["Hold the line!", "Hooold the line!", "Hooold the liiine!", "Hold the liiiiine!"],
-    "charge": ["Cavalry! Charge!", "Cavalry! Chaaarge!", "Cavalryyy! Chaaaarge!", "Caaavalry! Chaaaaaarge!"],
-    "flank": ["Our flank is failing!", "Our flaaank is failing!", "Our flank is faaailing!", "Our flaaank is faaailing!"],
-    "pursue": ["They are breaking! After them!", "They are breeeaking! After them!", "They are breeeaking! Aaafter them!", "They are breaking! Aaaafter theeem!"],
-    "cry": ["Ad arma! Ad arma!", "Ad aaarma! Ad aaarma!", "Ad aaaaarma! Ad aaaaarma!", "AD AAARMA! AD AAARMA!"],
-    "chant": ["Ad arma!", "Ad aaarma!", "Ad aaaaarma!", "AD AAARMA!"],
-}
-# A second set for the lines where the first gave a pace or a force too far off: the slow voice sample,
-# but pushed as hard as in round one, because the first set lost force whenever it was pushed less.
-SLOW_HARD = {
-    "hold": ["HOLD the line!", "Hoold the line!", "HOOOLD THE LINE!", "Hold the liine!"],
-    "flank": ["Our FLANK is failing!", "Our flaank is faailing!", "OUR FLANK IS FAAAILING!", "Our flank is faiiling!"],
-    "pursue": ["They are BREAKING! After them!", "They are breaaking! After them!", "They are breeaking! Aafter them!", "THEY ARE BREAKING! AFTER THEM!"],
-    "chant": ["AD AAARMA!", "AD AARMA!", "Ad aarma!", "AD ARMA!"],
-}
-LONGER = (1.25, 1.40)       # wanted length against the round one take
 OFFICER = ("A Roman army officer in his forties. Very deep chest, rough, hoarse, gravelly male voice. He is SHOUTING at the very top of his lungs "
            "across a wide, noisy battlefield so that hundreds of men can hear him. Full-force screaming, strained vocal cords, high effort, "
            "raw anger. Never calm, never a narrator, no reading tone. ")
@@ -79,45 +60,67 @@ RANKER = ("A veteran soldier in his thirties, harsh, raspy, middle-pitched male 
 YOUTH = ("A young soldier of twenty, bright, hard, high male voice, SCREAMING at full force in the middle of a battle, voice cracking. "
          "Not calm, not a narrator. ")
 REFERENCE = "SHIELDS UP! STAND YOUR GROUND! Do not give them one step! KEEP THE RANKS CLOSED! STRIKE! STRIKE AND HOLD!"
+# Round three: the man every Chatterbox line now copies.
+LAST_STAND = ["His men are dying around him. He is hoarse, strained, ragged, at the end of his strength, but he is not beaten and will not give in. "
+              "Desperate, his voice tears and breaks on the loudest words.",
+              "He has been screaming for hours and his throat is torn to gravel. He is losing his men and he knows it. Desperate fury, gasping for breath "
+              "between shouts, pleading and commanding at once, refusing to die."]
+TOUGH_WORDS = "HOLD THEM! STAY ON YOUR FEET! They are killing us! NOT ONE STEP BACK! We are not finished! FIGHT! FIGHT!"
+# Two samples for Chatterbox to copy: the new man (the most forceful of 14 takes and the closest to Eric's Qwen
+# picks), and those two Qwen picks themselves joined up. The one that gives the better lines speaks them all.
+SAMPLES = {"new": "qwen-tough-8b455e70.wav", "liked": "liked-qwen.wav"}
+
+RANK, YOUNG = "qwen-reference-7b3d19fe.wav", "qwen-reference-17e13d05.wav"
+E3 = {"longest": 6, "must": False}
+# The takes Eric picked in rounds one and two, with everything that shaped them, so that they can be made again.
+PICKED = {
+    "qwen": [
+        {"line": "reference", "seed": 7, "longest": 14, "must": True, "text": REFERENCE, "language": "English", "voice": RANKER},
+        {"line": "reference", "seed": 9, "longest": 14, "must": True, "text": REFERENCE, "language": "English", "voice": YOUTH},
+        {**E3, "line": "flank", "seed": 1074, "text": LINES["flank"]["text"], "language": "English", "voice": OFFICER + LINES["flank"]["mood"]},
+        {**E3, "line": "cry", "seed": 1111, "text": LINES["cry"]["text"], "language": "Italian", "voice": OFFICER + LINES["cry"]["mood"]}],
+    "chatterbox": [
+        {"longest": 8, "must": False, "line": "hold-slow", "seed": 7205, "text": "Hoold the line!", "language": "en", "push": 1.3, "cfg": 0.3, "reference": f"slowed-{RANK}"},
+        *({**E3, "line": k, "seed": n, "text": LINES[k]["say"], "language": "en", "push": 1.3, "cfg": 0.35, "reference": RANK} for k, n in (("charge", 1148), ("flank", 1037), ("pursue", 1037))),
+        *({"longest": 6, "must": n == 1000, "line": "chant", "seed": n, "text": "AD ARMA!", "language": "it", "push": p, "cfg": c, "reference": w}
+          for n, p, c, w in ((1185, 0.7, 0.5, YOUNG), (1296, 0.7, 0.5, YOUNG), (1222, 0.9, 0.3, RANK), (1000, 0.9, 0.3, RANK), (1333, 0.9, 0.3, RANK)))],
+}
+# Their tags, in the order they are used. "hold" is his slower take, "charge" is this take stretched.
+HEARD = {"chatterbox": {"hold": ["slow-6338e127"], "charge": ["564d0fa8"], "flank": ["201f11e3"], "pursue": ["9269d5aa"],
+                        "chant": ["30bd9e3c", "8d9da888", "6e1a9537", "a14200f0", "ee31a85a"]},
+         "qwen": {"flank": ["5732bad6"], "cry": ["da0f3c35"]}}
+# Seconds of speech in the versions he picked: the pace to keep. The crowd's is one shout.
+PACE = {"hold": 1.06, "charge": 1.61, "flank": 1.11, "pursue": 1.95, "cry": 1.82, "chant": 0.67}
+TOUGH_LINES = {
+    "hold": ["Hoold the line!", "HOLD THE LINE!", "Hold the line!"],
+    "charge": ["Cavalry! CHARGE!", "CAVALRY! CHARGE!", "Cavalry, chaarge!"],
+    "flank": ["Our flank is failing!", "OUR FLANK IS FAILING!", "Our FLANK is failing!"],
+    "pursue": ["They are breaking! After them!", "THEY ARE BREAKING! AFTER THEM!", "They are BREAKING! AFTER THEM!"],
+    "cry": ["AD ARMA! AD ARMA!", "Ad arma! Ad arma!", "AD AARMA! AD AARMA!"],
+    "chant": ["AD ARMA!", "Ad arma!", "AD ARMA!"],
+}
 
 
 def jobs(tool, takes):
-    """What each tool is asked to say: the takes heard in round one again, then the slower ones, one of
-    every line first so none is left out if time ends."""
-    out = []
-    for n in range(12):
-        for k, L in LINES.items():
-            latin = L.get("latin")
-            if n >= (10 if L.get("crowd") else 5):
-                continue
-            j = {"line": k, "seed": 1000 + 37 * n, "longest": 6, "must": n == 0}
-            if tool == "qwen":
-                voice = [OFFICER, RANKER, YOUTH][n % 3] if latin else OFFICER
-                j |= {"text": L["text"], "language": "Italian" if latin else "English", "voice": voice + L["mood"]}
-            else:
-                j |= {"text": L["text"] if latin else L["say"], "language": "it" if latin else "en", "push": [0.9, 1.3, 0.7][n % 3], "cfg": [0.3, 0.35, 0.5][n % 3],
-                      "reference": n % (3 if latin else 1)}
-            out.append(j)
-    refs = [Path(j["out"]).name for j in jobs("qwen", takes) if j["line"] == "reference"] if tool == "chatterbox" else []
-    if tool == "qwen":          # voices for Chatterbox to copy: made up here, so no real person is imitated
-        made = [{"line": "reference", "seed": 7 + i, "longest": 14, "must": True, "text": REFERENCE, "language": "English", "voice": v}
-                for i, v in enumerate((RANKER, OFFICER, YOUTH))]
-        out = made + out
-    if tool == "chatterbox":    # slower: less push, a looser hold on the text, and a voice sample that is itself slower
-        for lines, seed, ways in ((SLOW, 5000, [(0.7, 0.2, 3), (1.0, 0.15, 3), (0.5, 0.15, 0)]), (SLOW_HARD, 7000, [(1.3, 0.2, 3), (1.3, 0.3, 3), (1.1, 0.3, 3)])):
-            for n in range(12):
-                for k, texts in lines.items():
-                    push, cfg, ref = ways[n // 4]
-                    out.append({"line": f"{k}-slow", "seed": seed + 41 * n, "longest": 8, "must": n < 2, "text": texts[n % 4],
-                                "language": "it" if LINES[k].get("latin") else "en", "push": push, "cfg": cfg, "reference": ref})
+    """What each tool is asked to say: the takes Eric picked, then the new ones, one of every line first so
+    that none is left out if time ends."""
+    out = [dict(j) for j in PICKED[tool]]
+    if tool == "qwen":
+        out += [{"line": "tough", "seed": 300 + 11 * n, "longest": 14, "must": n < 4, "text": TOUGH_WORDS, "language": "English", "voice": OFFICER + LAST_STAND[n % 2]} for n in range(14)]
+    else:
+        for n in range(30):
+            for k, texts in TOUGH_LINES.items():
+                push, cfg = [(1.3, 0.35), (1.0, 0.3), (1.6, 0.35), (1.3, 0.5)][n // 2 % 4]
+                name = ["new", "liked"][n % 2]
+                out.append({"line": f"{k}-{name}", "seed": 9000 + 43 * n, "longest": 7, "must": n < 4, "text": texts[n // 2 % 3],
+                            "language": "it" if LINES[k].get("latin") else "en", "push": push, "cfg": cfg, "reference": SAMPLES[name]})
     # A take is named by everything that shaped it, so a run makes only what is new or changed.
     for j in out:
-        if "reference" in j:        # number 3 is the first voice slowed down: the same man, speaking slower
-            j["reference"] = str(takes / (refs[j["reference"]] if j["reference"] < 3 else f"slowed-{refs[0]}"))
-        tag = hashlib.sha1(json.dumps([TOOLS[tool]["revision"], {**j, "reference": Path(j.get("reference", "")).name}], sort_keys=True).encode()).hexdigest()[:8]
+        tag = hashlib.sha1(json.dumps([TOOLS[tool]["revision"], {**j, "reference": j.get("reference", "")}], sort_keys=True).encode()).hexdigest()[:8]
         j["out"] = str(takes / f"{tool}-{j['line']}-{tag}.wav")
-    heard = {f"{tool}-{k}-{t}" for k, ts in HEARD[tool].items() for t in ts}
-    return [j for j in out if j["line"] == "reference" or j["line"].endswith("-slow") or Path(j["out"]).stem in heard]
+        if "reference" in j:
+            j["reference"] = str(takes / j["reference"])
+    return out
 
 
 def env(cache, name, pips):
@@ -191,6 +194,58 @@ def stretch(x, longer):
         out.append(x[a:b])
         at = b
     return trim(np.concatenate(out))
+
+
+def track(x):
+    """The voice's pitch (Hz) and how clean its tone is (dB of tone over noise: lower is hoarser), every 10 ms
+    where there is a voice, with the time of each reading in samples."""
+    y, sr = signal.resample_poly(dsp.filt(x, "lowpass", 4500), 1, 4), SR // 4
+    w = int(0.04 * sr)
+    win = np.hanning(w)
+    own = np.fft.irfft(np.abs(np.fft.rfft(win, 4096)) ** 2)[:w // 2]
+    own, loud = own / own[0], np.sqrt((y ** 2).mean())
+    lo, hi, rows = sr // 520, sr // 120, []
+    for i in range(0, len(y) - w, sr // 100):
+        q = y[i:i + w] - y[i:i + w].mean()
+        if np.sqrt((q ** 2).mean()) < 0.25 * loud:
+            continue
+        a = np.fft.irfft(np.abs(np.fft.rfft(q * win, 4096)) ** 2)[:w // 2]
+        a = a / a[0] / own
+        k = lo + int(np.argmax(a[lo:hi]))
+        c = float(np.clip(a[k], 0.01, 0.999))
+        if c > 0.4:
+            rows.append(((i + w // 2) * 4, sr / k, 10 * np.log10(c / (1 - c))))
+    return np.array(rows) if rows else np.array([[0, 250.0, 0.0]])
+
+
+def manner(x):
+    """The measures that set the Qwen lines he likes apart from the Chatterbox lines: more force, more pitch
+    movement. Also pitch and hoarseness."""
+    q = track(x)
+    return {"effort_db": round(effort(x), 1), "pitch_hz": round(float(np.median(q[:, 1]))), "pitch_moves": round(float(np.std(12 * np.log2(q[:, 1] / np.median(q[:, 1])))), 1),
+            "tone_over_noise_db": round(float(q[:, 2].mean()), 1)}
+
+
+def rasp(x, seed=5):
+    """Roughness and strain laid on a take. A strained throat beats at half its pitch, wavers from one pulse to
+    the next, and leaks breath. So: a wobble in level at half the pitch, a tiny unsteadiness in time, and hiss
+    that rises and falls with the voice. No clipping."""
+    r = np.random.default_rng(seed)
+    x = dsp.norm(x)
+    q = track(x)
+    n = np.arange(len(x))
+    f0 = np.interp(n, q[:, 0], signal.medfilt(q[:, 1], 5) if len(q) >= 5 else q[:, 1])
+    k = SR // 60
+    e = np.sqrt(np.convolve(x ** 2, np.ones(k) / k, "same"))
+    e = e / e.max()
+    slow = lambda hz: (lambda z: z / z.std())(dsp.filt(r.standard_normal(len(x)), "lowpass", hz, 1))
+    beat = np.sin(2 * np.pi * np.cumsum(f0 / 2) / SR + 0.6 * slow(12))
+    depth = 0.30 * np.clip(e * 1.6, 0, 1) * np.clip(0.75 + 0.35 * slow(5), 0.2, 1.2)
+    y = x * (1 + depth * beat) / (1 + 0.4 * depth)
+    y = np.interp(n + 0.00003 * SR * slow(90), n, y)
+    hiss = dsp.filt(dsp.filt(r.standard_normal(len(x)), "highpass", 1300, 2), "lowpass", 4500, 2)
+    y = y + 0.055 * hiss / hiss.std() * e ** 1.2 * (1 + 0.7 * beat)
+    return dsp.bell(y, 3000, 3, 0.8)
 
 
 def attack(x):
@@ -273,8 +328,11 @@ def make_takes(cache, tool):
     for f in set(takes.glob(f"{tool}-*")) - {Path(j["out"]) for j in todo}:
         f.unlink()
     if any(not Path(j["out"]).exists() for j in todo):
-        for f in takes.glob("qwen-reference-*.wav"):
+        for f in takes.glob(RANK):
             dsp.write_raw(stretch(dsp.load(f), 1.25), takes / f"slowed-{f.name}", ["-c:a", "pcm_s16le"])
+        if tool == "chatterbox":
+            liked = [trim(dsp.load(takes / f"qwen-{k}-{HEARD['qwen'][k][0]}.wav")) for k in ("flank", "cry", "flank")]
+            dsp.write_raw(np.concatenate([np.pad(x / np.sqrt((x ** 2).mean()) * 0.1, (0, SR // 8)) for x in liked]), takes / SAMPLES["liked"], ["-c:a", "pcm_s16le"])
         py = env(cache, tool, T["pip"])
         plan, models = cache / f"{tool}.plan.json", cache / "models" / tool
         plan.write_text(json.dumps({"model": T["model"], "revision": T["revision"], "minutes": T["minutes"], "models": str(models), "jobs": todo}))
@@ -284,36 +342,60 @@ def make_takes(cache, tool):
     return takes
 
 
-def slower(cache, takes, now):
-    """The slower takes of each line, best first. `now` holds the round one take(s) of each line, which set
-    the wanted pace. The best four are treated and heard again, because treatment can blur a word."""
+def alike(cache, files):
+    """The voice in each file as a list of numbers from a free speaker recognizer; multiply two for likeness, 1 is the same."""
+    py = env(cache, "alike", ALIKE)
+    plan = cache / "alike.json"
+    plan.write_text(json.dumps({"files": [str(f) for f in files], "out": str(cache / "voices.json")}))
+    subprocess.run([py, HERE / "tools" / "alike.py", plan], check=True)
+    return {Path(k): np.array(v) for k, v in json.loads((cache / "voices.json").read_text()).items()}
+
+
+def show_samples(cache, takes):
+    """The made-up voices to choose from for SAMPLES["new"], against the two Qwen lines Eric picked."""
+    files = sorted(takes.glob("qwen-tough-*.wav"))
+    liked = [takes / f"qwen-{k}-{HEARD['qwen'][k][0]}.wav" for k in ("flank", "cry")]
+    heard, who = hear(cache, [(f, "en") for f in files]), alike(cache, files + liked)
+    for f in liked + files:
+        x = trim(dsp.load(f))
+        print(f"    {f.stem:22s} {manner(x)} {pace(x)[0]:.1f} s of speech, like his picks {np.mean([who[f] @ who[g] for g in liked]):.2f}  heard: {heard.get(str(f), '')[:130]}")
+
+
+def tougher(cache, takes):
+    """The new takes of each line, best first, all from the one voice sample that did better over the whole set."""
     lang = lambda k: "it" if LINES[k].get("latin") else "en"
-    files = {k: sorted(takes.glob(f"chatterbox-{k}-slow-*.wav")) for k in SLOW}
-    heard = hear(cache, [(f, lang(k)) for k, fs in files.items() for f in fs])
-    ranked = {}
-    for k, fs in files.items():
-        said0, hush0 = np.median([pace(x)[:2] for x in now[k]], axis=0)
-        e0 = float(np.median([effort(trim(x)) for x in now[k]]))
-        print(f"  {k}: round one {said0 + hush0:.2f} s (silence {hush0:.2f}), effort {e0:+.1f} dB")
+    files = {(k, name): sorted(takes.glob(f"chatterbox-{k}-{name}-*.wav")) for k in TOUGH_LINES for name in SAMPLES}
+    heard = hear(cache, [(f, lang(k)) for (k, _), fs in files.items() for f in fs])
+    man = {name: takes / f for name, f in SAMPLES.items()}
+    who = alike(cache, [*man.values()] + [f for fs in files.values() for f in fs])
+    ranked, best = {}, dict.fromkeys(SAMPLES, 0.0)
+    for (k, name), fs in files.items():
         rows = []
+        print(f"  {k}, voice sample {name}: wanted {PACE[k]:.2f} s")
         for f in fs:
             x = trim(dsp.load(f))
-            c, f0, e, (said, hush, _) = close(heard[str(f)], LINES[k]["say"]), tone(x), effort(x), pace(x)
-            longer = (said + hush) / (said0 + hush0)
-            off = 2.5 * max(0, LONGER[0] - longer) + max(0, longer - LONGER[1]) + max(0, hush - hush0 - 0.05)
-            score = 40 * min(c, 0.95) + e - 2 * max(0, e0 - 2 - e) + 0.04 * min(f0, 300) - 0.08 * max(0, f0 - 360) - 40 * off
+            c, m, (said, hush, _), same = close(heard[str(f)], LINES[k]["say"]), manner(x), pace(x), float(who[f] @ who[man[name]])
+            ratio = (said + hush) / PACE[k]
+            off = max(0, 0.93 - ratio, ratio - 1.1)
+            score = 40 * min(c, 0.93) + m["effort_db"] + 25 * same + min(m["pitch_moves"], 6) - 0.4 * m["tone_over_noise_db"] - 0.08 * max(0, m["pitch_hz"] - 380) - 60 * off - 40 * max(0, hush - 0.3 * PACE[k])
             rows.append((score, f, c))
-            print(f"    {f.stem[11:]:22s} score {score:5.1f}  {longer:.2f}x as long, {said + hush:.2f} s (silence {hush:.2f})  effort {e:+5.1f} dB  pitch {f0:4.0f} Hz  match {c:.2f}  heard: {heard[str(f)][:50]}")
+            print(f"    {f.stem[11:]:22s} score {score:5.1f}  {said + hush:.2f} s (silence {hush:.2f})  {m}  same man {same:.2f}  match {c:.2f}  heard: {heard[str(f)][:48]}")
         rows.sort(key=lambda q: -q[0])
-        ranked[k] = [q[1] for q in rows if q[2] >= (0.8 if k == "chant" else 0.85) and q[0] > 25] or [rows[0][1]]
-    tries = cache / "tries"
-    tests = {(k, f): tries / f"{f.stem}.mp3" for k, fs in ranked.items() if not LINES[k].get("crowd") for f in fs[:4]}
-    for (k, f), out in tests.items():
-        dsp.ship(shout(dsp.load(f)), out, -16.0, kbps=112)
-    again = hear(cache, [(out, lang(k)) for (k, _), out in tests.items()])
-    for (k, f), out in tests.items():
-        tests[(k, f)] = close(again[str(out)], LINES[k]["say"])
-        print(f"    treated {f.stem[11:]:22s} match {tests[(k, f)]:.2f}  heard: {again[str(out)][:60]}")
+        ranked[k, name] = [q[1] for q in rows if q[2] >= (0.8 if k == "chant" else 0.85)] or [rows[0][1]]
+        best[name] += np.mean([q[0] for q in rows if q[1] in ranked[k, name]][:3]) / len(TOUGH_LINES)
+    win = max(best, key=best.get)
+    print(f"  mean score of the best takes: {best}; the voice of every line is '{win}'")
+    ranked = {k: fs for (k, name), fs in ranked.items() if name == win}
+    tests = {(k, f, how): cache / "tries" / f"{f.stem}-{how}.mp3" for k, fs in ranked.items() if k != "chant" for f in fs[:5] for how in ("plain", "rasp")}
+    for (k, f, how), out in tests.items():
+        x = dsp.load(f)
+        dsp.ship(shout(rasp(trim(x)) if how == "rasp" else x), out, -16.0, kbps=112)
+    again = hear(cache, [(out, lang(k)) for (k, _, _), out in tests.items()])
+    ok = {(k, f): 1.0 for k, fs in ranked.items() for f in fs}
+    for (k, f, how), out in tests.items():
+        c = close(again[str(out)], LINES[k]["say"])
+        ok[k, f] = min(ok[k, f], c)
+        print(f"    treated {f.stem[11:]:22s} {how:5s} match {c:.2f}  heard: {again[str(out)][:60]}")
     for k, fs in ranked.items():
-        ranked[k] = sorted(fs, key=lambda f: -min(tests.get((k, f), 0), 0.92))     # a stable sort keeps the first order among equals
-    return ranked
+        ranked[k] = fs if k == "chant" else sorted(fs[:5], key=lambda f: -min(ok[k, f], 0.92))      # a stable sort keeps the first order among equals
+    return ranked, man[win]
