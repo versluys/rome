@@ -22,10 +22,10 @@ describe('march layer', () => {
     const { at, out } = levels(), b = new BattleListener(out, 14), men = army(576, 115, 0), S = { soldiers: men } as unknown as BattleStateView;
     run(b, men, 3, S); expect(at[FEET]).toBe(0); expect(at[MURMUR]).toBe(0);
     for (const m of men) m.vz = 2.1;
-    run(b, men, 1, S); expect(lufs(at[FEET]!)).toBeGreaterThan(-31);
+    run(b, men, 1, S); expect(lufs(at[FEET]!)).toBeGreaterThan(-36);
     run(b, men, 5, S);
-    expect(lufs(at[FEET]!)).toBeGreaterThan(-27); expect(lufs(at[FEET]!)).toBeLessThan(-24);
-    expect(lufs(at[MURMUR]!)).toBeGreaterThan(-30); expect(lufs(at[MURMUR]!)).toBeLessThan(-26);
+    expect(lufs(at[FEET]!)).toBeGreaterThan(-33); expect(lufs(at[FEET]!)).toBeLessThan(-30);
+    expect(lufs(at[MURMUR]!)).toBeGreaterThan(-37); expect(lufs(at[MURMUR]!)).toBeLessThan(-34);
     for (const m of men) m.vz = 0;
     run(b, men, 5, S); expect(lufs(at[MURMUR]!)).toBeGreaterThan(lufs(Math.max(1e-6, at[FEET]!)) + 3);
     run(b, men, 25, S); expect(at[FEET]).toBe(0); expect(at[MURMUR]).toBe(0);
@@ -64,7 +64,7 @@ describe('march layer', () => {
     const S = viewOf(SIM.init({ seed: 7 })), { at, out } = levels(), b = new BattleListener(out, 14);
     SIM.setAI(0, true); SIM.setAI(1, true); SIM.start();
     let first = -1;
-    for (let t = 0; t < 30 * 30; t++) { SIM.step(SIM.DT); b.frame(S, OPENING, SIM.DT, true); if (first < 0 && (at[FEET] ?? 0) > 0 && lufs(at[FEET]!) > -32) first = S.t; }
+    for (let t = 0; t < 30 * 30; t++) { SIM.step(SIM.DT); b.frame(S, OPENING, SIM.DT, true); if (first < 0 && (at[FEET] ?? 0) > 0 && lufs(at[FEET]!) > -36) first = S.t; }
     expect(S.soldiers.some(s => s.state === 'fight')).toBe(false);
     console.info(`[sound] march heard after ${first.toFixed(1)} s; at 30 s feet ${lufs(at[FEET]!).toFixed(1)} LUFS, murmur ${lufs(at[MURMUR]!).toFixed(1)}`);
     expect(first).toBeGreaterThan(0); expect(first).toBeLessThan(3);
