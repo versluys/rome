@@ -883,7 +883,7 @@
       "measured": {
         "seconds": 16.61,
         "lufs": -20.0,
-        "dbtp": -12.9,
+        "dbtp": -12.3,
         "head_ms": 0,
         "tail_ms": 0,
         "kb": 326
@@ -912,11 +912,11 @@
         }
       ],
       "license": "CC0 1.0",
-      "changes": "Talking crowds chopped into pieces a third of a second long, lowered in pitch, shuffled and laid twelve deep; faint breath made in code.",
+      "changes": "Talking crowds chopped into pieces about a third of a second long, lowered in pitch, shuffled and laid six deep; faint breath made in code.",
       "measured": {
         "seconds": 16.25,
-        "lufs": -20.0,
-        "dbtp": -12.7,
+        "lufs": -19.8,
+        "dbtp": -11.4,
         "head_ms": 0,
         "tail_ms": 0,
         "kb": 319

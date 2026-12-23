@@ -13,11 +13,11 @@ from dsp import SR
 FOLD = 0.25
 PACE = 110                  # steps a minute
 BEATS = 30                  # 16.4 seconds
-LEAD = 2.0                  # made and thrown away at each end, so both ends of the loop are full crowd
+LEAD = 2.0                  # made at each end and mostly thrown away, so both ends of the loop are full crowd
 
 
 def feet(src, seed):
-    """About 260 men. Two in three keep roughly to the beat, the rest walk as they like. Gear knocks with
+    """About 260 men. Seven in ten keep roughly to the beat, the rest walk as they like. Gear knocks with
     the steps but later and looser."""
     r = np.random.default_rng(seed)
     beat = 60 / PACE
@@ -47,25 +47,25 @@ def feet(src, seed):
     long = seconds + 2 * LEAD
     bus = dsp.Bus(long)
     for man in range(260):
-        keeps = r.random() < 0.66
-        own = r.normal(0, 0.055) if keeps else r.uniform(0, beat)      # how far off the beat he walks
+        keeps = r.random() < 0.72
+        own = r.normal(0, 0.045) if keeps else r.uniform(0, beat)      # how far off the beat he walks
         rate = beat if keeps else beat * r.uniform(0.93, 1.07)
         k = np.arange(int(long / rate) + 2)
         for t in own + (k - 1) * rate + r.normal(0, 0.03 if keeps else 0.05, len(k)):
             pool, _, g = pick(kinds)
             bus.add(pool[r.integers(len(pool))], t, g * r.uniform(0.6, 1))
-            if r.random() < 0.3:
+            if r.random() < 0.1:                                       # few enough that single clanks are still heard
                 pool, _, g = pick(metal)
-                bus.add(pool[r.integers(len(pool))], t + r.uniform(0, 0.22), g * r.uniform(0.5, 1))
+                bus.add(pool[r.integers(len(pool))], t + r.uniform(0, 0.22), g * r.uniform(0.9, 2.2))
     x = dsp.echo(bus.b, dsp.space(0.5, seed, 250, 3500, early=0.4), 0.1)[:bus.n]
     # Weight below, but most of it where a phone's speaker works.
-    x = dsp.shelf(dsp.bell(dsp.filt(x, "highpass", 110), 1100, 6, 0.5), 4500, -5)
+    x = dsp.shelf(dsp.bell(dsp.filt(x, "highpass", 110), 1100, 6, 0.5), 3500, -11)
     return even(cut(x, seconds))
 
 
 def murmur(src, seed, seconds=16.0):
     """Two recordings of talking crowds, chopped into pieces a third of a second long, moved down in pitch
-    and body size, shuffled and laid twelve deep. No sentence survives, and the lighter voices sink towards
+    and body size, shuffled and laid six deep. No sentence survives, and the lighter voices sink towards
     men's. Breath under it is made in code."""
     r = np.random.default_rng(seed)
     seconds += FOLD
@@ -76,17 +76,18 @@ def murmur(src, seed, seconds=16.0):
         for s in (-3.5, -5.0, -6.5):
             y = np.stack([dsp.through(x[:, c], f"rubberband=pitch={2 ** (s / 12):.5f}:formant=shifted") for c in (0, 1)], 1)
             low.append(y / np.sqrt((y ** 2).mean()) * 0.1)
+    print("  level swing of the talk as recorded, dB:", [life(x) for x in talk], "| a noise of the same kind:", life(r.standard_normal(SR * 5)))
     low = [dsp.limit(y, -8) for y in low]
     band = lambda x, lo, hi: float(np.mean(dsp.filt(dsp.filt(x, "highpass", lo, 4), "lowpass", hi, 4) ** 2))
     for name, ys in (("as recorded", talk), ("lowered", low)):
         print(f"  {name}: a man's usual pitch (85 to 155 Hz) against a woman's (165 to 255 Hz):",
               f"{10 * np.log10(np.mean([band(y, 85, 155) for y in ys]) / np.mean([band(y, 165, 255) for y in ys])):+.1f} dB")
     bus = dsp.Bus(long)
-    for layer in range(12):
+    for layer in range(6):
         t = -r.uniform(0, 0.4)
         while t < long:
             y = low[r.integers(len(low))]
-            n = int(r.uniform(0.28, 0.48) * SR)
+            n = int(r.uniform(0.24, 0.42) * SR)
             i = r.integers(0, len(y) - n)
             piece = dsp.fade(y[i:i + n], 0.09, 0.09)
             bus.add(piece[:, ::-1] if r.random() < 0.5 else piece, t, r.uniform(0.7, 1))
@@ -102,8 +103,20 @@ def murmur(src, seed, seconds=16.0):
 
 
 def cut(x, seconds):
-    a = int(LEAD * SR)
-    return x[a:a + int(round(seconds * SR))]
+    """Take the wanted length from the middle, starting where the level just before the join and just after
+    it agree best once the player has folded the end into the start."""
+    n, f, w = int(round(seconds * SR)), int(FOLD * SR), SR // 10
+    level = lambda y: 10 * np.log10(np.mean(y ** 2))
+    k = (np.arange(f) / f * np.pi / 2)[:, None]
+    best = None
+    for a in range(int(0.5 * SR), min(len(x) - n, int(2 * LEAD * SR)) - int(0.5 * SR), SR // 50):
+        y = x[a:a + n]
+        fold = y[:f] * np.sin(k) + y[n - f:] * np.cos(k)
+        before, all_ = level(y[n - f - w:n - f]), level(y)
+        off = abs(level(fold[:w]) - before) + abs(level(fold) - all_) + abs(before - all_)
+        if best is None or off < best[0]:
+            best = (off, a)
+    return x[best[1]:best[1] + n]
 
 
 def even(x):
@@ -123,3 +136,12 @@ def tread(path):
     paces = np.arange(70, 180, 1.0)
     odd = np.sort(db)[-3:].mean() - np.median(db)
     return {"swing_db": round(float(swing(PACE)), 1), "strongest_pace": float(paces[np.argmax([swing(p) for p in paces])]), "loudest_10ms_over_middle_db": round(float(odd), 1)}
+
+
+def life(x):
+    """How much a crowd's level moves from one 20 ms to the next 0.3 s, in dB. Talk moves; plain noise and too
+    many voices at once do not."""
+    x = x.mean(1) if x.ndim == 2 else x
+    k = SR // 50
+    e = 10 * np.log10((x[:len(x) // k * k].reshape(-1, k) ** 2).mean(1) + 1e-9)
+    return round(float(np.std(e - np.convolve(e, np.ones(15) / 15, "same"))), 1)

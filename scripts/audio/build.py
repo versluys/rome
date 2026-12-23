@@ -105,11 +105,12 @@ def do_cues(src, book, cache):
 def do_march(src, book, cache):
     book.ship(march.feet(src, 17), "cues/march-feet.mp3", -20.0, src.credits(),
               f"Single steps and clanks cut out and laid as 260 men walking near {march.PACE} steps a minute, each a little off the others.", kbps=160)
-    print("  tread:", march.tread(OUT / "cues/march-feet.mp3"))
+    print("  tread:", march.tread(OUT / "cues/march-feet.mp3"), "| level swing, dB:", march.life(dsp.load(OUT / "cues/march-feet.mp3", 2)))
     joins(OUT / "cues/march-feet.mp3")
     name = "cues/march-murmur.mp3"
     book.ship(march.murmur(src, 23), name, -20.0, src.credits() + [OURS],
-              "Talking crowds chopped into pieces a third of a second long, lowered in pitch, shuffled and laid twelve deep; faint breath made in code.", kbps=160)
+              "Talking crowds chopped into pieces about a third of a second long, lowered in pitch, shuffled and laid six deep; faint breath made in code.", kbps=160)
+    print("  level swing in the loop, dB:", march.life(dsp.load(OUT / name, 2)))
     joins(OUT / name)
     for lang in ("en", "nl", "it", "es"):
         print(f"  the recognizer, told to expect {lang}, hears: {voices.hear(cache, [(OUT / name, lang)])[str(OUT / name)]!r}")
