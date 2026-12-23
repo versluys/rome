@@ -155,7 +155,7 @@ export type CreateCampaign = (world: CampaignWorld) => CampaignApi;
 
 /** What the screens (src/screens/) do for the map while a campaign is open. */
 export interface CampaignHost {
-  /** Keep this state. The map calls it with `auto` after every turn and `battle` just before a battle opens (Eric, Dec 22). */
+  /** Keep this state. The map calls it with `auto` after every turn and after every battle, and with `battle` just before a battle opens (Eric, Dec 22; the save after a battle is the Lead's addition). */
   save(s: CampaignState, kind: 'auto' | 'battle'): Promise<void>;
   /** The player asked for the menu: save under a name, load, settings, leave. */
   menu(): void;

@@ -50,10 +50,10 @@ export class Turns {
   }
 
   /** The state moves on at once and is saved; the map catches up while the player watches. */
-  private async take(r: Extract<OrderResult, { ok: true }>, turn: boolean): Promise<void> {
+  private async take(r: Extract<OrderResult, { ok: true }>, keep: boolean): Promise<void> {
     this.s = r.state;
     this.host.changed(this.s, r.events);
-    const saved = turn ? this.host.save(this.s, 'auto') : null;
+    const saved = keep ? this.host.save(this.s, 'auto') : null;
     await this.table.show(r.events, this.s);
     await saved;
   }
@@ -71,7 +71,7 @@ export class Turns {
       } catch (e) { console.error('the battle failed', e); wrong = 'The battle could not be opened. Try again, or leave from the menu.'; } finally { this.inBattle = false; }
       if (this.closed) return;
       const r = result && this.api.apply(this.s, { kind: 'battle', ...result });
-      if (r?.ok) await this.take(r, false);
+      if (r?.ok) await this.take(r, true); // a battle fought is never lost to a closed browser
       else this.table.refuse(r?.reason ?? wrong);
     }
   }
