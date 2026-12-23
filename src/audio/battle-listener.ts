@@ -70,18 +70,20 @@ export function crowdGain(sum: number): number { return CLOSE * (sum / MEN) ** (
 const MOVING = 0.6;
 /**
  * The march layers use the crowd's curve, this much quieter for the same number of men (volume, 1 is
- * equal). A whole army of 576 walking 115 m away is heard at about -23 LUFS (feet) and -26 (murmur),
- * under the clash of the same army.
+ * equal). A whole army of 576 walking 115 m away is heard at about -32 LUFS (feet) and -36 (murmur),
+ * well under the clash of the same army.
  */
-const FEET_VOL = 10 ** (-5 / 20), MURMUR_VOL = 10 ** (-8 / 20);
+const FEET_VOL = 10 ** (-8 / 20), MURMUR_VOL = 10 ** (-12 / 20);
 /** Seconds the march takes to swell and to die away. Talk outlasts the last step. */
 const SWELL = 0.8, FEET_FADE = 0.9, MURMUR_FADE = 4;
 /** Below this part of the men in earshot on the move, there is no march: a few stragglers are not an army. */
 const FEW = 0.02;
+/** Below this part the march thins out to nothing, so a halt sounds like a halt. */
+const FULL = 0.12;
 /** The march steps back this much, dB, once this part of what is in earshot is fighting, so the clash rises out of it. */
 const DUCK = 9, DUCK_AT = 0.07;
 /** Two armies on the move are no louder than this (volume before the step back), so the clash has somewhere to go. */
-const FEET_TOP = 0.8, MURMUR_TOP = 0.55;
+const FEET_TOP = 0.4, MURMUR_TOP = 0.25; // halved after "Murmur and March is too loud now" (Eric, Dec 22, 2026)
 /**
  * The lines meet: the crowd comes in this much louder, dB, and settles over this many seconds of battle
  * sound. A few skirmishers are not the lines meeting: it takes this part of what is in earshot. It
@@ -160,7 +162,7 @@ export class BattleListener {
       const pan = walk > 0 ? panTo(ear, wx / walk, wz / walk, Math.hypot(wx, wz) / walk) : 0;
       const duck = 10 ** (-DUCK / 20 * Math.min(1, all > 0 ? sum / all / DUCK_AT : 0));
       if (all > 0 && sum / all > MET) { if (this.lull >= LULL) this.crash = 1; else this.crash *= Math.exp(-step / CRASH_FADE); this.lull = 0; } else { this.lull += step; this.crash *= Math.exp(-step / CRASH_FADE); }
-      const march = (v: number, vol: number, top: number): number => (v > FEW / 4 ? duck * Math.min(top, vol * crowdGain(all * v)) : 0);
+      const march = (v: number, vol: number, top: number): number => (v > FEW / 4 ? duck * Math.min(1, v / FULL) * Math.min(top, vol * crowdGain(all * v)) : 0);
       this.out.bed(FEET, march(this.feet, FEET_VOL, FEET_TOP), pan); this.out.bed(MURMUR, march(this.murmur, MURMUR_VOL, MURMUR_TOP), pan);
       this.out.bed(CROWD, sum > 0 ? crowdGain(sum) * 10 ** (CRASH * this.crash / 20) : 0, sum > 0 ? panTo(ear, px / sum, pz / sum, Math.hypot(px, pz) / sum) : 0);
     }
