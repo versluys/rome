@@ -7,6 +7,7 @@ import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { CODE, snowLine, type GroundPixels, type GroundSource } from '../ground';
+import { ALL, type Known } from '../holdings';
 import { GROUP, type MapContext, type MapLayer } from './layer';
 
 /** One possible tree every this many km, and the share of those that stand in full forest. */
@@ -16,13 +17,18 @@ const PINE_KM = 1.9, OAK_KM = 1.2;
 const REACH_KM = 300, REACH_KM_SMALL = 190;
 const MAX_TILES = 60, MAX_TILES_SMALL = 26;
 
-export interface Tree { x: number; z: number; oak: boolean; size: number; tone: number }
+export interface Tree { x: number; z: number; oak: boolean; size: number; tone: number; /** Hexes of the places whose room it stands in: it goes when one of them is found (#287). */ until?: readonly string[] }
+/** Whether a spot stays open: for good, never, or once the place in one of these hexes shows. */
+export type Clear = (x: number, z: number) => boolean | readonly string[];
+
+/** The trees of one mesh, all of them, and which stand only until a place is found. `down`: how many of those are gone. */
+interface Wood { mesh: Mesh; mats: Float32Array; cols: Float32Array; until: (readonly [number, readonly string[]])[]; down: number }
 
 /** Repeatable 0 to 1 from a cell, so trees never move between visits. */
 const hash = (a: number, b: number, k: number) => { let h = Math.imul(a, 374761393) + Math.imul(b, 668265263) + Math.imul(k, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 
 /** Places for one tile's trees. `x`, `z`: its north-west corner, km. `clear` keeps roads and towns open. */
-export function plant(p: GroundPixels, x: number, z: number, km: number, clear: (x: number, z: number) => boolean): Tree[] {
+export function plant(p: GroundPixels, x: number, z: number, km: number, clear: Clear): Tree[] {
   const out: Tree[] = [], size = p.w * km, n = Math.round(size / SPACING_KM), step = size / n;
   const c0 = Math.round(x / size) * n, r0 = Math.round(z / size) * n;
   for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
@@ -34,8 +40,9 @@ export function plant(p: GroundPixels, x: number, z: number, km: number, clear: 
     const code = p.cover[Math.min(p.h - 1, Math.floor(v / km)) * p.w + Math.min(p.w - 1, Math.floor(u / km))]!;
     const oak = code === CODE.oak || (code === CODE.mixed && hash(a, b, 4) < 0.5);
     if (!oak && code !== CODE.pine && code !== CODE.mixed) continue;
-    if (clear(x + u, z - v)) continue;
-    out.push({ x: x + u, z: z - v, oak, size: 0.72 + 0.5 * hash(a, b, 5), tone: hash(a, b, 6) });
+    const open = clear(x + u, z - v);
+    if (open === true) continue;
+    out.push({ ...(open && { until: open }), x: x + u, z: z - v, oak, size: 0.72 + 0.5 * hash(a, b, 5), tone: hash(a, b, 6) });
   }
   return out;
 }
@@ -75,7 +82,8 @@ export const oakShape = () => shape([
 
 export class TreeLayer implements MapLayer {
   private readonly protos: [Mesh, Mesh];
-  private readonly tiles = new Map<string, { meshes: Mesh[]; used: number }>();
+  private readonly tiles = new Map<string, { meshes: Mesh[]; used: number; /** The meshes with trees where a hidden place is. */ over: Wood[] }>();
+  private known: Known = ALL;
   private readonly busy = new Set<string>();
   private readonly tileKm: number;
   private visible = true;
@@ -84,7 +92,7 @@ export class TreeLayer implements MapLayer {
   private gone = false;
   onReady: () => void = () => {};
 
-  constructor(private readonly ctx: MapContext, private readonly source: GroundSource, private readonly west: number, private readonly north: number, private readonly clear: (x: number, z: number) => boolean) {
+  constructor(private readonly ctx: MapContext, private readonly source: GroundSource, private readonly west: number, private readonly north: number, private readonly clear: Clear) {
     this.tileKm = (source.index.cellM * source.index.tilePx) / 1000;
     const mat = new StandardMaterial('mapTreeMat', ctx.scene);
     mat.disableLighting = true;
@@ -125,7 +133,7 @@ export class TreeLayer implements MapLayer {
     try {
       const px = await this.source.tile(col, row), trees = plant(px, this.west + col * this.tileKm, this.north - row * this.tileKm, this.tileKm / px.w, this.clear);
       if (this.gone) return;
-      const meshes: Mesh[] = [];
+      const meshes: Mesh[] = [], over: Wood[] = [];
       for (const oak of [false, true]) {
         // No trees in the snow, and smaller ones just below it.
         const kind = trees.filter(t => t.oak === oak).map(t => ({ t, y: this.ctx.groundY(t.x, t.z) })).map(o => ({ ...o, room: snowLine(40 + o.t.z / 111, -118 + o.t.x / 85) - 150 - this.ctx.metresAt(o.t.x, o.t.z) })).filter(o => o.room > 0);
@@ -142,12 +150,27 @@ export class TreeLayer implements MapLayer {
         m.thinInstanceSetBuffer('matrix', mats, 16, true);
         m.thinInstanceSetBuffer('color', cols, 4, true);
         m.thinInstanceRefreshBoundingInfo();
+        const wood: Wood = { mesh: m, mats, cols, until: kind.flatMap(({ t }, i) => (t.until ? [[i, t.until] as const] : [])), down: 0 };
+        if (wood.until.length) { over.push(wood); this.fell(wood); }
         m.setEnabled(this.visible && this.wanted.has(key));
         meshes.push(m);
       }
-      this.tiles.set(key, { meshes, used: this.tick });
+      this.tiles.set(key, { meshes, used: this.tick, over });
       this.onReady();
     } catch (e) { console.warn('map: trees failed', e); } finally { this.busy.delete(key); }
+  }
+
+  /** Which hexes the player has seen. Forest covers the clearing of a place he has not found. */
+  setKnown(known: Known): void { this.known = known; for (const t of this.tiles.values()) for (const w of t.over) this.fell(w); }
+  /** Take down the trees where a place shows now. */
+  private fell(w: Wood): void {
+    const down = new Set(w.until.filter(([, hexes]) => hexes.some(this.known)).map(([i]) => i));
+    if (down.size === w.down) return;
+    w.down = down.size;
+    const n = w.cols.length / 4 - down.size, mats = new Float32Array(n * 16), cols = new Float32Array(n * 4);
+    for (let i = 0, k = 0; i < w.cols.length / 4; i++) if (!down.has(i)) { mats.set(w.mats.subarray(16 * i, 16 * i + 16), 16 * k); cols.set(w.cols.subarray(4 * i, 4 * i + 4), 4 * k++); }
+    w.mesh.thinInstanceSetBuffer('matrix', mats, 16, true);
+    w.mesh.thinInstanceSetBuffer('color', cols, 4, true);
   }
 
   /** Trees drawn now, for the QA scripts. */

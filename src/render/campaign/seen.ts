@@ -4,7 +4,7 @@
 // asked again after every order. A rough sighting has no units here at all, so nothing can print them.
 import { TYPES } from '../../data/units';
 import type { UnitClass } from '../../shared/battle';
-import { FACTIONS, type CampaignApi, type CampaignArmy, type CampaignEvent, type CampaignState } from '../../shared/campaign';
+import type { CampaignApi, CampaignArmy, CampaignEvent, CampaignState } from '../../shared/campaign';
 import type { FactionCode } from '../../shared/hexmap';
 
 export interface SeenUnit {
@@ -63,15 +63,3 @@ export const menOf = (a: { readonly units: readonly { readonly men: number }[] }
 export const count = (n: number, one: string, many = `${one}s`): string => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
 /** "356 men", or the words of a rough sighting. */
 export const strengthOf = (a: SeenArmy): string => (a.detail === 'full' ? count(menOf(a), 'man', 'men') : a.size || 'an army');
-
-/**
- * Which of these hexes he can see: an army standing there would not be hidden from him. The contract has no
- * question for a hex, only for armies, so this asks about a made-up army in each one, in a single call. No
- * distance and no rule is known here.
- */
-export function hexesInSight(api: Pick<CampaignApi, 'sight'>, s: CampaignState, hexes: readonly string[]): Set<string> {
-  const { battle: _, ...rest } = s, faction = FACTIONS.find(f => f !== s.player)!;
-  const scouts = hexes.map((hex, i): CampaignArmy => ({ id: -1 - i, faction, name: '', hex, left: 0, units: [] }));
-  const sight = api.sight({ ...rest, armies: [...s.armies.filter(a => a.faction === s.player), ...scouts] });
-  return new Set(scouts.filter(a => sight.has(a.id)).map(a => a.hex));
-}

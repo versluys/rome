@@ -50,10 +50,10 @@ import { loadSurveys, SurveyLayer } from './layers/survey';
 import { surveyRows } from './surveys';
 import { riverNames } from './rivers';
 import { clearKm, settle } from './settlements/layout';
-import { holdingRows } from './holdings';
+import { ALL, holdingRows, type Known } from './holdings';
 import { mineRadius, minesOf } from './settlements/mines';
 import { harborsOf, landSite, placesOf } from './settlements/places';
-import { TreeLayer } from './layers/trees';
+import { TreeLayer, type Clear } from './layers/trees';
 import { GroundSource } from './ground';
 import type { MapContext } from './layers/layer';
 import { MapUi } from './ui';
@@ -65,8 +65,10 @@ const GROUND_BOX = { west: -129.5, east: -108.5, south: 30.8, north: 50.6 };
 /** Opening size: the campaign's. `?hex=15` opens another; the toggle keeps the rest for comparison. */
 const DEFAULT_SIZE: HexSize = MAP_HEX_SIZES.find(s => s === HEX_MILES) ?? 10;
 
-/** Whether a spot must stay clear of trees: within about 1.3 km of a road or a river that shows, 4 km of a capital, or the room a settlement takes (x, z, radius, km). */
-function openGround(n: Network, rooms: readonly (readonly [number, number, number])[]): (x: number, z: number) => boolean {
+/** The room a settlement, mine or harbor takes: x, z, radius, km, and its hex. */
+type Room = readonly [number, number, number, string];
+/** Whether a spot must stay clear of trees: within about 1.3 km of a road or a river that shows, 4 km of a capital, or, once it is found, in the room of a settlement. */
+function openGround(n: Network, rooms: readonly Room[]): Clear {
   const C = 1.3, cells = new Set<string>(), mark = (x: number, z: number) => { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) cells.add(`${Math.floor(x / C) + a},${Math.floor(z / C) + b}`); };
   const lines = [...n.roads.tracks.map(t => t.points), ...n.rivers.rivers.filter(r => r.cfs >= 400).map(r => r.points.slice(r.flow.find(f => f[1] >= 400)![0]))];
   for (const line of lines) line.forEach(([x, y], i) => {
@@ -74,9 +76,13 @@ function openGround(n: Network, rooms: readonly (readonly [number, number, numbe
     for (let s = 1; s <= k; s++) mark((px + ((x - px) * s) / k) / 1000, (py + ((y - py) * s) / k) / 1000);
   });
   for (const r of n.regions.regions) for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) mark(r.xy[0] / 1000 + a * C, r.xy[1] / 1000 + b * C);
-  const S = 16, near = new Map<string, (readonly [number, number, number])[]>();
+  const S = 16, near = new Map<string, Room[]>();
   for (const r of rooms) for (let a = Math.floor((r[0] - r[2]) / S); a <= Math.floor((r[0] + r[2]) / S); a++) for (let b = Math.floor((r[1] - r[2]) / S); b <= Math.floor((r[1] + r[2]) / S); b++) { const k = `${a},${b}`; near.set(k, [...(near.get(k) ?? []), r]); }
-  return (x, z) => cells.has(`${Math.floor(x / C)},${Math.floor(z / C)}`) || (near.get(`${Math.floor(x / S)},${Math.floor(z / S)}`)?.some(r => Math.hypot(x - r[0], z - r[1]) < r[2]) ?? false);
+  return (x, z) => {
+    if (cells.has(`${Math.floor(x / C)},${Math.floor(z / C)}`)) return true;
+    const in_ = near.get(`${Math.floor(x / S)},${Math.floor(z / S)}`)?.filter(r => Math.hypot(x - r[0], z - r[1]) < r[2]).map(r => r[3]);
+    return !!in_?.length && in_;
+  };
 }
 
 /** Every file the map reads, decoded. A campaign keeps them, so that coming back from a battle does not load them again. */
@@ -186,14 +192,14 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
   const site = landSite(ctx.groundY, (x, z) => ground.isWater(x, z) || hf.isSea(x, z), network.roads, network.rivers);
   /** Whether a point lies in the same hex as a place: what is drawn stays in the hex whose card names it. */
   const sameHex = (p: { x: number; z: number }) => { const R = networkGrid.meta.radiusM, home = hexAt(p.x * 1000, p.z * 1000, R).join(); return (x: number, z: number) => hexAt(x * 1000, z * 1000, R).join() === home; };
-  const places = settlementsFile ? placesOf(settlementsFile, network.regions).map(p => settle(p, site, sameHex(p))) : [];
+  const places = settlementsFile ? placesOf(settlementsFile, network.regions, networkGrid.meta.radiusM).map(p => settle(p, site, sameHex(p))) : [];
   towns = new SettlementLayer(ctx, places, site, settlementsFile && movement ? harborsOf(movement.harbors, network.regions, settlementsFile.towns) : [], settlementsFile ? minesOf(surveyFiles.resources?.ores ?? [], network.regions, settlementsFile.towns, places) : [], sameHex);
-  trees = new TreeLayer(ctx, ground, hf.west, hf.north, openGround(network, [...places.flatMap(p => (p.village ? [[p.x, p.z, clearKm(p)]] : [[p.x, p.z, clearKm(p)], [p.x, p.z - clearKm(p), 0.7 * clearKm(p)]]) as [number, number, number][]), ...towns.ports.map(p => [p.at.x, p.at.z, p.h.quality === 'poor' ? 2 : 3.2] as const), ...towns.mines.flatMap(m => [[m.x, m.z, mineRadius(m) + 0.7], [m.x, m.z - 1.6 * mineRadius(m), mineRadius(m)]] as const)]));
+  trees = new TreeLayer(ctx, ground, hf.west, hf.north, openGround(network, [...places.flatMap(p => (p.village ? [[p.x, p.z, clearKm(p), p.hex!]] : [[p.x, p.z, clearKm(p), p.hex!], [p.x, p.z - clearKm(p), 0.7 * clearKm(p), p.hex!]]) as Room[]), ...towns.ports.map((p): Room => [p.at.x, p.at.z, p.h.quality === 'poor' ? 2 : 3.2, p.h.hex!]), ...towns.mines.flatMap((m): Room[] => [[m.x, m.z, mineRadius(m) + 0.7, m.hex!], [m.x, m.z - 1.6 * mineRadius(m), mineRadius(m), m.hex!]])]));
   trees.onReady = () => { dirty = true; };
   const labels = new LabelLayer(ctx, ui.root, camera, network.peaks.peaks, network.regions.regions, network.regions.candidates, { names: riverNames(network.rivers.rivers, 260), crossings: network.riverHexes.crossings });
-  const quays = [...towns.ports.map(p => [p.at.x + p.at.dx, p.at.z + p.at.dz] as const), ...towns.mines.flatMap(m => [-0.6, 0, 0.6].map(k => [m.x + k * mineRadius(m), m.z] as const))];
+  let quays: (readonly [number, number])[] = [];
   const capitalPlaces = new Map(places.filter(p => p.id.startsWith('capital:')).map(p => [p.id.slice(8), p]));
-  labels.addTowns((settlementsFile?.towns ?? []).flatMap(t => { const p = places.find(q => q.id === `town:${t.id}`); return p ? [{ name: t.name, x: p.x, z: p.z, edge: () => (size === NETWORK_SIZE ? towns?.radius(p) ?? 0 : 0) }] : []; }));
+  const townNames = (settlementsFile?.towns ?? []).flatMap(t => { const p = places.find(q => q.id === `town:${t.id}`); return p ? [{ hex: t.hex, name: t.name, x: p.x, z: p.z, edge: () => (size === NETWORK_SIZE ? towns?.radius(p) ?? 0 : 0) }] : []; });
   labels.edge = id => { const p = capitalPlaces.get(id); return p && size === NETWORK_SIZE ? towns?.radius(p) ?? 0 : 0; };
   surveyFiles.movement = movement;
   const cardRows = surveyRows(surveyFiles), holdings = holdingRows({ ...surveyFiles, settlements: settlementsFile, regions: network.regions });
@@ -201,6 +207,19 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
   const drawn = new Map(towns.mines.map(m => [m.id, m])), res = surveyFiles.resources;
   const survey = new SurveyLayer(ctx, ui.root, camera, res ? { ...surveyFiles, resources: { ...res, ores: res.ores.map(o => { const d = drawn.get(o.id); return d ? { ...o, xy: [d.x * 1000, d.z * 1000] as [number, number] } : o; }) } } : surveyFiles, networkGrid.meta.radiusM);
   survey.onChange = () => { dirty = true; };
+  /**
+   * Whether a hex has been seen, for everything that must not give a town, village, mine or harbor away (#287).
+   * The open map shows all of them. In a campaign none shows until the armies have said what the player knows.
+   */
+  let known: Known = o ? () => false : ALL;
+  const showKnown = () => {
+    towns?.setKnown(known); trees?.setKnown(known); if (o) survey.setKnown(known);
+    labels.setTowns(townNames.filter(t => known(t.hex)));
+    const { ports, mines } = towns!.sites();
+    quays = [...ports.map(p => [p.at.x + p.at.dx, p.at.z + p.at.dz] as const), ...mines.flatMap(m => [-0.6, 0, 0.6].map(k => [m.x + k * mineRadius(m), m.z] as const))];
+  };
+  showKnown();
+  let seen: ReadonlySet<string> = new Set();
   let armies: MapArmies | null = null;
   // Regions and roads are built on the campaign's hexes, so other sizes hide them.
   let regionsOn = true, roadsOn = true, riversOn = true, barriersOn = false;
@@ -241,7 +260,7 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
   let terrainById = new Map<string, HexTerrain>();
   const refreshInfo = () => {
     const h = pinned ?? hovered, lake = pinned ? pinnedLake : hoveredLake;
-    const place = h && size === NETWORK_SIZE ? { region: regions.at(h.id), roads: roadNames.get(h.id), peaks: peakAt.get(h.id), ferry: ferryAt.get(h.id), river: riverAt.get(h.id), holdings: holdings(h.id), sight: armies?.sightOf?.(h.id), more: cardRows(h.id) } : undefined;
+    const place = h && size === NETWORK_SIZE ? { region: regions.at(h.id), roads: roadNames.get(h.id), peaks: peakAt.get(h.id), ferry: ferryAt.get(h.id), river: riverAt.get(h.id), holdings: holdings(h.id, known), sight: armies?.sightOf?.(h.id), more: cardRows(h.id, known) } : undefined;
     ui.showHex(h, !!pinned, h && terrainById.get(h.id), lake?.rec, place);
   };
 
@@ -287,7 +306,12 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
     beside: (x, z) => towns?.beside(x, z) ?? [x, z],
     mark: id => { hexes?.setHover(id ? hexes.get(id) : undefined); dirty = true; },
     onSeason: s => { snow.setWinter(s === 'winter'); labels.setSnow(s === 'winter' ? shut : new Set()); dirty = true; },
-    onSight: () => { refreshInfo(); dirty = true; },
+    onSight: now => {
+      // He never forgets ground, so more hexes is the only way it can change.
+      if (now !== seen && now.size !== seen.size) { known = h => now.has(h); showKnown(); fadeHexes(); }
+      seen = now;
+      refreshInfo(); dirty = true;
+    },
     gone,
   });
   const input = new MapInput(ui.canvas, camera, {
@@ -354,8 +378,10 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
   };
   engine.runRenderLoop(frame);
 
-  // For QA scripts: the camera and current state, read-only by convention.
-  (window as unknown as { __map: unknown }).__map = { camera, towns, places, pick: (px: number, py: number) => camera.pickAt(px, py, hf), armies: armies.qa, survey: (id: Parameters<SurveyLayer['show']>[0]) => survey.show(id), exaggeration, toWorld, get size() { return size; }, get pinned() { return pinned; }, get pinnedLake() { return pinnedLake?.rec.id; }, lakeTriangles: lakes.triangles, /** Ground in the window within 300 km that lacks its close-up picture, by picking a grid of screen points. */
+  // For QA scripts: the camera and current state, read-only by convention. The page of a campaign is public, so
+  // what holds places the player has not found is there only on the open map, in the dev server and in a QA build.
+  const all = !o || import.meta.env.MODE !== 'production' ? { towns, places, trees, labels } : {};
+  (window as unknown as { __map: unknown }).__map = { ...all, camera, pick: (px: number, py: number) => camera.pickAt(px, py, hf), armies: armies.qa, survey: (id: Parameters<SurveyLayer['show']>[0]) => survey.show(id), exaggeration, toWorld, get size() { return size; }, get pinned() { return pinned; }, get pinnedLake() { return pinnedLake?.rec.id; }, lakeTriangles: lakes.triangles, /** Ground in the window within 300 km that lacks its close-up picture, by picking a grid of screen points. */
     unsharp: () => {
       const out = { n: 0, bad: 0, near: Infinity }, w = ui.canvas.clientWidth, h = ui.canvas.clientHeight, e = camera.cam.position;
       for (let j = 0; j <= 16; j++) for (let i = 0; i <= 16; i++) {

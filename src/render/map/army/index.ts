@@ -31,8 +31,8 @@ export interface ArmiesInput {
   beside: (x: number, z: number) => Pt;
   mark: (hex: string | undefined) => void;
   onSeason: (s: Season) => void;
-  /** What the player sees of the ground has changed (a campaign). */
-  onSight?: () => void;
+  /** What the player sees of the ground has changed (a campaign). `known`: every hex he has ever seen. Towns, mines and harbors in the others are left off the map. */
+  onSight?: (known: ReadonlySet<string>) => void;
   /** Ends when the map closes. */
   gone: AbortSignal;
 }

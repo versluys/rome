@@ -7,7 +7,7 @@ import { clash, floorOf, stream, VIEWS, type Item, type Site, type View } from '
 import { FOOT_KM } from './solid';
 
 export interface HarborSite extends Site { /** Water a boat can lie on: sea, lake, or a river inside its drawn banks. */ wet: (x: number, z: number) => boolean }
-export interface HarborPlace { id: string; x: number; z: number; quality: Harbor['quality']; style: FactionCode; /** The town that holds it, or the capital beside it, km. */ home?: readonly [number, number] }
+export interface HarborPlace { id: string; x: number; z: number; quality: Harbor['quality']; style: FactionCode; /** Its hex in the harbor list, which its landing may lie a few km outside of. */ hex?: string; /** The town that holds it, or the capital beside it, km. */ home?: readonly [number, number] }
 /** The landing: a dry point on the edge, the way out (a unit vector), and km of open water that way. */
 export interface Landing { x: number; z: number; dx: number; dz: number; run: number }
 export interface HarborLayout { items: Item[]; /** Ground it takes up on land: x, z, radius. */ takes: [number, number, number][] }

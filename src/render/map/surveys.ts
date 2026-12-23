@@ -2,11 +2,13 @@
 // Pure data in, colors and words out, so tests can run it. The files are optional: a menu entry shows
 // only when its file is there.
 import type { BattlefieldsFile, BattleMap, BattleTagsFile, CostPart, MovementFile, Ore, ResourcesFile, WaterKind, Yield } from '../../shared/hexmap';
+import { ALL, type Known } from './holdings';
 
 export type SurveyId = 'none' | Yield | 'ores' | 'march' | 'coast' | 'battle';
 export type Rgba = [number, number, number, number];
 export interface SurveyFiles { resources?: ResourcesFile; movement?: MovementFile; battle?: BattleTagsFile; fields?: BattlefieldsFile }
-export interface Survey { id: SurveyId; label: string; fill: Map<string, Rgba>; legend: { color: string; text: string }[]; note: string }
+export interface Survey { id: SurveyId; label: string; fill: Map<string, Rgba>; legend: { color: string; text: string }[]; note: string;
+  /** The note in a campaign, where only what the player has found is shown. */ found?: string; /** The colors tell what a hex yields, so in a campaign only hexes he has seen have one. */ tells?: true }
 export interface Mark { name: string; kind: Ore | 'harbor' | 'field'; big: boolean; xy: [number, number]; /** Page it opens. */ href?: string }
 
 const rgb = (h: string): [number, number, number] => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255) as [number, number, number];
@@ -41,9 +43,9 @@ export function surveys(f: SurveyFiles): Survey[] {
     for (const y of ['grain', 'timber', 'cattle', 'wine'] as const) {
       const [lo, hi] = RAMP[y].map(rgb) as [[number, number, number], [number, number, number]], fill = new Map<string, Rgba>();
       for (const h of f.resources.hexes) { const v = h.yields[y]; if (v) { const t = Math.sqrt(v / 100); fill.set(h.id, [...mix(lo, hi, t), 0.5 + 0.4 * t]); } }
-      out.push({ id: y, label: YIELD_NAME[y], fill, legend: [{ color: RAMP[y][0], text: 'A little' }, { color: RAMP[y][1], text: 'The most on the map' }], note: 'Uncolored hexes yield none.' });
+      out.push({ id: y, label: YIELD_NAME[y], fill, legend: [{ color: RAMP[y][0], text: 'A little' }, { color: RAMP[y][1], text: 'The most on the map' }], note: 'Uncolored hexes yield none.', found: 'Only ground you have seen is colored. An uncolored hex there yields none.', tells: true });
     }
-    out.push({ id: 'ores', label: 'Ores', fill: new Map(), legend: (Object.keys(ORE_COLOR) as Ore[]).map(o => ({ color: ORE_COLOR[o], text: o[0]!.toUpperCase() + o.slice(1) })), note: 'Large marks are major sites.' });
+    out.push({ id: 'ores', label: 'Ores', fill: new Map(), legend: (Object.keys(ORE_COLOR) as Ore[]).map(o => ({ color: ORE_COLOR[o], text: o[0]!.toUpperCase() + o.slice(1) })), note: 'Large marks are major sites.', found: 'Only mines you have found are marked. Large marks are major sites.' });
   }
   if (f.movement) {
     const cost = new Map<string, Rgba>(), sea = new Map<string, Rgba>();
@@ -52,7 +54,7 @@ export function surveys(f: SurveyFiles): Survey[] {
       if (h.water) sea.set(h.id, [...rgb(SEA[h.water][0]), 0.6]);
     }
     out.push({ id: 'march', label: 'Marching cost', fill: cost, legend: MARCH.map(([v, color], i) => ({ color, text: i === 0 ? '1: flat, open, watered' : i === MARCH.length - 1 ? `${v} or more` : String(v) })), note: 'Per hex, off the road, in summer. Uncolored land cannot be entered.' });
-    out.push({ id: 'coast', label: 'Coast and harbors', fill: sea, legend: Object.values(SEA).map(([color, text]) => ({ color, text })), note: 'Large marks are great harbors.' });
+    out.push({ id: 'coast', label: 'Coast and harbors', fill: sea, legend: Object.values(SEA).map(([color, text]) => ({ color, text })), note: 'Large marks are great harbors.', found: 'Only harbors you have found are marked. Large marks are great harbors.' });
   }
   if (f.battle) {
     const fill = new Map<string, Rgba>(), used = new Set<BattleMap>();
@@ -62,18 +64,19 @@ export function surveys(f: SurveyFiles): Survey[] {
   return out;
 }
 
-export function marks(f: SurveyFiles, id: SurveyId): Mark[] {
-  if (id === 'ores') return (f.resources?.ores ?? []).map(o => ({ name: o.name, kind: o.ore, big: o.size === 'major', xy: o.xy }));
-  if (id === 'coast') return (f.movement?.harbors ?? []).map(h => ({ name: `${h.name} (${h.quality})`, kind: 'harbor' as const, big: h.quality === 'great', xy: h.xy }));
+/** `known`: a mine or a harbor is marked only in a hex the player has seen. */
+export function marks(f: SurveyFiles, id: SurveyId, known: Known = ALL): Mark[] {
+  if (id === 'ores') return (f.resources?.ores ?? []).filter(o => known(o.hex)).map(o => ({ name: o.name, kind: o.ore, big: o.size === 'major', xy: o.xy }));
+  if (id === 'coast') return (f.movement?.harbors ?? []).filter(h => known(h.hex)).map(h => ({ name: `${h.name} (${h.quality})`, kind: 'harbor' as const, big: h.quality === 'great', xy: h.xy }));
   if (id === 'battle') return (f.fields?.fields ?? []).map(b => ({ name: b.name, kind: 'field' as const, big: true, xy: b.xy, href: `?view=field&f=${encodeURIComponent(b.id)}` }));
   return [];
 }
 
 /** Lines the hex card adds, by hex. Towns, mines and harbors are in holdings.ts. */
-export function surveyRows(f: SurveyFiles): (id: string) => [string, string][] {
+export function surveyRows(f: SurveyFiles): (id: string, known?: Known) => [string, string][] {
   const res = new Map(f.resources?.hexes.map(h => [h.id, h.yields])), mov = new Map(f.movement?.hexes.map(h => [h.id, h])), bat = new Map(f.battle?.hexes.map(h => [h.id, h.maps]));
-  return id => {
-    const rows: [string, string][] = [], y = res.get(id), m = mov.get(id), b = bat.get(id);
+  return (id, known = ALL) => {
+    const rows: [string, string][] = [], y = known(id) ? res.get(id) : undefined, m = mov.get(id), b = bat.get(id);
     if (y) rows.push(['Yields', (Object.entries(y) as [Yield, number][]).sort((a, c) => c[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', ')]);
     if (m?.parts) {
       const worst = (Object.entries(m.parts) as [CostPart, number][]).filter(([, v]) => v >= 0.25).sort((a, c) => c[1] - a[1]).slice(0, 2).map(([k]) => PART_WORD[k]);

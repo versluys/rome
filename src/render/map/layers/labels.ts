@@ -67,7 +67,8 @@ const CSS = `
 const TOWN_NAME_PX = 5.2;
 
 type Kind = 'cap' | 'town' | 'peak' | 'pass' | 'range' | 'river' | 'xing';
-interface Placed { el: HTMLDivElement; x: number; y: number; z: number; minor: boolean; kind: Kind; w: number; h: number; /** Rivers: a point downstream that sets the slant, and how far out the name still shows (share of the farthest view). */ to?: [number, number, number]; upTo?: number; /** Capitals: their hex and region. */ hex?: string; region?: string; /** Towns: km from the middle to the edge as drawn, 0 when not drawn. */ edge?: () => number }
+interface Placed { el: HTMLDivElement; x: number; y: number; z: number; minor: boolean; kind: Kind; w: number; h: number; /** Rivers: a point downstream that sets the slant, and how far out the name still shows (share of the farthest view). */ to?: [number, number, number]; upTo?: number; /** Capitals: their hex and region. */ hex?: string; region?: string; /** Towns: km from the middle to the edge as drawn, 0 when not drawn. */ edge?: () => number; town?: TownName }
+export interface TownName { name: string; x: number; z: number; edge: () => number }
 
 export class LabelLayer implements MapLayer {
   private readonly root: HTMLDivElement;
@@ -136,11 +137,22 @@ export class LabelLayer implements MapLayer {
     return el;
   }
 
-  /** Names of towns: the last to find room, and only close in. */
-  addTowns(list: readonly { name: string; x: number; z: number; edge: () => number }[]): void {
-    for (const t of list) { this.add(t.name, [t.x, t.z], 'town', 'town', false); this.items[this.items.length - 1]!.edge = t.edge; }
-    if (this.items[0]) this.items[0].w = 0; // measure again
+  /** Names of towns: the last to find room, and only close in. The list is all there are now: a town left out has no name anywhere on the page. */
+  setTowns(list: readonly TownName[]): void {
+    if (list.length === this.towns.length && list.every((t, i) => t === this.towns[i])) return;
+    this.towns = list;
+    const old = new Map(this.items.filter(i => i.town).map(i => [i.town!, i]));
+    this.items = this.items.filter(i => !i.town);
+    for (const t of list) {
+      const have = old.get(t);
+      if (have) { this.items.push(have); old.delete(t); continue; }
+      const el = this.add(t.name, [t.x, t.z], 'town', 'town', false), it = this.items[this.items.length - 1]!;
+      it.town = t; it.edge = t.edge;
+      it.w = el.offsetWidth; it.h = el.offsetHeight;
+    }
+    for (const it of old.values()) it.el.remove();
   }
+  private towns: readonly TownName[] = [];
 
   /** Reposition every label for the current camera. */
   update(): void {
