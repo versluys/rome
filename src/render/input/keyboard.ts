@@ -6,6 +6,7 @@
 // open. Orders and selection keys wait until the battle has begun. Browser shortcuts with Ctrl, Cmd
 // or Alt pass through unless a row below claims them.
 import type { BattleActions } from './actions';
+import { whileOpen } from '../page';
 import type { Selection } from '../selection';
 
 export type HotkeySection = 'Orders' | 'Selection' | 'Camera' | 'Battle';
@@ -33,6 +34,7 @@ export interface KeyContext {
   /** Leave the replay, back to the results. */ leaveReplay?(): void;
   /** The full battlefield map is open. */ mapOpen?(): boolean;
   /** The player stands inside a unit (#227). */ firstPerson?(): boolean;
+  /** A campaign battle: Escape opens the menu when there is nothing left to close (#253). */ menu?(): void;
 }
 
 const plain = (e: KeyboardEvent): boolean => !e.ctrlKey && !e.metaKey && !e.altKey;
@@ -69,6 +71,7 @@ export const HOTKEYS: readonly Hotkey[] = [
       if (c.formationOpen()) { c.act.closeFormationMenu(); return; }
       if (c.firstPerson?.()) { if (c.mapOpen?.()) c.act.closeFullMap(); else c.act.leaveFirstPerson(); return; }
       if (c.replaying?.()) { if (c.mapOpen?.()) c.act.closeFullMap(); else c.leaveReplay?.(); return; }
+      if (c.menu && !c.mapOpen?.() && !c.sel.size) { c.menu(); return; }
       c.act.closeFullMap(); c.act.selectNone();
     } },
   { section: 'Selection', keys: 'Tab / Shift+Tab', does: 'Next or previous unit', match: (k, e) => k === 'Tab' && plain(e), run: (c, e) => c.act.cycleUnit(e.shiftKey ? -1 : 1) },
@@ -133,13 +136,13 @@ export function installKeyboard(c: KeyContext): Keyboard {
     e.preventDefault();
     if (LIVE_ONLY.includes(h.section) && !c.live() && k !== 'Escape') return;
     if (!e.repeat || h.repeat) h.run(c, e);
-  });
+  }, whileOpen());
   // A focused button would also click on Space's keyup; Space is the pause key here.
   window.addEventListener('keyup', e => {
     held.delete(e.key.toLowerCase());
     if (e.key === ' ' && !typing(e.target) && !c.blocked()) e.preventDefault();
-  });
-  window.addEventListener('blur', () => held.clear());
+  }, whileOpen());
+  window.addEventListener('blur', () => held.clear(), whileOpen());
   return {
     frame(dt) {
       if (!held.size) return;

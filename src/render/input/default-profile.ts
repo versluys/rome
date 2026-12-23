@@ -17,6 +17,7 @@ import { $, $canvas } from '../dom';
 import type { Hud } from '../hud/hud';
 import type { Minimap } from '../hud/minimap';
 import { startShown } from '../hud/overlays';
+import { whileOpen } from '../page';
 import type { Selection } from '../selection';
 import type { Session } from '../session';
 import type { BattleActions } from './actions';
@@ -88,7 +89,7 @@ export function installDefaultProfile(act: BattleActions, d: ProfileDeps): Input
   };
   // Listen on the window, not the canvas, so a pointerup that lands on another element still ends the
   // gesture. Losing pointer capture ends it too.
-  window.addEventListener('pointerup', ptrEnd); window.addEventListener('pointercancel', ptrEnd);
+  window.addEventListener('pointerup', ptrEnd, whileOpen()); window.addEventListener('pointercancel', ptrEnd, whileOpen());
   canvas.addEventListener('lostpointercapture', ptrEnd);
   canvas.addEventListener('contextmenu', e => e.preventDefault());
 
@@ -97,15 +98,16 @@ export function installDefaultProfile(act: BattleActions, d: ProfileDeps): Input
     if (!session.S.started || startShown()) return;
     const r = pickAt(scene, camera.cam, session.S, scene.pointerX, scene.pointerY, camera.eyeLevel), right = evt.button === 2;
     const u = r.unit;
-    if (u && u.side === 0 && !right && dbl) { act.select(u); act.focus([u]); return; }
-    if (u && u.side === 0 && !right) {
+    const mine = u?.side === session.me;
+    if (u && mine && !right && dbl) { act.select(u); act.focus([u]); return; }
+    if (u && mine && !right) {
       if (evt.shiftKey || evt.ctrlKey || evt.metaKey) act.toggleSelection(u);
       else if (sel.has(u) && sel.all().every(o => o === u || (u.group && o.group === u.group))) act.selectNone();
       else act.select(u);
       return;
     }
     if (!sel.ready().length) { if (u) act.inspect(u); return; }
-    if (u && u.side === 1) { act.attack(u); return; }
+    if (u && !mine) { act.attack(u); return; }
     if (r.point) act.move(r.point.x, r.point.z, dbl);
   };
   scene.onPointerObservable.add(pi => {

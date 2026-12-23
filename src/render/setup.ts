@@ -1,0 +1,41 @@
+// What a battle is fought with: the armies and seed, the side the player commands, and how each side
+// looks. The sandbox at `/` uses SANDBOX. The campaign makes its own (src/render/campaign/fight.ts, #253).
+import { SIM } from '../sim';
+import type { BattleConfig, Side, Unit } from '../shared/battle';
+import { ARMY_FACTION } from './style/palettes';
+import type { FactionId } from './style';
+
+export interface BattleSetup {
+  /** The side the player commands. The other side is the AI's. */
+  readonly me: Side;
+  /** The faction each side fights for, which gives it its colors. */
+  readonly factions: readonly [FactionId, FactionId];
+  /** Each army's name on the results screen and in the legend. */
+  readonly names: readonly [string, string];
+  /** Armies and seed of the next battle. The sandbox takes a fresh seed each time. */
+  config(): BattleConfig;
+  /** Only in a campaign battle. */
+  readonly campaign?: CampaignBattle;
+}
+
+export interface CampaignBattle {
+  /** Heading of the first card: "Battle at Yuba". */
+  readonly title: string;
+  /** Plain sentences under it. */
+  readonly lines: readonly string[];
+  /** The Menu button, and Escape when there is nothing left to close. */
+  menu(): void;
+  /** The battle is decided. Called once, on the very tick, before anything more can happen on the field. */
+  decided(units: readonly Unit[], winner: Side | -1): void;
+  /** The player has read the results. */
+  leave(): void;
+}
+
+// ?seed=123 replays a specific battle; otherwise each battle gets a fresh seed.
+const urlSeed = typeof location === 'undefined' ? 0 : Number(new URLSearchParams(location.search).get('seed'));
+const newSeed = (): number => urlSeed || ((Math.random() * 4294967296) >>> 0);
+
+export const SANDBOX: BattleSetup = {
+  me: 0, factions: ARMY_FACTION, names: [SIM.ARMIES[0]!.name, SIM.ARMIES[1]!.name],
+  config: () => ({ seed: newSeed() }),
+};

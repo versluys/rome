@@ -12,6 +12,7 @@
 // is the same at 1x, 4x or paused) and fades over the last LINE_FADE of them; a full log drops its
 // oldest line. The log never takes a tap or a click: the battlefield under it stays live.
 import type { BattleEvent, Side } from '../../shared/battle';
+import { battlePage } from '../page';
 import type { BattleStateView, UnitView } from '../sim-view';
 import { EAGLE_D, STAR_D } from './icons';
 
@@ -113,6 +114,9 @@ export class LogModel {
   }
 }
 
+/** The sim says who broke as side 0 sees it: "The enemy army is broken!", "Your army is broken!". */
+const BROKEN = /^(The enemy|Your)(?= army is broken)/;
+
 const svg = (d: string): string => `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="${d}"/></svg>`;
 const ICON_SVG: Readonly<Record<'star' | 'eagle', string>> = { star: svg(STAR_D), eagle: svg(EAGLE_D) };
 
@@ -156,10 +160,9 @@ export class BattleLog {
   /** Per unit: whether it was wavering at the last look, and when its last wavering line was (battle seconds). */
   private waver = new Map<UnitView, { on: boolean; t: number }>();
 
-  constructor(parent: HTMLElement = document.body) {
-    if (!document.getElementById('blogCss')) {
-      const st = document.createElement('style'); st.id = 'blogCss'; st.textContent = CSS; document.head.appendChild(st);
-    }
+  /** `me`: the side the player commands. His lines are colored s0, the enemy's s1. */
+  constructor(private readonly me: Side, parent: HTMLElement = battlePage().root) {
+    const st = document.createElement('style'); st.textContent = CSS; parent.append(st);
     this.el = document.createElement('div');
     this.el.id = 'blog'; this.el.setAttribute('role', 'log'); this.el.setAttribute('aria-live', 'polite'); this.el.setAttribute('aria-label', 'Battle log');
     parent.appendChild(this.el);
@@ -193,9 +196,9 @@ export class BattleLog {
   private add(line: LogLine, now: number, cap: number): void {
     const e = this.model.push(line, now, cap);
     const d = document.createElement('div');
-    d.className = `ln ${line.tone}` + (line.side >= 0 ? ' s' + line.side : '');
+    d.className = `ln ${line.tone}` + (line.side >= 0 ? line.side === this.me ? ' s0' : ' s1' : '');
     if (line.icon) d.insertAdjacentHTML('afterbegin', ICON_SVG[line.icon]);
-    const t = document.createElement('span'); t.textContent = line.text; d.appendChild(t);
+    const t = document.createElement('span'); t.textContent = this.me === 1 ? line.text.replace(BROKEN, w => (w === 'The enemy' ? 'Your' : 'The enemy')) : line.text; d.appendChild(t);
     this.el.prepend(d); this.nodes.set(e.id, d);
     this.prune();
   }
