@@ -9,6 +9,7 @@
 export function isLossless(file: string): boolean { return /\.flac$/i.test(file); }
 
 const QUIET = 1e-3;
+/** scripts/audio/march.py times its steps to FOLD: change both together, or the march stumbles where it repeats. */
 /** Most silence to cut from one end, and how much of the end is folded into the start, seconds. */
 const MAX_TRIM = 0.12, FOLD = 0.25;
 

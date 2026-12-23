@@ -78,6 +78,8 @@ const FEET_VOL = 10 ** (-5 / 20), MURMUR_VOL = 10 ** (-8 / 20);
 const SWELL = 0.8, FEET_FADE = 0.9, MURMUR_FADE = 4;
 /** Below this part of the men in earshot on the move, there is no march: a few stragglers are not an army. */
 const FEW = 0.02;
+/** The march steps back this much, dB, once this part of what is in earshot is fighting, so the clash rises out of it. */
+const DUCK = 9, DUCK_AT = 0.07;
 /** One step of a value easing toward where it should be. */
 const ease = (v: number, to: number, dt: number, up: number, down: number): number => v + (to - v) * (1 - Math.exp(-dt / (to > v ? up : down)));
 
@@ -146,7 +148,8 @@ export class BattleListener {
       this.bedT = BED_EVERY;
       this.feet = ease(this.feet, part, step, SWELL, FEET_FADE); this.murmur = ease(this.murmur, part, step, SWELL, MURMUR_FADE);
       const pan = walk > 0 ? panTo(ear, wx / walk, wz / walk, Math.hypot(wx, wz) / walk) : 0;
-      const march = (v: number, vol: number): number => (v > FEW / 4 ? vol * crowdGain(all * v) : 0);
+      const duck = 10 ** (-DUCK / 20 * Math.min(1, all > 0 ? sum / all / DUCK_AT : 0));
+      const march = (v: number, vol: number): number => (v > FEW / 4 ? vol * duck * crowdGain(all * v) : 0);
       this.out.bed(FEET, march(this.feet, FEET_VOL), pan); this.out.bed(MURMUR, march(this.murmur, MURMUR_VOL), pan);
       this.out.bed(CROWD, sum > 0 ? crowdGain(sum) : 0, sum > 0 ? panTo(ear, px / sum, pz / sum, Math.hypot(px, pz) / sum) : 0);
     }

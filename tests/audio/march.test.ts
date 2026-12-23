@@ -38,6 +38,14 @@ describe('march layer', () => {
     run(new BattleListener(few.out, 14), [...army(570, 60, 0), ...army(6, 60, 2.1)], 5); expect(few.at[FEET]).toBe(0);
   });
 
+  it('steps back when the lines meet, so the clash stands out', () => {
+    const { at, out } = levels(), b = new BattleListener(out, 14), men = army(1000, 115, 2.1), S = { soldiers: men } as unknown as BattleStateView;
+    run(b, men, 5, S); const before = lufs(at[FEET]!);
+    for (const m of men.slice(0, 100)) { m.state = 'fight'; m.vz = 0; }
+    run(b, men, 2, S);
+    expect(before - lufs(at[FEET]!)).toBeGreaterThan(8); expect(lufs(at[CROWD]!) - lufs(at[FEET]!)).toBeGreaterThan(5);
+  });
+
   it('is heard in a real battle within three seconds of the start, long before the lines meet', () => {
     const S = viewOf(SIM.init({ seed: 7 })), { at, out } = levels(), b = new BattleListener(out, 14);
     SIM.setAI(0, true); SIM.setAI(1, true); SIM.start();
