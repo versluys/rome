@@ -1,7 +1,7 @@
 // The player list and the sign-ins, in SQL. Every rule that two requests could break by arriving
 // together (last admin, waiting list size, first admin) is one SQL statement, which the database runs
 // whole before it starts the next.
-import type { PlayerRow, PlayerStatus } from '../src/shared/campaign';
+import type { CampaignSummary, PlayerRow, PlayerStatus } from '../src/shared/campaign';
 import type { Identity } from './google';
 import type { Db } from './setup';
 import { cookie, randomToken, sha256 } from './http';
@@ -87,11 +87,19 @@ export async function endSession(req: Request, db: Db): Promise<void> {
 
 // ---- Admin ----
 
-const row = (p: Player): PlayerRow => ({ id: p.id, email: p.email, status: p.status, ...(p.name ? { name: p.name } : {}) });
+interface Listed extends Player { readonly stored_at?: number | null; readonly summary?: string | null }
+/** With the last save's time and summary. The save itself is never read here. */
+const LISTED = `SELECT ${COLS}, s.stored_at, s.summary FROM players p LEFT JOIN saves s ON s.player_id = p.id
+  AND s.id = (SELECT id FROM saves WHERE player_id = p.id ORDER BY stored_at DESC, rowid DESC LIMIT 1)`;
+
+const row = (p: Listed): PlayerRow => ({
+  id: p.id, email: p.email, status: p.status, ...(p.name ? { name: p.name } : {}),
+  ...(p.stored_at && p.summary ? { lastPlayed: new Date(p.stored_at).toISOString(), summary: JSON.parse(p.summary) as CampaignSummary } : {}),
+});
 
 export async function listPlayers(db: Db): Promise<PlayerRow[]> {
   const { results } = await db.prepare(
-    `SELECT ${COLS} FROM players p ORDER BY CASE p.status WHEN 'waiting' THEN 0 WHEN 'admin' THEN 1 WHEN 'player' THEN 2 ELSE 3 END, p.email, p.id`).all<Player>();
+    `${LISTED} ORDER BY CASE p.status WHEN 'waiting' THEN 0 WHEN 'admin' THEN 1 WHEN 'player' THEN 2 ELSE 3 END, p.email, p.id`).all<Listed>();
   return results.map(row);
 }
 
@@ -109,7 +117,7 @@ export async function letIn(db: Db, email: string, nowS: number): Promise<Player
   return after && row(after);
 }
 
-const playerById = (db: Db, id: string) => db.prepare(`SELECT ${COLS} FROM players p WHERE id = ?1`).bind(id).first<Player>();
+const playerById = (db: Db, id: string) => db.prepare(`${LISTED} WHERE p.id = ?1`).bind(id).first<Listed>();
 
 export type StatusChange = { ok: true; row: PlayerRow } | { ok: false; status: 404 | 409; error: string };
 
@@ -124,7 +132,8 @@ export async function setStatus(db: Db, id: string, status: 'player' | 'admin' |
        AND (?2 = 'admin' OR status <> 'admin' OR (SELECT COUNT(*) FROM players WHERE status = 'admin') > 1)
        AND (?2 <> 'admin' OR google_sub IS NOT NULL)
      RETURNING id, email, name, status`).bind(id, status).first<Player>();
-  if (done) return { ok: true, row: row(done) };
-  if (!(await playerById(db, id))) return { ok: false, status: 404, error: 'No such player.' };
+  const now = await playerById(db, id);
+  if (done) return { ok: true, row: row(now ?? done) };
+  if (!now) return { ok: false, status: 404, error: 'No such player.' };
   return { ok: false, status: 409, error: status === 'admin' ? 'He has to sign in once before he can be an admin.' : 'He is the last admin. Make somebody else an admin first.' };
 }

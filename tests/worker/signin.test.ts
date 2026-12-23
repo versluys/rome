@@ -202,18 +202,18 @@ describe('sessions', () => {
 describe('who a Google account is', () => {
   it('the first admin is ADMIN_EMAIL, and only while there is no admin', async () => {
     expect(await (await w.signedIn(ann)).me()).toMatchObject({ status: 'waiting' });
-    expect(await (await w.signedIn(admin)).me()).toEqual({ status: 'admin', name: 'Admin' });
+    expect(await (await w.signedIn(admin)).me()).toEqual({ status: 'admin', name: 'Admin', id: expect.any(String) });
     // The same address on another Google account later gets nothing.
     expect(await (await w.signedIn({ ...admin, sub: 'g-other', name: undefined })).me()).toEqual({ status: 'waiting' });
   });
   it('a first admin address Google does not run itself is not enough; a Workspace or Gmail one is', async () => {
     w.env.ADMIN_EMAIL = 'boss@example.com';
     expect(await (await w.signedIn({ sub: 'g-1', email: 'boss@example.com' })).me()).toEqual({ status: 'waiting' });
-    expect(await (await w.signedIn({ sub: 'g-1', email: 'boss@example.com', hd: 'example.com' })).me()).toEqual({ status: 'admin' });
+    expect(await (await w.signedIn({ sub: 'g-1', email: 'boss@example.com', hd: 'example.com' })).me()).toEqual({ status: 'admin', id: expect.any(String) });
     await w.wipe();
     const gmail = 'boss@example.com'.replace('example', 'gmail');
     w.env.ADMIN_EMAIL = gmail;
-    expect(await (await w.signedIn({ sub: 'g-2', email: gmail })).me()).toEqual({ status: 'admin' });
+    expect(await (await w.signedIn({ sub: 'g-2', email: gmail })).me()).toEqual({ status: 'admin', id: expect.any(String) });
   });
   it('two first sign-ins at once make one player', async () => {
     await Promise.all([w.signedIn(admin), w.signedIn(admin), w.signedIn(admin)]);
