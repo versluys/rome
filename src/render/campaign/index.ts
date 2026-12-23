@@ -23,7 +23,7 @@ import { closeBattlePage } from '../page';
 import { CampaignArmies } from './armies';
 import { setupOf } from './fight';
 import { CampaignHud } from './hud';
-import { resultOf, type BattleResult } from './outcome';
+import type { BattleResult } from './outcome';
 import { Turns, type Table } from './turns';
 
 /** How far the camera stands off when a campaign opens, km. */
@@ -168,7 +168,7 @@ class OpenGame implements CampaignView, Table {
         this.leave = leave; // the campaign may be closed meanwhile
         startBattleView(setupOf(this.api, s, place, {
           menu: () => this.host.menu(),
-          decided: (units, winner) => { result = resultOf(units, winner); },
+          decided: r => { result = r; },
           leave,
         })).then(view => { if (this.closed) { view.close(); return; } this.battle = view; if (this.paused) view.pause(true); }, fail);
       });

@@ -44,7 +44,7 @@ function table(S: BattleEnd, side: Side, name: string): string {
 export function showEnd(S: BattleEnd, battleNo: number, o: BattleSetup): void {
   const { me, names, campaign } = o, foe: Side = me === 0 ? 1 : 0;
   $('eTitle').textContent = verdict(S, me);
-  $('eSub').textContent = (S.winner === me ? campaign ? `The army of ${names[foe]} is broken and flees the field.` : 'The clans are broken and flee the field.' : S.winner === foe ? 'Your army has broken.' : 'Neither army holds the field.') + ' Battle time ' + fmtTime(tickSeconds(S.tick)) + '.';
+  $('eSub').textContent = (S.winner === me ? campaign ? `The army of ${names[foe]} is broken and flees the field.` : 'The clans are broken and flee the field.' : S.winner === foe ? 'Your army has broken.' : 'Neither army holds the field.') + ' Battle time ' + fmtTime(tickSeconds(S.tick)) + '.' + (campaign ? ' Men of a beaten army who were still running count as fled. Not all of them come back.' : '');
   $('eTables').innerHTML = table(S, me, names[me]) + table(S, foe, names[foe]);
   const ov = $('endOv');
   ov.dataset.battle = String(battleNo);

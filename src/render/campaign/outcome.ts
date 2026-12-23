@@ -10,7 +10,7 @@ import type { UnitOutcome } from '../../shared/campaign';
 
 export interface BattleResult { readonly winner: Side | -1; readonly units: readonly [readonly UnitOutcome[], readonly UnitOutcome[]] }
 
-/** `units` as the sim keeps them: side 0's in the order of its ArmySpec, then side 1's. */
+/** `units` as the sim keeps them: side 0's in the order of its ArmySpec, then side 1's. The outcomes keep that order. */
 export function resultOf(units: readonly Pick<Unit, 'side' | 'n' | 'killed' | 'fled'>[], winner: Side | -1): BattleResult {
   const of = (side: Side): UnitOutcome[] => units.filter(u => u.side === side)
     .map(u => (side === winner ? { left: u.n, killed: u.killed, fled: u.fled } : { left: 0, killed: u.killed, fled: u.fled + u.n }));

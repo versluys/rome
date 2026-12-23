@@ -1,7 +1,8 @@
 // What a battle is fought with: the armies and seed, the side the player commands, and how each side
 // looks. The sandbox at `/` uses SANDBOX. The campaign makes its own (src/render/campaign/fight.ts, #253).
 import { SIM } from '../sim';
-import type { BattleConfig, Side, Unit } from '../shared/battle';
+import type { BattleConfig, Side } from '../shared/battle';
+import type { BattleResult } from './campaign/outcome';
 import { ARMY_FACTION } from './style/palettes';
 import type { FactionId } from './style';
 
@@ -26,7 +27,7 @@ export interface CampaignBattle {
   /** The Menu button, and Escape when there is nothing left to close. */
   menu(): void;
   /** The battle is decided. Called once, on the very tick, before anything more can happen on the field. */
-  decided(units: readonly Unit[], winner: Side | -1): void;
+  decided(result: BattleResult): void;
   /** The player has read the results. */
   leave(): void;
 }
