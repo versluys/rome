@@ -237,7 +237,7 @@ export class CampaignArmies implements MapArmies {
 
   private go(): void {
     const u = this.own(), to = this.look?.to;
-    if (!u || !to || this.playing) return;
+    if (!u || !to || !this.look?.plan || this.playing) return; // without a way the panel already says why
     this.i.mark(undefined);
     this.on.march(u.army.id, to);
   }
