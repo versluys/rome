@@ -11,7 +11,7 @@ Build order: (1) battle sandbox, (2) data pipeline, (3) campaign loop, (4) battl
 | 3. Campaign loop | about 5% | Planned Dec 22 in seven spirals; each approved spiral counts one seventh. The campaign map view from Phase 2 is its base. No turns, economy or supply yet. |
 | 4. Battles on campaign terrain | 0% | Not started. The nine battlefields from spiral 6 feed it, and Eric agreed the terrain rules for battles (#229). |
 | 5. AI factions and balance | 0% | Not started. Phase 1 balanced battles only (#160). |
-| 6. Sound | 0% | Started Dec 22, beside the other phases. Spiral 0 (proof of sound) is next. |
+| 6. Sound | 17% | Spiral 0 done (Dec 22): the clash, marching and murmur play in the live battle (#245), and Eric has picked the officer's voice (#269). Spiral 1 (battle effects) is next. Each approved spiral counts one sixth. |
 
 The status page (`docs/status/roadmap.html`) shows the same figures. The Lead updates both at the end of each cycle.
 
@@ -299,7 +299,7 @@ A battle loads terrain for the hex where the armies meet.
 
 Invented factions with Eric's backstories, campaign AI (including fleets), long-run balance. Story direction (Eric, Dec 4): family succession inside the Valley, with the other three factions backing rival heirs. Eric picked the frame "The Fallen Empire" on Dec 10, and Basin's own goal is a sea port at the Columbia mouth. The heirs, leaders and history on his Notion pages are still Claude drafts. The Lore Keeper starts when Eric writes his own draft in `lore/`.
 
-## Phase 6: Sound (in progress, 0%)
+## Phase 6: Sound (in progress, 17%)
 
 **Active from Dec 22, 2026, beside the other phases, under its own Lead session (Eric).** Battle and campaign effects, music and voices, in the spirit of Rome: Total War 1 with original content. The rules are in `CLAUDE.md`, "Sound (Phase 6)".
 
@@ -307,14 +307,23 @@ Invented factions with Eric's backstories, campaign AI (including fleets), long-
 
 | Spiral | Builds | Eric decides | Can start |
 |---|---|---|---|
-| 0. Proof of sound | Sound engine, volume and mute; one clash in the real battle that grows louder as you zoom in; a listening page with the same clash, 30 seconds of music and five voice lines, each made two or three ways | Which source wins for effects, music and voices? Does it work on his iPhone with the silent switch on and off? | Now |
-| 1. Battle effects | Steel on shields, charges and hooves, marching feet, arrows and javelins, the wounded, routs, wind; a crowd from the drone view, single blows in first person | Do charges land harder than in the silent build? Can he hear a flank break before he sees it? | After 0 |
+| 0. Proof of sound (done, Dec 22: #245, #269) | Sound engine, volume and mute; one clash in the real battle that grows louder as you zoom in; a listening page with the same clash, 30 seconds of music and five voice lines, each made two or three ways | Which source wins for effects, music and voices? Does it work on his iPhone with the silent switch on and off? | Done |
+| 1. Battle effects | Steel on shields, charges and hooves, marching feet (done early, #245), arrows and javelins, the wounded, routs, wind; a crowd from the drone view, single blows in first person | Do charges land harder than in the silent build? Can he hear a flank break before he sees it? | Now |
 | 2. Battle music | Music that follows the fight: waiting, closing, fighting, victory, defeat; one set of instruments for each of today's two armies | Does it change at the right moments? Would he leave it on for an hour? | After 1 |
 | 3. Battle voices | Units answer orders; warnings when a unit wavers, runs or loses its general; war cries | Are the lines right? Which ones wear thin? | After 2 |
 | 4. Campaign map | First: music by season and faction, wind, sea, rivers and forest by place, armies on the march, buttons. Later: turns, cities, recruiting, messages | Does the map feel alive or busy? | First part after 3; the rest waits on Phase 3 |
 | 5. Four cultures, full mix | Music and voices for Talassa and Almadena, the general's speech before battle, one balancing pass over everything | Can he tell the four factions apart with his eyes shut? | Waits on the two missing rosters, his story drafts and the deployment phase (Phase 4) |
 
 **Eric's decisions, Dec 22:** voices from free, open-source tools only, no paid service; soldiers speak English for orders and warnings, with war cries in each faction's older tongue (for example Latin for Aquilar, Gaulish for Morivik); sound gets its own review slot of one PR.
+
+**What Spiral 0 settled (Eric, Dec 22):**
+
+- **Effects:** recordings under a CC0 license (public domain), not sounds made in code.
+- **Music:** both pieces are good enough to build on. Aquilar has Roman horns over a Spanish beat, Morivik has harp and drone, then war horns. Neither plays in a battle yet; that is Spiral 2.
+- **Officer's voice:** Chatterbox, a free voice tool, speaking as a made-up hoarse, desperate officer. One voice for every officer line and for the war cry "Ad arma!". It goes into battles in Spiral 3.
+- **March:** feet, clanking and a low murmur start when troops move and drop back when the lines meet.
+- **iPhone:** sound works. The silent switch is meant to mute the game unless the player turns on "Play on silent". Eric has not rechecked the switch since that was changed.
+- **How sound is checked:** tests measure how loud a sound is where the player hears it, not only that it plays. Three faults got past the first kind of check on the first day.
 
 **Known risks:** no agent can hear, so only Eric can judge the result; his review time is shared with Phases 2 and 3; free voices may sound flat in a shout; an iPhone needs a tap before it plays sound and may mute it with the silent switch.
 
