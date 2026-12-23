@@ -204,7 +204,7 @@ Same method as Phase 2: each spiral is a thin slice that ends with one preview a
 | 3. The tin road (#257) | Goods that travel at a cost, trade between factions, caravans on the desert roads, raids and escorts, bronze | Does cutting the road hurt Talassa? Is it worth guarding? | Campaign, Render, Interface, QA |
 | 4. War | Auto-resolve priced on all four rosters; all four armies in 3D battle; generals and their deaths | Does he trust auto-resolve enough to use it? Do the four armies fight differently? | Campaign, Sim, Designer, Render, Art |
 | 5. Ships | Fleets, sea and river movement, passage at the Columbia mouth and the Golden Gate, trade fleets, island cities, sea battles without a 3D view | Should summer wind slow ships going north? Is taking the Columbia mouth worth a war? | Campaign, Render, Designer, QA |
-| 6. The Fallen Empire opens | Start positions from the story, the choice of heir, one design pass over every screen with the desktop battle layout (#63) | Which look? Does the first hour pull him in? | Interface, Art, Render, Lore Keeper |
+| 6. The Fallen Empire opens | Start positions from the story, the choice of heir, one design pass over every screen to the Sierra design guide, with the desktop battle layout (#63) | Which look? Does the first hour pull him in? | Interface, Art, Render, Lore Keeper |
 
 **Side work that can start at once,** because later spirals wait on it: the tin sites (#255), and roster options for Talassa and Almadena (#256).
 
@@ -264,7 +264,8 @@ The battle, the map and the battlefield viewer are separate pages today, and not
 - **Admin screen (Eric, Dec 22):** Eric adds and removes players, and sees a summary of what each has done: last played, faction, turn, regions held, battles won and lost. It shows no save contents and changes nobody's campaign.
 - **Playtest surveys use the same sign-in.** It replaces the Cloudflare Access login planned in #51, so Eric sets up one sign-in, not two.
 - **City view (Eric, Dec 22):** a panel over the map in the first version: build queue, recruiting, taxes, garrison. A full screen with city art and a 3D city are possible growth later.
-- **How the look gets done:** each screen gets its real design when its part of the campaign is built. Art and Render bring options and Eric picks. Phase 3 ends with one pass over all screens together, including the desktop battle layout (#63).
+- **Every page is skinned to the Sierra design guide (Eric, Dec 22).** His Notion page is the source, and `docs/screens/design-guide.md` is the copy agents work from. It covers the title, new game, load, settings, city, trade and admin screens, the panels over the map, and the battle layout (#63).
+- **How the look gets done:** each screen gets its real design when its part of the campaign is built. The options Eric picks from all follow the guide. Art and Render bring options and Eric picks. Phase 3 ends with one pass over all screens together, including the desktop battle layout (#63).
 
 ### Campaign rules
 
