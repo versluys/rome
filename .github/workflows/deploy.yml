@@ -36,4 +36,6 @@ jobs:
       - name: Deploy to rome.versluys.us
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "::warning::Cloudflare secrets not set; nothing deployed."; exit 0; fi
+          # Database changes first. Only the ones that have not run yet, and without asking in CI.
+          npx wrangler d1 migrations apply rome-players --remote
           npx wrangler deploy

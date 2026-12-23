@@ -4,9 +4,9 @@ compatibility_date = "2026-12-01"
 # Worker script: only /api/* runs it (run_worker_first below); every other path is served
 # straight from dist/. Today that is the playtest survey route, POST /api/aar (worker/index.ts).
 main = "worker/index.ts"
-workers_dev = true
-# PR previews have a Worker of their own: wrangler.preview.toml.
-preview_urls = true
+# The live game has one address. PR previews have a Worker of their own: wrangler.preview.toml.
+workers_dev = false
+preview_urls = false
 # Production subdomain. Must sit above [assets]: anything after a [table] header belongs to that table,
 # which is why wrangler ignored it before.
 routes = [{ pattern = "rome.versluys.us", custom_domain = true }]
@@ -16,3 +16,14 @@ directory = "./dist"
 binding = "ASSETS"
 run_worker_first = ["/api/*"]
 not_found_handling = "single-page-application"
+
+# Sign-in (docs/server.md). The secrets are set by Eric in the Cloudflare dashboard, never here.
+[vars]
+SITE_ORIGIN = "https://rome.versluys.us"
+
+# Players and, from #250, their saves. The ID is not a secret.
+[[d1_databases]]
+binding = "DB"
+database_name = "rome-players"
+database_id = "75d2aa0b-693d-47f3-a8d3-5c57f5c7f067"
+migrations_dir = "worker/migrations"
