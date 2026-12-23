@@ -241,7 +241,7 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
   let terrainById = new Map<string, HexTerrain>();
   const refreshInfo = () => {
     const h = pinned ?? hovered, lake = pinned ? pinnedLake : hoveredLake;
-    const place = h && size === NETWORK_SIZE ? { region: regions.at(h.id), roads: roadNames.get(h.id), peaks: peakAt.get(h.id), ferry: ferryAt.get(h.id), river: riverAt.get(h.id), holdings: holdings(h.id), more: cardRows(h.id) } : undefined;
+    const place = h && size === NETWORK_SIZE ? { region: regions.at(h.id), roads: roadNames.get(h.id), peaks: peakAt.get(h.id), ferry: ferryAt.get(h.id), river: riverAt.get(h.id), holdings: holdings(h.id), sight: armies?.sightOf?.(h.id), more: cardRows(h.id) } : undefined;
     ui.showHex(h, !!pinned, h && terrainById.get(h.id), lake?.rec, place);
   };
 
@@ -287,6 +287,7 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
     beside: (x, z) => towns?.beside(x, z) ?? [x, z],
     mark: id => { hexes?.setHover(id ? hexes.get(id) : undefined); dirty = true; },
     onSeason: s => { snow.setWinter(s === 'winter'); labels.setSnow(s === 'winter' ? shut : new Set()); dirty = true; },
+    onSight: () => { refreshInfo(); dirty = true; },
     gone,
   });
   const input = new MapInput(ui.canvas, camera, {

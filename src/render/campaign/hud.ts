@@ -6,7 +6,9 @@ import { FACTION_NAMES, type CampaignEvent, type CampaignState, seasonOf, yearOf
 import { h } from '../../ui/aar/dom';
 import { SEASON_WORDS } from '../map/army/words';
 import { FACTION_COLORS } from '../style/palettes';
-import { battleTitle, count, meeting, menOf, NO_RETREAT } from './fight';
+import { battleTitle, NO_RETREAT, type Meeting } from './fight';
+import { ROSTER_CSS, upper } from './roster';
+import { count, menOf } from './seen';
 
 const CSS = `
 #mapRoot.play{--bronze2:var(--gold);--ink:var(--text);--mute:var(--quiet);font:16px/1.35 "Alegreya Sans",system-ui,sans-serif;color:var(--text)}
@@ -84,7 +86,7 @@ const CSS = `
   #mapRoot.play .meet h2{font-size:20px}
   #mapRoot.play .meet .side{padding:8px 10px}
 }
-`;
+${ROSTER_CSS}`;
 
 /** The phone puts the news away by itself after this long. */
 const NEWS_MS = 14000;
@@ -136,12 +138,10 @@ export class CampaignHud {
   // ---- two armies meet ----
 
   /** Who meets whom, and Fight. Comes back when the player presses it. */
-  meet(s: CampaignState, place: string): Promise<void> {
+  meet(m: Meeting, place: string): Promise<void> {
     this.unmeet();
-    const m = meeting(s);
-    if (!m) return Promise.reject(new Error('there is no battle to show'));
     const [a, d] = m.armies, side = (k: 0 | 1) => {
-      const x = m.armies[k], el = h('div', { class: 'side' }, h('i', { 'aria-hidden': 'true' }), h('div', {}, h('strong', { text: x.name }), h('b', { text: menOf(x).toLocaleString('en-US') }), ` men in ${count(x.units.length, 'unit')}`, h('br'), k === 0 ? 'Attacks from the south' : 'Holds the north', k === m.me ? '. Yours.' : '.'));
+      const x = m.armies[k], el = h('div', { class: 'side' }, h('i', { 'aria-hidden': 'true' }), h('div', {}, h('strong', { text: x.name }), ...(x.detail === 'full' ? [h('b', { text: menOf(x).toLocaleString('en-US') }), ` men in ${count(x.units.length, 'unit')}`] : [upper(x.size)]), h('br'), k === 0 ? 'Attacks from the south' : 'Holds the north', k === m.me ? '. Yours.' : '.'));
       el.style.setProperty('--lead', FACTION_COLORS[x.faction].lead); el.style.setProperty('--trim', FACTION_COLORS[x.faction].trim);
       return el;
     };

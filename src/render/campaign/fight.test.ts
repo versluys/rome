@@ -5,7 +5,8 @@ import { SIM } from '../../sim';
 import type { CampaignState } from '../../shared/campaign';
 import type { FactionCode } from '../../shared/hexmap';
 import { Game, row, small } from '../../../tests/campaign/world';
-import { battleTitle, meeting, menOf, setupOf } from './fight';
+import { battleTitle, meeting, setupOf } from './fight';
+import { menOf } from './seen';
 import { resultOf } from './outcome';
 
 const api = createCampaign(small({ hexes: row(14), seats: { basin: '0,0', valley: '3,0' } }));
@@ -23,7 +24,7 @@ describe('the pending battle', () => {
   it('puts the player on his own side, attacker or defender', () => {
     for (const [player, me] of [['basin', 0], ['valley', 1]] as const) {
       const g = met(player), o = setupOf(api, g.s, 'Yuba', on);
-      expect(meeting(g.s)!.me).toBe(me);
+      expect(meeting(api, g.s)!.me).toBe(me);
       expect(o.me).toBe(me);
       expect(o.factions).toEqual(['basin', 'valley']);
       expect(o.names).toEqual(['Talassa', 'Aquilar']);
@@ -44,7 +45,7 @@ describe('the pending battle', () => {
 describe('a battle fought to its end', () => {
   it('accounts for every man of worn armies, and the engine takes the result, whichever side the AI has', () => {
     for (const player of ['basin', 'valley'] as const) {
-      const g = met(player, n => Math.max(1, Math.round(n * 0.55))), o = setupOf(api, g.s, 'Yuba', on), before = meeting(g.s)!.armies;
+      const g = met(player, n => Math.max(1, Math.round(n * 0.55))), o = setupOf(api, g.s, 'Yuba', on), before = meeting(api, g.s)!.armies.map(x => g.s.armies.find(a => a.id === x.id)!);
       const S = SIM.init(o.config());
       SIM.setAI(0, true); SIM.setAI(1, true); SIM.start();
       for (let i = 0; i < 30 * 60 * 20 && !S.over; i++) SIM.step(SIM.DT);
