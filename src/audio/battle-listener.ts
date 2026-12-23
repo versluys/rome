@@ -80,6 +80,14 @@ const SWELL = 0.8, FEET_FADE = 0.9, MURMUR_FADE = 4;
 const FEW = 0.02;
 /** The march steps back this much, dB, once this part of what is in earshot is fighting, so the clash rises out of it. */
 const DUCK = 9, DUCK_AT = 0.07;
+/** Two armies on the move are no louder than this (volume before the step back), so the clash has somewhere to go. */
+const FEET_TOP = 0.8, MURMUR_TOP = 0.55;
+/**
+ * The lines meet: the crowd comes in this much louder, dB, and settles over this many seconds of battle
+ * sound. A few skirmishers are not the lines meeting: it takes this part of what is in earshot. It
+ * happens again only after a lull this long below that.
+ */
+const CRASH = 6, CRASH_FADE = 5, LULL = 12, MET = 0.02;
 /** One step of a value easing toward where it should be. */
 const ease = (v: number, to: number, dt: number, up: number, down: number): number => v + (to - v) * (1 - Math.exp(-dt / (to > v ? up : down)));
 
@@ -97,6 +105,8 @@ export class BattleListener {
   private bedT = 0;
   /** How much of what is in earshot is on the move, 0 to 1, eased. The men are eased, not the volume, so a zoom is followed at once. */
   private feet = 0; private murmur = 0;
+  /** What is left of the crash when the lines met, 1 to 0, and seconds since the lines were last locked. */
+  private crash = 0; private lull = LULL;
   /** Closest blows of this frame, nearest first. */
   private readonly pick: { i: number; d: number }[] = [];
 
@@ -106,7 +116,7 @@ export class BattleListener {
   /** Once per drawn frame, before the drawing code runs. dt in real seconds. live: the battle is moving. */
   frame(S: BattleStateView, ear: Ear, dt: number, live: boolean): void {
     if (S !== this.S) { // a new battle, or a replay from the start
-      this.S = S; this.last = new Float32Array(S.soldiers.length); this.primed = false; this.feet = this.murmur = 0;
+      this.S = S; this.last = new Float32Array(S.soldiers.length); this.primed = false; this.feet = this.murmur = this.crash = 0; this.lull = LULL;
       this.out.silence(); this.quiet = true;
     }
     if (!live) {
@@ -149,9 +159,10 @@ export class BattleListener {
       this.feet = ease(this.feet, part, step, SWELL, FEET_FADE); this.murmur = ease(this.murmur, part, step, SWELL, MURMUR_FADE);
       const pan = walk > 0 ? panTo(ear, wx / walk, wz / walk, Math.hypot(wx, wz) / walk) : 0;
       const duck = 10 ** (-DUCK / 20 * Math.min(1, all > 0 ? sum / all / DUCK_AT : 0));
-      const march = (v: number, vol: number): number => (v > FEW / 4 ? vol * duck * crowdGain(all * v) : 0);
-      this.out.bed(FEET, march(this.feet, FEET_VOL), pan); this.out.bed(MURMUR, march(this.murmur, MURMUR_VOL), pan);
-      this.out.bed(CROWD, sum > 0 ? crowdGain(sum) : 0, sum > 0 ? panTo(ear, px / sum, pz / sum, Math.hypot(px, pz) / sum) : 0);
+      if (all > 0 && sum / all > MET) { if (this.lull >= LULL) this.crash = 1; else this.crash *= Math.exp(-step / CRASH_FADE); this.lull = 0; } else { this.lull += step; this.crash *= Math.exp(-step / CRASH_FADE); }
+      const march = (v: number, vol: number, top: number): number => (v > FEW / 4 ? duck * Math.min(top, vol * crowdGain(all * v)) : 0);
+      this.out.bed(FEET, march(this.feet, FEET_VOL, FEET_TOP), pan); this.out.bed(MURMUR, march(this.murmur, MURMUR_VOL, MURMUR_TOP), pan);
+      this.out.bed(CROWD, sum > 0 ? crowdGain(sum) * 10 ** (CRASH * this.crash / 20) : 0, sum > 0 ? panTo(ear, px / sum, pz / sum, Math.hypot(px, pz) / sum) : 0);
     }
   }
 }
