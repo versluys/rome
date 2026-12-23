@@ -71,7 +71,9 @@ class OpenGame implements CampaignView, Table {
   async open(): Promise<void> {
     await this.openTheMap();
     void this.turns.start();
-    if (!this.closed) (window as unknown as { __campaign: unknown }).__campaign = { state: () => this.state(), armies: this.armies, api: this.api, give: this.turns.give.bind(this.turns), get open() { return { map: '__map' in window, battle: '__battle' in window }; } }; // for the QA scripts
+    if (this.closed) return;
+    const armies = () => this.armies; // null while a battle is open
+    (window as unknown as { __campaign: unknown }).__campaign = { state: () => this.state(), get armies() { return armies(); }, api: this.api, give: this.turns.give.bind(this.turns), get open() { return { map: '__map' in window, battle: '__battle' in window }; } }; // for the QA scripts
   }
 
   // ---- what the screens ask ----
