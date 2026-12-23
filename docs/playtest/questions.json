@@ -940,57 +940,60 @@
     },
     "260": {
       "changed": [
-        "Click an army on the campaign map to see its units as cards, each with the men it has left.",
-        "Fog of war: another faction's army stays hidden until it is near your armies or your land. Then you see a rough size, and its units only up close.",
-        "An army three times the size of another makes it flee 8 to 10 hexes instead of fighting. An army a third of the size cannot attack."
+        "Your army no longer halts when it sights another. It walks on, and the news tells you who came into sight.",
+        "The shading moves with your army as it walks. Towns, villages, mines and harbors stay hidden until you come near, and stay on the map afterwards. Every region's capital is known from the start.",
+        "A small scouting party stands near your capital in a new campaign, so you can chase an army far smaller than yours at once.",
+        "When a general dies, the captain who takes over has a name of his own faction."
       ],
       "watch": [
-        "March toward another capital and see when its army first appears, and when you can count it.",
-        "After a battle, chase the army you beat."
+        "Start a new campaign: the scouts are only in new ones. Attack them, then chase them.",
+        "March into land you have not seen and watch it open up."
       ],
       "questions": [
         {
-          "id": "cards",
+          "id": "march",
           "type": "choice",
           "ref": "changed.0",
-          "text": "Could you tell from the cards which of your units were hurt?",
+          "text": "Your army now marches on past a sighting. How was that?",
           "options": [
-            "Yes, at a glance",
-            "Yes, after reading the numbers",
-            "No"
+            "Right",
+            "I missed that an army had appeared",
+            "It walked too close to an enemy"
           ]
         },
         {
-          "id": "fog",
+          "id": "open",
           "type": "choice",
-          "ref": "watch.0",
-          "text": "When did the enemy army first appear?",
+          "ref": "watch.1",
+          "text": "How did finding towns and mines feel?",
           "options": [
-            "Too early: there was little to discover",
-            "About right",
-            "Too late: I had no time to decide"
-          ]
-        },
-        {
-          "id": "halt",
-          "type": "choice",
-          "ref": "watch.0",
-          "text": "Your army halts when it sights an enemy near its way. Did that help?",
-          "options": [
-            "It helped",
-            "It interrupted me",
-            "I did not see it happen"
+            "Like exploring",
+            "Too much is hidden",
+            "Too little is hidden",
+            "I did not notice"
           ]
         },
         {
           "id": "chase",
           "type": "choice",
-          "ref": "watch.1",
-          "text": "How did chasing a beaten army feel?",
+          "ref": "watch.0",
+          "text": "How did the chase feel?",
           "options": [
-            "Right: a broken army should run",
-            "Annoying: it always gets away",
-            "It never came up"
+            "Right: a small army should run",
+            "Good at first, then pointless",
+            "Annoying from the start"
+          ]
+        },
+        {
+          "id": "end",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "What should end a chase?",
+          "options": [
+            "Caught twice in one season, it scatters",
+            "It is cornered with nowhere to run",
+            "It loses its men little by little",
+            "It gets home and is safe"
           ]
         }
       ]
