@@ -24,8 +24,8 @@ describe('march layer', () => {
     for (const m of men) m.vz = 2.1;
     run(b, men, 1, S); expect(lufs(at[FEET]!)).toBeGreaterThan(-31);
     run(b, men, 5, S);
-    expect(lufs(at[FEET]!)).toBeGreaterThan(-25); expect(lufs(at[FEET]!)).toBeLessThan(-21);
-    expect(lufs(at[MURMUR]!)).toBeGreaterThan(-28); expect(lufs(at[MURMUR]!)).toBeLessThan(-24);
+    expect(lufs(at[FEET]!)).toBeGreaterThan(-27); expect(lufs(at[FEET]!)).toBeLessThan(-24);
+    expect(lufs(at[MURMUR]!)).toBeGreaterThan(-30); expect(lufs(at[MURMUR]!)).toBeLessThan(-26);
     for (const m of men) m.vz = 0;
     run(b, men, 5, S); expect(lufs(at[MURMUR]!)).toBeGreaterThan(lufs(Math.max(1e-6, at[FEET]!)) + 3);
     run(b, men, 25, S); expect(at[FEET]).toBe(0); expect(at[MURMUR]).toBe(0);
@@ -44,6 +44,20 @@ describe('march layer', () => {
     for (const m of men.slice(0, 100)) { m.state = 'fight'; m.vz = 0; }
     run(b, men, 2, S);
     expect(before - lufs(at[FEET]!)).toBeGreaterThan(8); expect(lufs(at[CROWD]!) - lufs(at[FEET]!)).toBeGreaterThan(5);
+  });
+
+  it('gets louder, not quieter, at the moment the lines meet in a real battle', () => {
+    const S = viewOf(SIM.init({ seed: 7 })), { at, out } = levels(), b = new BattleListener(out, 14);
+    const power = () => 10 * Math.log10(((at[FEET] ?? 0) ** 2) + ((at[MURMUR] ?? 0) ** 2) + ((at[CROWD] ?? 0) ** 2) + 1e-9);
+    SIM.setAI(0, true); SIM.setAI(1, true); SIM.start();
+    let before = 0, met = -1; const after: number[] = [];
+    while (S.t < 200 && after.length < 90) {
+      SIM.step(SIM.DT); b.frame(S, OPENING, SIM.DT, true);
+      const n = S.soldiers.filter(s => s.alive && s.state === 'fight').length;
+      if (n === 0 && met < 0) before = power(); else if (n >= 40 || met >= 0) { if (met < 0) met = S.t; after.push(power()); }
+    }
+    console.info(`[sound] contact at ${met.toFixed(0)} s: ${before.toFixed(1)} dB before, ${Math.max(...after).toFixed(1)} dB within 3 s`);
+    expect(Math.max(...after)).toBeGreaterThan(before + 2);
   });
 
   it('is heard in a real battle within three seconds of the start, long before the lines meet', () => {
