@@ -19,11 +19,25 @@ export const page = (status: number, title: string, text: string, link?: { href:
     (link ? `<p><a href="${esc(link.href)}">${esc(link.label)}</a></p>` : '') + '</body></html>',
     { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'", ...COMMON } });
 
+/** The body as text, or null when it is longer than allowed. Stops reading there, whatever length was announced. */
+export async function readText(req: Request, maxBytes: number): Promise<string | null> {
+  if (Number(req.headers.get('Content-Length') ?? 0) > maxBytes) return null;
+  if (!req.body) return '';
+  const reader = req.body.getReader(), decoder = new TextDecoder();
+  let text = '', bytes = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return text + decoder.decode();
+    bytes += value.byteLength;
+    if (bytes > maxBytes) { await reader.cancel(); return null; }
+    text += decoder.decode(value, { stream: true });
+  }
+}
+
 /** Reads a small JSON object from the body, or null. */
 export async function readObject(req: Request, maxBytes = 4096): Promise<Record<string, unknown> | null> {
-  if (Number(req.headers.get('Content-Length') ?? 0) > maxBytes) return null;
-  const text = await req.text();
-  if (text.length > maxBytes) return null;
+  const text = await readText(req, maxBytes);
+  if (text === null) return null;
   try {
     const v: unknown = JSON.parse(text);
     return typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
