@@ -65,6 +65,10 @@ export class SoundEngine implements SoundOut {
 
   /** 'waiting' until the first tap, 'none' if the browser refused. */
   get state(): 'waiting' | 'on' | 'none' { return this.refused ? 'none' : this.ctx?.state === 'running' ? 'on' : 'waiting'; }
+  /** The volume a looping cue is set to now. */
+  levelOf(cue: string): number { return this.beds.get(cue)?.g ?? 0; }
+  /** Files named by the cues. */
+  get total(): number { return Object.values(this.cues).flat().length; }
   get playing(): number { return this.voices.size + this.beds.size; }
 
   /** What single sounds may fill: the cap, less a place kept for each looping crowd that has not started yet. */

@@ -1,7 +1,11 @@
 // Decides what a battle sounds like from where the player is. It reads the battle and never writes to
 // it, gives no orders and imports nothing from the sim. All it does is call SoundOut (engine.ts).
 //
-// Two layers, blended by distance:
+// Four layers, blended by distance:
+//   march.feet   one loop of marching feet and clanking gear, from the moment men start to walk (Eric,
+//                Dec 22, 2026). Its loudness follows how many are on the move and how far away they are,
+//                so an enemy host is heard coming before it arrives.
+//   march.murmur one loop of low voices under it. It starts with the march and dies away more slowly.
 //   clash.near   single blows. A soldier's `lunge` jumps to 1 when he strikes. The closest new blows
 //                are played, each from its own direction. They fade out by 45 m, so from the drone's
 //                usual height there are none.
@@ -15,7 +19,9 @@ import { DEFAULT_FX } from './settings';
 /** Where the player hears from: a point, and the direction he looks on the ground (a unit vector). */
 export interface Ear { readonly x: number; readonly y: number; readonly z: number; readonly fx: number; readonly fz: number }
 
-export const NEAR = 'clash.near', CROWD = 'clash.crowd';
+export const NEAR = 'clash.near', CROWD = 'clash.crowd', FEET = 'march.feet', MURMUR = 'march.murmur';
+/** The cues that loop. */
+export const LOOPS = [CROWD, FEET, MURMUR] as const;
 
 /** Single blows are heard this far, metres, and how loud one at arm's length is. Above 1, so it stands out over the crowd. */
 const REACH = 45, BLOW = 1.4;
@@ -60,6 +66,21 @@ export function crowdShare(d: number): number { return (volumeAt(d) / CLOSE) ** 
 /** Volume of the crowd from the sum of the shares. */
 export function crowdGain(sum: number): number { return CLOSE * (sum / MEN) ** (1 / POWER); }
 
+/** A man is on the move above this speed, m/s. A walk is about 2; men dressing their ranks shuffle more slowly. */
+const MOVING = 0.6;
+/**
+ * The march layers use the crowd's curve, this much quieter for the same number of men (volume, 1 is
+ * equal). A whole army of 576 walking 115 m away is heard at about -26 LUFS (feet) and -30 (murmur),
+ * well under the clash of the same army.
+ */
+const FEET_VOL = 10 ** (-8 / 20), MURMUR_VOL = 10 ** (-12 / 20);
+/** Seconds the march takes to swell and to die away. Talk outlasts the last step. */
+const SWELL = 0.8, FEET_FADE = 0.9, MURMUR_FADE = 4;
+/** Below this part of the men in earshot on the move, there is no march: a few stragglers are not an army. */
+const FEW = 0.02;
+/** One step of a value easing toward where it should be. */
+const ease = (v: number, to: number, dt: number, up: number, down: number): number => v + (to - v) * (1 - Math.exp(-dt / (to > v ? up : down)));
+
 /** Left/right of a point, -1 to 1. Narrow when it is close, so a blow at arm's length is not all in one ear. */
 function panTo(e: Ear, dx: number, dz: number, d: number): number { return d < 0.01 ? 0 : 0.8 * (dx * e.fz - dz * e.fx) / (d + 2); }
 
@@ -72,6 +93,8 @@ export class BattleListener {
   /** Blows that may still be played. It refills with real time, so 4x speed plays no more of them than 1x. */
   private tokens = 0;
   private bedT = 0;
+  /** How much of what is in earshot is on the move, 0 to 1, eased. The men are eased, not the volume, so a zoom is followed at once. */
+  private feet = 0; private murmur = 0;
   /** Closest blows of this frame, nearest first. */
   private readonly pick: { i: number; d: number }[] = [];
 
@@ -81,7 +104,7 @@ export class BattleListener {
   /** Once per drawn frame, before the drawing code runs. dt in real seconds. live: the battle is moving. */
   frame(S: BattleStateView, ear: Ear, dt: number, live: boolean): void {
     if (S !== this.S) { // a new battle, or a replay from the start
-      this.S = S; this.last = new Float32Array(S.soldiers.length); this.primed = false;
+      this.S = S; this.last = new Float32Array(S.soldiers.length); this.primed = false; this.feet = this.murmur = 0;
       this.out.silence(); this.quiet = true;
     }
     if (!live) {
@@ -93,14 +116,19 @@ export class BattleListener {
     this.tokens = Math.min(this.perSecond / 4, this.tokens + dt * this.perSecond);
 
     const men = S.soldiers, last = this.last, pick = this.pick, room = Math.floor(this.tokens);
-    let sum = 0, px = 0, pz = 0;
+    const beds = (this.bedT -= dt) <= 0;
+    let sum = 0, px = 0, pz = 0, all = 0, walk = 0, wx = 0, wz = 0;
     pick.length = 0;
     for (let i = 0; i < men.length; i++) {
       const s = men[i]!, l = s.lunge, struck = this.primed && l > last[i]! + 0.1;
       last[i] = l;
-      if (!s.alive || (s.state !== 'fight' && !struck)) continue;
+      if (!s.alive || (!beds && !struck)) continue;
       const dx = s.x - ear.x, dz = s.z - ear.z, d = Math.sqrt(dx * dx + dz * dz + ear.y * ear.y);
-      if (s.state === 'fight') { const w = crowdShare(d); sum += w; px += w * dx; pz += w * dz; }
+      if (beds) {
+        const w = crowdShare(d); all += w;
+        if (s.state === 'fight') { sum += w; px += w * dx; pz += w * dz; }
+        else if (s.vx * s.vx + s.vz * s.vz > MOVING * MOVING) { walk += w; wx += w * dx; wz += w * dz; }
+      }
       if (struck && d < REACH && room > 0) {
         let k = pick.length;
         while (k > 0 && pick[k - 1]!.d > d) k--;
@@ -113,9 +141,13 @@ export class BattleListener {
       // a little random timing and pitch, or blows of one tick would sound as one and repeats as a machine
       if (this.out.play(NEAR, { gain: blowGain(d), pan: panTo(ear, s.x - ear.x, s.z - ear.z, d), delay: Math.random() * 0.04, rate: 0.93 + Math.random() * 0.14 })) this.tokens--;
     }
-    this.bedT -= dt;
-    if (this.bedT <= 0) {
+    if (beds) {
+      const part = all > 0 && walk / all > FEW ? walk / all : 0, step = Math.max(BED_EVERY, dt);
       this.bedT = BED_EVERY;
+      this.feet = ease(this.feet, part, step, SWELL, FEET_FADE); this.murmur = ease(this.murmur, part, step, SWELL, MURMUR_FADE);
+      const pan = walk > 0 ? panTo(ear, wx / walk, wz / walk, Math.hypot(wx, wz) / walk) : 0;
+      const march = (v: number, vol: number): number => (v > FEW / 4 ? vol * crowdGain(all * v) : 0);
+      this.out.bed(FEET, march(this.feet, FEET_VOL), pan); this.out.bed(MURMUR, march(this.murmur, MURMUR_VOL), pan);
       this.out.bed(CROWD, sum > 0 ? crowdGain(sum) : 0, sum > 0 ? panTo(ear, px / sum, pz / sum, Math.hypot(px, pz) / sum) : 0);
     }
   }
