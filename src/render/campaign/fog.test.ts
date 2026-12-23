@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createCampaign } from '../../campaign';
 import { FACTION_NAMES, type CampaignArmy, type CampaignEvent, type CampaignState } from '../../shared/campaign';
 import { neighbours } from '../../shared/march';
-import { armyOf, put, realWorld } from '../../../tests/campaign/world';
+import { armyOf, mainOnly, put, realWorld } from '../../../tests/campaign/world';
 import type { ArmiesInput } from '../map/army';
 import { aimAt } from './aim';
 import { CampaignArmies } from './armies';
@@ -29,7 +29,8 @@ vi.mock('../map/layers/march', () => ({ MarchLayer: class { setReach(h: Iterable
 vi.mock('../map/layers/fog', () => ({ FogLayer: class { show(s: Set<string>): void { page.fog = s; } setVisible(): void {} } }));
 
 const world = realWorld(), api = createCampaign(world), land = world.regions.regions.flatMap(r => r.hexes);
-const fresh = (): CampaignState => api.newGame({ seed: 3, faction: 'valley', heir: 'livara' });
+/** Without the stand-in scouts (#286), so each scene has only the armies it sets. */
+const fresh = (): CampaignState => mainOnly(api.newGame({ seed: 3, faction: 'valley', heir: 'livara' }));
 const apart = (a: string, b: string): number => { const [q, r] = a.split(',').map(Number) as [number, number], [x, y] = b.split(',').map(Number) as [number, number]; return Math.max(Math.abs(q - x), Math.abs(r - y), Math.abs(q + r - x - y)); };
 /** The Talassa army in the nearest hex where the engine shows it so. */
 function foeAt(detail: 'full' | 'rough' | 'hidden', s = fresh()): CampaignState {

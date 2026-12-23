@@ -128,7 +128,8 @@ export interface Ground {
 }
 
 /**
- * Something worth telling the player. `text` is plain words with display names, ready to show.
+ * Something worth telling the player. `text` is plain words with display names, ready to show, or empty when
+ * there is nothing to say: a march cut in pieces by a sighting has words only on its last piece.
  * `apply` returns only what the player may know: nothing about an army he cannot see, no number he cannot
  * count, and a `path` cut to the part he saw.
  */
