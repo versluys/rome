@@ -372,6 +372,49 @@ export function giveGroundSpeed(myRecent: number, foeRecent: number, myMorale: n
   return GIVE_MAX * Math.max(0, Math.min(1, (p - 0.1) / 0.4));
 }
 
+// ---------- units that come below full strength (issue #254) ----------
+
+/**
+ * Men a unit brings to this battle, from `men` on its place in the army list (#254). Missing (or not a
+ * number) means the type's full strength. Anything else is made to fit instead of stopping the battle:
+ * part of a man is dropped, less than 1 becomes 1, more than full strength becomes full strength.
+ */
+export function menBrought(T, men): number {
+  if (typeof men !== 'number' || Number.isNaN(men)) return T.men;
+  return Math.max(1, Math.min(T.men, Math.floor(men)));
+}
+/** Narrowest front a player can order (setWidth), and the narrowest a worn unit starts with if it has the men. */
+export const MIN_FILES = 4;
+/**
+ * Men in the front rank of a unit that starts with `men` of its type's full strength (#254). It keeps the
+ * type's shape on a smaller scale: files shrink with the square root of the share, so 40 of 80 Heavy
+ * Infantry stand 14 wide and 3 deep where 80 stand 20 wide and 4 deep. From 5 men up a unit has at least
+ * two ranks, and it is never narrower than MIN_FILES men, or all its men if it has fewer.
+ */
+export function startFiles(T, men: number): number {
+  if (men >= T.men) return T.files;
+  const f = Math.min(Math.round(T.files * Math.sqrt(men / T.men)), Math.ceil(men / 2));
+  return Math.max(Math.min(MIN_FILES, men), f);
+}
+
+/**
+ * Riders (of a full guard's 16) below which the general's guard no longer charges, and at least which it
+ * needs to ride down a missile unit or a last enemy (CAP_FIGHT) or to go looking for a soft target (CAP_HUNT).
+ */
+export const CAP_MIN = 7, CAP_FIGHT = 8, CAP_HUNT = 10;
+/**
+ * The guard's strength as its AI counts it (#254): [riders, share]. `share` is what is left of the men it
+ * brought, on the scale of a full guard: below CAP_MIN it has been mauled. `riders` is what the charge
+ * thresholds read. With an army left to command that is the men really there, so a guard that comes
+ * with a few riders does not throw the general away. A general with no army left has nothing to wait for:
+ * he fights until he has lost the share of his men that beats a full guard, or two worn generals would
+ * stand and watch each other for ever. A guard that starts full gets [n, n]: the rule before #254.
+ */
+export function guardStrength(n: number, start: number, full: number, alone: boolean): [number, number] {
+  const share = n * full / start;
+  return [alone ? share : n, share];
+}
+
 export const SIM = (() => {
   const DT = 1 / 30, G = 9.81, HALF = 320, CELL = 3;
 
@@ -501,17 +544,19 @@ export const SIM = (() => {
 
   function makeUnit(side, d) {
     const T = TYPES[d.t], a = side === 0 ? 0 : PI;
+    // from here on a unit's size is what it brought (`start`), never its type's full strength (#254)
+    const men = menBrought(T, d.men), files = startFiles(T, men);
     const u = { id: S.units.length, side, T, name: d.n, cx: d.x, cz: d.z, mx: d.x, mz: d.z, a, ta: a,
       order: { kind: 'hold' }, running: false, runToggle: false, fireAtWill: true, skirmish: T.cls === 'skirm',
-      guard: false, loose: T.cls === 'skirm', form: 'normal', files: T.files, curFiles: T.files, depth: 1, group: 0,
-      state: 'ready', mlabel: 'Steady', morale: T.mor, start: T.men, n: T.men, killed: 0, fled: 0, kills: 0,
+      guard: false, loose: T.cls === 'skirm', form: 'normal', files, curFiles: files, depth: 1, group: 0,
+      state: 'ready', mlabel: 'Steady', morale: T.mor, start: men, n: men, killed: 0, fled: 0, kills: 0,
       recent: 0, recentK: 0, fire: 0, flank: 0, rallyBonus: 0, capShock: 0, inspired: false, routT: 0, rallies: 0,
       engaged: false, noFightT: 0, fightN: 0, contactN: 0, pFightN: 0, pContactN: 0, fN: 0, fL: 0, fR: 0, pfN: 0, pfL: 0, pfR: 0, ptx: 0, ptz: 0, tgx: 0, tgz: 0, idleT: 0, lastContact: -99, charged: false,
-      pursueT: 0, moving: false, soldiers: [], homeX: d.x, homeZ: d.z, formN: T.men, dirty: false, lag: 0, lagSum: 0, lagN: 0,
+      pursueT: 0, moving: false, soldiers: [], homeX: d.x, homeZ: d.z, formN: men, dirty: false, lag: 0, lagSum: 0, lagN: 0,
       skT: rnd() * 0.4, fireTarget: null, fireTarget0: null, lineSet: false, meleeT: 0, flankSide: 0, cavWait: 0,
       coh: cohesionCap(discipline(T)), closeT: 0, shake: 0, volN: 1, volT: 0, volPost: null, give: 0, surgeA: 0, surged: false, waverT: 0, waverRun: 0, waverMin: 0 };
     u.F = formMods(u);
-    for (let i = 0; i < T.men; i++) {
+    for (let i = 0; i < men; i++) {
       const s = { u, side, alive: true, fled: false, state: 'form', x: 0, z: 0, vx: 0, vz: 0, a, file: -1, rank: i,
         target: null, cd: rnd(), chk: rnd() * 0.3, chg: 0, chasing: false, wrap: false, mcd: rnd() * 2.5,
         ammo: T.mis ? T.mis.ammo : 0, lunge: 0, phase: rnd() * 6.28, fleeX: 0, dieT: 0, dieDir: 1,
@@ -537,6 +582,11 @@ export const SIM = (() => {
     S.matchup = !!opts.matchup;
     S.armies.forEach((A, side) => A.units.forEach(d => makeUnit(side, d)));
     computeStrength();
+    // the share of its full strength each side brought, exactly 1 when every unit is full (#254)
+    S.came = [0, 1].map(sd => {
+      let full = 0; for (const u of S.units) if (u.side === sd) full += u.T.men * u.T.val;
+      return full ? S.str[sd] / full : 1;
+    });
     return S;
   }
 
@@ -638,7 +688,7 @@ export const SIM = (() => {
     for (const u of us) { if (!u.T.special) continue; u.form = v ? u.T.special : 'normal'; if (v) u.loose = false; refreshForm(u, false); }
   }
   function setWidth(us, delta) {
-    for (const u of us) { const nf = Math.max(4, Math.min(Math.max(4, u.n), (u.curFiles || u.files) + delta)); if (nf !== u.files) { u.files = nf; assignSlots(u, true); } }
+    for (const u of us) { const nf = Math.max(MIN_FILES, Math.min(Math.max(MIN_FILES, u.n), (u.curFiles || u.files) + delta)); if (nf !== u.files) { u.files = nf; assignSlots(u, true); } }
   }
   function turnUnits(us, da) {
     for (const u of us) { if (!ready(u)) continue; u.ta += da; if (u.order.kind === 'move' && u.order.fa !== undefined) u.order.fa += da; }
@@ -1428,6 +1478,13 @@ export const SIM = (() => {
   }
 
   // ---------- AI ----------
+  /**
+   * Is this side coming off worse before the lines meet? Its strength against the enemy's has fallen under
+   * 80%. Men who never came are not a loss in this battle, so each side is first scaled up by the share of
+   * its full strength it brought (#254): a worn army forms its line and shoots like any other, instead of
+   * charging in the first second. Two armies that came full compare as they did before #254.
+   */
+  function losingShoot(side) { return S.str[side] * S.came[1 - side] < S.str[1 - side] * 0.8 * S.came[side]; }
   function aiThink(side) {
     const me = S.units.filter(u => u.side === side && ready(u));
     const foes = S.units.filter(u => u.side !== side && ready(u));
@@ -1437,7 +1494,7 @@ export const SIM = (() => {
     for (const u of me) if (u.T.cls === 'inf' || u.T.cls === 'cav') for (const f of foes) minD = Math.min(minD, udist(u, f));
     const archers = me.filter(u => u.T.cls === 'archer');
     const ammo = archers.reduce((a, u) => a + unitAmmo(u), 0);
-    if (!A.engage && (t > 50 || minD < 75 || (archers.length && ammo === 0) || S.str[side] < S.str[1 - side] * 0.8)) { A.engage = true; A.engageT = t; }
+    if (!A.engage && (t > 50 || minD < 75 || (archers.length && ammo === 0) || losingShoot(side))) { A.engage = true; A.engageT = t; }
 
     // captain: rally first
     // the general, or the officer holding his banner (#43), rallies first
@@ -1460,14 +1517,23 @@ export const SIM = (() => {
         }
       }
       if (T.cls === 'cap') {
-        const inf = me.filter(o => o.T.cls === 'inf');
-        if ((u.n < 7 || (u.engaged && u.order.kind !== 'attack')) && me.some(o => o !== u)) {
+        const inf = me.filter(o => o.T.cls === 'inf'), alone = !me.some(o => o !== u);
+        const [riders, share] = guardStrength(u.n, u.start, T.men, alone);
+        // wait 45 m behind the middle of the infantry, where the general inspires and rallies it
+        const followLine = () => {
+          let x = 0, z = 0; for (const o of inf) { x += o.mx; z += o.mz; } x /= inf.length; z /= inf.length;
+          const tx = x, tz = z - dir * 45;
+          if (hypot(u.mx - tx, u.mz - tz) > 25 && u.order.kind !== 'move') moveTo(u, tx, tz, dir > 0 ? 0 : PI, false);
+        };
+        if ((riders < CAP_MIN || (u.engaged && u.order.kind !== 'attack')) && !alone) {
           // a weakened guard, or one caught in a fight it did not choose, rides clear of enemy
           // foot instead of standing to be cut down, while it still has an army to command;
           // riders can now be hit (issue #12)
           const o0 = u.order; evade(u, true); if (u.order !== o0) continue;
         }
-        if (u.n < 7) { if (u.order.kind !== 'move' && hypot(u.mx - u.homeX, u.mz - u.homeZ) > 20) moveTo(u, u.homeX, u.homeZ, undefined, true); continue; }
+        // a guard that came with few riders but has not been mauled still follows its infantry (#254)
+        if (riders < CAP_MIN && share >= CAP_MIN && inf.length) { followLine(); continue; }
+        if (riders < CAP_MIN) { if (u.order.kind !== 'move' && hypot(u.mx - u.homeX, u.mz - u.homeZ) > 20) moveTo(u, u.homeX, u.homeZ, undefined, true); continue; }
         if (u.engaged && u.order.kind === 'attack') {
           // hit and pull out (#144): the guard charges, then rides clear and charges again instead
           // of grinding in a melee until the general falls
@@ -1479,7 +1545,7 @@ export const SIM = (() => {
         }
         if (u.engaged || (u.order.kind === 'attack' && ready(u.order.target))) continue;
         const byD = list => list.sort((a, b) => udist(u, a) - udist(u, b))[0];
-        if (u.fire > 3 && u.n >= 8) {
+        if (u.fire > 3 && riders >= CAP_FIGHT) {
           // under missile fire from a unit no enemy melee troops are guarding: ride it down
           // instead of standing still and taking it (issue #12)
           const exposed = byD(foes.filter(f => f.T.mis && udist(u, f) < f.T.mis.range + 20
@@ -1501,14 +1567,10 @@ export const SIM = (() => {
             orderAttack([u], busy); continue;
           }
           const soft = byD(foes.filter(f => f.T.mis || f.mlabel === 'Wavering'));
-          if (soft && udist(u, soft) < 160 && u.n >= 10) { orderAttack([u], soft); continue; }
-          if (!inf.length && u.n >= 8) { const any = byD(foes.slice()); if (any) { orderAttack([u], any); continue; } }
+          if (soft && udist(u, soft) < 160 && riders >= CAP_HUNT) { orderAttack([u], soft); continue; }
+          if (!inf.length && riders >= CAP_FIGHT) { const any = byD(foes.slice()); if (any) { orderAttack([u], any); continue; } }
         }
-        if (inf.length) {
-          let x = 0, z = 0; for (const o of inf) { x += o.mx; z += o.mz; } x /= inf.length; z /= inf.length;
-          const tx = x, tz = z - dir * 45;
-          if (hypot(u.mx - tx, u.mz - tz) > 25 && u.order.kind !== 'move') moveTo(u, tx, tz, dir > 0 ? 0 : PI, false);
-        }
+        if (inf.length) followLine();
         continue;
       }
       if (T.cls === 'inf') {
