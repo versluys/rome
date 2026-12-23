@@ -11,7 +11,7 @@
 .track.thin{height:8px}
 .track{flex:1;height:12px;border-radius:6px;overflow:hidden;display:flex;background:#111;border:1px solid rgba(0,0,0,.6)}
 .track i{display:block;height:100%;transition:width .4s}
-.f0{background:linear-gradient(180deg,var(--s0-dot),var(--s0))}.f1{background:linear-gradient(180deg,var(--s1-dot),var(--s1))}
+.f0{background:var(--s0-bar)}.f1{background:var(--s1-bar)}
 .clock{display:flex;align-items:center;gap:6px;padding:4px 6px}
 .clock span{font:700 15px/1 "Cinzel",serif;min-width:3.2em;text-align:center}
 .clock button{min-width:40px;padding:0 8px}

@@ -15,6 +15,8 @@ export const BATTLE_STYLE = STYLES.sandbox;
 /** Dark text for light faction colors: the warm near-black of the HUD stone, darker. */
 const DARK_TEXT = '#1a1608';
 const LIGHT_TEXT = '#ffffff';
+/** What the strength bars run on (.track in page/battle.css). */
+const BAR_TRACK = '#111111';
 /** Selected units on the minimap and full map. White, because the Clans' dots are already gold. */
 export const MAP_SELECTED = '#ffffff';
 
@@ -85,6 +87,8 @@ export function dressSides(factions: readonly [FactionId, FactionId]): void { SI
 export function applySideCss(me: Side, root: HTMLElement = battlePage().root): void {
   (me === 0 ? [SIDE[0], SIDE[1]] : [SIDE[1], SIDE[0]]).forEach((c, i) => {
     const v = (k: string, val: string) => root.style.setProperty(`--s${i}${k}`, val);
+    // Talassa's black does not show on the dark track of the strength bars, so its bar takes the light and trim colors.
+    v('-bar', contrast(c.main, BAR_TRACK) < 1.5 ? `linear-gradient(180deg,${c.light},${c.palette.banner.trim})` : `linear-gradient(180deg,${c.dot},${c.main})`);
     v('', c.main); v('-deep', c.deep); v('-on', c.on); v('-on-shadow', c.onShadow); v('-light', c.light); v('-pale', c.pale); v('-dot', c.dot);
     v('-rgb', parse(c.main).join(',')); v('-deep-rgb', parse(c.deep).join(','));
   });
