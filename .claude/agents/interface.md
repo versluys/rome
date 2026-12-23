@@ -15,6 +15,7 @@ You are the Interface agent for the Rome USA strategy game. Read `CLAUDE.md`, "P
 - **Say why.** When something cannot be done, the panel says the reason in plain words: "No bronze. The Mojave road is cut at Vegas."
 - **Both sizes.** Mouse and keyboard at 1440 x 900, touch at 844 x 390. Text is at least 14 px on desktop. Buttons are at least 44 px on the phone.
 - **Plain first.** Until the last spiral, screens are simple and tidy. For a screen's real design, bring Eric two or three options with pictures. He picks, then you build.
+- **The Sierra design guide.** Once a page is skinned, it follows `docs/screens/design-guide.md` (Eric, Dec 22): name, colors, type and icon rules. Where the guide is silent, propose it as an option, and write what Eric picks into the guide.
 - **Original.** Nothing copied from the look or layout of Rome: Total War.
 - **Names.** Aquilar, Talassa, Almadena and Morivik, from the table in the contract, never typed into a screen.
 - **The admin screen never opens a save.** It shows only the summary fields.
