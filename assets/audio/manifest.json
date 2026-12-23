@@ -184,6 +184,34 @@
       ]
     },
     {
+      "id": "new-marching",
+      "title": "New: marching",
+      "about": "Plays while troops are on the move.",
+      "versions": [
+        {
+          "id": "a",
+          "label": "A",
+          "how": "Free recordings of single steps, mail, buckles and gear, laid out as about 260 men on grass and dirt.",
+          "file": "cues/march-feet.mp3",
+          "loop": true
+        }
+      ]
+    },
+    {
+      "id": "new-murmur",
+      "title": "New: murmur",
+      "about": "Plays under the marching.",
+      "versions": [
+        {
+          "id": "a",
+          "label": "A",
+          "how": "Free recordings of talking crowds, lowered and shuffled so that no words are left.",
+          "file": "cues/march-murmur.mp3",
+          "loop": true
+        }
+      ]
+    },
+    {
       "id": "kept-clash",
       "title": "Kept: the clash",
       "about": "Kept from round one, unchanged.",
@@ -241,6 +269,12 @@
     ],
     "clash.crowd": [
       "cues/clash-crowd.mp3"
+    ],
+    "march.feet": [
+      "cues/march-feet.mp3"
+    ],
+    "march.murmur": [
+      "cues/march-murmur.mp3"
     ]
   }
 }
