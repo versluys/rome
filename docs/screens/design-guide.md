@@ -37,3 +37,38 @@ The icon: a gold coin with a saw-toothed ridge and four lit flames, one for each
 - Buttons, panels, tables, spacing and states such as disabled or warning. Interface and Art propose them in this look, Eric picks, and the choice is written here so every later page matches.
 - The icon files. They are in `sierra-brand-kit.zip`, which Eric has.
 - The look of the title screen on Eric's design board is a direction, not final art.
+
+## Proposed by the Interface agent, not decided (#251)
+
+The guide above is silent on these, so the first screens at `/play` make plain choices. They wait for Eric: until he picks, nothing here is a rule. The pictures are the `.jpg` files in this folder.
+
+**Colors.** Only the five colors above, and mixes of them. No new hue.
+
+| Used for | Color | Made of |
+|---|---|---|
+| Page | `#1A120C` | coin field |
+| Panel, question box | `#2C232A`, with a thin dusk line around it | dusk 28% over coin field |
+| Picked or under the pointer | `#362D3D` | dusk 45% over coin field |
+| Body text | `#FFF5E0` | last light 22% over white |
+| Second lines, disabled buttons | `#C5BABC` | dusk 35% over body text |
+| Title, headings, button outlines | `#E0A93A` | struck gold |
+| Focus ring, good news | `#FFD373` | last light |
+| Warning, delete, refuse | `#EE6A2C` | ember |
+
+Every text is at least 4.5 to 1 against what is behind it, and a test checks it. Ember is too weak on the picked color (4.2 to 1), so it is not used there.
+
+**Buttons.** One gold button on each page, or in each row of a list, for the most likely choice. All others are an outline. What deletes or refuses is an ember outline that fills when pointed at. A disabled button has a dashed outline and the reason beside it in words. Every button is at least 46 pixels high at both sizes.
+
+**Type.** Cinzel for the title, page headings and faction names. It draws small letters as small capitals, so anything a person typed (save names, player names, emails) is in Alegreya Sans, where the letters stay as typed. Text is 17 pixels on desktop and 16 on the phone, never under 15.
+
+**Faction colors.** A small upright bar in the faction's two colors beside its name. No emblem until Art has them.
+
+**Layout.** A way back at the top left of every page, saying where it leads. On the title, the name is on the left and the choices on the right.
+
+**Icon and fires.** Not shown yet: the files are not in the repo.
+
+Questions for Eric:
+
+1. Is the page dark brown (coin field, as now), or the blue-grey of the icon ground?
+2. Should warnings be ember, or is fire kept for the story and the coin?
+3. Does the title want a picture behind it, and is that the ridge from his design board?

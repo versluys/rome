@@ -1,0 +1,47 @@
+// New game: pick a faction, and for Aquilar an heir. The seed is made when the campaign starts, not asked for.
+import { FACTION_NAMES, FACTIONS, HEIR_NAMES, type HeirId } from '../shared/campaign';
+import type { FactionCode } from '../shared/hexmap';
+import { h } from '../ui/aar/dom';
+import { button, trouble, type Page } from './page';
+import { FACTION_FACTS } from './words';
+
+export interface Picked { readonly faction?: FactionCode; readonly heir?: HeirId }
+const HEIRS = Object.keys(HEIR_NAMES) as HeirId[];
+/** Only this faction picks an heir (Eric, Dec 21). */
+export const picksHeir = (f: FactionCode | undefined): boolean => f === 'valley';
+
+/** What is still to be picked, in words, or null when the campaign can start. */
+export function missing(p: Picked): string | null {
+  if (!p.faction) return 'Pick a faction to begin.';
+  return picksHeir(p.faction) && !p.heir ? `Pick an heir for ${FACTION_NAMES[p.faction]}.` : null;
+}
+
+export function newGamePage(start: (faction: FactionCode, heir?: HeirId) => Promise<void>): Page {
+  let picked: Picked = {};
+  const say = h('p', { role: 'status' }), wrong = trouble(), begin = button('Begin', () => void go(), 'main');
+  const heirs = h('fieldset', { class: 'heirs' }, h('legend', { text: 'Heir' }), ...HEIRS.map(id =>
+    h('label', {}, h('input', { type: 'radio', name: 'heir', value: id, onchange: () => { picked = { ...picked, heir: id }; draw(); } }), h('span', { text: HEIR_NAMES[id] }))));
+  function draw(): void {
+    const need = missing(picked);
+    heirs.hidden = !picksHeir(picked.faction);
+    say.textContent = need ?? '';
+    begin.disabled = need !== null;
+    begin.textContent = picked.faction ? `Begin as ${FACTION_NAMES[picked.faction]}` : 'Begin';
+  }
+  async function go(): Promise<void> {
+    if (missing(picked) || !picked.faction) return;
+    wrong.textContent = '';
+    await start(picked.faction, picksHeir(picked.faction) ? picked.heir : undefined).catch((e: unknown) => { wrong.textContent = e instanceof Error ? e.message : 'The campaign could not start. Try again.'; });
+  }
+  const cards = FACTIONS.map(f => h('label', { class: 'faction', style: `--lead:var(--${f}-lead);--trim:var(--${f}-trim)` },
+    h('input', { type: 'radio', name: 'faction', value: f, onchange: () => { picked = { ...picked, faction: f }; draw(); } }),
+    h('i', { class: 'swatch' }), h('span', { class: 'facts' },
+      h('strong', { text: FACTION_NAMES[f] }), h('span', { class: 'quiet', text: FACTION_FACTS[f].home }),
+      h('span', {}, h('b', { text: 'Strong: ' }), FACTION_FACTS[f].strong), h('span', {}, h('b', { text: 'Weak: ' }), FACTION_FACTS[f].weak))));
+  draw();
+  return {
+    title: 'New game', backLabel: 'Back to title',
+    body: [h('fieldset', { class: 'factions' }, h('legend', { text: 'Which people do you lead?' }), ...cards)],
+    foot: h('footer', { class: 'foot' }, heirs, wrong, say, begin),
+  };
+}
