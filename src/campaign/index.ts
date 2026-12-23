@@ -49,6 +49,8 @@ export const createCampaign: CreateCampaign = world => {
     }
     if (s.battle) return no('Two armies have met. Settle that battle first.');
     if (o.kind === 'endTurn') return yes(nextTurn(land, s, news));
+    // Placeholder for spiral 1 (#293).
+    if (o.kind === 'split' || o.kind === 'join' || o.kind === 'garrison' || o.kind === 'muster') return no('That order is not built yet.');
 
     const a = own(s, o.army);
     if (typeof a === 'string') return no(a);
@@ -75,6 +77,10 @@ export const createCampaign: CreateCampaign = world => {
       const host = strongest(s.armies.filter(x => x.hex === at.hex))!;
       return !farBigger(host, a) || outnumbered(land, s, a, host);
     },
+    // Placeholders from the contract for spiral 1 (#293): the Campaign agent builds places, garrisons and ground that armies hold.
+    canTake: () => 'Capitals and towns cannot be taken yet.',
+    places: () => new Map(),
+    holds: () => new Map(),
     reach: (s, army) => reach(land, fitMen(s), army),
     plan: (s, army, to) => plan(land, fitMen(s), army, to),
     battleArmies: s => battleArmies(fitMen(s)),

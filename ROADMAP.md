@@ -264,6 +264,16 @@ Left alone, the tin for the capital would sail up the Columbia at a third of the
 - **Captains have names of their own faction** (`src/data/officers.ts`). The lists are a draft for Eric to edit.
 - **What ends a chase, for spiral 1 (#292).** An army that flees in a region of its own faction goes to a capital and joins the garrison. Elsewhere it slips 8 to 10 hexes, as now.
 
+### Spiral 1: what Eric decided (Dec 23)
+
+He approved spiral 0 on Dec 23 (#260). Spiral 1 is #293.
+
+- **An enemy army blocks an advancing army, even a small one.** It holds its own hex and the six around it (the Lead's first guess). A march ends in the first of those hexes it enters. The army has to attack and force the other back, and may then go on with the march it has left. An army picks a way round when that costs little (first guess: half a turn more at most).
+- **Whoever loses runs,** like an army that flees without a fight. In land of its own faction it goes to a capital and joins the garrison (#292). Elsewhere it runs 8 to 10 hexes toward home. This holds for a beaten attacker too, so that he breaks contact.
+- **A garrison always fights,** however small. It never slips away and never opens the gates. The Lead's concern: there are 54 capitals and no quick battle until spiral 4, so taking land means many small 3D battles. If that wears on him, auto-resolve moves forward.
+- **The other factions defend and retake lost ground.** They march at his armies in their land and at regions they lost. They start no wars of conquest, and leave each other alone until battles can be settled without the player.
+- **Almadena fights with its own army** (#289, merged on his word). It still wins 62% of test battles against Aquilar, and the balance is fixed before spiral 4. Talassa borrows Aquilar's until its phalanx works (#276, #277).
+
 ### Known risks
 
 - **No opponent until Phase 5.** Stewards keep the other factions alive but will not outplay him, so early campaigns will feel easy. Judge the rules, not the challenge.
