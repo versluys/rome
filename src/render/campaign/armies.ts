@@ -46,6 +46,8 @@ export class CampaignArmies implements MapArmies {
   /** Armies are walking for the player to see. */
   private playing = false; private skipping = false; private done: (() => void) | null = null;
   private follow: Marcher | null = null;
+  /** When the walking last ended. */
+  private stopped = -Infinity;
   private held = false;
 
   constructor(private readonly i: ArmiesInput, private readonly api: CampaignApi, private readonly on: Commands) {
@@ -57,7 +59,8 @@ export class CampaignArmies implements MapArmies {
     this.panel.onMarch = () => this.go();
     this.panel.onStop = () => { if (this.sel) this.on.halt(this.sel.army.id); };
     this.panel.onClose = () => this.select(null);
-    this.panel.onEndTurn = () => { if (this.playing) this.skip(); else this.on.endTurn(); };
+    // A press meant for Skip that comes a moment too late must not end the turn.
+    this.panel.onEndTurn = () => { if (this.playing) this.skip(); else if (performance.now() - this.stopped > 600) this.on.endTurn(); };
     i.gone.addEventListener('abort', () => this.finish());
     this.sync(on.state());
   }
@@ -129,7 +132,7 @@ export class CampaignArmies implements MapArmies {
       if (e.kind === 'marched' && e.path && e.path.length > 1) group.push(e);
     }
     await this.walk(group);
-    this.playing = false;
+    this.playing = false; this.stopped = performance.now();
     if (this.i.gone.aborted) return;
     this.panel.setButton('End turn');
     this.sync(after);

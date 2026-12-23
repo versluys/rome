@@ -63,6 +63,7 @@ class OpenGame implements CampaignView, Table {
   constructor(private readonly root: HTMLElement, private readonly host: CampaignHost, private readonly files: MapFiles, private readonly api: CampaignApi, s: CampaignState) {
     this.turns = new Turns(api, host, this, s);
     this.regions = s.regions;
+    root.style.isolation = 'isolate'; // nothing in here may rise over the menu that covers it
     window.addEventListener('keydown', e => this.key(e), { signal: this.end.signal });
   }
 
