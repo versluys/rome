@@ -7,6 +7,8 @@ main = "worker/index.ts"
 # The live game has one address. PR previews have a Worker of their own: wrangler.preview.toml.
 workers_dev = false
 preview_urls = false
+# Settings made by hand in the dashboard stay when CI deploys (Eric adds the sign-in settings there).
+keep_vars = true
 # Production subdomain. Must sit above [assets]: anything after a [table] header belongs to that table,
 # which is why wrangler ignored it before.
 routes = [{ pattern = "rome.versluys.us", custom_domain = true }]
