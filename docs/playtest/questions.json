@@ -894,6 +894,49 @@
           ]
         }
       ]
+    },
+    "245": {
+      "changed": [
+        "Marching feet, clanking gear and a low murmur start as soon as troops move, so the battle is no longer silent before the lines meet.",
+        "The sound panel now says whether sound is on, and has a Test sound button."
+      ],
+      "watch": [
+        "Tap the field once, start the battle and do nothing: listen for the enemy coming. Then move your own army and halt it.",
+        "Listen as the lines meet: does the clash rise out of the march?"
+      ],
+      "questions": [
+        {
+          "id": "march",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "When troops began to move, what did you hear?",
+          "options": [
+            "An army on the march",
+            "Marching, but too faint",
+            "Too loud or too busy",
+            "Nothing"
+          ]
+        },
+        {
+          "id": "loop",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "Did you notice the same sound coming round again?",
+          "options": [
+            "No",
+            "After a while",
+            "Quickly, and it bothered me"
+          ]
+        },
+        {
+          "id": "weight",
+          "type": "scale",
+          "ref": "watch.1",
+          "text": "When the lines met, did it feel like a change?",
+          "low": "No: it blurred into the march",
+          "high": "Yes: I felt them meet"
+        }
+      ]
     }
   }
 }

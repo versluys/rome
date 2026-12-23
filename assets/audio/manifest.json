@@ -1,0 +1,280 @@
+{
+  "version": 1,
+  "listen": [
+    {
+      "id": "voice-hold-2",
+      "title": "\"Hold the line!\"",
+      "about": "An officer shouts across the field.",
+      "versions": [
+        {
+          "id": "a",
+          "label": "A",
+          "how": "Chatterbox, as you heard it. Lasts 0.8 seconds.",
+          "file": "listen/voice-hold-current.mp3",
+          "loop": false
+        },
+        {
+          "id": "b",
+          "label": "B",
+          "how": "Chatterbox, a new take asked to speak slower. Lasts 1.1 seconds.",
+          "file": "listen/voice-hold-slower.mp3",
+          "loop": false
+        },
+        {
+          "id": "c",
+          "label": "C",
+          "how": "Chatterbox, the take in A slowed down by the computer, same pitch. Lasts 1.0 seconds.",
+          "file": "listen/voice-hold-stretched.mp3",
+          "loop": false
+        }
+      ]
+    },
+    {
+      "id": "voice-charge-2",
+      "title": "\"Cavalry, charge!\"",
+      "about": "An officer shouts across the field.",
+      "versions": [
+        {
+          "id": "a",
+          "label": "A",
+          "how": "Chatterbox, as you heard it. Lasts 1.3 seconds.",
+          "file": "listen/voice-charge-current.mp3",
+          "loop": false
+        },
+        {
+          "id": "b",
+          "label": "B",
+          "how": "Chatterbox, a new take asked to speak slower. Lasts 1.9 seconds.",
+          "file": "listen/voice-charge-slower.mp3",
+          "loop": false
+        },
+        {
+          "id": "c",
+          "label": "C",
+          "how": "Chatterbox, the take in A slowed down by the computer, same pitch. Lasts 1.6 seconds.",
+          "file": "listen/voice-charge-stretched.mp3",
+          "loop": false
+        }
+      ]
+    },
+    {
+      "id": "voice-flank-2",
+      "title": "\"Our flank is failing!\"",
+      "about": "An officer shouts across the field.",
+      "versions": [
+        {
+          "id": "a",
+          "label": "A",
+          "how": "Chatterbox, as you heard it. Lasts 1.1 seconds.",
+          "file": "listen/voice-flank-current.mp3",
+          "loop": false
+        },
+        {
+          "id": "b",
+          "label": "B",
+          "how": "Chatterbox, a new take asked to speak slower. Lasts 1.4 seconds.",
+          "file": "listen/voice-flank-slower.mp3",
+          "loop": false
+        },
+        {
+          "id": "c",
+          "label": "C",
+          "how": "Chatterbox, the take in A slowed down by the computer, same pitch. Lasts 1.4 seconds.",
+          "file": "listen/voice-flank-stretched.mp3",
+          "loop": false
+        },
+        {
+          "id": "d",
+          "label": "D",
+          "how": "Qwen, the version you picked. Lasts 1.8 seconds.",
+          "file": "listen/voice-flank-qwen.mp3",
+          "loop": false
+        }
+      ]
+    },
+    {
+      "id": "voice-pursue-2",
+      "title": "\"They are breaking! After them!\"",
+      "about": "An officer shouts across the field.",
+      "versions": [
+        {
+          "id": "a",
+          "label": "A",
+          "how": "Chatterbox, as you heard it. Lasts 1.9 seconds.",
+          "file": "listen/voice-pursue-current.mp3",
+          "loop": false
+        },
+        {
+          "id": "b",
+          "label": "B",
+          "how": "Chatterbox, a new take asked to speak slower. Lasts 2.7 seconds.",
+          "file": "listen/voice-pursue-slower.mp3",
+          "loop": false
+        },
+        {
+          "id": "c",
+          "label": "C",
+          "how": "Chatterbox, the take in A slowed down by the computer, same pitch. Lasts 2.4 seconds.",
+          "file": "listen/voice-pursue-stretched.mp3",
+          "loop": false
+        }
+      ]
+    },
+    {
+      "id": "voice-cry-2",
+      "title": "War cry: \"Ad arma!\", one man",
+      "about": "Latin for \"To arms!\", the shout of a Roman army hurrying out to fight, in Caesar's Civil War.",
+      "versions": [
+        {
+          "id": "a",
+          "label": "A",
+          "how": "Chatterbox, as you heard it. Lasts 1.3 seconds.",
+          "file": "listen/voice-cry-current.mp3",
+          "loop": false
+        },
+        {
+          "id": "b",
+          "label": "B",
+          "how": "Chatterbox, a new take asked to speak slower. Lasts 1.7 seconds.",
+          "file": "listen/voice-cry-slower.mp3",
+          "loop": false
+        },
+        {
+          "id": "c",
+          "label": "C",
+          "how": "Chatterbox, the take in A slowed down by the computer, same pitch. Lasts 1.6 seconds.",
+          "file": "listen/voice-cry-stretched.mp3",
+          "loop": false
+        },
+        {
+          "id": "d",
+          "label": "D",
+          "how": "Qwen, the version you picked. Lasts 1.8 seconds.",
+          "file": "listen/voice-cry-qwen.mp3",
+          "loop": false
+        }
+      ]
+    },
+    {
+      "id": "voice-crowd-2",
+      "title": "War cry, a crowd: \"Ad arma!\"",
+      "about": "One man calls it, then a rank of men answers twice.",
+      "versions": [
+        {
+          "id": "a",
+          "label": "A",
+          "how": "Chatterbox, as you heard it. Each shout lasts 0.7 seconds.",
+          "file": "listen/voice-crowd-current.mp3",
+          "loop": false
+        },
+        {
+          "id": "b",
+          "label": "B",
+          "how": "Chatterbox, a new take asked to speak slower. Each shout lasts 0.9 seconds.",
+          "file": "listen/voice-crowd-slower.mp3",
+          "loop": false
+        },
+        {
+          "id": "c",
+          "label": "C",
+          "how": "Chatterbox, the take in A slowed down by the computer, same pitch. Each shout lasts 0.8 seconds.",
+          "file": "listen/voice-crowd-stretched.mp3",
+          "loop": false
+        }
+      ]
+    },
+    {
+      "id": "new-marching",
+      "title": "New: marching",
+      "about": "Plays while troops are on the move.",
+      "versions": [
+        {
+          "id": "a",
+          "label": "A",
+          "how": "Free recordings of single steps, mail, buckles and gear, laid out as about 260 men on grass and dirt.",
+          "file": "cues/march-feet.mp3",
+          "loop": true
+        }
+      ]
+    },
+    {
+      "id": "new-murmur",
+      "title": "New: murmur",
+      "about": "Plays under the marching.",
+      "versions": [
+        {
+          "id": "a",
+          "label": "A",
+          "how": "Free recordings of talking crowds, lowered and shuffled so that no words are left.",
+          "file": "cues/march-murmur.mp3",
+          "loop": true
+        }
+      ]
+    },
+    {
+      "id": "kept-clash",
+      "title": "Kept: the clash",
+      "about": "Kept from round one, unchanged.",
+      "versions": [
+        {
+          "id": "a",
+          "label": "A",
+          "how": "Free recordings of blades, wood, drums, running feet and a crowd, cut up and layered.",
+          "file": "listen/clash-a.mp3",
+          "loop": false
+        }
+      ]
+    },
+    {
+      "id": "kept-aquilar",
+      "title": "Kept: Aquilar, before the lines meet",
+      "about": "Kept from round one, unchanged.",
+      "versions": [
+        {
+          "id": "a",
+          "label": "A",
+          "how": "Roman horns over a Spanish 12-beat with hand claps and plucked strings.",
+          "file": "listen/music-a.mp3",
+          "loop": false
+        }
+      ]
+    },
+    {
+      "id": "kept-morivik",
+      "title": "Kept: Morivik, before the lines meet",
+      "about": "Kept from round one, unchanged.",
+      "versions": [
+        {
+          "id": "a",
+          "label": "A",
+          "how": "Harp, flute and drone, then war horns, drums and beaten shields.",
+          "file": "listen/music-b.mp3",
+          "loop": false
+        }
+      ]
+    }
+  ],
+  "cues": {
+    "clash.near": [
+      "cues/clash-near-1.mp3",
+      "cues/clash-near-2.mp3",
+      "cues/clash-near-3.mp3",
+      "cues/clash-near-4.mp3",
+      "cues/clash-near-5.mp3",
+      "cues/clash-near-6.mp3",
+      "cues/clash-near-7.mp3",
+      "cues/clash-near-8.mp3",
+      "cues/clash-near-9.mp3",
+      "cues/clash-near-10.mp3"
+    ],
+    "clash.crowd": [
+      "cues/clash-crowd.mp3"
+    ],
+    "march.feet": [
+      "cues/march-feet.mp3"
+    ],
+    "march.murmur": [
+      "cues/march-murmur.mp3"
+    ]
+  }
+}
