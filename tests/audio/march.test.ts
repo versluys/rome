@@ -24,8 +24,8 @@ describe('march layer', () => {
     for (const m of men) m.vz = 2.1;
     run(b, men, 1, S); expect(lufs(at[FEET]!)).toBeGreaterThan(-31);
     run(b, men, 5, S);
-    expect(lufs(at[FEET]!)).toBeGreaterThan(-28); expect(lufs(at[FEET]!)).toBeLessThan(-24);
-    expect(lufs(at[MURMUR]!)).toBeGreaterThan(-32); expect(lufs(at[MURMUR]!)).toBeLessThan(-28);
+    expect(lufs(at[FEET]!)).toBeGreaterThan(-25); expect(lufs(at[FEET]!)).toBeLessThan(-21);
+    expect(lufs(at[MURMUR]!)).toBeGreaterThan(-28); expect(lufs(at[MURMUR]!)).toBeLessThan(-24);
     for (const m of men) m.vz = 0;
     run(b, men, 5, S); expect(lufs(at[MURMUR]!)).toBeGreaterThan(lufs(Math.max(1e-6, at[FEET]!)) + 3);
     run(b, men, 25, S); expect(at[FEET]).toBe(0); expect(at[MURMUR]).toBe(0);
@@ -34,7 +34,7 @@ describe('march layer', () => {
   it('stays under the clash of the same army, and a few stragglers are not a march', () => {
     const march = levels(), clash = levels(), few = levels();
     run(new BattleListener(march.out, 14), army(400, 60, 2.1), 5); run(new BattleListener(clash.out, 14), army(400, 60, 0, 'fight'), 5);
-    expect(lufs(clash.at[CROWD]!) - lufs(march.at[FEET]!)).toBeGreaterThan(6);
+    expect(lufs(clash.at[CROWD]!) - lufs(march.at[FEET]!)).toBeGreaterThan(4);
     run(new BattleListener(few.out, 14), [...army(570, 60, 0), ...army(6, 60, 2.1)], 5); expect(few.at[FEET]).toBe(0);
   });
 

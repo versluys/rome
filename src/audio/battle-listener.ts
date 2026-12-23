@@ -70,10 +70,10 @@ export function crowdGain(sum: number): number { return CLOSE * (sum / MEN) ** (
 const MOVING = 0.6;
 /**
  * The march layers use the crowd's curve, this much quieter for the same number of men (volume, 1 is
- * equal). A whole army of 576 walking 115 m away is heard at about -26 LUFS (feet) and -30 (murmur),
- * well under the clash of the same army.
+ * equal). A whole army of 576 walking 115 m away is heard at about -23 LUFS (feet) and -26 (murmur),
+ * under the clash of the same army.
  */
-const FEET_VOL = 10 ** (-8 / 20), MURMUR_VOL = 10 ** (-12 / 20);
+const FEET_VOL = 10 ** (-5 / 20), MURMUR_VOL = 10 ** (-8 / 20);
 /** Seconds the march takes to swell and to die away. Talk outlasts the last step. */
 const SWELL = 0.8, FEET_FADE = 0.9, MURMUR_FADE = 4;
 /** Below this part of the men in earshot on the move, there is no march: a few stragglers are not an army. */
