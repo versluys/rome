@@ -217,3 +217,35 @@ Eric: "I want a layer of murmur and marching/clanking that starts when troops st
 - **Murmur.** A theatre foyer, and a conference hall in Delft. The recordings are cut into pieces of a quarter to under half a second, lowered 3.5 to 6.5 half-steps in pitch and body size, shuffled, and laid six deep. Faint breath under them is made in code.
 - **Words.** The recognizer hears nothing when told to expect English, Dutch or Spanish. For Italian it writes a subtitle credit, a stock phrase it is known to invent for sound without speech. Short single words could still be caught by a person.
 - **Women's voices.** Neither page says who is talking, and both recordings are public crowds, so women are surely among them. Lowering moves them towards men's voices. The balance between the usual pitch of men and of women moved 1.9 dB towards men, which is only a rough guide.
+
+## Round three: a tougher officer (#269)
+
+Eric: "One more run. The chatterbox voices need to have a bit more toughness like the queen voices, a bit of desperation." (He means Qwen.)
+
+**Why they sounded softer.** Chatterbox speaks in the voice of a sample it is given. In rounds one and two that sample was a middle-pitched soldier, while the Qwen lines he liked used a deep, hoarse officer. Round three gives Chatterbox a hoarse, desperate officer: a made-up voice, and no recording of a real person.
+
+- **A** is the version he picked in round two, unchanged.
+- **B** is a new Chatterbox take in the new voice.
+- **C** is the same take as B with roughness, strain and breath added in code. The crowd has no C.
+
+Effort compares energy from 1 to 4 kHz with energy below 600 Hz: a man who strains harder scores higher. Tone over noise falls as a voice gets hoarser. Measured on the finished files.
+
+| Line | Seconds A, B, C | Effort dB A, B, C | Tone over noise dB A, B, C |
+|---|---|---|---|
+| Hold the line! | 1.06, 0.92, 0.91 | 7.7, 8.6, 9.5 | 13.0, 11.4, 7.9 |
+| Cavalry, charge! | 1.61, 1.73, 1.73 | 6.3, 11.1, 12.1 | 9.3, 11.5, 6.6 |
+| Our flank is failing! | 1.11, 1.40, 1.39 | 5.8, 8.6, 9.9 | 8.8, 5.6, 3.4 |
+| They are breaking! After them! | 1.95, 2.09, 2.08 | 6.1, 10.7, 12.1 | 8.6, 7.1, 3.9 |
+| Ad arma!, one man | 1.82, 1.76, 1.76 | 10.8, 14.4, 14.7 | 8.6, 4.3, 2.7 |
+| Ad arma!, crowd (one shout) | 0.67, 0.72 | 7.6, 14.1 | 8.5, 3.5 |
+
+**One man.** A free tool that scores how alike two voices are gives 0.78 on average across the five lines for B, against 0.75 for his mixed picks and for C. The difference is small.
+
+**Likely weak points**
+- "Our flank is failing!" is heard by the recognizer as "flake" in all three versions.
+- "Hold the line!" B and C are shorter than the pace he picked (0.9 against 1.1 seconds), so they may feel rushed again.
+- "Cavalry, charge!" B measures no hoarser than A, only more forceful.
+
+**No agent can judge desperation.** These numbers show more strain. Whether it sounds like a man losing a battle is for Eric. If it does not, the plan is real people recorded on a phone, not a fourth round.
+
+Levels: every voice file is within 0.2 LU of its group, at -16 LUFS. `build.py check` passes. Total size is 3.08 MB. The run that built this took 93 minutes on GitHub's runner.
