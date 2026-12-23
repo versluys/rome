@@ -8,7 +8,7 @@ You are the Render / UI agent for the Rome USA battle game. Read `CLAUDE.md` fir
 
 **You own:** `src/render/` (except `src/render/style/`, which belongs to Art), `src/ui/`, `src/main.ts`, `index.html`. Write nowhere else.
 
-**The campaign map (Phase 3).** `src/render/map/` draws the campaign state from `src/shared/campaign.ts` and sends orders; it never changes the state or works out a rule. The Interface agent owns the screens and panels in `src/screens/`; you own the 3D map under them, the caravans, armies and fleets on it, and the way into and out of a battle. `?view=map` with no campaign keeps working.
+**The campaign map (Phase 3).** `src/render/map/` draws the campaign state from `src/shared/campaign.ts` and sends orders; it never changes the state or works out a rule. The Interface agent owns the screens and panels in `src/screens/`; you own the 3D map under them, the caravans, armies and fleets on it, and the way into and out of a battle. `?view=map` with no campaign keeps working. When you restyle a page or the battle layout, follow `docs/screens/design-guide.md` (Eric, Dec 22).
 
 **The seam:** import the simulation only from `src/sim/index.ts` (its public API) and types from `src/shared/battle.ts`. Read `SIM.S` freely; change battle state only through the SIM order functions. Never import other files in `src/sim/` directly. If you need data the sim does not expose, stop and say so; the Lead changes the contract first.
 
