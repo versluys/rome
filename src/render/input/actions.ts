@@ -118,7 +118,7 @@ export function createActions(d: ActionDeps): BattleActions {
     select(u) { sel.clear(); sel.add(u); refresh(); },
     addToSelection(u) { sel.add(u); refresh(); },
     toggleSelection(u) { if (sel.has(u)) sel.remove(u); else sel.add(u); refresh(); },
-    selectAll() { sel.clear(); session.S.units.filter(u => u.side === 0 && u.state === 'ready').forEach(u => sel.addOnly(u)); refresh(); },
+    selectAll() { sel.clear(); session.S.units.filter(u => u.side === session.me && u.state === 'ready').forEach(u => sel.addOnly(u)); refresh(); },
     selectNone() { sel.clear(); refresh(); },
     inspect(u) { hud.toast(`${u.name}: ${u.n} men, ${u.mlabel}`); },
 
@@ -164,11 +164,11 @@ export function createActions(d: ActionDeps): BattleActions {
     toggleGroup() { const us = ready(); if (!us.length) return; const g = SIM.setGroup(us); hud.toast(g ? 'Grouped: they now move together' : 'Ungrouped'); refresh(); hud.update(); },
     rally() {
       // The same conditions under which the Rally button is enabled, so a hotkey never logs an order that cannot act.
-      const S = session.S, cu = S.captain[0];
-      if (!cu || cu.state !== 'ready' || S.capDead[0] || S.rallyCd[0] > 0) return;
-      SIM.captainRally(0); hud.refreshRally();
+      const S = session.S, me = session.me, cu = S.captain[me];
+      if (!cu || cu.state !== 'ready' || S.capDead[me] || S.rallyCd[me] > 0) return;
+      SIM.captainRally(me); hud.refreshRally();
     },
-    toggleAuto() { const S = session.S; SIM.setAI(0, !S.aiSides[0]); refresh(); hud.toast(session.S.aiSides[0] ? 'The AI now commands your army' : 'You have command'); },
+    toggleAuto() { const me = session.me; SIM.setAI(me, !session.S.aiSides[me]); refresh(); hud.toast(session.S.aiSides[me] ? 'The AI now commands your army' : 'You have command'); },
     toggleSpecial() {
       const us = ready();
       if (us.some(u => u.T.special === 'testudo')) a.toggleTestudo();
@@ -207,7 +207,7 @@ export function createActions(d: ActionDeps): BattleActions {
       lastRecall = { n, t: now };
     },
     cycleUnit(dir) {
-      const us = session.S.units.filter(u => u.side === 0 && u.state === 'ready');
+      const us = session.S.units.filter(u => u.side === session.me && u.state === 'ready');
       if (!us.length) return;
       const cur = sel.all()[0], i = cur ? us.indexOf(cur) : -1;
       const next = us[((i < 0 ? (dir > 0 ? -1 : 0) : i) + dir + us.length) % us.length]!;
@@ -241,7 +241,12 @@ export function createActions(d: ActionDeps): BattleActions {
       else a.setSpeed(SPEEDS[Math.max(0, Math.min(SPEEDS.length - 1, (i < 0 ? 0 : i) + dir))]!);
       hud.toast(`Speed ${session.speed}x`);
     },
-    begin(auto) { SIM.setAI(0, auto); SIM.start(); hideStart(); a.setSpeed(1); refresh(); hud.toast(auto ? 'Watching the AI fight' : d.orderHint?.() ?? 'Select a unit, then tap where it should go'); },
+    begin(auto) {
+      SIM.setAI(session.me, auto);
+      // The sim gives side 1 to the AI unless told otherwise. When that is the player's, the AI takes side 0.
+      if (session.me === 1) SIM.setAI(0, true);
+      SIM.start(); hideStart(); a.setSpeed(1); refresh(); hud.toast(auto ? 'Watching the AI fight' : d.orderHint?.() ?? 'Select a unit, then tap where it should go');
+    },
     restart() {
       session.reinit(); sel.clear(); groups.clear(); hud.reset();
       d.armies.rebuild(session.S, d.banners); hud.buildCards(); refresh(); hud.update(); a.setSpeed(1);

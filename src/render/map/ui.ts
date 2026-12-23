@@ -99,6 +99,21 @@ function placeRows(id: string, p: HexPlace): string[] {
   ];
 }
 
+/** Rows for checking the map's data, not for playing on it. */
+const REVIEW_ROWS = ['Region size', 'Near', 'Near water', 'Surface'];
+/** The hex card in a campaign. */
+function placeCard(h: HexRecord, t: HexTerrain | undefined, lake: LakeRecord | undefined, p: HexPlace | undefined, pinned: boolean): string {
+  const r = p?.region, town = p?.holdings?.find(([k]) => k === 'Town')?.[1], ground = t ? (Object.entries(t.terrain) as [TerrainClass, number][]).filter(([, f]) => f >= 0.15).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([c]) => (TERRAIN_LABELS[c] ?? c).toLowerCase()) : [];
+  const title = town ?? (r ? (r.hex === h.id ? r.name : `${r.name} region`) : lake ? lake.name ?? 'A lake' : h.land < 0.5 ? 'Open sea' : 'Beyond the map');
+  const said = p ? placeRows(h.id, { ...p, holdings: p.holdings?.filter(([k]) => k !== 'Town'), more: pinned ? p.more : undefined }).filter(l => !REVIEW_ROWS.some(k => l.startsWith(`<tr><td>${k}</td>`))) : [];
+  return `<h2>${esc(title)}</h2><table>${[
+    ...said,
+    ...(ground.length ? [row('Ground', ground.join(', '))] : []),
+    ...(t?.impassable ? ['<tr class="wall"><td>Movement</td><td>Too high to cross</td></tr>'] : t?.passes?.length ? [`<tr class="pass"><td>Pass</td><td>${esc(t.passes.join(', '))}</td></tr>`] : []),
+    ...(lake && r ? [row('Lake', lake.name ?? 'Unnamed lake')] : []),
+  ].join('')}</table>`;
+}
+
 export class MapUi {
   readonly root: HTMLDivElement;
   readonly canvas: HTMLCanvasElement;
@@ -106,6 +121,8 @@ export class MapUi {
   private readonly counts: HTMLDivElement;
   private readonly info: HTMLDivElement;
   private readonly loading: HTMLDivElement;
+  /** In a campaign the card says what a place is and who holds it, without the review tool's measurements. */
+  private readonly play: boolean;
   onSize: (s: HexSize) => void = () => {};
   onLabels: (on: boolean) => void = () => {};
   onWalls: (on: boolean) => void = () => {};
@@ -114,12 +131,10 @@ export class MapUi {
   onBarriers: (on: boolean) => void = () => {};
   onRoads: (on: boolean) => void = () => {};
 
-  constructor(touch: boolean) {
-    const style = document.createElement('style');
-    style.textContent = CSS;
-    document.head.appendChild(style);
-    document.body.classList.add('mapview');
-    document.title = 'Rome USA: Campaign Map';
+  /** `host`: the box a campaign gives the map. Without one the map is a page of its own. */
+  constructor(touch: boolean, host?: HTMLElement) {
+    this.play = !!host;
+    if (!host) { document.body.classList.add('mapview'); document.title = 'Rome USA: Campaign Map'; }
 
     this.root = document.createElement('div');
     this.root.id = 'mapRoot';
@@ -127,12 +142,16 @@ export class MapUi {
       <canvas id="mapCanvas" aria-label="Campaign map" tabindex="0"></canvas>
       <div class="mbar panel"><h1>Campaign map</h1>
         ${(/[?&]hex=(?!10\b)|[?&]sizes\b/.test(location.search) ? MAP_HEX_SIZES : []).map(s => `<button data-size="${s}">${s} mi</button>`).join('')}
-        <button class="mrbtn on" aria-label="Show regions and capitals">Regions</button><button class="mvbtn on" aria-label="Show rivers and crossings">Rivers</button><button class="mxbtn" aria-label="Show where rivers stop armies">Barriers</button><button class="mdbtn on" aria-label="Show roads">Roads</button><button class="mlbtn on" aria-label="Show summit, range and pass labels">Labels</button><button class="mwbtn on" aria-label="Show impassable hexes and passes">Walls</button><button class="mcbtn" aria-label="Show counts">Counts</button><a href="./">Battle</a></div>
+        <button class="mrbtn on" aria-label="Show regions and capitals">Regions</button><button class="mvbtn on" aria-label="Show rivers and crossings">Rivers</button><button class="mxbtn" aria-label="Show where rivers stop armies">Barriers</button><button class="mdbtn on" aria-label="Show roads">Roads</button><button class="mlbtn on" aria-label="Show summit, range and pass labels">Labels</button><button class="mwbtn on" aria-label="Show impassable hexes and passes">Walls</button><button class="mcbtn" aria-label="Show counts">Counts</button>${host ? '' : '<a href="./">Battle</a><a href="/play">Campaign</a>'}</div>
       <div class="mcounts panel closed"></div>
       <div class="minfo panel empty"></div>
       <div class="mhint panel">${touch ? 'One finger pans. Pinch zooms. Tap a hex.' : 'Drag or WASD to pan. Wheel or +/- to zoom. Hover a hex, click to pin it.'}</div>
       <div class="mload panel">Loading map</div>`;
-    document.body.appendChild(this.root);
+    const style = document.createElement('style');
+    style.textContent = CSS;
+    this.root.append(style);
+    this.root.classList.toggle('play', !!host);
+    (host ?? document.body).append(this.root);
     this.canvas = this.root.querySelector('#mapCanvas')!;
     this.counts = this.root.querySelector('.mcounts')!;
     this.info = this.root.querySelector('.minfo')!;
@@ -195,6 +214,7 @@ export class MapUi {
       return;
     }
     this.info.classList.remove('empty');
+    if (this.play) { this.info.innerHTML = placeCard(h, t, lake, place, pinned); return; }
     // No modern state or province names on the card (Eric, Dec 21): only how much of the hex is in
     // the play area (five states plus Vancouver Island and the land east of Nevada, which is also counted in `other`).
     const regionTotal = Object.values(h.regions ?? {}).reduce((a, f) => a + (f ?? 0), 0);

@@ -41,8 +41,12 @@ const CSS = `
 #mapRoot.army .mlabels .note{display:none}
 `;
 
+/** Room a stacked tag takes, CSS px. */
+const TAG_W = 118, TAG_H = 32;
+
 export interface PanelState {
-  name: string; left: number; allowance: number;
+  name: string;
+  /** March left this turn. Missing for an army that is not the player's. */ left?: number; allowance?: number;
   /** First line, plain lines, small print. */
   title?: string; lines: string[]; small?: string; blocked?: boolean;
   march?: string; stop?: boolean;
@@ -57,6 +61,8 @@ export class ArmyPanel {
   private readonly tags = new Map<string, HTMLDivElement>();
   private flags: { el: HTMLDivElement; at: [number, number, number] }[] = [];
   private shownHtml = '';
+  /** Tags that would cover each other stand one under the other (a campaign, where enemies are neighbours). */
+  stack = false;
   onMarch: () => void = () => {};
   onStop: () => void = () => {};
   onClose: () => void = () => {};
@@ -65,7 +71,7 @@ export class ArmyPanel {
   constructor(private readonly root: HTMLElement) {
     const style = document.createElement('style');
     style.textContent = CSS;
-    document.head.appendChild(style);
+    root.append(style);
     const div = (cls: string) => { const d = document.createElement('div'); d.className = cls; return d; };
     this.over = div('aover'); this.over.style.cssText = 'position:absolute;inset:0;overflow:hidden;pointer-events:none';
     root.insertBefore(this.over, root.querySelector('.mbar'));
@@ -80,7 +86,11 @@ export class ArmyPanel {
     });
   }
 
-  setTurn(season: string, turn: number): void { this.turnBox.firstElementChild!.innerHTML = `${season}<small>Turn ${turn}</small>`; }
+  setTurn(season: string, note: string): void { this.turnBox.firstElementChild!.innerHTML = `${season}<small>${note}</small>`; }
+  /** What the button at the bottom right does now: end the turn, or skip the march on show. */
+  setButton(label: string): void { const b = this.turnBox.querySelector('button')!; b.textContent = label; b.setAttribute('aria-label', label); }
+  /** The turn box, while the player may end the turn. */
+  showTurn(on: boolean): void { this.turnBox.style.display = on ? '' : 'none'; }
 
   /** The march panel, or null to hide it. */
   show(s: PanelState | null): void {
@@ -88,18 +98,23 @@ export class ArmyPanel {
     this.box.hidden = !s;
     if (!s) { this.shownHtml = ''; return; }
     const esc = (t: string) => t.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
-    const html = `<div class="txt"><h2>${esc(s.title ?? s.name)}<span>${s.title ? `${esc(s.name)}, ` : ''}${s.left.toFixed(1)} of ${s.allowance} movement</span></h2>${s.lines.map(l => `<p${s.blocked ? ' class="no"' : ''}>${esc(l)}</p>`).join('')}${s.small ? `<p class="dim">${esc(s.small)}</p>` : ''}</div>`
+    const html = `<div class="txt"><h2>${esc(s.title ?? s.name)}<span>${s.title ? `${esc(s.name)}, ` : ''}${s.left === undefined ? '' : `${s.left.toFixed(1)} of ${s.allowance} movement`}</span></h2>${s.lines.map(l => `<p${s.blocked ? ' class="no"' : ''}>${esc(l)}</p>`).join('')}${s.small ? `<p class="dim">${esc(s.small)}</p>` : ''}</div>`
       + `<div class="btns">${s.march ? `<button data-do="march" class="on">${esc(s.march)}</button>` : ''}${s.stop ? '<button data-do="stop">Stop</button>' : ''}${!s.stop && !s.march ? '<button data-do="close">Done</button>' : ''}</div>`;
     if (html !== this.shownHtml) { this.box.innerHTML = html; this.shownHtml = html; }
   }
 
+  /** One tag for each army, by faction on the open map and by id in a campaign. */
   addTag(code: string, name: string, color: string): void {
+    this.dropTag(code);
     const el = document.createElement('div');
     el.className = 'atag'; el.style.setProperty('--fc', color);
-    el.innerHTML = `${name}<i><b></b></i>`;
+    el.innerHTML = `<span></span><i><b></b></i>`; el.firstChild!.textContent = name;
     this.over.appendChild(el);
     this.tags.set(code, el);
   }
+
+  dropTag(code: string): void { this.tags.get(code)?.remove(); this.tags.delete(code); }
+  nameTag(code: string, name: string): void { const s = this.tags.get(code)?.firstChild; if (s) s.textContent = name; }
 
   /** Flags where each turn ends; the last is the goal. */
   setFlags(at: { p: [number, number, number]; goal: boolean }[]): void {
@@ -124,12 +139,19 @@ export class ArmyPanel {
       el.style.display = s ? '' : 'none';
       if (s) el.style.transform = `translate(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px) translate(${dx},${dy})`;
     };
-    for (const [code, t] of tags) {
+    const placed: { x: number; y: number }[] = [];
+    // The picked one first: it keeps its place.
+    for (const [code, t] of this.stack ? [...tags].sort((a, b) => Number(b[1].selected) - Number(a[1].selected)) : tags) {
       const el = this.tags.get(code);
       if (!el) continue;
+      let down = 10;
+      if (this.stack) {
+        const s = camera.toScreen(t.x, t.y, t.z);
+        if (s) { while (placed.some(p => Math.abs(p.x - s.x) < TAG_W && Math.abs(p.y - s.y - down) < TAG_H)) down += 4; placed.push({ x: s.x, y: s.y + down }); }
+      }
       el.classList.toggle('sel', t.selected);
       (el.querySelector('b') as HTMLElement).style.width = `${Math.round((100 * t.left) / allowance)}%`;
-      put(el, t.x, t.y, t.z, '-50%', '10px');
+      put(el, t.x, t.y, t.z, '-50%', `${down}px`);
     }
     for (const f of this.flags) put(f.el, ...f.at, '-4px', '-29px');
   }

@@ -11,7 +11,7 @@ import { $ } from '../dom';
 /** Create the WebGL engine on the canvas, or show a message and throw if the device has no WebGL. */
 export function createEngine(canvas: HTMLCanvasElement): Engine {
   let engine: Engine;
-  try { engine = new Engine(canvas, true, { stencil: false, antialias: true, preserveDrawingBuffer: true }, true); }
+  try { engine = new Engine(canvas, true, { stencil: false, antialias: true, preserveDrawingBuffer: true, loseContextOnDispose: true }, true); }
   catch (e) { $('ldMsg').textContent = 'WebGL is not available on this device.'; throw e; }
   engine.setHardwareScalingLevel(1 / Math.min(window.devicePixelRatio || 1, 1.75));
   return engine;

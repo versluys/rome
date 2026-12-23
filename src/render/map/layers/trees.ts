@@ -81,6 +81,7 @@ export class TreeLayer implements MapLayer {
   private visible = true;
   private tick = 0;
   private wanted = new Set<string>();
+  private gone = false;
   onReady: () => void = () => {};
 
   constructor(private readonly ctx: MapContext, private readonly source: GroundSource, private readonly west: number, private readonly north: number, private readonly clear: (x: number, z: number) => boolean) {
@@ -123,6 +124,7 @@ export class TreeLayer implements MapLayer {
     this.busy.add(key);
     try {
       const px = await this.source.tile(col, row), trees = plant(px, this.west + col * this.tileKm, this.north - row * this.tileKm, this.tileKm / px.w, this.clear);
+      if (this.gone) return;
       const meshes: Mesh[] = [];
       for (const oak of [false, true]) {
         // No trees in the snow, and smaller ones just below it.
@@ -151,5 +153,5 @@ export class TreeLayer implements MapLayer {
   /** Trees drawn now, for the QA scripts. */
   get count(): number { let n = 0; for (const [k, t] of this.tiles) if (this.wanted.has(k)) for (const m of t.meshes) n += m.thinInstanceCount; return n; }
   setVisible(on: boolean): void { this.visible = on; for (const [k, t] of this.tiles) for (const m of t.meshes) m.setEnabled(on && this.wanted.has(k)); }
-  dispose(): void { for (const t of this.tiles.values()) for (const m of t.meshes) m.dispose(); for (const p of this.protos) p.dispose(false, true); }
+  dispose(): void { this.gone = true; for (const t of this.tiles.values()) for (const m of t.meshes) m.dispose(); for (const p of this.protos) p.dispose(false, true); }
 }

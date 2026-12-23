@@ -3,7 +3,7 @@
 // `?view=field` the battlefield viewer (issue #218). `?view=listen` is the sound listening page (#242).
 // `/play` is the campaign (Phase 3, #248). Each is
 // loaded with a dynamic import, so the map page never loads the sim or battle scene and the battle
-// never loads the map's code or data.
+// never loads the map's code or data. The battle's buttons and panels are put on the page by src/render/page/.
 const view = new URLSearchParams(location.search).get('view');
 
 if (location.pathname.replace(/\/$/, '') === '/play') {
@@ -15,7 +15,7 @@ if (location.pathname.replace(/\/$/, '') === '/play') {
 } else if (view === 'listen') {
   import('./audio/listen').then(m => m.startListenView()).catch(e => console.error('listening page failed to start', e));
 } else {
-  Promise.all([import('./render'), import('./ui/aar')]).then(async ([render, aar]) => {
+  Promise.all([import('./render'), import('./ui/aar'), import('./render/page').then(p => p.mountBattlePage())]).then(async ([render, aar]) => {
     await render.startBattleView();
     // The playtest briefing card and after-battle survey (issue #48). The battle view has
     // already shown its start screen by now; the survey watches it from outside src/render/.

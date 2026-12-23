@@ -77,7 +77,7 @@ export class SurveyLayer implements MapLayer {
     this.all = surveys(f);
     const css = document.createElement('style');
     css.textContent = CSS;
-    document.head.appendChild(css);
+    parent.append(css);
     const mat = this.mat = new StandardMaterial('mapSurveyMat', ctx.scene);
     mat.disableLighting = true;
     mat.emissiveColor = Color3.White();
@@ -92,7 +92,8 @@ export class SurveyLayer implements MapLayer {
     this.legend.className = 'mlegend panel';
     this.legend.hidden = true;
     this.root.className = 'smarks';
-    parent.querySelector('.mbar')?.querySelector('a')?.before(this.menu);
+    const bar = parent.querySelector('.mbar'), link = bar?.querySelector('a');
+    if (link) link.before(this.menu); else bar?.append(this.menu);
     parent.append(this.legend);
     parent.querySelector('#mapCanvas')!.after(this.root);
   }

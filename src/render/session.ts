@@ -1,13 +1,10 @@
 // The battle being shown: the current sim state, game speed, end-of-battle bookkeeping and,
 // after a battle, its replay (issue #71).
 import { SIM } from '../sim';
-import type { BattleConfig } from '../shared/battle';
+import type { BattleConfig, Side } from '../shared/battle';
 import { recordBattle, Replayer, type BattleRecord } from './replay';
+import type { BattleSetup } from './setup';
 import { viewOf, type BattleStateView } from './sim-view';
-
-// ?seed=123 replays a specific battle; otherwise each battle gets a fresh seed.
-const urlSeed = Number(new URLSearchParams(location.search).get('seed'));
-const newSeed = (): number => urlSeed || ((Math.random() * 4294967296) >>> 0);
 
 export class Session {
   /** How the current battle was set up. A replay starts again from this. */
@@ -34,8 +31,11 @@ export class Session {
   /** The battle the replay plays: kept after the replay ends so it can be watched again. */
   private record: BattleRecord | null = null;
 
-  constructor() {
-    this.config = { seed: newSeed() };
+  /** The side the player commands. */
+  get me(): Side { return this.setup.me; }
+
+  constructor(readonly setup: BattleSetup) {
+    this.config = setup.config();
     this.S = viewOf(SIM.init(this.config));
   }
 
@@ -43,7 +43,7 @@ export class Session {
 
   /** Start a fresh battle with a new seed (or the URL seed). */
   reinit(): void {
-    this.config = { seed: newSeed() };
+    this.config = this.setup.config();
     this.S = viewOf(SIM.init(this.config)); this.endShown = false; this.overAt = -1;
     this.battleNo++; this.replay = null; this.catchUp = null; this.record = null;
   }

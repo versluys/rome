@@ -70,7 +70,7 @@ export class ReplayMode {
   constructor(private readonly d: ReplayDeps, private readonly act: BattleActions) {
     $('bReplay').onclick = () => this.enter();
     $('rpExit').onclick = () => this.leave();
-    $('bResults').onclick = () => { const s = d.session; if (!s.replaying) { show('bResults', false); showEnd(s.S, s.battleNo); } };
+    $('bResults').onclick = () => { const s = d.session; if (!s.replaying) { show('bResults', false); showEnd(s.S, s.battleNo, s.setup); } };
     // Restart (top bar) and Fight again start a new battle; a replay in progress just ends.
     const restart = act.restart;
     act.restart = () => { if (d.session.replaying) this.teardown(); restart(); };

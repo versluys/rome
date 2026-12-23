@@ -47,8 +47,8 @@ describe('hotkey table', () => {
     }
   });
 
-  it('names only buttons that exist in index.html', () => {
-    const html = readFileSync('index.html', 'utf8');
+  it('names only buttons that exist on the battle page', () => {
+    const html = readFileSync('src/render/page/battle.html', 'utf8');
     for (const h of HOTKEYS) for (const id of h.buttons ?? []) expect(html, id).toContain(`id="${id}"`);
   });
 });
