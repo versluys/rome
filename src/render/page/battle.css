@@ -61,6 +61,8 @@ body.fpv #toast{margin-top:62px}
 .vs .b0{border-left:4px solid var(--s0)}.vs .b1{border-left:4px solid var(--s1)}
 .act{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;position:sticky;bottom:-20px;margin-bottom:-20px;padding:12px 0 16px;background:linear-gradient(180deg,rgba(26,30,22,0),#1b1e16 35%)}
 .act button{min-height:46px;font-size:16px;padding:0 18px}
+/* The way to the campaign (#253): a game on a phone's home screen has no Back button. */
+.act a.btn{min-height:46px;padding:0 18px;color:var(--ink);background:linear-gradient(180deg,#3a3f30,#262a1f);border-color:rgba(185,146,79,.6)}
 .act .pri{background:linear-gradient(180deg,#a5803e,#6a5024);border-color:var(--bronze2)}
 #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;background:#1c2018;z-index:9;font:600 20px "Cinzel",serif;color:var(--bronze2)}
 #loading small{font:15px "Alegreya Sans",sans-serif;color:var(--mute)}
@@ -88,6 +90,7 @@ body.fpv #toast{margin-top:62px}
 .card{width:70px;padding:4px 5px 5px}.card .ic{height:22px;margin-bottom:2px}.card .ic svg{width:20px;height:20px}.card .ct{font-size:14px}.card .ml{font-size:13px;line-height:1.1}
 .ov{padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
 .box{width:min(820px,100%);max-height:calc(100vh - 16px);padding:14px 18px}
+.act a.btn{min-height:44px;margin-top:-4px}
 .box h1{font-size:26px}.box p,.box li{font-size:14px}.box ul{columns:2;column-gap:24px}.box li{break-inside:avoid}
 .vs{margin:8px 0}.act{margin-top:6px;bottom:-14px;margin-bottom:-14px;padding:8px 0 12px}.act button{min-height:40px}
 }
@@ -130,8 +133,6 @@ body.fpv #toast{margin-top:62px}
 .aqcol{display:flex;flex-direction:column;gap:8px}
 .aqtext{flex:1;min-height:96px;resize:none;padding:10px 12px;font:16px/1.35 "Alegreya Sans",sans-serif;color:var(--ink);background:#14170f;border:1px solid rgba(185,146,79,.6);border-radius:6px;-webkit-user-select:text;user-select:text;touch-action:manipulation}
 .aqtext:focus{outline:2px solid var(--bronze2);outline-offset:1px}
-/* The way to the campaign (#253): a game on a phone's home screen has no Back button. */
-.act a.btn{min-height:46px;padding:0 18px;color:var(--ink);background:linear-gradient(180deg,#3a3f30,#262a1f);border-color:rgba(185,146,79,.6)}
 a.btn{display:inline-flex;align-items:center;justify-content:center;font:600 16px/1 "Alegreya Sans",sans-serif;color:#fff;text-decoration:none;background:linear-gradient(180deg,#a5803e,#6a5024);border:1px solid var(--bronze2);border-radius:6px}
 @media (orientation:landscape) and (max-height:520px){
 .brcols{grid-template-columns:1fr 1fr}
