@@ -1,6 +1,6 @@
 # Approved unit roster
 
-Status: **the Aquilar and Morivik units were approved by Eric on PR #16 (issue #11) and built in issue #31. The Talassa and Almadena armies were picked by Eric on Dec 22 (issue #256); see "Built in #256".** The build uses the approved numbers unchanged. What the build added, what QA's matchups show, and the stat options waiting on Eric are in the section "Built in #31", after the unit sections.
+Status: **the Aquilar and Morivik units were approved by Eric on PR #16 (issue #11) and built in issue #31. The Talassa and Almadena armies were picked by Eric on Dec 22 (issue #256), and he approved the eleven built units and Almadena's list on Dec 23 (PR #289); see "Built in #256".** The build uses the approved numbers unchanged. What the build added, what QA's matchups show, and the stat options waiting on Eric are in the section "Built in #31", after the unit sections.
 
 This file records what Eric picked. The full set of options he picked from, with every candidate and its history, stays in `docs/units/roster-options.md`. Intended results are in `docs/units/counters.json`; prices come from the formula in `docs/units/costs.md`.
 
@@ -372,7 +372,7 @@ Its two best units need bronze, and bronze needs tin, which comes only from Alma
 - **History:** Thucydides on why every hoplite army drifts right: each man tucks his unshielded side behind the shield of the man on his right [10, 5.71]. The drift is flavour for Render and AI, not a rule.
 - **Strengths:** about +4 defence against attacks from the front; frontal charges get no charge bonus or knock-back.
 - **Weaknesses:** turns at about 0.4 times normal and walks at about 0.7 times in phalanx; double flank shock to morale from the side or rear.
-- **Beats:** Torcbearers, Warband, River Marines, Archers and Skirmishers (once they run dry), both guards. **Even with:** Heavy Infantry, both light cavalry, Cornel Lances. **Loses to:** anything on its flank while its front is engaged, which a one-on-one test does not show.
+- **Beats:** Torcbearers, Warband, River Marines, Archers and Skirmishers (once they run dry), light cavalry and Cornel Lances from the front, both guards. **Even with:** Heavy Infantry. **Loses to:** anything on its flank while its front is engaged, which a one-on-one test does not show.
 - **Stats (provisional, not in the game yet):** 96 men, atk 9, dsk 5, arm 6, shd 5, chg 3, mor 12, run 4.0, 24 files (4 deep), `special: 'phalanx'`. Approved at attack 8 and eight deep; see 'Built in #256'. **Cost:** 710 coin, 10 grain, 96 manpower (rate 1; citizens, not nobles), and 10 bronze once the field exists (#283).
 - **Why this is the simplest phalanx option** (Eric's "simplest is best"): Ward Shields need R10 and nothing else. Long Pikes need R10 plus a second change letting ranks 2 to 5 strike past the front rank, and a 6 m pike mesh. Sworn Pairs need R10 plus an optional morale floor to play as described, and as a small elite unit they would leave the league without a mass line. Ward Shields are the plain version of the formation that the league's line needs anyway.
 - **Phalanx control:** a toggle, like the shield wall. The player drops it to move faster and raises it to hold (Eric, 2026-12-04, PR #16). The sim's formation toggle already sets the formation from `special`, so no new order is needed.
@@ -384,7 +384,7 @@ Its two best units need bronze, and bronze needs tin, which comes only from Alma
 - **History:** Arrian on the cavalry fight at the Granicus in 334 BC, where the Macedonian horsemen's cornel-wood spears beat Persian javelins in a crowded melee [11, 1.15].
 - **Strengths:** charge 12, the hardest in the game; beats light cavalry head-on.
 - **Weaknesses:** no shield; loses to formed infantry from the front and to a phalanx front; 3 manpower per rider.
-- **Beats:** Citizen Horse, Clan Riders, River Marines, Archers, Skirmishers, both guards. **Even with:** Warband, Ward Shields. **Loses to:** Heavy Infantry, Torcbearers.
+- **Beats:** Citizen Horse, Clan Riders, River Marines, Archers, Skirmishers, both guards. **Loses to:** Heavy Infantry, Torcbearers, Warband and Ward Shields from the front.
 - **Stats:** 36 men, atk 11, dsk 5, arm 5, shd 0, chg 12, mor 13, run 8.5, mounted, class `cav`, `weight: 'heavy'`. Approved at 40 men and charge 15; see 'Built in #256'. **Cost:** 555 coin, 15 grain, 108 manpower (horsemen, rate 3), and 8 bronze once the field exists (#283).
 - **Build:** the head-on part of R11 is in the game; the rest (#278) is optional. Art: a lancer with no shield (#284).
 - **Decision:** Eric, 2026-12-04, PR #16 (heavy cavalry: Cornel Lances). Moved to Talassa, needs bronze: Eric, 2026-12-22, #256.
@@ -525,8 +525,8 @@ Row against column, one on one. W, L and E are what is intended. The two new gua
 
 | | Heavy Inf | Torc | Warband | Marines | Cit Horse | Clan Riders | Ward | Hinge | Hide | Lances | Dust | Axes | Palm | Quarry | Kiln |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| **Ward Shields** | E | W | W | W | E | E | · | W | W | E | W | E | W | W | W |
-| **Cornel Lances** | L | L | E | W | W | W | E | W | W | · | W | E | E | W | W |
+| **Ward Shields** | E | W | W | W | W | W | · | W | W | W | W | E | W | W | W |
+| **Cornel Lances** | L | L | L | W | W | W | L | W | W | · | W | E | E | W | W |
 | **Hinge Guards** | L | L | L | W | E | W | L | · | W | L | W | L | L | W | L |
 | **Hide Shields** | L | L | L | E | E | W | L | L | · | L | W | L | L | L | L |
 | **Dust Riders** | L | L | L | L | L | L | L | L | L | L | · | L | L | L | L |
@@ -541,14 +541,22 @@ Row against column, one on one. W, L and E are what is intended. The two new gua
 
 | Pair | Intended | Result | Reading |
 |---|---|---|---|
-| Cornel Lances vs Warband | even (approved) | Lances win 1 of 20 | A Warband has 110 men and a hard charge. No version of the Lances came near even. I suggest changing the chart to a loss |
-| Cornel Lances vs Ward Shields | even (approved) | 0 of 20 | Lances should not break a phalanx from the front. I suggest a loss |
-| Ward Shields vs Citizen Horse, Clan Riders | even (approved) | 20 and 19 of 20 | All other heavy foot already beats light horse head-on. I suggest a win |
 | Sun Axes vs Cornel Lances | even | Axes win 4 of 20 | Fifty men are few against 36 lancers. Open |
 | Palm Shields vs Kiln Riders | even | Palm wins 4 of 20 | Spearmen should do better. The AI does not raise their wall (#277). Look again after that |
 | Shade Bows vs White Manes | archers lose | archers win 15 of 20 | 72 archers against 16 riders. The older guards have the same trouble with Archers (#40) |
 
-Cornel Lances lose to Torcbearers 11 of 20 and Ward Shields lose to a Legion 12 of 20. Both fit the approved chart within the margin, which is what the Lead asked for. The first three rows are approved intents, so they stay in `counters.json` until Eric says otherwise.
+Cornel Lances lose to Torcbearers 11 of 20 and Ward Shields lose to a Legion 12 of 20. Both fit the approved chart within the margin, which is what the Lead asked for.
+
+**Corrected on Dec 23 (Eric, PR #289).** Three pairs were marked even in the chart approved on Dec 4, before the units existed. Eric changed them to match how the units fight:
+
+| Pair | Was | Now | Result |
+|---|---|---|---|
+| Cornel Lances vs Warband | even | Lances lose | Lances won 1 of 20 |
+| Cornel Lances vs Ward Shields | even | Lances lose | Lances won 0 of 20 |
+| Ward Shields vs Citizen Horse and Clan Riders | even | Ward Shields win | 20 and 19 of 20 |
+
+The Ward Shields results come from the scratch phalanx rule and are measured again after #276 and #277.
+
 ## Deferred or not picked
 
 - **Clan chariots** (Hill Chariots, Chief's Chariot): after v1 (Eric, 2026-12-04, PR #16). They need a new body type and rule R7.
