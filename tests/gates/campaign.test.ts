@@ -83,6 +83,8 @@ const stub = (fault?: 'random' | 'hidden' | 'fraction'): CreateCampaign => () =>
     },
     reach(s, id) { const [q] = s.armies.find(a => a.id === id)!.hex.split(',').map(Number) as [number]; return new Map([[`${q},0`, 0], [`${q + 1},0`, 1]]); },
     plan: () => null,
+    sight: s => new Map(s.armies.map(a => [a.id, { detail: 'full', size: 'an army' }])),
+    canAttack: () => true,
     battleArmies: () => null,
     summary: s => ({ faction: s.player, turn: s.turn, regions: 0, won: s.won, lost: s.lost }),
     hash: s => JSON.stringify(s),

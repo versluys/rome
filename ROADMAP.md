@@ -246,6 +246,15 @@ Left alone, the tin for the capital would sail up the Columbia at a third of the
 - **Before spiral 6:** his own version of the heirs and the opening. The pages in Notion are Claude drafts, and the Lore Keeper waits for his.
 - **One playtest per spiral,** seven in all, plus any rework. They share the two review slots with everything except sound.
 
+### Eric's first playtest of spiral 0 (Dec 23)
+
+- He always knows how to get back, marching with a far goal feels right, and Fight then Begin battle is good as it is.
+- **Remnants.** An army under a least size cannot start a battle (100 men, the Lead's first guess). When an enemy attacks one, there is no battle: it slips away 8 to 10 hexes.
+- **Fog of war.** An enemy army is hidden until it is near his armies or his land. Then he sees a rough size, and its units only up close. How near is a first guess.
+- **Army roster.** Clicking an army shows its units as small cards with the strength of each, not only a total.
+- **Comeback after a defeat waits for recruiting in spiral 2.** He does not find the campaign worth playing after one lost battle, and chose to leave it until then. So spirals 0 and 1 cannot be judged on whether a campaign lasts.
+- **Experience, later.** Units that survive battles should get better. He suggests it affects discipline, and on #55 he asked that veterans hold formation longer. The Sim already has that number (`disc`), so experience can raise it. Spiral 4 at the earliest.
+
 ### Known risks
 
 - **No opponent until Phase 5.** Stewards keep the other factions alive but will not outplay him, so early campaigns will feel easy. Judge the rules, not the challenge.

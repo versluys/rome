@@ -47,6 +47,9 @@ export const createCampaign: CreateCampaign = world => {
     apply,
     reach: (s, army) => reach(land, s, army),
     plan: (s, army, to) => plan(land, s, army, to),
+    // Placeholders from the contract (Eric, Dec 23): the Campaign agent builds the fog of war and the least size.
+    sight: s => new Map(s.armies.map(a => [a.id, { detail: 'full', size: 'an army' }])),
+    canAttack: () => true,
     battleArmies,
     summary: s => ({ faction: s.player, ...(s.heir && { heir: s.heir }), turn: s.turn, regions: Object.values(s.regions).filter(f => f === s.player).length, won: s.won, lost: s.lost }),
     hash: hashState,

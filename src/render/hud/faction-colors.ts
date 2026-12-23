@@ -7,7 +7,7 @@ import type { Side } from '../../shared/battle';
 import { battlePage } from '../page';
 import { STYLES } from '../style';
 import type { FactionId, FactionPalette } from '../style';
-import { ARMY_FACTION, FACTION_PALETTES } from '../style/palettes';
+import { ARMY_FACTION, FACTION_PALETTES, ROUT } from '../style/palettes';
 
 /** The look the battle draws in. The ?style= switch is issue #20; until then it is always the sandbox. */
 export const BATTLE_STYLE = STYLES.sandbox;
@@ -71,7 +71,7 @@ function sideColors(faction: FactionId): SideColors {
     deep: mix(main, '#000000', dark ? 0.12 : 0.42),
     onShadow: dark ? 'none' : '0 1px 2px rgba(0,0,0,.7)',
     pale: mix(light, '#ffffff', 0.5),
-    rout: mix(dot, '#ffffff', 0.6),
+    rout: mix(dot, ROUT.cloth, 0.7),
   };
 }
 

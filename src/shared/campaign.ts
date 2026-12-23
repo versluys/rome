@@ -97,9 +97,26 @@ export type CampaignOrder =
   | { readonly kind: 'battle'; readonly winner: Side | -1; readonly units: readonly [readonly UnitOutcome[], readonly UnitOutcome[]] }
   | { readonly kind: 'endTurn' };
 
-/** Something worth telling the player. `text` is plain words with display names, ready to show. */
+/**
+ * How much the player knows of another faction's army (Eric, Dec 23: the fog of war is real). An army he
+ * cannot see is not in the map at all. His own armies are always `full`.
+ * `rough`: he sees the banner, whose it is and a size in words, never a number.
+ * `full`: close enough to count units and men.
+ */
+export interface Sighting {
+  readonly detail: 'rough' | 'full';
+  /** Plain words for the size, ready to show, such as "a few hundred men". */
+  readonly size: string;
+}
+
+/**
+ * Something worth telling the player. `text` is plain words with display names, ready to show.
+ * `apply` returns only what the player may know: nothing about an army he cannot see, no number he cannot
+ * count, and a `path` cut to the part he saw.
+ */
 export interface CampaignEvent {
-  readonly kind: 'marched' | 'met' | 'battle' | 'snow' | 'turn';
+  /** `spotted`: another faction's army came into sight. `slipped`: an army too small to fight got away without a battle. */
+  readonly kind: 'marched' | 'met' | 'battle' | 'snow' | 'turn' | 'spotted' | 'slipped';
   readonly text: string;
   readonly hex?: string;
   readonly army?: number;
@@ -138,7 +155,14 @@ export interface PlannedMarch {
 export interface CampaignApi {
   newGame(o: NewCampaign): CampaignState;
   apply(s: CampaignState, o: CampaignOrder): OrderResult;
-  /** Hexes an army can reach this turn, with what each costs. */
+  /**
+   * What the player sees of every army, by army id. An army that is not in it must not be drawn, listed,
+   * counted or hinted at. The state holds everything, so this is the only thing a screen may ask.
+   */
+  sight(s: CampaignState): ReadonlyMap<number, Sighting>;
+  /** Whether an army may attack, and if not why, in plain words. An army under the least size may not (Eric, Dec 23). */
+  canAttack(s: CampaignState, army: number): true | string;
+  /** Hexes an army can reach this turn, with what each costs. Never shaped by an enemy the player cannot see; nor is `plan`. */
   reach(s: CampaignState, army: number): ReadonlyMap<string, number>;
   /** The way `march` would take, or null when there is none. */
   plan(s: CampaignState, army: number, to: string): PlannedMarch | null;

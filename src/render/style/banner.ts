@@ -5,6 +5,7 @@
 // Every banner has a thin border in the faction trim. The unit type icon sits in the middle in the
 // emblem ink. All emblems here are original.
 import type { StyleOption } from './types';
+import { ROUT } from './palettes';
 
 export interface BannerState {
   readonly side: 0 | 1;
@@ -54,7 +55,7 @@ export function drawUnitIcon(ctx: Ctx, cls: string, x: number, y: number, s: num
 export function drawBanner(ctx: Ctx, w: number, h: number, style: StyleOption, b: BannerState): void {
   const pal = style.factions[b.side].banner, routing = !!b.routing;
   ctx.clearRect(0, 0, w, h);
-  const field = routing ? '#ece6d4' : pal.field, ink = routing ? '#6b2a20' : pal.ink, trim = routing ? '#6b2a20' : pal.trim;
+  const field = routing ? ROUT.cloth : pal.field, ink = routing ? ROUT.ink : pal.ink, trim = routing ? ROUT.ink : pal.trim;
   const x0 = w * 0.04, x1 = w * 0.96, y0 = h * 0.05, y1 = h * 0.92;
   const outline = () => {
     ctx.beginPath();
