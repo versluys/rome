@@ -99,12 +99,15 @@ function placeRows(id: string, p: HexPlace): string[] {
   ];
 }
 
+/** Rows for checking the map's data, not for playing on it. */
+const REVIEW_ROWS = ['Region size', 'Near', 'Near water', 'Surface'];
 /** The hex card in a campaign. */
 function placeCard(h: HexRecord, t: HexTerrain | undefined, lake: LakeRecord | undefined, p: HexPlace | undefined, pinned: boolean): string {
   const r = p?.region, town = p?.holdings?.find(([k]) => k === 'Town')?.[1], ground = t ? (Object.entries(t.terrain) as [TerrainClass, number][]).filter(([, f]) => f >= 0.15).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([c]) => (TERRAIN_LABELS[c] ?? c).toLowerCase()) : [];
   const title = town ?? (r ? (r.hex === h.id ? r.name : `${r.name} region`) : lake ? lake.name ?? 'A lake' : h.land < 0.5 ? 'Open sea' : 'Beyond the map');
+  const said = p ? placeRows(h.id, { ...p, holdings: p.holdings?.filter(([k]) => k !== 'Town'), more: pinned ? p.more : undefined }).filter(l => !REVIEW_ROWS.some(k => l.startsWith(`<tr><td>${k}</td>`))) : [];
   return `<h2>${esc(title)}</h2><table>${[
-    ...(p ? placeRows(h.id, { ...p, holdings: p.holdings?.filter(([k]) => k !== 'Town'), more: pinned ? p.more : undefined }) : []),
+    ...said,
     ...(ground.length ? [row('Ground', ground.join(', '))] : []),
     ...(t?.impassable ? ['<tr class="wall"><td>Movement</td><td>Too high to cross</td></tr>'] : t?.passes?.length ? [`<tr class="pass"><td>Pass</td><td>${esc(t.passes.join(', '))}</td></tr>`] : []),
     ...(lake && r ? [row('Lake', lake.name ?? 'Unnamed lake')] : []),

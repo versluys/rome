@@ -76,7 +76,7 @@ export class CampaignArmies implements MapArmies {
         this.dress(u);
       } else if (u.army.hex !== army.hex) u.pos = this.ground.stand(army.hex);
       u.army = army; u.route = null; u.s = 0;
-      this.panel.nameTag(String(army.id), `${army.name}, ${menOf(army).toLocaleString('en-US')}`);
+      this.panel.nameTag(String(army.id), `${FACTION_NAMES[army.faction]}, ${menOf(army).toLocaleString('en-US')}`);
     }
     this.season(s);
     this.look = null;
@@ -155,7 +155,13 @@ export class CampaignArmies implements MapArmies {
   private arriveAll(): void { for (const u of this.units) if (u.walk) this.arrive(u); this.changed = true; }
   private finish(): void { const d = this.done; this.done = null; d?.(); }
   /** Everybody is where he was going, now. */
-  skip(): void { if (!this.playing) return; this.skipping = true; this.arriveAll(); this.finish(); }
+  skip(): void {
+    if (!this.playing) return;
+    const u = this.follow, c = this.i.camera;
+    this.skipping = true; this.arriveAll();
+    if (u) c.panBy(u.pos[0] - c.tx, u.pos[1] - c.tz);
+    this.finish();
+  }
   get walking(): boolean { return this.playing; }
 
   // ---- what the pointer does ----
