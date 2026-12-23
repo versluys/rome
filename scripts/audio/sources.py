@@ -27,6 +27,15 @@ FREESOUND = {
     "running":  {"id": 635051, "user": 5756735, "by": "sillygrizzlies", "title": "Running Footsteps on Grass", "made": "running through grass"},
     "charge":   {"id": 764049, "user": 11744683, "by": "ShangusBurger (Shane Vincent)", "title": "Crowd Yells Charge, Continues", "made": "a crowd of volunteers at GameSoundCon 2024"},
     "riot":     {"id": 763821, "user": 11744683, "by": "ShangusBurger (Shane Vincent)", "title": "Crowd Commotion, Battle, Riot", "made": "a crowd of volunteers at GameSoundCon 2024"},
+    "grass":    {"id": 206030, "user": 770707, "by": "Yuval", "title": "footsteps grass", "made": "a man in leather shoes walking on artificial grass"},
+    "dirt":     {"id": 264469, "user": 1042839, "by": "aglinder", "title": "Footsteps Dirt 01", "made": "walking and running on dirt and gravel"},
+    "gear":     {"id": 180231, "user": 3279921, "by": "juryduty", "title": "armor", "made": "shuffling gear or armor"},
+    "plates":   {"id": 467120, "user": 8323375, "by": "CalGre", "title": "Armor", "made": "metal armor dinging on a man"},
+    "buckle":   {"id": 331719, "user": 2887210, "by": "IndigoRay", "title": "Belt Buckle", "made": "a metal buckle on a leather belt, shaken"},
+    "foyer":    {"id": 546676, "user": 5637404, "by": "trezz77", "title": "Crowd talking / murmur", "made": "steady talk in a large theatre foyer"},
+    "hall":     {"id": 432331, "user": 2628405, "by": "jentlemen", "title": "Medium Crowd Murmering", "made": "a crowd in a small conference hall in Delft"},
+    **{f"mailstep{i}": {"id": 384891 + i, "user": 984733, "by": "Ali_6868", "title": f"Knight Footstep Forest/Grass (With Chainmail), {384891 + i}",
+                        "made": "one step on forest floor in chain mail"} for i in range(12)},
 }
 PINS = Path(__file__).with_name("freesound.sha256.json")
 UA = {"User-Agent": "Mozilla/5.0 (audio build script)"}

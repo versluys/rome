@@ -3,7 +3,7 @@
 
     python scripts/audio/build.py <target> --cache <dir>
 
-Targets: music, clash, cues, voices (or voices-qwen, voices-chatterbox for one tool's
+Targets: music, clash, cues, march, voices (or voices-qwen, voices-chatterbox for one tool's
 takes, then voices), all, and check, which measures the files and changes nothing. clash, cues and
 voices need Freesound and Hugging Face, so they run in the audio-build workflow."""
 import argparse
@@ -20,6 +20,7 @@ import numpy as np  # noqa: E402
 
 import clash  # noqa: E402
 import dsp  # noqa: E402
+import march  # noqa: E402
 import music  # noqa: E402
 import sources  # noqa: E402
 import voices  # noqa: E402
@@ -31,6 +32,12 @@ LISTEN_LUFS = {"clash": -18.0, "music": -18.0, "voice": -16.0}
 
 # Round two: only the voices are a choice. The rest is listed because the build keeps it.
 PICKED = "Kept from round one, unchanged."
+NEW = [
+    {"id": "new-marching", "title": "New: marching", "about": "Plays while troops are on the move.", "loop": True,
+     "how": "Free recordings of single steps, mail, buckles and gear, laid out as about 260 men on grass and dirt.", "file": "cues/march-feet.mp3"},
+    {"id": "new-murmur", "title": "New: murmur", "about": "Plays under the marching.", "loop": True,
+     "how": "Free recordings of talking crowds, lowered and shuffled so that no words are left.", "file": "cues/march-murmur.mp3"},
+]
 KEPT = [
     {"id": "kept-clash", "title": "Kept: the clash", "about": PICKED, "how": "Free recordings of blades, wood, drums, running feet and a crowd, cut up and layered.", "file": "listen/clash-a.mp3"},
     {"id": "kept-aquilar", "title": "Kept: Aquilar, before the lines meet", "about": PICKED, "how": "Roman horns over a Spanish 12-beat with hand claps and plucked strings.", "file": "listen/music-a.mp3"},
@@ -79,7 +86,7 @@ def do_clash(src, book, cache):
 
 
 def joins(path):
-    print(f"  energy: {dsp.share(path, 500, 4000)}% from 500 Hz to 4 kHz, {dsp.share(path, 500, SR_TOP)}% above 500 Hz")
+    print(f"  {path.name}: energy {dsp.share(path, 300, 4000)}% from 300 Hz to 4 kHz, {dsp.share(path, 500, 4000)}% from 500 Hz to 4 kHz, {dsp.share(path, 500, SR_TOP)}% above 500 Hz")
     for pad in (0.0, 0.05):
         print(f"  loop join with {pad} s of silence at the ends:", dsp.seam(path, pad))
 
@@ -93,6 +100,19 @@ def do_cues(src, book, cache):
               "Hundreds of recorded blows and steps and a recorded crowd, laid on a 14 s circle so the end runs into the start; voices and iron lifted for small speakers.",
               kbps=160, wrap=True)
     joins(OUT / "cues/clash-crowd.mp3")
+
+
+def do_march(src, book, cache):
+    book.ship(march.feet(src, 17), "cues/march-feet.mp3", -20.0, src.credits(),
+              f"Single steps and clanks cut out and laid as 260 men walking near {march.PACE} steps a minute, each a little off the others.", kbps=160)
+    print("  tread:", march.tread(OUT / "cues/march-feet.mp3"))
+    joins(OUT / "cues/march-feet.mp3")
+    name = "cues/march-murmur.mp3"
+    book.ship(march.murmur(src, 23), name, -20.0, src.credits() + [OURS],
+              "Talking crowds chopped into pieces a third of a second long, lowered in pitch, shuffled and laid twelve deep; faint breath made in code.", kbps=160)
+    joins(OUT / name)
+    for lang in ("en", "nl", "it", "es"):
+        print(f"  the recognizer, told to expect {lang}, hears: {voices.hear(cache, [(OUT / name, lang)])[str(OUT / name)]!r}")
 
 
 def do_voices(src, book, cache, only=None):
@@ -149,12 +169,13 @@ def manifest():
         if vs:
             listen.append({"id": f"voice-{'crowd' if crowd else k}-2", "title": "War cry, a crowd: \"Ad arma!\"" if crowd else L["title"] + (", one man" if L.get("latin") else ""),
                            "about": "One man calls it, then a rank of men answers twice." if crowd else ABOUT_CRY if L.get("latin") else "An officer shouts across the field.", "versions": vs})
-    for g in KEPT:
+    for g in NEW + KEPT:
         if (OUT / g["file"]).exists():
-            listen.append({"id": g["id"], "title": g["title"], "about": g["about"], "versions": [{"id": "a", "label": "A", "how": g["how"], "file": g["file"], "loop": False}]})
+            listen.append({"id": g["id"], "title": g["title"], "about": g["about"], "versions": [{"id": "a", "label": "A", "how": g["how"], "file": g["file"], "loop": g.get("loop", False)}]})
     rel = lambda ps: [p.relative_to(OUT).as_posix() for p in ps]
     near = sorted((OUT / "cues").glob("clash-near-*.mp3"), key=lambda p: int(p.stem.split("-")[-1]))
-    cues = {"clash.near": rel(near), "clash.crowd": rel(sorted((OUT / "cues").glob("clash-crowd.*")))}
+    cues = {"clash.near": rel(near), "clash.crowd": rel(sorted((OUT / "cues").glob("clash-crowd.*"))),
+            "march.feet": rel(sorted((OUT / "cues").glob("march-feet.*"))), "march.murmur": rel(sorted((OUT / "cues").glob("march-murmur.*")))}
     dsp.dump({"version": 1, "listen": listen, "cues": {k: v for k, v in cues.items() if v}}, OUT / "manifest.json")
 
 
@@ -177,7 +198,7 @@ def check():
         l = [got[v["file"]]["lufs"] for v in g["versions"] if v["file"] in got]
         if max(l) - min(l) > 1:
             bad.append(f"{g['id']}: versions differ by {max(l) - min(l):.1f} LU")
-    for f in man["cues"].get("clash.crowd", []):
+    for f in [f for cue in ("clash.crowd", "march.feet", "march.murmur") for f in man["cues"].get(cue, [])]:
         joins(OUT / f)
     size = sum(p.stat().st_size for p in OUT.rglob("*") if p.is_file())
     print(f"total {size / 1e6:.2f} MB")
@@ -190,7 +211,7 @@ def check():
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     tools = {f"voices-{t}": (lambda s, b, c, t=t: do_voices(s, b, c, t)) for t in voices.TOOLS}
-    steps = {"music": do_music, "clash": do_clash, "cues": do_cues, "voices": do_voices, **tools}
+    steps = {"music": do_music, "clash": do_clash, "cues": do_cues, "march": do_march, "voices": do_voices, **tools}
     ap.add_argument("target", choices=[*steps, "all", "check"])
     ap.add_argument("--cache", default=".audio-cache")
     a = ap.parse_args()
@@ -199,7 +220,7 @@ def main():
     cache = Path(a.cache).resolve()
     cache.mkdir(parents=True, exist_ok=True)
     src, book = sources.Sources(cache), Book()
-    for t in (["music", "clash", "cues", "voices"] if a.target == "all" else [a.target]):
+    for t in (["music", "clash", "cues", "march", "voices"] if a.target == "all" else [a.target]):
         print(f"== {t}", flush=True)
         steps[t](src, book, cache)
         book.save()
