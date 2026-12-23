@@ -119,15 +119,14 @@ def do_march(src, book, cache):
 def do_voices(src, book, cache, only=None):
     for tool in ([only] if only else voices.TOOLS):
         takes = voices.make_takes(cache, tool)
-        if tool == "qwen":
+        if only == "qwen":
             voices.show_samples(cache, takes)
-    if only or not voices.TOUGH:
+    if only:
         return
     get = lambda tool, k: [dsp.load(takes / f"{tool}-{k}-{t}.wav") for t in voices.HEARD[tool].get(k, [])]
-    ranked = voices.tougher(cache, takes)
+    ranked, sample = voices.tougher(cache, takes)
     treated = "raised in pitch if low, squeezed and roughened, set about 14 m away out of doors."
     men = "copied to 60 men, each moved in pitch, speed, place and time."
-    sample = takes / f"qwen-tough-{voices.TOUGH}.wav"
     shipped, whole = [], {}
 
     def ship(k, letter, x, tool, did, raw):
@@ -151,7 +150,7 @@ def do_voices(src, book, cache, only=None):
         what = "The take picked in round two" + (", its speech made 1.25 times as long with its pitch kept" if k == "charge" else "")
         ship(k, "a", make(old), "qwen" if qwen else "chatterbox", f"The {len(old)} takes picked in round two, {men}" if many else f"{what}; {treated}", old)
         new = [dsp.load(f) for f in ranked[k][:6 if many else 1]]
-        made = len(list(takes.glob(f"chatterbox-{k}-tough-*")))
+        made = len(list(takes.glob(f"chatterbox-{k}-{ranked[k][0].stem.split('-')[2]}-*")))
         ship(k, "b", make(new), "chatterbox", f"The best {len(new)} of {made} takes in the new voice, {men}" if many else f"Best of {made} takes in the new voice; {treated}", new)
         if not many:
             rough = [voices.rasp(voices.trim(new[0]))]

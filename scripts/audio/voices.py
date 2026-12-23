@@ -66,7 +66,9 @@ LAST_STAND = ["His men are dying around him. He is hoarse, strained, ragged, at 
               "He has been screaming for hours and his throat is torn to gravel. He is losing his men and he knows it. Desperate fury, gasping for breath "
               "between shouts, pleading and commanding at once, refusing to die."]
 TOUGH_WORDS = "HOLD THEM! STAY ON YOUR FEET! They are killing us! NOT ONE STEP BACK! We are not finished! FIGHT! FIGHT!"
-TOUGH = None        # tag of the chosen voice sample; None until one is chosen from the `voices-qwen` table
+# Two samples for Chatterbox to copy: the new man (the most forceful of 14 takes and the closest to Eric's Qwen
+# picks), and those two Qwen picks themselves joined up. The one that gives the better lines speaks them all.
+SAMPLES = {"new": "qwen-tough-8b455e70.wav", "liked": "liked-qwen.wav"}
 
 RANK, YOUNG = "qwen-reference-7b3d19fe.wav", "qwen-reference-17e13d05.wav"
 E3 = {"longest": 6, "must": False}
@@ -105,12 +107,13 @@ def jobs(tool, takes):
     out = [dict(j) for j in PICKED[tool]]
     if tool == "qwen":
         out += [{"line": "tough", "seed": 300 + 11 * n, "longest": 14, "must": n < 4, "text": TOUGH_WORDS, "language": "English", "voice": OFFICER + LAST_STAND[n % 2]} for n in range(14)]
-    elif TOUGH:
-        for n in range(24):
+    else:
+        for n in range(30):
             for k, texts in TOUGH_LINES.items():
-                push, cfg = [(1.3, 0.35), (1.0, 0.3), (1.6, 0.35), (1.3, 0.5)][n % 4]
-                out.append({"line": f"{k}-tough", "seed": 9000 + 43 * n, "longest": 7, "must": n < 3, "text": texts[n // 4 % 3],
-                            "language": "it" if LINES[k].get("latin") else "en", "push": push, "cfg": cfg, "reference": f"qwen-tough-{TOUGH}.wav"})
+                push, cfg = [(1.3, 0.35), (1.0, 0.3), (1.6, 0.35), (1.3, 0.5)][n // 2 % 4]
+                name = ["new", "liked"][n % 2]
+                out.append({"line": f"{k}-{name}", "seed": 9000 + 43 * n, "longest": 7, "must": n < 4, "text": texts[n // 2 % 3],
+                            "language": "it" if LINES[k].get("latin") else "en", "push": push, "cfg": cfg, "reference": SAMPLES[name]})
     # A take is named by everything that shaped it, so a run makes only what is new or changed.
     for j in out:
         tag = hashlib.sha1(json.dumps([TOOLS[tool]["revision"], {**j, "reference": j.get("reference", "")}], sort_keys=True).encode()).hexdigest()[:8]
@@ -237,11 +240,11 @@ def rasp(x, seed=5):
     e = e / e.max()
     slow = lambda hz: (lambda z: z / z.std())(dsp.filt(r.standard_normal(len(x)), "lowpass", hz, 1))
     beat = np.sin(2 * np.pi * np.cumsum(f0 / 2) / SR + 0.6 * slow(12))
-    depth = 0.42 * np.clip(e * 1.6, 0, 1) * np.clip(0.75 + 0.35 * slow(5), 0.2, 1.2)
+    depth = 0.30 * np.clip(e * 1.6, 0, 1) * np.clip(0.75 + 0.35 * slow(5), 0.2, 1.2)
     y = x * (1 + depth * beat) / (1 + 0.4 * depth)
-    y = np.interp(n + 0.00007 * SR * slow(90), n, y)
-    hiss = dsp.filt(dsp.filt(r.standard_normal(len(x)), "highpass", 1300, 2), "lowpass", 5500, 1)
-    y = y + 0.11 * hiss / hiss.std() * e ** 1.2 * (1 + 0.7 * beat)
+    y = np.interp(n + 0.00003 * SR * slow(90), n, y)
+    hiss = dsp.filt(dsp.filt(r.standard_normal(len(x)), "highpass", 1300, 2), "lowpass", 4500, 2)
+    y = y + 0.055 * hiss / hiss.std() * e ** 1.2 * (1 + 0.7 * beat)
     return dsp.bell(y, 3000, 3, 0.8)
 
 
@@ -327,6 +330,9 @@ def make_takes(cache, tool):
     if any(not Path(j["out"]).exists() for j in todo):
         for f in takes.glob(RANK):
             dsp.write_raw(stretch(dsp.load(f), 1.25), takes / f"slowed-{f.name}", ["-c:a", "pcm_s16le"])
+        if tool == "chatterbox":
+            liked = [trim(dsp.load(takes / f"qwen-{k}-{HEARD['qwen'][k][0]}.wav")) for k in ("flank", "cry", "flank")]
+            dsp.write_raw(np.concatenate([np.pad(x / np.sqrt((x ** 2).mean()) * 0.1, (0, SR // 8)) for x in liked]), takes / SAMPLES["liked"], ["-c:a", "pcm_s16le"])
         py = env(cache, tool, T["pip"])
         plan, models = cache / f"{tool}.plan.json", cache / "models" / tool
         plan.write_text(json.dumps({"model": T["model"], "revision": T["revision"], "minutes": T["minutes"], "models": str(models), "jobs": todo}))
@@ -346,7 +352,7 @@ def alike(cache, files):
 
 
 def show_samples(cache, takes):
-    """The made-up voices to choose TOUGH from, against the two Qwen lines Eric picked."""
+    """The made-up voices to choose from for SAMPLES["new"], against the two Qwen lines Eric picked."""
     files = sorted(takes.glob("qwen-tough-*.wav"))
     liked = [takes / f"qwen-{k}-{HEARD['qwen'][k][0]}.wav" for k in ("flank", "cry")]
     heard, who = hear(cache, [(f, "en") for f in files]), alike(cache, files + liked)
@@ -356,26 +362,30 @@ def show_samples(cache, takes):
 
 
 def tougher(cache, takes):
-    """The new takes of each line, best first."""
+    """The new takes of each line, best first, all from the one voice sample that did better over the whole set."""
     lang = lambda k: "it" if LINES[k].get("latin") else "en"
-    files = {k: sorted(takes.glob(f"chatterbox-{k}-tough-*.wav")) for k in TOUGH_LINES}
-    heard = hear(cache, [(f, lang(k)) for k, fs in files.items() for f in fs])
-    man = takes / f"qwen-tough-{TOUGH}.wav"
-    who = alike(cache, [man] + [f for fs in files.values() for f in fs])
-    ranked = {}
-    for k, fs in files.items():
+    files = {(k, name): sorted(takes.glob(f"chatterbox-{k}-{name}-*.wav")) for k in TOUGH_LINES for name in SAMPLES}
+    heard = hear(cache, [(f, lang(k)) for (k, _), fs in files.items() for f in fs])
+    man = {name: takes / f for name, f in SAMPLES.items()}
+    who = alike(cache, [*man.values()] + [f for fs in files.values() for f in fs])
+    ranked, best = {}, dict.fromkeys(SAMPLES, 0.0)
+    for (k, name), fs in files.items():
         rows = []
-        print(f"  {k}: wanted {PACE[k]:.2f} s")
+        print(f"  {k}, voice sample {name}: wanted {PACE[k]:.2f} s")
         for f in fs:
             x = trim(dsp.load(f))
-            c, m, (said, hush, _), same = close(heard[str(f)], LINES[k]["say"]), manner(x), pace(x), float(who[f] @ who[man])
+            c, m, (said, hush, _), same = close(heard[str(f)], LINES[k]["say"]), manner(x), pace(x), float(who[f] @ who[man[name]])
             ratio = (said + hush) / PACE[k]
             off = max(0, 0.93 - ratio, ratio - 1.1)
             score = 40 * min(c, 0.93) + m["effort_db"] + 25 * same + min(m["pitch_moves"], 6) - 0.4 * m["tone_over_noise_db"] - 0.08 * max(0, m["pitch_hz"] - 380) - 60 * off - 40 * max(0, hush - 0.3 * PACE[k])
             rows.append((score, f, c))
             print(f"    {f.stem[11:]:22s} score {score:5.1f}  {said + hush:.2f} s (silence {hush:.2f})  {m}  same man {same:.2f}  match {c:.2f}  heard: {heard[str(f)][:48]}")
         rows.sort(key=lambda q: -q[0])
-        ranked[k] = [q[1] for q in rows if q[2] >= (0.8 if k == "chant" else 0.85)] or [rows[0][1]]
+        ranked[k, name] = [q[1] for q in rows if q[2] >= (0.8 if k == "chant" else 0.85)] or [rows[0][1]]
+        best[name] += np.mean([q[0] for q in rows if q[1] in ranked[k, name]][:3]) / len(TOUGH_LINES)
+    win = max(best, key=best.get)
+    print(f"  mean score of the best takes: {best}; the voice of every line is '{win}'")
+    ranked = {k: fs for (k, name), fs in ranked.items() if name == win}
     tests = {(k, f, how): cache / "tries" / f"{f.stem}-{how}.mp3" for k, fs in ranked.items() if k != "chant" for f in fs[:5] for how in ("plain", "rasp")}
     for (k, f, how), out in tests.items():
         x = dsp.load(f)
@@ -388,4 +398,4 @@ def tougher(cache, takes):
         print(f"    treated {f.stem[11:]:22s} {how:5s} match {c:.2f}  heard: {again[str(out)][:60]}")
     for k, fs in ranked.items():
         ranked[k] = fs if k == "chant" else sorted(fs[:5], key=lambda f: -min(ok[k, f], 0.92))      # a stable sort keeps the first order among equals
-    return ranked
+    return ranked, man[win]
