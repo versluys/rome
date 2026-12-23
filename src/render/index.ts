@@ -11,7 +11,6 @@
 //   page/      the HTML and styles, put on the page when a battle opens and taken away when it closes
 //   setup.ts   armies, sides and colors: the sandbox's, or a campaign battle's (campaign/fight.ts)
 import { SIM } from '../sim';
-import { startBattleSound } from '../audio';
 import { $, $canvas } from './dom';
 import { createEngine, createLights, createScene } from './scene/scene';
 import { buildTerrain, buildTrees } from './scene/terrain';
@@ -36,6 +35,7 @@ import { startShown } from './hud/overlays';
 import { battlePage, closeBattlePage, mountBattlePage, whileOpen } from './page';
 import { Selection } from './selection';
 import { Session } from './session';
+import { joinSound } from './sound';
 import { SANDBOX, type BattleSetup } from './setup';
 import { lockOrdersDuringReplay, ReplayMode } from './replay-mode';
 
@@ -113,7 +113,7 @@ export async function startBattleView(setup: BattleSetup = SANDBOX): Promise<Bat
   };
   prefs.onChange(applyProfile); applyProfile();
 
-  const sound = startBattleSound(session, camera); // Phase 6: listens only, never changes the battle
+  const sound = joinSound(session, camera, campaign && page.root); // Phase 6: listens only, never changes the battle
 
   // ---------- frame loop ----------
   let acc = 0, hudT = 0, seen = { S: session.S, tick: 0 }, paused = false;
@@ -182,10 +182,12 @@ export async function startBattleView(setup: BattleSetup = SANDBOX): Promise<Bat
       if (on === paused || page.gone.aborted) return;
       paused = on;
       page.root.style.visibility = on ? 'hidden' : ''; page.root.inert = on;
+      sound.quiet(on);
       if (on) engine.stopRenderLoop(draw); else { fit(); engine.runRenderLoop(draw); }
     },
     close() {
       if (page.gone.aborted) return;
+      sound.close();
       delete (window as unknown as { __battle?: unknown }).__battle;
       engine.dispose(); // and with it the scene, its meshes, textures and listeners
       closeBattlePage();
