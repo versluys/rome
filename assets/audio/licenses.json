@@ -761,6 +761,168 @@
       }
     },
     {
+      "file": "cues/march-feet.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/180231/",
+          "title": "armor",
+          "author": "juryduty",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/182112/",
+          "title": "Shield / sword hits",
+          "author": "PixelsphereStudios",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/206030/",
+          "title": "footsteps grass",
+          "author": "Yuval",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/264469/",
+          "title": "Footsteps Dirt 01",
+          "author": "aglinder",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/331719/",
+          "title": "Belt Buckle",
+          "author": "IndigoRay",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/345308/",
+          "title": "Sword sounds compilation",
+          "author": "SamsterBirdies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384891/",
+          "title": "Knight Footstep Forest/Grass (With Chainmail), 384891",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384892/",
+          "title": "Knight Footstep Forest/Grass (With Chainmail), 384892",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384893/",
+          "title": "Knight Footstep Forest/Grass (With Chainmail), 384893",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384894/",
+          "title": "Knight Footstep Forest/Grass (With Chainmail), 384894",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384895/",
+          "title": "Knight Footstep Forest/Grass (With Chainmail), 384895",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384896/",
+          "title": "Knight Footstep Forest/Grass (With Chainmail), 384896",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384897/",
+          "title": "Knight Footstep Forest/Grass (With Chainmail), 384897",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384898/",
+          "title": "Knight Footstep Forest/Grass (With Chainmail), 384898",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384899/",
+          "title": "Knight Footstep Forest/Grass (With Chainmail), 384899",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384900/",
+          "title": "Knight Footstep Forest/Grass (With Chainmail), 384900",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384901/",
+          "title": "Knight Footstep Forest/Grass (With Chainmail), 384901",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384902/",
+          "title": "Knight Footstep Forest/Grass (With Chainmail), 384902",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/467120/",
+          "title": "Armor",
+          "author": "CalGre",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Single steps and clanks cut out and laid as 260 men walking near 110 steps a minute, each a little off the others.",
+      "measured": {
+        "seconds": 16.61,
+        "lufs": -20.0,
+        "dbtp": -12.9,
+        "head_ms": 0,
+        "tail_ms": 0,
+        "kb": 326
+      }
+    },
+    {
+      "file": "cues/march-murmur.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/432331/",
+          "title": "Medium Crowd Murmering",
+          "author": "jentlemen",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/546676/",
+          "title": "Crowd talking / murmur",
+          "author": "trezz77",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "scripts/audio/",
+          "title": "Made in code for this game",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Talking crowds chopped into pieces a third of a second long, lowered in pitch, shuffled and laid twelve deep; faint breath made in code.",
+      "measured": {
+        "seconds": 16.25,
+        "lufs": -20.0,
+        "dbtp": -12.7,
+        "head_ms": 0,
+        "tail_ms": 0,
+        "kb": 319
+      }
+    },
+    {
       "file": "listen/clash-a.mp3",
       "sources": [
         {

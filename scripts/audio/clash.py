@@ -11,6 +11,11 @@ IDIO = "Idiophones/Struck Idiophones/"
 MEM = "Membranophones/Struck Membranophones/"
 
 
+def choke(x, s):
+    """Die away sooner, as a thing held in the hand does."""
+    return dsp.fade(x * np.exp(-3.5 * np.arange(len(x)) / SR / s), 0, 0.05)
+
+
 def slices(x, gap=0.28, longest=0.9, floor=0.12):
     """Cut a take of separate blows into single blows, at the moments where the level jumps."""
     e = np.sqrt(signal.fftconvolve(dsp.filt(x, "highpass", 200) ** 2, np.ones(220) / 220, "same").clip(0))
@@ -46,7 +51,6 @@ class Recorded:
         many = cut["clashes"]
         many = [many[i] for i in r.permutation(len(many))[:60]]
         blades = many + cut["machete"] + cut["sickle"]
-        choke = lambda x, s: dsp.fade(x * np.exp(-3.5 * np.arange(len(x)) / SR / s), 0, 0.05)
         # Small blades recorded close ring high; down 2 to 6 half-steps and choked, they read as swords in a fist.
         self.blades = [dsp.norm(dsp.shelf(choke(dsp.resample(b, 2 ** (r.uniform(-6, -2) / 12)), r.uniform(0.25, 0.6)), 6000, -4)) for b in blades]
         lib = lambda p: dsp.norm(dsp.load(src.lib("vcsl", p)))
