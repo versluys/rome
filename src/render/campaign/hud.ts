@@ -96,6 +96,8 @@ export interface HudInput {
   menu(): void;
   /** Show a hex in the middle of the window. */
   goTo(hex: string): void;
+  /** The engine's words without the names of towns he has not found (names.ts). */
+  veil(text: string): string;
 }
 
 export class CampaignHud {
@@ -122,10 +124,10 @@ export class CampaignHud {
   clear(): void { this.list.replaceChildren(); this.news.hidden = true; }
   tell(e: CampaignEvent): void {
     const { hex } = e;
-    this.add(hex ? h('button', { type: 'button', class: 'go', title: 'Show it on the map', text: e.text, onclick: () => this.i.goTo(hex) }) : h('span', { text: e.text }));
+    this.add(hex ? h('button', { type: 'button', class: 'go', title: 'Show it on the map', text: this.i.veil(e.text), onclick: () => this.i.goTo(hex) }) : h('span', { text: this.i.veil(e.text) }));
   }
   /** The engine will not do that, and says why. */
-  refuse(reason: string): void { this.clear(); this.add(h('span', { class: 'no', role: 'alert', text: reason })); }
+  refuse(reason: string): void { this.clear(); this.add(h('span', { class: 'no', role: 'alert', text: this.i.veil(reason) })); }
   private add(n: Node): void {
     this.list.append(h('li', {}, n));
     this.news.hidden = false;

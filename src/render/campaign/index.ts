@@ -10,6 +10,7 @@
 //   roster.ts   an army's unit cards, its tag, and the words for another faction's army
 //   aim.ts      whether an army may attack another, and whether that one would stand
 //   fight.ts    the pending battle as the battle view wants it (tested)
+//   names.ts    keeps the names of towns he has not found out of the engine's sentences
 //   outcome.ts  what a battle did to the armies (tested)
 //
 // The map and the battle are never open together: each is freed before the other opens, so a phone has to
@@ -28,11 +29,12 @@ import { CampaignArmies } from './armies';
 import { meeting, setupOf } from './fight';
 import { CampaignHud } from './hud';
 import type { BattleResult } from './outcome';
+import { veiler } from './names';
 import { look } from './seen';
 import { Turns, type PlayerOrder, type Table } from './turns';
 
-/** How far the camera stands off when a campaign opens, km. */
-const OPEN_KM = 420;
+/** How far the camera stands off when a campaign opens, km. On a phone near enough that towns and mines are drawn. */
+const OPEN_KM = 420, OPEN_KM_SMALL = 370;
 const COVER = 'position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:var(--coin,#1a120c);color:var(--gold,#e0a93a);font:600 20px Cinzel,Georgia,serif';
 
 function worldOf(f: MapFiles): CampaignWorld {
@@ -136,11 +138,11 @@ class OpenGame implements CampaignView, Table {
           halt: army => { void this.turns.give({ kind: 'halt', army }); },
           endTurn: () => { void this.turns.give({ kind: 'endTurn' }); },
           tell: e => this.hud?.tell(e),
-        });
-        this.hud = new CampaignHud({ root: i.root, small: i.small, menu: () => this.host.menu(), goTo: hex => { const [x, z] = armies.ground.net.centre(hex); i.camera.panBy(x - i.camera.tx, z - i.camera.tz); } });
+        }, veiler(this.files.settlementsFile!.towns, this.files.network.regions.regions));
+        this.hud = new CampaignHud({ root: i.root, small: i.small, menu: () => this.host.menu(), veil: armies.veil, goTo: hex => { const [x, z] = armies.ground.net.centre(hex); i.camera.panBy(x - i.camera.tx, z - i.camera.tz); } });
         this.hud.setState(s);
         const at = s.battle?.hex ?? mine?.hex ?? seat?.hex, [x, z] = at ? armies.ground.net.centre(at) : [0, 0];
-        this.place ??= { x, z, dist: OPEN_KM };
+        this.place ??= { x, z, dist: i.small ? OPEN_KM_SMALL : OPEN_KM };
         return armies;
       },
       view: () => this.place!,

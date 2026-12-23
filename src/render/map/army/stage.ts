@@ -103,9 +103,9 @@ export class Stage<U extends Figure> {
   /** He has arrived: he turns about to the camera and settles. */
   rest(u: U): void { u.speed = 0; u.facing = AT_EASE; this.turning = 1; u.pos = pointAt(u.route!, u.s); }
 
-  /** Keep an army that marches near the middle of the window. */
-  follow(u: U, dt: number): void {
-    const c = this.i.camera, [x, z] = u.pos, f = 1 - Math.exp(-dt * 1.6), dx = x - c.tx, dz = z - c.tz;
+  /** Keep an army that marches near the middle of the window. With another that runs from it, the middle between them. */
+  follow(u: U, dt: number, prey?: U | null): void {
+    const c = this.i.camera, [x, z] = prey ? [(u.pos[0] + prey.pos[0]) / 2, (u.pos[1] + prey.pos[1]) / 2] : u.pos, f = 1 - Math.exp(-dt * 1.6), dx = x - c.tx, dz = z - c.tz;
     if (Math.hypot(dx, dz) > c.dist * 0.004) c.panBy(dx * f, dz * f);
   }
 
@@ -154,6 +154,9 @@ export class Stage<U extends Figure> {
     const c = this.i.camera, [x, z] = this.at(u), g = this.i.ctx.groundY(x, z), foot = c.toScreen(x, g, z), top = c.toScreen(x, g + 3.6 * this.scale(), z);
     return foot && top && { foot, top, m: (foot.y - top.y) / 3.6 };
   }
+
+  /** From his feet to the top of his banner on the screen, px. */
+  tall(u: U): number { const b = this.frame(u); return b ? b.foot.y - b.top.y : 0; }
 
   /** Where the men and their banners are on the screen: left, top, right, bottom. */
   boxes(): [number, number, number, number][] {

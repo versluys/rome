@@ -2,15 +2,16 @@
 import type { FactionCode, Harbor, RegionsFile, RiversFile, RoadsFile, SettlementsFile } from '../../../shared/hexmap';
 import type { Place, Site } from './layout';
 import type { HarborPlace, HarborSite } from './harbor';
+import { hexAt } from '../hexmath';
 import { halfKm } from '../rivers';
 
-/** Capitals, towns and villages in the style of the faction that holds their region. */
-export function placesOf(f: SettlementsFile, regions: RegionsFile): Place[] {
+/** Capitals, towns and villages in the style of the faction that holds their region. `radiusM`: of a hex, because the file has none for a village. */
+export function placesOf(f: SettlementsFile, regions: RegionsFile, radiusM: number): Place[] {
   const by = new Map(regions.regions.map(r => [r.id, r])), style = (id: string): FactionCode => by.get(id)?.faction ?? 'valley';
   return [
-    ...regions.regions.map((r): Place => ({ id: `capital:${r.id}`, x: r.xy[0] / 1000, z: r.xy[1] / 1000, size: f.capitals[r.id] ?? 3, style: r.faction })),
-    ...f.towns.map((t): Place => ({ id: `town:${t.id}`, x: t.xy[0] / 1000, z: t.xy[1] / 1000, size: t.size, style: style(t.region) })),
-    ...f.villages.map((v): Place => ({ id: `village:${v.xy.join()}`, x: v.xy[0] / 1000, z: v.xy[1] / 1000, size: v.size, style: style(v.region), village: true })),
+    ...regions.regions.map((r): Place => ({ id: `capital:${r.id}`, x: r.xy[0] / 1000, z: r.xy[1] / 1000, size: f.capitals[r.id] ?? 3, style: r.faction, hex: r.hex })),
+    ...f.towns.map((t): Place => ({ id: `town:${t.id}`, x: t.xy[0] / 1000, z: t.xy[1] / 1000, size: t.size, style: style(t.region), hex: t.hex })),
+    ...f.villages.map((v): Place => ({ id: `village:${v.xy.join()}`, x: v.xy[0] / 1000, z: v.xy[1] / 1000, size: v.size, style: style(v.region), village: true, hex: hexAt(v.xy[0], v.xy[1], radiusM).join() })),
   ];
 }
 
@@ -20,7 +21,7 @@ export function harborsOf(list: readonly Harbor[], regions: RegionsFile, towns: 
   return list.map(h => {
     const near = () => regions.regions.reduce((a, b) => (Math.hypot(a.xy[0] - h.xy[0], a.xy[1] - h.xy[1]) <= Math.hypot(b.xy[0] - h.xy[0], b.xy[1] - h.xy[1]) ? a : b));
     const town = towns.find(t => t.holds.some(o => o.kind === 'harbor' && o.id === h.id)), cap = near(), beside = Math.hypot(cap.xy[0] - h.xy[0], cap.xy[1] - h.xy[1]) < 17000, home = town ?? (beside ? cap : undefined);
-    return { ...(home && { home: [home.xy[0] / 1000, home.xy[1] / 1000] as const }), id: h.id, x: h.xy[0] / 1000, z: h.xy[1] / 1000, quality: h.quality, style: (by.get(h.hex) ?? near()).faction };
+    return { ...(home && { home: [home.xy[0] / 1000, home.xy[1] / 1000] as const }), id: h.id, hex: h.hex, x: h.xy[0] / 1000, z: h.xy[1] / 1000, quality: h.quality, style: (by.get(h.hex) ?? near()).faction };
   });
 }
 

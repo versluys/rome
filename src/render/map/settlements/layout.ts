@@ -16,7 +16,7 @@ export interface Site {
   /** Ground that must stay outside a wall: a mine. */
   outside?: (x: number, z: number) => boolean;
 }
-export interface Place { id: string; x: number; z: number; size: SettlementSize; style: FactionCode; /** A village: drawn only, and always smaller than a town. */ village?: true }
+export interface Place { id: string; x: number; z: number; size: SettlementSize; style: FactionCode; /** A village: drawn only, and always smaller than a town. */ village?: true; /** Its hex. In a campaign it shows only once the player has seen that hex (#287). */ hex?: string }
 /** How a settlement is drawn at one range of zoom: `grow` its buildings' size, `room` its radius, `homes` the share of its homes that show. */
 export interface View { grow: number; room: number; homes: number }
 /** Close in, middle and far zoom. As the camera pulls out, a settlement shows fewer and larger buildings on somewhat more ground. */

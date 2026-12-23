@@ -96,7 +96,7 @@ export const MINE_KIT: Record<MinePart, () => Shape> = {
   kiln: () => new Solid().footing(-0.4, 0.4, -0.4, 0.4, STONE, 0.08).drum(0, 0, 0.36, 0.2, 0.08, 1.05, 8, STONE, DARK).drum(0, 0, 0.24, 0.24, 0.94, 1.05, 8, ROCK, null).door(0, -0.36, 0.26, 0.08, 0.32, DARK, true).door(0, -0.375, 0.16, 0.08, 0.2, rgb('#ff9a33'), true).out,
 };
 
-export interface MinePlace { id: string; x: number; z: number; ore: Ore; major: boolean; /** A town or a capital draws on it. */ held: boolean; style: FactionCode; /** The capital or town in the same hex, if any: the mine goes to its edge. */ beside?: { x: number; z: number; r: number } }
+export interface MinePlace { id: string; x: number; z: number; ore: Ore; major: boolean; /** A town or a capital draws on it. */ held: boolean; style: FactionCode; hex?: string; /** The capital or town in the same hex, if any: the mine goes to its edge. */ beside?: { x: number; z: number; r: number } }
 export interface MineLayout { items: Item[]; /** Ground it takes up: x, z, radius. */ takes: [number, number, number][]; /** Whether it has its works, a heap and a shed. */ whole: boolean }
 
 /** Every ore site, in the style of the faction whose region it is in. `places`: capitals and towns where they are drawn. */
@@ -104,7 +104,7 @@ export function minesOf(ores: readonly OreSite[], regions: RegionsFile, towns: S
   const by = new Map(regions.regions.flatMap(r => r.hexes.map(h => [h, r] as const))), at = new Map(places.map(p => [p.id, p]));
   return ores.map(o => {
     const town = holderOf('ore', o.id, towns), cap = town ? undefined : capitalNear(o.hex, regions.regions), seat = regions.regions.find(r => r.hex === o.hex), here = towns.find(t => t.hex === o.hex), p = seat ? at.get(`capital:${seat.id}`) : here && at.get(`town:${here.id}`);
-    return { id: o.id, x: o.xy[0] / 1000, z: o.xy[1] / 1000, ore: o.ore, major: o.size === 'major', held: !!(town ?? cap), style: (by.get(o.hex) ?? cap)?.faction ?? 'basin', ...(p && { beside: { x: p.x, z: p.z, r: RADIUS[p.size] } }) };
+    return { id: o.id, x: o.xy[0] / 1000, z: o.xy[1] / 1000, ore: o.ore, major: o.size === 'major', hex: o.hex, held: !!(town ?? cap), style: (by.get(o.hex) ?? cap)?.faction ?? 'basin', ...(p && { beside: { x: p.x, z: p.z, r: RADIUS[p.size] } }) };
   });
 }
 

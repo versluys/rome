@@ -57,7 +57,7 @@ export interface PanelState {
   roster?: string;
 }
 
-export interface Tag { x: number; y: number; z: number; /** What is left of its march. Missing for an army whose march is not the player's to know. */ left?: number; selected: boolean }
+export interface Tag { x: number; y: number; z: number; /** What is left of its march. Missing for an army whose march is not the player's to know. */ left?: number; selected: boolean; /** Over its banner, this many px above its feet, and not under them: an army that runs, so that the one behind it stays in the open. */ above?: number }
 
 export class ArmyPanel {
   private readonly box: HTMLDivElement;
@@ -164,7 +164,7 @@ export class ArmyPanel {
     for (const [code, t] of this.stack ? [...tags].sort((a, b) => Number(b[1].selected) - Number(a[1].selected)) : tags) {
       const el = this.tags.get(code);
       if (!el) continue;
-      let down = 10;
+      let down = t.above === undefined ? 10 : -t.above - sizeOf(code, el).h - 4;
       if (this.stack) {
         const s = camera.toScreen(t.x, t.y, t.z);
         if (s) { const { w, h } = sizeOf(code, el), hit = (p: (typeof placed)[number]) => Math.abs(p.x - s.x) < (p.w + w) / 2 + TAG_GAP && s.y + down < p.y + p.h + TAG_ROW && p.y < s.y + down + h + TAG_ROW; while (placed.some(hit)) down += 4; placed.push({ x: s.x, y: s.y + down, w, h }); }

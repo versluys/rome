@@ -44,7 +44,7 @@ describe('mines', () => {
   it('finds firm dry ground in its own hex for every site on the map', async () => {
     const hf = new Heightfield(read<HeightmapMeta>('heightmap.json'), await decodeGreyPng(readFileSync('data/hex/heightmap.png').buffer as ArrayBuffer), 4), regions = read<RegionsFile>('regions-10mi.json'), towns = read<SettlementsFile>('settlements-10mi.json'), R = read<{ meta: { radiusM: number } }>('grid-10mi.json').meta.radiusM;
     const site = landSite((x, z) => hf.yAt(x, z), (x, z) => hf.isSea(x, z), read<RoadsFile>('roads-10mi.json'), read<RiversFile>('rivers.json')), hex = (x: number, z: number) => hexAt(x * 1000, z * 1000, R).join();
-    for (const m of minesOf(read<ResourcesFile>('resources-10mi.json').ores, regions, towns.towns, placesOf(towns, regions))) {
+    for (const m of minesOf(read<ResourcesFile>('resources-10mi.json').ores, regions, towns.towns, placesOf(towns, regions, 9291.5519))) {
       const home = hex(m.x, m.z), at = findMine(m, site, (x, z) => hex(x, z) === home);
       expect(hex(at.x, at.z), m.id).toBe(home);
       const l = mineLayout(at, site);
