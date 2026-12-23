@@ -5,6 +5,7 @@
 //   start.ts     a new campaign
 //   marching.ts  reach, plans, walking, meeting an enemy
 //   sight.ts     the fog of war: what the player sees, and what a faction knows
+//   ground.ts    the ground he sees and has seen
 //   news.ts      what he is told, cut to what he saw
 //   slip.ts      a far smaller army gets away
 //   battles.ts   the armies of a battle, and its result
@@ -13,12 +14,13 @@
 import { FACTION_NAMES, type CampaignArmy, type CampaignOrder, type CampaignState, type CreateCampaign, type OrderResult } from '../shared/campaign';
 import { armyById, enemies, farBigger, fitMen, strongest, withArmy } from './armies';
 import { battleArmies, settle } from './battles';
+import { explore, ground } from './ground';
 import { hashState } from './hash';
 import { readLand } from './land';
-import { noWay, plan, outnumbered, reach, walk, walkOn } from './marching';
+import { noWay, plan, outnumbered, reach, shorten, walk, walkOn } from './marching';
 import { News } from './news';
 import { nextTurn } from './season';
-import { sight } from './sight';
+import { posts, sight } from './sight';
 import { newGame } from './start';
 
 const no = (reason: string): OrderResult => ({ ok: false, reason });
@@ -34,7 +36,12 @@ export const createCampaign: CreateCampaign = world => {
   }
 
   function apply(given: CampaignState, o: CampaignOrder): OrderResult {
-    const s = fitMen(given), news = new News(land, s), yes = (state: CampaignState): OrderResult => ({ ok: true, state, events: news.events });
+    const s = fitMen(given), news = new News(land, s);
+    const yes = (done: CampaignState): OrderResult => {
+      const state = shorten(land, done, news);
+      // An older save starts from what he saw when he gave the order.
+      return { ok: true, state: { ...state, explored: explore(land, state, [...news.trod, ...posts(s)]) }, events: news.events };
+    };
     if (o.kind === 'battle') {
       const done = settle(land, s, o, news);
       // The end of the turn may have stopped halfway for this battle. Whoever was still to march goes on now.
@@ -47,8 +54,8 @@ export const createCampaign: CreateCampaign = world => {
     if (typeof a === 'string') return no(a);
     if (o.kind === 'halt') return a.goal ? yes(withArmy(s, a.id, { goal: null })) : no(`The ${a.name} has no march to stop.`);
     if (o.to === a.hex) return no(`The ${a.name} already stands there.`);
-    const ground = land.noGround(o.to);
-    if (ground) return no(ground);
+    const wrong = land.noGround(o.to);
+    if (wrong) return no(wrong);
     const next = walk(land, s, a, o.to, news);
     return next ? yes(next) : no(noWay(land, s, a, o.to));
   }
@@ -57,9 +64,8 @@ export const createCampaign: CreateCampaign = world => {
     newGame: o => newGame(world, land, o),
     apply,
     sight: s => sight(land, fitMen(s)),
-    // Placeholders from the contract (Eric, Dec 23): the Campaign agent builds what he sees and has seen of the land.
-    ground: () => ({ sight: new Set(world.grid.hexes.map(h => h.id)), known: new Set(world.grid.hexes.map(h => h.id)) }),
-    groundFrom: () => ({ sight: new Set(world.grid.hexes.map(h => h.id)), known: new Set(world.grid.hexes.map(h => h.id)) }),
+    ground: s => ground(land, s),
+    groundFrom: (s, army, hex) => ground(land, s, { army, hex }),
     canAttack(given, army, foe) {
       const s = fitMen(given), a = own(s, army), at = armyById(s, foe);
       if (typeof a === 'string') return a;

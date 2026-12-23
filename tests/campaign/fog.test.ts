@@ -2,13 +2,13 @@
 import { describe, expect, it } from 'vitest';
 import { createCampaign } from '../../src/campaign';
 import { apart } from '../../src/campaign/land';
-import { HALT_NEAR, SIGHT_ARMY, SIGHT_FULL, SIGHT_LAND, SIZES } from '../../src/campaign/rules';
+import { SIGHT_ARMY, SIGHT_FULL, SIGHT_LAND, SIZES } from '../../src/campaign/rules';
 import { FACTIONS, type CampaignArmy, type CampaignOrder, type CampaignState } from '../../src/shared/campaign';
 import type { FactionCode } from '../../src/shared/hexmap';
-import { armyOf, count, Game, put, realWorld, reload, row, small, type Small } from './world';
+import { armyOf, count, Game, mainOnly, put, realWorld, reload, row, small, type Small } from './world';
 
 /** Talassa plays. The first capital's faction owns all the land except the other capitals' own hexes. */
-const game = (o: Small, turn = 2): Game => { const api = createCampaign(small(o)); return new Game(api, { ...api.newGame({ seed: 9, faction: 'basin' }), turn }); };
+const game = (o: Small, turn = 2): Game => { const api = createCampaign(small(o)); return new Game(api, { ...mainOnly(api.newGame({ seed: 9, faction: 'basin' })), turn }); };
 /** A long lane. Aquilar owns it. Talassa starts at one end and Morivik stands somewhere along it. */
 const lane = (at: number, o: Partial<Small> = {}): Game => game({ hexes: row(60), seats: { valley: '59,0', basin: '0,0', cascadia: `${at},0` }, ...o });
 
@@ -46,67 +46,12 @@ describe('what the player sees', () => {
     expect(g.api.sight(g.s).get(g.army('cascadia').id)!.detail).toBe('full');
   });
 
-  it('on the real map nobody sees another faction\'s army on the first turn', () => {
+  it('on the real map nobody sees another faction\'s main army on the first turn', () => {
     const api = createCampaign(realWorld());
     for (const faction of FACTIONS) {
       const s = api.newGame({ seed: 1, faction, ...(faction === 'valley' && { heir: 'tavian' as const }) });
-      expect([...api.sight(s).keys()]).toEqual([armyOf(s, faction).id]);
+      expect([...api.sight(mainOnly(s)).keys()]).toEqual([armyOf(s, faction).id]);
     }
-  });
-});
-
-describe('a march through the fog', () => {
-  it('is offered into a hidden army\'s hex like any other, and halts when that army comes into sight', () => {
-    const g = lane(20, { rules: { allowance: 40 } }), id = g.army('basin').id, foe = g.army('cascadia').id;
-    expect(g.api.plan(g.s, id, '30,0')!.hexes).toHaveLength(31);
-    expect(g.api.reach(g.s, id).has('25,0')).toBe(true);
-    g.do({ kind: 'march', army: id, to: '20,0' });
-    expect(g.army('basin')).toMatchObject({ hex: `${20 - SIGHT_ARMY},0`, left: 3200 });
-    expect(g.army('basin')).not.toHaveProperty('goal');
-    expect(g.s.battle).toBeUndefined();
-    expect(g.events).toEqual([
-      { kind: 'marched', hex: '8,0', army: id, path: row(9), text: 'The Talassa army halts in the Seat valley region. Another army is near its way.' },
-      { kind: 'spotted', hex: '20,0', army: foe, text: 'The Morivik army comes into sight at Seat cascadia: several hundred men.' },
-    ]);
-    // Now he knows, and the same order is an attack, in the same turn.
-    expect(g.api.plan(g.s, id, '30,0')!.hexes.at(-1)).toBe('20,0');
-    g.do({ kind: 'march', army: id, to: '20,0' });
-    expect(g.events.map(e => e.kind)).toEqual(['marched', 'met']);
-    expect(g.s.battle).toMatchObject({ attacker: id, defender: foe });
-  });
-
-  it('goes on past an army that comes into sight away from its way, and says so once', () => {
-    const aside = HALT_NEAR + 1, g = game({ hexes: [...row(60), `15,${aside}`], seats: { valley: '59,0', basin: '0,0', cascadia: `15,${aside}` }, rules: { allowance: 40 } }), id = g.army('basin').id;
-    g.do({ kind: 'march', army: id, to: '35,0' });
-    expect(g.army('basin').hex).toBe('35,0');
-    expect(g.events.map(e => e.kind)).toEqual(['marched', 'spotted']);
-    expect(g.api.sight(g.s).size).toBe(1); // seen on the way and lost again
-  });
-
-  it('drops a far goal when it halts, even in the last step of the turn', () => {
-    const g = lane(16), id = g.army('basin').id;
-    g.do({ kind: 'march', army: id, to: '30,0' });
-    expect(g.army('basin')).toMatchObject({ hex: '4,0', left: 0 });
-    expect(g.army('basin')).not.toHaveProperty('goal');
-  });
-
-  it('a far goal halts before it starts when an army came near its way while the turn ended', () => {
-    // Aquilar marches first and comes into sight. Talassa's army was to walk on after it.
-    const g = game({ hexes: row(60), seats: { cascadia: '59,0', basin: '0,0', valley: '17,0' } }), id = g.army('basin').id, foe = g.army('valley').id;
-    g.do({ kind: 'march', army: id, to: '4,0' });
-    g.s = put(put(g.s, id, { goal: '30,0' }), foe, { goal: '10,0' });
-    expect(g.api.sight(g.s).has(foe)).toBe(false);
-    g.do({ kind: 'endTurn' });
-    expect(g.army('basin')).toMatchObject({ hex: '4,0', left: 400 });
-    expect(g.army('basin')).not.toHaveProperty('goal');
-    expect(g.events.slice(1)).toEqual([
-      { kind: 'spotted', hex: '16,0', army: foe, text: 'The Aquilar army comes into sight in the Seat cascadia region: several hundred men.' },
-      { kind: 'marched', hex: '13,0', army: foe, path: ['16,0', '15,0', '14,0', '13,0'], text: 'The Aquilar army is on the march in the Seat cascadia region.' },
-      { kind: 'marched', hex: '4,0', army: id, text: 'The Talassa army halts in the Seat cascadia region. Another army is near its way.' },
-    ]);
-    // An army he knows of does not halt him: he goes round it, or at it.
-    g.do({ kind: 'march', army: id, to: '30,0' });
-    expect(g.army('basin').hex).toBe('8,0');
   });
 });
 
@@ -172,7 +117,7 @@ describe('nothing gives a hidden army away', () => {
 
   it('two states that differ only in what he cannot see give the same answers, until they meet', () => {
     for (const faction of FACTIONS) {
-      const with_ = api.newGame({ seed: 3, faction, ...(faction === 'valley' && { heir: 'tavian' as const }) }), mine = armyOf(with_, faction);
+      const with_ = mainOnly(api.newGame({ seed: 3, faction, ...(faction === 'valley' && { heir: 'tavian' as const }) })), mine = armyOf(with_, faction);
       // Hidden armies on the move and on a pass in autumn, a second one of his own, and one hidden army right in the way of a march.
       const hidden = ground.filter(h => !visible(with_, h)), pass = world.movement.snow!.flatMap(p => p.hexes).find(h => hidden.includes(h))!, near = [...api.reach(with_, mine.id).keys()].filter(h => hidden.includes(h));
       let id = 1000;
@@ -183,6 +128,8 @@ describe('nothing gives a hidden army away', () => {
       const without: CampaignState = { ...far, armies: far.armies.filter(a => a.faction === faction) }, ids = far.armies.map(a => a.id);
 
       expect([...api.sight(far)]).toEqual([...api.sight(without)]);
+      expect(api.ground(far)).toEqual(api.ground(without));
+      for (const army of ids) for (const hex of [mine.hex, more[1]!.hex, mover.hex, '9999,9999']) expect(api.groundFrom(far, army, hex)).toEqual(api.groundFrom(without, army, hex));
       for (const army of ids) {
         for (const foe of ids) { expect(api.canAttack(far, army, foe)).toEqual(api.canAttack(without, army, foe)); }
         expect([...api.reach(far, army)]).toEqual([...api.reach(without, army)]);
@@ -194,19 +141,24 @@ describe('nothing gives a hidden army away', () => {
         expect(api.plan(far, mine.id, to)).toEqual(api.plan(without, mine.id, to));
         const a = api.apply(far, { kind: 'march', army: mine.id, to }), b = api.apply(without, { kind: 'march', army: mine.id, to });
         expect(a.ok ? '' : a.reason).toBe(b.ok ? '' : b.reason);
-        if (a.ok && b.ok && !a.events.some(e => e.kind === 'spotted')) { expect(a.events).toEqual(b.events); expect(armyOf(a.state, faction)).toEqual(armyOf(b.state, faction)); }
+        if (a.ok && b.ok && !a.events.some(e => e.kind === 'spotted')) { expect(a.events).toEqual(b.events); expect(armyOf(a.state, faction)).toEqual(armyOf(b.state, faction)); expect(a.state.explored).toEqual(b.state.explored); expect(api.ground(a.state)).toEqual(api.ground(b.state)); }
         if (a.ok) expect(a.state.battle).toBeUndefined();
+        // Up to the hex where somebody came into sight the two marches are one and the same.
+        if (a.ok && b.ok && a.events[0]!.text === '') { const p = a.events[0]!.path!; expect(b.events[0]!.path!.slice(0, p.length)).toEqual(p); }
       }
       const a = api.apply(far, { kind: 'endTurn' }), b = api.apply(without, { kind: 'endTurn' });
       if (!a.ok || !b.ok) throw new Error('the turn did not end');
       expect(a.state.armies.find(x => x.id === mover.id)!.hex).toBe(goal);
       expect(a.state.armies.find(x => x.name === 'Hidden 0')!.units[1]!.men).toBeLessThan(more[0]!.units[1]!.men); // the snow did take men
       expect(a.events).toEqual(b.events);
+      expect(a.state.explored).toEqual(b.state.explored);
+      expect(api.ground(a.state)).toEqual(api.ground(b.state));
     }
   }, 60_000);
 
   it('over whole campaigns with armies going everywhere, every event is about something he saw', () => {
-    let seed = 1, slow = 0;
+    let seed = 1, slow = 0, pieces = 0;
+    const all = world.grid.hexes.map(h => h.id);
     const next = (n: number) => { seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff; return (seed >> 8) % n; };
     const kinds: Record<string, number> = {};
     for (const faction of FACTIONS) {
@@ -234,6 +186,15 @@ describe('nothing gives a hidden army away', () => {
           for (const h of e.path ?? [e.hex!]) if (!visible(before, h, walked) && !visible(g.s, h)) throw new Error(`${faction} was told of ${h}: ${e.text}`);
           if (a.goal && world.settlements.towns.some(t => t.hex === a.goal && e.text.includes(t.name) && e.hex !== a.goal)) throw new Error(`where it is going: ${e.text}`);
         }
+        // He never attacks an army he had not seen where it stands when he gave the order, nor drives one off.
+        const at = (x: number) => before.armies.find(y => y.id === x);
+        if (g.s.battle && at(g.s.battle.attacker)!.faction === faction) { expect(seenBefore.has(g.s.battle.defender)).toBe(true); expect(at(g.s.battle.defender)!.hex).toBe(g.s.battle.hex); }
+        // Every piece of a march without words is followed by the next, from the hex where it ends.
+        g.events.forEach((e, i) => { if (!e.text) { pieces++; const next = g.events.slice(i + 1).find(x => x.kind === 'marched' && x.army === e.army)!; expect(next.path?.[0] ?? next.hex).toBe(e.hex); expect(g.events[i + 1]!.kind).toBe('spotted'); } });
+        // The ground: what the plain rule says, all he ever saw, and nothing lost.
+        const now = api.ground(g.s), old = api.ground(before);
+        for (const h of old.known) if (!now.known.has(h)) throw new Error(`${faction} forgot ${h}`);
+        for (let i = 0; i < all.length; i += 97) { expect(now.sight.has(all[i]!)).toBe(visible(g.s, all[i]!)); if (visible(before, all[i]!, walked)) expect(now.known.has(all[i]!)).toBe(true); }
         // Whoever has come into sight has been reported.
         for (const x of after.keys()) if (!seenBefore.has(x)) expect(g.events.some(e => e.army === x)).toBe(true);
       };
@@ -250,7 +211,8 @@ describe('nothing gives a hidden army away', () => {
       }
     }
     expect(Object.keys(kinds).sort()).toEqual(expect.arrayContaining(['battle', 'marched', 'met', 'slipped', 'spotted', 'turn']));
-    console.log('events told over 20 turns', JSON.stringify(kinds), `the longest end of turn ${Math.round(slow)} ms`);
+    expect(pieces).toBeGreaterThan(0);
+    console.log('events told over 20 turns', JSON.stringify(kinds), `${pieces} marches told in pieces`, `the longest end of turn ${Math.round(slow)} ms`);
   }, 120_000);
 });
 

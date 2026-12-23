@@ -4,7 +4,7 @@ import { createCampaign } from '../../src/campaign';
 import { START_LIST } from '../../src/campaign/rules';
 import { ARMIES, TYPES } from '../../src/data/units';
 import { FACTIONS, FACTION_NAMES } from '../../src/shared/campaign';
-import { armyOf, check, count, realWorld, reload } from './world';
+import { armyOf, check, count, mainOnly, realWorld, reload } from './world';
 
 const world = realWorld(), api = createCampaign(world), s = api.newGame({ seed: 5, faction: 'valley', heir: 'livara' });
 
@@ -18,8 +18,9 @@ describe('a new campaign on the real map', () => {
   });
 
   it('puts one rested army at each capital, general first, at full strength, with no invented names', () => {
-    expect(s.armies.map(a => a.faction)).toEqual(FACTIONS);
-    for (const a of s.armies) {
+    const main = mainOnly(s).armies;
+    expect(main.map(a => [a.id, a.faction])).toEqual(FACTIONS.map((f, i) => [i + 1, f]));
+    for (const a of main) {
       const list = ARMIES[START_LIST[a.faction].list].units;
       expect(a.hex).toBe(world.regions.regions.find(r => r.seat && r.faction === a.faction)!.hex);
       expect(a.left).toBe(world.movement.rules.allowance * 100);

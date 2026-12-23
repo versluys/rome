@@ -46,6 +46,8 @@ export const realWorld = (): CampaignWorld => (real ??= {
 export const reload = (s: CampaignState): CampaignState => JSON.parse(JSON.stringify(s)) as CampaignState;
 export const armyOf = (s: CampaignState, f: FactionCode): CampaignArmy => s.armies.find(a => a.faction === f)!;
 export const count = (a: CampaignArmy): number => a.units.reduce((n, u) => n + u.men, 0);
+/** Without the stand-in scouts of a new campaign (#286): only the first army of each faction, for a scene of its own. */
+export const mainOnly = (s: CampaignState): CampaignState => ({ ...s, armies: s.armies.filter(a => armyOf(s, a.faction) === a) });
 /** The state with an army changed by hand, to set a scene. */
 export const put = (s: CampaignState, id: number, c: Partial<CampaignArmy>): CampaignState => ({ ...s, armies: s.armies.map(a => (a.id === id ? { ...a, ...c } : a)) });
 
@@ -88,6 +90,10 @@ export function check(s: CampaignState): void {
     if (!Number.isSafeInteger(a.left) || a.left < 0) throw new Error(`allowance left is ${a.left}`);
     if (a.goal === a.hex) throw new Error('a goal that has been reached');
     if (s.armies.some(b => b.hex === a.hex && b.faction !== a.faction)) throw new Error(`enemies share ${a.hex}`);
+  }
+  for (const [i, run] of (s.explored ?? []).entries()) {
+    const [r, a, b] = run.split(',').map(Number) as [number, number, number], [r0, , b0] = (s.explored![i - 1] ?? '-9999,0,0').split(',').map(Number) as [number, number, number];
+    if (`${r},${a},${b}` !== run || a > b || r < r0 || (r === r0 && a <= b0)) throw new Error(`ground out of order: ${run}`);
   }
   if (s.battle && !(s.armies.some(a => a.id === s.battle!.attacker) && s.armies.some(a => a.id === s.battle!.defender && a.hex === s.battle!.hex))) throw new Error('a battle without its armies');
   if (!FACTIONS.includes(s.player)) throw new Error('no player');
