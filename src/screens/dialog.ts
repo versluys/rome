@@ -17,7 +17,7 @@ export function ask<T extends string>(host: HTMLElement, q: Question<T>): Promis
     const box = h('dialog', { 'aria-labelledby': 'sgAsk', class: q.must ? 'must' : '' }, heading,
       ...(q.body ?? []).map(b => (typeof b === 'string' ? h('p', { text: b }) : b)),
       h('div', { class: 'row end' }, ...q.buttons.map(b => h('button', { type: 'button', class: b.look ?? '', text: b.label, onclick: () => { picked = b.value; box.close(); } })),
-        !q.must && h('button', { type: 'button', text: 'Cancel', onclick: () => box.close() })));
+        !q.must && h('button', { type: 'button', text: 'Cancel', autofocus: q.buttons.some(b => b.look === 'danger'), onclick: () => box.close() })));
     box.addEventListener('cancel', e => { if (q.must) e.preventDefault(); });
     box.addEventListener('close', () => { box.remove(); done(picked); });
     host.append(box);

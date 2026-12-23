@@ -9,7 +9,7 @@ import { loadPage, type Listed } from './load';
 import { menuPage } from './menu';
 import { newGamePage } from './new-game';
 import { button, pageNodes, type Page } from './page';
-import { newSeed, Playing } from './play';
+import { newSeed, NO_SAVE_IN_BATTLE, Playing } from './play';
 import { playersPage } from './players';
 import { findMap, SAVES_STAY_HERE } from './seams';
 import { settingsPage } from './settings';
@@ -136,8 +136,8 @@ export class App {
       case 'again': return home();
       case 'new': return this.show(newGamePage((faction, heir) => this.opening(() => this.playing.begin({ seed: newSeed(), faction, ...(heir && { heir }) }))), home);
       case 'continue': return void this.run(async () => { const m = (await this.store.list())[0]; if (m) await this.opening(() => this.playing.resume(m.id)); });
-      case 'load': return void this.run(() => this.load('Title', home));
-      case 'settings': return this.show(settingsPage('Title'), home);
+      case 'load': return void this.run(() => this.load('Back to title', home));
+      case 'settings': return this.show(settingsPage('Back to title'), home);
       case 'players': return this.show(playersPage(this.api, q => ask(this.root, q)), home);
       case 'signout': return void this.run(async () => { await this.api.signOut(); this.who = { status: 'checking' }; await this.title('You are signed out.'); });
     }
@@ -181,8 +181,8 @@ export class App {
       refusal: () => this.playing.refusal(),
       save: name => this.saveAs(name),
       go: where => {
-        if (where === 'load') void this.run(() => this.load('Menu', again));
-        else if (where === 'settings') this.show(settingsPage('Menu'), again);
+        if (where === 'load') void this.run(() => this.load('Back to menu', again));
+        else if (where === 'settings') this.show(settingsPage('Back to menu'), again);
         else void this.run(() => this.leave());
       },
     }), () => this.toMap());
@@ -196,8 +196,9 @@ export class App {
   }
 
   private async leave(): Promise<void> {
-    if (this.playing.refusal()) {
-      if ((await ask(this.root, { title: 'Leave the battle?', body: ['The battle is not saved. When you continue, you are back just before it.'], buttons: [{ value: 'yes', label: 'Leave', look: 'danger' }] })) !== 'yes') return;
+    const no = this.playing.refusal();
+    if (no) {
+      if ((await ask(this.root, { title: 'Leave the battle?', body: [no === NO_SAVE_IN_BATTLE ? 'The battle is not saved. When you continue, you are back just before it.' : 'The save just before this battle did not work. When you continue, you are back at the save before that.'], buttons: [{ value: 'yes', label: 'Leave', look: 'danger' }] })) !== 'yes') return;
     } else {
       try { await this.playing.keepForLeaving(); } catch (e) {
         if ((await ask(this.root, { title: 'Leave without saving?', body: [errorText(e), 'What you did since the last save is lost.'], buttons: [{ value: 'yes', label: 'Leave anyway', look: 'danger' }] })) !== 'yes') return;

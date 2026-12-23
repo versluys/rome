@@ -8,7 +8,7 @@ import { STATUS_TEXT, dateText, errorText, recordText, seasonText, whoText } fro
 
 export interface Action { readonly label: string; readonly do: 'player' | 'admin' | 'removed' | 'deleteSaves'; readonly look?: 'main' | 'danger'; /** Asked first, in these words. */ readonly sure?: string }
 
-const REMOVE = 'He is out from his next request on. His saves are kept until you delete them.';
+const REMOVE = 'From the next request on this player is refused. The saves are kept until you delete them.';
 /** What the admin can do to a row. The server has the last word. */
 export function actions(p: PlayerRow): readonly Action[] {
   switch (p.status) {
@@ -56,7 +56,7 @@ export function playersPage(api: Pick<AdminApi, 'players' | 'add' | 'set' | 'del
   const box = h('input', { type: 'email', id: 'sgEmail', autocomplete: 'off', required: true });
   const add = h('form', { class: 'panel', onsubmit: e => { e.preventDefault(); const email = box.value.trim(); void change(() => api.add(email), `${email} may play.`).then(ok => { if (ok) box.value = ''; }); } },
     h('label', { for: 'sgEmail', text: 'Let someone in by email' }), h('div', { class: 'row' }, box, h('button', { type: 'submit', class: 'main', text: 'Add' })),
-    h('p', { class: 'quiet', text: 'He can be added before he has ever signed in. He needs the Google account of that address.' }));
+    h('p', { class: 'quiet', text: 'This works before the person has ever signed in. The address must be the one of a Google account.' }));
   void fill();
-  return { title: 'Players', backLabel: 'Title', body: [add, wrong, done, list] };
+  return { title: 'Players', backLabel: 'Back to title', body: [add, wrong, done, list] };
 }

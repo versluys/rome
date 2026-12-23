@@ -30,8 +30,8 @@ export function menuPage(on: MenuActions): Page {
   return {
     title: 'Menu', backLabel: 'Back to the map',
     body: [
-      h('section', { class: 'panel' }, ...(no ? [h('h2', { text: 'Save under a name' }), h('p', { text: no })] : [form]), wrong, done,
-        h('p', { class: 'quiet', text: 'The game also saves by itself at the end of every turn and just before each battle.' })),
+      h('section', { class: 'panel' }, ...(no ? [h('h2', { text: 'Save under a name' }), h('p', { text: no })]
+        : [form, wrong, done, h('p', { class: 'quiet', text: 'The game also saves by itself at the end of every turn and just before each battle.' })])),
       h('div', { class: 'row' }, button('Load', () => on.go('load')), button('Settings', () => on.go('settings')), button('Leave to the title', () => on.go('leave'))),
     ],
   };

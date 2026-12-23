@@ -35,12 +35,12 @@ export function newGamePage(start: (faction: FactionCode, heir?: HeirId) => Prom
   }
   const cards = FACTIONS.map(f => h('label', { class: 'faction', style: `--lead:var(--${f}-lead);--trim:var(--${f}-trim)` },
     h('input', { type: 'radio', name: 'faction', value: f, onchange: () => { picked = { ...picked, faction: f }; draw(); } }),
-    h('span', { class: 'facts' },
+    h('i', { class: 'swatch' }), h('span', { class: 'facts' },
       h('strong', { text: FACTION_NAMES[f] }), h('span', { class: 'quiet', text: FACTION_FACTS[f].home }),
       h('span', {}, h('b', { text: 'Strong: ' }), FACTION_FACTS[f].strong), h('span', {}, h('b', { text: 'Weak: ' }), FACTION_FACTS[f].weak))));
   draw();
   return {
-    title: 'New game', backLabel: 'Title',
+    title: 'New game', backLabel: 'Back to title',
     body: [h('fieldset', { class: 'factions' }, h('legend', { text: 'Which people do you lead?' }), ...cards)],
     foot: h('footer', { class: 'foot' }, heirs, wrong, say, begin),
   };

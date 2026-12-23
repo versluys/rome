@@ -6,12 +6,14 @@
 .sierra .room{position:absolute;inset:0}
 .sierra .sheet{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;display:flex;flex-direction:column;background:var(--coin);
   padding:0 max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
-.sierra .sheet.over{background:rgba(26,18,12,.94)}
+.sierra .sheet.over{background:rgba(26,18,12,.97)}
 
 .sierra h1,.sierra h2,.sierra h3,.sierra p,.sierra ul,.sierra fieldset{margin:0;padding:0;border:0}
 .sierra ul{list-style:none}
 .sierra h1{font:700 28px/1.15 Cinzel,Georgia,serif;color:var(--gold);outline:none}
 .sierra h2,.sierra legend,.sierra form>label{font:600 18px/1.25 Cinzel,Georgia,serif;color:var(--gold);overflow-wrap:anywhere}
+/* What a person typed is never in Cinzel, which would turn it into small capitals. */
+.sierra :is(.save,.player,dialog) h2{font:700 18px/1.25 "Alegreya Sans",system-ui,sans-serif}
 .sierra h3{font:600 16px/1.25 Cinzel,Georgia,serif;color:var(--gold)}
 .sierra p{overflow-wrap:anywhere}
 .sierra b{font-weight:700}
@@ -25,11 +27,10 @@
 .sierra .stack{display:flex;flex-direction:column;gap:10px}
 
 .sierra button,.sierra .btn{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:46px;min-width:46px;padding:8px 18px;border:1px solid var(--gold);border-radius:6px;background:transparent;color:var(--text);font:700 17px/1.15 "Alegreya Sans",system-ui,sans-serif;text-decoration:none;text-align:center;cursor:pointer;touch-action:manipulation}
-.sierra button:hover,.sierra .btn:hover{background:var(--raised)}
 .sierra .main{background:var(--gold);color:var(--coin)}
-.sierra .main:hover{background:var(--light)}
 .sierra .danger{border-color:var(--ember);color:var(--ember)}
 .sierra button:disabled{opacity:1;border:1px dashed var(--dusk);background:transparent;color:var(--quiet);cursor:default}
+@media (hover:hover){.sierra button:hover,.sierra .btn:hover{background:var(--raised)}.sierra .main:hover{background:var(--light)}.sierra .danger:hover{background:var(--ember);color:var(--coin)}.sierra button:disabled:hover{background:transparent}}
 .sierra small{font-size:15px;font-weight:500}
 .sierra :is(button,a,input):focus-visible,.sierra label:has(input:focus-visible){outline:3px solid var(--light);outline-offset:2px}
 .sierra label:has(input:focus-visible) input{outline:none}
@@ -56,12 +57,13 @@
 .sierra .factions{display:grid;grid-template-columns:1fr 1fr;gap:14px;min-inline-size:0}
 .sierra legend{padding:0;margin-bottom:10px}
 .sierra label{cursor:pointer}
-.sierra .faction{display:flex;gap:12px;padding:14px 16px;border:1px solid var(--dusk);border-left:10px solid var(--lead);border-radius:8px;background:var(--panel);box-shadow:inset 4px 0 0 var(--trim)}
+.sierra .faction{display:flex;gap:12px;padding:14px 16px;border:1px solid var(--dusk);border-radius:8px;background:var(--panel)}
+.sierra .swatch{flex:none;width:18px;border:1px solid var(--quiet);border-radius:3px;background:linear-gradient(90deg,var(--lead) 62%,var(--trim) 62%)}
 .sierra .faction:hover{background:var(--raised)}
-.sierra .faction:has(input:checked){background:var(--raised);border-color:var(--gold);border-left-color:var(--lead)}
+.sierra .faction:has(input:checked){background:var(--raised);border-color:var(--gold)}
 .sierra .facts{display:flex;flex-direction:column;gap:4px}
 .sierra .facts strong{font:700 21px/1.1 Cinzel,Georgia,serif;color:var(--gold)}
-.sierra .foot{position:sticky;bottom:calc(-1*max(16px,env(safe-area-inset-bottom)));margin-top:auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:10px 16px;padding:12px 0 max(12px,env(safe-area-inset-bottom));background:var(--coin);border-top:1px solid var(--dusk)}
+.sierra .foot{position:sticky;bottom:calc(-1*max(16px,env(safe-area-inset-bottom)));display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:10px 16px;padding:12px 0 max(12px,env(safe-area-inset-bottom));background:var(--coin);border-top:1px solid var(--dusk)}
 .sierra .heirs{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-right:auto}
 .sierra .heirs legend{float:left;margin:0 6px 0 0}
 .sierra .heirs label,.sierra .choice{display:flex;align-items:center;gap:8px;min-height:46px;padding:6px 12px;border:1px solid var(--dusk);border-radius:6px}
@@ -80,7 +82,7 @@
 .sierra .title .panel>*,.sierra .save>*,.sierra .player>*{margin-top:0}
 .sierra form{display:flex;flex-direction:column;gap:10px}
 .sierra form>*{margin-top:0!important}
-.sierra .player{display:grid;grid-template-columns:1.1fr 1.2fr auto;gap:16px;align-items:center}
+.sierra .player{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.2fr) 260px;gap:16px;align-items:center}
 .sierra .player .row{justify-content:flex-end}
 .sierra .player p,.sierra .player h2{-webkit-user-select:text;user-select:text}
 .sierra .player .status{font-weight:700}
@@ -111,8 +113,10 @@
 .sierra .sheet>main.title{align-items:flex-start}
 .sierra .title .ways{max-width:none;flex-grow:1.35}
 .sierra .title .stack{display:grid;grid-template-columns:1fr 1fr}
-.sierra .title .stack>:is(.main,:only-child){grid-column:1/-1}
+.sierra .title .stack>:is(.main,:only-child),.sierra .title .stack>.main~:last-child:nth-child(even){grid-column:1/-1}
+.sierra .title .open{grid-template-columns:1fr 1fr 1fr}.sierra .title .open .btn{padding:6px 8px}
 .sierra .faction{padding:10px 12px}
+.sierra .player{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 226px}
 .sierra .foot{padding:8px 0 max(8px,env(safe-area-inset-bottom))}
 .sierra dialog{padding:14px 16px}
 }

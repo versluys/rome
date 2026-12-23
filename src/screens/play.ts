@@ -3,6 +3,7 @@ import { SAVE_FORMAT, type CampaignHost, type CampaignState, type CampaignView, 
 import { errorText, summaryOf } from './words';
 
 export const NO_SAVE_IN_BATTLE = 'There is no saving during a battle. The game saved by itself just before it.';
+export const NO_SAVE_EVEN_BEFORE = 'There is no saving during a battle, and the save just before it did not work.';
 
 /** 128 random bits as text. crypto.randomUUID is missing on plain http, which a phone on the same network uses. */
 export const randomId = (): string => [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
@@ -24,6 +25,8 @@ interface Table {
   view: CampaignView | null;
   /** The last state that is in a save. */
   kept: CampaignState | null;
+  /** The game's own last save did not work. */
+  failed: boolean;
   closed: boolean;
 }
 
@@ -48,7 +51,7 @@ export class Playing {
     const open = await this.open();
     this.close();
     const slot = (kind: 'auto' | 'battle') => saves.find(m => m.campaign === campaign && m.kind === kind)?.id ?? randomId();
-    const t: Table = { campaign, slot: { auto: slot('auto'), battle: slot('battle') }, room: this.ui.room(), view: null, kept: null, closed: false };
+    const t: Table = { campaign, slot: { auto: slot('auto'), battle: slot('battle') }, room: this.ui.room(), view: null, kept: null, failed: false, closed: false };
     this.table = t;
     const host: CampaignHost = {
       save: (s, kind) => this.keep(t, s, kind),
@@ -69,12 +72,13 @@ export class Playing {
   /** The map waits for this before it opens a battle, so a save that fails is told, never thrown at the map. */
   private async keep(t: Table, s: CampaignState, kind: 'auto' | 'battle'): Promise<void> {
     if (t.closed) return;
-    try { await this.write(t, s, { id: t.slot[kind], kind }); } catch (e) { this.ui.note(`This turn could not be saved. ${errorText(e)}`); }
+    try { await this.write(t, s, { id: t.slot[kind], kind }); } catch (e) { t.failed = true; this.ui.note(`This turn could not be saved. ${errorText(e)}`); }
   }
 
   private async write(t: Table, state: CampaignState, o: { id: string; kind: SaveMeta['kind']; name?: string }): Promise<void> {
     await this.store.save({ ...o, campaign: t.campaign, format: SAVE_FORMAT, savedAt: this.now().toISOString(), summary: summaryOf(state), state });
     t.kept = state;
+    t.failed = false;
   }
 
   pause(on: boolean): void { this.table?.view?.pause(on); }
@@ -82,8 +86,8 @@ export class Playing {
 
   /** Why the player cannot save now, or null when he can. */
   refusal(): string | null {
-    const v = this.table?.view;
-    return !v ? 'No campaign is open.' : v.canSave() ? null : NO_SAVE_IN_BATTLE;
+    const t = this.table;
+    return !t?.view ? 'No campaign is open.' : t.view.canSave() ? null : t.failed ? NO_SAVE_EVEN_BEFORE : NO_SAVE_IN_BATTLE;
   }
 
   /** Orders given since the last save, or a battle being fought: what is lost by loading another save. */
