@@ -5,6 +5,10 @@
 //   turns.ts    the course of play: orders, saves, into a battle and out again (no 3D, tested)
 //   armies.ts   the armies on the map: picking, looking at a way, walking what the engine says was walked
 //   hud.ts      the bar with Menu, the news, the card when two armies meet
+//   seen.ts     the armies as the player sees them: everything drawn or said goes through here (#280)
+//   film.ts     what is shown after an order, in which order
+//   roster.ts   an army's unit cards, its tag, and the words for another faction's army
+//   aim.ts      whether an army may attack another, and whether that one would stand
 //   fight.ts    the pending battle as the battle view wants it (tested)
 //   outcome.ts  what a battle did to the armies (tested)
 //
@@ -21,10 +25,11 @@ import type { BattleView } from '../index';
 import { loadMapFiles, openMap, type MapFiles, type MapPlace, type MapView } from '../map';
 import { closeBattlePage } from '../page';
 import { CampaignArmies } from './armies';
-import { setupOf } from './fight';
+import { meeting, setupOf } from './fight';
 import { CampaignHud } from './hud';
 import type { BattleResult } from './outcome';
-import { Turns, type Table } from './turns';
+import { look } from './seen';
+import { Turns, type PlayerOrder, type Table } from './turns';
 
 /** How far the camera stands off when a campaign opens, km. */
 const OPEN_KM = 420;
@@ -72,8 +77,22 @@ class OpenGame implements CampaignView, Table {
     await this.openTheMap();
     void this.turns.start();
     if (this.closed) return;
-    const armies = () => this.armies; // null while a battle is open
-    (window as unknown as { __campaign: unknown }).__campaign = { state: () => this.state(), get armies() { return armies(); }, api: this.api, give: this.turns.give.bind(this.turns), get open() { return { map: '__map' in window, battle: '__battle' in window }; } }; // for the QA scripts
+    this.handle();
+  }
+  /**
+   * `__campaign`, for the QA scripts. The page is public, so what a player can open in the browser's console
+   * follows the fog too: the armies he sees and no more. The whole state is there only in the dev server and
+   * in a build made with `npx vite build --mode qa`.
+   */
+  private handle(): void {
+    const armies = () => this.armies?.qa ?? null, state = () => this.state(); // no armies on a map while a battle is open
+    const seen = () => { const { turn, player, won, lost, battle } = state(); return { turn, player, won, lost, battle: !!battle, armies: look(this.api, state()) }; };
+    const handle = {
+      seen, get armies() { return armies(); }, give: (o: PlayerOrder) => this.turns.give(o),
+      get open() { return { map: '__map' in window, battle: '__battle' in window }; },
+      ...(import.meta.env.MODE !== 'production' && { state, api: this.api }),
+    };
+    (window as unknown as { __campaign: unknown }).__campaign = handle;
   }
 
   // ---- what the screens ask ----
@@ -107,7 +126,7 @@ class OpenGame implements CampaignView, Table {
   // ---- the map ----
 
   private async openTheMap(): Promise<void> {
-    const s = this.state(), mine = s.armies.find(a => a.faction === s.player);
+    const s = this.state(), mine = look(this.api, s).find(a => a.mine), seat = this.files.network.regions.regions.find(r => r.seat && r.faction === s.player);
     const map = await openMap({
       host: this.root, files: this.files, regions: heldBy(this.files.network.regions, this.regions),
       armies: i => {
@@ -120,7 +139,7 @@ class OpenGame implements CampaignView, Table {
         });
         this.hud = new CampaignHud({ root: i.root, small: i.small, menu: () => this.host.menu(), goTo: hex => { const [x, z] = armies.ground.net.centre(hex); i.camera.panBy(x - i.camera.tx, z - i.camera.tz); } });
         this.hud.setState(s);
-        const at = s.battle?.hex ?? mine?.hex ?? s.armies[0]?.hex, [x, z] = at ? armies.ground.net.centre(at) : [0, 0];
+        const at = s.battle?.hex ?? mine?.hex ?? seat?.hex, [x, z] = at ? armies.ground.net.centre(at) : [0, 0];
         this.place ??= { x, z, dist: OPEN_KM };
         return armies;
       },
@@ -154,9 +173,10 @@ class OpenGame implements CampaignView, Table {
   ready(): void { /* The map shows the state already. */ }
 
   meet(s: CampaignState): Promise<void> {
-    if (!this.hud || !this.armies || !s.battle) return Promise.reject(new Error('the map is not open'));
+    const m = meeting(this.api, s);
+    if (!this.hud || !this.armies || !s.battle || !m) return Promise.reject(new Error('there is no battle to show, or no map to show it on'));
     this.armies.select(null);
-    return this.hud.meet(s, this.armies.ground.words.place(s.battle.hex));
+    return this.hud.meet(m, this.armies.ground.words.place(s.battle.hex));
   }
 
   async fight(s: CampaignState): Promise<BattleResult | null> {

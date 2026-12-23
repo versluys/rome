@@ -31,6 +31,8 @@ export interface ArmiesInput {
   beside: (x: number, z: number) => Pt;
   mark: (hex: string | undefined) => void;
   onSeason: (s: Season) => void;
+  /** What the player sees of the ground has changed (a campaign). */
+  onSight?: () => void;
   /** Ends when the map closes. */
   gone: AbortSignal;
 }
@@ -48,6 +50,7 @@ export interface MapArmies {
   standing(): Map<string, { room: number; x: number }>;
   boxes(): [number, number, number, number][];
   overlay(): void;
+  /** What to say on the card of a hex the player cannot see (a campaign). */ sightOf?(hex: string): string | undefined;
   readonly qa: unknown;
 }
 
