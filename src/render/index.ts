@@ -9,6 +9,7 @@
 //   input/     battle actions defined once (actions.ts) and the profiles that map devices to them:
 //              touch (default-profile.ts), mouse (desktop-profile.ts), keys (keyboard.ts)
 import { SIM } from '../sim';
+import { startBattleSound } from '../audio';
 import { $, $canvas } from './dom';
 import { createEngine, createLights, createScene } from './scene/scene';
 import { buildTerrain, buildTrees } from './scene/terrain';
@@ -92,6 +93,8 @@ export async function startBattleView(): Promise<void> {
   };
   prefs.onChange(applyProfile); applyProfile();
 
+  const sound = startBattleSound(session, camera); // Phase 6: listens only, never changes the battle
+
   // ---------- frame loop ----------
   let acc = 0, hudT = 0, seen = { S: session.S, tick: 0 };
   scene.onBeforeRenderObservable.add(() => {
@@ -115,6 +118,7 @@ export async function startBattleView(): Promise<void> {
     keyboard.frame(dt); desk.frame(dt); camera.step(dt, touch.pointersDown() || desk.pointersDown()); camera.clampTarget();
     const eye = camera.eye;
     armies.clear = eye ? eye.mounted ? CLEAR_SADDLE : CLEAR_FOOT : 0;
+    sound.frame(dt); // before armies.frame, which empties S.dead and S.newStuck
     armies.frame(S);
     banners.frame(H, active, eye ? EYE_BANNERS : camera.radius, S.t, eye?.unit);
     hud.showFirstPerson(camera.riding);
