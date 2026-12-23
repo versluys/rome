@@ -288,7 +288,7 @@ export class CampaignArmies implements MapArmies {
     }
     const to = plan.hexes[plan.hexes.length - 1]!, foe = s.armies.find(x => x.hex === to && x.faction !== a.faction), turns = plan.stops.length, arrive = SEASONS[(s.turn - 1 + turns - 1) % SEASONS.length]!;
     const cost = turns === 1 ? this.api.reach(s, a.id).get(to) : undefined, path: Path = { hexes: [...plan.hexes], costs: [], total: 0 }, d = words.describe(path, turns, left, who, arrive);
-    out.title = foe ? `Attack the ${foe.name}` : d.title;
+    out.title = foe ? `Attack the ${foe.name}` : d.title.replace(/^To (.* region)$/, 'To the $1');
     if (foe) out.lines.push(`${count(menOf(foe), 'man', 'men')} against your ${menOf(a).toLocaleString('en-US')}.`);
     out.lines.push(`${turns === 1 ? 'Arrives this turn' : `${turns} turns, arrives in ${arrive}`}${cost === undefined ? '' : ` for ${one(cost)}`}. ${d.road}.`, `${d.slow}.`);
     const moves = plan.stops[0]! > 0, warn = who.season === 'winter' ? null : words.beforeWinter(plan.hexes[plan.stops[0]!]!, SEASONS[s.turn % SEASONS.length]!);
