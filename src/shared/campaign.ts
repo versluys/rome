@@ -151,6 +151,32 @@ export interface CampaignApi {
 
 export type CreateCampaign = (world: CampaignWorld) => CampaignApi;
 
+// ---- Between the screens and the map. src/render/campaign/index.ts exports `openCampaign: OpenCampaign`. ----
+
+/** What the screens (src/screens/) do for the map while a campaign is open. */
+export interface CampaignHost {
+  /** Keep this state. The map calls it with `auto` after every turn and `battle` just before a battle opens (Eric, Dec 22). */
+  save(s: CampaignState, kind: 'auto' | 'battle'): Promise<void>;
+  /** The player asked for the menu: save under a name, load, settings, leave. */
+  menu(): void;
+  /** After every order that changed the state, so panels over the map can follow. */
+  changed(s: CampaignState, events: readonly CampaignEvent[]): void;
+}
+
+/** The campaign map, open and playing. */
+export interface CampaignView {
+  state(): CampaignState;
+  /** False while a battle is open: there is no saving during one (Eric, Dec 22). */
+  canSave(): boolean;
+  /** True while the menu covers the map: it stops drawing and takes no input. */
+  pause(on: boolean): void;
+  /** Take everything off the page and free it, so another campaign can open. */
+  close(): void;
+}
+
+/** Opens the map in `root`, with a new game or a loaded one. A state with a pending battle opens at that battle. */
+export type OpenCampaign = (root: HTMLElement, start: CampaignState | NewCampaign, host: CampaignHost) => Promise<CampaignView>;
+
 // ---- Saves ----
 
 export const SAVE_FORMAT = 1;

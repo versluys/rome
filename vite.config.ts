@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
+import { devApi } from "./worker/dev";
 
 // The playtest briefing and questions (docs/playtest/questions.json) are served at
 // /playtest/questions.json and fetched by the game at runtime, so CI can swap in main's
@@ -26,7 +27,7 @@ const input: Record<string, string> = { main: "index.html" };
 if (existsSync(HERO)) input.hero = HERO;
 
 export default defineConfig({
-  plugins: [playtestQuestions()],
+  plugins: [playtestQuestions(), devApi()],
   build: {
     target: "es2022",
     outDir: "dist",

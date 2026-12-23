@@ -98,23 +98,16 @@ Responses:
 | 201 | Issue opened. Body: `{ "issue": <number>, "url": "<html url>" }` | Thank Eric, show the link. |
 | 400 | Body failed validation. Body: `{ "error": "..." }` | Drop it (resending will not help) and say so. |
 | 502 | GitHub refused the issue. | Keep it queued; retry on the next load. |
-| 401 or 403, or a redirect to a Cloudflare sign-in page | Eric is not signed in, or is not the allowed account. | Keep the survey queued and offer a "Sign in" link to `GET /api/aar`, which signs him in and shows a short "You're signed in" page. |
-| 503 | The Worker's secrets are not set yet. | Keep it queued. |
+| 401 or 403 | Eric is not signed in, or is not the allowed account. | Keep the survey queued and offer a "Sign in" link to `GET /api/aar`, which signs him in and shows a short "You're signed in" page. |
+| 503 | Sign-in or the GitHub token is not set up yet, or this is a preview. | Keep it queued. |
 | network error | Offline. | Keep it queued; retry on the next load. |
 
-Sign-in uses Cloudflare Access (Cloudflare's login gate) on the preview sites, limited to Eric's email. Send with `fetch(url, { method: "POST", credentials: "same-origin", redirect: "manual", ... })`: the Access cookie goes with the request, and a signed-out request comes back as `response.type === "opaqueredirect"` instead of a confusing network error. Treat that like 401.
+Sign-in is the game's own Google sign-in (`docs/server.md`). Send with `fetch(url, { method: "POST", credentials: "same-origin", ... })`: the cookie goes with the request, and a signed-out request gets a plain 401.
+
+**Previews have no sign-in,** so a survey filled in on a PR preview gets 503 and stays in that browser. How it should reach GitHub from there is an open question for Eric (Dec 22).
 
 ## The Worker route
 
-`worker/index.ts` (owned by the Lead) runs only for `/api/*`; everything else is served from `dist/` unchanged. It checks the Cloudflare Access token in the `Cf-Access-Jwt-Assertion` header: the signature against the team's published keys, expiry, issuer, the application audience when set, and that the email matches `AAR_EMAIL`. It never trusts a plain email header, because production (rome.versluys.us) is public and anyone could send one.
-
-Worker secrets (set in the Cloudflare dashboard, never in the repo):
-
-| Secret | Value |
-|---|---|
-| `GITHUB_TOKEN` | Fine-grained token for `versluys/rome`, Issues: read and write only |
-| `AAR_EMAIL` | Eric's email |
-| `ACCESS_TEAM_DOMAIN` | The Zero Trust team domain, for example `yourteam.cloudflareaccess.com` |
-| `ACCESS_AUD` | Optional: the Access application's audience (AUD) tag |
+`worker/index.ts` runs only for `/api/*`; everything else is served from `dist/` unchanged. `/api/aar` accepts only the admin whose email is `ADMIN_EMAIL`. It needs the sign-in settings in `docs/server.md` and one more Worker secret, `GITHUB_TOKEN`: a fine-grained token for `versluys/rome`, Issues read and write only. Secrets are set in the Cloudflare dashboard, never in the repo.
 
 The issue body links the PR (`PR #41`), so GitHub shows it on the PR's timeline. An order log too long for one issue body follows in comments; join the parts in order to rebuild the JSON.
