@@ -1,5 +1,7 @@
-// Playtest survey (AAR) logic for the Worker: payload validation, Cloudflare Access check,
-// and GitHub issue formatting. Payload format: docs/playtest/README.md. Owned by the Lead.
+// Playtest survey (AAR) for the Worker: payload validation, GitHub issue formatting and the route itself.
+// Payload format: docs/playtest/README.md. Who may post is decided in worker/index.ts, before this runs.
+import { json } from './http';
+import type { Deps, Live } from './setup';
 
 export const MAX_BODY_BYTES = 512 * 1024;
 /** GitHub rejects issue and comment bodies over 65,536 characters. Stay well under. */
@@ -58,54 +60,6 @@ export function validate(body: unknown): { ok: true; value: AarPayload } | { ok:
   return { ok: true, value: body as unknown as AarPayload };
 }
 
-// ---------- Cloudflare Access ----------
-
-interface Jwk { kid: string; kty: string; n: string; e: string; alg?: string }
-export type CertFetcher = (url: string) => Promise<{ keys: Jwk[] }>;
-
-const b64url = (s: string) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), c => c.charCodeAt(0));
-const keyCache = new Map<string, CryptoKey>();
-
-/**
- * Verifies the Cloudflare Access token (header Cf-Access-Jwt-Assertion) against the team's
- * signing keys and returns the signed-in email, or null. Checks signature (RS256), expiry,
- * issuer and, when set, the application audience tag.
- */
-export async function accessEmail(token: string | null, team: string, aud: string | undefined, certs: CertFetcher, nowS: number): Promise<string | null> {
-  if (!token) return null;
-  const parts = token.split('.');
-  if (parts.length !== 3) return null;
-  const [h, p, sig] = parts as [string, string, string];
-  let header: { kid?: string; alg?: string }, claims: { email?: string; exp?: number; nbf?: number; iss?: string; aud?: string | string[] };
-  try {
-    header = JSON.parse(new TextDecoder().decode(b64url(h)));
-    claims = JSON.parse(new TextDecoder().decode(b64url(p)));
-  } catch { return null; }
-  if (header.alg !== 'RS256' || !header.kid) return null;
-  const iss = `https://${team}`;
-  let key = keyCache.get(`${team}/${header.kid}`);
-  if (!key) {
-    const { keys } = await certs(`${iss}/cdn-cgi/access/certs`);
-    const jwk = keys.find(k => k.kid === header.kid);
-    if (!jwk) return null;
-    key = await crypto.subtle.importKey('jwk', { kty: jwk.kty, n: jwk.n, e: jwk.e, alg: 'RS256', ext: true },
-      { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
-    keyCache.set(`${team}/${header.kid}`, key);
-  }
-  const ok = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64url(sig), new TextEncoder().encode(`${h}.${p}`));
-  if (!ok) return null;
-  if (claims.iss !== iss) return null;
-  if (typeof claims.exp !== 'number' || claims.exp < nowS) return null;
-  if (typeof claims.nbf === 'number' && claims.nbf > nowS + 60) return null;
-  if (aud) {
-    const auds = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
-    if (!auds.includes(aud)) return null;
-  }
-  return typeof claims.email === 'string' ? claims.email : null;
-}
-
-export function clearKeyCache(): void { keyCache.clear(); }
-
 // ---------- GitHub issue ----------
 
 const cell = (s: unknown) => String(s).replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
@@ -156,4 +110,40 @@ export function issueBody(p: AarPayload): { body: string; logComments: string[] 
     body: head + `\nThe order log (${p.battle.orderLog.length} orders) is too long for this body; it follows in ${n} comments. Join the parts in order to rebuild the JSON.\n`,
     logComments: chunks.map((s, i) => block(s, `Order log part ${i + 1} of ${n}`)),
   };
+}
+
+// ---------- Route ----------
+
+async function github(live: Live, deps: Deps, path: string, body: unknown): Promise<Response> {
+  return deps.fetch(`https://api.github.com/repos/${live.repo}${path}`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${live.githubToken}`,
+      Accept: 'application/vnd.github+json',
+      'X-GitHub-Api-Version': '2022-11-28',
+      'User-Agent': 'rome-aar-worker',
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(body),
+  });
+}
+
+export async function postSurvey(req: Request, live: Live, deps: Deps): Promise<Response> {
+  const text = await req.text();
+  if (new TextEncoder().encode(text).length > MAX_BODY_BYTES) return json(400, { error: 'Body is over 512 KB.' });
+  let parsed: unknown;
+  try { parsed = JSON.parse(text); } catch { return json(400, { error: 'Body is not valid JSON.' }); }
+  const v = validate(parsed);
+  if (!v.ok) return json(400, { error: v.error });
+
+  const date = deps.now().toISOString().slice(0, 10);
+  const { body, logComments } = issueBody(v.value);
+  const r = await github(live, deps, '/issues', { title: issueTitle(v.value, date), body, labels: ['playtest'] });
+  if (!r.ok) return json(502, { error: `GitHub refused the issue (HTTP ${r.status}).` });
+  const issue = (await r.json()) as { number: number; html_url: string };
+  for (const c of logComments) {
+    const rc = await github(live, deps, `/issues/${issue.number}/comments`, { body: c });
+    if (!rc.ok) return json(201, { issue: issue.number, url: issue.html_url, warning: `Order log part failed (HTTP ${rc.status}).` });
+  }
+  return json(201, { issue: issue.number, url: issue.html_url });
 }
