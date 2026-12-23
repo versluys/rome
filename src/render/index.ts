@@ -11,6 +11,7 @@
 //   page/      the HTML and styles, put on the page when a battle opens and taken away when it closes
 //   setup.ts   armies, sides and colors: the sandbox's, or a campaign battle's (campaign/fight.ts)
 import { SIM } from '../sim';
+import { startBattleSound } from '../audio';
 import { $, $canvas } from './dom';
 import { createEngine, createLights, createScene } from './scene/scene';
 import { buildTerrain, buildTrees } from './scene/terrain';
@@ -112,6 +113,8 @@ export async function startBattleView(setup: BattleSetup = SANDBOX): Promise<Bat
   };
   prefs.onChange(applyProfile); applyProfile();
 
+  const sound = startBattleSound(session, camera); // Phase 6: listens only, never changes the battle
+
   // ---------- frame loop ----------
   let acc = 0, hudT = 0, seen = { S: session.S, tick: 0 }, paused = false;
   /** A campaign battle as it stood on the tick it was decided. What happens on the field after that is only for show. */
@@ -141,6 +144,7 @@ export async function startBattleView(setup: BattleSetup = SANDBOX): Promise<Bat
     keyboard.frame(dt); desk.frame(dt); camera.step(dt, touch.pointersDown() || desk.pointersDown()); camera.clampTarget();
     const eye = camera.eye;
     armies.clear = eye ? eye.mounted ? CLEAR_SADDLE : CLEAR_FOOT : 0;
+    sound.frame(dt); // before armies.frame, which empties S.dead and S.newStuck
     armies.frame(S);
     banners.frame(H, active, eye ? EYE_BANNERS : camera.radius, S.t, eye?.unit);
     hud.showFirstPerson(camera.riding);
