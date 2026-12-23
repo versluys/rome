@@ -22,6 +22,58 @@ Owned by the Sim agent. Describes intended behavior; update it in the same PR as
 
 The table above is the sandbox set. The v1 roster in `src/data/units.ts` (#31, #76) adds River Marines, Torcbearers, the two generals' guards (Legate's Horse, Chief's Hearth Riders, class `cap`) and two line cavalry units (class `cav`): Citizen Horse and Clan Riders.
 
+## Units below full strength (issue #254)
+
+A campaign unit keeps its losses, so a unit can come to a battle with fewer men than its type has. `men` on its place in the army list (`ArmySlot.men`) says how many. Without `men`, or with the type's full number, the battle is bit for bit the one it was before #254.
+
+**How many men** (`menBrought`). Missing, or not a number, means full strength. Anything else is made to fit instead of stopping the battle: part of a man is dropped, less than 1 becomes 1, more than the type's `men` becomes the type's `men`. `u.start` is the number that really stands on the field. A caller that settles a result by head count, as the campaign does, must hand in a whole number from 1 to the type's `men`.
+
+**Ranks** (`startFiles`). A worn unit keeps the shape of its type on a smaller scale: the front rank is the type's `files` times the square root of the share of men it brings, rounded. From 5 men up it has at least two ranks (the front is at most half the men, rounded up), and it is never narrower than 4 men (`MIN_FILES`, the narrowest front a player can order), or all its men if it has 4 or fewer. A short last rank stands behind the centre, as always. The player can widen or narrow it as usual.
+
+| Unit | Full | Half | Quarter |
+|---|---|---|---|
+| Heavy Infantry, River Marines | 80: 20 wide, 4 deep | 40: 14 wide, 3 deep | 20: 10 wide, 2 deep |
+| Warband | 110: 26, 5 | 55: 18, 4 | 28: 13, 3 |
+| Archers | 60: 20, 3 | 30: 14, 3 | 15: 8, 2 |
+| Skirmishers | 40: 20, 2 | 20: 10, 2 | 10: 5, 2 |
+| General's guard | 16: 8, 2 | 8: 4, 2 | 4: 4, 1 |
+
+**What each rule reads.** After `init` no rule of the fight reads the type's `men`; two rules of the battle AI use it, only to put worn sides and guards on a full scale.
+
+| Rule | Reads |
+|---|---|
+| Morale: casualties (`casualtyPenalty`), Shattered below 30%, rally only from 25% up | the share left of the men it brought (`n / start`). A worn unit starts with no casualty penalty, as steady as a full one, and breaks at the same share of losses, which is fewer men |
+| Army strength (`S.str`), the morale terms that compare it, and who outweighs whom among riders | the men there now, times `val`. A worn army is weaker from the first second: its units lose 2 morale when it stands below 55% of the enemy's strength and 4 below 30%, which even at a quarter against a full army leaves none of them wavering at the start |
+| Killed, fled, left | men it brought: `n + killed + fled = start`, always |
+| The AI's early attack (`losingShoot`) | strength lost in this battle. The AI stops waiting and attacks when its strength falls below 80% of the enemy's, meant for an army losing the exchange of missiles. Each side is first scaled up by the share of its full strength it brought (`S.came`). Without that, an army at 75% charged in the first second, with no line and no missile phase |
+| The general's guard: when it charges and when it stays out | see Captain AI |
+| Recent losses, flank pressure, missile fire | counts of men and hits, as before. The same blow is a larger share of a small unit, and the casualty penalty shows that |
+
+**The general's guard with few riders** (`guardStrength`). The guard's AI has fixed counts out of 16 riders: below 7 it stays out of the fight, from 8 it rides down a missile unit or a last enemy, from 10 it looks for soft targets (`CAP_MIN`, `CAP_FIGHT`, `CAP_HUNT`).
+
+- With an army left, those counts are men really there. A general who comes with 5 riders does not charge.
+- He is not treated as mauled either. A guard that has lost its men in this battle (below 7/16 of what it brought) rides back to its start point, as before. One that simply came small follows 45 m behind the infantry as a full guard does, so he still inspires and rallies. Measured over seeds 1 to 8 between 60 s and 300 s, a guard of 5 has some infantry inspired 64 to 88% of the time, a full guard 48 to 94%.
+- With no other unit left, the counts are taken on the scale of what he brought (6 of 6 counts as 16 of 16), so he fights. Without this, two armies reduced to a general with a few riders each stood at their start points for ever.
+- A guard that starts with 16 has the same numbers on both scales, so nothing changes for it.
+- A general with no riders at all still has his 4 hit points and commands. When he falls there is nobody to take up the banner.
+
+An army with no general has no aura, no rally and no death shock. One man is a unit like any other: he takes every order, routs and is counted. Tests put one man of every type against one man of every type, and every battle ends.
+
+**Measured** (one unit against the same type at full strength, AI on both sides, `matchup` on, 20 seeds, sides swapped every other seed; wins of the worn unit out of 20, and men the full unit loses):
+
+| Type | At 25% | At 50% | At 75% |
+|---|---|---|---|
+| Heavy Infantry | 0, 8 lost | 0, 23 lost | 0, 32 lost |
+| River Marines | 0, 9 | 0, 20 | 2, 33 |
+| Torcbearers | 0, 8 | 0, 17 | 3, 24 |
+| Warband | 0, 10 | 0, 27 | 0, 36 |
+| Citizen Horse | 0, 3 | 0, 7 | 2, 15 |
+| Clan Riders | 0, 4 | 0, 8 | 3, 17 |
+| Archers | 0, 3 | 0, 9 | 4, 17 |
+| Skirmishers | 0, 3 | 0, 7 | 5, 10 |
+
+Whole default armies, 12 seeds: with either side at 50% or 75% the full side wins 12 of 12, in a median of about 230 s at 50% and 300 to 390 s at 75% (407 s when both are full). With both at 50% the Republic wins 8 of 12, with both at 25% 6 of 12, and with both full 4 of 12; 12 battles are too few to read a difference into that.
+
 ## Morale: hold, waver, then collapse (issues #4, #123)
 
 As in RTW, a good unit holds for most of a fight, wavers where the player can see it, and then breaks all at once, and a rout spreads to friends who are already shaken. Eric's anchors: on #4 a veteran infantry unit in an even melee held for about a minute. On #123 (Dec 12), after playing: units broke too soon, battles ended too fast and the collapse came with too little warning. He asked for battles of 6 to 8 minutes, units that take more losses or more time before they break, and a visible wavering stage before a rout, long enough to react, with the sudden break itself kept.
@@ -258,7 +310,7 @@ The cavalry now wins about 40% (Citizen Horse) and 15% (Clan Riders) of its figh
 
 - Rallies routing units first, when the cooldown allows.
 - Keeps the general alive to command: if the guard is below 7 men, or is caught in a melee it did not order, and an enemy melee unit is within 42 m, it falls back to a point 25 m behind the nearest friendly unit (infantry first), on that unit's far side from the threat. The chasers then run into our line. It does this only while other friendly units are still on the field; a general with no army left fights. (Riding straight away instead left generals and infantry chasing each other round the field: 13 of 100 battles ran out the 15 minutes.)
-- Below 7 men and with no threat near, it rides back to its start point.
+- Below 7 men and with no threat near, it rides back to its start point. A guard that came to the battle with fewer than 16 riders is judged a little differently (`guardStrength`, #254): see Units below full strength.
 - If the guard is under missile fire (has 8 or more men) from a missile unit that no enemy melee unit is guarding (none within 40 m of it), it charges that unit instead of standing still.
 - After the army engages, it looks for an enemy unit already in melee within 220 m. Unless it is already behind that unit's line, it first rides to a point 18 m beyond the end of the unit's line and 15 m behind its centre, then charges, so it hits the side or rear rather than the front rank. Otherwise it charges a missile or wavering unit, and failing that waits behind its infantry.
 - Why (issue #12): once riders could be hit, the old AI threw the guard into the front rank of engaged units and left a weakened guard standing at its start point while enemy infantry walked up to it. The general died in 15 of 30 battles for the River Republic, against 3 before.
