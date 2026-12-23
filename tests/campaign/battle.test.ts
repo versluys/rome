@@ -1,12 +1,14 @@
 // Meeting an enemy, the battle's result, giving ground, and where units stand.
 import { describe, expect, it } from 'vitest';
 import { createCampaign } from '../../src/campaign';
-import { deploy, widthOf } from '../../src/campaign/deploy';
-import { FLED_BACK_PERCENT } from '../../src/campaign/rules';
+import { deploy, frontOf, widthOf } from '../../src/campaign/deploy';
+import { FLED_BACK_PERCENT, UNIT_GAP } from '../../src/campaign/rules';
 import { ARMIES, TYPES } from '../../src/data/units';
 import type { FactionCode } from '../../src/shared/hexmap';
 import { neighbours } from '../../src/shared/march';
+import { resultOf } from '../../src/render/campaign/outcome';
 import { SIM } from '../../src/sim';
+import { startFiles } from '../../src/sim/battle';
 import { armyOf, count, Game, put, reload, row, small, type Small } from './world';
 
 /** A round patch of flat land. */
@@ -50,8 +52,8 @@ describe('meeting an enemy', () => {
 
   it('fights the largest of several enemies in one hex, and stays outside while another holds it', () => {
     const g = game({ hexes: disc(4), seats: { basin: '-1,0', cascadia: '0,0' } }), big = g.army('cascadia');
-    const little = { ...big, id: 100, name: 'Little army', units: [{ ...big.units[1]!, id: 101 }] };
-    g.s = { ...g.s, armies: [...g.s.armies.map(a => (a === big ? { ...little, id: big.id, units: [{ ...big.units[1]!, id: big.units[1]!.id }] } : a)), { ...big, id: 100, units: big.units.map((u, i) => ({ ...u, id: 101 + i })) }], nextId: 200 };
+    // Big enough to hold the hex alone.
+    g.s = { ...g.s, armies: [...g.s.armies.map(a => (a === big ? { ...big, name: 'Little army', units: big.units.slice(1, 5) } : a)), { ...big, id: 100, units: big.units.map((u, i) => ({ ...u, id: 101 + i })) }], nextId: 200 };
     g.do({ kind: 'march', army: g.army('basin').id, to: '0,0' });
     expect(g.s.battle!.defender).toBe(100);
     g.fight(0, [0.9, 0.5]);
@@ -64,7 +66,7 @@ describe('meeting an enemy', () => {
 describe('the result', () => {
   it('takes losses off in order, brings back a share of those who fled, and drops empty units', () => {
     const g = meeting(), before = g.army('basin'), sides = g.api.battleArmies(g.s)!;
-    expect(sides[0].units.map(u => [u.t, u.n, u.men])).toEqual(before.units.map(u => [u.t, u.name, u.men]));
+    expect(sides[0].units.map(u => [u.t, u.n, u.men])).toEqual(before.units.map((u, i) => [u.t, i ? u.name : 'Talassa General', u.men]));
     const mine = before.units.map((u, i) => (i === 0 ? { left: 0, killed: u.men, fled: 0 } : i === 1 ? { left: 0, killed: u.men - 7, fled: 7 } : { left: u.men - 1, killed: 1, fled: 0 }));
     const his = g.army('cascadia').units.map(u => ({ left: u.men, killed: 0, fled: 0 }));
     g.do({ kind: 'battle', winner: 1, units: [mine, his] });
@@ -80,7 +82,7 @@ describe('the result', () => {
 
   it('a beaten defender is pushed straight back and the winner takes the ground', () => {
     const g = meeting().fight(0, [0.8, 0.4]);
-    expect(g.army('cascadia')).toMatchObject({ hex: '1,0', left: 0 });
+    expect(g.army('cascadia')).toMatchObject({ hex: '1,0', left: 400 });
     expect(g.army('basin')).toMatchObject({ hex: '0,0', left: 0 });
     expect(g.events.filter(e => e.kind === 'marched').map(e => e.path)).toEqual([['0,0', '1,0'], ['-1,0', '0,0']]);
     expect([g.s.won, g.s.lost, g.s.battle]).toEqual([1, 0, undefined]);
@@ -94,6 +96,17 @@ describe('the result', () => {
       g.do({ kind: 'endTurn' });
       expect(g.s.battle).toBeUndefined();
     }
+  });
+
+  it('a beaten defender can march away in his own turn before he is caught again', () => {
+    const g = game({ hexes: disc(9), seats: { basin: '0,0', cascadia: '-2,0' } }), foe = g.army('cascadia').id;
+    g.s = put(g.s, foe, { goal: '0,0' });
+    g.do({ kind: 'endTurn' });
+    expect(g.s.battle).toMatchObject({ attacker: foe, defender: g.army('basin').id });
+    g.fight(0, [0.8, 0.6]);
+    expect(g.army('basin')).toMatchObject({ hex: '1,0', left: 400 });
+    g.do({ kind: 'march', army: g.army('basin').id, to: '5,0' });
+    expect(g.army('basin').hex).toBe('5,0');
   });
 
   it('falls back beside when the way straight back is shut, and scatters when every way is', () => {
@@ -116,6 +129,30 @@ describe('the result', () => {
     both.do({ kind: 'endTurn' });
     const pyrrhic = meeting().fight(0, [0, 0.5]);
     expect(pyrrhic.army('cascadia').hex).toBe('0,0');
+  });
+
+  it('tells the two generals apart in the battle, and leaves a real name alone', () => {
+    const g = meeting(), [a, d] = g.api.battleArmies(g.s)!;
+    expect([a.captain, d.captain]).toEqual(['Talassa General', 'Morivik General']);
+    // The Sim takes a guard called like its general for the man himself.
+    expect([a.units[0]!.n, d.units[0]!.n]).toEqual([a.captain, d.captain]);
+    const army = g.army('basin');
+    g.s = put(g.s, army.id, { units: army.units.map((u, i) => (i ? u : { ...u, name: 'Somebody' })) });
+    expect(g.api.battleArmies(g.s)![0]).toMatchObject({ captain: 'Somebody' });
+    expect(army.units[0]!.name).toBe('General');
+  });
+
+  it('an old save with more men than a unit type allows can still be fought and settled', () => {
+    const g = meeting(), full = g.army('basin').units.map(u => u.men);
+    g.s = { ...g.s, armies: g.s.armies.map(a => ({ ...a, units: a.units.map(u => ({ ...u, men: u.men + 9 })) })) };
+    const sides = g.api.battleArmies(g.s)!;
+    expect(sides[0].units.map(u => u.men)).toEqual(full);
+    // The men the Sim really puts on the field.
+    SIM.init({ seed: 1, armies: sides });
+    const out = (n: 0 | 1) => SIM.S.units.filter(u => u.side === n).map(u => ({ left: u.n, killed: 0, fled: 0 }));
+    g.do({ kind: 'battle', winner: -1, units: [out(0), out(1)] });
+    expect(g.army('basin').units.map(u => u.men)).toEqual(full);
+    expect(g.text).toContain('The Talassa army loses 0 men');
   });
 
   it('refuses a result that does not add up, and keeps the battle', () => {
@@ -163,7 +200,29 @@ describe('walking on at the end of the turn', () => {
   });
 });
 
+describe('men still running when a battle is decided', () => {
+  it('have fled on the beaten side and are back in the ranks on the winning one; after a draw all have fled', () => {
+    const units = ([0, 1] as const).map(side => ({ side, n: 6, killed: 3, fled: 1 })), stay = { left: 6, killed: 3, fled: 1 }, ran = { left: 0, killed: 3, fled: 7 };
+    expect(resultOf(units, 0).units).toEqual([[stay], [ran]]);
+    expect(resultOf(units, 1).units).toEqual([[ran], [stay]]);
+    expect(resultOf(units, -1).units).toEqual([[ran], [ran]]);
+  });
+});
+
 describe('where units stand', () => {
+  it('a worn unit gets the room it really takes, by the Sim\'s own rule', () => {
+    for (const [t, T] of Object.entries(TYPES)) for (let men = 1; men <= T.men; men++) expect(frontOf(t, men), `${t} ${men}`).toBe(startFiles(T, men));
+  });
+
+  it('a worn army closes its line: the same open ground between units, full or worn', () => {
+    const line = (share: number) => {
+      const units = Array.from({ length: 5 }, () => ({ t: 'heavy', men: Math.round(TYPES.heavy.men * share) })), at = deploy(units, 0).map(p => p.x).sort((a, b) => a - b);
+      return { gaps: at.slice(1).map((x, i) => x - at[i]! - widthOf('heavy', units[0]!.men)), wide: at[4]! - at[0]! };
+    };
+    for (const share of [1, 0.5, 0.2]) for (const gap of line(share).gaps) expect(Math.abs(gap - UNIT_GAP)).toBeLessThanOrEqual(1);
+    expect(line(0.2).wide).toBeLessThan(line(1).wide * 0.8);
+  });
+
   it('any army fits on the field, nobody overlaps, and side 1 is side 0 turned about', () => {
     const kinds = Object.keys(TYPES).filter(k => k !== 'captain'), foot = kinds.filter(k => TYPES[k as keyof typeof TYPES].cls !== 'cap');
     let n = 1;

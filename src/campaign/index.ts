@@ -4,53 +4,71 @@
 //   land.ts      the hex files, read once: the marching map and the names of places
 //   start.ts     a new campaign
 //   marching.ts  reach, plans, walking, meeting an enemy
+//   sight.ts     the fog of war: what the player sees, and what a faction knows
+//   news.ts      what he is told, cut to what he saw
+//   slip.ts      a far smaller army gets away
 //   battles.ts   the armies of a battle, and its result
 //   deploy.ts    where units stand when a battle opens
 //   season.ts    end of turn
-import { FACTION_NAMES, type CampaignOrder, type CampaignState, type CreateCampaign, type OrderResult } from '../shared/campaign';
-import { armyById, withArmy } from './armies';
+import { FACTION_NAMES, type CampaignArmy, type CampaignOrder, type CampaignState, type CreateCampaign, type OrderResult } from '../shared/campaign';
+import { armyById, enemies, farBigger, fitMen, strongest, withArmy } from './armies';
 import { battleArmies, settle } from './battles';
 import { hashState } from './hash';
 import { readLand } from './land';
-import { noWay, plan, reach, walk, walkOn, type Step } from './marching';
+import { noWay, plan, outnumbered, reach, walk, walkOn } from './marching';
+import { News } from './news';
 import { nextTurn } from './season';
+import { sight } from './sight';
 import { newGame } from './start';
 
 const no = (reason: string): OrderResult => ({ ok: false, reason });
-const yes = (s: Step): OrderResult => ({ ok: true, state: s.state, events: s.events });
 
 export const createCampaign: CreateCampaign = world => {
   const land = readLand(world);
 
-  function apply(s: CampaignState, o: CampaignOrder): OrderResult {
+  /** The player's army with this id, or why he cannot command it. An army he cannot see is answered as one that is not there. */
+  function own(s: CampaignState, id: number): CampaignArmy | string {
+    const a = armyById(s, id);
+    if (!a || (a.faction !== s.player && !sight(land, s).has(id))) return 'That army is no more.';
+    return a.faction === s.player ? a : `The ${a.name} is not yours to command. You lead ${FACTION_NAMES[s.player]}.`;
+  }
+
+  function apply(given: CampaignState, o: CampaignOrder): OrderResult {
+    const s = fitMen(given), news = new News(land, s), yes = (state: CampaignState): OrderResult => ({ ok: true, state, events: news.events });
     if (o.kind === 'battle') {
-      const done = settle(land, s, o);
+      const done = settle(land, s, o, news);
       // The end of the turn may have stopped halfway for this battle. Whoever was still to march goes on now.
-      return typeof done === 'string' ? no(done) : yes(walkOn(land, done, false));
+      return typeof done === 'string' ? no(done) : yes(walkOn(land, done, news, false));
     }
     if (s.battle) return no('Two armies have met. Settle that battle first.');
-    if (o.kind === 'endTurn') return yes(nextTurn(land, s));
+    if (o.kind === 'endTurn') return yes(nextTurn(land, s, news));
 
-    const a = armyById(s, o.army);
-    if (!a) return no('That army is no more.');
-    if (a.faction !== s.player) return no(`The ${a.name} is not yours to command. You lead ${FACTION_NAMES[s.player]}.`);
-    if (o.kind === 'halt') return a.goal ? yes({ state: withArmy(s, a.id, { goal: null }), events: [] }) : no(`The ${a.name} has no march to stop.`);
+    const a = own(s, o.army);
+    if (typeof a === 'string') return no(a);
+    if (o.kind === 'halt') return a.goal ? yes(withArmy(s, a.id, { goal: null })) : no(`The ${a.name} has no march to stop.`);
     if (o.to === a.hex) return no(`The ${a.name} already stands there.`);
     const ground = land.noGround(o.to);
     if (ground) return no(ground);
-    const step = walk(land, s, a, o.to);
-    return step ? yes(step) : no(noWay(land, s, a, o.to));
+    const next = walk(land, s, a, o.to, news);
+    return next ? yes(next) : no(noWay(land, s, a, o.to));
   }
 
   return {
     newGame: o => newGame(world, land, o),
     apply,
-    reach: (s, army) => reach(land, s, army),
-    plan: (s, army, to) => plan(land, s, army, to),
-    // Placeholders from the contract (Eric, Dec 23): the Campaign agent builds the fog of war and the least size.
-    sight: s => new Map(s.armies.map(a => [a.id, { detail: 'full', size: 'an army' }])),
-    canAttack: () => true,
-    battleArmies,
+    sight: s => sight(land, fitMen(s)),
+    canAttack(given, army, foe) {
+      const s = fitMen(given), a = own(s, army), at = armyById(s, foe);
+      if (typeof a === 'string') return a;
+      if (!at || !sight(land, s).has(foe)) return 'That army is no more.';
+      if (!enemies(a.faction, at.faction)) return `The ${at.name} is one of your own.`;
+      // Whoever comes out to fight is the largest army in that hex.
+      const host = strongest(s.armies.filter(x => x.hex === at.hex))!;
+      return !farBigger(host, a) || outnumbered(land, s, a, host);
+    },
+    reach: (s, army) => reach(land, fitMen(s), army),
+    plan: (s, army, to) => plan(land, fitMen(s), army, to),
+    battleArmies: s => battleArmies(fitMen(s)),
     summary: s => ({ faction: s.player, ...(s.heir && { heir: s.heir }), turn: s.turn, regions: Object.values(s.regions).filter(f => f === s.player).length, won: s.won, lost: s.lost }),
     hash: hashState,
   };
