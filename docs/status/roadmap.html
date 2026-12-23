@@ -270,7 +270,7 @@ document.getElementById("eric").innerHTML=S.eric.map(e=>`<li>${e}</li>`).join(""
 document.querySelector("#phase1 .stack").hidden=!S.open.length;
 document.querySelector("#phase1 .p1").classList.toggle("closed",!S.open.length&&!S.eric.length);
 document.querySelector("#playtests .ptq").hidden=!S.queued.length;
-const PV=n=>`https://pr-${n}-rome.ejverslu.workers.dev`,PR=n=>`https://github.com/versluys/rome/pull/${n}`;
+const PV=n=>`https://pr-${n}-rome-preview.ejverslu.workers.dev`,PR=n=>`https://github.com/versluys/rome/pull/${n}`;
 document.getElementById("ptnote").textContent=`${S.playtests.length||"None"} ready to play now. Each preview runs in a desktop browser or on an iPhone in landscape.`;
 document.getElementById("pt").innerHTML=S.playtests.map(p=>`<article class="pc ready"><span class="pill r">${p.url?"Merged, look":"Ready to play"}</span><h3>${esc(p.t)}</h3>
 <div class="k">What changed</div><ul>${p.changed.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>

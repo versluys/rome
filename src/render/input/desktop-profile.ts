@@ -11,6 +11,7 @@ import type { Scene } from '@babylonjs/core/scene';
 import type { BattleCamera } from '../camera/camera';
 import { $ } from '../dom';
 import { startShown } from '../hud/overlays';
+import { whileOpen } from '../page';
 import type { Selection } from '../selection';
 import type { Session } from '../session';
 import type { UnitView } from '../sim-view';
@@ -77,7 +78,7 @@ export function installDesktopProfile(act: BattleActions, d: DesktopDeps): Deskt
   // ---------- clicks (the mapping itself is in mouse-map.ts) ----------
   const hitAt = (cx: number, cy: number): Hit => {
     const r = pick(cx, cy), u = r.unit, p = r.point;
-    if (u) return { kind: u.side === 0 ? 'own' : 'enemy', id: u.id, x: p ? p.x : u.mx, z: p ? p.z : u.mz };
+    if (u) return { kind: u.side === session.me ? 'own' : 'enemy', id: u.id, x: p ? p.x : u.mx, z: p ? p.z : u.mz };
     return p ? { kind: 'ground', x: p.x, z: p.z } : { kind: 'none' };
   };
   const click = (button: number, e: { clientX: number; clientY: number; shiftKey: boolean; ctrlKey: boolean; metaKey: boolean }): void => {
@@ -106,7 +107,7 @@ export function installDesktopProfile(act: BattleActions, d: DesktopDeps): Deskt
   const unitsInBox = (p: Press): UnitView[] => {
     const x0 = Math.min(p.x0, p.x), x1 = Math.max(p.x0, p.x), y0 = Math.min(p.y0, p.y), y1 = Math.max(p.y0, p.y);
     const inside = (x: number, y: number, z: number): boolean => { const s = camera.project(x, y, z); return !!s && s[0] >= x0 && s[0] <= x1 && s[1] >= y0 && s[1] <= y1; };
-    return session.S.units.filter(u => u.side === 0 && u.state === 'ready' && u.n > 0
+    return session.S.units.filter(u => u.side === session.me && u.state === 'ready' && u.n > 0
       && (inside(u.mx, d.H(u.mx, u.mz) + 1, u.mz) || u.soldiers.some(s => s.alive && inside(s.x, d.H(s.x, s.z) + 1, s.z))));
   };
 
@@ -167,12 +168,12 @@ export function installDesktopProfile(act: BattleActions, d: DesktopDeps): Deskt
     }
     if (p.mode === 'box') drawBox(p);
     if (p.mode === 'line') { placements = linePlacements(p); preview.show(placements); }
-  }, { passive: true });
+  }, whileOpen({ passive: true }));
   // Heard on the window, so a release over the HUD or outside the canvas still ends the press.
-  window.addEventListener('pointerup', e => { if (press && e.pointerId === press.id) endPress(e); });
-  window.addEventListener('pointercancel', e => { if (press && e.pointerId === press.id) endPress(); });
+  window.addEventListener('pointerup', e => { if (press && e.pointerId === press.id) endPress(e); }, whileOpen());
+  window.addEventListener('pointercancel', e => { if (press && e.pointerId === press.id) endPress(); }, whileOpen());
   canvas.addEventListener('lostpointercapture', e => { if (press && e.pointerId === press.id) endPress(); });
-  window.addEventListener('blur', () => { endPress(); mouse.inWindow = false; tip.hidden = true; });
+  window.addEventListener('blur', () => { endPress(); mouse.inWindow = false; tip.hidden = true; }, whileOpen());
 
   // ---------- wheel: zoom toward the cursor ----------
   canvas.addEventListener('wheel', e => {
@@ -182,16 +183,16 @@ export function installDesktopProfile(act: BattleActions, d: DesktopDeps): Deskt
     act.zoomAt(Math.exp(Math.max(-300, Math.min(300, px)) * (e.ctrlKey ? 0.01 : 0.0015)), e.clientX, e.clientY);
   }, { passive: false });
 
-  document.addEventListener('mouseout', e => { if (!e.relatedTarget) { mouse.inWindow = false; tip.hidden = true; } });
+  document.addEventListener('mouseout', e => { if (!e.relatedTarget) { mouse.inWindow = false; tip.hidden = true; } }, whileOpen());
 
   // ---------- hover card ----------
   const hover = (): void => {
     if (!mouse.overCanvas || !mouse.inWindow || press || !live()) { tip.hidden = true; return; }
     const u = pick(mouse.x, mouse.y).unit;
     if (!u) { tip.hidden = true; return; }
-    const side = u.side === 0 ? 'Yours' : 'Enemy', st = u.state === 'routing' ? 'Routing' : u.mlabel;
+    const mine = u.side === session.me, side = mine ? 'Yours' : 'Enemy', st = u.state === 'routing' ? 'Routing' : u.mlabel;
     const name = document.createElement('b'), line = document.createElement('span');
-    name.className = 's' + u.side; name.textContent = u.name;
+    name.className = mine ? 's0' : 's1'; name.textContent = u.name;
     line.textContent = `${side}. ${u.n} of ${u.start} men. ${st}.${sel.has(u) ? ' Selected.' : ''}`;
     tip.replaceChildren(name, line);
     const w = tip.offsetWidth || 180, h = tip.offsetHeight || 44;

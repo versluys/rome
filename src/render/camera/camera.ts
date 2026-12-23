@@ -8,14 +8,15 @@ import { ArcRotateCamera } from '@babylonjs/core/Cameras/arcRotateCamera';
 import { Camera } from '@babylonjs/core/Cameras/camera';
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import '@babylonjs/core/Culling/ray';
+import type { Side } from '../../shared/battle';
 import type { UnitView } from '../sim-view';
 import type { EyeLevel } from '../input/pick';
 import { FirstPerson, type Pose } from './first-person';
 
 type HeightFn = (x: number, z: number) => number;
 
-/** Where the camera starts each battle: behind the player's army, looking north. */
-const HOME = { x: 0, z: -95, alpha: -Math.PI / 2, beta: 1.12, radius: 115 };
+/** Where the camera starts each battle: behind the player's army, side 0 in the south looking north and side 1 the other way. */
+const homeOf = (me: Side) => ({ x: 0, z: me ? 95 : -95, alpha: me ? Math.PI / 2 : -Math.PI / 2, beta: 1.12, radius: 115 });
 
 /** The drone camera: what it looks at, from how far, and from where. */
 interface Orbit { x: number; z: number; r: number; alpha: number; beta: number }
@@ -34,13 +35,16 @@ function angD(a: number, b: number): number { let d = b - a; while (d > Math.PI)
 
 export class BattleCamera {
   readonly cam: ArcRotateCamera;
+  private readonly home: ReturnType<typeof homeOf>;
   private readonly panVel = { x: 0, y: 0 };
   private fly: Flight | null = null;
   private fp: FirstPerson | null = null;
-  /** The drone distance and tilt to go back to after first person. */ private before = { r: HOME.radius, beta: HOME.beta };
+  /** The drone distance and tilt to go back to after first person. */ private before: { r: number; beta: number };
   /** Where the drone view goes when first person ends. */ private after: Orbit | null = null;
 
-  constructor(private readonly scene: Scene, private readonly canvas: HTMLCanvasElement, private readonly H: HeightFn, private readonly active: (u: UnitView) => boolean) {
+  constructor(private readonly scene: Scene, private readonly canvas: HTMLCanvasElement, private readonly H: HeightFn, private readonly active: (u: UnitView) => boolean, me: Side = 0) {
+    const HOME = this.home = homeOf(me);
+    this.before = { r: HOME.radius, beta: HOME.beta };
     const cam = new ArcRotateCamera('cam', HOME.alpha, HOME.beta, HOME.radius, new Vector3(0, H(HOME.x, HOME.z), HOME.z), scene);
     cam.lowerRadiusLimit = LIMITS.rMin; cam.upperRadiusLimit = LIMITS.rMax; cam.lowerBetaLimit = LIMITS.bMin; cam.upperBetaLimit = LIMITS.bMax;
     cam.wheelDeltaPercentage = 0.012; cam.pinchDeltaPercentage = 0.004; cam.panningSensibility = 35;
@@ -202,7 +206,7 @@ export class BattleCamera {
 
   /** Back to the start-of-battle view. */
   reset(): void {
-    const c = this.cam;
+    const c = this.cam, HOME = this.home;
     this.endFirstPerson();
     c.target.set(HOME.x, this.H(HOME.x, HOME.z), HOME.z); c.alpha = HOME.alpha; c.beta = HOME.beta; c.radius = HOME.radius;
   }

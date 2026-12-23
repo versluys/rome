@@ -70,6 +70,9 @@ export class GroundSource {
     return i < 0 || j < 0 || i >= o.w || j >= o.h || WATER[o.cover[j * o.w + i]!] === true;
   }
 
+  /** Drop the close-up tiles: about 2 MB each, and quickly read again. */
+  forget(): void { this.cache.clear(); }
+
   has(col: number, row: number): boolean { return this.have.has(`${col}-${row}`); }
 
   /** A tile's pixels; the most recently used are kept. */

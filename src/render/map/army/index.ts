@@ -4,11 +4,12 @@
 //   march.ts    where each army stands, what it has left, turns and seasons
 //   words.ts    costs and reasons in plain words
 //   control.ts  selecting, planning, walking, following with the camera
+//   stage.ts    the figures themselves: size, pace, what is under a finger (shared with the campaign)
 //   panel.ts    march panel, End turn box, name tags and turn flags
 //   flag.ts     the banner cloths
 // Drawing: layers/armies.ts (figures and banners, loaded late) and layers/march.ts (reach and path).
-import { INTERIM_RULES, marchHexes, marchMap, stepKey } from '../../../shared/march';
-import type { FactionCode, HexGridFile, HexTerrainFile, MovementFile, Season } from '../../../shared/hexmap';
+import { INTERIM_RULES, marchHexes, marchMap, stepKey, type MarchMap } from '../../../shared/march';
+import type { FactionCode, HexGridFile, HexRecord, HexTerrainFile, MovementFile, Season } from '../../../shared/hexmap';
 import type { MapCamera } from '../camera';
 import type { Network } from '../data';
 import { FACTION_COLORS, FACTION_NAMES } from '../layers/regions';
@@ -30,12 +31,41 @@ export interface ArmiesInput {
   beside: (x: number, z: number) => Pt;
   mark: (hex: string | undefined) => void;
   onSeason: (s: Season) => void;
+  /** What the player sees of the ground has changed (a campaign). `known`: every hex he has ever seen. Towns, mines and harbors in the others are left off the map. */
+  onSight?: (known: ReadonlySet<string>) => void;
+  /** Ends when the map closes. */
+  gone: AbortSignal;
+}
+
+/** What the map page asks of whoever moves the armies on it: the open map's control.ts, or a campaign (src/render/campaign/armies.ts). */
+export interface MapArmies {
+  /** Fetch the figures, once the map is on the screen. */ load(): Promise<void>;
+  setVisible(on: boolean): void;
+  /** A click or tap. True when it was for an army, so the map must not pin the hex. */ tap(px: number, py: number, hex: HexRecord | undefined, touch: boolean): boolean;
+  /** The mouse moved. True when it is over an army. */ hover(px: number, py: number, hex: HexRecord | undefined): boolean;
+  hoverEnd(): void;
+  /** The player moved the map himself. */ released(): void;
+  update(dt: number): 'move' | 'wave' | null;
+  pose(dt: number): void;
+  standing(): Map<string, { room: number; x: number }>;
+  boxes(): [number, number, number, number][];
+  overlay(): void;
+  /** What to say on the card of a hex the player cannot see (a campaign). */ sightOf?(hex: string): string | undefined;
+  readonly qa: unknown;
+}
+
+/** The marching map and the lines on it, read from the hex files. */
+export interface ArmyGround {
+  map: MarchMap; net: RoadNet; words: MarchWords; radiusM: number;
+  /** Where an army stands in a hex with no road. */ spot: (hex: string) => Pt;
+  /** Where an army stands in a hex: on its road when it has one. */ stand: (hex: string) => Pt;
+  crossing: (a: string, b: string) => { at: Pt; ferry: boolean } | undefined;
 }
 
 /** Without the movement file, a hex that is mostly lake is still no place for an army. */
 const LAKE_SHARE = 0.7;
 
-export function startArmies(i: ArmiesInput): ArmyControl {
+export function armyGround(i: ArmiesInput): ArmyGround {
   const { regions } = i.network.regions, { roads, tracks } = i.network.roads, rivers = i.network.riverHexes, R = i.grid.meta.radiusM;
   const terrain = new Map(i.terrain.hexes.map(t => [t.id, t])), net = new RoadNet(tracks, R);
   const wet = (id: string) => { const t = terrain.get(id)?.terrain ?? {}; return (t.lake ?? 0) / (Object.values(t).reduce((a, b) => a + b, 0) || 1) > LAKE_SHARE; };
@@ -60,12 +90,19 @@ export function startArmies(i: ArmiesInput): ArmyControl {
     return p;
   };
 
+  const stand = (hex: string): Pt => { const n = net.nearest(hex, spot(hex)); return n >= 0 ? net.pts[n]! : spot(hex); };
+  const words = new MarchWords({ map, terrain, regions, rivers, roads, centre: h => net.centre(h), toWorld: i.ctx.toWorld });
+  return { map, net, words, radiusM: R, spot, stand, crossing: (a, b) => crossings.get(stepKey(a, b)) };
+}
+
+/** The open map's armies: one for each faction, at its capital, moved by the map itself. */
+export function startArmies(i: ArmiesInput): ArmyControl {
+  const { regions } = i.network.regions, { map, net, words, spot, crossing, radiusM } = armyGround(i);
   const seats = regions.filter(r => r.seat), order: FactionCode[] = ['valley', 'cascadia', 'basin', 'southland'];
   const armies = order.flatMap(code => { const s = seats.find(r => r.faction === code); return s ? [{ code, name: `${FACTION_NAMES[code]} army`, at: s.hex, left: map.rules.allowance, plan: null }] : []; });
   const gridById = new Map(i.grid.hexes.map(h => [h.id, h]));
-  const words = new MarchWords({ map, terrain, regions, rivers, roads, centre: h => net.centre(h), toWorld: i.ctx.toWorld });
   const control = new ArmyControl({
-    ...i, marches: new Marches(map, armies), words, net, radiusM: R, spot, colors: FACTION_COLORS, crossing: (a, b) => crossings.get(stepKey(a, b)),
+    ...i, marches: new Marches(map, armies), words, net, radiusM, spot, colors: FACTION_COLORS, crossing,
     water: hex => { const [x, z] = net.centre(hex), g = gridById.get(hex); return { sea: !g || g.land < 0.5, lake: map.parts.has(hex) ? undefined : i.lakeAt(x, z) }; },
   });
   // The figures are about 4 MB, so the page asks for them once the map is on the screen.

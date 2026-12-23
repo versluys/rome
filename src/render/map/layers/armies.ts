@@ -241,6 +241,15 @@ export class ArmyFigure {
     this.shadow.mesh.setEnabled(this.shown && !q.ferry); this.ring.mesh.setEnabled(this.shown && this.selected && !q.ferry);
   }
 
+  /** This army is no more. */
+  dispose(): void {
+    for (const m of this.lods) m.material?.dispose();
+    const cloth = this.cloth.material as StandardMaterial;
+    cloth.diffuseTexture?.dispose(); cloth.dispose();
+    for (const p of [this.shadow, this.ring]) p.mesh.dispose();
+    this.root.dispose();
+  }
+
   private shown = true;
   setVisible(on: boolean): void { this.shown = on; this.root.setEnabled(on); if (!on) { this.shadow.mesh.setEnabled(false); this.ring.mesh.setEnabled(false); } }
 }
@@ -260,11 +269,21 @@ export class Kit {
   lit(m: Mesh): void { for (const l of this.lights) l.includedOnlyMeshes.push(m); m.renderingGroupId = GROUP.highlight; m.isPickable = false; m.alwaysSelectAsActiveMesh = true; }
 }
 
+/** Load the figures, and make armies of any faction with them. */
+export async function armyMaker(ctx: MapContext): Promise<(c: FactionCode) => ArmyFigure> {
+  const figures = await loadTroops();
+  let kit: Kit | null = null;
+  return c => {
+    kit ??= new Kit(ctx);
+    try { return new ArmyFigure(ctx, kit, c, figures); } catch (e) { console.warn(`map: the ${c} figure failed, its banner stands alone`, e); return new ArmyFigure(ctx, kit, c, false); }
+  };
+}
+
 /** Load the figures and make one army for each faction. A faction whose man is missing gets his banner alone. */
 export async function loadArmies(ctx: MapContext, codes: readonly FactionCode[]): Promise<Map<FactionCode, ArmyFigure>> {
-  const figures = await loadTroops(), kit = new Kit(ctx), out = new Map<FactionCode, ArmyFigure>();
+  const make = await armyMaker(ctx), out = new Map<FactionCode, ArmyFigure>();
   for (const c of codes) {
-    try { out.set(c, new ArmyFigure(ctx, kit, c, figures)); } catch (e) { console.warn(`map: the ${c} figure failed, its banner stands alone`, e); out.set(c, new ArmyFigure(ctx, kit, c, false)); }
+    out.set(c, make(c));
     await new Promise(r => setTimeout(r)); // let the map move between them
   }
   return out;

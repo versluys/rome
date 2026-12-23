@@ -30,7 +30,12 @@ export class MapInput {
   private readonly held = new Set<string>();
   private zoomKey = 0;
 
-  constructor(private readonly canvas: HTMLCanvasElement, private readonly cam: MapCamera, private readonly h: MapInputHandlers) {
+  /** False while something covers the map: keys do nothing. */
+  get enabled(): boolean { return this.on; }
+  set enabled(on: boolean) { this.on = on; this.held.clear(); this.zoomKey = 0; }
+  private on = true;
+
+  constructor(private readonly canvas: HTMLCanvasElement, private readonly cam: MapCamera, private readonly h: MapInputHandlers, signal: AbortSignal) {
     const c = canvas;
     c.addEventListener('pointerdown', e => this.onDown(e));
     c.addEventListener('pointermove', e => this.onMove(e));
@@ -41,10 +46,10 @@ export class MapInput {
     c.addEventListener('contextmenu', e => e.preventDefault());
     // iOS Safari: stop page pinch and double-tap zoom over the map.
     c.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
-    document.addEventListener('gesturestart', e => e.preventDefault());
-    window.addEventListener('keydown', e => this.onKey(e, true));
-    window.addEventListener('keyup', e => this.onKey(e, false));
-    window.addEventListener('blur', () => { this.held.clear(); this.zoomKey = 0; });
+    document.addEventListener('gesturestart', e => e.preventDefault(), { signal });
+    window.addEventListener('keydown', e => this.onKey(e, true), { signal });
+    window.addEventListener('keyup', e => this.onKey(e, false), { signal });
+    window.addEventListener('blur', () => { this.held.clear(); this.zoomKey = 0; }, { signal });
   }
 
   private pos(e: PointerEvent | WheelEvent): { x: number; y: number } {
@@ -126,6 +131,7 @@ export class MapInput {
   }
 
   private onKey(e: KeyboardEvent, isDown: boolean): void {
+    if (!this.on) return;
     const t = e.target as HTMLElement | null;
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
     if (e.metaKey || e.ctrlKey || e.altKey) return;

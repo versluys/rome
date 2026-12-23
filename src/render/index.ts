@@ -8,8 +8,9 @@
 //   hud/       bars, cards, order buttons, log, toast, minimap, start and end screens
 //   input/     battle actions defined once (actions.ts) and the profiles that map devices to them:
 //              touch (default-profile.ts), mouse (desktop-profile.ts), keys (keyboard.ts)
+//   page/      the HTML and styles, put on the page when a battle opens and taken away when it closes
+//   setup.ts   armies, sides and colors: the sandbox's, or a campaign battle's (campaign/fight.ts)
 import { SIM } from '../sim';
-import { startBattleSound } from '../audio';
 import { $, $canvas } from './dom';
 import { createEngine, createLights, createScene } from './scene/scene';
 import { buildTerrain, buildTrees } from './scene/terrain';
@@ -21,9 +22,9 @@ import { Armies } from './soldiers/armies';
 import { loadTroops } from './style/troops/load';
 import { Banners } from './soldiers/banners';
 import { Hud } from './hud/hud';
-import { applySideCss } from './hud/faction-colors';
+import { applySideCss, dressSides } from './hud/faction-colors';
 import { Minimap } from './hud/minimap';
-import { showEnd, showStart } from './hud/overlays';
+import { offerKeepWatching, showEnd, showStart, type BattleEnd } from './hud/overlays';
 import { createActions } from './input/actions';
 import { installDefaultProfile } from './input/default-profile';
 import { installDesktopProfile } from './input/desktop-profile';
@@ -31,24 +32,42 @@ import { HelpOverlay } from './input/help';
 import { installKeyboard, labelButtons } from './input/keyboard';
 import { deviceProfile, InputPrefs } from './input/prefs';
 import { startShown } from './hud/overlays';
+import { battlePage, closeBattlePage, mountBattlePage, whileOpen } from './page';
 import { Selection } from './selection';
 import { Session } from './session';
+import { joinSound } from './sound';
+import { SANDBOX, type BattleSetup } from './setup';
+import { resultOf } from './campaign/outcome';
 import { lockOrdersDuringReplay, ReplayMode } from './replay-mode';
 
 /** Banner size in first person, as a drone distance: big enough to read across the field. */
 const EYE_BANNERS = 110;
 
-export async function startBattleView(): Promise<void> {
+export interface BattleView {
+  /** Stop drawing, stepping and input, and hide, while a menu covers the battle. */
+  pause(on: boolean): void;
+  /** Take the battle off the page and free it. */
+  close(): void;
+}
+
+/** Opens a battle: the sandbox's at `/`, or the one a campaign gives it. */
+export async function startBattleView(setup: BattleSetup = SANDBOX): Promise<BattleView> {
+  mountBattlePage();
+  const page = battlePage(), { me, campaign } = setup;
+  if (campaign) dressForCampaign(setup);
+  offerKeepWatching(!campaign);
   await loadTroops(); // the baked figures (#201); without them the battle runs with the box figures
-  applySideCss(); // faction colors from src/render/style/ for index.html and the battle log
+  if (page.gone.aborted) return { pause: () => undefined, close: () => undefined }; // closed while they loaded
+  dressSides(setup.factions);
+  applySideCss(me); // faction colors from src/render/style/ for the page and the battle log
   const H = SIM.H, active = SIM.active;
-  const session = new Session();
+  const session = new Session(setup);
   const state = () => session.S;
 
   const canvas = $canvas('c');
   const engine = createEngine(canvas);
   const scene = createScene(engine);
-  const camera = new BattleCamera(scene, canvas, H, active);
+  const camera = new BattleCamera(scene, canvas, H, active, me);
   createLights(scene);
 
   buildTerrain(scene, H);
@@ -59,7 +78,7 @@ export async function startBattleView(): Promise<void> {
   const sel = new Selection(state, active, () => !session.replaying);
   const banners = new Banners(scene, u => sel.has(u));
   const marker = new OrderMarker(scene, H);
-  const hud = new Hud(state, sel);
+  const hud = new Hud(state, sel, me);
   const minimap = new Minimap(state, sel, () => camera.footprint());
 
   // ---------- input: two profiles and the keyboard, all mapping to the same actions ----------
@@ -76,14 +95,16 @@ export async function startBattleView(): Promise<void> {
   const keyboard = installKeyboard({
     act: actions, sel,
     live: () => session.S.started && !startShown(),
-    blocked: () => visible('briefOv') || visible('aarOv'),
+    blocked: () => paused || visible('briefOv') || visible('aarOv'),
     helpOpen: () => help.isOpen(), toggleHelp: () => help.toggle(), closeHelp: () => help.close(),
     formationOpen: () => visible('fmenu'),
     preset: n => { const b = document.querySelectorAll<HTMLElement>('[data-pre]')[n - 1]; if (b) actions.applyFormation(b.dataset.pre ?? '', b.textContent ?? ''); },
     replaying: () => session.replaying, leaveReplay: () => replay.leave(), firstPerson: () => !!camera.riding, mapOpen: () => minimap.fullOpen(),
+    ...(campaign && { menu: () => campaign.menu() }),
   });
   $('bKeys').onclick = () => help.toggle();
   labelButtons();
+  if (campaign) { $('restart').onclick = () => campaign.menu(); $('bAgain').onclick = () => campaign.leave(); }
   const applyProfile = (): void => {
     document.body.classList.toggle('desk', prefs.desktop);
     // The ? button shows on any device with a mouse, so a player who picked touch can switch back.
@@ -93,10 +114,12 @@ export async function startBattleView(): Promise<void> {
   };
   prefs.onChange(applyProfile); applyProfile();
 
-  const sound = startBattleSound(session, camera); // Phase 6: listens only, never changes the battle
+  const sound = joinSound(session, camera, campaign && page.root); // Phase 6: listens only, never changes the battle
 
   // ---------- frame loop ----------
-  let acc = 0, hudT = 0, seen = { S: session.S, tick: 0 };
+  let acc = 0, hudT = 0, seen = { S: session.S, tick: 0 }, paused = false;
+  /** A campaign battle as it stood on the tick it was decided. What happens on the field after that is only for show. */
+  let end: BattleEnd | null = null;
   scene.onBeforeRenderObservable.add(() => {
     const S = session.S, dt = Math.min(engine.getDeltaTime() / 1000, 0.1);
     if (session.replaying) replay.frame(dt);
@@ -105,8 +128,14 @@ export async function startBattleView(): Promise<void> {
       // While a replay left early catches up, the sim holds its half-way state: that must not run on as the battle.
       if (S.started && session.speed > 0 && session.atLiveEnd) {
         acc += dt * session.speed; let k = 0;
-        while (acc >= SIM.DT && k < 10) { SIM.step(SIM.DT); acc -= SIM.DT; k++; }
+        while (acc >= SIM.DT && k < 10) { SIM.step(SIM.DT); acc -= SIM.DT; k++; if (S.over && campaign && !end) break; }
         if (k >= 10) acc = 0;
+      }
+      if (S.over && campaign && !end && session.atLiveEnd) {
+        // The results show what the campaign is told, so the numbers match what the player finds on the map.
+        const result = resultOf(S.units, S.winner), men = [...result.units[0], ...result.units[1]];
+        end = { units: S.units.map((u, i) => ({ side: u.side, name: u.name, start: u.start, n: men[i]!.left, killed: men[i]!.killed, fled: men[i]!.fled, kills: u.kills })), winner: S.winner, tick: S.tick };
+        campaign.decided(result);
       }
     }
     // first person (#227): carry the viewer with his formation, and draw between ticks while the battle runs
@@ -128,13 +157,14 @@ export async function startBattleView(): Promise<void> {
     minimap.frame(dt);
     if (S.over && !session.endShown && !session.replaying) {
       if (session.overAt < 0) session.overAt = S.t;
-      if (S.t - session.overAt > 3 || session.speed === 0) { session.endShown = true; showEnd(S, session.battleNo); }
+      if (S.t - session.overAt > 3 || session.speed === 0) { session.endShown = true; showEnd(end ?? S, session.battleNo, setup); }
     }
   });
 
   armies.rebuild(session.S, banners); hud.buildCards(); hud.refreshSel(); hud.update();
-  engine.runRenderLoop(() => scene.render());
-  window.addEventListener('resize', () => { engine.resize(); camera.fitFov(); minimap.place(); });
+  const draw = (): void => scene.render(), fit = (): void => { engine.resize(); camera.fitFov(); minimap.place(); };
+  engine.runRenderLoop(draw);
+  window.addEventListener('resize', fit, whileOpen());
   $('loading').remove(); showStart();
 
   // Hook for QA scripts (scripts/qa/visual.ts) and debugging in the browser console.
@@ -150,4 +180,33 @@ export async function startBattleView(): Promise<void> {
       get active() { return session.replaying; }, get check() { return replay.lastCheck; },
     },
   };
+  return {
+    pause(on) {
+      if (on === paused || page.gone.aborted) return;
+      paused = on;
+      page.root.style.visibility = on ? 'hidden' : ''; page.root.inert = on;
+      sound.quiet(on);
+      if (on) engine.stopRenderLoop(draw); else { fit(); engine.runRenderLoop(draw); }
+    },
+    close() {
+      if (page.gone.aborted) return;
+      sound.close();
+      delete (window as unknown as { __battle?: unknown }).__battle;
+      engine.dispose(); // and with it the scene, its meshes, textures and listeners
+      closeBattlePage();
+    },
+  };
+}
+
+/** The page's words and buttons for a campaign battle. Everything else is the sandbox's. */
+function dressForCampaign({ me, names, campaign }: BattleSetup): void {
+  const { root } = battlePage(), box = root.querySelector('#startOv .box')!;
+  root.classList.add('campaign');
+  for (const el of root.querySelectorAll<HTMLElement>('[data-sandbox]')) el.style.display = 'none';
+  $('loading').firstChild!.textContent = 'Taking the field';
+  box.querySelector('h1')!.textContent = campaign!.title;
+  box.querySelector('.sub')!.replaceWith(...campaign!.lines.map(l => { const p = document.createElement('p'); p.textContent = l; return p; }));
+  root.querySelector('.legend .foe')!.textContent = names[me === 0 ? 1 : 0];
+  $('restart').textContent = 'Menu';
+  $('bAgain').textContent = 'Back to the map';
 }

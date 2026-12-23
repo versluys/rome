@@ -2,11 +2,13 @@
 // on the map, and carries its own menu and legend. See surveys.ts for what is colored and why.
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
+import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import type { BattlefieldsFile, BattleTagsFile, ResourcesFile } from '../../../shared/hexmap';
 import type { MapCamera } from '../camera';
 import { hexCenter, hexCorners } from '../hexmath';
+import { ALL, type Known } from '../holdings';
 import { marks, ORE_COLOR, surveys, type Mark, type Rgba, type Survey, type SurveyFiles, type SurveyId } from '../surveys';
 import { GROUP, skipBuildings, type MapContext, type MapLayer } from './layer';
 
@@ -37,6 +39,8 @@ export async function loadSurveys(): Promise<SurveyFiles & { fields?: Battlefiel
   return { resources, battle, fields };
 }
 
+/** Points of one hex in `hexFill`. */
+const HEX_PTS = 19;
 /** Every colored hex as one mesh that follows the ground: a middle, six points half way out and twelve round the edge. */
 export function hexFill(ctx: MapContext, name: string, mat: StandardMaterial, colors: ReadonlyMap<string, Rgba>, radiusM: number, lift: number): Mesh {
   const pos: number[] = [], col: number[] = [], idx: number[] = [], R = radiusM / 1000;
@@ -51,7 +55,7 @@ export function hexFill(ctx: MapContext, name: string, mat: StandardMaterial, co
   }
   const m = new Mesh(name, ctx.scene), vd = new VertexData();
   vd.positions = pos; vd.colors = col; vd.indices = idx;
-  vd.applyToMesh(m);
+  vd.applyToMesh(m, true);
   m.hasVertexAlpha = true;
   m.material = mat;
   m.isPickable = false;
@@ -67,6 +71,9 @@ export class SurveyLayer implements MapLayer {
   private readonly legend = document.createElement('div');
   private readonly root = document.createElement('div');
   private mesh: Mesh | null = null;
+  private known: Known = ALL;
+  /** In a campaign: only what the player has found is colored or marked (#287). */
+  private hides = false;
   private items: { el: HTMLElement; m: Mark; w: number }[] = [];
   private now: SurveyId = 'none';
   private visible = true;
@@ -77,7 +84,7 @@ export class SurveyLayer implements MapLayer {
     this.all = surveys(f);
     const css = document.createElement('style');
     css.textContent = CSS;
-    document.head.appendChild(css);
+    parent.append(css);
     const mat = this.mat = new StandardMaterial('mapSurveyMat', ctx.scene);
     mat.disableLighting = true;
     mat.emissiveColor = Color3.White();
@@ -92,7 +99,8 @@ export class SurveyLayer implements MapLayer {
     this.legend.className = 'mlegend panel';
     this.legend.hidden = true;
     this.root.className = 'smarks';
-    parent.querySelector('.mbar')?.querySelector('a')?.before(this.menu);
+    const bar = parent.querySelector('.mbar'), link = bar?.querySelector('a');
+    if (link) link.before(this.menu); else bar?.append(this.menu);
     parent.append(this.legend);
     parent.querySelector('#mapCanvas')!.after(this.root);
   }
@@ -107,9 +115,32 @@ export class SurveyLayer implements MapLayer {
     this.mesh = s?.fill.size ? hexFill(this.ctx, 'mapSurvey', this.mat, s.fill, this.radiusM, 0.25) : null;
     this.mesh?.setEnabled(this.visible);
     this.legend.hidden = !s || !this.visible;
-    if (s) this.legend.innerHTML = `<h2>${s.label}</h2>${s.legend.map(l => `<div><span class="sw" style="background:${l.color}"></span>${l.text}</div>`).join('')}<p>${s.note}</p>`;
+    if (s) this.legend.innerHTML = `<h2>${s.label}</h2>${s.legend.map(l => `<div><span class="sw" style="background:${l.color}"></span>${l.text}</div>`).join('')}<p>${(this.hides && s.found) || s.note}</p>`;
+    this.tint();
+    this.mark();
+    this.onChange();
+  }
+
+  /** The hexes the player has seen. What is on show follows. */
+  setKnown(known: Known): void {
+    this.known = known; this.hides = true;
+    this.tint();
+    if (marks(this.f, this.now, known).length !== this.items.length) this.mark();
+  }
+
+  /** Leave the color out of hexes he has not seen, when it would tell him what they yield. */
+  private tint(): void {
+    const s = this.all.find(x => x.id === this.now);
+    if (!this.hides || !this.mesh || !s?.tells) return;
+    const col = this.mesh.getVerticesData(VertexBuffer.ColorKind)!;
+    let v = 0;
+    for (const [id, c] of s.fill) { const a = this.known(id) ? c[3] : 0; for (let i = 0; i < HEX_PTS; i++) col[4 * v++ + 3] = a; }
+    this.mesh.updateVerticesData(VertexBuffer.ColorKind, col);
+  }
+
+  private mark(): void {
     this.root.replaceChildren();
-    this.items = marks(this.f, this.now).sort((a, b) => Number(b.big) - Number(a.big)).map(m => {
+    this.items = marks(this.f, this.now, this.known).sort((a, b) => Number(b.big) - Number(a.big)).map(m => {
       const el = document.createElement(m.href ? 'a' : 'div');
       if (m.href) (el as HTMLAnchorElement).href = m.href;
       el.textContent = m.name;
@@ -119,7 +150,6 @@ export class SurveyLayer implements MapLayer {
       return { el, m, w: 0 };
     });
     for (const i of this.items) i.w = i.el.offsetWidth;
-    this.onChange();
   }
 
   /** Move the marks with the camera. A name that would cover another is left out until there is room. */

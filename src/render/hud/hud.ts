@@ -1,7 +1,7 @@
 // The battle HUD: strength bars and clock, unit cards, which order buttons show and which are lit,
 // the battle log (battle-log.ts) and the toast line. It only draws; src/render/input/ wires clicks to actions.
 import { SIM } from '../../sim';
-import { SIM_HZ } from '../../shared/battle';
+import { SIM_HZ, type Side } from '../../shared/battle';
 import { $, $button, show } from '../dom';
 import type { Selection } from '../selection';
 import { bannerHolder, type BattleStateView, type UnitView } from '../sim-view';
@@ -25,15 +25,16 @@ export class Hud {
   private toastT = 0;
   private inside: UnitView | null = null;
   /** Battle events down the left side (#44). Command feedback stays in the toast. */
-  private readonly log = new BattleLog();
+  private readonly log: BattleLog;
   /** Starting strength per side, computed once per battle. */
   private str0: { S: BattleStateView; v: [number, number] } | null = null;
   /** During a replay, the tick it ends at: the clock then reads "played / total". */
   replayEnd: number | null = null;
 
-  constructor(private readonly state: () => BattleStateView, private readonly sel: Selection) {}
+  /** `me`: the side the player commands. */
+  constructor(private readonly state: () => BattleStateView, private readonly sel: Selection, private readonly me: Side) { this.log = new BattleLog(me); }
 
-  private mine(): UnitView[] { return this.state().units.filter(u => u.side === 0); }
+  private mine(): UnitView[] { return this.state().units.filter(u => u.side === this.me); }
 
   /** The unit a card element stands for. */
   unitOfCard(el: Element): UnitView | undefined { return this.cardUnits.get(el); }
@@ -71,7 +72,7 @@ export class Hud {
     $('oWall').classList.toggle('on', wb.length > 0 && wb.every(u => u.form === 'wall'));
     $('oFire').classList.toggle('on', mis.length > 0 && mis.every(u => u.fireAtWill));
     $('oSkirm').classList.toggle('on', mis.length > 0 && mis.every(u => u.skirmish));
-    $('oAuto').classList.toggle('on', S.aiSides[0]);
+    $('oAuto').classList.toggle('on', S.aiSides[this.me]);
     if (us.length < 2) this.closeFormationMenu();
     this.refreshRally();
   }
@@ -81,9 +82,9 @@ export class Hud {
    * death (#43), with the guard not routing; it counts down its cooldown.
    */
   refreshRally(): void {
-    const S = this.state(), cu = S.captain[0], holder = cu && cu.state === 'ready' ? bannerHolder(cu) : null;
+    const S = this.state(), cu = S.captain[this.me], holder = cu && cu.state === 'ready' ? bannerHolder(cu) : null;
     show('oRally', !!holder);
-    const cd = Math.ceil(S.rallyCd[0]), b = $button('oRally');
+    const cd = Math.ceil(S.rallyCd[this.me]), b = $button('oRally');
     if (holder) b.title = holder.rank === 'general' ? 'Rally routing units near your general' : `Rally routing units near ${holder.soldier.officer || 'the officer holding the banner'}`;
     b.disabled = cd > 0; b.textContent = cd > 0 ? 'Rally ' + cd + 's' : 'Rally';
   }
@@ -115,14 +116,14 @@ export class Hud {
 
   /** Refresh bars, clock, cards, log and rally. Runs five times a second. */
   update(): void {
-    const S = this.state();
+    const S = this.state(), me = this.me; // b is the player's side of the bars, r the enemy's
     let sb = 0, sr = 0, nb = 0, nr = 0;
-    for (const u of S.units) { if (u.state === 'ready') { if (u.side === 0) sb += u.n * u.T.val; else sr += u.n * u.T.val; } if (u.side === 0) nb += u.n; else nr += u.n; }
+    for (const u of S.units) { if (u.state === 'ready') { if (u.side === me) sb += u.n * u.T.val; else sr += u.n * u.T.val; } if (u.side === me) nb += u.n; else nr += u.n; }
     const tot = sb + sr || 1, mt = nb + nr || 1;
     $('bBar').style.width = (sb / tot * 100) + '%'; $('rBar').style.width = (sr / tot * 100) + '%';
     $('bMen').style.width = (nb / mt * 100) + '%'; $('rMen').style.width = (nr / mt * 100) + '%';
     if (!this.str0 || this.str0.S !== S) {
-      const v = ([0, 1] as const).map(sd => S.units.filter(u => u.side === sd).reduce((a, u) => a + u.start * u.T.val, 0));
+      const v = [true, false].map(mine => S.units.filter(u => (u.side === me) === mine).reduce((a, u) => a + u.start * u.T.val, 0));
       this.str0 = { S, v: [v[0]!, v[1]!] };
     }
     const str0 = this.str0.v;

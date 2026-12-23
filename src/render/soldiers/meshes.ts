@@ -2,6 +2,7 @@
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { Side, UnitClass } from '../../shared/battle';
 import { STYLES, buildSoldierMesh } from '../style';
+import { SIDE } from '../hud/faction-colors';
 import type { MeshKit } from '../scene/mesh-kit';
 
 /** Unit types drawn with their own figure from the Art module, in the sandbox style (#32). */
@@ -14,7 +15,7 @@ export type FigureKey = 'captain' | 'heavy' | 'heavyT' | 'warband' | 'archer' | 
 // Colors come from the sandbox palettes in src/render/style/ (#126): tunic is the faction `primary`,
 // shield `primaryDark`, crest `secondary` (the trim), legs, horse and the shared skin, metal, wood,
 // bronze and hair roles.
-const roles = (side: Side) => STYLES.sandbox.factions[side].roles;
+const roles = (side: Side) => SIDE[side].palette.roles;
 
 export function buildSoldier(kit: MeshKit, type: FigureKey, side: Side): Mesh {
   const { box, sph, cyl } = kit, r = roles(side), P: Mesh[] = [];
@@ -71,7 +72,7 @@ export function buildSoldier(kit: MeshKit, type: FigureKey, side: Side): Mesh {
  * their class. The ?style= switch is issue #20; until then this always uses the sandbox look.
  */
 export function soldierMesh(kit: MeshKit, tk: string, cls: UnitClass, side: Side): Mesh {
-  if (ART_KEYS.includes(tk) || cls === 'cav') return buildSoldierMesh(kit.scene, STYLES.sandbox, tk, side, { cls });
+  if (ART_KEYS.includes(tk) || cls === 'cav') return buildSoldierMesh(kit.scene, { ...STYLES.sandbox, factions: [SIDE[0].palette, SIDE[1].palette] }, tk, side, { cls });
   if (MESH_KEYS.includes(tk)) return buildSoldier(kit, tk as FigureKey, side);
-  return buildSoldier(kit, cls === 'cap' ? 'captain' : cls === 'archer' ? 'archer' : cls === 'skirm' ? 'skirm' : side === 0 ? 'heavy' : 'warband', side);
+  return buildSoldier(kit, cls === 'cap' ? 'captain' : cls === 'archer' ? 'archer' : cls === 'skirm' ? 'skirm' : SIDE[side].kit === 0 ? 'heavy' : 'warband', side);
 }

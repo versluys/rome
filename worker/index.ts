@@ -1,98 +1,137 @@
-// Cloudflare Worker for rome.versluys.us and its PR previews. Everything except /api/* is
-// served straight from dist/ by the assets binding (wrangler.toml run_worker_first), so the
-// game itself never runs through this code. Owned by the Lead.
-import { MAX_BODY_BYTES, accessEmail, issueBody, issueTitle, validate, type CertFetcher } from './aar';
+// Cloudflare Worker for rome.versluys.us and its PR previews. Everything except /api/* is served
+// straight from dist/ (wrangler.toml run_worker_first), so the sandbox battle, the battlefield viewer
+// and the map never run through this code and need no sign-in. Routes and rules: docs/server.md.
+import type { Me } from '../src/shared/campaign';
+import { postSurvey } from './aar';
+import { json, page, readObject, redirect } from './http';
+import { letIn, listPlayers, setStatus, whoIsAsking, type Player } from './players';
+import { normalEmail, setup, type Deps, type Env, type Live } from './setup';
+import { CALLBACK, beginSignIn, finishSignIn, safeBack, signOut } from './signin';
 
-export interface Env {
-  ASSETS: { fetch(request: Request): Promise<Response> };
-  /** Fine-grained token for versluys/rome with Issues: read and write. Worker secret. */
-  GITHUB_TOKEN?: string;
-  /** Eric's email; the only account allowed to post. Worker secret. */
-  AAR_EMAIL?: string;
-  /** Cloudflare Access team domain, for example "versluys.cloudflareaccess.com". Worker secret. */
-  ACCESS_TEAM_DOMAIN?: string;
-  /** Optional Access application audience (AUD) tag; checked when set. Worker secret. */
-  ACCESS_AUD?: string;
-  /** Repository for issues; defaults to versluys/rome. */
-  AAR_REPO?: string;
+export type { Deps, Env } from './setup';
+
+/** `in`: anyone let in, player or admin. `playtester`: the admin whose email is ADMIN_EMAIL. */
+export type Who = 'in' | 'admin' | 'playtester';
+interface Ask { readonly req: Request; readonly url: URL; readonly live: Live; readonly deps: Deps; readonly id: string }
+
+interface Base {
+  readonly method: 'GET' | 'POST' | 'PUT' | 'DELETE';
+  /** `:id` stands for one part of the path. */
+  readonly path: string;
+  /** Opened by a person, not by the game's code: refusals are pages, and signed out leads to the sign-in. */
+  readonly page?: true;
+  /** Something this route needs that the rest can do without. Returns what is missing. */
+  readonly needs?: (live: Live) => string | null;
 }
+/** Anyone may call it. The handler is told who is asking, if anybody. */
+interface OpenRoute extends Base { readonly who: 'anyone'; handle(a: Ask, p: Player | null): Promise<Response> }
+/** Refused before the handler runs unless the player list allows it. */
+interface GuardedRoute extends Base { readonly who: Who; handle(a: Ask, p: Player): Promise<Response> }
+export type Route = OpenRoute | GuardedRoute;
 
-export interface Deps { fetch: typeof fetch; now: () => Date }
+const surveyNeeds = (l: Live) => (l.githubToken ? null : 'The survey route is not set up yet (missing GITHUB_TOKEN).');
 
-const json = (status: number, body: unknown) =>
-  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
+/** Every route there is. `who` is required, so a route cannot be added without saying who may call it. */
+export const ROUTES: readonly Route[] = [
+  { method: 'GET', path: '/api/me', who: 'anyone', handle: async (_a, p) => json(200, (p ? { status: p.status, ...(p.name ? { name: p.name } : {}) } : { status: 'out' }) satisfies Me) },
+  { method: 'GET', path: '/api/signin', who: 'anyone', page: true, handle: a => beginSignIn(a.url, a.live, a.deps) },
+  { method: 'GET', path: CALLBACK, who: 'anyone', page: true, handle: a => finishSignIn(a.req, a.url, a.live, a.deps) },
+  { method: 'POST', path: '/api/signout', who: 'anyone', handle: a => signOut(a.req, a.live) },
 
-async function signedInEmail(req: Request, env: Env, deps: Deps): Promise<string | null> {
-  if (!env.ACCESS_TEAM_DOMAIN) return null;
-  const certs: CertFetcher = async url => {
-    const r = await deps.fetch(url);
-    if (!r.ok) throw new Error(`Access certs: HTTP ${r.status}`);
-    return r.json() as Promise<{ keys: { kid: string; kty: string; n: string; e: string }[] }>;
-  };
-  try {
-    return await accessEmail(req.headers.get('Cf-Access-Jwt-Assertion'), env.ACCESS_TEAM_DOMAIN, env.ACCESS_AUD, certs, Math.floor(deps.now().getTime() / 1000));
-  } catch {
-    return null;
-  }
-}
-
-async function github(env: Env, deps: Deps, path: string, body: unknown): Promise<Response> {
-  return deps.fetch(`https://api.github.com/repos/${env.AAR_REPO ?? 'versluys/rome'}${path}`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${env.GITHUB_TOKEN}`,
-      Accept: 'application/vnd.github+json',
-      'X-GitHub-Api-Version': '2022-11-28',
-      'User-Agent': 'rome-aar-worker',
-      'Content-Type': 'application/json',
+  { method: 'GET', path: '/api/admin/players', who: 'admin', handle: async a => json(200, await listPlayers(a.live.db)) },
+  {
+    method: 'POST', path: '/api/admin/players', who: 'admin', handle: async a => {
+      const email = (await readObject(a.req))?.email;
+      const clean = typeof email === 'string' ? normalEmail(email) : '';
+      if (clean.length > 254 || !/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(clean)) return json(400, { error: 'That is not an email address.' });
+      const row = await letIn(a.live.db, clean, nowS(a.deps));
+      return row ? json(200, row) : json(409, { error: 'The list changed at the same moment. Try again.' });
     },
-    body: JSON.stringify(body),
-  });
+  },
+  {
+    method: 'PUT', path: '/api/admin/players/:id', who: 'admin', handle: async a => {
+      const status = (await readObject(a.req))?.status;
+      if (status !== 'player' && status !== 'admin' && status !== 'removed') return json(400, { error: 'status must be player, admin or removed.' });
+      const r = await setStatus(a.live.db, a.id, status);
+      return r.ok ? json(200, r.row) : json(r.status, { error: r.error });
+    },
+  },
+
+  { method: 'GET', path: '/api/aar', who: 'playtester', page: true, needs: surveyNeeds, handle: async () => page(200, "You're signed in", 'Go back to the game; your survey will send.') },
+  { method: 'POST', path: '/api/aar', who: 'playtester', needs: surveyNeeds, handle: a => postSurvey(a.req, a.live, a.deps) },
+];
+
+const nowS = (deps: Deps) => Math.floor(deps.now().getTime() / 1000);
+
+function matchPath(pattern: string, path: string): { id: string } | null {
+  const want = pattern.split('/'), got = path.split('/');
+  if (want.length !== got.length) return null;
+  let id = '';
+  for (let i = 0; i < want.length; i++) {
+    if (want[i] === ':id') {
+      if (!/^[A-Za-z0-9_-]{1,64}$/.test(got[i]!)) return null;
+      id = got[i]!;
+    } else if (want[i] !== got[i]) return null;
+  }
+  return { id };
 }
 
-export async function handleAar(req: Request, env: Env, deps: Deps): Promise<Response> {
-  if (!env.AAR_EMAIL || !env.ACCESS_TEAM_DOMAIN || !env.GITHUB_TOKEN)
-    return json(503, { error: 'The survey route is not set up yet (missing GITHUB_TOKEN, AAR_EMAIL or ACCESS_TEAM_DOMAIN).' });
-
-  const email = await signedInEmail(req, env, deps);
-  const allowed = !!email && email.toLowerCase() === env.AAR_EMAIL.trim().toLowerCase();
-
-  if (req.method === 'GET') {
-    if (!allowed) return new Response('Not signed in as the playtester.', { status: email ? 403 : 401, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
-    return new Response(
-      '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Signed in</title>' +
-      '<body style="font:18px system-ui;padding:24px"><p>You\'re signed in. Go back to the game; your survey will send.</p></body>',
-      { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
+function allowed(who: Who, p: Player, live: Live): boolean {
+  switch (who) {
+    case 'in': return p.status === 'player' || p.status === 'admin';
+    case 'admin': return p.status === 'admin';
+    case 'playtester': return p.status === 'admin' && p.email === live.adminEmail;
   }
-  if (req.method !== 'POST') return json(405, { error: 'Use POST.' });
-  if (!email) return json(401, { error: 'Not signed in. Open /api/aar to sign in.' });
-  if (!allowed) return json(403, { error: 'Only the playtester can send surveys.' });
+}
 
-  const text = await req.text();
-  if (new TextEncoder().encode(text).length > MAX_BODY_BYTES) return json(400, { error: 'Body is over 512 KB.' });
-  let parsed: unknown;
-  try { parsed = JSON.parse(text); } catch { return json(400, { error: 'Body is not valid JSON.' }); }
-  const v = validate(parsed);
-  if (!v.ok) return json(400, { error: v.error });
+/** Previews and local dev. Nothing here can touch a database or Google: test mode is given neither. */
+function testAnswer(route: Route, url: URL): Response {
+  if (route.path === '/api/me') return json(200, { status: 'test', name: 'Test player' } satisfies Me);
+  if (route.path === '/api/signin') return redirect(safeBack(url.searchParams.get('back'), url.origin));
+  const text = route.path === '/api/aar' ? 'Surveys cannot be sent from a preview.' : 'This is a preview: there is no sign-in and no player data here.';
+  // 503 keeps the survey waiting in the browser instead of dropping it (src/ui/aar/send.ts).
+  return refuse(route, route.path === '/api/aar' ? 503 : 403, text);
+}
 
-  const date = deps.now().toISOString().slice(0, 10);
-  const { body, logComments } = issueBody(v.value);
-  const r = await github(env, deps, '/issues', { title: issueTitle(v.value, date), body, labels: ['playtest'] });
-  if (!r.ok) return json(502, { error: `GitHub refused the issue (HTTP ${r.status}).` });
-  const issue = (await r.json()) as { number: number; html_url: string };
-  for (const c of logComments) {
-    const rc = await github(env, deps, `/issues/${issue.number}/comments`, { body: c });
-    if (!rc.ok) return json(201, { issue: issue.number, url: issue.html_url, warning: `Order log part failed (HTTP ${rc.status}).` });
+const refuse = (route: Route, status: number, error: string) => (route.page ? page(status, 'Not available', error, { href: '/', label: 'Back to the game' }) : json(status, { error }));
+
+export async function handleApi(req: Request, env: Env, deps: Deps): Promise<Response> {
+  const url = new URL(req.url);
+  const here = ROUTES.map(route => ({ route, m: matchPath(route.path, url.pathname) })).filter(x => x.m);
+  if (!here.length) return json(404, { error: 'No such route.' });
+  const hit = here.find(x => x.route.method === req.method);
+  if (!hit) return json(405, { error: 'Wrong method.' }, { Allow: here.map(x => x.route.method).join(', ') });
+  const { route } = hit;
+
+  const live = setup(env, url);
+  if (live.mode === 'off') return refuse(route, 503, live.error);
+  if (live.mode === 'test') return testAnswer(route, url);
+
+  // The live site has one address. Its workers.dev addresses reach the same database, so they get nothing.
+  if (url.origin !== live.origin) return refuse(route, 403, `Sign-in works only at ${live.origin}.`);
+  // Another site can make a browser send a request here, but cannot fake this header or leave it out.
+  if (route.method !== 'GET' && req.headers.get('Origin') !== live.origin) return json(403, { error: 'This request did not come from the game.' });
+  const missing = route.needs?.(live);
+  if (missing) return refuse(route, 503, missing);
+
+  try {
+    const ask: Ask = { req, url, live, deps, id: hit.m!.id };
+    const player = await whoIsAsking(req, live.db, nowS(deps));
+    if (route.who === 'anyone') return await route.handle(ask, player);
+    if (!player) return route.page ? redirect(`${live.origin}/api/signin?back=${encodeURIComponent(url.pathname)}`) : json(401, { error: 'Not signed in.' });
+    if (!allowed(route.who, player, live)) return refuse(route, 403, 'Your account may not do this.');
+    return await route.handle(ask, player);
+  } catch (e) {
+    // Only the route and the kind of error: a message could hold an email address.
+    console.error('api', route.method, route.path, e instanceof Error ? e.name : 'error');
+    return refuse(route, 500, 'Something went wrong on the server. Try again.');
   }
-  return json(201, { issue: issue.number, url: issue.html_url });
 }
 
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
-    const url = new URL(req.url);
-    const deps: Deps = { fetch: (...a) => fetch(...a), now: () => new Date() };
-    if (url.pathname === '/api/aar') return handleAar(req, env, deps);
-    if (url.pathname.startsWith('/api/')) return json(404, { error: 'No such route.' });
+    const path = new URL(req.url).pathname;
+    if (path === '/api' || path.startsWith('/api/')) return handleApi(req, env, { fetch: (...a) => fetch(...a), now: () => new Date() });
     return env.ASSETS.fetch(req);
   },
 };

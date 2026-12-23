@@ -2,6 +2,8 @@
 // Places are grouped in square tiles; a tile's layouts are worked out the first time it comes near.
 // Every kind of building is one mesh drawn many times (thin instances), so a view costs one draw per
 // kind in sight. Each tile also has one ground mesh: trodden earth, fields and shadows.
+// In a campaign a place shows only once the player has seen its hex (#287). A tile is worked out whole,
+// with the hidden places in it, so showing one more only picks other parts of what is ready: no layout runs.
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import '@babylonjs/core/Meshes/thinInstanceMesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
@@ -16,6 +18,7 @@ import { findMine, MINE_KIT, mineLayout, mineRadius, type MineLayout, type MineP
 import { floorOf, layout, matrix, RADIUS, stream, VIEWS, type Item, type Layout, type Place, type Site } from '../settlements/layout';
 import { findLanding, harborLayout, type HarborLayout, type HarborPlace, type HarborSite, type Landing } from '../settlements/harbor';
 import type { Rgb } from '../settlements/solid';
+import { ALL, type Known } from '../holdings';
 import { GROUP, markBuildings, skipBuildings, type MapContext, type MapLayer } from './layer';
 
 const TILE_KM = 64;
@@ -38,7 +41,9 @@ const TALL: Partial<Record<AnyPart, number>> = { cut: 0.7, seam: 0, adit: 0.8, v
 const BUILD_MS = 12;
 
 interface Port { h: HarborPlace; at: Landing }
-interface Built { packs: Map<string, { m: Float32Array; c: Float32Array }>; ground: Mesh | null }
+/** What one place adds to its tile: its buildings by kind, and its pieces of the ground mesh. */
+interface Share { hex?: string | undefined; packs: Map<string, { m: Float32Array; c: Float32Array }>; ground: number[] }
+interface Built { shares: Share[]; ground: Mesh | null; /** Which shares the ground mesh shows now. */ drawn: string }
 interface Tile { x: number; z: number; minor: boolean; places: Place[]; harbors: Port[]; mines: MinePlace[]; /** One for each view, worked out when first needed. */ built: (Built | undefined)[] }
 
 export class SettlementLayer implements MapLayer {
@@ -52,6 +57,18 @@ export class SettlementLayer implements MapLayer {
   /** True while tiles in sight still wait to be worked out: call setView again. */
   more = false;
   private majors: Place[] = []; private all: readonly Place[] = [];
+  private known: Known = ALL;
+  private seen(p: { hex?: string | undefined }): boolean { return !p.hex || this.known(p.hex); }
+  /** Which hexes the player has seen. The places in all others are not drawn. */
+  setKnown(known: Known): void {
+    this.known = known;
+    let n = 0;
+    for (const t of this.tiles) for (const p of [...t.places, ...t.harbors.map(q => q.h), ...t.mines]) if (this.seen(p)) n++;
+    if (n !== this.found) { this.found = n; this.shown = ''; } // he never forgets one
+  }
+  private found = -1;
+  /** Harbors and mines drawn now, for the names that make room for them. */
+  sites(): { ports: Port[]; mines: MinePlace[] } { return { ports: this.ports.filter(p => this.seen(p.h)), mines: this.mines.filter(m => this.seen(m)) }; }
   /** Every harbor that found its shore. */
   readonly ports: Port[] = [];
   private readonly docks = new Map<string, HarborLayout>();
@@ -145,7 +162,9 @@ export class SettlementLayer implements MapLayer {
   plan(p: Place, view: number): Layout { return layout(p, this.around(p, view), VIEWS[view]); }
 
   private build(t: Tile, view: number): Built {
-    const packs = new Map<string, Item[]>(), g = new GroundPaint(this.ctx.groundY);
+    const shares: Share[] = [], g = new GroundPaint(this.ctx.groundY);
+    let packs = new Map<string, Item[]>();
+    const share = (p: { hex?: string | undefined }): void => { shares.push({ hex: p.hex, packs: new Map([...packs].map(([k, a]) => [k, pack(a, this.ctx.groundY, BRIGHT[view]!)])), ground: g.take() }); packs = new Map(); };
     for (const p of t.places) {
       const l = this.plan(p, view);
       this.layouts.set(`${view}|${p.id}`, l);
@@ -153,19 +172,29 @@ export class SettlementLayer implements MapLayer {
       g.earth(p, l, this.site);
       for (const f of l.fields) g.field(f);
       for (const i of l.items) { g.shadow(i, TALL[i.part] ?? 0.62, SHADE[view]!); const k = `${p.style}/${i.part}${t.minor ? '/v' : ''}`; let a = packs.get(k); if (!a) packs.set(k, a = []); a.push(i); }
+      share(p);
     }
     for (const q of t.harbors) {
       const d = this.dock(q, view);
       for (const [x, z, r] of d.takes) g.yard(x, z, r, EARTH[q.h.style][0], this.site);
       for (const i of d.items) { if (i.part !== 'jetty') g.shadow(i, TALL[i.part] ?? 0.62, SHADE[view]!); const k = `${q.h.style}/${i.part}`; const a = packs.get(k); if (a) a.push(i); else packs.set(k, [i]); }
+      share(q.h);
     }
     for (const q of t.mines) {
       if (!this.shows(q, view)) continue;
       const d = this.dig(q, view);
       for (const [x, z, r] of d.takes) g.yard(x, z, r, MINE_EARTH, this.site);
       for (const i of d.items) { const tall = TALL[i.part] ?? 0.62, k = i.part in MINE_KIT ? `mine/${i.part}` : `${q.style}/${i.part}`, a = packs.get(k); if (tall) g.shadow(i, tall, SHADE[view]!); if (a) a.push(i); else packs.set(k, [i]); }
+      share(q);
     }
-    return { packs: new Map([...packs].map(([k, a]) => [k, pack(a, this.ctx.groundY, BRIGHT[view]!)])), ground: g.mesh(this.ctx, t.minor ? this.flatV : this.flat) };
+    return { shares, ground: g.mesh(this.ctx, t.minor ? this.flatV : this.flat), drawn: '1'.repeat(shares.length) };
+  }
+
+  /** Lay out the ground of the places that show, and nothing of the others. False when that is none. */
+  private bare(b: Built): boolean {
+    const on = b.shares.filter(s => this.seen(s)), key = b.shares.map(s => Number(this.seen(s))).join('');
+    if (b.ground && key !== b.drawn) { b.drawn = key; b.ground.setIndices(on.flatMap(s => s.ground)); }
+    return on.some(s => s.ground.length);
   }
 
   /** Show the tiles near the camera. `dist`: from the camera to the middle of the window, km; `px`: CSS px that a km takes there. */
@@ -191,8 +220,8 @@ export class SettlementLayer implements MapLayer {
     if (key === this.shown) return;
     this.shown = key;
     const on = new Set(near), all = new Map<string, { m: Float32Array; c: Float32Array }[]>();
-    for (const t of this.tiles) t.built.forEach((b, v) => b?.ground?.setEnabled(v === view && on.has(t)));
-    for (const t of near) for (const [k, v] of t.built[view]!.packs) { const a = all.get(k); if (a) a.push(v); else all.set(k, [v]); }
+    for (const t of this.tiles) t.built.forEach((b, v) => b?.ground?.setEnabled(v === view && on.has(t) && this.bare(b)));
+    for (const t of near) for (const s of t.built[view]!.shares) if (this.seen(s)) for (const [k, v] of s.packs) { const a = all.get(k); if (a) a.push(v); else all.set(k, [v]); }
     for (const [k, m] of this.protos) if (!all.has(k)) m.setEnabled(false); // keeps its instances: an empty one would not compile
     for (const [k, parts] of all) {
       const m = this.proto(k), n = parts.reduce((s, q) => s + q.c.length / 4, 0), mats = new Float32Array(n * 16), cols = new Float32Array(n * 4);
@@ -220,7 +249,7 @@ export class SettlementLayer implements MapLayer {
   beside(x: number, z: number): [number, number] {
     if (this.view < 0 || !this.visible) return [x, z];
     let near: Place | null = null, d = Infinity;
-    for (const p of this.majors) { const e = Math.hypot(p.x - x, p.z - z); if (e < d) { d = e; near = p; } }
+    for (const p of this.majors) if (this.seen(p)) { const e = Math.hypot(p.x - x, p.z - z); if (e < d) { d = e; near = p; } }
     if (!near) return [x, z];
     const [fx, fz] = this.foot(near), r = Math.hypot(fx - near.x, fz - near.z), t = Math.min(1, Math.max(0, (d / r - 0.3) / 1.3)), w = 1 - t * t * (3 - 2 * t);
     return [x + w * (fx - near.x), z + w * (fz - near.z)];
@@ -244,6 +273,9 @@ function pack(items: readonly Item[], groundY: Site['groundY'], bright: number):
 class GroundPaint {
   private readonly pos: number[] = []; private readonly col: number[] = []; private readonly idx: number[] = [];
   constructor(private readonly groundY: Site['groundY']) {}
+  private from = 0;
+  /** The triangles added since the last call. */
+  take(): number[] { const t = this.idx.slice(this.from); this.from = this.idx.length; return t; }
   private at(x: number, z: number, lift: number, c: Rgb, a: number): number { this.pos.push(x, this.groundY(x, z) + lift, z); this.col.push(c[0], c[1], c[2], a); return this.pos.length / 3 - 1; }
 
   /** Trodden earth: firm in the middle, ragged and fading at the edge, none on water. */

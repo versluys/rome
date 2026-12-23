@@ -97,6 +97,11 @@ const BANNER: Readonly<Record<FactionId, Banner>> = {
   southland: { field: '#f5f0dc', ink: '#d9a20e', trim: '#f2c230', edge: 'rgba(60,44,16,.85)', shape: 'plain' },
   basin: { field: '#24242a', ink: '#3fc2b6', trim: '#2aa39a', edge: 'rgba(200,200,190,.7)', shape: 'swallowtail' },
 };
+/**
+ * A routing unit's banner, the same for every side: ash grey with near-black ink. It was pale linen, which is
+ * almost Almadena's own cloth (Eric, Dec 23). tests in palettes.test.ts keep it apart from every faction's field.
+ */
+export const ROUT = { cloth: '#8a8a92', ink: '#1d1a17' } as const;
 /** HUD colors: bars and card headers (main), text on dark (light), minimap dots (dot). */
 const UI: Readonly<Record<FactionId, FactionPalette['ui']>> = {
   valley: { main: '#2650c8', light: '#a9c0ff', dot: '#4f7dff' },

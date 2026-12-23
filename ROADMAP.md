@@ -246,6 +246,24 @@ Left alone, the tin for the capital would sail up the Columbia at a third of the
 - **Before spiral 6:** his own version of the heirs and the opening. The pages in Notion are Claude drafts, and the Lore Keeper waits for his.
 - **One playtest per spiral,** seven in all, plus any rework. They share the two review slots with everything except sound.
 
+### Eric's first playtest of spiral 0 (Dec 23)
+
+- He always knows how to get back, marching with a far goal feels right, and Fight then Begin battle is good as it is.
+- **Uneven armies.** Small means small beside the other army, not under a fixed size. When the attacker is far bigger, there is no battle: the defender flees 8 to 10 hexes. When the attacker is far smaller, it cannot start a battle. Far means 3 to 1 in men, the Lead's first guess.
+- **Fog of war.** An enemy army is hidden until it is near his armies or his land. Then he sees a rough size, and its units only up close. How near is a first guess.
+- **Army roster.** Clicking an army shows its units as small cards with the strength of each, not only a total.
+- **Comeback after a defeat waits for recruiting in spiral 2.** He does not find the campaign worth playing after one lost battle, and chose to leave it until then. So spirals 0 and 1 cannot be judged on whether a campaign lasts.
+- **Experience, later.** Units that survive battles should get better. He suggests it affects discipline, and on #55 he asked that veterans hold formation longer. The Sim already has that number (`disc`), so experience can raise it. Spiral 4 at the earliest.
+
+### Eric's second playtest of spiral 0 (Dec 23)
+
+- **Sighting no longer halts a march.** It interrupted him. The army walks on and the news says who came into sight.
+- **The shading moves with the army** as it walks. Its depth is right, and so is the distance at which an enemy appears.
+- **Towns, villages, mines and harbors have to be found.** They show once his armies or land have come near, and stay shown. The capital of every region is known from the start.
+- **A small army to chase.** One of under a third of a starting army stands near his capital, so he can see a chase without winning a battle first. It is a stand-in until spiral 2 brings recruiting.
+- **Captains have names of their own faction** (`src/data/officers.ts`). The lists are a draft for Eric to edit.
+- **What ends a chase, for spiral 1 (#292).** An army that flees in a region of its own faction goes to a capital and joins the garrison. Elsewhere it slips 8 to 10 hexes, as now.
+
 ### Known risks
 
 - **No opponent until Phase 5.** Stewards keep the other factions alive but will not outplay him, so early campaigns will feel easy. Judge the rules, not the challenge.

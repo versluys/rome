@@ -1,0 +1,100 @@
+// Worlds for the campaign tests: small made-up ones where every cost is plain, and the real map.
+import { readFileSync } from 'node:fs';
+import { FACTIONS, type CampaignApi, type CampaignArmy, type CampaignEvent, type CampaignOrder, type CampaignState, type CampaignWorld } from '../../src/shared/campaign';
+import type { FactionCode, HexMovement, MovementRules, SnowPass, TownRecord } from '../../src/shared/hexmap';
+import { INTERIM_RULES } from '../../src/shared/march';
+
+export interface Small {
+  hexes: string[];
+  /** Where each faction's capital stands. Each capital has a region of its own hex, the first one all the rest. */
+  seats: Partial<Record<FactionCode, string>>;
+  towns?: { id: string; name: string; hex: string }[];
+  parts?: Record<string, HexMovement['parts']>;
+  snow?: SnowPass[];
+  blocked?: [string, string][];
+  /** Hexes too high to enter. */
+  high?: string[];
+  rules?: Partial<MovementRules>;
+}
+
+/** Flat ground: a step costs 1 in summer and autumn, 1.1 in spring, 1.35 in winter. */
+export const row = (n: number, r = 0): string[] => Array.from({ length: n }, (_, q) => `${q},${r}`);
+
+export function small(o: Small): CampaignWorld {
+  const seats = Object.entries(o.seats) as [FactionCode, string][], taken = new Set(seats.map(s => s[1])), high = new Set(o.high ?? []);
+  const region = ([faction, hex]: [FactionCode, string], i: number) => ({ id: `r-${faction}`, name: `Seat ${faction}`, faction, seat: true, hex, hexes: i ? [hex] : [hex, ...o.hexes.filter(h => !taken.has(h))], neighbours: [] });
+  const world = {
+    grid: { hexes: o.hexes.map(id => ({ id })) },
+    terrain: { hexes: o.hexes.map(id => ({ id, terrain: { plains: 1 }, ...(high.has(id) && { impassable: true }) })) },
+    regions: { regions: seats.map(region), candidates: [] },
+    roads: { roads: [], tracks: [] },
+    rivers: { blocked: (o.blocked ?? []).map(([a, b]) => ({ a, b, river: 'Test River' })), slow: [], crossings: [] },
+    movement: { meta: {}, rules: { ...INTERIM_RULES, allowance: 4, snowLoss: 0.15, ...o.rules }, snow: o.snow, hexes: o.hexes.filter(h => !high.has(h)).map(id => ({ id, parts: o.parts?.[id] ?? {} })), harbors: [] },
+    settlements: { capitals: {}, towns: (o.towns ?? []).map(t => ({ ...t, region: `r-${seats[0]![0]}` }) as unknown as TownRecord), villages: [] },
+    resources: { hexes: [], ores: [], regions: [], claims: [] },
+  };
+  return world as unknown as CampaignWorld;
+}
+
+const read = <T>(f: string): T => JSON.parse(readFileSync(`data/hex/${f}-10mi.json`, 'utf8')) as T;
+let real: CampaignWorld | undefined;
+export const realWorld = (): CampaignWorld => (real ??= {
+  grid: read('grid'), terrain: read('terrain'), regions: read('regions'), roads: read('roads'),
+  rivers: read('rivers'), movement: read('movement'), settlements: read('settlements'), resources: read('resources'),
+});
+
+export const reload = (s: CampaignState): CampaignState => JSON.parse(JSON.stringify(s)) as CampaignState;
+export const armyOf = (s: CampaignState, f: FactionCode): CampaignArmy => s.armies.find(a => a.faction === f)!;
+export const count = (a: CampaignArmy): number => a.units.reduce((n, u) => n + u.men, 0);
+/** Without the stand-in scouts of a new campaign (#286): only the first army of each faction, for a scene of its own. */
+export const mainOnly = (s: CampaignState): CampaignState => ({ ...s, armies: s.armies.filter(a => armyOf(s, a.faction) === a) });
+/** The state with an army changed by hand, to set a scene. */
+export const put = (s: CampaignState, id: number, c: Partial<CampaignArmy>): CampaignState => ({ ...s, armies: s.armies.map(a => (a.id === id ? { ...a, ...c } : a)) });
+
+/** Gives orders one after the other. A refusal fails the test. */
+export class Game {
+  events: readonly CampaignEvent[] = [];
+  constructor(readonly api: CampaignApi, public s: CampaignState) {}
+  do(o: CampaignOrder): this {
+    const before = JSON.stringify(this.s), r = this.api.apply(this.s, o);
+    if (JSON.stringify(this.s) !== before) throw new Error(`${o.kind} changed the state it was given`);
+    if (!r.ok) throw new Error(`${o.kind} refused: ${r.reason}`);
+    this.s = r.state;
+    this.events = r.events;
+    check(this.s);
+    return this;
+  }
+  no(o: CampaignOrder): string {
+    const r = this.api.apply(this.s, o);
+    if (r.ok) throw new Error(`${o.kind} was not refused`);
+    return r.reason;
+  }
+  /** Settle the pending battle: each side keeps and loses by flight these shares of every unit. */
+  fight(winner: 0 | 1 | -1, keep: [number, number], flee: [number, number] = [0, 0]): this {
+    const sides = this.api.battleArmies(this.s)!;
+    const cut = (i: 0 | 1) => sides[i].units.map(u => { const left = Math.floor(u.men! * keep[i]), fled = Math.floor(u.men! * flee[i]); return { left, fled, killed: u.men! - left - fled }; });
+    return this.do({ kind: 'battle', winner, units: [cut(0), cut(1)] });
+  }
+  army(f: FactionCode): CampaignArmy { return armyOf(this.s, f); }
+  get text(): string { return this.events.map(e => e.text).join(' '); }
+}
+
+/** What has to be true of every state the engine hands out. */
+export function check(s: CampaignState): void {
+  if (JSON.stringify(reload(s)) !== JSON.stringify(s) || Object.values(s).some(v => v === undefined)) throw new Error('not plain JSON');
+  const ids = s.armies.flatMap(a => [a.id, ...a.units.map(u => u.id)]);
+  if (new Set(ids).size !== ids.length || ids.some(i => i >= s.nextId)) throw new Error('an id is used twice');
+  if (s.armies.some((a, i) => i > 0 && a.id <= s.armies[i - 1]!.id)) throw new Error('armies out of order');
+  for (const a of s.armies) {
+    if (!a.units.length || a.units.some(u => !Number.isSafeInteger(u.men) || u.men < 1)) throw new Error('an empty unit or army');
+    if (!Number.isSafeInteger(a.left) || a.left < 0) throw new Error(`allowance left is ${a.left}`);
+    if (a.goal === a.hex) throw new Error('a goal that has been reached');
+    if (s.armies.some(b => b.hex === a.hex && b.faction !== a.faction)) throw new Error(`enemies share ${a.hex}`);
+  }
+  for (const [i, run] of (s.explored ?? []).entries()) {
+    const [r, a, b] = run.split(',').map(Number) as [number, number, number], [r0, , b0] = (s.explored![i - 1] ?? '-9999,0,0').split(',').map(Number) as [number, number, number];
+    if (`${r},${a},${b}` !== run || a > b || r < r0 || (r === r0 && a <= b0)) throw new Error(`ground out of order: ${run}`);
+  }
+  if (s.battle && !(s.armies.some(a => a.id === s.battle!.attacker) && s.armies.some(a => a.id === s.battle!.defender && a.hex === s.battle!.hex))) throw new Error('a battle without its armies');
+  if (!FACTIONS.includes(s.player)) throw new Error('no player');
+}

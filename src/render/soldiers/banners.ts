@@ -13,6 +13,7 @@ import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { drawUnitIcon } from '../style';
 import { bannerHolder, type UnitView } from '../sim-view';
 import { SIDE } from '../hud/faction-colors';
+import { ROUT } from '../style/palettes';
 
 export interface Banner { readonly u: UnitView; readonly root: TransformNode; readonly flag: Mesh; readonly tex: DynamicTexture; readonly mat: StandardMaterial; key: string; /** Battle time the unit began to waver, or -1. */ waverAt: number }
 /**
@@ -88,14 +89,14 @@ export class Banners {
     if (key === b.key) return; b.key = key;
     const ctx = b.tex.getContext() as Ctx; ctx.setTransform(TEX_K, 0, 0, TEX_K, 0, 0); ctx.clearRect(0, 0, TEX_W, TEX_H);
     const routing = u.state === 'routing', pal = SIDE[u.side].palette.banner;
-    // Routing cloth is the same pale linen with dark ink for every side, as in Art's drawBanner().
-    // A wavering unit's cloth has the same outline with three tears up from the foot.
-    const foot: readonly (readonly [number, number])[] = wavers
+    // Routing cloth is the same ash grey with dark ink for every side, as in Art's drawBanner().
+    // A wavering or routing unit's cloth has the same outline with three tears up from the foot.
+    const foot: readonly (readonly [number, number])[] = wavers || routing
       ? [[124, 78], [106, 84], [99, 62], [90, 86], [70, 90], [63, 68], [54, 88], [34, 84], [27, 62], [18, 80], [4, 74]]
       : [[124, 70], [64, 88], [4, 70]];
     const cloth = () => { ctx.beginPath(); ctx.moveTo(4, 4); ctx.lineTo(124, 4); for (const [x, y] of foot) ctx.lineTo(x, y); ctx.closePath(); };
-    cloth(); ctx.fillStyle = routing ? '#ece6d4' : pal.field; ctx.fill();
-    ctx.save(); ctx.clip(); ctx.lineWidth = 8; ctx.strokeStyle = routing ? '#6b2a20' : pal.trim; ctx.stroke(); // trim border inside the edge
+    cloth(); ctx.fillStyle = routing ? ROUT.cloth : pal.field; ctx.fill();
+    ctx.save(); ctx.clip(); ctx.lineWidth = 8; ctx.strokeStyle = routing ? ROUT.ink : pal.trim; ctx.stroke(); // trim border inside the edge
     if (wavers) { // hazard stripes over the trim: near-black and amber read on every faction's cloth
       const sides = () => { ctx.beginPath(); ctx.moveTo(4, 78); ctx.lineTo(4, 4); ctx.lineTo(124, 4); ctx.lineTo(124, 78); };
       sides(); ctx.lineWidth = 24; ctx.strokeStyle = '#1a1410'; ctx.stroke();
@@ -103,7 +104,7 @@ export class Banners {
     }
     ctx.restore();
     cloth(); ctx.lineWidth = isSel ? 8 : 3; ctx.strokeStyle = isSel ? '#ffd970' : pal.edge; ctx.stroke();
-    ctx.lineWidth = 6; ctx.strokeStyle = routing ? '#6b2a20' : pal.ink;
+    ctx.lineWidth = 6; ctx.strokeStyle = routing ? ROUT.ink : pal.ink;
     if (rank === 'general') { ctx.fillStyle = ctx.strokeStyle; icon(ctx, 'cap', 64, 40, 18); ctx.fill(); }
     else if (rank === 'officer') { ctx.lineWidth = 5; icon(ctx, 'cap', 64, 42, 13); }
     else icon(ctx, rank === 'none' ? 'cav' : u.T.cls, 64, 40, 18);

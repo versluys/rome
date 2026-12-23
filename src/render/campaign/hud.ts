@@ -1,0 +1,163 @@
+// The campaign's page furniture over the map (#253): the bar with Menu, the news in the engine's own
+// words, and the card when two armies meet. Colors come from the screens around it (src/screens/look.ts,
+// after docs/screens/design-guide.md) through their CSS variables. The march panel and the End turn box
+// are the map's own (../map/army/panel.ts); here they only get the campaign's sizes and colors.
+import { FACTION_NAMES, type CampaignEvent, type CampaignState, seasonOf, yearOf } from '../../shared/campaign';
+import { h } from '../../ui/aar/dom';
+import { SEASON_WORDS } from '../map/army/words';
+import { FACTION_COLORS } from '../style/palettes';
+import { battleTitle, NO_RETREAT, type Meeting } from './fight';
+import { ROSTER_CSS, upper } from './roster';
+import { count, menOf } from './seen';
+
+const CSS = `
+#mapRoot.play{--bronze2:var(--gold);--ink:var(--text);--mute:var(--quiet);font:16px/1.35 "Alegreya Sans",system-ui,sans-serif;color:var(--text)}
+#mapRoot.play .panel{background:rgba(38,29,33,.95);padding:10px 14px}
+#mapRoot.play .panel>*{margin-top:0}
+#mapRoot.play button{min-height:46px}
+#mapRoot.play .cbar{position:absolute;left:max(8px,env(safe-area-inset-left));top:max(8px,env(safe-area-inset-top));display:flex;align-items:center;gap:12px;padding:6px 14px 6px 6px}
+#mapRoot.play .cbar strong{display:block;font:700 19px/1.1 Cinzel,Georgia,serif;color:var(--gold)}
+#mapRoot.play .cbar .who{border-left:5px solid var(--fc);padding-left:10px;white-space:nowrap}
+#mapRoot.play .cbar .on{background:var(--raised)}
+#mapRoot.play .mbar{display:none;top:calc(max(8px,env(safe-area-inset-top)) + 68px)}
+#mapRoot.play.tools .mbar{display:flex}
+#mapRoot.play .mbar h1,#mapRoot.play .mbar .mcbtn,#mapRoot.play .mhint{display:none}
+#mapRoot.play .mbar .on{background:var(--gold);color:var(--coin)}
+#mapRoot.play .msurvey{min-height:46px;border-color:var(--gold);border-radius:6px;background:var(--coin);color:var(--text);font:700 17px/1.15 "Alegreya Sans",system-ui,sans-serif}
+#mapRoot.play .mlegend{top:auto;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 76px);font-size:15px}
+#mapRoot.play .mlegend p{font-size:14px}
+#mapRoot.play .minfo{width:290px;max-height:calc(100% - 150px)}
+#mapRoot.play .minfo.empty{display:none}
+#mapRoot.play .minfo h2,#mapRoot.play .mmarch h2{font:700 18px/1.2 Cinzel,Georgia,serif}
+#mapRoot.play table{font-size:15px}
+#mapRoot.play td{white-space:normal;vertical-align:top;border-color:var(--dusk)}
+#mapRoot.play .minfo .note,#mapRoot.play .minfo .src,#mapRoot.play .minfo .sub{font-size:14px}
+#mapRoot.play .mturn{padding:6px 6px 6px 14px}
+#mapRoot.play .mturn div{font:700 18px/1.15 Cinzel,Georgia,serif}
+#mapRoot.play .mturn small{font:15px/1.2 "Alegreya Sans",system-ui,sans-serif}
+#mapRoot.play .mturn button,#mapRoot.play .mmarch [data-do=march]{background:var(--gold);color:var(--coin)}
+#mapRoot.play .mmarch{width:min(500px,calc(100% - 640px));bottom:max(8px,env(safe-area-inset-bottom))}
+#mapRoot.play .mmarch h2 span{font:15px "Alegreya Sans",system-ui,sans-serif}
+#mapRoot.play .mmarch p{font-size:16px}
+#mapRoot.play .mmarch p.dim{font-size:15px}
+#mapRoot.play .mmarch p.no{color:var(--ember);font-weight:700}
+#mapRoot.play .atag{font:700 15px/1 "Alegreya Sans",system-ui,sans-serif;background:rgba(26,18,12,.85)}
+#mapRoot.play .mlabels .pass,#mapRoot.play .mlabels .xing,#mapRoot.play .mlabels .town{font-size:14px}
+#mapRoot.play .mlabels .peak,#mapRoot.play .mlabels .peak small,#mapRoot.play .mlabels .river{font-size:14px}
+#mapRoot.play .mlabels .note{display:none}
+#mapRoot.play .news{position:absolute;right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));width:min(400px,46%);max-height:46%;overflow-y:auto;touch-action:pan-y;display:flex;gap:10px;align-items:flex-start;padding:10px 8px 10px 14px}
+#mapRoot.play .news ul{flex:1;display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+#mapRoot.play .news li{margin:0}
+#mapRoot.play .news .no{color:var(--ember);font-weight:700}
+#mapRoot.play .news button{flex:none;min-width:46px;padding:0}
+#mapRoot.play .news .go{display:block;width:100%;min-height:0;padding:3px 0;border:0;border-radius:0;font:16px/1.35 "Alegreya Sans",system-ui,sans-serif;text-align:left;text-decoration:underline;text-decoration-color:var(--dusk);text-underline-offset:3px}
+#mapRoot.play .meet{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(620px,calc(100% - 32px));max-height:calc(100% - 16px);overflow-y:auto;touch-action:pan-y;padding:18px 20px;display:flex;flex-direction:column;gap:12px;border-color:var(--gold);background:var(--panel)}
+#mapRoot.play .meet h2{font:700 24px/1.15 Cinzel,Georgia,serif;color:var(--gold);margin:0}
+#mapRoot.play .meet p{margin:0}
+#mapRoot.play .meet .sides{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#mapRoot.play .meet .side{display:flex;gap:12px;padding:12px;border-radius:6px;background:var(--coin)}
+#mapRoot.play .meet .side i{flex:none;width:16px;border:1px solid var(--quiet);border-radius:3px;background:linear-gradient(90deg,var(--lead) 62%,var(--trim) 62%)}
+#mapRoot.play .meet .side strong{display:block;font:700 19px/1.15 Cinzel,Georgia,serif;color:var(--gold)}
+#mapRoot.play .meet .side b{font-size:20px}
+#mapRoot.play .meet .row{display:flex;gap:10px;justify-content:flex-end}
+#mapRoot.play .meet .row button{min-width:120px}
+#mapRoot.play.facing .mturn,#mapRoot.play.facing .mmarch{display:none}
+@media (min-width:1700px){#mapRoot.play .mmarch{width:min(620px,calc(100% - 640px))}}
+@media (max-height:500px){
+  #mapRoot.play{font-size:15px}
+  #mapRoot.play button{min-height:44px;min-width:44px;font-size:15px;padding:0 12px}
+  #mapRoot.play .cbar{padding:4px 12px 4px 4px;gap:8px}
+  #mapRoot.play .cbar strong{font-size:16px}
+  #mapRoot.play .mbar{top:calc(max(8px,env(safe-area-inset-top)) + 58px);max-width:min(560px,60%)}
+  #mapRoot.play .msurvey{min-height:44px;font-size:15px}
+  #mapRoot.play .news{width:min(300px,38%);max-height:calc(100% - 84px);font-size:14px;padding:6px 6px 6px 10px}
+  #mapRoot.play .news .go{font-size:14px;line-height:1.3;min-height:0;padding:3px 0}
+  #mapRoot.play .minfo{width:240px;max-height:calc(100% - 76px)}
+  #mapRoot.play table{font-size:14px}
+  #mapRoot.play .mmarch{width:auto;padding:6px 10px;right:calc(max(8px,env(safe-area-inset-right)) + 190px)}
+  #mapRoot.play .minfo h2,#mapRoot.play .mmarch h2{font-size:16px}
+  #mapRoot.play .mmarch h2 span,#mapRoot.play .mmarch p,#mapRoot.play .mmarch p.dim{font-size:14px}
+  #mapRoot.play .mturn{padding:4px 4px 4px 10px;gap:10px}
+  #mapRoot.play .mturn div{font-size:15px}
+  #mapRoot.play .mturn small{font-size:14px}
+  #mapRoot.play .atag{font-size:13px}
+  #mapRoot.play .mlabels .pass,#mapRoot.play .mlabels .xing,#mapRoot.play .mlabels .town,#mapRoot.play .mlabels .peak,#mapRoot.play .mlabels .peak small,#mapRoot.play .mlabels .river{font-size:11px}
+  #mapRoot.play .meet{padding:12px 16px;gap:8px}
+  #mapRoot.play .meet h2{font-size:20px}
+  #mapRoot.play .meet .side{padding:8px 10px}
+}
+${ROSTER_CSS}`;
+
+/** The phone puts the news away by itself after this long. */
+const NEWS_MS = 14000;
+
+export interface HudInput {
+  root: HTMLElement; small: boolean;
+  menu(): void;
+  /** Show a hex in the middle of the window. */
+  goTo(hex: string): void;
+  /** The engine's words without the names of towns he has not found (names.ts). */
+  veil(text: string): string;
+}
+
+export class CampaignHud {
+  private readonly who = h('div', { class: 'who' });
+  private readonly list = h('ul', { role: 'log', 'aria-live': 'polite', 'aria-label': 'News' });
+  private readonly news: HTMLElement;
+  private card: HTMLElement | null = null;
+  private timer = 0;
+
+  constructor(private readonly i: HudInput) {
+    const tools = h('button', { type: 'button', 'aria-expanded': 'false', text: 'Show', onclick: () => { const on = i.root.classList.toggle('tools'); tools.classList.toggle('on', on); tools.setAttribute('aria-expanded', String(on)); } });
+    this.news = h('div', { class: 'news panel', hidden: true }, this.list, h('button', { type: 'button', 'aria-label': 'Close the news', text: '\u00d7', onclick: () => this.quiet() }));
+    i.root.append(h('style', { text: CSS }), h('div', { class: 'cbar panel' }, h('button', { type: 'button', text: 'Menu', onclick: () => i.menu() }), this.who, tools), this.news);
+  }
+
+  setState(s: CampaignState): void {
+    this.who.style.setProperty('--fc', FACTION_COLORS[s.player].trim);
+    this.who.replaceChildren(h('strong', { text: FACTION_NAMES[s.player] }), `${SEASON_WORDS[seasonOf(s.turn)]}, year ${yearOf(s.turn)}`);
+  }
+
+  // ---- news ----
+
+  /** A new order: what happened before it is old. */
+  clear(): void { this.list.replaceChildren(); this.news.hidden = true; }
+  tell(e: CampaignEvent): void {
+    const { hex } = e;
+    this.add(hex ? h('button', { type: 'button', class: 'go', title: 'Show it on the map', text: this.i.veil(e.text), onclick: () => this.i.goTo(hex) }) : h('span', { text: this.i.veil(e.text) }));
+  }
+  /** The engine will not do that, and says why. */
+  refuse(reason: string): void { this.clear(); this.add(h('span', { class: 'no', role: 'alert', text: this.i.veil(reason) })); }
+  private add(n: Node): void {
+    this.list.append(h('li', {}, n));
+    this.news.hidden = false;
+    this.news.scrollTop = this.news.scrollHeight;
+    clearTimeout(this.timer);
+    if (this.i.small) this.timer = window.setTimeout(() => this.quiet(), NEWS_MS);
+  }
+  private quiet(): void { this.news.hidden = true; }
+
+  // ---- two armies meet ----
+
+  /** Who meets whom, and Fight. Comes back when the player presses it. */
+  meet(m: Meeting, place: string): Promise<void> {
+    this.unmeet();
+    const [a, d] = m.armies, side = (k: 0 | 1) => {
+      const x = m.armies[k], el = h('div', { class: 'side' }, h('i', { 'aria-hidden': 'true' }), h('div', {}, h('strong', { text: x.name }), ...(x.detail === 'full' ? [h('b', { text: menOf(x).toLocaleString('en-US') }), ` men in ${count(x.units.length, 'unit')}`] : [upper(x.size)]), h('br'), k === 0 ? 'Attacks from the south' : 'Holds the north', k === m.me ? '. Yours.' : '.'));
+      el.style.setProperty('--lead', FACTION_COLORS[x.faction].lead); el.style.setProperty('--trim', FACTION_COLORS[x.faction].trim);
+      return el;
+    };
+    return new Promise(done => {
+      const fight = h('button', { type: 'button', class: 'main', text: 'Fight', onclick: () => { fight.disabled = true; fight.textContent = 'Saving'; done(); } });
+      this.card = h('section', { class: 'meet panel', 'aria-labelledby': 'meetTitle' }, h('h2', { id: 'meetTitle', text: battleTitle(place) }), h('p', { text: `The ${a.name} meets the ${d.name}.` }),
+        h('div', { class: 'sides' }, side(0), side(1)), h('p', { class: 'quiet', text: NO_RETREAT }),
+        h('div', { class: 'row' }, h('button', { type: 'button', text: 'Menu', onclick: () => this.i.menu() }), fight));
+      this.i.root.append(this.card);
+      this.i.root.classList.add('facing');
+      fight.focus({ preventScroll: true });
+    });
+  }
+  unmeet(): void { this.card?.remove(); this.card = null; this.i.root.classList.remove('facing'); }
+
+  close(): void { clearTimeout(this.timer); }
+}

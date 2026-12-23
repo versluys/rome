@@ -1,0 +1,80 @@
+// The course of a campaign on this screen (#253): it gives the player's orders to the engine, has what
+// happened shown, saves when the screens want a save, and takes the player into a battle and out again.
+// It knows nothing of 3D or of the page, so it is tested without them. Every rule is the engine's.
+import type { CampaignApi, CampaignEvent, CampaignHost, CampaignOrder, CampaignState, OrderResult } from '../../shared/campaign';
+import type { BattleResult } from './outcome';
+
+/** What the player sees (index.ts). */
+export interface Table {
+  /** Show what an order did. Comes back when the player has seen it or skipped it. */
+  show(events: readonly CampaignEvent[], after: CampaignState): Promise<void>;
+  /** An order was refused, in the engine's words. */
+  refuse(reason: string): void;
+  /** Two armies have met: comes back when the player presses Fight. */
+  meet(s: CampaignState): Promise<void>;
+  /** Fight the pending battle and come back to the map. Null when the campaign was closed meanwhile. */
+  fight(s: CampaignState): Promise<BattleResult | null>;
+  /** The player can give orders again. */
+  ready(): void;
+}
+
+export type PlayerOrder = Exclude<CampaignOrder, { kind: 'battle' }>;
+
+export class Turns {
+  private s: CampaignState;
+  private busy = false;
+  private inBattle = false;
+  private closed = false;
+
+  constructor(private readonly api: CampaignApi, private readonly host: CampaignHost, private readonly table: Table, start: CampaignState) { this.s = start; }
+
+  get state(): CampaignState { return this.s; }
+  /** From the moment the player presses Fight until its result is in. There is no saving then. */
+  get fighting(): boolean { return this.inBattle; }
+  /** Armies are walking, or a battle has to be settled first. */
+  get waiting(): boolean { return this.busy; }
+
+  /** A save may open at a battle. */
+  async start(): Promise<void> { if (!this.busy && this.s.battle) await this.run(() => this.settle()); }
+
+  async give(o: PlayerOrder): Promise<void> {
+    if (this.closed || this.inBattle || (this.busy && !this.s.battle)) return;
+    const r = this.api.apply(this.s, o);
+    if (!r.ok) { this.table.refuse(r.reason); return; }
+    await this.run(async () => { await this.take(r, o.kind === 'endTurn'); await this.settle(); });
+  }
+
+  private async run(what: () => Promise<void>): Promise<void> {
+    this.busy = true;
+    try { await what(); } finally { this.busy = false; if (!this.closed) this.table.ready(); }
+  }
+
+  /** The state moves on at once and is saved; the map catches up while the player watches. */
+  private async take(r: Extract<OrderResult, { ok: true }>, keep: boolean): Promise<void> {
+    this.s = r.state;
+    this.host.changed(this.s, r.events);
+    const saved = keep ? this.host.save(this.s, 'auto') : null;
+    await this.table.show(r.events, this.s);
+    await saved;
+  }
+
+  /** While two armies face each other nothing else can happen. The end of a turn may bring several battles, one after the other. */
+  private async settle(): Promise<void> {
+    while (this.s.battle && !this.closed) {
+      await this.table.meet(this.s);
+      if (this.closed) return;
+      this.inBattle = true;
+      let result: BattleResult | null = null, wrong = '';
+      try {
+        await this.host.save(this.s, 'battle');
+        if (!this.closed) result = await this.table.fight(this.s);
+      } catch (e) { console.error('the battle failed', e); wrong = 'The battle could not be opened. Try again, or leave from the menu.'; } finally { this.inBattle = false; }
+      if (this.closed) return;
+      const r = result && this.api.apply(this.s, { kind: 'battle', ...result });
+      if (r?.ok) await this.take(r, true); // a battle fought is never lost to a closed browser
+      else this.table.refuse(r?.reason ?? wrong);
+    }
+  }
+
+  close(): void { this.closed = true; }
+}

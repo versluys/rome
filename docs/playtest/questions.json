@@ -937,6 +937,65 @@
           "high": "Yes: I felt them meet"
         }
       ]
+    },
+    "260": {
+      "changed": [
+        "Your army no longer halts when it sights another. It walks on, and the news tells you who came into sight. Captains now have names of their own faction.",
+        "The shading moves with your army as it walks. Towns, villages, mines and harbors stay hidden until you come near, and stay on the map afterwards. Every region's capital is known from the start.",
+        "A small scouting party stands near your capital in a new campaign, so you can chase an army far smaller than yours at once."
+      ],
+      "watch": [
+        "Start a new campaign: the scouts are only in new ones. Attack them, then chase them.",
+        "March into land you have not seen and watch it open up."
+      ],
+      "questions": [
+        {
+          "id": "march",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "Your army now marches on past a sighting. How was that?",
+          "options": [
+            "Right",
+            "I missed that an army had appeared",
+            "It walked too close to an enemy"
+          ]
+        },
+        {
+          "id": "open",
+          "type": "choice",
+          "ref": "watch.1",
+          "text": "How did finding towns and mines feel?",
+          "options": [
+            "Like exploring",
+            "Too much is hidden",
+            "Too little is hidden",
+            "I did not notice"
+          ]
+        },
+        {
+          "id": "chase",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "How did the chase feel?",
+          "options": [
+            "Right: a small army should run",
+            "Good at first, then pointless",
+            "Annoying from the start"
+          ]
+        },
+        {
+          "id": "end",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "What should end a chase?",
+          "options": [
+            "Caught twice in one season, it scatters",
+            "It is cornered with nowhere to run",
+            "It loses its men little by little",
+            "It gets home and is safe"
+          ]
+        }
+      ]
     }
   }
 }

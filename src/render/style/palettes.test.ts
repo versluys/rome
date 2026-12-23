@@ -5,7 +5,7 @@
 // under 10 is easy to confuse at a glance, over 20 reads clearly.
 import { describe, expect, it } from 'vitest';
 import { deltaE, grassColor, simulate, type Vision } from './colorblind';
-import { ARMY_FACTION, FACTION_COLORS, FACTION_IDS, FACTION_PALETTES, hex } from './palettes';
+import { ARMY_FACTION, FACTION_COLORS, FACTION_IDS, FACTION_PALETTES, hex, ROUT } from './palettes';
 import { STYLES, STYLE_IDS } from './styles';
 import type { Role } from './types';
 
@@ -69,6 +69,14 @@ describe('faction colors, option A (#121)', () => {
     for (const id of STYLE_IDS) for (const v of CHECKED) for (const [a, b] of pairs) {
       const d = deltaE(simulate(FACTION_PALETTES[a][id].roles.primary, v), simulate(FACTION_PALETTES[b][id].roles.primary, v));
       expect(d, `${a} vs ${b} in ${id}, ${v}: ${d.toFixed(1)}`).toBeGreaterThanOrEqual(MIN);
+    }
+  });
+
+  it('keeps the routing banner at least 20 from every faction\'s cloth and from the grass (Eric, Dec 23)', () => {
+    for (const id of STYLE_IDS) for (const v of CHECKED) {
+      const rout = simulate(hex(ROUT.cloth), v);
+      for (const f of FACTION_IDS) expect(deltaE(rout, simulate(hex(FACTION_PALETTES[f][id].banner.field), v)), `${f} ${id} ${v}`).toBeGreaterThanOrEqual(MIN);
+      expect(deltaE(rout, simulate(grassColor(STYLES[id]), v)), `grass ${id} ${v}`).toBeGreaterThanOrEqual(MIN);
     }
   });
 });
