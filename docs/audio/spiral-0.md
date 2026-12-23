@@ -199,3 +199,21 @@ The three kept pieces and every A and D are the same files, byte for byte, as in
 | listen/voice-pursue-current.mp3 | 2.48 | -16.0 | -6.6 |
 | listen/voice-pursue-slower.mp3 | 3.24 | -16.0 | -5.5 |
 | listen/voice-pursue-stretched.mp3 | 2.93 | -16.0 | -6.3 |
+
+## Marching loops (after round two)
+
+Eric: "I want a layer of murmur and marching/clanking that starts when troops start moving." Two loops, built by `build.py march` from `scripts/audio/march.py`. All recordings are CC0 from Freesound. The build read each page again and found CC0.
+
+| | `cues/march-feet.mp3` | `cues/march-murmur.mp3` |
+|---|---|---|
+| Length after the player's fold | 16.36 s, exactly 30 steps | 16.0 s |
+| LUFS, dBTP | -20.0, -12.3 | -19.8, -11.4 |
+| Energy from 300 Hz to 4 kHz | 78 percent | 88 percent |
+| Energy above 500 Hz | 85 percent | 50 percent |
+| Level change across the join (usual change inside) | -0.2 dB (1.3) | -0.2 dB (1.1) |
+
+- **Feet.** About 260 men. Seven in ten keep roughly to 110 steps a minute, the rest walk as they like. The steps are a man in chain mail on forest floor, and feet on grass and dirt. The clanks are shuffled gear, plates, a buckle, and struck iron lowered for shield rims. The beat shows as a 3.3 dB swing in level, strongest at 110. The loudest hundredth of a second is 4.8 dB over the middle one, so no single step or clank stands far out.
+- **The feet depend on the player's fold.** The file is 0.25 seconds longer than it plays, because `src/audio/loop.ts` folds that much of the end into the start. If FOLD changes there, change it in `march.py` too, or the march skips part of a step at every turn.
+- **Murmur.** A theatre foyer, and a conference hall in Delft. The recordings are cut into pieces of a quarter to under half a second, lowered 3.5 to 6.5 half-steps in pitch and body size, shuffled, and laid six deep. Faint breath under them is made in code.
+- **Words.** The recognizer hears nothing when told to expect English, Dutch or Spanish. For Italian it writes a subtitle credit, a stock phrase it is known to invent for sound without speech. Short single words could still be caught by a person.
+- **Women's voices.** Neither page says who is talking, and both recordings are public crowds, so women are surely among them. Lowering moves them towards men's voices. The balance between the usual pitch of men and of women moved 1.9 dB towards men, which is only a rough guide.
