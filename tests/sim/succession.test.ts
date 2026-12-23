@@ -5,10 +5,11 @@
 // guard unit is ready and its capSoldier is alive; and from the 'cap' and 'handoff' events.
 import { describe, expect, it } from 'vitest';
 import type { ArmySlot, ArmySpec, BattleEvent, Unit } from '../../src/shared/battle';
+import { OFFICERS } from '../../src/data/officers';
 import { SIM } from '../../src/sim';
 import {
   BANNER_PICKUP, CAP_INSPIRE, CAP_INSPIRE_R, CAP_RALLY_BONUS, CAP_RALLY_CD, CAP_RALLY_R, OFFICER_HP, OFFICER_INSPIRE,
-  OFFICER_INSPIRE_R, OFFICER_RALLY_BONUS, OFFICER_RALLY_CD, OFFICER_RALLY_R, PLACEHOLDER_OFFICERS,
+  OFFICER_INSPIRE_R, OFFICER_RALLY_BONUS, OFFICER_RALLY_CD, OFFICER_RALLY_R,
 } from '../../src/sim/battle';
 
 // Internal fields the sim keeps (battle.ts is still untyped).
@@ -70,6 +71,14 @@ describe('captain succession (#43)', () => {
     expect(CAP_INSPIRE).toBe(2); expect(CAP_INSPIRE_R).toBe(70); // the general is unchanged
   });
 
+  it('takes the officers from the army list when it brings them (Eric, Dec 23)', () => {
+    standard();
+    (SIM.S as unknown as { armies: { officers?: readonly string[] }[] }).armies[0] = { ...(SIM.S as unknown as { armies: object[] }).armies[0], officers: OFFICERS.southland };
+    snipe(general());
+    run(BANNER_PICKUP + 0.3);
+    expect(guard().capSoldier.officer).toBe('Captain Farid');
+  });
+
   it('announces the general by name and, after a pause, hands the banner to the nearest rider', () => {
     standard();
     const g = guard(), gen = general(), t0 = SIM.S.t, fx = gen.x, fz = gen.z;
@@ -87,14 +96,14 @@ describe('captain succession (#43)', () => {
     const nearest = g.soldiers.filter((s) => s.alive).sort((a, b) => Math.hypot(a.x - fx, a.z - fz) - Math.hypot(b.x - fx, b.z - fz))[0]!;
     run(0.4);
     const hand = eventsSince(t0).filter((e) => e.kind === 'handoff');
-    expect(hand.map((e) => [e.side, e.text])).toEqual([[0, `${PLACEHOLDER_OFFICERS[0][0]} takes command`]]);
+    expect(hand.map((e) => [e.side, e.text])).toEqual([[0, `${OFFICERS.valley[0]} takes command`]]);
     expect(hand[0]!.t - dead[0]!.t).toBeGreaterThan(BANNER_PICKUP - 0.1);
     expect(hand[0]!.t - dead[0]!.t).toBeLessThan(BANNER_PICKUP + 0.1);
     expect(S().captain[0]).toBe(g); // still the guard unit
     expect(g.capSoldier).toBe(nearest);
     expect(g.capSoldier.alive).toBe(true);
     expect(g.capSoldier.isCap).toBe(false); // isCap stays the general's
-    expect(g.capSoldier.officer).toBe(PLACEHOLDER_OFFICERS[0][0]);
+    expect(g.capSoldier.officer).toBe(OFFICERS.valley[0]);
     expect(g.capSoldier.hp).toBe(OFFICER_HP);
     expect(holderAlive(0)).toBe(true);
     expect(S().capDead[0]).toBe(true);
@@ -120,7 +129,7 @@ describe('captain succession (#43)', () => {
     expect(I('Near').capShock).toBeLessThanOrEqual(shock0); // no second shock
     run(BANNER_PICKUP + 0.2);
     const ev = eventsSince(t1).map((e) => [e.kind, e.text]);
-    expect(ev).toEqual([['cap', `${PLACEHOLDER_OFFICERS[0][0]} is dead`], ['handoff', `${PLACEHOLDER_OFFICERS[0][1]} takes command`]]);
+    expect(ev).toEqual([['cap', `${OFFICERS.valley[0]} is dead`], ['handoff', `${OFFICERS.valley[1]} takes command`]]);
     for (const u of SIM.S.units as unknown as Inner[]) if (u.side === 0) expect(u.capShock).toBeLessThan(6);
     expect(S().events.filter((e) => e.text === `${GENERAL} is dead`).length).toBe(1);
     expect(holderAlive(0)).toBe(true);
@@ -208,7 +217,7 @@ describe('captain succession (#43)', () => {
     expect(I('R50').state).toBe('ready'); expect(I('R50').rallyBonus).toBe(OFFICER_RALLY_BONUS);
     expect(I('R75').state).toBe('routing');
     expect(S().rallyCd[0]).toBe(OFFICER_RALLY_CD);
-    expect(S().events.at(-1)!.text).toBe(`${PLACEHOLDER_OFFICERS[0][0]} rallies 1 unit!`);
+    expect(S().events.at(-1)!.text).toBe(`${OFFICERS.valley[0]} rallies 1 unit!`);
   });
 
   it('nobody rallies while the banner is on the ground', () => {

@@ -1,4 +1,5 @@
 // A battle's result: losses come off, the beaten army gives ground, the count of battles goes up.
+import { OFFICERS } from '../data/officers';
 import type { ArmySpec, Side } from '../shared/battle';
 import { FACTION_NAMES, type CampaignArmy, type CampaignOrder, type CampaignState, type UnitOutcome } from '../shared/campaign';
 import { neighbours, stepCost } from '../shared/march';
@@ -22,7 +23,7 @@ function spec(a: CampaignArmy, side: Side): ArmySpec {
   const spots = deploy(a.units, side), name = FACTION_NAMES[a.faction], general = a.units.find(isGeneral);
   // Both sides' generals are called "General" until the leaders have names. The battle's log needs to tell them apart.
   const called = (u: { readonly name: string }) => (u.name === GENERAL_NAME ? `${name} ${GENERAL_NAME}` : u.name);
-  return { name, captain: general ? called(general) : '', units: a.units.map((u, i) => ({ t: u.t, n: called(u), ...spots[i]!, men: u.men })) };
+  return { name, captain: general ? called(general) : '', officers: OFFICERS[a.faction], units: a.units.map((u, i) => ({ t: u.t, n: called(u), ...spots[i]!, men: u.men })) };
 }
 export function battleArmies(s: CampaignState): readonly [ArmySpec, ArmySpec] | null {
   const f = fighters(s);

@@ -34,6 +34,7 @@ export interface UnitCost {
   /** Coin paid once to recruit the unit. */ readonly coin: number;
   /** Grain eaten per campaign turn while the unit exists. */ readonly grain: number;
   /** Men drawn from the recruiting region's manpower pool. Usually equal to the unit's men. */ readonly manpower: number;
+  /** Bronze to arm the unit at full strength (#283). Missing means none. Replacing losses costs the same share, rounded up. */ readonly bronze?: number;
 }
 
 /** Full battle and cost profile of one unit type. Owned by the Unit Designer (src/data/units.ts). */
@@ -86,7 +87,11 @@ export interface ArmySlot {
 }
 
 /** A side's army for one battle. */
-export interface ArmySpec { readonly name: string; readonly captain: string; readonly units: readonly ArmySlot[]; }
+export interface ArmySpec {
+  readonly name: string; readonly captain: string; readonly units: readonly ArmySlot[];
+  /** Who takes up the banner after the general, rank and name, in order (Eric, Dec 23). Missing means the Sim's own list for that side. */
+  readonly officers?: readonly string[];
+}
 
 export interface Soldier {
   readonly side: Side; readonly alive: boolean; readonly state: string;

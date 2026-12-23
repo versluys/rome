@@ -78,6 +78,12 @@ export interface CampaignState {
   /** By id, smallest first. */
   readonly armies: readonly CampaignArmy[];
   readonly nextId: number;
+  /**
+   * All the ground the player has ever seen (Eric, Dec 23), as runs along a row of hexes: "r,q1,q2" is every
+   * hex of row r from q1 to q2. Sorted, never overlapping. Missing in older saves: then it starts from what he
+   * sees now. Ask `ground`, never read it.
+   */
+  readonly explored?: readonly string[];
   readonly battle?: PendingBattle;
   /** The player's battles. */
   readonly won: number;
@@ -107,6 +113,18 @@ export interface Sighting {
   readonly detail: 'rough' | 'full';
   /** Plain words for the size, ready to show, such as "a few hundred men". */
   readonly size: string;
+}
+
+/**
+ * What the player knows of the land, as hexes. The land itself, its rivers, roads and names are common
+ * knowledge, and so is the capital of every region. Towns, villages, mines and harbors have to be found
+ * (Eric, Dec 23): one is drawn, named or listed only when its hex is in `known`, and stays so afterwards.
+ */
+export interface Ground {
+  /** In sight now: another faction's army standing there would not be hidden. */
+  readonly sight: ReadonlySet<string>;
+  /** Seen at least once. Holds all of `sight`, and the hex of every region's capital. */
+  readonly known: ReadonlySet<string>;
 }
 
 /**
@@ -160,6 +178,13 @@ export interface CampaignApi {
    * counted or hinted at. The state holds everything, so this is the only thing a screen may ask.
    */
   sight(s: CampaignState): ReadonlyMap<number, Sighting>;
+  /** What the player sees and knows of the land. Cheap enough to ask for every hex an army walks. */
+  ground(s: CampaignState): Ground;
+  /**
+   * The same with one of his armies standing in another hex: the sight from there, and what is known once it
+   * has been there. For the map, while the army walks a path the engine gave.
+   */
+  groundFrom(s: CampaignState, army: number, hex: string): Ground;
   /**
    * Whether an army may attack another, and if not why, in plain words. One far smaller than its foe may not
    * (Eric, Dec 23). About a foe the player cannot see it answers as if that army did not exist, and the words

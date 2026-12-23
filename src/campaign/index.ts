@@ -57,6 +57,9 @@ export const createCampaign: CreateCampaign = world => {
     newGame: o => newGame(world, land, o),
     apply,
     sight: s => sight(land, fitMen(s)),
+    // Placeholders from the contract (Eric, Dec 23): the Campaign agent builds what he sees and has seen of the land.
+    ground: () => ({ sight: new Set(world.grid.hexes.map(h => h.id)), known: new Set(world.grid.hexes.map(h => h.id)) }),
+    groundFrom: () => ({ sight: new Set(world.grid.hexes.map(h => h.id)), known: new Set(world.grid.hexes.map(h => h.id)) }),
     canAttack(given, army, foe) {
       const s = fitMen(given), a = own(s, army), at = armyById(s, foe);
       if (typeof a === 'string') return a;

@@ -1,4 +1,5 @@
 // Meeting an enemy, the battle's result, giving ground, and where units stand.
+import { OFFICERS } from '../../src/data/officers';
 import { describe, expect, it } from 'vitest';
 import { createCampaign } from '../../src/campaign';
 import { deploy, frontOf, widthOf } from '../../src/campaign/deploy';
@@ -66,6 +67,7 @@ describe('meeting an enemy', () => {
 describe('the result', () => {
   it('takes losses off in order, brings back a share of those who fled, and drops empty units', () => {
     const g = meeting(), before = g.army('basin'), sides = g.api.battleArmies(g.s)!;
+    expect(sides.map(x => x.officers)).toContain(OFFICERS.basin);
     expect(sides[0].units.map(u => [u.t, u.n, u.men])).toEqual(before.units.map((u, i) => [u.t, i ? u.name : 'Talassa General', u.men]));
     const mine = before.units.map((u, i) => (i === 0 ? { left: 0, killed: u.men, fled: 0 } : i === 1 ? { left: 0, killed: u.men - 7, fled: 7 } : { left: u.men - 1, killed: 1, fled: 0 }));
     const his = g.army('cascadia').units.map(u => ({ left: u.men, killed: 0, fled: 0 }));

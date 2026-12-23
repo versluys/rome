@@ -8,6 +8,7 @@
 import { Rng } from './rng';
 import { PI, sq, hypot, sin, cos, atan2, exp, log } from './dmath';
 import { TYPES, ARMIES } from '../data/units';
+import { OFFICERS } from '../data/officers';
 
 /** Body radius of a foot soldier, metres. Weapon reach values in TYPES are tuned against it. */
 export const FOOT_RAD = 0.4;
@@ -229,14 +230,11 @@ export const OFFICER_HP = 2;
  */
 export const BANNER_PICKUP = 3;
 /**
- * PLACEHOLDER officer names, per side, in the order they take the banner. Real names will come from
- * src/data/ once Eric approves a list; until then the Sim keeps them here. Eric's own example is the
- * first entry for side 0. Once a side's list runs out, BANNER_FALLBACK is used.
+ * Officer names when an army list brings none, per side, in the order they take the banner: the River
+ * Republic and the Highland Clans are Aquilar's and Morivik's armies. A campaign army brings its own
+ * (`ArmySpec.officers`). Once a list runs out, BANNER_FALLBACK is used.
  */
-export const PLACEHOLDER_OFFICERS: readonly [readonly string[], readonly string[]] = [
-  ['Captain Fremont', 'Captain Alder', 'Decurion Hollis', 'Decurion Reyes', 'Decurion Marsh', 'Decurion Pike'],
-  ['Captain Garrow', 'Captain Teague', 'Champion Islay', 'Champion Dunn', 'Champion Rook', 'Champion Venn'],
-];
+const SIDE_OFFICERS: readonly [readonly string[], readonly string[]] = [OFFICERS.valley, OFFICERS.cascadia];
 export const BANNER_FALLBACK = 'The standard-bearer';
 
 // ---------- morale: hold, then collapse (issue #4) ----------
@@ -643,7 +641,7 @@ export const SIM = (() => {
     if (!cu || !active(cu)) return;
     const c = nearestOf(cu, S.bannerX[side], S.bannerZ[side]);
     if (!c) return;
-    const list = PLACEHOLDER_OFFICERS[side] || [];
+    const list = S.armies[side]?.officers || SIDE_OFFICERS[side] || [];
     c.officer = list[S.officers[side]] || BANNER_FALLBACK;
     S.officers[side]++;
     c.hp = Math.max(c.hp, OFFICER_HP);

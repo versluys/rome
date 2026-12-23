@@ -344,8 +344,8 @@ The general is one rider of his guard unit (class `cap`, `isCap`) with 4 hit poi
 
 **The hand-off.** After those 3 s the surviving rider of the guard nearest to where the bearer fell takes up the banner as an officer. A routing guard can still pick it up; its aura and rally only work while the guard is not routing.
 - The guard unit's `capSoldier` becomes that rider and `S.captain[side]` still points at the guard unit. He gets `officer` (his rank and name) and 2 hit points (`OFFICER_HP`). `isCap` stays false: it marks the general only.
-- Event, kind `handoff`: "<rank> <name> takes command", for example "Captain Fremont takes command".
-- Names are placeholders, in order per side, in `PLACEHOLDER_OFFICERS` in `src/sim/battle.ts`; real names will come from `src/data/` once Eric approves a list. If a side's list runs out, the text is "The standard-bearer takes command".
+- Event, kind `handoff`: "<rank> <name> takes command", for example "Captain Valerio takes command".
+- Names come from the army list (`ArmySpec.officers`), in order. A campaign army brings its faction's, from `src/data/officers.ts` (Eric, Dec 23: a captain needs a name that fits his faction). A list without them takes Aquilar's for side 0 and Morivik's for side 1. If a side's list runs out, the text is "The standard-bearer takes command".
 
 **The officer commands, less well than the general.**
 
@@ -404,7 +404,7 @@ Soldier fields the sim exposes beyond the contract (Render lists them in `src/re
 
 - `down`: seconds a foot soldier stays knocked down by a charging rider; above 0 means he is on the ground (#87). He also gets a velocity kick (`vx`, `vz`) away from the horse when he goes down.
 - `surge`: metres of charge surge a rider has left; above 0 means he is driving into the enemy formation (#87). His position already moves through the ranks; nothing extra is needed to show that.
-- `officer`: on a rider of the general's guard who has taken up the banner, his rank and name ("Captain Fremont"); empty for everyone else (#43). The banner holder is the guard unit's `capSoldier` (see The general's death and the banner).
+- `officer`: on a rider of the general's guard who has taken up the banner, his rank and name ("Captain Valerio"); empty for everyone else (#43). The banner holder is the guard unit's `capSoldier` (see The general's death and the banner).
 
 Unit fields beyond the contract:
 
@@ -414,8 +414,8 @@ Unit fields beyond the contract:
 
 Events (`S.events`, `{ side, text, t, kind }`) Render may style by kind:
 
-- `cap`: the general or an officer is dead ("Legate Cassian is dead", "Captain Fremont is dead"). Rally calls also use `cap` ("Legate Cassian rallies 2 units!"), as before #43; a death message always ends in "is dead".
-- `handoff`: an officer takes the banner ("Captain Fremont takes command"), 3 s after the death message.
+- `cap`: the general or an officer is dead ("Legate Cassian is dead", "Captain Valerio is dead"). Rally calls also use `cap` ("Legate Cassian rallies 2 units!"), as before #43; a death message always ends in "is dead".
+- `handoff`: an officer takes the banner ("Captain Valerio takes command"), 3 s after the death message.
 - No kind: a unit routs ("<unit> is routing!"), rallies on its own ("<unit> has rallied") or is destroyed ("<unit> has been destroyed"). Side 0's unit names take the singular verb and side 1's the plural ("Bear Warband are routing!"), except the general's guard, which is named for one man and takes the singular on both sides ("Chief Brannoc is routing!", then "Chief Brannoc's Guard is routing!") (#97).
 
 ## Open questions for Eric
