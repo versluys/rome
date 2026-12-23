@@ -3,13 +3,22 @@
 // the general at the back. Side 0 stands south and faces north, side 1 the other way round.
 import type { Side } from '../shared/battle';
 import { typeOf } from './armies';
-import { FIELD_EDGE, FRONT, ROW_STEP, ROW_WIDTH, UNIT_GAP, WING_BACK, WING_UNITS } from './rules';
+import { FIELD_EDGE, FRONT, NARROWEST, ROW_STEP, ROW_WIDTH, UNIT_GAP, WING_BACK, WING_UNITS } from './rules';
 
-/** How wide a unit stands in its usual ranks. */
-export const widthOf = (t: string): number => { const T = typeOf(t); return T.files * T.sp; };
+/**
+ * How many men stand in the front rank when a battle opens. This has to be the Sim's own rule, `startFiles`
+ * in src/sim/battle.ts, which src/shared/ does not offer: a test holds the two together (#265).
+ */
+export function frontOf(t: string, men: number): number {
+  const T = typeOf(t);
+  if (men >= T.men) return T.files;
+  return Math.max(Math.min(NARROWEST, men), Math.min(Math.round(T.files * Math.sqrt(men / T.men)), Math.ceil(men / 2)));
+}
+/** How wide a unit stands with the men it has, or at full strength. */
+export const widthOf = (t: string, men = typeOf(t).men): number => frontOf(t, men) * typeOf(t).sp;
 
-export function deploy(units: readonly { readonly t: string }[], side: Side): { x: number; z: number }[] {
-  const all = units.map((u, i) => ({ i, w: widthOf(u.t), cls: typeOf(u.t).cls })), of = (cls: string) => all.filter(u => u.cls === cls);
+export function deploy(units: readonly { readonly t: string; readonly men?: number }[], side: Side): { x: number; z: number }[] {
+  const all = units.map((u, i) => ({ i, w: widthOf(u.t, u.men), cls: typeOf(u.t).cls })), of = (cls: string) => all.filter(u => u.cls === cls);
   type Row = typeof all;
   const width = (r: Row) => r.reduce((sum, u) => sum + u.w + UNIT_GAP, -UNIT_GAP);
   const rows = (us: Row): Row[] => {

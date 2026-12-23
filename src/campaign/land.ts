@@ -2,13 +2,24 @@
 // (src/shared/march.ts), and what places are called.
 import type { CampaignWorld } from '../shared/campaign';
 import { MARCH_UNIT } from '../shared/campaign';
-import { marchHexes, marchMap, type MarchMap } from '../shared/march';
+import { marchHexes, marchMap, neighbours, type MarchMap } from '../shared/march';
+import { SIGHT_LAND } from './rules';
 
 /** "Donner Pass", "White Pass". */
 export const passName = (n: string): string => (/Pass$/.test(n) ? n : `${n} Pass`);
 
+/** How many hexes lie from one to the other in a straight line, whatever the ground. */
+export function apart(a: string, b: string): number {
+  const i = a.indexOf(','), j = b.indexOf(','), q = +a.slice(0, i) - +b.slice(0, j), r = +a.slice(i + 1) - +b.slice(j + 1);
+  return Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r));
+}
+
 export interface Land {
   readonly map: MarchMap;
+  /** The region each playable hex is in. */
+  readonly regionOf: ReadonlyMap<string, string>;
+  /** The regions with land in a hex or within SIGHT_LAND hexes of it. */
+  regionsNear(hex: string): readonly string[];
   /** A full march allowance, in hundredths. */
   readonly full: number;
   /** "Yuba", "Donner Pass", "the Yuba region": after "to" or "toward". */
@@ -31,8 +42,16 @@ export function readLand(w: CampaignWorld): Land {
   for (const [h, pass] of map.snow) names.set(h, ['on', passName(pass)]);
   for (const t of w.settlements.towns) names.set(t.hex, ['at', t.name]);
   for (const r of regions) names.set(r.hex, ['at', r.name]);
+  const regionOf = new Map(regions.flatMap(r => r.hexes.map(h => [h, r.id] as const))), near = new Map<string, string[]>();
+  for (const r of regions) {
+    const seen = new Set(r.hexes);
+    let edge = r.hexes;
+    for (let ring = 0; ring < SIGHT_LAND; ring++) edge = edge.flatMap(neighbours).filter(h => !seen.has(h) && !!seen.add(h));
+    for (const h of seen) { const at = near.get(h); if (at) at.push(r.id); else near.set(h, [r.id]); }
+  }
   const known = new Set(w.grid.hexes.map(h => h.id)), inPlay = new Set(playable);
   return {
+    regionOf, regionsNear: hex => near.get(hex) ?? [],
     map, full: Math.round(w.movement.rules.allowance * MARCH_UNIT),
     place: hex => names.get(hex)?.[1] ?? 'open country',
     at: hex => (names.get(hex) ?? ['in', 'open country']).join(' '),

@@ -8,6 +8,32 @@ export const FLED_BACK_PERCENT = 50;
 /** The unit that leads every starting army. The leaders in Notion are drafts Eric has not approved, so no names. */
 export const GENERAL_NAME = 'General';
 
+// ---- Uneven armies (Eric, Dec 23: "Small means the difference between the two armies.") ----
+
+/** This many times the other's men is far bigger. A far bigger attacker makes the defender flee, a far smaller one may not attack. First guess. */
+export const FAR_BIGGER = 3;
+/** How far a far smaller army slips away, in hexes (Eric, Dec 23: "Slips but farther. 8-10 hexes"). */
+export const SLIP_LEAST = 8, SLIP_MOST = 10;
+
+// ---- The fog of war (Eric, Dec 23), in hexes of 10 miles. All first guesses. ----
+
+/** This near one of the player's armies, he counts another army's units and men. */
+export const SIGHT_FULL = 3;
+/**
+ * This near one of his armies, he sees that an army is there and roughly how big it is. Over the whole map
+ * this covers 58% of the hexes an army could attack from in one summer, 75% in spring and 89% in winter.
+ */
+export const SIGHT_ARMY = 12;
+/** The same inside his land and this far outside it. The nearest two capitals come to each other's land is 8. */
+export const SIGHT_LAND = 4;
+/** An army newly seen this near the way still ahead halts the player's march. Half of SIGHT_ARMY. */
+export const HALT_NEAR = 6;
+/** An army's size in words, never a number: fewer men than this, and what the player reads. First guess. */
+export const SIZES: readonly (readonly [number, string])[] = [
+  [25, 'a handful of men'], [100, 'a few dozen men'], [250, 'one or two hundred men'], [500, 'a few hundred men'],
+  [900, 'several hundred men'], [1500, 'about a thousand men'], [3000, 'well over a thousand men'], [Infinity, 'thousands of men'],
+];
+
 // ---- STAND-IN ROSTERS, until Talassa and Almadena have their own (#256) ----
 // Which list in ARMIES (src/data/units.ts) a faction starts with: 0 River Republic, 1 Highland Clans.
 // Aquilar and Morivik have their own. Talassa borrows the Republic's and Almadena the Clans', because then
@@ -26,6 +52,8 @@ export const START_LIST: Readonly<Record<FactionCode, { readonly list: 0 | 1; re
 export const FRONT = 80;
 /** From one row to the next: skirmishers, foot, archers, general. */
 export const ROW_STEP = 30;
+/** A worn unit stands no narrower than this many men, or all it has. The Sim's MIN_FILES (src/sim/battle.ts). */
+export const NARROWEST = 4;
 /** Open ground between two units in a row (52 m between Legions 23 m wide). */
 export const UNIT_GAP = 28;
 /** The horse on the wings stands this much behind the first line of foot. */
