@@ -262,7 +262,7 @@ Left alone, the tin for the capital would sail up the Columbia at a third of the
 - **Towns, villages, mines and harbors have to be found.** They show once his armies or land have come near, and stay shown. The capital of every region is known from the start.
 - **A small army to chase.** One of under a third of a starting army stands near his capital, so he can see a chase without winning a battle first. It is a stand-in until spiral 2 brings recruiting.
 - **Captains have names of their own faction** (`src/data/officers.ts`). The lists are a draft for Eric to edit.
-- **Still open:** what finally ends a chase.
+- **What ends a chase, for spiral 1 (#292).** An army that flees in a region of its own faction goes to a capital and joins the garrison. Elsewhere it slips 8 to 10 hexes, as now.
 
 ### Known risks
 
