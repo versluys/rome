@@ -1,16 +1,13 @@
-// A stand-in for the live site: the real database engine (Cloudflare's own D1, run locally by miniflare,
-// which comes with wrangler), the real migrations, and a pretend Google with its own signing keys.
-import { readFileSync, readdirSync } from 'node:fs';
-import { Miniflare } from 'miniflare';
+// A stand-in for the live site: the real database engine (Cloudflare's own D1, run locally by
+// wrangler), the real migrations applied the way wrangler applies them, and a pretend Google with its own signing keys.
+import { createTestHarness } from 'wrangler';
 import { clearGoogleCache } from '../../worker/google';
 import { handleApi, type Deps, type Env } from '../../worker/index';
 import type { Db } from '../../worker/setup';
 
 export const SITE = 'https://rome.example.com';
 export const CLIENT_ID = 'client-1.apps.example.com';
-/** Gmail suffix because the first admin has to be a mailbox Google runs. Reserved test name, nobody's address. */
-export const ADMIN = 'test-admin.example@gmail.com';
-const MIGRATIONS = 'worker/migrations/';
+export const ADMIN = 'admin@example.com';
 
 const enc = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url');
 
@@ -27,14 +24,20 @@ export type SigningKey = Awaited<ReturnType<typeof signingKey>>;
 
 export interface Person { sub: string; email: string; name?: string; hd?: string; email_verified?: unknown }
 
+/** Nothing here leaves this machine: the database id is made up and lives in memory. */
 export async function openDatabase() {
-  const mf = new Miniflare({ modules: true, script: 'export default { fetch() { return new Response(null) } }', compatibilityDate: '2026-12-01', d1Databases: ['DB'] });
-  const db = (await mf.getD1Database('DB')) as unknown as Db;
-  for (const f of readdirSync(MIGRATIONS).sort()) {
-    const sql = readFileSync(MIGRATIONS + f, 'utf8').replace(/^\s*--.*$/gm, '');
-    for (const s of sql.split(';')) if (s.trim()) await db.prepare(s).run();
-  }
-  return { db, close: () => mf.dispose() };
+  const server = createTestHarness({
+    workers: [{
+      config: {
+        name: 'rome-tests', main: 'worker/index.ts', compatibility_date: '2026-12-01',
+        d1_databases: [{ binding: 'DB', database_name: 'rome-tests', database_id: '00000000-0000-0000-0000-000000000000', migrations_dir: 'worker/migrations' }],
+      },
+    }],
+  });
+  await server.listen();
+  const worker = server.getWorker<{ DB: Db }>();
+  await worker.applyD1Migrations('DB');
+  return { db: (await worker.getEnv()).DB as unknown as Db, close: () => server.close() };
 }
 
 export class World {
@@ -55,7 +58,7 @@ export class World {
     this.published = [key];
     this.env = {
       ASSETS: { fetch: async () => new Response('asset') }, DB: db, SITE_ORIGIN: SITE,
-      GOOGLE_CLIENT_ID: CLIENT_ID, GOOGLE_CLIENT_SECRET: 'not-a-secret', ADMIN_EMAIL: 'Test-Admin.Example@Gmail.com ', GITHUB_TOKEN: 'not-a-token',
+      GOOGLE_CLIENT_ID: CLIENT_ID, GOOGLE_CLIENT_SECRET: 'not-a-secret', ADMIN_EMAIL: 'Admin@Example.com ', GITHUB_TOKEN: 'not-a-token',
     };
     clearGoogleCache();
   }
@@ -124,6 +127,7 @@ export class Browser {
   async me() { return (await this.send('GET', '/api/me')).json(); }
 }
 
-export const admin: Person = { sub: 'g-admin', email: ADMIN, name: 'Admin' };
+/** `hd` says Google runs the mailbox (Workspace), which the first admin needs. */
+export const admin: Person = { sub: 'g-admin', email: ADMIN, name: 'Admin', hd: 'example.com' };
 export const ann: Person = { sub: 'g-ann', email: 'ann@example.com', name: 'Ann' };
 export const bob: Person = { sub: 'g-bob', email: 'bob@example.com', name: 'Bob' };

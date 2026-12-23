@@ -42,7 +42,7 @@ describe('every route, every kind of caller', () => {
       const [method, path] = k.replace(':id', target.id).split(' ') as [string, string];
       const people: Browser[] = [w.browser()];
       for (const status of ['waiting', 'removed', 'player', 'admin']) {
-        const person = { sub: `g-${status}`, email: `${status}@example.com`, name: status };
+        const person = { sub: `g-${status}`, email: `a-${status}@example.com`, name: status };
         const b = await w.signedIn(person);
         if (status !== 'waiting') await set(boss, (await find(boss, person.email)).id, status);
         people.push(b);

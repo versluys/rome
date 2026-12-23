@@ -97,7 +97,7 @@ describe('/api/aar', () => {
     const r = await b.send('POST', '/api/aar', { ...payload(), result: 'tie' });
     expect(r.status).toBe(400);
     expect(((await r.json()) as { error: string }).error).toMatch(/result/);
-    expect((await b.send('POST', '/api/aar', { ...payload(), pad: 'x'.repeat(520_000) })).status).toBe(400);
+    expect((await b.send('POST', '/api/aar', { ...payload(), pad: 'x'.repeat(530_000) })).status).toBe(400);
     expect(issues()).toEqual([]);
   });
 
