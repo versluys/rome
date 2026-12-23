@@ -937,6 +937,63 @@
           "high": "Yes: I felt them meet"
         }
       ]
+    },
+    "260": {
+      "changed": [
+        "Click an army on the campaign map to see its units as cards, each with the men it has left.",
+        "Fog of war: another faction's army stays hidden until it is near your armies or your land. Then you see a rough size, and its units only up close.",
+        "An army three times the size of another makes it flee 8 to 10 hexes instead of fighting. An army a third of the size cannot attack."
+      ],
+      "watch": [
+        "March toward another capital and see when its army first appears, and when you can count it.",
+        "After a battle, chase the army you beat."
+      ],
+      "questions": [
+        {
+          "id": "cards",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "Could you tell from the cards which of your units were hurt?",
+          "options": [
+            "Yes, at a glance",
+            "Yes, after reading the numbers",
+            "No"
+          ]
+        },
+        {
+          "id": "fog",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "When did the enemy army first appear?",
+          "options": [
+            "Too early: there was little to discover",
+            "About right",
+            "Too late: I had no time to decide"
+          ]
+        },
+        {
+          "id": "halt",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "Your army halts when it sights an enemy near its way. Did that help?",
+          "options": [
+            "It helped",
+            "It interrupted me",
+            "I did not see it happen"
+          ]
+        },
+        {
+          "id": "chase",
+          "type": "choice",
+          "ref": "watch.1",
+          "text": "How did chasing a beaten army feel?",
+          "options": [
+            "Right: a broken army should run",
+            "Annoying: it always gets away",
+            "It never came up"
+          ]
+        }
+      ]
     }
   }
 }
