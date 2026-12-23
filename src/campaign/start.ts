@@ -1,10 +1,12 @@
 // A new campaign: who holds what, and one army for each faction at its capital.
 import { ARMIES } from '../data/units';
-import { FACTION_NAMES, FACTIONS, HEIR_NAMES, type CampaignArmy, type CampaignState, type CampaignUnit, type CampaignWorld, type NewCampaign } from '../shared/campaign';
+import { FACTION_NAMES, FACTIONS, HEIR_NAMES, seasonOf, type CampaignArmy, type CampaignState, type CampaignUnit, type CampaignWorld, type NewCampaign } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
+import { reach } from '../shared/march';
 import { isGeneral, typeOf } from './armies';
-import type { Land } from './land';
-import { GENERAL_NAME, START_LIST } from './rules';
+import { explore } from './ground';
+import { apart, type Land } from './land';
+import { GENERAL_NAME, SCOUT_UNITS, SCOUTS_OF, SCOUTS_OUT, SCOUTS_ROOM_PERCENT, SLIP_MOST, START_LIST } from './rules';
 
 /** Throws, in plain words, when the choices are not allowed: the contract gives a new game no other way to refuse. */
 export function newGame(world: CampaignWorld, land: Land, o: NewCampaign): CampaignState {
@@ -29,5 +31,24 @@ export function newGame(world: CampaignWorld, land: Land, o: NewCampaign): Campa
       .map(u => ({ id: nextId++, t: u.t, name: isGeneral(u) ? GENERAL_NAME : u.n, men: typeOf(u.t).men }));
     return { id: i + 1, faction, name: `${FACTION_NAMES[faction]} army`, hex, left: land.full, units };
   });
-  return { seed: o.seed, rng: o.seed >>> 0, turn: 1, player: o.faction, ...(o.heir && { heir: o.heir }), regions, towns, armies, nextId, won: 0, lost: 0 };
+  const scouts = scoutingParty(world, land, armies.find(a => a.faction === o.faction), nextId); // STAND-IN
+  if (scouts) { armies.push(scouts); nextId += 1 + scouts.units.length; }
+  const s: CampaignState = { seed: o.seed, rng: o.seed >>> 0, turn: 1, player: o.faction, ...(o.heir && { heir: o.heir }), regions, towns, armies, nextId, won: 0, lost: 0 };
+  return { ...s, explored: explore(land, s) };
+}
+
+// ---- STAND-IN SCOUTS, until recruiting in spiral 2 (#286). See rules.ts. ----
+/**
+ * A small army of another faction for the player to chase, or nothing when the map has no place for it. It
+ * stands in the hex cheapest to march to of those SCOUTS_OUT from his capital that he can reach in the first
+ * turn, not in a town or on a pass, with open ground round it. It takes the ids after everybody else's.
+ */
+function scoutingParty(world: CampaignWorld, land: Land, his: CampaignArmy | undefined, id: number): CampaignArmy | undefined {
+  if (!his) return undefined;
+  const faction = SCOUTS_OF[his.faction], list = ARMIES[START_LIST[faction].list].units, towns = new Set(world.settlements.towns.map(t => t.hex)), ground = [...land.map.parts.keys()];
+  const disc = 3 * SLIP_MOST * (SLIP_MOST + 1) + 1, room = (hex: string): boolean => ground.filter(h => apart(h, hex) <= SLIP_MOST).length * 100 >= disc * SCOUTS_ROOM_PERCENT;
+  const near = [...reach(land.map, his.hex, land.map.rules.allowance, { season: seasonOf(1), faction: his.faction })]
+    .filter(([h]) => apart(h, his.hex) === SCOUTS_OUT && !towns.has(h) && !land.map.snow.has(h)).sort((a, b) => a[1] - b[1] || (a[0] < b[0] ? -1 : 1));
+  const hex = near.find(([h]) => room(h))?.[0], units = SCOUT_UNITS.flatMap(cls => list.find(u => typeOf(u.t).cls === cls) ?? []);
+  return hex && units.length ? { id, faction, name: `${FACTION_NAMES[faction]} scouting party`, hex, left: land.full, units: units.map((u, i) => ({ id: id + 1 + i, t: u.t, name: u.n, men: typeOf(u.t).men })) } : undefined;
 }

@@ -4,7 +4,7 @@ Owned by the Campaign agent. Every rule of the campaign in plain words. A rule c
 
 The state, the orders and the engine's surface are the contract in `src/shared/campaign.ts`. The rules draw nothing: the map and the panels read the state and change it only by orders.
 
-**What is built so far: spiral 0.** A new game, marching, seasons, the fog of war, meeting an enemy, and a battle's result. There is no economy, supply, recruiting, taking of towns or regions, and the other three factions stand still. A faction that has lost its army cannot raise another yet, and the campaign has no end.
+**What is built so far: spiral 0.** A new game, marching, seasons, the fog of war, the ground he has seen, meeting an enemy, and a battle's result. There is no economy, supply, recruiting, taking of towns or regions, and the other three factions stand still. A faction that has lost its army cannot raise another yet, and the campaign has no end.
 
 ## What holds for every rule
 
@@ -26,6 +26,17 @@ The state, the orders and the engine's surface are the contract in `src/shared/c
 - **Units.** Aquilar starts with the River Republic list and Morivik with the Highland Clans list, both from `ARMIES` in `src/data/units.ts`.
 - **Stand-ins until #256.** Talassa borrows the Republic's list and Almadena the Clans'. This is one table, `START_LIST` in `src/campaign/rules.ts`. That way round, only one pair of neighbours (Aquilar and Talassa) fights with the same units.
 - **Names.** The leading unit is called "General" in every army. The leaders in Notion are drafts Eric has not approved.
+- **The ground the player sees on turn 1** is noted as seen. See "The ground he knows".
+
+### Stand-in: a small army to chase
+
+Eric, Dec 23: "Put a nominal army on the field. I need to see chasing other than having to beat the other army by 3x." This goes when spiral 2 brings recruiting. It is one block with the same name in `src/campaign/rules.ts` and in `src/campaign/start.ts`, and `tests/campaign/scouts.test.ts`.
+
+- **Whose.** The Morivik scouting party, or the Aquilar scouting party when he plays Morivik. No general.
+- **Its men.** One unit of horse, one of skirmishers and one of archers, the first of each in that faction's list: 148 men of Morivik, 140 of Aquilar. The smallest starting army has 576, so it can lose 132 men and still be three times as big. That is why it can be chased at once.
+- **Where.** 6 hexes from his capital, where he sees its banner and not its numbers. Of the hexes that far off that he can reach on turn 1, the cheapest to march to, not in a town or on a pass, and with at least half the ground within 10 hexes open to an army. On a map with no such place there is none.
+- **It does not march by itself.** It only slips away when it is attacked.
+- **Ids.** It takes the ids after everybody else's, so the four main armies and their units keep theirs.
 
 ## Marching
 
@@ -59,24 +70,41 @@ Eric, Dec 23: "Enemy armies shouldn't have their full count revealed up front. T
 | In his land or within 4 hexes of it | `rough` |
 | Anywhere else | nothing |
 
+- **The ground in sight** is every hex where an army would not be hidden, by this table and nothing else. `ground` and `sight` ask the same function.
 - **Distances** are straight lines in hexes of 10 miles, whatever the ground. His land is every region he owns now.
 - **His own armies** are always `full`. So are the two armies of a waiting battle.
 - **The size** is in words with no number: "a handful of men" (under 25), "a few dozen men" (under 100), "one or two hundred men" (under 250), "a few hundred men" (under 500), "several hundred men" (under 900), "about a thousand men" (under 1,500), "well over a thousand men" (under 3,000), "thousands of men".
 - **Why 12 hexes.** An army crosses 22 hexes in a summer turn on middling ground, and 31 at best. Of all the hexes an army could attack from in one turn, 12 hexes cover 58% in summer, 75% in spring and 89% in winter. So most attackers are seen a turn ahead, and a fast one down a road can still surprise him. Covering a whole summer's march would take about 25 hexes and leave little fog.
-- **Why 4 hexes round his land.** The nearest any capital comes to another faction's land is 8 hexes (Aquilar's, from Talassa). So nobody sees another faction's army on the first turn.
+- **Why 4 hexes round his land.** The nearest any capital comes to another faction's land is 8 hexes (Aquilar's, from Talassa). So nobody sees another faction's main army on the first turn.
 - **Only the player lives in the fog.** The other factions know where everybody is until Phase 5.
 
 ### Marching through the fog
 
 - **A hex with a hidden army in it is offered like any other.** `reach`, `plan` and the order do not change because of it.
-- **An army looks about it in every hex on its way.** When one comes into sight that the player could not see when he gave the order, and it stands within 6 hexes of the way still ahead, his army halts there. It keeps what it has left of its march, drops its goal and says so. He can send it on in the same turn, and then he knows. So he never attacks an army he had not seen.
-- One that comes into sight farther from the way is reported and does not halt anybody.
-- An army he already knew of does not halt anybody. He goes round it, or at it.
-- **While the turn ends** the same holds for armies walking on to a far goal. An army that marched into sight before his own walked on halts it before its first step. After a battle in the middle of that, whatever came into sight before the battle counts as known.
+- **A sighting does not end the march** (Eric, Dec 23: "Halting on sight interrupts"). The army looks about it in every hex on its way and walks on. Its goal stays.
+- **When somebody new holds a hex still ahead,** the army goes round him from where it is, with what it has left of its march. How far round does not matter, as with an enemy he knew of from the start.
+- **When he holds the goal itself, or there is no way round him,** the army stops in the hex before him. It keeps what it has left, its goal ends there, and the news says who is in the way.
+- **It never attacks an army he had not seen there when he gave the order,** and never makes one slip away. A second order is the attack, in the same turn if there is march left. An attack he did order goes on whoever else comes into sight, unless a new enemy bars the way to it.
+- **A goal several turns off** that now leads to such an enemy is moved to the hex before him as soon as he is in sight, at the end of that order. One `spotted` event says so. Otherwise the army would attack him at the start of a later turn, and nobody had told it to.
+- **While the turn ends** the order is the end of the turn. So an army that marches into the way while the turn ends is new, and one he saw before he ended the turn is not.
+- **One case is left.** Somebody comes into sight and there is a way round him, so the goal stays. Later, winter closes that way. Then he is an enemy the player knew of when he ended the turn, and the army marches at him.
+
+### The ground he knows
+
+Eric, Dec 23: the fog "should also reveal towns and resources (mines, etc), but regional capitals are known locations."
+
+- **`sight`** is the ground in sight now. **`known`** is all he has ever seen, with what he sees now and the hex of every region's capital. The map shows a town, a village, a mine or a harbor only when its hex is in `known`.
+- **It grows with every hex his armies walk through,** also when one slips away, falls back or takes the ground after a battle. Nothing is ever forgotten.
+- **`groundFrom`** is the same with one of his armies in another hex, for the map while an army walks. `known` is then what he knew in that state and what he sees from that hex. It does not hold what he saw from the hexes in between. For an army that is not his, it answers as `ground` does.
+- **In the state** it is `explored`: runs of hexes along a row, by row and then from left to right, never touching each other. The same ground is the same text in whatever order it was found. The capitals are not in it.
+- **An older save** without it starts from what he saw when he gave his next order.
+- **Its size.** 0.6 to 1.2 KB in a new campaign and 1.8 KB (145 runs) with the whole map known.
+- **At the start** he knows 20% of the map as Aquilar or Morivik, 23% as Almadena and 56% as Talassa, whose land is far the largest. Of the 84 towns he knows 24, 20, 24 and 40.
 
 ### What he is told
 
 - Another faction's march is cut to the part he saw, with his armies where they stood. A march that leaves and comes back into sight is told in parts. It never says where the army is going.
+- **A march is told in pieces.** His own army's march is cut in every hex where somebody new comes into sight, and `spotted` stands between the pieces, so each sighting is told where it happens. Only the last piece has words. The `text` of the earlier ones is empty.
 - `spotted` is told once in an order for each army that comes into sight, also after a battle or a flight has moved his own army.
 - Winter's losses are told only of armies in sight, with a number only at `full`.
 - After a battle he knows the losses of both sides.
@@ -94,7 +122,7 @@ Eric, Dec 23: "Small means the difference between the two armies. If the attacki
 - **The attacker is far smaller:** he cannot attack. `canAttack` says why. `reach` and `plan` leave the hex out, and a march at an enemy in sight is refused. The refusal gives numbers only at `full`. At `rough` it says that the army is far too small for a host that size, which does tell him it is three to one or worse.
 - **Anything between:** a battle. Two armies of 35 may fight each other.
 - It holds for every faction and on either side.
-- **A far goal that such an enemy bars** ends there: the army stops where it stands and drops its goal, with a `spotted` event. Snow only delays a goal, an enemy ends it. A hidden one halts the march when it comes into sight, like any other.
+- **A far goal that such an enemy bars** ends there: the army stops where it stands and drops its goal, with a `spotted` event. Snow only delays a goal, an enemy ends it. A hidden one that comes into sight on the way stops the march in the hex before it, like any other.
 
 ### Slipping away
 
@@ -153,6 +181,21 @@ Every army of another faction is an enemy until there are treaties.
 - `won` and `lost` count the player's battles. A draw counts as neither.
 - Taking a capital's or a town's hex does not take the place yet. That is spiral 1.
 
+## What a chase does
+
+Dec 23, on the real map, seed 1: the player attacks the scouting party again and again, as soon as he can.
+
+| Player | Starts at | Five catches: how far, where it stands then | Turns |
+|---|---|---|---|
+| Aquilar | Yuba region | 10 Shasta, 10 Lassen, 10 Josephine, 10 Deschutes, 10 Deschutes | 1, 1, 2, 3, 4 |
+| Talassa | Payette region | 8 Payette, 10 Ochoco, 10 Deschutes, 10 Hood, 10 Multnomah | 1, 1, 2, 3, 3 |
+| Almadena | Bernardino region | 10 Antelope, 10 Tejon, 10 Joaquin, 10 Carmel, 10 Solano | 1, 1, 2, 2, 3 |
+| Morivik | Willapa region | 10 Multnomah, 10 Willamette, 10 Rogue, 10 Josephine, 10 Shasta | 1, 1, 2, 3, 4 |
+
+- It was always in sight again after it had slipped away, because it goes at most 10 hexes and he sees 12.
+- Chased on to 25 catches, it was never shut in, never went less than 8 hexes and could always be reached again, within 22 turns.
+- **Once it is home it runs in circles.** Morivik's scouts chased by Aquilar go round the same three places (Hood, Willamette, Deschutes) from the fifth turn on, and Aquilar's go to and fro between Yuba and Shasta. A chase has no end yet.
+
 ## Numbers that are first guesses
 
 All in `src/campaign/rules.ts`.
@@ -164,7 +207,7 @@ All in `src/campaign/rules.ts`.
 | Far bigger | 3 to 1 in men | The Lead's guess. See the runs below |
 | Where an army is seen in full, and roughly | 3 and 12 hexes | See "The fog of war" |
 | Round his land | 4 hexes | The same |
-| What halts a march | 6 hexes from the way ahead | Half of 12 |
+| The stand-in scouts | 6 hexes from the capital, half the ground round them open | So that the first chase fits into turn 1 |
 | The words for a size | 8 steps | So that a full starting army is "several hundred men" |
 | Widest line of foot, horse on each wing | 340 m, 2 units | So that the horse fits inside the field |
 

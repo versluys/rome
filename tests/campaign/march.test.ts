@@ -5,7 +5,7 @@ import { FACTIONS, seasonOf } from '../../src/shared/campaign';
 import type { SnowPass } from '../../src/shared/hexmap';
 import { marchHexes, marchMap, neighbours, reach as sharedReach } from '../../src/shared/march';
 import { Marches } from '../../src/render/map/army/march';
-import { armyOf, count, Game, put, realWorld, reload, row, small } from './world';
+import { armyOf, count, Game, mainOnly, put, realWorld, reload, row, small } from './world';
 
 const DONNER: SnowPass = { name: 'Donner', ft: 7088, lineFt: 6990, hexes: ['3,0', '4,0'] };
 const game = (o: Parameters<typeof small>[0], turn = 2) => { const api = createCampaign(small(o)); return new Game(api, { ...api.newGame({ seed: 1, faction: 'basin' }), turn }); };
@@ -136,7 +136,7 @@ describe('on the real map', () => {
 
   it('can march to exactly the hexes it says are in reach, in every season', () => {
     for (const turn of [1, 2, 3, 4]) for (const faction of FACTIONS) {
-      const s = { ...api.newGame({ seed: 1, faction, ...(faction === 'valley' && { heir: 'tavian' as const }) }), turn }, a = armyOf(s, faction), near = api.reach(s, a.id);
+      const s = { ...mainOnly(api.newGame({ seed: 1, faction, ...(faction === 'valley' && { heir: 'tavian' as const }) })), turn }, a = armyOf(s, faction), near = api.reach(s, a.id);
       expect(near.size).toBeGreaterThan(20);
       expect([...sharedReach(map, a.hex, map.rules.allowance, { season: seasonOf(turn), faction })].every(([h, c]) => near.get(h) === c)).toBe(true);
       const hexes = [...near.keys()], edge = new Set(hexes.flatMap(neighbours).filter(h => !near.has(h)));

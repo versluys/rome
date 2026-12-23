@@ -6,14 +6,20 @@ import { eyes, sight, sizeOf } from './sight';
 
 export class News {
   readonly events: CampaignEvent[] = [];
-  /** In sight when the order was given. The player has had the chance to act on these. */
-  readonly known: ReadonlySet<number>;
-  /** In sight then, or reported since. */
+  /** Where other factions' armies stood in his sight when he gave the order. Only there can he have meant to attack one. */
+  readonly stood: ReadonlySet<string>;
+  /** Every hex his own armies have been in since. */
+  readonly trod = new Set<string>();
+  /** In sight when he gave the order, or reported since. */
   private readonly told: Set<number>;
-  constructor(private readonly l: Land, s: CampaignState) { this.known = new Set(sight(l, s).keys()); this.told = new Set(this.known); }
+  constructor(private readonly l: Land, s: CampaignState) {
+    this.told = new Set(sight(l, s).keys());
+    this.stood = new Set(s.armies.filter(a => a.faction !== s.player && this.told.has(a.id)).map(a => a.hex));
+  }
 
   add(e: CampaignEvent): void { this.events.push(e); }
 
+  heard(a: CampaignArmy): boolean { return this.told.has(a.id); }
   /** Another faction's army has come into sight. Said once for each order. */
   spot(a: CampaignArmy, hex = a.hex): void {
     if (this.told.has(a.id)) return;
@@ -31,7 +37,7 @@ export class News {
    * the parts he saw, as he stood then (`s`), and nothing when he saw none.
    */
   walked(s: CampaignState, a: CampaignArmy, path: readonly string[], text: string): void {
-    if (a.faction === s.player) { this.add({ kind: 'marched', hex: path[path.length - 1]!, army: a.id, ...(path.length > 1 && { path }), text }); return; }
+    if (a.faction === s.player) { path.forEach(h => this.trod.add(h)); this.add({ kind: 'marched', hex: path[path.length - 1]!, army: a.id, ...(path.length > 1 && { path }), text }); return; }
     const see = eyes(this.l, s);
     let lost = false;
     for (let i = 0; i < path.length; i++) {
@@ -51,6 +57,7 @@ export class News {
   /** A far smaller army got away from another. When the player does not see that other army, he sees only a march. */
   slipped(s: CampaignState, a: CampaignArmy, path: readonly string[], by: CampaignArmy): void {
     const see = eyes(this.l, s), mine = a.faction === s.player;
+    if (mine) path.forEach(h => this.trod.add(h));
     if (!mine && by.faction !== s.player && !see(by.hex)) { this.walked(s, a, path, `The ${a.name} is on the march ${this.l.at(path[path.length - 1]!)}.`); return; }
     let n = 0;
     while (n < path.length && (mine || see(path[n]!))) n++;

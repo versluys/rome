@@ -7,10 +7,10 @@ import { FACTIONS, type CampaignArmy, type CampaignState } from '../../src/share
 import type { FactionCode } from '../../src/shared/hexmap';
 import { stepCost } from '../../src/shared/march';
 import { readLand } from '../../src/campaign/land';
-import { armyOf, count, Game, put, realWorld, reload, row, small, type Small } from './world';
+import { armyOf, count, Game, mainOnly, put, realWorld, reload, row, small, type Small } from './world';
 
 const disc = (n: number): string[] => { const out: string[] = []; for (let q = -n; q <= n; q++) for (let r = -n; r <= n; r++) if (Math.abs(q + r) <= n) out.push(`${q},${r}`); return out; };
-const game = (o: Small, faction: FactionCode = 'basin'): Game => { const api = createCampaign(small(o)); return new Game(api, { ...api.newGame({ seed: 9, faction, ...(faction === 'valley' && { heir: 'cassor' as const }) }), turn: 2 }); };
+const game = (o: Small, faction: FactionCode = 'basin'): Game => { const api = createCampaign(small(o)); return new Game(api, { ...mainOnly(api.newGame({ seed: 9, faction, ...(faction === 'valley' && { heir: 'cassor' as const }) })), turn: 2 }); };
 /** Cut an army down to this many men, all in one unit. */
 const cut = (s: CampaignState, id: number, men: number): CampaignState => { const a = s.armies.find(x => x.id === id)!; return put(s, id, { units: [{ ...a.units[1]!, t: 'warband', men }] }); };
 const field = (o: Partial<Small> = {}): Game => game({ hexes: disc(14), seats: { valley: '14,0', basin: '-2,0', cascadia: '0,0' }, ...o });
@@ -48,14 +48,15 @@ describe('an army far smaller than its foe', () => {
     expect(g.s.battle).toBeUndefined();
   });
 
-  it('sent at him through the fog, halts when he comes into sight and can then not go on', () => {
+  it('sent at him through the fog, stops in the hex before him and can then not go on', () => {
     const g = game({ hexes: row(40), seats: { valley: '39,0', basin: '0,0', cascadia: '20,0' }, rules: { allowance: 30 } }), id = g.army('basin').id;
     g.s = cut(g.s, id, 35);
     g.do({ kind: 'march', army: id, to: '20,0' });
-    expect(g.army('basin')).toMatchObject({ hex: '8,0', left: 2200 });
-    expect(g.events.map(e => e.kind)).toEqual(['marched', 'spotted']);
-    expect(g.no({ kind: 'march', army: id, to: '20,0' })).toBe('The Talassa army is far too small to attack a host the size of the Morivik army.');
-    expect(g.no({ kind: 'march', army: id, to: '30,0' })).toBe('The Morivik army is in the way at Seat cascadia. The Talassa army is far too small to attack a host the size of the Morivik army.');
+    expect(g.army('basin')).toMatchObject({ hex: '19,0', left: 1100 });
+    expect(g.events.map(e => e.kind)).toEqual(['marched', 'spotted', 'marched']);
+    const why = `The Morivik army has ${count(g.army('cascadia'))} men. The Talassa army has 35, far too few to attack it.`;
+    expect(g.no({ kind: 'march', army: id, to: '20,0' })).toBe(why);
+    expect(g.no({ kind: 'march', army: id, to: '30,0' })).toBe(`The Morivik army is in the way at Seat cascadia. ${why}`);
   });
 
   it('stops for good when he bars the way to a far goal', () => {
@@ -244,7 +245,7 @@ it('on the real map a small army caught anywhere gets away over ground it can ma
   const world = realWorld(), api = createCampaign(world), land = readLand(world), hexes = [...land.map.parts.keys()], far: number[] = [];
   let slowest = 0, short = 0;
   for (let i = 0; i < hexes.length; i += 41) {
-    const s0 = { ...api.newGame({ seed: 1, faction: 'basin' }), turn: 1 + (i % 4) }, me = armyOf(s0, 'basin'), f = FACTIONS.filter(x => x !== 'basin')[i % 3]!, hex = hexes[i]!;
+    const s0 = { ...mainOnly(api.newGame({ seed: 1, faction: 'basin' })), turn: 1 + (i % 4) }, me = armyOf(s0, 'basin'), f = FACTIONS.filter(x => x !== 'basin')[i % 3]!, hex = hexes[i]!;
     const from = [...land.map.parts.keys()].find(h => apart(h, hex) === 1 && Number.isFinite(stepCost(land.map, h, hex, { season: 'summer', faction: 'basin' })) && !land.map.snow.has(hex));
     if (!from) continue;
     const g = new Game(api, cut(put(put(s0, me.id, { hex: from }), armyOf(s0, f).id, { hex }), armyOf(s0, f).id, 35)), t = performance.now();
