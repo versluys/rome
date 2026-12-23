@@ -30,7 +30,7 @@ OURS = {"source": "scripts/audio/", "title": "Made in code for this game", "auth
 SR_TOP = dsp.SR / 2
 LISTEN_LUFS = {"clash": -18.0, "music": -18.0, "voice": -16.0}
 
-# Round two: only the voices are a choice. The rest is listed because the build keeps it.
+# Round three: only the voices are a choice. The rest is listed because the build keeps it.
 PICKED = "Kept from round one, unchanged."
 NEW = [
     {"id": "new-marching", "title": "New: marching", "about": "Plays while troops are on the move.", "loop": True,
@@ -44,8 +44,8 @@ KEPT = [
     {"id": "kept-morivik", "title": "Kept: Morivik, before the lines meet", "about": PICKED, "how": "Harp, flute and drone, then war horns, drums and beaten shields.", "file": "listen/music-b.mp3"},
 ]
 VERSIONS = {        # letter on the page: file ending, and what it is
-    "a": ("current", "Chatterbox, as you heard it"), "b": ("slower", "Chatterbox, a new take asked to speak slower"),
-    "c": ("stretched", "Chatterbox, the take in A slowed down by the computer, same pitch"), "d": ("qwen", "Qwen, the version you picked"),
+    "a": ("picked", "The version you picked"), "b": ("tough", "Chatterbox copying a new voice: a hoarse, desperate officer"),
+    "c": ("rasp", "The same take as B with more rasp and strain added by the computer"),
 }
 ABOUT_CRY = "Latin for \"To arms!\", the shout of a Roman army hurrying out to fight, in Caesar's Civil War."
 
@@ -119,41 +119,55 @@ def do_march(src, book, cache):
 def do_voices(src, book, cache, only=None):
     for tool in ([only] if only else voices.TOOLS):
         takes = voices.make_takes(cache, tool)
-    if only:
+        if tool == "qwen":
+            voices.show_samples(cache, takes)
+    if only or not voices.TOUGH:
         return
     get = lambda tool, k: [dsp.load(takes / f"{tool}-{k}-{t}.wav") for t in voices.HEARD[tool].get(k, [])]
-    now = {k: get("chatterbox", k) for k in voices.LINES}
-    ranked = voices.slower(cache, takes, now)
+    ranked = voices.tougher(cache, takes)
     treated = "raised in pitch if low, squeezed and roughened, set about 14 m away out of doors."
-    shipped = []
+    men = "copied to 60 men, each moved in pitch, speed, place and time."
+    sample = takes / f"qwen-tough-{voices.TOUGH}.wav"
+    shipped, whole = [], {}
 
     def ship(k, letter, x, tool, did, raw):
-        """raw: the untreated speech in it, for its length and effort (energy at 1 to 4 kHz over that below 600 Hz)."""
+        """raw: the untreated speech in it, for its length, manner and voice."""
         name = f"listen/voice-{'crowd' if k == 'chant' else k}-{VERSIONS[letter][0]}.mp3"
         book.ship(x, name, LISTEN_LUFS["voice"], voices.TOOLS[tool]["credit"], did, kbps=128 if k == "chant" else 112)
-        med = lambda f: round(float(np.median([f(voices.trim(t)) for t in raw])), 2)
-        book.rows[name]["speech"] = {"seconds": med(lambda t: len(t) / dsp.SR), "silence": med(lambda t: voices.pace(t)[1]), "effort_db": med(voices.effort),
-                                     "attack_db": med(voices.attack), "clear_db": med(voices.clear)}
-        print("    ", book.rows[name]["speech"], flush=True)
+        raw = [voices.trim(t) for t in raw]
+        each = [voices.manner(t) for t in raw]
+        book.rows[name]["speech"] = {"seconds": round(float(np.median([len(t) / dsp.SR for t in raw])), 2), **{m: round(float(np.median([e[m] for e in each])), 1) for m in each[0]}}
         shipped.append((name, k))
+        whole[name] = cache / "tries" / f"{k}-{letter}.wav"
+        dsp.write_raw(np.concatenate(raw), whole[name], ["-c:a", "pcm_s16le"])
 
     for k in voices.LINES:
         many = k == "chant"
         make = (lambda xs: voices.crowd(xs, 40)) if many else (lambda xs: voices.shout(xs[0]))
-        slow = [dsp.load(f) for f in ranked[k][:6 if many else 1]]
-        long = [voices.stretch(x, 1.25) for x in now[k]]
-        made = len(list(takes.glob(f"chatterbox-{k}-slow-*")))
-        men = "copied to 60 men, each moved in pitch, speed, place and time."
-        ship(k, "a", make(now[k]), "chatterbox", f"The {len(now[k])} takes heard in round one, {men}" if many else f"The take heard in round one; {treated}", now[k])
-        ship(k, "b", make(slow), "chatterbox", f"The best {len(slow)} of {made} slower takes, {men}" if many else f"Best of {made} slower takes; {treated}", slow)
-        ship(k, "c", make(long), "chatterbox", "The speech of version A made 1.25 times as long, pitch and silences kept; then " + (men if many else treated), long)
-        if q := get("qwen", k):
-            ship(k, "d", make(q), "qwen", f"The take picked in round one; {treated}", q)
+        qwen = k == "cry"
+        old = get("qwen" if qwen else "chatterbox", k)
+        if k == "charge":
+            old = [voices.stretch(old[0], 1.25)]
+        what = "The take picked in round two" + (", its speech made 1.25 times as long with its pitch kept" if k == "charge" else "")
+        ship(k, "a", make(old), "qwen" if qwen else "chatterbox", f"The {len(old)} takes picked in round two, {men}" if many else f"{what}; {treated}", old)
+        new = [dsp.load(f) for f in ranked[k][:6 if many else 1]]
+        made = len(list(takes.glob(f"chatterbox-{k}-tough-*")))
+        ship(k, "b", make(new), "chatterbox", f"The best {len(new)} of {made} takes in the new voice, {men}" if many else f"Best of {made} takes in the new voice; {treated}", new)
+        if not many:
+            rough = [voices.rasp(voices.trim(new[0]))]
+            ship(k, "c", make(rough), "chatterbox", f"The take of version B with a wobble at half the voice's pitch, unsteadiness and breath added; {treated}", rough)
+    who = voices.alike(cache, [sample, *whole.values()])
+    for n, k in shipped:
+        book.rows[n]["speech"]["like_new_voice"] = round(float(who[whole[n]] @ who[sample]), 2)
+    for letter, (ending, _) in VERSIONS.items():
+        v = [who[whole[n]] for n, k in shipped if n.endswith(f"-{ending}.mp3") and k != "chant"]
+        pairs = [float(a @ b) for i, a in enumerate(v) for b in v[:i]]
+        print(f"  one voice across the five lines, version {letter.upper()}: likeness {np.mean(pairs):.2f} on average, {min(pairs):.2f} at worst")
     print("What the recognizer hears in the finished files:")
     heard = voices.hear(cache, [(OUT / n, "it" if voices.LINES[k].get("latin") else "en") for n, k in shipped])
     for n, k in shipped:
         book.rows[n]["recognizer_heard"] = heard[str(OUT / n)]
-        print(f"  {n}: {heard[str(OUT / n)]!r}")
+        print(f"  {n}: {heard[str(OUT / n)]!r} {book.rows[n]['speech']}")
 
 
 def manifest():
@@ -168,7 +182,7 @@ def manifest():
                 how = f"{what}. {'Each shout lasts' if crowd else 'Lasts'} {rows[f]['speech']['seconds']:.1f} seconds."
                 vs.append({"id": letter, "label": letter.upper(), "how": how, "file": f, "loop": False})
         if vs:
-            listen.append({"id": f"voice-{'crowd' if crowd else k}-2", "title": "War cry, a crowd: \"Ad arma!\"" if crowd else L["title"] + (", one man" if L.get("latin") else ""),
+            listen.append({"id": f"voice-{'crowd' if crowd else k}-3", "title": "War cry, a crowd: \"Ad arma!\"" if crowd else L["title"] + (", one man" if L.get("latin") else ""),
                            "about": "One man calls it, then a rank of men answers twice." if crowd else ABOUT_CRY if L.get("latin") else "An officer shouts across the field.", "versions": vs})
     for g in NEW + KEPT:
         if (OUT / g["file"]).exists():
@@ -224,8 +238,9 @@ def main():
     for t in (["music", "clash", "cues", "march", "voices"] if a.target == "all" else [a.target]):
         print(f"== {t}", flush=True)
         steps[t](src, book, cache)
-        book.save()
-        manifest()
+        if not t.startswith("voices-"):          # those only record takes
+            book.save()
+            manifest()
     if not a.target.startswith("voices-"):
         check()
 
