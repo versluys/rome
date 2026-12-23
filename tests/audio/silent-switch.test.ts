@@ -20,8 +20,8 @@ describe('Play on silent', () => {
   it('is off by default and leaves the phone alone', () => {
     const phone = browser(PHONE), s = new SoundSettings(store());
     followOverSilent(s);
-    expect(s.overSilent).toBe(false); expect(phone.type).toBe('auto');
-    s.setMute(true); s.setLevel('fx', 0.2); expect(phone.type).toBe('auto');
+    expect(s.overSilent).toBe(false); expect(phone.type).toBe('ambient');
+    s.setMute(true); s.setLevel('fx', 0.2); expect(phone.type).toBe('ambient');
   });
 
   it('a change takes effect at once, both ways, and only on a change', () => {
@@ -29,7 +29,7 @@ describe('Play on silent', () => {
     followOverSilent(s, changed);
     s.setOverSilent(true); expect(phone.type).toBe('playback');
     s.setLevel('fx', 0.2); expect(changed).toHaveBeenCalledTimes(1);
-    s.setOverSilent(false); expect(phone.type).toBe('auto'); expect(changed).toHaveBeenCalledTimes(2);
+    s.setOverSilent(false); expect(phone.type).toBe('ambient'); expect(changed).toHaveBeenCalledTimes(2);
   });
 
   it('is remembered on the next visit, beside the other settings', () => {
@@ -47,10 +47,10 @@ describe('Play on silent', () => {
     const battle = new SoundSettings(kept); followOverSilent(battle);
     const [storage, pageshow] = [heard.get('storage')!, heard.get('pageshow')!];
     const listen = new SoundSettings(kept);
-    listen.setOverSilent(true); storage({ key: 'something else' }); expect(phone.type).toBe('auto');
+    listen.setOverSilent(true); storage({ key: 'something else' }); expect(phone.type).toBe('ambient');
     storage({ key: 'rome.sound' }); expect(battle.overSilent).toBe(true); expect(phone.type).toBe('playback');
     battle.setLevel('fx', 0.5); expect(new SoundSettings(kept).overSilent).toBe(true); // not undone by a volume change
-    listen.setOverSilent(false); pageshow({ persisted: true }); expect(battle.overSilent).toBe(false); expect(phone.type).toBe('auto');
+    listen.setOverSilent(false); pageshow({ persisted: true }); expect(battle.overSilent).toBe(false); expect(phone.type).toBe('ambient');
   });
 
   it('is offered only on a phone whose browser can do it', () => {
