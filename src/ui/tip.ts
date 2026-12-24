@@ -57,8 +57,6 @@ const REST_MS = 400, NEXT_MS = 400;
 const SPOT_MS = 700;
 /** It stays this long when the mouse leaves, so a gap between two buttons does not make it blink. */
 const LINGER_MS = 100;
-/** The click of a tap comes this soon after it, or not at all. */
-const CLICK_MS = 400;
 /** What does something of its own when it is pressed. */
 const ACTS = 'button,a[href],input,select,textarea,label,summary,[role=button]';
 const ID = 'tip';
@@ -108,7 +106,7 @@ export class Tips {
     // Moves, not "over": a page that is drawn anew under a mouse at rest opens nothing.
     hear('pointermove', e => { if (e.pointerId === this.eaten) this.stop(e); else if (e.pointerType === 'mouse') this.moved(e); });
     hear('pointerdown', e => this.press(e));
-    for (const kind of ['pointerup', 'pointercancel'] as const) hear(kind, e => { if (e.pointerId === this.eaten) { this.eaten = null; this.stop(e); win.setTimeout(() => { this.eatClick = false; }, CLICK_MS); } });
+    for (const kind of ['pointerup', 'pointercancel'] as const) hear(kind, e => { if (e.pointerId === this.eaten) { this.eaten = null; this.stop(e); } });
     hear('click', e => this.click(e));
     hear('keydown', e => this.key(e));
     hear('keyup', () => { this.tabbing = false; });
@@ -164,7 +162,8 @@ export class Tips {
     this.stop(e);
   }
   private click(e: MouseEvent): void {
-    if (this.eatClick) { this.eatClick = false; this.stop(e); return; }
+    // The click of the tap that closed it, however late. One from the keyboard or from a program counts no presses.
+    if (this.eatClick && e.detail) { this.eatClick = false; this.stop(e); return; }
     const el = this.tipOf(e.target);
     if (!el || !(isMark(el) || (this.finger && !(e.target as Element).closest(ACTS)))) return;
     this.stop(e); // a mark may stand in a label or a button

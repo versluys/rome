@@ -13,7 +13,7 @@ describe('the small panel', () => {
 
   it('has the army, its men, its movement and the way, with the order when there is one', () => {
     expect(words(wordsHtml(smallState(idle)))).toBe('Aquilar army 576 men in 10 units, 24.0 of 24 movement');
-    expect(words(wordsHtml(smallState(way)))).toBe('Attack Antelope Aquilar army, 576 men, 24.0 of 24 movement Arrives this turn, 8.7 movement');
+    expect(words(wordsHtml(smallState(way)))).toBe('Attack Antelope Aquilar, 576 men, 24.0 movement Arrives this turn, 8.7 movement');
     expect(sideHtml(way, true, true, true)).toContain('A garrison always fights.');
     expect(words(sideHtml(idle, true, true, true))).toBe('');
     expect(words(sideHtml(way, true, true, true))).toBe('Attack');

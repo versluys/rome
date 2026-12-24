@@ -37,7 +37,7 @@ function fire(type: string, target: El, more: object = {}): void {
 const tip = (): El | undefined => body.closest('body')!.kids.concat(body.kids.flatMap(k => (k instanceof El ? k.kids : []))).find((k): k is El => k instanceof El && k.id === 'tip');
 const shown = (): string | null => { const t = tip(); return t && !t.hidden ? t.text : null; };
 const point = (el: El, ms = 0): void => { fire('pointermove', el); vi.advanceTimersByTime(ms); };
-const tap = (el: El): void => { passed = []; for (const t of ['pointerdown', 'pointerup', 'click']) fire(t, el, { pointerType: 'touch' }); };
+const tap = (el: El): void => { passed = []; for (const t of ['pointerdown', 'pointerup', 'click']) fire(t, el, { pointerType: 'touch', detail: 1 }); };
 const frame = (): void => { const f = frames; frames = []; for (const g of f) g(); };
 
 let button: El, other: El, mark: El, map: El, dotted: El;
@@ -165,8 +165,8 @@ describe('with a finger', () => {
   it('takes no later click for the one it swallowed', () => {
     tap(mark);
     for (const t of ['pointerdown', 'pointerup']) fire(t, map, { pointerType: 'touch' }); // a canvas that stops the click
-    vi.advanceTimersByTime(1000); passed = [];
-    fire('click', button);
+    passed = [];
+    fire('click', button, { detail: 0 }); // Enter on it
     expect(passed).toEqual(['click']);
   });
   it('keeps off the panel its mark stands in, when there is room beyond it', () => {

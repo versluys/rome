@@ -14,7 +14,7 @@ import { ROSTER_CSS, upper } from './roster';
 import { count, menOf } from './seen';
 
 const CSS = `
-#mapRoot.play{--bronze2:var(--gold);--ink:var(--text);--mute:var(--quiet);font:16px/1.35 "Alegreya Sans",system-ui,sans-serif;color:var(--text)}
+#mapRoot.play{-webkit-tap-highlight-color:transparent;--bronze2:var(--gold);--ink:var(--text);--mute:var(--quiet);font:16px/1.35 "Alegreya Sans",system-ui,sans-serif;color:var(--text)}
 #mapRoot.play .panel{background:rgba(38,29,33,.95);padding:10px 14px}
 #mapRoot.play .panel>*{margin-top:0}
 #mapRoot.play button{min-height:46px}

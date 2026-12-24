@@ -36,7 +36,8 @@ const CSS = `
 #mapRoot .mrows>*{flex:none!important;margin:0!important;overflow:visible!important}
 /* One line or two of what matters, and the button. */
 #mapRoot .mini h2{white-space:nowrap}
-#mapRoot .mini h2>span{display:block;margin:0!important}
+#mapRoot .mini .txt{overflow:hidden}
+#mapRoot .mini h2>span{display:block;max-width:100%;margin:0!important;overflow:hidden;text-overflow:ellipsis}
 #mapRoot .mini h2:has(+.mfacts){display:flex;flex-wrap:wrap;column-gap:8px}
 #mapRoot .mini .btns{flex-direction:row}
 #mapRoot .mini .btns button{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -77,6 +78,7 @@ export interface PanelState {
   /** Short states and numbers on one line, each with its meaning in a tooltip. */ facts?: readonly PanelFact[];
   /** Whole sentences: why an order is refused, or what he is about to lose. Nothing that explains. */ lines: string[]; blocked?: boolean;
   /** How it is done, for the tooltip of the panel's mark. */ help?: string;
+  /** No room to say of how much. */ tight?: boolean;
   /** The panel follows the mouse over the map, so the mouse can never reach it: its tooltips open at the mouse instead (`rest`). */ passing?: boolean;
   march?: string; stop?: boolean;
   /** Under the rest: a campaign army's unit cards, as HTML (src/render/campaign/roster.ts). A card with `data-unit` can be picked. */
@@ -101,12 +103,12 @@ export const restTips = (s: PanelState): string => joinTips(...(s.facts ?? []).m
 const esc = (t: string): string => t.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 /** The words of the panel. Apart from the page, so that a test can read what stands on it. */
 export function wordsHtml(s: PanelState): string {
-  const small = [s.title ? esc(s.name) : '', esc(s.note ?? ''), s.left === undefined ? '' : termHtml(`${s.left.toFixed(1)} of ${s.allowance} movement`, s.passing ? undefined : MOVEMENT)].filter(Boolean).join(', ');
+  const small = [s.title ? esc(s.name) : '', esc(s.note ?? ''), s.left === undefined ? '' : termHtml(`${s.left.toFixed(1)}${s.tight ? '' : ` of ${s.allowance}`} movement`, s.passing ? undefined : MOVEMENT)].filter(Boolean).join(', ');
   const facts = (s.facts ?? []).map(f => `<span>${termHtml(f.text, s.passing ? undefined : f.tip)}</span>`).join('');
   return `<h2>${esc(s.title ?? s.name)}<span>${small}</span></h2>${facts && `<p class="mfacts">${facts}</p>`}${s.lines.map(l => `<p${s.blocked ? ' class="no"' : ''}>${esc(l)}</p>`).join('')}`;
 }
 /** What a small panel says: whom he has picked, his men and movement, and the way he looks at. Its words are one place to press, which opens it, and its mark still explains all of it. */
-export const smallState = (s: PanelState): PanelState => ({ ...s, note: s.note ?? s.brief, facts: s.facts?.filter(f => !f.more), passing: true });
+export const smallState = (s: PanelState): PanelState => ({ ...s, ...(s.title && { name: s.name.replace(/ army$/, ''), tight: true }), note: s.note ?? s.brief, facts: s.facts?.filter(f => !f.more), passing: true });
 /** The mark and the buttons beside the words. On a small panel there is no Done, and the main order is there too. */
 export function sideHtml(s: PanelState, touch: boolean, folds = false, small = false): string {
   const main = small ? s.acts?.filter(a => a.main) : undefined, button = (what: string, label: string, cls = '') => `<button data-do="${what}"${cls && ` class="${cls}"`}>${esc(label)}</button>`;
