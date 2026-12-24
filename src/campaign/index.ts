@@ -29,7 +29,7 @@ import { readLand } from './land';
 import { holds, noWay, outnumbered, plan, reach, shorten, walk } from './marching';
 import { News } from './news';
 import { asArmy, asOne, garrisonOf, holderOf, places, sideOf } from './places';
-import { ranks } from './ranks';
+import { meetUp, ranks } from './ranks';
 import { city, raise } from './recruit';
 import { nextTurn, walkOn } from './season';
 import { eyes, posts, sight } from './sight';
@@ -50,7 +50,7 @@ export const createCampaign: CreateCampaign = world => {
   function apply(given: CampaignState, o: CampaignOrder): OrderResult {
     const s = withEconomy(land, fitMen(given)), news = new News(land, s);
     const yes = (done: CampaignState): OrderResult => {
-      const state = captained(shorten(land, done, news));
+      const state = captained(meetUp(land, shorten(land, done, news), own, news));
       if (!state.battle) warn(land, s, state, o.kind === 'endTurn', news);
       // An older save starts from what he saw when he gave the order.
       return { ok: true, state: { ...state, explored: explore(land, state, [...news.trod, ...posts(s)]) }, events: news.events };
@@ -72,18 +72,37 @@ export const createCampaign: CreateCampaign = world => {
       return typeof done === 'string' ? no(done) : yes(done);
     }
 
+    if (o.kind === 'gather') {
+      const into = own(s, o.into), all = [...new Set(o.armies)].map(id => own(s, id));
+      if (typeof into === 'string') return no(into);
+      const wrong = all.find((x): x is string => typeof x === 'string');
+      if (wrong) return no(wrong);
+      const go = (all as CampaignArmy[]).filter(x => x.id !== into.id);
+      if (!go.length) return no('Pick at least one more army.');
+      let state = withArmy(s, into.id, { joins: null }), why = '', set = 0;
+      for (const { id } of go) {
+        const x = armyById(state, id)!;
+        if (state.battle) break; // it has met an enemy on the way: the rest wait for that battle
+        const next = x.hex === into.hex ? state : walk(land, state, x, into.hex, news);
+        if (!next) { why ||= noWay(land, state, x, into.hex, news); continue; }
+        state = armyById(next, id) ? withArmy(next, id, { joins: into.id }) : next;
+        set++;
+      }
+      return set ? yes(state) : no(why);
+    }
+
     const a = own(s, o.army);
     if (typeof a === 'string') return no(a);
     if (o.kind === 'stand') {
       if (o.on === !!a.stand) return no(o.on ? `The ${a.name} is holding its ground already.` : `The ${a.name} was not told to hold its ground.`);
-      return yes(withArmy(s, a.id, o.on ? { stand: true, goal: null } : { stand: false }));
+      return yes(withArmy(s, a.id, o.on ? { stand: true, goal: null, joins: null } : { stand: false }));
     }
-    if (o.kind === 'halt') return a.goal ? yes(withArmy(s, a.id, { goal: null })) : no(`The ${a.name} has no march to stop.`);
+    if (o.kind === 'halt') return a.goal ? yes(withArmy(s, a.id, { goal: null, joins: null })) : no(`The ${a.name} has no march to stop.`);
     if (o.to === a.hex) return no(`The ${a.name} already stands there.`);
     const wrong = land.noGround(o.to);
     if (wrong) return no(wrong);
     const next = walk(land, s, a, o.to, news);
-    return next ? yes(next) : no(noWay(land, s, a, o.to, news));
+    return next ? yes(withArmy(next, a.id, { joins: null })) : no(noWay(land, s, a, o.to, news));
   }
 
   return {

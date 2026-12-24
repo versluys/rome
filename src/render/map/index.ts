@@ -340,6 +340,7 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
       dirty = true;
     },
     hoverEnd: () => { armies?.hoverEnd(); hovered = undefined; hoveredLake = undefined; hexes?.setHover(undefined); refreshInfo(); dirty = true; },
+    hold: (px, py, finger) => { const done = !!armies?.hold?.(px, py, finger); if (done) dirty = true; return done; },
     tap: (px, py, finger) => {
       const { hex: h, lake } = under(px, py), mine = armies?.tap(px, py, h, finger);
       if (mine) { pin(armies?.pinned); return; }

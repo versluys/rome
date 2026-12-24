@@ -54,6 +54,8 @@ export interface CampaignArmy {
   readonly units: readonly CampaignUnit[];
   /** Where it is walking over several turns, if the player set a far goal. */
   readonly goal?: string;
+  /** On its way to join this army of its own faction, wherever that one goes. A march, a halt or an order to hold ends it. */
+  readonly joins?: number;
   /** Who leads it while no general is with it. No two armies of a faction have the same captain, as far as the names go round. */
   readonly captain?: string;
   /** Ordered to make a stand: it does not run from an army far bigger, but fights where it is. A march ends it. */
@@ -158,6 +160,8 @@ export type CampaignOrder =
   | { readonly kind: 'join'; readonly army: number; readonly into: number }
   /** These units go into the capital or town in the army's hex, which has to be his. All of them: the army is gone from the field. */
   | { readonly kind: 'garrison'; readonly army: number; readonly units: readonly number[] }
+  /** These armies march to where the army `into` stands, and join it when they are there, this turn or later (Eric, Dec 24). */
+  | { readonly kind: 'gather'; readonly into: number; readonly armies: readonly number[] }
   /** These units come out of one of his places and stand there as an army. */
   | { readonly kind: 'muster'; readonly place: PlaceId; readonly units: readonly number[] }
   /** The setting for the whole realm. It counts from the end of this turn. */

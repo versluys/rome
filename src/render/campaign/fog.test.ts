@@ -631,3 +631,37 @@ describe('the news on the map', () => {
     expect(toldOf({ kind: 'turn', text: '' }, r.state, [])).toBeNull();
   });
 });
+
+describe('more than one army at a time (Eric, Dec 24: "Press and hold is one way")', () => {
+  const all = api.newGame({ seed: 3, faction: 'valley', heir: 'livara' }), [one, two] = all.armies.filter(a => a.faction === 'valley') as [CampaignArmy, CampaignArmy];
+  const s: CampaignState = { ...all, armies: [one, two] };
+
+  it('press and hold adds an army to the one that is picked, and one button sends it there', () => {
+    const m = open(s);
+    m.press(one.hex);
+    expect(m.armies.hold(...m.at(two.hex), false)).toBe(true);
+    expect(m.panel()!.title).toBe(`Gather at the ${one.name}`);
+    expect(m.facts()[0]).toMatch(/^Second Aquilar: (this turn|\d turns)$/);
+    m.armies.qa.act('gather');
+    expect(m.orders).toEqual([JSON.stringify({ kind: 'gather', into: one.id, armies: [two.id] })]);
+  });
+  it('a button does the same without a hidden gesture, a second press takes one out, and Escape lets go', () => {
+    const m = open(s);
+    m.press(one.hex);
+    m.armies.qa.act('gathering');
+    expect(m.panel()!.title).toBe('No army picked yet');
+    m.press(two.hex);
+    expect(m.panel()!.acts!.map(a => a.label)).toEqual(['March and join', 'Cancel']);
+    m.press(two.hex);
+    expect(m.panel()!.acts!.map(a => a.label)).toEqual(['Cancel']);
+    m.armies.back();
+    expect(m.panel()!.name).toBe(one.name);
+    expect(m.orders).toEqual([]);
+  });
+  it('held with nothing picked it is simply picked, and there is nothing to hold on open ground', () => {
+    const m = open(s);
+    expect(m.armies.hold(...m.at(one.hex), true)).toBe(true);
+    expect(m.panel()!.name).toBe(one.name);
+    expect(m.armies.hold(5000, 5000, true)).toBe(false);
+  });
+});

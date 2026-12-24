@@ -1,13 +1,36 @@
 // Splitting and joining armies, putting men into a place and calling them out. All of it happens in the army's own
 // hex, and nobody gets march out of it that he did not have.
 import type { CampaignArmy, CampaignOrder, CampaignState, CampaignUnit } from '../shared/campaign';
-import { armyById, captained, freshName, goneIn, inOrder, leaderOf, withArmy, withoutArmy } from './armies';
+import { armyById, captained, freshName, goneIn, inOrder, isGeneral, leaderOf, withArmy, withoutArmy } from './armies';
 import type { Land, Place } from './land';
 import type { News } from './news';
 import { garrisonOf, holderOf, withGarrison } from './places';
 import { GENERAL_NAME } from './rules';
 
 type Ranks = Extract<CampaignOrder, { kind: 'split' | 'join' | 'garrison' | 'muster' }>;
+
+/**
+ * Armies on their way to join another one (Eric, Dec 24), looked at after every order. One that has reached it joins
+ * it, and the army with the general keeps its name. One that is still on the way follows it when it has moved on.
+ * One that was stopped, or whose friend is no more, stands on its own again.
+ */
+export function meetUp(l: Land, start: CampaignState, own: (s: CampaignState, id: number) => CampaignArmy | string, news: News): CampaignState {
+  let s = start;
+  for (const { id } of start.armies) {
+    const a = armyById(s, id), t = a && a.joins !== undefined ? armyById(s, a.joins) : undefined;
+    if (s.battle || !a || a.joins === undefined) continue;
+    if (!t || t.faction !== a.faction) { s = withArmy(s, id, { joins: null }); continue; }
+    if (t.hex === a.hex) {
+      const led = (x: CampaignArmy): boolean => x.units.some(isGeneral), [from, into] = led(a) && !led(t) ? [t, a] : [a, t];
+      const done = ranks(l, withArmy(s, id, { joins: null }), { kind: 'join', army: from.id, into: into.id }, n => own(s, n), news);
+      if (typeof done === 'string') { s = withArmy(s, id, { joins: null }); continue; }
+      // Whoever was on the way to the army that is no more goes to the one it has become.
+      s = { ...done, armies: done.armies.map(x => (x.joins === from.id && x.id !== into.id ? { ...x, joins: into.id } : x)) };
+    } else if (!a.goal) s = withArmy(s, id, { joins: null });
+    else if (a.goal !== t.hex) s = withArmy(s, id, { goal: t.hex });
+  }
+  return s;
+}
 
 /** The units picked, in the order they stand in, and the ones that stay. Or why that cannot be. */
 function pick(units: readonly CampaignUnit[], ids: readonly number[], where: string): { out: CampaignUnit[]; stay: CampaignUnit[] } | string {

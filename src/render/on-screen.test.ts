@@ -56,7 +56,7 @@ const PANEL = [
   // What he is about to lose, and why something cannot be done.
   'Snow closes {unit} next turn. An army caught there loses men.', 'Too little movement left for the {army}.', 'Too little movement left for {place}.',
   // Buttons.
-  'Open {place}', 'Split off', 'Into {place}', 'Pick all', 'Pick none', 'Send out', 'Join with the {army}', 'Join with the {army}, {n} movement', 'Hold', 'Stop holding', 'Send', 'March', 'March up', 'Attack', 'Chase', 'Take it',
+  'Open {place}', 'Split off', 'Into {place}', 'Pick all', 'Pick none', 'Send out', 'Join with the {army}', 'Join with the {army}, {n} movement', 'Gather armies', 'No army picked yet', 'Gather at the {army}', '{army}: here', '{army}: no way', '{army}: this turn', '{army}: {n} turns', 'March and join', 'Cancel', 'Joins the {army}', 'Hold', 'Stop holding', 'Send', 'March', 'March up', 'Attack', 'Chase', 'Take it',
   // A unit's card.
   '{unit}', '/{n}', '{n}', 'Hurt', 'Mauled',
 ].map(t => like(t.replace(/s\?/g, 'S_')).source.replace(/S_/g, 's?')).map(r => new RegExp(r, 'i'));

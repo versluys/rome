@@ -49,6 +49,7 @@ export interface MapArmies {
   /** Fetch the figures, once the map is on the screen. */ load(): Promise<void>;
   setVisible(on: boolean): void;
   /** A click or tap. True when it was for an army, so the map must not pin the hex. */ tap(px: number, py: number, hex: HexRecord | undefined, touch: boolean): boolean;
+  /** Pressed and held. True when it picked something. */ hold?(px: number, py: number, touch: boolean): boolean;
   /** The mouse moved. True when it is over an army. */ hover(px: number, py: number, hex: HexRecord | undefined): boolean;
   hoverEnd(): void;
   /** The player moved the map himself. */ released(): void;

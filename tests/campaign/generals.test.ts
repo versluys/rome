@@ -59,3 +59,38 @@ describe('men sent out of a city', () => {
     expect(g.s.armies.find(x => x.units.some(y => y.id === u.id))!.left).toBe(0);
   });
 });
+
+describe('armies that gather (Eric, Dec 24)', () => {
+  /** The main army and two that split off from it, one of them a turn's march away. */
+  const scene = () => {
+    const g = start(), main = g.army('southland'), off = (from: number): number => { g.do({ kind: 'split', army: main.id, units: [g.army('southland').units[from]!.id] }); return g.s.armies.at(-1)!.id; };
+    const near = off(1), far = off(1), way = [...api.reach(g.s, far)].filter(([, cost]) => cost > 15).sort((a, b) => b[1] - a[1])[0]![0];
+    g.do({ kind: 'march', army: far, to: way });
+    return { g, main: main.id, near, far };
+  };
+  it('march to one army with one order, and join it when they are there', () => {
+    const { g, main, near, far } = scene(), before = g.s.armies.filter(a => a.faction === 'southland').length, units = g.army('southland').units.length;
+    g.do({ kind: 'gather', into: main, armies: [near, far] });
+    expect(g.s.armies.some(a => a.id === near)).toBe(false); // it stood beside it
+    expect(g.s.armies.find(a => a.id === far)).toMatchObject({ joins: main });
+    for (let i = 0; i < 3 && g.s.armies.some(a => a.id === far); i++) g.do({ kind: 'endTurn' });
+    expect(g.s.armies.filter(a => a.faction === 'southland')).toHaveLength(before - 2);
+    expect(g.s.armies.find(a => a.id === main)!.units).toHaveLength(units + 2);
+  });
+  it('follow the army when it moves on, and an order of their own ends it', () => {
+    const { g, main, far } = scene();
+    g.do({ kind: 'gather', into: main, armies: [far] });
+    const to = [...api.reach(g.s, main)].find(([, cost]) => cost > 3 && cost < 6)![0];
+    g.do({ kind: 'march', army: main, to });
+    expect(g.s.armies.find(a => a.id === far)!.goal).toBe(g.s.armies.find(a => a.id === main)!.hex);
+    g.do({ kind: 'halt', army: far });
+    expect(g.s.armies.find(a => a.id === far)!.joins).toBeUndefined();
+    expect(g.no({ kind: 'gather', into: main, armies: [main] })).toMatch(/one more army/);
+  });
+  it('the army with the general keeps its name when it is the one that comes', () => {
+    const { g, main, near } = scene(), name = g.army('southland').name;
+    g.do({ kind: 'gather', into: near, armies: [main] });
+    expect(g.s.armies.find(a => a.id === main)?.name).toBe(name);
+    expect(g.s.armies.some(a => a.id === near)).toBe(false);
+  });
+});
