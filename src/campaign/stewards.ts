@@ -78,8 +78,10 @@ export function gather(l: Land, start: CampaignState): CampaignState {
     const a = s.armies.find(x => x.id === id), p = a && l.placeAt.get(a.hex);
     if (!a || a.faction === s.player || scouts(a) || !p || holderOf(s, p) !== a.faction) continue;
     for (const b of s.armies.filter(x => x.id > a.id && x.hex === a.hex && x.faction === a.faction && !scouts(x))) {
-      const [into, from] = !s.armies.find(x => x.id === id)!.units.some(isGeneral) && b.units.some(isGeneral) ? [b.id, a.id] : [a.id, b.id], units = [into, from].flatMap(i => s.armies.find(x => x.id === i)?.units ?? []);
-      if (units.length > Math.min(ARMY_UNITS, START_LIST[a.faction].units.length) || !s.armies.some(x => x.id === a.id)) continue;
+      const now = s.armies.find(x => x.id === id);
+      if (!now) break; // it went into a younger army with a general, which takes in the rest when its turn comes
+      const [into, from] = !now.units.some(isGeneral) && b.units.some(isGeneral) ? [b.id, a.id] : [a.id, b.id], units = [into, from].flatMap(i => s.armies.find(x => x.id === i)?.units ?? []);
+      if (units.length > Math.min(ARMY_UNITS, START_LIST[a.faction].units.length)) continue;
       s = withArmy(withoutArmy(s, from), into, { units: inOrder(units) });
     }
   }
