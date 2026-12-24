@@ -575,10 +575,10 @@ Whole default armies, both led by the computer, 16 seeds (24 on the flat and at 
 | Made-up field; level ground | 4 of 12; 12 of 24 |
 | The Republic stands on a round hill 18 m high | 15 of 16 |
 | The Clans stand on that hill | 11 of 16 |
-| The whole field slopes 10 degrees, Republic above | 18 of 24 |
+| The whole field slopes 10 degrees, Republic above | 16 of 24 |
 | The same, Clans above | 13 of 24 |
 
-So high ground helps the Republic much and the Clans not at all when the computer leads them. Warbands live from a long charge with everybody at once, and on a hill they wait under arrows for a short one. In single fights they do gain from the slope (table above). This is open.
+So a hill helps the Republic much, and the Clans gain nothing from one when the computer leads them. On an even slope over the whole field the gain is small even for the Republic, because the lower army marches round until it no longer has to climb. Warbands live from a long charge with everybody at once, and on a hill they wait under arrows for a short one. In single fights they do gain from the slope (table above). This is open.
 
 ### Holding a pass
 
