@@ -238,6 +238,7 @@ All of it happens in the army's own hex, costs nothing, and is refused while a b
 | `split` | both armies keep what the one had | the old army keeps it, the new one has none | goes where his unit goes |
 | `join` | the smaller of the two | that of the army that is joined | the first general leads |
 | `garrison` | the army keeps its own; the men inside have none | the army keeps it, if it is still there | goes in when his unit does |
+| `gather` | as for a march, and as for `join` when they meet | the way to the army they join | as for `join` |
 | `muster` | all of it, or none when one of the units went in this turn | none | comes out when his unit does |
 
 - **Names.** A new army gets the first free one of "Talassa army", "Second Talassa army", "Third Talassa army" and so on.
@@ -326,6 +327,7 @@ Eric, Dec 24: "New generals show up every year or two at the main Capitol (timin
 - **A new general comes of age** 4 to 8 turns after the last one (`GENERAL_TURNS`), drawn with the campaign's own random numbers. He appears in the garrison of the seat with a full guard, for no coin. When the seat is lost he appears in the largest capital the faction still holds. The rule is the same for all four factions, and each has its own dates (`generals` in the state). The player hears of his own, with the event `general`.
 - **At most three living generals** (`GENERALS_MOST`, a first guess): each brings a guard of horse for nothing. A faction that has three gets the next one as soon as one has died.
 - **An army without a general has a captain.** His name comes from the faction's list (`src/data/officers.ts`) and goes with the army (`CampaignArmy.captain`): the first name that no other army of the faction has. He steps back when a general joins (`leader`). In a battle he is the first of the officers and leads from the strongest foot (`ArmySpec.led`).
+- **Gathering** (`gather`; Eric, Dec 24). One order sends several armies to one, and each joins it when it is there, this turn or later (`CampaignArmy.joins`). If that army moves on, they follow it. A march, a halt or an order to hold of its own ends it, and so does an enemy who stops the march for good. The army with the general keeps its name, whichever of the two did the walking.
 - **Rested men march at once** when they are sent out. A unit that went into a place this turn, or fled there, marches next turn (`CampaignUnit.since`). Otherwise an army could rest in a city and march on in the same turn.
 
 ## Stewards
