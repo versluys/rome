@@ -432,7 +432,7 @@ export const STAND_RIDE = 140;
 export const STAND_QUIET = 90, STAND_SALLY = 0.25;
 /** In a battle with a stand or walls: men who face each other this many seconds without one of them in reach are not in a fight, and their unit gets a new order. */
 export const STALE = 8;
-/** In a battle with a stand or walls: after this many seconds a general with no foot or horse left stops keeping out of the fight, and a standing army that is by then the stronger of two led by the computer comes out. */
+/** In a battle with a stand or walls: after this many seconds a general with no foot or horse left stops keeping out of the fight, and a standing army that is by then the stronger of two led by the computer comes out. After twice as long it comes out in any case. */
 export const LAST_LEG = 600;
 /** How far inside the gate line the front rank stands that holds the gate, metres. */
 export const GATE_FRONT = 2.5;
@@ -1779,7 +1779,7 @@ export const SIM = (() => {
     if (!S.armies[side].stand || S.armies[1 - side].stand || A.sally) return false;
     const t = S.t;
     if (me.some(u => fighting(u) || u.fire > 0.5 || u.fireTarget)) A.hotT = t;
-    if ((S.aiSides[1 - side] && t - (A.hotT || 0) > STAND_QUIET && t > 2 * STAND_QUIET) || (S.aiSides[1 - side] && t > LAST_LEG && S.str[side] >= S.str[1 - side]) || S.str[1 - side] < S.str[side] * STAND_SALLY) {
+    if ((S.aiSides[1 - side] && t - (A.hotT || 0) > STAND_QUIET && t > 2 * STAND_QUIET) || (S.aiSides[1 - side] && t > LAST_LEG && (t > 2 * LAST_LEG || S.str[side] >= S.str[1 - side])) || S.str[1 - side] < S.str[side] * STAND_SALLY) {
       A.sally = true; A.hold = false; A.engage = true; A.engageT = t;
       for (const u of me) { u.guard = false; u.post = null; if (u.T.cls === 'skirm') u.skirmish = true; else if (u.loose) { u.loose = false; refreshForm(u, false); } }
       return false;

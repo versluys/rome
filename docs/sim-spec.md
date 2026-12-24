@@ -414,7 +414,7 @@ Why the rule was needed: the last unit on the field loses 6 morale and an army u
 - Under arrows with no enemy foot or riders within 55 m (`STAND_READY`), units that know the testudo form it and the others open into loose order, which gives the arrows fewer men to hit. They close up as he comes near. Units with a shield wall raise it at 45 m.
 - A unit that is not fighting goes for an enemy who is fighting within 35 m of its place (`STAND_HELP`), and comes back once he is more than 55 m from it (`STAND_LEASH`).
 - Missile troops shoot from their places. Riders strike at enemies within 140 m of their place (`STAND_RIDE`) and return. The general stays behind the foot.
-- It goes over to the attack in three cases: 10 minutes have passed, both armies are the computer's and the standing one is by then the stronger (`LAST_LEG`); the enemy is down to a quarter of its strength (`STAND_SALLY`), or the enemy is the computer's too and for 90 s nobody has fought or shot (`STAND_QUIET`). Without the last case two computer armies could wait for each other for ever. A player who attacks may take as long as he likes.
+- It goes over to the attack in three cases: 10 minutes have passed, both armies are the computer's and the standing one is by then the stronger (`LAST_LEG`), or 20 minutes have passed; the enemy is down to a quarter of its strength (`STAND_SALLY`), or the enemy is the computer's too and for 90 s nobody has fought or shot (`STAND_QUIET`). Without the last case two computer armies could wait for each other for ever. A player who attacks may take as long as he likes.
 - If both armies make a stand, the computer fights the ordinary way, because somebody has to attack.
 
 An army without `stand` in a battle without walls plays bit for bit as before #301.
@@ -448,7 +448,30 @@ An army without `stand` in a battle without walls plays bit for bit as before #3
 
 **Measured** (12 seeds each, both sides led by the computer; wall straight across the field 20 m in front of the defenders' first row; "got away" counts men in flight at the end):
 
-@@TABLE@@
+| Battle | How | Attackers killed | Defenders killed, got away | Length, longest | Defender wins |
+|---|---|---|---|---|---|
+| 260 attack 80 Palm Shields | today, open field | 0 | 0, 80 | 20 s, 24 | 0 of 12 |
+| | stand, open field | 28 | 43, 37 | 287 s, 313 | 0 of 12 |
+| | stand, 30 m gate | 41 | 43, 37 | 376 s, 491 | 0 of 12 |
+| 547 attack 160 | today, open field | 12 | 57, 103 | 83 s, 85 | 0 of 12 |
+| | stand, open field | 60 | 90, 70 | 209 s, 224 | 0 of 12 |
+| | stand, 30 m gate | 70 | 86, 74 | 416 s, 503 | 0 of 12 |
+| 547 attack 260 | today, open field | 33 | 117, 143 | 158 s, 219 | 0 of 12 |
+| | stand, open field | 84 | 141, 119 | 261 s, 301 | 0 of 12 |
+| | stand, 30 m gate | 135 | 135, 125 | 493 s, 667 | 0 of 12 |
+| 547 attack one Warband of 110 | stand, open field | 9 | 63, 47 | 122 s, 133 | 0 of 12 |
+| | stand, 30 m gate | 38 | 60, 50 | 209 s, 244 | 0 of 12 |
+| 547 attack 376 | today, open field | 74 | 186, 190 | 186 s, 254 | 0 of 12 |
+| | stand, open field | 124 | 228, 148 | 329 s, 376 | 0 of 12 |
+| | stand, 30 m gate | 137 | 196, 180 | 450 s, 568 | 0 of 12 |
+| 547 attack an army of 576 and a garrison of 160 | stand, 30 m gate | 294 | 263, 0 | 736 s, 1095 | 12 of 12 |
+| 547 attack 547 (the same army) | today, open field, 8 seeds | 278 | 283, 159 | 493 s, 687 | 4 of 8 |
+| | stand, open field, 8 seeds | 281 | 296, 12 | 833 s, 1169 | 8 of 8 |
+| | stand, 30 m gate, 6 seeds | 320 | 345, 112 | 1407 s, 2125 | 3 of 6 |
+
+Other layouts, 547 attack 260, 8 seeds, attackers killed: a 25 m gate 126, 30 m 135, 40 m 132; a half ring of six pieces with a 30 m gate 136 and with 36 m 135; the wall 8 m in front of the defenders' first row 160, and 40 m in front 133. (Taken just before the last small changes to the attackers' and defenders' places.) So the shape and the width hardly matter in that range. A 12 m gate works, but a battle of 14 units there takes up to 27 minutes.
+
+The gate and the stand help a small garrison take more with it, but it never won at 1.5 to 1 or worse. An army about as strong as its attackers gains much more from the stand, since it cannot break before half are dead and its enemy can: in the open it went from 4 of 8 to 8 of 8. With equal armies the fight at a gate is long.
 
 ## What Render can draw
 
