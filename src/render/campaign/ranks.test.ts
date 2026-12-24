@@ -32,6 +32,13 @@ describe('the orders a panel offers', () => {
     const tired = armyOffers(api, g.s, mine(g)[0]!, [], [mine(g)[1]!], seat(g)).list[0]!;
     expect(tired.label).toContain(', 0.0 movement'); expect(tired.tip).toContain('more tired');
   });
+  it('says why an army beside this one cannot join it, instead of leaving the button out without a word', () => {
+    const g = game(), a = mine(g)[0]!;
+    g.do({ kind: 'split', army: a.id, units: [a.units[1]!.id] });
+    g.s = { ...g.s, armies: g.s.armies.map(x => (x.id === a.id ? { ...x, units: [...x.units, ...Array.from({ length: 21 - x.units.length }, (_, i) => ({ ...x.units[1]!, id: 5000 + i }))] } : x)), nextId: 5100 };
+    const [one, two] = mine(g) as [OwnArmy, OwnArmy];
+    expect(armyOffers(api, g.s, two, [], [one], seat(g))).toEqual({ list: [], no: `The ${one.name} cannot join: an army has at most 20 units, and this would be 22.` });
+  });
   it('lets an army hold its ground, and go again, but asks nothing in his own city, where it holds anyway (#301)', () => {
     const g = game();
     expect(armyOffers(api, g.s, mine(g)[0]!, [], [], seat(g)).list).toEqual([]);

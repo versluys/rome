@@ -5,14 +5,17 @@ import { armyById, captained, freshName, goneIn, inOrder, isGeneral, leaderOf, w
 import type { Land, Place } from './land';
 import type { News } from './news';
 import { garrisonOf, holderOf, withGarrison } from './places';
-import { GENERAL_NAME } from './rules';
+import { ARMY_UNITS, GENERAL_NAME } from './rules';
 
 type Ranks = Extract<CampaignOrder, { kind: 'split' | 'join' | 'garrison' | 'muster' }>;
+
+/** Why so many units cannot be one army, or nothing when they can. */
+export const tooMany = (units: number): string | undefined => (units > ARMY_UNITS ? `An army has at most ${ARMY_UNITS} units, and this would be ${units}.` : undefined);
 
 /**
  * Armies on their way to join another one (Eric, Dec 24), looked at after every order. One that has reached it joins
  * it, and the army with the general keeps its name. One that is still on the way follows it when it has moved on.
- * One that was stopped, or whose friend is no more, stands on its own again.
+ * One that was stopped, whose friend is no more or whose friend has no room left stands on its own again.
  */
 export function meetUp(l: Land, start: CampaignState, own: (s: CampaignState, id: number) => CampaignArmy | string, news: News): CampaignState {
   let s = start;
@@ -23,7 +26,11 @@ export function meetUp(l: Land, start: CampaignState, own: (s: CampaignState, id
     if (t.hex === a.hex) {
       const led = (x: CampaignArmy): boolean => x.units.some(isGeneral), [from, into] = led(a) && !led(t) ? [t, a] : [a, t];
       const done = ranks(l, withArmy(s, id, { joins: null }), { kind: 'join', army: from.id, into: into.id }, n => own(s, n), news);
-      if (typeof done === 'string') { s = withArmy(s, id, { joins: null }); continue; }
+      if (typeof done === 'string') {
+        s = withArmy(s, id, { joins: null });
+        news.add({ kind: 'ranks', hex: a.hex, army: a.id, text: `The ${a.name} has reached the ${t.name} and stands beside it. ${done}` });
+        continue;
+      }
       // Whoever was on the way to the army that is no more goes to the one it has become.
       s = { ...done, armies: done.armies.map(x => (x.joins === from.id && x.id !== into.id ? { ...x, joins: into.id } : x)) };
     } else if (!a.goal) s = withArmy(s, id, { joins: null });
@@ -53,6 +60,8 @@ export function ranks(l: Land, s: CampaignState, o: Ranks, own: (id: number) => 
     if (holderOf(s, p) !== s.player) return `${p.name} is not yours.`;
     const got = pick(garrisonOf(s, p.id), o.units, `in ${p.name}`);
     if (typeof got === 'string') return got;
+    const full = tooMany(got.out.length);
+    if (full) return full;
     // Rested men set out at once (Eric, Dec 24). Whoever went in this turn has marched already, and waits for the next.
     const tired = got.out.some(u => u.since === s.turn), made = newArmy(withGarrison(s, p.id, got.stay), s.player, p.hex, tired ? 0 : l.full, got.out.map(({ since: _, ...u }) => u)), state = captained(made.state), army = armyById(state, made.army.id)!;
     news.add({ kind: 'ranks', hex: p.hex, army: army.id, place: p.id, text: `${count(army.units.length, 'marches', 'march')} out of ${p.name} as the ${army.name}, led by ${leaderOf(army) === GENERAL_NAME ? 'their general' : leaderOf(army)}.${tired ? ' It can set out next turn.' : ''}` });
@@ -65,6 +74,8 @@ export function ranks(l: Land, s: CampaignState, o: Ranks, own: (id: number) => 
     if (typeof b === 'string') return b;
     if (a.id === b.id) return 'An army cannot join itself.';
     if (a.hex !== b.hex) return `The ${a.name} and the ${b.name} are not in the same place.`;
+    const full = tooMany(a.units.length + b.units.length);
+    if (full) return full;
     // Together they are as tired as the one that has marched farther.
     const next = withArmy(withoutArmy(s, a.id), b.id, { units: inOrder([...b.units, ...a.units]), left: Math.min(a.left, b.left) });
     news.add({ kind: 'ranks', hex: b.hex, army: b.id, text: `The ${a.name} joins the ${b.name}.` });

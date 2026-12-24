@@ -381,6 +381,15 @@ export type OrderResult =
   /** Refused; the state has not changed. `reason` is plain words, ready to show. */
   | { readonly ok: false; readonly reason: string };
 
+/** What settling the pending battle without playing it brings (Eric, Dec 24). Only for a battle that one side cannot win. */
+export interface SettleOffer {
+  /** Men each side loses for good, at least and at most, side 0 first: the killed, and those who run and do not come back. For the player to see beforehand. */
+  readonly losses: readonly [SettleLoss, SettleLoss];
+  /** The order that settles it, the same each time it is asked for. A played battle ends with the same kind of order, so what follows is the same. */
+  readonly order: Extract<CampaignOrder, { kind: 'battle' }>;
+}
+export interface SettleLoss { readonly least: number; readonly most: number }
+
 // ---- The engine's surface: src/campaign/index.ts exports `createCampaign: CreateCampaign`. ----
 
 /** The hex files the rules read, all at the campaign's size. */
@@ -495,6 +504,8 @@ export interface CampaignApi {
   battleArmies(s: CampaignState): readonly [ArmySpec, ArmySpec] | null;
   /** The walls on the field of the pending battle: those of `place`, with one narrow gate. Empty in the open. */
   battleWalls(s: CampaignState): readonly Wall[];
+  /** How the pending battle can be settled without playing it, or null when none is pending or both sides could win it. May be missing: an engine without it never offers it. */
+  settling?(s: CampaignState): SettleOffer | null;
   /** Who leads an army: "General", or the name of the captain who leads one without a general. The same army keeps its captain. */
   leader(a: Pick<CampaignArmy, 'id' | 'faction' | 'units' | 'captain'>): string;
   /** The player's treasury, taxes and accounts. */

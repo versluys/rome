@@ -56,8 +56,13 @@ export const realWorld = (): CampaignWorld => (real ??= {
 export const reload = (s: CampaignState): CampaignState => JSON.parse(JSON.stringify(s)) as CampaignState;
 export const armyOf = (s: CampaignState, f: FactionCode): CampaignArmy => s.armies.find(a => a.faction === f)!;
 export const count = (a: CampaignArmy): number => a.units.reduce((n, u) => n + u.men, 0);
-/** Only the first army of each faction, for a scene of its own: no second armies, no garrisons and no stand-in scouts (#286). */
+/** Only the first army of each faction, for a scene of its own: no second armies and no garrisons. */
 export const mainOnly = (s: CampaignState): CampaignState => ({ ...s, armies: s.armies.filter(a => armyOf(s, a.faction) === a), garrisons: {} });
+/** With a small Morivik army near Aquilar's capital that a far bigger one can chase. New campaigns had one until Dec 24, 2026. */
+export const withPrey = (s: CampaignState): CampaignState => {
+  const id = s.nextId, units = [{ t: 'hc_riders', name: 'Clan Riders', men: 48 }, { t: 'skirm', name: 'Clan Javelins I', men: 40 }, { t: 'archer', name: 'Clan Archers I', men: 60 }];
+  return { ...s, nextId: id + 1 + units.length, armies: [...s.armies, { id, faction: 'cascadia', name: 'Morivik scouting party', hex: '-21,17', left: 0, units: units.map((u, i) => ({ id: id + 1 + i, ...u })) }] };
+};
 /** Everybody has bread for this turn, also a faction with no land left. */
 export const fed = (s: CampaignState): CampaignState => ({ ...s, economy: { ...s.economy!, treasury: Object.fromEntries(FACTIONS.map(f => [f, { ...s.economy!.treasury[f], grain: 100_000 }])) as unknown as Economy['treasury'] } });
 /** The state with an army changed by hand, to set a scene. */

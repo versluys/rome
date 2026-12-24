@@ -591,9 +591,10 @@ export class CampaignArmies implements MapArmies {
       const plan = army.hex === u.army.hex ? null : this.api.plan(s, army.id, u.army.hex), turns = plan?.stops.length;
       return { text: `${shortName(army)}: ${army.hex === u.army.hex ? 'here' : !plan ? 'no way' : turns === 1 ? 'this turn' : `${turns} turns`}`, tip: plan || army.hex === u.army.hex ? 'It marches there, follows if that army moves on, and joins it when they meet.' : 'There is no way there that is open now.' };
     });
-    return { name: u.army.name, title: coming.length ? `Gather at the ${u.army.name}` : 'No army picked yet', ...(coming.length && { note: count(men, 'man', 'men') }), facts, lines: [],
+    const r = coming.length ? this.api.apply(s, { kind: 'gather', into: u.army.id, armies: coming.map(x => x.army.id) }) : null, no = r && !r.ok ? r.reason : '';
+    return { name: u.army.name, title: coming.length ? `Gather at the ${u.army.name}` : 'No army picked yet', ...(coming.length && { note: count(men, 'man', 'men') }), facts, lines: no ? [no] : [],
       help: `${this.i.touch ? 'Tap or hold' : 'Click'} your other armies on the map to add them, and again to take one out. They march to the ${u.army.name} and become one army with it.`,
-      acts: [...(coming.length ? [{ id: 'gather', label: 'March and join', main: true, small: true } as const] : []), { id: 'alone', label: 'Cancel', small: true }] };
+      acts: [...(coming.length && !no ? [{ id: 'gather', label: 'March and join', main: true, small: true } as const] : []), { id: 'alone', label: 'Cancel', small: true }] };
   }
 
   private words(u: Own, way: Way | null): PanelState {
@@ -609,7 +610,7 @@ export class CampaignArmies implements MapArmies {
         const { acts, facts, lines } = this.beside(u), into = here?.mine ? `put ${a.units.length > 1 ? 'them' : 'it'} into ${here.name}` : '';
         const go = left < 0.4 ? 'He has no movement left. End the turn to rest him.' : `${tap} a hex to ${touch ? 'see the way there, and again to march' : 'march there'}. The pale area is as far as he gets this turn.`;
         const ranks = a.units.length > 1 ? `${tap} units to split them off${into && ` or ${into}`}.` : into && `${tap} the unit to ${into}.`;
-        return { ...out, facts, lines, help: joinTips(go, ranks, cardTips(a.units)), acts: [...acts, ...this.offers.list, ...this.others(u)] };
+        return { ...out, facts, lines: [...lines, ...(this.offers.no ? [this.offers.no] : [])], help: joinTips(go, ranks, cardTips(a.units)), acts: [...acts, ...this.offers.list, ...this.others(u)] };
       }
       out.acts = this.offers.list;
     }
