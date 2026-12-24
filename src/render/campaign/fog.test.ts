@@ -36,7 +36,7 @@ const world = realWorld(), api = createCampaign(world), land = world.regions.reg
 /** Only the main armies, so each scene has only the armies it sets. */
 const fresh = (): CampaignState => mainOnly(api.newGame({ seed: 3, faction: 'valley', heir: 'livara' }));
 const apart = (a: string, b: string): number => { const [q, r] = a.split(',').map(Number) as [number, number], [x, y] = b.split(',').map(Number) as [number, number]; return Math.max(Math.abs(q - x), Math.abs(r - y), Math.abs(q + r - x - y)); };
-/** The Talassa army in the nearest hex where the engine shows it so. */
+/** The Tallas army in the nearest hex where the engine shows it so. */
 function foeAt(detail: 'full' | 'rough' | 'hidden', s = fresh()): CampaignState {
   const me = armyOf(s, 'valley'), foe = armyOf(s, 'basin');
   for (const hex of [...land].sort((a, b) => apart(a, me.hex) - apart(b, me.hex))) {
@@ -109,7 +109,7 @@ describe('an army he cannot see', () => {
   it('goes from the map when it leaves sight, picked or not', () => {
     const near = foeAt('full'), m = open(near);
     m.press(armyOf(near, 'basin').hex);
-    expect(m.panel()!.name).toBe('Talassa army');
+    expect(m.panel()!.name).toBe('Tallas army');
     m.set(s); m.armies.sync(s);
     expect(m.ids()).toEqual([me.id]);
     expect(m.panel()).toBeNull();
@@ -123,13 +123,13 @@ describe('an army he sees roughly', () => {
   it('has its banner, its faction and a size in words, and never a digit', () => {
     const m = open(s), seen = look(api, s).find(a => a.id === foe.id)!;
     expect('units' in seen || 'left' in seen || 'goal' in seen).toBe(false);
-    expect(page.tags.get(String(foe.id))).toBe('Talassa\nseveral hundred men');
+    expect(page.tags.get(String(foe.id))).toBe('Tallas\nseveral hundred men');
     expect(m.press(foe.hex)).toBe(true);
     const p = m.panel()!;
     expect(p.roster).toBeUndefined();
-    expect(p).toMatchObject({ note: 'under Talassa', facts: [{ text: 'Several hundred men', tip: 'Its units cannot be made out yet. Bring an army closer to count them.' }] });
+    expect(p).toMatchObject({ note: 'under Tallas', facts: [{ text: 'Several hundred men', tip: 'Its units cannot be made out yet. Bring an army closer to count them.' }] });
     m.press(me.hex); m.press(me.hex); m.press(me.hex); m.point(foe.hex);
-    expect(m.panel()!.title).toBe('March on the Talassa army');
+    expect(m.panel()!.title).toBe('March on the Tallas army');
     expect(m.facts().slice(0, 2)).toEqual([`${me.units.reduce((n, u) => n + u.men, 0)} men against several hundred men`, 'May fight or flee']);
     expect(m.panel()!.facts![0]!.tip).toContain('As far as you can tell');
     for (const share of [1, 0.8, 0.5, 0.3, 0.1, 0.01]) {
@@ -150,7 +150,7 @@ describe('an army he sees roughly', () => {
       if (aim.kind === 'no') throw new Error('may attack');
       const w = aimWords(own, a, aim);
       if (men !== menOf(own)) expect(JSON.stringify(w)).not.toMatch(new RegExp(`\\b${men}\\b`));
-      if (aim.kind === 'flees') { expect(w.title).toBe('Chase the Talassa army'); expect(w.facts[1]).toEqual({ text: 'Likely to flee', tip: 'It looks far outnumbered. Expect it to slip away rather than fight.' }); }
+      if (aim.kind === 'flees') { expect(w.title).toBe('Chase the Tallas army'); expect(w.facts[1]).toEqual({ text: 'Likely to flee', tip: 'It looks far outnumbered. Expect it to slip away rather than fight.' }); }
     }
     for (const [size, kinds] of said) expect([...kinds], size).toHaveLength(1);
     expect(said.get('one or two hundred men')).toEqual(new Set(['flees']));
@@ -185,7 +185,7 @@ describe('an army near enough to count, and his own', () => {
   it('offers an attack only when there will be a battle', () => {
     const m = open(s);
     m.press(me.hex); m.point(foe.hex);
-    expect(m.panel()).toMatchObject({ title: 'Attack the Talassa army', help: 'Click to attack.', passing: true });
+    expect(m.panel()).toMatchObject({ title: 'Attack the Tallas army', help: 'Click to attack.', passing: true });
     expect(m.facts()[1]).toBe('Will fight');
     m.press(foe.hex);
     expect(m.orders).toEqual([`${me.id} ${foe.hex}`]);
@@ -194,7 +194,7 @@ describe('an army near enough to count, and his own', () => {
   it('says so when the enemy will slip away', () => {
     const m = open(put(s, foe.id, { units: cut(foe, 0.2) }));
     m.press(me.hex); m.point(foe.hex);
-    expect(m.panel()).toMatchObject({ title: 'Chase the Talassa army', help: 'Click to chase.' });
+    expect(m.panel()).toMatchObject({ title: 'Chase the Tallas army', help: 'Click to chase.' });
     expect(m.panel()!.facts![1]).toMatchObject({ text: 'Will flee', tip: 'It is far outnumbered and slips away, so expect no battle.' });
     expect(JSON.stringify(m.panel())).not.toMatch(/attack/i);
   });
@@ -204,7 +204,7 @@ describe('an army near enough to count, and his own', () => {
       const f = armyOf(x, 'basin'), weak = put(x, me.id, { units: cut(me, 0.1) }), why = api.canAttack(weak, me.id, f.id), m = open(weak);
       expect(why).not.toBe(true);
       m.press(me.hex); m.point(f.hex);
-      expect(m.panel()).toMatchObject({ title: 'Cannot attack the Talassa army', lines: [why], blocked: true });
+      expect(m.panel()).toMatchObject({ title: 'Cannot attack the Tallas army', lines: [why], blocked: true });
       expect(m.panel()!.march).toBeUndefined();
       m.press(f.hex); m.press(f.hex, true);
       expect(m.orders).toEqual([]);
@@ -217,7 +217,7 @@ describe('an army near enough to count, and his own', () => {
     expect(meeting(api, r.state)!.armies.map(a => a.detail)).toEqual(['full', 'full']);
     const blind = { ...api, sight: (x: CampaignState) => new Map([...api.sight(x)].map(([id, v]) => [id, id === foe.id ? { ...v, detail: 'rough' as const } : v])) };
     const sides = setupOf(blind, r.state, 'Yuba', { menu: () => undefined, decided: () => undefined, leave: () => undefined }).campaign!.sides;
-    expect(sides[1].who[0]).toMatchObject({ name: 'Talassa army', men: 'Several hundred men' });
+    expect(sides[1].who[0]).toMatchObject({ name: 'Tallas army', men: 'Several hundred men' });
     expect(battleTitle('Yuba')).toBe('Battle at Yuba');
   });
 });
@@ -286,7 +286,7 @@ describe('the ground', () => {
     expect(both).toBeGreaterThan(20);
   });
 
-  /** Aquilar's army, and Talassa's in a hex he first sees on the way there. */
+  /** Aquilar's army, and Tallas's in a hex he first sees on the way there. */
   const ambush = () => {
     const s0 = fresh(), me = armyOf(s0, 'valley'), foe = armyOf(s0, 'basin'), to = far(s0, me.id), path = api.plan(s0, me.id, to)!.hexes;
     for (const hex of land) {
@@ -451,7 +451,7 @@ describe('capitals and towns (#297)', () => {
 });
 
 describe('ground that is held (#297)', () => {
-  /** Talassa's army, cut to a share, in the road of Aquilar's: every way there goes over the ground it holds. */
+  /** Tallas's army, cut to a share, in the road of Aquilar's: every way there goes over the ground it holds. */
   function block(share: number): { s: CampaignState; to: string; foe: CampaignArmy } {
     const s0 = fresh(), me = armyOf(s0, 'valley'), foe = armyOf(s0, 'basin');
     for (const p of api.places(s0).values()) {
@@ -469,9 +469,9 @@ describe('ground that is held (#297)', () => {
     expect(page.held).toEqual([]);
     m.press(me.hex);
     expect(new Set(page.held)).toEqual(new Set(api.holds(s, me.id).keys()));
-    expect(m.armies.rowsOf(foe.hex)).toContainEqual(['Ground held', 'By the Talassa army', 'A march ends here, and only an attack leads on past it.']);
+    expect(m.armies.rowsOf(foe.hex)).toContainEqual(['Ground held', 'By the Tallas army', 'A march ends here, and only an attack leads on past it.']);
     m.point(to);
-    expect(m.panel()).toMatchObject({ title: 'The Talassa army bars the way', help: 'Click to march up to it.' });
+    expect(m.panel()).toMatchObject({ title: 'The Tallas army bars the way', help: 'Click to march up to it.' });
     m.armies.back();
     expect(page.held).toEqual([]);
   });
@@ -481,8 +481,8 @@ describe('ground that is held (#297)', () => {
     if (!r.ok) throw new Error(r.reason);
     const m = open(r.state), at = armyOf(r.state, 'valley').hex;
     m.press(at);
-    expect(m.panel()!.facts).toEqual([{ text: 'The Talassa army bars the way on', tip: 'It holds this ground. Attack it, or march another way.' }]);
-    expect(m.panel()!.acts![0]).toMatchObject({ label: 'Attack the Talassa army', main: true });
+    expect(m.panel()!.facts).toEqual([{ text: 'The Tallas army bars the way on', tip: 'It holds this ground. Attack it, or march another way.' }]);
+    expect(m.panel()!.acts![0]).toMatchObject({ label: 'Attack the Tallas army', main: true });
     m.armies.panel.onAct(m.panel()!.acts![0]!.id);
     expect(m.orders).toEqual([`${me.id} ${foe.hex}`]);
     const worn = open(put(r.state, me.id, { left: 0 }));
@@ -614,7 +614,7 @@ describe('the news on the map', () => {
   });
 
   it('walks what he saw on the map itself, and keeps the camera off it', async () => {
-    // Talassa walks from his sight out of it.
+    // Tallas walks from his sight out of it.
     const near = foeAt('rough'), id = armyOf(near, 'basin').id, goal = armyOf(fresh(), 'basin').hex, r = api.apply(put(near, id, { goal }), { kind: 'endTurn' });
     if (!r.ok) throw new Error(r.reason);
     expect(r.events.some(e => e.kind === 'marched' && e.army === id)).toBe(true);

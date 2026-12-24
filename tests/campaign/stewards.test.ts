@@ -8,7 +8,7 @@ import { FACTIONS, type CampaignArmy, type CampaignState, type CampaignUnit } fr
 import { count, Game, mainOnly, put, realWorld, reload, row, small, type Small } from './world';
 
 const foot = (id: number, n: number): CampaignUnit[] => Array.from({ length: Math.ceil(n / 100) }, (_, i) => ({ id: id + i, t: 'warband', name: `Foot ${i}`, men: Math.min(100, n - i * 100) }));
-/** Talassa at the left end; Morivik's seat at 30,0, Hood at 20,0 and Rogue at 40,0 with land round each. Aquilar is far away. */
+/** Tallas at the left end; Morivik's seat at 30,0, Hood at 20,0 and Rogue at 40,0 with land round each. Aquilar is far away. */
 const game = (o: Partial<Small> = {}, turn = 1): Game => {
   const land = (a: number, b: number) => row(b + 1).slice(a), api = createCampaign(small({
     hexes: row(70), seats: { valley: '69,0', basin: '0,0', cascadia: '30,0' }, rules: { allowance: 10 },

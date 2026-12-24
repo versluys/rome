@@ -1,6 +1,6 @@
 // The armies on the map (#219): one hero soldier each, a map giant, with a tall banner in his hand.
-// The two factions that have animated figures (src/render/style/troops) get a man; the others, and any
-// figure that fails to load, get a banner planted in the ground. This module is loaded after the map
+// Every faction has a man (src/render/style/troops). If the figures fail to load, a banner is planted in
+// the ground instead. This module is loaded after the map
 // is up, so neither the figures nor the flags hold back the first picture.
 import '@babylonjs/core/Meshes/thinInstanceMesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
@@ -22,7 +22,8 @@ import { CLOTH, paintFlag } from '../army/flag';
 import { GROUP, type MapContext } from './layer';
 import { shipModel } from './ship-model';
 
-const FIGURE: Partial<Record<FactionCode, FigureId>> = { valley: 'heavy', cascadia: 'hc_torc' };
+/** Each faction's hero, the foot soldier Art made its sign: Legionary, Torcbearer, Ward Shield and Sun Axe (Eric, Dec 24: heroes on the map, not only the standards). */
+const FIGURE: Readonly<Record<FactionCode, FigureId>> = { valley: 'heavy', cascadia: 'hc_torc', basin: 'cl_ward', southland: 'al_axe' };
 /** The banner pole, metres on a man of 1.8 m. */
 const POLE = 3.4, POLE_R = 0.03;
 const COLS = 14, ROWS = 6;

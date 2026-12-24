@@ -4,7 +4,7 @@ import { MARCH_UNIT, type CampaignState, type CampaignWorld } from '../shared/ca
 import type { FactionCode, Harbor, MovementRules, Season, WaterKind } from '../shared/hexmap';
 import { neighbours } from '../shared/march';
 import type { Place } from './land';
-import { PASSAGES, SUMMER_WIND, YARD_SLOTS } from './rules';
+import { PASSAGES, RIVER_PACE, SUMMER_WIND, YARD_SLOTS } from './rules';
 
 /** A harbor. Whoever holds the town that sits on it holds it, or else whoever holds its region. */
 export interface Port { readonly id: string; readonly name: string; readonly hex: string; readonly quality: Harbor['quality']; readonly slots: number; readonly region: string; readonly town?: Place; /** Whose it is at the start. */ readonly home: FactionCode }
@@ -15,6 +15,8 @@ export interface Step { readonly to: string; readonly kind: Kind; readonly north
 export interface Waters {
   /** From each hex a ship can be in, the steps it can take. Going into a mouth also needs leave: ask `mayEnter`. */
   readonly steps: ReadonlyMap<string, readonly Step[]>;
+  /** The water of each hex. A river hex is in it only where the sea or a bay reaches it. */
+  readonly kinds: ReadonlyMap<string, WaterKind>;
   readonly ports: readonly Port[];
   readonly portAt: ReadonlyMap<string, Port>;
   readonly passages: readonly Passage[];
@@ -46,7 +48,7 @@ export function readWaters(w: CampaignWorld, places: readonly Place[]): Waters {
     for (const [h, all] of steps) if (h !== port.hex) steps.set(h, all.filter(x => x.to === port.hex || inside.has(x.to) === inside.has(h)));
     return [{ id: p.id, name: p.name, hex: port.hex, port, inside }];
   });
-  return { steps, ports, portAt: new Map(ports.map(p => [p.hex, p])), passages, rules: w.movement.rules };
+  return { steps, kinds: wet, ports, portAt: new Map(ports.map(p => [p.hex, p])), passages, rules: w.movement.rules };
 }
 
 /** Who holds a harbor now. */
@@ -54,12 +56,12 @@ export const holds = (s: CampaignState, p: Port): FactionCode => (p.town && s.to
 /** The one rule of passage (Eric, Dec 22): into a mouth goes only who holds it. Trade by sea has to ask this too. */
 export const mayEnter = (w: Waters, s: CampaignState, f: FactionCode, hex: string): boolean => { const p = w.passages.find(x => x.hex === hex); return !p || holds(s, p.port) === f; };
 
-export interface Sailor { readonly faction: FactionCode; /** In a hundred of the pace the movement file sets. */ readonly speed: number; readonly season: Season }
+export interface Sailor { readonly faction: FactionCode; /** At sea, in a hundred of the pace the movement file sets. */ readonly speed: number; readonly season: Season }
 /** What a step costs, in hundredths of a point, rounded up. */
 export function price(w: Waters, x: Step, who: Sailor, summer: { readonly on: boolean; readonly percent: number } = SUMMER_WIND): number {
   const river = x.kind === 'riverUp' || x.kind === 'riverDown', whole = (n: number): number => Math.round(n * 100), base = Math.round((x.kind === 'riverUp' || x.kind === 'riverDown' ? w.rules[x.kind] : w.rules.sea[x.kind]) * MARCH_UNIT);
   const trait = river ? whole(w.rules.traits[who.faction].river ?? 1) : 100, wind = summer.on && who.season === 'summer' && x.north && (x.kind === 'open' || x.kind === 'coastal') ? summer.percent : 100;
-  return Math.ceil((base * trait * wind) / (100 * who.speed));
+  return Math.ceil((base * trait * wind) / (river ? RIVER_PACE * who.speed : 100 * who.speed));
 }
 
 /** A voyage: the hexes, start included, and what it has cost up to each. */

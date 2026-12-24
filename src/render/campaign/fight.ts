@@ -14,7 +14,7 @@ export const NO_RETREAT = 'You cannot break off a battle yet. If you leave it fr
 export const STAND = 'They hold until half of their men are dead, whatever the odds. After that they may break.';
 
 /** What Settle does, for a tooltip. */
-export const SETTLE = 'Ends the battle without playing it, because one side cannot win. The bigger army wins. Whatever follows is the same as after a battle you fight.';
+export const SETTLE = 'Ends the battle without playing it, because one side cannot win. The bigger army wins. Whatever follows is the same as after a battle you fight. The game saves just before, so you can load that save and fight it after all.';
 /** What the two ranges on the card are. */
 export const SETTLE_LOSS = 'The losses are men gone for good. They come from battles the computer fought against itself, so a battle you fight can cost more or less.';
 const range = (l: SettleLoss): string => (l.least === l.most ? count(l.most, 'man', 'men') : `${l.least.toLocaleString('en-US')} to ${count(l.most, 'man', 'men')}`);

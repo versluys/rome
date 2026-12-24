@@ -11,7 +11,7 @@ import { SEASONS } from './march';
 // ---- Names ----
 
 /** What the player reads. The codes stay in data files and saves (Eric, Dec 21 and 22). */
-export const FACTION_NAMES: Readonly<Record<FactionCode, string>> = { valley: 'Aquilar', basin: 'Talassa', southland: 'Almadena', cascadia: 'Morivik' };
+export const FACTION_NAMES: Readonly<Record<FactionCode, string>> = { valley: 'Aquilar', basin: 'Tallas', southland: 'Almadena', cascadia: 'Morivik' };
 /** The order factions are listed in and take their turns. */
 export const FACTIONS: readonly FactionCode[] = ['valley', 'basin', 'southland', 'cascadia'];
 export const GAME_NAME = 'Sierra';
@@ -450,13 +450,22 @@ export interface HarborView {
 export interface PassageView { readonly id: string; readonly name: string; readonly hex: string; readonly holder: FactionCode }
 
 /** The questions about ships. Like the rest of the engine they are pure, and never give away what the player cannot see. */
+export interface VoyagePlan {
+  readonly hexes: readonly string[];
+  /** Where each turn of it ends, as places in `hexes`. */
+  readonly stops: readonly number[];
+  /** For each stop, the chance in a hundred that a winter storm strikes in that turn, lying at sea until it ends included (Eric, Dec 24). Missing when there is no danger on the whole way. */
+  readonly storms?: readonly number[];
+}
 export interface SeaApi {
   /** By id, his own included. `fleet` only at `full`. `army` of another faction's fleet is never told: only that it carries one. */
   fleets(s: CampaignState): ReadonlyMap<number, Sighting & { readonly name: string; readonly faction: FactionCode; readonly hex: string; readonly fleet?: Omit<CampaignFleet, 'army' | 'goal' | 'left'>; readonly carries?: boolean }>;
   /** Hexes one of his fleets can stop in this turn, with what each costs. */
   reach(s: CampaignState, fleet: number): ReadonlyMap<string, number>;
   /** The way `sail` would take, or null when there is none. */
-  plan(s: CampaignState, fleet: number, to: string): { readonly hexes: readonly string[]; readonly stops: readonly number[] } | null;
+  plan(s: CampaignState, fleet: number, to: string): VoyagePlan | null;
+  /** The chance in a hundred that a winter storm strikes one of his fleets if it stays where it is until this turn ends. 0 in harbor, in sheltered water and outside winter. */
+  storm?(s: CampaignState, fleet: number): number;
   /** Every type of warship there is. */
   ships(): readonly ShipView[];
   /** Every harbor he has found, by id. */

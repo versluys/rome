@@ -83,7 +83,7 @@ export const goneIn = (units: readonly CampaignUnit[], turn: number): CampaignUn
 /** Generals first, the others in the order they were in. */
 export const inOrder = (units: readonly CampaignUnit[]): CampaignUnit[] => [...units.filter(isGeneral), ...units.filter(u => !isGeneral(u))];
 const ORDINALS = ['', 'Second ', 'Third ', 'Fourth ', 'Fifth ', 'Sixth ', 'Seventh ', 'Eighth ', 'Ninth ', 'Tenth '];
-/** "Talassa army", "Second Talassa army": the first name none of the faction's armies has now. */
+/** "Tallas army", "Second Tallas army": the first name none of the faction's armies has now. */
 export function freshName(s: Pick<CampaignState, 'armies' | 'fleets'>, f: FactionCode): string {
   const used = new Set([...s.armies, ...aboard(s)].map(a => a.name)), name = (i: number): string => (i < ORDINALS.length ? `${ORDINALS[i]!}${FACTION_NAMES[f]} army` : `${FACTION_NAMES[f]} army no. ${i + 1}`);
   let i = 0;

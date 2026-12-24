@@ -349,7 +349,7 @@ overrides:
     mrds: [10008910, 10056127, 10067207, 10204272]
     change: >-
       Silver Hill, near Spokane, has no tin site, and neither does the rest of its region. Real tin is
-      there. It is left off so that Talassa has to bring its tin from Almadena.
+      there. It is left off so that Tallas has to bring its tin from Almadena.
     features:
       - {name: Silver Hill, role: ore_left_out, lat: 47.5602, lon: -117.3267}
     stays_real: []

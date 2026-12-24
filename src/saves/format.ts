@@ -15,6 +15,13 @@ export const UPGRADES: Readonly<Record<number, (state: Loose) => Loose>> = {};
 export const TOO_NEW = 'This save was made by a newer version of the game. Reload this page to get that version, then try again.';
 export const BROKEN = 'This save is damaged and cannot be opened. It has not been changed or deleted.';
 
+/** Eric renamed Talassa on Dec 24, 2026. A save holds the names of its armies ("Second Talassa army"), so they are put right when it is opened. */
+function renamed(state: Loose): Loose {
+  if (!Array.isArray(state.armies)) return state;
+  const armies = state.armies as readonly { readonly name?: unknown }[], old = (a: { readonly name?: unknown }) => typeof a?.name === 'string' && a.name.includes('Talassa');
+  return armies.some(old) ? { ...state, armies: armies.map(a => (old(a) ? { ...a, name: (a.name as string).replace('Talassa', 'Tallas') } : a)) } : state;
+}
+
 /** The save in today's format. Throws in plain words when that cannot be done. The stored save stays as it was. */
 export function upgrade(f: SaveFile, now = SAVE_FORMAT, steps = UPGRADES): SaveFile {
   if (!Number.isInteger(f.format) || f.format < 1 || typeof f.state !== 'object' || f.state === null) throw new Error(BROKEN);
@@ -23,5 +30,5 @@ export function upgrade(f: SaveFile, now = SAVE_FORMAT, steps = UPGRADES): SaveF
   try {
     for (let v = f.format; v < now; v++) state = steps[v]!(state);
   } catch { throw new Error(BROKEN); }
-  return { ...f, format: now, state: state as unknown as SaveFile['state'] };
+  return { ...f, format: now, state: renamed(state) as unknown as SaveFile['state'] };
 }

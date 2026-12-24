@@ -3,10 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { createCampaign } from '../../src/campaign';
 import { layDown, navy, seaPost } from '../../src/campaign/admirals';
 import { readLand } from '../../src/campaign/land';
-import { REFIT, SEA_STROKE, STEWARD_FLEET, SUMMER_WIND } from '../../src/campaign/rules';
+import { REFIT, SEA_STROKE, STEWARD_FLEET, STORM, SUMMER_WIND } from '../../src/campaign/rules';
 import { clash } from '../../src/campaign/seabattle';
-import { roomOf, SHIP_LIST, SHIPS, worthOf } from '../../src/campaign/ships';
+import { paceOf, roomOf, SHIP_LIST, SHIPS, worthOf } from '../../src/campaign/ships';
 import { chart, holds, mayEnter, price } from '../../src/campaign/water';
+import { exposed, stormOdds } from '../../src/campaign/weather';
 import { FACTIONS, type CampaignFleet, type CampaignState, type CampaignUnit, type Ship } from '../../src/shared/campaign';
 import type { FactionCode, WaterKind } from '../../src/shared/hexmap';
 import { count, fed, Game, mainOnly, put, realWorld, reload, row, small, type Small } from './world';
@@ -81,22 +82,22 @@ describe('building', () => {
 describe('a voyage', () => {
   it('costs what the movement file says, by the speed of the slowest ship', () => {
     const cost = (t: string): number => { const g = float(game(), fleet(900, 'cascadia', '0,0', t, 1)); g.do({ kind: 'sail', fleet: 900, to: '20,0' }); expect(ship(g, 900).hex).toBe('20,0'); return 2400 - ship(g, 900).left; };
-    expect(cost('span')).toBe(20 * 13); // 0.1 a hex in the rules of the small world, at 80 in 100 of the pace: 12.5, rounded up for each step
-    expect(cost('fin')).toBe(20 * 9); // at 120 in 100
-    expect(cost('sunbeak')).toBe(20 * 13);
+    expect(cost('span')).toBe(20 * 25); // 0.1 a hex in the rules of the small world, at 40 in 100 of the pace
+    expect(cost('fin')).toBe(20 * 17); // at 60 in 100: 16.7, rounded up for each step
+    expect(cost('sunbeak')).toBe(20 * 25);
   });
 
   it('goes on over several turns, and stops when it is told to', () => {
     const g = float(game({ rules: { allowance: 1 } }), fleet(900, 'cascadia', '0,-1', 'span', 1, { left: 100 }));
-    expect(g.api.sea!.plan(g.s, 900, '25,-1')!.stops).toEqual([7, 14, 21, 25]);
+    expect(g.api.sea!.plan(g.s, 900, '25,-1')!.stops).toEqual([4, 8, 12, 16, 20, 24, 25]);
     g.do({ kind: 'sail', fleet: 900, to: '25,-1' });
-    expect(ship(g, 900)).toMatchObject({ hex: '7,-1', left: 9, goal: '25,-1' });
+    expect(ship(g, 900)).toMatchObject({ hex: '4,-1', left: 0, goal: '25,-1' });
     end(g);
-    expect(ship(g, 900)).toMatchObject({ hex: '14,-1', goal: '25,-1' });
-    g.do({ kind: 'sail', fleet: 900, to: '14,-1' });
+    expect(ship(g, 900)).toMatchObject({ hex: '8,-1', goal: '25,-1' });
+    g.do({ kind: 'sail', fleet: 900, to: '8,-1' });
     expect(ship(g, 900).goal).toBeUndefined();
     end(g);
-    expect(ship(g, 900).hex).toBe('14,-1');
+    expect(ship(g, 900).hex).toBe('8,-1');
   });
 
   it('is refused on dry land, and into a town that others hold', () => {
@@ -109,14 +110,14 @@ describe('a voyage', () => {
   });
 
   it('every hex in reach is one the order gets to, at that price', () => {
-    const g = float(game({ rules: { allowance: 1 } }), fleet(900, 'cascadia', '0,0', 'fin', 1, { left: 100 }), fleet(950, 'valley', '6,-1', 'span', 1));
+    const g = float(game({ rules: { allowance: 1 } }), fleet(900, 'cascadia', '0,0', 'fin', 1, { left: 100 }), fleet(950, 'valley', '5,-1', 'span', 1));
     for (const [hex, cost] of g.api.sea!.reach(g.s, 900)) {
-      if (hex === '0,0' || hex === '6,-1') continue;
+      if (hex === '0,0' || hex === '5,-1') continue;
       const one = new Game(g.api, g.s).do({ kind: 'sail', fleet: 900, to: hex });
       expect(ship(one, 900)).toMatchObject({ hex, left: 100 - cost });
     }
-    expect(g.api.sea!.reach(g.s, 900).has('6,-1')).toBe(true); // to attack it
-    expect(g.api.sea!.reach(g.s, 900).has('5,-1')).toBe(false); // the water it guards
+    expect(g.api.sea!.reach(g.s, 900).has('5,-1')).toBe(true); // to attack it
+    expect(g.api.sea!.reach(g.s, 900).has('4,-1')).toBe(false); // the water it guards
   });
 
   it('two fleets of one side become one when one sails to the other', () => {
@@ -124,6 +125,73 @@ describe('a voyage', () => {
     g.do({ kind: 'sail', fleet: 900, to: '4,0' });
     expect(g.s.fleets).toHaveLength(1);
     expect(ship(g, 950).ships).toHaveLength(3);
+  });
+});
+
+describe('winter at sea', () => {
+  const WINTER = 4, at = (g: Game, turn = WINTER, rng = 1): Game => { g.s = { ...g.s, turn, rng }; return g; };
+  const lone = (hex: string, t = 'span', n = 3, more: Partial<CampaignFleet> = {}, rng = 1): Game => at(float(game(), fleet(900, 'cascadia', hex, t, n, more)), WINTER, rng);
+  const RUNS = Array.from({ length: 400 }, (_, i) => i * 7919 + 1), hull = (g: Game): number => (g.s.fleets?.find(f => f.id === 900)?.ships ?? []).reduce((n, x) => n + x.hull, 0);
+
+  it('is safe in every harbor, whoever holds it, and in every other season', () => {
+    for (const rng of RUNS.slice(0, 60)) {
+      expect(hull(end(lone('0,0', 'span', 3, {}, rng)))).toBe(300);
+      for (const turn of [1, 2, 3]) expect(hull(end(at(lone('20,-1'), turn, rng)))).toBe(300);
+    }
+    expect(lone('0,0').api.sea!.storm!(lone('0,0').s, 900)).toBe(0);
+    expect(at(lone('20,-1'), 1).api.sea!.storm!(at(lone('20,-1'), 1).s, 900)).toBe(0);
+  });
+
+  it('a whole winter out there meets a storm as often as the odds he was told', () => {
+    const g = lone('20,-1');
+    expect(g.api.sea!.storm!(g.s, 900)).toBe(STORM.percent);
+    const hit = RUNS.filter(rng => hull(end(lone('20,-1', 'span', 3, {}, rng))) < 300).length;
+    expect(Math.abs(hit / RUNS.length - STORM.percent / 100)).toBeLessThan(0.08);
+  });
+
+  it('the plan tells the danger of each turn, and only when there is any', () => {
+    const g = lone('0,0'), plan = (to: string) => g.api.sea!.plan(g.s, 900, to)!;
+    expect(plan('10,0').storms).toEqual([Math.floor((STORM.percent * 9 * 25) / 2400)]); // nine hexes of sea into the harbor of Cove
+    expect(plan('20,0').storms).toEqual([STORM.percent - Math.ceil((STORM.percent * 25) / 2400)]); // he passes Cove, and lies out there for the rest of the season
+    expect(at(lone('0,0'), 1).api.sea!.plan(at(lone('0,0'), 1).s, 900, '20,0')).not.toHaveProperty('storms');
+    // Autumn is calm, but the voyage runs into winter, and is told so when he gives the order.
+    const slow = at(float(game({ rules: { allowance: 2 } }), fleet(900, 'cascadia', '0,-1', 'span', 1, { left: 200 })), 3), { stops, storms } = slow.api.sea!.plan(slow.s, 900, '20,-1')!;
+    expect(stops).toEqual([8, 16, 20]);
+    expect(storms).toEqual([0, STORM.percent, 0]);
+  });
+
+  it('a storm on the way strikes light ships hardest, and sinks a sturdy one only when it is damaged', () => {
+    const left = (t: string, h = 100): number[] => RUNS.map(rng => { const g = lone('20,-1', t, 4, { ships: ships(901, t, 4, h) }, rng); end(g); return g.s.fleets?.find(f => f.id === 900)?.ships.length ?? 0; });
+    const lost = (t: string, h?: number): number => left(t, h).reduce((n, x) => n + 4 - x, 0) / (4 * RUNS.length);
+    expect(lost('sunbeak')).toBe(0);
+    expect(lost('span')).toBeGreaterThan(0.02);
+    expect(lost('fin')).toBeGreaterThan(2 * lost('span'));
+    expect(lost('sunbeak', 40)).toBeGreaterThan(0.1);
+  });
+
+  it('men aboard drown with their ships, a fleet can be lost with all of them, and the news tells it', () => {
+    const army = (g: Game) => { const { goal: _, ...a } = g.army('cascadia'); return { ...a, units: foot(700, 600) }; }, seen = { some: false, all: false };
+    for (const rng of RUNS) {
+      const g = game(), a = army(g); g.s = { ...g.s, armies: g.s.armies.filter(x => x.id !== a.id) };
+      at(float(g, fleet(900, 'cascadia', '20,-1', 'fin', 4, { ships: ships(901, 'fin', 4, 60), army: a })), WINTER, rng); end(g);
+      const f = g.s.fleets?.find(x => x.id === 900), alive = f?.army ? count(f.army) : 0;
+      expect(alive).toBeLessThanOrEqual(f ? roomOf(f) : 0);
+      expect(alive).toBe(600 - (f ? Math.ceil((600 * (4 - f.ships.length)) / 4) : 600));
+      if (f && f.ships.length < 4) { seen.some = true; expect(g.text).toContain(`It loses ${4 - f.ships.length} of 4 squadrons, and ${600 - alive} men aboard drown. The others are damaged.`); }
+      if (!f) { seen.all = true; expect(g.text).toMatch(/The Fleet 900 is lost in a winter storm .*, and 600 men aboard drown\./); }
+    }
+    expect(seen).toEqual({ some: true, all: true });
+  });
+
+  it('a fleet that is lost on its way neither arrives nor attacks', () => {
+    const run = (rng: number): Game => { const g = at(float(game(), fleet(900, 'cascadia', '0,-1', 'fin', 1, { ships: ships(901, 'fin', 1, 5) }), fleet(950, 'valley', '38,-1', 'span', 1)), WINTER, rng); g.do({ kind: 'sail', fleet: 900, to: '36,-1' }); return g; };
+    const gone = RUNS.map(run).filter(g => !g.s.fleets!.some(f => f.id === 900));
+    expect(gone.length).toBeGreaterThan(0);
+    for (const g of gone) { expect(g.text).toContain('is lost in a winter storm'); expect(g.text).not.toContain('arrives'); expect(ship(g, 950).ships[0]!.hull).toBe(100); }
+  });
+
+  it('the same order from the same state brings the same storm', () => {
+    for (const rng of RUNS.slice(0, 20)) expect(end(lone('20,-1', 'fin', 3, {}, rng)).s).toEqual(end(lone('20,-1', 'fin', 3, {}, rng)).s);
   });
 });
 
@@ -136,9 +204,9 @@ describe('an army and a fleet', () => {
     expect(g.s.armies.some(a => a.id === id)).toBe(false);
     expect(ship(g, 900)).toMatchObject({ left: 2300, army: { id, left: 2300 } }); // a harbor of its own: 1 point
     g.do({ kind: 'sail', fleet: 900, to: '30,0' });
-    expect(ship(g, 900)).toMatchObject({ left: 2300 - 270, army: { left: 2300 - 270 } });
+    expect(ship(g, 900)).toMatchObject({ left: 2300 - 510, army: { left: 2300 - 510 } });
     g.do({ kind: 'land', fleet: 900, to: '30,0' });
-    expect(g.s.armies.find(a => a.id === id)).toMatchObject({ hex: '30,0', left: 2030 - 300, faction: 'cascadia' }); // an open shore: 3 points
+    expect(g.s.armies.find(a => a.id === id)).toMatchObject({ hex: '30,0', left: 1790 - 300, faction: 'cascadia' }); // an open shore: 3 points
     expect(ship(g, 900).army).toBeUndefined();
     expect(count(g.army('cascadia'))).toBe(600);
   });
@@ -336,13 +404,13 @@ describe('the real map', () => {
     expect(api.sea!.plan(g.s, 900, '-27,-28')).toBeNull();
   });
 
-  it('tin still comes from Almadena: no ship brings it into the land of Talassa while others hold the mouth', () => {
+  it('tin still comes from Almadena: no ship brings it into the land of Tallas while others hold the mouth', () => {
     const s = start('basin'), of = (r: string): string => world.regions.regions.find(x => x.id === r)!.faction, tin = world.resources.ores.filter(o => o.ore === 'tin'), basin = new Set(world.regions.regions.filter(r => r.faction === 'basin').flatMap(r => r.hexes));
     expect(tin.length).toBeGreaterThan(0);
     for (const o of tin) expect(of(l.regionOf.get(o.hex)!), o.name).toBe('southland');
-    // From every harbor outside the river, for Almadena who has it and Talassa who wants it, no water leads to a hex of Talassa.
+    // From every harbor outside the river, for Almadena who has it and Tallas who wants it, no water leads to a hex of Tallas.
     for (const f of ['southland', 'basin', 'valley'] as const) for (const p of l.water.ports) if (!river.inside.has(p.hex) && p !== river.port && (f === 'valley' || p !== bay.port) && !bay.inside.has(p.hex)) expect([...from(s, f, p.hex).keys()].filter(h => basin.has(h)), `${f} from ${p.id}`).toEqual([]);
-    // With the mouth in its hands Talassa gets through, and Almadena still does not without its leave.
+    // With the mouth in its hands Tallas gets through, and Almadena still does not without its leave.
     expect(from(give(s, 'basin'), 'basin', port('san-diego-bay').hex).has(port('lewiston').hex)).toBe(true);
     expect([...from(give(s, 'basin'), 'southland', port('san-diego-bay').hex).keys()].filter(h => basin.has(h))).toEqual([]);
     // Nothing a ship does brings goods: an order changes nobody's coin or grain but for the price of a ship.
@@ -351,7 +419,7 @@ describe('the real map', () => {
     expect(g.s.economy).toEqual(had);
   });
 
-  it('Talassa builds nothing at Lewiston, and what the people there build in a harbor it has taken', () => {
+  it('Tallas builds nothing at Lewiston, and what the people there build in a harbor it has taken', () => {
     const s = rich(start('basin')), g = new Game(api, s);
     expect(g.no({ kind: 'build', harbor: 'lewiston', t: 'fin' })).toContain('has no shipwrights');
     g.s = { ...give(s, 'basin'), regions: { ...s.regions, willapa: 'basin' }, armies: s.armies.filter(a => a.faction === 'basin') };
@@ -370,6 +438,22 @@ describe('the real map', () => {
     expect(theirs).toBeLessThan(up);
   });
 
+  it('the coast from end to end takes every fleet two seasons (Eric, Dec 24)', () => {
+    const outer = l.water.ports.filter(p => !l.water.passages.some(x => x.inside.has(p.hex)));
+    for (const t of Object.keys(SHIPS)) {
+      const speed = paceOf({ ships: ships(1, t, 1) }), far = Math.max(...outer.flatMap(a => { const { cost } = chart(l.water, a.hex, { faction: 'valley', speed, season: 'summer' }, () => true); return outer.map(b => cost.get(b.hex) ?? 0); }));
+      expect(far).toBeGreaterThan(l.full);
+      expect(far).toBeLessThanOrEqual(2 * l.full);
+    }
+  });
+
+  it('storms strike on open and coastal water, never in a harbor, a bay or a river', () => {
+    expect(l.water.ports.filter(p => exposed(l, p.hex))).toEqual([]);
+    for (const h of [...river.inside, ...bay.inside]) expect(exposed(l, h)).toBe(false);
+    for (const [h, k] of l.water.kinds) if (!l.water.portAt.has(h)) expect(exposed(l, h)).toBe(k !== 'sheltered');
+    expect(['spring', 'summer', 'autumn'].map(x => stormOdds(l, x as 'spring', l.full))).toEqual([0, 0, 0]);
+  });
+
   it('the summer wind is off, and would slow only ships that sail north at sea in summer', () => {
     expect(SUMMER_WIND.on).toBe(false);
     const cost = (north: boolean, season: 'summer' | 'winter', kind: 'open' | 'sheltered' | 'riverUp', on: boolean): number => price(l.water, { to: '', kind, north }, { faction: 'cascadia', speed: 100, season }, { on, percent: 150 });
@@ -377,7 +461,7 @@ describe('the real map', () => {
     expect(cost(true, 'summer', 'open', true)).toBe(18);
     for (const x of [cost(false, 'summer', 'open', true), cost(true, 'winter', 'open', true)]) expect(x).toBe(12);
     expect(cost(true, 'summer', 'sheltered', true)).toBe(10);
-    expect(cost(true, 'summer', 'riverUp', true)).toBe(36);
+    expect(cost(true, 'summer', 'riverUp', true)).toBe(18); // on a river they make twice their pace at sea
   });
 
   describe('the stewards', () => {
@@ -387,7 +471,7 @@ describe('the real map', () => {
       expect('fleets' in g.s || 'shipyards' in g.s).toBe(false);
     });
 
-    it('build up to what the player has, but for Talassa, keep their ships in one harbor, and stay on their side of the mouths', () => {
+    it('build up to what the player has, but for Tallas, keep their ships in one harbor, and stay on their side of the mouths', () => {
       const g = float(new Game(api, start('cascadia')), fleet(4000, 'cascadia', port('elliott-bay').hex, 'fin', 8));
       const most = new Map<FactionCode, number>();
       for (let i = 0; i < 16; i++) { end(g); while (g.s.battle) g.fight(0, [0.9, 0.5]); for (const f of FACTIONS) most.set(f, Math.max(most.get(f) ?? 0, navy(g.s, f))); }

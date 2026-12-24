@@ -1,6 +1,6 @@
 // The stewards' ships (#316). A steward wants no war at sea of his own: he builds warships only while the player has
 // some, keeps them at one harbor, and goes for a player's fleet near his coast that he can beat.
-import type { CampaignFleet, CampaignState } from '../shared/campaign';
+import { seasonOf, type CampaignFleet, type CampaignState } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
 import { books, priceOf } from './economy';
 import { buildable, canBuild, fleetById, fleetsOf, layKeel, shutIn, withFleet } from './fleets';
@@ -49,7 +49,8 @@ export function sendOut(l: Land, start: CampaignState, news: News): CampaignStat
 }
 function command(l: Land, s: CampaignState, f: CampaignFleet, news: News): CampaignState {
   const own = portsOf(l, s, f.faction), beats = (x: CampaignFleet): boolean => worthOf(f) * 100 >= worthOf(x) * STEWARD_ODDS_PERCENT, post = seaPost(l, s, f.faction);
-  const prey = fleetsOf(s, s.player).filter(x => beats(x) && own.some(p => apart(p.hex, x.hex) <= STEWARD_SEA_WATCH)).sort((a, b) => apart(f.hex, a.hex) - apart(f.hex, b.hex) || a.id - b.id);
+  // In winter he hunts nobody and brings his ships home.
+  const prey = (seasonOf(s.turn) === 'winter' ? [] : fleetsOf(s, s.player)).filter(x => beats(x) && own.some(p => apart(p.hex, x.hex) <= STEWARD_SEA_WATCH)).sort((a, b) => apart(f.hex, a.hex) - apart(f.hex, b.hex) || a.id - b.id);
   for (const to of [...prey.map(x => x.hex), ...(post && post.hex !== f.hex && !shutIn(l, s, post) ? [post.hex] : [])]) { const next = sail(l, s, f, to, news); if (typeof next !== 'string') return fleetById(next, f.id)?.goal ? withFleet(next, f.id, { goal: null }) : next; }
   return s;
 }

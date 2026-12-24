@@ -80,6 +80,8 @@ export class Turns {
       // The same order as after a played battle, only that the engine has worked out the result.
       const offer = choice === 'settle' ? this.api.settling?.(this.s) : null;
       if (offer) {
+        await this.host.save(this.s, 'battle'); // so he can go back and fight it after all (Eric, Dec 24)
+        if (this.closed) return;
         const done = this.api.apply(this.s, offer.order);
         if (done.ok) await this.take(done, true); else this.table.refuse(done.reason);
         continue;

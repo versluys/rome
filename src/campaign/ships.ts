@@ -29,7 +29,7 @@ export const SHIPS: Readonly<Record<string, ShipType>> = {
   span: { label: 'Span Galleys', hull: 5, speed: 4, ram: 2, marines: 9, coin: 540, men: 140, turns: 2, carries: 200 },
 };
 
-/** What each faction builds. Talassa has no navy and no shipwrights (Eric, Dec 11): in a harbor it has taken it builds what the people there built before. */
+/** What each faction builds. Tallas has no navy and no shipwrights (Eric, Dec 11): in a harbor it has taken it builds what the people there built before. */
 export const SHIP_LIST: Readonly<Record<FactionCode, readonly string[]>> = { valley: ['span'], basin: [], southland: ['sunbeak'], cascadia: ['fin'] };
 
 export function shipType(key: string): ShipType {

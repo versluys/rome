@@ -5,7 +5,8 @@ import { add, blob, bump, capped, clamp, curve, lathe, mix, mul, norm, smooth, s
 import type { V3 } from './shapes';
 import type { Fig } from './fig';
 
-export interface HorseOpts { readonly pony?: boolean; /** Saddle cloth reach from the spine, radians. */ readonly cloth?: { z0: number; z1: number; drop: number }; readonly breast?: boolean }
+export interface HorseOpts { readonly pony?: boolean; /** Saddle cloth reach from the spine, radians. */ readonly cloth?: { z0: number; z1: number; drop: number }; readonly breast?: boolean;
+  /** Armour of steel plates: all round him to the knee, or the chest and face only. */ readonly bard?: 'full' | 'front' }
 
 // barrel cross-sections from rump to chest
 const Z = [-0.80, -0.70, -0.52, -0.30, -0.05, 0.20, 0.42, 0.60, 0.70];
@@ -66,10 +67,10 @@ export function horse(m: Fig, o: HorseOpts = {}): void {
       [0.17, 0.155, 0.09, 0.056, 0.038, 0.046, 0.048]);
   }
 
-  // mane, forelock and tail: ragged solid locks, streaked in the vertex colors
+  // mane, forelock and tail: ragged solid locks, streaked in the vertex colors; an armored neck covers the mane
   m.at('hNeck');
   const mh = o.pony ? 0.17 : 0.115, streak = (u: number) => 0.6 + 0.4 * Math.abs(Math.sin(u * 47) * Math.sin(u * 19 + 1));
-  for (const side of [1, -1]) surface(m.p('mane'), n(56), n(6), (u, v) => {
+  if (!o.bard) for (const side of [1, -1]) surface(m.p('mane'), n(56), n(6), (u, v) => {
     const c = neck(mix(0.12, 1, u)), nb = norm(sub(neck(Math.min(1, u + 0.02)), neck(Math.max(0, u - 0.02)))), up = norm([0, nb[2], -nb[1]]);
     const crest = add(c, mul(up, nd(mix(0.12, 1, u)) * thick + 0.012)), fall = mh * v * (0.86 + 0.14 * Math.sin(u * 61 + side));
     return [side * (0.012 + 0.075 * Math.sin(Math.min(1, v * 1.1) * 1.5)) * (side > 0 ? 1 : 0.35), crest[1] - fall * 0.92 + 0.02 * (1 - v), crest[2] + fall * 0.12];
@@ -96,6 +97,7 @@ export function horse(m: Fig, o: HorseOpts = {}): void {
     const a = mix(-0.35, Math.PI + 0.35, u), k = Math.max(0, Math.sin(a));
     return [Math.cos(a) * 0.305, 1.13 + (v - 0.5) * 0.075 - 0.05 * k, 0.40 + 0.375 * Math.pow(k, 0.8)];
   }, { size: [0.8, 0.07], inside: [0, 1.15, 0.2] });
+  if (o.bard) barding(m, o.bard, neck, nd, nw, head, hd, hw);
   const c = o.cloth;
   if (c) {
     const cloth = (key: string, off: number, d0: number, d1: number, z0: number, z1: number): void => {
@@ -108,4 +110,35 @@ export function horse(m: Fig, o: HorseOpts = {}): void {
     cloth('cloth', 0.020, 0, c.drop, c.z0, c.z1);
     cloth('trim', 0.015, 0, c.drop + 0.09, c.z0 - 0.045, c.z1 + 0.045); // hem shows all round
   }
+}
+
+/** Rows of steel plates with yellow lacing between them (matches the riders' coats in gear.ts). */
+const LACE: V3 = [1.05, 0.80, 0.16];
+const plates = (row: number, x: number): V3 | number => { const fy = row - Math.floor(row), fx = Math.abs(x - Math.floor(x) - 0.5) * 2; return fy > 0.86 ? LACE : mix(0.70, 1.06, 1 - fy) * mix(1, 0.62, smooth(0.72, 1, fx)); };
+type Path = (t: number) => V3; type Num = (t: number) => number;
+/** Horse armour (Kiln Riders; the Noon Guard wear the front of it). It hangs clear of the legs and ends above the knee. */
+function barding(m: Fig, kind: 'full' | 'front', neck: Path, nd: Num, nw: Num, head: Path, hd: Num, hw: Num): void {
+  const n = m.k.bind(m), ROW = 0.075, low = 0.70, skirtAt = (a0: number, a1: number, cz: number, rx: number, rz: number, top: (a: number) => number, flare = 0.13) => {
+    const f = (u: number, v: number): V3 => { const a = mix(a0, a1, u), y = mix(top(a), low + 0.015 * Math.sin(a * 6), v), out = 1 + flare * Math.sqrt(v); return [Math.cos(a) * rx * out, y, cz + Math.sin(a) * rz * out]; };
+    surface(m.p('bard'), n(90), n(44), f, { size: [1.4, 0.5], inside: [0, 1, cz], col: (u, v) => plates(f(u, v)[1] / ROW, u * 22) });
+    tube(m.p('trim'), t => f(t, 1), () => 0.026, n(6), n(56), [0, 1, 0]);
+  };
+  m.at('hBody');
+  skirtAt(-0.35, Math.PI + 0.35, 0.40, 0.312, 0.395, a => (kind === 'full' ? 1.26 : 1.16) + 0.10 * Math.max(0, Math.sin(a)));
+  if (kind === 'full') {
+    // over the back and down both flanks, standing off the haunches so they have room to gallop, then round the rump
+    const side = (u: number, v: number): V3 => { const z = mix(-0.62, 0.56, u), k = 2 * v - 1, s = Math.sign(k) || 1, q = Math.abs(k); if (q < 0.5) return barrel(Math.PI / 2 - s * (q / 0.5) * 1.25, z, 0.034); const p = barrel(Math.PI / 2 - s * 1.25, z, 0.034), t = (q - 0.5) / 0.5; return [p[0] * (1 + 0.16 * t) + Math.sign(p[0]) * 0.085 * Math.sin(Math.PI * Math.min(1, t * 0.75 + 0.1)) * smooth(-0.05, -0.36, z), mix(p[1], low + 0.015 * Math.sin(z * 14), t), z]; };
+    surface(m.p('bard'), n(70), n(110), side, { size: [1.1, 1.6], inside: [0, 1.0, 0], col: (u, v) => plates(side(u, v)[1] / ROW, u * 26) });
+    for (const v of [0, 1]) tube(m.p('trim'), t => side(t, v), () => 0.026, n(6), n(40), [0, 1, 0]);
+    skirtAt(Math.PI + 0.05, 2 * Math.PI - 0.05, -0.50, 0.235, 0.27, a => 1.36 + 0.08 * Math.sin(-a), 0.72);
+  }
+  // plates up the neck, and a face plate with a gold sun
+  m.at('hNeck');
+  surface(m.p('bard'), n(40), n(44), (u, v) => { const t = mix(0.14, 0.93, v), c = neck(t), T = norm(sub(neck(Math.min(1, t + 0.02)), neck(Math.max(0, t - 0.02)))), N: V3 = norm([0, T[2], -T[1]]), a = mix(-1.2, Math.PI + 1.2, u), A = nw(t) * 1.08 + 0.022, B = nd(t) * 1.02 + 0.020; return add(c, add([Math.cos(a) * A, 0, 0], mul(N, Math.sin(a) * B))); }, { size: [0.8, 0.8], inside: neck(0.5), col: (u, v) => plates(v * 9, u * 12) });
+  m.at('hHead');
+  const face = (u: number, v: number): V3 => { const t = mix(0.10, 0.80, v), c = head(t), T = norm(sub(head(Math.min(1, t + 0.02)), head(Math.max(0, t - 0.02)))), N: V3 = norm([0, -T[2], T[1]]), a = mix(0.45, Math.PI - 0.45, u), up: V3 = N[2] < 0 ? mul(N, -1) : N; return add(c, add([Math.cos(a) * (hw(t) + 0.014), 0, 0], mul(up, Math.sin(a) * (hd(t) + 0.014)))); };
+  surface(m.p('bard'), n(24), n(26), face, { size: [0.2, 0.5], inside: head(0.45) });
+  for (const u of [0, 1]) tube(m.p('gold'), t => face(u, t), () => 0.008, n(5), n(20));
+  const p = face(0.5, 0.22), out = norm(sub(p, head(0.27))), x: V3 = [1, 0, 0], y = norm([0, out[2], -out[1]]);
+  surface(m.p('gold'), n(40), n(5), (u, v) => { const a = u * TAU, r = (0.040 + 0.030 * Math.pow(Math.abs(Math.cos(a * 5)), 1.4)) * v; return add(add(p, mul(out, 0.008 + 0.018 * (1 - v * v))), add(mul(x, Math.cos(a) * r), mul(y, Math.sin(a) * r))); }, { closedU: true, inside: head(0.27) });
 }

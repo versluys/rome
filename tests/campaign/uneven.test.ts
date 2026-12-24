@@ -21,7 +21,7 @@ const camp = (g: Game, f: FactionCode, hex: string): Game => { g.s = put(g.s, g.
 describe('an army far smaller than its foe', () => {
   it('may not attack him, and three to one is where that starts', () => {
     const g = field(), id = g.army('basin').id, foe = g.army('cascadia').id, ask = (mine: number, his: number) => g.api.canAttack(cut(cut(g.s, id, mine), foe, his), id, foe);
-    expect(ask(35, 105)).toBe('The Morivik army has 105 men. The Talassa army has 35, far too few to attack it.');
+    expect(ask(35, 105)).toBe('The Morivik army has 105 men. The Tallas army has 35, far too few to attack it.');
     expect(ask(35, 104)).toBe(true);
     expect(ask(35, 35)).toBe(true); // two small armies may fight each other
     expect(ask(1, FAR_BIGGER)).toMatch(/far too few/);
@@ -31,13 +31,13 @@ describe('an army far smaller than its foe', () => {
   it('is told no more of him than he sees', () => {
     const g = field({ hexes: row(40), seats: { valley: '39,0', basin: '0,0', cascadia: '3,0' } }), id = g.army('basin').id, foe = g.army('cascadia').id;
     const at = (hex: string) => { const s = put(cut(g.s, id, 35), foe, { hex }), r = g.api.apply(s, { kind: 'march', army: id, to: hex }); return [g.api.canAttack(s, id, foe), r.ok || r.reason]; };
-    expect(at('3,0')).toEqual(Array(2).fill(`The Morivik army has ${count(g.army('cascadia'))} men. The Talassa army has 35, far too few to attack it.`));
-    expect(at('4,0')).toEqual(Array(2).fill('The Talassa army is far too small to attack a host the size of the Morivik army.'));
+    expect(at('3,0')).toEqual(Array(2).fill(`The Morivik army has ${count(g.army('cascadia'))} men. The Tallas army has 35, far too few to attack it.`));
+    expect(at('4,0')).toEqual(Array(2).fill('The Tallas army is far too small to attack a host the size of the Morivik army.'));
     expect(at('20,0')).toEqual(['That army is no more.', true]);
     expect(g.api.canAttack(g.s, id, 99)).toBe('That army is no more.');
     expect(g.api.canAttack(g.s, 99, id)).toBe('That army is no more.');
-    expect(g.api.canAttack(g.s, foe, id)).toBe('The Morivik army is not yours to command. You lead Talassa.');
-    expect(g.api.canAttack(g.s, id, id)).toBe('The Talassa army is one of your own.');
+    expect(g.api.canAttack(g.s, foe, id)).toBe('The Morivik army is not yours to command. You lead Tallas.');
+    expect(g.api.canAttack(g.s, id, id)).toBe('The Tallas army is one of your own.');
   });
 
   it('is refused a march at him, and neither reach nor plan offers it', () => {
@@ -57,7 +57,7 @@ describe('an army far smaller than its foe', () => {
     g.do({ kind: 'march', army: id, to: '20,0' });
     expect(g.army('basin')).toMatchObject({ hex: '19,0', left: 1100 });
     expect(g.events.map(e => e.kind)).toEqual(['marched', 'spotted', 'marched']);
-    const why = `The Morivik army has ${count(g.army('cascadia'))} men. The Talassa army has 35, far too few to attack it.`;
+    const why = `The Morivik army has ${count(g.army('cascadia'))} men. The Tallas army has 35, far too few to attack it.`;
     expect(g.no({ kind: 'march', army: id, to: '20,0' })).toBe(why);
     expect(g.no({ kind: 'march', army: id, to: '30,0' })).toBe(`The Morivik army bars the way at Seat cascadia. ${why}`);
   });
@@ -99,14 +99,14 @@ describe('an army attacked by one far bigger', () => {
     expect(g.army('basin')).toMatchObject({ hex: '2,0', left: 200 });
     expect([g.s.won, g.s.lost]).toEqual([0, 0]);
     expect(g.events.map(e => [e.kind, e.army])).toEqual([['slipped', foe], ['marched', id]]);
-    expect(g.events[0]!.text).toBe('The Morivik army is far outnumbered by the Talassa army. It slips away and stands in the Seat valley region.');
+    expect(g.events[0]!.text).toBe('The Morivik army is far outnumbered by the Tallas army. It slips away and stands in the Seat valley region.');
     expect(g.events[0]!.path![0]).toBe('2,0');
     expect(g.events[0]!.path!.at(-1)).toBe(d.hex);
   });
 
   it('does the same for the player\'s army, which drops its goal and keeps its march, so nobody can pin it', () => {
     const g = field(), id = g.army('basin').id, foe = g.army('cascadia').id;
-    // Morivik marches after Talassa in the order of ids, so Talassa's army has a goal and has not got far.
+    // Morivik marches after Tallas in the order of ids, so Tallas's army has a goal and has not got far.
     g.s = cut(put(put(g.s, id, { hex: '-2,1' }), foe, { goal: '-2,1' }), id, 35);
     g.do({ kind: 'endTurn' });
     expect(g.s.battle).toBeUndefined();
@@ -114,7 +114,7 @@ describe('an army attacked by one far bigger', () => {
     expect(apart(g.army('basin').hex, '-2,1')).toBeGreaterThanOrEqual(SLIP_LEAST);
     expect(g.army('cascadia').hex).toBe('-2,1');
     expect(g.events.map(e => e.kind)).toEqual(['turn', 'slipped', 'marched']);
-    expect(g.text).toContain('The Talassa army is far outnumbered by the Morivik army. It slips away and stands');
+    expect(g.text).toContain('The Tallas army is far outnumbered by the Morivik army. It slips away and stands');
     g.do({ kind: 'march', army: id, to: '0,0' });
   });
 

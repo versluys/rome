@@ -20,7 +20,7 @@ describe('the ground in sight', () => {
       const scouts = hexes.map((hex, i): CampaignArmy => ({ ...foe, id: 1000 + i, hex, units: [] })), seen = api.sight({ ...s, armies: [...mainOnly(s).armies.filter(a => a.faction === faction), ...scouts] });
       expect(sight).toEqual(new Set(scouts.filter(a => seen.has(a.id)).map(a => a.hex)));
       expect(sight.size).toBeGreaterThan(400);
-      expect(sight.size).toBeLessThan(hexes.length * 0.6); // Talassa's land is half the map
+      expect(sight.size).toBeLessThan(hexes.length * 0.6); // Tallas's land is half the map
     }
   });
 });

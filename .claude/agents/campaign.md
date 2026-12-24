@@ -16,7 +16,7 @@ You are the Campaign agent for the Rome USA strategy game. Read `CLAUDE.md`, "Ca
 - **Geography comes from `data/hex/`.** Never type a place, an ore site or a distance into the code. If the data is wrong, open an issue for the Data Pipeline agent.
 - **Unit prices come from `src/data/units.ts`.** The Unit Designer decides them.
 - **Numbers live in one file,** `src/campaign/rules.ts`, each with a line saying where it comes from or that it is a first guess.
-- **Tin comes from Almadena** (Eric, Dec 22). Talassa must depend on it, over the desert roads. "The tin road" in `ROADMAP.md` has the rules. Never add a rule that gives Talassa tin another way without Eric's yes.
+- **Tin comes from Almadena** (Eric, Dec 22). Tallas must depend on it, over the desert roads. "The tin road" in `ROADMAP.md` has the rules. Never add a rule that gives Tallas tin another way without Eric's yes.
 - **Stewards, not generals.** Until Phase 5 the other factions are run by a steward: a short list of simple rules that feeds, recruits, trades and defends. It exists so the campaign can be tested. Do not grow it into a real opponent.
 - **Fast.** One turn for all four factions takes under half a second on the build machine, or say so in the PR.
 

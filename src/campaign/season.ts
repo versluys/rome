@@ -6,6 +6,7 @@ import { sendOut } from './admirals';
 import { armyById, men, menOf, withArmy } from './armies';
 import { closeBooks } from './economy';
 import { putToSea } from './fleets';
+import { lieOut } from './weather';
 import { comeOfAge } from './generals';
 import { passName, type Land } from './land';
 import { goOn } from './marching';
@@ -18,7 +19,7 @@ export function nextTurn(l: Land, s: CampaignState, news: News): CampaignState {
   const season = seasonOf(s.turn + 1), name = season.charAt(0).toUpperCase() + season.slice(1), seen = sight(l, s);
   news.add({ kind: 'turn', text: `${name} of year ${yearOf(s.turn + 1)} begins.` });
   // The old turn ends first: the stewards spend, and then everybody's books are closed.
-  let state: CampaignState = { ...closeBooks(l, keepHouse(l, s), news), turn: s.turn + 1 };
+  let state: CampaignState = { ...closeBooks(l, keepHouse(l, lieOut(l, s, news)), news), turn: s.turn + 1 };
   state = putToSea(l, comeOfAge(l, state, news), news);
   const percent = Math.round((l.map.rules.snowLoss ?? 0) * 100);
   for (const a of state.armies) {
