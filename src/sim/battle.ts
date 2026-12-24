@@ -9,6 +9,7 @@ import { Rng } from './rng';
 import { PI, sq, hypot, sin, cos, atan2, exp, log } from './dmath';
 import { TYPES, ARMIES } from '../data/units';
 import { OFFICERS } from '../data/officers';
+import { blocked, buildNav, clip, gateDepth, gateOnLine, gateSide, nearWall, open, route, slide, throughGate, walk, WALL_CLEAR } from './walls';
 
 /** Body radius of a foot soldier, metres. Weapon reach values in TYPES are tuned against it. */
 export const FOOT_RAD = 0.4;
@@ -413,6 +414,25 @@ export function guardStrength(n: number, start: number, full: number, alone: boo
   return [alone ? share : n, share];
 }
 
+// ---------- a last stand (issue #301) ----------
+
+/** Share of the men an army brought that must be dead before a unit of a standing army may break. */
+export const STAND_SHARE = 0.5;
+/**
+ * When a stand ends, every unit whose morale would sit under the Wavering line gets just enough nerve to
+ * stand above it, plus up to NERVE_RND points (a seeded roll). The nerve fades with a time constant of
+ * NERVE_FADE seconds, so the units go one after another over some seconds, not all in the same tick.
+ */
+export const NERVE_RND = 3, NERVE_FADE = 10;
+/** A standing army's melee troops come to the help of a unit fighting beside them within this distance (metres), and go back to their place when the enemy is this much further off. */
+export const STAND_HELP = 35, STAND_LEASH = 55;
+/** The computer's standing army goes over to the attack once nothing has happened for this many seconds and the enemy is the computer's too, or once the enemy is down to STAND_SALLY of its strength. */
+export const STAND_QUIET = 90, STAND_SALLY = 0.25;
+/** How far inside the gate line the front rank stands that holds the gate, metres. */
+export const GATE_FRONT = 2.5;
+/** A unit fighting this close to a gate, or on its way through, keeps its friends waiting outside (metres). */
+export const GATE_BUSY = 22;
+
 export const SIM = (() => {
   const DT = 1 / 30, G = 9.81, HALF = 320, CELL = 3;
 
@@ -457,7 +477,7 @@ export const SIM = (() => {
     query(s.x, s.z, r, o => {
       if (o.side === s.side || !o.alive || (o.state === 'rout') !== wantRout) return;
       const dx = o.x - s.x, dz = o.z - s.z, d = dx * dx + dz * dz;
-      if (d < bd) { bd = d; best = o; }
+      if (d < bd && !(S.nav && blocked(S.nav, s.x, s.z, o.x, o.z))) { bd = d; best = o; }
     });
     return best;
   }
@@ -470,7 +490,7 @@ export const SIM = (() => {
       const dx = o.x - s.x, dz = o.z - s.z, d2 = dx * dx + dz * dz;
       if (d2 > q * q) return;
       const gap = Math.sqrt(d2) - meleeReach(R, o.rad);
-      if (gap <= bd) { bd = gap; best = o; }
+      if (gap <= bd && !(S.nav && blocked(S.nav, s.x, s.z, o.x, o.z))) { bd = gap; best = o; }
     });
     return best;
   }
@@ -532,8 +552,9 @@ export const SIM = (() => {
     if (u.engaged && u.depth !== d0) {
       // in melee the front rank holds its ground as the rear thins: move the anchor so the front
       // stays where it is and the men behind step up to it (issue #3)
-      const k = (d0 - u.depth) / 2 * u.T.rk * u.F.rk;
+      const k = (d0 - u.depth) / 2 * u.T.rk * u.F.rk, ox = u.cx, oz = u.cz;
       u.cx += sin(u.a) * k; u.cz += cos(u.a) * k;
+      if (S.nav) keepAnchor(u, ox, oz);
     }
   }
   const slotPos = formationSlot;
@@ -552,13 +573,14 @@ export const SIM = (() => {
       engaged: false, noFightT: 0, fightN: 0, contactN: 0, pFightN: 0, pContactN: 0, fN: 0, fL: 0, fR: 0, pfN: 0, pfL: 0, pfR: 0, ptx: 0, ptz: 0, tgx: 0, tgz: 0, idleT: 0, lastContact: -99, charged: false,
       pursueT: 0, moving: false, soldiers: [], homeX: d.x, homeZ: d.z, formN: men, dirty: false, lag: 0, lagSum: 0, lagN: 0,
       skT: rnd() * 0.4, fireTarget: null, fireTarget0: null, lineSet: false, meleeT: 0, flankSide: 0, cavWait: 0,
-      coh: cohesionCap(discipline(T)), closeT: 0, shake: 0, volN: 1, volT: 0, volPost: null, give: 0, surgeA: 0, surged: false, waverT: 0, waverRun: 0, waverMin: 0 };
+      coh: cohesionCap(discipline(T)), closeT: 0, shake: 0, volN: 1, volT: 0, volPost: null, give: 0, surgeA: 0, surged: false, waverT: 0, waverRun: 0, waverMin: 0,
+      nerve: 0, post: null, gate: null, wide: 0 }; // the stand and the walls (#301)
     u.F = formMods(u);
     for (let i = 0; i < men; i++) {
       const s = { u, side, alive: true, fled: false, state: 'form', x: 0, z: 0, vx: 0, vz: 0, a, file: -1, rank: i,
         target: null, cd: rnd(), chk: rnd() * 0.3, chg: 0, chasing: false, wrap: false, mcd: rnd() * 2.5,
         ammo: T.mis ? T.mis.ammo : 0, lunge: 0, phase: rnd() * 6.28, fleeX: 0, dieT: 0, dieDir: 1,
-        hp: 1, isCap: false, officer: '', rad: T.rad, down: 0, surge: 0, surge0: 0, sdx: 0, sdz: 0, kd: 0, surgeId: 0, kdBy: 0, volN: 0,
+        hp: 1, isCap: false, officer: '', rad: T.rad, down: 0, surge: 0, surge0: 0, sdx: 0, sdz: 0, kd: 0, surgeId: 0, kdBy: 0, volN: 0, hopT: 0, hop: false, hx: 0, hz: 0,
         strayX: sin(i * 12.9898 + 1), strayZ: sin(i * 78.233 + 2) }; // which way he strays when the ranks loosen (#70)
       u.soldiers.push(s); S.soldiers.push(s);
     }
@@ -578,7 +600,13 @@ export const SIM = (() => {
       ai: [{ engage: false, engageT: 0 }, { engage: false, engageT: 0 }], aiSides: [false, true], kMelee: 0.15, kMissile: 0.4, groupSeq: 0, surgeSeq: 0 };
     S.armies = opts.armies ?? ARMIES;
     S.matchup = !!opts.matchup;
+    S.walls = opts.walls ?? [];
+    S.nav = buildNav(S.walls, HALF);
+    S.gateSeq = 0;
     S.armies.forEach((A, side) => A.units.forEach(d => makeUnit(side, d)));
+    if (S.nav) for (const u of S.units) keepClear(u);
+    // an army that makes a stand, until half of the men it brought are dead (#301)
+    S.stand = S.armies.map(A => !!A.stand);
     computeStrength();
     // the share of its full strength each side brought, exactly 1 when every unit is full (#254)
     S.came = [0, 1].map(sd => {
@@ -650,7 +678,7 @@ export const SIM = (() => {
   }
 
   // ---------- orders ----------
-  function halt(u) { u.order = { kind: 'hold' }; u.cx = u.mx; u.cz = u.mz; u.running = u.runToggle && u.F.run; u.pursueT = 0; u.moving = false; u.charged = false; u.volPost = null; }
+  function halt(u) { u.order = { kind: 'hold' }; u.cx = u.mx; u.cz = u.mz; settle(u); u.running = u.runToggle && u.F.run; u.pursueT = 0; u.moving = false; u.charged = false; u.volPost = null; }
   function disengage(u) { for (const s of u.soldiers) if (s.alive && s.state === 'fight') { s.state = 'form'; s.target = null; s.chasing = false; } u.engaged = false; }
   function moveTo(u, x, z, fa, run, extra) {
     if (!ready(u)) return;
@@ -658,7 +686,8 @@ export const SIM = (() => {
     if (u.engaged) disengage(u);
     u.surgeA = 0; for (const s of u.soldiers) s.surge = 0; // a new order ends a charge surge (#87)
     u.order = Object.assign({ kind: 'move', x: clampXY(x), z: clampXY(z), fa, disengage: dis }, extra || {});
-    u.cx = u.mx; u.cz = u.mz; u.pursueT = 0; u.charged = false;
+    if (S.nav) { slide(S.nav, u.order.x, u.order.z, u.order.x, u.order.z, WALL_CLEAR + 0.5); u.order.x = S.nav.x; u.order.z = S.nav.z; }
+    u.cx = u.mx; u.cz = u.mz; settle(u); u.pursueT = 0; u.charged = false;
     if (!u.order.volley) { u.volPost = null; if (u.volT > 0) nextVolley(u); } // any other order ends the volley cycle (#106)
     u.running = (!!run || u.runToggle) && u.F.run;
     if (fa !== undefined) u.ta = fa;
@@ -670,7 +699,11 @@ export const SIM = (() => {
     const grp = us.length > 1 && us.every(u => u.group && u.group === us[0].group);
     let maxSp;
     if (grp) maxSp = Math.min(...us.map(u => ((run || u.runToggle) && u.F.run ? u.T.run : u.T.walk) * u.F.speed));
-    for (const u of us) moveTo(u, us.length > 1 ? x + (u.mx - gx) : x, us.length > 1 ? z + (u.mz - gz) : z, fa, run, { auto: !!auto, maxSp });
+    for (const u of us) {
+      let tx = us.length > 1 ? x + (u.mx - gx) : x, tz = us.length > 1 ? z + (u.mz - gz) : z;
+      if (S.nav) { clip(S.nav, x, z, tx, tz, WALL_CLEAR + 2); tx = S.nav.x; tz = S.nav.z; } // the whole group ends on the side of the wall that was pointed at
+      moveTo(u, tx, tz, fa, run, { auto: !!auto, maxSp });
+    }
   }
   function orderAttack(us, target) {
     if (!target || !active(target)) return;
@@ -686,7 +719,7 @@ export const SIM = (() => {
     for (const u of us) { if (!u.T.special) continue; u.form = v ? u.T.special : 'normal'; if (v) u.loose = false; refreshForm(u, false); }
   }
   function setWidth(us, delta) {
-    for (const u of us) { const nf = Math.max(MIN_FILES, Math.min(Math.max(MIN_FILES, u.n), (u.curFiles || u.files) + delta)); if (nf !== u.files) { u.files = nf; assignSlots(u, true); } }
+    for (const u of us) { const nf = Math.max(MIN_FILES, Math.min(Math.max(MIN_FILES, u.n), (u.curFiles || u.files) + delta)); if (nf !== u.files) { u.files = nf; u.wide = 0; assignSlots(u, true); } }
   }
   function turnUnits(us, da) {
     for (const u of us) { if (!ready(u)) continue; u.ta += da; if (u.order.kind === 'move' && u.order.fa !== undefined) u.order.fa += da; }
@@ -748,19 +781,135 @@ export const SIM = (() => {
   }
 
   // ---------- unit logic ----------
-  function moveAnchor(u, x, z, dt, attack) {
+  function moveAnchor(u, x, z, dt, attack, aim) {
+    let via = false;
+    if (S.nav) { const w = wayPoint(u, x, z, aim); if (w) { via = true; x = w[0]; z = w[1]; } }
     const dx = x - u.cx, dz = z - u.cz, d = hypot(dx, dz);
     if (d < 0.4) {
       u.moving = false;
-      if (u.order.kind === 'move') { u.order = { kind: 'hold' }; u.running = u.runToggle && u.F.run; }
+      if (u.order.kind === 'move' && !via) { u.order = { kind: 'hold' }; u.running = u.runToggle && u.F.run; }
       return;
     }
     let sp = (u.running && u.F.run ? u.T.run : u.T.walk) * u.F.speed;
     if (u.order.maxSp) sp = Math.min(sp, u.order.maxSp);
     if (u.lag > 3) sp *= 0.6; if (u.lag > 6) sp *= 0.4;
-    const st = Math.min(d, sp * dt);
+    const st = Math.min(d, sp * dt), ox = u.cx, oz = u.cz;
     u.cx += dx / d * st; u.cz += dz / d * st; u.moving = true;
-    if (!attack && d > 3 && u.order.fa === undefined) u.ta = atan2(dx, dz);
+    if (S.nav) keepAnchor(u, ox, oz);
+    if (!via && !attack && d > 3 && u.order.fa === undefined) u.ta = atan2(dx, dz);
+  }
+
+  // ---------- walls and gates (#301) ----------
+  // Everything here runs only when the battle has walls (S.nav). The geometry is in walls.ts.
+  /** The unit's anchor slides along a wall like a man does. (ox, oz) is where it was. */
+  function keepAnchor(u, ox, oz) { slide(S.nav, ox, oz, u.cx, u.cz); u.cx = S.nav.x; u.cz = S.nav.z; }
+  /** After the anchor was set to the middle of the men: if they stand on both sides of a wall, take the place of the man nearest to that middle. */
+  function settle(u) {
+    if (!S.nav) return;
+    const m = nearestOf(u, u.cx, u.cz); if (!m) return;
+    if (nearWall(S.nav, u.cx, u.cz, WALL_CLEAR) || blocked(S.nav, m.x, m.z, u.cx, u.cz)) { u.cx = m.x; u.cz = m.z; }
+  }
+  /** At the start: nobody stands in a wall, and a unit's men all stand on the same side of it. */
+  function keepClear(u) {
+    const N = S.nav;
+    slide(N, u.cx, u.cz, u.cx, u.cz, WALL_CLEAR + 0.5); u.cx = N.x; u.cz = N.z;
+    for (const s of u.soldiers) {
+      clip(N, u.cx, u.cz, s.x, s.z); slide(N, u.cx, u.cz, N.x, N.z); s.x = N.x; s.z = N.z;
+      if (blocked(N, u.cx, u.cz, s.x, s.z)) { s.x = u.cx; s.z = u.cz; }
+    }
+  }
+  /** After all moving and pushing in a tick: nobody has crossed a wall or stands in one. */
+  function keepOut() {
+    const N = S.nav;
+    for (const s of S.soldiers) if (s.alive) { slide(N, s.ox, s.oz, s.x, s.z); s.x = N.x; s.z = N.z; }
+  }
+  /** The point (x, z), or the last stretch of open ground on the way to it on this side of any wall. */
+  function thisSide(u, x, z) { clip(S.nav, u.mx, u.mz, x, z, WALL_CLEAR + 3); return [S.nav.x, S.nav.z]; }
+  /** Is a wall between this man and where he wants to go? Then s.hx, s.hz is where he heads first. Looked up about four times a second. */
+  function steer(s, x, z) {
+    if (S.tick >= s.hopT) {
+      s.hopT = S.tick + 8;
+      const h = route(S.nav, s.x, s.z, x, z);
+      s.hop = !!h;
+      if (h) { throughGate(S.nav, h, s.x, s.z); s.hx = S.nav.x; s.hz = S.nav.z; }
+    }
+    return s.hop;
+  }
+  /** How far u has to walk to reach unit f. */
+  const wayDist = (u, f) => walk(S.nav, u.mx, u.mz, f.mx, f.mz);
+  const byWay = (u, list) => { let b = null, bd = 1e12; for (const f of list) { const d = wayDist(u, f); if (d < bd) { bd = d; b = f; } } return b; };
+  /** Does the unit stand in a gateway, so that at its full width it would stick out over the walls? */
+  function inGateway(u) {
+    return S.nav.gates.some(g => Math.abs(gateDepth(g, u.cx, u.cz)) < halfDepth(u) + 3 && Math.abs(gateSide(g, u.cx, u.cz)) < g.width / 2 + 3);
+  }
+  /** Files that fit side by side through gate g. */
+  const gateFiles = (u, g) => Math.max(1, Math.floor(2 * g.half / (u.T.sp * u.F.sp)));
+  function narrow(u, g) {
+    const n = gateFiles(u, g);
+    if (u.engaged || u.curFiles <= n) return;
+    if (!u.wide) u.wide = u.files;
+    u.files = n; assignSlots(u, true);
+  }
+  /** Is another unit of this side fighting in the gateway or on its way through? */
+  function gateBusy(u, k) {
+    const g = S.nav.gates[k];
+    return S.units.some(o => o !== u && o.side === u.side && ready(o)
+      && ((o.gate && o.gate.k === k && o.gate.on && S.t - o.gate.t < 25)
+        || (o.engaged && Math.abs(gateDepth(g, o.mx, o.mz)) < GATE_BUSY && Math.abs(gateSide(g, o.mx, o.mz)) < g.width / 2 + 12)));
+  }
+  /**
+   * Where the unit's anchor heads now on its way to (x, z), or null for straight there. Round corners it goes
+   * from stop to stop. Through a gate it first forms up in front of it, facing through, no wider than the gap;
+   * then it goes through, one unit at a time. The others wait outside, so that they do not crush each other.
+   */
+  function wayPoint(u, x, z, aim) {
+    const N = S.nav;
+    let g = u.gate;
+    if (g && g.order !== u.order) g = u.gate = null; // a new order
+    if (g && g.on) {
+      const G = N.gates[g.k], dep = gateDepth(G, u.cx, u.cz) * g.dir, end = halfDepth(u) + 4, want = gateDepth(G, x, z) * g.dir, past = aim ? gateDepth(G, aim.x, aim.z) * g.dir : want;
+      if (dep >= end - 0.5) {
+        u.gate = null; g = null;
+        if (u.order.kind === 'move' && u.order.fa !== undefined) u.ta = u.order.fa;
+      } else if (past < 0 && dep < 0) { u.gate = null; g = null; } // what it was after has come out to this side
+      else {
+        const room = Math.max(0, G.half - unitWidth(u) / 2), side = Math.max(-room, Math.min(room, gateSide(G, x, z)));
+        const d = (want < end ? want : end) * g.dir;
+        u.ta = atan2(G.nx * g.dir, G.nz * g.dir);
+        return [G.x + G.tx * side + G.nx * d, G.z + G.tz * side + G.nz * d];
+      }
+    }
+    // the first stop on the way: a corner, or a gate
+    const h = route(N, u.cx, u.cz, x, z);
+    const ax = aim ? aim.x : x, az = aim ? aim.z : z; // an enemy just inside a gate is behind it, even if the ranks that fight him stand outside
+    let k = h ? h.gate : gateOnLine(N, u.cx, u.cz, ax, az);
+    if (k < 0) {
+      u.gate = null;
+      if (!h) return null;
+      if (hypot(h.x - u.cx, h.z - u.cz) > 3) u.ta = atan2(h.x - u.cx, h.z - u.cz);
+      return [h.x, h.z];
+    }
+    const G = N.gates[k], dir = gateDepth(G, h ? h.fx : ax, h ? h.fz : az) > 0 ? 1 : -1;
+    if (!g || g.k !== k || g.dir !== dir) g = u.gate = { k, dir, on: false, order: u.order, seq: ++S.gateSeq, t: 0 };
+    const dep = gateDepth(G, u.cx, u.cz) * dir, side = gateSide(G, u.cx, u.cz), face = atan2(G.nx * dir, G.nz * dir);
+    if (hypot(u.cx - G.x, u.cz - G.z) < 60) narrow(u, G);
+    const start = -(halfDepth(u) + 4), room = Math.max(0, G.half - unitWidth(u) / 2) + 1.5;
+    const busy = gateBusy(u, k);
+    if (!busy && dep > start - 1.5 && (dep > -1 || (Math.abs(side) <= room && Math.abs(angDiff(u.a, face)) < 0.3))) {
+      g.on = true; g.t = S.t; u.ta = face;
+      return [u.cx + G.nx * dir, u.cz + G.nz * dir];
+    }
+    let px = G.x + G.nx * dir * start, pz = G.z + G.nz * dir * start;
+    if (busy) {
+      // a place to wait: the first right behind the gate, the next ones left and right of it, then a row further back
+      let i = 0; for (const o of S.units) if (o !== u && o.side === u.side && ready(o) && o.gate && o.gate.k === k && !o.gate.on && o.gate.seq < g.seq) i++;
+      const off = [0, 1, -1][i % 3] * 32, back = start - 14 - 18 * Math.floor(i / 3);
+      clip(N, px, pz, G.x + G.nx * dir * back + G.tx * off, G.z + G.nz * dir * back + G.tz * off, WALL_CLEAR + 2);
+      px = N.x; pz = N.z;
+    }
+    const far = hypot(px - u.cx, pz - u.cz);
+    u.ta = far < 14 ? face : atan2(px - u.cx, pz - u.cz);
+    return [px, pz];
   }
 
   function autoTarget(u) {
@@ -776,7 +925,7 @@ export const SIM = (() => {
     let threat = null, td = u.T.cls === 'skirm' ? SKIRM_EVADE : 42;
     for (const o of S.units) {
       if (o.side === u.side || !ready(o) || o.T.mis) continue;
-      const ns = nearestOf(o, u.mx, u.mz); if (!ns) continue;
+      const ns = nearestOf(o, u.mx, u.mz); if (!ns || (S.nav && blocked(S.nav, ns.x, ns.z, u.mx, u.mz))) continue;
       const d = hypot(ns.x - u.mx, ns.z - u.mz);
       if (d < td) { td = d; threat = o; }
     }
@@ -797,7 +946,9 @@ export const SIM = (() => {
       }
     }
     const dx = u.mx - threat.mx, dz = u.mz - threat.mz, d = hypot(dx, dz) || 1;
-    moveTo(u, u.mx + dx / d * 45, u.mz + dz / d * 45, undefined, true, { auto: true });
+    let x = u.mx + dx / d * 45, z = u.mz + dz / d * 45;
+    if (S.nav) { [x, z] = thisSide(u, x, z); if (hypot(x - u.mx, z - u.mz) < 8) return; } // backed against a wall: stand
+    moveTo(u, x, z, undefined, true, { auto: true });
   }
 
   // ---------- skirmisher volleys (#106) ----------
@@ -811,7 +962,7 @@ export const SIM = (() => {
     let best = null, bd = 1e9;
     for (const o of S.units) {
       if (o.side === u.side || !ready(o) || o.T.mis) continue;
-      const ns = nearestOf(o, x, z); if (!ns) continue;
+      const ns = nearestOf(o, x, z); if (!ns || (S.nav && blocked(S.nav, ns.x, ns.z, x, z))) continue;
       const d = hypot(ns.x - x, ns.z - z);
       if (d < bd) { bd = d; best = o; }
     }
@@ -823,7 +974,8 @@ export const SIM = (() => {
     if (!u.volPost) u.volPost = u.order.kind === 'attack' ? { target: u.order.target } : { x: u.mx, z: u.mz };
     nextVolley(u);
     const dx = u.mx - from.mx, dz = u.mz - from.mz, d = hypot(dx, dz) || 1;
-    const x = u.mx + dx / d * VOLLEY_BACK, z = u.mz + dz / d * VOLLEY_BACK;
+    let x = u.mx + dx / d * VOLLEY_BACK, z = u.mz + dz / d * VOLLEY_BACK;
+    if (S.nav) [x, z] = thisSide(u, x, z);
     if (hypot(clampXY(x) - u.mx, clampXY(z) - u.mz) < 8) return; // backed against the field edge: stand and throw
     // the men turn and run; the line itself keeps its facing, because wheeling 46 m of line about takes too long
     moveTo(u, x, z, u.a, true, { auto: true, volley: 'back', from });
@@ -837,7 +989,7 @@ export const SIM = (() => {
       const near = nearestMelee(u, u.mx, u.mz)[1];
       // out of range of the unit they threw at, and nobody on their heels: stop, then come forward
       if (near > SKIRM_EVADE && (!ready(o.from) || udist(u, o.from) > u.T.mis.range + VOLLEY_CLEAR)) {
-        u.order = { kind: 'hold' }; u.cx = u.mx; u.cz = u.mz; u.moving = false; u.running = u.runToggle && u.F.run;
+        u.order = { kind: 'hold' }; u.cx = u.mx; u.cz = u.mz; settle(u); u.moving = false; u.running = u.runToggle && u.F.run;
         return;
       }
       // still falling back: keep going, unless the enemy now stands where we are heading
@@ -885,7 +1037,9 @@ export const SIM = (() => {
     if (u.give > 0 && gap < 0.5) st = -u.give * dt;
     else if (gap > 0.05) st = Math.min(gap, speed * dt);
     else if (gap < -0.3 && u.T.cls !== 'cav') st = Math.max(gap + 0.3, -0.25 * dt); // crowded: ease back (line cavalry holds where its charge carried it, #87)
-    if (st) { u.cx += sin(u.a) * st; u.cz += cos(u.a) * st; }
+    // the computer's standing units keep to their place and do not follow an enemy who gives ground (#301)
+    if (u.post && st > 0 && (u.cx - u.post.x) * sin(u.a) + (u.cz - u.post.z) * cos(u.a) > u.post.slack) st = 0;
+    if (st) { const ox = u.cx, oz = u.cz; u.cx += sin(u.a) * st; u.cz += cos(u.a) * st; if (S.nav) keepAnchor(u, ox, oz); }
   }
   function unitStep(u, dt) {
     const T = u.T;
@@ -901,6 +1055,7 @@ export const SIM = (() => {
     if (u.skT <= 0) { u.skT = 0.4; if (T.mis && u.skirmish && !u.engaged && (u.volT > 0 || unitAmmo(u) > 0)) { if (T.cls === 'skirm') skirmStep(u); else evade(u); } }
     if (u.volT > 0) u.volT += dt;
 
+    if (u.wide && !u.gate && !u.engaged && !inGateway(u)) { u.files = u.wide; u.wide = 0; assignSlots(u, true); } // through the gate: form up again (#301)
     const o = u.order;
     if (o.kind === 'move') {
       if (u.engaged && !(o.disengage && S.t < o.disengage)) halt(u);
@@ -927,9 +1082,11 @@ export const SIM = (() => {
               // close in: stop the anchor so the front rank meets the enemy
               const stand = halfDepth(u) + T.reach * 0.6;
               u.ta = atan2(dx, dz);
-              if ((dd < 45 || T.cls === 'cav') && u.F.run) u.running = true;
-              moveAnchor(u, ns.x - dx / dd * stand, ns.z - dz / dd * stand, dt, true);
-              if (dd - halfDepth(u) < 12 && u.running && !u.charged && u.F.chg > 0) {
+              const wall = S.nav && blocked(S.nav, u.cx, u.cz, ns.x, ns.z); // no charge through a wall (#301)
+              if (((dd < 45 && !wall) || T.cls === 'cav') && u.F.run) u.running = true;
+              if (wall) moveAnchor(u, ns.x, ns.z, dt, true);
+              else moveAnchor(u, ns.x - dx / dd * stand, ns.z - dz / dd * stand, dt, true, ns);
+              if (!wall && dd - halfDepth(u) < 12 && u.running && !u.charged && u.F.chg > 0) {
                 u.charged = true; u.surged = false;
                 // line cavalry keeps its charge longer, so riders who wheel round the end of the line
                 // they hit still arrive at the gallop (#87)
@@ -942,7 +1099,9 @@ export const SIM = (() => {
               if (u.surgeA > 0) {
                 // charge surge (#87): the formation drives on into the target with its riders
                 const st = Math.min(u.surgeA, (2 + T.run * 0.5) * dt);
+                const ox = u.cx, oz = u.cz;
                 u.cx += sin(u.a) * st; u.cz += cos(u.a) * st; u.surgeA -= st;
+                if (S.nav) keepAnchor(u, ox, oz);
               } else holdLine(u, dt, 0.6);
             }
           }
@@ -1069,7 +1228,9 @@ export const SIM = (() => {
 
     if (s.state === 'rout') {
       const tz = s.side === 0 ? -HALF - 20 : HALF + 20;
-      const dx = s.fleeX - s.x, dz = tz - s.z, d = hypot(dx, dz) || 1, sp = T.run * 0.92;
+      let gx = s.fleeX, gz = tz;
+      if (S.nav && steer(s, gx, gz)) { gx = s.hx; gz = s.hz; }
+      const dx = gx - s.x, dz = gz - s.z, d = hypot(dx, dz) || 1, sp = T.run * 0.92;
       dvx = dx / d * sp; dvz = dz / d * sp; faceA = atan2(dvx, dvz);
       if (Math.abs(s.z) > HALF) { s.alive = false; s.fled = true; u.n--; u.fled++; S.dead.push(s); return; }
     } else if (s.down > 0) {
@@ -1124,6 +1285,7 @@ export const SIM = (() => {
         else { s.state = 'form'; s.target = null; }
       }
       const p = slotPos(u, s);
+      if (S.nav) { clip(S.nav, u.cx, u.cz, p[0], p[1]); p[0] = S.nav.x; p[1] = S.nav.z; } // no place in the ranks on the far side of a wall
       if (s.state === 'fight' && s.target && s.target.alive) {
         const e = s.target, dx = e.x - s.x, dz = e.z - s.z, d = hypot(dx, dz) || 0.01;
         const want = atan2(dx, dz);
@@ -1143,7 +1305,7 @@ export const SIM = (() => {
         // riders chasing a fleeing man match his speed instead of trailing just out of reach (#18)
         const lead = s.chasing && T.cls === 'cav' ? hypot(e.vx, e.vz) : 0;
         if (md > 0.08) { const sp = Math.min((s.chg > 0 || s.chasing) ? T.run : T.walk * 1.25, md * 3 + lead); dvx = mx / md * sp; dvz = mz / md * sp; }
-        if (d <= reach) {
+        if (d <= reach && !(S.nav && blocked(S.nav, s.x, s.z, e.x, e.z))) {
           u.contactN++;
           s.cd -= dt;
           if (s.cd <= 0) { strike(s, e); s.cd = 1.2 + rnd() * 0.9; s.lunge = 1; }
@@ -1156,8 +1318,9 @@ export const SIM = (() => {
         }
       } else {
         s.state = 'form'; s.target = null;
-        const dx = p[0] - s.x, dz = p[1] - s.z, d = hypot(dx, dz);
+        let dx = p[0] - s.x, dz = p[1] - s.z, d = hypot(dx, dz);
         u.lagSum += d; u.lagN++;
+        if (S.nav && steer(s, p[0], p[1])) { dx = s.hx - s.x; dz = s.hz - s.z; d = hypot(dx, dz) || 0.01; } // his place is behind a wall: round by the gate
         // drilled men step into a gap faster than a crowd does (#70)
         const base = (u.moving ? (u.running ? T.run : T.walk) : T.walk * (T.mounted ? 1 : 0.7 + 0.5 * discipline(T))) * u.F.speed;
         if (d > 0.08) { const sp = Math.min(Math.max(base * 1.35, T.walk * 0.6), d * 2.2 + (u.moving ? base * 0.6 : 0)); dvx = dx / d * sp; dvz = dz / d * sp; }
@@ -1182,6 +1345,7 @@ export const SIM = (() => {
         s.surge -= sp * dt;
         query(s.x + s.sdx * 0.9, s.z + s.sdz * 0.9, 1.6, o => {
           if (s.surge <= 0 || o.side === s.side || !o.alive || o.state === 'rout' || o.u.T.mounted || o.down > 0 || o.kdBy === s.surgeId) return;
+          if (S.nav && blocked(S.nav, s.x, s.z, o.x, o.z)) return;
           const ox = o.x - s.x, oz = o.z - s.z;
           if (ox * s.sdx + oz * s.sdz <= 0 || ox * ox + oz * oz > sq(s.rad + o.rad + 0.35)) return;
           o.kdBy = s.surgeId;
@@ -1261,6 +1425,12 @@ export const SIM = (() => {
   function rout(u) {
     u.state = 'routing'; u.mlabel = 'Routing'; u.routT = 0; u.engaged = false; u.order = { kind: 'hold' }; u.waverT = u.waverRun = 0;
     for (const s of u.soldiers) if (s.alive) { s.state = 'rout'; s.target = null; s.fleeX = s.x * 0.7 + gauss() * 20; s.surge = 0; s.down = 0; }
+    if (S.nav) {
+      // straight for home if a wall stands across his usual slant (#301)
+      const tz = u.side === 0 ? -HALF - 20 : HALF + 20;
+      for (const s of u.soldiers) if (s.alive && blocked(S.nav, s.x, s.z, s.fleeX, tz) && !blocked(S.nav, s.x, s.z, s.x, tz)) s.fleeX = s.x;
+    }
+    u.nerve = 0; u.gate = null;
     u.give = 0; u.surgeA = 0;
     // chain rout (#4): shaken friends who see it break are jolted into the collapse; steady ones hold
     for (const o of S.units) {
@@ -1273,15 +1443,15 @@ export const SIM = (() => {
   function rally(u, byCaptain) {
     u.state = 'ready'; u.rallies++; u.mlabel = 'Rallied'; u.rallyBonus = byCaptain || 4; u.recent = 0; u.flank = 0; u.fire = 0;
     u.shake = 0; u.give = 0; u.waverT = u.waverRun = 0;
-    u.cx = u.mx; u.cz = u.mz;
+    u.cx = u.mx; u.cz = u.mz; settle(u);
     let best = null, bd = 1e9; for (const o of S.units) if (o.side !== u.side && ready(o)) { const d = udist(u, o); if (d < bd) { bd = d; best = o; } }
     u.a = u.ta = best ? atan2(best.mx - u.mx, best.mz - u.mz) : u.a;
     for (const s of u.soldiers) if (s.alive) s.state = 'form';
     assignSlots(u, true); halt(u);
     if (!byCaptain) event(u.side, `${u.name} ${verb(u, 'has', 'have')} rallied`);
   }
-  function morale(u) {
-    if (!active(u)) return;
+  /** A unit's situation: its morale before the collapse. Returns [morale, the unit it fights, friends routing nearby]. */
+  function situation(u) {
     const T = u.T, frac = u.n / u.start;
     let m = T.mor + u.rallyBonus + u.F.mor - u.capShock;
     m -= casualtyPenalty(1 - frac);
@@ -1305,7 +1475,20 @@ export const SIM = (() => {
     if (!S.matchup && !S.units.some(o => o !== u && o.side === u.side && ready(o))) m -= 6; // last unit on the field (off in QA matchup mode)
     const ratio = S.str[u.side] / Math.max(1, S.str[1 - u.side]);
     if (ratio < 0.3) m -= 4; else if (ratio < 0.55) m -= 2; else if (ratio > 2) m += 1.5;
+    return [m, foe, routNear];
+  }
+  function morale(u) {
+    if (!active(u)) return;
+    const T = u.T, frac = u.n / u.start;
+    let [m, foe, routNear] = situation(u);
+    if (u.state === 'ready' && S.stand[u.side]) {
+      // a stand (#301): whatever the situation, it fights on. No shake, no wavering, no ground given.
+      u.shake = 0; u.waverT = u.waverRun = 0; u.give = 0;
+      u.morale = Math.max(WAVER + WAVER_OUT, m); u.mlabel = m > 9 ? 'Eager' : 'Steady';
+      return;
+    }
     if (u.state === 'ready') {
+      m += u.nerve; // what is left of a stand that has just ended (#301)
       // hold, then collapse (#4): below the Wavering line the shake grows every check, faster
       // with friends routing nearby, until the unit breaks or something lifts it clear
       u.shake = collapseStep(m, u.shake, routNear, m < WAVER ? rnd() : 0); // roll only while collapsing
@@ -1333,6 +1516,23 @@ export const SIM = (() => {
     }
   }
 
+  /**
+   * Is a standing army's stand over (#301)? It is once half of the men it brought are dead. From then on the
+   * ordinary morale rules apply. Its units have been fighting under odds that would have broken them long
+   * before, so each first gets the nerve to stay just above the Wavering line, and loses it again.
+   */
+  function endStand(side) {
+    let start = 0, dead = 0;
+    for (const u of S.units) if (u.side === side) { start += u.start; dead += u.killed; }
+    if (dead < start * STAND_SHARE) return;
+    S.stand[side] = false;
+    for (const u of S.units) {
+      if (u.side !== side || !ready(u)) continue;
+      u.nerve = Math.max(0, WAVER + WAVER_OUT - situation(u)[0]) + rnd() * NERVE_RND;
+    }
+    event(side, `Half of ${S.armies[side].name} are dead. The rest may break now`, 'stand');
+  }
+
   // ---------- line cavalry AI (issue #18) ----------
   /** Where (x, z) lies seen from unit f's facing: 1 straight ahead, -1 straight behind. */
   function facingDot(f, x, z) { const dx = x - f.mx, dz = z - f.mz, d = hypot(dx, dz) || 1; return (dx * sin(f.a) + dz * cos(f.a)) / d; }
@@ -1358,6 +1558,7 @@ export const SIM = (() => {
     const side = ox * rx + oz * rz >= 0 ? 1 : -1, off = unitWidth(tg) / 2 + 22, back = dot > 0.3 ? 0 : 25;
     const wx = clampXY(tg.mx + rx * side * off - fx * back), wz = clampXY(tg.mz + rz * side * off - fz * back);
     if (hypot(wx - u.mx, wz - u.mz) < 8) return false;
+    if (S.nav && !open(S.nav, u.mx, u.mz, wx, wz)) return false; // a wall or a gate in the way: nothing to ride round (#301)
     const o = u.order;
     if (o.kind !== 'move' || !o.cavRide || hypot(o.x - wx, o.z - wz) > 6) moveTo(u, wx, wz, undefined, true, { cavRide: true });
     return true;
@@ -1375,7 +1576,8 @@ export const SIM = (() => {
   function cavRideClear(u, ox, oz, dx, dz, dist) {
     const d = hypot(dx, dz) || 1, lim = HALF - CAV_EDGE;
     let x = ox + dx / d * dist, z = oz + dz / d * dist;
-    if (Math.abs(x) > lim || Math.abs(z) > lim) {
+    const shut = (px, pz) => S.nav && !open(S.nav, u.mx, u.mz, px, pz); // never into a wall either (#301)
+    if (Math.abs(x) > lim || Math.abs(z) > lim || shut(x, z)) {
       const ux = dx / d, uz = dz / d;
       // turn towards the middle first: the side where the middle of the field lies, seen along the ride
       const toMid = ux * -oz - uz * -ox >= 0 ? 1 : -1;
@@ -1385,7 +1587,7 @@ export const SIM = (() => {
         const c = CAV_SWING_COS[Math.abs(k)], sn = CAV_SWING_SIN[Math.abs(k)] * (k < 0 ? -toMid : toMid);
         const rx = ux * c - uz * sn, rz = ux * sn + uz * c; // (ux, uz) turned by k x 45 degrees
         const px = ox + rx * dist, pz = oz + rz * dist;
-        if (Math.abs(px) <= lim && Math.abs(pz) <= lim) { x = px; z = pz; break; }
+        if (Math.abs(px) <= lim && Math.abs(pz) <= lim && !shut(px, pz)) { x = px; z = pz; break; }
       }
     }
     moveTo(u, x, z, undefined, true, { auto: true });
@@ -1396,6 +1598,11 @@ export const SIM = (() => {
     const alone = !line.length; // no foot or missile troops left to fight beside
     const byD = list => list.sort((a, b) => udist(u, a) - udist(u, b))[0];
     const formedFoot = f => f.T.cls === 'inf' && f.mlabel !== 'Wavering';
+    if (S.nav) {
+      // riders go for what they can ride at on their own side of a wall; with nothing else left, through the gate (#301)
+      const all = foes; foes = foes.filter(f => open(S.nav, u.mx, u.mz, f.mx, f.mz));
+      if (alone && A.engage && !foes.length && !u.engaged && o.kind !== 'attack') { const f = byWay(u, all); if (f) cavCharge(u, f); return; }
+    }
     const chasing = f => f.order.kind === 'attack' && f.order.target === u; // f is coming after us
 
     // 1. In melee: hit, then pull out and reform before the riders bog down.
@@ -1445,7 +1652,7 @@ export const SIM = (() => {
     const riders = byD(foes.filter(f => f.T.mounted && !f.engaged && udist(u, f) < 70
       && !(u.T.weight !== 'heavy' && f.T.weight === 'heavy')));
     if (riders) { cavCharge(u, riders); return; }
-    const fleeing = byD(S.units.filter(f => f.side !== side && f.state === 'routing' && f.n >= 4 && udist(u, f) < 150));
+    const fleeing = byD(S.units.filter(f => f.side !== side && f.state === 'routing' && f.n >= 4 && udist(u, f) < (A.hold ? 60 : 150) && !(S.nav && !open(S.nav, u.mx, u.mz, f.mx, f.mz))));
     if (fleeing) { cavCharge(u, fleeing); return; }
     if (A.engage) {
       const weak = byD(foes.filter(f => f.mlabel === 'Wavering' && udist(u, f) < 160));
@@ -1475,6 +1682,140 @@ export const SIM = (() => {
     if (hypot(u.mx - tx, u.mz - tz) > 15) moveTo(u, tx, tz, dir > 0 ? 0 : PI, false);
   }
 
+  // ---------- the computer's standing army (#301) ----------
+  /**
+   * The gate this side holds: the one its enemies have the shortest way through, if a wall is between the
+   * two armies' starting places. With `i` it holds from the side its own men started on. Null in the open.
+   */
+  function gateToHold(side, foes) {
+    if (!S.nav) return null;
+    const mid = sd => { let x = 0, z = 0, n = 0; for (const u of S.units) if (u.side === sd) { x += u.homeX; z += u.homeZ; n++; } return n ? [x / n, z / n] : [0, 0]; };
+    const a = mid(side), b = mid(1 - side), h = route(S.nav, b[0], b[1], a[0], a[1]);
+    let k = gateOnLine(S.nav, b[0], b[1], a[0], a[1]);
+    if (h) { k = h.gate; if (k < 0) k = S.nav.gates.reduce((m, g, i, l) => m < 0 || hypot(g.x - a[0], g.z - a[1]) < hypot(l[m].x - a[0], l[m].z - a[1]) ? i : m, -1); }
+    return k < 0 ? null : { k, dir: gateDepth(S.nav.gates[k], a[0], a[1]) > 0 ? 1 : -1 };
+  }
+  /** Good ground near where the army started: the shift, up to 40 m, that leaves its units highest above the ground in front of them. */
+  function goodGround(side, me, foes) {
+    let ex = 0, ez = 0; for (const f of foes) { ex += f.mx; ez += f.mz; } ex /= foes.length; ez /= foes.length;
+    let best = [0, 0], bs = -1e9;
+    for (const [i, j] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [2, 0], [-2, 0], [0, 2], [0, -2], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+      const ox = i * 20, oz = j * 20; let sc = -0.02 * hypot(ox, oz) * me.length, ok = true;
+      for (const u of me) {
+        const x = u.homeX + ox, z = u.homeZ + oz, dx = ex - x, dz = ez - z, d = hypot(dx, dz) || 1;
+        if (x !== clampXY(x) || z !== clampXY(z) || (S.nav && !open(S.nav, u.homeX, u.homeZ, x, z))) { ok = false; break; }
+        if (u.T.cls === 'inf') sc += H(x, z) - H(x + dx / d * 12, z + dz / d * 12);
+      }
+      if (ok && sc > bs) { bs = sc; best = [ox, oz]; }
+    }
+    return best;
+  }
+  /** Where each unit of a standing army belongs: [x, z, facing]. Worked out again when a unit is lost or comes back. */
+  function setPosts(side, me, foes, A) {
+    A.held = gateToHold(side, foes);
+    const put = (u, x, z, fa, slack) => { u.post = { x: clampXY(x), z: clampXY(z), fa, slack }; };
+    if (!A.held) {
+      if (!A.shift) A.shift = goodGround(side, me, foes);
+      for (const u of me) put(u, u.homeX + A.shift[0], u.homeZ + A.shift[1], undefined, 6);
+      return;
+    }
+    const G = S.nav.gates[A.held.k], dir = A.held.dir, out = atan2(-G.nx * dir, -G.nz * dir);
+    const at = (u, side, depth, fa, slack) => put(u, G.x + G.tx * side + G.nx * dir * depth, G.z + G.tz * side + G.nz * dir * depth, fa, slack);
+    const inf = me.filter(u => u.T.cls === 'inf').sort((a, b) => (b === A.plug) - (a === A.plug) || b.n * b.T.val - a.n * a.T.val || a.id - b.id);
+    // the strongest foot fills the gateway from just inside it, the others stand close behind, ready to step up
+    A.plug = inf[0] || null;
+    inf.forEach((u, i) => {
+      if (!i) { u.wide = 0; at(u, 0, GATE_FRONT + halfDepth(u), out, 1.5); return; }
+      if (globalThis.ARC) return;
+      const row = (i - 1) >> 1, lone = i === inf.length - 1 && i % 2;
+      at(u, lone ? 0 : (i % 2 ? 1 : -1) * 17, 22 + row * 16, out, 6);
+    });
+    if (globalThis.ARC && inf.length > 1) {
+      const w = unitWidth(inf[0]) / 2, three = inf.length > 2, R = three ? w * 1.9 : w * 1.2, th = atan2(w, R);
+      inf.forEach((u, i) => {
+        if (i > 2) { at(u, ((i - 3) % 2 ? 1 : -1) * 17, R + 20 + ((i - 3) >> 1) * 16, out, 6); return; }
+        const k = three ? [0, 2, -2][i] * th : [1, -1][i] * th;
+        at(u, sin(k) * (R + halfDepth(u)), cos(k) * (R + halfDepth(u)), atan2(-(G.nx * dir * cos(k) + G.tx * sin(k)), -(G.nz * dir * cos(k) + G.tz * sin(k))), 2);
+      });
+      A.plug = null;
+    }
+    const deep = inf.length > 1 ? 22 + (((inf.length - 2) >> 1) + 1) * 16 : 20;
+    const rowOf = (list, depth, gap) => { let w = -gap; for (const u of list) w += unitWidth(u) + gap; let c = -w / 2; for (const u of list) { const k = unitWidth(u); at(u, c + k / 2, depth, out, 6); c += k + gap; } };
+    rowOf(me.filter(u => u.T.cls === 'skirm'), deep, 4);
+    rowOf(me.filter(u => u.T.cls === 'archer'), deep + 18, 6);
+    rowOf(me.filter(u => u.T.cls === 'cap'), deep + 34, 6);
+    rowOf(me.filter(u => u.T.cls === 'cav'), deep + 48, 30);
+  }
+  /**
+   * A standing army led by the computer defends: it takes its places, faces the enemy and lets him come.
+   * Returns false when this side fights the ordinary way: it makes no stand, the enemy makes one too (somebody has to
+   * attack), or it has gone over to the attack because the enemy is beaten or does not come.
+   */
+  function standing(side, me, foes, A) {
+    if (!S.armies[side].stand || S.armies[1 - side].stand || A.sally) return false;
+    const t = S.t;
+    if (me.some(u => u.engaged || u.fire > 0.5 || u.fireTarget) || foes.some(f => f.moving && me.some(u => udist(u, f) < 60))) A.hotT = t;
+    if ((S.aiSides[1 - side] && t - (A.hotT || 0) > STAND_QUIET && t > 2 * STAND_QUIET) || S.str[1 - side] < S.str[side] * STAND_SALLY) {
+      A.sally = true; A.hold = false; A.engage = true; A.engageT = t;
+      for (const u of me) { u.guard = false; u.post = null; if (u.T.cls === 'skirm') u.skirmish = true; }
+      return false;
+    }
+    A.hold = true;
+    const key = me.map(u => u.id).join();
+    if (A.key !== key) { A.key = key; setPosts(side, me, foes, A); }
+    const held = A.held, G = held && S.nav.gates[held.k];
+    const near = u => { let b = null, bd = 1e9; for (const f of foes) { const d = S.nav ? wayDist(u, f) : udist(u, f); if (d < bd) { bd = d; b = f; } } return [b, bd]; };
+    // may u go for f: an enemy close by, or at a gate one who has got in, never one behind a wall
+    const inside = f => gateDepth(G, f.mx, f.mz) * held.dir > 5;
+    const reach = (u, f, r) => hypot(f.mx - u.post.x, f.mz - u.post.z) < r && !(S.nav && !open(S.nav, u.mx, u.mz, f.mx, f.mz)) && !(held && !inside(f));
+    for (const u of me) {
+      const T = u.T, p = u.post;
+      u.guard = T.cls === 'inf';
+      if (u.order.kind === 'move' && u.order.auto) continue;
+      if (held && T.cls === 'skirm') u.skirmish = false; // over the heads of the men in the gate, without running back
+      const [foe, dist] = near(u);
+      if (T.special === 'wall') { const want = u.engaged || dist < 45 || u.fire > 2 ? 'wall' : 'normal'; if (u.form !== want && !u.engaged) { u.form = want; refreshForm(u, false); } }
+      if (T.special === 'testudo') { const want = !u.engaged && dist > 40 && u.fire > 2 ? 'testudo' : 'normal'; if (u.form !== want) { u.form = want; refreshForm(u, false); } }
+      if (T.cls === 'cav') {
+        const list = foes.filter(f => reach(u, f, 110));
+        if (u.engaged || list.length || u.order.kind === 'attack') { cavThink(u, me, list, A); if (u.order.kind !== 'hold') continue; }
+      }
+      if (T.cls === 'cap') {
+        const alone = me.length === 1, [riders] = guardStrength(u.n, u.start, T.men, alone);
+        if (!alone && (riders < CAP_MIN || (u.engaged && u.order.kind !== 'attack'))) { const o0 = u.order; evade(u, true); if (u.order !== o0) continue; }
+        if (u.engaged && u.order.kind === 'attack') {
+          const f = meleeFoe(u);
+          if (f && capPullOut(u.meleeT, !!f.T.mounted, f.state === 'ready' && f.mlabel !== 'Wavering', u.n * T.val, f.n * f.T.val, !!f.T.mis)) { cavRideClear(u, f.mx, f.mz, u.mx - f.mx, u.mz - f.mz, 55); continue; }
+        }
+      }
+      if (u.engaged) continue;
+      const cur = u.order.kind === 'attack' ? u.order.target : null;
+      if (cur && ready(cur) && reach(u, cur, STAND_LEASH)) continue;
+      // help a friend who is fighting close by; go for an enemy who has come right up
+      if (!T.mis || unitAmmo(u) <= 0) {
+        let best = null, bd = 1e9;
+        for (const f of foes) {
+          const d = udist(u, f);
+          if (d < bd && reach(u, f, STAND_HELP) && (held || f.engaged || f.T.mis) && !(T.cls === 'cap' && !(me.length === 1 || f.engaged && u.n >= CAP_FIGHT))) { bd = d; best = f; }
+        }
+        if (best) { orderAttack([u], best); continue; }
+      }
+      if (hypot(u.cx - p.x, u.cz - p.z) > 3 || cur) {
+        const o = u.order;
+        if (o.kind !== 'move' || hypot(o.x - p.x, o.z - p.z) > 1) moveTo(u, p.x, p.z, p.fa, hypot(u.mx - p.x, u.mz - p.z) > 20 && t > 20);
+        continue;
+      }
+      if (u.order.kind === 'move') continue;
+      if (u === A.plug) {
+        // as wide as the gate, at least three deep
+        const n = Math.max(1, Math.min(gateFiles(u, G), Math.ceil(u.n / 3)));
+        if (u.files !== n) { u.files = n; assignSlots(u, true); }
+      }
+      if (p.fa !== undefined) { if (!u.fireTarget) u.ta = p.fa; } else if (foe && !u.fireTarget) u.ta = atan2(foe.mx - u.mx, foe.mz - u.mz);
+    }
+    return true;
+  }
+
   // ---------- AI ----------
   /**
    * Is this side coming off worse before the lines meet? Its strength against the enemy's has fallen under
@@ -1501,6 +1842,8 @@ export const SIM = (() => {
       const rr = command(side)[2];
       if (S.units.some(u => u.side === side && u.state === 'routing' && u.n / u.start >= 0.25 && hypot(u.mx - bh.x, u.mz - bh.z) < rr)) captainRally(side);
     }
+
+    if (standing(side, me, foes, A)) return;
 
     for (const u of me) {
       if (u.order.kind === 'move' && u.order.auto) continue;
@@ -1553,7 +1896,7 @@ export const SIM = (() => {
         if (A.engage && t - A.engageT > 25) {
           // hit an enemy unit already locked in melee, preferably in the flank
           const busy = byD(foes.filter(f => f.engaged && f.T.cls !== 'cap'));
-          if (busy && udist(u, busy) < 220) {
+          if (busy && udist(u, busy) < 220 && !(S.nav && !open(S.nav, u.mx, u.mz, busy.mx, busy.mz))) {
             // its front rank faces our line, so ride round to its side and rear first (issue #12)
             const fx = sin(busy.a), fz = cos(busy.a), rx = cos(busy.a), rz = -sin(busy.a);
             const ox = u.mx - busy.mx, oz = u.mz - busy.mz, od = hypot(ox, oz) || 1;
@@ -1565,7 +1908,7 @@ export const SIM = (() => {
             orderAttack([u], busy); continue;
           }
           const soft = byD(foes.filter(f => f.T.mis || f.mlabel === 'Wavering'));
-          if (soft && udist(u, soft) < 160 && riders >= CAP_HUNT) { orderAttack([u], soft); continue; }
+          if (soft && udist(u, soft) < 160 && !(S.nav && !open(S.nav, u.mx, u.mz, soft.mx, soft.mz)) && riders >= CAP_HUNT) { orderAttack([u], soft); continue; }
           if (!inf.length && riders >= CAP_FIGHT) { const any = byD(foes.slice()); if (any) { orderAttack([u], any); continue; } }
         }
         if (inf.length) followLine();
@@ -1574,7 +1917,7 @@ export const SIM = (() => {
       if (T.cls === 'inf') {
         if (!A.engage) {
           if (T.special) { const want = u.fire > 2 ? T.special : 'normal'; if (u.form !== want) { u.form = want; refreshForm(u, false); } }
-          if (!u.lineSet && t > 6) { u.lineSet = true; moveTo(u, u.homeX, -dir * 70, dir > 0 ? 0 : PI, false); }
+          if (!u.lineSet && t > 6 && !(S.nav && !open(S.nav, u.mx, u.mz, u.homeX, -dir * 70))) { u.lineSet = true; moveTo(u, u.homeX, -dir * 70, dir > 0 ? 0 : PI, false); }
         } else {
           if (u.form !== 'normal') { u.form = 'normal'; refreshForm(u, false); }
           if (u.engaged) continue;
@@ -1583,7 +1926,7 @@ export const SIM = (() => {
           if (ot && ready(ot) && !((ot.T.cls === 'cav' || kiting(ot)) && !ot.engaged && udist(u, ot) > (ot.T.cls === 'cav' ? 40 : 30))) continue;
           let best = null, bs = 1e9;
           for (const f of foes) {
-            let sc = udist(u, f); if (kiting(f)) sc *= 2.5; else if (f.T.mis) sc *= 0.85; // foot cannot catch skirmishers who throw and run either (#106)
+            let sc = S.nav ? wayDist(u, f) : udist(u, f); if (kiting(f)) sc *= 2.5; else if (f.T.mis) sc *= 0.85; // foot cannot catch skirmishers who throw and run either (#106)
             if (f.mlabel === 'Wavering') sc *= 0.8; if (f.T.cls === 'cap') sc *= 1.3; if (f.T.cls === 'cav' && !f.engaged) sc *= 2.5; // foot cannot catch riders (#18)
             const already = me.filter(m => m !== u && m.order.kind === 'attack' && m.order.target === f).length;
             sc *= 1 + already * 0.35;
@@ -1632,12 +1975,14 @@ export const SIM = (() => {
     for (let sd = 0; sd < 2; sd++) if (S.bannerT[sd] > 0 && (S.bannerT[sd] -= dt) <= 0) takeBanner(sd);
     buildGrid();
     S.mT -= dt;
-    if (S.mT <= 0) { S.mT = 0.5; computeStrength(); for (const u of S.units) morale(u); }
+    if (S.mT <= 0) { S.mT = 0.5; computeStrength(); for (let sd = 0; sd < 2; sd++) if (S.stand[sd]) endStand(sd); for (const u of S.units) morale(u); }
     S.aT -= dt;
     if (S.aT <= 0) { S.aT = 1; for (let sd = 0; sd < 2; sd++) if (S.aiSides[sd] && !S.over) aiThink(sd); checkVictory(); }
     for (const u of S.units) { u.lagSum = 0; u.lagN = 0; if (active(u)) unitStep(u, dt); u.fightN = 0; u.contactN = 0; u.tgx = 0; u.tgz = 0; u.fN = 0; u.fL = 0; u.fR = 0; }
+    if (S.nav) for (const s of S.soldiers) { s.ox = s.x; s.oz = s.z; }
     for (const s of S.soldiers) if (s.alive) soldierStep(s, dt);
     separate();
+    if (S.nav) keepOut();
     projStep(dt);
     for (const u of S.units) {
       if (!active(u)) continue;
@@ -1656,6 +2001,7 @@ export const SIM = (() => {
       const e7 = exp(-dt / 7);
       u.recent *= e7; u.recentK *= e7; u.fire *= exp(-dt / 5); u.flank *= exp(-dt / 6);
       u.rallyBonus *= exp(-dt / 20); u.capShock *= exp(-dt / 90);
+      if (u.nerve) u.nerve *= exp(-dt / NERVE_FADE);
       if (!u.T.mounted) u.coh = cohesionStep(u.coh, discipline(u.T), u.engaged, dt);
       if (u.dirty && (u.closeT -= dt) <= 0 && u.state === 'ready') assignSlots(u, false);
     }
