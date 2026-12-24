@@ -97,17 +97,18 @@ export interface Economy {
 
 // ---- Ships (spiral 5, #316, first slice). Every field is optional: a campaign where nobody has built a ship holds none of them. ----
 
+/** One squadron of warships, bought like a unit of soldiers. */
 export interface Ship {
   /** Unique in the campaign, never reused. */
   readonly id: number;
   /** Key in the engine's list of ship types. `SeaApi.ships` tells what each can do. */
   readonly t: string;
   readonly name: string;
-  /** What is left of it, in a hundred: 1 to 100. A ship with nothing left has sunk and is gone. */
+  /** What is left of it, its people included, in a hundred: 1 to 100. One with nothing left is sunk or taken, and gone. */
   readonly hull: number;
 }
 
-/** Warships that sail together, and the army they carry. */
+/** Squadrons that sail together, and the army they carry. */
 export interface CampaignFleet {
   readonly id: number;
   readonly faction: FactionCode;
@@ -123,7 +124,7 @@ export interface CampaignFleet {
   readonly army?: CampaignArmy;
 }
 
-/** A ship on the stocks. Coin and men are paid when it is laid down. */
+/** A squadron on the stocks. Coin and men are paid when it is laid down. */
 export interface ShipBuild {
   readonly id: number;
   readonly faction: FactionCode;
@@ -140,6 +141,7 @@ export interface SeaSide {
   readonly fleet: number;
   readonly faction: FactionCode;
   readonly name: string;
+  /** Squadrons that fought, and how many of them were sunk or taken. */
   readonly ships: number;
   readonly sunk: number;
   /** Men of the army aboard, and how many of them drowned. Crews are not counted. */
@@ -248,9 +250,9 @@ export type CampaignOrder =
 
 /** Orders to ships (#316). `apply` takes them like any other. */
 export type SeaOrder =
-  /** Lay down a warship in one of his harbors (`Harbor.id`). */
+  /** Lay down a squadron in one of his harbors (`Harbor.id`). */
   | { readonly kind: 'build'; readonly harbor: string; readonly t: string }
-  /** Sail toward a hex as far as this turn allows, and keep the goal for the turns after. At an enemy fleet in sight there, it is an attack. At one of his own, it joins that one. The hex it is in: stop. */
+  /** Sail toward a hex as far as this turn allows, and keep the goal for the turns after. At an enemy fleet in sight there, it is an attack, though a faster and weaker one may slip away. At one of his own, it joins that one. The hex it is in: stop. */
   | { readonly kind: 'sail'; readonly fleet: number; readonly to: string }
   /** The army goes aboard the fleet in its own hex, all of it. */
   | { readonly kind: 'embark'; readonly army: number; readonly fleet: number }
@@ -405,22 +407,23 @@ export interface PlannedMarch {
   readonly blockedAt?: PlaceId;
 }
 
-/** What a type of warship costs and does. */
+/** What a squadron of a type costs and does. */
 export interface ShipView {
   readonly t: string;
   readonly label: string;
   readonly coin: number;
-  /** Men from the region's pool, for the crew. */
+  /** Rowers and marines, from the region's pool. */
   readonly men: number;
   /** Eaten by the crew every turn. */
   readonly grain: number;
   readonly turns: number;
   /** Men of an army it can carry. */
   readonly carries: number;
-  /** In a hundred of the pace the movement file sets. */
+  /** From 1, poor, to 10, best (docs/units/warship-options.md). */
+  readonly hull: number;
   readonly speed: number;
-  /** It fills a place until Eric has picked the faction's ships. */
-  readonly standIn?: true;
+  readonly ram: number;
+  readonly marines: number;
 }
 /** A harbor the player has found. */
 export interface HarborView {
