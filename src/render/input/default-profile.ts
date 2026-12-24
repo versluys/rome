@@ -26,7 +26,7 @@ import type { InputPrefs } from './prefs';
 
 /** The touch controls, for the controls overlay. Keep in step with the code below. */
 export const TOUCH_CONTROLS: readonly (readonly [string, string])[] = [
-  ['Tap', 'Select a unit (its soldiers, banner or card). Tap more cards to add. Tap ground to move, an enemy to attack.'],
+  ['Tap', 'Select a unit (its soldiers, banner or card). Tap more cards to add. Tap ground to move, an enemy to attack. Missile units shoot from range.'],
   ['Double tap', 'Ground: move at the run. Your unit or card: select it and fly the camera there.'],
   ['One finger drag', 'Move the map'],
   ['Two fingers', 'Drag to rotate and tilt, pinch to zoom'],

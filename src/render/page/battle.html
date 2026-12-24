@@ -1,22 +1,22 @@
 <canvas id="c" aria-label="3D battlefield"></canvas>
 <div id="top">
-  <div class="pow panel">
-    <div class="pr" title="Men alive on the field, including those fleeing"><span class="lb">Men</span><b id="bN" class="t0">0</b><div class="track"><i id="bMen" class="f0" style="width:50%"></i><i id="rMen" class="f1" style="width:50%"></i></div><b id="rN" class="t1">0</b></div>
-    <div class="pr" title="Fighting strength: men still in the fight, weighted by unit quality, as a share of each army's starting strength"><span class="lb">Strength</span><b id="bS" class="t0">100%</b><div class="track thin"><i id="bBar" class="f0" style="width:50%"></i><i id="rBar" class="f1" style="width:50%"></i></div><b id="rS" class="t1">100%</b></div>
+  <div class="pow panel" data-tip="Men&#9;Men alive on the field, including those fleeing.&#10;Strength&#9;Fighting strength: men still in the fight, weighted by unit quality, as a share of each army's starting strength.">
+    <div class="pr"><span class="lb tipt">Men</span><b id="bN" class="t0">0</b><div class="track"><i id="bMen" class="f0" style="width:50%"></i><i id="rMen" class="f1" style="width:50%"></i></div><b id="rN" class="t1">0</b></div>
+    <div class="pr"><span class="lb tipt">Strength</span><b id="bS" class="t0">100%</b><div class="track thin"><i id="bBar" class="f0" style="width:50%"></i><i id="rBar" class="f1" style="width:50%"></i></div><b id="rS" class="t1">100%</b></div>
   </div>
-  <div class="clock panel"><b id="rpTag" class="rptag" hidden>Replay</b><span id="clock">0:00</span>
+  <div class="clock panel"><b id="rpTag" class="rptag" data-tip="The battle again, from its start. You can look around and change the speed, but not give orders." hidden>Replay</b><span id="clock">0:00</span>
     <button id="spPause" data-sp="0" aria-label="Pause">II</button><button data-sp="1" class="on">1x</button><button data-sp="2">2x</button><button data-sp="4">4x</button>
-    <button id="restart">Restart</button><button id="bResults" hidden title="Show the battle results again">Results</button><button id="rpExit" class="rpexit" hidden title="Leave the replay and go back to the results">Exit replay</button><button id="bKeys" aria-label="Controls and hotkeys" hidden>?</button>
+    <button id="restart">Restart</button><button id="bResults" hidden data-tip="Show the battle results again">Results</button><button id="rpExit" class="rpexit" hidden data-tip="Leave the replay and go back to the results">Exit replay</button><button id="bKeys" aria-label="Controls and orders">?</button>
     <i id="rpProg" class="rpprog" hidden></i></div>
 </div>
-<div id="fpBar" class="panel" hidden><span>In the ranks: <b id="fpName"></b></span><button id="fpExit" title="Back to the drone view (Esc)">Exit first person</button></div>
+<div id="fpBar" class="panel" hidden><span>In the ranks: <b id="fpName"></b></span><span class="tipm" role="button" tabindex="0" aria-label="What this means" data-tip="Drag to look around. Orders move you."></span><button id="fpExit" data-tip="Back to the drone view (Esc)">Exit first person</button></div>
 <div id="toast"></div>
 <div id="bottom">
   <div id="orders" class="panel">
-    <button id="oHalt" title="Stop where you are">Halt</button><button id="oRun" title="Move at the run">Run</button><button id="oFpv" title="Stand at eye level inside the selected unit">First person</button><button id="oGuard" title="Hold formation and position; never chase">Guard</button><button id="oLoose" title="Open order: fewer arrow hits, weaker in melee">Loose</button><button id="oTest" title="Shields overhead: arrows bounce off, slow, weak in melee">Testudo</button><button id="oWall" title="Braced line: better defence, no charge">Shield wall</button><button id="oFire" title="Missile units shoot at will">Fire at will</button><button id="oSkirm" title="Missile units fall back from melee">Skirmish</button><button id="oRally" title="Rally routing units near your captain">Rally</button>
-    <button id="oWide" title="More men in the front rank">Wider</button><button id="oDeep" title="Fewer men in front, more ranks">Deeper</button><button id="oTL" aria-label="Turn left 45 degrees" title="Turn left">&#8634;</button><button id="oTR" aria-label="Turn right 45 degrees" title="Turn right">&#8635;</button>
-    <button id="oForm" title="Arrange the selected units">Formation</button><button id="oGroup" title="Lock the selected units together">Group</button>
-    <button id="oAll">All</button><button id="oNone">None</button><button id="oFocus" title="Fly the camera to the selected units (F)">Zoom to</button><button id="oAuto" title="Let the AI command your army">Auto</button>
+    <button id="oHalt" data-tip="Stop where you are">Halt</button><button id="oRun" data-tip="Move at the run">Run</button><button id="oFpv" data-tip="Stand at eye level inside the selected unit">First person</button><button id="oGuard" data-tip="Hold formation and position; never chase">Guard</button><button id="oLoose" data-tip="Open order: fewer arrow hits, weaker in melee">Loose</button><button id="oTest" data-tip="Shields overhead: arrows bounce off, slow, weak in melee">Testudo</button><button id="oWall" data-tip="Braced line: better defence, no charge">Shield wall</button><button id="oFire" data-tip="Missile units shoot at will">Fire at will</button><button id="oSkirm" data-tip="Missile units fall back from melee">Skirmish</button><button id="oRally" data-tip="Rally routing units near your captain">Rally</button>
+    <button id="oWide" data-tip="More men in the front rank">Wider</button><button id="oDeep" data-tip="Fewer men in front, more ranks">Deeper</button><button id="oTL" aria-label="Turn left 45 degrees" data-tip="Turn left">&#8634;</button><button id="oTR" aria-label="Turn right 45 degrees" data-tip="Turn right">&#8635;</button>
+    <button id="oForm" data-tip="Arrange the selected units">Formation</button><button id="oGroup" data-tip="Lock the selected units together">Group</button>
+    <button id="oAll">All</button><button id="oNone">None</button><button id="oFocus" data-tip="Fly the camera to the selected units (F)">Zoom to</button><button id="oAuto" data-tip="Let the AI command your army">Auto</button>
   </div>
   <div id="fmenu" class="panel hide"><span>Arrange selected units</span><button data-pre="line">Battle line</button><button data-pre="double">Double line</button><button data-pre="missiles">Missiles forward</button><button id="fClose">Cancel</button></div>
   <div id="cards" class="panel"></div>
@@ -29,44 +29,22 @@
   <div id="brStrip" class="brstrip" hidden></div>
   <p id="aarQueued" class="aarq" hidden></p>
   <h1>Battle of the Ford</h1>
-  <p class="sub">Battle sandbox v0.3. One field battle, fought in real time.</p>
+  <p class="sub">Battle sandbox v0.3</p>
   <div class="vs" data-sandbox>
-    <div class="b0"><b>River Republic</b><br>You. Legate Cassian and his mounted guard, 3 legions of heavy infantry, 2 bowmen, 2 javelin skirmishers. Fewer men, better armour, steadier nerves.</div>
-    <div class="b1"><b>Highland Clans</b><br>AI. Chief Brannoc and his riders, 3 big warbands that hit hard on the charge and can lock shields, 2 archer units, 2 javelin skirmishers.</div>
+    <div class="b0"><b class="tipt" tabindex="0" data-tip="Fewer men, better armour, steadier nerves.">River Republic</b><br>You. Legate Cassian and his mounted guard, 3 legions of heavy infantry, 2 bowmen, 2 javelin skirmishers.</div>
+    <div class="b1"><b class="tipt" tabindex="0" data-tip="The warbands hit hard on the charge and can lock shields.">Highland Clans</b><br>AI. Chief Brannoc and his riders, 3 big warbands, 2 archer units, 2 javelin skirmishers.</div>
   </div>
-  <h2>Orders</h2>
-  <ul>
-    <li class="touchOnly"><b>Select:</b> tap a unit's soldiers, banner or card. Tapping more cards adds to the selection. Double-tap a card or unit to zoom to it.</li>
-    <li class="touchOnly"><b>Move:</b> tap open ground. Double-tap to run.</li>
-    <li class="touchOnly"><b>Attack:</b> tap an enemy unit. Missile units shoot from range.</li>
-    <li><b>First person:</b> select a unit, then use the First person button or keep zooming in to stand in its ranks. Drag to look around, give orders to move. Exit first person takes you back.</li>
-    <li class="touchOnly"><b>Camera:</b> one finger drags the map, two fingers rotate and tilt, pinch to zoom. Tap the minimap to jump there; its corner button opens the full map. Mouse: left-drag moves, right-drag rotates, wheel zooms, WASD pans, right-click orders.</li>
-    <li class="deskOnly"><b>Select:</b> left-click a unit or its card, or left-drag a box around several. Shift adds to the selection. Double-click your unit to fly to it.</li>
-    <li class="deskOnly"><b>Move:</b> left-click open ground. Double-click to run. Right-drag to draw the line they form up on: its length sets how wide they stand, and they face across it, away from you. Right-click turns them to face a spot where they stand.</li>
-    <li class="deskOnly"><b>Attack:</b> left-click an enemy unit. Double-click to charge. Missile units shoot from range.</li>
-    <li class="deskOnly"><b>Camera:</b> the wheel zooms toward the cursor. Middle-drag, W A S D or the window edge move the map. Q and E turn. Right-drag with nothing selected, or Alt-drag, rotates and tilts. Click the minimap to jump there.</li>
-    <li class="deskOnly"><b>Hotkeys:</b> every order button shows its key. Space pauses, + and - change speed, Shift and a number saves a group. Press ? for the full list.</li>
-  </ul>
-  <h2 data-sandbox>Formations and captains</h2>
-  <ul data-sandbox>
-    <li><b>Shape:</b> Wider, Deeper and the turn arrows reshape the selected unit. Deep units keep refilling their front rank; wide ones overlap and wrap the enemy's flank.</li>
-    <li><b>Modes:</b> Guard holds the line and never chases. Loose spreads out against arrows. Legions can form Testudo, shields overhead.</li>
-    <li><b>Army:</b> select two or more units for Formation presets and Group, which locks them together at the pace of the slowest.</li>
-    <li><b>Captain:</b> your Legate rides with a mounted guard. Units within 70 m fight harder; if he falls, the whole army shakes. Rally restores routing units near him, once every 50 seconds.</li>
-  </ul>
-  <p class="sub" data-sandbox>Units break when morale fails: losses, flank and rear attacks, arrows, and friends fleeing nearby all count. Hit them in the flank.</p>
-  <div class="act"><button class="pri" id="bBegin">Begin battle</button><button id="bWatch" data-sandbox>Watch AI vs AI</button><a class="btn" href="/play" data-sandbox>Campaign</a></div>
+  <div class="act"><button class="pri" id="bBegin">Begin battle</button><button id="bWatch" data-sandbox>Watch AI vs AI</button><button id="bHow" aria-label="Controls and orders" data-tip="How to select, move and fight, and how a battle is won.">?</button><a class="btn" href="/play" data-sandbox>Campaign</a></div>
 </div></div>
 <div id="keysOv" class="ov hide" role="dialog" aria-modal="true" aria-label="Controls"><div class="box panel keysbox">
-  <div class="khead"><h1>Controls</h1><span class="kprof">Mouse follows <button id="kDesk">Mouse and keyboard</button><button id="kTouch">Touch</button></span><button id="kEdge">Edge scrolling: on</button><button id="kClose">Close</button></div>
-  <p class="sub">Touch gestures and the keys work in both profiles. Your choice is remembered on this device.</p>
+  <div class="khead"><h1>Controls</h1><span class="kprof">Mouse follows <span class="tipm" role="button" tabindex="0" aria-label="What this means" data-tip="Touch gestures and the keys work in both. Your choice is remembered on this device."></span><button id="kDesk">Mouse and keyboard</button><button id="kTouch">Touch</button></span><button id="kEdge">Edge scrolling: on</button><button id="kClose">Close</button></div>
   <div id="kBody"></div>
 </div></div>
 <div id="endOv" class="ov hide"><div class="box panel">
   <h1 id="eTitle">Victory</h1>
   <p class="sub" id="eSub"></p>
   <div id="eTables"></div>
-  <div class="act"><button class="pri" id="bAgain">Fight again</button><button id="bReplay" title="Watch the whole battle again from the start">Watch replay</button><button id="bKeep">Keep watching</button></div>
+  <div class="act"><button class="pri" id="bAgain">Fight again</button><button id="bReplay" data-tip="Watch the whole battle again from the start">Watch replay</button><button id="bKeep">Keep watching</button></div>
 </div></div>
 <div id="briefOv" class="ov hide" role="dialog" aria-modal="true" aria-label="Playtest briefing"><div class="box panel brbox" id="brBox"></div></div>
 <div id="aarOv" class="ov hide" role="dialog" aria-modal="true" aria-label="After-action report"><div class="box panel aarbox" id="aarBox"></div></div>

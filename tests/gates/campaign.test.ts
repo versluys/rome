@@ -91,6 +91,7 @@ const stub = (fault?: 'random' | 'hidden' | 'fraction'): CreateCampaign => () =>
     places: () => new Map(),
     holds: () => new Map(),
     battleArmies: () => null,
+    battleWalls: () => [],
     summary: s => ({ faction: s.player, turn: s.turn, regions: 0, won: s.won, lost: s.lost }),
     hash: s => JSON.stringify(s),
   };

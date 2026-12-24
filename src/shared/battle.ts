@@ -91,7 +91,16 @@ export interface ArmySpec {
   readonly name: string; readonly captain: string; readonly units: readonly ArmySlot[];
   /** Who takes up the banner after the general, rank and name, in order (Eric, Dec 23). Missing means the Sim's own list for that side. */
   readonly officers?: readonly string[];
+  /**
+   * The army makes a stand (Eric, Dec 23: "My men hold their ground"). None of its units breaks before half of the
+   * men it brought are dead, whatever the odds and even when it is the last on the field. After that it breaks like
+   * any other.
+   */
+  readonly stand?: boolean;
 }
+
+/** A straight piece of wall on the field, end to end in metres. Nobody walks through it. Arrows and javelins fly over it. */
+export interface Wall { readonly x1: number; readonly z1: number; readonly x2: number; readonly z2: number }
 
 export interface Soldier {
   readonly side: Side; readonly alive: boolean; readonly state: string;
@@ -139,6 +148,8 @@ export interface BattleConfig {
   readonly armies?: readonly [ArmySpec, ArmySpec];
   /** QA one-on-one mode: turns off the last-unit-on-the-field morale penalty so matchups measure the units, not that rule. */
   readonly matchup?: boolean;
+  /** Missing means the open field. A replay needs the same walls. */
+  readonly walls?: readonly Wall[];
 }
 
 type Units = readonly Unit[];

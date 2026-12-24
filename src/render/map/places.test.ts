@@ -40,7 +40,7 @@ const ctx = (): MapContext => {
 /** The least of a page the names and marks need. */
 class El {
   children: El[] = []; className = ''; textContent = ''; innerHTML = ''; hidden = false; value = ''; id = ''; offsetWidth = 60; offsetHeight = 12; clientWidth = 1440; clientHeight = 900; parent: El | null = null;
-  style = { display: '', transform: '', setProperty: () => undefined }; classList = { toggle: () => undefined, remove: () => undefined, add: () => undefined }; nextSibling = null;
+  style = { display: '', transform: '', setProperty: () => undefined }; classList = { toggle: () => undefined, remove: () => undefined, add: () => undefined }; nextSibling = null; dataset: Record<string, string> = {};
   constructor(readonly tag: string) {}
   append(...n: El[]): void { for (const e of n) { e.parent = this; this.children.push(e); } }
   appendChild(e: El): El { this.append(e); return e; }

@@ -3,9 +3,12 @@
 // be the garrison of a capital or a town (#297): then he comes from the engine's `places`, not from the armies.
 import type { ArmySpec, Side } from '../../shared/battle';
 import { FACTION_NAMES, type CampaignApi, type CampaignState } from '../../shared/campaign';
-import type { BattleSetup, CampaignBattle } from '../setup';
+import { joinTips } from '../../ui/tip';
+import type { BattleSetup, BattleSideWords, CampaignBattle } from '../setup';
+import { upper } from './roster';
 import { garrisonAs, look, lookPlaces, strengthOf, type Force, type SeenPlace } from './seen';
 
+/** What Fight does beyond its name. */
 export const NO_RETREAT = 'You cannot break off a battle yet. If you leave it from the menu, Continue brings you back to its start.';
 
 export interface Meeting { readonly armies: readonly [Force, Force]; readonly me: Side; /** The place whose garrison is attacked. */ readonly place?: SeenPlace }
@@ -20,24 +23,23 @@ export function meeting(api: Pick<CampaignApi, 'sight' | 'places'>, s: CampaignS
 /** "Battle at Yuba", "Battle in the Yuba region". */
 export const battleTitle = (place: string): string => (/ region$/.test(place) ? `Battle in the ${place}` : place === 'Open country' ? 'Battle in open country' : `Battle at ${place}`);
 
-/** What a battle for a place decides, in one sentence. */
-export function stakes({ place, me }: Meeting): string {
-  if (!place) return '';
-  const what = place.kind === 'capital' ? `${place.name} and its region` : place.name;
-  return me === 0 ? `Beat the garrison and ${what} ${place.kind === 'capital' ? 'are' : 'is'} yours.` : `If the garrison loses, ${what} ${place.kind === 'capital' ? 'are' : 'is'} lost.`;
-}
+const whole = (p: SeenPlace): string => (p.kind === 'capital' ? `${p.name} and its region are` : `${p.name} is`);
+/** What a victory over a garrison brings him, for a tooltip. */
+export const prize = ({ place, me }: Meeting): string => (place && me === 0 ? `Beat the garrison and ${whole(place)} yours.` : '');
+/** What he is about to lose. That is a warning, so it stands on the screen. */
+export const loss = ({ place, me }: Meeting): string => (place && me === 1 ? `If the garrison loses, ${whole(place)} lost.` : '');
 
 export function setupOf(api: CampaignApi, s: CampaignState, place: string, on: Pick<CampaignBattle, 'menu' | 'decided' | 'leave'>): BattleSetup {
   const m = meeting(api, s), specs = api.battleArmies(s);
   if (!m || !specs || !s.battle) throw new Error('there is no battle to fight');
-  const seed = s.battle.seed, [a, d] = m.armies, mine = m.armies[m.me], foe = m.armies[m.me === 0 ? 1 : 0];
+  const seed = s.battle.seed, [a, d] = m.armies, side = (k: 0 | 1): BattleSideWords => ({ name: upper(m.armies[k].name), men: upper(strengthOf(m.armies[k])), stand: `${k === 0 ? 'Attacks from the south' : 'Holds the north'}${k === m.me ? '. Yours.' : '.'}` });
   const armies = specs as readonly [ArmySpec, ArmySpec];
   return {
     me: m.me, factions: [a.faction, d.faction], names: [FACTION_NAMES[a.faction], FACTION_NAMES[d.faction]],
     config: () => ({ seed, armies }),
     campaign: {
       ...on, title: battleTitle(place),
-      lines: [`You command the ${mine.name}, ${strengthOf(mine)}. ${m.me === 0 ? 'You attack from the south' : 'You are attacked, and hold the north'}. The ${foe.name} has ${strengthOf(foe)}.`, ...(m.place ? [stakes(m)] : []), NO_RETREAT],
+      sides: [side(0), side(1)], warning: loss(m), help: joinTips(prize(m), NO_RETREAT),
     },
   };
 }

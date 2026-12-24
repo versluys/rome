@@ -13,7 +13,7 @@ export type HotkeySection = 'Orders' | 'Selection' | 'Camera' | 'Battle';
 
 export interface Hotkey {
   readonly section: HotkeySection;
-  /** How the key is written in the overlay and in button titles. */ readonly keys: string;
+  /** How the key is written in the overlay and in the buttons' tooltips. */ readonly keys: string;
   /** What it does, in a few words. */ readonly does: string;
   /** Short label printed on the order buttons in the desktop profile (defaults to keys). */ readonly tag?: string;
   /** Buttons that do the same thing. */ readonly buttons?: readonly string[];
@@ -109,16 +109,16 @@ function typing(t: EventTarget | null): boolean {
   return !!el && !!el.tagName && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
 }
 
-/** Add each row's key to its buttons' titles, and a data-key the desktop CSS prints on the button. */
+/** Add each row's key to its buttons' tooltips, and a data-key the desktop CSS prints on the button. */
 export function labelButtons(): void {
   for (const h of HOTKEYS) for (const id of h.buttons ?? []) {
     const b = document.getElementById(id); if (!b) continue;
-    const base = b.dataset.title ?? b.title ?? '';
-    b.dataset.title = base;
-    b.title = (base || h.does) + ' (' + h.keys + ')';
+    const base = b.dataset.base ?? b.dataset.tip ?? '';
+    b.dataset.base = base; b.dataset.name ??= b.textContent?.trim() ?? '';
+    b.dataset.tip = (base || h.does) + ' (' + h.keys + ')';
     b.dataset.key = h.tag ?? h.keys;
   }
-  document.querySelectorAll<HTMLElement>('[data-pre]').forEach((b, i) => { b.dataset.key = String(i + 1); b.title = `Press ${i + 1} while this menu is open`; });
+  document.querySelectorAll<HTMLElement>('[data-pre]').forEach((b, i) => { b.dataset.key = String(i + 1); b.dataset.tip = `Press ${i + 1} while this menu is open`; });
 }
 
 export interface Keyboard { frame(dt: number): void }

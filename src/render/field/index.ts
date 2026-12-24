@@ -13,6 +13,7 @@ import '@babylonjs/core/Meshes/thinInstanceMesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { Scene } from '@babylonjs/core/scene';
 import type { BattlefieldRecord, BattlefieldsFile } from '../../shared/hexmap';
+import { joinTips, markHtml } from '../../ui/tip';
 import { oakShape, pineShape } from '../map/layers/trees';
 import { decodeGreyPng } from '../map/png16';
 import { addRibbon, resample, type Ribbon, type Row } from '../map/ribbon';
@@ -26,7 +27,7 @@ const esc = (s: string) => s.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const compass = (deg: number) => ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][Math.round(deg / 45) % 8]!;
 
 const CSS = `
-body.fieldview>*:not(#fieldRoot):not(style):not(script){display:none!important}
+body.fieldview>*:not(#fieldRoot):not(#tip):not(style):not(script){display:none!important}
 #fieldRoot{position:fixed;inset:0;background:${SKY};font:14px/1.4 system-ui,sans-serif;color:var(--ink,#e8dcc0)}
 #fieldRoot canvas{position:absolute;inset:0;width:100%;height:100%;outline:none;touch-action:none}
 #fieldRoot .fbar{position:absolute;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:6px 8px;max-width:calc(100% - 16px)}
@@ -35,7 +36,8 @@ body.fieldview>*:not(#fieldRoot):not(style):not(script){display:none!important}
 #fieldRoot .finfo{position:absolute;left:max(8px,env(safe-area-inset-left));bottom:max(8px,env(safe-area-inset-bottom));width:320px;padding:10px 12px;max-height:55%;overflow-y:auto}
 #fieldRoot .finfo h2{font:600 17px/1.2 "Cinzel",serif;color:var(--bronze2);margin:0 0 2px}
 #fieldRoot .finfo p{margin:6px 0 0}
-#fieldRoot .finfo .sub,#fieldRoot .finfo .chg{color:var(--mute);font-size:12px}
+#fieldRoot .finfo h2{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#fieldRoot .finfo .sub{color:var(--mute);font-size:12px}
 #fieldRoot .fnorth{position:absolute;right:max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));width:44px;height:44px;border-radius:50%;background:#1d221bcc;border:1px solid #8a6a3a;font:700 13px/18px "Cinzel",serif;text-align:center;color:#f3e6c4}
 #fieldRoot .fnorth::after{content:"";position:absolute;left:18px;top:18px;border:4px solid transparent;border-top:0;border-bottom:18px solid #ffcf5a}
 #fieldRoot .flag{position:absolute;left:0;top:0;padding:1px 7px;font:700 12px/18px system-ui,sans-serif;color:#fff;border-radius:3px;white-space:nowrap;pointer-events:none;box-shadow:0 1px 4px #0008}
@@ -153,9 +155,8 @@ export async function startFieldView(): Promise<void> {
     field = f; ground = fieldGround(f, h!, c!, file.meta.codeStep);
     build(f, ground);
     const s = boxFacts(ground, f), up = Math.abs(s.higher) < 3 ? 'Neither side stands higher.' : `The ${s.higher > 0 ? 'blue' : 'gold'} army stands ${Math.round(Math.abs(s.higher))} m higher.`;
-    info.innerHTML = `<h2>${esc(f.name)}</h2><div class="sub">${esc(AREA[f.area])}, ${f.at[0].toFixed(3)}N ${(-f.at[1]).toFixed(3)}W, ${f.elevMinM.toFixed(0)} to ${f.elevMaxM.toFixed(0)} m</div><p>${esc(f.why)}</p>
-      <p>The square is ${f.box.sizeM.toLocaleString('en-US')} m across, rises ${Math.round(s.rise)} m, slopes ${s.meanSlope.toFixed(1)}° on average${s.steepShare > 0.02 ? `, and ${Math.round(s.steepShare * 100)}% of it is too steep to fight in ranks` : ''}. ${up} Blue faces ${compass(f.box.facing)}.</p>
-      ${f.changes.length ? `<p class="chg">Changed from today. ${f.changes.map(c => esc(`${c.replace(/\.$/, '')}.`)).join(' ')}</p>` : ''}`;
+    info.innerHTML = `<h2><span>${esc(f.name)}</span>${markHtml(joinTips(f.why, f.changes.length > 0 && `Changed from today\t${f.changes.map(c => `${c.replace(/\.$/, '')}.`).join(' ')}`, `The square\tWhere a battle would be fought, with the two armies as they would stand.${s.steepShare > 0.02 ? ' What is steep is too steep to fight in ranks.' : ''}`, 'Heights 2x\tDraws the hills twice as high.'))}</h2><div class="sub">${esc(AREA[f.area])}, ${f.at[0].toFixed(3)}N ${(-f.at[1]).toFixed(3)}W, ${f.elevMinM.toFixed(0)} to ${f.elevMaxM.toFixed(0)} m</div>
+      <p>${f.box.sizeM.toLocaleString('en-US')} m across, rises ${Math.round(s.rise)} m, slopes ${s.meanSlope.toFixed(1)}°${s.steepShare > 0.02 ? `, ${Math.round(s.steepShare * 100)}% steep` : ''}. ${up} Blue faces ${compass(f.box.facing)}.</p>`;
     info.hidden = false; load.hidden = true;
     const u = new URL(location.href); u.searchParams.set('f', f.id); history.replaceState(null, '', u);
     look('first');

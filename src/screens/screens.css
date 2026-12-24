@@ -11,7 +11,7 @@
 .sierra h1,.sierra h2,.sierra h3,.sierra p,.sierra ul,.sierra fieldset{margin:0;padding:0;border:0}
 .sierra ul{list-style:none}
 .sierra h1{font:700 28px/1.15 Cinzel,Georgia,serif;color:var(--gold);outline:none}
-.sierra h2,.sierra legend,.sierra form>label{font:600 18px/1.25 Cinzel,Georgia,serif;color:var(--gold);overflow-wrap:anywhere}
+.sierra h2,.sierra legend,.sierra form>label,.sierra form>.about>label{font:600 18px/1.25 Cinzel,Georgia,serif;color:var(--gold);overflow-wrap:anywhere}
 /* What a person typed is never in Cinzel, which would turn it into small capitals. */
 .sierra :is(.save,.player,dialog) h2{font:700 18px/1.25 "Alegreya Sans",system-ui,sans-serif}
 .sierra h3{font:600 16px/1.25 Cinzel,Georgia,serif;color:var(--gold)}
@@ -24,6 +24,9 @@
 .sierra .notice{padding:10px 14px;border-left:4px solid var(--gold);background:var(--panel)}
 .sierra .panel{background:var(--panel);border:1px solid var(--dusk);border-radius:8px;box-shadow:none;padding:16px}
 .sierra .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.sierra .about{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.sierra .about.pick>label{flex:1}
+.sierra .about .tipm{margin-right:6px}
 .sierra .stack{display:flex;flex-direction:column;gap:10px}
 
 .sierra button,.sierra .btn{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:46px;min-width:46px;padding:8px 18px;border:1px solid var(--gold);border-radius:6px;background:transparent;color:var(--text);font:700 17px/1.15 "Alegreya Sans",system-ui,sans-serif;text-decoration:none;text-align:center;cursor:pointer;touch-action:manipulation}
@@ -75,9 +78,8 @@
 .sierra .save .row{flex:none}
 .sierra fieldset{min-inline-size:0;display:flex;flex-direction:column;gap:10px}
 .sierra .factions{display:grid}.sierra .heirs{flex-direction:row}
-.sierra .choice{align-items:flex-start;gap:12px;padding:10px 14px}
-.sierra .choice span{display:flex;flex-direction:column}
-.sierra .choice small{color:var(--quiet)}
+.sierra .choice{gap:12px;padding:10px 14px}
+.sierra .choice input{margin:0}
 .sierra .panel>*+*{margin-top:10px}
 .sierra .title .panel>*,.sierra .save>*,.sierra .player>*{margin-top:0}
 .sierra form{display:flex;flex-direction:column;gap:10px}
@@ -106,7 +108,7 @@
 @media (max-height:520px){
 .sierra{font-size:16px;line-height:1.3}
 .sierra .top{padding:max(8px,env(safe-area-inset-top)) 0 8px}
-.sierra h1{font-size:23px}.sierra h2,.sierra legend,.sierra form>label{font-size:16px}
+.sierra h1{font-size:23px}.sierra h2,.sierra legend,.sierra form>label,.sierra form>.about>label{font-size:16px}
 .sierra .panel{padding:12px}
 .sierra .title .name{position:sticky;top:0;align-self:flex-start;padding-top:min(24vh,96px)}
 .sierra .title h1{font-size:64px}

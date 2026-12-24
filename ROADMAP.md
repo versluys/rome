@@ -8,7 +8,7 @@ Build order: (1) battle sandbox, (2) data pipeline, (3) campaign loop, (4) battl
 |---|---|---|
 | 1. Battle sandbox | 100% | Done. Eric signed it off on Dec 22, 2026. 62 of 62 items. |
 | 2. Data pipeline | 100% | Done. Eric closed it on Dec 22, 2026. All spirals approved by Eric: 0 to 3 on Dec 21, and 4 to 6 (resources, movement and coast, battlefields) on Dec 22, with a hero army that marches on the map (#226). Eric accepted the map as played and closed the speed question on Dec 22, so no survey is needed. Facts were checked the same day. Still unconfirmed: a second source for the peak heights, San Pedro and Hueneme harbors, and the Buena Vista Lake note. |
-| 3. Campaign loop | 14% | Eric approved spiral 0 on Dec 23 (#260), and Google sign-in is live. Spiral 1 (#293) is under way. Each approved spiral counts one seventh. No economy or supply yet. |
+| 3. Campaign loop | 29% | Eric approved spirals 0 and 1 on Dec 23 (#260, #298). Google sign-in and saves on any device are live. Spiral 2 (coin, grain and men) is next, after two reworks he asked for. Each approved spiral counts one seventh. No economy or supply yet. |
 | 4. Battles on campaign terrain | 0% | Not started. The nine battlefields from spiral 6 feed it, and Eric agreed the terrain rules for battles (#229). |
 | 5. AI factions and balance | 0% | Not started. Phase 1 balanced battles only (#160). |
 | 6. Sound | 17% | Spiral 0 done (Dec 22): the clash, marching and murmur play in the live battle (#245), and Eric has picked the officer's voice (#269). Spiral 1 (battle effects) is next. Each approved spiral counts one sixth. |
@@ -273,6 +273,16 @@ He approved spiral 0 on Dec 23 (#260). Spiral 1 is #293.
 - **A garrison always fights,** however small. It never slips away and never opens the gates. The Lead's concern: there are 54 capitals and no quick battle until spiral 4, so taking land means many small 3D battles. If that wears on him, auto-resolve moves forward.
 - **The other factions defend and retake lost ground.** They march at his armies in their land and at regions they lost. They start no wars of conquest, and leave each other alone until battles can be settled without the player.
 - **Almadena fights with its own army** (#289, merged on his word). It still wins 62% of test battles against Aquilar, and the balance is fixed before spiral 4. Talassa borrows Aquilar's until its phalanx works (#276, #277).
+
+### Eric approved spiral 1 (Dec 23, #298)
+
+"Everything worked pretty well." Before spiral 2 he wants two things:
+
+- **Explanations in tooltips,** not on the screen (#300).
+- **A garrison that makes a last stand** (#301): "My men hold their ground and take out as many invaders as possible."
+  - Its units hold until half of its men are dead, and only then can they break. The survivors run to the next capital as before.
+  - A battle for a city is fought at a narrow gate in its wall, so that few can hold many. Passes wait for Phase 4.
+  - Garrisons on both sides make a stand, and so does any army ordered to. An army that was not ordered to still runs from one far bigger.
 
 ### Known risks
 

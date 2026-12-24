@@ -53,11 +53,15 @@ body.fpv #toast{margin-top:62px}
 @keyframes fl{from{background:#2a1714}to{background:#4a1d17}}
 .ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(10,12,8,.55);z-index:5}
 .ov.hide{display:none}
-.box{width:min(560px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:22px 22px 20px}
+.box{width:min(560px,100%);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:auto;padding:22px 22px 20px}
 .box h1{font:700 clamp(26px,6vw,40px)/1.05 "Cinzel",serif;margin:0 0 6px;color:var(--bronze2);text-wrap:balance}
 .box h2{font:600 17px/1.2 "Cinzel",serif;margin:16px 0 6px;color:var(--bronze2)}
 .box p{margin:6px 0;color:var(--ink)}
-.box .sub{color:var(--mute)}
+.box .sub{color:var(--mute)}.box .loss{color:#ff9a6b;font-weight:700}
+.box h1 .tipm{margin-left:8px}
+.kprof .tipm{margin:0 8px}.kprof[hidden]{display:none}
+/* Two armies, a button and a mark: the card does not need the whole window. */
+.campaign #startOv .box{width:min(600px,100%)}
 .box ul{margin:6px 0;padding-left:18px}.box li{margin:3px 0}
 .vs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
 .vs div{padding:10px;border-radius:7px;background:rgba(0,0,0,.25)}
@@ -93,7 +97,7 @@ body.fpv #toast{margin-top:62px}
 #orders button{min-height:34px;min-width:34px;padding:0 8px;font-size:13px}
 .card{width:70px;padding:4px 5px 5px}.campaign .card .nm{height:24px;font-size:12px;line-height:12px}.card .ic{height:22px;margin-bottom:2px}.card .ic svg{width:20px;height:20px}.card .ct{font-size:14px}.card .ml{font-size:13px;line-height:1.1}
 .ov{padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
-.box{width:min(820px,100%);max-height:calc(100vh - 16px);padding:14px 18px}
+.box{width:min(820px,100%);max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);padding:14px 18px}
 .act a.btn{min-height:44px;margin-top:-4px}
 .box h1{font-size:26px}.box p,.box li{font-size:14px}.box ul{columns:2;column-gap:24px}.box li{break-inside:avoid}
 .vs{margin:8px 0}.act{margin-top:6px;bottom:-14px;margin-bottom:-14px;padding:8px 0 12px}.act button{min-height:40px}
@@ -148,7 +152,6 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;font:600 16p
 @media(max-width:600px){.aqopts{grid-template-columns:1fr}}
 /* Desktop profile (issue #62): hotkey labels on the order buttons, the drag box, the hover card and the
    controls list. body.desk is set by src/render/index.ts when the mouse follows the desktop scheme. */
-body:not(.desk) .deskOnly,body.desk .touchOnly{display:none}
 /* The key sits as a small tab on the button's top edge, so the buttons keep their size and the bar its layout. */
 body.desk #orders button[data-key],body.desk #fmenu button[data-key]{position:relative}
 body.desk #orders button[data-key]::after,body.desk #fmenu button[data-key]::after{content:attr(data-key);position:absolute;top:-7px;right:3px;padding:0 3px;font:700 10px/12px "Alegreya Sans",sans-serif;color:var(--bronze2);background:#1c2018;border:1px solid rgba(185,146,79,.6);border-radius:3px;pointer-events:none;white-space:nowrap}

@@ -20,7 +20,7 @@
 //   settlements/   the building kits, where each building stands, what the land allows
 //   layers/        one module per drawn layer (base, relief, lakes, borders, hexes, regions, rivers, barriers, roads, trees, settlements, survey, snow, labels); later spirals add more
 //   army/          the hero armies: the line they walk, turns, orders, panel (issue #219)
-//   ui.ts          size toggle, counts panel, hex info card
+//   ui.ts          size toggle, counts panel, hex info card, and the tooltips on them (src/ui/tip.ts)
 //
 // startMapView() is the page at ?view=map. openMap() opens the same map in a box of its own for a campaign
 // (src/render/campaign/, #253), which brings its own armies and buttons and can close it again.
@@ -115,12 +115,19 @@ export interface MapView {
   /** Take the map off the page and free it. */ close(): void;
 }
 
+/** Make the map as high as the part of the page that can be seen. Not while the page is zoomed into, when that is only a corner of it. */
+export function fitVisible(root: HTMLElement, v: Pick<VisualViewport, 'height' | 'offsetTop' | 'scale'> | null = window.visualViewport): void {
+  if (!v || Math.abs(v.scale - 1) > 0.02) return;
+  root.style.setProperty('--seen', `${v.height}px`); root.style.setProperty('--seen-top', `${v.offsetTop}px`);
+}
+
 export async function startMapView(): Promise<void> { await openMap(); }
 
 export async function openMap(o?: MapOptions): Promise<MapView> {
   const touch = matchMedia('(pointer: coarse)').matches;
   const ui = new MapUi(touch, o?.host);
   const end = new AbortController(), gone = end.signal;
+  fitVisible(ui.root);
   const small = Math.min(window.innerWidth, window.innerHeight) < 500;
 
   let engine: Engine;
@@ -352,12 +359,15 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
   void armies.load();
 
   const onResize = () => {
+    fitVisible(ui.root);
     engine.resize();
     setInsets();
     if (hexes) camera.setLimits({ minX: hexes.bounds.minX - 60, maxX: hexes.bounds.maxX + 60, minZ: hexes.bounds.minZ - 60, maxZ: hexes.bounds.maxZ + 60 }, hexes.spacingKm);
     dirty = true;
   };
   window.addEventListener('resize', onResize, { signal: gone });
+  // Safari's bars: they cover part of the page, or give it back, without a word to the page itself (#303).
+  window.visualViewport?.addEventListener('resize', onResize, { signal: gone });
   window.addEventListener('orientationchange', () => setTimeout(() => { if (!gone.aborted) onResize(); }, 200), { signal: gone });
 
   // Draw only when something changed, to spare the phone's battery while the map sits still.

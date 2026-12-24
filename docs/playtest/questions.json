@@ -1053,6 +1053,48 @@
           ]
         }
       ]
+    },
+    "305": {
+      "changed": [
+        "On a phone, the army panel starts as one line. The arrow opens it and makes it small again, and your army stays picked.",
+        "Explanations are behind a small i or a dotted word. Rest the mouse on it, or tap it. Any tap closes it."
+      ],
+      "watch": [
+        "On your phone: pick an army, open its panel, pick two units, make the panel small, then march.",
+        "Look for any text still on the screen that explains something."
+      ],
+      "questions": [
+        {
+          "id": "panel",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "The army panel on your phone:",
+          "options": [
+            "Works, and the map stays free",
+            "Better, but still in the way",
+            "I want it open from the start",
+            "Something did not work"
+          ]
+        },
+        {
+          "id": "marks",
+          "type": "choice",
+          "ref": "changed.1",
+          "text": "The small i marks are:",
+          "options": [
+            "Easy to find and easy to ignore",
+            "Hard to find",
+            "Too many of them"
+          ]
+        },
+        {
+          "id": "left",
+          "type": "text",
+          "ref": "watch.1",
+          "text": "Which text should still go into a tooltip?",
+          "optional": true
+        }
+      ]
     }
   }
 }

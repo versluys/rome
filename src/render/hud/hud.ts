@@ -85,7 +85,7 @@ export class Hud {
     const S = this.state(), cu = S.captain[this.me], holder = cu && cu.state === 'ready' ? bannerHolder(cu) : null;
     show('oRally', !!holder);
     const cd = Math.ceil(S.rallyCd[this.me]), b = $button('oRally');
-    if (holder) b.title = holder.rank === 'general' ? 'Rally routing units near your general' : `Rally routing units near ${holder.soldier.officer || 'the officer holding the banner'}`;
+    if (holder) b.dataset.tip = `${holder.rank === 'general' ? 'Rally routing units near your general' : `Rally routing units near ${holder.soldier.officer || 'the officer holding the banner'}`} (R)`;
     b.disabled = cd > 0; b.textContent = cd > 0 ? 'Rally ' + cd + 's' : 'Rally';
   }
 

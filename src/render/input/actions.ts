@@ -86,8 +86,6 @@ export interface BattleActions {
 export interface ActionDeps {
   readonly session: Session; readonly sel: Selection; readonly hud: Hud; readonly camera: BattleCamera;
   readonly minimap: Minimap; readonly marker: OrderMarker; readonly armies: Armies; readonly banners: Banners;
-  /** The first hint after Begin battle; it names the active profile's move gesture. */
-  readonly orderHint?: () => string;
 }
 
 const SPEEDS = [1, 2, 4];
@@ -161,7 +159,7 @@ export function createActions(d: ActionDeps): BattleActions {
     toggleFormationMenu() { hud.toggleFormationMenu(); },
     closeFormationMenu() { hud.closeFormationMenu(); },
     applyFormation(kind, label) { const us = ready(); if (us.length) SIM.applyPreset(us, kind); hud.closeFormationMenu(); hud.toast(label); },
-    toggleGroup() { const us = ready(); if (!us.length) return; const g = SIM.setGroup(us); hud.toast(g ? 'Grouped: they now move together' : 'Ungrouped'); refresh(); hud.update(); },
+    toggleGroup() { const us = ready(); if (!us.length) return; const g = SIM.setGroup(us); hud.toast(g ? 'Grouped' : 'Ungrouped'); refresh(); hud.update(); },
     rally() {
       // The same conditions under which the Rally button is enabled, so a hotkey never logs an order that cannot act.
       const S = session.S, me = session.me, cu = S.captain[me];
@@ -195,12 +193,12 @@ export function createActions(d: ActionDeps): BattleActions {
       refresh();
     },
     saveGroup(n) {
-      const us = sel.all(); if (!us.length) { hud.toast('Select units first, then save them as a group'); return; }
-      groups.set(n, us); hud.toast(`Saved as group ${n} (press ${n} to select)`);
+      const us = sel.all(); if (!us.length) { hud.toast('No units selected to save'); return; }
+      groups.set(n, us); hud.toast(`Saved as group ${n}`);
     },
     recallGroup(n) {
       const us = (groups.get(n) ?? []).filter(u => SIM.active(u));
-      if (!us.length) { hud.toast(`Group ${n} is empty (Ctrl or Shift + ${n} saves one)`); return; }
+      if (!us.length) { hud.toast(`Group ${n} is empty`); return; }
       sel.clear(); for (const u of us) sel.addOnly(u); refresh();
       const now = performance.now();
       if (lastRecall.n === n && now - lastRecall.t < 500) a.focus(us);
@@ -228,8 +226,8 @@ export function createActions(d: ActionDeps): BattleActions {
       if (camera.riding) { a.leaveFirstPerson(); return; }
       if (!session.S.started) return;
       const u = toRide();
-      if (!u) { hud.toast('Select a unit first, then stand in it'); return; }
-      camera.enterFirstPerson(u); hud.toast('Drag to look around. Orders move you.');
+      if (!u) { hud.toast('Select a unit first'); return; }
+      camera.enterFirstPerson(u);
     },
     leaveFirstPerson() { camera.leaveFirstPerson(); },
 
@@ -245,7 +243,7 @@ export function createActions(d: ActionDeps): BattleActions {
       SIM.setAI(session.me, auto);
       // The sim gives side 1 to the AI unless told otherwise. When that is the player's, the AI takes side 0.
       if (session.me === 1) SIM.setAI(0, true);
-      SIM.start(); hideStart(); a.setSpeed(1); refresh(); hud.toast(auto ? 'Watching the AI fight' : d.orderHint?.() ?? 'Select a unit, then tap where it should go');
+      SIM.start(); hideStart(); a.setSpeed(1); refresh(); if (auto) hud.toast('Watching the AI fight');
     },
     restart() {
       session.reinit(); sel.clear(); groups.clear(); hud.reset();
