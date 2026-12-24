@@ -17,13 +17,13 @@
 //   news.ts      what he is told, cut to what he saw
 import { FACTION_NAMES, type CampaignArmy, type CampaignOrder, type CampaignState, type CreateCampaign, type OrderResult } from '../shared/campaign';
 import { armyById, enemies, farBigger, fitMen, strongest, withArmy } from './armies';
-import { battleArmies, settle } from './battles';
+import { battleArmies, battleWalls, settle } from './battles';
 import { explore, ground } from './ground';
 import { hashState } from './hash';
 import { readLand } from './land';
 import { holds, noWay, outnumbered, plan, reach, shorten, walk } from './marching';
 import { News } from './news';
-import { asArmy, garrisonOf, holderOf, places } from './places';
+import { asArmy, asOne, garrisonOf, holderOf, places, sideOf } from './places';
 import { ranks } from './ranks';
 import { nextTurn, walkOn } from './season';
 import { eyes, posts, sight } from './sight';
@@ -53,7 +53,7 @@ export const createCampaign: CreateCampaign = world => {
       // The end of the turn may have stopped halfway for this battle. Whoever was still to march goes on now.
       return typeof done === 'string' ? no(done) : yes(walkOn(land, done, news, false));
     }
-    if (s.battle) return no(s.battle.place ? 'A garrison is under attack. Settle that battle first.' : 'Two armies have met. Settle that battle first.');
+    if (s.battle) return no(!s.battle.defender ? 'A garrison is under attack. Settle that battle first.' : 'Two armies have met. Settle that battle first.');
     if (o.kind === 'endTurn') return yes(nextTurn(land, s, news));
     if (o.kind === 'split' || o.kind === 'join' || o.kind === 'garrison' || o.kind === 'muster') {
       const done = ranks(land, s, o, id => own(s, id), news);
@@ -62,7 +62,10 @@ export const createCampaign: CreateCampaign = world => {
 
     const a = own(s, o.army);
     if (typeof a === 'string') return no(a);
-    if (o.kind === 'stand') return no('That order is not built yet.'); // placeholder from the contract (#301)
+    if (o.kind === 'stand') {
+      if (o.on === !!a.stand) return no(o.on ? `The ${a.name} is holding its ground already.` : `The ${a.name} was not told to hold its ground.`);
+      return yes(withArmy(s, a.id, o.on ? { stand: true, goal: null } : { stand: false }));
+    }
     if (o.kind === 'halt') return a.goal ? yes(withArmy(s, a.id, { goal: null })) : no(`The ${a.name} has no march to stop.`);
     if (o.to === a.hex) return no(`The ${a.name} already stands there.`);
     const wrong = land.noGround(o.to);
@@ -82,25 +85,26 @@ export const createCampaign: CreateCampaign = world => {
       if (typeof a === 'string') return a;
       if (!at || !sight(land, s).has(foe)) return 'That army is no more.';
       if (!enemies(a.faction, at.faction)) return `The ${at.name} is one of your own.`;
-      // Whoever comes out to fight is the largest army in that hex.
-      const host = strongest(s.armies.filter(x => x.hex === at.hex))!;
-      return !farBigger(host, a) || outnumbered(land, s, a, host);
+      // Whoever comes out to fight is the largest army in that hex, or all who are in the city together.
+      const side = sideOf(land, s, strongest(s.armies.filter(x => x.hex === at.hex))!);
+      return !farBigger(asOne(side), a) || outnumbered(land, s, a, side);
     },
     canTake(given, army, place) {
       const s = fitMen(given), a = own(s, army), p = land.placeById.get(place);
       if (typeof a === 'string') return a;
       if (!p || (p.kind === 'town' && !ground(land, s).known.has(p.hex))) return 'There is no such place.';
       if (holderOf(s, p) === a.faction) return `${p.name} is yours already.`;
-      // The army before it is beaten first, then the garrison. He is told of either only when he sees the place.
+      // The armies in it and the garrison fight together. He is told of them only when he sees the place.
       const host = eyes(land, s)(p.hex) ? strongest(s.armies.filter(x => x.hex === p.hex && enemies(x.faction, a.faction))) ?? (garrisonOf(s, p.id).length ? asArmy(s, p) : undefined) : undefined;
-      return !host || !farBigger(host, a) || outnumbered(land, s, a, host);
+      const side = host && sideOf(land, s, host);
+      return !side || !farBigger(asOne(side), a) || outnumbered(land, s, a, side);
     },
     places: s => places(land, fitMen(s)),
     holds: (s, army) => holds(land, fitMen(s), army),
     reach: (s, army) => reach(land, fitMen(s), army),
     plan: (s, army, to) => plan(land, fitMen(s), army, to),
     battleArmies: s => battleArmies(land, fitMen(s)),
-    battleWalls: () => [], // placeholder from the contract (#301)
+    battleWalls,
     summary: s => ({ faction: s.player, ...(s.heir && { heir: s.heir }), turn: s.turn, regions: Object.values(s.regions).filter(f => f === s.player).length, won: s.won, lost: s.lost }),
     hash: hashState,
   };
