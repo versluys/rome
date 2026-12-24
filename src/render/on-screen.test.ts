@@ -9,7 +9,7 @@ import { createCampaign } from '../campaign';
 import { FACTION_NAMES, type CampaignState } from '../shared/campaign';
 import type { HexGridFile, HexTerrainFile, MovementFile, ResourcesFile } from '../shared/hexmap';
 import { neighbours } from '../shared/march';
-import { armyOf, mainOnly, put, realWorld } from '../../tests/campaign/world';
+import { armyOf, mainOnly, put, realWorld, withPrey } from '../../tests/campaign/world';
 import { CampaignArmies } from './campaign/armies';
 import { meeting, setupOf } from './campaign/fight';
 import { CampaignHud } from './campaign/hud';
@@ -91,7 +91,7 @@ describe('the panel of the map', () => {
     for (const t of texts(html)) seen.add(t);
     for (const t of [panelTips(p, true), restTips(p)].join('\n').split('\n')) tips.add(t);
   };
-  const s0 = engine.newGame({ seed: 3, faction: 'valley', heir: 'livara' }), land = world.regions.regions.flatMap(r => r.hexes), places = [...engine.places(s0).values()];
+  const s0 = withPrey(engine.newGame({ seed: 3, faction: 'valley', heir: 'livara' })), land = world.regions.regions.flatMap(r => r.hexes), places = [...engine.places(s0).values()];
   // Every kind of place at least twice, and a few hexes all over the map: each look asks the engine for a way.
   const kinds = new Map<string, number>(), some = places.filter(p => { const k = [p.kind, p.faction === 'valley', p.garrison?.detail ?? 'unseen', p.garrison?.size === 'nobody'].join(); kinds.set(k, (kinds.get(k) ?? 0) + 1); return kinds.get(k)! <= 2; });
 

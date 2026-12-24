@@ -21,7 +21,7 @@ import { garrisonSize } from './start';
 type Men = Parameters<typeof menOf>[0];
 /** Enough men to try it. */
 const beats = (a: Men, foe: Men): boolean => menOf(a) * 100 >= menOf(foe) * STEWARD_ODDS_PERCENT;
-/** Stand-in: the scouts of a new campaign wait where they are to be chased. */
+/** The scouts of a campaign saved before Dec 24, 2026 wait where they are to be chased. */
 const scouts = (a: CampaignArmy): boolean => a.name.endsWith(SCOUTS_NAME);
 
 /** Where an army belongs: the first of a faction's at its seat, the second at the border, the others at the seat. Its seat, or any capital it still has, when that one is lost. */

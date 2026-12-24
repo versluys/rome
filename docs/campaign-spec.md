@@ -35,15 +35,9 @@ The state, the orders and the engine's surface are the contract in `src/shared/c
 - **Names.** The leading unit is called "General" in every army. The leaders in Notion are drafts Eric has not approved.
 - **The ground the player sees on turn 1** is noted as seen. See "The ground he knows".
 
-### Stand-in: a small army to chase
+### No scouting party
 
-Eric, Dec 23: "Put a nominal army on the field. I need to see chasing other than having to beat the other army by 3x." This goes when spiral 2 brings recruiting. It is one block with the same name in `src/campaign/rules.ts` and in `src/campaign/start.ts`, and `tests/campaign/scouts.test.ts`.
-
-- **Whose.** The Morivik scouting party, or the Aquilar scouting party when he plays Morivik. No general.
-- **Its men.** One unit of horse, one of skirmishers and one of archers, the first of each in that faction's list: 148 men of Morivik, 140 of Aquilar. The smallest starting army (Almadena's) has 547, so it can lose 103 men and still be three times as big. That is why it can be chased at once.
-- **Where.** 6 hexes from his capital, where he sees its banner and not its numbers. Of the hexes that far off that he can reach on turn 1, the cheapest to march to, not in a town or on a pass, and with at least half the ground within 10 hexes open to an army. On a map with no such place there is none.
-- **It does not march by itself.** It only runs when it is attacked. Its steward knows it by its name ("scouting party") and leaves it where it is. It holds ground like any army, so it can block a road.
-- **Ids.** It takes the ids after everybody else's, so the other armies and their units keep theirs.
+Until Dec 24, 2026 a small Morivik army stood near the player's capital, so that he could see a chase at once. It was a stand-in until recruiting, and Eric took it out. A campaign saved before that keeps it: its steward knows it by its name ("scouting party") and leaves it where it is.
 
 ## Marching
 
@@ -428,7 +422,6 @@ All in `src/campaign/rules.ts`, except the six hexes round an army, which are in
 | Stewards: men who come out of a capital | 200 more than the garrison | So that a chased band stays inside |
 | Where an army is seen in full, and roughly | 3 and 12 hexes | See "The fog of war" |
 | Round his land | 4 hexes | The same |
-| The stand-in scouts | 6 hexes from the capital, half the ground round them open | So that the first chase fits into turn 1 |
 | The city wall | 400 m across, gate 30 m, 14 m in front of the first row, rows of at most 240 m | The Sim measured that the shape and a gate of 25 to 40 m hardly matter |
 | Coin from a capital, sizes 1 to 5 | 5, 10, 38, 48, 120 a turn | Brings Almadena, with little land, to where it can buy its grain. From a town 3, 6, 15 |
 | Coin from the land | cattle 4, timber 4, wine 6 a point, 1,000 to the coin | Wine fetches more. The land is a fifth to a quarter of an income, and little for Almadena |
