@@ -11,6 +11,8 @@ export class News {
   readonly stood: ReadonlySet<string>;
   /** Every hex his own armies have been in since. */
   readonly trod = new Set<string>();
+  /** Fleets a sea battle has told him of. */
+  readonly met = new Set<number>();
   /** In sight when he gave the order, or reported since. */
   private readonly told: Set<number>;
   /** The state as far as it has come. */

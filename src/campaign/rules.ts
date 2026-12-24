@@ -117,6 +117,35 @@ export const STEWARD_COIN = { short: 600, plenty: 2500 } as const;
 /** He raises men as long as the grain he has to buy for all of them costs at most this share of the coin that comes in, in a hundred. */
 export const STEWARD_FEED_PERCENT = 40;
 
+// ---- Ships (#316). What each type costs and does is in ships.ts. All first guesses, except what a voyage costs: that is in data/hex/movement-10mi.json. ----
+
+/**
+ * The mouths that decide who passes (Eric, Dec 22; "The tin road" in ROADMAP.md). `gate` and `inside` are harbors of the
+ * movement file: whoever holds the first decides, and the water behind it is the part that holds the second.
+ */
+export const PASSAGES = [
+  { id: 'columbia', name: 'the mouth of the Columbia', gate: 'columbia-mouth', inside: 'multnomah' },
+  { id: 'golden-gate', name: 'the Golden Gate', gate: 'san-francisco-bay', inside: 'carquinez' },
+] as const;
+/** ERIC'S QUESTION, switched off: should the summer wind slow ships that sail north? When on, a step north at sea in summer costs `percent` in a hundred. Not on rivers or in sheltered water. */
+export const SUMMER_WIND = { on: false, percent: 150 } as const;
+/** Ships a harbor builds at a time, by its natural shelter. */
+export const YARD_SLOTS = { great: 3, good: 2, poor: 1 } as const;
+/** What a ship in a harbor of its own gets back at the start of a turn, in a hundred of its hull. Free. */
+export const REFIT = 50;
+/** A sea battle is a draw after so many rounds. */
+export const SEA_ROUNDS = 20;
+/** So many blows in a hundred land. One that does takes this off a ship as tough as the attack is strong, in a hundred, give or take the luck. */
+export const SEA_LANDS = 33, SEA_HIT = 60, SEA_LUCK = [60, 140] as const;
+/** A side breaks off when it has less than this left of what it came with, in a hundred, and less than the other. */
+export const SEA_BREAK = 35;
+/** A fleet's size in words, never a number: fewer ships than this, and what the player reads. */
+export const FLEET_SIZES: readonly (readonly [number, string])[] = [[3, 'a ship or two'], [6, 'a few ships'], [12, 'a strong fleet'], [Infinity, 'a great fleet']];
+/** A steward builds warships only while the player has some, up to the same worth in coin and never more than this. */
+export const STEWARD_FLEET = 3000;
+/** He goes for a player's fleet that is this near one of his harbors, in hexes, and that he can beat by STEWARD_ODDS_PERCENT. */
+export const STEWARD_SEA_WATCH = 12;
+
 // ---- STAND-IN SCOUTS, until recruiting in spiral 2 (#286; Eric, Dec 23: "Put a nominal army on the field"). ----
 // One small army of another faction near the player's capital, so that he can see a chase at once. To take it
 // out, delete this block, the block with the same name in start.ts and tests/campaign/scouts.test.ts.

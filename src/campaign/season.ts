@@ -2,8 +2,10 @@
 // far goal walk on and the stewards of the other factions move theirs.
 import { seasonOf, yearOf, type CampaignState } from '../shared/campaign';
 import { snowbound } from '../shared/march';
+import { sendOut } from './admirals';
 import { armyById, men, menOf, withArmy } from './armies';
 import { closeBooks } from './economy';
+import { putToSea } from './fleets';
 import { comeOfAge } from './generals';
 import { passName, type Land } from './land';
 import { goOn } from './marching';
@@ -17,7 +19,7 @@ export function nextTurn(l: Land, s: CampaignState, news: News): CampaignState {
   news.add({ kind: 'turn', text: `${name} of year ${yearOf(s.turn + 1)} begins.` });
   // The old turn ends first: the stewards spend, and then everybody's books are closed.
   let state: CampaignState = { ...closeBooks(l, keepHouse(l, s), news), turn: s.turn + 1 };
-  state = comeOfAge(l, state, news);
+  state = putToSea(l, comeOfAge(l, state, news), news);
   const percent = Math.round((l.map.rules.snowLoss ?? 0) * 100);
   for (const a of state.armies) {
     state = withArmy(state, a.id, { left: l.full });
@@ -29,7 +31,8 @@ export function nextTurn(l: Land, s: CampaignState, news: News): CampaignState {
     // He hears of the armies in sight, and how many men it cost only of those he can count.
     if (detail) news.add({ kind: 'snow', hex: a.hex, army: a.id, text: `Winter catches the ${a.name} on ${passName(pass)}. It loses ${detail === 'full' ? men(lost) : 'men'}${now ? ' and can still march out' : ' and is no more'}.` });
   }
-  return walkOn(l, gather(l, comeOut(l, state)), news, true);
+  // Ships first: their battles are settled at once, and nobody has to wait for them.
+  return walkOn(l, sendOut(l, gather(l, comeOut(l, state)), news), news, true);
 }
 
 /**

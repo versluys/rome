@@ -1,7 +1,8 @@
 // Worlds for the campaign tests: small made-up ones where every cost is plain, and the real map.
 import { readFileSync } from 'node:fs';
-import { FACTIONS, type CampaignApi, type CampaignArmy, type CampaignEvent, type CampaignOrder, type CampaignState, type CampaignWorld, type Economy } from '../../src/shared/campaign';
-import type { FactionCode, HexMovement, MovementRules, SnowPass, TownRecord } from '../../src/shared/hexmap';
+import { FACTIONS, type CampaignApi, type CampaignArmy, type CampaignEvent, type CampaignOrder, type CampaignState, type CampaignWorld, type Economy, type SeaOrder } from '../../src/shared/campaign';
+import type { FactionCode, Harbor, HexMovement, MovementRules, SnowPass, TownRecord, WaterKind } from '../../src/shared/hexmap';
+import { roomOf } from '../../src/campaign/ships';
 import { INTERIM_RULES } from '../../src/shared/march';
 
 export interface Small {
@@ -18,6 +19,11 @@ export interface Small {
   /** Hexes too high to enter. */
   high?: string[];
   rules?: Partial<MovementRules>;
+  /** Water: hexes of `hexes` get it beside their land, all others are sea and nothing else. */
+  water?: Record<string, WaterKind>;
+  harbors?: { id: string; hex: string; quality?: Harbor['quality']; town?: string }[];
+  /** Rivers boats go up, from the sea to the head. */
+  boats?: string[][];
 }
 
 /** Flat ground: a step costs 1 in summer and autumn, 1.1 in spring, 1.35 in winter. */
@@ -27,13 +33,13 @@ export function small(o: Small): CampaignWorld {
   const seats = Object.entries(o.seats) as [FactionCode, string][], more = o.more ?? [], taken = new Set([...seats.map(s => s[1]), ...more.flatMap(m => [m.hex, ...(m.hexes ?? [])])]), high = new Set(o.high ?? []);
   const region = ([faction, hex]: [FactionCode, string], i: number) => ({ id: `r-${faction}`, name: `Seat ${faction}`, faction, seat: true, hex, hexes: i ? [hex] : [hex, ...o.hexes.filter(h => !taken.has(h))], neighbours: [] });
   const world = {
-    grid: { hexes: o.hexes.map(id => ({ id })) },
+    grid: { hexes: [...new Set([...o.hexes, ...Object.keys(o.water ?? {})])].map(id => ({ id })) },
     terrain: { hexes: o.hexes.map(id => ({ id, terrain: { plains: 1 }, ...(high.has(id) && { impassable: true }) })) },
     regions: { regions: [...seats.map(region), ...more.map(m => ({ id: `r-${m.name}`, name: m.name, faction: m.faction, hex: m.hex, hexes: [...new Set([m.hex, ...(m.hexes ?? [])])], neighbours: [] }))], candidates: [] },
     roads: { roads: [], tracks: [] },
-    rivers: { blocked: (o.blocked ?? []).map(([a, b]) => ({ a, b, river: 'Test River' })), slow: [], crossings: [] },
-    movement: { meta: {}, rules: { ...INTERIM_RULES, allowance: 4, snowLoss: 0.15, ...o.rules }, snow: o.snow, hexes: o.hexes.filter(h => !high.has(h)).map(id => ({ id, parts: o.parts?.[id] ?? {} })), harbors: [] },
-    settlements: { capitals: Object.fromEntries(more.flatMap(m => (m.size ? [[`r-${m.name}`, m.size]] : []))), towns: (o.towns ?? []).map(t => ({ ...t, region: t.region ?? `r-${seats[0]![0]}` }) as unknown as TownRecord), villages: [] },
+    rivers: { blocked: (o.blocked ?? []).map(([a, b]) => ({ a, b, river: 'Test River' })), slow: [], crossings: [], navigable: (o.boats ?? []).map(hexes => ({ hexes })) },
+    movement: { meta: {}, rules: { ...INTERIM_RULES, allowance: 4, snowLoss: 0.15, ...o.rules }, snow: o.snow, hexes: [...o.hexes.filter(h => !high.has(h)).map(id => ({ id, parts: o.parts?.[id] ?? {}, ...(o.water?.[id] && { water: o.water[id] }) })), ...Object.entries(o.water ?? {}).filter(([id]) => !o.hexes.includes(id)).map(([id, water]) => ({ id, water }))], harbors: (o.harbors ?? []).map(h => ({ name: `Port ${h.id}`, quality: 'good', ...h })) },
+    settlements: { capitals: Object.fromEntries(more.flatMap(m => (m.size ? [[`r-${m.name}`, m.size]] : []))), towns: (o.towns ?? []).map(t => ({ ...t, region: t.region ?? `r-${seats[0]![0]}`, holds: (o.harbors ?? []).filter(h => h.town === t.id).map(h => ({ kind: 'harbor', id: h.id })) }) as unknown as TownRecord), villages: [] },
     // Nobody goes hungry and nobody has coin to earn, so that a scene is about nothing else.
     resources: { hexes: [], ores: [], regions: [...seats.map(([f]) => `r-${f}`), ...more.map(m => `r-${m.name}`)].map(id => ({ id, faction: 'valley', yields: { grain: 1_000_000 }, ores: [] })), claims: [] },
   };
@@ -61,7 +67,7 @@ export const put = (s: CampaignState, id: number, c: Partial<CampaignArmy>): Cam
 export class Game {
   events: readonly CampaignEvent[] = [];
   constructor(readonly api: CampaignApi, public s: CampaignState) {}
-  do(o: CampaignOrder): this {
+  do(o: CampaignOrder | SeaOrder): this {
     const before = JSON.stringify(this.s), r = this.api.apply(this.s, o);
     if (JSON.stringify(this.s) !== before) throw new Error(`${o.kind} changed the state it was given`);
     if (!r.ok) throw new Error(`${o.kind} refused: ${r.reason}`);
@@ -70,7 +76,7 @@ export class Game {
     check(this.s);
     return this;
   }
-  no(o: CampaignOrder): string {
+  no(o: CampaignOrder | SeaOrder): string {
     const r = this.api.apply(this.s, o);
     if (r.ok) throw new Error(`${o.kind} was not refused`);
     return r.reason;
@@ -101,6 +107,15 @@ export function check(s: CampaignState): void {
   for (const [i, run] of (s.explored ?? []).entries()) {
     const [r, a, b] = run.split(',').map(Number) as [number, number, number], [r0, , b0] = (s.explored![i - 1] ?? '-9999,0,0').split(',').map(Number) as [number, number, number];
     if (`${r},${a},${b}` !== run || a > b || r < r0 || (r === r0 && a <= b0)) throw new Error(`ground out of order: ${run}`);
+  }
+  const fleets = s.fleets ?? [], yards = s.shipyards ?? [], afloat = [...fleets.flatMap(f => [f.id, ...f.ships.map(x => x.id), ...(f.army ? [f.army.id, ...f.army.units.map(u => u.id)] : [])]), ...yards.map(b => b.id)];
+  if (s.fleets?.length === 0 || s.shipyards?.length === 0) throw new Error('an empty list of ships');
+  if (new Set([...ids, ...afloat]).size !== ids.length + afloat.length || afloat.some(i => i >= s.nextId)) throw new Error('an id at sea is used twice');
+  if (fleets.some((f, i) => i > 0 && f.id <= fleets[i - 1]!.id)) throw new Error('fleets out of order');
+  for (const f of fleets) {
+    if (!f.ships.length || f.ships.some(x => !Number.isSafeInteger(x.hull) || x.hull < 1 || x.hull > 100)) throw new Error('a ship that is none');
+    if (!Number.isSafeInteger(f.left) || f.left < 0 || f.goal === f.hex) throw new Error(`${f.name}: ${f.left} left, goal ${f.goal}`);
+    if (f.army && (!f.army.units.length || f.army.units.some(u => !Number.isSafeInteger(u.men) || u.men < 1) || f.army.left < 0 || count(f.army) > roomOf(f))) throw new Error(`${f.name} carries what it cannot`);
   }
   const e = s.economy;
   if (e) {

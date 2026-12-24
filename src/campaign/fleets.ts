@@ -1,0 +1,203 @@
+// Fleets (#316): building ships, going aboard and ashore, what the player sees of other fleets, and what happens to
+// ships at the start of a turn. Sailing is in sailing.ts, sea battles in seabattle.ts, the stewards' ships in admirals.ts.
+import { FACTION_NAMES, MARCH_UNIT, type CampaignArmy, type CampaignFleet, type CampaignState, type HarborView, type SeaApi, type SeaOrder, type Ship, type ShipBuild, type ShipView, type Sighting } from '../shared/campaign';
+import type { FactionCode } from '../shared/hexmap';
+import { neighbours } from '../shared/march';
+import { armyById, enemies, men, menOf, withoutArmy } from './armies';
+import { draw, pay } from './economy';
+import type { Land } from './land';
+import type { News } from './news';
+import { atWar, garrisonOf, holderOf, mayTake, take } from './places';
+import { FLEET_SIZES, REFIT } from './rules';
+import { crewEats, roomOf, SHIP_LIST, SHIPS, shipType } from './ships';
+import { eyes } from './sight';
+import { holds, mayEnter, type Port } from './water';
+
+type Of<K extends SeaOrder['kind']> = Extract<SeaOrder, { kind: K }>;
+
+// ---- The state ----
+
+export const fleetsOf = (s: CampaignState, f: FactionCode): CampaignFleet[] => (s.fleets ?? []).filter(x => x.faction === f);
+export const fleetById = (s: CampaignState, id: number): CampaignFleet | undefined => s.fleets?.find(f => f.id === id);
+/** The state with these fleets, by id. With none there is no list, so a campaign without ships stays as it always was. */
+export function withFleets(s: CampaignState, fleets: readonly CampaignFleet[]): CampaignState {
+  const { fleets: _, ...rest } = s, all = fleets.filter(f => f.ships.length).sort((a, b) => a.id - b.id);
+  return all.length ? { ...rest, fleets: all } : rest;
+}
+const withYards = (s: CampaignState, yards: readonly ShipBuild[]): CampaignState => { const { shipyards: _, ...rest } = s; return yards.length ? { ...rest, shipyards: yards } : rest; };
+export type FleetChange = { [K in keyof CampaignFleet]?: K extends 'goal' ? string | null : K extends 'army' ? CampaignArmy | null : CampaignFleet[K] };
+/** One fleet changed. A null goal or army takes it out. A fleet with no ships is gone. */
+export function withFleet(s: CampaignState, id: number, c: FleetChange): CampaignState {
+  return withFleets(s, (s.fleets ?? []).map(f => {
+    if (f.id !== id) return f;
+    const { goal: g, army: a, ...rest } = c, { goal: was, army: had, ...base } = f, goal = g === undefined ? was : g, army = a === undefined ? had : a;
+    return { ...base, ...rest, ...(goal && { goal }), ...(army && { army }) };
+  }));
+}
+
+const ORDINALS = ['', 'Second ', 'Third ', 'Fourth ', 'Fifth ', 'Sixth ', 'Seventh ', 'Eighth ', 'Ninth ', 'Tenth '];
+function fleetName(s: CampaignState, f: FactionCode): string {
+  const used = new Set((s.fleets ?? []).map(x => x.name)), name = (i: number): string => (i < ORDINALS.length ? `${ORDINALS[i]!}${FACTION_NAMES[f]} fleet` : `${FACTION_NAMES[f]} fleet no. ${i + 1}`);
+  let i = 0;
+  while (used.has(name(i))) i++;
+  return name(i);
+}
+
+/** "off the Willapa region", or what the hex is called on land and on rivers. */
+export function atSea(l: Land, news: News, hex: string): string {
+  if (l.map.parts.has(hex)) return news.at(hex);
+  const seen = new Set([hex]);
+  let edge = [hex];
+  for (let ring = 0; ring < 4; ring++) {
+    edge = edge.flatMap(neighbours).filter(h => !seen.has(h) && !!seen.add(h));
+    const land = edge.find(h => l.map.parts.has(h) && l.regionOf.has(h));
+    if (land) return `off the ${l.placeById.get(`capital:${l.regionOf.get(land)!}`)!.name} region`;
+  }
+  return 'on the open sea';
+}
+
+/** The water a fleet keeps others out of: its own hex and those beside it that it could sail into. */
+export const guarded = (l: Land, s: CampaignState, f: CampaignFleet): string[] => [f.hex, ...(l.water.steps.get(f.hex) ?? []).map(x => x.to).filter(h => mayEnter(l.water, s, f.faction, h))];
+/** Fleets that fight those of a faction, by id. Like armies: until Phase 5 only the player and another. */
+export const foesOf = (s: CampaignState, f: FactionCode): CampaignFleet[] => (s.fleets ?? []).filter(x => atWar(s, x.faction, f));
+
+// ---- Building ----
+
+/** What a faction can build in a harbor: its own ships, or for one without shipwrights those of the people whose harbor it was. */
+export const buildable = (p: Port, f: FactionCode): readonly string[] => (SHIP_LIST[f].length ? SHIP_LIST[f] : SHIP_LIST[p.home]);
+const onStocks = (s: CampaignState, p: Port): ShipBuild[] => (s.shipyards ?? []).filter(b => b.harbor === p.id);
+/** An enemy army in or beside the harbor, or an enemy fleet that guards its water. Both are always in sight. */
+export function shutIn(l: Land, s: CampaignState, p: Port): boolean {
+  const f = holds(s, p), near = new Set([p.hex, ...neighbours(p.hex)]);
+  return s.armies.some(a => atWar(s, a.faction, f) && near.has(a.hex)) || foesOf(s, f).some(x => guarded(l, s, x).includes(p.hex));
+}
+/** Whether the holder of a harbor can lay down this ship now, or why not. */
+export function canBuild(l: Land, s: CampaignState, p: Port, t: string): true | string {
+  const f = holds(s, p), all = buildable(p, f);
+  if (!all.length) return `${FACTION_NAMES[f]} has no shipwrights. The people of a harbor taken from others would build for you.`;
+  if (!all.includes(t)) return 'Nobody there knows how to build that ship.';
+  const type = shipType(t), { coin } = s.economy!.treasury[f], ready = s.economy!.men[p.region] ?? 0;
+  if (s.regions[p.region] !== f) return 'The men of the region serve whoever holds its capital.';
+  if (shutIn(l, s, p)) return 'An enemy lies before the harbor.';
+  if (onStocks(s, p).length >= p.slots) return `${p.name} can build no more at a time.`;
+  if (coin < type.coin) return `It costs ${type.coin} coin, and you have ${coin}.`;
+  return ready >= type.men || `It takes ${type.men} men, and the region has ${ready}.`;
+}
+/** Coin and men are paid, and the ship is laid down. Ask `canBuild` first. */
+export function layKeel(l: Land, s: CampaignState, p: Port, t: string): CampaignState {
+  const f = holds(s, p), type = shipType(t), used = new Set([...(s.fleets ?? []).flatMap(x => x.ships), ...(s.shipyards ?? [])].map(x => x.name)), base = `${p.name} ${type.label}`;
+  let name = base;
+  for (let i = 2; used.has(name); i++) name = `${base} ${i}`;
+  const paid = draw(l, pay(s, f, -type.coin), p.region, type.men, f);
+  return withYards({ ...paid, nextId: s.nextId + 1 }, [...(s.shipyards ?? []), { id: s.nextId, faction: f, harbor: p.id, t, name, ready: s.turn + type.turns }]);
+}
+
+/** The start of a turn: fleets are rested, those in a harbor of their own are mended, and new ships join the fleet that lies there. */
+export function putToSea(l: Land, start: CampaignState, news: News): CampaignState {
+  let s = start;
+  const own = (hex: string, f: FactionCode): boolean => { const p = l.water.portAt.get(hex); return !!p && holds(s, p) === f; };
+  if (s.fleets) s = withFleets(s, s.fleets.map(f => ({ ...f, left: l.full, ships: own(f.hex, f.faction) ? f.ships.map(x => ({ ...x, hull: Math.min(100, x.hull + REFIT) })) : f.ships, ...(f.army && { army: { ...f.army, left: l.full } }) })));
+  for (const b of start.shipyards ?? []) {
+    const p = l.water.ports.find(x => x.id === b.harbor), mine = b.faction === s.player;
+    if (!p || holds(s, p) !== b.faction) {
+      s = withYards(s, s.shipyards!.filter(x => x.id !== b.id));
+      if (mine && p) news.add({ kind: 'ships', hex: p.hex, text: `The ${b.name} is lost with its harbor.` });
+      continue;
+    }
+    if (b.ready > s.turn) continue;
+    s = withYards(s, s.shipyards!.filter(x => x.id !== b.id));
+    const ship: Ship = { id: b.id, t: b.t, name: b.name, hull: 100 }, there = fleetsOf(s, b.faction).find(f => f.hex === p.hex);
+    s = there ? withFleet(s, there.id, { ships: [...there.ships, ship] }) : { ...withFleets(s, [...(s.fleets ?? []), { id: s.nextId, faction: b.faction, name: fleetName(s, b.faction), hex: p.hex, left: l.full, ships: [ship] }]), nextId: s.nextId + 1 };
+    if (mine) news.add({ kind: 'ships', hex: p.hex, text: `The ${b.name} is afloat ${news.at(p.hex)}.` });
+  }
+  return s;
+}
+
+// ---- Aboard and ashore ----
+
+/** What it takes to go aboard or ashore in a hex, in hundredths (`board` in the movement file). */
+export const boarding = (l: Land, s: CampaignState, f: FactionCode, hex: string): number => { const p = l.water.portAt.get(hex); return Math.round(l.water.rules.board[p && holds(s, p) === f ? 'harbor' : 'shore'] * MARCH_UNIT); };
+
+function embark(l: Land, s: CampaignState, a: CampaignArmy, f: CampaignFleet, news: News): CampaignState | string {
+  if (a.hex !== f.hex) return `The ${a.name} and the ${f.name} are not in the same place.`;
+  if (f.army) return `The ${f.army.name} is aboard the ${f.name} already. Join the two armies first.`;
+  const room = roomOf(f), cost = boarding(l, s, a.faction, a.hex), left = Math.min(a.left, f.left) - cost;
+  if (menOf(a) > room) return `The ${f.name} has room for ${men(room)}. The ${a.name} has ${menOf(a)}.`;
+  if (left < 0) return 'Too little of the season is left to go aboard. They can do it next turn.';
+  const { goal: _, joins: __, stand: ___, ...army } = a;
+  news.add({ kind: 'sailed', hex: f.hex, fleet: f.id, army: a.id, text: `The ${a.name} goes aboard the ${f.name} ${news.at(f.hex)}.` });
+  return withFleet(withoutArmy(s, a.id), f.id, { left, army: { ...army, left } });
+}
+
+function land(l: Land, s: CampaignState, f: CampaignFleet, to: string, news: News): CampaignState | string {
+  const a = f.army;
+  if (!a) return `The ${f.name} carries no army.`;
+  if (to !== f.hex && !(l.water.steps.get(f.hex) ?? []).some(x => x.to === to)) return `The ${a.name} can go ashore only where the ${f.name} lies, or right beside it.`;
+  const wrong = l.noGround(to), there = s.armies.find(x => x.hex === to && enemies(x.faction, a.faction)), p = l.placeAt.get(to), theirs = p && holderOf(s, p) !== a.faction ? p : undefined;
+  if (wrong) return wrong;
+  if (there) return `The ${there.name} stands there. Go ashore beside it.`;
+  if (theirs && garrisonOf(s, theirs.id).length) return `${theirs.name} is defended. Go ashore beside it, and attack from there.`;
+  if (theirs && !mayTake(s, a.faction, theirs)) return `${theirs.name} is not yours.`;
+  const cost = boarding(l, s, a.faction, to), left = a.left - cost;
+  if (left < 0) return 'Too little of the season is left to go ashore. They can do it next turn.';
+  const ashore: CampaignArmy = { ...a, hex: to, left }, next = withFleet(s, f.id, { left: Math.max(0, f.left - cost), army: null });
+  const state = { ...next, armies: [...next.armies, ashore].sort((x, y) => x.id - y.id) };
+  news.trod.add(to);
+  news.add({ kind: 'sailed', hex: to, fleet: f.id, army: a.id, text: `The ${a.name} goes ashore ${news.at(to)}.` });
+  news.look(state);
+  return theirs ? take(l, state, theirs, ashore, news) : state;
+}
+
+/** The orders to ships that are not voyages, for the player. Words when refused. */
+export function shipwork(l: Land, s: CampaignState, o: Of<'build' | 'embark' | 'land'>, ownArmy: (id: number) => CampaignArmy | string, news: News): CampaignState | string {
+  if (o.kind === 'build') {
+    const p = l.water.ports.find(x => x.id === o.harbor);
+    if (!p || !news.knew(p.hex)) return 'There is no such harbor.';
+    if (holds(s, p) !== s.player) return `${p.name} is not yours.`;
+    const ok = canBuild(l, s, p, o.t);
+    return ok === true ? layKeel(l, s, p, o.t) : ok;
+  }
+  const f = ownFleet(l, s, o.fleet);
+  if (typeof f === 'string') return f;
+  if (o.kind === 'land') return land(l, s, f, o.to, news);
+  const a = ownArmy(o.army);
+  return typeof a === 'string' ? a : embark(l, s, a, f, news);
+}
+
+// ---- What the player sees ----
+
+/** The other factions' fleets in sight, by the rules for armies (sight.ts), and his own. */
+export function fleetSight(l: Land, s: CampaignState): Map<number, Sighting> {
+  const out = new Map<number, Sighting>();
+  if (!s.fleets) return out;
+  const see = eyes(l, s);
+  for (const f of s.fleets) { const detail = f.faction === s.player ? 'full' : see(f.hex); if (detail) out.set(f.id, { detail, size: FLEET_SIZES.find(([under]) => f.ships.length < under)![1] }); }
+  return out;
+}
+/** The player's fleet with this id, or why he cannot command it. */
+export function ownFleet(l: Land, s: CampaignState, id: number): CampaignFleet | string {
+  const f = fleetById(s, id);
+  if (!f || (f.faction !== s.player && !fleetSight(l, s).has(id))) return 'That fleet is no more.';
+  return f.faction === s.player ? f : `The ${f.name} is not yours to command. You lead ${FACTION_NAMES[s.player]}.`;
+}
+/** At the end of an order: fleets that were not in sight when he gave it. */
+export function sighted(l: Land, before: CampaignState, s: CampaignState, news: News): void {
+  if (!s.fleets) return;
+  const old = fleetSight(l, before);
+  for (const [id, { size }] of fleetSight(l, s)) { const f = fleetById(s, id)!; if (f.faction !== s.player && !old.has(id) && !news.met.has(id)) news.add({ kind: 'ships', hex: f.hex, fleet: id, text: `The ${f.name} comes into sight ${atSea(l, news, f.hex)}: ${size}.` }); }
+}
+
+const view = (t: string): ShipView => { const { label, coin, men: crew, turns, carries, speed, standIn } = shipType(t); return { t, label, coin, men: crew, grain: crewEats(t), turns, carries, speed, ...(standIn && { standIn }) }; };
+export function fleets(l: Land, s: CampaignState): ReturnType<SeaApi['fleets']> {
+  return new Map([...fleetSight(l, s)].map(([id, seen]) => {
+    const f = fleetById(s, id)!, { army, goal: _, left: __, ...fleet } = f;
+    return [id, { ...seen, name: f.name, faction: f.faction, hex: f.hex, ...(seen.detail === 'full' && { fleet, carries: !!army }) }];
+  }));
+}
+export function harbors(l: Land, s: CampaignState, known: ReadonlySet<string>): HarborView[] {
+  return l.water.ports.filter(p => known.has(p.hex)).map(p => {
+    const faction = holds(s, p);
+    return { id: p.id, name: p.name, hex: p.hex, faction, slots: p.slots, ...(faction === s.player && { offers: buildable(p, faction).map(t => ({ ...view(t), ok: canBuild(l, s, p, t) })), building: onStocks(s, p) }) };
+  });
+}
+export const allShips = (): ShipView[] => Object.keys(SHIPS).map(view);

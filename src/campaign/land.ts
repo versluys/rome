@@ -5,6 +5,7 @@ import { FACTIONS, MARCH_UNIT } from '../shared/campaign';
 import type { FactionCode, OreSite, SettlementSize, Yield } from '../shared/hexmap';
 import { marchHexes, marchMap, neighbours, type MarchMap } from '../shared/march';
 import { SIGHT_LAND } from './rules';
+import { readWaters, type Waters } from './water';
 
 /** "Donner Pass", "White Pass". */
 export const passName = (n: string): string => (/Pass$/.test(n) ? n : `${n} Pass`);
@@ -58,6 +59,8 @@ export interface Land {
   readonly posts: Readonly<Record<FactionCode, readonly Place[]>>;
   /** What the land gives (economy.ts): by region its yields and the ids of its mines, by town its share in a hundred and its mines, and every mine. */
   readonly goods: { readonly region: ReadonlyMap<string, { readonly yields: Partial<Record<Yield, number>>; readonly ores: readonly string[] }>; readonly towns: ReadonlyMap<string, { readonly share: number; readonly ores: readonly string[] }>; readonly ores: ReadonlyMap<string, OreSite> };
+  /** Where ships go: harbors, the steps between hexes of water, and the mouths that decide who passes. */
+  readonly water: Waters;
   /** A full march allowance, in hundredths. */
   readonly full: number;
   /**
@@ -109,6 +112,7 @@ export function readLand(w: CampaignWorld): Land {
     },
     capitals: regions.flatMap(r => placeOf.get(r.hex) ?? []),
     map, full: Math.round(w.movement.rules.allowance * MARCH_UNIT),
+    water: readWaters(w, places),
     places, placeAt, placeById: new Map(places.map(p => [p.id, p])), posts,
     name: (hex, town) => (town ? towns.get(hex) : undefined) ?? names.get(hex) ?? ['in', 'open country'],
     noGround(hex) {

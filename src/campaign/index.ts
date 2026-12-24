@@ -16,13 +16,20 @@
 //   generals.ts  a new general every year or two
 //   stewards.ts  who moves the other factions' armies
 //   treasurer.ts how a steward taxes, feeds and recruits
+//   ships.ts     the types of warship, as plain data
+//   water.ts     where ships go, harbors, and the mouths that decide who passes
+//   fleets.ts    building ships, going aboard and ashore, what the player sees of fleets
+//   sailing.ts   voyages, guarded water, joining and attacking
+//   seabattle.ts a sea battle, settled at once
+//   admirals.ts  the stewards' ships
 //   sight.ts     the fog of war: what the player sees, and what a faction knows
 //   ground.ts    the ground he sees and has seen
 //   news.ts      what he is told, cut to what he saw
-import { FACTION_NAMES, type CampaignArmy, type CampaignOrder, type CampaignState, type CreateCampaign, type OrderResult } from '../shared/campaign';
+import { FACTION_NAMES, type CampaignArmy, type CampaignOrder, type CampaignState, type CreateCampaign, type OrderResult, type SeaOrder } from '../shared/campaign';
 import { armyById, enemies, farBigger, captained, fitMen, leaderOf, strongest, withArmy } from './armies';
 import { battleArmies, battleWalls, settle } from './battles';
 import { realm, warn, withEconomy } from './economy';
+import { allShips, fleets, harbors, ownFleet, shipwork, sighted } from './fleets';
 import { explore, ground } from './ground';
 import { hashState } from './hash';
 import { readLand } from './land';
@@ -31,9 +38,11 @@ import { News } from './news';
 import { asArmy, asOne, garrisonOf, holderOf, places, sideOf } from './places';
 import { meetUp, ranks } from './ranks';
 import { city, raise } from './recruit';
+import { planVoyage, reachBySea, setSail } from './sailing';
 import { nextTurn, walkOn } from './season';
 import { eyes, posts, sight } from './sight';
 import { newGame } from './start';
+import { holds as holdsPort } from './water';
 
 const no = (reason: string): OrderResult => ({ ok: false, reason });
 
@@ -47,10 +56,11 @@ export const createCampaign: CreateCampaign = world => {
     return a.faction === s.player ? a : `The ${a.name} is not yours to command. You lead ${FACTION_NAMES[s.player]}.`;
   }
 
-  function apply(given: CampaignState, o: CampaignOrder): OrderResult {
+  function apply(given: CampaignState, o: CampaignOrder | SeaOrder): OrderResult {
     const s = withEconomy(land, fitMen(given)), news = new News(land, s);
     const yes = (done: CampaignState): OrderResult => {
       const state = captained(meetUp(land, shorten(land, done, news), own, news));
+      sighted(land, s, state, news);
       if (!state.battle) warn(land, s, state, o.kind === 'endTurn', news);
       // An older save starts from what he saw when he gave the order.
       return { ok: true, state: { ...state, explored: explore(land, state, [...news.trod, ...posts(s)]) }, events: news.events };
@@ -69,6 +79,15 @@ export const createCampaign: CreateCampaign = world => {
 
     if (o.kind === 'tax' || o.kind === 'recruit' || o.kind === 'cancel' || o.kind === 'refill' || o.kind === 'disband' || o.kind === 'buyGrain') {
       const done = raise(land, s, o, news);
+      return typeof done === 'string' ? no(done) : yes(done);
+    }
+
+    if (o.kind === 'build' || o.kind === 'embark' || o.kind === 'land') {
+      const done = shipwork(land, s, o, id => own(s, id), news);
+      return typeof done === 'string' ? no(done) : yes(done);
+    }
+    if (o.kind === 'sail') {
+      const f = ownFleet(land, s, o.fleet), done = typeof f === 'string' ? f : setSail(land, s, f, o.to, news);
       return typeof done === 'string' ? no(done) : yes(done);
     }
 
@@ -141,5 +160,13 @@ export const createCampaign: CreateCampaign = world => {
     city: (s, place) => city(land, withEconomy(land, fitMen(s)), place),
     summary: s => ({ faction: s.player, ...(s.heir && { heir: s.heir }), turn: s.turn, regions: Object.values(s.regions).filter(f => f === s.player).length, won: s.won, lost: s.lost }),
     hash: hashState,
+    sea: {
+      fleets: s => fleets(land, s),
+      reach: (s, fleet) => reachBySea(land, s, fleet),
+      plan: (s, fleet, to) => planVoyage(land, s, fleet, to),
+      ships: allShips,
+      harbors: s => harbors(land, withEconomy(land, s), ground(land, s).known),
+      passages: s => land.water.passages.map(p => ({ id: p.id, name: p.name, hex: p.hex, holder: holdsPort(s, p.port) })),
+    },
   };
 };
