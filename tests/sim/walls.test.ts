@@ -54,7 +54,7 @@ describe('the geometry of walls', () => {
   });
   it('slides a man along a wall, never through it', () => {
     const n = buildNav(line(60, 30), 320)!;
-    slide(n, 100, 58, 101, 63); expect([n.x, n.z]).toEqual([101, 59]);
+    slide(n, 100, 58, 101, 63); expect([n.x, n.z]).toEqual([101, 58.5]);
     slide(n, 0, 58, 0, 63); expect([n.x, n.z]).toEqual([0, 63]);
     expect(buildNav([], 320)).toBeNull(); expect(buildNav(undefined, 320)).toBeNull();
   });

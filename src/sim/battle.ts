@@ -428,6 +428,10 @@ export const NERVE_RND = 3, NERVE_FADE = 10;
 export const STAND_HELP = 35, STAND_LEASH = 55;
 /** The computer's standing army goes over to the attack once nothing has happened for this many seconds and the enemy is the computer's too, or once the enemy is down to STAND_SALLY of its strength. */
 export const STAND_QUIET = 90, STAND_SALLY = 0.25;
+/** In a battle with a stand or walls: men who face each other this many seconds without one of them in reach are not in a fight, and their unit gets a new order. */
+export const STALE = 8;
+/** In a battle with a stand or walls: after this many seconds a general with no foot or horse left stops keeping out of the fight. */
+export const LAST_LEG = 900;
 /** How far inside the gate line the front rank stands that holds the gate, metres. */
 export const GATE_FRONT = 2.5;
 /** A gate at least this wide (metres) is held by two or three units of foot in a half circle round its inner end; one unit alone, or a narrower gate: the strongest unit fills it. */
@@ -582,7 +586,7 @@ export const SIM = (() => {
       pursueT: 0, moving: false, soldiers: [], homeX: d.x, homeZ: d.z, formN: men, dirty: false, lag: 0, lagSum: 0, lagN: 0,
       skT: rnd() * 0.4, fireTarget: null, fireTarget0: null, lineSet: false, meleeT: 0, flankSide: 0, cavWait: 0,
       coh: cohesionCap(discipline(T)), closeT: 0, shake: 0, volN: 1, volT: 0, volPost: null, give: 0, surgeA: 0, surged: false, waverT: 0, waverRun: 0, waverMin: 0,
-      nerve: 0, post: null, gate: null, wide: 0 }; // the stand and the walls (#301)
+      nerve: 0, post: null, gate: null, wide: 0, stale: 0 }; // the stand and the walls (#301)
     u.F = formMods(u);
     for (let i = 0; i < men; i++) {
       const s = { u, side, alive: true, fled: false, state: 'form', x: 0, z: 0, vx: 0, vz: 0, a, file: -1, rank: i,
@@ -858,12 +862,14 @@ export const SIM = (() => {
     if (!u.wide) u.wide = u.files;
     u.files = n; assignSlots(u, true);
   }
+  /** In a fight, with somebody in reach. Without walls or a stand this is `engaged`, as ever. */
+  const fighting = u => u.engaged && !(u.stale > STALE && (S.nav || S.armies.some(a => a.stand)));
   /** Is another unit of this side fighting in the gateway or on its way through? */
   function gateBusy(u, k) {
     const g = S.nav.gates[k];
     return S.units.some(o => o !== u && o.side === u.side && ready(o)
       && ((o.gate && o.gate.k === k && o.gate.on && S.t - o.gate.t < 25)
-        || (o.engaged && o.n > o.start * GATE_WORN && o.mlabel !== 'Wavering' && Math.abs(gateDepth(g, o.mx, o.mz)) < GATE_BUSY && Math.abs(gateSide(g, o.mx, o.mz)) < g.width / 2 + 12)));
+        || (fighting(o) && o.n > o.start * GATE_WORN && o.mlabel !== 'Wavering' && Math.abs(gateDepth(g, o.mx, o.mz)) < GATE_BUSY && Math.abs(gateSide(g, o.mx, o.mz)) < g.width / 2 + 12)));
   }
   /**
    * Where the unit's anchor heads now on its way to (x, z), or null for straight there. Round corners it goes
@@ -1063,6 +1069,7 @@ export const SIM = (() => {
     if (u.skT <= 0) { u.skT = 0.4; if (T.mis && u.skirmish && !u.engaged && (u.volT > 0 || unitAmmo(u) > 0)) { if (T.cls === 'skirm') skirmStep(u); else evade(u); } }
     if (u.volT > 0) u.volT += dt;
 
+    u.stale = u.engaged && !u.pContactN ? u.stale + dt : 0;
     if (u.wide && !u.gate && !u.engaged && !inGateway(u)) { u.files = u.wide; u.wide = 0; assignSlots(u, true); } // through the gate: form up again (#301)
     const o = u.order;
     if (o.kind === 'move') {
@@ -1767,7 +1774,7 @@ export const SIM = (() => {
   function standing(side, me, foes, A) {
     if (!S.armies[side].stand || S.armies[1 - side].stand || A.sally) return false;
     const t = S.t;
-    if (me.some(u => u.engaged || u.fire > 0.5 || u.fireTarget)) A.hotT = t;
+    if (me.some(u => fighting(u) || u.fire > 0.5 || u.fireTarget)) A.hotT = t;
     if ((S.aiSides[1 - side] && t - (A.hotT || 0) > STAND_QUIET && t > 2 * STAND_QUIET) || S.str[1 - side] < S.str[side] * STAND_SALLY) {
       A.sally = true; A.hold = false; A.engage = true; A.engageT = t;
       for (const u of me) { u.guard = false; u.post = null; if (u.T.cls === 'skirm') u.skirmish = true; else if (u.loose) { u.loose = false; refreshForm(u, false); } }
@@ -1810,7 +1817,7 @@ export const SIM = (() => {
           if (f && capPullOut(u.meleeT, !!f.T.mounted, f.state === 'ready' && f.mlabel !== 'Wavering', u.n * T.val, f.n * f.T.val, !!f.T.mis)) { cavRideClear(u, f.mx, f.mz, u.mx - f.mx, u.mz - f.mz, 55); continue; }
         }
       }
-      if (u.engaged) continue;
+      if (fighting(u)) continue;
       const cur = u.order.kind === 'attack' ? u.order.target : null;
       if (cur && ready(cur) && reach(u, cur, STAND_LEASH)) continue;
       // help a friend who is fighting close by; go for an enemy who has come right up
@@ -1891,6 +1898,11 @@ export const SIM = (() => {
       if (T.cls === 'cap') {
         const inf = me.filter(o => o.T.cls === 'inf'), alone = !me.some(o => o !== u);
         const [riders, share] = guardStrength(u.n, u.start, T.men, alone);
+        if (S.t > LAST_LEG && (S.nav || S.armies.some(a => a.stand)) && !me.some(o => o.T.cls === 'inf' || o.T.cls === 'cav')) {
+          // the remains of two armies must not wait for each other behind a wall for ever (#301)
+          if (!u.engaged && u.order.kind !== 'attack') { const f = S.nav ? byWay(u, foes) : foes.reduce((a, b) => udist(u, a) <= udist(u, b) ? a : b); if (f) orderAttack([u], f); }
+          continue;
+        }
         // wait 45 m behind the middle of the infantry, where the general inspires and rallies it
         const followLine = () => {
           let x = 0, z = 0; for (const o of inf) { x += o.mx; z += o.mz; } x /= inf.length; z /= inf.length;
@@ -1951,7 +1963,7 @@ export const SIM = (() => {
           if (!u.lineSet && t > 6 && !(S.nav && !open(S.nav, u.mx, u.mz, u.homeX, -dir * 70))) { u.lineSet = true; moveTo(u, u.homeX, -dir * 70, dir > 0 ? 0 : PI, false); }
         } else {
           if (u.form !== 'normal') { u.form = 'normal'; refreshForm(u, false); }
-          if (u.engaged) continue;
+          if (fighting(u)) continue;
           const ot = u.order.kind === 'attack' ? u.order.target : null;
           // keep an attack, except a chase after riders who are not fighting and have got away (#18)
           if (ot && ready(ot) && !((ot.T.cls === 'cav' || kiting(ot)) && !ot.engaged && udist(u, ot) > (ot.T.cls === 'cav' ? 40 : 30))) continue;

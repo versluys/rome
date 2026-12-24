@@ -7,10 +7,10 @@
 import type { Wall } from '../shared/battle';
 import { hypot } from './dmath';
 
-/** How near the line of a wall a man's centre may come, metres. It also takes this much off each side of a gate. */
-export const WALL_CLEAR = 1;
+/** How near the line of a wall a man's centre may come, metres. It leaves room to draw a wall 2 m thick, and takes this much off each side of a gate. */
+export const WALL_CLEAR = 1.5;
 /** Ends of walls nearer than this to another wall, or to the edge of the field, count as joined. Nobody fits through. */
-export const WALL_JOIN = 2.5;
+export const WALL_JOIN = 3.5;
 /** Two free ends further apart than this are open ground, not a gate. */
 export const GATE_MAX = 90;
 /** How far from a wall's corner or open end units walk when they go round it. */
@@ -213,14 +213,14 @@ export function buildNav(walls: readonly Wall[] | undefined, half: number): Nav 
       const b = nearest(a);
       if (!b || nearest(b) !== a) continue;
       const d = hypot(b.x - a.x, b.z - a.z);
-      if (d > GATE_MAX || d <= 2 * WALL_CLEAR) continue;
+      if (d > GATE_MAX || d <= 2 * WALL_CLEAR + 0.5) continue;
       taken.add(a); taken.add(b); again = true;
       const tx = (b.x - a.x) / d, tz = (b.z - a.z) / d;
       n.gates.push({ x: (a.x + b.x) / 2, z: (a.z + b.z) / 2, tx, tz, nx: -tz, nz: tx, half: d / 2 - WALL_CLEAR, width: d });
     }
   }
   const node = (x: number, z: number, gate: number, by = -1) => {
-    if (gate < 0 && (Math.abs(x) > half - 2 || Math.abs(z) > half - 2 || nearWall(n, x, z, 1.5) || n.nodes.some(p => hypot(p.x - x, p.z - z) < 1))) return;
+    if (gate < 0 && (Math.abs(x) > half - 2 || Math.abs(z) > half - 2 || nearWall(n, x, z, WALL_CLEAR) || n.nodes.some(p => hypot(p.x - x, p.z - z) < 1))) return;
     n.nodes.push({ x, z, gate, by });
   };
   n.gates.forEach((g, i) => node(g.x, g.z, i));
