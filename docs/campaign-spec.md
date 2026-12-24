@@ -467,6 +467,63 @@ Dec 23, on the real map: 20 campaigns of 24 turns, each faction against each of 
 
 The table is from before the last stand (#301). The next one is from after it.
 
+### Coin, grain and men
+
+Dec 24, on the real map: campaigns of 40 turns (ten years), each faction as the player, two seeds for each plan. **The battles in these tables are a stand-in, not the 3D rules:** the side with more battle value wins (men times `val`, one and a half times that behind a gate, 15% luck either way), the loser is left with about a quarter of his men, and the winner loses less the more uneven it was. The script that plays is simpler than any player.
+
+| Plan | Regions at turn 40: Aquilar, Talassa, Almadena, Morivik (start 14, 15, 14, 11) |
+|---|---|
+| Army first: attacks from turn 1, high taxes | 18.5, 18, 14.5, 11 |
+| Army first, normal taxes | 18.5, 23, 14.5, 12 |
+| Army first, low taxes | 20, 17.5, 14, 11 |
+| Army first, sets taxes by what is short each turn | 25, 22, 14.5, 12 |
+| Growth first: low taxes, attacks from turn 8 with normal ones | 21.5, 24.5, 14, 12 |
+| Growth first, high taxes all along | 24, 21, 14, 13 |
+| Careless: normal taxes, buys any unit anywhere, never buys grain | 14, 15, 14, 11 |
+
+- **An early army and growth first end within reach of each other.** Which one is ahead depends on the taxes: for Aquilar the best army plan has 25 regions and the best growth plan 24, for Talassa 23 and 24.5. Two campaigns of the same plan differ by up to 5, so neither is a lead.
+- **No tax level is best for everybody.** Always high leaves Talassa with 10,000 coin and no men to spend it on. Always low leaves Almadena and Morivik with the men and no coin. Watching which of the two is short was the best of the army plans for Aquilar by 5 regions, and one behind the best for Talassa. For the other two the level made no difference in land.
+- **Careless is punished and not ended.** It goes hungry in 22 to 38 of the 40 turns and never gains a region, but loses none either, because the stewards start no wars.
+- **Almadena and Morivik hardly grow under any plan.** That is the weak point of these runs. Their armies cannot stay strong enough against the neighbour the script picks. How much of it is the economy and how much the script, only play can tell.
+
+| At normal taxes | Aquilar | Talassa | Almadena | Morivik |
+|---|---|---|---|---|
+| Coin a turn | 1,298 | 1,922 | 1,091 | 878 |
+| Grain from the farms, a turn | 269 | 457 | 45 | 235 |
+| Eaten by what it starts with | 257 | 295 | 231 | 280 |
+| Main armies it can feed beside its garrisons, with 60% of its coin going into grain | 5.0 | 8.6 | 1.8 | 2.9 |
+| Coin in the treasury at turns 10, 20, 40, army first with normal taxes | 1,700, 1,700, 2,300 | 1,900, 2,200, 2,600 | 1,800, 1,800, 1,900 | 1,200, 1,400, 900 |
+| Grain in store at the same turns | 270, 180, 250 | 1,320, 170, 280 | 230, 240, 270 | 120, 140, 90 |
+| Men in the field at the same turns | 1,640, 2,000, 2,540 | 2,150, 3,280, 4,840 | 1,150, 1,090, 1,640 | 1,250, 650, 1,090 |
+
+- **No treasury runs away or stays empty.** The most in any campaign was 10,900 coin (Talassa, high taxes), where the court holds it. No turn of a careful player ended under 100 coin.
+- **A steward's treasury fills up** when nobody attacks him, to 7,000 to 10,000 for Aquilar and Talassa, because he stops raising men at three armies. The player never sees it.
+
+**A main army lost on turn 5**, with nothing else happening. Trained again is when the last unit is ready. Gathered is when 600 men of it stand together as one army.
+
+| | Aquilar | Talassa | Almadena | Morivik |
+|---|---|---|---|---|
+| Trained again, high taxes, with his savings and without | 3, 4 | 3, 4 | 3, 4 | 3, 4 |
+| Gathered, high taxes | 4 | 3 | 5 | 4 |
+| Gathered, normal taxes | 4 | 3 | 7 | 6 |
+
+**Is there one unit that is always right?** On paper Heavy Infantry gives the most battle value for its coin, its grain and its men, and horse the least. In the 3D rules an army of nothing else loses. Ten battles each, the computer on both sides:
+
+| Army | Against | Won |
+|---|---|---|
+| Six Heavy Infantry and a general | Morivik's main army | 0 |
+| Six Warbands and a general | Aquilar's main army | 0 |
+| Eight Quarry Swords and a general | Aquilar's main army | 0 |
+| Fifteen Archers and a general | Morivik's main army | 0 |
+| Aquilar's main army | Morivik's main army | 8 |
+| Almadena's main army | Aquilar's main army | 4 |
+
+The armies of one kind cost about as much as the main armies they met. So the choice of units is not decided by the price list.
+
+**With real battles.** Seven campaigns of 14 turns with all 73 battles fought by the Sim, the computer on both sides. Regions at the end with army first (normal taxes) and growth first: Aquilar 15 and 14, Talassa 17 and 18, Morivik 11 and 13, Almadena with growth first 15 (its other campaign did not finish in the time I had). Nobody went hungry, and treasuries stayed between 800 and 3,200 coin. So the stand-in does not tell a different story, but seven campaigns are few.
+
+**Time.** An end of turn took at most 183 ms in four campaigns of 40 turns with nothing else running. A save of a new campaign is about 14 KB, one after 40 turns up to 32 KB. The server takes 512 KB.
+
 ### Cities and stands
 
 Dec 24, on the real map: 24 campaigns of 14 turns, each faction against each other one, with two seeds. The player's script leaves one unit of foot in every capital he takes and tells an army of under 180 men to make a stand. All 153 battles were fought by the Sim with the computer on both sides. Each of the 107 battles for a city was also fought the old way from the same start: in the open, no stand, and of an army and a garrison only the army.
