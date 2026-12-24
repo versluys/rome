@@ -55,9 +55,11 @@ export function purse(r: RealmView, open?: () => void): HTMLElement {
 }
 
 /** An account: the change, then every line with its meaning behind the word. */
-export const account = (title: string, lines: readonly AccountLine[]): HTMLElement => h('div', { class: 'account' },
+const account = (title: string, lines: readonly AccountLine[]): HTMLElement => h('div', { class: 'account' },
   h('h3', {}, title, h('b', { text: signed(sum(lines)) })),
   h('ul', {}, ...lines.map(l => h('li', {}, l.tip ? term(l.label, l.tip, true) : l.label, h('span', { text: signed(l.amount) })))));
+
+export const accounts = (coin: readonly AccountLine[], grain: readonly AccountLine[]): HTMLElement => h('section', { class: 'panel' }, h('h2', { text: 'Next turn' }), h('div', { class: 'two' }, account('Coin', coin), account('Grain', grain)));
 
 /**
  * How much more grain the granaries take. The contract has no such number yet, so this asks the engine for more

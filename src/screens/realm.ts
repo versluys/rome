@@ -2,7 +2,7 @@
 import { FACTION_NAMES, TAX_LEVELS, type HouseOrder, type PlaceId, type RealmView, type TaxLevel } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
 import { h } from '../ui/aar/dom';
-import { account, heading, many, num, purse, signed, sum, unitLabel, type Holding } from './household';
+import { accounts, heading, many, num, purse, signed, sum, unitLabel, type Holding } from './household';
 import { button, explained, keyed, type Button, type Page } from './page';
 
 export interface RealmInput {
@@ -59,10 +59,10 @@ export function realmPage(i: RealmInput): Page {
   // As much as fits, or as much as his coin buys. With fixed amounts beside it, so that he need not spend it all.
   const { room, words } = i.room, most = room === undefined ? 0 : Math.min(room, Math.floor((r.treasury.coin * r.price.grain) / r.price.coin));
   const grain = h('section', { class: 'panel' }, explained(heading('Buy grain', 'grain'), 'Traders sell at a poor price, and nobody buys grain from you yet. Your granaries hold only so much: what is over that at the end of the turn rots.'),
-    room === undefined && words ? h('p', { text: words }) : h('div', { class: 'three' }, ...AMOUNTS.filter(n => room === undefined || n < most).map(n => buy(n, `${n} grain`, `grain:${n}`)), most > 0 && buy(most, `${num(most)} grain, ${most === room ? 'all that fits' : 'all you can pay'}`, 'grain:most', 'all')));
+    room === undefined && words ? h('p', { text: words }) : h('div', { class: 'three' }, ...AMOUNTS.map(n => buy(n, `${n} grain`, `grain:${n}`)), most > 0 && !AMOUNTS.some(n => n === most) && buy(most, `${num(most)} grain, ${most === room ? 'all that fits' : 'all you can pay'}`, 'grain:most', 'all')));
 
   return {
     title: FACTION_NAMES[i.player], backLabel: 'Back to map', cls: 'house', wrong: i.wrong, tools: [purse(r)],
-    body: [...(hunger ? [hunger] : []), h('div', { class: 'cols' }, h('div', {}, cities), h('div', {}, taxes, grain, h('section', { class: 'panel two' }, account('Coin next turn', r.coin), account('Grain next turn', r.grain))))],
+    body: [...(hunger ? [hunger] : []), h('div', { class: 'cols' }, h('div', {}, cities), h('div', {}, taxes, grain, accounts(r.coin, r.grain)))],
   };
 }

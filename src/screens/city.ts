@@ -2,7 +2,7 @@
 import type { CampaignUnit, HouseOrder, PlaceId, RealmView, RecruitOffer } from '../shared/campaign';
 import { h } from '../ui/aar/dom';
 import { term } from '../ui/tip';
-import { account, around, fullMen, heading, many, num, purse, signed, unitLabel, type Holding } from './household';
+import { accounts, around, fullMen, heading, many, num, purse, signed, unitLabel, type Holding } from './household';
 import { button, explained, keyed, type Page } from './page';
 
 export interface CityInput {
@@ -66,10 +66,14 @@ export function cityPage(i: CityInput): Page {
       b.setAttribute('aria-label', `Send the ${u.name} home`);
       return h('li', {}, h('span', {}, u.name, h('small', { text: `${u.name.includes(unitLabel(u.t)) ? '' : `${unitLabel(u.t)}, `}${u.men < full ? `${num(u.men)} of ${num(full)} men` : many(u.men, 'man', 'men')}` })), b);
     })) : h('p', { text: 'Nobody guards it.' }));
-  const brings = h('section', { class: 'panel two' }, account('Coin next turn', c.coin), account('Grain next turn', c.grain));
-  const step = (to: Holding | undefined, sign: string, says: string, key: string) => to && keyed(button(sign, () => i.go(to.at.id, key), 'step'), key, `${says}: ${to.at.name}`);
-  const steps = [step(near.before, '\u2039', 'The city before', 'before'), step(near.after, '\u203a', 'The next city', 'after')].filter(b => !!b);
-  for (const b of steps) b.setAttribute('aria-label', b.getAttribute('data-tip')!);
+  const brings = accounts(c.coin, c.grain);
+  const step = (to: Holding | undefined, sign: string, says: string, key: string) => {
+    if (!to) return [];
+    const b = keyed(button(sign, () => i.go(to.at.id, key), 'step'), key, `${says}: ${to.at.name}`);
+    b.setAttribute('aria-label', `${says}: ${to.at.name}`);
+    return [b];
+  };
+  const steps = [...step(near.before, '\u2039', 'The city before', 'before'), ...step(near.after, '\u203a', 'The next city', 'after')];
   return {
     title: at.name, backLabel: 'Back to map', cls: 'house', wrong: i.wrong,
     under: at.kind === 'capital' ? 'Capital' : lord ? `Town, ${lord.at.name}` : 'Town',

@@ -133,8 +133,7 @@
 .sierra .units small{display:block;color:var(--quiet)}
 .sierra .units button{flex:none;padding:4px 12px;border-color:var(--quiet);font-weight:500}
 .sierra .wide{width:100%}
-.sierra .panel.two{display:grid;grid-template-columns:1fr 1fr;gap:8px 24px}
-.sierra .panel.two>*{margin-top:0}
+.sierra .two{display:grid;grid-template-columns:1fr 1fr;gap:8px 24px}
 .sierra .account h3,.sierra .account li{display:flex;justify-content:space-between;gap:8px}
 .sierra .account h3 b{font:700 17px/1.2 "Alegreya Sans",system-ui,sans-serif;color:var(--text)}
 .sierra .account li{padding:3px 0}
@@ -183,7 +182,7 @@
 .sierra .train :is(td,th){padding:2px 0 2px 8px;font-size:16px}
 .sierra .train tbody tr{height:52px}
 .sierra .train tbody button{padding:4px 10px}
-.sierra .cities .city{padding:4px 8px;font-size:16px;grid-template-columns:minmax(0,1.2fr) repeat(2,minmax(0,1fr)) auto;gap:0 6px}
+.sierra .cities .city{padding:4px 8px;font-size:16px;grid-template-columns:minmax(0,1fr) auto minmax(66px,auto) 96px;gap:0 12px}
 .sierra .three small{font-size:15px}
 }
 @media (max-width:700px){
