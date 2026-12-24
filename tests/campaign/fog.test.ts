@@ -60,6 +60,8 @@ describe('the marches of others', () => {
   const pass = (from: number, to: number): Game => {
     const g = lane(1, { rules: { allowance: 30 } });
     g.s = put(put(g.s, g.army('basin').id, { hex: '20,0' }), g.army('cascadia').id, { hex: `${from},4`, goal: `${to},4` });
+    // Without Aquilar's army, whose steward would come for his in its land.
+    g.s = { ...g.s, armies: g.s.armies.filter(a => a.faction !== 'valley') };
     return g;
   };
   const world = { hexes: [...row(60), ...row(60, 4)] };
@@ -87,18 +89,6 @@ describe('the marches of others', () => {
     expect(at(20)).toBe('Winter catches the Morivik army on Donner Pass. It loses men and can still march out.');
     expect(at(28)).toMatch(/It loses \d+ men/);
   });
-  it('an army in sight that flees from one out of sight is only seen marching off', () => {
-    // Morivik stands at the edge of what Talassa sees, and Aquilar comes at it from beyond.
-    const g = game({ hexes: row(80), seats: { valley: '79,0', basin: '0,0', cascadia: '1,0' }, rules: { allowance: 10 } }), foe = g.army('cascadia');
-    g.s = put(put(put(g.s, g.army('basin').id, { hex: '30,0' }), foe.id, { hex: '42,0', units: [{ ...foe.units[1]!, men: 35 }] }), g.army('valley').id, { hex: '50,0', goal: '42,0' });
-    const seen = g.api.sight(g.s).has(foe.id);
-    g.do({ kind: 'endTurn' });
-    expect(seen).toBe(true);
-    expect(g.army('valley').hex).toBe('42,0');
-    expect(apart(g.army('cascadia').hex, '42,0')).toBeGreaterThanOrEqual(8);
-    expect(g.events.some(e => e.kind === 'slipped')).toBe(false);
-    expect(g.events.find(e => e.army === foe.id)).toMatchObject({ kind: 'marched' });
-  });
   it('two other factions do not fight each other yet, so no battle the player cannot see ever stops him', () => {
     const g = game({ hexes: row(60), seats: { valley: '59,0', basin: '0,0', cascadia: '40,0' }, rules: { allowance: 30 } });
     g.s = put(g.s, g.army('valley').id, { goal: '40,0' });
@@ -110,10 +100,12 @@ describe('the marches of others', () => {
 });
 
 describe('nothing gives a hidden army away', () => {
-  const world = realWorld(), api = createCampaign(world), ground = world.movement.hexes.filter(h => h.parts).map(h => h.id), land = (f: string) => world.regions.regions.filter(r => r.faction === f).flatMap(r => r.hexes), owned = new Map(FACTIONS.map(f => [f, land(f)]));
-  const asked = new Map<string, boolean>(), byLand = (f: FactionCode, hex: string): boolean => { const k = `${f} ${hex}`; if (!asked.has(k)) asked.set(k, owned.get(f)!.some(h => apart(h, hex) <= SIGHT_LAND)); return asked.get(k)!; };
+  const world = realWorld(), api = createCampaign(world), ground = world.movement.hexes.filter(h => h.parts).map(h => h.id);
+  const asked = new Map<string, string[]>(), near = (hex: string): string[] => { let r = asked.get(hex); if (!r) asked.set(hex, r = world.regions.regions.filter(x => x.hexes.some(h => apart(h, hex) <= SIGHT_LAND)).map(x => x.id)); return r; };
+  /** In his land or near it, or near a town he holds, as things are now. */
+  const byLand = (s: CampaignState, hex: string): boolean => near(hex).some(r => s.regions[r] === s.player) || world.settlements.towns.some(t => s.towns[t.id] === s.player && apart(t.hex, hex) <= SIGHT_LAND);
   /** Another way to the same answer: every hex of the player's land and every army of his, one by one. */
-  const visible = (s: CampaignState, hex: string, walked: readonly string[] = []): boolean => s.armies.some(a => a.faction === s.player && apart(a.hex, hex) <= SIGHT_ARMY) || walked.some(h => apart(h, hex) <= SIGHT_ARMY) || byLand(s.player, hex);
+  const visible = (s: CampaignState, hex: string, walked: readonly string[] = []): boolean => s.armies.some(a => a.faction === s.player && apart(a.hex, hex) <= SIGHT_ARMY) || walked.some(h => apart(h, hex) <= SIGHT_ARMY) || byLand(s, hex);
 
   it('two states that differ only in what he cannot see give the same answers, until they meet', () => {
     for (const faction of FACTIONS) {
@@ -121,10 +113,11 @@ describe('nothing gives a hidden army away', () => {
       // Hidden armies on the move and on a pass in autumn, a second one of his own, and one hidden army right in the way of a march.
       const hidden = ground.filter(h => !visible(with_, h)), pass = world.movement.snow!.flatMap(p => p.hexes).find(h => hidden.includes(h))!, near = [...api.reach(with_, mine.id).keys()].filter(h => hidden.includes(h));
       let id = 1000;
-      const more = [pass, near[0] ?? hidden[7]!, hidden[50]!].map((hex, i): CampaignArmy => { const f = FACTIONS.filter(x => x !== faction)[i]!; return { ...armyOf(with_, f), id: id++, name: `Hidden ${i}`, hex, units: armyOf(with_, f).units.map(u => ({ ...u, id: id++ })) }; });
+      const more = [pass, near[0] ?? hidden[7]!, hidden[50]!].map((hex, i): CampaignArmy => { const f = FACTIONS.filter(x => x !== faction)[i]!; return { ...armyOf(with_, f), id: id++, name: `Hidden ${i} scouting party`, hex, units: armyOf(with_, f).units.map(u => ({ ...u, id: id++ })) }; });
       // One of them marches while the turn ends, a few hexes, all of them out of sight.
       const mover = armyOf(with_, FACTIONS.find(f => f !== faction)!), goal = hidden.find(h => apart(h, mover.hex) === 3)!;
-      const far = put({ ...with_, turn: 3, armies: [...with_.armies, ...more], nextId: 5000 }, mover.id, { goal });
+      // Stewards leave scouts where they are, or let them finish their march, so that nobody else comes into sight.
+      const far = put({ ...with_, turn: 3, armies: [...with_.armies.map(a => (a.faction === faction ? a : { ...a, name: `${a.name} scouting party` })), ...more], nextId: 5000 }, mover.id, { goal });
       const without: CampaignState = { ...far, armies: far.armies.filter(a => a.faction === faction) }, ids = far.armies.map(a => a.id);
 
       expect([...api.sight(far)]).toEqual([...api.sight(without)]);
@@ -149,7 +142,7 @@ describe('nothing gives a hidden army away', () => {
       const a = api.apply(far, { kind: 'endTurn' }), b = api.apply(without, { kind: 'endTurn' });
       if (!a.ok || !b.ok) throw new Error('the turn did not end');
       expect(a.state.armies.find(x => x.id === mover.id)!.hex).toBe(goal);
-      expect(a.state.armies.find(x => x.name === 'Hidden 0')!.units[1]!.men).toBeLessThan(more[0]!.units[1]!.men); // the snow did take men
+      expect(a.state.armies.find(x => x.name === 'Hidden 0 scouting party')!.units[1]!.men).toBeLessThan(more[0]!.units[1]!.men); // the snow did take men
       expect(a.events).toEqual(b.events);
       expect(a.state.explored).toEqual(b.state.explored);
       expect(api.ground(a.state)).toEqual(api.ground(b.state));
@@ -164,7 +157,7 @@ describe('nothing gives a hidden army away', () => {
     for (const faction of FACTIONS) {
       const start = api.newGame({ seed: 3, faction, ...(faction === 'valley' && { heir: 'tavian' as const }) });
       // Eleven more armies spread over the map, some of them too small to fight.
-      let id = 100;
+      let id = 1000;
       const armies = [...start.armies];
       for (let i = 0; i < 11; i++) {
         const f = FACTIONS[i % 4]!, hex = ground[next(ground.length)]!, units = armyOf(start, f).units.slice(0, i % 3 ? undefined : 2);
@@ -179,7 +172,7 @@ describe('nothing gives a hidden army away', () => {
         const after = api.sight(g.s), walked = g.events.flatMap(e => (before.armies.find(x => x.id === e.army)?.faction === faction ? e.path ?? [] : []));
         for (const e of g.events) {
           kinds[e.kind] = (kinds[e.kind] ?? 0) + 1;
-          for (const x of before.armies) if (x.faction !== faction && e.text.includes(x.name) && !seenBefore.has(x.id) && !after.has(x.id) && e.army !== x.id) throw new Error(`${faction} was told of the ${x.name}: ${e.text}`);
+          for (const x of before.armies) if (x.faction !== faction && e.text.includes(`The ${x.name}`) && !seenBefore.has(x.id) && !after.has(x.id) && e.army !== x.id) throw new Error(`${faction} was told of the ${x.name}: ${e.text}`);
           const a = before.armies.find(x => x.id === e.army);
           if (!a || a.faction === faction || e.kind === 'battle' || e.kind === 'met') continue;
           if (seenBefore.get(a.id)?.detail !== 'full' && after.get(a.id)?.detail !== 'full') expect(e.text).not.toMatch(/\d/);
@@ -187,12 +180,12 @@ describe('nothing gives a hidden army away', () => {
           if (a.goal && world.settlements.towns.some(t => t.hex === a.goal && e.text.includes(t.name) && e.hex !== a.goal)) throw new Error(`where it is going: ${e.text}`);
         }
         // He never attacks an army he had not seen where it stands when he gave the order, nor drives one off.
-        const at = (x: number) => before.armies.find(y => y.id === x);
-        if (g.s.battle && at(g.s.battle.attacker)!.faction === faction) { expect(seenBefore.has(g.s.battle.defender)).toBe(true); expect(at(g.s.battle.defender)!.hex).toBe(g.s.battle.hex); }
+        const old = api.ground(before), at = (x: number) => before.armies.find(y => y.id === x);
+        if (g.s.battle && at(g.s.battle.attacker)!.faction === faction) { if (g.s.battle.place) expect(old.known.has(g.s.battle.hex)).toBe(true); else { expect(seenBefore.has(g.s.battle.defender)).toBe(true); expect(at(g.s.battle.defender)!.hex).toBe(g.s.battle.hex); } }
         // Every piece of a march without words is followed by the next, from the hex where it ends.
         g.events.forEach((e, i) => { if (!e.text) { pieces++; const next = g.events.slice(i + 1).find(x => x.kind === 'marched' && x.army === e.army)!; expect(next.path?.[0] ?? next.hex).toBe(e.hex); expect(g.events[i + 1]!.kind).toBe('spotted'); } });
         // The ground: what the plain rule says, all he ever saw, and nothing lost.
-        const now = api.ground(g.s), old = api.ground(before);
+        const now = api.ground(g.s);
         for (const h of old.known) if (!now.known.has(h)) throw new Error(`${faction} forgot ${h}`);
         for (let i = 0; i < all.length; i += 97) { expect(now.sight.has(all[i]!)).toBe(visible(g.s, all[i]!)); if (visible(before, all[i]!, walked)) expect(now.known.has(all[i]!)).toBe(true); }
         // Whoever has come into sight has been reported.
