@@ -175,8 +175,10 @@ describe('an army attacked by one far bigger', () => {
     expect(big.army('basin').hex).toBe('0,0');
   });
 
-  it('a chase in land that is not its own goes on until it is home, and it loses no men by it', () => {
-    const g = camp(field({ seats: { valley: '14,0', basin: '-2,0', cascadia: '0,14' } }), 'cascadia', '0,0'), id = g.army('basin').id;
+  it('a chase in land that is not its own does not end while it has no home, and it loses no men by it', () => {
+    const g = field({ rules: { allowance: 12 } }), id = g.army('basin').id;
+    g.s = { ...g.s, armies: g.s.armies.filter(a => a.faction !== 'valley'), regions: { ...g.s.regions, 'r-cascadia': 'southland' } }; // it has no capital to go to
+    g.s = cut(g.s, g.army('cascadia').id, 110);
     let battles = 0, caught = 0;
     for (let turn = 0; turn < 12; turn++) {
       const foe = g.army('cascadia').hex;
@@ -185,9 +187,9 @@ describe('an army attacked by one far bigger', () => {
       g.do({ kind: 'endTurn' });
       if (g.s.battle) { battles++; g.fight(1, [0.5, 0.85]); }
     }
-    expect(battles).toBeLessThan(5);
-    expect(caught).toBeGreaterThan(0);
-    expect(count(g.army('cascadia'))).toBeGreaterThan(60);
+    expect(battles).toBe(0);
+    expect(caught).toBeGreaterThan(2);
+    expect(count(g.army('cascadia'))).toBe(110);
   });
 
   it('does not stop beside a third enemy when there is anywhere else, and may beside one it did not know of', () => {
