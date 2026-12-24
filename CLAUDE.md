@@ -137,6 +137,7 @@ New commits remove `lead-approved`. `lead-approved` is never added to any other 
 - **Do not edit `tests/gates/`** unless you are the Lead. Loosening a gate to pass it defeats the gate.
 - **Feel is Eric's call.** Tests prove it runs, holds frame rate and is balanced on paper. Only Eric can say it feels like RTW. When reporting, say what you verified and what only he can check.
 - **Desktop first, phone supported** (Eric, Dec 5). Design for a desktop browser with mouse and keyboard. Every feature must also work on an iPhone in landscape (844 x 390, touch) by scaling detail down, not by being cut. Test both sizes. Eric still playtests previews on his iPhone. Keep the average sim step under the budget in `tests/gates/perf.test.ts`; that budget stays set for the phone so the sim runs well on both.
+- **Explanations live in tooltips** (Eric, Dec 23, #300). The screen shows names, numbers, states, buttons, news, and the reason when an order is refused. How something works, what a rule is and what a number means go into a tooltip: hover or keyboard focus on a desktop, a small mark to tap on the phone. This holds for every screen, panel and battle card.
 - **Untyped legacy.** `src/sim/battle.ts` and `src/render/battle-view.ts` start with `// @ts-nocheck` because they were ported from the sandbox. Typing them is tracked in issues; do not add `@ts-nocheck` to any other file.
 
 ## GitHub from agent sessions
