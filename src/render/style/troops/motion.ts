@@ -170,11 +170,13 @@ function solveHorse(R: Rig, out: Float32Array, o: number, h: HorsePose): void {
     put(out, o, b + 2, chain(translate(-l.c[0], -l.c[1], -l.c[2]), rotX(f.pitch * D), translate(...got.end)));
   });
 }
+/** The turn that points a rider's weapon `down` degrees below level when his body leans forward by `lean`. The rest grips differ: a lance lies nearly level in the hand, a spear stands steeper. */
+const lay = (R: Rig, down: number, lean: number): number => 90 + down - lean - Math.atan2(R.handR.g[2], R.handR.g[1]) / D;
 /** The rider over a horse moving at speed v: deep in the saddle, leaning in as it gathers pace. */
 function riding(R: Rig, v: number, ph: number, h: HorsePose): Pose {
   const go = smooth(0, 1, v), fast = smooth(4.8, 8.5, v), a = ph * TAU, post = gaitOf(v) === 'trot' ? 0.03 * (1 + Math.cos(a + 1.2)) : 0.022 * Math.sin(a + 2.2) * go;
   return { root: h.body, pel: [0, post + 0.02 * fast, 0.02 * fast], pelR: [6 * fast, 0, 0], chR: [4 * go + 20 * fast + 2.5 * Math.sin(a + 1.8) * go, 0, 0], hdR: [-3 * go - 20 * fast, 0, 0],
-    hR: { c: add(R.handR.c, [0, 0.015 * Math.sin(a + 0.8) * go, 0.05 * fast]), rot: [mix(0, 14, fast), 0, 0] }, hL: { c: add(R.handL.c, [0, 0, 0.06 * fast]) },
+    hR: { c: add(R.handR.c, [0, 0.015 * Math.sin(a + 0.8) * go, 0.05 * fast]), rot: [mix(0, R.stance === 'rideLance' ? lay(R, 5, 30) : 14, fast), 0, 0] }, hL: { c: add(R.handL.c, [0, 0, 0.06 * fast]) },
     fR: { p: R.legR.c, knee: dir(h.body, [0.8, 0.3, 1]) }, fL: { p: R.legL.c, knee: dir(h.body, [-0.8, 0.3, 1]) }, cloak: 4 * go + 34 * fast + 6 * Math.sin(2 * a) * go };
 }
 
@@ -278,7 +280,7 @@ function fallen(R: Rig, f: { pel: V3; pelR: V3; chR: V3; hdR: V3; k: number; hR:
 /** A rider's actions. The horse's legs come from its gait except when it falls. */
 function mounted(R: Rig, a: Action, t: number, out: Float32Array, o: number): void {
   const T = ACTIONS[a], h = T.hit / T.s, y = R.pelvis[1] - 0.94, z = R.pelvis[2], at = (v: V3): V3 => add(v, [0, y, z]), stand = horseGait(R, 0, 0.1), base = riding(R, 0, 0.1, stand);
-  const low = at([0.36, 1.06, 0.06]), rest: HandPose = { c: low, rot: [70, 0, 0] };
+  const low = at([0.36, 1.06, 0.06]), lance = R.stance === 'rideLance', held = lance ? -3 : 20, rest: HandPose = { c: low, rot: [lay(R, held, 6), 0, 0] }; // held: how far below level the point is on guard
   if (a === 'fallL' || a === 'fallR') { // the forelegs buckle, horse and rider go down on one side, the rider is thrown clear
     const s = a === 'fallL' ? 1 : -1, H = R.horse!, k = H.k, roll = keys(t, [0, 0], [0.28, 0.10], [0.72, 1], [0.82, 0.97], [1, 1]), nose = keys(t, [0, 0], [0.3, 17], [0.7, 0]), drop = keys(t, [0, 0], [0.3, -0.24], [0.72, -0.80], [1, -0.80]);
     const body = about([0, 1.1 * k, 0], euler([nose, 0, 88 * s * roll]), [-0.30 * s * roll, drop * k, 0.25 * smooth(0, 0.7, t)]), fold = smooth(0.05, 0.5, t);
@@ -286,15 +288,16 @@ function mounted(R: Rig, a: Action, t: number, out: Float32Array, o: number): vo
     solveHorse(R, out, o, { body, neck: keys(t, [0, 0], [0.3, -16], [0.75, 22]), head: 0, tail: 10, sway: 0, feet });
     const off = smooth(0.30, 0.86, t), seat = apply(body, R.pelvis), land: V3 = [-1.15 * s, 0.14, 0.75], arc = 0.28 * Math.sin(Math.PI * off), pel = add(lerp3(seat, land, off), [0, arc, 0]), turn: V3 = lerp3([nose, 0, 88 * s * roll], [-88, 35 * s, 0], off), me = about(R.pelvis, euler(turn), sub(pel, R.pelvis));
     const foot = (l: Limb, side: number): FootPose => ({ p: ((p: V3): V3 => [p[0], Math.max(p[1], 0.08), p[2]])(lerp3(apply(body, l.c), apply(me, add(R.pelvis, [side * 0.22, -0.80 + (side < 0 ? 0.20 : 0), side < 0 ? 0.14 : -0.02])), off)), loose: true, knee: dir(me, [side * 0.5, 0.2, 1]) });
-    solve(R, out, o, { pel: sub(pel, R.pelvis), pelR: turn, chR: [keys(t, [0, 4], [0.3, 30], [0.7, -12], [1, 0]), 0, 0], hdR: [keys(t, [0, 0], [0.4, 20], [0.8, -8]), 20 * off, 0], hR: { c: lerp3(low, at([0.64, 1.42, -0.04]), off), rot: lerp3([70, 0, 0], [-Math.atan2(R.handR.g[2], R.handR.g[1]) / D, 0, -30], off) }, hL: { c: lerp3(R.handL.c, at([-0.62, 1.30, 0.0]), off), rot: [0, 0, 0] }, fR: foot(R.legR, 1), fL: foot(R.legL, -1), cloak: 0 });
+    solve(R, out, o, { pel: sub(pel, R.pelvis), pelR: turn, chR: [keys(t, [0, 4], [0.3, 30], [0.7, -12], [1, 0]), 0, 0], hdR: [keys(t, [0, 0], [0.4, 20], [0.8, -8]), 20 * off, 0], hR: { c: lerp3(low, at([0.64, 1.42, -0.04]), off), rot: lerp3([lay(R, held, 4), 0, 0], [-Math.atan2(R.handR.g[2], R.handR.g[1]) / D, 0, -30], off) }, hL: { c: lerp3(R.handL.c, at([-0.62, 1.30, 0.0]), off), rot: [0, 0, 0] }, fR: foot(R.legR, 1), fL: foot(R.legL, -1), cloak: 0 });
     return;
   }
   solveHorse(R, out, o, stand);
   let wind = 0, hit = 0, hR = rest; const drop = -16 * keys(t, [0, 0], [h, 1], [1, 0]);
   if (a === 'strikeA' || a === 'strikeB') {
     wind = keys(t, [0, 0], [h * 0.6, 1], [h, 0]); hit = keys(t, [0, 0], [h * 0.58, 0], [h, 1], [h + 0.14, 0.9], [1, 0]);
-    hR = a === 'strikeA' ? { c: keys<V3>(t, [0, low], [h * 0.6, at([0.42, 1.12, -0.26])], [h, at([0.32, 1.12, 0.60])], [1, low]), rot: [keys(t, [0, 70], [h, 76], [1, 70]), 6 * hit, 0] }
-      : { c: keys<V3>(t, [0, low], [h * 0.6, at([0.40, 1.68, -0.16])], [h, at([0.34, 1.42, 0.50])], [1, low]), rot: [keys(t, [0, 70], [h * 0.6, 92], [h, 96], [1, 70]), 0, 0], pole: [1, -0.1, -0.5] };
+    const lean = 6 + 14 * hit - 4 * wind, side = 16 * hit - 10 * wind + (lance ? 4 : 0) * hit; // side: undoes the turn of his chest, so the thrust passes beside the horse's head
+    hR = a === 'strikeA' ? { c: keys<V3>(t, [0, low], [h * 0.6, at([0.42, 1.12, -0.26])], [h, at([0.32, 1.12, 0.60])], [1, low]), rot: [lay(R, keys(t, [0, held], [h, lance ? 3 : 24], [1, held]), lean), side, 0] }
+      : { c: keys<V3>(t, [0, low], [h * 0.6, at([0.40, 1.68, -0.16])], [h, at([0.34, 1.42, 0.50])], [1, low]), rot: [lay(R, keys(t, [0, held], [h * 0.6, lance ? 6 : 28], [h, lance ? 10 : 34], [1, held]), lean), side, 0], pole: [1, -0.1, -0.5] };
   }
   solve(R, out, o, { ...base, chR: [6 + 14 * hit - 4 * wind, 10 * wind - 16 * hit, drop], hdR: [6 * hit, 8 * hit, -drop * 0.5], hR });
 }
