@@ -2,13 +2,13 @@
 
 Build order: (1) battle sandbox, (2) data pipeline, (3) campaign loop, (4) battles on campaign terrain, (5) AI factions and balance. (6) Sound runs beside the others from Dec 22, 2026. Eric approves changes to phase goals; the Lead turns the active phase into issues.
 
-## Progress by phase (Dec 22, 2026)
+## Progress by phase (Dec 23, 2026)
 
 | Phase | Done | Basis |
 |---|---|---|
 | 1. Battle sandbox | 100% | Done. Eric signed it off on Dec 22, 2026. 62 of 62 items. |
 | 2. Data pipeline | 100% | Done. Eric closed it on Dec 22, 2026. All spirals approved by Eric: 0 to 3 on Dec 21, and 4 to 6 (resources, movement and coast, battlefields) on Dec 22, with a hero army that marches on the map (#226). Eric accepted the map as played and closed the speed question on Dec 22, so no survey is needed. Facts were checked the same day. Still unconfirmed: a second source for the peak heights, San Pedro and Hueneme harbors, and the Buena Vista Lake note. |
-| 3. Campaign loop | about 5% | Planned Dec 22 in seven spirals; each approved spiral counts one seventh. The campaign map view from Phase 2 is its base. No turns, economy or supply yet. |
+| 3. Campaign loop | 14% | Eric approved spiral 0 on Dec 23 (#260), and Google sign-in is live. Spiral 1 (#293) is under way. Each approved spiral counts one seventh. No economy or supply yet. |
 | 4. Battles on campaign terrain | 0% | Not started. The nine battlefields from spiral 6 feed it, and Eric agreed the terrain rules for battles (#229). |
 | 5. AI factions and balance | 0% | Not started. Phase 1 balanced battles only (#160). |
 | 6. Sound | 17% | Spiral 0 done (Dec 22): the clash, marching and murmur play in the live battle (#245), and Eric has picked the officer's voice (#269). Spiral 1 (battle effects) is next. Each approved spiral counts one sixth. |
