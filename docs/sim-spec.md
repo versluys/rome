@@ -414,7 +414,7 @@ Why the rule was needed: the last unit on the field loses 6 morale and an army u
 - Under arrows with no enemy foot or riders within 55 m (`STAND_READY`), units that know the testudo form it and the others open into loose order, which gives the arrows fewer men to hit. They close up as he comes near. Units with a shield wall raise it at 45 m.
 - A unit that is not fighting goes for an enemy who is fighting within 35 m of its place (`STAND_HELP`), and comes back once he is more than 55 m from it (`STAND_LEASH`).
 - Missile troops shoot from their places. Riders strike at enemies within 140 m of their place (`STAND_RIDE`) and return. The general stays behind the foot.
-- It goes over to the attack in three cases: 15 minutes have passed, both armies are the computer's and the standing one is by then the stronger (`LAST_LEG`); the enemy is down to a quarter of its strength (`STAND_SALLY`), or the enemy is the computer's too and for 90 s nobody has fought or shot (`STAND_QUIET`). Without the last case two computer armies could wait for each other for ever. A player who attacks may take as long as he likes.
+- It goes over to the attack in three cases: 10 minutes have passed, both armies are the computer's and the standing one is by then the stronger (`LAST_LEG`); the enemy is down to a quarter of its strength (`STAND_SALLY`), or the enemy is the computer's too and for 90 s nobody has fought or shot (`STAND_QUIET`). Without the last case two computer armies could wait for each other for ever. A player who attacks may take as long as he likes.
 - If both armies make a stand, the computer fights the ordinary way, because somebody has to attack.
 
 An army without `stand` in a battle without walls plays bit for bit as before #301.
@@ -444,7 +444,7 @@ An army without `stand` in a battle without walls plays bit for bit as before #3
 - Two or three units of foot at a wider gate stand in a half circle round its inner end, facing it. Whoever comes through, or fills the gateway, is met in front and on his side. Further units are a reserve.
 - Skirmishers stand 24 m in and throw over the heads of the foot. Archers stand 95 m in, where they still reach the men waiting outside. The general is 52 m in, riders 115 m.
 
-**Battles end.** A general with no foot or horse left stops keeping out of the fight 15 minutes in, if the battle has walls or a stand (`LAST_LEG`). Walls with no gap at all are a mistake in the config: the armies cannot meet.
+**Battles end.** A general with no foot or horse left stops keeping out of the fight 10 minutes in, if the battle has walls or a stand (`LAST_LEG`). Walls with no gap at all are a mistake in the config: the armies cannot meet.
 
 **Measured** (12 seeds each, both sides led by the computer; wall straight across the field 20 m in front of the defenders' first row; "got away" counts men in flight at the end):
 
