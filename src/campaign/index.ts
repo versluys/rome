@@ -62,6 +62,7 @@ export const createCampaign: CreateCampaign = world => {
 
     const a = own(s, o.army);
     if (typeof a === 'string') return no(a);
+    if (o.kind === 'stand') return no('That order is not built yet.'); // placeholder from the contract (#301)
     if (o.kind === 'halt') return a.goal ? yes(withArmy(s, a.id, { goal: null })) : no(`The ${a.name} has no march to stop.`);
     if (o.to === a.hex) return no(`The ${a.name} already stands there.`);
     const wrong = land.noGround(o.to);
@@ -99,6 +100,7 @@ export const createCampaign: CreateCampaign = world => {
     reach: (s, army) => reach(land, fitMen(s), army),
     plan: (s, army, to) => plan(land, fitMen(s), army, to),
     battleArmies: s => battleArmies(land, fitMen(s)),
+    battleWalls: () => [], // placeholder from the contract (#301)
     summary: s => ({ faction: s.player, ...(s.heir && { heir: s.heir }), turn: s.turn, regions: Object.values(s.regions).filter(f => f === s.player).length, won: s.won, lost: s.lost }),
     hash: hashState,
   };

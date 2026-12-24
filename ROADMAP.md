@@ -280,6 +280,9 @@ He approved spiral 0 on Dec 23 (#260). Spiral 1 is #293.
 
 - **Explanations in tooltips,** not on the screen (#300).
 - **A garrison that makes a last stand** (#301): "My men hold their ground and take out as many invaders as possible."
+  - Its units hold until half of its men are dead, and only then can they break. The survivors run to the next capital as before.
+  - A battle for a city is fought at a narrow gate in its wall, so that few can hold many. Passes wait for Phase 4.
+  - Garrisons on both sides make a stand, and so does any army ordered to. An army that was not ordered to still runs from one far bigger.
 
 ### Known risks
 

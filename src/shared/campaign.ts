@@ -4,7 +4,7 @@
 // It grows one spiral at a time (ROADMAP, "Phase 3"). A field a later spiral needs is added here first,
 // as an optional field. SAVE_FORMAT goes up only when an existing field changes meaning or goes away,
 // and then src/saves/ gets a step that upgrades the older format.
-import type { ArmySpec, Side } from './battle';
+import type { ArmySpec, Side, Wall } from './battle';
 import type { FactionCode, HexGridFile, HexTerrainFile, MovementFile, RegionsFile, ResourcesFile, RiverHexesFile, RoadsFile, Season, SettlementsFile } from './hexmap';
 import { SEASONS } from './march';
 
@@ -52,6 +52,8 @@ export interface CampaignArmy {
   readonly units: readonly CampaignUnit[];
   /** Where it is walking over several turns, if the player set a far goal. */
   readonly goal?: string;
+  /** Ordered to make a stand: it does not run from an army far bigger, but fights where it is. A march ends it. */
+  readonly stand?: boolean;
 }
 
 /** A capital or a town: `capital:<region id>` or `town:<town id>`. */
@@ -108,6 +110,8 @@ export type CampaignOrder =
   | { readonly kind: 'halt'; readonly army: number }
   /** These units leave the army and stand beside it as a new one. At least one has to stay. `units` are unit ids, here and below. */
   | { readonly kind: 'split'; readonly army: number; readonly units: readonly number[] }
+  /** The army makes a stand where it is, or no longer does (Eric, Dec 23: garrisons, and any army he orders to hold). */
+  | { readonly kind: 'stand'; readonly army: number; readonly on: boolean }
   /** The army becomes part of another of his in the same hex. */
   | { readonly kind: 'join'; readonly army: number; readonly into: number }
   /** These units go into the capital or town in the army's hex, which has to be his. All of them: the army is gone from the field. */
@@ -245,6 +249,8 @@ export interface CampaignApi {
   plan(s: CampaignState, army: number, to: string): PlannedMarch | null;
   /** The armies for the pending battle, side 0 then side 1, with the men each unit has left. Null when none is pending. */
   battleArmies(s: CampaignState): readonly [ArmySpec, ArmySpec] | null;
+  /** The walls on the field of the pending battle: a city's, with one narrow gate, when a garrison is attacked. Empty in the open. */
+  battleWalls(s: CampaignState): readonly Wall[];
   summary(s: CampaignState): CampaignSummary;
   /** Same state, same text, on every browser. */
   hash(s: CampaignState): string;
