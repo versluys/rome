@@ -19,7 +19,7 @@ class El {
   getBoundingClientRect() { return { ...this.rect, right: this.rect.left + this.rect.width, bottom: this.rect.top + this.rect.height }; }
   contains(o: El | null): boolean { for (let e = o; e; e = e.parentNode) if (e === this) return true; return false; }
   closest(sel: string): El | null {
-    const hit = (e: El) => sel.split(',').some(s => { const m = /^(\w*)(?:\[([\w-]+)(?:=(\w+))?\])?$/.exec(s)!; return (!m[1] || m[1] === e.tag) && (!m[2] || (m[2] === 'data-tip' ? 'tip' in e.dataset : m[3] ? e.attrs.get(m[2]) === m[3] : e.attrs.has(m[2]))); });
+    const hit = (e: El) => sel.split(',').some(s => { if (s.startsWith('.')) return e.names.has(s.slice(1)); const m = /^(\w*)(?:\[([\w-]+)(?:=(\w+))?\])?$/.exec(s)!; return (!m[1] || m[1] === e.tag) && (!m[2] || (m[2] === 'data-tip' ? 'tip' in e.dataset : m[3] ? e.attrs.get(m[2]) === m[3] : e.attrs.has(m[2]))); });
     for (let e: El | null = this; e; e = e.parentNode) if (hit(e)) return e;
     return null;
   }
@@ -161,6 +161,18 @@ describe('with a finger', () => {
     expect([shown(), passed]).toEqual([null, ['pointerdown', 'pointerup', 'click']]);
     tap(mark); tap(button);
     expect([shown(), passed]).toEqual([null, ['pointerdown', 'pointerup', 'click']]);
+  });
+  it('takes no later click for the one it swallowed', () => {
+    tap(mark);
+    for (const t of ['pointerdown', 'pointerup']) fire(t, map, { pointerType: 'touch' }); // a canvas that stops the click
+    vi.advanceTimersByTime(1000); passed = [];
+    fire('click', button);
+    expect(passed).toEqual(['click']);
+  });
+  it('keeps off the panel its mark stands in, when there is room beyond it', () => {
+    const panel = new El('div', 'panel', undefined, [10, 250, 500, 130]);
+    mark.remove(); panel.append(mark); body.append(panel); tap(mark);
+    expect(tip()!.style.top).toBe(`${250 - 8 - SIZE.height}px`);
   });
   it('goes from one mark to another in one tap', () => {
     const two = new El('span', 'tipm', 'Another.', [600, 20, 20, 20]);

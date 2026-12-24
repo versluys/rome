@@ -57,6 +57,8 @@ const REST_MS = 400, NEXT_MS = 400;
 const SPOT_MS = 700;
 /** It stays this long when the mouse leaves, so a gap between two buttons does not make it blink. */
 const LINGER_MS = 100;
+/** The click of a tap comes this soon after it, or not at all. */
+const CLICK_MS = 400;
 /** What does something of its own when it is pressed. */
 const ACTS = 'button,a[href],input,select,textarea,label,summary,[role=button]';
 const ID = 'tip';
@@ -106,7 +108,7 @@ export class Tips {
     // Moves, not "over": a page that is drawn anew under a mouse at rest opens nothing.
     hear('pointermove', e => { if (e.pointerId === this.eaten) this.stop(e); else if (e.pointerType === 'mouse') this.moved(e); });
     hear('pointerdown', e => this.press(e));
-    for (const kind of ['pointerup', 'pointercancel'] as const) hear(kind, e => { if (e.pointerId === this.eaten) { this.eaten = null; this.stop(e); } });
+    for (const kind of ['pointerup', 'pointercancel'] as const) hear(kind, e => { if (e.pointerId === this.eaten) { this.eaten = null; this.stop(e); win.setTimeout(() => { this.eatClick = false; }, CLICK_MS); } });
     hear('click', e => this.click(e));
     hear('keydown', e => this.key(e));
     hear('keyup', () => { this.tabbing = false; });
@@ -243,7 +245,9 @@ export class Tips {
     let p: Placed;
     box.style.left = box.style.top = '0'; box.style.maxHeight = '';
     box.classList.remove('wide');
-    const fit = (): Placed => { const b = box.getBoundingClientRect(); return placeTip(at, { w: Math.ceil(b.width), h: Math.ceil(b.height) }, inside); };
+    // A mark explains its whole panel, so its words keep off the panel when there is room beyond it.
+    const card = isMark(on.el) ? on.el.closest('.panel')?.getBoundingClientRect() : undefined, clear: Box | undefined = card && { ...at, y: card.top, h: card.height };
+    const fit = (): Placed => { const b = box.getBoundingClientRect(), size = { w: Math.ceil(b.width), h: Math.ceil(b.height) }, p = clear && placeTip(clear, size, inside); return p && (p.side === 'above' || p.side === 'below') && p.h === size.h ? p : placeTip(at, size, inside); };
     p = fit();
     const tall = box.getBoundingClientRect().height;
     if (p.h < tall || tall > inside.h * 0.4) { box.classList.add('wide'); p = fit(); }
