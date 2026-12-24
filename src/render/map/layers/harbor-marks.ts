@@ -76,9 +76,11 @@ export class HarborMarks {
       if (!it.w) it.w = el.offsetWidth;
       // The name stands on the seaward side, so that it covers no town.
       const left = m.gate && named;
+      const from = it.at.x + half - it.w, bare = left && over.some(b => from < b[2] && it.at!.x - half > b[0] && it.at!.y + half > b[1] && it.at!.y - half < b[3]);
+      if (name) name.style.visibility = bare ? 'hidden' : ''; // never half under a ship or its name
       el.style.flexDirection = left ? 'row-reverse' : '';
       el.style.transform = `translate(${(left ? it.at.x + half - it.w : it.at.x - half).toFixed(1)}px,${(it.at.y - half).toFixed(1)}px)`;
-      this.boxes.push([left ? it.at.x + half - it.w : it.at.x - half, it.at.y - half, it.at.x + half, it.at.y + half]);
+      this.boxes.push([left && !bare ? it.at.x + half - it.w : it.at.x - half, it.at.y - half, it.at.x + half, it.at.y + half]);
     }
   }
   /** The harbor whose badge is under a point. */
