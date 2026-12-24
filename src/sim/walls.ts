@@ -15,11 +15,14 @@ export const WALL_JOIN = 2.5;
 export const GATE_MAX = 90;
 /** How far from a wall's corner or open end units walk when they go round it. */
 const ROUND = 6;
+/** The ground in front of a gate that a stop stands on, metres from the gate line. */
+const BEFORE = 10;
 
 interface Seg { x1: number; z1: number; len: number; ux: number; uz: number; nx: number; nz: number; minX: number; maxX: number; minZ: number; maxZ: number }
 /** A gap in the wall: its centre, the direction along the gap (t), the direction through it (n), the room each side of the centre for a man's own centre (`half`), and its full width. */
 export interface Gate { x: number; z: number; tx: number; tz: number; nx: number; nz: number; half: number; width: number }
-interface Node { x: number; z: number; gate: number }
+/** A stop on the ways round: a gate (`gate`, else -1), the ground just before one (`by`, else -1), or a corner. */
+interface Node { x: number; z: number; gate: number; by: number }
 export interface Nav {
   segs: Seg[]; gates: Gate[]; nodes: Node[];
   /** Shortest walking distance between nodes, and the first node on that way. */
@@ -132,10 +135,16 @@ export function route(n: Nav, ax: number, az: number, bx: number, bz: number): H
     for (let j = 0; j < N; j++) { const d = from[i]! + n.D[i]![j]! + to[j]!; if (d < best) { best = d; bi = i; bj = j; } }
   }
   if (bi < 0) return null;
+  if (bi !== bj && n.nodes[bi]!.by >= 0) {
+    // the ground before a gate, and then that gate: the gate is the stop that matters
+    const k = n.next[bi]![bj]!;
+    if (n.nodes[k]!.gate === n.nodes[bi]!.by) bi = k;
+  }
   const p = n.nodes[bi]!, f = bi === bj ? null : n.nodes[n.next[bi]![bj]!]!;
   const fx = f ? f.x : bx, fz = f ? f.z : bz;
+  if (p.by >= 0 && gateOnLine(n, p.x, p.z, fx, fz) === p.by) { const g = n.gates[p.by]!; return { gate: p.by, x: g.x, z: g.z, fx, fz, dist: best }; } // straight on through it
   // standing on a corner stop already: on to the one after it
-  if (p.gate < 0 && from[bi]! < 1.5) return { gate: f ? f.gate : -1, x: fx, z: fz, fx: bx, fz: bz, dist: best };
+  if (p.gate < 0 && hypot(p.x - ax, p.z - az) < 1.5) return { gate: f ? f.gate : -1, x: fx, z: fz, fx: bx, fz: bz, dist: best };
   return { gate: p.gate, x: p.x, z: p.z, fx, fz, dist: best };
 }
 
@@ -210,11 +219,12 @@ export function buildNav(walls: readonly Wall[] | undefined, half: number): Nav 
       n.gates.push({ x: (a.x + b.x) / 2, z: (a.z + b.z) / 2, tx, tz, nx: -tz, nz: tx, half: d / 2 - WALL_CLEAR, width: d });
     }
   }
-  const node = (x: number, z: number, gate: number) => {
+  const node = (x: number, z: number, gate: number, by = -1) => {
     if (gate < 0 && (Math.abs(x) > half - 2 || Math.abs(z) > half - 2 || nearWall(n, x, z, 1.5) || n.nodes.some(p => hypot(p.x - x, p.z - z) < 1))) return;
-    n.nodes.push({ x, z, gate });
+    n.nodes.push({ x, z, gate, by });
   };
   n.gates.forEach((g, i) => node(g.x, g.z, i));
+  n.gates.forEach((g, i) => { node(g.x + g.nx * BEFORE, g.z + g.nz * BEFORE, -1, i); node(g.x - g.nx * BEFORE, g.z - g.nz * BEFORE, -1, i); });
   for (const e of free) if (!taken.has(e)) { node(e.x + e.ox * ROUND, e.z + e.oz * ROUND, -1); node(e.x - e.oz * ROUND, e.z + e.ox * ROUND, -1); node(e.x + e.oz * ROUND, e.z - e.ox * ROUND, -1); }
   for (const c of corners) { node(c.x + c.dx * ROUND, c.z + c.dz * ROUND, -1); node(c.x - c.dx * ROUND, c.z - c.dz * ROUND, -1); }
   // shortest ways between all the stops (Floyd and Warshall's method: try every stop as a step between two others)

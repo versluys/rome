@@ -424,12 +424,14 @@ export const STAND_SHARE = 0.5;
  * NERVE_FADE seconds, so the units go one after another over some seconds, not all in the same tick.
  */
 export const NERVE_RND = 3, NERVE_FADE = 10;
-/** A standing army's melee troops come to the help of a unit fighting beside them within this distance (metres), and go back to their place when the enemy is this much further off. */
+/** A standing army's melee troops go for an enemy who fights within STAND_HELP metres of their own place, and come back once he is further than STAND_LEASH from it. */
 export const STAND_HELP = 35, STAND_LEASH = 55;
 /** The computer's standing army goes over to the attack once nothing has happened for this many seconds and the enemy is the computer's too, or once the enemy is down to STAND_SALLY of its strength. */
 export const STAND_QUIET = 90, STAND_SALLY = 0.25;
 /** How far inside the gate line the front rank stands that holds the gate, metres. */
 export const GATE_FRONT = 2.5;
+/** A gate at least this wide (metres) is held by two or three units of foot in a half circle round its inner end; one unit alone, or a narrower gate: the strongest unit fills it. */
+export const GATE_POCKET = 20;
 /** A unit fighting this close to a gate, or on its way through, keeps its friends waiting outside (metres). */
 export const GATE_BUSY = 22;
 /** Once the unit in the gateway is down to this share of its men, or wavers, the next one presses in behind it. */
@@ -1691,7 +1693,8 @@ export const SIM = (() => {
   // ---------- the computer's standing army (#301) ----------
   /**
    * The gate this side holds: the one its enemies have the shortest way through, if a wall is between the
-   * two armies' starting places. With `i` it holds from the side its own men started on. Null in the open.
+   * two armies' starting places. `dir` is the side
+   * of the gate its own men started on: 1 where the gate's normal points, else -1. Null in the open.
    */
   function gateToHold(side, foes) {
     if (!S.nav) return null;
@@ -1739,7 +1742,7 @@ export const SIM = (() => {
       const row = (i - 1) >> 1, lone = i === inf.length - 1 && i % 2;
       at(u, lone ? 0 : (i % 2 ? 1 : -1) * 17, 38 + row * 16, out, 6);
     });
-    A.pocket = inf.length > 1;
+    A.pocket = inf.length > 1 && G.width >= GATE_POCKET;
     if (A.pocket) {
       const w = unitWidth(inf[0]) / 2, three = inf.length > 2, R = three ? w * 1.9 : w * 1.2, th = atan2(w, R);
       inf.forEach((u, i) => {
@@ -1764,10 +1767,10 @@ export const SIM = (() => {
   function standing(side, me, foes, A) {
     if (!S.armies[side].stand || S.armies[1 - side].stand || A.sally) return false;
     const t = S.t;
-    if (me.some(u => u.engaged || u.fire > 0.5 || u.fireTarget) || foes.some(f => f.moving && me.some(u => udist(u, f) < 60))) A.hotT = t;
+    if (me.some(u => u.engaged || u.fire > 0.5 || u.fireTarget)) A.hotT = t;
     if ((S.aiSides[1 - side] && t - (A.hotT || 0) > STAND_QUIET && t > 2 * STAND_QUIET) || S.str[1 - side] < S.str[side] * STAND_SALLY) {
       A.sally = true; A.hold = false; A.engage = true; A.engageT = t;
-      for (const u of me) { u.guard = false; u.post = null; if (u.T.cls === 'skirm') u.skirmish = true; }
+      for (const u of me) { u.guard = false; u.post = null; if (u.T.cls === 'skirm') u.skirmish = true; else if (u.loose) { u.loose = false; refreshForm(u, false); } }
       return false;
     }
     A.hold = true;
