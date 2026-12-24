@@ -1095,6 +1095,65 @@
           "optional": true
         }
       ]
+    },
+    "310": {
+      "changed": [
+        "A garrison holds until half of its men are dead. Only then can it break, and the rest run to your next capital.",
+        "Cities have a wall with one gate. An army in a city and its garrison defend it together.",
+        "Any army of yours in the open can be told to hold. It does not run from a bigger army."
+      ],
+      "watch": [
+        "Attack a city with a garrison, and see what the gate costs you.",
+        "Leave a garrison in a city you took, end a few turns, and defend it when they come back."
+      ],
+      "questions": [
+        {
+          "id": "stand",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "Did a small garrison's stand feel like Thermopylae?",
+          "options": [
+            "Yes, they made them pay",
+            "They still broke too early",
+            "They held out too long",
+            "I did not see one"
+          ]
+        },
+        {
+          "id": "gate",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "The fight at the gate was:",
+          "options": [
+            "Tense and easy to follow",
+            "Tense, but hard to see what happens",
+            "A jam that takes too long",
+            "Not different from open ground"
+          ]
+        },
+        {
+          "id": "hopeless",
+          "type": "choice",
+          "ref": "watch.1",
+          "text": "A stand you cannot win takes 2 to 4 minutes to fight. You want to:",
+          "options": [
+            "Fight every one",
+            "Choose: fight it or settle it at once",
+            "Settle them all without a battle"
+          ]
+        },
+        {
+          "id": "hold",
+          "type": "choice",
+          "ref": "changed.2",
+          "text": "The Hold order:",
+          "options": [
+            "I used it and it did what I expected",
+            "I used it and was surprised",
+            "I saw no reason to use it"
+          ]
+        }
+      ]
     }
   }
 }
