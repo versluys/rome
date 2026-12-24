@@ -8,6 +8,8 @@ import { bannerHolder, type BattleStateView, type UnitView } from '../sim-view';
 import { BattleLog } from './battle-log';
 import { ICONS } from './icons';
 
+/** Under a side's strength while its last stand holds (#301). */
+const STANDS = 'Making a stand';
 /** Order buttons shown whenever a ready unit is selected. */
 const BASIC_ORDERS = ['oHalt', 'oRun', 'oGuard', 'oWide', 'oDeep', 'oTL', 'oTR', 'oNone', 'oFocus', 'oFpv'];
 
@@ -129,6 +131,7 @@ export class Hud {
     const str0 = this.str0.v;
     $('bS').textContent = Math.round(sb / str0[0] * 100) + '%'; $('rS').textContent = Math.round(sr / str0[1] * 100) + '%';
     $('bN').textContent = String(nb); $('rN').textContent = String(nr); $('clock').textContent = fmtTime(tickSeconds(S.tick)) + (this.replayEnd === null ? '' : ' / ' + fmtTime(tickSeconds(this.replayEnd)));
+    show('stands', S.stand[0] || S.stand[1]); $('bStand').textContent = S.stand[me] ? STANDS : ''; $('rStand').textContent = S.stand[me === 0 ? 1 : 0] ? STANDS : '';
     for (const el of $('cards').children) {
       const u = this.cardUnits.get(el)!, T = u.T, q = (s: string) => el.querySelector(s) as HTMLElement;
       q('.ct').textContent = u.n + '/' + u.start;
