@@ -9,7 +9,7 @@ import { MarchLayer } from '../layers/march';
 import type { ArmyFigure } from '../layers/armies';
 import { AT_EASE, Stage, type Figure } from './stage';
 import type { MapArmies } from './index';
-import { ArmyPanel, type PanelState, type Tag } from './panel';
+import { ArmyPanel, restTips, type PanelFact, type PanelState, type Tag } from './panel';
 import { Marches, type Army, type Plan } from './march';
 import { buildRoute, onFerry, pointAt, type Pt, type RoadNet, type Route } from './route';
 import { MarchWords, passName, SEASON_WORDS } from './words';
@@ -53,7 +53,8 @@ export class ArmyControl implements MapArmies {
 
   constructor(private readonly i: ControlInput) {
     this.layer = new MarchLayer(i.ctx, i.radiusM);
-    this.panel = new ArmyPanel(i.root);
+    this.panel = new ArmyPanel(i.root); this.panel.touch = i.touch;
+    this.panel.setButton('End turn', 'The season passes. The armies get their movement back, and those on their way march on.');
     this.units = i.marches.armies.map(army => {
       const n = i.net.nearest(army.at, i.spot(army.at));
       this.panel.addTag(army.code, army.name, i.colors[army.code]);
@@ -107,10 +108,10 @@ export class ArmyControl implements MapArmies {
   hover(px: number, py: number, hex: HexRecord | undefined): boolean {
     this.stage.touched();
     const u = this.stage.hit(px, py, false, this.sel);
-    if (this.sel && !this.sel.walk) this.preview(u ? undefined : hex?.id);
+    if (this.sel && !this.sel.walk) { const was = this.look?.goal; this.preview(u ? undefined : hex?.id); this.panel.rest(this.said ? { ...(this.look?.goal === was && this.resting ? this.resting : (this.resting = { x: px, y: py })), text: this.said } : null); }
     return !!u;
   }
-  hoverEnd(): void { if (this.sel && !this.sel.walk) this.preview(undefined); }
+  hoverEnd(): void { this.panel.rest(null); if (this.sel && !this.sel.walk) this.preview(undefined); }
 
   /** The player moved the map himself: stop following. */
   released(): void { this.follow = null; this.stage.touched(); }
@@ -213,7 +214,7 @@ export class ArmyControl implements MapArmies {
     const { marches, words, ctx } = this.i, u = this.sel;
     this.changed = true;
     this.panel.setTurn(SEASON_WORDS[marches.season], `Turn ${marches.turn}`);
-    if (!u) { this.layer.setReach(null); this.layer.setWay(null); this.panel.setFlags([]); this.panel.show(null); this.lit = ''; return; }
+    if (!u) { this.layer.setReach(null); this.layer.setWay(null); this.panel.setFlags([]); this.panel.show(null); this.panel.rest(null); this.lit = ''; return; }
     const a = u.army, who = marches.who(a), allowance = marches.map.rules.allowance;
     const key = u.walk ? '' : `${a.code}|${a.at}|${a.left}|${who.season}`;
     if (key !== this.lit) { this.lit = key; this.layer.setReach(key ? reach(marches.map, a.at, a.left, who).keys() : null); }
@@ -230,26 +231,22 @@ export class ArmyControl implements MapArmies {
     } else this.layer.setWay(null);
     this.panel.setFlags(flags);
 
-    const s: PanelState = { name: a.name, left: a.left, allowance, lines: [] };
+    const s: PanelState = { name: a.name, left: a.left, allowance, lines: [] }, facts: PanelFact[] = [];
     const tapWord = this.i.touch ? 'Tap' : 'Click';
     if (u.walk) {
-      s.title = u.walk.keep ? `Marching ${words.describe(plan!.path, 1, a.left, who, who.season).title.replace(/^T/, 't')}` : 'Stopping at the next hex';
-      if (u.walk.keep) { s.lines.push(`${tapWord} anywhere to stop at the next hex.`); s.stop = true; }
+      s.title = u.walk.keep ? `Marching ${words.describe(plan!.path, 1, who, who.season).title.replace(/^T/, 't')}` : 'Stopping at the next hex';
+      if (u.walk.keep) { s.help = `${tapWord} anywhere to stop at the next hex.`; s.stop = true; }
     } else if (this.look && !this.look.plan) { s.title = 'No way there'; s.lines.push(this.look.why!); s.blocked = true; }
     else if (plan) {
-      const turns = plan.stops.length, d = words.describe(plan.path, turns, a.left, who, marches.seasonIn(turns - 1)), moves = marches.thisTurn(a, plan) > 0, detour = words.detour(plan.path, who);
+      const turns = plan.stops.length, d = words.describe(plan.path, turns, who, marches.seasonIn(turns - 1)), moves = marches.thisTurn(a, plan) > 0, detour = words.detour(plan.path, who);
       s.title = d.title;
-      s.lines.push(`${d.cost.split(',')[0]}. ${d.when}.`, `${d.road}. ${d.slow}.`);
-      if (detour) s.lines.push(detour);
-      if (!moves) s.small = `Not enough movement left for the next step. ${this.look ? 'He can be sent now and will set out next turn.' : 'He sets out next turn.'}`;
+      facts.push({ text: `${d.when}, ${d.cost}`, tip: `${d.road}. ${d.slow}.` });
+      if (detour) facts.push({ text: 'Goes round', tip: detour });
+      if (!moves) facts.push({ text: 'Sets out next turn', tip: 'He has too little movement left for the next step.' });
       if (this.look ? this.i.touch : moves) s.march = moves ? 'March' : 'Send';
-      if (this.look && !this.i.touch && moves) s.small = 'Click to march.';
-      if (!this.look && !moves) s.small = 'He goes on when you end the turn.';
-    } else {
-      const spent = a.left < 0.4;
-      s.lines.push(spent ? 'No movement left. End the turn to rest him.' : `${tapWord} a hex to ${this.i.touch ? 'see the way, then tap it again to march' : 'march there'}.`);
-      if (!spent) s.small = 'The pale area is as far as he gets this turn.';
-    }
+      s.help = !this.look ? 'He goes on by himself when you end the turn.' : this.i.touch ? 'Tap the same hex again, or the button, to give the order.' : `Click to ${moves ? 'march' : 'send him'}.`;
+    } else s.help = a.left < 0.4 ? 'He has no movement left. End the turn to rest him.' : `${tapWord} a hex to ${this.i.touch ? 'see the way, then tap it again to march' : 'march there'}. The pale area is as far as he gets this turn.`;
+    s.facts = facts; s.passing = !!this.look && !this.i.touch;
     if (a.caught && !this.look) s.lines.unshift(`Winter caught him on ${passName(a.caught)}. He lost ${Math.round(100 * (marches.map.rules.snowLoss ?? 0))}% of his men and can march out.`);
     if (!u.walk && !s.blocked) {
       const stand = plan && marches.thisTurn(a, plan) ? plan.path.hexes[marches.thisTurn(a, plan)]! : a.at, warn = who.season === 'winter' ? null : words.beforeWinter(stand, marches.seasonIn(1));
@@ -259,8 +256,12 @@ export class ArmyControl implements MapArmies {
     if (u.walk) s.left = this.leftNow(u);
     this.shown = s;
     this.panel.show(s);
+    this.said = s.passing ? restTips(s) : '';
+    if (!this.said) this.panel.rest(null);
   }
   private lit = '';
+  /** What the tooltip at the mouse says while it rests on the hex he points at, and where it rests. */
+  private said = ''; private resting: { x: number; y: number } | null = null;
   private shown: PanelState | null = null;
 
   /** Move everything by `dt` seconds. Says what must be drawn: all of it, or only the banners, or nothing. */

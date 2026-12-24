@@ -36,7 +36,7 @@ describe('hex card: towns, mines and harbors', () => {
   it('has words for every town, mine and harbor in the real files', () => {
     const read = <T>(f: string) => JSON.parse(readFileSync(`data/hex/${f}-10mi.json`, 'utf8')) as T;
     const f = { resources: read<ResourcesFile>('resources'), movement: read<MovementFile>('movement'), regions: read<RegionsFile>('regions'), settlements: read<SettlementsFile>('settlements') }, at = holdingRows(f);
-    for (const t of f.settlements.towns) { const r = new Map(at(t.hex)); expect(r.get('Town')).toBe(t.name); expect(r.get('Holds'), t.name).not.toMatch(/undefined|A mine|A harbor/); }
+    for (const t of f.settlements.towns) { const r = new Map(at(t.hex).map(([k, v]) => [k, v] as const)); expect(r.get('Town')).toBe(t.name); expect(r.get('Holds'), t.name).not.toMatch(/undefined|A mine|A harbor/); }
     for (const s of [...f.resources.ores, ...f.movement.harbors]) expect(at(s.hex).some(([, v]) => v.startsWith(s.name) && /Held by|Comes with/.test(v)), s.name).toBe(true);
   });
 });

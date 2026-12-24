@@ -9,14 +9,14 @@ import type { BattlefieldsFile, BattleTagsFile, ResourcesFile } from '../../../s
 import type { MapCamera } from '../camera';
 import { hexCenter, hexCorners } from '../hexmath';
 import { ALL, type Known } from '../holdings';
+import { markHtml } from '../../../ui/tip';
 import { marks, ORE_COLOR, surveys, type Mark, type Rgba, type Survey, type SurveyFiles, type SurveyId } from '../surveys';
 import { GROUP, skipBuildings, type MapContext, type MapLayer } from './layer';
 
 const CSS = `
 #mapRoot .msurvey{min-height:44px;padding:0 8px;font:600 14px system-ui,sans-serif;color:#f3e6c4;background:#2a2f27;border:1px solid var(--bronze,#8a6a3a);border-radius:6px}
 #mapRoot .mlegend{position:absolute;right:max(8px,env(safe-area-inset-right));top:calc(max(8px,env(safe-area-inset-top)) + 64px);padding:8px 10px;font:13px/1.45 system-ui,sans-serif;max-width:230px;z-index:2}
-#mapRoot .mlegend h2{font:600 15px/1.1 "Cinzel",serif;color:var(--bronze2);margin:0 0 4px}
-#mapRoot .mlegend p{margin:4px 0 0;font-size:12px;color:var(--mute)}
+#mapRoot .mlegend h2{font:600 15px/1.1 "Cinzel",serif;color:var(--bronze2);margin:0 0 4px;display:flex;align-items:center;justify-content:space-between;gap:12px}
 #mapRoot .smarks{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 #mapRoot .smarks>*{position:absolute;left:0;top:0;white-space:nowrap;font:600 12px/14px system-ui,sans-serif;color:#fff;text-shadow:0 0 3px #000,0 0 5px #000}
 #mapRoot .smarks>*::before{content:"";display:inline-block;width:9px;height:9px;margin:0 5px 0 0;border-radius:50%;background:var(--c);border:2px solid #14100a;box-shadow:0 0 0 1px #fff8;vertical-align:middle}
@@ -24,9 +24,11 @@ const CSS = `
 #mapRoot .smarks>*.harbor::before{border-radius:2px}
 #mapRoot .smarks>a{pointer-events:auto;text-decoration:underline;padding:10px 6px 10px 0;margin:-10px 0 0}
 #mapRoot .smarks>*.dot{color:transparent;text-shadow:none}
-@media (max-height:500px){#mapRoot .msurvey{min-height:36px;font-size:13px;max-width:118px}#mapRoot .mlegend{top:calc(max(8px,env(safe-area-inset-top)) + 48px);font-size:11px;line-height:1.35;padding:6px 8px;max-width:190px}#mapRoot .mlegend h2,#mapRoot .mlegend p{font-size:11px}#mapRoot .smarks>*{font-size:10px}}
+@media (max-height:500px){#mapRoot .msurvey{min-height:36px;font-size:13px;max-width:118px}#mapRoot .mlegend{top:calc(max(8px,env(safe-area-inset-top)) + 48px);font-size:11px;line-height:1.35;padding:6px 8px;max-width:190px}#mapRoot .mlegend h2{font-size:11px}#mapRoot .smarks>*{font-size:10px}}
 `;
 
+/** What the Survey menu is for. */
+export const SURVEY_TIP = 'Colors the map by what the land yields, where its ores and harbors are, or how hard it is to march over.';
 const files = { ...import.meta.glob('../../../../data/hex/{resources,battle-tags}-10mi.json', { query: '?url', import: 'default' }), ...import.meta.glob('../../../../data/hex/battlefields/index.json', { query: '?url', import: 'default' }) } as Record<string, () => Promise<string>>;
 async function get<T>(name: string): Promise<T | undefined> {
   const key = Object.keys(files).find(k => k.endsWith(name));
@@ -93,13 +95,14 @@ export class SurveyLayer implements MapLayer {
     mat.backFaceCulling = false;
     this.menu.className = 'msurvey';
     this.menu.setAttribute('aria-label', 'Survey: color the map by');
+    this.menu.dataset.tip = SURVEY_TIP;
     this.menu.innerHTML = `<option value="none">Survey</option>${this.all.map(s => `<option value="${s.id}">${s.label}</option>`).join('')}`;
     this.menu.hidden = !this.all.length;
     this.menu.addEventListener('change', () => { this.show(this.menu.value as SurveyId); this.menu.blur(); });
     this.legend.className = 'mlegend panel';
     this.legend.hidden = true;
     this.root.className = 'smarks';
-    const bar = parent.querySelector('.mbar'), link = bar?.querySelector('a');
+    const bar = parent.querySelector('.mbar'), link = bar?.querySelector('.tipm,a');
     if (link) link.before(this.menu); else bar?.append(this.menu);
     parent.append(this.legend);
     parent.querySelector('#mapCanvas')!.after(this.root);
@@ -115,7 +118,7 @@ export class SurveyLayer implements MapLayer {
     this.mesh = s?.fill.size ? hexFill(this.ctx, 'mapSurvey', this.mat, s.fill, this.radiusM, 0.25) : null;
     this.mesh?.setEnabled(this.visible);
     this.legend.hidden = !s || !this.visible;
-    if (s) this.legend.innerHTML = `<h2>${s.label}</h2>${s.legend.map(l => `<div><span class="sw" style="background:${l.color}"></span>${l.text}</div>`).join('')}<p>${(this.hides && s.found) || s.note}</p>`;
+    if (s) this.legend.innerHTML = `<h2>${s.label}${markHtml((this.hides && s.found) || s.note)}</h2>${s.legend.map(l => `<div><span class="sw" style="background:${l.color}"></span>${l.text}</div>`).join('')}`;
     this.tint();
     this.mark();
     this.onChange();

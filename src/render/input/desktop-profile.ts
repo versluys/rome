@@ -24,7 +24,7 @@ import type { InputPrefs } from './prefs';
 
 /** The mouse controls, for the controls overlay. Keep in step with mouse-map.ts. */
 export const MOUSE_CONTROLS: readonly (readonly [string, string])[] = [
-  ['Left click', 'Your unit: select it (Shift or Ctrl adds or removes it). Ground: move there. Enemy: attack it.'],
+  ['Left click', 'Your unit: select it (Shift or Ctrl adds or removes it). Ground: move there. Enemy: attack it. Missile units shoot from range.'],
   ['Double left click', 'Ground: run there. Enemy: charge it. Your unit: fly the camera to it.'],
   ['Left drag', 'Draw a box: select every unit of yours inside it. Shift adds to the selection; an empty box clears it.'],
   ['Right drag', 'Draw the line the selected units form up on. Its length sets how wide they stand; they face across it, away from you.'],

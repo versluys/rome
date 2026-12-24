@@ -7,6 +7,7 @@ import { FACTION_NAMES, type CampaignArmy, type CampaignEvent, type CampaignStat
 import { neighbours } from '../../shared/march';
 import { armyOf, mainOnly, put, realWorld } from '../../../tests/campaign/world';
 import type { ArmiesInput } from '../map/army';
+import type { PanelState } from '../map/army/panel';
 import { aimAt, aimWords, RECKON } from './aim';
 import { CampaignArmies } from './armies';
 import { film, type Shot } from './film';
@@ -16,7 +17,7 @@ import { look, lookPlaces, menOf, toldOf, type OwnArmy } from './seen';
 
 /** What the page was told since it opened. */
 const page = vi.hoisted(() => ({ said: [] as string[], tags: new Map<string, string>(), panel: null as unknown, flags: 0, lit: [] as string[], fog: new Set<string>(), fades: [] as boolean[], next: null as { label: string } | null, held: [] as string[] }));
-vi.mock('../map/army/panel', () => ({ ArmyPanel: class {
+vi.mock('../map/army/panel', async real => ({ ...await real<object>(), ArmyPanel: class {
   boxes = [];
   addTag(id: string): void { page.tags.set(id, ''); }
   dropTag(id: string): void { page.tags.delete(id); }
@@ -24,6 +25,7 @@ vi.mock('../map/army/panel', () => ({ ArmyPanel: class {
   show(s: unknown): void { page.panel = s; page.said.push(JSON.stringify(s)); }
   setFlags(f: unknown[]): void { page.flags = f.length; }
   topAt(): null { return null; }
+  rest(at: { text: string } | null): void { if (at) page.said.push(at.text); }
   setTurn(): void {} setButton(): void {} setNext(n: { label: string } | null): void { page.next = n; } update(_: unknown, t: Map<string, unknown>): void { page.said.push(JSON.stringify([...t])); }
 } }));
 vi.mock('../map/layers/march', () => ({ MarchLayer: class { setReach(h: Iterable<string> | null): void { page.lit = h ? [...h] : []; } setWay(): void {} setZoom(): void {} } }));
@@ -64,7 +66,7 @@ function open(start: CampaignState) {
   return {
     armies, orders, told, pans, at, known: () => known, ids: () => armies.qa.state().at.map(a => a.id), set: (n: CampaignState) => { s = n; },
     point: (hex: string) => armies.hover(...at(hex), { id: hex } as never), press: (hex: string, touch = false) => armies.tap(...at(hex), { id: hex } as never, touch),
-    panel: () => page.panel as { name: string; title?: string; lines: string[]; march?: string; blocked?: boolean; roster?: string; small?: string; note?: string; tabs?: { id: string; label: string; on: boolean }[]; acts?: { id: string; label: string }[] } | null,
+    panel: () => page.panel as PanelState | null, facts: () => (page.panel as PanelState).facts!.map(f => f.text),
   };
 }
 
@@ -99,8 +101,8 @@ describe('an army he cannot see', () => {
 
   it('is only ground out of sight on the card of its hex', () => {
     const m = open(s);
-    expect(m.armies.sightOf(foe.hex)).toBe(open(without(s)).armies.sightOf(foe.hex));
-    expect(m.armies.sightOf(foe.hex)).toMatch(/^(Out of your sight|You have never seen this ground)/);
+    expect(m.armies.sightOf(foe.hex)).toEqual(open(without(s)).armies.sightOf(foe.hex));
+    expect(m.armies.sightOf(foe.hex)).toMatchObject({ text: expect.stringMatching(/^(Out of sight|Never seen)$/) });
     expect(m.armies.sightOf(me.hex)).toBeUndefined();
   });
 
@@ -125,13 +127,14 @@ describe('an army he sees roughly', () => {
     expect(m.press(foe.hex)).toBe(true);
     const p = m.panel()!;
     expect(p.roster).toBeUndefined();
-    expect(p.lines.join(' ')).toBe('Several hundred men, under Talassa. Its units cannot be made out yet. Bring an army closer to count them.');
+    expect(p).toMatchObject({ note: 'under Talassa', facts: [{ text: 'Several hundred men', tip: 'Its units cannot be made out yet. Bring an army closer to count them.' }] });
     m.press(me.hex); m.press(me.hex); m.press(me.hex); m.point(foe.hex);
     expect(m.panel()!.title).toBe('March on the Talassa army');
-    expect(m.panel()!.lines[0]).toBe('Several hundred men, as far as you can tell. It may give battle, or slip away if your army is far bigger.');
+    expect(m.facts().slice(0, 2)).toEqual([`${me.units.reduce((n, u) => n + u.men, 0)} men against several hundred men`, 'May fight or flee']);
+    expect(m.panel()!.facts![0]!.tip).toContain('As far as you can tell');
     for (const share of [1, 0.8, 0.5, 0.3, 0.1, 0.01]) {
       const x = put(s, foe.id, { units: cut(foe, share) }), a = look(api, x).find(y => y.id === foe.id)!;
-      for (const words of [tagText(a), ...inspect(a).lines, JSON.stringify(a.size)]) expect(words).not.toMatch(/\d/);
+      for (const words of [tagText(a), JSON.stringify(inspect(a)), JSON.stringify(a.size)]) expect(words).not.toMatch(/\d/);
       expect(rosterHtml(a)).toBeUndefined();
     }
   });
@@ -146,8 +149,8 @@ describe('an army he sees roughly', () => {
       (said.get(a.size) ?? said.set(a.size, new Set()).get(a.size)!).add(aim.kind);
       if (aim.kind === 'no') throw new Error('may attack');
       const w = aimWords(own, a, aim);
-      expect(w.line).not.toMatch(new RegExp(`\\b${men}\\b`));
-      if (aim.kind === 'flees') { expect(w.title).toBe('Chase the Talassa army'); expect(w.line).toContain(`against your ${menOf(own)}. Expect it to slip away rather than fight.`); }
+      if (men !== menOf(own)) expect(JSON.stringify(w)).not.toMatch(new RegExp(`\\b${men}\\b`));
+      if (aim.kind === 'flees') { expect(w.title).toBe('Chase the Talassa army'); expect(w.facts[1]).toEqual({ text: 'Likely to flee', tip: 'It looks far outnumbered. Expect it to slip away rather than fight.' }); }
     }
     for (const [size, kinds] of said) expect([...kinds], size).toHaveLength(1);
     expect(said.get('one or two hundred men')).toEqual(new Set(['flees']));
@@ -169,7 +172,7 @@ describe('an army near enough to count, and his own', () => {
     expect(html).toContain('Leads the army');
     // Its march is not his to know.
     m.armies.overlay();
-    expect(JSON.stringify(m.panel())).not.toMatch(/movement|"left"/);
+    expect(JSON.stringify(m.panel())).not.toMatch(/movement|"left"/i);
     expect(JSON.parse(page.said[page.said.length - 1]!).find((t: [string, { left?: number }]) => t[0] === String(foe.id))[1].left).toBeUndefined();
     expect([hurt({ men: 80, full: 80 }), hurt({ men: 72, full: 80 }), hurt({ men: 71, full: 80 }), hurt({ men: 40, full: 80 })]).toEqual(['', '', 'Hurt', 'Mauled']);
   });
@@ -182,7 +185,8 @@ describe('an army near enough to count, and his own', () => {
   it('offers an attack only when there will be a battle', () => {
     const m = open(s);
     m.press(me.hex); m.point(foe.hex);
-    expect(m.panel()).toMatchObject({ title: 'Attack the Talassa army', small: 'Click to attack.' });
+    expect(m.panel()).toMatchObject({ title: 'Attack the Talassa army', help: 'Click to attack.', passing: true });
+    expect(m.facts()[1]).toBe('Will fight');
     m.press(foe.hex);
     expect(m.orders).toEqual([`${me.id} ${foe.hex}`]);
   });
@@ -190,8 +194,8 @@ describe('an army near enough to count, and his own', () => {
   it('says so when the enemy will slip away', () => {
     const m = open(put(s, foe.id, { units: cut(foe, 0.2) }));
     m.press(me.hex); m.point(foe.hex);
-    expect(m.panel()).toMatchObject({ title: 'Chase the Talassa army', small: 'Click to chase.' });
-    expect(m.panel()!.lines[0]).toContain('It is far outnumbered and will slip away, so expect no battle.');
+    expect(m.panel()).toMatchObject({ title: 'Chase the Talassa army', help: 'Click to chase.' });
+    expect(m.panel()!.facts![1]).toEqual({ text: 'Will flee', tip: 'It is far outnumbered and slips away, so expect no battle.' });
     expect(JSON.stringify(m.panel())).not.toMatch(/attack/i);
   });
 
@@ -212,8 +216,8 @@ describe('an army near enough to count, and his own', () => {
     if (!r.ok || !r.state.battle) throw new Error('no battle');
     expect(meeting(api, r.state)!.armies.map(a => a.detail)).toEqual(['full', 'full']);
     const blind = { ...api, sight: (x: CampaignState) => new Map([...api.sight(x)].map(([id, v]) => [id, id === foe.id ? { ...v, detail: 'rough' as const } : v])) };
-    const line = setupOf(blind, r.state, 'Yuba', { menu: () => undefined, decided: () => undefined, leave: () => undefined }).campaign!.lines[0]!;
-    expect(line).toContain('The Talassa army has several hundred men.');
+    const sides = setupOf(blind, r.state, 'Yuba', { menu: () => undefined, decided: () => undefined, leave: () => undefined }).campaign!.sides;
+    expect(sides[1]).toMatchObject({ name: 'Talassa army', men: 'Several hundred men' });
     expect(battleTitle('Yuba')).toBe('Battle at Yuba');
   });
 });
@@ -317,8 +321,8 @@ describe('the ground', () => {
 
   it('tells a card what he sees of a hex, and nothing of one he has never seen', () => {
     const s = fresh(), m = open(s), g = api.ground(s), has = new Set(world.movement.hexes.filter(h => h.parts).map(h => h.id));
-    expect(m.armies.sightOf(land.find(h => has.has(h) && !g.known.has(h))!)).toBe('You have never seen this ground. There may be a town, a mine or an army here.');
-    expect(m.armies.sightOf(world.regions.regions.find(x => has.has(x.hex) && !g.sight.has(x.hex))!.hex)).toBe('Out of your sight. An army may stand here.');
+    expect(m.armies.sightOf(land.find(h => has.has(h) && !g.known.has(h))!)).toEqual({ text: 'Never seen', tip: 'There may be a town, a mine or an army here.' });
+    expect(m.armies.sightOf(world.regions.regions.find(x => has.has(x.hex) && !g.sight.has(x.hex))!.hex)).toEqual({ text: 'Out of sight', tip: 'An army may stand here now.' });
     expect(m.armies.sightOf(armyOf(s, 'valley').hex)).toBeUndefined();
   });
 
@@ -340,7 +344,7 @@ describe('the ground', () => {
     const s = api.newGame({ seed: 1, faction: 'valley', heir: 'livara' }), me = armyOf(s, 'valley'), foe = s.armies.find(a => a.faction === 'cascadia' && api.sight(s).has(a.id))!, m = open(s);
     m.press(me.hex); m.point(foe.hex);
     expect(m.panel()!.title).toBe('Chase the Morivik scouting party');
-    expect(m.panel()!.lines[0]).toContain('Expect it to slip away');
+    expect(m.facts()[1]).toBe('Likely to flee');
     const r = give(s, { kind: 'march', army: me.id, to: foe.hex });
     let apartWhenItRan = 0, near = Infinity;
     await run(m, r, () => {
@@ -368,10 +372,10 @@ describe('capitals and towns (#297)', () => {
     expect(seat.units.length).toBe(s.garrisons![seat.id]!.length);
     expect(rough.units).toEqual([]);
     for (const p of unseen) expect([p.size, p.units]).toEqual(['', []]);
-    for (const p of foreign) { const x = inspectPlace(p, 'Yuba'); expect(x.roster).toBeUndefined(); expect([x.note, ...x.lines].join()).not.toMatch(/\d/); }
-    expect(inspectPlace(unseen[0]!, 'Yuba').lines[0]).toContain('You cannot see from here who is inside');
-    expect(inspectPlace({ ...seat, inside: 'nobody', units: [] }, 'Yuba').lines[0]).toContain('Nobody guards it');
-    expect(inspectPlace({ ...rough, inside: 'nobody' }, 'Yuba').lines[0]).toContain('It is yours when an army of yours marches in');
+    for (const p of foreign) { const x = inspectPlace(p, 'Yuba'); expect(x.roster).toBeUndefined(); expect(JSON.stringify(x)).not.toMatch(/\d/); }
+    expect(inspectPlace(unseen[0]!, 'Yuba').facts![0]).toMatchObject({ text: 'Garrison not in sight', tip: expect.stringContaining('You cannot see from here who is inside') });
+    expect(inspectPlace({ ...seat, inside: 'nobody', units: [] }, 'Yuba').facts![0]!.text).toBe('Nobody guards it');
+    expect(inspectPlace({ ...rough, inside: 'nobody' }, 'Yuba').facts![0]!.tip).toContain('It is yours when an army of yours marches in');
   });
 
   it('is the same page whether somebody is inside a place he cannot see or not', () => {
@@ -398,7 +402,7 @@ describe('capitals and towns (#297)', () => {
     m.press(own.hex);
     expect(m.panel()!.tabs!.map(t => [t.id, t.on])).toEqual([[`a:${own.id}`, true], [`p:${seat.id}`, false]]);
     m.armies.panel.onTab(`p:${seat.id}`);
-    expect(m.panel()).toMatchObject({ name: seat.name, small: 'Click units to call them out.' });
+    expect(m.panel()).toMatchObject({ name: seat.name, help: 'Click units to call them out.' });
     expect(m.panel()!.tabs!.map(t => t.on)).toEqual([false, true]);
     m.armies.panel.onTab(`a:${own.id}`);
     expect(m.panel()!.name).toBe('Aquilar army');
@@ -416,18 +420,18 @@ describe('capitals and towns (#297)', () => {
   it('gives an order for the cards he picked, and says first what calling out costs', () => {
     const m = open(s), own = armyOf(s, 'valley'), [, a, b] = own.units;
     m.press(own.hex); m.armies.panel.onUnit(a!.id); m.armies.panel.onUnit(b!.id);
-    expect(m.panel()!.lines).toEqual([`2 units picked, ${a!.men + b!.men} men.`]);
+    expect(m.facts()).toEqual([`2 units picked, ${a!.men + b!.men} men`]);
     expect(m.panel()!.acts!.map(x => x.label)).toEqual(['Split off', `Into ${seat.name}`, 'Pick all', 'Pick none']);
     m.armies.panel.onAct('split');
     expect(JSON.parse(m.orders.pop()!)).toEqual({ kind: 'split', army: own.id, units: [a!.id, b!.id] });
     m.armies.panel.onAct('all');
     // All of them cannot be split off, so that is not offered.
     expect(m.panel()!.acts!.map(x => x.id)).toEqual(['garrison', 'none']);
-    expect(m.panel()!.small).toContain('The whole army goes into');
+    expect(m.panel()!.acts![0]!.tip).toContain('The whole army goes into');
     m.armies.back();
-    expect(m.panel()!.lines[0]).toContain('Click a hex to march there');
+    expect(m.panel()!.help).toContain('Click a hex to march there');
     m.armies.panel.onTab(`p:${seat.id}`); m.armies.panel.onUnit(seat.units[0]!.id);
-    expect(m.panel()!.small).toBe('They come out as an army and can set out next turn, not in this one.');
+    expect(m.panel()!.acts![0]!.tip).toBe('They come out as an army and can set out next turn, not in this one.');
     m.armies.panel.onAct('muster');
     expect(JSON.parse(m.orders.pop()!)).toEqual({ kind: 'muster', place: seat.id, units: [seat.units[0]!.id] });
   });
@@ -465,9 +469,9 @@ describe('ground that is held (#297)', () => {
     expect(page.held).toEqual([]);
     m.press(me.hex);
     expect(new Set(page.held)).toEqual(new Set(api.holds(s, me.id).keys()));
-    expect(m.armies.rowsOf(foe.hex)).toContainEqual(['Ground held', 'By the Talassa army. A march ends here.']);
+    expect(m.armies.rowsOf(foe.hex)).toContainEqual(['Ground held', 'By the Talassa army', 'A march ends here, and only an attack leads on past it.']);
     m.point(to);
-    expect(m.panel()).toMatchObject({ title: 'The Talassa army bars the way', small: 'Click to march up to it.' });
+    expect(m.panel()).toMatchObject({ title: 'The Talassa army bars the way', help: 'Click to march up to it.' });
     m.armies.back();
     expect(page.held).toEqual([]);
   });
@@ -477,13 +481,13 @@ describe('ground that is held (#297)', () => {
     if (!r.ok) throw new Error(r.reason);
     const m = open(r.state), at = armyOf(r.state, 'valley').hex;
     m.press(at);
-    expect(m.panel()!.lines[0]).toBe('The Talassa army holds this ground and bars the way on. Attack it, or march another way.');
+    expect(m.panel()!.facts).toEqual([{ text: 'The Talassa army bars the way on', tip: 'It holds this ground. Attack it, or march another way.' }]);
     expect(m.panel()!.acts![0]).toMatchObject({ label: 'Attack the Talassa army', main: true });
     m.armies.panel.onAct(m.panel()!.acts![0]!.id);
     expect(m.orders).toEqual([`${me.id} ${foe.hex}`]);
     const worn = open(put(r.state, me.id, { left: 0 }));
     worn.press(at);
-    expect(worn.panel()!.lines[0]).toContain('too little movement left');
+    expect(worn.panel()!.lines[0]).toMatch(/too little movement left/i);
     expect((worn.panel()!.acts ?? []).filter(x => x.id.startsWith('go:'))).toEqual([]);
   });
 

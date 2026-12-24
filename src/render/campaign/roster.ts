@@ -1,6 +1,7 @@
 // An army's units as small cards (#280), the garrison of a place as the same cards (#297), and what is said of an
 // army or a place that is not the player's. Strings only, so the tests can read every word. `rosterHtml` escapes what it prints: names come from a save.
 import { ICONS } from '../hud/icons';
+import { joinTips, tipAttr } from '../../ui/tip';
 import type { PanelState, PanelTab } from '../map/army/panel';
 import { FACTION_COLORS } from '../style/palettes';
 import { FACTION_NAMES } from '../../shared/campaign';
@@ -12,28 +13,33 @@ export const upper = (t: string): string => t.charAt(0).toUpperCase() + t.slice(
 /** How hurt a unit is, in a word under its number. A few men short is not worth one. */
 export const hurt = (u: Pick<SeenUnit, 'men' | 'full'>): '' | 'Hurt' | 'Mauled' => (u.men * 2 <= u.full ? 'Mauled' : u.men * 10 < u.full * 9 ? 'Hurt' : '');
 
+const HURT = { Hurt: 'More than a tenth of its men are gone.', Mauled: 'Half of its men or more are gone.' } as const, LEADS = 'Leads the army.';
+/** What the marks on these cards mean, for whoever has no mouse to point with. */
+export const cardTips = (units: readonly SeenUnit[]): string => joinTips(units.some(u => u.general) && `Gold frame\t${LEADS}`, ...(['Hurt', 'Mauled'] as const).map(w => units.some(u => hurt(u) === w) && `${w}\t${HURT[w]}`));
+
 /**
  * One card. The men missing show four ways: the number, a word, the hatched end of the bar, and the color.
  * Experience will go in the top right corner, beside the icon. Until then the corner is empty.
  */
 function card(u: SeenUnit, pick: boolean): string {
   const word = hurt(u);
-  return `<li class="uc${u.general ? ' gen' : ''}${word ? (word === 'Hurt' ? ' hurt' : ' hurt bad') : ''}" title="${esc(`${u.name}, ${u.kind}, ${u.men} of ${u.full} men${u.general ? '. Leads the army' : ''}`)}"${pick ? ` data-unit="${u.id}" role="button" tabindex="0" aria-pressed="false"` : ''}>`
+  return `<li class="uc${u.general ? ' gen' : ''}${word ? (word === 'Hurt' ? ' hurt' : ' hurt bad') : ''}"${tipAttr(joinTips(`${u.name}\t${u.kind}, ${u.men} of ${u.full} men.${u.general ? ` ${LEADS}` : ''}`, word && `${word}\t${HURT[word]}`))}${pick ? ` data-unit="${u.id}" role="button" tabindex="0" aria-pressed="false"` : ''}>`
     + `<span class="ic" aria-hidden="true">${ICONS[u.cls]}</span><span class="nm">${esc(u.name)}</span><span class="ct"><b>${u.men}</b>/${u.full}</span>`
     + `<span class="bar" aria-hidden="true"><i style="width:${Math.max(u.men ? 4 : 0, Math.round((100 * u.men) / u.full))}%"></i></span><span class="wd">${word}</span></li>`;
 }
 
 /** "397 men in 10 units". */
 const total = (a: { readonly units: readonly SeenUnit[] }): string => `${count(menOf(a), 'man', 'men')} in ${count(a.units.length, 'unit')}`;
-/** The cards of an army or garrison he can count, with the total over them, or nothing. On a phone the total goes beside the name, to save a line. `pick`: he can pick them. */
-export function rosterHtml(a: Force, small = false, pick = false): string | undefined {
+/** The cards of an army or garrison he can count, or nothing. `pick`: he can pick them. */
+export function rosterHtml(a: Force, pick = false): string | undefined {
   if (a.detail !== 'full') return undefined;
   const c = FACTION_COLORS[a.faction];
-  return `${small ? '' : `<h3>${total(a)}</h3>`}<ul ${pick ? 'role="group"' : 'tabindex="0"'} aria-label="Units of the ${esc(a.name)}" style="--lead:${c.lead};--on:${c.ink}">${a.units.map(u => card(u, pick)).join('')}</ul>`;
+  return `<ul ${pick ? 'role="group"' : 'tabindex="0"'} aria-label="Units of the ${esc(a.name)}" style="--lead:${c.lead};--on:${c.ink}">${a.units.map(u => card(u, pick)).join('')}</ul>`;
 }
 
 /** The panel's part of it. */
-export const cards = (a: Force, small: boolean, pick = false): Pick<PanelState, 'note' | 'roster'> => ({ roster: rosterHtml(a, small, pick), ...(small && a.detail === 'full' && { note: total(a) }) });
+export const cards = (a: Force, pick = false): Pick<PanelState, 'note' | 'roster'> => ({ roster: rosterHtml(a, pick), ...(a.detail === 'full' && { note: total(a) }) });
+const CLOSER = 'Bring an army closer to count them.';
 
 /** "Second Aquilar" for the Second Aquilar army. */
 export const shortName = (a: Pick<SeenArmy, 'name'>): string => a.name.replace(/ army$/, '');
@@ -48,29 +54,28 @@ export function tabs(armies: readonly SeenArmy[], place: SeenPlace | undefined, 
 }
 
 /** The panel for an army that is not his. */
-export function inspect(a: SeenArmy, small = false): PanelState {
-  return a.detail === 'full' ? { name: a.name, ...cards(a, small), lines: ['Near enough to count.'] }
-    : { name: a.name, lines: [`${upper(strengthOf(a))}, under ${FACTION_NAMES[a.faction]}.`, 'Its units cannot be made out yet. Bring an army closer to count them.'] };
+export function inspect(a: SeenArmy): PanelState {
+  return a.detail === 'full' ? { name: a.name, ...cards(a), lines: [], help: cardTips(a.units) }
+    : { name: a.name, note: `under ${FACTION_NAMES[a.faction]}`, facts: [{ text: upper(strengthOf(a)), tip: `Its units cannot be made out yet. ${CLOSER}` }], lines: [] };
 }
 
 /** What the card of a hex says of the garrison there. */
 export const garrisonWords = (p: SeenPlace): string => (p.inside === 'unseen' ? 'Cannot be seen from here' : p.inside === 'nobody' ? 'Nobody inside' : p.inside === 'rough' ? upper(p.size) : total(p));
 
 /** The panel of a capital or a town. `region`: the name of its region. */
-export function inspectPlace(p: SeenPlace, region: string, small = false): PanelState {
+export function inspectPlace(p: SeenPlace, region: string): PanelState {
   const note = `${p.kind === 'capital' ? 'Capital' : `Town in the ${region} region`}, held by ${FACTION_NAMES[p.faction]}`;
-  if (p.inside === 'full') { const c = cards(garrisonAs(p), small, p.mine); return { name: p.name, ...c, note: c.note ? `${note}. ${c.note}` : note, lines: p.mine ? [] : ['The garrison, near enough to count.'] }; }
-  const lines = p.inside === 'unseen' ? ['You cannot see from here who is inside. Bring an army closer.']
-    : p.inside === 'rough' ? [`${upper(p.size)} inside. Bring an army closer to count them.`]
-      : [p.mine ? 'Nobody guards it. An enemy who marches in takes it. An army standing here can put units inside.' : 'Nobody is inside. It is yours when an army of yours marches in.'];
-  return { name: p.name, note, lines };
+  if (p.inside === 'full') { const c = cards(garrisonAs(p), p.mine); return { name: p.name, ...c, note: `${note}. ${c.note}`, lines: [], help: cardTips(p.units) }; }
+  const fact = p.inside === 'unseen' ? { text: 'Garrison not in sight', tip: 'You cannot see from here who is inside. Bring an army closer.' }
+    : p.inside === 'rough' ? { text: `${upper(p.size)} inside`, tip: CLOSER }
+      : p.mine ? { text: 'Nobody guards it', tip: 'An enemy who marches in takes it. An army of yours that stands here can put units inside.' } : { text: 'Nobody inside', tip: 'It is yours when an army of yours marches in.' };
+  return { name: p.name, note, facts: [fact], lines: [] };
 }
 
 export const ROSTER_CSS = `
 #mapRoot.play .atag span{display:block;white-space:pre;line-height:1.15}
-#mapRoot.play .mmarch.cards{width:min(840px,calc(100% - 612px));min-width:330px}
+#mapRoot.play .mmarch.cards{max-width:min(840px,calc(100% - 612px))}
 #mapRoot.play .mmarch .mfoot{margin-top:8px}
-#mapRoot.play .mmarch h3{margin:0 0 6px;font:700 16px/1.2 "Alegreya Sans",system-ui,sans-serif;color:var(--text)}
 #mapRoot.play .mmarch ul{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none;max-height:min(262px,34vh);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:var(--quiet) transparent}
 #mapRoot.play .uc{position:relative;box-sizing:border-box;flex:none;width:74px;margin:0;padding:5px 5px 4px;display:grid;grid-template-rows:26px 34px 20px 7px 15px;row-gap:2px;border:1px solid var(--dusk);border-radius:5px;background:var(--coin);color:var(--text)}
 #mapRoot.play .uc.gen{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
@@ -91,7 +96,8 @@ export const ROSTER_CSS = `
 #mapRoot.play .uc:focus-visible{outline:2px solid var(--light);outline-offset:1px}
 #mapRoot.play .uc[aria-pressed=true]{border-color:var(--light);box-shadow:inset 0 0 0 2px var(--light);background-color:var(--raised)}
 #mapRoot.play .uc[aria-pressed=true]::after{content:"\\2713";position:absolute;right:3px;top:3px;width:20px;height:20px;border-radius:50%;background:var(--light);color:var(--coin);font:700 15px/20px system-ui,sans-serif;text-align:center}
-#mapRoot.play .mtabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+#mapRoot.play .mtop{margin-bottom:6px}
+#mapRoot.play .mtabs{display:flex;flex-wrap:wrap;gap:6px}
 #mapRoot.play .mtabs button{display:inline-flex;flex-direction:row;align-items:center;white-space:nowrap;background:transparent;border:1px solid var(--quiet);color:var(--text);padding:0 12px;font:700 16px/1 "Alegreya Sans",system-ui,sans-serif}
 #mapRoot.play .mtabs button.on{background:var(--raised);border-color:var(--gold);box-shadow:inset 0 -4px 0 var(--gold)}
 #mapRoot.play .mtabs .place::before{content:"";display:inline-block;width:13px;height:11px;margin-right:7px;background:currentColor;clip-path:polygon(0 0,22% 0,22% 25%,39% 25%,39% 0,61% 0,61% 25%,78% 25%,78% 0,100% 0,100% 100%,62% 100%,62% 55%,38% 55%,38% 100%,0 100%)}
@@ -99,12 +105,13 @@ export const ROSTER_CSS = `
 #mapRoot.play .macts button{white-space:nowrap;padding:0 16px}
 #mapRoot.play .macts .on{background:var(--gold);color:var(--coin)}
 @media (max-height:500px){
-  #mapRoot.play .mtabs{flex-wrap:nowrap;overflow-x:auto;margin-bottom:4px;touch-action:pan-x;scrollbar-width:none}
+  #mapRoot.play .mtop{margin-bottom:3px}
+  #mapRoot.play .mtabs{flex-wrap:nowrap;overflow-x:auto;touch-action:pan-x;scrollbar-width:none}
   #mapRoot.play .mtabs button{flex:none;font-size:14px}
   #mapRoot.play .macts{gap:6px;margin-top:4px;flex-wrap:nowrap;overflow-x:auto;touch-action:pan-x;scrollbar-width:none}
   #mapRoot.play .macts button{flex:none;padding:0 12px}
   #mapRoot.play .uc[aria-pressed=true]::after{right:3px;top:auto;bottom:3px;width:16px;height:16px;font-size:12px;line-height:16px}
-  #mapRoot.play .mmarch.cards{width:auto;min-width:0;max-width:none;right:calc(max(8px,env(safe-area-inset-right)) + 190px)}
+  #mapRoot.play .mmarch.cards{max-width:calc(100% - max(8px,env(safe-area-inset-left)) - max(8px,env(safe-area-inset-right)) - 190px)}
   #mapRoot.play .mmarch .mfoot{margin-top:4px}
   #mapRoot.play .mmarch ul{flex-wrap:nowrap;gap:4px;max-height:none;overflow:auto hidden;touch-action:pan-x;padding-bottom:3px}
   #mapRoot.play .uc{width:auto;min-width:82px;padding:3px 5px;grid-template:18px 16px 6px 14px / 22px 1fr;column-gap:4px;row-gap:2px}

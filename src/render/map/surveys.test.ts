@@ -12,7 +12,7 @@ it('only surveys with a file are offered', () => {
   expect(surveys({ resources })[1]!.fill.size).toBe(0);
 });
 it('the card names yields and cost with its causes', () => {
-  expect(surveyRows({ resources, movement })('0,0')).toEqual([['Yields', 'grain 80, wine 5'], ['Marching cost', '2.6, from slope and lack of water']]);
+  expect(surveyRows({ resources, movement })('0,0')).toEqual([['Yields', 'grain 80, wine 5'], ['Marching cost', '2.6', 'Because of its slope and lack of water.']]);
   expect(surveyRows({})('0,0')).toEqual([]);
 });
 it('harder ground is redder, and marks know which are big', () => {

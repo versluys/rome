@@ -15,8 +15,10 @@ import type { Network } from '../data';
 import { FACTION_COLORS, FACTION_NAMES } from '../layers/regions';
 import type { PlaceMark } from '../layers/labels';
 import type { MapContext } from '../layers/layer';
+import type { Row } from '../holdings';
 import { ArmyControl } from './control';
 import { Marches } from './march';
+import type { PanelFact } from './panel';
 import { RoadNet, type Pt } from './route';
 import { MarchWords } from './words';
 
@@ -55,8 +57,8 @@ export interface MapArmies {
   standing(): Map<string, { room: number; x: number }>;
   boxes(): [number, number, number, number][];
   overlay(): void;
-  /** What to say on the card of a hex the player cannot see (a campaign). */ sightOf?(hex: string): string | undefined;
-  /** Lines for the card of a hex: the capital or town in it, and who holds the ground (a campaign). */ rowsOf?(hex: string): [string, string][];
+  /** What to say on the card of a hex the player cannot see (a campaign). */ sightOf?(hex: string): PanelFact | undefined;
+  /** Lines for the card of a hex: the capital or town in it, and who holds the ground (a campaign). */ rowsOf?(hex: string): Row[];
   /** The hex whose card stays up because its place is picked (a campaign). */ readonly pinned?: string | undefined;
   readonly qa: unknown;
 }

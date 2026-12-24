@@ -1,5 +1,6 @@
 // Start and end-of-battle screens. The end screen names the result and tables each army's losses.
 import type { Side, Unit } from '../../shared/battle';
+import { termHtml } from '../../ui/tip';
 import { $ } from '../dom';
 import type { BattleSetup } from '../setup';
 import type { BattleStateView } from '../sim-view';
@@ -28,11 +29,12 @@ function verdict(S: BattleEnd, me: Side): string {
   return 'Mutual Ruin';
 }
 
-function table(S: BattleEnd, side: Side, name: string): string {
+const FLED = 'Men of a beaten army who were still running count as fled. Not all of them come back.';
+function table(S: BattleEnd, side: Side, name: string, campaign: boolean): string {
   const us = S.units.filter(u => u.side === side);
   const row = (n: string, a: number, b: number, c: number, d: number, e: number) => `<tr><td>${n}</td><td>${a}</td><td>${b}</td><td>${c}</td><td>${d}</td><td>${e}</td></tr>`;
   const sum = (k: 'start' | 'killed' | 'fled' | 'n' | 'kills') => us.reduce((a, u) => a + u[k], 0);
-  return `<h2 style="color:${SIDE[side].light}">${name}</h2><table><thead><tr><th>Unit</th><th>Start</th><th>Killed</th><th>Fled</th><th>Left</th><th>Kills</th></tr></thead><tbody>`
+  return `<h2 style="color:${SIDE[side].light}">${name}</h2><table><thead><tr><th>Unit</th><th>Start</th><th>Killed</th><th>${termHtml('Fled', campaign ? FLED : undefined, true)}</th><th>Left</th><th>Kills</th></tr></thead><tbody>`
     + us.map(u => row(u.name, u.start, u.killed, u.fled, u.n, u.kills)).join('')
     + `<tr class="tot"><td>Total</td><td>${sum('start')}</td><td>${sum('killed')}</td><td>${sum('fled')}</td><td>${sum('n')}</td><td>${sum('kills')}</td></tr></tbody></table>`;
 }
@@ -44,8 +46,8 @@ function table(S: BattleEnd, side: Side, name: string): string {
 export function showEnd(S: BattleEnd, battleNo: number, o: BattleSetup): void {
   const { me, names, campaign } = o, foe: Side = me === 0 ? 1 : 0;
   $('eTitle').textContent = verdict(S, me);
-  $('eSub').textContent = (S.winner === me ? campaign ? `The army of ${names[foe]} is broken and flees the field.` : 'The clans are broken and flee the field.' : S.winner === foe ? 'Your army has broken.' : 'Neither army holds the field.') + ' Battle time ' + fmtTime(tickSeconds(S.tick)) + '.' + (campaign ? ' Men of a beaten army who were still running count as fled. Not all of them come back.' : '');
-  $('eTables').innerHTML = table(S, me, names[me]) + table(S, foe, names[foe]);
+  $('eSub').textContent = (S.winner === me ? campaign ? `The army of ${names[foe]} is broken and flees the field.` : 'The clans are broken and flee the field.' : S.winner === foe ? 'Your army has broken.' : 'Neither army holds the field.') + ' Battle time ' + fmtTime(tickSeconds(S.tick)) + '.';
+  $('eTables').innerHTML = table(S, me, names[me], !!campaign) + table(S, foe, names[foe], !!campaign);
   const ov = $('endOv');
   ov.dataset.battle = String(battleNo);
   reshowEnd(true);

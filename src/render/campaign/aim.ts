@@ -1,8 +1,8 @@
 // What becomes of a march at another army (#280), or at a capital or town of another faction (#297), asked of the
 // engine and never worked out here.
 import type { CampaignApi, CampaignState } from '../../shared/campaign';
-import { menOf, strengthOf, garrisonAs, type OwnArmy, type SeenArmy, type SeenPlace } from './seen';
-import { upper } from './roster';
+import { menOf, strengthOf, garrisonAs, type Force, type OwnArmy, type SeenArmy, type SeenPlace } from './seen';
+import type { PanelFact } from '../map/army/panel';
 
 export type Aim =
   /** He may not attack it, and why. */ | { readonly kind: 'no'; readonly why: string }
@@ -66,21 +66,27 @@ export function placeAim(api: Pick<CampaignApi, 'canTake'>, s: CampaignState, ar
   if (may !== true) return { kind: 'no', why: may };
   return { kind: place.inside === 'unseen' ? 'unseen' : place.inside === 'nobody' ? 'takes' : 'fights' };
 }
-export function placeWords(army: OwnArmy, p: SeenPlace, aim: Exclude<PlaceAim, { kind: 'no' }>): { title: string; line: string; go: string } {
-  const own = menOf(army).toLocaleString('en-US'), prize = p.kind === 'capital' ? `${p.name} and its region are yours` : `${p.name} is yours`;
-  if (aim.kind === 'takes') return { title: `Take ${p.name}`, go: 'Take it', line: `Nobody is inside. March in and ${prize}.` };
-  if (aim.kind === 'unseen') return { title: `March on ${p.name}`, go: 'March', line: 'You cannot see from here who is inside. An empty place is yours when you march in. A garrison always fights.' };
-  const g = garrisonAs(p), full = g.detail === 'full';
-  return { title: `Attack ${p.name}`, go: 'Attack', line: `${upper(strengthOf(g))} inside${full ? '' : ', as far as you can tell,'} against your ${own}. A garrison always fights.` };
+/** Heading, facts and button for a march. What a fact means is in its tooltip, made of nothing but what he sees. */
+export interface AimWords { readonly title: string; readonly facts: readonly PanelFact[]; readonly go: string }
+/** "260 men against 80". */
+const odds = (army: OwnArmy, foe: Force): PanelFact => ({
+  text: `${menOf(army).toLocaleString('en-US')} men against ${foe.detail === 'full' ? menOf(foe).toLocaleString('en-US') : strengthOf(foe)}`,
+  ...(foe.detail === 'rough' && { tip: 'As far as you can tell from here. Bring an army closer to count them.' }),
+});
+export function placeWords(army: OwnArmy, p: SeenPlace, aim: Exclude<PlaceAim, { kind: 'no' }>): AimWords {
+  const prize = p.kind === 'capital' ? `${p.name} and its region are yours` : `${p.name} is yours`;
+  if (aim.kind === 'takes') return { title: `Take ${p.name}`, go: 'Take it', facts: [{ text: 'Nobody inside', tip: `March in and ${prize}.` }] };
+  if (aim.kind === 'unseen') return { title: `March on ${p.name}`, go: 'March', facts: [{ text: 'Garrison not in sight', tip: `You cannot see from here who is inside. If nobody is, march in and ${prize}. A garrison always fights.` }] };
+  return { title: `Attack ${p.name}`, go: 'Attack', facts: [odds(army, garrisonAs(p)), { text: 'Will fight', tip: `A garrison always fights. Beat it and ${prize}.` }] };
 }
 
-/** Heading, line and button for a march at another army. A battle is promised only when there will be one. */
-export function aimWords(army: OwnArmy, foe: SeenArmy, aim: Exclude<Aim, { kind: 'no' }>): { title: string; line: string; go: string } {
-  const own = menOf(army).toLocaleString('en-US'), sure = aim.kind === 'fights', flees = aim.kind === 'flees';
+/** The same for a march at another army. A battle is promised only when there will be one. */
+export function aimWords(army: OwnArmy, foe: SeenArmy, aim: Exclude<Aim, { kind: 'no' }>): AimWords {
+  const sure = aim.kind === 'fights', flees = aim.kind === 'flees', rough = foe.detail === 'rough';
   return {
     title: `${sure ? 'Attack' : flees ? 'Chase' : 'March on'} the ${foe.name}`, go: sure ? 'Attack' : flees ? 'Chase' : 'March',
-    line: foe.detail === 'rough' ? (flees ? `${upper(strengthOf(foe))}, as far as you can tell, against your ${own}. Expect it to slip away rather than fight.` : `${upper(strengthOf(foe))}, as far as you can tell. It may give battle, or slip away if your army is far bigger.`)
-      : flees ? `${strengthOf(foe)} against your ${own}. It is far outnumbered and will slip away, so expect no battle.`
-        : `${strengthOf(foe)} against your ${own}.${sure ? '' : ' It may have moved by the time you get there.'}`,
+    facts: [odds(army, foe), sure ? { text: 'Will fight', tip: 'It stands and gives battle. An army that is far outnumbered would slip away.' }
+      : flees ? rough ? { text: 'Likely to flee', tip: 'It looks far outnumbered. Expect it to slip away rather than fight.' } : { text: 'Will flee', tip: 'It is far outnumbered and slips away, so expect no battle.' }
+        : rough ? { text: 'May fight or flee', tip: 'It may give battle, or slip away if your army is far bigger.' } : { text: 'May be gone', tip: 'It may have moved by the time you get there.' }],
   };
 }

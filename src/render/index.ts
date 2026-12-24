@@ -11,6 +11,8 @@
 //   page/      the HTML and styles, put on the page when a battle opens and taken away when it closes
 //   setup.ts   armies, sides and colors: the sandbox's, or a campaign battle's (campaign/fight.ts)
 import { SIM } from '../sim';
+import { h } from '../ui/aar/dom';
+import { mark } from '../ui/tip';
 import { $, $canvas } from './dom';
 import { createEngine, createLights, createScene } from './scene/scene';
 import { buildTerrain, buildTrees } from './scene/terrain';
@@ -30,7 +32,7 @@ import { installDefaultProfile } from './input/default-profile';
 import { installDesktopProfile } from './input/desktop-profile';
 import { HelpOverlay } from './input/help';
 import { installKeyboard, labelButtons } from './input/keyboard';
-import { deviceProfile, InputPrefs } from './input/prefs';
+import { InputPrefs } from './input/prefs';
 import { startShown } from './hud/overlays';
 import { battlePage, closeBattlePage, mountBattlePage, whileOpen } from './page';
 import { Selection } from './selection';
@@ -83,10 +85,9 @@ export async function startBattleView(setup: BattleSetup = SANDBOX): Promise<Bat
 
   // ---------- input: two profiles and the keyboard, all mapping to the same actions ----------
   const prefs = new InputPrefs();
-  const orderHint = (): string => prefs.desktop ? 'Select a unit, then click where it should go' : 'Select a unit, then tap where it should go';
   // Orders are locked during a post-battle replay (issue #71): every action that would give an order
   // is wrapped before any profile reads the actions, and ReplayMode owns the replay's own buttons.
-  const actions = lockOrdersDuringReplay(createActions({ session, sel, hud, camera, minimap, marker, armies, banners, orderHint }), session);
+  const actions = lockOrdersDuringReplay(createActions({ session, sel, hud, camera, minimap, marker, armies, banners }), session);
   const replay = new ReplayMode({ session, sel, hud, camera, armies, banners }, actions);
   const touch = installDefaultProfile(actions, { canvas, scene, camera, session, sel, hud, minimap, prefs });
   const desk = installDesktopProfile(actions, { canvas, scene, camera, session, sel, prefs, H });
@@ -102,13 +103,11 @@ export async function startBattleView(setup: BattleSetup = SANDBOX): Promise<Bat
     replaying: () => session.replaying, leaveReplay: () => replay.leave(), firstPerson: () => !!camera.riding, mapOpen: () => minimap.fullOpen(),
     ...(campaign && { menu: () => campaign.menu() }),
   });
-  $('bKeys').onclick = () => help.toggle();
+  $('bKeys').onclick = $('bHow').onclick = () => help.toggle();
   labelButtons();
   if (campaign) { $('restart').onclick = () => campaign.menu(); $('bAgain').onclick = () => campaign.leave(); }
   const applyProfile = (): void => {
     document.body.classList.toggle('desk', prefs.desktop);
-    // The ? button shows on any device with a mouse, so a player who picked touch can switch back.
-    $('bKeys').hidden = !(prefs.desktop || deviceProfile() === 'desktop');
     camera.setBuiltInWheel(!prefs.desktop);
     touch.reset(); desk.reset();
   };
@@ -200,12 +199,12 @@ export async function startBattleView(setup: BattleSetup = SANDBOX): Promise<Bat
 
 /** The page's words and buttons for a campaign battle. Everything else is the sandbox's. */
 function dressForCampaign({ me, names, campaign }: BattleSetup): void {
-  const { root } = battlePage(), box = root.querySelector('#startOv .box')!;
+  const { root } = battlePage(), box = root.querySelector('#startOv .box')!, { title, sides, warning, help } = campaign!;
   root.classList.add('campaign');
   for (const el of root.querySelectorAll<HTMLElement>('[data-sandbox]')) el.style.display = 'none';
   $('loading').firstChild!.textContent = 'Taking the field';
-  box.querySelector('h1')!.textContent = campaign!.title;
-  box.querySelector('.sub')!.replaceWith(...campaign!.lines.map(l => { const p = document.createElement('p'); p.textContent = l; return p; }));
+  box.querySelector('h1')!.replaceChildren(title, ' ', mark(help, 'About this battle'));
+  box.querySelector('.sub')!.replaceWith(h('div', { class: 'vs' }, ...sides.map((s, k) => h('div', { class: `b${k}` }, h('b', { text: s.name }), h('br'), s.men, h('br'), s.stand))), ...(warning ? [h('p', { class: 'loss', text: warning })] : []));
   root.querySelector('.legend .foe')!.textContent = names[me === 0 ? 1 : 0];
   $('restart').textContent = 'Menu';
   $('bAgain').textContent = 'Back to the map';

@@ -20,7 +20,7 @@
 //   settlements/   the building kits, where each building stands, what the land allows
 //   layers/        one module per drawn layer (base, relief, lakes, borders, hexes, regions, rivers, barriers, roads, trees, settlements, survey, snow, labels); later spirals add more
 //   army/          the hero armies: the line they walk, turns, orders, panel (issue #219)
-//   ui.ts          size toggle, counts panel, hex info card
+//   ui.ts          size toggle, counts panel, hex info card, and the tooltips on them (src/ui/tip.ts)
 //
 // startMapView() is the page at ?view=map. openMap() opens the same map in a box of its own for a campaign
 // (src/render/campaign/, #253), which brings its own armies and buttons and can close it again.

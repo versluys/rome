@@ -57,7 +57,11 @@ body.fpv #toast{margin-top:62px}
 .box h1{font:700 clamp(26px,6vw,40px)/1.05 "Cinzel",serif;margin:0 0 6px;color:var(--bronze2);text-wrap:balance}
 .box h2{font:600 17px/1.2 "Cinzel",serif;margin:16px 0 6px;color:var(--bronze2)}
 .box p{margin:6px 0;color:var(--ink)}
-.box .sub{color:var(--mute)}
+.box .sub{color:var(--mute)}.box .loss{color:#ff9a6b;font-weight:700}
+.box h1 .tipm{margin-left:8px}
+.kprof .tipm{margin:0 8px}.kprof[hidden]{display:none}
+/* Two armies, a button and a mark: the card does not need the whole window. */
+.campaign #startOv .box{width:min(600px,100%)}
 .box ul{margin:6px 0;padding-left:18px}.box li{margin:3px 0}
 .vs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
 .vs div{padding:10px;border-radius:7px;background:rgba(0,0,0,.25)}
@@ -148,7 +152,6 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;font:600 16p
 @media(max-width:600px){.aqopts{grid-template-columns:1fr}}
 /* Desktop profile (issue #62): hotkey labels on the order buttons, the drag box, the hover card and the
    controls list. body.desk is set by src/render/index.ts when the mouse follows the desktop scheme. */
-body:not(.desk) .deskOnly,body.desk .touchOnly{display:none}
 /* The key sits as a small tab on the button's top edge, so the buttons keep their size and the bar its layout. */
 body.desk #orders button[data-key],body.desk #fmenu button[data-key]{position:relative}
 body.desk #orders button[data-key]::after,body.desk #fmenu button[data-key]::after{content:attr(data-key);position:absolute;top:-7px;right:3px;padding:0 3px;font:700 10px/12px "Alegreya Sans",sans-serif;color:var(--bronze2);background:#1c2018;border:1px solid rgba(185,146,79,.6);border-radius:3px;pointer-events:none;white-space:nowrap}

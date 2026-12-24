@@ -1,7 +1,8 @@
 // Who holds which mine and harbor, and what the hex card says about it (issue #238). Data in, words out.
 import type { Harbor, MovementFile, OreSite, RegionRecord, RegionsFile, ResourcesFile, SettlementsFile, TownRecord } from '../../shared/hexmap';
 
-type Row = [string, string];
+/** A line of the hex card: its name, what it says, and what that means, for a tooltip. */
+export type Row = [string, string, string?];
 export const hexSteps = (a: string, b: string): number => { const [q, r] = a.split(',').map(Number) as [number, number], [s, t] = b.split(',').map(Number) as [number, number]; return Math.max(Math.abs(q - s), Math.abs(r - t), Math.abs(q + r - s - t)); };
 
 /** The town that holds a mine or harbor. */

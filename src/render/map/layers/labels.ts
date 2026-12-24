@@ -50,7 +50,6 @@ const CSS = `
 #mapRoot .mlabels .xing::before{content:"";display:inline-block;width:9px;height:9px;margin:0 5px 1px 0;transform:rotate(45deg);background:#7fe08a;border:2px solid #10202b;box-shadow:0 0 0 1px #eafbff;vertical-align:middle}
 #mapRoot .mlabels .xing.ferry::before{background:#ffd84d}
 #mapRoot .mlabels .xing.dot{color:transparent;text-shadow:none}
-#mapRoot .mlabels .note{position:absolute;left:50%;top:auto;bottom:10px;transform:translateX(-50%);font:12px system-ui,sans-serif;color:rgba(255,246,220,.75);text-shadow:0 0 3px #000}
 @media (max-height:500px){
   #mapRoot .mlabels .rng{font-size:11px;letter-spacing:.08em}
   #mapRoot .mlabels .pass{font-size:10px}
@@ -65,7 +64,6 @@ const CSS = `
   #mapRoot .mlabels .xing::before{width:6px;height:6px;margin-right:4px}
   #mapRoot .mlabels .peak{font-size:10px}
   #mapRoot .mlabels .peak small{font-size:9px}
-  #mapRoot .mlabels .note{display:none}
 }
 `;
 
@@ -128,10 +126,6 @@ export class LabelLayer implements MapLayer {
     for (const p of peaks) if (p.tier === 2) peak(p);
     for (const r of rivers.names) if (r.cfs < 15000) river(r, r.cfs >= 5000 ? 0.6 : r.cfs >= 1500 ? 0.35 : 0.16);
     for (const r of RANGE_LABELS) if (r.minor) this.add(r.name, at(...r.at), 'rng', 'range', true);
-    const note = document.createElement('div');
-    note.className = 'note';
-    note.textContent = `Range and pass names are approximate.${candidates.length ? ' Dashed circles are suggested extra capitals.' : ''}`;
-    this.root.appendChild(note);
     // Below the page's panels, above the canvas.
     parent.insertBefore(this.root, parent.querySelector('#mapCanvas')!.nextSibling);
   }
