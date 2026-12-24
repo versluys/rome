@@ -83,7 +83,7 @@ describe('the course of a campaign', () => {
     expect(t.turns.state).toBe(at);
     await t.end(result(at, 0));
     expect(t.turns.fighting).toBe(false);
-    expect(t.log.slice(-4)).toEqual(['changed', 'save auto', 'show battle,marched,marched', 'ready']);
+    expect(t.log.slice(-4)).toEqual(['changed', 'save auto', 'show battle,slipped,marched,taken', 'ready']);
     expect(t.turns.state.won).toBe(1);
     expect(t.turns.state.battle).toBeUndefined();
     expect(t.saved.map(s => s[0])).toEqual(['battle', 'auto']);

@@ -4,7 +4,7 @@
 // update() after each redraw. On by default, with a toggle in the top bar.
 import { PASS_LABELS, RANGE_LABELS } from '../features';
 import type { RiverName } from '../rivers';
-import type { CapitalRecord, PeakRecord, RiverCrossing } from '../../../shared/hexmap';
+import type { CapitalRecord, FactionCode, PeakRecord, RiverCrossing } from '../../../shared/hexmap';
 import type { MapCamera } from '../camera';
 import { FACTION_COLORS } from './regions';
 import type { MapContext, MapLayer } from './layer';
@@ -29,6 +29,12 @@ const CSS = `
 #mapRoot .mlabels .cap.cand::before{background:transparent;border:2px dashed #f3e6c4;box-shadow:none;border-radius:50%}
 #mapRoot .mlabels .cap.held::before{display:none}
 #mapRoot .mlabels .town{font:600 12.5px/1 "Cinzel",Georgia,serif;color:#fdf3dc;text-shadow:0 0 2px #1a1008,0 0 4px #1a1008,0 1px 5px rgba(0,0,0,.9)}
+#mapRoot .mlabels .town.of{padding:2px 5px 2px 5px;border-left:4px solid var(--fc);border-radius:3px;background:rgba(24,16,8,.55)}
+#mapRoot .mlabels .cap.none::before{background:rgba(24,16,8,.55);border-color:var(--fc)}
+#mapRoot .mlabels svg{width:.92em;height:1.05em;margin:0 0 0 6px;vertical-align:-.12em;overflow:visible;fill:none;stroke:#ffe9b0;stroke-width:2.2;stroke-linejoin:round}
+#mapRoot .mlabels svg.in{fill:#ffe9b0}
+#mapRoot .mlabels svg.no{stroke-dasharray:3.4 2.6}
+#mapRoot .mlabels .dot svg{visibility:hidden}
 #mapRoot .mlabels .cap.built{padding:3px 7px 3px 6px;border-left:5px solid var(--fc);border-radius:3px;background:rgba(24,16,8,.62)}
 #mapRoot .mlabels .cap.built::before{display:none}
 #mapRoot .mlabels .cap.built.dot{width:0;padding:3px 0;overflow:hidden;background:none}
@@ -67,8 +73,10 @@ const CSS = `
 const TOWN_NAME_PX = 5.2;
 
 type Kind = 'cap' | 'town' | 'peak' | 'pass' | 'range' | 'river' | 'xing';
-interface Placed { el: HTMLDivElement; x: number; y: number; z: number; minor: boolean; kind: Kind; w: number; h: number; /** Rivers: a point downstream that sets the slant, and how far out the name still shows (share of the farthest view). */ to?: [number, number, number]; upTo?: number; /** Capitals: their hex and region. */ hex?: string; region?: string; /** Towns: km from the middle to the edge as drawn, 0 when not drawn. */ edge?: () => number; town?: TownName }
-export interface TownName { name: string; x: number; z: number; edge: () => number }
+interface Placed { el: HTMLDivElement; x: number; y: number; z: number; minor: boolean; kind: Kind; w: number; h: number; /** Rivers: a point downstream that sets the slant, and how far out the name still shows (share of the farthest view). */ to?: [number, number, number]; upTo?: number; /** Capitals: their hex and region. */ hex?: string; region?: string; /** Towns: km from the middle to the edge as drawn, 0 when not drawn. */ edge?: () => number; town?: TownName; /** Whose it is and whether anybody guards it, as the name shows it now. */ mark?: string }
+/** Whether anybody guards a place: a full shield, a dashed empty one, or none when he cannot see in from here (#297). */
+export interface PlaceMark { readonly faction: FactionCode; readonly guard?: 'in' | 'no' }
+export interface TownName { /** `town:<id>` */ id?: string; name: string; x: number; z: number; edge: () => number }
 
 export class LabelLayer implements MapLayer {
   private readonly root: HTMLDivElement;
@@ -148,9 +156,28 @@ export class LabelLayer implements MapLayer {
       if (have) { this.items.push(have); old.delete(t); continue; }
       const el = this.add(t.name, [t.x, t.z], 'town', 'town', false), it = this.items[this.items.length - 1]!;
       it.town = t; it.edge = t.edge;
+      this.dress(it);
       it.w = el.offsetWidth; it.h = el.offsetHeight;
     }
     for (const it of old.values()) it.el.remove();
+  }
+  private marks: ReadonlyMap<string, PlaceMark> = new Map();
+  /** Who holds each capital and town he knows of, and whether he sees anybody inside, by place id (a campaign). */
+  setPlaces(marks: ReadonlyMap<string, PlaceMark>): void {
+    this.marks = marks;
+    for (const it of this.items) if ((it.region || it.town) && this.dress(it) && it.w) { const off = it.el.style.display; it.el.style.display = ''; it.w = it.el.offsetWidth || it.w; it.h = it.el.offsetHeight || it.h; it.el.style.display = off; }
+  }
+  /** Put the holder's color and the shield on a name. True when its size may have changed. */
+  private dress(it: Placed): boolean {
+    const m = this.marks.get(it.region ? `capital:${it.region}` : it.town?.id ?? ''), key = m ? `${m.faction}${m.guard ?? ''}` : '', el = it.el;
+    if ((it.mark ?? '') === key) return false;
+    it.mark = key;
+    el.querySelector('svg')?.remove();
+    el.classList.toggle('of', !!m && !!it.town);
+    el.classList.toggle('none', m?.guard === 'no');
+    if (m) el.style.setProperty('--fc', FACTION_COLORS[m.faction]);
+    if (m?.guard) el.insertAdjacentHTML('beforeend', `<svg class="${m.guard}" viewBox="0 0 16 18"><path d="M8 1L15 3.4V9C15 13 12 15.8 8 17.2C4 15.8 1 13 1 9V3.4Z"/></svg>`);
+    return true;
   }
   private towns: readonly TownName[] = [];
 

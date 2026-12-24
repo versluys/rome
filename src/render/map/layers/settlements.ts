@@ -143,6 +143,17 @@ export class SettlementLayer implements MapLayer {
     }
   }
 
+  /** Places, harbors and mines in the style of whoever holds them now, by their ids. What has not changed stays as it is. */
+  restyle(styles: ReadonlyMap<string, FactionCode>): void {
+    const redo = (x: { id: string; style: FactionCode }): boolean => { const s = styles.get(x.id); if (!s || s === x.style) return false; x.style = s; for (const m of [this.layouts, this.feet, this.docks, this.digs]) for (const v of [0, 1, 2]) m.delete(`${v}|${x.id}`); return true; };
+    for (const t of this.tiles) {
+      const hits = [...t.places, ...t.harbors.map(q => q.h), ...t.mines].filter(redo);
+      if (!hits.length) continue;
+      for (const b of t.built) b?.ground?.dispose();
+      t.built = []; this.shown = '';
+    }
+  }
+
   private proto(key: string): Mesh {
     const [style, part, minor] = key.split('/') as [FactionCode | 'mine', string, string?];
     let m = this.protos.get(key);

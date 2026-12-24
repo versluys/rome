@@ -9,14 +9,13 @@ import { armyOf, mainOnly, put, realWorld } from '../../../tests/campaign/world'
 import type { ArmiesInput } from '../map/army';
 import { aimAt, aimWords, RECKON } from './aim';
 import { CampaignArmies } from './armies';
-import { veiler } from './names';
 import { film, type Shot } from './film';
 import { battleTitle, meeting, setupOf } from './fight';
 import { hurt, inspect, rosterHtml, tagText } from './roster';
 import { look, menOf, toldOf, type OwnArmy } from './seen';
 
 /** What the page was told since it opened. */
-const page = vi.hoisted(() => ({ said: [] as string[], tags: new Map<string, string>(), panel: null as unknown, flags: 0, lit: [] as string[], fog: new Set<string>(), fades: [] as boolean[] }));
+const page = vi.hoisted(() => ({ said: [] as string[], tags: new Map<string, string>(), panel: null as unknown, flags: 0, lit: [] as string[], fog: new Set<string>(), fades: [] as boolean[], next: null as { label: string } | null, held: [] as string[] }));
 vi.mock('../map/army/panel', () => ({ ArmyPanel: class {
   addTag(id: string): void { page.tags.set(id, ''); }
   dropTag(id: string): void { page.tags.delete(id); }
@@ -24,9 +23,10 @@ vi.mock('../map/army/panel', () => ({ ArmyPanel: class {
   show(s: unknown): void { page.panel = s; page.said.push(JSON.stringify(s)); }
   setFlags(f: unknown[]): void { page.flags = f.length; }
   topAt(): null { return null; }
-  setTurn(): void {} setButton(): void {} update(_: unknown, t: Map<string, unknown>): void { page.said.push(JSON.stringify([...t])); }
+  setTurn(): void {} setButton(): void {} setNext(n: { label: string } | null): void { page.next = n; } update(_: unknown, t: Map<string, unknown>): void { page.said.push(JSON.stringify([...t])); }
 } }));
 vi.mock('../map/layers/march', () => ({ MarchLayer: class { setReach(h: Iterable<string> | null): void { page.lit = h ? [...h] : []; } setWay(): void {} setZoom(): void {} } }));
+vi.mock('../map/layers/held', () => ({ HeldLayer: class { show(h: Map<string, unknown>): void { page.held = [...h.keys()]; } setZoom(): void {} } }));
 vi.mock('../map/layers/fog', () => ({ FogLayer: class { show(s: Set<string>, fade = false): void { page.fog = s; page.fades.push(fade); } update(): boolean { return false; } setVisible(): void {} } }));
 
 const world = realWorld(), api = createCampaign(world), land = world.regions.regions.flatMap(r => r.hexes);
@@ -58,7 +58,7 @@ function open(start: CampaignState) {
     ctx: { groundY: () => 0, toWorld: () => [0, 0], isSea: () => false }, camera, root: { clientWidth: 1440, clientHeight: 900 }, touch: false, small: false,
     grid: world.grid, network: { regions: world.regions, roads: world.roads, riverHexes: world.rivers }, terrain: world.terrain, movement: world.movement,
     isLand: () => true, lakeAt: () => undefined, beside: (x: number, z: number) => [x, z], mark: () => undefined, onSeason: () => undefined, onSight: (k: ReadonlySet<string>) => { known = k; }, gone: new AbortController().signal,
-  } as unknown as ArmiesInput, api, { state: () => s, march: (a, to) => { orders.push(`${a} ${to}`); }, halt: () => undefined, endTurn: () => undefined, tell: e => { told.push(e); } }, veiler(world.settlements.towns, world.regions.regions));
+  } as unknown as ArmiesInput, api, { state: () => s, march: (a, to) => { orders.push(`${a} ${to}`); }, halt: () => undefined, endTurn: () => undefined, tell: e => { told.push(e); }, order: o => { orders.push(JSON.stringify(o)); } });
   const at = (hex: string): [number, number] => { const [x, z] = armies.ground.stand(hex); return [x * 4, -z * 4]; };
   return {
     armies, orders, told, pans, at, known: () => known, ids: () => armies.qa.state().at.map(a => a.id), set: (n: CampaignState) => { s = n; },
@@ -322,19 +322,17 @@ describe('the ground', () => {
   });
 
   it('never prints the name of a town he has not found, from any order he can give', () => {
-    const s = fresh(), me = armyOf(s, 'valley'), g = api.ground(s), veil = veiler(world.settlements.towns, world.regions.regions), hidden = world.settlements.towns.filter(t => !g.known.has(t.hex));
+    const s = fresh(), me = armyOf(s, 'valley'), g = api.ground(s), hidden = world.settlements.towns.filter(t => !g.known.has(t.hex));
     let gave = 0;
     for (const t of hidden) {
       const r = api.apply(s, { kind: 'march', army: me.id, to: t.hex }), raw = r.ok ? r.events.map(e => e.text) : [r.reason], after = r.ok ? api.ground(r.state).known : g.known;
-      if (raw.some(x => new RegExp(`\\b${t.name}\\b`).test(x)) && !after.has(t.hex)) gave++;
-      for (const x of raw) if (!after.has(t.hex)) expect(veil(x, h => after.has(h))).not.toMatch(new RegExp(`\\b(at|to|toward|for) ${t.name}\\b`));
+      // The engine gives none away any more (#291), so nothing has to be taken out of its words here.
+      if (raw.some(x => new RegExp(`\\b(at|to|toward|for) ${t.name}\\b`).test(x)) && !after.has(t.hex)) gave++;
       const m = open(s);
       m.press(me.hex); m.point(t.hex);
       expect(JSON.stringify(m.panel())).not.toMatch(new RegExp(`(at|to|toward|for|To) ${t.name}\\b`));
     }
-    expect(gave).toBeGreaterThan(10);
-    expect(veil('The Aquilar army marches toward Saltair and stops at Auburn.', () => true)).toBe('The Aquilar army marches toward Saltair and stops at Auburn.');
-    expect(veil('The Aquilar army marches toward Saltair and stops in the Portneuf region.', () => false)).toBe('The Aquilar army is on the march in the Portneuf region.');
+    expect(gave).toBe(0);
   });
 
   it('shows a chase: the small army runs when he comes near, and he has it in his sights again at once', async () => {

@@ -126,6 +126,8 @@ export class Stage<U extends Figure> {
     return 'wave';
   }
 
+  /** Whether a point on the map is in the window. */
+  inWindow([x, z]: Pt): boolean { const s = this.i.camera.toScreen(x, this.i.ctx.groundY(x, z), z); return !!s && s.x > 0 && s.x < this.i.root.clientWidth && s.y > 0 && s.y < this.i.root.clientHeight; }
   private onScreen(u: U): boolean {
     const c = this.i.camera, w = this.i.root.clientWidth, h = this.i.root.clientHeight, [x, z] = this.at(u), s = c.toScreen(x, this.i.ctx.groundY(x, z), z);
     return !!s && s.x > -w * 0.15 && s.x < w * 1.1 && s.y > -10 && s.y < h * 1.5;
