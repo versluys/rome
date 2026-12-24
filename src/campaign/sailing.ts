@@ -1,5 +1,5 @@
 // Voyages (#316): the way a fleet takes, the water enemies guard, passage at the mouths, joining and attacking.
-import { FACTION_NAMES, seasonOf, type CampaignFleet, type CampaignState } from '../shared/campaign';
+import { FACTION_NAMES, seasonOf, type CampaignFleet, type CampaignState, type VoyagePlan } from '../shared/campaign';
 import { atSea, fleetById, fleetSight, foesOf, guarded, withFleet, withFleets } from './fleets';
 import { apart, type Land } from './land';
 import type { News } from './news';
@@ -7,6 +7,7 @@ import { holderOf } from './places';
 import { SIGHT_ARMY } from './rules';
 import { fightAtSea } from './seabattle';
 import { paceOf } from './ships';
+import { brave, outside, storms } from './weather';
 import { chart, holds, mayEnter, price, type Sailor, type Voyage } from './water';
 
 const sailor = (s: CampaignState, f: CampaignFleet): Sailor => ({ faction: f.faction, speed: paceOf(f), season: seasonOf(s.turn) });
@@ -69,7 +70,7 @@ export function sail(l: Land, s: CampaignState, start: CampaignFleet, to: string
   const mine = start.faction === s.player, all = foesOf(s, start.faction), seen = new Set((mine ? known(l, s) : all).map(x => x.id)), aimed = aim && all.some(x => x.hex === to && seen.has(x.id)), trail = [start.hex];
   if (!l.water.steps.has(to)) return noWater(l, s, start, to, news);
   if (!aimed && !berth(l, s, start, to)) return noWater(l, s, start, to, news);
-  let f = start, way: Course | null = null;
+  let f = start, way: Course | null = null, out = 0;
   for (let again = true; again;) {
     again = false;
     const next = course(l, s, f, to, all.filter(x => seen.has(x.id)), aimed);
@@ -82,7 +83,7 @@ export function sail(l: Land, s: CampaignState, start: CampaignFleet, to: string
       const found = mine ? all.filter(x => !seen.has(x.id) && apart(x.hex, next.hexes[i]!) <= SIGHT_ARMY) : [];
       found.forEach(x => seen.add(x.id));
       const ahead = new Set(next.hexes.slice(i + 1));
-      if (i < end && berth(l, s, f, next.hexes[i]!) && found.some(x => guarded(l, s, x).some(h => ahead.has(h)))) { f = { ...f, hex: next.hexes[i]!, left: f.left - next.costs[i]! }; again = true; break; }
+      if (i < end && berth(l, s, f, next.hexes[i]!) && found.some(x => guarded(l, s, x).some(h => ahead.has(h)))) { out += outside(l, next.hexes.slice(0, i + 1), next.costs); f = { ...f, hex: next.hexes[i]!, left: f.left - next.costs[i]! }; again = true; break; }
       if (i === end) way = { ...next, hexes: next.hexes.slice(0, i + 1), costs: next.costs.slice(0, i + 1), ...(end < next.hexes.length - 1 && { bar: undefined, foe: undefined }) } as Course;
     }
     if (!again && !end) way = { ...next, hexes: [f.hex], costs: [0], ...(next.hexes.length > 1 && { bar: undefined, foe: undefined }) } as Course;
@@ -90,13 +91,16 @@ export function sail(l: Land, s: CampaignState, start: CampaignFleet, to: string
   const at = way!.hexes.at(-1)!, spent = way!.costs.at(-1)!, left = f.left - spent, there = at === to, strikes = !!way!.foe && way!.strike! <= left;
   // A far goal is kept, but never one where an enemy lies: nobody has told the fleet to attack him then.
   const goal = there || way!.bar || aimed ? null : to, army = f.army && { ...f.army, left: Math.max(0, f.army.left - (start.left - left)) };
-  let state = withFleet(s, f.id, { hex: at, left, goal, ...(army && { army }) });
+  // The storm comes on the way, before he arrives or attacks.
+  let state = brave(l, withFleet(s, f.id, { hex: at, left, goal, ...(army && { army }) }), f.id, out + outside(l, way!.hexes, way!.costs), news);
+  const lost = !fleetById(state, f.id);
   if (mine) {
     trail.forEach(h => news.trod.add(h));
-    const where = atSea(l, news, at), text = there ? `The ${f.name} arrives ${where}.` : way!.bar ? `The ${f.name} stops ${where}. The ${way!.bar.name} is in its way.` : strikes ? '' : trail.length > 1 ? `The ${f.name} is under way and lies ${where}.` : `The ${f.name} has too little of the season left${aimed ? ' to attack.' : '. It sails on next turn.'}`;
+    const where = atSea(l, news, at), text = lost ? '' : there ? `The ${f.name} arrives ${where}.` : way!.bar ? `The ${f.name} stops ${where}. The ${way!.bar.name} is in its way.` : strikes ? '' : trail.length > 1 ? `The ${f.name} is under way and lies ${where}.` : `The ${f.name} has too little of the season left${aimed ? ' to attack.' : '. It sails on next turn.'}`;
     if (trail.length > 1 || text) news.add({ kind: 'sailed', hex: at, fleet: f.id, ...(trail.length > 1 && { path: trail }), text });
     news.look(state);
   }
+  if (lost) return state;
   if (strikes) return fightAtSea(l, state, f.id, way!.foe!.id, news);
   const friend = there ? mate(state, fleetById(state, f.id)!, at) : undefined;
   if (friend) { state = join(state, f.id, friend.id); if (mine) news.add({ kind: 'sailed', hex: at, fleet: friend.id, text: `The ${f.name} joins the ${friend.name}.` }); }
@@ -121,7 +125,7 @@ export function sailOn(l: Land, start: CampaignState, f: CampaignFleet, news: Ne
 
 // ---- What a screen asks, for the player's own fleets ----
 
-export function planVoyage(l: Land, s: CampaignState, id: number, to: string): { hexes: readonly string[]; stops: readonly number[] } | null {
+export function planVoyage(l: Land, s: CampaignState, id: number, to: string): VoyagePlan | null {
   const f = fleetById(s, id);
   if (f?.faction !== s.player || to === f.hex) return null;
   const foes = known(l, s), attack = foes.some(x => x.hex === to), c = attack || berth(l, s, f, to) ? course(l, s, f, to, foes, true) : null;
@@ -133,7 +137,8 @@ export function planVoyage(l: Land, s: CampaignState, id: number, to: string): {
     if (end > at || !stops.length) stops.push(end);
     at = end; left = l.full;
   }
-  return { hexes: c.hexes, stops: stops.length ? stops : [last] };
+  const all = stops.length ? stops : [last], danger = storms(l, s, f, c, all, !!c.foe);
+  return { hexes: c.hexes, stops: all, ...(danger.some(x => x) && { storms: danger }) };
 }
 export function reachBySea(l: Land, s: CampaignState, id: number): Map<string, number> {
   const f = fleetById(s, id);

@@ -158,8 +158,19 @@ export const SUMMER_WIND = { on: false, percent: 150 } as const;
 export const YARD_SLOTS = { great: 3, good: 2, poor: 1 } as const;
 /** What a ship in a harbor of its own gets back at the start of a turn, in a hundred of its hull. Free. */
 export const REFIT = 50;
-/** The pace of a voyage, in a hundred of what the movement file sets, from a squadron's speed: 80 at speed 4, 120 at speed 8. */
-export const SEA_PACE = { base: 40, each: 10 } as const;
+/**
+ * The pace of a voyage at sea, in a hundred of what the movement file sets, from a squadron's speed: 40 at speed 4, 60
+ * at speed 8. So the coast from end to end takes every fleet two seasons (Eric, Dec 24).
+ */
+export const SEA_PACE = { base: 20, each: 5 } as const;
+/** On a river the same ships make so much of their pace at sea, in a hundred. Eric's two seasons are about the coast, so rivers stay as they were. */
+export const RIVER_PACE = 200;
+/**
+ * Winter at sea (Eric, Dec 24). `percent` is the chance of a storm in a hundred for a whole winter turn out on open or
+ * coastal water, and less in step with the time. A storm takes `least` to `most` in a hundred off a squadron with hull
+ * 5: lighter ships suffer more and sturdy ones less (weather.ts). First guesses.
+ */
+export const STORM = { percent: 60, least: 10, most: 110 } as const;
 /** A sea battle is a draw after so many rounds. */
 export const SEA_ROUNDS = 20;
 /**

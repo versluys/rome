@@ -395,12 +395,24 @@ Eric approved the kind of ship each navy has, Aquilar's on Dec 24: option A of `
 ### Voyages
 
 - **Where.** Every hex with `water` in the movement file and the rivers boats go up in `rivers-10mi.json`. On a river a ship goes only from hex to hex along it.
-- **What it costs** comes from the movement file: 0.12 a hex at sea and along the coast, 0.10 in sheltered water, 0.36 up a river and 0.15 down. The faction's river trait counts (Aquilar pays 60 in 100). A fleet has the pace of its slowest squadron: 80 in 100 at speed 4, 120 at speed 8. The cost is divided by it and rounded up to a hundredth for each step. A turn has the same 24 points as for an army.
-- **So ships are very fast.** From Esquimalt to San Diego Bay is 16.8 points at pace 100: 14 for Fin Boats and 21 for the others, of 24. Every fleet can cross the whole coast in one season.
+- **What it costs** comes from the movement file: 0.12 a hex at sea and along the coast, 0.10 in sheltered water, 0.36 up a river and 0.15 down. The faction's river trait counts (Aquilar pays 60 in 100). A fleet has the pace of its slowest squadron. At sea that is 40 in 100 at speed 4 and 60 at speed 8 (`SEA_PACE`), and on a river twice as much (`RIVER_PACE`). The cost is divided by it and rounded up to a hundredth for each step. A turn has the same 24 points as for an army.
+- **The whole coast takes two seasons** (Eric, Dec 24: "2 seasons, end to end"). From Esquimalt to San Diego Bay is 16.8 points at pace 100: 28 for Fin Boats and 42 for the others, of 24 a turn. Before that every fleet crossed it in one. His words are about the coast, so the pace on rivers stayed.
 - **`sail`** goes as far as the turn allows and keeps a far goal. It sails on when the next turn begins, before the armies march. To its own hex it means: stop.
 - **A fleet of his own in the goal** is joined, unless both carry an army.
 - **A fleet does not lie** in the hex of a capital or town that others hold. It may pass by.
 - **The summer wind is Eric's question** ("Should summer wind slow ships going north?"). It is built and switched off: `SUMMER_WIND` in `src/campaign/rules.ts`. On, a step north on open or coastal water in summer costs half as much again.
+
+### Winter at sea
+
+Eric, Dec 24: "winter is more dangerous on the ocean. Work out what that looks like and how it works." He has not seen the numbers yet: they are `STORM` in `src/campaign/rules.ts`, and first guesses.
+
+- **The danger is time.** In winter every point of the season that a fleet spends on open or coastal water brings a storm nearer. A whole winter turn out there means a storm 60 times in 100, a quarter of it 15 times. Lying still at sea until the turn ends counts like sailing.
+- **Where it is safe:** in any harbor, whoever holds it, in sheltered water such as the bays and Puget Sound, and on rivers. So a winter voyage is best made in short legs from harbor to harbor, and harbors on the way are worth holding.
+- **A storm damages every squadron** by 10 to 110 in 100 of its hull at hull rating 5, times 8 over the rating plus 3. Whole Sunbeaks always live through one, Span Galleys sink about 1 time in 10, Fin Boats about 1 in 3. A damaged squadron sinks sooner, and only a harbor of its own mends it.
+- **An army aboard** loses the men on the squadrons that sink, as in a sea battle.
+- **It strikes on the way:** before the fleet arrives or attacks. A fleet that is lost does neither.
+- **He is told before he sails.** `plan` gives the chance for each turn of the voyage (`storms`), so an autumn voyage that runs into winter says so. `storm` gives it for a fleet that stays where it is.
+- **It is the same for everybody.** A steward hunts nobody in winter and brings his ships home.
 
 ### An army aboard
 
