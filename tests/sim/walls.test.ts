@@ -173,6 +173,44 @@ describe('a group that the player sends through a gate (#315)', () => {
     const front = units().filter(u => u.side === 0 && u.engaged);
     expect(front.length).toBeGreaterThan(0); // a new order does not make him turn his back on the enemy in the gate
   });
+  // Eric, Dec 24: "I do not like having the whole army queue up at a gate and let each unit die off in turn."
+  const FOOT = ['heavy', 'warband', 'rr_marine', 'heavy', 'heavy', 'warband', 'heavy', 'rr_marine'].map((t, i) => at(t, -75 + (i % 4) * 50, -20 - 30 * Math.floor(i / 4)));
+  /** Eight units of foot against a garrison of two. Counts, while they fight: units in the fight, how much of the gap has men in it, charges. */
+  function storm(order: (us: Inner[], foe: Inner) => void, again = 1e9) {
+    begin({ seed: 1, armies: [army(FOOT), army([at('heavy', -26, 100), at('heavy', 26, 100)], true)], walls: RING }, false, true);
+    const side = (k: number) => units().filter(u => u.side === k && u.state === 'ready'), was = new Map<Inner, number>(), turned = new Map<Inner, number>();
+    let next = 0, n = 0, fighting = 0, filled = 0, m = 0; const charged = new Set<Inner>();
+    const crossed = watch(RING, 300, () => {
+      if (SIM.S.t >= next && side(1).length) { order(side(0), side(1)[0]!); next = SIM.S.t + again; }
+      for (const u of side(0)) { turned.set(u, (turned.get(u) ?? 0) + part(was.get(u) ?? u.a, u.a)); was.set(u, u.a); if (u.soldiers.some(s => (s as unknown as { chg: number }).chg > 0)) charged.add(u); }
+      if (SIM.S.tick % 10) return;
+      const f = side(0).filter(u => u.engaged).length; if (f) { n++; fighting += f; }
+      const x = SIM.S.soldiers.filter(s => s.alive && s.side === 0 && Math.abs(s.z - 60) < 4 && Math.abs(s.x) < 13.5).map(s => Math.floor((s.x + 13.5) / 2.7));
+      if (x.length > 40) { m++; filled += new Set(x).size / 10; }
+    });
+    return { crossed, over: SIM.S.over, winner: SIM.S.winner, fighting: fighting / n, filled: filled / m, charged: charged.size, turns: Math.max(...turned.values()) / (2 * Math.PI) };
+  }
+  it.each<[string, (us: Inner[], foe: Inner) => void, number, number]>([
+    ['an attack on the men who hold it', (us, foe) => SIM.orderAttack(us, foe), 1e9, 8],
+    ['a run to a place behind it', us => SIM.orderMove(us, 0, 150, true), 1e9, 6],
+    ['the same run, ordered again and again', us => SIM.orderMove(us, 0, 150, true), 8, 6],
+  ])('storms a gate together and does not queue: %s', (_, order, again, charges) => {
+    const r = storm(order, again);
+    expect(r.crossed).toBe(0);
+    expect([r.over, r.winner]).toEqual([true, 0]);
+    expect(r.fighting).toBeGreaterThan(4); // it was under two when they went in one after another
+    expect(r.filled).toBeGreaterThan(0.85);
+    expect(r.charged).toBeGreaterThanOrEqual(charges);
+    expect(r.turns).toBeLessThan(1);
+  });
+  it('archers who wait leave the way to a stormed gate free', () => {
+    begin({ seed: 2, armies: [army([at('archer', 0, -70), at('heavy', -40, 0), at('heavy', 40, 0)]), army([at('heavy', -26, 100), at('heavy', 26, 100)], true)], walls: RING }, false, true);
+    SIM.orderMove(units().slice(0, 3), 0, 150, true);
+    watch(RING, 60);
+    expect(units().slice(1, 3).some(u => u.engaged)).toBe(true);
+    expect(units()[0]!.mz).toBeLessThan(60);
+    expect(Math.abs(units()[0]!.mx)).toBeGreaterThan(15);
+  });
   it('a stop behind a gate that a unit can see through its gap is a way through the gate', () => {
     const n = buildNav(RING, 320)!;
     expect(route(n, 15, 47, 20, 160)).toMatchObject({ gate: 0 });
