@@ -426,6 +426,8 @@ export const STAND_SHARE = 0.5;
 export const NERVE_RND = 3, NERVE_FADE = 10;
 /** A standing army's melee troops go for an enemy who fights within STAND_HELP metres of their own place, and come back once he is further than STAND_LEASH from it. */
 export const STAND_HELP = 35, STAND_LEASH = 55;
+/** Riders of a standing army strike at enemies within this distance of their place (metres). */
+export const STAND_RIDE = 140;
 /** The computer's standing army goes over to the attack once nothing has happened for this many seconds and the enemy is the computer's too, or once the enemy is down to STAND_SALLY of its strength. */
 export const STAND_QUIET = 90, STAND_SALLY = 0.25;
 /** In a battle with a stand or walls: men who face each other this many seconds without one of them in reach are not in a fight, and their unit gets a new order. */
@@ -897,13 +899,15 @@ export const SIM = (() => {
     const h = route(N, u.cx, u.cz, x, z);
     const ax = aim ? aim.x : x, az = aim ? aim.z : z; // an enemy just inside a gate is behind it, even if the ranks that fight him stand outside
     let k = h ? h.gate : gateOnLine(N, u.cx, u.cz, ax, az);
+    // an enemy whom a friend is fighting in the gateway itself: wait for the gate, whichever side of its line he stands on just now
+    if (k < 0 && aim && !h) k = N.gates.findIndex((G, i) => Math.abs(gateDepth(G, aim.x, aim.z)) < 8 && Math.abs(gateSide(G, aim.x, aim.z)) < G.width / 2 && gateDepth(G, u.cx, u.cz) * gateDepth(G, aim.x, aim.z) > 0 && gateBusy(u, i));
     if (k < 0) {
       u.gate = null;
       if (!h) return null;
       if (hypot(h.x - u.cx, h.z - u.cz) > 3) u.ta = atan2(h.x - u.cx, h.z - u.cz);
       return [h.x, h.z];
     }
-    const G = N.gates[k], dir = gateDepth(G, h ? h.fx : ax, h ? h.fz : az) > 0 ? 1 : -1;
+    const G = N.gates[k], to = gateDepth(G, h ? h.fx : ax, h ? h.fz : az), from = gateDepth(G, u.cx, u.cz), dir = (to * from > 0 && Math.abs(to) < 8 ? -from : to) > 0 ? 1 : -1;
     if (!g || g.k !== k || g.dir !== dir) g = u.gate = { k, dir, on: false, order: u.order, seq: ++S.gateSeq, t: 0 };
     const dep = gateDepth(G, u.cx, u.cz) * dir, side = gateSide(G, u.cx, u.cz), face = atan2(G.nx * dir, G.nz * dir);
     if (hypot(u.cx - G.x, u.cz - G.z) < 60) narrow(u, G);
@@ -1806,7 +1810,7 @@ export const SIM = (() => {
         if (u.form !== form || u.loose !== loose) { u.form = form; u.loose = loose; refreshForm(u, false); }
       } else if (T.cls === 'inf' && u.form === 'testudo') { u.form = 'normal'; refreshForm(u, false); }
       if (T.cls === 'cav') {
-        const list = foes.filter(f => reach(u, f, 110));
+        const list = foes.filter(f => reach(u, f, STAND_RIDE));
         if (u.engaged || list.length || u.order.kind === 'attack') { cavThink(u, me, list, A); if (u.order.kind !== 'hold') continue; }
       }
       if (T.cls === 'cap') {
