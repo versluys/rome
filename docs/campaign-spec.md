@@ -4,7 +4,7 @@ Owned by the Campaign agent. Every rule of the campaign in plain words. A rule c
 
 The state, the orders and the engine's surface are the contract in `src/shared/campaign.ts`. The rules draw nothing: the map and the panels read the state and change it only by orders.
 
-**What is built so far: spirals 0 and 1.** A new game, marching, seasons, the fog of war, ground that armies hold, battles, whoever loses runs, capitals and towns with garrisons, splitting and joining armies, and stewards who move the other three factions. There is no economy, supply or recruiting: nobody can replace a man he has lost. The campaign has no end, also not when a faction has nothing left.
+**What is built so far: spirals 0 to 2.** A new game, marching, seasons, the fog of war, ground that armies hold, battles, whoever loses runs, capitals and towns with garrisons, splitting and joining armies, coin, grain and men, and stewards who run the other three factions. There is no trade, no bronze and no road building yet. The campaign has no end, also not when a faction has nothing left.
 
 ## What holds for every rule
 
@@ -17,6 +17,7 @@ The state, the orders and the engine's surface are the contract in `src/shared/c
 - **Nothing gives a hidden army away,** nor a garrison, nor what a steward means to do. See "The fog of war".
 - **No name of a town he has not found** is in any news or refusal (#291). The town's hex is then called by its region.
 - **Old saves.** After a rebalance a save can hold units with more men than their type allows now. The battle cuts them to fit, so the campaign does the same whenever it reads a state (#265). A battle that was waiting in the save can then be fought and settled.
+- **A save from before spiral 2** has no `economy`. It starts as in a new campaign, for the regions each faction holds now: the same coin for everybody, half-full granaries, half the men in every region, normal taxes, nobody in training.
 - **A save of spiral 0** has no `garrisons`, so every capital and town stands empty. The player will notice that he can take any of them by marching in, that nobody has a second army, and that the other factions now come for him when he does. Almadena keeps the units it had. In the turn he loads, his first battle sets the others marching at once, because those saves gave them march to spend. If his army already stands on another faction's capital or town, it has to step out and in again to take it.
 
 ## A new campaign
@@ -245,6 +246,83 @@ All of it happens in the army's own hex, costs nothing, and is refused while a b
 - **`ranks`** tells what was done.
 - Two units of one name in a joined army are told apart in the battle: "Legion I" and "Legion I (2)".
 
+## Coin, grain and men
+
+Spiral 2 (#306). The question it has to answer is Eric's: is there a real choice every turn, or one right answer? What the three costs of a unit mean is in `docs/units/costs.md`: coin once, grain every turn, men from the region. The rules are the same for all four factions.
+
+**Bronze is left out.** `UnitCost.bronze` belongs to spiral 3 with trade. Nothing reads it yet, so Kiln Riders cost only coin, grain and men for now.
+
+### What a place gives
+
+Every capital and town gives coin and grain at the end of each turn to whoever holds it then.
+
+- **Cities.** The people of a capital or town pay by its size.
+- **Land.** Cattle, timber and wine, from the yields of the region in `data/hex/resources-10mi.json`.
+- **Mines.** Gold and silver pay the most. Copper, iron and tin pay a little until there is trade. Tin pays twice what copper does, and only Almadena has it.
+- **Farms.** Grain, from the same file, and so by the real soil.
+- **A town takes its share** of the region's land and grain (`share` in the settlement file) and the mines it sits on. The capital has the rest. So a town that holds out, or was taken alone, costs the region exactly that.
+- **The same in every season.** I tried on paper to let grain come in at the autumn harvest. I left it out: the one thing a player asks is "can I go on feeding this army?", and with a harvest the number for next turn no longer answers it. It can come back as a choice for Eric.
+
+### Taxes
+
+One setting for the whole realm (Eric, Dec 23). It counts when the turn ends, so changing it to and fro within a turn does nothing.
+
+| | Coin | Men who come of age each turn | Most men a region holds |
+|---|---|---|---|
+| Low | 75 | 130 | 120 |
+| Normal | 100 | 100 | 100 |
+| High | 130 | 60 | 70 |
+
+All in a hundred of what normal gives. High taxes therefore also drain a region that is full: men leave it until it holds no more than 70. Without that, high taxes would cost nothing as long as every region is full.
+
+### Men
+
+- **Each region has a pool** of men who can still be recruited. The most it holds follows from the size of its capital, its grain and its cattle. An empty pool fills in 7 turns of normal taxes.
+- **They are counted as in the cost table:** a horseman draws 3, a noble 2.
+- **A region that was just taken** has only a tenth of its men left, whoever takes it. It gives little for about two years.
+- **They serve whoever holds the capital.** Somebody who holds only a town in the region recruits nobody there, and the city panel tells him nothing of the men.
+
+### Recruiting
+
+- **Who.** Each faction trains only the types of its own list (`START_LIST`). Talassa borrows Aquilar's until its phalanx works. The general's guard is not recruited.
+- **Where.**
+
+| Place | Trains | At a time | 
+|---|---|---|
+| Capital of size 3 | archers, skirmishers, plain foot | 1 |
+| Capital of size 4 | all | 2 |
+| Capital of size 5 | all | 3 |
+| Town of size 2 or 3 | the cheapest foot | 1 |
+| Town of size 1 | nobody | 0 |
+
+- **The best foot** is the foot with the highest fighting value a man (`val`): Heavy Infantry, Torcbearers, Sun Axes. It and all horse need a capital of size 4. Almadena has only one, its seat.
+- **How long.** Archers and skirmishers 1 turn, plain foot 2, the best foot and horse 3. The unit joins the garrison of the place when the turn begins, and marches when it is called out.
+- **Coin and men are paid at once.** `cancel` in the same turn gives all of it back. Later the men come back and the coin does not.
+- **Nobody trains there** while an army of another faction stands in the place or in the hex next to it. Training that has begun goes on.
+- **A place that falls** takes everybody in training with it.
+- **Losses** are made up with `refill`, at once, for the same price a man, in a place that can train the type. The guard is refilled free of coin and men in any capital. An army that takes in men marches no more this turn. When coin or men run short, the units are filled one after the other in the order they stand in.
+- **`disband`** sends units home for good. In land of his own their men go back to the pool of the region they stand in, as far as it holds them. The coin is lost. The general does not go.
+
+### Eating
+
+- **Everybody eats,** in the field and in a garrison, by the men a unit has left: a unit at half strength eats half, rounded up.
+- **The store.** Granaries stand in the capitals. Grain over what they hold at the end of a turn rots.
+- **Buying.** 3 coin for 1 grain, as far as the granaries have room. Nobody sells grain for coin before there is trade.
+- **Hunger.** When the store cannot feed everybody at the end of a turn, 40 of every 100 men who got nothing leave. The loss is spread evenly over all units in the field and in the garrisons. The generals and their guards eat first.
+- **It is told a turn ahead,** as `hungry`: when a turn begins that will end without grain, and after any order that brings it about. `starving` in the accounts is the number of men, and it is exact as long as nothing else changes.
+
+### A full treasury
+
+Of the coin over 4,000 a quarter is spent by the court each turn, and the account says so. 4,000 is about what a main army costs, so saving for one is safe and hoarding is not. *This is a rule Eric has not seen: without it a player who builds nothing has 28,000 coin after ten years.*
+
+### The accounts
+
+`realm` and `city` work out the end of the turn with the same functions the end of the turn uses, as if no more orders were given. So the lines add up to exactly what then happens (`tests/campaign/economy.test.ts`). Every line is rounded down by itself. "Missing" in the grain account is what is not there, so that the store ends at 0 and not below.
+
+### When every general is dead
+
+Nothing brings one back yet. An army goes on without one, as Eric decided on Dec 5. *A proposal for him:* a year after his death a new general appears at the seat, free, as his heir. That fits a comeback in a year.
+
 ## Stewards
 
 Eric, Dec 23: the other factions "defend, and retake lost ground". A steward runs each faction the player does not. He knows where everybody is. He is no opponent, and grows no further until Phase 5.
@@ -264,18 +342,33 @@ He moves each army once, when the player ends his turn, in the order of their id
 - **What a steward never does:** attack a region or a town that was the player's from the start, take one in passing, attack another faction, or lead an army up to one it cannot beat.
 - **Winter.** His armies do not walk onto a closed pass, do not end the autumn on one, and take another target or go home when the way is shut.
 - **Men who fled into a capital** come out again as an army when they are at least 200 more than the starting garrison and no player's army within 12 hexes is too strong for them. The starting garrison never leaves. Fewer men stay inside for good, so a chased band ends as part of a garrison.
-- **He takes from the player only.** A capital he has taken back stands empty.
+- **He takes from the player only.** A capital he has taken back stands empty until he has trained a garrison for it.
 - **In the player's own turn nobody else marches.** An army that has had its turn has no march left, also when it stayed where it was.
+
+### How a steward keeps house
+
+Before the books are closed at the end of a turn (`src/campaign/treasurer.ts`), by the same rules and prices as the player. Nothing of it is told to the player.
+
+1. **He feeds.** When the store would not last two turns he buys grain. When he cannot pay for it he sends units home, those first who eat most for what they are worth, until nobody starves.
+2. **He sets taxes:** low when he has over 2,500 coin or less than a quarter of his men left, high when he has under 600 coin and more than half his men, otherwise normal.
+3. **He makes up losses** of units in his cities.
+4. **He fills the garrisons** of his own capitals up to what they started with.
+5. **He trains what his armies are short of:** first his two armies of the start, then a third as big as the main one. At his seat first, then at his border post, then in his largest capitals. He stops when the grain he has to buy for all of them would cost more than 40 in 100 of the coin that comes in.
+6. **Men over the garrison come out as an army** once there are 200, as before, and go to their post. Two armies of his in one of his cities become one, as long as it has no more units than his main army started with.
+
+He still attacks nobody who has taken nothing from him.
 
 ## End of turn
 
 In this order:
 
-1. The next season begins.
-2. If it is winter, every army standing on a closed pass loses 15% of each unit, rounded to the nearest man (`snowLoss` in the movement file; Eric, Dec 22). This happens once a winter, to every faction, and the army may then march out.
-3. Every army gets a full allowance back. Nothing is carried over.
-4. Men come out of the other factions' capitals (see "Stewards").
-5. By id, the player's armies with a goal walk on and the others do what their steward says. If one meets an enemy, the walking stops there.
+1. The stewards spend: see "How a steward keeps house".
+2. The books are closed for everybody: coin and grain come in, everybody eats, men leave where there is no grain, men come of age, and whoever has trained long enough joins the garrison.
+3. The next season begins.
+4. If it is winter, every army standing on a closed pass loses 15% of each unit, rounded to the nearest man (`snowLoss` in the movement file; Eric, Dec 22). This happens once a winter, to every faction, and the army may then march out.
+5. Every army gets a full allowance back. Nothing is carried over.
+6. Men come out of the other factions' capitals (see "Stewards").
+7. By id, the player's armies with a goal walk on and the others do what their steward says. If one meets an enemy, the walking stops there.
 
 **Battles met while walking on.** The turn has already changed, and the battle has to be settled first. Then the armies that were still waiting go on, as part of the `battle` order. The engine knows them by their full allowance, because an army that has had its turn never has a full one. Nothing extra is stored, so a save made before the battle loses nothing. If a second army meets an enemy, there is a second battle, and so on. Each army attacks at most once a turn.
 
@@ -325,11 +418,26 @@ All in `src/campaign/rules.ts`, except the six hexes round an army, which are in
 | Stewards: can beat | 80 men for each 100 | At 100, Talassa's 576 would never come out against Morivik's 647 |
 | Stewards: how far they go for an army | 3 turns of marching | Beyond that he is gone before they arrive |
 | Stewards: near a post | 12 hexes | The distance at which the player sees an army |
-| Stewards: men who come out again | 200 more than the garrison | So that a chased band stays inside |
+| Stewards: men who come out of a capital | 200 more than the garrison | So that a chased band stays inside |
 | Where an army is seen in full, and roughly | 3 and 12 hexes | See "The fog of war" |
 | Round his land | 4 hexes | The same |
 | The stand-in scouts | 6 hexes from the capital, half the ground round them open | So that the first chase fits into turn 1 |
 | The city wall | 400 m across, gate 30 m, 14 m in front of the first row, rows of at most 240 m | The Sim measured that the shape and a gate of 25 to 40 m hardly matter |
+| Coin from a capital, sizes 1 to 5 | 5, 10, 38, 48, 120 a turn | Brings Almadena, with little land, to where it can buy its grain. From a town 3, 6, 15 |
+| Coin from the land | cattle 4, timber 4, wine 6 a point, 1,000 to the coin | Wine fetches more. The land is a fifth to a quarter of an income, and little for Almadena |
+| Coin from a mine | gold 45 and 18, silver 32 and 14, tin 20 and 12, copper and iron 10 and 5 (large and small) | Gold and silver are why the poor desert can pay for bread |
+| Farms | 60 points of grain feed ten men | Aquilar starts even, Talassa with grain to spare, Morivik a little short, Almadena far short |
+| Price of grain | 3 coin | A main army then costs about 225 coin a turn to feed from the market: a fifth of what Almadena earns |
+| Granaries, sizes 3 to 5 | 60, 100, 250 | Three and a half to five turns of eating at the start |
+| Men of a region | 100, 180, 400 at sizes 3 to 5, and 1 for 100 points of grain and cattle | A region of size 3 has one unit of foot in it, the seat an army's core |
+| Turns to fill a region | 7 | At normal taxes the men who grow up take about as much coin to train as comes in, so neither is always short |
+| Taxes | see "Taxes" | Set so that no level is best for all |
+| Men left in a region just taken | 10 in 100 | |
+| Hunger | 40 of 100 men not fed | Two turns are a warning, a year is a disaster |
+| Start | 1,000 coin, half the grain and half the men | So that the first turns have a choice and not all at once |
+| Training | 1, 2 and 3 turns | With one turn less a player with savings had his army back after 2 turns |
+| The court | a quarter of what is over 4,000 | See "A full treasury" |
+| Stewards: coin and food | 600, 2,500, 40 in 100 | So that they neither starve nor grow into an opponent |
 | The words for a size | 8 steps | So that a full starting army is "several hundred men" |
 | Widest line of foot, horse on each wing | 340 m, 2 units | So that the horse fits inside the field |
 
@@ -353,7 +461,7 @@ Dec 23, on the real map: 20 campaigns of 24 turns, each faction against each of 
 | Last battle | between turn 3 and turn 14, mostly turn 5 to 7 |
 | Steward's armies that walked to and fro | none |
 
-- **A war is short.** The neighbour's main army comes within two or three turns. The two main armies meet once or twice, and whoever loses has no army that can attack. He cannot recruit before spiral 2, so nothing happens after that.
+- **A war is short.** The neighbour's main army comes within two or three turns. The two main armies meet once or twice, and whoever loses has no army that can attack. He could not recruit then, so nothing happened after that. These runs are from before spiral 2.
 - **The stewards do take ground back.** Most of what they take back stands empty, so they march in without a battle.
 - **It comes to rest.** When the player stops, every other army is back at its post within the 24 turns and stays there (`tests/campaign/stewards.test.ts`).
 

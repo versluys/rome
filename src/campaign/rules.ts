@@ -64,7 +64,7 @@ export const GARRISON_NAMES: Readonly<Record<Kind, string>> = { inf: 'Foot', arc
 /** What the people of a capital or a town pay in a turn, by its size. */
 export const CITY_COIN: Readonly<Record<'capital' | 'town', Readonly<Record<SettlementSize, number>>>> = { capital: { 1: 5, 2: 10, 3: 38, 4: 48, 5: 120 }, town: { 1: 3, 2: 6, 3: 15, 4: 25, 5: 50 } };
 /** What a point of each good in data/hex/resources-10mi.json is worth beside the others, and how many points make 1 coin a turn. */
-export const COIN_WORTH: Readonly<Record<Exclude<Yield, 'grain'>, number>> = { cattle: 4, timber: 3, wine: 6 };
+export const COIN_WORTH: Readonly<Record<Exclude<Yield, 'grain'>, number>> = { cattle: 4, timber: 4, wine: 6 };
 export const GOODS_PER_COIN = 1000;
 /** What a mine brings in a turn. Copper, iron and tin wait for trade in spiral 3. */
 export const MINE_COIN: Readonly<Record<Ore, Readonly<Record<'major' | 'minor', number>>>> = { gold: { major: 45, minor: 18 }, silver: { major: 32, minor: 14 }, copper: { major: 10, minor: 5 }, iron: { major: 10, minor: 5 }, tin: { major: 20, minor: 12 } };
