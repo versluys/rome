@@ -143,7 +143,7 @@ class OpenGame implements CampaignView, Table {
           order: o => { void this.turns.give(o); },
           tell: e => { this.hud?.tell(e); if (e.kind === 'taken' && e.place) this.taken(e.place); },
         });
-        this.hud = new CampaignHud({ root: i.root, small: i.small, menu: () => this.host.menu(), goTo: hex => this.goTo(hex) });
+        this.hud = new CampaignHud({ root: i.root, small: i.small, touch: i.touch, menu: () => this.host.menu(), goTo: hex => this.goTo(hex) });
         this.hud.setState(s);
         const at = s.battle?.hex ?? mine?.hex ?? seat?.hex, [x, z] = at ? armies.ground.net.centre(at) : [0, 0];
         this.place ??= { x, z, dist: i.small ? OPEN_KM_SMALL : OPEN_KM };

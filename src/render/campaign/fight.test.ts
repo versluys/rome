@@ -29,7 +29,8 @@ describe('the pending battle', () => {
       expect(o.factions).toEqual(['basin', 'valley']);
       expect(o.names).toEqual(['Talassa', 'Aquilar']);
       expect(o.config()).toEqual({ seed: g.s.battle!.seed, armies: api.battleArmies(g.s) });
-      expect(o.campaign!.lines[0]).toContain(`You command the ${me ? 'Aquilar' : 'Talassa'} army`);
+      expect(o.campaign!.sides.map(x => x.name)).toEqual(['Talassa army', 'Aquilar army']);
+      expect(o.campaign!.sides.map(x => x.stand)).toEqual(me ? ['Attacks from the south.', 'Holds the north. Yours.'] : ['Attacks from the south. Yours.', 'Holds the north.']);
       expect(o.campaign!.title).toBe('Battle at Yuba');
     }
     expect(battleTitle('Yuba region')).toBe('Battle in the Yuba region');
@@ -61,8 +62,10 @@ describe('a battle against a garrison (#297)', () => {
       expect(o.names).toEqual(['Talassa', 'Aquilar']);
       expect(o.config().armies![1].units).toHaveLength(3);
       expect(o.campaign!.title).toBe('Battle at Seat valley');
-      expect(o.campaign!.lines[0]).toContain(me ? 'You command the garrison of Seat valley' : 'The garrison of Seat valley has');
-      expect(o.campaign!.lines[1]).toBe(me ? 'If the garrison loses, Seat valley and its region are lost.' : 'Beat the garrison and Seat valley and its region are yours.');
+      expect(o.campaign!.sides[1].name).toBe('Garrison of Seat valley');
+      // What he may lose stands on the card. What he may win is behind the mark (#300).
+      expect(o.campaign!.warning).toBe(me ? 'If the garrison loses, Seat valley and its region are lost.' : '');
+      expect(o.campaign!.help.includes('Beat the garrison and Seat valley and its region are yours.')).toBe(!me);
     }
   });
   it('is fought by the sim to its end, and the engine takes the result', () => {

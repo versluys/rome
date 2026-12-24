@@ -1,17 +1,20 @@
 // The campaign's page furniture over the map (#253): the bar with Menu, the news in the engine's own
-// words, and the card when two armies meet. Colors come from the screens around it (src/screens/look.ts,
+// words, and the card when two armies meet. How things work is in tooltips (src/ui/tip.ts, #300). Colors come from the screens around it (src/screens/look.ts,
 // after docs/screens/design-guide.md) through their CSS variables. The march panel and the End turn box
 // are the map's own (../map/army/panel.ts); here they only get the campaign's sizes and colors.
 import { FACTION_NAMES, type CampaignEvent, type CampaignState, seasonOf, yearOf } from '../../shared/campaign';
 import { h } from '../../ui/aar/dom';
+import { joinTips, mark } from '../../ui/tip';
+import { END_TURN, nextTip } from '../map/army/panel';
 import { SEASON_WORDS } from '../map/army/words';
+import { moveTip } from '../map/ui';
 import { FACTION_COLORS } from '../style/palettes';
-import { battleTitle, NO_RETREAT, stakes, type Meeting } from './fight';
+import { battleTitle, loss, NO_RETREAT, prize, type Meeting } from './fight';
 import { ROSTER_CSS, upper } from './roster';
 import { count, menOf } from './seen';
 
 const CSS = `
-#mapRoot.play{--bronze2:var(--gold);--ink:var(--text);--mute:var(--quiet);font:16px/1.35 "Alegreya Sans",system-ui,sans-serif;color:var(--text)}
+#mapRoot.play{-webkit-tap-highlight-color:transparent;--bronze2:var(--gold);--ink:var(--text);--mute:var(--quiet);font:16px/1.35 "Alegreya Sans",system-ui,sans-serif;color:var(--text)}
 #mapRoot.play .panel{background:rgba(38,29,33,.95);padding:10px 14px}
 #mapRoot.play .panel>*{margin-top:0}
 #mapRoot.play button{min-height:46px}
@@ -21,17 +24,14 @@ const CSS = `
 #mapRoot.play .cbar .on{background:var(--raised)}
 #mapRoot.play .mbar{display:none;top:calc(max(8px,env(safe-area-inset-top)) + 68px)}
 #mapRoot.play.tools .mbar{display:flex}
-#mapRoot.play .mbar h1,#mapRoot.play .mbar .mcbtn,#mapRoot.play .mhint{display:none}
+#mapRoot.play .mbar h1,#mapRoot.play .mbar .mcbtn{display:none}
 #mapRoot.play .mbar .on{background:var(--gold);color:var(--coin)}
 #mapRoot.play .msurvey{min-height:46px;border-color:var(--gold);border-radius:6px;background:var(--coin);color:var(--text);font:700 17px/1.15 "Alegreya Sans",system-ui,sans-serif}
-#mapRoot.play .mlegend{top:auto;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 76px);font-size:15px}
-#mapRoot.play .mlegend p{font-size:14px}
+#mapRoot.play .mlegend{top:auto;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 120px);font-size:15px}
 #mapRoot.play .minfo{width:290px;max-height:calc(100% - 150px)}
-#mapRoot.play .minfo.empty{display:none}
 #mapRoot.play .minfo h2,#mapRoot.play .mmarch h2{font:700 18px/1.2 Cinzel,Georgia,serif}
 #mapRoot.play table{font-size:15px}
 #mapRoot.play td{white-space:normal;vertical-align:top;border-color:var(--dusk)}
-#mapRoot.play .minfo .note,#mapRoot.play .minfo .src,#mapRoot.play .minfo .sub{font-size:14px}
 #mapRoot.play .mturn{display:grid;grid-template-columns:1fr auto;gap:6px 12px}
 #mapRoot.play .mturn div,#mapRoot.play .mturn button{white-space:nowrap}
 #mapRoot.play .mturn{padding:6px 6px 6px 14px}
@@ -40,15 +40,13 @@ const CSS = `
 #mapRoot.play .mturn button,#mapRoot.play .mmarch [data-do=march]{background:var(--gold);color:var(--coin)}
 #mapRoot.play .mturn .mnext{order:-1;grid-column:1/3;margin-left:-8px;background:transparent;border:1px solid var(--quiet);color:var(--text)}
 #mapRoot.play .mturn .mnext.waiting{border-color:var(--gold);border-left-width:6px}
-#mapRoot.play .mmarch{width:min(500px,calc(100% - 640px));bottom:max(8px,env(safe-area-inset-bottom))}
-#mapRoot.play .mmarch h2 span{font:15px "Alegreya Sans",system-ui,sans-serif}
+#mapRoot.play .mmarch{max-width:calc(100% - 640px);bottom:max(8px,env(safe-area-inset-bottom))}
+#mapRoot.play .mmarch h2>span{font:15px "Alegreya Sans",system-ui,sans-serif}
 #mapRoot.play .mmarch p{font-size:16px}
-#mapRoot.play .mmarch p.dim{font-size:15px}
 #mapRoot.play .mmarch p.no{color:var(--ember);font-weight:700}
 #mapRoot.play .atag{font:700 15px/1 "Alegreya Sans",system-ui,sans-serif;background:rgba(26,18,12,.85)}
 #mapRoot.play .mlabels .pass,#mapRoot.play .mlabels .xing,#mapRoot.play .mlabels .town{font-size:14px}
 #mapRoot.play .mlabels .peak,#mapRoot.play .mlabels .peak small,#mapRoot.play .mlabels .river{font-size:14px}
-#mapRoot.play .mlabels .note{display:none}
 #mapRoot.play .news{position:absolute;right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));width:min(400px,46%);max-height:46%;overflow-y:auto;touch-action:pan-y;display:flex;gap:10px;align-items:flex-start;padding:10px 8px 10px 14px}
 #mapRoot.play .news ul{flex:1;display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
 #mapRoot.play .news li{margin:0}
@@ -56,6 +54,8 @@ const CSS = `
 #mapRoot.play .news button{flex:none;min-width:46px;padding:0}
 #mapRoot.play .news .go{display:block;width:100%;min-height:0;padding:3px 0;border:0;border-radius:0;font:16px/1.35 "Alegreya Sans",system-ui,sans-serif;text-align:left;text-decoration:underline;text-decoration-color:var(--dusk);text-underline-offset:3px}
 #mapRoot.play .meet{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(620px,calc(100% - 32px));max-height:calc(100% - 16px);overflow-y:auto;touch-action:pan-y;padding:18px 20px;display:flex;flex-direction:column;gap:12px;border-color:var(--gold);background:var(--panel)}
+#mapRoot.play .meet header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#mapRoot.play .meet .loss{color:var(--ember);font-weight:700}
 #mapRoot.play .meet h2{font:700 24px/1.15 Cinzel,Georgia,serif;color:var(--gold);margin:0}
 #mapRoot.play .meet p{margin:0}
 #mapRoot.play .meet .sides{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -66,7 +66,6 @@ const CSS = `
 #mapRoot.play .meet .row{display:flex;gap:10px;justify-content:flex-end}
 #mapRoot.play .meet .row button{min-width:120px}
 #mapRoot.play.facing .mturn,#mapRoot.play.facing .mmarch{display:none}
-@media (min-width:1700px){#mapRoot.play .mmarch{width:min(620px,calc(100% - 640px))}}
 @media (max-height:500px){
   #mapRoot.play{font-size:15px}
   #mapRoot.play button{min-height:44px;min-width:44px;font-size:15px;padding:0 12px}
@@ -79,9 +78,10 @@ const CSS = `
   #mapRoot.play .news .go{font-size:14px;line-height:1.3;min-height:0;padding:3px 0}
   #mapRoot.play .minfo{width:240px;max-height:calc(100% - 76px)}
   #mapRoot.play table{font-size:14px}
-  #mapRoot.play .mmarch{width:auto;padding:6px 10px;right:calc(max(8px,env(safe-area-inset-right)) + 190px)}
+  #mapRoot.play .mmarch{padding:6px 10px;max-width:calc(100% - max(8px,env(safe-area-inset-left)) - max(8px,env(safe-area-inset-right)) - 190px)}
+  #mapRoot.play .mlegend{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 112px)}
   #mapRoot.play .minfo h2,#mapRoot.play .mmarch h2{font-size:16px}
-  #mapRoot.play .mmarch h2 span,#mapRoot.play .mmarch p,#mapRoot.play .mmarch p.dim{font-size:14px}
+  #mapRoot.play .mmarch h2>span,#mapRoot.play .mmarch p{font-size:14px}
   #mapRoot.play .mturn{padding:4px 4px 4px 10px;gap:10px}
   #mapRoot.play .mturn div{font-size:15px}
   #mapRoot.play .mturn small{font-size:14px}
@@ -93,11 +93,16 @@ const CSS = `
 }
 ${ROSTER_CSS}`;
 
+const SHOW_TIP = 'Picks what the map shows: regions, rivers, roads and names, or a survey of the land.';
+/** Behind the mark on the bar: what a player who has picked nothing yet can do. */
+const howTip = (touch: boolean): string => joinTips(`${touch ? 'Tap' : 'Click'} an army, a capital or a town to pick it. ${touch ? 'Tap' : 'Point at'} any other hex to see what is there.`, moveTip(touch),
+  touch ? `Show\t${SHOW_TIP}` : 'Escape lets go of what you picked, and opens the menu when nothing is.', `Next army\t${nextTip(touch)}`, `End turn\t${END_TURN}`);
+
 /** The phone puts the news away by itself after this long. */
 const NEWS_MS = 14000;
 
 export interface HudInput {
-  root: HTMLElement; small: boolean;
+  root: HTMLElement; small: boolean; touch: boolean;
   menu(): void;
   /** Show a hex in the middle of the window. */
   goTo(hex: string): void;
@@ -111,9 +116,9 @@ export class CampaignHud {
   private timer = 0;
 
   constructor(private readonly i: HudInput) {
-    const tools = h('button', { type: 'button', 'aria-expanded': 'false', text: 'Show', onclick: () => { const on = i.root.classList.toggle('tools'); tools.classList.toggle('on', on); tools.setAttribute('aria-expanded', String(on)); } });
+    const tools = h('button', { type: 'button', 'aria-expanded': 'false', text: 'Show', 'data-tip': SHOW_TIP, onclick: () => { const on = i.root.classList.toggle('tools'); tools.classList.toggle('on', on); tools.setAttribute('aria-expanded', String(on)); } });
     this.news = h('div', { class: 'news panel', hidden: true }, this.list, h('button', { type: 'button', 'aria-label': 'Close the news', text: '\u00d7', onclick: () => this.quiet() }));
-    i.root.append(h('style', { text: CSS }), h('div', { class: 'cbar panel' }, h('button', { type: 'button', text: 'Menu', onclick: () => i.menu() }), this.who, tools), this.news);
+    i.root.append(h('style', { text: CSS }), h('div', { class: 'cbar panel' }, h('button', { type: 'button', text: 'Menu', onclick: () => i.menu() }), this.who, tools, mark(howTip(i.touch), 'How to play')), this.news);
   }
 
   setState(s: CampaignState): void {
@@ -127,7 +132,7 @@ export class CampaignHud {
   clear(): void { this.list.replaceChildren(); this.news.hidden = true; }
   tell(e: CampaignEvent): void {
     const { hex } = e;
-    this.add(hex ? h('button', { type: 'button', class: 'go', title: 'Show it on the map', text: e.text, onclick: () => this.i.goTo(hex) }) : h('span', { text: e.text }));
+    this.add(hex ? h('button', { type: 'button', class: 'go', 'data-tip': 'Shows it on the map.', text: e.text, onclick: () => this.i.goTo(hex) }) : h('span', { text: e.text }));
   }
   /** The engine will not do that, and says why. */
   refuse(reason: string): void { this.clear(); this.add(h('span', { class: 'no', role: 'alert', text: reason })); }
@@ -145,15 +150,15 @@ export class CampaignHud {
   /** Who meets whom, and Fight. Comes back when the player presses it. */
   meet(m: Meeting, place: string): Promise<void> {
     this.unmeet();
-    const [a, d] = m.armies, side = (k: 0 | 1) => {
+    const side = (k: 0 | 1) => {
       const x = m.armies[k], el = h('div', { class: 'side' }, h('i', { 'aria-hidden': 'true' }), h('div', {}, h('strong', { text: upper(x.name) }), ...(x.detail === 'full' ? [h('b', { text: menOf(x).toLocaleString('en-US') }), ` men in ${count(x.units.length, 'unit')}`] : [upper(x.size)]), h('br'), k === 0 ? 'Attacks from the south' : 'Holds the north', k === m.me ? '. Yours.' : '.'));
       el.style.setProperty('--lead', FACTION_COLORS[x.faction].lead); el.style.setProperty('--trim', FACTION_COLORS[x.faction].trim);
       return el;
     };
     return new Promise(done => {
-      const fight = h('button', { type: 'button', class: 'main', text: 'Fight', onclick: () => { fight.disabled = true; fight.textContent = 'Saving'; done(); } });
-      this.card = h('section', { class: 'meet panel', 'aria-labelledby': 'meetTitle' }, h('h2', { id: 'meetTitle', text: battleTitle(place) }), h('p', { text: m.place ? `The ${a.name} attacks the ${d.name}. ${stakes(m)}` : `The ${a.name} meets the ${d.name}.` }),
-        h('div', { class: 'sides' }, side(0), side(1)), h('p', { class: 'quiet', text: NO_RETREAT }),
+      const fight = h('button', { type: 'button', class: 'main', text: 'Fight', 'data-tip': NO_RETREAT, onclick: () => { fight.disabled = true; fight.textContent = 'Saving'; done(); } });
+      this.card = h('section', { class: 'meet panel', 'aria-labelledby': 'meetTitle' }, h('header', {}, h('h2', { id: 'meetTitle', text: battleTitle(place) }), mark(joinTips(prize(m), NO_RETREAT), 'About this battle')),
+        h('div', { class: 'sides' }, side(0), side(1)), loss(m) && h('p', { class: 'loss', text: loss(m) }),
         h('div', { class: 'row' }, h('button', { type: 'button', text: 'Menu', onclick: () => this.i.menu() }), fight));
       this.i.root.append(this.card);
       this.i.root.classList.add('facing');

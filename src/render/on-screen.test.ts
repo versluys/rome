@@ -1,0 +1,255 @@
+// What may stand on the screen (#300). Eric, Dec 23: "all the explanatory text needs to be in tooltips and not on
+// the UI". This goes over the map's panels, cards and menus in their main states and over the battle's page, and
+// holds every text on them against the list of what stays: names, numbers, states, buttons, warnings, and the
+// engine's own reason when an order is refused. Any other sentence fails, so whoever adds one has to put it in a
+// tooltip (`tip`, `help`), or say here why it belongs on the screen.
+import { readdirSync, readFileSync } from 'node:fs';
+import { describe, expect, it, vi } from 'vitest';
+import { createCampaign } from '../campaign';
+import { FACTION_NAMES, type CampaignState } from '../shared/campaign';
+import type { HexGridFile, HexTerrainFile, MovementFile, ResourcesFile } from '../shared/hexmap';
+import { neighbours } from '../shared/march';
+import { armyOf, mainOnly, put, realWorld } from '../../tests/campaign/world';
+import { CampaignArmies } from './campaign/armies';
+import { meeting, setupOf } from './campaign/fight';
+import { CampaignHud } from './campaign/hud';
+import { look } from './campaign/seen';
+import type { ArmiesInput } from './map/army';
+import { actsHtml, panelTips, restTips, wordsHtml, type PanelState } from './map/army/panel';
+import { holdingRows } from './map/holdings';
+import { surveys, surveyRows } from './map/surveys';
+import { MAP_BUTTONS, placeCard } from './map/ui';
+
+const page = vi.hoisted(() => ({ panel: null as unknown }));
+vi.mock('./map/army/panel', async real => ({ ...await real<object>(), ArmyPanel: class { boxes = []; addTag(): void {} dropTag(): void {} nameTag(): void {} show(s: unknown): void { page.panel = s; } setFlags(): void {} topAt(): null { return null; } setTurn(): void {} setButton(): void {} setNext(): void {} update(): void {} rest(): void {} } }));
+vi.mock('./map/layers/march', () => ({ MarchLayer: class { setReach(): void {} setWay(): void {} setZoom(): void {} } }));
+vi.mock('./map/layers/held', () => ({ HeldLayer: class { show(): void {} setZoom(): void {} } }));
+vi.mock('./map/layers/fog', () => ({ FogLayer: class { show(): void {} update(): boolean { return false; } setVisible(): void {} } }));
+
+const world = realWorld(), engine = createCampaign(world);
+/** Every reason the engine gives for refusing an order. They stay, at the moment they are given. */
+const reasons = new Set<string>();
+const heard = <T>(r: T): T => { if (typeof r === 'string') reasons.add(r); return r; };
+const api = { ...engine, canAttack: (...a: Parameters<typeof engine.canAttack>) => heard(engine.canAttack(...a)), canTake: (...a: Parameters<typeof engine.canTake>) => heard(engine.canTake(...a)), apply: (...a: Parameters<typeof engine.apply>) => { const r = engine.apply(...a); if (!r.ok) heard(r.reason); return r; } };
+
+// ---- the list ----
+
+const any = (names: Iterable<string>): string => `(?:${[...new Set(names)].map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).sort((a, b) => b.length - a.length).join('|')})`;
+const REGIONS = world.regions.regions.map(r => r.name), TOWNS = world.settlements.towns.map(t => t.name), FACTION = any(Object.values(FACTION_NAMES));
+const WORDS: Readonly<Record<string, string>> = {
+  n: '\\d[\\d,]*(?:\\.\\d)?', place: any([...REGIONS, ...TOWNS]), region: any(REGIONS), faction: FACTION, army: `(?:(?:\\w+ )?${FACTION} (?:army|scouting party))`,
+  season: '(?:spring|summer|autumn|winter)', men: '(?:a handful of men|a few dozen men|one or two hundred men|a few hundred men|several hundred men|about a thousand men|well over a thousand men|thousands of men|{n} men)', unit: '[A-Z][\\w\' ]+?(?: [IVX]+)?',
+};
+/** `{n}` a number, `{men}` a number or a size in words, and so on. */
+const like = (t: string): RegExp => { let r = t.replace(/[.?()]/g, '\\$&'); for (let i = 0; i < 2; i++) r = r.replace(/\{(\w+)\}/g, (_, k: string) => WORDS[k]!); return new RegExp(`^${r}$`, 'i'); };
+
+const PANEL = [
+  // Whom or what he looks at.
+  '{army}', '{place}', 'Attack the {army}', 'Chase the {army}', 'March on the {army}', 'Attack {place}', 'Take {place}', 'March on {place}', 'Cannot attack the {army}', 'Cannot attack {place}',
+  'To {place}', 'To the {place} region', 'To open country', 'No way there', 'Waiting to go on to {place}', 'Waiting to go on to {place} region', 'The {army} bars the way', 'The garrison of {place} bars the way',
+  // Beside the name.
+  '{n} of {n} movement', '{men} in {n} units?', 'under {faction}', 'Capital, held by {faction}', 'Capital, held by {faction}. {men} in {n} units?', 'Town in the {region} region, held by {faction}', 'Town in the {region} region, held by {faction}. {men} in {n} units?',
+  // States.
+  '{n} men against {n}', '{n} men against {men}', 'Will fight', 'Will flee', 'Likely to flee', 'May fight or flee', 'May be gone', '{men}', '{men} inside', 'Nobody inside', 'Nobody guards it', 'Garrison not in sight',
+  'Arrives this turn', 'Arrives this turn, {n} movement', '{n} turns, arrives in {season}', 'Sets out next turn', 'Stops beside it', 'Ground held by the {army}', 'The {army} bars the way on', '{n} units? picked', '{n} units? picked, {n} men',
+  // What he is about to lose, and why something cannot be done.
+  'Snow closes {unit} next turn. An army caught there loses men.', 'Too little movement left for the {army}.', 'Too little movement left for {place}.',
+  // Buttons.
+  'Split off', 'Into {place}', 'Pick all', 'Pick none', 'Call out', 'Join with the {army}', 'Join with the {army}, {n} movement', 'Send', 'March', 'March up', 'Attack', 'Chase', 'Take it',
+  // A unit's card.
+  '{unit}', '/{n}', '{n}', 'Hurt', 'Mauled',
+].map(t => like(t.replace(/s\?/g, 'S_')).source.replace(/S_/g, 's?')).map(r => new RegExp(r, 'i'));
+
+const decode = (t: string): string => t.replace(/&#(\d+);/g, (_, n: string) => String.fromCharCode(Number(n)));
+/** Every text a player can read in a piece of page. Attributes, and so the tooltips, are not on the screen. */
+const texts = (html: string): string[] => html.replace(/<!--[^]*?-->/g, '').replace(/<(style|script)[^]*?<\/\1>/g, '').split(/<[^>]*>/).map(t => decode(t).replace(/\s+/g, ' ').trim()).filter(t => /[a-z0-9]/i.test(t));
+const stays = (t: string, list: readonly RegExp[]): boolean => reasons.has(t) || list.some(r => r.test(t));
+const wrong = (html: string, list: readonly RegExp[]): string[] => texts(html).flatMap(t => (stays(t, list) ? [] : t.split(/, (?=\d)/))).filter(t => !stays(t.replace(/,$/, ''), list));
+
+// ---- the map's panel ----
+
+/** The campaign's armies on a flat map, with a page that only keeps the last panel. */
+function open(s: CampaignState, touch: boolean) {
+  vi.stubGlobal('window', { devicePixelRatio: 1 }); vi.stubGlobal('document', { hidden: false });
+  const camera = { apply: () => undefined, dist: 200, tx: 0, tz: 0, cam: { fov: 0.8 }, toScreen: (x: number, y: number, z: number) => ({ x: x * 4, y: -z * 4 - y * 4 }), panBy: () => undefined };
+  const armies = new CampaignArmies({
+    ctx: { groundY: () => 0, toWorld: () => [0, 0], isSea: () => false }, camera, root: { clientWidth: 1440, clientHeight: 900 }, touch, small: touch,
+    grid: world.grid, network: { regions: world.regions, roads: world.roads, riverHexes: world.rivers }, terrain: world.terrain, movement: world.movement,
+    isLand: () => true, lakeAt: () => undefined, beside: (x: number, z: number) => [x, z], mark: () => undefined, onSeason: () => undefined, gone: new AbortController().signal,
+  } as unknown as ArmiesInput, api, { state: () => s, march: () => undefined, halt: () => undefined, endTurn: () => undefined, tell: () => undefined, order: () => undefined });
+  return armies;
+}
+
+describe('the panel of the map', () => {
+  const seen = new Set<string>(), tips = new Set<string>();
+  const check = (what: string): void => {
+    const p = page.panel as PanelState | null;
+    if (!p) return;
+    const html = [wordsHtml(p), actsHtml(p), p.roster ?? '', ...(p.march ? [`<i>${p.march}</i>`] : [])].join('');
+    expect(wrong(html, PANEL), what).toEqual([]);
+    for (const t of texts(html)) seen.add(t);
+    for (const t of [panelTips(p, true), restTips(p)].join('\n').split('\n')) tips.add(t);
+  };
+  const s0 = engine.newGame({ seed: 3, faction: 'valley', heir: 'livara' }), land = world.regions.regions.flatMap(r => r.hexes), places = [...engine.places(s0).values()];
+  // Every kind of place at least twice, and a few hexes all over the map: each look asks the engine for a way.
+  const kinds = new Map<string, number>(), some = places.filter(p => { const k = [p.kind, p.faction === 'valley', p.garrison?.detail ?? 'unseen', p.garrison?.size === 'nobody'].join(); kinds.set(k, (kinds.get(k) ?? 0) + 1); return kinds.get(k)! <= 2; });
+
+  it.each([['mouse', false], ['finger', true]] as const)('says nothing that explains, with a %s', (_, touch) => {
+    for (const winter of [false, true]) {
+      const s: CampaignState = winter ? { ...s0, turn: 4 } : { ...s0, turn: 3 };
+      const m = open(s, touch), mine = look(engine, s).filter(a => a.mine), other = look(engine, s).filter(a => !a.mine);
+      for (const a of mine) {
+        m.qa.select(a.id); check(a.name);
+        for (const p of some) { m.qa.look(p.hex); check(`${a.name} to ${p.name}`); }
+        for (const x of other) { m.qa.look(x.hex); check(`${a.name} at ${x.name}`); }
+        for (let i = 0; i < land.length; i += 397) { m.qa.look(land[i]!); check(`${a.name} to ${land[i]}`); }
+        m.qa.select(null); m.qa.select(a.id);
+        if (a.detail === 'full') for (const u of a.units) { m.qa.unit(u.id); check(`${u.name} picked`); }
+      }
+      for (const a of other) { m.qa.select(a.id); check(a.name); }
+      for (const p of places) { m.qa.place(p.id); check(p.name); if (p.garrison?.units) for (const u of p.garrison.units) { m.panel.onUnit(u.id); check(`${u.name} in ${p.name}`); } }
+    }
+  });
+
+  it('says nothing that explains when the enemy stands in the way, is far bigger or far smaller, or a march is under way', () => {
+    const base = mainOnly(s0), me = armyOf(base, 'valley'), foe = armyOf(base, 'basin'), near = land.filter(h => neighbours(me.hex).includes(h) && engine.plan(base, me.id, h));
+    for (const [touch, share] of [[false, 1], [true, 0.6], [false, 0.1]] as const) for (const hex of [near[0]!, neighbours(near[0]!).find(h => land.includes(h) && !near.includes(h) && h !== me.hex)!]) for (const left of [me.left, 0]) for (const small of [1, 0.1]) {
+      const cut = (u: typeof me.units, k: number) => u.map(x => ({ ...x, men: Math.max(1, Math.floor(x.men * k)) }));
+      const s = put(put(base, foe.id, { hex, units: cut(foe.units, share) }), me.id, { left, units: cut(me.units, small) }), m = open(s, touch);
+      m.qa.select(me.id); check('beside him');
+      for (const h of [hex, ...neighbours(hex), ...land.filter((_, i) => i % 900 === 0)]) { m.qa.look(h); check(`past him to ${h}`); }
+      m.qa.select(foe.id); check('the enemy');
+      const goal = open(put(s, me.id, { goal: places.find(p => p.kind === 'capital' && p.faction === 'valley' && p.hex !== me.hex)!.hex }), touch);
+      goal.qa.select(me.id); check('on his way');
+    }
+  });
+
+  it('says nothing that explains when an army holds the ground on the way', () => {
+    const base = mainOnly(s0), me = armyOf(base, 'valley'), foe = armyOf(base, 'basin'), alone = { ...base, armies: base.armies.filter(a => a.id !== foe.id) }, units = foe.units.map(u => ({ ...u, men: Math.floor(u.men * 0.6) }));
+    for (const p of places) {
+      const way = engine.plan(alone, me.id, p.hex)?.hexes ?? [];
+      for (let i = 4; i < Math.min(way.length - 2, 12); i++) {
+        const s = put(base, foe.id, { hex: way[i]!, units });
+        if (engine.plan(s, me.id, p.hex)?.blockedBy !== foe.id) continue;
+        for (const touch of [false, true]) { const m = open(s, touch); m.qa.select(me.id); for (const h of [p.hex, ...engine.holds(s, me.id).keys()]) { m.qa.look(h); check(`past him to ${h}`); } }
+        return;
+      }
+    }
+    throw new Error('nobody can be blocked');
+  });
+
+  it('has been through all the main states', () => {
+    for (const t of ['Will fight', 'Will flee', 'Likely to flee', 'May fight or flee', 'Nobody inside', 'Garrison not in sight', 'Sets out next turn', 'Stops beside it', 'Ground held by the Talassa army', 'No way there', 'Split off', 'Call out', 'Hurt', 'Mauled']) expect([...seen], t).toContain(t);
+    expect([...seen].some(t => reasons.has(t))).toBe(true);
+  });
+
+  it('has every explanation that used to stand there in a tooltip', () => {
+    const all = [...tips].join('\n');
+    for (const t of ['Click a hex to march there', 'The pale area is as far as he gets this turn', 'Click units to split them off', 'or put them into', 'units to call them out', 'End the turn to rest him', 'A garrison always fights', 'and its region are yours',
+      'As far as you can tell', 'slip away rather than fight', 'expect no battle', 'It may give battle', 'You cannot see from here who is inside', 'Bring an army closer', 'Slowed by ', 'Road for ', 'Attack it from there, or choose another way', 'only an attack leads on past it',
+      'or march another way', 'He goes on by himself when you end the turn', 'can set out next turn, not in this one', 'You can call them out again', 'Click to march', 'Tap the same hex again', 'Leads the army']) expect(all, t).toContain(t);
+  });
+
+  it('would catch the sentences that stood there before', () => {
+    for (const t of ['Click a hex to march there. He gets as far as the pale area this turn.', 'Click units to split them off or put them into Antelope.', 'A garrison always fights.', 'Expect it to slip away rather than fight.', 'Beat the garrison and Antelope and its region are yours.', 'Slowed by hills 8.0, dry country 2.4', 'Near enough to count.', 'Nobody is inside. It is yours when an army of yours marches in.'])
+      expect(wrong(`<p>${t}</p>`, PANEL), t).not.toEqual([]);
+  });
+});
+
+// ---- the hex card, the menus and the battle card ----
+
+const read = <T>(f: string) => JSON.parse(readFileSync(`data/hex/${f}-10mi.json`, 'utf8')) as T;
+/** Sentences have an end and go on. Lines like "Bingham, major. Held by Saltair" are two facts. */
+const sentence = (t: string): boolean => /[.!?]$/.test(t) || /\b(you|your|may|can|will|when|must)\b/i.test(t);
+
+it('the card of a hex has names and numbers, and what they mean behind them', () => {
+  const movement = read<MovementFile>('movement'), resources = read<ResourcesFile>('resources'), grid = read<HexGridFile>('grid'), terrain = new Map(read<HexTerrainFile>('terrain').hexes.map(t => [t.id, t]));
+  const rows = holdingRows({ resources, movement, settlements: world.settlements, regions: world.regions }), more = surveyRows({ resources, movement }), of = new Map(world.regions.regions.flatMap(r => r.hexes.map(h => [h, r] as const)));
+  const labels = new Set<string>(), s = engine.newGame({ seed: 3, faction: 'valley', heir: 'livara' }), m = open(s, false);
+  m.qa.select(armyOf(s, 'valley').id);
+  let tipped = 0;
+  grid.hexes.forEach((h, i) => {
+    if (i % 5 && !rows(h.id).length) return;
+    const html = placeCard(h, terrain.get(h.id), undefined, { region: of.get(h.id), holdings: rows(h.id), more: more(h.id), sight: m.sightOf(h.id), held: m.rowsOf(h.id) }, true), [, ...said] = texts(html);
+    for (const [, k] of html.matchAll(/<tr[^>]*><td>(.*?)<\/td>/g)) labels.add(decode(k!));
+    expect(said.filter(sentence), h.id).toEqual([]);
+    if (html.includes('data-tip')) tipped++;
+    // The card that follows the mouse has nothing to point at.
+    expect(placeCard(h, terrain.get(h.id), undefined, { region: of.get(h.id), sight: m.sightOf(h.id) }, false)).not.toContain('data-tip');
+  });
+  expect(tipped).toBeGreaterThan(100);
+  expect([...labels].sort()).toEqual(['Copper', 'Garrison', 'Gold', 'Ground', 'Ground held', 'Harbor', 'Held by', 'Holds', 'Iron', 'Marching cost', 'Movement', 'Pass', 'Region', 'Sight', 'Silver', 'Tin', 'Worth', 'Yields'].filter(l => l !== 'Ground held' || labels.has(l)));
+});
+
+it('the key of a survey is colors and names', () => {
+  const all = surveys({ resources: read<ResourcesFile>('resources'), movement: read<MovementFile>('movement'), battle: JSON.parse(readFileSync('data/hex/battle-tags-10mi.json', 'utf8')) });
+  expect(all.map(s => s.label)).toEqual(['Grain', 'Timber', 'Cattle', 'Wine', 'Ores', 'Marching cost', 'Coast and harbors', 'Battle maps']);
+  for (const s of all) { expect(s.legend.map(l => l.text).filter(t => sentence(t) || t.split(' ').length > 5 || t.includes(':')), s.label).toEqual([]); expect(s.note).toMatch(/\.$/); }
+  expect(MAP_BUTTONS.map(b => b[0])).toEqual(['Regions', 'Rivers', 'Barriers', 'Roads', 'Labels', 'Walls']);
+});
+
+/** The least of a page: it keeps what it is told. */
+class El {
+  kids: (El | string)[] = []; attrs: Record<string, string> = {}; hidden = false; className = ''; dataset: Record<string, string> = {}; onclick: unknown = null;
+  style = { setProperty: () => undefined }; classList = { toggle: () => false, add: () => undefined, remove: () => undefined, contains: () => false }; innerHTML = '';
+  constructor(readonly tag: string) {}
+  setAttribute(k: string, v: string): void { this.attrs[k] = v; } addEventListener(): void {} focus(): void {} remove(): void {}
+  append(...n: (El | string)[]): void { this.kids.push(...n); } replaceChildren(...n: (El | string)[]): void { this.kids = n; }
+  set textContent(t: string) { this.kids = [t]; }
+  get said(): string[] { return this.tag === 'style' ? [] : [...this.kids.flatMap(k => (typeof k === 'string' ? [k.trim()] : k.said)), ...texts(this.innerHTML)].filter(Boolean); }
+  get tips(): string[] { return [this.attrs['data-tip'] ?? this.dataset.tip ?? '', ...this.kids.flatMap(k => (typeof k === 'string' ? [] : k.tips))].filter(Boolean); }
+}
+const byId = new Map<string, El>();
+const fake = (): void => { byId.clear(); vi.stubGlobal('document', { createElement: (t: string) => new El(t), getElementById: (id: string) => { let e = byId.get(id); if (!e) byId.set(id, e = new El('div')); return e; } }); };
+
+it('the battle card and the first card of the battle have the two armies, and a warning only for what he may lose', () => {
+  fake();
+  const s = engine.newGame({ seed: 3, faction: 'valley', heir: 'livara' }), me = s.armies.find(a => a.name.startsWith('Second'))!, p = [...engine.places(s).values()].find(x => x.id === 'capital:antelope')!, r = engine.apply(s, { kind: 'march', army: me.id, to: p.hex });
+  if (!r.ok || !r.state.battle) throw new Error('no battle');
+  for (const player of ['valley', 'southland'] as const) {
+    const at = { ...r.state, player } as CampaignState, root = new El('div'), hud = new CampaignHud({ root: root as unknown as HTMLElement, small: true, touch: true, menu: () => undefined, goTo: () => undefined });
+    void hud.meet(meeting(engine, at)!, 'Antelope');
+    const card = root.kids[root.kids.length - 1] as El, o = setupOf(engine, at, 'Antelope', { menu: () => undefined, decided: () => undefined, leave: () => undefined }).campaign!, lost = player === 'southland' ? ['If the garrison loses, Antelope and its region are lost.'] : [];
+    const list = ['Battle at Antelope', '{army}', 'Garrison of {place}', '{n}', 'men in {n} unit', 'men in {n} units', 'Attacks from the south', 'Holds the north', 'Attacks from the south.', 'Holds the north.', 'Attacks from the south. Yours.', 'Holds the north. Yours.', '. Yours.', '.', 'Menu', 'Fight', '{men}'].map(like);
+    for (const said of [card.said, [o.title, ...o.sides.flatMap(x => [x.name, x.men, x.stand]), o.warning].filter(Boolean)]) expect(said.filter(t => !list.some(x => x.test(t)))).toEqual(lost);
+    for (const tips of [card.tips.join('\n'), o.help]) { expect(tips).toContain('You cannot break off a battle yet.'); expect(tips.includes('Beat the garrison and Antelope and its region are yours.')).toBe(player === 'valley'); }
+  }
+});
+
+it('the page of the battle has names and buttons, and its rules behind the "?" button', async () => {
+  const html = readFileSync('src/render/page/battle.html', 'utf8');
+  expect(html).not.toMatch(/ title="/);
+  const [first, rest] = [html.slice(0, html.indexOf('<div id="startOv"')), html.slice(html.indexOf('<div id="startOv"'))];
+  expect(texts(first)).toEqual(['Men', '0', '0', 'Strength', '100%', '100%', 'Replay', '0:00', 'II', '1x', '2x', '4x', 'Restart', 'Results', 'Exit replay', '?', 'In the ranks:', 'Exit first person',
+    'Halt', 'Run', 'First person', 'Guard', 'Loose', 'Testudo', 'Shield wall', 'Fire at will', 'Skirmish', 'Rally', 'Wider', 'Deeper', '\u21ba', '\u21bb', 'Formation', 'Group', 'All', 'None', 'Zoom to', 'Auto',
+    'Arrange selected units', 'Battle line', 'Double line', 'Missiles forward', 'Cancel', 'Battlefield', 'Close', 'Your army', 'Clans', 'Selected', 'Camera view'].filter(t => /[a-z0-9]/i.test(t)));
+  expect(texts(rest)).toEqual(['Battle of the Ford', 'Battle sandbox v0.3', 'River Republic', 'You. Legate Cassian and his mounted guard, 3 legions of heavy infantry, 2 bowmen, 2 javelin skirmishers.',
+    'Highland Clans', 'AI. Chief Brannoc and his riders, 3 big warbands, 2 archer units, 2 javelin skirmishers.', 'Begin battle', 'Watch AI vs AI', '?', 'Campaign',
+    'Controls', 'Mouse follows', 'Mouse and keyboard', 'Touch', 'Edge scrolling: on', 'Close', 'Victory', 'Fight again', 'Watch replay', 'Keep watching', 'Mustering the legions', 'Loading the 3D engine'].filter(t => /[a-z0-9]/i.test(t)));
+  // The orders that were on the first card are in the list behind "?".
+  const { RULES } = await import('./input/help'), { MOUSE_CONTROLS } = await import('./input/desktop-profile'), { TOUCH_CONTROLS } = await import('./input/default-profile'), list = [...RULES, ...MOUSE_CONTROLS, ...TOUCH_CONTROLS].flat().join('\n');
+  for (const t of ['Units break', 'Deep units keep refilling', 'pace of the slowest', 'Units within 70 m', 'once every 50 seconds', 'Missile units shoot from range', 'Double tap', 'Right drag', 'pinch to zoom', 'keep zooming in']) expect(list, t).toContain(t);
+});
+
+it('the end card says what happened, and what "fled" means behind the word', async () => {
+  fake();
+  const { showEnd } = await import('./hud/overlays'), unit = (side: 0 | 1) => ({ side, name: 'Legion I', start: 80, killed: 3, fled: 2, n: 75, kills: 9 });
+  showEnd({ units: [unit(0), unit(1)], winner: 0, tick: 600 }, 1, { me: 0, factions: ['valley', 'southland'], names: ['Aquilar', 'Almadena'], config: () => ({ seed: 1 }), campaign: {} } as never);
+  expect(byId.get('eSub')!.said).toEqual(['The army of Almadena is broken and flees the field. Battle time 0:20.']);
+  expect(new Set(byId.get('eTables')!.said.filter(t => /[a-z]/i.test(t)))).toEqual(new Set(['Aquilar', 'Almadena', 'Unit', 'Start', 'Killed', 'Fled', 'Left', 'Kills', 'Legion I', 'Total']));
+  expect(byId.get('eTables')!.innerHTML).toContain('data-tip="Men of a beaten army who were still running count as fled.');
+});
+
+// ---- the source ----
+
+const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap(e => (e.isDirectory() ? (e.name === 'style' ? [] : files(`${dir}/${e.name}`)) : /\.(ts|html)$/.test(e.name) && !e.name.endsWith('.test.ts') ? [`${dir}/${e.name}`] : []));
+
+it('nothing leans on the browser\'s own title, which a phone never shows', () => {
+  for (const f of [...files('src/render'), ...files('src/ui'), 'index.html']) expect(readFileSync(f, 'utf8'), f).not.toMatch(/ title="|setAttribute\('title'|\b(?:b|el|button|\$\('\w+'\))\.title = |\{[^}\n]*'data-[^}\n]*title: '/);
+});
+
+it('the short messages in a battle say what happened', () => {
+  const said = files('src/render').flatMap(f => [...readFileSync(f, 'utf8').matchAll(/\.toast\(([^\n]*?)\)[;,} ]/g)].map(m => m[1]!)).filter(t => /['`]/.test(t)).flatMap(t => [...t.matchAll(/'([^']{3,})'|`([^`]+)`/g)].map(m => m[1] ?? m[2]!));
+  expect([...new Set(said)].sort()).toEqual(['${inside.name} left the field', '${u.name}: ${u.n} men, ${u.mlabel}', 'Attack ${target.name}', 'Charge ${target.name}', 'End of replay', 'End of replay. It differs from the battle: please report this.',
+    'Group ${n} is empty', 'Grouped', 'No units selected to save', 'Saved as group ${n}', 'Select a unit first', 'Speed ${session.speed}x', 'The AI now commands your army', 'Turn to face', 'Ungrouped', 'Watching the AI fight', 'You have command'].sort());
+});

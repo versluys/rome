@@ -87,12 +87,11 @@ export class ReplayMode {
     document.body.classList.add('replaying');
     show('rpTag', true); show('rpExit', true); show('rpProg', true); show('bResults', false);
     $('rpExit').textContent = 'Exit replay';
-    $('rpExit').title = 'Leave the replay and go back to the results (Esc)';
+    $('rpExit').dataset.tip = 'Leave the replay and go back to the results (Esc)';
     hud.replayEnd = r.rec.endTick; hud.reset();
     armies.rebuild(session.S, banners); hud.buildCards(); hud.refreshSel(); hud.update();
     camera.reset();
     this.act.setSpeed(1);
-    hud.toast('Replay from the start. Orders are off.');
     this.progress();
   }
 
@@ -127,7 +126,7 @@ export class ReplayMode {
     this.act.setSpeed(0);
     const check = this.check(this.d.session.replay!);
     $('rpExit').textContent = 'Results';
-    $('rpExit').title = 'Back to the battle results (Esc)';
+    $('rpExit').dataset.tip = 'Back to the battle results (Esc)';
     this.d.hud.update(); this.progress();
     this.d.hud.toast(check.match ? 'End of replay' : 'End of replay. It differs from the battle: please report this.');
   }

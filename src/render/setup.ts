@@ -19,11 +19,18 @@ export interface BattleSetup {
   readonly campaign?: CampaignBattle;
 }
 
+/** One army on the first card, in facts: "Second Aquilar army", "260 men", "Attacks from the south. Yours." */
+export interface BattleSideWords { readonly name: string; readonly men: string; readonly stand: string }
+
 export interface CampaignBattle {
   /** Heading of the first card: "Battle at Yuba". */
   readonly title: string;
-  /** Plain sentences under it. */
-  readonly lines: readonly string[];
+  /** The two armies, side 0 first. */
+  readonly sides: readonly [BattleSideWords, BattleSideWords];
+  /** What he loses if he is beaten, or nothing. */
+  readonly warning: string;
+  /** What the battle decides and what Begin battle does, for the tooltip of the card's mark. */
+  readonly help: string;
   /** The Menu button, and Escape when there is nothing left to close. */
   menu(): void;
   /** The battle is decided. Called once, on the very tick, before anything more can happen on the field. */

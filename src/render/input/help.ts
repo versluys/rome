@@ -1,13 +1,25 @@
 // The controls overlay (issue #62): every control of the active profile, the hotkeys, and the
-// switch between the desktop and touch profiles. Opened with ? or F1, or the ? button by the clock
-// (shown on devices with a mouse). Built from the same tables the input code runs on.
+// switch between the desktop and touch profiles. Opened with ? or F1, the ? button by the clock or the one on
+// the start card. Built from the same tables the input code runs on. With touch it also says what each order
+// button does, because a finger cannot point at one. How a battle goes used to be on the start card (#300).
 import { $, $button } from '../dom';
 import { MOUSE_CONTROLS } from './desktop-profile';
 import { TOUCH_CONTROLS } from './default-profile';
 import { HOTKEYS, type HotkeySection } from './keyboard';
-import type { InputPrefs } from './prefs';
+import { deviceProfile, type InputPrefs } from './prefs';
 
 const SECTIONS: readonly HotkeySection[] = ['Orders', 'Selection', 'Camera', 'Battle'];
+
+/** How a battle goes. */
+export const RULES: readonly (readonly [string, string])[] = [
+  ['Morale', 'Units break when it fails: losses, flank and rear attacks, arrows, and friends fleeing nearby all count. Hit them in the flank.'],
+  ['Shape', 'Wider, Deeper and the turn arrows reshape the selected units. Deep units keep refilling their front rank. Wide ones overlap and wrap the enemy\'s flank.'],
+  ['Formations', 'Select two or more units for Formation, and for Group, which locks them together at the pace of the slowest.'],
+  ['General', 'He rides with a mounted guard. Units within 70 m of him fight harder. If he falls, the whole army shakes. Rally brings back routing units near him, once every 50 seconds.'],
+  ['Men, Strength', 'The bars at the top: men alive on the field, and how much fight is left in each army.'],
+];
+/** Every order button with its own words, without the key. */
+const buttonRows = (): [string, string][] => [...document.querySelectorAll<HTMLElement>('#orders button')].map(b => [b.dataset.name || b.textContent || '', (b.dataset.base || b.dataset.tip || '').trim()] as [string, string]).filter(([, tip]) => tip);
 
 function rows(list: readonly (readonly [string, string])[]): HTMLTableElement {
   const t = document.createElement('table'), body = document.createElement('tbody');
@@ -42,12 +54,15 @@ export class HelpOverlay {
   private build(): void {
     const p = this.prefs, desk = p.desktop;
     $('kDesk').classList.toggle('on', desk); $('kTouch').classList.toggle('on', !desk);
+    // A phone has no mouse to choose for.
+    $('kDesk').parentElement!.hidden = !desk && deviceProfile() === 'touch';
     const edge = $button('kEdge');
     edge.hidden = !desk; edge.classList.toggle('on', p.edgeScroll);
     edge.textContent = p.edgeScroll ? 'Edge scrolling: on' : 'Edge scrolling: off';
     const out: HTMLElement[] = [];
     if (desk) out.push(heading('Mouse'), rows(MOUSE_CONTROLS), heading('Touch'), rows(TOUCH_CONTROLS));
-    else out.push(heading('Touch'), rows(TOUCH_CONTROLS));
+    else out.push(heading('Touch'), rows(TOUCH_CONTROLS), heading('Order buttons'), rows(buttonRows()));
+    out.push(heading('How a battle goes'), rows(RULES));
     for (const s of SECTIONS) out.push(heading('Keys: ' + s.toLowerCase()), rows(HOTKEYS.filter(h => h.section === s).map(h => [h.keys, h.does] as const)));
     $('kBody').replaceChildren(...out);
   }

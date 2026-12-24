@@ -4,6 +4,10 @@
 // `/play` is the campaign (Phase 3, #248). Each is
 // loaded with a dynamic import, so the map page never loads the sim or battle scene and the battle
 // never loads the map's code or data. The battle's buttons and panels are put on the page by src/render/page/.
+import { installTips } from './ui/tip';
+
+// Before any page: its listeners come first (#300).
+installTips();
 const view = new URLSearchParams(location.search).get('view');
 
 if (location.pathname.replace(/\/$/, '') === '/play') {

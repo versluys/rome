@@ -68,12 +68,12 @@ export class MarchWords {
   roadSteps(p: Path): number { let n = 0; for (let i = 1; i < p.hexes.length; i++) if (this.f.map.road.has(stepKey(p.hexes[i - 1]!, p.hexes[i]!))) n++; return n; }
 
   /** The panel's lines for a way. */
-  describe(p: Path, turns: number, left: number, who: March, arrive: Season): { title: string; cost: string; when: string; road: string; slow: string } {
+  describe(p: Path, turns: number, who: March, arrive: Season): { title: string; cost: string; when: string; road: string; slow: string } {
     const steps = p.hexes.length - 1, road = this.roadSteps(p);
     const slow = this.causes(p, who).filter(c => c.cost >= 0.25).slice(0, 4).map(c => `${c.what} ${one(c.cost)}`);
     return {
       title: `To ${this.place(p.hexes[steps]!)}`,
-      cost: `Costs ${one(p.total)}, ${one(left)} left this turn`,
+      cost: `${one(p.total)} movement`,
       when: turns <= 1 ? 'Arrives this turn' : `${turns} turns, arrives in ${arrive}`,
       road: road === steps ? 'Road all the way' : road ? `Road for ${road} of ${steps} hexes` : 'No road',
       slow: slow.length ? `Slowed by ${slow.join(', ')}` : 'Nothing slows him',
