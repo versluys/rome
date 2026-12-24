@@ -44,10 +44,12 @@ export function around(all: readonly Holding[], id: PlaceId): { readonly before?
 
 // ---- coin and grain ----
 
-/** What he has and what the end of the turn adds or takes, as on the map's bar. `open`: it leads to his realm. */
+/** Grain that is not there at the end of the turn. The contract has no such number yet, only a line of the account with this name. */
+export const missing = (r: RealmView): number => r.grain.find(l => l.label === 'Missing')?.amount ?? 0;
+/** What he has and what the end of the turn adds or takes, as on the map's bar. When grain runs out it is what he would need, not what there is. `open`: it leads to his realm. */
 export function purse(r: RealmView, open?: () => void): HTMLElement {
   const part = (n: number, name: string, change: number, low = false) => h('span', { class: low ? 'low' : '' }, h('b', { text: num(n) }), ` ${name} `, h('i', { text: signed(change) }));
-  const parts = [part(r.treasury.coin, 'coin', sum(r.coin)), part(r.treasury.grain, 'grain', sum(r.grain), r.starving > 0)];
+  const parts = [part(r.treasury.coin, 'coin', sum(r.coin)), part(r.treasury.grain, 'grain', sum(r.grain) - missing(r), r.starving > 0)];
   if (!open) return h('div', { class: 'purse' }, ...parts);
   const b = keyed(button('', open, 'purse'), 'purse', 'What you have, and what the end of this turn adds or takes. Press it for your taxes, grain and all your cities.');
   b.append(...parts);

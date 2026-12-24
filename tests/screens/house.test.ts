@@ -195,6 +195,8 @@ describe('the panel of the realm', () => {
     const { starving } = api.realm(g.state());
     expect(starving).toBeGreaterThan(0);
     expect(g.text()).toContain(`${num(starving)} men will leave.`);
+    // In the bar stands what the turn really takes, though the store itself only goes to 0.
+    expect((g.t().kids[0] as FakeEl).textContent).toContain(`50 grain ${signed(sum(api.realm(g.state()).grain.filter(l => l.label !== 'Missing')))}`);
     await g.press('grain:short');
     expect(api.realm(g.state()).starving).toBe(0);
     expect(g.text()).not.toContain('will leave');
@@ -206,7 +208,7 @@ describe('what explains is in a tooltip (#300)', () => {
   it('leaves names, numbers, states and reasons on both pages', async () => {
     // Every text, with numbers and names taken out. A new sentence on a page has to be added here, or go into a tooltip.
     const allowed = [/^Back to map$/, /^[\u2039\u203a]$/, /^(Capital|Town in the [A-Z]\w+ region)$/, /^(Train|Cancel|Send home|Make up losses|Low|Normal|High)$/, /^(In training|Men to recruit|Losses|Inside|Next turn|Cities|Towns|Taxes|Buy grain|Coin|Men|Grain|Turns)$/,
-      /^[+\u2212]?[\d,]+( (coin|men|grain))?$/, /^ (coin|grain) $/, /^ of [\d,]+,  next turn$/, /^\d+ of \d+( free)?$/, /^\d+ slots? free$/, /^\d+ can train now$/, /^None can train now$/, /^Ready in \d+ turns?$/, /^Training [\w ,;]+ turns?$/, /^Next that can train: \w+$/,
+      /^[+\u2212]?[\d,]+( (coin|men|grain))?$/, /^ (coin|grain) $/, /^ of [\d,]+,  next turn$/, /^\d+ of \d+ free$/, /^None free$/, /^\d+ slots? free$/, /^\d+ can train now$/, /^None can train now$/, /^Ready in \d+ turns?$/, /^Training [\w ,;]+ turns?$/, /^Next that can train: \w+$/,
       /^\d+ grain, all (that fits|you can pay)$/, /^[\d,]+ coin, \d+ men$/, /^([A-Z][\w ]+, )?\d+( of \d+)? men$/, /^Nobody guards it\.$/, /^Your granaries are full\.$/, /^The grain runs out at the end of this turn\. \d+ men will leave\.$/, /^Buy the \d+ grain that is missing$/,
       // Why an order is refused.
       /^([A-Z][\w ,]+: )?(It takes \d+ men, and the region has \d+\.|It costs \d+ coin, and you have \d+\.|Only a larger city trains them\.|A town trains only [\w ]+\.|\w+ (is too small to train anybody|can train no more at a time)\.)$/];

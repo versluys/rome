@@ -2,7 +2,7 @@
 import { FACTION_NAMES, TAX_LEVELS, type HouseOrder, type PlaceId, type RealmView, type TaxLevel } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
 import { h } from '../ui/aar/dom';
-import { accounts, heading, many, num, purse, signed, sum, unitLabel, type Holding } from './household';
+import { accounts, heading, many, missing, num, purse, signed, sum, unitLabel, type Holding } from './household';
 import { button, explained, keyed, type Button, type Page } from './page';
 
 export interface RealmInput {
@@ -19,8 +19,6 @@ export interface RealmInput {
 const TAX_WORDS: Readonly<Record<TaxLevel, string>> = { low: 'Low', normal: 'Normal', high: 'High' };
 /** Grain he can buy with one press. */
 export const AMOUNTS = [50, 100, 200] as const;
-/** What is not there at the end of the turn stands in the account under this name. */
-const MISSING = 'Missing';
 
 export function realmPage(i: RealmInput): Page {
   const { realm: r, all } = i, price = (grain: number): number => Math.ceil((grain * r.price.coin) / r.price.grain);
@@ -30,7 +28,7 @@ export function realmPage(i: RealmInput): Page {
     return b;
   };
 
-  const short = r.starving > 0 ? r.grain.find(l => l.label === MISSING)?.amount ?? 0 : 0;
+  const short = r.starving > 0 ? missing(r) : 0;
   const hunger = r.starving > 0 && h('section', { class: 'panel hunger' }, h('p', { class: 'trouble', text: `The grain runs out at the end of this turn. ${many(r.starving, 'man', 'men')} will leave.` }),
     short > 0 && buy(short, `Buy the ${num(short)} grain that is missing`, 'grain:short', 'main'));
 
