@@ -19,8 +19,8 @@ export interface BattleSetup {
   readonly campaign?: CampaignBattle;
 }
 
-/** One army on the first card, in facts: "Second Aquilar army", "260 men", "Attacks from the south. Yours." */
-export interface BattleSideWords { readonly name: string; readonly men: string; readonly stand: string }
+/** One side on the first card, in facts: "Second Aquilar army", "260 men", "Attacks from the south. Yours." In a city `who` may be several. */
+export interface BattleSideWords { readonly who: readonly { readonly name: string; readonly men: string }[]; readonly stand: string }
 
 export interface CampaignBattle {
   /** Heading of the first card: "Battle at Yuba". */

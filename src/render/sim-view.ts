@@ -2,7 +2,7 @@
 // BattleState allows extra fields as `unknown`; this file is the single place where the view
 // asserts their shape. If the sim renames one of these, fix it here. Moving them into the
 // contract is a Lead change (see the PR for issue #5).
-import type { BattleState, Soldier, Unit } from '../shared/battle';
+import type { BattleState, Soldier, Unit, Wall } from '../shared/battle';
 
 export interface SoldierView extends Soldier {
   readonly u: UnitView;
@@ -76,6 +76,8 @@ export interface BattleStateView extends BattleState {
   readonly newStuck: StuckMissile[];
   readonly captain: readonly [UnitView | null, UnitView | null];
   readonly capDead: readonly [boolean, boolean];
+  /** The walls on the field (#301), as the config gave them. Empty in the open. */ readonly walls: readonly Wall[];
+  /** For each side, whether its last stand still holds (#301). */ readonly stand: readonly [boolean, boolean];
   /** Seconds until each side's captain can rally again. */
   readonly rallyCd: readonly [number, number];
 }

@@ -32,6 +32,24 @@ describe('the orders a panel offers', () => {
     const tired = armyOffers(api, g.s, mine(g)[0]!, [], [mine(g)[1]!], seat(g)).list[0]!;
     expect(tired.label).toContain(', 0.0 movement'); expect(tired.tip).toContain('more tired');
   });
+  it('lets an army hold its ground, and go again, but asks nothing in his own city, where it holds anyway (#301)', () => {
+    const g = game();
+    expect(armyOffers(api, g.s, mine(g)[0]!, [], [], seat(g)).list).toEqual([]);
+    g.do({ kind: 'march', army: mine(g)[0]!.id, to: '1,0' });
+    const a = mine(g)[0]!, hold = armyOffers(api, g.s, a, [], []).list;
+    expect(hold.map(o => [o.label, o.order, o.small])).toEqual([['Hold', { kind: 'stand', army: a.id, on: true }, true]]);
+    for (const t of ['does not run from an army far bigger', 'until half of them are dead', 'A march or an attack ends it', 'so does every garrison']) expect(hold[0]!.tip).toContain(t);
+    expect(hold[0]!.tip).not.toContain('called off');
+    expect(armyOffers(api, g.s, { ...a, goal: '5,0' }, [], []).list[0]!.tip).toContain('The march he is on is called off.');
+    g.do(hold[0]!.order);
+    const on = mine(g)[0]!, back = armyOffers(api, g.s, on, [], []).list;
+    expect(on.stand).toBe(true);
+    expect(back.map(o => [o.label, o.order])).toEqual([['Stop holding', { kind: 'stand', army: a.id, on: false }]]);
+    // Units picked: the panel speaks of them.
+    expect(armyOffers(api, g.s, on, [a.units[1]!.id], []).list.map(o => o.id)).toEqual(['split']);
+    g.do(back[0]!.order);
+    expect(mine(g)[0]!).not.toHaveProperty('stand');
+  });
   it('gives the engine\'s reason when the whole army is picked and there is no place to go into', () => {
     const g = game();
     g.do({ kind: 'march', army: mine(g)[0]!.id, to: '1,0' });

@@ -4,21 +4,25 @@ import { createCampaign } from '../../campaign';
 import { SIM } from '../../sim';
 import type { CampaignState } from '../../shared/campaign';
 import type { FactionCode } from '../../shared/hexmap';
-import { Game, row, small } from '../../../tests/campaign/world';
+import { Game, put, row, small } from '../../../tests/campaign/world';
+import { aimAt, cityWords } from './aim';
 import { battleTitle, meeting, setupOf } from './fight';
-import { menOf } from './seen';
+import { cityOf, look, lookPlaces, menOf, type OwnArmy } from './seen';
 import { resultOf } from './outcome';
+import { recordBattle, Replayer } from '../replay';
 
 const api = createCampaign(small({ hexes: row(14), seats: { basin: '0,0', valley: '3,0' } }));
 const on = { menu: () => undefined, decided: () => undefined, leave: () => undefined };
-/** Talassa has marched at Aquilar; `player` commands one of the two. Units are worn when `men` cuts them. */
-function met(player: FactionCode, men = (n: number) => n): Game {
+/** Talassa has marched at Aquilar in the open, with Aquilar's city empty behind it; `player` commands one of the two. Units are worn when `men` cuts them. */
+function met(player: FactionCode, men = (n: number) => n, at = '4,0'): Game {
   const g = new Game(api, api.newGame({ seed: 11, faction: 'basin' }));
+  g.s = put(put(g.s, g.army('valley').id, { hex: at }), g.army('basin').id, { hex: at === '4,0' ? '5,0' : '0,0' });
   g.s = { ...g.s, armies: g.s.armies.map(a => ({ ...a, units: a.units.map(u => ({ ...u, men: men(u.men) })) })) };
-  g.do({ kind: 'march', army: g.army('basin').id, to: '3,0' });
+  g.do({ kind: 'march', army: g.army('basin').id, to: at });
   g.s = { ...g.s, player, ...(player === 'valley' && { heir: 'livara' as const }) } as CampaignState;
   return g;
 }
+const names = (o: ReturnType<typeof setupOf>) => o.campaign!.sides.map(x => x.who.map(w => w.name));
 
 describe('the pending battle', () => {
   it('puts the player on his own side, attacker or defender', () => {
@@ -29,7 +33,9 @@ describe('the pending battle', () => {
       expect(o.factions).toEqual(['basin', 'valley']);
       expect(o.names).toEqual(['Talassa', 'Aquilar']);
       expect(o.config()).toEqual({ seed: g.s.battle!.seed, armies: api.battleArmies(g.s) });
-      expect(o.campaign!.sides.map(x => x.name)).toEqual(['Talassa army', 'Aquilar army']);
+      expect(names(o)).toEqual([['Talassa army'], ['Aquilar army']]);
+      expect(o.config()).not.toHaveProperty('walls');
+      expect(o.campaign!.help).not.toContain('a stand');
       expect(o.campaign!.sides.map(x => x.stand)).toEqual(me ? ['Attacks from the south.', 'Holds the north. Yours.'] : ['Attacks from the south. Yours.', 'Holds the north.']);
       expect(o.campaign!.title).toBe('Battle at Yuba');
     }
@@ -62,7 +68,10 @@ describe('a battle against a garrison (#297)', () => {
       expect(o.names).toEqual(['Talassa', 'Aquilar']);
       expect(o.config().armies![1].units).toHaveLength(3);
       expect(o.campaign!.title).toBe('Battle at Seat valley');
-      expect(o.campaign!.sides[1].name).toBe('Garrison of Seat valley');
+      expect(names(o)[1]).toEqual(['Garrison of Seat valley']);
+      expect(o.campaign!.sides[1].stand).toBe(me ? 'Holds the gate in the north. Yours.' : 'Holds the gate in the north.');
+      expect(o.config().walls).toEqual(api.battleWalls(g.s));
+      expect(o.config().walls!.length).toBeGreaterThan(1);
       // What he may lose stands on the card. What he may win is behind the mark (#300).
       expect(o.campaign!.warning).toBe(me ? 'If the garrison loses, Seat valley and its region are lost.' : '');
       expect(o.campaign!.help.includes('Beat the garrison and Seat valley and its region are yours.')).toBe(!me);
@@ -80,6 +89,63 @@ describe('a battle against a garrison (#297)', () => {
       // Another faction only takes back what was its own, so in this scene only the player gains a place.
       if (player === 'basin') expect(api.places(g.s).get('capital:r-valley')!.faction).toBe(S.winner === 0 ? 'basin' : 'valley');
     }
+  });
+});
+
+describe('a battle for a city with an army in it (#301)', () => {
+  /** Two Aquilar armies and a garrison in Seat valley, and Talassa at the gate. */
+  const city = (player: FactionCode): Game => {
+    const g = new Game(api, api.newGame({ seed: 11, faction: 'basin' })), home = g.army('valley'), cut = (u: typeof home.units, id: number) => u.map((x, i) => ({ ...x, id: id + i }));
+    const second = { ...home, id: 900, name: 'Second Aquilar army', units: cut(home.units.slice(1, 3), 910) };
+    g.s = { ...g.s, nextId: 1000, armies: [...g.s.armies.filter(a => a.id !== home.id), { ...home, hex: '3,0', units: home.units.slice(0, 4) }, { ...second, hex: '3,0' }].sort((a, b) => a.id - b.id), garrisons: { 'capital:r-valley': cut(home.units.slice(3, 5), 920) } };
+    g.do({ kind: 'march', army: g.army('basin').id, to: '3,0' });
+    g.s = { ...g.s, player, ...(player === 'valley' && { heir: 'livara' as const }) } as CampaignState;
+    return g;
+  };
+  it('shows everybody on the defenders\' side, in the order they fight in', () => {
+    for (const [player, me] of [['basin', 0], ['valley', 1]] as const) {
+      const g = city(player), m = meeting(api, g.s)!, o = setupOf(api, g.s, 'Seat valley', on), foes = o.config().armies![1];
+      expect(g.s.battle).toMatchObject({ defender: g.army('valley').id, place: 'capital:r-valley' });
+      expect(m).toMatchObject({ me, stand: true });
+      expect(names(o)[1]).toEqual(['Aquilar army', 'Second Aquilar army', 'Garrison of Seat valley']);
+      const [, d] = m.armies;
+      if (d.detail !== 'full') throw new Error('not counted');
+      expect(d.units.map(u => u.men)).toEqual(foes.units.map(u => u.men)); expect(d.units).toHaveLength(8);
+      expect(o.campaign!.warning).toBe(me ? 'If they lose, Seat valley and its region are lost.' : '');
+      expect(o.campaign!.help.includes('Beat them all and Seat valley and its region are yours.')).toBe(!me);
+      expect(o.campaign!.help).toContain(me ? 'Your men make a stand' : 'The defenders make a stand');
+      expect(o.config().walls).toHaveLength(6); expect(foes.stand).toBe(true);
+    }
+  });
+  it('falls at once when they lose', () => {
+    const g = city('basin');
+    g.fight(0, [0.6, 0], [0, 0.4]);
+    expect(g.s.battle).toBeUndefined();
+    expect(api.places(g.s).get('capital:r-valley')!.faction).toBe('basin');
+  });
+  it('is never said to be a chase: nobody runs from his own city, however few he is', () => {
+    const g = new Game(api, api.newGame({ seed: 11, faction: 'basin' })), foe = g.army('valley'), few = foe.units.slice(0, 1).map(u => ({ ...u, men: 10 }));
+    const aim = (hex: string, from: string) => {
+      const s = put(put(g.s, foe.id, { hex, units: few }), g.army('basin').id, { hex: from }), seen = look(api, s), own = seen.find(a => a.mine) as OwnArmy, x = seen.find(a => a.id === foe.id)!, at = [...lookPlaces(api, s).values()].find(p => p.hex === hex), c = cityOf(x, at), a = aimAt(api, s, own, x, c);
+      return { kind: a.kind, words: c && cityWords(own, x, c, seen) };
+    };
+    expect(aim('5,0', '6,0')).toEqual({ kind: 'flees', words: undefined }); // in the open
+    for (const from of ['2,0', '0,0']) {
+      const { kind, words } = aim('3,0', from);
+      expect(kind).toBe('fights');
+      expect(words!.title).toBe('Attack Seat valley'); expect(words!.go).toBe('Attack');
+      expect(words!.facts.map(f => f.text)).toContain('Will fight'); expect(JSON.stringify(words)).not.toMatch(/flee|slip/i);
+      expect(words!.facts[1]!.tip).toContain('In its own city nobody runs. Beat it and Seat valley and its region are yours.');
+    }
+  });
+  it('plays again behind the same walls', () => {
+    const o = setupOf(api, siege('basin').s, 'Seat valley', on), config = o.config();
+    SIM.init(config); SIM.setAI(0, true); SIM.start();
+    for (let i = 0; i < 30 * 45; i++) SIM.step(SIM.DT);
+    const r = new Replayer(recordBattle(config));
+    expect(r.S.walls).toEqual(config.walls); expect(r.S.stand).toEqual([false, true]);
+    while (r.step()) { /* to its end */ }
+    expect(r.matches()).toBe(true);
   });
 });
 

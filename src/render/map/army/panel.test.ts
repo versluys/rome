@@ -21,6 +21,11 @@ describe('the small panel', () => {
     const beside = { ...idle, acts: [{ id: 'go:1,1', label: 'Attack the Talassa army', main: true }, { id: 'join:2', label: 'Join with the Second Aquilar army' }] };
     expect(words(sideHtml(beside, true, true, true))).toBe('Attack the Talassa army');
     expect(words(sideHtml(beside, true, true, false))).toBe('Done');
+    // Hold is on both, and what he is doing stands before his men, so it takes no line (#301).
+    const holds = { ...idle, state: { text: 'Holding', tip: 'He does not run.' }, acts: [{ id: 'hold', label: 'Stop holding', small: true as const }, { id: 'join:2', label: 'Join with the Second Aquilar army' }] };
+    expect(words(wordsHtml(smallState(holds)))).toBe('Aquilar army Holding, 576 men in 10 units, 24.0 of 24 movement');
+    expect(words(sideHtml(holds, true, true, true))).toBe('Stop holding');
+    expect(sideHtml(holds, true, true, true)).toContain('He does not run.'); expect(wordsHtml(holds)).toContain('data-tip="He does not run."');
     expect(sideHtml(idle, true, true, true)).toContain('The arrow makes this small and opens it again');
     expect(sideHtml(idle, true, false)).not.toContain('arrow');
   });

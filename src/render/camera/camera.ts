@@ -15,8 +15,10 @@ import { FirstPerson, type Pose } from './first-person';
 
 type HeightFn = (x: number, z: number) => number;
 
+/** Before a city's wall (#301): a little farther out and flatter, so that the gate shows on a phone too, under the bars at the top. */
+const SIEGE = { x: 0, z: -84, alpha: -Math.PI / 2, beta: 1.17, radius: 130 };
 /** Where the camera starts each battle: behind the player's army, side 0 in the south looking north and side 1 the other way. */
-const homeOf = (me: Side) => ({ x: 0, z: me ? 95 : -95, alpha: me ? Math.PI / 2 : -Math.PI / 2, beta: 1.12, radius: 115 });
+const homeOf = (me: Side, siege: boolean) => siege && !me ? SIEGE : ({ x: 0, z: me ? 95 : -95, alpha: me ? Math.PI / 2 : -Math.PI / 2, beta: 1.12, radius: 115 });
 
 /** The drone camera: what it looks at, from how far, and from where. */
 interface Orbit { x: number; z: number; r: number; alpha: number; beta: number }
@@ -42,8 +44,8 @@ export class BattleCamera {
   /** The drone distance and tilt to go back to after first person. */ private before: { r: number; beta: number };
   /** Where the drone view goes when first person ends. */ private after: Orbit | null = null;
 
-  constructor(private readonly scene: Scene, private readonly canvas: HTMLCanvasElement, private readonly H: HeightFn, private readonly active: (u: UnitView) => boolean, me: Side = 0) {
-    const HOME = this.home = homeOf(me);
+  constructor(private readonly scene: Scene, private readonly canvas: HTMLCanvasElement, private readonly H: HeightFn, private readonly active: (u: UnitView) => boolean, me: Side = 0, siege = false) {
+    const HOME = this.home = homeOf(me, siege);
     this.before = { r: HOME.radius, beta: HOME.beta };
     const cam = new ArcRotateCamera('cam', HOME.alpha, HOME.beta, HOME.radius, new Vector3(0, H(HOME.x, HOME.z), HOME.z), scene);
     cam.lowerRadiusLimit = LIMITS.rMin; cam.upperRadiusLimit = LIMITS.rMax; cam.lowerBetaLimit = LIMITS.bMin; cam.upperBetaLimit = LIMITS.bMax;
