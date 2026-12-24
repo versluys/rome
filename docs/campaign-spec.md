@@ -147,15 +147,49 @@ Eric, Dec 23: the fog "should also reveal towns and resources (mines, etc), but 
 
 Eric, Dec 23: "Small means the difference between the two armies. If the attacking army is much bigger than the defending, the defending army flees. If the attacking army is much smaller, then battle is not possible."
 
-**Far bigger is 3 times the men or more.** The men counted are those who would fight: the attacker's army, and the largest army in the hex. Other armies standing with either of them do not count, because they take no part in a battle either.
+**Far bigger is 3 times the men or more.** The men counted are those who would fight: the attacker's army, and the largest army in the hex, or everybody inside when it is their own city. Other armies standing with either of them do not count, because they take no part in a battle either.
 
 - **The attacker is far bigger:** no battle. The defender runs. The attacker takes the hex, pays for his march as for any other and keeps the rest of it.
 - **The attacker is far smaller:** he cannot attack. `canAttack` says why. `reach` and `plan` leave the hex out, and a march at an enemy in sight is refused. The refusal gives numbers only at `full`. At `rough` it says that the army is far too small for a host that size, which does tell him it is three to one or worse.
 - **Anything between:** a battle. Two armies of 35 may fight each other.
 - It holds for every faction and on either side.
 - **A garrison never runs** (Eric's pick: "It always fights"). But an attacker far smaller than it may not attack it either.
-- **Several armies in the hex:** if the largest is far smaller than the attacker, all run, by id, each its own way. If it is not, it fights, and the others are looked at after the battle.
+- **Nor does an army in a city of its own faction, or one that was ordered to make a stand.** See "A last stand". In a city everybody inside counts together, on both sides of the 3 to 1 rule that still applies there: an attacker far smaller than all of them may not attack.
+- **Several armies in the hex, in the open:** if the largest is far smaller than the attacker, all run, by id, each its own way, except those that make a stand. If it is not, it fights, and the others are looked at after the battle.
 - **Whoever is shut in fights,** however few they are. Before, nobody fought and the attacker halted, and then a handful of men in a dead end could have held a road for ever.
+
+## A last stand
+
+Eric, Dec 23: "My men hold their ground and take out as many invaders as possible. Thermopolae." A **stand** is a rule of the battle (`docs/sim-spec.md`, "A last stand"): no unit of that side breaks before half of all its men are dead. After that the usual morale rules apply, and whoever survives gets away as after any other defeat.
+
+**Who makes one.** Only the defender, side 1, and only these:
+
+- every garrison, the player's and the stewards';
+- an army in a capital or town its own faction holds, with a garrison beside it or without;
+- an army that was ordered to, wherever it is.
+
+**The order `stand`** is for the player's own armies.
+
+- **An army with the order never runs from one far bigger.** It fights. A small one in a pass can so be told to hold it.
+- **It drops the army's far goal.** `stand: false` takes the order back. Saying again what is already so is refused.
+- **It ends** with the first step the army marches, when it attacks, and when it loses a battle. It stays after a battle that was won or drawn, and over the end of a turn.
+- **A march without a step** (too little left this turn) leaves it. The army holds until it sets out.
+- **Splitting and joining:** it goes the way of a goal. The old army keeps it and the new one has none. When two join, the army that is joined says what holds. An army that sends some of its units into a garrison keeps it, and men who are called out of one have none.
+- **The stewards never give it.** Their garrisons and the armies in their cities make a stand without it.
+
+## The defense of a city
+
+Eric, Dec 23: an army standing in a city and that city's garrison fight together, in one battle behind the gate. A city here is any capital or town.
+
+- **One side.** Every army of the holder that stands in the hex takes part, and the garrison with them. `PendingBattle.defender` is the largest of these armies (0 when there is none), and `place` is the city. In `battleArmies` and in the outcomes side 1 lists the units of that army first, then those of the other armies by id, then the garrison's.
+- **Losses** go back to the unit that had them.
+- **They win or draw:** everybody stays where he was, and the garrison is still a garrison.
+- **They lose:** the city falls in that one battle. Each army runs by itself and the garrison after them, all by the rule below. At home they end in the garrison of the next capital.
+- **An army in its own city never runs before the battle,** also with nobody in the garrison and however few they are.
+- **The wall** (`battleWalls`). Six straight pieces make half a ring round the defenders. Its ends meet the northern edge of the field, so there is only one way in: a gate 30 m wide in the middle of the southern side, facing the attacker. The wall is 400 m across. It is the same for every place, a town with 20 men included. In the open there is none.
+- **Inside it** rows are at most 240 m wide instead of 340, and the horse waits in rows behind the archers and not on the wings. The first row is 14 m behind the wall. 28 units fit. The attackers stand as in any battle.
+- **An army of another faction than the holder's** is outside the walls. It is fought in the open, and before the city.
+- **A save from before this rule** may wait at a battle with an army in its city. That one is fought as it was met: the army alone, in the open.
 
 ## Whoever loses runs
 
@@ -185,20 +219,20 @@ One rule for three cases: an army far smaller than its attacker, a beaten defend
 - **A capital** brings its region with it, and every town there that nobody holds out in. A town holds out when it has a garrison, or when an army of its holder stands in it.
 - **A town** brings only the town.
 - **An empty place** is taken by marching into its hex, also in passing, and the march goes on. `taken` says so.
-- **A garrison has to be fought,** however small: a `PendingBattle` with `defender: 0` and `place`. `battleArmies` gives the garrison as side 1. It is a field battle outside the walls for now.
-- **An enemy army in the same hex is fought first,** alone: the garrison takes no part. If that army is far smaller and runs, the same order goes on to the garrison. After a battle the winner stays outside, and the garrison needs another order.
+- **A garrison has to be fought,** however small: a `PendingBattle` with `defender: 0` and `place`. `battleArmies` gives the garrison as side 1.
+- **An army of the holder in the same hex** fights together with it, in one battle: see "The defense of a city".
 - **The garrison loses:** the place falls, the winner moves in, and the men who are left run to the nearest capital of their faction by the rule above. That holds for a town too, whoever has the region round it. With no capital to go to they are lost.
 - **The garrison wins:** the attacker runs. **A draw** leaves everybody where he is.
 - **Marching past.** A garrison holds only the hex of its place. A way goes round it by the same rule as round held ground, and otherwise ends in the hex before it. The plan then names the place in `blockedAt`.
-- **Armies of its own side** come and go as they like, and an army that stands in the place fights its own battles.
+- **Armies of its own side** come and go as they like.
 - **No two places share a hex,** so the army's hex says which place a `garrison` order means. The engine refuses a map where two do.
-- **`canTake`** is about an army and a place: it says no for his own place and for an attacker far too small, with numbers only at `full`.
+- **`canTake`** is about an army and a place: it says no for his own place and for an attacker far too small for everybody inside, with numbers only at `full`. `canAttack` gives the same answer for an army that stands in its city.
 
 ## Splitting and joining
 
 All of it happens in the army's own hex, costs nothing, and is refused while a battle waits. Nobody gets march out of it that he did not have.
 
-| Order | March left | Goal | General |
+| Order | March left | Goal, and the order to make a stand | General |
 |---|---|---|---|
 | `split` | both armies keep what the one had | the old army keeps it, the new one has none | goes where his unit goes |
 | `join` | the smaller of the two | that of the army that is joined | the first general leads |
@@ -225,7 +259,7 @@ He moves each army once, when the player ends his turn, in the order of their id
    What it is already marching at comes first as long as it is on this list, so an army never turns to and fro between two.
 3. **It finishes a march it has begun,** and then goes back to its post.
 
-- **It can beat** an army or a garrison when it has at least 80 men for each 100 of theirs.
+- **It can beat** an army or a garrison when it has at least 80 men for each 100 of theirs. For an army in its city he counts everybody inside. He does not allow for the wall or the stand.
 - **The post** of a faction's first army is its seat, of the second the border capital it started at, of any other the seat. When that is lost, the seat, and then any capital the faction still has.
 - **What a steward never does:** attack a region or a town that was the player's from the start, take one in passing, attack another faction, or lead an army up to one it cannot beat.
 - **Winter.** His armies do not walk onto a closed pass, do not end the autumn on one, and take another target or go home when the way is shut.
@@ -251,12 +285,12 @@ Every army of another faction is an enemy until there are treaties.
 
 - Marching into an enemy's hex ends the march in the hex before it. The attacker waits there and the enemy stays where he is, so two enemies never share a hex, not even while a battle waits.
 - Attacking uses up the rest of the attacker's march for this turn and drops his goal, however the battle ends.
-- With several enemy armies in one hex, the one with the most men fights, the oldest of equals. The others take no part.
+- With several enemy armies in one hex in the open, the one with the most men fights, the oldest of equals. The others take no part. In their own city all of them fight.
 - Until the battle is settled no other order is accepted, end of turn included.
 
 ## The two armies in battle
 
-`battleArmies` gives the attacker as side 0, in the south and facing north, and the defender or the garrison as side 1. Units come in the order the army lists them, each with the men it has left, and the outcomes of the `battle` order must come back in the same order.
+`battleArmies` gives the attacker as side 0, in the south and facing north, and the defenders as side 1. `ArmySpec.stand` is set for side 1 when it makes a stand and never for side 0. Units come in the order the army lists them, each with the men it has left, and the outcomes of the `battle` order must come back in the same order.
 
 - **Where they stand** follows the shape of `ARMIES`, for any number of units: skirmishers ahead and spread to screen the line, foot in one or more lines, horse on the wings (right first), archers behind, the general at the back. More than two units of horse on a wing wait in rows behind the archers. A very deep army closes up its rows so that everybody is on the field.
 - **A worn unit** gets only the width its men take up, by the Sim's own rule for how many stand in front (`startFiles`), so a worn army keeps the same gaps in a shorter line (#265).
@@ -271,7 +305,7 @@ Every army of another faction is an enemy until there are treaties.
 - The killed are gone. **Half of the men who fled come back**, rounded down for each unit, on both sides. The other half are lost for good.
 - A unit with no men is gone. An army with no units is gone.
 - **Whoever loses runs,** and the winner takes the ground of a beaten defender: see "Whoever loses runs".
-- **If another enemy army or a garrison still holds the hex,** the winner stays outside it, unless he is far bigger than the largest army there. Then they all run.
+- **If another enemy army still holds the hex,** the winner stays outside it, unless he is far bigger than the largest army there. Then they all run, except those that make a stand.
 - **A draw** moves nobody.
 - **No battle starts again by itself.** The attacker has no march left and no goal, so another attack needs another order in another turn.
 - `won` and `lost` count the player's battles. A draw counts as neither.
@@ -295,6 +329,7 @@ All in `src/campaign/rules.ts`, except the six hexes round an army, which are in
 | Where an army is seen in full, and roughly | 3 and 12 hexes | See "The fog of war" |
 | Round his land | 4 hexes | The same |
 | The stand-in scouts | 6 hexes from the capital, half the ground round them open | So that the first chase fits into turn 1 |
+| The city wall | 400 m across, gate 30 m, 14 m in front of the first row, rows of at most 240 m | The Sim measured that the shape and a gate of 25 to 40 m hardly matter |
 | The words for a size | 8 steps | So that a full starting army is "several hundred men" |
 | Widest line of foot, horse on each wing | 340 m, 2 units | So that the horse fits inside the field |
 
@@ -321,6 +356,37 @@ Dec 23, on the real map: 20 campaigns of 24 turns, each faction against each of 
 - **A war is short.** The neighbour's main army comes within two or three turns. The two main armies meet once or twice, and whoever loses has no army that can attack. He cannot recruit before spiral 2, so nothing happens after that.
 - **The stewards do take ground back.** Most of what they take back stands empty, so they march in without a battle.
 - **It comes to rest.** When the player stops, every other army is back at its post within the 24 turns and stays there (`tests/campaign/stewards.test.ts`).
+
+The table is from before the last stand (#301). The next one is from after it.
+
+### Cities and stands
+
+Dec 24, on the real map: 24 campaigns of 14 turns, each faction against each other one, with two seeds. The player's script leaves one unit of foot in every capital he takes and tells an army of under 180 men to make a stand. All 153 battles were fought by the Sim with the computer on both sides. Each of the 107 battles for a city was also fought the old way from the same start: in the open, no stand, and of an army and a garrison only the army.
+
+| Who is inside | Battles | Men, attackers and defenders | Held, now and the old way | Attackers killed, now and the old way | Length, middle one, now and the old way | Longest now |
+|---|---|---|---|---|---|---|
+| The player's garrison | 17 | 492 and 44 | 0, 0 | 19, 4 | 164 s, 61 s | 261 s |
+| Another faction's garrison | 31 | 339 and 111 | 1, 0 | 55, 11 | 264 s, 62 s | 882 s |
+| The player's army and garrison | 5 | 536 and 262 | 0, 0 | 155, 85 | 436 s, 114 s | 885 s |
+| Another faction's army and garrison | 24 | 453 and 383 | 10, 2 | 152, 64 | 479 s, 174 s | 886 s |
+| The player's army, nobody in the garrison | 21 | 434 and 275 | 10, 3 | 180, 100 | 464 s, 239 s | 1257 s |
+| Another faction's army, nobody in the garrison | 9 | 441 and 519 | 8, 5 | 236, 197 | 642 s, 269 s | 1028 s |
+
+| Attackers for each man inside | Battles | Held, now and the old way |
+|---|---|---|
+| under 0.8 | 13 | 13, 5 |
+| 0.8 to 1.25 | 14 | 10, 4 |
+| 1.25 to 2 | 23 | 6, 1 |
+| 2 to 3 | 16 | 0, 0 |
+| 3 or more | 41 | 0, 0 |
+
+- **A garrison alone takes about five times as many attackers with it as before,** and still falls. It held once in 48.
+- **An army inside its city holds against as many as itself** more often than not, and against twice as many never.
+- **Every battle ended.** The longest for a city took 21 minutes of battle time, between two armies of ten units.
+- **An army told to stand in the open** was attacked 27 times, with 49 men against 404 on average. It never won, and killed 21.
+- **More battles have to be fought by hand.** 41 of the 107 were at three to one or worse. A few men in a city used to be gone in half a minute, or ran if they were an army. Now they take 2 to 4 minutes.
+- **A bigger side than any in these runs:** 14 units inside against 10, and 18 against 14, two seeds each. The city held all four, in 227 to 777 s.
+- **An end of turn** took at most 252 ms.
 
 ### Chases
 

@@ -217,7 +217,7 @@ describe('an army near enough to count, and his own', () => {
     expect(meeting(api, r.state)!.armies.map(a => a.detail)).toEqual(['full', 'full']);
     const blind = { ...api, sight: (x: CampaignState) => new Map([...api.sight(x)].map(([id, v]) => [id, id === foe.id ? { ...v, detail: 'rough' as const } : v])) };
     const sides = setupOf(blind, r.state, 'Yuba', { menu: () => undefined, decided: () => undefined, leave: () => undefined }).campaign!.sides;
-    expect(sides[1]).toMatchObject({ name: 'Talassa army', men: 'Several hundred men' });
+    expect(sides[1].who[0]).toMatchObject({ name: 'Talassa army', men: 'Several hundred men' });
     expect(battleTitle('Yuba')).toBe('Battle at Yuba');
   });
 });

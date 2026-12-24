@@ -9,7 +9,7 @@ import { END_TURN, nextTip } from '../map/army/panel';
 import { SEASON_WORDS } from '../map/army/words';
 import { moveTip } from '../map/ui';
 import { FACTION_COLORS } from '../style/palettes';
-import { battleTitle, loss, NO_RETREAT, prize, type Meeting } from './fight';
+import { battleHelp, battleTitle, loss, NO_RETREAT, partsOf, standsAt, type Meeting } from './fight';
 import { ROSTER_CSS, upper } from './roster';
 import { count, menOf } from './seen';
 
@@ -151,13 +151,13 @@ export class CampaignHud {
   meet(m: Meeting, place: string): Promise<void> {
     this.unmeet();
     const side = (k: 0 | 1) => {
-      const x = m.armies[k], el = h('div', { class: 'side' }, h('i', { 'aria-hidden': 'true' }), h('div', {}, h('strong', { text: upper(x.name) }), ...(x.detail === 'full' ? [h('b', { text: menOf(x).toLocaleString('en-US') }), ` men in ${count(x.units.length, 'unit')}`] : [upper(x.size)]), h('br'), k === 0 ? 'Attacks from the south' : 'Holds the north', k === m.me ? '. Yours.' : '.'));
+      const x = m.armies[k], el = h('div', { class: 'side' }, h('i', { 'aria-hidden': 'true' }), h('div', {}, ...partsOf(x).flatMap(f => [h('strong', { text: upper(f.name) }), ...(f.detail === 'full' ? [h('b', { text: menOf(f).toLocaleString('en-US') }), ` men in ${count(f.units.length, 'unit')}`] : [upper(f.size)]), h('br')]), standsAt(m, k)));
       el.style.setProperty('--lead', FACTION_COLORS[x.faction].lead); el.style.setProperty('--trim', FACTION_COLORS[x.faction].trim);
       return el;
     };
     return new Promise(done => {
       const fight = h('button', { type: 'button', class: 'main', text: 'Fight', 'data-tip': NO_RETREAT, onclick: () => { fight.disabled = true; fight.textContent = 'Saving'; done(); } });
-      this.card = h('section', { class: 'meet panel', 'aria-labelledby': 'meetTitle' }, h('header', {}, h('h2', { id: 'meetTitle', text: battleTitle(place) }), mark(joinTips(prize(m), NO_RETREAT), 'About this battle')),
+      this.card = h('section', { class: 'meet panel', 'aria-labelledby': 'meetTitle' }, h('header', {}, h('h2', { id: 'meetTitle', text: battleTitle(place) }), mark(battleHelp(m), 'About this battle')),
         h('div', { class: 'sides' }, side(0), side(1)), loss(m) && h('p', { class: 'loss', text: loss(m) }),
         h('div', { class: 'row' }, h('button', { type: 'button', text: 'Menu', onclick: () => this.i.menu() }), fight));
       this.i.root.append(this.card);

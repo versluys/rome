@@ -63,9 +63,13 @@ export type PlaceId = string;
 export interface PendingBattle {
   /** Side 0 in the battle, the army that marched. */
   readonly attacker: number;
-  /** Side 1. 0 when the garrison of `place` fights: it is not an army. */
+  /** Side 1. 0 when only the garrison of `place` fights: it is not an army. */
   readonly defender: number;
-  /** The capital or town whose garrison is attacked. The army standing before it, if any, has to be beaten first. */
+  /**
+   * The capital or town that is attacked. Its garrison and the army of its own faction that stands in it fight
+   * together in one battle behind the gate (Eric, Dec 23): `defender` is then that army, and side 1 lists the
+   * army's units first and the garrison's after them, in `battleArmies` and in the outcome of a `battle` order.
+   */
   readonly place?: PlaceId;
   readonly hex: string;
   /** Seed for the 3D battle. */
@@ -249,7 +253,7 @@ export interface CampaignApi {
   plan(s: CampaignState, army: number, to: string): PlannedMarch | null;
   /** The armies for the pending battle, side 0 then side 1, with the men each unit has left. Null when none is pending. */
   battleArmies(s: CampaignState): readonly [ArmySpec, ArmySpec] | null;
-  /** The walls on the field of the pending battle: a city's, with one narrow gate, when a garrison is attacked. Empty in the open. */
+  /** The walls on the field of the pending battle: those of `place`, with one narrow gate. Empty in the open. */
   battleWalls(s: CampaignState): readonly Wall[];
   summary(s: CampaignState): CampaignSummary;
   /** Same state, same text, on every browser. */

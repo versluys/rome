@@ -99,5 +99,14 @@ export const WING_BACK = 10;
 export const ROW_WIDTH = 340;
 /** Most units of horse on one wing. The rest wait in rows behind the archers. First guess. */
 export const WING_UNITS = 2;
+// ---- The wall of a city (#301; Eric, Dec 23: cities get "one narrow gate"). First guesses, from the Sim's measurements in docs/sim-spec.md. ----
+/**
+ * The eastern half of the wall round a defended capital or town, corner by corner, metres east and north of the
+ * middle of the field. The western half is its mirror image. It starts at the gate, 30 m wide in all, 14 m in front
+ * of the first row, and ends on the northern edge of the field (HALF in src/sim/battle.ts), which closes it.
+ */
+export const CITY_WALL: readonly (readonly [number, number])[] = [[15, 66], [130, 66], [200, 136], [200, 320]];
+/** Widest row inside it, so that every row has the straight front of the wall before it. */
+export const CITY_ROW = 240;
 /** Nobody stands farther out than this. The battle keeps its orders inside 290 m (src/sim/battle.ts). */
 export const FIELD_EDGE = 290;

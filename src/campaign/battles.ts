@@ -1,35 +1,47 @@
 // A battle's result: losses come off, whoever lost runs, a place changes hands, the count of battles goes up.
 import { OFFICERS } from '../data/officers';
-import type { ArmySpec, Side } from '../shared/battle';
+import type { ArmySpec, Side, Wall } from '../shared/battle';
 import { FACTION_NAMES, type CampaignArmy, type CampaignOrder, type CampaignState, type UnitOutcome } from '../shared/campaign';
 import { armyById, enemies, farBigger, isGeneral, men, menOf, strongest, withArmy, withoutArmy } from './armies';
 import { deploy } from './deploy';
 import { abandon, run } from './flight';
 import type { Land } from './land';
 import type { News } from './news';
-import { asArmy, atWar, garrisonOf, holderOf, mayTake, take, withGarrison } from './places';
-import { FLED_BACK_PERCENT, GENERAL_NAME } from './rules';
+import { asArmy, asOne, atWar, garrisoned, garrisonOf, holderOf, holdsOut, mayTake, sideOf, take, withGarrison } from './places';
+import { CITY_WALL, FLED_BACK_PERCENT, GENERAL_NAME } from './rules';
 
 type BattleOrder = Extract<CampaignOrder, { kind: 'battle' }>;
 
-/** The two armies of the pending battle, attacker first. A garrison comes as an army with the id 0. */
-export function fighters(l: Land, s: CampaignState): readonly [CampaignArmy, CampaignArmy] | null {
-  const p = s.battle?.place === undefined ? undefined : l.placeById.get(s.battle.place), a = s.battle && armyById(s, s.battle.attacker), d = p ? (garrisonOf(s, p.id).length ? asArmy(s, p) : undefined) : s.battle && armyById(s, s.battle.defender);
-  return a && d ? [a, d] : null;
+type Sides = readonly [readonly CampaignArmy[], readonly CampaignArmy[]];
+/**
+ * Who fights in the pending battle, the attacker first. Side 1 of an attack on a capital or town is everybody
+ * inside: the armies of its own faction, `defender` first, and then the garrison, which comes as an army with the id 0.
+ */
+export function fighters(l: Land, s: CampaignState): Sides | null {
+  const b = s.battle, a = b && armyById(s, b.attacker), d = b && armyById(s, b.defender), p = b?.place === undefined ? undefined : l.placeById.get(b.place);
+  // A save from before #301 may wait at a battle with an army in its city and no `place`: that one is fought as it was met.
+  const side = d ? (p ? sideOf(l, s, d) : [d]) : p && garrisonOf(s, p.id).length ? [asArmy(s, p)] : undefined;
+  return a && side ? [[a], side] : null;
 }
 
 /** An army as the battle wants it. Its units keep their order, so the outcomes come back in the same order. */
-function spec(a: CampaignArmy, side: Side): ArmySpec {
-  const spots = deploy(a.units, side), name = FACTION_NAMES[a.faction], general = a.units.find(isGeneral);
+function spec(all: readonly CampaignArmy[], side: Side, city: boolean): ArmySpec {
+  const a = asOne(all), spots = deploy(a.units, side, city), stand = side === 1 && (city || !!a.stand), name = FACTION_NAMES[a.faction], general = a.units.find(isGeneral);
   // Both sides' generals are called "General" until the leaders have names. The battle's log needs to tell them apart.
   // Joined armies may have two generals, of whom the first leads, and two units of one name.
   const times = new Map<string, number>(), apartFrom = (n: string): string => { const k = (times.get(n) ?? 0) + 1; times.set(n, k); return k > 1 ? `${n} (${k})` : n; };
   const called = (u: { readonly name: string }) => (u.name === GENERAL_NAME ? `${name} ${GENERAL_NAME}` : u.name);
-  return { name, captain: general ? called(general) : '', officers: OFFICERS[a.faction], units: a.units.map((u, i) => ({ t: u.t, n: apartFrom(called(u)), ...spots[i]!, men: u.men })) };
+  return { name, captain: general ? called(general) : '', officers: OFFICERS[a.faction], units: a.units.map((u, i) => ({ t: u.t, n: apartFrom(called(u)), ...spots[i]!, men: u.men })), ...(stand && { stand }) };
 }
 export function battleArmies(l: Land, s: CampaignState): readonly [ArmySpec, ArmySpec] | null {
   const f = fighters(l, s);
-  return f && [spec(f[0], 0), spec(f[1], 1)];
+  return f && [spec(f[0], 0, false), spec(f[1], 1, s.battle!.place !== undefined)];
+}
+/** The city wall round side 1, with one gate toward the attacker, when a capital or town is attacked. */
+export function battleWalls(s: CampaignState): readonly Wall[] {
+  if (s.battle?.place === undefined) return [];
+  const east = CITY_WALL.slice(1).map(([x2, z2], i): Wall => ({ x1: CITY_WALL[i]![0], z1: CITY_WALL[i]![1], x2, z2 }));
+  return [...east.map(w => ({ x1: -w.x2, z1: w.z2, x2: -w.x1, z2: w.z1 })).reverse(), ...east];
 }
 
 /** Whole numbers, one outcome for each unit, and every man accounted for. */
@@ -43,38 +55,43 @@ export function settle(l: Land, s: CampaignState, o: BattleOrder, news: News): C
   const pending = s.battle, f = fighters(l, s);
   if (!pending || !f) return 'There is no battle to settle.';
   if (![0, 1, -1].includes(o.winner)) return 'A battle is won by one side or ends in a draw.';
-  if (!f.every((a, i) => fits(a, o.units[i]))) return 'The result does not match the men who fought. The battle still has to be settled.';
+  if (!f.every((side, i) => fits(asOne(side), o.units[i]))) return 'The result does not match the men who fought. The battle still has to be settled.';
 
-  const { battle: _, ...rest } = s, [a, d] = f, place = d.id ? undefined : l.placeAt.get(d.hex)!;
-  const after = f.map((x, i): CampaignArmy => ({ ...x, units: x.units.map((u, k) => { const r = o.units[i]![k]!; return { ...u, men: r.left + Math.floor((r.fled * FLED_BACK_PERCENT) / 100) }; }).filter(u => u.men > 0) })), [mine, his] = after as [CampaignArmy, CampaignArmy];
+  const { battle: _, ...rest } = s, [[a], side1] = f as readonly [readonly [CampaignArmy], readonly CampaignArmy[]], [one, foe] = f.map(asOne) as [CampaignArmy, CampaignArmy];
+  const place = pending.place === undefined ? undefined : l.placeById.get(pending.place)!, named = garrisoned(side1);
+  /** Whom somebody is after the battle: his units with the men they have left. A side's outcomes come one army after the other. */
+  const after = f.map((side, i) => { let k = 0; return side.map((x): CampaignArmy => ({ ...x, units: x.units.map(u => { const r = o.units[i]![k++]!; return { ...u, men: r.left + Math.floor((r.fled * FLED_BACK_PERCENT) / 100) }; }).filter(u => u.men > 0) })); });
+  const mine = after[0]![0]!, his = after[1]!, left = his.filter(x => x.units.length);
   let state: CampaignState = withArmy(rest, a.id, { units: mine.units });
-  state = place ? withGarrison(state, place.id, his.units) : withArmy(state, d.id, { units: his.units });
-  const lost = f.map((x, i) => menOf(x) - menOf(after[i]!)), side = f.findIndex(x => x.faction === s.player);
+  for (const x of his) state = x.id ? withArmy(state, x.id, { units: x.units }) : withGarrison(state, place!.id, x.units);
+  const lost = f.map((x, i) => menOf(asOne(x)) - menOf(asOne(after[i]!))), side = f.findIndex(x => x[0]!.faction === s.player);
   if (side >= 0 && o.winner !== -1) state = o.winner === side ? { ...state, won: state.won + 1 } : { ...state, lost: state.lost + 1 };
 
-  const how = o.winner === 0 ? `The ${a.name} beats the ${d.name}` : o.winner === 1 ? `The ${d.name} beats back the ${a.name}` : `The ${a.name} and the ${d.name} fight to a draw`;
-  news.add({ kind: 'battle', hex: pending.hex, army: a.id, ...(place && { place: place.id }), text: `${how}${place ? '' : ` ${news.at(pending.hex)}`}. The ${a.name} loses ${men(lost[0]!)}, the ${d.name} ${men(lost[1]!)}.` });
+  const how = o.winner === 0 ? `The ${one.name} beats the ${foe.name}` : o.winner === 1 ? `The ${foe.name} ${side1.length > 1 ? 'beat' : 'beats'} back the ${one.name}` : `The ${one.name} and the ${foe.name} fight to a draw`;
+  news.add({ kind: 'battle', hex: pending.hex, army: a.id, ...(place && { place: place.id }), text: `${how}${named ? '' : ` ${news.at(pending.hex)}`}. The ${one.name} loses ${men(lost[0]!)}, the ${foe.name} ${men(lost[1]!)}.` });
   const gone = (x: CampaignArmy, why: string) => news.add({ kind: 'battle', hex: x.hex, ...(x.id ? { army: x.id } : { place: place!.id }), text: `The ${x.name} ${why}.` });
-  after.forEach((x, i) => { if (!x.units.length) gone(f[i]!, 'is destroyed'); });
+  [mine, ...his].forEach(x => { if (!x.units.length) gone(x, 'is destroyed'); });
 
   // Whoever lost runs, if there is somebody to run from.
-  if (o.winner === 1 && mine.units.length && his.units.length) state = run(l, state, armyById(state, a.id)!, d.hex, his, true, news) ?? state;
+  if (o.winner === 1 && mine.units.length && left.length) state = run(l, state, armyById(state, a.id)!, pending.hex, { ...asOne(left), hex: pending.hex }, true, news) ?? state;
   // Only an attacker who won and still has men drives anybody out.
   const won = o.winner === 0 ? armyById(state, a.id) : undefined;
   if (won) {
-    if (place) { state = withGarrison(state, place.id, []); if (his.units.length) state = abandon(l, state, his, won, news); }
-    else if (his.units.length) {
-      const away = run(l, state, armyById(state, d.id)!, a.hex, won, true, news);
-      if (away) state = away; else { state = withoutArmy(state, d.id); gone(d, 'has nowhere to run and scatters'); }
+    // The garrison has left its place before anybody looks for a way out. Each army runs its own way, and the garrison last.
+    if (place) state = withGarrison(state, place.id, []);
+    for (const x of left) {
+      if (!x.id) { state = abandon(l, state, x, won, news); continue; }
+      const ran = run(l, state, armyById(state, x.id)!, a.hex, won, true, news);
+      if (ran) state = ran; else { state = withoutArmy(state, x.id); gone(x, 'has nowhere to run and scatters'); }
     }
-    // Whoever else is in the hex cannot hold it alone against an army far bigger.
-    const others = () => state.armies.filter(x => x.hex === d.hex && enemies(x.faction, a.faction)), next = strongest(others());
-    if (next && farBigger(won, next)) for (const x of others()) state = run(l, state, x, a.hex, won, false, news) ?? state;
+    // Whoever else is in the hex cannot hold it alone against an army far bigger, unless he holds out whatever comes.
+    const others = () => state.armies.filter(x => x.hex === pending.hex && enemies(x.faction, a.faction)), next = strongest(others());
+    if (next && farBigger(won, next)) for (const x of others()) if (!holdsOut(l, state, x)) state = run(l, state, x, a.hex, won, false, news) ?? state;
     // Another enemy army or a garrison may still hold the hex. Then the winner stays outside, so enemies never share one.
-    const at = l.placeAt.get(d.hex), inside = at && atWar(state, a.faction, holderOf(state, at)) && garrisonOf(state, at.id).length > 0;
+    const at = l.placeAt.get(pending.hex), inside = at && atWar(state, a.faction, holderOf(state, at)) && garrisonOf(state, at.id).length > 0;
     if (!others().length && !inside) {
-      state = withArmy(state, a.id, { hex: d.hex });
-      news.walked(state, a, [a.hex, d.hex], `The ${a.name} takes the ground ${news.at(d.hex)}.`);
+      state = withArmy(state, a.id, { hex: pending.hex });
+      news.walked(state, a, [a.hex, pending.hex], `The ${a.name} takes the ground ${news.at(pending.hex)}.`);
       if (at && mayTake(state, a.faction, at)) state = take(l, state, at, won, news);
     }
   }

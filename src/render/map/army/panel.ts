@@ -7,6 +7,7 @@ import type { MapCamera } from '../camera';
 const CSS = `
 #mapRoot .atag{position:absolute;left:0;top:0;pointer-events:none;white-space:nowrap;will-change:transform;font:600 13px/1 "Cinzel",Georgia,serif;color:#fff7e2;padding:4px 8px 4px 7px;border-radius:3px;background:rgba(24,16,8,.78);border:1px solid rgba(255,224,150,.45);border-left:5px solid var(--fc)}
 #mapRoot .atag.sel{border-color:#ffd970;border-left-color:var(--fc);box-shadow:0 0 8px rgba(255,217,112,.5)}
+#mapRoot .atag.hold span::before{content:"";display:inline-block;width:.75em;height:.9em;margin-right:.4em;vertical-align:-.08em;background:#ffd970;clip-path:polygon(0 0,100% 0,100% 58%,50% 100%,0 58%)}
 #mapRoot .atag i{display:block;height:3px;margin-top:4px;background:rgba(255,255,255,.22)}
 #mapRoot .atag i b{display:block;height:100%;background:#ffd970}
 #mapRoot .tflag{position:absolute;left:0;top:0;pointer-events:none;width:30px;height:30px;will-change:transform}
@@ -67,11 +68,12 @@ const CSS = `
 /** Room between two stacked tags, CSS px: side by side, and one over the other. */
 const TAG_GAP = 5, TAG_ROW = 1;
 export const END_TURN = 'The season passes. Your armies get their movement back, those on their way march on, and the other factions move.';
-export const nextTip = (touch: boolean): string => `Shows the next of your armies that has not moved this turn.${touch ? '' : ' The key N does the same.'}`;
+export const nextTip = (touch: boolean): string => `Shows the next of your armies that has not moved this turn. One that holds its ground is left out.${touch ? '' : ' The key N does the same.'}`;
 
 export interface PanelState {
   name: string;
   /** March left this turn. Missing for an army that is not the player's. */ left?: number; allowance?: number;
+  /** One word for what he is doing, before the rest beside the name, so that it takes no line of its own. */ state?: PanelFact;
   /** Beside the name, small. */ note?: string;
   /** The same for a small panel, when there is no note. */ brief?: string;
   /** What is being looked at, instead of the name. */ title?: string;
@@ -90,28 +92,28 @@ export interface PanelState {
   acts?: readonly PanelAct[];
 }
 export interface PanelTab { readonly id: string; readonly label: string; readonly on: boolean; readonly place?: boolean }
-export interface PanelAct { readonly id: string; readonly label: string; /** The most likely choice. */ readonly main?: boolean; /** What it does beyond its name. */ readonly tip?: string }
+export interface PanelAct { readonly id: string; readonly label: string; /** The most likely choice. */ readonly main?: boolean; /** Also on a small panel. */ readonly small?: true; /** What it does beyond its name. */ readonly tip?: string }
 export interface PanelFact { readonly text: string; readonly tip?: string; /** Not on a small panel: its heading or the map says as much. */ readonly more?: true }
 
 /** Behind the movement in the heading. */
 export const MOVEMENT = 'What is left of his march this turn. A hex of flat open ground takes 1, rough or dry ground, forest, rivers and winter more, a road less. Next turn it is full again.';
 /** Everything the panel has tooltips for. The mark says it all, for whoever has no mouse to point with. `acts`: what the buttons do as well. */
-export const panelTips = (s: PanelState, acts: boolean): string => joinTips(s.help, ...(s.facts ?? []).map(f => f.tip && `${f.text}\t${f.tip}`), s.left !== undefined && `Movement\t${MOVEMENT}`, ...(acts ? s.acts ?? [] : []).map(a => a.tip && `${a.label}\t${a.tip}`));
+export const panelTips = (s: PanelState, acts: boolean): string => joinTips(s.help, ...[...(s.state ? [s.state] : []), ...(s.facts ?? [])].map(f => f.tip && `${f.text}\t${f.tip}`), s.left !== undefined && `Movement\t${MOVEMENT}`, ...(acts ? s.acts ?? [] : []).map(a => a.tip && `${a.label}\t${a.tip}`));
 /** For the tooltip at the mouse, while it rests on a hex. */
 export const restTips = (s: PanelState): string => joinTips(...(s.facts ?? []).map(f => f.tip), s.help);
 
 const esc = (t: string): string => t.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 /** The words of the panel. Apart from the page, so that a test can read what stands on it. */
 export function wordsHtml(s: PanelState): string {
-  const small = [s.title ? esc(s.name) : '', esc(s.note ?? ''), s.left === undefined ? '' : termHtml(`${s.left.toFixed(1)}${s.tight ? '' : ` of ${s.allowance}`} movement`, s.passing ? undefined : MOVEMENT)].filter(Boolean).join(', ');
+  const small = [s.state ? termHtml(s.state.text, s.passing ? undefined : s.state.tip) : '', s.title ? esc(s.name) : '', esc(s.note ?? ''), s.left === undefined ? '' : termHtml(`${s.left.toFixed(1)}${s.tight ? '' : ` of ${s.allowance}`} movement`, s.passing ? undefined : MOVEMENT)].filter(Boolean).join(', ');
   const facts = (s.facts ?? []).map(f => `<span>${termHtml(f.text, s.passing ? undefined : f.tip)}</span>`).join('');
   return `<h2>${esc(s.title ?? s.name)}<span>${small}</span></h2>${facts && `<p class="mfacts">${facts}</p>`}${s.lines.map(l => `<p${s.blocked ? ' class="no"' : ''}>${esc(l)}</p>`).join('')}`;
 }
 /** What a small panel says: whom he has picked, his men and movement, and the way he looks at. Its words are one place to press, which opens it, and its mark still explains all of it. */
 export const smallState = (s: PanelState): PanelState => ({ ...s, ...(s.title && { name: s.name.replace(/ army$/, ''), tight: true }), note: s.note ?? s.brief, facts: s.facts?.filter(f => !f.more), passing: true });
-/** The mark and the buttons beside the words. On a small panel there is no Done, and the main order is there too. */
+/** The mark and the buttons beside the words. On a small panel there is no Done, and the main order and Hold are there too. */
 export function sideHtml(s: PanelState, touch: boolean, folds = false, small = false): string {
-  const main = small ? s.acts?.filter(a => a.main) : undefined, button = (what: string, label: string, cls = '') => `<button data-do="${what}"${cls && ` class="${cls}"`}>${esc(label)}</button>`;
+  const main = small ? s.acts?.filter(a => a.main || a.small) : undefined, button = (what: string, label: string, cls = '') => `<button data-do="${what}"${cls && ` class="${cls}"`}>${esc(label)}</button>`;
   return markHtml(s.passing ? '' : joinTips(panelTips(s, touch), folds && FOLD_TIP)) + `<div class="btns">${main?.length ? actsHtml({ ...s, acts: main }) : ''}${s.march ? button('march', s.march, 'on') : ''}${s.stop ? button('stop', 'Stop') : ''}${!s.stop && !s.march && !small ? button('close', 'Done') : ''}</div>`;
 }
 const FOLD_TIP = 'The arrow makes this small and opens it again. So does a swipe down or up.';
@@ -277,7 +279,12 @@ export class ArmyPanel {
   }
 
   dropTag(code: string): void { this.tags.get(code)?.remove(); this.tags.delete(code); this.sizes.delete(code); }
-  nameTag(code: string, name: string): void { const s = this.tags.get(code)?.firstChild; if (s && s.textContent !== name) { s.textContent = name; this.sizes.delete(code); } }
+  /** `holds`: a small shield before the name, for an army that was ordered to hold (#301). */
+  nameTag(code: string, name: string, holds = false): void {
+    const el = this.tags.get(code), s = el?.firstChild;
+    if (!s || (s.textContent === name && el.classList.contains('hold') === holds)) return;
+    s.textContent = name; el.classList.toggle('hold', holds); this.sizes.delete(code);
+  }
 
   /** Flags where each turn ends; the last is the goal. */
   setFlags(at: { p: [number, number, number]; goal: boolean }[]): void {

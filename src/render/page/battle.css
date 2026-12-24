@@ -8,6 +8,8 @@
 .pow{display:flex;flex-direction:column;gap:4px;padding:5px 10px;flex:1 1 240px;max-width:480px}
 .pr{display:flex;align-items:center;gap:8px}.lb{font-size:13px;color:var(--mute);width:4.4em;flex:none}
 .pow b{font:700 15px/1 "Cinzel",serif;min-width:2.9em;text-align:center;flex:none}.t0{color:var(--s0-light)}.t1{color:var(--s1-light)}
+/* A side that makes a last stand (#301), under its own end of the bars. */
+.stands{justify-content:space-between;font-size:13px;line-height:1.1;font-weight:700;cursor:help}.stands[hidden]{display:none}
 .track.thin{height:8px}
 .track{flex:1;height:12px;border-radius:6px;overflow:hidden;display:flex;background:#111;border:1px solid rgba(0,0,0,.6)}
 .track i{display:block;height:100%;transition:width .4s}

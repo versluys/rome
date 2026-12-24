@@ -22,10 +22,10 @@ interface Known {
 export interface RoughArmy extends Known { readonly detail: 'rough'; readonly mine: false }
 /** Another faction's army near enough to count. What it has left of its march, and where it is going, stay its own business. */
 export interface CountedArmy extends Known { readonly detail: 'full'; readonly mine: false; readonly units: readonly SeenUnit[] }
-export interface OwnArmy extends Known { readonly detail: 'full'; readonly mine: true; readonly units: readonly SeenUnit[]; readonly left: number; readonly goal?: string }
+export interface OwnArmy extends Known { readonly detail: 'full'; readonly mine: true; readonly units: readonly SeenUnit[]; readonly left: number; readonly goal?: string; /** Ordered to hold its ground (#301). */ readonly stand?: true }
 export type SeenArmy = RoughArmy | CountedArmy | OwnArmy;
-/** Whoever stands on one side of a battle: an army, or the garrison of a place. */
-export type Force = Pick<SeenArmy, 'faction' | 'name' | 'size' | 'mine'> & ({ readonly detail: 'rough' } | { readonly detail: 'full'; readonly units: readonly SeenUnit[] });
+/** Whoever stands on one side of a battle: an army, the garrison of a place, or everybody inside a city together. */
+export type Force = Pick<SeenArmy, 'faction' | 'name' | 'size' | 'mine'> & { /** Who they are, when there is more than one of them. */ readonly parts?: readonly Force[] } & ({ readonly detail: 'rough' } | { readonly detail: 'full'; readonly units: readonly SeenUnit[] });
 
 /** A capital, or a town he has found. */
 export interface SeenPlace {
@@ -53,7 +53,7 @@ export function look(api: Pick<CampaignApi, 'sight'>, s: CampaignState): SeenArm
     const see = sight.get(a.id);
     if (!see) continue;
     const known: Known = { id: a.id, faction: a.faction, name: a.name, hex: a.hex, size: see.size };
-    if (a.faction === s.player) out.push({ ...known, detail: 'full', mine: true, units: unitsOf(a), left: a.left, ...(a.goal && { goal: a.goal }) });
+    if (a.faction === s.player) out.push({ ...known, detail: 'full', mine: true, units: unitsOf(a), left: a.left, ...(a.goal && { goal: a.goal }), ...(a.stand && { stand: true }) });
     else if (see.detail === 'full') out.push({ ...known, detail: 'full', mine: false, units: unitsOf(a) });
     else out.push({ ...known, detail: 'rough', mine: false });
   }
@@ -73,6 +73,22 @@ export function lookPlaces(api: Pick<CampaignApi, 'places'>, s: CampaignState): 
 const NOBODY = 'nobody';
 /** The garrison as one side of a battle. */
 export const garrisonAs = (p: SeenPlace): Force => ({ faction: p.faction, name: `garrison of ${p.name}`, size: p.size, mine: p.mine, ...(p.inside === 'full' ? { detail: 'full', units: p.units } : { detail: 'rough' }) });
+
+/** A list in words: "A, B and C". */
+const list = (names: readonly string[]): string => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]!}`);
+/** Forces that fight side by side, as one (#301). "The" goes before its name, as before any other. They are counted only when he can count them all. Else it is "a few hundred and a few dozen men". */
+export function together(all: readonly Force[]): Force {
+  if (all.length < 2) return all[0]!;
+  const sizes = all.map(f => f.size).filter(Boolean), { faction, mine } = all[0]!, known = all.flatMap(f => (f.detail === 'full' ? [f.units] : []));
+  const both = { faction, mine, name: list(all.map((f, i) => (i ? `the ${f.name}` : f.name))), size: list(sizes.map((t, i) => (i + 1 < sizes.length ? t.replace(/( of)? men$/, '') : t))), parts: all };
+  return known.length === all.length ? { ...both, detail: 'full', units: known.flat() } : { ...both, detail: 'rough' };
+}
+/** The place his army stands in, when its own faction holds it. There no army runs, and it fights behind the gate together with the garrison (#301). */
+export const cityOf = (a: SeenArmy, at: SeenPlace | undefined): SeenPlace | undefined => (at && at.hex === a.hex && at.faction === a.faction ? at : undefined);
+/** Everybody who fights when a city is attacked, in the engine's order: `first`, the other armies of its faction there by id, and the garrison. */
+export const inCity = (first: SeenArmy | undefined, seen: readonly SeenArmy[], p: SeenPlace): Force => together([
+  ...(first ? [first] : []), ...seen.filter(a => a.id !== first?.id && a.hex === p.hex && a.faction === p.faction).sort((a, b) => a.id - b.id), ...(p.inside === 'nobody' || p.inside === 'unseen' ? [] : [garrisonAs(p)]),
+]);
 
 /** What he knows of an army seen only in passing. */
 const passing = (a: Known): RoughArmy => ({ id: a.id, faction: a.faction, name: a.name, hex: a.hex, size: a.size, detail: 'rough', mine: false });

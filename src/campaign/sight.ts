@@ -45,10 +45,10 @@ export function eyes(l: Land, s: CampaignState, from: readonly string[] = posts(
 
 /** The armies in sight, his own included, by id. */
 export function sight(l: Land, s: CampaignState): Map<number, Sighting> {
-  const see = eyes(l, s), out = new Map<number, Sighting>();
+  const see = eyes(l, s), out = new Map<number, Sighting>(), b = s.battle;
   for (const a of s.armies) {
-    // Two armies about to fight have a full look at each other.
-    const detail = a.faction === s.player || a.id === s.battle?.attacker || a.id === s.battle?.defender ? 'full' : see(a.hex);
+    // Armies about to fight have a full look at each other. In a city all who are inside fight.
+    const detail = a.faction === s.player || a.id === b?.attacker || a.id === b?.defender || (b?.place !== undefined && a.hex === b.hex) ? 'full' : see(a.hex);
     if (detail) out.set(a.id, { detail, size: sizeOf(a) });
   }
   return out;

@@ -89,22 +89,22 @@ describe('an army that comes into sight on the march', () => {
   });
 
   it('is not driven off either when he is far smaller: nobody was sent at him', () => {
-    const g = lane(20, { rules: { allowance: 40 } }), id = g.army('basin').id, foe = g.army('cascadia').id;
-    g.s = few(g.s, foe, 35);
+    const g = lane(58, { rules: { allowance: 40 } }), id = g.army('basin').id, foe = g.army('cascadia').id;
+    g.s = few(put(g.s, foe, { hex: '20,0' }), foe, 35);
     g.do({ kind: 'march', army: id, to: '20,0' });
     expect([g.army('basin').hex, g.army('cascadia').hex]).toEqual(['19,0', '20,0']);
     g.do({ kind: 'march', army: id, to: '20,0' });
-    expect(kinds(g)).toEqual(['slipped', 'marched', 'taken']);
+    expect(kinds(g)).toEqual(['slipped', 'marched']);
     expect(count(g.army('cascadia'))).toBe(35);
   });
 
   it('is told before an attack that makes another one slip away', () => {
-    const g = game({ hexes: row(60), seats: { southland: '59,0', basin: '0,0', cascadia: '10,0', valley: '30,0' }, rules: { allowance: 30 } }), id = g.army('basin').id;
-    g.s = few(put(g.s, g.army('valley').id, { hex: '19,0' }), g.army('cascadia').id, 35);
+    const g = game({ hexes: row(60), seats: { southland: '59,0', basin: '0,0', cascadia: '58,0', valley: '30,0' }, rules: { allowance: 30 } }), id = g.army('basin').id;
+    g.s = few(put(put(g.s, g.army('valley').id, { hex: '19,0' }), g.army('cascadia').id, { hex: '10,0' }), g.army('cascadia').id, 35);
     g.do({ kind: 'march', army: id, to: '10,0' });
-    expect(g.events.map(e => [e.kind, e.path?.[0], e.hex])).toEqual([['marched', '0,0', '7,0'], ['spotted', undefined, '19,0'], ['slipped', '10,0', '18,0'], ['marched', '7,0', '10,0'], ['taken', undefined, '10,0']]);
+    expect(g.events.map(e => [e.kind, e.path?.[0], e.hex])).toEqual([['marched', '0,0', '7,0'], ['spotted', undefined, '19,0'], ['slipped', '10,0', '18,0'], ['marched', '7,0', '10,0']]);
     expect(g.events[0]!.text).toBe('');
-    expect(g.events.at(-2)!.text).toBe('The Talassa army arrives at Seat cascadia.');
+    expect(g.events.at(-1)!.text).toBe('The Talassa army arrives in the Seat southland region.');
   });
 });
 

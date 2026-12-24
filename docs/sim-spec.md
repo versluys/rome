@@ -91,7 +91,7 @@ As in RTW, a good unit holds for most of a fight, wavers where the player can se
 | Captain within 70 m | plus 2 | After his death, an officer holding the banner within 45 m: plus 1 (#43) |
 | Steady friends within 60 m | plus 1 each, at most 2 | `STEADY_R`. It was 40 m, closer than units in the default line ever stand (52 m apart), so a line never counted its neighbours |
 | Routing friends within 60 m | minus 1.5 each, at most 4.5 | |
-| Last unit on the field | minus 6 | Off in QA matchup mode |
+| Last unit on the field | minus 6 | Off in QA matchup mode. An army that makes a stand ignores its morale until half are dead (#301) |
 | Army strength ratio | minus 4 below 0.3, minus 2 below 0.55, plus 1.5 above 2 | |
 
 **The shake** (`collapseStep`). While the situation is below the Wavering line (2.5), the unit's shake grows every check by 0.06 to 0.14 (`SHAKE_BASE`, `SHAKE_RND`, a seeded roll), times (1 + 4 x friends routing within 60 m, counted up to 2, `SHAKE_ROUT`). Its morale is the situation minus the shake. Alone, the shake takes about 12 s to cost 2.5 points; beside a rout, 2 to 3 s. If the situation climbs back to 4 or more (a captain rides up, the enemy breaks), the shake fades by 0.5 a check; between 2.5 and 4 it holds. Before #123 it grew by 0.2 to 0.5 a check, times (1 + friends routing), so a unit went from Wavering to Routing in about 2.7 s.
@@ -398,6 +398,108 @@ Enemy melee troops cut this short: riders within 38 m, or foot within 38 m once 
 
 **Effect,** with the formations rule of #70 on main: over 84 AI battles the split was 43 to 41 and battles averaged 6:58. One on one, skirmishers still lose to all foot or draw.
 
+## A last stand (issue #301)
+
+Eric, Dec 23: "My men hold their ground and take out as many invaders as possible. Thermopolae." At Thermopylae, in 480 BC, a small Greek force held a narrow pass against a far larger army. He decided that they hold until half are dead and may break after that, that the survivors still get away, that cities get one narrow gate, and that it applies to garrisons and to any army he orders to hold.
+
+Why the rule was needed: the last unit on the field loses 6 morale and an army under 30% of the enemy's strength loses 4 more, so a garrison of one unit with morale 12 started near 2 and ran before the first blow.
+
+**The rule** (`ArmySpec.stand`, `STAND_SHARE`). While fewer than half of the men the army brought are dead, none of its units wavers or routs, whatever its morale. Dead means killed, by any weapon, and is counted over the whole army: a unit may fight to its last man while its army is still under half. While the stand lasts its units gain no shake, never show Wavering, and do not give ground (Giving ground, above). `morale` shows at least 3.5. This holds for a side led by the player and for one led by the computer.
+
+**When half are dead** (`endStand`, `NERVE_RND`, `NERVE_FADE`). An event of kind `stand` says "Half of <army> are dead. The rest may break now". From then on the ordinary morale rules apply, odds and last-unit terms included. Most units would sit far below 0 at that moment and all run in the same tick. So each first gets enough nerve to stand just above the Wavering line, plus up to 3 points (a seeded roll), and the nerve fades with a time constant of 10 s (after 10 s about a third is left). A unit in a hopeless place then runs 6 to 27 s later, and pulls shaken friends along by the usual chain rout. A unit in a good place may fight on.
+
+**How the computer defends** (`standing`). A computer-led army that makes a stand does not attack:
+
+- In the open it takes the best ground within 40 m of where it started: the shift that leaves its foot highest above the ground 12 m in front of them (`goodGround`). It faces the nearest enemy and lets him come. Its foot is on guard and does not follow an enemy who steps back.
+- Under arrows with no enemy foot or riders within 55 m (`STAND_READY`), units that know the testudo form it and the others open into loose order, which gives the arrows fewer men to hit. They close up as he comes near. Units with a shield wall raise it at 45 m.
+- A unit that is not fighting goes for an enemy who is fighting within 35 m of its place (`STAND_HELP`), and comes back once he is more than 55 m from it (`STAND_LEASH`).
+- Missile troops shoot from their places. Riders strike at enemies within 140 m of their place (`STAND_RIDE`) and return. The general stays behind the foot.
+- It goes over to the attack in three cases: 10 minutes have passed, both armies are the computer's and the standing one is by then the stronger (`LAST_LEG`), or 20 minutes have passed; the enemy is down to a quarter of its strength (`STAND_SALLY`), or the enemy is the computer's too and for 90 s nobody has fought or shot (`STAND_QUIET`). Without the last case two computer armies could wait for each other for ever. A player who attacks may take as long as he likes.
+- If both armies make a stand, the computer fights the ordinary way, because somebody has to attack.
+
+An army without `stand` in a battle without walls plays bit for bit as before #301.
+
+## Walls and gates (issue #301)
+
+`BattleConfig.walls` is a list of straight pieces of wall. Nobody walks through one. Missiles fly over it. A gate is the gap between two pieces. The geometry is in `src/sim/walls.ts`.
+
+**What counts as closed.** A man's centre stays 1.5 m from the line of a wall (`WALL_CLEAR`), so Render can draw a wall 2 m thick without men standing in it, and a gate has 3 m less room than its gap. Ends that come within 3.5 m of another piece or of the edge of the field (`WALL_JOIN`) are closed. Two free ends up to 90 m apart are a gate (`GATE_MAX`); further apart is open ground.
+
+**Nobody crosses** (`slide`). After all moving, pushing and knocking back in a tick, every man whose step would cross a wall slides along it instead. Units deployed across a wall start on the side their centre is on. A place in the ranks that would lie behind a wall is moved to the near side of it (`clip`).
+
+**Finding the way** (`route`). When a wall stands between a man or a unit and where it is going, it heads for the next stop on the shortest way: a gate, or a corner of the wall to go round. This holds for orders from the player and the computer, for men who have been cut off from their unit, and for men in flight.
+
+**A unit goes through a gate as a unit** (`wayPoint`). It forms up in front of the gate, facing through it. If it is wider than the gap it narrows to as many files as fit, goes through, and takes its old width again on the other side. A group ordered through ends on the side of the wall that was pointed at.
+
+**A gate the enemy holds is stormed** (Eric, Dec 24: "I do not like having the whole army queue up at a gate and let each unit die off in turn. I need to be able to order charges and surges into the gate. And the soldiers dont use the full width of the gate."). A gate is held when enemy melee troops stand within 45 m of its middle (`GATE_STORM`, `contested`). Then melee units that are sent through it, or at an enemy behind it, do not wait for each other (`storms`):
+
+- **Together.** They go in side by side and through each other, as units do that attack one enemy in the open. There is room for 12 men for each metre of the gap (`GATE_CROWD`, `crowded`): 360 at a gate of 30 m, about four or five units. Those over that stand close behind and surge in as soon as there is room. Without this limit eight units stood in one heap: one man in seven was pushed deep into his neighbour, against one in 40 in the open.
+- **The whole gap.** A unit spreads out until it is as wide as the gate, as long as it keeps three ranks (`fitGate`, `GATE_RANKS`). It takes its old width again when it is through and out of the fight.
+- **Charges.** An attack order charges from 12 m, as in the open. So does a running move to a place behind the gate (`stormCharge`). The men keep the charge for 6 s and not 2.5 (`STORM_CHARGE`), so that those who come in behind friends still hit with it. A walking move goes in without a charge.
+- **No turning away.** A unit that stormed the gate and is sent further in, once or again and again, fights on against the enemy in its way up to 45 m inside, and goes on when he is beaten. This ends once it has been out of the fight for 15 s (`STORM_PRESS`).
+- Missile units with ammunition do not storm. They wait beside the way in, not on it, and shoot.
+
+**A free gate is passed in a column.** With no enemy at it, the units that want through form a queue in front of it (Eric, Dec 24: units "churn in circles right outside"). The nearest has its turn and keeps it until it is through (`hasTurn`); if it does not get in within 40 s (`QUEUE_PATIENCE`) the next one tries. The others stand in up to three files, 32 m apart and in rows of 20 m, and a file closes up when the place ahead is free (`waitSlot`). Near the gate a unit faces it and steps sideways into its place, because turning a whole unit makes its men run circles. The next unit follows 4 m behind the last rank of the one before (`gatePass`, `QUEUE_GAP`), so eight units pass in about two and a half minutes. For missile units a friend who fights within 22 m of the gate closes it (`gateFight`), until he is down to 60% of his men (`GATE_WORN`) or wavers.
+
+**A new order to the same side of the gate** keeps the queue as it is, so tapping twice costs nothing. A unit that fights in the very gate it is sent through does not turn its back on that enemy (`pressing`); it goes on when the fight is over. In a group no unit is given a place behind a wall or a gate from the point that was tapped, or in the way of those still to come (`groupPlace`, `GATE_EXIT`).
+
+**Nothing reaches through a wall.** Men do not strike, charge, chase or ride down an enemy behind a wall. Skirmishers and the general do not run from an enemy who cannot get at them, and nobody falls back into a wall. Riders do not try to ride round a unit if a wall or a gate is in the way.
+
+**How the computer attacks.** Its foot picks the enemy it has the shortest walk to, which is the one at the gate. Missile troops come up to the wall and shoot over it; they do not go through the gate ahead of the foot while they have arrows. Riders wait outside until they are the last of their army or the fight comes out to them.
+
+**How the computer holds a gate** (`setPosts`), when it makes a stand and a wall is between the armies:
+
+- Until enemy foot or riders are within 55 m of the gate its foot, skirmishers and general wait 60 m further in (`GATE_WAIT`), so archers have to walk up to the wall to reach them. Then they run to their places.
+- One unit of foot, or any number at a gate under 20 m (`GATE_POCKET`): the strongest unit fills the gateway, as wide as the gap allows and at least three deep, its front rank 2.5 m inside. Others stand 38 m in as a reserve.
+- Two or three units of foot at a wider gate stand in a half circle round its inner end, facing it. Whoever comes through, or fills the gateway, is met in front and on his side. Further units are a reserve.
+- Skirmishers stand 24 m in and throw over the heads of the foot. Archers stand 95 m in, where they still reach the men waiting outside. The general is 52 m in, riders 115 m.
+
+**Battles end.** A general with no foot or horse left stops keeping out of the fight 10 minutes in, if the battle has walls or a stand (`LAST_LEG`). Walls with no gap at all are a mistake in the config: the armies cannot meet.
+
+**Measured** (12 seeds each, both sides led by the computer; wall straight across the field 20 m in front of the defenders' first row; "got away" counts men in flight at the end):
+
+| Battle | How | Attackers killed | Defenders killed, got away | Length, longest | Defender wins |
+|---|---|---|---|---|---|
+| 260 attack 80 Palm Shields | today, open field | 0 | 0, 80 | 20 s, 24 | 0 of 12 |
+| | stand, open field | 28 | 43, 37 | 287 s, 313 | 0 of 12 |
+| | stand, 30 m gate | 41 | 43, 37 | 376 s, 491 | 0 of 12 |
+| 547 attack 160 | today, open field | 12 | 57, 103 | 83 s, 85 | 0 of 12 |
+| | stand, open field | 60 | 90, 70 | 209 s, 224 | 0 of 12 |
+| | stand, 30 m gate | 70 | 86, 74 | 416 s, 503 | 0 of 12 |
+| 547 attack 260 | today, open field | 33 | 117, 143 | 158 s, 219 | 0 of 12 |
+| | stand, open field | 84 | 141, 119 | 261 s, 301 | 0 of 12 |
+| | stand, 30 m gate | 135 | 135, 125 | 493 s, 667 | 0 of 12 |
+| 547 attack one Warband of 110 | stand, open field | 9 | 63, 47 | 122 s, 133 | 0 of 12 |
+| | stand, 30 m gate | 38 | 60, 50 | 209 s, 244 | 0 of 12 |
+| 547 attack 376 | today, open field | 74 | 186, 190 | 186 s, 254 | 0 of 12 |
+| | stand, open field | 124 | 228, 148 | 329 s, 376 | 0 of 12 |
+| | stand, 30 m gate | 137 | 196, 180 | 450 s, 568 | 0 of 12 |
+| 547 attack an army of 576 and a garrison of 160 | stand, 30 m gate | 294 | 263, 0 | 736 s, 1095 | 12 of 12 |
+| 547 attack 547 (the same army) | today, open field, 8 seeds | 278 | 283, 159 | 493 s, 687 | 4 of 8 |
+| | stand, open field, 8 seeds | 281 | 296, 12 | 833 s, 1169 | 8 of 8 |
+| | stand, 30 m gate, 6 seeds | 320 | 345, 112 | 1407 s, 2125 | 3 of 6 |
+
+The table is from before gates were stormed (#315). **Storming, measured** against the queue it replaced. City ring with a 30 m gate; the garrison makes a stand and is led by the computer. "In the fight" is the average number of attacking units in contact while there is a fight; "gap" is the share of the gap with men in it.
+
+| Attackers | Rule | Attackers killed | Defenders killed | In the fight | Gap | Length |
+|---|---|---|---|---|---|---|
+| Computer, 4 units of 260 or so against 80 (8 seeds) | queue | 28 | 44 | 1.1 | 75% | 268 s |
+| | storm | 24 | 43 | 2.0 | 88% | 240 s |
+| Computer, 10 units of 530 or so against 160 (8 seeds) | queue | 55 | 84 | 1.5 | 82% | 403 s |
+| | storm | 35 | 86 | 3.9 | 95% | 237 s |
+| Computer, the same against 270 (8 seeds) | queue | 93 | 146 | 1.7 | 74% | 530 s |
+| | storm | 104 | 141 | 3.9 | 87% | 333 s |
+| Player, 8 units of foot (700 men) attack 160 (queue 2 seeds, storm 3) | queue | 125 | 83 | 1.4 | 73% | 382 s |
+| | storm | 90 | 90 | 4.7 | 99% | 167 s |
+| Player, 12 units of foot (1,040 men) attack 160 (same seeds) | queue | 139 | 87 | 1.9 | 76% | 342 s |
+| | storm | 84 | 94 | 4.6 | 98% | 149 s |
+
+The attackers won all but one of these battles under both rules (one queue battle was not over after 420 s). A garrison still takes a price, but a big army now pays about a third less for a small one.
+
+Other layouts, 547 attack 260, 8 seeds, attackers killed: a 25 m gate 126, 30 m 135, 40 m 132; a half ring of six pieces with a 30 m gate 136 and with 36 m 135; the wall 8 m in front of the defenders' first row 160, and 40 m in front 133. (Taken just before the last small changes to the attackers' and defenders' places.) So the shape and the width hardly matter in that range. A 12 m gate works, but a battle of 14 units there takes up to 27 minutes.
+
+The gate and the stand help a small garrison take more with it, but it never won at 1.5 to 1 or worse. An army about as strong as its attackers gains much more from the stand, since it cannot break before half are dead and its enemy can: in the open it went from 4 of 8 to 8 of 8. With equal armies the fight at a gate is long.
+
 ## What Render can draw
 
 Soldier fields the sim exposes beyond the contract (Render lists them in `src/render/sim-view.ts`):
@@ -410,12 +512,16 @@ Unit fields beyond the contract:
 
 - `waverT` (#123): seconds the unit has been in its wavering stage, in half-second steps; 0 when it is not wavering. It is above 0 exactly while `mlabel` is `Wavering`.
 - `waverRun` and `waverMin` (#123): how far the stage's countdown has run and how long it is, in seconds. `waverRun / waverMin` goes from 0 to 1 over the stage (faster under a heavy flank attack); at 1 the unit routs unless a lift has ended the stage. A unit can also rout earlier (a friend routing beside it, morale at minus 6), so a cue should not promise the full countdown.
+- `gate` (#301): null, or the unit is on its way through a gate; `gate.on` is true while it goes through and false while it forms up or waits outside.
 - The rear-rank drift of a wavering unit is already in the soldiers' positions (`waverDrift`); nothing extra is needed to draw it.
+
+Battle fields beyond the contract (#301): `S.walls`, the walls as given (an empty list in the open); `S.stand`, for each side whether its army's stand still holds.
 
 Events (`S.events`, `{ side, text, t, kind }`) Render may style by kind:
 
 - `cap`: the general or an officer is dead ("Legate Cassian is dead", "Captain Valerio is dead"). Rally calls also use `cap` ("Legate Cassian rallies 2 units!"), as before #43; a death message always ends in "is dead".
 - `handoff`: an officer takes the banner ("Captain Valerio takes command"), 3 s after the death message.
+- `stand` (#301): half of a standing army are dead ("Half of <army> are dead. The rest may break now"), once per army.
 - No kind: a unit routs ("<unit> is routing!"), rallies on its own ("<unit> has rallied") or is destroyed ("<unit> has been destroyed"). Side 0's unit names take the singular verb and side 1's the plural ("Bear Warband are routing!"), except the general's guard, which is named for one man and takes the singular on both sides ("Chief Brannoc is routing!", then "Chief Brannoc's Guard is routing!") (#97).
 
 ## Open questions for Eric

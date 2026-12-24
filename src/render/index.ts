@@ -2,7 +2,7 @@
 // Owned by the Render / UI agent. Talks to the simulation only through src/sim/index.ts.
 //
 // Layout:
-//   scene/     engine, lights, terrain, trees, mesh helpers, order marker
+//   scene/     engine, lights, terrain, trees, a city's walls, mesh helpers, order marker
 //   camera/    the orbit camera and its movement (no input handling)
 //   soldiers/  thin-instance soldiers, corpses, missiles, banners
 //   hud/       bars, cards, order buttons, log, toast, minimap, start and end screens
@@ -17,6 +17,7 @@ import { $, $canvas } from './dom';
 import { createEngine, createLights, createScene } from './scene/scene';
 import { buildTerrain, buildTrees } from './scene/terrain';
 import { createMeshKit } from './scene/mesh-kit';
+import { buildCity } from './scene/walls';
 import { OrderMarker } from './scene/marker';
 import { BattleCamera } from './camera/camera';
 import { CLEAR_FOOT, CLEAR_SADDLE } from './camera/first-person';
@@ -69,12 +70,12 @@ export async function startBattleView(setup: BattleSetup = SANDBOX): Promise<Bat
   const canvas = $canvas('c');
   const engine = createEngine(canvas);
   const scene = createScene(engine);
-  const camera = new BattleCamera(scene, canvas, H, active, me);
+  const camera = new BattleCamera(scene, canvas, H, active, me, session.S.walls.length > 0);
   createLights(scene);
 
   buildTerrain(scene, H);
   const kit = createMeshKit(scene);
-  buildTrees(kit, H);
+  buildTrees(kit, H, buildCity(kit, session.S, H));
   const armies = new Armies(kit, H);
 
   const sel = new Selection(state, active, () => !session.replaying);
@@ -204,7 +205,7 @@ function dressForCampaign({ me, names, campaign }: BattleSetup): void {
   for (const el of root.querySelectorAll<HTMLElement>('[data-sandbox]')) el.style.display = 'none';
   $('loading').firstChild!.textContent = 'Taking the field';
   box.querySelector('h1')!.replaceChildren(title, ' ', mark(help, 'About this battle'));
-  box.querySelector('.sub')!.replaceWith(h('div', { class: 'vs' }, ...sides.map((s, k) => h('div', { class: `b${k}` }, h('b', { text: s.name }), h('br'), s.men, h('br'), s.stand))), ...(warning ? [h('p', { class: 'loss', text: warning })] : []));
+  box.querySelector('.sub')!.replaceWith(h('div', { class: 'vs' }, ...sides.map((s, k) => h('div', { class: `b${k}` }, ...s.who.flatMap(w => [h('b', { text: w.name }), h('br'), w.men, h('br')]), s.stand))), ...(warning ? [h('p', { class: 'loss', text: warning })] : []));
   root.querySelector('.legend .foe')!.textContent = names[me === 0 ? 1 : 0];
   $('restart').textContent = 'Menu';
   $('bAgain').textContent = 'Back to the map';
