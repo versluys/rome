@@ -102,3 +102,20 @@ The `field` view puts whole blocks at the battle camera's own angle and distance
 New geometry needs a body part (`m.at('armR')`) before it is built, and a new bake. `src/render/soldiers/mover.ts` decides which motion each man plays, from the sim's speeds and timers. `mire.ts`, `pools.ts` and `bits.ts` draw mud, blood on the ground, and what flies.
 
 The Legionary (`heavy`), Torcbearer (`hc_torc`), Ward Shield (`cl_ward`) and Sun Axe (`al_axe`) are Art's hero soldiers (`hero/republic.ts`, `hero/clans.ts`, `hero/basin.ts`, `hero/southland.ts`) at battle weight. Every man shares their body and `heroic()` build. The pelt and fur boots are a few hundred thick tufts instead of ten thousand hairs. When a hero changes, bring it over in `men.ts` and `paint.ts` and bake again.
+
+## Warships (`ships/`, #316)
+
+One ship per navy: the Span Galley (Aquilar, `valley`), the Sunbeak (Almadena, `southland`) and the Fin Boat (Morivik, `cascadia`). Talassa has none, so `shipFor('basin')` is null. Nothing in the game draws them yet.
+
+- `fleet.ts` is the catalog: names, sizes, the triangle budgets, and `shipPose()`, which works out where every piece of a ship is.
+- `build.ts` models the ships in code, in metres, with the bow to +z and the waterline at y = 0. The colors sit in the vertices.
+- `sail.ts` paints the sails with the devices from the factions' own shields.
+- `load.ts` turns them into meshes and materials. There is no file to download: a ship takes a few milliseconds to build.
+
+```
+npx tsx src/render/style/ships/capture.ts   # the screenshots in assets/ships/
+/src/render/style/ships/index.html          # they row; add ids=, lod=, a=, b=, r=, yaw=, bridge=1
+/src/render/style/ships/index.html?map=1&px=60   # squadrons as the campaign map would show them, 60 pixels a ship
+```
+
+A ship is at most 8,000 triangles close up, 3,000 at the middle level and 650 on the campaign map. It has up to five pieces that move on their own: the hull, a bank of oars on each side, the sail, and the boarding bridge. Each piece is one mesh for all the ships of a navy, so a fleet of any size costs four or five draw calls a navy.
