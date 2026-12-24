@@ -59,6 +59,36 @@ export interface CampaignArmy {
 /** A capital or a town: `capital:<region id>` or `town:<town id>`. */
 export type PlaceId = string;
 
+/**
+ * One setting for a faction's whole realm (Eric, Dec 23). High brings more coin now and slows the growth of men
+ * to recruit; low does the reverse.
+ */
+export type TaxLevel = 'low' | 'normal' | 'high';
+export const TAX_LEVELS: readonly TaxLevel[] = ['low', 'normal', 'high'];
+
+/** What a faction owns. Never below 0. */
+export interface Treasury { readonly coin: number; readonly grain: number }
+
+/** Men in training. Coin and men are paid when it starts. */
+export interface Training {
+  readonly id: number;
+  readonly place: PlaceId;
+  readonly t: string;
+  readonly name: string;
+  /** The turn at whose start the unit joins the garrison of the place. */
+  readonly ready: number;
+}
+
+/** Spiral 2 (#306). For all four factions, by the same rules. A screen reads it through `realm` and `city`, which know the fog of war. */
+export interface Economy {
+  readonly treasury: Readonly<Record<FactionCode, Treasury>>;
+  readonly taxes: Readonly<Record<FactionCode, TaxLevel>>;
+  /** Men who can still be recruited, by region id. Whoever holds the region draws on them. */
+  readonly men: Readonly<Record<string, number>>;
+  /** By id, smallest first. */
+  readonly training: readonly Training[];
+}
+
 /** Two armies have met. Nothing else can be ordered until a `battle` order settles it. */
 export interface PendingBattle {
   /** Side 0 in the battle, the army that marched. */
@@ -98,6 +128,8 @@ export interface CampaignState {
    */
   readonly explored?: readonly string[];
   readonly battle?: PendingBattle;
+  /** Missing in saves from before spiral 2: then it starts as in a new campaign, for the regions each faction holds now. */
+  readonly economy?: Economy;
   /** The player's battles. */
   readonly won: number;
   readonly lost: number;
@@ -122,6 +154,18 @@ export type CampaignOrder =
   | { readonly kind: 'garrison'; readonly army: number; readonly units: readonly number[] }
   /** These units come out of one of his places and stand there as an army. */
   | { readonly kind: 'muster'; readonly place: PlaceId; readonly units: readonly number[] }
+  /** The setting for the whole realm. It counts from the end of this turn. */
+  | { readonly kind: 'tax'; readonly level: TaxLevel }
+  /** Train a new unit in one of his places. */
+  | { readonly kind: 'recruit'; readonly place: PlaceId; readonly t: string }
+  /** Stop a training that has not finished. Started this turn, all of it comes back. Later the men do, and the coin does not. */
+  | { readonly kind: 'cancel'; readonly training: number }
+  /** Make up the losses of these units, as far as coin and men allow. They are in the garrison of the place, or in an army of his that stands there. */
+  | { readonly kind: 'refill'; readonly place: PlaceId; readonly units: readonly number[] }
+  /** Send these units home for good: they eat no more. In land of his own their men can be recruited again. */
+  | { readonly kind: 'disband'; readonly units: readonly number[] }
+  /** Buy this much grain with coin, at a poor price. For land that cannot feed its army before there is trade (Eric, Dec 23). */
+  | { readonly kind: 'buyGrain'; readonly grain: number }
   /** How the pending battle ended. winner -1 is a draw. */
   | { readonly kind: 'battle'; readonly winner: Side | -1; readonly units: readonly [readonly UnitOutcome[], readonly UnitOutcome[]] }
   | { readonly kind: 'endTurn' };
@@ -163,6 +207,52 @@ export interface PlaceView {
   readonly garrison?: Sighting & { readonly units?: readonly CampaignUnit[] };
 }
 
+/** One line of an account: plain words ready to show, and an amount, below 0 when it is paid. `tip` is for its tooltip. */
+export interface AccountLine { readonly label: string; readonly amount: number; readonly tip?: string }
+
+/** The player's own realm. What the next end of turn brings is worked out as if he gave no more orders. */
+export interface RealmView {
+  readonly treasury: Treasury;
+  readonly tax: TaxLevel;
+  /** What each tax level would bring in coin next turn, and how many men would grow up in the whole realm. */
+  readonly taxes: Readonly<Record<TaxLevel, { readonly coin: number; readonly men: number }>>;
+  /** Next turn. The sum of the lines is the change. */
+  readonly coin: readonly AccountLine[];
+  readonly grain: readonly AccountLine[];
+  /** The grain runs out at the end of this turn: how many men would then leave or die. 0 when all are fed. */
+  readonly starving: number;
+  /** Coin for one grain, as a fraction: `coin` buys `grain`. */
+  readonly price: { readonly coin: number; readonly grain: number };
+}
+
+/** A unit type a place can train. Never listed when his faction does not field it at all. */
+export interface RecruitOffer {
+  readonly t: string;
+  readonly coin: number;
+  readonly men: number;
+  /** Eaten every turn once it is trained. */
+  readonly grain: number;
+  readonly turns: number;
+  /** True, or why not now, in plain words. */
+  readonly ok: true | string;
+}
+
+/** One of the player's own places and the region round it. */
+export interface CityView {
+  readonly place: PlaceId;
+  /** What this place brings next turn, by source. */
+  readonly coin: readonly AccountLine[];
+  readonly grain: readonly AccountLine[];
+  /** Men left to recruit in the region, the most it can hold, and how many are added next turn. */
+  readonly men: { readonly now: number; readonly most: number; readonly grows: number };
+  readonly offers: readonly RecruitOffer[];
+  readonly training: readonly (Training & { readonly turnsLeft: number })[];
+  /** How many it can train at a time. */
+  readonly slots: number;
+  /** What making up all losses here costs, or null when nobody here has any. */
+  readonly refill: { readonly coin: number; readonly men: number; readonly units: readonly number[]; readonly ok: true | string } | null;
+}
+
 /**
  * Something worth telling the player. `text` is plain words with display names, ready to show, or empty when
  * there is nothing to say: a march cut in pieces by a sighting has words only on its last piece.
@@ -174,9 +264,10 @@ export interface CampaignEvent {
    * `spotted`: another faction's army came into sight. `slipped`: an army ran, because it was far smaller than its
    * attacker or had lost the battle. `sheltered`: it ran to a capital and is part of the garrison there now, so it
    * is no army any more. `taken`: a capital or town has a new holder. `ranks`: units were split off, joined, sent
-   * into a place or called out of one.
+   * into a place or called out of one. `trained`: a new unit is ready. `hungry`: men left or died for want of
+   * grain, or will at the end of this turn.
    */
-  readonly kind: 'marched' | 'met' | 'battle' | 'snow' | 'turn' | 'spotted' | 'slipped' | 'sheltered' | 'taken' | 'ranks';
+  readonly kind: 'marched' | 'met' | 'battle' | 'snow' | 'turn' | 'spotted' | 'slipped' | 'sheltered' | 'taken' | 'ranks' | 'trained' | 'hungry';
   readonly text: string;
   readonly hex?: string;
   readonly army?: number;
@@ -255,6 +346,10 @@ export interface CampaignApi {
   battleArmies(s: CampaignState): readonly [ArmySpec, ArmySpec] | null;
   /** The walls on the field of the pending battle: those of `place`, with one narrow gate. Empty in the open. */
   battleWalls(s: CampaignState): readonly Wall[];
+  /** The player's treasury, taxes and accounts. */
+  realm(s: CampaignState): RealmView;
+  /** One of the player's own places, or null when it is not his: what he cannot see of another's is not told. */
+  city(s: CampaignState, place: PlaceId): CityView | null;
   summary(s: CampaignState): CampaignSummary;
   /** Same state, same text, on every browser. */
   hash(s: CampaignState): string;
