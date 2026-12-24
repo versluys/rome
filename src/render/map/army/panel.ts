@@ -39,6 +39,8 @@ const CSS = `
 #mapRoot .mini h2{white-space:nowrap}
 #mapRoot .mini .txt{overflow:hidden}
 #mapRoot .mini h2>span{display:block;max-width:100%;margin:0!important;overflow:hidden;text-overflow:ellipsis}
+#mapRoot .mmarch .mfacts .bad{color:#ff9a5c;font-weight:700}
+#mapRoot .tflag b{position:absolute;left:30px;top:1px;padding:2px 5px;border-radius:3px;background:#b3261e;color:#fff;font:700 13px/1 "Alegreya Sans",system-ui,sans-serif;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.6)}
 #mapRoot .mini h2:has(+.mfacts){display:flex;flex-wrap:wrap;column-gap:8px}
 #mapRoot .mini .btns{flex-direction:row}
 #mapRoot .mini .btns button{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -93,7 +95,7 @@ export interface PanelState {
 }
 export interface PanelTab { readonly id: string; readonly label: string; readonly on: boolean; readonly place?: boolean }
 export interface PanelAct { readonly id: string; readonly label: string; /** The most likely choice. */ readonly main?: boolean; /** Also on a small panel. */ readonly small?: true; /** What it does beyond its name. */ readonly tip?: string }
-export interface PanelFact { readonly text: string; readonly tip?: string; /** Not on a small panel: its heading or the map says as much. */ readonly more?: true }
+export interface PanelFact { readonly text: string; readonly tip?: string; /** Not on a small panel: its heading or the map says as much. */ readonly more?: true; /** A danger. */ readonly bad?: true }
 
 /** Behind the movement in the heading. */
 export const MOVEMENT = 'What is left of his march this turn. A hex of flat open ground takes 1, rough or dry ground, forest, rivers and winter more, a road less. Next turn it is full again.';
@@ -106,7 +108,7 @@ const esc = (t: string): string => t.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0
 /** The words of the panel. Apart from the page, so that a test can read what stands on it. */
 export function wordsHtml(s: PanelState): string {
   const small = [s.state ? termHtml(s.state.text, s.passing ? undefined : s.state.tip) : '', s.title ? esc(s.name) : '', esc(s.note ?? ''), s.left === undefined ? '' : termHtml(`${s.left.toFixed(1)}${s.tight ? '' : ` of ${s.allowance}`} movement`, s.passing ? undefined : s.moves ?? MOVEMENT)].filter(Boolean).join(', ');
-  const facts = (s.facts ?? []).map(f => `<span>${termHtml(f.text, s.passing ? undefined : f.tip)}</span>`).join('');
+  const facts = (s.facts ?? []).map(f => `<span${f.bad ? ' class="bad"' : ''}>${termHtml(f.text, s.passing ? undefined : f.tip)}</span>`).join('');
   return `<h2>${esc(s.title ?? s.name)}<span>${small}</span></h2>${facts && `<p class="mfacts">${facts}</p>`}${s.lines.map(l => `<p${s.blocked ? ' class="no"' : ''}>${esc(l)}</p>`).join('')}`;
 }
 /** What a small panel says: whom he has picked, his men and movement, and the way he looks at. Its words are one place to press, which opens it, and its mark still explains all of it. */
@@ -132,7 +134,7 @@ export class ArmyPanel {
   private readonly turnBox: HTMLDivElement;
   private readonly over: HTMLDivElement;
   private readonly tags = new Map<string, HTMLDivElement>();
-  private flags: { el: HTMLDivElement; at: [number, number, number] }[] = [];
+  private flags: { el: HTMLDivElement; at: [number, number, number]; w: number }[] = [];
   private readonly main: HTMLDivElement;
   private readonly foot: HTMLDivElement;
   private readonly words: HTMLDivElement; private readonly side: HTMLDivElement; private readonly top: HTMLDivElement;
@@ -209,12 +211,12 @@ export class ArmyPanel {
   /** What the button at the bottom right does now: end the turn, or skip the march on show. */
   setButton(label: string, tip = ''): void { const b = this.turnBox.querySelector('button')!; b.textContent = label; b.setAttribute('aria-label', label); b.dataset.tip = tip; }
   /** The button to the player's next army, with how many of them have not moved. Null when he has none. */
-  setNext(s: { label: string; waiting: boolean } | null): void {
+  setNext(s: { label: string; waiting: boolean; tip?: string } | null): void {
     const b = this.nextButton;
     b.hidden = !s;
     if (!s) return;
     if (b.textContent !== s.label) b.textContent = s.label;
-    b.dataset.tip = nextTip(this.touch);
+    b.dataset.tip = joinTips(nextTip(this.touch), s.tip);
     b.classList.toggle('waiting', s.waiting);
   }
   /** The turn box, while the player may end the turn. */
@@ -259,9 +261,9 @@ export class ArmyPanel {
   }
 
   /** The mouse has come to rest there on the map, over something the panel speaks of. Null: it has moved on. */
-  rest(at: { x: number; y: number; text: string } | null): void {
+  rest(at: { x: number; y: number; text: string; below?: boolean } | null): void {
     if (at && (this.spot.style.left !== `${at.x}px` || this.spot.style.top !== `${at.y}px`)) restOn(null); // another hex
-    if (at) { this.spot.style.left = `${at.x}px`; this.spot.style.top = `${at.y}px`; this.spot.dataset.tip = at.text; }
+    if (at) { this.spot.style.left = `${at.x}px`; this.spot.style.top = `${at.y}px`; this.spot.dataset.tip = at.text; this.spot.toggleAttribute('data-tip-below', !!at.below); }
     restOn(at?.text ? this.spot : null);
   }
 
@@ -286,16 +288,16 @@ export class ArmyPanel {
     s.textContent = name; el.classList.toggle('hold', holds); this.sizes.delete(code);
   }
 
-  /** Flags where each turn ends; the last is the goal. */
-  setFlags(at: { p: [number, number, number]; goal: boolean }[]): void {
+  /** Flags where each turn ends; the last is the goal. `storm`: the danger there, words for a small red sign beside it. */
+  setFlags(at: { p: [number, number, number]; goal: boolean; storm?: string }[]): void {
     for (const f of this.flags) f.el.remove();
-    this.flags = at.map(({ p, goal }, i) => {
+    this.flags = at.map(({ p, goal, storm }, i) => {
       const el = document.createElement('div');
       el.className = 'tflag';
-      const c = goal ? '#ffd23c' : '#f3ead2';
-      el.innerHTML = `<svg width="30" height="30" viewBox="0 0 30 30"><path d="M4 29V2" stroke="#1d120a" stroke-width="4"/><path d="M4 29V2" stroke="#e9d8b0" stroke-width="2"/><path d="M5 3h21l-5 6.5 5 6.5H5z" fill="${c}" stroke="#1d120a" stroke-width="1.5"/><text x="12.5" y="14" font-family="system-ui,sans-serif" font-size="12" font-weight="800" text-anchor="middle" fill="#1d120a">${i + 1}</text></svg>`;
+      const c = storm ? '#ff8a4a' : goal ? '#ffd23c' : '#f3ead2';
+      el.innerHTML = `<svg width="30" height="30" viewBox="0 0 30 30"><path d="M4 29V2" stroke="#1d120a" stroke-width="4"/><path d="M4 29V2" stroke="#e9d8b0" stroke-width="2"/><path d="M5 3h21l-5 6.5 5 6.5H5z" fill="${c}" stroke="#1d120a" stroke-width="1.5"/><text x="12.5" y="14" font-family="system-ui,sans-serif" font-size="12" font-weight="800" text-anchor="middle" fill="#1d120a">${i + 1}</text></svg>${storm ? `<b>${esc(storm)}</b>` : ''}`;
       this.over.appendChild(el);
-      return { el, at: p };
+      return { el, at: p, w: storm ? 30 + 12 + storm.length * 7 : 30 };
     });
   }
 
@@ -312,6 +314,8 @@ export class ArmyPanel {
     };
     const placed: { x: number; y: number; w: number; h: number }[] = [];
     const sizeOf = (code: string, el: HTMLElement) => { let z = this.sizes.get(code); if (!z) { z = { w: el.offsetWidth, h: el.offsetHeight }; if (z.w) this.sizes.set(code, z); } return z; };
+    // A tag gives way to a flag, so that the end of the way can be read beside an enemy.
+    if (this.stack) for (const f of this.flags) { const s = camera.toScreen(...f.at); if (s) placed.push({ x: s.x - 4 + f.w / 2, y: s.y - 29, w: f.w, h: 30 }); }
     // The picked one first: it keeps its place.
     for (const [code, t] of this.stack ? [...tags].sort((a, b) => Number(b[1].selected) - Number(a[1].selected)) : tags) {
       const el = this.tags.get(code);

@@ -92,7 +92,7 @@ export class CampaignArmies implements MapArmies {
   /** Where his armies are on the screen, while they walk. */
   private readonly posts = new Map<number, string>();
   /** The armies in sight when all have walked, and those that went out of sight on the way. */
-  private later: ReadonlySet<number> = new Set(); private readonly lost = new Map<number, SeenArmy>();
+  private later: ReadonlySet<number> = new Set(); private readonly lost = new Map<number, SeenArmy>(); private risk: ReadonlySet<number> = new Set();
   private readonly allowance: number;
   private make: FigureMaker | null = null;
   private sel: Marcher | null = null;
@@ -156,7 +156,7 @@ export class CampaignArmies implements MapArmies {
     this.picks = new Set([...this.picks].filter(id => here.has(id)));
     this.sea?.sync(s);
     this.season(s);
-    this.countIdle(seen);
+    this.countIdle(seen, s);
     this.look = null;
     this.refresh();
     this.see(this.api.ground(s), fade);
@@ -229,11 +229,13 @@ export class CampaignArmies implements MapArmies {
   private own(): Own | null { return this.sel && this.mine(this.sel) ? this.sel : null; }
   /** An army of his that has stood still so far this turn, is not on its way anywhere, and was not told to hold. */
   private idle(a: SeenArmy): boolean { return a.mine && a.left >= this.allowance * MARCH_UNIT && !a.goal && !a.stand; }
-  /** The button over End turn: how many of his armies have not moved. */
-  private countIdle(seen: readonly SeenArmy[]): void {
+  /** The button over End turn: how many of his armies have not moved, and how many of his fleets lie out in the winter. */
+  private countIdle(seen: readonly SeenArmy[], s: CampaignState): void {
     const idle = seen.filter(a => this.idle(a)).length;
     const ships = this.sea?.units.some(u => u.fleet.mine);
-    this.panel.setNext(ships || seen.some(a => a.mine) ? { label: idle ? `${count(idle, 'army', 'armies')} not moved` : ships ? 'Next' : 'Next army', waiting: idle > 0 } : null);
+    this.risk = new Set(this.sea?.inDanger(s));
+    const risk = this.risk.size, says = [idle && `${count(idle, 'army', 'armies')} not moved`, risk && `${count(risk, 'fleet', 'fleets')} in danger`].filter(Boolean).join('\n');
+    this.panel.setNext(ships || seen.some(a => a.mine) ? { label: says || (ships ? 'Next' : 'Next army'), waiting: !!says, ...(risk && { tip: 'A fleet that lies at sea when a winter turn ends may be struck by a storm. This shows it too. In a harbor, a bay or a river it is safe.' }) } : null);
   }
   /** The units whose cards he can pick: those of his picked army, or of his picked place. */
   private pickable(): readonly SeenUnit[] { const own = this.own(), p = this.city ? this.places.get(this.city) : undefined; return own ? own.army.units : p?.mine ? p.units : []; }
@@ -253,7 +255,7 @@ export class CampaignArmies implements MapArmies {
     this.refresh();
     const seen = look(this.api, after);
     this.later = new Set(seen.map(a => a.id));
-    this.countIdle(seen);
+    this.countIdle(seen, after);
     const was = this.base;
     await this.run(film(events, this.units.map(u => u.army), after, seen, was));
     this.playing = false; this.stopped = performance.now();
@@ -285,6 +287,7 @@ export class CampaignArmies implements MapArmies {
       if (this.i.gone.aborted) return;
       if (shot.do === 'tell') this.tell(shot.event);
       else if (shot.do === 'sail') await this.sail(shot.sails);
+      else if (shot.do === 'storm' || shot.do === 'sink') { const u = this.sea?.unit(shot.fleet); if (u) this.show(u.pos); this.changed = true; await this.sea?.suffer(shot.fleet, shot.do === 'sink' || !!shot.sinks, shot.do === 'storm', this.skipping); }
       else if (shot.do === 'stand') { const u = this.place(shot.army); if (u.army.mine) { this.posts.set(u.army.id, u.army.hex); this.lookAbout(u); } }
       else if (shot.do === 'walk') await this.walk(shot.walks);
       else { const u = this.units.find(x => x.army.id === shot.army); if (u) this.drop(u); }
@@ -293,10 +296,12 @@ export class CampaignArmies implements MapArmies {
 
   private tell(e: CampaignEvent): void {
     if (e.kind === 'ships' && e.fleet !== undefined && this.after) this.sea?.reveal(e.fleet, this.after);
-    const at = e.kind === 'seaBattle' ? this.sea?.battle(e) : null, c = this.i.camera;
-    if (at) { this.changed = true; if (!this.stage.inWindow([at[0], at[1]])) c.panBy(at[0] - c.tx, at[1] - c.tz); }
+    const at = e.kind === 'seaBattle' ? this.sea?.battle(e) : null;
+    if (at) { this.changed = true; this.show([at[0], at[1]]); }
     this.on.tell(e);
   }
+  /** Bring a place into the window when it is outside. */
+  private show(at: [number, number]): void { const c = this.i.camera; if (!this.stage.inWindow(at)) c.panBy(at[0] - c.tx, at[1] - c.tz); }
   /** Fleets of his sail, as armies walk. Comes back when all of them are there. */
   private async sail(sails: Extract<Shot, { do: 'sail' }>['sails']): Promise<void> {
     const going = sails.flatMap(({ fleet, path }) => this.sea?.start(fleet, path) ?? []);
@@ -495,7 +500,9 @@ export class CampaignArmies implements MapArmies {
     return !!u || !!boat || (!this.playing && !this.own() && ((!!hex && (this.placeAt.has(hex.id) || !!sea?.harborIn(hex.id))) || !!sea?.badge(px, py, false)));
   }
   /** The tooltip at the mouse, where it first came to this hex. */
-  private point(x: number, y: number, same: boolean): void { this.panel.rest(this.said ? { ...(same && this.resting ? this.resting : (this.resting = { x, y })), text: this.said } : null); }
+  private point(x: number, y: number, same: boolean): void { this.panel.rest(this.said ? { ...(same && this.resting ? this.resting : (this.resting = { x, y })), text: this.said, below: this.crowded(x, y) } : null); }
+  /** A figure or its name stands where the words at the mouse would go. */
+  private crowded(x: number, y: number): boolean { return [...this.panel.boxes, ...this.stage.boxes()].some(b => b[0] < x + 90 && b[2] > x - 90 && b[1] < y - 22 && b[3] > y - 100); }
   hoverEnd(): void { this.panel.rest(null); if (!this.playing) this.preview(undefined); }
 
   // ---- orders ----
@@ -561,7 +568,7 @@ export class CampaignArmies implements MapArmies {
     const own = this.units.filter(u => this.mine(u)).sort((a, b) => a.army.id - b.army.id);
     const fleets = (this.sea?.units ?? []).filter(u => u.fleet.mine).sort((a, b) => a.fleet.id - b.fleet.id), all: Figure[] = [...own, ...fleets], now = this.sel ?? this.sea?.sel;
     if (!all.length || this.playing) return;
-    const k = all.findIndex(u => u === now) + 1, round = [...all.slice(k), ...all.slice(0, k)], u = round.find(x => x !== now && !isSailor(x) && this.idle((x as Marcher).army)) ?? round[0]!, c = this.i.camera;
+    const k = all.findIndex(u => u === now) + 1, round = [...all.slice(k), ...all.slice(0, k)], u = round.find(x => x !== now && (isSailor(x) ? this.risk.has(x.fleet.id) : this.idle((x as Marcher).army))) ?? round[0]!, c = this.i.camera;
     c.panBy(u.pos[0] - c.tx, u.pos[1] - c.tz);
     if (isSailor(u)) this.pickFleet(u); else this.select(u as Marcher);
   }

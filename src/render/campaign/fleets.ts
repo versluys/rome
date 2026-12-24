@@ -18,6 +18,7 @@ import type { MarchLayer } from '../map/layers/march';
 import { FACTION_COLORS } from '../map/layers/regions';
 import { boardOffers, fleetCards, fleetTag, harborName, harborWords, inspectFleet, kindOf, lookFleets, passageRow, seaAim, seaAimWords, seaTabs, shipTips, shores, squadrons, type OwnFleet, type SeaOffer, type SeenFleet } from './sea';
 import { SeaReports } from './sea-report';
+import { Squall } from './squall';
 import { count, menOf, type OwnArmy, type SeenPlace } from './seen';
 
 /** Half the room a ship takes, metres of the figure, and how it lies when it lies still: its side to the camera. */
@@ -26,12 +27,17 @@ const BEAM = 1.05, EASE = Math.PI * 0.62;
 const SHORE_SIZE = 0.4;
 /** A voyage of any length is over in about this long, seconds, so a far one goes fast. */
 const SAIL_S = 7, SAIL_MIN = 2.2;
+/** How long a storm shakes a ship, and how long one takes to go down, seconds. */
+const STORM_S = 1.8, SINK_S = 2.4;
+const STORMS = 'In winter the open sea and the coast bring storms, and more of them the longer a fleet is out there. Harbors, bays and rivers are safe. A storm damages every squadron, light ships most, and a damaged one sinks sooner. The men aboard drown with their ships.';
 /** The least time between two looks about while a fleet sails, seconds. A voyage may be a hundred hexes long. */
 const LOOK_S = 0.2;
 const MOVEMENT = 'What is left of its voyage this turn. The open sea, the coast and rivers each cost their own, and a fleet is as fast as its slowest ships. Next turn it is full again.';
 
 export interface Sailor extends Figure {
   fleet: SeenFleet;
+  /** A storm shakes it, or it goes down: how far that is, 0 to 1. */
+  fate: { sinks: boolean; t: number; sky: Squall | null; done: () => void } | null;
   sail: { end: number; pace: number; path: readonly string[]; k: number; done: () => void } | null;
 }
 type Own = Sailor & { fleet: OwnFleet };
@@ -102,7 +108,7 @@ export class Fleets {
   private place(f: SeenFleet): Sailor {
     let u = this.units.find(x => x.fleet.id === f.id);
     if (!u) {
-      u = { fleet: f, pos: this.net.stand(f.hex), facing: EASE, ease: EASE, beam: BEAM, route: null, s: 0, speed: 0, sail: null, get hex() { return this.fleet.hex; }, get walking() { return !!this.sail; } };
+      u = { fleet: f, pos: this.net.stand(f.hex), facing: EASE, ease: EASE, beam: BEAM, route: null, s: 0, speed: 0, sail: null, fate: null, get hex() { return this.fleet.hex; }, get walking() { return !!this.sail || !!this.fate; } };
       this.units.push(u);
       this.d.panel.addTag(`f${f.id}`, '', FACTION_COLORS[f.faction]);
       this.dress(u, f);
@@ -116,6 +122,7 @@ export class Fleets {
     return u;
   }
   private drop(u: Sailor): void {
+    u.fate?.sky?.gone();
     if (this.sel === u) this.clear();
     this.units.splice(this.units.indexOf(u), 1);
     this.d.panel.dropTag(`f${u.fleet.id}`);
@@ -215,9 +222,9 @@ export class Fleets {
     }
     const way = this.look ?? (u.fleet.goal && !this.shore ? this.wayTo(u, u.fleet.goal) : null), plan = way?.plan, r = way?.route;
     if (plan && r) {
-      const end = r.cum[r.cum.length - 1]!, reach = way.foe && this.strikes(u, way.to), marks = plan.stops.map((k, n) => (way.foe && n === plan.stops.length - 1 ? end : r.marks[k]!));
+      const worst = worstOf(plan.storms), end = r.cum[r.cum.length - 1]!, reach = way.foe && this.strikes(u, way.to), marks = plan.stops.map((k, n) => (way.foe && n === plan.stops.length - 1 ? end : r.marks[k]!));
       layer.setWay(r, 0, way.foe ? (reach ? end : r.marks[plan.stops[0]!]!) : marks[0]!);
-      panel.setFlags(marks.map((m, k) => { const n = r.cum.findIndex(c => c >= m - 1e-6), [x, z] = r.pts[n < 0 ? r.pts.length - 1 : n]!; return { p: [x, i.ctx.groundY(x, z), z] as [number, number, number], goal: k === marks.length - 1 }; }));
+      panel.setFlags(marks.map((m, k) => { const n = r.cum.findIndex(c => c >= m - 1e-6), [x, z] = r.pts[n < 0 ? r.pts.length - 1 : n]!; return { p: [x, i.ctx.groundY(x, z), z] as [number, number, number], goal: k === marks.length - 1, ...(k === worst && { storm: `Storm ${plan.storms![k]}%` }) }; }));
     } else { layer.setWay(null); panel.setFlags([]); }
     return this.words(u, way);
   }
@@ -249,7 +256,8 @@ export class Fleets {
     if (!way) {
       const offers = this.offers(u);
       this.orders = new Map(offers.list.map(o => [o.id, o.order]));
-      return { ...out, facts: [load], lines: offers.no, acts: offers.acts,
+      const storm = api.sea.storm?.(s, f.id);
+      return { ...out, facts: [load, ...(storm ? [{ text: `Storm danger: ${storm}% if it stays at sea`, tip: STORMS, bad: true as const }] : [])], lines: offers.no, acts: offers.acts,
         help: joinTips(left < 0.4 ? 'It has no movement left. End the turn to rest the crews.' : `${tap} the water to ${touch ? 'see the way there, and again to sail' : 'sail there'}. The pale area is as far as it gets this turn.`, shipTips(f.ships)) };
     }
     delete out.note;
@@ -262,6 +270,8 @@ export class Fleets {
     if (way.bar) facts.push({ text: 'Stops short of it', tip: 'An enemy fleet guards its own hex and the water around it. The voyage ends before that water. Attack that fleet, or sail another way.' });
     const cost = turns === 1 || foe ? api.sea.reach(s, f.id).get(foe ? way.to : plan.hexes[plan.hexes.length - 1]!) : undefined;
     if (!foe || now) facts.push({ text: `${turns <= 1 ? 'Arrives this turn' : `${turns} turns, arrives in ${SEASONS[(s.turn - 1 + turns - 1) % SEASONS.length]!}`}${cost === undefined ? '' : `, ${(cost / (cost > 0 ? MARCH_UNIT : 1)).toFixed(1)} movement`}` });
+    const worst = worstOf(plan.storms);
+    if (worst >= 0) facts.push({ text: `Storm danger: ${plan.storms![worst]}%${turns > 1 ? ` on turn ${worst + 1}` : ''}`, tip: STORMS, bad: true });
     if (!moves && !now) facts.push({ text: 'Sets out next turn', tip: 'It has too little movement left for the first step.' });
     if (friend) facts.unshift({ text: `${squadrons(f.ships.length + (friend as OwnFleet).ships.length)} together`, tip: 'The two become one fleet, with the movement of the more tired of the two.' });
     if (f.army) facts.push({ ...load, more: true });
@@ -314,10 +324,29 @@ export class Fleets {
     const end = u.route.cum[u.route.cum.length - 1]!, k = this.d.stage.scale();
     return { unit: u, done: new Promise<void>(done => { u.sail = { end, pace: Math.max(SAIL_MIN, end / (k * SAIL_S)), path, k: 0, done }; }) };
   }
+  /** A storm strikes one of them, or it goes down for good. Comes back when that is over. */
+  suffer(id: number, sinks: boolean, storm: boolean, skip: boolean): Promise<void> {
+    const u = this.unit(id);
+    if (!u) return Promise.resolve();
+    if (skip) { if (sinks) this.drop(u); return Promise.resolve(); }
+    if (sinks) this.d.panel.dropTag(`f${id}`);
+    return new Promise<void>(done => { u.fate = { sinks, t: 0, sky: storm ? new Squall(this.d.i.root, sinks) : null, done }; });
+  }
+  private endure(u: Sailor, dt: number): void {
+    const f = u.fate!;
+    f.t = Math.min(1, f.t + dt / (f.sinks ? SINK_S : STORM_S));
+    if (f.sinks) u.sunk = f.t; else u.rough = Math.sin(Math.PI * Math.sqrt(f.t));
+    if (f.t < 1) return;
+    f.sky?.gone();
+    delete u.rough; u.fate = null;
+    if (f.sinks) this.drop(u);
+    f.done();
+  }
   /** One frame. True while anything sails. `see`: what is in sight from where the fleets are now. */
   step(dt: number, see: () => void): boolean {
     let any = false, turned = false;
     this.sinceLook += dt;
+    for (const u of [...this.units]) if (u.fate) { any = true; this.endure(u, dt); }
     for (const u of this.units) if (u.sail) {
       any = true;
       const there = this.d.stage.step(u, u.sail.end, u.sail.pace, dt);
@@ -336,7 +365,9 @@ export class Fleets {
     return true;
   }
   private arrive(u: Sailor): void { const w = u.sail!; u.s = w.end; this.advance(u); u.sail = null; this.d.stage.rest(u); w.done(); }
-  arriveAll(): void { for (const u of this.units) if (u.sail) this.arrive(u); }
+  arriveAll(): void { for (const u of [...this.units]) { if (u.sail) this.arrive(u); if (u.fate) this.endure(u, Infinity); } }
+  /** His fleets that a winter storm may strike if they stay where they are. */
+  inDanger(s: CampaignState): number[] { const { sea } = this.d.api; return this.units.filter(u => u.fleet.mine && !!sea.storm?.(s, u.fleet.id)).map(u => u.fleet.id); }
   /** The state with his fleets where they are on the screen now. */
   posted(s: CampaignState): CampaignState { return s.fleets && this.posts.size ? { ...s, fleets: s.fleets.map(f => { const hex = this.posts.get(f.id); return hex && f.faction === s.player ? { ...f, hex } : f; }) } : s; }
   /** Another faction's fleet comes into sight. */
@@ -353,12 +384,15 @@ export class Fleets {
   overlay(tags: Map<string, Tag>): void {
     for (const u of this.units) { const [x, z] = this.d.stage.at(u); tags.set(`f${u.fleet.id}`, { x, y: this.d.i.ctx.groundY(x, z), z, ...(u.fleet.mine && { left: u.fleet.left / MARCH_UNIT }), ...(u.size && { above: this.d.stage.tall(u) }), selected: u === this.sel }); }
     this.marks.picked = this.port; this.marks.names = this.commands;
-    this.marks.update(this.d.stage.standing(), this.d.stage.boxes());
+    this.marks.update([...this.d.stage.boxes(), ...this.d.panel.boxes]);
+    for (const u of this.units) if (u.fate?.sky) { const [x, z] = this.d.stage.at(u); u.fate.sky.put(this.d.i.camera.toScreen(x, this.d.i.ctx.groundY(x, z), z)); }
     this.reports.update(x => this.d.panel.topAt(x));
   }
   /** For the card of a hex: who holds the mouth there. */
   rowsOf(hex: string): Row[] { return this.passages.filter(p => p.hex === hex).map(passageRow); }
 }
 
+/** The turn of a voyage with the most danger of a storm, or -1 when there is none. */
+const worstOf = (storms: readonly number[] | undefined): number => (storms?.some(x => x > 0) ? storms.indexOf(Math.max(...storms)) : -1);
 const gateName = (p: PassageView): string => p.name.replace(/^the /, '').replace(/^./, c => c.toUpperCase());
 const touchWords = (touch: boolean): string => (touch ? 'press and hold that fleet' : 'hold Shift and click that fleet');

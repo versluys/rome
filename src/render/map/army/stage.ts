@@ -18,6 +18,9 @@ const WALK = 1.9, JOG = 3.6, MARCH_S = 11;
 /** Frames a second for the banner of an army that stands still, and how long it goes on after the last touch on a phone. */
 const WAVE_FPS = 15, WAVE_FPS_SMALL = 9, WAVE_REST_S = 25;
 
+/** From the middle of a ship to its stern, in halves of the room it takes: nothing is written on its hull. */
+const LONG = 1.5;
+
 export interface Figure {
   readonly hex: string;
   readonly walking: boolean;
@@ -32,6 +35,10 @@ export interface Figure {
   readonly beam?: number;
   /** Drawn at this share of its size, while there is something to see around it. */
   size?: number;
+  /** A storm shakes it: 1 at its worst, 0 when it is over. */
+  rough?: number;
+  /** How far it has gone down: 0 afloat, 1 under the water. */
+  sunk?: number;
   /** How it stands when it stands still, instead of a man's `AT_EASE`. */
   readonly ease?: number;
 }
@@ -149,7 +156,7 @@ export class Stage<U extends Figure> {
     // Frames may be far apart when only the banner moves, so the wind gets the time that has really passed.
     const wind = Math.max(dt, Math.min(0.12, this.sinceWave));
     this.sinceWave = 0;
-    for (const u of this.units()) { const [x, z] = this.at(u); u.fig?.update({ x, y: this.i.ctx.groundY(x, z), z, scale: k * (u.size ?? 1), facing: u.facing, speed: u.speed, ferry: !!u.route && u.walking && onFerry(u.route, u.s), px }, wind); }
+    for (const u of this.units()) { const [x, z] = this.at(u); u.fig?.update({ x, y: this.i.ctx.groundY(x, z), z, scale: k * (u.size ?? 1), facing: u.facing, speed: u.speed, ferry: !!u.route && u.walking && onFerry(u.route, u.s), px, ...(u.rough && { rough: u.rough }), ...(u.sunk && { sunk: u.sunk }) }, wind); }
   }
 
   /** Hexes with an army in them: how much room its man takes beside his feet and where they are, CSS px. Capital names there step aside for him. */
@@ -157,7 +164,7 @@ export class Stage<U extends Figure> {
     const out = new Map<string, { room: number; x: number }>();
     if (!this.visible) return out;
     const px = (this.scale() * this.i.root.clientHeight) / (2 * this.i.camera.dist * Math.tan(this.i.camera.cam.fov / 2));
-    for (const u of this.units()) if (!u.walking) out.set(u.hex, { room: Math.max(14, px * Math.max(0.75, u.beam ?? 0)), x: this.frame(u)?.foot.x ?? 0 });
+    for (const u of this.units()) if (!u.walking) out.set(u.hex, { room: Math.max(14, px * Math.max(0.75, (u.beam ?? 0) * LONG) * (u.size ?? 1)), x: this.frame(u)?.foot.x ?? 0 });
     return out;
   }
 
@@ -178,7 +185,7 @@ export class Stage<U extends Figure> {
       const box = this.frame(u);
       if (!box) continue;
       const { foot, top, m } = box;
-      if (u.fig?.hasMan || u.beam) { const w = u.beam ?? 0.5; out.push([foot.x - w * m, foot.y - 1.9 * m, foot.x + w * m, foot.y]); }
+      if (u.fig?.hasMan || u.beam) { const w = u.beam ? u.beam * LONG : 0.5; out.push([foot.x - w * m, foot.y - 1.9 * m, foot.x + w * m, foot.y]); }
       out.push([foot.x - 0.6 * m, top.y, foot.x + 1.4 * m, foot.y - 1.9 * m]);
     }
     return out;

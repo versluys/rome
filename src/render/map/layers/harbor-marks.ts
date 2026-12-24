@@ -59,15 +59,14 @@ export class HarborMarks {
     });
   }
   setVisible(on: boolean): void { this.box.hidden = !on; if (!on) this.boxes = []; }
-  /** `there`: where figures stand, by hex, and `over`: what they cover on the screen. No anchor is drawn on a ship, and a mouth's gate steps aside for one. */
-  update(there: ReadonlyMap<string, { room: number; x: number }>, over: readonly (readonly [number, number, number, number])[]): void {
+  /** `over`: what figures cover on the screen. No anchor is drawn on a ship, and a mouth's gate steps aside for one, toward the sea. */
+  update(over: readonly (readonly [number, number, number, number])[]): void {
     if (this.box.hidden) return;
     const w = this.box.clientWidth, h = this.box.clientHeight, small = this.ctx.small, named = this.names || this.camera.dist < this.camera.maxDist * 0.2;
     this.boxes = [];
     for (const it of this.items) {
       const { m, el } = it, s = this.camera.toScreen(m.x, this.ctx.groundY(m.x, m.z), m.z), half = (m.gate ? 13 : m.mine ? 12 : 10) * (small ? 0.8 : 1);
-      const aside = m.gate ? there.get(m.hex) : undefined;
-      if (s && aside) s.x = Math.min(s.x, aside.x - aside.room - half);
+      if (s && m.gate) for (let k = 0; k < 3; k++) { const b = over.find(b => s.x + half > b[0] && s.x - half < b[2] && s.y + half > b[1] && s.y - half < b[3]); if (!b) break; s.x = b[0] - half - 3; }
       it.at = s && (m.gate || !over.some(b => s.x > b[0] && s.x < b[2] && s.y > b[1] && s.y < b[3])) && s.x > -20 && s.x < w + 20 && s.y > -20 && s.y < h + 20 ? { x: s.x, y: s.y } : null;
       el.style.display = it.at ? '' : 'none';
       if (!it.at) continue;

@@ -13,6 +13,7 @@ import { battleHelp, battleTitle, loss, NO_RETREAT, partsOf, SETTLE, SETTLE_LOSS
 import { ROSTER_CSS, upper } from './roster';
 import { SEA_CSS } from './sea';
 import { REPORT_CSS } from './sea-report';
+import { SQUALL_CSS } from './squall';
 import { count, menOf } from './seen';
 import type { Choice } from './turns';
 
@@ -46,6 +47,7 @@ const CSS = `
 #mapRoot.play .mturn small{font:15px/1.2 "Alegreya Sans",system-ui,sans-serif}
 #mapRoot.play .mturn button,#mapRoot.play .mmarch [data-do=march]{background:var(--gold);color:var(--coin)}
 #mapRoot.play .mturn .mnext{order:-1;grid-column:1/3;margin-left:-8px;background:transparent;border:1px solid var(--quiet);color:var(--text)}
+#mapRoot.play .mturn .mnext{white-space:pre;line-height:1.2}
 #mapRoot.play .mturn .mnext.waiting{border-color:var(--gold);border-left-width:6px}
 #mapRoot.play .mmarch{max-width:calc(100% - 640px);bottom:max(8px,env(safe-area-inset-bottom))}
 #mapRoot.play .mmarch h2>span{font:15px "Alegreya Sans",system-ui,sans-serif}
@@ -100,7 +102,7 @@ const CSS = `
   #mapRoot.play .meet h2{font-size:20px}
   #mapRoot.play .meet .side{padding:8px 10px}
 }
-${ROSTER_CSS}${SEA_CSS}${REPORT_CSS}`;
+${ROSTER_CSS}${SEA_CSS}${REPORT_CSS}${SQUALL_CSS}`;
 
 const SHOW_TIP = 'Picks what the map shows: regions, rivers, roads and names, or a survey of the land.';
 /** Behind the mark on the bar: what a player who has picked nothing yet can do. */

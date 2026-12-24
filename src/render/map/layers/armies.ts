@@ -108,7 +108,7 @@ function boat(ctx: MapContext): Mesh {
 /** Turn an angle toward another by at most `step`, the short way round. */
 const turnTo = (a: number, to: number, step: number) => { let d = (to - a) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; return a + Math.max(-step, Math.min(step, d)); };
 
-export interface Pose { x: number; y: number; z: number; /** km drawn per metre of the figure. */ scale: number; /** Radians from north toward east. */ facing: number; /** Ground speed, km a second. */ speed: number; ferry: boolean; /** His height on the screen, in the device's own pixels. */ px: number }
+export interface Pose { x: number; y: number; z: number; /** km drawn per metre of the figure. */ scale: number; /** Radians from north toward east. */ facing: number; /** Ground speed, km a second. */ speed: number; ferry: boolean; /** His height on the screen, in the device's own pixels. */ px: number; /** A ship in a storm, 0 to 1. */ rough?: number; /** A ship that goes down, 0 to 1. */ sunk?: number }
 
 /** One army: its man, his banner, and the marks under him. */
 export class ArmyFigure {
@@ -197,7 +197,7 @@ export class ArmyFigure {
     const s = q.scale, M = this.motion;
     this.facing = this.facing === null ? q.facing : turnTo(this.facing, q.facing, dt * 5);
     this.lift += ((q.ferry ? 0.2 : 0) - this.lift) * Math.min(1, dt * 8);
-    this.root.position.set(q.x, q.y + this.lift * s, q.z); this.root.scaling.setAll(s);
+    this.root.position.set(q.x, q.y + this.lift * s, q.z); this.root.scaling.setAll(s * (1 - 0.96 * (q.sunk ?? 0) ** 2)); // figures are drawn over the map, so no water can close over a ship: it dwindles
     this.body.rotation.y = this.facing;
     this.wind += dt * (1 + 0.35 * this.stream);
     this.stream += ((q.speed > 0 ? 1 : 0) - this.stream) * Math.min(1, dt * 2);
@@ -231,7 +231,9 @@ export class ArmyFigure {
       // On the water: up and down, and over to one side and the other. A ship under way does it faster.
       bob = MAST_FOOT + 0.035 * Math.sin(this.wind * 1.3);
       this.hull.position.y = bob - MAST_FOOT;
-      this.hull.rotation.set(0.025 * Math.sin(this.wind * 1.1 + 1), 0, 0.045 * Math.sin(this.wind * 0.9));
+      // In a storm it is thrown about, and one that is lost heels over.
+      const r = q.rough ?? 0, d = q.sunk ?? 0;
+      this.hull.rotation.set(0.025 * Math.sin(this.wind * 1.1 + 1) + r * 0.2 * Math.sin(this.wind * 5.3) - d * 0.5, 0, 0.045 * Math.sin(this.wind * 0.9) + r * 0.3 * Math.sin(this.wind * 4.1) + d * 0.9);
     }
     this.pole.position.set(hx, bob, hz);
     this.cloth.position.set(hx, bob + POLE - 0.17, hz);
@@ -250,7 +252,7 @@ export class ArmyFigure {
       this.shadow.place(q.x, q.y, q.z, s * (this.hull ? 1.1 : M ? 1 : 0.7));
       if (this.selected) this.ring.place(q.x, q.y, q.z, s * (this.hull ? 1.35 : 1));
     }
-    this.shadow.mesh.setEnabled(this.shown && !q.ferry); this.ring.mesh.setEnabled(this.shown && this.selected && !q.ferry);
+    this.shadow.mesh.setEnabled(this.shown && !q.ferry && !q.sunk); this.ring.mesh.setEnabled(this.shown && this.selected && !q.ferry && !q.sunk);
   }
 
   /** This army is no more. */

@@ -35,10 +35,11 @@ export interface Box { readonly x: number; readonly y: number; readonly w: numbe
 export interface Placed { readonly side: 'above' | 'below' | 'right' | 'left'; readonly x: number; readonly y: number; /** Less than its own height when it fits on no side whole: then it scrolls. */ readonly h: number }
 /** Between it and what it explains, px. */
 const GAP = 8;
-/** Beside `at` and inside `win`: over it if there is room, else under it, else beside it, else where there is most room. */
-export function placeTip(at: Box, tip: { readonly w: number; readonly h: number }, win: Box): Placed {
+/** Beside `at` and inside `win`: over it if there is room, else under it, else beside it, else where there is most room. `under`: under it first, because over it lies something he looks at. */
+export function placeTip(at: Box, tip: { readonly w: number; readonly h: number }, win: Box, under = false): Placed {
   const right = win.x + win.w, foot = win.y + win.h, w = Math.min(tip.w, win.w), into = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
   const x = into(at.x + at.w / 2 - w / 2, win.x, right - w), above = at.y - GAP - win.y, below = foot - (at.y + at.h + GAP);
+  if (under && tip.h <= below) return { side: 'below', x, y: at.y + at.h + GAP, h: tip.h };
   if (tip.h <= above) return { side: 'above', x, y: at.y - GAP - tip.h, h: tip.h };
   if (tip.h <= below) return { side: 'below', x, y: at.y + at.h + GAP, h: tip.h };
   const y = into(at.y + at.h / 2 - tip.h / 2, win.y, foot - tip.h);
@@ -246,7 +247,7 @@ export class Tips {
     box.classList.remove('wide');
     // A mark explains its whole panel, so its words keep off the panel when there is room beyond it.
     const card = isMark(on.el) ? on.el.closest('.panel')?.getBoundingClientRect() : undefined, clear: Box | undefined = card && { ...at, y: card.top, h: card.height };
-    const fit = (): Placed => { const b = box.getBoundingClientRect(), size = { w: Math.ceil(b.width), h: Math.ceil(b.height) }, p = clear && placeTip(clear, size, inside); return p && (p.side === 'above' || p.side === 'below') && p.h === size.h ? p : placeTip(at, size, inside); };
+    const fit = (): Placed => { const b = box.getBoundingClientRect(), size = { w: Math.ceil(b.width), h: Math.ceil(b.height) }, p = clear && placeTip(clear, size, inside); return p && (p.side === 'above' || p.side === 'below') && p.h === size.h ? p : placeTip(at, size, inside, on.el.hasAttribute('data-tip-below')); };
     p = fit();
     const tall = box.getBoundingClientRect().height;
     if (p.h < tall || tall > inside.h * 0.4) { box.classList.add('wide'); p = fit(); }
