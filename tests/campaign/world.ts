@@ -34,7 +34,8 @@ export function small(o: Small): CampaignWorld {
     rivers: { blocked: (o.blocked ?? []).map(([a, b]) => ({ a, b, river: 'Test River' })), slow: [], crossings: [] },
     movement: { meta: {}, rules: { ...INTERIM_RULES, allowance: 4, snowLoss: 0.15, ...o.rules }, snow: o.snow, hexes: o.hexes.filter(h => !high.has(h)).map(id => ({ id, parts: o.parts?.[id] ?? {} })), harbors: [] },
     settlements: { capitals: Object.fromEntries(more.flatMap(m => (m.size ? [[`r-${m.name}`, m.size]] : []))), towns: (o.towns ?? []).map(t => ({ ...t, region: t.region ?? `r-${seats[0]![0]}` }) as unknown as TownRecord), villages: [] },
-    resources: { hexes: [], ores: [], regions: [], claims: [] },
+    // Nobody goes hungry and nobody has coin to earn, so that a scene is about nothing else.
+    resources: { hexes: [], ores: [], regions: [...seats.map(([f]) => `r-${f}`), ...more.map(m => `r-${m.name}`)].map(id => ({ id, faction: 'valley', yields: { grain: 1_000_000 }, ores: [] })), claims: [] },
   };
   return world as unknown as CampaignWorld;
 }

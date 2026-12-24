@@ -4,18 +4,18 @@
 //   2. It marches at an enemy army in its faction's land that it can beat, or at a place the player has taken from
 //      them, whichever is nearer by march.
 //   3. With neither it finishes the march it has begun, and then goes back to its post.
-//   4. Men who fled into a capital come out again as an army when enough of them are there and nobody stops them.
+//   4. Men who fled into a capital or were trained there come out again as an army when enough of them are there and nobody stops them.
 import { FACTIONS, type CampaignArmy, type CampaignState } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
 import { reach } from '../shared/march';
-import { isGeneral, menOf, strongest, whoMarches, withArmy } from './armies';
+import { inOrder, isGeneral, menOf, strongest, whoMarches, withArmy, withoutArmy } from './armies';
 import type { Block } from './blocks';
 import { apart, type Land, type Place } from './land';
 import { walk } from './marching';
 import type { News } from './news';
 import { asArmy, asOne, garrisonOf, holderOf, sideOf, withGarrison } from './places';
 import { newArmy } from './ranks';
-import { SCOUTS_NAME, STEWARD_ODDS_PERCENT, STEWARD_SALLY, STEWARD_TURNS, STEWARD_WATCH } from './rules';
+import { SCOUTS_NAME, START_LIST, STEWARD_ODDS_PERCENT, STEWARD_SALLY, STEWARD_TURNS, STEWARD_WATCH } from './rules';
 import { garrisonSize } from './start';
 
 type Men = Parameters<typeof menOf>[0];
@@ -67,6 +67,21 @@ export function comeOut(l: Land, start: CampaignState): CampaignState {
     if (!out.length || menOf({ units: out }) < STEWARD_SALLY) continue;
     if (s.armies.some(x => x.faction === s.player && apart(x.hex, p.hex) <= STEWARD_WATCH && !beats({ units: out }, x))) continue;
     s = newArmy(withGarrison(s, p.id, stay), f, p.hex, 0, out).state;
+  }
+  return s;
+}
+
+/** Two armies of a faction in one of its capitals become one, as long as it is no bigger than the one it started with. The one with a general, or else the older, takes in the other. */
+export function gather(l: Land, start: CampaignState): CampaignState {
+  let s = start;
+  for (const { id } of start.armies) {
+    const a = s.armies.find(x => x.id === id), p = a && l.placeAt.get(a.hex);
+    if (!a || a.faction === s.player || scouts(a) || !p || holderOf(s, p) !== a.faction) continue;
+    for (const b of s.armies.filter(x => x.id > a.id && x.hex === a.hex && x.faction === a.faction && !scouts(x))) {
+      const [into, from] = !s.armies.find(x => x.id === id)!.units.some(isGeneral) && b.units.some(isGeneral) ? [b.id, a.id] : [a.id, b.id], units = [into, from].flatMap(i => s.armies.find(x => x.id === i)?.units ?? []);
+      if (units.length > START_LIST[a.faction].units.length || !s.armies.some(x => x.id === a.id)) continue;
+      s = withArmy(withoutArmy(s, from), into, { units: inOrder(units) });
+    }
   }
   return s;
 }

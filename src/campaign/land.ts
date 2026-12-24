@@ -2,7 +2,7 @@
 // (src/shared/march.ts), and what places are called.
 import type { CampaignWorld, PlaceId } from '../shared/campaign';
 import { FACTIONS, MARCH_UNIT } from '../shared/campaign';
-import type { FactionCode, SettlementSize } from '../shared/hexmap';
+import type { FactionCode, OreSite, SettlementSize, Yield } from '../shared/hexmap';
 import { marchHexes, marchMap, neighbours, type MarchMap } from '../shared/march';
 import { SIGHT_LAND } from './rules';
 
@@ -56,6 +56,8 @@ export interface Land {
   readonly placeById: ReadonlyMap<PlaceId, Place>;
   /** Where each faction's armies belong: its seat first, then the capital that borders the most regions of others. */
   readonly posts: Readonly<Record<FactionCode, readonly Place[]>>;
+  /** What the land gives (economy.ts): by region its yields and the ids of its mines, by town its share in a hundred and its mines, and every mine. */
+  readonly goods: { readonly region: ReadonlyMap<string, { readonly yields: Partial<Record<Yield, number>>; readonly ores: readonly string[] }>; readonly towns: ReadonlyMap<string, { readonly share: number; readonly ores: readonly string[] }>; readonly ores: ReadonlyMap<string, OreSite> };
   /** A full march allowance, in hundredths. */
   readonly full: number;
   /**
@@ -101,6 +103,10 @@ export function readLand(w: CampaignWorld): Land {
   spots.forEach((x, i) => { if (!rows.has(x.r)) rows.set(x.r, i); });
   return {
     regionOf, regionIds: regions.map(r => r.id), spots, rows, spot: hex => { const i = placeOf.get(hex); return i === undefined ? spot(hex) : spots[i]!; },
+    goods: {
+      region: new Map(w.resources.regions.map(r => [r.id, r])), ores: new Map(w.resources.ores.map(o => [o.id, o])),
+      towns: new Map(w.settlements.towns.map(t => [t.id, { share: Math.round((t.share ?? 0) * 100), ores: (t.holds ?? []).flatMap(h => (h.kind === 'ore' && h.id) || []) }])),
+    },
     capitals: regions.flatMap(r => placeOf.get(r.hex) ?? []),
     map, full: Math.round(w.movement.rules.allowance * MARCH_UNIT),
     places, placeAt, placeById: new Map(places.map(p => [p.id, p])), posts,

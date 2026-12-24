@@ -3,18 +3,21 @@
 import { seasonOf, yearOf, type CampaignState } from '../shared/campaign';
 import { snowbound } from '../shared/march';
 import { armyById, men, menOf, withArmy } from './armies';
+import { closeBooks } from './economy';
 import { passName, type Land } from './land';
 import { goOn } from './marching';
 import type { News } from './news';
 import { sight } from './sight';
-import { comeOut, steer } from './stewards';
+import { comeOut, gather, steer } from './stewards';
+import { keepHouse } from './treasurer';
 
 export function nextTurn(l: Land, s: CampaignState, news: News): CampaignState {
-  let state: CampaignState = { ...s, turn: s.turn + 1 };
-  const season = seasonOf(state.turn), name = season.charAt(0).toUpperCase() + season.slice(1), seen = sight(l, s);
-  news.add({ kind: 'turn', text: `${name} of year ${yearOf(state.turn)} begins.` });
+  const season = seasonOf(s.turn + 1), name = season.charAt(0).toUpperCase() + season.slice(1), seen = sight(l, s);
+  news.add({ kind: 'turn', text: `${name} of year ${yearOf(s.turn + 1)} begins.` });
+  // The old turn ends first: the stewards spend, and then everybody's books are closed.
+  let state: CampaignState = { ...closeBooks(l, keepHouse(l, s), news), turn: s.turn + 1 };
   const percent = Math.round((l.map.rules.snowLoss ?? 0) * 100);
-  for (const a of s.armies) {
+  for (const a of state.armies) {
     state = withArmy(state, a.id, { left: l.full });
     const pass = snowbound(l.map, a.hex, season);
     if (!pass || !percent) continue;
@@ -24,7 +27,7 @@ export function nextTurn(l: Land, s: CampaignState, news: News): CampaignState {
     // He hears of the armies in sight, and how many men it cost only of those he can count.
     if (detail) news.add({ kind: 'snow', hex: a.hex, army: a.id, text: `Winter catches the ${a.name} on ${passName(pass)}. It loses ${detail === 'full' ? men(lost) : 'men'}${now ? ' and can still march out' : ' and is no more'}.` });
   }
-  return walkOn(l, comeOut(l, state), news, true);
+  return walkOn(l, gather(l, comeOut(l, state)), news, true);
 }
 
 /**
