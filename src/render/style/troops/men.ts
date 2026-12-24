@@ -91,7 +91,7 @@ export function man(m: Fig, o: ManOpts): void {
 
   // ---------------- legs
   // the hero's shoe stands on the ground; a rider's hangs at his ankle
-  const shoes = (top: number): void => { const f = new Fig(m.detail); b.shoe(f.at('footR'), 1, 'leather', top); b.shoe(f.at('footL'), -1, 'leather', top); m.add(f, translate(0, P.ankleR[1] - 0.085, 0)); };
+  const shoes = (top: number): void => { const f = new Fig(m.detail); b.shoe(f.at('footR'), 1, 'leather', top); b.shoe(f.at('footL'), -1, 'leather', top); closeSoles(f); m.add(f, translate(0, P.ankleR[1] - 0.085, 0)); };
   const cloth = 'tunic';
   if (trousers) {
     for (const side of [1, -1] as const) {
@@ -184,7 +184,7 @@ export function man(m: Fig, o: ManOpts): void {
   if (o.fur) furs(m, b, P, n);
   if (o.scarf) { tube(g('trim'), t => { const a = t * TAU; return [Math.cos(a) * 0.080, 1.475 + 0.006 * Math.sin(3 * a), -0.010 + Math.sin(a) * 0.076]; }, t => 0.020 + 0.003 * Math.sin(t * 44), n(9), n(40), [0, 1, 0]); blob(g('trim'), 0.024, 0.030, 0.017, translate(0.004, 1.445, 0.082), n(10), n(7)); }
   if (o.torc) for (const s of [0, 1]) { torus(g('gold'), 0.075, 0.0105, translate(0, 1.515 - s * 0.001, -0.004), Math.PI / 2 + 0.3, Math.PI / 2 + TAU - 0.3, n(30), n(7)); blob(g('gold'), 0.018, 0.018, 0.018, translate((s ? 1 : -1) * 0.024, 1.512, 0.070), n(9), n(7)); }
-  if (o.cloak) cloak(m, b, o.cloak === 'long' ? (seated ? 0.92 : 0.42) : 1.0, seated, n);
+  if (o.cloak) cloak(m, b, o.cloak === 'long' ? (seated ? 0.92 : 0.42) : 1.0, seated, n, o.armour === 'lamellar');
 
   // ---------------- things carried
   m.at('chest');
@@ -193,7 +193,8 @@ export function man(m: Fig, o: ManOpts): void {
   if (o.scabbard) { const d = norm([0.05, -1, -0.32]), top: V3 = seated ? [-0.25, 0.98, -0.10] : [0.235, 0.96, -0.07]; tube(g('leatherDark'), t => add(top, mul(d, 0.62 * t)), (t, a) => capped(t, 0.02, 0.06) / Math.hypot(Math.cos(a) / 0.011, Math.sin(a) / 0.029), n(10), n(8), [0, 0, 1]); tube(g('bronze'), t => add(top, mul(d, 0.52 + 0.1 * t)), (t, a) => (1.12 * capped(t, 0.05, 0.3)) / Math.hypot(Math.cos(a) / 0.011, Math.sin(a) / 0.029), n(10), n(4), [0, 0, 1]); tube(g('bone'), t => add(top, mul(d, -0.13 * t)), t => 0.015 + 0.008 * bump(t - 1, 0.18) + 0.010 * bump(t, 0.1), n(9), n(8)); }
   if (o.shield) shield(m.at('handL'), o, b, n);
   if (o.faceCloth) faceCloth(m.at('head'), H, n);
-  if (o.weapon) weapon(m.at('handR'), o, b, n);
+  // the weapon is a part of its own, not of the hand, so the campaign map can fold it away and give him the banner
+  if (o.weapon) weapon(m.at(o.weapon === 'bow' ? 'handR' : 'prop1'), o, b, n);
   // the Legion fights with the sword: a second weapon in the same grip, drawn when the lines close
   if (o.weapon === 'javelin' && o.stance !== 'roof') weapon(m.at('prop2'), { ...o, weapon: 'sword' }, b, n);
 }
@@ -289,14 +290,24 @@ function furs(m: Fig, b: Body, P: Pose, n: N): void {
 }
 
 /** Cloth hung from the shoulders down the back, folded, with a trim along the hem. */
-function cloak(m: Fig, b: Body, yLow: number, seated: boolean, n: N): void {
+/** The upper edge of each sole goes up and in under the shoe, so no grass shows between the two. */
+function closeSoles(f: Fig): void {
+  for (const part of f.parts.values()) {
+    if ((part.mat as string) !== 'leatherDark') continue;
+    const p = part.geo.pos, k = p.length / 3; let x = 0, z = 0; for (let i = 0; i < p.length; i += 3) { x += p[i]! / k; z += p[i + 2]! / k; }
+    for (let i = 0; i < p.length; i += 3) if (p[i + 1]! > 0.012) { p[i] = mix(p[i]!, x, 0.10); p[i + 1] = 0.034; p[i + 2] = mix(p[i + 2]!, z, 0.06); }
+  }
+}
+
+/** `coat`: he wears a coat of plates under it, which stands off the body and swings with his thighs. */
+function cloak(m: Fig, b: Body, yLow: number, seated: boolean, n: N, coat: boolean): void {
   m.at('cloak');
   const fold = foldField({ n: 9, amp: 1, seed: 31, sharp: 0.7 }), A0 = -0.12, A1 = -Math.PI + 0.12, yTop = 1.475;
   const at = (u: number, v: number, off: number): V3 => {
     const a = mix(A0, A1, u), y = mix(yTop, yLow, v), q = b.torso(a, Math.max(0.95, y), 0), over = smooth(0, 0.14, v), f = fold(a * 1.6, v);
-    const flow = seated ? 0.42 * v * v : 0.10 * v * v, r = 0.055 + (0.03 * v + 0.004) * f, d = norm([q[0], 0, q[2]]);
+    const flow = seated ? 0.42 * v * v : 0.10 * v * v, r = 0.055 + (0.03 * v + 0.004) * f, room = coat ? 0.022 * over + (seated ? 0 : 0.060 * smooth(0.40, 0.74, v)) : 0, d = norm([q[0], 0, q[2]]);
     const wide = 1 + 0.18 * over * (1 - v * 0.4);
-    return add([q[0] * wide, y, q[2]], add(mul(d, r + off), [0, 0, -flow]));
+    return add([q[0] * wide, y, q[2]], add(mul(d, r + off), [0, 0, -flow - room]));
   };
   for (const [slot, off, flip] of [['cloak', 0, false], ['cloak', -0.006, true]] as const) surface(m.p(slot), n(64), n(30), (u, v) => at(u, v, off), { size: [1.4, 1.1], inside: flip ? [0, 1.1, -1.5] : [0, 1.1, 0.05], col: (u, v) => (0.72 + 0.28 * smooth(-0.8, 0.7, fold(mix(A0, A1, u) * 1.6, v))) });
   tube(m.p('trim'), t => at(t, 0.985, 0.0), (_t, a) => 1 / Math.hypot(Math.cos(a) / 0.03, Math.sin(a) / 0.007), n(8), n(64), [0, 0, -1]);

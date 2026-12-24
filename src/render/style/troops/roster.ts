@@ -50,7 +50,7 @@ export const TROOPS = {
   ta_skirm: { side: 0, faction: 'basin', man: SKIRM, like: 'rr_skirm' },
 
   // Almadena (#284)
-  al_axe: { side: 0, faction: 'southland', man: { stance: 'axe', helmet: 'cone', beard: 'full', armour: 'lamellar', arms: 'hoops', hem: 0.47, legs: 'plated', sash: true, cloak: 'long', shield: 'sun', weapon: 'axe' } },
+  al_axe: { side: 0, faction: 'southland', man: { stance: 'axe', helmet: 'cone', beard: 'full', armour: 'lamellar', arms: 'hoops', hem: 0.48, legs: 'plated', sash: true, cloak: 'long', shield: 'sun', weapon: 'axe' } },
   al_palm: { side: 0, faction: 'southland', man: { stance: 'spear', helmet: 'steelCap', beard: 'full', armour: 'quilt', hem: 0.52, legs: 'trousers', sash: true, shield: 'palm', weapon: 'spear' } },
   al_quarry: { side: 0, faction: 'southland', man: { stance: 'sword', helmet: 'turban', beard: 'full', chest: 'tunic', armour: 'harness', hem: 0.70, legs: 'bare', arms: 'bracers', sash: true, shield: 'buckler', weapon: 'chopper' } },
   al_shade: { side: 0, faction: 'southland', man: { stance: 'bow', helmet: 'cloth', beard: 'moustache', armour: 'none', hem: 0.36, legs: 'trousers', sash: true, arms: 'bracers', quiver: true, weapon: 'bow' } },
