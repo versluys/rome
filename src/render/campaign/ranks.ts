@@ -27,7 +27,7 @@ export function armyOffers(api: Pick<CampaignApi, 'apply'>, s: CampaignState, ar
     if (!no) list.push({ id: 'split', label: 'Split off', order: split, tip: 'The units you picked become an army of their own.' });
     const inside: Offer['order'] = { kind: 'garrison', army: army.id, units: picked }, open = !!place?.mine && !refusal(api, s, inside);
     const all = picked.length === army.units.length;
-    if (open) list.push({ id: 'garrison', label: `Into ${place.name}`, order: inside, tip: `${all ? `The whole army goes into ${place.name}` : 'They go inside'} and guard${all ? 's' : ''} it. You can call them out again, and they march the turn after.` });
+    if (open) list.push({ id: 'garrison', label: `Into ${place.name}`, order: inside, tip: `${all ? `The whole army goes into ${place.name}` : 'They go inside'} and guard${all ? 's' : ''} it. You can send them out again, and they march the turn after.` });
     return { list, ...(!open && no && { no }) };
   }
   list.push(...holdOffer(api, s, army, place));
@@ -47,5 +47,5 @@ export function armyOffers(api: Pick<CampaignApi, 'apply'>, s: CampaignState, ar
 export function placeOffers(api: Pick<CampaignApi, 'apply'>, s: CampaignState, place: PlaceId, picked: readonly number[]): Offers {
   if (!picked.length) return { list: [] };
   const order: Offer['order'] = { kind: 'muster', place, units: picked }, no = refusal(api, s, order);
-  return no ? { list: [], no } : { list: [{ id: 'muster', label: 'Call out', order, tip: 'They come out as an army and can set out next turn, not in this one.' }] };
+  return no ? { list: [], no } : { list: [{ id: 'muster', label: 'Send out', order, tip: 'They stand on the map as an army of their own. Rested men can march at once, and men who went in this turn march next turn. Without a general a captain leads them.' }] };
 }

@@ -18,8 +18,9 @@ describe('bannerHolder', () => {
     expect(h?.soldier.officer).toBe('Captain Fremont');
     expect(bannerHolder(guard(rider({ officer: 'Captain Fremont', alive: false })))).toBeNull();
   });
-  it('is nobody for units that are not the general\'s guard', () => {
-    expect(bannerHolder(guard(rider({ isCap: true }), 'cav'))).toBeNull();
+  it('is the captain in any unit of an army without a general, and nobody in the others', () => {
+    expect(bannerHolder(guard(rider({ isCap: false }), 'cav'))?.rank).toBe('officer');
+    expect(bannerHolder(guard(null, 'cav'))).toBeNull();
     expect(bannerHolder(guard(null))).toBeNull();
   });
 });

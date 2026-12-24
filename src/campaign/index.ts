@@ -13,13 +13,14 @@
 //   economy.ts   coin, grain and men: what land gives, what armies eat, the accounts and closing them
 //   recruit.ts   training, making up losses, sending men home, taxes, buying grain, and what a city shows
 //   season.ts    end of turn
+//   generals.ts  a new general every year or two
 //   stewards.ts  who moves the other factions' armies
 //   treasurer.ts how a steward taxes, feeds and recruits
 //   sight.ts     the fog of war: what the player sees, and what a faction knows
 //   ground.ts    the ground he sees and has seen
 //   news.ts      what he is told, cut to what he saw
 import { FACTION_NAMES, type CampaignArmy, type CampaignOrder, type CampaignState, type CreateCampaign, type OrderResult } from '../shared/campaign';
-import { armyById, enemies, farBigger, fitMen, strongest, withArmy } from './armies';
+import { armyById, enemies, farBigger, fitMen, leaderOf, strongest, withArmy } from './armies';
 import { battleArmies, battleWalls, settle } from './battles';
 import { realm, warn, withEconomy } from './economy';
 import { explore, ground } from './ground';
@@ -116,6 +117,7 @@ export const createCampaign: CreateCampaign = world => {
     plan: (s, army, to) => plan(land, fitMen(s), army, to),
     battleArmies: s => battleArmies(land, fitMen(s)),
     battleWalls,
+    leader: leaderOf,
     realm: s => realm(land, withEconomy(land, fitMen(s))),
     city: (s, place) => city(land, withEconomy(land, fitMen(s)), place),
     summary: s => ({ faction: s.player, ...(s.heir && { heir: s.heir }), turn: s.turn, regions: Object.values(s.regions).filter(f => f === s.player).length, won: s.won, lost: s.lost }),

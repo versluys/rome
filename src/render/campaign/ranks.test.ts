@@ -24,7 +24,7 @@ describe('the orders a panel offers', () => {
     const back = mine(g)[0]!, put = armyOffers(api, g.s, back, ids, [], seat(g)).list.find(o => o.id === 'garrison')!;
     g.do(put.order);
     const out = placeOffers(api, g.s, 'capital:r-basin', [ids[0]!]);
-    expect(out.list.map(o => o.label)).toEqual(['Call out']);
+    expect(out.list.map(o => o.label)).toEqual(['Send out']);
     expect(out.list[0]!.tip).toContain('next turn');
     g.do(out.list[0]!.order);
     expect(mine(g)[1]!.left).toBe(0);

@@ -238,7 +238,7 @@ All of it happens in the army's own hex, costs nothing, and is refused while a b
 | `split` | both armies keep what the one had | the old army keeps it, the new one has none | goes where his unit goes |
 | `join` | the smaller of the two | that of the army that is joined | the first general leads |
 | `garrison` | the army keeps its own; the men inside have none | the army keeps it, if it is still there | goes in when his unit does |
-| `muster` | none until next turn | none | comes out when his unit does |
+| `muster` | all of it, or none when one of the units went in this turn | none | comes out when his unit does |
 
 - **Names.** A new army gets the first free one of "Talassa army", "Second Talassa army", "Third Talassa army" and so on.
 - **The general** comes first in every list. An army or a garrison without him goes on without one.
@@ -319,9 +319,14 @@ Of the coin over 4,000 a quarter is spent by the court each turn, and the accoun
 
 `realm` and `city` work out the end of the turn with the same functions the end of the turn uses, as if no more orders were given. So the lines add up to exactly what then happens (`tests/campaign/economy.test.ts`). Every line is rounded down by itself. "Missing" in the grain account is what is not there, so that the store ends at 0 and not below.
 
-### When every general is dead
+### New generals and captains
 
-Nothing brings one back yet. An army goes on without one, as Eric decided on Dec 5. *A proposal for him:* a year after his death a new general appears at the seat, free, as his heir. That fits a comeback in a year.
+Eric, Dec 24: "New generals show up every year or two at the main Capitol (timing is negotiable)", and men sent out of a garrison go "under the command of a captain (so not as much rally effect as a general)".
+
+- **A new general comes of age** 4 to 8 turns after the last one (`GENERAL_TURNS`), drawn with the campaign's own random numbers. He appears in the garrison of the seat with a full guard, for no coin. When the seat is lost he appears in the largest capital the faction still holds. The rule is the same for all four factions, and each has its own dates (`generals` in the state). The player hears of his own, with the event `general`.
+- **At most three living generals** (`GENERALS_MOST`, a first guess): each brings a guard of horse for nothing. A faction that has three gets the next one as soon as one has died.
+- **An army without a general has a captain.** His name comes from the faction's list (`src/data/officers.ts`) by the army's id, so an army keeps its captain (`leader`). In a battle he is the first of the officers and leads from the strongest foot (`ArmySpec.led`).
+- **Rested men march at once** when they are sent out. A unit that went into a place this turn, or fled there, marches next turn (`CampaignUnit.since`). Otherwise an army could rest in a city and march on in the same turn.
 
 ## Stewards
 
@@ -388,7 +393,7 @@ Every army of another faction is an enemy until there are treaties.
 - **Where they stand** follows the shape of `ARMIES`, for any number of units: skirmishers ahead and spread to screen the line, foot in one or more lines, horse on the wings (right first), archers behind, the general at the back. More than two units of horse on a wing wait in rows behind the archers. A very deep army closes up its rows so that everybody is on the field.
 - **A worn unit** gets only the width its men take up, by the Sim's own rule for how many stand in front (`startFiles`), so a worn army keeps the same gaps in a shorter line (#265).
 - **The generals** are called "Aquilar General" and "Morivik General" in the battle, after their armies, so the log tells them apart. A general with a name of his own keeps it.
-- **A dead general is not replaced** (Eric, Dec 5). The army goes on without one, and `captain` is then empty.
+- **A dead general is not replaced in his army** (Eric, Dec 5). A captain leads it on: `led` is then `captain` and `captain` is empty (Eric, Dec 24).
 - **The general is dead when his unit has no men left.** The contract does not say whether the man himself fell.
 
 ## The result of a battle

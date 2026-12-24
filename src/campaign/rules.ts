@@ -59,6 +59,11 @@ export const GARRISON_SEAT = 1;
 export const GARRISON_KINDS: readonly Kind[] = ['inf', 'archer', 'inf', 'archer'];
 export const GARRISON_NAMES: Readonly<Record<Kind, string>> = { inf: 'Foot', archer: 'Bowmen', skirm: 'Javelins' };
 
+/** A new general comes of age this many turns after the last one, at least and at most (Eric, Dec 24: "every year or two"). */
+export const GENERAL_TURNS = [4, 8] as const;
+/** A faction with this many living generals waits for the next. First guess (the Lead's): each brings a guard of horse for nothing. */
+export const GENERALS_MOST = 3;
+
 // ---- Coin, grain and men (#306). All first guesses, tuned with the seeded campaigns in docs/campaign-spec.md. ----
 
 /** What the people of a capital or a town pay in a turn, by its size. */

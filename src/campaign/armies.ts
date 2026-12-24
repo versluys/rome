@@ -1,4 +1,5 @@
 // Small helpers on the state's armies. Nothing here changes a state: each returns a new one.
+import { OFFICERS } from '../data/officers';
 import { TYPES } from '../data/units';
 import type { UnitCost, UnitType } from '../shared/battle';
 import { FACTION_NAMES, seasonOf, type CampaignArmy, type CampaignState, type CampaignUnit } from '../shared/campaign';
@@ -16,6 +17,17 @@ const FREE: UnitCost = { coin: 0, grain: 0, manpower: 0 };
 /** What a unit of the type costs at full strength. A type without a price, which no faction fields, costs nothing. */
 export const costOf = (key: string): UnitCost => typeOf(key).cost ?? FREE;
 export const isGeneral = (u: { readonly t: string }): boolean => typeOf(u.t).cls === 'cap';
+
+const CAPTAINS = Object.fromEntries(Object.entries(OFFICERS).map(([f, list]) => [f, list.map(n => n.replace(/^\S+/, 'Captain'))])) as Record<FactionCode, string[]>;
+/** Who leads: the general, or the captain of an army without one (Eric, Dec 24). An army keeps its captain as long as it lives. */
+export const leaderOf = (a: Pick<CampaignArmy, 'id' | 'faction' | 'units'>): string => a.units.find(isGeneral)?.name ?? CAPTAINS[a.faction][a.id % CAPTAINS[a.faction].length]!;
+/** The officers of an army for a battle: its captain first when it has no general, then the others in their order. */
+export function officersOf(a: Pick<CampaignArmy, 'id' | 'faction' | 'units'>): readonly string[] {
+  const all = OFFICERS[a.faction];
+  if (a.units.some(isGeneral)) return all;
+  const n = a.id % all.length;
+  return [leaderOf(a), ...all.filter((_, i) => i !== n)];
+}
 
 export const armyById = (s: CampaignState, id: number): CampaignArmy | undefined => s.armies.find(a => a.id === id);
 export const whoMarches = (s: CampaignState, a: CampaignArmy): March => ({ season: seasonOf(s.turn), faction: a.faction });
@@ -46,6 +58,9 @@ export const withoutArmy = (s: CampaignState, id: number): CampaignState => ({ .
 
 /** "1 man", "240 men". */
 export const men = (n: number): string => (n === 1 ? '1 man' : `${n} men`);
+
+/** Units that go into a place in this turn. They cannot march out again before the next. */
+export const goneIn = (units: readonly CampaignUnit[], turn: number): CampaignUnit[] => units.map(u => ({ ...u, since: turn }));
 
 /** Generals first, the others in the order they were in. */
 export const inOrder = (units: readonly CampaignUnit[]): CampaignUnit[] => [...units.filter(isGeneral), ...units.filter(u => !isGeneral(u))];

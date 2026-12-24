@@ -1157,12 +1157,12 @@
     },
     "313": {
       "changed": [
-        "Your cities earn coin and grain, and train units. A lost army can be raised again in about a year.",
+        "New since your last try: a group files through a gate, you can send men out of a city under a captain, and a new general comes of age every one to two years.",
         "Everybody eats every turn. When the grain runs out, men leave. You are told a turn ahead.",
         "The button with your coin and grain opens your realm: taxes, buying grain and all your cities."
       ],
       "watch": [
-        "Lose your main army on purpose in the first year, and see whether you still want to go on.",
+        "Lose your main army on purpose in the first year, raise a new one, and see whether you still want to go on.",
         "Every turn, ask yourself what you gave up for what you chose."
       ],
       "questions": [

@@ -359,6 +359,8 @@ The general is one rider of his guard unit (class `cap`, `isCap`) with 4 hit poi
 
 The 45 m aura covers the unit he rides behind and not much more; the general's 70 m covers about three units of a line. The side's rally cooldown carries over: an officer who takes the banner while the general's rally is cooling down waits for it.
 
+**An army that never had a general** (`ArmySpec.led` is `captain`; Eric, Dec 24). The first officer of its list leads from the start, with the officer's numbers in the table above. He stands in the strongest unit of foot, or in the strongest unit when there is no foot. His death shocks nobody, and the next officer takes over after 3 s. Without `led`, an army with no general has nobody in command, as before.
+
 **When an officer dies.** Event, kind `cap`: "<rank> <name> is dead". No morale shock. The banner lies on the ground for 3 s again, then the next nearest rider takes it up with the next name. This goes on while the guard has riders.
 
 **Nobody takes over** if the guard has no living rider when the 3 s are up: the general was its last man, or the rest were cut down or fled meanwhile. Then no `handoff` event follows the `cap` one.

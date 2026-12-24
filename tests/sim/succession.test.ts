@@ -339,3 +339,31 @@ describe('captain succession (#43)', () => {
     expect(SIM.hash()).toBe(h);
   });
 });
+
+describe('an army without a general is led by a captain (Eric, Dec 24)', () => {
+  const men: ArmySlot[] = [{ t: 'archer', n: 'Bows', x: 0, z: -80 }, { t: 'heavy', n: 'Foot', x: 0, z: -40 }];
+  const lead = (led?: 'captain') => {
+    SIM.init({ seed: 3, matchup: true, armies: [{ name: 'a', captain: '', officers: ['Captain Lucan', 'Captain Serrano'], units: men, ...(led && { led }) }, { name: 'b', captain: '', units: [{ t: 'heavy', n: 'Foe', x: 0, z: 250 }] }] });
+    SIM.setAI(0, false); SIM.setAI(1, false); SIM.start();
+  };
+  it('he stands in the strongest foot and rallies like an officer, not like a general', () => {
+    lead('captain');
+    const foot = I('Foot'), c = foot.capSoldier;
+    expect(S().captain[0]).toBe(foot);
+    expect([c.officer, c.isCap, c.hp]).toEqual(['Captain Lucan', false, OFFICER_HP]);
+    const bows = SIM.S.units.find(u => u.name === 'Bows') as unknown as { state: string };
+    bows.state = 'routing';
+    expect(SIM.captainRally(0)).toBe(1);
+    expect(S().rallyCd[0]).toBe(OFFICER_RALLY_CD);
+    expect(OFFICER_RALLY_BONUS).toBeLessThan(CAP_RALLY_BONUS);
+  });
+  it('his death shocks nobody, and the next officer takes over', () => {
+    lead('captain');
+    const foot = I('Foot');
+    snipe(foot.capSoldier);
+    expect(foot.capShock).toBe(0);
+    run(BANNER_PICKUP + 0.2);
+    expect(foot.capSoldier.officer).toBe('Captain Serrano');
+  });
+  it('without `led` nobody leads, as before', () => { lead(); expect(S().captain[0]).toBeNull(); });
+});

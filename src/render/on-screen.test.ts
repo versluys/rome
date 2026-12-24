@@ -49,14 +49,14 @@ const PANEL = [
   'To {place}', 'To the {place} region', 'To open country', 'No way there', 'Waiting to go on to {place}', 'Waiting to go on to {place} region', 'The {army} bars the way', 'The garrison of {place} bars the way',
   // Beside the name.
   'Holding', 'Holds {place}',
-  '{n} of {n} movement', '{men} in {n} units?', 'under {faction}', 'Capital, held by {faction}', 'Capital, held by {faction}. {men} in {n} units?', 'Town in the {region} region, held by {faction}', 'Town in the {region} region, held by {faction}. {men} in {n} units?',
+  '{n} of {n} movement', '{men} in {n} units?', '{men} in {n} units?, Captain [A-Z][a-z]+', 'under {faction}', 'Capital, held by {faction}', 'Capital, held by {faction}. {men} in {n} units?', 'Town in the {region} region, held by {faction}', 'Town in the {region} region, held by {faction}. {men} in {n} units?',
   // States.
   '{n} men against {n}', '{n} men against {men}', '{n} men against {some} and {men}', 'Will fight', 'Will flee', 'Likely to flee', 'May fight or flee', 'May be gone', '{men}', '{men} inside', 'Nobody inside', 'Nobody guards it', 'Garrison not in sight',
   'Arrives this turn', 'Arrives this turn, {n} movement', '{n} turns, arrives in {season}', 'Sets out next turn', 'Stops beside it', 'Ground held by the {army}', 'The {army} bars the way on', '{n} units? picked', '{n} units? picked, {n} men',
   // What he is about to lose, and why something cannot be done.
   'Snow closes {unit} next turn. An army caught there loses men.', 'Too little movement left for the {army}.', 'Too little movement left for {place}.',
   // Buttons.
-  'Open {place}', 'Split off', 'Into {place}', 'Pick all', 'Pick none', 'Call out', 'Join with the {army}', 'Join with the {army}, {n} movement', 'Hold', 'Stop holding', 'Send', 'March', 'March up', 'Attack', 'Chase', 'Take it',
+  'Open {place}', 'Split off', 'Into {place}', 'Pick all', 'Pick none', 'Send out', 'Join with the {army}', 'Join with the {army}, {n} movement', 'Hold', 'Stop holding', 'Send', 'March', 'March up', 'Attack', 'Chase', 'Take it',
   // A unit's card.
   '{unit}', '/{n}', '{n}', 'Hurt', 'Mauled',
 ].map(t => like(t.replace(/s\?/g, 'S_')).source.replace(/S_/g, 's?')).map(r => new RegExp(r, 'i'));
@@ -154,15 +154,15 @@ describe('the panel of the map', () => {
   });
 
   it('has been through all the main states', () => {
-    for (const t of ['Hold', 'Stop holding', 'Holding', 'Will fight', 'Will flee', 'Likely to flee', 'May fight or flee', 'Nobody inside', 'Garrison not in sight', 'Sets out next turn', 'Stops beside it', 'Ground held by the Talassa army', 'No way there', 'Split off', 'Call out', 'Hurt', 'Mauled']) expect([...seen], t).toContain(t);
+    for (const t of ['Hold', 'Stop holding', 'Holding', 'Will fight', 'Will flee', 'Likely to flee', 'May fight or flee', 'Nobody inside', 'Garrison not in sight', 'Sets out next turn', 'Stops beside it', 'Ground held by the Talassa army', 'No way there', 'Split off', 'Send out', 'Hurt', 'Mauled']) expect([...seen], t).toContain(t);
     expect([...seen].some(t => reasons.has(t))).toBe(true);
   });
 
   it('has every explanation that used to stand there in a tooltip', () => {
     const all = [...tips].join('\n');
-    for (const t of ['Click a hex to march there', 'The pale area is as far as he gets this turn', 'Click units to split them off', 'or put them into', 'units to call them out', 'End the turn to rest him', 'A garrison always fights', 'and its region are yours',
+    for (const t of ['Click a hex to march there', 'The pale area is as far as he gets this turn', 'Click units to split them off', 'or put them into', 'units to send them out', 'End the turn to rest him', 'A garrison always fights', 'and its region are yours',
       'As far as you can tell', 'slip away rather than fight', 'expect no battle', 'It may give battle', 'You cannot see from here who is inside', 'Bring an army closer', 'Slowed by ', 'Road for ', 'Attack it from there, or choose another way', 'only an attack leads on past it',
-      'or march another way', 'He goes on by himself when you end the turn', 'can set out next turn, not in this one', 'You can call them out again', 'fight together behind the gate', 'does not run from an army far bigger', 'No army runs from a city of its own', 'Click to march', 'Tap the same hex again', 'Leads the army']) expect(all, t).toContain(t);
+      'or march another way', 'He goes on by himself when you end the turn', 'Rested men can march at once', 'You can send them out again', 'fight together behind the gate', 'does not run from an army far bigger', 'No army runs from a city of its own', 'Click to march', 'Tap the same hex again', 'Leads the army']) expect(all, t).toContain(t);
   });
 
   it('would catch the sentences that stood there before', () => {

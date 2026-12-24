@@ -1,5 +1,6 @@
 // The panel of one capital or town (#306): what it can train, who is in training, its men, losses, garrison and income.
 import type { CampaignUnit, HouseOrder, PlaceId, RealmView, RecruitOffer } from '../shared/campaign';
+import { TYPES } from '../data/units';
 import { h } from '../ui/aar/dom';
 import { term } from '../ui/tip';
 import { accounts, around, fullMen, heading, many, num, purse, signed, unitLabel, type Holding } from './household';
@@ -16,6 +17,10 @@ export interface CityInput {
   /** Ask before men are sent home, or before coin is lost. */
   dismiss(u: CampaignUnit): void;
   cancel(training: number, name: string): void;
+  /** Units inside that he picked, to send them out as an army. */
+  readonly picked: ReadonlySet<number>;
+  pick(units: readonly number[]): void;
+  sendOut(): void;
   /** `key`: where the keyboard goes on the new page. */
   go(place: PlaceId | null, key?: string): void;
 }
@@ -59,12 +64,20 @@ export function cityPage(i: CityInput): Page {
     b.disabled = r.ok !== true;
     refill = h('section', { class: 'panel' }, explained(h('div', { class: 'headline' }, heading('Losses', 'refill'), b), 'Fills up the units inside and your armies that stand here, at once. If coin or men run short, as many as there are. An army that takes in men marches no more this turn.'), r.ok !== true && h('p', { class: 'why', text: r.ok }));
   }
-  const units = at.garrison?.units ?? [];
-  const inside = h('section', { class: 'panel' }, explained(heading('Inside', 'inside'), 'They guard the place and eat every turn. Call them out on the map.\nSend home\tThe unit is gone for good and eats no more. In your own land its men can be recruited again.'),
+  const units = at.garrison?.units ?? [], picked = units.filter(u => i.picked.has(u.id)), led = picked.some(u => TYPES[u.t as keyof typeof TYPES]?.cls === 'cap') ? 'under a general' : 'under a captain';
+  // Send men out (Eric, Dec 24): pick them, and one press puts them on the map as an army.
+  const everybody = keyed(button(picked.length === units.length ? 'Pick none' : 'Pick all', () => i.pick(picked.length === units.length ? [] : units.map(u => u.id))), 'pick:all');
+  const send = keyed(button(picked.length ? `Send out ${many(picked.length, 'unit')} ${led}` : 'Pick units to send out', () => i.sendOut(), 'main'), 'sendout');
+  send.disabled = !picked.length;
+  const inside = h('section', { class: 'panel' }, explained(heading('Inside', 'inside'), 'They guard the place and eat every turn.\nSend out\tThe units you pick stand on the map as an army of their own. Rested men can march at once. Men who came in this turn march next turn. Without a general a captain leads them, and his rally in battle reaches less far and lifts less.\nSend home\tThe unit is gone for good and eats no more. In your own land its men can be recruited again.'),
+    units.length > 0 && h('div', { class: 'send' }, send, units.length > 1 && everybody),
     units.length ? h('ul', { class: 'units' }, ...units.map(u => {
       const b = keyed(button('Send home', () => i.dismiss(u)), `inside:${u.id}`), full = fullMen(u.t);
       b.setAttribute('aria-label', `Send the ${u.name} home`);
-      return h('li', {}, h('span', {}, u.name, h('small', { text: `${u.name.includes(unitLabel(u.t)) ? '' : `${unitLabel(u.t)}, `}${u.men < full ? `${num(u.men)} of ${num(full)} men` : many(u.men, 'man', 'men')}` })), b);
+      const on = i.picked.has(u.id), who = keyed(button('', () => i.pick(on ? picked.filter(x => x !== u).map(x => x.id) : [...picked, u].map(x => x.id)), `who${on ? ' on' : ''}`), `pick:${u.id}`);
+      who.setAttribute('aria-pressed', String(on));
+      who.append(h('span', {}, u.name, h('small', { text: `${u.name.includes(unitLabel(u.t)) ? '' : `${unitLabel(u.t)}, `}${u.men < full ? `${num(u.men)} of ${num(full)} men` : many(u.men, 'man', 'men')}` })));
+      return h('li', {}, who, b);
     })) : h('p', { text: 'Nobody guards it.' }));
   const brings = accounts(c.coin, c.grain);
   const step = (to: Holding | undefined, sign: string, says: string, key: string) => {

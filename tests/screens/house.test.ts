@@ -26,7 +26,7 @@ function table(faction: FactionCode, change: (s: CampaignState) => CampaignState
     keep: (o: HouseOrder) => { const r = api.apply(s, o); if (!r.ok) return r.reason; given.push(o); s = r.state; return true; },
   } as unknown as CampaignView;
   const house = new House({
-    view: () => view, show: (p, key) => { game.page = p; game.drawn.push('show'); keys.push(key); }, again: p => { game.page = p; game.drawn.push('again'); },
+    view: () => view, show: (p, key) => { game.page = p; game.drawn.push('show'); keys.push(key); }, again: p => { game.page = p; game.drawn.push('again'); }, leave: () => { game.drawn.push('leave'); },
     ask: async q => { asked.push(q.title); return game.answer; },
   });
   const t = (): FakeEl => whole(pageNodes(game.page, () => undefined));
@@ -51,6 +51,22 @@ describe('the panel of a city', () => {
     // Coin and grain stay in the bar at the top, with the way back.
     expect(g.t().kids[0]).toMatchObject({ tag: 'header' });
     expect((g.t().kids[0] as FakeEl).textContent).toMatch(/Back to map.*1,000 coin.*grain/);
+  });
+
+  it('sends picked units out under a captain, and shows the map again', async () => {
+    const g = table('valley');
+    g.house.open(SEAT);
+    expect(g.text()).toContain('Pick units to send out');
+    const [a, b] = api.places(g.state()).get(SEAT)!.garrison!.units!;
+    await g.press(`pick:${a!.id}`);
+    await g.press(`pick:${b!.id}`);
+    expect(g.text()).toContain('Send out 2 units under a captain');
+    await g.press('sendout');
+    expect(g.given).toEqual([{ kind: 'muster', place: SEAT, units: [a!.id, b!.id] }]);
+    expect(g.game.drawn.at(-1)).toBe('leave');
+    const army = g.state().armies.find(x => x.units.some(u => u.id === a!.id))!;
+    expect(army.left).toBeGreaterThan(0); // rested men march at once
+    expect(api.leader(army)).toMatch(/^Captain \S+$/);
   });
 
   it('trains, and cancels at once in the same turn, and asks when the coin would be lost', async () => {
@@ -207,7 +223,7 @@ describe('the panel of the realm', () => {
 describe('what explains is in a tooltip (#300)', () => {
   it('leaves names, numbers, states and reasons on both pages', async () => {
     // Every text, with numbers and names taken out. A new sentence on a page has to be added here, or go into a tooltip.
-    const allowed = [/^Back to map$/, /^[\u2039\u203a]$/, /^(Capital|Town in the [A-Z]\w+ region)$/, /^(Train|Cancel|Send home|Make up losses|Low|Normal|High)$/, /^(In training|Men to recruit|Losses|Inside|Next turn|Cities|Towns|Taxes|Buy grain|Coin|Men|Grain|Turns)$/,
+    const allowed = [/^Back to map$/, /^[\u2039\u203a]$/, /^(Capital|Town in the [A-Z]\w+ region)$/, /^(Pick units to send out|Send out \d+ units? under a (captain|general)|Pick all|Pick none)$/, /^(Train|Cancel|Send home|Make up losses|Low|Normal|High)$/, /^(In training|Men to recruit|Losses|Inside|Next turn|Cities|Towns|Taxes|Buy grain|Coin|Men|Grain|Turns)$/,
       /^[+\u2212]?[\d,]+( (coin|men|grain))?$/, /^ (coin|grain) $/, /^ of [\d,]+,  next turn$/, /^\d+ of \d+ free$/, /^None free$/, /^\d+ slots? free$/, /^\d+ can train now$/, /^None can train now$/, /^Ready in \d+ turns?$/, /^Training [\w ,;]+ turns?$/, /^Next that can train: \w+$/,
       /^\d+ grain, all (that fits|you can pay)$/, /^[\d,]+ coin, \d+ men$/, /^([A-Z][\w ]+, )?\d+( of \d+)? men$/, /^Nobody guards it\.$/, /^Your granaries are full\.$/, /^The grain runs out at the end of this turn\. \d+ men will leave\.$/, /^Buy the \d+ grain that is missing$/,
       // Why an order is refused.

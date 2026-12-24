@@ -13,12 +13,16 @@ export interface HouseUi {
   show(p: Page, key?: string): void;
   /** The same page drawn anew: scroll position and keyboard stay. */
   again(p: Page): void;
+  /** Close the panels: the map is in front again. */
+  leave(): void;
   ask(q: Question<'yes'>): Promise<'yes' | null>;
 }
 
 export class House {
   private at: PlaceId | null = null;
   private wrong = '';
+  /** Units inside the open city that he picked. */
+  private picked: ReadonlySet<number> = new Set();
   constructor(private readonly ui: HouseUi) {}
 
   open(place: PlaceId | null, key?: string): void {
@@ -26,6 +30,7 @@ export class House {
     if (!view) return;
     this.at = place;
     this.wrong = '';
+    this.picked = new Set();
     this.ui.show(this.page(view), key);
   }
 
@@ -37,11 +42,26 @@ export class House {
     this.ui.again(this.page(view));
   }
 
+  private pick(units: readonly number[]): void {
+    const view = this.ui.view();
+    this.picked = new Set(units);
+    if (view) this.ui.again(this.page(view));
+  }
+  /** The map picks the new army by itself when it hears of it. */
+  private sendOut(): void {
+    const view = this.ui.view(), place = this.at;
+    if (!view || place === null) return;
+    const done = view.keep({ kind: 'muster', place, units: [...this.picked] });
+    if (done === true) { this.picked = new Set(); this.ui.leave(); return; }
+    this.wrong = done;
+    this.ui.again(this.page(view));
+  }
+
   private page(view: CampaignView): Page {
     const { player } = view.state(), all = holdings(view, player), here = this.at === null ? undefined : all.find(x => x.at.id === this.at), order = (o: HouseOrder) => this.order(o);
     const realm = view.books.realm(), go = (place: PlaceId | null, key?: string) => this.open(place, key);
     if (!here) { this.at = null; return realmPage({ player, realm, all, wrong: this.wrong, order, go }); }
-    return cityPage({ here, all, realm, wrong: this.wrong, order, go, dismiss: u => void this.dismiss(u), cancel: (id, name) => void this.cancel(id, name) });
+    return cityPage({ here, all, realm, wrong: this.wrong, order, go, picked: this.picked, pick: us => this.pick(us), sendOut: () => this.sendOut(), dismiss: u => void this.dismiss(u), cancel: (id, name) => void this.cancel(id, name) });
   }
 
   private async dismiss(u: CampaignUnit): Promise<void> {

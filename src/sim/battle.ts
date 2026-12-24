@@ -630,6 +630,7 @@ export const SIM = (() => {
     S.gateSeq = 0;
     S.armies.forEach((A, side) => A.units.forEach(d => makeUnit(side, d)));
     if (S.nav) for (const u of S.units) keepClear(u);
+    S.armies.forEach((A, side) => { if (A.led === 'captain' && !S.captain[side]) captainLeads(side); });
     // an army that makes a stand, until half of the men it brought are dead (#301)
     S.stand = S.armies.map(A => !!A.stand);
     computeStrength();
@@ -686,6 +687,17 @@ export const SIM = (() => {
     const side = u.side;
     if (!e.isCap) event(side, `${e.officer} is dead`, 'cap');
     S.bannerT[side] = BANNER_PICKUP; S.bannerX[side] = e.x; S.bannerZ[side] = e.z;
+  }
+  /**
+   * An army without a general is led by a captain (Eric, Dec 24): the first of its officers. He stands in its
+   * strongest unit of foot, with an officer's voice and not a general's. After him the next officer takes over.
+   */
+  function captainLeads(side) {
+    const us = S.units.filter(u => u.side === side && u.n > 0), foot = us.filter(u => u.T.cls === 'inf'), from = foot.length ? foot : us;
+    if (!from.length) return;
+    const cu = from.reduce((a, b) => (b.n * b.T.val > a.n * a.T.val ? b : a)), c = cu.soldiers[0], list = S.armies[side].officers || SIDE_OFFICERS[side] || [];
+    c.officer = list[0] || BANNER_FALLBACK; c.hp = Math.max(c.hp, OFFICER_HP);
+    cu.capSoldier = c; S.captain[side] = cu; S.capDead[side] = true; S.officers[side] = 1; // from the start the numbers of an officer
   }
   /** The nearest surviving rider of the guard takes up the banner. If none is left, nobody does. */
   function takeBanner(side) {

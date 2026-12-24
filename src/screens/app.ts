@@ -27,6 +27,7 @@ export class App {
     view: () => this.playing.view,
     show: (p, key) => { this.show(p, () => this.toMap()); if (key) this.focusOn(key); },
     again: p => this.again(p),
+    leave: () => this.toMap(),
     ask: q => ask(this.root, q),
   });
   /** Holds the page. Hidden while the map has the window. */

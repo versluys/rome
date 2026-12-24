@@ -3,7 +3,7 @@
 // runs 8 to 10 hexes toward its own land.
 import type { CampaignArmy, CampaignState } from '../shared/campaign';
 import { findPath, neighbours, reach, stepCost, type March } from '../shared/march';
-import { enemies, inOrder, whoMarches, withArmy, withoutArmy } from './armies';
+import { goneIn, enemies, inOrder, whoMarches, withArmy, withoutArmy } from './armies';
 import { allBlocks, knownBlocks } from './blocks';
 import { apart, type Land, type Place } from './land';
 import { without } from './marching';
@@ -68,7 +68,7 @@ export function run(l: Land, s: CampaignState, d: CampaignArmy, from: string, by
     const met = path.find(h => h !== from && foes.has(h) && !shut.has(h));
     if (met) { shut.add(met); continue; }
     news.ran(s, d, path, { ...by, hex: from }, beaten, home?.place);
-    const next = home ? withGarrison(withoutArmy(s, d.id), home.place.id, inOrder([...garrisonOf(s, home.place.id), ...d.units])) : withArmy(s, d.id, { hex: path[path.length - 1]!, goal: null });
+    const next = home ? withGarrison(withoutArmy(s, d.id), home.place.id, inOrder([...garrisonOf(s, home.place.id), ...goneIn(d.units, s.turn)])) : withArmy(s, d.id, { hex: path[path.length - 1]!, goal: null });
     news.look(next);
     return next;
   }
@@ -79,7 +79,7 @@ export function abandon(l: Land, s: CampaignState, men: CampaignArmy, by: Campai
   const shut = new Set(allBlocks(l, s, men).map(b => b.hex)), to = shelter(l, s, men, shut) ?? shelter(l, s, men, new Set([...shut].filter(h => h !== by.hex)));
   if (!to) { news.add({ kind: 'battle', hex: men.hex, text: `The ${men.name} has nowhere to go and scatters.` }); return s; }
   news.ran(s, men, to.path, by, true, to.place);
-  const next = withGarrison(s, to.place.id, inOrder([...garrisonOf(s, to.place.id), ...men.units]));
+  const next = withGarrison(s, to.place.id, inOrder([...garrisonOf(s, to.place.id), ...goneIn(men.units, s.turn)]));
   news.look(next);
   return next;
 }

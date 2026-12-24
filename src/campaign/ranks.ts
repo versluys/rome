@@ -1,10 +1,11 @@
 // Splitting and joining armies, putting men into a place and calling them out. All of it happens in the army's own
 // hex, and nobody gets march out of it that he did not have.
 import type { CampaignArmy, CampaignOrder, CampaignState, CampaignUnit } from '../shared/campaign';
-import { freshName, inOrder, withArmy, withoutArmy } from './armies';
+import { freshName, goneIn, inOrder, leaderOf, withArmy, withoutArmy } from './armies';
 import type { Land, Place } from './land';
 import type { News } from './news';
 import { garrisonOf, holderOf, withGarrison } from './places';
+import { GENERAL_NAME } from './rules';
 
 type Ranks = Extract<CampaignOrder, { kind: 'split' | 'join' | 'garrison' | 'muster' }>;
 
@@ -29,9 +30,9 @@ export function ranks(l: Land, s: CampaignState, o: Ranks, own: (id: number) => 
     if (holderOf(s, p) !== s.player) return `${p.name} is not yours.`;
     const got = pick(garrisonOf(s, p.id), o.units, `in ${p.name}`);
     if (typeof got === 'string') return got;
-    // They have kept no count of what they marched before they went in, so they march next turn.
-    const { state, army } = newArmy(withGarrison(s, p.id, got.stay), s.player, p.hex, 0, got.out);
-    news.add({ kind: 'ranks', hex: p.hex, army: army.id, place: p.id, text: `${count(army.units.length, 'marches', 'march')} out of ${p.name} as the ${army.name}. It can set out next turn.` });
+    // Rested men set out at once (Eric, Dec 24). Whoever went in this turn has marched already, and waits for the next.
+    const tired = got.out.some(u => u.since === s.turn), { state, army } = newArmy(withGarrison(s, p.id, got.stay), s.player, p.hex, tired ? 0 : l.full, got.out.map(({ since: _, ...u }) => u));
+    news.add({ kind: 'ranks', hex: p.hex, army: army.id, place: p.id, text: `${count(army.units.length, 'marches', 'march')} out of ${p.name} as the ${army.name}, led by ${leaderOf(army) === GENERAL_NAME ? 'their general' : leaderOf(army)}.${tired ? ' It can set out next turn.' : ''}` });
     return state;
   }
   const a = own(o.army);
@@ -57,7 +58,7 @@ export function ranks(l: Land, s: CampaignState, o: Ranks, own: (id: number) => 
   const p: Place | undefined = l.placeAt.get(a.hex);
   if (!p) return `The ${a.name} is in no town. Only a capital or a town can take a garrison.`;
   if (holderOf(s, p) !== s.player) return `${p.name} is not yours.`;
-  const next = withGarrison(got.stay.length ? withArmy(s, a.id, { units: got.stay }) : withoutArmy(s, a.id), p.id, inOrder([...garrisonOf(s, p.id), ...got.out]));
+  const next = withGarrison(got.stay.length ? withArmy(s, a.id, { units: got.stay }) : withoutArmy(s, a.id), p.id, inOrder([...garrisonOf(s, p.id), ...goneIn(got.out, s.turn)]));
   news.add({ kind: 'ranks', hex: p.hex, army: a.id, place: p.id, text: got.stay.length ? `${count(got.out.length, 'goes', 'go')} from the ${a.name} into the garrison of ${p.name}.` : `The ${a.name} joins the garrison of ${p.name}.` });
   return next;
 }

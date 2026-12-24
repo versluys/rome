@@ -25,6 +25,7 @@ describe('the accounts', () => {
   it('say exactly what the end of the turn then does, for every faction and tax, hungry or rich', () => {
     for (const faction of FACTIONS) {
       const g = game(faction);
+      g.s = { ...g.s, generals: { valley: 999, basin: 999, southland: 999, cascadia: 999 } }; // a new general brings men who are in no account
       for (let i = 0; i < 12; i++) {
         if (i === 3) g.do({ kind: 'tax', level: 'high' });
         if (i === 6) g.do({ kind: 'tax', level: 'low' });
@@ -203,6 +204,7 @@ describe('grain', () => {
 
   it('when it runs out he is told a turn ahead, then men leave every turn until the rest is fed, and never the guard', () => {
     const g = game('southland'), guard = g.army('southland').units[0]!, men = heads(g.s, 'southland');
+    g.s = { ...g.s, generals: { valley: 999, basin: 999, southland: 999, cascadia: 999 } };
     let warned = false, left = 0;
     for (let i = 0; i < 30; i++) {
       const { starving } = api.realm(g.s);

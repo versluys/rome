@@ -97,6 +97,11 @@ export interface ArmySpec {
    * any other.
    */
   readonly stand?: boolean;
+  /**
+   * Nobody of the general's rank is with this army: a captain leads it, the first of `officers` (Eric, Dec 24). He
+   * rides with the strongest foot. His rally reaches less far and lifts less than a general's, and his death shocks nobody.
+   */
+  readonly led?: 'captain';
 }
 
 /** A straight piece of wall on the field, end to end in metres. Nobody walks through it. Arrows and javelins fly over it. */

@@ -521,7 +521,7 @@ export class CampaignArmies implements MapArmies {
     if (!p.units.length) return { ...out, acts: [open] };
     this.offers = placeOffers(this.api, this.on.state(), p.id, [...this.picks]);
     if (this.picks.size) return { ...out, ...this.picking(p.units) };
-    return { ...out, help: joinTips(`${this.i.touch ? 'Tap' : 'Click'} units to call them out.`, out.help), acts: [open, ...(p.units.length > 1 ? [{ id: 'all', label: 'Pick all' }] : [])] };
+    return { ...out, help: joinTips(`${this.i.touch ? 'Tap' : 'Click'} units to send them out.`, out.help), acts: [open, ...(p.units.length > 1 ? [{ id: 'all', label: 'Pick all' }] : [])] };
   }
   /** What is said of a march at an army or a place, or null when there is none to be had. */
   private aimed(u: Own, { foe, aim, city, place, siege }: Way): AimWords | null {
@@ -542,6 +542,8 @@ export class CampaignArmies implements MapArmies {
   }
 
   /** The word on the panel of an army that will not run: it was told to hold, or stands in a city of his (#301). */
+  /** The captain of an army without a general (Eric, Dec 24). */
+  private leader(id: number): string { const a = this.on.state().armies.find(x => x.id === id); return a ? this.api.leader(a) : ''; }
   private stands(a: OwnArmy): Pick<PanelState, 'state'> {
     const here = this.placeAt.get(a.hex);
     return a.stand ? { state: { text: 'Holding', tip: HOLD } } : here?.mine ? { state: { text: `Holds ${here.name}`, tip: `No army runs from a city of its own. If ${here.name} is attacked, everybody in it fights together behind the gate, until half of them are dead.` } } : {};
@@ -550,7 +552,7 @@ export class CampaignArmies implements MapArmies {
   private words(u: Own, way: Way | null): PanelState {
     const a = u.army, s = this.on.state(), { words } = this.ground, who = this.who(a), left = a.left / MARCH_UNIT, touch = this.i.touch, tap = touch ? 'Tap' : 'Click';
     // On a phone the cards make room for the way while he looks at one.
-    const bare = !!this.look && this.i.small, out: PanelState = { name: a.name, left, allowance: this.allowance, lines: [], ...(!this.look && this.stands(a)), ...(!bare && { ...cards(a, true), tabs: this.tabsOf(a.hex), picked: this.picks }) };
+    const bare = !!this.look && this.i.small, out: PanelState = { name: a.name, left, allowance: this.allowance, lines: [], ...(!this.look && this.stands(a)), ...(!bare && { ...cards(a, true), ...(!a.units.some(x => x.general) && { note: `${cards(a, true).note}, ${this.leader(a.id)}` }), tabs: this.tabsOf(a.hex), picked: this.picks }) };
     if (!this.look) {
       const here = this.placeAt.get(a.hex), others = this.units.filter((x): x is Own => this.mine(x) && x !== u && x.army.hex === a.hex).map(x => x.army);
       this.offers = armyOffers(this.api, s, a, [...this.picks], others, here);

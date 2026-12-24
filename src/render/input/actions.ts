@@ -11,7 +11,7 @@ import { hideEnd, hideStart, showStart } from '../hud/overlays';
 import type { OrderMarker } from '../scene/marker';
 import type { Selection } from '../selection';
 import type { Session } from '../session';
-import type { UnitView } from '../sim-view';
+import { bannerHolder, type UnitView } from '../sim-view';
 import type { Armies } from '../soldiers/armies';
 import type { Banners } from '../soldiers/banners';
 import { angleTo, type Placement } from './formation-drag';
@@ -163,7 +163,7 @@ export function createActions(d: ActionDeps): BattleActions {
     rally() {
       // The same conditions under which the Rally button is enabled, so a hotkey never logs an order that cannot act.
       const S = session.S, me = session.me, cu = S.captain[me];
-      if (!cu || cu.state !== 'ready' || S.capDead[me] || S.rallyCd[me] > 0) return;
+      if (!cu || cu.state !== 'ready' || !bannerHolder(cu) || S.rallyCd[me] > 0) return;
       SIM.captainRally(me); hud.refreshRally();
     },
     toggleAuto() { const me = session.me; SIM.setAI(me, !session.S.aiSides[me]); refresh(); hud.toast(session.S.aiSides[me] ? 'The AI now commands your army' : 'You have command'); },

@@ -39,6 +39,8 @@ export interface CampaignUnit {
   readonly name: string;
   /** Men now, 1 to the type's `men`. A unit with none is gone. */
   readonly men: number;
+  /** The turn in which it last went into a place. It cannot march out again in that same turn. */
+  readonly since?: number;
 }
 
 export interface CampaignArmy {
@@ -130,6 +132,8 @@ export interface CampaignState {
   readonly battle?: PendingBattle;
   /** Missing in saves from before spiral 2: then it starts as in a new campaign, for the regions each faction holds now. */
   readonly economy?: Economy;
+  /** The turn in which the next general of each faction comes of age (Eric, Dec 24). Missing in older saves. */
+  readonly generals?: Readonly<Record<FactionCode, number>>;
   /** The player's battles. */
   readonly won: number;
   readonly lost: number;
@@ -170,8 +174,8 @@ export type CampaignOrder =
   | { readonly kind: 'battle'; readonly winner: Side | -1; readonly units: readonly [readonly UnitOutcome[], readonly UnitOutcome[]] }
   | { readonly kind: 'endTurn' };
 
-/** Orders that keep house: nobody walks and no battle comes of them. The panels over the map give these. */
-export type HouseOrder = Extract<CampaignOrder, { kind: 'tax' | 'recruit' | 'cancel' | 'refill' | 'disband' | 'buyGrain' }>;
+/** Orders that keep house: nobody walks far and no battle comes of them. `muster` sends men out of a place under a captain, or a general who is among them. The panels over the map give these. */
+export type HouseOrder = Extract<CampaignOrder, { kind: 'muster' | 'tax' | 'recruit' | 'cancel' | 'refill' | 'disband' | 'buyGrain' }>;
 
 /**
  * How much the player knows of another faction's army (Eric, Dec 23: the fog of war is real). An army he
@@ -274,7 +278,7 @@ export interface CampaignEvent {
    * into a place or called out of one. `trained`: a new unit is ready. `hungry`: men left or died for want of
    * grain, or will at the end of this turn.
    */
-  readonly kind: 'marched' | 'met' | 'battle' | 'snow' | 'turn' | 'spotted' | 'slipped' | 'sheltered' | 'taken' | 'ranks' | 'trained' | 'hungry';
+  readonly kind: 'marched' | 'met' | 'battle' | 'snow' | 'turn' | 'spotted' | 'slipped' | 'sheltered' | 'taken' | 'ranks' | 'trained' | 'hungry' | 'general';
   readonly text: string;
   readonly hex?: string;
   readonly army?: number;
@@ -353,6 +357,8 @@ export interface CampaignApi {
   battleArmies(s: CampaignState): readonly [ArmySpec, ArmySpec] | null;
   /** The walls on the field of the pending battle: those of `place`, with one narrow gate. Empty in the open. */
   battleWalls(s: CampaignState): readonly Wall[];
+  /** Who leads an army: "General", or the name of the captain who leads one without a general. The same army keeps its captain. */
+  leader(a: Pick<CampaignArmy, 'id' | 'faction' | 'units'>): string;
   /** The player's treasury, taxes and accounts. */
   realm(s: CampaignState): RealmView;
   /** One of the player's own places, or null when it is not his: what he cannot see of another's is not told. */

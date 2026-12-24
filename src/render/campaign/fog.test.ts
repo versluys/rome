@@ -402,7 +402,7 @@ describe('capitals and towns (#297)', () => {
     m.press(own.hex);
     expect(m.panel()!.tabs!.map(t => [t.id, t.on])).toEqual([[`a:${own.id}`, true], [`p:${seat.id}`, false]]);
     m.armies.panel.onTab(`p:${seat.id}`);
-    expect(m.panel()).toMatchObject({ name: seat.name, help: 'Click units to call them out.' });
+    expect(m.panel()).toMatchObject({ name: seat.name, help: 'Click units to send them out.' });
     expect(m.panel()!.tabs!.map(t => t.on)).toEqual([false, true]);
     m.armies.panel.onTab(`a:${own.id}`);
     expect(m.panel()!.name).toBe('Aquilar army');
@@ -431,7 +431,7 @@ describe('capitals and towns (#297)', () => {
     m.armies.back();
     expect(m.panel()!.help).toContain('Click a hex to march there');
     m.armies.panel.onTab(`p:${seat.id}`); m.armies.panel.onUnit(seat.units[0]!.id);
-    expect(m.panel()!.acts![0]!.tip).toBe('They come out as an army and can set out next turn, not in this one.');
+    expect(m.panel()!.acts![0]!.tip).toMatch(/Rested men can march at once.*a captain leads them/);
     m.armies.panel.onAct('muster');
     expect(JSON.parse(m.orders.pop()!)).toEqual({ kind: 'muster', place: seat.id, units: [seat.units[0]!.id] });
   });
