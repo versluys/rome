@@ -442,6 +442,17 @@ export const GATE_POCKET = 20;
 export const GATE_BUSY = 22;
 /** Once the unit in the gateway is down to this share of its men, or wavers, the next one presses in behind it. */
 export const GATE_WORN = 0.6;
+/** Units that wait for a gate stand three abreast in front of it: this far apart from side to side, and from row to row (metres). */
+export const QUEUE_SIDE = 32;
+export const QUEUE_ROW = 20;
+/** How far behind the gate the next one stands while a friend fights in it, and the first units left and right of the way (metres). */
+export const QUEUE_BACK = 10;
+/** Between the last rank of a unit on its way through and the first rank of the next (metres). */
+export const QUEUE_GAP = 4;
+/** The unit whose turn it is and that has not got into a free gate after this long lets the next one try (seconds). */
+export const QUEUE_PATIENCE = 40;
+/** A group sent to a point close behind a gate keeps the ground this near to the gate free, for those still to come (metres). */
+export const GATE_EXIT = 24;
 /** Until the enemy comes for the gate, the men who will hold it wait this much further in (metres), where archers have to walk up to the wall to reach them. */
 export const GATE_WAIT = 60;
 /** Enemy foot or riders this near (walking distance, metres): a standing unit closes its ranks and the gate is manned. */
@@ -692,10 +703,17 @@ export const SIM = (() => {
   }
 
   // ---------- orders ----------
-  function halt(u) { u.order = { kind: 'hold' }; u.cx = u.mx; u.cz = u.mz; settle(u); u.running = u.runToggle && u.F.run; u.pursueT = 0; u.moving = false; u.charged = false; u.volPost = null; }
+  /** Stop. `resume`: a fight at a gate stopped him on his way through; he goes on when it is over (#301). */
+  function halt(u, resume) { u.order = resume ? { kind: 'hold', resume } : { kind: 'hold' }; u.cx = u.mx; u.cz = u.mz; settle(u); u.running = u.runToggle && u.F.run; u.pursueT = 0; u.moving = false; u.charged = false; u.volPost = null; }
   function disengage(u) { for (const s of u.soldiers) if (s.alive && s.state === 'fight') { s.state = 'form'; s.target = null; s.chasing = false; } u.engaged = false; }
   function moveTo(u, x, z, fa, run, extra) {
     if (!ready(u)) return;
+    if (S.nav && u.engaged && pressing(u, clampXY(x), clampXY(z))) {
+      // he fights in the very gate he is sent through: he does not turn his back on that enemy, he goes on when the way is free
+      u.order = { kind: 'hold', resume: Object.assign({ kind: 'move', x: clampXY(x), z: clampXY(z), fa, disengage: 0 }, extra || {}) };
+      u.running = (!!run || u.runToggle) && u.F.run;
+      return;
+    }
     const dis = u.engaged ? S.t + 4 : 0;
     if (u.engaged) disengage(u);
     u.surgeA = 0; for (const s of u.soldiers) s.surge = 0; // a new order ends a charge surge (#87)
@@ -711,11 +729,11 @@ export const SIM = (() => {
     let gx = 0, gz = 0; for (const u of us) { gx += u.mx; gz += u.mz; } gx /= us.length; gz /= us.length;
     const far = hypot(x - gx, z - gz) > 4, fa = far ? atan2(x - gx, z - gz) : undefined;
     const grp = us.length > 1 && us.every(u => u.group && u.group === us[0].group);
-    let maxSp;
+    let maxSp; const taken = [];
     if (grp) maxSp = Math.min(...us.map(u => ((run || u.runToggle) && u.F.run ? u.T.run : u.T.walk) * u.F.speed));
     for (const u of us) {
       let tx = us.length > 1 ? x + (u.mx - gx) : x, tz = us.length > 1 ? z + (u.mz - gz) : z;
-      if (S.nav) { clip(S.nav, x, z, tx, tz, WALL_CLEAR + 2); tx = S.nav.x; tz = S.nav.z; } // the whole group ends on the side of the wall that was pointed at
+      if (S.nav && us.length > 1) [tx, tz] = groupPlace(u, us, x, z, tx, tz, taken);
       moveTo(u, tx, tz, fa, run, { auto: !!auto, maxSp });
     }
   }
@@ -866,28 +884,99 @@ export const SIM = (() => {
   }
   /** In a fight, with somebody in reach. Without walls or a stand this is `engaged`, as ever. */
   const fighting = u => u.engaged && !(u.stale > STALE && (S.nav || S.armies.some(a => a.stand)));
-  /** Is another unit of this side fighting in the gateway or on its way through? */
-  function gateBusy(u, k) {
+  /** Is u in a fight at a gate that leads to (x, z)? */
+  function pressing(u, x, z) {
+    return S.nav.gates.some(g => {
+      const dep = gateDepth(g, u.cx, u.cz), to = gateDepth(g, x, z);
+      return Math.abs(dep) < GATE_BUSY && Math.abs(gateSide(g, u.cx, u.cz)) < g.width / 2 + 6 && Math.abs(to) > 1 && to * (to - dep) > 0
+        && S.units.some(o => o.side !== u.side && ready(o) && udist(u, o) < 30 && (gateDepth(g, o.mx, o.mz) - gateDepth(g, u.mx, u.mz)) * to > 0);
+    });
+  }
+  /**
+   * The place of one unit of a group that is sent to (x, z). Each keeps its place in the group, as in the open.
+   * But the whole group ends on the side of the walls that was pointed at: a place that is behind a wall or a
+   * gate from there, or in the way of those still to come, is changed for the nearest free one round the point.
+   */
+  function groupPlace(u, us, x, z, tx, tz, taken) {
+    const N = S.nav, crosses = us.some(o => !open(N, o.mx, o.mz, x, z));
+    const good = (px, pz) => px === clampXY(px) && pz === clampXY(pz) && open(N, x, z, px, pz) && !nearWall(N, px, pz, 8)
+      && !(N.gates.some(g => Math.abs(gateDepth(g, px, pz)) < (crosses ? GATE_EXIT : GATE_EXIT / 2) && Math.abs(gateSide(g, px, pz)) < g.width / 2 + 8));
+    if (!good(tx, tz)) {
+      const g = N.gates.length ? N.gates.reduce((a, b) => hypot(b.x - x, b.z - z) < hypot(a.x - x, a.z - z) ? b : a) : null;
+      const nx = g ? g.nx : 0, nz = g ? g.nz : 1, ax = g ? g.tx : 1, az = g ? g.tz : 0;
+      let bd = 1e12, bx = 0, bz = 0;
+      for (let i = -5; i <= 5; i++) for (let j = -7; j <= 7; j++) {
+        const px = x + ax * i * QUEUE_SIDE + nx * j * QUEUE_ROW, pz = z + az * i * QUEUE_SIDE + nz * j * QUEUE_ROW, d = hypot(px - x, pz - z);
+        if (d < bd && good(px, pz) && !taken.some(t => hypot(t[0] - px, t[1] - pz) < QUEUE_ROW - 1)) { bd = d; bx = px; bz = pz; }
+      }
+      if (bd < 1e12) { tx = bx; tz = bz; } else { clip(N, x, z, tx, tz, WALL_CLEAR + 2); tx = N.x; tz = N.z; }
+    }
+    taken.push([tx, tz]);
+    return [tx, tz];
+  }
+  /** Is a friend fighting in the gateway? Then the others wait, until he is worn. */
+  function gateFight(u, k) {
     const g = S.nav.gates[k];
-    return S.units.some(o => o !== u && o.side === u.side && ready(o)
-      && ((o.gate && o.gate.k === k && o.gate.on && S.t - o.gate.t < 25)
-        || (fighting(o) && o.n > o.start * GATE_WORN && o.mlabel !== 'Wavering' && Math.abs(gateDepth(g, o.mx, o.mz)) < GATE_BUSY && Math.abs(gateSide(g, o.mx, o.mz)) < g.width / 2 + 12)));
+    return S.units.some(o => o !== u && o.side === u.side && ready(o) && fighting(o) && o.n > o.start * GATE_WORN && o.mlabel !== 'Wavering'
+      && Math.abs(gateDepth(g, o.mx, o.mz)) < GATE_BUSY && Math.abs(gateSide(g, o.mx, o.mz)) < g.width / 2 + 12);
+  }
+  /** Is a friend on his way through whose last rank is not yet clear of u's first? Units follow each other like a column. */
+  function gatePass(u, k) {
+    const g = S.nav.gates[k];
+    return S.units.some(o => o !== u && o.side === u.side && ready(o) && o.gate && o.gate.k === k && o.gate.on && S.t - o.gate.t < 25
+      && (o.gate.dir !== u.gate.dir || (gateDepth(g, o.cx, o.cz) - gateDepth(g, u.cx, u.cz)) * o.gate.dir < halfDepth(o) + halfDepth(u) + QUEUE_GAP));
+  }
+  /** The units of u's side that wait for the same gate, u among them. */
+  const queueOf = u => S.units.filter(o => o.side === u.side && ready(o) && o.gate && !o.gate.on && o.gate.k === u.gate.k && o.gate.dir === u.gate.dir);
+  /**
+   * Is it u's turn at the gate? One unit at a time: the nearest, and it keeps its turn until it is through, so
+   * that the others stand still meanwhile. One that does not get in lets the next one try.
+   */
+  function hasTurn(u, busy) {
+    const g = u.gate, G = S.nav.gates[g.k], q = queueOf(u);
+    let lead = q.find(o => o.gate.lead);
+    if (lead && !busy && S.t - lead.gate.t > QUEUE_PATIENCE && q.length > 1) { lead.gate.lead = false; lead.gate.late = S.t; lead = undefined; }
+    if (!lead) {
+      const d = o => hypot(o.cx - G.x, o.cz - G.z) + (o.gate.late && S.t - o.gate.late < QUEUE_PATIENCE ? 1000 : 0);
+      lead = q.reduce((a, b) => d(b) < d(a) - 1e-9 ? b : a);
+      lead.gate.lead = true; lead.gate.t = S.t; lead.gate.slot = null;
+    }
+    if (busy) lead.gate.t = S.t; // his patience counts from when the gate is free
+    return lead === u;
+  }
+  /** Where u waits for its turn: [side, row]. The nearest units have the front row. After that nobody changes places, but a file closes up when the place ahead is free. */
+  function waitSlot(u) {
+    const g = u.gate;
+    if (g.slot) {
+      const [c, row] = g.slot;
+      if (row && !queueOf(u).some(o => o !== u && o.gate.slot && o.gate.slot[1] === row - 1 && o.gate.slot[0] === c)) g.slot = [c, row - 1];
+      return g.slot;
+    }
+    const G = S.nav.gates[g.k], q = queueOf(u), side = gateSide(G, u.cx, u.cz), dist = o => hypot(o.cx - G.x, o.cz - G.z), mine = dist(u);
+    const used = q.map(o => o !== u && o.gate.slot).filter(Boolean), rank = q.filter(o => o !== u && !o.gate.lead && (dist(o) < mine || (dist(o) === mine && o.gate.seq < g.seq))).length;
+    for (let row = Math.floor(rank / 3); ; row++) {
+      const free = [0, -1, 1].filter(c => !used.some(t => t[0] === c && t[1] === row));
+      if (free.length) return (g.slot = [free.reduce((a, b) => Math.abs(b * QUEUE_SIDE - side) < Math.abs(a * QUEUE_SIDE - side) ? b : a), row]);
+    }
   }
   /**
    * Where the unit's anchor heads now on its way to (x, z), or null for straight there. Round corners it goes
    * from stop to stop. Through a gate it first forms up in front of it, facing through, no wider than the gap;
-   * then it goes through, one unit at a time. The others wait outside, so that they do not crush each other.
+   * then it goes through, one unit at a time. The others stand and wait their turn, so that they do not crush each other.
    */
   function wayPoint(u, x, z, aim) {
     const N = S.nav;
     let g = u.gate;
-    if (g && g.order !== u.order) g = u.gate = null; // a new order
+    if (g && g.order !== u.order) { // a new order: to the same side of the gate he keeps his turn, or a second tap would send everybody to the back of the queue
+      if (gateDepth(N.gates[g.k], aim ? aim.x : x, aim ? aim.z : z) * g.dir > 0) g.order = u.order; else g = u.gate = null;
+    }
     if (g && g.on) {
       const G = N.gates[g.k], dep = gateDepth(G, u.cx, u.cz) * g.dir, end = halfDepth(u) + 4, want = gateDepth(G, x, z) * g.dir, past = aim ? gateDepth(G, aim.x, aim.z) * g.dir : want;
       if (dep >= end - 0.5) {
         u.gate = null; g = null;
         if (u.order.kind === 'move' && u.order.fa !== undefined) u.ta = u.order.fa;
       } else if (past < 0 && dep < 0) { u.gate = null; g = null; } // what it was after has come out to this side
+      else if (dep < -halfDepth(u) && !u.engaged && gateFight(u, g.k)) { g.on = false; g.lead = true; g.t = S.t; } // the one ahead has met the enemy: back to the front of the queue
       else {
         const room = Math.max(0, G.half - unitWidth(u) / 2), side = Math.max(-room, Math.min(room, gateSide(G, x, z)));
         const d = (want < end ? want : end) * g.dir;
@@ -900,7 +989,7 @@ export const SIM = (() => {
     const ax = aim ? aim.x : x, az = aim ? aim.z : z; // an enemy just inside a gate is behind it, even if the ranks that fight him stand outside
     let k = h ? h.gate : gateOnLine(N, u.cx, u.cz, ax, az);
     // an enemy whom a friend is fighting in the gateway itself: wait for the gate, whichever side of its line he stands on just now
-    if (k < 0 && aim && !h) k = N.gates.findIndex((G, i) => Math.abs(gateDepth(G, aim.x, aim.z)) < 8 && Math.abs(gateSide(G, aim.x, aim.z)) < G.width / 2 && gateDepth(G, u.cx, u.cz) * gateDepth(G, aim.x, aim.z) > 0 && gateBusy(u, i));
+    if (k < 0 && aim && !h) k = N.gates.findIndex((G, i) => Math.abs(gateDepth(G, aim.x, aim.z)) < 8 && Math.abs(gateSide(G, aim.x, aim.z)) < G.width / 2 && gateDepth(G, u.cx, u.cz) * gateDepth(G, aim.x, aim.z) > 0 && gateFight(u, i));
     if (k < 0) {
       u.gate = null;
       if (!h) return null;
@@ -908,25 +997,25 @@ export const SIM = (() => {
       return [h.x, h.z];
     }
     const G = N.gates[k], to = gateDepth(G, h ? h.fx : ax, h ? h.fz : az), from = gateDepth(G, u.cx, u.cz), dir = (to * from > 0 && Math.abs(to) < 8 ? -from : to) > 0 ? 1 : -1;
-    if (!g || g.k !== k || g.dir !== dir) g = u.gate = { k, dir, on: false, order: u.order, seq: ++S.gateSeq, t: 0 };
+    if (!g || g.k !== k || g.dir !== dir) g = u.gate = { k, dir, on: false, order: u.order, seq: ++S.gateSeq, t: 0, lead: false, late: 0, slot: null, tick: S.tick };
     const dep = gateDepth(G, u.cx, u.cz) * dir, side = gateSide(G, u.cx, u.cz), face = atan2(G.nx * dir, G.nz * dir);
     if (hypot(u.cx - G.x, u.cz - G.z) < 60) narrow(u, G);
+    if (g.tick === S.tick) return [u.cx, u.cz]; // the queue forms when everybody who got this order is in it
     const start = -(halfDepth(u) + 4), room = Math.max(0, G.half - unitWidth(u) / 2) + 1.5;
-    const busy = gateBusy(u, k);
-    if (!busy && dep > start - 1.5 && (dep > -1 || (Math.abs(side) <= room && Math.abs(angDiff(u.a, face)) < 0.3))) {
-      g.on = true; g.t = S.t; u.ta = face;
+    const fight = gateFight(u, k), busy = fight || gatePass(u, k), turn = hasTurn(u, busy);
+    if (turn && !busy && dep > start - 1.5 && (dep > -1 || (Math.abs(side) <= room && Math.abs(angDiff(u.a, face)) < 0.3))) {
+      g.on = true; g.t = S.t; g.lead = false; u.ta = face;
       return [u.cx + G.nx * dir, u.cz + G.nz * dir];
     }
     let px = G.x + G.nx * dir * start, pz = G.z + G.nz * dir * start;
-    if (busy) {
-      // a place to wait: the first right behind the gate, the next ones left and right of it, then a row further back
-      let i = 0; for (const o of S.units) if (o !== u && o.side === u.side && ready(o) && o.gate && o.gate.k === k && !o.gate.on && o.gate.seq < g.seq) i++;
-      const off = [0, 1, -1][i % 3] * 32, back = start - 14 - 18 * Math.floor(i / 3);
-      clip(N, px, pz, G.x + G.nx * dir * back + G.tx * off, G.z + G.nz * dir * back + G.tz * off, WALL_CLEAR + 2);
+    if (!turn || fight) {
+      // while a friend fights in the gate the next one stands a little behind him, the others in rows behind that
+      const [c, row] = turn ? [0, 0] : waitSlot(u), back = start - QUEUE_BACK - (turn ? 0 : QUEUE_ROW * row + (c ? 0 : QUEUE_ROW));
+      clip(N, px, pz, G.x + G.nx * dir * back + G.tx * c * QUEUE_SIDE, G.z + G.nz * dir * back + G.tz * c * QUEUE_SIDE, WALL_CLEAR + 2);
       px = N.x; pz = N.z;
     }
-    const far = hypot(px - u.cx, pz - u.cz);
-    u.ta = far < 14 ? face : atan2(px - u.cx, pz - u.cz);
+    // close to the gate he faces it and steps sideways into his place: turning the whole unit makes the men run circles round its middle
+    u.ta = dep < 0 && hypot(u.cx - G.x, u.cz - G.z) < 80 ? face : atan2(px - u.cx, pz - u.cz);
     return [px, pz];
   }
 
@@ -1075,10 +1164,17 @@ export const SIM = (() => {
 
     u.stale = u.engaged && !u.pContactN ? u.stale + dt : 0;
     if (u.wide && !u.gate && !u.engaged && !inGateway(u)) { u.files = u.wide; u.wide = 0; assignSlots(u, true); } // through the gate: form up again (#301)
+    if (S.nav && u.order.resume && !u.engaged && u.noFightT > 1.5) u.order = u.order.resume; // the fight at the gate is over: on through it (#301)
     const o = u.order;
     if (o.kind === 'move') {
-      if (u.engaged && !(o.disengage && S.t < o.disengage)) halt(u);
-      else moveAnchor(u, o.x, o.z, dt, false);
+      if (u.engaged && !(o.disengage && S.t < o.disengage)) halt(u, S.nav && pressing(u, o.x, o.z) ? o : undefined);
+      else {
+        moveAnchor(u, o.x, o.z, dt, false);
+        if (S.nav && u.gate && !u.gate.on && !u.moving && T.mis && u.fireAtWill && !u.engaged && unitAmmo(u) > 0) { // he waits for the gate: he may as well shoot (#301)
+          const tg = autoTarget(u);
+          if (tg) { u.ta = atan2(tg.mx - u.mx, tg.mz - u.mz); u.fireTarget = tg; }
+        }
+      }
     } else if (o.kind === 'attack') {
       const tg = o.target;
       let drop = !active(tg);

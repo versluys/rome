@@ -5,7 +5,7 @@ import type { ArmySpec, BattleConfig, Unit, Wall } from '../../src/shared/battle
 import { SIM } from '../../src/sim';
 import { blocked, buildNav, open, route, slide, walk } from '../../src/sim/walls';
 
-interface Inner extends Unit { files: number; curFiles: number; capShock: number; engaged: boolean; order: { kind: string } }
+interface Inner extends Unit { a: number; files: number; curFiles: number; capShock: number; engaged: boolean; order: { kind: string } }
 const units = () => SIM.S.units as unknown as Inner[];
 const at = (t: string, x: number, z: number, men?: number) => ({ t, n: t, x, z, ...(men !== undefined && { men }) });
 const army = (us: ReturnType<typeof at>[], stand = false): ArmySpec => ({ name: 'A', captain: '', stand, units: us });
@@ -140,5 +140,41 @@ describe('battles at a gate', () => {
     expect(SIM.hash()).toBe(end);
     SIM.replay({ ...cfg, walls: [] }, log, ticks);
     expect(SIM.hash()).not.toBe(end);
+  });
+});
+
+describe('a group that the player sends through a gate (#315)', () => {
+  const EIGHT = ['heavy', 'heavy', 'rr_marine', 'heavy', 'archer', 'heavy', 'archer', 'skirm'].map((t, i) => at(t, -75 + (i % 4) * 50, -20 - 30 * Math.floor(i / 4)));
+  const part = (a: number, b: number) => { const d = Math.abs(b - a) % (2 * Math.PI); return d > Math.PI ? 2 * Math.PI - d : d; };
+  /** Sends side 0 to (0, z), again every `again` seconds, and adds up how far each unit turns. */
+  function send(z: number, again: number, seconds: number, foes = [at('heavy', 0, 300, 10)]) {
+    begin({ seed: 4, armies: [army(EIGHT), army(foes, true)], walls: RING }, false, foes.length > 1);
+    const mine = () => units().filter(u => u.side === 0 && u.state === 'ready'), turned = new Map<Inner, number>(), was = new Map<Inner, number>();
+    let next = 0;
+    while (!SIM.S.over && SIM.S.t < seconds && !mine().every(u => u.mz > 66)) {
+      if (SIM.S.t >= next) { SIM.orderMove(mine(), 0, z, false); next = SIM.S.t + again; }
+      SIM.step();
+      for (const u of mine()) { turned.set(u, (turned.get(u) ?? 0) + part(was.get(u) ?? u.a, u.a)); was.set(u, u.a); }
+    }
+    return { inside: mine().filter(u => u.mz > 66).length, turns: Math.max(...turned.values()) / (2 * Math.PI) };
+  }
+  it('files through like a column, without turning in circles', () => {
+    const r = send(150, 1e9, 220);
+    expect(r.inside).toBe(8);
+    expect(r.turns).toBeLessThan(0.6);
+  });
+  it('gets in as well when he taps again and again, and when he taps just behind the gate', () => {
+    expect(send(150, 8, 260).inside).toBe(8);
+    expect(send(85, 1e9, 220).inside).toBe(8);
+  });
+  it('does not churn while the first unit fights in the gate', () => {
+    const r = send(150, 15, 150, [at('warband', -20, 90), at('warband', 25, 90), at('archer', 0, 130)]);
+    expect(r.turns).toBeLessThan(1);
+    const front = units().filter(u => u.side === 0 && u.engaged);
+    expect(front.length).toBeGreaterThan(0); // a new order does not make him turn his back on the enemy in the gate
+  });
+  it('a stop behind a gate that a unit can see through its gap is a way through the gate', () => {
+    const n = buildNav(RING, 320)!;
+    expect(route(n, 15, 47, 20, 160)).toMatchObject({ gate: 0 });
   });
 });
