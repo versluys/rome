@@ -432,6 +432,12 @@ export const STAND_QUIET = 90, STAND_SALLY = 0.25;
 export const GATE_FRONT = 2.5;
 /** A unit fighting this close to a gate, or on its way through, keeps its friends waiting outside (metres). */
 export const GATE_BUSY = 22;
+/** Once the unit in the gateway is down to this share of its men, or wavers, the next one presses in behind it. */
+export const GATE_WORN = 0.6;
+/** Until the enemy comes for the gate, the men who will hold it wait this much further in (metres), where archers have to walk up to the wall to reach them. */
+export const GATE_WAIT = 60;
+/** Enemy foot or riders this near (walking distance, metres): a standing unit closes its ranks and the gate is manned. */
+export const STAND_READY = 55;
 
 export const SIM = (() => {
   const DT = 1 / 30, G = 9.81, HALF = 320, CELL = 3;
@@ -855,7 +861,7 @@ export const SIM = (() => {
     const g = S.nav.gates[k];
     return S.units.some(o => o !== u && o.side === u.side && ready(o)
       && ((o.gate && o.gate.k === k && o.gate.on && S.t - o.gate.t < 25)
-        || (o.engaged && Math.abs(gateDepth(g, o.mx, o.mz)) < GATE_BUSY && Math.abs(gateSide(g, o.mx, o.mz)) < g.width / 2 + 12)));
+        || (o.engaged && o.n > o.start * GATE_WORN && o.mlabel !== 'Wavering' && Math.abs(gateDepth(g, o.mx, o.mz)) < GATE_BUSY && Math.abs(gateSide(g, o.mx, o.mz)) < g.width / 2 + 12)));
   }
   /**
    * Where the unit's anchor heads now on its way to (x, z), or null for straight there. Round corners it goes
@@ -1720,31 +1726,35 @@ export const SIM = (() => {
       return;
     }
     const G = S.nav.gates[A.held.k], dir = A.held.dir, out = atan2(-G.nx * dir, -G.nz * dir);
-    const at = (u, side, depth, fa, slack) => put(u, G.x + G.tx * side + G.nx * dir * depth, G.z + G.tz * side + G.nz * dir * depth, fa, slack);
+    const at = (u, side, depth, fa, slack) => {
+      const x0 = G.x + G.nx * dir * 4, z0 = G.z + G.nz * dir * 4; // inside whatever shape the wall has
+      clip(S.nav, x0, z0, clampXY(G.x + G.tx * side + G.nx * dir * depth), clampXY(G.z + G.tz * side + G.nz * dir * depth), WALL_CLEAR + 4);
+      put(u, S.nav.x, S.nav.z, fa, slack);
+    };
     const inf = me.filter(u => u.T.cls === 'inf').sort((a, b) => (b === A.plug) - (a === A.plug) || b.n * b.T.val - a.n * a.T.val || a.id - b.id);
     // the strongest foot fills the gateway from just inside it, the others stand close behind, ready to step up
     A.plug = inf[0] || null;
     inf.forEach((u, i) => {
       if (!i) { u.wide = 0; at(u, 0, GATE_FRONT + halfDepth(u), out, 1.5); return; }
-      if (globalThis.ARC) return;
       const row = (i - 1) >> 1, lone = i === inf.length - 1 && i % 2;
-      at(u, lone ? 0 : (i % 2 ? 1 : -1) * 17, 22 + row * 16, out, 6);
+      at(u, lone ? 0 : (i % 2 ? 1 : -1) * 17, 38 + row * 16, out, 6);
     });
-    if (globalThis.ARC && inf.length > 1) {
+    A.pocket = inf.length > 1;
+    if (A.pocket) {
       const w = unitWidth(inf[0]) / 2, three = inf.length > 2, R = three ? w * 1.9 : w * 1.2, th = atan2(w, R);
       inf.forEach((u, i) => {
-        if (i > 2) { at(u, ((i - 3) % 2 ? 1 : -1) * 17, R + 20 + ((i - 3) >> 1) * 16, out, 6); return; }
+        if (i > 2) { at(u, ((i - 3) % 2 ? 1 : -1) * 17, R + 40 + ((i - 3) >> 1) * 16, out, 6); u.front = false; return; }
         const k = three ? [0, 2, -2][i] * th : [1, -1][i] * th;
-        at(u, sin(k) * (R + halfDepth(u)), cos(k) * (R + halfDepth(u)), atan2(-(G.nx * dir * cos(k) + G.tx * sin(k)), -(G.nz * dir * cos(k) + G.tz * sin(k))), 2);
+        at(u, sin(k) * (R + halfDepth(u)), cos(k) * (R + halfDepth(u)), atan2(-(G.nx * dir * cos(k) + G.tx * sin(k)), -(G.nz * dir * cos(k) + G.tz * sin(k))), 5);
+        u.front = true;
       });
       A.plug = null;
-    }
-    const deep = inf.length > 1 ? 22 + (((inf.length - 2) >> 1) + 1) * 16 : 20;
+    } else inf.forEach((u, i) => { u.front = !i; });
     const rowOf = (list, depth, gap) => { let w = -gap; for (const u of list) w += unitWidth(u) + gap; let c = -w / 2; for (const u of list) { const k = unitWidth(u); at(u, c + k / 2, depth, out, 6); c += k + gap; } };
-    rowOf(me.filter(u => u.T.cls === 'skirm'), deep, 4);
-    rowOf(me.filter(u => u.T.cls === 'archer'), deep + 18, 6);
-    rowOf(me.filter(u => u.T.cls === 'cap'), deep + 34, 6);
-    rowOf(me.filter(u => u.T.cls === 'cav'), deep + 48, 30);
+    rowOf(me.filter(u => u.T.cls === 'skirm'), 24, 4);
+    rowOf(me.filter(u => u.T.cls === 'archer'), 95, 6); // from here they reach the men waiting outside, and archers outside have to come up to the wall to reach them
+    rowOf(me.filter(u => u.T.cls === 'cap'), 52, 6);
+    rowOf(me.filter(u => u.T.cls === 'cav'), 115, 60);
   }
   /**
    * A standing army led by the computer defends: it takes its places, faces the enemy and lets him come.
@@ -1764,18 +1774,27 @@ export const SIM = (() => {
     const key = me.map(u => u.id).join();
     if (A.key !== key) { A.key = key; setPosts(side, me, foes, A); }
     const held = A.held, G = held && S.nav.gates[held.k];
-    const near = u => { let b = null, bd = 1e9; for (const f of foes) { const d = S.nav ? wayDist(u, f) : udist(u, f); if (d < bd) { bd = d; b = f; } } return [b, bd]; };
+    const near = u => { let b = null, bd = 1e9; // archers who shoot from far off are not near
+      for (const f of foes) { if (f.T.mis && unitAmmo(f) > 0 && udist(u, f) > 30) continue; const d = S.nav ? wayDist(u, f) : udist(u, f); if (d < bd) { bd = d; b = f; } } return [b, bd]; };
     // may u go for f: an enemy close by, or at a gate one who has got in, never one behind a wall
-    const inside = f => gateDepth(G, f.mx, f.mz) * held.dir > 5;
+    const inside = f => gateDepth(G, f.mx, f.mz) * held.dir > (A.pocket ? 1 : 5);
     const reach = (u, f, r) => hypot(f.mx - u.post.x, f.mz - u.post.z) < r && !(S.nav && !open(S.nav, u.mx, u.mz, f.mx, f.mz)) && !(held && !inside(f));
+    if (held && !A.manned) A.manned = foes.some(f => !(f.T.mis && unitAmmo(f) > 0) && walk(S.nav, f.mx, f.mz, G.x + G.nx * held.dir * 4, G.z + G.nz * held.dir * 4) < STAND_READY);
     for (const u of me) {
-      const T = u.T, p = u.post;
-      u.guard = T.cls === 'inf';
+      const T = u.T;
+      u.guard = T.cls === 'inf' && !(A.pocket && u.front && foes.some(inside));
       if (u.order.kind === 'move' && u.order.auto) continue;
       if (held && T.cls === 'skirm') u.skirmish = false; // over the heads of the men in the gate, without running back
       const [foe, dist] = near(u);
-      if (T.special === 'wall') { const want = u.engaged || dist < 45 || u.fire > 2 ? 'wall' : 'normal'; if (u.form !== want && !u.engaged) { u.form = want; refreshForm(u, false); } }
-      if (T.special === 'testudo') { const want = !u.engaged && dist > 40 && u.fire > 2 ? 'testudo' : 'normal'; if (u.form !== want) { u.form = want; refreshForm(u, false); } }
+      // the gate is manned when he comes near; until then its men wait further in, out of the worst of the arrows
+      const p = held && T.cls !== 'cav' && T.cls !== 'archer' && (!A.manned || (T.mis && unitAmmo(u) <= 0)) ? { ...u.post, x: clampXY(u.post.x + G.nx * held.dir * GATE_WAIT), z: clampXY(u.post.z + G.nz * held.dir * GATE_WAIT) } : u.post;
+      if (!T.mounted && T.cls !== 'skirm' && !u.engaged) {
+        // under arrows with no enemy at hand: testudo for those who know it, loose order for the others.
+        // Closed ranks, and the shield wall, when he comes.
+        const shot = !u.moving && (dist > STAND_READY || (held && !u.front && !foes.some(inside))) && (u.fire > 2 || (u.fire > 0.5 && (u.loose || u.form === 'testudo')));
+        const form = shot ? (T.special === 'testudo' ? 'testudo' : 'normal') : dist < 45 && T.special === 'wall' ? 'wall' : 'normal', loose = shot && form === 'normal';
+        if (u.form !== form || u.loose !== loose) { u.form = form; u.loose = loose; refreshForm(u, false); }
+      } else if (T.cls === 'inf' && u.form === 'testudo') { u.form = 'normal'; refreshForm(u, false); }
       if (T.cls === 'cav') {
         const list = foes.filter(f => reach(u, f, 110));
         if (u.engaged || list.length || u.order.kind === 'attack') { cavThink(u, me, list, A); if (u.order.kind !== 'hold') continue; }
@@ -1792,7 +1811,7 @@ export const SIM = (() => {
       const cur = u.order.kind === 'attack' ? u.order.target : null;
       if (cur && ready(cur) && reach(u, cur, STAND_LEASH)) continue;
       // help a friend who is fighting close by; go for an enemy who has come right up
-      if (!T.mis || unitAmmo(u) <= 0) {
+      if (!T.mis || (unitAmmo(u) <= 0 && !me.some(m => m.T.cls === 'inf'))) {
         let best = null, bd = 1e9;
         for (const f of foes) {
           const d = udist(u, f);
@@ -1806,12 +1825,12 @@ export const SIM = (() => {
         continue;
       }
       if (u.order.kind === 'move') continue;
-      if (u === A.plug) {
+      if (u === A.plug && A.manned && u.form !== 'testudo') {
         // as wide as the gate, at least three deep
         const n = Math.max(1, Math.min(gateFiles(u, G), Math.ceil(u.n / 3)));
         if (u.files !== n) { u.files = n; assignSlots(u, true); }
       }
-      if (p.fa !== undefined) { if (!u.fireTarget) u.ta = p.fa; } else if (foe && !u.fireTarget) u.ta = atan2(foe.mx - u.mx, foe.mz - u.mz);
+      if (p.fa !== undefined) { if (!u.fireTarget) u.ta = p.fa; } else if (!u.fireTarget) { const f = foe || foes[0]; u.ta = atan2(f.mx - u.mx, f.mz - u.mz); }
     }
     return true;
   }
@@ -1823,6 +1842,15 @@ export const SIM = (() => {
    * its full strength it brought (#254): a worn army forms its line and shoots like any other, instead of
    * charging in the first second. Two armies that came full compare as they did before #254.
    */
+  /** Walk to where missile troops will shoot from: with walls on the field, never through a gate ahead of their own foot (#301). */
+  function shootFrom(u, x, z) {
+    if (S.nav) {
+      if (gateOnLine(S.nav, u.mx, u.mz, x, z) >= 0 && !blocked(S.nav, u.mx, u.mz, x, z)) { const g = S.nav.gates[gateOnLine(S.nav, u.mx, u.mz, x, z)], d = gateDepth(g, u.mx, u.mz), k = d / (d - gateDepth(g, x, z)); x = u.mx + (x - u.mx) * Math.max(0, k - 0.05); z = u.mz + (z - u.mz) * Math.max(0, k - 0.05); }
+      else [x, z] = thisSide(u, x, z);
+      if (hypot(x - u.mx, z - u.mz) < 5) return; // up against it: this will have to do
+    }
+    moveTo(u, x, z, undefined, false);
+  }
   function losingShoot(side) { return S.str[side] * S.came[1 - side] < S.str[1 - side] * 0.8 * S.came[side]; }
   function aiThink(side) {
     const me = S.units.filter(u => u.side === side && ready(u));
@@ -1852,7 +1880,7 @@ export const SIM = (() => {
       if (A.engage && u.idleT > 25 && T.cls !== 'cap') {
         let near = null, nd = 1e9; for (const f of foes) { const d = udist(u, f); if (d < nd) { nd = d; near = f; } }
         if (near) {
-          if (T.mis && unitAmmo(u) > 0) { const k = Math.max(0, (nd - T.mis.range * 0.6) / nd); moveTo(u, u.mx + (near.mx - u.mx) * k, u.mz + (near.mz - u.mz) * k, undefined, false); }
+          if (T.mis && unitAmmo(u) > 0) { const k = Math.max(0, (nd - T.mis.range * 0.6) / nd); shootFrom(u, u.mx + (near.mx - u.mx) * k, u.mz + (near.mz - u.mz) * k); }
           else orderAttack([u], near);
           u.idleT = 0; continue;
         }
@@ -1947,7 +1975,7 @@ export const SIM = (() => {
         if (!near) continue;
         const R = T.mis.range;
         if (nd > R * 0.95) {
-          if (u.order.kind !== 'move') { const k = (nd - R * 0.8) / nd; moveTo(u, u.mx + (near.mx - u.mx) * k, u.mz + (near.mz - u.mz) * k, undefined, false); }
+          if (u.order.kind !== 'move') { const k = (nd - R * 0.8) / nd; shootFrom(u, u.mx + (near.mx - u.mx) * k, u.mz + (near.mz - u.mz) * k); }
         } else if (u.order.kind === 'move') halt(u);
       }
     }
