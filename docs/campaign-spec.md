@@ -357,6 +357,37 @@ Dec 23, on the real map: 20 campaigns of 24 turns, each faction against each of 
 - **The stewards do take ground back.** Most of what they take back stands empty, so they march in without a battle.
 - **It comes to rest.** When the player stops, every other army is back at its post within the 24 turns and stays there (`tests/campaign/stewards.test.ts`).
 
+The table is from before the last stand (#301). The next one is from after it.
+
+### Cities and stands
+
+Dec 24, on the real map: 24 campaigns of 14 turns, each faction against each other one, with two seeds. The player's script leaves one unit of foot in every capital he takes and tells an army of under 180 men to make a stand. All 153 battles were fought by the Sim with the computer on both sides. Each of the 107 battles for a city was also fought the old way from the same start: in the open, no stand, and of an army and a garrison only the army.
+
+| Who is inside | Battles | Men, attackers and defenders | Held, now and the old way | Attackers killed, now and the old way | Length, middle one, now and the old way | Longest now |
+|---|---|---|---|---|---|---|
+| The player's garrison | 17 | 492 and 44 | 0, 0 | 19, 4 | 164 s, 61 s | 261 s |
+| Another faction's garrison | 31 | 339 and 111 | 1, 0 | 55, 11 | 264 s, 62 s | 882 s |
+| The player's army and garrison | 5 | 536 and 262 | 0, 0 | 155, 85 | 436 s, 114 s | 885 s |
+| Another faction's army and garrison | 24 | 453 and 383 | 10, 2 | 152, 64 | 479 s, 174 s | 886 s |
+| The player's army, nobody in the garrison | 21 | 434 and 275 | 10, 3 | 180, 100 | 464 s, 239 s | 1257 s |
+| Another faction's army, nobody in the garrison | 9 | 441 and 519 | 8, 5 | 236, 197 | 642 s, 269 s | 1028 s |
+
+| Attackers for each man inside | Battles | Held, now and the old way |
+|---|---|---|
+| under 0.8 | 13 | 13, 5 |
+| 0.8 to 1.25 | 14 | 10, 4 |
+| 1.25 to 2 | 23 | 6, 1 |
+| 2 to 3 | 16 | 0, 0 |
+| 3 or more | 41 | 0, 0 |
+
+- **A garrison alone takes about five times as many attackers with it as before,** and still falls. It held once in 48.
+- **An army inside its city holds against as many as itself** more often than not, and against twice as many never.
+- **Every battle ended.** The longest for a city took 21 minutes of battle time, between two armies of ten units.
+- **An army told to stand in the open** was attacked 27 times, with 49 men against 404 on average. It never won, and killed 21.
+- **More battles have to be fought by hand.** 41 of the 107 were at three to one or worse. A few men in a city used to be gone in half a minute, or ran if they were an army. Now they take 2 to 4 minutes.
+- **A bigger side than any in these runs:** 14 units inside against 10, and 18 against 14, two seeds each. The city held all four, in 227 to 777 s.
+- **An end of turn** took at most 252 ms.
+
 ### Chases
 
 The player's main army attacks the scouting party again and again, with nobody else about.
