@@ -204,6 +204,8 @@ export interface PlannedMarch {
   readonly stops: readonly number[];
   /** The enemy army in sight that ends the way before the goal, because it holds the ground there. */
   readonly blockedBy?: number;
+  /** The capital or town whose garrison ends it, when that is what stands in the way. Never both. */
+  readonly blockedAt?: PlaceId;
 }
 
 /** Every function is pure: same input, same output, and the state passed in is never changed. */

@@ -189,7 +189,7 @@ One rule for three cases: an army far smaller than its attacker, a beaten defend
 - **An enemy army in the same hex is fought first,** alone: the garrison takes no part. If that army is far smaller and runs, the same order goes on to the garrison. After a battle the winner stays outside, and the garrison needs another order.
 - **The garrison loses:** the place falls, the winner moves in, and the men who are left run to the nearest capital of their faction by the rule above. That holds for a town too, whoever has the region round it. With no capital to go to they are lost.
 - **The garrison wins:** the attacker runs. **A draw** leaves everybody where he is.
-- **Marching past.** A garrison holds only the hex of its place. A way goes round it by the same rule as round held ground, and otherwise ends in the hex before it. The contract's `blockedBy` can only name an army, so the plan does not say that a garrison is why.
+- **Marching past.** A garrison holds only the hex of its place. A way goes round it by the same rule as round held ground, and otherwise ends in the hex before it. The plan then names the place in `blockedAt`.
 - **Armies of its own side** come and go as they like, and an army that stands in the place fights its own battles.
 - **No two places share a hex,** so the army's hex says which place a `garrison` order means. The engine refuses a map where two do.
 - **`canTake`** is about an army and a place: it says no for his own place and for an attacker far too small, with numbers only at `full`.

@@ -152,7 +152,7 @@ describe('a place with a garrison', () => {
   it('is gone round like held ground, and ends the way in the hex before it when that is far', () => {
     const lane = spot();
     lane.s = inside(lane.s, HOOD, 80);
-    expect(lane.api.plan(lane.s, 2, '12,0')).toEqual({ hexes: row(8), stops: [7] });
+    expect(lane.api.plan(lane.s, 2, '12,0')).toEqual({ hexes: row(8), stops: [7], blockedAt: HOOD });
     lane.do({ kind: 'march', army: 2, to: '12,0' });
     expect(lane.army('basin')).toMatchObject({ hex: '7,0', left: 2300 });
     expect(lane.text).toContain('The garrison of Hood is in its way.');

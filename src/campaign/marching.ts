@@ -82,7 +82,7 @@ function course(l: Land, s: CampaignState, a: CampaignArmy, to: string, held: He
 export function plan(l: Land, s: CampaignState, id: number, to: string): PlannedMarch | null {
   const a = armyById(s, id), c = a?.faction === s.player ? course(l, s, a, to, heldFrom(knownBlocks(l, s, a)), true) : null;
   if (!a || !c || c.path.hexes.length < 2) return null;
-  return { hexes: c.path.hexes, stops: turnStops(c.path, budget(l, a), l.map.rules.allowance), ...(c.bar && !c.bar.place && { blockedBy: c.bar.army.id }) };
+  return { hexes: c.path.hexes, stops: turnStops(c.path, budget(l, a), l.map.rules.allowance), ...(c.bar && (c.bar.place ? { blockedAt: c.bar.place.id } : { blockedBy: c.bar.army.id })) };
 }
 
 /** Held ground is reached and not passed. Hexes in the order march.ts finds them, then held ones by name. */
