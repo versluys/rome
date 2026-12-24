@@ -203,7 +203,7 @@ export function roadStones(p: WallPlan, ground: HeightFn, grass: (x: number, z: 
     }
     for (let k = 0; k < to - from; k++) for (let j = 0; j + 1 < n; j++) {
       const o = first + k * n + j, q = [o, o + n, o + n + 1, o, o + n + 1, o + 1];
-      s.indices.push(...(on > 0 ? q : q.reverse()));
+      s.indices.push(...(on > 0 ? q.reverse() : q));
     }
   }
   return s;

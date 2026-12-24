@@ -38,7 +38,7 @@ const any = (names: Iterable<string>): string => `(?:${[...new Set(names)].map(n
 const REGIONS = world.regions.regions.map(r => r.name), TOWNS = world.settlements.towns.map(t => t.name), FACTION = any(Object.values(FACTION_NAMES));
 const WORDS: Readonly<Record<string, string>> = {
   n: '\\d[\\d,]*(?:\\.\\d)?', place: any([...REGIONS, ...TOWNS]), region: any(REGIONS), faction: FACTION, army: `(?:(?:\\w+ )?${FACTION} (?:army|scouting party))`,
-  season: '(?:spring|summer|autumn|winter)', men: '(?:a handful of men|a few dozen men|one or two hundred men|a few hundred men|several hundred men|about a thousand men|well over a thousand men|thousands of men|{n} men)', unit: '[A-Z][\\w\' ]+?(?: [IVX]+)?',
+  season: '(?:spring|summer|autumn|winter)', some: '(?:a handful|a few dozen|one or two hundred|a few hundred|several hundred|about a thousand|well over a thousand|thousands)', men: '(?:a handful of men|a few dozen men|one or two hundred men|a few hundred men|several hundred men|about a thousand men|well over a thousand men|thousands of men|{n} men)', unit: '[A-Z][\\w\' ]+?(?: [IVX]+)?',
 };
 /** `{n}` a number, `{men}` a number or a size in words, and so on. */
 const like = (t: string): RegExp => { let r = t.replace(/[.?()]/g, '\\$&'); for (let i = 0; i < 2; i++) r = r.replace(/\{(\w+)\}/g, (_, k: string) => WORDS[k]!); return new RegExp(`^${r}$`, 'i'); };
@@ -51,7 +51,7 @@ const PANEL = [
   'Holding', 'Holds {place}',
   '{n} of {n} movement', '{men} in {n} units?', 'under {faction}', 'Capital, held by {faction}', 'Capital, held by {faction}. {men} in {n} units?', 'Town in the {region} region, held by {faction}', 'Town in the {region} region, held by {faction}. {men} in {n} units?',
   // States.
-  '{n} men against {n}', '{n} men against {men}', 'Will fight', 'Will flee', 'Likely to flee', 'May fight or flee', 'May be gone', '{men}', '{men} inside', 'Nobody inside', 'Nobody guards it', 'Garrison not in sight',
+  '{n} men against {n}', '{n} men against {men}', '{n} men against {some} and {men}', 'Will fight', 'Will flee', 'Likely to flee', 'May fight or flee', 'May be gone', '{men}', '{men} inside', 'Nobody inside', 'Nobody guards it', 'Garrison not in sight',
   'Arrives this turn', 'Arrives this turn, {n} movement', '{n} turns, arrives in {season}', 'Sets out next turn', 'Stops beside it', 'Ground held by the {army}', 'The {army} bars the way on', '{n} units? picked', '{n} units? picked, {n} men',
   // What he is about to lose, and why something cannot be done.
   'Snow closes {unit} next turn. An army caught there loses men.', 'Too little movement left for the {army}.', 'Too little movement left for {place}.',

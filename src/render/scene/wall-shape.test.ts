@@ -74,7 +74,7 @@ it('houses stand clear of the wall, the road, the gate and the units', () => {
 
 it('every face looks outward by its normal and by its corners, the way Babylon counts them', () => {
   const plan = planWalls(CITY, HALF), ground = drawnGround(hills), grass = (x: number, z: number) => grassAt(x, z, 0);
-  for (const s of [wallStones(plan, hills, INSIDE), houseStones(housesOf(plan, [], HALF), hills), roadStones(plan, ground, grass, INSIDE)]) {
+  for (const s of [wallStones(plan, hills, INSIDE), houseStones(housesOf(plan, [], HALF), hills), roadStones(plan, ground, grass, INSIDE), roadStones(plan, ground, grass, [0, 0])]) {
     const n: number[] = [];
     VertexData.ComputeNormals(s.positions, s.indices, n);
     expect(n).toHaveLength(s.normals.length);

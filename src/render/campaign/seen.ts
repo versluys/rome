@@ -76,11 +76,11 @@ export const garrisonAs = (p: SeenPlace): Force => ({ faction: p.faction, name: 
 
 /** A list in words: "A, B and C". */
 const list = (names: readonly string[]): string => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]!}`);
-/** Forces that fight side by side, as one (#301). "The" goes before its name, as before any other. They are counted only when he can count them all. */
+/** Forces that fight side by side, as one (#301). "The" goes before its name, as before any other. They are counted only when he can count them all. Else it is "a few hundred and a few dozen men". */
 export function together(all: readonly Force[]): Force {
   if (all.length < 2) return all[0]!;
-  const { faction, mine } = all[0]!, known = all.flatMap(f => (f.detail === 'full' ? [f.units] : []));
-  const both = { faction, mine, name: list(all.map((f, i) => (i ? `the ${f.name}` : f.name))), size: list(all.map(f => f.size).filter(Boolean)), parts: all };
+  const sizes = all.map(f => f.size).filter(Boolean), { faction, mine } = all[0]!, known = all.flatMap(f => (f.detail === 'full' ? [f.units] : []));
+  const both = { faction, mine, name: list(all.map((f, i) => (i ? `the ${f.name}` : f.name))), size: list(sizes.map((t, i) => (i + 1 < sizes.length ? t.replace(/( of)? men$/, '') : t))), parts: all };
   return known.length === all.length ? { ...both, detail: 'full', units: known.flat() } : { ...both, detail: 'rough' };
 }
 /** The place his army stands in, when its own faction holds it. There no army runs, and it fights behind the gate together with the garrison (#301). */
