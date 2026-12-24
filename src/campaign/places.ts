@@ -6,6 +6,8 @@ import type { Land, Place } from './land';
 import type { News } from './news';
 import { eyes, sizeOf } from './sight';
 
+const list = (names: readonly string[]): string => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]!}`);
+
 export const holderOf = (s: CampaignState, p: Place): FactionCode => (p.kind === 'capital' ? s.regions[p.key] : s.towns[p.key]) ?? p.home;
 export const garrisonOf = (s: CampaignState, id: PlaceId): readonly CampaignUnit[] => s.garrisons?.[id] ?? [];
 /** The state with other men inside a place. A place with nobody in it is not in the list. */
@@ -16,12 +18,28 @@ export function withGarrison(s: CampaignState, id: PlaceId, units: readonly Camp
 /** The garrison as if it were an army, to fight and to be told of as one. It is none: its id is 0. */
 export const asArmy = (s: CampaignState, p: Place): CampaignArmy => ({ id: 0, faction: holderOf(s, p), name: `garrison of ${p.name}`, hex: p.hex, left: 0, units: garrisonOf(s, p.id) });
 
+/** The capital or town an army stands in, when its own faction holds it. There it never runs before a battle, and fights behind the gate (#301). */
+export const cityOf = (l: Land, s: CampaignState, a: CampaignArmy): Place | undefined => { const p = l.placeAt.get(a.hex); return p && holderOf(s, p) === a.faction ? p : undefined; };
+/** An army that does not run from one far bigger: it is in its own city, or was ordered to make a stand. */
+export const holdsOut = (l: Land, s: CampaignState, a: CampaignArmy): boolean => !!a.stand || !!cityOf(l, s, a);
+/**
+ * Everybody who fights when this army is attacked, itself first. In a city of its own faction those are the
+ * faction's other armies there, by id, and then the garrison (Eric, Dec 23, #301). In the open it is alone.
+ */
+export function sideOf(l: Land, s: CampaignState, a: CampaignArmy): readonly CampaignArmy[] {
+  const p = a.id ? cityOf(l, s, a) : undefined;
+  return p ? [a, ...s.armies.filter(x => x.id !== a.id && x.hex === a.hex && x.faction === a.faction), ...(garrisonOf(s, p.id).length ? [asArmy(s, p)] : [])] : [a];
+}
+/** A side as if it were one army, to count it, to name it and to fight. "The" goes before its name. */
+export const asOne = (side: readonly CampaignArmy[]): CampaignArmy => (side.length === 1 ? side[0]! : { ...side[0]!, name: list(side.map((x, i) => (i ? `the ${x.name}` : x.name))), units: side.flatMap(x => x.units) });
+
+/** A garrison fights on this side. It is named after its place, so nobody has to say where. */
+export const garrisoned = (side: readonly CampaignArmy[]): boolean => side.some(x => !x.id);
+
 /** Two factions that fight each other. Until a battle can be settled without the player, only he and another do. */
 export const atWar = (s: CampaignState, a: FactionCode, b: FactionCode): boolean => a !== b && (a === s.player || b === s.player);
 /** Whether a faction's army may take a place. The others only take back what the player has taken from them. */
 export const mayTake = (s: CampaignState, by: FactionCode, p: Place): boolean => { const now = holderOf(s, p); return now !== by && (by === s.player || (p.home === by && now === s.player)); };
-
-const list = (names: readonly string[]): string => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]!}`);
 
 /**
  * A place with nobody inside changes hands. A capital takes its region with it, and every town there except one

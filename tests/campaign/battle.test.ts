@@ -57,9 +57,9 @@ describe('meeting an enemy', () => {
   });
 
   it('fights the largest of several enemies in one hex, and stays outside while another holds it', () => {
-    const g = game({ hexes: disc(4), seats: { basin: '-1,0', cascadia: '0,0' } }), big = g.army('cascadia');
+    const g = game({ hexes: disc(4), seats: { basin: '-1,0', cascadia: '3,0' } }), big = { ...g.army('cascadia'), hex: '0,0' };
     // Big enough to hold the hex alone.
-    g.s = { ...g.s, armies: [...g.s.armies.map(a => (a === big ? { ...big, name: 'Little army', units: big.units.slice(1, 5) } : a)), { ...big, id: 100, units: big.units.map((u, i) => ({ ...u, id: 101 + i })) }], nextId: 200 };
+    g.s = { ...g.s, armies: [...g.s.armies.map(a => (a.id === big.id ? { ...big, name: 'Little army', units: big.units.slice(1, 5) } : a)), { ...big, id: 100, units: big.units.map((u, i) => ({ ...u, id: 101 + i })) }], nextId: 200 };
     g.do({ kind: 'march', army: g.army('basin').id, to: '0,0' });
     expect(g.s.battle!.defender).toBe(100);
     const little = g.s.armies.find(a => a.id === big.id)!;

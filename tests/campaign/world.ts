@@ -99,6 +99,8 @@ export function check(s: CampaignState): void {
     const [r, a, b] = run.split(',').map(Number) as [number, number, number], [r0, , b0] = (s.explored![i - 1] ?? '-9999,0,0').split(',').map(Number) as [number, number, number];
     if (`${r},${a},${b}` !== run || a > b || r < r0 || (r === r0 && a <= b0)) throw new Error(`ground out of order: ${run}`);
   }
-  if (s.battle && !(s.armies.some(a => a.id === s.battle!.attacker) && (s.battle.place ? s.battle.defender === 0 && !!s.garrisons?.[s.battle.place] : s.armies.some(a => a.id === s.battle!.defender && a.hex === s.battle!.hex)))) throw new Error('a battle without its armies');
+  const b = s.battle, met = b && s.armies.find(a => a.id === b.defender);
+  if (b && !(s.armies.some(a => a.id === b.attacker) && (met ? met.hex === b.hex : b.defender === 0 && !!b.place && !!s.garrisons?.[b.place]))) throw new Error('a battle without its armies');
+  if (s.armies.some(a => a.stand === false)) throw new Error('an order to stand that is none');
   if (!FACTIONS.includes(s.player)) throw new Error('no player');
 }

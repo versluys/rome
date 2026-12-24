@@ -13,7 +13,10 @@ const disc = (n: number): string[] => { const out: string[] = []; for (let q = -
 const game = (o: Small, faction: FactionCode = 'basin'): Game => { const api = createCampaign(small(o)); return new Game(api, { ...mainOnly(api.newGame({ seed: 9, faction, ...(faction === 'valley' && { heir: 'cassor' as const }) })), turn: 2 }); };
 /** Cut an army down to this many men, all in one unit. */
 const cut = (s: CampaignState, id: number, men: number): CampaignState => { const a = s.armies.find(x => x.id === id)!; return put(s, id, { units: [{ ...a.units[1]!, t: 'warband', men }] }); };
-const field = (o: Partial<Small> = {}): Game => game({ hexes: disc(14), seats: { valley: '14,0', basin: '-2,0', cascadia: '0,0' }, ...o });
+/** Morivik's army in the open at 0,0, with its empty capital beside it: in the capital it would never run (#301). Or everybody in his capital, with other seats. */
+const field = (o: Partial<Small> = {}): Game => { const g = game({ hexes: disc(14), seats: { valley: '14,0', basin: '-2,0', cascadia: '0,-1' }, ...o }); if (!o.seats) g.s = put(g.s, g.army('cascadia').id, { hex: '0,0' }); return g; };
+/** The same army somewhere else. */
+const camp = (g: Game, f: FactionCode, hex: string): Game => { g.s = put(g.s, g.army(f).id, { hex }); return g; };
 
 describe('an army far smaller than its foe', () => {
   it('may not attack him, and three to one is where that starts', () => {
@@ -76,7 +79,7 @@ describe('an army far smaller than its foe', () => {
     g.s = cut(put(g.s, foe, { goal: g.army('basin').hex }), foe, 60);
     g.do({ kind: 'endTurn' });
     expect(g.s.battle).toBeUndefined();
-    expect(g.army('cascadia').hex).toBe('0,0');
+    expect(g.army('cascadia').hex).toBe('0,-1'); // back to his post
   });
 });
 
@@ -104,12 +107,12 @@ describe('an army attacked by one far bigger', () => {
   it('does the same for the player\'s army, which drops its goal and keeps its march, so nobody can pin it', () => {
     const g = field(), id = g.army('basin').id, foe = g.army('cascadia').id;
     // Morivik marches after Talassa in the order of ids, so Talassa's army has a goal and has not got far.
-    g.s = cut(put(g.s, foe, { goal: '-2,0' }), id, 35);
+    g.s = cut(put(put(g.s, id, { hex: '-2,1' }), foe, { goal: '-2,1' }), id, 35);
     g.do({ kind: 'endTurn' });
     expect(g.s.battle).toBeUndefined();
     expect(g.army('basin')).toMatchObject({ left: 400 });
-    expect(apart(g.army('basin').hex, '-2,0')).toBeGreaterThanOrEqual(SLIP_LEAST);
-    expect(g.army('cascadia').hex).toBe('-2,0');
+    expect(apart(g.army('basin').hex, '-2,1')).toBeGreaterThanOrEqual(SLIP_LEAST);
+    expect(g.army('cascadia').hex).toBe('-2,1');
     expect(g.events.map(e => e.kind)).toEqual(['turn', 'slipped', 'marched']);
     expect(g.text).toContain('The Talassa army is far outnumbered by the Morivik army. It slips away and stands');
     g.do({ kind: 'march', army: id, to: '0,0' });
@@ -130,7 +133,7 @@ describe('an army attacked by one far bigger', () => {
 
   it('goes as far as it can when there is less ground than that', () => {
     for (const [n, end] of [[9, '8,0'], [4, '3,0']] as const) {
-      const g = game({ hexes: row(n), seats: { basin: '0,0', cascadia: '2,0' } });
+      const g = camp(game({ hexes: row(n), seats: { basin: '0,0', cascadia: '1,0' } }), 'cascadia', '2,0');
       g.s = cut(g.s, g.army('cascadia').id, 35);
       g.do({ kind: 'march', army: g.army('basin').id, to: '2,0' });
       expect(g.army('cascadia').hex).toBe(end);
@@ -139,13 +142,13 @@ describe('an army attacked by one far bigger', () => {
 
   it('slips past the attacker when there is no other way, and stands and fights only when that is shut too', () => {
     // At the closed end of a lane.
-    const g = game({ hexes: row(20), seats: { basin: '17,0', cascadia: '19,0' } }), id = g.army('basin').id, foe = g.army('cascadia').id;
+    const g = camp(game({ hexes: row(20), seats: { basin: '17,0', cascadia: '18,0' } }), 'cascadia', '19,0'), id = g.army('basin').id, foe = g.army('cascadia').id;
     g.s = cut(g.s, foe, 35);
     g.do({ kind: 'march', army: id, to: '19,0' });
     expect(g.army('cascadia').hex).toBe('11,0'); // 8 hexes, no farther from its own land than it must
     expect(g.army('basin').hex).toBe('19,0');
     // The same with Aquilar right behind the attacker.
-    const shut = game({ hexes: row(4), seats: { basin: '2,0', cascadia: '3,0', valley: '1,0' } });
+    const shut = camp(game({ hexes: row(4), seats: { basin: '2,0', cascadia: '0,0', valley: '1,0' } }), 'cascadia', '3,0');
     shut.s = cut(shut.s, shut.army('cascadia').id, 35);
     shut.do({ kind: 'march', army: shut.army('basin').id, to: '3,0' });
     expect(shut.army('basin')).toMatchObject({ hex: '2,0', left: 0 });
@@ -173,7 +176,7 @@ describe('an army attacked by one far bigger', () => {
   });
 
   it('a chase in land that is not its own goes on until it is home, and it loses no men by it', () => {
-    const g = field(), id = g.army('basin').id;
+    const g = camp(field({ seats: { valley: '14,0', basin: '-2,0', cascadia: '0,14' } }), 'cascadia', '0,0'), id = g.army('basin').id;
     let battles = 0, caught = 0;
     for (let turn = 0; turn < 12; turn++) {
       const foe = g.army('cascadia').hex;
@@ -188,7 +191,7 @@ describe('an army attacked by one far bigger', () => {
   });
 
   it('does not stop beside a third enemy when there is anywhere else, and may beside one it did not know of', () => {
-    const g = field({ hexes: disc(14), seats: { valley: '14,0', basin: '-2,0', cascadia: '0,0' } }), id = g.army('basin').id, foe = g.army('cascadia').id, valley = g.army('valley').id;
+    const g = field(), id = g.army('basin').id, foe = g.army('cascadia').id, valley = g.army('valley').id;
     g.s = cut(g.s, foe, 35);
     const free = new Game(g.api, g.s).do({ kind: 'march', army: id, to: '0,0' }).army('cascadia').hex, [q, r] = free.split(',').map(Number) as [number, number];
     // Aquilar beside the hex it would have picked.
@@ -197,7 +200,7 @@ describe('an army attacked by one far bigger', () => {
     expect(apart(third, `${q},${r - 1}`)).toBeGreaterThan(1);
     expect(apart(third, '0,0')).toBeGreaterThanOrEqual(SLIP_LEAST);
     // On a lane there is nowhere else: it stops beside him, and nothing happens until somebody marches.
-    const lane = game({ hexes: row(20), seats: { basin: '0,0', cascadia: '2,0', valley: '7,0' } });
+    const lane = camp(game({ hexes: row(20), seats: { basin: '0,0', cascadia: '1,0', valley: '7,0' } }), 'cascadia', '2,0');
     lane.s = cut(lane.s, lane.army('cascadia').id, 35);
     lane.do({ kind: 'march', army: lane.army('basin').id, to: '2,0' });
     expect(lane.army('cascadia').hex).toBe('6,0');
@@ -205,7 +208,7 @@ describe('an army attacked by one far bigger', () => {
     lane.do({ kind: 'endTurn' });
     expect(count(lane.army('cascadia'))).toBe(35);
     // The player's own army runs through the fog: a hidden army does not change its way, unless it stands on it.
-    const mine = game({ hexes: disc(30), seats: { valley: '-30,0', basin: '0,0', cascadia: '-3,0' } }), me = mine.army('basin').id;
+    const mine = camp(game({ hexes: disc(30), seats: { valley: '-30,0', basin: '0,-1', cascadia: '-3,0' } }), 'basin', '0,0'), me = mine.army('basin').id;
     mine.s = cut(put(put(mine.s, mine.army('cascadia').id, { goal: '0,0' }), mine.army('valley').id, { hex: '-30,30' }), me, 35);
     const alone = new Game(mine.api, mine.s).do({ kind: 'endTurn' }).army('basin').hex, [x, y] = alone.split(',').map(Number) as [number, number];
     const near = new Game(mine.api, put(mine.s, mine.army('valley').id, { hex: `${x + 3},${y}` }));
@@ -214,13 +217,13 @@ describe('an army attacked by one far bigger', () => {
   });
 
   it('blocks the road however few they are: he has to be attacked, and then the march goes on with what is left', () => {
-    const g = game({ hexes: row(30), seats: { valley: '29,0', basin: '0,0', cascadia: '2,0' }, rules: { allowance: 9 } }), id = g.army('basin').id;
+    const g = camp(game({ hexes: row(30), seats: { valley: '28,0', basin: '0,0', cascadia: '29,0' }, rules: { allowance: 9 } }), 'cascadia', '2,0'), id = g.army('basin').id;
     g.s = cut(g.s, g.army('cascadia').id, 5);
     expect(g.api.plan(g.s, id, '9,0')).toMatchObject({ hexes: ['0,0', '1,0'], blockedBy: g.army('cascadia').id });
     g.do({ kind: 'march', army: id, to: '9,0' });
     expect(g.army('basin')).toMatchObject({ hex: '1,0', left: 800 });
     expect(g.army('basin')).not.toHaveProperty('goal');
-    expect(g.no({ kind: 'march', army: id, to: '9,0' })).toBe('The Morivik army bars the way at Seat cascadia. Attack it, or march another way.');
+    expect(g.no({ kind: 'march', army: id, to: '9,0' })).toBe('The Morivik army bars the way in the Seat valley region. Attack it, or march another way.');
     g.do({ kind: 'march', army: id, to: '2,0' });
     expect(g.army('basin')).toMatchObject({ hex: '2,0', left: 700 });
     g.do({ kind: 'march', army: id, to: '8,0' });
