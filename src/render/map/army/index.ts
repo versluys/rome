@@ -13,6 +13,7 @@ import type { FactionCode, HexGridFile, HexRecord, HexTerrainFile, MovementFile,
 import type { MapCamera } from '../camera';
 import type { Network } from '../data';
 import { FACTION_COLORS, FACTION_NAMES } from '../layers/regions';
+import type { PlaceMark } from '../layers/labels';
 import type { MapContext } from '../layers/layer';
 import { ArmyControl } from './control';
 import { Marches } from './march';
@@ -33,6 +34,10 @@ export interface ArmiesInput {
   onSeason: (s: Season) => void;
   /** What the player sees of the ground has changed (a campaign). `known`: every hex he has ever seen. Towns, mines and harbors in the others are left off the map. */
   onSight?: (known: ReadonlySet<string>) => void;
+  /** Who holds each capital and town the player knows of, and whether he sees anybody inside, by place id (a campaign). */
+  onPlaces?: (marks: ReadonlyMap<string, PlaceMark>) => void;
+  /** Pin the card of a hex, or none (a campaign, when a place is picked). */
+  pin?: (hex: string | undefined) => void;
   /** Ends when the map closes. */
   gone: AbortSignal;
 }
@@ -51,6 +56,8 @@ export interface MapArmies {
   boxes(): [number, number, number, number][];
   overlay(): void;
   /** What to say on the card of a hex the player cannot see (a campaign). */ sightOf?(hex: string): string | undefined;
+  /** Lines for the card of a hex: the capital or town in it, and who holds the ground (a campaign). */ rowsOf?(hex: string): [string, string][];
+  /** The hex whose card stays up because its place is picked (a campaign). */ readonly pinned?: string | undefined;
   readonly qa: unknown;
 }
 

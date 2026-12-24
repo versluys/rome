@@ -42,10 +42,48 @@ describe('the pending battle', () => {
   });
 });
 
+/** Talassa's army beside Seat valley, which has a garrison and no army before it, and the order to march in. */
+function siege(player: FactionCode, share = 1): Game {
+  const s0 = api.newGame({ seed: 11, faction: 'basin' }), away = s0.armies.filter(a => a.faction !== 'valley'), units = s0.armies.find(a => a.faction === 'valley')!.units.filter(u => u.t !== 'rr_legate').slice(0, 3).map(u => ({ ...u, men: Math.max(1, Math.round(u.men * share)) }));
+  const g = new Game(api, { ...s0, armies: away, garrisons: { 'capital:r-valley': units } });
+  g.do({ kind: 'march', army: g.army('basin').id, to: '3,0' });
+  g.s = { ...g.s, player, ...(player === 'valley' && { heir: 'livara' as const }) } as CampaignState;
+  return g;
+}
+
+describe('a battle against a garrison (#297)', () => {
+  it('opens with the garrison on side 1, whichever side is his', () => {
+    for (const [player, me] of [['basin', 0], ['valley', 1]] as const) {
+      const g = siege(player), m = meeting(api, g.s)!, o = setupOf(api, g.s, 'Seat valley', on);
+      expect(g.s.battle).toMatchObject({ defender: 0, place: 'capital:r-valley' });
+      expect(m.me).toBe(me);
+      expect(m.armies[1]).toMatchObject({ name: 'garrison of Seat valley', faction: 'valley', detail: 'full', mine: me === 1 });
+      expect(o.names).toEqual(['Talassa', 'Aquilar']);
+      expect(o.config().armies![1].units).toHaveLength(3);
+      expect(o.campaign!.title).toBe('Battle at Seat valley');
+      expect(o.campaign!.lines[0]).toContain(me ? 'You command the garrison of Seat valley' : 'The garrison of Seat valley has');
+      expect(o.campaign!.lines[1]).toBe(me ? 'If the garrison loses, Seat valley and its region are lost.' : 'Beat the garrison and Seat valley and its region are yours.');
+    }
+  });
+  it('is fought by the sim to its end, and the engine takes the result', () => {
+    for (const player of ['basin', 'valley'] as const) {
+      const g = siege(player, 0.4), o = setupOf(api, g.s, 'Seat valley', on), S = SIM.init(o.config());
+      SIM.setAI(0, true); SIM.setAI(1, true); SIM.start();
+      for (let i = 0; i < 30 * 60 * 20 && !S.over; i++) SIM.step(SIM.DT);
+      expect(S.over).toBe(true);
+      g.do({ kind: 'battle', ...resultOf(S.units, S.winner) });
+      expect(g.s.battle).toBeUndefined();
+      expect(g.s.won + g.s.lost).toBe(1);
+      // Another faction only takes back what was its own, so in this scene only the player gains a place.
+      if (player === 'basin') expect(api.places(g.s).get('capital:r-valley')!.faction).toBe(S.winner === 0 ? 'basin' : 'valley');
+    }
+  });
+});
+
 describe('a battle fought to its end', () => {
   it('accounts for every man of worn armies, and the engine takes the result, whichever side the AI has', () => {
     for (const player of ['basin', 'valley'] as const) {
-      const g = met(player, n => Math.max(1, Math.round(n * 0.55))), o = setupOf(api, g.s, 'Yuba', on), before = meeting(api, g.s)!.armies.map(x => g.s.armies.find(a => a.id === x.id)!);
+      const g = met(player, n => Math.max(1, Math.round(n * 0.55))), o = setupOf(api, g.s, 'Yuba', on), before = [g.s.battle!.attacker, g.s.battle!.defender].map(id => g.s.armies.find(a => a.id === id)!);
       const S = SIM.init(o.config());
       SIM.setAI(0, true); SIM.setAI(1, true); SIM.start();
       for (let i = 0; i < 30 * 60 * 20 && !S.over; i++) SIM.step(SIM.DT);

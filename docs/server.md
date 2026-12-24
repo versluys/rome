@@ -218,12 +218,12 @@ Table `saves`, in `worker/migrations/0002_saves.sql`. The code is `worker/saves.
 
 | Campaign | Size |
 |---|---|
-| New, any faction | 6 to 7 KB |
-| Whole map explored | 7.5 KB |
+| New, any faction | about 13 KB, with a garrison in every capital (spiral 1) |
+| Whole map explored | about 14 KB |
 | Whole map explored, 40 armies of 20 units | 71 KB |
 | The worst that can be made up: every other hex explored, 80 armies of 20 units | 183 KB |
 
-The server refuses more than 512 KB. One database row holds 2,000,000 bytes (https://developers.cloudflare.com/d1/platform/limits/). A player can have 200 saves. `tests/saves/format.test.ts` fails if a new campaign passes 10 KB, or the worst case 256 KB.
+The server refuses more than 512 KB. One database row holds 2,000,000 bytes (https://developers.cloudflare.com/d1/platform/limits/). A player can have 200 saves. `tests/saves/format.test.ts` fails if a new campaign passes 20 KB, or the worst case 256 KB.
 
 ## The browser side
 

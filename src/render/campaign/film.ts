@@ -5,6 +5,9 @@
 // The engine cuts the march of the player's army in every hex where somebody new comes into sight (#286).
 // Here the pieces are one walk again (#287), and what happened between two of them becomes a cue: it is
 // shown when the army comes to that hex, while it walks on.
+//
+// An army that runs into a capital (#297) walks there and is gone from the map: it is part of the garrison.
+// Other factions' armies that march while the turn ends walk together where they can, so he does not wait long.
 import type { CampaignEvent, CampaignState } from '../../shared/campaign';
 import { toldOf, type SeenArmy } from './seen';
 
@@ -27,23 +30,26 @@ export type Shot =
 /** An army slips away when its hunter is this many hexes from the end of his march, so that both are on the screen and he sees it run. */
 const BOLT = 4;
 
-/** `before`: the armies on the map now. `seen`: those in sight in the state `after` the order. */
-export function film(events: readonly CampaignEvent[], before: readonly SeenArmy[], after: CampaignState, seen: readonly SeenArmy[]): Shot[] {
+const runs = (e: CampaignEvent | undefined): boolean => e?.kind === 'slipped' || e?.kind === 'sheltered';
+
+/** `before`: the armies on the map now. `seen`: those in sight in the state `after` the order. `was`: the state before it. */
+export function film(events: readonly CampaignEvent[], before: readonly SeenArmy[], after: CampaignState, seen: readonly SeenArmy[], was?: CampaignState): Shot[] {
+  const told = (e: CampaignEvent): SeenArmy | null => toldOf(e, after, seen, before, was);
   const at = new Map(before.map(a => [a.id, a.hex]));
   const mine = (id: number | undefined): boolean => after.armies.find(a => a.id === id)?.faction === after.player || before.some(a => a.id === id && a.mine);
   const wayOf = (e: CampaignEvent): readonly string[] | null => (e.path && e.path.length > 1 ? e.path : null);
   /** Whether the next that is heard of an army begins in the hex where it stands now. */
   const stays = (id: number, from: number): boolean => {
-    for (const e of events.slice(from)) { const a = e.army === id ? toldOf(e, after, seen) : null; if (a) return a.hex === at.get(id); }
+    for (const e of events.slice(from)) { const a = e.army === id ? told(e) : null; if (a) return a.hex === at.get(id); }
     return seen.some(a => a.id === id && a.hex === at.get(id));
   };
 
   /** Another faction's armies, between two pieces of a march or just before it. */
-  const others = (e: CampaignEvent | undefined): boolean => !!e && !mine(e.army) && (e.kind === 'spotted' || e.kind === 'marched' || e.kind === 'slipped');
+  const others = (e: CampaignEvent | undefined): boolean => !!e && !mine(e.army) && (e.kind === 'spotted' || e.kind === 'marched' || runs(e));
   /** The march of the player's army that begins with the event `i`, or with an army that slips away from the hex where it ends: the events of its pieces. */
   const marchFrom = (i: number): number[] | null => {
     let j = i;
-    if (events[i]!.kind === 'slipped') while (others(events[j])) j++;
+    if (runs(events[i])) while (others(events[j])) j++;
     const first = events[j];
     if (!first || first.kind !== 'marched' || !mine(first.army) || !wayOf(first)) return null;
     const pieces = [j];
@@ -68,7 +74,7 @@ export function film(events: readonly CampaignEvent[], before: readonly SeenArmy
       const done = group;
       group = [];
       for (const w of done) at.set(w.army, w.path[w.path.length - 1]!);
-      for (const w of done) if (!mine(w.army)) settle(w.army, next);
+      for (const w of done) if (!mine(w.army) || !seen.some(a => a.id === w.army)) settle(w.army, next); // one of his own that ran into a capital is gone too
       // Where his army comes to, and what it finds there, is said when it is there.
       said.forEach(tell);
       said = [];
@@ -76,14 +82,14 @@ export function film(events: readonly CampaignEvent[], before: readonly SeenArmy
     for (let i = from; i < to; i++) {
       const event = events[i]!, march = marchFrom(i);
       if (march && march[march.length - 1]! < to) {
-        const first = events[march[0]!]!, a = toldOf(first, after, seen);
+        const first = events[march[0]!]!, a = told(first);
         if (!a || group.some(w => w.army === a.id)) walk(i);
         if (a && at.get(a.id) !== a.hex) { walk(i); at.set(a.id, a.hex); shots.push({ do: 'stand', army: a }); }
         const path = [first.path![0]!], cues: { at: number; from: number; to: number }[] = [];
         /** The events between two pieces: who comes into sight there, and who slips away near the end. */
         const between = (a: number, b: number): void => {
           let k = a;
-          while (k < b && events[k]!.kind !== 'slipped') k++;
+          while (k < b && !runs(events[k])) k++;
           if (k > a) cues.push({ at: path.length - 1, from: a, to: k });
           if (b > k) cues.push({ at: -1, from: k, to: b });
         };
@@ -100,11 +106,13 @@ export function film(events: readonly CampaignEvent[], before: readonly SeenArmy
         i = last;
         continue;
       }
-      const a = toldOf(event, after, seen), path = wayOf(event);
-      if (!a || !path || group.some(w => w.army === a.id)) walk(i);
+      const a = told(event), path = wayOf(event);
+      // Somebody who comes into sight does not hold up the others who are on the march.
+      const beside = event.kind === 'spotted' && !!a && !path && !group.some(w => w.army === a.id || mine(w.army));
+      if (!beside && (!a || !path || group.some(w => w.army === a.id))) walk(i);
       if (a && at.get(a.id) !== a.hex) { at.set(a.id, a.hex); shots.push({ do: 'stand', army: a }); }
       tell(event);
-      if (a && path) group.push({ army: a.id, path, ...(event.kind === 'slipped' && { flees: true as const }) });
+      if (a && path) group.push({ army: a.id, path, ...(runs(event) && { flees: true as const }) });
       // A march with no way to show: the player's army waits, or another faction's was seen in one hex and is gone.
       // One that only came into sight stays until the shading passes over it (armies.ts).
       else if (a && !a.mine && event.kind !== 'spotted') settle(a.id, i + 1);

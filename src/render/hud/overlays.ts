@@ -23,7 +23,7 @@ function verdict(S: BattleEnd, me: Side): string {
   const loss = (mine: boolean) => S.units.filter(u => (u.side === me) === mine).reduce((a, u) => a + u.killed, 0);
   const start = (mine: boolean) => S.units.filter(u => (u.side === me) === mine).reduce((a, u) => a + u.start, 0);
   const lb = loss(true) / start(true), lr = loss(false) / start(false);
-  if (S.winner === me) return lb < 0.15 && lr > 0.35 ? 'Heroic Victory' : lr > lb * 1.5 ? 'Clear Victory' : lr > lb * 0.9 ? 'Close Victory' : 'Pyrrhic Victory';
+  if (S.winner === me) return lb < 0.15 && lr > 0.35 ? 'Heroic Victory' : lr > lb * 1.5 || lb < 0.02 ? 'Clear Victory' : lr > lb * 0.9 ? 'Close Victory' : 'Pyrrhic Victory';
   if (S.winner !== -1) return lb > 0.6 ? 'Crushing Defeat' : lb > lr * 1.5 ? 'Clear Defeat' : 'Narrow Defeat';
   return 'Mutual Ruin';
 }
