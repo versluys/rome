@@ -13,7 +13,8 @@ import { MAP_HEX_SIZES, type HexSize } from './data';
 const CSS = `
 body.mapview>*:not(#mapRoot):not(#tip):not(style):not(script){display:none!important}
 body.mapview{background:#1d2a33}
-#mapRoot{position:fixed;inset:0}
+/* As high as what is really visible: a phone's browser bars come and go (openMap keeps --seen). */
+#mapRoot{position:fixed;left:0;right:0;top:var(--seen-top,0);height:var(--seen,100dvh)}
 #mapCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:none;touch-action:none}
 #mapRoot .mbar{position:absolute;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:6px 8px;max-width:calc(100% - 16px)}
 #mapRoot .mbar h1{font:700 16px/1 "Cinzel",serif;color:var(--bronze2);margin:0 6px 0 2px;white-space:nowrap}

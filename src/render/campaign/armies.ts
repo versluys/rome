@@ -110,7 +110,8 @@ export class CampaignArmies implements MapArmies {
     this.fog = new FogLayer(i.ctx, i.network.regions.regions.flatMap(x => x.hexes), this.ground.radiusM);
     this.heldLayer = new HeldLayer(i.ctx, this.ground.radiusM);
     this.panel = new ArmyPanel(i.root);
-    this.panel.stack = true; this.panel.touch = i.touch;
+    this.panel.stack = true; this.panel.touch = i.touch; this.panel.folds = i.small;
+    this.panel.onFold = () => { const at = this.sel ? this.stage.at(this.sel) : this.city ? this.ground.net.centre(this.places.get(this.city)!.hex) : null; if (at) this.uncover(at); };
     this.stage = new Stage({ ...i, apart: true }, () => this.units);
     this.panel.setButton('End turn', END_TURN);
     this.panel.onMarch = () => this.go();
@@ -504,9 +505,11 @@ export class CampaignArmies implements MapArmies {
     return tabs(armies, this.placeAt.get(hex), { ...(this.sel && { army: this.sel.army.id }), ...(this.city && { place: this.city }) });
   }
   /** What the cards he has picked come to, and what can be done with them. */
-  private picking(units: readonly SeenUnit[]): Pick<PanelState, 'picked' | 'facts' | 'lines' | 'help' | 'acts'> {
+  private picking(units: readonly SeenUnit[]): Partial<PanelState> & Pick<PanelState, 'lines'> {
     const mine = units.filter(u => this.picks.has(u.id)), all: PanelAct[] = mine.length < units.length ? [{ id: 'all', label: 'Pick all' }] : [];
-    return { picked: this.picks, facts: [{ text: `${count(mine.length, 'unit')} picked, ${count(menOf({ units: mine }), 'man', 'men')}` }], lines: this.offers.no ? [this.offers.no] : [], help: cardTips(units), acts: [...this.offers.list, ...all, { id: 'none', label: 'Pick none' }] };
+    const said = `${count(mine.length, 'unit')} picked, ${count(menOf({ units: mine }), 'man', 'men')}`;
+    // On a phone that stands beside the name, and the tabs make room for the orders.
+    return { picked: this.picks, ...(this.i.small ? { note: said, tabs: [] } : { facts: [{ text: said }] }), lines: this.offers.no ? [this.offers.no] : [], help: cardTips(units), acts: [...this.offers.list, ...all, { id: 'none', label: 'Pick none' }] };
   }
   private cityWords(p: SeenPlace): PanelState {
     const region = this.i.network.regions.regions.find(r => r.id === p.region)?.name ?? p.name, out: PanelState = { ...inspectPlace(p, region), tabs: this.tabsOf(p.hex) };
@@ -551,12 +554,13 @@ export class CampaignArmies implements MapArmies {
     }
     if (!way) return out;
     delete out.note; // his men are on the cards, and against whom he marches in the facts
+    out.brief = count(menOf(a), 'man', 'men');
     const { plan, foe, place, bar } = way, passing = !!this.look && !touch;
     if (!plan) return { ...out, passing, title: foe ? `Cannot attack the ${foe.name}` : place ? `Cannot attack ${place.name}` : this.look ? 'No way there' : `Waiting to go on to ${words.place(way.to)}`, lines: [way.why ?? 'There is no way there.'], blocked: true, stop: !this.look };
     const to = plan.hexes[plan.hexes.length - 1]!, turns = plan.stops.length, arrive = SEASONS[(s.turn - 1 + turns - 1) % SEASONS.length]!;
     const cost = turns === 1 ? this.api.reach(s, a.id).get(to) : undefined, path: Path = { hexes: [...plan.hexes], costs: [], total: 0 }, d = words.describe(path, turns, who, arrive);
     const at = this.aimed(u, way), holder = this.units.find(x => x.army.id === this.holds.get(to))?.army, moves = plan.stops[0]! > 0;
-    const facts: PanelFact[] = [...(at?.facts ?? [])];
+    const facts: PanelFact[] = (at?.facts ?? []).map(f => ({ ...f, more: true }));
     if (bar) facts.push({ text: 'Stops beside it', tip: 'It holds the ground there, so the march ends beside it. Attack it from there, or choose another way.' });
     else if (holder && !at) facts.push({ text: `Ground held by the ${holder.name}`, tip: 'The march ends here, and only an attack leads on past it.' });
     facts.push({ text: `${d.when}${cost === undefined ? '' : `, ${one(cost)} movement`}`, tip: `${d.road}. ${d.slow}.` });

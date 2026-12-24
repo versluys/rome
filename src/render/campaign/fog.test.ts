@@ -195,7 +195,7 @@ describe('an army near enough to count, and his own', () => {
     const m = open(put(s, foe.id, { units: cut(foe, 0.2) }));
     m.press(me.hex); m.point(foe.hex);
     expect(m.panel()).toMatchObject({ title: 'Chase the Talassa army', help: 'Click to chase.' });
-    expect(m.panel()!.facts![1]).toEqual({ text: 'Will flee', tip: 'It is far outnumbered and slips away, so expect no battle.' });
+    expect(m.panel()!.facts![1]).toMatchObject({ text: 'Will flee', tip: 'It is far outnumbered and slips away, so expect no battle.' });
     expect(JSON.stringify(m.panel())).not.toMatch(/attack/i);
   });
 

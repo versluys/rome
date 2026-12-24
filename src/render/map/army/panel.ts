@@ -30,7 +30,22 @@ const CSS = `
 #mapRoot .mmarch p.no{color:#ffb08a;font-weight:600}
 #mapRoot .mmarch .btns{display:flex;flex-direction:column;gap:6px}
 #mapRoot .mmarch button{min-height:40px;min-width:78px}
+#mapRoot .mfold svg{display:block;width:20px;height:20px;margin:auto;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#mapRoot .mini .mfold svg{transform:rotate(180deg)}
+#mapRoot .mrows{flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;touch-action:pan-x;scrollbar-width:none}
+#mapRoot .mrows>*{flex:none!important;margin:0!important;overflow:visible!important}
+/* One line or two of what matters, and the button. */
+#mapRoot .mini h2{white-space:nowrap}
+#mapRoot .mini h2>span{display:block;margin:0!important}
+#mapRoot .mini h2:has(+.mfacts){display:flex;flex-wrap:wrap;column-gap:8px}
+#mapRoot .mini .btns{flex-direction:row}
+#mapRoot .mini .btns button{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (max-height:500px){
+  /* Never more than half of what is visible: what does not fit scrolls, and that is the cards. */
+  #mapRoot .mmarch{display:flex;flex-direction:column;max-height:50%}
+  #mapRoot .mmarch>*{flex:none}
+  #mapRoot .mmarch .mfoot{flex:0 1 auto;min-height:0;display:flex}
+  #mapRoot .mmarch .mfold{flex:none;padding:0;min-width:44px}
   #mapRoot .atag{font-size:10px;padding:3px 5px}
   #mapRoot .atag i{margin-top:2px;height:2px}
   #mapRoot .mturn{gap:8px;padding:4px 4px 4px 9px}
@@ -57,6 +72,7 @@ export interface PanelState {
   name: string;
   /** March left this turn. Missing for an army that is not the player's. */ left?: number; allowance?: number;
   /** Beside the name, small. */ note?: string;
+  /** The same for a small panel, when there is no note. */ brief?: string;
   /** What is being looked at, instead of the name. */ title?: string;
   /** Short states and numbers on one line, each with its meaning in a tooltip. */ facts?: readonly PanelFact[];
   /** Whole sentences: why an order is refused, or what he is about to lose. Nothing that explains. */ lines: string[]; blocked?: boolean;
@@ -68,12 +84,12 @@ export interface PanelState {
   /** The cards picked, by unit id. */ picked?: ReadonlySet<number>;
   /** Over the rest: everybody who stands in this hex, when there is more than one to look at. */
   tabs?: readonly PanelTab[];
-  /** Orders that are possible now. */
+  /** Orders that are possible now. The main one is also on the small panel. */
   acts?: readonly PanelAct[];
 }
 export interface PanelTab { readonly id: string; readonly label: string; readonly on: boolean; readonly place?: boolean }
 export interface PanelAct { readonly id: string; readonly label: string; /** The most likely choice. */ readonly main?: boolean; /** What it does beyond its name. */ readonly tip?: string }
-export interface PanelFact { readonly text: string; readonly tip?: string }
+export interface PanelFact { readonly text: string; readonly tip?: string; /** Not on a small panel: its heading or the map says as much. */ readonly more?: true }
 
 /** Behind the movement in the heading. */
 export const MOVEMENT = 'What is left of his march this turn. A hex of flat open ground takes 1, rough or dry ground, forest, rivers and winter more, a road less. Next turn it is full again.';
@@ -89,6 +105,20 @@ export function wordsHtml(s: PanelState): string {
   const facts = (s.facts ?? []).map(f => `<span>${termHtml(f.text, s.passing ? undefined : f.tip)}</span>`).join('');
   return `<h2>${esc(s.title ?? s.name)}<span>${small}</span></h2>${facts && `<p class="mfacts">${facts}</p>`}${s.lines.map(l => `<p${s.blocked ? ' class="no"' : ''}>${esc(l)}</p>`).join('')}`;
 }
+/** What a small panel says: whom he has picked, his men and movement, and the way he looks at. Its words are one place to press, which opens it, and its mark still explains all of it. */
+export const smallState = (s: PanelState): PanelState => ({ ...s, note: s.note ?? s.brief, facts: s.facts?.filter(f => !f.more), passing: true });
+/** The mark and the buttons beside the words. On a small panel there is no Done, and the main order is there too. */
+export function sideHtml(s: PanelState, touch: boolean, folds = false, small = false): string {
+  const main = small ? s.acts?.filter(a => a.main) : undefined, button = (what: string, label: string, cls = '') => `<button data-do="${what}"${cls && ` class="${cls}"`}>${esc(label)}</button>`;
+  return markHtml(s.passing ? '' : joinTips(panelTips(s, touch), folds && FOLD_TIP)) + `<div class="btns">${main?.length ? actsHtml({ ...s, acts: main }) : ''}${s.march ? button('march', s.march, 'on') : ''}${s.stop ? button('stop', 'Stop') : ''}${!s.stop && !s.march && !small ? button('close', 'Done') : ''}</div>`;
+}
+const FOLD_TIP = 'The arrow makes this small and opens it again. So does a swipe down or up.';
+/** On a phone the panel is small until he opens it, because sending an army is what he does most (#303). It stays as he left it, on this device. */
+const FOLD_KEY = 'sierra.panel';
+export const wasFolded = (): boolean => { try { return localStorage.getItem(FOLD_KEY) !== 'open'; } catch { return true; } };
+const keepFold = (folded: boolean): void => { try { localStorage.setItem(FOLD_KEY, folded ? 'small' : 'open'); } catch { /* private mode: for this visit */ } };
+/** A swipe on the panel: down makes it small, up opens it. Null: no swipe. px. */
+export const swipe = (dx: number, dy: number): 'small' | 'open' | null => (Math.abs(dy) < 28 || Math.abs(dy) < Math.abs(dx) * 1.3 ? null : dy > 0 ? 'small' : 'open');
 export const actsHtml = (s: PanelState): string => (s.acts ?? []).map(a => `<button data-act="${esc(a.id)}"${a.main ? ' class="on"' : ''}${tipAttr(a.tip)}>${esc(a.label)}</button>`).join('');
 
 export interface Tag { x: number; y: number; z: number; /** What is left of its march. Missing for an army whose march is not the player's to know. */ left?: number; selected: boolean; /** Over its banner, this many px above its feet, and not under them: an army that runs, so that the one behind it stays in the open. */ above?: number }
@@ -112,6 +142,10 @@ export class ArmyPanel {
   stack = false;
   /** Played with a finger: the mark says what the buttons do, because a finger cannot point at one. */
   touch = false;
+  /** A phone: the panel can be made small while the army stays picked. */
+  folds = false;
+  private folded = wasFolded(); private now: PanelState | null = null;
+  private readonly foldButton: HTMLButtonElement; private readonly rows: HTMLDivElement;
   /** Where the mouse rests on the map, for the tooltip there. */
   private readonly spot: HTMLDivElement;
   onMarch: () => void = () => {};
@@ -123,6 +157,8 @@ export class ArmyPanel {
   onTab: (id: string) => void = () => {};
   onUnit: (id: number) => void = () => {};
   onNext: () => void = () => {};
+  /** It was opened or made small, so it covers another part of the map. */
+  onFold: () => void = () => {};
 
   constructor(private readonly root: HTMLElement) {
     const style = document.createElement('style');
@@ -136,6 +172,8 @@ export class ArmyPanel {
     this.spot.style.cssText = 'position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;pointer-events:none';
     this.foot = div('mfoot'); this.foot.hidden = true;
     this.tabRow = div('mtabs'); this.tabRow.hidden = true; this.actRow = div('macts'); this.actRow.hidden = true;
+    this.rows = div('mrows'); this.foldButton = document.createElement('button'); this.foldButton.className = 'mfold'; this.foldButton.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 7l6 6 6-6"/></svg>';
+    this.foldButton.addEventListener('click', e => { e.stopPropagation(); this.fold(!this.folded); });
     this.top.append(this.tabRow); this.main.append(this.words, this.side);
     this.box.append(this.top, this.main, this.foot, this.actRow);
     this.turnBox = div('mturn panel');
@@ -152,9 +190,16 @@ export class ArmyPanel {
       if (tab) { this.onTab(tab); return; }
       if (act) { this.onAct(act); return; }
       const b = at.closest<HTMLButtonElement>('button');
+      if (!b && this.folds && this.folded && at.closest('.txt')) { this.fold(false); return; }
       if (b) ({ march: this.onMarch, stop: this.onStop, close: this.onClose } as Record<string, () => void>)[b.dataset.do!]?.();
     });
+    let from: { id: number; x: number; y: number } | null = null;
+    this.box.addEventListener('pointerdown', e => { from = this.folds && e.pointerType !== 'mouse' ? { id: e.pointerId, x: e.clientX, y: e.clientY } : null; });
+    this.box.addEventListener('pointerup', e => { const to = from?.id === e.pointerId ? swipe(e.clientX - from.x, e.clientY - from.y) : null; from = null; if (to && (to === 'small') !== this.folded) this.fold(to === 'small'); });
   }
+
+  /** Make it small, or open it again. What is picked stays picked. */
+  fold(on: boolean): void { this.folded = on; keepFold(on); if (this.now) { this.show(this.now); this.onFold(); } }
 
   setTurn(season: string, note: string): void { this.turnBox.firstElementChild!.innerHTML = `${season}<small>${note}</small>`; }
   /** What the button at the bottom right does now: end the turn, or skip the march on show. */
@@ -177,17 +222,26 @@ export class ArmyPanel {
     // While the mouse goes over the map the panel does not get narrower than it was, so it does not jump about.
     if (!s?.passing) this.box.style.minWidth = ''; else if (!this.box.style.minWidth && !this.box.hidden) this.box.style.minWidth = `${this.box.offsetWidth}px`;
     this.box.hidden = !s;
+    this.now = s;
     if (!s) return;
-    const html = wordsHtml(s), side = markHtml(s.passing ? '' : panelTips(s, this.touch))
-      + `<div class="btns">${s.march ? `<button data-do="march" class="on">${esc(s.march)}</button>` : ''}${s.stop ? '<button data-do="stop">Stop</button>' : ''}${!s.stop && !s.march ? '<button data-do="close">Done</button>' : ''}</div>`;
+    const small = this.folds && this.folded;
+    this.box.classList.toggle('mini', small);
+    const html = wordsHtml(small ? smallState(s) : s), side = sideHtml(s, this.touch, this.folds, small);
     if (html !== this.shownHtml) { this.words.innerHTML = html; this.shownHtml = html; }
     if (side !== this.shownSide) { this.side.innerHTML = side; this.shownSide = side; }
     // Beside the tabs when there are some, so that the button takes no room of its own.
-    const row = s.tabs?.length ? this.top : this.main;
+    const above = !small && !!(s.tabs?.length || (this.folds && s.acts?.length)), row = above ? this.top : this.main;
     if (this.side.parentNode !== row) row.append(this.side);
-    this.top.hidden = !s.tabs?.length;
+    this.top.hidden = !above;
+    if (this.folds) {
+      // A short window has no room for a row of orders under the cards: they go before the tabs, in one row that scrolls.
+      if (!this.rows.parentNode) { this.rows.append(this.actRow, this.tabRow); this.top.prepend(this.rows); }
+      if (this.foldButton.parentNode !== row) row.prepend(this.foldButton);
+      this.foldButton.setAttribute('aria-expanded', String(!small));
+      this.foldButton.setAttribute('aria-label', small ? 'Open the panel' : 'Make the panel small');
+    }
     // Apart from the words, so that the cards keep their place and how far they are scrolled.
-    const foot = s.roster ?? '';
+    const foot = small ? '' : s.roster ?? '';
     if (foot !== this.shownFoot) { this.foot.innerHTML = foot; this.shownFoot = foot; }
     this.foot.hidden = !foot;
     this.box.classList.toggle('cards', !!foot);

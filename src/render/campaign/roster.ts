@@ -113,7 +113,7 @@ export const ROSTER_CSS = `
   #mapRoot.play .uc[aria-pressed=true]::after{right:3px;top:auto;bottom:3px;width:16px;height:16px;font-size:12px;line-height:16px}
   #mapRoot.play .mmarch.cards{max-width:calc(100% - max(8px,env(safe-area-inset-left)) - max(8px,env(safe-area-inset-right)) - 190px)}
   #mapRoot.play .mmarch .mfoot{margin-top:4px}
-  #mapRoot.play .mmarch ul{flex-wrap:nowrap;gap:4px;max-height:none;overflow:auto hidden;touch-action:pan-x;padding-bottom:3px}
+  #mapRoot.play .mmarch ul{flex-wrap:nowrap;gap:4px;max-height:none;overflow:auto;touch-action:pan-x pan-y;padding-bottom:3px}
   #mapRoot.play .uc{width:auto;min-width:82px;padding:3px 5px;grid-template:18px 16px 6px 14px / 22px 1fr;column-gap:4px;row-gap:2px}
   #mapRoot.play .uc .ic{width:22px;height:18px}
   #mapRoot.play .uc svg{width:16px;height:16px}
