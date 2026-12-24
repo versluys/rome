@@ -108,8 +108,9 @@ const wrap = (x: number): number => x - Math.floor(x);
 function carried(R: Rig, run: number): HandPose {
   const c = R.handR.c;
   if (R.stance === 'throw') return { c: [0.30, 1.13, 0.16], rot: [-76, 0, 0] };
+  if (R.stance === 'axe') return { c: [mix(0.32, 0.30, run), mix(1.10, 1.16, run), 0.15], rot: [mix(-6, 16, run), 0, 0] }; // upright, the blade over his shoulder
   if (R.stance === 'sword') return { c: [mix(0.33, 0.31, run), mix(1.12, 1.16, run), 0.17], rot: [mix(12, 28, run), 0, 0] };
-  if (R.weapon === 'spear' || R.weapon === 'javelin') return { c, rot: [22 * run, 0, 0] };
+  if (R.weapon === 'spear' || R.weapon === 'pike' || R.weapon === 'javelin') return { c, rot: [22 * run, 0, 0] };
   return { c };
 }
 
@@ -197,20 +198,30 @@ function fighting(R: Rig, wind: number, hit: number, hR: HandPose, hL?: HandPose
     fR: { p: add(STANCE_R, [0, 0.05 * hit, 0.02 * hit]), pitch: 26 * hit, yaw: 12 }, fL: { p: STANCE_L }, cloak: 4 * hit, p1: R.weapon !== 'javelin', p2: true,
   };
 }
-const longArm = (R: Rig): boolean => R.weapon === 'spear';
-const ready = (R: Rig): HandPose => (longArm(R) ? { c: [0.30, 1.14, 0.06], rot: [62, 0, 0] } : { c: [0.31, 1.17, 0.12], rot: [34, 0, 0] });
+const longArm = (R: Rig): boolean => R.weapon === 'spear' || R.weapon === 'pike';
+/** How far a level spear is turned from upright: the phalanx holds its long spears flat, a hedge at one height. */
+const levelled = (R: Rig): number => (R.weapon === 'pike' ? 77 : 62);
+const ready = (R: Rig): HandPose => (R.weapon === 'axe' ? { c: [0.33, 1.30, 0.04], rot: [-24, 0, 0] } : R.weapon === 'pike' ? { c: [0.31, 1.20, 0.02], rot: [levelled(R), 0, 0] } : longArm(R) ? { c: [0.30, 1.14, 0.06], rot: [62, 0, 0] } : { c: [0.31, 1.17, 0.12], rot: [34, 0, 0] });
 
 function act(R: Rig, a: Action, t: number): Pose {
   const g = ready(R), rot = (...k: (readonly [number, number])[]): V3 => [keys(t, ...k), 0, 0], long = longArm(R), T = ACTIONS[a], h = T.hit / T.s, flat = -Math.atan2(R.handR.g[2], R.handR.g[1]) / D; // flat: the turn that lays his weapon along the ground beside him
   switch (a) {
-    case 'guard': { const s = Math.sin(t * TAU); const p = fighting(R, 0, 0, { ...g, c: add(g.c, [0, 0.008 * s, 0.01 * Math.cos(t * TAU)]) }); return { ...p, pel: add(p.pel!, [0.008 * s, 0.006 * Math.sin(2 * t * TAU), 0]) }; }
-    case 'strikeA': { // a thrust from the hip, the weight going in behind it
+    // the phalanx stands with its shield high and forward, overlapping the next man's
+    case 'guard': { const s = Math.sin(t * TAU); const p = fighting(R, 0, 0, { ...g, c: add(g.c, [0, 0.008 * s, 0.01 * Math.cos(t * TAU)]) }, R.weapon === 'pike' ? { c: add(R.handL.c, [0.05, 0.09, 0.05]) } : undefined); return { ...p, pel: add(p.pel!, [0.008 * s, 0.006 * Math.sin(2 * t * TAU), 0]) }; }
+    case 'strikeA': if (R.weapon === 'axe') { // a full chop from over the shoulder, down through the target
+      const wind = keys(t, [0, 0], [h * 0.62, 1], [h, 0], [1, 0]), hit = keys(t, [0, 0], [h * 0.6, 0], [h, 1], [h + 0.18, 0.95], [1, 0]);
+      return fighting(R, wind, 1.15 * hit, { c: keys<V3>(t, [0, g.c], [h * 0.62, [0.30, 1.74, -0.12]], [h, [0.12, 1.36, 0.56]], [h + 0.16, [0.02, 1.02, 0.46]], [1, g.c]), rot: rot([0, -24], [h * 0.62, -82], [h, 74], [h + 0.16, 112], [1, -24]), pole: [1, -0.2, -0.4] });
+    } else { // a thrust from the hip, the weight going in behind it
       const wind = keys(t, [0, 0], [h * 0.6, 1], [h, 0], [1, 0]), hit = keys(t, [0, 0], [h * 0.55, 0], [h, 1], [h + 0.13, 0.95], [1, 0]);
-      return fighting(R, wind, hit, { c: keys<V3>(t, [0, g.c], [h * 0.6, [0.33, 1.15, -0.20]], [h, [0.10, 1.27, 0.62]], [h + 0.13, [0.11, 1.26, 0.58]], [1, g.c]), rot: rot([0, g.rot![0]], [h * 0.6, 70], [h, long ? 58 : 50], [h + 0.13, long ? 58 : 50], [1, g.rot![0]]) });
+      return fighting(R, wind, hit, { c: keys<V3>(t, [0, g.c], [h * 0.6, [0.33, 1.15, -0.20]], [h, [0.10, 1.27, 0.62]], [h + 0.13, [0.11, 1.26, 0.58]], [1, g.c]), rot: rot([0, g.rot![0]], [h * 0.6, long ? levelled(R) + 8 : 70], [h, long ? levelled(R) - 4 : 50], [h + 0.13, long ? levelled(R) - 4 : 50], [1, g.rot![0]]) });
     }
     case 'strikeB': { // over the shield: a cut from above, or an overarm thrust with a spear
       const wind = keys(t, [0, 0], [h * 0.62, 1], [h, 0], [1, 0]), hit = keys(t, [0, 0], [h * 0.6, 0], [h, 1], [h + 0.16, 0.9], [1, 0]);
-      if (long) return fighting(R, wind, hit, { c: keys<V3>(t, [0, g.c], [h * 0.62, [0.33, 1.62, -0.14]], [h, [0.13, 1.56, 0.50]], [h + 0.14, [0.14, 1.52, 0.46]], [1, g.c]), rot: rot([0, g.rot![0]], [h * 0.62, 78], [h, 66], [h + 0.14, 68], [1, g.rot![0]]), pole: [1, -0.1, -0.5] });
+      if (R.weapon === 'axe') { // a slanting cut: out from the right, across and down to his left
+        const turn = keys<V3>(t, [0, [-24, 0, 0]], [h * 0.62, [-30, 62, -34]], [h, [80, 4, -20]], [h + 0.18, [98, -58, 0]], [1, [-24, 0, 0]]);
+        return fighting(R, 1.2 * wind, 1.1 * hit, { c: keys<V3>(t, [0, g.c], [h * 0.62, [0.52, 1.52, -0.16]], [h, [0.16, 1.24, 0.56]], [h + 0.18, [-0.16, 1.06, 0.40]], [1, g.c]), rot: turn, pole: [1, -0.4, -0.4] });
+      }
+      if (long) return fighting(R, wind, hit, { c: keys<V3>(t, [0, g.c], [h * 0.62, [0.33, 1.62, -0.14]], [h, [0.13, 1.56, 0.50]], [h + 0.14, [0.14, 1.52, 0.46]], [1, g.c]), rot: rot([0, g.rot![0]], [h * 0.62, 78], [h, levelled(R) + 4], [h + 0.14, levelled(R) + 6], [1, g.rot![0]]), pole: [1, -0.1, -0.5] });
       return fighting(R, wind, hit, { c: keys<V3>(t, [0, g.c], [h * 0.62, [0.32, 1.72, -0.10]], [h, [0.12, 1.33, 0.52]], [h + 0.16, [-0.06, 0.98, 0.42]], [1, g.c]), rot: rot([0, g.rot![0]], [h * 0.62, -52], [h, 72], [h + 0.16, 122], [1, g.rot![0]]), pole: [1, -0.3, -0.4] });
     }
     case 'block': { const k = keys(t, [0, 0], [0.24, 1], [0.45, 0.8], [1, 0]), p = fighting(R, 0.5 * k, 0, g, { c: add(R.handL.c, [0.02, 0.05 + 0.13 * k, 0.02 - 0.05 * k]), rot: [-14 * k, 0, 0] }); return { ...p, pel: add(p.pel!, [0, -0.04 * k, -0.06 * k]) }; }

@@ -71,7 +71,7 @@ left wing.
 
 ## Battle troops (`troops/`, #201)
 
-The soldiers in the battle, in the North Star style. `roster.ts` describes every figure both armies field, `men.ts` and `horse.ts` model them with the hero kit in `hero/`, and `paint.ts` colors them. They are baked offline:
+The soldiers in the battle, in the North Star style. `roster.ts` describes every figure the four factions field, `men.ts` and `horse.ts` model them with the hero kit in `hero/` (`gear.ts` holds what only Talassa and Almadena wear), and `paint.ts` colors them. They are baked offline:
 
 ```
 npx tsx src/render/style/troops/bake.mts    # writes assets/troops/troops.bin; commit the result
@@ -79,6 +79,16 @@ npm run dev                                 # then open /src/render/style/troops
 ```
 
 The bake puts color, gloss and ambient shading into the vertices and makes three levels of detail with meshoptimizer (a mesh simplifier): about 12,000, 2,400 and 560 triangles on foot, 17,000, 3,800 and 960 mounted. `load.ts` loads the file in the game and holds the material. `src/render/soldiers/crowd.ts` picks the level for each man. If the file does not load, the battle uses the box figures.
+
+`figureFor(type, class, side, faction)` picks the figure. With a faction it always answers with that faction's own man; without one it goes by side, as it did before #284. An entry with `like` is another figure in new colors: the shared archers and skirmishers of Talassa and Almadena store only their colors.
+
+```
+npx tsx src/render/style/troops/capture.ts  # the lineups of Talassa and Almadena and the view from the battle camera
+/src/render/style/troops/index.html?faction=basin
+/src/render/style/troops/index.html?field=basin,southland&fov=0.38
+```
+
+The `field` view puts whole blocks at the battle camera's own angle and distance. Judge a new unit there first: if it looks like its neighbor from behind at 115 m, change its hat, its shield or its horse before its details.
 
 ### How they move (#207)
 
@@ -91,4 +101,4 @@ The bake puts color, gloss and ambient shading into the vertices and makes three
 
 New geometry needs a body part (`m.at('armR')`) before it is built, and a new bake. `src/render/soldiers/mover.ts` decides which motion each man plays, from the sim's speeds and timers. `mire.ts`, `pools.ts` and `bits.ts` draw mud, blood on the ground, and what flies.
 
-The Legionary (`heavy`) and Torcbearer (`hc_torc`) are Art's hero soldiers (`hero/republic.ts`, `hero/clans.ts`) at battle weight. Every man shares their body and `heroic()` build. The pelt and fur boots are a few hundred thick tufts instead of ten thousand hairs. When a hero changes, bring it over in `men.ts` and `paint.ts` and bake again.
+The Legionary (`heavy`), Torcbearer (`hc_torc`), Ward Shield (`cl_ward`) and Sun Axe (`al_axe`) are Art's hero soldiers (`hero/republic.ts`, `hero/clans.ts`, `hero/basin.ts`, `hero/southland.ts`) at battle weight. Every man shares their body and `heroic()` build. The pelt and fur boots are a few hundred thick tufts instead of ten thousand hairs. When a hero changes, bring it over in `men.ts` and `paint.ts` and bake again.

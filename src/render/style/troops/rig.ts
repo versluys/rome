@@ -84,6 +84,10 @@ export function weigh(R: Rig, part: Part, p: V3): Weights {
     case 'footL': return two(B.footL, B.shinL, smooth(0.0, 0.05, p[1] - R.legL.c[1]));
     case 'skirt': { // hangs from the hips; lower down each side goes with its own thigh
       const k = 0.96 * smooth(0.98, 0.78, y), r = smooth(-0.07, 0.07, x), a = k * r, c = k * (1 - r);
+      if (y < 0.54) { // a long robe reaches below the knee, and there it goes partly with the shin
+        const s = 0.75 * smooth(0.54, 0.38, y), w = [[B.thighR, r * (1 - s)], [B.shinR, r * s], [B.thighL, (1 - r) * (1 - s)], [B.shinL, (1 - r) * s]].sort((p, q) => q[1]! - p[1]!).slice(0, 3), sum = w.reduce((t, e) => t + e[1]!, 0);
+        return w.map(e => [e[0]!, e[1]! / sum]).filter(e => e[1]! > 0.004) as unknown as Weights;
+      }
       return [[B.pelvis, 1 - k], [B.thighR, a], [B.thighL, c]].filter(w => w[1]! > 0.004) as unknown as Weights;
     }
     case 'pelt': { const k = 0.6 * smooth(0.17, 0.34, Math.abs(x)); return two(B.chest, x > 0 ? B.armR : B.armL, k); } // lies on the shoulders and gives a little with the arms

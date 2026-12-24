@@ -1,11 +1,13 @@
 // Colors for the troop figures (North Star troops, #201). Owned by the Art agent.
 // Each material slot has a base color or one of the hero's procedural textures, sampled per vertex at a
 // blur that matches the vertex spacing, and a gloss: how much the surface shines, 0 matt to 1 polished
-// metal. Faction colors follow option A (#113): blue with red trim, gold with fir green trim.
-import { clothTex, hexc, leatherTex, metalTex, skinTex, woodTex } from '../hero/textures';
+// metal. Faction colors follow option A (#113): blue with red trim, gold with fir green trim, obsidian black
+// with turquoise trim, linen white with sun yellow trim.
+import { clothTex, hexc, leatherTex, metalTex, shieldHorse, skinTex, woodTex } from '../hero/textures';
 import type { C3, Tex } from '../hero/textures';
 import type { FigureId } from './roster';
 import { troop } from './roster';
+import { waisted } from '../hero/textures';
 
 type Rgb = [number, number, number];
 interface Slot { readonly tex?: () => Tex; readonly rgb?: Rgb; readonly tile?: number; readonly gloss: number; readonly at?: (u: number, v: number) => Rgb; readonly hem?: number; readonly of?: string }
@@ -15,7 +17,7 @@ const plaid = (key: string, base: string, sett: [string, number][], seed: number
 const cache = new Map<string, Tex>();
 function memo(k: string, f: () => Tex): Tex { let t = cache.get(k); if (!t) { t = f(); cache.set(k, t); } return t; }
 
-const COATS = { bay: ['#6b3f24', '#1e1612'], dark: ['#3a281e', '#14100e'], grey: ['#c9c5bd', '#6b6864'], dun: ['#b08a58', '#2c2018'] } as const;
+const COATS = { bay: ['#6b3f24', '#1e1612'], dark: ['#3a281e', '#14100e'], grey: ['#c9c5bd', '#6b6864'], dun: ['#b08a58', '#2c2018'], black: ['#26221f', '#141010'], white: ['#ded9cd', '#8f897d'], sand: ['#c6a474', '#54422e'], sorrel: ['#8c4c28', '#3a2114'] } as const;
 
 type P2 = readonly [number, number];
 /** Is (x, y) inside a closed outline? */
@@ -78,8 +80,71 @@ const roundClan = (u: number, v: number): Rgb => {
   return r > 0.435 ? FIR : orcaOn((x * c + y * s) / 0.86, (-x * s + y * c) / 0.86);
 };
 
+// ------------------------------------------------------------------ Talassa and Almadena (#284)
+const BLACK = hexc('#25252c'), TURQ = hexc('#27aaa0'), BONE = hexc('#d2cec0'), LINEN = hexc('#f1ebd8'), SUN = hexc('#f0b820'), DEEP = hexc('#b57d10');
+/** Ward Shield: the hero's own shield, obsidian with the horse. */
+const horseTex = (): Tex => memo('horse', () => shieldHorse(512, 61).albedo);
+const ward = (u: number, v: number): Rgb => { const r = Math.hypot(u - 0.5, v - 0.5); if (r > 0.435) return TURQ; const c = box(horseTex(), 0.5 + (u - 0.5) * 0.93, 0.5 - (v - 0.5) * 0.93, 3); return r > 0.415 ? BONE : c; };
+/** Hinge Guards: turquoise, quartered by a black cross-band, so it is the Ward Shield's colors turned about. */
+const midShield = (u: number, v: number): Rgb => { const x = u - 0.5, y = v - 0.5, r = Math.hypot(x, y), a = 0.6, p = x * Math.cos(a) + y * Math.sin(a); return r > 0.44 ? BLACK : r > 0.405 ? BONE : Math.abs(p) < 0.105 ? BLACK : TURQ; };
+/** Hide Shields: a raw hide, dark hair left on in patches, and a horseshoe arch daubed in turquoise. */
+const hideShield = (u: number, v: number): Rgb => {
+  const x = (0.5 - u) * 0.82, y = (v - 0.5) * 1.06, r = Math.hypot(x, y + 0.02), n = Math.sin(x * 17 + 1.3) * Math.sin(y * 13 + 0.4) + 0.55 * Math.sin(x * 9 - y * 21);
+  if (r > 0.135 && r < 0.215 && (y > -0.13 || Math.abs(x) > 0.16)) return TURQ;
+  return n > 0.42 ? hexc('#2c2522') : hexc('#b8976a');
+};
+/** Small shields of Talassa's skirmishers and Dust Riders: black, turquoise ring. */
+const smallBasin = (u: number, v: number): Rgb => { const r = Math.hypot(u - 0.5, v - 0.5); return r > 0.445 ? TURQ : r > 0.415 ? BONE : r > 0.20 && r < 0.29 ? TURQ : BLACK; };
+/** A sun of n rays from r0 to r1 round (x, y): 0 outside, 1 on it, 2 on its dark edge. */
+const sunAt = (x: number, y: number, r0: number, r1: number, n: number, w: number): 0 | 1 | 2 => {
+  const r = Math.hypot(x, y); if (r < r0) return 1;
+  const k = TAU / n, a = Math.atan2(y, x) / k, off = Math.abs(a - Math.round(a)) * k * r, half = w * (1 - (r - r0) / (r1 - r0));
+  return r < r1 && off < half ? 1 : r < r1 * 1.05 && off < half + 0.007 ? 2 : 0;
+};
+const TAU = Math.PI * 2;
+/** Sun Axes: linen white, a yellow rim, the rayed sun round the boss. */
+const sunShield = (u: number, v: number): Rgb => {
+  const x = (u - 0.5) * 0.64, y = (v - 0.5) * 1.06, e = Math.hypot(x, y) / (waisted(Math.atan2(y, x)) * 1.02), s = sunAt(x, y, 0.115, 0.265, 12, 0.036);
+  return e > 0.88 ? SUN : e > 0.85 ? DEEP : s === 1 ? SUN : s === 2 ? DEEP : LINEN;
+};
+/** Palm Shields: woven fronds rising from a middle rib, the sun low on the leaf, a yellow border. */
+const palmShield = (u: number, v: number): Rgb => {
+  const x = (u - 0.5) * 0.70, y = (v - 0.5) * 1.34, top = y > 0 ? Math.pow(Math.pow(Math.abs(x) / 0.35, 2.5) + Math.pow(y / 0.67, 2.5), 0.4) : Math.max(Math.abs(x) / 0.35, -y / 0.67);
+  if (top > 0.885) return SUN;
+  const s = sunAt(x, y + 0.10, 0.105, 0.265, 12, 0.036); if (s) return s === 1 ? SUN : DEEP;
+  const w = (y - Math.abs(x) * 0.9) / 0.15; return w - Math.floor(w) < 0.22 ? hexc('#d2bd84') : LINEN;
+};
+const smallSouth = (u: number, v: number): Rgb => { const r = Math.hypot(u - 0.5, v - 0.5); return r > 0.415 ? SUN : r > 0.20 && r < 0.29 ? SUN : LINEN; };
+const buckler = (u: number, v: number): Rgb => { const x = u - 0.5, y = v - 0.5, r = Math.hypot(x, y); return r > 0.42 ? LINEN : Math.abs(Math.sin(Math.atan2(y, x) * 4)) < 0.38 ? LINEN : SUN; };
+
+/** Cloth, leather and metal of the two eastern factions, in their own colors. */
+function eastSlots(id: FigureId): Record<string, Slot> {
+  const t = troop(id), ba = t.faction === 'basin', coat = COATS[t.horse?.coat ?? 'bay'], k = ba ? 'b' : 's';
+  const cl = (key: string, hex: string, seed: number): Slot => ({ tex: () => memo(k + key + hex, () => clothTex(S, hexc(hex), seed).albedo), tile: 0.25, gloss: 0.03 });
+  const metal = (key: string, a: string, b: string, gloss: number, seed: number): Slot => ({ tex: () => memo(key, () => metalTex(S, hexc(a), hexc(b), [0.2, 0.4], 1, seed, 0.5).albedo), tile: 0.3, gloss });
+  const general = id === 'ta_manes' || id === 'al_noon', black = '#2b2b33', turq = '#27aaa0', white = '#f1ebd8', sun = '#f2bd2a';
+  const tunic = !ba ? white : id === 'ta_levy' ? '#3d3a3c' : id === 'ta_dust' ? '#34343b' : id === 'cl_ward' ? turq : black;
+  return {
+    skin: { tex: () => memo('skin' + k, () => skinTex(S, hexc(ba ? '#c08a63' : '#a8744c'), 11).albedo), tile: 0.2, gloss: 0.10 },
+    eye: { rgb: hexc('#16120f'), gloss: 0.5 }, hair: { rgb: hexc(ba ? '#3b2a20' : '#33261e'), gloss: 0.14 }, fur: { rgb: hexc('#6f655a'), gloss: 0.03 },
+    coat: { rgb: hexc(coat[0]), gloss: 0.20 }, points: { rgb: hexc(coat[1]), gloss: 0.12 }, mane: { rgb: hexc(t.horse && 'mane' in t.horse && t.horse.mane ? t.horse.mane : coat[1]), gloss: 0.16 },
+    tunic: cl('t', tunic, 43), skirt: { hem: ba ? 0.055 : 0.070, of: 'tunic', gloss: 0.03 }, trim: cl('x', ba ? turq : sun, 46), trimAlt: cl('xa', ba ? '#d2cec0' : white, 46),
+    lino: { ...cl('l', black, 53), gloss: 0.07 }, hat: cl('h', id === 'ta_levy' ? '#c3a566' : id === 'ta_dust' ? '#3a3437' : turq, 54),
+    cloak: id === 'al_axe' ? { at: (u, v) => (v > 0.93 || u < 0.07 || u > 1.33 ? SUN : LINEN), gloss: 0.03 } : cl('k', ba ? (id === 'ta_manes' ? turq : black) : white, 47), cloth: cl('s', ba ? (general ? turq : black) : id === 'al_noon' ? sun : white, 49),
+    trousers: cl('p', ba ? '#5a5048' : '#d9cba6', 51), linen: cl('n', ba ? '#c9c6bb' : '#f4eede', 52),
+    leather: { tex: () => memo('le', () => leatherTex(S, hexc('#6a4528'), 33).albedo), tile: 0.2, gloss: 0.14 }, leatherDark: { tex: () => memo('ld', () => leatherTex(S, hexc('#3a281a'), 35).albedo), tile: 0.2, gloss: 0.12 },
+    shaft: { tex: () => memo('wo', () => woodTex(S, hexc('#94704a'), 39).albedo), tile: 0.3, gloss: 0.06 }, bone: { rgb: hexc('#d8cdb0'), gloss: 0.1 }, fletch: { rgb: ba ? TURQ : SUN, gloss: 0 },
+    bronze: metal('br', '#c48f42', '#5e3f1c', 0.9, 25), gold: metal('go', '#eeb038', '#96661c', 0.9, 27), silver: metal('si', '#d3d5d8', '#80848c', 0.95, 28),
+    iron: metal('ir', '#8d9097', '#4a4640', 0.7, 21), steel: metal('st', '#c3c7cf', '#7c8088', 1, 23), mail: metal('ma', '#7d8087', '#3c3d44', 0.42, 31), bard: metal('bd', '#e2e3e4', '#a3a6ab', 0.62, 24),
+    crest: { rgb: hexc(ba ? (general ? '#f0ece2' : '#1c1a1e') : sun), gloss: 0.1 },
+    shieldWard: { at: ward, gloss: 0.16 }, shieldMid: { at: midShield, gloss: 0.12 }, shieldHide: { at: hideShield, gloss: 0.05 }, shieldSun: { at: sunShield, gloss: 0.12 }, shieldPalm: { at: palmShield, gloss: 0.06 }, shieldBuckler: { at: buckler, gloss: 0.12 },
+    shieldRound: { at: ba ? smallBasin : smallSouth, gloss: 0.14 }, shieldBack: { rgb: hexc(id === 'ta_levy' ? '#6b5540' : ba ? '#2c2c34' : '#e6dcc0'), gloss: 0.04 },
+  };
+}
+
 function slots(id: FigureId): Record<string, Slot> {
-  const t = troop(id), rr = t.side === 0, coat = COATS[t.horse?.coat ?? 'bay'];
+  if (troop(id).faction === 'basin' || troop(id).faction === 'southland') return eastSlots(id);
+  const t = troop(id), rr = t.faction === 'valley', coat = COATS[t.horse?.coat ?? 'bay'];
   const cl = (key: string, hex: string, seed: number): Slot => ({ tex: () => memo(key, () => clothTex(S, hexc(hex), seed).albedo), tile: 0.25, gloss: 0.03 });
   const metal = (key: string, a: string, b: string, gloss: number, seed: number): Slot => ({ tex: () => memo(key, () => metalTex(S, hexc(a), hexc(b), [0.2, 0.4], 1, seed, 0.5).albedo), tile: 0.3, gloss });
   const pg: [string, number][] = [['#f0b43a', 10], ['#1e5a34', 4], ['#f0b43a', 2], ['#8a5a1c', 1.5], ['#f0b43a', 6]];
