@@ -15,9 +15,9 @@ type Raise = Extract<CampaignOrder, { kind: 'tax' | 'recruit' | 'cancel' | 'refi
 /** The types a faction fields, in the order of its list. The general's guard is not recruited. */
 export const roster = (f: FactionCode): string[] => [...new Set(START_LIST[f].units.map(u => u.t))].filter(t => !isGeneral({ t }));
 const foot = (f: FactionCode): string[] => roster(f).filter(t => typeOf(t).cls === 'inf');
-/** The best foot has the highest fighting value a man, the cheapest costs the least coin. Of equals the first in the list. */
+/** The best foot has the highest fighting value a man. The cheapest is the one of the others that costs the least coin. Of equals the first in the list. */
 const bestFoot = (f: FactionCode): string | undefined => foot(f).reduce<string | undefined>((a, b) => (a && typeOf(a).val >= typeOf(b).val ? a : b), undefined);
-const cheapFoot = (f: FactionCode): string | undefined => foot(f).reduce<string | undefined>((a, b) => (a && costOf(a).coin <= costOf(b).coin ? a : b), undefined);
+const cheapFoot = (f: FactionCode): string | undefined => foot(f).filter(t => t !== bestFoot(f)).reduce<string | undefined>((a, b) => (a && costOf(a).coin <= costOf(b).coin ? a : b), undefined);
 const isBest = (f: FactionCode, t: string): boolean => typeOf(t).cls === 'cav' || t === bestFoot(f);
 export const turnsFor = (f: FactionCode, t: string): number => TRAIN_TURNS[isBest(f, t) ? 'best' : typeOf(t).cls === 'inf' ? 'foot' : 'light'];
 export const slotsOf = (p: Place): number => (p.size ? SLOTS[p.kind][p.size] : 0);

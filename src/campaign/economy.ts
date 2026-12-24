@@ -134,7 +134,7 @@ export function realm(l: Land, s: CampaignState): RealmView {
       ...line('Garrisons', -b.inside, 'Men inside a city eat as much as men in the field.'), ...line('Does not fit', -b.over, `Your granaries hold ${full} grain. What is over that at the end of the turn rots.`),
       ...line('Missing', b.short, `So much grain is not there. ${men(b.leaving)} would leave for want of it.`),
     ],
-    starving: b.leaving, price: GRAIN_PRICE,
+    starving: b.leaving, missing: b.short, room: Math.max(0, full - e.treasury[f].grain), price: GRAIN_PRICE,
   };
 }
 

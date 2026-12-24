@@ -224,6 +224,10 @@ export interface RealmView {
   readonly grain: readonly AccountLine[];
   /** The grain runs out at the end of this turn: how many men would then leave or die. 0 when all are fed. */
   readonly starving: number;
+  /** The grain that is not there when they do. 0 when all are fed. */
+  readonly missing: number;
+  /** How much more grain his granaries take now. */
+  readonly room: number;
   /** Coin for one grain, as a fraction: `coin` buys `grain`. */
   readonly price: { readonly coin: number; readonly grain: number };
 }

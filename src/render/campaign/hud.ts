@@ -109,7 +109,7 @@ const signed = (n: number): string => `${n < 0 ? '\u2212' : '+'}${Math.abs(n).to
 /** Coin and grain on the bar. `low`: what he has runs out at the end of this turn. */
 export const purseLines = (r: RealmView): { name: string; now: string; change: string; low: boolean }[] => [
   { name: 'coin', now: r.treasury.coin.toLocaleString('en-US'), change: signed(sum(r.coin)), low: false },
-  { name: 'grain', now: r.treasury.grain.toLocaleString('en-US'), change: signed(sum(r.grain)), low: r.starving > 0 }];
+  { name: 'grain', now: r.treasury.grain.toLocaleString('en-US'), change: signed(sum(r.grain) - r.missing), low: r.starving > 0 }];
 export const purseTip = (r: RealmView): string => joinTips('What you have, and what the end of this turn adds or takes. Press it for your accounts and taxes.',
   `Coin\t${r.coin.map(l => `${l.label} ${signed(l.amount)}`).join(', ')}.`, `Grain\t${r.grain.map(l => `${l.label} ${signed(l.amount)}`).join(', ')}.`, r.starving > 0 && `Hunger\tThe grain runs out at the end of this turn, and ${count(r.starving, 'man leaves', 'men leave')}.`);
 
@@ -144,7 +144,7 @@ export class CampaignHud {
     this.purse.replaceChildren(...purseLines(realm).map(l => h('span', { class: l.low ? 'low' : '' }, h('b', { text: l.now }), ` ${l.name} `, h('i', { text: l.change }))));
     this.purse.dataset.tip = purseTip(realm);
     this.who.style.setProperty('--fc', FACTION_COLORS[s.player].trim);
-    this.who.replaceChildren(h('strong', { text: FACTION_NAMES[s.player] }), `${SEASON_WORDS[seasonOf(s.turn)]}, year ${yearOf(s.turn)}`);
+    this.who.replaceChildren(h('strong', { text: FACTION_NAMES[s.player] }), ...(this.i.small ? [] : [`${SEASON_WORDS[seasonOf(s.turn)]}, year ${yearOf(s.turn)}`])) // on a phone the season stands beside End turn only;
   }
 
   // ---- news ----

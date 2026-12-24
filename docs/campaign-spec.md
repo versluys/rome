@@ -292,7 +292,7 @@ All in a hundred of what normal gives. High taxes therefore also drain a region 
 | Capital of size 3 | archers, skirmishers, plain foot | 1 |
 | Capital of size 4 | all | 2 |
 | Capital of size 5 | all | 3 |
-| Town of size 2 or 3 | the cheapest foot | 1 |
+| Town of size 2 or 3 | the cheapest foot that is not the best | 1 |
 | Town of size 1 | nobody | 0 |
 
 - **The best foot** is the foot with the highest fighting value a man (`val`): Heavy Infantry, Torcbearers, Sun Axes. It and all horse need a capital of size 4. Almadena has only one, its seat.

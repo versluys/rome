@@ -92,7 +92,7 @@ const stub = (fault?: 'random' | 'hidden' | 'fraction'): CreateCampaign => () =>
     holds: () => new Map(),
     battleArmies: () => null,
     battleWalls: () => [],
-    realm: () => ({ treasury: { coin: 0, grain: 0 }, tax: 'normal', taxes: { low: { coin: 0, men: 0 }, normal: { coin: 0, men: 0 }, high: { coin: 0, men: 0 } }, coin: [], grain: [], starving: 0, price: { coin: 1, grain: 1 } }),
+    realm: () => ({ treasury: { coin: 0, grain: 0 }, tax: 'normal', taxes: { low: { coin: 0, men: 0 }, normal: { coin: 0, men: 0 }, high: { coin: 0, men: 0 } }, coin: [], grain: [], starving: 0, missing: 0, room: 0, price: { coin: 1, grain: 1 } }),
     city: () => null,
     summary: s => ({ faction: s.player, turn: s.turn, regions: 0, won: s.won, lost: s.lost }),
     hash: s => JSON.stringify(s),
