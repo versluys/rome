@@ -332,7 +332,7 @@ describe('the ground', () => {
       m.press(me.hex); m.point(t.hex);
       expect(JSON.stringify(m.panel())).not.toMatch(new RegExp(`(at|to|toward|for|To) ${t.name}\\b`));
     }
-    expect(gave).toBeGreaterThan(10);
+    expect(gave).toBe(0); // the engine never gives one away any more (#291)
     expect(veil('The Aquilar army marches toward Saltair and stops at Auburn.', () => true)).toBe('The Aquilar army marches toward Saltair and stops at Auburn.');
     expect(veil('The Aquilar army marches toward Saltair and stops in the Portneuf region.', () => false)).toBe('The Aquilar army is on the march in the Portneuf region.');
   });
