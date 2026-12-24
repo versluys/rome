@@ -205,7 +205,7 @@ describe('the panel of the realm', () => {
 describe('what explains is in a tooltip (#300)', () => {
   it('leaves names, numbers, states and reasons on both pages', async () => {
     // Every text, with numbers and names taken out. A new sentence on a page has to be added here, or go into a tooltip.
-    const allowed = [/^Back to map$/, /^[\u2039\u203a]$/, /^(Capital|Town, [A-Z]\w+)$/, /^(Train|Cancel|Send home|Make up losses|Low|Normal|High)$/, /^(In training|Men to recruit|Losses|Inside|Next turn|Cities|Towns|Taxes|Buy grain|Coin|Men|Grain|Turns)$/,
+    const allowed = [/^Back to map$/, /^[\u2039\u203a]$/, /^(Capital|Town in the [A-Z]\w+ region)$/, /^(Train|Cancel|Send home|Make up losses|Low|Normal|High)$/, /^(In training|Men to recruit|Losses|Inside|Next turn|Cities|Towns|Taxes|Buy grain|Coin|Men|Grain|Turns)$/,
       /^[+\u2212]?[\d,]+( (coin|men|grain))?$/, /^ (coin|grain) $/, /^ of [\d,]+,  next turn$/, /^\d+ of \d+( free)?$/, /^\d+ slots? free$/, /^\d+ can train now$/, /^None can train now$/, /^Ready in \d+ turns?$/, /^Training [\w ,;]+ turns?$/, /^Next that can train: \w+$/,
       /^\d+ grain, all (that fits|you can pay)$/, /^[\d,]+ coin, \d+ men$/, /^([A-Z][\w ]+, )?\d+( of \d+)? men$/, /^Nobody guards it\.$/, /^Your granaries are full\.$/, /^The grain runs out at the end of this turn\. \d+ men will leave\.$/, /^Buy the \d+ grain that is missing$/,
       // Why an order is refused.

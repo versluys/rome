@@ -41,10 +41,10 @@ export function cityPage(i: CityInput): Page {
       h('td', { text: num(o.coin) }), h('td', { text: num(o.men) }), h('td', { text: num(o.grain) }), h('td', { text: num(o.turns) }), h('td', {}, go));
   };
   const head = (text: string, tip: string) => h('th', { scope: 'col' }, term(text, tip, true));
-  const train = h('section', { class: 'panel train' }, c.slots ? h('table', {}, h('thead', {}, h('tr', {}, h('td', {}, heading('Train', 'train')), head('Coin', 'Paid once, when the training begins.'), head('Men', 'How many men of the region it takes. A horseman counts for three, a noble for two.'), head('Grain', 'What the unit eats every turn once it is trained.'), head('Turns', 'After so many turns the unit joins the garrison here. Call it out on the map.'), h('td', {}))), h('tbody', {}, ...rows.map(offer))) : heading('Train', 'train'),
+  const train = h('section', { class: 'panel train' }, c.slots ? h('table', {}, h('thead', {}, h('tr', {}, h('td', {}, heading('Train', 'train')), head('Coin', 'Paid once, when the training begins.'), head('Men', 'How many men of the region it takes. Horsemen and nobles count for more than one.'), head('Grain', 'What the unit eats every turn once it is trained.'), head('Turns', 'After so many turns the unit joins the garrison here. Call it out on the map.'), h('td', {}))), h('tbody', {}, ...rows.map(offer))) : heading('Train', 'train'),
     ...notes.map(t => h('p', { class: 'why', text: t })));
   const next = near.free && keyed(button(`Next that can train: ${near.free.at.name}`, () => i.go(near.free!.at.id, 'training:next'), 'wide'), 'training:next');
-  const training = h('section', { class: 'panel' }, explained(h('div', { class: 'headline' }, heading('In training', 'training'), c.slots > 0 && h('b', { class: free ? 'good' : 'quiet', text: free ? `${num(free)} of ${num(c.slots)} free` : `${num(c.slots)} of ${num(c.slots)}` })), 'How many units can train here at a time depends on the size of the city.\nCancel\tIn the turn it began, coin and men come back. Later the men do, and the coin does not.'),
+  const training = h('section', { class: 'panel' }, explained(h('div', { class: 'headline' }, heading('In training', 'training'), c.slots > 0 && h('b', { class: i.here.can ? 'good' : 'quiet', text: free ? `${num(free)} of ${num(c.slots)} free` : `${num(c.slots)} of ${num(c.slots)}` })), 'How many units can train here at a time depends on the size of the city.\nCancel\tIn the turn it began, coin and men come back. Later the men do, and the coin does not.'),
     c.training.length > 0 && h('ul', { class: 'units' }, ...c.training.map(t => {
       const stop = keyed(button('Cancel', () => i.cancel(t.id, t.name)), `training:${t.id}`);
       stop.setAttribute('aria-label', `Cancel the ${t.name}`);
@@ -76,7 +76,7 @@ export function cityPage(i: CityInput): Page {
   const steps = [...step(near.before, '\u2039', 'The city before', 'before'), ...step(near.after, '\u203a', 'The next city', 'after')];
   return {
     title: at.name, backLabel: 'Back to map', cls: 'house', wrong: i.wrong,
-    under: at.kind === 'capital' ? 'Capital' : lord ? `Town, ${lord.at.name}` : 'Town',
+    under: at.kind === 'capital' ? 'Capital' : lord ? `Town in the ${lord.at.name} region` : 'Town',
     tools: [...steps, purse(i.realm, () => i.go(null))],
     body: [h('div', { class: 'cols' }, h('div', {}, train), h('div', {}, ...[c.slots > 0 && training, men, refill, inside, brings].filter((x): x is HTMLElement => !!x)))],
   };

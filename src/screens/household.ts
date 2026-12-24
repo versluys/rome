@@ -9,8 +9,8 @@ import { button, keyed } from './page';
 
 /** 1,298 */
 export const num = (n: number): string => Math.abs(n).toLocaleString('en-US');
-/** +1,298, or with a real minus sign. */
-export const signed = (n: number): string => `${n < 0 ? '\u2212' : '+'}${num(n)}`;
+/** +1,298, with a real minus sign, and 0 as it is. */
+export const signed = (n: number): string => `${n < 0 ? '\u2212' : n ? '+' : ''}${num(n)}`;
 export const many = (n: number, one: string, more = `${one}s`): string => `${num(n)} ${n === 1 ? one : more}`;
 export const sum = (lines: readonly AccountLine[]): number => lines.reduce((n, l) => n + l.amount, 0);
 

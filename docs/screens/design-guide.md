@@ -72,3 +72,12 @@ Questions for Eric:
 1. Is the page dark brown (coin field, as now), or the blue-grey of the icon ground?
 2. Should warnings be ember, or is fire kept for the story and the coin?
 3. Does the title want a picture behind it, and is that the ridge from his design board?
+
+## Proposed for the panels over the map (#306)
+
+Plain on purpose, until the last spiral. The pictures are `city-*.jpg` and `realm-*.jpg`.
+
+- **The bar at the top stays in sight** while the page scrolls: the way back, the name, and coin and grain with what the next turn adds or takes. Pressing coin and grain leads to the realm, as on the map.
+- **Two columns at both sizes.** What a player decides every turn is on the left at the top: what a city can train, and which cities can train now.
+- **Bright and quiet.** A free training slot is in last light when there are coin and men for a unit, and in the quiet color when there are not.
+- **Ember** answers an order that was refused, in the top bar, and warns of hunger. A button that is off has its reason in the quiet color under the unit's name, so a poor turn does not turn the page red. A reason that several units share stands once, under the table.
