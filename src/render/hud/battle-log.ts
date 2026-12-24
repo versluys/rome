@@ -37,7 +37,7 @@ export const isFresh = (e: BattleEvent, t: number): boolean => t - e.t <= STALE_
  * How a line looks. 'command' is the general's death and a captain taking command or falling: a bold
  * banner in the side's colour with the star or the eagle, and the last line a full log drops. 'order'
  * is a rally call by the general or a captain: bold text with the star or the eagle, on the plain
- * background, so it does not drown out a death. 'end' is the army breaking. 'routine' is the rest.
+ * background, so it does not drown out a death. The end of a last stand looks the same, without a mark. 'end' is the army breaking. 'routine' is the rest.
  */
 export type LineTone = 'command' | 'order' | 'end' | 'routine';
 /** The star is the general; the eagle, like a rank insignia, is a captain (an officer holding the banner). */
@@ -61,6 +61,7 @@ export function classify(e: BattleEvent, generalDown: [boolean, boolean]): LogLi
     }
     return { text: e.text, side, tone: 'order', icon: generalDown[sd] ? 'eagle' : 'star' };
   }
+  if (e.kind === 'stand') return { text: e.text, side, tone: 'order', icon: null }; // a last stand is over (#301)
   if (/army is broken/.test(e.text)) return { text: e.text, side, tone: 'end', icon: null };
   return { text: e.text, side, tone: 'routine', icon: null };
 }

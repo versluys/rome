@@ -1,7 +1,7 @@
 // What becomes of a march at another army (#280), or at a capital or town of another faction (#297), asked of the
 // engine and never worked out here.
 import type { CampaignApi, CampaignState } from '../../shared/campaign';
-import { menOf, strengthOf, garrisonAs, type Force, type OwnArmy, type SeenArmy, type SeenPlace } from './seen';
+import { menOf, strengthOf, garrisonAs, inCity, type Force, type OwnArmy, type SeenArmy, type SeenPlace } from './seen';
 import type { PanelFact } from '../map/army/panel';
 
 export type Aim =
@@ -36,14 +36,18 @@ function outmatched(api: CampaignApi, s: CampaignState, army: OwnArmy, foe: Seen
  * state with only the armies he sees in it, and the answer thrown away. A hidden army therefore changes
  * nothing. Of an army seen only roughly the engine is not asked that, because the answer would tell him its
  * size: there he is told what follows from the words he reads.
+ * `city`: the foe stands in his own city. There nobody runs, and if he is gone by then the garrison is not (#301).
  */
-export function aimAt(api: CampaignApi, s: CampaignState, army: OwnArmy, foe: SeenArmy): Aim {
+export function aimAt(api: CampaignApi, s: CampaignState, army: OwnArmy, foe: SeenArmy, city?: SeenPlace): Aim {
   const may = api.canAttack(s, army.id, foe.id);
   if (may !== true) return { kind: 'no', why: may };
+  if (city) return { kind: 'fights' };
   if (s.battle) return { kind: 'unsure' };
   if (foe.detail !== 'full') return { kind: outmatched(api, s, army, foe) ? 'flees' : 'unsure' };
   const r = api.apply(inSight(api, s), { kind: 'march', army: army.id, to: foe.hex });
-  if (r.ok && r.state.battle?.hex === foe.hex && !r.state.battle.place) return { kind: 'fights' };
+  // The army he meets there, or another of the same faction. With only a garrison to fight, this one has run.
+  const met = r.ok && r.state.battle?.hex === foe.hex ? r.state.battle.defender : 0;
+  if (met && s.armies.some(a => a.id === met && a.faction === foe.faction)) return { kind: 'fights' };
   // It runs, over open ground or into a capital, before he has beaten it.
   return { kind: r.ok && r.events.some(e => (e.kind === 'slipped' || e.kind === 'sheltered') && e.army === foe.id) ? 'flees' : 'unsure' };
 }
@@ -69,15 +73,23 @@ export function placeAim(api: Pick<CampaignApi, 'canTake'>, s: CampaignState, ar
 /** Heading, facts and button for a march. What a fact means is in its tooltip, made of nothing but what he sees. */
 export interface AimWords { readonly title: string; readonly facts: readonly PanelFact[]; readonly go: string }
 /** "260 men against 80". */
+/** What the place is worth: "Antelope and its region are yours". */
+const won = (p: SeenPlace): string => (p.kind === 'capital' ? `${p.name} and its region are yours` : `${p.name} is yours`);
 const odds = (army: OwnArmy, foe: Force): PanelFact => ({
   text: `${menOf(army).toLocaleString('en-US')} men against ${foe.detail === 'full' ? menOf(foe).toLocaleString('en-US') : strengthOf(foe)}`,
   ...(foe.detail === 'rough' && { tip: 'As far as you can tell from here. Bring an army closer to count them.' }),
 });
 export function placeWords(army: OwnArmy, p: SeenPlace, aim: Exclude<PlaceAim, { kind: 'no' }>): AimWords {
-  const prize = p.kind === 'capital' ? `${p.name} and its region are yours` : `${p.name} is yours`;
+  const prize = won(p);
   if (aim.kind === 'takes') return { title: `Take ${p.name}`, go: 'Take it', facts: [{ text: 'Nobody inside', tip: `March in and ${prize}.` }] };
   if (aim.kind === 'unseen') return { title: `March on ${p.name}`, go: 'March', facts: [{ text: 'Garrison not in sight', tip: `You cannot see from here who is inside. If nobody is, march in and ${prize}. A garrison always fights.` }] };
   return { title: `Attack ${p.name}`, go: 'Attack', facts: [odds(army, garrisonAs(p)), { text: 'Will fight', tip: `A garrison always fights. Beat it and ${prize}.` }] };
+}
+
+/** The same for a city with an army of its own faction in it: they fight together with the garrison, and all he can see there is counted (#301). */
+export function cityWords(army: OwnArmy, foe: SeenArmy, p: SeenPlace, seen: readonly SeenArmy[]): AimWords {
+  const all = inCity(foe, seen, p), many = !!all.parts;
+  return { title: `Attack ${p.name}`, go: 'Attack', facts: [odds(army, all), { text: 'Will fight', tip: `The ${all.name} ${many ? 'fight together' : 'fights'} behind the gate. In ${many ? 'their' : 'its'} own city nobody runs. Beat ${many ? 'them all' : 'it'} and ${won(p)}.` }] };
 }
 
 /** The same for a march at another army. A battle is promised only when there will be one. */

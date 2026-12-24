@@ -31,8 +31,8 @@ export function buildTerrain(scene: Scene, H: HeightFn): void {
   const gm = new StandardMaterial('gm', scene); gm.specularColor = Color3.Black(); ground.material = gm;
 }
 
-/** Scatter about 520 trees outside the battle area. Uses Math.random: the view, not the sim. */
-export function buildTrees(kit: MeshKit, H: HeightFn): void {
+/** Scatter about 520 trees outside the battle area, and off the ground `taken` by a city. Uses Math.random: the view, not the sim. */
+export function buildTrees(kit: MeshKit, H: HeightFn, taken: (x: number, z: number) => boolean = () => false): void {
   const tm = kit.merge([kit.cyl(2.2, 0.25, 0.4, 0, 1.1, 0, [0.35, 0.24, 0.14]), kit.cyl(4.5, 0, 3.6, 0, 3.8, 0, [0.16, 0.33, 0.15], 0, 0, 7), kit.cyl(3.4, 0, 2.6, 0, 5.6, 0, [0.2, 0.38, 0.17], 0, 0, 7)]);
   tm.material = kit.vmat;
   const M: Matrix[] = []; let tries = 0;
@@ -40,6 +40,7 @@ export function buildTrees(kit: MeshKit, H: HeightFn): void {
     tries++;
     const x = (Math.random() - 0.5) * 1300, z = (Math.random() - 0.5) * 1300;
     if (Math.abs(x) < 200 && Math.abs(z) < 215) continue;
+    if (taken(x, z)) continue;
     if (Math.sin(x * 0.019) * Math.cos(z * 0.023) + Math.sin(x * 0.007 + z * 0.006) * 0.6 < 0.15) continue;
     const s = 0.8 + Math.random() * 0.7;
     M.push(Matrix.Compose(new Vector3(s, s * (0.9 + Math.random() * 0.4), s), Quaternion.RotationYawPitchRoll(Math.random() * 6, 0, 0), new Vector3(x, H(x, z) - 0.2, z)));
