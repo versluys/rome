@@ -1,0 +1,57 @@
+// The panels over the map (#306): which one is open, and what happens after an order. An order goes to the engine
+// at once, and the page is drawn anew in place from what the engine says then.
+import type { CampaignUnit, CampaignView, HouseOrder, PlaceId } from '../shared/campaign';
+import { cityPage } from './city';
+import type { Question } from './dialog';
+import { askRoom, holding, holdings, many } from './household';
+import type { Page } from './page';
+import { realmPage } from './realm';
+
+export interface HouseUi {
+  view(): CampaignView | null;
+  /** A new page, from its top. `key`: the button the keyboard is on. */
+  show(p: Page, key?: string): void;
+  /** The same page drawn anew: scroll position and keyboard stay. */
+  again(p: Page): void;
+  ask(q: Question<'yes'>): Promise<'yes' | null>;
+}
+
+export class House {
+  private at: PlaceId | null = null;
+  private wrong = '';
+  constructor(private readonly ui: HouseUi) {}
+
+  open(place: PlaceId | null, key?: string): void {
+    const view = this.ui.view();
+    if (!view) return;
+    this.at = place;
+    this.wrong = '';
+    this.ui.show(this.page(view), key);
+  }
+
+  private order(o: HouseOrder): void {
+    const view = this.ui.view();
+    if (!view) return;
+    const done = view.keep(o);
+    this.wrong = done === true ? '' : done;
+    this.ui.again(this.page(view));
+  }
+
+  private page(view: CampaignView): Page {
+    const { player } = view.state(), all = holdings(view, player), here = this.at === null ? undefined : all.find(x => x.at.id === this.at), order = (o: HouseOrder) => this.order(o);
+    const realm = view.books.realm(), go = (place: PlaceId | null, key?: string) => this.open(place, key);
+    if (!here) { this.at = null; return realmPage({ player, realm, all, room: askRoom(view), wrong: this.wrong, order, go }); }
+    return cityPage({ here, all, realm, wrong: this.wrong, order, go, dismiss: u => void this.dismiss(u), cancel: (id, name) => void this.cancel(id, name) });
+  }
+
+  private async dismiss(u: CampaignUnit): Promise<void> {
+    if (await this.ui.ask({ title: `Send the ${u.name} home?`, body: [`${many(u.men, 'man leaves', 'men leave')} for good. The coin they cost does not come back.`], buttons: [{ value: 'yes', label: 'Send home', look: 'danger' }] }) === 'yes') this.order({ kind: 'disband', units: [u.id] });
+  }
+  /** Begun this turn, it costs nothing to change his mind. Later it costs the coin, so it is asked. */
+  private async cancel(id: number, name: string): Promise<void> {
+    const view = this.ui.view(), place = view && this.at !== null ? view.books.places().get(this.at) : undefined, c = place && holding(view!, place)?.city, t = c?.training.find(x => x.id === id);
+    if (!c || !t) return;
+    const fresh = c.offers.find(o => o.t === t.t)?.turns === t.turnsLeft;
+    if (fresh || await this.ui.ask({ title: `Stop training the ${name}?`, body: ['The men come back. The coin does not.'], buttons: [{ value: 'yes', label: 'Stop training', look: 'danger' }] }) === 'yes') this.order({ kind: 'cancel', training: id });
+  }
+}

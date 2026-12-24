@@ -100,6 +100,58 @@
 .sierra .note{position:absolute;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:3;width:max-content;max-width:min(640px,calc(100vw - 32px));padding:12px 18px;border:1px solid var(--gold);border-radius:6px;background:var(--panel);color:var(--text)}
 .sierra .wait{position:absolute;inset:0;z-index:2;display:grid;place-items:center;background:var(--coin);font:600 22px/1.2 Cinzel,Georgia,serif;color:var(--gold)}
 
+/* The panels of a city and of the realm (#306) */
+.sierra .top.house{position:sticky;background:var(--coin);flex-wrap:wrap;gap:6px 10px;width:min(1280px,100%)}
+.sierra .sheet>main.house{width:min(1280px,100%)}
+.sierra .top.house h1{flex:1 1 0;min-width:0;display:flex;flex-direction:column;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sierra .top.house h1 small{font:500 15px/1.1 "Alegreya Sans",system-ui,sans-serif;color:var(--quiet)}
+.sierra .top.house .trouble{flex:1 0 100%}
+.sierra .top .step{padding:0 0 4px;width:52px;font-size:28px}
+.sierra .purse{display:grid;gap:1px;padding:3px 14px;font:500 17px/1.2 "Alegreya Sans",system-ui,sans-serif;text-align:left;white-space:nowrap;justify-items:start}
+.sierra button.purse{border-color:var(--dusk)}
+.sierra .purse i{font-style:normal;color:var(--quiet)}
+.sierra .purse .low,.sierra .purse .low i{color:var(--ember)}
+.sierra .house{font-variant-numeric:lining-nums tabular-nums}
+.sierra .cols{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px;align-items:start}
+.sierra .cols>div{display:flex;flex-direction:column;gap:14px;min-width:0}
+.sierra .house h2:focus{outline:none}
+.sierra .house h2:focus-visible{outline:3px solid var(--light);outline-offset:2px}
+.sierra .house .about{gap:10px}
+.sierra .headline{flex:1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px}
+.sierra .why{color:var(--ember);font-weight:500}
+.sierra .train table{width:100%;border-collapse:collapse}
+.sierra .train :is(td,th){padding:4px 0 4px 10px;border:0;text-align:right;white-space:nowrap;color:var(--text);font:500 17px/1.2 "Alegreya Sans",system-ui,sans-serif;vertical-align:middle}
+.sierra .train thead :is(td,th){color:var(--quiet);font-size:15px}
+.sierra .train thead td:first-child{padding-left:0;text-align:left}
+.sierra .train tbody th{width:100%;padding-left:0;text-align:left;white-space:normal;font-weight:700}
+.sierra .train tbody tr{height:56px;border-top:1px solid var(--dusk)}
+.sierra .train th small{display:block}
+.sierra .train tbody button{padding:4px 14px}
+.sierra .units{display:flex;flex-direction:column}
+.sierra .units li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:5px 0;border-top:1px solid var(--dusk)}
+.sierra .units li:first-child{border-top:0}
+.sierra .units small{display:block;color:var(--quiet)}
+.sierra .units button{flex:none;padding:4px 12px;border-color:var(--quiet);font-weight:500}
+.sierra .wide{width:100%}
+.sierra .panel.two{display:grid;grid-template-columns:1fr 1fr;gap:8px 24px}
+.sierra .panel.two>*{margin-top:0}
+.sierra .account h3,.sierra .account li{display:flex;justify-content:space-between;gap:8px}
+.sierra .account h3 b{font:700 17px/1.2 "Alegreya Sans",system-ui,sans-serif;color:var(--text)}
+.sierra .account li{padding:3px 0}
+.sierra .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sierra .three button{padding:6px 4px}
+.sierra .three small{white-space:nowrap}
+.sierra .three .picked{border-width:2px;background:var(--raised);color:var(--light)}
+.sierra .three .all{grid-column:1/-1}
+.sierra .hunger{display:flex;align-items:center;justify-content:space-between;gap:12px;border-color:var(--ember)}
+.sierra .hunger>*{margin-top:0}
+.sierra .hunger button{flex:none}
+.sierra .cities ul{display:flex;flex-direction:column;gap:6px}
+.sierra .cities .city{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr));gap:0 8px;width:100%;min-height:48px;padding:5px 12px;border-color:var(--dusk);font-weight:500;text-align:right;align-items:center;justify-items:stretch}
+.sierra .cities .n{text-align:left;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px}
+.sierra .cities .n small{color:var(--quiet)}
+.sierra .cities .busy{grid-column:1/-1;text-align:left;color:var(--quiet)}
+
 /* The stand-in map. Goes with src/screens/standin/. */
 .sierra .standin{position:absolute;inset:0;overflow-y:auto;touch-action:pan-y;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
 .sierra .standin p{max-width:560px}
@@ -121,11 +173,23 @@
 .sierra .player{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 226px}
 .sierra .foot{padding:8px 0 max(8px,env(safe-area-inset-bottom))}
 .sierra dialog{padding:14px 16px}
+.sierra .top.house{gap:4px 8px}
+.sierra .top.house h1{font-size:20px}
+.sierra .top.house .back{padding:6px 12px}
+.sierra .top .step{width:46px}
+.sierra .purse{font-size:15px;padding:2px 10px}
+.sierra .cols,.sierra .cols>div{gap:10px}
+.sierra .train.panel{padding-top:8px}
+.sierra .train :is(td,th){padding:2px 0 2px 8px;font-size:16px}
+.sierra .train tbody tr{height:52px}
+.sierra .train tbody button{padding:4px 10px}
+.sierra .cities .city{padding:4px 8px;font-size:16px;grid-template-columns:minmax(0,1.2fr) repeat(2,minmax(0,1fr)) auto;gap:0 6px}
+.sierra .three small{font-size:15px}
 }
 @media (max-width:700px){
 .sierra .sheet>main.title{flex-direction:column;align-items:stretch;justify-content:flex-start}
 .sierra .title .ways{max-width:none}
-.sierra .factions,.sierra .player,.sierra .copies{grid-template-columns:1fr}
+.sierra .factions,.sierra .player,.sierra .copies,.sierra .cols{grid-template-columns:1fr}
 .sierra .save{flex-direction:column;align-items:flex-start}
 .sierra .player .row{justify-content:flex-start}
 }
