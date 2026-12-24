@@ -5,6 +5,7 @@ import { FACTION_NAMES, FACTIONS, HEIR_NAMES, seasonOf, type CampaignArmy, type 
 import type { FactionCode } from '../shared/hexmap';
 import { reach } from '../shared/march';
 import { freshName, inOrder, isGeneral, typeOf } from './armies';
+import { withEconomy } from './economy';
 import { explore } from './ground';
 import { apart, type Land, type Place } from './land';
 import { GARRISON_KINDS, GARRISON_NAMES, GARRISON_SEAT, GARRISON_UNITS, GENERAL_NAME, SCOUT_UNITS, SCOUTS_NAME, SCOUTS_OF, SCOUTS_OUT, SCOUTS_ROOM_PERCENT, SECOND_ARMY, SLIP_MOST, START_LIST } from './rules';
@@ -38,7 +39,7 @@ export function newGame(land: Land, o: NewCampaign): CampaignState {
   const scouts = scoutingParty(land, armies.find(a => a.faction === o.faction), nextId); // STAND-IN
   if (scouts) { armies.push(scouts); nextId += 1 + scouts.units.length; }
   const s: CampaignState = { seed: o.seed, rng: o.seed >>> 0, turn: 1, player: o.faction, ...(o.heir && { heir: o.heir }), regions, towns, armies, garrisons, nextId, won: 0, lost: 0 };
-  return { ...s, explored: explore(land, s) };
+  return withEconomy(land, { ...s, explored: explore(land, s) });
 }
 
 /** How many units a place's garrison has at the start. A steward never takes out more than what is over this. */

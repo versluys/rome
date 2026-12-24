@@ -7,7 +7,7 @@ import { FACTIONS, type CampaignArmy, type CampaignState } from '../../src/share
 import type { FactionCode } from '../../src/shared/hexmap';
 import { stepCost } from '../../src/shared/march';
 import { readLand } from '../../src/campaign/land';
-import { armyOf, count, Game, mainOnly, put, realWorld, reload, row, small, type Small } from './world';
+import { armyOf, count, fed, Game, mainOnly, put, realWorld, reload, row, small, type Small } from './world';
 
 const disc = (n: number): string[] => { const out: string[] = []; for (let q = -n; q <= n; q++) for (let r = -n; r <= n; r++) if (Math.abs(q + r) <= n) out.push(`${q},${r}`); return out; };
 const game = (o: Small, faction: FactionCode = 'basin'): Game => { const api = createCampaign(small(o)); return new Game(api, { ...mainOnly(api.newGame({ seed: 9, faction, ...(faction === 'valley' && { heir: 'cassor' as const }) })), turn: 2 }); };
@@ -125,6 +125,7 @@ describe('an army attacked by one far bigger', () => {
     for (let turn = 0; turn < 4; turn++) {
       while (!g.s.battle && g.api.reach(g.s, id).has(g.army('cascadia').hex)) { g.do({ kind: 'march', army: id, to: g.army('cascadia').hex }); caught++; expect(count(g.army('cascadia'))).toBe(1); }
       if (g.s.battle) g.fight(-1, [1, 1]); // shut in, it stands and fights
+      g.s = fed(g.s); // it has no land to eat from
       g.do({ kind: 'endTurn' });
       if (g.s.battle) g.fight(-1, [1, 1]);
     }
@@ -184,6 +185,7 @@ describe('an army attacked by one far bigger', () => {
       const foe = g.army('cascadia').hex;
       if (g.api.plan(g.s, id, foe)) g.do({ kind: 'march', army: id, to: foe });
       if (g.s.battle) { battles++; g.fight(0, [0.85, 0.5]); } else if (g.events.some(e => e.kind === 'slipped')) caught++;
+      g.s = fed(g.s); // it has no land to eat from
       g.do({ kind: 'endTurn' });
       if (g.s.battle) { battles++; g.fight(1, [0.5, 0.85]); }
     }
@@ -207,6 +209,7 @@ describe('an army attacked by one far bigger', () => {
     lane.do({ kind: 'march', army: lane.army('basin').id, to: '2,0' });
     expect(lane.army('cascadia').hex).toBe('6,0');
     expect(lane.s.battle).toBeUndefined();
+    lane.s = fed(lane.s);
     lane.do({ kind: 'endTurn' });
     expect(count(lane.army('cascadia'))).toBe(35);
     // The player's own army runs through the fog: a hidden army does not change its way, unless it stands on it.

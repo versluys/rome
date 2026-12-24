@@ -6,7 +6,7 @@ import { FAR_BIGGER, SCOUTS_OF, SLIP_LEAST, SLIP_MOST } from '../../src/campaign
 import { TYPES } from '../../src/data/units';
 import { FACTIONS, type CampaignState } from '../../src/shared/campaign';
 import type { FactionCode } from '../../src/shared/hexmap';
-import { armyOf, count, Game, mainOnly, realWorld } from './world';
+import { armyOf, count, fed, Game, mainOnly, realWorld } from './world';
 
 const world = realWorld(), api = createCampaign(world), land = readLand(world);
 const fresh = (faction: FactionCode): CampaignState => api.newGame({ seed: 1, faction, ...(faction === 'valley' && { heir: 'tavian' as const }) });
@@ -54,14 +54,14 @@ describe('the scouting party', () => {
           if (r.ok) g.do({ kind: 'march', army: me, to: from });
           else expect(r.reason, `${hold}`).toMatch(/Snow/); // a pass between them; he waits for spring
           if (g.s.battle) g.fight(0, [1, 0.5]); // a garrison on his way there
-          if (at()?.hex === from) g.do({ kind: 'endTurn' });
+          if (at()?.hex === from) { g.s = fed(g.s); g.do({ kind: 'endTurn' }); const { battle: _, ...rest } = g.s; g.s = { ...rest, armies: g.s.armies.filter(a => a.faction === faction || a.id === foe) }; } // whom the stewards have raised since is not in this scene
         }
         const now = at();
         expect(!now).toBe(theirs);
         if (now) { expect(apart(from, now.hex)).toBeGreaterThanOrEqual(SLIP_LEAST); expect(apart(from, now.hex)).toBeLessThanOrEqual(SLIP_MOST); told.push(`${land.name(now.hex, true)[1]} (turn ${g.s.turn}, ${apart(from, now.hex)})`); }
         else {
-          const place = Object.keys(g.s.garrisons!).find(p => (g.s.garrisons![p]?.length ?? 0) > (inside[p]?.length ?? 0))!, men = (us: readonly { readonly men: number }[] = []) => us.reduce((n, u) => n + u.men, 0);
-          expect(men(g.s.garrisons![place]) - men(inside[place])).toBeGreaterThan(100); // that capital is harder to take now
+          const men = (us: readonly { readonly men: number }[] = []) => us.reduce((n, u) => n + u.men, 0), more = (p: string) => men(g.s.garrisons![p]) - men(inside[p]), place = Object.keys(g.s.garrisons!).reduce((a, b) => (more(b) > more(a) ? b : a));
+          expect(more(place)).toBeGreaterThan(100); // that capital is harder to take now
           told.push(`into ${place} (turn ${g.s.turn})`);
         }
       }

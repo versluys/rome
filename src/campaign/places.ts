@@ -1,6 +1,7 @@
 // Capitals and towns: who holds them, who is inside, and what happens when one is taken.
 import { FACTION_NAMES, type CampaignArmy, type CampaignState, type CampaignUnit, type PlaceId, type PlaceView } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
+import { fallen } from './economy';
 import { ground } from './ground';
 import type { Land, Place } from './land';
 import type { News } from './news';
@@ -53,10 +54,10 @@ export function take(l: Land, s: CampaignState, p: Place, a: CampaignArmy, news:
     news.add({ kind: 'taken', hex: p.hex, place: p.id, ...((by === s.player || eyes(l, s)(p.hex)) && { army: a.id }), text });
     return next;
   };
-  if (p.kind === 'town') { const next = { ...s, towns: { ...s.towns, [p.key]: by } }; news.now = next; return tell(next, `${who} takes ${news.place(p.hex)}.`); }
+  if (p.kind === 'town') { const next = fallen(s, { ...s, towns: { ...s.towns, [p.key]: by } }, l); news.now = next; return tell(next, `${who} takes ${news.place(p.hex)}.`); }
   const others = l.places.filter(t => t.kind === 'town' && t.region === p.region && holderOf(s, t) !== by);
   const holds = (t: Place): boolean => garrisonOf(s, t.id).length > 0 || s.armies.some(x => x.hex === t.hex && x.faction === holderOf(s, t)), fall = others.filter(t => !holds(t)), stay = others.filter(holds);
-  const next = { ...s, regions: { ...s.regions, [p.key]: by }, towns: { ...s.towns, ...Object.fromEntries(fall.map(t => [t.key, by])) } };
+  const next = fallen(s, { ...s, regions: { ...s.regions, [p.key]: by }, towns: { ...s.towns, ...Object.fromEntries(fall.map(t => [t.key, by])) } }, l, p.region);
   news.now = next;
   const named = (ts: readonly Place[]) => list(ts.filter(t => news.knows(t.hex)).map(t => t.name)), fell = named(fall), out = named(stay);
   return tell(next, `${who} takes ${p.name}, and the region with it.${fell && ` ${fell} ${fall.length > 1 ? 'fall' : 'falls'} too.`}${out && ` ${out} ${stay.length > 1 ? 'hold' : 'holds'} out.`}`);

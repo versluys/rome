@@ -10,14 +10,18 @@
 //   ranks.ts     splitting, joining, garrisons
 //   battles.ts   the armies of a battle, and its result
 //   deploy.ts    where units stand when a battle opens
+//   economy.ts   coin, grain and men: what land gives, what armies eat, the accounts and closing them
+//   recruit.ts   training, making up losses, sending men home, taxes, buying grain, and what a city shows
 //   season.ts    end of turn
 //   stewards.ts  who moves the other factions' armies
+//   treasurer.ts how a steward taxes, feeds and recruits
 //   sight.ts     the fog of war: what the player sees, and what a faction knows
 //   ground.ts    the ground he sees and has seen
 //   news.ts      what he is told, cut to what he saw
 import { FACTION_NAMES, type CampaignArmy, type CampaignOrder, type CampaignState, type CreateCampaign, type OrderResult } from '../shared/campaign';
 import { armyById, enemies, farBigger, fitMen, strongest, withArmy } from './armies';
 import { battleArmies, battleWalls, settle } from './battles';
+import { realm, warn, withEconomy } from './economy';
 import { explore, ground } from './ground';
 import { hashState } from './hash';
 import { readLand } from './land';
@@ -25,6 +29,7 @@ import { holds, noWay, outnumbered, plan, reach, shorten, walk } from './marchin
 import { News } from './news';
 import { asArmy, asOne, garrisonOf, holderOf, places, sideOf } from './places';
 import { ranks } from './ranks';
+import { city, raise } from './recruit';
 import { nextTurn, walkOn } from './season';
 import { eyes, posts, sight } from './sight';
 import { newGame } from './start';
@@ -42,9 +47,10 @@ export const createCampaign: CreateCampaign = world => {
   }
 
   function apply(given: CampaignState, o: CampaignOrder): OrderResult {
-    const s = fitMen(given), news = new News(land, s);
+    const s = withEconomy(land, fitMen(given)), news = new News(land, s);
     const yes = (done: CampaignState): OrderResult => {
       const state = shorten(land, done, news);
+      if (!state.battle) warn(land, s, state, o.kind === 'endTurn', news);
       // An older save starts from what he saw when he gave the order.
       return { ok: true, state: { ...state, explored: explore(land, state, [...news.trod, ...posts(s)]) }, events: news.events };
     };
@@ -60,7 +66,10 @@ export const createCampaign: CreateCampaign = world => {
       return typeof done === 'string' ? no(done) : yes(done);
     }
 
-    if (o.kind === 'tax' || o.kind === 'recruit' || o.kind === 'cancel' || o.kind === 'refill' || o.kind === 'disband' || o.kind === 'buyGrain') return no('That order is not built yet.'); // placeholder from the contract (#306)
+    if (o.kind === 'tax' || o.kind === 'recruit' || o.kind === 'cancel' || o.kind === 'refill' || o.kind === 'disband' || o.kind === 'buyGrain') {
+      const done = raise(land, s, o, news);
+      return typeof done === 'string' ? no(done) : yes(done);
+    }
 
     const a = own(s, o.army);
     if (typeof a === 'string') return no(a);
@@ -107,8 +116,8 @@ export const createCampaign: CreateCampaign = world => {
     plan: (s, army, to) => plan(land, fitMen(s), army, to),
     battleArmies: s => battleArmies(land, fitMen(s)),
     battleWalls,
-    realm: () => ({ treasury: { coin: 0, grain: 0 }, tax: 'normal', taxes: { low: { coin: 0, men: 0 }, normal: { coin: 0, men: 0 }, high: { coin: 0, men: 0 } }, coin: [], grain: [], starving: 0, price: { coin: 1, grain: 1 } }), // placeholder (#306)
-    city: () => null, // placeholder (#306)
+    realm: s => realm(land, withEconomy(land, fitMen(s))),
+    city: (s, place) => city(land, withEconomy(land, fitMen(s)), place),
     summary: s => ({ faction: s.player, ...(s.heir && { heir: s.heir }), turn: s.turn, regions: Object.values(s.regions).filter(f => f === s.player).length, won: s.won, lost: s.lost }),
     hash: hashState,
   };

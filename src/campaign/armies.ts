@@ -1,6 +1,6 @@
 // Small helpers on the state's armies. Nothing here changes a state: each returns a new one.
 import { TYPES } from '../data/units';
-import type { UnitType } from '../shared/battle';
+import type { UnitCost, UnitType } from '../shared/battle';
 import { FACTION_NAMES, seasonOf, type CampaignArmy, type CampaignState, type CampaignUnit } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
 import type { March } from '../shared/march';
@@ -12,6 +12,9 @@ export function typeOf(key: string): UnitType {
   if (!t) throw new Error(`There is no unit type called ${key}.`);
   return t;
 }
+const FREE: UnitCost = { coin: 0, grain: 0, manpower: 0 };
+/** What a unit of the type costs at full strength. A type without a price, which no faction fields, costs nothing. */
+export const costOf = (key: string): UnitCost => typeOf(key).cost ?? FREE;
 export const isGeneral = (u: { readonly t: string }): boolean => typeOf(u.t).cls === 'cap';
 
 export const armyById = (s: CampaignState, id: number): CampaignArmy | undefined => s.armies.find(a => a.id === id);

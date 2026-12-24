@@ -1,6 +1,6 @@
 // Worlds for the campaign tests: small made-up ones where every cost is plain, and the real map.
 import { readFileSync } from 'node:fs';
-import { FACTIONS, type CampaignApi, type CampaignArmy, type CampaignEvent, type CampaignOrder, type CampaignState, type CampaignWorld } from '../../src/shared/campaign';
+import { FACTIONS, type CampaignApi, type CampaignArmy, type CampaignEvent, type CampaignOrder, type CampaignState, type CampaignWorld, type Economy } from '../../src/shared/campaign';
 import type { FactionCode, HexMovement, MovementRules, SnowPass, TownRecord } from '../../src/shared/hexmap';
 import { INTERIM_RULES } from '../../src/shared/march';
 
@@ -34,7 +34,8 @@ export function small(o: Small): CampaignWorld {
     rivers: { blocked: (o.blocked ?? []).map(([a, b]) => ({ a, b, river: 'Test River' })), slow: [], crossings: [] },
     movement: { meta: {}, rules: { ...INTERIM_RULES, allowance: 4, snowLoss: 0.15, ...o.rules }, snow: o.snow, hexes: o.hexes.filter(h => !high.has(h)).map(id => ({ id, parts: o.parts?.[id] ?? {} })), harbors: [] },
     settlements: { capitals: Object.fromEntries(more.flatMap(m => (m.size ? [[`r-${m.name}`, m.size]] : []))), towns: (o.towns ?? []).map(t => ({ ...t, region: t.region ?? `r-${seats[0]![0]}` }) as unknown as TownRecord), villages: [] },
-    resources: { hexes: [], ores: [], regions: [], claims: [] },
+    // Nobody goes hungry and nobody has coin to earn, so that a scene is about nothing else.
+    resources: { hexes: [], ores: [], regions: [...seats.map(([f]) => `r-${f}`), ...more.map(m => `r-${m.name}`)].map(id => ({ id, faction: 'valley', yields: { grain: 1_000_000 }, ores: [] })), claims: [] },
   };
   return world as unknown as CampaignWorld;
 }
@@ -51,6 +52,8 @@ export const armyOf = (s: CampaignState, f: FactionCode): CampaignArmy => s.armi
 export const count = (a: CampaignArmy): number => a.units.reduce((n, u) => n + u.men, 0);
 /** Only the first army of each faction, for a scene of its own: no second armies, no garrisons and no stand-in scouts (#286). */
 export const mainOnly = (s: CampaignState): CampaignState => ({ ...s, armies: s.armies.filter(a => armyOf(s, a.faction) === a), garrisons: {} });
+/** Everybody has bread for this turn, also a faction with no land left. */
+export const fed = (s: CampaignState): CampaignState => ({ ...s, economy: { ...s.economy!, treasury: Object.fromEntries(FACTIONS.map(f => [f, { ...s.economy!.treasury[f], grain: 100_000 }])) as unknown as Economy['treasury'] } });
 /** The state with an army changed by hand, to set a scene. */
 export const put = (s: CampaignState, id: number, c: Partial<CampaignArmy>): CampaignState => ({ ...s, armies: s.armies.map(a => (a.id === id ? { ...a, ...c } : a)) });
 
@@ -98,6 +101,11 @@ export function check(s: CampaignState): void {
   for (const [i, run] of (s.explored ?? []).entries()) {
     const [r, a, b] = run.split(',').map(Number) as [number, number, number], [r0, , b0] = (s.explored![i - 1] ?? '-9999,0,0').split(',').map(Number) as [number, number, number];
     if (`${r},${a},${b}` !== run || a > b || r < r0 || (r === r0 && a <= b0)) throw new Error(`ground out of order: ${run}`);
+  }
+  const e = s.economy;
+  if (e) {
+    if (Object.values(e.treasury).some(t => t.coin < 0 || t.grain < 0) || Object.values(e.men).some(n => n < 0)) throw new Error('somebody owes coin, grain or men');
+    if (e.training.some((t, i) => ids.includes(t.id) || t.id >= s.nextId || (i > 0 && t.id <= e.training[i - 1]!.id))) throw new Error('training out of order');
   }
   const b = s.battle, met = b && s.armies.find(a => a.id === b.defender);
   if (b && !(s.armies.some(a => a.id === b.attacker) && (met ? met.hex === b.hex : b.defender === 0 && !!b.place && !!s.garrisons?.[b.place]))) throw new Error('a battle without its armies');
