@@ -1,6 +1,6 @@
 # The server: sign-in, players and admin
 
-The Server agent owns this file, `worker/` and `src/saves/`. The routes and their shapes are in `src/shared/campaign.ts`, "Server routes". Saves are issue #250 and are not built yet.
+The Server agent owns this file, `worker/` and `src/saves/`. The routes and their shapes are in `src/shared/campaign.ts`, "Server routes".
 
 A Worker is a small program that runs on Cloudflare for each request. Ours runs only for addresses that start with `/api/`. Everything else (the sandbox battle, the battlefield viewer, the map) is served as plain files without touching it, so those pages need no sign-in.
 
@@ -14,15 +14,20 @@ Every route is one line in the `ROUTES` table in `worker/index.ts`, and a line c
 | `GET /api/signin?back=<path>` | anyone | goes to Google | same | same | same |
 | `GET /api/signin/callback` | anyone, with the cookie from the step before | 400 without it | same | same | same |
 | `POST /api/signout` | anyone | 204 | 204 | 204 | 204 |
+| `GET /api/saves` | player or admin, his own | 401 | 403 | 200 | 200 |
+| `GET /api/saves/<id>` | same | 401 | 403 | 404 if not his | 404 if not his |
+| `PUT /api/saves/<id>` | same | 401 | 403 | makes one of his own | same |
+| `DELETE /api/saves/<id>` | same | 401 | 403 | 404 if not his | 404 if not his |
 | `GET /api/admin/players` | admin | 401 | 403 | 403 | 200 |
 | `POST /api/admin/players` | admin | 401 | 403 | 403 | 200 |
 | `PUT /api/admin/players/<id>` | admin | 401 | 403 | 403 | 200 |
+| `DELETE /api/admin/players/<id>/saves` | admin | 401 | 403 | 403 | 204, or 409 if the player is not removed |
 | `POST /api/aar` | the admin whose email is `ADMIN_EMAIL` | 401 | 403 | 403 | 403 |
 | `GET /api/aar` | same | goes to the sign-in | 403 | 403 | 403 |
 
 `tests/worker/access.test.ts` holds this table, runs every cell, and fails if a route is missing from it. The tests use Cloudflare's own database engine, run locally by wrangler (Cloudflare's command-line tool), with the real migrations.
 
-Other answers: 404 no such route or player, 405 wrong method, 400 bad input, 409 not possible now (last admin), 500 a fault, 503 not set up. The sign-in addresses and `GET /api/aar` are opened by a person, so their refusals are plain pages. All others are JSON.
+Other answers: 404 no such route or player, 405 wrong method, 400 bad input, 409 not possible now (last admin) or another copy is there (saves), 410 the save was deleted on another device, 413 save too large, 422 too many saves, 500 a fault, 503 not set up. The sign-in addresses and `GET /api/aar` are opened by a person, so their refusals are plain pages. All others are JSON.
 
 **For the screens.** Names and emails in the admin list come from strangers: show them as text, never as HTML. `GET /api/me` answers 503 until sign-in is set up: treat it as "sign-in is not available yet". The page before the sign-in must tell players that the admin sees their summary.
 
@@ -197,10 +202,80 @@ Then tell the Lead, who merges the lines above. Wait until he says the deploy we
 
 Previews have no sign-in, so "does a campaign started on the laptop open on the iPhone" can be tried only on the live site, or on one fixed test address with its own Google client, as #236 planned. If Eric wants to try it before approving, the Lead adds `wrangler.signin.toml`: the same as `wrangler.preview.toml`, but with `name = "rome-signin"`, `preview_urls = false`, no `ROME_MODE`, `SITE_ORIGIN = "https://rome-signin.<account>.workers.dev"`, and a `[[d1_databases]]` block for a second database, `rome-signin-test`. Eric repeats steps 1, 3 and 4 with a second Google project and those names. It shares nothing with the live site.
 
-## For the saves (#250)
+## The saves on the server
 
-- Add `saves` in `0002_saves.sql` with the primary key `(player_id, id)` and `player_id REFERENCES players (id) ON DELETE RESTRICT`. Every query names `player_id` from the session, so somebody else's save is a 404 by construction. RESTRICT means a record with saves can never be deleted by accident. Only waiting people and unused invitations are ever deleted, and they have none.
-- Add the save routes to `ROUTES` with `who: 'in'` and their rows to the table in `access.test.ts`.
-- Compare and raise `rev` inside one statement, as `setStatus` does for the last admin.
-- One database row can hold 2 MB (https://developers.cloudflare.com/d1/platform/limits/). Measure a late-game save before choosing the columns, and refuse a larger one plainly.
-- Left for #250: `lastPlayed` and `summary` in the player list, and `DELETE /api/admin/players/<id>/saves`.
+Table `saves`, in `worker/migrations/0002_saves.sql`. The code is `worker/saves.ts`.
+
+- **Whose.** The key is the player and the save's id together. The player always comes from the sign-in and no address names one, so somebody else's save looks exactly like one that does not exist.
+- **Which copy.** Each save has a number, `rev`, that goes up by one at every write. A write names the number it was based on. Comparing and raising it is one database statement, so of two devices that send at the same moment one is told about the other (409, with what is there now). Nothing is overwritten without naming it.
+- **The same write twice.** Every write carries a random `stamp`. If a phone goes to sleep after sending and before the answer, it sends again and gets the first answer.
+- **Deleting** names a `rev` too (`?rev=`), so a copy that another device sent since is not deleted. A save that was deleted is not made again under its old id (410).
+- **A page that is still open when somebody else signs in.** Each request says whose saves the page holds (`X-Rome-Player`, his number in our list). If the sign-in is somebody else's by now, the answer is 403.
+- **The admin** gets the time and the summary of the save that arrived last, by the server's clock. The summary is stored on its own and checked field by field. The save and its name are never read for him. He can delete a player's saves only once the player is removed.
+- **Removed while a save is on its way:** the write checks the player list once more, inside the statement.
+
+**Size.** Measured on Dec 23, 2026, as JSON:
+
+| Campaign | Size |
+|---|---|
+| New, any faction | about 13 KB, with a garrison in every capital (spiral 1) |
+| Whole map explored | about 14 KB |
+| Whole map explored, 40 armies of 20 units | 71 KB |
+| The worst that can be made up: every other hex explored, 80 armies of 20 units | 183 KB |
+
+The server refuses more than 512 KB. One database row holds 2,000,000 bytes (https://developers.cloudflare.com/d1/platform/limits/). A player can have 200 saves. `tests/saves/format.test.ts` fails if a new campaign passes 20 KB, or the worst case 256 KB.
+
+## The browser side
+
+`src/saves/`, and `tests/saves/`, where two browsers with their own storage and signal play against the real Worker and database engine.
+
+**Where.** `localStorage`, the browser's small store for a site, about 5 MB. One key for each save, `sierra.save.<player>.<id>`, written whole or not at all. A save is there before `save` returns. Then it is sent.
+
+| What happens | What the store does |
+|---|---|
+| No signal, or the server is in trouble | Keeps the save as waiting. Tries again after 10 seconds, then less often, up to every 5 minutes, and at once when the signal or the page comes back. |
+| Phone put to sleep in the middle of sending | The stamp shows whether it arrived. No question to the player. |
+| Two devices moved on separately | Fetches the other copy first, then asks. Until he answers both stay as they are. "Keep both" sends the other copy as a save named "From the other device" before this one takes its place. |
+| Deleted on one device, played on at the other | What was played becomes a save of its own. |
+| Two windows with the same campaign | The second one to save gets a save of its own. No question. |
+| An older save is loaded and played on | The newer automatic save stays. The older line gets its own automatic save. |
+| Loaded and played on from the same turn or a later one | The automatic save is replaced, as it always is. Refighting a battle from the save just before it replaces the save made after it. |
+| The store is full | Copies the server already has make room, oldest first. Never one that waits, and never in a preview. |
+| The browser refuses storage | The save counts only once the server has it. If neither has it, the player is told, and the page holds it while it is open. |
+| Somebody else signs in on this browser | He sees and sends only his own. The first player's waiting saves stay until he signs in here again. |
+| Signed out | Nothing is shown, with or without a signal. What waits is sent at his next sign-in here. |
+| Removed | Nothing is sent. What is here stays, and is sent if he is let in again. |
+| Save from a newer version of the game | Listed, not opened, not changed. The player is told to reload the page. |
+| PR preview, or sign-in not set up | Everything stays in the browser and nothing is sent. |
+
+**Limits.**
+- A signed-out player's saves can be read by someone who knows how to look into the browser's storage on that device. They hold no personal data.
+- Safari deletes a site's stored data after seven days of Safari use in which the player did not touch the site (https://webkit.org/blog/10218/full-third-party-cookie-blocking-and-more/). A save that has not been sent by then is lost. One that was sent is on the server.
+- Private windows forget their saves when closed. Sent ones are on the server.
+- The list is sorted by the browser's clock. The server brings a date in the future back to its own time.
+
+**Saves from before this store.** Until #250 every save of a browser was in one key, `sierra.standin.saves`. When the title screen opens, each one is written in its new place, and only then taken from the old one. In a preview they stay in that browser. On the live site they go to the first player who may play in that browser and are sent. The same goes for saves made while sign-in was not set up. Storage belongs to one web address, so saves from one preview are not on another.
+
+## Save formats
+
+`SAVE_FORMAT` is 1. A new optional field in the state needs no new format: the server stores the state as it came, and the engine fills in what is missing. When a field changes meaning or goes away, the Lead raises `SAVE_FORMAT` from n to n + 1, and the Server agent:
+
+1. adds `UPGRADES[n]` in `src/saves/format.ts`,
+2. keeps a save of the new format as `tests/saves/old/format-<n+1>.json`, and never changes an older one.
+
+`tests/saves/format.test.ts` fails until both are there. Saves are upgraded when loaded. The stored one changes only when the campaign saves again.
+
+## Playing with no signal
+
+- **A campaign that is open** goes on and saves in the browser. What can fail is opening a battle: its code and pictures are fetched when it opens. Then the player is told, and the campaign stands safely at the battle.
+- **The title screen of an open page** still offers the campaign to whoever was signed in last, with the saves in this browser.
+- **Opening the page with no signal at all** shows the browser's own error page. No code of ours runs, so nothing in `src/saves/` can help.
+
+To make the last one work the site needs a service worker, a script that the browser keeps and asks before the network. It would keep `index.html`, the code, the fonts, the map files and the battle's pictures. The whole build is 51 MB, so it needs a list of what a campaign uses, and a rule for replacing it when a new version is out. Safari's seven days hold for it too, unless the game is on the home screen. It is one issue of its own, for the Lead and Render, and it changes nothing here.
+
+A smaller step helps with the battle: Cloudflare tells browsers to ask again before they reuse any file (https://developers.cloudflare.com/workers/static-assets/headers/). The files in `assets/` have a new name whenever they change, so a file `public/_headers` with these lines lets browsers reuse what they have, also without a signal:
+
+```
+/assets/*
+  Cache-Control: public, max-age=31556952, immutable
+```

@@ -4,7 +4,7 @@ Owned by the Campaign agent. Every rule of the campaign in plain words. A rule c
 
 The state, the orders and the engine's surface are the contract in `src/shared/campaign.ts`. The rules draw nothing: the map and the panels read the state and change it only by orders.
 
-**What is built so far: spiral 0.** A new game, marching, seasons, the fog of war, the ground he has seen, meeting an enemy, and a battle's result. There is no economy, supply, recruiting, taking of towns or regions, and the other three factions stand still. A faction that has lost its army cannot raise another yet, and the campaign has no end.
+**What is built so far: spirals 0 and 1.** A new game, marching, seasons, the fog of war, ground that armies hold, battles, whoever loses runs, capitals and towns with garrisons, splitting and joining armies, and stewards who move the other three factions. There is no economy, supply or recruiting: nobody can replace a man he has lost. The campaign has no end, also not when a faction has nothing left.
 
 ## What holds for every rule
 
@@ -14,17 +14,23 @@ The state, the orders and the engine's surface are the contract in `src/shared/c
 - **Random numbers** come from the campaign's own generator, whose state is the `rng` field. For now only the seed of a battle uses it.
 - **The fingerprint** (`hash`) sorts the keys of the state first, so it does not matter in what order a save lists them.
 - **An order is obeyed or refused.** A refusal changes nothing and says why in a sentence the player can read.
-- **Nothing gives a hidden army away.** See "The fog of war".
+- **Nothing gives a hidden army away,** nor a garrison, nor what a steward means to do. See "The fog of war".
+- **No name of a town he has not found** is in any news or refusal (#291). The town's hex is then called by its region.
 - **Old saves.** After a rebalance a save can hold units with more men than their type allows now. The battle cuts them to fit, so the campaign does the same whenever it reads a state (#265). A battle that was waiting in the save can then be fought and settled.
+- **A save of spiral 0** has no `garrisons`, so every capital and town stands empty. The player will notice that he can take any of them by marching in, that nobody has a second army, and that the other factions now come for him when he does. Almadena keeps the units it had. In the turn he loads, his first battle sets the others marching at once, because those saves gave them march to spend. If his army already stands on another faction's capital or town, it has to step out and in again to take it.
 
 ## A new campaign
 
 - Turn 1 is the spring of year 1. A turn is one season (Eric, Dec 22).
 - Every region belongs to the faction in `data/hex/regions-10mi.json`. Every town belongs to the faction that has its region.
-- Each faction has one army at full strength in its own capital, with a full march allowance.
+- **The main army** of each faction stands at its seat, at full strength.
+- **A second, smaller army** stands at the capital that borders the most regions of other factions, the bigger one of equals. The rule finds Tejon for Aquilar, Lassen for Talassa, Mammoth for Almadena and Deschutes for Morivik. It is two units of foot, one of skirmishers and one of archers, the first of each in the faction's list, with no general: 242 to 320 men. That is more than a third of any main army, so the two would fight.
+- **A garrison** is in every capital, by its size in `data/hex/settlements-10mi.json`: one unit at size 3, two at 4, three at 5, and one more in a faction's seat. It is foot, archers, foot, archers in that order, the first foot and the first archers of the faction's list. That makes 82 units and 6,464 men in 54 capitals, and 27 of the garrisons have fewer than 100 men. Units are called after their capital ("Hood Foot").
+- **Towns** start empty.
+- The player's armies have a full march allowance. The others have none until he ends his turn.
 - Whoever plays Aquilar picks an heir. The other three may not. Choices that are not allowed throw an error, because the contract gives a new game no other way to refuse.
-- **Units.** Aquilar starts with the River Republic list and Morivik with the Highland Clans list, both from `ARMIES` in `src/data/units.ts`.
-- **Stand-ins until #256.** Talassa borrows the Republic's list and Almadena the Clans'. This is one table, `START_LIST` in `src/campaign/rules.ts`. That way round, only one pair of neighbours (Aquilar and Talassa) fights with the same units.
+- **Units.** Aquilar starts with the River Republic list and Morivik with the Highland Clans list, both from `ARMIES` in `src/data/units.ts`, and Almadena with its own from `FACTION_LISTS`.
+- **Stand-in until #276 and #277.** Talassa borrows Aquilar's list until its phalanx works. This is one table, `START_LIST` in `src/campaign/rules.ts`. Aquilar and Talassa are neighbours and fight with the same units.
 - **Names.** The leading unit is called "General" in every army. The leaders in Notion are drafts Eric has not approved.
 - **The ground the player sees on turn 1** is noted as seen. See "The ground he knows".
 
@@ -33,10 +39,10 @@ The state, the orders and the engine's surface are the contract in `src/shared/c
 Eric, Dec 23: "Put a nominal army on the field. I need to see chasing other than having to beat the other army by 3x." This goes when spiral 2 brings recruiting. It is one block with the same name in `src/campaign/rules.ts` and in `src/campaign/start.ts`, and `tests/campaign/scouts.test.ts`.
 
 - **Whose.** The Morivik scouting party, or the Aquilar scouting party when he plays Morivik. No general.
-- **Its men.** One unit of horse, one of skirmishers and one of archers, the first of each in that faction's list: 148 men of Morivik, 140 of Aquilar. The smallest starting army has 576, so it can lose 132 men and still be three times as big. That is why it can be chased at once.
+- **Its men.** One unit of horse, one of skirmishers and one of archers, the first of each in that faction's list: 148 men of Morivik, 140 of Aquilar. The smallest starting army (Almadena's) has 547, so it can lose 103 men and still be three times as big. That is why it can be chased at once.
 - **Where.** 6 hexes from his capital, where he sees its banner and not its numbers. Of the hexes that far off that he can reach on turn 1, the cheapest to march to, not in a town or on a pass, and with at least half the ground within 10 hexes open to an army. On a map with no such place there is none.
-- **It does not march by itself.** It only slips away when it is attacked.
-- **Ids.** It takes the ids after everybody else's, so the four main armies and their units keep theirs.
+- **It does not march by itself.** It only runs when it is attacked. Its steward knows it by its name ("scouting party") and leaves it where it is. It holds ground like any army, so it can block a road.
+- **Ids.** It takes the ids after everybody else's, so the other armies and their units keep theirs.
 
 ## Marching
 
@@ -45,8 +51,8 @@ What a step costs comes from `src/shared/march.ts` and the movement file, the sa
 - **As far as it goes.** An army takes the cheapest way to where it is sent and walks until the next step costs more than it has left.
 - **A step dearer than a whole turn** can be taken only by a rested army and uses the whole turn. No step on today's map is that dear: the worst costs 6.1 points, in winter.
 - **Rounding.** What a march costs is rounded up to a hundredth of a point, once for each order. Marching in pieces therefore never gains anything, and costs at most a hundredth more for each extra order. Saving never changes what is left.
-- **Enemies in the way.** An army goes round the enemy armies it knows of and was not sent against. If there is no way round, it marches at the first one on its way, and that is where the plan ends. An enemy's hex can be marched into but not through, and `reach` shows it that way. An enemy far too big to attack is only ever gone round: see "Uneven armies".
-- **Two friendly armies** may stand in one hex or pass through each other. They stay two armies. Joining armies comes with spiral 1.
+- **Enemies in the way.** See "The ground an army holds".
+- **Two friendly armies** may stand in one hex or pass through each other. They stay two armies until they are joined.
 - **Only your own armies** take orders, and only for them do `reach` and `plan` answer.
 
 ### A far goal
@@ -55,9 +61,26 @@ An army sent farther than one turn keeps its goal. It walks on **at the start of
 
 - It walks by the new season's costs, and picks its way again each time, as the map does today. A pass that has closed can send it a long way round.
 - It has then used most of the new turn's allowance before the player gives any order.
-- `halt` drops the goal. A new march replaces it.
+- `halt` drops the goal. A new march replaces it. So does being stopped by an enemy.
 - When snow leaves no way at all, the army waits where it is, keeps its goal and says so. It goes on when a way opens. (The map today forgets the goal.)
 - An army sent off with too little left for its next step stays where it is and starts next turn.
+
+## The ground an army holds
+
+Eric, Dec 23: "an enemy army on the field blocks an advancing army, not just moves out of the way. Even if its a small group. The advancing army would then attack, and force a retreat."
+
+- **An army holds its own hex and the six around it** against its enemies, whatever its size (the Lead's first guess). Of those six only the ones it could step into itself in this season. So it holds nothing across a river without a crossing, over a cliff, or on a pass that snow has closed.
+- **A march ends in the first held hex it enters.** The army keeps what it has left of its march. **Its goal is gone.** It has arrived at a choice that only the player can make: attack, or turn away. With the goal kept it would run into the same refusal every turn, and after an attack he gives a new order anyway.
+- **From there** it attacks by marching at the enemy's hex, in the same turn if it has march left. Or it turns away: leaving held ground costs what the step costs. After the enemy has run, the army marches on with what it has left (Eric's pick).
+- **From held ground straight into held ground** it goes only when it is sent to exactly that hex, and then it has no march left this turn. Without that anybody could creep past a blocking army with three short orders. *This is stricter than the Lead's text, which only stops it again.*
+- **A march ordered at the enemy himself** goes in and attacks in one order. On its way it enters no ground that somebody else holds.
+- **The way round.** An army goes round held ground when that costs at most half a turn's allowance more than the straight way (the Lead's first guess), or when it still gets where it is going this turn. The second part is there so that every hex `reach` offers is one the march gets to. Otherwise the plan leads straight up to the ground that is held and ends there, with `blockedBy`.
+- **A long way round can still be taken** by sending the army to a hex on it.
+- **Beside him already** with a far goal behind him, the order is refused: "The Morivik army bars the way at Yuba. Attack it, or march another way."
+- **It holds for every faction**, also between two that are not at war.
+- **Only enemies in sight** count in `reach`, `plan` and `holds`. An army nobody had seen stops the march when it is met.
+- **`holds`** lists armies only. A garrison holds the hex of its place and no other: see "Capitals and towns".
+- **An army that runs** is not stopped by held ground, only by the hexes enemies stand in.
 
 ## The fog of war
 
@@ -71,46 +94,54 @@ Eric, Dec 23: "Enemy armies shouldn't have their full count revealed up front. T
 | Anywhere else | nothing |
 
 - **The ground in sight** is every hex where an army would not be hidden, by this table and nothing else. `ground` and `sight` ask the same function.
-- **Distances** are straight lines in hexes of 10 miles, whatever the ground. His land is every region he owns now.
+- **Distances** are straight lines in hexes of 10 miles, whatever the ground. His land is every region he owns now, and every town he holds in a region that is not his.
 - **His own armies** are always `full`. So are the two armies of a waiting battle.
 - **The size** is in words with no number: "a handful of men" (under 25), "a few dozen men" (under 100), "one or two hundred men" (under 250), "a few hundred men" (under 500), "several hundred men" (under 900), "about a thousand men" (under 1,500), "well over a thousand men" (under 3,000), "thousands of men".
 - **Why 12 hexes.** An army crosses 22 hexes in a summer turn on middling ground, and 31 at best. Of all the hexes an army could attack from in one turn, 12 hexes cover 58% in summer, 75% in spring and 89% in winter. So most attackers are seen a turn ahead, and a fast one down a road can still surprise him. Covering a whole summer's march would take about 25 hexes and leave little fog.
-- **Why 4 hexes round his land.** The nearest any capital comes to another faction's land is 8 hexes (Aquilar's, from Talassa). So nobody sees another faction's main army on the first turn.
+- **Why 4 hexes round his land.** The nearest any capital comes to another faction's land is 8 hexes (Aquilar's, from Talassa). So nobody sees another faction's main army on the first turn. The second armies at the border are seen roughly from the start by some.
 - **Only the player lives in the fog.** The other factions know where everybody is until Phase 5.
 
 ### Marching through the fog
 
 - **A hex with a hidden army in it is offered like any other.** `reach`, `plan` and the order do not change because of it.
 - **A sighting does not end the march** (Eric, Dec 23: "Halting on sight interrupts"). The army looks about it in every hex on its way and walks on. Its goal stays.
-- **When somebody new holds a hex still ahead,** the army goes round him from where it is, with what it has left of its march. How far round does not matter, as with an enemy he knew of from the start.
-- **When he holds the goal itself, or there is no way round him,** the army stops in the hex before him. It keeps what it has left, its goal ends there, and the news says who is in the way.
-- **It never attacks an army he had not seen there when he gave the order,** and never makes one slip away. A second order is the attack, in the same turn if there is march left. An attack he did order goes on whoever else comes into sight, unless a new enemy bars the way to it.
-- **A goal several turns off** that now leads to such an enemy is moved to the hex before him as soon as he is in sight, at the end of that order. One `spotted` event says so. Otherwise the army would attack him at the start of a later turn, and nobody had told it to.
-- **While the turn ends** the order is the end of the turn. So an army that marches into the way while the turn ends is new, and one he saw before he ended the turn is not.
-- **One case is left.** Somebody comes into sight and there is a way round him, so the goal stays. Later, winter closes that way. Then he is an enemy the player knew of when he ended the turn, and the army marches at him.
+- **When somebody new holds ground still ahead,** the army picks its way again from where it is, with what it has left of its march, by the rules of "The ground an army holds". So it goes round him, or walks up to him and stops, and the news says who is in the way.
+- **It never attacks an army he had not seen there when he gave the order,** and never makes one run. Such a march stops in the hex before. A second order is the attack, in the same turn if there is march left. An attack he did order goes on whoever else comes into sight, unless a new enemy bars the way to it.
+- **A capital or town of another faction is different.** Everybody knows it is there and whose it is, so sending an army into it is the order to take it, whoever turns out to be inside. A town he had not found when he gave the order is treated like a hidden army.
+- **A goal several turns off** where such an enemy army now stands is moved to the hex before him as soon as he is in sight, at the end of that order. One `spotted` event says so. Otherwise the army would attack him at the start of a later turn, and nobody had told it to. A goal behind him stays: the army goes round him or stops at the ground he holds.
+- **While the turn ends** the order is the end of the turn. So an army that marches into the goal while the turn ends is new, and one he saw there before he ended the turn is not.
 
 ### The ground he knows
 
 Eric, Dec 23: the fog "should also reveal towns and resources (mines, etc), but regional capitals are known locations."
 
 - **`sight`** is the ground in sight now. **`known`** is all he has ever seen, with what he sees now and the hex of every region's capital. The map shows a town, a village, a mine or a harbor only when its hex is in `known`.
-- **It grows with every hex his armies walk through,** also when one slips away, falls back or takes the ground after a battle. Nothing is ever forgotten.
+- **It grows with every hex his armies walk through,** also when one runs or takes the ground after a battle. Nothing is ever forgotten.
 - **`groundFrom`** is the same with one of his armies in another hex, for the map while an army walks. `known` is then what he knew in that state and what he sees from that hex. It does not hold what he saw from the hexes in between. For an army that is not his, it answers as `ground` does.
 - **In the state** it is `explored`: runs of hexes along a row, by row and then from left to right, never touching each other. The same ground is the same text in whatever order it was found. The capitals are not in it.
 - **An older save** without it starts from what he saw when he gave his next order.
 - **Its size.** 0.6 to 1.2 KB in a new campaign and 1.8 KB (145 runs) with the whole map known.
-- **At the start** he knows 20% of the map as Aquilar or Morivik, 23% as Almadena and 56% as Talassa, whose land is far the largest. Of the 84 towns he knows 24, 20, 24 and 40.
 
 ### What he is told
 
 - Another faction's march is cut to the part he saw, with his armies where they stood. A march that leaves and comes back into sight is told in parts. It never says where the army is going.
 - **A march is told in pieces.** His own army's march is cut in every hex where somebody new comes into sight, and `spotted` stands between the pieces, so each sighting is told where it happens. Only the last piece has words. The `text` of the earlier ones is empty.
 - `spotted` is told once in an order for each army that comes into sight, also after a battle or a flight has moved his own army.
+- **An army that runs** is told as far as he saw it. `sheltered`, with the capital it went into, is told only when he saw it get there. Otherwise it "runs out of sight" as a `slipped`, and nothing says where to.
+- **A capital or town that changes hands** is always told, because who holds a place is common knowledge.
+- **The stewards'** calling out of men is never told. A new army is `spotted` when it comes into sight.
 - Winter's losses are told only of armies in sight, with a number only at `full`.
 - After a battle he knows the losses of both sides.
 - Asked about an army he cannot see, the engine answers as if there were none: "That army is no more."
-- An army in sight that flees from one he cannot see is told as a march, no more.
-- Two other factions' armies do not fight each other yet. One stops in the hex before the other. A battle nobody can see would hold up the player's orders and give both away. This ends when battles can be settled without the player.
+- Two other factions' armies do not fight each other yet. They neither attack each other nor take each other's places, and pass through each other's towns. An army stops at the ground another one holds. A battle nobody can see would hold up the player's orders and give both away. This ends when battles can be settled without the player.
+
+### Places in the fog
+
+`places` lists every capital and every town he has found, by id, the capitals first.
+
+- **Who holds it** is always there.
+- **`garrison`** follows the table above: missing when the place's hex is not in sight, words for the size at `rough`, the units at `full`. An empty place is "nobody", at both. His own places and one whose garrison is in a waiting battle are `full`.
+- **An unseen garrison counts as none** in `reach`, `plan` and `canTake`, like a hidden army. It comes to light on the march and bends it then.
 
 ## Uneven armies
 
@@ -118,23 +149,89 @@ Eric, Dec 23: "Small means the difference between the two armies. If the attacki
 
 **Far bigger is 3 times the men or more.** The men counted are those who would fight: the attacker's army, and the largest army in the hex. Other armies standing with either of them do not count, because they take no part in a battle either.
 
-- **The attacker is far bigger:** no battle. The defender slips away.
+- **The attacker is far bigger:** no battle. The defender runs. The attacker takes the hex, pays for his march as for any other and keeps the rest of it.
 - **The attacker is far smaller:** he cannot attack. `canAttack` says why. `reach` and `plan` leave the hex out, and a march at an enemy in sight is refused. The refusal gives numbers only at `full`. At `rough` it says that the army is far too small for a host that size, which does tell him it is three to one or worse.
 - **Anything between:** a battle. Two armies of 35 may fight each other.
 - It holds for every faction and on either side.
-- **A far goal that such an enemy bars** ends there: the army stops where it stands and drops its goal, with a `spotted` event. Snow only delays a goal, an enemy ends it. A hidden one that comes into sight on the way stops the march in the hex before it, like any other.
+- **A garrison never runs** (Eric's pick: "It always fights"). But an attacker far smaller than it may not attack it either.
+- **Several armies in the hex:** if the largest is far smaller than the attacker, all run, by id, each its own way. If it is not, it fights, and the others are looked at after the battle.
+- **Whoever is shut in fights,** however few they are. Before, nobody fought and the attacker halted, and then a handful of men in a dead end could have held a road for ever.
 
-### Slipping away
+## Whoever loses runs
 
-- **How far:** 8 to 10 hexes from where it was caught (Eric, Dec 23), in a straight line, by at most 10 steps it could march in this season. It costs no march.
-- **Where:** not beside another enemy if it can help it, then in its own land or as near to it as it can get, then as far from every enemy as it can. Of equals the lowest hex name, so it is always the same one. It never ends in a hex with another army in it, of its own faction either.
-- **Too little free ground:** as far as it can go. With no other way out it slips past the attacker. Only when that is shut too does it stay. Then nobody fights and the attacker halts in the hex before it. On the real map 2 of 146 armies caught in places all over it got less than 8 hexes, and all of them got away.
-- **It is never destroyed** by being caught, and loses no men.
-- **It drops its goal and keeps what it has left of its march.** If it lost its march, an enemy who caught the player's army at the end of every turn would never let him move it.
-- **The attacker takes the hex,** pays for his march as for any other and keeps the rest of it, and his goal if he only wanted to get past.
-- **Caught again in the same turn** it slips away again. This ends because every step costs the attacker some of his march.
-- **Several armies in the hex:** if the largest is far smaller than the attacker, all slip away, by id, each to its own hex. If it is not, it fights, and the others are looked at after the battle.
-- **Beside a third enemy:** nothing happens until somebody marches. The player's army picks its way by the enemies he can see. A hidden one changes its way only by standing on it.
+Eric, Dec 23: "yes it should run when losing as well. an attacking army that loses should also run back a safe number of tiles to disengage", and "fleeing armies in their home regions should flee to a capitol and join the garrison" (#292).
+
+One rule for three cases: an army far smaller than its attacker, a beaten defender, and a beaten attacker. It replaces falling back one hex. A winning defender stays where he is, and a draw moves nobody.
+
+**At home, in a region its own faction holds now,** it goes to a capital of its faction and joins the garrison there. It is no army any more, so a chase ends at the walls, and that capital is harder to take for it.
+
+- **Which capital:** the nearest by the cost of the march, in this season and round the hexes enemies stand in. Not one with an enemy army in it or beside it. Of two equals the one of the region it is in.
+- **How far:** any distance in one go, because it is its own land.
+- **An army caught in the hex of its own capital** goes to another one, because the attacker stands beside this one.
+- **The general goes with his army** and is first in the garrison's list.
+- **The player's army does the same.** He can call the men out again: see "Splitting and joining".
+
+**Anywhere else, or when no capital can be reached,** it runs 8 to 10 hexes from where it was caught (Eric, Dec 23), in a straight line, by at most 10 steps it could march in this season.
+
+- **Where:** not beside another enemy and not onto a pass that snow closes, if it can help it. Then in its own land or as near to it as it can get, then as far from every enemy as it can. Of equals the lowest hex name, so it is always the same one. It never ends in a hex with another army in it, of its own faction either, nor in a capital or town of another faction.
+- **Too little free ground:** as far as it can go. With no other way out it gets past the enemy it runs from.
+
+**Shut in,** an army that was attacked by one far bigger stands and fights. A beaten defender scatters and is lost, because the winner takes his ground. A beaten attacker stays where he is.
+
+**In every case** running costs no march and no men. The army loses its goal and keeps what it has left of its march. If it lost its march, an enemy who caught the player's army at the end of every turn would never let him move it. The player's army picks its way by the enemies he can see. A hidden one changes its way only by standing on it.
+
+## Capitals and towns
+
+- **A capital** brings its region with it, and every town there that nobody holds out in. A town holds out when it has a garrison, or when an army of its holder stands in it.
+- **A town** brings only the town.
+- **An empty place** is taken by marching into its hex, also in passing, and the march goes on. `taken` says so.
+- **A garrison has to be fought,** however small: a `PendingBattle` with `defender: 0` and `place`. `battleArmies` gives the garrison as side 1. It is a field battle outside the walls for now.
+- **An enemy army in the same hex is fought first,** alone: the garrison takes no part. If that army is far smaller and runs, the same order goes on to the garrison. After a battle the winner stays outside, and the garrison needs another order.
+- **The garrison loses:** the place falls, the winner moves in, and the men who are left run to the nearest capital of their faction by the rule above. That holds for a town too, whoever has the region round it. With no capital to go to they are lost.
+- **The garrison wins:** the attacker runs. **A draw** leaves everybody where he is.
+- **Marching past.** A garrison holds only the hex of its place. A way goes round it by the same rule as round held ground, and otherwise ends in the hex before it. The plan then names the place in `blockedAt`.
+- **Armies of its own side** come and go as they like, and an army that stands in the place fights its own battles.
+- **No two places share a hex,** so the army's hex says which place a `garrison` order means. The engine refuses a map where two do.
+- **`canTake`** is about an army and a place: it says no for his own place and for an attacker far too small, with numbers only at `full`.
+
+## Splitting and joining
+
+All of it happens in the army's own hex, costs nothing, and is refused while a battle waits. Nobody gets march out of it that he did not have.
+
+| Order | March left | Goal | General |
+|---|---|---|---|
+| `split` | both armies keep what the one had | the old army keeps it, the new one has none | goes where his unit goes |
+| `join` | the smaller of the two | that of the army that is joined | the first general leads |
+| `garrison` | the army keeps its own; the men inside have none | the army keeps it, if it is still there | goes in when his unit does |
+| `muster` | none until next turn | none | comes out when his unit does |
+
+- **Names.** A new army gets the first free one of "Talassa army", "Second Talassa army", "Third Talassa army" and so on.
+- **The general** comes first in every list. An army or a garrison without him goes on without one.
+- **At least one unit stays** when an army is split. When all go into a garrison, the army is gone from the field.
+- **`ranks`** tells what was done.
+- Two units of one name in a joined army are told apart in the battle: "Legion I" and "Legion I (2)".
+
+## Stewards
+
+Eric, Dec 23: the other factions "defend, and retake lost ground". A steward runs each faction the player does not. He knows where everybody is. He is no opponent, and grows no further until Phase 5.
+
+He moves each army once, when the player ends his turn, in the order of their ids together with the player's own armies that walk on. For each army he takes the first of these that applies:
+
+1. **Its post is in danger:** a player's army stands within 12 hexes of it, and this army cannot beat it. It stays at its post or goes back there. So no capital that is threatened loses its army.
+2. **There is something to march at:** the nearest by march of
+   - a player's army in his faction's land, or in land the player has taken from it, at most 3 turns away, that this army can beat;
+   - a capital the player has taken from his faction, or a town in a region that is still its own, with nobody inside or a garrison this army can beat.
+
+   What it is already marching at comes first as long as it is on this list, so an army never turns to and fro between two.
+3. **It finishes a march it has begun,** and then goes back to its post.
+
+- **It can beat** an army or a garrison when it has at least 80 men for each 100 of theirs.
+- **The post** of a faction's first army is its seat, of the second the border capital it started at, of any other the seat. When that is lost, the seat, and then any capital the faction still has.
+- **What a steward never does:** attack a region or a town that was the player's from the start, take one in passing, attack another faction, or lead an army up to one it cannot beat.
+- **Winter.** His armies do not walk onto a closed pass, do not end the autumn on one, and take another target or go home when the way is shut.
+- **Men who fled into a capital** come out again as an army when they are at least 200 more than the starting garrison and no player's army within 12 hexes is too strong for them. The starting garrison never leaves. Fewer men stay inside for good, so a chased band ends as part of a garrison.
+- **He takes from the player only.** A capital he has taken back stands empty.
+- **In the player's own turn nobody else marches.** An army that has had its turn has no march left, also when it stayed where it was.
 
 ## End of turn
 
@@ -143,9 +240,10 @@ In this order:
 1. The next season begins.
 2. If it is winter, every army standing on a closed pass loses 15% of each unit, rounded to the nearest man (`snowLoss` in the movement file; Eric, Dec 22). This happens once a winter, to every faction, and the army may then march out.
 3. Every army gets a full allowance back. Nothing is carried over.
-4. Armies with a goal walk on, by id. If one meets an enemy, the walking stops there.
+4. Men come out of the other factions' capitals (see "Stewards").
+5. By id, the player's armies with a goal walk on and the others do what their steward says. If one meets an enemy, the walking stops there.
 
-**Battles met while walking on.** The turn has already changed, and the battle has to be settled first. Then the armies that were still waiting go on, as part of the `battle` order. The engine knows them by their goal and their full allowance, because an army that has marched never has a full one. Nothing extra is stored, so a save made before the battle loses nothing. If a second army meets an enemy, there is a second battle, and so on. Each army attacks at most once a turn.
+**Battles met while walking on.** The turn has already changed, and the battle has to be settled first. Then the armies that were still waiting go on, as part of the `battle` order. The engine knows them by their full allowance, because an army that has had its turn never has a full one. Nothing extra is stored, so a save made before the battle loses nothing. If a second army meets an enemy, there is a second battle, and so on. Each army attacks at most once a turn.
 
 ## Meeting an enemy
 
@@ -158,7 +256,7 @@ Every army of another faction is an enemy until there are treaties.
 
 ## The two armies in battle
 
-`battleArmies` gives the attacker as side 0, in the south and facing north, and the defender as side 1. Units come in the order the army lists them, each with the men it has left, and the outcomes of the `battle` order must come back in the same order.
+`battleArmies` gives the attacker as side 0, in the south and facing north, and the defender or the garrison as side 1. Units come in the order the army lists them, each with the men it has left, and the outcomes of the `battle` order must come back in the same order.
 
 - **Where they stand** follows the shape of `ARMIES`, for any number of units: skirmishers ahead and spread to screen the line, foot in one or more lines, horse on the wings (right first), archers behind, the general at the back. More than two units of horse on a wing wait in rows behind the archers. A very deep army closes up its rows so that everybody is on the field.
 - **A worn unit** gets only the width its men take up, by the Sim's own rule for how many stand in front (`startFiles`), so a worn army keeps the same gaps in a shorter line (#265).
@@ -172,39 +270,28 @@ Every army of another faction is an enemy until there are treaties.
 - **Men still running when the battle is decided** have fled if they are on the beaten side. On the winning side they are back in the ranks and count as left. After a draw everybody still running has fled. Render counts them (`src/render/campaign/outcome.ts`) on the tick the battle is decided.
 - The killed are gone. **Half of the men who fled come back**, rounded down for each unit, on both sides. The other half are lost for good.
 - A unit with no men is gone. An army with no units is gone.
-- **The attacker wins:** a beaten defender falls back one hex and the attacker takes the ground. The defender goes straight away from the attacker if he can, else to one of the two hexes beside that one, else to one beside the attacker, and of two equals to the one cheaper to enter. It must be a step he could march, with no enemy on it. With nowhere to go, his army scatters and is lost. He loses his goal and keeps what he had left of his march. A player beaten while the turn ends can therefore march a full turn away before he can be caught again. An army that loses as the attacker has no march left and can be attacked once more first.
-- **A beaten defender who is now far smaller than the winner** slips away at once instead (see "Uneven armies").
-- **If another enemy army still holds the hex,** the winner stays outside it, unless he is far bigger than the largest there. Then they all slip away.
-- **The defender wins:** the attacker is still in the hex he came from and stays there.
+- **Whoever loses runs,** and the winner takes the ground of a beaten defender: see "Whoever loses runs".
+- **If another enemy army or a garrison still holds the hex,** the winner stays outside it, unless he is far bigger than the largest army there. Then they all run.
 - **A draw** moves nobody.
 - **No battle starts again by itself.** The attacker has no march left and no goal, so another attack needs another order in another turn.
 - `won` and `lost` count the player's battles. A draw counts as neither.
-- Taking a capital's or a town's hex does not take the place yet. That is spiral 1.
-
-## What a chase does
-
-Dec 23, on the real map, seed 1: the player attacks the scouting party again and again, as soon as he can.
-
-| Player | Starts at | Five catches: how far, where it stands then | Turns |
-|---|---|---|---|
-| Aquilar | Yuba region | 10 Shasta, 10 Lassen, 10 Josephine, 10 Deschutes, 10 Deschutes | 1, 1, 2, 3, 4 |
-| Talassa | Payette region | 8 Payette, 10 Ochoco, 10 Deschutes, 10 Hood, 10 Multnomah | 1, 1, 2, 3, 3 |
-| Almadena | Bernardino region | 10 Antelope, 10 Tejon, 10 Joaquin, 10 Carmel, 10 Solano | 1, 1, 2, 2, 3 |
-| Morivik | Willapa region | 10 Multnomah, 10 Willamette, 10 Rogue, 10 Josephine, 10 Shasta | 1, 1, 2, 3, 4 |
-
-- It was always in sight again after it had slipped away, because it goes at most 10 hexes and he sees 12.
-- Chased on to 25 catches, it was never shut in, never went less than 8 hexes and could always be reached again, within 22 turns.
-- **Once it is home it runs in circles.** Morivik's scouts chased by Aquilar go round the same three places (Hood, Willamette, Deschutes) from the fifth turn on, and Aquilar's go to and fro between Yuba and Shasta. A chase has no end yet.
 
 ## Numbers that are first guesses
 
-All in `src/campaign/rules.ts`.
+All in `src/campaign/rules.ts`, except the six hexes round an army, which are in `src/campaign/blocks.ts`.
 
 | What | Value | Why |
 |---|---|---|
+| Ground an army holds | its hex and the six around it | The Lead's guess. One army closes a gap three hexes wide |
+| The longest way round | half a turn's allowance more | The Lead's guess |
 | Men who fled and come back | 50% | Nothing to measure it by yet. At 100% a rout costs little, at 0% every defeat ends an army |
-| How far a beaten defender falls back | 1 hex | The least that parts the armies. He keeps his march, so he can get away |
-| Far bigger | 3 to 1 in men | The Lead's guess. See the runs below |
+| Far bigger | 3 to 1 in men | The Lead's guess |
+| Garrisons | 1, 2 and 3 units at sizes 3, 4 and 5, and one more in the seat | The Lead's guess. Every one is a battle by hand until auto-resolve |
+| The second army | 2 foot, 1 skirmishers, 1 archers | Big enough that a main army has to fight it |
+| Stewards: can beat | 80 men for each 100 | At 100, Talassa's 576 would never come out against Morivik's 647 |
+| Stewards: how far they go for an army | 3 turns of marching | Beyond that he is gone before they arrive |
+| Stewards: near a post | 12 hexes | The distance at which the player sees an army |
+| Stewards: men who come out again | 200 more than the garrison | So that a chased band stays inside |
 | Where an army is seen in full, and roughly | 3 and 12 hexes | See "The fog of war" |
 | Round his land | 4 hexes | The same |
 | The stand-in scouts | 6 hexes from the capital, half the ground round them open | So that the first chase fits into turn 1 |
@@ -213,20 +300,41 @@ All in `src/campaign/rules.ts`.
 
 The gaps between units and rows are read off the armies Eric has already played. The march's numbers, the 15% in the snow among them, belong to the Data Pipeline's movement file.
 
-### What 3 to 1 does
+## What the runs show
 
-Seeded runs on the real map, Dec 23: 24 campaigns of up to 24 turns, half with the player's army hunting the nearest enemy and half with all three others hunting his. The battles were fought by the Sim with the AI on both sides. Nobody can recruit yet. Few of the battles are different from each other, because the factions share two army lists.
+### Campaigns
 
-| | Player hunts | Player is hunted |
+Dec 23, on the real map: 20 campaigns of 24 turns, each faction against each of its neighbours, with two seeds. A scripted player sends every army of at least 180 men at the nearest capital of the neighbour, and at any enemy he may attack on the way. The battles were fought by the Sim with the AI on both sides. The script is simpler than any player: it never joins its armies and leaves no garrisons.
+
+| | 20 campaigns |
+|---|---|
+| Battles | 124: he attacked in 85 and was attacked in 39 |
+| Regions he took | 66, so 1.9 battles for each |
+| Regions the stewards took back | 54 |
+| Regions he held at the end | 12 |
+| Battles against his enemies' garrisons, and his own | 71 in all, 21 of them against fewer than 100 men |
+| Armies and garrisons that ran to a capital | 95 |
+| Armies that ran 8 to 10 hexes | 47 |
+| Last battle | between turn 3 and turn 14, mostly turn 5 to 7 |
+| Steward's armies that walked to and fro | none |
+
+- **A war is short.** The neighbour's main army comes within two or three turns. The two main armies meet once or twice, and whoever loses has no army that can attack. He cannot recruit before spiral 2, so nothing happens after that.
+- **The stewards do take ground back.** Most of what they take back stands empty, so they march in without a battle.
+- **It comes to rest.** When the player stops, every other army is back at its post within the 24 turns and stays there (`tests/campaign/stewards.test.ts`).
+
+### Chases
+
+The player's main army attacks the scouting party again and again, with nobody else about.
+
+| Player | Where it runs | It ends |
 |---|---|---|
-| Battles | 24, two in each campaign | 28 |
-| Won by the attacker | 16 | 22 |
-| Beaten defender fell back one hex | 8 | 7 |
-| Beaten defender slipped away at once | 8 | 15 |
-| Attacks that ended in flight, no battle | 56 | 208 |
-| Turns in which the player could not attack | 80 | not asked |
+| Aquilar | Shasta, Lassen and Deschutes regions | in Deschutes, turn 3 |
+| Talassa | Payette, Ochoco and Deschutes regions | in Hood, turn 3 |
+| Almadena | Ventura, Tejon, Fresno, Mariposa, Yuba, Lassen twice, and Deschutes regions | in Deschutes, turn 6 |
+| Morivik | Multnomah, Willamette twice, Josephine and Humboldt regions | in Humboldt, turn 6 |
 
-- Two full armies leave each other at about 2 to 1: 313 against 164, 356 against 161, 246 against 136. So there is usually one more battle, and after it the loser is under a third.
-- From then on nearly every attack is impossible or ends in flight, until somebody can recruit. No campaign ended with every enemy army destroyed.
-- An attack was impossible, or ended in flight, in 136 of 160 tries when the player hunted and in 208 of 236 when he was hunted. Nearly all of those came after the loser's second defeat.
-- **Another ratio.** At 2 to 1, half of these opening battles would have ended the war at once. At 4 to 1 almost nothing would have changed, because after a second defeat the loser was at a fifth or less.
+It gets away 8 to 10 hexes each time until it is caught in its own land. In 146 places all over the map, an army of 35 caught there went to a capital 23 times and ran 123 times, twice for less than 8 hexes.
+
+### Time
+
+An end of turn took at most 143 ms in the campaigns above. With five regions taken from every other faction and an army of the player's in each of their lands, so that every steward has something to do, the longest took 355 ms. The aim is under 500.

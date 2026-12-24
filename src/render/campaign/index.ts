@@ -8,9 +8,9 @@
 //   seen.ts     the armies as the player sees them: everything drawn or said goes through here (#280)
 //   film.ts     what is shown after an order, in which order
 //   roster.ts   an army's unit cards, its tag, and the words for another faction's army
-//   aim.ts      whether an army may attack another, and whether that one would stand
+//   aim.ts      whether an army may attack another or a place, and whether that one would stand
 //   fight.ts    the pending battle as the battle view wants it (tested)
-//   names.ts    keeps the names of towns he has not found out of the engine's sentences
+//   ranks.ts    splitting, joining, garrisons: which of them the panel can offer (tested)
 //   outcome.ts  what a battle did to the armies (tested)
 //
 // The map and the battle are never open together: each is freed before the other opens, so a phone has to
@@ -29,7 +29,6 @@ import { CampaignArmies } from './armies';
 import { meeting, setupOf } from './fight';
 import { CampaignHud } from './hud';
 import type { BattleResult } from './outcome';
-import { veiler } from './names';
 import { look } from './seen';
 import { Turns, type PlayerOrder, type Table } from './turns';
 
@@ -61,7 +60,11 @@ class OpenGame implements CampaignView, Table {
   /** Between the map and a battle, when neither is open. */
   private cover: HTMLElement | null = null;
   private place: MapPlace | null = null;
-  private regions: CampaignState['regions'];
+  /** Who holds each region and town on the map now. While the news of an order is told, a place changes hands when its event is. */
+  private regions: CampaignState['regions']; private towns: CampaignState['towns'];
+  private redraw = 0;
+  /** His army in the battle he comes back from, to go on with. */
+  private fought: number | null = null;
   private leave: (() => void) | null = null;
   private paused = false;
   private closed = false;
@@ -69,7 +72,7 @@ class OpenGame implements CampaignView, Table {
 
   constructor(private readonly root: HTMLElement, private readonly host: CampaignHost, private readonly files: MapFiles, private readonly api: CampaignApi, s: CampaignState) {
     this.turns = new Turns(api, host, this, s);
-    this.regions = s.regions;
+    this.regions = s.regions; this.towns = s.towns;
     root.style.isolation = 'isolate'; // nothing in here may rise over the menu that covers it
     window.addEventListener('keydown', e => this.key(e), { signal: this.end.signal });
   }
@@ -118,7 +121,7 @@ class OpenGame implements CampaignView, Table {
     // In a battle its own keys work, and Escape asks for the menu there (input/keyboard.ts).
     if (this.paused || !this.map || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement | null)?.tagName ?? '')) return;
     const a = this.armies;
-    if (e.key === 'Escape') { if (a?.picked && !a.walking) a.select(null); else this.host.menu(); }
+    if (e.key === 'Escape') { if (a?.picked && !a.walking) a.back(); else this.host.menu(); }
     else if (a?.walking && (e.key === ' ' || e.key === 'Enter')) a.skip();
     else if (e.key === 'n' || e.key === 'N') a?.next();
     else return;
@@ -130,16 +133,17 @@ class OpenGame implements CampaignView, Table {
   private async openTheMap(): Promise<void> {
     const s = this.state(), mine = look(this.api, s).find(a => a.mine), seat = this.files.network.regions.regions.find(r => r.seat && r.faction === s.player);
     const map = await openMap({
-      host: this.root, files: this.files, regions: heldBy(this.files.network.regions, this.regions),
+      host: this.root, files: this.files, regions: heldBy(this.files.network.regions, this.regions), towns: this.towns,
       armies: i => {
         const armies = this.armies = new CampaignArmies(i, this.api, {
           state: () => this.state(),
           march: (army, to) => { void this.turns.give({ kind: 'march', army, to }); },
           halt: army => { void this.turns.give({ kind: 'halt', army }); },
           endTurn: () => { void this.turns.give({ kind: 'endTurn' }); },
-          tell: e => this.hud?.tell(e),
-        }, veiler(this.files.settlementsFile!.towns, this.files.network.regions.regions));
-        this.hud = new CampaignHud({ root: i.root, small: i.small, menu: () => this.host.menu(), veil: armies.veil, goTo: hex => { const [x, z] = armies.ground.net.centre(hex); i.camera.panBy(x - i.camera.tx, z - i.camera.tz); } });
+          order: o => { void this.turns.give(o); },
+          tell: e => { this.hud?.tell(e); if (e.kind === 'taken' && e.place) this.taken(e.place); },
+        });
+        this.hud = new CampaignHud({ root: i.root, small: i.small, menu: () => this.host.menu(), goTo: hex => this.goTo(hex) });
         this.hud.setState(s);
         const at = s.battle?.hex ?? mine?.hex ?? seat?.hex, [x, z] = at ? armies.ground.net.centre(at) : [0, 0];
         this.place ??= { x, z, dist: i.small ? OPEN_KM_SMALL : OPEN_KM };
@@ -152,7 +156,18 @@ class OpenGame implements CampaignView, Table {
     this.cover?.remove(); this.cover = null;
     if (this.paused) map.pause(true);
   }
+  private goTo(hex: string): void { const c = this.map?.camera, at = this.armies?.ground.net.centre(hex); if (c && at) c.panBy(at[0] - c.tx, at[1] - c.tz); }
+  /** A place has a new holder. A capital brings its region and the towns that fall with it. Several of them in one order are drawn together. */
+  private taken(id: string): void {
+    const s = this.state(), key = id.slice(id.indexOf(':') + 1), pick = (keys: readonly string[]) => Object.fromEntries(keys.flatMap(k => { const f = s.towns[k]; return f ? [[k, f]] : []; }));
+    if (id.startsWith('capital:')) { this.regions = { ...this.regions, [key]: s.regions[key]! }; this.towns = { ...this.towns, ...pick(this.files.settlementsFile!.towns.filter(t => t.region === key).map(t => t.id)) }; }
+    else this.towns = { ...this.towns, ...pick([key]) };
+    clearTimeout(this.redraw);
+    this.redraw = window.setTimeout(() => this.drawHolders());
+  }
+  private drawHolders(): void { clearTimeout(this.redraw); this.redraw = 0; this.map?.setHolders(heldBy(this.files.network.regions, this.regions), this.towns); }
   private shutMap(): void {
+    clearTimeout(this.redraw); this.redraw = 0;
     const c = this.map?.camera;
     if (c) this.place = { x: c.tx, z: c.tz, dist: c.dist };
     this.hud?.close(); this.hud = null;
@@ -169,7 +184,15 @@ class OpenGame implements CampaignView, Table {
     this.hud.clear();
     this.hud.setState(after);
     await this.armies.play(events, after);
-    if (after.regions !== this.regions && this.map) { this.regions = after.regions; this.map.setRegions(heldBy(this.files.network.regions, after.regions)); }
+    if (this.closed || !this.map) return;
+    const same = (a: Readonly<Record<string, FactionCode>>, b: Readonly<Record<string, FactionCode>>): boolean => a === b || Object.keys(b).every(k => a[k] === b[k]);
+    const late = this.redraw !== 0 || !same(this.regions, after.regions) || !same(this.towns, after.towns);
+    this.regions = after.regions; this.towns = after.towns;
+    if (late) this.drawHolders();
+    // One click to go on after a battle: to chase whom he has beaten, or to march on.
+    const id = this.fought;
+    this.fought = null;
+    if (id !== null && !after.battle && !this.armies.picked) this.armies.qa.select(id);
   }
   refuse(reason: string): void { this.hud?.refuse(reason); }
   ready(): void { /* The map shows the state already. */ }
@@ -178,11 +201,13 @@ class OpenGame implements CampaignView, Table {
     const m = meeting(this.api, s);
     if (!this.hud || !this.armies || !s.battle || !m) return Promise.reject(new Error('there is no battle to show, or no map to show it on'));
     this.armies.select(null);
+    this.goTo(s.battle.hex);
     return this.hud.meet(m, this.armies.ground.words.place(s.battle.hex));
   }
 
   async fight(s: CampaignState): Promise<BattleResult | null> {
     const place = this.armies!.ground.words.place(s.battle!.hex);
+    this.fought = [s.battle!.attacker, s.battle!.defender].find(id => s.armies.some(a => a.id === id && a.faction === s.player)) ?? null;
     this.shutMap();
     this.wait('Taking the field');
     try {

@@ -6,7 +6,7 @@ import { FACTION_NAMES, type CampaignEvent, type CampaignState, seasonOf, yearOf
 import { h } from '../../ui/aar/dom';
 import { SEASON_WORDS } from '../map/army/words';
 import { FACTION_COLORS } from '../style/palettes';
-import { battleTitle, NO_RETREAT, type Meeting } from './fight';
+import { battleTitle, NO_RETREAT, stakes, type Meeting } from './fight';
 import { ROSTER_CSS, upper } from './roster';
 import { count, menOf } from './seen';
 
@@ -32,10 +32,14 @@ const CSS = `
 #mapRoot.play table{font-size:15px}
 #mapRoot.play td{white-space:normal;vertical-align:top;border-color:var(--dusk)}
 #mapRoot.play .minfo .note,#mapRoot.play .minfo .src,#mapRoot.play .minfo .sub{font-size:14px}
+#mapRoot.play .mturn{display:grid;grid-template-columns:1fr auto;gap:6px 12px}
+#mapRoot.play .mturn div,#mapRoot.play .mturn button{white-space:nowrap}
 #mapRoot.play .mturn{padding:6px 6px 6px 14px}
 #mapRoot.play .mturn div{font:700 18px/1.15 Cinzel,Georgia,serif}
 #mapRoot.play .mturn small{font:15px/1.2 "Alegreya Sans",system-ui,sans-serif}
 #mapRoot.play .mturn button,#mapRoot.play .mmarch [data-do=march]{background:var(--gold);color:var(--coin)}
+#mapRoot.play .mturn .mnext{order:-1;grid-column:1/3;margin-left:-8px;background:transparent;border:1px solid var(--quiet);color:var(--text)}
+#mapRoot.play .mturn .mnext.waiting{border-color:var(--gold);border-left-width:6px}
 #mapRoot.play .mmarch{width:min(500px,calc(100% - 640px));bottom:max(8px,env(safe-area-inset-bottom))}
 #mapRoot.play .mmarch h2 span{font:15px "Alegreya Sans",system-ui,sans-serif}
 #mapRoot.play .mmarch p{font-size:16px}
@@ -70,7 +74,8 @@ const CSS = `
   #mapRoot.play .cbar strong{font-size:16px}
   #mapRoot.play .mbar{top:calc(max(8px,env(safe-area-inset-top)) + 58px);max-width:min(560px,60%)}
   #mapRoot.play .msurvey{min-height:44px;font-size:15px}
-  #mapRoot.play .news{width:min(300px,38%);max-height:calc(100% - 84px);font-size:14px;padding:6px 6px 6px 10px}
+  #mapRoot.play .news{width:min(300px,38%);max-height:calc(100% - 136px);font-size:14px;padding:6px 6px 6px 10px}
+  #mapRoot.play.army .news{max-height:112px}
   #mapRoot.play .news .go{font-size:14px;line-height:1.3;min-height:0;padding:3px 0}
   #mapRoot.play .minfo{width:240px;max-height:calc(100% - 76px)}
   #mapRoot.play table{font-size:14px}
@@ -96,8 +101,6 @@ export interface HudInput {
   menu(): void;
   /** Show a hex in the middle of the window. */
   goTo(hex: string): void;
-  /** The engine's words without the names of towns he has not found (names.ts). */
-  veil(text: string): string;
 }
 
 export class CampaignHud {
@@ -124,10 +127,10 @@ export class CampaignHud {
   clear(): void { this.list.replaceChildren(); this.news.hidden = true; }
   tell(e: CampaignEvent): void {
     const { hex } = e;
-    this.add(hex ? h('button', { type: 'button', class: 'go', title: 'Show it on the map', text: this.i.veil(e.text), onclick: () => this.i.goTo(hex) }) : h('span', { text: this.i.veil(e.text) }));
+    this.add(hex ? h('button', { type: 'button', class: 'go', title: 'Show it on the map', text: e.text, onclick: () => this.i.goTo(hex) }) : h('span', { text: e.text }));
   }
   /** The engine will not do that, and says why. */
-  refuse(reason: string): void { this.clear(); this.add(h('span', { class: 'no', role: 'alert', text: this.i.veil(reason) })); }
+  refuse(reason: string): void { this.clear(); this.add(h('span', { class: 'no', role: 'alert', text: reason })); }
   private add(n: Node): void {
     this.list.append(h('li', {}, n));
     this.news.hidden = false;
@@ -143,13 +146,13 @@ export class CampaignHud {
   meet(m: Meeting, place: string): Promise<void> {
     this.unmeet();
     const [a, d] = m.armies, side = (k: 0 | 1) => {
-      const x = m.armies[k], el = h('div', { class: 'side' }, h('i', { 'aria-hidden': 'true' }), h('div', {}, h('strong', { text: x.name }), ...(x.detail === 'full' ? [h('b', { text: menOf(x).toLocaleString('en-US') }), ` men in ${count(x.units.length, 'unit')}`] : [upper(x.size)]), h('br'), k === 0 ? 'Attacks from the south' : 'Holds the north', k === m.me ? '. Yours.' : '.'));
+      const x = m.armies[k], el = h('div', { class: 'side' }, h('i', { 'aria-hidden': 'true' }), h('div', {}, h('strong', { text: upper(x.name) }), ...(x.detail === 'full' ? [h('b', { text: menOf(x).toLocaleString('en-US') }), ` men in ${count(x.units.length, 'unit')}`] : [upper(x.size)]), h('br'), k === 0 ? 'Attacks from the south' : 'Holds the north', k === m.me ? '. Yours.' : '.'));
       el.style.setProperty('--lead', FACTION_COLORS[x.faction].lead); el.style.setProperty('--trim', FACTION_COLORS[x.faction].trim);
       return el;
     };
     return new Promise(done => {
       const fight = h('button', { type: 'button', class: 'main', text: 'Fight', onclick: () => { fight.disabled = true; fight.textContent = 'Saving'; done(); } });
-      this.card = h('section', { class: 'meet panel', 'aria-labelledby': 'meetTitle' }, h('h2', { id: 'meetTitle', text: battleTitle(place) }), h('p', { text: `The ${a.name} meets the ${d.name}.` }),
+      this.card = h('section', { class: 'meet panel', 'aria-labelledby': 'meetTitle' }, h('h2', { id: 'meetTitle', text: battleTitle(place) }), h('p', { text: m.place ? `The ${a.name} attacks the ${d.name}. ${stakes(m)}` : `The ${a.name} meets the ${d.name}.` }),
         h('div', { class: 'sides' }, side(0), side(1)), h('p', { class: 'quiet', text: NO_RETREAT }),
         h('div', { class: 'row' }, h('button', { type: 'button', text: 'Menu', onclick: () => this.i.menu() }), fight));
       this.i.root.append(this.card);

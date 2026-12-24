@@ -1,6 +1,7 @@
-// What becomes of a march at another army (#280), asked of the engine and never worked out here.
+// What becomes of a march at another army (#280), or at a capital or town of another faction (#297), asked of the
+// engine and never worked out here.
 import type { CampaignApi, CampaignState } from '../../shared/campaign';
-import { menOf, strengthOf, type OwnArmy, type SeenArmy } from './seen';
+import { menOf, strengthOf, garrisonAs, type OwnArmy, type SeenArmy, type SeenPlace } from './seen';
 import { upper } from './roster';
 
 export type Aim =
@@ -41,9 +42,36 @@ export function aimAt(api: CampaignApi, s: CampaignState, army: OwnArmy, foe: Se
   if (may !== true) return { kind: 'no', why: may };
   if (s.battle) return { kind: 'unsure' };
   if (foe.detail !== 'full') return { kind: outmatched(api, s, army, foe) ? 'flees' : 'unsure' };
-  const sight = api.sight(s), r = api.apply({ ...s, armies: s.armies.filter(a => sight.has(a.id)) }, { kind: 'march', army: army.id, to: foe.hex });
-  if (r.ok && r.state.battle?.hex === foe.hex) return { kind: 'fights' };
-  return { kind: r.ok && r.events.some(e => e.kind === 'slipped' && e.army === foe.id) ? 'flees' : 'unsure' };
+  const r = api.apply(inSight(api, s), { kind: 'march', army: army.id, to: foe.hex });
+  if (r.ok && r.state.battle?.hex === foe.hex && !r.state.battle.place) return { kind: 'fights' };
+  // It runs, over open ground or into a capital, before he has beaten it.
+  return { kind: r.ok && r.events.some(e => (e.kind === 'slipped' || e.kind === 'sheltered') && e.army === foe.id) ? 'flees' : 'unsure' };
+}
+
+/** The state with nobody in it whom he cannot see: no such army, and no garrison where he cannot look in. */
+function inSight(api: Pick<CampaignApi, 'sight' | 'places'>, s: CampaignState): CampaignState {
+  const sight = api.sight(s), places = api.places(s);
+  return { ...s, armies: s.armies.filter(a => sight.has(a.id)), ...(s.garrisons && { garrisons: Object.fromEntries(Object.entries(s.garrisons).filter(([id]) => places.get(id)?.garrison)) }) };
+}
+
+export type PlaceAim =
+  /** Far too big a garrison, and why. */ | { readonly kind: 'no'; readonly why: string }
+  | { readonly kind: 'fights' }
+  /** Nobody is inside: marching in takes it. */ | { readonly kind: 'takes' }
+  /** He cannot see in from here. */ | { readonly kind: 'unseen' };
+
+/** What becomes of a march into a place of another faction, when no army stands before it. */
+export function placeAim(api: Pick<CampaignApi, 'canTake'>, s: CampaignState, army: OwnArmy, place: SeenPlace): PlaceAim {
+  const may = api.canTake(s, army.id, place.id);
+  if (may !== true) return { kind: 'no', why: may };
+  return { kind: place.inside === 'unseen' ? 'unseen' : place.inside === 'nobody' ? 'takes' : 'fights' };
+}
+export function placeWords(army: OwnArmy, p: SeenPlace, aim: Exclude<PlaceAim, { kind: 'no' }>): { title: string; line: string; go: string } {
+  const own = menOf(army).toLocaleString('en-US'), prize = p.kind === 'capital' ? `${p.name} and its region are yours` : `${p.name} is yours`;
+  if (aim.kind === 'takes') return { title: `Take ${p.name}`, go: 'Take it', line: `Nobody is inside. March in and ${prize}.` };
+  if (aim.kind === 'unseen') return { title: `March on ${p.name}`, go: 'March', line: 'You cannot see from here who is inside. An empty place is yours when you march in. A garrison always fights.' };
+  const g = garrisonAs(p), full = g.detail === 'full';
+  return { title: `Attack ${p.name}`, go: 'Attack', line: `${upper(strengthOf(g))} inside${full ? '' : ', as far as you can tell,'} against your ${own}. A garrison always fights.` };
 }
 
 /** Heading, line and button for a march at another army. A battle is promised only when there will be one. */

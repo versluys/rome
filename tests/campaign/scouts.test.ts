@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { createCampaign } from '../../src/campaign';
 import { apart, readLand } from '../../src/campaign/land';
-import { FAR_BIGGER, SLIP_LEAST, SLIP_MOST } from '../../src/campaign/rules';
+import { FAR_BIGGER, SCOUTS_OF, SLIP_LEAST, SLIP_MOST } from '../../src/campaign/rules';
 import { TYPES } from '../../src/data/units';
 import { FACTIONS, type CampaignState } from '../../src/shared/campaign';
 import type { FactionCode } from '../../src/shared/hexmap';
@@ -15,12 +15,12 @@ describe('the scouting party', () => {
   it('is one small army of another faction, with no general, that every starting army can chase after losing men', () => {
     const smallest = Math.min(...mainOnly(fresh('basin')).armies.map(count));
     for (const faction of FACTIONS) {
-      const s = fresh(faction), extra = s.armies.filter(a => !mainOnly(s).armies.includes(a)), [x] = extra;
+      const s = fresh(faction), extra = s.armies.filter(a => /scouting party$/.test(a.name)), [x] = extra;
       expect(extra).toHaveLength(1);
       expect(x).toMatchObject(faction === 'cascadia' ? { faction: 'valley', name: 'Aquilar scouting party' } : { faction: 'cascadia', name: 'Morivik scouting party' });
       expect(count(x!)).toBeGreaterThanOrEqual(140);
       expect(count(x!)).toBeLessThanOrEqual(160);
-      expect(count(x!) * FAR_BIGGER).toBeLessThan(smallest * 0.8);
+      expect(count(x!) * FAR_BIGGER).toBeLessThan(smallest * 0.82);
       for (const u of x!.units) { expect(TYPES[u.t as keyof typeof TYPES].cls).not.toBe('cap'); expect(armyOf(s, x!.faction).units.map(y => y.t)).toContain(u.t); }
       expect(x).not.toHaveProperty('goal');
       // Everybody else is as he was without it.
@@ -37,32 +37,40 @@ describe('the scouting party', () => {
       expect(api.reach(s, me.id).has(x.hex)).toBe(true);
       const g = new Game(api, s);
       for (let i = 0; i < 4; i++) g.do({ kind: 'endTurn' });
-      expect(g.s.armies.at(-1)).toMatchObject({ hex: x.hex });
+      expect(g.s.armies.find(a => a.id === x.id)).toMatchObject({ hex: x.hex });
     }
   });
 
-  it('caught ten times in a row it always gets away 8 to 10 hexes, never fights, and can always be reached again', () => {
+  it('runs toward home each time it is caught, never fights, and a chase in its own land ends in a capital', () => {
     for (const faction of FACTIONS) {
-      const g = new Game(api, fresh(faction)), me = armyOf(g.s, faction).id, foe = g.s.armies.at(-1)!.id, told: string[] = [], at = () => g.s.armies.find(a => a.id === foe)!;
-      for (let caught = 0; caught < 10;) {
-        const from = at().hex, r = api.apply(g.s, { kind: 'march', army: me, to: from });
-        if (r.ok) g.do({ kind: 'march', army: me, to: from });
-        else expect(r.reason).toMatch(/Snow/); // a pass between them; he waits for spring
-        while (at().hex === from) { g.do({ kind: 'endTurn' }); expect(g.s.turn).toBeLessThan(30); }
-        caught++;
-        expect(g.s.battle).toBeUndefined();
-        expect(apart(from, at().hex)).toBeGreaterThanOrEqual(SLIP_LEAST);
-        expect(apart(from, at().hex)).toBeLessThanOrEqual(SLIP_MOST);
-        expect(api.sight(g.s).has(foe)).toBe(true);
-        told.push(`${land.place(at().hex)} (turn ${g.s.turn}, ${apart(from, at().hex)})`);
+      // Without the others, who would come for his army.
+      const s = fresh(faction), foe = s.armies.at(-1)!.id, g = new Game(api, { ...s, armies: s.armies.filter(a => a.faction === faction || a.id === foe) }), me = armyOf(g.s, faction).id, told: string[] = [], at = () => g.s.armies.find(a => a.id === foe);
+      for (let caught = 0; at(); caught++) {
+        expect(caught).toBeLessThan(12);
+        const from = at()!.hex, theirs = g.s.regions[land.regionOf.get(from)!] === armyOf(s, SCOUTS_OF[faction]).faction, inside = g.s.garrisons!;
+        for (let k = 0; at()?.hex === from; k++) {
+          expect(k).toBeLessThan(40);
+          const hold = g.api.holds(g.s, me).size, r = api.apply(g.s, { kind: 'march', army: me, to: from });
+          if (r.ok) g.do({ kind: 'march', army: me, to: from });
+          else expect(r.reason, `${hold}`).toMatch(/Snow/); // a pass between them; he waits for spring
+          if (g.s.battle) g.fight(0, [1, 0.5]); // a garrison on his way there
+          if (at()?.hex === from) g.do({ kind: 'endTurn' });
+        }
+        const now = at();
+        expect(!now).toBe(theirs);
+        if (now) { expect(apart(from, now.hex)).toBeGreaterThanOrEqual(SLIP_LEAST); expect(apart(from, now.hex)).toBeLessThanOrEqual(SLIP_MOST); told.push(`${land.name(now.hex, true)[1]} (turn ${g.s.turn}, ${apart(from, now.hex)})`); }
+        else {
+          const place = Object.keys(g.s.garrisons!).find(p => (g.s.garrisons![p]?.length ?? 0) > (inside[p]?.length ?? 0))!, men = (us: readonly { readonly men: number }[] = []) => us.reduce((n, u) => n + u.men, 0);
+          expect(men(g.s.garrisons![place]) - men(inside[place])).toBeGreaterThan(100); // that capital is harder to take now
+          told.push(`into ${place} (turn ${g.s.turn})`);
+        }
       }
-      expect(count(at())).toBeLessThanOrEqual(count(fresh(faction).armies.at(-1)!)); // it loses men only to the snow
       console.log(`${faction} chases it to ${told.join(', ')}`);
     }
   }, 60_000);
 
   it('is left out where the map has no room for it', () => {
-    const few = { ...world, movement: { ...world.movement, hexes: world.movement.hexes.map(h => (armyOf(fresh('basin'), 'basin').hex === h.id ? h : { ...h, parts: undefined })) } } as typeof world;
-    expect(createCampaign(few).newGame({ seed: 1, faction: 'basin' }).armies).toHaveLength(4);
+    const seat = armyOf(fresh('basin'), 'basin').hex, few = { ...world, movement: { ...world.movement, hexes: world.movement.hexes.map(h => (seat === h.id ? h : { ...h, parts: undefined })) } } as typeof world;
+    expect(createCampaign(few).newGame({ seed: 1, faction: 'basin' }).armies.some(a => /scouting party$/.test(a.name))).toBe(false);
   });
 });

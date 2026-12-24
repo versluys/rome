@@ -83,13 +83,14 @@ function lakeBlock(l: LakeRecord, pinned: boolean): string {
 }
 
 /** What spiral 2 knows about a hex: its region, the roads through it, a ferry and any landmark summit in it. */
-export interface HexPlace { region?: RegionRecord; roads?: string[]; peaks?: string[]; ferry?: string; river?: RiverPlace; /** Its town, and the mines and harbors in it or held from it (holdings.ts). */ holdings?: [string, string][]; /** Only in a campaign: that he cannot see this ground. */ sight?: string; /** Lines from the surveys (surveys.ts). */ more?: [string, string][] }
+export interface HexPlace { region?: RegionRecord; roads?: string[]; peaks?: string[]; ferry?: string; river?: RiverPlace; /** Its town, and the mines and harbors in it or held from it (holdings.ts). */ holdings?: [string, string][]; /** Only in a campaign: that he cannot see this ground. */ sight?: string; /** Only in a campaign: who holds the place in it, its garrison, and the army whose ground it is. */ held?: [string, string][]; /** Lines from the surveys (surveys.ts). */ more?: [string, string][] }
 
 function placeRows(id: string, p: HexPlace): string[] {
   const r = p.region;
   return [
-    ...(r ? [`<tr><td>Region</td><td><span class="sw" style="background:${FACTION_COLORS[r.faction]}"></span>${esc(r.name)}${r.hex === id ? (r.seat ? ' (faction capital)' : ' (capital)') : ''}</td></tr>`, row('Held by', FACTION_NAMES[r.faction]),
+    ...(r ? [`<tr><td>Region</td><td><span class="sw" style="background:${FACTION_COLORS[r.faction]}"></span>${esc(r.name)}${r.hex === id ? (r.seat ? ' (faction capital)' : ' (capital)') : ''}</td></tr>`, row(p.held?.some(([k]) => k === 'Town held by') ? 'Region held by' : 'Held by', FACTION_NAMES[r.faction]),
       ...(r.hex === id ? [row('Region size', `${num(r.hexes.length)} hexes`), row('Near', r.near)] : [])] : []),
+    ...(p.held ?? []).map(([k, v]) => row(k, v)),
     ...(p.sight ? [row('Sight', p.sight)] : []),
     ...(p.holdings ?? []).map(([k, v]) => row(k, v)),
     ...(p.peaks ?? []).map(n => row('Summit', n)),

@@ -58,7 +58,7 @@ import { GroundSource } from './ground';
 import type { MapContext } from './layers/layer';
 import { MapUi } from './ui';
 import { riverPlaces } from './river-places';
-import { HEX_MILES, type HexRecord, type HexTerrain, type RegionsFile } from '../../shared/hexmap';
+import { HEX_MILES, type FactionCode, type HexRecord, type HexTerrain, type RegionsFile } from '../../shared/hexmap';
 
 /** Geography painted on the ground: a lon/lat box around the play area with room for the sea hexes. */
 const GROUND_BOX = { west: -129.5, east: -108.5, south: 30.8, north: 50.6 };
@@ -100,6 +100,7 @@ export interface MapOptions {
   /** The box the map goes in. */ host: HTMLElement;
   files: MapFiles;
   /** The regions, each with the faction that holds it now. */ regions: RegionsFile;
+  /** Who holds each town now, by town id. */ towns: Readonly<Record<string, FactionCode>>;
   /** Who moves the armies. */ armies(i: ArmiesInput): MapArmies;
   /** Where the camera starts. */ view(): MapPlace;
 }
@@ -109,7 +110,7 @@ export interface MapPlace { x: number; z: number; dist: number }
 export interface MapView {
   readonly camera: MapCamera;
   /** Draw again. */ redraw(): void;
-  /** Regions have changed hands. */ setRegions(f: RegionsFile): void;
+  /** Regions or towns have changed hands: borders, names and buildings follow. */ setHolders(f: RegionsFile, towns: Readonly<Record<string, FactionCode>>): void;
   /** Stop drawing and input while something covers the map. */ pause(on: boolean): void;
   /** Take the map off the page and free it. */ close(): void;
 }
@@ -192,14 +193,16 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
   const site = landSite(ctx.groundY, (x, z) => ground.isWater(x, z) || hf.isSea(x, z), network.roads, network.rivers);
   /** Whether a point lies in the same hex as a place: what is drawn stays in the hex whose card names it. */
   const sameHex = (p: { x: number; z: number }) => { const R = networkGrid.meta.radiusM, home = hexAt(p.x * 1000, p.z * 1000, R).join(); return (x: number, z: number) => hexAt(x * 1000, z * 1000, R).join() === home; };
-  const places = settlementsFile ? placesOf(settlementsFile, network.regions, networkGrid.meta.radiusM).map(p => settle(p, site, sameHex(p))) : [];
+  /** Capitals, towns and villages in the style of whoever holds them. A town may be held by another faction than its region. */
+  const placesNow = (f: RegionsFile, held?: Readonly<Record<string, FactionCode>>) => (settlementsFile ? placesOf(settlementsFile, f, networkGrid.meta.radiusM) : []).map(p => { const by = p.id.startsWith('town:') ? held?.[p.id.slice(5)] : undefined; return by ? { ...p, style: by } : p; });
+  const places = placesNow(network.regions, o?.towns).map(p => settle(p, site, sameHex(p)));
   towns = new SettlementLayer(ctx, places, site, settlementsFile && movement ? harborsOf(movement.harbors, network.regions, settlementsFile.towns) : [], settlementsFile ? minesOf(surveyFiles.resources?.ores ?? [], network.regions, settlementsFile.towns, places) : [], sameHex);
   trees = new TreeLayer(ctx, ground, hf.west, hf.north, openGround(network, [...places.flatMap(p => (p.village ? [[p.x, p.z, clearKm(p), p.hex!]] : [[p.x, p.z, clearKm(p), p.hex!], [p.x, p.z - clearKm(p), 0.7 * clearKm(p), p.hex!]]) as Room[]), ...towns.ports.map((p): Room => [p.at.x, p.at.z, p.h.quality === 'poor' ? 2 : 3.2, p.h.hex!]), ...towns.mines.flatMap((m): Room[] => [[m.x, m.z, mineRadius(m) + 0.7, m.hex!], [m.x, m.z - 1.6 * mineRadius(m), mineRadius(m), m.hex!]])]));
   trees.onReady = () => { dirty = true; };
   const labels = new LabelLayer(ctx, ui.root, camera, network.peaks.peaks, network.regions.regions, network.regions.candidates, { names: riverNames(network.rivers.rivers, 260), crossings: network.riverHexes.crossings });
   let quays: (readonly [number, number])[] = [];
   const capitalPlaces = new Map(places.filter(p => p.id.startsWith('capital:')).map(p => [p.id.slice(8), p]));
-  const townNames = (settlementsFile?.towns ?? []).flatMap(t => { const p = places.find(q => q.id === `town:${t.id}`); return p ? [{ hex: t.hex, name: t.name, x: p.x, z: p.z, edge: () => (size === NETWORK_SIZE ? towns?.radius(p) ?? 0 : 0) }] : []; });
+  const townNames = (settlementsFile?.towns ?? []).flatMap(t => { const p = places.find(q => q.id === `town:${t.id}`); return p ? [{ id: p.id, hex: t.hex, name: t.name, x: p.x, z: p.z, edge: () => (size === NETWORK_SIZE ? towns?.radius(p) ?? 0 : 0) }] : []; });
   labels.edge = id => { const p = capitalPlaces.get(id); return p && size === NETWORK_SIZE ? towns?.radius(p) ?? 0 : 0; };
   surveyFiles.movement = movement;
   const cardRows = surveyRows(surveyFiles), holdings = holdingRows({ ...surveyFiles, settlements: settlementsFile, regions: network.regions });
@@ -260,7 +263,7 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
   let terrainById = new Map<string, HexTerrain>();
   const refreshInfo = () => {
     const h = pinned ?? hovered, lake = pinned ? pinnedLake : hoveredLake;
-    const place = h && size === NETWORK_SIZE ? { region: regions.at(h.id), roads: roadNames.get(h.id), peaks: peakAt.get(h.id), ferry: ferryAt.get(h.id), river: riverAt.get(h.id), holdings: holdings(h.id, known), sight: armies?.sightOf?.(h.id), more: cardRows(h.id, known) } : undefined;
+    const place = h && size === NETWORK_SIZE ? { region: regions.at(h.id), roads: roadNames.get(h.id), peaks: peakAt.get(h.id), ferry: ferryAt.get(h.id), river: riverAt.get(h.id), holdings: holdings(h.id, known), sight: armies?.sightOf?.(h.id), held: armies?.rowsOf?.(h.id), more: cardRows(h.id, known) } : undefined;
     ui.showHex(h, !!pinned, h && terrainById.get(h.id), lake?.rec, place);
   };
 
@@ -299,6 +302,8 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
     const g = camera.pickAt(px, py, hf);
     return { hex: g && hexes ? hexes.hexAtWorld(g.x, g.z) : undefined, lake: g ? lakes.lakeAt(g.x, g.z) : undefined };
   };
+  /** A place is picked, so its card stays up, or none is any more. */
+  const pin = (id: string | undefined): void => { pinned = id ? hexes?.get(id) : undefined; pinnedLake = undefined; hexes?.setSelected(pinned); refreshInfo(); dirty = true; };
   const snowPasses = movement?.snow ?? [], snow = new SnowLayer(ctx, snowPasses, networkGrid.meta.radiusM), shut = new Set(snowPasses.map(p => p.name));
   armies = (o?.armies ?? startArmies)({
     ctx, camera, root: ui.root, touch, small, grid: networkGrid, network, terrain: networkTerrain, movement,
@@ -312,6 +317,8 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
       seen = now;
       refreshInfo(); dirty = true;
     },
+    onPlaces: marks => { labels.setPlaces(marks); refreshInfo(); dirty = true; },
+    pin: id => pin(id),
     gone,
   });
   const input = new MapInput(ui.canvas, camera, {
@@ -328,7 +335,7 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
     hoverEnd: () => { armies?.hoverEnd(); hovered = undefined; hoveredLake = undefined; hexes?.setHover(undefined); refreshInfo(); dirty = true; },
     tap: (px, py, finger) => {
       const { hex: h, lake } = under(px, py), mine = armies?.tap(px, py, h, finger);
-      if (mine) { pinned = undefined; pinnedLake = undefined; hexes?.setSelected(undefined); refreshInfo(); dirty = true; return; }
+      if (mine) { pin(armies?.pinned); return; }
       // Tapping the pinned hex again unpins it, unless the tap moved onto a different lake.
       pinned = h && (h !== pinned || lake !== pinnedLake) ? h : undefined;
       pinnedLake = pinned ? lake : undefined;
@@ -368,11 +375,11 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
     if (towns?.more) fadeHexes();
     dirty = (relief?.pump() ?? false) || (towns?.more ?? false);
     scene.render();
+    armies?.overlay(); // the tags first, so that the names keep clear of them
     if (armies) { labels.armies = armies.standing(); labels.keepClear = armies.boxes(); }
     labels.quays = towns && towns.view >= 0 && size === NETWORK_SIZE ? quays : [];
     labels.update();
     survey.update();
-    armies?.overlay();
     // Shaders compile in the background; keep drawing until every mesh is ready.
     if (!scene.isReady()) dirty = true;
   };
@@ -395,7 +402,12 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
   return {
     camera,
     redraw() { dirty = true; },
-    setRegions(f) { regions.dispose(); regions = new RegionLayer(ctx, networkGrid, f, bladeTop); labels.setOwners(f.regions); showNetwork(); refreshInfo(); },
+    setHolders(f, held) {
+      regions.dispose(); regions = new RegionLayer(ctx, networkGrid, f, bladeTop); labels.setOwners(f.regions);
+      const now = placesNow(f, held);
+      towns?.restyle(new Map([...now, ...(settlementsFile ? [...(movement ? harborsOf(movement.harbors, f, settlementsFile.towns) : []), ...minesOf(surveyFiles.resources?.ores ?? [], f, settlementsFile.towns, now)] : [])].map(x => [x.id, x.style])));
+      showNetwork(); refreshInfo();
+    },
     pause(on) {
       if (on === paused || gone.aborted) return;
       paused = on; input.enabled = !on;

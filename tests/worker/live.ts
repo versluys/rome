@@ -3,6 +3,7 @@
 import { createTestHarness } from 'wrangler';
 import { clearGoogleCache } from '../../worker/google';
 import { handleApi, type Deps, type Env } from '../../worker/index';
+import type { SentFile } from '../../src/saves/wire';
 import type { Db } from '../../worker/setup';
 
 export const SITE = 'https://rome.example.com';
@@ -63,7 +64,7 @@ export class World {
     clearGoogleCache();
   }
 
-  async wipe() { for (const t of ['sessions', 'players']) await this.db.prepare(`DELETE FROM ${t}`).run(); }
+  async wipe() { for (const t of ['saves', 'sessions', 'players']) await this.db.prepare(`DELETE FROM ${t}`).run(); }
   nowS() { return Math.floor(this.time / 1000); }
 
   deps: Deps = {
@@ -126,6 +127,12 @@ export class Browser {
   }
   async me() { return (await this.send('GET', '/api/me')).json(); }
 }
+
+/** A small save, as the browser sends it. */
+export const aSave = (id: string, o: Partial<SentFile> = {}): SentFile => ({
+  id, campaign: 'c1', kind: 'auto', format: 1, rev: 0, savedAt: '2026-12-22T17:00:00.000Z',
+  summary: { faction: 'basin', turn: 3, regions: 5, won: 1, lost: 0 }, state: { turn: 3, note: `state of ${id}` } as never, ...o,
+});
 
 /** `hd` says Google runs the mailbox (Workspace), which the first admin needs. */
 export const admin: Person = { sub: 'g-admin', email: ADMIN, name: 'Admin', hd: 'example.com' };

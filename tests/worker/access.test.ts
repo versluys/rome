@@ -6,7 +6,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import worker, { ROUTES, handleApi, type Env } from '../../worker/index';
 import { devApi } from '../../worker/dev';
 import { MAX_WAITING, SESSION_COOKIE, WAITING_S } from '../../worker/players';
-import { ADMIN, SITE, World, admin, ann, bob, openDatabase, signingKey, type Browser, type SigningKey } from './live';
+import { ADMIN, SITE, World, aSave, admin, ann, bob, openDatabase, signingKey, type Browser, type SigningKey } from './live';
 import type { PlayerRow } from '../../src/shared/campaign';
 
 let w: World, key: SigningKey, database: Awaited<ReturnType<typeof openDatabase>>;
@@ -24,13 +24,19 @@ const EXPECT: Record<string, [number, number, number, number, number]> = {
   'GET /api/signin': [302, 302, 302, 302, 302],
   'GET /api/signin/callback': [400, 400, 400, 400, 400],
   'POST /api/signout': [204, 204, 204, 204, 204],
+  // Each caller asks for a save of the first admin's: to everybody else it does not exist.
+  'GET /api/saves': [401, 403, 403, 200, 200],
+  'GET /api/saves/:id': [401, 403, 403, 404, 404],
+  'PUT /api/saves/:id': [401, 403, 403, 200, 200],
+  'DELETE /api/saves/:id': [401, 403, 403, 404, 404],
   'GET /api/admin/players': [401, 403, 403, 403, 200],
   'POST /api/admin/players': [401, 403, 403, 403, 200],
   'PUT /api/admin/players/:id': [401, 403, 403, 403, 200],
+  'DELETE /api/admin/players/:id/saves': [401, 403, 403, 403, 409],
   'GET /api/aar': [302, 403, 403, 403, 403],
   'POST /api/aar': [401, 403, 403, 403, 403],
 };
-const bodyFor = (k: string) => (k === 'POST /api/admin/players' ? { email: 'new@example.com' } : k.startsWith('PUT') ? { status: 'player' } : k.startsWith('POST') ? {} : undefined);
+const bodyFor = (k: string) => (k === 'PUT /api/saves/:id' ? aSave('boss-save') : k === 'POST /api/admin/players' ? { email: 'new@example.com' } : k.startsWith('PUT') ? { status: 'player' } : k.startsWith('POST') ? {} : undefined);
 
 describe('every route, every kind of caller', () => {
   it('the table names every route', () => expect(ROUTES.map(r => `${r.method} ${r.path}`).sort()).toEqual(Object.keys(EXPECT).sort()));
@@ -39,10 +45,11 @@ describe('every route, every kind of caller', () => {
     it(k, async () => {
       const boss = await w.signedIn(admin);
       const target = (await (await boss.send('POST', '/api/admin/players', { email: 'target@example.com' })).json()) as PlayerRow;
-      const [method, path] = k.replace(':id', target.id).split(' ') as [string, string];
+      await boss.send('PUT', '/api/saves/boss-save', aSave('boss-save'));
+      const [method, path] = k.replace(':id', k.includes('/admin/') ? target.id : 'boss-save').split(' ') as [string, string];
       const people: Browser[] = [w.browser()];
       for (const status of ['waiting', 'removed', 'player', 'admin']) {
-        const person = { sub: `g-${status}`, email: `a-${status}@example.com`, name: status };
+        const person = { sub: `p-${status}`, email: `a-${status}@example.com`, name: status };
         const b = await w.signedIn(person);
         if (status !== 'waiting') await set(boss, (await find(boss, person.email)).id, status);
         people.push(b);
@@ -55,6 +62,7 @@ describe('every route, every kind of caller', () => {
         if (r.status === 401 || r.status === 403) expect(text, 'a refusal carries no data').not.toMatch(/@/);
         if (i === 3 && k.includes('/admin/')) expect(JSON.stringify(await list(boss)), 'nothing changed').toBe(before);
       }
+      expect(await (await boss.send('GET', '/api/saves/boss-save')).json(), 'the save of somebody else is as it was').toEqual({ ...aSave('boss-save'), rev: 1 });
       expect(w.calls.some(c => c.url.includes('api.github.com'))).toBe(false);
     });
   }
@@ -78,6 +86,7 @@ describe('requests made by another site', () => {
         expect((await boss.send(r.method, r.path.replace(':id', p.id), bodyFor(`${r.method} ${r.path}`), { Origin })).status, `${r.path} ${Origin}`).toBe(403);
     expect(await boss.me()).toMatchObject({ status: 'admin' });
     expect((await list(boss)).length).toBe(2);
+    expect((await (await boss.send('GET', '/api/saves')).json()) as unknown[]).toEqual([]);
   });
 });
 
@@ -87,7 +96,7 @@ describe('the player list', () => {
     const row = await find(boss, ann.email);
     expect(row).toEqual({ id: row.id, name: 'Ann', email: 'ann@example.com', status: 'waiting' });
     expect((await set(boss, row.id, 'player')).status).toBe(200);
-    expect(await a.me()).toEqual({ status: 'player', name: 'Ann' });
+    expect(await a.me()).toEqual({ status: 'player', name: 'Ann', id: row.id });
   });
 
   it('a removed admin loses the admin routes on his next request', async () => {

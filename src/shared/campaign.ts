@@ -54,12 +54,17 @@ export interface CampaignArmy {
   readonly goal?: string;
 }
 
+/** A capital or a town: `capital:<region id>` or `town:<town id>`. */
+export type PlaceId = string;
+
 /** Two armies have met. Nothing else can be ordered until a `battle` order settles it. */
 export interface PendingBattle {
   /** Side 0 in the battle, the army that marched. */
   readonly attacker: number;
-  /** Side 1. */
+  /** Side 1. 0 when the garrison of `place` fights: it is not an army. */
   readonly defender: number;
+  /** The capital or town whose garrison is attacked. The army standing before it, if any, has to be beaten first. */
+  readonly place?: PlaceId;
   readonly hex: string;
   /** Seed for the 3D battle. */
   readonly seed: number;
@@ -77,6 +82,8 @@ export interface CampaignState {
   readonly towns: Readonly<Record<string, FactionCode>>;
   /** By id, smallest first. */
   readonly armies: readonly CampaignArmy[];
+  /** The men inside capitals and towns (spiral 1). A place that is not in it stands empty. Missing in older saves: then every place does. Ask `places`, never read it. */
+  readonly garrisons?: Readonly<Record<PlaceId, readonly CampaignUnit[]>>;
   readonly nextId: number;
   /**
    * All the ground the player has ever seen (Eric, Dec 23), as runs along a row of hexes: "r,q1,q2" is every
@@ -99,6 +106,14 @@ export type CampaignOrder =
   /** Walk toward a hex as far as this turn allows, and keep the goal for the turns after. */
   | { readonly kind: 'march'; readonly army: number; readonly to: string }
   | { readonly kind: 'halt'; readonly army: number }
+  /** These units leave the army and stand beside it as a new one. At least one has to stay. `units` are unit ids, here and below. */
+  | { readonly kind: 'split'; readonly army: number; readonly units: readonly number[] }
+  /** The army becomes part of another of his in the same hex. */
+  | { readonly kind: 'join'; readonly army: number; readonly into: number }
+  /** These units go into the capital or town in the army's hex, which has to be his. All of them: the army is gone from the field. */
+  | { readonly kind: 'garrison'; readonly army: number; readonly units: readonly number[] }
+  /** These units come out of one of his places and stand there as an army. */
+  | { readonly kind: 'muster'; readonly place: PlaceId; readonly units: readonly number[] }
   /** How the pending battle ended. winner -1 is a draw. */
   | { readonly kind: 'battle'; readonly winner: Side | -1; readonly units: readonly [readonly UnitOutcome[], readonly UnitOutcome[]] }
   | { readonly kind: 'endTurn' };
@@ -127,6 +142,19 @@ export interface Ground {
   readonly known: ReadonlySet<string>;
 }
 
+/** A capital or town as the player knows it. */
+export interface PlaceView {
+  readonly id: PlaceId;
+  readonly kind: 'capital' | 'town';
+  readonly name: string;
+  readonly hex: string;
+  readonly region: string;
+  /** Who holds it. Common knowledge, like the borders. */
+  readonly faction: FactionCode;
+  /** The garrison, by the rules of `Sighting`: `units` only at `full`, an empty list when nobody is inside. Missing when he cannot see the place now. */
+  readonly garrison?: Sighting & { readonly units?: readonly CampaignUnit[] };
+}
+
 /**
  * Something worth telling the player. `text` is plain words with display names, ready to show, or empty when
  * there is nothing to say: a march cut in pieces by a sighting has words only on its last piece.
@@ -134,12 +162,18 @@ export interface Ground {
  * count, and a `path` cut to the part he saw.
  */
 export interface CampaignEvent {
-  /** `spotted`: another faction's army came into sight. `slipped`: an army far smaller than its attacker got away without a battle. */
-  readonly kind: 'marched' | 'met' | 'battle' | 'snow' | 'turn' | 'spotted' | 'slipped';
+  /**
+   * `spotted`: another faction's army came into sight. `slipped`: an army ran, because it was far smaller than its
+   * attacker or had lost the battle. `sheltered`: it ran to a capital and is part of the garrison there now, so it
+   * is no army any more. `taken`: a capital or town has a new holder. `ranks`: units were split off, joined, sent
+   * into a place or called out of one.
+   */
+  readonly kind: 'marched' | 'met' | 'battle' | 'snow' | 'turn' | 'spotted' | 'slipped' | 'sheltered' | 'taken' | 'ranks';
   readonly text: string;
   readonly hex?: string;
   readonly army?: number;
-  /** For `marched`: the hexes walked, start included, so the map can show it. */
+  readonly place?: PlaceId;
+  /** For `marched`, `slipped` and `sheltered`: the hexes walked, start included, so the map can show it. */
   readonly path?: readonly string[];
 }
 
@@ -168,6 +202,10 @@ export interface PlannedMarch {
   readonly hexes: readonly string[];
   /** Index in `hexes` where the army stands at the end of this turn and of each one after. */
   readonly stops: readonly number[];
+  /** The enemy army in sight that ends the way before the goal, because it holds the ground there. */
+  readonly blockedBy?: number;
+  /** The capital or town whose garrison ends it, when that is what stands in the way. Never both. */
+  readonly blockedAt?: PlaceId;
 }
 
 /** Every function is pure: same input, same output, and the state passed in is never changed. */
@@ -192,6 +230,15 @@ export interface CampaignApi {
    * never tell more of a foe than `sight` does.
    */
   canAttack(s: CampaignState, army: number, foe: number): true | string;
+  /** The same for a capital or town of another faction. An empty one is simply taken. */
+  canTake(s: CampaignState, army: number, place: PlaceId): true | string;
+  /** Every capital, and every town he has found, by id. */
+  places(s: CampaignState): ReadonlyMap<PlaceId, PlaceView>;
+  /**
+   * The ground that enemy armies in sight hold against one of the player's (Eric, Dec 23): its march ends in the
+   * first of these hexes it enters, and it goes on only by attacking or by turning away. Hex to the army that holds it.
+   */
+  holds(s: CampaignState, army: number): ReadonlyMap<string, number>;
   /** Hexes an army can reach this turn, with what each costs. Never shaped by an enemy the player cannot see; nor is `plan`. */
   reach(s: CampaignState, army: number): ReadonlyMap<string, number>;
   /** The way `march` would take, or null when there is none. */
@@ -258,6 +305,8 @@ export interface SaveMeta {
   readonly rev: number;
   /** When the browser saved it, ISO 8601. For show only: never use it to decide which copy is newer. */
   readonly savedAt: string;
+  /** Random, new with every write, so a browser knows its own copy on the server. */
+  readonly stamp?: string;
   readonly summary: CampaignSummary;
 }
 
@@ -270,8 +319,10 @@ export interface SaveFile extends SaveMeta { readonly state: CampaignState }
 //   POST   /api/signout                 204
 //   GET    /api/saves                   SaveMeta[], newest first, the player's own only
 //   GET    /api/saves/<id>              SaveFile, or 404 (also when it is somebody else's)
-//   PUT    /api/saves/<id>              body SaveFile, `rev` the one it was based on. 200 SaveMeta, or 409 SaveConflict
-//   DELETE /api/saves/<id>              204
+//   PUT    /api/saves/<id>              body SaveFile, `rev` the one it was based on. 200 SaveMeta, or 409 SaveConflict,
+//                                       410 deleted on another device, 413 too large, 422 too many saves
+//   DELETE /api/saves/<id>?rev=<n>      204, or 409 SaveConflict when another device has sent a newer copy
+//          Requests for saves carry X-Rome-Player: Me.id. 403 when somebody else is signed in by now.
 //   GET    /api/admin/players           PlayerRow[]
 //   POST   /api/admin/players           body { email }: let someone in before he has signed in. 200 PlayerRow
 //   PUT    /api/admin/players/<id>      body { status }: approve, refuse or remove. 200 PlayerRow
@@ -281,7 +332,11 @@ export interface SaveFile extends SaveMeta { readonly state: CampaignState }
 
 export type PlayerStatus = 'waiting' | 'player' | 'admin' | 'removed';
 /** `out` is not signed in. `test` is a PR preview: saves stay in this browser. */
-export interface Me { readonly status: PlayerStatus | 'out' | 'test'; readonly name?: string }
+export interface Me {
+  readonly status: PlayerStatus | 'out' | 'test'; readonly name?: string;
+  /** The player's number in our list, for players and admins only. It keeps their saves apart in one browser. */
+  readonly id?: string;
+}
 export interface SaveConflict { readonly current: SaveMeta }
 export interface PlayerRow {
   readonly id: string; readonly name?: string; readonly email: string; readonly status: PlayerStatus;
@@ -296,7 +351,7 @@ export interface ApiError { readonly error: string }
 export interface SaveStore {
   me(): Promise<Me>;
   /** Server and browser copies together, newest first. `waiting` has not reached the server yet. */
-  list(): Promise<readonly (SaveMeta & { readonly waiting: boolean })[]>;
+  list(): Promise<readonly (SaveMeta & { readonly waiting: boolean; /** Why it waits, when it is not just the signal. */ readonly note?: string })[]>;
   load(id: string): Promise<SaveFile>;
   /** Kept in the browser before it returns. Sending happens after. */
   save(s: Omit<SaveFile, 'rev'>): Promise<void>;

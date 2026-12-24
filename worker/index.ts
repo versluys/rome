@@ -1,10 +1,11 @@
 // Cloudflare Worker for rome.versluys.us and its PR previews. Everything except /api/* is served
 // straight from dist/ (wrangler.toml run_worker_first), so the sandbox battle, the battlefield viewer
 // and the map never run through this code and need no sign-in. Routes and rules: docs/server.md.
-import type { Me } from '../src/shared/campaign';
+import type { SignedMe } from '../src/saves/wire';
 import { postSurvey } from './aar';
 import { json, page, readObject, redirect } from './http';
 import { letIn, listPlayers, setStatus, whoIsAsking, type Player } from './players';
+import { deleteAllSaves, deleteSave, listSaves, loadSave, storeSave, wrongPlayer } from './saves';
 import { normalEmail, setup, type Deps, type Env, type Live } from './setup';
 import { CALLBACK, beginSignIn, finishSignIn, safeBack, signOut } from './signin';
 
@@ -31,12 +32,21 @@ export type Route = OpenRoute | GuardedRoute;
 
 const surveyNeeds = (l: Live) => (l.githubToken ? null : 'The survey route is not set up yet (missing GITHUB_TOKEN).');
 
+/** The number goes only to those let in: the browser keeps each player's saves apart by it (src/saves/). */
+const meOf = (p: Player | null): SignedMe => (p ? { status: p.status, ...(p.name && { name: p.name }), ...(isIn(p) && { id: p.id }) } : { status: 'out' });
+
 /** Every route there is. `who` is required, so a route cannot be added without saying who may call it. */
 export const ROUTES: readonly Route[] = [
-  { method: 'GET', path: '/api/me', who: 'anyone', handle: async (_a, p) => json(200, (p ? { status: p.status, ...(p.name ? { name: p.name } : {}) } : { status: 'out' }) satisfies Me) },
+  { method: 'GET', path: '/api/me', who: 'anyone', handle: async (_a, p) => json(200, meOf(p)) },
   { method: 'GET', path: '/api/signin', who: 'anyone', page: true, handle: a => beginSignIn(a.url, a.live, a.deps) },
   { method: 'GET', path: CALLBACK, who: 'anyone', page: true, handle: a => finishSignIn(a.req, a.url, a.live, a.deps) },
   { method: 'POST', path: '/api/signout', who: 'anyone', handle: a => signOut(a.req, a.live) },
+
+  // Always the player who is signed in: no address names another one.
+  { method: 'GET', path: '/api/saves', who: 'in', handle: async (a, p) => wrongPlayer(a.req, p) ?? listSaves(a.live.db, p) },
+  { method: 'GET', path: '/api/saves/:id', who: 'in', handle: async (a, p) => wrongPlayer(a.req, p) ?? loadSave(a.live.db, p, a.id) },
+  { method: 'PUT', path: '/api/saves/:id', who: 'in', handle: async (a, p) => wrongPlayer(a.req, p) ?? storeSave(a.req, a.live.db, p, a.id, a.deps.now().getTime()) },
+  { method: 'DELETE', path: '/api/saves/:id', who: 'in', handle: async (a, p) => wrongPlayer(a.req, p) ?? deleteSave(a.live.db, p, a.id, a.url.searchParams.get('rev')) },
 
   { method: 'GET', path: '/api/admin/players', who: 'admin', handle: async a => json(200, await listPlayers(a.live.db)) },
   {
@@ -56,6 +66,7 @@ export const ROUTES: readonly Route[] = [
       return r.ok ? json(200, r.row) : json(r.status, { error: r.error });
     },
   },
+  { method: 'DELETE', path: '/api/admin/players/:id/saves', who: 'admin', handle: a => deleteAllSaves(a.live.db, a.id) },
 
   { method: 'GET', path: '/api/aar', who: 'playtester', page: true, needs: surveyNeeds, handle: async () => page(200, "You're signed in", 'Go back to the game; your survey will send.') },
   { method: 'POST', path: '/api/aar', who: 'playtester', needs: surveyNeeds, handle: a => postSurvey(a.req, a.live, a.deps) },
@@ -76,9 +87,11 @@ function matchPath(pattern: string, path: string): { id: string } | null {
   return { id };
 }
 
+const isIn = (p: Player) => p.status === 'player' || p.status === 'admin';
+
 function allowed(who: Who, p: Player, live: Live): boolean {
   switch (who) {
-    case 'in': return p.status === 'player' || p.status === 'admin';
+    case 'in': return isIn(p);
     case 'admin': return p.status === 'admin';
     case 'playtester': return p.status === 'admin' && p.email === live.adminEmail;
   }
@@ -86,7 +99,7 @@ function allowed(who: Who, p: Player, live: Live): boolean {
 
 /** Previews and local dev. Nothing here can touch a database or Google: test mode is given neither. */
 function testAnswer(route: Route, url: URL): Response {
-  if (route.path === '/api/me') return json(200, { status: 'test', name: 'Test player' } satisfies Me);
+  if (route.path === '/api/me') return json(200, { status: 'test', name: 'Test player' } satisfies SignedMe);
   if (route.path === '/api/signin') return redirect(safeBack(url.searchParams.get('back'), url.origin));
   const text = route.path === '/api/aar' ? 'Surveys cannot be sent from a preview.' : 'This is a preview: there is no sign-in and no player data here.';
   // 503 keeps the survey waiting in the browser instead of dropping it (src/ui/aar/send.ts).
