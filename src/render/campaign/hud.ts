@@ -32,7 +32,7 @@ const CSS = `
 #mapRoot.play table{font-size:15px}
 #mapRoot.play td{white-space:normal;vertical-align:top;border-color:var(--dusk)}
 #mapRoot.play .minfo .note,#mapRoot.play .minfo .src,#mapRoot.play .minfo .sub{font-size:14px}
-#mapRoot.play .mturn{display:grid;grid-template-columns:1fr auto}
+#mapRoot.play .mturn{display:grid;grid-template-columns:1fr auto;gap:6px 12px}
 #mapRoot.play .mturn div,#mapRoot.play .mturn button{white-space:nowrap}
 #mapRoot.play .mturn{padding:6px 6px 6px 14px}
 #mapRoot.play .mturn div{font:700 18px/1.15 Cinzel,Georgia,serif}
@@ -74,7 +74,8 @@ const CSS = `
   #mapRoot.play .cbar strong{font-size:16px}
   #mapRoot.play .mbar{top:calc(max(8px,env(safe-area-inset-top)) + 58px);max-width:min(560px,60%)}
   #mapRoot.play .msurvey{min-height:44px;font-size:15px}
-  #mapRoot.play .news{width:min(300px,38%);max-height:calc(100% - 84px);font-size:14px;padding:6px 6px 6px 10px}
+  #mapRoot.play .news{width:min(300px,38%);max-height:calc(100% - 136px);font-size:14px;padding:6px 6px 6px 10px}
+  #mapRoot.play.army .news{max-height:112px}
   #mapRoot.play .news .go{font-size:14px;line-height:1.3;min-height:0;padding:3px 0}
   #mapRoot.play .minfo{width:240px;max-height:calc(100% - 76px)}
   #mapRoot.play table{font-size:14px}

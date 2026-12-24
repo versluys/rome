@@ -78,6 +78,8 @@ export class ArmyPanel {
   private shownHtml = ''; private shownFoot = ''; private shownTabs = ''; private shownActs = '';
   /** Tag sizes, measured once after each change of name. */
   private readonly sizes = new Map<string, { w: number; h: number }>();
+  /** Where the tags are on the screen now: left, top, right, bottom. No name on the map may lie under one. */
+  boxes: [number, number, number, number][] = [];
   /** Tags that would cover each other stand one under the other (a campaign, where enemies are neighbours). */
   stack = false;
   onMarch: () => void = () => {};
@@ -189,6 +191,7 @@ export class ArmyPanel {
   /** Put the tags and flags in place for the camera. */
   update(camera: MapCamera, tags: ReadonlyMap<string, Tag>, allowance: number, visible: boolean): void {
     this.over.hidden = !visible;
+    this.boxes = [];
     this.turnBox.hidden = !visible;
     if (!visible) return;
     const put = (el: HTMLElement, x: number, y: number, z: number, dx: string, dy: string) => {
@@ -205,7 +208,7 @@ export class ArmyPanel {
       let down = t.above === undefined ? 10 : -t.above - sizeOf(code, el).h - 4;
       if (this.stack) {
         const s = camera.toScreen(t.x, t.y, t.z);
-        if (s) { const { w, h } = sizeOf(code, el), hit = (p: (typeof placed)[number]) => Math.abs(p.x - s.x) < (p.w + w) / 2 + TAG_GAP && s.y + down < p.y + p.h + TAG_ROW && p.y < s.y + down + h + TAG_ROW; while (placed.some(hit)) down += 4; placed.push({ x: s.x, y: s.y + down, w, h }); }
+        if (s) { const { w, h } = sizeOf(code, el), hit = (p: (typeof placed)[number]) => Math.abs(p.x - s.x) < (p.w + w) / 2 + TAG_GAP && s.y + down < p.y + p.h + TAG_ROW && p.y < s.y + down + h + TAG_ROW; while (placed.some(hit)) down += 4; placed.push({ x: s.x, y: s.y + down, w, h }); this.boxes.push([s.x - w / 2, s.y + down, s.x + w / 2, s.y + down + h]); }
       }
       el.classList.toggle('sel', t.selected);
       const bar = el.querySelector('i') as HTMLElement;

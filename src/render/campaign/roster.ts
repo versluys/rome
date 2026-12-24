@@ -92,7 +92,7 @@ export const ROSTER_CSS = `
 #mapRoot.play .uc[aria-pressed=true]{border-color:var(--light);box-shadow:inset 0 0 0 2px var(--light);background-color:var(--raised)}
 #mapRoot.play .uc[aria-pressed=true]::after{content:"\\2713";position:absolute;right:3px;top:3px;width:20px;height:20px;border-radius:50%;background:var(--light);color:var(--coin);font:700 15px/20px system-ui,sans-serif;text-align:center}
 #mapRoot.play .mtabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
-#mapRoot.play .mtabs button{white-space:nowrap;background:transparent;border:1px solid var(--quiet);color:var(--text);padding:0 12px;font:700 16px/1 "Alegreya Sans",system-ui,sans-serif}
+#mapRoot.play .mtabs button{display:inline-flex;flex-direction:row;align-items:center;white-space:nowrap;background:transparent;border:1px solid var(--quiet);color:var(--text);padding:0 12px;font:700 16px/1 "Alegreya Sans",system-ui,sans-serif}
 #mapRoot.play .mtabs button.on{background:var(--raised);border-color:var(--gold);box-shadow:inset 0 -4px 0 var(--gold)}
 #mapRoot.play .mtabs .place::before{content:"";display:inline-block;width:13px;height:11px;margin-right:7px;background:currentColor;clip-path:polygon(0 0,22% 0,22% 25%,39% 25%,39% 0,61% 0,61% 25%,78% 25%,78% 0,100% 0,100% 100%,62% 100%,62% 55%,38% 55%,38% 100%,0 100%)}
 #mapRoot.play .macts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
@@ -103,7 +103,7 @@ export const ROSTER_CSS = `
   #mapRoot.play .mtabs button{flex:none;font-size:14px}
   #mapRoot.play .macts{gap:6px;margin-top:4px;flex-wrap:nowrap;overflow-x:auto;touch-action:pan-x;scrollbar-width:none}
   #mapRoot.play .macts button{flex:none;padding:0 12px}
-  #mapRoot.play .uc[aria-pressed=true]::after{right:2px;top:2px;width:16px;height:16px;font-size:12px;line-height:16px}
+  #mapRoot.play .uc[aria-pressed=true]::after{right:3px;top:auto;bottom:3px;width:16px;height:16px;font-size:12px;line-height:16px}
   #mapRoot.play .mmarch.cards{width:auto;min-width:0;max-width:none;right:calc(max(8px,env(safe-area-inset-right)) + 190px)}
   #mapRoot.play .mmarch .mfoot{margin-top:4px}
   #mapRoot.play .mmarch ul{flex-wrap:nowrap;gap:4px;max-height:none;overflow:auto hidden;touch-action:pan-x;padding-bottom:3px}

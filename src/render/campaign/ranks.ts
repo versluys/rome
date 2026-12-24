@@ -3,7 +3,7 @@
 // and throwing the answer away. No 3D and no page in here, so it is tested by itself.
 import type { CampaignApi, CampaignOrder, CampaignState, PlaceId } from '../../shared/campaign';
 import type { PanelAct } from '../map/army/panel';
-import { menOf, type OwnArmy, type SeenPlace } from './seen';
+import type { OwnArmy, SeenPlace } from './seen';
 
 export interface Offer extends PanelAct { readonly order: Extract<CampaignOrder, { kind: 'split' | 'join' | 'garrison' | 'muster' }> }
 export interface Offers { readonly list: readonly Offer[]; /** What to know before he does it, or why he cannot. */ readonly note?: string }
@@ -23,8 +23,8 @@ export function armyOffers(api: Pick<CampaignApi, 'apply'>, s: CampaignState, ar
   }
   let tired = false;
   for (const other of others) {
-    // The army with the general keeps its name, or else the bigger one.
-    const lead = (a: OwnArmy): number => (a.units.some(u => u.general) ? 1e6 : 0) + menOf(a), into = lead(other) > lead(army) ? other : army, from = into === other ? army : other;
+    // The army with the general keeps its name, or else the older one, so men split off and joined again are who they were.
+    const led = (a: OwnArmy): boolean => a.units.some(u => u.general), into = led(other) !== led(army) ? (led(other) ? other : army) : other.id < army.id ? other : army, from = into === other ? army : other;
     const order: Offer['order'] = { kind: 'join', army: from.id, into: into.id }, r = api.apply(s, order);
     if (!r.ok) continue;
     list.push({ id: `join:${other.id}`, label: `Join with the ${other.name}`, order });

@@ -375,11 +375,11 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
     if (towns?.more) fadeHexes();
     dirty = (relief?.pump() ?? false) || (towns?.more ?? false);
     scene.render();
+    armies?.overlay(); // the tags first, so that the names keep clear of them
     if (armies) { labels.armies = armies.standing(); labels.keepClear = armies.boxes(); }
     labels.quays = towns && towns.view >= 0 && size === NETWORK_SIZE ? quays : [];
     labels.update();
     survey.update();
-    armies?.overlay();
     // Shaders compile in the background; keep drawing until every mesh is ready.
     if (!scene.isReady()) dirty = true;
   };
