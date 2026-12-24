@@ -20,7 +20,7 @@ import type { FigureId } from '../../style/troops/roster';
 import type { FactionCode } from '../../../shared/hexmap';
 import { CLOTH, paintFlag } from '../army/flag';
 import { GROUP, type MapContext } from './layer';
-import { shipModel } from './ship-model';
+import { shipModel, type ShipModel } from './ship-model';
 
 /** Each faction's hero, the foot soldier Art made its sign: Legionary, Torcbearer, Ward Shield and Sun Axe (Eric, Dec 24: heroes on the map, not only the standards). */
 const FIGURE: Readonly<Record<FactionCode, FigureId>> = { valley: 'heavy', cascadia: 'hc_torc', basin: 'cl_ward', southland: 'al_axe' };
@@ -28,7 +28,7 @@ const FIGURE: Readonly<Record<FactionCode, FigureId>> = { valley: 'heavy', casca
 const POLE = 3.4, POLE_R = 0.03;
 const COLS = 14, ROWS = 6;
 /** How far over the water the mast of a ship begins. */
-const MAST_FOOT = 0.18;
+const MAST_FOOT = 0.2;
 /** Seconds to blend from one pace to the next. */
 const BLEND_S = 0.22;
 
@@ -124,8 +124,8 @@ export class ArmyFigure {
   private phase = 0; private level = 0; private last = 0; private fade = 0; private facing: number | null = null; private wind = 0; private stream = 0; private lift = 0; private lastPlace = '';
   selected = false;
 
-  /** `hull`: a ship instead of a man, bow toward +z, its water line at 0. The banner is then its mast. */
-  constructor(private readonly ctx: MapContext, private readonly kit: Kit, readonly code: FactionCode, figures: boolean, private readonly hull?: Mesh) {
+  /** `hull`: a ship instead of a man. The banner is then on its mast. */
+  constructor(private readonly ctx: MapContext, private readonly kit: Kit, readonly code: FactionCode, figures: boolean, private readonly hull?: ShipModel) {
     const { scene } = ctx, id = figures && !hull ? FIGURE[code] : undefined;
     this.root = new TransformNode(`army-${code}`, scene);
     this.body = new TransformNode(`army-${code}-body`, scene); this.body.parent = this.root;
@@ -145,7 +145,7 @@ export class ArmyFigure {
         this.lods.push(m);
       }
     }
-    if (hull) { hull.parent = this.body; kit.lit(hull); }
+    if (hull) hull.node.parent = this.body;
     const wood = [0.42, 0.29, 0.17] as const, gold = [0.95, 0.74, 0.3] as const, r = POLE_R;
     this.pole = solid(ctx, `army-${code}-pole`, [
       { y: 0, r: 0.012, c: gold }, { y: 0.14, r, c: gold }, { y: 0.15, r, c: wood }, { y: POLE - 0.16, r: r * 0.9, c: wood }, { y: POLE - 0.15, r: r * 1.5, c: gold }, { y: POLE - 0.08, r: r * 1.5, c: gold },
@@ -228,12 +228,11 @@ export class ArmyFigure {
       bob = Math.max(0.02, (g[1] - 1.05) * 0.6);
     }
     if (this.hull) {
-      // On the water: up and down, and over to one side and the other. A ship under way does it faster.
-      bob = MAST_FOOT + 0.035 * Math.sin(this.wind * 1.3);
-      this.hull.position.y = bob - MAST_FOOT;
-      // In a storm it is thrown about, and one that is lost heels over.
+      // The model rows and rocks by itself. In a storm it is thrown about, and one that is lost heels over.
       const r = q.rough ?? 0, d = q.sunk ?? 0;
-      this.hull.rotation.set(0.025 * Math.sin(this.wind * 1.1 + 1) + r * 0.2 * Math.sin(this.wind * 5.3) - d * 0.5, 0, 0.045 * Math.sin(this.wind * 0.9) + r * 0.3 * Math.sin(this.wind * 4.1) + d * 0.9);
+      this.hull.update(dt, this.stream, q.px);
+      this.hull.node.rotation.set(r * 0.2 * Math.sin(this.wind * 5.3) - d * 0.5, 0, r * 0.3 * Math.sin(this.wind * 4.1) + d * 0.9);
+      bob = MAST_FOOT; hx = Math.sin(this.facing) * this.hull.mast; hz = Math.cos(this.facing) * this.hull.mast;
     }
     this.pole.position.set(hx, bob, hz);
     this.cloth.position.set(hx, bob + POLE - 0.17, hz);
@@ -291,7 +290,7 @@ export async function armyMaker(ctx: MapContext): Promise<FigureMaker> {
   let kit: Kit | null = null;
   return (c, ship) => {
     kit ??= new Kit(ctx);
-    if (ship) return new ArmyFigure(ctx, kit, c, false, shipModel(ctx.scene, kit.solid, c, ship.type));
+    if (ship) return new ArmyFigure(ctx, kit, c, false, shipModel(ctx.scene, c, ship.type, m => kit!.lit(m)));
     try { return new ArmyFigure(ctx, kit, c, figures); } catch (e) { console.warn(`map: the ${c} figure failed, its banner stands alone`, e); return new ArmyFigure(ctx, kit, c, false); }
   };
 }
