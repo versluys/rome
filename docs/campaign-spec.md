@@ -373,16 +373,17 @@ Spiral 5, first slice (#316). Eric, Dec 24: "Set up subagents to start working o
 
 ### The types
 
-They are plain data in `src/campaign/ships.ts`: one line a type, and one list that says who builds what. **Every number is a guess.** Nobody has played with them.
+Eric approved the kind of ship each navy has, Aquilar's on Dec 24: option A of `docs/units/warship-options.md`. **The numbers of all three are first guesses.** Nobody has played with them. They are plain data in `src/campaign/ships.ts`: one line a type, and one list that says who builds what. One line is one squadron, bought like a unit of soldiers. The four ratings run from 1, poor, to 10, best.
 
-| Type | Who | Coin | Crew | Turns to build | Speed | Attack | Tough | Carries |
-|---|---|---|---|---|---|---|---|---|
-| Armored Ram | Almadena: few, costly, armored (`ROADMAP.md`) | 600 | 60 | 3 | 80 | 17 | 26 | 150 men |
-| Light Ship | Morivik: many, light, fast (`ROADMAP.md`) | 180 | 25 | 1 | 125 | 5 | 5 | 80 men |
-| Galley | **Stand-in for Aquilar.** Its ships are not decided: Eric picks from the options of #316 | 350 | 40 | 2 | 100 | 11 | 12 | 110 men |
+| Squadron | Who | Hull | Speed | Ram | Marines | Coin | Men | Grain a turn | Turns to build | Carries |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Sunbeaks | Almadena: few and costly. They ram | 8 | 4 | 9 | 5 | 860 | 120 | 12 | 3 | 200 men |
+| Fin Boats | Morivik: many, light, fast. They outrun | 3 | 8 | 3 | 3 | 460 | 60 | 6 | 1 | 160 men |
+| Span Galleys | Aquilar: River Marines and a boarding bridge. They board | 5 | 4 | 2 | 9 | 540 | 140 | 14 | 2 | 200 men |
 
-- **Talassa has no navy and no shipwrights.** At Lewiston it builds nothing. In a harbor it has taken it builds what the people there built before, so with the Columbia mouth it can build Light Ships. *That last rule is a guess Eric has not seen.* A faction with ships of its own builds those everywhere.
-- **No ship needs bronze or tin yet.** Bronze belongs to spiral 3. Whether rams should need it is open.
+- **The designer proposed** the ratings, coin and men. Turns to build and men carried are the Campaign agent's.
+- **Talassa has no navy and no shipwrights.** At Lewiston it builds nothing. In a harbor it has taken it builds what the people there built before, so with the Columbia mouth it can build Fin Boats. *That last rule is a guess Eric has not seen.* A faction with ships of its own builds those everywhere.
+- **No ship needs bronze.** Bronze for the Sunbeaks' rams is proposed and not approved.
 
 ### Harbors and building
 
@@ -397,8 +398,8 @@ They are plain data in `src/campaign/ships.ts`: one line a type, and one list th
 ### Voyages
 
 - **Where.** Every hex with `water` in the movement file and the rivers boats go up in `rivers-10mi.json`. On a river a ship goes only from hex to hex along it.
-- **What it costs** comes from the movement file: 0.12 a hex at sea and along the coast, 0.10 in sheltered water, 0.36 up a river and 0.15 down. The faction's river trait counts (Aquilar pays 60 in 100). The cost is divided by the speed of the slowest ship and rounded up to a hundredth for each step. A turn has the same 24 points as for an army.
-- **So ships are very fast.** From Esquimalt to San Diego Bay is 16.8 points, and from the Columbia mouth to Lewiston 17.3. Every fleet can cross the whole coast in one season.
+- **What it costs** comes from the movement file: 0.12 a hex at sea and along the coast, 0.10 in sheltered water, 0.36 up a river and 0.15 down. The faction's river trait counts (Aquilar pays 60 in 100). A fleet has the pace of its slowest squadron: 80 in 100 at speed 4, 120 at speed 8. The cost is divided by it and rounded up to a hundredth for each step. A turn has the same 24 points as for an army.
+- **So ships are very fast.** From Esquimalt to San Diego Bay is 16.8 points at pace 100: 14 for Fin Boats and 21 for the others, of 24. Every fleet can cross the whole coast in one season.
 - **`sail`** goes as far as the turn allows and keeps a far goal. It sails on when the next turn begins, before the armies march. To its own hex it means: stop.
 - **A fleet of his own in the goal** is joined, unless both carry an army.
 - **A fleet does not lie** in the hex of a capital or town that others hold. It may pass by.
@@ -435,25 +436,43 @@ Eric, Dec 22: whoever holds the mouth of a river or bay decides what passes ("Th
 
 Settled at once, with no 3D view (Eric, Dec 11). `clash` in `src/campaign/seabattle.ts`. The seed comes from the campaign's own random numbers, so the same campaign has the same battle.
 
-1. **In each round** every ship strikes one ship of the other side, picked at random, all at the same moment. 33 blows in 100 land. A hit takes 60 hull in 100 for equal attack and toughness, times 0.6 to 1.4 for luck, and less when the ship that strikes is damaged itself.
-2. **A side breaks off** when what it has left is worth under 35 in 100 of what it came with, and less than the other side has. If the winner is faster it strikes once more. After 20 rounds it is a draw.
-3. **Men aboard** do not fight. As many drown as were on the ships that sank, spread evenly over all units, the general's guard too.
-4. **The beaten fleet runs** to the nearest harbor of its own with no enemy before it, at any distance, through no mouth that is shut to it. With none it stays in the harbor it lies in, or is lost with all aboard.
-5. **The attacker** sails no more that turn. The defender stays where he is if he wins.
-6. **The report** is on the event `seaBattle`. `won` and `lost` count sea battles too.
+1. **Slipping away.** A fleet that is attacked by a slower one and is worth less coin than it does not fight. It runs to its nearest harbor, and the attacker's turn at sea is over all the same. A fleet that lies in a harbor of its own is caught there.
+2. **In each round** every squadron strikes one of the other side, picked at random, all at the same moment. 50 strokes in 100 reach the enemy, and 2 more or fewer for each point of speed between the two.
+3. **The first round is the charge.** A stroke takes 55 in 100 times ram over hull. From the second round on the ram has half that weight, and the men on deck fight too: 15 in 100 times marines over marines. Luck makes it 0.6 to 1.4 of that, and a damaged squadron strikes for less.
+4. **A side breaks off** when what it has left is worth under 35 in 100 of what it came with, and less than the other side has. If the winner is faster it strikes once more. After 20 rounds it is a draw.
+5. **Men aboard** do not fight. As many drown as were on the squadrons that were lost, spread evenly over all units, the general's guard too.
+6. **The beaten fleet runs** to the nearest harbor of its own with no enemy before it, at any distance, through no mouth that is shut to it. With none it stays in the harbor it lies in, or is lost with all aboard.
+7. **The attacker** sails no more that turn. The defender stays where it is if it wins.
+8. **The report** is on the event `seaBattle`. `won` and `lost` count sea battles too. A fleet that slips away is no battle.
 
-The 3 to 1 rule of the armies does not hold at sea: a small fleet may attack a big one, and does not run before the battle.
+The 3 to 1 rule of the armies does not hold at sea: a small fleet may attack a big one.
 
-**About even for the same coin.** 600 battles for each line:
+**Each navy has a way to win.** Coin destroyed in a round for each 100 coin of ships, by the rule with average luck:
 
-| | Won by the first | Ships sunk, of each side |
+| | In the charge | In each round after it |
 |---|---|---|
-| 3 Rams against 10 Light Ships | 46% | 0.3 and 4.8 |
-| 6 against 20 | 44% | 0.8 and 10.3 |
-| 7 Rams against 12 Galleys | 54% | 1.5 and 4.3 |
-| 9 Galleys against 18 Light Ships | 48% | 2.3 and 8.3 |
+| Sunbeaks against Span Galleys | 28 and 11 | 18 and 26 |
+| Sunbeaks against Fin Boats | 22 and 22 | 21 and 20 |
+| Span Galleys against Fin Boats | 13 and 22 | 22 and 14 |
 
-Rams come back damaged and are mended for nothing, while Light Ships are gone. Over a long war that favors Almadena.
+- **Almadena rams:** it does 2.5 times Aquilar's damage in the charge, and loses fewer than half as many squadrons as its enemy, whoever that is.
+- **Aquilar boards:** it does about 1.5 times its enemy's damage in every round after the charge, against both.
+- **Morivik outruns:** it fights only when it is worth more, or when it is caught in harbor. In an even battle it loses to Aquilar a little more often than not.
+
+**About the same coin,** 2,000 battles for each line, with no slipping away:
+
+| | Won by the first | Squadrons lost, of each side |
+|---|---|---|
+| 3 Sunbeaks against 5 Span Galleys | 41% | 0.6 and 1.5 |
+| 5 against 8 | 44% | 1.1 and 2.7 |
+| 10 against 16 | 43% | 2.4 and 5.8 |
+| 6 Span Galleys against 7 Fin Boats | 60% | 1.1 and 2.2 |
+| 11 against 13 | 58% | 2.4 and 4.3 |
+| 3 Sunbeaks against 6 Fin Boats | 38% | 0.8 and 2.2 |
+| 5 against 9 | 57% | 0.9 and 4.0 |
+| 10 against 19 | 40% | 2.6 and 8.2 |
+
+The fleets do not cost quite the same (2,580 and 2,760 in the line with 38%, 4,300 and 4,140 in the one with 57%), and that shows. The numbers of the rule were chosen for these ships out of a few hundred sets. Other ships need them chosen again. Damaged squadrons are mended for nothing, so a long war favors Almadena.
 
 ### The stewards' ships
 
@@ -464,7 +483,7 @@ Rams come back damaged and are mended for nothing, while Light Ships are gone. O
 
 ### What the ship numbers rest on
 
-Guesses, all of them: everything in the table of types, how many a harbor builds, 50 hull a turn, all the numbers of the sea battle, 3,000 coin, 12 hexes, the wind's 150 in 100. Not guesses: the costs of sailing, boarding and landing, the harbors, the rivers and who holds what, which come from the map data.
+Guesses, all of them: everything in the table of types, the pace by speed, how many a harbor builds, 50 hull a turn, all the numbers of the sea battle, 3,000 coin, 12 hexes, the wind's 150 in 100. Not guesses: the costs of sailing, boarding and landing, the harbors, the rivers and who holds what, which come from the map data.
 
 ## End of turn
 

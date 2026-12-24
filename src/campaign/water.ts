@@ -54,7 +54,7 @@ export const holds = (s: CampaignState, p: Port): FactionCode => (p.town && s.to
 /** The one rule of passage (Eric, Dec 22): into a mouth goes only who holds it. Trade by sea has to ask this too. */
 export const mayEnter = (w: Waters, s: CampaignState, f: FactionCode, hex: string): boolean => { const p = w.passages.find(x => x.hex === hex); return !p || holds(s, p.port) === f; };
 
-export interface Sailor { readonly faction: FactionCode; readonly speed: number; readonly season: Season }
+export interface Sailor { readonly faction: FactionCode; /** In a hundred of the pace the movement file sets. */ readonly speed: number; readonly season: Season }
 /** What a step costs, in hundredths of a point, rounded up. */
 export function price(w: Waters, x: Step, who: Sailor, summer: { readonly on: boolean; readonly percent: number } = SUMMER_WIND): number {
   const river = x.kind === 'riverUp' || x.kind === 'riverDown', whole = (n: number): number => Math.round(n * 100), base = Math.round((x.kind === 'riverUp' || x.kind === 'riverDown' ? w.rules[x.kind] : w.rules.sea[x.kind]) * MARCH_UNIT);

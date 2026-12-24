@@ -6,10 +6,10 @@ import type { News } from './news';
 import { holderOf } from './places';
 import { SIGHT_ARMY } from './rules';
 import { fightAtSea } from './seabattle';
-import { speedOf } from './ships';
+import { paceOf } from './ships';
 import { chart, holds, mayEnter, price, type Sailor, type Voyage } from './water';
 
-const sailor = (s: CampaignState, f: CampaignFleet): Sailor => ({ faction: f.faction, speed: speedOf(f), season: seasonOf(s.turn) });
+const sailor = (s: CampaignState, f: CampaignFleet): Sailor => ({ faction: f.faction, speed: paceOf(f), season: seasonOf(s.turn) });
 /** No fleet lies in the hex of a capital or town that others hold. It may pass by. */
 export const berth = (l: Land, s: CampaignState, f: CampaignFleet, hex: string): boolean => { const p = l.placeAt.get(hex); return !p || holderOf(s, p) === f.faction; };
 

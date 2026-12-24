@@ -133,10 +133,21 @@ export const SUMMER_WIND = { on: false, percent: 150 } as const;
 export const YARD_SLOTS = { great: 3, good: 2, poor: 1 } as const;
 /** What a ship in a harbor of its own gets back at the start of a turn, in a hundred of its hull. Free. */
 export const REFIT = 50;
+/** The pace of a voyage, in a hundred of what the movement file sets, from a squadron's speed: 80 at speed 4, 120 at speed 8. */
+export const SEA_PACE = { base: 40, each: 10 } as const;
 /** A sea battle is a draw after so many rounds. */
 export const SEA_ROUNDS = 20;
-/** So many blows in a hundred land. One that does takes this off a ship as tough as the attack is strong, in a hundred, give or take the luck. */
-export const SEA_LANDS = 33, SEA_HIT = 60, SEA_LUCK = [60, 140] as const;
+/**
+ * How a sea battle goes. Of a hundred strokes `lands` reach the enemy, and `quick` more for each point of speed over
+ * his. One that does takes `ram` times ram over hull off him, in a hundred, and after the first round `board` times
+ * marines over marines. The first round is the charge: later a ram has only `later` in a hundred of its weight.
+ * Chosen from a few hundred sets with the ships in ships.ts, so that each navy has a way to win (docs/campaign-spec.md).
+ */
+export const SEA_STROKE = { lands: 50, quick: 2, ram: 55, later: 50, board: 15 } as const;
+/** Luck of each stroke, at least and at most, in a hundred. */
+export const SEA_LUCK = [60, 140] as const;
+/** A fleet that is attacked by a slower one and is worth less than this of it, in a hundred, slips away, unless it lies in a harbor of its own. */
+export const SEA_SLIP_PERCENT = 100;
 /** A side breaks off when it has less than this left of what it came with, in a hundred, and less than the other. */
 export const SEA_BREAK = 35;
 /** A fleet's size in words, never a number: fewer ships than this, and what the player reads. */

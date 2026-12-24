@@ -75,7 +75,7 @@ export function shutIn(l: Land, s: CampaignState, p: Port): boolean {
 export function canBuild(l: Land, s: CampaignState, p: Port, t: string): true | string {
   const f = holds(s, p), all = buildable(p, f);
   if (!all.length) return `${FACTION_NAMES[f]} has no shipwrights. The people of a harbor taken from others would build for you.`;
-  if (!all.includes(t)) return 'Nobody there knows how to build that ship.';
+  if (!all.includes(t)) return 'Nobody there knows how to build those ships.';
   const type = shipType(t), { coin } = s.economy!.treasury[f], ready = s.economy!.men[p.region] ?? 0;
   if (s.regions[p.region] !== f) return 'The men of the region serve whoever holds its capital.';
   if (shutIn(l, s, p)) return 'An enemy lies before the harbor.';
@@ -101,14 +101,14 @@ export function putToSea(l: Land, start: CampaignState, news: News): CampaignSta
     const p = l.water.ports.find(x => x.id === b.harbor), mine = b.faction === s.player;
     if (!p || holds(s, p) !== b.faction) {
       s = withYards(s, s.shipyards!.filter(x => x.id !== b.id));
-      if (mine && p) news.add({ kind: 'ships', hex: p.hex, text: `The ${b.name} is lost with its harbor.` });
+      if (mine && p) news.add({ kind: 'ships', hex: p.hex, text: `The ${b.name} are lost with their harbor.` });
       continue;
     }
     if (b.ready > s.turn) continue;
     s = withYards(s, s.shipyards!.filter(x => x.id !== b.id));
     const ship: Ship = { id: b.id, t: b.t, name: b.name, hull: 100 }, there = fleetsOf(s, b.faction).find(f => f.hex === p.hex);
     s = there ? withFleet(s, there.id, { ships: [...there.ships, ship] }) : { ...withFleets(s, [...(s.fleets ?? []), { id: s.nextId, faction: b.faction, name: fleetName(s, b.faction), hex: p.hex, left: l.full, ships: [ship] }]), nextId: s.nextId + 1 };
-    if (mine) news.add({ kind: 'ships', hex: p.hex, text: `The ${b.name} is afloat ${news.at(p.hex)}.` });
+    if (mine) news.add({ kind: 'ships', hex: p.hex, text: `The ${b.name} are afloat ${news.at(p.hex)}.` });
   }
   return s;
 }
@@ -187,7 +187,7 @@ export function sighted(l: Land, before: CampaignState, s: CampaignState, news: 
   for (const [id, { size }] of fleetSight(l, s)) { const f = fleetById(s, id)!; if (f.faction !== s.player && !old.has(id) && !news.met.has(id)) news.add({ kind: 'ships', hex: f.hex, fleet: id, text: `The ${f.name} comes into sight ${atSea(l, news, f.hex)}: ${size}.` }); }
 }
 
-const view = (t: string): ShipView => { const { label, coin, men: crew, turns, carries, speed, standIn } = shipType(t); return { t, label, coin, men: crew, grain: crewEats(t), turns, carries, speed, ...(standIn && { standIn }) }; };
+const view = (t: string): ShipView => { const { men: crew, ...type } = shipType(t); return { t, ...type, men: crew, grain: crewEats(t) }; };
 export function fleets(l: Land, s: CampaignState): ReturnType<SeaApi['fleets']> {
   return new Map([...fleetSight(l, s)].map(([id, seen]) => {
     const f = fleetById(s, id)!, { army, goal: _, left: __, ...fleet } = f;
