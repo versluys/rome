@@ -6,6 +6,8 @@
 //   armies.ts   the armies on the map: picking, looking at a way, walking what the engine says was walked
 //   hud.ts      the bar with Menu, the news, the card when two armies meet
 //   seen.ts     the armies as the player sees them: everything drawn or said goes through here (#280)
+//   fleets.ts   the fleets and harbors on the map, for armies.ts (#316)
+//   sea.ts      ships as the player sees them, and every word about them (tested)
 //   film.ts     what is shown after an order, in which order
 //   roster.ts   an army's unit cards, its tag, and the words for another faction's army
 //   aim.ts      whether an army may attack another or a place, and whether that one would stand

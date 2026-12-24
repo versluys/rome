@@ -326,6 +326,7 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
     },
     onPlaces: marks => { labels.setPlaces(marks); refreshInfo(); dirty = true; },
     pin: id => pin(id),
+    ...(o && { water: { wet: (x: number, z: number) => hf.isSea(x, z) || ground.isWater(x, z), rivers: network.riverHexes.navigable ?? [], ports: towns.ports.flatMap(p => (p.h.hex ? [{ id: p.h.id, hex: p.h.hex, ...p.at }] : [])) } }),
     gone,
   });
   const input = new MapInput(ui.canvas, camera, {

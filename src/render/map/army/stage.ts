@@ -28,6 +28,10 @@ export interface Figure {
   /** Km a second. */
   speed: number;
   fig?: ArmyFigure;
+  /** Half the width of a ship, metres of the figure. Missing for a man. */
+  readonly beam?: number;
+  /** How it stands when it stands still, instead of a man's `AT_EASE`. */
+  readonly ease?: number;
 }
 
 export interface StageInput {
@@ -57,19 +61,22 @@ export class Stage<U extends Figure> {
 
   /** Where he is drawn: beside a town he stands in, so his hex and his line stay as they are. */
   at(u: U): Pt {
-    const p = this.i.beside(...u.pos);
+    const p = this.foot(u);
     if (!this.i.apart) return p;
-    const room = APART_M * this.scale();
+    const k = this.scale();
     let dx = 0;
     for (const o of this.units()) {
       if (o === u) continue;
-      const [x, z] = this.i.beside(...o.pos), gap = p[0] - x, far = Math.abs(p[1] - z);
+      const [x, z] = this.foot(o), gap = p[0] - x, far = Math.abs(p[1] - z), room = (APART_M + Math.max(0, (u.beam ?? 0) + (o.beam ?? 0) - 0.4)) * k;
       if (Math.abs(gap) >= room || far >= room) continue;
       const east = gap ? Math.sign(gap) : this.units().indexOf(u) > this.units().indexOf(o) ? 1 : -1;
       dx += (east * (room - Math.abs(gap)) * (1 - far / room)) / 2;
     }
     return [p[0] + dx, p[1]];
   }
+
+  /** A ship lies on the water, which is where its hex's harbor puts it. */
+  private foot(u: U): Pt { return u.beam ? u.pos : this.i.beside(...u.pos); }
 
   /** The army drawn under a screen point. A finger gets more room than a mouse; the selected army only its body, so its flag does not cover hexes. */
   hit(px: number, py: number, touch: boolean, selected: U | null): U | null {
@@ -78,7 +85,7 @@ export class Stage<U extends Figure> {
     for (const u of this.units()) {
       const box = this.frame(u);
       if (!box) continue;
-      const { foot, m, top } = box, pad = touch ? 16 : 5, half = Math.max(touch ? 24 : 12, m * 0.55) + pad;
+      const { foot, m, top } = box, pad = touch ? 16 : 5, half = Math.max(touch ? 24 : 12, m * (u.beam ?? 0.55)) + pad;
       const man = Math.abs(px - foot.x) < half && py < foot.y + pad + 6 && py > foot.y - 1.9 * m - pad;
       const flag = u !== selected && px > foot.x - pad - 0.3 * m && px < foot.x + 1.4 * m + pad && py > top.y - pad && py < foot.y - 1.9 * m + pad;
       if (!man && !flag) continue;
@@ -101,7 +108,7 @@ export class Stage<U extends Figure> {
   }
 
   /** He has arrived: he turns about to the camera and settles. */
-  rest(u: U): void { u.speed = 0; u.facing = AT_EASE; this.turning = 1; u.pos = pointAt(u.route!, u.s); }
+  rest(u: U): void { u.speed = 0; u.facing = u.ease ?? AT_EASE; this.turning = 1; u.pos = pointAt(u.route!, u.s); }
 
   /** Keep an army that marches near the middle of the window. With another that runs from it, the middle between them. */
   follow(u: U, dt: number, prey?: U | null): void {
@@ -147,7 +154,7 @@ export class Stage<U extends Figure> {
     const out = new Map<string, { room: number; x: number }>();
     if (!this.visible) return out;
     const px = (this.scale() * this.i.root.clientHeight) / (2 * this.i.camera.dist * Math.tan(this.i.camera.cam.fov / 2));
-    for (const u of this.units()) if (!u.walking) out.set(u.hex, { room: Math.max(14, px * 0.75), x: this.frame(u)?.foot.x ?? 0 });
+    for (const u of this.units()) if (!u.walking) out.set(u.hex, { room: Math.max(14, px * Math.max(0.75, u.beam ?? 0)), x: this.frame(u)?.foot.x ?? 0 });
     return out;
   }
 
@@ -168,7 +175,7 @@ export class Stage<U extends Figure> {
       const box = this.frame(u);
       if (!box) continue;
       const { foot, top, m } = box;
-      if (u.fig?.hasMan) out.push([foot.x - 0.5 * m, foot.y - 1.9 * m, foot.x + 0.5 * m, foot.y]);
+      if (u.fig?.hasMan || u.beam) { const w = u.beam ?? 0.5; out.push([foot.x - w * m, foot.y - 1.9 * m, foot.x + w * m, foot.y]); }
       out.push([foot.x - 0.6 * m, top.y, foot.x + 1.4 * m, foot.y - 1.9 * m]);
     }
     return out;

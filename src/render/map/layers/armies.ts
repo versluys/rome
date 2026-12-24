@@ -20,11 +20,14 @@ import type { FigureId } from '../../style/troops/roster';
 import type { FactionCode } from '../../../shared/hexmap';
 import { CLOTH, paintFlag } from '../army/flag';
 import { GROUP, type MapContext } from './layer';
+import { shipModel } from './ship-model';
 
 const FIGURE: Partial<Record<FactionCode, FigureId>> = { valley: 'heavy', cascadia: 'hc_torc' };
 /** The banner pole, metres on a man of 1.8 m. */
 const POLE = 3.4, POLE_R = 0.03;
 const COLS = 14, ROWS = 6;
+/** How far over the water the mast of a ship begins. */
+const MAST_FOOT = 0.18;
 /** Seconds to blend from one pace to the next. */
 const BLEND_S = 0.22;
 
@@ -120,8 +123,9 @@ export class ArmyFigure {
   private phase = 0; private level = 0; private last = 0; private fade = 0; private facing: number | null = null; private wind = 0; private stream = 0; private lift = 0; private lastPlace = '';
   selected = false;
 
-  constructor(private readonly ctx: MapContext, private readonly kit: Kit, readonly code: FactionCode, figures: boolean) {
-    const { scene } = ctx, id = figures ? FIGURE[code] : undefined;
+  /** `hull`: a ship instead of a man, bow toward +z, its water line at 0. The banner is then its mast. */
+  constructor(private readonly ctx: MapContext, private readonly kit: Kit, readonly code: FactionCode, figures: boolean, private readonly hull?: Mesh) {
+    const { scene } = ctx, id = figures && !hull ? FIGURE[code] : undefined;
     this.root = new TransformNode(`army-${code}`, scene);
     this.body = new TransformNode(`army-${code}-body`, scene); this.body.parent = this.root;
     this.hand = id ? rigOf(id).handR.c as [number, number, number] : [0, 1, 0];
@@ -140,6 +144,7 @@ export class ArmyFigure {
         this.lods.push(m);
       }
     }
+    if (hull) { hull.parent = this.body; kit.lit(hull); }
     const wood = [0.42, 0.29, 0.17] as const, gold = [0.95, 0.74, 0.3] as const, r = POLE_R;
     this.pole = solid(ctx, `army-${code}-pole`, [
       { y: 0, r: 0.012, c: gold }, { y: 0.14, r, c: gold }, { y: 0.15, r, c: wood }, { y: POLE - 0.16, r: r * 0.9, c: wood }, { y: POLE - 0.15, r: r * 1.5, c: gold }, { y: POLE - 0.08, r: r * 1.5, c: gold },
@@ -221,6 +226,12 @@ export class ArmyFigure {
       hx = g[0] * c + g[2] * n; hz = -g[0] * n + g[2] * c;
       bob = Math.max(0.02, (g[1] - 1.05) * 0.6);
     }
+    if (this.hull) {
+      // On the water: up and down, and over to one side and the other. A ship under way does it faster.
+      bob = MAST_FOOT + 0.035 * Math.sin(this.wind * 1.3);
+      this.hull.position.y = bob - MAST_FOOT;
+      this.hull.rotation.set(0.025 * Math.sin(this.wind * 1.1 + 1), 0, 0.045 * Math.sin(this.wind * 0.9));
+    }
     this.pole.position.set(hx, bob, hz);
     this.cloth.position.set(hx, bob + POLE - 0.17, hz);
     // He leans the pole forward a little as he marches.
@@ -235,8 +246,8 @@ export class ArmyFigure {
     const place = `${q.x.toFixed(3)},${q.z.toFixed(3)},${s.toFixed(3)},${this.selected}`;
     if (place !== this.lastPlace) {
       this.lastPlace = place;
-      this.shadow.place(q.x, q.y, q.z, s * (M ? 1 : 0.7));
-      if (this.selected) this.ring.place(q.x, q.y, q.z, s);
+      this.shadow.place(q.x, q.y, q.z, s * (this.hull ? 1.1 : M ? 1 : 0.7));
+      if (this.selected) this.ring.place(q.x, q.y, q.z, s * (this.hull ? 1.35 : 1));
     }
     this.shadow.mesh.setEnabled(this.shown && !q.ferry); this.ring.mesh.setEnabled(this.shown && this.selected && !q.ferry);
   }
@@ -269,12 +280,15 @@ export class Kit {
   lit(m: Mesh): void { for (const l of this.lights) l.includedOnlyMeshes.push(m); m.renderingGroupId = GROUP.highlight; m.isPickable = false; m.alwaysSelectAsActiveMesh = true; }
 }
 
+/** Makes the army of a faction, or its fleet: a ship by the type of its squadrons, under the faction's banner. */
+export type FigureMaker = (c: FactionCode, ship?: { readonly type: string | undefined }) => ArmyFigure;
 /** Load the figures, and make armies of any faction with them. */
-export async function armyMaker(ctx: MapContext): Promise<(c: FactionCode) => ArmyFigure> {
+export async function armyMaker(ctx: MapContext): Promise<FigureMaker> {
   const figures = await loadTroops();
   let kit: Kit | null = null;
-  return c => {
+  return (c, ship) => {
     kit ??= new Kit(ctx);
+    if (ship) return new ArmyFigure(ctx, kit, c, false, shipModel(ctx.scene, kit.solid, c, ship.type));
     try { return new ArmyFigure(ctx, kit, c, figures); } catch (e) { console.warn(`map: the ${c} figure failed, its banner stands alone`, e); return new ArmyFigure(ctx, kit, c, false); }
   };
 }

@@ -24,6 +24,8 @@ export type Shot =
   | { readonly do: 'stand'; readonly army: SeenArmy }
   /** These walk at the same time, each from where it stands. */
   | { readonly do: 'walk'; readonly walks: readonly Walk[] }
+  /** These fleets of his sail at the same time, each along its hexes (#316). */
+  | { readonly do: 'sail'; readonly sails: readonly { readonly fleet: number; readonly path: readonly string[] }[] }
   /** It has left sight. */
   | { readonly do: 'hide'; readonly army: number };
 
@@ -81,6 +83,15 @@ export function film(events: readonly CampaignEvent[], before: readonly SeenArmy
     };
     for (let i = from; i < to; i++) {
       const event = events[i]!, march = marchFrom(i);
+      // Fleets sail together, one stretch each, and what became of them is said when they are there.
+      if (event.kind === 'sailed' && event.fleet !== undefined && wayOf(event)) {
+        walk(i);
+        const sails = [event];
+        while (i + 1 < to && events[i + 1]!.kind === 'sailed' && wayOf(events[i + 1]!) && !sails.some(e => e.fleet === events[i + 1]!.fleet)) sails.push(events[++i]!);
+        shots.push({ do: 'sail', sails: sails.map(e => ({ fleet: e.fleet!, path: e.path! })) });
+        sails.forEach(tell);
+        continue;
+      }
       if (march && march[march.length - 1]! < to) {
         const first = events[march[0]!]!, a = told(first);
         if (!a || group.some(w => w.army === a.id)) walk(i);

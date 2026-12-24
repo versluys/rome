@@ -1,7 +1,7 @@
 // The course of a campaign on this screen (#253): it gives the player's orders to the engine, has what
 // happened shown, saves when the screens want a save, and takes the player into a battle and out again.
 // It knows nothing of 3D or of the page, so it is tested without them. Every rule is the engine's.
-import type { CampaignApi, CampaignEvent, CampaignHost, CampaignOrder, CampaignState, HouseOrder, OrderResult } from '../../shared/campaign';
+import type { CampaignApi, CampaignEvent, CampaignHost, CampaignOrder, CampaignState, HouseOrder, OrderResult, SeaOrder } from '../../shared/campaign';
 import type { BattleResult } from './outcome';
 
 /** Fight the battle, or have it settled without playing it. */
@@ -21,7 +21,7 @@ export interface Table {
   ready(): void;
 }
 
-export type PlayerOrder = Exclude<CampaignOrder, { kind: 'battle' }>;
+export type PlayerOrder = Exclude<CampaignOrder, { kind: 'battle' }> | SeaOrder;
 
 export class Turns {
   private s: CampaignState;

@@ -72,7 +72,7 @@ export const nextTip = (touch: boolean): string => `Shows the next of your armie
 
 export interface PanelState {
   name: string;
-  /** March left this turn. Missing for an army that is not the player's. */ left?: number; allowance?: number;
+  /** March left this turn. Missing for an army that is not the player's. */ left?: number; allowance?: number; /** What movement means, when it is not an army's (`MOVEMENT`). */ moves?: string;
   /** One word for what he is doing, before the rest beside the name, so that it takes no line of its own. */ state?: PanelFact;
   /** Beside the name, small. */ note?: string;
   /** The same for a small panel, when there is no note. */ brief?: string;
@@ -98,14 +98,14 @@ export interface PanelFact { readonly text: string; readonly tip?: string; /** N
 /** Behind the movement in the heading. */
 export const MOVEMENT = 'What is left of his march this turn. A hex of flat open ground takes 1, rough or dry ground, forest, rivers and winter more, a road less. Next turn it is full again.';
 /** Everything the panel has tooltips for. The mark says it all, for whoever has no mouse to point with. `acts`: what the buttons do as well. */
-export const panelTips = (s: PanelState, acts: boolean): string => joinTips(s.help, ...[...(s.state ? [s.state] : []), ...(s.facts ?? [])].map(f => f.tip && `${f.text}\t${f.tip}`), s.left !== undefined && `Movement\t${MOVEMENT}`, ...(acts ? s.acts ?? [] : []).map(a => a.tip && `${a.label}\t${a.tip}`));
+export const panelTips = (s: PanelState, acts: boolean): string => joinTips(s.help, ...[...(s.state ? [s.state] : []), ...(s.facts ?? [])].map(f => f.tip && `${f.text}\t${f.tip}`), s.left !== undefined && `Movement\t${s.moves ?? MOVEMENT}`, ...(acts ? s.acts ?? [] : []).map(a => a.tip && `${a.label}\t${a.tip}`));
 /** For the tooltip at the mouse, while it rests on a hex. */
 export const restTips = (s: PanelState): string => joinTips(...(s.facts ?? []).map(f => f.tip), s.help);
 
 const esc = (t: string): string => t.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 /** The words of the panel. Apart from the page, so that a test can read what stands on it. */
 export function wordsHtml(s: PanelState): string {
-  const small = [s.state ? termHtml(s.state.text, s.passing ? undefined : s.state.tip) : '', s.title ? esc(s.name) : '', esc(s.note ?? ''), s.left === undefined ? '' : termHtml(`${s.left.toFixed(1)}${s.tight ? '' : ` of ${s.allowance}`} movement`, s.passing ? undefined : MOVEMENT)].filter(Boolean).join(', ');
+  const small = [s.state ? termHtml(s.state.text, s.passing ? undefined : s.state.tip) : '', s.title ? esc(s.name) : '', esc(s.note ?? ''), s.left === undefined ? '' : termHtml(`${s.left.toFixed(1)}${s.tight ? '' : ` of ${s.allowance}`} movement`, s.passing ? undefined : s.moves ?? MOVEMENT)].filter(Boolean).join(', ');
   const facts = (s.facts ?? []).map(f => `<span>${termHtml(f.text, s.passing ? undefined : f.tip)}</span>`).join('');
   return `<h2>${esc(s.title ?? s.name)}<span>${small}</span></h2>${facts && `<p class="mfacts">${facts}</p>`}${s.lines.map(l => `<p${s.blocked ? ' class="no"' : ''}>${esc(l)}</p>`).join('')}`;
 }

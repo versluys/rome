@@ -4,12 +4,13 @@
 //   march.ts    where each army stands, what it has left, turns and seasons
 //   words.ts    costs and reasons in plain words
 //   control.ts  selecting, planning, walking, following with the camera
+//   voyage.ts   the line a fleet sails (a campaign)
 //   stage.ts    the figures themselves: size, pace, what is under a finger (shared with the campaign)
 //   panel.ts    march panel, End turn box, name tags and turn flags
 //   flag.ts     the banner cloths
 // Drawing: layers/armies.ts (figures and banners, loaded late) and layers/march.ts (reach and path).
 import { INTERIM_RULES, marchHexes, marchMap, stepKey, type MarchMap } from '../../../shared/march';
-import type { FactionCode, HexGridFile, HexRecord, HexTerrainFile, MovementFile, Season } from '../../../shared/hexmap';
+import type { BoatRoute, FactionCode, HexGridFile, HexRecord, HexTerrainFile, MovementFile, Season } from '../../../shared/hexmap';
 import type { MapCamera } from '../camera';
 import type { Network } from '../data';
 import { FACTION_COLORS, FACTION_NAMES } from '../layers/regions';
@@ -23,6 +24,9 @@ import { RoadNet, type Pt } from './route';
 import { MarchWords } from './words';
 
 export type { ArmyControl };
+
+/** The landing of a harbor, km, the way out from it (a unit vector), and km of open water that way. */
+export interface PortSpot { readonly id: string; readonly hex: string; readonly x: number; readonly z: number; readonly dx: number; readonly dz: number; readonly run: number }
 
 export interface ArmiesInput {
   ctx: MapContext; camera: MapCamera; root: HTMLElement; touch: boolean; small: boolean;
@@ -40,6 +44,8 @@ export interface ArmiesInput {
   onPlaces?: (marks: ReadonlyMap<string, PlaceMark>) => void;
   /** Pin the card of a hex, or none (a campaign, when a place is picked). */
   pin?: (hex: string | undefined) => void;
+  /** The water, for ships (a campaign): where one can be drawn, the rivers boats go up, and every harbor's landing with the way out of it. */
+  water?: { wet: (x: number, z: number) => boolean; rivers: readonly BoatRoute[]; ports: readonly PortSpot[] };
   /** Ends when the map closes. */
   gone: AbortSignal;
 }
