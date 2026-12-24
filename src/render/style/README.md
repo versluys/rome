@@ -71,7 +71,7 @@ left wing.
 
 ## Battle troops (`troops/`, #201)
 
-The soldiers in the battle, in the North Star style. `roster.ts` describes every figure the four factions field, `men.ts` and `horse.ts` model them with the hero kit in `hero/` (`gear.ts` holds what only Talassa and Almadena wear), and `paint.ts` colors them. They are baked offline:
+The soldiers in the battle, in the North Star style. `roster.ts` describes every figure the four factions field, `men.ts` and `horse.ts` model them with the hero kit in `hero/` (`gear.ts` holds what only Tallas and Almadena wear), and `paint.ts` colors them. They are baked offline:
 
 ```
 npx tsx src/render/style/troops/bake.mts    # writes assets/troops/troops.bin; commit the result
@@ -80,10 +80,10 @@ npm run dev                                 # then open /src/render/style/troops
 
 The bake puts color, gloss and ambient shading into the vertices and makes three levels of detail with meshoptimizer (a mesh simplifier): about 12,000, 2,400 and 560 triangles on foot, 17,000, 3,800 and 960 mounted. `load.ts` loads the file in the game and holds the material. `src/render/soldiers/crowd.ts` picks the level for each man. If the file does not load, the battle uses the box figures.
 
-`figureFor(type, class, side, faction)` picks the figure. With a faction it always answers with that faction's own man; without one it goes by side, as it did before #284. An entry with `like` is another figure in new colors: the shared archers and skirmishers of Talassa and Almadena store only their colors.
+`figureFor(type, class, side, faction)` picks the figure. With a faction it always answers with that faction's own man; without one it goes by side, as it did before #284. An entry with `like` is another figure in new colors: the shared archers and skirmishers of Tallas and Almadena store only their colors.
 
 ```
-npx tsx src/render/style/troops/capture.ts  # the lineups of Talassa and Almadena and the view from the battle camera
+npx tsx src/render/style/troops/capture.ts  # the lineups of Tallas and Almadena and the view from the battle camera
 /src/render/style/troops/index.html?faction=basin
 /src/render/style/troops/index.html?field=basin,southland&fov=0.38
 ```

@@ -80,7 +80,7 @@ const roundClan = (u: number, v: number): Rgb => {
   return r > 0.435 ? FIR : orcaOn((x * c + y * s) / 0.86, (-x * s + y * c) / 0.86);
 };
 
-// ------------------------------------------------------------------ Talassa and Almadena (#284)
+// ------------------------------------------------------------------ Tallas and Almadena (#284)
 const BLACK = hexc('#25252c'), TURQ = hexc('#27aaa0'), BONE = hexc('#d2cec0'), LINEN = hexc('#f1ebd8'), SUN = hexc('#f0b820'), DEEP = hexc('#b57d10');
 /** Ward Shield: the hero's own shield, obsidian with the horse. */
 const horseTex = (): Tex => memo('horse', () => shieldHorse(512, 61).albedo);
@@ -93,7 +93,7 @@ const hideShield = (u: number, v: number): Rgb => {
   if (r > 0.135 && r < 0.215 && (y > -0.13 || Math.abs(x) > 0.16)) return TURQ;
   return n > 0.42 ? hexc('#2c2522') : hexc('#b8976a');
 };
-/** Small shields of Talassa's skirmishers and Dust Riders: black, turquoise ring. */
+/** Small shields of Tallas's skirmishers and Dust Riders: black, turquoise ring. */
 const smallBasin = (u: number, v: number): Rgb => { const r = Math.hypot(u - 0.5, v - 0.5); return r > 0.445 ? TURQ : r > 0.415 ? BONE : r > 0.20 && r < 0.29 ? TURQ : BLACK; };
 /** A sun of n rays from r0 to r1 round (x, y): 0 outside, 1 on it, 2 on its dark edge. */
 const sunAt = (x: number, y: number, r0: number, r1: number, n: number, w: number): 0 | 1 | 2 => {

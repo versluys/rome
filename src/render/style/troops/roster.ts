@@ -1,6 +1,6 @@
 // Every figure the two armies field, by figure key (North Star troops, #201). Owned by the Art agent.
 // River Republic (blue, red trim): drilled, matching kit. Highland Clans (gold, fir green trim): each
-// man in his own clothes, plaid and bare arms. Talassa (obsidian black, turquoise, the horse): linen
+// man in his own clothes, plaid and bare arms. Tallas (obsidian black, turquoise, the horse): linen
 // armour, manes and felt hats. Almadena (linen white, sun yellow, the sun): steel, cones and head cloths. The Legionary and the Torcbearer are Art's hero soldiers
 // (../hero) in a fighting stance, and so are the Ward Shield and the Sun Axe (#284); the rest of the
 // roster is designed here to stand beside them. figureFor() maps a unit type and faction to a figure.
@@ -14,7 +14,7 @@ import type { FactionId } from '../types';
 
 export type Side = 0 | 1;
 interface Troop {
-  /** Which of the first two armies he was painted for (soldiers/livery.ts goes by it). Talassa and Almadena stand at 0: none of their colors is one livery.ts would swap. */ readonly side: Side;
+  /** Which of the first two armies he was painted for (soldiers/livery.ts goes by it). Tallas and Almadena stand at 0: none of their colors is one livery.ts would swap. */ readonly side: Side;
   readonly faction: FactionId; readonly man: ManOpts;
   readonly horse?: HorseOpts & { readonly coat: 'bay' | 'dark' | 'grey' | 'dun' | 'black' | 'white' | 'sand' | 'sorrel'; /** Mane and tail, if not the color of the legs. */ readonly mane?: string };
   /** The same model as this figure in other colors: the file stores only the colors (#284). */ readonly like?: string;
@@ -39,7 +39,7 @@ export const TROOPS = {
   hc_riders: { side: 1, faction: 'cascadia', man: { stance: 'ride', helmet: 'none', hair: 'wild', beard: 'moustache', armour: 'none', legs: 'trousers', cloak: 'short', shield: 'round', weapon: 'spear' }, horse: { coat: 'dun', pony: true, cloth: { z0: -0.30, z1: 0.15, drop: 0.75 }, breast: false } },
   hc_hearth: { side: 1, faction: 'cascadia', man: { stance: 'rideLance', helmet: 'knob', hair: 'braids', beard: 'full', armour: 'mail', legs: 'trousers', torc: true, cloak: 'long', scabbard: true, weapon: 'lance' }, horse: { coat: 'dark', cloth: { z0: -0.48, z1: 0.17, drop: 1.2 } } },
 
-  // Talassa (#284)
+  // Tallas (#284)
   cl_ward: { side: 0, faction: 'basin', man: { stance: 'spear', helmet: 'mane', beard: 'full', armour: 'lino', legs: 'greaves', hem: 0.62, arms: 'bracers', scabbard: true, shield: 'ward', weapon: 'pike' } },
   cl_lance: { side: 0, faction: 'basin', man: { stance: 'rideLance', helmet: 'mane', beard: 'moustache', armour: 'lino', legs: 'bare', arms: 'bracers', scabbard: true, weapon: 'longLance' }, horse: { coat: 'sorrel', cloth: { z0: -0.52, z1: 0.17, drop: 1.15 } } },
   ta_hinge: { side: 0, faction: 'basin', man: { stance: 'sword', helmet: 'peak', beard: 'moustache', armour: 'lino', legs: 'bare', hem: 0.64, arms: 'bracers', cloak: 'short', shield: 'mid', weapon: 'shortSword' } },
@@ -71,7 +71,7 @@ const FALLBACK: Readonly<Record<FactionId, ByClass>> = {
   basin: { inf: 'ta_hinge', archer: 'ta_archer', skirm: 'ta_skirm', cav: 'cl_lance', cap: 'ta_manes' },
   southland: { inf: 'al_quarry', archer: 'al_archer', skirm: 'al_skirm', cav: 'al_kiln', cap: 'al_noon' },
 };
-/** Units of the first two rosters in the hands of Talassa or Almadena, so that two types still look like two types. */
+/** Units of the first two rosters in the hands of Tallas or Almadena, so that two types still look like two types. */
 const BORROWED: Partial<Record<FactionId, Readonly<Record<string, FigureId>>>> = {
   basin: { heavy: 'cl_ward', hc_torc: 'cl_ward', warband: 'ta_levy', rr_marine: 'ta_hinge', rr_horse: 'cl_lance', hc_riders: 'ta_dust' },
   southland: { heavy: 'al_palm', hc_torc: 'al_axe', warband: 'al_palm', rr_marine: 'al_quarry', rr_horse: 'al_kiln', hc_riders: 'al_kiln' },

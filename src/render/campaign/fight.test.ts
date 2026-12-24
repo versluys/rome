@@ -13,7 +13,7 @@ import { recordBattle, Replayer } from '../replay';
 
 const api = createCampaign(small({ hexes: row(14), seats: { basin: '0,0', valley: '3,0' } }));
 const on = { menu: () => undefined, decided: () => undefined, leave: () => undefined };
-/** Talassa has marched at Aquilar in the open, with Aquilar's city empty behind it; `player` commands one of the two. Units are worn when `men` cuts them. */
+/** Tallas has marched at Aquilar in the open, with Aquilar's city empty behind it; `player` commands one of the two. Units are worn when `men` cuts them. */
 function met(player: FactionCode, men = (n: number) => n, at = '4,0'): Game {
   const g = new Game(api, api.newGame({ seed: 11, faction: 'basin' }));
   g.s = put(put(g.s, g.army('valley').id, { hex: at }), g.army('basin').id, { hex: at === '4,0' ? '5,0' : '0,0' });
@@ -31,9 +31,9 @@ describe('the pending battle', () => {
       expect(meeting(api, g.s)!.me).toBe(me);
       expect(o.me).toBe(me);
       expect(o.factions).toEqual(['basin', 'valley']);
-      expect(o.names).toEqual(['Talassa', 'Aquilar']);
+      expect(o.names).toEqual(['Tallas', 'Aquilar']);
       expect(o.config()).toEqual({ seed: g.s.battle!.seed, armies: api.battleArmies(g.s) });
-      expect(names(o)).toEqual([['Talassa army'], ['Aquilar army']]);
+      expect(names(o)).toEqual([['Tallas army'], ['Aquilar army']]);
       expect(o.config()).not.toHaveProperty('walls');
       expect(o.campaign!.help).not.toContain('a stand');
       expect(o.campaign!.sides.map(x => x.stand)).toEqual(me ? ['Attacks from the south.', 'Holds the north. Yours.'] : ['Attacks from the south. Yours.', 'Holds the north.']);
@@ -49,7 +49,7 @@ describe('the pending battle', () => {
   });
 });
 
-/** Talassa's army beside Seat valley, which has a garrison and no army before it, and the order to march in. */
+/** Tallas's army beside Seat valley, which has a garrison and no army before it, and the order to march in. */
 function siege(player: FactionCode, share = 1): Game {
   const s0 = api.newGame({ seed: 11, faction: 'basin' }), away = s0.armies.filter(a => a.faction !== 'valley'), units = s0.armies.find(a => a.faction === 'valley')!.units.filter(u => u.t !== 'rr_legate').slice(0, 3).map(u => ({ ...u, men: Math.max(1, Math.round(u.men * share)) }));
   const g = new Game(api, { ...s0, armies: away, garrisons: { 'capital:r-valley': units } });
@@ -65,7 +65,7 @@ describe('a battle against a garrison (#297)', () => {
       expect(g.s.battle).toMatchObject({ defender: 0, place: 'capital:r-valley' });
       expect(m.me).toBe(me);
       expect(m.armies[1]).toMatchObject({ name: 'garrison of Seat valley', faction: 'valley', detail: 'full', mine: me === 1 });
-      expect(o.names).toEqual(['Talassa', 'Aquilar']);
+      expect(o.names).toEqual(['Tallas', 'Aquilar']);
       expect(o.config().armies![1].units).toHaveLength(3);
       expect(o.campaign!.title).toBe('Battle at Seat valley');
       expect(names(o)[1]).toEqual(['Garrison of Seat valley']);
@@ -93,7 +93,7 @@ describe('a battle against a garrison (#297)', () => {
 });
 
 describe('a battle for a city with an army in it (#301)', () => {
-  /** Two Aquilar armies and a garrison in Seat valley, and Talassa at the gate. */
+  /** Two Aquilar armies and a garrison in Seat valley, and Tallas at the gate. */
   const city = (player: FactionCode): Game => {
     const g = new Game(api, api.newGame({ seed: 11, faction: 'basin' })), home = g.army('valley'), cut = (u: typeof home.units, id: number) => u.map((x, i) => ({ ...x, id: id + i }));
     const second = { ...home, id: 900, name: 'Second Aquilar army', units: cut(home.units.slice(1, 3), 910) };

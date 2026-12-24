@@ -1,4 +1,4 @@
-# Troop rosters for Talassa and Almadena: options
+# Troop rosters for Tallas and Almadena: options
 
 Status: **waiting for Eric's picks** (issue #256, step 1). Nothing here is built, and no number here is in `src/data/`.
 
@@ -6,9 +6,9 @@ Status: **waiting for Eric's picks** (issue #256, step 1). Nothing here is built
 
 | Letter | Army | In one line | Test wins* |
 |---|---|---|---|
-| **A** | Talassa: Hammer and Anvil | The phalanx pins you, the heavy horse hits your side | 14 of 40 to 27 of 40 |
-| B | Talassa: Sea of Grass | Mostly riders, with archers on horseback | 0 of 40 |
-| C | Talassa: League of Cities | Two kinds of phalanx, few horses | 12 of 40 |
+| **A** | Tallas: Hammer and Anvil | The phalanx pins you, the heavy horse hits your side | 14 of 40 to 27 of 40 |
+| B | Tallas: Sea of Grass | Mostly riders, with archers on horseback | 0 of 40 |
+| C | Tallas: League of Cities | Two kinds of phalanx, few horses | 12 of 40 |
 | **D** | Almadena: The Forge | Few men, the best armor in the West | 30 of 40 |
 | E | Almadena: The Shade | A shield wall with massed archers behind it | 3 of 40 |
 | F | Almadena: The Caravan | Camels and light horse, little foot | 5 of 40 |
@@ -19,14 +19,14 @@ Status: **waiting for Eric's picks** (issue #256, step 1). Nothing here is built
 
 ### Four questions
 
-1. **Talassa: A, B or C?** All three keep Ward Shields and Cornel Lances, which you approved on Dec 4 for the "city league". Picking a letter also confirms that they move to Talassa.
+1. **Tallas: A, B or C?** All three keep Ward Shields and Cornel Lances, which you approved on Dec 4 for the "city league". Picking a letter also confirms that they move to Tallas.
 2. **Almadena: D, E or F?**
 3. **Should Almadena need bronze too?** I suggest yes, for its armored horse only. Then each side needs the other's metal, and cutting the road hurts both. If no, Almadena sells tin and depends on nobody.
-4. **Horse archers for Talassa: now or later?** They are the most Mongol thing in this file, and they need new rules and new animation. I suggest later, as a ninth unit for A.
+4. **Horse archers for Tallas: now or later?** They are the most Mongol thing in this file, and they need new rules and new animation. I suggest later, as a ninth unit for A.
 
 ---
 
-## Talassa
+## Tallas
 
 Black and turquoise, the horse. Strongest at cavalry and phalanx. All three armies draw on these units.
 
@@ -37,7 +37,7 @@ Black and turquoise, the horse. Strongest at cavalry and phalanx. All three armi
 | **Hinge Guards** | Light foot, guards the phalanx's side | No | T1 |
 | **Hide Shields** | Levy spearmen, many and cheap | No | T1 |
 | **Dust Riders** | Light horse, fast | No | T1 |
-| **Archers, Skirmishers** | The shared units, in Talassa's colors | No | T1 |
+| **Archers, Skirmishers** | The shared units, in Tallas's colors | No | T1 |
 | **White Manes** | General's guard, mounted, free | No | T1 |
 | **Grass Bows** | Archers on horseback (B only) | No | T2 |
 | **Sworn Pairs** | Small elite phalanx (C only) | Yes | T2 |
@@ -54,7 +54,7 @@ In the armies below, the "against" lines are what I intend. What the tests showe
 - **Why eight:** your bronze rule already names light horse and levies, so Dust Riders and Hide Shields are the seventh and eighth. Each costs one new look and no new rule.
 - **Against Aquilar:** Legions cannot break the phalanx head-on, so they must reach its side. Hinge Guards are there to stop them.
 - **Against Morivik:** the Warband's charge dies on the spears. If it laps round the end, the phalanx folds.
-- **Against Almadena (D):** its armor shrugs off arrows and its armored horse is slower than the Lances. Talassa has to win on the wings.
+- **Against Almadena (D):** its armor shrugs off arrows and its armored horse is slower than the Lances. Tallas has to win on the wings.
 - **Weakness:** slow to turn, poor at range, and its two best units stop when the tin road is cut.
 
 ### B. Sea of Grass
@@ -63,7 +63,7 @@ In the armies below, the "against" lines are what I intend. What the tests showe
 
 - **Plays like:** never stand still. Shoot, ride off, come back, then send in the Lances.
 - **Against the others:** should wear down Legions and Warbands, and should struggle against foot archers and against Almadena's armor.
-- **Weakness:** the riskiest to build. With today's rules a unit of Grass Bows killed about 8 men a battle against Aquilar, whose foot archers killed about 36 a unit (6 battles). It also eats the most grain, and it leaves the phalanx as a side show when you named it one of Talassa's two strengths.
+- **Weakness:** the riskiest to build. With today's rules a unit of Grass Bows killed about 8 men a battle against Aquilar, whose foot archers killed about 36 a unit (6 battles). It also eats the most grain, and it leaves the phalanx as a side show when you named it one of Tallas's two strengths.
 
 ### C. League of Cities
 
@@ -71,7 +71,7 @@ In the armies below, the "against" lines are what I intend. What the tests showe
 
 - **Plays like:** a wall that walks forward. One unit of Lances, used once.
 - **Against the others:** about even with Morivik, whose charge dies on the spears. Weak against Aquilar, whose Legions outlast it and whose Marines get round it.
-- **Weakness:** Talassa's horse becomes an afterthought. It also has three bronze units and no levies, so a cut road nearly disarms it.
+- **Weakness:** Tallas's horse becomes an afterthought. It also has three bronze units and no levies, so a cut road nearly disarms it.
 
 ---
 
@@ -96,10 +96,10 @@ White and yellow, the sun. Strongest at armor.
 **Seven types:** Sun Axes, Palm Shields, Quarry Swords, Shade Bows, Skirmishers, Kiln Riders, Noon Guard.
 
 - **Plays like:** a small, slow, shining army that has to win quickly and cannot replace its dead.
-- **An eighth:** Well Riders. They are the best answer to Talassa's horse and suit the desert, but the camel is the largest single piece of art here. I would add them after the first seven work.
+- **An eighth:** Well Riders. They are the best answer to Tallas's horse and suit the desert, but the camel is the largest single piece of art here. I would add them after the first seven work.
 - **Against Aquilar:** beats Legions man for man. Aquilar should win by numbers and by getting round it.
 - **Against Morivik:** armor blunts the charge. A Warband that does break through finds nobody behind the line.
-- **Against Talassa (A):** Palm Shields hold the horse off while the Axes work on the phalanx.
+- **Against Tallas (A):** Palm Shields hold the horse off while the Axes work on the phalanx.
 - **Weakness:** about 500 men against Aquilar's 576 and Morivik's 647, slow everywhere, few horses. **As tested it is too strong.** Kiln Riders do the most damage for their number, so they need fewer men or a higher price. I would fix that before you see it.
 
 ### E. The Shade
@@ -115,7 +115,7 @@ White and yellow, the sun. Strongest at armor.
 **Seven types:** Quarry Swords, Sun Axes, Shade Bows, Road Wardens, Well Riders, Kiln Riders, Noon Guard. No foot skirmishers.
 
 - **Plays like:** the desert road at war. Raid, scatter their horse, avoid the big fight.
-- **Against the others:** the hardest counter to Talassa. Weak to any solid line of foot, so weak to Aquilar and Morivik.
+- **Against the others:** the hardest counter to Tallas. Weak to any solid line of foot, so weak to Aquilar and Morivik.
 - **Weakness:** the most to build (the camel and mounted javelins), and armor is no longer the point.
 
 ---
@@ -140,7 +140,7 @@ Two other ways, and why not:
 - **A yes or no flag** is simpler, but replacing one man would cost the same as raising a new unit.
 - **A list of goods** (bronze, iron, horses) could grow later, but nothing needs it yet.
 
-**Does cutting the road matter?** In tests, Talassa's army A with only its no-bronze units won 8 of 40. With bronze it won 14 or 27 of 40, depending on the list. The 27 is a clear gap. The 14 is inside the margin of error. So a cut road hurts and does not end the game, and spiral 3 has to confirm how much.
+**Does cutting the road matter?** In tests, Tallas's army A with only its no-bronze units won 8 of 40. With bronze it won 14 or 27 of 40, depending on the list. The 27 is a clear gap. The 14 is inside the margin of error. So a cut road hurts and does not end the game, and spiral 3 has to confirm how much.
 
 ---
 
@@ -148,9 +148,9 @@ Two other ways, and why not:
 
 ## Unit notes
 
-### Talassa
+### Tallas
 
-- **Ward Shields.** Greek citizen spearmen in a deep block, shields overlapping [1]. Beat any charge from the front. Lose to anything on their side or rear. *Figure:* Art's Talassa hero is already this man.
+- **Ward Shields.** Greek citizen spearmen in a deep block, shields overlapping [1]. Beat any charge from the front. Lose to anything on their side or rear. *Figure:* Art's Tallas hero is already this man.
 - **Cornel Lances.** Macedonian lancers, who beat javelin-armed horsemen at the Granicus with cornel-wood spears [2]. Beat all light horse and all missile troops. Lose to Legions and Warbands from the front. *Figure:* the general's lance and horse.
 - **Hinge Guards.** The Macedonian foot who stood between the phalanx and the cavalry [3]. Beat Marines and archers. Lose to all heavy foot. *Figure:* the Marine's body and motions, new kit.
 - **Hide Shields.** Farmers and herders with rawhide shields. This one is a design choice, not a specific source. Beat archers, hold light horse. Lose to all heavy foot. They are what is left when the tin stops. *Figure:* the Warband's body, spear and motions.

@@ -7,9 +7,9 @@ import { FACTIONS, type CampaignArmy, type CampaignOrder, type CampaignState } f
 import type { FactionCode } from '../../src/shared/hexmap';
 import { armyOf, count, Game, mainOnly, put, realWorld, reload, row, small, type Small } from './world';
 
-/** Talassa plays. The first capital's faction owns all the land except the other capitals' own hexes. */
+/** Tallas plays. The first capital's faction owns all the land except the other capitals' own hexes. */
 const game = (o: Small, turn = 2): Game => { const api = createCampaign(small(o)); return new Game(api, { ...mainOnly(api.newGame({ seed: 9, faction: 'basin' })), turn }); };
-/** A long lane. Aquilar owns it. Talassa starts at one end and Morivik stands somewhere along it. */
+/** A long lane. Aquilar owns it. Tallas starts at one end and Morivik stands somewhere along it. */
 const lane = (at: number, o: Partial<Small> = {}): Game => game({ hexes: row(60), seats: { valley: '59,0', basin: '0,0', cascadia: `${at},0` }, ...o });
 
 describe('what the player sees', () => {
@@ -56,7 +56,7 @@ describe('what the player sees', () => {
 });
 
 describe('the marches of others', () => {
-  /** Morivik marches from one hex toward another while Talassa stands at 20,0, away from its land. */
+  /** Morivik marches from one hex toward another while Tallas stands at 20,0, away from its land. */
   const pass = (from: number, to: number): Game => {
     const g = lane(1, { rules: { allowance: 30 } });
     g.s = put(put(g.s, g.army('basin').id, { hex: '20,0' }), g.army('cascadia').id, { hex: `${from},4`, goal: `${to},4` });

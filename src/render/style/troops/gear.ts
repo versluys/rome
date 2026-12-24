@@ -1,4 +1,4 @@
-// Kit worn only by Talassa and Almadena (#284). Owned by the Art agent. men.ts calls these where a
+// Kit worn only by Tallas and Almadena (#284). Owned by the Art agent. men.ts calls these where a
 // figure's description asks for them. The two hero soldiers (../hero/basin.ts, ../hero/southland.ts)
 // are the pattern; here every piece is fewer, larger shapes, so it survives the far level of detail.
 import { Body, knots } from '../hero/body';
@@ -98,7 +98,7 @@ export function faceCloth(m: Fig, H: Xf, n: N): void {
 }
 
 // ------------------------------------------------------------------ armour
-/** Talassa's cuirass of stiff black linen: turquoise edges, a belt of silver scales, yokes over the shoulders, two tiers of strips. */
+/** Tallas's cuirass of stiff black linen: turquoise edges, a belt of silver scales, yokes over the shoulders, two tiers of strips. */
 export function linoCuirass(m: Fig, b: Body, n: N, seated: boolean, scales: boolean): void {
   m.at('torso');
   torsoShell(m.p('lino'), b, seated ? 0.92 : 0.96, 1.492, a => 0.024 + 0.004 * Math.max(0, Math.sin(a)), n(80), n(30));

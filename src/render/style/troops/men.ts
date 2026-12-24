@@ -15,7 +15,7 @@ export type Stance = 'line' | 'sword' | 'spear' | 'throw' | 'bow' | 'roof' | 'ri
 export interface ManOpts {
   readonly stance: Stance;
   readonly helmet: 'crest' | 'pot' | 'knob' | 'plume' | 'felt' | 'hood' | 'band' | 'none'
-    // Talassa: a bronze helmet with a horse's mane, a peaked felt cap, a sun hat
+    // Tallas: a bronze helmet with a horse's mane, a peaked felt cap, a sun hat
     | 'mane' | 'peak' | 'hat' | 'riderHat'
     // Almadena: steel cones (linen roll and mail; plain; closed mail over the face; a gold sun on top), a turban, a head cloth
     | 'cone' | 'steelCap' | 'mask' | 'sun' | 'turban' | 'cloth';
