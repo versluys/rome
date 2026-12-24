@@ -9,7 +9,7 @@ import { roll } from './rng';
 import { STORM } from './rules';
 import { drown } from './seabattle';
 import { roomOf, shipType } from './ships';
-import { menOf } from './armies';
+import { men, menOf } from './armies';
 
 /** Whether a storm can strike a fleet in this hex. Any harbor gives shelter, whoever holds it. */
 export const exposed = (l: Land, hex: string): boolean => { const k = l.water.kinds.get(hex); return (k === 'open' || k === 'coastal') && !l.water.portAt.has(hex); };
@@ -28,9 +28,9 @@ export function brave(l: Land, s: CampaignState, id: number, points: number, new
   const ships = f.ships.map(x => ({ ...x, hull: x.hull - Math.floor(((STORM.least + die(STORM.most - STORM.least + 1)) * 8) / (shipType(x.t).hull + 3)) })).filter(x => x.hull > 0);
   const army = f.army && drown(f.army, roomOf(f), roomOf({ ships })), sunk = f.ships.length - ships.length, drowned = f.army ? menOf(f.army) - (army ? menOf(army) : 0) : 0;
   if (f.faction === s.player) {
-    const men = `${drowned.toLocaleString('en-US')} ${drowned === 1 ? 'man' : 'men'} aboard drown`, where = atSea(l, news, f.hex);
-    news.add({ kind: 'ships', hex: f.hex, fleet: id, text: !ships.length ? `The ${f.name} is lost in a winter storm ${where}${drowned ? `, and ${men}` : ''}.`
-      : `A winter storm strikes the ${f.name} ${where}. ${sunk ? `It loses ${sunk} of ${f.ships.length} squadrons${drowned ? `, and ${men}` : ''}. The others are damaged.` : 'Its ships are damaged, and none is lost.'}` });
+    const toll = `${men(drowned)} aboard drown`, where = atSea(l, news, f.hex);
+    news.add({ kind: 'ships', hex: f.hex, fleet: id, text: !ships.length ? `The ${f.name} is lost in a winter storm ${where}${drowned ? `, and ${toll}` : ''}.`
+      : `A winter storm strikes the ${f.name} ${where}. ${sunk ? `It loses ${sunk} of ${f.ships.length} squadrons${drowned ? `, and ${toll}` : ''}. The others are damaged.` : 'Its ships are damaged, and none is lost.'}` });
   }
   const next = { ...s, rng };
   return ships.length ? withFleet(next, id, { ships, ...(f.army && { army: army ?? null }) }) : withFleets(next, next.fleets!.filter(x => x.id !== id));
