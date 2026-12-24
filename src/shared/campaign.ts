@@ -303,6 +303,8 @@ export interface SaveMeta {
   readonly rev: number;
   /** When the browser saved it, ISO 8601. For show only: never use it to decide which copy is newer. */
   readonly savedAt: string;
+  /** Random, new with every write, so a browser knows its own copy on the server. */
+  readonly stamp?: string;
   readonly summary: CampaignSummary;
 }
 
@@ -315,8 +317,10 @@ export interface SaveFile extends SaveMeta { readonly state: CampaignState }
 //   POST   /api/signout                 204
 //   GET    /api/saves                   SaveMeta[], newest first, the player's own only
 //   GET    /api/saves/<id>              SaveFile, or 404 (also when it is somebody else's)
-//   PUT    /api/saves/<id>              body SaveFile, `rev` the one it was based on. 200 SaveMeta, or 409 SaveConflict
-//   DELETE /api/saves/<id>              204
+//   PUT    /api/saves/<id>              body SaveFile, `rev` the one it was based on. 200 SaveMeta, or 409 SaveConflict,
+//                                       410 deleted on another device, 413 too large, 422 too many saves
+//   DELETE /api/saves/<id>?rev=<n>      204, or 409 SaveConflict when another device has sent a newer copy
+//          Requests for saves carry X-Rome-Player: Me.id. 403 when somebody else is signed in by now.
 //   GET    /api/admin/players           PlayerRow[]
 //   POST   /api/admin/players           body { email }: let someone in before he has signed in. 200 PlayerRow
 //   PUT    /api/admin/players/<id>      body { status }: approve, refuse or remove. 200 PlayerRow
@@ -326,7 +330,11 @@ export interface SaveFile extends SaveMeta { readonly state: CampaignState }
 
 export type PlayerStatus = 'waiting' | 'player' | 'admin' | 'removed';
 /** `out` is not signed in. `test` is a PR preview: saves stay in this browser. */
-export interface Me { readonly status: PlayerStatus | 'out' | 'test'; readonly name?: string }
+export interface Me {
+  readonly status: PlayerStatus | 'out' | 'test'; readonly name?: string;
+  /** The player's number in our list, for players and admins only. It keeps their saves apart in one browser. */
+  readonly id?: string;
+}
 export interface SaveConflict { readonly current: SaveMeta }
 export interface PlayerRow {
   readonly id: string; readonly name?: string; readonly email: string; readonly status: PlayerStatus;
@@ -341,7 +349,7 @@ export interface ApiError { readonly error: string }
 export interface SaveStore {
   me(): Promise<Me>;
   /** Server and browser copies together, newest first. `waiting` has not reached the server yet. */
-  list(): Promise<readonly (SaveMeta & { readonly waiting: boolean })[]>;
+  list(): Promise<readonly (SaveMeta & { readonly waiting: boolean; /** Why it waits, when it is not just the signal. */ readonly note?: string })[]>;
   load(id: string): Promise<SaveFile>;
   /** Kept in the browser before it returns. Sending happens after. */
   save(s: Omit<SaveFile, 'rev'>): Promise<void>;
