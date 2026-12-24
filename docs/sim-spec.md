@@ -433,7 +433,15 @@ An army without `stand` in a battle without walls plays bit for bit as before #3
 
 **A unit goes through a gate as a unit** (`wayPoint`). It forms up in front of the gate, facing through it. If it is wider than the gap it narrows to as many files as fit, goes through, and takes its old width again on the other side. A group ordered through ends on the side of the wall that was pointed at.
 
-**One at a time.** The units that want through the same gate form a queue in front of it (Eric, Dec 24: units "churn in circles right outside"). The nearest has its turn and keeps it until it is through (`hasTurn`); if it does not get into a free gate within 40 s (`QUEUE_PATIENCE`) the next one tries. The others stand in up to three files, 32 m apart and in rows of 20 m, and a file closes up when the place ahead is free (`waitSlot`). Near the gate a unit faces it and steps sideways into its place, because turning a whole unit makes its men run circles. The next unit follows 4 m behind the last rank of the one before (`gatePass`, `QUEUE_GAP`), so eight units pass in about two and a half minutes. While a friend fights within 22 m of the gate the others wait (`gateFight`). When he is down to 60% of his men (`GATE_WORN`) or wavers, the next one presses in behind him. Missile units that wait shoot at whoever is in reach.
+**A gate the enemy holds is stormed** (Eric, Dec 24: "I do not like having the whole army queue up at a gate and let each unit die off in turn. I need to be able to order charges and surges into the gate. And the soldiers dont use the full width of the gate."). A gate is held when enemy melee troops stand within 45 m of its middle (`GATE_STORM`, `contested`). Then melee units that are sent through it, or at an enemy behind it, do not wait for each other (`storms`):
+
+- **Together.** They go in side by side and through each other, as units do that attack one enemy in the open. There is room for 12 men for each metre of the gap (`GATE_CROWD`, `crowded`): 360 at a gate of 30 m, about four or five units. Those over that stand close behind and surge in as soon as there is room. Without this limit eight units stood in one heap: one man in seven was pushed deep into his neighbour, against one in 40 in the open.
+- **The whole gap.** A unit spreads out until it is as wide as the gate, as long as it keeps three ranks (`fitGate`, `GATE_RANKS`). It takes its old width again when it is through and out of the fight.
+- **Charges.** An attack order charges from 12 m, as in the open. So does a running move to a place behind the gate (`stormCharge`). The men keep the charge for 6 s and not 2.5 (`STORM_CHARGE`), so that those who come in behind friends still hit with it. A walking move goes in without a charge.
+- **No turning away.** A unit that stormed the gate and is sent further in, once or again and again, fights on against the enemy in its way up to 45 m inside, and goes on when he is beaten. This ends once it has been out of the fight for 15 s (`STORM_PRESS`).
+- Missile units with ammunition do not storm. They wait beside the way in, not on it, and shoot.
+
+**A free gate is passed in a column.** With no enemy at it, the units that want through form a queue in front of it (Eric, Dec 24: units "churn in circles right outside"). The nearest has its turn and keeps it until it is through (`hasTurn`); if it does not get in within 40 s (`QUEUE_PATIENCE`) the next one tries. The others stand in up to three files, 32 m apart and in rows of 20 m, and a file closes up when the place ahead is free (`waitSlot`). Near the gate a unit faces it and steps sideways into its place, because turning a whole unit makes its men run circles. The next unit follows 4 m behind the last rank of the one before (`gatePass`, `QUEUE_GAP`), so eight units pass in about two and a half minutes. For missile units a friend who fights within 22 m of the gate closes it (`gateFight`), until he is down to 60% of his men (`GATE_WORN`) or wavers.
 
 **A new order to the same side of the gate** keeps the queue as it is, so tapping twice costs nothing. A unit that fights in the very gate it is sent through does not turn its back on that enemy (`pressing`); it goes on when the fight is over. In a group no unit is given a place behind a wall or a gate from the point that was tapped, or in the way of those still to come (`groupPlace`, `GATE_EXIT`).
 
@@ -472,6 +480,23 @@ An army without `stand` in a battle without walls plays bit for bit as before #3
 | 547 attack 547 (the same army) | today, open field, 8 seeds | 278 | 283, 159 | 493 s, 687 | 4 of 8 |
 | | stand, open field, 8 seeds | 281 | 296, 12 | 833 s, 1169 | 8 of 8 |
 | | stand, 30 m gate, 6 seeds | 320 | 345, 112 | 1407 s, 2125 | 3 of 6 |
+
+The table is from before gates were stormed (#315). **Storming, measured** against the queue it replaced. City ring with a 30 m gate; the garrison makes a stand and is led by the computer. "In the fight" is the average number of attacking units in contact while there is a fight; "gap" is the share of the gap with men in it.
+
+| Attackers | Rule | Attackers killed | Defenders killed | In the fight | Gap | Length |
+|---|---|---|---|---|---|---|
+| Computer, 4 units of 260 or so against 80 (8 seeds) | queue | 28 | 44 | 1.1 | 75% | 268 s |
+| | storm | 24 | 43 | 2.0 | 88% | 240 s |
+| Computer, 10 units of 530 or so against 160 (8 seeds) | queue | 55 | 84 | 1.5 | 82% | 403 s |
+| | storm | 35 | 86 | 3.9 | 95% | 237 s |
+| Computer, the same against 270 (8 seeds) | queue | 93 | 146 | 1.7 | 74% | 530 s |
+| | storm | 104 | 141 | 3.9 | 87% | 333 s |
+| Player, 8 units of foot (700 men) attack 160 (queue 2 seeds, storm 3) | queue | 125 | 83 | 1.4 | 73% | 382 s |
+| | storm | 90 | 90 | 4.7 | 99% | 167 s |
+| Player, 12 units of foot (1,040 men) attack 160 (same seeds) | queue | 139 | 87 | 1.9 | 76% | 342 s |
+| | storm | 84 | 94 | 4.6 | 98% | 149 s |
+
+The attackers won all but one of these battles under both rules (one queue battle was not over after 420 s). A garrison still takes a price, but a big army now pays about a third less for a small one.
 
 Other layouts, 547 attack 260, 8 seeds, attackers killed: a 25 m gate 126, 30 m 135, 40 m 132; a half ring of six pieces with a 30 m gate 136 and with 36 m 135; the wall 8 m in front of the defenders' first row 160, and 40 m in front 133. (Taken just before the last small changes to the attackers' and defenders' places.) So the shape and the width hardly matter in that range. A 12 m gate works, but a battle of 14 units there takes up to 27 minutes.
 
