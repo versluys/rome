@@ -3,7 +3,8 @@ import { OFFICERS } from '../../src/data/officers';
 import { describe, expect, it } from 'vitest';
 import { createCampaign } from '../../src/campaign';
 import { deploy, frontOf, widthOf } from '../../src/campaign/deploy';
-import { FLED_BACK_PERCENT, UNIT_GAP } from '../../src/campaign/rules';
+import { apart } from '../../src/campaign/land';
+import { FLED_BACK_PERCENT, SLIP_LEAST, SLIP_MOST, UNIT_GAP } from '../../src/campaign/rules';
 import { ARMIES, TYPES } from '../../src/data/units';
 import type { FactionCode } from '../../src/shared/hexmap';
 import { neighbours } from '../../src/shared/march';
@@ -16,7 +17,7 @@ import { armyOf, count, Game, put, reload, row, small, type Small } from './worl
 const disc = (n: number): string[] => { const out: string[] = []; for (let q = -n; q <= n; q++) for (let r = -n; r <= n; r++) if (Math.abs(q + r) <= n) out.push(`${q},${r}`); return out; };
 const game = (o: Small, faction: FactionCode = 'basin', turn = 2) => { const api = createCampaign(small(o)); return new Game(api, { ...api.newGame({ seed: 9, faction, ...(faction === 'valley' && { heir: 'cassor' as const }) }), turn }); };
 /** Talassa at -2,0 and Morivik at 0,0 on open ground. */
-const meeting = () => { const g = game({ hexes: disc(4), seats: { basin: '-2,0', cascadia: '0,0' } }); return g.do({ kind: 'march', army: g.army('basin').id, to: '0,0' }); };
+const meeting = (n = 4) => { const g = game({ hexes: disc(n), seats: { basin: '-2,0', cascadia: '0,0' } }); return g.do({ kind: 'march', army: g.army('basin').id, to: '0,0' }); };
 
 describe('meeting an enemy', () => {
   it('ends the march in the hex before him, with a battle to settle first', () => {
@@ -46,8 +47,12 @@ describe('meeting an enemy', () => {
 
     const lane = game({ hexes: row(6), seats: { basin: '0,0', cascadia: '2,0' } });
     expect([...lane.api.reach(lane.s, id).keys()].sort()).toEqual(['0,0', '1,0', '2,0']);
-    expect(lane.api.plan(lane.s, id, '4,0')).toEqual({ hexes: row(3), stops: [2] });
+    // He stands right before him, so past him there is no way but through.
+    expect(lane.api.plan(lane.s, id, '4,0')).toEqual({ hexes: row(2), stops: [1], blockedBy: lane.army('cascadia').id });
     lane.do({ kind: 'march', army: id, to: '4,0' });
+    expect(lane.s.battle).toBeUndefined();
+    expect(lane.army('basin')).toMatchObject({ hex: '1,0', left: 300 });
+    lane.do({ kind: 'march', army: id, to: '2,0' });
     expect(lane.s.battle).toMatchObject({ hex: '2,0' });
   });
 
@@ -57,10 +62,11 @@ describe('meeting an enemy', () => {
     g.s = { ...g.s, armies: [...g.s.armies.map(a => (a === big ? { ...big, name: 'Little army', units: big.units.slice(1, 5) } : a)), { ...big, id: 100, units: big.units.map((u, i) => ({ ...u, id: 101 + i })) }], nextId: 200 };
     g.do({ kind: 'march', army: g.army('basin').id, to: '0,0' });
     expect(g.s.battle!.defender).toBe(100);
+    const little = g.s.armies.find(a => a.id === big.id)!;
     g.fight(0, [0.9, 0.5]);
     expect(g.army('basin').hex).toBe('-1,0');
-    expect(g.s.armies.find(a => a.id === big.id)!.hex).toBe('0,0');
-    expect(g.s.armies.find(a => a.id === 100)!.hex).toBe('1,0');
+    expect(g.s.armies.find(a => a.id === big.id)).toEqual(little);
+    expect(apart(g.s.armies.find(a => a.id === 100)!.hex, '0,0')).toBe(4); // as far as there is ground
   });
 });
 
@@ -69,35 +75,49 @@ describe('the result', () => {
     const g = meeting(), before = g.army('basin'), sides = g.api.battleArmies(g.s)!;
     expect(sides.map(x => x.officers)).toContain(OFFICERS.basin);
     expect(sides[0].units.map(u => [u.t, u.n, u.men])).toEqual(before.units.map((u, i) => [u.t, i ? u.name : 'Talassa General', u.men]));
+    // Beaten in its own land, it runs to its capital. Its men are the garrison there.
     const mine = before.units.map((u, i) => (i === 0 ? { left: 0, killed: u.men, fled: 0 } : i === 1 ? { left: 0, killed: u.men - 7, fled: 7 } : { left: u.men - 1, killed: 1, fled: 0 }));
     const his = g.army('cascadia').units.map(u => ({ left: u.men, killed: 0, fled: 0 }));
     g.do({ kind: 'battle', winner: 1, units: [mine, his] });
-    const after = g.army('basin');
-    expect(after.units.map(u => u.id)).toEqual(before.units.slice(1).map(u => u.id));
-    expect(after.units[0]!.men).toBe(Math.floor((7 * FLED_BACK_PERCENT) / 100));
-    expect(after.units[1]!.men).toBe(before.units[2]!.men - 1);
-    expect(g.text).toContain(`beats back the Talassa army at Seat cascadia. The Talassa army loses ${count(before) - count(after)} men, the Morivik army 0 men.`);
+    const units = g.s.garrisons!['capital:r-basin']!;
+    expect(units.map(u => u.id)).toEqual(before.units.slice(1).map(u => u.id));
+    expect(units[0]!.men).toBe(Math.floor((7 * FLED_BACK_PERCENT) / 100));
+    expect(units[1]!.men).toBe(before.units[2]!.men - 1);
+    expect(g.text).toContain(`beats back the Talassa army at Seat cascadia. The Talassa army loses ${count(before) - count({ ...before, units })} men, the Morivik army 0 men.`);
     // Leaderless from now on, and it can still fight.
-    g.do({ kind: 'endTurn' }).do({ kind: 'march', army: after.id, to: '0,0' });
+    g.do({ kind: 'muster', place: 'capital:r-basin', units: units.map(u => u.id) }).do({ kind: 'endTurn' }).do({ kind: 'march', army: g.army('basin').id, to: '0,0' });
     expect(g.api.battleArmies(g.s)![0]).toMatchObject({ captain: '' });
   });
 
-  it('a beaten defender is pushed straight back and the winner takes the ground', () => {
-    const g = meeting().fight(0, [0.8, 0.4]);
-    expect(g.army('cascadia')).toMatchObject({ hex: '1,0', left: 400 });
-    expect(g.army('basin')).toMatchObject({ hex: '0,0', left: 0 });
-    expect(g.events.filter(e => e.kind === 'marched').map(e => e.path)).toEqual([['0,0', '1,0'], ['-1,0', '0,0']]);
-    expect([g.s.won, g.s.lost, g.s.battle]).toEqual([1, 0, undefined]);
+  it('a beaten defender runs and the winner takes the ground, however close it was', () => {
+    for (const share of [0.79, 0.4, 0.1]) {
+      const g = meeting(14).fight(0, [0.8, share]), d = g.army('cascadia');
+      expect(apart(d.hex, '0,0')).toBeGreaterThanOrEqual(SLIP_LEAST);
+      expect(apart(d.hex, '0,0')).toBeLessThanOrEqual(SLIP_MOST);
+      expect(g.army('basin')).toMatchObject({ hex: '0,0', left: 0 });
+      expect(g.events.map(e => [e.kind, e.army])).toEqual([['battle', 1], ['slipped', 2], ['marched', 1], ['taken', 1]]);
+      expect(g.events[1]).toMatchObject({ hex: d.hex, text: 'The Morivik army runs and stands in the Seat basin region.' });
+      expect([g.events[1]!.path![0], g.events[1]!.path!.at(-1), g.events[2]!.path]).toEqual(['0,0', d.hex, ['-1,0', '0,0']]);
+      expect([g.s.won, g.s.lost, g.s.battle]).toEqual([1, 0, undefined]);
+    }
   });
 
-  it('a beaten attacker stays outside, a draw moves nobody, and neither starts again by itself', () => {
-    for (const winner of [1, -1] as const) {
-      const g = meeting().fight(winner, [0.5, 0.5]);
-      expect([g.army('basin').hex, g.army('cascadia').hex]).toEqual(['-1,0', '0,0']);
-      expect([g.s.won, g.s.lost]).toEqual([0, winner === 1 ? 1 : 0]);
-      g.do({ kind: 'endTurn' });
-      expect(g.s.battle).toBeUndefined();
-    }
+  it('a beaten attacker runs too, and the winner stays; a draw moves nobody; neither starts again by itself', () => {
+    // Abroad, on Morivik's land.
+    const abroad = (winner: 1 | -1) => { const g = game({ hexes: disc(14), seats: { cascadia: '0,0', basin: '-14,0' } }); g.s = { ...g.s, armies: g.s.armies.map(a => (a.faction === 'basin' ? { ...a, hex: '-2,0' } : a)) }; return g.do({ kind: 'march', army: g.army('basin').id, to: '0,0' }).fight(winner, [0.5, 0.5]); };
+    const lost = abroad(1), draw = abroad(-1);
+    expect(apart(lost.army('basin').hex, '-1,0')).toBeGreaterThanOrEqual(SLIP_LEAST);
+    expect(apart(lost.army('basin').hex, '-14,0')).toBeLessThan(5); // toward home
+    expect(lost.army('cascadia').hex).toBe('0,0');
+    expect(lost.events.map(e => e.kind)).toEqual(['battle', 'slipped']);
+    expect([lost.s.won, lost.s.lost]).toEqual([0, 1]);
+    expect([draw.army('basin').hex, draw.army('cascadia').hex]).toEqual(['-1,0', '0,0']);
+    expect([draw.s.won, draw.s.lost]).toEqual([0, 0]);
+    // At home, to the capital.
+    const home = meeting().fight(1, [0.5, 0.5]);
+    expect(home.army('basin')).toBeUndefined();
+    expect(home.s.garrisons!['capital:r-basin']).toHaveLength(10);
+    expect(home.events.at(-1)).toMatchObject({ kind: 'sheltered', army: 1, place: 'capital:r-basin', path: ['-1,0', '-2,0'], text: 'The Talassa army flees to Seat basin and joins the garrison.' });
   });
 
   it('a beaten defender can march away in his own turn before he is caught again', () => {
@@ -106,19 +126,18 @@ describe('the result', () => {
     g.do({ kind: 'endTurn' });
     expect(g.s.battle).toMatchObject({ attacker: foe, defender: g.army('basin').id });
     g.fight(0, [0.8, 0.6]);
-    expect(g.army('basin')).toMatchObject({ hex: '1,0', left: 400 });
-    g.do({ kind: 'march', army: g.army('basin').id, to: '5,0' });
-    expect(g.army('basin').hex).toBe('5,0');
+    const at = g.army('basin');
+    expect(apart(at.hex, '0,0')).toBeGreaterThanOrEqual(SLIP_LEAST);
+    expect(at.left).toBe(400);
+    const to = [...g.api.reach(g.s, at.id)].find(([, c]) => c === 4)![0];
+    expect(g.do({ kind: 'march', army: at.id, to }).army('basin').hex).toBe(to);
   });
 
-  it('falls back beside when the way straight back is shut, and scatters when every way is', () => {
-    const beside = game({ hexes: disc(4), seats: { basin: '-1,0', cascadia: '0,0' }, high: ['1,0'], blocked: [['0,0', '1,-1']] });
-    beside.do({ kind: 'march', army: beside.army('basin').id, to: '0,0' }).fight(0, [1, 0.5]);
-    expect(beside.army('cascadia').hex).toBe('0,1');
+  it('scatters when every way is shut', () => {
     const shut = game({ hexes: row(2), seats: { basin: '0,0', cascadia: '1,0' } });
     shut.do({ kind: 'march', army: shut.army('basin').id, to: '1,0' }).fight(0, [1, 0.5]);
     expect(shut.army('cascadia')).toBeUndefined();
-    expect(shut.text).toContain('The Morivik army has nowhere to fall back to and scatters.');
+    expect(shut.text).toContain('The Morivik army has nowhere to run and scatters.');
     expect(shut.army('basin').hex).toBe('1,0');
   });
 
@@ -186,19 +205,19 @@ describe('walking on at the end of the turn', () => {
     expect(run(true)).toBe(run(false));
   });
 
-  it('battles always come to an end: an army fights once a turn', () => {
+  it('battles always come to an end: an army attacks once a turn, the stewards\' armies too', () => {
     const g = game({ hexes: disc(4), seats: { basin: '-1,0', cascadia: '0,0', valley: '1,0', southland: '0,1' } }), id = g.army('basin').id;
     let fought = 0;
     for (let t = 0; t < 12; t++) {
-      for (const foe of g.s.armies.filter(a => a.faction !== 'basin')) {
-        const to = g.api.reach(g.s, id).has(foe.hex) ? foe.hex : undefined;
-        if (to) g.do({ kind: 'march', army: id, to });
-        if (g.s.battle) { fought++; g.fight(0, [1, 0.9]); expect(g.s.battle).toBeUndefined(); expect(armyOf(g.s, 'basin').left).toBe(0); }
-      }
+      const attacked: number[] = [], settle = () => { while (g.s.battle) { attacked.push(g.s.battle.attacker); fought++; g.fight(0, [1, 0.9]); } };
+      const foe = g.s.armies.find(a => a.faction !== 'basin' && g.api.reach(g.s, id).has(a.hex));
+      if (foe) g.do({ kind: 'march', army: id, to: foe.hex });
+      settle();
       g.do({ kind: 'endTurn' });
+      settle();
+      expect(new Set(attacked).size).toBe(attacked.length);
     }
     expect(fought).toBeGreaterThan(3);
-    expect(fought).toBeLessThanOrEqual(12);
   });
 });
 

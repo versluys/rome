@@ -47,18 +47,18 @@ describe('an army that comes into sight on the march', () => {
   });
 
   it('is gone round, with what is left of the march, when there is a way', () => {
-    const hexes = [...row(60), ...span(-1, 59, 1)], g = game({ hexes, seats: { valley: '59,0', basin: '0,0', cascadia: '20,0' }, rules: { allowance: 30 } }), id = g.army('basin').id;
+    // Three lanes. He holds two of them where he stands.
+    const o: Small = { hexes: [...row(60), ...span(-1, 59, 1), ...span(-2, 59, 2)], seats: { valley: '59,0', basin: '0,0', cascadia: '20,0' }, rules: { allowance: 30 } }, g = game(o), id = g.army('basin').id;
     g.do({ kind: 'march', army: id, to: '26,0' });
     const path = g.events.filter(e => e.kind === 'marched').flatMap((e, i) => e.path!.slice(i ? 1 : 0));
     expect(g.army('basin').hex).toBe('26,0');
-    expect(path).not.toContain('20,0');
-    path.forEach((h, i) => { if (i) expect(apart(path[i - 1]!, h)).toBe(1); });
-    expect(path.length).toBe(28); // one step more than straight through
-    expect(g.army('basin').left).toBe(3000 - 2700);
+    path.forEach((h, i) => { expect(apart(h, '20,0')).toBeGreaterThan(1); if (i) expect(apart(path[i - 1]!, h)).toBe(1); });
+    expect(path.length).toBe(29); // two steps more than straight through
+    expect(g.army('basin').left).toBe(3000 - 2800);
     // Seen from the start, he is gone round at the same price.
-    const known = game({ hexes, seats: { valley: '59,0', basin: '0,0', cascadia: '20,0' }, rules: { allowance: 30 } });
+    const known = game(o);
     known.s = put(known.s, id, { hex: '8,0', left: 2200 });
-    expect(known.do({ kind: 'march', army: id, to: '26,0' }).army('basin').left).toBe(300);
+    expect(known.do({ kind: 'march', army: id, to: '26,0' }).army('basin').left).toBe(200);
   });
 
   it('with no way round, stops the army in the hex before, wherever it was going', () => {
@@ -94,7 +94,7 @@ describe('an army that comes into sight on the march', () => {
     g.do({ kind: 'march', army: id, to: '20,0' });
     expect([g.army('basin').hex, g.army('cascadia').hex]).toEqual(['19,0', '20,0']);
     g.do({ kind: 'march', army: id, to: '20,0' });
-    expect(kinds(g)).toEqual(['slipped', 'marched']);
+    expect(kinds(g)).toEqual(['slipped', 'marched', 'taken']);
     expect(count(g.army('cascadia'))).toBe(35);
   });
 
@@ -102,9 +102,9 @@ describe('an army that comes into sight on the march', () => {
     const g = game({ hexes: row(60), seats: { southland: '59,0', basin: '0,0', cascadia: '10,0', valley: '30,0' }, rules: { allowance: 30 } }), id = g.army('basin').id;
     g.s = few(put(g.s, g.army('valley').id, { hex: '19,0' }), g.army('cascadia').id, 35);
     g.do({ kind: 'march', army: id, to: '10,0' });
-    expect(g.events.map(e => [e.kind, e.path?.[0], e.hex])).toEqual([['marched', '0,0', '7,0'], ['spotted', undefined, '19,0'], ['slipped', '10,0', '18,0'], ['marched', '7,0', '10,0']]);
+    expect(g.events.map(e => [e.kind, e.path?.[0], e.hex])).toEqual([['marched', '0,0', '7,0'], ['spotted', undefined, '19,0'], ['slipped', '10,0', '18,0'], ['marched', '7,0', '10,0'], ['taken', undefined, '10,0']]);
     expect(g.events[0]!.text).toBe('');
-    expect(g.events.at(-1)!.text).toBe('The Talassa army arrives at Seat cascadia.');
+    expect(g.events.at(-2)!.text).toBe('The Talassa army arrives at Seat cascadia.');
   });
 });
 
@@ -117,12 +117,13 @@ describe('a goal several turns away', () => {
     expect(g.army('basin')).toMatchObject({ hex: '20,0', goal: '30,0' });
   });
 
-  it('that turns out to be held moves to the hex before, so that no turn ends in an attack nobody ordered', () => {
+  it('where an enemy turns out to stand moves to the hex before; one past him stays; no turn ends in an attack nobody ordered', () => {
     const start = lane(16, { rules: { allowance: 6 } }), id = start.army('basin').id, foe = start.army('cascadia').id;
-    for (const goal of ['16,0', '30,0']) {
+    for (const [goal, now] of [['16,0', '15,0'], ['30,0', '30,0']] as const) {
       const g = new Game(start.api, start.s).do({ kind: 'march', army: id, to: goal });
-      expect(g.army('basin')).toMatchObject({ hex: '6,0', left: 0, goal: '15,0' });
-      expect(g.events.at(-1)).toEqual({ kind: 'spotted', hex: '16,0', army: foe, text: 'The Morivik army is in the way of the Talassa army, which will stop before it.' });
+      expect(g.army('basin')).toMatchObject({ hex: '6,0', left: 0, goal: now });
+      if (goal === now) expect(kinds(g)).toEqual(['marched', 'spotted', 'marched']);
+      else expect(g.events.at(-1)).toEqual({ kind: 'spotted', hex: '16,0', army: foe, text: 'The Morivik army is in the way of the Talassa army, which will stop before it.' });
       g.do({ kind: 'endTurn' }); // autumn
       expect(g.events.some(e => e.kind === 'spotted')).toBe(false); // said once is enough
       g.s = reload(g.s);
@@ -141,32 +142,33 @@ describe('a goal several turns away', () => {
     expect(g.s.battle).toMatchObject({ attacker: id });
   });
 
-  it('holds when somebody marches into the way while the turn ends', () => {
+  it('is not an attack on somebody who marches into the way while the turn ends', () => {
     // Aquilar marches first and comes to stand on the lane. Talassa's army was to walk on after it.
     const g = game({ hexes: row(60), seats: { cascadia: '59,0', basin: '0,0', valley: '17,0' } }), id = g.army('basin').id, foe = g.army('valley').id;
     g.do({ kind: 'march', army: id, to: '4,0' });
     g.s = put(put(g.s, id, { goal: '30,0' }), foe, { goal: '7,0' });
     expect(g.api.sight(g.s).has(foe)).toBe(false);
     g.do({ kind: 'endTurn' });
-    expect(g.army('basin')).toMatchObject({ hex: '8,0', left: 0, goal: '12,0' });
+    expect(g.army('basin')).toMatchObject({ hex: '8,0', left: 0, goal: '30,0' });
     expect(g.s.battle).toBeUndefined();
-    expect(kinds(g)).toEqual(['turn', 'spotted', 'marched', 'marched', 'spotted']);
+    expect(kinds(g)).toEqual(['turn', 'spotted', 'marched', 'marched']);
     // Right in front of it, it goes no farther.
     const by = new Game(g.api, put(put(g.s, id, { hex: '8,0', goal: '30,0' }), foe, { hex: '13,0', goal: '9,0' }));
     by.s = { ...by.s, turn: 1 };
     by.do({ kind: 'endTurn' });
     expect(by.army('basin').hex).toBe('8,0');
     expect(by.army('basin')).not.toHaveProperty('goal');
-    expect(by.events.at(-1)!.text).toBe('The Talassa army stops in the Seat cascadia region. The Aquilar army is in its way.');
+    expect(by.events.at(-1)!.text).toBe('The Talassa army stops on its way to the Seat cascadia region. The Aquilar army bars the way in the Seat cascadia region. Attack it, or march another way.');
   });
 
-  it('of a second army is moved too when the first one meets its enemy', () => {
+  it('of a second army ends before him too when the first one meets its enemy', () => {
     const g = game({ hexes: [...row(60), ...row(60, 9)], seats: { southland: '59,0', basin: '0,0', cascadia: '3,0', valley: '40,9' }, rules: { allowance: 8 } }), me = g.army('basin'), foe = g.army('valley').id;
-    const second: CampaignArmy = { ...me, id: 70, name: 'Second Talassa army', hex: '10,9', goal: '30,9', units: me.units.map((u, i) => ({ ...u, id: 71 + i })) };
+    const second: CampaignArmy = { ...me, id: 70, name: 'Second Talassa army', hex: '10,9', goal: '20,9', units: me.units.map((u, i) => ({ ...u, id: 71 + i })) };
     g.s = put({ ...g.s, armies: [...g.s.armies, second], nextId: 99 }, me.id, { goal: '3,0' });
     g.s = put(g.s, foe, { hex: '26,9', goal: '20,9' }); // comes into sight before the battle stops the walking
     g.do({ kind: 'endTurn' });
     expect(g.s.battle).toMatchObject({ attacker: me.id });
+    // He stands in its goal now, and it had not seen him there when the turn was ended.
     expect(g.s.armies.find(a => a.id === 70)).toMatchObject({ hex: '10,9', goal: '19,9' });
     g.fight(0, [0.9, 0.6]);
     expect(g.s.battle).toBeUndefined();

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { createCampaign } from '../../src/campaign';
 import { START_LIST } from '../../src/campaign/rules';
-import { ARMIES, TYPES } from '../../src/data/units';
+import { FACTION_LISTS, TYPES } from '../../src/data/units';
 import { FACTIONS, FACTION_NAMES } from '../../src/shared/campaign';
 import { armyOf, check, count, mainOnly, realWorld, reload } from './world';
 
@@ -17,13 +17,14 @@ describe('a new campaign on the real map', () => {
     for (const t of world.settlements.towns) expect(s.towns[t.id]).toBe(s.regions[t.region]);
   });
 
-  it('puts one rested army at each capital, general first, at full strength, with no invented names', () => {
+  it('puts the main army of each faction at its seat, general first, at full strength, with no invented names', () => {
     const main = mainOnly(s).armies;
     expect(main.map(a => [a.id, a.faction])).toEqual(FACTIONS.map((f, i) => [i + 1, f]));
     for (const a of main) {
-      const list = ARMIES[START_LIST[a.faction].list].units;
+      const list = START_LIST[a.faction].units;
       expect(a.hex).toBe(world.regions.regions.find(r => r.seat && r.faction === a.faction)!.hex);
-      expect(a.left).toBe(world.movement.rules.allowance * 100);
+      // The others march when the turn ends, and have nothing left in the player's own turn.
+      expect(a.left).toBe(a.faction === 'valley' ? world.movement.rules.allowance * 100 : 0);
       expect(a.name).toBe(`${FACTION_NAMES[a.faction]} army`);
       expect(a.units.map(u => u.t).sort()).toEqual(list.map(u => u.t).sort());
       expect(TYPES[a.units[0]!.t as keyof typeof TYPES].cls).toBe('cap');
@@ -33,6 +34,37 @@ describe('a new campaign on the real map', () => {
     expect(JSON.stringify(s)).not.toMatch(/Cassian|Brannoc/);
     expect(armyOf(s, 'valley').units.some(u => u.t === 'heavy')).toBe(true);
     expect(armyOf(s, 'cascadia').units.some(u => u.t === 'hc_torc')).toBe(true);
+  });
+
+  it('puts a second, smaller army at the border, one a main army would have to fight', () => {
+    const second = s.armies.filter(a => a.name.startsWith('Second')), at = (hex: string) => world.regions.regions.find(r => r.hex === hex)!;
+    expect(second.map(a => a.faction)).toEqual([...FACTIONS]);
+    for (const a of second) {
+      const r = at(a.hex), abroad = r.neighbours.filter(n => world.regions.regions.find(x => x.id === n)!.faction !== a.faction).length, main = armyOf(s, a.faction);
+      expect([r.faction, r.seat]).toEqual([a.faction, undefined]);
+      for (const x of world.regions.regions) if (x.faction === a.faction && !x.seat) expect(x.neighbours.filter(n => world.regions.regions.find(y => y.id === n)!.faction !== a.faction).length).toBeLessThanOrEqual(abroad);
+      expect(a.units.some(u => TYPES[u.t as keyof typeof TYPES].cls === 'cap')).toBe(false);
+      expect(count(a) * 3).toBeGreaterThan(count(main));
+      expect(count(a) * 1.5).toBeLessThan(count(main));
+      expect(a.name).toBe(`Second ${FACTION_NAMES[a.faction]} army`);
+    }
+  });
+
+  it('puts a small garrison of foot and archers in every capital by its size, and nobody in the towns', () => {
+    const size = world.settlements.capitals;
+    expect(Object.keys(s.garrisons!).sort()).toEqual(world.regions.regions.map(r => `capital:${r.id}`).sort());
+    for (const r of world.regions.regions) {
+      const units = s.garrisons![`capital:${r.id}`]!, cls = units.map(u => TYPES[u.t as keyof typeof TYPES].cls);
+      expect(cls).toEqual((['inf', 'archer', 'inf', 'archer'] as const).slice(0, size[r.id]! - 2 + (r.seat ? 1 : 0)));
+      for (const u of units) { expect(u.men).toBe(TYPES[u.t as keyof typeof TYPES].men); expect(START_LIST[r.faction].units.some(x => x.t === u.t)).toBe(true); expect(u.name.startsWith(r.name)).toBe(true); }
+    }
+    const men = Object.values(s.garrisons!).map(us => us.reduce((n, u) => n + u.men, 0));
+    console.log(`${men.length} garrisons, ${men.reduce((a, b) => a + b, 0)} men, ${men.filter(n => n < 100).length} of them under 100`);
+  });
+
+  it('gives Almadena its own army, and Talassa Aquilar\'s until it has one', () => {
+    expect(armyOf(s, 'southland').units.map(u => u.t)).toEqual(FACTION_LISTS.southland.units.map(u => u.t));
+    expect(armyOf(s, 'basin').units.map(u => u.t)).toEqual(armyOf(s, 'valley').units.map(u => u.t));
   });
 
   it('needs an heir for Aquilar and refuses one for the others', () => {

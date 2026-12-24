@@ -1,12 +1,13 @@
-// The end of a turn: the season moves on, winter catches armies on the passes, everybody is rested, and
-// armies with a far goal walk on.
+// The end of a turn: the season moves on, winter catches armies on the passes, everybody is rested, armies with a
+// far goal walk on and the stewards of the other factions move theirs.
 import { seasonOf, yearOf, type CampaignState } from '../shared/campaign';
 import { snowbound } from '../shared/march';
 import { armyById, men, menOf, withArmy } from './armies';
 import { passName, type Land } from './land';
-import { walkOn } from './marching';
+import { goOn } from './marching';
 import type { News } from './news';
 import { sight } from './sight';
+import { comeOut, steer } from './stewards';
 
 export function nextTurn(l: Land, s: CampaignState, news: News): CampaignState {
   let state: CampaignState = { ...s, turn: s.turn + 1 };
@@ -23,5 +24,23 @@ export function nextTurn(l: Land, s: CampaignState, news: News): CampaignState {
     // He hears of the armies in sight, and how many men it cost only of those he can count.
     if (detail) news.add({ kind: 'snow', hex: a.hex, army: a.id, text: `Winter catches the ${a.name} on ${passName(pass)}. It loses ${detail === 'full' ? men(lost) : 'men'}${now ? ' and can still march out' : ' and is no more'}.` });
   }
-  return walkOn(l, state, news, true);
+  return walkOn(l, comeOut(l, state), news, true);
+}
+
+/**
+ * Every army that has not marched yet this turn, in the order of their ids: the player's go on toward their goals,
+ * the others do what their steward says, until one meets an enemy. An army that has marched has less than a full
+ * allowance, so calling this again after the battle picks up exactly the armies that were still waiting.
+ */
+export function walkOn(l: Land, start: CampaignState, news: News, tellWaiting: boolean): CampaignState {
+  let state = start;
+  for (const { id } of start.armies) {
+    if (state.battle) break;
+    const a = armyById(state, id);
+    if (!a || a.left < l.full) continue;
+    // A steward's army has had its turn when it has none left, also when it stayed where it was. So a battle in the player's own turn never sets the others marching.
+    if (a.faction !== state.player) { const next = steer(l, state, a, news); state = armyById(next, id) ? withArmy(next, id, { left: 0 }) : next; }
+    else if (a.goal) state = goOn(l, state, a, a.goal, news, tellWaiting);
+  }
+  return state;
 }

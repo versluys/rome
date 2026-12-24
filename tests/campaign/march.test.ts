@@ -117,7 +117,7 @@ describe('on the real map', () => {
       if (to === faction) continue;
       const s0 = api.newGame({ seed: 1, faction, ...(faction === 'valley' && { heir: 'tavian' as const }) });
       // Alone on the map, because today's map knows no enemies.
-      const g = new Game(api, { ...s0, armies: s0.armies.filter(a => a.faction === faction) }), id = g.s.armies[0]!.id, goal = seats.get(to)!;
+      const g = new Game(api, { ...s0, armies: s0.armies.filter(a => a.faction === faction), garrisons: {} }), id = g.s.armies[0]!.id, goal = seats.get(to)!;
       const m = new Marches(map, [{ code: faction, name: '', at: g.s.armies[0]!.hex, left: map.rules.allowance, plan: null }]), a = m.armies[0]!;
       const go = () => { if (a.plan) { const n = m.thisTurn(a, a.plan); if (n) m.arrive(a, a.plan, n, true); } };
       a.plan = m.planTo(a, goal);

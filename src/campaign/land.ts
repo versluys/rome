@@ -1,7 +1,8 @@
 // The land the campaign is played on, read once from the hex files: the marching map every rule shares
 // (src/shared/march.ts), and what places are called.
-import type { CampaignWorld } from '../shared/campaign';
-import { MARCH_UNIT } from '../shared/campaign';
+import type { CampaignWorld, PlaceId } from '../shared/campaign';
+import { FACTIONS, MARCH_UNIT } from '../shared/campaign';
+import type { FactionCode, SettlementSize } from '../shared/hexmap';
 import { marchHexes, marchMap, neighbours, type MarchMap } from '../shared/march';
 import { SIGHT_LAND } from './rules';
 
@@ -19,6 +20,22 @@ export function between(a: { readonly q: number; readonly r: number }, b: { read
 const read = (id: string): { q: number; r: number } => { const i = id.indexOf(','); return { q: +id.slice(0, i), r: +id.slice(i + 1) }; };
 export const apart = (a: string, b: string): number => between(read(a), read(b));
 
+/** A capital or a town, as the data has it. Who holds it and who is inside is in the state (places.ts). */
+export interface Place {
+  readonly id: PlaceId;
+  readonly kind: 'capital' | 'town';
+  /** The region's id or the town's: what `regions` or `towns` of the state calls it. */
+  readonly key: string;
+  readonly name: string;
+  readonly hex: string;
+  readonly region: string;
+  /** Whose it is at the start of every campaign. */
+  readonly home: FactionCode;
+  readonly size?: SettlementSize;
+  /** The capital of a whole faction. */
+  readonly seat: boolean;
+}
+
 export interface Land {
   readonly map: MarchMap;
   readonly regionIds: readonly string[];
@@ -32,12 +49,20 @@ export interface Land {
   readonly capitals: readonly number[];
   /** The region each playable hex is in. */
   readonly regionOf: ReadonlyMap<string, string>;
+  /** Every capital in the order of the regions, then every town. */
+  readonly places: readonly Place[];
+  /** No two places share a hex. */
+  readonly placeAt: ReadonlyMap<string, Place>;
+  readonly placeById: ReadonlyMap<PlaceId, Place>;
+  /** Where each faction's armies belong: its seat first, then the capital that borders the most regions of others. */
+  readonly posts: Readonly<Record<FactionCode, readonly Place[]>>;
   /** A full march allowance, in hundredths. */
   readonly full: number;
-  /** "Yuba", "Donner Pass", "the Yuba region": after "to" or "toward". */
-  place(hex: string): string;
-  /** "at Yuba", "on Donner Pass", "in the Yuba region". */
-  at(hex: string): string;
+  /**
+   * What a hex is called. "Yuba", "Donner Pass", "the Yuba region" after "to" or "toward"; "at Yuba", "on Donner
+   * Pass", "in the Yuba region". Not for the player's ears: a town he has not found is in it. Ask `News`.
+   */
+  name(hex: string, town: boolean): readonly [string, string];
   /** Why no army can ever stand in a hex, or null when one can. */
   noGround(hex: string): string | null;
 }
@@ -49,10 +74,19 @@ export function readLand(w: CampaignWorld): Land {
     hexes: marchHexes(playable, terrain, new Map(w.movement.hexes.map(h => [h.id, h]))),
     roads: w.roads.roads, rivers: w.rivers, rules: w.movement.rules, straits: w.movement.meta.straits, snow: w.movement.snow,
   });
-  const names = new Map<string, readonly [string, string]>(); // hex -> [in or at or on, name]
+  const homes = new Map(regions.map(r => [r.id, r.faction] as const)), places: Place[] = regions.map(r => ({ id: `capital:${r.id}`, kind: 'capital', key: r.id, name: r.name, hex: r.hex, region: r.id, home: r.faction, seat: !!r.seat, ...(w.settlements.capitals[r.id] && { size: w.settlements.capitals[r.id]! }) }));
+  for (const t of w.settlements.towns) { const home = homes.get(t.region); if (!home) throw new Error(`${t.name} is in a region that is not on the map: ${t.region}.`); places.push({ id: `town:${t.id}`, kind: 'town', key: t.id, name: t.name, hex: t.hex, region: t.region, home, size: t.size, seat: false }); }
+  const placeAt = new Map<string, Place>();
+  for (const p of places) { const other = placeAt.get(p.hex); if (other) throw new Error(`${p.name} and ${other.name} stand in the same hex.`); placeAt.set(p.hex, p); }
+  const abroad = (p: Place): number => regions.find(r => r.id === p.region)!.neighbours.filter(n => homes.get(n) !== p.home).length;
+  const posts = Object.fromEntries(FACTIONS.map(f => {
+    const own = places.filter(p => p.kind === 'capital' && p.home === f), rest = own.filter(p => !p.seat && abroad(p)).sort((a, b) => abroad(b) - abroad(a) || (b.size ?? 0) - (a.size ?? 0) || (a.id < b.id ? -1 : 1));
+    return [f, [...own.filter(p => p.seat), ...rest.slice(0, 1)]];
+  })) as unknown as Record<FactionCode, Place[]>;
+  const names = new Map<string, readonly [string, string]>(), towns = new Map<string, readonly [string, string]>(); // hex -> [in or at or on, name]
   for (const r of regions) for (const h of r.hexes) names.set(h, ['in', `the ${r.name} region`]);
   for (const [h, pass] of map.snow) names.set(h, ['on', passName(pass)]);
-  for (const t of w.settlements.towns) names.set(t.hex, ['at', t.name]);
+  for (const t of w.settlements.towns) towns.set(t.hex, ['at', t.name]);
   for (const r of regions) names.set(r.hex, ['at', r.name]);
   const regionOf = new Map(regions.flatMap(r => r.hexes.map(h => [h, r.id] as const))), near = new Map<string, number[]>();
   regions.forEach((r, i) => {
@@ -63,14 +97,14 @@ export function readLand(w: CampaignWorld): Land {
   });
   const known = new Set(w.grid.hexes.map(h => h.id)), inPlay = new Set(playable);
   const spot = (id: string): Spot => ({ id, ...read(id), near: near.get(id) ?? [] }), spots = [...known].map(spot).sort((a, b) => a.r - b.r || a.q - b.q);
-  const place = new Map(spots.map((x, i) => [x.id, i])), rows = new Map<number, number>();
+  const placeOf = new Map(spots.map((x, i) => [x.id, i])), rows = new Map<number, number>();
   spots.forEach((x, i) => { if (!rows.has(x.r)) rows.set(x.r, i); });
   return {
-    regionOf, regionIds: regions.map(r => r.id), spots, rows, spot: hex => { const i = place.get(hex); return i === undefined ? spot(hex) : spots[i]!; },
-    capitals: regions.flatMap(r => place.get(r.hex) ?? []),
+    regionOf, regionIds: regions.map(r => r.id), spots, rows, spot: hex => { const i = placeOf.get(hex); return i === undefined ? spot(hex) : spots[i]!; },
+    capitals: regions.flatMap(r => placeOf.get(r.hex) ?? []),
     map, full: Math.round(w.movement.rules.allowance * MARCH_UNIT),
-    place: hex => names.get(hex)?.[1] ?? 'open country',
-    at: hex => (names.get(hex) ?? ['in', 'open country']).join(' '),
+    places, placeAt, placeById: new Map(places.map(p => [p.id, p])), posts,
+    name: (hex, town) => (town ? towns.get(hex) : undefined) ?? names.get(hex) ?? ['in', 'open country'],
     noGround(hex) {
       if (map.parts.has(hex)) return null;
       if (inPlay.has(hex)) return terrain.get(hex)?.impassable ? 'That ground is too high for an army to cross.' : 'That is water. Armies march on land.';

@@ -15,7 +15,7 @@ const union = (...all: Iterable<string>[]): Set<string> => new Set(all.flatMap(x
 describe('the ground in sight', () => {
   it('is every hex of the map where another faction\'s army would not be hidden, and no other', () => {
     for (const faction of FACTIONS) {
-      const s = fresh(faction), foe = armyOf(s, FACTIONS.find(f => f !== faction)!), { sight } = api.ground(s);
+      const s = mainOnly(fresh(faction)), foe = armyOf(s, FACTIONS.find(f => f !== faction)!), { sight } = api.ground(s);
       // One made-up army in every hex, and `sight` says which of them he sees.
       const scouts = hexes.map((hex, i): CampaignArmy => ({ ...foe, id: 1000 + i, hex, units: [] })), seen = api.sight({ ...s, armies: [...mainOnly(s).armies.filter(a => a.faction === faction), ...scouts] });
       expect(sight).toEqual(new Set(scouts.filter(a => seen.has(a.id)).map(a => a.hex)));
@@ -37,9 +37,9 @@ describe('the ground he knows', () => {
   });
 
   it('grows with every hex walked through, and nothing is forgotten when the army has gone on', () => {
-    const s = fresh('southland'), me = armyOf(s, 'southland'), goal = armyOf(s, 'valley').hex, g = new Game(api, { ...mainOnly(s), turn: 2 });
+    const s = older(mainOnly(fresh('southland'))), me = armyOf(s, 'southland'), goal = armyOf(s, 'valley').hex, g = new Game(api, { ...s, turn: 2 });
     g.do({ kind: 'march', army: me.id, to: goal });
-    const walked = g.events.flatMap(e => (e.army === me.id ? e.path ?? [] : [])), { sight, known } = api.ground(g.s), from = walked.map(h => api.groundFrom(s, me.id, h).sight);
+    const walked = g.events.flatMap(e => (e.army === me.id ? e.path ?? [] : [])), { sight, known } = api.ground(g.s), from = walked.map(h => api.groundFrom({ ...s, regions: g.s.regions, towns: g.s.towns }, me.id, h).sight); // it took what stood empty on its way
     expect(new Set(walked).size).toBeGreaterThan(8);
     expect(known).toEqual(union(...from, capitals));
     expect(sight).toEqual(from.at(-1));
@@ -83,7 +83,7 @@ describe('the ground he knows', () => {
 
 describe('the ground in a save', () => {
   it('is the same text for the same ground, whatever order it was found in', () => {
-    const s = older(mainOnly(fresh('basin'))), me = armyOf(s, 'basin').id, stops = ['-10,10', '5,5', '-25,-30', '0,0'], land = readLand(world);
+    const s1 = older(mainOnly(fresh('basin'))), s = { ...s1, armies: s1.armies.filter(a => a.faction === 'basin') }, me = armyOf(s, 'basin').id, stops = ['-10,10', '5,5', '-25,-30', '0,0'], land = readLand(world);
     const seen = (order: string[]) => order.reduce<CampaignState>((x, hex) => { const r = api.apply(put(x, me, { hex, left: 0 }), { kind: 'endTurn' }); if (!r.ok) throw new Error(r.reason); return r.state; }, s).explored!;
     expect(stops.every(h => land.map.parts.has(h))).toBe(true);
     const one = seen(stops), other = seen([...stops].reverse());

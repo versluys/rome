@@ -1,26 +1,32 @@
 // The campaign engine (Phase 3): the rules, with nothing on screen. docs/campaign-spec.md has every rule in
 // plain words. Contract: src/shared/campaign.ts. Every function is pure and keeps nothing between calls.
-//   rules.ts     the numbers and the stand-in rosters
-//   land.ts      the hex files, read once: the marching map and the names of places
+//   rules.ts     the numbers and the lists each faction starts with
+//   land.ts      the hex files, read once: the marching map, the places and what they are called
 //   start.ts     a new campaign
+//   places.ts    capitals and towns: who holds them, garrisons, taking one
+//   blocks.ts    the ground enemies hold against a march
 //   marching.ts  reach, plans, walking, meeting an enemy
-//   sight.ts     the fog of war: what the player sees, and what a faction knows
-//   ground.ts    the ground he sees and has seen
-//   news.ts      what he is told, cut to what he saw
-//   slip.ts      a far smaller army gets away
+//   flight.ts    whoever loses runs: to a capital at home, 8 to 10 hexes elsewhere
+//   ranks.ts     splitting, joining, garrisons
 //   battles.ts   the armies of a battle, and its result
 //   deploy.ts    where units stand when a battle opens
 //   season.ts    end of turn
+//   stewards.ts  who moves the other factions' armies
+//   sight.ts     the fog of war: what the player sees, and what a faction knows
+//   ground.ts    the ground he sees and has seen
+//   news.ts      what he is told, cut to what he saw
 import { FACTION_NAMES, type CampaignArmy, type CampaignOrder, type CampaignState, type CreateCampaign, type OrderResult } from '../shared/campaign';
 import { armyById, enemies, farBigger, fitMen, strongest, withArmy } from './armies';
 import { battleArmies, settle } from './battles';
 import { explore, ground } from './ground';
 import { hashState } from './hash';
 import { readLand } from './land';
-import { noWay, plan, outnumbered, reach, shorten, walk, walkOn } from './marching';
+import { holds, noWay, outnumbered, plan, reach, shorten, walk } from './marching';
 import { News } from './news';
-import { nextTurn } from './season';
-import { posts, sight } from './sight';
+import { asArmy, garrisonOf, holderOf, places } from './places';
+import { ranks } from './ranks';
+import { nextTurn, walkOn } from './season';
+import { eyes, posts, sight } from './sight';
 import { newGame } from './start';
 
 const no = (reason: string): OrderResult => ({ ok: false, reason });
@@ -47,10 +53,12 @@ export const createCampaign: CreateCampaign = world => {
       // The end of the turn may have stopped halfway for this battle. Whoever was still to march goes on now.
       return typeof done === 'string' ? no(done) : yes(walkOn(land, done, news, false));
     }
-    if (s.battle) return no('Two armies have met. Settle that battle first.');
+    if (s.battle) return no(s.battle.place ? 'A garrison is under attack. Settle that battle first.' : 'Two armies have met. Settle that battle first.');
     if (o.kind === 'endTurn') return yes(nextTurn(land, s, news));
-    // Placeholder for spiral 1 (#293).
-    if (o.kind === 'split' || o.kind === 'join' || o.kind === 'garrison' || o.kind === 'muster') return no('That order is not built yet.');
+    if (o.kind === 'split' || o.kind === 'join' || o.kind === 'garrison' || o.kind === 'muster') {
+      const done = ranks(land, s, o, id => own(s, id), news);
+      return typeof done === 'string' ? no(done) : yes(done);
+    }
 
     const a = own(s, o.army);
     if (typeof a === 'string') return no(a);
@@ -59,11 +67,11 @@ export const createCampaign: CreateCampaign = world => {
     const wrong = land.noGround(o.to);
     if (wrong) return no(wrong);
     const next = walk(land, s, a, o.to, news);
-    return next ? yes(next) : no(noWay(land, s, a, o.to));
+    return next ? yes(next) : no(noWay(land, s, a, o.to, news));
   }
 
   return {
-    newGame: o => newGame(world, land, o),
+    newGame: o => newGame(land, o),
     apply,
     sight: s => sight(land, fitMen(s)),
     ground: s => ground(land, s),
@@ -77,13 +85,20 @@ export const createCampaign: CreateCampaign = world => {
       const host = strongest(s.armies.filter(x => x.hex === at.hex))!;
       return !farBigger(host, a) || outnumbered(land, s, a, host);
     },
-    // Placeholders from the contract for spiral 1 (#293): the Campaign agent builds places, garrisons and ground that armies hold.
-    canTake: () => 'Capitals and towns cannot be taken yet.',
-    places: () => new Map(),
-    holds: () => new Map(),
+    canTake(given, army, place) {
+      const s = fitMen(given), a = own(s, army), p = land.placeById.get(place);
+      if (typeof a === 'string') return a;
+      if (!p || (p.kind === 'town' && !ground(land, s).known.has(p.hex))) return 'There is no such place.';
+      if (holderOf(s, p) === a.faction) return `${p.name} is yours already.`;
+      // The army before it is beaten first, then the garrison. He is told of either only when he sees the place.
+      const host = eyes(land, s)(p.hex) ? strongest(s.armies.filter(x => x.hex === p.hex && enemies(x.faction, a.faction))) ?? (garrisonOf(s, p.id).length ? asArmy(s, p) : undefined) : undefined;
+      return !host || !farBigger(host, a) || outnumbered(land, s, a, host);
+    },
+    places: s => places(land, fitMen(s)),
+    holds: (s, army) => holds(land, fitMen(s), army),
     reach: (s, army) => reach(land, fitMen(s), army),
     plan: (s, army, to) => plan(land, fitMen(s), army, to),
-    battleArmies: s => battleArmies(fitMen(s)),
+    battleArmies: s => battleArmies(land, fitMen(s)),
     summary: s => ({ faction: s.player, ...(s.heir && { heir: s.heir }), turn: s.turn, regions: Object.values(s.regions).filter(f => f === s.player).length, won: s.won, lost: s.lost }),
     hash: hashState,
   };

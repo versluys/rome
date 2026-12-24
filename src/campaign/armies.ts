@@ -1,7 +1,7 @@
 // Small helpers on the state's armies. Nothing here changes a state: each returns a new one.
 import { TYPES } from '../data/units';
 import type { UnitType } from '../shared/battle';
-import { seasonOf, type CampaignArmy, type CampaignState } from '../shared/campaign';
+import { FACTION_NAMES, seasonOf, type CampaignArmy, type CampaignState, type CampaignUnit } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
 import type { March } from '../shared/march';
 import { FAR_BIGGER } from './rules';
@@ -16,9 +16,10 @@ export const isGeneral = (u: { readonly t: string }): boolean => typeOf(u.t).cls
 
 export const armyById = (s: CampaignState, id: number): CampaignArmy | undefined => s.armies.find(a => a.id === id);
 export const whoMarches = (s: CampaignState, a: CampaignArmy): March => ({ season: seasonOf(s.turn), faction: a.faction });
-export const menOf = (a: CampaignArmy): number => a.units.reduce((n, u) => n + u.men, 0);
+export const menOf = (a: { readonly units: readonly CampaignUnit[] }): number => a.units.reduce((n, u) => n + u.men, 0);
 /** So much bigger that there is no battle between them: the smaller one may not attack, and flees when attacked. */
-export const farBigger = (a: CampaignArmy, b: CampaignArmy): boolean => menOf(a) >= FAR_BIGGER * menOf(b);
+export const farMore = (men: number, than: number): boolean => men >= FAR_BIGGER * than;
+export const farBigger = (a: CampaignArmy, b: CampaignArmy): boolean => farMore(menOf(a), menOf(b));
 /** Of several armies in one hex the largest comes out to fight, the oldest of equals. They must be in the order of the state. */
 export const strongest = (all: readonly CampaignArmy[]): CampaignArmy | undefined => all.reduce<CampaignArmy | undefined>((x, y) => (x && menOf(y) <= menOf(x) ? x : y), undefined);
 /** Until there are treaties, everybody outside a faction is its enemy. */
@@ -40,12 +41,23 @@ export const withoutArmy = (s: CampaignState, id: number): CampaignState => ({ .
 /** "1 man", "240 men". */
 export const men = (n: number): string => (n === 1 ? '1 man' : `${n} men`);
 
+/** Generals first, the others in the order they were in. */
+export const inOrder = (units: readonly CampaignUnit[]): CampaignUnit[] => [...units.filter(isGeneral), ...units.filter(u => !isGeneral(u))];
+const ORDINALS = ['', 'Second ', 'Third ', 'Fourth ', 'Fifth ', 'Sixth ', 'Seventh ', 'Eighth ', 'Ninth ', 'Tenth '];
+/** "Talassa army", "Second Talassa army": the first name none of the faction's armies has now. */
+export function freshName(s: Pick<CampaignState, 'armies'>, f: FactionCode): string {
+  const used = new Set(s.armies.map(a => a.name)), name = (i: number): string => (i < ORDINALS.length ? `${ORDINALS[i]!}${FACTION_NAMES[f]} army` : `${FACTION_NAMES[f]} army no. ${i + 1}`);
+  let i = 0;
+  while (used.has(name(i))) i++;
+  return name(i);
+}
+
 /**
  * An old save may hold units with more men than their type allows today, after a rebalance. The battle cuts
  * them to fit, so the campaign does the same. Every other state comes back as it is.
  */
 export function fitMen(s: CampaignState): CampaignState {
-  const over = (u: { readonly t: string; readonly men: number }) => u.men > typeOf(u.t).men;
-  if (!s.armies.some(a => a.units.some(over))) return s;
-  return { ...s, armies: s.armies.map(a => (a.units.some(over) ? { ...a, units: a.units.map(u => (over(u) ? { ...u, men: typeOf(u.t).men } : u)) } : a)) };
+  const over = (u: CampaignUnit) => u.men > typeOf(u.t).men, fit = (us: readonly CampaignUnit[]) => (us.some(over) ? us.map(u => (over(u) ? { ...u, men: typeOf(u.t).men } : u)) : us), inside = Object.entries(s.garrisons ?? {});
+  if (!s.armies.some(a => a.units.some(over)) && !inside.some(([, us]) => us.some(over))) return s;
+  return { ...s, armies: s.armies.map(a => ({ ...a, units: fit(a.units) })), ...(s.garrisons && { garrisons: Object.fromEntries(inside.map(([id, us]) => [id, fit(us)])) }) };
 }
