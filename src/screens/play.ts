@@ -1,5 +1,5 @@
 // The campaign that is open: it holds the map, answers the map's calls, and writes the saves.
-import { SAVE_FORMAT, type CampaignHost, type CampaignState, type CampaignView, type NewCampaign, type OpenCampaign, type SaveMeta, type SaveStore } from '../shared/campaign';
+import { SAVE_FORMAT, type CampaignHost, type CampaignState, type CampaignView, type NewCampaign, type OpenCampaign, type PlaceId, type SaveMeta, type SaveStore } from '../shared/campaign';
 import { errorText, summaryOf } from './words';
 
 export const NO_SAVE_IN_BATTLE = 'There is no saving during a battle. The game saved by itself just before it.';
@@ -13,6 +13,8 @@ export interface PlayUi {
   /** An empty box over the whole window for the map. */
   room(): HTMLElement;
   menu(): void;
+  /** One of his places, or his whole realm. */
+  city(place: PlaceId | null): void;
   /** Tell the player something without stopping him. */
   note(text: string): void;
 }
@@ -56,7 +58,8 @@ export class Playing {
     const host: CampaignHost = {
       save: (s, kind) => this.keep(t, s, kind),
       menu: () => { if (!t.closed) this.ui.menu(); },
-      changed: () => { /* Nothing over the map follows the campaign yet: the city panel comes in spiral 2. */ },
+      city: place => { if (!t.closed) this.ui.city(place); },
+      changed: () => { /* A panel that is open gave the order itself, and draws itself anew. */ },
     };
     try {
       t.view = await open(t.room, start, host);
@@ -82,6 +85,8 @@ export class Playing {
   }
 
   pause(on: boolean): void { this.table?.view?.pause(on); }
+  /** The open campaign, for the panels over it. */
+  get view(): CampaignView | null { return this.table?.view ?? null; }
   state(): CampaignState | null { return this.table?.view?.state() ?? null; }
 
   /** Why the player cannot save now, or null when he can. */

@@ -40,6 +40,7 @@ export class App {
     this.playing = new Playing(store, findMap, {
       room: () => { const room = h('div', { class: 'room' }); root.prepend(room); return room; },
       menu: () => this.menu(),
+      city: () => { /* the panels come with #306 */ },
       note: t => this.note(t),
     });
     root.append(this.sheet, this.noteBox);

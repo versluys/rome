@@ -61,7 +61,7 @@ function open(start: CampaignState) {
     ctx: { groundY: () => 0, toWorld: () => [0, 0], isSea: () => false }, camera, root: { clientWidth: 1440, clientHeight: 900 }, touch: false, small: false,
     grid: world.grid, network: { regions: world.regions, roads: world.roads, riverHexes: world.rivers }, terrain: world.terrain, movement: world.movement,
     isLand: () => true, lakeAt: () => undefined, beside: (x: number, z: number) => [x, z], mark: () => undefined, onSeason: () => undefined, onSight: (k: ReadonlySet<string>) => { known = k; }, gone: new AbortController().signal,
-  } as unknown as ArmiesInput, api, { state: () => s, march: (a, to) => { orders.push(`${a} ${to}`); }, halt: () => undefined, endTurn: () => undefined, tell: e => { told.push(e); }, order: o => { orders.push(JSON.stringify(o)); } });
+  } as unknown as ArmiesInput, api, { state: () => s, march: (a, to) => { orders.push(`${a} ${to}`); }, halt: () => undefined, city: () => undefined, endTurn: () => undefined, tell: e => { told.push(e); }, order: o => { orders.push(JSON.stringify(o)); } });
   const at = (hex: string): [number, number] => { const [x, z] = armies.ground.stand(hex); return [x * 4, -z * 4]; };
   return {
     armies, orders, told, pans, at, known: () => known, ids: () => armies.qa.state().at.map(a => a.id), set: (n: CampaignState) => { s = n; },

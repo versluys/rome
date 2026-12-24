@@ -56,7 +56,7 @@ const PANEL = [
   // What he is about to lose, and why something cannot be done.
   'Snow closes {unit} next turn. An army caught there loses men.', 'Too little movement left for the {army}.', 'Too little movement left for {place}.',
   // Buttons.
-  'Split off', 'Into {place}', 'Pick all', 'Pick none', 'Call out', 'Join with the {army}', 'Join with the {army}, {n} movement', 'Hold', 'Stop holding', 'Send', 'March', 'March up', 'Attack', 'Chase', 'Take it',
+  'Open {place}', 'Split off', 'Into {place}', 'Pick all', 'Pick none', 'Call out', 'Join with the {army}', 'Join with the {army}, {n} movement', 'Hold', 'Stop holding', 'Send', 'March', 'March up', 'Attack', 'Chase', 'Take it',
   // A unit's card.
   '{unit}', '/{n}', '{n}', 'Hurt', 'Mauled',
 ].map(t => like(t.replace(/s\?/g, 'S_')).source.replace(/S_/g, 's?')).map(r => new RegExp(r, 'i'));
@@ -77,7 +77,7 @@ function open(s: CampaignState, touch: boolean) {
     ctx: { groundY: () => 0, toWorld: () => [0, 0], isSea: () => false }, camera, root: { clientWidth: 1440, clientHeight: 900 }, touch, small: touch,
     grid: world.grid, network: { regions: world.regions, roads: world.roads, riverHexes: world.rivers }, terrain: world.terrain, movement: world.movement,
     isLand: () => true, lakeAt: () => undefined, beside: (x: number, z: number) => [x, z], mark: () => undefined, onSeason: () => undefined, gone: new AbortController().signal,
-  } as unknown as ArmiesInput, api, { state: () => s, march: () => undefined, halt: () => undefined, endTurn: () => undefined, tell: () => undefined, order: () => undefined });
+  } as unknown as ArmiesInput, api, { state: () => s, march: () => undefined, halt: () => undefined, city: () => undefined, endTurn: () => undefined, tell: () => undefined, order: () => undefined });
   return armies;
 }
 
@@ -222,7 +222,7 @@ it('the battle card and the first card of the battle have the two armies, and a 
   const s = engine.newGame({ seed: 3, faction: 'valley', heir: 'livara' }), me = s.armies.find(a => a.name.startsWith('Second'))!, p = [...engine.places(s).values()].find(x => x.id === 'capital:antelope')!, r = engine.apply(s, { kind: 'march', army: me.id, to: p.hex });
   if (!r.ok || !r.state.battle) throw new Error('no battle');
   for (const player of ['valley', 'southland'] as const) {
-    const at = { ...r.state, player } as CampaignState, root = new El('div'), hud = new CampaignHud({ root: root as unknown as HTMLElement, small: true, touch: true, menu: () => undefined, goTo: () => undefined });
+    const at = { ...r.state, player } as CampaignState, root = new El('div'), hud = new CampaignHud({ root: root as unknown as HTMLElement, small: true, touch: true, menu: () => undefined, realm: () => undefined, goTo: () => undefined });
     void hud.meet(meeting(engine, at)!, 'Antelope');
     const card = root.kids[root.kids.length - 1] as El, o = setupOf(engine, at, 'Antelope', { menu: () => undefined, decided: () => undefined, leave: () => undefined }).campaign!, lost = player === 'southland' ? ['If the garrison loses, Antelope and its region are lost.'] : [];
     const list = ['Battle at Antelope', '{army}', 'Garrison of {place}', '{n}', 'men in {n} unit', 'men in {n} units', 'Attacks from the south', 'Holds the north', 'Attacks from the south.', 'Holds the north.', 'Attacks from the south. Yours.', 'Holds the north. Yours.', 'Holds the gate in the north', 'Holds the gate in the north.', 'Holds the gate in the north. Yours.', '. Yours.', '.', 'Menu', 'Fight', '{men}'].map(like);
@@ -267,4 +267,13 @@ it('the short messages in a battle say what happened', () => {
   const said = files('src/render').flatMap(f => [...readFileSync(f, 'utf8').matchAll(/\.toast\(([^\n]*?)\)[;,} ]/g)].map(m => m[1]!)).filter(t => /['`]/.test(t)).flatMap(t => [...t.matchAll(/'([^']{3,})'|`([^`]+)`/g)].map(m => m[1] ?? m[2]!));
   expect([...new Set(said)].sort()).toEqual(['${inside.name} left the field', '${u.name}: ${u.n} men, ${u.mlabel}', 'Attack ${target.name}', 'Charge ${target.name}', 'End of replay', 'End of replay. It differs from the battle: please report this.',
     'Group ${n} is empty', 'Grouped', 'No units selected to save', 'Saved as group ${n}', 'Select a unit first', 'Speed ${session.speed}x', 'The AI now commands your army', 'Turn to face', 'Ungrouped', 'Watching the AI fight', 'You have command'].sort());
+});
+
+it('the bar has coin and grain with what the turn brings, and where it comes from in the tooltip', async () => {
+  const { purseLines, purseTip } = await import('./campaign/hud'), r = engine.realm(engine.newGame({ seed: 3, faction: 'southland' }));
+  const [coin, grain] = purseLines(r);
+  expect(`${coin!.now} ${coin!.name} ${coin!.change}`).toMatch(/^[\d,]+ coin [+\u2212][\d,]+$/);
+  expect(grain!.change).toMatch(/^\u2212/); // Almadena cannot feed itself
+  expect(grain!.low).toBe(r.starving > 0);
+  expect(purseTip(r)).toMatch(/Coin\t.*Mines \+\d+/);
 });

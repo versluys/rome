@@ -22,7 +22,7 @@ function open(start: CampaignState) {
   };
   const host: CampaignHost = {
     save: async (s, kind) => { log.push(`save ${kind}`); saved.push([kind, s]); if (slow) await new Promise<void>(done => { hold = done; }); },
-    menu: () => undefined, changed: s => { log.push('changed'); changes.push(s); },
+    menu: () => undefined, city: () => undefined, changed: s => { log.push('changed'); changes.push(s); },
   };
   const turns = new Turns(api, host, table, start);
   return { turns, log, saved, changes, press: async () => { press!(); await tick(); }, end: async (r: BattleResult | null) => { end!(r); await tick(); }, slow: () => { slow = true; }, release: async () => { hold!(); await tick(); } };
@@ -115,5 +115,19 @@ describe('the course of a campaign', () => {
     expect(t.log.length).toBe(n);
     await t.turns.give({ kind: 'endTurn' });
     expect(t.turns.state).toBe(at);
+  });
+});
+
+describe('an order from a panel over the map', () => {
+  it('is carried out at once, told on the map, and answered when it is refused', () => {
+    const t = open(fresh()), before = t.turns.state;
+    expect(t.turns.keep({ kind: 'tax', level: 'high' })).toBe(true);
+    expect(t.turns.state).not.toBe(before);
+    expect(api.realm(t.turns.state).tax).toBe('high');
+    expect(t.changes).toHaveLength(1);
+    expect(t.turns.waiting).toBe(false); // the next order goes through
+    const seat = [...api.places(t.turns.state).values()].find(x => x.faction === 'basin' && x.kind === 'capital')!;
+    expect(t.turns.keep({ kind: 'recruit', place: seat.id, t: 'nobody' })).toEqual(expect.any(String));
+    expect(t.changes).toHaveLength(1);
   });
 });

@@ -19,7 +19,7 @@
 // The briefing card and the after-battle survey (src/ui/aar/) belong to the sandbox: they ask about a
 // build, not about a campaign, so a campaign battle does not open them.
 import { createCampaign } from '../../campaign';
-import type { CampaignApi, CampaignEvent, CampaignHost, CampaignState, CampaignView, CampaignWorld, NewCampaign, OpenCampaign } from '../../shared/campaign';
+import type { CampaignApi, CampaignEvent, CampaignHost, CampaignState, CampaignView, CampaignWorld, HouseOrder, NewCampaign, OpenCampaign } from '../../shared/campaign';
 import type { FactionCode, RegionsFile } from '../../shared/hexmap';
 import { h } from '../../ui/aar/dom';
 import type { BattleView } from '../index';
@@ -104,6 +104,8 @@ class OpenGame implements CampaignView, Table {
 
   state(): CampaignState { return this.turns.state; }
   canSave(): boolean { return !this.turns.fighting; }
+  readonly books: CampaignView['books'] = { realm: () => this.api.realm(this.state()), city: p => this.api.city(this.state(), p), places: () => this.api.places(this.state()) };
+  keep(o: HouseOrder): true | string { return this.turns.keep(o); }
   pause(on: boolean): void { this.paused = on; this.map?.pause(on); this.battle?.pause(on); }
   close(): void {
     if (this.closed) return;
@@ -141,10 +143,11 @@ class OpenGame implements CampaignView, Table {
           halt: army => { void this.turns.give({ kind: 'halt', army }); },
           endTurn: () => { void this.turns.give({ kind: 'endTurn' }); },
           order: o => { void this.turns.give(o); },
+          city: place => { if (!this.turns.waiting) this.host.city(place); },
           tell: e => { this.hud?.tell(e); if (e.kind === 'taken' && e.place) this.taken(e.place); },
         });
-        this.hud = new CampaignHud({ root: i.root, small: i.small, touch: i.touch, menu: () => this.host.menu(), goTo: hex => this.goTo(hex) });
-        this.hud.setState(s);
+        this.hud = new CampaignHud({ root: i.root, small: i.small, touch: i.touch, menu: () => this.host.menu(), realm: () => { if (!this.turns.waiting) this.host.city(null); }, goTo: hex => this.goTo(hex) });
+        this.hud.setState(s, this.books.realm());
         const at = s.battle?.hex ?? mine?.hex ?? seat?.hex, [x, z] = at ? armies.ground.net.centre(at) : [0, 0];
         this.place ??= { x, z, dist: i.small ? OPEN_KM_SMALL : OPEN_KM };
         return armies;
@@ -182,7 +185,7 @@ class OpenGame implements CampaignView, Table {
   async show(events: readonly CampaignEvent[], after: CampaignState): Promise<void> {
     if (!this.armies || !this.hud) return;
     this.hud.clear();
-    this.hud.setState(after);
+    this.hud.setState(after, this.api.realm(after));
     await this.armies.play(events, after);
     if (this.closed || !this.map) return;
     const same = (a: Readonly<Record<string, FactionCode>>, b: Readonly<Record<string, FactionCode>>): boolean => a === b || Object.keys(b).every(k => a[k] === b[k]);

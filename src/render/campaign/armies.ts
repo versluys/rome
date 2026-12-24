@@ -44,6 +44,8 @@ export interface Commands {
   endTurn(): void;
   /** Splitting, joining, garrisons, and to hold. */
   order(o: Extract<CampaignOrder, { kind: 'split' | 'join' | 'garrison' | 'muster' | 'stand' }>): void;
+  /** The panel of one of his places: what it earns and trains. */
+  city(place: string): void;
   /** An event is on show now: say it. */
   tell(e: CampaignEvent): void;
 }
@@ -390,7 +392,8 @@ export class CampaignArmies implements MapArmies {
   private act(id: string): void {
     const own = this.own(), offer = this.offers.list.find(o => o.id === id);
     if (this.playing) return;
-    if (id === 'all') this.pickUnits(new Set(this.pickable().map(u => u.id)));
+    if (id === 'city' && this.city) this.on.city(this.city);
+    else if (id === 'all') this.pickUnits(new Set(this.pickable().map(u => u.id)));
     else if (id === 'none') this.pickUnits(new Set());
     else if (id.startsWith('go:') && own) { this.i.mark(undefined); this.on.march(own.army.id, id.slice(3)); }
     else if (offer) this.on.order(offer.order);
@@ -513,10 +516,12 @@ export class CampaignArmies implements MapArmies {
   }
   private cityWords(p: SeenPlace): PanelState {
     const region = this.i.network.regions.regions.find(r => r.id === p.region)?.name ?? p.name, out: PanelState = { ...inspectPlace(p, region), tabs: this.tabsOf(p.hex) };
-    if (!p.mine || !p.units.length) return out;
+    if (!p.mine) return out;
+    const open: PanelAct = { id: 'city', label: `Open ${p.name}`, main: true, small: true, tip: 'What it earns, the men it can train, and how to make up losses.' };
+    if (!p.units.length) return { ...out, acts: [open] };
     this.offers = placeOffers(this.api, this.on.state(), p.id, [...this.picks]);
     if (this.picks.size) return { ...out, ...this.picking(p.units) };
-    return { ...out, help: joinTips(`${this.i.touch ? 'Tap' : 'Click'} units to call them out.`, out.help), acts: p.units.length > 1 ? [{ id: 'all', label: 'Pick all' }] : [] };
+    return { ...out, help: joinTips(`${this.i.touch ? 'Tap' : 'Click'} units to call them out.`, out.help), acts: [open, ...(p.units.length > 1 ? [{ id: 'all', label: 'Pick all' }] : [])] };
   }
   /** What is said of a march at an army or a place, or null when there is none to be had. */
   private aimed(u: Own, { foe, aim, city, place, siege }: Way): AimWords | null {

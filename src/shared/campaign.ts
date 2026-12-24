@@ -170,6 +170,9 @@ export type CampaignOrder =
   | { readonly kind: 'battle'; readonly winner: Side | -1; readonly units: readonly [readonly UnitOutcome[], readonly UnitOutcome[]] }
   | { readonly kind: 'endTurn' };
 
+/** Orders that keep house: nobody walks and no battle comes of them. The panels over the map give these. */
+export type HouseOrder = Extract<CampaignOrder, { kind: 'tax' | 'recruit' | 'cancel' | 'refill' | 'disband' | 'buyGrain' }>;
+
 /**
  * How much the player knows of another faction's army (Eric, Dec 23: the fog of war is real). An army he
  * cannot see is not in the map at all. His own armies are always `full`.
@@ -365,6 +368,8 @@ export interface CampaignHost {
   save(s: CampaignState, kind: 'auto' | 'battle'): Promise<void>;
   /** The player asked for the menu: save under a name, load, settings, leave. */
   menu(): void;
+  /** The player asked for the panel of one of his places, or with null for that of his whole realm. */
+  city(place: PlaceId | null): void;
   /** After every order that changed the state, so panels over the map can follow. */
   changed(s: CampaignState, events: readonly CampaignEvent[]): void;
 }
@@ -374,6 +379,10 @@ export interface CampaignView {
   state(): CampaignState;
   /** False while a battle is open: there is no saving during one (Eric, Dec 22). */
   canSave(): boolean;
+  /** What a panel shows, worked out by the engine from the state of this moment. */
+  readonly books: { realm(): RealmView; city(place: PlaceId): CityView | null; places(): ReadonlyMap<PlaceId, PlaceView> };
+  /** Carries out an order from a panel at once, and the map follows. True, or why it was refused, in plain words. */
+  keep(o: HouseOrder): true | string;
   /** True while the menu covers the map: it stops drawing and takes no input. */
   pause(on: boolean): void;
   /** Take everything off the page and free it, so another campaign can open. */
