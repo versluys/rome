@@ -60,6 +60,8 @@ export const createCampaign: CreateCampaign = world => {
       return typeof done === 'string' ? no(done) : yes(done);
     }
 
+    if (o.kind === 'tax' || o.kind === 'recruit' || o.kind === 'cancel' || o.kind === 'refill' || o.kind === 'disband' || o.kind === 'buyGrain') return no('That order is not built yet.'); // placeholder from the contract (#306)
+
     const a = own(s, o.army);
     if (typeof a === 'string') return no(a);
     if (o.kind === 'stand') {
@@ -105,6 +107,8 @@ export const createCampaign: CreateCampaign = world => {
     plan: (s, army, to) => plan(land, fitMen(s), army, to),
     battleArmies: s => battleArmies(land, fitMen(s)),
     battleWalls,
+    realm: () => ({ treasury: { coin: 0, grain: 0 }, tax: 'normal', taxes: { low: { coin: 0, men: 0 }, normal: { coin: 0, men: 0 }, high: { coin: 0, men: 0 } }, coin: [], grain: [], starving: 0, price: { coin: 1, grain: 1 } }), // placeholder (#306)
+    city: () => null, // placeholder (#306)
     summary: s => ({ faction: s.player, ...(s.heir && { heir: s.heir }), turn: s.turn, regions: Object.values(s.regions).filter(f => f === s.player).length, won: s.won, lost: s.lost }),
     hash: hashState,
   };
