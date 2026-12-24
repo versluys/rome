@@ -1,0 +1,40 @@
+// What the panel offers for the units he has picked: only what the engine takes (#297).
+import { describe, expect, it } from 'vitest';
+import { createCampaign } from '../../campaign';
+import { Game, row, small } from '../../../tests/campaign/world';
+import { armyOffers, placeOffers } from './ranks';
+import { look, lookPlaces, type OwnArmy } from './seen';
+
+const api = createCampaign(small({ hexes: row(14), seats: { basin: '0,0', valley: '9,0' } }));
+const game = () => new Game(api, api.newGame({ seed: 5, faction: 'basin' }));
+const mine = (g: Game): OwnArmy[] => look(api, g.s).filter((a): a is OwnArmy => a.mine);
+const seat = (g: Game) => lookPlaces(api, g.s).get('capital:r-basin')!;
+
+describe('the orders a panel offers', () => {
+  it('splits, garrisons, joins and calls out, and every offer is one the engine takes', () => {
+    const g = game(), a = mine(g)[0]!, ids = a.units.slice(1, 3).map(u => u.id), offers = armyOffers(api, g.s, a, ids, [], seat(g));
+    expect(offers.list.map(o => o.id)).toEqual(['split', 'garrison']);
+    g.do(offers.list[0]!.order);
+    const [one, two] = mine(g) as [OwnArmy, OwnArmy], join = armyOffers(api, g.s, two, [], [one], seat(g));
+    expect(join.list.map(o => o.label)).toEqual([`Join with the ${one.name}`]);
+    expect(join.list[0]!.order).toEqual({ kind: 'join', army: two.id, into: one.id }); // whoever has the general keeps the name
+    expect(join.note).toBeUndefined();
+    g.do(join.list[0]!.order);
+    const back = mine(g)[0]!, put = armyOffers(api, g.s, back, ids, [], seat(g)).list.find(o => o.id === 'garrison')!;
+    g.do(put.order);
+    const out = placeOffers(api, g.s, 'capital:r-basin', [ids[0]!]);
+    expect(out.list.map(o => o.label)).toEqual(['Call out']);
+    expect(out.note).toContain('next turn');
+    g.do(out.list[0]!.order);
+    expect(mine(g)[1]!.left).toBe(0);
+    // Joined with men who were called out just now, nobody marches: he is told before.
+    expect(armyOffers(api, g.s, mine(g)[0]!, [], [mine(g)[1]!], seat(g)).note).toContain('more tired');
+  });
+  it('gives the engine\'s reason when the whole army is picked and there is no place to go into', () => {
+    const g = game();
+    g.do({ kind: 'march', army: mine(g)[0]!.id, to: '1,0' });
+    const a = mine(g)[0]!;
+    expect(armyOffers(api, g.s, a, a.units.map(u => u.id), [])).toEqual({ list: [], note: 'At least one unit has to stay in the army.' });
+    expect(placeOffers(api, g.s, 'capital:r-basin', [])).toEqual({ list: [] });
+  });
+});

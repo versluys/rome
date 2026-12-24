@@ -88,7 +88,7 @@ export interface HexPlace { region?: RegionRecord; roads?: string[]; peaks?: str
 function placeRows(id: string, p: HexPlace): string[] {
   const r = p.region;
   return [
-    ...(r ? [`<tr><td>Region</td><td><span class="sw" style="background:${FACTION_COLORS[r.faction]}"></span>${esc(r.name)}${r.hex === id ? (r.seat ? ' (faction capital)' : ' (capital)') : ''}</td></tr>`, row('Held by', FACTION_NAMES[r.faction]),
+    ...(r ? [`<tr><td>Region</td><td><span class="sw" style="background:${FACTION_COLORS[r.faction]}"></span>${esc(r.name)}${r.hex === id ? (r.seat ? ' (faction capital)' : ' (capital)') : ''}</td></tr>`, row(p.held?.some(([k]) => k === 'Town held by') ? 'Region held by' : 'Held by', FACTION_NAMES[r.faction]),
       ...(r.hex === id ? [row('Region size', `${num(r.hexes.length)} hexes`), row('Near', r.near)] : [])] : []),
     ...(p.held ?? []).map(([k, v]) => row(k, v)),
     ...(p.sight ? [row('Sight', p.sight)] : []),
