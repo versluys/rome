@@ -37,7 +37,13 @@ describe('soldier motion (#207)', () => {
       const T = tables.get(id)!, mt = !!troop(id).horse;
       for (const a of mt ? ['fallL', 'fallR'] as const : ['dieBack', 'dieFront', 'dieSide', 'dieSpin'] as const) { const r = T.at[a]!, [lo, hi] = reach(id, r[0] + r[1] - 1); expect(lo, `${id} ${a}`).toBeGreaterThan(-0.2); expect(lo, `${id} ${a}`).toBeLessThan(0.08); expect(hi, `${id} ${a}`).toBeLessThan(0.75); } }
   });
+  it('levels the phalanx spears, and swings an axe from above down (#284)', () => {
+    const tilt = (id: FigureId, row: number): number => { const T = tables.get(id)!, R = rigOf(id), c = R.handR.c, a = at(T, row, B.handR, c), b = at(T, row, B.handR, [c[0] + R.handR.g[0], c[1] + R.handR.g[1], c[2] + R.handR.g[2]]); return b[1] - a[1]; }; // how far the shaft points up: 1 is upright
+    expect(Math.abs(tilt('cl_ward', tables.get('cl_ward')!.at.guard![0]))).toBeLessThan(0.3);
+    const [r, n] = tables.get('al_axe')!.at.strikeA!, h = ACTIONS.strikeA.hit / ACTIONS.strikeA.s;
+    expect(tilt('al_axe', r)).toBeGreaterThan(0.8); expect(tilt('al_axe', r + Math.round(h * (n - 1)))).toBeLessThan(0.45); expect(tilt('al_axe', r + Math.round((h + 0.14) * (n - 1)))).toBeLessThan(0);
+  });
   it('puts a blow at its furthest reach at the moment it lands', () => {
-    for (const id of ['heavy', 'warband', 'hc_torc'] as const) { const T = tables.get(id)!, R = rigOf(id), [r, n] = T.at.strikeA!; let best = 0, z = -9; for (let i = 0; i < n; i++) { const q = at(T, r + i, B.handR, R.handR.c)[2]; if (q > z) { z = q; best = i; } } expect(Math.abs(best / (n - 1) - ACTIONS.strikeA.hit / ACTIONS.strikeA.s)).toBeLessThan(0.12); expect(z).toBeGreaterThan(0.5); }
+    for (const id of ['heavy', 'warband', 'hc_torc', 'cl_ward', 'ta_hinge', 'al_axe', 'al_quarry'] as const) { const T = tables.get(id)!, R = rigOf(id), [r, n] = T.at.strikeA!; let best = 0, z = -9; for (let i = 0; i < n; i++) { const q = at(T, r + i, B.handR, R.handR.c)[2]; if (q > z) { z = q; best = i; } } expect(Math.abs(best / (n - 1) - ACTIONS.strikeA.hit / ACTIONS.strikeA.s)).toBeLessThan(0.12); expect(z).toBeGreaterThan(0.5); }
   });
 });
