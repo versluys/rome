@@ -3,7 +3,7 @@ import type { PlayerRow } from '../shared/campaign';
 import { h } from '../ui/aar/dom';
 import type { AdminApi } from './admin-api';
 import type { Question } from './dialog';
-import { button, trouble, type Page } from './page';
+import { button, explained, trouble, type Page } from './page';
 import { STATUS_TEXT, dateText, errorText, recordText, seasonText, whoText } from './words';
 
 export interface Action { readonly label: string; readonly do: 'player' | 'admin' | 'removed' | 'deleteSaves'; readonly look?: 'main' | 'danger'; /** Asked first, in these words. */ readonly sure?: string }
@@ -55,8 +55,7 @@ export function playersPage(api: Pick<AdminApi, 'players' | 'add' | 'set' | 'del
   }
   const box = h('input', { type: 'email', id: 'sgEmail', autocomplete: 'off', required: true });
   const add = h('form', { class: 'panel', onsubmit: e => { e.preventDefault(); const email = box.value.trim(); void change(() => api.add(email), `${email} may play.`).then(ok => { if (ok) box.value = ''; }); } },
-    h('label', { for: 'sgEmail', text: 'Let someone in by email' }), h('div', { class: 'row' }, box, h('button', { type: 'submit', class: 'main', text: 'Add' })),
-    h('p', { class: 'quiet', text: 'This works before the person has ever signed in. The address must be the one of a Google account.' }));
+    explained(h('label', { for: 'sgEmail', text: 'Let someone in by email' }), 'This works before the person has ever signed in. The address must be the one of a Google account.'), h('div', { class: 'row' }, box, h('button', { type: 'submit', class: 'main', text: 'Add' })));
   void fill();
   return { title: 'Players', backLabel: 'Back to title', body: [add, wrong, done, list] };
 }

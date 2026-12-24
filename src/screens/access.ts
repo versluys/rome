@@ -26,18 +26,17 @@ export function choices(w: Who, hasSave: boolean): readonly Choice[] {
   }
 }
 
-/** Plain lines above the buttons: why the campaign can or cannot be played now. */
-export function says(w: Who): readonly string[] {
+export interface Said { readonly text: string; /** What it means for him, for a tooltip. */ readonly tip?: string }
+/** What stands above the buttons: why the campaign can or cannot be played now. */
+export function says(w: Who): Said {
   switch (w.status) {
-    case 'checking': return ['Looking up your sign-in.'];
-    case 'out': return [
-      'Sign in to start or load a campaign.',
-      'The admin sees your name, your email and a summary of your campaign: faction and heir, turn, regions held, battles won and lost, and when you last played. The admin screen never opens a save.',
-    ];
-    case 'waiting': return [`You are signed in${w.name ? ` as ${w.name}` : ''}, but not let in yet.`, 'The admin sees you on the list. Once you are let in, New game appears here.'];
-    case 'removed': return [`You are signed in${w.name ? ` as ${w.name}` : ''}, but this account may not play the campaign.`, 'Any saves you have are kept until the admin deletes them.'];
-    case 'unavailable': return ['Sign-in is not available yet, or there is no signal.', 'A campaign needs it. Everything under "Open to everyone" works without it.'];
-    case 'test': return ['This is a preview. Saves stay in this browser.'];
-    case 'player': case 'admin': return w.name ? [`Signed in as ${w.name}.`] : ['You are signed in.'];
+    case 'checking': return { text: 'Looking up your sign-in.' };
+    // What others see of him is no explanation of the game: he reads it before he signs in.
+    case 'out': return { text: 'The admin sees your name, your email and a summary of your campaign.', tip: 'The summary\tFaction and heir, turn, regions held, battles won and lost, and when you last played. The admin screen never opens a save.\nSign in\tYou need it to start or load a campaign.' };
+    case 'waiting': return { text: `You are signed in${w.name ? ` as ${w.name}` : ''}, but not let in yet.`, tip: 'The admin sees you on the list. Once you are let in, New game appears here.' };
+    case 'removed': return { text: `You are signed in${w.name ? ` as ${w.name}` : ''}, but this account may not play the campaign.`, tip: 'Any saves you have are kept until the admin deletes them.' };
+    case 'unavailable': return { text: 'Sign-in is not available yet, or there is no signal.', tip: 'A campaign needs it. Everything under "Open to everyone" works without it.' };
+    case 'test': return { text: 'This is a preview. Saves stay in this browser.' };
+    case 'player': case 'admin': return { text: w.name ? `Signed in as ${w.name}.` : 'You are signed in.' };
   }
 }

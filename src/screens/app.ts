@@ -8,7 +8,7 @@ import { ask, dialogOpen } from './dialog';
 import { loadPage, type Listed } from './load';
 import { menuPage } from './menu';
 import { newGamePage } from './new-game';
-import { button, pageNodes, type Page } from './page';
+import { button, explained, pageNodes, type Page } from './page';
 import { newSeed, NO_SAVE_IN_BATTLE, Playing } from './play';
 import { playersPage } from './players';
 import { findMap, SAVES_STAY_HERE } from './seams';
@@ -158,7 +158,7 @@ export class App {
     this.show(loadPage(saves, backLabel, SAVES_STAY_HERE || this.who.status === 'test', {
       load: m => void this.run(async () => {
         if (this.playing.unsaved() && (await ask(this.root, {
-          title: 'Load without saving?', body: [this.playing.refusal() ? 'You leave the battle you are fighting.' : 'What you did since the last save is lost. Go back to the menu to save it under a name first.'],
+          title: 'Load without saving?', body: [this.playing.refusal() ? 'You leave the battle you are fighting.' : explained(h('p', { text: 'What you did since the last save is lost.' }), 'To keep it, go back to the menu and save it under a name first.')],
           buttons: [{ value: 'yes', label: 'Load anyway', look: 'danger' }],
         })) !== 'yes') return;
         await this.opening(() => this.playing.resume(m.id));

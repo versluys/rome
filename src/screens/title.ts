@@ -1,15 +1,17 @@
 // The title: the name, the campaign, and the pages open to everyone.
 import { GAME_NAME, GAME_SUBTITLE, type SaveMeta } from '../shared/campaign';
 import { h } from '../ui/aar/dom';
+import { joinTips } from '../ui/tip';
 import { choices, mayPlay, says, type Choice, type Who } from './access';
+import { explained } from './page';
 import { seasonText, whoText } from './words';
 
 export const SIGN_IN = `/api/signin?back=${encodeURIComponent('/play')}`;
 /** Their own pages, outside /play, with no sign-in (Eric, Dec 22). */
 export const OPEN_PAGES: readonly { readonly href: string; readonly label: string; readonly says: string }[] = [
-  { href: '/', label: 'Sandbox battle', says: 'Fight one battle' },
-  { href: '/?view=field', label: 'Battlefields', says: 'Nine places' },
-  { href: '/?view=map', label: 'The map', says: 'Five states' },
+  { href: '/', label: 'Sandbox battle', says: 'One battle, with no campaign around it.' },
+  { href: '/?view=field', label: 'Battlefields', says: 'The nine places where battles will be fought.' },
+  { href: '/?view=map', label: 'The map', says: 'The five states, to look at.' },
 ];
 
 const LABELS: Readonly<Record<Choice, string>> = {
@@ -27,7 +29,7 @@ export interface TitleView {
 }
 
 export function titleNodes(v: TitleView): Node[] {
-  const lines = [...says(v.who), ...(v.savesStayHere && mayPlay(v.who) && v.who.status !== 'test' ? ['Saves stay in this browser for now. They do not follow you to another device yet.'] : [])];
+  const said = says(v.who), alone = v.savesStayHere && mayPlay(v.who) && v.who.status !== 'test', quiet = v.who.status !== 'waiting' && v.who.status !== 'removed' && v.who.status !== 'unavailable';
   const offer = choices(v.who, !!v.latest).map((c, i) => {
     if (c === 'signin') return h('a', { class: 'btn main', href: SIGN_IN, text: LABELS[c] });
     return h('button', { type: 'button', class: i === 0 && c !== 'settings' ? 'main' : '', onclick: () => v.pick(c) }, LABELS[c],
@@ -37,8 +39,7 @@ export function titleNodes(v: TitleView): Node[] {
     h('div', { class: 'name' }, h('h1', { tabindex: '-1', text: GAME_NAME }), h('p', { text: GAME_SUBTITLE })),
     h('div', { class: 'ways' },
       v.notice && h('p', { class: 'notice', role: 'status', text: v.notice }),
-      h('section', { class: 'panel', 'aria-label': 'Campaign' }, ...lines.map((text, i) => h('p', { class: i || v.who.status === 'player' || v.who.status === 'admin' || v.who.status === 'test' ? 'quiet' : '', text })), h('div', { class: 'stack' }, ...offer)),
-      h('section', { class: 'panel', 'aria-labelledby': 'sgOpen' }, h('h2', { id: 'sgOpen', text: 'Open to everyone' }),
-        h('div', { class: 'stack open' }, ...OPEN_PAGES.map(p => h('a', { class: 'btn', href: p.href }, p.label, h('small', { text: p.says })))),
-        h('p', { class: 'quiet', text: 'These have pages of their own. Your browser\'s Back button brings you back here.' }))))];
+      h('section', { class: 'panel', 'aria-label': 'Campaign' }, explained(h('p', { class: quiet ? 'quiet' : '', text: said.text }), said.tip), alone && explained(h('p', { class: 'quiet', text: 'Saves stay in this browser.' }), 'They do not follow you to another device yet.'), h('div', { class: 'stack' }, ...offer)),
+      h('section', { class: 'panel', 'aria-labelledby': 'sgOpen' }, explained(h('h2', { id: 'sgOpen', text: 'Open to everyone' }), joinTips(...OPEN_PAGES.map(p => `${p.label}\t${p.says}`), 'These have pages of their own. Your browser\'s Back button brings you back here.')),
+        h('div', { class: 'stack open' }, ...OPEN_PAGES.map(p => h('a', { class: 'btn', href: p.href, 'data-tip': p.says }, p.label))))))];
 }

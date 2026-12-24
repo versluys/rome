@@ -42,7 +42,7 @@ describe('title', () => {
     for (const status of ['checking', 'out', 'waiting', 'removed', 'player', 'admin', 'test', 'unavailable'] as const) {
       expect(choices({ status }, true).includes('players')).toBe(status === 'admin');
       expect(choices({ status }, true)).toContain('settings');
-      expect(says({ status }).join(' ')).not.toBe('');
+      expect(says({ status }).text).not.toBe('');
     }
   });
 
@@ -50,7 +50,10 @@ describe('title', () => {
     const t = title({ status: 'out' }), a = t.all('a').find(x => x.textContent === 'Sign in with Google')!;
     expect(a.attrs.href).toBe('/api/signin?back=%2Fplay');
     expect(SIGN_IN).toBe(a.attrs.href);
-    for (const word of ['name', 'email', 'faction', 'heir', 'turn', 'regions', 'battles won and lost', 'last played']) expect(t.textContent).toContain(word);
+    // What the admin sees is said before he signs in, and the details of the summary are behind its mark (#300).
+    expect(t.textContent).toContain('The admin sees your name, your email and a summary of your campaign.');
+    const tips = t.all().map(x => x.attrs['data-tip'] ?? '').join();
+    for (const word of ['Faction', 'heir', 'turn', 'regions', 'battles won and lost', 'last played']) expect(tips).toContain(word);
   });
 
   it('always leads to the battle, the battlefields and the map, with no sign-in', () => {
@@ -219,5 +222,27 @@ describe('colors', () => {
     // Ember never sits on the raised ground: at 4.2 to 1 it is too weak there, so a danger button fills up instead.
     for (const ground of [coin, panel, raised]) for (const ink of [text, quiet, gold, light, ...(ground === raised ? [] : [ember])]) expect(contrast(ink, ground), `${ink} on ${ground}`).toBeGreaterThanOrEqual(4.5);
     for (const button of [gold, light, ember]) expect(contrast(coin, button)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe('what explains is behind a mark (#300)', () => {
+  /** Every text of a page that is not in a heading, a button, a link or a label. */
+  const lines = (t: FakeEl): string[] => t.all('p').map(x => x.textContent).filter(Boolean);
+  const tips = (t: FakeEl): string => t.all().map(x => x.attrs['data-tip'] ?? '').filter(Boolean).join('\n');
+  const none = (): void => undefined;
+
+  it('leaves only states on the title, the settings, the load page and the menu', async () => {
+    const states = new Set<string>(), said: string[] = [];
+    for (const status of ['checking', 'out', 'waiting', 'removed', 'player', 'admin', 'test', 'unavailable'] as const) for (const savesStayHere of [true, false]) { const t = whole(titleNodes({ who: { status }, savesStayHere, pick: none })); for (const l of lines(t)) states.add(l); said.push(tips(t)); }
+    const players = whole(playersPage({ players: async () => [], add: none, set: none, deleteSaves: none } as never, async () => null).body);
+    await settle();
+    for (const p of [settingsPage('x', { profile: 'desktop', edgeScroll: true, setProfile: none, setEdgeScroll: none }), loadPage([], 'x', true, { load: none, remove: none }), menuPage({ refusal: () => null, save: async () => true, go: none })]) { const t = whole(p.body); for (const l of lines(t)) states.add(l); said.push(tips(t)); }
+    for (const l of lines(players)) states.add(l);
+    said.push(tips(players));
+    expect([...states].sort()).toEqual(['Land of Fire and Gold', 'Looking up your sign-in.', 'Nobody is on the list yet.', 'Saves stay in this browser.', 'Sign-in is not available yet, or there is no signal.', 'The admin sees your name, your email and a summary of your campaign.', 'There are no saves yet.',
+      'This is a preview. Saves stay in this browser.', 'You are signed in, but not let in yet.', 'You are signed in, but this account may not play the campaign.', 'You are signed in.']);
+    const all = said.join('\n');
+    for (const t of ['Back button brings you back here', 'They do not follow you to another device', 'New game appears here', 'kept until the admin deletes them', 'works without it', 'start or load a campaign', 'The wheel zooms|the wheel zooms', 'as a finger does', 'edge of the window', 'Touch works either way', 'at the end of every turn', 'just before each battle', 'a Google account', 'Before the march north'])
+      expect(t.split('|').some(x => all.includes(x)), t).toBe(true);
   });
 });
