@@ -107,6 +107,32 @@ export interface ArmySpec {
 /** A straight piece of wall on the field, end to end in metres. Nobody walks through it. Arrows and javelins fly over it. */
 export interface Wall { readonly x1: number; readonly z1: number; readonly x2: number; readonly z2: number }
 
+/** What grows on a piece of ground, or that it is water. The numbers in `Ground.cover` count along this list. Same names and order as the battlefield files. */
+export const GROUND_COVER = ['grass', 'scrub', 'forest', 'oak', 'marsh', 'water', 'bare'] as const;
+export type GroundCover = (typeof GROUND_COVER)[number];
+/** How deep water is. The numbers in `Ground.water` count along this list: dry land, a ford men can wade, too deep to cross. */
+export const GROUND_WATER = ['dry', 'ford', 'deep'] as const;
+export type GroundWater = (typeof GROUND_WATER)[number];
+
+/**
+ * The real ground of a battle (Phase 4, issue #229): a square grid of `n` by `n` points, `cell` metres apart, whose
+ * middle is the middle of the field. Row by row from the north-west: point (i, j) lies at x = (i - (n - 1) / 2) * cell,
+ * z = ((n - 1) / 2 - j) * cell. Side 0 starts in the south and faces north (+z), as on the open field.
+ *
+ * Every number in the lists is a whole number, so the ground is the same on every browser and survives a save. They
+ * are plain lists and not typed arrays, because typed arrays do not come back from JSON as they were.
+ */
+export interface Ground {
+  /** Name of the place, for messages and saves. The sim does not read it. */ readonly id?: string;
+  readonly n: number; readonly cell: number;
+  /** Heights in whole centimetres above any fixed level, n * n of them. Between points the height is blended. */
+  readonly height: readonly number[];
+  /** Index into GROUND_COVER for each point. No rule reads it yet. */
+  readonly cover?: readonly number[];
+  /** Index into GROUND_WATER for each point. No rule reads it yet: the water rules are a later step of #229. */
+  readonly water?: readonly number[];
+}
+
 export interface Soldier {
   readonly side: Side; readonly alive: boolean; readonly state: string;
   readonly x: number; readonly z: number; readonly a: number; readonly isCap: boolean;
@@ -155,6 +181,8 @@ export interface BattleConfig {
   readonly matchup?: boolean;
   /** Missing means the open field. A replay needs the same walls. */
   readonly walls?: readonly Wall[];
+  /** Real ground (#229). Missing means the made-up rolling field, with none of the rules for slope and high ground. A replay needs the same ground. */
+  readonly ground?: Ground;
 }
 
 type Units = readonly Unit[];
@@ -164,8 +192,10 @@ export interface SimApi {
   readonly HALF: number;
   readonly TYPES: Readonly<Record<string, UnitType>>;
   readonly ARMIES: readonly ArmySpec[];
-  /** Terrain height in metres at (x, z). */
+  /** Terrain height in metres at (x, z) in the battle that `init` set up last: from `BattleConfig.ground`, else the made-up field. */
   H(x: number, z: number): number;
+  /** Is the ground at (x, z) too steep for a formation? Always false without `BattleConfig.ground`. For drawing it, and for saying why a unit goes round. */
+  tooSteep(x: number, z: number): boolean;
   init(config?: BattleConfig): BattleState;
   step(dt?: number): void;
   replay(config: BattleConfig, log: readonly StampedOrder[], ticks: number): BattleState;
