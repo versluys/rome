@@ -68,7 +68,7 @@ describe('the size of a save', () => {
   it('has room to spare under the server\'s limit, even with 80 armies of 20 units', () => {
     for (const faction of FACTIONS) {
       const s = api.newGame({ seed: 4e9, faction, ...(faction === 'valley' && { heir: 'livara' as const }) }), a = s.armies[0]!, u = a.units[0]!;
-      expect(bytes(s)).toBeLessThan(10_000);
+      expect(bytes(s)).toBeLessThan(20_000); // about 13 KB since every capital has a garrison (#293)
       const armies = Array.from({ length: 80 }, (_, i) => ({ ...a, id: 9000 + i * 30, goal: '-100,100', units: Array.from({ length: 20 }, (_, k) => ({ ...u, id: 9001 + i * 30 + k })) }));
       expect(bytes({ ...s, explored, armies })).toBeLessThan(SAVE_BYTES_MAX / 2);
     }

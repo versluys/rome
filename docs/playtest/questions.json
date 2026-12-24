@@ -996,6 +996,63 @@
           ]
         }
       ]
+    },
+    "298": {
+      "changed": [
+        "Capitals and towns can be taken. Every capital has a garrison, and a garrison always fights. Leave men behind, or the other factions take the place back.",
+        "An enemy army blocks the road, however small. Attack it and it runs. Whoever loses runs: at home into a capital, elsewhere 8 to 10 hexes.",
+        "You have two armies. Pick unit cards to split an army, join two, or put men into a city."
+      ],
+      "watch": [
+        "Start a new campaign. Take a neighbour's region, garrison it, and see whether they come back for it.",
+        "March your army for a whole year and watch the seasons change."
+      ],
+      "questions": [
+        {
+          "id": "march",
+          "type": "choice",
+          "ref": "watch.1",
+          "text": "How far does an army get in one season?",
+          "options": [
+            "Too far",
+            "About right",
+            "Not far enough"
+          ]
+        },
+        {
+          "id": "season",
+          "type": "choice",
+          "ref": "watch.1",
+          "text": "Does a season feel like the right length for one turn?",
+          "options": [
+            "Yes",
+            "Too long: too much happens in one turn",
+            "Too short: too many turns with nothing to do"
+          ]
+        },
+        {
+          "id": "garrison",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "How was fighting small garrisons by hand?",
+          "options": [
+            "Good, every city should be fought for",
+            "Fine for big ones, tedious for small ones",
+            "Tedious: I want to settle it without a battle"
+          ]
+        },
+        {
+          "id": "block",
+          "type": "choice",
+          "ref": "changed.1",
+          "text": "A small army in your road felt like:",
+          "options": [
+            "A real obstacle",
+            "A nuisance",
+            "I did not meet one"
+          ]
+        }
+      ]
     }
   }
 }
