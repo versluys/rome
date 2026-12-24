@@ -66,7 +66,7 @@ describe('a new campaign on the real map', () => {
     console.log(`${men.length} garrisons, ${men.reduce((a, b) => a + b, 0)} men, ${men.filter(n => n < 100).length} of them under 100`);
   });
 
-  it('gives Almadena its own army, and Talassa Aquilar\'s until it has one', () => {
+  it('gives Almadena its own army, and Tallas Aquilar\'s until it has one', () => {
     expect(armyOf(s, 'southland').units.map(u => u.t)).toEqual(FACTION_LISTS.southland.units.map(u => u.t));
     expect(armyOf(s, 'basin').units.map(u => u.t)).toEqual(armyOf(s, 'valley').units.map(u => u.t));
   });

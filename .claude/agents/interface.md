@@ -17,7 +17,7 @@ You are the Interface agent for the Rome USA strategy game. Read `CLAUDE.md`, "P
 - **Plain first.** Until the last spiral, screens are simple and tidy. For a screen's real design, bring Eric two or three options with pictures. He picks, then you build.
 - **The Sierra design guide.** Once a page is skinned, it follows `docs/screens/design-guide.md` (Eric, Dec 22): name, colors, type and icon rules. Where the guide is silent, propose it as an option, and write what Eric picks into the guide.
 - **Original.** Nothing copied from the look or layout of Rome: Total War.
-- **Names.** Aquilar, Talassa, Almadena and Morivik, from the table in the contract, never typed into a screen.
+- **Names.** Aquilar, Tallas, Almadena and Morivik, from the table in the contract, never typed into a screen.
 - **The admin screen never opens a save.** It shows only the summary fields.
 - No new library without asking the Lead.
 

@@ -404,13 +404,13 @@ describe('the real map', () => {
     expect(api.sea!.plan(g.s, 900, '-27,-28')).toBeNull();
   });
 
-  it('tin still comes from Almadena: no ship brings it into the land of Talassa while others hold the mouth', () => {
+  it('tin still comes from Almadena: no ship brings it into the land of Tallas while others hold the mouth', () => {
     const s = start('basin'), of = (r: string): string => world.regions.regions.find(x => x.id === r)!.faction, tin = world.resources.ores.filter(o => o.ore === 'tin'), basin = new Set(world.regions.regions.filter(r => r.faction === 'basin').flatMap(r => r.hexes));
     expect(tin.length).toBeGreaterThan(0);
     for (const o of tin) expect(of(l.regionOf.get(o.hex)!), o.name).toBe('southland');
-    // From every harbor outside the river, for Almadena who has it and Talassa who wants it, no water leads to a hex of Talassa.
+    // From every harbor outside the river, for Almadena who has it and Tallas who wants it, no water leads to a hex of Tallas.
     for (const f of ['southland', 'basin', 'valley'] as const) for (const p of l.water.ports) if (!river.inside.has(p.hex) && p !== river.port && (f === 'valley' || p !== bay.port) && !bay.inside.has(p.hex)) expect([...from(s, f, p.hex).keys()].filter(h => basin.has(h)), `${f} from ${p.id}`).toEqual([]);
-    // With the mouth in its hands Talassa gets through, and Almadena still does not without its leave.
+    // With the mouth in its hands Tallas gets through, and Almadena still does not without its leave.
     expect(from(give(s, 'basin'), 'basin', port('san-diego-bay').hex).has(port('lewiston').hex)).toBe(true);
     expect([...from(give(s, 'basin'), 'southland', port('san-diego-bay').hex).keys()].filter(h => basin.has(h))).toEqual([]);
     // Nothing a ship does brings goods: an order changes nobody's coin or grain but for the price of a ship.
@@ -419,7 +419,7 @@ describe('the real map', () => {
     expect(g.s.economy).toEqual(had);
   });
 
-  it('Talassa builds nothing at Lewiston, and what the people there build in a harbor it has taken', () => {
+  it('Tallas builds nothing at Lewiston, and what the people there build in a harbor it has taken', () => {
     const s = rich(start('basin')), g = new Game(api, s);
     expect(g.no({ kind: 'build', harbor: 'lewiston', t: 'fin' })).toContain('has no shipwrights');
     g.s = { ...give(s, 'basin'), regions: { ...s.regions, willapa: 'basin' }, armies: s.armies.filter(a => a.faction === 'basin') };
@@ -471,7 +471,7 @@ describe('the real map', () => {
       expect('fleets' in g.s || 'shipyards' in g.s).toBe(false);
     });
 
-    it('build up to what the player has, but for Talassa, keep their ships in one harbor, and stay on their side of the mouths', () => {
+    it('build up to what the player has, but for Tallas, keep their ships in one harbor, and stay on their side of the mouths', () => {
       const g = float(new Game(api, start('cascadia')), fleet(4000, 'cascadia', port('elliott-bay').hex, 'fin', 8));
       const most = new Map<FactionCode, number>();
       for (let i = 0; i < 16; i++) { end(g); while (g.s.battle) g.fight(0, [0.9, 0.5]); for (const f of FACTIONS) most.set(f, Math.max(most.get(f) ?? 0, navy(g.s, f))); }

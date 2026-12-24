@@ -38,6 +38,15 @@ describe('a save of every format', () => {
   });
 });
 
+it('a save from before Talassa became Tallas shows the new name, and nothing else in it changes', () => {
+  const file = old(1), before = JSON.stringify(file), names = (s: CampaignState) => s.armies.map(a => a.name);
+  expect(names(file.state)).toContain('Talassa army');
+  const { state } = upgrade(file);
+  expect(names(state)).toEqual(names(file.state).map(n => n.replace('Talassa', 'Tallas')));
+  expect({ ...state, armies: null }).toEqual({ ...file.state, armies: null });
+  expect(JSON.stringify(file)).toBe(before);
+});
+
 describe('the steps', () => {
   const save = { ...old(1), state: { turn: 1, gold: 5 } as unknown as CampaignState };
   const steps = { 1: (s: Record<string, unknown>) => ({ ...s, gold: undefined, coin: s.gold }), 2: (s: Record<string, unknown>) => ({ ...s, coin: Number(s.coin) * 100 }) };

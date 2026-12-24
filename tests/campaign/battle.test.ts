@@ -16,7 +16,7 @@ import { armyOf, count, Game, put, reload, row, small, type Small } from './worl
 /** A round patch of flat land. */
 const disc = (n: number): string[] => { const out: string[] = []; for (let q = -n; q <= n; q++) for (let r = -n; r <= n; r++) if (Math.abs(q + r) <= n) out.push(`${q},${r}`); return out; };
 const game = (o: Small, faction: FactionCode = 'basin', turn = 2) => { const api = createCampaign(small(o)); return new Game(api, { ...api.newGame({ seed: 9, faction, ...(faction === 'valley' && { heir: 'cassor' as const }) }), turn }); };
-/** Talassa at -2,0 and Morivik at 0,0 on open ground. */
+/** Tallas at -2,0 and Morivik at 0,0 on open ground. */
 const meeting = (n = 4) => { const g = game({ hexes: disc(n), seats: { basin: '-2,0', cascadia: '0,0' } }); return g.do({ kind: 'march', army: g.army('basin').id, to: '0,0' }); };
 
 describe('meeting an enemy', () => {
@@ -26,7 +26,7 @@ describe('meeting an enemy', () => {
     expect(a).not.toHaveProperty('goal');
     expect(g.s.battle).toMatchObject({ attacker: a.id, defender: d.id, hex: '0,0' });
     expect(g.events.map(e => e.kind)).toEqual(['marched', 'met']);
-    expect(g.text).toContain('The Talassa army meets the Morivik army at Seat cascadia.');
+    expect(g.text).toContain('The Tallas army meets the Morivik army at Seat cascadia.');
     for (const o of [{ kind: 'endTurn' }, { kind: 'halt', army: a.id }, { kind: 'march', army: a.id, to: '1,1' }] as const) expect(g.no(o)).toBe('Two armies have met. Settle that battle first.');
   });
 
@@ -74,7 +74,7 @@ describe('the result', () => {
   it('takes losses off in order, brings back a share of those who fled, and drops empty units', () => {
     const g = meeting(), before = g.army('basin'), sides = g.api.battleArmies(g.s)!;
     expect(sides.map(x => x.officers)).toContain(OFFICERS.basin);
-    expect(sides[0].units.map(u => [u.t, u.n, u.men])).toEqual(before.units.map((u, i) => [u.t, i ? u.name : 'Talassa General', u.men]));
+    expect(sides[0].units.map(u => [u.t, u.n, u.men])).toEqual(before.units.map((u, i) => [u.t, i ? u.name : 'Tallas General', u.men]));
     // Beaten in its own land, it runs to its capital. Its men are the garrison there.
     const mine = before.units.map((u, i) => (i === 0 ? { left: 0, killed: u.men, fled: 0 } : i === 1 ? { left: 0, killed: u.men - 7, fled: 7 } : { left: u.men - 1, killed: 1, fled: 0 }));
     const his = g.army('cascadia').units.map(u => ({ left: u.men, killed: 0, fled: 0 }));
@@ -83,7 +83,7 @@ describe('the result', () => {
     expect(units.map(u => u.id)).toEqual(before.units.slice(1).map(u => u.id));
     expect(units[0]!.men).toBe(Math.floor((7 * FLED_BACK_PERCENT) / 100));
     expect(units[1]!.men).toBe(before.units[2]!.men - 1);
-    expect(g.text).toContain(`beats back the Talassa army at Seat cascadia. The Talassa army loses ${count(before) - count({ ...before, units })} men, the Morivik army 0 men.`);
+    expect(g.text).toContain(`beats back the Tallas army at Seat cascadia. The Tallas army loses ${count(before) - count({ ...before, units })} men, the Morivik army 0 men.`);
     // Leaderless from now on, and it can still fight.
     g.do({ kind: 'muster', place: 'capital:r-basin', units: units.map(u => u.id) }).do({ kind: 'endTurn' }).do({ kind: 'march', army: g.army('basin').id, to: '0,0' });
     expect(g.api.battleArmies(g.s)![0]).toMatchObject({ captain: '' });
@@ -117,7 +117,7 @@ describe('the result', () => {
     const home = meeting().fight(1, [0.5, 0.5]);
     expect(home.army('basin')).toBeUndefined();
     expect(home.s.garrisons!['capital:r-basin']).toHaveLength(10);
-    expect(home.events.at(-1)).toMatchObject({ kind: 'sheltered', army: 1, place: 'capital:r-basin', path: ['-1,0', '-2,0'], text: 'The Talassa army flees to Seat basin and joins the garrison.' });
+    expect(home.events.at(-1)).toMatchObject({ kind: 'sheltered', army: 1, place: 'capital:r-basin', path: ['-1,0', '-2,0'], text: 'The Tallas army flees to Seat basin and joins the garrison.' });
   });
 
   it('a beaten defender can march away in his own turn before he is caught again', () => {
@@ -154,7 +154,7 @@ describe('the result', () => {
 
   it('tells the two generals apart in the battle, and leaves a real name alone', () => {
     const g = meeting(), [a, d] = g.api.battleArmies(g.s)!;
-    expect([a.captain, d.captain]).toEqual(['Talassa General', 'Morivik General']);
+    expect([a.captain, d.captain]).toEqual(['Tallas General', 'Morivik General']);
     // The Sim takes a guard called like its general for the man himself.
     expect([a.units[0]!.n, d.units[0]!.n]).toEqual([a.captain, d.captain]);
     const army = g.army('basin');
@@ -173,7 +173,7 @@ describe('the result', () => {
     const out = (n: 0 | 1) => SIM.S.units.filter(u => u.side === n).map(u => ({ left: u.n, killed: 0, fled: 0 }));
     g.do({ kind: 'battle', winner: -1, units: [out(0), out(1)] });
     expect(g.army('basin').units.map(u => u.men)).toEqual(full);
-    expect(g.text).toContain('The Talassa army loses 0 men');
+    expect(g.text).toContain('The Tallas army loses 0 men');
   });
 
   it('refuses a result that does not add up, and keeps the battle', () => {
@@ -191,7 +191,7 @@ describe('walking on at the end of the turn', () => {
     const run = (save: boolean) => {
       const g = game({ hexes: [...row(12), ...row(12, 5)], seats: { basin: '0,0', cascadia: '7,0' } }), first = g.army('basin');
       // A second army of the same faction, on the other lane.
-      g.s = { ...g.s, armies: [...g.s.armies, { ...first, id: 50, name: 'Second Talassa army', hex: '0,5', units: first.units.map((u, i) => ({ ...u, id: 51 + i })) }], nextId: 90 };
+      g.s = { ...g.s, armies: [...g.s.armies, { ...first, id: 50, name: 'Second Tallas army', hex: '0,5', units: first.units.map((u, i) => ({ ...u, id: 51 + i })) }], nextId: 90 };
       g.do({ kind: 'march', army: first.id, to: '7,0' }).do({ kind: 'march', army: 50, to: '10,5' }).do({ kind: 'endTurn' });
       expect(g.s.turn).toBe(3);
       expect(g.s.battle).toMatchObject({ attacker: first.id, hex: '7,0' });
@@ -199,7 +199,7 @@ describe('walking on at the end of the turn', () => {
       if (save) g.s = reload(g.s);
       g.fight(0, [0.9, 0.5]);
       expect(g.s.armies.find(a => a.id === 50)).toMatchObject({ hex: '8,5', left: 0, goal: '10,5' });
-      expect(g.text).toContain('The Second Talassa army is on the march');
+      expect(g.text).toContain('The Second Tallas army is on the march');
       return g.api.hash(g.s);
     };
     expect(run(true)).toBe(run(false));

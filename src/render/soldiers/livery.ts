@@ -2,7 +2,7 @@
 // (the Republic's kit) or gold with fir green (the Clans'), and those colors are in the mesh, one for each
 // point. This finds them by hue and swaps them for the lead and trim colors Eric picked for each faction
 // on Dec 12 (#113), keeping the shade. Skin, leather, wood, horses and metal stay as they are.
-// A stand-in: when Art draws Talassa's and Almadena's own figures, this goes.
+// A stand-in: when Art draws Tallas's and Almadena's own figures, this goes.
 import type { Side } from '../../shared/battle';
 import type { FactionId, Rgb } from '../style';
 import { FACTION_COLORS, hex } from '../style/palettes';

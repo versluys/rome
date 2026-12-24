@@ -5,23 +5,30 @@ import { Body, heroic, knots } from '../hero/body';
 import type { Pose } from '../hero/model';
 import { band, bowl, bowlPoint, DETAIL, foldField, rimEl, shoulderSurface, skirt, sleeve, torsoShell } from '../hero/kit';
 import type { Bowl } from '../hero/kit';
+import { greave } from '../hero/parts';
 import { add, apply, basis, blob, bump, capped, chain, clamp, cross, curve, dot, lathe, lerp3, mix, mul, norm, rotX, rotZ, smooth, spline, sub, surface, TAU, torus, translate, tube } from './shapes';
 import type { V3, Xf } from './shapes';
 import { Fig } from './fig';
+import { armHoops, bracers, cone, curvedSword, faceCloth, harness, headCloth, lamellarCoat, linoCuirass, longAxe, peakCap, pennon, quilt, SHIELDS, sunHat, turban, wideShield } from './gear';
 
-export type Stance = 'line' | 'sword' | 'spear' | 'throw' | 'bow' | 'roof' | 'ride' | 'rideLance';
+export type Stance = 'line' | 'sword' | 'spear' | 'throw' | 'bow' | 'roof' | 'ride' | 'rideLance' | 'axe';
 export interface ManOpts {
   readonly stance: Stance;
-  readonly helmet: 'crest' | 'pot' | 'knob' | 'plume' | 'felt' | 'hood' | 'band' | 'none';
+  readonly helmet: 'crest' | 'pot' | 'knob' | 'plume' | 'felt' | 'hood' | 'band' | 'none'
+    // Tallas: a bronze helmet with a horse's mane, a peaked felt cap, a sun hat
+    | 'mane' | 'peak' | 'hat' | 'riderHat'
+    // Almadena: steel cones (linen roll and mail; plain; closed mail over the face; a gold sun on top), a turban, a head cloth
+    | 'cone' | 'steelCap' | 'mask' | 'sun' | 'turban' | 'cloth';
   readonly hair?: 'short' | 'wild' | 'braids'; readonly beard?: 'moustache' | 'full';
-  readonly armour: 'scale' | 'mail' | 'none';
+  readonly armour: 'scale' | 'mail' | 'none' | 'lino' | 'lamellar' | 'quilt' | 'harness';
   readonly doublers?: boolean;
   /** 'tunic' for the faction cloth, 'bare' for a bare chest. */ readonly chest?: 'tunic' | 'bare';
   readonly hem?: number;
-  readonly legs: 'greaves' | 'bare' | 'trousers';
+  readonly legs: 'greaves' | 'bare' | 'trousers' | /** Trousers under steel shin guards. */ 'plated';
+  /** Steel hoops over the arms, or leather wrist guards. */ readonly arms?: 'hoops' | 'bracers'; /** Cloth over nose and mouth. */ readonly faceCloth?: boolean; /** A flag on the lance. */ readonly pennon?: boolean;
   readonly cloak?: 'long' | 'short'; readonly torc?: boolean; readonly sash?: boolean; readonly apron?: boolean;
-  readonly shield?: 'tall' | 'oval' | 'round' | 'small';
-  readonly weapon?: 'javelin' | 'spear' | 'sword' | 'javelins' | 'bow' | 'lance';
+  readonly shield?: 'tall' | 'oval' | 'round' | 'small' | keyof typeof SHIELDS;
+  readonly weapon?: 'javelin' | 'spear' | 'sword' | 'javelins' | 'bow' | 'lance' | /** The phalanx spear. */ 'pike' | 'axe' | 'chopper' | 'shortSword' | 'longLance';
   /** A wolf pelt over the shoulders and fur round the shins. */ readonly fur?: boolean; /** Fir green war paint across the eyes. */ readonly warPaint?: boolean;
   /** A rolled scarf at the neck. */ readonly scarf?: boolean;
   readonly quiver?: boolean; readonly scabbard?: boolean;
@@ -44,6 +51,7 @@ const SHIELD_L = { elbowL: [-0.285, 1.17, 0.06] as V3, handL: { wrist: [-0.205, 
 const BASE: Record<Stance, Pose> = {
   line: { ...LEGS, ...HEADS, ...SHO, ...SHIELD_L, elbowR: [0.275, 1.16, -0.02], handR: { wrist: [0.305, 1.09, 0.22], axis: ax(0.02, 1, 0.12), r: 0.0145 } },
   spear: { ...LEGS, ...HEADS, ...SHO, ...SHIELD_L, elbowR: [0.275, 1.16, -0.02], handR: { wrist: [0.31, 1.13, 0.22], axis: ax(0.02, 1, 0.16), r: 0.0145 } },
+  axe: { ...LEGS, ...HEADS, ...SHO, ...SHIELD_L, elbowR: [0.285, 1.16, -0.03], handR: { wrist: [0.32, 1.12, 0.20], axis: ax(0.03, 1, 0.06), r: 0.0165 } },
   sword: { ...LEGS, ...HEADS, ...SHO, ...SHIELD_L, elbowR: [0.30, 1.18, -0.08], handR: { wrist: [0.335, 1.33, 0.12], axis: ax(0.05, 0.93, 0.32), r: 0.016 } },
   throw: { ...LEGS, ...HEADS, ...SHO, ...SHIELD_L, elbowR: [0.375, 1.38, -0.17], handR: { wrist: [0.36, 1.60, -0.06], axis: ax(-0.03, 0.14, 1), r: 0.0125 } },
   bow: { ...LEGS, ...HEADS, ...SHO, elbowL: [-0.26, 1.24, 0.17], handL: { wrist: [-0.23, 1.27, 0.42], axis: ax(0.1, 1, -0.05), r: 0.014 }, elbowR: [0.29, 1.15, -0.06], handR: { wrist: [0.24, 1.07, 0.18], axis: ax(-0.5, -0.12, 0.85), r: 0.008 } },
@@ -60,7 +68,7 @@ const KNOB: Bowl = { rx: 0.098, ry: 0.165, rzF: 0.11, rzB: 0.122, cy: -0.012, cz
 const CAP: Bowl = { rx: 0.097, ry: 0.15, rzF: 0.112, rzB: 0.124, cy: 0, cz: -0.006, rimY: () => 0.03, point: (_a, el) => 1 - 0.12 * Math.max(0, Math.sin(el)) };
 
 export function man(m: Fig, o: ManOpts): void {
-  const P = POSES[o.stance], b = new Body(P), H = b.headXf, n = (k: number, min = 4) => m.n(k, min), seated = o.stance === 'ride' || o.stance === 'rideLance';
+  const P = POSES[o.stance], b = new Body(P), H = b.headXf, n = (k: number, min = 4) => m.n(k, min), seated = o.stance === 'ride' || o.stance === 'rideLance', trousers = o.legs === 'trousers' || o.legs === 'plated', east = o.armour === 'lino' || o.armour === 'lamellar' || o.armour === 'quilt' || o.armour === 'harness';
   DETAIL.small = true;
   const g = (slot: string) => m.p(slot);
 
@@ -85,7 +93,7 @@ export function man(m: Fig, o: ManOpts): void {
   // the hero's shoe stands on the ground; a rider's hangs at his ankle
   const shoes = (top: number): void => { const f = new Fig(m.detail); b.shoe(f.at('footR'), 1, 'leather', top); b.shoe(f.at('footL'), -1, 'leather', top); m.add(f, translate(0, P.ankleR[1] - 0.085, 0)); };
   const cloth = 'tunic';
-  if (o.legs === 'trousers') {
+  if (trousers) {
     for (const side of [1, -1] as const) {
       m.at(side > 0 ? 'legR' : 'legL');
       const hip = side > 0 ? P.hipR : P.hipL, kn = side > 0 ? P.kneeR : P.kneeL, an = side > 0 ? P.ankleR : P.ankleL, f = foldField({ n: 6, amp: 1, seed: 20 + side });
@@ -93,7 +101,8 @@ export function man(m: Fig, o: ManOpts): void {
       limbW(m, 'trousers', kn, an, (t, d, a) => mix(0.05, 0.03, smooth(0.1, 1, t)) + 0.019 * bump(t - 0.27, 0.17) * Math.max(0, -d[2]) + 0.017 + 0.005 * f(a + 2, t) * bump(t, 0.25), 30, 26);
       blob(g('trousers'), 0.072, 0.072, 0.074, translate(kn[0], kn[1], kn[2] + 0.004), n(18), n(12));
       const T = norm(sub(kn, an)); let N = sub([0, 0, 1], mul(T, T[2])); N = norm(N); const B = cross(T, N);
-      for (const dir of [1, -1]) tube(g('leatherDark'), t => { const tt = mix(0.06, 0.6, t), a = dir * t * TAU * 2 + 1, d = add(mul(B, Math.cos(a)), mul(N, Math.sin(a))); return add(lerp3(an, kn, tt), mul(d, mix(0.047, 0.062, tt / 0.6) + 0.010 * Math.max(0, -d[2]) * (tt / 0.6))); }, () => 0.0055, n(5), n(44), T);
+      if (o.legs === 'plated') greave(m, b, side, { mat: 'steel', rim: 'gold', strap: 'leatherDark', off: 0.020, ridge: 0.003, hoops: 5 });
+      else for (const dir of [1, -1]) tube(g('leatherDark'), t => { const tt = mix(0.06, 0.6, t), a = dir * t * TAU * 2 + 1, d = add(mul(B, Math.cos(a)), mul(N, Math.sin(a))); return add(lerp3(an, kn, tt), mul(d, mix(0.047, 0.062, tt / 0.6) + 0.010 * Math.max(0, -d[2]) * (tt / 0.6))); }, () => 0.0055, n(5), n(44), T);
     }
     shoes(0.1);
   } else {
@@ -101,7 +110,8 @@ export function man(m: Fig, o: ManOpts): void {
     const from = seated ? 0.1 : clamp((0.94 - (o.hem ?? 0.60) - 0.15) / 0.425, 0.1, 0.7);
     b.leg(m.at('legR'), 1, from); b.leg(m.at('legL'), -1, from);
     shoes(0.13);
-    if (o.legs === 'greaves') for (const side of [1, -1] as const) {
+    if (o.legs === 'greaves' && east) for (const side of [1, -1] as const) greave(m.at(side > 0 ? 'legR' : 'legL'), b, side, { mat: 'bronze', rim: 'bronze', strap: 'leatherDark', ridge: 0.004 });
+    else if (o.legs === 'greaves') for (const side of [1, -1] as const) {
       m.at(side > 0 ? 'legR' : 'legL');
       const kn = side > 0 ? P.kneeR : P.kneeL, an = side > 0 ? P.ankleR : P.ankleL, T = norm(sub(an, kn)); let N = sub([0, 0, 1], mul(T, T[2])); N = norm(N); const B = cross(T, N);
       const G = (u: number, t: number): V3 => { // a plate round the front of the shin, flared at the knee
@@ -123,13 +133,17 @@ export function man(m: Fig, o: ManOpts): void {
     if (seated) for (const s of [1, -1] as const) { // the skirt lies over the thighs
       const hip = s > 0 ? P.hipR : P.hipL, kn = s > 0 ? P.kneeR : P.kneeL, f = foldField({ n: 6, amp: 1, seed: 31 + s });
       limbW(m.at(s > 0 ? 'legR' : 'legL'), cloth, hip, lerp3(hip, kn, 0.72), (t, _d, a) => mix(0.118, 0.092, t) + 0.010 * f(a, t) * t, 32, 14);
-    } else skirt(m.at('skirt').p('skirt'), b, { yTop: 1.0, yHem: hem, off: o.legs === 'trousers' ? 0.034 : 0.012, flare: 0.045, folds: { n: 10, amp: 0.018, seed: 3 }, nu: n(110, 20), nv: n(40, 6) });
+    } else skirt(m.at('skirt').p('skirt'), b, { yTop: 1.0, yHem: hem, off: trousers ? 0.034 : 0.012, flare: 0.045, folds: { n: 10, amp: 0.018, seed: 3 }, nu: n(110, 20), nv: n(40, 6) });
   } else if (!seated) skirt(m.at('skirt').p('skirt'), b, { yTop: 0.99, yHem: hem, off: 0.034, flare: 0.04, folds: { n: 9, amp: 0.016, seed: 9 }, nu: n(100, 20), nv: n(34, 6) });
   m.at('torso');
   if (seated) blob(m.at('pelvis').p(cloth), 0.180, 0.12, 0.15, translate(0, 0.93, -0.01), n(28), n(16)); // hips in the saddle
 
   m.at('torso');
-  if (o.armour !== 'none') {
+  if (o.armour === 'lino') linoCuirass(m, b, n, seated, o.weapon !== 'shortSword');
+  else if (o.armour === 'lamellar') lamellarCoat(m, b, n, seated);
+  else if (o.armour === 'quilt') quilt(m, b, n);
+  else if (o.armour === 'harness') harness(m, b, n);
+  else if (o.armour !== 'none') {
     const slot = o.armour === 'scale' ? 'scale' : 'mail', off = 0.026;
     // scales are rows of rounded plates: relief and shading from one pattern
     const pat = (a: number, y: number): number => {
@@ -139,7 +153,7 @@ export function man(m: Fig, o: ManOpts): void {
     };
     torsoShell(g(slot), b, seated ? 0.90 : 0.96, 1.47, (a, y) => off + 0.005 * pat(a, y), n(150), n(84), { col: (u, v) => { const y = mix(seated ? 0.90 : 0.96, 1.47, v); return slot === 'mail' ? 1 : 0.62 + 0.45 * Math.min(1, pat(u * TAU, y) * 1.6); } });
     if (slot === 'mail') {
-      if (!seated) skirt(m.at('skirt').p(slot), b, { yTop: 1.0, yHem: 0.74, off: o.legs === 'trousers' ? 0.044 : 0.022, flare: 0.032, folds: { n: 7, amp: 0.008, seed: 11 }, nu: n(90, 20), nv: n(16, 5), stiff: 1.2, hemWave: 0.008 });
+      if (!seated) skirt(m.at('skirt').p(slot), b, { yTop: 1.0, yHem: 0.74, off: trousers ? 0.044 : 0.022, flare: 0.032, folds: { n: 7, amp: 0.008, seed: 11 }, nu: n(90, 20), nv: n(16, 5), stiff: 1.2, hemWave: 0.008 });
       for (const s of [1, -1] as const) sleeve(m.at(s > 0 ? 'armR' : 'armL').p(slot), b, s, 0, 0.42, 0.018, { n: 4, amp: 0.004, seed: 13 + s }, n(32), n(10));
     } else if (!seated) skirt(m.at('skirt').p('leather'), b, { yTop: 0.985, yHem: 0.80, off: 0.020, flare: 0.03, folds: { n: 14, amp: 0.012, seed: 4 }, nu: n(110, 20), nv: n(10, 4), stiff: 0.4, hemWave: 0.002 });
     m.at('chest');
@@ -151,10 +165,13 @@ export function man(m: Fig, o: ManOpts): void {
     }
   }
 
+  if (o.arms === 'hoops') armHoops(m, b, n); else if (o.arms === 'bracers') bracers(m, b, n);
+
   // ---------------- belt, sash, apron
   m.at('torso');
-  if (o.sash) { band(g('trim'), b, 0.985, 0.085, 0.034, n(60), n(6), 0.01); m.at('skirt'); tube(g('trim'), t => add(b.torso(Math.PI / 2 - 0.9, 0.96, 0.04), [0.01 * Math.sin(t * 6), -0.24 * t, 0.035 * t]), t => 0.026 * capped(t, 0.05, 0.02), n(8), n(10)); }
-  else { band(g('leather'), b, 0.985, 0.05, 0.038, n(60), n(5)); const p = b.torso(Math.PI / 2, 0.985, 0.045); blob(g('bronze'), 0.032, 0.026, 0.010, translate(...p), n(14), n(8)); }
+  const belt = east ? 0.016 : 0;
+  if (o.sash) { band(g('trim'), b, 0.985, 0.085, 0.034 + belt, n(60), n(6), 0.01); m.at('skirt'); tube(g('trim'), t => add(b.torso(Math.PI / 2 - 0.9, 0.96, 0.04 + belt), [0.01 * Math.sin(t * 6), -0.24 * t, 0.035 * t]), t => 0.026 * capped(t, 0.05, 0.02), n(8), n(10)); }
+  else { band(g('leather'), b, 0.985, 0.05, 0.038 + belt, n(60), n(5)); const p = b.torso(Math.PI / 2, 0.985, 0.045 + belt); blob(g('bronze'), 0.032, 0.026, 0.010, translate(...p), n(14), n(8)); }
   m.at('skirt');
   if (o.apron && !seated) for (let k = 0; k < 5; k++) {
     const a = Math.PI / 2 + (k - 2) * 0.135, top = b.torso(a, 0.968, 0.05), out = norm([Math.cos(a), 0, Math.sin(a)]), path = (t: number): V3 => add(add(top, [0, -0.27 * t, 0]), mul(out, 0.045 * t));
@@ -175,6 +192,7 @@ export function man(m: Fig, o: ManOpts): void {
   m.at('pelvis');
   if (o.scabbard) { const d = norm([0.05, -1, -0.32]), top: V3 = seated ? [-0.25, 0.98, -0.10] : [0.235, 0.96, -0.07]; tube(g('leatherDark'), t => add(top, mul(d, 0.62 * t)), (t, a) => capped(t, 0.02, 0.06) / Math.hypot(Math.cos(a) / 0.011, Math.sin(a) / 0.029), n(10), n(8), [0, 0, 1]); tube(g('bronze'), t => add(top, mul(d, 0.52 + 0.1 * t)), (t, a) => (1.12 * capped(t, 0.05, 0.3)) / Math.hypot(Math.cos(a) / 0.011, Math.sin(a) / 0.029), n(10), n(4), [0, 0, 1]); tube(g('bone'), t => add(top, mul(d, -0.13 * t)), t => 0.015 + 0.008 * bump(t - 1, 0.18) + 0.010 * bump(t, 0.1), n(9), n(8)); }
   if (o.shield) shield(m.at('handL'), o, b, n);
+  if (o.faceCloth) faceCloth(m.at('head'), H, n);
   if (o.weapon) weapon(m.at('handR'), o, b, n);
   // the Legion fights with the sword: a second weapon in the same grip, drawn when the lines close
   if (o.weapon === 'javelin' && o.stance !== 'roof') weapon(m.at('prop2'), { ...o, weapon: 'sword' }, b, n);
@@ -201,7 +219,16 @@ function head(m: Fig, o: ManOpts, H: Xf, b: Body, n: N): void {
   if (o.hair === 'braids') for (const s of [1, -1]) tube(m.at('neck').p('hair'), spline([apply(H, [s * 0.07, -0.05, 0.0]), [s * 0.115, 1.49, 0.05], [s * 0.115, 1.39, 0.125], [s * 0.10, 1.27, 0.145]]), t => 0.0135 * (1 + 0.28 * Math.sin(t * 60)) * capped(t, 0.02, 0.06), n(7), n(40));
 
   m.at('head');
-  if (hel === 'crest' || hel === 'pot' || hel === 'plume' || hel === 'knob') {
+  if (hel === 'cone') cone(m, H, n, { wrap: true, mail: 'open', sun: false, tuft: false });
+  if (hel === 'steelCap') cone(m, H, n, { wrap: true, mail: 'none', sun: false, tuft: false });
+  if (hel === 'mask') cone(m, H, n, { wrap: false, mail: 'mask', sun: false, tuft: true });
+  if (hel === 'sun') cone(m, H, n, { wrap: true, mail: 'open', sun: true, tuft: false });
+  if (hel === 'peak') peakCap(m, H, n);
+  if (hel === 'hat') sunHat(m, H, n, 0.125, 0.15);
+  if (hel === 'riderHat') sunHat(m, H, n, 0.115, 1);
+  if (hel === 'turban') turban(m, H, n);
+  if (hel === 'cloth') headCloth(m, H, n);
+  if (hel === 'crest' || hel === 'pot' || hel === 'plume' || hel === 'knob' || hel === 'mane') {
     const B = hel === 'knob' ? KNOB : POT, metal = g(hel === 'plume' ? 'silver' : hel === 'knob' ? 'iron' : 'bronze'), rim = (a: number, off = 0, del = 0) => apply(H, bowlPoint(B, a, rimEl(B, a) + del, off));
     bowl(metal, B, H, n(64), n(24));
     tube(metal, t => rim(t * TAU, 0.002), () => 0.0065, n(6), n(56));
@@ -210,11 +237,15 @@ function head(m: Fig, o: ManOpts, H: Xf, b: Body, n: N): void {
     const aF = knots([0, 0.25, 0.45, 0.7, 0.9, 1], [0.98, 0.8, 0.86, 1.06, 1.0, 0.82]);
     if (hel !== 'knob') for (const sx of [1, -1]) surface(metal, n(14), n(18), (s, t) => { const a = mix(0.12, aF(t), s), y = mix(B.rimY(a) - 0.004, -0.1, t), p = Body.headRaw(a, y), q = add(p, mul(norm([p[0], 0, p[2]]), 0.011 + 0.006 * Math.sin(Math.PI * s) * Math.sin(Math.PI * t))); if (sx < 0) q[0] = -q[0]; return apply(H, q); }, { size: [0.06, 0.12], inside: apply(H, [0, -0.02, 0]) });
     if (hel === 'knob') { lathe(metal, v => { const r = knots([0, 0.25, 0.45, 0.62, 0.85, 1], [0.034, 0.016, 0.012, 0.021, 0.017, 0.0])(v); return [r, v * 0.06]; }, n(14), n(12), chain(translate(0, KNOB.cy + KNOB.ry - 0.006, KNOB.cz), H)); for (let k = 0; k < 14; k++) { const p = rim((k / 14) * TAU, 0.002, 0.11); blob(metal, 0.010, 0.010, 0.010, translate(...p), n(6), n(4)); } }
-    if (hel === 'crest' || hel === 'plume') {
+    if (hel === 'crest' || hel === 'plume' || hel === 'mane') {
       // a solid horsehair crest over the crown, front to back, streaked and ragged at the top
-      const tall = hel === 'plume' ? 0.135 : 0.095, len = hel === 'plume' ? -1.75 : -1.05;
+      const mane = hel === 'mane', tall = mane ? 0.150 : hel === 'plume' ? 0.135 : 0.095, len = mane ? -1.95 : hel === 'plume' ? -1.75 : -1.05;
       const edge = (u: number) => { const ps = mix(0.85, len, u), a = ps > 0 ? Math.PI / 2 : 1.5 * Math.PI, el = Math.PI / 2 - Math.abs(ps), p = bowlPoint(POT, a, Math.max(-0.2, el), 0.004), c = bowlPoint(POT, a, Math.max(-0.2, el), 0.03); return { p, up: norm(sub(c, p)) }; };
-      surface(g('crest'), n(18), n(52), (v, u) => { const { p, up } = edge(u), a = v * TAU, h = tall * Math.pow(Math.sin(Math.PI * mix(0.08, 0.94, u)), 0.5) * (0.92 + 0.08 * Math.sin(u * 90)), end = capped(u, 0.03, 0.03), y = (0.5 - 0.5 * Math.cos(a)) * h; return apply(H, add(add(p, mul(up, y * end)), [Math.sin(a) * mix(0.010, 0.021, y / h) * end, 0, -0.012 * (y / h)])); }, { closedU: true, size: [0.2, 0.35], col: (v, u) => (0.6 + 0.4 * Math.abs(Math.sin(u * 90))) * mix(0.7, 1.08, 0.5 - 0.5 * Math.cos(v * TAU)) });
+      surface(g('crest'), n(18), n(52), (v, u) => { const { p, up } = edge(u), a = v * TAU, h = tall * Math.pow(Math.sin(Math.PI * mix(0.08, 0.94, u)), 0.5) * (0.92 + 0.08 * Math.sin(u * 90)), end = capped(u, 0.03, 0.03), y = (0.5 - 0.5 * Math.cos(a)) * h; return apply(H, add(add(p, mul(up, y * end)), [Math.sin(a) * (mane ? mix(0.018, 0.036, y / h) : mix(0.010, 0.021, y / h)) * end, 0, -0.012 * (y / h)])); }, { closedU: true, size: [0.2, 0.35], col: (v, u) => (0.6 + 0.4 * Math.abs(Math.sin(u * 90))) * mix(0.7, 1.08, 0.5 - 0.5 * Math.cos(v * TAU)) });
+      if (mane) { // the crest sits in a turquoise holder and falls down his back like a horse's mane
+        tube(g('trim'), u => { const e = edge(mix(0.02, 0.98, u)); return apply(H, add(e.p, mul(e.up, 0.008))); }, () => 0.0175, n(7), n(40), [1, 0, 0]);
+        tube(g('crest'), spline([[0, 0.02, -0.150], [0, -0.05, -0.205], [0, -0.17, -0.215], [0, -0.31, -0.190]].map(p => apply(H, p as V3))), (t, a) => capped(t, 0.10, 0.25) * (1 + 0.08 * Math.sin(a * 6)) / Math.hypot(Math.cos(a) / 0.034, Math.sin(a) / 0.036), n(12), n(20), [0, 0, 1], { col: u => 0.65 + 0.35 * Math.abs(Math.sin(u * 19)) });
+      }
     }
   }
   if (hel === 'felt') { bowl(g('linen'), CAP, H, n(40), n(16)); tube(g('trim'), t => apply(H, bowlPoint(CAP, t * TAU, rimEl(CAP, t * TAU) + 0.03, 0.002)), () => 0.0115, n(6), n(36)); }
@@ -275,6 +306,11 @@ function cloak(m: Fig, b: Body, yLow: number, seated: boolean, n: N): void {
 
 function shield(m: Fig, o: ManOpts, b: Body, n: N): void {
   const g = (slot: string) => m.p(slot), roof = o.stance === 'roof', seated = o.stance === 'ride' || o.stance === 'rideLance';
+  const wide = SHIELDS[o.shield as keyof typeof SHIELDS];
+  if (wide) {
+    const Z = seated ? norm([-1, 0.05, 0.22]) : norm([wide.w > 0.9 ? -0.10 : -0.18, 0.03, 1]), X = norm(cross([0, 1, 0], Z)), Y = cross(Z, X), c = seated ? [-0.42, 1.22, 0.06] as V3 : add(b.grip(-1).C, add(wide.at, mul(Z, -0.012)));
+    wideShield(m, wide, X, Y, Z, c, n); return;
+  }
   const kind = o.shield!, W = kind === 'tall' ? 0.66 : kind === 'oval' ? 0.60 : kind === 'round' ? 0.80 : 0.50, Hh = kind === 'tall' ? 1.10 : kind === 'oval' ? 1.14 : W;
   const C = b.grip(-1).C;
   // shield frame: X across, Y up, Z out of the face
@@ -305,6 +341,12 @@ function weapon(m: Fig, o: ManOpts, b: Body, n: N): void {
     tube(g('iron'), t => at(mix(s0 - 0.07, s0 + 0.03, t)), t => r * 1.2 * capped(t, 0.6, 0.001), n(7), n(4), x);
   };
   if (w === 'spear') shaft(C, ax0, -1.02, 1.28, 0.0135, 0.27, 0.034);
+  if (w === 'pike') { shaft(C, ax0, -0.98, 1.62, 0.0155, 0.32, 0.040); tube(g('trim'), t => add(C, mul(ax0, mix(1.46, 1.55, t))), () => 0.021, n(7), n(4)); tube(g('bronze'), t => add(C, mul(ax0, mix(-1.10, -0.88, t))), t => 0.020 * capped(t, 0.7, 0.02), n(7), n(8)); }
+  if (w === 'longLance') { shaft(C, ax0, -0.95, 2.42, 0.0165, 0.30, 0.036); tube(g('trim'), t => add(C, mul(ax0, mix(2.22, 2.33, t))), () => 0.023, n(7), n(4)); }
+  if (w === 'axe') longAxe(m, C, ax0, n);
+  if (w === 'chopper') curvedSword(m, C, ax0, n, 0.62, 0.075);
+  if (w === 'shortSword') curvedSword(m, C, ax0, n, 0.58, 0.046);
+  if (o.pennon) pennon(m, C, ax0, 1.62, n);
   if (w === 'lance') shaft(C, ax0, -1.0, 1.75, 0.0145, 0.26, 0.030);
   if (w === 'javelins') { m.at('prop1'); shaft(C, ax0, -0.62, 0.72, 0.010, 0.17, 0.020); m.at('handL'); if (o.shield) for (const k of [0, 1]) shaft(add(b.grip(-1).C, [0.03 + 0.04 * k, 0, -0.05]), norm([0.10 + 0.06 * k, 1, 0.12]), -0.55, 0.68, 0.0095, 0.17, 0.019); }
   if (w === 'javelin') { m.at('prop1'); // the Legion's heavy javelin: a wooden shaft, a pyramid block and a long iron shank

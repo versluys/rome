@@ -66,7 +66,7 @@ export const SIZES: readonly (readonly [number, string])[] = [
 export const ROUND_PERCENT = 50;
 
 // ---- What each faction fields at the start (src/data/units.ts) ----
-/** Talassa borrows Aquilar's list until its phalanx works (#276, #277). When it has its own, only this line changes. */
+/** Tallas borrows Aquilar's list until its phalanx works (#276, #277). When it has its own, only this line changes. */
 export const START_LIST: Readonly<Record<FactionCode, { readonly units: ArmySpec['units']; readonly borrowed?: true }>> = {
   valley: { units: ARMIES[0].units },
   cascadia: { units: ARMIES[1].units },

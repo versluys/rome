@@ -39,9 +39,9 @@ export const TYPES = {
   hc_hearth: { key: 'hc_hearth', label: "Chief's Hearth Riders", cls: 'cap', mounted: true, men: 16, files: 8, sp: 2.4, rk: 3.2, walk: 3.0, run: 8.5, atk: 9, dsk: 4, arm: 6, shd: 3, chg: 10, mor: 15, disc: 0.8, val: 2.14, rad: 0.95, reach: 1.9,
     cost: { coin: 0, grain: 7, manpower: 0 } },
 
-  // ---- Talassa (docs/units/roster.md, "Talassa"; Eric picked the army on Dec 22, issue #256)
+  // ---- Tallas (docs/units/roster.md, "Tallas"; Eric picked the army on Dec 22, issue #256)
   // Ward Shields (cl_ward), its phalanx, wait for the phalanx rule (#276) and the AI that raises it (#277),
-  // so Talassa has no army list yet. Its Archers and Skirmishers are the shared units below.
+  // so Tallas has no army list yet. Its Archers and Skirmishers are the shared units below.
   // Cornel Lances were approved at 40 men and charge 15; 36 and 12 keep Torcbearers a match for them.
   cl_lance:  { key: 'cl_lance', label: 'Cornel Lances', cls: 'cav', mounted: true, weight: 'heavy', men: 36, files: 10, sp: 2.4, rk: 3.2, walk: 3.0, run: 8.5, atk: 11, dsk: 5, arm: 5, shd: 0, chg: 12, mor: 13, disc: 0.75, val: 2.12, rad: 0.95, reach: 1.9,
     cost: { coin: 555, grain: 15, manpower: 108 } },
@@ -107,7 +107,7 @@ export const ARMIES: readonly [ArmySpec, ArmySpec] = [
 
 // Almadena's starting list, the one its balance was measured with (docs/units/roster.md, "Built in #256").
 // Kept apart from ARMIES, whose first two entries are the sandbox's default battle. The campaign can read it
-// in place of the stand-in in START_LIST (src/campaign/rules.ts). Talassa's follows with Ward Shields (#276, #277).
+// in place of the stand-in in START_LIST (src/campaign/rules.ts). Tallas's follows with Ward Shields (#276, #277).
 // Placed for the south side, facing north. The order from left to right matters: Palm Shields stand on the
 // left, where the horse of both sandbox armies comes from, and the Kiln Riders ride on the right.
 export const FACTION_LISTS: { readonly southland: ArmySpec } = {

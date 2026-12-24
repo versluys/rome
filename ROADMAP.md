@@ -67,7 +67,7 @@ Known and accepted at sign-off, not blocking:
 
 - Two unit matchups miss their design: Clan Riders lose to River Marines (meant to win) and Heavy Infantry beats Warband (meant to be even). A `stats` PR can fix either.
 - Archers in skirmish mode barely move when they fall back (#199).
-- The battle still uses the old faction names. Eric chose Aquilar, Talassa, Almadena and Morivik on Dec 21.
+- The battle still uses the old faction names. Eric chose Aquilar, Tallas, Almadena and Morivik on Dec 21.
 - No agent has measured frame rate or load time on a real laptop or iPhone.
 
 ## Campaign map (issues #8 and #22)
@@ -112,7 +112,7 @@ The rebalance after the river overrides is locked. The Valley's edge is San Fran
 4. **Lake Pend Oreille (Idaho panhandle):** no water route from the sea, as in our world. Its outlet, the Pend Oreille River, runs north-west into Canada and joins the Columbia just past the border, off the map, and the upper Columbia rapids (Priest Rapids, Rock Island, Kettle Falls) and Box Canyon on the Pend Oreille stay real. The lake is reached two ways (Eric, Dec 4): a road north from Lewiston, and a lake fleet built on the lake that sails the lake and the Clark Fork but cannot reach the sea, as real steamboats ran above the rapids.
 5. **Tulare Lake (Eric, Dec 11, #104):** the lake in the southern San Joaquin Valley stays full, as it was before farms drained it. Its historic extent and the facts in its map note come from sources QA confirms in Phase 2.
 6. **All drained lakes at their pre-1850 extent (Eric, Dec 20, #167):** Tule Lake and Lower Klamath Lake (Klamath Basin), Owens Lake, Buena Vista Lake and Kern Lake join Tulare Lake. Their shorelines come from cited historic sources. Other candidates the pipeline finds go to Eric before they are added.
-7. **Tin only in Almadena (Eric, Dec 22):** Talassa depends on Almadena for tin. Silver Hill, near Spokane, really holds a little tin and is left off the map (#255).
+7. **Tin only in Almadena (Eric, Dec 22):** Tallas depends on Almadena for tin. Silver Hill, near Spokane, really holds a little tin and is left off the map (#255).
 8. Everything else follows real data, exactly, since children may learn from it.
 9. The map shows a note wherever an override applies, for example: "In our world, Willamette Falls blocks this river at Oregon City." Any fact used in a note is confirmed by QA first.
 
@@ -156,7 +156,7 @@ Desktop first, phone supported. The earlier "phone first" rule was an agent's in
 
 **Phase 2 is closed (Eric, Dec 22, 2026).** Known and accepted at closing, not blocking:
 - Peak heights have no second source yet, and the San Pedro and Hueneme harbor ratings and the Buena Vista Lake note are unconfirmed. The data files label them.
-- Whether supply lines hold back Talassa, which has 67% of the copper and 75% of the silver, is a Phase 3 test (#246).
+- Whether supply lines hold back Tallas, which has 67% of the copper and 75% of the silver, is a Phase 3 test (#246).
 - The movement allowance per turn is still to be settled by feel in Phase 3 (see "To settle it" above).
 
 **Active from Dec 20, 2026, alongside the last Phase 1 work (Eric).** The Data Pipeline agent owns `pipeline/` and `data/hex/`. First steps: the pipeline scaffold, a source manifest, and the hex grid over the five states at the three candidate sizes (#147).
@@ -190,7 +190,7 @@ Python scripts turn USGS (United States Geological Survey) elevation, rivers, so
 
 **Active from Dec 22, 2026: Eric approved this plan (PR #258).** Turns, grain and coin, upkeep, goods moved at a real cost, war between four factions, and ships, with everything saved.
 
-Done means: Eric signs in, starts a campaign as any of the four factions, and plays it over many sittings on laptop and iPhone. He marches, recruits, feeds his armies, trades, fights and sails, against factions that do sensible things. Talassa cannot arm its best troops without tin from Almadena. And he says it feels like a campaign and not a demo.
+Done means: Eric signs in, starts a campaign as any of the four factions, and plays it over many sittings on laptop and iPhone. He marches, recruits, feeds his armies, trades, fights and sails, against factions that do sensible things. Tallas cannot arm its best troops without tin from Almadena. And he says it feels like a campaign and not a demo.
 
 ### Spirals
 
@@ -201,24 +201,24 @@ Same method as Phase 2: each spiral is a thin slice that ends with one preview a
 | 0. The game around the battle (#236) | Sign-in, saves, title and new game screens, admin; turns and seasons; march, meet an enemy, fight, come back with the losses (#248 to #254) | Does a campaign started on the laptop open on the iPhone? Does he always know how to get back? | Lead, Server, Interface, Campaign, Render, Sim |
 | 1. Marching and holding ground | Several armies for each side; taking towns and capitals; garrisons; winter on the passes; stewards (simple rules that run the other factions) | Is the marching allowance right by feel? Does a season feel like the right length? | Campaign, Render, Interface |
 | 2. Coin, grain and men | Income by region and town, taxes, recruiting, upkeep, hunger, road building, the city panel | Is there a real choice every turn, or one right answer? | Campaign, Interface, Designer, QA |
-| 3. The tin road (#257) | Goods that travel at a cost, trade between factions, caravans on the desert roads, raids and escorts, bronze | Does cutting the road hurt Talassa? Is it worth guarding? | Campaign, Render, Interface, QA |
+| 3. The tin road (#257) | Goods that travel at a cost, trade between factions, caravans on the desert roads, raids and escorts, bronze | Does cutting the road hurt Tallas? Is it worth guarding? | Campaign, Render, Interface, QA |
 | 4. War | Auto-resolve priced on all four rosters; all four armies in 3D battle; generals and their deaths | Does he trust auto-resolve enough to use it? Do the four armies fight differently? | Campaign, Sim, Designer, Render, Art |
 | 5. Ships | Fleets, sea and river movement, passage at the Columbia mouth and the Golden Gate, trade fleets, island cities, sea battles without a 3D view | Should summer wind slow ships going north? Is taking the Columbia mouth worth a war? | Campaign, Render, Designer, QA |
 | 6. The Fallen Empire opens | Start positions from the story, the choice of heir, one design pass over every screen to the Sierra design guide, with the desktop battle layout (#63) | Which look? Does the first hour pull him in? | Interface, Art, Render, Lore Keeper |
 
-**Side work that can start at once,** because later spirals wait on it: the tin sites (#255), and roster options for Talassa and Almadena (#256).
+**Side work that can start at once,** because later spirals wait on it: the tin sites (#255), and roster options for Tallas and Almadena (#256).
 
 **Agents.** Three are new: **Campaign** (the rules, nothing on screen), **Server** (sign-in and saves) and **Interface** (screens and panels). Each writes in its own folders, so they can work at the same time. At most three run at once.
 
 ### The tin road (Eric, Dec 22)
 
-**Eric's decision:** Talassa has to depend on Almadena for tin, through a supply network that travels over the desert.
+**Eric's decision:** Tallas has to depend on Almadena for tin, through a supply network that travels over the desert.
 
 Three things stood in the way. Eric settled all three on Dec 22 (PR #258).
 
-**1. Talassa has tin of its own.** Two of the map's six tin sites, a quarter of the tin by weight. Both come off (#255). Majuba Hill goes because its tin was found underground in 1917, so an Iron Age miner would not have worked it. Silver Hill goes as override 7 above, with a map note.
+**1. Tallas has tin of its own.** Two of the map's six tin sites, a quarter of the tin by weight. Both come off (#255). Majuba Hill goes because its tin was found underground in 1917, so an Iron Age miner would not have worked it. Silver Hill goes as override 7 above, with a map note.
 
-**2. Talassa may not need tin at all.** It holds 37% of the iron, with a major site at Iron Springs. If iron does the same job as bronze, the road carries nothing anyone wants. **Decided:** Talassa's best troops, the phalanx and the heavy horse, need bronze to recruit and to replace losses. Its light horse and levies do not. The Designer builds the roster options on that (#256).
+**2. Tallas may not need tin at all.** It holds 37% of the iron, with a major site at Iron Springs. If iron does the same job as bronze, the road carries nothing anyone wants. **Decided:** Tallas's best troops, the phalanx and the heavy horse, need bronze to recruit and to replace losses. Its light horse and levies do not. The Designer builds the roster options on that (#256).
 
 **3. Ships beat the desert.** The data already holds Roman freight prices: 1 by sea, 5 to 10 by river, 52 by land. The Lead's estimate of the cost from the Temescal mine:
 
@@ -228,13 +228,13 @@ Three things stood in the way. Eric settled all three on Dec 22 (PR #258).
 | Lahontan, beside the Yerington copper | 3,967 | 2,076, through San Francisco Bay |
 | Payette, the capital | 6,802 | 2,253, up the Columbia |
 
-Left alone, the tin for the capital would sail up the Columbia at a third of the price and the desert would sit empty. **Decided:** whoever holds the mouth of a river or bay decides what passes. At the start Morivik holds the Columbia mouth and shuts out metal, and Talassa breaks free of the desert by taking it. The Lead applies the same rule to Aquilar at the Golden Gate. Until spiral 5 all trade is by land, so the road works from the day it is built and ships must then respect it.
+Left alone, the tin for the capital would sail up the Columbia at a third of the price and the desert would sit empty. **Decided:** whoever holds the mouth of a river or bay decides what passes. At the start Morivik holds the Columbia mouth and shuts out metal, and Tallas breaks free of the desert by taking it. The Lead applies the same rule to Aquilar at the Golden Gate. Until spiral 5 all trade is by land, so the road works from the day it is built and ships must then respect it.
 
 **The two roads.** The **Mojave road** runs Bernardino, Mojave, Vegas, Groom: about 2 turns on dirt in summer. The **Owens road** runs up the dry side of the Sierra by Coso, Inyo and Mammoth to Lahontan, about as long. Cut one and tin takes the other at a higher price. Cutting both means war in two places.
 
-**It binds both sides.** Almadena has no copper at all, so its own bronze waits on Talassa's copper or Aquilar's.
+**It binds both sides.** Almadena has no copper at all, so its own bronze waits on Tallas's copper or Aquilar's.
 
-**Two ways for Talassa to break free,** both on purpose: take the Columbia mouth, which is already its war goal, or take Vegas, where a small tin mine stands closer to Groom than Temescal does.
+**Two ways for Tallas to break free,** both on purpose: take the Columbia mouth, which is already its war goal, or take Vegas, where a small tin mine stands closer to Groom than Temescal does.
 
 **How we know it works:** the seeded runs in #257 and #246.
 
@@ -272,7 +272,7 @@ He approved spiral 0 on Dec 23 (#260). Spiral 1 is #293.
 - **Whoever loses runs,** like an army that flees without a fight. In land of its own faction it goes to a capital and joins the garrison (#292). Elsewhere it runs 8 to 10 hexes toward home. This holds for a beaten attacker too, so that he breaks contact.
 - **A garrison always fights,** however small. It never slips away and never opens the gates. The Lead's concern: there are 54 capitals and no quick battle until spiral 4, so taking land means many small 3D battles. If that wears on him, auto-resolve moves forward.
 - **The other factions defend and retake lost ground.** They march at his armies in their land and at regions they lost. They start no wars of conquest, and leave each other alone until battles can be settled without the player.
-- **Almadena fights with its own army** (#289, merged on his word). It still wins 62% of test battles against Aquilar, and the balance is fixed before spiral 4. Talassa borrows Aquilar's until its phalanx works (#276, #277).
+- **Almadena fights with its own army** (#289, merged on his word). It still wins 62% of test battles against Aquilar, and the balance is fixed before spiral 4. Tallas borrows Aquilar's until its phalanx works (#276, #277).
 
 ### Eric approved spiral 1 (Dec 23, #298)
 
@@ -291,10 +291,10 @@ He approved spiral 0 on Dec 23 (#260). Spiral 1 is #293.
 Spiral 2 is #306. It is built in two parts: the rules first, measured in seeded campaigns, and then the city panel.
 
 - **A lost main army takes about a year,** 4 turns, to raise again from his home cities.
-- **Grain follows the real soil.** Talassa has 45% of the map's grain and Almadena 5%. Until trade comes in spiral 3, Almadena buys grain with coin at a poor price.
+- **Grain follows the real soil.** Tallas has 45% of the map's grain and Almadena 5%. Until trade comes in spiral 3, Almadena buys grain with coin at a poor price.
 - **Taxes are one setting for the whole realm:** low, normal or high. High brings coin now and slows the growth of men to recruit.
 - Road building is its own small step after this spiral.
-- **Built, waiting for his playtest (Dec 24).** Seeded campaigns of 40 turns, with a stand-in for the battles: an army is trained again in 3 to 4 turns; an early army and growth first end close together for Aquilar and Talassa; no tax level is always right. The weak point is that Almadena and Morivik hardly gain land under any plan.
+- **Built, waiting for his playtest (Dec 24).** Seeded campaigns of 40 turns, with a stand-in for the battles: an army is trained again in 3 to 4 turns; an early army and growth first end close together for Aquilar and Tallas; no tax level is always right. The weak point is that Almadena and Morivik hardly gain land under any plan.
 - **From his first play of it (Dec 24):** units churned in front of a gate when a group was ordered through (#315, fixed: they pass in a column); he wants to send garrisoned men into the field under a captain, and a new general at the main capital every year or two (#314, built).
 - **Rules he has not seen:** a quarter of the coin over 4,000 is spent by the court each turn, and grain comes in evenly over the year instead of at a harvest.
 
@@ -326,7 +326,7 @@ The battle, the map and the battlefield viewer are separate pages today, and not
 - **Goods (Eric, Dec 10):** cattle (leather) and wine join grain, metal, timber and silver. Costs stay coin to recruit, grain upkeep per turn, and manpower from a regional pool.
 - **Story start (Eric, Dec 10):** The Fallen Empire frame, and the campaign opens war-first, with the civil war's first battle already fought. Start positions come from the four capitals.
 - **Rosters:** every faction needs a battle roster before auto-resolve can price its armies. The Southland and Basin rosters are built after the first campaign tooling is in place (Eric, Dec 11); the options are drawn up beside spiral 0 so he has time to choose (#256).
-- **Names (Eric, Dec 21 and 22):** the campaign shows Aquilar, Talassa, Almadena and Morivik from its first screen. The data files keep `valley`, `basin`, `southland` and `cascadia` as codes.
+- **Names (Eric, Dec 21 and 22):** the campaign shows Aquilar, Tallas, Almadena and Morivik from its first screen. Tallas was called Talassa until Eric renamed it on Dec 24; older issues and briefs keep the old name. The data files keep `valley`, `basin`, `southland` and `cascadia` as codes.
 
 ### Maritime layer (part of Phase 3; Eric, Dec 10 and Dec 11)
 
@@ -364,7 +364,7 @@ Invented factions with Eric's backstories, campaign AI (including fleets), long-
 | 2. Battle music | Music that follows the fight: waiting, closing, fighting, victory, defeat; one set of instruments for each of today's two armies | Does it change at the right moments? Would he leave it on for an hour? | After 1 |
 | 3. Battle voices | Units answer orders; warnings when a unit wavers, runs or loses its general; war cries | Are the lines right? Which ones wear thin? | After 2 |
 | 4. Campaign map | First: music by season and faction, wind, sea, rivers and forest by place, armies on the march, buttons. Later: turns, cities, recruiting, messages | Does the map feel alive or busy? | First part after 3; the rest waits on Phase 3 |
-| 5. Four cultures, full mix | Music and voices for Talassa and Almadena, the general's speech before battle, one balancing pass over everything | Can he tell the four factions apart with his eyes shut? | Waits on the two missing rosters, his story drafts and the deployment phase (Phase 4) |
+| 5. Four cultures, full mix | Music and voices for Tallas and Almadena, the general's speech before battle, one balancing pass over everything | Can he tell the four factions apart with his eyes shut? | Waits on the two missing rosters, his story drafts and the deployment phase (Phase 4) |
 
 **Eric's decisions, Dec 22:** voices from free, open-source tools only, no paid service; soldiers speak English for orders and warnings, with war cries in each faction's older tongue (for example Latin for Aquilar, Gaulish for Morivik); sound gets its own review slot of one PR.
 
