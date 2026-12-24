@@ -1,7 +1,7 @@
 // Every number and stand-in the campaign's rules use, each with where it comes from. The march's numbers
 // (allowance, costs, snow loss) are not here: they come from data/hex/movement-10mi.json.
 import { ARMIES, FACTION_LISTS } from '../data/units';
-import type { ArmySpec } from '../shared/battle';
+import type { ArmySpec, UnitClass } from '../shared/battle';
 import type { TaxLevel } from '../shared/campaign';
 import type { FactionCode, Ore, SettlementSize, Yield } from '../shared/hexmap';
 
@@ -17,6 +17,25 @@ export const GENERAL_NAME = 'General';
 export const FAR_BIGGER = 3;
 /** How far a far smaller army slips away, in hexes (Eric, Dec 23: "Slips but farther. 8-10 hexes"). */
 export const SLIP_LEAST = 8, SLIP_MOST = 10;
+
+// ---- Settling a hopeless battle without playing it (Eric, Dec 24). Read off real battles: "Settling a hopeless battle" in docs/campaign-spec.md. ----
+
+/**
+ * The bigger army has FAR_BIGGER times the men, and its men are worth at least this much in battle for 100 of the
+ * other's (men times `val` in src/data/units.ts). A guess on the safe side: armies of nothing but archers or
+ * poor foot lost some battles at up to 280.
+ */
+export const SETTLE_WORTH_PERCENT = 350;
+type Settled = Readonly<Record<'open' | 'stand' | 'gate', readonly [number, number]>>;
+/**
+ * What the winner pays, in a hundred of as many of his own men as are worth what the losers are. In open field, against a
+ * stand, and at the gate of a city. The middle 80 of 100 measured battles, but at least 10 in the open, where a few men who ran at once cost nothing.
+ */
+export const SETTLE_PRICE: Settled = { open: [10, 55], stand: [20, 65], gate: [25, 95] };
+/** Of the beaten, so many in a hundred are killed. The others run. The middle 80 of 100 measured battles. */
+export const SETTLE_KILLED: Settled = { open: [35, 75], stand: [55, 88], gate: [53, 75] };
+/** Who does the dying, man for man. Rounded from the same battles: archers hardly fight, and the general stays behind the foot. */
+export const SETTLE_BLEEDS: Readonly<Record<UnitClass, number>> = { inf: 4, cav: 3, cap: 2, skirm: 2, archer: 1 };
 
 // ---- The fog of war (Eric, Dec 23), in hexes of 10 miles. All first guesses. ----
 
