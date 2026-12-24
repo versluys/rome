@@ -128,7 +128,7 @@ describe('a steward', () => {
     const api = createCampaign(realWorld()), s = api.newGame({ seed: 1, faction: 'southland' }), hood = 'capital:hood', real = new Game(api, { ...s, garrisons: { ...s.garrisons, [hood]: [...s.garrisons![hood]!, ...foot(5000, 300)] }, nextId: 6000 });
     end(real);
     expect(real.s.garrisons![hood]).toEqual(s.garrisons![hood]);
-    expect(count(real.s.armies.at(-1)!)).toBe(300);
+    expect(count(real.s.armies.at(-1)!)).toBeGreaterThanOrEqual(300); // and their losses are made up while they are inside
     expect(real.events).toHaveLength(1); // and nobody is told
   });
 });
@@ -141,7 +141,9 @@ describe('on the real map', () => {
       const g = new Game(api, api.newGame({ seed: 1, faction, ...(faction === 'valley' && { heir: 'tavian' as const }) })), start = g.s.armies.map(a => a.hex);
       for (const a of g.s.armies) if (a.faction !== faction && !a.name.endsWith('scouting party')) expect(postOf(land, g.s, a)!.hex).toBe(a.hex);
       for (let i = 0; i < 8; i++) end(g);
-      expect(g.s.armies.map(a => a.hex)).toEqual(start);
+      expect(g.s.armies.slice(0, start.length).map(a => a.hex)).toEqual(start);
+      // Whoever was raised since stands at a post of his own.
+      for (const a of g.s.armies.slice(start.length)) expect(postOf(land, g.s, a)!.hex).toBe(a.hex);
       expect(g.s.regions).toEqual(api.newGame({ seed: 1, faction, ...(faction === 'valley' && { heir: 'tavian' as const }) }).regions);
     }
   });

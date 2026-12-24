@@ -62,16 +62,16 @@ export const GARRISON_NAMES: Readonly<Record<Kind, string>> = { inf: 'Foot', arc
 // ---- Coin, grain and men (#306). All first guesses, tuned with the seeded campaigns in docs/campaign-spec.md. ----
 
 /** What the people of a capital or a town pay in a turn, by its size. */
-export const CITY_COIN: Readonly<Record<'capital' | 'town', Readonly<Record<SettlementSize, number>>>> = { capital: { 1: 5, 2: 10, 3: 25, 4: 50, 5: 110 }, town: { 1: 3, 2: 6, 3: 15, 4: 25, 5: 50 } };
+export const CITY_COIN: Readonly<Record<'capital' | 'town', Readonly<Record<SettlementSize, number>>>> = { capital: { 1: 5, 2: 10, 3: 38, 4: 48, 5: 120 }, town: { 1: 3, 2: 6, 3: 15, 4: 25, 5: 50 } };
 /** What a point of each good in data/hex/resources-10mi.json is worth beside the others, and how many points make 1 coin a turn. */
-export const COIN_WORTH: Readonly<Record<Exclude<Yield, 'grain'>, number>> = { cattle: 2, timber: 1, wine: 3 };
-export const GOODS_PER_COIN = 500;
+export const COIN_WORTH: Readonly<Record<Exclude<Yield, 'grain'>, number>> = { cattle: 4, timber: 3, wine: 6 };
+export const GOODS_PER_COIN = 1000;
 /** What a mine brings in a turn. Copper, iron and tin wait for trade in spiral 3. */
-export const MINE_COIN: Readonly<Record<Ore, Readonly<Record<'major' | 'minor', number>>>> = { gold: { major: 60, minor: 20 }, silver: { major: 45, minor: 15 }, copper: { major: 10, minor: 5 }, iron: { major: 10, minor: 5 }, tin: { major: 10, minor: 5 } };
+export const MINE_COIN: Readonly<Record<Ore, Readonly<Record<'major' | 'minor', number>>>> = { gold: { major: 45, minor: 18 }, silver: { major: 32, minor: 14 }, copper: { major: 10, minor: 5 }, iron: { major: 10, minor: 5 }, tin: { major: 20, minor: 12 } };
 /** So many points of grain feed ten men on foot for a turn (1 grain, docs/units/costs.md). */
 export const YIELD_PER_GRAIN = 60;
-/** Coin for grain. Poor: a full army then costs 300 coin a turn to feed. */
-export const GRAIN_PRICE = { coin: 4, grain: 1 } as const;
+/** Coin for grain. Poor: a full army then costs 225 coin a turn to feed. */
+export const GRAIN_PRICE = { coin: 3, grain: 1 } as const;
 /** Of the coin over HOARD at the end of a turn, so many in a hundred are spent by the court. So a treasury cannot grow without end. HOARD is about the price of a main army. */
 export const HOARD = 4000, COURT_PERCENT = 25;
 /** Grain a capital can store, by its size. */
@@ -80,19 +80,21 @@ export const GRANARY: Readonly<Record<SettlementSize, number>> = { 1: 20, 2: 40,
 export const MEN_CITY: Readonly<Record<SettlementSize, number>> = { 1: 40, 2: 70, 3: 100, 4: 180, 5: 400 };
 export const MEN_LAND = 100;
 /** An empty pool is full again after this many turns of normal taxes. */
-export const MEN_TURNS = 12;
+export const MEN_TURNS = 7;
 /** In a hundred of what normal taxes give: the coin, the men who come of age each turn, and the most a region holds. */
-export const TAX: Readonly<Record<TaxLevel, { readonly coin: number; readonly grows: number; readonly most: number }>> = { low: { coin: 75, grows: 150, most: 120 }, normal: { coin: 100, grows: 100, most: 100 }, high: { coin: 130, grows: 40, most: 60 } };
+export const TAX: Readonly<Record<TaxLevel, { readonly coin: number; readonly grows: number; readonly most: number }>> = { low: { coin: 75, grows: 130, most: 120 }, normal: { coin: 100, grows: 100, most: 100 }, high: { coin: 130, grows: 60, most: 70 } };
 /** Of the men who could serve in a region, so many in a hundred still do after it was taken. */
 export const TAKEN_MEN_PERCENT = 10;
 /** Of the men there is no grain for, so many in a hundred leave each turn. */
 export const HUNGER_PERCENT = 40;
 /** What a new campaign starts with. Grain and men in a hundred of the most a faction can hold. */
-export const START_COIN = 1000, START_GRAIN_PERCENT = 50, MEN_START_PERCENT = 60;
+export const START_COIN = 1000, START_GRAIN_PERCENT = 50, MEN_START_PERCENT = 50;
 /** Units in training at a time, by size. */
 export const SLOTS: Readonly<Record<'capital' | 'town', Readonly<Record<SettlementSize, number>>>> = { capital: { 1: 0, 2: 0, 3: 1, 4: 2, 5: 3 }, town: { 1: 0, 2: 1, 3: 1, 4: 1, 5: 1 } };
-/** Horse and a faction's best foot are trained only in a capital of this size or more, and take this many turns. All others take one. */
-export const BEST_SIZE = 4, BEST_TURNS = 2;
+/** Horse and a faction's best foot are trained only in a capital of this size or more. */
+export const BEST_SIZE = 4;
+/** Turns of training: archers and skirmishers, other foot, and horse and the best foot. So a full treasury alone does not bring an army back at once. */
+export const TRAIN_TURNS = { light: 1, foot: 2, best: 3 } as const;
 
 // ---- Stewards, who run the other factions until Phase 5. All first guesses. ----
 

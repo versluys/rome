@@ -8,7 +8,7 @@ import { change, draw, drawn, eats, granary, growth, mostMen, pay, placeCoin, pl
 import type { Land, Place } from './land';
 import type { News } from './news';
 import { atWar, garrisonOf, holderOf, withGarrison } from './places';
-import { BEST_SIZE, BEST_TURNS, SLOTS, START_LIST } from './rules';
+import { BEST_SIZE, SLOTS, START_LIST, TRAIN_TURNS } from './rules';
 
 type Raise = Extract<CampaignOrder, { kind: 'tax' | 'recruit' | 'cancel' | 'refill' | 'disband' | 'buyGrain' }>;
 
@@ -19,7 +19,7 @@ const foot = (f: FactionCode): string[] => roster(f).filter(t => typeOf(t).cls =
 const bestFoot = (f: FactionCode): string | undefined => foot(f).reduce<string | undefined>((a, b) => (a && typeOf(a).val >= typeOf(b).val ? a : b), undefined);
 const cheapFoot = (f: FactionCode): string | undefined => foot(f).reduce<string | undefined>((a, b) => (a && costOf(a).coin <= costOf(b).coin ? a : b), undefined);
 const isBest = (f: FactionCode, t: string): boolean => typeOf(t).cls === 'cav' || t === bestFoot(f);
-export const turnsFor = (f: FactionCode, t: string): number => (isBest(f, t) ? BEST_TURNS : 1);
+export const turnsFor = (f: FactionCode, t: string): number => TRAIN_TURNS[isBest(f, t) ? 'best' : typeOf(t).cls === 'inf' ? 'foot' : 'light'];
 export const slotsOf = (p: Place): number => (p.size ? SLOTS[p.kind][p.size] : 0);
 
 /** True when the place is big enough to train the type, whatever else is missing. */

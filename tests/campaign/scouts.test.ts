@@ -60,8 +60,8 @@ describe('the scouting party', () => {
         expect(!now).toBe(theirs);
         if (now) { expect(apart(from, now.hex)).toBeGreaterThanOrEqual(SLIP_LEAST); expect(apart(from, now.hex)).toBeLessThanOrEqual(SLIP_MOST); told.push(`${land.name(now.hex, true)[1]} (turn ${g.s.turn}, ${apart(from, now.hex)})`); }
         else {
-          const place = Object.keys(g.s.garrisons!).find(p => (g.s.garrisons![p]?.length ?? 0) > (inside[p]?.length ?? 0))!, men = (us: readonly { readonly men: number }[] = []) => us.reduce((n, u) => n + u.men, 0);
-          expect(men(g.s.garrisons![place]) - men(inside[place])).toBeGreaterThan(100); // that capital is harder to take now
+          const men = (us: readonly { readonly men: number }[] = []) => us.reduce((n, u) => n + u.men, 0), more = (p: string) => men(g.s.garrisons![p]) - men(inside[p]), place = Object.keys(g.s.garrisons!).reduce((a, b) => (more(b) > more(a) ? b : a));
+          expect(more(place)).toBeGreaterThan(100); // that capital is harder to take now
           told.push(`into ${place} (turn ${g.s.turn})`);
         }
       }
