@@ -432,7 +432,7 @@ export const STAND_RIDE = 140;
 export const STAND_QUIET = 90, STAND_SALLY = 0.25;
 /** In a battle with a stand or walls: men who face each other this many seconds without one of them in reach are not in a fight, and their unit gets a new order. */
 export const STALE = 8;
-/** In a battle with a stand or walls: after this many seconds a general with no foot or horse left stops keeping out of the fight. */
+/** In a battle with a stand or walls: after this many seconds a general with no foot or horse left stops keeping out of the fight, and a standing army that is by then the stronger of two led by the computer comes out. */
 export const LAST_LEG = 900;
 /** How far inside the gate line the front rank stands that holds the gate, metres. */
 export const GATE_FRONT = 2.5;
@@ -1779,7 +1779,7 @@ export const SIM = (() => {
     if (!S.armies[side].stand || S.armies[1 - side].stand || A.sally) return false;
     const t = S.t;
     if (me.some(u => fighting(u) || u.fire > 0.5 || u.fireTarget)) A.hotT = t;
-    if ((S.aiSides[1 - side] && t - (A.hotT || 0) > STAND_QUIET && t > 2 * STAND_QUIET) || S.str[1 - side] < S.str[side] * STAND_SALLY) {
+    if ((S.aiSides[1 - side] && t - (A.hotT || 0) > STAND_QUIET && t > 2 * STAND_QUIET) || (S.aiSides[1 - side] && t > LAST_LEG && S.str[side] >= S.str[1 - side]) || S.str[1 - side] < S.str[side] * STAND_SALLY) {
       A.sally = true; A.hold = false; A.engage = true; A.engageT = t;
       for (const u of me) { u.guard = false; u.post = null; if (u.T.cls === 'skirm') u.skirmish = true; else if (u.loose) { u.loose = false; refreshForm(u, false); } }
       return false;
@@ -1791,8 +1791,9 @@ export const SIM = (() => {
     const near = u => { let b = null, bd = 1e9; // archers who shoot from far off are not near
       for (const f of foes) { if (f.T.mis && unitAmmo(f) > 0 && udist(u, f) > 30) continue; const d = S.nav ? wayDist(u, f) : udist(u, f); if (d < bd) { bd = d; b = f; } } return [b, bd]; };
     // may u go for f: an enemy close by, or at a gate one who has got in, never one behind a wall
-    const inside = f => gateDepth(G, f.mx, f.mz) * held.dir > (A.pocket ? 1 : 5);
-    const reach = (u, f, r) => hypot(f.mx - u.post.x, f.mz - u.post.z) < r && !(S.nav && !open(S.nav, u.mx, u.mz, f.mx, f.mz)) && !(held && !inside(f));
+    // (for a half circle of foot, one whose front rank has come through the gateway)
+    const inside = f => gateDepth(G, f.mx, f.mz) * held.dir + (A.pocket ? halfDepth(f) : 0) > (A.pocket ? 1 : 5) && Math.abs(gateSide(G, f.mx, f.mz)) < 150;
+    const reach = (u, f, r) => hypot(f.mx - u.post.x, f.mz - u.post.z) < r && !(S.nav && (held ? blocked : (...p) => !open(...p))(S.nav, u.mx, u.mz, f.mx, f.mz)) && !(held && !inside(f));
     if (held && !A.manned) A.manned = foes.some(f => !(f.T.mis && unitAmmo(f) > 0) && walk(S.nav, f.mx, f.mz, G.x + G.nx * held.dir * 4, G.z + G.nz * held.dir * 4) < STAND_READY);
     for (const u of me) {
       const T = u.T;
