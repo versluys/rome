@@ -26,10 +26,13 @@ export const strongest = (all: readonly CampaignArmy[]): CampaignArmy | undefine
 export const enemies = (a: FactionCode, b: FactionCode): boolean => a !== b;
 
 export type ArmyChange = { [K in keyof CampaignArmy]?: K extends 'goal' ? string | null : CampaignArmy[K] };
-/** The army with some fields changed. A null goal takes the goal out. Units with no men are gone. */
+/**
+ * The army with some fields changed. A null goal takes the goal out. Units with no men are gone. An army that
+ * leaves its hex, whether it marches or runs, makes a stand no longer (#301): this is the only place that says so.
+ */
 function changed(a: CampaignArmy, c: ArmyChange): CampaignArmy {
-  const { goal: g, ...rest } = c, { goal: old, ...base } = a, goal = g === undefined ? old : g;
-  const next = { ...base, ...rest, ...(goal && { goal }) };
+  const { goal: g, stand: st, ...rest } = c, { goal: old, stand: was, ...base } = a, goal = g === undefined ? old : g, stand = st ?? (was && (c.hex ?? a.hex) === a.hex);
+  const next = { ...base, ...rest, ...(goal && { goal }), ...(stand && { stand }) };
   return c.units ? { ...next, units: c.units.filter(u => u.men > 0) } : next;
 }
 /** The state with one army changed. An army with no units left is gone. */

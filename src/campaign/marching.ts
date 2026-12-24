@@ -7,14 +7,14 @@ import { allBlocks, heldBy, hostAt, knownBlocks, tooBig, type Block } from './bl
 import { run } from './flight';
 import { passName, type Land } from './land';
 import type { News } from './news';
-import { asArmy, atWar, garrisonOf, holderOf, mayTake, take } from './places';
+import { asArmy, asOne, atWar, cityOf, garrisoned, garrisonOf, holderOf, holdsOut, mayTake, sideOf, take } from './places';
 import { roll } from './rng';
 import { ROUND_PERCENT } from './rules';
 import { eyes, posts } from './sight';
 
-/** Why the player's army may not attack somebody he can see, an army or a garrison. Numbers only when he can count them. */
-export const outnumbered = (l: Land, s: CampaignState, a: CampaignArmy, foe: CampaignArmy): string => (eyes(l, s)(foe.hex) === 'full'
-  ? `The ${foe.name} has ${men(menOf(foe))}. The ${a.name} has ${menOf(a)}, far too few to attack it.`
+/** Why the player's army may not attack a side he can see: an army, a garrison, or all who are in a city together. Numbers only when he can count them. */
+export const outnumbered = (l: Land, s: CampaignState, a: CampaignArmy, side: readonly CampaignArmy[], foe = asOne(side)): string => (eyes(l, s)(foe.hex) === 'full'
+  ? `The ${foe.name} ${side.length > 1 ? 'have' : 'has'} ${men(menOf(foe))}. The ${a.name} has ${menOf(a)}, far too few to attack it.`
   : `The ${a.name} is far too small to attack a host the size of the ${foe.name}.`);
 /** What the army has left, on the scale of the costs. */
 const budget = (l: Land, a: CampaignArmy): number => (a.left >= l.full ? l.map.rules.allowance : a.left / MARCH_UNIT);
@@ -129,8 +129,8 @@ export function noWay(l: Land, s: CampaignState, a: CampaignArmy, to: string, ne
   if (shut && shut !== l.map.snow.get(a.hex)) return `Snow closes ${passName(shut)} in winter. It opens in spring.`;
   const bar = barredBy(l, s, a, to);
   if (bar) {
-    if (bar.hex === to && tooBig(bar, a)) return outnumbered(l, s, a, bar.army);
-    return `The ${bar.army.name} bars the way ${news.at(bar.hex)}. ${tooBig(bar, a) ? outnumbered(l, s, a, bar.army) : 'Attack it, or march another way.'}`;
+    if (bar.hex === to && tooBig(bar, a)) return outnumbered(l, s, a, bar.side);
+    return `The ${bar.army.name} bars the way ${news.at(bar.hex)}. ${tooBig(bar, a) ? outnumbered(l, s, a, bar.side) : 'Attack it, or march another way.'}`;
   }
   const free = who.season === 'winter' ? findPath({ ...l.map, snow: new Map() }, a.hex, to, who) : null;
   const pass = free?.hexes.map(h => l.map.snow.get(h)).find(p => p && p !== l.map.snow.get(a.hex));
@@ -190,7 +190,8 @@ function sent(l: Land, s: CampaignState, a: CampaignArmy, to: string, dares: (fo
 /**
  * Walk toward a hex as far as the army's allowance goes, and keep the goal when it is farther. The march ends in
  * the first hex of ground that an enemy holds, and the goal with it. An enemy in the goal itself is attacked from
- * the hex before it: there is a battle to settle, unless he is far smaller. Then he runs. The player's army never
+ * the hex before it: there is a battle to settle, unless he is far smaller. Then he runs, if he is not in a city of
+ * his own and was not ordered to make a stand. The player's army never
  * attacks an army he had not seen there when he gave the order. Null when it cannot set out.
  */
 export function walk(l: Land, s: CampaignState, a: CampaignArmy, to: string, news: News, dares: (foe: Block) => boolean = () => true): CampaignState | null {
@@ -239,25 +240,27 @@ export function walk(l: Land, s: CampaignState, a: CampaignArmy, to: string, new
   if (!leg.attack || end < last) return stand(s, end, target === to ? null : to);
 
   // An attack on whoever is in the goal.
-  const there = (now: CampaignState): CampaignArmy | undefined => strongest(now.armies.filter(x => x.hex === target && enemies(x.faction, a.faction)));
+  const all = (now: CampaignState): CampaignArmy[] => now.armies.filter(x => x.hex === target && enemies(x.faction, a.faction));
   let now = s;
-  const host = there(now);
-  if (host && farBigger(a, host)) {
+  const host = strongest(all(s)), runs = host && farBigger(a, host) ? all(s).filter(x => !holdsOut(l, s, x)) : [];
+  if (runs.length) {
     now = withArmy(now, a.id, { hex: p.hexes[end - 1]! });
     tell(end);
     news.look(now);
-    for (const d of s.armies.filter(x => x.hex === target && enemies(x.faction, a.faction))) now = run(l, now, d, p.hexes[end - 1]!, a, false, news) ?? now;
+    for (const d of runs) now = run(l, now, d, p.hexes[end - 1]!, a, false, news) ?? now;
   }
-  // Whoever has no way out fights, however few they are. So does a garrison.
-  const pl = l.placeAt.get(target), inside = pl && atWar(now, a.faction, holderOf(now, pl)) && garrisonOf(now, pl.id).length ? pl : undefined, foe = there(now) ?? (inside && asArmy(now, inside));
+  // Whoever has no way out fights, however few they are. So does a garrison, and an army in its own city or on a stand.
+  const pl = l.placeAt.get(target), inside = pl && atWar(now, a.faction, holderOf(now, pl)) && garrisonOf(now, pl.id).length ? pl : undefined, foe = strongest(all(now)) ?? (inside && asArmy(now, inside));
   if (!foe) return stand(now, end, null);
-  if (farBigger(foe, a)) return stand(now, end - 1, null, mine ? `The ${a.name} halts ${news.at(p.hexes[end - 1]!)}. ${outnumbered(l, now, a, foe)}` : undefined);
+  const side = sideOf(l, now, foe), one = asOne(side), city = foe.id ? cityOf(l, now, foe) : inside;
+  if (farBigger(one, a)) return stand(now, end - 1, null, mine ? `The ${a.name} halts ${news.at(p.hexes[end - 1]!)}. ${outnumbered(l, now, a, side)}` : undefined);
   const met = stand(now, end - 1, null);
   // Battles are the player's until there is a way to settle one without him. Others only stand and watch each other.
   if (!atWar(s, a.faction, foe.faction)) return met;
   const r = roll(s.rng);
-  news.add({ kind: 'met', hex: target, army: a.id, ...(!foe.id && { place: pl!.id }), text: foe.id ? `The ${a.name} meets the ${foe.name} ${news.at(target)}.` : `The ${a.name} attacks the ${foe.name}.` });
-  return { ...withArmy(met, a.id, { left: 0 }), rng: r.rng, battle: { attacker: a.id, defender: foe.id, ...(!foe.id && { place: pl!.id }), hex: target, seed: r.value } };
+  news.add({ kind: 'met', hex: target, army: a.id, ...(city && { place: city.id }), text: garrisoned(side) ? `The ${a.name} attacks the ${one.name}.` : `The ${a.name} meets the ${one.name} ${news.at(target)}.` });
+  // Whoever attacks holds no ground any more, also when he did not have to take a step for it.
+  return { ...withArmy(met, a.id, { left: 0, stand: false }), rng: r.rng, battle: { attacker: a.id, defender: foe.id, ...(city && { place: city.id }), hex: target, seed: r.value } };
 }
 
 /**

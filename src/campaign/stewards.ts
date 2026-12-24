@@ -13,7 +13,7 @@ import type { Block } from './blocks';
 import { apart, type Land, type Place } from './land';
 import { walk } from './marching';
 import type { News } from './news';
-import { asArmy, garrisonOf, holderOf, withGarrison } from './places';
+import { asArmy, asOne, garrisonOf, holderOf, sideOf, withGarrison } from './places';
 import { newArmy } from './ranks';
 import { SCOUTS_NAME, STEWARD_ODDS_PERCENT, STEWARD_SALLY, STEWARD_TURNS, STEWARD_WATCH } from './rules';
 import { garrisonSize } from './start';
@@ -34,8 +34,10 @@ export function postOf(l: Land, s: CampaignState, a: CampaignArmy): Place | unde
 export function orders(l: Land, s: CampaignState, a: CampaignArmy): string[] {
   if (scouts(a)) return a.goal ? [a.goal] : [];
   const f: FactionCode = a.faction, his = s.armies.filter(x => x.faction === s.player), post = postOf(l, s, a), back = post && post.hex !== a.hex ? [post.hex] : [];
-  const strong = (hex: string): boolean => { const x = strongest(his.filter(y => y.hex === hex)); return !!x && !beats(a, x); };
-  if (post && his.some(x => apart(x.hex, post.hex) <= STEWARD_WATCH && strong(x.hex))) return back;
+  const best = (hex: string): CampaignArmy | undefined => strongest(his.filter(y => y.hex === hex));
+  // Only an army can march on his post. When he goes for one that is in its city, he has the garrison against him too.
+  const strong = (hex: string): boolean => { const x = best(hex); return !!x && !beats(a, asOne(sideOf(l, s, x))); };
+  if (post && his.some(x => apart(x.hex, post.hex) <= STEWARD_WATCH && !beats(a, best(x.hex)!))) return back;
 
   const homeOf = (hex: string): boolean => { const r = l.regionOf.get(hex); return !!r && (s.regions[r] === f || l.placeById.get(`capital:${r}`)?.home === f); };
   const inside = new Set(his.filter(x => homeOf(x.hex)).map(x => x.hex)), lost = l.places.filter(p => p.home === f && holderOf(s, p) === s.player && (p.kind === 'capital' || s.regions[p.region] === f) && beats(a, asArmy(s, p))).map(p => p.hex);
@@ -51,7 +53,7 @@ export function orders(l: Land, s: CampaignState, a: CampaignArmy): string[] {
 
 /** One army's turn. */
 export function steer(l: Land, s: CampaignState, a: CampaignArmy, news: News): CampaignState {
-  const dares = (b: Block): boolean => b.army.faction !== s.player || beats(a, b.army);
+  const dares = (b: Block): boolean => b.army.faction !== s.player || beats(a, asOne(b.side));
   for (const to of orders(l, s, a)) { const next = walk(l, s, a, to, news, dares); if (next) return next; }
   return a.goal ? withArmy(s, a.id, { goal: null }) : s;
 }

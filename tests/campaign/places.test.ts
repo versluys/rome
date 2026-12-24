@@ -130,25 +130,6 @@ describe('a place with a garrison', () => {
     expect(g.api.reach(g.s, 2).has('8,0')).toBe(false);
   });
 
-  it('stands behind the army before it: that one is fought first, and the winner stays outside', () => {
-    const g = spot({}, '8,0');
-    g.s = inside(g.s, HOOD, 80);
-    g.do({ kind: 'march', army: 2, to: '8,0' });
-    expect(g.s.battle).toMatchObject({ defender: g.army('cascadia').id });
-    expect(g.s.battle).not.toHaveProperty('place');
-    g.fight(0, [0.9, 0.5]);
-    expect(g.army('basin').hex).toBe('7,0');
-    expect(g.army('cascadia')).toBeUndefined(); // home, so into the next capital
-    expect(men(g.s.garrisons![ROGUE])).toBeGreaterThan(200);
-    expect(g.s.regions['r-Hood']).toBe('cascadia');
-    // Far smaller, the army runs, and the same order goes on to the garrison.
-    const weak = spot({}, '8,0');
-    weak.s = put(inside(weak.s, HOOD, 80), weak.army('cascadia').id, { units: [weak.army('cascadia').units[2]!] });
-    weak.do({ kind: 'march', army: 2, to: '8,0' });
-    expect(weak.events.map(e => e.kind)).toEqual(['sheltered', 'marched', 'taken', 'met']); // Mill on the way
-    expect(weak.s.battle).toMatchObject({ defender: 0, place: HOOD });
-  });
-
   it('is gone round like held ground, and ends the way in the hex before it when that is far', () => {
     const lane = spot();
     lane.s = inside(lane.s, HOOD, 80);
@@ -160,16 +141,6 @@ describe('a place with a garrison', () => {
     const wide = spot({ hexes: [...row(60), ...row(60, 1)] });
     wide.s = inside(wide.s, HOOD, 80);
     expect(wide.do({ kind: 'march', army: 2, to: '12,0' }).army('basin').hex).toBe('12,0');
-  });
-
-  it('of the player\'s is not in the way of his own armies, and stays out of the fight of an army before it', () => {
-    const g = spot({}, '9,0');
-    g.s = put({ ...inside(g.s, 'capital:r-Fort', 80), turn: 1 }, g.army('cascadia').id, { hex: '6,0' });
-    expect(g.do({ kind: 'march', army: 2, to: '3,0' }).army('basin').hex).toBe('3,0');
-    g.s = put(g.s, g.army('cascadia').id, { goal: '3,0', name: 'Morivik scouting party' });
-    g.do({ kind: 'endTurn' });
-    expect(g.s.battle).toMatchObject({ defender: 2 });
-    expect(g.api.battleArmies(g.s)![1].units).toHaveLength(g.army('basin').units.length);
   });
 });
 
@@ -206,15 +177,16 @@ describe('running home', () => {
 
   it('his own army does the same, and he can call the men out again', () => {
     const g = spot({}, '6,0'), a = g.army('basin');
-    g.s = put(put(g.s, 2, { hex: '3,0', units: [{ ...a.units[1]!, men: 35 }] }), g.army('cascadia').id, { goal: '3,0', name: 'Morivik scouting party' });
+    g.s = { ...g.s, regions: { ...g.s.regions, 'r-valley': 'basin' } }; // 4,0 is his land
+    g.s = put(put(g.s, 2, { hex: '4,0', units: [{ ...a.units[1]!, men: 35 }] }), g.army('cascadia').id, { goal: '4,0', name: 'Morivik scouting party' });
     g.do({ kind: 'endTurn' });
     expect(g.army('basin')).toBeUndefined();
-    expect(g.events.find(e => e.kind === 'sheltered')).toMatchObject({ army: 2, place: 'capital:r-basin' });
+    expect(g.events.find(e => e.kind === 'sheltered')).toMatchObject({ army: 2, place: 'capital:r-Fort' });
     // It is far too small a garrison to stop anybody, but the steward does not go for a capital that was always his.
     g.do({ kind: 'endTurn' });
     expect(g.s.battle).toBeUndefined();
-    const inside_ = g.s.garrisons!['capital:r-basin']!;
-    g.do({ kind: 'muster', place: 'capital:r-basin', units: inside_.map(u => u.id) });
+    const inside_ = g.s.garrisons!['capital:r-Fort']!;
+    g.do({ kind: 'muster', place: 'capital:r-Fort', units: inside_.map(u => u.id) });
     expect(count(g.army('basin'))).toBe(35);
   });
 
