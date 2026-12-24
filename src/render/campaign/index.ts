@@ -30,7 +30,7 @@ import { meeting, setupOf } from './fight';
 import { CampaignHud } from './hud';
 import type { BattleResult } from './outcome';
 import { look } from './seen';
-import { Turns, type PlayerOrder, type Table } from './turns';
+import { Turns, type Choice, type PlayerOrder, type Table } from './turns';
 
 /** How far the camera stands off when a campaign opens, km. On a phone near enough that towns and mines are drawn. */
 const OPEN_KM = 420, OPEN_KM_SMALL = 370;
@@ -200,17 +200,21 @@ class OpenGame implements CampaignView, Table {
   refuse(reason: string): void { this.hud?.refuse(reason); }
   ready(): void { /* The map shows the state already. */ }
 
-  meet(s: CampaignState): Promise<void> {
+  async meet(s: CampaignState): Promise<Choice> {
     const m = meeting(this.api, s);
-    if (!this.hud || !this.armies || !s.battle || !m) return Promise.reject(new Error('there is no battle to show, or no map to show it on'));
+    if (!this.hud || !this.armies || !s.battle || !m) throw new Error('there is no battle to show, or no map to show it on');
     this.armies.select(null);
     this.goTo(s.battle.hex);
-    return this.hud.meet(m, this.armies.ground.words.place(s.battle.hex));
+    const choice = await this.hud.meet(m, this.armies.ground.words.place(s.battle.hex), this.api.settling?.(s) ?? null);
+    this.fought = this.his(s);
+    return choice;
   }
+
+  /** His army in the pending battle, or null when only a garrison of his fights. */
+  private his(s: CampaignState): number | null { return [s.battle!.attacker, s.battle!.defender].find(id => s.armies.some(a => a.id === id && a.faction === s.player)) ?? null; }
 
   async fight(s: CampaignState): Promise<BattleResult | null> {
     const place = this.armies!.ground.words.place(s.battle!.hex);
-    this.fought = [s.battle!.attacker, s.battle!.defender].find(id => s.armies.some(a => a.id === id && a.faction === s.player)) ?? null;
     this.shutMap();
     this.wait('Taking the field');
     try {

@@ -221,12 +221,16 @@ it('the battle card and the first card of the battle have the two armies, and a 
   fake();
   const s = engine.newGame({ seed: 3, faction: 'valley', heir: 'livara' }), me = s.armies.find(a => a.name.startsWith('Second'))!, p = [...engine.places(s).values()].find(x => x.id === 'capital:antelope')!, r = engine.apply(s, { kind: 'march', army: me.id, to: p.hex });
   if (!r.ok || !r.state.battle) throw new Error('no battle');
-  for (const player of ['valley', 'southland'] as const) {
+  for (const player of ['valley', 'southland'] as const) for (const offered of [false, true]) {
     const at = { ...r.state, player } as CampaignState, root = new El('div'), hud = new CampaignHud({ root: root as unknown as HTMLElement, small: true, touch: true, menu: () => undefined, realm: () => undefined, goTo: () => undefined });
-    void hud.meet(meeting(engine, at)!, 'Antelope');
+    const offer = offered ? { losses: [{ least: 20, most: 45 }, { least: 60, most: 71 }], order: { kind: 'battle', winner: 0, units: [[], []] } } as const : null;
+    void hud.meet(meeting(engine, at)!, 'Antelope', offer);
     const card = root.kids[root.kids.length - 1] as El, o = setupOf(engine, at, 'Antelope', { menu: () => undefined, decided: () => undefined, leave: () => undefined }).campaign!, lost = player === 'southland' ? ['If the garrison loses, Antelope and its region are lost.'] : [];
-    const list = ['Battle at Antelope', '{army}', 'Garrison of {place}', '{n}', 'men in {n} unit', 'men in {n} units', 'Attacks from the south', 'Holds the north', 'Attacks from the south.', 'Holds the north.', 'Attacks from the south. Yours.', 'Holds the north. Yours.', 'Holds the gate in the north', 'Holds the gate in the north.', 'Holds the gate in the north. Yours.', '. Yours.', '.', 'Menu', 'Fight', '{men}'].map(like);
+    const list = ['Battle at Antelope', '{army}', 'Garrison of {place}', '{n}', 'men in {n} unit', 'men in {n} units', 'Attacks from the south', 'Holds the north', 'Attacks from the south.', 'Holds the north.', 'Attacks from the south. Yours.', 'Holds the north. Yours.', 'Holds the gate in the north', 'Holds the gate in the north.', 'Holds the gate in the north. Yours.', '. Yours.', '.', 'Menu', 'Fight', '{men}', ...(offered ? ['Settle', 'If settled: you lose {n} to {n} men, they lose {n} to {n} men'] : [])].map(like);
     for (const said of [card.said, [o.title, ...o.sides.flatMap(x => [...x.who.flatMap(w => [w.name, w.men]), x.stand]), o.warning].filter(Boolean)]) expect(said.filter(t => !list.some(x => x.test(t)))).toEqual(lost);
+    // The range he reads is his own first, and Settle stands before Fight, which has the last word and the focus.
+    expect(card.said.filter(t => /settle/i.test(t))).toEqual(offered ? [`If settled: you lose ${player === 'valley' ? '20 to 45 men, they lose 60 to 71' : '60 to 71 men, they lose 20 to 45'} men`, 'Settle'] : []);
+    expect(card.said.at(-1)).toBe('Fight'); expect(card.tips.join('\n').includes('Ends the battle without playing it')).toBe(offered);
     for (const tips of [card.tips.join('\n'), o.help]) { expect(tips).toContain('You cannot break off a battle yet.'); expect(tips.includes('Beat the garrison and Antelope and its region are yours.')).toBe(player === 'valley'); }
   }
 });
