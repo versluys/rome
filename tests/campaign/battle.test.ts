@@ -278,7 +278,7 @@ describe('where units stand', () => {
       // Four units a side keep the fight short.
       g.s = put(put(g.s, a.id, { units: general ? a.units.slice(0, 4) : a.units.slice(1, 5) }), d.id, { units: d.units.slice(0, 4) });
       g.do({ kind: 'march', army: a.id, to: '0,0' });
-      SIM.init({ seed: g.s.battle!.seed, armies: g.api.battleArmies(g.s)! });
+      SIM.init({ seed: g.s.battle!.seed, armies: g.api.battleArmies(g.s)!, walls: g.api.battleWalls(g.s) });
       SIM.setAI(0, true); SIM.start();
       for (let i = 0; i < 30 * 60 * 20 && !SIM.S.over; i++) SIM.step();
       expect(SIM.S.over).toBe(true);
