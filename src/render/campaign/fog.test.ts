@@ -658,6 +658,14 @@ describe('more than one army at a time (Eric, Dec 24: "Press and hold is one way
     expect(m.panel()!.name).toBe(one.name);
     expect(m.orders).toEqual([]);
   });
+  it('offers no march when the armies would be more than 20 units together, and says so', () => {
+    const big = { ...two, units: [...two.units, ...Array.from({ length: 21 - one.units.length - two.units.length }, (_, i) => ({ ...two.units[1]!, id: 90_000 + i }))] };
+    const m = open({ ...s, armies: [one, big], nextId: 91_000 });
+    m.press(one.hex);
+    m.armies.hold(...m.at(two.hex), false);
+    expect(m.panel()!.acts!.map(a => a.label)).toEqual(['Cancel']);
+    expect(m.panel()!.lines).toEqual(['An army has at most 20 units, and this would be 21.']);
+  });
   it('held with nothing picked it is simply picked, and there is nothing to hold on open ground', () => {
     const m = open(s);
     expect(m.armies.hold(...m.at(one.hex), true)).toBe(true);

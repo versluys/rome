@@ -29,7 +29,7 @@ import { readLand } from './land';
 import { holds, noWay, outnumbered, plan, reach, shorten, walk } from './marching';
 import { News } from './news';
 import { asArmy, asOne, garrisonOf, holderOf, places, sideOf } from './places';
-import { meetUp, ranks } from './ranks';
+import { meetUp, ranks, tooMany } from './ranks';
 import { city, raise } from './recruit';
 import { nextTurn, walkOn } from './season';
 import { eyes, posts, sight } from './sight';
@@ -79,6 +79,9 @@ export const createCampaign: CreateCampaign = world => {
       if (wrong) return no(wrong);
       const go = (all as CampaignArmy[]).filter(x => x.id !== into.id);
       if (!go.length) return no('Pick at least one more army.');
+      // Whoever is on the way there already needs room too.
+      const coming = s.armies.filter(x => x.joins === into.id && !go.some(y => y.id === x.id)), full = tooMany([into, ...go, ...coming].reduce((n, x) => n + x.units.length, 0));
+      if (full) return no(full);
       let state = withArmy(s, into.id, { joins: null }), why = '', set = 0;
       for (const { id } of go) {
         const x = armyById(state, id)!;

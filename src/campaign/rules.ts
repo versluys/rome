@@ -11,6 +11,12 @@ export const FLED_BACK_PERCENT = 50;
 /** The unit that leads every starting army. The leaders in Notion are drafts Eric has not approved, so no names. */
 export const GENERAL_NAME = 'General';
 
+/**
+ * The most units in one army, the computer's too (Eric, Dec 24: 20 for now, to be looked at again in the last phase).
+ * A garrison has no limit. An army of a save from before this keeps what it has, and takes in nobody.
+ */
+export const ARMY_UNITS = 20;
+
 // ---- Uneven armies (Eric, Dec 23: "Small means the difference between the two armies.") ----
 
 /** This many times the other's men is far bigger. A far bigger attacker makes the defender flee, a far smaller one may not attack. First guess. */

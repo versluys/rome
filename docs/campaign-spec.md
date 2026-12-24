@@ -235,6 +235,9 @@ All of it happens in the army's own hex, costs nothing, and is refused while a b
 | `gather` | as for a march, and as for `join` when they meet | the way to the army they join | as for `join` |
 | `muster` | all of it, or none when one of the units went in this turn | none | comes out when his unit does |
 
+- **At most 20 units in an army** (Eric, Dec 24: "for now", to be looked at again in the last phase). `join`, `gather` and `muster` are refused when it would be more, and the panel says so. `gather` counts whoever is on the way already. An army that finds no room when it arrives stands beside the other one, and the player is told. The stewards keep to the same limit.
+  - A garrison has no limit, and neither has a hex. So a full army and a garrison can still defend a city together with more than 20.
+  - An army of an older save that is bigger keeps its units and takes in nobody.
 - **Names.** A new army gets the first free one of "Talassa army", "Second Talassa army", "Third Talassa army" and so on.
 - **The general** comes first in every list. An army or a garrison without him goes on without one.
 - **At least one unit stays** when an army is split. When all go into a garrison, the army is gone from the field.
@@ -414,6 +417,7 @@ All in `src/campaign/rules.ts`, except the six hexes round an army, which are in
 | The longest way round | half a turn's allowance more | The Lead's guess |
 | Men who fled and come back | 50% | Nothing to measure it by yet. At 100% a rout costs little, at 0% every defeat ends an army |
 | Far bigger | 3 to 1 in men | The Lead's guess |
+| Units in an army | at most 20 | Eric, Dec 24, for now |
 | Garrisons | 1, 2 and 3 units at sizes 3, 4 and 5, and one more in the seat | The Lead's guess. Every one is a battle by hand until auto-resolve |
 | The second army | 2 foot, 1 skirmishers, 1 archers | Big enough that a main army has to fight it |
 | Stewards: can beat | 80 men for each 100 | At 100, Talassa's 576 would never come out against Morivik's 647 |
