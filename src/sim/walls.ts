@@ -143,6 +143,9 @@ export function route(n: Nav, ax: number, az: number, bx: number, bz: number): H
   const p = n.nodes[bi]!, f = bi === bj ? null : n.nodes[n.next[bi]![bj]!]!;
   const fx = f ? f.x : bx, fz = f ? f.z : bz;
   if (p.by >= 0 && gateOnLine(n, p.x, p.z, fx, fz) === p.by) { const g = n.gates[p.by]!; return { gate: p.by, x: g.x, z: g.z, fx, fz, dist: best }; } // straight on through it
+  // a stop on the far side of a gate, seen through its gap: the way there leads through that gate
+  const seen = p.gate < 0 ? gateOnLine(n, ax, az, p.x, p.z) : -1;
+  if (seen >= 0) { const g = n.gates[seen]!; return { gate: seen, x: g.x, z: g.z, fx: p.x, fz: p.z, dist: best }; }
   // standing on a corner stop already: on to the one after it
   if (p.gate < 0 && hypot(p.x - ax, p.z - az) < 1.5) return { gate: f ? f.gate : -1, x: fx, z: fz, fx: bx, fz: bz, dist: best };
   return { gate: p.gate, x: p.x, z: p.z, fx, fz, dist: best };
