@@ -250,7 +250,7 @@ it('on the real map a small army caught anywhere gets away over ground it can ma
   for (let i = 0; i < hexes.length; i += 41) {
     const s0 = { ...mainOnly(api.newGame({ seed: 1, faction: 'basin' })), turn: 1 + (i % 4) }, me = armyOf(s0, 'basin'), f = FACTIONS.filter(x => x !== 'basin')[i % 3]!, hex = hexes[i]!;
     const from = [...land.map.parts.keys()].find(h => apart(h, hex) === 1 && Number.isFinite(stepCost(land.map, h, hex, { season: 'summer', faction: 'basin' })) && !land.map.snow.has(hex));
-    if (!from) continue;
+    if (!from || land.placeAt.get(hex)?.home === f) continue; // in its own city it would not run (#301)
     const g = new Game(api, cut(put(put(s0, me.id, { hex: from }), armyOf(s0, f).id, { hex }), armyOf(s0, f).id, 35)), t = performance.now();
     g.do({ kind: 'march', army: me.id, to: hex });
     slowest = Math.max(slowest, performance.now() - t);

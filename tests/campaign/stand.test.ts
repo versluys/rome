@@ -115,8 +115,8 @@ describe('an army ordered to stand, in the open', () => {
     g.fight(0, [1, 0.5]);
     expect(g.s.armies.find(a => a.id === little.id)).toMatchObject({ hex: '12,0', stand: true });
     expect(g.army('basin').hex).not.toBe('12,0');
-    g.do({ kind: 'endTurn' });
-    if (!g.s.battle) attack(g, '12,0');
+    g.s = put(g.s, 2, { left: 3000 });
+    attack(g, '12,0');
     expect(g.s.battle).toMatchObject({ defender: little.id });
   });
 
