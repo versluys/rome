@@ -48,6 +48,7 @@ const PANEL = [
   '{army}', '{place}', 'Attack the {army}', 'Chase the {army}', 'March on the {army}', 'Attack {place}', 'Take {place}', 'March on {place}', 'Cannot attack the {army}', 'Cannot attack {place}',
   'To {place}', 'To the {place} region', 'To open country', 'No way there', 'Waiting to go on to {place}', 'Waiting to go on to {place} region', 'The {army} bars the way', 'The garrison of {place} bars the way',
   // Beside the name.
+  'Holding', 'Holds {place}',
   '{n} of {n} movement', '{men} in {n} units?', 'under {faction}', 'Capital, held by {faction}', 'Capital, held by {faction}. {men} in {n} units?', 'Town in the {region} region, held by {faction}', 'Town in the {region} region, held by {faction}. {men} in {n} units?',
   // States.
   '{n} men against {n}', '{n} men against {men}', 'Will fight', 'Will flee', 'Likely to flee', 'May fight or flee', 'May be gone', '{men}', '{men} inside', 'Nobody inside', 'Nobody guards it', 'Garrison not in sight',
@@ -55,14 +56,14 @@ const PANEL = [
   // What he is about to lose, and why something cannot be done.
   'Snow closes {unit} next turn. An army caught there loses men.', 'Too little movement left for the {army}.', 'Too little movement left for {place}.',
   // Buttons.
-  'Split off', 'Into {place}', 'Pick all', 'Pick none', 'Call out', 'Join with the {army}', 'Join with the {army}, {n} movement', 'Send', 'March', 'March up', 'Attack', 'Chase', 'Take it',
+  'Split off', 'Into {place}', 'Pick all', 'Pick none', 'Call out', 'Join with the {army}', 'Join with the {army}, {n} movement', 'Hold', 'Stop holding', 'Send', 'March', 'March up', 'Attack', 'Chase', 'Take it',
   // A unit's card.
   '{unit}', '/{n}', '{n}', 'Hurt', 'Mauled',
 ].map(t => like(t.replace(/s\?/g, 'S_')).source.replace(/S_/g, 's?')).map(r => new RegExp(r, 'i'));
 
 const decode = (t: string): string => t.replace(/&#(\d+);/g, (_, n: string) => String.fromCharCode(Number(n)));
 /** Every text a player can read in a piece of page. Attributes, and so the tooltips, are not on the screen. */
-const texts = (html: string): string[] => html.replace(/<!--[^]*?-->/g, '').replace(/<(style|script)[^]*?<\/\1>/g, '').split(/<[^>]*>/).map(t => decode(t).replace(/\s+/g, ' ').trim()).filter(t => /[a-z0-9]/i.test(t));
+const texts = (html: string): string[] => html.replace(/<!--[^]*?-->/g, '').replace(/<(style|script)[^]*?<\/\1>/g, '').split(/<[^>]*>/).map(t => decode(t).replace(/\s+/g, ' ').trim().replace(/^, /, '')).filter(t => /[a-z0-9]/i.test(t));
 const stays = (t: string, list: readonly RegExp[]): boolean => reasons.has(t) || list.some(r => r.test(t));
 const wrong = (html: string, list: readonly RegExp[]): string[] => texts(html).flatMap(t => (stays(t, list) ? [] : t.split(/, (?=\d)/))).filter(t => !stays(t.replace(/,$/, ''), list));
 
@@ -119,6 +120,9 @@ describe('the panel of the map', () => {
       m.qa.select(me.id); check('beside him');
       for (const h of [hex, ...neighbours(hex), ...land.filter((_, i) => i % 900 === 0)]) { m.qa.look(h); check(`past him to ${h}`); }
       m.qa.select(foe.id); check('the enemy');
+      // Told to hold, and an enemy who stands in his own city (#301).
+      const hold = open(put(s, me.id, { stand: true }), touch);
+      hold.qa.select(me.id); check('holding'); hold.qa.look(hex); check('holding, and past him');
       const goal = open(put(s, me.id, { goal: places.find(p => p.kind === 'capital' && p.faction === 'valley' && p.hex !== me.hex)!.hex }), touch);
       goal.qa.select(me.id); check('on his way');
     }
@@ -138,8 +142,19 @@ describe('the panel of the map', () => {
     throw new Error('nobody can be blocked');
   });
 
+  it('says nothing that explains when an army stands in its own city', () => {
+    const base = mainOnly(s0), me = armyOf(base, 'valley'), foe = armyOf(base, 'basin'), seat = places.find(p => p.kind === 'capital' && p.faction === 'basin')!, beside = neighbours(seat.hex).find(h => land.includes(h) && engine.reach(put(base, me.id, { hex: h }), me.id).size)!;
+    for (const touch of [false, true]) for (const share of [1, 0.05]) for (const garrison of [false, true]) {
+      const units = foe.units.map(u => ({ ...u, men: Math.max(1, Math.floor(u.men * share)) }));
+      const s = { ...put(put(base, foe.id, { hex: seat.hex, units: units.slice(garrison ? 2 : 0) }), me.id, { hex: beside }), garrisons: garrison ? { [seat.id]: units.slice(0, 2) } : {} }, m = open(s, touch);
+      m.qa.select(me.id); check('beside the city'); m.qa.look(seat.hex); check('at the city');
+      expect((page.panel as PanelState).title).toBe(`Attack ${seat.name}`);
+      expect(JSON.stringify(page.panel)).not.toMatch(/flee|slip/i);
+    }
+  });
+
   it('has been through all the main states', () => {
-    for (const t of ['Will fight', 'Will flee', 'Likely to flee', 'May fight or flee', 'Nobody inside', 'Garrison not in sight', 'Sets out next turn', 'Stops beside it', 'Ground held by the Talassa army', 'No way there', 'Split off', 'Call out', 'Hurt', 'Mauled']) expect([...seen], t).toContain(t);
+    for (const t of ['Hold', 'Stop holding', 'Holding', 'Will fight', 'Will flee', 'Likely to flee', 'May fight or flee', 'Nobody inside', 'Garrison not in sight', 'Sets out next turn', 'Stops beside it', 'Ground held by the Talassa army', 'No way there', 'Split off', 'Call out', 'Hurt', 'Mauled']) expect([...seen], t).toContain(t);
     expect([...seen].some(t => reasons.has(t))).toBe(true);
   });
 
@@ -147,7 +162,7 @@ describe('the panel of the map', () => {
     const all = [...tips].join('\n');
     for (const t of ['Click a hex to march there', 'The pale area is as far as he gets this turn', 'Click units to split them off', 'or put them into', 'units to call them out', 'End the turn to rest him', 'A garrison always fights', 'and its region are yours',
       'As far as you can tell', 'slip away rather than fight', 'expect no battle', 'It may give battle', 'You cannot see from here who is inside', 'Bring an army closer', 'Slowed by ', 'Road for ', 'Attack it from there, or choose another way', 'only an attack leads on past it',
-      'or march another way', 'He goes on by himself when you end the turn', 'can set out next turn, not in this one', 'You can call them out again', 'Click to march', 'Tap the same hex again', 'Leads the army']) expect(all, t).toContain(t);
+      'or march another way', 'He goes on by himself when you end the turn', 'can set out next turn, not in this one', 'You can call them out again', 'fight together behind the gate', 'does not run from an army far bigger', 'No army runs from a city of its own', 'Click to march', 'Tap the same hex again', 'Leads the army']) expect(all, t).toContain(t);
   });
 
   it('would catch the sentences that stood there before', () => {
@@ -210,8 +225,8 @@ it('the battle card and the first card of the battle have the two armies, and a 
     const at = { ...r.state, player } as CampaignState, root = new El('div'), hud = new CampaignHud({ root: root as unknown as HTMLElement, small: true, touch: true, menu: () => undefined, goTo: () => undefined });
     void hud.meet(meeting(engine, at)!, 'Antelope');
     const card = root.kids[root.kids.length - 1] as El, o = setupOf(engine, at, 'Antelope', { menu: () => undefined, decided: () => undefined, leave: () => undefined }).campaign!, lost = player === 'southland' ? ['If the garrison loses, Antelope and its region are lost.'] : [];
-    const list = ['Battle at Antelope', '{army}', 'Garrison of {place}', '{n}', 'men in {n} unit', 'men in {n} units', 'Attacks from the south', 'Holds the north', 'Attacks from the south.', 'Holds the north.', 'Attacks from the south. Yours.', 'Holds the north. Yours.', '. Yours.', '.', 'Menu', 'Fight', '{men}'].map(like);
-    for (const said of [card.said, [o.title, ...o.sides.flatMap(x => [x.name, x.men, x.stand]), o.warning].filter(Boolean)]) expect(said.filter(t => !list.some(x => x.test(t)))).toEqual(lost);
+    const list = ['Battle at Antelope', '{army}', 'Garrison of {place}', '{n}', 'men in {n} unit', 'men in {n} units', 'Attacks from the south', 'Holds the north', 'Attacks from the south.', 'Holds the north.', 'Attacks from the south. Yours.', 'Holds the north. Yours.', 'Holds the gate in the north', 'Holds the gate in the north.', 'Holds the gate in the north. Yours.', '. Yours.', '.', 'Menu', 'Fight', '{men}'].map(like);
+    for (const said of [card.said, [o.title, ...o.sides.flatMap(x => [...x.who.flatMap(w => [w.name, w.men]), x.stand]), o.warning].filter(Boolean)]) expect(said.filter(t => !list.some(x => x.test(t)))).toEqual(lost);
     for (const tips of [card.tips.join('\n'), o.help]) { expect(tips).toContain('You cannot break off a battle yet.'); expect(tips.includes('Beat the garrison and Antelope and its region are yours.')).toBe(player === 'valley'); }
   }
 });

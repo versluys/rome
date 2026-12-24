@@ -27,6 +27,10 @@ describe('battle log: icons and tone', () => {
     expect(down).toEqual([false, false]);
   });
 
+  it('sets the end of a last stand apart from the units that run (#301)', () => {
+    expect(classify(ev(1, 'Half of Almadena are dead. The rest may break now', 'stand'), [false, false])).toEqual({ text: 'Half of Almadena are dead. The rest may break now', side: 1, tone: 'order', icon: null });
+  });
+
   it('folds units that start wavering together into one line', () => {
     expect(waverLine(0, ['Legion I']).text).toBe('Legion I is wavering');
     expect(waverLine(1, ['Bear Warband']).text).toBe('Bear Warband are wavering');

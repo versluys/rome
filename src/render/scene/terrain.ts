@@ -11,17 +11,32 @@ import type { MeshKit } from './mesh-kit';
 
 type HeightFn = (x: number, z: number) => number;
 
+/** The ground mesh: its side in metres and how many cells that is. */
+const SIDE = 1500, CELLS = 230;
+/** The height of the ground as it is drawn, level or straight between the corners of its cells, and never under the true one. For what lies flat on it. */
+export function drawnGround(H: HeightFn): HeightFn {
+  const c = SIDE / CELLS, line = (k: number): number => k * c - SIDE / 2;
+  return (x, z) => {
+    const i = Math.floor((x + SIDE / 2) / c), j = Math.floor((z + SIDE / 2) / c), u = (x - line(i)) / c, v = (z - line(j)) / c, at = (a: number, b: number): number => H(line(i + a), line(j + b));
+    return Math.max(H(x, z), (at(0, 0) * (1 - u) + at(1, 0) * u) * (1 - v) + (at(0, 1) * (1 - u) + at(1, 1) * u) * v);
+  };
+}
+
+/** The color of the ground: grass in patches, and dry spots. `y`: its height. */
+export function grassAt(x: number, z: number, y: number): [number, number, number] {
+  const n = 0.5 + 0.5 * Math.sin(x * 0.13 + Math.sin(z * 0.07) * 2) * Math.cos(z * 0.11 + Math.sin(x * 0.05));
+  const dry = Math.max(0, Math.sin(x * 0.021 + 1.3) * Math.sin(z * 0.017 + 0.5) - 0.5) * 2;
+  return [0.33 + 0.07 * n + y * 0.004 + dry * 0.2, 0.46 + 0.09 * n + y * 0.006 + dry * 0.07, 0.2 + 0.03 * n + dry * 0.03];
+}
+
 export function buildTerrain(scene: Scene, H: HeightFn): void {
-  const ground = CreateGround('g', { width: 1500, height: 1500, subdivisions: 230, updatable: true }, scene);
+  const ground = CreateGround('g', { width: SIDE, height: SIDE, subdivisions: CELLS, updatable: true }, scene);
   const pos = ground.getVerticesData(VertexBuffer.PositionKind);
   if (!pos) throw new Error('ground has no positions');
   const cols = new Float32Array(pos.length / 3 * 4);
   for (let i = 0; i < pos.length; i += 3) {
     const x = pos[i]!, z = pos[i + 2]!, y = H(x, z); pos[i + 1] = y;
-    const n = 0.5 + 0.5 * Math.sin(x * 0.13 + Math.sin(z * 0.07) * 2) * Math.cos(z * 0.11 + Math.sin(x * 0.05));
-    const dry = Math.max(0, Math.sin(x * 0.021 + 1.3) * Math.sin(z * 0.017 + 0.5) - 0.5) * 2;
-    const j = i / 3 * 4;
-    cols[j] = 0.33 + 0.07 * n + y * 0.004 + dry * 0.2; cols[j + 1] = 0.46 + 0.09 * n + y * 0.006 + dry * 0.07; cols[j + 2] = 0.2 + 0.03 * n + dry * 0.03; cols[j + 3] = 1;
+    cols.set(grassAt(x, z, y), i / 3 * 4); cols[i / 3 * 4 + 3] = 1;
   }
   ground.updateVerticesData(VertexBuffer.PositionKind, pos);
   ground.setVerticesData(VertexBuffer.ColorKind, cols);

@@ -115,12 +115,12 @@ export const noStones = (): Stones => ({ positions: [], normals: [], colors: [],
 const hash = (a: number, b: number): number => { const s = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return s - Math.floor(s); };
 const shade = (c: Rgb, k: number): Rgb => [c[0] * k, c[1] * k, c[2] * k];
 
-/** A face with its corners in turn, either way round. `behind`: a point on its inner side. */
+/** A face with its corners in turn, either way round; a gable has the last two in one. `behind`: a point on its inner side. */
 function face(s: Stones, a: P3, b: P3, c: P3, d: P3, col: Rgb, behind: P3): void {
   const o = s.positions.length / 3, u = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], v = [d[0] - b[0], d[1] - b[1], d[2] - b[2]];
   const n = [u[1]! * v[2]! - u[2]! * v[1]!, u[2]! * v[0]! - u[0]! * v[2]!, u[0]! * v[1]! - u[1]! * v[0]!], out = n[0]! * (a[0] - behind[0]) + n[1]! * (a[1] - behind[1]) + n[2]! * (a[2] - behind[2]) < 0 ? -1 : 1, l = out * (Math.hypot(n[0]!, n[1]!, n[2]!) || 1);
-  for (const p of [a, b, c, d]) { s.positions.push(...p); s.normals.push(n[0]! / l, n[1]! / l, n[2]! / l); s.colors.push(...col, 1); }
-  if (out > 0) s.indices.push(o, o + 2, o + 1, o, o + 3, o + 2); else s.indices.push(o, o + 1, o + 2, o, o + 2, o + 3);
+  for (const p of c === d ? [a, b, c] : [a, b, c, d]) { s.positions.push(...p); s.normals.push(n[0]! / l, n[1]! / l, n[2]! / l); s.colors.push(...col, 1); }
+  s.indices.push(...(out > 0 ? [o, o + 2, o + 1] : [o, o + 1, o + 2]), ...(c === d ? [] : out > 0 ? [o, o + 3, o + 2] : [o, o + 2, o + 3]));
 }
 /** A block on a rectangle: `long` and `deep` are half its sides along and across (ux, uz), from y0 to y1. `wide`: how much wider its top is each way. */
 function block(s: Stones, x: number, z: number, ux: number, uz: number, long: number, deep: number, y0: number, y1: number, col: Rgb, top: Rgb = col, wide = 0): void {
@@ -143,7 +143,7 @@ function piece(s: Stones, w: Wall, H: HeightFn, inside: P2): void {
   const flat = (i: number, d0: number, d1: number, up: number, col: Rgb): void => face(s, at(i, d0, up), at(i + 1, d0, up), at(i + 1, d1, up), at(i, d1, up), col, at(i, d0, up - 1));
   const T = HALF_THICK, lip = out * (T - 0.55);
   for (let i = 0; i < n; i++) {
-    const k = 0.93 + 0.14 * hash(w.x1 + i, w.z1), k2 = 0.93 + 0.14 * hash(w.z1 - i, w.x1);
+    const k = 0.96 + 0.08 * hash(w.x1 + i, w.z1), k2 = 0.96 + 0.08 * hash(w.z1 - i, w.x1);
     for (const d of [T, -T]) {
       side(i, d, -1.2, 1.1, d, shade(FOOT, k));
       side(i, d, 1.1, d * out > 0 ? WALK + PARAPET : WALK, d, shade(STONE, k2));
@@ -180,9 +180,38 @@ export function wallStones(p: WallPlan, H: HeightFn, inside: P2): Stones {
   return s;
 }
 
+/** Half the width of the road through a gate, how far it runs in and out, and over how much of its ends it is lost in the grass. Metres. */
+const ROAD = 5, ROAD_IN = 250, ROAD_OUT = 175, ROAD_FADE = 60, DIRT: Rgb = [0.56, 0.48, 0.32];
+/** Across the road: how far out, and how much of it is dirt there. */
+const ACROSS = [[-1, 0], [-0.62, 0.8], [-0.2, 0.9], [0.2, 0.9], [0.62, 0.8], [1, 0]] as const;
+/**
+ * A worn road straight through each gate, so that the way in reads from above. Its edges have the color of the ground
+ * (`grass`). `ground`: the height of the drawn ground, which is flat between its corners and so in places a hand above
+ * or below the true one.
+ */
+export function roadStones(p: WallPlan, ground: HeightFn, grass: (x: number, z: number) => Rgb, inside: P2, s = noStones()): Stones {
+  for (const g of p.gates) {
+    const [a, b] = g.ends, l = dist(a, b) || 1, ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l, on = (inside[0] - g.x) * -uz + (inside[1] - g.z) * ux > 0 ? 1 : -1;
+    const step = 4, from = -Math.round(ROAD_OUT / step), to = Math.round(ROAD_IN / step), n = ACROSS.length, first = s.positions.length / 3;
+    for (let k = from; k <= to; k++) for (const [d, much] of ACROSS) {
+      // Wider in the gate, where everybody treads, and never quite straight.
+      const f = k * step * on, wide = d * (ROAD + 0.9 * (hash(k, 5) - 0.5) + Math.max(0, 5 - Math.abs(k * step) * 0.3)) + 2.2 * Math.sin(k * 0.11) * Math.min(1, Math.abs(k) / 9);
+      const x = g.x - uz * f + ux * wide, z = g.z + ux * f + uz * wide, e = 3, nx = ground(x - e, z) - ground(x + e, z), nz = ground(x, z - e) - ground(x, z + e), nl = Math.hypot(nx, 2 * e, nz);
+      const m = much * Math.min(1, ((k - from) * step) / ROAD_FADE, ((to - k) * step) / ROAD_FADE) * (0.88 + 0.12 * hash(k, d * 7)), c = grass(x, z);
+      s.positions.push(x, ground(x, z) + 0.08, z); s.normals.push(nx / nl, (2 * e) / nl, nz / nl);
+      s.colors.push(c[0] + (DIRT[0] - c[0]) * m, c[1] + (DIRT[1] - c[1]) * m, c[2] + (DIRT[2] - c[2]) * m, 1);
+    }
+    for (let k = 0; k < to - from; k++) for (let j = 0; j + 1 < n; j++) {
+      const o = first + k * n + j, q = [o, o + n, o + n + 1, o, o + n + 1, o + 1];
+      s.indices.push(...(on > 0 ? q : q.reverse()));
+    }
+  }
+  return s;
+}
+
 export interface House { readonly x: number; readonly z: number; readonly a: number; readonly long: number; readonly deep: number; readonly high: number; readonly k: number }
 /** Where nobody of either army stands or goes in the usual course of a battle: this far inside the wall, beside the ground behind the gate and at the back. Metres. */
-const OFF_WALL = 13, OFF_UNIT = 24, OFF_GATE = 128;
+const OFF_WALL = 13, OFF_UNIT = 24, OFF_GATE = 128, OFF_ROAD = 13;
 
 /** Simple houses inside the ring, clear of the wall, of where units stand when the battle opens (`units`) and of the ground behind the gates. */
 export function housesOf(p: WallPlan, units: readonly { readonly x: number; readonly z: number }[], half: number): House[] {
@@ -193,6 +222,7 @@ export function housesOf(p: WallPlan, units: readonly { readonly x: number; read
   for (let z = Math.min(...zs) + step; z < Math.max(...zs); z += step, row++) for (let x = Math.min(...xs) + step * 0.75; x < Math.max(...xs); x += step) {
     const r = (k: number): number => hash(x + k * 17, z - k * 5), px = x + (r(1) - 0.5) * 4, pz = z + (r(2) - 0.5) * 3, off = Math.max(Math.abs(px), Math.abs(pz)) > half + 8;
     if (r(3) < 0.16 || !within(town, px, pz) || nearest(pieces, px, pz) < OFF_WALL) continue;
+    if (gates.some(g => { const [a, b] = g.ends, l = dist(a, b) || 1; return Math.abs(((px - g.x) * (b[0] - a[0]) + (pz - g.z) * (b[1] - a[1])) / l) < OFF_ROAD; })) continue;
     // On the field itself: not where they stand, not between them, and not where the fight at the gate goes.
     if (!off && (gates.some(g => dist([px, pz], [g.x, g.z]) < OFF_GATE) || units.some(u => Math.abs(u.x - px) < OFF_UNIT * 2 && Math.abs(u.z - pz) < OFF_UNIT) || between(units, px, pz))) continue;
     out.push({ x: px, z: pz, a: (row % 2 ? 0 : Math.PI / 2) + (r(4) - 0.5) * 0.24, long: 4.6 + 2.4 * r(5), deep: 3.2 + 1.1 * r(6), high: 3.1 + 1.6 * r(7), k: r(8) });

@@ -70,7 +70,7 @@ export async function startBattleView(setup: BattleSetup = SANDBOX): Promise<Bat
   const canvas = $canvas('c');
   const engine = createEngine(canvas);
   const scene = createScene(engine);
-  const camera = new BattleCamera(scene, canvas, H, active, me);
+  const camera = new BattleCamera(scene, canvas, H, active, me, session.S.walls.length > 0);
   createLights(scene);
 
   buildTerrain(scene, H);

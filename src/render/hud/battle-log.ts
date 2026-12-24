@@ -126,6 +126,8 @@ const ICON_SVG: Readonly<Record<'star' | 'eagle', string>> = { star: svg(STAR_D)
 // Side colors are the --s0 and --s1 variables set from the faction palettes (faction-colors.ts).
 const CSS = `
 #blog{position:fixed;left:max(8px,env(safe-area-inset-left));top:calc(max(8px,env(safe-area-inset-top)) + 66px);z-index:1;display:flex;flex-direction:column;align-items:flex-start;gap:4px;max-width:min(440px,36vw);pointer-events:none}
+/* Under the line that says who makes a stand, when there is one (#301). */
+#top:has(#stands:not([hidden]))~#blog{margin-top:16px}
 #blog .ln{display:flex;align-items:center;gap:7px;padding:4px 10px 4px 8px;border-radius:5px;border-left:3px solid rgba(225,194,126,.6);background:rgba(18,20,15,.8);font:500 16px/1.25 "Alegreya Sans",system-ui,sans-serif;color:#ece5d0;text-align:left;text-shadow:0 1px 2px rgba(0,0,0,.7);overflow:hidden;animation:blogIn .22s ease-out}
 #blog .ln.s0{border-left-color:var(--s0)}#blog .ln.s1{border-left-color:var(--s1)}
 #blog .routine.s0{color:var(--s0-light)}#blog .routine.s1{color:var(--s1-light)}
