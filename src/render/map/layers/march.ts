@@ -11,7 +11,7 @@ import { chainEdges, onLand, type Edge } from '../smooth';
 import { pointAt, type Route } from '../army/route';
 import { GROUP, type MapContext } from './layer';
 
-const FILL = [1, 0.98, 0.82, 0.3] as const;
+const FILL = [1, 0.98, 0.82, 0.3] as const, SHORE = [1, 0.86, 0.3, 0.42] as const;
 const EDGE: Row[] = [
   { at: -2.6, color: [1, 0.93, 0.62, 0] }, { at: -1, color: [1, 0.93, 0.62, 0.35] }, { at: -0.7, color: [1, 0.96, 0.76, 0.95] },
   { at: 0.7, color: [1, 0.96, 0.76, 0.95] }, { at: 1, color: [0.16, 0.1, 0.03, 0.6] }, { at: 1.8, color: [0.16, 0.1, 0.03, 0] },
@@ -54,8 +54,9 @@ export class MarchLayer {
     return m;
   }
 
-  /** Light up these hexes, or none. An army's end at the coast. `sea`: a fleet's end there from the other side, and on a river the whole hex is lit. */
-  setReach(ids: Iterable<string> | null, sea = false): void {
+  /** Light up these hexes, or none. An army's end at the coast. `sea`: a fleet's end there from the other side, and on a river the whole hex is lit. `shore`: where an army can go ashore, brighter, because those are few and there is one to choose. */
+  setReach(ids: Iterable<string> | null, kind: 'land' | 'sea' | 'shore' = 'land'): void {
+    const sea = kind === 'sea', tint = kind === 'shore' ? SHORE : FILL;
     this.fill?.dispose(); this.fill = null; this.rim = [];
     if (!ids) { this.outline(); return; }
     const inside = new Set(ids), R = this.radiusM, y = this.ctx.groundY, fine = this.ctx.small ? 5 : 9, { isSea } = this.ctx;
@@ -70,7 +71,7 @@ export class MarchLayer {
         const a = cs[k]!, b = cs[(k + 1) % 6]!, base = f.positions.length / 3, at = (i: number, j: number) => base + (i * (i + 1)) / 2 + j;
         for (let i = 0; i <= n; i++) for (let j = 0; j <= i; j++) {
           const u = (i - j) / n, v = j / n, x = c[0] + (a[0] - c[0]) * u + (b[0] - c[0]) * v, z = c[1] + (a[1] - c[1]) * u + (b[1] - c[1]) * v;
-          f.positions.push(x, y(x, z) + 0.2, z); f.colors.push(...FILL);
+          f.positions.push(x, y(x, z) + 0.2, z); f.colors.push(...tint);
           // Each triangle is washed only when its place is on the right side of the coast.
           if (i < n && lit(x, z)) { f.indices.push(at(i, j), at(i + 1, j), at(i + 1, j + 1)); if (j < i) f.indices.push(at(i, j), at(i + 1, j + 1), at(i, j + 1)); }
         }

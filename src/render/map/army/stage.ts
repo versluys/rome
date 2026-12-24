@@ -30,6 +30,8 @@ export interface Figure {
   fig?: ArmyFigure;
   /** Half the width of a ship, metres of the figure. Missing for a man. */
   readonly beam?: number;
+  /** Drawn at this share of its size, while there is something to see around it. */
+  size?: number;
   /** How it stands when it stands still, instead of a man's `AT_EASE`. */
   readonly ease?: number;
 }
@@ -85,7 +87,8 @@ export class Stage<U extends Figure> {
     for (const u of this.units()) {
       const box = this.frame(u);
       if (!box) continue;
-      const { foot, m, top } = box, pad = touch ? 16 : 5, half = Math.max(touch ? 24 : 12, m * (u.beam ?? 0.55)) + pad;
+      const { foot, m, top } = box, held = u.beam !== undefined && u === selected; // a picked ship is wider than its hex: beside its middle he means the water there
+      const pad = held ? 0 : touch ? 16 : 5, half = Math.max(touch ? 24 : 12, m * (held ? 0.55 : u.beam ?? 0.55)) + pad;
       const man = Math.abs(px - foot.x) < half && py < foot.y + pad + 6 && py > foot.y - 1.9 * m - pad;
       const flag = u !== selected && px > foot.x - pad - 0.3 * m && px < foot.x + 1.4 * m + pad && py > top.y - pad && py < foot.y - 1.9 * m + pad;
       if (!man && !flag) continue;
@@ -146,7 +149,7 @@ export class Stage<U extends Figure> {
     // Frames may be far apart when only the banner moves, so the wind gets the time that has really passed.
     const wind = Math.max(dt, Math.min(0.12, this.sinceWave));
     this.sinceWave = 0;
-    for (const u of this.units()) { const [x, z] = this.at(u); u.fig?.update({ x, y: this.i.ctx.groundY(x, z), z, scale: k, facing: u.facing, speed: u.speed, ferry: !!u.route && u.walking && onFerry(u.route, u.s), px }, wind); }
+    for (const u of this.units()) { const [x, z] = this.at(u); u.fig?.update({ x, y: this.i.ctx.groundY(x, z), z, scale: k * (u.size ?? 1), facing: u.facing, speed: u.speed, ferry: !!u.route && u.walking && onFerry(u.route, u.s), px }, wind); }
   }
 
   /** Hexes with an army in them: how much room its man takes beside his feet and where they are, CSS px. Capital names there step aside for him. */
@@ -160,7 +163,7 @@ export class Stage<U extends Figure> {
 
   /** His feet and the top of his banner on the screen, and how many CSS px one metre of him takes. */
   private frame(u: U): { foot: { x: number; y: number }; top: { x: number; y: number }; m: number } | null {
-    const c = this.i.camera, [x, z] = this.at(u), g = this.i.ctx.groundY(x, z), foot = c.toScreen(x, g, z), top = c.toScreen(x, g + 3.6 * this.scale(), z);
+    const c = this.i.camera, [x, z] = this.at(u), g = this.i.ctx.groundY(x, z), foot = c.toScreen(x, g, z), top = c.toScreen(x, g + 3.6 * this.scale() * (u.size ?? 1), z);
     return foot && top && { foot, top, m: (foot.y - top.y) / 3.6 };
   }
 

@@ -30,16 +30,17 @@ export class SeaReports {
     this.root.append(el);
     this.cards.push({ el, at, w: 0, h: 0 });
   }
-  /** Over its place on the map, but whole inside the window, and clear of the panel at the bottom. */
+  /** Over its place on the map, but whole inside the window, and clear of the panel at the bottom and of the news, which tells the same battle. */
   update(foot: (x: number) => number | null): void {
-    const W = this.root.clientWidth, H = this.root.clientHeight, done: { x: number; y: number; w: number; h: number }[] = [];
+    const W = this.root.clientWidth, H = this.root.clientHeight, news = this.cards.length ? this.root.querySelector<HTMLElement>('.news:not([hidden])') : null, done: { x: number; y: number; w: number; h: number }[] = [];
     for (const c of this.cards) {
       const s = this.camera.toScreen(c.at[0], this.groundY(...c.at), c.at[1]);
       c.el.style.display = s && s.x > -c.w && s.x < W + c.w && s.y > -c.h && s.y < H + c.h ? '' : 'none';
       if (!s || c.el.style.display) continue;
       if (!c.w) { c.w = c.el.offsetWidth; c.h = c.el.offsetHeight; }
-      const x = Math.max(8, Math.min(W - c.w - 8, s.x - c.w / 2)), low = (foot(s.x) ?? H) - c.h - 8;
-      let y = Math.max(8, Math.min(low, s.y - c.h - 22));
+      const mid = Math.max(8, Math.min(W - c.w - 8, s.x - c.w / 2)), low = (foot(s.x) ?? H) - c.h - 8;
+      let x = mid, y = Math.max(8, Math.min(low, s.y - c.h - 22));
+      if (news && x + c.w > news.offsetLeft - 6 && y < news.offsetTop + news.offsetHeight + 6) x = Math.max(8, news.offsetLeft - c.w - 6);
       for (const o of done) if (Math.abs(o.x - x) < Math.max(o.w, c.w) && Math.abs(o.y - y) < Math.max(o.h, c.h)) y = o.y + o.h + 6;
       done.push({ x, y, w: c.w, h: c.h });
       c.el.style.transform = `translate(${x.toFixed(0)}px,${y.toFixed(0)}px)`;

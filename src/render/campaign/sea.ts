@@ -56,10 +56,12 @@ export const SHIP_ICON = '<svg viewBox="0 0 32 32"><path d="M3 20H29L25 27H7ZM16
 const esc = (t: string): string => t.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const colors = (f: FactionCode): string => `--lead:${FACTION_COLORS[f].lead};--on:${FACTION_COLORS[f].ink}`;
 
+/** "Carquinez 2" for the Carquinez Span Galleys 2: the card is narrow, and the kind is in the heading and the tooltip. */
+const shortShip = (x: SeenShip, t: ShipView | undefined): string => (t ? x.name.replace(` ${t.label}`, '') : x.name);
 function shipCard(x: SeenShip, types: ReadonlyMap<string, ShipView>): string {
   const word = damage(x), t = types.get(x.t);
   return `<li class="uc${word ? (word === 'Damaged' ? ' hurt' : ' hurt bad') : ''}"${tipAttr(joinTips(`${x.name}\tHulls at ${x.hull} of 100.`, t && ratings(t), word && `${word}\t${DAMAGE[word]} ${MEND}`))}>`
-    + `<span class="ic" aria-hidden="true">${SHIP_ICON}</span><span class="nm">${esc(x.name)}</span><span class="ct"><b>${x.hull}</b>%</span><span class="bar" aria-hidden="true"><i style="width:${Math.max(4, x.hull)}%"></i></span><span class="wd">${word}</span></li>`;
+    + `<span class="ic" aria-hidden="true">${SHIP_ICON}</span><span class="nm">${esc(shortShip(x, t))}</span><span class="ct"><b>${x.hull}</b>%</span><span class="bar" aria-hidden="true"><i style="width:${Math.max(4, x.hull)}%"></i></span><span class="wd">${word}</span></li>`;
 }
 export const fleetCards = (f: SeenFleet, types: ReadonlyMap<string, ShipView>): string | undefined => (f.detail === 'full' ? `<ul tabindex="0" aria-label="Squadrons of the ${esc(f.name)}" style="${colors(f.faction)}">${f.ships.map(x => shipCard(x, types)).join('')}</ul>` : undefined);
 

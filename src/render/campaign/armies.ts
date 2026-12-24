@@ -35,6 +35,8 @@ interface Marcher extends Figure {
 }
 /** An army that slips away runs at this pace or faster, metres a second of the figure (stage.ts). */
 const RUN = 2.9;
+/** How near the camera comes when he chooses where an army goes ashore, km. */
+const LAND_KM = 110;
 /** Another faction's march takes at most about this long to show, seconds, so the end of a turn is soon over. */
 const OTHERS_S = 2.6;
 
@@ -263,6 +265,7 @@ export class CampaignArmies implements MapArmies {
     // The panel is back. The army that got away is what he wants to look at next.
     if (follow && prey) for (const u of [follow, prey]) if (this.all.includes(u)) this.uncover(this.stage.at(u));
     this.pickAfter(events);
+    if (this.wide) this.farther(this.sel ? this.sel.pos : this.sea?.spot() ?? [this.i.camera.tx, this.i.camera.tz]);
   }
   /** What an order made is what he goes on with: the new army, the one that was joined, or the place his men went into. */
   private pickAfter(events: readonly CampaignEvent[]): void {
@@ -356,6 +359,25 @@ export class CampaignArmies implements MapArmies {
     this.arriveAll();
     if (u) c.panBy(u.pos[0] - c.tx, u.pos[1] - c.tz);
   }
+  /** The camera on its way to a closer look at a point, and back out to where he had it. `dist`: where this left it. */
+  private close: { readonly at: readonly [number, number]; readonly to: number; dist: number } | null = null; private wide = 0;
+  /** Near enough that the hexes beside a fleet can be told apart and tapped. */
+  private nearer(at: readonly [number, number]): void { const { dist } = this.i.camera; if (dist <= LAND_KM) return; this.wide = dist; this.close = { at, to: LAND_KM, dist }; }
+  private farther(at: readonly [number, number]): void { const { dist } = this.i.camera; if (this.wide && Math.abs(dist - LAND_KM) < 1) this.close = { at, to: this.wide, dist }; this.wide = 0; }
+  private approach(dt: number): void {
+    const c = this.i.camera, g = this.close;
+    if (!g) return;
+    if (Math.abs(c.dist - g.dist) > 1e-6) { this.close = null; this.wide = 0; return; } // he zooms himself
+    const f = 1 - Math.exp(-dt * 7), mid = this.i.root.clientWidth / 2, low = this.panel.topAt(mid) ?? this.i.root.clientHeight;
+    c.dist = Math.abs(c.dist / g.to - 1) < 0.01 ? g.to : c.dist * (g.to / c.dist) ** f;
+    c.apply();
+    g.dist = c.dist;
+    // The point comes to the middle of what the panel leaves open.
+    const now = c.groundAt(mid, low * 0.58);
+    if (now) c.panBy((g.at[0] - now.x) * f, (g.at[1] - now.z) * f);
+    if (c.dist === g.to && (!now || Math.hypot(g.at[0] - now.x, g.at[1] - now.z) < 1)) this.close = null;
+    this.changed = true;
+  }
   /** While an army runs, move out until it and the one behind it are both well inside the window. */
   private widen(dt: number): void {
     const c = this.i.camera, w = this.i.root.clientWidth, h = this.i.root.clientHeight;
@@ -371,7 +393,7 @@ export class CampaignArmies implements MapArmies {
   // ---- what the pointer does ----
 
   setVisible(on: boolean): void { if (!on) this.select(null); this.stage.visible = on; for (const u of this.units) u.fig?.setVisible(on); this.sea?.setVisible(on); this.fog.setVisible(on); this.changed = true; }
-  released(): void { this.follow = this.prey = null; this.stage.touched(); }
+  released(): void { this.follow = this.prey = null; this.close = null; this.stage.touched(); }
 
   tap(px: number, py: number, hex: HexRecord | undefined, touch: boolean): boolean {
     this.stage.touched();
@@ -516,7 +538,7 @@ export class CampaignArmies implements MapArmies {
     else if (id === 'gather' && own) { const armies = [...this.group]; this.gather(false); this.on.order({ kind: 'gather', into: own.army.id, armies }); }
     else if (id === 'city' && this.city) this.on.city(this.city);
     else if (id.startsWith('yard:')) this.openHarbor(id.slice(5));
-    else if (this.sea?.act(id)) this.refresh();
+    else if (this.sea?.act(id)) { const at = this.sea.spot(); if (at) { if (this.sea.landing) this.nearer(at); else if (id === 'aboard') this.farther(at); } this.refresh(); }
     else if (id === 'all') this.pickUnits(new Set(this.pickable().map(u => u.id)));
     else if (id === 'none') this.pickUnits(new Set());
     else if (id.startsWith('go:') && own) { this.i.mark(undefined); this.on.march(own.army.id, id.slice(3)); }
@@ -532,7 +554,7 @@ export class CampaignArmies implements MapArmies {
   /** Something is picked or being looked at, so Escape lets go of that first. */
   get picked(): boolean { return !!this.sel || !!this.city || !!this.sea?.active; }
   /** Escape: the picked cards first, then the army or place. */
-  back(): void { if (this.gathering) this.gather(false); else if (this.sea?.back()) this.refresh(); else if (this.picks.size) this.pickUnits(new Set()); else this.select(null); }
+  back(): void { if (this.gathering) this.gather(false); else if (this.sea?.back()) { this.farther(this.sea.spot()!); this.refresh(); } else if (this.picks.size) this.pickUnits(new Set()); else this.select(null); }
 
   /** The next army of the player's that has not moved, or the next one of all, in the middle of the window. */
   next(): void {
@@ -751,7 +773,7 @@ export class CampaignArmies implements MapArmies {
 
   update(dt: number): 'move' | 'wave' | null {
     if (this.held) return this.changed ? (this.changed = false, 'move') : null;
-    this.stage.tick(dt);
+    this.stage.tick(dt); this.approach(dt);
     let moving = false;
     const walkers = this.units.filter(u => u.walk);
     let turned: Marcher | null = null;
