@@ -20,7 +20,7 @@
 //   ground.ts    the ground he sees and has seen
 //   news.ts      what he is told, cut to what he saw
 import { FACTION_NAMES, type CampaignArmy, type CampaignOrder, type CampaignState, type CreateCampaign, type OrderResult } from '../shared/campaign';
-import { armyById, enemies, farBigger, fitMen, leaderOf, strongest, withArmy } from './armies';
+import { armyById, enemies, farBigger, captained, fitMen, leaderOf, strongest, withArmy } from './armies';
 import { battleArmies, battleWalls, settle } from './battles';
 import { realm, warn, withEconomy } from './economy';
 import { explore, ground } from './ground';
@@ -50,7 +50,7 @@ export const createCampaign: CreateCampaign = world => {
   function apply(given: CampaignState, o: CampaignOrder): OrderResult {
     const s = withEconomy(land, fitMen(given)), news = new News(land, s);
     const yes = (done: CampaignState): OrderResult => {
-      const state = shorten(land, done, news);
+      const state = captained(shorten(land, done, news));
       if (!state.battle) warn(land, s, state, o.kind === 'endTurn', news);
       // An older save starts from what he saw when he gave the order.
       return { ok: true, state: { ...state, explored: explore(land, state, [...news.trod, ...posts(s)]) }, events: news.events };
@@ -87,7 +87,7 @@ export const createCampaign: CreateCampaign = world => {
   }
 
   return {
-    newGame: o => newGame(land, o),
+    newGame: o => captained(newGame(land, o)),
     apply,
     sight: s => sight(land, fitMen(s)),
     ground: s => ground(land, s),

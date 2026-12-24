@@ -1,7 +1,7 @@
 // Splitting and joining armies, putting men into a place and calling them out. All of it happens in the army's own
 // hex, and nobody gets march out of it that he did not have.
 import type { CampaignArmy, CampaignOrder, CampaignState, CampaignUnit } from '../shared/campaign';
-import { freshName, goneIn, inOrder, leaderOf, withArmy, withoutArmy } from './armies';
+import { armyById, captained, freshName, goneIn, inOrder, leaderOf, withArmy, withoutArmy } from './armies';
 import type { Land, Place } from './land';
 import type { News } from './news';
 import { garrisonOf, holderOf, withGarrison } from './places';
@@ -31,7 +31,7 @@ export function ranks(l: Land, s: CampaignState, o: Ranks, own: (id: number) => 
     const got = pick(garrisonOf(s, p.id), o.units, `in ${p.name}`);
     if (typeof got === 'string') return got;
     // Rested men set out at once (Eric, Dec 24). Whoever went in this turn has marched already, and waits for the next.
-    const tired = got.out.some(u => u.since === s.turn), { state, army } = newArmy(withGarrison(s, p.id, got.stay), s.player, p.hex, tired ? 0 : l.full, got.out.map(({ since: _, ...u }) => u));
+    const tired = got.out.some(u => u.since === s.turn), made = newArmy(withGarrison(s, p.id, got.stay), s.player, p.hex, tired ? 0 : l.full, got.out.map(({ since: _, ...u }) => u)), state = captained(made.state), army = armyById(state, made.army.id)!;
     news.add({ kind: 'ranks', hex: p.hex, army: army.id, place: p.id, text: `${count(army.units.length, 'marches', 'march')} out of ${p.name} as the ${army.name}, led by ${leaderOf(army) === GENERAL_NAME ? 'their general' : leaderOf(army)}.${tired ? ' It can set out next turn.' : ''}` });
     return state;
   }

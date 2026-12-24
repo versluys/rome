@@ -45,6 +45,11 @@ describe('men sent out of a city', () => {
     g.do({ kind: 'endTurn' });
     expect(api.leader(g.s.armies.find(x => x.id === a.id)!)).toBe(captain);
     expect(api.leader(g.army('southland'))).toBe('General');
+    const led = g.s.armies.filter(x => x.faction === 'southland').map(x => api.leader(x));
+    expect(new Set(led).size).toBe(led.length); // everybody has a captain of his own
+    // When it joins the army with the general, the captain steps back.
+    g.do({ kind: 'join', army: a.id, into: g.army('southland').id });
+    expect(g.army('southland').captain).toBeUndefined();
   });
   it('wait for the next turn when they went in this turn', () => {
     const g = start(), main = g.army('southland'), u = main.units[1]!;

@@ -325,7 +325,7 @@ Eric, Dec 24: "New generals show up every year or two at the main Capitol (timin
 
 - **A new general comes of age** 4 to 8 turns after the last one (`GENERAL_TURNS`), drawn with the campaign's own random numbers. He appears in the garrison of the seat with a full guard, for no coin. When the seat is lost he appears in the largest capital the faction still holds. The rule is the same for all four factions, and each has its own dates (`generals` in the state). The player hears of his own, with the event `general`.
 - **At most three living generals** (`GENERALS_MOST`, a first guess): each brings a guard of horse for nothing. A faction that has three gets the next one as soon as one has died.
-- **An army without a general has a captain.** His name comes from the faction's list (`src/data/officers.ts`) by the army's id, so an army keeps its captain (`leader`). In a battle he is the first of the officers and leads from the strongest foot (`ArmySpec.led`).
+- **An army without a general has a captain.** His name comes from the faction's list (`src/data/officers.ts`) and goes with the army (`CampaignArmy.captain`): the first name that no other army of the faction has. He steps back when a general joins (`leader`). In a battle he is the first of the officers and leads from the strongest foot (`ArmySpec.led`).
 - **Rested men march at once** when they are sent out. A unit that went into a place this turn, or fled there, marches next turn (`CampaignUnit.since`). Otherwise an army could rest in a city and march on in the same turn.
 
 ## Stewards

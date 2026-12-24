@@ -54,6 +54,8 @@ export interface CampaignArmy {
   readonly units: readonly CampaignUnit[];
   /** Where it is walking over several turns, if the player set a far goal. */
   readonly goal?: string;
+  /** Who leads it while no general is with it. No two armies of a faction have the same captain, as far as the names go round. */
+  readonly captain?: string;
   /** Ordered to make a stand: it does not run from an army far bigger, but fights where it is. A march ends it. */
   readonly stand?: boolean;
 }
@@ -358,7 +360,7 @@ export interface CampaignApi {
   /** The walls on the field of the pending battle: those of `place`, with one narrow gate. Empty in the open. */
   battleWalls(s: CampaignState): readonly Wall[];
   /** Who leads an army: "General", or the name of the captain who leads one without a general. The same army keeps its captain. */
-  leader(a: Pick<CampaignArmy, 'id' | 'faction' | 'units'>): string;
+  leader(a: Pick<CampaignArmy, 'id' | 'faction' | 'units' | 'captain'>): string;
   /** The player's treasury, taxes and accounts. */
   realm(s: CampaignState): RealmView;
   /** One of the player's own places, or null when it is not his: what he cannot see of another's is not told. */

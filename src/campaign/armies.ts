@@ -19,14 +19,30 @@ export const costOf = (key: string): UnitCost => typeOf(key).cost ?? FREE;
 export const isGeneral = (u: { readonly t: string }): boolean => typeOf(u.t).cls === 'cap';
 
 const CAPTAINS = Object.fromEntries(Object.entries(OFFICERS).map(([f, list]) => [f, list.map(n => n.replace(/^\S+/, 'Captain'))])) as Record<FactionCode, string[]>;
-/** Who leads: the general, or the captain of an army without one (Eric, Dec 24). An army keeps its captain as long as it lives. */
-export const leaderOf = (a: Pick<CampaignArmy, 'id' | 'faction' | 'units'>): string => a.units.find(isGeneral)?.name ?? CAPTAINS[a.faction][a.id % CAPTAINS[a.faction].length]!;
+type Led = Pick<CampaignArmy, 'id' | 'faction' | 'units' | 'captain'>;
+/** Who leads: the general, or the captain of an army without one (Eric, Dec 24). An army that has not been given one yet, such as a garrison, takes a name by its number. */
+export const leaderOf = (a: Led): string => a.units.find(isGeneral)?.name ?? a.captain ?? CAPTAINS[a.faction][a.id % CAPTAINS[a.faction].length]!;
 /** The officers of an army for a battle: its captain first when it has no general, then the others in their order. */
-export function officersOf(a: Pick<CampaignArmy, 'id' | 'faction' | 'units'>): readonly string[] {
+export function officersOf(a: Led): readonly string[] {
   const all = OFFICERS[a.faction];
   if (a.units.some(isGeneral)) return all;
-  const n = a.id % all.length;
-  return [leaderOf(a), ...all.filter((_, i) => i !== n)];
+  const captain = leaderOf(a), n = CAPTAINS[a.faction].indexOf(captain);
+  return [captain, ...all.filter((_, i) => i !== n)];
+}
+/** Every army without a general has a captain of its own, and one that a general has joined has none. */
+export function captained(s: CampaignState): CampaignState {
+  let changedAny = false;
+  const used = new Set(s.armies.map(a => a.captain).filter(Boolean));
+  const armies = s.armies.map(a => {
+    const general = a.units.some(isGeneral);
+    if (general === !a.captain) return a;
+    changedAny = true;
+    if (general) { const { captain: _, ...rest } = a; return rest; }
+    const captain = CAPTAINS[a.faction].find(n => !used.has(n)) ?? leaderOf(a);
+    used.add(captain);
+    return { ...a, captain };
+  });
+  return changedAny ? { ...s, armies } : s;
 }
 
 export const armyById = (s: CampaignState, id: number): CampaignArmy | undefined => s.armies.find(a => a.id === id);
