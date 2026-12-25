@@ -1,6 +1,6 @@
 # Approved unit roster
 
-Status: **the Aquilar and Morivik units were approved by Eric on PR #16 (issue #11) and built in issue #31. The Talassa and Almadena armies were picked by Eric on Dec 22 (issue #256), and he approved the eleven built units and Almadena's list on Dec 23 (PR #289); see "Built in #256".** The build uses the approved numbers unchanged. What the build added, what QA's matchups show, and the stat options waiting on Eric are in the section "Built in #31", after the unit sections.
+Status: **the Aquilar and Morivik units were approved by Eric on PR #16 (issue #11) and built in issue #31. The Tallas and Almadena armies were picked by Eric on Dec 22 (issue #256), and he approved the eleven built units and Almadena's list on Dec 23 (PR #289); see "Built in #256".** The build uses the approved numbers unchanged. What the build added, what QA's matchups show, and the stat options waiting on Eric are in the section "Built in #31", after the unit sections.
 
 This file records what Eric picked. The full set of options he picked from, with every candidate and its history, stays in `docs/units/roster-options.md`. Intended results are in `docs/units/counters.json`; prices come from the formula in `docs/units/costs.md`.
 
@@ -361,7 +361,7 @@ Five flagged cells before, one after: Warband against Heavy Infantry from the Wa
 
 **Tried and not taken.** Deployment only (Marines next to Legion I, Citizen Horse wider or on the left wing): no gain in 20-seed screens. Citizen Horse morale 13: Republic 50% locally, but Citizen Horse then beat Clan Riders 17-2, flagging an intended even cell. A fourth Legion in place of the Marines (with Citizen Horse moved wide): 55% locally, but removing the Marines from the default army is a roster decision for Eric.
 
-## Talassa
+## Tallas
 
 The army Eric picked on Dec 22 is "Hammer and Anvil" (#256): the phalanx pins the enemy and the heavy horse hits his side. Eight types: Ward Shields, Hinge Guards, Hide Shields, Archers, Skirmishers, Cornel Lances, Dust Riders and White Manes. Archers and Skirmishers are the shared units. Horse archers come later, as a ninth. The options he chose from, with numbered sources, are in `roster-options-talassa-almadena.md`; "[T3]" below means source 3 in that file.
 
@@ -376,8 +376,8 @@ Its two best units need bronze, and bronze needs tin, which comes only from Alma
 - **Stats (provisional, not in the game yet):** 96 men, atk 9, dsk 5, arm 6, shd 5, chg 3, mor 12, run 4.0, 24 files (4 deep), `special: 'phalanx'`. Approved at attack 8 and eight deep; see 'Built in #256'. **Cost:** 710 coin, 10 grain, 96 manpower (rate 1; citizens, not nobles), and 10 bronze once the field exists (#283).
 - **Why this is the simplest phalanx option** (Eric's "simplest is best"): Ward Shields need R10 and nothing else. Long Pikes need R10 plus a second change letting ranks 2 to 5 strike past the front rank, and a 6 m pike mesh. Sworn Pairs need R10 plus an optional morale floor to play as described, and as a small elite unit they would leave the league without a mass line. Ward Shields are the plain version of the formation that the league's line needs anyway.
 - **Phalanx control:** a toggle, like the shield wall. The player drops it to move faster and raises it to hold (Eric, 2026-12-04, PR #16). The sim's formation toggle already sets the formation from `special`, so no new order is needed.
-- **Build:** Sim: the rest of R10 (#276) and an AI that raises the phalanx (#277). **The unit waits for both.** Art: the Talassa hero at battle weight (#284).
-- **Decision:** Eric, 2026-12-04, PR #16 (phalanx: simplest option; toggle). Moved to Talassa, needs bronze: Eric, 2026-12-22, #256.
+- **Build:** Sim: the rest of R10 (#276) and an AI that raises the phalanx (#277). **The unit waits for both.** Art: the Tallas hero at battle weight (#284).
+- **Decision:** Eric, 2026-12-04, PR #16 (phalanx: simplest option; toggle). Moved to Tallas, needs bronze: Eric, 2026-12-22, #256.
 
 ### Cornel Lances (`cl_lance`) · T2 · heavy cavalry
 - **Role:** shock cavalry with long cornel-wood lances and no shields. The hardest charge in the game: the hammer that smashes a flank while the phalanx holds the front. Weak if caught standing in a melee.
@@ -387,7 +387,7 @@ Its two best units need bronze, and bronze needs tin, which comes only from Alma
 - **Beats:** Citizen Horse, Clan Riders, River Marines, Archers, Skirmishers, both guards. **Loses to:** Heavy Infantry, Torcbearers, Warband and Ward Shields from the front.
 - **Stats:** 36 men, atk 11, dsk 5, arm 5, shd 0, chg 12, mor 13, run 8.5, mounted, class `cav`, `weight: 'heavy'`. Approved at 40 men and charge 15; see 'Built in #256'. **Cost:** 555 coin, 15 grain, 108 manpower (horsemen, rate 3), and 8 bronze once the field exists (#283).
 - **Build:** the head-on part of R11 is in the game; the rest (#278) is optional. Art: a lancer with no shield (#284).
-- **Decision:** Eric, 2026-12-04, PR #16 (heavy cavalry: Cornel Lances). Moved to Talassa, needs bronze: Eric, 2026-12-22, #256.
+- **Decision:** Eric, 2026-12-04, PR #16 (heavy cavalry: Cornel Lances). Moved to Tallas, needs bronze: Eric, 2026-12-22, #256.
 
 ### Hinge Guards (`ta_hinge`) · T1
 - **Role:** light, drilled foot who stand between the phalanx and the horse and guard the phalanx's side.
@@ -400,7 +400,7 @@ Its two best units need bronze, and bronze needs tin, which comes only from Alma
 - **Decision:** Eric, 2026-12-22, #256.
 
 ### Hide Shields (`ta_levy`) · T1
-- **Role:** levy spearmen, many and cheap. What Talassa has left when the tin road is cut.
+- **Role:** levy spearmen, many and cheap. What Tallas has left when the tin road is cut.
 - **History:** a design choice, not a specific source: farmers and herders with rawhide shields.
 - **Beats:** missile troops, Clan Riders, Dust Riders, the guards.
 - **Loses to:** all heavy foot, Sun Axes, Palm Shields, Quarry Swords, heavy horse.
@@ -497,7 +497,7 @@ Only the Kiln Riders need bronze (Eric, Dec 22), so a cut road hurts both sides.
 
 ## Built in #256
 
-Eleven of the twelve new units are in `src/data/units.ts`. **Ward Shields are not:** they wait for the phalanx rule (#276) and for an AI that raises it (#277), and so does Talassa's army list. The sandbox's default battle (`ARMIES`) is unchanged.
+Eleven of the twelve new units are in `src/data/units.ts`. **Ward Shields are not:** they wait for the phalanx rule (#276) and for an AI that raises it (#277), and so does Tallas's army list. The sandbox's default battle (`ARMIES`) is unchanged.
 
 ### Balance
 
@@ -507,12 +507,12 @@ Both sides AI, sides swapped every other battle, 95% margins. Aim: 45 to 55% bet
 |---|---|---|---|---|
 | Almadena against Aquilar | 120 | Almadena 62% | ±9 | No, too strong |
 | Almadena against Morivik | 120 | Almadena 46% | ±9 | Yes |
-| Talassa against Almadena (provisional) | 90 | Talassa 54% | ±10 | Yes |
-| Talassa against Aquilar (provisional) | 100 | Talassa 55% | ±10 | Yes, at the edge |
-| Talassa against Morivik (provisional) | 100 | Talassa 59% | ±10 | No, a little strong |
+| Tallas against Almadena (provisional) | 90 | Tallas 54% | ±10 | Yes |
+| Tallas against Aquilar (provisional) | 100 | Tallas 55% | ±10 | Yes, at the edge |
+| Tallas against Morivik (provisional) | 100 | Tallas 59% | ±10 | No, a little strong |
 
 - **Almadena against Aquilar and Morivik ran on the game's real rules.** The first 60 battles helped choose the numbers and gave 55% and 52%. Sixty fresh ones gave 70% and 40%. The table pools both, so the true gap may be a little wider than it shows.
-- **Every Talassa figure is provisional.** They ran in a scratch copy with a rough phalanx rule, and against Aquilar and Morivik with 110 Hide Shields and White Manes at defence skill 4 (now 100 and 5). All of them are measured again when #276 and #277 are merged.
+- **Every Tallas figure is provisional.** They ran in a scratch copy with a rough phalanx rule, and against Aquilar and Morivik with 110 Hide Shields and White Manes at defence skill 4 (now 100 and 5). All of them are measured again when #276 and #277 are merged.
 - **What was tried for the Aquilar gap:** more or fewer Sun Axes, weaker Kiln Riders, more archers, and three orders of the line. Switching off the rule that makes a weak side charge at once (#266) changed nothing on an earlier version of the list. Cutting Almadena further would push it out of range against Morivik.
 
 **Almadena's list:** Noon Guard, 2 Skirmishers, Palm Shields, Sun Axes, Palm Shields, Quarry Swords, Kiln Riders, 2 Shade Bows. 547 men, 3,555 coin, 70 grain, 631 manpower. The order from left to right matters: Palm Shields face the side the enemy's horse comes from.

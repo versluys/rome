@@ -18,8 +18,8 @@ describe('the small panel', () => {
     expect(words(sideHtml(idle, true, true, true))).toBe('');
     expect(words(sideHtml(way, true, true, true))).toBe('Attack');
     // An enemy beside him is one tap away on the small panel too, the other orders are on the open one.
-    const beside = { ...idle, acts: [{ id: 'go:1,1', label: 'Attack the Talassa army', main: true }, { id: 'join:2', label: 'Join with the Second Aquilar army' }] };
-    expect(words(sideHtml(beside, true, true, true))).toBe('Attack the Talassa army');
+    const beside = { ...idle, acts: [{ id: 'go:1,1', label: 'Attack the Tallas army', main: true }, { id: 'join:2', label: 'Join with the Second Aquilar army' }] };
+    expect(words(sideHtml(beside, true, true, true))).toBe('Attack the Tallas army');
     expect(words(sideHtml(beside, true, true, false))).toBe('Done');
     // Hold is on both, and what he is doing stands before his men, so it takes no line (#301).
     const holds = { ...idle, state: { text: 'Holding', tip: 'He does not run.' }, acts: [{ id: 'hold', label: 'Stop holding', small: true as const }, { id: 'join:2', label: 'Join with the Second Aquilar army' }] };

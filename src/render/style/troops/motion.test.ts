@@ -4,7 +4,7 @@ import { decode } from './format';
 import { ACTIONS, FOOT_SPEEDS, HORSE_SPEEDS, motionTable, STEPS } from './motion';
 import type { MotionTable } from './motion';
 import { B, rigOf } from './rig';
-import { FIGURES, troop } from './roster';
+import { buildFigure, FIGURES, troop } from './roster';
 import type { FigureId } from './roster';
 import type { V3 } from './shapes';
 
@@ -37,7 +37,31 @@ describe('soldier motion (#207)', () => {
       const T = tables.get(id)!, mt = !!troop(id).horse;
       for (const a of mt ? ['fallL', 'fallR'] as const : ['dieBack', 'dieFront', 'dieSide', 'dieSpin'] as const) { const r = T.at[a]!, [lo, hi] = reach(id, r[0] + r[1] - 1); expect(lo, `${id} ${a}`).toBeGreaterThan(-0.2); expect(lo, `${id} ${a}`).toBeLessThan(0.08); expect(hi, `${id} ${a}`).toBeLessThan(0.75); } }
   });
+  it('levels the phalanx spears, and swings an axe from above down (#284)', () => {
+    const tilt = (id: FigureId, row: number): number => { const T = tables.get(id)!, R = rigOf(id), c = R.handR.c, a = at(T, row, B.handR, c), b = at(T, row, B.handR, [c[0] + R.handR.g[0], c[1] + R.handR.g[1], c[2] + R.handR.g[2]]); return b[1] - a[1]; }; // how far the shaft points up: 1 is upright
+    expect(Math.abs(tilt('cl_ward', tables.get('cl_ward')!.at.guard![0]))).toBeLessThan(0.3);
+    const [r, n] = tables.get('al_axe')!.at.strikeA!, h = ACTIONS.strikeA.hit / ACTIONS.strikeA.s;
+    expect(tilt('al_axe', r)).toBeGreaterThan(0.8); expect(tilt('al_axe', r + Math.round(h * (n - 1)))).toBeLessThan(0.45); expect(tilt('al_axe', r + Math.round((h + 0.14) * (n - 1)))).toBeLessThan(0);
+  });
+  it('lets the campaign map fold the weapon away: all of it is on its own bone, and nothing else is (#284)', () => {
+    for (const id of ['heavy', 'hc_torc', 'cl_ward', 'al_axe'] as const) {
+      const R = rigOf(id), c = R.handR.c, off = (p: ArrayLike<number>, i: number): number => Math.hypot(p[i]! - c[0], p[i + 1]! - c[1], p[i + 2]! - c[2]);
+      for (const part of buildFigure(id, 0.3).parts.values()) { expect(part.bone as string, `${id}: ${part.mat} built on the hand`).not.toBe('handR'); if ((part.bone as string) === 'prop1') expect(part.mat, `${id} weapon`).not.toBe('skin'); }
+      data[id]!.forEach((m, k) => { let far = 0, n = 0;
+        for (let v = 0; v < m.pos.length / 3; v++) { const b = m.bone[v * 4]!; if (b === B.handR) expect(off(m.pos, v * 3), `${id} level ${k}: something longer than a hand is on the hand`).toBeLessThan(0.2); if (b === B.prop1) { n++; far = Math.max(far, off(m.pos, v * 3)); expect(m.wgt[v * 4], `${id} level ${k}`).toBe(255); } }
+        if (k < 2) { expect(n, `${id} level ${k}`).toBeGreaterThan(8); expect(far, `${id} level ${k}`).toBeGreaterThan(0.5); } }); // the far level drops most weapons
+      // the weapon never leaves the hand, except the Legionary's javelin once the lines close
+      const T = tables.get(id)!; for (let r = 0; r < T.rows; r++) { const p = at(T, r, B.prop1, c), h = at(T, r, B.handR, c); expect(Math.hypot(p[0] - h[0], p[1] - h[1], p[2] - h[2])).toBeLessThan(1e-4); if (id !== 'heavy') expect(T.data[(r * T.bones + B.prop1) * 12 + 5]).toBeCloseTo(T.data[(r * T.bones + B.handR) * 12 + 5]!, 5); }
+    }
+  });
+  it('keeps every weapon out of the ground on guard and in a blow, and lays the lances level (#284)', () => {
+    for (const id of FIGURES) { const T = tables.get(id)!, R = rigOf(id), m = data[id]![0]!; if (R.weapon === 'bow') continue;
+      for (const a of ['guard', 'strikeA', 'strikeB'] as const) { const [r, n] = T.at[a]!; let lo = 9;
+        for (let v = 0; v < m.pos.length / 3; v++) { const b = m.bone[v * 4]!; if (b !== B.prop1 && (b !== B.prop2 || R.cloak)) continue; const p: V3 = [m.pos[v * 3]!, m.pos[v * 3 + 1]!, m.pos[v * 3 + 2]!]; for (let i = 0; i < n; i++) lo = Math.min(lo, at(T, r + i, b, p)[1]); }
+        expect(lo, `${id} ${a}`).toBeGreaterThan(-0.05); }
+      if (R.stance === 'rideLance') for (const a of ['guard', 'strikeA', 'strikeB'] as const) { const [r, n] = T.at[a]!, row = r + Math.round(ACTIONS[a].hit / ACTIONS[a].s * (n - 1)), c = R.handR.c, g = R.handR.g, down = -Math.asin(at(T, row, B.prop1, [c[0] + g[0], c[1] + g[1], c[2] + g[2]])[1] - at(T, row, B.prop1, c)[1]) * 180 / Math.PI; expect(Math.abs(down), `${id} ${a}: degrees off level`).toBeLessThan(15); } }
+  });
   it('puts a blow at its furthest reach at the moment it lands', () => {
-    for (const id of ['heavy', 'warband', 'hc_torc'] as const) { const T = tables.get(id)!, R = rigOf(id), [r, n] = T.at.strikeA!; let best = 0, z = -9; for (let i = 0; i < n; i++) { const q = at(T, r + i, B.handR, R.handR.c)[2]; if (q > z) { z = q; best = i; } } expect(Math.abs(best / (n - 1) - ACTIONS.strikeA.hit / ACTIONS.strikeA.s)).toBeLessThan(0.12); expect(z).toBeGreaterThan(0.5); }
+    for (const id of ['heavy', 'warband', 'hc_torc', 'cl_ward', 'ta_hinge', 'al_axe', 'al_quarry'] as const) { const T = tables.get(id)!, R = rigOf(id), [r, n] = T.at.strikeA!; let best = 0, z = -9; for (let i = 0; i < n; i++) { const q = at(T, r + i, B.handR, R.handR.c)[2]; if (q > z) { z = q; best = i; } } expect(Math.abs(best / (n - 1) - ACTIONS.strikeA.hit / ACTIONS.strikeA.s)).toBeLessThan(0.12); expect(z).toBeGreaterThan(0.5); }
   });
 });

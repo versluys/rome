@@ -114,18 +114,18 @@ What the table shows:
 - **The guard costs only grain.** A general's guard eats 7 grain a turn and nothing else. Its fighting value (50 to 52 since #116) is meant to be small, so a free guard is fair only if Sim's fix in #12 makes it fight like its stats. Today's captain beats a full Heavy Infantry unit in every QA battle; a free unit that strong would be a free win.
 - **Missile units are cheap in coin** because they are weak in melee. Their real price is that they lose any fight that reaches them.
 
-## Prices for Talassa and Almadena (#256)
+## Prices for Tallas and Almadena (#256)
 
 Eric picked these armies on Dec 22, 2026. Prices come from the formula above with the three additions made for the phalanx and heavy horse (next section): +0.10 to Melee for a phalanx, Mount 1.6 for heavy horse, and 3 coin a man for horse armour. `val` is V divided by 1.53, as for every other unit. Archers and Skirmishers keep their prices.
 
 | Unit | Faction | Men | atk | dsk | arm | shd | chg | mor | run | val | Coin | Grain | Rate | Manpower | Bronze |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Ward Shields | Talassa | 96 | 9 | 5 | 6 | 5 | 3 | 12 | 4 | 1.11 | 710 | 10 | 1 | 96 | 10 |
-| Cornel Lances | Talassa | 36 | 11 | 5 | 5 | 0 | 12 | 13 | 8.5 | 2.12 | 555 | 15 | 3 | 108 | 8 |
-| Hinge Guards | Talassa | 80 | 9 | 6 | 3 | 4 | 5 | 12 | 4.9 | 1.01 | 490 | 8 | 1 | 80 |  |
-| Hide Shields | Talassa | 100 | 8 | 4 | 1 | 4 | 3 | 10 | 4.6 | 0.73 | 445 | 10 | 1 | 100 |  |
-| Dust Riders | Talassa | 40 | 8 | 4 | 1 | 3 | 8 | 10 | 9 | 1.49 | 510 | 16 | 3 | 120 |  |
-| White Manes | Talassa | 16 | 9 | 5 | 6 | 2 | 11 | 15 | 8.5 | 2.16 | 0 | 7 | 0 | 0 |  |
+| Ward Shields | Tallas | 96 | 9 | 5 | 6 | 5 | 3 | 12 | 4 | 1.11 | 710 | 10 | 1 | 96 | 10 |
+| Cornel Lances | Tallas | 36 | 11 | 5 | 5 | 0 | 12 | 13 | 8.5 | 2.12 | 555 | 15 | 3 | 108 | 8 |
+| Hinge Guards | Tallas | 80 | 9 | 6 | 3 | 4 | 5 | 12 | 4.9 | 1.01 | 490 | 8 | 1 | 80 |  |
+| Hide Shields | Tallas | 100 | 8 | 4 | 1 | 4 | 3 | 10 | 4.6 | 0.73 | 445 | 10 | 1 | 100 |  |
+| Dust Riders | Tallas | 40 | 8 | 4 | 1 | 3 | 8 | 10 | 9 | 1.49 | 510 | 16 | 3 | 120 |  |
+| White Manes | Tallas | 16 | 9 | 5 | 6 | 2 | 11 | 15 | 8.5 | 2.16 | 0 | 7 | 0 | 0 |  |
 | Sun Axes | Almadena | 50 | 11 | 6 | 9 | 4 | 5 | 14 | 3.9 | 1.33 | 455 | 5 | 2 | 100 |  |
 | Palm Shields | Almadena | 80 | 7 | 6 | 5 | 6 | 2 | 12 | 4.1 | 0.99 | 565 | 8 | 1 | 80 |  |
 | Quarry Swords | Almadena | 72 | 10 | 6 | 3 | 2 | 8 | 12 | 5 | 1.02 | 410 | 8 | 1 | 72 |  |

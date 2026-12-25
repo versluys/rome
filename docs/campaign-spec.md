@@ -10,7 +10,7 @@ The state, the orders and the engine's surface are the contract in `src/shared/c
 
 - **It repeats exactly.** The same seed and the same orders give the same campaign on every browser. The engine keeps nothing between calls, so a loaded save plays on as if the player had never left.
 - **Whole numbers.** The state is plain JSON with whole numbers only. What an army has left of its march is kept in hundredths of a point.
-- **Fixed order.** Factions go Aquilar, Talassa, Almadena, Morivik. Armies go by id, smallest first.
+- **Fixed order.** Factions go Aquilar, Tallas, Almadena, Morivik. Armies go by id, smallest first.
 - **Random numbers** come from the campaign's own generator, whose state is the `rng` field. For now only the seed of a battle uses it.
 - **The fingerprint** (`hash`) sorts the keys of the state first, so it does not matter in what order a save lists them.
 - **An order is obeyed or refused.** A refusal changes nothing and says why in a sentence the player can read.
@@ -25,13 +25,13 @@ The state, the orders and the engine's surface are the contract in `src/shared/c
 - Turn 1 is the spring of year 1. A turn is one season (Eric, Dec 22).
 - Every region belongs to the faction in `data/hex/regions-10mi.json`. Every town belongs to the faction that has its region.
 - **The main army** of each faction stands at its seat, at full strength.
-- **A second, smaller army** stands at the capital that borders the most regions of other factions, the bigger one of equals. The rule finds Tejon for Aquilar, Lassen for Talassa, Mammoth for Almadena and Deschutes for Morivik. It is two units of foot, one of skirmishers and one of archers, the first of each in the faction's list, with no general: 242 to 320 men. That is more than a third of any main army, so the two would fight.
+- **A second, smaller army** stands at the capital that borders the most regions of other factions, the bigger one of equals. The rule finds Tejon for Aquilar, Lassen for Tallas, Mammoth for Almadena and Deschutes for Morivik. It is two units of foot, one of skirmishers and one of archers, the first of each in the faction's list, with no general: 242 to 320 men. That is more than a third of any main army, so the two would fight.
 - **A garrison** is in every capital, by its size in `data/hex/settlements-10mi.json`: one unit at size 3, two at 4, three at 5, and one more in a faction's seat. It is foot, archers, foot, archers in that order, the first foot and the first archers of the faction's list. That makes 82 units and 6,464 men in 54 capitals, and 27 of the garrisons have fewer than 100 men. Units are called after their capital ("Hood Foot").
 - **Towns** start empty.
 - The player's armies have a full march allowance. The others have none until he ends his turn.
 - Whoever plays Aquilar picks an heir. The other three may not. Choices that are not allowed throw an error, because the contract gives a new game no other way to refuse.
 - **Units.** Aquilar starts with the River Republic list and Morivik with the Highland Clans list, both from `ARMIES` in `src/data/units.ts`, and Almadena with its own from `FACTION_LISTS`.
-- **Stand-in until #276 and #277.** Talassa borrows Aquilar's list until its phalanx works. This is one table, `START_LIST` in `src/campaign/rules.ts`. Aquilar and Talassa are neighbours and fight with the same units.
+- **Stand-in until #276 and #277.** Tallas borrows Aquilar's list until its phalanx works. This is one table, `START_LIST` in `src/campaign/rules.ts`. Aquilar and Tallas are neighbours and fight with the same units.
 - **Names.** The leading unit is called "General" in every army. The leaders in Notion are drafts Eric has not approved.
 - **The ground the player sees on turn 1** is noted as seen. See "The ground he knows".
 
@@ -93,7 +93,7 @@ Eric, Dec 23: "Enemy armies shouldn't have their full count revealed up front. T
 - **His own armies** are always `full`. So are the two armies of a waiting battle.
 - **The size** is in words with no number: "a handful of men" (under 25), "a few dozen men" (under 100), "one or two hundred men" (under 250), "a few hundred men" (under 500), "several hundred men" (under 900), "about a thousand men" (under 1,500), "well over a thousand men" (under 3,000), "thousands of men".
 - **Why 12 hexes.** An army crosses 22 hexes in a summer turn on middling ground, and 31 at best. Of all the hexes an army could attack from in one turn, 12 hexes cover 58% in summer, 75% in spring and 89% in winter. So most attackers are seen a turn ahead, and a fast one down a road can still surprise him. Covering a whole summer's march would take about 25 hexes and leave little fog.
-- **Why 4 hexes round his land.** The nearest any capital comes to another faction's land is 8 hexes (Aquilar's, from Talassa). So nobody sees another faction's main army on the first turn. The second armies at the border are seen roughly from the start by some.
+- **Why 4 hexes round his land.** The nearest any capital comes to another faction's land is 8 hexes (Aquilar's, from Tallas). So nobody sees another faction's main army on the first turn. The second armies at the border are seen roughly from the start by some.
 - **Only the player lives in the fog.** The other factions know where everybody is until Phase 5.
 
 ### Marching through the fog
@@ -238,7 +238,7 @@ All of it happens in the army's own hex, costs nothing, and is refused while a b
 - **At most 20 units in an army** (Eric, Dec 24: "for now", to be looked at again in the last phase). `join`, `gather` and `muster` are refused when it would be more, and the panel says so. `gather` counts whoever is on the way already. An army that finds no room when it arrives stands beside the other one, and the player is told. The stewards keep to the same limit.
   - A garrison has no limit, and neither has a hex. So a full army and a garrison can still defend a city together with more than 20.
   - An army of an older save that is bigger keeps its units and takes in nobody.
-- **Names.** A new army gets the first free one of "Talassa army", "Second Talassa army", "Third Talassa army" and so on.
+- **Names.** A new army gets the first free one of "Tallas army", "Second Tallas army", "Third Tallas army" and so on.
 - **The general** comes first in every list. An army or a garrison without him goes on without one.
 - **At least one unit stays** when an army is split. When all go into a garrison, the army is gone from the field.
 - **`ranks`** tells what was done.
@@ -282,7 +282,7 @@ All in a hundred of what normal gives. High taxes therefore also drain a region 
 
 ### Recruiting
 
-- **Who.** Each faction trains only the types of its own list (`START_LIST`). Talassa borrows Aquilar's until its phalanx works. The general's guard is not recruited.
+- **Who.** Each faction trains only the types of its own list (`START_LIST`). Tallas borrows Aquilar's until its phalanx works. The general's guard is not recruited.
 - **Where.**
 
 | Place | Trains | At a time | 
@@ -412,6 +412,7 @@ Every army of another faction is an enemy until there are treaties.
 Eric, Dec 24: asked whether he wants to settle hopeless battles without playing them, sooner than spiral 4, he said yes. This is only for battles one side cannot win. It is not the auto-resolve of spiral 4, which has to price every battle.
 
 - **It is his choice each time.** Fight stays, and stays the first choice. `settling` says how the pending battle can be settled, or null when it cannot. It is the same whichever side he is on.
+- **The game saves right before it is settled** (Eric, Dec 24), in the same slot as before a battle he plays: "Just before a battle". The save stands at the battle with both choices open.
 - **When it is offered:** the attackers have 3 times the men or more (`FAR_BIGGER`, the rule of "Uneven armies"), and their men are also worth at least 3.5 times as much in battle (`SETTLE_WORTH_PERCENT`; worth is men times `val` in `src/data/units.ts`). Men alone are not enough: 480 Archers lost to 160 Heavy Infantry. The bigger side is always the attacker, because an army far smaller than its enemy may not attack.
 - **So these battles:** a small garrison or a small army in its city, an army that was told to make a stand, and an army that is shut in and cannot run.
 - **The bigger army always wins.** There is no surprise in it.
@@ -436,7 +437,7 @@ All in `src/campaign/rules.ts`, except the six hexes round an army, which are in
 | Settling: worth in battle | 3.5 to 1, beside 3 to 1 in men | On the safe side. In the measured battles nobody lost at 3 to 1 or more, and at 2.8 some did |
 | Garrisons | 1, 2 and 3 units at sizes 3, 4 and 5, and one more in the seat | The Lead's guess. Every one is a battle by hand until auto-resolve, unless it is hopeless and he settles it |
 | The second army | 2 foot, 1 skirmishers, 1 archers | Big enough that a main army has to fight it |
-| Stewards: can beat | 80 men for each 100 | At 100, Talassa's 576 would never come out against Morivik's 647 |
+| Stewards: can beat | 80 men for each 100 | At 100, Tallas's 576 would never come out against Morivik's 647 |
 | Stewards: how far they go for an army | 3 turns of marching | Beyond that he is gone before they arrive |
 | Stewards: near a post | 12 hexes | The distance at which the player sees an army |
 | Stewards: men who come out of a capital | 200 more than the garrison | So that a chased band stays inside |
@@ -446,7 +447,7 @@ All in `src/campaign/rules.ts`, except the six hexes round an army, which are in
 | Coin from a capital, sizes 1 to 5 | 5, 10, 38, 48, 120 a turn | Brings Almadena, with little land, to where it can buy its grain. From a town 3, 6, 15 |
 | Coin from the land | cattle 4, timber 4, wine 6 a point, 1,000 to the coin | Wine fetches more. The land is a fifth to a quarter of an income, and little for Almadena |
 | Coin from a mine | gold 45 and 18, silver 32 and 14, tin 20 and 12, copper and iron 10 and 5 (large and small) | Gold and silver are why the poor desert can pay for bread |
-| Farms | 60 points of grain feed ten men | Aquilar starts even, Talassa with grain to spare, Morivik a little short, Almadena far short |
+| Farms | 60 points of grain feed ten men | Aquilar starts even, Tallas with grain to spare, Morivik a little short, Almadena far short |
 | Price of grain | 3 coin | A main army then costs about 225 coin a turn to feed from the market: a fifth of what Almadena earns |
 | Granaries, sizes 3 to 5 | 60, 100, 250 | Three and a half to five turns of eating at the start |
 | Men of a region | 100, 180, 400 at sizes 3 to 5, and 1 for 100 points of grain and cattle | A region of size 3 has one unit of foot in it, the seat an army's core |
@@ -491,7 +492,7 @@ The table is from before the last stand (#301). The next one is from after it.
 
 Dec 24, on the real map: campaigns of 40 turns (ten years), each faction as the player, two seeds for each plan. **The battles in these tables are a stand-in, not the 3D rules:** the side with more battle value wins (men times `val`, one and a half times that behind a gate, 15% luck either way), the loser is left with about a quarter of his men, and the winner loses less the more uneven it was. The script that plays is simpler than any player.
 
-| Plan | Regions at turn 40: Aquilar, Talassa, Almadena, Morivik (start 14, 15, 14, 11) |
+| Plan | Regions at turn 40: Aquilar, Tallas, Almadena, Morivik (start 14, 15, 14, 11) |
 |---|---|
 | Army first: attacks from turn 1, high taxes | 18.5, 18, 14.5, 11 |
 | Army first, normal taxes | 18.5, 23, 14.5, 12 |
@@ -501,12 +502,12 @@ Dec 24, on the real map: campaigns of 40 turns (ten years), each faction as the 
 | Growth first, high taxes all along | 24, 21, 14, 13 |
 | Careless: normal taxes, buys any unit anywhere, never buys grain | 14, 15, 14, 11 |
 
-- **An early army and growth first end within reach of each other.** Which one is ahead depends on the taxes: for Aquilar the best army plan has 25 regions and the best growth plan 24, for Talassa 23 and 24.5. Two campaigns of the same plan differ by up to 5, so neither is a lead.
-- **No tax level is best for everybody.** Always high leaves Talassa with 10,000 coin and no men to spend it on. Always low leaves Almadena and Morivik with the men and no coin. Watching which of the two is short was the best of the army plans for Aquilar by 5 regions, and one behind the best for Talassa. For the other two the level made no difference in land.
+- **An early army and growth first end within reach of each other.** Which one is ahead depends on the taxes: for Aquilar the best army plan has 25 regions and the best growth plan 24, for Tallas 23 and 24.5. Two campaigns of the same plan differ by up to 5, so neither is a lead.
+- **No tax level is best for everybody.** Always high leaves Tallas with 10,000 coin and no men to spend it on. Always low leaves Almadena and Morivik with the men and no coin. Watching which of the two is short was the best of the army plans for Aquilar by 5 regions, and one behind the best for Tallas. For the other two the level made no difference in land.
 - **Careless is punished and not ended.** It goes hungry in 22 to 38 of the 40 turns and never gains a region, but loses none either, because the stewards start no wars.
 - **Almadena and Morivik hardly grow under any plan.** That is the weak point of these runs. Their armies cannot stay strong enough against the neighbour the script picks. How much of it is the economy and how much the script, only play can tell.
 
-| At normal taxes | Aquilar | Talassa | Almadena | Morivik |
+| At normal taxes | Aquilar | Tallas | Almadena | Morivik |
 |---|---|---|---|---|
 | Coin a turn | 1,298 | 1,922 | 1,091 | 878 |
 | Grain from the farms, a turn | 269 | 457 | 45 | 235 |
@@ -516,12 +517,12 @@ Dec 24, on the real map: campaigns of 40 turns (ten years), each faction as the 
 | Grain in store at the same turns | 270, 180, 250 | 1,320, 170, 280 | 230, 240, 270 | 120, 140, 90 |
 | Men in the field at the same turns | 1,640, 2,000, 2,540 | 2,150, 3,280, 4,840 | 1,150, 1,090, 1,640 | 1,250, 650, 1,090 |
 
-- **No treasury runs away or stays empty.** The most in any campaign was 10,900 coin (Talassa, high taxes), where the court holds it. No turn of a careful player ended under 100 coin.
-- **A steward's treasury fills up** when nobody attacks him, to 7,000 to 10,000 for Aquilar and Talassa, because he stops raising men at three armies. The player never sees it.
+- **No treasury runs away or stays empty.** The most in any campaign was 10,900 coin (Tallas, high taxes), where the court holds it. No turn of a careful player ended under 100 coin.
+- **A steward's treasury fills up** when nobody attacks him, to 7,000 to 10,000 for Aquilar and Tallas, because he stops raising men at three armies. The player never sees it.
 
 **A main army lost on turn 5**, with nothing else happening. Trained again is when the last unit is ready. Gathered is when 600 men of it stand together as one army.
 
-| | Aquilar | Talassa | Almadena | Morivik |
+| | Aquilar | Tallas | Almadena | Morivik |
 |---|---|---|---|---|
 | Trained again, high taxes, with his savings and without | 3, 4 | 3, 4 | 3, 4 | 3, 4 |
 | Gathered, high taxes | 4 | 3 | 5 | 4 |
@@ -540,7 +541,7 @@ Dec 24, on the real map: campaigns of 40 turns (ten years), each faction as the 
 
 The armies of one kind cost about as much as the main armies they met. So the choice of units is not decided by the price list.
 
-**With real battles.** Seven campaigns of 14 turns with all 73 battles fought by the Sim, the computer on both sides. Regions at the end with army first (normal taxes) and growth first: Aquilar 15 and 14, Talassa 17 and 18, Morivik 11 and 13, Almadena with growth first 15 (its other campaign did not finish in the time I had). Nobody went hungry, and treasuries stayed between 800 and 3,700 coin. So the stand-in does not tell a different story, but seven campaigns are few.
+**With real battles.** Seven campaigns of 14 turns with all 73 battles fought by the Sim, the computer on both sides. Regions at the end with army first (normal taxes) and growth first: Aquilar 15 and 14, Tallas 17 and 18, Morivik 11 and 13, Almadena with growth first 15 (its other campaign did not finish in the time I had). Nobody went hungry, and treasuries stayed between 800 and 3,700 coin. So the stand-in does not tell a different story, but seven campaigns are few.
 
 **Time.** An end of turn took at most 183 ms in four campaigns of 40 turns with nothing else running. A save of a new campaign is about 14 KB, one after 40 turns up to 32 KB. The server takes 512 KB.
 
@@ -610,7 +611,7 @@ The player's main army attacks the scouting party again and again, with nobody e
 | Player | Where it runs | It ends |
 |---|---|---|
 | Aquilar | Shasta, Lassen and Deschutes regions | in Deschutes, turn 3 |
-| Talassa | Payette, Ochoco and Deschutes regions | in Hood, turn 3 |
+| Tallas | Payette, Ochoco and Deschutes regions | in Hood, turn 3 |
 | Almadena | Ventura, Tejon, Fresno, Mariposa, Yuba, Lassen twice, and Deschutes regions | in Deschutes, turn 6 |
 | Morivik | Multnomah, Willamette twice, Josephine and Humboldt regions | in Humboldt, turn 6 |
 

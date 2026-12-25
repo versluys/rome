@@ -5,7 +5,7 @@
 //   valley (Aquilar)      Roman: red tile, pale plaster, columns, square walls
 //   southland (Almadena)  Persian and Arabian: flat roofs, white and sand, gold domes, round walls
 //   cascadia (Morivik)    pre-Viking timber: steep dark roofs, longhouses, log palisade
-//   basin (Talassa)       Greek and Macedonian: white walls, low slate-blue roofs, colonnades
+//   basin (Tallas)        Greek and Macedonian: white walls, low slate-blue roofs, colonnades
 import type { FactionCode } from '../../../shared/hexmap';
 import { FOOT_KM as FOOT, rgb, Solid, type P3, type Rgb, type Shape } from './solid';
 
