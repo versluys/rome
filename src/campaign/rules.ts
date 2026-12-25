@@ -96,7 +96,7 @@ export const CITY_COIN: Readonly<Record<'capital' | 'town', Readonly<Record<Sett
 /** What a point of each good in data/hex/resources-10mi.json is worth beside the others, and how many points make 1 coin a turn. */
 export const COIN_WORTH: Readonly<Record<Exclude<Yield, 'grain'>, number>> = { cattle: 4, timber: 4, wine: 6 };
 export const GOODS_PER_COIN = 1000;
-/** What a mine brings in a turn. Copper, iron and tin wait for trade in spiral 3. */
+/** What a mine brings in a turn. Copper and tin also go into the stores (MINE_METAL). */
 export const MINE_COIN: Readonly<Record<Ore, Readonly<Record<'major' | 'minor', number>>>> = { gold: { major: 45, minor: 18 }, silver: { major: 32, minor: 14 }, copper: { major: 10, minor: 5 }, iron: { major: 10, minor: 5 }, tin: { major: 20, minor: 12 } };
 /** So many points of grain feed ten men on foot for a turn (1 grain, docs/units/costs.md). */
 export const YIELD_PER_GRAIN = 60;
@@ -141,6 +141,33 @@ export const STEWARD_SALLY = 200;
 export const STEWARD_COIN = { short: 600, plenty: 2500 } as const;
 /** He raises men as long as the grain he has to buy for all of them costs at most this share of the coin that comes in, in a hundred. */
 export const STEWARD_FEED_PERCENT = 40;
+
+// ---- The tin road (#257). What bronze a unit takes is in src/data/units.ts, what a road costs in data/hex/movement-10mi.json. All first guesses. ----
+
+/** What a mine gives in a turn. Large to small is 3 to 1, as src/shared/hexmap.ts weighs them. */
+export const MINE_METAL = { copper: { major: 6, minor: 2 }, tin: { major: 3, minor: 1 } } as const;
+/** Bronze is made in batches of so much. Real bronze has nearer nine parts of copper to one of tin. With three, a load of tin is still worth a raid and copper is not nine times the freight. */
+export const BATCH = { copper: 3, tin: 1, bronze: 4 } as const;
+/** The most of each metal one capital or town keeps. Over that its mines stand still. */
+export const STORE_MOST = 40;
+/** Bronze in the seat of each faction that fields units armed with it, at the start. Two units. */
+export const START_BRONZE = 16;
+/** So many turns of metal lie at every mine at the start, so that the first caravan can go at once. */
+export const START_MINED = 3;
+/** A faction sends for metal while it has less bronze than this, counted with what its metal will make and what is on the road. Three units, so a cut road hurts only when those are lost. */
+export const BRONZE_AIM = 28;
+/** Batches in one caravan, at least and at most. Each faction sends for one caravan a turn. */
+export const LOAD = [2, 4] as const;
+/** A faction that needs bronze itself sells from its large mines only, and keeps so many batches back there. So the small tin mine at Vegas does not feed Tallas when the road from Almadena's heart is cut. */
+export const SELL_KEEPS = 2;
+/** Coin for the metal of one batch, before the freight. The seller gets it when the caravan is there. */
+export const BATCH_COIN = 12;
+/** So much of the movement file's land freight, times what the road costs to march, is 1 coin for each metal carried. */
+export const FREIGHT_PER_COIN = 100;
+/** Nobody sends for metal when it would leave him with less coin than this. So bread and wages come first. */
+export const METAL_RESERVE = 300;
+/** What a road is called when it goes through a region, the first that fits. Eric's names (Dec 22). They are only names: the way itself comes from the map. */
+export const ROAD_NAMES: readonly (readonly [string, string])[] = [['vegas', 'the Mojave road'], ['inyo', 'the Owens road']];
 
 // ---- Ships (#316). What each type costs and does is in ships.ts. All first guesses, except what a voyage costs: that is in data/hex/movement-10mi.json. ----
 

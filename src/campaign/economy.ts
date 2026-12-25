@@ -4,7 +4,9 @@
 import { FACTION_NAMES, FACTIONS, TAX_LEVELS, type AccountLine, type CampaignState, type CampaignUnit, type Economy, type PlaceId, type RealmView, type TaxLevel, type Treasury } from '../shared/campaign';
 import type { FactionCode, Yield } from '../shared/hexmap';
 import { aboard, armyById, costOf, inOrder, isGeneral, men, typeOf } from './armies';
+import { expected } from './caravans';
 import type { Land, Place } from './land';
+import { withStores } from './metal';
 import type { News } from './news';
 import { crews } from './ships';
 import { garrisonOf, holderOf, withGarrison } from './places';
@@ -74,8 +76,8 @@ export function freshEconomy(l: Land, s: CampaignState): Economy {
     men: Object.fromEntries(l.regionIds.map(r => [r, Math.floor((mostMen(l, r, 'normal') * MEN_START_PERCENT) / 100)])), training: [],
   };
 }
-/** A save from before spiral 2 gets an economy when it is read. */
-export const withEconomy = (l: Land, s: CampaignState): CampaignState => (s.economy ? s : { ...s, economy: freshEconomy(l, s) });
+/** A save from before spiral 2 gets an economy when it is read, and one from before the tin road its stores. */
+export const withEconomy = (l: Land, s: CampaignState): CampaignState => withStores(l, s.economy ? s : { ...s, economy: freshEconomy(l, s) });
 export const change = (s: CampaignState, c: Partial<Economy>): CampaignState => ({ ...s, economy: { ...s.economy!, ...c } });
 export const pay = (s: CampaignState, f: FactionCode, coin: number, grain = 0): CampaignState => { const e = s.economy!, t = e.treasury[f]; return change(s, { treasury: { ...e.treasury, [f]: { coin: t.coin + coin, grain: t.grain + grain } } }); };
 /** Men come from a region's pool, or go back to it: never over the most it holds, and never fewer for coming back. */
@@ -112,7 +114,7 @@ const line = (label: string, amount: number, tip: string): AccountLine[] => (amo
 const TIPS: Readonly<Record<Source, readonly [string, string]>> = {
   city: ['Cities', 'What the people of your capitals and towns pay. A bigger city pays far more.'],
   land: ['Land', 'Cattle, timber and wine from the land round your cities. A town keeps its share for whoever holds it.'],
-  mines: ['Mines', 'Gold and silver pay the most. Copper, iron and tin pay little until there is trade.'],
+  mines: ['Mines', 'Gold and silver pay the most. Copper, iron and tin pay little. Copper and tin also go into the stores of the city.'],
 };
 const coinLines = (l: Land, places: readonly Place[], tax: TaxLevel): AccountLine[] => SOURCES.flatMap(x => {
   const pits = x === 'mines' && places.length === 1 ? gives(l, places[0]!).pits : [];
@@ -125,11 +127,12 @@ export const placeGrain = (l: Land, s: CampaignState, p: Place): AccountLine[] =
 ];
 
 export function realm(l: Land, s: CampaignState): RealmView {
-  const f = s.player, e = s.economy!, b = books(l, s, f), places = held(l, s, f), regions = places.filter(p => p.kind === 'capital').map(p => p.region), full = granary(l, s, f);
+  const f = s.player, e = s.economy!, { s: after, trade } = expected(l, s), b = books(l, after, f), places = held(l, s, f), regions = places.filter(p => p.kind === 'capital').map(p => p.region), full = granary(l, s, f);
   return {
     treasury: e.treasury[f], tax: e.taxes[f],
     taxes: Object.fromEntries(TAX_LEVELS.map(t => [t, { coin: places.reduce((n, p) => n + incomeOf(l, p, t), 0), men: regions.reduce((n, r) => n + growth(l, r, e.men[r] ?? 0, t), 0) }])) as Record<TaxLevel, { coin: number; men: number }>,
-    coin: [...coinLines(l, places, e.taxes[f]), ...line('Court', -b.court, `A full treasury is soon spent on feasts, gifts and officials: ${COURT_PERCENT} of every 100 coin over ${HOARD} each turn.`)],
+    coin: [...coinLines(l, places, e.taxes[f]), ...line('Metal bought', trade.bought, 'Your cities send for copper or tin when they are short of bronze. This is the metal and its freight. Winter and bad roads make it dearer.'), ...line('Metal sold', trade.sold, 'For metal of yours that reaches its buyer, and your coin again for a caravan that has to turn back.'),
+      ...line('Court', -b.court, `A full treasury is soon spent on feasts, gifts and officials: ${COURT_PERCENT} of every 100 coin over ${HOARD} each turn.`)],
     grain: [
       ...line('Farms', b.farms, 'What your land grows. It is the same in every season.'), ...line('Armies', -b.armies, 'Ten men on foot eat 1 grain a turn. A rider and his horse eat as much as four men.'),
       ...line('Ships', -b.ships, 'What the crews of your ships eat.'), ...line('Garrisons', -b.inside, 'Men inside a city eat as much as men in the field.'), ...line('Does not fit', -b.over, `Your granaries hold ${full} grain. What is over that at the end of the turn rots.`),
