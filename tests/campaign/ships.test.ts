@@ -459,7 +459,7 @@ describe('a fleet that is split', () => {
     expect(g.no({ kind: 'detach', fleet: 950, ships: [951] })).toContain('is not yours to command');
     expect(g.no({ kind: 'detach', fleet: 1, ships: [951] })).toBe('That fleet is no more.');
     g.s = { ...g.s, armies: g.s.armies.filter(a => a.id !== army.id), fleets: g.s.fleets!.map(f => (f.id === 900 ? { ...f, army } : f)) };
-    expect(g.no({ kind: 'detach', fleet: 900, ships: [901] })).toBe('The Morivik army aboard has 330 men, and the squadrons that stay have room for 320.');
+    expect(g.no({ kind: 'detach', fleet: 900, ships: [901] })).toBe('The army of Captain Brennic aboard has 330 men, and the squadrons that stay have room for 320.');
   });
 
   it('leaves the army aboard with the old fleet, and both sail their own way', () => {
