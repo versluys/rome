@@ -18,6 +18,8 @@ const WALK = 1.9, JOG = 3.6, MARCH_S = 11;
 /** Frames a second for the banner of an army that stands still, and how long it goes on after the last touch on a phone. */
 const WAVE_FPS = 15, WAVE_FPS_SMALL = 9, WAVE_REST_S = 25;
 
+/** In a film a ship of the map is drawn as finely as those of the film, not finer: as for a man of this size on the screen. */
+export const FILM_PX = 180;
 /** From the middle of a ship to its stern, in halves of the room it takes: nothing is written on its hull. */
 const LONG = 1.5;
 
@@ -69,6 +71,8 @@ export class Stage<U extends Figure> {
 
   /** km drawn per metre of the figure, at the camera's distance. */
   scale(): number { return ((NEAR_KM * (this.i.small ? 1.25 : 1)) / MAN_M) * (this.i.camera.dist / NEAR_DIST) ** GROW; }
+  /** How tall a man of an army is on the screen, device pixels. */
+  manPx(): number { const c = this.i.camera; return (this.scale() * MAN_M * this.i.root.clientHeight * 0.9) / (2 * c.dist * Math.tan(c.cam.fov / 2)) * Math.min(2, window.devicePixelRatio || 1); }
   /** The pace for a march of `km`. */
   pace(km: number): number { return Math.min(JOG, Math.max(WALK, km / (this.scale() * MARCH_S))); }
 
@@ -159,11 +163,11 @@ export class Stage<U extends Figure> {
 
   /** Stand every figure in its place at the size the camera asks for. Called again whenever the camera moves. */
   pose(dt: number): void {
-    const k = this.scale(), c = this.i.camera, px = (k * MAN_M * this.i.root.clientHeight * 0.9) / (2 * c.dist * Math.tan(c.cam.fov / 2)) * Math.min(2, window.devicePixelRatio || 1);
+    const k = this.scale(), px = this.manPx();
     // Frames may be far apart when only the banner moves, so the wind gets the time that has really passed.
     const wind = Math.max(dt, Math.min(0.12, this.sinceWave));
     this.sinceWave = 0;
-    for (const u of this.units()) { if (u.aside) continue; const [x, z] = this.at(u); u.fig?.update({ x, y: this.i.ctx.groundY(x, z), z, scale: this.size(u), facing: u.glide && u.glide.share > 0.35 ? u.glide.facing : u.facing, speed: u.speed, ferry: !!u.route && u.walking && onFerry(u.route, u.s), px, ...(u.rough && { rough: u.rough }), ...(u.sunk && { sunk: u.sunk }), ...(u.glide && { rise: u.glide.rise }) }, wind); }
+    for (const u of this.units()) { if (u.aside) continue; const [x, z] = this.at(u); u.fig?.update({ x, y: this.i.ctx.groundY(x, z), z, scale: this.size(u), facing: u.glide && u.glide.share > 0.35 ? u.glide.facing : u.facing, speed: u.speed, ferry: !!u.route && u.walking && onFerry(u.route, u.s), px: u.glide ? Math.min(px * this.size(u) / k, FILM_PX) : px, ...(u.rough && { rough: u.rough }), ...(u.sunk && { sunk: u.sunk }), ...(u.glide && { rise: u.glide.rise }) }, wind); }
   }
 
   /** Hexes with an army in them: how much room its man takes beside his feet and where they are, CSS px. Capital names there step aside for him. */

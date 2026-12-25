@@ -7,7 +7,7 @@
 import type { CampaignEvent, CampaignState } from '../../shared/campaign';
 import type { ArmiesInput } from '../map/army';
 import type { Pt } from '../map/army/route';
-import type { Figure, Stage } from '../map/army/stage';
+import { FILM_PX, type Figure, type Stage } from '../map/army/stage';
 import type { FigureMaker } from '../map/layers/armies';
 import type { Fold, SeaFight } from '../map/layers/sea-fight';
 import { LONG, LOOKS } from '../map/layers/ship-size';
@@ -54,8 +54,8 @@ interface Running {
   stage: 'ready' | 'in' | 'fight' | 'hold' | 'out';
   /** Seconds in this stage, and of the film. */ clock: number; t: number;
   ground: Ground; caption: SeaCaption | null; /** Side 0 is on the right in the window. */ turned: boolean;
-  open: readonly Pair[]; close: Pair[]; hero: number; /** Fleets whose figure is still to be made ready for the end. */ dress: Sailor[];
-  others: readonly Figure[];
+  open: readonly Pair[]; close: Pair[]; hero: number; /** What is still to be made ready for the end, one thing a frame. */ todo: (() => void)[];
+  others: readonly Figure[]; frames: number;
   keys: Key[]; from: Shot; home: Shot; /** Where this left the camera, or null once he has moved it himself. */ cam: Shot | null;
   done: (() => void) | null;
 }
@@ -66,6 +66,8 @@ export class SeaShow {
   private on: Running | null = null;
   /** The next battle, made ready while the fleets still sail to it. */
   private next: { event: CampaignEvent; fight: Fight; scene: Promise<SeaFight | null>; made: SeaFight | null; more: boolean; scale: number; frames: number } | null = null;
+  /** One that is to come, not begun yet: the frame of the order has enough to do. */
+  private later: { event: CampaignEvent; frames: number } | null = null;
   /** What is left of old ones, to be thrown away. */
   private spent: (() => void)[] = [];
   private readonly calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -84,8 +86,12 @@ export class SeaShow {
   expect(e: CampaignEvent | null): void {
     const old = this.next; this.next = null;
     if (old) void old.scene.then(x => { if (x) this.spent.push(...x.leave()); });
+    this.later = e && { event: e, frames: 8 };
+  }
+  private build(e: CampaignEvent): void {
+    this.later = null;
     const b = e?.sea, make = this.d.make(), { i } = this.d, c = i.camera;
-    if (!e || !b?.film || !make?.fight) return;
+    if (!b?.film || !make?.fight) return;
     const fight = seaFight(b.film, b.winner), W = i.root.clientWidth, H = i.root.clientHeight;
     const px = H / (2 * c.minDist * 1.15 * Math.tan(c.cam.fov / 2)), scale = Math.min((W * 0.46) / (fight.half[0] * px), (H * 0.4) / (fight.half[1] * px * Math.cos((65 * Math.PI) / 180)), 5.2);
     const scene = make.fight(fight, [b.sides[0].faction, b.sides[1].faction], 2.9 * scale * px * Math.min(2, window.devicePixelRatio || 1)).catch(x => { console.warn('map: the battle could not be shown', x); return null; });
@@ -97,12 +103,12 @@ export class SeaShow {
   async film(e: CampaignEvent, gone: readonly number[], after: CampaignState, skip: () => boolean): Promise<boolean> {
     const { i } = this.d;
     this.finish();
-    if (this.next?.event !== e) this.expect(e);
+    if (this.next?.event !== e) { this.expect(null); this.build(e); }
     const r = this.next, scene = await r?.scene;
     if (!r || !scene) { this.next = null; return false; }
     if (skip() || i.gone.aborted) { this.expect(null); return true; }
     const nil: Shot = { x: 0, z: 0, dist: 0 };
-    await new Promise<void>(done => { this.on = { fight: r.fight, scene, event: e, after, gone, stage: 'ready', clock: 0, t: 0, ground: { x: 0, z: 0, turn: 0, scale: r.scale }, caption: null, turned: false, open: [], close: [], hero: -1, dress: [], others: [], keys: [], from: nil, home: nil, cam: null, done }; });
+    await new Promise<void>(done => { this.on = { fight: r.fight, scene, event: e, after, gone, stage: 'ready', clock: 0, t: 0, ground: { x: 0, z: 0, turn: 0, scale: r.scale }, caption: null, turned: false, open: [], close: [], hero: -1, todo: [], others: [], frames: 0, keys: [], from: nil, home: nil, cam: null, done }; });
     return true;
   }
 
@@ -118,7 +124,7 @@ export class SeaShow {
     f.home = { x: c.tx, z: c.tz, dist: Math.max(c.dist, c.minDist) };
     f.scene.settle(f.ground);
     f.open = this.pairs(f, 0); f.close = this.pairs(f, f.fight.length); f.hero = this.winner(f);
-    f.dress = f.close.map(p => p.u);
+    f.todo = f.close.flatMap(({ u, ship }) => { const { hull } = f.scene.stand(ship, f.fight.length), px = stage.manPx(); return [() => this.d.dress(u, f.after), () => u.fig?.warm(FILM_PX, hull), () => u.fig?.warm(px, hull), () => u.fig?.warm(px, u.fig.wear)]; });
     for (const { u, ship } of f.open) f.scene.wind(ship, u.fig?.clock ?? ship * 3.7);
     // Whoever else stands there makes room for the fight.
     const wide = f.fight.half[0] * f.ground.scale * 1.35, deep = f.fight.half[1] * f.ground.scale * 1.5, fights = new Set<Figure>(f.open.map(p => p.u));
@@ -199,6 +205,7 @@ export class SeaShow {
 
   /** One frame. True while something moves. */
   step(dt: number): boolean {
+    if (this.later && !--this.later.frames) this.build(this.later.event);
     const r = this.next, f = this.on;
     if (r?.made && r.more && (f || ++r.frames % 3 === 0)) r.more = r.made.prepare();
     else if (!f || f.stage === 'fight') for (let n = 0; n < 2; n++) this.spent.shift()?.();
@@ -240,7 +247,7 @@ export class SeaShow {
 
   private fight(f: Running, dt: number): void {
     f.t = this.still ?? Math.min(f.fight.length, f.t + dt);
-    if (f.t > APPROACH_S * 0.5) { const u = f.dress.shift(); if (u) this.d.dress(u, f.after); }
+    if (f.t > 0.4 && ++f.frames % 6 === 0) f.todo.shift()?.();
     this.aim(f, fly(f.keys, f.t));
     f.scene.draw(f.t, this.tilt());
     const [a, b] = [f.fight.hulls(0, f.t), f.fight.hulls(1, f.t)];

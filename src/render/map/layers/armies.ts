@@ -172,11 +172,15 @@ export class ArmyFigure {
   }
 
   /** How whole the ship is, in a hundred. */
+  get wear(): number { return this.hull?.hull ?? 100; }
   set wear(hull: number) { if (this.hull) this.hull.hull = hull; }
 
   /** What its oars and its rocking go by, seconds, so that it can take the place of a ship of the film in the middle of a stroke. */
   get clock(): number { return this.hull?.clock ?? 0; }
   set clock(t: number) { if (this.hull) this.hull.clock = t; }
+
+  /** A ship's shapes for a size on the screen and a hull, made before they are wanted. */
+  warm(px: number, hull: number): void { this.hull?.warm(px, hull); }
 
   get hasMan(): boolean { return this.lods.length > 0; }
 

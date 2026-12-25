@@ -89,7 +89,7 @@ export class Fleets {
     this.reports = new SeaReports(i.root, i.camera, i.ctx.groundY);
     this.show_ = new SeaShow({ i, stage: d.stage, wet: water.wet, stand: h => this.net.stand(h), unit: id => this.unit(id), figures: () => d.figures(), make: () => this.make, marks: on => this.marks.setVisible(on),
       drop: id => { const u = this.unit(id); if (u) this.drop(u); },
-      dress: (u, after) => { const f = lookFleets(d.api.sea, after).find(x => x.id === u.fleet.id); if (!f) return; if (kindOf(u.fleet) !== kindOf(f)) { u.fig?.dispose(); this.dress(u, f); if (u.aside) u.fig?.setVisible(false); } u.fleet = { ...f, hex: u.fleet.hex }; } });
+      dress: (u, after) => { const f = lookFleets(d.api.sea, after).find(x => x.id === u.fleet.id); if (!f) return; if (kindOf(u.fleet) !== kindOf(f)) { u.fig?.dispose(); this.dress(u, f); if (u.aside) u.fig?.setVisible(false); } if (u.fig) u.fig.wear = wearOn(f); u.fleet = { ...f, hex: u.fleet.hex }; } });
   }
 
   // ---- the state ----

@@ -96,7 +96,7 @@ export class SeaFight {
       () => { this.rings = new Many(soft(spot(ctx, 'sea-fight-rings', true), 2), 24); this.drops = new Many(soft(spot(ctx, 'sea-fight-drops', false), 3), 8 * DROPS); },
       () => { this.wood = new Many(hard(spot(ctx, 'sea-fight-wood', false)), 8 * WOOD); },
       () => { const crew = marineMesh(scene, 2); lit(crew); this.men = new Many(crew, Math.max(1, fight.boardings.length * CREW)); },
-      () => { this.line = waterline(scene); this.line.renderingGroupId = GROUP.highlight; this.line.alwaysSelectAsActiveMesh = true; this.line.setEnabled(false); });
+      () => { this.line = waterline(scene); this.line.renderingGroupId = GROUP.highlight; this.line.alwaysSelectAsActiveMesh = true; this.line.scaling.setAll(1e-6); });
     for (const s of [0, 1] as const) if (fight.ships.some(x => x.side !== s && x.strikes !== undefined)) this.todo.push(() => { const m = prizeFlag(scene, sides[s]); lit(m); this.flags[s] = new Many(m, n); });
     const ids = new Set(fight.ships.map(x => LOOKS[x.kind]!));
     for (const id of ids) this.todo.push(() => this.squad(id, 100, false, false));
@@ -128,7 +128,7 @@ export class SeaFight {
   /** A ship goes on as the figure did whose place it takes. */
   wind(n: number, clock: number): void { this.clocks[n] = clock; }
   /** Where it is. Only when `prepare` is done. */
-  settle(ground: Ground): void { this.ground = ground; this.line.setEnabled(true); this.line.scaling.setAll(Math.max(...this.fight.half) * ground.scale * 1.6); this.line.position.set(ground.x, this.y, ground.z); }
+  settle(ground: Ground): void { this.ground = ground; this.line.scaling.setAll(Math.max(...this.fight.half) * ground.scale * 1.6); this.line.position.set(ground.x, this.y, ground.z); }
 
   /** One moment. `tilt`: the camera's angle from straight down, radians, so that the drops face it. */
   draw(t: number, tilt: number, folds: readonly [Fold, Fold] = [NO_FOLD, NO_FOLD]): void {

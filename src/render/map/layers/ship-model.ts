@@ -18,6 +18,7 @@ import { SHIP_PARTS, SHIPS, shipFor, shipMeshes, shipPose, waterline, wearOf, ty
 const NEARER = 62, NEAREST = 190;
 
 type Level = 0 | 1 | 2;
+const levelAt = (px: number): Level => (px > NEAREST ? 0 : px > NEARER ? 1 : 2);
 type Parts = Partial<Record<ShipPart, Mesh>>;
 const made = new WeakMap<Scene, Map<string, Parts>>();
 /** The shapes all ships of a navy share. They are never drawn themselves. */
@@ -50,6 +51,9 @@ export class ShipModel {
     this.node = new TransformNode(`ship-${id}`, scene);
     this.mast = id === 'span_galley' ? (SAIL_Z * LONG[id]) / SHIPS[id].length : 0;
   }
+  /** Makes the pieces it will need at a size and with a hull, ahead of time. */
+  warm(px: number, hull: number): void { const was = this.shown; this.parts(levelAt(px), wearOf(hull)); if (was) this.turnOn(was); }
+  private turnOn(key: string): void { this.shown = key; for (const [k, l] of this.made) for (const m of Object.values(l)) m.setEnabled(k === key); }
   private parts(level: Level, wear: Wear): Parts {
     const key = `${level}${wear}`;
     let parts = this.made.get(key);
@@ -58,12 +62,12 @@ export class ShipModel {
       this.lit(c);
       return [p, c];
     })) as Parts);
-    if (key !== this.shown) { this.shown = key; for (const [k, l] of this.made) for (const m of Object.values(l)) m.setEnabled(k === key); }
+    if (key !== this.shown) this.turnOn(key);
     return parts;
   }
   /** One frame. `way`: 0 it lies still, 1 it is under way. `px`: how big a man is on the screen. `sink`: 0 afloat, 1 gone under, in the way of her navy. */
   update(dt: number, way: number, px: number, sink = 0): void {
-    const level: Level = px > NEAREST ? 0 : px > NEARER ? 1 : 2, wear = wearOf(this.hull), wet = wear !== 'whole' || sink > 0, parts = this.parts(level, wear);
+    const level = levelAt(px), wear = wearOf(this.hull), wet = wear !== 'whole' || sink > 0, parts = this.parts(level, wear);
     if (wet && !this.line) { this.line = waterline(this.scene); this.line.parent = this.node.parent; this.line.renderingGroupId = GROUP.highlight; }
     this.line?.setEnabled(wet);
     this.line?.scaling.setAll(LONG[this.id] * (sink ? 3 : 0.75)); // seen at a slant, what is deep under shows past the edge of a small one
