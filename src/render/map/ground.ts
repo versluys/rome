@@ -25,11 +25,17 @@ export interface GroundPixels { w: number; h: number; shade: Uint8Array; cover: 
 const URLS = import.meta.glob<string>('../../../data/hex/ground/*.{webp,json}', { query: '?url&no-inline', import: 'default', eager: true });
 const url = (name: string) => { const u = URLS[`../../../data/hex/ground/${name}`]; if (!u) throw new Error(`map: no ground file ${name}`); return u; };
 
+/** Runs something when there is time for it. */
+type Turn = <T>(f: () => T) => T | Promise<T>;
+const NOW: Turn = f => f();
 /** The red channel of an image. Color management off, so the stored codes come back unchanged. */
-async function decode(name: string): Promise<{ w: number; h: number; v: Uint8Array }> {
+async function decode(name: string, turn: Turn): Promise<{ w: number; h: number; v: Uint8Array }> {
   const res = await fetch(url(name));
   if (!res.ok) throw new Error(`map: ${name} returned ${res.status}`);
   const bmp = await createImageBitmap(await res.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+  return turn(() => read(bmp));
+}
+function read(bmp: ImageBitmap): { w: number; h: number; v: Uint8Array } {
   const c = document.createElement('canvas');
   c.width = bmp.width; c.height = bmp.height;
   const g = c.getContext('2d', { willReadFrequently: true })!;
@@ -42,8 +48,8 @@ async function decode(name: string): Promise<{ w: number; h: number; v: Uint8Arr
   return out;
 }
 
-async function pair(name: string, step: number): Promise<GroundPixels> {
-  const [s, c] = await Promise.all([decode(`${name}-s.webp`), decode(`${name}-c.webp`)]);
+async function pair(name: string, step: number, turn = NOW): Promise<GroundPixels> {
+  const [s, c] = await Promise.all([decode(`${name}-s.webp`, turn), decode(`${name}-c.webp`, turn)]);
   for (let i = 0; i < c.v.length; i++) c.v[i] = Math.round(c.v[i]! / step);
   return { w: s.w, h: s.h, shade: s.v, cover: c.v };
 }
@@ -70,8 +76,16 @@ export class GroundSource {
     return i < 0 || j < 0 || i >= o.w || j >= o.h || WATER[o.cover[j * o.w + i]!] === true;
   }
 
+  /** Pictures that have arrived and wait to be read. */
+  private readonly todo: (() => void)[] = [];
+  /** The map is open: it reads the pictures one by one, when a frame has time for it (index.ts). */
+  paced = false;
+  private readonly turn: Turn = f => (this.paced ? new Promise((done, fail) => { this.todo.push(() => { try { done(f()); } catch (e) { fail(e as Error); } }); }) : f());
+  get busy(): boolean { return this.todo.length > 0; }
+  step(): boolean { this.todo.shift()?.(); return false; }
+
   /** Drop the close-up tiles: about 2 MB each, and quickly read again. */
-  forget(): void { this.cache.clear(); }
+  forget(): void { this.paced = false; for (const f of this.todo.splice(0)) f(); this.cache.clear(); }
 
   has(col: number, row: number): boolean { return this.have.has(`${col}-${row}`); }
 
@@ -80,7 +94,7 @@ export class GroundSource {
     const k = `${col}-${row}`;
     let p = this.cache.get(k);
     if (p) this.cache.delete(k);
-    else { p = pair(k, this.index.codeStep); p.catch(() => this.cache.delete(k)); }
+    else { p = pair(k, this.index.codeStep, this.turn); p.catch(() => this.cache.delete(k)); }
     this.cache.set(k, p);
     if (this.cache.size > 90) this.cache.delete(this.cache.keys().next().value!);
     return p;
@@ -117,10 +131,10 @@ const ROCK_BELOW = 700;
 /** Where an image lies: world km of its north-west corner, and km per pixel. */
 export interface Place { x: number; z: number; km: number }
 
-/** Mix shading and cover into colors, one output pixel per input pixel. `metresAt` takes world km. */
-export function mix(p: GroundPixels, at: Place, metresAt: (x: number, z: number) => number): ImageData {
-  const { w, h, shade, cover } = p, img = new ImageData(w, h), out = img.data;
-  for (let j = 0; j < h; j++) {
+/** Mix shading and cover into colors, one output pixel per input pixel. `metresAt` takes world km. `from`, `to`: only these rows of `img`. */
+export function mix(p: GroundPixels, at: Place, metresAt: (x: number, z: number) => number, img = new ImageData(p.w, p.h), from = 0, to = p.h): ImageData {
+  const { w, shade, cover } = p, out = img.data;
+  for (let j = from; j < to; j++) {
     const z = at.z - (j + 0.5) * at.km, lat = 40 + z / 111;
     for (let i = 0; i < w; i++) {
       const o = j * w + i, c = cover[o]!, d = DRY[c] ?? DRY[1]!, x = at.x + (i + 0.5) * at.km;
@@ -178,11 +192,13 @@ const GRAIN: Record<Cover, [number, number]> = {
 };
 const SOFT = COVER.map(c => GRAIN[c][0]), ROUGH = COVER.map(c => GRAIN[c][1]);
 
-/** Work the fine texture into an image already scaled up by `scale` from the cover's pixels. `ox`, `oy`: its place in the repeat, so tiles join. */
-export function addGrain(img: ImageData, cover: Uint8Array, cw: number, scale: number, ox: number, oy: number): void {
+/** Makes the fine texture before it is wanted, in two steps. */
+export function* prepareGrain(): Generator<void, void> { if (grain) return; const soft = noise(11, 8, 4); yield; const rough = noise(29, 128, 2); grain ??= { soft, rough }; }
+/** Work the fine texture into an image already scaled up by `scale` from the cover's pixels. `ox`, `oy`: its place in the repeat, so tiles join. `from`, `to`: only these rows. */
+export function addGrain(img: ImageData, cover: Uint8Array, cw: number, scale: number, ox: number, oy: number, from = 0, to = img.height): void {
   grain ??= { soft: noise(11, 8, 4), rough: noise(29, 128, 2) };
-  const { width: W, height: H, data } = img, { soft, rough } = grain;
-  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+  const { width: W, data } = img, { soft, rough } = grain;
+  for (let j = from; j < to; j++) for (let i = 0; i < W; i++) {
     const c = cover[Math.floor(j / scale) * cw + Math.floor(i / scale)]!, s = SOFT[c]!, r = ROUGH[c]!;
     if (!s && !r) continue;
     const n = (((oy + j) & (N - 1)) * N) + ((ox + i) & (N - 1)), k = 1 + 2 * s * (soft[n]! - 0.5) + 2 * r * (rough[n]! - 0.5), o = 4 * (j * W + i);

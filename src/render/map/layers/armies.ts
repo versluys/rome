@@ -18,7 +18,7 @@ import { STEPS, type MotionTable } from '../../style/troops/motion';
 import { B, rigOf } from '../../style/troops/rig';
 import type { FigureId } from '../../style/troops/roster';
 import type { FactionCode } from '../../../shared/hexmap';
-import { CLOTH, paintFlag } from '../army/flag';
+import { CLOTH, FLAGS, flagReady, paintFlag } from '../army/flag';
 import { GROUP, type MapContext } from './layer';
 import type { Fight } from '../../campaign/sea-film';
 import type { SeaFight } from './sea-fight';
@@ -110,7 +110,7 @@ function boat(ctx: MapContext): Mesh {
 /** Turn an angle toward another by at most `step`, the short way round. */
 const turnTo = (a: number, to: number, step: number) => { let d = (to - a) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; return a + Math.max(-step, Math.min(step, d)); };
 
-export interface Pose { x: number; y: number; z: number; /** km drawn per metre of the figure. */ scale: number; /** Radians from north toward east. */ facing: number; /** Ground speed, km a second. */ speed: number; ferry: boolean; /** His height on the screen, in the device's own pixels. */ px: number; /** A ship in a storm, 0 to 1. */ rough?: number; /** A ship that goes down, 0 to 1. */ sunk?: number }
+export interface Pose { x: number; y: number; z: number; /** km drawn per metre of the figure. */ scale: number; /** Radians from north toward east. */ facing: number; /** Ground speed, km a second. */ speed: number; ferry: boolean; /** His height on the screen, in the device's own pixels. */ px: number; /** A ship in a storm, 0 to 1. */ rough?: number; /** A ship that goes down, 0 to 1. */ sunk?: number; /** How far the banner is up, when it is not a figure of the map but one of a film: 0 to 1. */ rise?: number }
 
 /** One army: its man, his banner, and the marks under him. */
 export class ArmyFigure {
@@ -153,7 +153,7 @@ export class ArmyFigure {
       { y: 0, r: 0.012, c: gold }, { y: 0.14, r, c: gold }, { y: 0.15, r, c: wood }, { y: POLE - 0.16, r: r * 0.9, c: wood }, { y: POLE - 0.15, r: r * 1.5, c: gold }, { y: POLE - 0.08, r: r * 1.5, c: gold },
       { y: POLE - 0.06, r: r * 0.8, c: gold }, { y: POLE + 0.02, r: r * 0.8, c: gold }, { y: POLE + 0.12, r: 0.075, c: gold }, { y: POLE + 0.42, r: 0.001, c: gold }], 8);
     this.pole.material = kit.solid; this.pole.parent = this.root; kit.lit(this.pole);
-    const { w, h } = CLOTH[code], uv: number[] = [], idx: number[] = [], n = (COLS + 1) * (ROWS + 1), px = ctx.small ? 256 : 512, art = paintFlag(code, px);
+    const { w, h } = CLOTH[code], uv: number[] = [], idx: number[] = [], n = (COLS + 1) * (ROWS + 1);
     this.clothPos = new Float32Array(n * 3); this.clothNrm = new Float32Array(n * 3); this.clothIdx = idx;
     for (let j = 0; j <= ROWS; j++) for (let i = 0; i <= COLS; i++) {
       uv.push(this.reach(i, j) , 1 - j / ROWS);
@@ -164,12 +164,7 @@ export class ArmyFigure {
     this.wave(w, h);
     vd.positions = this.clothPos; vd.normals = this.clothNrm; vd.uvs = uv; vd.indices = idx;
     vd.applyToMesh(this.cloth, true);
-    const tex = new DynamicTexture(`army-${code}-flag`, { width: art.width, height: art.height }, scene, true), g = tex.getContext() as unknown as CanvasRenderingContext2D;
-    g.drawImage(art, 0, 0); tex.update();
-    tex.anisotropicFilteringLevel = 8;
-    const mat = new StandardMaterial(`army-${code}-clothMat`, scene);
-    mat.diffuseTexture = tex; mat.specularColor = Color3.Black(); mat.emissiveColor = new Color3(0.42, 0.42, 0.42); mat.backFaceCulling = false; mat.twoSidedLighting = true;
-    this.cloth.material = mat; this.cloth.parent = this.root; kit.lit(this.cloth);
+    this.cloth.material = kit.flag(code); this.cloth.parent = this.root; kit.lit(this.cloth);
     this.boat = boat(ctx); this.boat.material = kit.solid; this.boat.parent = this.body; kit.lit(this.boat); this.boat.setEnabled(false); this.boat.position.y = -0.2;
     this.shadow = new Patch(ctx, `army-${code}-shadow`, [{ r: 0, c: [0.03, 0.02, 0.01, 0.66] }, { r: 0.42, c: [0.03, 0.02, 0.01, 0.56] }, { r: 0.72, c: [0.03, 0.02, 0.01, 0.2] }, { r: 1, c: [0.03, 0.02, 0.01, 0] }], kit.flat, 1.5);
     this.ring = new Patch(ctx, `army-${code}-ring`, [{ r: 0.72, c: [1, 0.85, 0.4, 0] }, { r: 0.86, c: [1, 0.88, 0.5, 0.95] }, { r: 0.95, c: [1, 0.88, 0.5, 0.95] }, { r: 1.12, c: [1, 0.8, 0.3, 0] }], kit.flat, 0);
@@ -177,7 +172,16 @@ export class ArmyFigure {
   }
 
   /** How whole the ship is, in a hundred. */
+  get wear(): number { return this.hull?.hull ?? 100; }
   set wear(hull: number) { if (this.hull) this.hull.hull = hull; }
+
+  /** What its oars and its rocking go by, seconds, so that it can take the place of a ship of the film in the middle of a stroke. */
+  get clock(): number { return this.hull?.clock ?? 0; }
+  set clock(t: number) { if (this.hull) this.hull.clock = t; }
+
+  /** A ship's shapes for a size on the screen and a hull, made before they are wanted. */
+  warm(px: number, hull: number): void { this.hull?.warm(px, hull); }
+  trim(): void { this.hull?.trim(); }
 
   get hasMan(): boolean { return this.lods.length > 0; }
 
@@ -239,8 +243,9 @@ export class ArmyFigure {
       this.hull.node.rotation.set(r * 0.2 * Math.sin(this.wind * 5.3), 0, r * 0.3 * Math.sin(this.wind * 4.1));
       bob = MAST_FOOT - (POLE + 0.6) * d ** 1.6; hx = Math.sin(this.facing) * this.hull.mast; hz = Math.cos(this.facing) * this.hull.mast;
     }
-    this.pole.position.set(hx, bob, hz);
-    this.cloth.position.set(hx, bob + POLE - 0.17, hz);
+    const up = q.rise ?? 1;
+    this.pole.position.set(hx, bob, hz); this.pole.scaling.setAll(Math.max(0.001, up)); /* the same all ways: else Babylon makes another shader for it, in the first frame of the film */ this.pole.setEnabled(up > 0.01);
+    this.cloth.position.set(hx, bob + (POLE - 0.17) * up, hz); this.cloth.scaling.setAll(Math.max(0.001, up)); this.cloth.setEnabled(up > 0.01);
     // He leans the pole forward a little as he marches.
     const lean = M ? 0.07 * this.stream : 0;
     this.pole.rotation.set(lean * Math.cos(this.facing), 0, -lean * Math.sin(this.facing));
@@ -256,32 +261,45 @@ export class ArmyFigure {
       this.shadow.place(q.x, q.y, q.z, s * (this.hull ? 1.1 : M ? 1 : 0.7));
       if (this.selected) this.ring.place(q.x, q.y, q.z, s * (this.hull ? 1.35 : 1));
     }
-    this.shadow.mesh.setEnabled(this.shown && !q.ferry && !q.sunk); this.ring.mesh.setEnabled(this.shown && this.selected && !q.ferry && !q.sunk);
+    this.shadow.mesh.setEnabled(this.shown && !q.ferry && !q.sunk); this.ring.mesh.setEnabled(this.shown && this.selected && !q.ferry && !q.sunk && q.rise === undefined);
   }
 
   /** This army is no more. */
   dispose(): void {
     for (const m of this.lods) m.material?.dispose();
-    const cloth = this.cloth.material as StandardMaterial;
-    cloth.diffuseTexture?.dispose(); cloth.dispose();
     for (const p of [this.shadow, this.ring]) p.mesh.dispose();
     this.root.dispose();
   }
 
   private shown = true;
-  setVisible(on: boolean): void { this.shown = on; this.root.setEnabled(on); if (!on) { this.shadow.mesh.setEnabled(false); this.ring.mesh.setEnabled(false); } }
+  setVisible(on: boolean): void { if (!on) this.facing = null; this.shown = on; this.root.setEnabled(on); if (!on) { this.shadow.mesh.setEnabled(false); this.ring.mesh.setEnabled(false); } }
 }
 
 /** What all the figures share: the light, and plain materials. The rest of the map is unlit, so the light touches only them. */
 export class Kit {
   readonly solid: StandardMaterial; readonly flat: StandardMaterial;
   private readonly lights: (HemisphericLight | DirectionalLight)[];
-  constructor(ctx: MapContext) {
+  constructor(private readonly ctx: MapContext) {
     const hemi = new HemisphericLight('mapArmyHemi', new Vector3(0.1, 1, -0.45), ctx.scene), sun = new DirectionalLight('mapArmySun', new Vector3(0.72, -0.62, 0.34), ctx.scene);
     hemi.intensity = 0.72; hemi.groundColor = new Color3(0.42, 0.36, 0.3); sun.intensity = 0.85;
     this.lights = [hemi, sun];
     this.solid = new StandardMaterial('mapArmySolid', ctx.scene); this.solid.specularColor = Color3.Black(); this.solid.backFaceCulling = false; this.solid.twoSidedLighting = true;
     this.flat = flat(ctx.scene, 'mapArmyFlat');
+  }
+  private readonly flags = new Map<FactionCode, StandardMaterial>();
+  /** The cloth of a faction's banner: one for all its figures, and kept, so that a new figure never waits for its flag to be painted. */
+  flag(code: FactionCode): StandardMaterial {
+    let mat = this.flags.get(code);
+    if (mat) return mat;
+    const { scene } = this.ctx, px = this.ctx.small ? 256 : 512, { width, height } = paintFlag(code, px), tex = new DynamicTexture(`army-${code}-flag`, { width, height }, scene, true);
+    const paint = (): void => { (tex.getContext() as unknown as CanvasRenderingContext2D).drawImage(paintFlag(code, px), 0, 0); tex.update(); };
+    paint();
+    void flagReady(code).then(() => { if (!scene.isDisposed) paint(); });
+    tex.anisotropicFilteringLevel = 8;
+    mat = new StandardMaterial(`army-${code}-clothMat`, scene);
+    mat.diffuseTexture = tex; mat.specularColor = Color3.Black(); mat.emissiveColor = new Color3(0.42, 0.42, 0.42); mat.backFaceCulling = false; mat.twoSidedLighting = true;
+    this.flags.set(code, mat);
+    return mat;
   }
   /** Light a mesh, and draw it over the land, so a ridge never hides an army. */
   lit(m: Mesh): void { for (const l of this.lights) l.includedOnlyMeshes.push(m); m.renderingGroupId = GROUP.highlight; m.isPickable = false; m.alwaysSelectAsActiveMesh = true; }
@@ -297,6 +315,7 @@ export interface FigureMaker {
 export async function armyMaker(ctx: MapContext): Promise<FigureMaker> {
   const figures = await loadTroops(Object.values(FIGURE));
   let kit: Kit | null = null;
+  setTimeout(() => { for (const c of FLAGS) void flagReady(c); }, 1500); // those of factions he has not met yet, ahead of time
   const make = (c: FactionCode, ship?: { readonly type: string | undefined }): ArmyFigure => {
     kit ??= new Kit(ctx);
     if (ship) return new ArmyFigure(ctx, kit, c, false, shipModel(ctx.scene, c, ship.type, m => kit!.lit(m)));
