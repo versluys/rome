@@ -8,6 +8,8 @@
 //   seen.ts     the armies as the player sees them: everything drawn or said goes through here (#280)
 //   fleets.ts   the fleets and harbors on the map, for armies.ts (#316)
 //   sea.ts      ships as the player sees them, and every word about them (tested)
+//   caravans.ts the caravans of the tin road, for armies.ts, and the roads they take (#257)
+//   tin-road.ts every word about them, and the way one has walked (tested)
 //   film.ts     what is shown after an order, in which order
 //   roster.ts   an army's unit cards, its tag, and the words for another faction's army
 //   aim.ts      whether an army may attack another or a place, and whether that one would stand

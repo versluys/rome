@@ -10,6 +10,7 @@
 // Other factions' armies that march while the turn ends walk together where they can, so he does not wait long.
 import type { CampaignEvent, CampaignState, SeaSide } from '../../shared/campaign';
 import { toldOf, type SeenArmy } from './seen';
+import { fateOf } from './tin-road';
 
 /** Shown while an army walks, when it comes to the hex numbered `at` on its path. */
 export interface Cue { readonly at: number; readonly shots: readonly Shot[] }
@@ -32,6 +33,8 @@ export type Shot =
   | { readonly do: 'sink'; readonly fleet: number }
   /** The film of a battle at sea (#319), before its card. `gone`: the fleets that are no more when it is over. */
   | { readonly do: 'fight'; readonly event: CampaignEvent; readonly gone: readonly number[] }
+  /** A caravan is taken, his own or by his army (#257). */
+  | { readonly do: 'seize'; readonly event: CampaignEvent }
   /** It has left sight. */
   | { readonly do: 'hide'; readonly army: number };
 
@@ -99,6 +102,8 @@ export function film(events: readonly CampaignEvent[], before: readonly SeenArmy
       if (shown) shots.push({ do: 'fight', event, gone });
       if (event.text) shots.push({ do: 'tell', event });
       if (shown) return;
+      const fate = fateOf(event);
+      if (fate === 'taken' || fate === 'raided') shots.push({ do: 'seize', event });
       if (storm(event)) shots.push({ do: 'storm', fleet: event.fleet!, ...(gone.length && { sinks: true as const }) });
       else for (const fleet of gone) shots.push({ do: 'sink', fleet });
     };

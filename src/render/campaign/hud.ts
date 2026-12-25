@@ -11,6 +11,7 @@ import { moveTip } from '../map/ui';
 import { FACTION_COLORS } from '../style/palettes';
 import { battleHelp, battleTitle, loss, NO_RETREAT, partsOf, SETTLE, SETTLE_LOSS, settleWords, standsAt, type Meeting } from './fight';
 import { ROSTER_CSS, upper } from './roster';
+import { CARAVAN_CSS } from './caravan-marks';
 import { SEA_CSS } from './sea';
 import { CAPTION_CSS } from './sea-caption';
 import { REPORT_CSS } from './sea-report';
@@ -103,11 +104,11 @@ const CSS = `
   #mapRoot.play .meet h2{font-size:20px}
   #mapRoot.play .meet .side{padding:8px 10px}
 }
-${ROSTER_CSS}${SEA_CSS}${REPORT_CSS}${SQUALL_CSS}${CAPTION_CSS}`;
+${ROSTER_CSS}${SEA_CSS}${REPORT_CSS}${SQUALL_CSS}${CAPTION_CSS}${CARAVAN_CSS}`;
 
 const SHOW_TIP = 'Picks what the map shows: regions, rivers, roads and names, or a survey of the land.';
 /** Behind the mark on the bar: what a player who has picked nothing yet can do. */
-const howTip = (touch: boolean): string => joinTips(`${touch ? 'Tap' : 'Click'} an army, a fleet, a harbor, a capital or a town to pick it. ${touch ? 'Tap' : 'Point at'} any other hex to see what is there.`, moveTip(touch),
+const howTip = (touch: boolean): string => joinTips(`${touch ? 'Tap' : 'Click'} an army, a fleet, a caravan, a harbor, a capital or a town to pick it. ${touch ? 'Tap' : 'Point at'} any other hex to see what is there.`, moveTip(touch),
   touch ? `Show\t${SHOW_TIP}` : 'Escape lets go of what you picked, and opens the menu when nothing is.', `Next army\t${nextTip(touch)}`, `End turn\t${END_TURN}`);
 
 const sum = (lines: readonly AccountLine[]): number => lines.reduce((n, l) => n + l.amount, 0);
