@@ -4,6 +4,7 @@
 import type { ArmySpec, Side } from '../../shared/battle';
 import { FACTION_NAMES, type CampaignApi, type CampaignState, type SettleLoss, type SettleLosses, type SettleOffer } from '../../shared/campaign';
 import { joinTips } from '../../ui/tip';
+import { compassWord } from '../hud/rose';
 import type { BattleSetup, BattleSideWords, CampaignBattle } from '../setup';
 import { upper } from './roster';
 import { count, inCity, look, lookPlaces, strengthOf, type Force, type SeenPlace } from './seen';
@@ -34,20 +35,20 @@ export function settleWords(o: SettleOffer, me: Side): readonly string[] {
   return [`If settled: ${odds}`, ...(won && lost ? [`If you win: ${lossWords(won, me)}`, `If you lose: ${lossWords(lost, me)}`] : [lossWords(o.losses, me).replace('you', 'You')])];
 }
 
-export interface Meeting { readonly armies: readonly [Force, Force]; readonly me: Side; /** The place that is attacked. */ readonly place?: SeenPlace; /** Side 1 makes a stand. */ readonly stand?: true }
+export interface Meeting { readonly armies: readonly [Force, Force]; readonly me: Side; /** The place that is attacked. */ readonly place?: SeenPlace; /** Side 1 makes a stand. */ readonly stand?: true; /** On real ground (#229): which way side 0 faces there, degrees clockwise from north. */ readonly facing?: number }
 /** The two sides that have met, side 0 first, as the player sees them, and the side he commands. */
-export function meeting(api: Pick<CampaignApi, 'sight' | 'places'>, s: CampaignState): Meeting | null {
+export function meeting(api: Pick<CampaignApi, 'sight' | 'places' | 'battleSite'>, s: CampaignState): Meeting | null {
   if (!s.battle) return null;
   const { attacker, defender, place: at } = s.battle, seen = look(api, s), a = seen.find(x => x.id === attacker), army = seen.find(x => x.id === defender);
-  const place = at === undefined ? undefined : lookPlaces(api, s).get(at), d = place ? inCity(army, seen, place) : army;
-  return a && d ? { armies: [a, d], me: d.mine ? 1 : 0, ...(place && { place }), ...((place || s.armies.some(x => x.id === defender && x.stand)) && { stand: true }) } : null;
+  const place = at === undefined ? undefined : lookPlaces(api, s).get(at), d = place ? inCity(army, seen, place) : army, site = api.battleSite?.(s);
+  return a && d ? { armies: [a, d], me: d.mine ? 1 : 0, ...(place && { place }), ...((place || s.armies.some(x => x.id === defender && x.stand)) && { stand: true }), ...(site && { facing: site.box.facing }) } : null;
 }
 
 /** "Battle at Yuba", "Battle in the Yuba region". */
 export const battleTitle = (place: string): string => (/ region$/.test(place) ? `Battle in the ${place}` : place === 'Open country' ? 'Battle in open country' : `Battle at ${place}`);
 
-/** Where a side stands, and whether it is his. */
-export const standsAt = (m: Meeting, k: Side): string => `${k === 0 ? 'Attacks from the south' : m.place ? 'Holds the gate in the north' : 'Holds the north'}${k === m.me ? '. Yours.' : '.'}`;
+/** Where a side stands, by the compass on the map of the battle, and whether it is his. */
+export const standsAt = (m: Meeting, k: Side): string => `${k === 0 ? `Attacks from the ${compassWord((m.facing ?? 0) + 180)}` : m.place ? 'Holds the gate in the north' : `Holds the ${compassWord(m.facing ?? 0)}`}${k === m.me ? '. Yours.' : '.'}`;
 /** Who is on a side, each with his men: an army, and in a city the garrison beside it. */
 export const partsOf = (f: Force): readonly Force[] => f.parts ?? [f];
 

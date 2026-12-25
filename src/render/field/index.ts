@@ -16,13 +16,13 @@ import type { BattlefieldRecord } from '../../shared/hexmap';
 import { joinTips, markHtml } from '../../ui/tip';
 import { oakShape, pineShape } from '../map/layers/trees';
 import { addRibbon, resample, type Ribbon, type Row } from '../map/ribbon';
+import { compassWord as compass } from '../hud/rose';
 import { loadFieldGround, loadFields } from './files';
 import { battleBox, boxFacts, fieldTrees, heightAt, paintField, type FieldGround } from './ground';
 
 const AREA: Record<BattlefieldRecord['area'], string> = { bakersfield: 'Bakersfield', 'san-fernando': 'San Fernando Valley', cajon: 'Cajon Pass and Wrightwood', 'shasta-redding': 'Shasta and Redding', yuba: 'Yuba (story draft)' };
 const SIDES = ['#3f6fd0', '#d9a520'], SKY = '#b9cbd6';
 const esc = (s: string) => s.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
-const compass = (deg: number) => ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][Math.round(deg / 45) % 8]!;
 
 const CSS = `
 body.fieldview>*:not(#fieldRoot):not(#tip):not(style):not(script){display:none!important}

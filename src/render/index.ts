@@ -108,7 +108,7 @@ export async function startBattleView(setup: BattleSetup = SANDBOX): Promise<Bat
   const minimap = new Minimap(state, sel, () => camera.footprint());
   let deep: (x: number, z: number) => boolean = () => false, warn = 0;
   const closed = (x: number, z: number) => (ground ? closedAt(SIM.tooSteep, deep, x, z) : null);
-  const readGround = (): void => { deep = ground ? deepIn(ground) : () => false; minimap.setPaint(ground && landPaint(ground, SIM.tooSteep, deep, SIM.HALF)); };
+  const readGround = (): void => { deep = ground ? deepIn(ground) : () => false; minimap.setPaint(ground && landPaint(ground, SIM.tooSteep, deep, SIM.HALF), ground && ground.site.box.facing); };
   readGround();
 
   // ---------- input: two profiles and the keyboard, all mapping to the same actions ----------
