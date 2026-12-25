@@ -18,7 +18,7 @@ import { STEPS, type MotionTable } from '../../style/troops/motion';
 import { B, rigOf } from '../../style/troops/rig';
 import type { FigureId } from '../../style/troops/roster';
 import type { FactionCode } from '../../../shared/hexmap';
-import { CLOTH, paintFlag } from '../army/flag';
+import { CLOTH, FLAGS, flagReady, paintFlag } from '../army/flag';
 import { GROUP, type MapContext } from './layer';
 import type { Fight } from '../../campaign/sea-film';
 import type { SeaFight } from './sea-fight';
@@ -153,7 +153,7 @@ export class ArmyFigure {
       { y: 0, r: 0.012, c: gold }, { y: 0.14, r, c: gold }, { y: 0.15, r, c: wood }, { y: POLE - 0.16, r: r * 0.9, c: wood }, { y: POLE - 0.15, r: r * 1.5, c: gold }, { y: POLE - 0.08, r: r * 1.5, c: gold },
       { y: POLE - 0.06, r: r * 0.8, c: gold }, { y: POLE + 0.02, r: r * 0.8, c: gold }, { y: POLE + 0.12, r: 0.075, c: gold }, { y: POLE + 0.42, r: 0.001, c: gold }], 8);
     this.pole.material = kit.solid; this.pole.parent = this.root; kit.lit(this.pole);
-    const { w, h } = CLOTH[code], uv: number[] = [], idx: number[] = [], n = (COLS + 1) * (ROWS + 1), px = ctx.small ? 256 : 512, art = paintFlag(code, px);
+    const { w, h } = CLOTH[code], uv: number[] = [], idx: number[] = [], n = (COLS + 1) * (ROWS + 1);
     this.clothPos = new Float32Array(n * 3); this.clothNrm = new Float32Array(n * 3); this.clothIdx = idx;
     for (let j = 0; j <= ROWS; j++) for (let i = 0; i <= COLS; i++) {
       uv.push(this.reach(i, j) , 1 - j / ROWS);
@@ -164,12 +164,7 @@ export class ArmyFigure {
     this.wave(w, h);
     vd.positions = this.clothPos; vd.normals = this.clothNrm; vd.uvs = uv; vd.indices = idx;
     vd.applyToMesh(this.cloth, true);
-    const tex = new DynamicTexture(`army-${code}-flag`, { width: art.width, height: art.height }, scene, true), g = tex.getContext() as unknown as CanvasRenderingContext2D;
-    g.drawImage(art, 0, 0); tex.update();
-    tex.anisotropicFilteringLevel = 8;
-    const mat = new StandardMaterial(`army-${code}-clothMat`, scene);
-    mat.diffuseTexture = tex; mat.specularColor = Color3.Black(); mat.emissiveColor = new Color3(0.42, 0.42, 0.42); mat.backFaceCulling = false; mat.twoSidedLighting = true;
-    this.cloth.material = mat; this.cloth.parent = this.root; kit.lit(this.cloth);
+    this.cloth.material = kit.flag(code); this.cloth.parent = this.root; kit.lit(this.cloth);
     this.boat = boat(ctx); this.boat.material = kit.solid; this.boat.parent = this.body; kit.lit(this.boat); this.boat.setEnabled(false); this.boat.position.y = -0.2;
     this.shadow = new Patch(ctx, `army-${code}-shadow`, [{ r: 0, c: [0.03, 0.02, 0.01, 0.66] }, { r: 0.42, c: [0.03, 0.02, 0.01, 0.56] }, { r: 0.72, c: [0.03, 0.02, 0.01, 0.2] }, { r: 1, c: [0.03, 0.02, 0.01, 0] }], kit.flat, 1.5);
     this.ring = new Patch(ctx, `army-${code}-ring`, [{ r: 0.72, c: [1, 0.85, 0.4, 0] }, { r: 0.86, c: [1, 0.88, 0.5, 0.95] }, { r: 0.95, c: [1, 0.88, 0.5, 0.95] }, { r: 1.12, c: [1, 0.8, 0.3, 0] }], kit.flat, 0);
@@ -262,8 +257,6 @@ export class ArmyFigure {
   /** This army is no more. */
   dispose(): void {
     for (const m of this.lods) m.material?.dispose();
-    const cloth = this.cloth.material as StandardMaterial;
-    cloth.diffuseTexture?.dispose(); cloth.dispose();
     for (const p of [this.shadow, this.ring]) p.mesh.dispose();
     this.root.dispose();
   }
@@ -276,12 +269,27 @@ export class ArmyFigure {
 export class Kit {
   readonly solid: StandardMaterial; readonly flat: StandardMaterial;
   private readonly lights: (HemisphericLight | DirectionalLight)[];
-  constructor(ctx: MapContext) {
+  constructor(private readonly ctx: MapContext) {
     const hemi = new HemisphericLight('mapArmyHemi', new Vector3(0.1, 1, -0.45), ctx.scene), sun = new DirectionalLight('mapArmySun', new Vector3(0.72, -0.62, 0.34), ctx.scene);
     hemi.intensity = 0.72; hemi.groundColor = new Color3(0.42, 0.36, 0.3); sun.intensity = 0.85;
     this.lights = [hemi, sun];
     this.solid = new StandardMaterial('mapArmySolid', ctx.scene); this.solid.specularColor = Color3.Black(); this.solid.backFaceCulling = false; this.solid.twoSidedLighting = true;
     this.flat = flat(ctx.scene, 'mapArmyFlat');
+  }
+  private readonly flags = new Map<FactionCode, StandardMaterial>();
+  /** The cloth of a faction's banner: one for all its figures, and kept, so that a new figure never waits for its flag to be painted. */
+  flag(code: FactionCode): StandardMaterial {
+    let mat = this.flags.get(code);
+    if (mat) return mat;
+    const { scene } = this.ctx, px = this.ctx.small ? 256 : 512, { width, height } = paintFlag(code, px), tex = new DynamicTexture(`army-${code}-flag`, { width, height }, scene, true);
+    const paint = (): void => { (tex.getContext() as unknown as CanvasRenderingContext2D).drawImage(paintFlag(code, px), 0, 0); tex.update(); };
+    paint();
+    void flagReady(code).then(() => { if (!scene.isDisposed) paint(); });
+    tex.anisotropicFilteringLevel = 8;
+    mat = new StandardMaterial(`army-${code}-clothMat`, scene);
+    mat.diffuseTexture = tex; mat.specularColor = Color3.Black(); mat.emissiveColor = new Color3(0.42, 0.42, 0.42); mat.backFaceCulling = false; mat.twoSidedLighting = true;
+    this.flags.set(code, mat);
+    return mat;
   }
   /** Light a mesh, and draw it over the land, so a ridge never hides an army. */
   lit(m: Mesh): void { for (const l of this.lights) l.includedOnlyMeshes.push(m); m.renderingGroupId = GROUP.highlight; m.isPickable = false; m.alwaysSelectAsActiveMesh = true; }
@@ -297,6 +305,7 @@ export interface FigureMaker {
 export async function armyMaker(ctx: MapContext): Promise<FigureMaker> {
   const figures = await loadTroops(Object.values(FIGURE));
   let kit: Kit | null = null;
+  setTimeout(() => { for (const c of FLAGS) void flagReady(c); }, 1500); // those of factions he has not met yet, ahead of time
   const make = (c: FactionCode, ship?: { readonly type: string | undefined }): ArmyFigure => {
     kit ??= new Kit(ctx);
     if (ship) return new ArmyFigure(ctx, kit, c, false, shipModel(ctx.scene, c, ship.type, m => kit!.lit(m)));

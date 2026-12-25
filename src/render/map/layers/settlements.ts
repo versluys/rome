@@ -37,9 +37,6 @@ const CROPS: readonly Rgb[] = [[0.8, 0.67, 0.3], [0.45, 0.52, 0.24], [0.5, 0.38,
 /** Drawn height of each part's shadow caster, km. */
 const TALL: Partial<Record<AnyPart, number>> = { cut: 0.7, seam: 0, adit: 0.8, vein: 0, frame: 1.7, windlass: 0.6, heap: 0.35, sluice: 0.4, kiln: 0.9, landmark: 1.9, second: 0.9, market: 0.45, hall: 0.8, tower: 1.2, gate: 1.1, plant: 0.6, beacon: 1.7, wall: 0.7, ship: 0.7, skiff: 0.1, hut: 0.45 };
 
-/** Longest a frame may spend on working out settlements, ms (one tile more can start inside it). */
-const BUILD_MS = 12;
-
 interface Port { h: HarborPlace; at: Landing }
 /** What one place adds to its tile: its buildings by kind, and its pieces of the ground mesh. */
 interface Share { hex?: string | undefined; packs: Map<string, { m: Float32Array; c: Float32Array }>; ground: number[] }
@@ -54,8 +51,19 @@ export class SettlementLayer implements MapLayer {
   private readonly solidV: StandardMaterial; private readonly flatV: StandardMaterial;
   private readonly lights: [HemisphericLight, DirectionalLight];
   private shown = ''; private visible = true; private fade = 1;
-  /** True while tiles in sight still wait to be worked out: call setView again. */
-  more = false;
+  /** The tiles in sight that are still to be worked out, nearest first, and the one that is being. */
+  private wait: Tile[] = []; private building: { t: Tile; view: number; steps: Generator<void, Built> } | null = null;
+  /** One more place, or part of it. True when a tile is done and setView is to be called again. */
+  step(): boolean {
+    let b = this.building;
+    if (!b) { const t = this.wait.find(x => !x.built[this.view]); if (!t || this.view < 0) { this.wait = []; return false; } b = this.building = { t, view: this.view, steps: this.build(t, this.view) }; }
+    const s = b.steps.next();
+    if (!s.done) return false;
+    if (this.building === b) { b.t.built[b.view] = s.value; this.building = null; }
+    this.wait = this.wait.filter(x => x !== b.t);
+    return true;
+  }
+  get busy(): boolean { return this.wait.length > 0; }
   private majors: Place[] = []; private all: readonly Place[] = [];
   private known: Known = ALL;
   private seen(p: { hex?: string | undefined }): boolean { return !p.hex || this.known(p.hex); }
@@ -150,7 +158,7 @@ export class SettlementLayer implements MapLayer {
       const hits = [...t.places, ...t.harbors.map(q => q.h), ...t.mines].filter(redo);
       if (!hits.length) continue;
       for (const b of t.built) b?.ground?.dispose();
-      t.built = []; this.shown = '';
+      t.built = []; this.shown = ''; this.building = null;
     }
   }
 
@@ -172,24 +180,27 @@ export class SettlementLayer implements MapLayer {
   /** Where a settlement's buildings stand in one view. */
   plan(p: Place, view: number): Layout { return layout(p, this.around(p, view), VIEWS[view]); }
 
-  private build(t: Tile, view: number): Built {
+  private *build(t: Tile, view: number): Generator<void, Built> {
     const shares: Share[] = [], g = new GroundPaint(this.ctx.groundY);
     let packs = new Map<string, Item[]>();
     const share = (p: { hex?: string | undefined }): void => { shares.push({ hex: p.hex, packs: new Map([...packs].map(([k, a]) => [k, pack(a, this.ctx.groundY, BRIGHT[view]!)])), ground: g.take() }); packs = new Map(); };
     for (const p of t.places) {
       const l = this.plan(p, view);
+      yield;
       this.layouts.set(`${view}|${p.id}`, l);
       if (!l.items.length) continue; // no room at all
       g.earth(p, l, this.site);
       for (const f of l.fields) g.field(f);
       for (const i of l.items) { g.shadow(i, TALL[i.part] ?? 0.62, SHADE[view]!); const k = `${p.style}/${i.part}${t.minor ? '/v' : ''}`; let a = packs.get(k); if (!a) packs.set(k, a = []); a.push(i); }
       share(p);
+      yield;
     }
     for (const q of t.harbors) {
       const d = this.dock(q, view);
       for (const [x, z, r] of d.takes) g.yard(x, z, r, EARTH[q.h.style][0], this.site);
       for (const i of d.items) { if (i.part !== 'jetty') g.shadow(i, TALL[i.part] ?? 0.62, SHADE[view]!); const k = `${q.h.style}/${i.part}`; const a = packs.get(k); if (a) a.push(i); else packs.set(k, [i]); }
       share(q.h);
+      yield;
     }
     for (const q of t.mines) {
       if (!this.shows(q, view)) continue;
@@ -197,6 +208,7 @@ export class SettlementLayer implements MapLayer {
       for (const [x, z, r] of d.takes) g.yard(x, z, r, MINE_EARTH, this.site);
       for (const i of d.items) { const tall = TALL[i.part] ?? 0.62, k = i.part in MINE_KIT ? `mine/${i.part}` : `${q.style}/${i.part}`, a = packs.get(k); if (tall) g.shadow(i, tall, SHADE[view]!); if (a) a.push(i); else packs.set(k, [i]); }
       share(q);
+      yield;
     }
     return { shares, ground: g.mesh(this.ctx, t.minor ? this.flatV : this.flat), drawn: '1'.repeat(shares.length) };
   }
@@ -220,19 +232,19 @@ export class SettlementLayer implements MapLayer {
       this.flatV.alpha = fade;
       for (const [k, m] of this.protos) if (k.endsWith('/v')) m.visibility = fade;
     }
-    // Working out a new view takes time, so it is spread over a few frames, nearest tiles first.
-    this.more = false;
-    const end = performance.now() + BUILD_MS;
-    near.sort((a, b) => Math.hypot(a.x - eye.x, a.z - eye.z) - Math.hypot(b.x - eye.x, b.z - eye.z));
-    for (const t of near) if (!t.built[view]) { if (performance.now() > end) { this.more = true; break; } t.built[view] = this.build(t, view); }
-    if (this.more) near = near.filter(t => t.built[view]);
+    // Working out a new view takes time, so it is spread over many frames (step), nearest tiles first.
+    const far = (t: Tile): number => Math.hypot(t.x - eye.x, t.z - eye.z);
+    this.wait = near.filter(t => !t.built[view]).sort((a, b) => far(a) - far(b));
+    // Until then a tile shows what it showed at the zoom before, so that no town blinks.
+    const as = new Map(near.flatMap(t => { const v = t.built[view] ? view : [view + 1, view - 1].find(n => t.built[n]); return v === undefined ? [] : [[t, v] as const]; }));
+    near = near.filter(t => as.has(t));
     near.sort((a, b) => this.tiles.indexOf(a) - this.tiles.indexOf(b));
-    const key = `${view}:${near.map(t => this.tiles.indexOf(t)).join()}`;
+    const key = `${view}:${near.map(t => `${this.tiles.indexOf(t)}${as.get(t) === view ? '' : `/${as.get(t)}`}`).join()}`;
     if (key === this.shown) return;
     this.shown = key;
-    const on = new Set(near), all = new Map<string, { m: Float32Array; c: Float32Array }[]>();
-    for (const t of this.tiles) t.built.forEach((b, v) => b?.ground?.setEnabled(v === view && on.has(t) && this.bare(b)));
-    for (const t of near) for (const s of t.built[view]!.shares) if (this.seen(s)) for (const [k, v] of s.packs) { const a = all.get(k); if (a) a.push(v); else all.set(k, [v]); }
+    const all = new Map<string, { m: Float32Array; c: Float32Array }[]>();
+    for (const t of this.tiles) t.built.forEach((b, v) => b?.ground?.setEnabled(as.get(t) === v && this.bare(b)));
+    for (const t of near) for (const s of t.built[as.get(t)!]!.shares) if (this.seen(s)) for (const [k, v] of s.packs) { const a = all.get(k); if (a) a.push(v); else all.set(k, [v]); }
     for (const [k, m] of this.protos) if (!all.has(k)) m.setEnabled(false); // keeps its instances: an empty one would not compile
     for (const [k, parts] of all) {
       const m = this.proto(k), n = parts.reduce((s, q) => s + q.c.length / 4, 0), mats = new Float32Array(n * 16), cols = new Float32Array(n * 4);
@@ -269,7 +281,7 @@ export class SettlementLayer implements MapLayer {
   /** Buildings drawn now, for the QA scripts. */
   get count(): number { let n = 0; for (const m of this.protos.values()) if (m.isEnabled()) n += m.thinInstanceCount; return n; }
   setVisible(on: boolean): void { this.visible = on; this.shown = ''; }
-  private drop(): void { for (const t of this.tiles) for (const b of t.built) b?.ground?.dispose(); this.tiles.length = 0; this.shown = ''; this.layouts.clear(); this.feet.clear(); this.docks.clear(); this.ports.length = 0; this.digs.clear(); this.mines.length = 0; }
+  private drop(): void { for (const t of this.tiles) for (const b of t.built) b?.ground?.dispose(); this.tiles.length = 0; this.wait = []; this.building = null; this.shown = ''; this.layouts.clear(); this.feet.clear(); this.docks.clear(); this.ports.length = 0; this.digs.clear(); this.mines.length = 0; }
   dispose(): void { this.drop(); for (const m of this.protos.values()) m.dispose(); for (const m of [this.solid, this.flat, this.solidV, this.flatV]) m.dispose(); for (const l of this.lights) l.dispose(); }
 }
 

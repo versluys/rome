@@ -84,13 +84,23 @@ export class TreeLayer implements MapLayer {
   private readonly protos: [Mesh, Mesh];
   private readonly tiles = new Map<string, { meshes: Mesh[]; used: number; /** The meshes with trees where a hidden place is. */ over: Wood[] }>();
   private known: Known = ALL;
-  private readonly busy = new Set<string>();
+  private readonly busyWith = new Set<string>();
   private readonly tileKm: number;
   private visible = true;
   private tick = 0;
   private wanted = new Set<string>();
   private gone = false;
-  onReady: () => void = () => {};
+  /** Tiles that have arrived and are being planted, in steps. */
+  private readonly todo: { key: string; steps: Generator<void, void> }[] = [];
+  get busy(): boolean { return this.todo.length > 0; }
+  /** True when the view has changed. */
+  step(): boolean {
+    const j = this.todo.find(x => this.wanted.has(x.key)) ?? this.todo[0];
+    if (!j) return false;
+    if (!j.steps.next().done) return false;
+    this.todo.splice(this.todo.indexOf(j), 1); this.busyWith.delete(j.key);
+    return true;
+  }
 
   constructor(private readonly ctx: MapContext, private readonly source: GroundSource, private readonly west: number, private readonly north: number, private readonly clear: Clear) {
     this.tileKm = (source.index.cellM * source.index.tilePx) / 1000;
@@ -128,11 +138,16 @@ export class TreeLayer implements MapLayer {
   }
 
   private async grow(key: string, col: number, row: number): Promise<void> {
-    if (this.busy.has(key)) return;
-    this.busy.add(key);
+    if (this.busyWith.has(key)) return;
+    this.busyWith.add(key);
     try {
-      const px = await this.source.tile(col, row), trees = plant(px, this.west + col * this.tileKm, this.north - row * this.tileKm, this.tileKm / px.w, this.clear);
-      if (this.gone) return;
+      const px = await this.source.tile(col, row);
+      if (!this.gone) this.todo.push({ key, steps: this.planting(key, px, this.west + col * this.tileKm, this.north - row * this.tileKm) });
+    } catch (e) { console.warn('map: trees failed', e); this.busyWith.delete(key); }
+  }
+  private *planting(key: string, px: GroundPixels, x: number, z: number): Generator<void, void> {
+      const trees = plant(px, x, z, this.tileKm / px.w, this.clear);
+      yield;
       const meshes: Mesh[] = [], over: Wood[] = [];
       for (const oak of [false, true]) {
         // No trees in the snow, and smaller ones just below it.
@@ -154,10 +169,9 @@ export class TreeLayer implements MapLayer {
         if (wood.until.length) { over.push(wood); this.fell(wood); }
         m.setEnabled(this.visible && this.wanted.has(key));
         meshes.push(m);
+        yield;
       }
       this.tiles.set(key, { meshes, used: this.tick, over });
-      this.onReady();
-    } catch (e) { console.warn('map: trees failed', e); } finally { this.busy.delete(key); }
   }
 
   /** Which hexes the player has seen. Forest covers the clearing of a place he has not found. */
