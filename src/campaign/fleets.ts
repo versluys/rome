@@ -43,6 +43,8 @@ function fleetName(s: CampaignState, f: FactionCode): string {
   return name(i);
 }
 
+/** With no land near. */
+export const FAR = 'on the open sea';
 /** "off the Willapa region", or what the hex is called on land and on rivers. */
 export function atSea(l: Land, news: News, hex: string): string {
   if (l.map.parts.has(hex)) return news.at(hex);
@@ -53,7 +55,7 @@ export function atSea(l: Land, news: News, hex: string): string {
     const land = edge.find(h => l.map.parts.has(h) && l.regionOf.has(h));
     if (land) return `off the ${l.placeById.get(`capital:${l.regionOf.get(land)!}`)!.name} region`;
   }
-  return 'on the open sea';
+  return FAR;
 }
 
 /** The water a fleet keeps others out of: its own hex and those beside it that it could sail into. */

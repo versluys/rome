@@ -11,8 +11,10 @@ import { drown } from './seabattle';
 import { roomOf, shipType } from './ships';
 import { men, menOf } from './armies';
 
+/** Water that storms come to, where no harbor is in the hex. */
+export const atMercy = (l: Land, hex: string): boolean => { const k = l.water.kinds.get(hex); return k === 'open' || k === 'coastal'; };
 /** Whether a storm can strike a fleet in this hex. Any harbor gives shelter, whoever holds it. */
-export const exposed = (l: Land, hex: string): boolean => { const k = l.water.kinds.get(hex); return (k === 'open' || k === 'coastal') && !l.water.portAt.has(hex); };
+export const exposed = (l: Land, hex: string): boolean => atMercy(l, hex) && !l.water.portAt.has(hex);
 /** The part of a way that is out at sea, in hundredths of a point. `costs` is what the way has cost up to each hex. */
 export const outside = (l: Land, hexes: readonly string[], costs: readonly number[]): number => hexes.reduce((n, h, i) => n + (i && exposed(l, h) ? costs[i]! - costs[i - 1]! : 0), 0);
 /** The chance of a storm for so many hundredths of a point out at sea, out of 100 times a full turn. Never rounded, or a voyage in many short orders would be safe. */
@@ -53,11 +55,14 @@ export function stormHere(l: Land, s: CampaignState, id: number): number {
   const f = fleetById(s, id);
   return f?.faction === s.player && exposed(l, f.hex) ? stormOdds(l, seasonOf(s.turn), f.left) : 0;
 }
+type Way = { readonly hexes: readonly string[]; readonly costs: readonly number[] };
+/** What each turn of a voyage that starts now spends out at sea, in hundredths of a point, lying there until the turn ends included. */
+const out = (l: Land, f: CampaignFleet, way: Way, stops: readonly number[], fights: boolean): number[] => stops.map((to, k) => {
+  const from = k ? stops[k - 1]! : 0, spent = way.costs[to]! - way.costs[from]!, rest = Math.max(0, (k ? l.full : f.left) - spent), last = k === stops.length - 1;
+  // An attack ends its turn at sea at once, so nothing is left to lie out there with.
+  return outside(l, way.hexes.slice(from, to + 1), way.costs.slice(from, to + 1)) + (exposed(l, way.hexes[to]!) && !(last && fights) ? rest : 0);
+});
 /** The danger of each turn of a voyage that starts now. */
-export function storms(l: Land, s: CampaignState, f: CampaignFleet, way: { readonly hexes: readonly string[]; readonly costs: readonly number[] }, stops: readonly number[], fights: boolean): number[] {
-  return stops.map((to, k) => {
-    const from = k ? stops[k - 1]! : 0, spent = way.costs[to]! - way.costs[from]!, rest = Math.max(0, (k ? l.full : f.left) - spent), last = k === stops.length - 1;
-    // An attack ends its turn at sea at once, so nothing is left to lie out there with.
-    return stormOdds(l, seasonOf(s.turn + k), outside(l, way.hexes.slice(from, to + 1), way.costs.slice(from, to + 1)) + (exposed(l, way.hexes[to]!) && !(last && fights) ? rest : 0));
-  });
-}
+export const storms = (l: Land, s: CampaignState, f: CampaignFleet, way: Way, stops: readonly number[], fights: boolean): number[] => out(l, f, way, stops, fights).map((n, k) => stormOdds(l, seasonOf(s.turn + k), n));
+/** The chance, 0 to 1 and not rounded, that at least one storm strikes on the whole voyage. For comparing ways only: it is in no state and no answer. */
+export const risk = (l: Land, s: CampaignState, f: CampaignFleet, way: Way, stops: readonly number[]): number => 1 - out(l, f, way, stops, false).reduce((calm, n, k) => calm * (1 - danger(l, seasonOf(s.turn + k), n) / (100 * l.full)), 1);
