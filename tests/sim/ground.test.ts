@@ -10,7 +10,7 @@ import { SIM, cutGround } from '../../src/sim';
 import { highCharge, highMelee, highRange, slopePace, HIGH_MELEE_MAX } from '../../src/sim/battle';
 import { clear, findWay, readGround, steepAt } from '../../src/sim/ground';
 
-interface Inner extends Unit { a: number; files: number; engaged: boolean; high: number; pContactN: number; fireTarget: Unit | null; order: { kind: string; target?: Unit } }
+interface Inner extends Unit { a: number; files: number; engaged: boolean; high: number; pContactN: number; fireTarget: Unit | null; order: { kind: string; target?: Unit }; cx: number; cz: number }
 interface Mind { high?: boolean; line?: [number, number]; round?: { k: number }; pass?: number[] | null }
 const units = () => SIM.S.units as unknown as Inner[];
 const mind = (sd: 0 | 1) => (SIM.S as unknown as { ai: Mind[] }).ai[sd]!;
@@ -54,6 +54,22 @@ describe('the ground itself', () => {
     expect(way.length).toBeGreaterThan(1); expect(way.at(-1)).toEqual([100, 200]);
     expect(L.limit).toBe(20);
     expect(readGround(make((_, z) => 24 * Math.max(0, 1 - Math.abs(z) / 60)), 320, [[0, -100], [0, 100]])!.limit).toBe(22.5); // no gap at all: 21.8 degrees now counts as passable
+  });
+});
+
+describe('a march to the foot of a cliff', () => {
+  const cliff = make(x => tan(30) * Math.max(0, Math.min(60, x - 30))); // level up to x = 30, and steep from about x = 25
+  for (const t of ['heavy', 'archer', 'rr_horse']) for (const gap of [2, 5, 8]) it(`${t} arrive ${gap} m from it`, () => {
+    begin({ seed: 1, ground: cliff, armies: [one(t, 25 - gap, -120), one('archer', -310, 310, 1)] }); // one man far away, so that nothing frightens the unit; the battle may end, the march goes on
+    const u = units()[0]!; SIM.orderMove([u], 25 - gap, 0, false);
+    while (u.order.kind === 'move' && SIM.S.t < 120) SIM.step();
+    expect(u.order.kind).toBe('hold'); expect(Math.abs(u.cz)).toBeLessThan(2); expect(Math.abs(u.cx - 25 + gap)).toBeLessThan(12);
+  });
+  for (const gap of [15, 40]) it(`and at the side of a pass ${gap} m wide`, () => {
+    begin({ seed: 1, ground: ridge(gap), armies: [one('heavy', -20, -50), one('archer', -310, 310, 1)] });
+    const u = units()[0]!; SIM.orderMove([u], gap / 2 - 3, 100, false);
+    while (u.order.kind === 'move' && SIM.S.t < 150) SIM.step();
+    expect(u.order.kind).toBe('hold'); expect(Math.abs(u.cz - 100)).toBeLessThan(5); expect(Math.abs(u.cx)).toBeLessThan(gap / 2);
   });
 });
 

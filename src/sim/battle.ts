@@ -947,6 +947,11 @@ export const SIM = (() => {
     if (Math.abs(k) < 0.5) return;
     const ox = u.cx, oz = u.cz, st = Math.max(-0.7, Math.min(0.7, k));
     u.cx += rx * st; u.cz += rz * st; footing(u, ox, oz);
+    // The end of a march gives way too, sideways only: at a spot where its front has no room the unit would never arrive.
+    const o = u.order;
+    if (o.kind !== 'move' || hypot(o.x - u.cx, o.z - u.cz) > need + 10) return;
+    const off = (o.x - u.cx) * rx + (o.z - u.cz) * rz;
+    if (off * st < 0) { o.x -= off * rx; o.z -= off * rz; }
   }
   /** After all moving and pushing in a tick: nobody in the ranks was pushed or stepped onto steep ground. Men in flight and men far from their place climb. */
   function keepOff() {

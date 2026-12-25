@@ -526,7 +526,7 @@ Every number here is a guess for Eric to judge. Each is a named constant in `src
 
 - A unit's middle never goes there. If steep ground is on the straight way, the unit goes round it (`landWay`, `findWay`): the shortest way that keeps clear of the slope and avoids long climbs. An order to a point on steep ground leads to the nearest place where it can stand.
 - No place in the ranks is on steep ground, and no man near his place steps or is pushed onto it.
-- Between two steep slopes a unit makes itself as narrow as the room there is, at least 5 files (`PASS_FILES`), stands in the middle of it, and takes its old width again afterwards (`fitLand`). It does not change width during a fight.
+- Between two steep slopes a unit makes itself as narrow as the room there is, at least 5 files (`PASS_FILES`), stands in the middle of it, and takes its old width again afterwards (`fitLand`). If it is sent to a spot beside steep ground where its front has no room, the end of its march moves aside, so it arrives as near as it can stand. It does not change width during a fight.
 - Men in flight, and men more than 15 m from their place (`LOST`), climb over steep ground at 0.4 of their speed (`SCRAMBLE`). So nobody is cut off for good.
 - With walls: ground within 45 m of the middle of a gate never counts as too steep (`GATE_LEVEL`), and nobody looks for a way round through a wall.
 - If steep ground keeps the armies apart, the limit rises by 2.5 degrees at a time until they can reach each other. Pockets nobody can walk to are closed. A unit placed on steep ground starts on the nearest ground where it can stand.
