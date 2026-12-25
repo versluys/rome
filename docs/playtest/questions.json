@@ -1435,7 +1435,7 @@
     },
     "330": {
       "changed": [
-        "Sea battles are shown on the map for about 12 seconds, with Skip. Damaged ships look damaged, and the winter sea looks dangerous.",
+        "Sea battles are shown on the map for about 12 seconds, with Skip. Ships on the map are half as large, and the winter sea looks dangerous.",
         "You can split a fleet, and send one to the nearest harbor before a storm with one button.",
         "At a gate, Next wave calls your tired units out and sends fresh ones in."
       ],
