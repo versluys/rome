@@ -1436,8 +1436,8 @@
     "330": {
       "changed": [
         "Sea battles are shown on the map for about 12 seconds, with Skip. Ships on the map are half as large, and the winter sea looks dangerous.",
-        "You can split a fleet, and send one to the nearest harbor before a storm with one button.",
-        "At a gate, Next wave calls your tired units out and sends fresh ones in."
+        "With a unit picked, every tap on the map orders it, and Deselect lets it go. Tap a fleet to send troops aboard.",
+        "You can split a fleet and run from a storm with one button. At a gate, Next wave sends fresh units in."
       ],
       "watch": [
         "Let two fleets meet and watch the whole battle once, on the phone too.",
@@ -1476,14 +1476,68 @@
           ]
         },
         {
-          "id": "winter-sea",
+          "id": "boarding",
           "type": "choice",
-          "ref": "changed.0",
-          "text": "Does the winter sea make you keep your fleet in harbor?",
+          "ref": "changed.1",
+          "text": "Is it clear now how to get troops onto a fleet?",
           "options": [
             "Yes",
-            "I sailed anyway",
-            "I did not see it"
+            "I found it after a while",
+            "No"
+          ]
+        }
+      ]
+    },
+    "332": {
+      "changed": [
+        "Tallas has its own army, with a phalanx and heavy lances, instead of Aquilar's.",
+        "Those units need bronze. Tallas gets its tin by caravan from Almadena, over two desert roads.",
+        "A trade panel shows your stores, what is on the road, and who sells to whom."
+      ],
+      "watch": [
+        "Play Tallas: train Ward Shields, follow a caravan on the map, and raise the phalanx in a battle.",
+        "Play Aquilar: put an army on a desert road and take a caravan."
+      ],
+      "questions": [
+        {
+          "id": "tin-matters",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "Playing Tallas, did you feel that you need Almadena's tin?",
+          "options": [
+            "Yes, I guarded the road",
+            "I noticed, but it never hurt",
+            "No"
+          ]
+        },
+        {
+          "id": "phalanx-feel",
+          "type": "scale",
+          "ref": "watch.0",
+          "text": "How strong does the phalanx feel?",
+          "low": "Too weak",
+          "high": "Too strong"
+        },
+        {
+          "id": "raid-worth",
+          "type": "choice",
+          "ref": "watch.1",
+          "text": "Was taking a caravan worth sending an army?",
+          "options": [
+            "Yes",
+            "It should bring more",
+            "I never caught one"
+          ]
+        },
+        {
+          "id": "trade-clear",
+          "type": "choice",
+          "ref": "changed.2",
+          "text": "Did the trade panel tell you what you wanted to know?",
+          "options": [
+            "Yes",
+            "Too much at once",
+            "Something was missing"
           ]
         }
       ]

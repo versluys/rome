@@ -264,9 +264,9 @@ export class Fleets {
   }
 
   private words(u: Own, way: Voyage | null): PanelState {
-    const f = u.fleet, { api, i } = this.d, s = this.d.state(), touch = i.touch, tap = touch ? 'Tap' : 'Click', left = f.left / MARCH_UNIT, room = f.ships.reduce((n, x) => n + (this.types.get(x.t)?.carries ?? 0), 0);
-    const bare = !!this.look && i.small, load: PanelFact = f.army ? { text: `${upper(called(f.army.name))} aboard, ${count(menOf(f.army), 'man', 'men')}`, ...(!this.look && { tip: `${f.army.units.map(x => `${x.name} ${x.men}`).join(', ')}. The men on a ship that sinks drown.` }) } : { text: `Room for ${room.toLocaleString('en-US')} men`, tip: 'An army that stands in the same hex can go aboard, if all of it finds room.' };
-    const out: PanelState = { name: f.name, left, allowance: this.d.ground.map.rules.allowance, moves: MOVEMENT, lines: [], note: this.made(f), ...(!bare && { roster: fleetCards(f, this.types)!, tabs: this.d.tabs(f.hex) }) };
+    const f = u.fleet, { api, i } = this.d, s = this.d.state(), touch = i.touch, tap = touch ? 'Tap' : 'Click', left = f.left / MARCH_UNIT, room = this.room(f), on = f.army ? menOf(f.army) : 0;
+    const bare = !!this.look && i.small, load: PanelFact = f.army ? { text: `${upper(called(f.army.name))} aboard, ${on.toLocaleString('en-US')} of ${count(room, 'man', 'men')}`, ...(!this.look && { tip: `${f.army.units.map(x => `${x.name} ${x.men}`).join(', ')}. The men on a ship that sinks drown.` }) } : { text: `Room for ${room.toLocaleString('en-US')} men`, tip: `${tap} one of your armies, near or far, and it comes and goes aboard. When not all of it finds room, as many go as do.` };
+    const out: PanelState = { name: f.name, held: true, left, allowance: this.d.ground.map.rules.allowance, moves: MOVEMENT, lines: [], note: this.made(f), ...(!bare && { roster: fleetCards(f, this.types)!, tabs: this.d.tabs(f.hex) }) };
     if (this.pickable().length && !bare) { out.roster = fleetCards(f, this.types, true)!; out.picked = this.d.picks(); }
     if (!this.look && this.d.picks().size) return { ...out, ...this.picking(f) };
     if (this.shore && !this.look) return { ...out, title: 'Go ashore where?', facts: [load], help: `${tap} one of the golden hexes. The army can go ashore where the fleet lies, or right beside it.`, acts: [{ id: 'aboard', label: 'Stay aboard', small: true }] };
@@ -344,17 +344,21 @@ export class Fleets {
       const land = this.shores(u);
       if (land.hexes.length) acts.push({ id: 'ashore', label: 'Go ashore', small: true, tip: `Shows where ${called(f.army.name)} can go ashore: where the fleet lies, and right beside it.` });
       else if (land.no) no.push(land.no);
-    } else { const on = boardOffers(api, s, this.d.armiesAt(f.hex), [f], 'fleet'); list.push(...on.list); no.push(...on.no); }
+    }
+    const on = boardOffers(api, s, this.d.armiesAt(f.hex), [f], 'fleet', x => this.room(x));
+    list.push(...on.list); no.push(...on.no);
     // Fleets of his that lie here or that it can reach: the quick way is a press on them with this one picked.
     for (const x of this.units.filter((x): x is Own => x !== u && x.fleet.mine && !(x.fleet.army && f.army) && (x.fleet.hex === f.hex || reach.has(x.fleet.hex))).slice(0, i.small ? 1 : 2)) sail(x.fleet, `Join the ${x.fleet.name}`, `${x.fleet.hex === f.hex ? 'The two become one fleet.' : 'It sails there, and the two become one fleet.'} It has the movement of the more tired of the two. The quick way: ${touchWords(i.touch)} on the map.`, false);
     return { list, acts: [...list, ...acts], no };
   }
   /** What an army can do with the fleets in its hex. The orders go through `act`. */
-  boarding(a: OwnArmy): { acts: readonly PanelAct[]; lines: readonly string[] } {
-    const here = this.units.filter((u): u is Own => u.fleet.mine && u.fleet.hex === a.hex).map(u => u.fleet), o = boardOffers(this.d.api, this.d.state(), [a], here, 'army');
+  boarding(a: OwnArmy, picked?: ReadonlySet<number>): { acts: readonly PanelAct[]; lines: readonly string[] } {
+    const here = this.units.filter((u): u is Own => u.fleet.mine && u.fleet.hex === a.hex).map(u => u.fleet), o = boardOffers(this.d.api, this.d.state(), [a], here, 'army', f => this.room(f), picked);
     this.orders = new Map(o.list.map(x => [x.id, x.order]));
-    return { acts: o.list, lines: o.list.length ? [] : o.no.slice(0, 1) };
+    return { acts: o.list, lines: o.no.slice(0, 1) };
   }
+  /** How many men a fleet carries. */
+  room(f: OwnFleet): number { return f.ships.reduce((n, x) => n + (this.types.get(x.t)?.carries ?? 0), 0); }
   /** On the panel of a place of his with a harbor: the way to its ships. */
   yard(p: SeenPlace): PanelAct[] { const h = this.at.get(p.hex); return p.mine && h?.offers?.length ? [{ id: `yard:${h.id}`, label: 'Harbor', small: true, tip: 'The ships this harbor builds, and what is on the stocks.' }] : []; }
 

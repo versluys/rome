@@ -1,4 +1,4 @@
-// The caravans on the map (#257): a driver on foot and two laden pack animals behind him, about half as big as the man of
+// The caravans on the map (#257): a driver on foot and two laden pack animals behind him, about a sixth as big as the man of
 // an army. All of them together are a handful of meshes drawn as instances, so twenty cost as many draw calls as one.
 // The animals and the man are Art's figures (../../style/troops) without the rider and the shield. They bring their own
 // stride. What they carry is in caravan-model.ts. The files are fetched when the first caravan is to be drawn.
@@ -17,7 +17,7 @@ import { FACTION_COLORS } from './regions';
 
 const PONY = 'ta_dust', MAN = 'ta_levy';
 /** A metre of a caravan beside a metre of an army's man. */
-export const CARAVAN_SIZE = 0.52;
+export const CARAVAN_SIZE = 0.17; // a third of what it was (Eric, Dec 25)
 /** Along the string, metres of its own: from the first animal to the driver, and to the second animal. */
 export const DRIVER_M = 1.75, NEXT_M = 2.5;
 /** Its two ends from the first animal. */

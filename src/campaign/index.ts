@@ -36,7 +36,7 @@ import { armyById, enemies, farBigger, fitMen, strongest, withArmy } from './arm
 import { leaderOf, led, named } from './commanders';
 import { battleArmies, battleWalls, settle } from './battles';
 import { realm, warn, withEconomy } from './economy';
-import { allShips, fleets, harbors, ownFleet, shipwork, sighted } from './fleets';
+import { allShips, fleets, harbors, ownFleet, shipwork, sighted, takeOn } from './fleets';
 import { explore, ground } from './ground';
 import { hashState } from './hash';
 import { readLand } from './land';
@@ -72,7 +72,7 @@ export const createCampaign: CreateCampaign = world => {
   function apply(given: CampaignState, o: CampaignOrder | SeaOrder): OrderResult {
     const s = withEconomy(land, fit(given)), news = new News(land, s);
     const yes = (done: CampaignState): OrderResult => {
-      const state = led(meetUp(land, shorten(land, done, news), own, news));
+      const state = led(takeOn(land, meetUp(land, shorten(land, done, news), own, news), news));
       news.tidings();
       sighted(land, s, state, news);
       if (!state.battle) warn(land, s, state, o.kind === 'endTurn', news);
@@ -134,7 +134,7 @@ export const createCampaign: CreateCampaign = world => {
       if (o.on === !!a.stand) return no(o.on ? `The ${a.name} is holding its ground already.` : `The ${a.name} was not told to hold its ground.`);
       return yes(withArmy(s, a.id, o.on ? { stand: true, goal: null, joins: null } : { stand: false }));
     }
-    if (o.kind === 'halt') return a.goal ? yes(withArmy(s, a.id, { goal: null, joins: null })) : no(`The ${a.name} has no march to stop.`);
+    if (o.kind === 'halt') return a.goal || a.boards !== undefined ? yes(withArmy(s, a.id, { goal: null, joins: null })) : no(`The ${a.name} has no march to stop.`);
     if (o.to === a.hex) return no(`The ${a.name} already stands there.`);
     const wrong = land.noGround(o.to);
     if (wrong) return no(wrong);

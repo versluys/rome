@@ -87,6 +87,7 @@ export interface PanelState {
   /** No room to say of how much. */ tight?: boolean;
   /** The panel follows the mouse over the map, so the mouse can never reach it: its tooltips open at the mouse instead (`rest`). */ passing?: boolean;
   march?: string; stop?: boolean;
+  /** One of his own, so every press on the map is an order to it (Eric, Dec 25). Only the button Deselect lets it go, and it is always there. */ held?: true;
   /** Under the rest: a campaign army's unit cards, as HTML (src/render/campaign/roster.ts). A card with `data-unit` can be picked. */
   roster?: string;
   /** The cards picked, by unit id. */ picked?: ReadonlySet<number>;
@@ -115,10 +116,10 @@ export function wordsHtml(s: PanelState, mini = false): string {
 }
 /** What a small panel says: whom he has picked, his men and movement, and the way he looks at. Its words are one place to press, which opens it, and its mark still explains all of it. */
 export const smallState = (s: PanelState): PanelState => ({ ...s, ...(s.title && { tight: true }), note: s.note ?? s.brief, facts: s.facts?.filter(f => !f.more), passing: true });
-/** The mark and the buttons beside the words. On a small panel there is no Done, and the main order and Hold are there too. */
+/** The mark and the buttons beside the words. On a small panel there is no Done, only Deselect, and the main order and Hold are there too. */
 export function sideHtml(s: PanelState, touch: boolean, folds = false, small = false): string {
   const main = small ? s.acts?.filter(a => a.main || a.small) : undefined, button = (what: string, label: string, cls = '') => `<button data-do="${what}"${cls && ` class="${cls}"`}>${esc(label)}</button>`;
-  return markHtml(s.passing ? '' : joinTips(panelTips(s, touch), folds && FOLD_TIP)) + `<div class="btns">${main?.length ? actsHtml({ ...s, acts: main }) : ''}${s.march ? button('march', s.march, 'on') : ''}${s.stop ? button('stop', 'Stop') : ''}${!s.stop && !s.march && !small ? button('close', 'Done') : ''}</div>`;
+  return markHtml(s.passing ? '' : joinTips(panelTips(s, touch), folds && FOLD_TIP)) + `<div class="btns">${main?.length ? actsHtml({ ...s, acts: main }) : ''}${s.march ? button('march', s.march, 'on') : ''}${s.stop ? button('stop', 'Stop') : ''}${s.held ? button('close', 'Deselect') : !s.stop && !s.march && !small ? button('close', 'Done') : ''}</div>`;
 }
 const FOLD_TIP = 'The arrow makes this small and opens it again. So does a swipe down or up.';
 /** On a phone the panel is small until he opens it, because sending an army is what he does most (#303). It stays as he left it, on this device. */
@@ -144,6 +145,9 @@ export class ArmyPanel {
   private shownHtml = ''; private shownSide = ''; private shownFoot = ''; private shownTabs = ''; private shownActs = '';
   /** Tag sizes, measured once after each change of name. */
   private readonly sizes = new Map<string, { w: number; h: number }>();
+  /** Whose tag is under a point. A finger finds a name more easily than a small ship behind a big man. */
+  tagAt(x: number, y: number): string | undefined { return this.named.find(([, [l, t, r, b]]) => x >= l - 2 && x <= r + 2 && y >= t - 2 && y <= b + 2)?.[0]; }
+  private named: [string, [number, number, number, number]][] = [];
   /** Where the tags are on the screen now: left, top, right, bottom. No name on the map may lie under one. */
   boxes: [number, number, number, number][] = [];
   /** Tags that would cover each other stand one under the other (a campaign, where enemies are neighbours). */
@@ -307,7 +311,7 @@ export class ArmyPanel {
   /** Put the tags and flags in place for the camera. */
   update(camera: MapCamera, tags: ReadonlyMap<string, Tag>, allowance: number, visible: boolean): void {
     this.over.hidden = !visible;
-    this.boxes = [];
+    this.boxes = []; this.named = [];
     this.turnBox.hidden = !visible;
     if (!visible) return;
     const put = (el: HTMLElement, x: number, y: number, z: number, dx: string, dy: string) => {
@@ -327,7 +331,7 @@ export class ArmyPanel {
       let down = t.above === undefined ? 10 : -t.above - sizeOf(code, el).h - 4;
       if (this.stack) {
         const s = camera.toScreen(t.x, t.y, t.z);
-        if (s) { const { w, h } = sizeOf(code, el), hit = (p: (typeof placed)[number]) => Math.abs(p.x - s.x) < (p.w + w) / 2 + TAG_GAP && s.y + down < p.y + p.h + TAG_ROW && p.y < s.y + down + h + TAG_ROW, from = down; while (placed.some(hit)) down += 4; if (t.tall !== undefined && down - from > h * 0.6) { const under = down; down = -t.tall - h - 4; if (placed.some(hit) || s.y + down < TOP_BAR) down = under; } placed.push({ x: s.x, y: s.y + down, w, h }); this.boxes.push([s.x - w / 2, s.y + down, s.x + w / 2, s.y + down + h]); }
+        if (s) { const { w, h } = sizeOf(code, el), hit = (p: (typeof placed)[number]) => Math.abs(p.x - s.x) < (p.w + w) / 2 + TAG_GAP && s.y + down < p.y + p.h + TAG_ROW && p.y < s.y + down + h + TAG_ROW, from = down; while (placed.some(hit)) down += 4; if (t.tall !== undefined && down - from > h * 0.6) { const under = down; down = -t.tall - h - 4; if (placed.some(hit) || s.y + down < TOP_BAR) down = under; } placed.push({ x: s.x, y: s.y + down, w, h }); const box: [number, number, number, number] = [s.x - w / 2, s.y + down, s.x + w / 2, s.y + down + h]; this.boxes.push(box); this.named.push([code, box]); }
       }
       el.classList.toggle('sel', t.selected);
       const bar = el.querySelector('i') as HTMLElement;

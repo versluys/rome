@@ -21,6 +21,19 @@ describe('what a man does with his body (#207)', () => {
     const a = inAct(seen, M.at.strikeA) ? 'strikeA' as const : 'strikeB' as const, [r, n] = M.at[a]!; expect(inAct(seen, M.at[a])).toBe(true);
     expect(Math.abs((seen - r) / n * ACTIONS[a].s - ACTIONS[a].hit)).toBeLessThan(0.08); expect(b.anim[2]).toBeGreaterThan(0.9);
   });
+  it('the first three rows of a phalanx level their spears, and in a fight those behind the front thrust as well (Eric, Dec 25)', () => {
+    const P = motionTable('cl_ward'), unit = (form: string, engaged: boolean): object => ({ T: { mounted: false }, form, engaged, order: { kind: 'none' } });
+    const run = (rank: number, form: string, engaged: boolean, state = 'form'): { levelled: boolean; thrusts: number } => {
+      const m = new Mover(1), b = body(P); let thrusts = 0, was = false;
+      for (let i = 0; i < 600; i++) { m.frame(0, man({ rank, state, u: unit(form, engaged) }), b, DT, 0, none); const now = inAct(b.anim[1]!, P.at.strikeA); if (now && !was) thrusts++; was = now; }
+      return { levelled: b.anim[2]! > 0.9, thrusts };
+    };
+    for (const rank of [0, 1, 2]) expect(run(rank, 'phalanx', false)).toEqual({ levelled: true, thrusts: 0 });
+    for (const rank of [1, 2]) { const r = run(rank, 'phalanx', true); expect(r.levelled).toBe(true); expect(r.thrusts).toBeGreaterThan(2); expect(r.thrusts).toBeLessThan(7); }
+    expect(run(3, 'phalanx', true)).toEqual({ levelled: false, thrusts: 0 });
+    expect(run(1, 'normal', true)).toEqual({ levelled: false, thrusts: 0 });
+    expect(run(1, 'phalanx', true, 'rout').levelled).toBe(false);
+  });
   it('an archer holds his draw until the sim looses, and gives up without a target', () => {
     const m = new Mover(1), b = body(A); let mcd = 2; for (let i = 0; i < 125; i++) { mcd = Math.max(0.01, mcd - DT); m.frame(0, man({ mcd }), b, DT, 0, none); }
     expect(inAct(b.anim[1]!, A.at.shoot)).toBe(true); for (let i = 0; i < 80; i++) m.frame(0, man({ mcd }), b, DT, 0, none); expect(b.anim[2]).toBeLessThan(0.01);

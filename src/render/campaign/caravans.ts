@@ -19,7 +19,7 @@ import type { SeenPlace } from './seen';
 import { byRoad, caravanFact, caravanTab, caravanWords, goodsOf, loadWords, roadFacts, roadsAt, roadsOf, stateOf, walked } from './tin-road';
 
 /** As in ../map/layers/caravans.ts, which is loaded with the figures: size beside an army, and where its two ends are, metres of its own. */
-const SIZE = 0.52, HEAD = 2.15, TAIL = 3.5, NEXT = 2.5;
+const SIZE = 0.17, HEAD = 2.15, TAIL = 3.5, NEXT = 2.5;
 /** Its pace, metres of its own a second, and how long a turn's walk takes at most, seconds. One that is about to be taken is there sooner. */
 const WALK = 2, WALK_S = 5.5, DOOM_S = 2.2;
 /** Seconds to come into sight or go out of it, and those of the moment in which one is taken. */
@@ -196,7 +196,7 @@ export class Caravans {
   /** The one under a point. `exact`: only on its body, with no room round it for a finger. */
   hit(px: number, py: number, touch: boolean, exact = false): Carter | null {
     let best: Carter | null = null, d = Infinity;
-    const pad = exact ? 0 : touch ? 14 : 5;
+    const pad = exact ? 0 : touch ? 18 : 7; // it is small, a finger is not
     for (const u of this.units) {
       if (u.grow < 0.5 || u.taken !== null || u.fade < 0 || (u.walk && u.walk.then !== 'stays') || !this.frame(u)) continue;
       const [l, t, r, b] = u.box;

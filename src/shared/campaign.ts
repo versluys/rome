@@ -57,6 +57,8 @@ export interface CampaignArmy {
   readonly goal?: string;
   /** On its way to join this army of its own faction, wherever that one goes. A march, a halt or an order to hold ends it. */
   readonly joins?: number;
+  /** On its way aboard this fleet of its own faction, or beside it and waiting for the next turn because too little of this one is left (Eric, Dec 25). What ends `joins` ends this too. */
+  readonly boards?: number;
   /** Who leads it while no general is with it. No two armies of a faction have the same captain, as far as the names go round. */
   readonly captain?: string;
   /** Ordered to make a stand: it does not run from an army far bigger, but fights where it is. A march ends it. */
@@ -302,8 +304,12 @@ export type SeaOrder =
   | { readonly kind: 'build'; readonly harbor: string; readonly t: string }
   /** Sail toward a hex as far as this turn allows, and keep the goal for the turns after. At an enemy fleet in sight there, it is an attack, though a faster and weaker one may slip away. At one of his own, it joins that one. The hex it is in: stop. */
   | { readonly kind: 'sail'; readonly fleet: number; readonly to: string }
-  /** The army goes aboard the fleet in its own hex, all of it. */
-  | { readonly kind: 'embark'; readonly army: number; readonly fleet: number }
+  /**
+   * The army goes aboard the fleet, or only these `units` of it do and the others stay where they are. From another hex it
+   * marches there first, and with too little of the season left it goes aboard next turn (`boards`). Men who are aboard
+   * already and those who come become one army. Refused when they do not all find room.
+   */
+  | { readonly kind: 'embark'; readonly army: number; readonly fleet: number; readonly units?: readonly number[] }
   /** The army aboard goes ashore in the fleet's hex or one beside it. */
   | { readonly kind: 'land'; readonly fleet: number; readonly to: string }
   /** These squadrons (`ships` ids, some but not all) leave the fleet and become one of their own in the same hex, with the movement it has left. An army aboard stays with the old fleet, which must still be able to carry it. */
