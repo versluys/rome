@@ -93,7 +93,7 @@ export class RoadNet {
 }
 
 /** Cut corners twice (Chaikin), leaving both ends where they are. */
-function round(line: Pt[]): Pt[] {
+export function round(line: Pt[]): Pt[] {
   let p = line;
   for (let k = 0; k < 3 && p.length > 2; k++) {
     const out: Pt[] = [p[0]!];

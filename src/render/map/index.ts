@@ -326,6 +326,7 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
     },
     onPlaces: marks => { labels.setPlaces(marks); refreshInfo(); dirty = true; },
     pin: id => pin(id),
+    ...(o && { water: { wet: (x: number, z: number) => hf.isSea(x, z) || ground.isWater(x, z), rivers: network.riverHexes.navigable ?? [], ports: towns.ports.flatMap(p => (p.h.hex ? [{ id: p.h.id, hex: p.h.hex, ...p.at }] : [])) } }),
     gone,
   });
   const input = new MapInput(ui.canvas, camera, {
@@ -362,6 +363,7 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
   const onResize = () => {
     fitVisible(ui.root);
     engine.resize();
+    camera.measure();
     setInsets();
     if (hexes) camera.setLimits({ minX: hexes.bounds.minX - 60, maxX: hexes.bounds.maxX + 60, minZ: hexes.bounds.minZ - 60, maxZ: hexes.bounds.maxZ + 60 }, hexes.spacingKm);
     dirty = true;
@@ -377,6 +379,7 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
     const now = performance.now();
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
+    camera.measure();
     input.update(dt);
     const moved = armies?.update(dt);
     if (moved === 'move') dirty = true;

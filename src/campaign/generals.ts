@@ -2,7 +2,7 @@
 // four factions: one comes of age at the seat, with a full guard and for no coin, a year or two after the last.
 import { FACTIONS, FACTION_NAMES, type CampaignState, type CampaignUnit } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
-import { inOrder, isGeneral, typeOf } from './armies';
+import { aboard, inOrder, isGeneral, typeOf } from './armies';
 import type { Land, Place } from './land';
 import type { News } from './news';
 import { garrisonOf, holderOf, withGarrison } from './places';
@@ -15,7 +15,7 @@ function court(l: Land, s: CampaignState, f: FactionCode): Place | undefined {
   return own.find(p => p.seat && p.home === f) ?? own.reduce<Place | undefined>((a, b) => (a && (a.size ?? 0) >= (b.size ?? 0) ? a : b), undefined);
 }
 export const generalsOf = (l: Land, s: CampaignState, f: FactionCode): number =>
-  [...s.armies.filter(a => a.faction === f).map(a => a.units), ...l.places.filter(p => holderOf(s, p) === f).map(p => garrisonOf(s, p.id))].reduce((n, us) => n + us.filter(isGeneral).length, 0);
+  [...[...s.armies, ...aboard(s)].filter(a => a.faction === f).map(a => a.units), ...l.places.filter(p => holderOf(s, p) === f).map(p => garrisonOf(s, p.id))].reduce((n, us) => n + us.filter(isGeneral).length, 0);
 
 /** At the start of a turn. The first date of each faction is drawn at the end of the first turn, or of the first turn after an older save was loaded. */
 export function comeOfAge(l: Land, start: CampaignState, news: News): CampaignState {

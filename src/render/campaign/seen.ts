@@ -41,7 +41,7 @@ export interface SeenPlace {
 
 const types = TYPES as Readonly<Record<string, { readonly label: string; readonly cls: UnitClass; readonly men: number } | undefined>>;
 /** An old save may hold more men than the type has today. The engine cuts them to fit, so they are shown so (#265). */
-const unitsOf = (a: { readonly units: readonly CampaignUnit[] }): SeenUnit[] => a.units.map(u => {
+export const unitsOf = (a: { readonly units: readonly CampaignUnit[] }): SeenUnit[] => a.units.map(u => {
   const t = types[u.t], full = t?.men ?? u.men;
   return { id: u.id, name: u.name, kind: t?.label ?? '', cls: t?.cls ?? 'inf', men: Math.min(u.men, full), full, general: t?.cls === 'cap' };
 });

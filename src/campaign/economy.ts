@@ -3,9 +3,10 @@
 // player reads is what happens. Whole numbers only: every line is rounded down by itself, and sums add up lines.
 import { FACTION_NAMES, FACTIONS, TAX_LEVELS, type AccountLine, type CampaignState, type CampaignUnit, type Economy, type PlaceId, type RealmView, type TaxLevel, type Treasury } from '../shared/campaign';
 import type { FactionCode, Yield } from '../shared/hexmap';
-import { armyById, costOf, inOrder, isGeneral, men, typeOf } from './armies';
+import { aboard, armyById, costOf, inOrder, isGeneral, men, typeOf } from './armies';
 import type { Land, Place } from './land';
 import type { News } from './news';
+import { crews } from './ships';
 import { garrisonOf, holderOf, withGarrison } from './places';
 import {
   CITY_COIN, COIN_WORTH, COURT_PERCENT, GOODS_PER_COIN, GRAIN_PRICE, GRANARY, HOARD, HUNGER_PERCENT, MEN_CITY, MEN_LAND, MEN_START_PERCENT, MEN_TURNS, MINE_COIN, START_COIN, START_GRAIN_PERCENT, TAX, TAKEN_MEN_PERCENT, YIELD_PER_GRAIN,
@@ -93,8 +94,8 @@ export function fallen(before: CampaignState, s: CampaignState, l: Land, region?
 
 // ---- The accounts ----
 
-interface Books { /** What comes in. */ readonly coin: number; /** What the court spends of a full treasury. */ readonly court: number; readonly farms: number; readonly armies: number; readonly inside: number; /** Grain that is not there. */ readonly short: number; /** Grain that does not fit in the granaries. */ readonly over: number; readonly leaving: number }
-const armiesOf = (s: CampaignState, f: FactionCode): CampaignUnit[] => s.armies.filter(a => a.faction === f).flatMap(a => a.units);
+interface Books { /** What comes in. */ readonly coin: number; /** What the court spends of a full treasury. */ readonly court: number; readonly farms: number; readonly armies: number; /** What the crews of its ships eat. */ readonly ships: number; readonly inside: number; /** Grain that is not there. */ readonly short: number; /** Grain that does not fit in the granaries. */ readonly over: number; readonly leaving: number }
+const armiesOf = (s: CampaignState, f: FactionCode): CampaignUnit[] => [...s.armies, ...aboard(s)].filter(a => a.faction === f).flatMap(a => a.units);
 /** Everybody a faction feeds, in a fixed order: its armies, then its garrisons. */
 const mouths = (l: Land, s: CampaignState, f: FactionCode): CampaignUnit[] => [...armiesOf(s, f), ...held(l, s, f).flatMap(p => garrisonOf(s, p.id))];
 /** Of the men who go hungry a share leaves, rounded up. The general's guard is fed first. */
@@ -102,9 +103,9 @@ const leave = (units: readonly CampaignUnit[], short: number, eaten: number): nu
 
 /** The end of this turn for one faction, as if nothing else happened. */
 export function books(l: Land, s: CampaignState, f: FactionCode): Books {
-  const e = s.economy!, places = held(l, s, f), farms = places.reduce((n, p) => n + gives(l, p).grain, 0), armies = sum(armiesOf(s, f)), inside = places.reduce((n, p) => n + sum(garrisonOf(s, p.id)), 0);
-  const left = e.treasury[f].grain + farms - armies - inside, short = Math.max(0, -left), over = Math.max(0, left - granary(l, s, f));
-  return { coin: places.reduce((n, p) => n + incomeOf(l, p, e.taxes[f]), 0), court: Math.floor((Math.max(0, e.treasury[f].coin - HOARD) * COURT_PERCENT) / 100), farms, armies, inside, short, over, leaving: short ? leave(mouths(l, s, f), short, armies + inside) : 0 };
+  const e = s.economy!, places = held(l, s, f), farms = places.reduce((n, p) => n + gives(l, p).grain, 0), armies = sum(armiesOf(s, f)), ships = crews(s, f), inside = places.reduce((n, p) => n + sum(garrisonOf(s, p.id)), 0);
+  const left = e.treasury[f].grain + farms - armies - ships - inside, short = Math.max(0, -left), over = Math.max(0, left - granary(l, s, f));
+  return { coin: places.reduce((n, p) => n + incomeOf(l, p, e.taxes[f]), 0), court: Math.floor((Math.max(0, e.treasury[f].coin - HOARD) * COURT_PERCENT) / 100), farms, armies, ships, inside, short, over, leaving: short ? leave(mouths(l, s, f), short, armies + ships + inside) : 0 };
 }
 
 const line = (label: string, amount: number, tip: string): AccountLine[] => (amount ? [{ label, amount, tip }] : []);
@@ -131,7 +132,7 @@ export function realm(l: Land, s: CampaignState): RealmView {
     coin: [...coinLines(l, places, e.taxes[f]), ...line('Court', -b.court, `A full treasury is soon spent on feasts, gifts and officials: ${COURT_PERCENT} of every 100 coin over ${HOARD} each turn.`)],
     grain: [
       ...line('Farms', b.farms, 'What your land grows. It is the same in every season.'), ...line('Armies', -b.armies, 'Ten men on foot eat 1 grain a turn. A rider and his horse eat as much as four men.'),
-      ...line('Garrisons', -b.inside, 'Men inside a city eat as much as men in the field.'), ...line('Does not fit', -b.over, `Your granaries hold ${full} grain. What is over that at the end of the turn rots.`),
+      ...line('Ships', -b.ships, 'What the crews of your ships eat.'), ...line('Garrisons', -b.inside, 'Men inside a city eat as much as men in the field.'), ...line('Does not fit', -b.over, `Your granaries hold ${full} grain. What is over that at the end of the turn rots.`),
       ...line('Missing', b.short, `So much grain is not there. ${men(b.leaving)} would leave for want of it.`),
     ],
     starving: b.leaving, missing: b.short, room: Math.max(0, full - e.treasury[f].grain), price: GRAIN_PRICE,
@@ -154,10 +155,11 @@ export function closeBooks(l: Land, start: CampaignState, news: News): CampaignS
   const grown = Object.fromEntries(Object.entries(s.economy!.men).map(([r, n]) => [r, n + growth(l, r, n, s.economy!.taxes[s.regions[r]!])]));
   for (const f of FACTIONS) {
     const b = books(l, start, f), units = b.leaving ? mouths(l, start, f) : [];
-    s = pay(s, f, b.coin - b.court, b.farms - b.armies - b.inside + b.short - b.over);
+    s = pay(s, f, b.coin - b.court, b.farms - b.armies - b.ships - b.inside + b.short - b.over);
     if (!b.leaving) continue;
     const left = thin(units, b.leaving), cut = (us: readonly CampaignUnit[]) => us.map(u => ({ ...u, men: left.get(u.id) ?? u.men })).filter(u => u.men > 0);
     s = { ...s, armies: s.armies.map(a => (a.faction === f ? { ...a, units: cut(a.units) } : a)).filter(a => a.units.length > 0) };
+    if (s.fleets) s = { ...s, fleets: s.fleets.map(x => { if (x.faction !== f || !x.army) return x; const { army, ...ships } = x, units = cut(army.units); return units.length ? { ...ships, army: { ...army, units } } : ships; }) };
     for (const p of held(l, s, f)) if (garrisonOf(s, p.id).length) s = withGarrison(s, p.id, cut(garrisonOf(s, p.id)));
     if (f === s.player) {
       news.add({ kind: 'hungry', text: `There is no grain left. ${men(b.leaving)} ${b.leaving === 1 ? 'leaves' : 'leave'} your armies and garrisons.` });

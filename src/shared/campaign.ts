@@ -95,6 +95,70 @@ export interface Economy {
   readonly training: readonly Training[];
 }
 
+// ---- Ships (spiral 5, #316, first slice). Every field is optional: a campaign where nobody has built a ship holds none of them. ----
+
+/** One squadron of warships, bought like a unit of soldiers. */
+export interface Ship {
+  /** Unique in the campaign, never reused. */
+  readonly id: number;
+  /** Key in the engine's list of ship types. `SeaApi.ships` tells what each can do. */
+  readonly t: string;
+  readonly name: string;
+  /** What is left of it, its people included, in a hundred: 1 to 100. One with nothing left is sunk or taken, and gone. */
+  readonly hull: number;
+}
+
+/** Squadrons that sail together, and the army they carry. */
+export interface CampaignFleet {
+  readonly id: number;
+  readonly faction: FactionCode;
+  readonly name: string;
+  /** Sea, a coast or a navigable river. An army may stand on the land of the same hex. */
+  readonly hex: string;
+  /** Allowance left this turn, in hundredths, on the same scale as an army's. */
+  readonly left: number;
+  readonly ships: readonly Ship[];
+  /** Where it is sailing over several turns. */
+  readonly goal?: string;
+  /** The army aboard. It is not in `armies` while it is, and its own `hex` is where it went aboard. */
+  readonly army?: CampaignArmy;
+}
+
+/** A squadron on the stocks. Coin and men are paid when it is laid down. */
+export interface ShipBuild {
+  readonly id: number;
+  readonly faction: FactionCode;
+  /** `Harbor.id` in the movement file. */
+  readonly harbor: string;
+  readonly t: string;
+  readonly name: string;
+  /** The turn at whose start it is afloat, if the faction still holds the harbor. */
+  readonly ready: number;
+}
+
+/** One side of a sea battle, before and after. */
+export interface SeaSide {
+  readonly fleet: number;
+  readonly faction: FactionCode;
+  readonly name: string;
+  /** Squadrons that fought, and how many of them were sunk or taken. */
+  readonly ships: number;
+  readonly sunk: number;
+  /** Men of the army aboard, and how many of them drowned. Crews are not counted. */
+  readonly aboard: number;
+  readonly drowned: number;
+}
+/** A sea battle, settled at once and with no 3D view (Eric, Dec 11). */
+export interface SeaBattleReport {
+  readonly hex: string;
+  readonly seed: number;
+  readonly rounds: number;
+  /** Whoever sailed at the other is first. */
+  readonly sides: readonly [SeaSide, SeaSide];
+  /** -1 is a draw. */
+  readonly winner: Side | -1;
+}
+
 /** Two armies have met. Nothing else can be ordered until a `battle` order settles it. */
 export interface PendingBattle {
   /** Side 0 in the battle, the army that marched. */
@@ -138,7 +202,11 @@ export interface CampaignState {
   readonly economy?: Economy;
   /** The turn in which the next general of each faction comes of age (Eric, Dec 24). Missing in older saves. */
   readonly generals?: Readonly<Record<FactionCode, number>>;
-  /** The player's battles. */
+  /** By id, smallest first. Missing while nobody has any. Other factions' fleets are in it too: ask `SeaApi.fleets`, never read it. */
+  readonly fleets?: readonly CampaignFleet[];
+  /** By id, smallest first. Missing while nobody builds any. */
+  readonly shipyards?: readonly ShipBuild[];
+  /** The player's battles, those at sea among them. */
   readonly won: number;
   readonly lost: number;
 }
@@ -179,6 +247,17 @@ export type CampaignOrder =
   /** How the pending battle ended. winner -1 is a draw. */
   | { readonly kind: 'battle'; readonly winner: Side | -1; readonly units: readonly [readonly UnitOutcome[], readonly UnitOutcome[]] }
   | { readonly kind: 'endTurn' };
+
+/** Orders to ships (#316). `apply` takes them like any other. */
+export type SeaOrder =
+  /** Lay down a squadron in one of his harbors (`Harbor.id`). */
+  | { readonly kind: 'build'; readonly harbor: string; readonly t: string }
+  /** Sail toward a hex as far as this turn allows, and keep the goal for the turns after. At an enemy fleet in sight there, it is an attack, though a faster and weaker one may slip away. At one of his own, it joins that one. The hex it is in: stop. */
+  | { readonly kind: 'sail'; readonly fleet: number; readonly to: string }
+  /** The army goes aboard the fleet in its own hex, all of it. */
+  | { readonly kind: 'embark'; readonly army: number; readonly fleet: number }
+  /** The army aboard goes ashore in the fleet's hex or one beside it. */
+  | { readonly kind: 'land'; readonly fleet: number; readonly to: string };
 
 /** Orders that keep house: nobody walks far and no battle comes of them. `muster` sends men out of a place under a captain, or a general who is among them. The panels over the map give these. */
 export type HouseOrder = Extract<CampaignOrder, { kind: 'muster' | 'tax' | 'recruit' | 'cancel' | 'refill' | 'disband' | 'buyGrain' }>;
@@ -282,14 +361,18 @@ export interface CampaignEvent {
    * attacker or had lost the battle. `sheltered`: it ran to a capital and is part of the garrison there now, so it
    * is no army any more. `taken`: a capital or town has a new holder. `ranks`: units were split off, joined, sent
    * into a place or called out of one. `trained`: a new unit is ready. `hungry`: men left or died for want of
-   * grain, or will at the end of this turn.
+   * grain, or will at the end of this turn. `sailed`: a fleet of the player's moved, or took an army aboard or put it
+   * ashore. `ships`: a ship is ready, lost with its harbor, or another faction's fleet came into sight. `seaBattle`: see `sea`.
    */
-  readonly kind: 'marched' | 'met' | 'battle' | 'snow' | 'turn' | 'spotted' | 'slipped' | 'sheltered' | 'taken' | 'ranks' | 'trained' | 'hungry' | 'general';
+  readonly kind: 'marched' | 'met' | 'battle' | 'snow' | 'turn' | 'spotted' | 'slipped' | 'sheltered' | 'taken' | 'ranks' | 'trained' | 'hungry' | 'general' | 'sailed' | 'ships' | 'seaBattle';
   readonly text: string;
   readonly hex?: string;
   readonly army?: number;
   readonly place?: PlaceId;
-  /** For `marched`, `slipped` and `sheltered`: the hexes walked, start included, so the map can show it. */
+  readonly fleet?: number;
+  /** For `seaBattle`. */
+  readonly sea?: SeaBattleReport;
+  /** For `marched`, `slipped`, `sheltered` and `sailed`: the hexes walked, start included, so the map can show it. */
   readonly path?: readonly string[];
 }
 
@@ -333,10 +416,68 @@ export interface PlannedMarch {
   readonly blockedAt?: PlaceId;
 }
 
+/** What a squadron of a type costs and does. */
+export interface ShipView {
+  readonly t: string;
+  readonly label: string;
+  readonly coin: number;
+  /** Rowers and marines, from the region's pool. */
+  readonly men: number;
+  /** Eaten by the crew every turn. */
+  readonly grain: number;
+  readonly turns: number;
+  /** Men of an army it can carry. */
+  readonly carries: number;
+  /** From 1, poor, to 10, best (docs/units/warship-options.md). */
+  readonly hull: number;
+  readonly speed: number;
+  readonly ram: number;
+  readonly marines: number;
+}
+/** A harbor the player has found. */
+export interface HarborView {
+  readonly id: string;
+  readonly name: string;
+  readonly hex: string;
+  readonly faction: FactionCode;
+  /** Only for his own: what it can build, true or why not now, and what is on the stocks. */
+  readonly offers?: readonly (ShipView & { readonly ok: true | string })[];
+  readonly building?: readonly ShipBuild[];
+  /** How many it can build at a time. */
+  readonly slots: number;
+}
+/** The mouth of a river or a bay. Whoever holds the harbor in it decides who passes (Eric, Dec 22). */
+export interface PassageView { readonly id: string; readonly name: string; readonly hex: string; readonly holder: FactionCode }
+
+/** The questions about ships. Like the rest of the engine they are pure, and never give away what the player cannot see. */
+export interface VoyagePlan {
+  readonly hexes: readonly string[];
+  /** Where each turn of it ends, as places in `hexes`. */
+  readonly stops: readonly number[];
+  /** For each stop, the chance in a hundred that a winter storm strikes in that turn, lying at sea until it ends included (Eric, Dec 24). Missing when there is no danger on the whole way. */
+  readonly storms?: readonly number[];
+}
+export interface SeaApi {
+  /** By id, his own included. `fleet` only at `full`. `army` of another faction's fleet is never told: only that it carries one. */
+  fleets(s: CampaignState): ReadonlyMap<number, Sighting & { readonly name: string; readonly faction: FactionCode; readonly hex: string; readonly fleet?: Omit<CampaignFleet, 'army' | 'goal' | 'left'>; readonly carries?: boolean }>;
+  /** Hexes one of his fleets can stop in this turn, with what each costs. */
+  reach(s: CampaignState, fleet: number): ReadonlyMap<string, number>;
+  /** The way `sail` would take, or null when there is none. */
+  plan(s: CampaignState, fleet: number, to: string): VoyagePlan | null;
+  /** The chance in a hundred that a winter storm strikes one of his fleets if it stays where it is until this turn ends. 0 in harbor, in sheltered water and outside winter. */
+  storm?(s: CampaignState, fleet: number): number;
+  /** Every type of warship there is. */
+  ships(): readonly ShipView[];
+  /** Every harbor he has found, by id. */
+  harbors(s: CampaignState): readonly HarborView[];
+  /** Common knowledge, like the borders. */
+  passages(s: CampaignState): readonly PassageView[];
+}
+
 /** Every function is pure: same input, same output, and the state passed in is never changed. */
 export interface CampaignApi {
   newGame(o: NewCampaign): CampaignState;
-  apply(s: CampaignState, o: CampaignOrder): OrderResult;
+  apply(s: CampaignState, o: CampaignOrder | SeaOrder): OrderResult;
   /**
    * What the player sees of every army, by army id. An army that is not in it must not be drawn, listed,
    * counted or hinted at. The state holds everything, so this is the only thing a screen may ask.
@@ -383,6 +524,8 @@ export interface CampaignApi {
   summary(s: CampaignState): CampaignSummary;
   /** Same state, same text, on every browser. */
   hash(s: CampaignState): string;
+  /** Ships (#316). Optional only until the stub in tests/gates/campaign.test.ts has it. */
+  readonly sea?: SeaApi;
 }
 
 export type CreateCampaign = (world: CampaignWorld) => CampaignApi;

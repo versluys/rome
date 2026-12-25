@@ -80,7 +80,7 @@ export class MapCamera {
   setLimits(bounds: Rect, hexSpacingKm: number): void {
     this.bounds = bounds;
     const t = Math.tan(this.cam.fov / 2);
-    const aspect = this.canvas.clientWidth / Math.max(1, this.canvas.clientHeight);
+    const aspect = this.wide / Math.max(1, this.high);
     this.minDist = (5 * hexSpacingKm) / (2 * t * aspect);
     // At the middle of the screen a row of hexes (one spacing north to south on the ground) shows
     // foreshortened by cos(tilt), and the window spans 2 * dist * tan(fov / 2) there.
@@ -129,7 +129,7 @@ export class MapCamera {
       }
       return { left, right, top, bottom };
     };
-    const h = Math.max(1, this.canvas.clientHeight);
+    const h = Math.max(1, this.high);
     const topLim = 1 - (2 * this.insets.top) / h, botLim = -1 + (2 * this.insets.bottom) / h;
     const centreTz = (dist: number) => {
       let lo = b.minZ - (b.maxZ - b.minZ), hi = b.maxZ + (b.maxZ - b.minZ);
@@ -170,7 +170,7 @@ export class MapCamera {
 
   /** The ground point under a screen position (CSS pixels from the canvas's top left), or null above the horizon. */
   groundAt(px: number, py: number): Vector3 | null {
-    const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
+    const w = this.wide, h = this.high;
     const nx = (2 * px) / w - 1, ny = 1 - (2 * py) / h;
     const inv = this.cam.getViewMatrix(true).multiply(this.cam.getProjectionMatrix(true));
     inv.invert();
@@ -190,7 +190,7 @@ export class MapCamera {
    * near edge is let out by `RISE_KM`, because high ground in front of the view still rises into it.
    */
   footprint(): (x: number, z: number, r: number) => boolean {
-    const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
+    const w = this.wide, h = this.high;
     const sw = this.groundAt(0, h), se = this.groundAt(w, h);
     if (!sw || !se) return () => true;
     // The side edges run out from the point on the ground below the camera's eye line; a second pair of
@@ -214,7 +214,7 @@ export class MapCamera {
    * plane (groundAt) so a drag across a mountain does not jump.
    */
   pickAt(px: number, py: number, t: Terrain): Vector3 | null {
-    const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
+    const w = this.wide, h = this.high;
     const nx = (2 * px) / w - 1, ny = 1 - (2 * py) / h;
     const inv = this.cam.getViewMatrix(true).multiply(this.cam.getProjectionMatrix(true));
     inv.invert();
@@ -236,13 +236,22 @@ export class MapCamera {
     return point(hi);
   }
 
+  /**
+   * Reads the size of the canvas, once at the start of a frame and when the window changes. Asking the page for it at
+   * every name on the map made the browser lay the page out again each time: 4 to 7 ms a frame on a slow phone.
+   */
+  measure(): void { this.size = { w: this.canvas.clientWidth, h: this.canvas.clientHeight }; }
+  private size: { w: number; h: number } | null = null;
+  private get wide(): number { return this.size?.w ?? this.canvas.clientWidth; }
+  private get high(): number { return this.size?.h ?? this.canvas.clientHeight; }
+
   /** CSS pixel position of a world point, or null when it is behind the camera. */
   toScreen(x: number, y: number, z: number): { x: number; y: number } | null {
     const vp = this.cam.getViewMatrix().multiply(this.cam.getProjectionMatrix());
     const v = Vector3.TransformCoordinates(new Vector3(x, y, z), vp);
     const view = Vector3.TransformCoordinates(new Vector3(x, y, z), this.cam.getViewMatrix());
     if (view.z <= 0) return null;
-    return { x: ((v.x + 1) / 2) * this.canvas.clientWidth, y: ((1 - v.y) / 2) * this.canvas.clientHeight };
+    return { x: ((v.x + 1) / 2) * this.wide, y: ((1 - v.y) / 2) * this.high };
   }
 
   panBy(dx: number, dz: number): void { this.tx += dx; this.tz += dz; this.apply(); }
