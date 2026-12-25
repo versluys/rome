@@ -424,7 +424,7 @@ Raised and not yet in a fight, it goes for the enemy melee unit that is nearest 
 
 ## How the four armies fight (Dec 24)
 
-Whole armies, computer against computer, 40 battles a pair (seeds 1 to 40), places swapped every other battle. The margin is about 15 points. Ward Shields are not in `src/data/` yet, so Tallas ran with test numbers: "9 and 6" is attack 9 and armour 6, the Designer's provisional unit, and "7 and 5" the one that fits the approved chart one on one (10 of 20 against a Legion, 16 against Torcbearers, 6 against Sun Axes, 17 or more against the 14 other units tried). List 1 has White Manes, 2 Ward Shields, Hinge Guards, Hide Shields, Cornel Lances, Dust Riders, Archers and 2 Skirmishers. List 2 has a second Hinge Guards and a second Cornel Lances in place of the Hide Shields and Dust Riders.
+Whole armies, computer against computer, 40 battles a pair (seeds 1 to 40), places swapped every other battle. The margin is about 15 points. Ward Shields are not in `src/data/` yet, so Tallas ran with test numbers: "9 and 6" is attack 9 and armour 6, the Designer's provisional unit, and "7 and 5" the one that fits the approved chart one on one (10 of 20 against a Legion, 16 against Torcbearers, 6 against Sun Axes, 17 or more against the 15 other units tried). List 1 has White Manes, 2 Ward Shields, Hinge Guards, Hide Shields, Cornel Lances, Dust Riders, Archers and 2 Skirmishers. List 2 has a second Hinge Guards and a second Cornel Lances in place of the Hide Shields and Dust Riders.
 
 | Pair | First one wins | Men lost, first and second | Length |
 |---|---|---|---|
