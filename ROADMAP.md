@@ -2,14 +2,14 @@
 
 Build order: (1) battle sandbox, (2) data pipeline, (3) campaign loop, (4) battles on campaign terrain, (5) AI factions and balance. (6) Sound runs beside the others from Dec 22, 2026. Eric approves changes to phase goals; the Lead turns the active phase into issues.
 
-## Progress by phase (Dec 23, 2026)
+## Progress by phase (Dec 24, 2026)
 
 | Phase | Done | Basis |
 |---|---|---|
 | 1. Battle sandbox | 100% | Done. Eric signed it off on Dec 22, 2026. 62 of 62 items. |
 | 2. Data pipeline | 100% | Done. Eric closed it on Dec 22, 2026. All spirals approved by Eric: 0 to 3 on Dec 21, and 4 to 6 (resources, movement and coast, battlefields) on Dec 22, with a hero army that marches on the map (#226). Eric accepted the map as played and closed the speed question on Dec 22, so no survey is needed. Facts were checked the same day. Still unconfirmed: a second source for the peak heights, San Pedro and Hueneme harbors, and the Buena Vista Lake note. |
-| 3. Campaign loop | 29% | Eric approved spirals 0 and 1 on Dec 23 (#260, #298). Google sign-in and saves on any device are live. The explanations in tooltips he asked for are live (#305), and the last stand (#301) is in review. Spiral 2 (coin, grain and men, #306) is next. Each approved spiral counts one seventh. No economy or supply yet. |
-| 4. Battles on campaign terrain | 0% | Not started. The nine battlefields from spiral 6 feed it, and Eric agreed the terrain rules for battles (#229). |
+| 3. Campaign loop | 43% | Spirals 0, 1 and 2 are approved: Eric approved and merged spiral 2 (coin, grain and men, #306, #313) on Dec 24, with the last stand (#310). Tallas, the heroes on the map and the save before a battle is settled went live the same day (#317). Spiral 5 (ships, #316) is built ahead of its turn, at Eric's word, and he has not played it yet. Spirals 3, 4 and 6 are open. Each approved spiral counts one seventh. |
+| 4. Battles on campaign terrain | 0% | Started on Dec 24 at Eric's word. The first slice, the battle rules for slope, high ground and passes (#229), is built and tested but not on `main`, and battles do not show real ground yet. The figure stays at 0% until Eric approves something he can play. |
 | 5. AI factions and balance | 0% | Not started. Phase 1 balanced battles only (#160). |
 | 6. Sound | 17% | Spiral 0 done (Dec 22): the clash, marching and murmur play in the live battle (#245), and Eric has picked the officer's voice (#269). Spiral 1 (battle effects) is next. Each approved spiral counts one sixth. |
 
@@ -200,10 +200,10 @@ Same method as Phase 2: each spiral is a thin slice that ends with one preview a
 |---|---|---|---|
 | 0. The game around the battle (#236) | Sign-in, saves, title and new game screens, admin; turns and seasons; march, meet an enemy, fight, come back with the losses (#248 to #254) | Does a campaign started on the laptop open on the iPhone? Does he always know how to get back? | Lead, Server, Interface, Campaign, Render, Sim |
 | 1. Marching and holding ground | Several armies for each side; taking towns and capitals; garrisons; winter on the passes; stewards (simple rules that run the other factions) | Is the marching allowance right by feel? Does a season feel like the right length? | Campaign, Render, Interface |
-| 2. Coin, grain and men | Income by region and town, taxes, recruiting, upkeep, hunger, road building, the city panel | Is there a real choice every turn, or one right answer? | Campaign, Interface, Designer, QA |
+| 2. Coin, grain and men (#306, approved Dec 24) | Income by region and town, taxes, recruiting, upkeep, hunger, the city panel. Road building is its own small step, still to come | Is there a real choice every turn, or one right answer? | Campaign, Interface, Designer, QA |
 | 3. The tin road (#257) | Goods that travel at a cost, trade between factions, caravans on the desert roads, raids and escorts, bronze | Does cutting the road hurt Tallas? Is it worth guarding? | Campaign, Render, Interface, QA |
 | 4. War | Auto-resolve priced on all four rosters; all four armies in 3D battle; generals and their deaths | Does he trust auto-resolve enough to use it? Do the four armies fight differently? | Campaign, Sim, Designer, Render, Art |
-| 5. Ships | Fleets, sea and river movement, passage at the Columbia mouth and the Golden Gate, trade fleets, island cities, sea battles without a 3D view | Should summer wind slow ships going north? Is taking the Columbia mouth worth a war? | Campaign, Render, Designer, QA |
+| 5. Ships (#316, built, waits for his playtest) | Fleets, sea and river movement, passage at the Columbia mouth and the Golden Gate, winter storms, sea battles without a 3D view. Still to come: trade fleets (after spiral 3) and island cities | Should summer wind slow ships going north? Is taking the Columbia mouth worth a war? | Campaign, Render, Designer, QA |
 | 6. The Fallen Empire opens | Start positions from the story, the choice of heir, one design pass over every screen to the Sierra design guide, with the desktop battle layout (#63) | Which look? Does the first hour pull him in? | Interface, Art, Render, Lore Keeper |
 
 **Side work that can start at once,** because later spirals wait on it: the tin sites (#255), and roster options for Tallas and Almadena (#256).
@@ -294,9 +294,34 @@ Spiral 2 is #306. It is built in two parts: the rules first, measured in seeded 
 - **Grain follows the real soil.** Tallas has 45% of the map's grain and Almadena 5%. Until trade comes in spiral 3, Almadena buys grain with coin at a poor price.
 - **Taxes are one setting for the whole realm:** low, normal or high. High brings coin now and slows the growth of men to recruit.
 - Road building is its own small step after this spiral.
-- **Built, waiting for his playtest (Dec 24).** Seeded campaigns of 40 turns, with a stand-in for the battles: an army is trained again in 3 to 4 turns; an early army and growth first end close together for Aquilar and Tallas; no tax level is always right. The weak point is that Almadena and Morivik hardly gain land under any plan.
+- **Built and measured (Dec 24).** Seeded campaigns of 40 turns, with a stand-in for the battles: an army is trained again in 3 to 4 turns; an early army and growth first end close together for Aquilar and Tallas; no tax level is always right. The weak point is that Almadena and Morivik hardly gain land under any plan.
 - **From his first play of it (Dec 24):** units churned in front of a gate when a group was ordered through (#315, fixed: they pass in a column); he wants to send garrisoned men into the field under a captain, and a new general at the main capital every year or two (#314, built).
 - **Rules he has not seen:** a quarter of the coin over 4,000 is spent by the court each turn, and grain comes in evenly over the year instead of at a harvest.
+
+### Eric approved spiral 2 (Dec 24, #313), and what he decided that day
+
+- **Merged and live:** coin, grain and men (#313), the last stand (#310), Tallas and map heroes (#317), and a soldier file that downloads at a little over half the size (#318).
+- **The name is Tallas,** not Tallasa or Talassa.
+- **Every army on the map shows its hero,** and the game saves right before a battle is settled.
+- **The court stays:** a quarter of the coin over 4,000 is spent each turn.
+- **Armies hold at most 20 units for now.** He looks at it again in the last phase.
+- **The scouting party goes, and hopeless battles are settled at once,** sooner than spiral 4.
+- **Ships and Phase 4 start now,** ahead of the tin road.
+- **Not answered yet:** how strong winter storms are, and why Almadena and Morivik hardly gain land.
+
+### QC's nine improvements (Dec 24, #319)
+
+QC checked all the work on ships, gates, ground and figures, and recommended nine improvements. Eric's answer: "All of them." In progress, none of them is on `main`:
+
+1. Split a fleet.
+2. A "Run for harbor" button.
+3. A "Next wave" button at a gate (#315).
+4. Ground that decides battles: a tight pass, and Clans that use hills (#229).
+5. Sea battles shown on the map for a few seconds, with Skip. They are still settled at once.
+6. A winter sea that looks dangerous.
+7. Damage you can see on ships.
+8. Load only the factions that fight in a battle, each in its own look (#285).
+9. Mist at the edge of the map.
 
 ### Known risks
 
@@ -333,15 +358,23 @@ The battle, the map and the battlefield viewer are separate pages today, and not
 Rome: Total War 1 resolved sea battles off screen. This game does the same at first.
 
 - **Navies:** the three coastal factions (Valley, Southland, Cascadia) build fleets. Basin has none; Lewiston is its only river port. The Lake Pend Oreille lake fleet stays as in override 4.
-- **Warships:** Southland builds few, costly, heavily armored ramming ships on its tin and iron. Cascadia builds many lighter, faster ships from its forests. The Valley's ships are not decided.
+- **Warships:** Southland builds few, costly, heavily armored ramming ships on its tin and iron. Cascadia builds many lighter, faster ships from its forests. The Valley (Aquilar) builds Span Galleys: sturdy, slow boarding ships that carry River Marines (Eric, Dec 24, option A).
 - **Fleet movement and supply:** sea and river movement on the hex map, naval supply, and trade fleets with an economic job (open; the idea on Eric's pages is that trade fleets move surplus between hexes, which makes Southland's trade fleets matter).
 - **Island and coast cities:** factions can found or grow cities on the Channel Islands and remote coast that land armies reach only with difficulty.
 - **Sea battles are headless (Eric, Dec 11):** resolved by the sim with no 3D view, like Rome: Total War 1's auto-resolve. The real-time naval battle engine is in Later.
+- **Speed:** a fleet crosses the map from end to end in two seasons (Eric, Dec 24).
+- **Winter (Eric, Dec 24):** the open sea is more dangerous. Storms damage or sink ships at sea; harbors, bays and rivers are safe.
 - **Wind rule:** whether the summer northwesterlies slow northbound sailing is decided by a prototype playtest once hex movement exists.
 
 ## Phase 4: Battles on campaign terrain
 
 A battle loads terrain for the hex where the armies meet.
+
+**Started Dec 24, 2026 (Eric).** Step by step:
+
+- **Rules for the ground (#229), built, not on `main`:** slope slows and tires, high ground helps, steep ground is closed, units march round it, and the computer uses it.
+- **Next:** draw the real ground in a battle, pick a field for each hex, and let an army hold a pass from the map.
+- **Then:** the deployment phase (#124), water and cover.
 
 - **Terrain model (Eric, Dec 10):** a fixed set of average battle maps. Each hex is tagged with one or a few of them, and one loads when a battle happens there. A custom map is built only where a key geographic feature must be part of the battle (a river junction, for example). This replaces "the real terrain of the hex".
 - **Deployment phase (Eric, Dec 12, #124):** before a battle starts, the player places his army inside a deployment zone, as in Rome: Total War 1, on desktop and phone. Attacker and defender zones come with campaign battles. Contract first, then Sim, then Render.
