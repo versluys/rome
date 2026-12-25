@@ -162,6 +162,33 @@ export function mountedChargeFactor(dotU: number, form: string, guard: boolean, 
   return [1, 1, 1, 0];                                         // formed foot, not braced
 }
 
+/** Flank pressure from one rider's charge strike into the side or rear of foot: heavy horse shocks twice as much as light (#278, rule R11). */
+export function chargeShock(weight: string | undefined): number { return weight === 'heavy' ? 4 : 2; }
+
+/**
+ * The phalanx (#276, rule R10): a block of spearmen with overlapping shields. Strikes that come at its front, from
+ * ahead of the unit and of the man they are aimed at, meet PHX_FRONT points more defence, and a charge into its front, on foot or on
+ * horseback, gives no bonus and pushes nobody back. It walks at PHX_SPEED and turns at PHX_TURN of the usual pace and
+ * never runs or charges. Attacks on its side and rear cost PHX_FLANK times the usual flank pressure, and up to
+ * PHX_FLANK_CAP morale. It gives no ground until it wavers, and its men do not leave the ranks to chase or to fold round an enemy.
+ */
+export const PHX_FRONT = 4, PHX_SPEED = 0.7, PHX_TURN = 0.4, PHX_FLANK = 2, PHX_FLANK_CAP = 16;
+/**
+ * The computer raises a phalanx once enemy melee troops are within FORM_NEAR metres (their nearest man, from the middle of the unit), and
+ * lowers it to march when none is within FORM_FAR and it is not in a fight. The gap between the two keeps it from flickering (#277).
+ * A shield wall goes up for horse that rides at the front of the unit from as near as that, and comes down by the same rule.
+ */
+export const FORM_NEAR = 45, FORM_FAR = 60;
+/** Should the computer's unit be in formation now? `up`: it is already, `near`: metres to the nearest enemy that matters. */
+export function keepsFormation(up: boolean, near: number, engaged: boolean): boolean { return near < FORM_NEAR || (up && (engaged || near < FORM_FAR)); }
+/**
+ * The computer stops shooting and attacks when its strength falls under LOSING of the enemy's. An army that began with less than SMALL of
+ * his strength measures from there: at half his strength it goes at 0.44 (#266).
+ */
+export const LOSING = 0.8, SMALL = 0.9;
+/** Does a strike from this direction meet the points of a phalanx? `dotU`: the striker seen from the unit's facing, `dotS`: seen from the man's own. */
+export function phalanxFront(form: string, dotU: number, dotS: number): boolean { return form === 'phalanx' && dotU >= 0.2 && dotS > 0.2; }
+
 /**
  * The charge surge (issue #87). When a line cavalry rider lands his charge strike on foot, he keeps
  * driving into the target for a short distance instead of stopping at its front rank, knocking
@@ -647,6 +674,7 @@ export const SIM = (() => {
     const f = { sp: 1, rk: 1, speed: 1, run: true, atk: 0, def: 0, mAll: 0, mFront: 0, chg: 1, mor: 0 };
     if (u.form === 'testudo') Object.assign(f, { sp: 0.78, rk: 0.8, speed: 0.45, run: false, atk: -4, def: 1, mAll: 6, mFront: 4, chg: 0, mor: 1 });
     else if (u.form === 'wall') Object.assign(f, { sp: 0.85, rk: 0.9, speed: 0.6, run: false, def: 3, chg: 0, mor: 1 });
+    else if (u.form === 'phalanx') Object.assign(f, { sp: 0.9, rk: 0.9, speed: PHX_SPEED, run: false, chg: 0 });
     else if (u.loose) { f.sp = 1.75; f.rk = 1.35; f.def = -2; }
     return f;
   }
@@ -752,6 +780,8 @@ export const SIM = (() => {
       let full = 0; for (const u of S.units) if (u.side === sd) full += u.T.men * u.T.val;
       return full ? S.str[sd] / full : 1;
     });
+    // how strong each side is against the other at full strength (#266)
+    S.odds = [0, 1].map(sd => S.str[1 - sd] * S.came[sd] ? S.str[sd] * S.came[1 - sd] / (S.str[1 - sd] * S.came[sd]) : 1);
     return S;
   }
 
@@ -1633,7 +1663,7 @@ export const SIM = (() => {
         if (tg) { u.ta = atan2(tg.mx - u.mx, tg.mz - u.mz); u.fireTarget = tg; }
       }
     }
-    u.a = turn(u.a, u.ta, dt * (T.mounted ? 1.6 : 0.9) * (u.form === 'testudo' ? 0.5 : 1));
+    u.a = turn(u.a, u.ta, dt * (T.mounted ? 1.6 : 0.9) * (u.form === 'testudo' ? 0.5 : u.form === 'phalanx' ? PHX_TURN : 1));
   }
 
   // ---------- soldier logic ----------
@@ -1657,6 +1687,9 @@ export const SIM = (() => {
   /** Where (x, z) lies seen from unit f's facing, from its centre: 1 straight ahead, -1 straight behind. */
   function unitDot(f, x, z) { const dx = x - f.mx, dz = z - f.mz, d = hypot(dx, dz) || 1; return (dx * sin(f.a) + dz * cos(f.a)) / d; }
 
+  /** Flank pressure on unit u. A phalanx feels it more (#276). */
+  function press(u, n) { u.flank += u.form === 'phalanx' ? n * PHX_FLANK : n; }
+
   function strike(s, e, counter = 1) {
     const u = s.u, T = u.T, E = e.u.T, Fa = u.F, Fd = e.u.F;
     const dx = s.x - e.x, dz = s.z - e.z, d = hypot(dx, dz) || 1;
@@ -1670,26 +1703,27 @@ export const SIM = (() => {
     // front, heavy against light rider against rider (#18)
     const mc = charging && T.cls === 'cav' && e.state !== 'rout'
       ? mountedChargeFactor(dotU, e.u.form, e.u.guard, !!E.mis || e.u.loose, !!E.mounted, T.weight, E.weight) : null;
+    const points = phalanxFront(e.u.form, dotU, dotS) && e.state !== 'rout' && !(e.down > 0); // he runs onto the points of a phalanx (#276)
     // high ground: on real ground unit against unit (#229), on the made-up field man against man
     const up = S.land ? above(u, e.u) : 0, hc = S.land ? highCharge(up) : 1;
-    let atk = T.atk + Fa.atk + (charging ? T.chg * Fa.chg * (mc ? mc[0] : 1) * hc : 0);
+    let atk = T.atk + Fa.atk + (charging && !(points && !mc) ? T.chg * Fa.chg * (mc ? mc[0] : 1) * hc : 0);
     if (S.land) atk += highMelee(up) - CROWD_ATK * u.crowd;
     else atk += Math.max(-2, Math.min(2, (H(s.x, s.z) - H(e.x, e.z)) * 0.5));
     if (T.cls === 'cav') atk -= cavBogPenalty(u.meleeT)[0];
     let def;
     if (e.state === 'rout' || e.down > 0) def = E.arm * 0.5; // a fleeing or knocked-down man cannot parry (#87)
     else {
-      def = E.dsk + E.arm + Fd.def + (dotS > 0.2 ? E.shd : 0);
-      if (dotU < -0.4) { def -= E.dsk * 0.7; e.u.flank += 1.5; } else if (dotU < 0.2) e.u.flank += 0.5;
+      def = E.dsk + E.arm + Fd.def + (dotS > 0.2 ? E.shd : 0) + (points ? PHX_FRONT : 0);
+      if (dotU < -0.4) { def -= E.dsk * 0.7; press(e.u, 1.5); } else if (dotU < 0.2) press(e.u, 0.5);
       if (E.cls === 'cav') def -= cavBogPenalty(e.u.meleeT)[1];
     }
     const p = Math.max(0.05, Math.min(0.92, 0.5 + (atk - def) * 0.035)) * S.kMelee * (mc ? mc[2] : 1) * counter
       * meleePace(!!T.mounted, !!E.mounted, charging, dotU, counter) // the pace of melee (#123)
       * (T.cls === 'cav' && e.state === 'rout' ? 3 : 1); // riders cut down fleeing men (#18)
     if (charging) {
-      const kb = (T.mounted ? (T.weight === 'heavy' ? 3.6 : 3) : 1.6) * (mc ? mc[1] : 1);
+      const kb = (T.mounted ? (T.weight === 'heavy' ? 3.6 : 3) : 1.6) * (mc ? mc[1] : points ? 0 : 1);
       e.vx -= dx / d * kb; e.vz -= dz / d * kb; s.chg = 0;
-      if (T.mounted && e.state !== 'rout') e.u.flank += mc && mc[0] > 1 && !E.mounted ? 2 : mc && mc[0] < 1 ? 0.3 : 1;
+      if (T.mounted && e.state !== 'rout' && !points) press(e.u, mc && mc[0] > 1 && !E.mounted ? chargeShock(T.weight) : mc && mc[0] < 1 ? 0.3 : 1);
     }
     u.lastContact = S.t; e.u.lastContact = S.t;
     // the charge surge (#87): the rider drives on into the target instead of stopping at its front
@@ -1718,7 +1752,7 @@ export const SIM = (() => {
     const kb = s.u.T.weight === 'heavy' ? 3.6 : 3;
     e.vx += dx / d * kb + s.sdx * 1.5; e.vz += dz / d * kb + s.sdz * 1.5;
     e.down = SURGE_DOWN + rnd() * SURGE_DOWN_RND; e.state = 'form'; e.target = null;
-    e.u.flank += 0.5;
+    press(e.u, 0.5);
     const T = s.u.T, E = e.u.T;
     // trampled: the rider's charge strike against the man's armour alone
     const p = Math.max(0.05, Math.min(0.92, 0.5 + (T.atk + T.chg - E.arm) * 0.035)) * S.kMelee;
@@ -1787,7 +1821,7 @@ export const SIM = (() => {
             // in to deliver a charge.
             if (s.chg > 0 && s.rank === 0) e = nearestEnemy(s, 4, false);
             if (!e) e = enemyInReach(s, stepOut(u));
-            if (!e && !u.guard) {
+            if (!e && !u.guard && u.form !== 'phalanx') {
               // Men who find an enemy's side or rear in front of them close in on it: the end files
               // of an overlapping line fold round the enemy's flank, and a unit that hits a flank
               // swarms it. A formed enemy front is only fought from the line.
@@ -1798,7 +1832,7 @@ export const SIM = (() => {
               }
             }
           }
-          if (!e && !u.guard && (S.t - u.lastContact < 7 || (T.cls === 'cav' && u.order.kind === 'attack' && u.order.target.state === 'routing'))) {
+          if (!e && !u.guard && u.form !== 'phalanx' && (S.t - u.lastContact < 7 || (T.cls === 'cav' && u.order.kind === 'attack' && u.order.target.state === 'routing'))) {
             // pursuit: line cavalry sent after a routing unit cuts down the fleeing men it rides into (#18)
             e = nearestEnemy(s, T.mounted ? 25 : 12, true); if (e) s.chasing = true;
           }
@@ -1985,7 +2019,7 @@ export const SIM = (() => {
     m -= casualtyPenalty(1 - frac);
     m -= Math.min(5, u.recent * 0.15);
     m -= Math.min(3, u.fire * 0.06);
-    m -= Math.min(T.mounted ? 4 : FLANK_CAP, u.flank * 0.2) * (1 + COH_FLANK * disorder(u)); // a crowd fears its flanks more (#70)
+    m -= Math.min(T.mounted ? 4 : u.form === 'phalanx' ? PHX_FLANK_CAP : FLANK_CAP, u.flank * 0.2) * (1 + COH_FLANK * disorder(u)); // a crowd fears its flanks more (#70)
     const foe = u.engaged ? meleeFoe(u) : null;
     if (T.mis && foe && !foe.T.mis) m -= MIS_MELEE; // missile troops caught by melee troops (#4)
     if (u.recentK > u.recent * 1.5 && u.recentK > 3) m += 1.5;
@@ -2034,7 +2068,7 @@ export const SIM = (() => {
         const wav = u.waverT > 0;
         u.mlabel = wav ? 'Wavering' : m > 9 ? 'Eager' : 'Steady';
         // give ground (#4): a foot unit losing a frontal fight steps back, facing the enemy
-        u.give = !T.mounted && foe && ready(foe) ? giveGroundSpeed(u.recent, foe.recent, m, foe.morale, wav) : 0;
+        u.give = !T.mounted && foe && ready(foe) && (wav || u.form !== 'phalanx') ? giveGroundSpeed(u.recent, foe.recent, m, foe.morale, wav) : 0;
       }
       return;
     }
@@ -2320,7 +2354,7 @@ export const SIM = (() => {
         // under arrows with no enemy at hand: testudo for those who know it, loose order for the others.
         // Closed ranks, and the shield wall, when he comes.
         const shot = !u.moving && (dist > STAND_READY || (held && !u.front && !foes.some(inside))) && (u.fire > 2 || (u.fire > 0.5 && (u.loose || u.form === 'testudo')));
-        const form = shot ? (T.special === 'testudo' ? 'testudo' : 'normal') : dist < 45 && T.special === 'wall' ? 'wall' : 'normal', loose = shot && form === 'normal';
+        const form = shot ? (T.special === 'testudo' ? 'testudo' : 'normal') : T.special === 'wall' ? (dist < 45 ? 'wall' : 'normal') : T.special === 'phalanx' && keepsFormation(u.form === 'phalanx', dist, false) ? 'phalanx' : 'normal', loose = shot && form === 'normal';
         if (u.form !== form || u.loose !== loose) { u.form = form; u.loose = loose; refreshForm(u, false); }
       } else if (T.cls === 'inf' && u.form === 'testudo') { u.form = 'normal'; refreshForm(u, false); }
       if (T.cls === 'cav') {
@@ -2495,12 +2529,6 @@ export const SIM = (() => {
   }
 
   // ---------- AI ----------
-  /**
-   * Is this side coming off worse before the lines meet? Its strength against the enemy's has fallen under
-   * 80%. Men who never came are not a loss in this battle, so each side is first scaled up by the share of
-   * its full strength it brought (#254): a worn army forms its line and shoots like any other, instead of
-   * charging in the first second. Two armies that came full compare as they did before #254.
-   */
   /** Walk to where missile troops will shoot from: with walls on the field, never through a gate ahead of their own foot (#301). */
   function shootFrom(u, x, z) {
     if (S.nav) {
@@ -2510,7 +2538,34 @@ export const SIM = (() => {
     }
     moveTo(u, x, z, undefined, false);
   }
-  function losingShoot(side) { return S.str[side] * S.came[1 - side] < S.str[1 - side] * 0.8 * S.came[side]; }
+  /** The computer raises and lowers the phalanx and the shield wall of one unit of foot (#277). */
+  function formUp(u, foes) {
+    const T = u.T, up = u.form === T.special;
+    let near = 1e9;
+    if (T.special === 'phalanx') near = nearestMelee(u, u.mx, u.mz)[1];
+    else {
+      // horse that rides at its front. A unit that lives from its charge and has foot to run at keeps running
+      const o = u.order, foot = o.kind === 'attack' && ready(o.target) && !o.target.T.mounted && !o.target.T.mis && udist(u, o.target) < FORM_FAR;
+      if (!up && (u.engaged || (T.chg >= HOLD_CHARGERS && foot))) return;
+      for (const f of foes) {
+        if (!f.T.mounted || !(up || (f.moving && !f.engaged && facingDot(u, f.mx, f.mz) > 0.5 && facingDot(f, u.mx, u.mz) > 0.8))) continue;
+        const ns = nearestOf(f, u.mx, u.mz); if (ns && !(S.nav && blocked(S.nav, ns.x, ns.z, u.mx, u.mz))) near = Math.min(near, hypot(ns.x - u.mx, ns.z - u.mz));
+      }
+    }
+    const want = keepsFormation(up, near, u.engaged && T.special === 'phalanx') ? T.special : 'normal';
+    if (u.form !== want) { u.form = want; if (want !== 'normal') u.loose = u.opened = false; refreshForm(u, false); }
+  }
+  /**
+   * Is this side coming off worse before the lines meet? Its strength against the enemy's has fallen under
+   * 80%. Men who never came are not a loss in this battle, so each side is first scaled up by the share of
+   * its full strength it brought (#254): a worn army forms its line and shoots like any other, instead of
+   * charging in the first second. Two armies that came full compare as they did before #254.
+   * An army that was the smaller one from the start has lost nothing yet either (#266): below SMALL of the enemy's
+   * strength the share it may fall to goes down with it, so it too forms its line and shoots first.
+   */
+  function losingShoot(side) {
+    return S.str[side] * S.came[1 - side] < S.str[1 - side] * LOSING * Math.min(1, S.odds[side] / SMALL) * S.came[side];
+  }
   function aiThink(side) {
     const me = S.units.filter(u => u.side === side && ready(u));
     const foes = S.units.filter(u => u.side !== side && ready(u));
@@ -2619,13 +2674,22 @@ export const SIM = (() => {
           if (A.eager && T.special !== 'testudo') {
             // it waits on high ground under arrows: loose order gives them fewer men to hit. It closes up as he comes near
             const open = !u.moving && minD > STAND_READY && (u.fire > 2 || (u.loose && u.fire > 0.5));
-            if (u.form !== 'normal' || u.loose !== open) { u.form = 'normal'; u.loose = u.opened = open; refreshForm(u, false); }
-          } else if (T.special) { const want = u.fire > 2 ? T.special : 'normal'; if (u.form !== want) { u.form = want; refreshForm(u, false); } }
+            if (T.special === 'phalanx') formUp(u, foes);
+            if (u.form === 'phalanx') { /* he is near: closed ranks */ }
+            else if (u.form !== 'normal' || u.loose !== open) { u.form = 'normal'; u.loose = u.opened = open; refreshForm(u, false); }
+          } else if (T.special === 'phalanx') formUp(u, foes); // it gives no cover from arrows, so under fire alone it stays down
+          else if (T.special) { const want = u.fire > 2 ? T.special : 'normal'; if (u.form !== want) { u.form = want; refreshForm(u, false); } }
           if (!u.lineSet && t > 6 && !(S.nav && !open(S.nav, u.mx, u.mz, u.homeX, -dir * 70))) { u.lineSet = true; if (A.line) moveTo(u, u.homeX + A.line[0], u.homeZ + A.line[1], dir > 0 ? 0 : PI, false); else moveTo(u, u.homeX, -dir * 70, dir > 0 ? 0 : PI, false); }
         } else {
-          if (u.form !== 'normal' || u.opened) { u.form = 'normal'; if (u.opened) u.loose = u.opened = false; refreshForm(u, false); }
+          if (u.form === 'testudo' || u.opened) { u.form = 'normal'; if (u.opened) u.loose = u.opened = false; refreshForm(u, false); }
+          if (T.special && T.special !== 'testudo') formUp(u, foes);
           if (fighting(u)) continue;
           if (A.round && marchRound(u, foes, A)) continue;
+          if (u.form === 'phalanx') {
+            // it turns too slowly to go for one enemy while another walks up to its side: it faces whoever is nearest (#277)
+            const f = nearestMelee(u, u.mx, u.mz)[0];
+            if (f && sight(u.mx, u.mz, f.mx, f.mz)) { if (u.order.kind !== 'attack' || u.order.target !== f) orderAttack([u], f); continue; }
+          }
           const ot = u.order.kind === 'attack' ? u.order.target : null;
           if (S.land && (u.by || (ot && ready(ot))) && byway(u, ot, me, foes)) continue;
           // keep an attack, except a chase after riders who are not fighting and have got away (#18)
