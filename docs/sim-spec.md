@@ -654,7 +654,7 @@ Wins of the defenders in a gap 23 m wide with flanks on steep ground, heavy infa
 | 6 against 2 | 0 of 8 | 0 of 8 |
 | 4 against 2, gap of 60 m, or level ground | 0 of 16 | 0 of 16 |
 | 4 against 2 River Marines | 0 of 8 | 0 of 8 |
-| 4 against 2, a second gap 40 m wide 220 m away | 0 of 8 | not run in full |
+| 4 against 2, a second gap 40 m wide 220 m away | 0 of 8 | 0 of 8 |
 | 4 Warbands against 2 Heavy Infantry and Archers | 3 of 8 | 0 of 8 |
 
 With missile troops behind them the few do a little better: 2 Palm Shields, Archers and Skirmishers (260 men) in a gap of 30 m won 4 of 6 against 520, and 0 of 6 before. Such battles are long, 11 to 15 minutes against 6 to 7 before.
