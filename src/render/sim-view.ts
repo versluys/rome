@@ -55,8 +55,7 @@ export interface UnitView extends Unit {
  */
 export interface BannerHolder { readonly soldier: SoldierView; readonly rank: 'general' | 'officer' }
 export function bannerHolder(u: UnitView): BannerHolder | null {
-  if (u.T.cls !== 'cap') return null;
-  const c = u.capSoldier;
+  const c = u.capSoldier; // in an army without a general, the captain in one of its other units (Eric, Dec 24)
   if (!c || !c.alive) return null;
   return { soldier: c, rank: c.isCap ? 'general' : 'officer' };
 }

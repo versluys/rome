@@ -2,16 +2,17 @@
 // words, and the card when two armies meet. How things work is in tooltips (src/ui/tip.ts, #300). Colors come from the screens around it (src/screens/look.ts,
 // after docs/screens/design-guide.md) through their CSS variables. The march panel and the End turn box
 // are the map's own (../map/army/panel.ts); here they only get the campaign's sizes and colors.
-import { FACTION_NAMES, type CampaignEvent, type CampaignState, seasonOf, yearOf } from '../../shared/campaign';
+import { FACTION_NAMES, type AccountLine, type CampaignEvent, type CampaignState, type RealmView, type SettleOffer, seasonOf, yearOf } from '../../shared/campaign';
 import { h } from '../../ui/aar/dom';
 import { joinTips, mark } from '../../ui/tip';
 import { END_TURN, nextTip } from '../map/army/panel';
 import { SEASON_WORDS } from '../map/army/words';
 import { moveTip } from '../map/ui';
 import { FACTION_COLORS } from '../style/palettes';
-import { battleHelp, battleTitle, loss, NO_RETREAT, partsOf, standsAt, type Meeting } from './fight';
+import { battleHelp, battleTitle, loss, NO_RETREAT, partsOf, SETTLE, SETTLE_LOSS, settleWords, standsAt, type Meeting } from './fight';
 import { ROSTER_CSS, upper } from './roster';
 import { count, menOf } from './seen';
+import type { Choice } from './turns';
 
 const CSS = `
 #mapRoot.play{-webkit-tap-highlight-color:transparent;--bronze2:var(--gold);--ink:var(--text);--mute:var(--quiet);font:16px/1.35 "Alegreya Sans",system-ui,sans-serif;color:var(--text)}
@@ -21,6 +22,10 @@ const CSS = `
 #mapRoot.play .cbar{position:absolute;left:max(8px,env(safe-area-inset-left));top:max(8px,env(safe-area-inset-top));display:flex;align-items:center;gap:12px;padding:6px 14px 6px 6px}
 #mapRoot.play .cbar strong{display:block;font:700 19px/1.1 Cinzel,Georgia,serif;color:var(--gold)}
 #mapRoot.play .cbar .who{border-left:5px solid var(--fc);padding-left:10px;white-space:nowrap}
+#mapRoot.play .cbar .purse{display:grid;gap:1px;padding:3px 12px;border:1px solid var(--dusk);background:transparent;color:var(--text);font:16px/1.2 "Alegreya Sans",system-ui,sans-serif;text-align:left;white-space:nowrap}
+#mapRoot.play .cbar .purse b{font-size:17px}
+#mapRoot.play .cbar .purse i{font-style:normal;color:var(--quiet)}
+#mapRoot.play .cbar .purse .low,#mapRoot.play .cbar .purse .low i{color:var(--ember)}
 #mapRoot.play .cbar .on{background:var(--raised)}
 #mapRoot.play .mbar{display:none;top:calc(max(8px,env(safe-area-inset-top)) + 68px)}
 #mapRoot.play.tools .mbar{display:flex}
@@ -71,6 +76,8 @@ const CSS = `
   #mapRoot.play button{min-height:44px;min-width:44px;font-size:15px;padding:0 12px}
   #mapRoot.play .cbar{padding:4px 12px 4px 4px;gap:8px}
   #mapRoot.play .cbar strong{font-size:16px}
+  #mapRoot.play .cbar .purse{font-size:14px;line-height:1.15;padding:2px 8px}
+  #mapRoot.play .cbar .purse b{font-size:15px}
   #mapRoot.play .mbar{top:calc(max(8px,env(safe-area-inset-top)) + 58px);max-width:min(560px,60%)}
   #mapRoot.play .msurvey{min-height:44px;font-size:15px}
   #mapRoot.play .news{width:min(300px,38%);max-height:calc(100% - 136px);font-size:14px;padding:6px 6px 6px 10px}
@@ -98,18 +105,31 @@ const SHOW_TIP = 'Picks what the map shows: regions, rivers, roads and names, or
 const howTip = (touch: boolean): string => joinTips(`${touch ? 'Tap' : 'Click'} an army, a capital or a town to pick it. ${touch ? 'Tap' : 'Point at'} any other hex to see what is there.`, moveTip(touch),
   touch ? `Show\t${SHOW_TIP}` : 'Escape lets go of what you picked, and opens the menu when nothing is.', `Next army\t${nextTip(touch)}`, `End turn\t${END_TURN}`);
 
+const sum = (lines: readonly AccountLine[]): number => lines.reduce((n, l) => n + l.amount, 0);
+const signed = (n: number): string => `${n < 0 ? '\u2212' : '+'}${Math.abs(n).toLocaleString('en-US')}`;
+/** Coin and grain on the bar. `low`: what he has runs out at the end of this turn. */
+export const purseLines = (r: RealmView): { name: string; now: string; change: string; low: boolean }[] => [
+  { name: 'coin', now: r.treasury.coin.toLocaleString('en-US'), change: signed(sum(r.coin)), low: false },
+  { name: 'grain', now: r.treasury.grain.toLocaleString('en-US'), change: signed(sum(r.grain) - r.missing), low: r.starving > 0 }];
+export const purseTip = (r: RealmView): string => joinTips('What you have, and what the end of this turn adds or takes. Press it for your accounts and taxes.',
+  `Coin\t${r.coin.map(l => `${l.label} ${signed(l.amount)}`).join(', ')}.`, `Grain\t${r.grain.map(l => `${l.label} ${signed(l.amount)}`).join(', ')}.`, r.starving > 0 && `Hunger\tThe grain runs out at the end of this turn, and ${count(r.starving, 'man leaves', 'men leave')}.`);
+
 /** The phone puts the news away by itself after this long. */
 const NEWS_MS = 14000;
 
 export interface HudInput {
   root: HTMLElement; small: boolean; touch: boolean;
   menu(): void;
+  /** The panel of his whole realm: coin, grain and taxes. */
+  realm(): void;
   /** Show a hex in the middle of the window. */
   goTo(hex: string): void;
 }
 
 export class CampaignHud {
   private readonly who = h('div', { class: 'who' });
+  /** What he owns and what the end of the turn brings. Opens his realm. */
+  private readonly purse = h('button', { type: 'button', class: 'purse', onclick: () => this.i.realm() });
   private readonly list = h('ul', { role: 'log', 'aria-live': 'polite', 'aria-label': 'News' });
   private readonly news: HTMLElement;
   private card: HTMLElement | null = null;
@@ -118,12 +138,14 @@ export class CampaignHud {
   constructor(private readonly i: HudInput) {
     const tools = h('button', { type: 'button', 'aria-expanded': 'false', text: 'Show', 'data-tip': SHOW_TIP, onclick: () => { const on = i.root.classList.toggle('tools'); tools.classList.toggle('on', on); tools.setAttribute('aria-expanded', String(on)); } });
     this.news = h('div', { class: 'news panel', hidden: true }, this.list, h('button', { type: 'button', 'aria-label': 'Close the news', text: '\u00d7', onclick: () => this.quiet() }));
-    i.root.append(h('style', { text: CSS }), h('div', { class: 'cbar panel' }, h('button', { type: 'button', text: 'Menu', onclick: () => i.menu() }), this.who, tools, mark(howTip(i.touch), 'How to play')), this.news);
+    i.root.append(h('style', { text: CSS }), h('div', { class: 'cbar panel' }, h('button', { type: 'button', text: 'Menu', onclick: () => i.menu() }), this.who, this.purse, tools, mark(howTip(i.touch), 'How to play')), this.news);
   }
 
-  setState(s: CampaignState): void {
+  setState(s: CampaignState, realm: RealmView): void {
+    this.purse.replaceChildren(...purseLines(realm).map(l => h('span', { class: l.low ? 'low' : '' }, h('b', { text: l.now }), ` ${l.name} `, h('i', { text: l.change }))));
+    this.purse.dataset.tip = purseTip(realm);
     this.who.style.setProperty('--fc', FACTION_COLORS[s.player].trim);
-    this.who.replaceChildren(h('strong', { text: FACTION_NAMES[s.player] }), `${SEASON_WORDS[seasonOf(s.turn)]}, year ${yearOf(s.turn)}`);
+    this.who.replaceChildren(h('strong', { text: FACTION_NAMES[s.player] }), ...(this.i.small ? [] : [`${SEASON_WORDS[seasonOf(s.turn)]}, year ${yearOf(s.turn)}`])) // on a phone the season stands beside End turn only;
   }
 
   // ---- news ----
@@ -147,8 +169,8 @@ export class CampaignHud {
 
   // ---- two armies meet ----
 
-  /** Who meets whom, and Fight. Comes back when the player presses it. */
-  meet(m: Meeting, place: string): Promise<void> {
+  /** Who meets whom, and Fight. With an offer, Settle beside it. Comes back with the one the player presses. */
+  meet(m: Meeting, place: string, offer: SettleOffer | null = null): Promise<Choice> {
     this.unmeet();
     const side = (k: 0 | 1) => {
       const x = m.armies[k], el = h('div', { class: 'side' }, h('i', { 'aria-hidden': 'true' }), h('div', {}, ...partsOf(x).flatMap(f => [h('strong', { text: upper(f.name) }), ...(f.detail === 'full' ? [h('b', { text: menOf(f).toLocaleString('en-US') }), ` men in ${count(f.units.length, 'unit')}`] : [upper(f.size)]), h('br')]), standsAt(m, k)));
@@ -156,10 +178,11 @@ export class CampaignHud {
       return el;
     };
     return new Promise(done => {
-      const fight = h('button', { type: 'button', class: 'main', text: 'Fight', 'data-tip': NO_RETREAT, onclick: () => { fight.disabled = true; fight.textContent = 'Saving'; done(); } });
-      this.card = h('section', { class: 'meet panel', 'aria-labelledby': 'meetTitle' }, h('header', {}, h('h2', { id: 'meetTitle', text: battleTitle(place) }), mark(battleHelp(m), 'About this battle')),
-        h('div', { class: 'sides' }, side(0), side(1)), loss(m) && h('p', { class: 'loss', text: loss(m) }),
-        h('div', { class: 'row' }, h('button', { type: 'button', text: 'Menu', onclick: () => this.i.menu() }), fight));
+      const fight = h('button', { type: 'button', class: 'main', text: 'Fight', 'data-tip': NO_RETREAT, onclick: () => { fight.disabled = true; if (settle) settle.disabled = true; fight.textContent = 'Saving'; done('fight'); } });
+      const settle = offer && h('button', { type: 'button', text: 'Settle', 'data-tip': joinTips(SETTLE, SETTLE_LOSS), onclick: () => { this.unmeet(); done('settle'); } });
+      this.card = h('section', { class: 'meet panel', 'aria-labelledby': 'meetTitle' }, h('header', {}, h('h2', { id: 'meetTitle', text: battleTitle(place) }), mark(joinTips(battleHelp(m), offer && `Settle\t${SETTLE} ${SETTLE_LOSS}`), 'About this battle')),
+        h('div', { class: 'sides' }, side(0), side(1)), loss(m) && h('p', { class: 'loss', text: loss(m) }), offer && h('p', { text: settleWords(offer, m.me) }),
+        h('div', { class: 'row' }, h('button', { type: 'button', text: 'Menu', onclick: () => this.i.menu() }), settle, fight));
       this.i.root.append(this.card);
       this.i.root.classList.add('facing');
       fight.focus({ preventScroll: true });

@@ -1154,6 +1154,65 @@
           ]
         }
       ]
+    },
+    "313": {
+      "changed": [
+        "New since your last try: your foot storms a held gate together, over its whole width. Attack, or a running move to a place behind it, is a charge. When one side cannot win, you can settle the battle without playing it.",
+        "Everybody eats every turn. When the grain runs out, men leave. You are told a turn ahead.",
+        "The button with your coin and grain opens your realm: taxes, buying grain and all your cities."
+      ],
+      "watch": [
+        "Lose your main army on purpose in the first year, raise a new one, and see whether you still want to go on.",
+        "Every turn, ask yourself what you gave up for what you chose."
+      ],
+      "questions": [
+        {
+          "id": "choice",
+          "type": "choice",
+          "ref": "watch.1",
+          "text": "Was there a real choice every turn?",
+          "options": [
+            "Yes, most turns",
+            "Only now and then",
+            "No, one answer was always right",
+            "Too much to decide"
+          ]
+        },
+        {
+          "id": "comeback",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "After losing your main army, did you want to go on?",
+          "options": [
+            "Yes, I could come back",
+            "Yes, but it took too long",
+            "No",
+            "I did not lose it"
+          ]
+        },
+        {
+          "id": "cities",
+          "type": "choice",
+          "ref": "changed.2",
+          "text": "Going round your cities each turn is:",
+          "options": [
+            "Quick enough",
+            "A chore: let me train from the list of all cities",
+            "A chore: I want fewer cities that train"
+          ]
+        },
+        {
+          "id": "hunger",
+          "type": "choice",
+          "ref": "changed.1",
+          "text": "Grain was:",
+          "options": [
+            "Something I had to plan for",
+            "Never a worry",
+            "Always too short"
+          ]
+        }
+      ]
     }
   }
 }

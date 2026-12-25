@@ -9,7 +9,7 @@ import { createCampaign } from '../campaign';
 import { FACTION_NAMES, type CampaignState } from '../shared/campaign';
 import type { HexGridFile, HexTerrainFile, MovementFile, ResourcesFile } from '../shared/hexmap';
 import { neighbours } from '../shared/march';
-import { armyOf, mainOnly, put, realWorld } from '../../tests/campaign/world';
+import { armyOf, mainOnly, put, realWorld, withPrey } from '../../tests/campaign/world';
 import { CampaignArmies } from './campaign/armies';
 import { meeting, setupOf } from './campaign/fight';
 import { CampaignHud } from './campaign/hud';
@@ -49,14 +49,14 @@ const PANEL = [
   'To {place}', 'To the {place} region', 'To open country', 'No way there', 'Waiting to go on to {place}', 'Waiting to go on to {place} region', 'The {army} bars the way', 'The garrison of {place} bars the way',
   // Beside the name.
   'Holding', 'Holds {place}',
-  '{n} of {n} movement', '{men} in {n} units?', 'under {faction}', 'Capital, held by {faction}', 'Capital, held by {faction}. {men} in {n} units?', 'Town in the {region} region, held by {faction}', 'Town in the {region} region, held by {faction}. {men} in {n} units?',
+  '{n} of {n} movement', '{men} in {n} units?', '{men} in {n} units?, Captain [A-Z][a-z]+', 'under {faction}', 'Capital, held by {faction}', 'Capital, held by {faction}. {men} in {n} units?', 'Town in the {region} region, held by {faction}', 'Town in the {region} region, held by {faction}. {men} in {n} units?',
   // States.
   '{n} men against {n}', '{n} men against {men}', '{n} men against {some} and {men}', 'Will fight', 'Will flee', 'Likely to flee', 'May fight or flee', 'May be gone', '{men}', '{men} inside', 'Nobody inside', 'Nobody guards it', 'Garrison not in sight',
   'Arrives this turn', 'Arrives this turn, {n} movement', '{n} turns, arrives in {season}', 'Sets out next turn', 'Stops beside it', 'Ground held by the {army}', 'The {army} bars the way on', '{n} units? picked', '{n} units? picked, {n} men',
   // What he is about to lose, and why something cannot be done.
   'Snow closes {unit} next turn. An army caught there loses men.', 'Too little movement left for the {army}.', 'Too little movement left for {place}.',
   // Buttons.
-  'Split off', 'Into {place}', 'Pick all', 'Pick none', 'Call out', 'Join with the {army}', 'Join with the {army}, {n} movement', 'Hold', 'Stop holding', 'Send', 'March', 'March up', 'Attack', 'Chase', 'Take it',
+  'Open {place}', 'Split off', 'Into {place}', 'Pick all', 'Pick none', 'Send out', 'Join with the {army}', 'Join with the {army}, {n} movement', 'Gather armies', 'No army picked yet', 'Gather at the {army}', '{army}: here', '{army}: no way', '{army}: this turn', '{army}: {n} turns', 'March and join', 'Cancel', 'Joins the {army}', 'Hold', 'Stop holding', 'Send', 'March', 'March up', 'Attack', 'Chase', 'Take it',
   // A unit's card.
   '{unit}', '/{n}', '{n}', 'Hurt', 'Mauled',
 ].map(t => like(t.replace(/s\?/g, 'S_')).source.replace(/S_/g, 's?')).map(r => new RegExp(r, 'i'));
@@ -77,7 +77,7 @@ function open(s: CampaignState, touch: boolean) {
     ctx: { groundY: () => 0, toWorld: () => [0, 0], isSea: () => false }, camera, root: { clientWidth: 1440, clientHeight: 900 }, touch, small: touch,
     grid: world.grid, network: { regions: world.regions, roads: world.roads, riverHexes: world.rivers }, terrain: world.terrain, movement: world.movement,
     isLand: () => true, lakeAt: () => undefined, beside: (x: number, z: number) => [x, z], mark: () => undefined, onSeason: () => undefined, gone: new AbortController().signal,
-  } as unknown as ArmiesInput, api, { state: () => s, march: () => undefined, halt: () => undefined, endTurn: () => undefined, tell: () => undefined, order: () => undefined });
+  } as unknown as ArmiesInput, api, { state: () => s, march: () => undefined, halt: () => undefined, city: () => undefined, endTurn: () => undefined, tell: () => undefined, order: () => undefined });
   return armies;
 }
 
@@ -91,7 +91,7 @@ describe('the panel of the map', () => {
     for (const t of texts(html)) seen.add(t);
     for (const t of [panelTips(p, true), restTips(p)].join('\n').split('\n')) tips.add(t);
   };
-  const s0 = engine.newGame({ seed: 3, faction: 'valley', heir: 'livara' }), land = world.regions.regions.flatMap(r => r.hexes), places = [...engine.places(s0).values()];
+  const s0 = withPrey(engine.newGame({ seed: 3, faction: 'valley', heir: 'livara' })), land = world.regions.regions.flatMap(r => r.hexes), places = [...engine.places(s0).values()];
   // Every kind of place at least twice, and a few hexes all over the map: each look asks the engine for a way.
   const kinds = new Map<string, number>(), some = places.filter(p => { const k = [p.kind, p.faction === 'valley', p.garrison?.detail ?? 'unseen', p.garrison?.size === 'nobody'].join(); kinds.set(k, (kinds.get(k) ?? 0) + 1); return kinds.get(k)! <= 2; });
 
@@ -154,15 +154,15 @@ describe('the panel of the map', () => {
   });
 
   it('has been through all the main states', () => {
-    for (const t of ['Hold', 'Stop holding', 'Holding', 'Will fight', 'Will flee', 'Likely to flee', 'May fight or flee', 'Nobody inside', 'Garrison not in sight', 'Sets out next turn', 'Stops beside it', 'Ground held by the Talassa army', 'No way there', 'Split off', 'Call out', 'Hurt', 'Mauled']) expect([...seen], t).toContain(t);
+    for (const t of ['Hold', 'Stop holding', 'Holding', 'Will fight', 'Will flee', 'Likely to flee', 'May fight or flee', 'Nobody inside', 'Garrison not in sight', 'Sets out next turn', 'Stops beside it', 'Ground held by the Talassa army', 'No way there', 'Split off', 'Send out', 'Hurt', 'Mauled']) expect([...seen], t).toContain(t);
     expect([...seen].some(t => reasons.has(t))).toBe(true);
   });
 
   it('has every explanation that used to stand there in a tooltip', () => {
     const all = [...tips].join('\n');
-    for (const t of ['Click a hex to march there', 'The pale area is as far as he gets this turn', 'Click units to split them off', 'or put them into', 'units to call them out', 'End the turn to rest him', 'A garrison always fights', 'and its region are yours',
+    for (const t of ['Click a hex to march there', 'The pale area is as far as he gets this turn', 'Click units to split them off', 'or put them into', 'units to send them out', 'End the turn to rest him', 'A garrison always fights', 'and its region are yours',
       'As far as you can tell', 'slip away rather than fight', 'expect no battle', 'It may give battle', 'You cannot see from here who is inside', 'Bring an army closer', 'Slowed by ', 'Road for ', 'Attack it from there, or choose another way', 'only an attack leads on past it',
-      'or march another way', 'He goes on by himself when you end the turn', 'can set out next turn, not in this one', 'You can call them out again', 'fight together behind the gate', 'does not run from an army far bigger', 'No army runs from a city of its own', 'Click to march', 'Tap the same hex again', 'Leads the army']) expect(all, t).toContain(t);
+      'or march another way', 'He goes on by himself when you end the turn', 'Rested men can march at once', 'You can send them out again', 'fight together behind the gate', 'does not run from an army far bigger', 'No army runs from a city of its own', 'Click to march', 'Tap the same hex again', 'Leads the army']) expect(all, t).toContain(t);
   });
 
   it('would catch the sentences that stood there before', () => {
@@ -221,12 +221,16 @@ it('the battle card and the first card of the battle have the two armies, and a 
   fake();
   const s = engine.newGame({ seed: 3, faction: 'valley', heir: 'livara' }), me = s.armies.find(a => a.name.startsWith('Second'))!, p = [...engine.places(s).values()].find(x => x.id === 'capital:antelope')!, r = engine.apply(s, { kind: 'march', army: me.id, to: p.hex });
   if (!r.ok || !r.state.battle) throw new Error('no battle');
-  for (const player of ['valley', 'southland'] as const) {
-    const at = { ...r.state, player } as CampaignState, root = new El('div'), hud = new CampaignHud({ root: root as unknown as HTMLElement, small: true, touch: true, menu: () => undefined, goTo: () => undefined });
-    void hud.meet(meeting(engine, at)!, 'Antelope');
+  for (const player of ['valley', 'southland'] as const) for (const offered of [false, true]) {
+    const at = { ...r.state, player } as CampaignState, root = new El('div'), hud = new CampaignHud({ root: root as unknown as HTMLElement, small: true, touch: true, menu: () => undefined, realm: () => undefined, goTo: () => undefined });
+    const offer = offered ? { losses: [{ least: 20, most: 45 }, { least: 60, most: 71 }], order: { kind: 'battle', winner: 0, units: [[], []] } } as const : null;
+    void hud.meet(meeting(engine, at)!, 'Antelope', offer);
     const card = root.kids[root.kids.length - 1] as El, o = setupOf(engine, at, 'Antelope', { menu: () => undefined, decided: () => undefined, leave: () => undefined }).campaign!, lost = player === 'southland' ? ['If the garrison loses, Antelope and its region are lost.'] : [];
-    const list = ['Battle at Antelope', '{army}', 'Garrison of {place}', '{n}', 'men in {n} unit', 'men in {n} units', 'Attacks from the south', 'Holds the north', 'Attacks from the south.', 'Holds the north.', 'Attacks from the south. Yours.', 'Holds the north. Yours.', 'Holds the gate in the north', 'Holds the gate in the north.', 'Holds the gate in the north. Yours.', '. Yours.', '.', 'Menu', 'Fight', '{men}'].map(like);
+    const list = ['Battle at Antelope', '{army}', 'Garrison of {place}', '{n}', 'men in {n} unit', 'men in {n} units', 'Attacks from the south', 'Holds the north', 'Attacks from the south.', 'Holds the north.', 'Attacks from the south. Yours.', 'Holds the north. Yours.', 'Holds the gate in the north', 'Holds the gate in the north.', 'Holds the gate in the north. Yours.', '. Yours.', '.', 'Menu', 'Fight', '{men}', ...(offered ? ['Settle', 'If settled: you lose {n} to {n} men, they lose {n} to {n} men'] : [])].map(like);
     for (const said of [card.said, [o.title, ...o.sides.flatMap(x => [...x.who.flatMap(w => [w.name, w.men]), x.stand]), o.warning].filter(Boolean)]) expect(said.filter(t => !list.some(x => x.test(t)))).toEqual(lost);
+    // The range he reads is his own first, and Settle stands before Fight, which has the last word and the focus.
+    expect(card.said.filter(t => /settle/i.test(t))).toEqual(offered ? [`If settled: you lose ${player === 'valley' ? '20 to 45 men, they lose 60 to 71' : '60 to 71 men, they lose 20 to 45'} men`, 'Settle'] : []);
+    expect(card.said.at(-1)).toBe('Fight'); expect(card.tips.join('\n').includes('Ends the battle without playing it')).toBe(offered);
     for (const tips of [card.tips.join('\n'), o.help]) { expect(tips).toContain('You cannot break off a battle yet.'); expect(tips.includes('Beat the garrison and Antelope and its region are yours.')).toBe(player === 'valley'); }
   }
 });
@@ -267,4 +271,13 @@ it('the short messages in a battle say what happened', () => {
   const said = files('src/render').flatMap(f => [...readFileSync(f, 'utf8').matchAll(/\.toast\(([^\n]*?)\)[;,} ]/g)].map(m => m[1]!)).filter(t => /['`]/.test(t)).flatMap(t => [...t.matchAll(/'([^']{3,})'|`([^`]+)`/g)].map(m => m[1] ?? m[2]!));
   expect([...new Set(said)].sort()).toEqual(['${inside.name} left the field', '${u.name}: ${u.n} men, ${u.mlabel}', 'Attack ${target.name}', 'Charge ${target.name}', 'End of replay', 'End of replay. It differs from the battle: please report this.',
     'Group ${n} is empty', 'Grouped', 'No units selected to save', 'Saved as group ${n}', 'Select a unit first', 'Speed ${session.speed}x', 'The AI now commands your army', 'Turn to face', 'Ungrouped', 'Watching the AI fight', 'You have command'].sort());
+});
+
+it('the bar has coin and grain with what the turn brings, and where it comes from in the tooltip', async () => {
+  const { purseLines, purseTip } = await import('./campaign/hud'), r = engine.realm(engine.newGame({ seed: 3, faction: 'southland' }));
+  const [coin, grain] = purseLines(r);
+  expect(`${coin!.now} ${coin!.name} ${coin!.change}`).toMatch(/^[\d,]+ coin [+\u2212][\d,]+$/);
+  expect(grain!.change).toMatch(/^\u2212/); // Almadena cannot feed itself
+  expect(grain!.low).toBe(r.starving > 0);
+  expect(purseTip(r)).toMatch(/Coin\t.*Mines \+\d+/);
 });

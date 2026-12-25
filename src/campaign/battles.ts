@@ -1,8 +1,7 @@
 // A battle's result: losses come off, whoever lost runs, a place changes hands, the count of battles goes up.
-import { OFFICERS } from '../data/officers';
 import type { ArmySpec, Side, Wall } from '../shared/battle';
 import { FACTION_NAMES, type CampaignArmy, type CampaignOrder, type CampaignState, type UnitOutcome } from '../shared/campaign';
-import { armyById, enemies, farBigger, isGeneral, men, menOf, strongest, withArmy, withoutArmy } from './armies';
+import { armyById, enemies, farBigger, isGeneral, men, menOf, officersOf, strongest, withArmy, withoutArmy } from './armies';
 import { deploy } from './deploy';
 import { abandon, run } from './flight';
 import type { Land } from './land';
@@ -31,7 +30,7 @@ function spec(all: readonly CampaignArmy[], side: Side, city: boolean): ArmySpec
   // Joined armies may have two generals, of whom the first leads, and two units of one name.
   const times = new Map<string, number>(), apartFrom = (n: string): string => { const k = (times.get(n) ?? 0) + 1; times.set(n, k); return k > 1 ? `${n} (${k})` : n; };
   const called = (u: { readonly name: string }) => (u.name === GENERAL_NAME ? `${name} ${GENERAL_NAME}` : u.name);
-  return { name, captain: general ? called(general) : '', officers: OFFICERS[a.faction], units: a.units.map((u, i) => ({ t: u.t, n: apartFrom(called(u)), ...spots[i]!, men: u.men })), ...(stand && { stand }) };
+  return { name, captain: general ? called(general) : '', officers: officersOf(a), ...(!general && { led: 'captain' as const }), units: a.units.map((u, i) => ({ t: u.t, n: apartFrom(called(u)), ...spots[i]!, men: u.men })), ...(stand && { stand }) };
 }
 export function battleArmies(l: Land, s: CampaignState): readonly [ArmySpec, ArmySpec] | null {
   const f = fighters(l, s);

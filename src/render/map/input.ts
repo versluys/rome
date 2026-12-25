@@ -10,6 +10,8 @@ export interface MapInputHandlers {
   hoverEnd(): void;
   /** A click or tap that did not move. `touch` is true for a finger or pen. */
   tap(px: number, py: number, touch: boolean): void;
+  /** Pressed and held in one spot, or clicked with Shift, to pick more than one. False when there is nothing to pick there: then it is a tap when the finger lifts. */
+  hold?(px: number, py: number, touch: boolean): boolean;
   /** The player slid the map himself, by drag, fingers or keys. */
   panned?(): void;
 }
@@ -21,11 +23,15 @@ const PAN_KEYS: Record<string, [number, number]> = {
   KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0],
 };
 
+/** A finger that rests this long in one spot is held, not tapped (milliseconds). */
+export const HOLD_MS = 450;
+
 export class MapInput {
   private readonly pts = new Map<number, { x: number; y: number }>();
   private anchor: Vector3 | null = null;
   private down: { x: number; y: number } | null = null;
   private moved = false;
+  private holding = 0;
   private pinch: { d: number; mx: number; my: number } | null = null;
   private readonly held = new Set<string>();
   private zoomKey = 0;
@@ -65,6 +71,8 @@ export class MapInput {
     if (this.pts.size === 1) {
       this.down = p; this.moved = false;
       this.anchor = this.cam.groundAt(p.x, p.y);
+      clearTimeout(this.holding);
+      this.holding = window.setTimeout(() => { if (this.pts.size === 1 && !this.moved && this.h.hold?.(p.x, p.y, e.pointerType !== 'mouse')) this.moved = true; }, HOLD_MS);
     } else {
       this.moved = true; // a second finger means this is a gesture, not a tap
       this.startPinch();
@@ -110,7 +118,8 @@ export class MapInput {
     const p = this.pos(e);
     const wasSingle = this.pts.size === 1;
     this.pts.delete(e.pointerId);
-    if (wasSingle && !this.moved && !cancel) this.h.tap(p.x, p.y, e.pointerType !== 'mouse');
+    clearTimeout(this.holding);
+    if (wasSingle && !this.moved && !cancel && !(e.shiftKey && this.h.hold?.(p.x, p.y, false))) this.h.tap(p.x, p.y, e.pointerType !== 'mouse');
     if (this.pts.size === 1) {
       // Back to one finger after a pinch: keep panning from where that finger is now.
       const q = [...this.pts.values()][0]!;

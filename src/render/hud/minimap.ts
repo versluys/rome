@@ -70,9 +70,9 @@ export class Minimap {
     const sc = Math.min(1.1, Math.max(0.6, W / 330)); // about 8 CSS px on the phone minimap, 12 on the full map
     g.lineJoin = 'round'; g.lineCap = 'round';
     for (const u of S.units) {
-      const cls = u.T.cls;
-      if ((cls !== 'cap' && cls !== 'cav') || !SIM.active(u) || u.n <= 0) continue;
-      const holder = cls === 'cap' ? bannerHolder(u) : null, officer = holder?.rank === 'officer';
+      const cls = u.T.cls, holder = bannerHolder(u);
+      if ((cls !== 'cap' && cls !== 'cav' && !holder) || !SIM.active(u) || u.n <= 0) continue;
+      const officer = holder?.rank === 'officer';
       const p = holder ? glyphs.cap : glyphs.cav, at = holder ? holder.soldier : null;
       const [px, py] = toMap(at ? at.x : u.mx, at ? at.z : u.mz, W), col = this.sel.has(u) ? MAP_SELECTED : SIDE[u.side].light;
       const k = officer ? sc * 0.8 : sc;

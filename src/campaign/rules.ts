@@ -1,8 +1,9 @@
 // Every number and stand-in the campaign's rules use, each with where it comes from. The march's numbers
 // (allowance, costs, snow loss) are not here: they come from data/hex/movement-10mi.json.
 import { ARMIES, FACTION_LISTS } from '../data/units';
-import type { ArmySpec } from '../shared/battle';
-import type { FactionCode, SettlementSize } from '../shared/hexmap';
+import type { ArmySpec, UnitClass } from '../shared/battle';
+import type { TaxLevel } from '../shared/campaign';
+import type { FactionCode, Ore, SettlementSize, Yield } from '../shared/hexmap';
 
 /** Of the men who fled the field, how many in a hundred come back to the army. First guess. */
 export const FLED_BACK_PERCENT = 50;
@@ -10,12 +11,37 @@ export const FLED_BACK_PERCENT = 50;
 /** The unit that leads every starting army. The leaders in Notion are drafts Eric has not approved, so no names. */
 export const GENERAL_NAME = 'General';
 
+/**
+ * The most units in one army, the computer's too (Eric, Dec 24: 20 for now, to be looked at again in the last phase).
+ * A garrison has no limit. An army of a save from before this keeps what it has, and takes in nobody.
+ */
+export const ARMY_UNITS = 20;
+
 // ---- Uneven armies (Eric, Dec 23: "Small means the difference between the two armies.") ----
 
 /** This many times the other's men is far bigger. A far bigger attacker makes the defender flee, a far smaller one may not attack. First guess. */
 export const FAR_BIGGER = 3;
 /** How far a far smaller army slips away, in hexes (Eric, Dec 23: "Slips but farther. 8-10 hexes"). */
 export const SLIP_LEAST = 8, SLIP_MOST = 10;
+
+// ---- Settling a hopeless battle without playing it (Eric, Dec 24). Read off real battles: "Settling a hopeless battle" in docs/campaign-spec.md. ----
+
+/**
+ * The bigger army has FAR_BIGGER times the men, and its men are worth at least this much in battle for 100 of the
+ * other's (men times `val` in src/data/units.ts). A guess on the safe side: armies of nothing but archers or
+ * poor foot lost some battles at up to 280.
+ */
+export const SETTLE_WORTH_PERCENT = 350;
+type Settled = Readonly<Record<'open' | 'stand' | 'gate', readonly [number, number]>>;
+/**
+ * What the winner pays, in a hundred of as many of his own men as are worth what the losers are. In open field, against a
+ * stand, and at the gate of a city. The middle 80 of 100 measured battles, but at least 10 in the open, where a few men who ran at once cost nothing.
+ */
+export const SETTLE_PRICE: Settled = { open: [10, 55], stand: [20, 65], gate: [25, 95] };
+/** Of the beaten, so many in a hundred are killed. The others run. The middle 80 of 100 measured battles. */
+export const SETTLE_KILLED: Settled = { open: [35, 75], stand: [55, 88], gate: [53, 75] };
+/** Who does the dying, man for man. Rounded from the same battles: archers hardly fight, and the general stays behind the foot. */
+export const SETTLE_BLEEDS: Readonly<Record<UnitClass, number>> = { inf: 4, cav: 3, cap: 2, skirm: 2, archer: 1 };
 
 // ---- The fog of war (Eric, Dec 23), in hexes of 10 miles. All first guesses. ----
 
@@ -58,6 +84,48 @@ export const GARRISON_SEAT = 1;
 export const GARRISON_KINDS: readonly Kind[] = ['inf', 'archer', 'inf', 'archer'];
 export const GARRISON_NAMES: Readonly<Record<Kind, string>> = { inf: 'Foot', archer: 'Bowmen', skirm: 'Javelins' };
 
+/** A new general comes of age this many turns after the last one, at least and at most (Eric, Dec 24: "every year or two"). */
+export const GENERAL_TURNS = [4, 8] as const;
+/** A faction with this many living generals waits for the next. First guess (the Lead's): each brings a guard of horse for nothing. */
+export const GENERALS_MOST = 3;
+
+// ---- Coin, grain and men (#306). All first guesses, tuned with the seeded campaigns in docs/campaign-spec.md. ----
+
+/** What the people of a capital or a town pay in a turn, by its size. */
+export const CITY_COIN: Readonly<Record<'capital' | 'town', Readonly<Record<SettlementSize, number>>>> = { capital: { 1: 5, 2: 10, 3: 38, 4: 48, 5: 120 }, town: { 1: 3, 2: 6, 3: 15, 4: 25, 5: 50 } };
+/** What a point of each good in data/hex/resources-10mi.json is worth beside the others, and how many points make 1 coin a turn. */
+export const COIN_WORTH: Readonly<Record<Exclude<Yield, 'grain'>, number>> = { cattle: 4, timber: 4, wine: 6 };
+export const GOODS_PER_COIN = 1000;
+/** What a mine brings in a turn. Copper, iron and tin wait for trade in spiral 3. */
+export const MINE_COIN: Readonly<Record<Ore, Readonly<Record<'major' | 'minor', number>>>> = { gold: { major: 45, minor: 18 }, silver: { major: 32, minor: 14 }, copper: { major: 10, minor: 5 }, iron: { major: 10, minor: 5 }, tin: { major: 20, minor: 12 } };
+/** So many points of grain feed ten men on foot for a turn (1 grain, docs/units/costs.md). */
+export const YIELD_PER_GRAIN = 60;
+/** Coin for grain. Poor: a full army then costs 225 coin a turn to feed. */
+export const GRAIN_PRICE = { coin: 3, grain: 1 } as const;
+/** Of the coin over HOARD at the end of a turn, so many in a hundred are spent by the court. So a treasury cannot grow without end. HOARD is about the price of a main army. */
+export const HOARD = 4000, COURT_PERCENT = 25;
+/** Grain a capital can store, by its size. */
+export const GRANARY: Readonly<Record<SettlementSize, number>> = { 1: 20, 2: 40, 3: 60, 4: 100, 5: 250 };
+/** Men one region can have ready: by the size of its capital, and one more for so many points of grain and cattle. */
+export const MEN_CITY: Readonly<Record<SettlementSize, number>> = { 1: 40, 2: 70, 3: 100, 4: 180, 5: 400 };
+export const MEN_LAND = 100;
+/** An empty pool is full again after this many turns of normal taxes. */
+export const MEN_TURNS = 7;
+/** In a hundred of what normal taxes give: the coin, the men who come of age each turn, and the most a region holds. */
+export const TAX: Readonly<Record<TaxLevel, { readonly coin: number; readonly grows: number; readonly most: number }>> = { low: { coin: 75, grows: 130, most: 120 }, normal: { coin: 100, grows: 100, most: 100 }, high: { coin: 130, grows: 60, most: 70 } };
+/** Of the men who could serve in a region, so many in a hundred still do after it was taken. */
+export const TAKEN_MEN_PERCENT = 10;
+/** Of the men there is no grain for, so many in a hundred leave each turn. */
+export const HUNGER_PERCENT = 40;
+/** What a new campaign starts with. Grain and men in a hundred of the most a faction can hold. */
+export const START_COIN = 1000, START_GRAIN_PERCENT = 50, MEN_START_PERCENT = 50;
+/** Units in training at a time, by size. */
+export const SLOTS: Readonly<Record<'capital' | 'town', Readonly<Record<SettlementSize, number>>>> = { capital: { 1: 0, 2: 0, 3: 1, 4: 2, 5: 3 }, town: { 1: 0, 2: 1, 3: 1, 4: 1, 5: 1 } };
+/** Horse and a faction's best foot are trained only in a capital of this size or more. */
+export const BEST_SIZE = 4;
+/** Turns of training: archers and skirmishers, other foot, and horse and the best foot. So a full treasury alone does not bring an army back at once. */
+export const TRAIN_TURNS = { light: 1, foot: 2, best: 3 } as const;
+
 // ---- Stewards, who run the other factions until Phase 5. All first guesses. ----
 
 /** A steward's army goes for an enemy when it has at least this many men for a hundred of his. */
@@ -69,19 +137,16 @@ export const STEWARD_WATCH = 12;
 /** Men who fled into a capital come out as an army again when there are at least this many of them more than its starting garrison. */
 export const STEWARD_SALLY = 200;
 
-// ---- STAND-IN SCOUTS, until recruiting in spiral 2 (#286; Eric, Dec 23: "Put a nominal army on the field"). ----
-// One small army of another faction near the player's capital, so that he can see a chase at once. To take it
-// out, delete this block, the block with the same name in start.ts and tests/campaign/scouts.test.ts.
-/** Whose scouts he finds. Morivik's (Eric), or Aquilar's when he plays Morivik. Both have their own list. */
-export const SCOUTS_OF: Readonly<Record<FactionCode, FactionCode>> = { valley: 'cascadia', basin: 'cascadia', southland: 'cascadia', cascadia: 'valley' };
-/** What its name ends in. A steward leaves an army of this name where it is. */
+/** With less coin than `short` he raises taxes, with more than `plenty` he lowers them. */
+export const STEWARD_COIN = { short: 600, plenty: 2500 } as const;
+/** He raises men as long as the grain he has to buy for all of them costs at most this share of the coin that comes in, in a hundred. */
+export const STEWARD_FEED_PERCENT = 40;
+
+/**
+ * A small army that stood near the player's capital in campaigns started before Dec 24, 2026, for him to chase.
+ * New campaigns have none (Eric, Dec 24). In a saved one a steward still leaves an army whose name ends so where it is.
+ */
 export const SCOUTS_NAME = 'scouting party';
-/** One unit of each of these, the first in their list: 148 men of Morivik or 140 of Aquilar. A third of the smallest army is 182. */
-export const SCOUT_UNITS = ['cav', 'skirm', 'archer'] as const;
-/** This many hexes from his capital: he sees its banner there, but cannot count it from where he stands. First guess. */
-export const SCOUTS_OUT = 6;
-/** At least this share of the hexes within SLIP_MOST of it, in a hundred, is ground an army can stand on, so that it has somewhere to go. First guess. */
-export const SCOUTS_ROOM_PERCENT = 50;
 
 // ---- Where units stand when a battle opens, metres. Read off ARMIES in src/data/units.ts, which Eric has played. ----
 

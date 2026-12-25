@@ -2,16 +2,24 @@
 // his own side whether he attacks or defends, and each side in its faction's name and colors. The defender may
 // be the garrison of a capital or a town (#297), or everybody inside it together, armies and garrison (#301).
 import type { ArmySpec, Side } from '../../shared/battle';
-import { FACTION_NAMES, type CampaignApi, type CampaignState } from '../../shared/campaign';
+import { FACTION_NAMES, type CampaignApi, type CampaignState, type SettleLoss, type SettleOffer } from '../../shared/campaign';
 import { joinTips } from '../../ui/tip';
 import type { BattleSetup, BattleSideWords, CampaignBattle } from '../setup';
 import { upper } from './roster';
-import { inCity, look, lookPlaces, strengthOf, type Force, type SeenPlace } from './seen';
+import { count, inCity, look, lookPlaces, strengthOf, type Force, type SeenPlace } from './seen';
 
 /** What Fight does beyond its name. */
 export const NO_RETREAT = 'You cannot break off a battle yet. If you leave it from the menu, Continue brings you back to its start.';
 /** What a last stand is, for a tooltip (#301). */
 export const STAND = 'They hold until half of their men are dead, whatever the odds. After that they may break.';
+
+/** What Settle does, for a tooltip. */
+export const SETTLE = 'Ends the battle without playing it, because one side cannot win. The bigger army wins. Whatever follows is the same as after a battle you fight.';
+/** What the two ranges on the card are. */
+export const SETTLE_LOSS = 'The losses are men gone for good. They come from battles the computer fought against itself, so a battle you fight can cost more or less.';
+const range = (l: SettleLoss): string => (l.least === l.most ? count(l.most, 'man', 'men') : `${l.least.toLocaleString('en-US')} to ${count(l.most, 'man', 'men')}`);
+/** What settling costs, on the card: "If settled: you lose 25 to 95 men, they lose 76 to 90 men". */
+export const settleWords = (o: SettleOffer, me: Side): string => `If settled: you lose ${range(o.losses[me])}, they lose ${range(o.losses[me ? 0 : 1])}`;
 
 export interface Meeting { readonly armies: readonly [Force, Force]; readonly me: Side; /** The place that is attacked. */ readonly place?: SeenPlace; /** Side 1 makes a stand. */ readonly stand?: true }
 /** The two sides that have met, side 0 first, as the player sees them, and the side he commands. */

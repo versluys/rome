@@ -19,7 +19,7 @@
 // The briefing card and the after-battle survey (src/ui/aar/) belong to the sandbox: they ask about a
 // build, not about a campaign, so a campaign battle does not open them.
 import { createCampaign } from '../../campaign';
-import type { CampaignApi, CampaignEvent, CampaignHost, CampaignState, CampaignView, CampaignWorld, NewCampaign, OpenCampaign } from '../../shared/campaign';
+import type { CampaignApi, CampaignEvent, CampaignHost, CampaignState, CampaignView, CampaignWorld, HouseOrder, NewCampaign, OpenCampaign } from '../../shared/campaign';
 import type { FactionCode, RegionsFile } from '../../shared/hexmap';
 import { h } from '../../ui/aar/dom';
 import type { BattleView } from '../index';
@@ -30,7 +30,7 @@ import { meeting, setupOf } from './fight';
 import { CampaignHud } from './hud';
 import type { BattleResult } from './outcome';
 import { look } from './seen';
-import { Turns, type PlayerOrder, type Table } from './turns';
+import { Turns, type Choice, type PlayerOrder, type Table } from './turns';
 
 /** How far the camera stands off when a campaign opens, km. On a phone near enough that towns and mines are drawn. */
 const OPEN_KM = 420, OPEN_KM_SMALL = 370;
@@ -104,6 +104,8 @@ class OpenGame implements CampaignView, Table {
 
   state(): CampaignState { return this.turns.state; }
   canSave(): boolean { return !this.turns.fighting; }
+  readonly books: CampaignView['books'] = { realm: () => this.api.realm(this.state()), city: p => this.api.city(this.state(), p), places: () => this.api.places(this.state()) };
+  keep(o: HouseOrder): true | string { return this.turns.keep(o); }
   pause(on: boolean): void { this.paused = on; this.map?.pause(on); this.battle?.pause(on); }
   close(): void {
     if (this.closed) return;
@@ -141,10 +143,11 @@ class OpenGame implements CampaignView, Table {
           halt: army => { void this.turns.give({ kind: 'halt', army }); },
           endTurn: () => { void this.turns.give({ kind: 'endTurn' }); },
           order: o => { void this.turns.give(o); },
+          city: place => { if (!this.turns.waiting) this.host.city(place); },
           tell: e => { this.hud?.tell(e); if (e.kind === 'taken' && e.place) this.taken(e.place); },
         });
-        this.hud = new CampaignHud({ root: i.root, small: i.small, touch: i.touch, menu: () => this.host.menu(), goTo: hex => this.goTo(hex) });
-        this.hud.setState(s);
+        this.hud = new CampaignHud({ root: i.root, small: i.small, touch: i.touch, menu: () => this.host.menu(), realm: () => { if (!this.turns.waiting) this.host.city(null); }, goTo: hex => this.goTo(hex) });
+        this.hud.setState(s, this.books.realm());
         const at = s.battle?.hex ?? mine?.hex ?? seat?.hex, [x, z] = at ? armies.ground.net.centre(at) : [0, 0];
         this.place ??= { x, z, dist: i.small ? OPEN_KM_SMALL : OPEN_KM };
         return armies;
@@ -182,7 +185,7 @@ class OpenGame implements CampaignView, Table {
   async show(events: readonly CampaignEvent[], after: CampaignState): Promise<void> {
     if (!this.armies || !this.hud) return;
     this.hud.clear();
-    this.hud.setState(after);
+    this.hud.setState(after, this.api.realm(after));
     await this.armies.play(events, after);
     if (this.closed || !this.map) return;
     const same = (a: Readonly<Record<string, FactionCode>>, b: Readonly<Record<string, FactionCode>>): boolean => a === b || Object.keys(b).every(k => a[k] === b[k]);
@@ -197,17 +200,21 @@ class OpenGame implements CampaignView, Table {
   refuse(reason: string): void { this.hud?.refuse(reason); }
   ready(): void { /* The map shows the state already. */ }
 
-  meet(s: CampaignState): Promise<void> {
+  async meet(s: CampaignState): Promise<Choice> {
     const m = meeting(this.api, s);
-    if (!this.hud || !this.armies || !s.battle || !m) return Promise.reject(new Error('there is no battle to show, or no map to show it on'));
+    if (!this.hud || !this.armies || !s.battle || !m) throw new Error('there is no battle to show, or no map to show it on');
     this.armies.select(null);
     this.goTo(s.battle.hex);
-    return this.hud.meet(m, this.armies.ground.words.place(s.battle.hex));
+    const choice = await this.hud.meet(m, this.armies.ground.words.place(s.battle.hex), this.api.settling?.(s) ?? null);
+    this.fought = this.his(s);
+    return choice;
   }
+
+  /** His army in the pending battle, or null when only a garrison of his fights. */
+  private his(s: CampaignState): number | null { return [s.battle!.attacker, s.battle!.defender].find(id => s.armies.some(a => a.id === id && a.faction === s.player)) ?? null; }
 
   async fight(s: CampaignState): Promise<BattleResult | null> {
     const place = this.armies!.ground.words.place(s.battle!.hex);
-    this.fought = [s.battle!.attacker, s.battle!.defender].find(id => s.armies.some(a => a.id === id && a.faction === s.player)) ?? null;
     this.shutMap();
     this.wait('Taking the field');
     try {

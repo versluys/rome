@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createCampaign } from '../../campaign';
 import { FACTION_NAMES, type CampaignArmy, type CampaignEvent, type CampaignState } from '../../shared/campaign';
 import { neighbours } from '../../shared/march';
-import { armyOf, mainOnly, put, realWorld } from '../../../tests/campaign/world';
+import { armyOf, mainOnly, put, realWorld, withPrey } from '../../../tests/campaign/world';
 import type { ArmiesInput } from '../map/army';
 import type { PanelState } from '../map/army/panel';
 import { aimAt, aimWords, RECKON } from './aim';
@@ -33,7 +33,7 @@ vi.mock('../map/layers/held', () => ({ HeldLayer: class { show(h: Map<string, un
 vi.mock('../map/layers/fog', () => ({ FogLayer: class { show(s: Set<string>, fade = false): void { page.fog = s; page.fades.push(fade); } update(): boolean { return false; } setVisible(): void {} } }));
 
 const world = realWorld(), api = createCampaign(world), land = world.regions.regions.flatMap(r => r.hexes);
-/** Without the stand-in scouts (#286), so each scene has only the armies it sets. */
+/** Only the main armies, so each scene has only the armies it sets. */
 const fresh = (): CampaignState => mainOnly(api.newGame({ seed: 3, faction: 'valley', heir: 'livara' }));
 const apart = (a: string, b: string): number => { const [q, r] = a.split(',').map(Number) as [number, number], [x, y] = b.split(',').map(Number) as [number, number]; return Math.max(Math.abs(q - x), Math.abs(r - y), Math.abs(q + r - x - y)); };
 /** The Talassa army in the nearest hex where the engine shows it so. */
@@ -61,7 +61,7 @@ function open(start: CampaignState) {
     ctx: { groundY: () => 0, toWorld: () => [0, 0], isSea: () => false }, camera, root: { clientWidth: 1440, clientHeight: 900 }, touch: false, small: false,
     grid: world.grid, network: { regions: world.regions, roads: world.roads, riverHexes: world.rivers }, terrain: world.terrain, movement: world.movement,
     isLand: () => true, lakeAt: () => undefined, beside: (x: number, z: number) => [x, z], mark: () => undefined, onSeason: () => undefined, onSight: (k: ReadonlySet<string>) => { known = k; }, gone: new AbortController().signal,
-  } as unknown as ArmiesInput, api, { state: () => s, march: (a, to) => { orders.push(`${a} ${to}`); }, halt: () => undefined, endTurn: () => undefined, tell: e => { told.push(e); }, order: o => { orders.push(JSON.stringify(o)); } });
+  } as unknown as ArmiesInput, api, { state: () => s, march: (a, to) => { orders.push(`${a} ${to}`); }, halt: () => undefined, city: () => undefined, endTurn: () => undefined, tell: e => { told.push(e); }, order: o => { orders.push(JSON.stringify(o)); } });
   const at = (hex: string): [number, number] => { const [x, z] = armies.ground.stand(hex); return [x * 4, -z * 4]; };
   return {
     armies, orders, told, pans, at, known: () => known, ids: () => armies.qa.state().at.map(a => a.id), set: (n: CampaignState) => { s = n; },
@@ -341,7 +341,7 @@ describe('the ground', () => {
   });
 
   it('shows a chase: the small army runs when he comes near, and he has it in his sights again at once', async () => {
-    const s = api.newGame({ seed: 1, faction: 'valley', heir: 'livara' }), me = armyOf(s, 'valley'), foe = s.armies.find(a => a.faction === 'cascadia' && api.sight(s).has(a.id))!, m = open(s);
+    const s = withPrey(api.newGame({ seed: 1, faction: 'valley', heir: 'livara' })), me = armyOf(s, 'valley'), foe = s.armies.find(a => a.faction === 'cascadia' && api.sight(s).has(a.id))!, m = open(s);
     m.press(me.hex); m.point(foe.hex);
     expect(m.panel()!.title).toBe('Chase the Morivik scouting party');
     expect(m.facts()[1]).toBe('Likely to flee');
@@ -402,7 +402,7 @@ describe('capitals and towns (#297)', () => {
     m.press(own.hex);
     expect(m.panel()!.tabs!.map(t => [t.id, t.on])).toEqual([[`a:${own.id}`, true], [`p:${seat.id}`, false]]);
     m.armies.panel.onTab(`p:${seat.id}`);
-    expect(m.panel()).toMatchObject({ name: seat.name, help: 'Click units to call them out.' });
+    expect(m.panel()).toMatchObject({ name: seat.name, help: 'Click units to send them out.' });
     expect(m.panel()!.tabs!.map(t => t.on)).toEqual([false, true]);
     m.armies.panel.onTab(`a:${own.id}`);
     expect(m.panel()!.name).toBe('Aquilar army');
@@ -431,7 +431,7 @@ describe('capitals and towns (#297)', () => {
     m.armies.back();
     expect(m.panel()!.help).toContain('Click a hex to march there');
     m.armies.panel.onTab(`p:${seat.id}`); m.armies.panel.onUnit(seat.units[0]!.id);
-    expect(m.panel()!.acts![0]!.tip).toBe('They come out as an army and can set out next turn, not in this one.');
+    expect(m.panel()!.acts![0]!.tip).toMatch(/Rested men can march at once.*a captain leads them/);
     m.armies.panel.onAct('muster');
     expect(JSON.parse(m.orders.pop()!)).toEqual({ kind: 'muster', place: seat.id, units: [seat.units[0]!.id] });
   });
@@ -629,5 +629,47 @@ describe('the news on the map', () => {
     expect(m.ids().includes(id)).toBe(api.sight(r.state).has(id));
     expect(m.pans).toEqual([]);
     expect(toldOf({ kind: 'turn', text: '' }, r.state, [])).toBeNull();
+  });
+});
+
+describe('more than one army at a time (Eric, Dec 24: "Press and hold is one way")', () => {
+  const all = api.newGame({ seed: 3, faction: 'valley', heir: 'livara' }), [one, two] = all.armies.filter(a => a.faction === 'valley') as [CampaignArmy, CampaignArmy];
+  const s: CampaignState = { ...all, armies: [one, two] };
+
+  it('press and hold adds an army to the one that is picked, and one button sends it there', () => {
+    const m = open(s);
+    m.press(one.hex);
+    expect(m.armies.hold(...m.at(two.hex), false)).toBe(true);
+    expect(m.panel()!.title).toBe(`Gather at the ${one.name}`);
+    expect(m.facts()[0]).toMatch(/^Second Aquilar: (this turn|\d turns)$/);
+    m.armies.qa.act('gather');
+    expect(m.orders).toEqual([JSON.stringify({ kind: 'gather', into: one.id, armies: [two.id] })]);
+  });
+  it('a button does the same without a hidden gesture, a second press takes one out, and Escape lets go', () => {
+    const m = open(s);
+    m.press(one.hex);
+    m.armies.qa.act('gathering');
+    expect(m.panel()!.title).toBe('No army picked yet');
+    m.press(two.hex);
+    expect(m.panel()!.acts!.map(a => a.label)).toEqual(['March and join', 'Cancel']);
+    m.press(two.hex);
+    expect(m.panel()!.acts!.map(a => a.label)).toEqual(['Cancel']);
+    m.armies.back();
+    expect(m.panel()!.name).toBe(one.name);
+    expect(m.orders).toEqual([]);
+  });
+  it('offers no march when the armies would be more than 20 units together, and says so', () => {
+    const big = { ...two, units: [...two.units, ...Array.from({ length: 21 - one.units.length - two.units.length }, (_, i) => ({ ...two.units[1]!, id: 90_000 + i }))] };
+    const m = open({ ...s, armies: [one, big], nextId: 91_000 });
+    m.press(one.hex);
+    m.armies.hold(...m.at(two.hex), false);
+    expect(m.panel()!.acts!.map(a => a.label)).toEqual(['Cancel']);
+    expect(m.panel()!.lines).toEqual(['An army has at most 20 units, and this would be 21.']);
+  });
+  it('held with nothing picked it is simply picked, and there is nothing to hold on open ground', () => {
+    const m = open(s);
+    expect(m.armies.hold(...m.at(one.hex), true)).toBe(true);
+    expect(m.panel()!.name).toBe(one.name);
+    expect(m.armies.hold(5000, 5000, true)).toBe(false);
   });
 });

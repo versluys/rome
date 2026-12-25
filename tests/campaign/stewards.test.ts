@@ -23,6 +23,19 @@ const end = (g: Game): Game => g.do({ kind: 'endTurn' });
 const lost = (g: Game, ...regions: string[]): void => { g.s = { ...g.s, regions: { ...g.s.regions, ...Object.fromEntries(regions.map(r => [r, 'basin' as const])) } }; };
 
 describe('a steward', () => {
+  it('makes one army of all that stand in his capital, whichever of them has the general', () => {
+    const general = (id: number): CampaignUnit => ({ id, t: 'hc_hearth', name: 'General', men: 40 });
+    for (const n of [2, 3, 4]) for (let who = -1; who < n; who++) {
+      const g = game(), { units: _, ...first } = g.army('cascadia'), all = Array.from({ length: n }, (_, i): CampaignArmy => ({ ...first, id: 800 + i, name: `Host ${i}`, units: [...(i === who ? [general(810 + i)] : []), ...foot(820 + i, 80)] }));
+      g.s = { ...g.s, armies: [...g.s.armies.filter(a => a.faction !== 'cascadia'), ...all] };
+      end(g);
+      const left = g.s.armies.filter(a => a.faction === 'cascadia');
+      expect(left.map(a => a.name), `${n} armies, the general in ${who}`).toEqual([`Host ${Math.max(who, 0)}`]);
+      expect(left[0]!.units.map(u => u.id).sort()).toEqual(all.flatMap(a => a.units.map(u => u.id)).sort());
+      end(g); // and the campaign goes on
+    }
+  });
+
   it('leaves everybody alone who leaves his land alone', () => {
     const g = at(game(), '14,0'), s = g.s.armies;
     for (let i = 0; i < 8; i++) end(g);
@@ -124,11 +137,17 @@ describe('a steward', () => {
     expect(g.s.garrisons).toEqual({});
     expect(out(STEWARD_SALLY - 1, ['0,0', 500]).s.armies).toHaveLength(2);
     expect(out(STEWARD_SALLY, ['44,0', 5000]).s.garrisons).toHaveProperty(['capital:r-Rogue']);
+    // No more than twenty units at a time. The others wait inside.
+    const many = at(game(), '0,0'); size(many, 'basin', 500);
+    many.s = { ...many.s, garrisons: { ...many.s.garrisons, 'capital:r-Rogue': Array.from({ length: 26 }, (_, i) => foot(4000 + i, 60)[0]!) }, nextId: 4100 };
+    end(many);
+    expect(many.s.armies.at(-1)!.units).toHaveLength(20);
+    expect(many.s.garrisons!['capital:r-Rogue']).toHaveLength(6);
     // On the real map the starting garrison stays.
     const api = createCampaign(realWorld()), s = api.newGame({ seed: 1, faction: 'southland' }), hood = 'capital:hood', real = new Game(api, { ...s, garrisons: { ...s.garrisons, [hood]: [...s.garrisons![hood]!, ...foot(5000, 300)] }, nextId: 6000 });
     end(real);
     expect(real.s.garrisons![hood]).toEqual(s.garrisons![hood]);
-    expect(count(real.s.armies.at(-1)!)).toBe(300);
+    expect(count(real.s.armies.at(-1)!)).toBeGreaterThanOrEqual(300); // and their losses are made up while they are inside
     expect(real.events).toHaveLength(1); // and nobody is told
   });
 });
@@ -141,7 +160,9 @@ describe('on the real map', () => {
       const g = new Game(api, api.newGame({ seed: 1, faction, ...(faction === 'valley' && { heir: 'tavian' as const }) })), start = g.s.armies.map(a => a.hex);
       for (const a of g.s.armies) if (a.faction !== faction && !a.name.endsWith('scouting party')) expect(postOf(land, g.s, a)!.hex).toBe(a.hex);
       for (let i = 0; i < 8; i++) end(g);
-      expect(g.s.armies.map(a => a.hex)).toEqual(start);
+      expect(g.s.armies.slice(0, start.length).map(a => a.hex)).toEqual(start);
+      // Whoever was raised since stands at a post of his own.
+      for (const a of g.s.armies.slice(start.length)) expect(postOf(land, g.s, a)!.hex).toBe(a.hex);
       expect(g.s.regions).toEqual(api.newGame({ seed: 1, faction, ...(faction === 'valley' && { heir: 'tavian' as const }) }).regions);
     }
   });

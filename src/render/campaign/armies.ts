@@ -24,7 +24,7 @@ import { FACTION_COLORS } from '../map/layers/regions';
 import { aimAt, aimWords, cityWords, placeAim, placeWords, type Aim, type AimWords, type PlaceAim } from './aim';
 import { film, type Cue, type Shot, type Walk } from './film';
 import { armyOffers, HOLD, placeOffers, type Offer, type Offers } from './ranks';
-import { cards, cardTips, garrisonWords, inspect, inspectPlace, tabs, tagText } from './roster';
+import { cards, cardTips, garrisonWords, inspect, inspectPlace, shortName, tabs, tagText } from './roster';
 import { cityOf, count, look, lookPlaces, menOf, type OwnArmy, type SeenArmy, type SeenPlace, type SeenUnit } from './seen';
 
 interface Marcher extends Figure {
@@ -43,7 +43,9 @@ export interface Commands {
   halt(army: number): void;
   endTurn(): void;
   /** Splitting, joining, garrisons, and to hold. */
-  order(o: Extract<CampaignOrder, { kind: 'split' | 'join' | 'garrison' | 'muster' | 'stand' }>): void;
+  order(o: Extract<CampaignOrder, { kind: 'split' | 'join' | 'gather' | 'garrison' | 'muster' | 'stand' }>): void;
+  /** The panel of one of his places: what it earns and trains. */
+  city(place: string): void;
   /** An event is on show now: say it. */
   tell(e: CampaignEvent): void;
 }
@@ -94,7 +96,7 @@ export class CampaignArmies implements MapArmies {
   private changed = true;
   private lit = '';
   /** Armies are walking for the player to see. */
-  private playing = false; private skipping = false;
+  private playing = false; private skipping = false; /** Picking the armies that are to come to his. */ private gathering = false; private readonly group = new Set<number>();
   /** The camera goes with this army, and keeps the one that runs from it in the window too. */
   private follow: Marcher | null = null; private prey: Marcher | null = null;
   /** The camera's distance as this left it, or null once the player has zoomed himself. */
@@ -334,6 +336,7 @@ export class CampaignArmies implements MapArmies {
   tap(px: number, py: number, hex: HexRecord | undefined, touch: boolean): boolean {
     this.stage.touched();
     if (this.playing) { this.skip(); return true; }
+    if (this.gathering) { const x = this.stage.hit(px, py, touch, null); if (x) this.add(x); return true; }
     const u = this.stage.hit(px, py, touch, this.sel), own = this.own(), place = hex && this.placeAt.get(hex.id);
     if (u && !(own && !this.mine(u))) { this.select(u === this.sel ? null : u); return true; }
     if (!own) {
@@ -353,9 +356,35 @@ export class CampaignArmies implements MapArmies {
     return true;
   }
 
+  /**
+   * Press and hold, or Shift and click: picks more than one army (Eric, Dec 24). The first one picked is where they
+   * gather, and each one held after it is added, or taken out again.
+   */
+  hold(px: number, py: number, touch: boolean): boolean {
+    this.stage.touched();
+    const u = this.playing ? null : this.stage.hit(px, py, touch, null);
+    if (!u || !this.mine(u)) return false;
+    if (!this.own()) this.select(u); else this.add(u);
+    return true;
+  }
+  /** One more army to come to the one that is picked, or one less. */
+  private add(u: Marcher): void {
+    if (!this.mine(u) || u === this.sel || this.playing) return;
+    if (!this.group.delete(u.army.id)) this.group.add(u.army.id);
+    this.gather(true);
+  }
+  /** Picking armies that are to come, or done with it. */
+  private gather(on: boolean): void {
+    this.gathering = on; this.look = null; this.picks = new Set(); this.i.mark(undefined);
+    if (!on) this.group.clear();
+    for (const x of this.units) if (x.fig) x.fig.selected = x === this.sel || this.group.has(x.army.id);
+    this.refresh();
+  }
+
   hover(px: number, py: number, hex: HexRecord | undefined): boolean {
     this.stage.touched();
     const u = this.stage.hit(px, py, false, this.sel);
+    if (this.gathering) return !!u && this.mine(u);
     if (this.own() && !this.playing) { const was = this.look?.to; this.preview(u ? (this.mine(u) ? undefined : u.army.hex) : hex?.id); this.panel.rest(this.said ? { ...(this.look?.to === was && this.resting ? this.resting : (this.resting = { x: px, y: py })), text: this.said } : null); }
     return !!u || (!this.playing && !this.own() && !!hex && this.placeAt.has(hex.id));
   }
@@ -365,7 +394,8 @@ export class CampaignArmies implements MapArmies {
 
   select(u: Marcher | null): void {
     if (u === this.sel && !this.city) return;
-    if (this.sel?.fig) this.sel.fig.selected = false;
+    for (const x of this.units) if (x.fig) x.fig.selected = false;
+    this.gathering = false; this.group.clear();
     this.sel = u; this.look = null; this.city = null; this.picks = new Set();
     if (u?.fig) u.fig.selected = true;
     this.i.mark(undefined);
@@ -390,7 +420,11 @@ export class CampaignArmies implements MapArmies {
   private act(id: string): void {
     const own = this.own(), offer = this.offers.list.find(o => o.id === id);
     if (this.playing) return;
-    if (id === 'all') this.pickUnits(new Set(this.pickable().map(u => u.id)));
+    if (id === 'gathering') this.gather(true);
+    else if (id === 'alone') this.gather(false);
+    else if (id === 'gather' && own) { const armies = [...this.group]; this.gather(false); this.on.order({ kind: 'gather', into: own.army.id, armies }); }
+    else if (id === 'city' && this.city) this.on.city(this.city);
+    else if (id === 'all') this.pickUnits(new Set(this.pickable().map(u => u.id)));
     else if (id === 'none') this.pickUnits(new Set());
     else if (id.startsWith('go:') && own) { this.i.mark(undefined); this.on.march(own.army.id, id.slice(3)); }
     else if (offer) this.on.order(offer.order);
@@ -405,7 +439,7 @@ export class CampaignArmies implements MapArmies {
   /** Something is picked or being looked at, so Escape lets go of that first. */
   get picked(): boolean { return !!this.sel || !!this.city; }
   /** Escape: the picked cards first, then the army or place. */
-  back(): void { if (this.picks.size) this.pickUnits(new Set()); else this.select(null); }
+  back(): void { if (this.gathering) this.gather(false); else if (this.picks.size) this.pickUnits(new Set()); else this.select(null); }
 
   /** The next army of the player's that has not moved, or the next one of all, in the middle of the window. */
   next(): void {
@@ -513,10 +547,12 @@ export class CampaignArmies implements MapArmies {
   }
   private cityWords(p: SeenPlace): PanelState {
     const region = this.i.network.regions.regions.find(r => r.id === p.region)?.name ?? p.name, out: PanelState = { ...inspectPlace(p, region), tabs: this.tabsOf(p.hex) };
-    if (!p.mine || !p.units.length) return out;
+    if (!p.mine) return out;
+    const open: PanelAct = { id: 'city', label: `Open ${p.name}`, main: true, small: true, tip: 'What it earns, the men it can train, and how to make up losses.' };
+    if (!p.units.length) return { ...out, acts: [open] };
     this.offers = placeOffers(this.api, this.on.state(), p.id, [...this.picks]);
     if (this.picks.size) return { ...out, ...this.picking(p.units) };
-    return { ...out, help: joinTips(`${this.i.touch ? 'Tap' : 'Click'} units to call them out.`, out.help), acts: p.units.length > 1 ? [{ id: 'all', label: 'Pick all' }] : [] };
+    return { ...out, help: joinTips(`${this.i.touch ? 'Tap' : 'Click'} units to send them out.`, out.help), acts: [open, ...(p.units.length > 1 ? [{ id: 'all', label: 'Pick all' }] : [])] };
   }
   /** What is said of a march at an army or a place, or null when there is none to be had. */
   private aimed(u: Own, { foe, aim, city, place, siege }: Way): AimWords | null {
@@ -537,15 +573,35 @@ export class CampaignArmies implements MapArmies {
   }
 
   /** The word on the panel of an army that will not run: it was told to hold, or stands in a city of his (#301). */
+  /** The button that starts the gathering, for whoever does not know that he can press and hold. */
+  private others(u: Own): PanelAct[] {
+    return this.units.some(x => this.mine(x) && x !== u) ? [{ id: 'gathering', label: 'Gather armies', tip: `Pick other armies of yours, and they march here and join this one. The quick way: ${this.i.touch ? 'press and hold them' : 'hold Shift and click them'} on the map.` }] : [];
+  }
+  /** The captain of an army without a general (Eric, Dec 24). */
+  private leader(id: number): string { const a = this.on.state().armies.find(x => x.id === id); return a ? this.api.leader(a) : ''; }
   private stands(a: OwnArmy): Pick<PanelState, 'state'> {
     const here = this.placeAt.get(a.hex);
     return a.stand ? { state: { text: 'Holding', tip: HOLD } } : here?.mine ? { state: { text: `Holds ${here.name}`, tip: `No army runs from a city of its own. If ${here.name} is attacked, everybody in it fights together behind the gate, until half of them are dead.` } } : {};
   }
 
+  /** Which armies come to the one that is picked, and when they are there. */
+  private gatherWords(u: Own): PanelState {
+    const s = this.on.state(), coming = this.units.filter((x): x is Own => this.group.has(x.army.id) && this.mine(x)), men = [u, ...coming].reduce((n, x) => n + menOf(x.army), 0);
+    const facts = coming.map(({ army }): PanelFact => {
+      const plan = army.hex === u.army.hex ? null : this.api.plan(s, army.id, u.army.hex), turns = plan?.stops.length;
+      return { text: `${shortName(army)}: ${army.hex === u.army.hex ? 'here' : !plan ? 'no way' : turns === 1 ? 'this turn' : `${turns} turns`}`, tip: plan || army.hex === u.army.hex ? 'It marches there, follows if that army moves on, and joins it when they meet.' : 'There is no way there that is open now.' };
+    });
+    const r = coming.length ? this.api.apply(s, { kind: 'gather', into: u.army.id, armies: coming.map(x => x.army.id) }) : null, no = r && !r.ok ? r.reason : '';
+    return { name: u.army.name, title: coming.length ? `Gather at the ${u.army.name}` : 'No army picked yet', ...(coming.length && { note: count(men, 'man', 'men') }), facts, lines: no ? [no] : [],
+      help: `${this.i.touch ? 'Tap or hold' : 'Click'} your other armies on the map to add them, and again to take one out. They march to the ${u.army.name} and become one army with it.`,
+      acts: [...(coming.length && !no ? [{ id: 'gather', label: 'March and join', main: true, small: true } as const] : []), { id: 'alone', label: 'Cancel', small: true }] };
+  }
+
   private words(u: Own, way: Way | null): PanelState {
+    if (this.gathering) return this.gatherWords(u);
     const a = u.army, s = this.on.state(), { words } = this.ground, who = this.who(a), left = a.left / MARCH_UNIT, touch = this.i.touch, tap = touch ? 'Tap' : 'Click';
     // On a phone the cards make room for the way while he looks at one.
-    const bare = !!this.look && this.i.small, out: PanelState = { name: a.name, left, allowance: this.allowance, lines: [], ...(!this.look && this.stands(a)), ...(!bare && { ...cards(a, true), tabs: this.tabsOf(a.hex), picked: this.picks }) };
+    const bare = !!this.look && this.i.small, out: PanelState = { name: a.name, left, allowance: this.allowance, lines: [], ...(!this.look && this.stands(a)), ...(!bare && { ...cards(a, true), ...(!a.units.some(x => x.general) && { note: `${cards(a, true).note}, ${this.leader(a.id)}` }), tabs: this.tabsOf(a.hex), picked: this.picks }) };
     if (!this.look) {
       const here = this.placeAt.get(a.hex), others = this.units.filter((x): x is Own => this.mine(x) && x !== u && x.army.hex === a.hex).map(x => x.army);
       this.offers = armyOffers(this.api, s, a, [...this.picks], others, here);
@@ -554,7 +610,7 @@ export class CampaignArmies implements MapArmies {
         const { acts, facts, lines } = this.beside(u), into = here?.mine ? `put ${a.units.length > 1 ? 'them' : 'it'} into ${here.name}` : '';
         const go = left < 0.4 ? 'He has no movement left. End the turn to rest him.' : `${tap} a hex to ${touch ? 'see the way there, and again to march' : 'march there'}. The pale area is as far as he gets this turn.`;
         const ranks = a.units.length > 1 ? `${tap} units to split them off${into && ` or ${into}`}.` : into && `${tap} the unit to ${into}.`;
-        return { ...out, facts, lines, help: joinTips(go, ranks, cardTips(a.units)), acts: [...acts, ...this.offers.list] };
+        return { ...out, facts, lines: [...lines, ...(this.offers.no ? [this.offers.no] : [])], help: joinTips(go, ranks, cardTips(a.units)), acts: [...acts, ...this.offers.list, ...this.others(u)] };
       }
       out.acts = this.offers.list;
     }
@@ -574,7 +630,11 @@ export class CampaignArmies implements MapArmies {
     const warn = who.season === 'winter' ? null : words.beforeWinter(plan.hexes[plan.stops[0]!]!, SEASONS[s.turn % SEASONS.length]!);
     Object.assign(out, { passing, facts, title: at ? at.title : bar ? `The ${isPlace(bar) ? `garrison of ${bar.name}` : bar.name} bars the way` : d.title.replace(/^To (.* region)$/, 'To the $1') });
     if (warn) out.lines.push(warn);
-    if (!this.look) { out.stop = true; out.help = 'He goes on by himself when you end the turn. Stop takes the order back.'; }
+    if (!this.look) {
+      out.stop = true; out.help = 'He goes on by himself when you end the turn. Stop takes the order back.';
+      const to = s.armies.find(x => x.id === s.armies.find(y => y.id === a.id)?.joins);
+      if (to) facts.unshift({ text: `Joins the ${to.name}`, tip: 'It follows that army if it moves on, and they become one when they meet.' });
+    }
     else if (touch) {
       out.march = !moves ? 'Send' : at?.go ?? (bar ? 'March up' : 'March');
       out.help = 'Tap the same hex again, or the gold button, to give the order. Tap another hex to look at that way.';
@@ -605,7 +665,7 @@ export class CampaignArmies implements MapArmies {
   boxes(): [number, number, number, number][] { return [...this.stage.boxes(), ...this.panel.boxes]; }
   overlay(): void {
     const t = new Map<string, Tag>();
-    for (const u of this.units) { const [x, z] = this.stage.at(u); t.set(String(u.army.id), { x, y: this.i.ctx.groundY(x, z), z, ...(u.army.mine && { left: u.army.left / MARCH_UNIT }), ...(u === this.prey && { above: this.stage.tall(u) }), selected: u === this.sel }); }
+    for (const u of this.units) { const [x, z] = this.stage.at(u); t.set(String(u.army.id), { x, y: this.i.ctx.groundY(x, z), z, ...(u.army.mine && { left: u.army.left / MARCH_UNIT }), ...(u === this.prey && { above: this.stage.tall(u) }), selected: u === this.sel || this.group.has(u.army.id) }); }
     this.panel.update(this.i.camera, t, this.allowance, this.stage.visible);
   }
 

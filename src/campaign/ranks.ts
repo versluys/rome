@@ -1,12 +1,43 @@
 // Splitting and joining armies, putting men into a place and calling them out. All of it happens in the army's own
 // hex, and nobody gets march out of it that he did not have.
 import type { CampaignArmy, CampaignOrder, CampaignState, CampaignUnit } from '../shared/campaign';
-import { freshName, inOrder, withArmy, withoutArmy } from './armies';
+import { armyById, captained, freshName, goneIn, inOrder, isGeneral, leaderOf, withArmy, withoutArmy } from './armies';
 import type { Land, Place } from './land';
 import type { News } from './news';
 import { garrisonOf, holderOf, withGarrison } from './places';
+import { ARMY_UNITS, GENERAL_NAME } from './rules';
 
 type Ranks = Extract<CampaignOrder, { kind: 'split' | 'join' | 'garrison' | 'muster' }>;
+
+/** Why so many units cannot be one army, or nothing when they can. */
+export const tooMany = (units: number): string | undefined => (units > ARMY_UNITS ? `An army has at most ${ARMY_UNITS} units, and this would be ${units}.` : undefined);
+
+/**
+ * Armies on their way to join another one (Eric, Dec 24), looked at after every order. One that has reached it joins
+ * it, and the army with the general keeps its name. One that is still on the way follows it when it has moved on.
+ * One that was stopped, whose friend is no more or whose friend has no room left stands on its own again.
+ */
+export function meetUp(l: Land, start: CampaignState, own: (s: CampaignState, id: number) => CampaignArmy | string, news: News): CampaignState {
+  let s = start;
+  for (const { id } of start.armies) {
+    const a = armyById(s, id), t = a && a.joins !== undefined ? armyById(s, a.joins) : undefined;
+    if (s.battle || !a || a.joins === undefined) continue;
+    if (!t || t.faction !== a.faction) { s = withArmy(s, id, { joins: null }); continue; }
+    if (t.hex === a.hex) {
+      const led = (x: CampaignArmy): boolean => x.units.some(isGeneral), [from, into] = led(a) && !led(t) ? [t, a] : [a, t];
+      const done = ranks(l, withArmy(s, id, { joins: null }), { kind: 'join', army: from.id, into: into.id }, n => own(s, n), news);
+      if (typeof done === 'string') {
+        s = withArmy(s, id, { joins: null });
+        news.add({ kind: 'ranks', hex: a.hex, army: a.id, text: `The ${a.name} has reached the ${t.name} and stands beside it. ${done}` });
+        continue;
+      }
+      // Whoever was on the way to the army that is no more goes to the one it has become.
+      s = { ...done, armies: done.armies.map(x => (x.joins === from.id && x.id !== into.id ? { ...x, joins: into.id } : x)) };
+    } else if (!a.goal) s = withArmy(s, id, { joins: null });
+    else if (a.goal !== t.hex) s = withArmy(s, id, { goal: t.hex });
+  }
+  return s;
+}
 
 /** The units picked, in the order they stand in, and the ones that stay. Or why that cannot be. */
 function pick(units: readonly CampaignUnit[], ids: readonly number[], where: string): { out: CampaignUnit[]; stay: CampaignUnit[] } | string {
@@ -29,9 +60,11 @@ export function ranks(l: Land, s: CampaignState, o: Ranks, own: (id: number) => 
     if (holderOf(s, p) !== s.player) return `${p.name} is not yours.`;
     const got = pick(garrisonOf(s, p.id), o.units, `in ${p.name}`);
     if (typeof got === 'string') return got;
-    // They have kept no count of what they marched before they went in, so they march next turn.
-    const { state, army } = newArmy(withGarrison(s, p.id, got.stay), s.player, p.hex, 0, got.out);
-    news.add({ kind: 'ranks', hex: p.hex, army: army.id, place: p.id, text: `${count(army.units.length, 'marches', 'march')} out of ${p.name} as the ${army.name}. It can set out next turn.` });
+    const full = tooMany(got.out.length);
+    if (full) return full;
+    // Rested men set out at once (Eric, Dec 24). Whoever went in this turn has marched already, and waits for the next.
+    const tired = got.out.some(u => u.since === s.turn), made = newArmy(withGarrison(s, p.id, got.stay), s.player, p.hex, tired ? 0 : l.full, got.out.map(({ since: _, ...u }) => u)), state = captained(made.state), army = armyById(state, made.army.id)!;
+    news.add({ kind: 'ranks', hex: p.hex, army: army.id, place: p.id, text: `${count(army.units.length, 'marches', 'march')} out of ${p.name} as the ${army.name}, led by ${leaderOf(army) === GENERAL_NAME ? 'their general' : leaderOf(army)}.${tired ? ' It can set out next turn.' : ''}` });
     return state;
   }
   const a = own(o.army);
@@ -41,6 +74,8 @@ export function ranks(l: Land, s: CampaignState, o: Ranks, own: (id: number) => 
     if (typeof b === 'string') return b;
     if (a.id === b.id) return 'An army cannot join itself.';
     if (a.hex !== b.hex) return `The ${a.name} and the ${b.name} are not in the same place.`;
+    const full = tooMany(a.units.length + b.units.length);
+    if (full) return full;
     // Together they are as tired as the one that has marched farther.
     const next = withArmy(withoutArmy(s, a.id), b.id, { units: inOrder([...b.units, ...a.units]), left: Math.min(a.left, b.left) });
     news.add({ kind: 'ranks', hex: b.hex, army: b.id, text: `The ${a.name} joins the ${b.name}.` });
@@ -57,7 +92,7 @@ export function ranks(l: Land, s: CampaignState, o: Ranks, own: (id: number) => 
   const p: Place | undefined = l.placeAt.get(a.hex);
   if (!p) return `The ${a.name} is in no town. Only a capital or a town can take a garrison.`;
   if (holderOf(s, p) !== s.player) return `${p.name} is not yours.`;
-  const next = withGarrison(got.stay.length ? withArmy(s, a.id, { units: got.stay }) : withoutArmy(s, a.id), p.id, inOrder([...garrisonOf(s, p.id), ...got.out]));
+  const next = withGarrison(got.stay.length ? withArmy(s, a.id, { units: got.stay }) : withoutArmy(s, a.id), p.id, inOrder([...garrisonOf(s, p.id), ...goneIn(got.out, s.turn)]));
   news.add({ kind: 'ranks', hex: p.hex, army: a.id, place: p.id, text: got.stay.length ? `${count(got.out.length, 'goes', 'go')} from the ${a.name} into the garrison of ${p.name}.` : `The ${a.name} joins the garrison of ${p.name}.` });
   return next;
 }

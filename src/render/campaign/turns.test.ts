@@ -4,7 +4,7 @@ import { createCampaign } from '../../campaign';
 import type { CampaignEvent, CampaignHost, CampaignState } from '../../shared/campaign';
 import { put, row, small } from '../../../tests/campaign/world';
 import { resultOf, type BattleResult } from './outcome';
-import { Turns, type Table } from './turns';
+import { Turns, type Choice, type Table } from './turns';
 
 const api = createCampaign(small({ hexes: row(14), seats: { basin: '0,0', valley: '3,0', southland: '9,0' } }));
 const tick = () => new Promise(r => setTimeout(r));
@@ -12,7 +12,7 @@ const tick = () => new Promise(r => setTimeout(r));
 /** A table and screens that write down what happens. */
 function open(start: CampaignState) {
   const log: string[] = [], saved: [string, CampaignState][] = [], changes: CampaignState[] = [];
-  let press: (() => void) | null = null, end: ((r: BattleResult | null) => void) | null = null, hold: (() => void) | null = null, slow = false;
+  let press: ((c: Choice) => void) | null = null, end: ((r: BattleResult | null) => void) | null = null, hold: (() => void) | null = null, slow = false;
   const table: Table = {
     show: async (e: readonly CampaignEvent[]) => { log.push(`show ${e.map(x => x.kind).join()}`); },
     refuse: r => { log.push(`no: ${r}`); },
@@ -22,10 +22,10 @@ function open(start: CampaignState) {
   };
   const host: CampaignHost = {
     save: async (s, kind) => { log.push(`save ${kind}`); saved.push([kind, s]); if (slow) await new Promise<void>(done => { hold = done; }); },
-    menu: () => undefined, changed: s => { log.push('changed'); changes.push(s); },
+    menu: () => undefined, city: () => undefined, changed: s => { log.push('changed'); changes.push(s); },
   };
   const turns = new Turns(api, host, table, start);
-  return { turns, log, saved, changes, press: async () => { press!(); await tick(); }, end: async (r: BattleResult | null) => { end!(r); await tick(); }, slow: () => { slow = true; }, release: async () => { hold!(); await tick(); } };
+  return { turns, log, saved, changes, press: async (c: Choice = 'fight') => { press!(c); await tick(); }, end: async (r: BattleResult | null) => { end!(r); await tick(); }, slow: () => { slow = true; }, release: async () => { hold!(); await tick(); } };
 }
 const fresh = () => api.newGame({ seed: 5, faction: 'basin' });
 const me = (s: CampaignState) => s.armies.find(a => a.faction === s.player)!;
@@ -89,6 +89,21 @@ describe('the course of a campaign', () => {
     expect(t.saved.map(s => s[0])).toEqual(['battle', 'auto']);
   });
 
+  it('settles a hopeless battle without opening it, and saves as after a played one', async () => {
+    const few = (n: number) => { const s = fresh(), foe = s.armies.find(a => a.faction === 'valley')!; return { ...s, armies: s.armies.filter(a => a.id !== foe.id), garrisons: { 'capital:r-valley': foe.units.slice(3, 4).map(u => ({ ...u, men: n })) } } as CampaignState; };
+    const t = open(few(60));
+    void t.turns.give({ kind: 'march', army: me(t.turns.state).id, to: '3,0' });
+    await tick();
+    const at = t.turns.state, offer = api.settling!(at)!;
+    await t.press('settle');
+    expect(t.log.slice(2)).toEqual(['meet', 'changed', 'save auto', 'show battle,battle,marched,taken', 'ready']);
+    expect(t.log).not.toContain('fight');
+    expect(t.turns.waiting).toBe(false);
+    const after = api.apply(at, offer.order);
+    expect(after.ok && api.hash(after.state)).toBe(api.hash(t.turns.state));
+    expect([t.turns.state.won, t.turns.state.battle]).toEqual([1, undefined]);
+  });
+
   it('opens at the battle of a save, and offers it again when it could not be fought', async () => {
     const first = open(fresh());
     void first.turns.give({ kind: 'march', army: me(first.turns.state).id, to: '3,0' });
@@ -115,5 +130,19 @@ describe('the course of a campaign', () => {
     expect(t.log.length).toBe(n);
     await t.turns.give({ kind: 'endTurn' });
     expect(t.turns.state).toBe(at);
+  });
+});
+
+describe('an order from a panel over the map', () => {
+  it('is carried out at once, told on the map, and answered when it is refused', () => {
+    const t = open(fresh()), before = t.turns.state;
+    expect(t.turns.keep({ kind: 'tax', level: 'high' })).toBe(true);
+    expect(t.turns.state).not.toBe(before);
+    expect(api.realm(t.turns.state).tax).toBe('high');
+    expect(t.changes).toHaveLength(1);
+    expect(t.turns.waiting).toBe(false); // the next order goes through
+    const seat = [...api.places(t.turns.state).values()].find(x => x.faction === 'basin' && x.kind === 'capital')!;
+    expect(t.turns.keep({ kind: 'recruit', place: seat.id, t: 'nobody' })).toEqual(expect.any(String));
+    expect(t.changes).toHaveLength(1);
   });
 });

@@ -294,6 +294,9 @@ Spiral 2 is #306. It is built in two parts: the rules first, measured in seeded 
 - **Grain follows the real soil.** Talassa has 45% of the map's grain and Almadena 5%. Until trade comes in spiral 3, Almadena buys grain with coin at a poor price.
 - **Taxes are one setting for the whole realm:** low, normal or high. High brings coin now and slows the growth of men to recruit.
 - Road building is its own small step after this spiral.
+- **Built, waiting for his playtest (Dec 24).** Seeded campaigns of 40 turns, with a stand-in for the battles: an army is trained again in 3 to 4 turns; an early army and growth first end close together for Aquilar and Talassa; no tax level is always right. The weak point is that Almadena and Morivik hardly gain land under any plan.
+- **From his first play of it (Dec 24):** units churned in front of a gate when a group was ordered through (#315, fixed: they pass in a column); he wants to send garrisoned men into the field under a captain, and a new general at the main capital every year or two (#314, built).
+- **Rules he has not seen:** a quarter of the coin over 4,000 is spent by the court each turn, and grain comes in evenly over the year instead of at a harvest.
 
 ### Known risks
 

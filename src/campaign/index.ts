@@ -9,23 +9,31 @@
 //   flight.ts    whoever loses runs: to a capital at home, 8 to 10 hexes elsewhere
 //   ranks.ts     splitting, joining, garrisons
 //   battles.ts   the armies of a battle, and its result
+//   settle.ts    the result of a battle one side cannot win, when the player settles it without playing
 //   deploy.ts    where units stand when a battle opens
+//   economy.ts   coin, grain and men: what land gives, what armies eat, the accounts and closing them
+//   recruit.ts   training, making up losses, sending men home, taxes, buying grain, and what a city shows
 //   season.ts    end of turn
+//   generals.ts  a new general every year or two
 //   stewards.ts  who moves the other factions' armies
+//   treasurer.ts how a steward taxes, feeds and recruits
 //   sight.ts     the fog of war: what the player sees, and what a faction knows
 //   ground.ts    the ground he sees and has seen
 //   news.ts      what he is told, cut to what he saw
 import { FACTION_NAMES, type CampaignArmy, type CampaignOrder, type CampaignState, type CreateCampaign, type OrderResult } from '../shared/campaign';
-import { armyById, enemies, farBigger, fitMen, strongest, withArmy } from './armies';
+import { armyById, enemies, farBigger, captained, fitMen, leaderOf, strongest, withArmy } from './armies';
 import { battleArmies, battleWalls, settle } from './battles';
+import { realm, warn, withEconomy } from './economy';
 import { explore, ground } from './ground';
 import { hashState } from './hash';
 import { readLand } from './land';
 import { holds, noWay, outnumbered, plan, reach, shorten, walk } from './marching';
 import { News } from './news';
 import { asArmy, asOne, garrisonOf, holderOf, places, sideOf } from './places';
-import { ranks } from './ranks';
+import { meetUp, ranks, tooMany } from './ranks';
+import { city, raise } from './recruit';
 import { nextTurn, walkOn } from './season';
+import { settling } from './settle';
 import { eyes, posts, sight } from './sight';
 import { newGame } from './start';
 
@@ -42,9 +50,10 @@ export const createCampaign: CreateCampaign = world => {
   }
 
   function apply(given: CampaignState, o: CampaignOrder): OrderResult {
-    const s = fitMen(given), news = new News(land, s);
+    const s = withEconomy(land, fitMen(given)), news = new News(land, s);
     const yes = (done: CampaignState): OrderResult => {
-      const state = shorten(land, done, news);
+      const state = captained(meetUp(land, shorten(land, done, news), own, news));
+      if (!state.battle) warn(land, s, state, o.kind === 'endTurn', news);
       // An older save starts from what he saw when he gave the order.
       return { ok: true, state: { ...state, explored: explore(land, state, [...news.trod, ...posts(s)]) }, events: news.events };
     };
@@ -60,22 +69,49 @@ export const createCampaign: CreateCampaign = world => {
       return typeof done === 'string' ? no(done) : yes(done);
     }
 
+    if (o.kind === 'tax' || o.kind === 'recruit' || o.kind === 'cancel' || o.kind === 'refill' || o.kind === 'disband' || o.kind === 'buyGrain') {
+      const done = raise(land, s, o, news);
+      return typeof done === 'string' ? no(done) : yes(done);
+    }
+
+    if (o.kind === 'gather') {
+      const into = own(s, o.into), all = [...new Set(o.armies)].map(id => own(s, id));
+      if (typeof into === 'string') return no(into);
+      const wrong = all.find((x): x is string => typeof x === 'string');
+      if (wrong) return no(wrong);
+      const go = (all as CampaignArmy[]).filter(x => x.id !== into.id);
+      if (!go.length) return no('Pick at least one more army.');
+      // Whoever is on the way there already needs room too.
+      const coming = s.armies.filter(x => x.joins === into.id && !go.some(y => y.id === x.id)), full = tooMany([into, ...go, ...coming].reduce((n, x) => n + x.units.length, 0));
+      if (full) return no(full);
+      let state = withArmy(s, into.id, { joins: null }), why = '', set = 0;
+      for (const { id } of go) {
+        const x = armyById(state, id)!;
+        if (state.battle) break; // it has met an enemy on the way: the rest wait for that battle
+        const next = x.hex === into.hex ? state : walk(land, state, x, into.hex, news);
+        if (!next) { why ||= noWay(land, state, x, into.hex, news); continue; }
+        state = armyById(next, id) ? withArmy(next, id, { joins: into.id }) : next;
+        set++;
+      }
+      return set ? yes(state) : no(why);
+    }
+
     const a = own(s, o.army);
     if (typeof a === 'string') return no(a);
     if (o.kind === 'stand') {
       if (o.on === !!a.stand) return no(o.on ? `The ${a.name} is holding its ground already.` : `The ${a.name} was not told to hold its ground.`);
-      return yes(withArmy(s, a.id, o.on ? { stand: true, goal: null } : { stand: false }));
+      return yes(withArmy(s, a.id, o.on ? { stand: true, goal: null, joins: null } : { stand: false }));
     }
-    if (o.kind === 'halt') return a.goal ? yes(withArmy(s, a.id, { goal: null })) : no(`The ${a.name} has no march to stop.`);
+    if (o.kind === 'halt') return a.goal ? yes(withArmy(s, a.id, { goal: null, joins: null })) : no(`The ${a.name} has no march to stop.`);
     if (o.to === a.hex) return no(`The ${a.name} already stands there.`);
     const wrong = land.noGround(o.to);
     if (wrong) return no(wrong);
     const next = walk(land, s, a, o.to, news);
-    return next ? yes(next) : no(noWay(land, s, a, o.to, news));
+    return next ? yes(withArmy(next, a.id, { joins: null })) : no(noWay(land, s, a, o.to, news));
   }
 
   return {
-    newGame: o => newGame(land, o),
+    newGame: o => captained(newGame(land, o)),
     apply,
     sight: s => sight(land, fitMen(s)),
     ground: s => ground(land, s),
@@ -105,6 +141,10 @@ export const createCampaign: CreateCampaign = world => {
     plan: (s, army, to) => plan(land, fitMen(s), army, to),
     battleArmies: s => battleArmies(land, fitMen(s)),
     battleWalls,
+    settling: s => settling(land, fitMen(s)),
+    leader: leaderOf,
+    realm: s => realm(land, withEconomy(land, fitMen(s))),
+    city: (s, place) => city(land, withEconomy(land, fitMen(s)), place),
     summary: s => ({ faction: s.player, ...(s.heir && { heir: s.heir }), turn: s.turn, regions: Object.values(s.regions).filter(f => f === s.player).length, won: s.won, lost: s.lost }),
     hash: hashState,
   };

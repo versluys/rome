@@ -14,6 +14,7 @@ import { playersPage } from './players';
 import { findMap, SAVES_STAY_HERE } from './seams';
 import { settingsPage } from './settings';
 import { titleNodes } from './title';
+import { House } from './house';
 import { errorText, saveTitle, seasonText, whoText } from './words';
 
 const NOTE_MS = 7000;
@@ -22,6 +23,13 @@ export class App {
   private who: Who = { status: 'checking' };
   private readonly api = new AdminApi();
   private readonly playing: Playing;
+  private readonly house = new House({
+    view: () => this.playing.view,
+    show: (p, key) => { this.show(p, () => this.toMap()); if (key) this.focusOn(key); },
+    again: p => this.again(p),
+    leave: () => this.toMap(),
+    ask: q => ask(this.root, q),
+  });
   /** Holds the page. Hidden while the map has the window. */
   private readonly sheet = h('div', { class: 'sheet' });
   private readonly noteBox = h('div', { class: 'note', role: 'status', hidden: true });
@@ -40,6 +48,7 @@ export class App {
     this.playing = new Playing(store, findMap, {
       room: () => { const room = h('div', { class: 'room' }); root.prepend(room); return room; },
       menu: () => this.menu(),
+      city: place => this.house.open(place),
       note: t => this.note(t),
     });
     root.append(this.sheet, this.noteBox);
@@ -75,6 +84,19 @@ export class App {
     if (back) this.enter();
   }
   private show(p: Page, back: () => void): void { this.put(pageNodes(p, back), back); document.title = `${p.title}: ${GAME_NAME}`; }
+
+  /** The page that is showing, drawn anew after an order. The scroll position and the keyboard stay where they were. */
+  private again(p: Page): void {
+    const key = document.activeElement?.closest('[data-k]')?.getAttribute('data-k'), y = this.sheet.scrollTop;
+    this.sheet.replaceChildren(...pageNodes(p, () => this.toMap()));
+    this.sheet.scrollTop = y;
+    if (key) this.focusOn(key);
+  }
+  /** The button of that key, or the heading of its section when the button is gone or off. */
+  private focusOn(key: string): void {
+    const at = (k: string) => this.sheet.querySelector<HTMLElement>(`[data-k="${CSS.escape(k)}"]:not(:disabled)`);
+    (at(key) ?? at(key.split(':')[0]!) ?? this.sheet.querySelector('h1'))?.focus({ preventScroll: true });
+  }
 
   /** The map cannot be reached by keyboard or read aloud while a page covers it. */
   private room(covered: boolean): void { this.root.querySelector('.room')?.toggleAttribute('inert', covered); }

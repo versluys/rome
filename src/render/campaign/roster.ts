@@ -77,7 +77,7 @@ export const ROSTER_CSS = `
 #mapRoot.play .mmarch.cards{max-width:min(840px,calc(100% - 612px))}
 #mapRoot.play .mmarch .mfoot{margin-top:8px}
 #mapRoot.play .mmarch ul{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none;max-height:min(262px,34vh);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:var(--quiet) transparent}
-#mapRoot.play .uc{position:relative;box-sizing:border-box;flex:none;width:74px;margin:0;padding:5px 5px 4px;display:grid;grid-template-rows:26px 34px 20px 7px 15px;row-gap:2px;border:1px solid var(--dusk);border-radius:5px;background:var(--coin);color:var(--text)}
+#mapRoot.play .uc{position:relative;box-sizing:border-box;flex:none;width:84px;margin:0;padding:5px 5px 4px;display:grid;grid-template-rows:26px 34px 20px 7px 15px;row-gap:2px;border:1px solid var(--dusk);border-radius:5px;background:var(--coin);color:var(--text)}
 #mapRoot.play .uc.gen{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
 #mapRoot.play .uc .ic{width:30px;height:26px;display:flex;align-items:center;justify-content:center;border-radius:4px;background:var(--lead)}
 #mapRoot.play .uc svg{width:22px;height:22px;stroke:var(--on);fill:none;stroke-width:2.4;stroke-linecap:round}

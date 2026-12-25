@@ -4,24 +4,24 @@
 //   2. It marches at an enemy army in its faction's land that it can beat, or at a place the player has taken from
 //      them, whichever is nearer by march.
 //   3. With neither it finishes the march it has begun, and then goes back to its post.
-//   4. Men who fled into a capital come out again as an army when enough of them are there and nobody stops them.
+//   4. Men who fled into a capital or were trained there come out again as an army when enough of them are there and nobody stops them.
 import { FACTIONS, type CampaignArmy, type CampaignState } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
 import { reach } from '../shared/march';
-import { isGeneral, menOf, strongest, whoMarches, withArmy } from './armies';
+import { inOrder, isGeneral, menOf, strongest, whoMarches, withArmy, withoutArmy } from './armies';
 import type { Block } from './blocks';
 import { apart, type Land, type Place } from './land';
 import { walk } from './marching';
 import type { News } from './news';
 import { asArmy, asOne, garrisonOf, holderOf, sideOf, withGarrison } from './places';
 import { newArmy } from './ranks';
-import { SCOUTS_NAME, STEWARD_ODDS_PERCENT, STEWARD_SALLY, STEWARD_TURNS, STEWARD_WATCH } from './rules';
+import { ARMY_UNITS, SCOUTS_NAME, START_LIST, STEWARD_ODDS_PERCENT, STEWARD_SALLY, STEWARD_TURNS, STEWARD_WATCH } from './rules';
 import { garrisonSize } from './start';
 
 type Men = Parameters<typeof menOf>[0];
 /** Enough men to try it. */
 const beats = (a: Men, foe: Men): boolean => menOf(a) * 100 >= menOf(foe) * STEWARD_ODDS_PERCENT;
-/** Stand-in: the scouts of a new campaign wait where they are to be chased. */
+/** The scouts of a campaign saved before Dec 24, 2026 wait where they are to be chased. */
 const scouts = (a: CampaignArmy): boolean => a.name.endsWith(SCOUTS_NAME);
 
 /** Where an army belongs: the first of a faction's at its seat, the second at the border, the others at the seat. Its seat, or any capital it still has, when that one is lost. */
@@ -63,10 +63,27 @@ export function comeOut(l: Land, start: CampaignState): CampaignState {
   let s = start;
   for (const f of FACTIONS) for (const p of l.places) {
     if (f === s.player || p.kind !== 'capital' || holderOf(s, p) !== f) continue;
-    const inside = garrisonOf(s, p.id), stay = inside.filter(u => !isGeneral(u)).slice(0, garrisonSize(p)), out = inside.filter(u => !stay.includes(u));
+    const inside = garrisonOf(s, p.id), stay = inside.filter(u => !isGeneral(u)).slice(0, garrisonSize(p)), out = inside.filter(u => !stay.includes(u)).slice(0, ARMY_UNITS);
     if (!out.length || menOf({ units: out }) < STEWARD_SALLY) continue;
     if (s.armies.some(x => x.faction === s.player && apart(x.hex, p.hex) <= STEWARD_WATCH && !beats({ units: out }, x))) continue;
-    s = newArmy(withGarrison(s, p.id, stay), f, p.hex, 0, out).state;
+    s = newArmy(withGarrison(s, p.id, inside.filter(u => !out.includes(u))), f, p.hex, 0, out).state;
+  }
+  return s;
+}
+
+/** Two armies of a faction in one of its capitals become one, as long as it is no bigger than the one it started with. The one with a general, or else the older, takes in the other. */
+export function gather(l: Land, start: CampaignState): CampaignState {
+  let s = start;
+  for (const { id } of start.armies) {
+    const a = s.armies.find(x => x.id === id), p = a && l.placeAt.get(a.hex);
+    if (!a || a.faction === s.player || scouts(a) || !p || holderOf(s, p) !== a.faction) continue;
+    for (const b of s.armies.filter(x => x.id > a.id && x.hex === a.hex && x.faction === a.faction && !scouts(x))) {
+      const now = s.armies.find(x => x.id === id);
+      if (!now) break; // it went into a younger army with a general, which takes in the rest when its turn comes
+      const [into, from] = !now.units.some(isGeneral) && b.units.some(isGeneral) ? [b.id, a.id] : [a.id, b.id], units = [into, from].flatMap(i => s.armies.find(x => x.id === i)?.units ?? []);
+      if (units.length > Math.min(ARMY_UNITS, START_LIST[a.faction].units.length)) continue;
+      s = withArmy(withoutArmy(s, from), into, { units: inOrder(units) });
+    }
   }
   return s;
 }
