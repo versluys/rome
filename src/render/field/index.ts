@@ -21,7 +21,7 @@ import { battleBox, boxFacts, fieldGround, fieldTrees, heightAt, paintField, typ
 
 const urls = import.meta.glob('../../../data/hex/battlefields/*.{png,json}', { query: '?url', import: 'default', eager: true }) as Record<string, string>;
 const urlOf = (name: string) => { const k = Object.keys(urls).find(u => u.endsWith(`/${name}`)); if (!k) throw new Error(`no file ${name}`); return urls[k]!; };
-const AREA: Record<BattlefieldRecord['area'], string> = { bakersfield: 'Bakersfield', 'san-fernando': 'San Fernando Valley', cajon: 'Cajon Pass', 'shasta-redding': 'Shasta and Redding', yuba: 'Yuba (story draft)' };
+const AREA: Record<BattlefieldRecord['area'], string> = { bakersfield: 'Bakersfield', 'san-fernando': 'San Fernando Valley', cajon: 'Cajon Pass and Wrightwood', 'shasta-redding': 'Shasta and Redding', yuba: 'Yuba (story draft)' };
 const SIDES = ['#3f6fd0', '#d9a520'], SKY = '#b9cbd6';
 const esc = (s: string) => s.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const compass = (deg: number) => ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'][Math.round(deg / 45) % 8]!;
