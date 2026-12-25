@@ -318,7 +318,7 @@ Cover comes from NLCD. Evergreen forest is oak or pine by the same rule as the g
 
 What this cannot do: it does not know what a hill looked like before it was graded, so ground under a city is a smooth guess. Rivers keep today's course. Heights come from the newest survey, so gravel pits and mine tailings that no data marks may remain.
 
-**Places looked at and left out:** Newhall Pass (freeway junction, landfill and reservoirs), Santa Susana Pass (freeway cut and housing over the whole pass floor), Las Virgenes (good ground, but 12 degrees on average and no level place for two armies), the Panorama Bluffs at Bakersfield (city and oil field), and the north foot of the Sutter Buttes (squared-off duck ponds).
+**Places looked at and left out:** Newhall Pass (freeway junction, landfill and reservoirs), Santa Susana Pass (freeway cut and housing over the whole pass floor), Las Virgenes (good ground, but 12 degrees on average and no level place for two armies), the Panorama Bluffs at Bakersfield (city and oil field), the north foot of the Sutter Buttes (squared-off duck ponds), and Vincent Gap in the San Gabriel Mountains (20 degrees on average, more than half of it too steep to stand on).
 
 **Average battle maps** (issue #229; Eric, Dec 10: a fixed set, a few for each kind of country). `averages` in `index.json` holds two to four squares of 1,500 m for each kind, cut from the nine fields. The choices are in `averages.yaml`, the rules in `averages.py` (`LOOKS` and `faults`), and `test_averages.py` holds every square to them. All of it is measured on the ground as a battle gets it, 640 m wide and 2.34 times smaller:
 

@@ -276,13 +276,14 @@ layers:
     license: public domain (US government work)
     resolution: about 10 m; bare earth heights in metres above NAVD88 (the North American height datum)
     reachable: ci
-    size: 5 tiles, about 0.4 GB each
+    size: 6 tiles, about 0.4 GB each
     used_for: height of the battlefields in data/hex/battlefields/
     fetch:
       kind: s3_listing
       bucket: https://prd-tnm.s3.amazonaws.com
       prefixes:
         - {path: StagedProducts/Elevation/13/TIFF/historical/n35w119/, unit: n35w119}
+        - {path: StagedProducts/Elevation/13/TIFF/historical/n35w118/, unit: n35w118}
         - {path: StagedProducts/Elevation/13/TIFF/historical/n36w119/, unit: n36w119}
         - {path: StagedProducts/Elevation/13/TIFF/historical/n40w122/, unit: n40w122}
         - {path: StagedProducts/Elevation/13/TIFF/historical/n41w123/, unit: n41w123}
@@ -305,6 +306,7 @@ layers:
       files:
         - {url: "https://www2.census.gov/geo/tiger/TIGER2023/ROADS/tl_2023_06029_roads.zip", file: tl_2023_06029_roads.zip}  # Kern
         - {url: "https://www2.census.gov/geo/tiger/TIGER2023/ROADS/tl_2023_06037_roads.zip", file: tl_2023_06037_roads.zip}  # Los Angeles
+        - {url: "https://www2.census.gov/geo/tiger/TIGER2023/ROADS/tl_2023_06071_roads.zip", file: tl_2023_06071_roads.zip}  # San Bernardino
         - {url: "https://www2.census.gov/geo/tiger/TIGER2023/ROADS/tl_2023_06089_roads.zip", file: tl_2023_06089_roads.zip}  # Shasta
         - {url: "https://www2.census.gov/geo/tiger/TIGER2023/ROADS/tl_2023_06093_roads.zip", file: tl_2023_06093_roads.zip}  # Siskiyou
         - {url: "https://www2.census.gov/geo/tiger/TIGER2023/ROADS/tl_2023_06101_roads.zip", file: tl_2023_06101_roads.zip}  # Sutter
