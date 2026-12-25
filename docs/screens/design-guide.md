@@ -91,3 +91,12 @@ No new colors, and only the parts the panels already have.
 - **To buy or to sell is a box to tick**, the same as in the settings. A tick means that it goes on.
 - **A road that is cut** is in the quiet color while another one is open, and in ember when none is left.
 - **Trade is left out** for a faction that needs no bronze and that no road leads to. One that only sells has no price list and no box for buying.
+## The look: firelight (Eric, Dec 25, #327)
+
+Eric picked C out of three looks. The screens are slabs of dusk-blue stone with a fire burning below them. The rules are in `src/screens/firelight.css`, and the pictures in `docs/screens/looks/`.
+
+- **Heat is the state.** What can be pressed is warm at its foot, what is picked burns, and what is off is cold.
+- **Fire means "go"**, so whatever warns or deletes carries diagonal hatching as well.
+- **Gold is for what matters.** The stone is blue so that it stands out.
+- **Every button and field is at least 44 pixels**, and text has a contrast of at least 4.5 to 1.
+- **Not yet in this look:** the map's own panels and the battle.

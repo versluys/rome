@@ -1400,6 +1400,39 @@
         }
       ]
     },
+    "329": {
+      "changed": [
+        "Every screen wears the look you picked: firelight, dark stone with a fire below it. The map and the battle keep theirs."
+      ],
+      "watch": [
+        "Open the title, New game, a city and the realm on your phone.",
+        "Press something, pick something, and find a button that is off."
+      ],
+      "questions": [
+        {
+          "id": "look-states",
+          "type": "choice",
+          "ref": "watch.1",
+          "text": "Could you tell at once what is picked, what is off and what is a warning?",
+          "options": [
+            "Yes",
+            "Mostly",
+            "No"
+          ]
+        },
+        {
+          "id": "look-map",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "Should the map's own panels and the battle's follow the same look?",
+          "options": [
+            "Yes, both",
+            "The map only",
+            "No, leave them"
+          ]
+        }
+      ]
+    },
     "330": {
       "changed": [
         "Sea battles are shown on the map for about 12 seconds, with Skip. Damaged ships look damaged, and the winter sea looks dangerous.",
