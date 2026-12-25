@@ -47,7 +47,7 @@ type Own = Sailor & { fleet: OwnFleet };
 export const isSailor = (f: Figure): f is Sailor => 'fleet' in f;
 
 /** The way to a hex by water, or ashore. `bar`: enemy ships guard the water ahead, so it ends before the goal. */
-interface Voyage { readonly to: string; readonly plan: NonNullable<ReturnType<SeaApi['plan']>> | null; readonly route: Route | null; readonly foe?: SeenFleet; readonly friend?: SeenFleet; readonly bar?: true; readonly ashore?: true; /** The nearest safe harbor, which he has not ordered. */ readonly haven?: true; readonly why?: string }
+interface Voyage { readonly to: string; readonly plan: NonNullable<ReturnType<SeaApi['plan']>> | null; readonly route: Route | null; readonly foe?: SeenFleet; readonly friend?: SeenFleet; readonly bar?: true; readonly ashore?: true; /** The way to safe water, which he has not ordered. */ readonly haven?: true; readonly why?: string }
 
 /** What armies.ts lends. */
 export interface Deck {
@@ -303,7 +303,7 @@ export class Fleets {
     return out;
   }
   /**
-   * A fleet of his in danger of a storm: the nearest safe harbor, what it risks on the way, and the button that sends it there (#319).
+   * A fleet of his in danger of a storm: the harbor it reaches with the least danger, what it risks on the way, and the button that sends it there (#319).
    * The way is on the map before he presses anything, so one press is enough, for a finger too.
    */
   private refuge(u: Own): { way: Voyage | null; acts: PanelAct[]; facts: PanelFact[]; lines: string[] } {
@@ -315,8 +315,8 @@ export class Fleets {
     const { plan } = r, turns = plan.stops.length, worst = worstOf(plan.storms), risk = worst < 0 ? 0 : plan.storms![worst]!, when = turns <= 1 ? 'this turn' : `in ${turns} turns`;
     this.orders = new Map([...this.orders, ['refuge', { kind: 'sail', fleet: f.id, to: r.to }]]);
     return { way: { to: r.to, plan, route: this.net.route(plan.hexes, u.pos), haven: true }, lines: [],
-      acts: [{ id: 'refuge', label: 'Run for harbor', main: true, small: true, tip: `It sails to ${r.name}, the nearest water where it is safe, and arrives ${when}.${risk ? ` The danger of a storm on the way is ${risk}%.` : ' No storm finds it on the way.'}` }],
-      facts: [{ text: `${r.name}: ${when}`, tip: 'The nearest water where no storm finds it. The way there is on the map.' }, risk ? { text: `Storm on the way: ${risk}%${turns > 1 ? ` on turn ${worst + 1}` : ''}`, tip: STORMS, bad: true } : { text: 'No storm on the way' }] };
+      acts: [{ id: 'refuge', label: 'Run for harbor', main: true, small: true, tip: `It sails to ${r.name}, where no storm finds it, and arrives ${when}.${risk ? ` The danger of a storm on the way is ${risk}%.` : ' The way is safe too.'}` }],
+      facts: [{ text: `${r.name}: ${when}`, tip: 'Safe water, and the way there with the least danger. It is on the map.' }, risk ? { text: `Storm on the way: ${risk}%${turns > 1 ? ` on turn ${worst + 1}` : ''}`, tip: STORMS, bad: true } : { text: 'No storm on the way' }] };
   }
   /** "3 squadrons of Span Galleys", or only how many when they are of several kinds. */
   private made(f: OwnFleet): string { const t = f.ships.every(x => x.t === f.ships[0]!.t) ? this.types.get(f.ships[0]!.t) : undefined; return `${squadrons(f.ships.length)}${t ? ` of ${t.label}` : ''}${hurt(f.ships)}`; }
