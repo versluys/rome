@@ -5,7 +5,7 @@ import type { ArmySpec, BattleConfig, Unit, Wall } from '../../src/shared/battle
 import { SIM } from '../../src/sim';
 import { blocked, buildNav, open, route, slide, walk } from '../../src/sim/walls';
 
-interface Inner extends Unit { a: number; files: number; curFiles: number; capShock: number; engaged: boolean; order: { kind: string } }
+interface Inner extends Unit { a: number; files: number; curFiles: number; capShock: number; engaged: boolean; moving: boolean; order: { kind: string } }
 const units = () => SIM.S.units as unknown as Inner[];
 const at = (t: string, x: number, z: number, men?: number) => ({ t, n: t, x, z, ...(men !== undefined && { men }) });
 const army = (us: ReturnType<typeof at>[], stand = false): ArmySpec => ({ name: 'A', captain: '', stand, units: us });
@@ -202,6 +202,62 @@ describe('a group that the player sends through a gate (#315)', () => {
     expect(r.filled).toBeGreaterThan(0.85);
     expect(r.charged).toBeGreaterThanOrEqual(charges);
     expect(r.turns).toBeLessThan(1);
+  });
+  /** Units of foot of army `side` storm a gate held by `foes` units of army 1 - side. With side 1 the whole field is turned half round. */
+  function assault(count: number, foes: number, side: 0 | 1, seed: number) {
+    const f = side ? -1 : 1, turn = (us: ReturnType<typeof at>[]) => us.map(u => ({ ...u, x: u.x * f, z: u.z * f }));
+    const foot = ['heavy', 'warband', 'rr_marine', 'heavy'], mine = army(turn(Array.from({ length: count }, (_, i) => at(foot[i % 4]!, -75 + (i % 4) * 50, 10 - 25 * Math.floor(i / 4)))));
+    const his = army(turn(Array.from({ length: foes }, (_, i) => at('heavy', -26 + i * 52 / Math.max(1, foes - 1), 100))), true);
+    begin({ seed, armies: side ? [his, mine] : [mine, his], walls: RING.map(w => ({ x1: w.x1 * f, z1: w.z1 * f, x2: w.x2 * f, z2: w.z2 * f })) }, side === 1, side === 0);
+    const us = () => units().filter(u => u.side === side && u.state === 'ready');
+    return { us, z: (u: Inner) => u.mz * f, go: (list: Inner[], z: number) => SIM.orderMove(list, 0, z * f, true) };
+  }
+  /** The share of these men who stand deep inside a neighbour of their own army: nearer than 0.7 of both bodies. */
+  function deep(men: { x: number; z: number; side: number }[], side: number) {
+    const all = SIM.S.soldiers.filter(s => s.alive && s.side === side && s.state !== 'rout');
+    return men.filter(s => all.some(o => o !== s && Math.hypot(o.x - s.x, o.z - s.z) < 0.7 * 0.8)).length / men.length;
+  }
+  it.each([[0, 1], [1, 2]] as const)('the units of army %i that do not fit in the gate yet wait in places of their own, close behind, and move up', (side, seed) => {
+    const a = assault(12, 2, side, seed), fought = new Set<Inner>();
+    a.go(a.us(), 150);
+    let looks = 0, fighting = 0, heap = 0, near = 1e9, far = -1e9;
+    watch([], 100, () => {
+      for (const u of a.us()) if (u.engaged) fought.add(u);
+      if (SIM.S.t < 20 || SIM.S.tick % 30) return;
+      const wait = a.us().filter(u => !u.engaged && !u.moving && a.z(u) < 60), men = wait.flatMap(u => u.soldiers.filter(s => s.alive));
+      looks++; fighting += a.us().filter(u => u.engaged).length; heap += men.length ? deep(men, side) : 0;
+      wait.forEach((u, i) => { far = Math.max(far, 60 - a.z(u)); for (const o of wait.slice(i + 1)) near = Math.min(near, Math.hypot(u.mx - o.mx, u.mz - o.mz)); });
+    });
+    expect(near).toBeGreaterThan(8); // up to eight units stood on one spot
+    expect(near).toBeLessThan(40); // and there were some to look at
+    expect(far).toBeLessThan(60);
+    expect(heap / looks).toBeLessThan(0.03); // more than half of the men who waited stood inside a neighbour
+    expect(fighting / looks).toBeGreaterThan(5);
+    expect(fought.size).toBeGreaterThan(8);
+  });
+  it.each([[0, 1], [1, 2]] as const)('tired units of army %i that are called back once get out while the others press in', (side, seed) => {
+    const a = assault(8, 3, side, seed);
+    a.go(a.us(), 150);
+    watch([], 60);
+    const tired = a.us().filter(u => u.engaged).filter((_, i) => i % 2 === 0), rest = a.us().filter(u => !tired.includes(u));
+    expect(tired.length).toBeGreaterThan(1);
+    a.go(tired, -60);
+    const end = SIM.S.t + 30;
+    let pressed = 0, k = 0;
+    watch([], end, () => { k++; if (rest.some(u => u.engaged)) pressed++; });
+    for (const u of tired) { expect(u.state, u.name).toBe('ready'); expect(a.z(u), u.name).toBeLessThan(40); }
+    expect(pressed / k).toBeGreaterThan(0.9); // the others kept the enemy busy
+  });
+  it('a unit called back turns its line round only when it is out of the gate', () => {
+    const a = assault(5, 2, 0, 3);
+    a.go(a.us(), 150);
+    watch([], 60);
+    const u = a.us().find(o => o.engaged && a.z(o) > 62)!, was = u.a;
+    a.go([u], -60);
+    let turned = 0;
+    watch([], SIM.S.t + 30, () => { if (a.z(u) > 60) turned = Math.max(turned, part(was, u.a)); });
+    expect(turned).toBeLessThan(0.3);
+    expect(a.z(u)).toBeLessThan(40);
   });
   it('archers who wait leave the way to a stormed gate free', () => {
     begin({ seed: 2, armies: [army([at('archer', 0, -70), at('heavy', -40, 0), at('heavy', 40, 0)]), army([at('heavy', -26, 100), at('heavy', 26, 100)], true)], walls: RING }, false, true);

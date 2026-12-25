@@ -1307,6 +1307,41 @@
           ]
         }
       ]
+    },
+    "325": {
+      "changed": [
+        "Units ordered through a gate wait their turn in rows, and no longer churn in front of it.",
+        "When a unit in the gate is called back, the next one can go in."
+      ],
+      "watch": [
+        "Storm a city with four or more units and order them all at the garrison behind the gate: they should wait in rows and go in one after another."
+      ],
+      "questions": [
+        {
+          "id": "gate-rows",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "Did the waiting units stand still and in order?",
+          "options": [
+            "Yes",
+            "Mostly, with some shuffling",
+            "No, they still churned",
+            "I did not storm a gate"
+          ]
+        },
+        {
+          "id": "gate-turns",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "Could you send a fresh unit in when the one in front was tired?",
+          "options": [
+            "Yes",
+            "Yes, but it took too many taps",
+            "No",
+            "I did not try it"
+          ]
+        }
+      ]
     }
   }
 }
