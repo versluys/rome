@@ -49,11 +49,11 @@ describe('sound never breaks the game', () => {
 });
 
 describe('engine', () => {
-  it('keeps a place for the crowd when single sounds fill up', async () => {
+  it('gives the crowd a place when single sounds fill every one', async () => {
     const ctx = new FakeContext(), e = make(ctx); e.wake(); await settle();
     const got = [1, 2, 3, 4, 5].map(() => e.play('hit', hit));
-    expect(got).toEqual([true, true, true, false, false]);
-    e.bed('roar', 0.5, 0); expect(e.playing).toBe(4); expect(ctx.live.size).toBe(4);
+    expect(got).toEqual([true, true, true, true, false]);
+    e.bed('roar', 0.5, 0); expect(e.playing).toBe(4); ctx.pass(0.1); expect(ctx.live.size).toBe(4); expect(ctx.most).toBe(4);
     ctx.pass(2); expect(e.playing).toBe(1); // the crowd goes on
   });
   it('remembers volumes and mute, and survives a broken store', () => {

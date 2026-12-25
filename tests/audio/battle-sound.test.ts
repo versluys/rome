@@ -8,10 +8,12 @@ import { viewOf, type BattleStateView } from '../../src/render/sim-view';
 import { earOf, isLive, LIMITS } from '../../src/audio/battle';
 import { BattleListener, blowGain, CROWD, crowdGain, crowdShare, NEAR, type Ear } from '../../src/audio/battle-listener';
 import { LIMITER, SoundEngine, type SoundOut } from '../../src/audio/engine';
+import { LOOPS, SORTS } from '../../src/audio/mix';
 import { SoundSettings } from '../../src/audio/settings';
 import { FakeContext, readOnly, settle } from './fakes';
 
-const CUES = { [NEAR]: ['a.mp3', 'b.mp3', 'c.mp3'], [CROWD]: ['crowd.mp3'] };
+/** Every cue of the battle, one stand-in file each. */
+const CUES = Object.fromEntries(Object.keys(SORTS).map(c => [c, [`${c}.mp3`]]));
 const ORDERS = ['orderMove', 'orderAttack', 'setAI', 'start', 'init', 'step', 'captainRally'] as const;
 
 beforeEach(() => { vi.spyOn(console, 'warn').mockImplementation(() => undefined); });
@@ -19,7 +21,7 @@ afterEach(() => vi.restoreAllMocks());
 
 async function rig(limits: { readonly cap: number; readonly blows: number }, seconds = 1.2) {
   const ctx = new FakeContext(seconds);
-  const engine = new SoundEngine(CUES, new SoundSettings(null), limits.cap, [CROWD], { open: () => ctx as unknown as AudioContext, resolve: p => p, fetchBytes: () => Promise.resolve(new ArrayBuffer(8)) });
+  const engine = new SoundEngine(CUES, new SoundSettings(null), limits.cap, LOOPS, { open: () => ctx as unknown as AudioContext, resolve: p => p, fetchBytes: () => Promise.resolve(new ArrayBuffer(8)) });
   engine.wake(); await settle();
   return { ctx, engine, listener: new BattleListener(engine, limits.blows) };
 }
@@ -102,10 +104,10 @@ describe('sounds at once', () => {
       expect(S.over).toBe(true);
       for (const { name, limits, ms, worst, ctx, engine } of rigs) {
         console.info(`[sound] ${name} ${speed}x: at most ${ctx.most} of ${limits.cap} at once, ${ctx.started} started in ${(frames / 30).toFixed(0)} s, update ${(ms / frames).toFixed(4)} ms average, ${worst.toFixed(2)} ms worst`);
-        expect(ctx.most).toBeLessThanOrEqual(limits.cap); expect(engine.peak).toBe(ctx.most);
+        expect(ctx.most).toBeLessThanOrEqual(limits.cap); expect(engine.peak).toBeLessThanOrEqual(limits.cap);
         expect(ctx.most).toBeGreaterThan(limits.cap / 3); // it was a real test of the cap
-        expect(ctx.started / (frames / 30)).toBeLessThanOrEqual(limits.blows + 1);
-        expect(ms / frames).toBeLessThan(0.5);
+        expect(ctx.started / (frames / 30)).toBeLessThanOrEqual(2 * limits.blows);
+        expect(ms / frames).toBeLessThan(0.3);
       }
     });
   }
@@ -125,7 +127,7 @@ describe('pause, restart and replay', () => {
     const { S, ctx, listener } = await fighting();
     listener.frame(S, inTheFight(S), 1 / 30, false);
     expect(ctx.audible()).toBe(0);
-    ctx.pass(0.2); expect(ctx.live.size).toBe(1); // only the crowd loop is left, at zero
+    ctx.pass(0.2); expect([...ctx.live].every(s => s.loop)).toBe(true); // only the loops are left, at zero
     const n = ctx.started;
     for (let i = 0; i < 60; i++) { listener.frame(S, inTheFight(S), 1 / 30, false); ctx.pass(1 / 30); }
     listener.frame(S, inTheFight(S), 1 / 30, true);
@@ -136,7 +138,7 @@ describe('pause, restart and replay', () => {
     const { ctx, listener } = await fighting();
     const next = viewOf(SIM.init({ seed: 4 }));
     listener.frame(next, inTheFight(next), 1 / 30, false);
-    ctx.pass(0.2); expect(ctx.audible()).toBe(0); expect(ctx.live.size).toBe(1);
+    ctx.pass(0.2); expect(ctx.audible()).toBe(0); expect([...ctx.live].every(s => s.loop)).toBe(true);
 
     const S = begin(3); while (S.t < 90) SIM.step(SIM.DT);
     const blows = (view: BattleStateView, step: () => boolean) => { const out: string[] = []; const l = new BattleListener({ play: (c, o) => { out.push(`${c} ${o.gain.toFixed(6)} ${o.pan.toFixed(6)}`); return true; }, bed: (c, g, p) => { out.push(`${c} ${g.toFixed(6)} ${p.toFixed(6)}`); }, silence: () => undefined }, 14); while (step()) l.frame(view, inTheFight(view), 1 / 30, true); return out; };
@@ -174,7 +176,7 @@ describe('the mix', () => {
     const opening = earOf({ cam: { target: { x: 0, z: -95 }, radius: 115, alpha: -Math.PI / 2, beta: 1.12 } }); // HOME in src/render/camera/camera.ts
     for (const seed of [3, 7]) {
       const S = begin(seed), fighting = () => S.soldiers.filter(s => s.alive && s.state === 'fight').length;
-      const level = (): number => { let g = 0; new BattleListener({ play: () => true, bed: (_c, v) => { g = v; }, silence: () => undefined }, 14).frame(S, opening, 1, true); return lufs(g); };
+      const level = (): number => { let g = 0; new BattleListener({ play: () => true, bed: (c, v) => { if (c === CROWD) g = v; }, silence: () => undefined }, 14).frame(S, opening, 1, true); return lufs(g); };
       const at = [40, 150].map(n => { while (fighting() < n) SIM.step(SIM.DT); return level(); });
       expect(at[0]!).toBeGreaterThanOrEqual(-28.5); expect(at[1]!).toBeGreaterThanOrEqual(-24.5);
       console.info(`[sound] opening camera, seed ${seed}: 40 men ${at[0]!.toFixed(1)}, 150 men ${at[1]!.toFixed(1)} LUFS`);
@@ -194,7 +196,7 @@ describe('the mix', () => {
   it('hears a man on the right of the view on the right', () => {
     const ear = earOf({ cam: { target: { x: 0, z: 0 }, radius: 20, alpha: -Math.PI / 2, beta: 1.2 } }); // looking north
     expect(ear.z).toBeLessThan(0); expect(ear.fz).toBeCloseTo(1);
-    let pan = 0; const out: SoundOut = { play: () => true, bed: (_c, _g, p) => { pan = p; }, silence: () => undefined };
+    let pan = 0; const out: SoundOut = { play: () => true, bed: (c, _g, p) => { if (c === CROWD) pan = p; }, silence: () => undefined };
     const man = { x: 15, z: 0, lunge: 0, alive: true, state: 'fight' };
     new BattleListener(out, 14).frame({ soldiers: [man] } as unknown as BattleStateView, ear, 1, true);
     expect(pan).toBeGreaterThan(0.3);

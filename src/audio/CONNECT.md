@@ -44,5 +44,10 @@ In the frame loop, directly above `armies.frame(S);`:
 - `npm test` fails if `assets/audio/manifest.json` names a file the build cannot find.
 - The panel shows "Play on silent" only on a phone whose browser can play over the silent switch (iPhone, Safari 16.4 and later). It is off until the player turns it on, and is the same setting the phone check on the listening page saves.
 - A file that does not load or that the browser cannot play is skipped: the console warns, `window.__sound.skipped` lists it, and the sound panel says "Some sounds did not load on this device."
-- The crowd loop should be about -20 LUFS (loudness as the ear judges it). `src/audio/battle-listener.ts` sets how loud it is heard at each distance from that.
-- `window.__sound` (`state`, `playing`, `peak`, `skipped`) is there for QA scripts, beside `window.__battle`.
+- `src/audio/mix.ts` lists every battle cue, how loud its files must be (LUFS, loudness as the ear judges it), how important it is, and how loud it is heard at each distance. A file made louder or quieter than its number there is heard that much louder or quieter. The names and numbers come from issue #272.
+- A cue the manifest does not name is silent, and nothing else changes for it.
+- `window.__sound` (`state`, `playing`, `peak`, `skipped`) is there for QA scripts, beside `window.__battle`. `heard` gives the loudness of each cue where the player hears it now, and `moments` the last charges and breaks: how loud, how far above the rest (dB), and from which side (-1 left, 1 right).
+
+## Seeing the levels
+
+Open the battle with `?sound=levels` in the address. A small box at the bottom left shows the same numbers four times a second. Tap or click once so the browser lets sound start. The numbers are worked out from the files' loudness and the volumes in force. They leave out what the limiter takes off when a lot happens at once.
