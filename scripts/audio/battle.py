@@ -10,7 +10,7 @@ import numpy as np
 import dsp
 from clash import MEM, choke, pitch, slices
 from dsp import SR
-from march import FOLD, LEAD, cut
+from march import FOLD, LEAD, cut, life
 
 # What the contract on issue #272 asks: fewest and most files, shortest and longest in seconds, loudness, and
 # the least share of energy from 500 Hz to 4 kHz, which is where a phone's speaker works. `check` holds to it.
@@ -95,7 +95,9 @@ def ready(x, seconds, tail=0.25):
     """Start where the sound starts, and end by dying away."""
     e = np.abs(x)
     i = max(0, int(np.argmax(e > 0.05 * e.max())) - int(0.003 * SR))
-    return dsp.fade(x[i:i + int(seconds * SR)], 0.001, tail)
+    x = x[i:i + int(seconds * SR)]
+    last = np.flatnonzero(np.abs(x) > 0.004 * e.max())[-1] + 1
+    return dsp.fade(x[:max(last, int(0.46 * SR))], 0.001, tail)
 
 
 def outdoors(x, seed, wet=0.1, seconds=0.45):
@@ -106,7 +108,7 @@ def outdoors(x, seed, wet=0.1, seconds=0.45):
 def voices(s):
     """Men's cries, each from the take of one man, as (sound, longest useful length)."""
     marc = [("marc", 7.92, 0.50), ("marc", 9.50, 0.55), ("marc", 10.95, 0.61), ("marc", 12.53, 0.56)]
-    return {"short": [s.bit(*v, out=0.08) for v in marc + [("nox", 3.50, 0.64), ("nox", 4.66, 0.48), ("fossy5", 0, 0.32), ("fossy8", 0, 0.5), ("fossy9", 0, 0.32), ("lipa", 8.13, 0.28), ("lipa", 11.68, 0.32)]],
+    return {"short": [s.bit(*v, out=0.08) for v in marc + [("nox", 3.78, 0.36), ("nox", 4.66, 0.48), ("fossy5", 0, 0.32), ("fossy8", 0, 0.5), ("fossy9", 0, 0.32), ("lipa", 8.13, 0.28), ("lipa", 11.68, 0.32)]],
             "long": [s.bit(*v, out=0.3) for v in (("marc", 0.62, 2.39), ("marc", 4.04, 2.3), ("archeos", 1.07, 1.9), ("archeos", 10.30, 1.78), ("archeos", 24.47, 2.4), ("unfa", 7.12, 1.41), ("unfa", 12.68, 1.44), ("unfa", 16.15, 1.46), ("unfa", 21.83, 1.18), ("pujol", 0.33, 1.24))]}
 
 
@@ -153,9 +155,9 @@ def charge_hit(s, kind, seed):
             m.add(tune(pick(hooves), r.uniform(-3, 1)), 0.06 + t, 0.6 * np.exp(-t / 0.8))
         m.add(dsp.fade(pitch(s.bit("whinny", 0.87 + 0.25 * (seed % 3), 1.2, 0.5), r.uniform(-3, -1), 0), 0.04, 0.5), 0.05, 0.42)
     x = outdoors(m.x, seed, 0.12, 0.6)
-    x = dsp.bell(dsp.bell(dsp.filt(x, "highpass", 55), 1500, 4 if b else 3, 0.6), 130, -3 if b else -4, 0.8)
+    x = dsp.bell(dsp.bell(dsp.filt(x, "highpass", 60), 1500, 6, 0.6), 130, -4, 0.8)
     t = np.arange(len(x)) / SR
-    x = soft(x * np.interp(t, [0, 0.35, 0.8, 1.6], [1, 0.85, 0.5, 0.2]), 2.4)
+    x = soft(x * np.interp(t, [0, 0.35, 0.8, 1.6], [1.15, 0.85, 0.5, 0.2]), 2.4)
     return ready(x, r.uniform(1.4, 1.55) if b else r.uniform(1.15, 1.35), 0.55)
 
 
@@ -165,20 +167,20 @@ def charge_roar(s, seed):
     r = np.random.default_rng(seed)
     seconds = (2.3, 2.7, 2.0, 2.9)[seed % 4]
     m = Mix(seconds + 1.0)
-    takes = [dsp.rms_norm(s.bit(k, 0.0, None, 0.3), 0.1) for k in ("hastings1", "hastings2", "hastings3")]
+    takes = [dsp.rms_norm(even(s.bit(k, t, None, 0.3), 0.7, 0.4), 0.1) for k, t in (("hastings1", 0.06), ("hastings2", 0.35), ("hastings3", 0.02))]
     for k in range(26):
         x = pitch(takes[(k + seed) % 3], r.uniform(-5.5, 0.5), 0)
-        m.add(dsp.far(dsp.fade(x, 0.03, 0.3), r.uniform(6, 26), 10), abs(r.normal(0, 0.1)) if k < 14 else r.uniform(0.3, max(0.4, seconds - 1.3)), r.uniform(0.7, 1.1))
+        m.add(dsp.far(dsp.fade(x, 0.03, 0.3), r.uniform(6, 26), 10), abs(r.normal(0, 0.07)) if k < 14 else r.uniform(0.3, max(0.4, seconds - 1.3)), r.uniform(0.7, 1.1))
     field = dsp.rms_norm(s("rugby", 5.1 + 0.35 * (seed % 4), seconds + 0.8), 0.1)
-    m.add(dsp.fade(pitch(field, -4, 0), 0.08, 0.6), 0.0, 1.5)
+    m.add(dsp.fade(pitch(even(field, 0.8, 0.4), -4, 0), 0.03, 0.6), 0.0, 1.5)
     men = [dsp.rms_norm(v, 0.1) for v in voices(s)["long"][:2]] + [dsp.rms_norm(s.bit("nox", t, n, 0.1), 0.1) for t, n in ((0.10, 0.48), (4.66, 0.48))]
     for k in range(5):
         m.add(dsp.far(pitch(men[(k + seed) % 4], r.uniform(-6, -3), 0), r.uniform(7, 14)), r.uniform(0, 0.5), 0.7)
     x = outdoors(m.x, 40 + seed, 0.1, 0.7)
     x = dsp.shelf(dsp.bell(dsp.filt(x, "highpass", 160), 1500, 6, 0.6), 4500, -3)
     t = np.arange(len(x)) / SR
-    x = even(x, 0.5, 0.4) * np.interp(t, [0, 0.12, 0.5, seconds - 0.9, seconds], [0.5, 0.9, 1, 0.8, 0.15])
-    return ready(soft(x, 1.3), seconds, 0.7)
+    x = even(x, 0.5, 0.4) * np.interp(t, [0, 0.1, 0.5, seconds - 0.9, seconds], [0.8, 1, 1, 0.8, 0.15])
+    return ready(soft(x, 1.5), seconds, 0.7)
 
 
 def rout_break(s, kind, seed):
@@ -199,30 +201,30 @@ def rout_break(s, kind, seed):
         x = pick((wood["plank"], s.kit.shields, small, iron)[r.choice(4, p=(0.35, 0.35, 0.15, 0.15))])
         m.add(dsp.far(choke(tune(x, r.uniform(-6, 0)), 0.5), r.uniform(6, 14)), t + r.uniform(0, 0.03), 0.65 * np.exp(-t / 1.2))
     # The shout. Real frightened crowds and men, each climbing 2 to 6 half-steps.
-    crowds = [("fear", 0.13, 1.74), ("fear", 2.52, 1.36), ("fear", 4.21, 2.2), ("panic", 24.75, 2.6), ("panic", 13.3, 2.6), ("panic", 0.35, 2.6)]
+    crowds = [("fear", 0.45, 1.4), ("fear", 2.75, 1.1), ("fear", 4.55, 1.9), ("panic", 25.0, 2.6), ("panic", 14.5, 2.6), ("panic", 0.9, 2.6)]
     for k in range(7 if a else 4):
         c = crowds[(k + seed) % 6]
-        x = dsp.rms_norm(s.bit(*c, out=0.5), 0.1)
+        x = dsp.rms_norm(even(s.bit(*c, out=0.5), 0.6, 0.35), 0.1)
         base = r.uniform(-7, -4) if c[0] == "panic" else r.uniform(-6, -3)              # both crowds are of all voices: lowered towards men's
-        v.add(dsp.fade(glide(x, base, base + r.uniform(3, 5.5), 0.9), 0.02, 0.5), (0.0 if k < 3 else r.uniform(0.05, 0.5)) if a else r.uniform(0.25, 0.6), 1.0 if a else 0.8)
+        v.add(dsp.fade(glide(x, base, base + r.uniform(3, 5.5), 0.9), 0.02, 0.5), (0.0 if k < 5 else r.uniform(0.1, 0.5)) if a else r.uniform(0.25, 0.6), 1.0 if a else 0.8)
     for k in range(6 if a else 11):
-        x = dsp.rms_norm(men["long"][(seed * 3 + k) % 10], 0.1)
+        x = dsp.rms_norm(even(men["long"][(seed * 3 + k) % 10], 0.6, 0.35), 0.1)
         base = r.uniform(-5, -2)
         lead = not a and k == 0
-        t = 0.0 if lead else r.uniform(0.0, 0.35) if a else 0.12 + r.exponential(0.3)
+        t = 0.0 if lead else r.uniform(0.0, 0.2) if a else 0.1 + r.exponential(0.28)
         v.add(dsp.far(glide(x, base, base + r.uniform(2, 5), 0.7), 6 if lead else r.uniform(7, 20)), t, 1.7 if lead else 0.9)
-    x = 0.55 * dsp.norm(m.x[:int(seconds * SR)]) + dsp.norm(soft(v.x[:int(seconds * SR)], 1.2)) * 0.75
+    x = 1.1 * dsp.norm(soft(m.x[:int(seconds * SR)], 1.0)) + 0.6 * dsp.norm(soft(v.x[:int(seconds * SR)], 1.2))
     x = outdoors(x, 60 + seed, 0.1, 0.7)
     x = dsp.shelf(dsp.bell(dsp.filt(x, "highpass", 130), 1700, 4, 0.6), 5000, -4)
     t = np.arange(len(x)) / SR
-    x = soft(x * np.interp(t, [0, 0.45, 1.2, seconds], [1.15, 1, 0.6, 0.2]), 1.7)
+    x = soft(x * np.interp(t, [0, 0.4, 0.9, 1.5, seconds], [1.3, 1.1, 0.7, 0.45, 0.12]), 1.5)
     return ready(x, seconds, 0.9)
 
 
 def pain(s):
     """Ten cries by seven men, none longer than about a second. Sharp ends are faded, never drawn out."""
-    takes = [("marc", 7.92, 0.50, -1), ("unfa", 12.68, 0.85, 0), ("fossy5", 0, 0.32, -2), ("nox", 3.50, 0.64, -1), ("marc", 10.95, 0.61, -2),
-             ("hurtman", 0, 0.40, 0), ("pujol", 0.33, 0.80, -2), ("lipa", 8.13, 0.32, 0), ("unfa", 19.27, 0.75, -1), ("fossy8", 0, 0.50, -1)]
+    takes = [("marc", 7.92, 0.50, -1), ("unfa", 12.68, 0.85, 0), ("fossy5", 0, 0.32, -2), ("nox", 3.78, 0.36, -1), ("marc", 10.95, 0.61, -2),
+             ("hurtman", 0, 0.40, 0), ("pujol", 0.33, 0.80, -2), ("archeos", 10.30, 0.70, -1), ("unfa", 19.27, 0.75, -1), ("fossy8", 0, 0.50, -1)]
     out = []
     for i, (k, at, n, semis) in enumerate(takes):
         x = np.pad(pitch(s.bit(k, at, n, min(0.35, n * 0.4)), semis, 0), (0, int(0.5 * SR)))
@@ -254,13 +256,13 @@ def arrow_pass(s, i):
         y = tune(s.bit("bamboo", 0.10, 0.42, 0.1), 3)
         x = np.pad(x, (0, max(0, len(y) - len(x))))
         x[:len(y)] += (0.5, 0.8, 0.3)[(1, 3, 4).index(i)] * y
-    base = (-9, -8, 2, 6, -11)[i]
+    base = (-5, -8, 2, 6, -11)[i]
     x = glide(np.pad(x, (0, SR // 5)), base + 3, base - 4)
-    n = int(r.uniform(0.52, 0.64) * SR)
+    n = int((0.58, 0.56, 0.48, 0.46, 0.62)[i] * SR)
     x = np.pad(x, (0, max(0, n - len(x))))[:n]
     t = np.arange(n) / n
-    x = x * np.exp(-((t - 0.38) / np.where(t < 0.38, 0.16, 0.24)) ** 2)
-    return dsp.fade(dsp.shelf(dsp.bell(dsp.filt(x, "highpass", 300), 1800, 6, 0.6), 5500, -6), 0.01, 0.12)
+    x = dsp.shelf(dsp.bell(dsp.filt(x, "highpass", 300), 1800, 6, 0.6), 5500, -6)
+    return dsp.fade(even(x, 0.5, 0.15) * np.exp(-((t - 0.34) / np.where(t < 0.34, 0.2, 0.3)) ** 2), 0.004, 0.1)
 
 
 def arrow_hit(s, i):
@@ -269,15 +271,15 @@ def arrow_hit(s, i):
     m = Mix(0.9)
     if i < 4:
         soil = slices(dsp.filt(s("dirt"), "highpass", 80), 0.25, 0.3, 0.2)
-        m.add(tune(s.bit("target", (2.90, 6.19, 0.30, 2.90)[i], 0.2, 0.08), (-2, -3, 1, -6)[i]), 0, 1.0)
+        m.add(tune(s.bit("target", (2.90, 6.19, 2.90, 6.19)[i], 0.2, 0.08), (-1, -3, -5, 0)[i]), 0, 1.0)
         m.add(tune(s.bit("foam", 0.42, 0.2, 0.08), r.uniform(-3, 2)), 0.002, 0.7)
         m.add(tune(s.bit("english", 0.21, 0.15), r.uniform(-4, 0)), 0.0, 0.6)
         m.add(tune(soil[r.integers(len(soil))], r.uniform(-3, 2)), 0.012, 0.45)
     else:
         m.add(tune(s.bit(f"strike{i - 4}", (0.07, 0.11, 0.09, 0.49)[i - 4], 0.25, 0.15), r.uniform(-5, -2)), 0, 1.0)
-        m.add(tune(s.bit("knock", (4.04, 2.97, 5.27, 7.53)[i - 4], 0.2, 0.08), r.uniform(-4, 0)), 0.001, 0.9)
+        m.add(tune(s.bit("knock", (4.04, 4.68, 5.27, 4.04)[i - 4], 0.2, 0.08), (-3, -1, -4, -6)[i - 4]), 0.001, 0.9)
         m.add(choke(tune(s.kit.shields[r.integers(30)], r.uniform(0, 3)), 0.15), 0.002, 0.45)
-    x = dsp.bell(dsp.filt(outdoors(m.x, 90 + i, 0.12, 0.3), "highpass", 80), 1400, 4, 0.6)
+    x = dsp.bell(dsp.filt(outdoors(m.x, 90 + i, 0.12, 0.3), "highpass", 100), 1400, 7, 0.6)
     return ready(soft(x, 1.5), 0.52, 0.25)
 
 
@@ -316,11 +318,12 @@ def finish(x, seconds, drive=0.8):
 
 
 def hooves(s, seed=31, seconds=14.0):
-    """Two herds at full run, a dozen horses in one and six in the other, laid six deep, with gear shaking."""
+    """Two herds at full run, a dozen horses in one and six in the other, laid four deep, with gear shaking."""
     r = np.random.default_rng(seed)
     long = seconds + 2 * LEAD
     herds = [dsp.rms_norm(even(dsp.filt(s(k, at, n, 2), "highpass", 60), 1.0, 0.7), 0.1) for k, at, n in (("herd", 9.4, 6.8), ("six", 5.2, 6.6))]
-    bus = carpet(herds, long, r, 6, 1.1, 2.4, (-3, 2))
+    bus = carpet(herds, long, r, 4, 1.1, 2.4, (-3, 2))
+    print("    level swing of the herds as recorded, dB:", [life(x) for x in herds], "| laid together:", life(bus.b))
     gear = slices(dsp.filt(s("gear"), "highpass", 200), gap=0.12, longest=0.45, floor=0.1) + slices(dsp.filt(s("plates"), "highpass", 200), gap=0.12, longest=0.45, floor=0.1) + [s.bit("buckle")]
     level = np.sqrt((bus.b ** 2).mean())
     for t in np.arange(0, long, 0.07):
@@ -385,7 +388,7 @@ def wind(s, seconds=24.0):
         parts.append(g * dsp.rms_norm(even(x, 0.75, 1.5), 0.1))
     x = sum(parts)
     x = dsp.shelf(dsp.bell(dsp.bell(x, 900, 5, 0.7), 2200, 5, 0.7), 5000, -9)
-    return finish(even(x, 0.5, 2.0), seconds, 0.5)
+    return finish(even(x, 0.35, 2.0), seconds, 0.5)
 
 
 USES_KIT = {"charge.hit", "rout.break", "arrow.hit"}          # shields and steps cut for the clash
@@ -403,7 +406,7 @@ def build(s, cue):
 
 
 DID = {
-    "hooves.run": "Pieces of two herds at a run laid six deep, their swells evened out, with gear shaken over them; made to loop.",
+    "hooves.run": "Pieces of two herds at a run laid four deep, their swells evened out, with gear shaken over them; made to loop.",
     "charge.hit": "A body against a door, slammed and dropped timber, falls, shields and winded men, lowered in pitch and set within a thirtieth of a second, with the ranks behind following.",
     "charge.roar": "Three shouts of a re-enactment crowd copied at many pitches, with a rugby crowd lowered behind them and a few men close by.",
     "bow.loose": "Six to eight single bow shots lowered in pitch and set within a fifth of a second, with arrows leaving.",
