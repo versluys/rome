@@ -19,7 +19,7 @@
 //   treasurer.ts how a steward taxes, feeds and recruits
 //   ships.ts     the types of warship, as plain data
 //   water.ts     where ships go, harbors, and the mouths that decide who passes
-//   fleets.ts    building ships, going aboard and ashore, what the player sees of fleets
+//   fleets.ts    building ships, splitting a fleet, going aboard and ashore, what the player sees of fleets
 //   sailing.ts   voyages, guarded water, joining and attacking
 //   seabattle.ts a sea battle, settled at once
 //   admirals.ts  the stewards' ships
@@ -85,11 +85,10 @@ export const createCampaign: CreateCampaign = world => {
       return typeof done === 'string' ? no(done) : yes(done);
     }
 
-    if (o.kind === 'build' || o.kind === 'embark' || o.kind === 'land') {
+    if (o.kind === 'build' || o.kind === 'embark' || o.kind === 'land' || o.kind === 'detach') {
       const done = shipwork(land, s, o, id => own(s, id), news);
       return typeof done === 'string' ? no(done) : yes(done);
     }
-    if (o.kind === 'detach') return no('A fleet cannot be split yet.'); // #319: the campaign agent builds it
     if (o.kind === 'sail') {
       const f = ownFleet(land, s, o.fleet), done = typeof f === 'string' ? f : setSail(land, s, f, o.to, news);
       return typeof done === 'string' ? no(done) : yes(done);

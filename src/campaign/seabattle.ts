@@ -62,51 +62,59 @@ export function drown(a: CampaignArmy, room: number, left: number): CampaignArmy
   return units.length ? { ...a, units } : undefined;
 }
 
-/** A beaten fleet runs to the nearest harbor of its own with no enemy fleet before it. With nowhere to go it stays in the harbor it is in, or is lost. */
-function away(l: Land, s: CampaignState, f: CampaignFleet): CampaignFleet | null {
-  const w = l.water, shut = new Set(foesOf(s, f.faction).flatMap(x => guarded(l, s, x))), camps = new Set(foesOf(s, f.faction).map(x => x.hex)), who = { faction: f.faction, speed: paceOf(f), season: seasonOf(s.turn) }, own = w.ports.filter(p => holds(s, p) === f.faction);
-  const { cost } = chart(w, f.hex, who, h => !camps.has(h) && mayEnter(w, s, f.faction, h)), far = (h: string): number => cost.get(h) ?? Infinity;
-  const to = own.filter(p => !shut.has(p.hex) && far(p.hex) < Infinity).sort((a, b) => far(a.hex) - far(b.hex) || (a.id < b.id ? -1 : 1))[0]?.hex ?? own.find(p => p.hex === f.hex)?.hex;
-  if (!to) return null;
-  const { goal: _, ...rest } = f;
-  return { ...rest, hex: to, left: 0, ...(f.army && { army: { ...f.army, left: 0 } }) };
+/** The fleets of its faction in the hex of a fleet, itself among them. Attacked, they fight as one (#319), and the one worth most leads and is named. */
+export const beside = (s: CampaignState, f: CampaignFleet): CampaignFleet[] => s.fleets!.filter(x => x.faction === f.faction && x.hex === f.hex).sort((a, b) => worthOf(b) - worthOf(a) || a.id - b.id);
+/** Several fleets as one, in the order they would have if they had joined. */
+export const asOne = (all: readonly CampaignFleet[]): Fleet => (all.length === 1 ? all[0]! : { ships: all.flatMap(f => f.ships).sort((a, b) => a.id - b.id) });
+
+/** Beaten fleets run together to the nearest harbor of their own with no enemy fleet before it. With nowhere to go they stay in the harbor they are in, or are lost. */
+function away(l: Land, s: CampaignState, all: readonly CampaignFleet[]): CampaignFleet[] | null {
+  const { faction, hex } = all[0]!, w = l.water, shut = new Set(foesOf(s, faction).flatMap(x => guarded(l, s, x))), camps = new Set(foesOf(s, faction).map(x => x.hex)), who = { faction, speed: paceOf(asOne(all)), season: seasonOf(s.turn) }, own = w.ports.filter(p => holds(s, p) === faction);
+  const { cost } = chart(w, hex, who, h => !camps.has(h) && mayEnter(w, s, faction, h)), far = (h: string): number => cost.get(h) ?? Infinity;
+  const to = own.filter(p => !shut.has(p.hex) && far(p.hex) < Infinity).sort((a, b) => far(a.hex) - far(b.hex) || (a.id < b.id ? -1 : 1))[0]?.hex ?? own.find(p => p.hex === hex)?.hex;
+  return to ? all.map(({ goal: _, ...f }) => ({ ...f, hex: to, left: 0, ...(f.army && { army: { ...f.army, left: 0 } }) })) : null;
 }
 
 const ships = (n: number): string => (n === 1 ? '1 squadron' : `${n} squadrons`);
+const names = (all: readonly CampaignFleet[]): string => all.map(f => `the ${f.name}`).join(', ').replace(/, ([^,]*)$/, ' and $1');
+const upper = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
 
-/** Whether a fleet gets away from one that attacks it: it is faster and weaker, and not caught in a harbor of its own. */
-export function slips(l: Land, s: CampaignState, a: CampaignFleet, d: CampaignFleet): boolean {
-  const p = l.water.portAt.get(d.hex);
-  return speedOf(d) > speedOf(a) && worthOf(d) * 100 < worthOf(a) * SEA_SLIP_PERCENT && !(p && holds(s, p) === d.faction);
+/** Whether the fleets in a hex get away from one that attacks them: together they are faster and weaker, and not caught in a harbor of their own. */
+export function slips(l: Land, s: CampaignState, a: CampaignFleet, all: readonly CampaignFleet[]): boolean {
+  const p = l.water.portAt.get(all[0]!.hex), d = asOne(all);
+  return speedOf(d) > speedOf(a) && worthOf(d) * 100 < worthOf(a) * SEA_SLIP_PERCENT && !(p && holds(s, p) === all[0]!.faction);
 }
 
-/** One fleet attacks another from the hex it is in. Both have to be in the state. The attacker sails no farther this turn, also when the other slips away. */
+/** One fleet attacks another from the hex it is in, and with it all of its faction that lie in the same hex. Both have to be in the state. The attacker sails no farther this turn, also when the others slip away. */
 export function fightAtSea(l: Land, s: CampaignState, attacker: number, defender: number, news: News): CampaignState {
-  const [one, other] = [fleetById(s, attacker)!, fleetById(s, defender)!], gone = slips(l, s, one, other) ? away(l, s, other) : null;
+  const one = fleetById(s, attacker)!, others = beside(s, fleetById(s, defender)!), lead = others[0]!, gone = slips(l, s, one, others) ? away(l, s, others) : null, swap = (state: CampaignState, now: readonly CampaignFleet[]): CampaignState => withFleets(state, state.fleets!.map(f => now.find(x => x.id === f.id) ?? f));
   if (gone) {
-    const tired = withFleet(s, attacker, { left: 0, ...(one.army && { army: { ...one.army, left: 0 } }) }), mine = other.faction === s.player;
-    news.met.add(attacker).add(defender);
-    news.add({ kind: 'sailed', hex: mine ? gone.hex : other.hex, fleet: mine ? defender : attacker, text: `The ${other.name} is too fast for the ${one.name} and slips away${mine ? `. It lies ${news.at(gone.hex)}` : ' to a harbor'}.` });
-    return withFleets(tired, tired.fleets!.map(f => (f.id === defender ? gone : f)));
+    const tired = withFleet(s, attacker, { left: 0, ...(one.army && { army: { ...one.army, left: 0 } }) }), mine = lead.faction === s.player, many = others.length > 1, at = gone[0]!.hex;
+    [attacker, ...others.map(f => f.id)].forEach(id => news.met.add(id));
+    news.add({ kind: 'sailed', hex: mine ? at : lead.hex, fleet: mine ? lead.id : attacker, text: `${upper(names(others))} ${many ? 'are' : 'is'} too fast for the ${one.name} and ${many ? 'slip' : 'slips'} away${mine ? `. ${many ? 'They lie' : 'It lies'} ${news.at(at)}` : ' to a harbor'}.` });
+    return swap(tired, gone);
   }
-  const r = roll(s.rng), before = [fleetById(s, attacker)!, fleetById(s, defender)!] as const, { fleets, winner, rounds, film } = clash(before[0], before[1], r.value), hex = before[1].hex;
-  const after = before.map((f, i): CampaignFleet => { const { army, goal: _, ...rest } = f, room = roomOf(f), saved = army && drown(army, room, roomOf({ ships: fleets[i]! })); return { ...rest, ships: fleets[i]!, ...(saved && { army: saved }) }; });
-  const sides = before.map((f, i): SeaSide => { const men0 = f.army ? menOf(f.army) : 0, men1 = after[i]!.army ? menOf(after[i]!.army!) : 0; return { fleet: f.id, faction: f.faction, name: f.name, ships: f.ships.length, sunk: f.ships.length - fleets[i]!.length, aboard: men0, drowned: men0 - men1 }; }) as [SeaSide, SeaSide];
-  let state: CampaignState = withFleets({ ...s, rng: r.rng }, (s.fleets ?? []).map(f => after.find(x => x.id === f.id) ?? f));
-  if (fleetById(state, attacker)) state = withFleet(state, attacker, { left: 0, ...(after[0]!.army && { army: { ...after[0]!.army, left: 0 } }) });
-  const mine = before.findIndex(f => f.faction === s.player);
+  const r = roll(s.rng), before = [[one], others] as const, { fleets, winner, rounds, film } = clash(one, asOne(others), r.value), hex = lead.hex;
+  const after = before.map((all, i) => all.map((f): CampaignFleet => { const { army, goal: _, ...rest } = f, left = f.ships.flatMap(x => fleets[i]!.find(y => y.id === x.id) ?? []), saved = army && drown(army, roomOf(f), roomOf({ ships: left })); return { ...rest, ships: left, ...(saved && { army: saved }) }; }));
+  const aboard = (all: readonly CampaignFleet[]): number => all.reduce((n, f) => n + (f.army ? menOf(f.army) : 0), 0);
+  const sides = before.map((all, i): SeaSide => { const f = all[0]!, n = asOne(all).ships.length; return { fleet: f.id, faction: f.faction, name: f.name, ships: n, sunk: n - fleets[i]!.length, aboard: aboard(all), drowned: aboard(all) - aboard(after[i]!) }; }) as [SeaSide, SeaSide];
+  let state = swap({ ...s, rng: r.rng }, after.flat());
+  const back = fleetById(state, attacker);
+  if (back) state = withFleet(state, attacker, { left: 0, ...(back.army && { army: { ...back.army, left: 0 } }) });
+  const mine = sides.findIndex(x => x.faction === s.player);
   if (mine >= 0 && winner !== -1) state = winner === mine ? { ...state, won: state.won + 1 } : { ...state, lost: state.lost + 1 };
 
   const [a, d] = sides, toll = (x: SeaSide): string => `The ${x.name} loses ${x.sunk ? `${ships(x.sunk)} of ${x.ships}` : 'no squadron'}${x.drowned ? `, and ${men(x.drowned)} aboard drown` : ''}.`;
   const how = winner === 0 ? `The ${a.name} beats the ${d.name}` : winner === 1 ? `The ${d.name} beats off the ${a.name}` : `The ${a.name} and the ${d.name} fight to a draw`, sea: SeaBattleReport = { hex, seed: r.value, rounds, sides, winner, film };
-  before.forEach(f => news.met.add(f.id));
-  news.add({ kind: 'seaBattle', hex, fleet: attacker, sea, text: `${how} ${atSea(l, news, hex)}. ${toll(a)} ${toll(d)}` });
+  const helped = others.length > 1 ? ` ${upper(names(others.slice(1)))} ${others.length > 2 ? 'fight' : 'fights'} beside the ${d.name}.` : '';
+  before.flat().forEach(f => news.met.add(f.id));
+  news.add({ kind: 'seaBattle', hex, fleet: attacker, sea, text: `${how} ${atSea(l, news, hex)}.${helped} ${toll(a)} ${toll(d)}` });
 
-  const beaten = winner === -1 ? undefined : fleetById(state, winner ? attacker : defender);
-  if (beaten) {
+  const beaten = winner === -1 ? [] : before[winner ? 0 : 1].flatMap(f => fleetById(state, f.id) ?? []);
+  if (beaten.length) {
     const ran = away(l, state, beaten);
-    state = withFleets(state, state.fleets!.flatMap(f => (f.id === beaten.id ? ran ?? [] : [f])));
-    if (beaten.faction === s.player) news.add({ kind: 'sailed', hex: ran?.hex ?? beaten.hex, fleet: beaten.id, text: ran ? `The ${beaten.name} runs to ${l.water.portAt.get(ran.hex)?.name ?? 'its own shore'} and lies in harbor there.` : `The ${beaten.name} has no harbor to run to and is lost with all aboard.` });
+    state = ran ? swap(state, ran) : withFleets(state, state.fleets!.filter(f => !beaten.some(x => x.id === f.id)));
+    for (const f of beaten) if (f.faction === s.player) news.add({ kind: 'sailed', hex: ran?.[0]!.hex ?? f.hex, fleet: f.id, text: ran ? `The ${f.name} runs to ${l.water.portAt.get(ran[0]!.hex)?.name ?? 'its own shore'} and lies in harbor there.` : `The ${f.name} has no harbor to run to and is lost with all aboard.` });
   }
   return state;
 }
