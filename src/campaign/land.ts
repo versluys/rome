@@ -67,6 +67,8 @@ export interface Land {
   readonly full: number;
   /** The Roman price of freight over land, beside 1 by sea (`supply` of the movement file). */
   readonly freight: number;
+  /** The same prices by water, for a hex of the way. Missing where the movement file has none, and then nothing goes by water. */
+  readonly waterFreight?: { readonly sea: number; readonly riverUp: number; readonly riverDown: number };
   /**
    * What a hex is called. "Yuba", "Donner Pass", "the Yuba region" after "to" or "toward"; "at Yuba", "on Donner
    * Pass", "in the Yuba region". Not for the player's ears: a town he has not found is in it. Ask `News`.
@@ -104,6 +106,7 @@ export function readLand(w: CampaignWorld): Land {
     for (let ring = 0; ring < SIGHT_LAND; ring++) edge = edge.flatMap(neighbours).filter(h => !seen.has(h) && !!seen.add(h));
     for (const h of seen) { const at = near.get(h); if (at) at.push(i); else near.set(h, [i]); }
   });
+  const supply = w.movement.meta.supply as Partial<Record<'land' | 'sea' | 'riverUp' | 'riverDown', number>> | undefined, { sea, riverUp, riverDown } = supply ?? {};
   const known = new Set(w.grid.hexes.map(h => h.id)), inPlay = new Set(playable);
   const spot = (id: string): Spot => ({ id, ...read(id), near: near.get(id) ?? [] }), spots = [...known].map(spot).sort((a, b) => a.r - b.r || a.q - b.q);
   const placeOf = new Map(spots.map((x, i) => [x.id, i])), rows = new Map<number, number>();
@@ -116,7 +119,8 @@ export function readLand(w: CampaignWorld): Land {
       towns: new Map(w.settlements.towns.map(t => [t.id, { share: Math.round((t.share ?? 0) * 100), ores: (t.holds ?? []).flatMap(h => (h.kind === 'ore' && h.id) || []) }])),
     },
     capitals: regions.flatMap(r => placeOf.get(r.hex) ?? []),
-    map, full: Math.round(w.movement.rules.allowance * MARCH_UNIT), freight: (w.movement.meta.supply as { land?: number } | undefined)?.land ?? 0,
+    map, full: Math.round(w.movement.rules.allowance * MARCH_UNIT), freight: supply?.land ?? 0,
+    ...(sea !== undefined && riverUp !== undefined && riverDown !== undefined && { waterFreight: { sea, riverUp, riverDown } }),
     water: readWaters(w, places),
     places, placeAt, placeById: new Map(places.map(p => [p.id, p])), posts,
     name: (hex, town) => (town ? towns.get(hex) : undefined) ?? names.get(hex) ?? ['in', 'open country'],

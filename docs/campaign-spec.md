@@ -4,7 +4,7 @@ Owned by the Campaign agent. Every rule of the campaign in plain words. A rule c
 
 The state, the orders and the engine's surface are the contract in `src/shared/campaign.ts`. The rules draw nothing: the map and the panels read the state and change it only by orders.
 
-**What is built so far: spirals 0 to 2, a first slice of the tin road of spiral 3, and a first slice of the ships of spiral 5** (rules only, nothing on screen: see "The tin road" and "Ships"). A new game, marching, seasons, the fog of war, ground that armies hold, battles, whoever loses runs, capitals and towns with garrisons, splitting and joining armies, coin, grain and men, and stewards who run the other three factions and fight each other. There is no road building yet, and nothing but copper, tin and bronze is traded. The campaign has no end, also not when a faction has nothing left.
+**What is built so far: spirals 0 to 2, a first slice of the tin road of spiral 3, and two slices of the ships of spiral 5: warships, and metal by ship** (see "The tin road", "Ships" and "Metal by ship"). A new game, marching, seasons, the fog of war, ground that armies hold, battles, whoever loses runs, capitals and towns with garrisons, splitting and joining armies, coin, grain and men, and stewards who run the other three factions and fight each other. There is no road building yet, and nothing but copper, tin and bronze is traded. The campaign has no end, also not when a faction has nothing left.
 
 ## What holds for every rule
 
@@ -330,7 +330,7 @@ Eric, Dec 24: "New generals show up every year or two at the main Capitol (timin
 
 ## The tin road
 
-Spiral 3, first slice (#257). Eric, Dec 22: Tallas has to depend on Almadena for tin, through a supply network that travels over the desert. Copper, tin and bronze only. **Not in it:** trade fleets, other goods, an order to buy a certain load, loot for a raid.
+Spiral 3, first slice (#257). Eric, Dec 22: Tallas has to depend on Almadena for tin, through a supply network that travels over the desert. Copper, tin and bronze only. Since Dec 25 part of a way can be by sea: see "Metal by ship". **Not in it:** other goods, an order to buy a certain load, loot for a raid.
 
 **Who trades.** A faction sends for metal only when a unit of its list has `bronze` in its cost (`src/data/units.ts`): Tallas for its Ward Shields (10) and Cornel Lances (8), Almadena for its Kiln Riders (10). Aquilar and Morivik need none.
 
@@ -369,15 +369,32 @@ At the end of a turn each faction that needs bronze sends for one load, by the s
 - **Land stops it.** When a region on its way gets another holder, or snow closes a pass, it looks for another road from where it is. When there is none it turns back at once: the load is in its first city again, and the buyer has his coin.
 - **It does not know what lies ahead.** A new caravan goes round armies that are known to stand on the road. One that is already on its way does not.
 
-### Water stays shut
+### Metal by ship
 
-No metal goes by water. When trade fleets come, their ways belong in `offers` (`src/campaign/caravans.ts`, the note at the top), and they have to ask who holds each passage: Morivik at the Columbia mouth, Aquilar at the Golden Gate (see "Passage").
+#316, second slice. Eric, Dec 25: finish the Phase 3 work. Rules only: nothing on the map shows a ship of these yet. The code is `src/campaign/cargo.ts`, and `offers` in `caravans.ts` asks it.
+
+- **A caravan may go by sea for part of its way:** by road to a harbor the seller holds, by ship to a harbor the buyer holds, and by road on from there. It is one caravan all the way, with one price. A faction that brings its own metal together may do the same. It can load at any harbor the seller holds and land at any the buyer holds, also one inside a river or a bay.
+- **Nobody builds or commands these ships.** They belong to the people of the harbors, the freight pays for them, and no order is about them. Tallas has no navy, and its harbor Lewiston can still load and land.
+- **Land or sea goes by the price alone,** metal and freight together, for the player and the stewards by the same rule. A tie goes to the road.
+- **Freight by water is in the movement file** (`supply`), beside 52 for land: 1 for a hex at sea, 10 up a river, 5 down. That is for each metal, over 100, as on land. Loading and unloading cost 1 point of marching each (`board`, what an army pays in a harbor of its own), in time and in freight. With no price for water in the file nothing goes by water.
+- **A harbor that no road reaches** can be used when it lies beside one. The last hex costs what it costs without a road.
+- **The way and the time** are those of a fleet: the same chart, the same costs, at pace 40, that of the slowest warships. So a trade ship crosses the map in two seasons too (Eric, Dec 24). Road, loading and sea share the 24 points of a turn.
+- **The mouths.** Into the Columbia or the Golden Gate goes only a ship whose seller or buyer holds the mouth, from either side. It asks `mayEnter`, the rule for fleets. There are no treaties. A river has no other gate: past the mouth nobody stops a ship but a fleet.
+- **So tin for Tallas still crosses the desert** (Eric, Dec 22). Its one harbor is Lewiston, up the Columbia, and Morivik holds the mouth. The tests hold this for each player and for a mouth in Aquilar's hands. With the mouth its own, Tallas can have tin by Lewiston, which is what the war for it is about. Almadena, once it holds the mouth, could send tin through it too.
+- **When its harbor or a mouth on the way is lost** it looks for the cheapest way from where it is, to another harbor of the buyer. When there is none it turns back at once, like a caravan: the load is in its first city again, and the buyer has his coin.
+- **An enemy war fleet takes a trade ship** that is in the water it guards (its hex and those round it) or comes into it, by the rule for armies and caravans: when the fleet belongs to neither side, and either the fleet or the ship is the player's. The load goes to the nearest place of the fleet's faction, the buyer has lost his coin, and the seller gets none.
+- **A war fleet of the seller or the buyer** that guards the same water sees the ship through, except in the very hex where an enemy fleet lies. In a harbor of theirs a ship is safe. An army on the shore does not touch a ship, and a fleet does not touch a caravan on land.
+- **A new one goes round** water that fleets he sees guard, and with no way round none sets out. One that is on its way does not know.
+- **Winter.** A ship leaves harbor only if winter will not find it out at sea, on the whole voyage. Else it waits, and sails in spring. A voyage in sheltered water or on a river goes on all year. So a ship is out in winter only when it lost its harbor on the way and had to look for another.
+- **A storm** strikes one that is out in winter by the rule for fleets: 60 in 100 for a whole turn at sea, and less in step with the time. It meets a whole hull of 5, so about 1 in 10 of those that are struck sink. The others sail on, and no damage is kept. When it sinks, buyer and seller have lost what they lose to a raid.
 
 ### What the player is told
 
-- **His own caravans,** bought or sold, always, with load, way and turns. **Others** as armies are seen: from 12 hexes or near his land, and the load from 3.
+- **His own caravans,** bought or sold, always, with load, way and turns. By sea he also has the two harbors, whether it is aboard, and whether it waits for spring, and the turns count that wait. **Others** as armies are seen: from 12 hexes or near his land, and the load from 3.
 - **Plans use only what he sees.** Every plan and price leaves out armies he cannot see, also when a steward buys from him or sells to him. So a caravan that does not come never gives a hidden army away. If one takes his caravan he hears where, and by whom only if he sees it.
-- **The accounts** have "Metal bought" and "Metal sold". They are exact unless an army he cannot see takes a caravan.
+- **The accounts** have "Metal bought" and "Metal sold". They are exact unless an army or a fleet he cannot see takes a caravan, or a storm sinks a ship. They never know the weather before he does.
+- **News of ships** comes with that of caravans: from which harbor to which, that it waits for spring, that it was taken, turned back or sank. A fleet he does not see is not named.
+- **`roads` lists roads only,** and none is in use between two factions whose cheapest way is by sea. The ways by sea are in `SeaApi.lanes`, so that the screens can take them in when they are ready.
 
 ## Stewards
 
@@ -425,7 +442,7 @@ Before the books are closed at the end of a turn (`src/campaign/treasurer.ts`), 
 
 ## Ships
 
-Spiral 5, first slice (#316). Eric, Dec 24: "Set up subagents to start working on spiral 5 (naval)". Rules only: nothing is drawn, no panel asks for it. **Not in it:** trade fleets, cities on islands and remote coast, naval supply, the lake fleet on Lake Pend Oreille.
+Spiral 5, first slice (#316). Eric, Dec 24: "Set up subagents to start working on spiral 5 (naval)". Rules only: nothing is drawn, no panel asks for it. Trade ships came after it: "Metal by ship". **Not in it:** cities on islands and remote coast, naval supply, the lake fleet on Lake Pend Oreille.
 
 **A campaign in which nobody builds a ship is exactly the campaign it was.** The state then has no `fleets` and no `shipyards`, and older saves load as they are.
 
@@ -520,8 +537,8 @@ Eric, Dec 22: whoever holds the mouth of a river or bay decides what passes ("Th
 - **Only its holder sails into a mouth,** from either side. There are no treaties yet, so nobody else is let through.
 - **There is no way round it.** Hexes are 10 miles wide, so the bay and the sea touch across land in the data. Every such step is closed. The tests close each mouth and find no other way in.
 - **Taking the harbor by land opens it** at once. A fleet that lies in the mouth when it changes hands may still leave to either side: it had leave when it went in.
-- **It is one function,** `mayEnter` in `src/campaign/water.ts`. Trade by sea in a later slice has to ask it too.
-- **Tin still comes from Almadena.** Ships carry no goods. With the mouth in Morivik's hands no water leads from any harbor outside the river to a hex of Tallas's, for Almadena, Tallas or Aquilar. The tests hold this.
+- **It is one function,** `mayEnter` in `src/campaign/water.ts`. Metal by ship asks it for the seller and for the buyer.
+- **Tin still comes from Almadena.** Fleets carry no goods, and trade ships ask the same rule. With the mouth in Morivik's hands no water leads from any harbor outside the river to a hex of Tallas's, for Almadena, Tallas or Aquilar. The tests hold this.
 
 ### Enemy fleets
 
@@ -591,7 +608,7 @@ Guesses, all of them: everything in the table of types, the pace by speed, how m
 
 In this order:
 
-1. Metal: every faction that is short of bronze sends for a load, the player first. Caravans already on the road go on. Then the mines and smiths work (see "The tin road").
+1. Metal: every faction that is short of bronze sends for a load, the player first. Caravans already on the road or at sea go on, and storms strike trade ships. Then the mines and smiths work (see "The tin road").
 2. Winter storms strike ships at sea, and the stewards spend: see "How a steward keeps house".
 3. The books are closed for everybody: coin and grain come in, everybody eats, men leave where there is no grain, men come of age, and whoever has trained long enough joins the garrison.
 4. The next season begins. New generals come of age. Fleets are rested and mended, and ships that are ready are afloat.
@@ -720,6 +737,7 @@ All in `src/campaign/rules.ts`, except the six hexes round an army, which are in
 | A load | 2 to 4 batches, one a turn | |
 | Metal kept when selling | 2 batches, and all of the small mines | So that cutting both roads stops the tin |
 | Price | 12 coin a batch, and 1 coin for 100 of freight | In summer bronze then adds about an eighth to the price of Cornel Lances and a fifth to that of Kiln Riders |
+| Trade ships | pace 40, hull 5 | The slowest warships, so two seasons for the whole coast, and the middle hull for a storm. The freight is no guess |
 | Coin kept | 300 | So that metal never takes the money for bread |
 | The words for a size | 8 steps | So that a full starting army is "several hundred men" |
 | Widest line of foot, horse on each wing | 340 m, 2 units | So that the horse fits inside the field |
@@ -842,6 +860,29 @@ Dec 24, on the real map (`tests/campaign/tin.test.ts` prints it). Aquilar or Mor
 - **The price of freight does not hold Tallas back.** It has the most coin and men either way, and free freight brings it about 100 coin in ten years. What holds it is a cut road, and that takes its best horse, not its coin.
 
 A turn takes 13 ms at most with these rules, and `realm` about 9 ms.
+
+### Metal by ship
+
+Dec 25, on the real map. The player does nothing. 24 campaigns of 40 turns, six seeds for each faction he can play.
+
+**Hardly any metal goes by sea when all are run by stewards:** 1 to 4 loads in ten years, 2 on average, all of them copper from Morivik's small mine in Rainier to Almadena, from Elliott Bay to San Pedro Bay. They save Almadena 41 coin in ten years on average, and 91 at most. Almadena's steward trains no Kiln Riders, so he needs copper only to fill his stores.
+
+What the freight for 6 copper to Almadena costs, in coin. The metal itself is 24 more:
+
+| | Spring | Summer | Autumn | Winter |
+|---|---|---|---|---|
+| Tallas, Groom to Vegas by road | 72 | 55 | 59 | 82 |
+| Morivik, Rainier to Bernardino by sea | 49 | 43 | 45 | 55 |
+| Aquilar, Gabriel to Bernardino by sea | 58 | 50 | 52 | 64 |
+| Aquilar, Gabriel to Antelope by road | 128 | 101 | 107 | 144 |
+
+- **A player of Almadena who arms Kiln Riders has a use for it.** With coin to spare he sent for 27 loads in 40 turns, all by sea: 14 from Morivik and 13 from Aquilar by the Golden Gate. They cost him 480 to 1,200 coin less than by road. The larger figure is from a game in which Tallas sold him nothing from turn 25 on.
+- **It takes away Tallas's hold on Almadena.** Before, a Tallas that sold no copper left it with Aquilar's, at twice the freight. Now two others sell it for less than Tallas does.
+- **Tallas's tin did not move.** In 8 campaigns of 30 turns, two seeds for each player, every load of tin set out in the same turn, by the same road, at the same price as before. The land everybody held and the men in the field were the same to a man. Treasuries differed by 0 to 7 coin, but for three: 24, 41 and 67.
+- **Without the water prices in the movement file** 8 campaigns of 40 turns are the same to the last bit as before trade ships.
+- **With losses every sixth turn,** as in "The tin road" above, Tallas has a little more: its copper stays at Groom. Over 24 turns with open roads the three seeds sent for 44, 42 and 45 tin, where it was 35, 42 and 45, and began 17, 18 and 18 units of lances, where it was 16, 18 and 18. A tin still costs 37.3 coin. With the Mojave road cut, or both roads, nothing changed.
+- **With the Columbia mouth in its hands** Tallas's tin would leave the desert. It would sail from San Pedro Bay to Lewiston, for Palouse: 81 coin for 3 tin in spring, metal included, against 114 to Groom by the Mojave road. In winter 84 against 125.
+- **Time.** An end of turn takes 1.5 to 2 ms longer on average (26 to 28 ms, and 21 to 23), and the longest is the same, 85 ms.
 
 ### Wars between the others
 

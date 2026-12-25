@@ -1,24 +1,27 @@
 // The tin road (#257): who sends for metal, by which road, what it costs, and what becomes of the caravan.
 // At the end of a turn, in this order: every faction that is short of bronze sends for one load (the player first,
 // so that his accounts are exact), the caravans already on the road go on, and the mines and smiths work (metal.ts).
-//   - Metal goes by road, through land of the seller and the buyer only.
+//   - Metal goes by road, through land of the seller and the buyer only, or part of the way by ship where that is cheaper (cargo.ts).
 //   - A new caravan goes round an army it would lose to. One on its way does not know, and is taken.
 //   - The buyer pays metal and freight when it sets out. The seller has his coin when it is there.
-// NOTHING GOES BY WATER YET. When trade fleets come, their ways belong in `offers`, next to `roadsFor`, and have to ask
-// who holds each passage (`passages` and `holds` in water.ts): whoever holds the Columbia mouth or the Golden Gate
-// decides what metal passes (Eric, Dec 22). Without that Tallas would have its tin by sea and leave the desert empty.
-import { FACTION_NAMES, FACTIONS, seasonOf, type CampaignArmy, type CampaignEvent, type CampaignState, type Caravan, type Goods } from '../shared/campaign';
+//   - Whoever holds the Columbia mouth or the Golden Gate decides what metal passes (Eric, Dec 22). Without that Tallas would
+//     have its tin by sea and leave the desert empty.
+import { FACTION_NAMES, FACTIONS, seasonOf, type CampaignArmy, type CampaignEvent, type CampaignFleet, type CampaignState, type Caravan, type Goods } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
 import { findPath, reach, stepCost, type March, type MarchMap } from '../shared/march';
 import { groundOf } from './blocks';
+import { isAfloat, moved, pirates, shipping, stage, type Passage, type Shipping } from './cargo';
 import { change, held, pay } from './economy';
 import { apart, type Land, type Place } from './land';
 import { fieldsBronze, METALS, mined, stock, storeOf, workAll, type Metal } from './metal';
+import { atSea } from './fleets';
 import type { News } from './news';
 import { holderOf, withPlayer } from './places';
 import { roadMap } from './roads';
-import { BATCH, BATCH_COIN, BRONZE_AIM, FREIGHT_PER_COIN, LOAD, METAL_RESERVE, MINE_METAL, SELL_KEEPS } from './rules';
+import { BATCH, BATCH_COIN, BRONZE_AIM, FREIGHT_PER_COIN, LOAD, METAL_RESERVE, MINE_METAL, SELL_KEEPS, TRADE_SHIP } from './rules';
 import { eyes } from './sight';
+import { holds, mayEnter } from './water';
+import { founders } from './weather';
 
 type Pair = Pick<Caravan, 'from' | 'to'>;
 export const other = (m: Metal): Metal => (m === 'tin' ? 'copper' : 'tin');
@@ -34,7 +37,8 @@ export const sells = (l: Land, s: CampaignState, from: FactionCode, to: FactionC
 
 /** Whoever drives the caravan goes as well over each kind of ground as his armies do. */
 export const drives = (s: CampaignState, from: FactionCode): March => ({ season: seasonOf(s.turn), faction: from });
-export const freight = (l: Land, cost: number, units: number): number => Math.ceil((units * cost * l.freight) / FREIGHT_PER_COIN);
+/** Coin for so many metals over a way that costs so much to march, and by water so much more. */
+export const freight = (l: Land, cost: number, units: number, water = 0): number => Math.ceil((units * cost * l.freight + units * water) / FREIGHT_PER_COIN);
 
 /**
  * Hexes where an army would take the caravan, and which army. An army of neither side takes it on the ground it holds,
@@ -52,6 +56,10 @@ export function dangers(l: Land, s: CampaignState, c: Pair, known: boolean): Rea
 }
 const theirLand = (s: CampaignState, c: Pair) => (region: string): boolean => s.regions[region] === c.from || s.regions[region] === c.to;
 export const roadsFor = (l: Land, s: CampaignState, c: Pair): MarchMap => roadMap(l, theirLand(s, c), dangers(l, s, c, true));
+/** The ways of two factions that go by sea, from harbor to harbor and on by the same roads. Undefined when there are none. */
+export function waysBySea(l: Land, s: CampaignState, c: Pair): Shipping | undefined {
+  return shipping(l, s, c, drives(s, c.from), also => roadMap(l, theirLand(s, c), dangers(l, s, c, true), also));
+}
 
 // ---- Sending for metal ----
 
@@ -68,8 +76,8 @@ export function bronzeOf(l: Land, s: CampaignState, f: FactionCode): number {
   return n;
 }
 
-export interface Deal extends Pair { readonly start: Place; readonly goal: Place; readonly metal: Metal; readonly batches: number; readonly price: number }
-/** The cheapest way for a faction to get up to so many batches of a metal, for each one that sells it. */
+export interface Deal extends Pair { readonly start: Place; readonly goal: Place; readonly metal: Metal; readonly batches: number; readonly price: number; /** Part of the way is by sea. */ readonly passage?: Passage }
+/** The cheapest way for a faction to get up to so many batches of a metal, for each one that sells it. By sea only when that costs less than every road. */
 export function offers(l: Land, s: CampaignState, to: FactionCode, metal: Metal, want: number): Deal[] {
   const goals = smithies(l, s, to, metal);
   if (!goals.length) return [];
@@ -78,17 +86,21 @@ export function offers(l: Land, s: CampaignState, to: FactionCode, metal: Metal,
     // Who arms his own men with bronze sells from his large mines only. The small ones are for himself.
     const own = from !== to && fieldsBronze(from), keeps = own ? SELL_KEEPS : 0, // A steward sells no metal of mines he has taken from others. Else Tallas would have tin from whoever holds a mine of Almadena's (Eric, Dec 22: it comes from Almadena).
       sources = held(l, s, from).filter(p => (from === to || from === s.player || p.home === from) && (own ? mined(l, s, p, metal) >= MINE_METAL[metal].major : storeOf(s, p.id)[metal]));
-    let map: MarchMap | undefined, best: Deal | undefined;
-    for (const start of sources) {
-      const batches = Math.min(want, Math.floor((storeOf(s, start.id)[metal] ?? 0) / BATCH[metal]) - keeps);
-      if (batches < LOAD[0]) continue;
-      const cost = reach(map ??= roadsFor(l, s, { from, to }), start.hex, Infinity, drives(s, from));
-      for (const goal of goals) {
-        const c = goal === start ? undefined : cost.get(goal.hex);
-        if (c === undefined) continue;
-        const d: Deal = { from, to, start, goal, metal, batches, price: (from === to ? 0 : batches * BATCH_COIN) + freight(l, c, batches * BATCH[metal]) };
-        if (!best || d.price * best.batches < best.price * d.batches) best = d;
-      }
+    const loads = sources.map(start => ({ start, batches: Math.min(want, Math.floor((storeOf(s, start.id)[metal] ?? 0) / BATCH[metal]) - keeps) })).filter(x => x.batches >= LOAD[0]);
+    let best: Deal | undefined;
+    if (!loads.length) return [];
+    const offer = (start: Place, goal: Place, batches: number, cost: number, passage?: Passage): void => {
+      const d: Deal = { from, to, start, goal, metal, batches, price: (from === to ? 0 : batches * BATCH_COIN) + freight(l, cost, batches * BATCH[metal], passage?.water), ...(passage && { passage }) };
+      if (!best || d.price * best.batches < best.price * d.batches) best = d;
+    };
+    const map = roadsFor(l, s, { from, to }), sea = waysBySea(l, s, { from, to });
+    for (const { start, batches } of loads) {
+      const cost = reach(map, start.hex, Infinity, drives(s, from));
+      for (const goal of goals) { const c = goal === start ? undefined : cost.get(goal.hex); if (c !== undefined) offer(start, goal, batches, c); }
+    }
+    if (sea) for (const { start, batches } of loads) {
+      const by = sea.overland(start.hex);
+      for (const goal of goals) { const p = goal === start ? undefined : by(goal.hex); if (p) offer(start, goal, batches, p.cost, p); }
     }
     return best ? [best] : [];
   });
@@ -127,55 +139,91 @@ const setCaravans = (s: CampaignState, all: readonly Caravan[]): CampaignState =
 /** Metal bought and freight, and metal sold, of the player. */
 export interface Trade { readonly bought: number; readonly sold: number }
 
+/** What a harbor is called, without the name of one he has not found. */
+const harbor = (l: Land, news: News, hex: string): string => (news.knows(hex) ? l.water.portAt.get(hex)!.name : `a harbor ${news.at(hex)}`);
+
 function sendFor(l: Land, s: CampaignState, d: Deal, news?: News): CampaignState {
-  const way = findPath(roadsFor(l, s, d), d.start.hex, d.goal.hex, drives(s, d.from))!.hexes, load: Goods = { [d.metal]: d.batches * BATCH[d.metal] };
-  const c: Caravan = { id: s.nextId, from: d.from, to: d.to, load, start: d.start.id, goal: d.goal.id, hex: d.start.hex, way: way.slice(1), paid: d.price };
-  if (d.to === s.player) news?.add({ kind: 'caravan', fate: 'sets out', hex: c.hex, caravan: c.id, text: `A caravan with ${loadText(load)} sets out from ${news.place(c.hex)} for ${d.goal.name}. It costs ${d.price} coin.` });
-  else if (d.from === s.player) news?.add({ kind: 'caravan', fate: 'sets out', hex: c.hex, caravan: c.id, text: `${FACTION_NAMES[d.to]} buys ${loadText(load)} in ${d.start.name}. The caravan sets out for ${news.place(d.goal.hex)}.` });
+  const way = d.passage?.hexes() ?? findPath(roadsFor(l, s, d), d.start.hex, d.goal.hex, drives(s, d.from))!.hexes.slice(1), load: Goods = { [d.metal]: d.batches * BATCH[d.metal] }, ship = d.passage?.ship;
+  const by = ship && news ? ` It goes by ship from ${harbor(l, news, ship[0]!)} to ${harbor(l, news, ship[1]!)}.` : '';
+  const c: Caravan = { id: s.nextId, from: d.from, to: d.to, load, start: d.start.id, goal: d.goal.id, hex: d.start.hex, way, paid: d.price, ...(ship && { ship }) };
+  if (d.to === s.player) news?.add({ kind: 'caravan', fate: 'sets out', hex: c.hex, caravan: c.id, text: `A caravan with ${loadText(load)} sets out from ${news.place(c.hex)} for ${d.goal.name}. It costs ${d.price} coin.${by}` });
+  else if (d.from === s.player) news?.add({ kind: 'caravan', fate: 'sets out', hex: c.hex, caravan: c.id, text: `${FACTION_NAMES[d.to]} buys ${loadText(load)} in ${d.start.name}. The caravan sets out for ${news.place(d.goal.hex)}.${by}` });
   return { ...setCaravans(stock(pay(s, d.to, -d.price), d.start.id, { [d.metal]: -load[d.metal]! }), [...caravansOf(s), c]), nextId: s.nextId + 1 };
 }
 
-/** The way that is left, or a new one when it no longer goes through. Null when there is none. */
-function wayOf(l: Land, s: CampaignState, c: Caravan): { goal: Place; way: readonly string[] } | null {
-  const goal = l.placeById.get(c.goal)!, open = theirLand(s, c), who = drives(s, c.from);
-  if (holderOf(s, goal) === c.to && c.way.every((h, i) => open(l.regionOf.get(h)!) && Number.isFinite(stepCost(l.map, i ? c.way[i - 1]! : c.hex, h, who)))) return { goal, way: c.way };
-  const map = roadsFor(l, s, c), cost = reach(map, c.hex, Infinity, who);
-  const best = smithies(l, s, c.to, c.load.tin ? 'tin' : 'copper').filter(p => cost.has(p.hex)).reduce<Place | undefined>((a, b) => (a && cost.get(a.hex)! <= cost.get(b.hex)! ? a : b), undefined);
-  return best ? { goal: best, way: findPath(map, c.hex, best.hex, who)!.hexes.slice(1) } : null;
+/** The way that is left, or a new one when it no longer goes through, by road or by sea, whichever is cheaper. Null when there is none. */
+function wayOf(l: Land, s: CampaignState, c: Caravan): Caravan | null {
+  const open = theirLand(s, c), who = drives(s, c.from), aboard = isAfloat(c), { ship: _, ...bare } = c;
+  if (holderOf(s, l.placeById.get(c.goal)!) === c.to && goesThrough(l, s, c, open)) return c;
+  const map = roadsFor(l, s, c), cost = aboard ? new Map<string, number>() : reach(map, c.hex, Infinity, who), sea = waysBySea(l, s, c), by = aboard ? sea?.afloat(c.hex) : sea?.overland(c.hex);
+  let best: { goal: Place; weight: number; passage?: Passage } | undefined;
+  for (const goal of smithies(l, s, c.to, c.load.tin ? 'tin' : 'copper')) {
+    const road = cost.get(goal.hex), passage = by?.(goal.hex);
+    if (road !== undefined && (!best || road * l.freight < best.weight)) best = { goal, weight: road * l.freight };
+    if (passage && (!best || passage.cost * l.freight + passage.water < best.weight)) best = { goal, weight: passage.cost * l.freight + passage.water, passage };
+  }
+  if (!best) return null;
+  const { goal, passage } = best;
+  return { ...bare, goal: goal.id, way: passage?.hexes() ?? findPath(map, c.hex, goal.hex, who)!.hexes.slice(1), ...(passage?.ship.length && { ship: passage.ship }) };
+}
+/** Whether every step of the way is still open: on land by the rule for roads, at sea by the mouths, and the harbors still in their hands. */
+function goesThrough(l: Land, s: CampaignState, c: Caravan, open: (region: string) => boolean): boolean {
+  const who = drives(s, c.from), held = (hex: string, f: FactionCode): boolean => holds(s, l.water.portAt.get(hex)!) === f, land = c.ship?.at(-1);
+  if (land && !(held(land, c.to) && (isAfloat(c) || held(c.ship![0]!, c.from)))) return false;
+  let at = c.hex, aboard = isAfloat(c);
+  return c.way.every(h => {
+    const from = at, sea = aboard || (c.ship?.length === 2 && from === c.ship[0]);
+    at = h; aboard = sea && h !== land;
+    return sea ? mayEnter(l.water, s, c.from, h) || mayEnter(l.water, s, c.to, h) : open(l.regionOf.get(h)!) && Number.isFinite(stepCost(l.map, from, h, who));
+  });
 }
 
 function moveOn(l: Land, start: CampaignState, c: Caravan, news?: News): { s: CampaignState; left?: Caravan } {
   let s = start;
   const mine = c.from === s.player || c.to === s.player, text = loadText(c.load), tell = (fate: CampaignEvent['fate'] & string, hex: string, words: string): void => news?.add({ kind: 'caravan', fate, hex, caravan: c.id, text: words });
-  const danger = dangers(l, s, c, false), next = wayOf(l, s, c), who = drives(s, c.from), full = l.map.rules.allowance;
-  const lost = (hex: string, a: CampaignArmy): { s: CampaignState } => {
-    const to = held(l, s, a.faction).reduce<Place | undefined>((x, y) => (x && apart(x.hex, hex) <= apart(y.hex, hex) ? x : y), undefined);
+  const danger = dangers(l, s, c, false), waters = c.ship ? pirates(l, s, c, false) : new Map<string, CampaignFleet>(), next = wayOf(l, s, c), season = seasonOf(s.turn);
+  /** Who would take it where it is after so many hexes of its way: an army on land, a fleet at sea. */
+  const foe = (x: Caravan): CampaignArmy | CampaignFleet | undefined => (isAfloat(x) ? waters : danger).get(x.hex);
+  const what = (x: Caravan): string => (isAfloat(x) ? 'ship' : 'caravan'), where = (x: Caravan): string => (!news ? '' : isAfloat(x) ? atSea(l, news, x.hex) : news.at(x.hex)), goalName = (): string => news?.place(l.placeById.get(c.goal)!.hex) ?? '';
+  const lost = (x: Caravan, a: CampaignArmy | CampaignFleet): { s: CampaignState } => {
+    const to = held(l, s, a.faction).reduce<Place | undefined>((p, q) => (p && apart(p.hex, x.hex) <= apart(q.hex, x.hex) ? p : q), undefined);
     if (to) s = stock(s, to.id, c.load);
-    if (a.faction === s.player) tell('raided', hex, `The ${a.name} takes a caravan of ${FACTION_NAMES[c.to]} ${news?.at(hex)}. Its ${text} ${to ? `goes to ${to.name}` : 'is lost'}.`);
+    if (a.faction === s.player) tell('raided', x.hex, `The ${a.name} takes a ${what(x)} of ${FACTION_NAMES[c.to]} ${where(x)}. Its ${text} ${to ? `goes to ${to.name}` : 'is lost'}.`);
     // He knows where his caravan was, but only whom he can see.
-    else if (mine) tell('taken', hex, `The caravan with ${text} for ${news?.place(l.placeById.get(c.goal)!.hex)} is taken ${news?.at(hex)}${eyes(l, s)(a.hex) ? ` by the ${a.name}` : ''}.`);
+    else if (mine) tell('taken', x.hex, `The ${what(x)} with ${text} for ${goalName()} is taken ${where(x)}${eyes(l, s)(a.hex) ? ` by the ${a.name}` : ''}.`);
     return { s };
   };
-  if (danger.has(c.hex)) return lost(c.hex, danger.get(c.hex)!);
+  const here = foe(c);
+  if (here) return lost(c, here);
   if (!next) {
     const home = l.placeById.get(c.start)!;
     s = pay(s, c.to, c.paid ?? 0);
     if (holderOf(s, home) === c.from) s = stock(s, home.id, c.load);
-    if (mine) tell('turns back', c.hex, `The caravan with ${text} finds no open road ${news?.at(c.hex)} and turns back.${c.to === s.player && c.paid ? ` You have your ${c.paid} coin again.` : ''}`);
+    if (mine) tell('turns back', c.hex, `The ${what(c)} with ${text} finds no open ${isAfloat(c) ? 'way' : 'road'} ${where(c)} and turns back.${c.to === s.player && c.paid ? ` You have your ${c.paid} coin again.` : ''}`);
     return { s };
   }
-  let hex = c.hex, have = full, i = 0;
-  for (; i < next.way.length; i++) {
-    const to = next.way[i]!, cost = stepCost(l.map, hex, to, who);
-    if (cost > have + 1e-9 && have < full) break;
-    if (danger.has(to)) return lost(to, danger.get(to)!);
-    have = Math.max(0, have - cost); hex = to;
+  const { goes, out, waits } = stage(l, next, season);
+  for (let i = 1; i <= goes; i++) { const at = moved(next, i), a = foe(at); if (a) return lost(at, a); }
+  const at = moved(next, goes);
+  // The accounts do not know the weather, so nobody reads in them whether a ship will sink.
+  if (out && news) {
+    const storm = founders(l, s, out, TRADE_SHIP.hull);
+    s = storm.s;
+    if (storm.sinks) {
+      // Where it was last at sea, if it would be ashore by now.
+      let k = goes;
+      while (k && !isAfloat(moved(next, k))) k--;
+      const there = moved(next, k);
+      if (mine) tell('sunk', there.hex, `The ship with ${text} for ${goalName()} is lost in a winter storm ${where(there)}.`);
+      return { s };
+    }
   }
-  if (i < next.way.length) return { s, left: { ...c, goal: next.goal.id, hex, way: next.way.slice(i) } };
-  s = stock(s, next.goal.id, c.load);
+  if (waits && goes && mine) news?.add({ kind: 'caravan', hex: at.hex, caravan: c.id, text: `The caravan with ${text} waits ${where(at)} until the winter is over. Its ship sails in spring.` });
+  if (at.way.length) return { s, left: at };
+  s = stock(s, next.goal, c.load);
   if (c.from !== c.to) s = pay(s, c.from, worth(c.load));
-  if (c.to === s.player) tell('arrives', hex, `A caravan brings ${text} to ${next.goal.name}.`);
-  else if (c.from === s.player) tell('arrives', hex, `${FACTION_NAMES[c.to]} has its ${text}, and pays ${worth(c.load)} coin.`);
+  if (c.to === s.player) tell('arrives', at.hex, `A caravan brings ${text} to ${l.placeById.get(next.goal)!.name}.`);
+  else if (c.from === s.player) tell('arrives', at.hex, `${FACTION_NAMES[c.to]} has its ${text}, and pays ${worth(c.load)} coin.`);
   return { s };
 }
 /** What the seller gets. */
@@ -191,8 +239,8 @@ export function tradeTurn(l: Land, start: CampaignState, news?: News): { s: Camp
   const sold = coin() - had - bought;
   return { s: workAll(l, setCaravans(s, [...left, ...set])), trade: { bought, sold } };
 }
-/** The same as far as the player knows: without the armies and the caravans that he cannot see. */
+/** The same as far as the player knows: without the armies, the fleets and the caravans that he cannot see. */
 export function expected(l: Land, s: CampaignState): { s: CampaignState; trade: Trade } {
   const see = eyes(l, s), mine = (f: FactionCode): boolean => f === s.player;
-  return tradeTurn(l, setCaravans({ ...s, armies: s.armies.filter(a => mine(a.faction) || see(a.hex)) }, caravansOf(s).filter(c => mine(c.from) || mine(c.to))));
+  return tradeTurn(l, setCaravans({ ...s, armies: s.armies.filter(a => mine(a.faction) || see(a.hex)), ...(s.fleets && { fleets: s.fleets.filter(f => mine(f.faction) || see(f.hex)) }) }, caravansOf(s).filter(c => mine(c.from) || mine(c.to))));
 }
