@@ -118,6 +118,15 @@
         }
       ]
     },
+    "52": {
+      "changed": [
+        "Nothing changes in this battle. The four new unit looks only appear once the new roster is built."
+      ],
+      "watch": [
+        "Look at the screenshots on PR #52 instead, starting with the before and after comparison. Play a free battle if you like."
+      ],
+      "questions": []
+    },
     "55": {
       "changed": [
         "When two infantry lines meet, they now fight along a straight front instead of melting into a crowd.",
@@ -159,15 +168,6 @@
         }
       ]
     },
-    "52": {
-      "changed": [
-        "Nothing changes in this battle. The four new unit looks only appear once the new roster is built."
-      ],
-      "watch": [
-        "Look at the screenshots on PR #52 instead, starting with the before and after comparison. Play a free battle if you like."
-      ],
-      "questions": []
-    },
     "84": {
       "changed": [
         "Fix for one finger rotating and zooming instead of panning on the phone (#81)."
@@ -192,92 +192,6 @@
           "type": "text",
           "text": "Anything else about touch controls that felt wrong?",
           "ref": "changed.0",
-          "optional": true
-        }
-      ]
-    },
-    "89": {
-      "changed": [
-        "Cavalry charges now surge several metres into the target and knock men down, strongest from the rear, weaker from the side, blunted by braced foot.",
-        "Riders fold round a flank, and side and rear charges should win clearly. Frontal charges into formed foot still fail."
-      ],
-      "watch": [
-        "Send Citizen Horse round the end of the Clans' line into the side or rear of a warband locked with your infantry: the riders should carry in and the unit should break in 10 to 30 s.",
-        "For contrast, charge a fresh warband head on: that should still fail."
-      ],
-      "questions": [
-        {
-          "id": "surge",
-          "type": "scale",
-          "text": "Did the charge hit with real impact?",
-          "ref": "changed.0",
-          "low": "Riders still stopped at the front rank",
-          "high": "Riders drove in and knocked men flat"
-        },
-        {
-          "id": "flank",
-          "type": "choice",
-          "text": "How did your flank or rear charge go?",
-          "ref": "watch.0",
-          "options": [
-            "Broke the unit quickly",
-            "Won, but slowly",
-            "Riders got cut down",
-            "Did not try it"
-          ]
-        },
-        {
-          "id": "front",
-          "type": "choice",
-          "text": "Did a head-on charge into fresh foot fail, as it should?",
-          "ref": "watch.1",
-          "options": [
-            "Yes, it failed",
-            "No, the riders won",
-            "Did not try it"
-          ]
-        }
-      ]
-    },
-    "92": {
-      "changed": [
-        "When a general dies, \"Legate Cassian is dead\" or \"Chief Brannoc is dead\" appears. 3 s later a captain from his guard takes the banner: \"Captain Fremont takes command\".",
-        "The captain is weaker than the general: +1 morale within 45 m instead of +2 within 70 m, and rallies less often. This preview also includes the cavalry charge from #89."
-      ],
-      "watch": [
-        "Hunt down the enemy general early, while the lines are still fighting, and read the two messages.",
-        "Note: your own Rally button still hides after your general dies, until Render's follow-up (#44)."
-      ],
-      "questions": [
-        {
-          "id": "msgs",
-          "type": "choice",
-          "text": "Did the death and take-command messages read well in sequence?",
-          "ref": "watch.0",
-          "options": [
-            "Yes",
-            "Too fast",
-            "Too slow",
-            "Did not see them"
-          ]
-        },
-        {
-          "id": "pause",
-          "type": "choice",
-          "text": "Is a 3 s pause before the captain takes over right?",
-          "ref": "changed.0",
-          "options": [
-            "About right",
-            "Shorter",
-            "Longer",
-            "No pause"
-          ]
-        },
-        {
-          "id": "weaker",
-          "type": "text",
-          "text": "Does the captain feel lesser by the right amount?",
-          "ref": "changed.1",
           "optional": true
         }
       ]
@@ -333,6 +247,49 @@
         }
       ]
     },
+    "89": {
+      "changed": [
+        "Cavalry charges now surge several metres into the target and knock men down, strongest from the rear, weaker from the side, blunted by braced foot.",
+        "Riders fold round a flank, and side and rear charges should win clearly. Frontal charges into formed foot still fail."
+      ],
+      "watch": [
+        "Send Citizen Horse round the end of the Clans' line into the side or rear of a warband locked with your infantry: the riders should carry in and the unit should break in 10 to 30 s.",
+        "For contrast, charge a fresh warband head on: that should still fail."
+      ],
+      "questions": [
+        {
+          "id": "surge",
+          "type": "scale",
+          "text": "Did the charge hit with real impact?",
+          "ref": "changed.0",
+          "low": "Riders still stopped at the front rank",
+          "high": "Riders drove in and knocked men flat"
+        },
+        {
+          "id": "flank",
+          "type": "choice",
+          "text": "How did your flank or rear charge go?",
+          "ref": "watch.0",
+          "options": [
+            "Broke the unit quickly",
+            "Won, but slowly",
+            "Riders got cut down",
+            "Did not try it"
+          ]
+        },
+        {
+          "id": "front",
+          "type": "choice",
+          "text": "Did a head-on charge into fresh foot fail, as it should?",
+          "ref": "watch.1",
+          "options": [
+            "Yes, it failed",
+            "No, the riders won",
+            "Did not try it"
+          ]
+        }
+      ]
+    },
     "91": {
       "changed": [
         "The end screen has Watch replay: the battle plays again from the start, with pause, 1x, 2x and 4x, and a free camera. No orders can be given in a replay.",
@@ -372,6 +329,49 @@
             "Cramped",
             "Did not try on phone"
           ]
+        }
+      ]
+    },
+    "92": {
+      "changed": [
+        "When a general dies, \"Legate Cassian is dead\" or \"Chief Brannoc is dead\" appears. 3 s later a captain from his guard takes the banner: \"Captain Fremont takes command\".",
+        "The captain is weaker than the general: +1 morale within 45 m instead of +2 within 70 m, and rallies less often. This preview also includes the cavalry charge from #89."
+      ],
+      "watch": [
+        "Hunt down the enemy general early, while the lines are still fighting, and read the two messages.",
+        "Note: your own Rally button still hides after your general dies, until Render's follow-up (#44)."
+      ],
+      "questions": [
+        {
+          "id": "msgs",
+          "type": "choice",
+          "text": "Did the death and take-command messages read well in sequence?",
+          "ref": "watch.0",
+          "options": [
+            "Yes",
+            "Too fast",
+            "Too slow",
+            "Did not see them"
+          ]
+        },
+        {
+          "id": "pause",
+          "type": "choice",
+          "text": "Is a 3 s pause before the captain takes over right?",
+          "ref": "changed.0",
+          "options": [
+            "About right",
+            "Shorter",
+            "Longer",
+            "No pause"
+          ]
+        },
+        {
+          "id": "weaker",
+          "type": "text",
+          "text": "Does the captain feel lesser by the right amount?",
+          "ref": "changed.1",
+          "optional": true
         }
       ]
     },
@@ -1396,6 +1396,61 @@
           "options": [
             "Yes",
             "No, leave them"
+          ]
+        }
+      ]
+    },
+    "330": {
+      "changed": [
+        "Sea battles are shown on the map for about 12 seconds, with Skip. Damaged ships look damaged, and the winter sea looks dangerous.",
+        "You can split a fleet, and send one to the nearest harbor before a storm with one button.",
+        "At a gate, Next wave calls your tired units out and sends fresh ones in."
+      ],
+      "watch": [
+        "Let two fleets meet and watch the whole battle once, on the phone too.",
+        "Attack a city with six units or more and use Next wave when the first units tire."
+      ],
+      "questions": [
+        {
+          "id": "film-length",
+          "type": "scale",
+          "ref": "watch.0",
+          "text": "How long is the sea battle on the map?",
+          "low": "Too short",
+          "high": "Too long"
+        },
+        {
+          "id": "film-story",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "Could you follow who was winning?",
+          "options": [
+            "Yes, all the way",
+            "Only at the end",
+            "No"
+          ]
+        },
+        {
+          "id": "wave-use",
+          "type": "choice",
+          "ref": "watch.1",
+          "text": "Did Next wave do what you expected?",
+          "options": [
+            "Yes",
+            "It came too late",
+            "It came too early",
+            "I did not use it"
+          ]
+        },
+        {
+          "id": "winter-sea",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "Does the winter sea make you keep your fleet in harbor?",
+          "options": [
+            "Yes",
+            "I sailed anyway",
+            "I did not see it"
           ]
         }
       ]
