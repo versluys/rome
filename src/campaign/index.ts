@@ -39,7 +39,7 @@ import { News } from './news';
 import { asArmy, asOne, garrisonOf, holderOf, places, sideOf } from './places';
 import { meetUp, ranks, tooMany } from './ranks';
 import { city, raise } from './recruit';
-import { planVoyage, reachBySea, setSail } from './sailing';
+import { planVoyage, reachBySea, refuge, setSail } from './sailing';
 import { stormHere } from './weather';
 import { nextTurn, walkOn } from './season';
 import { settling } from './settle';
@@ -172,6 +172,7 @@ export const createCampaign: CreateCampaign = world => {
       reach: (s, fleet) => reachBySea(land, s, fleet),
       plan: (s, fleet, to) => planVoyage(land, s, fleet, to),
       storm: (s, fleet) => stormHere(land, s, fleet),
+      refuge: (s, fleet) => refuge(land, s, fleet),
       ships: allShips,
       harbors: s => harbors(land, withEconomy(land, s), ground(land, s).known),
       passages: s => land.water.passages.map(p => ({ id: p.id, name: p.name, hex: p.hex, holder: holdsPort(s, p.port) })),

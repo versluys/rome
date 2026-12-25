@@ -425,7 +425,7 @@ Eric approved the kind of ship each navy has, Aquilar's on Dec 24: option A of `
 
 **The stewards never split.** They keep one fleet in one harbor and hunt only what it can beat. In parts it could beat less, and the numbers above say it would lose more. They do judge a player's hex by all the squadrons in it, so single squadrons are no bait.
 
-**What is still weak:** one squadron guards as much water as a great fleet and shuts a harbor just as well. That was so before, but splitting makes it cheap to shut several.
+**What is still weak:** one squadron guards as much water as a great fleet and shuts a harbor just as well. That was so before, but splitting makes it cheap to shut several. And two older ways to spend the season at once cost no danger: an attack, and taking a tired army aboard on an open winter shore. Neither needs a split fleet.
 
 ### Winter at sea
 
@@ -437,6 +437,7 @@ Eric, Dec 24: "winter is more dangerous on the ocean. Work out what that looks l
 - **An army aboard** loses the men on the squadrons that sink, as in a sea battle.
 - **It strikes on the way:** before the fleet arrives or attacks. A fleet that is lost does neither.
 - **He is told before he sails.** `plan` gives the chance for each turn of the voyage (`storms`), so an autumn voyage that runs into winter says so. `storm` gives it for a fleet that stays where it is.
+- **Running for harbor** (`refuge`, #319). For a fleet out on open or coastal water the engine names the harbor, the sheltered water or the river with the least chance of a storm on the whole way there, by the way `sail` would take. It counts time out at sea and not distance, so a longer way through a bay beats a shorter one along the coast. Of places that are equally safe he gets the one he reaches in the fewest turns, then a harbor of his own, then any harbor, then the nearest. So outside winter it is the nearest harbor of his own that he reaches this turn, if there is one. The voyage may take more than one turn. It offers only harbors he has found, goes round enemy fleets he sees, and says nothing of those he does not. A fleet that lies safe, or has no way to a safe place, gets no answer.
 - **It is the same for everybody.** A steward hunts nobody in winter and brings his ships home.
 
 ### An army aboard

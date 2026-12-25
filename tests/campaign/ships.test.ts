@@ -168,6 +168,65 @@ describe('winter at sea', () => {
     expect(storms).toEqual([0, STORM.percent, 0]);
   });
 
+  describe('the run for harbor', () => {
+    const run = (g: Game) => g.api.sea!.refuge!(g.s, 900);
+    it('names the harbor or the sheltered water, and the way is the one the order takes', () => {
+      const g = lone('14,-1'), r = run(g)!;
+      expect(r).toMatchObject({ to: '10,0', name: 'Port cove' });
+      expect(r.plan).toEqual(g.api.sea!.plan(g.s, 900, '10,0'));
+      expect(r.plan.storms![0]).toBeLessThan(g.api.sea!.storm!(g.s, 900) / 5);
+      g.do({ kind: 'sail', fleet: 900, to: r.to });
+      expect(ship(g, 900).hex).toBe('10,0');
+      expect(run(g)).toBeNull(); // it lies safe
+      const bay = (hex: string) => run(at(float(game({ water: { ...COAST.water, [hex]: 'sheltered' } }), fleet(900, 'cascadia', '14,-1', 'span', 3))));
+      expect(bay('16,0')).toMatchObject({ to: '16,0', name: 'the sheltered water in the Seat cascadia region' });
+      expect(bay('17,0')!.to).toBe('10,0'); // of two that are as safe, a harbor of his own, where ships are mended
+    });
+
+    it('is not the nearest one when the way to that is longer out at sea', () => {
+      // Cove is 6 hexes away over the sea. East lies a bay whose harbor is 12 away, but only 3 of those are out at sea.
+      const water = { ...sea(20, -1, 'coastal'), '10,0': 'coastal', ...Object.fromEntries(Array.from({ length: 10 }, (_, i) => [`${20 + i},-1`, 'sheltered'])), '29,0': 'sheltered' } as Record<string, WaterKind>;
+      const g = at(float(game({ water, towns: [{ id: 'cove', name: 'Cove', hex: '10,0' }], harbors: [{ id: 'cove', hex: '10,0', town: 'cove' }, { id: 'far', hex: '29,0' }] }), fleet(900, 'cascadia', '16,-1', 'span', 3)));
+      const cost = (to: string): number => g.api.sea!.reach(g.s, 900).get(to)!, { to, plan } = run(g)!;
+      expect(to).toBe('29,0');
+      expect(cost(to)).toBeGreaterThan(cost('10,0'));
+      expect(plan.storms![0]).toBeLessThan(g.api.sea!.plan(g.s, 900, '10,0')!.storms![0]!);
+    });
+
+    it('may take more than one turn, and the goal is kept', () => {
+      const g = at(float(game({ rules: { allowance: 1 } }), fleet(900, 'cascadia', '20,-1', 'span', 3, { left: 100 }))), r = run(g)!;
+      expect(r.to).toBe('10,0');
+      expect(r.plan.stops.length).toBeGreaterThan(1);
+      g.do({ kind: 'sail', fleet: 900, to: r.to });
+      expect(g.s.fleets?.find(f => f.id === 900)?.goal ?? '10,0').toBe('10,0');
+    });
+
+    it('no other place he can sail to is safer, wherever the fleet lies on the real map', () => {
+      const api = createCampaign(realWorld()), l = readLand(realWorld()), s0 = api.newGame({ seed: 3, faction: 'cascadia' }), out = [...l.water.kinds.keys()].filter(h => exposed(l, h)), calm = (x: readonly number[] = []): number => x.reduce((n, y) => n * (1 - y / 100), 1);
+      for (let i = 0; i < out.length; i += 97) for (const left of [2400, 200]) {
+        const s: CampaignState = { ...s0, turn: WINTER, nextId: 5000, fleets: [fleet(900, 'cascadia', out[i]!, 'fin', 2, { left })] }, r = api.sea!.refuge!(s, 900)!;
+        expect(exposed(l, r.to)).toBe(false);
+        expect(r.plan).toEqual(api.sea!.plan(s, 900, r.to));
+        for (const p of l.water.ports) { const way = api.sea!.harbors(s).some(h => h.hex === p.hex) && api.sea!.plan(s, 900, p.hex); if (way && way.hexes.at(-1) === p.hex) expect(calm(r.plan.storms), `${out[i]} to ${p.name}`).toBeGreaterThanOrEqual(calm(way.storms) - 1e-9); }
+      }
+    });
+
+    it('speaks only of what he knows, and is no answer for others', () => {
+      const g = lone('14,-1'), hide = (s: CampaignState): CampaignState => ({ ...s, regions: { ...s.regions, 'r-cascadia': 'valley' }, towns: { cove: 'cascadia' }, armies: s.armies.filter(a => a.faction !== 'cascadia') });
+      const alone: CampaignState = { ...hide(g.s), fleets: [fleet(900, 'cascadia', '34,-1', 'span', 3)] }, with950: CampaignState = { ...alone, fleets: [...alone.fleets!, fleet(950, 'valley', '18,-1', 'span', 9)] };
+      expect(g.api.sea!.fleets(with950).has(950)).toBe(false);
+      expect(g.api.sea!.refuge!(with950, 900)).toEqual(g.api.sea!.refuge!(alone, 900)); // a fleet he cannot see changes nothing
+      const seen: CampaignState = { ...g.s, fleets: [...g.s.fleets!, fleet(950, 'valley', '11,-1', 'span', 9)] };
+      expect(g.api.sea!.refuge!(seen, 900)?.to).not.toBe('10,0'); // one he sees bars the way
+      expect(g.api.sea!.refuge!(seen, 950)).toBeNull();
+      // A harbor he has not found is not offered, though it is nearer than his own: Aquilar has never seen the Nook.
+      const nook = (faction: FactionCode) => at(float(game({ harbors: [...COAST.harbors!.filter(h => h.id !== 'cove'), { id: 'nook', hex: '8,0' }] }, faction), fleet(900, faction, '22,-1', 'span', 3))), far = nook('valley');
+      expect(far.api.sea!.harbors(far.s).some(h => h.id === 'nook')).toBe(false);
+      expect(run(far)!.name).toBe('Port east');
+      expect(run(nook('cascadia'))!.name).toBe('Port nook');
+    });
+  });
+
   it('a storm on the way strikes light ships hardest, and sinks a sturdy one only when it is damaged', () => {
     const left = (t: string, h = 100): number[] => RUNS.map(rng => { const g = lone('20,-1', t, 4, { ships: ships(901, t, 4, h) }, rng); end(g); return g.s.fleets?.find(f => f.id === 900)?.ships.length ?? 0; });
     const lost = (t: string, h?: number): number => left(t, h).reduce((n, x) => n + 4 - x, 0) / (4 * RUNS.length);

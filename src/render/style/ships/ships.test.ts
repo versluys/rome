@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FACTION_IDS } from '../palettes';
-import { buildShip } from './build';
+import { buildMarine, buildShip } from './build';
+import { boarding, BRIDGE_LANDS, finTurn, marinesOf, marinesOver, RAM_HIT, ramming } from './film';
 import { flagPose, SHIP_IDS, SHIP_PARTS, SHIP_TRIS, shipFor, shipPose, SHIPS, wearOf } from './fleet';
 import type { ShipId, ShipPart } from './fleet';
 import { sailPicture } from './sail';
@@ -95,6 +96,52 @@ describe('damage to warships (#319)', () => {
       const g = buildShip(id, 2, { struck: true }).sail, high = (strike: number): number => { const m = shipPose(id, { ...still, strike }, new Float32Array(80)); let y = 0; for (let i = 0; i < g.pos.length; i += 3) y = Math.max(y, put(m, part('sail'), g.pos.slice(i, i + 3))[1]!); return y; };
       expect(high(0), id).toBeGreaterThan(9); expect(high(1), id).toBeLessThan(4.6);
       const y = (k: number): number => flagPose(id, { ...still, strike: 1 }, k, new Float32Array(16))[13]!; expect(y(1), id).toBeGreaterThan(9); expect(y(0)).toBeLessThan(4); expect(flagPose(id, still, 0, new Float32Array(16))[0]).toBe(0);
+    }
+  });
+});
+
+/** A point of the world, in metres of a ship: across, up and along, as its hull stands. */
+const from = (id: ShipId, s: Parameters<typeof shipPose>[1], p: readonly number[]): number[] => { const m = shipPose(id, s, new Float32Array(80)), d = [0, 1, 2].map(k => p[k]! - m[12 + k]!), q = s.scale * s.scale; return [0, 4, 8].map(o => (d[0]! * m[o]! + d[1]! * m[o + 1]! + d[2]! * m[o + 2]!) / q); };
+const HALF: Record<ShipId, number> = { span_galley: 3.05, sunbeak: 3.25, fin_boat: 1.6 }, DECK: Record<ShipId, number> = { span_galley: 2.35, sunbeak: 3.0, fin_boat: 0.78 };
+const her = { x: 40, y: 0.5, z: -7, heading: 0.9, scale: 0.4, time: 2, speed: 0.5 };
+/** The farthest a point of a ship moves between two moments near each other, in metres of ship: a pose may not jump. */
+const leap = (id: ShipId, f: (k: number) => Parameters<typeof shipPose>[1], p: number[], o: ShipPart = 'hull'): number => { let far = 0, was: number[] | null = null; for (let i = 0; i <= 400; i++) { const s = f(i / 400), q = put(shipPose(id, s, new Float32Array(80)), part(o), p); if (was) far = Math.max(far, Math.hypot(q[0]! - was[0]!, q[1]! - was[1]!, q[2]! - was[2]!) / s.scale); was = q; } return far; };
+
+describe('the blows of a sea battle (#319)', () => {
+  it('drives the beak into her side at RAM_HIT, from either side, and pulls it out again', () => {
+    for (const id of SHIP_IDS) for (const side of [1, -1] as const) {
+      const tip = (k: number): number => { const b = ramming(id, her, side, k); return side * from(id, b.victim, put(shipPose('sunbeak', b.beak, new Float32Array(80)), 0, [0, 0.02, 17.4]))[0]!; }, name = `${id} side ${side}`;
+      expect(tip(0), name).toBeGreaterThan(30); expect(tip(RAM_HIT - 0.02), name).toBeGreaterThan(HALF[id] * 0.6); expect(tip(0.56), name).toBeLessThan(HALF[id] * 0.45); expect(tip(1), name).toBeGreaterThan(HALF[id] + 4);
+      expect(leap('sunbeak', k => ramming(id, her, side, k).beak, [0, 0, 17.4]), name).toBeLessThan(0.6); expect(leap(id, k => ramming(id, her, side, k).victim, [0, 9, 0]), name).toBeLessThan(0.3);
+      const end = ramming(id, her, side, 1).victim; expect(Math.hypot(end.x - her.x, end.z - her.z) / her.scale, name).toBeCloseTo(2.6, 1);
+    }
+  });
+  it('drops the bridge inside her rail, on any ship, whole or low in the water', () => {
+    for (const id of SHIP_IDS) for (const side of [1, -1] as const) for (const hull of [100, 30]) {
+      const end = (k: number): number[] => { const b = boarding(id, { ...her, hull, lean: side }, side, k); return from(id, b.victim, put(shipPose('span_galley', b.galley, new Float32Array(80)), part('bridge'), [0, 3.9, 14.3])); }, name = `${id} side ${side} hull ${hull}`;
+      expect(end(0.2)[1], name).toBeGreaterThan(8); const down = end(BRIDGE_LANDS + 0.3); expect(Math.abs(down[0]!), name).toBeLessThan(HALF[id]); expect(down[1], name).toBeGreaterThan(-0.4); expect(down[1], name).toBeLessThan(4.4);
+      expect(leap('span_galley', k => boarding(id, { ...her, hull }, side, k).galley, [0, 4, 14.3], 'bridge'), name).toBeLessThan(0.7);
+    }
+  });
+  it('starts the marines exactly where they stand on deck, and lands all of them on hers', () => {
+    for (const level of LEVELS) for (const hull of [100, 30]) {
+      const wear = wearOf(hull), n = marinesOf(level, hull), one = buildMarine(level), withThem = buildShip('span_galley', level, { wear }), without = buildShip('span_galley', level, { wear, marines: false });
+      expect(withThem.hull.tris - without.hull.tris).toBe(n * one.tris);
+      for (const id of SHIP_IDS) for (const side of [1, -1] as const) {
+        const at = (over: number): Float32Array => { const b = boarding(id, her, side, 0.9, { hull }); return marinesOver(id, b.galley, b.victim, side, over, level, new Float32Array(16 * n)); }, b = boarding(id, her, side, 0.9, { hull }), deck = shipPose('span_galley', b.galley, new Float32Array(80)), a = at(0), z = at(1);
+        // the first marine's helmet, as it is in the hull of the ship with her marines aboard
+        let i = 0; while (i < without.hull.pos.length && withThem.hull.pos[i] === without.hull.pos[i]) i++; i -= i % 3;
+        for (const q of [0, 9, one.pos.length - 3]) { const x = put(a, 0, one.pos.slice(q, q + 3)), y = put(deck, 0, withThem.hull.pos.slice(i + q, i + q + 3)); expect(Math.hypot(x[0]! - y[0]!, x[1]! - y[1]!, x[2]! - y[2]!) / her.scale, `level ${level}`).toBeLessThan(0.002); }
+        for (let m = 0; m < n; m++) { const p = from(id, b.victim, [z[m * 16 + 12]!, z[m * 16 + 13]!, z[m * 16 + 14]!]); expect(Math.abs(p[0]!), id).toBeLessThan(HALF[id]); expect(p[1], id).toBeCloseTo(DECK[id], 2); expect(Math.abs(p[2]!), id).toBeLessThan(8); }
+        let was = a, far = 0; for (let k = 1; k <= 300; k++) { const now = at(k / 300); for (let m = 0; m < n; m++) far = Math.max(far, Math.hypot(now[m * 16 + 12]! - was[m * 16 + 12]!, now[m * 16 + 13]! - was[m * 16 + 13]!, now[m * 16 + 14]! - was[m * 16 + 14]!) / her.scale); was = now; } expect(far, 'no marine jumps').toBeLessThan(0.45);
+      }
+    }
+  });
+  it('turns the Fin Boat through the angle asked for, the way she points, leaning into it', () => {
+    for (const by of [2.4, -1.2]) {
+      const end = finTurn(her, by, 1), half = finTurn(her, by, 0.5); expect(end.heading - her.heading).toBeCloseTo(by, 5); expect(end.heel).toBeCloseTo(0, 5); expect(Math.sign(half.heel!)).toBe(Math.sign(by)); expect(half.oars![by > 0 ? 0 : 1]).toBeLessThan(0); expect(half.oars![by > 0 ? 1 : 0]).toBeGreaterThan(0.9);
+      expect(finTurn(her, by, 0)).toMatchObject({ x: her.x, z: her.z, heading: her.heading }); const a = finTurn(her, by, 0.5), b = finTurn(her, by, 0.501), w = Math.atan2(b.x - a.x, b.z - a.z); expect(Math.cos(w - a.heading)).toBeGreaterThan(0.98);
+      expect(leap('fin_boat', k => finTurn(her, by, k), [0, 9, 0])).toBeLessThan(0.3);
     }
   });
 });

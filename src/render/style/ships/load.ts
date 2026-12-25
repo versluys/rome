@@ -9,6 +9,11 @@
 //   shipMeshes(scene, id, 2, { wear, struck: true });    // a ship that is taken: her streamer and her fighters are gone
 //   prizeFlag(scene, winner); flagPose(id, sailing, k, matrix);  // the winner's colors go up on a ship that is taken, k from 0 to 1
 //   waterline(scene);                                    // hides what is under the water, where ships are drawn over the map
+// The blows, each driven by k from 0 to 1. They give a Sailing for shipPose(); see film.ts:
+//   const { beak, victim } = ramming(id, her, side, k);          // the Sunbeak rams her at RAM_HIT, sticks, and backs out
+//   const { galley, victim, over } = boarding(id, her, side, k); // the Span Galley comes in, drops her bridge, and the marines cross
+//   marineMesh(scene, 2); marinesOver(id, galley, victim, side, over, 2, matrices);  // those marines, marinesOf(2) of them
+//   shipPose('fin_boat', finTurn(from, by, k), matrices);        // the Fin Boat goes about through `by` radians
 import type { Scene } from '@babylonjs/core/scene';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
@@ -16,7 +21,7 @@ import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
-import { buildShip, HEM_U } from './build';
+import { buildMarine, buildShip, HEM_U } from './build';
 import type { Parts } from './build';
 import type { Make } from './build';
 import { FLAG, SHIP_PARTS, shipFor } from './fleet';
@@ -30,6 +35,7 @@ import { sailPicture } from './sail';
 export { flagPose, SHIP_PARTS, SHIPS, shipFor, shipPose, wearOf, WEARS } from './fleet';
 export type { Sailing, ShipId, ShipPart, Wear } from './fleet';
 export type { Make } from './build';
+export { boarding, BRIDGE_FALLS, BRIDGE_LANDS, finTurn, marinesOf, marinesOver, RAM_HIT, ramming } from './film';
 
 const built = new Map<string, Parts>();
 /** Wood, metal and paint for every ship: colors in the vertices. */
@@ -65,6 +71,8 @@ export function shipMeshes(scene: Scene, id: ShipId, lod: 0 | 1 | 2, make: Make 
   }
   return out;
 }
+/** One River Marine, to be drawn marinesOf() times with the matrices of marinesOver(). Use it with a galley made with { marines: false }. */
+export function marineMesh(scene: Scene, lod: 0 | 1 | 2): Mesh { const m = meshOf(scene, `ship-marine-${lod}`, buildMarine(lod), false); m.material = hullMaterial(scene); return m; }
 /** The flag a winner hoists on a ship he has taken: his own sail's device on a great flag. One mesh; put it where flagPose() says. */
 export function prizeFlag(scene: Scene, winner: FactionId): Mesh {
   const g = new Geo(), id = shipFor(winner), [w, h] = FLAG, c = FACTION_COLORS[winner], field = hexc(c.field), trim = hexc(c.trim);
@@ -77,11 +85,11 @@ export function prizeFlag(scene: Scene, winner: FactionId): Mesh {
 /**
  * The campaign map draws its figures over the map, so the sea cannot hide the part of a hull that is under it. This disc does: it is
  * never seen, but nothing of a ship shows below it. Lay it on the water at the ship, scale it by the ship's length in the world, in
- * the same rendering group. It must be drawn before the ship, so it puts itself first in the scene. Only a ship that is hurt or sinking needs it.
+ * the same rendering group. The engine draws it before everything else in that group, whenever it was made. Only a ship that is hurt or sinking needs it.
  */
 export function waterline(scene: Scene): Mesh {
   const g = new Geo(); surface(g, 12, 1, (u, v) => [Math.cos(u * Math.PI * 2) * v * 1.8, 0, Math.sin(u * Math.PI * 2) * v * 1.8], { closedU: true, inside: [0, -9, 0] });
   const m = meshOf(scene, 'ship-waterline', g, false); let mat = scene.getMaterialByName('ship-waterline') as StandardMaterial | null;
-  if (!mat) { mat = new StandardMaterial('ship-waterline', scene); mat.disableColorWrite = true; mat.disableLighting = true; mat.backFaceCulling = false; }
-  m.material = mat; const all = scene.meshes, i = all.indexOf(m); if (i > 0) { all.splice(i, 1); all.unshift(m); } return m;
+  if (!mat) { mat = new StandardMaterial('ship-waterline', scene); mat.disableColorWrite = true; mat.needDepthPrePass = true; mat.disableLighting = true; mat.backFaceCulling = false; }
+  m.material = mat; return m;
 }

@@ -126,8 +126,10 @@ Damage (#319). `hurt.ts` has the tools: cloth cut along a ragged line, holes, sc
 - `shipPose(id, { ..., hull, lean, sink, strike }, out)`: `hull` sets how low she lies and how far she leans, `sink` runs from 0 afloat to 1 gone, `strike` from 0 sail set to 1 sail on the deck.
 - `prizeFlag(scene, winner)` and `flagPose()` hoist the winner's colors on a ship he has taken.
 - `waterline(scene)` hides what is under the water. The campaign map draws its figures over the map, so the sea there cannot do it.
+- `film.ts` has the blows, each driven by a number from 0 to 1: `ramming()` (the Sunbeak, with the ship it hits), `boarding()` with `marinesOver()` (the Span Galley, her bridge and her marines) and `finTurn()`. They only say where the ships are; `load.ts` hands them on.
 
 ```
 /src/render/style/ships/index.html?map=1&sheet=wear&over=1   # every state of every navy, as the map draws them
 /src/render/style/ships/index.html?hull=35                   # also sink=, strike=, flag=valley, lean=-1
+/src/render/style/ships/index.html?act=board&on=sunbeak       # a blow, playing; also act=ram, act=turn, side=-1, p=0.5, steps=6
 ```
