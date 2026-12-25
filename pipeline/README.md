@@ -322,13 +322,13 @@ What this cannot do: it does not know what a hill looked like before it was grad
 
 **Average battle maps** (issue #229; Eric, Dec 10: a fixed set, a few for each kind of country). `averages` in `index.json` holds two to four squares of 1,500 m for each kind, cut from the nine fields. The choices are in `averages.yaml`, the rules in `averages.py` (`LOOKS` and `faults`), and `test_averages.py` holds every square to them. All of it is measured on the ground as a battle gets it, 640 m wide and 2.34 times smaller:
 
-- It looks like its kind by the rules for the tags. Slope is measured between 250 m cells, as in the hex files. At 10 m the same hills read about twice as steep.
+- It looks like its kind by the rules for the tags. Slope is measured between 250 m cells, as in the hex files. At 10 m the same hills read steeper, up to twice as steep where they are finely cut.
 - 20 units of each faction fit: at most 10% of an army's places on ground over 20 degrees (15% in steep hills and passes), at most 3% in deep water.
 - The armies stand level within 5 m. In a pass the defender may stand up to 20 m higher.
 - A way at least 30 m wide joins the armies without steep ground or deep water. Where a river parts them, each of two fords or more gives such a way alone.
 - Two squares of one field and kind lie 750 m apart, or are turned by 60 degrees.
 
-Missing: `pine-forest`, because no field has conifer forest, and `coast`, because no field touches the sea. `desert-scrub` meets its rule (40% scrub and bare ground), but no field lies in the Great Basin or the Mojave, where most such hexes are. New fields need the workflow above.
+Missing: `pine-forest`, because no field has conifer forest, and `coast`, because no field touches the sea. `desert-scrub` meets its rule (40% scrub and bare ground), but no field lies in the Great Basin or the Mojave, where many such hexes are. New fields need the workflow above.
 
 **Fords** (`fords` on the six fields with water) are a judgment, not a record. The elevation survey sees only the surface of the water, so nothing here knows a depth. A ford stands where the surface falls fastest, where the river is widest, or on a straight between two bends, and never where a bank is a cliff.
 

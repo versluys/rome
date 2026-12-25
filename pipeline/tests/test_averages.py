@@ -114,9 +114,11 @@ def test_a_river_between_the_armies_has_two_fords_and_each_is_enough(field, box)
     assert sum(av.measure(ROOT, field, box, army, [f])["way"] >= av.WAY_M for f in fords) >= 2
 
 
-def test_fords_lie_in_a_river_and_reach_both_banks():
+def test_fords_lie_in_a_river_and_reach_a_gentle_bank_on_both_sides():
     for f in INDEX["fields"]:
-        r, _, cover = av.load(ROOT, f["id"])
+        r, height, cover = av.load(ROOT, f["id"])
+        gy, gx = np.gradient(height * r["heightStepM"], r["cellM"])
+        cliff = np.degrees(np.arctan(np.hypot(gx, gy))) > av.STEEP_DEG
         wet = cover == INDEX["meta"]["cover"].index("water")
         assert ("fords" in r) == (wet.mean() > 0)
         at = (np.arange(len(wet)) - (len(wet) - 1) / 2) * r["cellM"]
@@ -125,7 +127,8 @@ def test_fords_lie_in_a_river_and_reach_both_banks():
             d = np.hypot(x - q["x"], y - q["y"])
             assert wet[d <= 15].any()
             parts, _ = label((d <= q["r"]) & ~wet)  # the dry ground inside the circle: a piece of bank on each side
-            assert (np.bincount(parts.ravel())[1:] * r["cellM"] ** 2 >= 1500).sum() >= 2, (f["id"], q)
+            banks = [parts == i + 1 for i, n in enumerate(np.bincount(parts.ravel())[1:]) if n * r["cellM"] ** 2 >= 1500]
+            assert len(banks) >= 2 and max(cliff[b].mean() for b in banks) < 0.1, (f["id"], q)
 
 
 # ---- the copies of the game's own rules
