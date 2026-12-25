@@ -1,7 +1,7 @@
 // The battle being shown: the current sim state, game speed, end-of-battle bookkeeping and,
 // after a battle, its replay (issue #71).
 import { SIM } from '../sim';
-import type { BattleConfig, Side } from '../shared/battle';
+import type { BattleConfig, Ground, Side } from '../shared/battle';
 import { recordBattle, Replayer, type BattleRecord } from './replay';
 import type { BattleSetup } from './setup';
 import { viewOf, type BattleStateView } from './sim-view';
@@ -34,16 +34,19 @@ export class Session {
   /** The side the player commands. */
   get me(): Side { return this.setup.me; }
 
-  constructor(readonly setup: BattleSetup) {
-    this.config = setup.config();
+  /** `ground`: the real ground this and later battles are fought on (#229), or none for the open field. */
+  constructor(readonly setup: BattleSetup, public ground?: Ground) {
+    this.config = this.next();
     this.S = viewOf(SIM.init(this.config));
   }
+
+  private next(): BattleConfig { return { ...this.setup.config(), ...(this.ground && { ground: this.ground }) }; }
 
   get replaying(): boolean { return this.replay !== null; }
 
   /** Start a fresh battle with a new seed (or the URL seed). */
   reinit(): void {
-    this.config = this.setup.config();
+    this.config = this.next();
     this.S = viewOf(SIM.init(this.config)); this.endShown = false; this.overAt = -1;
     this.battleNo++; this.replay = null; this.catchUp = null; this.record = null;
   }

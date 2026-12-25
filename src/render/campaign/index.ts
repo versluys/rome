@@ -27,6 +27,7 @@ import type { CampaignApi, CampaignEvent, CampaignHost, CampaignState, CampaignV
 import type { FactionCode, RegionsFile } from '../../shared/hexmap';
 import { h } from '../../ui/aar/dom';
 import type { BattleView } from '../index';
+import { groundWords } from '../land/words';
 import { loadMapFiles, openMap, type MapFiles, type MapPlace, type MapView } from '../map';
 import { closeBattlePage } from '../page';
 import { CampaignArmies } from './armies';
@@ -41,9 +42,9 @@ const OPEN_KM = 420, OPEN_KM_SMALL = 370;
 const COVER = 'position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:var(--coin,#1a120c);color:var(--gold,#e0a93a);font:600 20px Cinzel,Georgia,serif';
 
 function worldOf(f: MapFiles): CampaignWorld {
-  const { movement, settlementsFile: settlements, surveyFiles: { resources } } = f;
+  const { movement, settlementsFile: settlements, surveyFiles: { resources, battle: tags, fields } } = f;
   if (!movement || !settlements || !resources) throw new Error('This build of the game has no campaign map.');
-  return { grid: f.networkGrid, terrain: f.networkTerrain, regions: f.network.regions, roads: f.network.roads, rivers: f.network.riverHexes, movement, settlements, resources };
+  return { grid: f.networkGrid, terrain: f.networkTerrain, regions: f.network.regions, roads: f.network.roads, rivers: f.network.riverHexes, movement, settlements, resources, ...(tags && { tags }), ...(fields && { fields }) };
 }
 /** The regions file with the owners of the campaign in it. */
 const heldBy = (f: RegionsFile, owner: Readonly<Record<string, FactionCode>>): RegionsFile => ({ ...f, regions: f.regions.map(r => ({ ...r, faction: owner[r.id] ?? r.faction })) });
@@ -210,7 +211,7 @@ class OpenGame implements CampaignView, Table {
     if (!this.hud || !this.armies || !s.battle || !m) throw new Error('there is no battle to show, or no map to show it on');
     this.armies.select(null);
     this.goTo(s.battle.hex);
-    const choice = await this.hud.meet(m, this.armies.ground.words.place(s.battle.hex), this.api.settling?.(s) ?? null);
+    const choice = await this.hud.meet(m, this.armies.ground.words.place(s.battle.hex), this.api.settling?.(s) ?? null, s.battle.place === undefined ? groundWords(this.api.battleSite?.(s) ?? null) : null);
     this.fought = this.his(s);
     return choice;
   }

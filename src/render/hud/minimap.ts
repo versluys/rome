@@ -17,16 +17,21 @@ export class Minimap {
   private glyphs: { cap: Path2D; cav: Path2D } | null = null;
   private mmT = 0;
 
+  /** Real ground (#229): its color at a spot, 0 to 1, before sun and shade. Null draws the open field. */
+  private paint: ((x: number, z: number) => readonly [number, number, number]) | null = null;
+  setPaint(p: Minimap['paint']): void { this.paint = p; this.tCache.clear(); }
+
   constructor(private readonly state: () => BattleStateView, private readonly sel: Selection, private readonly footprint: () => [number, number][]) {}
 
   private terrainImg(n: number): HTMLCanvasElement {
     const hit = this.tCache.get(n); if (hit) return hit;
-    const H = SIM.H, c = document.createElement('canvas'); c.width = c.height = n;
+    const H = SIM.H, paint = this.paint, c = document.createElement('canvas'); c.width = c.height = n;
     const g = c.getContext('2d')!, img = g.createImageData(n, n), d = img.data;
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
       const x = -ME + (i + 0.5) / n * 2 * ME, z = ME - (j + 0.5) / n * 2 * ME, h = H(x, z);
       const sh = Math.max(0.62, Math.min(1.35, 1 + ((H(x - 3, z) - H(x + 3, z)) + (H(x, z + 3) - H(x, z - 3))) * 0.09));
       const o = (j * n + i) * 4;
+      if (paint) { const c = paint(x, z), k = 235 * Math.max(0.5, Math.min(1.25, 1 + ((H(x - 4, z) - H(x + 4, z)) + (H(x, z + 4) - H(x, z - 4))) * 0.14)); d[o] = c[0] * k; d[o + 1] = c[1] * k; d[o + 2] = c[2] * k; d[o + 3] = 255; continue; }
       d[o] = (78 + h * 2.2) * sh; d[o + 1] = (112 + h * 3) * sh; d[o + 2] = (58 + h) * sh; d[o + 3] = 255;
     }
     g.putImageData(img, 0, 0); this.tCache.set(n, c); return c;

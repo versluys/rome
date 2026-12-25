@@ -12,15 +12,13 @@ import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import '@babylonjs/core/Meshes/thinInstanceMesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { Scene } from '@babylonjs/core/scene';
-import type { BattlefieldRecord, BattlefieldsFile } from '../../shared/hexmap';
+import type { BattlefieldRecord } from '../../shared/hexmap';
 import { joinTips, markHtml } from '../../ui/tip';
 import { oakShape, pineShape } from '../map/layers/trees';
-import { decodeGreyPng } from '../map/png16';
 import { addRibbon, resample, type Ribbon, type Row } from '../map/ribbon';
-import { battleBox, boxFacts, fieldGround, fieldTrees, heightAt, paintField, type FieldGround } from './ground';
+import { loadFieldGround, loadFields } from './files';
+import { battleBox, boxFacts, fieldTrees, heightAt, paintField, type FieldGround } from './ground';
 
-const urls = import.meta.glob('../../../data/hex/battlefields/*.{png,json}', { query: '?url', import: 'default', eager: true }) as Record<string, string>;
-const urlOf = (name: string) => { const k = Object.keys(urls).find(u => u.endsWith(`/${name}`)); if (!k) throw new Error(`no file ${name}`); return urls[k]!; };
 const AREA: Record<BattlefieldRecord['area'], string> = { bakersfield: 'Bakersfield', 'san-fernando': 'San Fernando Valley', cajon: 'Cajon Pass and Wrightwood', 'shasta-redding': 'Shasta and Redding', yuba: 'Yuba (story draft)' };
 const SIDES = ['#3f6fd0', '#d9a520'], SKY = '#b9cbd6';
 const esc = (s: string) => s.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
@@ -70,8 +68,7 @@ export async function startFieldView(): Promise<void> {
   cam.wheelDeltaPercentage = 0.02; cam.pinchDeltaPercentage = 0.01; cam.panningSensibility = small ? 4 : 2.5; cam.panningAxis = new Vector3(1, 0, 1);
   cam.attachControl(canvas, true);
 
-  const file = await (await fetch(urlOf('index.json'))).json() as BattlefieldsFile;
-  if (file.meta?.format !== 'rome-battlefields/1') throw new Error('field: unknown format');
+  const file = await loadFields();
   const flat = (name: string) => { const m = new StandardMaterial(name, scene); m.disableLighting = true; m.emissiveColor = Color3.White(); m.diffuseColor = Color3.Black(); m.specularColor = Color3.Black(); m.backFaceCulling = false; return m; };
   const treeMat = flat('fieldTree'), lineMat = flat('fieldLine');
   lineMat.zOffset = -4;
@@ -150,9 +147,9 @@ export async function startFieldView(): Promise<void> {
     if (!f) { load.textContent = 'No battlefields yet.'; return; }
     load.hidden = false;
     pick.value = f.id;
-    const [h, c] = await Promise.all([f.height, f.coverMap].map(async n => decodeGreyPng(await (await fetch(urlOf(n))).arrayBuffer())));
+    const g = await loadFieldGround(f, file.meta.codeStep);
     if (mine !== turn) return;
-    field = f; ground = fieldGround(f, h!, c!, file.meta.codeStep);
+    field = f; ground = g;
     build(f, ground);
     const s = boxFacts(ground, f), up = Math.abs(s.higher) < 3 ? 'Neither side stands higher.' : `The ${s.higher > 0 ? 'blue' : 'gold'} army stands ${Math.round(Math.abs(s.higher))} m higher.`;
     info.innerHTML = `<h2><span>${esc(f.name)}</span>${markHtml(joinTips(f.why, f.changes.length > 0 && `Changed from today\t${f.changes.map(c => `${c.replace(/\.$/, '')}.`).join(' ')}`, `The square\tWhere a battle would be fought, with the two armies as they would stand.${s.steepShare > 0.02 ? ' What is steep is too steep to fight in ranks.' : ''}`, 'Heights 2x\tDraws the hills twice as high.'))}</h2><div class="sub">${esc(AREA[f.area])}, ${f.at[0].toFixed(3)}N ${(-f.at[1]).toFixed(3)}W, ${f.elevMinM.toFixed(0)} to ${f.elevMaxM.toFixed(0)} m</div>

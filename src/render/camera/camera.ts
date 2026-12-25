@@ -12,6 +12,7 @@ import type { Side } from '../../shared/battle';
 import type { UnitView } from '../sim-view';
 import type { EyeLevel } from '../input/pick';
 import { FirstPerson, type Pose } from './first-person';
+import { dipFor, startView, type View } from './over-land';
 
 type HeightFn = (x: number, z: number) => number;
 
@@ -37,7 +38,12 @@ function angD(a: number, b: number): number { let d = b - a; while (d > Math.PI)
 
 export class BattleCamera {
   readonly cam: ArcRotateCamera;
-  private readonly home: ReturnType<typeof homeOf>;
+  private readonly flat: View;
+  private home: View;
+  /** Over real ground (#229): the units it starts from seeing. Null on the open field, where the camera is as it always was. */
+  private land = false;
+  /** How far the ground has tilted the view down from where the player left it, radians. */
+  private dip = 0; private sinceStep = 0;
   private readonly panVel = { x: 0, y: 0 };
   private fly: Flight | null = null;
   private fp: FirstPerson | null = null;
@@ -45,7 +51,7 @@ export class BattleCamera {
   /** Where the drone view goes when first person ends. */ private after: Orbit | null = null;
 
   constructor(private readonly scene: Scene, private readonly canvas: HTMLCanvasElement, private readonly H: HeightFn, private readonly active: (u: UnitView) => boolean, me: Side = 0, siege = false) {
-    const HOME = this.home = homeOf(me, siege);
+    const home = homeOf(me, siege), HOME = this.home = this.flat = home;
     this.before = { r: HOME.radius, beta: HOME.beta };
     const cam = new ArcRotateCamera('cam', HOME.alpha, HOME.beta, HOME.radius, new Vector3(0, H(HOME.x, HOME.z), HOME.z), scene);
     cam.lowerRadiusLimit = LIMITS.rMin; cam.upperRadiusLimit = LIMITS.rMax; cam.lowerBetaLimit = LIMITS.bMin; cam.upperBetaLimit = LIMITS.bMax;
@@ -58,6 +64,14 @@ export class BattleCamera {
     cam.attachControl(canvas, true);
     this.cam = cam;
     this.fitFov();
+  }
+
+  /** The ground has changed: real land with these units on it, or the open field. Then go to the start. */
+  setLand(units: readonly { readonly mx: number; readonly mz: number }[] | null): void {
+    this.land = !!units; this.dip = 0;
+    const h = this.canvas.clientHeight || 1, low = h < 500;
+    this.home = units ? startView(this.H, this.flat, units, { tan: Math.tan(this.cam.fov / 2), top: low ? 0.14 : 0.08, bottom: low ? 0.12 : 0.1 }) : this.flat;
+    this.reset();
   }
 
   private get lowerR(): number { return this.cam.lowerRadiusLimit ?? 0; }
@@ -122,6 +136,7 @@ export class BattleCamera {
   rotate(dx: number, dy: number): void {
     const c = this.cam;
     if (this.fp) { const k = this.radPerPx(); this.fp.turn(-dx * k, dy * k); return; }
+    this.dip = 0; // what he sees is what he turns
     c.alpha -= dx * 0.006; c.beta = Math.max(this.lowerB, Math.min(this.upperB, c.beta - dy * 0.005));
   }
 
@@ -193,7 +208,7 @@ export class BattleCamera {
     const c = this.cam;
     if (this.fp) { this.leaveFirstPerson({ x, z, r: r ?? Math.max(EXIT_R, this.before.r), alpha: alpha ?? c.alpha, beta: beta ?? this.before.beta }); return; }
     this.fly = { t: 0, d: 0.7, fx: c.target.x, fz: c.target.z, tx: x, tz: z, fr: c.radius, tr: r === undefined ? c.radius : r,
-      fa: c.alpha, ta: alpha === undefined ? c.alpha : c.alpha + angD(c.alpha, alpha), fb: c.beta, tb: beta === undefined ? c.beta : beta };
+      fa: c.alpha, ta: alpha === undefined ? c.alpha : c.alpha + angD(c.alpha, alpha), fb: c.beta + this.dip, tb: beta === undefined ? c.beta + this.dip : beta };
     this.stopInertia();
   }
 
@@ -209,13 +224,15 @@ export class BattleCamera {
   /** Back to the start-of-battle view. */
   reset(): void {
     const c = this.cam, HOME = this.home;
-    this.endFirstPerson();
+    this.endFirstPerson(); this.dip = 0;
     c.target.set(HOME.x, this.H(HOME.x, HOME.z), HOME.z); c.alpha = HOME.alpha; c.beta = HOME.beta; c.radius = HOME.radius;
   }
 
   /** Per frame: pan inertia (only while no pointer is down), then any fly-to in progress. */
   step(dt: number, pointersDown: boolean): void {
     const c = this.cam, v = this.panVel;
+    this.sinceStep = dt;
+    if (this.dip) c.beta = Math.min(this.upperB, c.beta + this.dip); // back to where the player left it, before anything moves
     if (!pointersDown && (Math.abs(v.x) > 5 || Math.abs(v.y) > 5)) { this.pan(v.x * dt * 0.7, v.y * dt * 0.7); const k = Math.exp(-dt * 6); v.x *= k; v.y *= k; }
     if (this.fp) { this.stand(this.fp, dt); return; }
     const f = this.fly;
@@ -291,8 +308,22 @@ export class BattleCamera {
   /** Keep the target on the field and on the ground. Runs after input and step. */
   clampTarget(): void {
     const c = this.cam;
-    if (this.fp) return;
+    if (this.fp) { this.dip = 0; return; }
+    if (this.land) { this.overLand(); return; }
     c.target.x = Math.max(-600, Math.min(600, c.target.x)); c.target.z = Math.max(-600, Math.min(600, c.target.z));
     c.target.y = this.H(c.target.x, c.target.z) + 1;
+  }
+  /** Keep the target on the land and the eye above it, and look over a hill that stands in the way. */
+  private overLand(): void {
+    const c = this.cam, lim = 430, H = this.H;
+    c.target.x = Math.max(-lim, Math.min(lim, c.target.x)); c.target.z = Math.max(-lim, Math.min(lim, c.target.z));
+    c.target.y = H(c.target.x, c.target.z) + 1;
+    const need = dipFor(H, { x: c.target.x, z: c.target.z, alpha: c.alpha, beta: c.beta, radius: c.radius }), k = 1 - Math.exp(-this.sinceStep * (need > this.dip ? 14 : 4));
+    this.dip += (need - this.dip) * k;
+    if (Math.abs(need - this.dip) < 0.002) this.dip = need;
+    // never under the ground, whatever the easing says
+    const under = (d: number): boolean => { const b = c.beta - d, s = Math.sin(b) * c.radius; return c.target.y + c.radius * Math.cos(b) < H(c.target.x + s * Math.cos(c.alpha), c.target.z + s * Math.sin(c.alpha)) + 2; };
+    if (this.dip < need && under(this.dip)) this.dip = need;
+    c.beta -= this.dip;
   }
 }
