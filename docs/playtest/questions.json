@@ -1541,6 +1541,60 @@
           ]
         }
       ]
+    },
+    "333": {
+      "changed": [
+        "You can settle any land battle without playing it. The card shows your odds, and what winning or losing would cost.",
+        "The other three factions fight each other now, and take places from each other and from you."
+      ],
+      "watch": [
+        "Settle an even battle, then load the save from just before it and fight it yourself.",
+        "Play five years and see whether the wars between the others feel alive."
+      ],
+      "questions": [
+        {
+          "id": "settle-trust",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "Do you trust the settled result enough to use it?",
+          "options": [
+            "Yes, for most battles",
+            "Only for small ones",
+            "No, I fight them all"
+          ]
+        },
+        {
+          "id": "settle-compare",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "When you fought the same battle, how did you do?",
+          "options": [
+            "Better than settled",
+            "About the same",
+            "Worse",
+            "I did not try it"
+          ]
+        },
+        {
+          "id": "wars-pace",
+          "type": "scale",
+          "ref": "watch.1",
+          "text": "How warlike are the other factions?",
+          "low": "Too quiet",
+          "high": "Too fierce"
+        },
+        {
+          "id": "wars-news",
+          "type": "choice",
+          "ref": "changed.1",
+          "text": "How much do you hear of the wars between others?",
+          "options": [
+            "Right",
+            "Too much",
+            "Too little"
+          ]
+        }
+      ]
     }
   }
 }
