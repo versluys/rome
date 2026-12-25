@@ -53,6 +53,10 @@ export interface Sailing {
   /** The side a hurt ship leans to: 1 right, -1 left. */ lean?: 1 | -1;
   /** She goes down: 0 afloat, 1 gone. Every navy's ship has its own way to sink. */ sink?: number;
   /** She has given up: 0 her sail is set, 1 it lies on the deck. */ strike?: number;
+  // The rest is for film.ts, which works it out for the blows.
+  /** Radians she is thrown to the right, and radians her bow is thrown down, on top of all else. */ heel?: number; dip?: number;
+  /** How hard each side rows, right and left, -1 to 1: less than 0 backs water. Left out, both row as `speed` says. */ oars?: readonly [number, number];
+  /** Radians below level at which the boarding bridge comes to rest. */ rest?: number;
 }
 /**
  * How a hull lies when it is all but lost: metres lower in the water, radians of lean, and radians the bow is down.
@@ -85,12 +89,12 @@ export function shipPose(id: ShipId, s: Sailing, out: Float32Array, at = 0): Flo
   const d = SHIPS[id], [roll, pitch, T] = d.sway, w = (s.time / T) * TAU, k = s.scale, v = Math.max(0, Math.min(1, s.speed));
   const c = Math.cos(s.heading) * k, n = Math.sin(s.heading) * k, world: M = [c, 0, n, s.x, 0, k, 0, s.y, -n, 0, c, s.z];
   const D = DOWN[id], took = settled(s.hull ?? 100), lean = s.lean ?? 1, sink = Math.max(0, Math.min(1, s.sink ?? 0)), fill = ease(0, 0.4, sink), over = ease(0.12, 0.8, sink), gone = Math.pow(Math.max(0, (sink - 0.3) / 0.7), 2.2);
-  const low = mix(D.low * Math.max(took, fill), D.float, over), list = lean * (D.list * Math.max(took, fill) + D.roll * over), trim = D.trim * took + D.dive * over;
-  const hull = mul(world, mul(move(0, 0.07 * Math.sin(w * 1.3) - low - D.deep * gone, 0), mul(turnZ(roll * Math.sin(w) - list), turnX(pitch * Math.sin(w * 0.77 + 1) + trim))));
-  const stroke = s.time * d.beat * TAU, [px, py] = d.port, sweep = 0.62 * v * Math.cos(stroke), dip = 0.13 * (1 - v) + 0.15 * v * Math.sin(stroke) + 0.05 * v;
+  const heel = s.heel ?? 0, low = mix(D.low * Math.max(took, fill), D.float, over), list = lean * (D.list * Math.max(took, fill) + D.roll * over), trim = D.trim * took + D.dive * over;
+  const hull = mul(world, mul(move(0, 0.07 * Math.sin(w * 1.3) - low - D.deep * gone, 0), mul(turnZ(roll * Math.sin(w) - list - heel), turnX(pitch * Math.sin(w * 0.77 + 1) + trim + (s.dip ?? 0)))));
+  const stroke = s.time * d.beat * TAU, [px, py] = d.port;
   // the men lift their oars as she settles, so that the blades still meet the water
-  const lift = (e: 1 | -1): number => (took || fill ? mix(0.85 * (low + e * lean * D.list * Math.max(took, fill) * (px + 3.5)) / 3.6, D.oars, over) : 0);
-  const bank = (e: 1 | -1): M => mul(hull, mul(move(e * px, py, sweep), mul(turnZ(e * (dip + lift(e))), move(-e * px, -py, 0))));
+  const lift = (e: 1 | -1): number => (took || fill ? mix(0.85 * (low + e * lean * D.list * Math.max(took, fill) * (px + 3.5)) / 3.6, D.oars, over) : 0) + e * heel * 1.2;
+  const bank = (e: 1 | -1): M => { const q = s.oars ? s.oars[e > 0 ? 0 : 1] : v, a = Math.min(1, Math.abs(q)), sweep = 0.62 * a * Math.cos(stroke), dip = 0.13 * (1 - a) + 0.15 * a * Math.sin(stroke) * (q < 0 ? -1 : 1) + 0.05 * a; return mul(hull, mul(move(e * px, py, sweep), mul(turnZ(e * (dip + lift(e))), move(-e * px, -py, 0)))); };
   const breath = id === 'span_galley' ? mul(move(0, 0, SAIL_Z), mul([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0.55 + 0.4 * v + 0.07 * Math.sin(w * 2.1), 0], move(0, 0, -SAIL_Z))) : turnY(0.035 * Math.sin(w * 1.7));
   const down = Math.min(1, s.strike ?? 0), [foot, deck] = LOWERED[id], q = 1 - 0.95 * down, fall: M | null = down > 0 ? [1, 0, 0, 0, 0, q, 0, foot + (deck - foot) * down - q * foot, 0, 0, 1, 0] : null;
   const parts: Record<ShipPart, M> = {
@@ -98,7 +102,7 @@ export function shipPose(id: ShipId, s: Sailing, out: Float32Array, at = 0): Flo
     // the sail breathes: it fills and slackens along the way it bellies out
     sail: mul(hull, fall ? mul(fall, breath) : breath),
   };
-  if (d.hinge) { const [y, z] = d.hinge; parts.bridge = mul(hull, mul(move(0, y, z), mul(turnX(BRIDGE_UP * -(1 - (s.bridge ?? 0)) + BRIDGE_DOWN * (s.bridge ?? 0)), move(0, -y, -z)))); }
+  if (d.hinge) { const [y, z] = d.hinge; parts.bridge = mul(hull, mul(move(0, y, z), mul(turnX(BRIDGE_UP * -(1 - (s.bridge ?? 0)) + (s.rest ?? BRIDGE_DOWN) * (s.bridge ?? 0)), move(0, -y, -z)))); }
   SHIP_PARTS.forEach((p, i) => { const m = parts[p], o = at + i * 16; for (let j = 0; j < 4; j++) { out[o + j * 4] = m[j]!; out[o + j * 4 + 1] = m[4 + j]!; out[o + j * 4 + 2] = m[8 + j]!; out[o + j * 4 + 3] = j === 3 ? 1 : 0; } });
   return out;
 }

@@ -146,6 +146,9 @@ const newParts = (): Parts => ({ hull: new Geo(), oarsR: new Geo(), oarsL: new G
 const row = (n: number, z0: number, z1: number): number[] => Array.from({ length: n }, (_x, i) => mix(z0, z1, i / (n - 1)));
 
 // ---------- Aquilar: the Span Galley ----------
+const riverMarine = (): Man => ({ tunic: hx(FACTION_COLORS.valley.lead), trim: hx(FACTION_COLORS.valley.trim), hat: BRONZE, shield: 'round', face: hx(FACTION_COLORS.valley.lead), boss: hx('#f1ebdc'), spear: false });
+/** One River Marine by himself, on his feet at the origin, facing +z: the same man as on the deck. */
+export function buildMarine(level: 0 | 1 | 2): Geo { const g = new Geo(); man(g, lod(level), [0, 0, 0], 0, riverMarine()); return g; }
 /** Broad, plain and square-ended, with a bridge standing at the bow and River Marines waiting behind it. */
 function spanGalley(L: Lod, h: Hurt, marines: boolean, struck: boolean): Parts {
   const p = newParts(), g = p.hull, blue = hx(FACTION_COLORS.valley.lead), red = hx(FACTION_COLORS.valley.trim), white = hx('#f1ebdc'), DECK = 2.35;
@@ -158,7 +161,7 @@ function spanGalley(L: Lod, h: Hurt, marines: boolean, struck: boolean): Parts {
   for (const [t, s] of [[0, -1], [1, 1]] as const) { const q = at(t, 1, 1); box(g, 2 * q[0] + 0.14, 0.12, 0.24, translate(0, q[1] + 0.03, q[2] + s * 0.02), white); if (L.n < 2) box(g, 2 * q[0] - 0.45, q[1] - DECK, 0.10, translate(0, (q[1] + DECK) / 2, q[2] - s * 0.40), OAK); }
   if (h) { // before the rest is built on it: scorched wood, then the holes
     burn(g, h === 1 ? [[1.2, DECK, -5.4, 3.0, 0.8], [2.8, 2.2, 0.6, 2.6, 0.75], [-2.8, 2.4, 4, 1.9, 0.6]] : [[0.6, DECK, -5.6, 4.0, 0.92], [0, DECK, 2.2, 4.4, 0.86], [3, 2, 1, 4.2, 0.85], [-3, 2, -2, 3.6, 0.85], [-2.6, 2, 7.6, 2.6, 0.8]]);
-    wound(g, L, at, 1, 0.52, 0.70, h === 1 ? 0.075 : 0.115, h === 1 ? 0.24 : 0.34, OAK, 3); if (h === 2) { wound(g, L, at, -1, 0.37, 0.72, 0.10, 0.30, OAK, 8); if (L.n < 2) wound(g, L, at, 1, 0.82, 0.74, 0.05, 0.22, OAK, 5); }
+    wound(g, L, at, 1, 0.52, 0.70, h === 1 ? 0.075 : 0.115, h === 1 ? 0.24 : 0.34, OAK, 3); if (h === 2) { wound(g, L, at, -1, 0.47, 0.72, 0.10, 0.30, OAK, 8); if (L.n < 2) wound(g, L, at, 1, 0.82, 0.74, 0.05, 0.22, OAK, 5); } else wound(g, L, at, -1, 0.51, 0.70, 0.055, 0.20, OAK, 6);
     if (h === 1) pit(g, L, -0.9, DECK, -5.6, 1.15, 1.0, PINE, 2); else { pit(g, L, 0.4, DECK, 1.9, 1.9, 1.6, PINE, 4); pit(g, L, -0.7, DECK, -5.5, 1.5, 1.2, PINE, 9); }
   }
   spar(g, [0, -0.6, 10.3], [0, 3.35, 11.25], 0.24, 0.20, OAK, L.by(6, 4, 3)); // stem post
@@ -185,7 +188,7 @@ function spanGalley(L: Lod, h: Hurt, marines: boolean, struck: boolean): Parts {
   box(g, 4.2, 0.9, 2.6, translate(0, DECK + 0.45, -8.9), OAK); if (h < 2) box(g, 4.4, 0.14, 2.8, translate(0, DECK + 0.95, -8.9), red); else box(g, 2.9, 0.14, 2.6, chain(rotZ(0.10), translate(-0.75, DECK + 1.0, -8.9)), red);
   for (const e of [1, -1]) if (L.n < 2) { spar(g, [e * 2.5, 3.9, -9.4], [e * 3.1, -0.7, -11.2], 0.09, 0.07, PINE, 4); box(g, 0.10, 1.5, 0.75, chain(rotX(0.32), translate(e * 3.05, -0.25, -11.1)), OAK); }
   // River Marines, two by two behind the bridge
-  const marine: Man = { tunic: blue, trim: red, hat: BRONZE, shield: 'round', face: blue, boss: white, spear: false };
+  const marine = riverMarine();
   if (marines && !struck) for (const [x, z, yaw] of marineSpots(L.n, h)) man(g, L, [x, DECK, z], yaw, marine);
   man(g, L, [0, DECK + 1.0, -8.8], 0, { ...marine, shield: null, tunic: red, trim: white });
   return p;
@@ -222,7 +225,7 @@ function sunbeak(L: Lod, h: Hurt, struck: boolean): Parts {
   } }
   surface(g, 2, L.by(5, 3, 2), (u, v) => { const t = 0.004, q: V3 = [beam(t) * Math.pow(Math.sin(v * Math.PI / 2), 0.46), mix(-0.2, rail(t), v), -13.2 - 1.6 * v - 0.02]; return [q[0] * (2 * u - 1), q[1], q[2]]; }, { inside: [0, 1, 0], col: (_u, v) => lit(v > 0.5 ? white : PITCH, 0.85) });
   if (h) {
-    wound(g, L, at, 1, 0.50, 0.70, h === 1 ? 0.065 : 0.10, h === 1 ? 0.24 : 0.36, wood, 4); if (h === 2) { wound(g, L, at, -1, 0.36, 0.72, 0.085, 0.30, wood, 7); if (L.n < 2) wound(g, L, at, 1, 0.27, 0.72, 0.045, 0.24, wood, 2); }
+    wound(g, L, at, 1, 0.50, 0.70, h === 1 ? 0.065 : 0.10, h === 1 ? 0.24 : 0.36, wood, 4); if (h === 2) { wound(g, L, at, -1, 0.46, 0.72, 0.085, 0.30, wood, 7); if (L.n < 2) wound(g, L, at, 1, 0.27, 0.72, 0.045, 0.24, wood, 2); } else wound(g, L, at, -1, 0.50, 0.70, 0.05, 0.20, wood, 9);
     if (h === 1) pit(g, L, 0.9, DECK, 4.4, 1.35, 1.3, PINE, 3); else { pit(g, L, 0.3, DECK, 5.0, 1.8, 2.0, PINE, 6); pit(g, L, -0.4, DECK, -3.6, 1.9, 1.7, PINE, 1); }
   }
   beak(g, L);
@@ -281,7 +284,8 @@ function finBoat(L: Lod, h: Hurt, struck: boolean): Parts {
     paint: (v, i) => (v > 0.87 ? gold : v > 0.62 ? fir : i % 2 ? CEDAR : lit(CEDAR, 0.86)), deck: null, deckColor: h === 2 ? hx('#27505c') : hx('#b07a48'), inside: CEDAR, cap: gold });
   if (h) { // wrecked, she is full of water
     burn(g, h === 1 ? [[0.9, 0.5, -1.6, 2.2, 0.75], [1.6, 1.0, 1.2, 1.7, 0.7], [-1.5, 1, -3, 1.3, 0.6]] : [[1.6, 0.9, 0.6, 2.8, 0.85], [-1.6, 0.9, -1.6, 2.4, 0.85], [0, 1.4, -5.8, 1.9, 0.85]]);
-    wound(g, L, at, 1, 0.56, 0.62, h === 1 ? 0.065 : 0.10, h === 1 ? 0.26 : 0.36, CEDAR, 5); if (h === 2) wound(g, L, at, -1, 0.38, 0.62, 0.085, 0.32, CEDAR, 2); else if (L.n === 2) pit(g, L, 0.1, 0.90, -1.7, 0.75, 1.5, CEDAR, 3);
+    wound(g, L, at, 1, 0.56, 0.62, h === 1 ? 0.065 : 0.10, h === 1 ? 0.26 : 0.36, CEDAR, 5); if (h === 2) wound(g, L, at, -1, 0.50, 0.62, 0.085, 0.32, CEDAR, 2); else wound(g, L, at, -1, 0.56, 0.62, 0.05, 0.22, CEDAR, 8);
+    if (h === 1 && L.n === 2) pit(g, L, 0.1, 0.90, -1.7, 0.75, 1.5, CEDAR, 3);
   }
   // the two high ends: the bow curls forward into a fin, the stern is plain
   const post = (s: 1 | -1, top: number): ((t: number) => V3) => spline([[0, -0.1, s * 6.2], [0, 1.25, s * 6.83], [0, 2.55, s * 7.45], [0, top * 0.82, s * 7.85], [0, top, s * 7.4], [0, top + 0.15, s * 6.6]]);
