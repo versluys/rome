@@ -2,10 +2,12 @@
 // same functions. When the turn ends, before the books are closed:
 //   1. He buys grain when the store would not last two turns, and sends men home when he cannot.
 //   2. He sets taxes by what he is short of: high for want of coin, low when he has plenty.
-//   3. He makes up losses, fills empty garrisons, and trains what his two armies have lost, then one more army.
+//   3. He lays down warships while the player has some (admirals.ts).
+//   4. He makes up losses, fills empty garrisons, and trains what his two armies have lost, then one more army.
 // He raises nobody he could not go on feeding. Nothing of it is told to the player.
 import { FACTIONS, type CampaignState, type CampaignUnit } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
+import { layDown } from './admirals';
 import { costOf, isGeneral, typeOf } from './armies';
 import { books, change, eats, granary, held, mostMen, pay, priceOf } from './economy';
 import type { Land, Place } from './land';
@@ -17,12 +19,12 @@ import { garrisonSize } from './start';
 /** Grain short in a turn once everybody in training eats too. Below 0 when some is left over. */
 function deficit(l: Land, s: CampaignState, f: FactionCode): number {
   const b = books(l, s, f), mine = new Set(held(l, s, f).map(p => p.id));
-  return b.armies + b.inside - b.farms + s.economy!.training.filter(t => mine.has(t.place)).reduce((n, t) => n + costOf(t.t).grain, 0);
+  return b.armies + b.ships + b.inside - b.farms + s.economy!.training.filter(t => mine.has(t.place)).reduce((n, t) => n + costOf(t.t).grain, 0);
 }
 
 export function keepHouse(l: Land, start: CampaignState): CampaignState {
   let s = start;
-  for (const f of FACTIONS) if (f !== s.player && held(l, s, f).length) s = raiseMen(l, setTaxes(l, feed(l, s, f), f), f);
+  for (const f of FACTIONS) if (f !== s.player && held(l, s, f).length) s = raiseMen(l, layDown(l, setTaxes(l, feed(l, s, f), f), f), f);
   return s;
 }
 

@@ -11,6 +11,8 @@ export class News {
   readonly stood: ReadonlySet<string>;
   /** Every hex his own armies have been in since. */
   readonly trod = new Set<string>();
+  /** Fleets a sea battle has told him of. */
+  readonly met = new Set<number>();
   /** In sight when he gave the order, or reported since. */
   private readonly told: Set<number>;
   /** The state as far as it has come. */
@@ -41,11 +43,11 @@ export class News {
     this.told.add(a.id);
     this.add({ kind: 'spotted', hex, army: a.id, text: `The ${a.name} comes into sight ${this.at(hex)}: ${sizeOf(a)}.` });
   }
-  /** Report everybody in sight who has not been reported yet. */
+  /** Report everybody of the other factions in sight who has not been reported yet. */
   look(s: CampaignState): void {
     this.now = s;
     const seen = sight(this.l, s);
-    for (const a of s.armies) if (seen.has(a.id)) this.spot(a);
+    for (const a of s.armies) if (a.faction !== s.player && seen.has(a.id)) this.spot(a);
   }
 
   /**

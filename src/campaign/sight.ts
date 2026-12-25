@@ -10,8 +10,8 @@ type Detail = Sighting['detail'];
 /** The size of an army in words. Never a number. */
 export const sizeOf = (a: { readonly units: readonly CampaignUnit[] }): string => { const n = menOf(a); return SIZES.find(([under]) => n < under)![1]; };
 
-/** Where his own armies stand. `moved` puts one of them in another hex. */
-export const posts = (s: CampaignState, moved?: { readonly army: number; readonly hex: string }): string[] => s.armies.filter(a => a.faction === s.player).map(a => (a.id === moved?.army ? moved.hex : a.hex));
+/** Where his own armies stand and his fleets lie. `moved` puts one of the armies in another hex. */
+export const posts = (s: CampaignState, moved?: { readonly army: number; readonly hex: string }): string[] => s.armies.filter(a => a.faction === s.player).map(a => (a.id === moved?.army ? moved.hex : a.hex)).concat((s.fleets ?? []).filter(f => f.faction === s.player).map(f => f.hex));
 
 /** Where the player looks from: the hexes in `from`, his land, by the places of its regions in `l.regionIds`, and the towns he holds in the land of others. */
 export interface Look { readonly from: readonly Spot[]; readonly land: readonly boolean[]; readonly towns: readonly Spot[] }

@@ -24,6 +24,12 @@ export type Shot =
   | { readonly do: 'stand'; readonly army: SeenArmy }
   /** These walk at the same time, each from where it stands. */
   | { readonly do: 'walk'; readonly walks: readonly Walk[] }
+  /** These fleets of his sail at the same time, each along its hexes (#316). */
+  | { readonly do: 'sail'; readonly sails: readonly { readonly fleet: number; readonly path: readonly string[] }[] }
+  /** A winter storm has struck this fleet of his. */
+  | { readonly do: 'storm'; readonly fleet: number; /** It does not live through it. */ readonly sinks?: true }
+  /** This fleet is lost in a battle: it goes down where it is. */
+  | { readonly do: 'sink'; readonly fleet: number }
   /** It has left sight. */
   | { readonly do: 'hide'; readonly army: number };
 
@@ -64,11 +70,29 @@ export function film(events: readonly CampaignEvent[], before: readonly SeenArmy
     }
   };
 
+  const fleetOf = (s: CampaignState | undefined, id: number): boolean => !!s?.fleets?.some(f => f.id === id && f.faction === s.player);
+  /** A storm that has struck a fleet of his. The other news with a fleet in it is of ships that come into sight. */
+  const storm = (e: CampaignEvent | undefined): boolean => e?.kind === 'ships' && e.fleet !== undefined && fleetOf(was, e.fleet);
+  /** The engine tells of a storm on the way before the voyage. On the map it strikes where the voyage ends. */
+  const stormed = (i: number): boolean => { const e = events[i], n = events[i + 1]; return storm(e) && n?.kind === 'sailed' && n.fleet === e!.fleet && !!wayOf(n) && n.hex === e!.hex; };
+  /** The fleets that are gone with this event. One that has joined another is gone too, but not lost. */
+  const lost = (i: number): number[] => {
+    const e = events[i]!;
+    if (e.sea) return e.sea.sides.filter(x => (x.faction === after.player ? fleetOf(was, x.fleet) && !fleetOf(after, x.fleet) : x.sunk === x.ships)).map(x => x.fleet);
+    if (!storm(e) || fleetOf(after, e.fleet!)) return [];
+    return events.slice(i + 1).some(n => n.sea?.sides.some(x => x.fleet === e.fleet) || (n.kind === 'sailed' && n.fleet !== e.fleet && n.army === undefined && !n.path && n.hex === e.hex)) ? [] : [e.fleet!];
+  };
+
   const roll = (from: number, to: number): Shot[] => {
     const shots: Shot[] = [];
     let group: Walk[] = [], said: CampaignEvent[] = [];
     const settle = (id: number, next: number): void => { if (!stays(id, next)) { at.delete(id); shots.push({ do: 'hide', army: id }); } };
-    const tell = (event: CampaignEvent): void => { if (event.text) shots.push({ do: 'tell', event }); };
+    const tell = (event: CampaignEvent): void => {
+      if (event.text) shots.push({ do: 'tell', event });
+      const gone = lost(events.indexOf(event));
+      if (storm(event)) shots.push({ do: 'storm', fleet: event.fleet!, ...(gone.length && { sinks: true as const }) });
+      else for (const fleet of gone) shots.push({ do: 'sink', fleet });
+    };
     const walk = (next: number): void => {
       if (group.length) shots.push({ do: 'walk', walks: group });
       const done = group;
@@ -81,6 +105,17 @@ export function film(events: readonly CampaignEvent[], before: readonly SeenArmy
     };
     for (let i = from; i < to; i++) {
       const event = events[i]!, march = marchFrom(i);
+      // Fleets sail together, one stretch each, and what became of them is said when they are there.
+      const voyage = (k: number): number => { const v = stormed(k) ? k + 1 : k, e = events[v]; return v < to && e?.kind === 'sailed' && e.fleet !== undefined && wayOf(e) ? v : -1; };
+      if (voyage(i) >= 0) {
+        walk(i);
+        const sails: CampaignEvent[] = [], news: CampaignEvent[] = [];
+        for (let v = voyage(i); v >= 0 && !sails.some(e => e.fleet === events[v]!.fleet); v = voyage(i)) { sails.push(events[v]!); news.push(...events.slice(i, v + 1)); i = v + 1; }
+        i--;
+        shots.push({ do: 'sail', sails: sails.map(e => ({ fleet: e.fleet!, path: e.path! })) });
+        news.forEach(tell);
+        continue;
+      }
       if (march && march[march.length - 1]! < to) {
         const first = events[march[0]!]!, a = told(first);
         if (!a || group.some(w => w.army === a.id)) walk(i);

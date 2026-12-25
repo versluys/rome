@@ -1250,6 +1250,63 @@
           ]
         }
       ]
+    },
+    "324": {
+      "changed": [
+        "You can build ships in your harbors, sail them, and carry an army by sea. Each navy has its own ship: Span Galleys for Aquilar, Sunbeaks for Almadena, Fin Boats for Morivik.",
+        "Two fleets that meet fight at once, and a card tells you what happened.",
+        "Winter storms damage or sink ships on open water. Harbors, bays and rivers are safe."
+      ],
+      "watch": [
+        "Play Aquilar: build a Span Galley in a harbor (from the second season, when there are men enough), put an army aboard and land it somewhere else on the coast.",
+        "Leave a fleet at sea as winter comes: the panel should tell you the danger before you end the turn."
+      ],
+      "questions": [
+        {
+          "id": "sea-landing",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "Did you get an army across the water without help?",
+          "options": [
+            "Yes, easily",
+            "Yes, after some searching",
+            "No, I got stuck",
+            "I did not try it"
+          ]
+        },
+        {
+          "id": "storms",
+          "type": "choice",
+          "ref": "watch.1",
+          "text": "Today a whole winter season at sea means a storm 6 times in 10. How should it be?",
+          "options": [
+            "Right as it is",
+            "Milder: about 3 in 10",
+            "Harder: about 9 in 10",
+            "I did not see a storm"
+          ]
+        },
+        {
+          "id": "sail-speed",
+          "type": "scale",
+          "ref": "watch.0",
+          "text": "A fleet crosses the whole coast in two seasons. How does that feel?",
+          "low": "Too slow",
+          "high": "Too fast"
+        },
+        {
+          "id": "ship-look",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "Can you tell the three navies apart on the map?",
+          "options": [
+            "Yes, at once",
+            "Only by the colors",
+            "No",
+            "I saw only my own"
+          ]
+        }
+      ]
     }
   }
 }

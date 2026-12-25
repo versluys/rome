@@ -19,6 +19,8 @@ export const costOf = (key: string): UnitCost => typeOf(key).cost ?? FREE;
 export const isGeneral = (u: { readonly t: string }): boolean => typeOf(u.t).cls === 'cap';
 
 const CAPTAINS = Object.fromEntries(Object.entries(OFFICERS).map(([f, list]) => [f, list.map(n => n.replace(/^\S+/, 'Captain'))])) as Record<FactionCode, string[]>;
+/** Armies at sea. They are in no hex of the land, so they are not in `armies`. */
+export const aboard = (s: Pick<CampaignState, 'fleets'>): CampaignArmy[] => (s.fleets ?? []).flatMap(f => f.army ?? []);
 type Led = Pick<CampaignArmy, 'id' | 'faction' | 'units' | 'captain'>;
 /** Who leads: the general, or the captain of an army without one (Eric, Dec 24). An army that has not been given one yet, such as a garrison, takes a name by its number. */
 export const leaderOf = (a: Led): string => a.units.find(isGeneral)?.name ?? a.captain ?? CAPTAINS[a.faction][a.id % CAPTAINS[a.faction].length]!;
@@ -32,7 +34,7 @@ export function officersOf(a: Led): readonly string[] {
 /** Every army without a general has a captain of its own, and one that a general has joined has none. */
 export function captained(s: CampaignState): CampaignState {
   let changedAny = false;
-  const used = new Set(s.armies.map(a => a.captain).filter(Boolean));
+  const used = new Set([...s.armies, ...aboard(s)].map(a => a.captain).filter(Boolean));
   const armies = s.armies.map(a => {
     const general = a.units.some(isGeneral);
     if (general === !a.captain) return a;
@@ -82,8 +84,8 @@ export const goneIn = (units: readonly CampaignUnit[], turn: number): CampaignUn
 export const inOrder = (units: readonly CampaignUnit[]): CampaignUnit[] => [...units.filter(isGeneral), ...units.filter(u => !isGeneral(u))];
 const ORDINALS = ['', 'Second ', 'Third ', 'Fourth ', 'Fifth ', 'Sixth ', 'Seventh ', 'Eighth ', 'Ninth ', 'Tenth '];
 /** "Tallas army", "Second Tallas army": the first name none of the faction's armies has now. */
-export function freshName(s: Pick<CampaignState, 'armies'>, f: FactionCode): string {
-  const used = new Set(s.armies.map(a => a.name)), name = (i: number): string => (i < ORDINALS.length ? `${ORDINALS[i]!}${FACTION_NAMES[f]} army` : `${FACTION_NAMES[f]} army no. ${i + 1}`);
+export function freshName(s: Pick<CampaignState, 'armies' | 'fleets'>, f: FactionCode): string {
+  const used = new Set([...s.armies, ...aboard(s)].map(a => a.name)), name = (i: number): string => (i < ORDINALS.length ? `${ORDINALS[i]!}${FACTION_NAMES[f]} army` : `${FACTION_NAMES[f]} army no. ${i + 1}`);
   let i = 0;
   while (used.has(name(i))) i++;
   return name(i);
@@ -95,6 +97,6 @@ export function freshName(s: Pick<CampaignState, 'armies'>, f: FactionCode): str
  */
 export function fitMen(s: CampaignState): CampaignState {
   const over = (u: CampaignUnit) => u.men > typeOf(u.t).men, fit = (us: readonly CampaignUnit[]) => (us.some(over) ? us.map(u => (over(u) ? { ...u, men: typeOf(u.t).men } : u)) : us), inside = Object.entries(s.garrisons ?? {});
-  if (!s.armies.some(a => a.units.some(over)) && !inside.some(([, us]) => us.some(over))) return s;
-  return { ...s, armies: s.armies.map(a => ({ ...a, units: fit(a.units) })), ...(s.garrisons && { garrisons: Object.fromEntries(inside.map(([id, us]) => [id, fit(us)])) }) };
+  if (![...s.armies, ...aboard(s)].some(a => a.units.some(over)) && !inside.some(([, us]) => us.some(over))) return s;
+  return { ...s, armies: s.armies.map(a => ({ ...a, units: fit(a.units) })), ...(s.fleets && { fleets: s.fleets.map(f => (f.army ? { ...f, army: { ...f.army, units: fit(f.army.units) } } : f)) }), ...(s.garrisons && { garrisons: Object.fromEntries(inside.map(([id, us]) => [id, fit(us)])) }) };
 }

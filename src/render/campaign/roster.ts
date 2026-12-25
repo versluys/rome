@@ -46,11 +46,11 @@ export const shortName = (a: Pick<SeenArmy, 'name'>): string => a.name.replace(/
 /** The tag over an army on the map: the size of a rough sighting on a line of its own, so the tag stays narrow. */
 export const tagText = (a: SeenArmy): string => (a.detail === 'full' ? `${shortName(a)}, ${menOf(a).toLocaleString('en-US')}` : a.size ? `${shortName(a)}\n${a.size}` : shortName(a));
 
-/** Everybody in one hex, to pick one from, when there is more than one: the armies, then the place. */
-export function tabs(armies: readonly SeenArmy[], place: SeenPlace | undefined, on: { readonly army?: number; readonly place?: string }): PanelTab[] {
-  if (armies.length + (place ? 1 : 0) < 2) return [];
+/** Everybody in one hex, to pick one from, when there is more than one: the armies, then the place, then the fleets and the harbor (`sea`). */
+export function tabs(armies: readonly SeenArmy[], place: SeenPlace | undefined, on: { readonly army?: number; readonly place?: string }, sea: readonly PanelTab[] = []): PanelTab[] {
+  if (armies.length + (place ? 1 : 0) + sea.length < 2) return [];
   return [...armies.map((a): PanelTab => ({ id: `a:${a.id}`, label: a.detail === 'full' ? tagText(a) : shortName(a), on: a.id === on.army })),
-    ...(place ? [{ id: `p:${place.id}`, label: `${place.name}${place.inside === 'nobody' ? ', empty' : place.inside === 'full' ? `, ${count(place.units.length, 'unit')}` : ''}`, on: place.id === on.place, place: true }] : [])];
+    ...(place ? [{ id: `p:${place.id}`, label: `${place.name}${place.inside === 'nobody' ? ', empty' : place.inside === 'full' ? `, ${count(place.units.length, 'unit')}` : ''}`, on: place.id === on.place, place: true }] : []), ...sea];
 }
 
 /** The panel for an army that is not his. */
