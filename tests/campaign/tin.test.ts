@@ -64,7 +64,7 @@ describe('the desert', () => {
     const g = fresh('basin'), s = { ...g.s, regions: { ...g.s.regions, vegas: 'valley' as const, inyo: 'valley' as const } };
     expect(api.trade!.roads(s).filter(r => r.between.includes('southland')).map(r => r.cut)).toEqual(['Aquilar holds Vegas.', 'Aquilar holds Inyo.']);
     // And where: on the road, in the land that is lost.
-    for (const r of api.trade!.roads(s).filter(x => x.cut)) { expect(r.hexes).toContain(r.cutAt); expect(s.regions[land.regionOf.get(r.cutAt!)!]).toBe('valley'); }
+    for (const r of api.trade!.roads(s).filter(x => x.cut)) { expect(r.hexes).toContain(r.cutAt); expect((s.regions as Record<string, string>)[land.regionOf.get(r.cutAt!)!]).toBe('valley'); }
     expect(api.trade!.partners(s).find(p => p.faction === 'southland')!.prices).toEqual({});
   });
   it('Tallas breaks free by taking Vegas: Almadena sells it nothing more, and the small mine is its own', () => {
