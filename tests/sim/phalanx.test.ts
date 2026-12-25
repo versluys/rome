@@ -1,0 +1,180 @@
+// The phalanx (#276): a strong front, slow to turn, and it folds when something hits its side. The computer raises it and the
+// shield wall by itself, and lowers them again (#277). Heavy horse shocks a flank more than light (#278). A small army
+// forms its line first instead of charging in the first second (#266).
+import { afterAll, describe, expect, it } from 'vitest';
+import type { ArmySlot, ArmySpec, Unit, UnitType } from '../../src/shared/battle';
+import { SIM } from '../../src/sim';
+import { chargeShock, FORM_FAR, FORM_NEAR, keepsFormation, phalanxFront, PHX_SPEED, PHX_TURN } from '../../src/sim/battle';
+
+// Ward Shields as approved in docs/units/roster.md. They are not in src/data/ yet; the Unit Designer owns the real numbers.
+const T_WARD: UnitType = { key: 't_ward', label: 'Test Wards', cls: 'inf', men: 96, files: 24, sp: 1.15, rk: 1.35, walk: 2.1, run: 4.0,
+  atk: 8, dsk: 5, arm: 6, shd: 5, chg: 3, mor: 12, disc: 0.8, val: 1.11, rad: 0.4, reach: 1.15, special: 'phalanx' };
+const TYPES = SIM.TYPES as Record<string, UnitType>;
+TYPES.t_ward = T_WARD;
+afterAll(() => { delete TYPES.t_ward; });
+
+interface Inner extends Unit { a: number; ta: number; engaged: boolean; charged: boolean; flank: number; fire: number; give: number; running: boolean; order: { kind: string; target?: Unit } }
+const at = (t: string, x: number, z: number, n = t): ArmySlot => ({ t, n, x, z });
+const army = (units: ArmySlot[]): ArmySpec => ({ name: 'army', captain: '', units });
+const units = () => SIM.S.units as unknown as Inner[];
+const unit = (n: string) => units().find(u => u.name === n)!;
+function begin(seed: number, a: ArmySlot[], b: ArmySlot[], ai0 = false, ai1 = false, matchup = true) {
+  SIM.init({ seed, matchup, armies: [army(a), army(b)] }); SIM.setAI(0, ai0); SIM.setAI(1, ai1); SIM.start();
+}
+const run = (seconds: number, each?: () => boolean | void) => { const end = SIM.S.t + seconds; while (!SIM.S.over && SIM.S.t < end) { SIM.step(); if (each?.()) return true; } return false; };
+const SEEDS = [1, 2, 3, 4, 5, 6];
+const median = (v: number[]) => [...v].sort((a, b) => a - b)[v.length >> 1]!;
+
+describe('the phalanx rule (#276)', () => {
+  it('counts a strike as frontal only from ahead of the unit and of the man', () => {
+    expect(phalanxFront('phalanx', 0.9, 0.9)).toBe(true);
+    expect(phalanxFront('phalanx', 0, 0.9)).toBe(false); // a man who has turned to face a flank attack stands outside the hedge of points
+    expect(phalanxFront('phalanx', -0.9, -0.9)).toBe(false);
+    expect(phalanxFront('wall', 0.9, 0.9)).toBe(false);
+  });
+
+  it('walks slowly, never runs, and turns slowly; lowered it is as fast as before', () => {
+    const march = (up: boolean) => {
+      begin(1, [at('t_ward', 0, -100)], [at('archer', 0, 310)]); const u = units()[0]!;
+      if (up) SIM.setSpecial([u], true);
+      SIM.orderMove([u], 0, -40, true); expect(u.running).toBe(!up);
+      SIM.orderMove([u], 0, -40, false); run(200, () => u.order.kind === 'hold'); return SIM.S.t;
+    };
+    const turn = (up: boolean) => {
+      begin(1, [at('t_ward', 0, -100)], [at('archer', 0, 310)]); const u = units()[0]!;
+      if (up) SIM.setSpecial([u], true);
+      SIM.turnUnits([u], 1.5); run(60, () => Math.abs(u.a - u.ta) < 0.01); return SIM.S.t;
+    };
+    expect(march(true) / march(false)).toBeCloseTo(1 / PHX_SPEED, 0); expect(march(true)).toBeGreaterThan(march(false) * 1.25);
+    expect(turn(true) / turn(false)).toBeCloseTo(1 / PHX_TURN, 0);
+  });
+
+  /** A Warband charges the front. If `side` is given, that unit hits the side 20 s after the lines have met. */
+  function charge(seed: number, up: boolean, side?: string) {
+    begin(seed, [at('t_ward', 0, -20, 'W')], [at('warband', 0, 30, 'F'), ...(side ? [at(side, 90, -20, 'S')] : [])]);
+    const W = unit('W'), F = unit('F'), S = side ? unit('S') : undefined;
+    if (up) SIM.setSpecial([W], true);
+    SIM.orderAttack([F], W);
+    let met = 0, hit = 0, shoved = 0;
+    run(500, () => {
+      if (!met && F.engaged) met = SIM.S.t;
+      if (met && SIM.S.t < met + 15) shoved = Math.max(shoved, -20 - W.mz);
+      if (S && met && S.order.kind === 'hold' && !hit && SIM.S.t > met + 20) SIM.orderAttack([S], W);
+      if (S?.engaged && !hit) hit = SIM.S.t;
+      return W.state !== 'ready' || (F.state !== 'ready' && (!S || S.state !== 'ready'));
+    });
+    return { holds: W.state === 'ready', after: SIM.S.t - hit, lost: W.killed, killed: F.killed, shoved };
+  }
+
+  it('beats a Warband that charges its front, and folds within seconds when a second unit hits its side', () => {
+    const front = SEEDS.map(s => charge(s, true)), side = SEEDS.map(s => charge(s, true, 'warband')), plain = SEEDS.map(s => charge(s, false, 'warband'));
+    const horse = SEEDS.map(s => charge(s, true, 'rr_horse'));
+    console.log(`Warband at its front: holds ${front.filter(r => r.holds).length} of 6. Hit in the side as well it holds ${side.filter(r => r.holds).length}, and runs after ${median(side.map(r => r.after)).toFixed(0)} s `
+      + `(horse ${median(horse.map(r => r.after)).toFixed(0)} s, not raised ${median(plain.map(r => r.after)).toFixed(0)} s)`);
+    expect(front.filter(r => r.holds).length).toBeGreaterThanOrEqual(5);
+    expect(side.filter(r => r.holds).length).toBeLessThanOrEqual(1);
+    expect(horse.filter(r => r.holds).length).toBeLessThanOrEqual(1);
+    expect(median(side.map(r => r.after))).toBeLessThan(45); // seconds, not minutes
+    expect(median(side.map(r => r.after))).toBeLessThan(median(plain.map(r => r.after)) / 1.5);
+  });
+
+  it('loses far fewer men at its front than the same men without it, and is not pushed back by the charge', () => {
+    const up = SEEDS.map(s => charge(s, true)), down = SEEDS.map(s => charge(s, false)), sum = (v: number[]) => v.reduce((a, b) => a + b, 0);
+    const rate = (v: typeof up) => sum(v.map(r => r.lost)) / sum(v.map(r => r.killed));
+    console.log(`men lost for each Warband man killed: phalanx ${rate(up).toFixed(2)}, plain ${rate(down).toFixed(2)}; pushed back ${Math.max(...up.map(r => r.shoved)).toFixed(1)} m and ${Math.max(...down.map(r => r.shoved)).toFixed(1)} m`);
+    expect(rate(up)).toBeLessThan(rate(down) * 0.7);
+    expect(Math.max(...up.map(r => r.shoved))).toBeLessThan(1);
+  });
+
+  it('is a toggle, and a battle with it replays exactly', () => {
+    const cfg = { seed: 5, armies: [army([at('t_ward', -20, -60), at('cl_lance', 60, -70)]), army([at('warband', 0, 60), at('al_palm', 60, 60)])] as [ArmySpec, ArmySpec] };
+    SIM.init(cfg); SIM.setAI(1, true); SIM.start(); const u = units()[0]!;
+    SIM.setSpecial([u], true); expect(u.form).toBe('phalanx'); SIM.setSpecial([u], false); expect(u.form).toBe('normal'); SIM.setSpecial([u], true);
+    run(80); const hash = SIM.hash(), log = [...SIM.S.orderLog], ticks = SIM.S.tick;
+    SIM.replay(cfg, log, ticks); expect(SIM.hash()).toBe(hash);
+  });
+});
+
+describe('the computer uses its formations (#277)', () => {
+  it('raises near, lowers far, and does not flicker in between', () => {
+    expect(keepsFormation(false, FORM_NEAR - 1, false)).toBe(true); expect(keepsFormation(false, FORM_NEAR + 1, false)).toBe(false);
+    expect(keepsFormation(true, FORM_NEAR + 1, false)).toBe(true); expect(keepsFormation(true, FORM_FAR + 1, false)).toBe(false);
+    expect(keepsFormation(true, FORM_FAR + 1, true)).toBe(true); // never lowered in a fight
+  });
+
+  it('raises the phalanx before the lines meet, keeps it in the fight, and lowers it when the enemy has run', () => {
+    for (const seed of SEEDS) {
+      begin(seed, [at('t_ward', 0, -80, 'W')], [at('rr_marine', 0, 80, 'M'), at('archer', 0, 300, 'A')], true, true);
+      const W = unit('W'), M = unit('M'); let changes = 0, was: string = W.form, metUp: boolean | undefined, dropped = 0;
+      run(300, () => {
+        if (W.form !== was) { changes++; was = W.form; }
+        if (metUp === undefined && W.engaged) metUp = W.form === 'phalanx';
+        if (W.engaged && M.state === 'ready' && W.form !== 'phalanx') dropped++;
+        return M.state !== 'ready';
+      });
+      expect(metUp, `seed ${seed}: up when the lines meet`).toBe(true); expect(dropped, `seed ${seed}`).toBe(0); expect(changes, `seed ${seed}`).toBe(1);
+      run(12); expect(W.form, `seed ${seed}: lowered to march on`).toBe('normal');
+    }
+  });
+
+  it('leaves the phalanx down under arrows when no enemy melee troops are near', () => {
+    begin(1, [at('t_ward', 0, -100, 'W')], [at('archer', 0, 30), at('archer', 50, 30)], true, true);
+    const W = unit('W'); let fire = 0, up = 0;
+    run(45, () => { fire = Math.max(fire, W.fire); if (W.form !== 'normal') up++; });
+    expect(fire).toBeGreaterThan(2); expect(up).toBe(0);
+  });
+
+  it('turns the raised phalanx to the nearest enemy instead of showing him its side', () => {
+    begin(1, [at('t_ward', 0, -40, 'W')], [at('heavy', 100, 60, 'far'), at('heavy', 0, 5, 'near')], true, false);
+    const W = unit('W'), far = unit('far'), near = unit('near');
+    run(1.5); SIM.orderAttack([W], far); run(3);
+    expect(W.form).toBe('phalanx'); expect(W.order.target).toBe(near);
+  });
+
+  it('raises the shield wall for horse that rides at its front, and lowers it when they are gone', () => {
+    begin(1, [at('al_palm', 0, -40, 'P'), at('archer', 0, -300)], [at('rr_horse', 0, 90, 'H'), at('heavy', 200, 300)], true, false);
+    const P = unit('P'), H = unit('H'); let up: number | undefined;
+    run(1.5); expect(P.form).toBe('normal');
+    SIM.orderAttack([H], P); run(40, () => { if (up === undefined && P.form === 'wall') up = Math.hypot(H.mx - P.mx, H.mz - P.mz); return H.engaged; });
+    expect(P.form).toBe('wall'); expect(up).toBeGreaterThan(20);
+    SIM.orderMove([H], 0, 250, true); run(40, () => P.form === 'normal'); expect(P.form).toBe('normal');
+  });
+
+  it('does not stop a Warband that runs at foot', () => {
+    for (const seed of SEEDS) {
+      begin(seed, [at('heavy', 0, -60, 'L')], [at('warband', 0, 60, 'B')], false, true);
+      const B = unit('B'); let charged = false; run(120, () => { charged ||= B.charged; expect(B.form).toBe('normal'); return B.engaged; });
+      expect(charged, `seed ${seed}`).toBe(true);
+    }
+  });
+});
+
+describe('heavy and light horse (#278)', () => {
+  it('a heavy charge into the side shocks a unit more than a light one', () => {
+    expect(chargeShock('light')).toBe(chargeShock(undefined)); expect(chargeShock('heavy')).toBe(2 * chargeShock('light'));
+    const shock = (t: string) => {
+      const v: number[] = [];
+      for (const seed of SEEDS) {
+        begin(seed, [at('heavy', 0, -20, 'A'), at(t, 90, 20, 'H')], [at('heavy', 0, 20, 'B')]);
+        SIM.orderAttack([unit('A')], unit('B')); SIM.orderAttack([unit('B')], unit('A')); run(12); SIM.orderAttack([unit('H')], unit('B'));
+        let top = 0; run(20, () => { top = Math.max(top, unit('B').flank); }); v.push(top);
+      }
+      return median(v);
+    };
+    const heavy = shock('cl_lance'), light = shock('rr_horse');
+    console.log(`flank pressure on a locked Legion charged in the side: heavy ${heavy.toFixed(0)}, light ${light.toFixed(0)}`);
+    expect(heavy).toBeGreaterThan(light * 1.2);
+  });
+});
+
+describe('a small army against a big one (#266)', () => {
+  it('forms its line and shoots before it attacks, unless he comes at it', () => {
+    const small = [at('heavy', -25, -110), at('heavy', 25, -110), at('archer', 0, -140)];
+    const big = [...[-100, -50, 0, 50, 100].map((x, i) => at('heavy', x, 110, `b${i}`)), at('archer', -30, 140), at('archer', 30, 140)];
+    begin(1, small, big, true, false, false);
+    const mine = units().filter(u => u.side === 0 && u.T.cls === 'inf');
+    run(40, () => { for (const u of mine) expect(u.order.kind).not.toBe('attack'); });
+    expect(mine.every(u => u.mz > -90 && u.mz < -50), 'they stand in line').toBe(true);
+    run(40, () => mine.some(u => u.order.kind === 'attack')); expect(mine.some(u => u.order.kind === 'attack')).toBe(true);
+  });
+});

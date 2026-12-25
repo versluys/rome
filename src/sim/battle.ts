@@ -169,10 +169,9 @@ export function chargeShock(weight: string | undefined): number { return weight 
  * The phalanx (#276, rule R10): a block of spearmen with overlapping shields. Strikes that come at its front, from
  * ahead of the unit and of the man they are aimed at, meet PHX_FRONT points more defence, and a charge into its front, on foot or on
  * horseback, gives no bonus and pushes nobody back. It walks at PHX_SPEED and turns at PHX_TURN of the usual pace and
- * never runs or charges. Attacks on its side and rear cost PHX_FLANK times the usual flank pressure, and up to
- * PHX_FLANK_CAP morale. It gives no ground until it wavers, and its men do not leave the ranks to chase or to fold round an enemy.
+ * never runs or charges. Attacks on its side and rear cost PHX_FLANK times the usual flank pressure. It gives no ground until it wavers, and its men do not leave the ranks to chase or to fold round an enemy.
  */
-export const PHX_FRONT = 4, PHX_SPEED = 0.7, PHX_TURN = 0.4, PHX_FLANK = 2, PHX_FLANK_CAP = 16;
+export const PHX_FRONT = 4, PHX_SPEED = 0.7, PHX_TURN = 0.4, PHX_FLANK = 2;
 /**
  * The computer raises a phalanx once enemy melee troops are within FORM_NEAR metres (their nearest man, from the middle of the unit), and
  * lowers it to march when none is within FORM_FAR and it is not in a fight. The gap between the two keeps it from flickering (#277).
@@ -2019,7 +2018,7 @@ export const SIM = (() => {
     m -= casualtyPenalty(1 - frac);
     m -= Math.min(5, u.recent * 0.15);
     m -= Math.min(3, u.fire * 0.06);
-    m -= Math.min(T.mounted ? 4 : u.form === 'phalanx' ? PHX_FLANK_CAP : FLANK_CAP, u.flank * 0.2) * (1 + COH_FLANK * disorder(u)); // a crowd fears its flanks more (#70)
+    m -= Math.min(T.mounted ? 4 : FLANK_CAP, u.flank * 0.2) * (1 + COH_FLANK * disorder(u)); // a crowd fears its flanks more (#70)
     const foe = u.engaged ? meleeFoe(u) : null;
     if (T.mis && foe && !foe.T.mis) m -= MIS_MELEE; // missile troops caught by melee troops (#4)
     if (u.recentK > u.recent * 1.5 && u.recentK > 3) m += 1.5;
