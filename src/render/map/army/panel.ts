@@ -68,6 +68,8 @@ const CSS = `
 `;
 
 /** Room between two stacked tags, CSS px: side by side, and one over the other. */
+/** What the bar at the top of the page covers, px: no tag goes up under it. */
+const TOP_BAR = 74;
 const TAG_GAP = 5, TAG_ROW = 1;
 export const END_TURN = 'The season passes. Your armies get their movement back, those on their way march on, and the other factions move.';
 export const nextTip = (touch: boolean): string => `Shows the next of your armies that has not moved this turn. One that holds its ground is left out.${touch ? '' : ' The key N does the same.'}`;
@@ -324,7 +326,7 @@ export class ArmyPanel {
       let down = t.above === undefined ? 10 : -t.above - sizeOf(code, el).h - 4;
       if (this.stack) {
         const s = camera.toScreen(t.x, t.y, t.z);
-        if (s) { const { w, h } = sizeOf(code, el), hit = (p: (typeof placed)[number]) => Math.abs(p.x - s.x) < (p.w + w) / 2 + TAG_GAP && s.y + down < p.y + p.h + TAG_ROW && p.y < s.y + down + h + TAG_ROW, from = down; while (placed.some(hit)) down += 4; if (t.tall !== undefined && down - from > h * 0.6) { const under = down; down = -t.tall - h - 4; if (placed.some(hit) || s.y + down < 0) down = under; } placed.push({ x: s.x, y: s.y + down, w, h }); this.boxes.push([s.x - w / 2, s.y + down, s.x + w / 2, s.y + down + h]); }
+        if (s) { const { w, h } = sizeOf(code, el), hit = (p: (typeof placed)[number]) => Math.abs(p.x - s.x) < (p.w + w) / 2 + TAG_GAP && s.y + down < p.y + p.h + TAG_ROW && p.y < s.y + down + h + TAG_ROW, from = down; while (placed.some(hit)) down += 4; if (t.tall !== undefined && down - from > h * 0.6) { const under = down; down = -t.tall - h - 4; if (placed.some(hit) || s.y + down < TOP_BAR) down = under; } placed.push({ x: s.x, y: s.y + down, w, h }); this.boxes.push([s.x - w / 2, s.y + down, s.x + w / 2, s.y + down + h]); }
       }
       el.classList.toggle('sel', t.selected);
       const bar = el.querySelector('i') as HTMLElement;
