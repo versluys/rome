@@ -17,7 +17,7 @@ const LAND: Readonly<Record<BattleMap, readonly [string, string, string]>> = {
   coast: ['The coast', 'Coast', 'Level ground beside the sea.'],
 };
 /** What a real field is like. The map's tags speak of the whole ten miles round it. */
-const FIELD: Readonly<Record<string, BattleMap>> = { 'kern-bend': 'river-crossing', grapevine: 'mountain-pass', 'caliente-gate': 'mountain-pass', cahuenga: 'mountain-pass', 'tujunga-wash': 'mountain-pass', 'iron-canyon': 'steep-hills', 'redding-ford': 'river-crossing', 'shasta-hummocks': 'steep-hills', 'sutter-buttes': 'rolling-hills' };
+const FIELD: Readonly<Record<string, BattleMap>> = { 'kern-bend': 'river-crossing', grapevine: 'rolling-hills', 'caliente-gate': 'mountain-pass', cahuenga: 'river-crossing', 'tujunga-wash': 'steep-hills', 'iron-canyon': 'rolling-hills', 'redding-ford': 'river-crossing', 'shasta-hummocks': 'steep-hills', 'sutter-buttes': 'rolling-hills' };
 export const kindOf = (field: string, map: BattleMap = 'rolling-hills'): BattleMap => FIELD[field] ?? map;
 
 export interface GroundWords { /** "Cahuenga Pass", "Rolling hills". */ readonly place: string; /** For a tooltip. */ readonly tip: string }

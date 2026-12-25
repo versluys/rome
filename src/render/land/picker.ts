@@ -27,7 +27,8 @@ export async function siteAsked(): Promise<BattleSite | null> {
 /** Puts the list on the sandbox's first card. `pick` lays the ground and says whether it could. */
 export function offerGrounds(now: BattleSite | null, pick: (site: BattleSite | null) => Promise<boolean>): void {
   const select = h('select', { id: 'groundPick', 'aria-label': 'Ground' }, h('option', { value: '', text: 'Open field' })), about = h('span', { class: 'about' }), row = h('p', { class: 'where', 'data-sandbox': true }, h('label', { for: 'groundPick', text: 'Ground' }), select, about);
-  const say = (site: BattleSite | null): void => { const w = site ? groundWords(site) : OPEN_FIELD; about.replaceChildren(term('What it means', w.tip, true)); };
+  const title = $('startOv').querySelector('h1')!, named = title.textContent;
+  const say = (site: BattleSite | null): void => { const w = site ? groundWords(site) : OPEN_FIELD; about.replaceChildren(term('What it means', w.tip, true)); title.textContent = !site ? named : site.name ? `Battle at ${site.name.replace(/^The /, 'the ')}` : `Battle: ${kindName(site.map).toLowerCase()}`; };
   $('startOv').querySelector('.vs')!.before(row);
   say(now);
   void loadFields().then(f => {

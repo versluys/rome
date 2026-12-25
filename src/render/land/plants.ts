@@ -4,7 +4,7 @@
 import type { FieldCover } from '../../shared/hexmap';
 import { hash, noise } from '../field/ground';
 import type { HeightFn } from './shape';
-import { mixC, toneOf, TONES, type C3 } from './paint';
+import { grassTone, mixC, toneOf, TONES, type C3 } from './paint';
 
 export type Kind = 'pine' | 'oak' | 'bush' | 'rock' | 'reed' | 'tuft';
 export interface Plant { readonly kind: Kind; readonly x: number; readonly z: number; /** Height in metres. */ readonly size: number; readonly turn: number; readonly color: C3 }
@@ -23,10 +23,11 @@ const inZone = (zones: readonly Zone[], x: number, z: number): boolean => zones.
 export interface Soil {
   readonly half: number; readonly H: HeightFn;
   cover(x: number, z: number): FieldCover;
+  /** How green the grass is, 0 to 1. */ green(x: number, z: number): number;
   /** Where no formation can stand. */ steep(x: number, z: number): boolean;
 }
 export interface PlantPlan { /** Trees and bushes round the square, at most. */ readonly around: number; /** Grass tufts in the square, at most. */ readonly tufts: number; /** How far out trees stand, metres. */ readonly far: number }
-export const PLENTY: PlantPlan = { around: 3200, tufts: 9000, far: 1150 }, FEW: PlantPlan = { around: 1500, tufts: 3500, far: 900 };
+export const PLENTY: PlantPlan = { around: 3200, tufts: 14000, far: 1150 }, FEW: PlantPlan = { around: 1500, tufts: 6000, far: 900 };
 
 const LEAF: Record<'pine' | 'oak' | 'bush', readonly [C3, C3]> = { pine: [[0.8, 0.95, 0.85], [1.12, 1.1, 0.92]], oak: [[0.85, 0.92, 0.8], [1.2, 1.12, 0.9]], bush: [[0.85, 0.9, 0.85], [1.35, 1.15, 0.95]] };
 const slopeAt = (H: HeightFn, x: number, z: number): number => Math.hypot(H(x + 3, z) - H(x - 3, z), H(x, z + 3) - H(x, z - 3)) / 6;
@@ -52,11 +53,11 @@ export function plantsOf(soil: Soil, zones: readonly Zone[], plan: PlantPlan = P
       if (r < a) add('rock', x, z, 0.7 + 1.9 * s * s, i, j); else if (r < b) add('bush', x, z, 0.8 + 0.8 * s, i, j); else if (r < d) add(c === 'oak' ? 'oak' : 'pine', x, z, 6 + 4 * s, i, j);
       return;
     }
-    if (taken) return;
+    if (taken && c !== 'marsh') return;
     if (c === 'forest') { const a = p(18 + 62 * grove); if (r < a) add('pine', x, z, 7.5 + 5 * s, i, j); else if (r < a + p(16)) add('bush', x, z, 0.7 + 0.7 * s, i, j); }
     else if (c === 'oak') { const a = p(5 + 17 * grove); if (r < a) add('oak', x, z, 5 + 2.8 * s, i, j); else if (r < a + p(6)) add('bush', x, z, 0.6 + 0.6 * s, i, j); }
     else if (c === 'scrub') { const a = p(24 + 95 * grove); if (r < a) add('bush', x, z, 0.5 + 0.9 * s, i, j); else if (r < a + p(8)) add('rock', x, z, 0.35 + 0.7 * s, i, j); }
-    else if (c === 'marsh') { const a = p(80 + 200 * grove); if (r < a) add('reed', x, z, 1.1 + 0.7 * s, i, j); }
+    else if (c === 'marsh') { const a = p(60 + 240 * grove); if (r < a) add('reed', x, z, 1.1 + 0.7 * s, i, j); }
     else if (c === 'bare') { if (r < p(26)) add('rock', x, z, 0.25 + 0.7 * s * s, i, j); }
     else if (r < p(1.3 * grove)) add('oak', x, z, 5 + 2.5 * s, i, j); else if (r < p(6)) add(s < 0.5 ? 'rock' : 'bush', x, z, 0.35 + 0.5 * s, i, j);
   };
@@ -77,8 +78,8 @@ export function plantsOf(soil: Soil, zones: readonly Zone[], plan: PlantPlan = P
     if (Math.max(Math.abs(x), Math.abs(z)) > half) continue;
     const c = soil.cover(x, z);
     if (c === 'water' || (c === 'bare' && hash(i, j, 93) > 0.12) || soil.steep(x, z) || hash(i, j, 94) > 0.4 + noise(x, z, 30, 95)) continue;
-    const t = noise(x, z, 60, 96), lift = 1.05 + 0.25 * hash(i, j, 97), base = toneOf(c === 'forest' ? 'grass' : c, t);
-    out.push({ kind: 'tuft', x, z, size: (0.3 + 0.4 * hash(i, j, 98)) * (slopeAt(H, x, z) > 0.25 ? 0.7 : 1), turn: hash(i, j, 99) * 6.28, color: [base[0] * lift, base[1] * lift, base[2] * lift] });
+    const lift = 0.98 + 0.2 * hash(i, j, 97), base = c === 'scrub' || c === 'marsh' ? toneOf(c, 0.4) : grassTone(soil.green(x, z)), poor = slopeAt(H, x, z) > 0.25 ? 0.7 : 1;
+    out.push({ kind: 'tuft', x, z, size: (0.26 + 0.34 * hash(i, j, 98)) * poor, turn: hash(i, j, 99) * 6.28, color: [base[0] * lift, base[1] * lift, base[2] * lift] });
   }
   return out;
 }

@@ -48,10 +48,14 @@ export function plantShape(kind: Kind, far = false): VertexData {
   } else if (kind === 'oak') {
     const lo: C3 = [0.125, 0.165, 0.075], hi: C3 = [0.33, 0.375, 0.165];
     b.trunk(0, -0.08, 0, 0.02, 0.36, 0.01, 0.062, 0.042, BARK, far ? 3 : 6);
-    if (far) { b.ball(0, 0.62, 0, 0.5, 0.35, 0.2, lo, hi, 11, 4, 6); }
+    if (far) { b.ball(0.04, 0.68, 0, 0.42, 0.3, 0.3, lo, hi, 11, 4, 6); b.ball(-0.16, 0.55, 0.1, 0.36, 0.22, 0.3, lo, hi, 18, 3, 5); }
     else {
       b.trunk(0.02, 0.32, 0.01, 0.24, 0.56, 0.1, 0.034, 0.016, BARK, 4); b.trunk(0.02, 0.32, 0.01, -0.22, 0.55, -0.1, 0.032, 0.016, BARK, 4);
-      b.ball(0.02, 0.72, 0.02, 0.36, 0.28, 0.22, lo, hi, 12, 5, 8); b.ball(0.29, 0.6, 0.12, 0.25, 0.2, 0.25, lo, hi, 13); b.ball(-0.27, 0.61, -0.12, 0.27, 0.21, 0.25, lo, hi, 14); b.ball(-0.06, 0.56, 0.29, 0.24, 0.17, 0.25, lo, hi, 15); b.ball(0.08, 0.6, -0.29, 0.23, 0.18, 0.25, lo, hi, 16);
+      // a broad crown of many small masses, higher in the middle
+      for (let i = 0; i < 11; i++) {
+        const a = i * 2.4, r = 0.4 * Math.sqrt((i + 0.35) / 11), top = 0.85 - r * r * 1.9, w = 0.235 - 0.06 * hash(i, 1, 17);
+        b.ball(Math.cos(a) * r, top - 0.05 * hash(i, 2, 17), Math.sin(a) * r, w, w * 0.92, 0.3, [lo[0] * (0.8 + top * 0.35), lo[1] * (0.8 + top * 0.35), lo[2] * (0.8 + top * 0.35)], hi, 60 + i, 4, 6, 0.75);
+      }
     }
   } else if (kind === 'bush') {
     const lo: C3 = [0.16, 0.18, 0.1], hi: C3 = [0.4, 0.41, 0.245];
@@ -61,10 +65,10 @@ export function plantShape(kind: Kind, far = false): VertexData {
     b.ball(0, 0.28, 0, 0.62, 0.5, 0.34, [0.5, 0.5, 0.5], [1.02, 1.0, 0.98], 31, 4, far ? 5 : 7, 0);
   } else {
     // blades that lean out from one root, lit like the ground they stand on
-    const reed = kind === 'reed', n = reed ? 9 : 6;
+    const reed = kind === 'reed', n = reed ? 16 : 10;
     for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2 + hash(i, 5, 41), lean = (reed ? 0.12 : 0.38) + 0.25 * hash(i, 6, 41), w = reed ? 0.03 : 0.075, x = Math.cos(a), z = Math.sin(a), h = 0.65 + 0.4 * hash(i, 7, 41), o = reed ? 0.14 : 0.08;
-      const lo: C3 = reed ? [0.24, 0.3, 0.13] : [0.8, 0.8, 0.8], hi: C3 = reed ? [0.6, 0.56, 0.3] : [1.18, 1.14, 1.05];
+      const a = (i / n) * Math.PI * 2 + hash(i, 5, 41), lean = (reed ? 0.10 : 0.34) + 0.25 * hash(i, 6, 41), w = reed ? 0.05 : 0.09, x = Math.cos(a), z = Math.sin(a), h = 0.65 + 0.4 * hash(i, 7, 41), o = reed ? 0.1 + 0.4 * hash(i, 8, 41) : 0.05 + 0.3 * hash(i, 8, 41);
+      const lo: C3 = reed ? [0.24, 0.3, 0.13] : [0.78, 0.8, 0.8], hi: C3 = reed ? [0.6, 0.56, 0.3] : [1.1, 1.08, 1.0];
       const p = b.vert(x * o - z * w, -0.04, z * o + x * w, 0, 1, 0, lo), q = b.vert(x * o + z * w, -0.04, z * o - x * w, 0, 1, 0, lo), r = b.vert(x * (o + lean), h, z * (o + lean), 0, 1, 0, hi);
       b.tri(p, q, r); b.tri(q, p, r);
     }

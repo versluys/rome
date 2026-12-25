@@ -6,10 +6,10 @@ import { hash, type FieldGround } from '../field/ground';
 export type C3 = readonly [number, number, number];
 /** Colors as they look on level ground in the sun, 0 to 1. Each cover drifts between two. */
 export const TONES = {
-  dry: [0.665, 0.575, 0.345], green: [0.455, 0.475, 0.235], lush: [0.29, 0.4, 0.165],
+  dry: [0.665, 0.575, 0.345], green: [0.465, 0.475, 0.245], lush: [0.325, 0.405, 0.19],
   scrubA: [0.6, 0.505, 0.35], scrubB: [0.47, 0.43, 0.285],
   woodA: [0.36, 0.325, 0.2], woodB: [0.25, 0.285, 0.15],
-  marshA: [0.31, 0.38, 0.19], marshB: [0.215, 0.29, 0.17],
+  marshA: [0.43, 0.46, 0.235], marshB: [0.27, 0.335, 0.19],
   gravelA: [0.68, 0.61, 0.5], gravelB: [0.52, 0.455, 0.375],
   rockA: [0.6, 0.53, 0.44], rockB: [0.345, 0.3, 0.265], rockC: [0.53, 0.4, 0.3],
   bed: [0.36, 0.33, 0.25],
@@ -111,3 +111,11 @@ export function grainPicture(): Uint8Array {
   for (let k = 0; k < n * n; k++) { out[k * 4] = byte((sum[0]![k]! - 0.5) * 1.7 + 0.5); out[k * 4 + 1] = byte((sum[1]![k]! - 0.5) * 1.6 + 0.5); out[k * 4 + 2] = byte(sum[2]![k]!); out[k * 4 + 3] = byte(hash(k % n, Math.floor(k / n), 71)); }
   return grain = out;
 }
+
+/** How green the grass is at a spot, as the shader has it: for the tufts that stand in it. `hollow` and `damp` from `fieldPictures`. */
+export function greenAt(x: number, z: number, slope: number, hollow: number, damp: number): number {
+  const g = grainPicture(), n = GRAIN, at = (u: number, v: number): number => { const i = ((Math.floor(u * n) % n) + n) % n, j = ((Math.floor(v * n) % n) + n) % n; return g[(j * n + i) * 4]! / 255 - 0.5; };
+  return Math.max(0, Math.min(1, 0.3 + at(x / 211, z / 211) * 1.25 + at(z / 47 + 0.31, x / 47 + 0.31) * 0.55 + hollow * 1.1 + damp * 0.95 - slope * 0.5));
+}
+const ease = (a: number, b: number, v: number): number => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+export const grassTone = (green: number): [number, number, number] => mixC(mixC(TONES.dry, TONES.green, ease(0.12, 0.78, green)), TONES.lush, ease(0.72, 1, green) * 0.8);

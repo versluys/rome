@@ -89,14 +89,15 @@ export class GroundPlugin extends LandPluginBase {
   vec2 fl = 1.0 - 2.0 * mod(floor(uv), 2.0), ge = (sl.rg - 0.5) * ${f(2 * SLOPE_MAX)} * fl, dirE = normalize(landMap.xy), dirN = normalize(-landMap.zw);
   vec2 grad = dirE * ge.x + dirN * ge.y; float slope = length(grad), hollow = (sl.b - 0.5) * 2.0;
   // grass: dry on the ridges, green in the hollows and by the water
-  float green = clamp(0.30 + (g1.r - 0.5) * 1.25 + (g2.r - 0.5) * 0.55 + hollow * 1.1 + wt.a * 0.95 - slope * 0.5, 0.0, 1.0);
+  float green = clamp(0.30 + (g1.r - 0.5) * 1.25 + (g2.r - 0.5) * 0.55 + (g3.r - 0.5) * 0.30 + hollow * 1.1 + wt.a * 0.95 - slope * 0.5, 0.0, 1.0);
   vec3 grass = mix(${v3(T.dry)}, ${v3(T.green)}, smoothstep(0.12, 0.78, green)); grass = mix(grass, ${v3(T.lush)}, smoothstep(0.72, 1.0, green) * 0.8);
   grass = mix(grass, ${v3(T.gravelB)} * 0.98, smoothstep(0.70, 0.86, g2.b * 0.6 + g3.b * 0.4) * (1.0 - green) * 0.55);
   vec3 col = grass;
   col = mix(col, mix(${v3(T.scrubA)}, ${v3(T.scrubB)}, clamp(green + (g3.r - 0.5) * 0.9, 0.0, 1.0)), gr.r * 0.9);
   col = mix(col, mix(${v3(T.woodA)}, ${v3(T.woodB)}, clamp(g2.r * 0.8 + (g3.r - 0.5) * 0.9 + 0.1, 0.0, 1.0)), gr.g * 0.88);
   col = mix(col, col * vec3(0.90, 0.94, 0.86), gr.b);
-  col = mix(col, mix(${v3(T.marshA)}, ${v3(T.marshB)}, clamp(g3.g * 1.2 - 0.1, 0.0, 1.0)), gr.a);
+  col = mix(col, mix(${v3(T.marshA)}, ${v3(T.marshB)}, clamp(g3.g * 0.9 + g2.g * 0.9 - 0.4, 0.0, 1.0)) * (0.86 + 0.3 * g4.g), gr.a);
+  float pool = gr.a * smoothstep(0.62, 0.80, g3.b * 0.72 + g2.b * 0.18 + g4.g * 0.14); col = mix(col, vec3(0.19, 0.27, 0.27), pool * 0.7);
   float bank = smoothstep(0.10, 0.34, wt.r + rag * 0.16);
   vec3 gravel = mix(${v3(T.gravelA)}, ${v3(T.gravelB)}, clamp(g3.g * 0.8 + g4.g * 0.5 - 0.15, 0.0, 1.0));
   col = mix(col, gravel, max(bare, bank * 0.8));
@@ -109,17 +110,21 @@ export class GroundPlugin extends LandPluginBase {
   float rock = smoothstep(0.40, 0.60, shut + ((g3.b - 0.5) * 0.30 + (g2.g - 0.5) * 0.24) * (1.0 - abs(2.0 * shut - 1.0) * 0.55));
   float loose = smoothstep(${f(STEEP * 0.52)}, ${f(STEEP)}, slope + (g3.g - 0.5) * 0.16) * smoothstep(0.35, 0.62, g3.b * 0.6 + g4.b * 0.25 + g2.b * 0.2) * (1.0 - bank);
   col = mix(col, gravel * 0.96, loose * 0.7);
-  vec2 bump = vec2(0.0);
+  vec2 bump = vec2(0.0); float lift = 0.0;
   if (rock > 0.01) {
-    float h = vPositionW.y, wave = g2.r * 3.6 + g3.r * 1.1, bed = fract((h * 0.62 + wave) * 0.42), seam = smoothstep(0.0, 0.10, bed) * smoothstep(0.62, 0.42, bed);
-    float crack = smoothstep(0.80, 0.97, g3.b) * 0.7 + smoothstep(0.84, 0.98, g4.b) * 0.4 * close;
-    vec3 stone = mix(${v3(T.rockA)}, ${v3(T.rockC)}, clamp(g1.g * 1.5 - 0.4, 0.0, 1.0)); stone = mix(stone, ${v3(T.rockB)}, clamp(seam * 0.42 + crack * 0.55 + (0.5 - g3.g) * 0.7, 0.0, 0.85));
-    stone *= 0.88 + 0.24 * g4.g;
-    col = mix(col, stone, rock);
-    float e = 0.035; bump = vec2(texture2D(landGrain, P / 13.0 + vec2(e, 0.0)).g - g3.g, texture2D(landGrain, P / 13.0 + vec2(0.0, e)).g - g3.g) * 2.6 * rock;
+    // beds of stone that lie nearly level, broken by gullies that run down the slope
+    float h = vPositionW.y; vec2 down = grad / max(slope, 0.05); float along = dot(P, vec2(-down.y, down.x));
+    vec4 gu = texture2D(landGrain, vec2(along / 26.0, h / 90.0)), be = texture2D(landGrain, vec2(along / 90.0, h / 13.0 + g2.r * 0.10));
+    float seam = smoothstep(0.52, 0.66, be.g), crack = smoothstep(0.70, 0.95, gu.b);
+    vec3 stone = mix(${v3(T.rockA)}, ${v3(T.rockC)}, clamp(g1.g * 1.6 - 0.45 + (be.r - 0.5) * 0.9, 0.0, 1.0));
+    stone = mix(stone, ${v3(T.rockB)}, clamp(seam * 0.30 + crack * 0.60 + (0.45 - g2.g) * 0.8, 0.0, 0.85));
+    stone *= 0.92 + 0.16 * g4.g + (g3.g - 0.5) * 0.10;
+    col = mix(col, stone, rock); lift = rock * (crack * -0.16 + (be.g - 0.5) * 0.25);
+    float e = 0.035; bump = vec2(texture2D(landGrain, P / 13.0 + vec2(e, 0.0)).g - g3.g, texture2D(landGrain, P / 13.0 + vec2(0.0, e)).g - g3.g) * 0.8 * rock;
   }
   bump += vec2(texture2D(landGrain, P.yx / 3.1 + vec2(0.0, 0.03)).g - g4.g, texture2D(landGrain, P.yx / 3.1 + vec2(0.03, 0.0)).g - g4.g) * close * 0.55;
   float lit = landLit(normalize(vec3(-grad.x * 1.5 - bump.x, 1.0, -grad.y * 1.5 - bump.y)));
+  lit += lift;
   lit *= 1.0 - clamp(hollow, 0.0, 1.0) * 0.30 + clamp(-hollow, 0.0, 1.0) * 0.12;
   vec2 su = P / ${f(SHADE_M)} + 0.5; float open = max(abs(su.x - 0.5), abs(su.y - 0.5)) < 0.499 ? texture2D(landShade, su).r : 1.0;
   lit *= mix(1.0, open, 0.92);
@@ -159,10 +164,10 @@ export class WaterPlugin extends LandPluginBase {
   float eye = length(vEyePosition.xyz - vPositionW), rough = mix(0.20, 0.55, ford) * clamp(1.4 - eye / 260.0, 0.25, 1.0);
   normalW = normalize(vec3((a1 - b1) * 3.2 * rough + (a3 - 0.5) * 0.10, 1.0, (a1 - b2) * 3.2 * rough + (a2 - 0.5) * 0.10));
   float depth = smoothstep(0.46, 0.80, w) * (1.0 - ford * 0.78);
-  vec3 col = mix(vec3(0.335, 0.405, 0.335), vec3(0.085, 0.205, 0.235), depth); col *= 0.9 + 0.2 * a3;
-  float ripple = smoothstep(0.62, 0.78, a1 * 0.6 + a2 * 0.55 - 0.08 + ford * 0.10) * ford;
+  vec3 col = mix(vec3(0.36, 0.42, 0.34), vec3(0.085, 0.205, 0.235), depth); col *= 0.9 + 0.2 * a3;
+  float ripple = smoothstep(0.68, 0.84, a1 * 0.6 + a2 * 0.55 - 0.06) * ford;
   float edge = smoothstep(0.44, 0.50, w) * (1.0 - smoothstep(0.50, 0.60, w)) * smoothstep(0.42, 0.62, a1 * 0.5 + a2 * 0.5 + 0.04);
-  float foam = clamp(ripple * 0.75 + edge * 0.45, 0.0, 1.0);
+  float foam = clamp(ripple * 0.6 + edge * 0.45, 0.0, 1.0);
   col = mix(col, vec3(0.86, 0.90, 0.89), foam);
   float fres = 0.04 + 0.70 * pow(1.0 - max(dot(normalW, viewDirectionW), 0.0), 4.0);
   landSky = vec3(0.60, 0.72, 0.84) * fres * (1.0 - foam);
@@ -172,7 +177,7 @@ export class WaterPlugin extends LandPluginBase {
     col = mix(col, ${EMBER}, landMark.x * clamp(smoothstep(0.47, 0.53, m) * (0.14 + 0.42 * hatch) + line * 0.75, 0.0, 0.85));
   }
   baseColor.rgb = col; normalW = vec3(0.0, 1.0, 0.0);
-  alpha = clamp(smoothstep(0.42, 0.50, w) * mix(0.96, 0.52, ford * (1.0 - foam)) * mix(0.72, 1.0, smoothstep(0.48, 0.66, w)) + fres * 0.3 * smoothstep(0.45, 0.5, w), 0.0, 1.0);
+  alpha = clamp(smoothstep(0.42, 0.50, w) * mix(0.96, 0.44, ford * (1.0 - foam)) * mix(0.72, 1.0, smoothstep(0.48, 0.66, w)) + fres * 0.3 * smoothstep(0.45, 0.5, w), 0.0, 1.0);
 }
 #endif
 `,
@@ -180,6 +185,29 @@ export class WaterPlugin extends LandPluginBase {
 #ifdef LAND
 color.rgb = color.rgb + landSky + vec3(1.0, 0.95, 0.82) * landGlint;
 #endif
+`,
+    };
+  }
+}
+
+/** Leaves and stone close up: speckled, and ragged where a crown meets the sky. */
+export class LeafPlugin extends MaterialPluginBase {
+  constructor(m: StandardMaterial, private readonly grain: RawTexture, private readonly stone: boolean) { super(m, stone ? 'LandStone' : 'LandLeaf', 205, { LEAF: true }); this._enable(true); }
+  override getClassName(): string { return 'LandLeafPlugin'; }
+  override getSamplers(s: string[]): void { s.push('leafGrain'); }
+  override hasTexture(t: unknown): boolean { return t === this.grain; }
+  override bindForSubMesh(u: UniformBuffer): void { u.setTexture('leafGrain', this.grain); }
+  override getCustomCode(type: string): { [k: string]: string } | null {
+    if (type !== 'fragment') return null;
+    return {
+      CUSTOM_FRAGMENT_DEFINITIONS: '\nuniform sampler2D leafGrain;\n',
+      CUSTOM_FRAGMENT_BEFORE_LIGHTS: `
+{
+  vec3 q = vPositionW; float s = texture2D(leafGrain, vec2(q.x + q.y * 0.63, q.z - q.y * 0.77) / ${this.stone ? '5.0' : '7.5'}).g, m = texture2D(leafGrain, vec2(q.x - q.z, q.y * 1.4) / ${this.stone ? '9.0' : '4.2'}).g;
+  ${this.stone ? 'baseColor.rgb *= 0.62 + 0.40 * s + 0.36 * m;' : `float edge = abs(dot(normalize(cross(dFdx(vPositionW), dFdy(vPositionW))), viewDirectionW));
+  if (edge < 0.52 * s + 0.40 * m - 0.10) discard;
+  baseColor.rgb *= 0.30 + 0.80 * s + 0.62 * m;`}
+}
 `,
     };
   }

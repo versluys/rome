@@ -13,11 +13,11 @@ import '@babylonjs/core/Meshes/thinInstanceMesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { SIM } from '../../sim';
 import type { UnitView } from '../sim-view';
-import { fieldPictures, grainPicture } from './paint';
+import { fieldPictures, grainPicture, greenAt } from './paint';
 import { FEW, PLENTY, plantsOf, shadePicture, zonesOf, type Kind, type Plant } from './plants';
-import { GroundPlugin, landPictures, skyMaterial, WaterPlugin, type LandPictures, type Shut } from './shader';
+import { GroundPlugin, landPictures, LeafPlugin, skyMaterial, WaterPlugin, type LandPictures, type Shut } from './shader';
 import { plantShape } from './shapes';
-import { around, LEVELS, LEVELS_SMALL, shapeLand, strike, triangles, type HeightFn, type Land } from './shape';
+import { around, LEVELS, LEVELS_SMALL, shapeLand, strike, toField, triangles, type HeightFn, type Land } from './shape';
 import type { LandGround } from './site';
 import { waterSheet } from './water';
 
@@ -51,8 +51,10 @@ export function drawLand(scene: Scene, gm: StandardMaterial, g: LandGround, unit
   const deep = deepIn(g), shut = shutPicture(SIM.tooSteep, deep, half);
   const land: Land = shapeLand(SIM.H, (x, z) => SIM.tooSteep(x, z) && !deep(x, z), out, small ? LEVELS_SMALL : LEVELS), H = land.at;
   const steep = (x: number, z: number): boolean => Math.max(Math.abs(x), Math.abs(z)) < half ? SIM.tooSteep(x, z) : Math.hypot(out.H(x + 4, z) - out.H(x - 4, z), out.H(x, z + 4) - out.H(x, z - 4)) / 8 > 0.364;
-  const plants = plantsOf({ half, H, cover: out.cover, steep }, zonesOf(units), small ? FEW : PLENTY);
-  const pics: LandPictures = landPictures(scene, fieldPictures(g.field, g.covers, g.fords), out.place, g.field.half, half, shut, shadePicture(plants), grainPicture());
+  const field = fieldPictures(g.field, g.covers, g.fords), cellAt = (x: number, z: number): number => { const [e, o] = toField(out.place, x, z), c = (v: number): number => Math.max(0, Math.min(field.n - 1, Math.floor(v / g.field.cell))); return (c(g.field.half - o) * field.n + c(e + g.field.half)) * 4; };
+  const green = (x: number, z: number): number => { const k = cellAt(x, z); return greenAt(x, z, Math.hypot(H(x + 3, z) - H(x - 3, z), H(x, z + 3) - H(x, z - 3)) / 6, field.slope[k + 2]! / 127.5 - 1, field.wet[k + 3]! / 255); };
+  const plants = plantsOf({ half, H, cover: out.cover, steep, green }, zonesOf(units), small ? FEW : PLENTY);
+  const pics: LandPictures = landPictures(scene, field, out.place, g.field.half, half, shut, shadePicture(plants), grainPicture());
   made.push(pics);
 
   const own = (m: Mesh): Mesh => { m.alwaysSelectAsActiveMesh = true; m.isPickable = false; m.freezeWorldMatrix(); m.doNotSyncBoundingInfo = true; made.push(m); return m; };
@@ -83,12 +85,14 @@ export function drawLand(scene: Scene, gm: StandardMaterial, g: LandGround, unit
 
   // ---- what grows ----
   const leaf = new StandardMaterial('landLeaf', scene); leaf.specularColor = Color3.Black(); made.push(leaf);
+  leaf.backFaceCulling = false; new LeafPlugin(leaf, pics.grain, false);
+  const stone = new StandardMaterial('landStone', scene); stone.specularColor = Color3.Black(); new LeafPlugin(stone, pics.grain, true); made.push(stone);
   const blade = new StandardMaterial('landBlade', scene); blade.specularColor = Color3.Black(); blade.backFaceCulling = false; made.push(blade);
   const plant = (kind: Kind, list: readonly Plant[], distant: boolean): void => {
     if (!list.length) return;
     const m = own(new Mesh(`land-${kind}${distant ? '-far' : ''}`, scene)), mats = new Float32Array(list.length * 16), cols = new Float32Array(list.length * 4);
     plantShape(kind, distant).applyToMesh(m);
-    m.material = kind === 'tuft' || kind === 'reed' ? blade : leaf;
+    m.material = kind === 'tuft' || kind === 'reed' ? blade : kind === 'rock' ? stone : leaf;
     list.forEach((o, i) => {
       const c = Math.cos(o.turn), s = Math.sin(o.turn), w = o.size * (kind === 'rock' ? 0.8 + 0.5 * ((o.turn * 7) % 1) : 1), h = o.size, k = i * 16;
       // set on the lower side of a slope, so that no root hangs in the air
