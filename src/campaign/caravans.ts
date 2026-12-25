@@ -15,7 +15,8 @@ import { change, held, pay } from './economy';
 import { apart, type Land, type Place } from './land';
 import { fieldsBronze, METALS, mined, stock, storeOf, workAll, type Metal } from './metal';
 import type { News } from './news';
-import { atWar, holderOf } from './places';
+import { holderOf, withPlayer } from './places';
+import { roadMap } from './roads';
 import { BATCH, BATCH_COIN, BRONZE_AIM, FREIGHT_PER_COIN, LOAD, METAL_RESERVE, MINE_METAL, SELL_KEEPS } from './rules';
 import { eyes } from './sight';
 
@@ -25,29 +26,24 @@ export const caravansOf = (s: CampaignState): readonly Caravan[] => s.economy?.c
 /** "4 tin", "6 copper and 2 tin". */
 export const loadText = (g: Goods): string => (['copper', 'tin', 'bronze'] as const).filter(k => g[k]).map(k => `${g[k]} ${k}`).join(' and ');
 
-/** A faction sells to everybody, but not to one it has shut out, and a steward not to a player who holds a place that was his. */
+/** A faction sells to everybody, but not to one it has shut out, and a steward not to anybody who holds a place that was his. */
 export const sells = (l: Land, s: CampaignState, from: FactionCode, to: FactionCode): boolean =>
-  !s.economy?.shut?.[from]?.includes(to) && !(to === s.player && from !== to && l.places.some(p => p.home === from && holderOf(s, p) === to));
+  !s.economy?.shut?.[from]?.includes(to) && !(from !== s.player && from !== to && l.places.some(p => p.home === from && holderOf(s, p) === to));
 
 // ---- Roads ----
 
-const roads = new WeakMap<Land, ReadonlySet<string>>();
-const roadHexes = (l: Land): ReadonlySet<string> => { let on = roads.get(l); if (!on) roads.set(l, on = new Set([...l.map.road.keys()].flatMap(k => k.split('|')))); return on; };
-/** The march map with nothing in it but roads through regions that are open. What a step costs stays the shared rule. */
-export const roadMap = (l: Land, open: (region: string) => boolean, shut?: ReadonlyMap<string, unknown>): MarchMap =>
-  ({ ...l.map, parts: new Map([...roadHexes(l)].flatMap(h => { const p = l.map.parts.get(h); return p && open(l.regionOf.get(h)!) && !shut?.has(h) ? [[h, p] as const] : []; })) });
 /** Whoever drives the caravan goes as well over each kind of ground as his armies do. */
 export const drives = (s: CampaignState, from: FactionCode): March => ({ season: seasonOf(s.turn), faction: from });
 export const freight = (l: Land, cost: number, units: number): number => Math.ceil((units * cost * l.freight) / FREIGHT_PER_COIN);
 
 /**
  * Hexes where an army would take the caravan, and which army. An army of neither side takes it on the ground it holds,
- * if it is at war with one of them. Not where an army of theirs holds the same ground, nor inside a place of theirs.
+ * if it is the player's or one of them is he. Not where an army of theirs holds the same ground, nor inside a place of theirs.
  * `known`: only the armies the player sees. Every plan asks for that, so that no plan gives a hidden army away.
  */
 export function dangers(l: Land, s: CampaignState, c: Pair, known: boolean): ReadonlyMap<string, CampaignArmy> {
   const see = known ? eyes(l, s) : null, out = new Map<string, CampaignArmy>(), theirs = (f: FactionCode): boolean => f === c.from || f === c.to;
-  const foes = s.armies.filter(a => !theirs(a.faction) && (atWar(s, a.faction, c.from) || atWar(s, a.faction, c.to)) && (!see || see(a.hex)));
+  const foes = s.armies.filter(a => !theirs(a.faction) && (withPlayer(s, a.faction, c.from) || withPlayer(s, a.faction, c.to)) && (!see || see(a.hex)));
   for (const a of foes) for (const h of groundOf(l, s, a)) if (!out.has(h)) out.set(h, a);
   // An escort counts for a plan only when the player sees it too.
   if (out.size) for (const a of s.armies) if (theirs(a.faction) && (!see || see(a.hex))) for (const h of groundOf(l, s, a)) if (!foes.some(x => x.hex === h)) out.delete(h);
@@ -80,7 +76,8 @@ export function offers(l: Land, s: CampaignState, to: FactionCode, metal: Metal,
   return FACTIONS.flatMap((from): Deal[] => {
     if (from !== to && !sells(l, s, from, to)) return [];
     // Who arms his own men with bronze sells from his large mines only. The small ones are for himself.
-    const own = from !== to && fieldsBronze(from), keeps = own ? SELL_KEEPS : 0, sources = held(l, s, from).filter(p => (own ? mined(l, s, p, metal) >= MINE_METAL[metal].major : storeOf(s, p.id)[metal]));
+    const own = from !== to && fieldsBronze(from), keeps = own ? SELL_KEEPS : 0, // A steward sells no metal of mines he has taken from others. Else Tallas would have tin from whoever holds a mine of Almadena's (Eric, Dec 22: it comes from Almadena).
+      sources = held(l, s, from).filter(p => (from === to || from === s.player || p.home === from) && (own ? mined(l, s, p, metal) >= MINE_METAL[metal].major : storeOf(s, p.id)[metal]));
     let map: MarchMap | undefined, best: Deal | undefined;
     for (const start of sources) {
       const batches = Math.min(want, Math.floor((storeOf(s, start.id)[metal] ?? 0) / BATCH[metal]) - keeps);

@@ -7,7 +7,7 @@ import { armyById, enemies, men, menOf, withoutArmy } from './armies';
 import { draw, pay } from './economy';
 import type { Land } from './land';
 import type { News } from './news';
-import { atWar, garrisonOf, holderOf, mayTake, take } from './places';
+import { garrisonOf, holderOf, mayTake, take, withPlayer } from './places';
 import { FLEET_SIZES, REFIT } from './rules';
 import { crewEats, roomOf, SHIP_LIST, SHIPS, shipType } from './ships';
 import { eyes } from './sight';
@@ -61,7 +61,7 @@ export function atSea(l: Land, news: News, hex: string): string {
 /** The water a fleet keeps others out of: its own hex and those beside it that it could sail into. */
 export const guarded = (l: Land, s: CampaignState, f: CampaignFleet): string[] => [f.hex, ...(l.water.steps.get(f.hex) ?? []).map(x => x.to).filter(h => mayEnter(l.water, s, f.faction, h))];
 /** Fleets that fight those of a faction, by id. Like armies: until Phase 5 only the player and another. */
-export const foesOf = (s: CampaignState, f: FactionCode): CampaignFleet[] => (s.fleets ?? []).filter(x => atWar(s, x.faction, f));
+export const foesOf = (s: CampaignState, f: FactionCode): CampaignFleet[] => (s.fleets ?? []).filter(x => withPlayer(s, x.faction, f));
 
 // ---- Building ----
 
@@ -71,7 +71,7 @@ const onStocks = (s: CampaignState, p: Port): ShipBuild[] => (s.shipyards ?? [])
 /** An enemy army in or beside the harbor, or an enemy fleet that guards its water. Both are always in sight. */
 export function shutIn(l: Land, s: CampaignState, p: Port): boolean {
   const f = holds(s, p), near = new Set([p.hex, ...neighbours(p.hex)]);
-  return s.armies.some(a => atWar(s, a.faction, f) && near.has(a.hex)) || foesOf(s, f).some(x => guarded(l, s, x).includes(p.hex));
+  return s.armies.some(a => enemies(a.faction, f) && near.has(a.hex)) || foesOf(s, f).some(x => guarded(l, s, x).includes(p.hex));
 }
 /** Whether the holder of a harbor can lay down this ship now, or why not. */
 export function canBuild(l: Land, s: CampaignState, p: Port, t: string): true | string {
@@ -153,7 +153,7 @@ function land(l: Land, s: CampaignState, f: CampaignFleet, to: string, news: New
   if (wrong) return wrong;
   if (there) return `The ${there.name} stands there. Go ashore beside it.`;
   if (theirs && garrisonOf(s, theirs.id).length) return `${theirs.name} is defended. Go ashore beside it, and attack from there.`;
-  if (theirs && !mayTake(s, a.faction, theirs)) return `${theirs.name} is not yours.`;
+  if (theirs && !mayTake(l, s, a.faction, theirs)) return `${theirs.name} is not yours.`;
   const cost = boarding(l, s, a.faction, to), left = a.left - cost;
   if (left < 0) return 'Too little of the season is left to go ashore. They can do it next turn.';
   const ashore: CampaignArmy = { ...a, hex: to, left }, next = withFleet(s, f.id, { left: Math.max(0, f.left - cost), army: null });

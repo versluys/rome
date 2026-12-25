@@ -1,9 +1,12 @@
 // What the player is told while an order is carried out. Every event goes through here, so nothing he cannot
 // see gets out: another faction's march is cut to the part he saw, and never says where it is going.
-import { type CampaignArmy, type CampaignEvent, type CampaignState } from '../shared/campaign';
+import { FACTION_NAMES, type CampaignArmy, type CampaignEvent, type CampaignState, type Sighting } from '../shared/campaign';
+import type { FactionCode } from '../shared/hexmap';
 import { ground } from './ground';
 import type { Land, Place } from './land';
 import { eyes, lookFrom, made, posts, sight, sizeOf } from './sight';
+
+export const list = (names: readonly string[]): string => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]!}`);
 
 export class News {
   readonly events: CampaignEvent[] = [];
@@ -35,6 +38,21 @@ export class News {
   /** "at Yuba", "on Donner Pass", "in the Yuba region". */
   at(hex: string): string { return this.name(hex).join(' '); }
   private name(hex: string): readonly [string, string] { return this.l.name(hex, this.l.placeAt.get(hex)?.kind === 'town' && this.knows(hex)); }
+
+  /** How well he sees what happens in these hexes, which is how well he sees the worst of them. Null when he does not see them all. */
+  sees(s: CampaignState, hexes: readonly string[]): Sighting['detail'] | null { const see = eyes(this.l, s), all = hexes.map(see); return all.includes(null) ? null : all.includes('rough') ? 'rough' : 'full'; }
+
+  /** What others have taken from each other in this order, in the order it fell. */
+  private readonly wins: { readonly place: Place; readonly by: FactionCode; readonly from: FactionCode }[] = [];
+  won(place: Place, by: FactionCode, from: FactionCode): void { this.wins.push({ place, by, from }); }
+  /** One line for each pair of factions, at the end of the order. Who holds a region is common knowledge. A town that fell alone is told of only when he has found it. */
+  tidings(): void {
+    const told = this.wins.filter(w => w.place.kind === 'capital' || this.knows(w.place.hex)), pairs = [...new Set(told.map(w => `${w.by} ${w.from}`))];
+    for (const pair of pairs) {
+      const all = told.filter(w => `${w.by} ${w.from}` === pair), { by, from, place } = all[0]!, names = [...new Set(all.map(w => w.place.name))];
+      this.add({ kind: 'taken', hex: place.hex, place: place.id, text: `${FACTION_NAMES[by]} takes ${list(names)} from ${FACTION_NAMES[from]}.` });
+    }
+  }
 
   heard(a: CampaignArmy): boolean { return this.told.has(a.id); }
   /** Another faction's army has come into sight. Said once for each order. */
@@ -79,7 +97,7 @@ export class News {
   ran(s: CampaignState, a: CampaignArmy, path: readonly string[], by: CampaignArmy, beaten: boolean, into?: Place): void {
     const see = eyes(this.l, s), mine = a.faction === s.player, end = path[path.length - 1]!, army = a.id ? { army: a.id } : {}, passing = `The ${a.name} is on the march ${this.at(end)}.`;
     if (mine) path.forEach(h => this.trod.add(h));
-    const why = beaten ? '' : `The ${a.name} is far outnumbered by the ${by.name}. `, It = beaten ? `The ${a.name}` : 'It';
+    const why = beaten ? '' : `The ${a.name} is far outnumbered${mine || by.faction === s.player || see(by.hex) ? ` by the ${by.name}` : ''}. `, It = beaten ? `The ${a.name}` : 'It';
     const home = into && `${It} flees to ${into.name} and joins the garrison.`;
     let n = 0;
     while (n < path.length && (mine || see(path[n]!))) n++;

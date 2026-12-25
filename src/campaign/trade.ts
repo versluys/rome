@@ -3,10 +3,11 @@
 import { FACTION_NAMES, FACTIONS, type CampaignState, type CaravanView, type TradeApi, type TradeRoad } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
 import { findPath, stepCost, turnStops, type MarchMap, type Path } from '../shared/march';
-import { buysMetal, caravansOf, dangers, drives, freight, offers, other, roadMap, sells } from './caravans';
+import { buysMetal, caravansOf, dangers, drives, freight, offers, other, sells } from './caravans';
 import { change, held } from './economy';
 import type { Land, Place } from './land';
 import { fieldsBronze, METALS, mined, type Metal } from './metal';
+import { roadMap } from './roads';
 import { BATCH, LOAD, ROAD_NAMES } from './rules';
 import { eyes } from './sight';
 

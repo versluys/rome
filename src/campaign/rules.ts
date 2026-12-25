@@ -163,6 +163,18 @@ export const STEWARD_WATCH = 12;
 /** Men who fled into a capital come out as an army again when there are at least this many of them more than its starting garrison. */
 export const STEWARD_SALLY = 200;
 
+/**
+ * How warlike the stewards are (#326). In a hundred turns in which an army of his stands idle at its post outside winter, he
+ * looks round `looks` times for a weak place next to his land. He goes for one within `turns` turns of marching where he wins at
+ * least `sure` battles in a hundred by the rule that settles them. All first guesses, measured over ten years, see "Wars between the others" in the spec.
+ */
+export const WARLIKE = { quiet: { looks: 6, sure: 95, turns: 2 }, middle: { looks: 15, sure: 90, turns: 3 }, fierce: { looks: 40, sure: 75, turns: 3 } } as const;
+export const STEWARD_WAR: { looks: number; sure: number; turns: number } = { ...WARLIKE.middle };
+/** First guess. Nobody starts a war on a faction with less than this of the regions it began with, in a hundred. It can still be driven out of what it took. */
+export const STEWARD_SPARES = 60;
+/** First guess: a little better than even. Against another steward's men he goes by the odds of the rule that settles the battle, and wants to win so many in a hundred. Against the player's he counts men (STEWARD_ODDS_PERCENT). */
+export const STEWARD_EVEN = 55;
+
 /** With less coin than `short` he raises taxes, with more than `plenty` he lowers them. */
 export const STEWARD_COIN = { short: 600, plenty: 2500 } as const;
 /** He raises men as long as the grain he has to buy for all of them costs at most this share of the coin that comes in, in a hundred. */

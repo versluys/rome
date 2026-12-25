@@ -9,12 +9,14 @@
 //   flight.ts    whoever loses runs: to a capital at home, 8 to 10 hexes elsewhere
 //   ranks.ts     splitting, joining, garrisons
 //   battles.ts   the armies of a battle, and its result
-//   settle.ts    the odds and the result of a battle on land that the player settles without playing
+//   settle.ts    the odds and the result of a battle on land that nobody plays: the player settles it, or he is not in it
 //   deploy.ts    where units stand when a battle opens
 //   economy.ts   coin, grain and men: what land gives, what armies eat, the accounts and closing them
 //   recruit.ts   training, making up losses, sending men home, taxes, buying grain, and what a city shows
 //   metal.ts     copper, tin and bronze: the mines, the stores, arming units out of them
 //   caravans.ts  who sends for metal, by which road, what it costs, and what becomes of the caravan
+//   roads.ts     the roads caravans can use
+//   partners.ts  which two factions live on each other's metal
 //   trade.ts     what the player sees of all that, and whom he sells to
 //   season.ts    end of turn
 //   generals.ts  a new general every year or two
@@ -71,6 +73,7 @@ export const createCampaign: CreateCampaign = world => {
     const s = withEconomy(land, fit(given)), news = new News(land, s);
     const yes = (done: CampaignState): OrderResult => {
       const state = led(meetUp(land, shorten(land, done, news), own, news));
+      news.tidings();
       sighted(land, s, state, news);
       if (!state.battle) warn(land, s, state, o.kind === 'endTurn', news);
       // An older save starts from what he saw when he gave the order.

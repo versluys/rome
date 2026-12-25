@@ -4,10 +4,9 @@ import type { FactionCode } from '../shared/hexmap';
 import { fallen } from './economy';
 import { ground } from './ground';
 import type { Land, Place } from './land';
-import type { News } from './news';
+import { list, type News } from './news';
+import { trades } from './partners';
 import { eyes, sizeOf } from './sight';
-
-const list = (names: readonly string[]): string => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]!}`);
 
 export const holderOf = (s: CampaignState, p: Place): FactionCode => (p.kind === 'capital' ? s.regions[p.key] : s.towns[p.key]) ?? p.home;
 export const garrisonOf = (s: CampaignState, id: PlaceId): readonly CampaignUnit[] => s.garrisons?.[id] ?? [];
@@ -37,28 +36,36 @@ export const asOne = (side: readonly CampaignArmy[]): CampaignArmy => (side.leng
 /** A garrison fights on this side. It is named after its place, so nobody has to say where. */
 export const garrisoned = (side: readonly CampaignArmy[]): boolean => side.some(x => !x.id);
 
-/** Two factions that fight each other. Until a battle can be settled without the player, only he and another do. */
-export const atWar = (s: CampaignState, a: FactionCode, b: FactionCode): boolean => a !== b && (a === s.player || b === s.player);
-/** Whether a faction's army may take a place. The others only take back what the player has taken from them. */
-export const mayTake = (s: CampaignState, by: FactionCode, p: Place): boolean => { const now = holderOf(s, p); return now !== by && (by === s.player || (p.home === by && now === s.player)); };
+/** The player against another faction. Only then do fleets fight and do armies take caravans: two others leave each other's ships and metal alone. */
+export const withPlayer = (s: CampaignState, a: FactionCode, b: FactionCode): boolean => a !== b && (a === s.player || b === s.player);
+/** Two factions the player does not run, one of which has its metal from the other. They never fight, or the tin road would die of it (#326). */
+export const friends = (l: Land, s: CampaignState, a: FactionCode, b: FactionCode): boolean => a !== b && !withPlayer(s, a, b) && trades(l, a, b);
+/**
+ * Whether a faction's army takes a place it walks into. The player takes every one. The others take what was theirs from
+ * the start, and else only the one they set out for (`aim`), so nobody loses a town to an army that was passing.
+ */
+export const mayTake = (l: Land, s: CampaignState, by: FactionCode, p: Place, aim?: string): boolean => { const now = holderOf(s, p); return now !== by && (by === s.player || ((p.home === by || p.hex === aim) && !friends(l, s, by, now))); };
 
 /**
  * A place with nobody inside changes hands. A capital takes its region with it, and every town there except one
  * with a garrison, or with an army of its holder standing in it.
  */
 export function take(l: Land, s: CampaignState, p: Place, a: CampaignArmy, news: News): CampaignState {
-  const by = a.faction, who = FACTION_NAMES[by];
+  const by = a.faction, who = FACTION_NAMES[by], from = holderOf(s, p);
   const tell = (next: CampaignState, text: string): CampaignState => {
     news.look(next);
     // Who holds what is common knowledge. Which army did it is not.
     news.add({ kind: 'taken', hex: p.hex, place: p.id, ...((by === s.player || eyes(l, s)(p.hex)) && { army: a.id }), text });
     return next;
   };
-  if (p.kind === 'town') { const next = fallen(s, { ...s, towns: { ...s.towns, [p.key]: by } }, l); news.now = next; return tell(next, `${who} takes ${news.place(p.hex)}.`); }
+  /** Between two others he hears only who has lost what to whom, in one line for all of it at the end of the order. */
+  const apart = (next: CampaignState): CampaignState => { news.look(next); news.won(p, by, from); return next; };
+  if (p.kind === 'town') { const next = fallen(s, { ...s, towns: { ...s.towns, [p.key]: by } }, l); news.now = next; return withPlayer(s, by, from) ? tell(next, `${who} takes ${news.place(p.hex)}.`) : apart(next); }
   const others = l.places.filter(t => t.kind === 'town' && t.region === p.region && holderOf(s, t) !== by);
-  const holds = (t: Place): boolean => garrisonOf(s, t.id).length > 0 || s.armies.some(x => x.hex === t.hex && x.faction === holderOf(s, t)), fall = others.filter(t => !holds(t)), stay = others.filter(holds);
+  const holds = (t: Place): boolean => garrisonOf(s, t.id).length > 0 || friends(l, s, by, holderOf(s, t)) || s.armies.some(x => x.hex === t.hex && x.faction === holderOf(s, t)), fall = others.filter(t => !holds(t)), stay = others.filter(holds);
   const next = fallen(s, { ...s, regions: { ...s.regions, [p.key]: by }, towns: { ...s.towns, ...Object.fromEntries(fall.map(t => [t.key, by])) } }, l, p.region);
   news.now = next;
+  if (!withPlayer(s, by, from) && !fall.some(t => holderOf(s, t) === s.player)) return apart(next);
   const named = (ts: readonly Place[]) => list(ts.filter(t => news.knows(t.hex)).map(t => t.name)), fell = named(fall), out = named(stay);
   return tell(next, `${who} takes ${p.name}, and the region with it.${fell && ` ${fell} ${fall.length > 1 ? 'fall' : 'falls'} too.`}${out && ` ${out} ${stay.length > 1 ? 'hold' : 'holds'} out.`}`);
 }
