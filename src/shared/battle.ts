@@ -129,7 +129,7 @@ export interface Ground {
   readonly height: readonly number[];
   /** Index into GROUND_COVER for each point. No rule reads it yet. */
   readonly cover?: readonly number[];
-  /** Index into GROUND_WATER for each point. No rule reads it yet: the water rules are a later step of #229. */
+  /** Index into GROUND_WATER for each point. Deep water stops men like steep ground; a ford slows them (docs/sim-spec.md). */
   readonly water?: readonly number[];
 }
 

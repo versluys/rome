@@ -33,9 +33,9 @@ describe('the ground of a battle', () => {
     expect(battleSite(w, at('1,0', '0,0', { place: 'capital:x' }))).toBeNull();
     expect(battleSite({}, at('1,0', '0,0'))).toBeNull();
   });
-  it('is the real battlefield in each of the nine hexes', () => {
+  it('is the real battlefield in each hex that has one', () => {
     const tags = read<BattleTagsFile>('battle-tags-10mi');
-    expect(real.fields).toHaveLength(9);
+    expect(real.fields).toHaveLength(11);
     for (const f of real.fields) expect(battleSite({ tags, fields: real }, at(neighbours(f.hex)[0]!, f.hex))).toMatchObject({ field: f.id, box: f.box, name: f.name });
   });
 });
