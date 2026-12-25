@@ -24,24 +24,35 @@ export const FAR_BIGGER = 3;
 /** How far a far smaller army slips away, in hexes (Eric, Dec 23: "Slips but farther. 8-10 hexes"). */
 export const SLIP_LEAST = 8, SLIP_MOST = 10;
 
-// ---- Settling a hopeless battle without playing it (Eric, Dec 24). Read off real battles: "Settling a hopeless battle" in docs/campaign-spec.md. ----
+// ---- Settling a battle without playing it (Eric, Dec 24; #326). ----
+// Read off battles in the real rules with the computer on both sides. tests/campaign/settling/run.ts fights them and prints all
+// of these but the last three; "Settling a battle" in docs/campaign-spec.md says how to run it again after the units change.
 
+/** The chances of the two sides are as their strengths multiplied by themselves so many times over: at 6, a side a tenth stronger wins 64 in 100. */
+export const SETTLE_POWER = 7;
+/** An army with a general is worth so much, for 100 without one. His guard is not counted besides. */
+export const SETTLE_GENERAL = 120;
+type By<T> = Readonly<Record<'open' | 'stand' | 'gate', T>>;
+/** Defenders are worth so much, for 100 in the open: when they make a stand, and behind the gate of a city, where they make one too. */
+export const SETTLE_HOLDS: By<number> = { open: 100, stand: 117, gate: 117 };
+type Pair = readonly [number, number];
 /**
- * The bigger army has FAR_BIGGER times the men, and its men are worth at least this much in battle for 100 of the
- * other's (men times `val` in src/data/units.ts). A guess on the safe side: armies of nothing but archers or
- * poor foot lost some battles at up to 280.
+ * What the winner pays, in a hundred of as many of his own men as are worth what the beaten side is worth: when the
+ * attackers win, and when the defenders do. The middle 80 of 100 battles.
  */
-export const SETTLE_WORTH_PERCENT = 350;
-type Settled = Readonly<Record<'open' | 'stand' | 'gate', readonly [number, number]>>;
-/**
- * What the winner pays, in a hundred of as many of his own men as are worth what the losers are. In open field, against a
- * stand, and at the gate of a city. The middle 80 of 100 measured battles, but at least 10 in the open, where a few men who ran at once cost nothing.
- */
-export const SETTLE_PRICE: Settled = { open: [10, 55], stand: [20, 65], gate: [25, 95] };
-/** Of the beaten, so many in a hundred are killed. The others run. The middle 80 of 100 measured battles. */
-export const SETTLE_KILLED: Settled = { open: [35, 75], stand: [55, 88], gate: [53, 75] };
-/** Who does the dying, man for man. Rounded from the same battles: archers hardly fight, and the general stays behind the foot. */
-export const SETTLE_BLEEDS: Readonly<Record<UnitClass, number>> = { inf: 4, cav: 3, cap: 2, skirm: 2, archer: 1 };
+export const SETTLE_PRICE: By<readonly [Pair, Pair]> = { open: [[18, 61], [19, 60]], stand: [[26, 73], [22, 66]], gate: [[32, 90], [14, 64]] };
+/** Of the beaten, so many in a hundred are killed, again when the attackers win and when the defenders do. The others run. The middle 80 of 100 battles. */
+export const SETTLE_KILLED: By<readonly [Pair, Pair]> = { open: [[35, 69], [33, 70]], stand: [[55, 82], [40, 67]], gate: [[52, 71], [37, 61]] };
+/** Who does the dying, man for man, foot being 4: among the winners archers hardly fight, among the beaten they are ridden down. */
+export const SETTLE_BLEEDS: Readonly<Record<'winner' | 'beaten', Readonly<Record<UnitClass, number>>>> = { winner: { inf: 4, cav: 5, cap: 3, skirm: 3, archer: 1 }, beaten: { inf: 4, cav: 4, cap: 4, skirm: 3, archer: 2 } };
+/** Of a hundred beaten generals so many fall when the guard is at full strength, and so many more for each man it lacks. A general who wins lives: 4 of 797 fell. */
+export const SETTLE_GENERAL_FALLS = { full: 3, lacks: 2 } as const;
+/** The luck of a single unit, in a hundred of what it would lose without any. By eye, from how far units differed. */
+export const SETTLE_LUCK: Readonly<Record<'winner' | 'beaten', Pair>> = { winner: [10, 190], beaten: [50, 150] };
+/** A winner never loses more than this for good, in a hundred of his men. One battle in a hundred cost more. */
+export const SETTLE_MOST = 75;
+/** From this strength on, for 100 of the other side's, one side cannot lose. On the safe side of every battle that the stronger side lost. */
+export const SETTLE_SURE = 350;
 
 // ---- The fog of war (Eric, Dec 23), in hexes of 10 miles. All first guesses. ----
 
