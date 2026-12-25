@@ -3,6 +3,8 @@ pinned to a sound number and to a checksum in freesound.sha256.json. When one is
 read again, and the build stops if the page no longer says Creative Commons 0."""
 import hashlib
 import json
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -36,14 +38,83 @@ FREESOUND = {
     "hall":     {"id": 432331, "user": 2628405, "by": "jentlemen", "title": "Medium Crowd Murmering", "made": "a crowd in a small conference hall in Delft"},
     **{f"mailstep{i}": {"id": 384891 + i, "user": 984733, "by": "Ali_6868", "title": f"Knight Footstep Forest/Grass (With Chainmail), {384891 + i}",
                         "made": "one step on forest floor in chain mail"} for i in range(12)},
+    # Spiral 1, Dec 25, 2026. The build read every page and found CC0. An agent also read each page, or for
+    # further takes in a set by one author, its entry in the set.
+    "herd": {"id": 547967, "user": 969948, "by": "gurek", "title": "a_herd_of_horses.wav", "made": "about a dozen horses running past"},
+    "six": {"id": 527430, "user": 11519060, "by": "bruno.auzet", "title": "6 horses gallop.wav", "made": "six horses galloping over desert stones, Palmyra, 2007"},
+    "whinny": {"id": 347036, "user": 1708499, "by": "Kubuzz", "title": "horse's whinny", "made": "a horse's whinny at a local event"},
+    "door": {"id": 211450, "user": 3839718, "by": "FlatHill", "title": "Body Hitting Wooden Door", "made": "a body hitting a wooden door"},
+    "blocks": {"id": 343164, "user": 6001460, "by": "benjaminpotter", "title": "Wood Crash.mp3", "made": "wooden blocks dropped on a plank"},
+    "slam": {"id": 389811, "user": 6136319, "by": "krnash", "title": "Wooden Door Slamming Open.wav", "made": "a wooden door slammed open"},
+    "dirtfall": {"id": 504626, "user": 4437257, "by": "leonelmail", "title": "BODY FALL - V HVY - DIRT", "made": "a heavy body fall on dirt"},
+    "falls": {"id": 266346, "user": 364527, "by": "Ephisus", "title": "body falls.wav", "made": "thumps and body falls"},
+    "plank0": {"id": 569714, "user": 3248005, "by": "Sheyvan", "title": "Wood Impact Multiple Planks 1 9", "made": "planks struck together"},
+    "plank1": {"id": 569715, "user": 3248005, "by": "Sheyvan", "title": "Wood Impact Multiple Planks 1 10", "made": "planks struck together"},
+    "plank2": {"id": 569716, "user": 3248005, "by": "Sheyvan", "title": "Wood Impact Multiple Planks 1 11", "made": "planks struck together"},
+    "plank3": {"id": 569717, "user": 3248005, "by": "Sheyvan", "title": "Wood Impact Multiple Planks 1 12", "made": "planks struck together"},
+    "plank4": {"id": 569718, "user": 3248005, "by": "Sheyvan", "title": "Wood Impact Multiple Planks 1 13", "made": "planks struck together"},
+    "plank5": {"id": 569719, "user": 3248005, "by": "Sheyvan", "title": "Wood Impact Multiple Planks 1 14", "made": "planks struck together"},
+    "plank6": {"id": 569720, "user": 3248005, "by": "Sheyvan", "title": "Wood Impact Multiple Planks 1 15", "made": "planks struck together"},
+    "plank7": {"id": 569721, "user": 3248005, "by": "Sheyvan", "title": "Wood Impact Multiple Planks 1 16", "made": "planks struck together"},
+    "plank8": {"id": 569722, "user": 3248005, "by": "Sheyvan", "title": "Wood Impact Multiple Planks 1 17", "made": "planks struck together"},
+    "scrap": {"id": 587443, "user": 5487341, "by": "SamsterBirdies", "title": "Scrap metal dropping / crashing", "made": "scrap metal dropped on concrete"},
+    "clatter": {"id": 344420, "user": 4986214, "by": "jawbutch", "title": "Metal Clatter 2.wav", "made": "metal items clattering"},
+    "copper": {"id": 477435, "user": 9453283, "by": "Rvgerxini", "title": "Copper and Metal pieces dropping on hardwood surface", "made": "copper and metal pieces dropped on wood"},
+    "hastings1": {"id": 521830, "user": 3718141, "by": "joelcarrsound", "title": "Middle Ages War Cry.wav", "made": "men shouting at a re-enactment of the Battle of Hastings"},
+    "hastings2": {"id": 521831, "user": 3718141, "by": "joelcarrsound", "title": "Middle Ages War Cry 3.wav", "made": "men shouting at a re-enactment of the Battle of Hastings"},
+    "hastings3": {"id": 521832, "user": 3718141, "by": "joelcarrsound", "title": "Middle Ages War Cry 2.wav", "made": "men shouting at a re-enactment of the Battle of Hastings"},
+    "rugby": {"id": 324756, "user": 3839718, "by": "FlatHill", "title": "Sports Crowd Various Sounds", "made": "a sports crowd in Gloucester, England"},
+    "panic": {"id": 491405, "user": 9616576, "by": "IENBA", "title": "Crowd in panic", "made": "a crowd of men and women yelling in panic, recorded by students in Uruguay"},
+    "fear": {"id": 391364, "user": 7364394, "by": "guamorims", "title": "Cry of fear - Collective.wav", "made": "a group of people shouting with fear"},
+    "marc": {"id": 556976, "user": 12497831, "by": "marc3122", "title": "Male Screams [1]", "made": "the author screaming"},
+    "archeos": {"id": 325548, "user": 2826150, "by": "Archeos", "title": "Man screaming.wav", "made": "a male actor screaming"},
+    "unfa": {"id": 610998, "user": 1038806, "by": "unfa", "title": "Medium Male Pain Grunts", "made": "the author's grunts of pain"},
+    "pujol": {"id": 221544, "user": 4096172, "by": "joseppujol", "title": "Wounded man scream", "made": "the scream of a wounded man, acted"},
+    "nox": {"id": 474651, "user": 9250976, "by": "Nox_Sound", "title": "Voice_Male_Attack_Mono.wav", "made": "a man's shouts of attack"},
+    "lipa": {"id": 427972, "user": 4687265, "by": "lipalearning", "title": "male grunt.wav", "made": "a man's grunts"},
+    "hurtman": {"id": 839522, "user": 18261551, "by": "iampatrick", "title": "Video Game Character Grunt", "made": "a man's grunt"},
+    "halgrimm": {"id": 218895, "user": 2834921, "by": "Halgrimm", "title": "human grunts 3", "made": "the author grunting"},
+    "fighter": {"id": 511023, "user": 1484610, "by": "ale-batec", "title": "Male Fight Grunts", "made": "a man's grunts while fighting"},
+    "fossy5": {"id": 547207, "user": 129727, "by": "MrFossy", "title": "Voice_AdultMale_PainGrunts_05.wav", "made": "one grunt of an adult man"},
+    "fossy8": {"id": 547204, "user": 129727, "by": "MrFossy", "title": "Voice_AdultMale_PainGrunts_08.wav", "made": "one grunt of an adult man"},
+    "fossy9": {"id": 547209, "user": 129727, "by": "MrFossy", "title": "Voice_AdultMale_PainGrunts_09.wav", "made": "one grunt of an adult man"},
+    "longbow": {"id": 394178, "user": 7280678, "by": "saturdaysoundguy", "title": "Longbow Release 1.wav", "made": "a longbow let go"},
+    "loosefly": {"id": 394180, "user": 7280678, "by": "saturdaysoundguy", "title": "Arrow Loose and Flyby", "made": "an arrow let go and flying past the microphone"},
+    "bowhit": {"id": 536068, "user": 10912485, "by": "EminYILDIRIM", "title": "Bow Release Hit", "made": "a bow let go"},
+    "childbow": {"id": 179996, "user": 3033176, "by": "calvarychurchatlanta", "title": "Arrow Release and Hit.wav", "made": "a child's bow shot at a target"},
+    "bow0": {"id": 384915, "user": 984733, "by": "Ali_6868", "title": "Bow Release (Bow and Arrow)", "made": "a bow let go"},
+    "bow1": {"id": 384916, "user": 984733, "by": "Ali_6868", "title": "Bow Release (Bow and Arrow) 2", "made": "a bow let go"},
+    "bow2": {"id": 384917, "user": 984733, "by": "Ali_6868", "title": "Bow Release (Bow and Arrow) 4", "made": "a bow let go"},
+    "bow3": {"id": 384918, "user": 984733, "by": "Ali_6868", "title": "Bow Release (Bow and Arrow) 3", "made": "a bow let go"},
+    "fly": {"id": 384910, "user": 984733, "by": "Ali_6868", "title": "Arrow Flying 2", "made": "an arrow in flight"},
+    "bamboo": {"id": 427823, "user": 2247456, "by": "Kinoton", "title": "Whoosh #1", "made": "a swung bamboo stick"},
+    "swish": {"id": 60013, "user": 71257, "by": "qubodup", "title": "Whoosh", "made": "a swung stick"},
+    "target": {"id": 521242, "user": 3249650, "by": "cyoung510", "title": "arrow_.hits_target.wav", "made": "arrows hitting a target"},
+    "foam": {"id": 708223, "user": 14777969, "by": "Mythmazter", "title": "Arrow_Hit_1", "made": "an arrow hitting a foam target"},
+    "english": {"id": 534948, "user": 579267, "by": "JoeDinesSound", "title": "ARROW_TARGET_IMPACT_SINGLE_ARCHERY_05", "made": "an arrow from an English longbow hitting a cloth target"},
+    "strike0": {"id": 384914, "user": 984733, "by": "Ali_6868", "title": "Arrow Impact 1", "made": "an arrow striking"},
+    "strike1": {"id": 384913, "user": 984733, "by": "Ali_6868", "title": "Arrow Impact 2", "made": "an arrow striking"},
+    "strike2": {"id": 384912, "user": 984733, "by": "Ali_6868", "title": "Arrow Impact 3", "made": "an arrow striking"},
+    "strike3": {"id": 384911, "user": 984733, "by": "Ali_6868", "title": "Arrow Impact 4", "made": "an arrow striking"},
+    "knock": {"id": 174633, "user": 3015949, "by": "altfuture", "title": "Hitting Wood", "made": "wood struck with a hard object"},
+    "tallgrass": {"id": 666175, "user": 1661766, "by": "felix.blume", "title": "Wind in dry tall grass bulrush type, close recording with muffled air sometimes, gust of wind, far away tree, recorded in Arivaca Road desert in Arizona", "made": "wind in tall dry grass, Arizona"},
+    "chile": {"id": 146436, "user": 1661766, "by": "felix.blume", "title": "Dry grass rustling in the wind, in the desert of Chile.", "made": "dry grass in the wind, desert of Chile"},
+    "stalks": {"id": 454364, "user": 612689, "by": "kyles", "title": "wind medium brisk breeze through stiff dry corn stalks or grass sharp whistle.flac", "made": "wind through dry stalks or grass"},
 }
 PINS = Path(__file__).with_name("freesound.sha256.json")
 UA = {"User-Agent": "Mozilla/5.0 (audio build script)"}
 
 
 def get(url):
-    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=90) as r:
-        return r.read()
+    """Fetch a page or file. A busy server (429 or 5xx) gets two more tries, further apart."""
+    for wait in (5, 20, None):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=90) as r:
+                return r.read()
+        except urllib.error.HTTPError as e:
+            if wait is None or (e.code != 429 and e.code < 500):
+                raise
+            time.sleep(wait)
 
 
 class Sources:

@@ -3,9 +3,10 @@
 
     python scripts/audio/build.py <target> --cache <dir>
 
-Targets: music, clash, cues, march, voices (or voices-qwen, voices-chatterbox for one tool's
-takes, then voices), all, and check, which measures the files and changes nothing. clash, cues and
-voices need Freesound and Hugging Face, so they run in the audio-build workflow."""
+Targets: music, clash, cues, march, battle, battle-try, voices (or voices-qwen, voices-chatterbox for one tool's
+takes, then voices), all, and check, which measures the files and changes nothing. battle-try builds the
+battle effects into the cache only, and prints what they measure. look measures candidate recordings (see
+look.py). clash, cues, march, battle and voices need Freesound and Hugging Face, so they run in the audio-build workflow."""
 import argparse
 import json
 import sys
@@ -18,8 +19,10 @@ OUT = HERE.parents[1] / "assets" / "audio"
 
 import numpy as np  # noqa: E402
 
+import battle  # noqa: E402
 import clash  # noqa: E402
 import dsp  # noqa: E402
+import look  # noqa: E402
 import march  # noqa: E402
 import music  # noqa: E402
 import sources  # noqa: E402
@@ -29,6 +32,14 @@ OURS = {"source": "scripts/audio/", "title": "Made in code for this game", "auth
 # Loudness inside a group must match, or the loudest version wins instead of the best.
 SR_TOP = dsp.SR / 2
 LISTEN_LUFS = {"clash": -18.0, "music": -18.0, "voice": -16.0}
+
+# Spiral 1: two questions for Eric's ears.
+CHOICES = [("charge", "New: a charge goes home", "Hooves and a shout, then the blow, then two more blows alone."),
+           ("break", "New: a unit breaks", "The noise of a fight, and a unit gives way in it twice.")]
+CHOICE_HOW = {
+    "charge": [("a", "One heavy blow: a body against timber, shields and planks, and the ranks behind running in."), ("b", "Longer and deeper, with more of the horse: hooves plunge on and the animal cries out.")],
+    "break": [("a", "The whole unit cries out at once as shields and spears go down."), ("b", "One man cries out first, then the men around him, as shields and spears go down.")],
+}
 
 # Round three: only the voices are a choice. The rest is listed because the build keeps it.
 PICKED = "Kept from round one, unchanged."
@@ -53,13 +64,13 @@ ABOUT_CRY = "Latin for \"To arms!\", the shout of a Roman army hurrying out to f
 class Book:
     """The license list, one row per file, rewritten as files are built."""
 
-    def __init__(self):
-        self.path = OUT / "licenses.json"
+    def __init__(self, out=OUT):
+        self.out, self.path = out, out / "licenses.json"
         self.rows = {r["file"]: r for r in json.loads(self.path.read_text())["files"]} if self.path.exists() else {}
 
     def ship(self, x, name, lufs, credits, did, **kw):
-        dsp.ship(x, OUT / name, lufs, **kw)
-        got = dsp.measure(OUT / name)
+        dsp.ship(x, self.out / name, lufs, **kw)
+        got = dsp.measure(self.out / name)
         self.rows[name] = {"file": name, "sources": credits, "license": self.sum(credits), "changes": did, "measured": got}
         print(f"  {name}: {got}", flush=True)
 
@@ -68,7 +79,7 @@ class Book:
         return " and ".join(sorted({c["license"] for c in credits}))
 
     def save(self):
-        self.rows = {k: v for k, v in self.rows.items() if (OUT / k).exists()}
+        self.rows = {k: v for k, v in self.rows.items() if (self.out / k).exists()}
         dsp.dump({"version": 1, "files": [self.rows[k] for k in sorted(self.rows)]}, self.path)
 
 
@@ -114,6 +125,89 @@ def do_march(src, book, cache):
     joins(OUT / name)
     for lang in ("en", "nl", "it", "es"):
         print(f"  the recognizer, told to expect {lang}, hears: {voices.hear(cache, [(OUT / name, lang)])[str(OUT / name)]!r}")
+
+
+def do_battle(src, book, cache):
+    """Spiral 1. Loops go through `finish`, so their files start and end in full sound."""
+    kit = clash.Recorded(src, 3)
+    voice = {sources.FREESOUND[k]["title"] for k in ("charge", "riot", "running")}
+    blows = [c for c in src.credits() if c["title"] not in voice]
+    s, made = battle.Shelf(src, kit), {}
+    for cue, want in battle.SPEC.items():
+        print(cue, flush=True)
+        made[cue] = battle.build(s, cue)
+        if cue == "rout.crowd":
+            src.freesound("running")
+        credit = src.credits()
+        credit += [c for c in blows if cue in battle.USES_KIT and c not in credit]
+        old = [r for r in book.rows if r.startswith(f"cues/{cue.replace('.', '-')}")]
+        for i, x in enumerate(made[cue]):
+            name = f"cues/{cue.replace('.', '-')}{'' if want.get('loop') else f'-{i + 1}'}.mp3"
+            old = [r for r in old if r != name]
+            book.ship(x, name, want["lufs"], credit, battle.DID[cue], kbps=want["kbps"], peak=want.get("peak", -1.0))
+        for r in old:
+            (book.out / r).unlink(missing_ok=True)
+    # Eric's choice: the same scene twice, with only the blow or the shout changed.
+    run, roar, fight = made["hooves.run"][0].mean(1), dsp.norm(made["charge.roar"][1]), dsp.norm(dsp.load(OUT / "cues/clash-crowd.mp3"))
+    fight_credit = book.rows.get("cues/clash-crowd.mp3", {}).get("sources", [])
+    for kind in "ab":
+        hits = [dsp.norm(battle.charge_hit(s, kind, i)) for i in range(3)]
+        credit = src.credits() + blows + [c for cue in ("hooves.run", "charge.roar") for c in book.rows[f"cues/{cue.replace('.', '-')}{'-2' if cue == 'charge.roar' else ''}.mp3"]["sources"]]
+        book.ship(battle.scene_charge(hits, dsp.norm(run), roar), f"listen/charge-{kind}.mp3", LISTEN_LUFS["clash"], once(credit), f"Hooves and a shout, then three blows of version {kind}. " + battle.DID["charge.hit"], kbps=96)
+        breaks = [dsp.norm(battle.rout_break(s, kind, i)) for i in battle.TAKES["break"][:2]]
+        book.ship(battle.scene_break(breaks, fight), f"listen/break-{kind}.mp3", LISTEN_LUFS["clash"], once(src.credits() + blows + fight_credit), f"Two breaks of version {kind} inside the sound of a fight. " + battle.DID["rout.break"], kbps=96)
+        for name, x, cue in (("charge.hit", hits[0], "charge.hit"), ("rout.break", breaks[0], "rout.break")):
+            f = cache / "tries" / f"{name}-{kind}.mp3"
+            dsp.ship(x, f, battle.SPEC[cue]["lufs"], peak=battle.SPEC[cue]["peak"])
+            print(f"  {name}, version {kind}: over the clash by {battle.over(f, OUT / 'cues/clash-crowd.mp3')} dB in 500-1000, 1000-2000, 2000-4000 Hz; first 0.4 s {battle.front(f)}%, phone {dsp.share(f, 500, 4000)}%; {battle.shape(f)}")
+    words = [f"cues/{c}.mp3" for c in ("rout-crowd", "charge-roar-1", "charge-roar-2", "charge-roar-3", "charge-roar-4", "rout-break-1", "rout-break-2", "rout-break-3", "rout-break-4", *(f"pain-near-{i}" for i in range(1, 11)))]
+    heard = voices.hear(cache, [(book.out / f, lang) for f in words for lang in ("en",)])
+    for f in words:
+        print(f"  the recognizer, told to expect English, hears in {f}: {heard[str(book.out / f)]!r}")
+    for cue in battle.SPEC:
+        for f in sorted((book.out / "cues").glob(f"{cue.replace('.', '-')}*.mp3")):
+            print("  shape", f.name, battle.shape(f))
+
+
+def once(credits):
+    return list({c["source"]: c for c in credits}.values())
+
+
+def try_battle(src, book, cache):
+    out = cache / "try"
+    book = Book(out)
+    do_battle(src, book, cache)
+    book.save()
+    rows = {f: r["measured"] for f, r in book.rows.items()}
+    print("\n".join(["PROBLEMS:"] + p) if (p := spiral_1(out, rows)) else "The battle effects keep to the contract.")
+
+
+def spiral_1(out, got):
+    """What in the battle effects breaks the contract on issue #272. got: measurements by file."""
+    bad, size = [], 0
+    for cue, want in battle.SPEC.items():
+        files = sorted(f.relative_to(out).as_posix() for f in (out / "cues").glob(f"{cue.replace('.', '-')}*.mp3"))
+        if not want["files"][0] <= len(files) <= want["files"][1]:
+            bad.append(f"{cue}: {len(files)} files, wanted {want['files'][0]} to {want['files'][1]}")
+        for f in files:
+            m, phone = got[f], dsp.share(out / f, 500, 4000)
+            size += (out / f).stat().st_size
+            print(f"{cue:14s} {f:28s} {m['seconds']:6.2f} s {m['lufs']:6.1f} LUFS {m['dbtp']:6.1f} dBTP {phone:3d}% from 500 Hz to 4 kHz, weight in the first 0.4 s {battle.front(out / f)}%")
+            if not want["seconds"][0] <= m["seconds"] <= want["seconds"][1] + 0.03:
+                bad.append(f"{f}: {m['seconds']} s, wanted {want['seconds'][0]} to {want['seconds'][1]}")
+            if abs(m["lufs"] - want["lufs"]) > 0.5:
+                bad.append(f"{f}: {m['lufs']} LUFS, wanted {want['lufs']}")
+            if phone < want["phone"]:
+                bad.append(f"{f}: {phone}% of its energy where a phone speaks, wanted {want['phone']}%")
+            if want.get("loop"):
+                for pad in (0.0, 0.05):
+                    j = dsp.seam(out / f, pad)
+                    print(f"  loop join with {pad} s of silence at the ends:", j)
+                    if j["step_vs_typical"] > 4 or abs(j["level_change_db"]) > max(1.5, 2 * j["usual_change_db"]):
+                        bad.append(f"{f}: the loop does not join cleanly")
+    size += sum(f.stat().st_size for k in ("charge", "break") for f in (out / "listen").glob(f"{k}-?.mp3"))
+    print(f"battle effects, with their two listening pairs: {size / 1e6:.2f} MB")
+    return bad + ([f"battle effects are {size / 1e6:.2f} MB, over {battle.LIMIT_MB} MB"] if size > battle.LIMIT_MB * 1e6 else [])
 
 
 def do_voices(src, book, cache, only=None):
@@ -173,6 +267,10 @@ def manifest():
     """The list the game reads: only files that exist get in."""
     rows = {r["file"]: r for r in json.loads((OUT / "licenses.json").read_text())["files"]}
     listen = []
+    for k, title, about in CHOICES:
+        vs = [{"id": v, "label": v.upper(), "how": how, "file": f"listen/{k}-{v}.mp3", "loop": False} for v, how in CHOICE_HOW[k] if (OUT / f"listen/{k}-{v}.mp3").exists()]
+        if vs:
+            listen.append({"id": f"{k}-1", "title": title, "about": about, "versions": vs})
     for k, L in voices.LINES.items():
         crowd, vs = L.get("crowd"), []
         for letter, (ending, what) in VERSIONS.items():
@@ -190,6 +288,8 @@ def manifest():
     near = sorted((OUT / "cues").glob("clash-near-*.mp3"), key=lambda p: int(p.stem.split("-")[-1]))
     cues = {"clash.near": rel(near), "clash.crowd": rel(sorted((OUT / "cues").glob("clash-crowd.*"))),
             "march.feet": rel(sorted((OUT / "cues").glob("march-feet.*"))), "march.murmur": rel(sorted((OUT / "cues").glob("march-murmur.*")))}
+    order = lambda p: int(p.stem.split("-")[-1]) if p.stem[-1].isdigit() else 0
+    cues |= {cue: rel(sorted((OUT / "cues").glob(f"{cue.replace('.', '-')}*.mp3"), key=order)) for cue in battle.SPEC}
     dsp.dump({"version": 1, "listen": listen, "cues": {k: v for k, v in cues.items() if v}}, OUT / "manifest.json")
 
 
@@ -212,6 +312,7 @@ def check():
         l = [got[v["file"]]["lufs"] for v in g["versions"] if v["file"] in got]
         if max(l) - min(l) > 1:
             bad.append(f"{g['id']}: versions differ by {max(l) - min(l):.1f} LU")
+    bad += spiral_1(OUT, got)
     for f in [f for cue in ("clash.crowd", "march.feet", "march.murmur") for f in man["cues"].get(cue, [])]:
         joins(OUT / f)
     size = sum(p.stat().st_size for p in OUT.rglob("*") if p.is_file())
@@ -225,18 +326,22 @@ def check():
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     tools = {f"voices-{t}": (lambda s, b, c, t=t: do_voices(s, b, c, t)) for t in voices.TOOLS}
-    steps = {"music": do_music, "clash": do_clash, "cues": do_cues, "march": do_march, "voices": do_voices, **tools}
-    ap.add_argument("target", choices=[*steps, "all", "check"])
+    steps = {"music": do_music, "clash": do_clash, "cues": do_cues, "march": do_march, "battle": do_battle, "battle-try": try_battle, "voices": do_voices, **tools}
+    ap.add_argument("target", choices=[*steps, "all", "check", "look"])
     ap.add_argument("--cache", default=".audio-cache")
     a = ap.parse_args()
     if a.target == "check":
         sys.exit(0 if check() else 1)
     cache = Path(a.cache).resolve()
     cache.mkdir(parents=True, exist_ok=True)
+    if a.target == "look":
+        return look.look(cache)
     src, book = sources.Sources(cache), Book()
-    for t in (["music", "clash", "cues", "march", "voices"] if a.target == "all" else [a.target]):
+    for t in (["music", "clash", "cues", "march", "battle", "voices"] if a.target == "all" else [a.target]):
         print(f"== {t}", flush=True)
         steps[t](src, book, cache)
+        if t == "battle-try":
+            return
         if not t.startswith("voices-"):          # those only record takes
             book.save()
             manifest()

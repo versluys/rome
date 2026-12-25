@@ -2,6 +2,2733 @@
   "version": 1,
   "files": [
     {
+      "file": "cues/arrow-hit-1.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/174633/",
+          "title": "Hitting Wood",
+          "author": "altfuture",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/264469/",
+          "title": "Footsteps Dirt 01",
+          "author": "aglinder",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384911/",
+          "title": "Arrow Impact 4",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384912/",
+          "title": "Arrow Impact 3",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384913/",
+          "title": "Arrow Impact 2",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384914/",
+          "title": "Arrow Impact 1",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/521242/",
+          "title": "arrow_.hits_target.wav",
+          "author": "cyoung510",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/534948/",
+          "title": "ARROW_TARGET_IMPACT_SINGLE_ARCHERY_05",
+          "author": "JoeDinesSound",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/708223/",
+          "title": "Arrow_Hit_1",
+          "author": "Mythmazter",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/182112/",
+          "title": "Shield / sword hits",
+          "author": "PixelsphereStudios",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/345308/",
+          "title": "Sword sounds compilation",
+          "author": "SamsterBirdies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/449955/",
+          "title": "Wooden Thud (Mono)",
+          "author": "Breviceps",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/658736/",
+          "title": "Sword Clashes (Assorted)",
+          "author": "courter",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/815763/",
+          "title": "Sword hit (low metal)",
+          "author": "xkeril",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "An arrow striking a target, layered with a step on dirt or with struck wood and a shield.",
+      "measured": {
+        "seconds": 0.46,
+        "lufs": -20.0,
+        "dbtp": -5.1,
+        "head_ms": 0,
+        "tail_ms": 185,
+        "kb": 6
+      }
+    },
+    {
+      "file": "cues/arrow-hit-2.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/174633/",
+          "title": "Hitting Wood",
+          "author": "altfuture",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/264469/",
+          "title": "Footsteps Dirt 01",
+          "author": "aglinder",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384911/",
+          "title": "Arrow Impact 4",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384912/",
+          "title": "Arrow Impact 3",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384913/",
+          "title": "Arrow Impact 2",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384914/",
+          "title": "Arrow Impact 1",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/521242/",
+          "title": "arrow_.hits_target.wav",
+          "author": "cyoung510",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/534948/",
+          "title": "ARROW_TARGET_IMPACT_SINGLE_ARCHERY_05",
+          "author": "JoeDinesSound",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/708223/",
+          "title": "Arrow_Hit_1",
+          "author": "Mythmazter",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/182112/",
+          "title": "Shield / sword hits",
+          "author": "PixelsphereStudios",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/345308/",
+          "title": "Sword sounds compilation",
+          "author": "SamsterBirdies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/449955/",
+          "title": "Wooden Thud (Mono)",
+          "author": "Breviceps",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/658736/",
+          "title": "Sword Clashes (Assorted)",
+          "author": "courter",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/815763/",
+          "title": "Sword hit (low metal)",
+          "author": "xkeril",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "An arrow striking a target, layered with a step on dirt or with struck wood and a shield.",
+      "measured": {
+        "seconds": 0.46,
+        "lufs": -20.0,
+        "dbtp": -5.3,
+        "head_ms": 0,
+        "tail_ms": 199,
+        "kb": 6
+      }
+    },
+    {
+      "file": "cues/arrow-hit-3.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/174633/",
+          "title": "Hitting Wood",
+          "author": "altfuture",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/264469/",
+          "title": "Footsteps Dirt 01",
+          "author": "aglinder",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384911/",
+          "title": "Arrow Impact 4",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384912/",
+          "title": "Arrow Impact 3",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384913/",
+          "title": "Arrow Impact 2",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384914/",
+          "title": "Arrow Impact 1",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/521242/",
+          "title": "arrow_.hits_target.wav",
+          "author": "cyoung510",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/534948/",
+          "title": "ARROW_TARGET_IMPACT_SINGLE_ARCHERY_05",
+          "author": "JoeDinesSound",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/708223/",
+          "title": "Arrow_Hit_1",
+          "author": "Mythmazter",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/182112/",
+          "title": "Shield / sword hits",
+          "author": "PixelsphereStudios",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/345308/",
+          "title": "Sword sounds compilation",
+          "author": "SamsterBirdies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/449955/",
+          "title": "Wooden Thud (Mono)",
+          "author": "Breviceps",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/658736/",
+          "title": "Sword Clashes (Assorted)",
+          "author": "courter",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/815763/",
+          "title": "Sword hit (low metal)",
+          "author": "xkeril",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "An arrow striking a target, layered with a step on dirt or with struck wood and a shield.",
+      "measured": {
+        "seconds": 0.46,
+        "lufs": -20.1,
+        "dbtp": -5.2,
+        "head_ms": 0,
+        "tail_ms": 166,
+        "kb": 6
+      }
+    },
+    {
+      "file": "cues/arrow-hit-4.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/174633/",
+          "title": "Hitting Wood",
+          "author": "altfuture",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/264469/",
+          "title": "Footsteps Dirt 01",
+          "author": "aglinder",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384911/",
+          "title": "Arrow Impact 4",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384912/",
+          "title": "Arrow Impact 3",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384913/",
+          "title": "Arrow Impact 2",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384914/",
+          "title": "Arrow Impact 1",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/521242/",
+          "title": "arrow_.hits_target.wav",
+          "author": "cyoung510",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/534948/",
+          "title": "ARROW_TARGET_IMPACT_SINGLE_ARCHERY_05",
+          "author": "JoeDinesSound",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/708223/",
+          "title": "Arrow_Hit_1",
+          "author": "Mythmazter",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/182112/",
+          "title": "Shield / sword hits",
+          "author": "PixelsphereStudios",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/345308/",
+          "title": "Sword sounds compilation",
+          "author": "SamsterBirdies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/449955/",
+          "title": "Wooden Thud (Mono)",
+          "author": "Breviceps",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/658736/",
+          "title": "Sword Clashes (Assorted)",
+          "author": "courter",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/815763/",
+          "title": "Sword hit (low metal)",
+          "author": "xkeril",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "An arrow striking a target, layered with a step on dirt or with struck wood and a shield.",
+      "measured": {
+        "seconds": 0.46,
+        "lufs": -20.0,
+        "dbtp": -5.1,
+        "head_ms": 0,
+        "tail_ms": 219,
+        "kb": 6
+      }
+    },
+    {
+      "file": "cues/arrow-hit-5.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/174633/",
+          "title": "Hitting Wood",
+          "author": "altfuture",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/264469/",
+          "title": "Footsteps Dirt 01",
+          "author": "aglinder",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384911/",
+          "title": "Arrow Impact 4",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384912/",
+          "title": "Arrow Impact 3",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384913/",
+          "title": "Arrow Impact 2",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384914/",
+          "title": "Arrow Impact 1",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/521242/",
+          "title": "arrow_.hits_target.wav",
+          "author": "cyoung510",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/534948/",
+          "title": "ARROW_TARGET_IMPACT_SINGLE_ARCHERY_05",
+          "author": "JoeDinesSound",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/708223/",
+          "title": "Arrow_Hit_1",
+          "author": "Mythmazter",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/182112/",
+          "title": "Shield / sword hits",
+          "author": "PixelsphereStudios",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/345308/",
+          "title": "Sword sounds compilation",
+          "author": "SamsterBirdies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/449955/",
+          "title": "Wooden Thud (Mono)",
+          "author": "Breviceps",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/658736/",
+          "title": "Sword Clashes (Assorted)",
+          "author": "courter",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/815763/",
+          "title": "Sword hit (low metal)",
+          "author": "xkeril",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "An arrow striking a target, layered with a step on dirt or with struck wood and a shield.",
+      "measured": {
+        "seconds": 0.46,
+        "lufs": -19.9,
+        "dbtp": -3.5,
+        "head_ms": 1,
+        "tail_ms": 216,
+        "kb": 6
+      }
+    },
+    {
+      "file": "cues/arrow-hit-6.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/174633/",
+          "title": "Hitting Wood",
+          "author": "altfuture",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/264469/",
+          "title": "Footsteps Dirt 01",
+          "author": "aglinder",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384911/",
+          "title": "Arrow Impact 4",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384912/",
+          "title": "Arrow Impact 3",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384913/",
+          "title": "Arrow Impact 2",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384914/",
+          "title": "Arrow Impact 1",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/521242/",
+          "title": "arrow_.hits_target.wav",
+          "author": "cyoung510",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/534948/",
+          "title": "ARROW_TARGET_IMPACT_SINGLE_ARCHERY_05",
+          "author": "JoeDinesSound",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/708223/",
+          "title": "Arrow_Hit_1",
+          "author": "Mythmazter",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/182112/",
+          "title": "Shield / sword hits",
+          "author": "PixelsphereStudios",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/345308/",
+          "title": "Sword sounds compilation",
+          "author": "SamsterBirdies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/449955/",
+          "title": "Wooden Thud (Mono)",
+          "author": "Breviceps",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/658736/",
+          "title": "Sword Clashes (Assorted)",
+          "author": "courter",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/815763/",
+          "title": "Sword hit (low metal)",
+          "author": "xkeril",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "An arrow striking a target, layered with a step on dirt or with struck wood and a shield.",
+      "measured": {
+        "seconds": 0.46,
+        "lufs": -20.1,
+        "dbtp": -5.6,
+        "head_ms": 0,
+        "tail_ms": 230,
+        "kb": 6
+      }
+    },
+    {
+      "file": "cues/arrow-hit-7.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/174633/",
+          "title": "Hitting Wood",
+          "author": "altfuture",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/264469/",
+          "title": "Footsteps Dirt 01",
+          "author": "aglinder",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384911/",
+          "title": "Arrow Impact 4",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384912/",
+          "title": "Arrow Impact 3",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384913/",
+          "title": "Arrow Impact 2",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384914/",
+          "title": "Arrow Impact 1",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/521242/",
+          "title": "arrow_.hits_target.wav",
+          "author": "cyoung510",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/534948/",
+          "title": "ARROW_TARGET_IMPACT_SINGLE_ARCHERY_05",
+          "author": "JoeDinesSound",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/708223/",
+          "title": "Arrow_Hit_1",
+          "author": "Mythmazter",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/182112/",
+          "title": "Shield / sword hits",
+          "author": "PixelsphereStudios",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/345308/",
+          "title": "Sword sounds compilation",
+          "author": "SamsterBirdies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/449955/",
+          "title": "Wooden Thud (Mono)",
+          "author": "Breviceps",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/658736/",
+          "title": "Sword Clashes (Assorted)",
+          "author": "courter",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/815763/",
+          "title": "Sword hit (low metal)",
+          "author": "xkeril",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "An arrow striking a target, layered with a step on dirt or with struck wood and a shield.",
+      "measured": {
+        "seconds": 0.46,
+        "lufs": -20.0,
+        "dbtp": -4.5,
+        "head_ms": 0,
+        "tail_ms": 219,
+        "kb": 6
+      }
+    },
+    {
+      "file": "cues/arrow-hit-8.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/174633/",
+          "title": "Hitting Wood",
+          "author": "altfuture",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/264469/",
+          "title": "Footsteps Dirt 01",
+          "author": "aglinder",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384911/",
+          "title": "Arrow Impact 4",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384912/",
+          "title": "Arrow Impact 3",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384913/",
+          "title": "Arrow Impact 2",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384914/",
+          "title": "Arrow Impact 1",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/521242/",
+          "title": "arrow_.hits_target.wav",
+          "author": "cyoung510",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/534948/",
+          "title": "ARROW_TARGET_IMPACT_SINGLE_ARCHERY_05",
+          "author": "JoeDinesSound",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/708223/",
+          "title": "Arrow_Hit_1",
+          "author": "Mythmazter",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/182112/",
+          "title": "Shield / sword hits",
+          "author": "PixelsphereStudios",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/345308/",
+          "title": "Sword sounds compilation",
+          "author": "SamsterBirdies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/449955/",
+          "title": "Wooden Thud (Mono)",
+          "author": "Breviceps",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/658736/",
+          "title": "Sword Clashes (Assorted)",
+          "author": "courter",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/815763/",
+          "title": "Sword hit (low metal)",
+          "author": "xkeril",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "An arrow striking a target, layered with a step on dirt or with struck wood and a shield.",
+      "measured": {
+        "seconds": 0.46,
+        "lufs": -20.0,
+        "dbtp": -4.6,
+        "head_ms": 0,
+        "tail_ms": 206,
+        "kb": 6
+      }
+    },
+    {
+      "file": "cues/arrow-pass-1.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/384910/",
+          "title": "Arrow Flying 2",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/394180/",
+          "title": "Arrow Loose and Flyby",
+          "author": "saturdaysoundguy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/427823/",
+          "title": "Whoosh #1",
+          "author": "Kinoton",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/60013/",
+          "title": "Whoosh",
+          "author": "qubodup",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "One pass of an arrow or a swung stick, its pitch made to fall as it goes by.",
+      "measured": {
+        "seconds": 0.58,
+        "lufs": -22.0,
+        "dbtp": -4.8,
+        "head_ms": 2,
+        "tail_ms": 116,
+        "kb": 8
+      }
+    },
+    {
+      "file": "cues/arrow-pass-2.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/384910/",
+          "title": "Arrow Flying 2",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/394180/",
+          "title": "Arrow Loose and Flyby",
+          "author": "saturdaysoundguy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/427823/",
+          "title": "Whoosh #1",
+          "author": "Kinoton",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/60013/",
+          "title": "Whoosh",
+          "author": "qubodup",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "One pass of an arrow or a swung stick, its pitch made to fall as it goes by.",
+      "measured": {
+        "seconds": 0.56,
+        "lufs": -22.0,
+        "dbtp": -7.5,
+        "head_ms": 19,
+        "tail_ms": 60,
+        "kb": 7
+      }
+    },
+    {
+      "file": "cues/arrow-pass-3.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/384910/",
+          "title": "Arrow Flying 2",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/394180/",
+          "title": "Arrow Loose and Flyby",
+          "author": "saturdaysoundguy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/427823/",
+          "title": "Whoosh #1",
+          "author": "Kinoton",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/60013/",
+          "title": "Whoosh",
+          "author": "qubodup",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "One pass of an arrow or a swung stick, its pitch made to fall as it goes by.",
+      "measured": {
+        "seconds": 0.48,
+        "lufs": -22.0,
+        "dbtp": -5.5,
+        "head_ms": 37,
+        "tail_ms": 156,
+        "kb": 6
+      }
+    },
+    {
+      "file": "cues/arrow-pass-4.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/384910/",
+          "title": "Arrow Flying 2",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/394180/",
+          "title": "Arrow Loose and Flyby",
+          "author": "saturdaysoundguy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/427823/",
+          "title": "Whoosh #1",
+          "author": "Kinoton",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/60013/",
+          "title": "Whoosh",
+          "author": "qubodup",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "One pass of an arrow or a swung stick, its pitch made to fall as it goes by.",
+      "measured": {
+        "seconds": 0.46,
+        "lufs": -22.0,
+        "dbtp": -5.4,
+        "head_ms": 10,
+        "tail_ms": 240,
+        "kb": 6
+      }
+    },
+    {
+      "file": "cues/arrow-pass-5.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/384910/",
+          "title": "Arrow Flying 2",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/394180/",
+          "title": "Arrow Loose and Flyby",
+          "author": "saturdaysoundguy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/427823/",
+          "title": "Whoosh #1",
+          "author": "Kinoton",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/60013/",
+          "title": "Whoosh",
+          "author": "qubodup",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "One pass of an arrow or a swung stick, its pitch made to fall as it goes by.",
+      "measured": {
+        "seconds": 0.62,
+        "lufs": -22.1,
+        "dbtp": -7.6,
+        "head_ms": 22,
+        "tail_ms": 55,
+        "kb": 8
+      }
+    },
+    {
+      "file": "cues/bow-loose-1.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/179996/",
+          "title": "Arrow Release and Hit.wav",
+          "author": "calvarychurchatlanta",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384910/",
+          "title": "Arrow Flying 2",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384915/",
+          "title": "Bow Release (Bow and Arrow)",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384916/",
+          "title": "Bow Release (Bow and Arrow) 2",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384917/",
+          "title": "Bow Release (Bow and Arrow) 4",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384918/",
+          "title": "Bow Release (Bow and Arrow) 3",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/394178/",
+          "title": "Longbow Release 1.wav",
+          "author": "saturdaysoundguy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/394180/",
+          "title": "Arrow Loose and Flyby",
+          "author": "saturdaysoundguy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/536068/",
+          "title": "Bow Release Hit",
+          "author": "EminYILDIRIM",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Six to eight single bow shots lowered in pitch and set within a fifth of a second, with arrows leaving.",
+      "measured": {
+        "seconds": 0.7,
+        "lufs": -20.0,
+        "dbtp": -6.5,
+        "head_ms": 1,
+        "tail_ms": 68,
+        "kb": 9
+      }
+    },
+    {
+      "file": "cues/bow-loose-2.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/179996/",
+          "title": "Arrow Release and Hit.wav",
+          "author": "calvarychurchatlanta",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384910/",
+          "title": "Arrow Flying 2",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384915/",
+          "title": "Bow Release (Bow and Arrow)",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384916/",
+          "title": "Bow Release (Bow and Arrow) 2",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384917/",
+          "title": "Bow Release (Bow and Arrow) 4",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384918/",
+          "title": "Bow Release (Bow and Arrow) 3",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/394178/",
+          "title": "Longbow Release 1.wav",
+          "author": "saturdaysoundguy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/394180/",
+          "title": "Arrow Loose and Flyby",
+          "author": "saturdaysoundguy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/536068/",
+          "title": "Bow Release Hit",
+          "author": "EminYILDIRIM",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Six to eight single bow shots lowered in pitch and set within a fifth of a second, with arrows leaving.",
+      "measured": {
+        "seconds": 0.6,
+        "lufs": -20.0,
+        "dbtp": -7.0,
+        "head_ms": 1,
+        "tail_ms": 57,
+        "kb": 8
+      }
+    },
+    {
+      "file": "cues/bow-loose-3.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/179996/",
+          "title": "Arrow Release and Hit.wav",
+          "author": "calvarychurchatlanta",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384910/",
+          "title": "Arrow Flying 2",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384915/",
+          "title": "Bow Release (Bow and Arrow)",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384916/",
+          "title": "Bow Release (Bow and Arrow) 2",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384917/",
+          "title": "Bow Release (Bow and Arrow) 4",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384918/",
+          "title": "Bow Release (Bow and Arrow) 3",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/394178/",
+          "title": "Longbow Release 1.wav",
+          "author": "saturdaysoundguy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/394180/",
+          "title": "Arrow Loose and Flyby",
+          "author": "saturdaysoundguy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/536068/",
+          "title": "Bow Release Hit",
+          "author": "EminYILDIRIM",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Six to eight single bow shots lowered in pitch and set within a fifth of a second, with arrows leaving.",
+      "measured": {
+        "seconds": 0.74,
+        "lufs": -20.0,
+        "dbtp": -6.4,
+        "head_ms": 1,
+        "tail_ms": 67,
+        "kb": 10
+      }
+    },
+    {
+      "file": "cues/bow-loose-4.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/179996/",
+          "title": "Arrow Release and Hit.wav",
+          "author": "calvarychurchatlanta",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384910/",
+          "title": "Arrow Flying 2",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384915/",
+          "title": "Bow Release (Bow and Arrow)",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384916/",
+          "title": "Bow Release (Bow and Arrow) 2",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384917/",
+          "title": "Bow Release (Bow and Arrow) 4",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384918/",
+          "title": "Bow Release (Bow and Arrow) 3",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/394178/",
+          "title": "Longbow Release 1.wav",
+          "author": "saturdaysoundguy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/394180/",
+          "title": "Arrow Loose and Flyby",
+          "author": "saturdaysoundguy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/536068/",
+          "title": "Bow Release Hit",
+          "author": "EminYILDIRIM",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Six to eight single bow shots lowered in pitch and set within a fifth of a second, with arrows leaving.",
+      "measured": {
+        "seconds": 0.74,
+        "lufs": -20.0,
+        "dbtp": -6.5,
+        "head_ms": 1,
+        "tail_ms": 89,
+        "kb": 10
+      }
+    },
+    {
+      "file": "cues/bow-loose-5.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/179996/",
+          "title": "Arrow Release and Hit.wav",
+          "author": "calvarychurchatlanta",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384910/",
+          "title": "Arrow Flying 2",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384915/",
+          "title": "Bow Release (Bow and Arrow)",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384916/",
+          "title": "Bow Release (Bow and Arrow) 2",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384917/",
+          "title": "Bow Release (Bow and Arrow) 4",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384918/",
+          "title": "Bow Release (Bow and Arrow) 3",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/394178/",
+          "title": "Longbow Release 1.wav",
+          "author": "saturdaysoundguy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/394180/",
+          "title": "Arrow Loose and Flyby",
+          "author": "saturdaysoundguy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/536068/",
+          "title": "Bow Release Hit",
+          "author": "EminYILDIRIM",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Six to eight single bow shots lowered in pitch and set within a fifth of a second, with arrows leaving.",
+      "measured": {
+        "seconds": 0.71,
+        "lufs": -20.0,
+        "dbtp": -7.3,
+        "head_ms": 0,
+        "tail_ms": 57,
+        "kb": 9
+      }
+    },
+    {
+      "file": "cues/charge-hit-1.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/211450/",
+          "title": "Body Hitting Wooden Door",
+          "author": "FlatHill",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/221544/",
+          "title": "Wounded man scream",
+          "author": "joseppujol",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/266346/",
+          "title": "body falls.wav",
+          "author": "Ephisus",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/325548/",
+          "title": "Man screaming.wav",
+          "author": "Archeos",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/343164/",
+          "title": "Wood Crash.mp3",
+          "author": "benjaminpotter",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/389811/",
+          "title": "Wooden Door Slamming Open.wav",
+          "author": "krnash",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/427972/",
+          "title": "male grunt.wav",
+          "author": "lipalearning",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/474651/",
+          "title": "Voice_Male_Attack_Mono.wav",
+          "author": "Nox_Sound",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/504626/",
+          "title": "BODY FALL - V HVY - DIRT",
+          "author": "leonelmail",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547204/",
+          "title": "Voice_AdultMale_PainGrunts_08.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547207/",
+          "title": "Voice_AdultMale_PainGrunts_05.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547209/",
+          "title": "Voice_AdultMale_PainGrunts_09.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/556976/",
+          "title": "Male Screams [1]",
+          "author": "marc3122",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569714/",
+          "title": "Wood Impact Multiple Planks 1 9",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569715/",
+          "title": "Wood Impact Multiple Planks 1 10",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569716/",
+          "title": "Wood Impact Multiple Planks 1 11",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569717/",
+          "title": "Wood Impact Multiple Planks 1 12",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569718/",
+          "title": "Wood Impact Multiple Planks 1 13",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569719/",
+          "title": "Wood Impact Multiple Planks 1 14",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569720/",
+          "title": "Wood Impact Multiple Planks 1 15",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569721/",
+          "title": "Wood Impact Multiple Planks 1 16",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569722/",
+          "title": "Wood Impact Multiple Planks 1 17",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/587443/",
+          "title": "Scrap metal dropping / crashing",
+          "author": "SamsterBirdies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/610998/",
+          "title": "Medium Male Pain Grunts",
+          "author": "unfa",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/182112/",
+          "title": "Shield / sword hits",
+          "author": "PixelsphereStudios",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/345308/",
+          "title": "Sword sounds compilation",
+          "author": "SamsterBirdies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/449955/",
+          "title": "Wooden Thud (Mono)",
+          "author": "Breviceps",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/658736/",
+          "title": "Sword Clashes (Assorted)",
+          "author": "courter",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/815763/",
+          "title": "Sword hit (low metal)",
+          "author": "xkeril",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "A body against a door, slammed and dropped timber, falls, shields and winded men, lowered in pitch and set within a thirtieth of a second, with the ranks behind following.",
+      "measured": {
+        "seconds": 1.24,
+        "lufs": -16.0,
+        "dbtp": -7.0,
+        "head_ms": 0,
+        "tail_ms": 262,
+        "kb": 18
+      }
+    },
+    {
+      "file": "cues/charge-hit-2.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/211450/",
+          "title": "Body Hitting Wooden Door",
+          "author": "FlatHill",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/221544/",
+          "title": "Wounded man scream",
+          "author": "joseppujol",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/266346/",
+          "title": "body falls.wav",
+          "author": "Ephisus",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/325548/",
+          "title": "Man screaming.wav",
+          "author": "Archeos",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/343164/",
+          "title": "Wood Crash.mp3",
+          "author": "benjaminpotter",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/389811/",
+          "title": "Wooden Door Slamming Open.wav",
+          "author": "krnash",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/427972/",
+          "title": "male grunt.wav",
+          "author": "lipalearning",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/474651/",
+          "title": "Voice_Male_Attack_Mono.wav",
+          "author": "Nox_Sound",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/504626/",
+          "title": "BODY FALL - V HVY - DIRT",
+          "author": "leonelmail",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547204/",
+          "title": "Voice_AdultMale_PainGrunts_08.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547207/",
+          "title": "Voice_AdultMale_PainGrunts_05.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547209/",
+          "title": "Voice_AdultMale_PainGrunts_09.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/556976/",
+          "title": "Male Screams [1]",
+          "author": "marc3122",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569714/",
+          "title": "Wood Impact Multiple Planks 1 9",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569715/",
+          "title": "Wood Impact Multiple Planks 1 10",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569716/",
+          "title": "Wood Impact Multiple Planks 1 11",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569717/",
+          "title": "Wood Impact Multiple Planks 1 12",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569718/",
+          "title": "Wood Impact Multiple Planks 1 13",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569719/",
+          "title": "Wood Impact Multiple Planks 1 14",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569720/",
+          "title": "Wood Impact Multiple Planks 1 15",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569721/",
+          "title": "Wood Impact Multiple Planks 1 16",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569722/",
+          "title": "Wood Impact Multiple Planks 1 17",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/587443/",
+          "title": "Scrap metal dropping / crashing",
+          "author": "SamsterBirdies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/610998/",
+          "title": "Medium Male Pain Grunts",
+          "author": "unfa",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/182112/",
+          "title": "Shield / sword hits",
+          "author": "PixelsphereStudios",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/345308/",
+          "title": "Sword sounds compilation",
+          "author": "SamsterBirdies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/449955/",
+          "title": "Wooden Thud (Mono)",
+          "author": "Breviceps",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/658736/",
+          "title": "Sword Clashes (Assorted)",
+          "author": "courter",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/815763/",
+          "title": "Sword hit (low metal)",
+          "author": "xkeril",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "A body against a door, slammed and dropped timber, falls, shields and winded men, lowered in pitch and set within a thirtieth of a second, with the ranks behind following.",
+      "measured": {
+        "seconds": 1.28,
+        "lufs": -16.0,
+        "dbtp": -5.4,
+        "head_ms": 0,
+        "tail_ms": 239,
+        "kb": 18
+      }
+    },
+    {
+      "file": "cues/charge-hit-3.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/211450/",
+          "title": "Body Hitting Wooden Door",
+          "author": "FlatHill",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/221544/",
+          "title": "Wounded man scream",
+          "author": "joseppujol",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/266346/",
+          "title": "body falls.wav",
+          "author": "Ephisus",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/325548/",
+          "title": "Man screaming.wav",
+          "author": "Archeos",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/343164/",
+          "title": "Wood Crash.mp3",
+          "author": "benjaminpotter",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/389811/",
+          "title": "Wooden Door Slamming Open.wav",
+          "author": "krnash",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/427972/",
+          "title": "male grunt.wav",
+          "author": "lipalearning",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/474651/",
+          "title": "Voice_Male_Attack_Mono.wav",
+          "author": "Nox_Sound",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/504626/",
+          "title": "BODY FALL - V HVY - DIRT",
+          "author": "leonelmail",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547204/",
+          "title": "Voice_AdultMale_PainGrunts_08.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547207/",
+          "title": "Voice_AdultMale_PainGrunts_05.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547209/",
+          "title": "Voice_AdultMale_PainGrunts_09.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/556976/",
+          "title": "Male Screams [1]",
+          "author": "marc3122",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569714/",
+          "title": "Wood Impact Multiple Planks 1 9",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569715/",
+          "title": "Wood Impact Multiple Planks 1 10",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569716/",
+          "title": "Wood Impact Multiple Planks 1 11",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569717/",
+          "title": "Wood Impact Multiple Planks 1 12",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569718/",
+          "title": "Wood Impact Multiple Planks 1 13",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569719/",
+          "title": "Wood Impact Multiple Planks 1 14",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569720/",
+          "title": "Wood Impact Multiple Planks 1 15",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569721/",
+          "title": "Wood Impact Multiple Planks 1 16",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569722/",
+          "title": "Wood Impact Multiple Planks 1 17",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/587443/",
+          "title": "Scrap metal dropping / crashing",
+          "author": "SamsterBirdies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/610998/",
+          "title": "Medium Male Pain Grunts",
+          "author": "unfa",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/182112/",
+          "title": "Shield / sword hits",
+          "author": "PixelsphereStudios",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/345308/",
+          "title": "Sword sounds compilation",
+          "author": "SamsterBirdies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/449955/",
+          "title": "Wooden Thud (Mono)",
+          "author": "Breviceps",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/658736/",
+          "title": "Sword Clashes (Assorted)",
+          "author": "courter",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/815763/",
+          "title": "Sword hit (low metal)",
+          "author": "xkeril",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "A body against a door, slammed and dropped timber, falls, shields and winded men, lowered in pitch and set within a thirtieth of a second, with the ranks behind following.",
+      "measured": {
+        "seconds": 1.26,
+        "lufs": -16.0,
+        "dbtp": -6.3,
+        "head_ms": 1,
+        "tail_ms": 157,
+        "kb": 18
+      }
+    },
+    {
+      "file": "cues/charge-hit-4.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/211450/",
+          "title": "Body Hitting Wooden Door",
+          "author": "FlatHill",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/221544/",
+          "title": "Wounded man scream",
+          "author": "joseppujol",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/266346/",
+          "title": "body falls.wav",
+          "author": "Ephisus",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/325548/",
+          "title": "Man screaming.wav",
+          "author": "Archeos",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/343164/",
+          "title": "Wood Crash.mp3",
+          "author": "benjaminpotter",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/389811/",
+          "title": "Wooden Door Slamming Open.wav",
+          "author": "krnash",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/427972/",
+          "title": "male grunt.wav",
+          "author": "lipalearning",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/474651/",
+          "title": "Voice_Male_Attack_Mono.wav",
+          "author": "Nox_Sound",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/504626/",
+          "title": "BODY FALL - V HVY - DIRT",
+          "author": "leonelmail",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547204/",
+          "title": "Voice_AdultMale_PainGrunts_08.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547207/",
+          "title": "Voice_AdultMale_PainGrunts_05.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547209/",
+          "title": "Voice_AdultMale_PainGrunts_09.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/556976/",
+          "title": "Male Screams [1]",
+          "author": "marc3122",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569714/",
+          "title": "Wood Impact Multiple Planks 1 9",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569715/",
+          "title": "Wood Impact Multiple Planks 1 10",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569716/",
+          "title": "Wood Impact Multiple Planks 1 11",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569717/",
+          "title": "Wood Impact Multiple Planks 1 12",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569718/",
+          "title": "Wood Impact Multiple Planks 1 13",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569719/",
+          "title": "Wood Impact Multiple Planks 1 14",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569720/",
+          "title": "Wood Impact Multiple Planks 1 15",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569721/",
+          "title": "Wood Impact Multiple Planks 1 16",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569722/",
+          "title": "Wood Impact Multiple Planks 1 17",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/587443/",
+          "title": "Scrap metal dropping / crashing",
+          "author": "SamsterBirdies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/610998/",
+          "title": "Medium Male Pain Grunts",
+          "author": "unfa",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/182112/",
+          "title": "Shield / sword hits",
+          "author": "PixelsphereStudios",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/345308/",
+          "title": "Sword sounds compilation",
+          "author": "SamsterBirdies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/449955/",
+          "title": "Wooden Thud (Mono)",
+          "author": "Breviceps",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/658736/",
+          "title": "Sword Clashes (Assorted)",
+          "author": "courter",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/815763/",
+          "title": "Sword hit (low metal)",
+          "author": "xkeril",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "A body against a door, slammed and dropped timber, falls, shields and winded men, lowered in pitch and set within a thirtieth of a second, with the ranks behind following.",
+      "measured": {
+        "seconds": 1.18,
+        "lufs": -15.9,
+        "dbtp": -6.3,
+        "head_ms": 0,
+        "tail_ms": 136,
+        "kb": 17
+      }
+    },
+    {
+      "file": "cues/charge-hit-5.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/211450/",
+          "title": "Body Hitting Wooden Door",
+          "author": "FlatHill",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/221544/",
+          "title": "Wounded man scream",
+          "author": "joseppujol",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/266346/",
+          "title": "body falls.wav",
+          "author": "Ephisus",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/325548/",
+          "title": "Man screaming.wav",
+          "author": "Archeos",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/343164/",
+          "title": "Wood Crash.mp3",
+          "author": "benjaminpotter",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/389811/",
+          "title": "Wooden Door Slamming Open.wav",
+          "author": "krnash",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/427972/",
+          "title": "male grunt.wav",
+          "author": "lipalearning",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/474651/",
+          "title": "Voice_Male_Attack_Mono.wav",
+          "author": "Nox_Sound",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/504626/",
+          "title": "BODY FALL - V HVY - DIRT",
+          "author": "leonelmail",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547204/",
+          "title": "Voice_AdultMale_PainGrunts_08.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547207/",
+          "title": "Voice_AdultMale_PainGrunts_05.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547209/",
+          "title": "Voice_AdultMale_PainGrunts_09.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/556976/",
+          "title": "Male Screams [1]",
+          "author": "marc3122",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569714/",
+          "title": "Wood Impact Multiple Planks 1 9",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569715/",
+          "title": "Wood Impact Multiple Planks 1 10",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569716/",
+          "title": "Wood Impact Multiple Planks 1 11",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569717/",
+          "title": "Wood Impact Multiple Planks 1 12",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569718/",
+          "title": "Wood Impact Multiple Planks 1 13",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569719/",
+          "title": "Wood Impact Multiple Planks 1 14",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569720/",
+          "title": "Wood Impact Multiple Planks 1 15",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569721/",
+          "title": "Wood Impact Multiple Planks 1 16",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569722/",
+          "title": "Wood Impact Multiple Planks 1 17",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/587443/",
+          "title": "Scrap metal dropping / crashing",
+          "author": "SamsterBirdies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/610998/",
+          "title": "Medium Male Pain Grunts",
+          "author": "unfa",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/182112/",
+          "title": "Shield / sword hits",
+          "author": "PixelsphereStudios",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/345308/",
+          "title": "Sword sounds compilation",
+          "author": "SamsterBirdies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/449955/",
+          "title": "Wooden Thud (Mono)",
+          "author": "Breviceps",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/658736/",
+          "title": "Sword Clashes (Assorted)",
+          "author": "courter",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/815763/",
+          "title": "Sword hit (low metal)",
+          "author": "xkeril",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "A body against a door, slammed and dropped timber, falls, shields and winded men, lowered in pitch and set within a thirtieth of a second, with the ranks behind following.",
+      "measured": {
+        "seconds": 1.34,
+        "lufs": -16.0,
+        "dbtp": -5.7,
+        "head_ms": 1,
+        "tail_ms": 281,
+        "kb": 19
+      }
+    },
+    {
+      "file": "cues/charge-roar-1.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/221544/",
+          "title": "Wounded man scream",
+          "author": "joseppujol",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/324756/",
+          "title": "Sports Crowd Various Sounds",
+          "author": "FlatHill",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/325548/",
+          "title": "Man screaming.wav",
+          "author": "Archeos",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/427972/",
+          "title": "male grunt.wav",
+          "author": "lipalearning",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/474651/",
+          "title": "Voice_Male_Attack_Mono.wav",
+          "author": "Nox_Sound",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/521830/",
+          "title": "Middle Ages War Cry.wav",
+          "author": "joelcarrsound",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/521831/",
+          "title": "Middle Ages War Cry 3.wav",
+          "author": "joelcarrsound",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/521832/",
+          "title": "Middle Ages War Cry 2.wav",
+          "author": "joelcarrsound",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547204/",
+          "title": "Voice_AdultMale_PainGrunts_08.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547207/",
+          "title": "Voice_AdultMale_PainGrunts_05.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547209/",
+          "title": "Voice_AdultMale_PainGrunts_09.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/556976/",
+          "title": "Male Screams [1]",
+          "author": "marc3122",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/610998/",
+          "title": "Medium Male Pain Grunts",
+          "author": "unfa",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Three shouts of a re-enactment crowd copied at many pitches, with a rugby crowd lowered behind them and a few men close by.",
+      "measured": {
+        "seconds": 2.7,
+        "lufs": -19.0,
+        "dbtp": -11.3,
+        "head_ms": 1,
+        "tail_ms": 122,
+        "kb": 32
+      }
+    },
+    {
+      "file": "cues/charge-roar-2.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/221544/",
+          "title": "Wounded man scream",
+          "author": "joseppujol",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/324756/",
+          "title": "Sports Crowd Various Sounds",
+          "author": "FlatHill",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/325548/",
+          "title": "Man screaming.wav",
+          "author": "Archeos",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/427972/",
+          "title": "male grunt.wav",
+          "author": "lipalearning",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/474651/",
+          "title": "Voice_Male_Attack_Mono.wav",
+          "author": "Nox_Sound",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/521830/",
+          "title": "Middle Ages War Cry.wav",
+          "author": "joelcarrsound",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/521831/",
+          "title": "Middle Ages War Cry 3.wav",
+          "author": "joelcarrsound",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/521832/",
+          "title": "Middle Ages War Cry 2.wav",
+          "author": "joelcarrsound",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547204/",
+          "title": "Voice_AdultMale_PainGrunts_08.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547207/",
+          "title": "Voice_AdultMale_PainGrunts_05.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547209/",
+          "title": "Voice_AdultMale_PainGrunts_09.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/556976/",
+          "title": "Male Screams [1]",
+          "author": "marc3122",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/610998/",
+          "title": "Medium Male Pain Grunts",
+          "author": "unfa",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Three shouts of a re-enactment crowd copied at many pitches, with a rugby crowd lowered behind them and a few men close by.",
+      "measured": {
+        "seconds": 2.0,
+        "lufs": -19.0,
+        "dbtp": -11.6,
+        "head_ms": 1,
+        "tail_ms": 119,
+        "kb": 24
+      }
+    },
+    {
+      "file": "cues/charge-roar-3.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/221544/",
+          "title": "Wounded man scream",
+          "author": "joseppujol",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/324756/",
+          "title": "Sports Crowd Various Sounds",
+          "author": "FlatHill",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/325548/",
+          "title": "Man screaming.wav",
+          "author": "Archeos",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/427972/",
+          "title": "male grunt.wav",
+          "author": "lipalearning",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/474651/",
+          "title": "Voice_Male_Attack_Mono.wav",
+          "author": "Nox_Sound",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/521830/",
+          "title": "Middle Ages War Cry.wav",
+          "author": "joelcarrsound",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/521831/",
+          "title": "Middle Ages War Cry 3.wav",
+          "author": "joelcarrsound",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/521832/",
+          "title": "Middle Ages War Cry 2.wav",
+          "author": "joelcarrsound",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547204/",
+          "title": "Voice_AdultMale_PainGrunts_08.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547207/",
+          "title": "Voice_AdultMale_PainGrunts_05.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547209/",
+          "title": "Voice_AdultMale_PainGrunts_09.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/556976/",
+          "title": "Male Screams [1]",
+          "author": "marc3122",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/610998/",
+          "title": "Medium Male Pain Grunts",
+          "author": "unfa",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Three shouts of a re-enactment crowd copied at many pitches, with a rugby crowd lowered behind them and a few men close by.",
+      "measured": {
+        "seconds": 2.9,
+        "lufs": -19.0,
+        "dbtp": -11.0,
+        "head_ms": 2,
+        "tail_ms": 136,
+        "kb": 35
+      }
+    },
+    {
+      "file": "cues/charge-roar-4.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/221544/",
+          "title": "Wounded man scream",
+          "author": "joseppujol",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/324756/",
+          "title": "Sports Crowd Various Sounds",
+          "author": "FlatHill",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/325548/",
+          "title": "Man screaming.wav",
+          "author": "Archeos",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/427972/",
+          "title": "male grunt.wav",
+          "author": "lipalearning",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/474651/",
+          "title": "Voice_Male_Attack_Mono.wav",
+          "author": "Nox_Sound",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/521830/",
+          "title": "Middle Ages War Cry.wav",
+          "author": "joelcarrsound",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/521831/",
+          "title": "Middle Ages War Cry 3.wav",
+          "author": "joelcarrsound",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/521832/",
+          "title": "Middle Ages War Cry 2.wav",
+          "author": "joelcarrsound",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547204/",
+          "title": "Voice_AdultMale_PainGrunts_08.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547207/",
+          "title": "Voice_AdultMale_PainGrunts_05.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547209/",
+          "title": "Voice_AdultMale_PainGrunts_09.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/556976/",
+          "title": "Male Screams [1]",
+          "author": "marc3122",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/610998/",
+          "title": "Medium Male Pain Grunts",
+          "author": "unfa",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Three shouts of a re-enactment crowd copied at many pitches, with a rugby crowd lowered behind them and a few men close by.",
+      "measured": {
+        "seconds": 2.7,
+        "lufs": -19.0,
+        "dbtp": -11.2,
+        "head_ms": 1,
+        "tail_ms": 120,
+        "kb": 32
+      }
+    },
+    {
       "file": "cues/clash-crowd.mp3",
       "sources": [
         {
@@ -761,6 +3488,231 @@
       }
     },
     {
+      "file": "cues/hooves-run.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/180231/",
+          "title": "armor",
+          "author": "juryduty",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/331719/",
+          "title": "Belt Buckle",
+          "author": "IndigoRay",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/467120/",
+          "title": "Armor",
+          "author": "CalGre",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/527430/",
+          "title": "6 horses gallop.wav",
+          "author": "bruno.auzet",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547967/",
+          "title": "a_herd_of_horses.wav",
+          "author": "gurek",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Pieces of two herds at a run laid three deep, their swells evened out, with gear shaken over them; made to loop.",
+      "measured": {
+        "seconds": 14.25,
+        "lufs": -20.0,
+        "dbtp": -9.8,
+        "head_ms": 0,
+        "tail_ms": 0,
+        "kb": 224
+      }
+    },
+    {
+      "file": "cues/javelin-throw-1.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/218895/",
+          "title": "human grunts 3",
+          "author": "Halgrimm",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384910/",
+          "title": "Arrow Flying 2",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/427823/",
+          "title": "Whoosh #1",
+          "author": "Kinoton",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/511023/",
+          "title": "Male Fight Grunts",
+          "author": "ale-batec",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/60013/",
+          "title": "Whoosh",
+          "author": "qubodup",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "One grunt, then a swung stick and an arrow's flight.",
+      "measured": {
+        "seconds": 0.64,
+        "lufs": -21.0,
+        "dbtp": -6.2,
+        "head_ms": 1,
+        "tail_ms": 36,
+        "kb": 8
+      }
+    },
+    {
+      "file": "cues/javelin-throw-2.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/218895/",
+          "title": "human grunts 3",
+          "author": "Halgrimm",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384910/",
+          "title": "Arrow Flying 2",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/427823/",
+          "title": "Whoosh #1",
+          "author": "Kinoton",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/511023/",
+          "title": "Male Fight Grunts",
+          "author": "ale-batec",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/60013/",
+          "title": "Whoosh",
+          "author": "qubodup",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "One grunt, then a swung stick and an arrow's flight.",
+      "measured": {
+        "seconds": 0.68,
+        "lufs": -21.0,
+        "dbtp": -8.1,
+        "head_ms": 0,
+        "tail_ms": 36,
+        "kb": 9
+      }
+    },
+    {
+      "file": "cues/javelin-throw-3.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/218895/",
+          "title": "human grunts 3",
+          "author": "Halgrimm",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384910/",
+          "title": "Arrow Flying 2",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/427823/",
+          "title": "Whoosh #1",
+          "author": "Kinoton",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/511023/",
+          "title": "Male Fight Grunts",
+          "author": "ale-batec",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/60013/",
+          "title": "Whoosh",
+          "author": "qubodup",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "One grunt, then a swung stick and an arrow's flight.",
+      "measured": {
+        "seconds": 0.59,
+        "lufs": -21.0,
+        "dbtp": -8.6,
+        "head_ms": 1,
+        "tail_ms": 34,
+        "kb": 8
+      }
+    },
+    {
+      "file": "cues/javelin-throw-4.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/218895/",
+          "title": "human grunts 3",
+          "author": "Halgrimm",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/384910/",
+          "title": "Arrow Flying 2",
+          "author": "Ali_6868",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/427823/",
+          "title": "Whoosh #1",
+          "author": "Kinoton",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/511023/",
+          "title": "Male Fight Grunts",
+          "author": "ale-batec",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/60013/",
+          "title": "Whoosh",
+          "author": "qubodup",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "One grunt, then a swung stick and an arrow's flight.",
+      "measured": {
+        "seconds": 0.62,
+        "lufs": -21.0,
+        "dbtp": -7.4,
+        "head_ms": 1,
+        "tail_ms": 36,
+        "kb": 8
+      }
+    },
+    {
       "file": "cues/march-feet.mp3",
       "sources": [
         {
@@ -920,6 +3872,2622 @@
         "head_ms": 0,
         "tail_ms": 0,
         "kb": 319
+      }
+    },
+    {
+      "file": "cues/pain-near-1.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/221544/",
+          "title": "Wounded man scream",
+          "author": "joseppujol",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/325548/",
+          "title": "Man screaming.wav",
+          "author": "Archeos",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/474651/",
+          "title": "Voice_Male_Attack_Mono.wav",
+          "author": "Nox_Sound",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547204/",
+          "title": "Voice_AdultMale_PainGrunts_08.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547207/",
+          "title": "Voice_AdultMale_PainGrunts_05.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/556976/",
+          "title": "Male Screams [1]",
+          "author": "marc3122",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/610998/",
+          "title": "Medium Male Pain Grunts",
+          "author": "unfa",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/839522/",
+          "title": "Video Game Character Grunt",
+          "author": "iampatrick",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "One cry of one man, lowered a little, shortened, set a few metres away out of doors.",
+      "measured": {
+        "seconds": 0.48,
+        "lufs": -20.0,
+        "dbtp": -9.5,
+        "head_ms": 1,
+        "tail_ms": 79,
+        "kb": 6
+      }
+    },
+    {
+      "file": "cues/pain-near-10.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/221544/",
+          "title": "Wounded man scream",
+          "author": "joseppujol",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/325548/",
+          "title": "Man screaming.wav",
+          "author": "Archeos",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/474651/",
+          "title": "Voice_Male_Attack_Mono.wav",
+          "author": "Nox_Sound",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547204/",
+          "title": "Voice_AdultMale_PainGrunts_08.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547207/",
+          "title": "Voice_AdultMale_PainGrunts_05.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/556976/",
+          "title": "Male Screams [1]",
+          "author": "marc3122",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/610998/",
+          "title": "Medium Male Pain Grunts",
+          "author": "unfa",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/839522/",
+          "title": "Video Game Character Grunt",
+          "author": "iampatrick",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "One cry of one man, lowered a little, shortened, set a few metres away out of doors.",
+      "measured": {
+        "seconds": 0.49,
+        "lufs": -20.1,
+        "dbtp": -10.1,
+        "head_ms": 2,
+        "tail_ms": 86,
+        "kb": 6
+      }
+    },
+    {
+      "file": "cues/pain-near-2.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/221544/",
+          "title": "Wounded man scream",
+          "author": "joseppujol",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/325548/",
+          "title": "Man screaming.wav",
+          "author": "Archeos",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/474651/",
+          "title": "Voice_Male_Attack_Mono.wav",
+          "author": "Nox_Sound",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547204/",
+          "title": "Voice_AdultMale_PainGrunts_08.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547207/",
+          "title": "Voice_AdultMale_PainGrunts_05.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/556976/",
+          "title": "Male Screams [1]",
+          "author": "marc3122",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/610998/",
+          "title": "Medium Male Pain Grunts",
+          "author": "unfa",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/839522/",
+          "title": "Video Game Character Grunt",
+          "author": "iampatrick",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "One cry of one man, lowered a little, shortened, set a few metres away out of doors.",
+      "measured": {
+        "seconds": 0.86,
+        "lufs": -20.0,
+        "dbtp": -10.5,
+        "head_ms": 1,
+        "tail_ms": 72,
+        "kb": 11
+      }
+    },
+    {
+      "file": "cues/pain-near-3.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/221544/",
+          "title": "Wounded man scream",
+          "author": "joseppujol",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/325548/",
+          "title": "Man screaming.wav",
+          "author": "Archeos",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/474651/",
+          "title": "Voice_Male_Attack_Mono.wav",
+          "author": "Nox_Sound",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547204/",
+          "title": "Voice_AdultMale_PainGrunts_08.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547207/",
+          "title": "Voice_AdultMale_PainGrunts_05.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/556976/",
+          "title": "Male Screams [1]",
+          "author": "marc3122",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/610998/",
+          "title": "Medium Male Pain Grunts",
+          "author": "unfa",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/839522/",
+          "title": "Video Game Character Grunt",
+          "author": "iampatrick",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "One cry of one man, lowered a little, shortened, set a few metres away out of doors.",
+      "measured": {
+        "seconds": 0.46,
+        "lufs": -20.0,
+        "dbtp": -8.5,
+        "head_ms": 1,
+        "tail_ms": 142,
+        "kb": 6
+      }
+    },
+    {
+      "file": "cues/pain-near-4.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/221544/",
+          "title": "Wounded man scream",
+          "author": "joseppujol",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/325548/",
+          "title": "Man screaming.wav",
+          "author": "Archeos",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/474651/",
+          "title": "Voice_Male_Attack_Mono.wav",
+          "author": "Nox_Sound",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547204/",
+          "title": "Voice_AdultMale_PainGrunts_08.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547207/",
+          "title": "Voice_AdultMale_PainGrunts_05.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/556976/",
+          "title": "Male Screams [1]",
+          "author": "marc3122",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/610998/",
+          "title": "Medium Male Pain Grunts",
+          "author": "unfa",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/839522/",
+          "title": "Video Game Character Grunt",
+          "author": "iampatrick",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "One cry of one man, lowered a little, shortened, set a few metres away out of doors.",
+      "measured": {
+        "seconds": 0.46,
+        "lufs": -20.0,
+        "dbtp": -7.8,
+        "head_ms": 1,
+        "tail_ms": 99,
+        "kb": 6
+      }
+    },
+    {
+      "file": "cues/pain-near-5.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/221544/",
+          "title": "Wounded man scream",
+          "author": "joseppujol",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/325548/",
+          "title": "Man screaming.wav",
+          "author": "Archeos",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/474651/",
+          "title": "Voice_Male_Attack_Mono.wav",
+          "author": "Nox_Sound",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547204/",
+          "title": "Voice_AdultMale_PainGrunts_08.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547207/",
+          "title": "Voice_AdultMale_PainGrunts_05.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/556976/",
+          "title": "Male Screams [1]",
+          "author": "marc3122",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/610998/",
+          "title": "Medium Male Pain Grunts",
+          "author": "unfa",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/839522/",
+          "title": "Video Game Character Grunt",
+          "author": "iampatrick",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "One cry of one man, lowered a little, shortened, set a few metres away out of doors.",
+      "measured": {
+        "seconds": 0.62,
+        "lufs": -20.0,
+        "dbtp": -10.2,
+        "head_ms": 0,
+        "tail_ms": 101,
+        "kb": 8
+      }
+    },
+    {
+      "file": "cues/pain-near-6.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/221544/",
+          "title": "Wounded man scream",
+          "author": "joseppujol",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/325548/",
+          "title": "Man screaming.wav",
+          "author": "Archeos",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/474651/",
+          "title": "Voice_Male_Attack_Mono.wav",
+          "author": "Nox_Sound",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547204/",
+          "title": "Voice_AdultMale_PainGrunts_08.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547207/",
+          "title": "Voice_AdultMale_PainGrunts_05.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/556976/",
+          "title": "Male Screams [1]",
+          "author": "marc3122",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/610998/",
+          "title": "Medium Male Pain Grunts",
+          "author": "unfa",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/839522/",
+          "title": "Video Game Character Grunt",
+          "author": "iampatrick",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "One cry of one man, lowered a little, shortened, set a few metres away out of doors.",
+      "measured": {
+        "seconds": 0.46,
+        "lufs": -20.1,
+        "dbtp": -7.7,
+        "head_ms": 1,
+        "tail_ms": 108,
+        "kb": 6
+      }
+    },
+    {
+      "file": "cues/pain-near-7.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/221544/",
+          "title": "Wounded man scream",
+          "author": "joseppujol",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/325548/",
+          "title": "Man screaming.wav",
+          "author": "Archeos",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/474651/",
+          "title": "Voice_Male_Attack_Mono.wav",
+          "author": "Nox_Sound",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547204/",
+          "title": "Voice_AdultMale_PainGrunts_08.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547207/",
+          "title": "Voice_AdultMale_PainGrunts_05.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/556976/",
+          "title": "Male Screams [1]",
+          "author": "marc3122",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/610998/",
+          "title": "Medium Male Pain Grunts",
+          "author": "unfa",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/839522/",
+          "title": "Video Game Character Grunt",
+          "author": "iampatrick",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "One cry of one man, lowered a little, shortened, set a few metres away out of doors.",
+      "measured": {
+        "seconds": 0.85,
+        "lufs": -20.0,
+        "dbtp": -11.8,
+        "head_ms": 1,
+        "tail_ms": 100,
+        "kb": 11
+      }
+    },
+    {
+      "file": "cues/pain-near-8.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/221544/",
+          "title": "Wounded man scream",
+          "author": "joseppujol",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/325548/",
+          "title": "Man screaming.wav",
+          "author": "Archeos",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/474651/",
+          "title": "Voice_Male_Attack_Mono.wav",
+          "author": "Nox_Sound",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547204/",
+          "title": "Voice_AdultMale_PainGrunts_08.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547207/",
+          "title": "Voice_AdultMale_PainGrunts_05.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/556976/",
+          "title": "Male Screams [1]",
+          "author": "marc3122",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/610998/",
+          "title": "Medium Male Pain Grunts",
+          "author": "unfa",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/839522/",
+          "title": "Video Game Character Grunt",
+          "author": "iampatrick",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "One cry of one man, lowered a little, shortened, set a few metres away out of doors.",
+      "measured": {
+        "seconds": 0.77,
+        "lufs": -19.9,
+        "dbtp": -11.7,
+        "head_ms": 1,
+        "tail_ms": 100,
+        "kb": 10
+      }
+    },
+    {
+      "file": "cues/pain-near-9.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/221544/",
+          "title": "Wounded man scream",
+          "author": "joseppujol",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/325548/",
+          "title": "Man screaming.wav",
+          "author": "Archeos",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/474651/",
+          "title": "Voice_Male_Attack_Mono.wav",
+          "author": "Nox_Sound",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547204/",
+          "title": "Voice_AdultMale_PainGrunts_08.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547207/",
+          "title": "Voice_AdultMale_PainGrunts_05.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/556976/",
+          "title": "Male Screams [1]",
+          "author": "marc3122",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/610998/",
+          "title": "Medium Male Pain Grunts",
+          "author": "unfa",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/839522/",
+          "title": "Video Game Character Grunt",
+          "author": "iampatrick",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "One cry of one man, lowered a little, shortened, set a few metres away out of doors.",
+      "measured": {
+        "seconds": 0.75,
+        "lufs": -20.0,
+        "dbtp": -8.9,
+        "head_ms": 0,
+        "tail_ms": 79,
+        "kb": 10
+      }
+    },
+    {
+      "file": "cues/rout-break-1.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/211450/",
+          "title": "Body Hitting Wooden Door",
+          "author": "FlatHill",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/221544/",
+          "title": "Wounded man scream",
+          "author": "joseppujol",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/266346/",
+          "title": "body falls.wav",
+          "author": "Ephisus",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/325548/",
+          "title": "Man screaming.wav",
+          "author": "Archeos",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/343164/",
+          "title": "Wood Crash.mp3",
+          "author": "benjaminpotter",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/344420/",
+          "title": "Metal Clatter 2.wav",
+          "author": "jawbutch",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/389811/",
+          "title": "Wooden Door Slamming Open.wav",
+          "author": "krnash",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/391364/",
+          "title": "Cry of fear - Collective.wav",
+          "author": "guamorims",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/427972/",
+          "title": "male grunt.wav",
+          "author": "lipalearning",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/474651/",
+          "title": "Voice_Male_Attack_Mono.wav",
+          "author": "Nox_Sound",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/477435/",
+          "title": "Copper and Metal pieces dropping on hardwood surface",
+          "author": "Rvgerxini",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/491405/",
+          "title": "Crowd in panic",
+          "author": "IENBA",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/504626/",
+          "title": "BODY FALL - V HVY - DIRT",
+          "author": "leonelmail",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547204/",
+          "title": "Voice_AdultMale_PainGrunts_08.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547207/",
+          "title": "Voice_AdultMale_PainGrunts_05.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547209/",
+          "title": "Voice_AdultMale_PainGrunts_09.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/556976/",
+          "title": "Male Screams [1]",
+          "author": "marc3122",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569714/",
+          "title": "Wood Impact Multiple Planks 1 9",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569715/",
+          "title": "Wood Impact Multiple Planks 1 10",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569716/",
+          "title": "Wood Impact Multiple Planks 1 11",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569717/",
+          "title": "Wood Impact Multiple Planks 1 12",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569718/",
+          "title": "Wood Impact Multiple Planks 1 13",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569719/",
+          "title": "Wood Impact Multiple Planks 1 14",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569720/",
+          "title": "Wood Impact Multiple Planks 1 15",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569721/",
+          "title": "Wood Impact Multiple Planks 1 16",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569722/",
+          "title": "Wood Impact Multiple Planks 1 17",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/587443/",
+          "title": "Scrap metal dropping / crashing",
+          "author": "SamsterBirdies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/610998/",
+          "title": "Medium Male Pain Grunts",
+          "author": "unfa",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/182112/",
+          "title": "Shield / sword hits",
+          "author": "PixelsphereStudios",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/345308/",
+          "title": "Sword sounds compilation",
+          "author": "SamsterBirdies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/449955/",
+          "title": "Wooden Thud (Mono)",
+          "author": "Breviceps",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/658736/",
+          "title": "Sword Clashes (Assorted)",
+          "author": "courter",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/815763/",
+          "title": "Sword hit (low metal)",
+          "author": "xkeril",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Metal and wood thrown down, and frightened crowds and single men lowered in pitch and made to climb.",
+      "measured": {
+        "seconds": 2.8,
+        "lufs": -18.0,
+        "dbtp": -10.0,
+        "head_ms": 0,
+        "tail_ms": 244,
+        "kb": 39
+      }
+    },
+    {
+      "file": "cues/rout-break-2.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/211450/",
+          "title": "Body Hitting Wooden Door",
+          "author": "FlatHill",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/221544/",
+          "title": "Wounded man scream",
+          "author": "joseppujol",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/266346/",
+          "title": "body falls.wav",
+          "author": "Ephisus",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/325548/",
+          "title": "Man screaming.wav",
+          "author": "Archeos",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/343164/",
+          "title": "Wood Crash.mp3",
+          "author": "benjaminpotter",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/344420/",
+          "title": "Metal Clatter 2.wav",
+          "author": "jawbutch",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/389811/",
+          "title": "Wooden Door Slamming Open.wav",
+          "author": "krnash",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/391364/",
+          "title": "Cry of fear - Collective.wav",
+          "author": "guamorims",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/427972/",
+          "title": "male grunt.wav",
+          "author": "lipalearning",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/474651/",
+          "title": "Voice_Male_Attack_Mono.wav",
+          "author": "Nox_Sound",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/477435/",
+          "title": "Copper and Metal pieces dropping on hardwood surface",
+          "author": "Rvgerxini",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/491405/",
+          "title": "Crowd in panic",
+          "author": "IENBA",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/504626/",
+          "title": "BODY FALL - V HVY - DIRT",
+          "author": "leonelmail",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547204/",
+          "title": "Voice_AdultMale_PainGrunts_08.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547207/",
+          "title": "Voice_AdultMale_PainGrunts_05.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547209/",
+          "title": "Voice_AdultMale_PainGrunts_09.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/556976/",
+          "title": "Male Screams [1]",
+          "author": "marc3122",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569714/",
+          "title": "Wood Impact Multiple Planks 1 9",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569715/",
+          "title": "Wood Impact Multiple Planks 1 10",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569716/",
+          "title": "Wood Impact Multiple Planks 1 11",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569717/",
+          "title": "Wood Impact Multiple Planks 1 12",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569718/",
+          "title": "Wood Impact Multiple Planks 1 13",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569719/",
+          "title": "Wood Impact Multiple Planks 1 14",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569720/",
+          "title": "Wood Impact Multiple Planks 1 15",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569721/",
+          "title": "Wood Impact Multiple Planks 1 16",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569722/",
+          "title": "Wood Impact Multiple Planks 1 17",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/587443/",
+          "title": "Scrap metal dropping / crashing",
+          "author": "SamsterBirdies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/610998/",
+          "title": "Medium Male Pain Grunts",
+          "author": "unfa",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/182112/",
+          "title": "Shield / sword hits",
+          "author": "PixelsphereStudios",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/345308/",
+          "title": "Sword sounds compilation",
+          "author": "SamsterBirdies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/449955/",
+          "title": "Wooden Thud (Mono)",
+          "author": "Breviceps",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/658736/",
+          "title": "Sword Clashes (Assorted)",
+          "author": "courter",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/815763/",
+          "title": "Sword hit (low metal)",
+          "author": "xkeril",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Metal and wood thrown down, and frightened crowds and single men lowered in pitch and made to climb.",
+      "measured": {
+        "seconds": 2.3,
+        "lufs": -18.0,
+        "dbtp": -9.5,
+        "head_ms": 1,
+        "tail_ms": 209,
+        "kb": 33
+      }
+    },
+    {
+      "file": "cues/rout-break-3.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/211450/",
+          "title": "Body Hitting Wooden Door",
+          "author": "FlatHill",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/221544/",
+          "title": "Wounded man scream",
+          "author": "joseppujol",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/266346/",
+          "title": "body falls.wav",
+          "author": "Ephisus",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/325548/",
+          "title": "Man screaming.wav",
+          "author": "Archeos",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/343164/",
+          "title": "Wood Crash.mp3",
+          "author": "benjaminpotter",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/344420/",
+          "title": "Metal Clatter 2.wav",
+          "author": "jawbutch",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/389811/",
+          "title": "Wooden Door Slamming Open.wav",
+          "author": "krnash",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/391364/",
+          "title": "Cry of fear - Collective.wav",
+          "author": "guamorims",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/427972/",
+          "title": "male grunt.wav",
+          "author": "lipalearning",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/474651/",
+          "title": "Voice_Male_Attack_Mono.wav",
+          "author": "Nox_Sound",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/477435/",
+          "title": "Copper and Metal pieces dropping on hardwood surface",
+          "author": "Rvgerxini",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/491405/",
+          "title": "Crowd in panic",
+          "author": "IENBA",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/504626/",
+          "title": "BODY FALL - V HVY - DIRT",
+          "author": "leonelmail",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547204/",
+          "title": "Voice_AdultMale_PainGrunts_08.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547207/",
+          "title": "Voice_AdultMale_PainGrunts_05.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547209/",
+          "title": "Voice_AdultMale_PainGrunts_09.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/556976/",
+          "title": "Male Screams [1]",
+          "author": "marc3122",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569714/",
+          "title": "Wood Impact Multiple Planks 1 9",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569715/",
+          "title": "Wood Impact Multiple Planks 1 10",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569716/",
+          "title": "Wood Impact Multiple Planks 1 11",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569717/",
+          "title": "Wood Impact Multiple Planks 1 12",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569718/",
+          "title": "Wood Impact Multiple Planks 1 13",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569719/",
+          "title": "Wood Impact Multiple Planks 1 14",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569720/",
+          "title": "Wood Impact Multiple Planks 1 15",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569721/",
+          "title": "Wood Impact Multiple Planks 1 16",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569722/",
+          "title": "Wood Impact Multiple Planks 1 17",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/587443/",
+          "title": "Scrap metal dropping / crashing",
+          "author": "SamsterBirdies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/610998/",
+          "title": "Medium Male Pain Grunts",
+          "author": "unfa",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/182112/",
+          "title": "Shield / sword hits",
+          "author": "PixelsphereStudios",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/345308/",
+          "title": "Sword sounds compilation",
+          "author": "SamsterBirdies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/449955/",
+          "title": "Wooden Thud (Mono)",
+          "author": "Breviceps",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/658736/",
+          "title": "Sword Clashes (Assorted)",
+          "author": "courter",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/815763/",
+          "title": "Sword hit (low metal)",
+          "author": "xkeril",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Metal and wood thrown down, and frightened crowds and single men lowered in pitch and made to climb.",
+      "measured": {
+        "seconds": 2.7,
+        "lufs": -18.0,
+        "dbtp": -9.7,
+        "head_ms": 2,
+        "tail_ms": 269,
+        "kb": 38
+      }
+    },
+    {
+      "file": "cues/rout-break-4.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/211450/",
+          "title": "Body Hitting Wooden Door",
+          "author": "FlatHill",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/221544/",
+          "title": "Wounded man scream",
+          "author": "joseppujol",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/266346/",
+          "title": "body falls.wav",
+          "author": "Ephisus",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/325548/",
+          "title": "Man screaming.wav",
+          "author": "Archeos",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/343164/",
+          "title": "Wood Crash.mp3",
+          "author": "benjaminpotter",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/344420/",
+          "title": "Metal Clatter 2.wav",
+          "author": "jawbutch",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/389811/",
+          "title": "Wooden Door Slamming Open.wav",
+          "author": "krnash",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/391364/",
+          "title": "Cry of fear - Collective.wav",
+          "author": "guamorims",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/427972/",
+          "title": "male grunt.wav",
+          "author": "lipalearning",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/474651/",
+          "title": "Voice_Male_Attack_Mono.wav",
+          "author": "Nox_Sound",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/477435/",
+          "title": "Copper and Metal pieces dropping on hardwood surface",
+          "author": "Rvgerxini",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/491405/",
+          "title": "Crowd in panic",
+          "author": "IENBA",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/504626/",
+          "title": "BODY FALL - V HVY - DIRT",
+          "author": "leonelmail",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547204/",
+          "title": "Voice_AdultMale_PainGrunts_08.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547207/",
+          "title": "Voice_AdultMale_PainGrunts_05.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547209/",
+          "title": "Voice_AdultMale_PainGrunts_09.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/556976/",
+          "title": "Male Screams [1]",
+          "author": "marc3122",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569714/",
+          "title": "Wood Impact Multiple Planks 1 9",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569715/",
+          "title": "Wood Impact Multiple Planks 1 10",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569716/",
+          "title": "Wood Impact Multiple Planks 1 11",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569717/",
+          "title": "Wood Impact Multiple Planks 1 12",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569718/",
+          "title": "Wood Impact Multiple Planks 1 13",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569719/",
+          "title": "Wood Impact Multiple Planks 1 14",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569720/",
+          "title": "Wood Impact Multiple Planks 1 15",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569721/",
+          "title": "Wood Impact Multiple Planks 1 16",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569722/",
+          "title": "Wood Impact Multiple Planks 1 17",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/587443/",
+          "title": "Scrap metal dropping / crashing",
+          "author": "SamsterBirdies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/610998/",
+          "title": "Medium Male Pain Grunts",
+          "author": "unfa",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/182112/",
+          "title": "Shield / sword hits",
+          "author": "PixelsphereStudios",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/345308/",
+          "title": "Sword sounds compilation",
+          "author": "SamsterBirdies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/449955/",
+          "title": "Wooden Thud (Mono)",
+          "author": "Breviceps",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/658736/",
+          "title": "Sword Clashes (Assorted)",
+          "author": "courter",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/815763/",
+          "title": "Sword hit (low metal)",
+          "author": "xkeril",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Metal and wood thrown down, and frightened crowds and single men lowered in pitch and made to climb.",
+      "measured": {
+        "seconds": 2.8,
+        "lufs": -18.0,
+        "dbtp": -9.5,
+        "head_ms": 1,
+        "tail_ms": 261,
+        "kb": 39
+      }
+    },
+    {
+      "file": "cues/rout-crowd.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/180231/",
+          "title": "armor",
+          "author": "juryduty",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/221544/",
+          "title": "Wounded man scream",
+          "author": "joseppujol",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/264469/",
+          "title": "Footsteps Dirt 01",
+          "author": "aglinder",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/325548/",
+          "title": "Man screaming.wav",
+          "author": "Archeos",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/427972/",
+          "title": "male grunt.wav",
+          "author": "lipalearning",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/467120/",
+          "title": "Armor",
+          "author": "CalGre",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/474651/",
+          "title": "Voice_Male_Attack_Mono.wav",
+          "author": "Nox_Sound",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/491405/",
+          "title": "Crowd in panic",
+          "author": "IENBA",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547204/",
+          "title": "Voice_AdultMale_PainGrunts_08.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547207/",
+          "title": "Voice_AdultMale_PainGrunts_05.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547209/",
+          "title": "Voice_AdultMale_PainGrunts_09.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/556976/",
+          "title": "Male Screams [1]",
+          "author": "marc3122",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/610998/",
+          "title": "Medium Male Pain Grunts",
+          "author": "unfa",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/635051/",
+          "title": "Running Footsteps on Grass",
+          "author": "sillygrizzlies",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Single running steps and gear laid as ninety men out of step, with a frightened crowd cut into pieces under half a second and lowered; made to loop.",
+      "measured": {
+        "seconds": 14.25,
+        "lufs": -20.0,
+        "dbtp": -12.2,
+        "head_ms": 0,
+        "tail_ms": 0,
+        "kb": 224
+      }
+    },
+    {
+      "file": "cues/wind-field.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/146436/",
+          "title": "Dry grass rustling in the wind, in the desert of Chile.",
+          "author": "felix.blume",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/454364/",
+          "title": "wind medium brisk breeze through stiff dry corn stalks or grass sharp whistle.flac",
+          "author": "kyles",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/666175/",
+          "title": "Wind in dry tall grass bulrush type, close recording with muffled air sometimes, gust of wind, far away tree, recorded in Arivaca Road desert in Arizona",
+          "author": "felix.blume",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "The steadiest stretches of three recordings of wind in dry grass, laid together and evened out; made to loop.",
+      "measured": {
+        "seconds": 24.25,
+        "lufs": -26.0,
+        "dbtp": -16.0,
+        "head_ms": 0,
+        "tail_ms": 0,
+        "kb": 285
+      }
+    },
+    {
+      "file": "listen/break-a.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/211450/",
+          "title": "Body Hitting Wooden Door",
+          "author": "FlatHill",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/221544/",
+          "title": "Wounded man scream",
+          "author": "joseppujol",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/266346/",
+          "title": "body falls.wav",
+          "author": "Ephisus",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/325548/",
+          "title": "Man screaming.wav",
+          "author": "Archeos",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/343164/",
+          "title": "Wood Crash.mp3",
+          "author": "benjaminpotter",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/344420/",
+          "title": "Metal Clatter 2.wav",
+          "author": "jawbutch",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/389811/",
+          "title": "Wooden Door Slamming Open.wav",
+          "author": "krnash",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/391364/",
+          "title": "Cry of fear - Collective.wav",
+          "author": "guamorims",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/427972/",
+          "title": "male grunt.wav",
+          "author": "lipalearning",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/474651/",
+          "title": "Voice_Male_Attack_Mono.wav",
+          "author": "Nox_Sound",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/477435/",
+          "title": "Copper and Metal pieces dropping on hardwood surface",
+          "author": "Rvgerxini",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/491405/",
+          "title": "Crowd in panic",
+          "author": "IENBA",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/504626/",
+          "title": "BODY FALL - V HVY - DIRT",
+          "author": "leonelmail",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547204/",
+          "title": "Voice_AdultMale_PainGrunts_08.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547207/",
+          "title": "Voice_AdultMale_PainGrunts_05.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547209/",
+          "title": "Voice_AdultMale_PainGrunts_09.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/556976/",
+          "title": "Male Screams [1]",
+          "author": "marc3122",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569714/",
+          "title": "Wood Impact Multiple Planks 1 9",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569715/",
+          "title": "Wood Impact Multiple Planks 1 10",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569716/",
+          "title": "Wood Impact Multiple Planks 1 11",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569717/",
+          "title": "Wood Impact Multiple Planks 1 12",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569718/",
+          "title": "Wood Impact Multiple Planks 1 13",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569719/",
+          "title": "Wood Impact Multiple Planks 1 14",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569720/",
+          "title": "Wood Impact Multiple Planks 1 15",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569721/",
+          "title": "Wood Impact Multiple Planks 1 16",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569722/",
+          "title": "Wood Impact Multiple Planks 1 17",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/587443/",
+          "title": "Scrap metal dropping / crashing",
+          "author": "SamsterBirdies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/610998/",
+          "title": "Medium Male Pain Grunts",
+          "author": "unfa",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/182112/",
+          "title": "Shield / sword hits",
+          "author": "PixelsphereStudios",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/345308/",
+          "title": "Sword sounds compilation",
+          "author": "SamsterBirdies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/449955/",
+          "title": "Wooden Thud (Mono)",
+          "author": "Breviceps",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/658736/",
+          "title": "Sword Clashes (Assorted)",
+          "author": "courter",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/815763/",
+          "title": "Sword hit (low metal)",
+          "author": "xkeril",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/635051/",
+          "title": "Running Footsteps on Grass",
+          "author": "sillygrizzlies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/763821/",
+          "title": "Crowd Commotion, Battle, Riot",
+          "author": "ShangusBurger (Shane Vincent)",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/764049/",
+          "title": "Crowd Yells Charge, Continues",
+          "author": "ShangusBurger (Shane Vincent)",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Two breaks of version a inside the sound of a fight. Metal and wood thrown down, and frightened crowds and single men lowered in pitch and made to climb.",
+      "measured": {
+        "seconds": 7.0,
+        "lufs": -18.0,
+        "dbtp": -7.0,
+        "head_ms": 23,
+        "tail_ms": 64,
+        "kb": 83
+      }
+    },
+    {
+      "file": "listen/break-b.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/211450/",
+          "title": "Body Hitting Wooden Door",
+          "author": "FlatHill",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/221544/",
+          "title": "Wounded man scream",
+          "author": "joseppujol",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/266346/",
+          "title": "body falls.wav",
+          "author": "Ephisus",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/325548/",
+          "title": "Man screaming.wav",
+          "author": "Archeos",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/343164/",
+          "title": "Wood Crash.mp3",
+          "author": "benjaminpotter",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/344420/",
+          "title": "Metal Clatter 2.wav",
+          "author": "jawbutch",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/389811/",
+          "title": "Wooden Door Slamming Open.wav",
+          "author": "krnash",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/391364/",
+          "title": "Cry of fear - Collective.wav",
+          "author": "guamorims",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/427972/",
+          "title": "male grunt.wav",
+          "author": "lipalearning",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/474651/",
+          "title": "Voice_Male_Attack_Mono.wav",
+          "author": "Nox_Sound",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/477435/",
+          "title": "Copper and Metal pieces dropping on hardwood surface",
+          "author": "Rvgerxini",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/491405/",
+          "title": "Crowd in panic",
+          "author": "IENBA",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/504626/",
+          "title": "BODY FALL - V HVY - DIRT",
+          "author": "leonelmail",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547204/",
+          "title": "Voice_AdultMale_PainGrunts_08.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547207/",
+          "title": "Voice_AdultMale_PainGrunts_05.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547209/",
+          "title": "Voice_AdultMale_PainGrunts_09.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/556976/",
+          "title": "Male Screams [1]",
+          "author": "marc3122",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569714/",
+          "title": "Wood Impact Multiple Planks 1 9",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569715/",
+          "title": "Wood Impact Multiple Planks 1 10",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569716/",
+          "title": "Wood Impact Multiple Planks 1 11",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569717/",
+          "title": "Wood Impact Multiple Planks 1 12",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569718/",
+          "title": "Wood Impact Multiple Planks 1 13",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569719/",
+          "title": "Wood Impact Multiple Planks 1 14",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569720/",
+          "title": "Wood Impact Multiple Planks 1 15",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569721/",
+          "title": "Wood Impact Multiple Planks 1 16",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569722/",
+          "title": "Wood Impact Multiple Planks 1 17",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/587443/",
+          "title": "Scrap metal dropping / crashing",
+          "author": "SamsterBirdies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/610998/",
+          "title": "Medium Male Pain Grunts",
+          "author": "unfa",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/182112/",
+          "title": "Shield / sword hits",
+          "author": "PixelsphereStudios",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/345308/",
+          "title": "Sword sounds compilation",
+          "author": "SamsterBirdies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/449955/",
+          "title": "Wooden Thud (Mono)",
+          "author": "Breviceps",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/658736/",
+          "title": "Sword Clashes (Assorted)",
+          "author": "courter",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/815763/",
+          "title": "Sword hit (low metal)",
+          "author": "xkeril",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/635051/",
+          "title": "Running Footsteps on Grass",
+          "author": "sillygrizzlies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/763821/",
+          "title": "Crowd Commotion, Battle, Riot",
+          "author": "ShangusBurger (Shane Vincent)",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/764049/",
+          "title": "Crowd Yells Charge, Continues",
+          "author": "ShangusBurger (Shane Vincent)",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Two breaks of version b inside the sound of a fight. Metal and wood thrown down, and frightened crowds and single men lowered in pitch and made to climb.",
+      "measured": {
+        "seconds": 7.0,
+        "lufs": -18.0,
+        "dbtp": -7.6,
+        "head_ms": 23,
+        "tail_ms": 66,
+        "kb": 83
+      }
+    },
+    {
+      "file": "listen/charge-a.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/211450/",
+          "title": "Body Hitting Wooden Door",
+          "author": "FlatHill",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/221544/",
+          "title": "Wounded man scream",
+          "author": "joseppujol",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/266346/",
+          "title": "body falls.wav",
+          "author": "Ephisus",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/325548/",
+          "title": "Man screaming.wav",
+          "author": "Archeos",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/343164/",
+          "title": "Wood Crash.mp3",
+          "author": "benjaminpotter",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/389811/",
+          "title": "Wooden Door Slamming Open.wav",
+          "author": "krnash",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/427972/",
+          "title": "male grunt.wav",
+          "author": "lipalearning",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/474651/",
+          "title": "Voice_Male_Attack_Mono.wav",
+          "author": "Nox_Sound",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/504626/",
+          "title": "BODY FALL - V HVY - DIRT",
+          "author": "leonelmail",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547204/",
+          "title": "Voice_AdultMale_PainGrunts_08.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547207/",
+          "title": "Voice_AdultMale_PainGrunts_05.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547209/",
+          "title": "Voice_AdultMale_PainGrunts_09.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/556976/",
+          "title": "Male Screams [1]",
+          "author": "marc3122",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569714/",
+          "title": "Wood Impact Multiple Planks 1 9",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569715/",
+          "title": "Wood Impact Multiple Planks 1 10",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569716/",
+          "title": "Wood Impact Multiple Planks 1 11",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569717/",
+          "title": "Wood Impact Multiple Planks 1 12",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569718/",
+          "title": "Wood Impact Multiple Planks 1 13",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569719/",
+          "title": "Wood Impact Multiple Planks 1 14",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569720/",
+          "title": "Wood Impact Multiple Planks 1 15",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569721/",
+          "title": "Wood Impact Multiple Planks 1 16",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569722/",
+          "title": "Wood Impact Multiple Planks 1 17",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/587443/",
+          "title": "Scrap metal dropping / crashing",
+          "author": "SamsterBirdies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/610998/",
+          "title": "Medium Male Pain Grunts",
+          "author": "unfa",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/182112/",
+          "title": "Shield / sword hits",
+          "author": "PixelsphereStudios",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/345308/",
+          "title": "Sword sounds compilation",
+          "author": "SamsterBirdies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/449955/",
+          "title": "Wooden Thud (Mono)",
+          "author": "Breviceps",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/658736/",
+          "title": "Sword Clashes (Assorted)",
+          "author": "courter",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/815763/",
+          "title": "Sword hit (low metal)",
+          "author": "xkeril",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/180231/",
+          "title": "armor",
+          "author": "juryduty",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/331719/",
+          "title": "Belt Buckle",
+          "author": "IndigoRay",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/467120/",
+          "title": "Armor",
+          "author": "CalGre",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/527430/",
+          "title": "6 horses gallop.wav",
+          "author": "bruno.auzet",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547967/",
+          "title": "a_herd_of_horses.wav",
+          "author": "gurek",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/324756/",
+          "title": "Sports Crowd Various Sounds",
+          "author": "FlatHill",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/521830/",
+          "title": "Middle Ages War Cry.wav",
+          "author": "joelcarrsound",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/521831/",
+          "title": "Middle Ages War Cry 3.wav",
+          "author": "joelcarrsound",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/521832/",
+          "title": "Middle Ages War Cry 2.wav",
+          "author": "joelcarrsound",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Hooves and a shout, then three blows of version a. A body against a door, slammed and dropped timber, falls, shields and winded men, lowered in pitch and set within a thirtieth of a second, with the ranks behind following.",
+      "measured": {
+        "seconds": 7.0,
+        "lufs": -18.0,
+        "dbtp": -5.3,
+        "head_ms": 39,
+        "tail_ms": 298,
+        "kb": 83
+      }
+    },
+    {
+      "file": "listen/charge-b.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/211450/",
+          "title": "Body Hitting Wooden Door",
+          "author": "FlatHill",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/221544/",
+          "title": "Wounded man scream",
+          "author": "joseppujol",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/266346/",
+          "title": "body falls.wav",
+          "author": "Ephisus",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/325548/",
+          "title": "Man screaming.wav",
+          "author": "Archeos",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/343164/",
+          "title": "Wood Crash.mp3",
+          "author": "benjaminpotter",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/347036/",
+          "title": "horse's whinny",
+          "author": "Kubuzz",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/389811/",
+          "title": "Wooden Door Slamming Open.wav",
+          "author": "krnash",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/427972/",
+          "title": "male grunt.wav",
+          "author": "lipalearning",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/474651/",
+          "title": "Voice_Male_Attack_Mono.wav",
+          "author": "Nox_Sound",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/504626/",
+          "title": "BODY FALL - V HVY - DIRT",
+          "author": "leonelmail",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/527430/",
+          "title": "6 horses gallop.wav",
+          "author": "bruno.auzet",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547204/",
+          "title": "Voice_AdultMale_PainGrunts_08.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547207/",
+          "title": "Voice_AdultMale_PainGrunts_05.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547209/",
+          "title": "Voice_AdultMale_PainGrunts_09.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/556976/",
+          "title": "Male Screams [1]",
+          "author": "marc3122",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569714/",
+          "title": "Wood Impact Multiple Planks 1 9",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569715/",
+          "title": "Wood Impact Multiple Planks 1 10",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569716/",
+          "title": "Wood Impact Multiple Planks 1 11",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569717/",
+          "title": "Wood Impact Multiple Planks 1 12",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569718/",
+          "title": "Wood Impact Multiple Planks 1 13",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569719/",
+          "title": "Wood Impact Multiple Planks 1 14",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569720/",
+          "title": "Wood Impact Multiple Planks 1 15",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569721/",
+          "title": "Wood Impact Multiple Planks 1 16",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/569722/",
+          "title": "Wood Impact Multiple Planks 1 17",
+          "author": "Sheyvan",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/587443/",
+          "title": "Scrap metal dropping / crashing",
+          "author": "SamsterBirdies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/610998/",
+          "title": "Medium Male Pain Grunts",
+          "author": "unfa",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/182112/",
+          "title": "Shield / sword hits",
+          "author": "PixelsphereStudios",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/345308/",
+          "title": "Sword sounds compilation",
+          "author": "SamsterBirdies",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/449955/",
+          "title": "Wooden Thud (Mono)",
+          "author": "Breviceps",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/658736/",
+          "title": "Sword Clashes (Assorted)",
+          "author": "courter",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/815763/",
+          "title": "Sword hit (low metal)",
+          "author": "xkeril",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/180231/",
+          "title": "armor",
+          "author": "juryduty",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/331719/",
+          "title": "Belt Buckle",
+          "author": "IndigoRay",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/467120/",
+          "title": "Armor",
+          "author": "CalGre",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547967/",
+          "title": "a_herd_of_horses.wav",
+          "author": "gurek",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/324756/",
+          "title": "Sports Crowd Various Sounds",
+          "author": "FlatHill",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/521830/",
+          "title": "Middle Ages War Cry.wav",
+          "author": "joelcarrsound",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/521831/",
+          "title": "Middle Ages War Cry 3.wav",
+          "author": "joelcarrsound",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/521832/",
+          "title": "Middle Ages War Cry 2.wav",
+          "author": "joelcarrsound",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Hooves and a shout, then three blows of version b. A body against a door, slammed and dropped timber, falls, shields and winded men, lowered in pitch and set within a thirtieth of a second, with the ranks behind following.",
+      "measured": {
+        "seconds": 7.0,
+        "lufs": -18.0,
+        "dbtp": -5.9,
+        "head_ms": 39,
+        "tail_ms": 316,
+        "kb": 83
       }
     },
     {
