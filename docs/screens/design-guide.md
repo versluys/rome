@@ -81,3 +81,7 @@ Plain on purpose, until the last spiral. The pictures are `city-*.jpg` and `real
 - **Two columns at both sizes.** What a player decides every turn is on the left at the top: what a city can train, and which cities can train now.
 - **Bright and quiet.** A free training slot is in last light when there are coin and men for a unit, and in the quiet color when there are not.
 - **Ember** answers an order that was refused, in the top bar, and warns of hunger. A button that is off has its reason in the quiet color under the unit's name, so a poor turn does not turn the page red. A reason that several units share stands once, under the table.
+
+## Three looks to pick from (#327)
+
+Buttons, panels, tables, spacing and states, in three ways: `docs/screens/looks/README.md`. Nothing in it is a rule until Eric picks.

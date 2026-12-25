@@ -44,7 +44,7 @@
   repeating-linear-gradient(90deg,rgb(26 18 12/.42) 0 1px,transparent 1px 3px) 100% 0/var(--reed,9px) 100% no-repeat,var(--fill)}
 
 /* Lettering that is struck */
-.sierra[data-look=a]>:not(.room) :is(h1,.name h1){background:linear-gradient(var(--light) 20%,var(--gold) 70%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 1px 0 var(--deep))}
+.sierra[data-look=a]>:not(.room) h1{background:linear-gradient(var(--light) 20%,var(--gold) 70%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 1px 0 var(--deep))}
 .sierra[data-look=a]>:not(.room) h1 small{-webkit-text-fill-color:var(--quiet)}
 
 /* A groove between rows: a dark cut with light on its lower lip */
@@ -74,4 +74,4 @@
 .sierra[data-look=a]>.sheet .title .name{align-self:flex-start;flex-grow:1.05;padding:19% 0 0}
 .sierra[data-look=a]>.sheet .title h1{font-size:54px}
 }
-@media (max-width:700px){.sierra[data-look=a]>.sheet .title .name{position:static;width:min(300px,80vw);align-self:center;flex:none}}
+@media (max-width:700px){.sierra[data-look=a]>.sheet .title .name{position:static;width:300px;padding-top:110px;align-self:center;flex:none}}

@@ -68,7 +68,13 @@
 .sierra[data-look=c]>.sheet .title .name{align-self:flex-start;padding-top:max(20px,13vh)}
 .sierra[data-look=c]>.sheet .title h1{color:var(--light);text-shadow:0 2px 0 rgb(20 19 24/.6),0 10px 34px rgb(238 106 44/.55)}
 .sierra[data-look=c]>.sheet .title .name p{color:var(--text)}
+/* The glow over the ridge breathes, unless the player asked his device for less motion. */
+.sierra[data-look=c]>.sheet:has(.title){isolation:isolate}
+.sierra[data-look=c]>.sheet .title::before{content:'';position:fixed;left:0;bottom:0;z-index:-1;width:60%;height:56%;pointer-events:none;background:radial-gradient(50% 50% at 42% 58%,rgb(238 106 44/.2),transparent);opacity:.5}
+@media (prefers-reduced-motion:no-preference){.sierra[data-look=c]>.sheet .title::before{animation:fire 4s ease-in-out infinite alternate}}
+@keyframes fire{0%{opacity:.25}35%{opacity:.8}60%{opacity:.45}100%{opacity:1}}
 @media (max-height:520px){
 .sierra[data-look=c]>.sheet .title .name{padding-top:26px}
 .sierra[data-look=c]>:not(.room) .train tbody th{padding-left:8px}
 }
+@media (max-width:700px){.sierra[data-look=c]>.sheet .title .name{align-self:stretch;padding-top:20px}}
