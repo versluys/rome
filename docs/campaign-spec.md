@@ -32,7 +32,7 @@ The state, the orders and the engine's surface are the contract in `src/shared/c
 - Whoever plays Aquilar picks an heir. The other three may not. Choices that are not allowed throw an error, because the contract gives a new game no other way to refuse.
 - **Units.** Aquilar starts with the River Republic list and Morivik with the Highland Clans list, both from `ARMIES` in `src/data/units.ts`, and Almadena with its own from `FACTION_LISTS`.
 - **Stand-in until #276 and #277.** Tallas borrows Aquilar's list until its phalanx works. This is one table, `START_LIST` in `src/campaign/rules.ts`. Aquilar and Tallas are neighbours and fight with the same units.
-- **Names.** The leading unit is called "General" in every army. The leaders in Notion are drafts Eric has not approved.
+- **Names (Eric, #321).** An army is called after whoever leads it, its general or its captain (`src/campaign/commanders.ts`). On the map, in panels and on buttons that is the name alone, "General Aurelio". In sentences it is "the army of General Aurelio", and for another faction's "the Tallas army of General Theron". A general takes the next name of its faction's list and keeps it for life. The lists are the Lead's draft in `src/data/officers.ts`, for Eric to edit. An older save gets its names when it is opened; its scouting parties keep theirs.
 - **The ground the player sees on turn 1** is noted as seen. See "The ground he knows".
 
 ### No scouting party
@@ -238,7 +238,7 @@ All of it happens in the army's own hex, costs nothing, and is refused while a b
 - **At most 20 units in an army** (Eric, Dec 24: "for now", to be looked at again in the last phase). `join`, `gather` and `muster` are refused when it would be more, and the panel says so. `gather` counts whoever is on the way already. An army that finds no room when it arrives stands beside the other one, and the player is told. The stewards keep to the same limit.
   - A garrison has no limit, and neither has a hex. So a full army and a garrison can still defend a city together with more than 20.
   - An army of an older save that is bigger keeps its units and takes in nobody.
-- **Names.** A new army gets the first free one of "Tallas army", "Second Tallas army", "Third Tallas army" and so on.
+- **Names.** A new army is called after its leader (#321). When an order or a battle puts somebody else at the head of an army, the news says who leads it now.
 - **The general** comes first in every list. An army or a garrison without him goes on without one.
 - **At least one unit stays** when an army is split. When all go into a garrison, the army is gone from the field.
 - **`ranks`** tells what was done.

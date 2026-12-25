@@ -46,6 +46,7 @@ export interface CampaignUnit {
 export interface CampaignArmy {
   readonly id: number;
   readonly faction: FactionCode;
+  /** After whoever leads it (Eric, #321): "army of Captain Serrano", and for another faction than the player's "Tallas army of General Theron". "The" goes before it. */
   readonly name: string;
   readonly hex: string;
   /** March allowance left this turn, in hundredths (MARCH_UNIT). */
@@ -215,6 +216,8 @@ export interface CampaignState {
   readonly economy?: Economy;
   /** The turn in which the next general of each faction comes of age (Eric, Dec 24). Missing in older saves. */
   readonly generals?: Readonly<Record<FactionCode, number>>;
+  /** How many generals of each faction have been given a name, so that no name comes back (#321). Missing in older saves. */
+  readonly namedGenerals?: Readonly<Partial<Record<FactionCode, number>>>;
   /** By id, smallest first. Missing while nobody has any. Other factions' fleets are in it too: ask `SeaApi.fleets`, never read it. */
   readonly fleets?: readonly CampaignFleet[];
   /** By id, smallest first. Missing while nobody builds any. */
@@ -532,7 +535,7 @@ export interface CampaignApi {
   battleWalls(s: CampaignState): readonly Wall[];
   /** How the pending battle can be settled without playing it, or null when none is pending or both sides could win it. May be missing: an engine without it never offers it. */
   settling?(s: CampaignState): SettleOffer | null;
-  /** Who leads an army: "General", or the name of the captain who leads one without a general. The same army keeps its captain. */
+  /** Who leads an army: "General Theron", or "Captain Nikandros" for one without a general. The same army keeps its captain. */
   leader(a: Pick<CampaignArmy, 'id' | 'faction' | 'units' | 'captain'>): string;
   /** The player's treasury, taxes and accounts. */
   realm(s: CampaignState): RealmView;
@@ -541,6 +544,8 @@ export interface CampaignApi {
   summary(s: CampaignState): CampaignSummary;
   /** Same state, same text, on every browser. */
   hash(s: CampaignState): string;
+  /** A state from a save, before it is shown: one from an older version gets what it lacks, such as the names of its generals. Optional only for the stub, as `sea` is. */
+  open?(s: CampaignState): CampaignState;
   /** Ships (#316). Optional only until the stub in tests/gates/campaign.test.ts has it. */
   readonly sea?: SeaApi;
 }

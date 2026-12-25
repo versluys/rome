@@ -19,7 +19,7 @@ function met(player: FactionCode, men = (n: number) => n, at = '4,0'): Game {
   g.s = put(put(g.s, g.army('valley').id, { hex: at }), g.army('basin').id, { hex: at === '4,0' ? '5,0' : '0,0' });
   g.s = { ...g.s, armies: g.s.armies.map(a => ({ ...a, units: a.units.map(u => ({ ...u, men: men(u.men) })) })) };
   g.do({ kind: 'march', army: g.army('basin').id, to: at });
-  g.s = { ...g.s, player, ...(player === 'valley' && { heir: 'livara' as const }) } as CampaignState;
+  g.s = api.open!({ ...g.s, player, ...(player === 'valley' && { heir: 'livara' as const }) } as CampaignState);
   return g;
 }
 const names = (o: ReturnType<typeof setupOf>) => o.campaign!.sides.map(x => x.who.map(w => w.name));
@@ -33,7 +33,7 @@ describe('the pending battle', () => {
       expect(o.factions).toEqual(['basin', 'valley']);
       expect(o.names).toEqual(['Tallas', 'Aquilar']);
       expect(o.config()).toEqual({ seed: g.s.battle!.seed, armies: api.battleArmies(g.s) });
-      expect(names(o)).toEqual([['Tallas army'], ['Aquilar army']]);
+      expect(names(o)).toEqual(me ? [['Tallas army of General Theron'], ['Army of General Aurelio']] : [['Army of General Theron'], ['Aquilar army of General Aurelio']]);
       expect(o.config()).not.toHaveProperty('walls');
       expect(o.campaign!.help).not.toContain('a stand');
       expect(o.campaign!.sides.map(x => x.stand)).toEqual(me ? ['Attacks from the south.', 'Holds the north. Yours.'] : ['Attacks from the south. Yours.', 'Holds the north.']);
@@ -54,7 +54,7 @@ function siege(player: FactionCode, share = 1): Game {
   const s0 = api.newGame({ seed: 11, faction: 'basin' }), away = s0.armies.filter(a => a.faction !== 'valley'), units = s0.armies.find(a => a.faction === 'valley')!.units.filter(u => u.t !== 'rr_legate').slice(0, 3).map(u => ({ ...u, men: Math.max(1, Math.round(u.men * share)) }));
   const g = new Game(api, { ...s0, armies: away, garrisons: { 'capital:r-valley': units } });
   g.do({ kind: 'march', army: g.army('basin').id, to: '3,0' });
-  g.s = { ...g.s, player, ...(player === 'valley' && { heir: 'livara' as const }) } as CampaignState;
+  g.s = api.open!({ ...g.s, player, ...(player === 'valley' && { heir: 'livara' as const }) } as CampaignState);
   return g;
 }
 
@@ -99,7 +99,7 @@ describe('a battle for a city with an army in it (#301)', () => {
     const second = { ...home, id: 900, name: 'Second Aquilar army', units: cut(home.units.slice(1, 3), 910) };
     g.s = { ...g.s, nextId: 1000, armies: [...g.s.armies.filter(a => a.id !== home.id), { ...home, hex: '3,0', units: home.units.slice(0, 4) }, { ...second, hex: '3,0' }].sort((a, b) => a.id - b.id), garrisons: { 'capital:r-valley': cut(home.units.slice(3, 5), 920) } };
     g.do({ kind: 'march', army: g.army('basin').id, to: '3,0' });
-    g.s = { ...g.s, player, ...(player === 'valley' && { heir: 'livara' as const }) } as CampaignState;
+    g.s = api.open!({ ...g.s, player, ...(player === 'valley' && { heir: 'livara' as const }) } as CampaignState);
     return g;
   };
   it('shows everybody on the defenders\' side, in the order they fight in', () => {
@@ -107,7 +107,7 @@ describe('a battle for a city with an army in it (#301)', () => {
       const g = city(player), m = meeting(api, g.s)!, o = setupOf(api, g.s, 'Seat valley', on), foes = o.config().armies![1];
       expect(g.s.battle).toMatchObject({ defender: g.army('valley').id, place: 'capital:r-valley' });
       expect(m).toMatchObject({ me, stand: true });
-      expect(names(o)[1]).toEqual(['Aquilar army', 'Second Aquilar army', 'Garrison of Seat valley']);
+      expect(names(o)[1]).toEqual([...['General Aurelio', 'Captain Valerio'].map(n => (g.s.player === 'valley' ? `Army of ${n}` : `Aquilar army of ${n}`)), 'Garrison of Seat valley']);
       const [, d] = m.armies;
       if (d.detail !== 'full') throw new Error('not counted');
       expect(d.units.map(u => u.men)).toEqual(foes.units.map(u => u.men)); expect(d.units).toHaveLength(8);

@@ -8,7 +8,7 @@ import { joinTips, tipAttr } from '../../ui/tip';
 import type { PanelAct, PanelFact, PanelState, PanelTab } from '../map/army/panel';
 import { FACTION_COLORS } from '../style/palettes';
 import { upper } from './roster';
-import { count, menOf, unitsOf, type SeenUnit } from './seen';
+import { count, called, menOf, unitsOf, type SeenUnit } from './seen';
 
 export interface SeenShip { readonly id: number; readonly name: string; readonly t: string; readonly hull: number }
 interface Known { readonly id: number; readonly faction: FactionCode; readonly name: string; readonly hex: string; /** The engine's words for how many. */ readonly size: string }
@@ -139,7 +139,7 @@ export function boardOffers(api: Pick<CampaignApi, 'apply'>, s: CampaignState, a
   for (const f of fleets) for (const a of armies) {
     const order: SeaOrder = { kind: 'embark', army: a.id, fleet: f.id }, why = refusal(api, s, order);
     if (why) no.push(why);
-    else list.push({ id: `embark:${a.id}:${f.id}`, order, small: true, label: from === 'army' ? `Go aboard the ${f.name}` : `Take the ${a.name} aboard`, tip: `The whole army goes aboard and sails with the fleet. It can go ashore again wherever the fleet lies, or right beside it.${a.goal ? ' The march it is on is called off.' : ''}` });
+    else list.push({ id: `embark:${a.id}:${f.id}`, order, small: true, label: from === 'army' ? `Go aboard the ${f.name}` : `Take ${called(a.name)} aboard`, tip: `The whole army goes aboard and sails with the fleet. It can go ashore again wherever the fleet lies, or right beside it.${a.goal ? ' The march it is on is called off.' : ''}` });
   }
   return { list, no };
 }

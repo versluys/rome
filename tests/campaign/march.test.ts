@@ -16,23 +16,23 @@ describe('marching on flat ground, 4 points a turn', () => {
     expect(g.api.plan(g.s, id, '9,0')).toEqual({ hexes: row(10), stops: [4, 8, 9] });
     g.do({ kind: 'march', army: id, to: '9,0' });
     expect(g.army('basin')).toMatchObject({ hex: '4,0', left: 0, goal: '9,0' });
-    expect(g.events).toMatchObject([{ kind: 'marched', path: row(5), text: 'The Tallas army marches toward Farfield and stops in the Seat basin region.' }]);
+    expect(g.events).toMatchObject([{ kind: 'marched', path: row(5), text: 'The army of General Theron marches toward Farfield and stops in the Seat basin region.' }]);
     g.do({ kind: 'endTurn' });
     expect(g.army('basin')).toMatchObject({ hex: '8,0', left: 0, goal: '9,0' });
     expect(g.events.map(e => e.kind)).toEqual(['turn', 'marched']);
     g.do({ kind: 'endTurn' }); // winter: a step costs 1.35
     expect(g.army('basin')).toMatchObject({ hex: '9,0', left: 265 });
     expect(g.army('basin')).not.toHaveProperty('goal');
-    expect(g.text).toContain('The Tallas army arrives at Farfield.');
+    expect(g.text).toContain('The army of General Theron arrives at Farfield.');
   });
 
   it('halt drops the goal, and a rested army with no goal stays put', () => {
     const g = game({ hexes: row(12), seats: { basin: '0,0' } }), id = g.army('basin').id;
     g.do({ kind: 'march', army: id, to: '9,0' });
-    expect(g.text).toBe('The Tallas army is on the march in the Seat basin region.');
+    expect(g.text).toBe('The army of General Theron is on the march in the Seat basin region.');
     g.do({ kind: 'halt', army: id }).do({ kind: 'endTurn' });
     expect(g.army('basin')).toMatchObject({ hex: '4,0', left: 400 });
-    expect(g.no({ kind: 'halt', army: id })).toBe('The Tallas army has no march to stop.');
+    expect(g.no({ kind: 'halt', army: id })).toBe('The army of General Theron has no march to stop.');
   });
 
   it('waits a turn when the next step costs more than it has left', () => {
@@ -69,11 +69,11 @@ describe('marching on flat ground, 4 points a turn', () => {
 
   it('says in plain words why it will not go', () => {
     const g = game({ hexes: [...row(6), '9,9'], seats: { basin: '0,0', valley: '5,0' }, high: ['3,0'] }), id = g.army('basin').id;
-    expect(g.no({ kind: 'march', army: id, to: '0,0' })).toBe('The Tallas army already stands there.');
+    expect(g.no({ kind: 'march', army: id, to: '0,0' })).toBe('The army of General Theron already stands there.');
     expect(g.no({ kind: 'march', army: id, to: '3,0' })).toBe('That ground is too high for an army to cross.');
     expect(g.no({ kind: 'march', army: id, to: '40,0' })).toBe('That is off the edge of the map.');
     expect(g.no({ kind: 'march', army: id, to: '9,9' })).toBe('There is no way there by land.');
-    expect(g.no({ kind: 'march', army: g.army('valley').id, to: '4,0' })).toBe('The Aquilar army is not yours to command. You lead Tallas.');
+    expect(g.no({ kind: 'march', army: g.army('valley').id, to: '4,0' })).toBe('The Aquilar army of General Aurelio is not yours to command. You lead Tallas.');
     expect(g.no({ kind: 'march', army: 99, to: '1,0' })).toBe('That army is no more.');
     expect(g.no({ kind: 'battle', winner: 0, units: [[], []] })).toBe('There is no battle to settle.');
     expect(g.api.reach(g.s, 99).size).toBe(0);
@@ -88,7 +88,7 @@ describe('winter on a pass', () => {
     g.do({ kind: 'march', army: id, to: '3,0' }).do({ kind: 'endTurn' });
     const after = g.army('basin');
     after.units.forEach((u, i) => expect(u.men).toBe(before.units[i]!.men - Math.round(before.units[i]!.men * 0.15)));
-    expect(g.text).toContain(`Winter catches the Tallas army on Donner Pass. It loses ${count(before) - count(after)} men and can still march out.`);
+    expect(g.text).toContain(`Winter catches the army of General Theron on Donner Pass. It loses ${count(before) - count(after)} men and can still march out.`);
     g.do({ kind: 'march', army: id, to: '5,0' }).do({ kind: 'endTurn' });
     expect(count(g.army('basin'))).toBe(count(after));
   });

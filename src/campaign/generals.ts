@@ -3,11 +3,12 @@
 import { FACTIONS, FACTION_NAMES, type CampaignState, type CampaignUnit } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
 import { aboard, inOrder, isGeneral, typeOf } from './armies';
+import { nextGeneral } from './commanders';
 import type { Land, Place } from './land';
 import type { News } from './news';
 import { garrisonOf, holderOf, withGarrison } from './places';
 import { roll } from './rng';
-import { GENERALS_MOST, GENERAL_NAME, GENERAL_TURNS, START_LIST } from './rules';
+import { GENERALS_MOST, GENERAL_TURNS, START_LIST } from './rules';
 
 /** Where he appears: the seat, or the largest capital still held when that is lost. */
 function court(l: Land, s: CampaignState, f: FactionCode): Place | undefined {
@@ -28,9 +29,9 @@ export function comeOfAge(l: Land, start: CampaignState, news: News): CampaignSt
     const at = court(l, s, f), t = START_LIST[f].units.find(isGeneral)?.t;
     // With enough of them, or no capital left, he comes as soon as there is room for him.
     if (!at || !t || generalsOf(l, s, f) >= GENERALS_MOST) continue;
-    const unit: CampaignUnit = { id: s.nextId, t, name: GENERAL_NAME, men: typeOf(t).men };
-    s = { ...withGarrison(s, at.id, inOrder([...garrisonOf(s, at.id), unit])), nextId: s.nextId + 1 };
-    if (f === s.player) news.add({ kind: 'general', hex: at.hex, place: at.id, text: `A new general of ${FACTION_NAMES[f]} has come of age. He waits in ${at.name} with his guard.` });
+    const next = nextGeneral(s, f), unit: CampaignUnit = { id: s.nextId, t, name: next.name, men: typeOf(t).men };
+    s = { ...withGarrison(next.state, at.id, inOrder([...garrisonOf(s, at.id), unit])), nextId: s.nextId + 1 };
+    if (f === s.player) news.add({ kind: 'general', hex: at.hex, place: at.id, text: `${next.name} of ${FACTION_NAMES[f]} has come of age. He waits in ${at.name} with his guard.` });
     draw(f);
   }
   return { ...s, generals: due as Record<FactionCode, number> };

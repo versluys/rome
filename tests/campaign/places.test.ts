@@ -67,7 +67,7 @@ describe('a place with a garrison', () => {
     expect(g.s.battle).toMatchObject({ attacker: 2, defender: 0, place: HOOD, hex: '8,0' });
     expect(g.s.rng).not.toBe(rng);
     expect(g.army('basin')).toMatchObject({ hex: '7,0', left: 0 });
-    expect(g.events.at(-1)).toMatchObject({ kind: 'met', place: HOOD, text: 'The Tallas army attacks the garrison of Hood.' });
+    expect(g.events.at(-1)).toMatchObject({ kind: 'met', place: HOOD, text: 'The army of General Theron attacks the garrison of Hood.' });
     expect(g.no({ kind: 'endTurn' })).toBe('A garrison is under attack. Settle that battle first.');
     const sides = g.api.battleArmies(g.s)!;
     expect(sides[1]).toMatchObject({ name: 'Morivik', captain: '' });
@@ -85,7 +85,7 @@ describe('a place with a garrison', () => {
     expect(men(g.s.garrisons![ROGUE])).toBe(80 + 40);
     expect([g.s.won, g.s.lost]).toEqual([1, 0]);
     expect(g.events.map(e => [e.kind, e.place])).toEqual([['battle', HOOD], ['sheltered', ROGUE], ['marched', undefined], ['taken', HOOD]]);
-    expect(g.events[0]!.text).toBe('The Tallas army beats the garrison of Hood. The Tallas army loses 58 men, the garrison of Hood 120 men.');
+    expect(g.events[0]!.text).toBe('The army of General Theron beats the garrison of Hood. The army of General Theron loses 58 men, the garrison of Hood 120 men.');
     expect(g.events[1]).toMatchObject({ path: ['8,0', '9,0', '10,0', '11,0', '12,0', '13,0', '14,0'], text: 'The garrison of Hood flees to Rogue and joins the garrison.' });
   });
 
@@ -123,10 +123,10 @@ describe('a place with a garrison', () => {
     const g = spot();
     g.s = put(inside(g.s, HOOD, 240), 2, { units: [{ ...g.army('basin').units[1]!, t: 'heavy', men: 80 }] });
     const ask = (hex: string) => g.api.canTake(put(g.s, 2, { hex }), 2, HOOD);
-    expect(ask('6,0')).toBe('The garrison of Hood has 240 men. The Tallas army has 80, far too few to attack it.');
-    expect(ask('0,0')).toBe('The Tallas army is far too small to attack a host the size of the garrison of Hood.');
+    expect(ask('6,0')).toBe('The garrison of Hood has 240 men. The army of Captain Nikandros has 80, far too few to attack it.');
+    expect(ask('0,0')).toBe('The army of Captain Nikandros is far too small to attack a host the size of the garrison of Hood.');
     expect(g.api.canTake({ ...g.s, regions: { ...g.s.regions, 'r-Fort': 'valley', 'r-basin': 'valley' }, armies: g.s.armies.map(a => ({ ...a, hex: '25,0' })) }, 2, HOOD)).toBe(true); // out of sight
-    expect(g.no({ kind: 'march', army: 2, to: '8,0' })).toBe('The Tallas army is far too small to attack a host the size of the garrison of Hood.');
+    expect(g.no({ kind: 'march', army: 2, to: '8,0' })).toBe('The army of Captain Nikandros is far too small to attack a host the size of the garrison of Hood.');
     expect(g.api.reach(g.s, 2).has('8,0')).toBe(false);
   });
 
@@ -153,7 +153,7 @@ describe('running home', () => {
     // He stands in Hood, so Rogue it is.
     expect(g.army('cascadia')).toBeUndefined();
     expect(men(g.s.garrisons![ROGUE])).toBe(35);
-    expect(g.events.find(e => e.kind === 'sheltered')).toMatchObject({ place: ROGUE, hex: '14,0', text: 'The Morivik army is far outnumbered by the Tallas army. It flees to Rogue and joins the garrison.' });
+    expect(g.events.find(e => e.kind === 'sheltered')).toMatchObject({ place: ROGUE, hex: '14,0', text: 'The Morivik army of Captain Brennic is far outnumbered by the army of General Theron. It flees to Rogue and joins the garrison.' });
     // With somebody beside Rogue it goes on to its seat.
     const far = caught();
     far.s = { ...far.s, armies: [...far.s.armies, { ...far.army('basin'), id: 90, name: 'Twin', hex: '14,1', units: [{ id: 91, t: 'heavy', name: 'Foot', men: 80 }] }] };
@@ -196,7 +196,7 @@ describe('running home', () => {
     g.do({ kind: 'march', army: 2, to: '9,0' });
     expect(men(g.s.garrisons!['capital:r-cascadia'])).toBe(35);
     const e = g.events.find(x => x.kind === 'slipped')!;
-    expect(e).toMatchObject({ path: Array.from({ length: 12 }, (_, i) => `${9 + i},0`), text: 'The Morivik army is far outnumbered by the Tallas army. It slips away out of sight.' });
+    expect(e).toMatchObject({ path: Array.from({ length: 12 }, (_, i) => `${9 + i},0`), text: 'The Morivik army of Captain Brennic is far outnumbered by the army of General Theron. It slips away out of sight.' });
     expect(e).not.toHaveProperty('place');
     expect(JSON.stringify(g.events)).not.toMatch(/garrison|Seat cascadia/);
   });

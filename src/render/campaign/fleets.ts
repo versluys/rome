@@ -23,7 +23,8 @@ import { SeaCaption } from './sea-caption';
 import { berth, seaFight, type Fight, type Ground } from './sea-film';
 import { SeaReports } from './sea-report';
 import { Squall } from './squall';
-import { count, menOf, type OwnArmy, type SeenPlace } from './seen';
+import { upper } from './roster';
+import { count, called, menOf, type OwnArmy, type SeenPlace } from './seen';
 
 /** Half the room a ship takes, metres of the figure, and how it lies when it lies still: its side to the camera. */
 const BEAM = 1.05, EASE = Math.PI * 0.62;
@@ -268,7 +269,7 @@ export class Fleets {
 
   private words(u: Own, way: Voyage | null): PanelState {
     const f = u.fleet, { api, i } = this.d, s = this.d.state(), touch = i.touch, tap = touch ? 'Tap' : 'Click', left = f.left / MARCH_UNIT, room = f.ships.reduce((n, x) => n + (this.types.get(x.t)?.carries ?? 0), 0);
-    const bare = !!this.look && i.small, load: PanelFact = f.army ? { text: `${f.army.name} aboard, ${count(menOf(f.army), 'man', 'men')}`, ...(!this.look && { tip: `${f.army.units.map(x => `${x.name} ${x.men}`).join(', ')}. The men on a ship that sinks drown.` }) } : { text: `Room for ${room.toLocaleString('en-US')} men`, tip: 'An army that stands in the same hex can go aboard, if all of it finds room.' };
+    const bare = !!this.look && i.small, load: PanelFact = f.army ? { text: `${upper(called(f.army.name))} aboard, ${count(menOf(f.army), 'man', 'men')}`, ...(!this.look && { tip: `${f.army.units.map(x => `${x.name} ${x.men}`).join(', ')}. The men on a ship that sinks drown.` }) } : { text: `Room for ${room.toLocaleString('en-US')} men`, tip: 'An army that stands in the same hex can go aboard, if all of it finds room.' };
     const out: PanelState = { name: f.name, left, allowance: this.d.ground.map.rules.allowance, moves: MOVEMENT, lines: [], note: this.made(f), ...(!bare && { roster: fleetCards(f, this.types)!, tabs: this.d.tabs(f.hex) }) };
     if (this.pickable().length && !bare) { out.roster = fleetCards(f, this.types, true)!; out.picked = this.d.picks(); }
     if (!this.look && this.d.picks().size) return { ...out, ...this.picking(f) };
@@ -345,7 +346,7 @@ export class Fleets {
     for (const x of this.units.filter(x => !x.fleet.mine && reach.has(x.fleet.hex)).slice(0, 2)) { const w = seaAimWords(f, x.fleet, seaAim(api, s, f, x.fleet, true)); sail(x.fleet, w.title, joinTips(...w.facts.map(y => `${y.text}${y.tip ? `\t${y.tip}` : ''}`)), !list.length); }
     if (f.army) {
       const land = this.shores(u);
-      if (land.hexes.length) acts.push({ id: 'ashore', label: 'Go ashore', small: true, tip: `Shows where the ${f.army.name} can go ashore: where the fleet lies, and right beside it.` });
+      if (land.hexes.length) acts.push({ id: 'ashore', label: 'Go ashore', small: true, tip: `Shows where ${called(f.army.name)} can go ashore: where the fleet lies, and right beside it.` });
       else if (land.no) no.push(land.no);
     } else { const on = boardOffers(api, s, this.d.armiesAt(f.hex), [f], 'fleet'); list.push(...on.list); no.push(...on.no); }
     // Fleets of his that lie here or that it can reach: the quick way is a press on them with this one picked.

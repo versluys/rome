@@ -35,12 +35,12 @@ describe('the order to make a stand', () => {
   it('is set and taken back, drops a far goal, and is refused when there is nothing to change', () => {
     const g = spot('40,0');
     g.s = put(g.s, 2, { goal: '5,0' });
-    expect(g.no({ kind: 'stand', army: 2, on: false })).toBe('The Tallas army was not told to hold its ground.');
+    expect(g.no({ kind: 'stand', army: 2, on: false })).toBe('The army of General Theron was not told to hold its ground.');
     const before = JSON.stringify(put(g.s, 2, { goal: undefined }).armies);
     g.do({ kind: 'stand', army: 2, on: true });
     expect(g.army('basin')).toMatchObject({ stand: true, hex: '0,0' });
     expect(g.army('basin')).not.toHaveProperty('goal');
-    expect(g.no({ kind: 'stand', army: 2, on: true })).toBe('The Tallas army is holding its ground already.');
+    expect(g.no({ kind: 'stand', army: 2, on: true })).toBe('The army of General Theron is holding its ground already.');
     expect(g.no({ kind: 'stand', army: 3, on: true })).toBe('That army is no more.'); // out of his sight
     g.do({ kind: 'endTurn' });
     expect(g.army('basin').stand).toBe(true);
@@ -153,7 +153,7 @@ describe('an army and the garrison of its city', () => {
     const army = g.army('cascadia').units, guard = g.s.garrisons![HOOD]!;
     attack(g);
     expect(g.s.battle).toMatchObject({ attacker: 2, defender: 3, place: HOOD, hex: '8,0' });
-    expect(g.events.at(-1)).toMatchObject({ kind: 'met', place: HOOD, text: 'The Tallas army attacks the Morivik army and the garrison of Hood.' });
+    expect(g.events.at(-1)).toMatchObject({ kind: 'met', place: HOOD, text: 'The army of General Theron attacks the Morivik army of Captain Brennic and the garrison of Hood.' });
     expect(g.no({ kind: 'endTurn' })).toBe('Two armies have met. Settle that battle first.');
     expect(g.api.sight(g.s).get(3)!.detail).toBe('full');
     expect(g.api.places(g.s).get(HOOD)!.garrison!.detail).toBe('full');
@@ -167,7 +167,7 @@ describe('an army and the garrison of its city', () => {
     expect(win.army('cascadia').units.map(u => [u.id, u.men])).toEqual(army.map((u, i) => [u.id, u.men - i]));
     expect(win.s.garrisons![HOOD]!.map(u => [u.id, u.men])).toEqual(guard.map((u, i) => [u.id, u.men - 3 - i]));
     expect(win.s.regions['r-Hood']).toBe('cascadia');
-    expect(win.text).toContain('The Morivik army and the garrison of Hood beat back the Tallas army. The Tallas army loses 0 men, the Morivik army and the garrison of Hood 10 men.');
+    expect(win.text).toContain('The Morivik army of Captain Brennic and the garrison of Hood beat back the army of General Theron. The army of General Theron loses 0 men, the Morivik army of Captain Brennic and the garrison of Hood 10 men.');
     // They lose: the city falls in one battle, and what is left of both runs to the next capital.
     g.fight(0, [0.9, 0.5]);
     expect(g.army('basin').hex).toBe('8,0');
@@ -193,7 +193,7 @@ describe('an army and the garrison of its city', () => {
     const big = twin(g, 3, 240), third = twin(g, 3, 80, 491);
     attack(g);
     expect(g.s.battle).toMatchObject({ defender: big.id, place: HOOD });
-    expect(g.text).toContain('attacks the Second Morivik army, the Morivik army, the Second Morivik army and the garrison of Hood.');
+    expect(g.text).toContain('attacks the Morivik army of Captain Halvar, the Morivik army of Captain Brennic, the Morivik army of Captain Orgetan and the garrison of Hood.');
     expect(g.api.battleArmies(g.s)![1].units.map(u => u.men)).toEqual([...big.units, ...foot(80), ...third.units, ...foot(80)].map(u => u.men));
     for (const a of [3, big.id, third.id]) expect(g.api.sight(g.s).get(a)!.detail).toBe('full');
     const held = new Game(g.api, g.s).fight(1, [0.5, 0.5]);
@@ -209,7 +209,7 @@ describe('an army and the garrison of its city', () => {
       size(g, 3, 20);
       attack(g, at);
       expect(g.s.battle).toMatchObject({ defender: 3, place });
-      expect(g.text).toContain(`The Tallas army meets the Morivik army at ${at === '8,0' ? 'Hood' : 'Inn'}.`);
+      expect(g.text).toContain(`The army of General Theron meets the Morivik army of Captain Brennic at ${at === '8,0' ? 'Hood' : 'Inn'}.`);
       expect(g.api.battleArmies(g.s)![1].stand).toBe(true);
       expect(g.api.battleWalls(g.s)).toHaveLength(6);
       g.fight(0, [1, 0.5]);
@@ -235,7 +235,7 @@ describe('an army and the garrison of its city', () => {
   });
 
   it('count together for three to one, in every answer, and the words name them all', () => {
-    const g = spot(), all = ['The Morivik army and the garrison of Hood have 400 men. The Tallas army has 133, far too few to attack it.', 'The Tallas army is far too small to attack a host the size of the Morivik army and the garrison of Hood.'];
+    const g = spot(), all = ['The Morivik army of Captain Brennic and the garrison of Hood have 400 men. The army of Captain Nikandros has 133, far too few to attack it.', 'The army of Captain Nikandros is far too small to attack a host the size of the Morivik army of Captain Brennic and the garrison of Hood.'];
     size(g, 3, 240); inside(g, HOOD, 160);
     for (const [hex, why] of [['6,0', all[0]], ['0,0', all[1]]] as const) {
       size(g, 2, 133);

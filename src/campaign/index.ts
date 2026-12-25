@@ -27,7 +27,8 @@
 //   ground.ts    the ground he sees and has seen
 //   news.ts      what he is told, cut to what he saw
 import { FACTION_NAMES, type CampaignArmy, type CampaignOrder, type CampaignState, type CreateCampaign, type OrderResult, type SeaOrder } from '../shared/campaign';
-import { armyById, enemies, farBigger, captained, fitMen, leaderOf, strongest, withArmy } from './armies';
+import { armyById, enemies, farBigger, fitMen, strongest, withArmy } from './armies';
+import { leaderOf, led, named } from './commanders';
 import { battleArmies, battleWalls, settle } from './battles';
 import { realm, warn, withEconomy } from './economy';
 import { allShips, fleets, harbors, ownFleet, shipwork, sighted } from './fleets';
@@ -51,6 +52,8 @@ const no = (reason: string): OrderResult => ({ ok: false, reason });
 
 export const createCampaign: CreateCampaign = world => {
   const land = readLand(world);
+  /** A state from an older save, with what today's rules expect of it. Any other comes back as it is. */
+  const fit = (s: CampaignState): CampaignState => led(named(land, fitMen(s)));
 
   /** The player's army with this id, or why he cannot command it. An army he cannot see is answered as one that is not there. */
   function own(s: CampaignState, id: number): CampaignArmy | string {
@@ -60,9 +63,9 @@ export const createCampaign: CreateCampaign = world => {
   }
 
   function apply(given: CampaignState, o: CampaignOrder | SeaOrder): OrderResult {
-    const s = withEconomy(land, fitMen(given)), news = new News(land, s);
+    const s = withEconomy(land, fit(given)), news = new News(land, s);
     const yes = (done: CampaignState): OrderResult => {
-      const state = captained(meetUp(land, shorten(land, done, news), own, news));
+      const state = led(meetUp(land, shorten(land, done, news), own, news));
       sighted(land, s, state, news);
       if (!state.battle) warn(land, s, state, o.kind === 'endTurn', news);
       // An older save starts from what he saw when he gave the order.
@@ -131,13 +134,14 @@ export const createCampaign: CreateCampaign = world => {
   }
 
   return {
-    newGame: o => captained(newGame(land, o)),
+    newGame: o => fit(newGame(land, o)),
+    open: fit,
     apply,
     sight: s => sight(land, fitMen(s)),
     ground: s => ground(land, s),
     groundFrom: (s, army, hex) => ground(land, s, { army, hex }),
     canAttack(given, army, foe) {
-      const s = fitMen(given), a = own(s, army), at = armyById(s, foe);
+      const s = fit(given), a = own(s, army), at = armyById(s, foe);
       if (typeof a === 'string') return a;
       if (!at || !sight(land, s).has(foe)) return 'That army is no more.';
       if (!enemies(a.faction, at.faction)) return `The ${at.name} is one of your own.`;
@@ -146,7 +150,7 @@ export const createCampaign: CreateCampaign = world => {
       return !farBigger(asOne(side), a) || outnumbered(land, s, a, side);
     },
     canTake(given, army, place) {
-      const s = fitMen(given), a = own(s, army), p = land.placeById.get(place);
+      const s = fit(given), a = own(s, army), p = land.placeById.get(place);
       if (typeof a === 'string') return a;
       if (!p || (p.kind === 'town' && !ground(land, s).known.has(p.hex))) return 'There is no such place.';
       if (holderOf(s, p) === a.faction) return `${p.name} is yours already.`;
@@ -159,7 +163,7 @@ export const createCampaign: CreateCampaign = world => {
     holds: (s, army) => holds(land, fitMen(s), army),
     reach: (s, army) => reach(land, fitMen(s), army),
     plan: (s, army, to) => plan(land, fitMen(s), army, to),
-    battleArmies: s => battleArmies(land, fitMen(s)),
+    battleArmies: s => battleArmies(land, fit(s)),
     battleWalls,
     settling: s => settling(land, fitMen(s)),
     leader: leaderOf,
