@@ -11,7 +11,7 @@ import { SEASONS } from './march';
 // ---- Names ----
 
 /** What the player reads. The codes stay in data files and saves (Eric, Dec 21 and 22). */
-export const FACTION_NAMES: Readonly<Record<FactionCode, string>> = { valley: 'Aquilar', basin: 'Talassa', southland: 'Almadena', cascadia: 'Morivik' };
+export const FACTION_NAMES: Readonly<Record<FactionCode, string>> = { valley: 'Aquilar', basin: 'Tallas', southland: 'Almadena', cascadia: 'Morivik' };
 /** The order factions are listed in and take their turns. */
 export const FACTIONS: readonly FactionCode[] = ['valley', 'basin', 'southland', 'cascadia'];
 export const GAME_NAME = 'Sierra';

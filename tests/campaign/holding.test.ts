@@ -8,7 +8,7 @@ import { neighbours, stepCost } from '../../src/shared/march';
 import { armyOf, Game, mainOnly, put, realWorld, row, small, type Small } from './world';
 
 const disc = (n: number): string[] => { const out: string[] = []; for (let q = -n; q <= n; q++) for (let r = -n; r <= n; r++) if (Math.abs(q + r) <= n) out.push(`${q},${r}`); return out; };
-/** Talassa plays, in summer: a step costs 1. The land is its own, so that no steward comes for it. */
+/** Tallas plays, in summer: a step costs 1. The land is its own, so that no steward comes for it. */
 const game = (o: Small): Game => { const api = createCampaign(small(o)); return new Game(api, { ...mainOnly(api.newGame({ seed: 9, faction: 'basin' })), turn: 2 }); };
 const field = (o: Partial<Small> = {}): Game => game({ hexes: disc(12), seats: { basin: '-6,0', cascadia: '0,0' }, rules: { allowance: 24 }, ...o });
 const few = (g: Game, f: FactionCode, men: number): void => { const a = g.army(f); g.s = put(g.s, a.id, { units: [{ ...a.units[1]!, men }] }); };

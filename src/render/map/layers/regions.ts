@@ -12,7 +12,7 @@ import { chainEdges, onLand, soften, type Edge, type Pt } from '../smooth';
 import { GROUP, skipBuildings, type MapContext, type MapLayer } from './layer';
 
 /** The settled names (Eric, Dec 21). The codes stay. */
-export const FACTION_NAMES: Record<FactionCode, string> = { valley: 'Aquilar', southland: 'Almadena', cascadia: 'Morivik', basin: 'Talassa' };
+export const FACTION_NAMES: Record<FactionCode, string> = { valley: 'Aquilar', southland: 'Almadena', cascadia: 'Morivik', basin: 'Tallas' };
 /** Draft map colors, after the leading or trim color of each army (ROADMAP, colors option A). */
 export const FACTION_COLORS: Record<FactionCode, string> = { valley: '#c4473c', southland: '#f2c53d', cascadia: '#4f9a5c', basin: '#35b3b0' };
 

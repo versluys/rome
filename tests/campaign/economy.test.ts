@@ -48,7 +48,7 @@ describe('the accounts', () => {
     }
   });
 
-  it('follow the soil: Talassa grows most of the grain, and Almadena cannot feed what it starts with', () => {
+  it('follow the soil: Tallas grows most of the grain, and Almadena cannot feed what it starts with', () => {
     const farms = FACTIONS.map(f => api.realm(game(f).s).grain.find(l => l.label === 'Farms')!.amount), all = farms.reduce((a, b) => a + b, 0);
     expect(farms[1]! / all).toBeGreaterThan(0.4);
     expect(farms[2]! / all).toBeLessThan(0.07);

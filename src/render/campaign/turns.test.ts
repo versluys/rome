@@ -62,7 +62,7 @@ describe('the course of a campaign', () => {
   it('shows a refusal in the engine\'s words and changes nothing', async () => {
     const t = open(fresh()), before = t.turns.state;
     await t.turns.give({ kind: 'march', army: t.turns.state.armies.find(a => a.faction === 'valley')!.id, to: '4,0' });
-    expect(t.log).toEqual(['no: The Aquilar army is not yours to command. You lead Talassa.']);
+    expect(t.log).toEqual(['no: The Aquilar army is not yours to command. You lead Tallas.']);
     expect(t.turns.state).toBe(before);
   });
 
@@ -89,15 +89,19 @@ describe('the course of a campaign', () => {
     expect(t.saved.map(s => s[0])).toEqual(['battle', 'auto']);
   });
 
-  it('settles a hopeless battle without opening it, and saves as after a played one', async () => {
+  it('settles a hopeless battle without opening it, and saves just before it and after it', async () => {
     const few = (n: number) => { const s = fresh(), foe = s.armies.find(a => a.faction === 'valley')!; return { ...s, armies: s.armies.filter(a => a.id !== foe.id), garrisons: { 'capital:r-valley': foe.units.slice(3, 4).map(u => ({ ...u, men: n })) } } as CampaignState; };
     const t = open(few(60));
     void t.turns.give({ kind: 'march', army: me(t.turns.state).id, to: '3,0' });
     await tick();
     const at = t.turns.state, offer = api.settling!(at)!;
     await t.press('settle');
-    expect(t.log.slice(2)).toEqual(['meet', 'changed', 'save auto', 'show battle,battle,marched,taken', 'ready']);
+    expect(t.log.slice(2)).toEqual(['meet', 'save battle', 'changed', 'save auto', 'show battle,battle,marched,taken', 'ready']);
     expect(t.log).not.toContain('fight');
+    // The save from just before it still stands at the battle, with the choice open.
+    expect(t.saved.map(s => s[0])).toEqual(['battle', 'auto']);
+    expect(t.saved[0]![1]).toBe(at);
+    expect(api.settling!(t.saved[0]![1])).not.toBeNull();
     expect(t.turns.waiting).toBe(false);
     const after = api.apply(at, offer.order);
     expect(after.ok && api.hash(after.state)).toBe(api.hash(t.turns.state));

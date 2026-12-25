@@ -204,7 +204,7 @@ def test_ores_and_totals(out):
 
 @needs
 def test_tin_is_only_in_almadena(out):
-    """Issue #255: Talassa (basin) depends on Almadena (southland) for tin."""
+    """Issue #255: Tallas (basin) depends on Almadena (southland) for tin."""
     f, _ = out
     tin = {o["id"] for o in f["ores"] if o["ore"] == "tin"}
     assert tin == {"temescal", "blue-bell-10262475", "evening-star-10035358", "gorman-10110529"}  # nothing moved up

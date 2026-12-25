@@ -73,7 +73,7 @@ The plan, the spirals and their questions are in `ROADMAP.md`, "Phase 3".
 - **Rules, drawing and panels are separate.** `src/campaign/` holds the rules and imports nothing from `src/render/`, `src/screens/` or `src/ui/`. The map and the panels read the campaign state and change it only by orders from `src/shared/campaign.ts`.
 - **A campaign repeats exactly.** Same seed and same orders give the same campaign, and a loaded save plays on as if the player never left. The rules under "Determinism" below cover `src/campaign/` too.
 - **One preview per spiral.** The agents' finished branches are combined on `agent/lead/<issue#>-review`, so Eric plays one build and one PR waits on him, not five. The spiral's contract change goes onto that branch first, and the other branches start from it. The next spiral starts after he answers.
-- **Tin comes from Almadena (Eric, Dec 22).** Talassa has none of its own and must bring it over the desert roads. Any PR that touches trade, ships, passage or ore keeps that true, and QA tests it.
+- **Tin comes from Almadena (Eric, Dec 22).** Tallas has none of its own and must bring it over the desert roads. Any PR that touches trade, ships, passage or ore keeps that true, and QA tests it.
 - **Sign-in and saves.** The repo is public. No secret, token or player email goes into code, tests, issues, PRs or logs. Only Eric, or the Lead on his word in session, changes a live Cloudflare or Google setting.
 
 ## Story flow
