@@ -1,6 +1,6 @@
 {
   "_status": "Approved v1 set, Eric, 2026-12-04, PR #16. Intents are one-on-one results at recruited size, both sides AI-controlled, as QA runs them. See docs/units/roster.md.",
-  "_keys": "Every unit in src/data/units.ts, plus cl_ward (Ward Shields), which waits for the phalanx rule (#276, #277); QA skips keys that are not in the sim. captain is retired: no army fields it, and it stays only until the Sim tests stop using it. The Tallas and Almadena units (cl_lance, ta_*, al_*) are the armies Eric picked on Dec 22, 2026 (#256); see 'Built in #256' in docs/units/roster.md. cl_ward and cl_lance keep the intents approved on PR #16, except three Eric corrected on Dec 23, 2026 (PR #289): Cornel Lances lose to a Warband and to Ward Shields, and Ward Shields beat Citizen Horse and Clan Riders.",
+  "_keys": "Every unit in src/data/units.ts, with cl_ward (Ward Shields) since #326. captain is retired: no army fields it, and it stays only until the Sim tests stop using it. The Tallas and Almadena units (cl_lance, ta_*, al_*) are the armies Eric picked on Dec 22, 2026 (#256); see 'Built in #256' in docs/units/roster.md. cl_ward and cl_lance keep the intents approved on PR #16, except three Eric corrected on Dec 23, 2026 (PR #289): Cornel Lances lose to a Warband and to Ward Shields, and Ward Shields beat Citizen Horse and Clan Riders.",
   "expect": {
     "heavy": {
       "warband": "even",
