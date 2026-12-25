@@ -511,6 +511,8 @@ export const WAVE_TIRED = 0.2, WAVE_FRESHER = 0.1;
  * there for room. Then it goes to a place WAVE_BACK or more in front of the gate.
  */
 export const WAVE_NEAR = 130, WAVE_CLOSE = 40, WAVE_BACK = 60;
+/** A relief that has stood for this many checks (three a second) waits at the gate for room. */
+export const WAVE_STILL = 6;
 /** Until the enemy comes for the gate, the men who will hold it wait this much further in (metres), where archers have to walk up to the wall to reach them. */
 export const GATE_WAIT = 60;
 /** Enemy foot or riders this near (walking distance, metres): a standing unit closes its ranks and the gate is manned. */
@@ -972,7 +974,7 @@ export const SIM = (() => {
     for (const w of wavePlan(us)) {
       for (const [u, foe] of w.in) { orderAttack([u], foe); u.order.wave = w.k; u.running = u.F.run; }
       // the first who come relieve those who go out, one for one
-      w.out.forEach((u, i) => { const by = w.in[i][0]; S.waves.push({ out: u, by, k: w.k, dir: w.dir, told: u.told, byTold: by.told }); });
+      w.out.forEach((u, i) => { const by = w.in[i][0]; S.waves.push({ out: u, by, k: w.k, dir: w.dir, told: u.told, byTold: by.told, still: 0 }); });
     }
     waveStep();
   }
@@ -989,7 +991,9 @@ export const SIM = (() => {
         const at = o => hypot(o.mx - G.x, o.mz - G.z);
         by.order = { kind: 'attack', target: foes.reduce((a, b) => (at(b) < at(a) ? b : a)), wave: k }; by.charged = false; by.running = by.F.run;
       }
-      if (!(by.gate && by.gate.k === k && by.gate.storm && !by.moving) && walk(N, by.mx, by.mz, G.x, G.z) > WAVE_CLOSE) return true;
+      // He is there when he is close, or has stood in his place before the gate for a while. One who has not taken his first step yet stands too.
+      w.still = by.gate && by.gate.k === k && by.gate.storm && !by.moving ? w.still + 1 : 0;
+      if (w.still < WAVE_STILL && walk(N, by.mx, by.mz, G.x, G.z) > WAVE_CLOSE) return true;
       const taken = [];
       for (const o of S.units) if (o.side === u.side && ready(o) && o !== u && o !== by) taken.push(o.order.kind === 'move' ? [o.order.x, o.order.z] : [o.mx, o.mz]);
       const p = restPlace(u, G, dir, taken);
