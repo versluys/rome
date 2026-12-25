@@ -98,7 +98,7 @@ const KNOWN = SOME.flatMap((f, i): { group: string; kind: string; how: Circumsta
 export const groupOf = new Map(KNOWN.map(k => [k.kind, k.group]));
 const named = (i: number): Case => { const k = KNOWN[i % KNOWN.length]!, s = Math.floor(i / KNOWN.length) + 1; return { id: `${k.kind}#${s}`, kind: k.kind, how: k.how, a: k.a, d: k.d, seed: (s * 40503 + 77 * (i + 1)) >>> 0 }; };
 
-/** Lopsided armies, one or two kinds of unit, as somebody might mass them. Not used for the numbers either. Up to 4.5 times the other's worth. */
+/** Lopsided armies, one or two kinds of unit, as somebody might mass them. The first 400 are for one number, how little an army of nothing but shooters is worth. Up to 4.5 times the other's worth. */
 function lopsided(i: number): Case {
   const r = new Dice(i * 104729 + 11), fa = r.of(SOME), fd = r.of(SOME), ts = roster(fa), x = r.of(ts), y = r.next() < 0.5 ? x : r.of(ts), n = r.int(3, 14);
   let odd = Array.from({ length: n }, (_, k) => full(k % 2 ? y : x));

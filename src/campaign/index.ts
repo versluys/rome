@@ -9,7 +9,7 @@
 //   flight.ts    whoever loses runs: to a capital at home, 8 to 10 hexes elsewhere
 //   ranks.ts     splitting, joining, garrisons
 //   battles.ts   the armies of a battle, and its result
-//   settle.ts    the result of a battle one side cannot win, when the player settles it without playing
+//   settle.ts    the odds and the result of a battle on land that the player settles without playing
 //   deploy.ts    where units stand when a battle opens
 //   economy.ts   coin, grain and men: what land gives, what armies eat, the accounts and closing them
 //   recruit.ts   training, making up losses, sending men home, taxes, buying grain, and what a city shows

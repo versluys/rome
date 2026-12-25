@@ -619,21 +619,29 @@ Every army of another faction is an enemy until there are treaties.
 - **No battle starts again by itself.** The attacker has no march left and no goal, so another attack needs another order in another turn.
 - `won` and `lost` count the player's battles. A draw counts as neither.
 
-## Settling a hopeless battle
+## Settling a battle
 
-Eric, Dec 24: asked whether he wants to settle hopeless battles without playing them, sooner than spiral 4, he said yes. This is only for battles one side cannot win. It is not the auto-resolve of spiral 4, which has to price every battle.
+Eric, Dec 24, wanted to settle hopeless battles without playing them. Since #326 every battle on land can be settled. The aim: a settled battle is won as often, and costs as many men, as the same battle fought in the real battle rules with the computer on both sides. The rule and its numbers are read off such battles: "Settling: the measured battles".
 
-- **It is his choice each time.** Fight stays, and stays the first choice. `settling` says how the pending battle can be settled, or null when it cannot. It is the same whichever side he is on.
+- **It is his choice each time.** Fight stays. `settling` says how the pending battle can be settled, or null when none is pending. It is the same whichever side he is on.
 - **The game saves right before it is settled** (Eric, Dec 24), in the same slot as before a battle he plays: "Just before a battle". The save stands at the battle with both choices open.
-- **When it is offered:** the attackers have 3 times the men or more (`FAR_BIGGER`, the rule of "Uneven armies"), and their men are also worth at least 3.5 times as much in battle (`SETTLE_WORTH_PERCENT`; worth is men times `val` in `src/data/units.ts`). Men alone are not enough: 480 Archers lost to 160 Heavy Infantry. The bigger side is always the attacker, because an army far smaller than its enemy may not attack.
-- **So these battles:** a small garrison or a small army in its city, an army that was told to make a stand, and an army that is shut in and cannot run.
-- **The bigger army always wins.** There is no surprise in it.
-- **What it pays** is a share of as many of its own men as are worth what the beaten side is worth: 10 to 55 in a hundred in the open, 20 to 65 against a stand, 25 to 95 at a gate (`SETTLE_PRICE`). No unit of it loses more than half of its men, so its general lives.
-- **The beaten side:** 35 to 75 in a hundred are killed in the open, 55 to 88 in a stand, 53 to 75 behind a gate (`SETTLE_KILLED`). The others run, and half of them come back, as after any battle.
-- **Who dies** goes by the size of a unit, by its kind (foot most, archers least, `SETTLE_BLEEDS`) and by luck.
-- **He is told a range beforehand,** for each side: the men it loses for good, at least and at most. The result is always inside it.
+- **Strength** (`strength` in `src/campaign/settle.ts`) is what decides. It is the men of a side, each by the battle value of his unit (`val` in `src/data/units.ts`).
+  - Among many units a type can be worth more or less than that value, which comes from single units. `SETTLE_WORTH` has a number for each type, 100 being its value. Foot with little armor counts for about four fifths: Hinge Guards 79, Hide Shields 83, Warband 81, Quarry Swords 78, River Marines 80. Heavy horse counts for more: Kiln Riders 166, Cornel Lances 133. A type without a number counts as 100. Rules for which kind beats which made the odds no better, so there are none.
+  - A worn unit fights better than the men it has left: each man it lacks still counts for 7 in a hundred (`SETTLE_WORN`).
+  - An army with a general counts 13 in a hundred more (`SETTLE_GENERAL`). His guard is not counted besides, unless it is all there is.
+  - Defenders who make a stand count 15 in a hundred more, and behind the gate of a city 16 more (`SETTLE_HOLDS`). In a city they make a stand too, so the wall itself hardly changes who wins: the computer's attackers know how to storm a gate. It makes them pay more.
+- **The odds** of the two sides are as their strengths, multiplied by themselves 10 times over (`SETTLE_POWER`). With equal strengths each wins about half the battles. A side a tenth stronger wins 72 in a hundred, one half as strong again 98.
+- **What he is told** is `odds`, in whole tens: of a hundred battles like this one, so many are won by the attackers. The luck itself is drawn by the exact chance.
+- **0 and 100 are only for a battle that one side cannot win:** one side has @SURE@ times the strength of the other or more (`SETTLE_SURE`). In the measured battles nobody lost with so much. Below that he is told 10 to 90, though at twice the strength the weaker side really wins less than 1 battle in a hundred. This takes the place of the older rule for hopeless battles, which asked for three times the men and 3.5 times their worth.
+- **What the winner pays** is a share of as many of his own men as are worth what the beaten side is worth (`SETTLE_PRICE`). So the same enemy costs him the same, however many more he brings, and a hopeless battle costs him by the same rule as a close one. He never loses more than 72 in a hundred.
+- **The beaten side:** a share is killed (`SETTLE_KILLED`). The others run, and half of them come back, as after any battle.
+- **Who dies** goes by the size of a unit, by its kind (horse and foot most, archers least, `SETTLE_BLEEDS`) and by luck. No unit of the winner loses more than half of its men, or twice the share his whole side loses, whichever is more.
+- **Generals.** The rule after a battle is the same as ever: a general is dead when nobody of his guard is left. A general who wins lives. A beaten one falls 3 times in a hundred when his guard was whole before the battle, and 2 times more for each man it lacked (`SETTLE_GENERAL_FALLS`). When he lives, at least one man of the guard comes home with him.
+- **It never ends in a draw.** A played battle has no time limit. It ends in a draw only when both sides break in the same moment, which happened in @DRAWN@.
+- **He is told a range beforehand** for each side: the men it loses for good, at least and at most. The result is always inside it. When both sides can win, one range has to hold both his victory and his defeat, so it is wide.
 - **It repeats.** The luck comes from the seed of the battle, not from the campaign's own numbers. Asking changes nothing, and a loaded save gives the same result.
 - **What follows is the same as after a played battle,** because it is the same `battle` order: the place falls, survivors run, generals, news, and the count of battles won and lost.
+- **Not settled this way:** battles at sea, which have their own rule, and battles between two other factions, which are not fought yet.
 
 ## Numbers that are first guesses
 
@@ -646,8 +654,9 @@ All in `src/campaign/rules.ts`, except the six hexes round an army, which are in
 | Men who fled and come back | 50% | Nothing to measure it by yet. At 100% a rout costs little, at 0% every defeat ends an army |
 | Far bigger | 3 to 1 in men | The Lead's guess |
 | Units in an army | at most 20 | Eric, Dec 24, for now |
-| Settling: worth in battle | 3.5 to 1, beside 3 to 1 in men | On the safe side. In the measured battles nobody lost at 3 to 1 or more, and at 2.8 some did |
-| Garrisons | 1, 2 and 3 units at sizes 3, 4 and 5, and one more in the seat | The Lead's guess. Every one is a battle by hand until auto-resolve, unless it is hopeless and he settles it |
+| Settling: one side cannot win | from @SURE@ times the strength | Above every measured battle that the stronger side lost, with some room |
+| Settling: the luck of one unit | 10 to 190 in a hundred for the winner, 50 to 150 for the beaten | By eye. The other numbers of the rule are measured |
+| Garrisons | 1, 2 and 3 units at sizes 3, 4 and 5, and one more in the seat | The Lead's guess. He can settle every one of them since #326 |
 | The second army | 2 foot, 1 skirmishers, 1 archers | Big enough that a main army has to fight it |
 | Stewards: can beat | 80 men for each 100 | At 100, Tallas's 576 would never come out against Morivik's 647 |
 | Stewards: how far they go for an army | 3 turns of marching | Beyond that he is gone before they arrive |
@@ -826,7 +835,7 @@ Dec 24, on the real map: 24 campaigns of 14 turns, each faction against each oth
 - **An army inside its city holds against as many as itself** more often than not, and against twice as many never.
 - **Every battle ended.** The longest for a city took 21 minutes of battle time, between two armies of ten units.
 - **An army told to stand in the open** was attacked 27 times, with 49 men against 404 on average. It never won, and killed 21.
-- **More battles have to be fought by hand.** 41 of the 107 were at three to one or worse. A few men in a city used to be gone in half a minute, or ran if they were an army. Now they take 2 to 4 minutes.
+- **More battles are fought to the end.** 41 of the 107 were at three to one or worse. A few men in a city used to be gone in half a minute, or ran if they were an army. Now they take 2 to 4 minutes when he plays them.
 - **A bigger side than any in these runs:** 14 units inside against 10, and 18 against 14, two seeds each. The city held all four, in 227 to 777 s.
 - **An end of turn** took at most 252 ms.
 

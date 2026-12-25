@@ -9,20 +9,27 @@ import { fighters } from './battles';
 import type { Land } from './land';
 import { asOne } from './places';
 import { roll } from './rng';
-import { FLED_BACK_PERCENT, SETTLE_BLEEDS, SETTLE_GENERAL, SETTLE_GENERAL_FALLS, SETTLE_HOLDS, SETTLE_KILLED, SETTLE_LUCK, SETTLE_MOST, SETTLE_POWER, SETTLE_PRICE, SETTLE_SURE, SETTLE_WORN, SETTLE_WORTH } from './rules';
+import { FLED_BACK_PERCENT, SETTLE_BLEEDS, SETTLE_GENERAL, SETTLE_GENERAL_FALLS, SETTLE_HOLDS, SETTLE_KILLED, SETTLE_LUCK, SETTLE_MOST, SETTLE_POWER, SETTLE_PRICE, SETTLE_SHOOTERS, SETTLE_SURE, SETTLE_WORN, SETTLE_WORTH } from './rules';
 
 export type Circumstance = 'open' | 'stand' | 'gate';
 type Units = readonly CampaignUnit[];
 
 /** What a unit is worth in battle: its men, and a little for those it lacks, each by what a man of its type is worth. In ten thousandths of a plain man. */
 const worth = (u: CampaignUnit): number => (u.men * 100 + (typeOf(u.t).men - u.men) * SETTLE_WORN) * Math.round(typeOf(u.t).val * (SETTLE_WORTH[u.t] ?? 100));
+const shoots = (u: CampaignUnit): boolean => typeOf(u.t).cls === 'archer' || typeOf(u.t).cls === 'skirm';
+/** How much of the worth of its shooters a side keeps, 0 to 1: less than all when they have too few others in front of them. */
+export function covered(shooters: number, others: number, rest: number = SETTLE_SHOOTERS.rest): number {
+  const bare = Math.max(0, shooters - SETTLE_SHOOTERS.each * others);
+  return bare ? 1 - ((bare / shooters) * (100 - rest)) / 100 : 1;
+}
 /**
  * The strength of a side: what its units are worth. An army with a general is worth more. His guard is not
  * counted besides, unless it is all there is.
  */
 export function strength(units: Units): number {
-  const all = (us: Units): number => us.reduce((n, u) => n + worth(u), 0), rank = units.filter(u => !isGeneral(u));
-  return rank.length === units.length ? all(units) : Math.round((all(rank.length ? rank : units) * SETTLE_GENERAL) / 100);
+  const all = (us: Units): number => us.reduce((n, u) => n + worth(u), 0), rank = units.filter(u => !isGeneral(u)), line = rank.filter(u => !shoots(u)), shooters = rank.filter(shoots);
+  const force = rank.length ? all(line) + all(shooters) * covered(menOf({ units: shooters }), menOf({ units: line })) : all(units);
+  return Math.round(rank.length === units.length ? force : (force * SETTLE_GENERAL) / 100);
 }
 
 /** How the chances stand: attackers' strength for 100 of the defenders', and the attackers' chance in ten thousand. All or nothing where one side cannot win. */
