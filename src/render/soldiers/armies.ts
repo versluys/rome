@@ -5,7 +5,7 @@ import '@babylonjs/core/Meshes/thinInstanceMesh';
 import type { MeshKit, Rgb } from '../scene/mesh-kit';
 import { setG, setY, setYP, setYR } from '../scene/matrices';
 import type { BattleStateView, SoldierView } from '../sim-view';
-import { figureFor } from '../style/troops/roster';
+import { drawn } from './figures';
 import { BoxCrowd, CrowdView, DESKTOP_LOD, PHONE_LOD, TroopCrowd, troopsReady } from './crowd';
 import type { Crowd } from './crowd';
 import { buildSoldier, soldierMesh } from './meshes';
@@ -119,16 +119,16 @@ export class Armies {
     for (const side of [0, 1] as const) for (const T of types) {
       const tk = T.key, list = S.soldiers.filter(s => s.side === side && s.u.T.key === tk);
       if (!list.length) continue;
-      const n = list.length, view = this.view, { kit, faction } = SIDE[side];
+      const n = list.length, view = this.view, { man, roof } = drawn(T, side, SIDE[side].faction);
       // separate geometry for corpses: thin-instance buffers live on the geometry
       const crowd = (dead: boolean): Crowd => {
-        if (view) return new TroopCrowd(view, figureFor(tk, T.cls, kit), n, dead, faction);
+        if (view) return new TroopCrowd(view, man, n, dead);
         const m = soldierMesh(this.kit, tk, T.cls, side); if (dead) m.material = this.kit.deadMat;
         return new BoxCrowd(m, n);
       };
       const corpse: CorpseMesh = { crowd: crowd(true), n: 0 };
       for (const s of list) this.corpseOf.set(s, corpse);
-      const alt = tk !== 'heavy' ? null : view ? new TroopCrowd(view, kit === 0 ? 'heavyT' : figureFor(tk, T.cls, kit), n, false, faction) : new BoxCrowd(buildSoldier(this.kit, 'heavyT', side), n);
+      const alt = !roof ? null : view ? new TroopCrowd(view, roof, n) : new BoxCrowd(buildSoldier(this.kit, 'heavyT', side), n);
       const lm: LiveMesh = {
         mover: view ? new Mover(n) : null,
         crowd: crowd(false), list, alt, usingAlt: new Uint8Array(n), zeroed: new Uint8Array(n),
