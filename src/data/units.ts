@@ -44,29 +44,29 @@ export const TYPES = {
   cl_ward:   { key: 'cl_ward', label: 'Ward Shields', cls: 'inf', men: 92, files: 24, sp: 1.15, rk: 1.35, walk: 2.1, run: 4.0, atk: 8, dsk: 5, arm: 4, shd: 5, chg: 3, mor: 12, disc: 0.8, val: 1.00, rad: 0.4, reach: 1.15, special: 'phalanx',
     cost: { coin: 600, grain: 10, manpower: 92, bronze: 10 } },
   // Cornel Lances were approved at 40 men and charge 15; 36 and 12 keep Torcbearers a match for them.
-  // #326 proposes the numbers of Ward Shields, Hinge Guards (80 men before) and Hide Shields (100 men and a shield wall before).
+  // #326 proposes the numbers of Ward Shields, and smaller Hinge Guards (80 men before), Dust Riders (40) and Hide Shields (100, with a shield wall).
   cl_lance:  { key: 'cl_lance', label: 'Cornel Lances', cls: 'cav', mounted: true, weight: 'heavy', men: 36, files: 10, sp: 2.4, rk: 3.2, walk: 3.0, run: 8.5, atk: 11, dsk: 5, arm: 5, shd: 0, chg: 12, mor: 13, disc: 0.75, val: 2.12, rad: 0.95, reach: 1.9,
     cost: { coin: 555, grain: 15, manpower: 108, bronze: 8 } },
-  ta_hinge:  { key: 'ta_hinge', label: 'Hinge Guards', cls: 'inf', men: 76, files: 20, sp: 1.15, rk: 1.35, walk: 2.3, run: 4.9, atk: 9, dsk: 6, arm: 3, shd: 4, chg: 5, mor: 12, disc: 0.75, val: 1.01, rad: 0.4, reach: 1.15,
-    cost: { coin: 465, grain: 8, manpower: 76 } },
+  ta_hinge:  { key: 'ta_hinge', label: 'Hinge Guards', cls: 'inf', men: 75, files: 20, sp: 1.15, rk: 1.35, walk: 2.3, run: 4.9, atk: 9, dsk: 6, arm: 3, shd: 4, chg: 5, mor: 12, disc: 0.75, val: 1.01, rad: 0.4, reach: 1.15,
+    cost: { coin: 460, grain: 8, manpower: 75 } },
   ta_levy:   { key: 'ta_levy', label: 'Hide Shields', cls: 'inf', men: 95, files: 25, sp: 1.1, rk: 1.3, walk: 2.1, run: 4.6, atk: 8, dsk: 4, arm: 1, shd: 4, chg: 3, mor: 10, disc: 0.4, val: 0.73, rad: 0.4, reach: 1.15,
     cost: { coin: 425, grain: 10, manpower: 95 } },
-  ta_dust:   { key: 'ta_dust', label: 'Dust Riders', cls: 'cav', mounted: true, men: 40, files: 10, sp: 2.4, rk: 3.2, walk: 3.0, run: 9.0, atk: 8, dsk: 4, arm: 1, shd: 3, chg: 8, mor: 10, disc: 0.5, val: 1.49, rad: 0.95, reach: 1.9,
-    cost: { coin: 510, grain: 16, manpower: 120 } },
+  ta_dust:   { key: 'ta_dust', label: 'Dust Riders', cls: 'cav', mounted: true, men: 33, files: 10, sp: 2.4, rk: 3.2, walk: 3.0, run: 9.0, atk: 8, dsk: 4, arm: 1, shd: 3, chg: 8, mor: 10, disc: 0.5, val: 1.49, rad: 0.95, reach: 1.9,
+    cost: { coin: 425, grain: 14, manpower: 99 } },
   ta_manes:  { key: 'ta_manes', label: 'White Manes', cls: 'cap', mounted: true, men: 16, files: 8, sp: 2.4, rk: 3.2, walk: 3.0, run: 8.5, atk: 9, dsk: 5, arm: 6, shd: 2, chg: 11, mor: 15, disc: 0.85, val: 2.16, rad: 0.95, reach: 1.9,
     cost: { coin: 0, grain: 7, manpower: 0 } },
 
   // ---- Almadena (docs/units/roster.md, "Almadena"; same decision). Skirmishers are the shared unit below.
-  // #326 proposes Palm Shields 75 men (80 before), Shade Bows 63 (72 before) and Kiln Riders defence skill 6 (5 before).
+  // #326 proposes Palm Shields 75 men (80 before), Shade Bows 66 (72 before) and Kiln Riders defence skill 6 (5 before).
   al_axe:    { key: 'al_axe', label: 'Sun Axes', cls: 'inf', men: 50, files: 15, sp: 1.15, rk: 1.35, walk: 2.0, run: 3.9, atk: 11, dsk: 6, arm: 9, shd: 4, chg: 5, mor: 14, disc: 0.85, val: 1.33, rad: 0.4, reach: 1.15,
     cost: { coin: 455, grain: 5, manpower: 100 } },
   al_palm:   { key: 'al_palm', label: 'Palm Shields', cls: 'inf', men: 75, files: 20, sp: 1.15, rk: 1.35, walk: 2.1, run: 4.1, atk: 7, dsk: 6, arm: 5, shd: 6, chg: 2, mor: 12, disc: 0.75, val: 0.99, rad: 0.4, reach: 1.15, special: 'wall',
     cost: { coin: 530, grain: 8, manpower: 75 } },
   al_quarry: { key: 'al_quarry', label: 'Quarry Swords', cls: 'inf', men: 72, files: 20, sp: 1.15, rk: 1.35, walk: 2.3, run: 5.0, atk: 10, dsk: 6, arm: 3, shd: 2, chg: 8, mor: 12, disc: 0.6, val: 1.02, rad: 0.4, reach: 1.15,
     cost: { coin: 410, grain: 8, manpower: 72 } },
-  al_shade:  { key: 'al_shade', label: 'Shade Bows', cls: 'archer', men: 63, files: 21, sp: 1.5, rk: 1.7, walk: 2.1, run: 4.2, atk: 3, dsk: 2, arm: 3, shd: 0, chg: 1, mor: 9, disc: 0.6, val: 0.77, rad: 0.4, reach: 1.15,
+  al_shade:  { key: 'al_shade', label: 'Shade Bows', cls: 'archer', men: 66, files: 22, sp: 1.5, rk: 1.7, walk: 2.1, run: 4.2, atk: 3, dsk: 2, arm: 3, shd: 0, chg: 1, mor: 9, disc: 0.6, val: 0.77, rad: 0.4, reach: 1.15,
     mis: { atk: 6, ap: false, range: 150, ammo: 30, reload: 5.2, hs: 38, kind: 0 },
-    cost: { coin: 305, grain: 7, manpower: 63 } },
+    cost: { coin: 315, grain: 7, manpower: 66 } },
   al_kiln:   { key: 'al_kiln', label: 'Kiln Riders', cls: 'cav', mounted: true, weight: 'heavy', men: 25, files: 8, sp: 2.4, rk: 3.2, walk: 3.0, run: 6.8, atk: 9, dsk: 6, arm: 11, shd: 0, chg: 9, mor: 14, disc: 0.8, val: 2.26, rad: 0.95, reach: 1.9,
     cost: { coin: 525, grain: 10, manpower: 75, bronze: 10 } },
   al_noon:   { key: 'al_noon', label: 'Noon Guard', cls: 'cap', mounted: true, men: 16, files: 8, sp: 2.4, rk: 3.2, walk: 3.0, run: 7.4, atk: 8, dsk: 5, arm: 8, shd: 2, chg: 8, mor: 15, disc: 0.9, val: 2.05, rad: 0.95, reach: 1.9,
