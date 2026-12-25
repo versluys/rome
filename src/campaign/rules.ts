@@ -31,21 +31,24 @@ export const SLIP_LEAST = 8, SLIP_MOST = 10;
 /** The chances of the two sides are as their strengths multiplied by themselves so many times over: at 8, a side a tenth stronger wins 68 in 100. */
 export const SETTLE_POWER = 8;
 /**
- * What a man is worth in a battle of whole armies, for 100 of his `val` in src/data/units.ts, where that differs clearly: foot whose
- * armor and shield together are under `armor`, and heavy horse. Nothing else was worth a number of its own.
+ * What a man of each type is worth in a battle of whole armies, for 100 of his `val` in src/data/units.ts. That value comes
+ * from single units, and among many heavy horse is worth more and light foot less. A type that is not here counts as 100.
  */
-export const SETTLE_WORTH = { lightFoot: 72, armor: 8, heavyHorse: 151 } as const;
+export const SETTLE_WORTH: Readonly<Record<string, number>> = {
+  heavy: 98, rr_marine: 84, rr_horse: 103, hc_torc: 125, warband: 81, hc_riders: 112, cl_ward: 110, cl_lance: 141, ta_hinge: 74, ta_levy: 78, ta_dust: 110,
+  al_axe: 108, al_palm: 125, al_quarry: 78, al_shade: 115, al_kiln: 171, archer: 97, skirm: 116,
+};
 /** An army with a general is worth so much, for 100 without one. His guard is not counted besides. */
-export const SETTLE_GENERAL = 119;
+export const SETTLE_GENERAL = 118;
 type By<T> = Readonly<Record<'open' | 'stand' | 'gate', T>>;
 /** Defenders are worth so much, for 100 in the open: when they make a stand, and behind the gate of a city, where they make one too. */
-export const SETTLE_HOLDS: By<number> = { open: 100, stand: 115, gate: 117 };
+export const SETTLE_HOLDS: By<number> = { open: 100, stand: 116, gate: 117 };
 type Pair = readonly [number, number];
 /**
  * What the winner pays, in a hundred of as many of his own men as are worth what the beaten side is worth: when the
  * attackers win, and when the defenders do. The middle 80 of 100 battles.
  */
-export const SETTLE_PRICE: By<readonly [Pair, Pair]> = { open: [[19, 61], [20, 61]], stand: [[31, 74], [23, 65]], gate: [[33, 97], [17, 65]] };
+export const SETTLE_PRICE: By<readonly [Pair, Pair]> = { open: [[20, 63], [20, 62]], stand: [[32, 74], [24, 64]], gate: [[33, 92], [18, 62]] };
 /** Of the beaten, so many in a hundred are killed, again when the attackers win and when the defenders do. The others run. The middle 80 of 100 battles. */
 export const SETTLE_KILLED: By<readonly [Pair, Pair]> = { open: [[35, 69], [31, 70]], stand: [[56, 83], [40, 66]], gate: [[52, 70], [36, 61]] };
 /** Who does the dying, man for man, foot being 4: among the winners archers hardly fight, among the beaten they are ridden down. */

@@ -15,13 +15,10 @@ export type Circumstance = 'open' | 'stand' | 'gate';
 type Units = readonly CampaignUnit[];
 
 /** What one man of a type is worth in battle, in hundredths. */
-function worth(t: string): number {
-  const T = typeOf(t), percent = T.cls === 'inf' && T.arm + T.shd < SETTLE_WORTH.armor ? SETTLE_WORTH.lightFoot : T.cls === 'cav' && T.weight === 'heavy' ? SETTLE_WORTH.heavyHorse : 100;
-  return Math.round(T.val * percent);
-}
+const worth = (t: string): number => Math.round(typeOf(t).val * (SETTLE_WORTH[t] ?? 100));
 /**
- * The strength of a side: its men, each by the battle value of his unit (`val` in src/data/units.ts), light foot less and heavy horse more.
- * An army with a general is worth more. His guard is not counted besides, unless it is all there is.
+ * The strength of a side: its men, each by what his type is worth. An army with a general is worth more. His guard is not
+ * counted besides, unless it is all there is.
  */
 export function strength(units: Units): number {
   const all = (us: Units): number => us.reduce((n, u) => n + u.men * worth(u.t), 0), rank = units.filter(u => !isGeneral(u));

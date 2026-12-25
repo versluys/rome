@@ -56,7 +56,7 @@ function worn(us: Men[], to: number, r: Dice): Men[] {
   return out.map((u, i) => ({ t: u.t, men: Math.max(1, Math.round(u.men * Math.min(1, w[i]!))) }));
 }
 
-// ---- The three sets ----
+// ---- The sets ----
 /** Nobody attacks an enemy three times his size, and in the open whoever is so much smaller runs. */
 const meets = (c: Case): boolean => count(c.d) < 3 * count(c.a) && (c.how !== 'open' || count(c.a) <= 3.6 * count(c.d));
 
@@ -110,7 +110,9 @@ function lopsided(i: number): Case {
   const swap = r.next() < 0.35, how = r.of(['open', 'stand', 'gate'] as const), [a, d] = swap ? [foe, odd] : [odd, foe];
   return { id: `o${i}`, kind: `${swap ? 'x>odd' : 'odd>x'} ${x}+${y}`, how, a, d, seed: (i * 2246822519 + 5) >>> 0 };
 }
-export const SETS = { drawn, named, lopsided };
+/** Drawn like the first set, but other battles, and never used for the numbers. */
+const again = (i: number): Case => ({ ...drawn(i + 100_000), id: `b${i}` });
+export const SETS = { drawn, named, lopsided, again };
 /** The first `n` of a set, and `n` for each kind of the named ones, without those that would not be fought. */
 export const cases = (set: keyof typeof SETS, n: number): Case[] => Array.from({ length: set === 'named' ? n * KNOWN.length : n }, (_, i) => SETS[set](i)).filter(c => count(c.a) > 0 && count(c.d) > 0 && meets(c));
 
