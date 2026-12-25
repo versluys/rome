@@ -38,6 +38,7 @@ const any = (names: Iterable<string>): string => `(?:${[...new Set(names)].map(n
 const REGIONS = world.regions.regions.map(r => r.name), TOWNS = world.settlements.towns.map(t => t.name), FACTION = any(Object.values(FACTION_NAMES));
 const WORDS: Readonly<Record<string, string>> = {
   n: '\\d[\\d,]*(?:\\.\\d)?', place: any([...REGIONS, ...TOWNS]), region: any(REGIONS), faction: FACTION, army: `(?:(?:${FACTION} )?army of (?:General|Captain) [A-Z][a-z]+)`, leader: '(?:General|Captain) [A-Z][a-z]+',
+  load: '\\d+ (?:copper|tin|bronze)(?: and \\d+ (?:copper|tin|bronze))?', road: '(?:road (?:through|from|to) [A-Z][A-Za-z ]+|[A-Z][a-z]+ road)',
   season: '(?:spring|summer|autumn|winter)', some: '(?:a handful|a few dozen|one or two hundred|a few hundred|several hundred|about a thousand|well over a thousand|thousands)', men: '(?:a handful of men|a few dozen men|one or two hundred men|a few hundred men|several hundred men|about a thousand men|well over a thousand men|thousands of men|{n} men)', unit: '[A-Z][\\w\' ]+?(?: [IVX]+)?',
 };
 /** `{n}` a number, `{men}` a number or a size in words, and so on. */
@@ -55,6 +56,9 @@ const PANEL = [
   'Arrives this turn', 'Arrives this turn, {n} movement', '{n} turns, arrives in {season}', 'Sets out next turn', 'Stops beside it', 'Ground held by {leader}', '{leader} bars the way on', '{n} units? picked', '{n} units? picked, {n} men',
   // What he is about to lose, and why something cannot be done.
   'Snow closes {unit} next turn. An army caught there loses men.', 'Too little movement left for {leader}.', 'Too little movement left for {place}.',
+  // The tin road (#257): a caravan, and the state of the roads it can take. Why one is cut is the engine's own reason.
+  'Caravan of {faction}', 'Caravan of {faction} here', 'Caravan of {faction} here, {load}', 'Caravan', 'Caravan, {load}', '{load}', 'Load not in sight', 'From {faction} to {place}', 'From {faction} to {faction}', 'To {place}', '{n} turns? left', 'Waits for the snow', 'Now at {place}', 'Now in the {region} region',
+  'The {road}: in use', 'The {road}: open, not in use', 'The {road} is cut. {faction} holds {place}.', 'The {road} is cut. The army of {leader} stands on it.',
   // Buttons.
   'Open {place}', 'Split off', 'Into {place}', 'Pick all', 'Pick none', 'Send out', 'Join with {leader}', 'Join with {leader}, {n} movement', 'Gather armies', 'No army picked yet', 'Gather at {leader}', '{leader}: here', '{leader}: no way', '{leader}: this turn', '{leader}: {n} turns', 'March and join', 'Cancel', 'Joins {leader}', 'Hold', 'Stop holding', 'Send', 'March', 'March up', 'Attack', 'Chase', 'Take it',
   // A unit's card.
@@ -126,6 +130,20 @@ describe('the panel of the map', () => {
       const goal = open(put(s, me.id, { goal: places.find(p => p.kind === 'capital' && p.faction === 'valley' && p.hex !== me.hex)!.hex }), touch);
       goal.qa.select(me.id); check('on his way');
     }
+  });
+
+  it('says nothing that explains of caravans, and of roads that are open or cut', () => {
+    let goods = 0, cut = 0;
+    for (const player of ['basin', 'southland', 'valley'] as const) for (const vegas of ['southland', 'valley'] as const) {
+      const n = mainOnly(engine.newGame({ seed: 3, faction: player, ...(player === 'valley' && { heir: 'livara' as const }) })), way = engine.trade!.roads({ ...n, player: 'basin' }).find(r => r.between.includes('southland'))!.hexes;
+      const c = { from: 'southland' as const, to: 'basin' as const, start: 'capital:mojave', goal: 'capital:groom', paid: 40 }, k = way.length >> 1;
+      const s: CampaignState = { ...put(n, armyOf(n, player).id, { hex: way[k]! }), nextId: 9000, regions: { ...n.regions, vegas }, economy: { ...n.economy!, caravans: [{ ...c, id: 8000, load: { tin: 4 }, hex: way[k]!, way: way.slice(k + 1) }, { ...c, id: 8001, load: { copper: 6, tin: 2 }, hex: way[k + 1]!, way: way.slice(k + 2) }] } };
+      const m = open(s, false);
+      for (const id of engine.trade!.caravans(s).keys()) { m.qa.caravan(id); check(`caravan ${id}`); goods++; cut += (page.panel as PanelState).lines.length; }
+      m.qa.caravan(null); m.qa.select(armyOf(s, player).id); check('beside it'); m.qa.look(way[k + 1]!); check('at it');
+      for (const p of places) { m.qa.place(p.id); check(p.name); }
+    }
+    expect(goods).toBeGreaterThan(4); expect(cut).toBeGreaterThan(0);
   });
 
   it('says nothing that explains when an army holds the ground on the way', () => {

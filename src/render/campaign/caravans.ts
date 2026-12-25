@@ -216,8 +216,8 @@ export class Caravans {
     for (const u of this.units) if (u.view.mine && (u.view.hex === hex || u.view.way?.[u.view.way.length - 1] === hex)) for (const r of roadsOf(all, u.view)) at.add(r);
     return all.filter(r => at.has(r));
   }
-  /** What the panel of a city of his says of them. */
-  cityRoads(p: SeenPlace): { facts: PanelFact[]; lines: string[] } { return p.mine ? roadFacts(this.roadsWith(p.hex)) : { facts: [], lines: [] }; }
+  /** What the panel of a city of his says of them: those in use and those that are cut. The map has the names of the others. */
+  cityRoads(p: SeenPlace): { facts: PanelFact[]; lines: string[] } { return p.mine ? roadFacts(this.roadsWith(p.hex).filter(r => r.used || r.cut)) : { facts: [], lines: [] }; }
   /** Show the roads of the caravan or the city that is picked, or none. */
   light(on: boolean, city: SeenPlace | undefined): void {
     const u = on ? this.sel : null, roads = u?.view.mine ? roadsOf(this.roads().all, u.view) : on && city?.mine ? this.roadsWith(city.hex) : [], way = u?.view.mine && u.view.way?.length ? [u.view.hex, ...u.view.way] : null;
