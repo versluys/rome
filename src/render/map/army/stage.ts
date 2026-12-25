@@ -4,6 +4,7 @@
 import type { MapCamera } from '../camera';
 import type { ArmyFigure } from '../layers/armies';
 import type { MapContext } from '../layers/layer';
+import { berths } from './berths';
 import { facingAt, onFerry, pointAt, type Pt, type Route } from './route';
 
 /** The man's height on the map, km, `NEAR_KM` at `NEAR_DIST` from the camera; he grows with the square root of the distance. */
@@ -55,6 +56,8 @@ export interface StageInput {
   beside: (x: number, z: number) => Pt;
   /** Armies in neighbouring hexes stand a little apart, so that both can be seen and picked: these men are far bigger than a hex. */
   apart?: boolean;
+  /** Where ships can be drawn. Two that lie together keep off the land. */
+  wet?: (x: number, z: number) => boolean;
 }
 
 export class Stage<U extends Figure> {
@@ -83,6 +86,7 @@ export class Stage<U extends Figure> {
   private own(u: U): Pt {
     const p = this.foot(u);
     if (!this.i.apart) return p;
+    if (u.beam && this.i.wet) { const o = this.lain.get(u); return o ? [p[0] + o[0], p[1] + o[1]] : p; }
     const k = this.scale();
     let dx = 0;
     for (const o of this.units()) {
@@ -93,6 +97,40 @@ export class Stage<U extends Figure> {
       dx += (east * (room - Math.abs(gap)) * (1 - far / room)) / 2;
     }
     return [p[0] + dx, p[1]];
+  }
+
+  /** How far from its place each ship is drawn now, km, and where that is to be. */
+  private readonly lain = new Map<U, Pt>(); private aims = new Map<U, Pt>(); private aimed = '';
+  /** Ships at rest that lie together make room for each other. True while one is still on its way there. */
+  private lay(dt: number): boolean {
+    const { wet } = this.i, k = this.scale();
+    if (!wet || !this.i.apart) return false;
+    // The camera's distance goes by steps of a tenth, so that they do not wander while he zooms.
+    const step = Math.round(Math.log(k) * 10), big = Math.exp(step / 10), still = this.units().filter(u => u.beam && !u.walking && !u.aside), key = `${step}|${still.map(u => `${u.pos[0].toFixed(1)},${u.pos[1].toFixed(1)}`).join()}`;
+    if (key !== this.aimed) {
+      this.aimed = key; this.aims = new Map();
+      const room = (a: U, b: U): number => (APART_M + a.beam! + b.beam! - 0.4) * big, left = new Set(still);
+      for (const u of still) {
+        if (!left.delete(u)) continue;
+        const crowd = [u];
+        for (let i = 0; i < crowd.length; i++) for (const o of left) if (Math.hypot(o.pos[0] - crowd[i]!.pos[0], o.pos[1] - crowd[i]!.pos[1]) < room(crowd[i]!, o)) { left.delete(o); crowd.push(o); }
+        if (crowd.length < 2) continue;
+        berths(crowd.map(x => ({ at: x.pos, facing: x.ease ?? x.facing })), room(u, u), LONG * u.beam! * 0.95 * big, wet).forEach((p, i) => { const x = crowd[i]!; this.aims.set(x, [p[0] - x.pos[0], p[1] - x.pos[1]]); });
+      }
+    }
+    let moving = false;
+    for (const u of this.lain.keys()) if (!this.units().includes(u)) this.lain.delete(u);
+    const f = 1 - Math.exp(-dt * 5);
+    for (const u of this.units()) {
+      if (!u.beam) continue;
+      const to = this.aims.get(u) ?? [0, 0], o = this.lain.get(u);
+      // One that was not there before is at its place at once.
+      if (!o) { this.lain.set(u, [...to]); continue; }
+      const dx = to[0] - o[0], dz = to[1] - o[1];
+      if (Math.hypot(dx, dz) < 0.05 * k) { o[0] = to[0]; o[1] = to[1]; continue; }
+      o[0] += dx * f; o[1] += dz * f; moving = true;
+    }
+    return moving;
   }
 
   /** A ship lies on the water, which is where its hex's harbor puts it. */
@@ -145,6 +183,7 @@ export class Stage<U extends Figure> {
 
   /** Says what must be drawn: all of it when something moved, or only the banners, or nothing. */
   draw(moved: boolean, dt: number): 'move' | 'wave' | null {
+    if (this.lay(dt)) moved = true;
     this.turning -= dt; // a second for him to turn about and settle
     if (moved || this.turning > 0) { this.pose(dt); return 'move'; }
     // Standing still, only the banner moves, a few times a second, and only where it can be seen.

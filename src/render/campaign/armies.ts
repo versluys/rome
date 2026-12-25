@@ -121,7 +121,7 @@ export class CampaignArmies implements MapArmies {
     this.panel = new ArmyPanel(i.root);
     this.panel.stack = true; this.panel.touch = i.touch; this.panel.folds = i.small;
     this.panel.onFold = () => { const at = this.sel ? this.stage.at(this.sel) : this.city ? this.ground.net.centre(this.places.get(this.city)!.hex) : this.sea?.spot(); if (at) this.uncover(at); };
-    this.stage = new Stage<Figure>({ ...i, apart: true }, () => this.all);
+    this.stage = new Stage<Figure>({ ...i, apart: true, ...(i.water && { wet: i.water.wet }) }, () => this.all);
     const { sea } = api;
     if (sea && i.water) this.sea = new Fleets({
       i, water: i.water, api: { ...api, sea }, ground: this.ground, panel: this.panel, stage: this.stage, layer: this.layer, state: () => on.state(), order: o => on.order(o), picks: () => this.picks, figures: () => this.all, changed: () => this.crowd(),

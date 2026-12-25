@@ -243,7 +243,7 @@ export class ArmyFigure {
       bob = MAST_FOOT - (POLE + 0.6) * d ** 1.6; hx = Math.sin(this.facing) * this.hull.mast; hz = Math.cos(this.facing) * this.hull.mast;
     }
     const up = q.rise ?? 1;
-    this.pole.position.set(hx, bob, hz); this.pole.scaling.y = Math.max(0.001, up); this.pole.setEnabled(up > 0.01);
+    this.pole.position.set(hx, bob, hz); this.pole.scaling.setAll(Math.max(0.001, up)); /* the same all ways: else Babylon makes another shader for it, in the first frame of the film */ this.pole.setEnabled(up > 0.01);
     this.cloth.position.set(hx, bob + (POLE - 0.17) * up, hz); this.cloth.scaling.setAll(Math.max(0.001, up)); this.cloth.setEnabled(up > 0.01);
     // He leans the pole forward a little as he marches.
     const lean = M ? 0.07 * this.stream : 0;
