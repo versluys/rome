@@ -116,6 +116,7 @@ export const createCampaign: CreateCampaign = world => {
       return set ? yes(state) : no(why);
     }
 
+    if (o.kind === 'trade') return no('Nobody trades metal yet.'); // #257
     const a = own(s, o.army);
     if (typeof a === 'string') return no(a);
     if (o.kind === 'stand') {
