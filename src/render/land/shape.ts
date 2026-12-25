@@ -54,7 +54,8 @@ export function shapeLand(H: HeightFn, steep: (x: number, z: number) => boolean,
   for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) mask[j * w + i] = steep(i * top.cell - top.half, j * top.cell - top.half) ? 1 : 0;
   for (let j = 3; j < w - 3; j++) for (let i = 3; i < w - 3; i++) {
     const k = j * w + i;
-    if (!mask[k] || !mask[k - 2] || !mask[k + 2] || !mask[k - 2 * w] || !mask[k + 2 * w]) continue;
+    let deepIn = true; for (let b = -2; b <= 2 && deepIn; b++) for (let a = -2; a <= 2; a++) if (!mask[k + b * w + a]) { deepIn = false; break; }
+    if (!deepIn) continue;
     const x = i * top.cell, z = j * top.cell;
     top.h[k]! += CRAG * Math.max(0, noise(x, z, 9, 61) * 0.7 + noise(x, z, 4, 62) * 0.5 - 0.35);
   }
