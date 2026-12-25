@@ -30,8 +30,7 @@ The state, the orders and the engine's surface are the contract in `src/shared/c
 - **Towns** start empty.
 - The player's armies have a full march allowance. The others have none until he ends his turn.
 - Whoever plays Aquilar picks an heir. The other three may not. Choices that are not allowed throw an error, because the contract gives a new game no other way to refuse.
-- **Units.** Aquilar starts with the River Republic list and Morivik with the Highland Clans list, both from `ARMIES` in `src/data/units.ts`, and Almadena with its own from `FACTION_LISTS`.
-- **Stand-in until #276 and #277.** Tallas borrows Aquilar's list until its phalanx works. This is one table, `START_LIST` in `src/campaign/rules.ts`. Aquilar and Tallas are neighbours and fight with the same units.
+- **Units.** Aquilar starts with the River Republic list and Morivik with the Highland Clans list, both from `ARMIES` in `src/data/units.ts`, and Almadena and Tallas with their own from `FACTION_LISTS` (#326). The table is `START_LIST` in `src/campaign/rules.ts`.
 - **Names (Eric, #321).** An army is called after whoever leads it, its general or its captain (`src/campaign/commanders.ts`). On the map, in panels and on buttons that is the name alone, "General Aurelio". In sentences it is "the army of General Aurelio", and for another faction's "the Tallas army of General Theron". A general takes the next name of its faction's list and keeps it for life. The lists are the Lead's draft in `src/data/officers.ts`, for Eric to edit. An older save gets its names when it is opened; its scouting parties keep theirs.
 - **The ground the player sees on turn 1** is noted as seen. See "The ground he knows".
 
@@ -282,7 +281,7 @@ All in a hundred of what normal gives. High taxes therefore also drain a region 
 
 ### Recruiting
 
-- **Who.** Each faction trains only the types of its own list (`START_LIST`). Tallas borrows Aquilar's until its phalanx works. The general's guard is not recruited.
+- **Who.** Each faction trains only the types of its own list (`START_LIST`). All eight types of Tallas are in its list. The general's guard is not recruited.
 - **Where.**
 
 | Place | Trains | At a time | 
@@ -331,7 +330,7 @@ Eric, Dec 24: "New generals show up every year or two at the main Capitol (timin
 
 Spiral 3, first slice (#257). Eric, Dec 22: Tallas has to depend on Almadena for tin, through a supply network that travels over the desert. Copper, tin and bronze only. **Not in it:** trade fleets, other goods, an order to buy a certain load, loot for a raid.
 
-**It sleeps until the unit data wakes it.** A faction sends for metal only when a unit of its list has `bronze` in its cost (`src/data/units.ts`). Today none has: the amounts approved in `docs/units/roster.md` (Cornel Lances 8, Kiln Riders 10) are not in the file, and Tallas borrows Aquilar's list, which has no bronze unit. Until then the mines fill the stores and nobody trades. The tests put both in for themselves (`tests/campaign/bronze.ts`).
+**Who trades.** A faction sends for metal only when a unit of its list has `bronze` in its cost (`src/data/units.ts`): Tallas for its Ward Shields (10) and Cornel Lances (8), Almadena for its Kiln Riders (10). Aquilar and Morivik need none.
 
 ### Metal and stores
 

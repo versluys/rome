@@ -1,9 +1,6 @@
 // The tin road on the real map (#257, #246): seeded campaigns, and arming men out of the stores.
 import { readFileSync } from 'node:fs';
-import { describe, expect, it, vi } from 'vitest';
-import { withBronze, withLances } from './bronze';
-vi.mock('../../src/data/units', async orig => withBronze(await orig()));
-vi.mock('../../src/campaign/rules', async orig => withLances(await orig()));
+import { describe, expect, it } from 'vitest';
 import { TYPES } from '../../src/data/units';
 import { createCampaign } from '../../src/campaign';
 import { costOf } from '../../src/campaign/armies';
@@ -29,7 +26,7 @@ describe('the desert', () => {
   const played = Object.fromEntries(Object.entries(cuts).map(([k, hexes]) => [k, [1, 2, 3].map(seed => run(api, { seed, turns: 24, wear: 6, each: g => { if (hexes.length) block(g, hexes); } }))])) as unknown as Record<keyof typeof cuts, ReturnType<typeof run>[]>;
   const each = (k: keyof typeof cuts): number => sum(played[k].map(r => sum(r.tally.paid))) / sum(played[k].map(r => sum(r.tally.tin)));
 
-  it('open: Tallas goes on arming its lances, year after year', () => {
+  it('open: Tallas goes on arming its lances and its phalanx, year after year', () => {
     for (const { tally } of played.open) for (const year of [0, 8, 16]) expect(sum(tally.trained.slice(year, year + 8))).toBeGreaterThan(2);
   });
   it('one cut: tin still comes, by the other road, and costs more when it was the cheaper that was cut', () => {
@@ -116,8 +113,10 @@ describe('arming men', () => {
     expect(new Game(api, eco(alone, { stores: { [far]: { bronze: 40 } } })).no(order)).toBe('It takes 8 bronze, and Payette can draw on 0.');
   });
   it('making up losses takes the same share, rounded up, and as far as it goes', () => {
-    const g = fresh('basin'), place = seat('basin'), a = armyOf(g.s, 'basin'), lances = a.units.filter(u => u.t === 'cl_lance');
-    const worn = put(g.s, a.id, { units: a.units.map(u => (lances.includes(u) ? { ...u, men: 26 } : u)) }), rich = { treasury: { ...g.s.economy!.treasury, basin: { coin: 5000, grain: 250 } } }, full = new Game(api, eco(worn, { ...rich, stores: { [place]: { bronze: 20 } } })), poor = new Game(api, eco(worn, { ...rich, stores: { [place]: { bronze: 4 } } }));
+    const g = fresh('basin'), place = seat('basin'), a = armyOf(g.s, 'basin'), ward = a.units.find(u => u.t === 'cl_ward')!;
+    // The list has one unit of lances; a second takes the place of a phalanx, so that the bronze has to be shared.
+    const units26 = a.units.map(u => (u.t === 'cl_lance' || u === ward ? { ...u, t: 'cl_lance', men: 26 } : u)), lances = units26.filter(u => u.t === 'cl_lance');
+    const worn = put(g.s, a.id, { units: units26 }), rich = { treasury: { ...g.s.economy!.treasury, basin: { coin: 5000, grain: 250 } } }, full = new Game(api, eco(worn, { ...rich, stores: { [place]: { bronze: 20 } } })), poor = new Game(api, eco(worn, { ...rich, stores: { [place]: { bronze: 4 } } }));
     const units = lances.map(u => u.id), order = { kind: 'refill', place, units } as const;
     // 10 of 36 men are 2.2 bronze, so 3 for each unit.
     expect(api.city(full.s, place)!.refill).toMatchObject({ bronze: 6 });

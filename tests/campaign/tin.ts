@@ -13,9 +13,8 @@ export const goods = (s: CampaignState, f: FactionCode, g: Good): number => land
 export const inTraining = (s: CampaignState, f: FactionCode, t: string): number => s.economy!.training.filter(x => x.t === t && holderOf(s, land.placeById.get(x.place)!) === f).length;
 
 export interface Tally { /** Units armed with bronze that began to train, tin and copper that set out, and what they cost, by turn. */ trained: number[]; tin: number[]; copper: number[]; paid: number[]; ways: string[][] }
-const ARMED = ['cl_lance', 'al_kiln'];
 /** War without wars: every so many turns, by the seed, each army loses all its bronze units and half the men of the others. */
-export const wear = (s: CampaignState, but?: FactionCode): CampaignState => ({ ...s, armies: s.armies.map(a => (a.faction === but ? a : { ...a, units: a.units.filter((u, i) => !i || !ARMED.includes(u.t)).map(u => ({ ...u, men: Math.ceil(u.men / 2) })) })) });
+export const wear = (s: CampaignState, but?: FactionCode): CampaignState => ({ ...s, armies: s.armies.map(a => (a.faction === but ? a : { ...a, units: a.units.filter((u, i) => !i || !costOf(u.t).bronze).map(u => ({ ...u, men: Math.ceil(u.men / 2) })) })) });
 
 export function run(api: CampaignApi, o: { seed: number; player?: FactionCode; turns: number; wear?: number; each?: (g: Game) => void; of?: FactionCode }): { g: Game; tally: Tally } {
   const player = o.player ?? 'valley', f = o.of ?? 'basin', g = new Game(api, api.newGame({ seed: o.seed, faction: player, ...(player === 'valley' && { heir: 'tavian' as const }) }));

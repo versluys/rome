@@ -109,7 +109,7 @@ export const ARMIES: readonly [ArmySpec, ArmySpec] = [
 ];
 
 // The starting lists of Tallas and Almadena, the ones their balance was measured with (docs/units/roster.md, "Tuned in #326").
-// Kept apart from ARMIES, whose first two entries are the sandbox's default battle. The campaign can read them
+// Kept apart from ARMIES, whose first two entries are the sandbox's default battle. The campaign reads them
 // in START_LIST (src/campaign/rules.ts). Placed for the south side, facing north. Foot is listed from left to right,
 // and the horse of the right wing before that of the left, because the campaign places its armies by that order.
 // Tallas: Hinge Guards cover both sides of the phalanx, the Cornel Lances have open ground on the right to swing round, and

@@ -1,8 +1,5 @@
 // The tin road in the panels (#257), on the real engine: stores, bronze as a cost, and trade in the realm.
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { withBronze, withLances } from '../campaign/bronze';
-vi.mock('../../src/data/units', async orig => withBronze(await orig()));
-vi.mock('../../src/campaign/rules', async orig => withLances(await orig()));
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createCampaign } from '../../src/campaign';
 import { House } from '../../src/screens/house';
 import { num } from '../../src/screens/household';

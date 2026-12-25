@@ -1,8 +1,5 @@
 // Caravans on a made-up road (#257): how they travel, who takes one, what an escort does, and what the player is told.
-import { describe, expect, it, vi } from 'vitest';
-import { withBronze, withLances } from './bronze';
-vi.mock('../../src/data/units', async orig => withBronze(await orig()));
-vi.mock('../../src/campaign/rules', async orig => withLances(await orig()));
+import { describe, expect, it } from 'vitest';
 import { createCampaign } from '../../src/campaign';
 import { BATCH, BATCH_COIN, FREIGHT_PER_COIN, LOAD, METAL_RESERVE } from '../../src/campaign/rules';
 import type { CampaignState, CampaignWorld, Economy } from '../../src/shared/campaign';
