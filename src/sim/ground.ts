@@ -4,7 +4,7 @@
 //
 // Everything is worked out once, when the battle starts, on a lattice of points LATTICE metres apart, from the whole
 // numbers in the config, with + - * / and sqrt only. So every browser gets the same bits.
-import type { Ground } from '../shared/battle';
+import { GROUND_COVER, type Ground } from '../shared/battle';
 import { cos, hypot, PI, sin } from './dmath';
 import { nearWall, type Nav } from './walls';
 
@@ -25,6 +25,12 @@ const PLACE = 40;
 const GATE_LEVEL = 45;
 /** Crossing the line of a wall costs the path search this much for each metre, so it goes round by the gate. */
 const WALL_COST = 100;
+/**
+ * Water (rule 3). A pool of fewer lattice points than STEEP_PATCH can be waded. A metre through a ford counts as 1 + FORD_COST metres on the
+ * way, because men wade at half speed. If water keeps the armies apart it becomes a ford FORD_OPEN metres to each side of the shortest way through it.
+ */
+export const FORD_COST = 1;
+const FORD_OPEN = 20;
 /** Units on their way keep this far from steep ground if they can (metres). */
 const ROOM = 20;
 
@@ -41,6 +47,10 @@ export interface Land {
   wall: Uint8Array;
   /** Is any of it shut? */
   any: boolean;
+  /** Water at each point: 0 dry, 1 a ford, 2 too deep to cross. Deep water is shut as well. Null when there is no water on the field. */
+  wet: Uint8Array | null;
+  /** Holds 1 where the ground is too steep, which water is not. */
+  steep: Uint8Array;
   /** The slope that counted as too steep in the end, degrees. */
   limit: number;
   /** Results of slides and clips, to save an allocation for every man in every tick. */
@@ -63,6 +73,24 @@ export function pointAt(L: Land, x: number, z: number): number {
   return j * L.n + i;
 }
 export const steepAt = (L: Land, x: number, z: number): boolean => L.shut[pointAt(L, x, z)] === 1;
+/** Water at (x, z): 0 dry, 1 a ford, 2 too deep to cross. */
+export const wetAt = (L: Land, x: number, z: number): number => (L.wet ? L.wet[pointAt(L, x, z)]! : 0);
+/** Is there water of this depth or deeper on the straight line from a to b? Deep water unless it says otherwise. */
+export function overWater(L: Land, ax: number, az: number, bx: number, bz: number, depth = 2): boolean {
+  if (!L.wet) return false;
+  const dx = bx - ax, dz = bz - az, n = Math.max(1, Math.ceil(hypot(dx, dz) / (LATTICE / 2)));
+  for (let i = 0; i <= n; i++) if (wetAt(L, ax + dx * i / n, az + dz * i / n) >= depth) return true;
+  return false;
+}
+/** The point (x, z), or the last dry ground on the straight line to it from (ox, oz). Into L.x, L.z. */
+export function dryLand(L: Land, ox: number, oz: number, x: number, z: number): void {
+  const dx = x - ox, dz = z - oz, n = Math.max(1, Math.ceil(hypot(dx, dz) / (LATTICE / 2)));
+  L.x = ox; L.z = oz;
+  for (let i = 1; i <= n; i++) {
+    if (wetAt(L, ox + dx * i / n, oz + dz * i / n)) return;
+    L.x = ox + dx * i / n; L.z = oz + dz * i / n;
+  }
+}
 /** Rise per metre at (x, z) for one who walks along the unit vector (dx, dz): above 0 is uphill. */
 export function gradeAt(L: Land, x: number, z: number, dx: number, dz: number): number {
   const k = pointAt(L, x, z);
@@ -128,14 +156,23 @@ function passes(c: { x: number; z: number; r: number }, ax: number, az: number, 
   const dx = bx - ax, dz = bz - az, k = Math.max(0, Math.min(1, ((c.x - ax) * dx + (c.z - az) * dz) / (dx * dx + dz * dz || 1)));
   return hypot(ax + dx * k - c.x, az + dz * k - c.z) < c.r;
 }
+/** Does the straight line from (x, z) to (tx, tz) go through more of a ford than the way itself, for which that costs `way`? A metre that is feared counts `risk` metres more. */
+function wades(L: Land, x: number, z: number, tx: number, tz: number, way: number, risk?: Float64Array | null): boolean {
+  const dx = tx - x, dz = tz - z, d = hypot(dx, dz), n = Math.max(1, Math.ceil(d / (LATTICE / 2))), most = way + 2 * LATTICE;
+  for (let j = 1, line = 0; j <= n; j++) {
+    const k = pointAt(L, x + dx * j / n, z + dz * j / n);
+    if (L.wet![k] && (line += d / n * (1 + (risk ? risk[k]! : 0))) > most) return true;
+  }
+  return false;
+}
 const DI = [1, 1, 0, -1, -1, -1, 0, 1], DJ = [0, 1, 1, 1, 0, -1, -1, -1];
 /**
  * The way from a to b round steep ground, as a list of points to walk straight between, b last. Empty when there is
  * no way. A* search on the lattice (it tries the points that look nearest to the goal first): a step costs its
  * length, `climb` times more for each metre of rise per metre, and more close to steep ground. With `avoid` the way
- * keeps out of that circle.
+ * keeps out of that circle. `risk` adds to the cost of a metre at each point: the computer's fear of a ford the enemy watches.
  */
-export function findWay(L: Land, ax: number, az: number, bx: number, bz: number, climb: number, avoid?: { x: number; z: number; r: number }): [number, number][] {
+export function findWay(L: Land, ax: number, az: number, bx: number, bz: number, climb: number, avoid?: { x: number; z: number; r: number }, risk?: Float64Array | null): [number, number][] {
   const n = L.n, a = pointAt(L, ax, az), b = pointAt(L, bx, bz), bi = b % n, bj = (b - bi) / n;
   if (++L.turn > 2e9) { L.seen.fill(0); L.turn = 1; }
   const T = L.turn, heap: number[] = [], key: number[] = [];
@@ -168,7 +205,7 @@ export function findWay(L: Land, ax: number, az: number, bx: number, bz: number,
       if (L.shut[o] || (q % 2 && (L.shut[j * n + x] || L.shut[z * n + i]))) continue; // no squeezing through between two corners
       if (avoid && hypot(x * LATTICE - L.half - avoid.x, z * LATTICE - L.half - avoid.z) < avoid.r) continue;
       const len = q % 2 ? Math.SQRT2 : 1, up = (L.gx[o]! * DI[q]! + L.gz[o]! * DJ[q]!) / len;
-      const c = gk + LATTICE * len * (1 + climb * Math.max(0, up) + Math.max(0, 1 - L.near[o]! / ROOM) + (L.wall[o] ? WALL_COST : 0));
+      const c = gk + LATTICE * len * (1 + climb * Math.max(0, up) + Math.max(0, 1 - L.near[o]! / ROOM) + (L.wall[o] ? WALL_COST : 0) + (L.wet && L.wet[o] ? FORD_COST : 0) + (risk ? risk[o]! : 0));
       if (L.seen[o] === T && L.g[o]! <= c) continue;
       L.seen[o] = T; L.g[o] = c; L.from[o] = k; push(o, c + left(o));
     }
@@ -177,12 +214,15 @@ export function findWay(L: Land, ax: number, az: number, bx: number, bz: number,
   const pts: [number, number][] = [[bx, bz]];
   for (let k = L.from[b]!; k >= 0 && k !== a; k = L.from[k]!) pts.push([k % n * LATTICE - L.half, (k - k % n) / n * LATTICE - L.half]);
   pts.reverse();
+  // metres of ford on the way up to each stop, the feared ones counted more
+  const cost = (k: number) => (L.wet![k] ? LATTICE * (1 + (risk ? risk[k]! : 0)) : 0);
+  const ford = L.wet && pts.reduce((sum, p) => (sum.push(sum[sum.length - 1]! + cost(pointAt(L, p[0], p[1]))), sum), [0]);
   // pull the way straight: from each stop to the furthest one that can be seen from it
   const out: [number, number][] = [];
   let x = ax, z = az, i = 0;
   while (i < pts.length) {
     let j = i;
-    for (let k = pts.length - 1; k > i; k--) if (clear(L, x, z, pts[k]![0], pts[k]![1], LATTICE + 1) && !(avoid && passes(avoid, x, z, pts[k]![0], pts[k]![1]))) { j = k; break; }
+    for (let k = pts.length - 1; k > i; k--) if (clear(L, x, z, pts[k]![0], pts[k]![1], LATTICE + 1) && !(ford && wades(L, x, z, pts[k]![0], pts[k]![1], ford[k + 1]! - ford[i]!, risk)) && !(avoid && passes(avoid, x, z, pts[k]![0], pts[k]![1]))) { j = k; break; }
     [x, z] = pts[j]!; out.push([x, z]); i = j + 1;
   }
   return out;
@@ -227,7 +267,7 @@ export function readGround(ground: Ground | undefined, half: number, homes: read
   if (!(Number.isInteger(gn) && gn >= 2 && cell > 0) || height.length !== gn * gn || !height.every(v => Number.isInteger(v))) throw new Error('ground: needs n * n whole heights');
   const n = Math.round(2 * half / LATTICE) + 1, N = n * n;
   const L: Land = { n, half, gn, cell, gw: (gn - 1) / 2 * cell, h: Float64Array.from(height, v => v / 100), gx: new Float64Array(N), gz: new Float64Array(N), shut: new Uint8Array(N), near: new Float64Array(N), wall: new Uint8Array(N),
-    any: false, limit: STEEP_DEG, x: 0, z: 0, g: new Float64Array(N), from: new Int32Array(N), seen: new Int32Array(N), turn: 0 };
+    any: false, wet: null, steep: new Uint8Array(N), limit: STEEP_DEG, x: 0, z: 0, g: new Float64Array(N), from: new Int32Array(N), seen: new Int32Array(N), turn: 0 };
   const slope = new Float64Array(N);
   for (let k = 0; k < N; k++) {
     const i = k % n, x = i * LATTICE - half, z = (k - i) / n * LATTICE - half;
@@ -238,22 +278,65 @@ export function readGround(ground: Ground | undefined, half: number, homes: read
     // wide enough that no step from point to point slips through it
     if (nav && nearWall(nav, x, z, 0.75 * LATTICE)) L.wall[k] = 1;
   }
+  readWater(L, ground);
   for (let deg = STEEP_DEG; ; deg += STEEP_RISE) {
     L.limit = deg;
     const none = deg > STEEP_MAX, tan = sin(deg * PI / 180) / cos(deg * PI / 180);
     const steep = groups(n, k => !none && slope[k]! > tan, true);
-    for (let k = 0; k < N; k++) L.shut[k] = steep.of[k]! >= 0 && steep.size[steep.of[k]!]! >= STEEP_PATCH ? 1 : 0;
-    distances(L);
-    if (none || !L.any) return L;
-    const free = groups(n, k => !L.shut[k] && !L.wall[k], false);
-    // the open ground that every unit stands on, or can be put on
-    const spots = homes.map(([x, z]) => { openSpot(L, x, z); return [x, z, free.of[pointAt(L, L.x, L.z)]!] as const; });
-    let main = 0; free.size.forEach((s, i) => { if (s > free.size[main]!) main = i; });
-    const count = (id: number) => spots.filter(s => s[2] === id).length;
-    for (let id = 0; id < free.size.length; id++) if (count(id) > count(main)) main = id;
-    for (let k = 0; k < N; k++) if (free.of[k] !== main && !L.wall[k]) L.shut[k] = 1;
-    if (spots.every(([x, z]) => { openSpot(L, x, z); return hypot(L.x - x, L.z - z) <= PLACE; })) { distances(L); return L; }
+    for (let k = 0; k < N; k++) L.steep[k] = steep.of[k]! >= 0 && steep.size[steep.of[k]!]! >= STEEP_PATCH ? 1 : 0;
+    if (close(L, homes, none, false)) {
+      // the ground lets them meet. If water does not, it can be waded where the way through it is shortest
+      for (let tries = 0; L.wet && !close(L, homes, false, true); tries++) if (tries > homes.length || !openFord(L, homes)) L.wet.forEach((v, k) => { if (v === 2) L.wet![k] = 1; });
+      return L;
+    }
   }
+}
+/** The water of the ground on the lattice. Water too small to hold anybody up can be waded. */
+function readWater(L: Land, ground: Ground): void {
+  const { n, gn } = L, w = ground.water;
+  if (!w || !w.some(v => v > 0)) return;
+  if (w.length !== gn * gn || !w.every(v => v === 0 || v === 1 || v === 2)) throw new Error('ground: needs n * n numbers for water, 0 to 2');
+  const wet = L.wet = new Uint8Array(n * n), top = gn - 1;
+  for (let k = 0; k < n * n; k++) {
+    const x = (k % n) * LATTICE - L.half, z = (k - k % n) / n * LATTICE - L.half;
+    const c = Math.max(0, Math.min(top, Math.round((x + L.gw) / L.cell))), r = Math.max(0, Math.min(top, Math.round((L.gw - z) / L.cell)));
+    wet[k] = w[r * gn + c]!;
+  }
+  const deep = groups(n, k => wet[k] === 2, true);
+  for (let k = 0; k < n * n; k++) if (deep.of[k]! >= 0 && deep.size[deep.of[k]!]! < STEEP_PATCH) wet[k] = 1;
+}
+/** Shuts steep ground, deep water if `water`, and the pockets nobody can walk to. True when every unit has a place on the same open ground, or if `none` is steep. */
+function close(L: Land, homes: readonly (readonly [number, number])[], none: boolean, water: boolean): boolean {
+  const { n } = L, N = n * n, dry = !(L.wet && L.wet.some(v => v === 2));
+  for (let k = 0; k < N; k++) L.shut[k] = L.steep[k] || (water && L.wet && L.wet[k] === 2) ? 1 : 0;
+  distances(L);
+  if (none || !L.any) return true;
+  const free = groups(n, k => !L.shut[k] && !L.wall[k], false);
+  // the open ground that every unit stands on, or can be put on
+  const spots = homes.map(([x, z]) => { openSpot(L, x, z); return [x, z, free.of[pointAt(L, L.x, L.z)]!] as const; });
+  let main = 0; free.size.forEach((s, i) => { if (s > free.size[main]!) main = i; });
+  const count = (id: number) => spots.filter(s => s[2] === id).length;
+  for (let id = 0; id < free.size.length; id++) if (count(id) > count(main)) main = id;
+  for (let k = 0; k < N; k++) if (free.of[k] !== main && !L.wall[k]) { L.shut[k] = 1; if (dry) L.steep[k] = 1; }
+  if (!spots.every(([x, z]) => { openSpot(L, x, z); return hypot(L.x - x, L.z - z) <= PLACE; })) return false;
+  distances(L);
+  return true;
+}
+/** Water keeps one of the units apart from the first one: it becomes a ford where the way between the two through it is shortest. False when there is no such water. */
+function openFord(L: Land, homes: readonly (readonly [number, number])[]): boolean {
+  const { n } = L, N = n * n, wet = L.wet!, deep = [...wet.keys()].filter(k => wet[k] === 2);
+  for (let k = 0; k < N; k++) L.shut[k] = L.steep[k]!;
+  distances(L);
+  const sea = new Float64Array(N); for (const k of deep) sea[k] = WALL_COST; // so dear that the way through it is as short as can be
+  const cut: number[] = [], [ax, az] = homes[0]!;
+  for (const [x, z] of homes) {
+    openSpot(L, ax, az); const x0 = L.x, z0 = L.z; openSpot(L, x, z);
+    if (!findWay(L, x0, z0, L.x, L.z, 0, undefined, sea).length) continue;
+    for (let k = pointAt(L, L.x, L.z); k >= 0; k = L.from[k]!) if (wet[k] === 2) cut.push(k);
+    if (cut.length) break;
+  }
+  for (const k of deep) if (cut.some(c => hypot(c % n - k % n, (c - c % n) / n - (k - k % n) / n) * LATTICE <= FORD_OPEN)) wet[k] = 1;
+  return cut.length > 0;
 }
 
 // ---------- cutting a battle's ground out of a battlefield file ----------
@@ -264,6 +347,8 @@ export interface FieldGrid {
   readonly height: ArrayLike<number>;
   /** Index into GROUND_COVER for each square: the grey value of the cover picture divided by its `codeStep`. */
   readonly cover?: ArrayLike<number>;
+  /** Where men can wade, in metres east and north of the field's middle. Without the list all water can be waded; with it, all other water is deep. */
+  readonly fords?: readonly { readonly x: number; readonly y: number; readonly r: number }[];
 }
 /** The square to fight in: its middle in metres east and north of the field's middle, its edge, and the bearing side 0 faces. */
 export interface FieldBox { readonly x: number; readonly y: number; readonly sizeM: number; readonly facing: number }
@@ -271,17 +356,20 @@ export interface FieldBox { readonly x: number; readonly y: number; readonly siz
  * The ground for `BattleConfig.ground` from a battlefield file. The box is turned so that side 0 faces north in the
  * battle, and it fills the battle's own field of `2 * half` metres. A bigger box is drawn smaller, heights and lengths
  * by the same factor, so every slope is as steep as in reality. A box of exactly `2 * half` metres is true to scale.
+ * Cover `water` is deep, except in the field's fords. A field without a list of fords can be waded everywhere: nobody has looked where its water is deep.
  */
 export function cutGround(f: FieldGrid, box: FieldBox, half: number): Ground {
   const n = Math.round(2 * half / LATTICE) + 1, k = box.sizeM / (2 * half), t = box.facing * PI / 180, s = sin(t), c = cos(t), top = f.n - 1;
-  const height: number[] = [], cover: number[] = [];
+  const height: number[] = [], cover: number[] = [], water: number[] = [], sea = GROUND_COVER.indexOf('water');
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
     const x = (i * LATTICE - half) * k, z = (half - j * LATTICE) * k, e = box.x + x * c + z * s, o = box.y - x * s + z * c;
     const col = Math.max(0, Math.min(top, e / f.cellM + top / 2)), row = Math.max(0, Math.min(top, top / 2 - o / f.cellM));
     const p = Math.min(f.n - 2, Math.floor(col)), q = Math.min(f.n - 2, Math.floor(row)), u = col - p, v = row - q, a = q * f.n + p;
     const h = (f.height[a]! * (1 - u) + f.height[a + 1]! * u) * (1 - v) + (f.height[a + f.n]! * (1 - u) + f.height[a + f.n + 1]! * u) * v;
     height.push(Math.round(h * f.heightStepM * 100 / k));
-    if (f.cover) cover.push(f.cover[Math.round(row) * f.n + Math.round(col)]!);
+    if (!f.cover) continue;
+    const v0 = f.cover[Math.round(row) * f.n + Math.round(col)]!; cover.push(v0);
+    water.push(v0 !== sea ? 0 : !f.fords || f.fords.some(d => hypot(e - d.x, o - d.y) <= d.r) ? 1 : 2);
   }
-  return { ...(f.id !== undefined && { id: f.id }), n, cell: LATTICE, height, ...(f.cover && { cover }) };
+  return { ...(f.id !== undefined && { id: f.id }), n, cell: LATTICE, height, ...(f.cover && { cover }), ...(water.some(w => w > 0) && { water }) };
 }
