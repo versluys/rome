@@ -36,7 +36,7 @@ const hits = (a: Box, b: Box): boolean => a[0] < b[2] && a[2] > b[0] && a[1] < b
 export class CaravanMarks {
   private readonly box = h('div', { class: 'troads', 'aria-hidden': 'true' }); // the panel says the same in words
   private names: { n: RoadName; el: HTMLElement; cross: HTMLElement | null; w: number; h: number }[] = [];
-  private fates: { el: HTMLElement; at: () => Spot3; left: number }[] = [];
+  private fates: { el: HTMLElement; at: () => Spot3; up: () => number; left: number }[] = [];
   boxes: Box[] = [];
 
   constructor(private readonly root: HTMLElement, private readonly camera: MapCamera) { root.insertBefore(this.box, root.querySelector('.aover')); }
@@ -50,14 +50,14 @@ export class CaravanMarks {
       return { n, el, cross, w: 0, h: 0 };
     });
   }
-  /** A few words over a caravan for a moment. */
-  fate(at: () => Spot3, title: string, text: string, bad: boolean): void {
+  /** A few words over a caravan for a moment. `up`: how far over the point `at`, px. */
+  fate(at: () => Spot3, up: () => number, title: string, text: string, bad: boolean): void {
     const el = h('div', { class: 'fate', 'aria-hidden': 'true' });
     el.style.setProperty('--tone', bad ? 'var(--ember)' : 'var(--light)');
     if (bad) el.innerHTML = DUST;
     el.append(h('p', {}, h('b', { text: title }), text));
     this.root.insertBefore(el, this.root.querySelector('.aover'));
-    this.fates.push({ el, at, left: 2.3 });
+    this.fates.push({ el, at, up, left: 2.3 });
   }
   /** True while there are words to move. */
   tick(dt: number): boolean {
@@ -70,7 +70,7 @@ export class CaravanMarks {
   /** Put them in place. `over`: what they must not cover. `foot`: how far down the map can be seen at an x, px. */
   update(over: readonly Box[], foot: (x: number) => number, top: number): void {
     const c = this.camera, W = this.root.clientWidth, put = (el: HTMLElement, s: { x: number; y: number } | null): void => { el.style.display = s ? '' : 'none'; if (s) el.style.transform = `translate(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px)`; };
-    for (const f of this.fates) put(f.el, c.toScreen(...f.at()));
+    for (const f of this.fates) { put(f.el, c.toScreen(...f.at())); f.el.style.setProperty('--up', `${Math.round(f.up())}px`); }
     this.boxes = [];
     for (const it of this.names) {
       const { n, el } = it;

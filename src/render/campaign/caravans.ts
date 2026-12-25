@@ -158,11 +158,13 @@ export class Caravans {
     const p = pointAt(w.route, w.end); [u.bx, u.bz] = p;
     if (w.then === 'arrives') {
       const { view } = u;
-      if (view.to === this.d.state().player && view.load && this.d.stage.inWindow(p)) this.marks?.fate(() => this.spot3(p), loadWords(view.load!), `${this.d.placeAt(view.way?.[view.way.length - 1] ?? '')?.name ?? 'Arrived'}`, false);
+      if (view.to === this.d.state().player && view.load && this.d.stage.inWindow(p)) this.marks?.fate(() => this.spot3(p), this.over_, loadWords(view.load!), `${this.d.placeAt(view.way?.[view.way.length - 1] ?? '')?.name ?? 'Arrived'}`, false);
       this.leave(u, true);
     } else if (w.then === 'gone') this.leave(u, true);
     w.done();
   }
+  /** Words over a caravan stand clear of its pennants, px. */
+  private readonly over_ = (): number => 14 + (this.d.stage.manPx() / Math.min(2, window.devicePixelRatio || 1)) * SIZE * 1.65;
   private spot3([x, z]: readonly [number, number]): Spot3 { return [x, this.d.i.ctx.groundY(x, z), z]; }
 
   /** One has been taken: the map goes there, it comes to the place, and it is gone. `skip`: he does not want to see it. */
@@ -174,7 +176,7 @@ export class Caravans {
     if (skip() || this.d.i.gone.aborted) { if (u) this.drop(u); return; }
     const load = u?.view.load, own = fateOf(e) === 'taken';
     if (u) { u.fade = 0; u.taken = 0; }
-    this.marks?.fate(() => (u ? this.spot3([u.x, u.z]) : this.spot3(at)), 'Caravan taken', load ? `${loadWords(load)}${own ? ' lost' : ''}` : own ? 'Its load is lost' : 'Its load is yours', own);
+    this.marks?.fate(() => (u ? this.spot3([u.x, u.z]) : this.spot3(at)), this.over_, 'Caravan taken', load ? (own ? `${loadWords(load)} lost` : `You take ${loadWords(load)}`) : own ? 'Its load is lost' : 'Its load is yours', own);
     await new Promise<void>(done => { this.over = { left: TAKEN_S, done }; });
     if (u) this.drop(u);
   }
