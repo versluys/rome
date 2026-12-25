@@ -16,7 +16,7 @@ const api = createCampaign(small({
 }));
 const units = (t: keyof typeof TYPES, men: number, id: number): CampaignUnit[] => Array.from({ length: Math.ceil(men / TYPES[t].men) }, (_, i) => ({ id: id + i, t, name: `${t} ${i + 1}`, men: Math.min(TYPES[t].men, men - i * TYPES[t].men) }));
 interface Scene { men: number; how?: 'gate' | 'stand' | 'open'; player?: FactionCode; seed?: number; army?: CampaignUnit[]; foot?: keyof typeof TYPES }
-/** Talassa's main army has marched at `men` foot of Morivik: the garrison of Hood, or an army in the open with an order to stand or without. */
+/** Tallas's main army has marched at `men` foot of Morivik: the garrison of Hood, or an army in the open with an order to stand or without. */
 function met({ men, how = 'gate', player = 'basin', seed = 9, army, foot = 'heavy' }: Scene): Game {
   const s = mainOnly(api.newGame({ seed, faction: 'basin' })), guard = units(foot, men, 900), at = how === 'gate' ? '8,0' : '20,0';
   const g = new Game(api, put({ ...s, armies: s.armies.filter(a => a.faction !== 'valley'), nextId: 2000, garrisons: how === 'gate' ? { [HOOD]: guard } : {} }, 2, army ? { units: army } : {}));
@@ -85,7 +85,7 @@ describe('settling a hopeless battle', () => {
       expect(g.s.battle).toBeUndefined();
       expect([g.s.won, g.s.lost]).toEqual(player === 'basin' ? [1, 0] : [0, 1]);
       expect(before - count(g.army('basin'))).toBe(lost(o, 0));
-      expect(g.text).toContain(`The Talassa army loses ${lost(o, 0)} men, the garrison of Hood ${lost(o, 1)} men.`);
+      expect(g.text).toContain(`The Tallas army loses ${lost(o, 0)} men, the garrison of Hood ${lost(o, 1)} men.`);
       // Another faction only takes back what was its own. The garrison is out either way, and those who got away are in the next capital.
       if (player === 'basin') expect(g.s.regions['r-Hood']).toBe('basin');
       expect(g.s.garrisons).not.toHaveProperty([HOOD]);

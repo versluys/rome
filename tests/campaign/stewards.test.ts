@@ -8,7 +8,7 @@ import { FACTIONS, type CampaignArmy, type CampaignState, type CampaignUnit } fr
 import { count, Game, mainOnly, put, realWorld, reload, row, small, type Small } from './world';
 
 const foot = (id: number, n: number): CampaignUnit[] => Array.from({ length: Math.ceil(n / 100) }, (_, i) => ({ id: id + i, t: 'warband', name: `Foot ${i}`, men: Math.min(100, n - i * 100) }));
-/** Talassa at the left end; Morivik's seat at 30,0, Hood at 20,0 and Rogue at 40,0 with land round each. Aquilar is far away. */
+/** Tallas at the left end; Morivik's seat at 30,0, Hood at 20,0 and Rogue at 40,0 with land round each. Aquilar is far away. */
 const game = (o: Partial<Small> = {}, turn = 1): Game => {
   const land = (a: number, b: number) => row(b + 1).slice(a), api = createCampaign(small({
     hexes: row(70), seats: { valley: '69,0', basin: '0,0', cascadia: '30,0' }, rules: { allowance: 10 },
@@ -23,6 +23,19 @@ const end = (g: Game): Game => g.do({ kind: 'endTurn' });
 const lost = (g: Game, ...regions: string[]): void => { g.s = { ...g.s, regions: { ...g.s.regions, ...Object.fromEntries(regions.map(r => [r, 'basin' as const])) } }; };
 
 describe('a steward', () => {
+  it('makes one army of all that stand in his capital, whichever of them has the general', () => {
+    const general = (id: number): CampaignUnit => ({ id, t: 'hc_hearth', name: 'General', men: 40 });
+    for (const n of [2, 3, 4]) for (let who = -1; who < n; who++) {
+      const g = game(), { units: _, ...first } = g.army('cascadia'), all = Array.from({ length: n }, (_, i): CampaignArmy => ({ ...first, id: 800 + i, name: `Host ${i}`, units: [...(i === who ? [general(810 + i)] : []), ...foot(820 + i, 80)] }));
+      g.s = { ...g.s, armies: [...g.s.armies.filter(a => a.faction !== 'cascadia'), ...all] };
+      end(g);
+      const left = g.s.armies.filter(a => a.faction === 'cascadia');
+      expect(left.map(a => a.name), `${n} armies, the general in ${who}`).toEqual([`Host ${Math.max(who, 0)}`]);
+      expect(left[0]!.units.map(u => u.id).sort()).toEqual(all.flatMap(a => a.units.map(u => u.id)).sort());
+      end(g); // and the campaign goes on
+    }
+  });
+
   it('leaves everybody alone who leaves his land alone', () => {
     const g = at(game(), '14,0'), s = g.s.armies;
     for (let i = 0; i < 8; i++) end(g);

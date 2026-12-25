@@ -154,7 +154,7 @@ describe('the panel of the map', () => {
   });
 
   it('has been through all the main states', () => {
-    for (const t of ['Hold', 'Stop holding', 'Holding', 'Will fight', 'Will flee', 'Likely to flee', 'May fight or flee', 'Nobody inside', 'Garrison not in sight', 'Sets out next turn', 'Stops beside it', 'Ground held by the Talassa army', 'No way there', 'Split off', 'Send out', 'Hurt', 'Mauled']) expect([...seen], t).toContain(t);
+    for (const t of ['Hold', 'Stop holding', 'Holding', 'Will fight', 'Will flee', 'Likely to flee', 'May fight or flee', 'Nobody inside', 'Garrison not in sight', 'Sets out next turn', 'Stops beside it', 'Ground held by the Tallas army', 'No way there', 'Split off', 'Send out', 'Hurt', 'Mauled']) expect([...seen], t).toContain(t);
     expect([...seen].some(t => reasons.has(t))).toBe(true);
   });
 

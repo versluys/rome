@@ -109,7 +109,7 @@ The five states measure 517,328 square miles in these boundaries. The ROADMAP fi
 
 `overrides.yaml` lists Eric's five deliberate exceptions to real geography (ROADMAP.md, "Geography overrides"): what changes, the named features with approximate coordinates, the in-game note, and `confirmed: false` until QA confirms every fact from a cited source. `rivers.py` applies the river entries (issue #204): the boat routes in `rivers.yaml` name the override that sets each one. Source data is never edited.
 
-One later exception is about ore, not water: `silver-hill-tin-left-out` (kind `ore_left_out`, issue #255). Silver Hill, near Spokane, really holds a little tin. Eric leaves it off so that Talassa depends on Almadena for tin. The rule bars the ore in the whole region, so another record of the same hill cannot take its place.
+One later exception is about ore, not water: `silver-hill-tin-left-out` (kind `ore_left_out`, issue #255). Silver Hill, near Spokane, really holds a little tin. Eric leaves it off so that Tallas depends on Almadena for tin. The rule bars the ore in the whole region, so another record of the same hill cannot take its place.
 
 ## Elevation and terrain (spiral 1, issue #153)
 
