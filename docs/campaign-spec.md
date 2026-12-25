@@ -406,7 +406,7 @@ Eric approved the kind of ship each navy has, Aquilar's on Dec 24: option A of `
 
 Eric, Dec 24: "winter is more dangerous on the ocean. Work out what that looks like and how it works." He has not seen the numbers yet: they are `STORM` in `src/campaign/rules.ts`, and first guesses.
 
-- **The danger is time.** In winter every point of the season that a fleet spends on open or coastal water brings a storm nearer. A whole winter turn out there means a storm 60 times in 100, a quarter of it 15 times. Lying still at sea until the turn ends counts like sailing.
+- **The danger is time.** In winter every point of the season that a fleet spends on open or coastal water brings a storm nearer. A whole winter turn out there means a storm 60 times in 100, a quarter of it 15 times. Lying still at sea until the turn ends counts like sailing. The dice are never rounded, so many short orders are as dangerous as one long one. Only the number he reads is.
 - **Where it is safe:** in any harbor, whoever holds it, in sheltered water such as the bays and Puget Sound, and on rivers. So a winter voyage is best made in short legs from harbor to harbor, and harbors on the way are worth holding.
 - **A storm damages every squadron** by 10 to 110 in 100 of its hull at hull rating 5, times 8 over the rating plus 3. Whole Sunbeaks always live through one, Span Galleys sink about 1 time in 10, Fin Boats about 1 in 3. A damaged squadron sinks sooner, and only a harbor of its own mends it.
 - **An army aboard** loses the men on the squadrons that sink, as in a sea battle.
