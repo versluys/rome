@@ -1,11 +1,11 @@
 // The battlefield files the pipeline writes (data/hex/battlefields/): the list, and the two pictures of a field.
-// Only their addresses are in the bundle. The list is fetched once. A field's pictures are fetched when they are
+// Only their addresses are in the bundle, also of the small ones (no-inline). The list is fetched once. A field's pictures are fetched when they are
 // asked for: when a battle there opens, or in the viewer.
 import type { BattlefieldRecord, BattlefieldsFile } from '../../shared/hexmap';
 import { decodeGreyPng } from '../map/png16';
 import { fieldGround, type FieldGround } from './ground';
 
-const urls = import.meta.glob('../../../data/hex/battlefields/*.{png,json}', { query: '?url', import: 'default', eager: true }) as Record<string, string>;
+const urls = import.meta.glob('../../../data/hex/battlefields/*.{png,json}', { query: '?url&no-inline', import: 'default', eager: true }) as Record<string, string>;
 const fetched = async (name: string): Promise<Response> => {
   const k = Object.keys(urls).find(u => u.endsWith(`/${name}`));
   if (!k) throw new Error(`field: no file ${name}`);
