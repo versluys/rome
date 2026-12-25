@@ -1399,6 +1399,61 @@
           ]
         }
       ]
+    },
+    "330": {
+      "changed": [
+        "Sea battles are shown on the map for about 12 seconds, with Skip. Damaged ships look damaged, and the winter sea looks dangerous.",
+        "You can split a fleet, and send one to the nearest harbor before a storm with one button.",
+        "At a gate, Next wave calls your tired units out and sends fresh ones in."
+      ],
+      "watch": [
+        "Let two fleets meet and watch the whole battle once, on the phone too.",
+        "Attack a city with six units or more and use Next wave when the first units tire."
+      ],
+      "questions": [
+        {
+          "id": "film-length",
+          "type": "scale",
+          "ref": "watch.0",
+          "text": "How long is the sea battle on the map?",
+          "low": "Too short",
+          "high": "Too long"
+        },
+        {
+          "id": "film-story",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "Could you follow who was winning?",
+          "options": [
+            "Yes, all the way",
+            "Only at the end",
+            "No"
+          ]
+        },
+        {
+          "id": "wave-use",
+          "type": "choice",
+          "ref": "watch.1",
+          "text": "Did Next wave do what you expected?",
+          "options": [
+            "Yes",
+            "It came too late",
+            "It came too early",
+            "I did not use it"
+          ]
+        },
+        {
+          "id": "winter-sea",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "Does the winter sea make you keep your fleet in harbor?",
+          "options": [
+            "Yes",
+            "I sailed anyway",
+            "I did not see it"
+          ]
+        }
+      ]
     }
   }
 }
