@@ -142,7 +142,7 @@ describe('an army he sees roughly', () => {
   it('is said to flee only when the words for its size say so, whatever its true number', () => {
     const said = new Map<string, Set<string>>();
     for (let men = 1; men < 3400; men += men < 700 ? 7 : 90) {
-      const units = Array.from({ length: Math.ceil(men / 80) }, (_, i) => ({ id: 1000 + i, t: foe.units.find(u => u.men === 80)!.t, name: 'x', men: Math.min(80, men - 80 * i) }));
+      const units = Array.from({ length: Math.ceil(men / 80) }, (_, i) => ({ id: 1000 + i, t: 'heavy', name: 'x', men: Math.min(80, men - 80 * i) }));
       const x = put(s, foe.id, { units }), seen = look(api, x), a = seen.find(y => y.id === foe.id)!, own = seen.find(y => y.mine) as OwnArmy, aim = aimAt(api, x, own, a);
       expect(RECKON[a.size], a.size).toBeGreaterThan(0);
       if (api.canAttack(x, me.id, foe.id) !== true) { expect(aim.kind).toBe('no'); continue; }
@@ -162,12 +162,12 @@ describe('an army near enough to count, and his own', () => {
   const s = foeAt('full'), foe = armyOf(s, 'basin'), me = armyOf(s, 'valley');
 
   it('shows a card for every unit, with the men now, the full number and a word for the hurt', () => {
-    const worn = put(s, foe.id, { units: foe.units.map((u, i) => ({ ...u, men: i === 1 ? 10 : i === 2 ? 30 : u.men })) }), m = open(worn);
+    const full = foe.units[2]!.men, left = Math.ceil(full * 0.75), worn = put(s, foe.id, { units: foe.units.map((u, i) => ({ ...u, men: i === 1 ? 10 : i === 2 ? left : u.men })) }), m = open(worn);
     m.press(foe.hex);
     const html = m.panel()!.roster!;
     expect(html.match(/<li/g)!.length).toBe(foe.units.length);
     expect(html).toContain('<b>10</b>/40'); expect(html).toContain('Mauled');
-    expect(html).toContain('<b>30</b>/40'); expect(html).toContain('>Hurt<');
+    expect(html).toContain(`<b>${left}</b>/${full}`); expect(html).toContain('>Hurt<');
     expect(html.match(/uc gen/g)!.length).toBe(1);
     expect(html).toContain('Leads the army');
     // Its march is not his to know.

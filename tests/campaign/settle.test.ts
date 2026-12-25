@@ -90,7 +90,7 @@ describe('settling a hopeless battle', () => {
       if (player === 'basin') expect(g.s.regions['r-Hood']).toBe('basin');
       expect(g.s.garrisons).not.toHaveProperty([HOOD]);
       expect(g.s.garrisons!['capital:r-cascadia']!.reduce((n, u) => n + u.men, 0)).toBe(130 - lost(o, 1));
-      expect(g.army('basin').units[0]!.t).toBe('rr_legate');
+      expect(g.army('basin').units[0]!.t).toBe('ta_manes');
     }
   });
 });

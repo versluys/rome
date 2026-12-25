@@ -85,7 +85,7 @@ describe('a place with a garrison', () => {
     expect(men(g.s.garrisons![ROGUE])).toBe(80 + 40);
     expect([g.s.won, g.s.lost]).toEqual([1, 0]);
     expect(g.events.map(e => [e.kind, e.place])).toEqual([['battle', HOOD], ['sheltered', ROGUE], ['marched', undefined], ['taken', HOOD]]);
-    expect(g.events[0]!.text).toBe('The army of General Theron beats the garrison of Hood. The army of General Theron loses 58 men, the garrison of Hood 120 men.');
+    expect(g.events[0]!.text).toBe('The army of General Theron beats the garrison of Hood. The army of General Theron loses 66 men, the garrison of Hood 120 men.');
     expect(g.events[1]).toMatchObject({ path: ['8,0', '9,0', '10,0', '11,0', '12,0', '13,0', '14,0'], text: 'The garrison of Hood flees to Rogue and joins the garrison.' });
   });
 

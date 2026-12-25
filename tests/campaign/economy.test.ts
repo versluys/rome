@@ -59,7 +59,10 @@ describe('the accounts', () => {
     const g = game('basin'), full = granary(land, g.s, 'basin');
     g.s = rich(g.s, HOARD + 1000, full);
     const r = api.realm(g.s);
-    expect(r.coin.find(l => l.label === 'Court')!.amount).toBe(-10 * COURT_PERCENT);
+    // Tallas sends for metal first, and the court takes its part of what is left over HOARD.
+    const metal = r.coin.find(l => l.label === 'Metal bought')!.amount;
+    expect(metal).toBeLessThan(0);
+    expect(r.coin.find(l => l.label === 'Court')!.amount).toBe(-Math.floor(((1000 + metal) * COURT_PERCENT) / 100));
     expect(r.grain.find(l => l.label === 'Does not fit')!.amount).toBeLessThan(0);
     g.do({ kind: 'endTurn' });
     expect(chest(g).grain).toBe(full);
