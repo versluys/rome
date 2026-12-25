@@ -2,13 +2,18 @@
 // we need a hard cap on sounds at once, our own mix by distance, and a listening page that loads no
 // 3D code, and Babylon's engine is a layer over the same browser calls that gives none of the three.
 //
-//   cue -> its own volume and left/right -> trim -> limiter -> effects volume -> master -> speaker
+//   cue -> its own volume and left/right -> under -> trim -> limiter -> effects volume -> master -> speaker
+//
+// `under` steps back for a moment when something big lands (a charge going home, a unit breaking). The
+// big sounds themselves go straight to the trim. Which sounds are big, and which gives way when every
+// place is taken, is in mix.ts.
 //
 // Everything here fails quietly: a file that is missing or will not play is skipped with one console
 // warning, and a browser that refuses sound leaves the battle silent.
 import { openContext, type OpenContext } from './device';
 import { loopBuffer } from './loop';
 import { urlOf } from './manifest';
+import { BIG, db, LOOP, lufsOf, rankOf as rankIn, STEP, together, volume } from './mix';
 import { BUSES, type Bus, type SoundSettings } from './settings';
 
 /**
@@ -18,10 +23,10 @@ import { BUSES, type Bus, type SoundSettings } from './settings';
  */
 export const LIMITER = { threshold: -6, knee: 3, ratio: 20, attack: 0.003, release: 0.12, lift: 2.9 } as const;
 
-export interface PlayOptions { /** 1 is as recorded. */ gain: number; /** -1 left to 1 right. */ pan: number; /** Seconds from now. */ delay?: number; /** 1 is as recorded. */ rate?: number }
+export interface PlayOptions { /** 1 is as recorded. */ gain: number; /** -1 left to 1 right. */ pan: number; /** Seconds from now. */ delay?: number; /** 1 is as recorded. */ rate?: number; /** Everything smaller steps back this much, dB, while it lands. Give it a delay of at least STEP.lead (mix.ts). */ stepBack?: number }
 /** What the battle listener needs. Tests put a fake here. */
 export interface SoundOut {
-  /** Play a cue once. False if it was not played: no such cue, not loaded yet, or the cap is reached. */
+  /** Play a cue once. False if it was not played: no such cue, not loaded yet, or every place is taken by something as important. */
   play(cue: string, o: PlayOptions): boolean;
   /** Hold a cue that loops (a crowd) at this loudness. 0 is silent. */
   bed(cue: string, gain: number, pan: number): void;
@@ -30,7 +35,16 @@ export interface SoundOut {
 }
 
 interface Voice { readonly src: AudioBufferSourceNode; readonly gain: GainNode }
-interface Bed extends Voice { readonly pan: StereoPannerNode; g: number; p: number }
+interface Shot extends Voice { readonly cue: string; readonly g: number; readonly from: number; readonly until: number }
+interface Bed extends Voice { readonly pan: StereoPannerNode; g: number; p: number; /** Since when it has been silent. */ idle: number }
+
+/** A loop that has been silent this long gives up its place, seconds. */
+const IDLE = 4;
+/** A sound that gives way fades out over this long, and the one that takes its place starts after it, seconds. */
+const GIVE_WAY = 0.02;
+
+/** What a big moment did, for QA: how loud it was heard, and how far above the crowd, the blows and all else that is smaller, dB. */
+export interface Moment { readonly cue: string; /** Seconds since sound began. */ readonly at: number; readonly lufs: number; readonly over: number; readonly pan: number }
 
 export interface EngineDeps { open?: OpenContext; fetchBytes?: (url: string) => Promise<ArrayBuffer>; resolve?: (path: string) => string | undefined }
 
@@ -42,11 +56,14 @@ export class SoundEngine implements SoundOut {
   private bus: Record<Bus, GainNode> | null = null;
   private master: GainNode | null = null;
   private sum: AudioNode | null = null;
+  private under: GainNode | null = null;
+  /** The step back as it was asked for, to know its level at any moment: down at `at`, up again from `end`. */
+  private step = { at: 0, end: 0, from: 1, to: 1 };
   private readonly bytes = new Map<string, Promise<ArrayBuffer | null>>();
   private readonly decoded = new Map<string, Promise<AudioBuffer | null>>();
   /** Decoded recordings per cue, filled as they load. */
   private readonly ready = new Map<string, AudioBuffer[]>();
-  private readonly voices = new Set<Voice>();
+  private readonly voices = new Set<Shot>();
   private readonly beds = new Map<string, Bed>();
   /** Files that did not load or that this browser cannot play, as named in the manifest. */
   readonly skipped: string[] = [];
@@ -54,6 +71,8 @@ export class SoundEngine implements SoundOut {
   onSkip: () => void = () => undefined;
   /** Most sounds at once since the page loaded. */
   peak = 0;
+  /** The last big moments, newest last. */
+  readonly moments: Moment[] = [];
 
   /**
    * cap: sounds at once, the looping crowds included. loops: cues that repeat without a gap.
@@ -71,8 +90,36 @@ export class SoundEngine implements SoundOut {
   get total(): number { return Object.values(this.cues).flat().length; }
   get playing(): number { return this.voices.size + this.beds.size; }
 
-  /** What single sounds may fill: the cap, less a place kept for each looping crowd that has not started yet. */
-  private get room(): number { return this.cap - this.loops.filter(c => this.ready.has(c) && !this.beds.has(c)).length; }
+  private rank(cue: string): number { return this.loops.includes(cue) ? LOOP : rankIn(cue); }
+
+  /** How far everything smaller has stepped back at a time, 1 is not at all. */
+  private stepped(t: number): number {
+    const { at, end, from, to } = this.step, down = (x: number): number => to + (from - to) * Math.exp(-(x - at) / STEP.down);
+    return t < at ? from : t < end ? down(t) : 1 + (down(end) - 1) * Math.exp(-(t - end) / STEP.back);
+  }
+
+  /**
+   * How loud each cue is heard at a moment (now, unless told), LUFS, from the loudness of its files and
+   * the volumes in force. It does not count what the limiter takes off.
+   */
+  heard(t = this.ctx?.currentTime ?? 0): Record<string, number> {
+    const all: Record<string, number[]> = {}, fx = this.settings.mute ? 0 : this.settings.gain('fx'), under = this.stepped(t);
+    const add = (cue: string, g: number): void => { if (g * fx > 1e-4) (all[cue] ??= []).push(lufsOf(cue) + db(g * fx * (this.rank(cue) < BIG ? under : 1))); };
+    for (const [cue, b] of this.beds) add(cue, b.g);
+    for (const v of this.voices) if (v.from <= t && t < v.until) add(v.cue, v.g);
+    return Object.fromEntries(Object.entries(all).map(([cue, l]) => [cue, together(l)]));
+  }
+
+  /** A place for a sound of this rank: 0 if one is free, a moment's wait if a lesser sound had to go, -1 if there is none. */
+  private place(rank: number): number {
+    if (this.playing < this.cap) return 0;
+    let v: Shot | null = null; // the least important, and of those the one nearest its end
+    for (const o of this.voices) if (this.rank(o.cue) < rank && (!v || this.rank(o.cue) < this.rank(v.cue) || (this.rank(o.cue) === this.rank(v.cue) && o.until < v.until))) v = o;
+    if (!v) return -1;
+    const now = this.ctx!.currentTime;
+    this.voices.delete(v); glide(v.gain.gain, 0, now, GIVE_WAY / 5); v.src.stop(now + GIVE_WAY);
+    return GIVE_WAY;
+  }
 
   /** Fetch the files ahead of the first tap, so the first blow can already be heard. */
   preload(): void { for (const files of Object.values(this.cues)) for (const f of files) void this.fetch(f); }
@@ -95,17 +142,36 @@ export class SoundEngine implements SoundOut {
 
   play(cue: string, o: PlayOptions): boolean {
     const ctx = this.ctx, bufs = this.ready.get(cue);
-    if (!ctx || ctx.state !== 'running' || !bufs?.length || this.playing >= this.room || this.settings.mute) return false;
+    if (!ctx || ctx.state !== 'running' || !bufs?.length || this.settings.mute) return false;
+    const rank = this.rank(cue), wait = this.place(rank); if (wait < 0) return false;
     // Math.random, never the sim's own random numbers: sound must not change the battle.
     const src = ctx.createBufferSource(), gain = ctx.createGain(), pan = ctx.createStereoPanner();
     src.buffer = bufs[Math.floor(Math.random() * bufs.length)]!; src.playbackRate.value = o.rate ?? 1;
     gain.gain.value = o.gain; pan.pan.value = o.pan;
-    src.connect(gain).connect(pan).connect(this.sum!);
-    const v: Voice = { src, gain };
+    src.connect(gain).connect(pan).connect(rank < BIG ? this.under! : this.sum!);
+    const from = ctx.currentTime + Math.max(wait, o.delay ?? 0);
+    const v: Shot = { src, gain, cue, g: o.gain, from, until: from + src.buffer.duration / (o.rate ?? 1) };
     src.onended = () => { this.voices.delete(v); pan.disconnect(); };
     this.voices.add(v); this.peak = Math.max(this.peak, this.playing);
-    src.start(ctx.currentTime + (o.delay ?? 0));
+    src.start(from);
+    if (o.stepBack) this.stepBack(volume(-o.stepBack), Math.max(ctx.currentTime, from - STEP.lead));
+    if (rank >= BIG) this.note(v, o.pan);
     return true;
+  }
+
+  /** Everything smaller goes down to this volume at a moment, holds, and comes back. */
+  private stepBack(to: number, at: number): void {
+    const s = this.step, p = this.under!.gain, from = this.stepped(at);
+    if (at < s.end) to = Math.min(to, s.to); // never up in the middle of a deeper one
+    this.step = { at, end: at + STEP.hold, from, to };
+    p.cancelScheduledValues(this.ctx!.currentTime); p.setTargetAtTime(to, at, STEP.down); p.setTargetAtTime(1, at + STEP.hold, STEP.back);
+  }
+
+  private note(v: Shot, pan: number): void {
+    const t = v.from + 0.1, own = lufsOf(v.cue) + db(v.g * this.settings.gain('fx') || 1e-4), all = this.heard(t);
+    const rest = Object.entries(all).filter(([c]) => this.rank(c) < BIG).map(([, l]) => l);
+    this.moments.push({ cue: v.cue, at: v.from, lufs: own, over: own - Math.max(-60, together(rest)), pan });
+    if (this.moments.length > 40) this.moments.shift();
   }
 
   bed(cue: string, gain: number, pan: number): void {
@@ -113,12 +179,14 @@ export class SoundEngine implements SoundOut {
     if (!ctx || !buf) return;
     let b = this.beds.get(cue);
     if (!b) {
-      if (gain <= 0 || this.playing >= this.cap) return;
+      const wait = gain > 0 ? this.place(this.rank(cue)) : -1; if (wait < 0) return;
       const src = ctx.createBufferSource(), g = ctx.createGain(), p = ctx.createStereoPanner();
       src.buffer = buf; src.loop = true; g.gain.value = 0;
-      src.connect(g).connect(p).connect(this.sum!); src.start(0, Math.random() * buf.duration);
-      b = { src, gain: g, pan: p, g: 0, p: 0 }; this.beds.set(cue, b); this.peak = Math.max(this.peak, this.playing);
+      src.connect(g).connect(p).connect(this.under!); src.start(ctx.currentTime + wait, Math.random() * buf.duration);
+      b = { src, gain: g, pan: p, g: 0, p: 0, idle: ctx.currentTime }; this.beds.set(cue, b); this.peak = Math.max(this.peak, this.playing);
     }
+    if (gain > 0) b.idle = ctx.currentTime;
+    else if (b.g === 0 && ctx.currentTime - b.idle > IDLE) { b.src.stop(); b.pan.disconnect(); this.beds.delete(cue); return; }
     if (Math.abs(b.g - gain) > 0.004 || (gain === 0 && b.g !== 0)) { b.g = gain; glide(b.gain.gain, gain, ctx.currentTime, 0.15); }
     if (Math.abs(b.p - pan) > 0.02) { b.p = pan; glide(b.pan.pan, pan, ctx.currentTime, 0.15); }
   }
@@ -137,6 +205,7 @@ export class SoundEngine implements SoundOut {
     for (const k of ['threshold', 'knee', 'ratio', 'attack', 'release'] as const) lim[k].value = LIMITER[k];
     trim.gain.value = 10 ** (-LIMITER.lift / 20);
     trim.connect(lim).connect(this.bus.fx); this.sum = trim;
+    this.under = ctx.createGain(); this.under.connect(trim);
     this.applyVolumes();
   }
 
