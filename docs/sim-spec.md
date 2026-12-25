@@ -45,7 +45,7 @@ A campaign unit keeps its losses, so a unit can come to a battle with fewer men 
 | Morale: casualties (`casualtyPenalty`), Shattered below 30%, rally only from 25% up | the share left of the men it brought (`n / start`). A worn unit starts with no casualty penalty, as steady as a full one, and breaks at the same share of losses, which is fewer men |
 | Army strength (`S.str`), the morale terms that compare it, and who outweighs whom among riders | the men there now, times `val`. A worn army is weaker from the first second: its units lose 2 morale when it stands below 55% of the enemy's strength and 4 below 30%, which even at a quarter against a full army leaves none of them wavering at the start |
 | Killed, fled, left | men it brought: `n + killed + fled = start`, always |
-| The AI's early attack (`losingShoot`) | strength lost in this battle. The AI stops waiting and attacks when its strength falls below 80% of the enemy's, meant for an army losing the exchange of missiles. Each side is first scaled up by the share of its full strength it brought (`S.came`). Without that, an army at 75% charged in the first second, with no line and no missile phase |
+| The AI's early attack (`losingShoot`) | strength lost in this battle. The AI stops waiting and attacks when its strength falls below 80% of the enemy's, meant for an army losing the exchange of missiles. Each side is first scaled up by the share of its full strength it brought (`S.came`). Without that, an army at 75% charged in the first second, with no line and no missile phase. An army that is the smaller one from the start has not lost anything yet (#266): if it begins with less than 0.9 of the enemy's strength (`SMALL`), the 80% shrinks in proportion, so at half his strength it attacks early at 44%. Before, any army under 80% charged in the first second with no line and no javelins |
 | The general's guard: when it charges and when it stays out | see Captain AI |
 | Recent losses, flank pressure, missile fire | counts of men and hits, as before. The same blow is a larger share of a small unit, and the casualty penalty shows that |
 
@@ -209,10 +209,10 @@ Units of class `cav` are line cavalry. They move as riders (the `mounted` flag) 
 | Front, formed foot, not braced | x1 | x1 | x1 | The rule before #18 |
 | Front, unit on guard | x0.7 | x0.6 | x1 | The man charged strikes back at once, hit chance x2 |
 | Front, shield wall or testudo | x0.5 | x0.4 | x1 | Strikes back, x2 |
-| Front, phalanx | none | none | x1 | Strikes back, x3. Only the charge part of R10; the rest of the phalanx rule is a later issue |
+| Front, phalanx | none | none | x1 | Strikes back, x3. No flank pressure either. See The phalanx |
 | Front, rider against rider | heavy on light x1.25, light on heavy x0.6 | heavy on light x1.3, light on heavy x0.6 | heavy on light x1.5 | Same weight: x1 (the R11 head-on part) |
 
-Heavy cavalry (`weight: 'heavy'`) knocks men back 3.6 m/s instead of 3. A charge into a flank or rear adds 2 flank pressure to a foot unit's morale, a blunted charge 0.3, any other 1.
+Heavy cavalry (`weight: 'heavy'`) knocks men back 3.6 m/s instead of 3. A charge into a flank or rear adds 2 flank pressure to a foot unit's morale, 4 if the horse is heavy (`chargeShock`, #278), a blunted charge 0.3, any other 1. So a light charge shocks half as much as a heavy one, and light horse plays as before.
 
 **The charge window.** A line cavalry rider keeps his charge for 4 s (`CAV_CHARGE_WINDOW`) after his unit closes to 12 m; foot and the general's guard keep 2.5 s. Riders who wheel round the end of the line they hit (below) still arrive at the gallop.
 
@@ -386,6 +386,69 @@ Discipline (`disc` in `src/data/units.ts`, 0 to 1) says how long a unit keeps it
 **What it does.** Attacks on the flank and rear cost a disordered unit up to 1.5 times the morale (`COH_FLANK`). A frontal fight is not affected. A flat defence penalty was tried first (1, then 0.5) and dropped: it only taxed the warband, which then lost to Heavy Infantry and Torcbearers more often than the design allows.
 
 **Closing up.** When a man falls, the ranks close over him after 2 x (1 - discipline) seconds: 0.3 s for Legions, 1.3 s for a warband. Drilled men also step up faster. Men leave the files at the ends first and fill the centre, and a short last rank stands behind the centre, so the front rank is always filled first. Riders close up at once, as before: a delay made Clan Riders lose to Citizen Horse 1 to 19.
+## The phalanx (issue #276, rule R10)
+
+A block of spearmen with overlapping shields: a strong front that turns slowly and folds when something hits its side. It is a toggle, like the shield wall (Eric, Dec 4). The numbers are in `src/sim/battle.ts` (`PHX_...`).
+
+| | In phalanx |
+|---|---|
+| Front | Strikes from the front meet 4 points more defence (`PHX_FRONT`). "Front" means ahead of the unit and of the man who is struck (`phalanxFront`), so a man who has turned to face an attack from the side does not have it |
+| Charged from the front | On foot or on horseback: no charge bonus, no knock-back, no flank pressure. Line cavalry is also struck back at once, x3 |
+| Moving | Walks at 0.7 of its pace (`PHX_SPEED`), turns at 0.4 (`PHX_TURN`), does not run and has no charge of its own |
+| Side and rear | Every bit of flank pressure counts twice (`PHX_FLANK`). The most morale that it can cost stays at 8, but pressure above 30 also runs out the wavering stage faster, and that is what makes it fold |
+| Order | Files and ranks stand 10% closer. The men do not leave their places to chase or to fold round an enemy's end. It gives no ground until it wavers |
+
+Four points of defence are a lot, because a strike hits less than half of the time to begin with: the same men lose about half as many to a Legion.
+
+**How it folds.** Test spearmen with the approved numbers but attack 7 and armour 5, 10 battles a line, player's orders. The second unit hits the side 20 s after the lines have met:
+
+| Front, then side | Raised: runs after the side was hit | Not raised (12 battles, attack 6) |
+|---|---|---|
+| Warband, Warband | 22 s (14 to 26), 0 of 10 hold, 19 men lost | 76 s |
+| Legion, Citizen Horse | 13 s (8 to 59), 0 of 10 hold, 19 men lost | 33 s |
+| Warband alone | holds | holds 6 of 12 |
+
+**At gates, in passes and on slopes** nothing special applies. It marches through a gate of 12 m and a pass of 23 m while raised and comes out in its old shape. In a gate it holds about twice as long as a Legion (568 s against 277 s, 2 units against 4, 6 battles), and in a pass 23 m wide it won 5 of 6 at 4 against 2, where a Legion won 3 of 6. A pass covers its flanks, so there it has no weak side. Rough or steep ground does not trouble a phalanx more than any other unit.
+
+## How the computer uses its formations (issue #277)
+
+**Phalanx** (`formUp`, `keepsFormation`). It goes up when an enemy who fights hand to hand is within 45 m of the middle of the unit (`FORM_NEAR`, his nearest man) and comes down when none is within 60 m (`FORM_FAR`) and the unit is not in a fight. The gap between the two keeps it from flickering. Enemies behind a wall do not count. Under arrows alone it stays down: it gives no cover from them.
+
+Raised and not yet in a fight, it goes for the enemy melee unit that is nearest to it, whatever it was sent at before. Without that rule it turned after one enemy while another walked up to its side, and it was routed in the first seconds with 2 to 8% of its men lost: Tallas then won 6 of 20 against Aquilar, and 12 of 20 with it.
+
+**Shield wall.** It goes up when horse rides at the front of a unit that is not in a fight, from 45 m, and comes down when no horse is within 60 m. A unit that lives from its charge (charge of 8 or more: the Warband) and has enemy foot to run at within 60 m keeps running. As before, it also goes up under arrows before the attack, where it does little.
+
+**Which battles changed.** Default battles (Aquilar against Morivik, seeds 1 to 20): 19 of 20 end with the same `SIM.hash`. In seed 4 a Warband raises its wall. With that rule switched off all 20 are the same. Battles with Almadena change, because Palm Shields raise their wall and because Kiln Riders are heavy horse. Battles between unequal armies change with #266.
+
+**One on one**, computer on both sides, 20 battles: Palm Shields now beat Kiln Riders and Cornel Lances 20 of 20 (5 and 9 before), and Hide Shields beat Citizen Horse and Kiln Riders 20 of 20 (8 before), because they raise the wall. The chart says even for most of these.
+
+## How the four armies fight (Dec 24)
+
+Whole armies, computer against computer, 40 battles a pair (seeds 1 to 40), places swapped every other battle. The margin is about 15 points. Ward Shields are not in `src/data/` yet, so Tallas ran with test numbers: "9 and 6" is attack 9 and armour 6, the Designer's provisional unit, and "7 and 5" the one that fits the approved chart one on one (10 of 20 against a Legion, 16 against Torcbearers, 6 against Sun Axes, 17 or more against the 14 other units tried). List 1 has White Manes, 2 Ward Shields, Hinge Guards, Hide Shields, Cornel Lances, Dust Riders, Archers and 2 Skirmishers. List 2 has a second Hinge Guards and a second Cornel Lances in place of the Hide Shields and Dust Riders.
+
+| Pair | First one wins | Men lost, first and second | Length |
+|---|---|---|---|
+| Aquilar, Morivik | 48% | 297 of 576, 339 of 647 | 425 s |
+| Almadena, Aquilar | 53% (68% before) | 242 of 547, 284 of 576 | 425 s |
+| Almadena, Morivik | 63% (45% before) | 234 of 547, 293 of 647 | 355 s |
+
+| Tallas, wins against | Aquilar | Morivik | Almadena |
+|---|---|---|---|
+| List 1, Ward Shields 9 and 6 (too strong one on one) | 63% | 43% | 55% |
+| List 1, Ward Shields 7 and 5 | 50% | 25% | 28% |
+| List 2, Ward Shields 7 and 5, Lances of 36 | 58% | 55% | 65% |
+| List 2, Ward Shields 7 and 5, Lances of 33 | 40% | 45% | 43% |
+
+Who does the killing, as a share of the army's kills, over its three enemies:
+
+| Army | Foot | Horse | Missiles | In a word |
+|---|---|---|---|---|
+| Aquilar | 47 to 58% | 21 to 24% | 18 to 29% | Three Legions grind: 99 to 174 of its kills |
+| Morivik | 43 to 55% | 24 to 32% | 20 to 25% | Three Warbands hit at once, about 100 kills, and the riders follow |
+| Almadena | 45 to 51% | 20 to 31% | 24 to 29% | Arrows and armour: it loses fewer men than each of its enemies |
+| Tallas, list 2 | 41 to 46% | 37 to 44% | 13 to 16% | Two Ward Shields stand raised for four to five minutes each, and two Lances kill about 100 |
+
+(Tallas's enemies and Almadena's losses are from list 1 with "7 and 5".) Step time with 20 units a side: the same as before without formations (0.89 ms), 0.87 against 0.85 ms with two phalanxes and two Palm Shields a side.
 ## Skirmishers: one volley, then withdraw (issue #106)
 
 Eric confirmed this on Dec 15 and shortened the run on Dec 21. Skirmishers in skirmish mode fight like Roman velites, light javelin men who threw, fell back, and came on again. The same rule runs for the player and the AI (`skirmStep`, `withdraw`, checked every 0.4 s). Archers keep the older rule (`evade`). With skirmish mode off, skirmishers stand and throw until the javelins are gone.
@@ -413,7 +476,7 @@ Why the rule was needed: the last unit on the field loses 6 morale and an army u
 **How the computer defends** (`standing`). A computer-led army that makes a stand does not attack:
 
 - In the open it takes the best ground within 40 m of where it started: the shift that leaves its foot highest above the ground 12 m in front of them (`goodGround`). It faces the nearest enemy and lets him come. Its foot is on guard and does not follow an enemy who steps back.
-- Under arrows with no enemy foot or riders within 55 m (`STAND_READY`), units that know the testudo form it and the others open into loose order, which gives the arrows fewer men to hit. They close up as he comes near. Units with a shield wall raise it at 45 m.
+- Under arrows with no enemy foot or riders within 55 m (`STAND_READY`), units that know the testudo form it and the others open into loose order, which gives the arrows fewer men to hit. They close up as he comes near. A phalanx goes up at 45 m and comes down when he is more than 60 m away. Units with a shield wall raise it at 45 m.
 - A unit that is not fighting goes for an enemy who is fighting within 35 m of its place (`STAND_HELP`), and comes back once he is more than 55 m from it (`STAND_LEASH`).
 - Missile troops shoot from their places. Riders strike at enemies within 140 m of their place (`STAND_RIDE`) and return. The general stays behind the foot.
 - It goes over to the attack in three cases: 10 minutes have passed, both armies are the computer's and the standing one is by then the stronger (`LAST_LEG`), or 20 minutes have passed; the enemy is down to a quarter of its strength (`STAND_SALLY`), or the enemy is the computer's too and for 90 s nobody has fought or shot (`STAND_QUIET`). Without the last case two computer armies could wait for each other for ever. A player who attacks may take as long as he likes.
@@ -700,6 +763,8 @@ Events (`S.events`, `{ side, text, t, kind }`) Render may style by kind:
 
 ## Open questions for Eric
 
+- Does the phalanx feel right: safe to stand behind from the front, and gone in about 20 s when its side is hit?
+- The computer's Palm Shields and Warbands raise the wall only for horse. Should foot that lives from its shields also raise it against foot, as it already does when an army makes a stand?
 - Should the general's guard get the line cavalry charge rules (flank and rear multipliers, braced fronts, the charge surge)? Today they apply to `cav` only, so `cap` plays as before #18, except that strikes on any riders are judged unit to unit (#87).
 - A frontal charge into formed, unbraced foot now does more on impact (Citizen Horse kills about 7 in the first 10 s and loses about 7, against 4 and 10 before) and still loses the fight. Is that the right size?
 - Riders left in a static melee in the side of a fresh Heavy Infantry unit still lose it once the impact is spent; the intended play is to pull out and charge again. Is that right, or should riders who hold a flank do better?
