@@ -94,7 +94,7 @@ fields:
     name: Wrightwood
     area: cajon
     at: [34.3610, -117.6330]
-    box: {x: 300, y: -450, sizeM: 1500, facing: 300}
+    box: {x: -300, y: 0, sizeM: 1500, facing: 330}
     # Eric, Dec 25: look at where Wrightwood sits. It is also the one field with pine forest.
     why: >-
       The San Andreas Fault cut Swarthout Valley between two mountain walls, and Wrightwood lies on its floor, below the

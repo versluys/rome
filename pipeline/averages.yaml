@@ -1,11 +1,11 @@
 # Average battle maps and fords (issue #229). `python3 -m pipeline build --battlefields averages` writes both into
 # data/hex/battlefields/index.json from the committed fields; a full `--battlefields build` ends with the same step.
 #
-# averages (Eric, Dec 10: a fixed set of average maps, a few for each kind of country): squares cut from the nine real
+# averages (Eric, Dec 10: a fixed set of average maps, a few for each kind of country): squares cut from the real
 #   fields. box: as in battlefields.yaml. The first side stands on the near edge and faces `facing`; the second is the
 #   defender. look: what the square is, for people. The rules a square must pass are in averages.py (LOOKS and faults).
 #
-#   Kinds without a square: pine-forest (no field has any conifer forest) and coast (no field touches the sea).
+#   One kind has no square: coast (no field touches the sea). Pine forest comes from Wrightwood, the one field with conifers.
 #   Desert-scrub meets the tag's rule (40 percent scrub and bare ground), but neither square is in the Great Basin or the
 #   Mojave: one is a gravel wash by the San Gabriel Mountains, the other scrub on the mounds of the Shasta Valley.
 averages:
@@ -31,6 +31,9 @@ averages:
     - {field: iron-canyon, box: {x: -600, y: 900, sizeM: 1500, facing: 150}, look: "the plain west of the Sacramento, groves along the streams"}
     - {field: iron-canyon, box: {x: 700, y: -450, sizeM: 1500, facing: 70}, look: "the tableland inside the river bend, groves in front of one army"}
     - {field: iron-canyon, box: {x: 400, y: -1200, sizeM: 1500, facing: 0}, look: "the neck of the river bend, the thickest oaks"}
+  pine-forest:
+    - {field: wrightwood, box: {x: -300, y: -150, sizeM: 1500, facing: 135}, look: "the upper valley at Wrightwood, level meadow between pine slopes"}
+    - {field: wrightwood, box: {x: 750, y: -750, sizeM: 1500, facing: 150}, look: "the lower valley at Wrightwood, pines behind one army and on both flanks"}
   desert-scrub:
     - {field: tujunga-wash, box: {x: -600, y: 150, sizeM: 1500, facing: 290}, look: "scrub on the gravel of Tujunga Wash, with the dry bed on one flank"}
     - {field: shasta-hummocks, box: {x: 550, y: 400, sizeM: 1500, facing: 100}, look: "scrub-covered mounds in the Shasta Valley"}
