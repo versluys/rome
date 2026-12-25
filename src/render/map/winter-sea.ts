@@ -3,7 +3,6 @@
 // it for every hex and not for one fleet, so it is read here from the same file, and a test holds the two together.
 // No Babylon here: layers/sea.ts draws it.
 import type { MovementFile, RegionsFile } from '../../shared/hexmap';
-import { hexAt } from './hexmath';
 
 /** Every hex of water where a winter storm can strike. */
 export function stormHexes(m: Pick<MovementFile, 'hexes' | 'harbors'>, regions: RegionsFile): Set<string> {
@@ -35,24 +34,26 @@ export function seaMask(wild: ReadonlySet<string>, inPlay: ReadonlySet<string>, 
   const x0 = b.x0 - 150, z0 = b.z0 - 150, w = Math.ceil((b.x1 + 30 - x0) / cell), h = Math.ceil((b.z1 + 150 - z0) / cell), data = new Uint8Array(w * h * 4);
   // How far it is to the nearest land and to the nearest safe water, in cells.
   const shore = new Float32Array(w * h).fill(1e6), calm = new Float32Array(w * h).fill(1e6);
-  let hex = '', col = NaN, row = NaN;
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-    const x = x0 + (i + 0.5) * cell, z = z0 + (j + 0.5) * cell, o = j * w + i;
-    if (isLand(x, z)) { shore[o] = 0; continue; }
-    const [q, r] = hexAt(x * 1000, z * 1000, radiusM);
-    if (q !== col || r !== row) { col = q; row = r; hex = `${q},${r}`; }
-    if (inPlay.has(hex) && !wild.has(hex)) calm[o] = 0;
+  // Safe water is drawn hex by hex, over the cells each of them covers. Hexes with no water in them cost no more than a look.
+  for (let o = 0, j = 0; j < h; j++) for (let i = 0; i < w; i++, o++) if (isLand(x0 + (i + 0.5) * cell, z0 + (j + 0.5) * cell)) shore[o] = 0;
+  const H = (Math.sqrt(3) / 2) * R;
+  for (const id of inPlay) {
+    if (wild.has(id)) continue;
+    const at = id.indexOf(','), q = Number(id.slice(0, at)), r = Number(id.slice(at + 1)), x = 1.5 * R * q, z = -Math.sqrt(3) * R * (r + q / 2);
+    if (x + R < x0 || x - R > x0 + w * cell) continue;
+    for (let j = Math.max(0, Math.ceil((z - H - z0) / cell - 0.5)); j < h && z0 + (j + 0.5) * cell <= z + H; j++) {
+      const half = R - Math.abs(z0 + (j + 0.5) * cell - z) / Math.sqrt(3);
+      for (let i = Math.max(0, Math.ceil((x - half - x0) / cell - 0.5)); i < w && x0 + (i + 0.5) * cell <= x + half; i++) if (shore[j * w + i]) calm[j * w + i] = 0;
+    }
   }
   spread(shore, w, h); spread(calm, w, h);
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
     const o = j * w + i, s = shore[o]! * cell;
-    if (!s) continue;
+    if (!s) { data[4 * o + 1] = 255; continue; } // the nearness of the shore is whole on land, so that what is read between two cells does not turn back at the beach
     data[4 * o] = 255 * smooth((calm[o]! * cell) / CALM_KM);
     data[4 * o + 1] = 255 * (1 - Math.min(1, s / SHORE_KM));
     data[4 * o + 2] = 255 * Math.min(1, mist(x0 + (i + 0.5) * cell, z0 + (j + 0.5) * cell));
   }
-  // On land the nearness of the shore is whole, so that what is read between two cells does not turn back at the beach.
-  for (let o = 0; o < w * h; o++) if (!shore[o]) data[4 * o + 1] = 255;
   return { w, h, x: x0, z: z0, cell, data };
 }
 
@@ -82,21 +83,23 @@ export function swell(n: number): Uint8Array {
   const die = (): number => { seed = (Math.imul(seed ^ (seed >>> 15), 2246822519) + 0x9e3779b9) >>> 0; return ((seed ^ (seed >>> 13)) >>> 0) / 4294967296; };
   // Whole waves across the tile, so that it repeats. They come from the north-west.
   for (const [a, b, amp] of [[2, -3, 1], [3, -3, 0.9], [2, -4, 0.8], [3, -5, 0.62], [4, -4, 0.6], [1, -4, 0.5], [5, -6, 0.36], [3, -8, 0.3], [7, -7, 0.26], [6, -10, 0.2], [11, -9, 0.16], [8, -14, 0.13], [15, -12, 0.1], [12, -19, 0.08]] as const) waves.push([a, b, amp, die() * 2 * Math.PI]);
-  const height = new Float32Array(n * n), sin = Float32Array.from({ length: 1024 }, (_, i) => Math.sin((i * 2 * Math.PI) / 1024)), look = (t: number): number => sin[((Math.floor((t * 1024) / (2 * Math.PI)) % 1024) + 1024) % 1024]!;
+  // Angles are counted in steps of a table, `T` to the whole turn, which is far quicker than the sine itself.
+  const T = 4096, sin = Float32Array.from({ length: T }, (_, i) => Math.sin((i * 2 * Math.PI) / T)), step = T / n, height = new Float32Array(n * n);
+  const amps = waves.map(x => x[2]), turns = waves.map(([a, b, , p]) => [a * step, b * step, (p * T) / (2 * Math.PI)] as const);
   let top = 0;
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const bent = (0.55 * sin[((i + 2 * j) * step + 650) & (T - 1)]! + 0.4 * sin[((3 * i - j) * step) & (T - 1)]!) * (T / (2 * Math.PI));
     let v = 0;
-    const u = (i * 2 * Math.PI) / n, t = (j * 2 * Math.PI) / n, bent = 0.55 * look(u + 2 * t + 1) + 0.4 * look(3 * u - t);
-    for (const [a, b, amp, at] of waves) { const s = look(a * u + b * t + at + bent); v += amp * (s > 0 ? s * (0.6 + 0.4 * s) : s * 0.75); } // sharper above than below
+    for (let k = 0; k < turns.length; k++) { const w = turns[k]!, s = sin[(w[0] * i + w[1] * j + w[2] + bent) & (T - 1)]!; v += amps[k]! * (s > 0 ? s * (0.6 + 0.4 * s) : s * 0.75); } // sharper above than below
     height[j * n + i] = v; top = Math.max(top, Math.abs(v));
   }
   // The foam lies in short streaks along the crests: small waves that run the same way and break each other up.
-  const streaks = Array.from({ length: 11 }, (): [number, number, number] => { const k = 15 + 23 * die(), turn = -0.98 + (die() - 0.5) * 1.15; return [Math.round(k * Math.cos(turn)), Math.round(k * Math.sin(turn)), die() * 2 * Math.PI]; });
+  const streaks = Array.from({ length: 11 }, () => { const k = 15 + 23 * die(), turn = -0.98 + (die() - 0.5) * 1.15; return [Math.round(k * Math.cos(turn)) * step, Math.round(k * Math.sin(turn)) * step, die() * T] as const; });
   const at = (i: number, j: number): number => height[((j + n) % n) * n + ((i + n) % n)]! / top;
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
     const v = at(i, j), slope = (at(i - 1, j + 1) - at(i + 1, j - 1)) * n * 0.035, o = 4 * (j * n + i);
     let rag = 0;
-    for (const [a, b, p] of streaks) rag += look((a * i * 2 * Math.PI) / n + (b * j * 2 * Math.PI) / n + p);
+    for (let k = 0; k < streaks.length; k++) { const w = streaks[k]!; rag += sin[(w[0] * i + w[1] * j + w[2]) & (T - 1)]!; }
     out[o] = 127.5 + 127.5 * v; out[o + 1] = Math.max(0, Math.min(255, 127.5 + 127.5 * slope)); out[o + 2] = Math.max(0, Math.min(255, 127.5 + 22 * rag));
   }
   return out;
