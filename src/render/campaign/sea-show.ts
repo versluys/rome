@@ -192,7 +192,11 @@ export class SeaShow {
     const times = (a: number, b: number): number[] => { const out: number[] = []; for (let t = a; t < b; t += 0.35) out.push(t); return [...out, b]; };
     // The winner's ship, with whoever lies between it and the camera, so that nobody is cut in two there.
     const hero = (): Shot => f.hero < 0 ? all(length) : frame([...hull(f.hero, length, BANNER), ...this.before(f, f.hero).slice(0, 2).flatMap(n => hull(n, length, 0))], lens, [lens.w * 0.2, lens.h * 0.07, lens.w * 0.8, Math.min(free[3] - lens.h * 0.05, lens.h * 0.84)], near, c.maxDist);
-    if (this.calm) { const wide = all(...times(0, end)); return [() => ({ t: 0, shot: wide }), () => ({ t: length - 0.001, shot: wide }), () => ({ t: length, shot: hero() })]; }
+    if (this.calm) {
+      // Reduced motion: three still pictures, the fleets coming on, the fight, the winner.
+      const wide = all(...times(0, APPROACH_S + 0.3)), near = all(...times(APPROACH_S * 0.8, end)), t = APPROACH_S * 0.8;
+      return [() => ({ t: 0, shot: wide }), () => ({ t: t - 0.001, shot: wide }), () => ({ t, shot: near }), () => ({ t: length - 0.001, shot: near }), () => ({ t: length, shot: hero() })];
+    }
     const keys: (() => Key)[] = [() => ({ t: 0, shot: all(0, 0.3) }), () => ({ t: APPROACH_S * 0.6, shot: all(...times(APPROACH_S * 0.45, APPROACH_S + 0.3)) })], step = BOUT_S / 2;
     // Each shot has in it what happens from the one before it to the one after it, so nobody leaves the picture on the way.
     for (let t = APPROACH_S + 0.3; t < end; t += step) keys.push(() => ({ t, shot: all(...times(Math.max(APPROACH_S * 0.8, t - step), t + step)) }));
