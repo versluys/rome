@@ -82,8 +82,8 @@ fields:
   swarthout-canyon:
     name: Swarthout Canyon
     area: cajon
-    at: [34.2760, -117.4700]
-    box: {x: -200, y: 450, sizeM: 1500, facing: 325}
+    at: [34.2701, -117.4577]  # far enough down the canyon to lie in the hex of Cajon Pass, which armies can enter
+    box: {x: -800, y: 600, sizeM: 1500, facing: 335}
     # Eric, Dec 25: Swarthout Canyon or Vincent Gap. Vincent Gap was measured and left out (pipeline/README.md).
     why: >-
       Swarthout Canyon comes down along the San Andreas Fault to Cajon Wash. A smooth shelf about 600 m wide lies between
@@ -94,7 +94,7 @@ fields:
     name: Wrightwood
     area: cajon
     at: [34.3610, -117.6330]
-    box: {x: 200, y: -450, sizeM: 1500, facing: 300}
+    box: {x: 300, y: -450, sizeM: 1500, facing: 300}
     # Eric, Dec 25: look at where Wrightwood sits. It is also the one field with pine forest.
     why: >-
       The San Andreas Fault cut Swarthout Valley between two mountain walls, and Wrightwood lies on its floor, below the

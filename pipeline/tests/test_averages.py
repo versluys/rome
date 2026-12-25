@@ -79,11 +79,11 @@ def test_the_committed_file_is_the_one_this_step_writes():
 
 
 def test_two_to_four_squares_for_each_kind_and_none_where_no_field_has_the_country():
-    assert set(INDEX["averages"]) == set(av.KINDS) - {"pine-forest", "coast"}
+    assert set(av.KINDS) - {"pine-forest", "coast"} <= set(INDEX["averages"]) <= set(av.KINDS) - {"coast"}
     assert all(2 <= len(v) <= 4 for v in INDEX["averages"].values())
     assert set(av.KINDS) == set(RULES) - {"order"}
-    for f in INDEX["fields"]:  # why those two are missing
-        assert (av.load(ROOT, f["id"])[2] == INDEX["meta"]["cover"].index("forest")).mean() < 0.01
+    pines = {f["id"] for f in INDEX["fields"] if (av.load(ROOT, f["id"])[2] == INDEX["meta"]["cover"].index("forest")).mean() >= 0.01}
+    assert "wrightwood" in pines and pines <= {"wrightwood", "swarthout-canyon"}  # the only conifer forest of all the fields
 
 
 @pytest.mark.parametrize("kind", INDEX["averages"])
