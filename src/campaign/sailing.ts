@@ -7,7 +7,7 @@ import { holderOf } from './places';
 import { SIGHT_ARMY } from './rules';
 import { fightAtSea } from './seabattle';
 import { paceOf } from './ships';
-import { brave, outside, storms } from './weather';
+import { brave, exposed, outside, storms } from './weather';
 import { chart, holds, mayEnter, price, type Sailor, type Voyage } from './water';
 
 const sailor = (s: CampaignState, f: CampaignFleet): Sailor => ({ faction: f.faction, speed: paceOf(f), season: seasonOf(s.turn) });
@@ -16,15 +16,18 @@ export const berth = (l: Land, s: CampaignState, f: CampaignFleet, hex: string):
 
 interface Course extends Voyage { /** The fleet in the goal, attacked from the last hex. `strike` is what the last step at it costs. */ readonly foe?: CampaignFleet; readonly strike?: number; /** Whose guarded water ends it. */ readonly bar?: CampaignFleet }
 
-/** The cheapest way that keeps out of the water `foes` guard. With no such way, up to that water. An `aimed` fleet in the goal is attacked. */
+/** The cheapest way that keeps out of the water `foes` guard. With no such way, up to that water. An `aimed` fleet in the goal is attacked, from water that no other hex of theirs guards if there is any: so fleets that guard each other can still be attacked, one hex after the other. */
 function course(l: Land, s: CampaignState, f: CampaignFleet, to: string, foes: readonly CampaignFleet[], aimed: boolean): Course | null {
   const w = l.water, who = sailor(s, f), leave = (h: string): boolean => mayEnter(w, s, f.faction, h), foe = foes.find(x => x.hex === to);
   const guards = new Map<string, CampaignFleet>();
   for (const x of foes) for (const h of guarded(l, s, x)) if (h !== f.hex && !guards.has(h)) guards.set(h, x);
   if (foe && aimed) {
-    const others = new Set(foes.filter(x => x.id !== foe.id).flatMap(x => guarded(l, s, x))), hits = [...w.steps].flatMap(([h, all]) => { const x = all.find(y => y.to === to); return x && (h === f.hex || berth(l, s, f, h)) ? [{ h, cost: price(w, x, who) }] : []; });
-    const map = chart(w, f.hex, who, h => h !== to && !others.has(h) && leave(h)), best = hits.filter(x => map.cost.has(x.h)).sort((a, b) => map.cost.get(a.h)! + a.cost - map.cost.get(b.h)! - b.cost || (a.h < b.h ? -1 : 1))[0];
-    if (best) return { ...map.to(best.h)!, foe, strike: best.cost };
+    const others = new Set(foes.filter(x => x.hex !== to).flatMap(x => guarded(l, s, x))), hits = [...w.steps].flatMap(([h, all]) => { const x = all.find(y => y.to === to); return x && (h === f.hex || berth(l, s, f, h)) ? [{ h, cost: price(w, x, who) }] : []; });
+    const ends = new Set(hits.map(x => x.h).filter(h => others.has(h)));
+    for (const edge of ends.size ? [undefined, ends] : [undefined]) {
+      const map = chart(w, f.hex, who, h => h !== to && (!others.has(h) || !!edge?.has(h)) && leave(h), edge), best = hits.filter(x => map.cost.has(x.h)).sort((a, b) => map.cost.get(a.h)! + a.cost - map.cost.get(b.h)! - b.cost || (a.h < b.h ? -1 : 1))[0];
+      if (best) return { ...map.to(best.h)!, foe, strike: best.cost };
+    }
   }
   const round = guards.has(to) ? null : chart(w, f.hex, who, h => !guards.has(h) && leave(h)).to(to);
   if (round) return round;
@@ -54,9 +57,18 @@ function noWater(l: Land, s: CampaignState, f: CampaignFleet, to: string, news: 
   return free && bar ? `The ${bar.name} is in the way ${atSea(l, news, bar.hex)}. Attack it, or sail another way.` : 'There is no way there by water.';
 }
 
-/** Two fleets of one faction become one. The one that lay there keeps its name. Not when both carry an army. */
-function join(s: CampaignState, from: number, into: number): CampaignState {
+/**
+ * Two fleets of one faction in one hex become one. The one that lay there keeps its name. Not when both carry an army.
+ * Together they have what the more tired of the two has left. The other has waited for it, and out at sea in winter
+ * waiting is as dangerous as sailing: a storm may take it first, and then there is nobody to join.
+ */
+function join(l: Land, start: CampaignState, from: number, into: number, news: News): CampaignState {
+  const least = Math.min(fleetById(start, from)!.left, fleetById(start, into)!.left);
+  let s = start;
+  for (const { id, hex, left } of [fleetById(start, from)!, fleetById(start, into)!]) if (left > least && exposed(l, hex)) s = brave(l, s, id, left - least, news);
+  if (!fleetById(s, from) || !fleetById(s, into)) return s;
   const a = fleetById(s, from)!, b = fleetById(s, into)!, army = a.army ?? b.army, left = Math.min(a.left, b.left);
+  if (a.faction === s.player) news.add({ kind: 'sailed', hex: b.hex, fleet: into, text: `The ${a.name} joins the ${b.name}.` });
   return withFleet(withFleets(s, s.fleets!.filter(f => f.id !== from)), into, { ships: [...b.ships, ...a.ships].sort((x, y) => x.id - y.id), left, ...(army && { army: { ...army, left: Math.min(army.left, left) } }) });
 }
 const mate = (s: CampaignState, f: CampaignFleet, hex: string): CampaignFleet | undefined => s.fleets!.find(x => x.id !== f.id && x.hex === hex && x.faction === f.faction && !(x.army && f.army));
@@ -103,8 +115,7 @@ export function sail(l: Land, s: CampaignState, start: CampaignFleet, to: string
   if (lost) return state;
   if (strikes) return fightAtSea(l, state, f.id, way!.foe!.id, news);
   const friend = there ? mate(state, fleetById(state, f.id)!, at) : undefined;
-  if (friend) { state = join(state, f.id, friend.id); if (mine) news.add({ kind: 'sailed', hex: at, fleet: friend.id, text: `The ${f.name} joins the ${friend.name}.` }); }
-  return state;
+  return friend ? join(l, state, f.id, friend.id, news) : state;
 }
 
 /** The order `sail`, for the player. */
@@ -112,7 +123,7 @@ export function setSail(l: Land, s: CampaignState, f: CampaignFleet, to: string,
   if (to !== f.hex) return sail(l, s, f, to, news);
   if (f.goal) return withFleet(s, f.id, { goal: null });
   const friend = mate(s, f, to);
-  return friend ? join(s, f.id, friend.id) : `The ${f.name} lies there already.`;
+  return friend ? join(l, s, f.id, friend.id, news) : `The ${f.name} lies there already.`;
 }
 
 /** The player's fleets with a far goal sail on when the turn begins. One that cannot loses its goal and he is told why. */

@@ -66,11 +66,11 @@ export function price(w: Waters, x: Step, who: Sailor, summer: { readonly on: bo
 
 /** A voyage: the hexes, start included, and what it has cost up to each. */
 export interface Voyage { readonly hexes: readonly string[]; readonly costs: readonly number[] }
-/** The cheapest way to every hex, or the way to one of them. `open` says which hexes may be entered. Costs are whole, so there is one answer. */
-export function chart(w: Waters, from: string, who: Sailor, open: (hex: string) => boolean): { readonly cost: ReadonlyMap<string, number>; to(hex: string): Voyage | null } {
+/** The cheapest way to every hex, or the way to one of them. `open` says which hexes may be entered, and a way may end in one of `ends` but not go on from there. Costs are whole, so there is one answer. */
+export function chart(w: Waters, from: string, who: Sailor, open: (hex: string) => boolean, ends?: ReadonlySet<string>): { readonly cost: ReadonlyMap<string, number>; to(hex: string): Voyage | null } {
   const cost = new Map([[from, 0]]), back = new Map<string, string>(), due: string[][] = [[from]];
   for (let c = 0; c < due.length; c++) for (const h of due[c] ?? []) {
-    if (cost.get(h) !== c) continue;
+    if (cost.get(h) !== c || (h !== from && ends?.has(h))) continue;
     for (const x of w.steps.get(h) ?? []) {
       const next = c + price(w, x, who);
       if (next >= (cost.get(x.to) ?? Infinity) || !open(x.to)) continue;

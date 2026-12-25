@@ -20,13 +20,15 @@ const danger = (l: Land, season: Season, points: number): number => (season === 
 /** The same in a hundred, for the player to read. A small danger is 1 and never 0. */
 export const stormOdds = (l: Land, season: Season, points: number): number => { const d = danger(l, season, points); return d ? Math.max(1, Math.floor(d / l.full)) : 0; };
 
-/** The dice for a fleet that was out for so long. Every squadron is damaged, the light ones most. One without hull left sinks, and its share of the men aboard drowns. */
-export function brave(l: Land, s: CampaignState, id: number, points: number, news: News): CampaignState {
+/** The dice for a fleet that was out for so long. `weather` holds what was thrown for each hex, so fleets that lie in the same one have the same storm or none. Every squadron is damaged, the light ones most. One without hull left sinks, and its share of the men aboard drowns. */
+export function brave(l: Land, s: CampaignState, id: number, points: number, news: News, weather?: Map<string, number>): CampaignState {
   const f = fleetById(s, id)!, odds = danger(l, seasonOf(s.turn), points);
   if (!odds) return s;
   let rng = s.rng;
   const die = (n: number): number => { const r = roll(rng); rng = r.rng; return r.value % n; };
-  if (die(100 * l.full) >= odds) return { ...s, rng };
+  const sky = weather?.get(f.hex) ?? die(100 * l.full);
+  weather?.set(f.hex, sky);
+  if (sky >= odds) return { ...s, rng };
   const ships = f.ships.map(x => ({ ...x, hull: x.hull - Math.floor(((STORM.least + die(STORM.most - STORM.least + 1)) * 8) / (shipType(x.t).hull + 3)) })).filter(x => x.hull > 0);
   const army = f.army && drown(f.army, roomOf(f), roomOf({ ships })), sunk = f.ships.length - ships.length, drowned = f.army ? menOf(f.army) - (army ? menOf(army) : 0) : 0;
   if (f.faction === s.player) {
@@ -41,7 +43,8 @@ export function brave(l: Land, s: CampaignState, id: number, points: number, new
 /** At the end of a winter turn: whoever still lies out at sea has spent the rest of the season there. */
 export function lieOut(l: Land, start: CampaignState, news: News): CampaignState {
   let s = start;
-  for (const { id, hex, left } of start.fleets ?? []) if (exposed(l, hex)) s = brave(l, s, id, left, news);
+  const weather = new Map<string, number>();
+  for (const { id, hex, left } of start.fleets ?? []) if (exposed(l, hex)) s = brave(l, s, id, left, news, weather);
   return s;
 }
 
