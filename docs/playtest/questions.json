@@ -1251,7 +1251,7 @@
         }
       ]
     },
-    "323": {
+    "325": {
       "changed": [
         "Units ordered through a gate wait their turn in rows, and no longer churn in front of it.",
         "When a unit in the gate is called back, the next one can go in."
