@@ -1289,6 +1289,7 @@
         {
           "id": "sail-speed",
           "type": "scale",
+          "ref": "watch.0",
           "text": "A fleet crosses the whole coast in two seasons. How does that feel?",
           "low": "Too slow",
           "high": "Too fast"
@@ -1296,6 +1297,7 @@
         {
           "id": "ship-look",
           "type": "choice",
+          "ref": "changed.0",
           "text": "Can you tell the three navies apart on the map?",
           "options": [
             "Yes, at once",
