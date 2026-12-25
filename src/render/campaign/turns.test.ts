@@ -62,7 +62,7 @@ describe('the course of a campaign', () => {
   it('shows a refusal in the engine\'s words and changes nothing', async () => {
     const t = open(fresh()), before = t.turns.state;
     await t.turns.give({ kind: 'march', army: t.turns.state.armies.find(a => a.faction === 'valley')!.id, to: '4,0' });
-    expect(t.log).toEqual(['no: The Aquilar army is not yours to command. You lead Tallas.']);
+    expect(t.log).toEqual(['no: The Aquilar army of General Aurelio is not yours to command. You lead Tallas.']);
     expect(t.turns.state).toBe(before);
   });
 

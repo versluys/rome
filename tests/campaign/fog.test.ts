@@ -71,7 +71,7 @@ describe('the marches of others', () => {
     const across = wide(1, 31), seen = (q: number) => apart(`${q},4`, '20,0') <= SIGHT_ARMY, qs = Array.from({ length: 31 }, (_, i) => i + 1).filter(seen);
     expect(across.army('cascadia').hex).toBe('31,4');
     expect(across.events.map(e => e.kind)).toEqual(['turn', 'spotted', 'marched']);
-    expect(across.events[2]).toMatchObject({ path: qs.map(q => `${q},4`), text: 'The Morivik army marches out of sight in the Seat valley region.' });
+    expect(across.events[2]).toMatchObject({ path: qs.map(q => `${q},4`), text: 'The Morivik army of General Torvald marches out of sight in the Seat valley region.' });
     expect(across.api.sight(across.s).size).toBe(1);
   });
   it('are not told at all when he saw nothing of them', () => {
@@ -86,7 +86,7 @@ describe('the marches of others', () => {
       return g.do({ kind: 'endTurn' }).events.find(e => e.kind === 'snow')?.text;
     };
     expect(at(10)).toBeUndefined();
-    expect(at(20)).toBe('Winter catches the Morivik army on Donner Pass. It loses men and can still march out.');
+    expect(at(20)).toBe('Winter catches the Morivik army of General Torvald on Donner Pass. It loses men and can still march out.');
     expect(at(28)).toMatch(/It loses \d+ men/);
   });
   it('two other factions do not fight each other yet, so no battle the player cannot see ever stops him', () => {
@@ -163,7 +163,9 @@ describe('nothing gives a hidden army away', () => {
         const f = FACTIONS[i % 4]!, hex = ground[next(ground.length)]!, units = armyOf(start, f).units.slice(0, i % 3 ? undefined : 2);
         if (!armies.some(a => a.hex === hex)) armies.push({ ...armyOf(start, f), id: id++, name: `${'ABCDEFGHIJK'[i]!} army`, hex, units: units.map(u => ({ ...u, id: id++ })) });
       }
-      const g = new Game(api, { ...start, armies, nextId: 5000 });
+      // Each copy gets a general of its own, so that a name in the news is the name of one army.
+      const own = (us: CampaignArmy['units']) => us.map(u => (/^General /.test(u.name) ? { ...u, name: 'General' } : u));
+      const g = new Game(api, api.open!({ ...start, armies: armies.map(a => ({ ...a, units: own(a.units) })), nextId: 5000 }));
       const go = (o: CampaignOrder) => {
         const before = g.s, seenBefore = api.sight(before);
         const again = api.apply(reload(before), o);

@@ -37,7 +37,7 @@ const api = { ...engine, canAttack: (...a: Parameters<typeof engine.canAttack>) 
 const any = (names: Iterable<string>): string => `(?:${[...new Set(names)].map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).sort((a, b) => b.length - a.length).join('|')})`;
 const REGIONS = world.regions.regions.map(r => r.name), TOWNS = world.settlements.towns.map(t => t.name), FACTION = any(Object.values(FACTION_NAMES));
 const WORDS: Readonly<Record<string, string>> = {
-  n: '\\d[\\d,]*(?:\\.\\d)?', place: any([...REGIONS, ...TOWNS]), region: any(REGIONS), faction: FACTION, army: `(?:(?:\\w+ )?${FACTION} (?:army|scouting party))`,
+  n: '\\d[\\d,]*(?:\\.\\d)?', place: any([...REGIONS, ...TOWNS]), region: any(REGIONS), faction: FACTION, army: `(?:(?:${FACTION} )?army of (?:General|Captain) [A-Z][a-z]+)`, leader: '(?:General|Captain) [A-Z][a-z]+',
   season: '(?:spring|summer|autumn|winter)', some: '(?:a handful|a few dozen|one or two hundred|a few hundred|several hundred|about a thousand|well over a thousand|thousands)', men: '(?:a handful of men|a few dozen men|one or two hundred men|a few hundred men|several hundred men|about a thousand men|well over a thousand men|thousands of men|{n} men)', unit: '[A-Z][\\w\' ]+?(?: [IVX]+)?',
 };
 /** `{n}` a number, `{men}` a number or a size in words, and so on. */
@@ -45,18 +45,18 @@ const like = (t: string): RegExp => { let r = t.replace(/[.?()]/g, '\\$&'); for 
 
 const PANEL = [
   // Whom or what he looks at.
-  '{army}', '{place}', 'Attack the {army}', 'Chase the {army}', 'March on the {army}', 'Attack {place}', 'Take {place}', 'March on {place}', 'Cannot attack the {army}', 'Cannot attack {place}',
-  'To {place}', 'To the {place} region', 'To open country', 'No way there', 'Waiting to go on to {place}', 'Waiting to go on to {place} region', 'The {army} bars the way', 'The garrison of {place} bars the way',
+  '{leader}', '{place}', 'Attack {leader}', 'Chase {leader}', 'March on {leader}', 'Attack {place}', 'Take {place}', 'March on {place}', 'Cannot attack {leader}', 'Cannot attack {place}',
+  'To {place}', 'To the {place} region', 'To open country', 'No way there', 'Waiting to go on to {place}', 'Waiting to go on to {place} region', '{leader} bars the way', 'The garrison of {place} bars the way',
   // Beside the name.
   'Holding', 'Holds {place}',
   '{n} of {n} movement', '{men} in {n} units?', '{men} in {n} units?, Captain [A-Z][a-z]+', 'under {faction}', 'Capital, held by {faction}', 'Capital, held by {faction}. {men} in {n} units?', 'Town in the {region} region, held by {faction}', 'Town in the {region} region, held by {faction}. {men} in {n} units?',
   // States.
   '{n} men against {n}', '{n} men against {men}', '{n} men against {some} and {men}', 'Will fight', 'Will flee', 'Likely to flee', 'May fight or flee', 'May be gone', '{men}', '{men} inside', 'Nobody inside', 'Nobody guards it', 'Garrison not in sight',
-  'Arrives this turn', 'Arrives this turn, {n} movement', '{n} turns, arrives in {season}', 'Sets out next turn', 'Stops beside it', 'Ground held by the {army}', 'The {army} bars the way on', '{n} units? picked', '{n} units? picked, {n} men',
+  'Arrives this turn', 'Arrives this turn, {n} movement', '{n} turns, arrives in {season}', 'Sets out next turn', 'Stops beside it', 'Ground held by {leader}', '{leader} bars the way on', '{n} units? picked', '{n} units? picked, {n} men',
   // What he is about to lose, and why something cannot be done.
-  'Snow closes {unit} next turn. An army caught there loses men.', 'Too little movement left for the {army}.', 'Too little movement left for {place}.',
+  'Snow closes {unit} next turn. An army caught there loses men.', 'Too little movement left for {leader}.', 'Too little movement left for {place}.',
   // Buttons.
-  'Open {place}', 'Split off', 'Into {place}', 'Pick all', 'Pick none', 'Send out', 'Join with the {army}', 'Join with the {army}, {n} movement', 'Gather armies', 'No army picked yet', 'Gather at the {army}', '{army}: here', '{army}: no way', '{army}: this turn', '{army}: {n} turns', 'March and join', 'Cancel', 'Joins the {army}', 'Hold', 'Stop holding', 'Send', 'March', 'March up', 'Attack', 'Chase', 'Take it',
+  'Open {place}', 'Split off', 'Into {place}', 'Pick all', 'Pick none', 'Send out', 'Join with {leader}', 'Join with {leader}, {n} movement', 'Gather armies', 'No army picked yet', 'Gather at {leader}', '{leader}: here', '{leader}: no way', '{leader}: this turn', '{leader}: {n} turns', 'March and join', 'Cancel', 'Joins {leader}', 'Hold', 'Stop holding', 'Send', 'March', 'March up', 'Attack', 'Chase', 'Take it',
   // A unit's card.
   '{unit}', '/{n}', '{n}', 'Hurt', 'Mauled',
 ].map(t => like(t.replace(/s\?/g, 'S_')).source.replace(/S_/g, 's?')).map(r => new RegExp(r, 'i'));
@@ -154,7 +154,7 @@ describe('the panel of the map', () => {
   });
 
   it('has been through all the main states', () => {
-    for (const t of ['Hold', 'Stop holding', 'Holding', 'Will fight', 'Will flee', 'Likely to flee', 'May fight or flee', 'Nobody inside', 'Garrison not in sight', 'Sets out next turn', 'Stops beside it', 'Ground held by the Tallas army', 'No way there', 'Split off', 'Send out', 'Hurt', 'Mauled']) expect([...seen], t).toContain(t);
+    for (const t of ['Hold', 'Stop holding', 'Holding', 'Will fight', 'Will flee', 'Likely to flee', 'May fight or flee', 'Nobody inside', 'Garrison not in sight', 'Sets out next turn', 'Stops beside it', 'Ground held by General Theron', 'No way there', 'Split off', 'Send out', 'Hurt', 'Mauled']) expect([...seen], t).toContain(t);
     expect([...seen].some(t => reasons.has(t))).toBe(true);
   });
 
@@ -219,7 +219,7 @@ const fake = (): void => { byId.clear(); vi.stubGlobal('document', { createEleme
 
 it('the battle card and the first card of the battle have the two armies, and a warning only for what he may lose', () => {
   fake();
-  const s = engine.newGame({ seed: 3, faction: 'valley', heir: 'livara' }), me = s.armies.find(a => a.name.startsWith('Second'))!, p = [...engine.places(s).values()].find(x => x.id === 'capital:antelope')!, r = engine.apply(s, { kind: 'march', army: me.id, to: p.hex });
+  const s = engine.newGame({ seed: 3, faction: 'valley', heir: 'livara' }), me = s.armies.find(a => a.faction === 'valley' && a.name.includes('Captain'))!, p = [...engine.places(s).values()].find(x => x.id === 'capital:antelope')!, r = engine.apply(s, { kind: 'march', army: me.id, to: p.hex });
   if (!r.ok || !r.state.battle) throw new Error('no battle');
   for (const player of ['valley', 'southland'] as const) for (const offered of [false, true]) {
     const at = { ...r.state, player } as CampaignState, root = new El('div'), hud = new CampaignHud({ root: root as unknown as HTMLElement, small: true, touch: true, menu: () => undefined, realm: () => undefined, goTo: () => undefined });

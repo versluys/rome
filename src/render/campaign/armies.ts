@@ -25,8 +25,8 @@ import { aimAt, aimWords, cityWords, placeAim, placeWords, type Aim, type AimWor
 import { Fleets, isSailor, type Sailor } from './fleets';
 import { film, type Cue, type Shot, type Walk } from './film';
 import { armyOffers, HOLD, placeOffers, type Offer, type Offers } from './ranks';
-import { cards, cardTips, garrisonWords, inspect, inspectPlace, shortName, tabs, tagText } from './roster';
-import { cityOf, count, look, lookPlaces, menOf, type OwnArmy, type SeenArmy, type SeenPlace, type SeenUnit } from './seen';
+import { cards, cardTips, garrisonWords, inspect, inspectPlace, shortName, tabs, tagText, upper } from './roster';
+import { called, cityOf, count, look, lookPlaces, menOf, type OwnArmy, type SeenArmy, type SeenPlace, type SeenUnit } from './seen';
 
 interface Marcher extends Figure {
   army: SeenArmy;
@@ -704,8 +704,8 @@ export class CampaignArmies implements MapArmies {
     for (const hex of new Set([...foes.map(x => x.army.hex), ...[...near].filter(h => this.theirs(h))])) {
       const way = this.wayTo(u, hex), { plan, foe, place, why } = way, now = !!plan && !way.bar && plan.stops[0] === plan.hexes.length - 1, at = this.aimed(u, way), here = !!foe && foe.id === holder;
       if (now && at) acts.push({ id: `go:${hex}`, label: at.title, tip: joinTips(...at.facts.map(f => `${f.text}${f.tip ? `\t${f.tip}` : ''}`)), ...(!acts.length && { main: true }) });
-      if (here) bars = { text: `The ${foe.name} bars the way on`, tip: `It holds this ground. ${now ? `${way.aim?.kind === 'flees' ? 'Drive it off' : 'Attack it'}, or march` : 'March'} another way.` };
-      if ((foe || place) && !now && (here || !(bars || no))) no = why ?? `Too little movement left for ${foe ? `the ${foe.name}` : place!.name}.`;
+      if (here) bars = { text: `${upper(called(foe.name))} bars the way on`, tip: `It holds this ground. ${now ? `${way.aim?.kind === 'flees' ? 'Drive it off' : 'Attack it'}, or march` : 'March'} another way.` };
+      if ((foe || place) && !now && (here || !(bars || no))) no = why ?? `Too little movement left for ${foe ? called(foe.name) : place!.name}.`;
     }
     return { acts: acts.slice(0, this.i.small ? 2 : 3), facts: bars ? [bars] : [], lines: no ? [no] : [] };
   }
@@ -715,8 +715,6 @@ export class CampaignArmies implements MapArmies {
   private others(u: Own): PanelAct[] {
     return this.units.some(x => this.mine(x) && x !== u) ? [{ id: 'gathering', label: 'Gather armies', tip: `Pick other armies of yours, and they march here and join this one. The quick way: ${this.i.touch ? 'press and hold them' : 'hold Shift and click them'} on the map.` }] : [];
   }
-  /** The captain of an army without a general (Eric, Dec 24). */
-  private leader(id: number): string { const a = this.on.state().armies.find(x => x.id === id); return a ? this.api.leader(a) : ''; }
   private stands(a: OwnArmy): Pick<PanelState, 'state'> {
     const here = this.placeAt.get(a.hex);
     return a.stand ? { state: { text: 'Holding', tip: HOLD } } : here?.mine ? { state: { text: `Holds ${here.name}`, tip: `No army runs from a city of its own. If ${here.name} is attacked, everybody in it fights together behind the gate, until half of them are dead.` } } : {};
@@ -730,8 +728,8 @@ export class CampaignArmies implements MapArmies {
       return { text: `${shortName(army)}: ${army.hex === u.army.hex ? 'here' : !plan ? 'no way' : turns === 1 ? 'this turn' : `${turns} turns`}`, tip: plan || army.hex === u.army.hex ? 'It marches there, follows if that army moves on, and joins it when they meet.' : 'There is no way there that is open now.' };
     });
     const r = coming.length ? this.api.apply(s, { kind: 'gather', into: u.army.id, armies: coming.map(x => x.army.id) }) : null, no = r && !r.ok ? r.reason : '';
-    return { name: u.army.name, title: coming.length ? `Gather at the ${u.army.name}` : 'No army picked yet', ...(coming.length && { note: count(men, 'man', 'men') }), facts, lines: no ? [no] : [],
-      help: `${this.i.touch ? 'Tap or hold' : 'Click'} your other armies on the map to add them, and again to take one out. They march to the ${u.army.name} and become one army with it.`,
+    return { name: shortName(u.army), title: coming.length ? `Gather at ${called(u.army.name)}` : 'No army picked yet', ...(coming.length && { note: count(men, 'man', 'men') }), facts, lines: no ? [no] : [],
+      help: `${this.i.touch ? 'Tap or hold' : 'Click'} your other armies on the map to add them, and again to take one out. They march to ${called(u.army.name)} and become one army with it.`,
       acts: [...(coming.length && !no ? [{ id: 'gather', label: 'March and join', main: true, small: true } as const] : []), { id: 'alone', label: 'Cancel', small: true }] };
   }
 
@@ -739,7 +737,7 @@ export class CampaignArmies implements MapArmies {
     if (this.gathering) return this.gatherWords(u);
     const a = u.army, s = this.on.state(), { words } = this.ground, who = this.who(a), left = a.left / MARCH_UNIT, touch = this.i.touch, tap = touch ? 'Tap' : 'Click';
     // On a phone the cards make room for the way while he looks at one.
-    const bare = !!this.look && this.i.small, out: PanelState = { name: a.name, left, allowance: this.allowance, lines: [], ...(!this.look && this.stands(a)), ...(!bare && { ...cards(a, true), ...(!a.units.some(x => x.general) && { note: `${cards(a, true).note}, ${this.leader(a.id)}` }), tabs: this.tabsOf(a.hex), picked: this.picks }) };
+    const bare = !!this.look && this.i.small, out: PanelState = { name: shortName(a), left, allowance: this.allowance, lines: [], ...(!this.look && this.stands(a)), ...(!bare && { ...cards(a, true), tabs: this.tabsOf(a.hex), picked: this.picks }) };
     if (!this.look) {
       const here = this.placeAt.get(a.hex), others = this.units.filter((x): x is Own => this.mine(x) && x !== u && x.army.hex === a.hex).map(x => x.army);
       this.offers = armyOffers(this.api, s, a, [...this.picks], others, here);
@@ -756,22 +754,22 @@ export class CampaignArmies implements MapArmies {
     delete out.note; // his men are on the cards, and against whom he marches in the facts
     out.brief = count(menOf(a), 'man', 'men');
     const { plan, foe, city, place, bar } = way, passing = !!this.look && !touch;
-    if (!plan) return { ...out, passing, title: foe && !city ? `Cannot attack the ${foe.name}` : city ?? place ? `Cannot attack ${(city ?? place)!.name}` : this.look ? 'No way there' : `Waiting to go on to ${words.place(way.to)}`, lines: [way.why ?? 'There is no way there.'], blocked: true, stop: !this.look };
+    if (!plan) return { ...out, passing, title: foe && !city ? `Cannot attack ${called(foe.name)}` : city ?? place ? `Cannot attack ${(city ?? place)!.name}` : this.look ? 'No way there' : `Waiting to go on to ${words.place(way.to)}`, lines: [way.why ?? 'There is no way there.'], blocked: true, stop: !this.look };
     const to = plan.hexes[plan.hexes.length - 1]!, turns = plan.stops.length, arrive = SEASONS[(s.turn - 1 + turns - 1) % SEASONS.length]!;
     const cost = turns === 1 ? this.api.reach(s, a.id).get(to) : undefined, path: Path = { hexes: [...plan.hexes], costs: [], total: 0 }, d = words.describe(path, turns, who, arrive);
     const at = this.aimed(u, way), holder = this.units.find(x => x.army.id === this.holds.get(to))?.army, moves = plan.stops[0]! > 0;
     const facts: PanelFact[] = (at?.facts ?? []).map(f => ({ ...f, more: true }));
     if (bar) facts.push({ text: 'Stops beside it', tip: 'It holds the ground there, so the march ends beside it. Attack it from there, or choose another way.' });
-    else if (holder && !at) facts.push({ text: `Ground held by the ${holder.name}`, tip: 'The march ends here, and only an attack leads on past it.' });
+    else if (holder && !at) facts.push({ text: `Ground held by ${called(holder.name)}`, tip: 'The march ends here, and only an attack leads on past it.' });
     facts.push({ text: `${d.when}${cost === undefined ? '' : `, ${one(cost)} movement`}`, tip: `${d.road}. ${d.slow}.` });
     if (!moves) facts.push({ text: 'Sets out next turn', tip: 'He has too little movement left for the first step.' });
     const warn = who.season === 'winter' ? null : words.beforeWinter(plan.hexes[plan.stops[0]!]!, SEASONS[s.turn % SEASONS.length]!);
-    Object.assign(out, { passing, facts, title: at ? at.title : bar ? `The ${isPlace(bar) ? `garrison of ${bar.name}` : bar.name} bars the way` : d.title.replace(/^To (.* region)$/, 'To the $1') });
+    Object.assign(out, { passing, facts, title: at ? at.title : bar ? `${isPlace(bar) ? `The garrison of ${bar.name}` : upper(called(bar.name))} bars the way` : d.title.replace(/^To (.* region)$/, 'To the $1') });
     if (warn) out.lines.push(warn);
     if (!this.look) {
       out.stop = true; out.help = 'He goes on by himself when you end the turn. Stop takes the order back.';
       const to = s.armies.find(x => x.id === s.armies.find(y => y.id === a.id)?.joins);
-      if (to) facts.unshift({ text: `Joins the ${to.name}`, tip: 'It follows that army if it moves on, and they become one when they meet.' });
+      if (to) facts.unshift({ text: `Joins ${called(to.name)}`, tip: 'It follows that army if it moves on, and they become one when they meet.' });
     }
     else if (touch) {
       out.march = !moves ? 'Send' : at?.go ?? (bar ? 'March up' : 'March');
@@ -824,7 +822,7 @@ export class CampaignArmies implements MapArmies {
       ...(p?.kind === 'town' && p.faction !== region?.faction ? [['Town held by', FACTION_NAMES[p.faction]] as Row] : []),
       ...(p ? [['Garrison', garrisonWords(p)] as Row] : []),
       ...(this.sea?.rowsOf(hex) ?? []),
-      ...(foe ? [['Ground held', `By the ${foe.name}`, 'A march ends here, and only an attack leads on past it.'] as Row] : []),
+      ...(foe ? [['Ground held', upper(`by ${called(foe.name)}`), 'A march ends here, and only an attack leads on past it.'] as Row] : []),
     ];
   }
 

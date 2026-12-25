@@ -21,7 +21,7 @@ const camp = (g: Game, f: FactionCode, hex: string): Game => { g.s = put(g.s, g.
 describe('an army far smaller than its foe', () => {
   it('may not attack him, and three to one is where that starts', () => {
     const g = field(), id = g.army('basin').id, foe = g.army('cascadia').id, ask = (mine: number, his: number) => g.api.canAttack(cut(cut(g.s, id, mine), foe, his), id, foe);
-    expect(ask(35, 105)).toBe('The Morivik army has 105 men. The Tallas army has 35, far too few to attack it.');
+    expect(ask(35, 105)).toBe('The Morivik army of Captain Brennic has 105 men. The army of Captain Nikandros has 35, far too few to attack it.');
     expect(ask(35, 104)).toBe(true);
     expect(ask(35, 35)).toBe(true); // two small armies may fight each other
     expect(ask(1, FAR_BIGGER)).toMatch(/far too few/);
@@ -31,13 +31,13 @@ describe('an army far smaller than its foe', () => {
   it('is told no more of him than he sees', () => {
     const g = field({ hexes: row(40), seats: { valley: '39,0', basin: '0,0', cascadia: '3,0' } }), id = g.army('basin').id, foe = g.army('cascadia').id;
     const at = (hex: string) => { const s = put(cut(g.s, id, 35), foe, { hex }), r = g.api.apply(s, { kind: 'march', army: id, to: hex }); return [g.api.canAttack(s, id, foe), r.ok || r.reason]; };
-    expect(at('3,0')).toEqual(Array(2).fill(`The Morivik army has ${count(g.army('cascadia'))} men. The Tallas army has 35, far too few to attack it.`));
-    expect(at('4,0')).toEqual(Array(2).fill('The Tallas army is far too small to attack a host the size of the Morivik army.'));
+    expect(at('3,0')).toEqual(Array(2).fill(`The Morivik army of General Torvald has ${count(g.army('cascadia'))} men. The army of Captain Nikandros has 35, far too few to attack it.`));
+    expect(at('4,0')).toEqual(Array(2).fill('The army of Captain Nikandros is far too small to attack a host the size of the Morivik army of General Torvald.'));
     expect(at('20,0')).toEqual(['That army is no more.', true]);
     expect(g.api.canAttack(g.s, id, 99)).toBe('That army is no more.');
     expect(g.api.canAttack(g.s, 99, id)).toBe('That army is no more.');
-    expect(g.api.canAttack(g.s, foe, id)).toBe('The Morivik army is not yours to command. You lead Tallas.');
-    expect(g.api.canAttack(g.s, id, id)).toBe('The Tallas army is one of your own.');
+    expect(g.api.canAttack(g.s, foe, id)).toBe('The Morivik army of General Torvald is not yours to command. You lead Tallas.');
+    expect(g.api.canAttack(g.s, id, id)).toBe('The army of General Theron is one of your own.');
   });
 
   it('is refused a march at him, and neither reach nor plan offers it', () => {
@@ -57,15 +57,15 @@ describe('an army far smaller than its foe', () => {
     g.do({ kind: 'march', army: id, to: '20,0' });
     expect(g.army('basin')).toMatchObject({ hex: '19,0', left: 1100 });
     expect(g.events.map(e => e.kind)).toEqual(['marched', 'spotted', 'marched']);
-    const why = `The Morivik army has ${count(g.army('cascadia'))} men. The Tallas army has 35, far too few to attack it.`;
+    const why = `The Morivik army of General Torvald has ${count(g.army('cascadia'))} men. The army of Captain Nikandros has 35, far too few to attack it.`;
     expect(g.no({ kind: 'march', army: id, to: '20,0' })).toBe(why);
-    expect(g.no({ kind: 'march', army: id, to: '30,0' })).toBe(`The Morivik army bars the way at Seat cascadia. ${why}`);
+    expect(g.no({ kind: 'march', army: id, to: '30,0' })).toBe(`The Morivik army of General Torvald bars the way at Seat cascadia. ${why}`);
   });
 
   it('stops for good when he bars the way to a far goal', () => {
     const g = game({ hexes: row(20), seats: { valley: '19,0', basin: '0,0', cascadia: '4,0' } }), id = g.army('basin').id, foe = g.army('cascadia').id;
     // Sent past him it goes as far as the ground he holds. Sent at him, or from beside him, it stays where it is.
-    for (const [from, goal, end, why] of [['0,0', '8,0', '3,0', /stops .*The Morivik army is in its way\.$/], ['0,0', '4,0', '0,0', /stops on its way to .* far too small to attack a host the size of the Morivik army\.$/], ['3,0', '8,0', '3,0', /stops on its way to .*The Morivik army bars the way .* far too few to attack it\.$/]] as const) {
+    for (const [from, goal, end, why] of [['0,0', '8,0', '3,0', /stops .*The Morivik army of General Torvald is in its way\.$/], ['0,0', '4,0', '0,0', /stops on its way to .* far too small to attack a host the size of the Morivik army of General Torvald\.$/], ['3,0', '8,0', '3,0', /stops on its way to .*The Morivik army of General Torvald bars the way .* far too few to attack it\.$/]] as const) {
       const t = new Game(g.api, put(cut(g.s, id, 35), id, { goal, hex: from })).do({ kind: 'endTurn' });
       expect(t.army('basin').hex).toBe(end);
       expect(t.army('basin')).not.toHaveProperty('goal');
@@ -99,7 +99,7 @@ describe('an army attacked by one far bigger', () => {
     expect(g.army('basin')).toMatchObject({ hex: '2,0', left: 200 });
     expect([g.s.won, g.s.lost]).toEqual([0, 0]);
     expect(g.events.map(e => [e.kind, e.army])).toEqual([['slipped', foe], ['marched', id]]);
-    expect(g.events[0]!.text).toBe('The Morivik army is far outnumbered by the Tallas army. It slips away and stands in the Seat valley region.');
+    expect(g.events[0]!.text).toBe('The Morivik army of Captain Brennic is far outnumbered by the army of General Theron. It slips away and stands in the Seat valley region.');
     expect(g.events[0]!.path![0]).toBe('2,0');
     expect(g.events[0]!.path!.at(-1)).toBe(d.hex);
   });
@@ -114,7 +114,7 @@ describe('an army attacked by one far bigger', () => {
     expect(apart(g.army('basin').hex, '-2,1')).toBeGreaterThanOrEqual(SLIP_LEAST);
     expect(g.army('cascadia').hex).toBe('-2,1');
     expect(g.events.map(e => e.kind)).toEqual(['turn', 'slipped', 'marched']);
-    expect(g.text).toContain('The Tallas army is far outnumbered by the Morivik army. It slips away and stands');
+    expect(g.text).toContain('The army of Captain Nikandros is far outnumbered by the Morivik army of General Torvald. It slips away and stands');
     g.do({ kind: 'march', army: id, to: '0,0' });
   });
 
@@ -158,7 +158,7 @@ describe('an army attacked by one far bigger', () => {
 
   it('several of them in one hex slip away each to its own hex; a big one among them comes out to fight', () => {
     const g = field(), foe = g.army('cascadia'), id = g.army('basin').id;
-    const two = { ...foe, id: 50, name: 'Second Morivik army', units: [{ ...foe.units[1]!, id: 51, men: 40 }] } satisfies CampaignArmy;
+    const two = { ...foe, id: 50, name: 'Morivik army of Captain Brennic', units: [{ ...foe.units[1]!, id: 51, men: 40 }] } satisfies CampaignArmy;
     const both = { ...g.s, armies: [...g.s.armies, two], nextId: 90 };
     g.s = cut(both, foe.id, 60);
     g.do({ kind: 'march', army: id, to: '0,0' });
@@ -228,7 +228,7 @@ describe('an army attacked by one far bigger', () => {
     g.do({ kind: 'march', army: id, to: '9,0' });
     expect(g.army('basin')).toMatchObject({ hex: '1,0', left: 800 });
     expect(g.army('basin')).not.toHaveProperty('goal');
-    expect(g.no({ kind: 'march', army: id, to: '9,0' })).toBe('The Morivik army bars the way in the Seat valley region. Attack it, or march another way.');
+    expect(g.no({ kind: 'march', army: id, to: '9,0' })).toBe('The Morivik army of Captain Brennic bars the way in the Seat valley region. Attack it, or march another way.');
     g.do({ kind: 'march', army: id, to: '2,0' });
     expect(g.army('basin')).toMatchObject({ hex: '2,0', left: 700 });
     g.do({ kind: 'march', army: id, to: '8,0' });
