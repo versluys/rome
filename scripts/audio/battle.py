@@ -27,7 +27,7 @@ SPEC = {
     "rout.crowd":    {"files": (1, 1), "seconds": (10, 16.5), "lufs": -20, "phone": 55, "kbps": 128, "loop": True},
     "wind.field":    {"files": (1, 1), "seconds": (20, 30), "lufs": -26, "phone": 45, "kbps": 96, "loop": True},
 }
-TAKES = {"charge": (0, 1, 2, 3, 4), "roar": (1, 2, 3, 5), "break": (1, 2, 3, 5)}      # which throws of the dice ship. Dropped ones: the recognizer wrote "no" and "wow"
+TAKES = {"charge": (0, 1, 2, 3, 4), "roar": (1, 2, 3, 5), "break": (1, 2, 3, 5)}      # which throws of the dice ship. In roar 0 the recognizer wrote "no"
 PICK = {"charge": "a", "break": "a"}         # the version that ships as a cue, until Eric chooses
 LIMIT_MB = 2.0
 

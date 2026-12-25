@@ -38,7 +38,8 @@ FREESOUND = {
     "hall":     {"id": 432331, "user": 2628405, "by": "jentlemen", "title": "Medium Crowd Murmering", "made": "a crowd in a small conference hall in Delft"},
     **{f"mailstep{i}": {"id": 384891 + i, "user": 984733, "by": "Ali_6868", "title": f"Knight Footstep Forest/Grass (With Chainmail), {384891 + i}",
                         "made": "one step on forest floor in chain mail"} for i in range(12)},
-    # Spiral 1, read on Dec 25, 2026.
+    # Spiral 1, Dec 25, 2026. The build read every page and found CC0. An agent also read each page, or for
+    # further takes in a set by one author, its entry in the set.
     "herd": {"id": 547967, "user": 969948, "by": "gurek", "title": "a_herd_of_horses.wav", "made": "about a dozen horses running past"},
     "six": {"id": 527430, "user": 11519060, "by": "bruno.auzet", "title": "6 horses gallop.wav", "made": "six horses galloping over desert stones, Palmyra, 2007"},
     "whinny": {"id": 347036, "user": 1708499, "by": "Kubuzz", "title": "horse's whinny", "made": "a horse's whinny at a local event"},
