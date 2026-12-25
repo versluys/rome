@@ -175,3 +175,8 @@ table.keys{break-inside:avoid;margin:0}
 table.keys td{text-align:left;white-space:normal;vertical-align:top;padding:4px 6px}
 table.keys td:first-child{white-space:nowrap;width:1%;padding-right:12px}
 kbd{display:inline-block;padding:2px 6px;font:600 13px/1.3 "Alegreya Sans",sans-serif;color:var(--bronze2);background:rgba(0,0,0,.3);border:1px solid rgba(185,146,79,.5);border-radius:4px}
+/* Where the battle is fought (#229): on a campaign's card, and as a list in the sandbox. */
+.box .where{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0}
+.campaign .box .where{display:block}
+.where select{min-height:44px;max-width:260px;padding:0 10px;font:600 16px "Alegreya Sans",system-ui,sans-serif;color:var(--ink);background:#262a1f;border:1px solid rgba(185,146,79,.6);border-radius:6px}
+.where .about{color:var(--mute)}

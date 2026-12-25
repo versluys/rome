@@ -4,7 +4,8 @@
 // are the map's own (../map/army/panel.ts); here they only get the campaign's sizes and colors.
 import { FACTION_NAMES, type AccountLine, type CampaignEvent, type CampaignState, type RealmView, type SettleOffer, seasonOf, yearOf } from '../../shared/campaign';
 import { h } from '../../ui/aar/dom';
-import { joinTips, mark } from '../../ui/tip';
+import { joinTips, mark, term } from '../../ui/tip';
+import type { GroundWords } from '../land/words';
 import { END_TURN, nextTip } from '../map/army/panel';
 import { SEASON_WORDS } from '../map/army/words';
 import { moveTip } from '../map/ui';
@@ -184,7 +185,7 @@ export class CampaignHud {
   // ---- two armies meet ----
 
   /** Who meets whom, and Fight. With an offer, Settle beside it. Comes back with the one the player presses. */
-  meet(m: Meeting, place: string, offer: SettleOffer | null = null): Promise<Choice> {
+  meet(m: Meeting, place: string, offer: SettleOffer | null = null, ground: GroundWords | null = null): Promise<Choice> {
     this.unmeet();
     const side = (k: 0 | 1) => {
       const x = m.armies[k], el = h('div', { class: 'side' }, h('i', { 'aria-hidden': 'true' }), h('div', {}, ...partsOf(x).flatMap(f => [h('strong', { text: upper(f.name) }), ...(f.detail === 'full' ? [h('b', { text: menOf(f).toLocaleString('en-US') }), ` men in ${count(f.units.length, 'unit')}`] : [upper(f.size)]), h('br')]), standsAt(m, k)));
@@ -195,6 +196,7 @@ export class CampaignHud {
       const fight = h('button', { type: 'button', class: 'main', text: 'Fight', 'data-tip': NO_RETREAT, onclick: () => { fight.disabled = true; if (settle) settle.disabled = true; fight.textContent = 'Saving'; done('fight'); } });
       const settle = offer && h('button', { type: 'button', text: 'Settle', 'data-tip': joinTips(settleTip(offer), SETTLE_LOSS), onclick: () => { this.unmeet(); done('settle'); } });
       this.card = h('section', { class: 'meet panel', 'aria-labelledby': 'meetTitle' }, h('header', {}, h('h2', { id: 'meetTitle', text: battleTitle(place) }), mark(joinTips(battleHelp(m), offer && `Settle\t${settleTip(offer)} ${SETTLE_LOSS}`), 'About this battle')),
+        ground && h('p', { class: 'where' }, 'Fought on: ', term(ground.place, ground.tip, true)),
         h('div', { class: 'sides' }, side(0), side(1)), loss(m) && h('p', { class: 'loss', text: loss(m) }), offer && h('div', { class: 'settled' }, ...settleWords(offer, m.me).map(text => h('p', { text }))),
         h('div', { class: 'row' }, h('button', { type: 'button', text: 'Menu', onclick: () => this.i.menu() }), settle, fight));
       this.i.root.append(this.card);

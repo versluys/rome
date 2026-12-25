@@ -65,9 +65,10 @@ export function setupOf(api: CampaignApi, s: CampaignState, place: string, on: P
   const m = meeting(api, s), specs = api.battleArmies(s);
   if (!m || !specs || !s.battle) throw new Error('there is no battle to fight');
   const seed = s.battle.seed, [a, d] = m.armies, side = (k: Side): BattleSideWords => ({ who: partsOf(m.armies[k]).map(f => ({ name: upper(f.name), men: upper(strengthOf(f)) })), stand: standsAt(m, k) });
-  const armies = specs as readonly [ArmySpec, ArmySpec], walls = api.battleWalls(s);
+  const armies = specs as readonly [ArmySpec, ArmySpec], walls = api.battleWalls(s), site = api.battleSite?.(s) ?? null;
   return {
     me: m.me, factions: [a.faction, d.faction], names: [FACTION_NAMES[a.faction], FACTION_NAMES[d.faction]],
+    ...(site && { site }),
     config: () => ({ seed, armies, ...(walls.length && { walls }) }),
     campaign: { ...on, title: battleTitle(place), sides: [side(0), side(1)], warning: loss(m), help: battleHelp(m) },
   };
