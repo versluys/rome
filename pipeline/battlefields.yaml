@@ -90,6 +90,17 @@ fields:
       a gullied creek bed and a wall of broken hills. The attacker climbs it from the wash; the defender holds it from side to side.
     changes:
       - The freeway, three railways, their cuts and banks, and the camp and roads on the shelf taken out.
+  wrightwood:
+    name: Wrightwood
+    area: cajon
+    at: [34.3610, -117.6330]
+    box: {x: 200, y: -450, sizeM: 1500, facing: 300}
+    # Eric, Dec 25: look at where Wrightwood sits. It is also the one field with pine forest.
+    why: >-
+      The San Andreas Fault cut Swarthout Valley between two mountain walls, and Wrightwood lies on its floor, below the
+      Big Horn gold mine. Pines come down both slopes, so an army can hide its flanks but has only the valley floor to form a line on.
+    changes:
+      - The town, the highway and the ski and camp roads taken out. The flat valley floor is drawn as open meadow and the built slopes as pine, by rule; how open the floor was before the town is a guess.
   iron-canyon:
     name: Iron Canyon Bend
     area: shasta-redding
