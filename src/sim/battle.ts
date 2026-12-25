@@ -9,6 +9,7 @@ import { Rng } from './rng';
 import { PI, sq, hypot, sin, cos, atan2, exp, log } from './dmath';
 import { TYPES, ARMIES } from '../data/units';
 import { OFFICERS } from '../data/officers';
+import { clear, clipLand, findWay, gradeAt, heightAt, openSpot, pointAt, readGround, roomAlong, steepAt, stepLand } from './ground';
 import { blocked, buildNav, clip, gateDepth, gateOnLine, gateSide, nearWall, open, route, slide, throughGate, walk, WALL_CLEAR } from './walls';
 
 /** Body radius of a foot soldier, metres. Weapon reach values in TYPES are tuned against it. */
@@ -473,11 +474,96 @@ export const QUEUE_GAP = 4;
 export const QUEUE_PATIENCE = 40;
 /** A group sent to a point close behind a gate keeps the ground this near to the gate free, for those still to come (metres). */
 export const GATE_EXIT = 24;
+/**
+ * The next wave at a gate (#319). A unit is tired once it has lost this share of its men, or is shaken (morale under SHAKEN)
+ * or Wavering. It is called out only for one that has at least WAVE_FRESHER more of its men left, as a share.
+ */
+export const WAVE_TIRED = 0.2, WAVE_FRESHER = 0.1;
+/**
+ * Foot within this walk of the gate can be sent in whatever order it has (metres). Further off only foot that stands idle: no order under
+ * way, not on Guard and not told to halt. A unit that is called out fights on until its relief is within WAVE_CLOSE of the gate, or waits
+ * there for room. Then it goes to a place WAVE_BACK or more in front of the gate.
+ */
+export const WAVE_NEAR = 130, WAVE_CLOSE = 40, WAVE_BACK = 60;
+/** A relief that has stood for this many checks (three a second) waits at the gate for room. */
+export const WAVE_STILL = 6;
 /** Until the enemy comes for the gate, the men who will hold it wait this much further in (metres), where archers have to walk up to the wall to reach them. */
 export const GATE_WAIT = 60;
 /** Enemy foot or riders this near (walking distance, metres): a standing unit closes its ranks and the gate is manned. */
 export const STAND_READY = 55;
 
+// ---------- real ground: slope and high ground (issue #229) ----------
+// These rules apply only when the battle has real ground (`BattleConfig.ground`). Every number is a guess for Eric to judge.
+
+/**
+ * Slope changes speed. `grade` is the rise per metre in the direction one walks: 0.176 is 10 degrees. Uphill a unit walks at
+ * 1 / (1 + SLOPE_UP x grade) of its speed, downhill a little faster, at most SLOPE_FAST times.
+ */
+export const SLOPE_UP = 3.5, SLOPE_DOWN = 0.6, SLOPE_FAST = 1.12;
+export function slopePace(grade: number): number {
+  return grade > 0 ? 1 / (1 + SLOPE_UP * grade) : Math.min(SLOPE_FAST, 1 - SLOPE_DOWN * grade);
+}
+/** Speed of a single man who scrambles over ground too steep for a formation, as a share of his usual speed. Men in flight do, and men who got lost. */
+export const SCRAMBLE = 0.4;
+/** A man this far from his place in the ranks (metres) climbs over steep ground to get back to it. Nearer than that he stays off it. */
+export const LOST = 15;
+/** Narrowest front a unit takes by itself where steep ground leaves it no more room. */
+export const PASS_FILES = 5;
+/** How much further a unit walks to avoid a climb on its way round steep ground: a metre at grade 1 counts as 1 + WAY_CLIMB metres. */
+export const WAY_CLIMB = 4;
+/**
+ * High ground counts by unit: the average height of the men of one unit against the other's, for each metre between their middles
+ * (at least HIGH_NEAR). The upper unit gets HIGH_MELEE attack points per unit of that grade, at most HIGH_MELEE_MAX, and the lower one loses as many.
+ */
+export const HIGH_MELEE = 10, HIGH_MELEE_MAX = 2.5, HIGH_NEAR = 5;
+export function highMelee(grade: number): number { return Math.max(-HIGH_MELEE_MAX, Math.min(HIGH_MELEE_MAX, grade * HIGH_MELEE)); }
+/** A charge downhill hits harder and one uphill weaker: the charge bonus and the depth of a charge surge are multiplied by 1 + HIGH_CHARGE x grade, between the two ends of HIGH_CHARGE_CAP. */
+export const HIGH_CHARGE = 2.5, HIGH_CHARGE_CAP = [0.5, 1.5] as const;
+export function highCharge(grade: number): number { return Math.max(HIGH_CHARGE_CAP[0], Math.min(HIGH_CHARGE_CAP[1], 1 + HIGH_CHARGE * grade)); }
+/** Missiles reach HIGH_RANGE metres further for each metre the shooters stand higher, and as much less far uphill, at most HIGH_RANGE_CAP of their range. */
+export const HIGH_RANGE = 1, HIGH_RANGE_CAP = 0.2;
+export function highRange(range: number, dh: number): number { return range + Math.max(-HIGH_RANGE_CAP, Math.min(HIGH_RANGE_CAP, dh * HIGH_RANGE / range)) * range; }
+/** The computer: a climb of this grade in front of its line (0.05 is 3 degrees) is high ground worth holding. It then lets the enemy come, for at most HOLD_WAIT seconds longer than on level ground. */
+export const HOLD_GRADE = 0.05, HOLD_WAIT = 100;
+/** On high ground the computer's whole line charges down together once an enemy is this near to one of its units (metres). On level ground it goes at 75 m. */
+export const HOLD_NEAR = 25;
+/**
+ * An army whose foot has on average a charge of HOLD_CHARGERS or more (warbands 10, legions 5) lives from its charge and uses a hill its own way (#319).
+ * It goes as soon as an enemy who fights hand to hand is within HOLD_RUN metres of its foot: he is on the slope then, and there is room to run.
+ */
+export const HOLD_CHARGERS = 8, HOLD_RUN = 45;
+/**
+ * While such a line waits on high ground its riders do not wait: they ride at missile troops nobody guards up to HOLD_SORTIE metres away, so that
+ * he cannot shoot the line down at his ease, and his foot comes on piecemeal. Its archers stand HOLD_ARCHERS metres behind the line.
+ */
+export const HOLD_SORTIE = 260, HOLD_ARCHERS = 16;
+/** The computer: an enemy uphill counts as this much further away per unit of grade when it picks whom to attack. */
+export const UPHILL_AWAY = 4;
+/** The computer marches round to an easier side when the last ROUND_DIST metres to the enemy climb more than ROUND_GRADE. It walks ROUND_WALK metres further for each unit of grade it saves, and gives up marching after ROUND_TIME seconds. */
+export const ROUND_GRADE = 0.06, ROUND_DIST = 80, ROUND_WALK = 1200, ROUND_TIME = 100;
+/** The computer's standing army holds a pass if the way the enemy must come narrows to this width or less (metres) within PASS_NEAR metres of its place. */
+export const PASS_WIDE = 90, PASS_NEAR = 90;
+/**
+ * A pass (#319). A unit is `pent` when steep ground lies within PASS_COVER metres of both its flanks and no enemy unit is behind it.
+ * Nobody can get at its flanks then, and nobody can bring more men against it than stand in front of it: at Thermopylae
+ * numbers did not count until there was a way round. So its flanks are judged unit against unit, and neither the
+ * odds nor being the last unit on the field touch its morale. This holds for both sides.
+ */
+export const PASS_COVER = 6;
+/** Room beside steep ground is known to half a lattice step on each side. A unit that fills a pass may stand this much wider than the room that was measured (metres). */
+const FILL_EDGE = 3.5;
+/**
+ * Men packed into a gap too narrow for them cannot swing, step back or get out of the way of their friends, as the Persians found in
+ * the pass and the Romans at Cannae. A unit loses up to CROWD_ATK points of attack when the units of its side within CROWD_NEAR metres
+ * in depth are together three times as wide as the gap, nothing when they fit side by side. It counts only between steep slopes less
+ * than PASS_WIDE metres apart, because in the open the crowd spreads out.
+ */
+export const CROWD_ATK = 5, CROWD_NEAR = 8;
+/**
+ * The computer in front of a held pass: once the units that go at it are together BYWAY_FRONT times as wide as the gap, the others
+ * look every BYWAY_LOOK seconds for another way of at most BYWAY_FAR metres to a place BYWAY_BACK metres behind him.
+ */
+export const BYWAY_FRONT = 1.6, BYWAY_LOOK = 10, BYWAY_FAR = 600, BYWAY_BACK = 50;
 /** Where units wait to storm a gate: [files aside, rows back], the nearest to it first (#315). */
 const STORM_PLACES = [0, -1, 1, -2, 2].flatMap(c => [0, 1, 2, 3, 4, 5, 6, 7].map(row => [c, row])).sort((a, b) => hypot(a[0] * QUEUE_SIDE, a[1] * STORM_ROW) - hypot(b[0] * QUEUE_SIDE, b[1] * STORM_ROW) || a[0] - b[0]);
 
@@ -485,6 +571,7 @@ export const SIM = (() => {
   const DT = 1 / 30, G = 9.81, HALF = 320, CELL = 3;
 
   function H(x, z) {
+    if (S && S.land) return heightAt(S.land, x, z);
     return 5.5 * sin(x * 0.011 + 0.6) * cos(z * 0.009)
       + 2.6 * sin(x * 0.027 + 1.7) * sin(z * 0.023 + 0.4)
       + 1.2 * cos(x * 0.05 + z * 0.04)
@@ -603,6 +690,7 @@ export const SIM = (() => {
       const k = (d0 - u.depth) / 2 * u.T.rk * u.F.rk, ox = u.cx, oz = u.cz;
       u.cx += sin(u.a) * k; u.cz += cos(u.a) * k;
       if (S.nav) keepAnchor(u, ox, oz);
+      if (S.land) footing(u, ox, oz);
     }
   }
   const slotPos = formationSlot;
@@ -622,7 +710,8 @@ export const SIM = (() => {
       pursueT: 0, moving: false, soldiers: [], homeX: d.x, homeZ: d.z, formN: men, dirty: false, lag: 0, lagSum: 0, lagN: 0,
       skT: rnd() * 0.4, fireTarget: null, fireTarget0: null, lineSet: false, meleeT: 0, flankSide: 0, cavWait: 0,
       coh: cohesionCap(discipline(T)), closeT: 0, shake: 0, volN: 1, volT: 0, volPost: null, give: 0, surgeA: 0, surged: false, waverT: 0, waverRun: 0, waverMin: 0,
-      nerve: 0, post: null, gate: null, wide: 0, stale: 0, stormT: -99, pressT: -99 }; // the stand and the walls (#301)
+      high: H(d.x, d.z), slim: 0, way: null, pent: false, crowd: 0, room: 0, kept: false, opened: false, by: null, byT: 0, // real ground (#229)
+      told: 0, halted: false, nerve: 0, post: null, gate: null, wide: 0, stale: 0, stormT: -99, pressT: -99 }; // the stand and the walls (#301)
     u.F = formMods(u);
     for (let i = 0; i < men; i++) {
       const s = { u, side, alive: true, fled: false, state: 'form', x: 0, z: 0, vx: 0, vz: 0, a, file: -1, rank: i,
@@ -650,9 +739,12 @@ export const SIM = (() => {
     S.matchup = !!opts.matchup;
     S.walls = opts.walls ?? [];
     S.nav = buildNav(S.walls, HALF);
-    S.gateSeq = 0;
+    S.gateSeq = 0; S.waves = [];
+    S.ground = opts.ground;
+    S.land = readGround(opts.ground, HALF, S.armies.flatMap(A => A.units.map(d => [d.x, d.z])), S.nav);
     S.armies.forEach((A, side) => A.units.forEach(d => makeUnit(side, d)));
     if (S.nav) for (const u of S.units) keepClear(u);
+    if (S.land) for (const u of S.units) stand(u);
     S.armies.forEach((A, side) => { if (A.led === 'captain' && !S.captain[side]) captainLeads(side); });
     // an army that makes a stand, until half of the men it brought are dead (#301)
     S.stand = S.armies.map(A => !!A.stand);
@@ -754,13 +846,17 @@ export const SIM = (() => {
     u.surgeA = 0; for (const s of u.soldiers) s.surge = 0; // a new order ends a charge surge (#87)
     u.order = Object.assign({ kind: 'move', x: clampXY(x), z: clampXY(z), fa, disengage: dis }, extra || {});
     if (S.nav) { slide(S.nav, u.order.x, u.order.z, u.order.x, u.order.z, WALL_CLEAR + 0.5); u.order.x = S.nav.x; u.order.z = S.nav.z; }
+    if (S.land) { openSpot(S.land, u.order.x, u.order.z); u.order.x = S.land.x; u.order.z = S.land.z; u.way = null; u.kept = false; }
     u.cx = u.mx; u.cz = u.mz; settle(u); u.pursueT = 0; u.charged = false;
     if (!u.order.volley) { u.volPost = null; if (u.volT > 0) nextVolley(u); } // any other order ends the volley cycle (#106)
     u.running = (!!run || u.runToggle) && u.F.run;
     if (fa !== undefined) u.ta = fa;
   }
+  /** An order from outside: it ends what a wave had in mind for these units (#319). */
+  function told(us, halted) { for (const u of us) { u.told++; u.halted = halted; } }
   function orderMove(us, x, z, run, auto) {
     us = us.filter(ready); if (!us.length) return;
+    told(us, false);
     let gx = 0, gz = 0; for (const u of us) { gx += u.mx; gz += u.mz; } gx /= us.length; gz /= us.length;
     const far = hypot(x - gx, z - gz) > 4, fa = far ? atan2(x - gx, z - gz) : undefined;
     const grp = us.length > 1 && us.every(u => u.group && u.group === us[0].group);
@@ -774,9 +870,108 @@ export const SIM = (() => {
   }
   function orderAttack(us, target) {
     if (!target || !active(target)) return;
-    for (const u of us) { if (!ready(u) || u.side === target.side) continue; u.order = { kind: 'attack', target }; u.volPost = null; u.pursueT = 0; u.charged = false; }
+    for (const u of us) { if (!ready(u) || u.side === target.side) continue; told([u], false); u.order = { kind: 'attack', target }; u.volPost = null; u.pursueT = 0; u.charged = false; }
   }
-  function orderHalt(us) { for (const u of us) if (ready(u)) halt(u); }
+  function orderHalt(us) { told(us, true); for (const u of us) if (ready(u)) halt(u); }
+
+  // ---------- the next wave at a gate (#319) ----------
+  const left = u => u.n / u.start;
+  const shaken = u => u.waverT > 0 || u.morale < SHAKEN;
+  const tired = u => shaken(u) || left(u) <= 1 - WAVE_TIRED;
+  /**
+   * Who changes places at the gates where units of `us` fight: [{ out, in: [unit, enemy][], g, dir }], one entry for each gate.
+   * Reads the state and changes nothing. A unit on its way in counts as in, and one on its way out as out, so a second press at once does nothing more.
+   */
+  function wavePlan(us) {
+    const N = S.nav, plan = [], used = new Set();
+    if (!N || !S.started || S.over) return plan;
+    us = us.filter(ready); if (!us.length) return plan;
+    const side = us[0].side; us = us.filter(u => u.side === side);
+    const leaving = u => (u.gate && u.gate.out) || (u.order.kind === 'move' && S.t < u.order.disengage);
+    const relieved = u => S.waves.some(w => w.out === u); // called out already, and still in the fight until his relief is there
+    const idle = u => u.order.kind === 'hold' && !u.order.resume && !u.gate && !u.guard && !u.halted;
+    N.gates.forEach((G, k) => {
+      const at = u => hypot(u.mx - G.x, u.mz - G.z);
+      const fight = us.filter(u => fighting(u) && !leaving(u) && !used.has(u) && at(u) < GATE_STORM);
+      if (!fight.length) return;
+      const foes = holders(side, k); if (!foes.length) return;
+      // out of the fight is where they came from: the side of the gate that is the shorter walk from their first places
+      const from = d => fight.reduce((n, u) => n + walk(N, u.homeX, u.homeZ, G.x + G.nx * d, G.z + G.nz * d), 0), dir = from(10) < from(-10) ? 1 : -1;
+      const coming = S.units.filter(u => u.side === side && ready(u) && !fight.includes(u) && !leaving(u)
+        && ((u.order.wave === k && !u.engaged) || (u.gate && u.gate.k === k && u.gate.storm && (u.gate.on || u.gate.call))));
+      // foot that is out of the fight, not shaken, and close by or idle: the unworn first, then the nearest
+      const near = us.filter(u => u.T.cls === 'inf' && !u.engaged && !u.pFightN && !leaving(u) && !shaken(u) && !coming.includes(u) && !used.has(u))
+        .map(u => ({ u, d: walk(N, u.mx, u.mz, G.x, G.z) })).filter(e => e.d < WAVE_NEAR || (e.d < Infinity && idle(e.u)))
+        .sort((a, b) => tired(a.u) - tired(b.u) || (tired(a.u) ? left(b.u) - left(a.u) : 0) || a.d - b.d || a.u.id - b.u.id).map(e => e.u);
+      const worn = fight.filter(u => tired(u) && u.T.cls !== 'cap' && !relieved(u)).sort((a, b) => shaken(b) - shaken(a) || left(a) - left(b) || a.id - b.id);
+      const out = []; // one goes out for each that can take a place
+      for (const u of worn) { const o = near[out.length]; if (!o) break; if (shaken(u) || left(o) >= left(u) + WAVE_FRESHER) out.push(u); }
+      // room as in `called`, for as many men as the gate holds
+      let men = 0; const stay = [...fight.filter(u => !out.includes(u) && !relieved(u) && gateDepth(G, u.mx, u.mz) * -dir < GATE_DEEP), ...coming];
+      for (const u of stay) men += u.n;
+      const come = [], first = foes.reduce((a, b) => (at(b) < at(a) ? b : a));
+      for (const u of near) {
+        if (come.length >= out.length && tired(u)) break; // worn units only take the place of more worn ones
+        if ((stay.length || come.length) && men + u.n > G.width * GATE_CROWD) break;
+        const f = meleeFoe(out[come.length] || fight[come.length % fight.length]);
+        men += u.n; come.push([u, f && ready(f) ? f : first]);
+      }
+      if (!come.length) return;
+      out.length = Math.min(out.length, come.length); // nobody leaves without a relief
+      for (const u of out) used.add(u);
+      for (const [u] of come) used.add(u);
+      plan.push({ out, in: come, k, dir });
+    });
+    return plan;
+  }
+  /** What the next wave would do (see SimApi). Null when nobody fights at a gate, or nobody can take his place. */
+  function nextWave(us) {
+    const p = wavePlan(us);
+    return p.length ? { out: p.flatMap(w => w.out), in: p.flatMap(w => w.in.map(e => e[0])) } : null;
+  }
+  /** Where a unit that is called out rests: the nearest free place outside gate G, clear of the others and of the way in. */
+  function restPlace(u, G, dir, taken) {
+    const N = S.nav, x0 = G.x + G.nx * dir * 10, z0 = G.z + G.nz * dir * 10, side = gateSide(G, u.mx, u.mz) < 0 ? -1 : 1;
+    for (let row = 0; row < 6; row++) for (const c of [side, -side, 2 * side, -2 * side, 0]) {
+      const x = G.x + G.nx * dir * (WAVE_BACK + row * QUEUE_ROW) + G.tx * c * QUEUE_SIDE, z = G.z + G.nz * dir * (WAVE_BACK + row * QUEUE_ROW) + G.tz * c * QUEUE_SIDE;
+      if (x !== clampXY(x) || z !== clampXY(z) || !open(N, x0, z0, x, z) || nearWall(N, x, z, 8) || (S.land && steepAt(S.land, x, z))) continue;
+      if (taken.some(t => hypot(t[0] - x, t[1] - z) < QUEUE_ROW - 1)) continue;
+      return [x, z];
+    }
+    clip(N, x0, z0, G.x + G.nx * dir * WAVE_BACK, G.z + G.nz * dir * WAVE_BACK, WALL_CLEAR + 4);
+    return [N.x, N.z];
+  }
+  function orderNextWave(us) {
+    for (const w of wavePlan(us)) {
+      for (const [u, foe] of w.in) { orderAttack([u], foe); u.order.wave = w.k; u.running = u.F.run; }
+      // the first who come relieve those who go out, one for one
+      w.out.forEach((u, i) => { const by = w.in[i][0]; S.waves.push({ out: u, by, k: w.k, dir: w.dir, told: u.told, byTold: by.told, still: 0 }); });
+    }
+    waveStep();
+  }
+  /**
+   * Three times a second while a wave is on its way: a unit that is called out leaves the fight when its relief is there, so that the gate is
+   * never empty. It stays if the relief is lost or gets another order, and an order that the player gives it wins over the wave.
+   */
+  function waveStep() {
+    S.waves = S.waves.filter(w => {
+      const { out: u, by, k, dir } = w, N = S.nav, G = N.gates[k];
+      if (!ready(u) || u.told !== w.told || !ready(by) || by.told !== w.byTold) return false;
+      if (!by.engaged && by.order.wave !== k) { // the enemy he was sent at is beaten: on to the next one at the gate
+        const foes = holders(u.side, k); if (!foes.length) return false;
+        const at = o => hypot(o.mx - G.x, o.mz - G.z);
+        by.order = { kind: 'attack', target: foes.reduce((a, b) => (at(b) < at(a) ? b : a)), wave: k }; by.charged = false; by.running = by.F.run;
+      }
+      // He is there when he is close, or has stood in his place before the gate for a while. One who has not taken his first step yet stands too.
+      w.still = by.gate && by.gate.k === k && by.gate.storm && !by.moving ? w.still + 1 : 0;
+      if (w.still < WAVE_STILL && walk(N, by.mx, by.mz, G.x, G.z) > WAVE_CLOSE) return true;
+      const taken = [];
+      for (const o of S.units) if (o.side === u.side && ready(o) && o !== u && o !== by) taken.push(o.order.kind === 'move' ? [o.order.x, o.order.z] : [o.mx, o.mz]);
+      const p = restPlace(u, G, dir, taken);
+      moveTo(u, p[0], p[1], atan2(-G.nx * dir, -G.nz * dir), true);
+      return false;
+    });
+  }
   function setRun(us, v) { for (const u of us) { u.runToggle = v; if (u.order.kind !== 'attack') u.running = v && u.F.run; } }
   function setFire(us, v) { for (const u of us) if (u.T.mis) u.fireAtWill = v; }
   function setSkirm(us, v) { for (const u of us) if (u.T.mis) u.skirmish = v; }
@@ -786,7 +981,7 @@ export const SIM = (() => {
     for (const u of us) { if (!u.T.special) continue; u.form = v ? u.T.special : 'normal'; if (v) u.loose = false; refreshForm(u, false); }
   }
   function setWidth(us, delta) {
-    for (const u of us) { const nf = Math.max(MIN_FILES, Math.min(Math.max(MIN_FILES, u.n), (u.curFiles || u.files) + delta)); if (nf !== u.files) { u.files = nf; u.wide = 0; assignSlots(u, true); } }
+    for (const u of us) { u.slim = 0; u.kept = true; const nf = Math.max(MIN_FILES, Math.min(Math.max(MIN_FILES, u.n), (u.curFiles || u.files) + delta)); if (nf !== u.files) { u.files = nf; u.wide = 0; assignSlots(u, true); } }
   }
   function turnUnits(us, da) {
     for (const u of us) { if (!ready(u)) continue; u.ta += da; if (u.order.kind === 'move' && u.order.fa !== undefined) u.order.fa += da; }
@@ -800,6 +995,7 @@ export const SIM = (() => {
   }
   function applyPreset(us, kind) {
     us = us.filter(ready); if (us.length < 2) return;
+    told(us, false);
     let gx = 0, gz = 0; for (const u of us) { gx += u.mx; gz += u.mz; } gx /= us.length; gz /= us.length;
     let ex = 0, ez = 0, en = 0; for (const o of S.units) if (o.side !== us[0].side && ready(o)) { ex += o.mx; ez += o.mz; en++; }
     const fa = en ? atan2(ex / en - gx, ez / en - gz) : us[0].a;
@@ -849,8 +1045,9 @@ export const SIM = (() => {
 
   // ---------- unit logic ----------
   function moveAnchor(u, x, z, dt, attack, aim) {
-    let via = false;
-    if (S.nav) { const w = wayPoint(u, x, z, aim); if (w) { via = true; x = w[0]; z = w[1]; } }
+    let via = false, wall = false; // on the way round steep ground, or by a gate
+    if (S.nav) { const w = wayPoint(u, x, z, aim); if (w) { via = wall = true; x = w[0]; z = w[1]; } }
+    if (S.land) { const w = landWay(u, x, z); if (w) { via = true; x = w[0]; z = w[1]; } }
     const dx = x - u.cx, dz = z - u.cz, d = hypot(dx, dz);
     if (d < 0.4) {
       u.moving = false;
@@ -859,12 +1056,88 @@ export const SIM = (() => {
     }
     let sp = (u.running && u.F.run ? u.T.run : u.T.walk) * u.F.speed;
     if (u.order.maxSp) sp = Math.min(sp, u.order.maxSp);
+    if (S.land) sp *= slopePace(gradeAt(S.land, u.cx, u.cz, dx / d, dz / d));
     if (u.lag > 3) sp *= 0.6; if (u.lag > 6) sp *= 0.4;
     const st = Math.min(d, sp * dt), ox = u.cx, oz = u.cz;
     u.cx += dx / d * st; u.cz += dz / d * st; u.moving = true;
     if (S.nav) keepAnchor(u, ox, oz);
+    if (S.land) { footing(u, ox, oz); if (via && !wall && d > 3) u.ta = atan2(dx, dz); }
     if (!via && !attack && d > 3 && u.order.fa === undefined) u.ta = atan2(dx, dz);
   }
+
+  // ---------- real ground (#229) ----------
+  // Everything here runs only when the battle has real ground (S.land). The geometry is in ground.ts.
+  /** The unit's anchor does not go onto ground too steep for a formation. (ox, oz) is where it was. */
+  function footing(u, ox, oz) { stepLand(S.land, ox, oz, u.cx, u.cz); u.cx = S.land.x; u.cz = S.land.z; }
+  /** At the start: a unit placed on steep ground stands on the nearest ground where it can. */
+  function stand(u) {
+    const L = S.land, x = u.cx, z = u.cz;
+    openSpot(L, x, z);
+    const dx = L.x - x, dz = L.z - z;
+    u.cx += dx; u.cz += dz; u.mx = u.cx; u.mz = u.cz; u.homeX = u.cx; u.homeZ = u.cz;
+    for (const s of u.soldiers) { clipLand(L, u.cx, u.cz, s.x + dx, s.z + dz); s.x = L.x; s.z = L.z; }
+    u.high = H(u.mx, u.mz);
+  }
+  /** Where the unit's anchor heads now on its way to (x, z), or null for straight there: the next point of the way round steep ground. */
+  function landWay(u, x, z) {
+    const L = S.land;
+    if (!L.any) return null;
+    const steep = steepAt(L, x, z); // an enemy may stand where the unit cannot: then to the nearest place where it can
+    if (steep) { openSpot(L, x, z); x = L.x; z = L.z; }
+    if (clear(L, u.cx, u.cz, x, z)) { u.way = null; return steep ? [x, z] : null; }
+    let w = u.way;
+    if (!w || (S.t - w.t > 1 && (hypot(w.x - x, w.z - z) > 12 || S.t - w.t > 5))) w = u.way = { x, z, t: S.t, i: 0, pts: findWay(L, u.cx, u.cz, x, z, WAY_CLIMB) };
+    if (!w.pts.length) return null;
+    while (w.i < w.pts.length - 1 && (hypot(w.pts[w.i][0] - u.cx, w.pts[w.i][1] - u.cz) < 3 || clear(L, u.cx, u.cz, w.pts[w.i + 1][0], w.pts[w.i + 1][1], 6))) w.i++;
+    return w.pts[w.i];
+  }
+  /** Three times a second: a unit between two steep slopes takes no more width than there is, in the middle of it, and spreads out again behind. */
+  function fitLand(u) {
+    const L = S.land, sp = u.T.sp * u.F.sp, full = u.slim || u.files, W = Math.min(full, Math.max(1, u.n)) * sp;
+    if (!L.any || u.gate || u.wide || (!u.slim && L.near[pointAt(L, u.cx, u.cz)] > W / 2 + 10)) return;
+    const rx = cos(u.a), rz = -sin(u.a), max = W / 2 + 40, right = roomAlong(L, u.cx, u.cz, rx, rz, max), left = roomAlong(L, u.cx, u.cz, -rx, -rz, max);
+    const n = u.files > full && u.pent && u.order.kind === 'hold' ? u.files : Math.min(full, Math.max(PASS_FILES, Math.floor((left + right) / sp)));
+    if (!u.engaged && (n < u.files || (u.slim && (n === full || n > u.files + 2)))) {
+      if (!u.slim) u.slim = u.files;
+      u.files = n; if (n === u.slim) u.slim = 0;
+      assignSlots(u, true);
+    }
+    // foot that stands in a pass a little wider than itself fills it from side to side, or men would slip past the ends of its line
+    const fill = Math.min(Math.floor(u.n / GATE_RANKS), Math.floor((left + right + FILL_EDGE) / sp));
+    if (u.pent && u.order.kind === 'hold' && !u.engaged && !u.kept && !u.T.mounted && fill > u.files) { if (!u.slim) u.slim = u.files; u.files = fill; assignSlots(u, true); }
+    const need = unitWidth(u) / 2, k = right < need ? -Math.min(need - right, Math.max(0, left - need)) : left < need ? Math.min(need - left, Math.max(0, right - need)) : 0;
+    if (Math.abs(k) < 0.5) return;
+    const ox = u.cx, oz = u.cz, st = Math.max(-0.7, Math.min(0.7, k));
+    u.cx += rx * st; u.cz += rz * st; footing(u, ox, oz);
+    // The end of a march gives way too, sideways only: at a spot where its front has no room the unit would never arrive.
+    const o = u.order;
+    if (o.kind !== 'move' || hypot(o.x - u.cx, o.z - u.cz) > need + 10) return;
+    const off = (o.x - u.cx) * rx + (o.z - u.cz) * rz;
+    if (off * st < 0) { o.x -= off * rx; o.z -= off * rz; }
+  }
+  /** Three times a second: does u stand in a pass (`pent`: steep ground close to both its flanks and no enemy behind it), and how crowded is it there (`crowd`, 0 to 1)? */
+  function lookPass(u) {
+    const L = S.land; u.pent = false; u.crowd = 0;
+    const w = unitWidth(u) / 2;
+    if (!L.any || L.near[pointAt(L, u.cx, u.cz)] > PASS_WIDE / 2) return;
+    const fx = sin(u.a), fz = cos(u.a), right = roomAlong(L, u.cx, u.cz, fz, -fx, PASS_WIDE), left = roomAlong(L, u.cx, u.cz, -fz, fx, PASS_WIDE);
+    if (left + right >= PASS_WIDE) return;
+    u.pent = left < w + PASS_COVER && right < w + PASS_COVER && !S.units.some(o => o.side !== u.side && ready(o) && udist(u, o) < 60 && (o.mx - u.mx) * fx + (o.mz - u.mz) * fz < -5);
+    let need = 0; u.room = left + right;
+    for (const o of S.units) if (o.side === u.side && ready(o) && (o === u || udist(u, o) < PASS_WIDE) && Math.abs((o.mx - u.mx) * fx + (o.mz - u.mz) * fz) < CROWD_NEAR) need += unitWidth(o);
+    u.crowd = Math.max(0, Math.min(1, (need / (left + right) - 1) / 2));
+  }
+  /** After all moving and pushing in a tick: nobody in the ranks was pushed or stepped onto steep ground. Men in flight and men far from their place climb. */
+  function keepOff() {
+    const L = S.land;
+    for (const s of S.soldiers) if (s.alive && s.state !== 'rout' && !s.lost) { stepLand(L, s.ox, s.oz, s.x, s.z); s.x = L.x; s.z = L.z; }
+  }
+  /** Rise per metre from the middle of unit f to the middle of unit u, by the average height of their men: above 0 when u stands higher. */
+  const above = (u, f) => (u.high - f.high) / Math.max(HIGH_NEAR, udist(u, f));
+  /** How far unit u's missiles reach at unit f. */
+  const rangeTo = (u, f) => S.land ? highRange(u.T.mis.range, u.high - f.high) : u.T.mis.range;
+  /** Nothing too steep on the straight way between the two points. */
+  const sight = (ax, az, bx, bz) => !S.land || clear(S.land, ax, az, bx, bz);
 
   // ---------- walls and gates (#301) ----------
   // Everything here runs only when the battle has walls (S.nav). The geometry is in walls.ts.
@@ -872,6 +1145,7 @@ export const SIM = (() => {
   function keepAnchor(u, ox, oz) { slide(S.nav, ox, oz, u.cx, u.cz); u.cx = S.nav.x; u.cz = S.nav.z; }
   /** After the anchor was set to the middle of the men: if they stand on both sides of a wall, take the place of the man nearest to that middle. */
   function settle(u) {
+    if (S.land) { openSpot(S.land, u.cx, u.cz); u.cx = S.land.x; u.cz = S.land.z; }
     if (!S.nav) return;
     const m = nearestOf(u, u.cx, u.cz); if (!m) return;
     if (nearWall(S.nav, u.cx, u.cz, WALL_CLEAR) || blocked(S.nav, m.x, m.z, u.cx, u.cz)) { u.cx = m.x; u.cz = m.z; }
@@ -937,7 +1211,7 @@ export const SIM = (() => {
     g.out = foes.length > 0 && !g.storm && !barred;
   }
   /** In a fight, with somebody in reach. Without walls or a stand this is `engaged`, as ever. */
-  const fighting = u => u.engaged && !(u.stale > STALE && (S.nav || S.armies.some(a => a.stand)));
+  const fighting = u => u.engaged && !(u.stale > STALE && (S.nav || S.land || S.armies.some(a => a.stand)));
   /** Is u in a fight at a gate that leads to (x, z)? */
   function pressing(u, x, z) {
     return S.nav.gates.some(g => {
@@ -1132,10 +1406,11 @@ export const SIM = (() => {
   }
 
   function autoTarget(u) {
-    let best = null, bd = u.T.mis.range;
+    let best = null, bd = S.land ? 1e9 : u.T.mis.range;
     for (const o of S.units) {
       if (o.side === u.side || !ready(o) || o.engaged) continue;
-      const d = udist(u, o); if (d < bd) { bd = d; best = o; }
+      const d = udist(u, o); if (S.land && d >= rangeTo(u, o)) continue; // by how much higher he stands (#229)
+      if (d < bd) { bd = d; best = o; }
     }
     return best;
   }
@@ -1167,6 +1442,7 @@ export const SIM = (() => {
     const dx = u.mx - threat.mx, dz = u.mz - threat.mz, d = hypot(dx, dz) || 1;
     let x = u.mx + dx / d * 45, z = u.mz + dz / d * 45;
     if (S.nav) { [x, z] = thisSide(u, x, z); if (hypot(x - u.mx, z - u.mz) < 8) return; } // backed against a wall: stand
+    if (S.land) { clipLand(S.land, u.mx, u.mz, x, z); x = S.land.x; z = S.land.z; if (hypot(x - u.mx, z - u.mz) < 8) return; } // or against a slope (#229)
     moveTo(u, x, z, undefined, true, { auto: true });
   }
 
@@ -1195,6 +1471,7 @@ export const SIM = (() => {
     const dx = u.mx - from.mx, dz = u.mz - from.mz, d = hypot(dx, dz) || 1;
     let x = u.mx + dx / d * VOLLEY_BACK, z = u.mz + dz / d * VOLLEY_BACK;
     if (S.nav) [x, z] = thisSide(u, x, z);
+    if (S.land) { clipLand(S.land, u.mx, u.mz, x, z); x = S.land.x; z = S.land.z; }
     if (hypot(clampXY(x) - u.mx, clampXY(z) - u.mz) < 8) return; // backed against the field edge: stand and throw
     // the men turn and run; the line itself keeps its facing, because wheeling 46 m of line about takes too long
     moveTo(u, x, z, u.a, true, { auto: true, volley: 'back', from });
@@ -1255,10 +1532,10 @@ export const SIM = (() => {
     // enemy front keeps pressing; the winner's line closes at `speed` and follows it
     if (u.give > 0 && gap < 0.5) st = -u.give * dt;
     else if (gap > 0.05) st = Math.min(gap, speed * dt);
-    else if (gap < -0.3 && u.T.cls !== 'cav') st = Math.max(gap + 0.3, -0.25 * dt); // crowded: ease back (line cavalry holds where its charge carried it, #87)
+    else if (gap < -0.3 && u.T.cls !== 'cav' && !(u.pent && S.stand[u.side])) st = Math.max(gap + 0.3, -0.25 * dt); // crowded: ease back (line cavalry holds where its charge carried it, #87)
     // the computer's standing units keep to their place and do not follow an enemy who gives ground (#301)
     if (u.post && st > 0 && (u.cx - u.post.x) * sin(u.a) + (u.cz - u.post.z) * cos(u.a) > u.post.slack) st = 0;
-    if (st) { const ox = u.cx, oz = u.cz; u.cx += sin(u.a) * st; u.cz += cos(u.a) * st; if (S.nav) keepAnchor(u, ox, oz); }
+    if (st) { const ox = u.cx, oz = u.cz; u.cx += sin(u.a) * st; u.cz += cos(u.a) * st; if (S.nav) keepAnchor(u, ox, oz); if (S.land) footing(u, ox, oz); }
   }
   /** Does u storm a gate it stands in, with only a few of its front rank in contact? Then it presses on past them, or two men at the corners would stop every unit in the mouth of the gate (#315). One that still waits for room fights from where it stands. */
   const surging = u => !!S.nav && S.t - u.pressT < STORM_PRESS && u.pContactN < u.curFiles * THIN && (!u.gate || ((u.gate.on || u.gate.call) && !u.gate.out)) && S.nav.gates.some(g => Math.abs(gateDepth(g, u.cx, u.cz)) < GATE_BUSY && Math.abs(gateSide(g, u.cx, u.cz)) < g.width / 2);
@@ -1290,6 +1567,7 @@ export const SIM = (() => {
     if (u.volT > 0) u.volT += dt;
 
     if (u.engaged && S.t - u.pressT < STORM_PRESS) u.pressT = S.t;
+    if (S.land && (S.tick + u.id) % 10 === 0) { fitLand(u); lookPass(u); }
     u.stale = u.engaged && !u.pContactN ? u.stale + dt : 0;
     if (u.wide && !u.gate && !u.engaged && !inGateway(u)) { u.files = u.wide; u.wide = 0; assignSlots(u, true); } // through the gate: form up again (#301)
     if (u.order.resume && ((!u.engaged && u.noFightT > 1.5) || surging(u))) u.order = u.order.resume; // the fight at the gate is over: on through it (#301)
@@ -1313,7 +1591,7 @@ export const SIM = (() => {
         if (tg.state !== 'routing') u.pursueT = 0;
         const useMissile = T.mis && !u.engaged && unitAmmo(u) > 0;
         if (useMissile) {
-          const d = udist(u, tg), R = T.mis.range;
+          const d = udist(u, tg), R = rangeTo(u, tg);
           if (d > R * 0.92) { const k = (d - R * 0.82) / d; moveAnchor(u, u.cx + (tg.mx - u.cx) * k, u.cz + (tg.mz - u.cz) * k, dt, true); }
           else u.moving = false;
           u.ta = atan2(tg.mx - u.mx, tg.mz - u.mz);
@@ -1345,6 +1623,7 @@ export const SIM = (() => {
                 const ox = u.cx, oz = u.cz;
                 u.cx += sin(u.a) * st; u.cz += cos(u.a) * st; u.surgeA -= st;
                 if (S.nav) keepAnchor(u, ox, oz);
+                if (S.land) footing(u, ox, oz);
               } else holdLine(u, dt, 0.6);
             }
           }
@@ -1389,14 +1668,17 @@ export const SIM = (() => {
     // vs the target unit's facing (flank/rear). Riders fight loose, so for a mounted target it is
     // judged unit to unit, from where the striker's unit stands (#87): foot that riders have charged
     // into are in front of them even when some of those men end up behind a rider.
-    const dotU = E.mounted ? unitDot(e.u, u.mx, u.mz) : (dx * sin(e.u.a) + dz * cos(e.u.a)) / d;
+    const dotU = E.mounted || (S.land && e.u.pent) ? unitDot(e.u, u.mx, u.mz) : (dx * sin(e.u.a) + dz * cos(e.u.a)) / d;
     const charging = s.chg > 0;
     // a mounted charge lands by where it hits: harder in the flank and rear, blunted by a braced
     // front, heavy against light rider against rider (#18)
     const mc = charging && T.cls === 'cav' && e.state !== 'rout'
       ? mountedChargeFactor(dotU, e.u.form, e.u.guard, !!E.mis || e.u.loose, !!E.mounted, T.weight, E.weight) : null;
-    let atk = T.atk + Fa.atk + (charging ? T.chg * Fa.chg * (mc ? mc[0] : 1) : 0);
-    atk += Math.max(-2, Math.min(2, (H(s.x, s.z) - H(e.x, e.z)) * 0.5));
+    // high ground: on real ground unit against unit (#229), on the made-up field man against man
+    const up = S.land ? above(u, e.u) : 0, hc = S.land ? highCharge(up) : 1;
+    let atk = T.atk + Fa.atk + (charging ? T.chg * Fa.chg * (mc ? mc[0] : 1) * hc : 0);
+    if (S.land) atk += highMelee(up) - CROWD_ATK * u.crowd;
+    else atk += Math.max(-2, Math.min(2, (H(s.x, s.z) - H(e.x, e.z)) * 0.5));
     if (T.cls === 'cav') atk -= cavBogPenalty(u.meleeT)[0];
     let def;
     if (e.state === 'rout' || e.down > 0) def = E.arm * 0.5; // a fleeing or knocked-down man cannot parry (#87)
@@ -1417,7 +1699,7 @@ export const SIM = (() => {
     // the charge surge (#87): the rider drives on into the target instead of stopping at its front
     const sg = mc && !E.mounted ? chargeSurge(dotU, e.u.form, e.u.guard, !!E.mis || e.u.loose, false) : null;
     if (sg && sg[0] > 0) {
-      const dep = sg[0] * (T.weight === 'heavy' ? SURGE_HEAVY : 1);
+      const dep = sg[0] * (T.weight === 'heavy' ? SURGE_HEAVY : 1) * hc;
       const sv = hypot(s.vx, s.vz);
       // along the rider's own run if he is still moving, otherwise straight at the man he hit
       if (sv > 1.5) { s.sdx = s.vx / sv; s.sdz = s.vz / sv; } else { s.sdx = -dx / d; s.sdz = -dz / d; }
@@ -1451,7 +1733,7 @@ export const SIM = (() => {
   function shoot(s, tg) {
     const M = s.u.T.mis, t0 = randomAlive(tg); if (!t0) return;
     const d = hypot(t0.x - s.x, t0.z - s.z);
-    if (d > M.range * 1.05) return;
+    if (d > (S.land ? rangeTo(s.u, tg) : M.range) * 1.05) return;
     s.ammo--;
     const spread = M.kind === 0 ? 0.9 + d * 0.028 : 0.5 + d * 0.022;
     const lead = d / M.hs * 0.6;
@@ -1467,6 +1749,7 @@ export const SIM = (() => {
     const u = s.u, T = u.T;
     let dvx = 0, dvz = 0, faceA = null;
     s.lunge = Math.max(0, s.lunge - dt * 2.5);
+    if (S.land) s.lost = false;
     if (s.chg > 0) s.chg -= dt;
 
     if (s.state === 'rout') {
@@ -1529,6 +1812,7 @@ export const SIM = (() => {
       }
       const p = slotPos(u, s);
       if (S.nav) { clip(S.nav, u.cx, u.cz, p[0], p[1]); p[0] = S.nav.x; p[1] = S.nav.z; } // no place in the ranks on the far side of a wall
+      if (S.land) { clipLand(S.land, u.cx, u.cz, p[0], p[1]); p[0] = S.land.x; p[1] = S.land.z; } // nor on steep ground (#229)
       if (s.state === 'fight' && s.target && s.target.alive) {
         const e = s.target, dx = e.x - s.x, dz = e.z - s.z, d = hypot(dx, dz) || 0.01;
         const want = atan2(dx, dz);
@@ -1563,6 +1847,7 @@ export const SIM = (() => {
         s.state = 'form'; s.target = null;
         let dx = p[0] - s.x, dz = p[1] - s.z, d = hypot(dx, dz);
         u.lagSum += d; u.lagN++;
+        if (S.land) s.lost = d > LOST;
         if (S.nav && steer(s, p[0], p[1])) { dx = s.hx - s.x; dz = s.hz - s.z; d = hypot(dx, dz) || 0.01; } // his place is behind a wall: round by the gate
         // drilled men step into a gap faster than a crowd does (#70)
         const base = (u.moving ? (u.running ? T.run : T.walk) : T.walk * (T.mounted ? 1 : 0.7 + 0.5 * discipline(T))) * u.F.speed;
@@ -1597,6 +1882,10 @@ export const SIM = (() => {
       }
     }
 
+    if (S.land && !(s.surge > 0)) {
+      const v = hypot(dvx, dvz); // slope changes speed (#229)
+      if (v > 0.01) { const f = slopePace(gradeAt(S.land, s.x, s.z, dvx / v, dvz / v)) * (steepAt(S.land, s.x, s.z) ? SCRAMBLE : 1); dvx *= f; dvz *= f; }
+    }
     const k = Math.min(1, dt * 7);
     s.vx += (dvx - s.vx) * k; s.vz += (dvz - s.vz) * k;
     s.x += s.vx * dt; s.z += s.vz * dt;
@@ -1715,6 +2004,7 @@ export const SIM = (() => {
       if (o.state === 'routing' && d < 60) routNear++; else if (o.state === 'ready' && d < STEADY_R) steadyNear++;
     }
     m -= Math.min(4.5, routNear * 1.5); m += Math.min(2, steadyNear);
+    if (u.pent) return [m, foe, routNear];
     if (!S.matchup && !S.units.some(o => o !== u && o.side === u.side && ready(o))) m -= 6; // last unit on the field (off in QA matchup mode)
     const ratio = S.str[u.side] / Math.max(1, S.str[1 - u.side]);
     if (ratio < 0.3) m -= 4; else if (ratio < 0.55) m -= 2; else if (ratio > 2) m += 1.5;
@@ -1801,6 +2091,7 @@ export const SIM = (() => {
     const side = ox * rx + oz * rz >= 0 ? 1 : -1, off = unitWidth(tg) / 2 + 22, back = dot > 0.3 ? 0 : 25;
     const wx = clampXY(tg.mx + rx * side * off - fx * back), wz = clampXY(tg.mz + rz * side * off - fz * back);
     if (hypot(wx - u.mx, wz - u.mz) < 8) return false;
+    if (S.land && (steepAt(S.land, wx, wz) || !sight(u.mx, u.mz, wx, wz))) return false; // steep ground in the way (#229)
     if (S.nav && !open(S.nav, u.mx, u.mz, wx, wz)) return false; // a wall or a gate in the way: nothing to ride round (#301)
     const o = u.order;
     if (o.kind !== 'move' || !o.cavRide || hypot(o.x - wx, o.z - wz) > 6) moveTo(u, wx, wz, undefined, true, { cavRide: true });
@@ -1819,7 +2110,7 @@ export const SIM = (() => {
   function cavRideClear(u, ox, oz, dx, dz, dist) {
     const d = hypot(dx, dz) || 1, lim = HALF - CAV_EDGE;
     let x = ox + dx / d * dist, z = oz + dz / d * dist;
-    const shut = (px, pz) => S.nav && !open(S.nav, u.mx, u.mz, px, pz); // never into a wall either (#301)
+    const shut = (px, pz) => (S.nav && !open(S.nav, u.mx, u.mz, px, pz)) || !sight(u.mx, u.mz, px, pz); // never into a wall either (#301), nor up a cliff (#229)
     if (Math.abs(x) > lim || Math.abs(z) > lim || shut(x, z)) {
       const ux = dx / d, uz = dz / d;
       // turn towards the middle first: the side where the middle of the field lies, seen along the ride
@@ -1890,7 +2181,7 @@ export const SIM = (() => {
 
     // 5. Pick a job.
     const guarded = f => foes.some(g => g !== f && (g.T.cls === 'inf' || g.T.cls === 'cav') && udist(g, f) < 35);
-    const soft = byD(foes.filter(f => f.T.mis && !guarded(f) && udist(u, f) < (A.engage || u.fire > 3 ? 200 : f.T.mis.range + 30)));
+    const soft = byD(foes.filter(f => f.T.mis && !guarded(f) && udist(u, f) < (A.eager && !A.engage ? HOLD_SORTIE : A.engage || u.fire > 3 ? 200 : f.T.mis.range + 30)));
     if (soft) { cavCharge(u, soft); return; }
     const riders = byD(foes.filter(f => f.T.mounted && !f.engaged && udist(u, f) < 70
       && !(u.T.weight !== 'heavy' && f.T.weight === 'heavy')));
@@ -1947,7 +2238,7 @@ export const SIM = (() => {
       const ox = i * 20, oz = j * 20; let sc = -0.02 * hypot(ox, oz) * me.length, ok = true;
       for (const u of me) {
         const x = u.homeX + ox, z = u.homeZ + oz, dx = ex - x, dz = ez - z, d = hypot(dx, dz) || 1;
-        if (x !== clampXY(x) || z !== clampXY(z) || (S.nav && !open(S.nav, u.homeX, u.homeZ, x, z))) { ok = false; break; }
+        if (x !== clampXY(x) || z !== clampXY(z) || !sight(u.homeX, u.homeZ, x, z) || (S.nav && !open(S.nav, u.homeX, u.homeZ, x, z))) { ok = false; break; }
         if (u.T.cls === 'inf') sc += H(x, z) - H(x + dx / d * 12, z + dz / d * 12);
       }
       if (ok && sc > bs) { bs = sc; best = [ox, oz]; }
@@ -1959,6 +2250,8 @@ export const SIM = (() => {
     A.held = gateToHold(side, foes);
     const put = (u, x, z, fa, slack) => { u.post = { x: clampXY(x), z: clampXY(z), fa, slack }; };
     if (!A.held) {
+      if (S.land && A.pass === undefined) A.pass = passToHold(side, me, foes);
+      if (A.pass) { holdPass(me, A.pass, put); return; }
       if (!A.shift) A.shift = goodGround(side, me, foes);
       for (const u of me) put(u, u.homeX + A.shift[0], u.homeZ + A.shift[1], undefined, 6);
       return;
@@ -2021,7 +2314,7 @@ export const SIM = (() => {
     if (held && !A.manned) A.manned = foes.some(f => !(f.T.mis && unitAmmo(f) > 0) && walk(S.nav, f.mx, f.mz, G.x + G.nx * held.dir * 4, G.z + G.nz * held.dir * 4) < STAND_READY);
     for (const u of me) {
       const T = u.T;
-      u.guard = T.cls === 'inf' && !(A.pocket && u.front && foes.some(inside));
+      u.guard = T.cls === 'inf' && !(A.pocket && u.front && foes.some(inside)) && !u.pent;
       if (u.order.kind === 'move' && u.order.auto) continue;
       if (held && T.cls === 'skirm') u.skirmish = false; // over the heads of the men in the gate, without running back
       const [foe, dist] = near(u);
@@ -2050,7 +2343,8 @@ export const SIM = (() => {
       const cur = u.order.kind === 'attack' ? u.order.target : null;
       if (cur && ready(cur) && reach(u, cur, STAND_LEASH)) continue;
       // help a friend who is fighting close by; go for an enemy who has come right up
-      if (!T.mis || (unitAmmo(u) <= 0 && !me.some(m => m.T.cls === 'inf'))) {
+      const full = T.cls === 'inf' && !A.held && A.pass && me.some(m => m !== u && m.pent && m.T.cls === 'inf' && (m.post.x - u.post.x) * sin(u.a) + (m.post.z - u.post.z) * cos(u.a) > 5); // a friend fills the pass in front of it: it would only get in his way
+      if (!full && (!T.mis || (unitAmmo(u) <= 0 && !me.some(m => m.T.cls === 'inf')))) {
         let best = null, bd = 1e9;
         for (const f of foes) {
           const d = udist(u, f);
@@ -2072,6 +2366,136 @@ export const SIM = (() => {
       if (p.fa !== undefined) { if (!u.fireTarget) u.ta = p.fa; } else if (!u.fireTarget) { const f = foe || foes[0]; u.ta = atan2(f.mx - u.mx, f.mz - u.mz); }
     }
     return true;
+  }
+
+  // ---------- the computer on real ground (#229) ----------
+  const middle = us => { let x = 0, z = 0, n = 0; for (const u of us) { x += u.mx * u.n; z += u.mz * u.n; n += u.n; } return n ? [x / n, z / n] : null; };
+  const footOf = us => { const f = us.filter(u => u.T.cls === 'inf'); return f.length ? f : us; };
+  /** Does an enemy who comes for this side's foot have to climb? The average rise over the last 40 m in front of each unit, towards him. */
+  function holdsHigh(side, me, foes) {
+    const e = middle(footOf(foes)); let sum = 0, n = 0;
+    for (const u of footOf(me)) { const dx = e[0] - u.mx, dz = e[1] - u.mz, d = hypot(dx, dz) || 1, r = Math.min(40, d); sum += (u.high - H(u.mx + dx / d * r, u.mz + dz / d * r)) / r; n++; }
+    return sum / n > HOLD_GRADE;
+  }
+  /**
+   * The computer's plan for the ground. Before it attacks: where its line stands best, among places up to 80 m to the side and 60 m
+   * forward of where it started. When it goes over to the attack: from which side the climb to the enemy is easiest, if marching there is worth it.
+   */
+  function groundPlan(side, me, foes, A) {
+    const L = S.land, dir = side === 0 ? 1 : -1, foot = me.filter(u => u.T.cls === 'inf'), e = middle(footOf(foes)), inside = (x, z) => x === clampXY(x) && z === clampXY(z);
+    if (!foot.length) return;
+    if (!A.engage && !A.line && S.t > 5) {
+      let bs = -1e9; A.line = [0, dir * 40];
+      for (const oz of [40, 20, 60, 0]) for (const ox of [0, -40, 40, -80, 80]) {
+        // what counts is the climb in front of the line, then how much ground it covers to get there
+        let sc = -Math.abs(ox) * 0.0006 - Math.abs(oz - 40) * 0.0004, ok = true;
+        for (const u of foot) {
+          const x = u.homeX + ox, z = u.homeZ + dir * oz, dx = e[0] - x, dz = e[1] - z, d = hypot(dx, dz) || 1;
+          if (!inside(x, z) || steepAt(L, x, z) || !sight(u.mx, u.mz, x, z)) { ok = false; break; }
+          sc += (H(x, z) - H(x + dx / d * 40, z + dz / d * 40)) / 40 / foot.length;
+        }
+        if (ok && sc > bs) { bs = sc; A.line = [ox, dir * oz]; }
+      }
+    }
+    if (!A.engage || A.planned) return;
+    A.planned = true;
+    const m = middle(foot), hx = m[0] - e[0], hz = m[1] - e[1], hd = hypot(hx, hz) || 1, he = H(e[0], e[1]);
+    const climb = (x, z) => (he - H(x, z)) / ROUND_DIST;
+    if (hd < ROUND_DIST || climb(e[0] + hx / hd * ROUND_DIST, e[1] + hz / hd * ROUND_DIST) <= ROUND_GRADE) return;
+    let bs = 1e9, best = null;
+    for (const k of [0, 1, -1, 2, -2, 3, -3, 4, -4]) {
+      const c = cos(k * PI / 6), sn = sin(k * PI / 6), ux = (hx * c - hz * sn) / hd, uz = (hx * sn + hz * c) / hd, x = e[0] + ux * ROUND_DIST, z = e[1] + uz * ROUND_DIST;
+      if (!inside(x, z) || steepAt(L, x, z) || !clear(L, x, z, e[0], e[1])) continue;
+      // he walks round at this distance, not through the enemy
+      const sc = Math.abs(k) * PI / 6 * ROUND_DIST * 1.2 + ROUND_WALK * Math.max(0, climb(x, z));
+      if (sc < bs) { bs = sc; best = { k, x, z, c, sn, ex: e[0], ez: e[1], until: S.t + ROUND_TIME }; }
+    }
+    if (best && best.k) { A.round = best; for (const u of foot) u.roundTo = [best.x + (u.mx - m[0]) * best.c - (u.mz - m[1]) * best.sn, best.z + (u.mx - m[0]) * best.sn + (u.mz - m[1]) * best.c]; }
+  }
+  /** One unit of foot on that march. False when it is there, when an enemy comes for it, or when it took too long: then it attacks. */
+  function marchRound(u, foes, A) {
+    const R = A.round, p = u.roundTo;
+    if (S.t > R.until || !p || u.fire > 6) { u.roundTo = null; return false; }
+    for (const f of foes) if (!f.T.mis && udist(u, f) < 50) { u.roundTo = null; return false; }
+    if (hypot(u.mx - p[0], u.mz - p[1]) < 12 || (u.roundOn && u.order.kind === 'hold')) {
+      // there: wait for the others, so that they go up together
+      if (S.units.some(o => o.side === u.side && ready(o) && o !== u && o.roundTo && !o.engaged && o.order.kind === 'move' && hypot(o.mx - o.roundTo[0], o.mz - o.roundTo[1]) > 20)) return true;
+      u.roundTo = null; return false;
+    }
+    if (u.order.kind !== 'move' || !u.roundOn) { u.roundOn = true; moveTo(u, p[0], p[1], atan2(R.ex - p[0], R.ez - p[1]), false); }
+    return true;
+  }
+  /**
+   * An enemy holds a pass, and as many friends as have room go at him already: the others look for another way, and come at him
+   * from behind. True while u is on that march. False when there is no such way, or an enemy comes for u: then it attacks.
+   */
+  function byway(u, f, me, foes) {
+    const L = S.land;
+    if (!u.by) {
+      if (!f.pent || u.engaged || S.t < u.byT) return false;
+      u.byT = S.t + BYWAY_LOOK;
+      const at = me.filter(o => o !== u && !o.by && o.T.cls === 'inf' && o.order.kind === 'attack' && (o.order.target === f || (o.order.target.pent && udist(o.order.target, f) < 30)));
+      if (at.reduce((w, o) => w + unitWidth(o), unitWidth(u) / 2) < f.room * BYWAY_FRONT) return false;
+      openSpot(L, f.mx - sin(f.a) * BYWAY_BACK, f.mz - cos(f.a) * BYWAY_BACK);
+      const gx = L.x, gz = L.z, pts = findWay(L, u.cx, u.cz, gx, gz, WAY_CLIMB, { x: f.mx, z: f.mz, r: BYWAY_BACK * 0.8 });
+      let d = 0; pts.forEach((p, i) => { d += hypot(p[0] - (i ? pts[i - 1][0] : u.cx), p[1] - (i ? pts[i - 1][1] : u.cz)); });
+      if (!pts.length || d > BYWAY_FAR) return false;
+      u.by = { pts, i: 0, on: -1 };
+    }
+    const b = u.by;
+    if (u.engaged || foes.some(o => !o.T.mis && o !== f && !o.pent && udist(u, o) < 40)) { u.by = null; return false; }
+    while (b.i < b.pts.length && hypot(b.pts[b.i][0] - u.mx, b.pts[b.i][1] - u.mz) < 12) b.i++;
+    if (b.i >= b.pts.length || (b.on === b.i && u.order.kind === 'hold')) { u.by = null; u.byT = 1e9; return false; } // there: at him
+    if (b.on !== b.i) { b.on = b.i; moveTo(u, b.pts[b.i][0], b.pts[b.i][1], undefined, false); }
+    return true;
+  }
+  /**
+   * The narrowest place on the enemy's way to a standing army, if it is a pass: [x, z, the way out towards him, width].
+   * Null when there is open ground all the way. `me` are at their places already.
+   */
+  function passToHold(side, me, foes) {
+    const L = S.land; if (!L.any) return null;
+    const home = us => { let x = 0, z = 0; for (const u of us) { x += u.homeX; z += u.homeZ; } openSpot(L, x / us.length, z / us.length); return [L.x, L.z]; };
+    const a = home(me), b = home(foes), way = [a, ...(clear(L, a[0], a[1], b[0], b[1]) ? [b] : findWay(L, a[0], a[1], b[0], b[1], WAY_CLIMB))];
+    let best = null, gone = 0;
+    for (let i = 0; i + 1 < way.length && gone < PASS_NEAR; i++) {
+      const dx = way[i + 1][0] - way[i][0], dz = way[i + 1][1] - way[i][1], d = hypot(dx, dz); if (d < 1) continue;
+      const ux = dx / d, uz = dz / d;
+      for (let k = 0; k < d && gone + k < PASS_NEAR; k += 5) {
+        const x = way[i][0] + ux * k, z = way[i][1] + uz * k, l = roomAlong(L, x, z, -uz, ux, PASS_WIDE), r = roomAlong(L, x, z, uz, -ux, PASS_WIDE);
+        if (l + r <= PASS_WIDE && (!best || l + r < best[3] - 2)) best = [x + (-uz) * (l - r) / 2, z + ux * (l - r) / 2, atan2(ux, uz), l + r, 0, ux, uz];
+      }
+      gone += d;
+    }
+    if (best) { // in the middle of the narrow stretch: its flanks are covered for its whole depth, also after it had to give some ground
+      let deep = 0;
+      for (let k = 5; k <= PASS_NEAR; k += 5) {
+        const x = best[0] + best[5] * k, z = best[1] + best[6] * k;
+        if (roomAlong(L, x, z, -best[6], best[5], PASS_WIDE) + roomAlong(L, x, z, best[6], -best[5], PASS_WIDE) > best[3] + 5) break;
+        deep = k;
+      }
+      best[0] += best[5] * deep / 2; best[1] += best[6] * deep / 2;
+    }
+    return best;
+  }
+  /** Foot across a pass, the strongest in front, as many side by side as it is wide. The others in rows close behind, missile troops above them, riders last. */
+  function holdPass(me, pass, put) {
+    const [px, pz, out, width] = pass, fx = sin(out), fz = cos(out), rx = cos(out), rz = -sin(out);
+    const at = (u, side, back) => { clipLand(S.land, px - fx * back, pz - fz * back, px - fx * back + rx * side, pz - fz * back + rz * side); put(u, S.land.x, S.land.z, out, 2); };
+    const rows = (list, back, gap, deep) => {
+      while (list.length) {
+        const row = [list.shift()]; let w = unitWidth(row[0]);
+        while (list.length && w + gap + unitWidth(list[0]) * 0.8 <= width) { w += gap + unitWidth(list[0]); row.push(list.shift()); }
+        let c = -w / 2; for (const u of row) { const k = unitWidth(u); at(u, c + k / 2, back + halfDepth(u)); c += k + gap; }
+        back += deep;
+      }
+      return back;
+    };
+    let back = rows(me.filter(u => u.T.cls === 'inf').sort((a, b) => b.n * b.T.val - a.n * a.T.val || a.id - b.id), 0, 1, 16);
+    back = rows(me.filter(u => u.T.cls === 'skirm'), back, 3, 14);
+    back = rows(me.filter(u => u.T.cls === 'archer'), back, 3, 14);
+    back = rows(me.filter(u => u.T.cls === 'cap'), back + 4, 3, 14);
+    rows(me.filter(u => u.T.cls === 'cav'), back + 4, 3, 16);
   }
 
   // ---------- AI ----------
@@ -2100,7 +2524,14 @@ export const SIM = (() => {
     for (const u of me) if (u.T.cls === 'inf' || u.T.cls === 'cav') for (const f of foes) minD = Math.min(minD, udist(u, f));
     const archers = me.filter(u => u.T.cls === 'archer');
     const ammo = archers.reduce((a, u) => a + unitAmmo(u), 0);
-    if (!A.engage && (t > 50 || minD < 75 || (archers.length && ammo === 0) || losingShoot(side))) { A.engage = true; A.engageT = t; }
+    if (S.land && !A.engage) {
+      // on high ground it lets the enemy come (#229). Charging troops go when he is on the slope (#319)
+      const foot = me.filter(u => u.T.cls === 'inf'), men = foot.reduce((a, u) => a + u.n, 0), rush = men > 0 && foot.reduce((a, u) => a + u.n * u.T.chg, 0) / men >= HOLD_CHARGERS;
+      let far = 1e9; if (rush) for (const u of foot) for (const f of foes) if (!f.T.mis) far = Math.min(far, udist(u, f));
+      A.high = holdsHigh(side, me, foes);
+      A.eager = rush && A.high; if (A.eager) minD = far;
+    }
+    if (!A.engage && (t > (A.high ? 50 + HOLD_WAIT : 50) || minD < (A.eager ? HOLD_RUN : A.high ? HOLD_NEAR : 75) || (archers.length && ammo === 0) || losingShoot(side))) { A.engage = true; A.engageT = t; }
 
     // captain: rally first
     // the general, or the officer holding his banner (#43), rallies first
@@ -2111,6 +2542,7 @@ export const SIM = (() => {
     }
 
     if (standing(side, me, foes, A)) return;
+    if (S.land) groundPlan(side, me, foes, A);
 
     for (const u of me) {
       if (u.order.kind === 'move' && u.order.auto) continue;
@@ -2127,7 +2559,7 @@ export const SIM = (() => {
       if (T.cls === 'cap') {
         const inf = me.filter(o => o.T.cls === 'inf'), alone = !me.some(o => o !== u);
         const [riders, share] = guardStrength(u.n, u.start, T.men, alone);
-        if (S.t > LAST_LEG && (S.nav || S.armies.some(a => a.stand)) && !me.some(o => o.T.cls === 'inf' || o.T.cls === 'cav')) {
+        if (S.t > LAST_LEG && (S.nav || S.land || S.armies.some(a => a.stand)) && !me.some(o => o.T.cls === 'inf' || o.T.cls === 'cav')) {
           // the remains of two armies must not wait for each other behind a wall for ever (#301)
           if (!u.engaged && u.order.kind !== 'attack') { const f = S.nav ? byWay(u, foes) : foes.reduce((a, b) => udist(u, a) <= udist(u, b) ? a : b); if (f) orderAttack([u], f); }
           continue;
@@ -2175,7 +2607,7 @@ export const SIM = (() => {
             if ((ox * fx + oz * fz) / od > -0.3) {
               const side = ox * rx + oz * rz >= 0 ? 1 : -1, off = unitWidth(busy) / 2 + 18;
               const wx = busy.mx + rx * side * off - fx * 15, wz = busy.mz + rz * side * off - fz * 15;
-              if (hypot(wx - u.mx, wz - u.mz) > 10) { moveTo(u, wx, wz, undefined, true, { auto: true }); continue; }
+              if (hypot(wx - u.mx, wz - u.mz) > 10 && sight(u.mx, u.mz, wx, wz)) { moveTo(u, wx, wz, undefined, true, { auto: true }); continue; }
             }
             orderAttack([u], busy); continue;
           }
@@ -2188,17 +2620,24 @@ export const SIM = (() => {
       }
       if (T.cls === 'inf') {
         if (!A.engage) {
-          if (T.special) { const want = u.fire > 2 ? T.special : 'normal'; if (u.form !== want) { u.form = want; refreshForm(u, false); } }
-          if (!u.lineSet && t > 6 && !(S.nav && !open(S.nav, u.mx, u.mz, u.homeX, -dir * 70))) { u.lineSet = true; moveTo(u, u.homeX, -dir * 70, dir > 0 ? 0 : PI, false); }
+          if (A.eager && T.special !== 'testudo') {
+            // it waits on high ground under arrows: loose order gives them fewer men to hit. It closes up as he comes near
+            const open = !u.moving && minD > STAND_READY && (u.fire > 2 || (u.loose && u.fire > 0.5));
+            if (u.form !== 'normal' || u.loose !== open) { u.form = 'normal'; u.loose = u.opened = open; refreshForm(u, false); }
+          } else if (T.special) { const want = u.fire > 2 ? T.special : 'normal'; if (u.form !== want) { u.form = want; refreshForm(u, false); } }
+          if (!u.lineSet && t > 6 && !(S.nav && !open(S.nav, u.mx, u.mz, u.homeX, -dir * 70))) { u.lineSet = true; if (A.line) moveTo(u, u.homeX + A.line[0], u.homeZ + A.line[1], dir > 0 ? 0 : PI, false); else moveTo(u, u.homeX, -dir * 70, dir > 0 ? 0 : PI, false); }
         } else {
-          if (u.form !== 'normal') { u.form = 'normal'; refreshForm(u, false); }
+          if (u.form !== 'normal' || u.opened) { u.form = 'normal'; if (u.opened) u.loose = u.opened = false; refreshForm(u, false); }
           if (fighting(u)) continue;
+          if (A.round && marchRound(u, foes, A)) continue;
           const ot = u.order.kind === 'attack' ? u.order.target : null;
+          if (S.land && (u.by || (ot && ready(ot))) && byway(u, ot, me, foes)) continue;
           // keep an attack, except a chase after riders who are not fighting and have got away (#18)
           if (ot && ready(ot) && !((ot.T.cls === 'cav' || kiting(ot)) && !ot.engaged && udist(u, ot) > (ot.T.cls === 'cav' ? 40 : 30))) continue;
           let best = null, bs = 1e9;
           for (const f of foes) {
             let sc = S.nav ? wayDist(u, f) : udist(u, f); if (kiting(f)) sc *= 2.5; else if (f.T.mis) sc *= 0.85; // foot cannot catch skirmishers who throw and run either (#106)
+            if (S.land) sc *= 1 + UPHILL_AWAY * Math.max(0, above(f, u)); // rather one it need not climb to (#229)
             if (f.mlabel === 'Wavering') sc *= 0.8; if (f.T.cls === 'cap') sc *= 1.3; if (f.T.cls === 'cav' && !f.engaged) sc *= 2.5; // foot cannot catch riders (#18)
             const already = me.filter(m => m !== u && m.order.kind === 'attack' && m.order.target === f).length;
             sc *= 1 + already * 0.35;
@@ -2217,7 +2656,12 @@ export const SIM = (() => {
         }
         let near = null, nd = 1e9; for (const f of foes) { const d = udist(u, f); if (d < nd) { nd = d; near = f; } }
         if (!near) continue;
-        const R = T.mis.range;
+        const R = rangeTo(u, near);
+        if (A.eager && !A.engage && A.line && T.cls === 'archer') {
+          // the line waits on high ground: its archers stand close behind it, where they reach furthest down the slope, and not where the first skirmisher comes in range
+          const x = clampXY(u.homeX + A.line[0]), z = clampXY(me.filter(m => m.T.cls === 'inf').reduce((z, m, i, l) => z + m.homeZ / l.length, 0) + A.line[1] - dir * HOLD_ARCHERS);
+          if (hypot(u.mx - x, u.mz - z) > 8) { if (u.order.kind !== 'move') shootFrom(u, x, z); continue; }
+        }
         if (nd > R * 0.95) {
           if (u.order.kind !== 'move') { const k = (nd - R * 0.8) / nd; shootFrom(u, u.mx + (near.mx - u.mx) * k, u.mz + (near.mz - u.mz) * k); }
         } else if (u.order.kind === 'move') halt(u);
@@ -2250,11 +2694,13 @@ export const SIM = (() => {
     if (S.mT <= 0) { S.mT = 0.5; computeStrength(); for (let sd = 0; sd < 2; sd++) if (S.stand[sd]) endStand(sd); for (const u of S.units) morale(u); }
     S.aT -= dt;
     if (S.aT <= 0) { S.aT = 1; for (let sd = 0; sd < 2; sd++) if (S.aiSides[sd] && !S.over) aiThink(sd); checkVictory(); }
+    if (S.waves.length && S.tick % 10 === 0) waveStep();
     for (const u of S.units) { u.lagSum = 0; u.lagN = 0; if (active(u)) unitStep(u, dt); u.fightN = 0; u.contactN = 0; u.tgx = 0; u.tgz = 0; u.fN = 0; u.fL = 0; u.fR = 0; }
-    if (S.nav) for (const s of S.soldiers) { s.ox = s.x; s.oz = s.z; }
+    if (S.nav || S.land) for (const s of S.soldiers) { s.ox = s.x; s.oz = s.z; }
     for (const s of S.soldiers) if (s.alive) soldierStep(s, dt);
     separate();
     if (S.nav) keepOut();
+    if (S.land) keepOff();
     projStep(dt);
     for (const u of S.units) {
       if (!active(u)) continue;
@@ -2265,6 +2711,7 @@ export const SIM = (() => {
       let sx = 0, sz = 0, c = 0;
       for (const s of u.soldiers) if (s.alive) { sx += s.x; sz += s.z; c++; }
       if (c) { u.mx = sx / c; u.mz = sz / c; }
+      if (c && S.land && (S.tick + u.id) % 5 === 0) { let h = 0; for (const s of u.soldiers) if (s.alive) h += H(s.x, s.z); u.high = h / c; }
       if (u.n <= 0) {
         u.state = u.fled > 0 ? 'gone' : 'destroyed'; u.mlabel = u.fled > 0 ? 'Fled' : 'Destroyed';
         if (u.fled === 0) event(u.side, `${u.name} ${verb(u, 'has', 'have')} been destroyed`);
@@ -2287,7 +2734,7 @@ export const SIM = (() => {
   // ---------- order log and replay ----------
   // Every order a player gives goes through issue(), which stamps it with the current tick.
   // Replaying the log from the same seed reproduces the battle exactly.
-  const ORDER_FNS = { orderMove, orderAttack, orderHalt, setRun, setFire, setSkirm, setGuard, setLoose,
+  const ORDER_FNS = { orderMove, orderAttack, orderHalt, orderNextWave, setRun, setFire, setSkirm, setGuard, setLoose,
     setSpecial, setWidth, turnUnits, setGroup, applyPreset, captainRally, start, setAI };
   const isUnit = a => a && typeof a === 'object' && Array.isArray(a.soldiers);
   function encode(a) {
@@ -2336,8 +2783,10 @@ export const SIM = (() => {
   return {
     DT, HALF, TYPES, ARMIES, H, init, step, replay, hash, unitAmmo, active,
     orderMove: wrap('orderMove'), orderAttack: wrap('orderAttack'), orderHalt: wrap('orderHalt'),
+    orderNextWave: wrap('orderNextWave'), nextWave,
     setRun: wrap('setRun'), setFire: wrap('setFire'), setSkirm: wrap('setSkirm'), setGuard: wrap('setGuard'),
     setLoose: wrap('setLoose'), setSpecial: wrap('setSpecial'), setWidth: wrap('setWidth'),
+    tooSteep: (x, z) => !!(S && S.land && steepAt(S.land, x, z)),
     turnUnits: wrap('turnUnits'), setGroup: wrap('setGroup'), applyPreset: wrap('applyPreset'),
     captainRally: wrap('captainRally'), start: wrap('start'), setAI: wrap('setAI'),
     get S() { return S; },

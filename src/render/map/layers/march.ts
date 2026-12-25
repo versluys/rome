@@ -11,6 +11,8 @@ import { chainEdges, onLand, type Edge } from '../smooth';
 import { pointAt, type Route } from '../army/route';
 import { GROUP, type MapContext } from './layer';
 
+/** Over water the wash is thin and cool, so that the winter waves show through it: they are what he decides by (#319). The line around it says how far. */
+const WATER = [0.72, 0.9, 1, 0.12] as const;
 const FILL = [1, 0.98, 0.82, 0.3] as const, SHORE = [1, 0.86, 0.3, 0.42] as const;
 const EDGE: Row[] = [
   { at: -2.6, color: [1, 0.93, 0.62, 0] }, { at: -1, color: [1, 0.93, 0.62, 0.35] }, { at: -0.7, color: [1, 0.96, 0.76, 0.95] },
@@ -56,7 +58,7 @@ export class MarchLayer {
 
   /** Light up these hexes, or none. An army's end at the coast. `sea`: a fleet's end there from the other side, and on a river the whole hex is lit. `shore`: where an army can go ashore, brighter, because those are few and there is one to choose. */
   setReach(ids: Iterable<string> | null, kind: 'land' | 'sea' | 'shore' = 'land'): void {
-    const sea = kind === 'sea', tint = kind === 'shore' ? SHORE : FILL;
+    const sea = kind === 'sea', tint = kind === 'shore' ? SHORE : sea ? WATER : FILL;
     this.fill?.dispose(); this.fill = null; this.rim = [];
     if (!ids) { this.outline(); return; }
     const inside = new Set(ids), R = this.radiusM, y = this.ctx.groundY, fine = this.ctx.small ? 5 : 9, { isSea } = this.ctx;

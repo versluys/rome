@@ -5,3 +5,7 @@ import type { SimApi } from '../shared/battle';
 import { SIM as impl } from './battle';
 
 export const SIM = impl as unknown as SimApi;
+
+/** Cuts `BattleConfig.ground` out of a battlefield file. The battle's field is 2 * SIM.HALF metres across. */
+export { cutGround } from './ground';
+export type { FieldBox, FieldGrid } from './ground';

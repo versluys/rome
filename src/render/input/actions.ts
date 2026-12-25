@@ -6,6 +6,7 @@ import { SIM } from '../../sim';
 import type { BattleCamera } from '../camera/camera';
 import { ZoomPush } from '../camera/viewpoint';
 import type { Hud } from '../hud/hud';
+import { waveOf, waveSaid } from '../hud/wave';
 import type { Minimap } from '../hud/minimap';
 import { hideEnd, hideStart, showStart } from '../hud/overlays';
 import type { OrderMarker } from '../scene/marker';
@@ -47,6 +48,7 @@ export interface BattleActions {
   /** Apply a formation preset ('line', 'double', 'missiles'); label is shown as a toast. */ applyFormation(kind: string, label: string): void;
   toggleGroup(): void;
   /** The captain rallies routing units near him. */ rally(): void;
+  /** At a gate, tired units out and fresh ones in (#319). Goes by the whole army, not the selection. */ nextWave(): void;
   /** Hand the player's army to the AI, or take it back. */ toggleAuto(): void;
   /** Testudo or shield wall, whichever the selected units can form. */ toggleSpecial(): void;
   /** Send each unit to its placement from a right-drag: move, turn to face, set its front rank. */ deploy(ps: readonly Placement[], run: boolean): void;
@@ -165,6 +167,10 @@ export function createActions(d: ActionDeps): BattleActions {
       const S = session.S, me = session.me, cu = S.captain[me];
       if (!cu || cu.state !== 'ready' || !bannerHolder(cu) || S.rallyCd[me] > 0) return;
       SIM.captainRally(me); hud.refreshRally();
+    },
+    nextWave() {
+      const w = waveOf(SIM, session.me); if (!w) return;
+      SIM.orderNextWave?.(session.S.units.filter(u => u.side === session.me)); hud.toast(waveSaid(w)); hud.refreshWave();
     },
     toggleAuto() { const me = session.me; SIM.setAI(me, !session.S.aiSides[me]); refresh(); hud.toast(session.S.aiSides[me] ? 'The AI now commands your army' : 'You have command'); },
     toggleSpecial() {

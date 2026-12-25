@@ -398,9 +398,34 @@ Eric approved the kind of ship each navy has, Aquilar's on Dec 24: option A of `
 - **What it costs** comes from the movement file: 0.12 a hex at sea and along the coast, 0.10 in sheltered water, 0.36 up a river and 0.15 down. The faction's river trait counts (Aquilar pays 60 in 100). A fleet has the pace of its slowest squadron. At sea that is 40 in 100 at speed 4 and 60 at speed 8 (`SEA_PACE`), and on a river twice as much (`RIVER_PACE`). The cost is divided by it and rounded up to a hundredth for each step. A turn has the same 24 points as for an army.
 - **The whole coast takes two seasons** (Eric, Dec 24: "2 seasons, end to end"). From Esquimalt to San Diego Bay is 16.8 points at pace 100: 28 for Fin Boats and 42 for the others, of 24 a turn. Before that every fleet crossed it in one. His words are about the coast, so the pace on rivers stayed.
 - **`sail`** goes as far as the turn allows and keeps a far goal. It sails on when the next turn begins, before the armies march. To its own hex it means: stop.
-- **A fleet of his own in the goal** is joined, unless both carry an army.
+- **A fleet of his own in the goal** is joined, unless both carry an army. With several there, the oldest. See "Splitting a fleet".
 - **A fleet does not lie** in the hex of a capital or town that others hold. It may pass by.
 - **The summer wind is Eric's question** ("Should summer wind slow ships going north?"). It is built and switched off: `SUMMER_WIND` in `src/campaign/rules.ts`. On, a step north on open or coastal water in summer costs half as much again.
+
+### Splitting a fleet
+
+#319. `detach`: some of a fleet's squadrons, not all, become a fleet of their own in the same hex. It has what the old fleet has left of the season. The old one keeps its goal and the army aboard, and has to have room for all its men. The order is refused in words: nothing picked, a squadron that is not in the fleet, nobody left in it, no room for the army.
+
+**Two fleets of his in one hex** are two fleets for orders and one for everything that happens to them there:
+
+- **Sailing out:** each has its own movement and its own orders. The slowest squadron no longer holds the others back.
+- **Joining again:** `sail` at a hex with a fleet of his joins it. In the same hex too, so the order to sail where it lies means "join" for a fleet without a goal. Together they have what the more tired of the two has left.
+- **A new squadron** in that harbor joins the oldest fleet there that is not under way to a goal.
+- **A battle there** is fought by all of them, as one. The one worth most leads, and its name is in the report, which counts the squadrons, the losses and the men aboard of all. The news names the others. The dice are the same as if they were one fleet, and so is the result. Together they slip away or do not, and beaten they run to the same harbor. Each loses the men who were on its own squadrons. *This also holds for the stewards' fleets, and changes what was: two fleets in one hex could not be attacked at all.*
+- **The mouths:** leave to pass belongs to the faction, so each has it or none has. A part that leaves a mouth he has lost cannot go back.
+- **Sight and fog:** two in one hex see what one sees. A part sent away is one more lookout, like any fleet.
+- **Storms:** fleets that lie out in one hex have one weather. One throw decides for all of them, against the danger each is in. On a voyage each has its own luck.
+
+**No trick comes of it.** The tests hold each of these:
+
+- **No movement:** a part has what the whole had, and joined fleets have the smaller of the two.
+- **No storm dodged:** joining a fleet that has less of the season left means having waited for it. Out at sea in winter the other fleet throws the dice for that time as it joins, and may be lost before it does. Without this, one squadron could sail the season away for all and 2 fleets in 100 would meet a storm where 60 should. Single squadrons lose as much hull as the whole fleet does.
+- **No fleet that cannot be caught:** parts in one hex fight as one. Parts in several hexes guard each other's water, so an attack may now start from water that another hex of theirs guards when there is no other way. In every one of the random ways the tests split and spread a fleet, whoever could attack the whole can attack a part. It does take one attack for each hex, and an attack ends the attacker's turn.
+- **No more blows:** 5 Sunbeaks that attack 8 Span Galleys together destroy 1.00 coin for each they lose, as 3 and 2 it is 0.59, one by one 0.37.
+
+**The stewards never split.** They keep one fleet in one harbor and hunt only what it can beat. In parts it could beat less, and the numbers above say it would lose more. They do judge a player's hex by all the squadrons in it, so single squadrons are no bait.
+
+**What is still weak:** one squadron guards as much water as a great fleet and shuts a harbor just as well. That was so before, but splitting makes it cheap to shut several. And two older ways to spend the season at once cost no danger: an attack, and taking a tired army aboard on an open winter shore. Neither needs a split fleet.
 
 ### Winter at sea
 
@@ -412,11 +437,14 @@ Eric, Dec 24: "winter is more dangerous on the ocean. Work out what that looks l
 - **An army aboard** loses the men on the squadrons that sink, as in a sea battle.
 - **It strikes on the way:** before the fleet arrives or attacks. A fleet that is lost does neither.
 - **He is told before he sails.** `plan` gives the chance for each turn of the voyage (`storms`), so an autumn voyage that runs into winter says so. `storm` gives it for a fleet that stays where it is.
+- **Running for harbor** (`refuge`, #319). For a fleet out on open or coastal water the engine names the harbor, the sheltered water or the river with the least chance of a storm on the whole way there, by the way `sail` would take. It counts time out at sea and not distance, so a longer way through a bay beats a shorter one along the coast. Of places that are equally safe he gets the one he reaches in the fewest turns, then a harbor of his own, then any harbor, then the nearest. So outside winter it is the nearest harbor of his own that he reaches this turn, if there is one. The voyage may take more than one turn. It offers only harbors he has found, goes round enemy fleets he sees, and says nothing of those he does not. A fleet that lies safe, or has no way to a safe place, gets no answer.
 - **It is the same for everybody.** A steward hunts nobody in winter and brings his ships home.
 
 ### An army aboard
 
-- **`embark`:** an army goes aboard a fleet in the same hex, all of it, if the fleet has room for its men. A fleet carries one army.
+- **`embark`:** an army goes aboard a fleet if the fleet has room for its men. With `units` only those go, and the others stay as an army. Men who come later join the army that is aboard, by the rules for joining (at most 20 units, and the one with the general keeps its name), so a fleet always carries one army.
+- **From another hex** the army marches to the fleet first (Eric, Dec 25). It remembers the fleet in `boards`, goes aboard when it is there, this turn or later, and follows the fleet to another shore. When the fleet sails to where no army can walk, or the army is halted, marches elsewhere or is told to hold, that ends. A fleet at sea cannot be boarded.
+- **With too little of the season left** it waits beside the fleet and goes aboard at the start of the next turn.
 - **`land`:** it goes ashore in the fleet's hex or one beside it that ships can reach, on ground an army can stand on.
 - **The price** is in the movement file: 1 point in a harbor of its own, 3 on any other shore, each time.
 - **The season is spent once for both.** Going aboard leaves army and fleet with what the more tired of the two has, less the price. A voyage costs the army what it costs the fleet. So nobody marches, sails and marches again on three allowances.
@@ -449,10 +477,14 @@ Settled at once, with no 3D view (Eric, Dec 11). `clash` in `src/campaign/seabat
 2. **In each round** every squadron strikes one of the other side, picked at random, all at the same moment. 50 strokes in 100 reach the enemy, and 2 more or fewer for each point of speed between the two.
 3. **The first round is the charge.** A stroke takes 55 in 100 times ram over hull. From the second round on the ram has half that weight, and the men on deck fight too: 15 in 100 times marines over marines. Luck makes it 0.6 to 1.4 of that, and a damaged squadron strikes for less.
 4. **A side breaks off** when what it has left is worth under 35 in 100 of what it came with, and less than the other side has. If the winner is faster it strikes once more. After 20 rounds it is a draw.
-5. **Men aboard** do not fight. As many drown as were on the squadrons that were lost, spread evenly over all units, the general's guard too.
+5. **Men aboard** do not fight. As many drown as were on the squadrons of their fleet that were lost, spread evenly over all units, the general's guard too.
 6. **The beaten fleet runs** to the nearest harbor of its own with no enemy before it, at any distance, through no mouth that is shut to it. With none it stays in the harbor it lies in, or is lost with all aboard.
 7. **The attacker** sails no more that turn. The defender stays where it is if it wins.
 8. **The report** is on the event `seaBattle`. `won` and `lost` count sea battles too. A fleet that slips away is no battle.
+9. **The film** (`film` in the report, #319) is what the rounds did, for the map to show: the hull of every squadron before the first round and after each one, in the order the fleet had when the battle began. When a faster winner strikes once more, that is one picture more than there were rounds. It only writes down what the dice did and throws none.
+10. **Taken, not sunk:** a squadron counts as taken when the rams alone would have left it afloat in the round it was lost, and one of the squadrons that boarded it in that round is still afloat after it. Span Galleys take most of what they beat, Sunbeaks sink most of it. It changes nothing but the film: nobody sails a taken ship.
+
+**No report is in the state or in a save.** It is in the events of the one order that brought the battle and nowhere else, so the film adds 0 bytes to a save. In the events it is about 450 bytes for a usual battle and under 2,000 with 20 squadrons on each side.
 
 The 3 to 1 rule of the armies does not hold at sea: a small fleet may attack a big one.
 

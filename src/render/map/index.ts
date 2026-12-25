@@ -10,6 +10,8 @@
 //   input.ts       mouse, touch and keys mapped to camera moves, hover and tap
 //   png16.ts       reads the 16-bit heightmap PNG from its bytes (a canvas would cut it to 8 bits)
 //   heightfield.ts heights in world units, with the vertical exaggeration
+//   mist.ts        the mist at the edge of the world, painted into the ground
+//   winter-sea.ts  where the sea looks dangerous in winter, for layers/sea.ts
 //   ground.ts      close-up ground tiles: loading, colors and fine texture
 //   smooth.ts      hex edges to natural border lines
 //   ribbon.ts      strips laid on the relief (roads, rivers, region borders)
@@ -18,7 +20,7 @@
 //   features.ts    approximate reference names for ranges and passes (not game data)
 //   triangulate.ts ear clipping for the lake shorelines
 //   settlements/   the building kits, where each building stands, what the land allows
-//   layers/        one module per drawn layer (base, relief, lakes, borders, hexes, regions, rivers, barriers, roads, trees, settlements, survey, snow, labels); later spirals add more
+//   layers/        one module per drawn layer (base, relief, sea, lakes, borders, hexes, regions, rivers, barriers, roads, trees, settlements, survey, snow, labels); later spirals add more
 //   army/          the hero armies: the line they walk, turns, orders, panel (issue #219)
 //   ui.ts          size toggle, counts panel, hex info card, and the tooltips on them (src/ui/tip.ts)
 //
@@ -27,12 +29,13 @@
 import { Engine } from '@babylonjs/core/Engines/engine';
 import { Scene } from '@babylonjs/core/scene';
 import { Color4 } from '@babylonjs/core/Maths/math.color';
-import { MapCamera, tiltFromUrl, type Rect } from './camera';
+import { MapCamera, tiltFromUrl } from './camera';
 import { startArmies, type ArmiesInput, type MapArmies } from './army';
 import { loadBoundaries, loadGrid, loadHeightfield, loadLakes, loadMovement, loadNetwork, loadSettlements, loadTerrain, MAP_HEX_SIZES, NETWORK_SIZE, type HexSize, type Network } from './data';
 import { HEIGHT_EXAGGERATION } from './heightfield';
 import { hexAt } from './hexmath';
 import { MapInput } from './input';
+import { Mist, MIST } from './mist';
 import { albers, parseProj } from './projection';
 import { BarrierLayer } from './layers/barriers';
 import { BaseLayer } from './layers/base';
@@ -44,6 +47,7 @@ import { RegionLayer } from './layers/regions';
 import { ReliefLayer } from './layers/relief';
 import { RiverLayer } from './layers/rivers';
 import { RoadLayer } from './layers/roads';
+import { SeaLayer } from './layers/sea';
 import { SettlementLayer } from './layers/settlements';
 import { SnowLayer } from './layers/snow';
 import { loadSurveys, SurveyLayer } from './layers/survey';
@@ -57,13 +61,15 @@ import { TreeLayer, type Clear } from './layers/trees';
 import { GroundSource } from './ground';
 import type { MapContext } from './layers/layer';
 import { MapUi } from './ui';
+import { seaMask, stormHexes } from './winter-sea';
 import { riverPlaces } from './river-places';
 import { HEX_MILES, type FactionCode, type HexRecord, type HexTerrain, type RegionsFile } from '../../shared/hexmap';
 
-/** Geography painted on the ground: a lon/lat box around the play area with room for the sea hexes. */
-const GROUND_BOX = { west: -129.5, east: -108.5, south: 30.8, north: 50.6 };
 /** Opening size: the campaign's. `?hex=15` opens another; the toggle keeps the rest for comparison. */
 const DEFAULT_SIZE: HexSize = MAP_HEX_SIZES.find(s => s === HEX_MILES) ?? 10;
+
+/** How long after its start a frame may go on with work that waits, ms. A slow phone needs about as long again to draw it. */
+const WORK_MS = 12;
 
 /** The room a settlement, mine or harbor takes: x, z, radius, km, and its hex. */
 type Room = readonly [number, number, number, string];
@@ -136,7 +142,7 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
   } catch (e) { ui.setLoading('WebGL is not available on this device.'); throw e; }
   engine.setHardwareScalingLevel(1 / Math.min(window.devicePixelRatio || 1, small ? 2 : 1.75));
   const scene = new Scene(engine);
-  scene.clearColor = new Color4(0.11, 0.16, 0.2, 1);
+  scene.clearColor = new Color4(MIST[0] / 255, MIST[1] / 255, MIST[2] / 255, 1); // the sky is mist too
   scene.skipPointerMovePicking = true;
   scene.autoClear = true;
 
@@ -148,14 +154,11 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
   const network = o ? { ...found, regions: o.regions } : found;
   const project = albers(parseProj(first.meta.projection));
   const toWorld = (lon: number, lat: number): [number, number] => { const [x, y] = project(lon, lat); return [x / 1000, y / 1000]; };
-  const rect: Rect = { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity };
-  for (let i = 0; i <= 40; i++) {
-    const f = i / 40;
-    const lon = GROUND_BOX.west + (GROUND_BOX.east - GROUND_BOX.west) * f, lat = GROUND_BOX.south + (GROUND_BOX.north - GROUND_BOX.south) * f;
-    for (const [x, z] of [toWorld(lon, GROUND_BOX.south), toWorld(lon, GROUND_BOX.north), toWorld(GROUND_BOX.west, lat), toWorld(GROUND_BOX.east, lat)]) {
-      rect.minX = Math.min(rect.minX, x); rect.maxX = Math.max(rect.maxX, x); rect.minZ = Math.min(rect.minZ, z); rect.maxZ = Math.max(rect.maxZ, z);
-    }
-  }
+  /** Land, also beyond the heightmap: the coast runs on there as it leaves it, but north of it everything behind the coast is land. */
+  const isLand = (x: number, z: number): boolean => { const e = hf.cellKm, i = Math.min(hf.east - e, Math.max(hf.west + e, x)); return z > hf.north ? x > northCoast : !hf.isSea(i, Math.max(hf.south + e, z)); };
+  let northCoast = hf.west; while (northCoast < hf.east && hf.isSea(northCoast + hf.cellKm / 2, hf.north - hf.cellKm)) northCoast += hf.cellKm;
+  const mist = new Mist(new Set(networkGrid.hexes.map(h => h.id)), networkGrid.meta.radiusM, { minX: hf.west, maxX: hf.east, minZ: hf.south, maxZ: hf.north }, isLand), { rect } = mist;
+  ground.paced = true;
   const ctx: MapContext = { scene, toWorld, rect, small, groundY: (x, z) => hf.yAt(x, z), metresAt: (x, z) => hf.metresAt(x, z), isSea: (x, z) => hf.isSea(x, z) };
 
   const camera = new MapCamera(scene, ui.canvas, tiltFromUrl(o ? '' : location.search));
@@ -180,12 +183,27 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
   let barriers: BarrierLayer | null = null;
   let trees: TreeLayer | null = null;
   let towns: SettlementLayer | null = null;
-  camera.onChange = () => { dirty = true; fadeHexes(); };
+  /** The camera has moved, so what each layer shows is asked once more before the frame is drawn, however often it moved. */
+  let moved = false;
+  camera.onChange = () => { dirty = true; moved = true; };
+  const look = (): void => { moved = false; fadeHexes(); };
+  /**
+   * What takes long is done in steps, a few milliseconds in each frame, so that no zoom and no far march makes the map
+   * stand still (#319). What he looks at comes first. True when the view has changed.
+   */
+  const work = (until: number): boolean => {
+    let changed = false;
+    do {
+      const next = [ground, relief, ...(rivers?.wanted ? [rivers] : []), towns, trees, rivers].find(x => x?.busy);
+      if (!next) break;
+      if (next.step()) { changed = true; if (next === towns) moved = true; }
+    } while (performance.now() < until);
+    return changed;
+  };
 
   // The flat base sits below the lowest ground (Death Valley), so it only shows past the relief's edge.
-  new BaseLayer(ctx, bounds, hf.minY - 2);
-  relief = new ReliefLayer(ctx, hf, ground);
-  relief.onReady = () => { dirty = true; };
+  new BaseLayer(ctx, bounds, mist, hf.minY - 2);
+  relief = new ReliefLayer(ctx, hf, ground, mist);
   // Lakes are painted into the ground at 125 m a pixel; the layer stays for finding the lake under the pointer.
   const lakes = new LakeLayer(ctx, lakeShapes, exaggeration);
   lakes.setVisible(false);
@@ -205,7 +223,6 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
   const places = placesNow(network.regions, o?.towns).map(p => settle(p, site, sameHex(p)));
   towns = new SettlementLayer(ctx, places, site, settlementsFile && movement ? harborsOf(movement.harbors, network.regions, settlementsFile.towns) : [], settlementsFile ? minesOf(surveyFiles.resources?.ores ?? [], network.regions, settlementsFile.towns, places) : [], sameHex);
   trees = new TreeLayer(ctx, ground, hf.west, hf.north, openGround(network, [...places.flatMap(p => (p.village ? [[p.x, p.z, clearKm(p), p.hex!]] : [[p.x, p.z, clearKm(p), p.hex!], [p.x, p.z - clearKm(p), 0.7 * clearKm(p), p.hex!]]) as Room[]), ...towns.ports.map((p): Room => [p.at.x, p.at.z, p.h.quality === 'poor' ? 2 : 3.2, p.h.hex!]), ...towns.mines.flatMap((m): Room[] => [[m.x, m.z, mineRadius(m) + 0.7, m.hex!], [m.x, m.z - 1.6 * mineRadius(m), mineRadius(m), m.hex!]])]));
-  trees.onReady = () => { dirty = true; };
   const labels = new LabelLayer(ctx, ui.root, camera, network.peaks.peaks, network.regions.regions, network.regions.candidates, { names: riverNames(network.rivers.rivers, 260), crossings: network.riverHexes.crossings });
   let quays: (readonly [number, number])[] = [];
   const capitalPlaces = new Map(places.filter(p => p.id.startsWith('capital:')).map(p => [p.id.slice(8), p]));
@@ -285,7 +302,7 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
     showNetwork();
     const keepView = hexes !== null;
     hexes?.dispose();
-    hexes = new HexLayer(ctx, grid);
+    hexes = new HexLayer(ctx, grid); hexes.setWinter(winter && !!sea);
     // Keep a pinned hex's place: re-pin whichever hex of the new grid covers its centre.
     if (pinned) { const [x, z] = toWorld(pinned.lon, pinned.lat); pinned = hexes.hexAtWorld(x, z); }
     hovered = undefined;
@@ -311,16 +328,22 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
   };
   /** A place is picked, so its card stays up, or none is any more. */
   const pin = (id: string | undefined): void => { pinned = id ? hexes?.get(id) : undefined; pinnedLake = undefined; hexes?.setSelected(pinned); refreshInfo(); dirty = true; };
+  let sea: SeaLayer | null = null, winter = false;
+  /** The winter sea, made when it is first winter. */
+  const winterSea = (): void => {
+    if (sea || !movement || gone.aborted) return;
+    sea = new SeaLayer(ctx, seaMask(stormHexes(movement, network.regions), new Set(networkGrid.hexes.map(h => h.id)), networkGrid.meta.radiusM, isLand, (x, z) => mist.at(x, z), small ? 2 : 1));
+  };
   const snowPasses = movement?.snow ?? [], snow = new SnowLayer(ctx, snowPasses, networkGrid.meta.radiusM), shut = new Set(snowPasses.map(p => p.name));
   armies = (o?.armies ?? startArmies)({
     ctx, camera, root: ui.root, touch, small, grid: networkGrid, network, terrain: networkTerrain, movement,
     isLand: (x, z) => !hf.isSea(x, z) && !lakes.lakeAt(x, z), lakeAt: (x, z) => lakes.lakeAt(x, z)?.rec.name ?? (lakes.lakeAt(x, z) ? 'A lake' : undefined),
     beside: (x, z) => towns?.beside(x, z) ?? [x, z],
     mark: id => { hexes?.setHover(id ? hexes.get(id) : undefined); dirty = true; },
-    onSeason: s => { snow.setWinter(s === 'winter'); labels.setSnow(s === 'winter' ? shut : new Set()); dirty = true; },
+    onSeason: s => { snow.setWinter(s === 'winter'); if (s === 'winter') winterSea(); sea?.setWinter(s === 'winter'); winter = s === 'winter'; hexes?.setWinter(winter && !!sea); labels.setSnow(s === 'winter' ? shut : new Set()); dirty = true; },
     onSight: now => {
       // He never forgets ground, so more hexes is the only way it can change.
-      if (now !== seen && now.size !== seen.size) { known = h => now.has(h); showKnown(); fadeHexes(); }
+      if (now !== seen && now.size !== seen.size) { known = h => now.has(h); showKnown(); moved = true; }
       seen = now;
       refreshInfo(); dirty = true;
     },
@@ -356,6 +379,7 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
 
   await showGrid(startSize);
   if (o) { const v = o.view(); camera.tx = v.x; camera.tz = v.z; camera.dist = v.dist; camera.apply(); }
+  look(); rivers.finish();
   ui.setLoading(null);
   ui.canvas.focus({ preventScroll: true });
   void armies.load();
@@ -374,28 +398,32 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
   window.addEventListener('orientationchange', () => setTimeout(() => { if (!gone.aborted) onResize(); }, 200), { signal: gone });
 
   // Draw only when something changed, to spare the phone's battery while the map sits still.
-  let last = performance.now(), paused = false;
+  let last = performance.now(), paused = false, lastDrawn = last, unready = true;
+  const draw = (): void => { const now = performance.now(); sea?.tick((now - lastDrawn) / 1000, camera.dist); lastDrawn = now; scene.render(); };
   const frame = (): void => {
     const now = performance.now();
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     camera.measure();
     input.update(dt);
-    const moved = armies?.update(dt);
-    if (moved === 'move') dirty = true;
-    if (!dirty) { if (moved === 'wave') scene.render(); return; } // only the banners stir
-    armies?.pose(moved === 'move' ? 0 : dt);
-    // One tile's picture a frame, then draw again while more wait.
-    if (towns?.more) fadeHexes();
-    dirty = (relief?.pump() ?? false) || (towns?.more ?? false);
-    scene.render();
+    const went = armies?.update(dt);
+    if (went === 'move') dirty = true;
+    const film = armies?.film ?? 0;
+    hexes?.setBare(film > 0.4);
+    if (moved) look();
+    if (work(Math.max(now + WORK_MS, performance.now() + 2))) dirty = true;
+    // Shaders compile in the background; keep drawing until every mesh is ready.
+    if (!dirty && unready) { unready = !scene.isReady(); dirty = unready; }
+    if (!dirty) { if (went === 'wave') draw(); return; } // only the banners and the sea stir
+    if (moved) look();
+    armies?.pose(went === 'move' ? 0 : dt);
+    dirty = false; unready = true;
+    draw();
     armies?.overlay(); // the tags first, so that the names keep clear of them
     if (armies) { labels.armies = armies.standing(); labels.keepClear = armies.boxes(); }
     labels.quays = towns && towns.view >= 0 && size === NETWORK_SIZE ? quays : [];
-    labels.update();
+    if (film < 1) labels.update(); // no name is shown in a film
     survey.update();
-    // Shaders compile in the background; keep drawing until every mesh is ready.
-    if (!scene.isReady()) dirty = true;
   };
   engine.runRenderLoop(frame);
 
@@ -412,7 +440,7 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
         if (!relief?.sharpAt(g.x, g.z)) { out.bad++; out.near = Math.min(out.near, Math.round(d)); }
       }
       return out;
-    }, get detail() { return { ...relief?.detail, trees: trees?.count, buildings: towns?.count }; }, lakes, groundY: ctx.groundY, lakeLevels: () => lakeShapes.map(s => [s.rec.id, s.levelM]), ready: true };
+    }, get detail() { return { ...relief?.detail, trees: trees?.count, sea: !!sea, buildings: towns?.count }; }, lakes, groundY: ctx.groundY, lakeLevels: () => lakeShapes.map(s => [s.rec.id, s.levelM]), ready: true };
   return {
     camera,
     redraw() { dirty = true; },

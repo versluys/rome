@@ -16,8 +16,9 @@ import type { FigureMaker } from '../map/layers/armies';
 import { HarborMarks } from '../map/layers/harbor-marks';
 import type { MarchLayer } from '../map/layers/march';
 import { FACTION_COLORS } from '../map/layers/regions';
-import { boardOffers, fleetCards, fleetTag, harborName, harborWords, hurt, inspectFleet, kindOf, lookFleets, passageRow, seaAim, seaAimWords, seaTabs, shipTips, shores, squadrons, type OwnFleet, type SeaOffer, type SeenFleet } from './sea';
+import { boardOffers, fleetCards, fleetTag, harborName, harborWords, hurt, inspectFleet, kindOf, lookFleets, passageRow, seaAim, seaAimWords, seaTabs, shipTips, shores, splitOffers, squadrons, wearOn, type OwnFleet, type SeaOffer, type SeenFleet, type SeenShip } from './sea';
 import { SeaReports } from './sea-report';
+import { SeaShow } from './sea-show';
 import { Squall } from './squall';
 import { upper } from './roster';
 import { count, called, menOf, type OwnArmy, type SeenPlace } from './seen';
@@ -45,7 +46,7 @@ type Own = Sailor & { fleet: OwnFleet };
 export const isSailor = (f: Figure): f is Sailor => 'fleet' in f;
 
 /** The way to a hex by water, or ashore. `bar`: enemy ships guard the water ahead, so it ends before the goal. */
-interface Voyage { readonly to: string; readonly plan: NonNullable<ReturnType<SeaApi['plan']>> | null; readonly route: Route | null; readonly foe?: SeenFleet; readonly friend?: SeenFleet; readonly bar?: true; readonly ashore?: true; readonly why?: string }
+interface Voyage { readonly to: string; readonly plan: NonNullable<ReturnType<SeaApi['plan']>> | null; readonly route: Route | null; readonly foe?: SeenFleet; readonly friend?: SeenFleet; readonly bar?: true; readonly ashore?: true; /** The way to safe water, which he has not ordered. */ readonly haven?: true; readonly why?: string }
 
 /** What armies.ts lends. */
 export interface Deck {
@@ -53,10 +54,12 @@ export interface Deck {
   readonly panel: ArmyPanel; readonly stage: Stage<Figure>; readonly layer: MarchLayer;
   state(): CampaignState;
   order(o: SeaOrder): void;
+  /** The cards he has picked, by id. */ picks(): ReadonlySet<number>;
   /** The capital or town in a hex. */ placeAt(hex: string): SeenPlace | undefined;
   /** His armies in a hex. */ armiesAt(hex: string): readonly OwnArmy[];
   /** Everybody and everything in a hex. */ tabs(hex: string): PanelTab[];
   /** The figures on the stage are others now. */ changed(): void;
+  /** Everybody on the stage, armies too. */ figures(): readonly Figure[];
 }
 
 export class Fleets {
@@ -75,6 +78,8 @@ export class Fleets {
   private make: FigureMaker | null = null;
   private orders: ReadonlyMap<string, SeaOrder> = new Map();
   private lit = ''; private sinceLook = 0;
+  /** The film of a battle. */
+  readonly show_: SeaShow;
 
   constructor(private readonly d: Deck) {
     const { i, water, ground } = d;
@@ -83,6 +88,9 @@ export class Fleets {
     this.net = new WaterNet({ centre: h => ground.net.centre(h), wet: water.wet, rivers: water.rivers, quay: h => { const q = quays.get(h); return q && [q[0], q[1]]; }, hexOf: (x, z) => hexAt(x * 1000, z * 1000, ground.radiusM).join() });
     this.marks = new HarborMarks(i.root, i.ctx, i.camera);
     this.reports = new SeaReports(i.root, i.camera, i.ctx.groundY);
+    this.show_ = new SeaShow({ i, stage: d.stage, wet: water.wet, stand: h => this.net.stand(h), unit: id => this.unit(id), figures: () => d.figures(), make: () => this.make, marks: on => this.marks.setVisible(on),
+      drop: id => { const u = this.unit(id); if (u) this.drop(u); },
+      dress: (u, after) => { const f = lookFleets(d.api.sea, after).find(x => x.id === u.fleet.id); if (!f) return; if (kindOf(u.fleet) !== kindOf(f)) { u.fig?.dispose(); this.dress(u, f); if (u.aside) u.fig?.setVisible(false); } if (u.fig) u.fig.wear = wearOn(f); u.fleet = { ...f, hex: u.fleet.hex }; } });
   }
 
   // ---- the state ----
@@ -119,6 +127,7 @@ export class Fleets {
       if (kindOf(u.fleet) !== kindOf(f)) { u.fig?.dispose(); this.dress(u, f); }
     }
     u.fleet = f; u.s = 0;
+    if (u.fig) u.fig.wear = wearOn(f);
     this.d.panel.nameTag(`f${f.id}`, fleetTag(f));
     return u;
   }
@@ -130,7 +139,7 @@ export class Fleets {
     u.fig?.dispose();
     this.d.changed();
   }
-  private dress(u: Sailor, f: SeenFleet): void { const fig = this.make?.(f.faction, { type: kindOf(f) }); if (fig) { u.fig = fig; fig.setVisible(this.d.stage.visible); fig.selected = u === this.sel; } else delete u.fig; }
+  private dress(u: Sailor, f: SeenFleet): void { const fig = this.make?.(f.faction, { type: kindOf(f) }); if (fig) { u.fig = fig; fig.wear = wearOn(f); fig.setVisible(this.d.stage.visible); fig.selected = u === this.sel; } else delete u.fig; }
   /** The figures have been loaded. */
   drawWith(make: FigureMaker): void { this.make = make; for (const u of this.units) this.dress(u, u.fleet); }
 
@@ -154,6 +163,9 @@ export class Fleets {
   tabsIn(hex: string): PanelTab[] { return seaTabs(this.units.map(u => u.fleet).filter(f => f.hex === hex).sort((a, b) => Number(b.mine) - Number(a.mine) || a.id - b.id), this.at.get(hex), { ...(this.sel && { fleet: this.sel.fleet.id }), ...(this.port && { harbor: this.port }) }); }
   /** Which harbor's badge is under a point. */
   badge(px: number, py: number, touch: boolean): string | null { const m = this.marks.hit(px, py, touch); return m && this.harbors.has(m.id) ? m.id : null; }
+
+  /** The squadrons whose cards he can pick: those of a fleet of his with more than one. */
+  pickable(): readonly SeenShip[] { const f = this.own()?.fleet; return f && f.ships.length > 1 ? f.ships : []; }
 
   // ---- orders ----
 
@@ -223,13 +235,13 @@ export class Fleets {
       this.lit = key;
       if (this.shore) layer.setReach(this.shore, 'shore'); else layer.setReach(api.sea.reach(s, u.fleet.id).keys(), 'sea');
     }
-    const way = this.look ?? (u.fleet.goal && !this.shore ? this.wayTo(u, u.fleet.goal) : null), plan = way?.plan, r = way?.route;
+    const way = this.look ?? (this.shore || this.d.picks().size ? null : u.fleet.goal ? this.wayTo(u, u.fleet.goal) : this.refuge(u).way), plan = way?.plan, r = way?.route;
     if (plan && r) {
       const worst = worstOf(plan.storms), end = r.cum[r.cum.length - 1]!, reach = way.foe && this.strikes(u, way.to), marks = plan.stops.map((k, n) => (way.foe && n === plan.stops.length - 1 ? end : r.marks[k]!));
       layer.setWay(r, 0, way.foe ? (reach ? end : r.marks[plan.stops[0]!]!) : marks[0]!);
       panel.setFlags(marks.map((m, k) => { const n = r.cum.findIndex(c => c >= m - 1e-6), [x, z] = r.pts[n < 0 ? r.pts.length - 1 : n]!; return { p: [x, i.ctx.groundY(x, z), z] as [number, number, number], goal: k === marks.length - 1, ...(k === worst && { storm: `Storm ${plan.storms![k]}%` }) }; }));
     } else { layer.setWay(null); panel.setFlags([]); }
-    return this.words(u, way);
+    return this.words(u, way?.haven ? null : way);
   }
   /** Whether it can attack there this turn. */
   private strikes(u: Own, to: string): boolean { return this.d.api.sea.reach(this.d.state(), u.fleet.id).has(to); }
@@ -252,16 +264,18 @@ export class Fleets {
   }
 
   private words(u: Own, way: Voyage | null): PanelState {
-    const f = u.fleet, { api, i } = this.d, s = this.d.state(), touch = i.touch, tap = touch ? 'Tap' : 'Click', left = f.left / MARCH_UNIT, room = f.ships.reduce((n, x) => n + (this.types.get(x.t)?.carries ?? 0), 0);
-    const bare = !!this.look && i.small, load: PanelFact = f.army ? { text: `${upper(called(f.army.name))} aboard, ${count(menOf(f.army), 'man', 'men')}`, ...(!this.look && { tip: `${f.army.units.map(x => `${x.name} ${x.men}`).join(', ')}. The men on a ship that sinks drown.` }) } : { text: `Room for ${room.toLocaleString('en-US')} men`, tip: 'An army that stands in the same hex can go aboard, if all of it finds room.' };
-    const out: PanelState = { name: f.name, left, allowance: this.d.ground.map.rules.allowance, moves: MOVEMENT, lines: [], note: this.made(f), ...(!bare && { roster: fleetCards(f, this.types)!, tabs: this.d.tabs(f.hex) }) };
+    const f = u.fleet, { api, i } = this.d, s = this.d.state(), touch = i.touch, tap = touch ? 'Tap' : 'Click', left = f.left / MARCH_UNIT, room = this.room(f), on = f.army ? menOf(f.army) : 0;
+    const bare = !!this.look && i.small, load: PanelFact = f.army ? { text: `${upper(called(f.army.name))} aboard, ${on.toLocaleString('en-US')} of ${count(room, 'man', 'men')}`, ...(!this.look && { tip: `${f.army.units.map(x => `${x.name} ${x.men}`).join(', ')}. The men on a ship that sinks drown.` }) } : { text: `Room for ${room.toLocaleString('en-US')} men`, tip: `${tap} one of your armies, near or far, and it comes and goes aboard. When not all of it finds room, as many go as do.` };
+    const out: PanelState = { name: f.name, held: true, left, allowance: this.d.ground.map.rules.allowance, moves: MOVEMENT, lines: [], note: this.made(f), ...(!bare && { roster: fleetCards(f, this.types)!, tabs: this.d.tabs(f.hex) }) };
+    if (this.pickable().length && !bare) { out.roster = fleetCards(f, this.types, true)!; out.picked = this.d.picks(); }
+    if (!this.look && this.d.picks().size) return { ...out, ...this.picking(f) };
     if (this.shore && !this.look) return { ...out, title: 'Go ashore where?', facts: [load], help: `${tap} one of the golden hexes. The army can go ashore where the fleet lies, or right beside it.`, acts: [{ id: 'aboard', label: 'Stay aboard', small: true }] };
     if (!way) {
       const offers = this.offers(u);
       this.orders = new Map(offers.list.map(o => [o.id, o.order]));
-      const storm = api.sea.storm?.(s, f.id);
-      return { ...out, facts: [load, ...(storm ? [{ text: `Storm danger: ${storm}% if it stays at sea`, tip: STORMS, bad: true as const }] : [])], lines: offers.no, acts: offers.acts,
-        help: joinTips(left < 0.4 ? 'It has no movement left. End the turn to rest the crews.' : `${tap} the water to ${touch ? 'see the way there, and again to sail' : 'sail there'}. The pale area is as far as it gets this turn.`, shipTips(f.ships)) };
+      const storm = api.sea.storm?.(s, f.id), run = this.refuge(u);
+      return { ...out, facts: [...(storm ? [{ text: `Storm danger: ${storm}% if it stays at sea`, tip: STORMS, bad: true as const }] : []), ...run.facts, { ...load, ...(run.facts.length && { more: true as const }) }], lines: [...run.lines, ...offers.no], acts: [...run.acts, ...offers.acts.map(a => (run.acts.length ? { id: a.id, label: a.label, ...(a.tip && { tip: a.tip }) } : a))],
+        help: joinTips(left < 0.4 ? 'It has no movement left. End the turn to rest the crews.' : `${tap} the water to ${touch ? 'see the way there, and again to sail' : 'sail there'}. The pale area is as far as it gets this turn.`, this.pickable().length > 0 && `${tap} squadrons to split them off.`, shipTips(f.ships)) };
     }
     delete out.note;
     out.brief = squadrons(f.ships.length) + hurt(f.ships);
@@ -281,10 +295,29 @@ export class Fleets {
     if (f.army) facts.push({ ...load, more: true });
     Object.assign(out, { passing, facts, title: aim ? aim.title : way.bar ? this.barred(plan.hexes) : friend ? `Join the ${friend.name}` : `To ${this.waters(way.to)}` });
     const verb = !moves && !now ? 'Send' : aim ? aim.go : way.bar ? 'Sail up' : friend ? 'Join' : 'Sail';
-    if (!this.look) { out.stop = true; out.help = 'It sails on by itself when you end the turn. Stop takes the order back.'; }
+    if (!this.look) { out.stop = true; out.help = 'It sails on by itself when you end the turn. Stop takes the order back.'; out.acts = this.refuge(u).acts.map(({ main: _, ...a }) => a); }
     else if (touch) { out.march = verb; out.help = 'Tap the same hex again, or the gold button, to give the order. Tap another hex to look at that way.'; }
     else out.help = `Click to ${verb === 'Send' ? 'send it' : verb === 'Join' ? 'join it' : verb === 'Sail up' ? 'sail up to it' : verb.toLowerCase()}.`;
     return out;
+  }
+  /**
+   * A fleet of his in danger of a storm: the harbor it reaches with the least danger, what it risks on the way, and the button that sends it there (#319).
+   * The way is on the map before he presses anything, so one press is enough, for a finger too.
+   */
+  private run_: { s: CampaignState; id: number; r: ReturnType<NonNullable<SeaApi['refuge']>> } | null = null;
+  private refuge(u: Own): { way: Voyage | null; acts: PanelAct[]; facts: PanelFact[]; lines: string[] } {
+    const { api } = this.d, s = this.d.state(), f = u.fleet, none = { way: null, acts: [], facts: [], lines: [] };
+    if (!api.sea.refuge || !api.sea.storm?.(s, f.id)) return none;
+    // The panel is drawn again for every hex he points at, and the search is not free: once for a fleet in each state.
+    if (this.run_?.s !== s || this.run_.id !== f.id) this.run_ = { s, id: f.id, r: api.sea.refuge(s, f.id) };
+    const { r } = this.run_;
+    if (!r) return { ...none, lines: ['There is no safe harbor it can run to.'] };
+    if (r.to === f.goal) return none;
+    const { plan } = r, turns = plan.stops.length, worst = worstOf(plan.storms), risk = worst < 0 ? 0 : plan.storms![worst]!, when = turns <= 1 ? 'this turn' : `in ${turns} turns`;
+    this.orders = new Map([...this.orders, ['refuge', { kind: 'sail', fleet: f.id, to: r.to }]]);
+    return { way: { to: r.to, plan, route: this.net.route(plan.hexes, u.pos), haven: true }, lines: [],
+      acts: [{ id: 'refuge', label: 'Run for harbor', main: true, small: true, tip: `It sails to ${r.name}, where no storm finds it, and arrives ${when}.${risk ? ` The danger of a storm on the way is ${risk}%.` : ' The way is safe too.'}` }],
+      facts: [{ text: `${r.name}: ${when}`, tip: 'Safe water, and the way there with the least danger. It is on the map.' }, risk ? { text: `Storm on the way: ${risk}%${turns > 1 ? ` on turn ${worst + 1}` : ''}`, tip: STORMS, bad: true } : { text: 'No storm on the way' }] };
   }
   /** "3 squadrons of Span Galleys", or only how many when they are of several kinds. */
   private made(f: OwnFleet): string { const t = f.ships.every(x => x.t === f.ships[0]!.t) ? this.types.get(f.ships[0]!.t) : undefined; return `${squadrons(f.ships.length)}${t ? ` of ${t.label}` : ''}${hurt(f.ships)}`; }
@@ -295,6 +328,13 @@ export class Fleets {
   }
   private landWords(hex: string): string { const p = this.d.placeAt(hex), at = this.d.ground.words.place(hex); return p ? `at ${p.name}` : / region$/.test(at) ? `in the ${at}` : `at ${at}`; }
 
+  /** What the cards he has picked come to, and what can be done with them: the same as with the units of an army. */
+  private picking(f: OwnFleet): Partial<PanelState> & Pick<PanelState, 'lines'> {
+    const mine = f.ships.filter(x => this.d.picks().has(x.id)), offers = splitOffers(this.d.api, this.d.state(), f, mine.map(x => x.id)), said = `${squadrons(mine.length)} picked`;
+    this.orders = new Map(offers.list.map(o => [o.id, o.order]));
+    return { ...(this.d.i.small ? { note: said, tabs: [] } : { facts: [{ text: said }] }), lines: [...offers.no], help: shipTips(f.ships), acts: [...offers.list, ...(mine.length < f.ships.length ? [{ id: 'all', label: 'Pick all' }] : []), { id: 'none', label: 'Pick none' }] };
+  }
+
   /** What a picked fleet can do at once, one press each. */
   private offers(u: Own): { list: readonly SeaOffer[]; acts: readonly PanelAct[]; no: string[] } {
     const { api, i } = this.d, s = this.d.state(), f = u.fleet, list: SeaOffer[] = [], acts: PanelAct[] = [], no: string[] = [], reach = api.sea.reach(s, f.id);
@@ -304,17 +344,21 @@ export class Fleets {
       const land = this.shores(u);
       if (land.hexes.length) acts.push({ id: 'ashore', label: 'Go ashore', small: true, tip: `Shows where ${called(f.army.name)} can go ashore: where the fleet lies, and right beside it.` });
       else if (land.no) no.push(land.no);
-    } else { const on = boardOffers(api, s, this.d.armiesAt(f.hex), [f], 'fleet'); list.push(...on.list); no.push(...on.no); }
+    }
+    const on = boardOffers(api, s, this.d.armiesAt(f.hex), [f], 'fleet', x => this.room(x));
+    list.push(...on.list); no.push(...on.no);
     // Fleets of his that lie here or that it can reach: the quick way is a press on them with this one picked.
     for (const x of this.units.filter((x): x is Own => x !== u && x.fleet.mine && !(x.fleet.army && f.army) && (x.fleet.hex === f.hex || reach.has(x.fleet.hex))).slice(0, i.small ? 1 : 2)) sail(x.fleet, `Join the ${x.fleet.name}`, `${x.fleet.hex === f.hex ? 'The two become one fleet.' : 'It sails there, and the two become one fleet.'} It has the movement of the more tired of the two. The quick way: ${touchWords(i.touch)} on the map.`, false);
     return { list, acts: [...list, ...acts], no };
   }
   /** What an army can do with the fleets in its hex. The orders go through `act`. */
-  boarding(a: OwnArmy): { acts: readonly PanelAct[]; lines: readonly string[] } {
-    const here = this.units.filter((u): u is Own => u.fleet.mine && u.fleet.hex === a.hex).map(u => u.fleet), o = boardOffers(this.d.api, this.d.state(), [a], here, 'army');
+  boarding(a: OwnArmy, picked?: ReadonlySet<number>): { acts: readonly PanelAct[]; lines: readonly string[] } {
+    const here = this.units.filter((u): u is Own => u.fleet.mine && u.fleet.hex === a.hex).map(u => u.fleet), o = boardOffers(this.d.api, this.d.state(), [a], here, 'army', f => this.room(f), picked);
     this.orders = new Map(o.list.map(x => [x.id, x.order]));
-    return { acts: o.list, lines: o.list.length ? [] : o.no.slice(0, 1) };
+    return { acts: o.list, lines: o.no.slice(0, 1) };
   }
+  /** How many men a fleet carries. */
+  room(f: OwnFleet): number { return f.ships.reduce((n, x) => n + (this.types.get(x.t)?.carries ?? 0), 0); }
   /** On the panel of a place of his with a harbor: the way to its ships. */
   yard(p: SeenPlace): PanelAct[] { const h = this.at.get(p.hex); return p.mine && h?.offers?.length ? [{ id: `yard:${h.id}`, label: 'Harbor', small: true, tip: 'The ships this harbor builds, and what is on the stocks.' }] : []; }
 
@@ -336,6 +380,10 @@ export class Fleets {
     if (sinks) this.d.panel.dropTag(`f${id}`);
     return new Promise<void>(done => { u.fate = { sinks, t: 0, sky: storm ? new Squall(this.d.i.root, sinks) : null, done }; });
   }
+  /** The film of a battle at sea (sea-show.ts). What came of it is settled already. Without the figures there is no film, and a fleet that is lost goes down as in a storm. */
+  async film(e: CampaignEvent, gone: readonly number[], after: CampaignState, skip: () => boolean): Promise<void> {
+    if (await this.show_.film(e, gone, after, skip)) { if (skip()) for (const id of gone) { const u = this.unit(id); if (u) this.drop(u); } } else for (const id of gone) await this.suffer(id, true, false, skip());
+  }
   private endure(u: Sailor, dt: number): void {
     const f = u.fate!;
     f.t = Math.min(1, f.t + dt / (f.sinks ? SINK_S : STORM_S));
@@ -350,6 +398,7 @@ export class Fleets {
   step(dt: number, see: () => void): boolean {
     let any = false, turned = false;
     this.sinceLook += dt;
+    if (this.show_.step(dt)) any = true;
     for (const u of [...this.units]) if (u.fate) { any = true; this.endure(u, dt); }
     for (const u of this.units) if (u.sail) {
       any = true;
@@ -369,7 +418,7 @@ export class Fleets {
     return true;
   }
   private arrive(u: Sailor): void { const w = u.sail!; u.s = w.end; this.advance(u); u.sail = null; this.d.stage.rest(u); w.done(); }
-  arriveAll(): void { for (const u of [...this.units]) { if (u.sail) this.arrive(u); if (u.fate) this.endure(u, Infinity); } }
+  arriveAll(): void { this.show_.finish(); for (const u of [...this.units]) { if (u.sail) this.arrive(u); if (u.fate) this.endure(u, Infinity); } }
   /** His fleets that a winter storm may strike if they stay where they are. */
   inDanger(s: CampaignState): number[] { const { sea } = this.d.api; return this.units.filter(u => u.fleet.mine && !!sea.storm?.(s, u.fleet.id)).map(u => u.fleet.id); }
   /** The state with his fleets where they are on the screen now. */
@@ -379,18 +428,18 @@ export class Fleets {
   /** Where the events of a battle at sea were, with the card over it. */
   battle(e: CampaignEvent): readonly [number, number] | null { if (!e.sea) return null; const at = this.net.stand(e.sea.hex); this.reports.add(e.sea, at); return at; }
   /** A new order: the battles before it are old. */
-  forget(): void { this.reports.clear(); }
+  forget(): void { this.show_.finish(); this.reports.clear(); }
 
   // ---- drawing ----
 
   setVisible(on: boolean): void { for (const u of this.units) u.fig?.setVisible(on); this.marks.setVisible(on); }
   boxes(): [number, number, number, number][] { return this.marks.boxes; }
   overlay(tags: Map<string, Tag>): void {
-    for (const u of this.units) { const [x, z] = this.d.stage.at(u); tags.set(`f${u.fleet.id}`, { x, y: this.d.i.ctx.groundY(x, z), z, ...(u.fleet.mine && { left: u.fleet.left / MARCH_UNIT }), ...(u.size ? { above: this.d.stage.tall(u) } : { tall: this.d.stage.tall(u) }), ...(this.look?.foe?.id === u.fleet.id && { first: true as const }), selected: u === this.sel }); }
+    for (const u of this.units) { const [x, z] = this.d.stage.at(u); tags.set(`f${u.fleet.id}`, { ...(u.aside && { off: true as const }), x, y: this.d.i.ctx.groundY(x, z), z, ...(u.fleet.mine && { left: u.fleet.left / MARCH_UNIT }), ...(u.size ? { above: this.d.stage.tall(u) } : { tall: this.d.stage.tall(u) }), ...(this.look?.foe?.id === u.fleet.id && { first: true as const }), selected: u === this.sel }); }
     this.marks.picked = this.port; this.marks.names = this.commands;
     this.marks.update([...this.d.stage.boxes(), ...this.d.panel.boxes]);
     for (const u of this.units) if (u.fate?.sky) { const [x, z] = this.d.stage.at(u); u.fate.sky.put(this.d.i.camera.toScreen(x, this.d.i.ctx.groundY(x, z), z)); }
-    this.reports.update(x => this.d.panel.topAt(x));
+    this.reports.update(this.show_.busy, () => [...this.d.stage.boxes(), ...this.d.panel.boxes]);
   }
   /** For the card of a hex: who holds the mouth there. */
   rowsOf(hex: string): Row[] { return this.passages.filter(p => p.hex === hex).map(passageRow); }

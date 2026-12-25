@@ -24,7 +24,7 @@ vi.mock('../map/army/panel', async real => ({ ...await real<object>(), ArmyPanel
   nameTag(id: string, t: string): void { page.tags.set(id, t); page.said.push(t); }
   show(s: unknown): void { page.panel = s; page.said.push(JSON.stringify(s)); }
   setFlags(f: unknown[]): void { page.flags = f.length; }
-  topAt(): null { return null; }
+  topAt(): null { return null; } tagAt(): undefined { return undefined; }
   rest(at: { text: string } | null): void { if (at) page.said.push(at.text); }
   setTurn(): void {} setButton(): void {} setNext(n: { label: string } | null): void { page.next = n; } update(_: unknown, t: Map<string, unknown>): void { page.said.push(JSON.stringify([...t])); }
 } }));
@@ -529,7 +529,7 @@ describe('the news on the map', () => {
   const s = fresh(), me = armyOf(s, 'valley'), foe = armyOf(s, 'basin'), before = look(api, s).filter(a => a.mine);
   const far = put(s, foe.id, { hex: '99,99' });
   const words = (events: CampaignEvent[], after = far) => say(film(events, before, after, look(api, after)));
-  const say = (shots: readonly Shot[]): string[] => shots.filter(x => x.do !== 'tell').map(x => (x.do === 'stand' ? `stand ${x.army.id} ${x.army.hex} ${x.army.detail}` : x.do === 'walk' ? `walk ${x.walks.map(w => `${w.army}:${w.path.join('>')}${w.flees ? '!' : ''}${(w.cues ?? []).map(c => ` [${c.at}: ${say(c.shots).join(', ')}]`).join('')}`).join(' ')}` : x.do === 'sail' || x.do === 'storm' || x.do === 'sink' ? x.do : `hide ${x.army}`));
+  const say = (shots: readonly Shot[]): string[] => shots.filter(x => x.do !== 'tell').map(x => (x.do === 'stand' ? `stand ${x.army.id} ${x.army.hex} ${x.army.detail}` : x.do === 'walk' ? `walk ${x.walks.map(w => `${w.army}:${w.path.join('>')}${w.flees ? '!' : ''}${(w.cues ?? []).map(c => ` [${c.at}: ${say(c.shots).join(', ')}]`).join('')}`).join(' ')}` : x.do === 'sail' || x.do === 'storm' || x.do === 'sink' || x.do === 'fight' ? x.do : `hide ${x.army}`));
 
   it('shows each stretch of a march by itself, and nothing in between', () => {
     expect(words([ev('spotted', foe.id, ['1,1']), ev('marched', foe.id, ['1,1', '1,2']), ev('marched', foe.id, ['5,1', '5,2'])]))

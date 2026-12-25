@@ -61,7 +61,7 @@ describe('buildings', () => {
   // A town, a village, a mine and a harbor on one stretch of coast, each in a hex of its own, and the capital.
   const town = { id: 'town:t', x: 10, z: 980, size: 3, style: 'valley', hex: 't' } as const, village = { id: 'village:v', x: 30, z: 980, size: 1, style: 'basin', village: true, hex: 'v' } as const, capital = { id: 'capital:c', x: 30, z: 960, size: 4, style: 'southland', hex: 'c' } as const;
   const mine = { id: 'm', x: 50, z: 975, ore: 'gold', major: true, held: true, style: 'cascadia', hex: 'm' } as const, harbor = { id: 'h', x: 50, z: 1000, quality: 'great', style: 'cascadia', hex: 'h' } as const;
-  const open = () => { const c = ctx(), l = new SettlementLayer(c, [town, village, capital], site, [harbor], [mine]); return { c, l, view: () => { do l.setView({ x: 30, y: 60, z: 940 }, 70, 9, () => true); while (l.more); } }; };
+  const open = () => { const c = ctx(), l = new SettlementLayer(c, [town, village, capital], site, [harbor], [mine]); return { c, l, view: () => { const set = (): void => l.setView({ x: 30, y: 60, z: 940 }, 70, 9, () => true); set(); while (l.busy) if (l.step()) set(); } }; };
   /** Everything drawn: the kinds of building with how many of each, where they stand, and the corners of the bare ground in use. */
   const drawn = (c: MapContext) => {
     const out: { x: number; z: number }[] = [], kinds = new Set<string>();
@@ -127,12 +127,12 @@ describe('the forest', () => {
   it('covers the clearing of a hidden place until he finds it', async () => {
     const c = ctx(), px: GroundPixels = { w: 64, h: 64, shade: new Uint8Array(4096), cover: new Uint8Array(4096).fill(1) };
     const source = { index: { cellM: 1000, tilePx: 64 }, has: (a: number, b: number) => !a && !b, tile: async () => px } as unknown as GroundSource;
-    const trees = (known: Known) => { const t = new TreeLayer(c, source, 0, 64, (x, z) => (x < 4 ? true : Math.hypot(x - 32, z - 32) < 9 ? ['t'] : false)); t.setKnown(known); t.setView({ x: 32, y: 50, z: 0 }, () => true); return t; };
+    const trees = (known: Known) => { const t = new TreeLayer(c, source, 0, 64, (x, z) => (x < 4 ? true : Math.hypot(x - 32, z - 32) < 9 ? ['t'] : false)); t.setKnown(known); t.setView({ x: 32, y: 50, z: 0 }, () => true); return t; }, grown = async (...all: TreeLayer[]): Promise<void> => { await new Promise(f => setTimeout(f)); for (const t of all) while (t.busy) t.step(); };
     const cover = new Set<number>();
-    for (let k = 0; k < 12; k++) { px.cover.fill(k); const t = trees(ALL); await new Promise(f => setTimeout(f)); if (t.count) cover.add(k); t.dispose(); }
+    for (let k = 0; k < 12; k++) { px.cover.fill(k); const t = trees(ALL); await grown(t); if (t.count) cover.add(k); t.dispose(); }
     px.cover.fill([...cover][0]!);
     const seen = trees(ALL), blind = trees(() => false);
-    await new Promise(f => setTimeout(f));
+    await grown(seen, blind);
     expect(blind.count).toBeGreaterThan(seen.count + 20);
     blind.setKnown(h => h === 't');
     expect(blind.count).toBe(seen.count);

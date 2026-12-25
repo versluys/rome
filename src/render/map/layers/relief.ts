@@ -14,7 +14,8 @@ import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import type { HexGridFile, HexTerrainFile, TerrainClass } from '../../../shared/hexmap';
 import type { Heightfield } from '../heightfield';
-import { addGrain, mix, type GroundPixels, type GroundSource } from '../ground';
+import { addGrain, mix, prepareGrain, type GroundPixels, type GroundSource } from '../ground';
+import type { Mist } from '../mist';
 import { hexAt, hexCenter, hexCorners } from '../hexmath';
 import { GROUP, type MapContext, type MapLayer } from './layer';
 
@@ -33,6 +34,8 @@ export const TERRAIN_LABELS: Record<TerrainClass, string> = {
 };
 /** Far tiles keep one vertex in this many heightmap pixels. */
 const FAR_STEP = 4;
+/** Rows of a tile's picture mixed in one step. */
+const ROWS = 48;
 /** A tile's shape is drawn in full once one heightmap pixel covers about this many screen pixels at its distance. */
 const FULL_AT_PX = 1.2;
 /** Tiles hang a skirt this deep (km) below their edges, so no gap shows where a full tile meets a thinned one. */
@@ -75,11 +78,10 @@ export class ReliefLayer implements MapLayer {
   private readonly ready: { tile: Tile; px: GroundPixels; detail: Detail; stamp: number }[] = [];
   private stamp = 0;
   private painted = 0;
-  private paintMs = 0;
-  /** Called when a tile's picture has arrived and is waiting for `pump`. */
-  onReady: () => void = () => {};
+  /** The picture being painted now, in steps, and the tiles whose full shape is still to be made. */
+  private painting: Generator<void, boolean> | null = null; private shapes: Tile[] = [];
 
-  constructor(private readonly ctx: MapContext, private readonly hf: Heightfield, private readonly source: GroundSource) {
+  constructor(private readonly ctx: MapContext, private readonly hf: Heightfield, private readonly source: GroundSource, private readonly mist: Mist) {
     this.mat = this.unlit('mapReliefMat');
     this.tileKm = (source.index.cellM * source.index.tilePx) / 1000;
     this.span = Math.round(this.tileKm / hf.cellKm);
@@ -151,12 +153,12 @@ export class ReliefLayer implements MapLayer {
     for (const t of this.tiles) {
       t.dist = Math.max(0, Math.hypot(t.x - eye.x, eye.y, t.z - eye.z) - r);
       const inView = seen(t.x, t.z, r);
-      t.near = t.dist < shapeReach && (t.full !== null || inView);
-      if (t.near && !t.full) t.full = this.patch(`mapFull${t.col},${t.row}`, t.i0, t.j0, t.i1, t.j1, 1);
+      t.near = t.dist < shapeReach && (t.full !== null || inView); // until its full shape is made it shows the thinned one
       t.want = 0;
       if (inView && t.dist < pictureReach && this.source.has(t.col, t.row)) views.push(t);
     }
     views.sort((a, b) => a.dist - b.dist);
+    this.shapes = this.tiles.filter(t => t.near && !t.full).sort((a, b) => a.dist - b.dist);
     const maxGrain = this.ctx.small ? MAX_GRAIN_SMALL : MAX_GRAIN, maxPlain = this.ctx.small ? MAX_PLAIN_SMALL : MAX_PLAIN;
     views.forEach((t, i) => { t.want = i < maxGrain && t.dist < grainReach ? 2 : i < maxPlain ? 1 : 0; });
     // Give back pictures out of view once more than the limit are held, farthest first.
@@ -182,46 +184,59 @@ export class ReliefLayer implements MapLayer {
       if (this.loading >= 6) return;
       t.busy = true; this.loading++;
       const detail = t.want, stamp = this.stamp;
-      this.source.tile(t.col, t.row).then(px => { this.ready.push({ tile: t, px, detail, stamp }); this.onReady(); }, e => { t.busy = false; console.warn('map: ground tile failed', e); })
+      this.source.tile(t.col, t.row).then(px => { this.ready.push({ tile: t, px, detail, stamp }); }, e => { t.busy = false; console.warn('map: ground tile failed', e); })
         .finally(() => { this.loading--; });
     }
   }
 
-  /** Paint waiting pictures for up to `ms` milliseconds, at least one; true if the view changed. Called once a frame, so panning stays smooth. */
-  pump(ms = 10): boolean {
-    const end = performance.now() + ms;
-    let any = false;
-    while (this.paintNext()) { any = true; if (performance.now() > end) break; }
-    return any;
+  /** Something waits to be drawn: call `step`, as often as the frame has time for. */
+  get busy(): boolean { return !!this.painting || this.shapes.length > 0 || this.ready.length > 0; }
+  /** The next bit of a picture or a tile's shape, a few milliseconds at most. True when the view has changed. */
+  step(): boolean {
+    if (!this.painting) {
+      const t = this.shapes.shift();
+      if (t) { t.full ??= this.patch(`mapFull${t.col},${t.row}`, t.i0, t.j0, t.i1, t.j1, 1); if (t.mat) t.full.material = t.mat; this.show(); return true; }
+      this.painting = this.paintNext();
+    }
+    const s = this.painting.next();
+    if (s.done) this.painting = null;
+    return s.done === true && s.value;
   }
 
-  private paintNext(): boolean {
+  private *paintNext(): Generator<void, boolean> {
     this.ready.sort((a, b) => a.tile.dist - b.tile.dist);
     const job = this.ready.shift();
     if (!job) return false;
-    const t0 = performance.now(), { tile: t, px, detail } = job;
-    t.busy = false;
-    if (job.stamp === this.stamp && t.want > 0) {
-      const scale = detail === 2 ? 2 : 1, w = this.hf.west + t.col * this.tileKm, n = this.hf.north - t.row * this.tileKm, km = this.tileKm / px.w;
-      const img = mix(px, { x: w, z: n, km }, (x, z) => this.hf.metresAt(x, z));
-      const tex = this.picture(img, scale, { x: w, z: n, km }, (data) => { if (detail === 2) addGrain(data, px.cover, px.w, scale, t.col * px.w * scale, t.row * px.h * scale); });
-      tex.coordinatesIndex = 1;
-      this.drop(t);
-      t.mat = this.unlit(`mapTileMat${t.col},${t.row}`);
-      t.mat.emissiveTexture = tex;
-      t.has = detail;
-      this.painted++; this.paintMs += performance.now() - t0;
-      t.far.material = t.mat; if (t.full) t.full.material = t.mat;
+    const { tile: t, px, detail } = job, wanted = (): boolean => job.stamp === this.stamp && t.want > 0;
+    let changed = false;
+    if (wanted()) {
+      const scale = detail === 2 ? 2 : 1, w = this.hf.west + t.col * this.tileKm, n = this.hf.north - t.row * this.tileKm, at = { x: w, z: n, km: this.tileKm / px.w }, metres = (x: number, z: number): number => this.hf.metresAt(x, z);
+      const img = new ImageData(px.w, px.h);
+      for (let j = 0; j < px.h; j += ROWS) { mix(px, at, metres, img, j, Math.min(px.h, j + ROWS)); yield; }
+      if (scale > 1) yield* prepareGrain();
+      const tex = yield* this.picture(img, scale, at, (d, from, to) => addGrain(d, px.cover, px.w, scale, t.col * px.w * scale, t.row * px.h * scale, from, to));
+      // The camera may have gone on meanwhile, or the walls are drawn otherwise now.
+      if (wanted()) {
+        tex.coordinatesIndex = 1;
+        this.drop(t);
+        t.mat = this.unlit(`mapTileMat${t.col},${t.row}`);
+        t.mat.emissiveTexture = tex;
+        t.has = detail;
+        this.painted++;
+        t.far.material = t.mat; if (t.full) t.full.material = t.mat;
+        changed = true;
+      } else tex.dispose();
     }
-    this.fetch();
-    return true;
+    t.busy = false;
+    this.fetch(); this.show();
+    return changed;
   }
 
   /** Pictures still on their way (for the QA scripts). */
-  get pending(): number { return this.loading + this.ready.length + this.tiles.filter(t => t.want > t.has).length; }
+  get pending(): number { return this.loading + this.ready.length + this.shapes.length + (this.painting ? 1 : 0) + this.tiles.filter(t => t.want > t.has).length; }
 
   /** Colors to a texture: scaled up smoothly, grain worked in, then walls and passes over the top. */
-  private picture(img: ImageData, scale: number, at: { x: number; z: number; km: number }, grain: (d: ImageData) => void): Texture {
+  private *picture(img: ImageData, scale: number, at: { x: number; z: number; km: number }, grain: (d: ImageData, from: number, to: number) => void): Generator<void, Texture> {
     const W = img.width * scale, H = img.height * scale;
     const src = document.createElement('canvas'), c = document.createElement('canvas');
     src.width = img.width; src.height = img.height; c.width = W; c.height = H;
@@ -229,12 +244,22 @@ export class ReliefLayer implements MapLayer {
     const g = c.getContext('2d', { willReadFrequently: true })!;
     g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
     g.drawImage(src, 0, 0, W, H);
-    if (scale > 1) { const d = g.getImageData(0, 0, W, H); grain(d); g.putImageData(d, 0, 0); }
+    if (scale > 1) {
+      yield;
+      const d = g.getImageData(0, 0, W, H);
+      for (let j = 0; j < H; j += ROWS * 2) { yield; grain(d, j, Math.min(H, j + ROWS * 2)); }
+      yield;
+      g.putImageData(d, 0, 0);
+    }
     const pxPerKm = scale / at.km;
     if (this.walls && this.grid && this.terrain) this.paintWalls(g, this.grid, this.terrain, {
       mx: x => (x / 1000 - at.x) * pxPerKm, my: y => (at.z - y / 1000) * pxPerKm, pxPerKm, x0: at.x, x1: at.x + W / pxPerKm, z0: at.z - H / pxPerKm, z1: at.z,
     });
-    const data = g.getImageData(0, 0, W, H).data;
+    yield;
+    const done = g.getImageData(0, 0, W, H), { data } = done;
+    yield;
+    this.mist.paint(done, at.x, at.z, 1 / pxPerKm);
+    yield;
     src.width = src.height = c.width = c.height = 0; // phones hold on to canvas memory otherwise
     const tex = RawTexture.CreateRGBATexture(new Uint8Array(data.buffer), W, H, this.ctx.scene, true, false, Texture.TRILINEAR_SAMPLINGMODE);
     tex.wrapU = Texture.CLAMP_ADDRESSMODE; tex.wrapV = Texture.CLAMP_ADDRESSMODE;
@@ -255,7 +280,8 @@ export class ReliefLayer implements MapLayer {
     const km = (this.hf.cellKm * this.hf.width) / o.w, at = { x: this.hf.west, z: this.hf.north, km };
     const img = mix(o, at, (x, z) => this.hf.metresAt(x, z));
     this.mat.emissiveTexture?.dispose();
-    this.mat.emissiveTexture = this.picture(img, 1, at, () => {});
+    const all = this.picture(img, 1, at, () => {});
+    for (;;) { const s = all.next(); if (s.done) { this.mat.emissiveTexture = s.value; break; } } // at once: without it there is no ground
     // Tiles keep their old picture until the new one is painted.
     for (const t of this.tiles) t.has = 0;
     this.fetch();
@@ -330,7 +356,7 @@ export class ReliefLayer implements MapLayer {
   /** What is drawn now, for the QA scripts. */
   get detail(): Record<string, number> {
     const n = (d: Detail) => this.tiles.filter(t => t.has === d && t.mat).length;
-    return { shapes: this.tiles.filter(t => t.near).length, plain: n(1), grain: n(2), pending: this.pending, msPerTile: Math.round(this.paintMs / Math.max(1, this.painted)) };
+    return { shapes: this.tiles.filter(t => t.near && t.full).length, plain: n(1), grain: n(2), pending: this.pending, painted: this.painted };
   }
 
   /** Whether the ground at world x, z shows its own close-up picture, or has none to show (for the QA scripts). */
@@ -342,7 +368,7 @@ export class ReliefLayer implements MapLayer {
   private show(): void {
     const any = this.tiles.some(t => t.near || t.mat);
     this.whole.setEnabled(this.visible && !any);
-    for (const t of this.tiles) { t.far.setEnabled(this.visible && any && !t.near); t.full?.setEnabled(this.visible && t.near); }
+    for (const t of this.tiles) { const full = t.near && !!t.full; t.far.setEnabled(this.visible && any && !full); t.full?.setEnabled(this.visible && full); }
   }
 
   setVisible(on: boolean): void { this.visible = on; this.show(); }

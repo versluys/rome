@@ -19,7 +19,7 @@
 //   treasurer.ts how a steward taxes, feeds and recruits
 //   ships.ts     the types of warship, as plain data
 //   water.ts     where ships go, harbors, and the mouths that decide who passes
-//   fleets.ts    building ships, going aboard and ashore, what the player sees of fleets
+//   fleets.ts    building ships, splitting a fleet, going aboard and ashore, what the player sees of fleets
 //   sailing.ts   voyages, guarded water, joining and attacking
 //   seabattle.ts a sea battle, settled at once
 //   admirals.ts  the stewards' ships
@@ -31,7 +31,7 @@ import { armyById, enemies, farBigger, fitMen, strongest, withArmy } from './arm
 import { leaderOf, led, named } from './commanders';
 import { battleArmies, battleWalls, settle } from './battles';
 import { realm, warn, withEconomy } from './economy';
-import { allShips, fleets, harbors, ownFleet, shipwork, sighted } from './fleets';
+import { allShips, fleets, harbors, ownFleet, shipwork, sighted, takeOn } from './fleets';
 import { explore, ground } from './ground';
 import { hashState } from './hash';
 import { readLand } from './land';
@@ -40,7 +40,7 @@ import { News } from './news';
 import { asArmy, asOne, garrisonOf, holderOf, places, sideOf } from './places';
 import { meetUp, ranks, tooMany } from './ranks';
 import { city, raise } from './recruit';
-import { planVoyage, reachBySea, setSail } from './sailing';
+import { planVoyage, reachBySea, refuge, setSail } from './sailing';
 import { stormHere } from './weather';
 import { nextTurn, walkOn } from './season';
 import { settling } from './settle';
@@ -65,7 +65,7 @@ export const createCampaign: CreateCampaign = world => {
   function apply(given: CampaignState, o: CampaignOrder | SeaOrder): OrderResult {
     const s = withEconomy(land, fit(given)), news = new News(land, s);
     const yes = (done: CampaignState): OrderResult => {
-      const state = led(meetUp(land, shorten(land, done, news), own, news));
+      const state = led(takeOn(land, meetUp(land, shorten(land, done, news), own, news), news));
       sighted(land, s, state, news);
       if (!state.battle) warn(land, s, state, o.kind === 'endTurn', news);
       // An older save starts from what he saw when he gave the order.
@@ -88,7 +88,7 @@ export const createCampaign: CreateCampaign = world => {
       return typeof done === 'string' ? no(done) : yes(done);
     }
 
-    if (o.kind === 'build' || o.kind === 'embark' || o.kind === 'land') {
+    if (o.kind === 'build' || o.kind === 'embark' || o.kind === 'land' || o.kind === 'detach') {
       const done = shipwork(land, s, o, id => own(s, id), news);
       return typeof done === 'string' ? no(done) : yes(done);
     }
@@ -125,7 +125,7 @@ export const createCampaign: CreateCampaign = world => {
       if (o.on === !!a.stand) return no(o.on ? `The ${a.name} is holding its ground already.` : `The ${a.name} was not told to hold its ground.`);
       return yes(withArmy(s, a.id, o.on ? { stand: true, goal: null, joins: null } : { stand: false }));
     }
-    if (o.kind === 'halt') return a.goal ? yes(withArmy(s, a.id, { goal: null, joins: null })) : no(`The ${a.name} has no march to stop.`);
+    if (o.kind === 'halt') return a.goal || a.boards !== undefined ? yes(withArmy(s, a.id, { goal: null, joins: null })) : no(`The ${a.name} has no march to stop.`);
     if (o.to === a.hex) return no(`The ${a.name} already stands there.`);
     const wrong = land.noGround(o.to);
     if (wrong) return no(wrong);
@@ -176,6 +176,7 @@ export const createCampaign: CreateCampaign = world => {
       reach: (s, fleet) => reachBySea(land, s, fleet),
       plan: (s, fleet, to) => planVoyage(land, s, fleet, to),
       storm: (s, fleet) => stormHere(land, s, fleet),
+      refuge: (s, fleet) => refuge(land, s, fleet),
       ships: allShips,
       harbors: s => harbors(land, withEconomy(land, s), ground(land, s).known),
       passages: s => land.water.passages.map(p => ({ id: p.id, name: p.name, hex: p.hex, holder: holdsPort(s, p.port) })),

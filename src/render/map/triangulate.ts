@@ -118,3 +118,13 @@ export function inRings(x: number, y: number, rings: Pt[][]): boolean {
   }
   return inside;
 }
+
+/** Where a line from west to east at this y crosses the rings, in order. A point on it is inside when an odd number of them lies east of it: the same answer as `inRings`, for a whole row at once. */
+export function crossings(y: number, rings: Pt[][]): number[] {
+  const out: number[] = [];
+  for (const ring of rings) for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const a = ring[i]!, b = ring[j]!;
+    if ((a[1] > y) !== (b[1] > y)) out.push(a[0] + ((y - a[1]) * (b[0] - a[0])) / (b[1] - a[1]));
+  }
+  return out.sort((p, q) => p - q);
+}

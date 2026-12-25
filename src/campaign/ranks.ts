@@ -41,7 +41,7 @@ export function meetUp(l: Land, start: CampaignState, own: (s: CampaignState, id
 }
 
 /** The units picked, in the order they stand in, and the ones that stay. Or why that cannot be. */
-function pick(units: readonly CampaignUnit[], ids: readonly number[], where: string): { out: CampaignUnit[]; stay: CampaignUnit[] } | string {
+export function pick(units: readonly CampaignUnit[], ids: readonly number[], where: string): { out: CampaignUnit[]; stay: CampaignUnit[] } | string {
   if (!ids.length) return 'Pick at least one unit.';
   if (new Set(ids).size !== ids.length || ids.some(id => !units.some(u => u.id === id))) return `Not all of those units are ${where}.`;
   return { out: units.filter(u => ids.includes(u.id)), stay: units.filter(u => !ids.includes(u.id)) };

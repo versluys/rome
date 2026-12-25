@@ -1432,6 +1432,61 @@
           ]
         }
       ]
+    },
+    "330": {
+      "changed": [
+        "Sea battles are shown on the map for about 12 seconds, with Skip. Ships on the map are half as large, and the winter sea looks dangerous.",
+        "With a unit picked, every tap on the map orders it, and Deselect lets it go. Tap a fleet to send troops aboard.",
+        "You can split a fleet and run from a storm with one button. At a gate, Next wave sends fresh units in."
+      ],
+      "watch": [
+        "Let two fleets meet and watch the whole battle once, on the phone too.",
+        "Attack a city with six units or more and use Next wave when the first units tire."
+      ],
+      "questions": [
+        {
+          "id": "film-length",
+          "type": "scale",
+          "ref": "watch.0",
+          "text": "How long is the sea battle on the map?",
+          "low": "Too short",
+          "high": "Too long"
+        },
+        {
+          "id": "film-story",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "Could you follow who was winning?",
+          "options": [
+            "Yes, all the way",
+            "Only at the end",
+            "No"
+          ]
+        },
+        {
+          "id": "wave-use",
+          "type": "choice",
+          "ref": "watch.1",
+          "text": "Did Next wave do what you expected?",
+          "options": [
+            "Yes",
+            "It came too late",
+            "It came too early",
+            "I did not use it"
+          ]
+        },
+        {
+          "id": "boarding",
+          "type": "choice",
+          "ref": "changed.1",
+          "text": "Is it clear now how to get troops onto a fleet?",
+          "options": [
+            "Yes",
+            "I found it after a while",
+            "No"
+          ]
+        }
+      ]
     }
   }
 }

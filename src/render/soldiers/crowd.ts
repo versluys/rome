@@ -1,16 +1,13 @@
 // Draws a crowd of one figure with thin instances (#201). The caller writes one matrix per man into
 // `buf`; an empty slot is all zeros. A baked figure is split over three levels of detail by distance
 // from the camera, men outside the view are skipped, and each man gets his own height and shade. A box
-// figure (the fallback when the troop file did not load) is drawn as one mesh.
+// figure (the fallback when the figures did not load) is drawn as one mesh.
 import type { Scene } from '@babylonjs/core/scene';
-import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import '@babylonjs/core/Meshes/thinInstanceMesh';
 import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
-import { LODS, motionOf, troopMaterial, troopMesh, troopsReady } from '../style/troops/load';
-import type { FactionId } from '../style';
-import { troop, type FigureId } from '../style/troops/roster';
-import { inColors } from './livery';
+import { LODS, motionOf, troopMaterial, troopMesh } from '../style/troops/load';
+import type { FigureId } from '../style/troops/roster';
 import type { MotionTable } from '../style/troops/motion';
 
 /** Metres from the camera to the end of the near and the middle level, and the most men drawn near. */
@@ -72,13 +69,12 @@ export class TroopCrowd implements Crowd {
   readonly motion: MotionTable; private readonly mat: StandardMaterial;
   private readonly lod: { mesh: Mesh; m: Float32Array; c: Float32Array; a: Float32Array; d: Float32Array; n: number }[] = [];
   /** How tall each man is drawn, 1 is as modelled. */ readonly size: Float32Array; private readonly tint: Float32Array;
-  constructor(private readonly view: CrowdView, id: FigureId, n: number, private readonly corpse = false, faction?: FactionId) {
+  constructor(private readonly view: CrowdView, id: FigureId, n: number, private readonly corpse = false) {
     this.motion = motionOf(id); this.mat = troopMaterial(view.scene, id, corpse); this.anim = new Float32Array(n * 4); this.dirt = new Float32Array(n * 4);
     this.buf = new Float32Array(n * 16); this.size = new Float32Array(n); this.tint = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) { this.size[i] = 0.965 + 0.075 * rand(i, 1); const b = 0.88 + 0.2 * rand(i, 2), w = (rand(i, 3) - 0.5) * 0.06; this.tint[i * 3] = b + w; this.tint[i * 3 + 1] = b; this.tint[i * 3 + 2] = b - w; }
     for (let k = 0; k < LODS; k++) {
       const mesh = troopMesh(view.scene, id, k); mesh.material = this.mat;
-      if (faction) { const col = mesh.getVerticesData(VertexBuffer.ColorKind) as Float32Array, own = inColors(col, troop(id).side, faction); if (own !== col) mesh.setVerticesData(VertexBuffer.ColorKind, own, false, 4); }
       const m = new Float32Array(n * 16), c = new Float32Array(n * 4).fill(1), a = new Float32Array(n * 4), d = new Float32Array(n * 4);
       mesh.thinInstanceSetBuffer('matrix', m, 16, false); mesh.thinInstanceSetBuffer('color', c, 4, false);
       mesh.thinInstanceSetBuffer('anim', a, 4, false); mesh.thinInstanceSetBuffer('dirt', d, 4, false);
@@ -107,4 +103,3 @@ export class TroopCrowd implements Crowd {
   }
   dispose(): void { for (const l of this.lod) l.mesh.dispose(); this.mat.dispose(); }
 }
-export { troopsReady };
