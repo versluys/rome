@@ -75,7 +75,7 @@ export function tradeSection(i: TradeInput): HTMLElement | false {
 
   const load = (c: CaravanView): string => loadWords(c.load as Goods), goal = (c: CaravanView): string => names.get(goalOf(c)) ?? FACTION_NAMES[c.to];
   const going = (c: CaravanView): string => (c.to !== player ? `${load(c)} to ${FACTION_NAMES[c.to]}` : c.from === player ? `${load(c)} to ${goal(c)}` : `${load(c)} from ${FACTION_NAMES[c.from]} to ${goal(c)}`);
-  const why = trade.idle();
+  const why = trade.idle() ?? (needs && 'The next caravan sets out when you end the turn.');
   const road: (HTMLElement | false)[] = [h('div', { class: 'headline' }, h('h3', { text: 'On the road' }), !mine.length && h('span', { class: 'quiet', text: 'Nothing' })),
     !mine.length && !!why && h('small', { class: 'quiet', text: why }),
     mine.length > 0 && h('ul', { class: 'units' }, ...mine.map(c => h('li', {}, h('span', { text: going(c) }), h('span', { text: cap(when(c)) }))))];

@@ -180,7 +180,7 @@ describe('what explains is in a tooltip (#300)', () => {
   it('leaves names, numbers, states and the engine\'s reasons in both sections', () => {
     const faction = '(Aquilar|Tallas|Almadena|Morivik)', load = '\\d+ (copper|tin|bronze)( and \\d+ (copper|tin|bronze))?', road = 'The ([A-Z]\\w+ road|road (through|from) [A-Z]\\w+)';
     const allowed = [`(Trade|Stores|On the road|Buy metal|Sell|Nothing|Empty|Copper|Tin|Bronze|Now|Next turn|${faction})`, '[+\\u2212]?[\\d,]+', '(copper|tin|bronze)', `${load}( from ${faction})? to [A-Z]\\w+`, '\\d+ turns?', 'Waits for the snow', '\\d+( in \\d+ turns?|, waits for the snow)?',
-      'A load of (tin|copper): [\\d,]+ coin', `${road}: (in use|open, not in use), \\d+ turns?`, `${road} is cut\\. .+\\.`].map(r => new RegExp(`^${r}$`));
+      'A load of (tin|copper): [\\d,]+ coin', 'The next caravan sets out when you end the turn\\.', `${road}: (in use|open, not in use), \\d+ turns?`, `${road} is cut\\. .+\\.`].map(r => new RegExp(`^${r}$`));
     for (const f of ['valley', 'basin', 'southland', 'cascadia'] as const) for (const change of [(s: CampaignState) => s, (s: CampaignState) => held(s, 'vegas'), (s: CampaignState) => held(s, 'vegas', 'inyo')]) {
       const g = table(f, change);
       for (let turn = 0; turn < 3; turn++) {
