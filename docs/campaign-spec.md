@@ -425,7 +425,7 @@ Eric approved the kind of ship each navy has, Aquilar's on Dec 24: option A of `
 
 **The stewards never split.** They keep one fleet in one harbor and hunt only what it can beat. In parts it could beat less, and the numbers above say it would lose more. They do judge a player's hex by all the squadrons in it, so single squadrons are no bait.
 
-**What is still weak:** one squadron guards as much water as a great fleet and shuts a harbor just as well. That was so before, but splitting makes it cheap to shut several.
+**What is still weak:** one squadron guards as much water as a great fleet and shuts a harbor just as well. That was so before, but splitting makes it cheap to shut several. And two older ways to spend the season at once cost no danger: an attack, and taking a tired army aboard on an open winter shore. Neither needs a split fleet.
 
 ### Winter at sea
 
