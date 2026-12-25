@@ -139,6 +139,8 @@ export interface ShipBuild {
 /** One side of a sea battle, before and after. */
 export interface SeaSide {
   readonly fleet: number;
+  /** Every fleet that fought on this side, the one named first (#319: fleets of one side in a hex fight as one). Missing when only `fleet` did. */
+  readonly fleets?: readonly number[];
   readonly faction: FactionCode;
   readonly name: string;
   /** Squadrons that fought, and how many of them were sunk or taken. */

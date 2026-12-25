@@ -545,6 +545,7 @@ describe('a fleet that is split', () => {
       for (let seed = 0; seed < 40; seed++) {
         const [whole, parts] = [false, true].map(split => hunt(5, 6, seed, split).do({ kind: 'sail', fleet: 900, to: '22,-1' })) as [Game, Game], [a, b] = [whole, parts].map(g => g.events.find(e => e.kind === 'seaBattle')!.sea!) as [NonNullable<typeof whole.events[number]['sea']>, NonNullable<typeof whole.events[number]['sea']>];
         expect(b.film).toEqual(a.film);
+        expect([a.sides.map(x => x.fleets), b.sides.map(x => x.fleets)]).toEqual([[undefined, undefined], [undefined, [950, 5001, 5002, 5003, 5004, 5005]]]); // every fleet that fought is told
         expect([b.winner, b.rounds, b.sides.map(x => [x.ships, x.sunk])]).toEqual([a.winner, a.rounds, a.sides.map(x => [x.ships, x.sunk])]);
         for (const f of ['valley', 'cascadia'] as const) expect(afloat(parts, f)).toEqual(afloat(whole, f));
         expect(new Set(parts.s.fleets!.filter(f => f.faction === 'cascadia').map(f => f.hex)).size).toBeLessThanOrEqual(1); // beaten, they run together
