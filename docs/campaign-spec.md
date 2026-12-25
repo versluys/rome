@@ -620,6 +620,16 @@ Every army of another faction is an enemy until there are treaties.
 - **A dead general is not replaced in his army** (Eric, Dec 5). A captain leads it on: `led` is then `captain` and `captain` is empty (Eric, Dec 24).
 - **The general is dead when his unit has no men left.** The contract does not say whether the man himself fell.
 
+## The ground of a battle
+
+From issue #229 (Phase 4). `battleSite` in `src/campaign/fields.ts` says where the pending battle is fought. The rules for slope and high ground are the battle's, in `docs/sim-spec.md`.
+
+- **A real battlefield in the hex** (nine hexes have one) is where the battle is fought.
+- **Any other hex** has one to three kinds of country, the likeliest first. The battle is fought on one of the average maps of one of them (Eric, Dec 10: a fixed set of average maps, a few for each hex). Six ways in ten lead to the first kind. A mountain pass is always fought in a pass.
+- **The step decides, not chance.** The same attack, from the same hex into the same hex, always meets the same ground. From another side it may be another.
+- **At a capital or town** the battle keeps the level field with the wall.
+- **Settling** does not look at the ground yet. Its numbers come from battles on the open field.
+
 ## The result of a battle
 
 - Every unit's `left`, `killed` and `fled` must add up to the men it brought. Otherwise the result is refused and the battle still waits.
