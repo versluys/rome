@@ -1,6 +1,6 @@
 // Loads the baked troop figures and turns them into Babylon meshes that move (#201, #207).
-// Owned by the Art agent. Render calls loadTroops() once, then troopMesh() per figure and level, and
-// gives every man four numbers for his pose (`anim`) and four for his dirt (`dirt`).
+// Owned by the Art agent. Render calls loadTroops() with the figures it is going to draw, then troopMesh() per
+// figure and level, and gives every man four numbers for his pose (`anim`) and four for his dirt (`dirt`).
 import type { Scene } from '@babylonjs/core/scene';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
@@ -11,21 +11,40 @@ import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { Constants } from '@babylonjs/core/Engines/constants';
 import type { UniformBuffer } from '@babylonjs/core/Materials/uniformBuffer';
-import url from '../../../../assets/troops/troops.bin?url';
 import { decode } from './format';
 import type { LodMesh } from './format';
 import { motionTable } from './motion';
 import type { MotionTable } from './motion';
+import { FIGURES, troop } from './roster';
 import type { FigureId } from './roster';
 
-let data: Record<string, LodMesh[]> | null = null;
-/** Fetch the figures. Returns false if they cannot be loaded; the caller then keeps the box figures. */
-export async function loadTroops(): Promise<boolean> {
-  if (data) return true;
-  try { const r = await fetch(url); if (!r.ok) return false; data = decode(await r.arrayBuffer()); return true; }
-  catch (e) { console.warn('troop figures did not load', e); return false; }
+/** Where each figure's file is. Only the addresses are in the program. */
+const URLS = import.meta.glob<string>('../../../../assets/troops/troop-*.bin', { query: '?url', import: 'default', eager: true });
+const data = new Map<string, LodMesh[]>(), coming = new Map<FigureId, Promise<boolean>>();
+
+/** Two tries: one lost answer on a phone should not put a whole army in boxes. */
+async function fetched(url: string): Promise<ArrayBuffer> {
+  for (let left = 1; ; left--) try { const r = await fetch(url); if (!r.ok) throw new Error(`${r.status} for ${url}`); return await r.arrayBuffer(); } catch (e) { if (!left) throw e; }
 }
-export const troopsReady = (): boolean => data !== null;
+/** Fetch one figure, and the figure whose shape it shares. Whoever asks again gets the same answer, and one that failed is tried again. */
+function load(id: FigureId): Promise<boolean> {
+  let p = coming.get(id);
+  if (!p) {
+    const like = troop(id).like as FigureId | undefined, shape = like ? load(like) : true;
+    p = (async () => {
+      const buf = await fetched(URLS[`../../../../assets/troops/troop-${id}.bin`]!);
+      if (!await shape) return false;
+      data.set(id, decode(buf, k => data.get(k))[id]!); return true;
+    })().catch(e => { console.warn(`the figure ${id} did not load`, e); return false; }).then(ok => { if (!ok) coming.delete(id); return ok; });
+    coming.set(id, p);
+  }
+  return p;
+}
+/**
+ * Fetch these figures, or all of them. One that is here already is not fetched again. Returns false if any of
+ * them cannot be loaded; the caller then keeps the box figures.
+ */
+export async function loadTroops(ids: readonly FigureId[] = FIGURES): Promise<boolean> { return (await Promise.all(ids.map(load))).every(Boolean); }
 export const LODS = 3;
 
 const tables = new Map<FigureId, MotionTable>();
@@ -144,7 +163,7 @@ export function troopMaterial(scene: Scene, id: FigureId, dead = false): Standar
 
 /** One figure at one level of detail (0 near, 2 far), facing +z with feet at y = 0, ready for thin instances. */
 export function troopMesh(scene: Scene, id: FigureId, lod: number): Mesh {
-  const d = data?.[id]?.[lod];
+  const d = data.get(id)?.[lod];
   if (!d) throw new Error(`troop figure ${id} level ${lod} is not loaded`);
   const m = new Mesh(`troop-${id}-${lod}`, scene), vd = new VertexData();
   vd.positions = d.pos; vd.normals = d.nrm; vd.colors = d.col; vd.indices = d.idx;

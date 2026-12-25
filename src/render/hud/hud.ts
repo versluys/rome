@@ -7,6 +7,7 @@ import type { Selection } from '../selection';
 import { bannerHolder, type BattleStateView, type UnitView } from '../sim-view';
 import { BattleLog } from './battle-log';
 import { ICONS } from './icons';
+import { waveCount, waveNames, waveOf } from './wave';
 
 /** Under a side's strength while its last stand holds (#301). */
 const STANDS = 'Making a stand';
@@ -91,6 +92,15 @@ export class Hud {
     b.disabled = cd > 0; b.textContent = cd > 0 ? 'Rally ' + cd + 's' : 'Rally';
   }
 
+  /** Next wave (#319): there only while it would do something. */
+  refreshWave(): void {
+    const w = waveOf(SIM, this.me);
+    show('oWave', !!w); if (!w) return;
+    const n = $('waveN'), b = $('oWave'), text = waveCount(w), tip = `${b.dataset.words ??= b.dataset.tip ?? ''}${waveNames(w)}`;
+    if (n.textContent !== text) n.textContent = text;
+    if (b.dataset.tip !== tip) b.dataset.tip = tip;
+  }
+
   toggleFormationMenu(): void { $('fmenu').classList.toggle('hide'); }
   closeFormationMenu(): void { $('fmenu').classList.add('hide'); }
 
@@ -141,6 +151,6 @@ export class Hud {
       q('.gb').textContent = u.group ? 'G' + u.group : ''; el.classList.toggle('insp', !!u.inspired && u.state === 'ready');
       el.classList.toggle('wav', u.mlabel === 'Wavering'); el.classList.toggle('rout', u.state === 'routing'); el.classList.toggle('dead', !SIM.active(u));
     }
-    this.log.pull(S); this.refreshRally();
+    this.log.pull(S); this.refreshRally(); this.refreshWave();
   }
 }

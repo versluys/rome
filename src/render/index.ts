@@ -22,6 +22,7 @@ import { OrderMarker } from './scene/marker';
 import { BattleCamera } from './camera/camera';
 import { CLEAR_FOOT, CLEAR_SADDLE } from './camera/first-person';
 import { Armies } from './soldiers/armies';
+import { figuresOf } from './soldiers/figures';
 import { loadTroops } from './style/troops/load';
 import { Banners } from './soldiers/banners';
 import { Hud } from './hud/hud';
@@ -59,7 +60,8 @@ export async function startBattleView(setup: BattleSetup = SANDBOX): Promise<Bat
   const page = battlePage(), { me, campaign } = setup;
   if (campaign) dressForCampaign(setup);
   offerKeepWatching(!campaign);
-  await loadTroops(); // the baked figures (#201); without them the battle runs with the box figures
+  // The baked figures (#201) of the units that fight, and no others (#319). Without them the battle runs with the box figures.
+  const baked = await loadTroops(figuresOf(setup.config().armies ?? SIM.ARMIES, setup.factions, SIM.TYPES));
   if (page.gone.aborted) return { pause: () => undefined, close: () => undefined }; // closed while they loaded
   dressSides(setup.factions);
   applySideCss(me); // faction colors from src/render/style/ for the page and the battle log
@@ -76,7 +78,7 @@ export async function startBattleView(setup: BattleSetup = SANDBOX): Promise<Bat
   buildTerrain(scene, H);
   const kit = createMeshKit(scene);
   buildTrees(kit, H, buildCity(kit, session.S, H));
-  const armies = new Armies(kit, H);
+  const armies = new Armies(kit, H, baked);
 
   const sel = new Selection(state, active, () => !session.replaying);
   const banners = new Banners(scene, u => sel.has(u));

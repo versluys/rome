@@ -41,7 +41,7 @@ export const textOn = (bg: string): string => contrast(bg, LIGHT_TEXT) >= contra
 
 export interface SideColors {
   readonly faction: FactionId;
-  /** Whose men and clothes the soldiers are drawn with: 0 the Republic's figures, 1 the Clans'. */
+  /** Which shapes the box soldiers take: 0 the Republic's, 1 the Clans'. The baked figures go by the faction. */
   readonly kit: Side;
   readonly palette: FactionPalette;
   /** Bars, card icon tiles, command lines in the log. */
@@ -61,7 +61,7 @@ export interface SideColors {
   readonly rout: string;
 }
 
-/** Only two peoples have figures so far. Tallas and Almadena borrow them, as they borrow the units (START_LIST in src/campaign/rules.ts, until #256). */
+/** The box soldiers (soldiers/meshes.ts), drawn when the figures do not load, know only two peoples. */
 const KIT: Readonly<Record<FactionId, Side>> = { valley: 0, basin: 0, cascadia: 1, southland: 1 };
 
 function sideColors(faction: FactionId): SideColors {
