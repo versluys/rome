@@ -60,12 +60,13 @@ const colors = (f: FactionCode): string => `--lead:${FACTION_COLORS[f].lead};--o
 
 /** "Carquinez 2" for the Carquinez Span Galleys 2: the card is narrow, and the kind is in the heading and the tooltip. */
 const shortShip = (x: SeenShip, t: ShipView | undefined): string => (t ? x.name.replace(` ${t.label}`, '') : x.name);
-function shipCard(x: SeenShip, types: ReadonlyMap<string, ShipView>): string {
+function shipCard(x: SeenShip, types: ReadonlyMap<string, ShipView>, pick: boolean): string {
   const word = damage(x), t = types.get(x.t);
-  return `<li class="uc${word ? (word === 'Damaged' ? ' hurt' : ' hurt bad') : ''}"${tipAttr(joinTips(`${x.name}\tHulls at ${x.hull} of 100.`, t && ratings(t), word && `${word}\t${DAMAGE[word]} ${MEND}`))}>`
+  return `<li class="uc${word ? (word === 'Damaged' ? ' hurt' : ' hurt bad') : ''}"${tipAttr(joinTips(`${x.name}\tHulls at ${x.hull} of 100.`, t && ratings(t), word && `${word}\t${DAMAGE[word]} ${MEND}`))}${pick ? ` data-unit="${x.id}" role="button" tabindex="0" aria-pressed="false"` : ''}>`
     + `<span class="ic" aria-hidden="true">${SHIP_ICON}</span><span class="nm">${esc(shortShip(x, t))}</span><span class="ct"><b>${x.hull}</b>%</span><span class="bar" aria-hidden="true"><i style="width:${Math.max(4, x.hull)}%"></i></span><span class="wd">${word}</span></li>`;
 }
-export const fleetCards = (f: SeenFleet, types: ReadonlyMap<string, ShipView>): string | undefined => (f.detail === 'full' ? `<ul tabindex="0" aria-label="Squadrons of the ${esc(f.name)}" style="${colors(f.faction)}">${f.ships.map(x => shipCard(x, types)).join('')}</ul>` : undefined);
+/** The squadrons of a fleet he can count, as cards. `pick`: he can pick them, to split them off. */
+export const fleetCards = (f: SeenFleet, types: ReadonlyMap<string, ShipView>, pick = false): string | undefined => (f.detail === 'full' ? `<ul ${pick ? 'role="group"' : 'tabindex="0"'} aria-label="Squadrons of the ${esc(f.name)}" style="${colors(f.faction)}">${f.ships.map(x => shipCard(x, types, pick)).join('')}</ul>` : undefined);
 
 /** The panel for a fleet that is not his. */
 export function inspectFleet(f: SeenFleet, types: ReadonlyMap<string, ShipView>): PanelState {
@@ -134,6 +135,13 @@ export function boardOffers(api: Pick<CampaignApi, 'apply'>, s: CampaignState, a
     else list.push({ id: `embark:${a.id}:${f.id}`, order, small: true, label: from === 'army' ? `Go aboard the ${f.name}` : `Take the ${a.name} aboard`, tip: `The whole army goes aboard and sails with the fleet. It can go ashore again wherever the fleet lies, or right beside it.${a.goal ? ' The march it is on is called off.' : ''}` });
   }
   return { list, no };
+}
+
+/** With squadrons of a fleet picked: a fleet of their own, or why not (#319). */
+export function splitOffers(api: Pick<CampaignApi, 'apply'>, s: CampaignState, f: OwnFleet, picked: readonly number[]): SeaOffers {
+  if (!picked.length) return { list: [], no: [] };
+  const order: SeaOrder = { kind: 'detach', fleet: f.id, ships: picked }, why = refusal(api, s, order);
+  return why ? { list: [], no: [why] } : { list: [{ id: 'detach', label: 'Split off', order, tip: `The squadrons you picked become a fleet of their own, with the movement this one has left.${f.army ? ` The ${f.army.name} stays aboard the ${f.name}.` : ''}` }], no: [] };
 }
 
 /** The hexes where the army aboard can go ashore now, out of those the fleet can put it in, and why not when there are none. `near`: its own hex first. */

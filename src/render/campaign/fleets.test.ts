@@ -269,3 +269,82 @@ describe('the short panel of a fleet', () => {
     expect(of(80, 50, 13)).toBe(', 2 wrecked');
   });
 });
+
+describe('splitting a fleet (#319)', () => {
+  const own = fleet(900, 'valley', GATE, 'span', 3), s = scene(1, own);
+  const cards = (m: ReturnType<typeof open>): string[] => [...m.panel()!.roster!.matchAll(/data-unit="(\d+)"/g)].map(x => x[1]!);
+  it('is done with the cards and one button, by finger and by mouse, and he goes on with the new fleet', async () => {
+    for (const touch of [false, true]) {
+      const m = open(s, { touch }); m.armies.qa.fleet(900);
+      expect(cards(m)).toEqual(['9000', '9001', '9002']);
+      m.armies.qa.unit(9001); m.armies.qa.unit(9002);
+      expect([...m.panel()!.picked!]).toEqual([9001, 9002]);
+      expect(touch ? m.panel()!.note : m.facts()[0]).toBe('2 squadrons picked');
+      expect(m.acts()).toEqual(['Split off', 'Pick all', 'Pick none']);
+      m.armies.panel.onAct('detach');
+      const order = { kind: 'detach', fleet: 900, ships: [9001, 9002] } as const;
+      expect(m.orders).toEqual([order]);
+      const r = done(s, order);
+      await m.play(r.events, r.state);
+      const made = r.state.fleets!.find(f => f.id !== 900)!;
+      expect(m.armies.qa.ships().selected).toBe(made.id);
+      expect(m.panel()!.name).toBe(made.name);
+      expect(m.armies.qa.state().picks).toEqual([]);
+    }
+  });
+  it('says why not when all are picked, or when those that stay cannot carry the army', () => {
+    const m = open(s); m.armies.qa.fleet(900); m.armies.qa.act('all');
+    expect(m.acts()).toEqual(['Pick none']);
+    expect(m.panel()!.lines.join()).toMatch(/has to stay/);
+    m.armies.back();
+    expect(m.armies.qa.state().picks).toEqual([]);
+    expect(m.armies.qa.ships().selected).toBe(900);
+  });
+  it('has nothing to pick in a fleet of one, or in a fleet that is not his', () => {
+    const m = open(scene(1, fleet(900, 'valley', GATE, 'span', 1), fleet(901, 'southland', '-31,29', 'sunbeak', 3)));
+    m.armies.qa.fleet(900); expect(cards(m)).toEqual([]);
+    m.armies.qa.fleet(901); expect(m.panel()!.roster).toContain('Squadrons of'); expect(cards(m)).toEqual([]);
+  });
+  it('does not lose his cards when the mouse goes over the water', () => {
+    const m = open(s); m.armies.qa.fleet(900); m.armies.qa.unit(9001); m.point(SEA);
+    expect(m.panel()!.title).toBeUndefined();
+    expect(m.acts()).toContain('Split off');
+  });
+});
+
+describe('run for harbor (#319)', () => {
+  const out = fleet(900, 'valley', '-31,27', 'span', 3), s = scene(4, out);
+  /** The engine with a refuge that this test made up: the way to the Golden Gate, with a danger on it. */
+  const with_ = (refuge: SeaApi['refuge']): object => ({ ...api, sea: { ...api.sea, refuge } });
+  const gate = (storm: number): SeaApi['refuge'] => (x, id) => { const plan = api.sea.plan(x, id, GATE)!; return { to: GATE, name: 'San Francisco Bay', plan: { ...plan, storms: plan.stops.map(() => storm) } }; };
+  it('shows where to and the danger on the way before he presses, and one press sends it, by finger too', () => {
+    for (const touch of [false, true]) {
+      const m = open(s, { api: with_(gate(7)), touch }); m.armies.qa.fleet(900);
+      expect(m.facts()[0]).toMatch(/^Storm danger: \d+% if it stays at sea$/);
+      expect(m.facts().slice(1, 3)).toEqual(['San Francisco Bay: this turn', 'Storm on the way: 7%']);
+      expect(page.flags).toMatchObject([{ goal: true, storm: 'Storm 7%' }]);
+      const small = smallState(m.panel()!);
+      expect(small.facts!.map(f => f.text)).toHaveLength(3);
+      expect(small.acts!.find(a => a.main)!.label).toBe('Run for harbor');
+      m.armies.panel.onAct('refuge');
+      expect(m.orders).toEqual([{ kind: 'sail', fleet: 900, to: GATE }]);
+    }
+  });
+  it('is not there when it is safe, and is said plainly when there is no harbor', () => {
+    const calm = open(scene(4, { ...out, hex: GATE }), { api: with_(gate(7)) }); calm.armies.qa.fleet(900);
+    expect(calm.acts()).not.toContain('Run for harbor');
+    const lost = open(s, { api: with_(() => null) }); lost.armies.qa.fleet(900);
+    expect(lost.panel()!.lines).toContain('There is no safe harbor it can run to.');
+    const old = open(s, { api: with_(undefined) }); old.armies.qa.fleet(900);
+    expect(old.acts()).not.toContain('Run for harbor');
+  });
+  it('the button beside End turn goes to the fleet in danger first, and then to the armies', () => {
+    const m = open(s, { api: with_(gate(7)) });
+    m.armies.next();
+    expect(m.armies.qa.ships().selected).toBe(900);
+    expect(m.acts()).toContain('Run for harbor');
+    m.armies.next();
+    expect(m.armies.qa.ships().selected).toBeNull();
+    expect(m.armies.qa.state().selected).not.toBeNull();
+  });
+});
