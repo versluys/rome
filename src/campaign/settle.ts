@@ -9,19 +9,19 @@ import { fighters } from './battles';
 import type { Land } from './land';
 import { asOne } from './places';
 import { roll } from './rng';
-import { FLED_BACK_PERCENT, SETTLE_BLEEDS, SETTLE_GENERAL, SETTLE_GENERAL_FALLS, SETTLE_HOLDS, SETTLE_KILLED, SETTLE_LUCK, SETTLE_MOST, SETTLE_POWER, SETTLE_PRICE, SETTLE_SURE, SETTLE_WORTH } from './rules';
+import { FLED_BACK_PERCENT, SETTLE_BLEEDS, SETTLE_GENERAL, SETTLE_GENERAL_FALLS, SETTLE_HOLDS, SETTLE_KILLED, SETTLE_LUCK, SETTLE_MOST, SETTLE_POWER, SETTLE_PRICE, SETTLE_SURE, SETTLE_WORN, SETTLE_WORTH } from './rules';
 
 export type Circumstance = 'open' | 'stand' | 'gate';
 type Units = readonly CampaignUnit[];
 
-/** What one man of a type is worth in battle, in hundredths. */
-const worth = (t: string): number => Math.round(typeOf(t).val * (SETTLE_WORTH[t] ?? 100));
+/** What a unit is worth in battle: its men, and a little for those it lacks, each by what a man of its type is worth. In ten thousandths of a plain man. */
+const worth = (u: CampaignUnit): number => (u.men * 100 + (typeOf(u.t).men - u.men) * SETTLE_WORN) * Math.round(typeOf(u.t).val * (SETTLE_WORTH[u.t] ?? 100));
 /**
- * The strength of a side: its men, each by what his type is worth. An army with a general is worth more. His guard is not
+ * The strength of a side: what its units are worth. An army with a general is worth more. His guard is not
  * counted besides, unless it is all there is.
  */
 export function strength(units: Units): number {
-  const all = (us: Units): number => us.reduce((n, u) => n + u.men * worth(u.t), 0), rank = units.filter(u => !isGeneral(u));
+  const all = (us: Units): number => us.reduce((n, u) => n + worth(u), 0), rank = units.filter(u => !isGeneral(u));
   return rank.length === units.length ? all(units) : Math.round((all(rank.length ? rank : units) * SETTLE_GENERAL) / 100);
 }
 

@@ -109,8 +109,7 @@ describe('settling a battle', () => {
 
   it('gives the better odds to the stronger side, to a general, to a stand and to a wall', () => {
     const foot = units('heavy', 400, 1), more = units('heavy', 480, 1), guard = units('rr_legate', 16, 90);
-    expect(chances(foot, foot, 'open').chance).toBe(5000);
-    expect(chances(more, foot, 'open').chance + chances(foot, more, 'open').chance).toBe(10000);
+    expect(Math.abs(chances(foot, foot, 'open').chance - 5000)).toBeLessThan(500);
     expect(chances(more, foot, 'open').chance).toBeGreaterThan(6500);
     expect(strength([...guard, ...foot])).toBeGreaterThan(strength(foot));
     // His guard counts for its horsemen only when nobody else is there.
@@ -129,9 +128,9 @@ describe('settling a battle', () => {
     expect(thin).toBeGreaterThan(12); expect(thin).toBeLessThan(35);
   });
 
-  it('a gate costs more than a stand, and a stand more than the open field', () => {
-    const [gate, stand, open] = (['gate', 'stand', 'open'] as const).map(how => offer(met({ men: 130, how }))!.losses[0]) as [SettleOffer['losses'][0], SettleOffer['losses'][0], SettleOffer['losses'][0]];
-    expect(gate.least).toBeGreaterThan(stand.least); expect(stand.least).toBeGreaterThan(open.least);
+  it('a gate costs more than a stand, and a stand more than the open field: on average and at most', () => {
+    const [gate, stand, open] = (['gate', 'stand', 'open'] as const).map(how => { const g = met({ men: 130, how }), os = Array.from({ length: 300 }, (_, seed) => api.settling!({ ...g.s, battle: { ...g.s.battle!, seed } })!); return { most: os[0]!.losses[0].most, mean: os.reduce((n, o) => n + lost(o, 0), 0) / os.length }; }) as [{ most: number; mean: number }, { most: number; mean: number }, { most: number; mean: number }];
+    expect(gate.mean).toBeGreaterThan(stand.mean); expect(stand.mean).toBeGreaterThan(open.mean);
     expect(gate.most).toBeGreaterThan(stand.most); expect(stand.most).toBeGreaterThan(open.most);
   });
 

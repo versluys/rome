@@ -42,16 +42,16 @@ function numbers(bs: readonly Fought[]): void {
   const raw = bs.map(b => ({ b, a: b.a.map(u => ({ ...u, id: 0, name: '' })), d: b.d.map(u => ({ ...u, id: 0, name: '' })) }));
   // The likeliest numbers, one after the other, until none moves. `KEEP` holds a type near its `val` until enough battles say otherwise.
   const KEEP = 0.003, types = [...new Set(raw.flatMap(x => [...x.a, ...x.d]).map(u => u.t))].filter(t => typeIn(t).cls !== 'cap').sort();
-  const parts = (us: typeof raw[0]['a']) => ({ men: types.map(t => us.filter(u => u.t === t).reduce((n, u) => n + u.men * typeIn(t).val, 0)), general: us.some(u => clsOf(u) === 'cap') });
+  const parts = (us: typeof raw[0]['a']) => ({ men: types.map(t => us.filter(u => u.t === t).reduce((n, u) => n + u.men * typeIn(t).val, 0)), lacks: types.map(t => us.filter(u => u.t === t).reduce((n, u) => n + (typeIn(t).men - u.men) * typeIn(t).val, 0)), general: us.some(u => clsOf(u) === 'cap') });
   const bare = raw.map(({ b, a, d }) => ({ a: parts(a), d: parts(d), how: b.how, won: b.winner === 0 })).filter(x => x.a.men.some(Boolean) && x.d.men.some(Boolean));
   const off = (p: readonly number[]): number => {
-    const force = (x: ReturnType<typeof parts>): number => { let n = 0; for (let i = 0; i < types.length; i++) n += x.men[i]! * p[i + 4]!; return n * (x.general ? p[1]! : 100); };
-    const wrong = bare.reduce((n, x) => { const z = p[0]! * Math.log((force(x.a) * 100) / (force(x.d) * (x.how === 'open' ? 100 : p[x.how === 'stand' ? 2 : 3]!))); return n + Math.log(1 + Math.exp(x.won ? -z : z)); }, 0) / bare.length;
-    return wrong + KEEP * types.reduce((n, _, i) => { const x = Math.log(p[i + 4]! / 100); return n + x * x; }, 0);
+    const force = (x: ReturnType<typeof parts>): number => { let n = 0; for (let i = 0; i < types.length; i++) n += (x.men[i]! + (x.lacks[i]! * p[5]!) / 100) * p[i + 6]!; return n * (x.general ? p[1]! : 100); };
+    const wrong = bare.reduce((n, x) => { const z = p[0]! * Math.log((force(x.a) * 100) / (force(x.d) * p[2 + HOWS.indexOf(x.how)]!)); return n + Math.log(1 + Math.exp(x.won ? -z : z)); }, 0) / bare.length;
+    return wrong + KEEP * types.reduce((n, _, i) => { const x = Math.log(p[i + 6]! / 100); return n + x * x; }, 0);
   };
-  let p: number[] = [rules.SETTLE_POWER, rules.SETTLE_GENERAL, rules.SETTLE_HOLDS.stand, rules.SETTLE_HOLDS.gate, ...types.map(t => rules.SETTLE_WORTH[t] ?? 100)], best = off(p);
+  let p: number[] = [rules.SETTLE_POWER, rules.SETTLE_GENERAL, ...HOWS.map(h => rules.SETTLE_HOLDS[h]), rules.SETTLE_WORN, ...types.map(t => rules.SETTLE_WORTH[t] ?? 100)], best = off(p);
   for (let moved = true; moved;) { moved = false; for (let i = 0; i < p.length; i++) for (const by of [-1, 1]) for (;;) { const q = p.map((x, k) => (k === i ? x + by : x)), x = q[i]! > 0 ? off(q) : Infinity; if (x >= best - 1e-9) break; p = q; best = x; moved = true; } }
-  console.log(`\nSETTLE_POWER ${p[0]}, SETTLE_GENERAL ${p[1]}, SETTLE_HOLDS stand ${p[2]}, gate ${p[3]}, SETTLE_WORTH { ${types.map((t, i) => `${t}: ${p[i + 4]}`).join(', ')} }.\nThe lines below go by the numbers in rules.ts now: put these in first, then read them.`);
+  console.log(`\nSETTLE_POWER ${p[0]}, SETTLE_GENERAL ${p[1]}, SETTLE_HOLDS { open: ${p[2]}, stand: ${p[3]}, gate: ${p[4]} }, SETTLE_WORN ${p[5]}, SETTLE_WORTH { ${types.map((t, i) => `${t}: ${p[i + 6]}`).join(', ')} }.\nThe lines below go by the numbers in rules.ts now: put these in first, then read them.`);
   const lost = [...raw.map(x => ({ ...x, r: chances(x.a, x.d, x.b.how).ratio }))].map(x => (x.r >= 100 ? { r: x.r, upset: x.b.winner === 1 } : { r: 10000 / x.r, upset: x.b.winner === 0 }));
   console.log(`The stronger side lost, by how much stronger it was: ${[100, 125, 150, 175, 200, 250, 300, 350].map((from, i, all) => { const xs = lost.filter(x => x.r >= from && x.r < (all[i + 1] ?? Infinity)); return `${from}+: ${xs.filter(x => x.upset).length} of ${xs.length}`; }).join(', ')}.`);
   for (const how of HOWS) for (const w of [0, 1] as const) {
