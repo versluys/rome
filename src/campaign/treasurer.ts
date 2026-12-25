@@ -65,14 +65,13 @@ function raiseMen(l: Land, start: CampaignState, f: FactionCode): CampaignState 
     // Only with coin to spare for the grain, as above. An army that has taken in men stays for the turn.
     if (worn.length && !besieged(s, p) && s.economy!.treasury[f].coin > 2 * priceOf(Math.max(0, deficit(l, s, f)))) s = refill(l, s, p, worn)?.state ?? s;
   }
-  const home = cities.filter(p => p.home === f);
-  for (const p of home) {
+  for (const p of cities) {
     const has = [...garrisonOf(s, p.id).filter(u => !isGeneral(u)), ...s.economy!.training.filter(t => t.place === p.id)];
     for (const kind of GARRISON_KINDS.slice(has.length, garrisonSize(p))) { const t = roster(f).find(x => typeOf(x).cls === kind && canTrain(l, s, p, x) === true); if (t) attempt(p, t); }
   }
   // What the two armies of the start are short of, then a third as big as the first. Counted by type.
   const main = START_LIST[f].units.map(u => u.t).filter(t => !isGeneral({ t })), second = SECOND_ARMY.flatMap(k => main.find(t => typeOf(t).cls === k) ?? []);
-  const filling = new Set(home.filter(p => garrisonOf(s, p.id).filter(u => !isGeneral(u)).length < garrisonSize(p)).map(p => p.id));
+  const filling = new Set(cities.filter(p => garrisonOf(s, p.id).filter(u => !isGeneral(u)).length < garrisonSize(p)).map(p => p.id));
   const have = new Map<string, number>(), add = (t: string) => have.set(t, (have.get(t) ?? 0) + 1);
   for (const a of s.armies) if (a.faction === f) a.units.forEach(u => add(u.t));
   for (const p of cities) { if (rank(p) < posts.length) spare(s, p).forEach(u => add(u.t)); if (!filling.has(p.id)) s.economy!.training.filter(t => t.place === p.id).forEach(t => add(t.t)); }

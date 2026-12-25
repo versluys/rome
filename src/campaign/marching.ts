@@ -7,7 +7,7 @@ import { allBlocks, heldBy, hostAt, knownBlocks, tooBig, type Block } from './bl
 import { run } from './flight';
 import { passName, type Land } from './land';
 import type { News } from './news';
-import { asArmy, asOne, atWar, cityOf, garrisoned, garrisonOf, holderOf, holdsOut, mayTake, sideOf, take } from './places';
+import { asArmy, asOne, cityOf, friends, garrisoned, garrisonOf, holderOf, holdsOut, mayTake, sideOf, take } from './places';
 import { roll } from './rng';
 import { ROUND_PERCENT } from './rules';
 import { eyes, posts } from './sight';
@@ -178,7 +178,7 @@ function lookout(l: Land, s: CampaignState, a: CampaignArmy, to: string, news: N
 
 /** The way of an army a steward runs. He knows where everybody is, keeps off the passes before winter, and does not lead a small army up to a big one. */
 function sent(l: Land, s: CampaignState, a: CampaignArmy, to: string, dares: (foe: Block) => boolean): Leg | null {
-  const held = heldFrom(allBlocks(l, s, a)), c = course(l, s, a, to, held, held.blocks.every(b => b.hex !== to || atWar(s, a.faction, b.army.faction)));
+  const held = heldFrom(allBlocks(l, s, a)), c = course(l, s, a, to, held, held.blocks.every(b => b.hex !== to || !friends(l, s, a.faction, b.army.faction)));
   if (!c || c.path.hexes.length < 2 || (c.bar && !dares(c.bar))) return null;
   const { hexes } = c.path, snow = (k: number): boolean => seasonOf(s.turn + 1) === 'winter' && l.map.snow.has(hexes[k]!);
   let end = turnStops(c.path, budget(l, a), l.map.rules.allowance)[0]!;
@@ -225,7 +225,7 @@ export function walk(l: Land, s: CampaignState, a: CampaignArmy, to: string, new
     cuts.forEach(c => c.who.forEach(x => news.spot(x)));
     news.look(next);
     // Whoever walks into a place of the enemy with nobody inside has taken it.
-    for (const h of p.hexes.slice(1, n + 1)) { const x = l.placeAt.get(h); if (x && mayTake(next, a.faction, x) && !garrisonOf(next, x.id).length) next = take(l, next, x, a, news); }
+    for (const h of p.hexes.slice(1, n + 1)) { const x = l.placeAt.get(h); if (x && mayTake(l, next, a.faction, x, to) && !garrisonOf(next, x.id).length) next = take(l, next, x, a, news); }
     return next;
   };
 
@@ -250,15 +250,14 @@ export function walk(l: Land, s: CampaignState, a: CampaignArmy, to: string, new
     for (const d of runs) now = run(l, now, d, p.hexes[end - 1]!, a, false, news) ?? now;
   }
   // Whoever has no way out fights, however few they are. So does a garrison, and an army in its own city or on a stand.
-  const pl = l.placeAt.get(target), inside = pl && atWar(now, a.faction, holderOf(now, pl)) && garrisonOf(now, pl.id).length ? pl : undefined, foe = strongest(all(now)) ?? (inside && asArmy(now, inside));
+  const pl = l.placeAt.get(target), inside = pl && enemies(a.faction, holderOf(now, pl)) && garrisonOf(now, pl.id).length ? pl : undefined, foe = strongest(all(now)) ?? (inside && asArmy(now, inside));
   if (!foe) return stand(now, end, null);
   const side = sideOf(l, now, foe), one = asOne(side), city = foe.id ? cityOf(l, now, foe) : inside;
   if (farBigger(one, a)) return stand(now, end - 1, null, mine ? `The ${a.name} halts ${news.at(p.hexes[end - 1]!)}. ${outnumbered(l, now, a, side)}` : undefined);
   const met = stand(now, end - 1, null);
-  // Battles are the player's until there is a way to settle one without him. Others only stand and watch each other.
-  if (!atWar(s, a.faction, foe.faction)) return met;
   const r = roll(s.rng);
-  news.add({ kind: 'met', hex: target, army: a.id, ...(city && { place: city.id }), text: garrisoned(side) ? `The ${a.name} attacks the ${one.name}.` : `The ${a.name} meets the ${one.name} ${news.at(target)}.` });
+  // A battle between two others is settled at once (season.ts), and he hears of it when it is.
+  if (mine || foe.faction === s.player) news.add({ kind: 'met', hex: target, army: a.id, ...(city && { place: city.id }), text: garrisoned(side) ? `The ${a.name} attacks the ${one.name}.` : `The ${a.name} meets the ${one.name} ${news.at(target)}.` });
   // Whoever attacks holds no ground any more, also when he did not have to take a step for it.
   return { ...withArmy(met, a.id, { left: 0, stand: false }), rng: r.rng, battle: { attacker: a.id, defender: foe.id, ...(city && { place: city.id }), hex: target, seed: r.value } };
 }

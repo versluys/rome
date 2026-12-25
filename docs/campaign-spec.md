@@ -4,7 +4,7 @@ Owned by the Campaign agent. Every rule of the campaign in plain words. A rule c
 
 The state, the orders and the engine's surface are the contract in `src/shared/campaign.ts`. The rules draw nothing: the map and the panels read the state and change it only by orders.
 
-**What is built so far: spirals 0 to 2, a first slice of the tin road of spiral 3, and a first slice of the ships of spiral 5** (rules only, nothing on screen: see "The tin road" and "Ships"). A new game, marching, seasons, the fog of war, ground that armies hold, battles, whoever loses runs, capitals and towns with garrisons, splitting and joining armies, coin, grain and men, and stewards who run the other three factions. There is no road building yet, and nothing but copper, tin and bronze is traded. The campaign has no end, also not when a faction has nothing left.
+**What is built so far: spirals 0 to 2, a first slice of the tin road of spiral 3, and a first slice of the ships of spiral 5** (rules only, nothing on screen: see "The tin road" and "Ships"). A new game, marching, seasons, the fog of war, ground that armies hold, battles, whoever loses runs, capitals and towns with garrisons, splitting and joining armies, coin, grain and men, and stewards who run the other three factions and fight each other. There is no road building yet, and nothing but copper, tin and bronze is traded. The campaign has no end, also not when a faction has nothing left.
 
 ## What holds for every rule
 
@@ -127,7 +127,9 @@ Eric, Dec 23: the fog "should also reveal towns and resources (mines, etc), but 
 - Winter's losses are told only of armies in sight, with a number only at `full`.
 - After a battle he knows the losses of both sides.
 - Asked about an army he cannot see, the engine answers as if there were none: "That army is no more."
-- Two other factions' armies do not fight each other yet. They neither attack each other nor take each other's places, and pass through each other's towns. An army stops at the ground another one holds. A battle nobody can see would hold up the player's orders and give both away. This ends when battles can be settled without the player.
+- **A battle between two others** is told in one line when he sees both armies: who beat whom and where. How many men it cost is told only when he sees both in full. That a general fell in it belongs to that line. A battle he does not see is not told.
+- **What others take from each other** is told at the end of the order, in one line for each pair: "Morivik takes Lassen and Shasta from Tallas." Who holds a region is common knowledge. A town that fell by itself is told only when he has found it, and which army did it never is.
+- **When one of them runs from another he does not see,** the line does not say from whom.
 
 ### Places in the fog
 
@@ -353,14 +355,16 @@ At the end of a turn each faction that needs bronze sends for one load, by the s
 - **How much.** 2 to 4 batches: 2 to 4 tin, or 6 to 12 copper.
 - **Price.** 12 coin a batch for the metal, and freight: the march cost of the road in this season, times the land freight of the movement file (52), over 100, for each metal carried. The buyer pays when the caravan sets out. The seller gets the 12 a batch when it is there.
 - **Bread first.** Nobody sends for metal when it would leave him under 300 coin.
-- **Who sells.** Everybody to everybody he can reach, unless he has shut a faction out (order `trade`). The same order with his own faction stops his cities from buying. A steward also sells nothing to a player who holds a place that was his from the start. Caravans on the road go on.
+- **Who sells.** Everybody to everybody he can reach, unless he has shut a faction out (order `trade`). The same order with his own faction stops his cities from buying. A steward also sells nothing to anybody who holds a place that was his from the start. Caravans on the road go on.
+- **A steward sells no metal from a mine he has taken.** Otherwise Tallas would have its tin from whoever holds one of Almadena's mines, and not always over the desert (Eric, Dec 22: tin comes from Almadena). The player who takes a tin mine may still sell from it, as before.
+- **The road outlives the wars.** Two stewards who trade metal never fight: see "Wars of their own".
 - **A faction that needs bronze itself** sells from its large mines only, and keeps 2 batches back there. *Why:* a cut between Mojave and Vegas would otherwise leave the small mine at Vegas feeding Tallas, and cutting both roads would not stop the tin.
 
 ### Caravans
 
 - **By road, through land of the seller and the buyer only,** hex by hex, as far each turn as an army marches. A caravan stands in its first city for a turn before it leaves, so that it can be seen.
 - **Two roads.** The Mojave road by Vegas and the Owens road by Inyo. They are found on the map, not written down: only their names are in `rules.ts`. With one cut the next caravan takes the other. With both cut none sets out.
-- **An army takes a caravan** that is in the ground it holds (its hex and those round it) or comes into it, when it belongs to neither side and is at war with one of them. The load goes to the nearest place of the army's faction. The buyer has lost his coin and the seller gets none.
+- **An army takes a caravan** that is in the ground it holds (its hex and those round it) or comes into it, when it belongs to neither side, and either the army or the caravan is the player's. Two stewards leave each other's caravans alone, also when they fight. The load goes to the nearest place of the army's faction. The buyer has lost his coin and the seller gets none.
 - **An escort.** Where an army of the seller or the buyer holds the same ground, the caravan passes. In a city of theirs it is safe.
 - **Land stops it.** When a region on its way gets another holder, or snow closes a pass, it looks for another road from where it is. When there is none it turns back at once: the load is in its first city again, and the buyer has his coin.
 - **It does not know what lies ahead.** A new caravan goes round armies that are known to stand on the road. One that is already on its way does not.
@@ -377,25 +381,36 @@ No metal goes by water. When trade fleets come, their ways belong in `offers` (`
 
 ## Stewards
 
-Eric, Dec 23: the other factions "defend, and retake lost ground". A steward runs each faction the player does not. He knows where everybody is. He is no opponent, and grows no further until Phase 5.
+Eric, Dec 23: the other factions "defend, and retake lost ground". A steward runs each faction the player does not. Since #326 the stewards fight each other too, by the same rules as they fight the player. A steward knows where everybody is. He is no opponent, and grows no further until Phase 5.
 
 He moves each army once, when the player ends his turn, in the order of their ids together with the player's own armies that walk on. For each army he takes the first of these that applies:
 
-1. **Its post is in danger:** a player's army stands within 12 hexes of it, and this army cannot beat it. It stays at its post or goes back there. So no capital that is threatened loses its army.
+1. **Its post is in danger:** an enemy within 12 hexes of it that this army cannot beat. It stays at its post or goes back there. So no capital that is threatened loses its army. The player's armies count wherever they stand, those of others only in his land: two neighbors at their posts would otherwise keep each other there for ever.
 2. **There is something to march at:** the nearest by march of
-   - a player's army in his faction's land, or in land the player has taken from it, at most 3 turns away, that this army can beat;
-   - a capital the player has taken from his faction, or a town in a region that is still its own, with nobody inside or a garrison this army can beat.
+   - an enemy army in his faction's land (every region it holds or held at the start), at most 3 turns away, that this army can beat;
+   - a capital somebody has taken from his faction, or a town in a region that is still its own, with nobody inside or a garrison this army can beat.
 
    What it is already marching at comes first as long as it is on this list, so an army never turns to and fro between two.
-3. **It finishes a march it has begun,** and then goes back to its post.
+3. **It finishes a march it has begun,** and then goes back to its post. A march to a war of its own it gives up as soon as it would not start it any more.
+4. **It has nothing to do,** and now and then sets out for a war of its own.
 
-- **It can beat** an army or a garrison when it has at least 80 men for each 100 of theirs. For an army in its city he counts everybody inside. He does not allow for the wall or the stand.
+- **It can beat** the player's men when it has at least 80 for each 100 of theirs. For an army in its city he counts everybody inside. He does not allow for the wall or the stand. Against another steward's men he asks the rule that settles the battle, and wants to win 55 in a hundred.
 - **The post** of a faction's first army is its seat, of the second the border capital it started at, of any other the seat. When that is lost, the seat, and then any capital the faction still has.
-- **What a steward never does:** attack a region or a town that was the player's from the start, take one in passing, attack another faction, or lead an army up to one it cannot beat.
 - **Winter.** His armies do not walk onto a closed pass, do not end the autumn on one, and take another target or go home when the way is shut.
-- **Men who fled into a capital** come out again as an army when they are at least 200 more than the starting garrison and no player's army within 12 hexes is too strong for them. The starting garrison never leaves. Fewer men stay inside for good, so a chased band ends as part of a garrison.
-- **He takes from the player only.** A capital he has taken back stands empty until he has trained a garrison for it.
+- **Men who fled into a capital** come out again as an army when they are at least 200 more than the garrison such a place has at the start, and no enemy near is too strong for them. That garrison never leaves. Fewer men stay inside for good, so a chased band ends as part of a garrison.
 - **In the player's own turn nobody else marches.** An army that has had its turn has no march left, also when it stayed where it was.
+
+### Wars of their own
+
+- **How often.** In each turn outside winter, an army that stands idle at its post looks round 15 times in a hundred (`STEWARD_WAR`). While one army of a faction is in a war of its own, no other of it starts one.
+- **For what.** A capital or town in a region next to land he holds, at most 3 turns of marching away, where this army wins at least 90 battles in a hundred by the rule that settles them. It has to be as sure of beating every army of the holder within 12 hexes. Of all the places it could go for, the lot decides. The player's places are among them like anybody's.
+- **Never against** a faction with less than 60 in a hundred of the regions it began with, nor against one that another steward's army is marching on at that moment. So nobody has all the others against him at once, and nobody is finished off by stewards. He can still be driven out of what he took.
+- **Those who trade metal** (`friends` and `trades`). A faction that arms its men with bronze and lacks copper or tin has it from the faction whose mines are nearest by road. This is read off the map once, so an empty store or a cut road changes nothing. Today it is one pair, Tallas and Almadena. Between two stewards of such a pair there is no war at all: their armies do not attack each other, garrisons let them through, and neither takes a place that was the other's from the start. So Tallas can never win tin mines by itself.
+- **The player as one of the pair** decides for himself. His partner starts no war on him as long as both sell to each other. That ends when he shuts the trade, or holds a place that was the partner's. The partner defends itself against him in any case.
+- **What he takes.** A steward's army takes a place that was its faction's from the start whenever it walks in, and otherwise only the place it set out for. Nobody loses a town to an army that was passing.
+- **A garrison stays.** Before it leaves a capital that was never its faction's, the army leaves as many units of foot there as such a place has at the start, if at least two units go on. A capital he has taken back stands empty until he has trained a garrison for it.
+- **The battle** is settled inside the turn, by the rule in "Settling a battle", with a seed of the campaign. All that follows is the same as after any battle. It never stops the player and is not in his count of battles. If the player is on either side, it waits for him as ever.
+- **Not in it:** battles at sea between others, treaties, and raids on each other's caravans.
 
 ### How a steward keeps house
 
@@ -404,11 +419,9 @@ Before the books are closed at the end of a turn (`src/campaign/treasurer.ts`), 
 1. **He feeds.** When the store would not last two turns he buys grain. When he cannot pay for it he sends units home, those first who eat most for what they are worth, until nobody starves.
 2. **He sets taxes:** low when he has over 2,500 coin or less than a quarter of his men left, high when he has under 600 coin and more than half his men, otherwise normal.
 3. **He makes up losses** of units in his cities.
-4. **He fills the garrisons** of his own capitals up to what they started with.
+4. **He fills the garrisons** of the capitals he holds up to what such a place starts with, those he has taken among them.
 5. **He trains what his armies are short of:** first his two armies of the start, then a third as big as the main one. At his seat first, then at his border post, then in his largest capitals. He stops when the grain he has to buy for all of them would cost more than 40 in 100 of the coin that comes in.
 6. **Men over the garrison come out as an army** once there are 200, as before, and go to their post. Two armies of his in one of his cities become one, as long as it has no more units than his main army started with.
-
-He still attacks nobody who has taken nothing from him.
 
 ## Ships
 
@@ -515,7 +528,7 @@ Eric, Dec 22: whoever holds the mouth of a river or bay decides what passes ("Th
 - **A fleet guards** its own hex and the water hexes beside it. An enemy's voyage goes round guarded water. With no other way it stops before it and loses its goal.
 - **A battle comes only of an attack:** the order to sail at an enemy fleet in sight. It has to have enough of the season left to reach it.
 - **The fog** is that of the armies, with fleets as lookouts too: he counts ships within 3 hexes, sees a banner within 12 hexes or near his land, and nothing else. A fleet that is not in sight is in no answer. It is noticed on the way, and the voyage then picks its way again. It is never attacked by surprise.
-- **Like the armies,** two factions of the computer do not fight each other.
+- **At sea** two factions of the computer do not fight each other, also when their armies do.
 
 ### Sea battles
 
@@ -586,7 +599,7 @@ In this order:
 6. Every army gets a full allowance back. Nothing is carried over.
 7. Men come out of the other factions' capitals (see "Stewards").
 8. Fleets sail, by id: the player's toward their goals, the others as their steward says. Their battles are settled at once.
-9. By id, the player's armies with a goal walk on and the others do what their steward says. If one meets an enemy, the walking stops there.
+9. By id, the player's armies with a goal walk on and the others do what their steward says. A battle between two others is settled at once and the walking goes on. If the player is in it, the walking stops there.
 
 **Battles met while walking on.** The turn has already changed, and the battle has to be settled first. Then the armies that were still waiting go on, as part of the `battle` order. The engine knows them by their full allowance, because an army that has had its turn never has a full one. Nothing extra is stored, so a save made before the battle loses nothing. If a second army meets an enemy, there is a second battle, and so on. Each army attacks at most once a turn.
 
@@ -621,21 +634,31 @@ Every army of another faction is an enemy until there are treaties.
 - **No battle starts again by itself.** The attacker has no march left and no goal, so another attack needs another order in another turn.
 - `won` and `lost` count the player's battles. A draw counts as neither.
 
-## Settling a hopeless battle
+## Settling a battle
 
-Eric, Dec 24: asked whether he wants to settle hopeless battles without playing them, sooner than spiral 4, he said yes. This is only for battles one side cannot win. It is not the auto-resolve of spiral 4, which has to price every battle.
+Eric, Dec 24, wanted to settle hopeless battles without playing them. Since #326 every battle on land can be settled. The aim: a settled battle is won as often, and costs as many men, as the same battle fought in the real battle rules with the computer on both sides. The rule and its numbers are read off such battles: "Settling: the measured battles".
 
-- **It is his choice each time.** Fight stays, and stays the first choice. `settling` says how the pending battle can be settled, or null when it cannot. It is the same whichever side he is on.
+- **It is his choice each time.** Fight stays. `settling` says how the pending battle can be settled, or null when none is pending. It is the same whichever side he is on.
 - **The game saves right before it is settled** (Eric, Dec 24), in the same slot as before a battle he plays: "Just before a battle". The save stands at the battle with both choices open.
-- **When it is offered:** the attackers have 3 times the men or more (`FAR_BIGGER`, the rule of "Uneven armies"), and their men are also worth at least 3.5 times as much in battle (`SETTLE_WORTH_PERCENT`; worth is men times `val` in `src/data/units.ts`). Men alone are not enough: 480 Archers lost to 160 Heavy Infantry. The bigger side is always the attacker, because an army far smaller than its enemy may not attack.
-- **So these battles:** a small garrison or a small army in its city, an army that was told to make a stand, and an army that is shut in and cannot run.
-- **The bigger army always wins.** There is no surprise in it.
-- **What it pays** is a share of as many of its own men as are worth what the beaten side is worth: 10 to 55 in a hundred in the open, 20 to 65 against a stand, 25 to 95 at a gate (`SETTLE_PRICE`). No unit of it loses more than half of its men, so its general lives.
-- **The beaten side:** 35 to 75 in a hundred are killed in the open, 55 to 88 in a stand, 53 to 75 behind a gate (`SETTLE_KILLED`). The others run, and half of them come back, as after any battle.
-- **Who dies** goes by the size of a unit, by its kind (foot most, archers least, `SETTLE_BLEEDS`) and by luck.
-- **He is told a range beforehand,** for each side: the men it loses for good, at least and at most. The result is always inside it.
+- **Strength** (`strength` in `src/campaign/settle.ts`) is what decides. It is the men of a side, each by the battle value of his unit (`val` in `src/data/units.ts`), with these corrections:
+  - **Its type** (`SETTLE_WORTH`, 100 being its value). That value comes from single units, and among many a type can be worth more or less. Foot with little armor counts for less than four fifths, and Hide Shields for 81. Heavy horse counts for more: Kiln Riders 164, Cornel Lances 131. So do Skirmishers, 153. A type without a number counts as 100. Rules for which kind beats which made the odds no better, so there are none.
+  - **Losses.** A worn unit fights better than the men it has left: each man it lacks still counts for 7 in a hundred (`SETTLE_WORN`).
+  - **Shooters without cover.** Archers and skirmishers beyond two for every other man count for 59 in a hundred (`SETTLE_SHOOTERS`). An army of nothing but archers is weak.
+  - **A general** makes an army count 14 in a hundred more (`SETTLE_GENERAL`). His guard is not counted besides, unless it is all there is.
+  - **A stand** counts 15 in a hundred more, and the gate of a city 16 (`SETTLE_HOLDS`). In a city they make a stand too, so the wall itself hardly changes who wins: the computer's attackers know how to storm a gate. It makes them pay more.
+- **The odds** of the two sides are as their strengths, multiplied by themselves 10 times over (`SETTLE_POWER`). With equal strengths each wins about half the battles. A side a tenth stronger wins 72 in a hundred, one half as strong again 98.
+- **What he is told** is `odds`, in whole tens: of a hundred battles like this one, so many are won by the attackers. The luck itself is drawn by the exact chance.
+- **0 and 100 are only for a battle that one side cannot win:** one side has 2.5 times the strength of the other or more (`SETTLE_SURE`). In the measured battles nobody lost with more than 2.1 times. Below 2.5 he is told 10 to 90, though at twice the strength the weaker side really wins about 1 battle in a hundred. This takes the place of the older rule for hopeless battles, which asked for three times the men and 3.5 times their worth.
+- **What the winner pays** is a share of as many of his own men as are worth what the beaten side is worth (`SETTLE_PRICE`). So the same enemy costs him the same, however many more he brings, and a hopeless battle costs him by the same rule as a close one. He never loses more than 72 in a hundred.
+- **The beaten side:** a share is killed (`SETTLE_KILLED`). The others run, and half of them come back, as after any battle.
+- **Who dies** goes by the size of a unit, by its kind (horse and foot most, archers least, `SETTLE_BLEEDS`) and by luck. No unit of the winner loses more than half of its men, or twice the share his whole side loses, whichever is more.
+- **Generals.** The rule after a battle is the same as ever: a general is dead when nobody of his guard is left. A general who wins lives. A beaten one falls 3 times in a hundred when his guard was whole before the battle, and 2 times more for each man it lacked (`SETTLE_GENERAL_FALLS`). When he lives, at least one man of the guard comes home with him.
+- **It never ends in a draw.** A played battle has no time limit. It ends in a draw only when both sides break in the same moment, which happened in 4 of the 4,264 measured battles.
+- **He is told a range beforehand** for each side: the men it loses for good, at least and at most. The result is always inside it. When both sides can win, he is told two: what it costs if he wins and what it costs if he loses (`byWinner`).
 - **It repeats.** The luck comes from the seed of the battle, not from the campaign's own numbers. Asking changes nothing, and a loaded save gives the same result.
 - **What follows is the same as after a played battle,** because it is the same `battle` order: the place falls, survivors run, generals, news, and the count of battles won and lost.
+- **Between two other factions** the same rule settles every battle at once (#326), and nobody is asked.
+- **Not settled this way:** battles at sea, which have their own rule.
 
 ## Numbers that are first guesses
 
@@ -648,13 +671,18 @@ All in `src/campaign/rules.ts`, except the six hexes round an army, which are in
 | Men who fled and come back | 50% | Nothing to measure it by yet. At 100% a rout costs little, at 0% every defeat ends an army |
 | Far bigger | 3 to 1 in men | The Lead's guess |
 | Units in an army | at most 20 | Eric, Dec 24, for now |
-| Settling: worth in battle | 3.5 to 1, beside 3 to 1 in men | On the safe side. In the measured battles nobody lost at 3 to 1 or more, and at 2.8 some did |
-| Garrisons | 1, 2 and 3 units at sizes 3, 4 and 5, and one more in the seat | The Lead's guess. Every one is a battle by hand until auto-resolve, unless it is hopeless and he settles it |
+| Settling: one side cannot win | from 2.5 times the strength | Above every measured battle that the stronger side lost, with some room |
+| Settling: the luck of one unit | 10 to 190 in a hundred for the winner, 50 to 150 for the beaten | By eye. The other numbers of the rule are measured |
+| Garrisons | 1, 2 and 3 units at sizes 3, 4 and 5, and one more in the seat | The Lead's guess. He can settle every one of them since #326 |
 | The second army | 2 foot, 1 skirmishers, 1 archers | Big enough that a main army has to fight it |
 | Stewards: can beat | 80 men for each 100 | At 100, Tallas's 576 would never come out against Morivik's 647 |
 | Stewards: how far they go for an army | 3 turns of marching | Beyond that he is gone before they arrive |
 | Stewards: near a post | 12 hexes | The distance at which the player sees an army |
 | Stewards: men who come out of a capital | 200 more than the garrison | So that a chased band stays inside |
+| Stewards: how often an idle army looks for a war | 15 turns in a hundred | The middle one of three that were measured: see "Wars between the others" |
+| Stewards: how sure of a war of their own | 90 battles in a hundred, at most 3 turns away | The same |
+| Stewards: whom they spare | under 60 in a hundred of the land it began with | So that nobody is finished off by them |
+| Stewards: can beat another steward | 55 battles in a hundred | A little better than even |
 | Where an army is seen in full, and roughly | 3 and 12 hexes | See "The fog of war" |
 | Round his land | 4 hexes | The same |
 | The city wall | 400 m across, gate 30 m, 14 m in front of the first row, rows of at most 240 m | The Sim measured that the shape and a gate of 25 to 40 m hardly matter |
@@ -706,7 +734,7 @@ Dec 23, on the real map: 20 campaigns of 24 turns, each faction against each of 
 
 - **A war is short.** The neighbour's main army comes within two or three turns. The two main armies meet once or twice, and whoever loses has no army that can attack. He could not recruit then, so nothing happened after that. These runs are from before spiral 2.
 - **The stewards do take ground back.** Most of what they take back stands empty, so they march in without a battle.
-- **It comes to rest.** When the player stops, every other army is back at its post within the 24 turns and stays there (`tests/campaign/stewards.test.ts`).
+- **It comes to rest.** When the player stops, every other army is back at its post within the 24 turns and stays there (`tests/campaign/stewards.test.ts`), as long as it does not set out for a war of its own.
 
 The table is from before the last stand (#301). The next one is from after it.
 
@@ -726,7 +754,7 @@ Dec 24, on the real map: campaigns of 40 turns (ten years), each faction as the 
 
 - **An early army and growth first end within reach of each other.** Which one is ahead depends on the taxes: for Aquilar the best army plan has 25 regions and the best growth plan 24, for Tallas 23 and 24.5. Two campaigns of the same plan differ by up to 5, so neither is a lead.
 - **No tax level is best for everybody.** Always high leaves Tallas with 10,000 coin and no men to spend it on. Always low leaves Almadena and Morivik with the men and no coin. Watching which of the two is short was the best of the army plans for Aquilar by 5 regions, and one behind the best for Tallas. For the other two the level made no difference in land.
-- **Careless is punished and not ended.** It goes hungry in 22 to 38 of the 40 turns and never gains a region, but loses none either, because the stewards start no wars.
+- **Careless is punished and not ended.** It goes hungry in 22 to 38 of the 40 turns and never gains a region, but loses none either, because the stewards started no wars yet when this was played.
 - **Almadena and Morivik hardly grow under any plan.** That is the weak point of these runs. Their armies cannot stay strong enough against the neighbour the script picks. How much of it is the economy and how much the script, only play can tell.
 
 | At normal taxes | Aquilar | Tallas | Almadena | Morivik |
@@ -798,10 +826,51 @@ Dec 24, on the real map (`tests/campaign/tin.test.ts` prints it). Aquilar or Mor
 | Morivik | 1 | 2,835, 2,225 | 2,835, 2,225 | 2,835, 2,225 |
 | Morivik | 2 | 2,696, 2,418 | 2,696, 2,418 | 2,696, 2,418 |
 
-- **Nobody collapses,** and everybody keeps all regions, because stewards start no wars.
+- **Nobody collapses,** and everybody keeps all regions, because stewards started no wars yet when this was played.
 - **The price of freight does not hold Tallas back.** It has the most coin and men either way, and free freight brings it about 100 coin in ten years. What holds it is a cut road, and that takes its best horse, not its coin.
 
 A turn takes 13 ms at most with these rules, and `realm` about 9 ms.
+
+### Wars between the others
+
+Dec 25, on the real map: 384 campaigns of 40 turns (ten years), 12 seeds for each of the four factions as the player, with three settings of how warlike the stewards are, and the same campaigns with the rules from before #326. Every battle is settled by the rule in "Settling a battle". The idle player only ends his turns. The other one is a script, simpler than any player: he feeds and trains, joins his armies, takes back what he lost and goes for weak capitals.
+
+| | An idle army looks for a war, in a hundred turns | It wants to win, in a hundred battles | At most so far |
+|---|---|---|---|
+| Quiet | 6 | 95 | 2 turns |
+| Middle (used) | 15 | 90 | 3 turns |
+| Fierce | 40 | 75 | 3 turns |
+
+Regions held by each faction, over all four players, one of whom is idle: Aquilar, Tallas, Almadena, Morivik.
+
+| | Start | After 5 years | After 10 years | Least and most after 10 years |
+|---|---|---|---|---|
+| Before | 14, 15, 14, 11 | 14, 15, 14, 11 | 14, 15, 14, 11 | the same |
+| Quiet | 14, 15, 14, 11 | 14.0, 15.0, 14.0, 11.0 | 13.9, 15.2, 14.0, 10.9 | 11 to 16, 12 to 18, 12 to 17, 8 to 14 |
+| Middle | 14, 15, 14, 11 | 14.1, 14.8, 14.0, 11.1 | 14.2, 14.9, 13.9, 11.0 | 10 to 18, 11 to 17, 10 to 18, 9 to 14 |
+| Fierce | 14, 15, 14, 11 | 13.8, 15.0, 14.2, 11.0 | 13.5, 14.8, 14.5, 11.2 | 8 to 19, 9 to 20, 9 to 19, 6 to 15 |
+
+| | Before | Quiet | Middle | Fierce |
+|---|---|---|---|---|
+| Battles between others in a campaign, about | 0 | 4 | 8 | 12 |
+| Places they take from each other in a campaign | 0 | 9.4 | 15.1 | 22.2 |
+| Attacks on an idle player in a campaign | 0 | 1.4 | 1.9 | 3.4 |
+| Regions an idle player loses in ten years | 0 | 1.5 | 1.9 | 3.5 |
+| Attacks on the player who plays | 23.9 | 23.2 | 24.4 | 24.6 |
+| Regions the player who plays has won after ten years | 0.8 | 0.6 | 0.5 | 0.6 |
+| Turns of 40 with a road open for tin, idle and playing | 40, 38.6 | 39.4, 39.4 | 38.6, 39.3 | 39.4, 39.0 |
+| The fewest such turns in one campaign | 40, 28 | 23, 33 | 17, 30 | 27, 24 |
+| Lines of news a turn, idle and playing | 1.7, 5.5 | 2.5, 5.8 | 3.0, 6.0 | 3.8, 6.5 |
+| The most lines in one turn | 17 | 18 | 26 | 20 |
+
+- **Nobody is wiped out.** At the middle setting no faction ended ten years with fewer than 9 regions, and every seat was held at the end. At the fierce one the least was 6, and Almadena had lost its seat in 1 of 48 campaigns with an idle player.
+- **Almadena and Morivik still hardly gain,** on average. With an idle player and a steward of their own they went from 14 to 14.5 and from 11 to 11.5 at the middle setting. They ended above their start in 28 and 33 of a hundred such campaigns, where it was never before. Against a player who plays, that hardly happens.
+- **The player is the one who loses ground when he does nothing.** What the stewards gain on average comes from him.
+- **Tin keeps coming.** In no campaign did Tallas get none. With an idle player who runs neither Tallas nor Almadena a road was open in every turn. In the four campaigns with an idle player at the middle setting where it was shut longest, he ran one of the two, Aquilar's steward had taken desert regions from him, and the road stayed shut to the end. No steward ever sold Tallas tin but Almadena's. A player's Aquilar who took tin mines did sell it some, as he could before.
+- **A long turn of news** is mostly armies marching in and out of sight, and one army can give the same line more than once. That was so before, and there is more of it now.
+- **An end of turn** took 26 ms on average and 125 at most with an idle player, 32 and 191 with the other, at the middle setting and with four campaigns running at once. Before it was 2 and 31, 16 and 99.
+
+To measure again, with an empty folder of your own outside the repo: `npx tsx tests/campaign/wars/run.ts <folder>`. It takes about ten minutes with 4 workers and goes on where it stopped.
 
 ### Cities and stands
 
@@ -828,39 +897,49 @@ Dec 24, on the real map: 24 campaigns of 14 turns, each faction against each oth
 - **An army inside its city holds against as many as itself** more often than not, and against twice as many never.
 - **Every battle ended.** The longest for a city took 21 minutes of battle time, between two armies of ten units.
 - **An army told to stand in the open** was attacked 27 times, with 49 men against 404 on average. It never won, and killed 21.
-- **More battles have to be fought by hand.** 41 of the 107 were at three to one or worse. A few men in a city used to be gone in half a minute, or ran if they were an army. Now they take 2 to 4 minutes.
+- **More battles are fought to the end.** 41 of the 107 were at three to one or worse. A few men in a city used to be gone in half a minute, or ran if they were an army. Now they take 2 to 4 minutes when he plays them.
 - **A bigger side than any in these runs:** 14 units inside against 10, and 18 against 14, two seeds each. The city held all four, in 227 to 777 s.
 - **An end of turn** took at most 252 ms.
 
 ### Settling: the measured battles
 
-Dec 24: 432 battles fought by the Sim with the computer on both sides, 24 for each row: three main armies (Aquilar's, Morivik's and Almadena's), each against the men of another faction, 8 seeds each, on the field the campaign gives them (gates are stormed, #315). The defenders are either foot and archers, as in a garrison, or a main army worn down to that size, with its general and horse. The attackers won all 432.
+Dec 25: 4,264 battles fought by the Sim with the computer on both sides, between armies as the campaign makes and places them, with the unit numbers proposed in #326. The numbers of the rule are read off 1,712 of them: starting armies, second armies, garrisons and armies of any units a player could raise, from 3 to 20 units, most of them with losses, from about 1 to 3 up to more than 3 to 1, in the open, against a stand and at a gate. One number, for shooters without cover, comes from 359 armies of only one or two kinds of unit. The other 2,193 were held back, and these are the ones below. Which kinds of number the rule has was decided while many of the held-back battles could be seen already, all but the last row. None of them went into the numbers.
 
-| Where | Defenders | Men | Attackers lost for good, average (least to most) | The range for that battle | Defenders killed, average |
-|---|---|---|---|---|---|
-| Open field, no stand | garrison's units | 590 against 196 | 28 (9 to 57) | 19 to 103 | 67 |
-|  |  | 590 against 131 | 15 (4 to 32) | 13 to 69 | 55 |
-|  |  | 590 against 73 | 0 | 8 to 43 | 6 |
-|  | worn army | 590 against 197 | 81 (47 to 136) | 20 to 108 | 110 |
-|  |  | 590 against 131 | 53 (27 to 86) | 13 to 72 | 82 |
-|  |  | 590 against 73 | 36 (11 to 73) | 7 to 40 | 51 |
-| Stand in the open | garrison's units | 590 against 196 | 55 (30 to 102) | 37 to 121 | 111 |
-|  |  | 590 against 131 | 42 (11 to 80) | 25 to 81 | 75 |
-|  |  | 590 against 73 | 20 (7 to 38) | 16 to 51 | 46 |
-|  | worn army | 590 against 197 | 96 (57 to 183) | 39 to 128 | 131 |
-|  |  | 590 against 131 | 72 (33 to 132) | 26 to 85 | 99 |
-|  |  | 590 against 73 | 46 (27 to 71) | 15 to 48 | 60 |
-| City wall, 30 m gate, stand | garrison's units | 590 against 196 | 96 (44 to 207) | 47 to 177 | 105 |
-|  |  | 590 against 131 | 68 (31 to 119) | 31 to 119 | 72 |
-|  |  | 590 against 73 | 30 (7 to 62) | 20 to 74 | 41 |
-|  | worn army | 590 against 197 | 113 (63 to 180) | 49 to 186 | 115 |
-|  |  | 590 against 131 | 101 (61 to 168) | 33 to 124 | 80 |
-|  |  | 590 against 73 | 73 (43 to 117) | 18 to 69 | 48 |
+Each pair is the real battles first and the settled ones after. Lost means lost for good, in a hundred of the men who came.
 
-- **Three measured battles in four are inside the range** (321 of 432). By design one in ten is below and one in ten above. Most of the others are bands of 73 without an order to stand, who ran at once and cost nothing.
-- **A worn army with its general costs more than a garrison** of the same size, up to twice as much. The range does not tell the two apart.
-- **At three to one or worse no garrison and no stand ever held,** as in "Cities and stands".
-- **Men alone do not decide it.** 240 more battles, 4 seeds each, with attackers of one kind against the best foot of three factions. The attackers lost 31 of them, all with Archers or Hide Shields: 29 where their men were worth 1.5 to 1.8 times the defenders', and 2 at 2.7 and 2.8. Then 96 battles of Archers and Hide Shields worth exactly 3 times the defenders, 8 seeds each: they won them all, though Hide Shields paid up to nearly twice the most the range allows. So the limit is 3.5.
+| Battles held back | Number | Attackers win | Attackers lose | Defenders lose |
+|---|---|---|---|---|
+| Armies of all sorts and sizes | 581 | 61%, 61% | 48%, 48% | 60%, 61% |
+| of these in the open | 262 | 55%, 53% | 50%, 51% | 55%, 54% |
+| against a stand | 108 | 59%, 59% | 49%, 49% | 63%, 65% |
+| at a gate | 211 | 69%, 72% | 44%, 43% | 66%, 68% |
+| Two starting armies, open | 317 | 56%, 51% | 61%, 57% | 64%, 58% |
+| Two starting armies, stand | 100 | 9%, 20% | 75%, 72% | 54%, 52% |
+| Starting army against 70% of one, stand | 103 | 83%, 86% | 48%, 42% | 82%, 81% |
+| Starting army against 70% of one, gate | 100 | 82%, 85% | 50%, 48% | 76%, 77% |
+| Starting army against 50% of one, gate | 112 | 100%, 99% | 30%, 33% | 79%, 81% |
+| Starting army against second army and garrison, gate | 100 | 87%, 98% | 45%, 35% | 73%, 80% |
+| Second army against a garrison of 2, gate | 103 | 100%, 97% | 24%, 34% | 77%, 80% |
+| 70% of a starting army against a whole one, open | 100 | 2%, 4% | 77%, 75% | 32%, 30% |
+| Starting army against second army, open | 112 | 100%, 100% | 8%, 15% | 69%, 76% |
+| Two second armies, open | 100 | 39%, 50% | 55%, 56% | 47%, 56% |
+| Armies of one or two kinds of unit | 363 | 56%, 57% | 49%, 49% | 60%, 59% |
+
+- **Over all sorts of battles the settled result is as good as the real one,** on average. When he is told 80 or 90 in a hundred, the real battles are won that often.
+- **For one pair of armies the odds can be off by more.** Of 48 pairs with 25 to 29 battles each, 11 differ by more than 10 in a hundred. Chance alone gives some of these. Three are too far off for that: Tallas's starting army is worse at a gate than the rule says (against Almadena's second army and garrison it won 60 in a hundred and not 98, against Morivik's army at 70% it won 56 and not 85), and Morivik's second army is worse against Aquilar's (12 and not 48).
+- **Horse at a gate is part of it.** Where three in ten of the attackers' men or more ride, they won 60 battles in a hundred at a gate, and the rule says 75.
+- **A very strong army in the open pays less than he is told.** A starting army that meets a second army loses 8 in a hundred, and the rule says 15.
+- **Between two whole starting armies a stand holds more often than the rule says,** 91 in a hundred against 80. In the open the attackers do a little better: 56 against 51. The same army on both sides gave the attackers 88 of 160.
+- **Generals.** In the battles the numbers come from, 7 of 1,318 winning generals fell and 122 of 1,018 beaten ones. The rule lets 122 fall there in all. In the named battles it lets 71 fall where 39 did.
+- **The losses lie inside the ranges he is told** 93 times in a hundred in all sorts of battles, and about 3 times in 4 where one side cannot win, because there is then only one range.
+- **Draws:** 4 of 4,264. Both sides broke at the same moment. No battle went on for longer than 25 minutes.
+- **One side cannot lose from 2.5 times the strength on.** The strongest side that lost had 2.1 times. From 2.25 times on nobody lost, in about 670 battles. In 97 more, masses of poor troops had 1.5 to 3.5 times the strength of a little of the best foot, and won them all.
+
+**To measure again,** after the units or the battle rules have changed, with an empty folder of your own outside the repo:
+
+`npx tsx tests/campaign/settling/run.ts <folder> 1700 25 800 600 4 write`
+
+It takes about an hour and a half with 4 workers, goes on where it stopped, writes the numbers into `src/campaign/rules.ts` and prints the comparison above. With only a folder it fights 8 battles in a few seconds and changes nothing. The top of the script says what each number is. The raw results are not in the repo. The numbers quoted here and in "Settling a battle" are then to be brought up to date by hand.
 
 ### Chases
 

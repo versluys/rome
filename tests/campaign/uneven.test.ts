@@ -178,7 +178,7 @@ describe('an army attacked by one far bigger', () => {
 
   it('a chase in land that is not its own does not end while it has no home, and it loses no men by it', () => {
     const g = field({ rules: { allowance: 12 } }), id = g.army('basin').id;
-    g.s = { ...g.s, armies: g.s.armies.filter(a => a.faction !== 'valley'), regions: { ...g.s.regions, 'r-cascadia': 'southland' } }; // it has no capital to go to
+    g.s = { ...g.s, armies: g.s.armies.filter(a => a.faction !== 'valley'), regions: { ...g.s.regions, 'r-cascadia': 'southland' }, garrisons: { 'capital:r-cascadia': [{ id: 80, t: 'heavy', name: 'Guard', men: 80 }, { id: 81, t: 'heavy', name: 'Guard 2', men: 80 }, { id: 82, t: 'heavy', name: 'Guard 3', men: 80 }] }, nextId: 90 }; // it has no capital to go to, and cannot take its own back (#326)
     g.s = cut(g.s, g.army('cascadia').id, 110);
     let battles = 0, caught = 0;
     for (let turn = 0; turn < 12; turn++) {

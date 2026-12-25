@@ -13,6 +13,8 @@ import { passName, type Land } from './land';
 import { goOn } from './marching';
 import type { News } from './news';
 import { sight } from './sight';
+import { settling } from './settle';
+import { fighters, settle } from './battles';
 import { comeOut, gather, steer } from './stewards';
 import { keepHouse } from './treasurer';
 
@@ -37,9 +39,18 @@ export function nextTurn(l: Land, s: CampaignState, news: News): CampaignState {
   return walkOn(l, sendOut(l, gather(l, comeOut(l, state)), news), news, true);
 }
 
+/** A battle neither side of which is the player's is settled inside the turn by the rule that settles any battle (#326), and what follows is the same. */
+function alone(l: Land, s: CampaignState, news: News): CampaignState {
+  const b = s.battle, f = b && fighters(l, s);
+  if (!f || f.some(side => side[0]!.faction === s.player)) return s;
+  const done = settle(l, s, settling(l, s)!.order, news);
+  if (typeof done === 'string') throw new Error(done);
+  return done;
+}
+
 /**
  * Every army that has not marched yet this turn, in the order of their ids: the player's go on toward their goals,
- * the others do what their steward says, until one meets an enemy. An army that has marched has less than a full
+ * the others do what their steward says, until the player has a battle. One between two others is settled at once. An army that has marched has less than a full
  * allowance, so calling this again after the battle picks up exactly the armies that were still waiting.
  */
 export function walkOn(l: Land, start: CampaignState, news: News, tellWaiting: boolean): CampaignState {
@@ -49,7 +60,7 @@ export function walkOn(l: Land, start: CampaignState, news: News, tellWaiting: b
     const a = armyById(state, id);
     if (!a || a.left < l.full) continue;
     // A steward's army has had its turn when it has none left, also when it stayed where it was. So a battle in the player's own turn never sets the others marching.
-    if (a.faction !== state.player) { const next = steer(l, state, a, news); state = armyById(next, id) ? withArmy(next, id, { left: 0 }) : next; }
+    if (a.faction !== state.player) { const next = alone(l, steer(l, state, a, news), news); state = armyById(next, id) ? withArmy(next, id, { left: 0 }) : next; }
     else if (a.goal) state = goOn(l, state, a, a.goal, news, tellWaiting);
   }
   return state;

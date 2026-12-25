@@ -7,7 +7,7 @@ import { deploy } from './deploy';
 import { abandon, run } from './flight';
 import type { Land } from './land';
 import type { News } from './news';
-import { asArmy, asOne, atWar, garrisoned, garrisonOf, holderOf, holdsOut, mayTake, sideOf, take, withGarrison } from './places';
+import { asArmy, asOne, garrisoned, garrisonOf, holderOf, holdsOut, mayTake, sideOf, take, withGarrison } from './places';
 import { CITY_WALL, FLED_BACK_PERCENT } from './rules';
 
 type BattleOrder = Extract<CampaignOrder, { kind: 'battle' }>;
@@ -65,15 +65,23 @@ export function settle(l: Land, s: CampaignState, o: BattleOrder, news: News): C
   const lost = f.map((x, i) => menOf(asOne(x)) - menOf(asOne(after[i]!))), side = f.findIndex(x => x[0]!.faction === s.player);
   if (side >= 0 && o.winner !== -1) state = o.winner === side ? { ...state, won: state.won + 1 } : { ...state, lost: state.lost + 1 };
 
+  // Of a battle between two others he hears what he sees of it, in one line. The rest is told as after any battle.
+  const others = side < 0, near = others ? news.sees(rest, [a.hex, pending.hex]) : 'full', whose = (x: CampaignArmy): string => (x.id ? x.name : `${FACTION_NAMES[x.faction]} ${x.name}`);
+  const fallen = f.map((x, i) => x.flatMap((was, k) => was.units.filter(u => isGeneral(u) && !after[i]![k]!.units.some(y => y.id === u.id)))).flat();
+  if (others && near) news.add({ kind: 'battle', hex: pending.hex, army: a.id, ...(place && { place: place.id }), text: [
+    o.winner === 1 ? `The ${whose(foe)} ${side1.length > 1 ? 'beat' : 'beats'} back the ${one.name}${named ? '' : ` ${news.at(pending.hex)}`}.` : `The ${one.name} ${o.winner ? 'fights to a draw with' : 'beats'} the ${whose(foe)}${named ? '' : ` ${news.at(pending.hex)}`}.`,
+    near === 'full' ? ` They lose ${men(lost[0]!)} and ${men(lost[1]!)}.` : '', fallen.length ? ` ${fallen.map(u => u.name).join(' and ')} ${fallen.length > 1 ? 'are' : 'is'} dead.` : '',
+  ].join('') });
+
   const how = o.winner === 0 ? `The ${one.name} beats the ${foe.name}` : o.winner === 1 ? `The ${foe.name} ${side1.length > 1 ? 'beat' : 'beats'} back the ${one.name}` : `The ${one.name} and the ${foe.name} fight to a draw`;
-  news.add({ kind: 'battle', hex: pending.hex, army: a.id, ...(place && { place: place.id }), text: `${how}${named ? '' : ` ${news.at(pending.hex)}`}. The ${one.name} loses ${men(lost[0]!)}, the ${foe.name} ${men(lost[1]!)}.` });
-  const gone = (x: CampaignArmy, why: string) => news.add({ kind: 'battle', hex: x.hex, ...(x.id ? { army: x.id } : { place: place!.id }), text: `The ${x.name} ${why}.` });
+  if (!others) news.add({ kind: 'battle', hex: pending.hex, army: a.id, ...(place && { place: place.id }), text: `${how}${named ? '' : ` ${news.at(pending.hex)}`}. The ${one.name} loses ${men(lost[0]!)}, the ${foe.name} ${men(lost[1]!)}.` });
+  const gone = (x: CampaignArmy, why: string) => !others && news.add({ kind: 'battle', hex: x.hex, ...(x.id ? { army: x.id } : { place: place!.id }), text: `The ${x.name} ${why}.` });
   [mine, ...his].forEach(x => { if (!x.units.length) gone(x, 'is destroyed'); });
   // An army takes the name of its next leader at once, and somebody has to say why (#321).
   state = led(state);
   [...f[0]!, ...side1].forEach((was, i) => {
     const x = [mine, ...his][i]!, dead = was.units.filter(u => isGeneral(u) && !x.units.some(y => y.id === u.id)), now = x.id ? armyById(state, x.id) : undefined;
-    if (!x.units.length || !dead.length) return;
+    if (others || !x.units.length || !dead.length) return;
     const next = now && leaderOf(now) !== leaderOf(was) ? ` ${leaderOf(now)} leads the army now.` : '';
     news.add({ kind: 'general', hex: pending.hex, ...(x.id ? { army: x.id } : { place: place!.id }), text: `${dead.map(u => u.name).join(' and ')} ${dead.length > 1 ? 'are' : 'is'} dead.${next}` });
   });
@@ -91,14 +99,14 @@ export function settle(l: Land, s: CampaignState, o: BattleOrder, news: News): C
       if (ran) state = ran; else { state = withoutArmy(state, x.id); gone(x, 'has nowhere to run and scatters'); }
     }
     // Whoever else is in the hex cannot hold it alone against an army far bigger, unless he holds out whatever comes.
-    const others = () => state.armies.filter(x => x.hex === pending.hex && enemies(x.faction, a.faction)), next = strongest(others());
-    if (next && farBigger(won, next)) for (const x of others()) if (!holdsOut(l, state, x)) state = run(l, state, x, a.hex, won, false, news) ?? state;
+    const there = () => state.armies.filter(x => x.hex === pending.hex && enemies(x.faction, a.faction)), next = strongest(there());
+    if (next && farBigger(won, next)) for (const x of there()) if (!holdsOut(l, state, x)) state = run(l, state, x, a.hex, won, false, news) ?? state;
     // Another enemy army or a garrison may still hold the hex. Then the winner stays outside, so enemies never share one.
-    const at = l.placeAt.get(pending.hex), inside = at && atWar(state, a.faction, holderOf(state, at)) && garrisonOf(state, at.id).length > 0;
-    if (!others().length && !inside) {
+    const at = l.placeAt.get(pending.hex), inside = at && enemies(a.faction, holderOf(state, at)) && garrisonOf(state, at.id).length > 0;
+    if (!there().length && !inside) {
       state = withArmy(state, a.id, { hex: pending.hex });
       news.walked(state, won, [a.hex, pending.hex], `The ${won.name} takes the ground ${news.at(pending.hex)}.`);
-      if (at && mayTake(state, a.faction, at)) state = take(l, state, at, won, news);
+      if (at && mayTake(l, state, a.faction, at, place?.hex)) state = take(l, state, at, won, news);
     }
   }
   news.look(state);

@@ -8,7 +8,7 @@ import { allBlocks, knownBlocks } from './blocks';
 import { apart, type Land, type Place } from './land';
 import { without } from './marching';
 import type { News } from './news';
-import { garrisonOf, holderOf, withGarrison } from './places';
+import { garrisonOf, holderOf, withGarrison, withPlayer } from './places';
 import { SLIP_LEAST, SLIP_MOST } from './rules';
 
 /**
@@ -77,7 +77,7 @@ export function run(l: Land, s: CampaignState, d: CampaignArmy, from: string, by
 /** What is left of a garrison after its place has fallen: the men go to the next capital, or are lost when there is none. `s` is the state with nobody in the place any more. */
 export function abandon(l: Land, s: CampaignState, men: CampaignArmy, by: CampaignArmy, news: News): CampaignState {
   const shut = new Set(allBlocks(l, s, men).map(b => b.hex)), to = shelter(l, s, men, shut) ?? shelter(l, s, men, new Set([...shut].filter(h => h !== by.hex)));
-  if (!to) { news.add({ kind: 'battle', hex: men.hex, text: `The ${men.name} has nowhere to go and scatters.` }); return s; }
+  if (!to) { if (withPlayer(s, men.faction, by.faction)) news.add({ kind: 'battle', hex: men.hex, text: `The ${men.name} has nowhere to go and scatters.` }); return s; }
   news.ran(s, men, to.path, by, true, to.place);
   const next = withGarrison(s, to.place.id, inOrder([...garrisonOf(s, to.place.id), ...goneIn(men.units, s.turn)]));
   news.look(next);

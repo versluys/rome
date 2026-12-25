@@ -8,7 +8,9 @@ export class FakeEl {
   readonly classList = { toggle: () => undefined };
   constructor(readonly tag: string) {}
   setAttribute(k: string, v: string): void { this.attrs[k] = v; }
-  append(...n: (FakeEl | string)[]): void { this.kids.push(...n); }
+  private over: FakeEl | null = null;
+  append(...n: (FakeEl | string)[]): void { this.kids.push(...n); for (const k of n) if (typeof k !== 'string') k.over = this; }
+  remove(): void { const at = this.over?.kids.indexOf(this) ?? -1; if (at >= 0) this.over!.kids.splice(at, 1); }
   replaceChildren(...n: (FakeEl | string)[]): void { this.kids.length = 0; this.append(...n); }
   addEventListener(t: string, f: (e: unknown) => void): void { (this.heard[t] ??= []).push(f); }
   focus(): void { /* nothing to see */ }

@@ -9,7 +9,7 @@ import { END_TURN, nextTip } from '../map/army/panel';
 import { SEASON_WORDS } from '../map/army/words';
 import { moveTip } from '../map/ui';
 import { FACTION_COLORS } from '../style/palettes';
-import { battleHelp, battleTitle, loss, NO_RETREAT, partsOf, SETTLE, SETTLE_LOSS, settleWords, standsAt, type Meeting } from './fight';
+import { battleHelp, battleTitle, loss, NO_RETREAT, partsOf, SETTLE_LOSS, settleTip, settleWords, standsAt, type Meeting } from './fight';
 import { ROSTER_CSS, upper } from './roster';
 import { CARAVAN_CSS } from './caravan-marks';
 import { SEA_CSS } from './sea';
@@ -141,6 +141,8 @@ export class CampaignHud {
   private readonly news: HTMLElement;
   private card: HTMLElement | null = null;
   private timer = 0;
+  /** The lines about armies that walk, since the last order. */
+  private readonly walked = new Map<string, HTMLElement>();
 
   constructor(private readonly i: HudInput) {
     const tools = h('button', { type: 'button', 'aria-expanded': 'false', text: 'Show', 'data-tip': SHOW_TIP, onclick: () => { const on = i.root.classList.toggle('tools'); tools.classList.toggle('on', on); tools.setAttribute('aria-expanded', String(on)); } });
@@ -158,19 +160,24 @@ export class CampaignHud {
   // ---- news ----
 
   /** A new order: what happened before it is old. */
-  clear(): void { this.list.replaceChildren(); this.news.hidden = true; }
+  clear(): void { this.list.replaceChildren(); this.walked.clear(); this.news.hidden = true; }
   tell(e: CampaignEvent): void {
-    const { hex } = e;
-    this.add(hex ? h('button', { type: 'button', class: 'go', 'data-tip': 'Shows it on the map.', text: e.text, onclick: () => this.i.goTo(hex) }) : h('span', { text: e.text }));
+    const { hex } = e, walks = e.kind === 'marched' || e.kind === 'spotted' ? `${e.army}|${e.text}` : '';
+    // An army that goes in and out of sight is told of each time. The last one stays: it shows where the army is now.
+    this.walked.get(walks)?.remove();
+    const line = this.add(hex ? h('button', { type: 'button', class: 'go', 'data-tip': 'Shows it on the map.', text: e.text, onclick: () => this.i.goTo(hex) }) : h('span', { text: e.text }));
+    if (walks) this.walked.set(walks, line);
   }
   /** The engine will not do that, and says why. */
   refuse(reason: string): void { this.clear(); this.add(h('span', { class: 'no', role: 'alert', text: reason })); }
-  private add(n: Node): void {
-    this.list.append(h('li', {}, n));
+  private add(n: Node): HTMLElement {
+    const line = h('li', {}, n);
+    this.list.append(line);
     this.news.hidden = false;
     this.news.scrollTop = this.news.scrollHeight;
     clearTimeout(this.timer);
     if (this.i.small) this.timer = window.setTimeout(() => this.quiet(), NEWS_MS);
+    return line;
   }
   private quiet(): void { this.news.hidden = true; }
 
@@ -186,9 +193,9 @@ export class CampaignHud {
     };
     return new Promise(done => {
       const fight = h('button', { type: 'button', class: 'main', text: 'Fight', 'data-tip': NO_RETREAT, onclick: () => { fight.disabled = true; if (settle) settle.disabled = true; fight.textContent = 'Saving'; done('fight'); } });
-      const settle = offer && h('button', { type: 'button', text: 'Settle', 'data-tip': joinTips(SETTLE, SETTLE_LOSS), onclick: () => { this.unmeet(); done('settle'); } });
-      this.card = h('section', { class: 'meet panel', 'aria-labelledby': 'meetTitle' }, h('header', {}, h('h2', { id: 'meetTitle', text: battleTitle(place) }), mark(joinTips(battleHelp(m), offer && `Settle\t${SETTLE} ${SETTLE_LOSS}`), 'About this battle')),
-        h('div', { class: 'sides' }, side(0), side(1)), loss(m) && h('p', { class: 'loss', text: loss(m) }), offer && h('p', { text: settleWords(offer, m.me) }),
+      const settle = offer && h('button', { type: 'button', text: 'Settle', 'data-tip': joinTips(settleTip(offer), SETTLE_LOSS), onclick: () => { this.unmeet(); done('settle'); } });
+      this.card = h('section', { class: 'meet panel', 'aria-labelledby': 'meetTitle' }, h('header', {}, h('h2', { id: 'meetTitle', text: battleTitle(place) }), mark(joinTips(battleHelp(m), offer && `Settle\t${settleTip(offer)} ${SETTLE_LOSS}`), 'About this battle')),
+        h('div', { class: 'sides' }, side(0), side(1)), loss(m) && h('p', { class: 'loss', text: loss(m) }), offer && h('div', { class: 'settled' }, ...settleWords(offer, m.me).map(text => h('p', { text }))),
         h('div', { class: 'row' }, h('button', { type: 'button', text: 'Menu', onclick: () => this.i.menu() }), settle, fight));
       this.i.root.append(this.card);
       this.i.root.classList.add('facing');

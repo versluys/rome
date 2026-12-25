@@ -3,13 +3,13 @@
 import { FACTION_NAMES, TAX_LEVELS, type CampaignOrder, type CampaignState, type CampaignUnit, type CityView, type PlaceId, type RecruitOffer, type TaxLevel } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
 import { neighbours } from '../shared/march';
-import { costOf, isGeneral, men, typeOf, withArmy } from './armies';
+import { costOf, enemies, isGeneral, men, typeOf, withArmy } from './armies';
 import { caravansOf } from './caravans';
 import { change, draw, drawn, eats, granary, growth, mostMen, pay, placeCoin, placeGrain, priced, priceOf } from './economy';
 import type { Land, Place } from './land';
 import { arm, bronzeAt, bronzeFor, GOODS, stock, storeOf, works } from './metal';
 import type { News } from './news';
-import { atWar, garrisonOf, holderOf, withGarrison } from './places';
+import { garrisonOf, holderOf, withGarrison } from './places';
 import { BEST_SIZE, SLOTS, START_LIST, TRAIN_TURNS } from './rules';
 
 type Raise = Extract<CampaignOrder, { kind: 'tax' | 'recruit' | 'cancel' | 'refill' | 'disband' | 'buyGrain' }>;
@@ -32,7 +32,7 @@ export function bigEnough(p: Place, f: FactionCode, t: string): true | string {
   return !isBest(f, t) || p.size! >= BEST_SIZE || 'Only a larger city trains them.';
 }
 /** Nobody signs up while an enemy stands in the next hex, or in this one. Those are always in sight. */
-export const besieged = (s: CampaignState, p: Place): boolean => { const f = holderOf(s, p), near = new Set([p.hex, ...neighbours(p.hex)]); return s.armies.some(a => atWar(s, a.faction, f) && near.has(a.hex)); };
+export const besieged = (s: CampaignState, p: Place): boolean => { const f = holderOf(s, p), near = new Set([p.hex, ...neighbours(p.hex)]); return s.armies.some(a => enemies(a.faction, f) && near.has(a.hex)); };
 const NEAR = 'An enemy army stands at the gate.';
 const LORD = 'The men of the region serve whoever holds its capital.';
 /** The men of a region serve whoever holds its capital, also when a town in it has another holder. */

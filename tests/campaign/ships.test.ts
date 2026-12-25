@@ -813,7 +813,7 @@ describe('the real map', () => {
   describe('the stewards', () => {
     it('build nothing while the player has no ship, and a campaign without ships has no trace of them', () => {
       const g = new Game(api, start('cascadia'));
-      for (let i = 0; i < 8; i++) end(g);
+      for (let i = 0; i < 8; i++) { end(g); while (g.s.battle) g.fight(0, [0.9, 0.5]); } // a steward may attack him (#326)
       expect('fleets' in g.s || 'shipyards' in g.s).toBe(false);
     });
 

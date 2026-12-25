@@ -24,7 +24,7 @@ export const fieldsBronze = (f: FactionCode): boolean => START_LIST[f].units.som
 
 interface Pit { readonly metal: Metal; readonly gives: number; readonly capital: Place; readonly town?: Place }
 const pits = new WeakMap<Land, readonly Pit[]>();
-function pitsOf(l: Land): readonly Pit[] {
+export function pitsOf(l: Land): readonly Pit[] {
   let all = pits.get(l);
   if (!all) pits.set(l, all = l.places.filter(p => p.kind === 'capital').flatMap(capital => (l.goods.region.get(capital.region)?.ores ?? []).flatMap((id): Pit[] => {
     const o = l.goods.ores.get(id), town = l.places.find(p => p.kind === 'town' && p.region === capital.region && l.goods.towns.get(p.key)!.ores.includes(id));
@@ -75,7 +75,7 @@ export function workAll(l: Land, start: CampaignState): CampaignState {
 
 const borders = new WeakMap<Land, ReadonlyMap<string, ReadonlySet<string>>>();
 /** Regions an army can step between. */
-function bordersOf(l: Land): ReadonlyMap<string, ReadonlySet<string>> {
+export function bordersOf(l: Land): ReadonlyMap<string, ReadonlySet<string>> {
   let all = borders.get(l);
   if (!all) {
     const out = new Map(l.regionIds.map(r => [r, new Set<string>()] as const));

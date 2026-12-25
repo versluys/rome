@@ -6,8 +6,10 @@ import { createCampaign } from '../../src/campaign';
 import { costOf } from '../../src/campaign/armies';
 import { FACTIONS, type CampaignApi, type CampaignState, type CampaignWorld, type Economy, type SaveFile } from '../../src/shared/campaign';
 import type { FactionCode } from '../../src/shared/hexmap';
-import { armyOf, Game, put, realWorld, reload } from './world';
+import { armyOf, Game, put, realWorld, reload, warlike } from './world';
 import { block, goods, inTraining, land, run, sum, unitsOf } from './tin';
+
+warlike('never'); // the roads and stores by themselves, without a battle; what the wars do to the tin road is in wars.test.ts
 
 const api = createCampaign(realWorld()), end = { kind: 'endTurn' } as const;
 const fresh = (faction: FactionCode, seed = 1): Game => new Game(api, api.newGame({ seed, faction, ...(faction === 'valley' && { heir: 'tavian' as const }) }));

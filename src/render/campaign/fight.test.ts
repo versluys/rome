@@ -6,7 +6,7 @@ import type { CampaignState } from '../../shared/campaign';
 import type { FactionCode } from '../../shared/hexmap';
 import { Game, put, row, small } from '../../../tests/campaign/world';
 import { aimAt, cityWords } from './aim';
-import { battleTitle, meeting, setupOf } from './fight';
+import { battleTitle, meeting, settleTip, settleWords, setupOf } from './fight';
 import { cityOf, look, lookPlaces, menOf, type OwnArmy } from './seen';
 import { resultOf } from './outcome';
 import { recordBattle, Replayer } from '../replay';
@@ -167,6 +167,24 @@ describe('a battle fought to its end', () => {
       expect(g.s.won + g.s.lost).toBe(S.winner === -1 ? 0 : 1);
       expect(g.s.won).toBe(S.winner === o.me ? 1 : 0);
       expect(g.s.armies.reduce((n, a) => n + menOf(a), 0)).toBeLessThan(men[0]! + men[1]!);
+    }
+  });
+});
+
+describe('what the card says about settling', () => {
+  const order = { kind: 'battle', winner: 0, units: [[], []] } as const, losses = [{ least: 25, most: 95 }, { least: 76, most: 90 }] as const;
+  it('tells each side how often it wins, when both could', () => {
+    const byWinner = [[{ least: 25, most: 60 }, { least: 80, most: 90 }], [{ least: 70, most: 95 }, { least: 76, most: 79 }]] as const;
+    expect(settleWords({ order, losses, byWinner, odds: 70 }, 0)).toEqual(['If settled: you win 7 times in 10', 'If you win: you lose 25 to 60 men, they lose 80 to 90 men', 'If you lose: you lose 70 to 95 men, they lose 76 to 79 men']);
+    expect(settleWords({ order, losses, byWinner, odds: 90 }, 1)).toEqual(['If settled: you win once in 10', 'If you win: you lose 76 to 79 men, they lose 70 to 95 men', 'If you lose: you lose 80 to 90 men, they lose 25 to 60 men']);
+    expect(settleWords({ order, losses, odds: 70 }, 0)).toEqual(['If settled: you win 7 times in 10', 'You lose 25 to 95 men, they lose 76 to 90 men']);
+    expect(settleTip({ order, losses, odds: 70 })).toContain('Either side can win.');
+  });
+  it('gives no odds when one side cannot win', () => {
+    for (const odds of [undefined, 0, 100]) {
+      const o = { order, losses, ...(odds !== undefined && { odds }) };
+      expect(settleWords(o, 0)).toEqual(['If settled: you lose 25 to 95 men, they lose 76 to 90 men']);
+      expect(settleTip(o)).toContain('one side cannot win');
     }
   });
 });
