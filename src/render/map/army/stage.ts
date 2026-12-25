@@ -37,6 +37,8 @@ export interface Figure {
   size?: number;
   /** A storm shakes it: 1 at its worst, 0 when it is over. */
   rough?: number;
+  /** It is not drawn for now: a battle at sea is shown where it stands. */
+  aside?: boolean;
   /** How far it has gone down: 0 afloat, 1 under the water. */
   sunk?: number;
   /** How it stands when it stands still, instead of a man's `AT_EASE`. */
@@ -156,7 +158,7 @@ export class Stage<U extends Figure> {
     // Frames may be far apart when only the banner moves, so the wind gets the time that has really passed.
     const wind = Math.max(dt, Math.min(0.12, this.sinceWave));
     this.sinceWave = 0;
-    for (const u of this.units()) { const [x, z] = this.at(u); u.fig?.update({ x, y: this.i.ctx.groundY(x, z), z, scale: k * (u.size ?? 1), facing: u.facing, speed: u.speed, ferry: !!u.route && u.walking && onFerry(u.route, u.s), px, ...(u.rough && { rough: u.rough }), ...(u.sunk && { sunk: u.sunk }) }, wind); }
+    for (const u of this.units()) { if (u.aside) continue; const [x, z] = this.at(u); u.fig?.update({ x, y: this.i.ctx.groundY(x, z), z, scale: k * (u.size ?? 1), facing: u.facing, speed: u.speed, ferry: !!u.route && u.walking && onFerry(u.route, u.s), px, ...(u.rough && { rough: u.rough }), ...(u.sunk && { sunk: u.sunk }) }, wind); }
   }
 
   /** Hexes with an army in them: how much room its man takes beside his feet and where they are, CSS px. Capital names there step aside for him. */
@@ -164,12 +166,13 @@ export class Stage<U extends Figure> {
     const out = new Map<string, { room: number; x: number }>();
     if (!this.visible) return out;
     const px = (this.scale() * this.i.root.clientHeight) / (2 * this.i.camera.dist * Math.tan(this.i.camera.cam.fov / 2));
-    for (const u of this.units()) if (!u.walking) out.set(u.hex, { room: Math.max(14, px * Math.max(0.75, (u.beam ?? 0) * LONG) * (u.size ?? 1)), x: this.frame(u)?.foot.x ?? 0 });
+    for (const u of this.units()) if (!u.walking && !u.aside) out.set(u.hex, { room: Math.max(14, px * Math.max(0.75, (u.beam ?? 0) * LONG) * (u.size ?? 1)), x: this.frame(u)?.foot.x ?? 0 });
     return out;
   }
 
   /** His feet and the top of his banner on the screen, and how many CSS px one metre of him takes. */
   private frame(u: U): { foot: { x: number; y: number }; top: { x: number; y: number }; m: number } | null {
+    if (u.aside) return null;
     const c = this.i.camera, [x, z] = this.at(u), g = this.i.ctx.groundY(x, z), foot = c.toScreen(x, g, z), top = c.toScreen(x, g + 3.6 * this.scale() * (u.size ?? 1), z);
     return foot && top && { foot, top, m: (foot.y - top.y) / 3.6 };
   }

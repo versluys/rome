@@ -13,10 +13,13 @@ import { WaterNet } from '../map/army/voyage';
 import { hexAt } from '../map/hexmath';
 import type { Row } from '../map/holdings';
 import type { FigureMaker } from '../map/layers/armies';
+import type { SeaFight } from '../map/layers/sea-fight';
 import { HarborMarks } from '../map/layers/harbor-marks';
 import type { MarchLayer } from '../map/layers/march';
 import { FACTION_COLORS } from '../map/layers/regions';
-import { boardOffers, fleetCards, fleetTag, harborName, harborWords, hurt, inspectFleet, kindOf, lookFleets, passageRow, seaAim, seaAimWords, seaTabs, shipTips, shores, splitOffers, squadrons, type OwnFleet, type SeaOffer, type SeenFleet, type SeenShip } from './sea';
+import { boardOffers, fleetCards, fleetTag, harborName, harborWords, hurt, inspectFleet, kindOf, lookFleets, passageRow, seaAim, seaAimWords, seaTabs, shipTips, shores, splitOffers, squadrons, wearOn, type OwnFleet, type SeaOffer, type SeenFleet, type SeenShip } from './sea';
+import { SeaCaption } from './sea-caption';
+import { berth, seaFight, type Fight, type Ground } from './sea-film';
 import { SeaReports } from './sea-report';
 import { Squall } from './squall';
 import { count, menOf, type OwnArmy, type SeenPlace } from './seen';
@@ -57,6 +60,7 @@ export interface Deck {
   /** His armies in a hex. */ armiesAt(hex: string): readonly OwnArmy[];
   /** Everybody and everything in a hex. */ tabs(hex: string): PanelTab[];
   /** The figures on the stage are others now. */ changed(): void;
+  /** Everybody on the stage, armies too. */ figures(): readonly Figure[];
 }
 
 export class Fleets {
@@ -75,6 +79,10 @@ export class Fleets {
   private make: FigureMaker | null = null;
   private orders: ReadonlyMap<string, SeaOrder> = new Map();
   private lit = ''; private sinceLook = 0;
+  /** The battle on show. `cam`: where this left the camera, or null once he has moved it himself. */
+  private show_: { fight: Fight; ground: Ground; scene: SeaFight; caption: SeaCaption; /** Side 0 is on the right in the window. */ turned: boolean; t: number; cam: { x: number; z: number; dist: number } | null; to: { x: number; z: number; dist: number }; aside: readonly Figure[]; done: () => void } | null = null;
+  /** The camera goes back out to where he had it before the battle. */
+  private back_: { dist: number; to: number } | null = null;
 
   constructor(private readonly d: Deck) {
     const { i, water, ground } = d;
@@ -119,6 +127,7 @@ export class Fleets {
       if (kindOf(u.fleet) !== kindOf(f)) { u.fig?.dispose(); this.dress(u, f); }
     }
     u.fleet = f; u.s = 0;
+    if (u.fig) u.fig.wear = wearOn(f);
     this.d.panel.nameTag(`f${f.id}`, fleetTag(f));
     return u;
   }
@@ -130,7 +139,7 @@ export class Fleets {
     u.fig?.dispose();
     this.d.changed();
   }
-  private dress(u: Sailor, f: SeenFleet): void { const fig = this.make?.(f.faction, { type: kindOf(f) }); if (fig) { u.fig = fig; fig.setVisible(this.d.stage.visible); fig.selected = u === this.sel; } else delete u.fig; }
+  private dress(u: Sailor, f: SeenFleet): void { const fig = this.make?.(f.faction, { type: kindOf(f) }); if (fig) { u.fig = fig; fig.wear = wearOn(f); fig.setVisible(this.d.stage.visible); fig.selected = u === this.sel; } else delete u.fig; }
   /** The figures have been loaded. */
   drawWith(make: FigureMaker): void { this.make = make; for (const u of this.units) this.dress(u, u.fleet); }
 
@@ -364,6 +373,69 @@ export class Fleets {
     if (sinks) this.d.panel.dropTag(`f${id}`);
     return new Promise<void>(done => { u.fate = { sinks, t: 0, sky: storm ? new Squall(this.d.i.root, sinks) : null, done }; });
   }
+  /**
+   * The film of a battle at sea: the ships of both sides on the water where it was, for about ten seconds. What came of it
+   * is settled already. Without the figures there is no film, and a fleet that is lost goes down as in a storm.
+   */
+  async film(e: CampaignEvent, gone: readonly number[], skip: () => boolean): Promise<void> {
+    const b = e.sea!, { i, stage, water } = this.d, c = i.camera, drop = (): void => { for (const id of gone) { const u = this.unit(id); if (u) this.drop(u); } };
+    if (skip() || i.gone.aborted) { drop(); return; }
+    if (!this.make?.fight) { for (const id of gone) await this.suffer(id, true, false, skip()); return; }
+    const fight = seaFight(b.film!, b.winner), at = this.net.stand(b.hex), one = this.unit(b.sides[0].fleet), W = i.root.clientWidth, H = i.root.clientHeight, tan = Math.tan(c.cam.fov / 2);
+    // As near as the map lets him go, or nearly: the ships are then no bigger than a hex, and the whole fight is in the window.
+    const dist = Math.min(c.dist, c.minDist * 1.15), px = H / (2 * dist * tan), scale = Math.min((W * 0.46) / (fight.half[0] * px), (H * 0.4) / (fight.half[1] * px * Math.cos((65 * Math.PI) / 180)), 5.2);
+    const from = one && Math.hypot(one.pos[0] - at[0], one.pos[1] - at[1]) > 1 ? one.pos : [at[0] - 1, at[1]] as const, ground = berth(at, from, fight.half, scale, water.wet), turned = Math.abs(ground.turn) > Math.PI / 2;
+    let scene: SeaFight;
+    try { scene = await this.make.fight(fight, ground, [b.sides[0].faction, b.sides[1].faction], 2.9 * scale * px * Math.min(2, window.devicePixelRatio || 1)); } catch (x) { console.warn('map: the battle could not be shown', x); drop(); return; }
+    if (skip() || i.gone.aborted) { scene.dispose(); drop(); return; }
+    // The fleets that fight, and whoever else stands there, make room for it.
+    const wide = fight.half[0] * scale * 1.25, deep = fight.half[1] * scale * 1.4, fights = (u: Figure): boolean => isSailor(u) && (b.sides.some(x => x.fleet === u.fleet.id) || (u.fleet.faction === b.sides[1].faction && u.fleet.hex === b.hex));
+    const aside = this.d.figures().filter(u => { const [x, z] = stage.at(u); return fights(u) || (Math.abs(x - ground.x) < wide && Math.abs(z - ground.z) < deep); });
+    for (const u of aside) { u.aside = true; u.fig?.setVisible(false); }
+    this.marks.setVisible(false);
+    const order = (x: readonly [readonly number[], readonly number[]]): [readonly number[], readonly number[]] => (turned ? [x[1], x[0]] : [x[0], x[1]]), named = (k: 0 | 1) => ({ name: b.sides[k].name, faction: b.sides[k].faction });
+    const caption = new SeaCaption(i.root, turned ? [named(1), named(0)] : [named(0), named(1)], order(b.film!.hulls[0]!));
+    this.back_ = null;
+    const was = c.dist;
+    await new Promise<void>(done => { this.show_ = { fight, ground, scene, caption, turned, t: 0, cam: { x: c.tx, z: c.tz, dist: c.dist }, to: { x: ground.x, z: ground.z, dist }, aside, done }; });
+    drop();
+    if (Math.abs(c.dist - dist) < dist * 0.12 && was > c.dist) { if (skip()) { c.dist = was; c.apply(); } else this.back_ = { dist: c.dist, to: was }; }
+  }
+  /** For the QA scripts: the film stands still at this second. */
+  still: number | null = null;
+  /** How far the film is, for the QA scripts, or null. */
+  get filming(): { t: number; length: number } | null { return this.show_ && { t: this.show_.t, length: this.show_.fight.length }; }
+  private roll(dt: number): void {
+    const f = this.show_!, c = this.d.i.camera;
+    f.t = this.still ?? Math.min(f.fight.length, f.t + dt);
+    const same = f.cam && Math.abs(c.tx - f.cam.x) + Math.abs(c.tz - f.cam.z) + Math.abs(c.dist - f.cam.dist) < 1e-6;
+    if (!same) f.cam = null; // he moves the map himself
+    else {
+      const k = 1 - Math.exp(-dt * 3.4), dist = f.to.dist * (1.04 - 0.07 * (f.t / f.fight.length)); // and a little nearer all the while
+      c.dist *= (dist / c.dist) ** k; c.apply(); c.panBy((f.to.x - c.tx) * k, (f.to.z - c.tz) * k);
+      f.cam = { x: c.tx, z: c.tz, dist: c.dist };
+    }
+    f.scene.draw(f.t, (c.tiltDeg * Math.PI) / 180);
+    const [a, b] = [f.fight.hulls(0, f.t), f.fight.hulls(1, f.t)];
+    f.caption.set(f.turned ? [b, a] : [a, b]);
+    if (f.t >= f.fight.length) this.cut();
+  }
+  /** The film is over. */
+  private cut(): void {
+    const f = this.show_;
+    if (!f) return;
+    this.show_ = null;
+    f.scene.dispose(); f.caption.gone();
+    for (const u of f.aside) { delete u.aside; u.fig?.setVisible(this.d.stage.visible); }
+    this.marks.setVisible(this.d.stage.visible);
+    f.done();
+  }
+  private zoomOut(dt: number): void {
+    const b = this.back_!, c = this.d.i.camera;
+    if (Math.abs(c.dist - b.dist) > 1e-6) { this.back_ = null; return; } // he zooms himself
+    c.dist = c.dist / b.to > 0.99 ? b.to : c.dist * (b.to / c.dist) ** (1 - Math.exp(-dt * 4)); c.apply(); b.dist = c.dist;
+    if (c.dist === b.to) this.back_ = null;
+  }
   private endure(u: Sailor, dt: number): void {
     const f = u.fate!;
     f.t = Math.min(1, f.t + dt / (f.sinks ? SINK_S : STORM_S));
@@ -378,6 +450,8 @@ export class Fleets {
   step(dt: number, see: () => void): boolean {
     let any = false, turned = false;
     this.sinceLook += dt;
+    if (this.show_) { any = true; this.roll(dt); }
+    if (this.back_) { any = true; this.zoomOut(dt); }
     for (const u of [...this.units]) if (u.fate) { any = true; this.endure(u, dt); }
     for (const u of this.units) if (u.sail) {
       any = true;
@@ -397,7 +471,7 @@ export class Fleets {
     return true;
   }
   private arrive(u: Sailor): void { const w = u.sail!; u.s = w.end; this.advance(u); u.sail = null; this.d.stage.rest(u); w.done(); }
-  arriveAll(): void { for (const u of [...this.units]) { if (u.sail) this.arrive(u); if (u.fate) this.endure(u, Infinity); } }
+  arriveAll(): void { this.cut(); for (const u of [...this.units]) { if (u.sail) this.arrive(u); if (u.fate) this.endure(u, Infinity); } }
   /** His fleets that a winter storm may strike if they stay where they are. */
   inDanger(s: CampaignState): number[] { const { sea } = this.d.api; return this.units.filter(u => u.fleet.mine && !!sea.storm?.(s, u.fleet.id)).map(u => u.fleet.id); }
   /** The state with his fleets where they are on the screen now. */
@@ -412,9 +486,15 @@ export class Fleets {
   // ---- drawing ----
 
   setVisible(on: boolean): void { for (const u of this.units) u.fig?.setVisible(on); this.marks.setVisible(on); }
-  boxes(): [number, number, number, number][] { return this.marks.boxes; }
+  boxes(): [number, number, number, number][] {
+    const f = this.show_, c = this.d.i.camera, mid = f && c.toScreen(f.ground.x, 0, f.ground.z);
+    if (!f || !mid) return this.marks.boxes;
+    // No name lies over the fight.
+    const px = this.d.i.root.clientHeight / (2 * c.dist * Math.tan(c.cam.fov / 2)) * f.ground.scale, w = f.fight.half[0] * px, h = f.fight.half[1] * px * 0.5;
+    return [[mid.x - w, mid.y - h - px * 1.5, mid.x + w, mid.y + h]];
+  }
   overlay(tags: Map<string, Tag>): void {
-    for (const u of this.units) { const [x, z] = this.d.stage.at(u); tags.set(`f${u.fleet.id}`, { x, y: this.d.i.ctx.groundY(x, z), z, ...(u.fleet.mine && { left: u.fleet.left / MARCH_UNIT }), ...(u.size ? { above: this.d.stage.tall(u) } : { tall: this.d.stage.tall(u) }), ...(this.look?.foe?.id === u.fleet.id && { first: true as const }), selected: u === this.sel }); }
+    for (const u of this.units) { const [x, z] = this.d.stage.at(u); tags.set(`f${u.fleet.id}`, { ...(u.aside && { off: true as const }), x, y: this.d.i.ctx.groundY(x, z), z, ...(u.fleet.mine && { left: u.fleet.left / MARCH_UNIT }), ...(u.size ? { above: this.d.stage.tall(u) } : { tall: this.d.stage.tall(u) }), ...(this.look?.foe?.id === u.fleet.id && { first: true as const }), selected: u === this.sel }); }
     this.marks.picked = this.port; this.marks.names = this.commands;
     this.marks.update([...this.d.stage.boxes(), ...this.d.panel.boxes]);
     for (const u of this.units) if (u.fate?.sky) { const [x, z] = this.d.stage.at(u); u.fate.sky.put(this.d.i.camera.toScreen(x, this.d.i.ctx.groundY(x, z), z)); }

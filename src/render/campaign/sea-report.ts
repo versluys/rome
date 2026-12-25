@@ -1,5 +1,5 @@
-// What a sea battle came to, on a small card over the water where it was (#316). It is settled at once and there is no
-// battle to watch (Eric, Dec 11), so this is all of it: who won, the squadrons lost and the men drowned. The card stays
+// What a sea battle came to, on a small card over the water where it was (#316). It is settled at once (Eric,
+// Dec 11). After the film of it (sea-film.ts, #319) this says what came of it: who won, the squadrons lost and the men drowned. The card stays
 // until the next order, or until he closes it.
 import type { SeaBattleReport } from '../../shared/campaign';
 import { h } from '../../ui/aar/dom';

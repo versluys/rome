@@ -30,6 +30,8 @@ export type Shot =
   | { readonly do: 'storm'; readonly fleet: number; /** It does not live through it. */ readonly sinks?: true }
   /** This fleet is lost in a battle: it goes down where it is. */
   | { readonly do: 'sink'; readonly fleet: number }
+  /** The film of a battle at sea (#319), before its card. `gone`: the fleets that are no more when it is over. */
+  | { readonly do: 'fight'; readonly event: CampaignEvent; readonly gone: readonly number[] }
   /** It has left sight. */
   | { readonly do: 'hide'; readonly army: number };
 
@@ -88,8 +90,10 @@ export function film(events: readonly CampaignEvent[], before: readonly SeenArmy
     let group: Walk[] = [], said: CampaignEvent[] = [];
     const settle = (id: number, next: number): void => { if (!stays(id, next)) { at.delete(id); shots.push({ do: 'hide', army: id }); } };
     const tell = (event: CampaignEvent): void => {
+      const gone = lost(events.indexOf(event)), shown = !!event.sea?.film && event.sea.sides.some(x => x.faction === after.player);
+      if (shown) shots.push({ do: 'fight', event, gone });
       if (event.text) shots.push({ do: 'tell', event });
-      const gone = lost(events.indexOf(event));
+      if (shown) return;
       if (storm(event)) shots.push({ do: 'storm', fleet: event.fleet!, ...(gone.length && { sinks: true as const }) });
       else for (const fleet of gone) shots.push({ do: 'sink', fleet });
     };

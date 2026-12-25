@@ -20,6 +20,8 @@ import type { FigureId } from '../../style/troops/roster';
 import type { FactionCode } from '../../../shared/hexmap';
 import { CLOTH, paintFlag } from '../army/flag';
 import { GROUP, type MapContext } from './layer';
+import type { Fight, Ground } from '../../campaign/sea-film';
+import type { SeaFight } from './sea-fight';
 import { shipModel, type ShipModel } from './ship-model';
 
 /** Each faction's hero, the foot soldier Art made its sign: Legionary, Torcbearer, Ward Shield and Sun Axe (Eric, Dec 24: heroes on the map, not only the standards). */
@@ -174,6 +176,9 @@ export class ArmyFigure {
     this.shadow.mesh.alphaIndex = 1; this.ring.mesh.alphaIndex = 2;
   }
 
+  /** How whole the ship is, in a hundred. */
+  set wear(hull: number) { if (this.hull) this.hull.hull = hull; }
+
   get hasMan(): boolean { return this.lods.length > 0; }
 
   /** Share of the cloth's length that column i covers in row j: a swallowtail is cut short in the middle. */
@@ -283,16 +288,21 @@ export class Kit {
 }
 
 /** Makes the army of a faction, or its fleet: a ship by the type of its squadrons, under the faction's banner. */
-export type FigureMaker = (c: FactionCode, ship?: { readonly type: string | undefined }) => ArmyFigure;
+export interface FigureMaker {
+  (c: FactionCode, ship?: { readonly type: string | undefined }): ArmyFigure;
+  /** The ships of a battle at sea, for its film (#319). Loaded when the first battle is shown. */
+  readonly fight?: (fight: Fight, ground: Ground, sides: readonly [FactionCode, FactionCode], shipPx: number) => Promise<SeaFight>;
+}
 /** Load the figures, and make armies of any faction with them. */
 export async function armyMaker(ctx: MapContext): Promise<FigureMaker> {
   const figures = await loadTroops();
   let kit: Kit | null = null;
-  return (c, ship) => {
+  const make = (c: FactionCode, ship?: { readonly type: string | undefined }): ArmyFigure => {
     kit ??= new Kit(ctx);
     if (ship) return new ArmyFigure(ctx, kit, c, false, shipModel(ctx.scene, c, ship.type, m => kit!.lit(m)));
     try { return new ArmyFigure(ctx, kit, c, figures); } catch (e) { console.warn(`map: the ${c} figure failed, its banner stands alone`, e); return new ArmyFigure(ctx, kit, c, false); }
   };
+  return Object.assign(make, { fight: async (...a: Parameters<NonNullable<FigureMaker['fight']>>) => { const m = await import('./sea-fight'); kit ??= new Kit(ctx); return new m.SeaFight(ctx, x => kit!.lit(x), ...a); } });
 }
 
 /** Load the figures and make one army for each faction. A faction whose man is missing gets his banner alone. */

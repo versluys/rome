@@ -37,6 +37,13 @@ export function kindOf(f: SeenFleet): string | undefined {
   return [...n].sort((a, b) => b[1] - a[1])[0]?.[0];
 }
 
+/** How the ship on the map looks: as whole as the squadrons of its kind are together. One whose squadrons he cannot make out looks whole, or it would tell him. */
+export function wearOn(f: SeenFleet): number {
+  if (f.detail !== 'full') return 100;
+  const t = kindOf(f), of = f.ships.filter(x => x.t === t);
+  return of.length ? Math.round(of.reduce((n, x) => n + x.hull, 0) / of.length) : 100;
+}
+
 // ---- words ----
 
 export const squadrons = (n: number): string => count(n, 'squadron');
