@@ -15,6 +15,7 @@ import { CARAVAN_CSS } from './caravan-marks';
 import { SEA_CSS } from './sea';
 import { CAPTION_CSS } from './sea-caption';
 import { REPORT_CSS } from './sea-report';
+import { SHOW_CSS } from './sea-show';
 import { SQUALL_CSS } from './squall';
 import { count, menOf } from './seen';
 import type { Choice } from './turns';
@@ -104,7 +105,7 @@ const CSS = `
   #mapRoot.play .meet h2{font-size:20px}
   #mapRoot.play .meet .side{padding:8px 10px}
 }
-${ROSTER_CSS}${SEA_CSS}${REPORT_CSS}${SQUALL_CSS}${CAPTION_CSS}${CARAVAN_CSS}`;
+${ROSTER_CSS}${SEA_CSS}${REPORT_CSS}${SQUALL_CSS}${CAPTION_CSS}${SHOW_CSS}${CARAVAN_CSS}`;
 
 const SHOW_TIP = 'Picks what the map shows: regions, rivers, roads and names, or a survey of the land.';
 /** Behind the mark on the bar: what a player who has picked nothing yet can do. */

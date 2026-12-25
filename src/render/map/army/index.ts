@@ -67,6 +67,7 @@ export interface MapArmies {
   /** What to say on the card of a hex the player cannot see (a campaign). */ sightOf?(hex: string): PanelFact | undefined;
   /** Lines for the card of a hex: the capital or town in it, and who holds the ground (a campaign). */ rowsOf?(hex: string): Row[];
   /** The hex whose card stays up because its place is picked (a campaign). */ readonly pinned?: string | undefined;
+  /** A film runs on the map (a campaign): 1 it is all there is to see, 0 there is none. */ readonly film?: number;
   readonly qa: unknown;
 }
 

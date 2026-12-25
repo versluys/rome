@@ -29,6 +29,8 @@ export class RiverLayer implements MapLayer {
   private readonly mat: StandardMaterial;
   private level = LEVELS.length - 1;
   private visible = true;
+  /** The drawing being made, and which one it is. */
+  private making: { level: number; steps: Generator<void, Mesh[]> } | null = null;
 
   constructor(private readonly ctx: MapContext, private readonly file: RiversFile, private readonly bigCfs: number, private readonly wet: (x: number, z: number) => boolean) {
     const mat = this.mat = new StandardMaterial('mapRiverMat', ctx.scene);
@@ -42,7 +44,7 @@ export class RiverLayer implements MapLayer {
     this.show();
   }
 
-  private build(level: number): Mesh[] {
+  private *build(level: number): Generator<void, Mesh[]> {
     const { min, widen, step } = LEVELS[level]!, chunks = new Map<string, Ribbon>();
     // Small rivers first, so a big one covers the mouths of those that join it.
     for (const r of [...this.file.rivers].reverse()) {
@@ -52,9 +54,11 @@ export class RiverLayer implements MapLayer {
         let c = chunks.get(key);
         if (!c) chunks.set(key, c = { positions: [], colors: [], indices: [] });
         addRibbon(c, run.line, run.big ? BIG : SMALL, i => halfKm(run.cfs[i]!) * widen, this.ctx.groundY, LIFT_KM * widen, CLIMB_KM * widen);
+        yield;
       }
     }
-    return [...chunks].map(([key, c]) => {
+    const out: Mesh[] = [];
+    for (const [key, c] of chunks) {
       const mesh = new Mesh(`mapRivers${level}:${key}`, this.ctx.scene), vd = new VertexData();
       vd.positions = c.positions; vd.colors = c.colors; vd.indices = c.indices;
       vd.applyToMesh(mesh);
@@ -64,8 +68,11 @@ export class RiverLayer implements MapLayer {
       mesh.renderingGroupId = GROUP.ground;
       mesh.alphaIndex = key.startsWith('1') ? 1 : 0;
       mesh.freezeWorldMatrix();
-      return mesh;
-    });
+      mesh.setEnabled(false);
+      out.push(mesh);
+      yield;
+    }
+    return out;
   }
 
   /** 0 = closest, 1 = whole map. */
@@ -73,9 +80,29 @@ export class RiverLayer implements MapLayer {
     const n = LEVELS.findIndex(l => zoomOut <= l.until);
     if (n !== this.level) { this.level = n; this.show(); }
   }
+  /** The drawing for this zoom. While it is not there yet, the nearest one that is. */
   private show(): void {
-    if (this.visible) this.levels[this.level] ??= this.build(this.level); // built when first seen
-    this.levels.forEach((ms, i) => ms?.forEach(m => m.setEnabled(this.visible && i === this.level)));
+    const n = this.levels.map((ms, i) => ({ i, far: ms ? Math.abs(i - this.level) : Infinity })).sort((a, b) => a.far - b.far)[0]!, on = n.far < Infinity ? n.i : -1;
+    this.levels.forEach((ms, i) => ms?.forEach(m => m.setEnabled(this.visible && i === on)));
+  }
+  /** Which drawing is to be made next: the one he looks at, and then, ahead of time, those he has not zoomed to yet. It took 220 ms on a slow phone, so it is made in steps. */
+  private get next(): number { return this.levels[this.level] ? this.levels.findIndex(ms => !ms) : this.level; }
+  get busy(): boolean { return this.visible && this.next >= 0; }
+  /** The drawing he looks at is missing. */
+  get wanted(): boolean { return this.visible && !this.levels[this.level]; }
+  /** The first picture of the map waits for them. */
+  finish(): void { while (this.wanted) this.step(); }
+  /** True when the view has changed. */
+  step(): boolean {
+    const level = this.next;
+    if (level < 0) return false;
+    // One that was begun ahead of time is finished first: little is left of it, and nothing is made twice.
+    this.making ??= { level, steps: this.build(level) };
+    const s = this.making.steps.next();
+    if (!s.done) return false;
+    this.levels[this.making.level] = s.value; this.making = null;
+    this.show();
+    return true;
   }
   setVisible(on: boolean): void { this.visible = on; this.show(); }
   dispose(): void { for (const ms of this.levels) ms?.forEach(m => m.dispose()); this.mat.dispose(); }

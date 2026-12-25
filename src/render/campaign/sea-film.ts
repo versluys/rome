@@ -18,6 +18,8 @@ const HALF: Readonly<Record<Kind, number>> = { span: 0.42, sunbeak: 0.38, fin: 0
 export const MOST = 12;
 /** Seconds: rowing at each other, one bout, the end, and the time a ship takes to sink. */
 export const APPROACH_S = 2, BOUT_S = 2.3, END_S = 2.3, SINK_S = 2.4;
+/** After the end the winner lies still for the camera, and the beaten are still rowing off, seconds. */
+export const REST_S = 2.4;
 /** Bouts after the charge. More rounds than that are shown together. */
 const BOUTS = 2;
 /** When in a bout the ram hits, as a share of it, and when the ship backs out again. */
@@ -92,13 +94,13 @@ export function seaFight(film: SeaFilm, winner: Side | -1): Fight {
   const drawn = ([0, 1] as const).map(s => film.ships[s].map((_, i) => i).sort((a, b) => Number(lost(s, b)) - Number(lost(s, a)) || film.hulls[last]![s][a]! - film.hulls[last]![s][b]! || a - b).slice(0, MOST).sort((a, b) => a - b));
   // Two or more ranks when a side has many, so that no line is longer than the window is high.
   const most = Math.max(...drawn.map(d => d.length), 1), perRank = most <= 5 ? 5 : most <= 8 ? 4 : 5, lane = most <= 2 ? 3.6 : 3.1, GAP = 7.6;
-  const ships: { side: Side; kind: Kind; index: number; sinks?: number; strikes?: number }[] = [], legs: Leg[][] = [], blows: { t: number; to: number }[][] = [], spans: { t: number; end: number }[][] = [];
+  const ships: { side: Side; kind: Kind; index: number; sinks?: number; strikes?: number }[] = [], legs: Leg[][] = [], blows: { t: number; to: number }[][] = [], spans: { t: number; end: number; /** Her men stay over there, and she beside them. */ keeps?: true }[][] = [];
   const start = (s: Side, k: number, n: number): [number, number] => { const rank = Math.floor(k / perRank), here = Math.min(perRank, n - rank * perRank); return [(s ? 1 : -1) * (GAP + rank * 3.9 + 0.5 * some(k, s)), (k % perRank - (here - 1) / 2) * lane + (rank % 2) * lane * 0.35 + 0.3 * (some(k, s + 7) - 0.5)]; };
   for (const s of [0, 1] as const) drawn[s]!.forEach((i, k) => {
     const [x, z] = start(s, k, drawn[s]!.length), h = s ? -Math.PI / 2 : Math.PI / 2;
     ships.push({ side: s, kind: kindOf(film.ships[s][i]!), index: i });
-    // They come from outside the window and form their line as they come.
-    legs.push([{ from: 0, to: APPROACH_S, x0: x * 1.75, z0: z * 1.12, h0: h, x1: x * 0.44, z1: z, h1: h }]);
+    // Both lines are in the window from the first moment, and row at each other.
+    legs.push([{ from: 0, to: APPROACH_S, x0: x * 1.22, z0: z, h0: h, x1: x * 0.44, z1: z, h1: h }]);
     blows.push([]); spans.push([]);
   });
   const splashes: Splash[] = [], boardings: Boarding[] = [];
@@ -150,7 +152,7 @@ export function seaFight(film: SeaFilm, winner: Side | -1): Fight {
       if (me.kind === 'span') {
         // The bridge falls on her deck, so she stops a little short of the hull.
         const [x, z] = at(away + 0.18); go(by, t0, hit - 0.12 + late, x, z, square);
-        spans[by]!.push({ t: hit - 0.12 + late, end: takes ? Infinity : back + 0.12 }); boardings.push({ from: by, to, t: hit + 0.1 + late, end: takes ? Infinity : back });
+        spans[by]!.push({ t: hit - 0.12 + late, end: takes ? back + 0.5 : back + 0.12, ...(takes && { keeps: true as const }) }); boardings.push({ from: by, to, t: hit + 0.1 + late, end: takes ? Infinity : back });
         if (!takes) { const [u, w] = at(away + 1.1); go(by, back + 0.15, t1, u, w, square, { back: true }); }
       } else if (me.kind === 'sunbeak') {
         const [x, z] = at(away - 0.24); go(by, t0, hit + late, x, z, square, { hard: true });
@@ -181,8 +183,8 @@ export function seaFight(film: SeaFilm, winner: Side | -1): Fight {
   for (const n of alive) {
     const p = place(n), s = ships[n]!.side, home = s ? 1 : -1, runs = winner === -1 || winner !== s;
     for (const x of spans[n]!) if (runs) x.end = Math.min(x.end, end);
-    if (runs) go(n, end, length, p.x + home * (winner === -1 ? 4.5 : 10), p.z * 1.25, home * Math.PI / 2, { hard: true });
-    else if (!spans[n]!.some(x => x.end === Infinity)) go(n, end, length, p.x - home * 1.1, p.z * 0.97, p.h + turn(-home * Math.PI / 2 - p.h) * 0.5);
+    if (runs) { const far = winner === -1 ? 4.5 : 10; go(n, end, length, p.x + home * far, p.z * 1.25, home * Math.PI / 2, { hard: true }); go(n, length, length + REST_S, p.x + home * far * 2, p.z * 1.25, home * Math.PI / 2); }
+    else if (!spans[n]!.some(x => x.keeps)) go(n, end, length, p.x - home * 1.1, p.z * 0.97, p.h + turn(-home * Math.PI / 2 - p.h) * 0.5);
   }
 
   const hullOf = (n: number, t: number): number => { let h = hullAt(0, n); for (const x of blows[n]!) if (t >= x.t) h = Math.min(h, x.to); return h; };
@@ -209,7 +211,7 @@ export function seaFight(film: SeaFilm, winner: Side | -1): Fight {
       if (s.strikes !== undefined) out.hull = Math.max(30, out.hull); // she floats: they mean to keep her
       if (out.sink > 0 || out.strike > 0) out.speed = 0;
       out.bridge = 0; out.away = false;
-      for (const x of spans[n]!) { out.bridge = Math.max(out.bridge, Math.min(ease((t - x.t) / 0.28) ** 2, x.end === Infinity ? 1 : 1 - ease((t - x.end) / 0.3))); if (t > x.t + 0.55 && t < x.end) out.away = true; }
+      for (const x of spans[n]!) { out.bridge = Math.max(out.bridge, Math.min(ease((t - x.t) / 0.28) ** 2, 1 - ease((t - x.end) / 0.3))); if (t > x.t + 0.55 && (x.keeps || t < x.end)) out.away = true; }
       return out;
     },
     hulls: (side, t) => film.hulls[0]![side].map((h0, i) => { const n = ships.findIndex(x => x.side === side && x.index === i); if (n >= 0) return hullOf(n, t); let k = 0; while (k < ends.length && t >= APPROACH_S + (k + HIT) * BOUT_S) k++; return k ? film.hulls[ends[k - 1]!]![side][i]! : h0; }),
@@ -218,6 +220,8 @@ export function seaFight(film: SeaFilm, winner: Side | -1): Fight {
 
 /** Where on the map the film is shown: its middle, how far it is turned (radians, x toward z), and km for each metre of the figures. */
 export interface Ground { readonly x: number; readonly z: number; readonly turn: number; readonly scale: number }
+/** From the film's own water to the map: km. */
+export const onMap = (g: Ground, x: number, z: number): [number, number] => { const c = Math.cos(g.turn) * g.scale, s = Math.sin(g.turn) * g.scale; return [g.x + x * c - z * s, g.z + x * s + z * c]; };
 /**
  * The place near the battle with the most water under the ships. Side 0 comes from where it sailed from, and the lines stay
  * more or less across the window, because it is wide and low. `reach`: how far from the battle the middle may be, km.
