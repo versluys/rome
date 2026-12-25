@@ -20,6 +20,7 @@ import numpy as np  # noqa: E402
 
 import clash  # noqa: E402
 import dsp  # noqa: E402
+import look  # noqa: E402
 import march  # noqa: E402
 import music  # noqa: E402
 import sources  # noqa: E402
@@ -226,13 +227,15 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     tools = {f"voices-{t}": (lambda s, b, c, t=t: do_voices(s, b, c, t)) for t in voices.TOOLS}
     steps = {"music": do_music, "clash": do_clash, "cues": do_cues, "march": do_march, "voices": do_voices, **tools}
-    ap.add_argument("target", choices=[*steps, "all", "check"])
+    ap.add_argument("target", choices=[*steps, "all", "check", "look"])
     ap.add_argument("--cache", default=".audio-cache")
     a = ap.parse_args()
     if a.target == "check":
         sys.exit(0 if check() else 1)
     cache = Path(a.cache).resolve()
     cache.mkdir(parents=True, exist_ok=True)
+    if a.target == "look":
+        return look.look(cache)
     src, book = sources.Sources(cache), Book()
     for t in (["music", "clash", "cues", "march", "voices"] if a.target == "all" else [a.target]):
         print(f"== {t}", flush=True)
