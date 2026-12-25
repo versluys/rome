@@ -12,6 +12,8 @@ import { GROUP, regionShare, skipBuildings, type MapContext, type MapLayer } fro
 
 const LAND_LINE = Color3.FromHexString('#3b3122');
 const SEA_LINE = Color3.FromHexString('#9db6c8');
+/** How strong the lines on the water are, and on the dark swell of a winter sea (#319), where white crests run under them. */
+const SEA_ALPHA = 0.22, WINTER_ALPHA = 0.4;
 
 /** Pieces each hex edge is split into so it follows the relief. */
 const EDGE_PIECES = 10;
@@ -25,7 +27,10 @@ export class HexLayer implements MapLayer {
   private readonly radiusKm: number;
   private hover: LinesMesh | null = null;
   private selected: LinesMesh | null = null;
-  private landLines: LinesMesh | null = null;
+  private landLines: LinesMesh | null = null; private seaLines: LinesMesh | null = null;
+  /** The parts of the land's outlines that run over the sea. They are brown like the rest, and pale over the dark water of winter. */
+  private shoreLines: LinesMesh | null = null;
+  private winter = false; private zoomOut = 1;
   /** World extent of the hex centres, for the camera's pan limits. */
   readonly bounds: Rect;
   readonly spacingKm: number;
@@ -44,7 +49,7 @@ export class HexLayer implements MapLayer {
 
     // Shared edges are drawn once (land wins), so semi-transparent lines do not double up.
     const seen = new Set<string>();
-    const land: Vector3[][] = [], sea: Vector3[][] = [];
+    const land: Vector3[][] = [], sea: Vector3[][] = [], shore: Vector3[][] = [];
     const sorted = [...grid.hexes].sort((a, c) => Number(isSeaHex(a)) - Number(isSeaHex(c)));
     for (const h of sorted) {
       const [cx, cz] = this.centre(h);
@@ -54,11 +59,17 @@ export class HexLayer implements MapLayer {
         const key = `${Math.round((p[0] + q[0]) * 50)},${Math.round((p[1] + q[1]) * 50)}`;
         if (seen.has(key)) continue;
         seen.add(key);
-        (isSeaHex(h) ? sea : land).push(this.draped(p, q, 0.1));
+        const line = this.draped(p, q, 0.1);
+        if (isSeaHex(h)) { sea.push(line); continue; }
+        for (let a = 0, b = 1; b < line.length; b++) {
+          const wet = (k: number): boolean => ctx.isSea((line[k - 1]!.x + line[k]!.x) / 2, (line[k - 1]!.z + line[k]!.z) / 2);
+          if (b === line.length - 1 || wet(b) !== wet(b + 1)) { (wet(b) ? shore : land).push(line.slice(a, b + 1)); a = b; }
+        }
       }
     }
-    this.lines('mapHexSea', sea, SEA_LINE, 0.22);
+    this.seaLines = this.lines('mapHexSea', sea, SEA_LINE, SEA_ALPHA);
     this.landLines = this.lines('mapHexLand', land, LAND_LINE, 0.55);
+    this.shoreLines = this.lines('mapHexShore', shore, LAND_LINE, 0.55);
   }
 
   /** A straight edge from p to q, split into pieces that sit on the relief `lift` km up. */
@@ -112,8 +123,16 @@ export class HexLayer implements MapLayer {
    * whole-map view the relief reads through a dense 10 or 15-mile grid, and up close the hexes are crisp.
    */
   setZoomFade(zoomOut: number): void {
-    const f = Math.min(1, Math.max(0, zoomOut));
-    if (this.landLines) this.landLines.alpha = 0.6 - 0.42 * f;
+    const f = this.zoomOut = Math.min(1, Math.max(0, zoomOut)), land = 0.6 - 0.42 * f;
+    if (this.landLines) this.landLines.alpha = land;
+    if (this.shoreLines) this.shoreLines.alpha = this.winter ? WINTER_ALPHA : land;
+  }
+  /** The sea is dark and rough now, or calm again: its lines stay as easy to read. */
+  setWinter(on: boolean): void {
+    this.winter = on;
+    if (this.seaLines) this.seaLines.alpha = on ? WINTER_ALPHA : SEA_ALPHA;
+    if (this.shoreLines) this.shoreLines.color = on ? SEA_LINE : LAND_LINE;
+    this.setZoomFade(this.zoomOut);
   }
 
   private lines(name: string, lines: Vector3[][], color: Color3, alpha: number): LinesMesh | null {

@@ -15,7 +15,7 @@ const CELL = 6;
 const FROM = 13, FULL = 88;
 /** Beyond this it has no more billows, from this far on they fade: the edge of the plane lies farther out than that. */
 const PLAIN = 300, FADING = 150;
-/** The land beyond the heightmap is flat and without detail. The mist is at least this thick where that begins, over so many km. In the west both are open sea. */
+/** The land beyond the heightmap is flat and without detail. The mist is at least this thick where that begins, over so many km. Where both are open sea nothing is to be hidden. */
 const SEAM = 0.97, SEAM_KM = 40;
 
 const smooth = (t: number): number => { const u = t < 0 ? 0 : t > 1 ? 1 : t; return u * u * (3 - 2 * u); };
@@ -25,7 +25,11 @@ function noise(x: number, z: number): number {
   const i = Math.floor(x), j = Math.floor(z), u = smooth(x - i), v = smooth(z - j);
   return (at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - v) + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * v;
 }
-const billows = (x: number, z: number): number => 0.5 * noise(x / 95, z / 60) + 0.3 * noise(x / 41 + 7, z / 27 + 3) + 0.2 * noise(x / 17 + 31, z / 12 + 11);
+/** Banks of it, 0 to 1. The ground they lie on is bent first, so that none of them has a straight side. */
+function billows(x: number, z: number): number {
+  const u = x + 70 * (noise(x / 58 + 5, z / 58) - 0.5) + 26 * (noise(x / 21, z / 21 + 9) - 0.5), v = z + 70 * (noise(x / 58, z / 58 + 17) - 0.5) + 26 * (noise(x / 21 + 13, z / 21) - 0.5);
+  return 0.42 * noise(u / 88, v / 57) + 0.34 * noise(u / 37 + 7, v / 25 + 3) + 0.24 * noise(u / 16 + 31, v / 12 + 11);
+}
 
 export interface Box { readonly minX: number; readonly maxX: number; readonly minZ: number; readonly maxZ: number }
 
@@ -36,8 +40,8 @@ export class Mist {
   /** How thick it is in each cell and how light, 0 to 1. */
   private readonly thick: Float32Array; private readonly light: Float32Array;
 
-  /** `hexes`: every hex of the grid, by id. `ground`: what the heightmap covers, km. */
-  constructor(hexes: ReadonlySet<string>, radiusM: number, ground: Box) {
+  /** `hexes`: every hex of the grid, by id. `ground`: what the heightmap covers, km. `isLand`: also beyond the heightmap, as far as is known. */
+  constructor(hexes: ReadonlySet<string>, radiusM: number, ground: Box, isLand: (x: number, z: number) => boolean) {
     const R = radiusM / 1000, b = { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity };
     for (const id of hexes) { const [q, r] = id.split(',').map(Number) as [number, number], x = 1.5 * R * q, z = -Math.sqrt(3) * R * (r + q / 2); b.minX = Math.min(b.minX, x); b.maxX = Math.max(b.maxX, x); b.minZ = Math.min(b.minZ, z); b.maxZ = Math.max(b.maxZ, z); }
     const out = PLAIN + 30, minX = b.minX - out, minZ = b.minZ - out, w = this.w = Math.ceil((b.maxX + out - minX) / CELL), h = this.h = Math.ceil((b.maxZ + out - minZ) / CELL), far = new Float32Array(w * h).fill(1e6);
@@ -61,8 +65,10 @@ export class Mist {
       if (d <= 0) continue;
       const x = X(o % w), z = Z(Math.floor(o / w)), n = billows(x, z);
       // Banks and bays in it, so that its edge does not follow the hexes.
-      const own = smooth((d * (0.55 + 0.9 * n)) / FULL), in_ = Math.min(ground.maxX - x, z - ground.minZ, ground.maxZ - z);
-      this.thick[o] = Math.max(own, SEAM * smooth(1 - Math.abs(in_) / SEAM_KM) * smooth(d / 9));
+      const own = smooth((d * (0.55 + 0.9 * n)) / FULL), edge = Math.min(Math.abs(ground.maxX - x), Math.abs(z - ground.minZ), Math.abs(ground.maxZ - z));
+      let land = 0;
+      if (edge < SEAM_KM && own < SEAM) for (let k = 0; k < 9; k++) if (isLand(x + 22 * ((k % 3) - 1), z + 22 * (Math.floor(k / 3) - 1))) land++;
+      this.thick[o] = Math.max(own, SEAM * (land / 9) * smooth(1 - edge / SEAM_KM) * smooth(d / 9));
       this.light[o] = 0.5 + (n - 0.5) * 1.7 * (1 - smooth((d - FADING) / (PLAIN - FADING)));
     }
   }

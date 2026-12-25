@@ -11,6 +11,7 @@
 //   png16.ts       reads the 16-bit heightmap PNG from its bytes (a canvas would cut it to 8 bits)
 //   heightfield.ts heights in world units, with the vertical exaggeration
 //   mist.ts        the mist at the edge of the world, painted into the ground
+//   winter-sea.ts  where the sea looks dangerous in winter, for layers/sea.ts
 //   ground.ts      close-up ground tiles: loading, colors and fine texture
 //   smooth.ts      hex edges to natural border lines
 //   ribbon.ts      strips laid on the relief (roads, rivers, region borders)
@@ -19,7 +20,7 @@
 //   features.ts    approximate reference names for ranges and passes (not game data)
 //   triangulate.ts ear clipping for the lake shorelines
 //   settlements/   the building kits, where each building stands, what the land allows
-//   layers/        one module per drawn layer (base, relief, lakes, borders, hexes, regions, rivers, barriers, roads, trees, settlements, survey, snow, labels); later spirals add more
+//   layers/        one module per drawn layer (base, relief, sea, lakes, borders, hexes, regions, rivers, barriers, roads, trees, settlements, survey, snow, labels); later spirals add more
 //   army/          the hero armies: the line they walk, turns, orders, panel (issue #219)
 //   ui.ts          size toggle, counts panel, hex info card, and the tooltips on them (src/ui/tip.ts)
 //
@@ -46,6 +47,7 @@ import { RegionLayer } from './layers/regions';
 import { ReliefLayer } from './layers/relief';
 import { RiverLayer } from './layers/rivers';
 import { RoadLayer } from './layers/roads';
+import { SeaLayer } from './layers/sea';
 import { SettlementLayer } from './layers/settlements';
 import { SnowLayer } from './layers/snow';
 import { loadSurveys, SurveyLayer } from './layers/survey';
@@ -59,6 +61,7 @@ import { TreeLayer, type Clear } from './layers/trees';
 import { GroundSource } from './ground';
 import type { MapContext } from './layers/layer';
 import { MapUi } from './ui';
+import { seaMask, stormHexes } from './winter-sea';
 import { riverPlaces } from './river-places';
 import { HEX_MILES, type FactionCode, type HexRecord, type HexTerrain, type RegionsFile } from '../../shared/hexmap';
 
@@ -148,7 +151,10 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
   const network = o ? { ...found, regions: o.regions } : found;
   const project = albers(parseProj(first.meta.projection));
   const toWorld = (lon: number, lat: number): [number, number] => { const [x, y] = project(lon, lat); return [x / 1000, y / 1000]; };
-  const mist = new Mist(new Set(networkGrid.hexes.map(h => h.id)), networkGrid.meta.radiusM, { minX: hf.west, maxX: hf.east, minZ: hf.south, maxZ: hf.north }), { rect } = mist;
+  /** Land, also beyond the heightmap: the coast runs on there as it leaves it, but north of it everything behind the coast is land. */
+  const isLand = (x: number, z: number): boolean => { const e = hf.cellKm, i = Math.min(hf.east - e, Math.max(hf.west + e, x)); return z > hf.north ? x > northCoast : !hf.isSea(i, Math.max(hf.south + e, z)); };
+  let northCoast = hf.west; while (northCoast < hf.east && hf.isSea(northCoast + hf.cellKm / 2, hf.north - hf.cellKm)) northCoast += hf.cellKm;
+  const mist = new Mist(new Set(networkGrid.hexes.map(h => h.id)), networkGrid.meta.radiusM, { minX: hf.west, maxX: hf.east, minZ: hf.south, maxZ: hf.north }, isLand), { rect } = mist;
   const ctx: MapContext = { scene, toWorld, rect, small, groundY: (x, z) => hf.yAt(x, z), metresAt: (x, z) => hf.metresAt(x, z), isSea: (x, z) => hf.isSea(x, z) };
 
   const camera = new MapCamera(scene, ui.canvas, tiltFromUrl(o ? '' : location.search));
@@ -278,7 +284,7 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
     showNetwork();
     const keepView = hexes !== null;
     hexes?.dispose();
-    hexes = new HexLayer(ctx, grid);
+    hexes = new HexLayer(ctx, grid); hexes.setWinter(winter && !!sea);
     // Keep a pinned hex's place: re-pin whichever hex of the new grid covers its centre.
     if (pinned) { const [x, z] = toWorld(pinned.lon, pinned.lat); pinned = hexes.hexAtWorld(x, z); }
     hovered = undefined;
@@ -304,13 +310,19 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
   };
   /** A place is picked, so its card stays up, or none is any more. */
   const pin = (id: string | undefined): void => { pinned = id ? hexes?.get(id) : undefined; pinnedLake = undefined; hexes?.setSelected(pinned); refreshInfo(); dirty = true; };
+  let sea: SeaLayer | null = null, winter = false;
+  /** The winter sea, made when it is first winter. */
+  const winterSea = (): void => {
+    if (sea || !movement || gone.aborted) return;
+    sea = new SeaLayer(ctx, seaMask(stormHexes(movement, network.regions), new Set(networkGrid.hexes.map(h => h.id)), networkGrid.meta.radiusM, isLand, (x, z) => mist.at(x, z), small ? 2 : 1));
+  };
   const snowPasses = movement?.snow ?? [], snow = new SnowLayer(ctx, snowPasses, networkGrid.meta.radiusM), shut = new Set(snowPasses.map(p => p.name));
   armies = (o?.armies ?? startArmies)({
     ctx, camera, root: ui.root, touch, small, grid: networkGrid, network, terrain: networkTerrain, movement,
     isLand: (x, z) => !hf.isSea(x, z) && !lakes.lakeAt(x, z), lakeAt: (x, z) => lakes.lakeAt(x, z)?.rec.name ?? (lakes.lakeAt(x, z) ? 'A lake' : undefined),
     beside: (x, z) => towns?.beside(x, z) ?? [x, z],
     mark: id => { hexes?.setHover(id ? hexes.get(id) : undefined); dirty = true; },
-    onSeason: s => { snow.setWinter(s === 'winter'); labels.setSnow(s === 'winter' ? shut : new Set()); dirty = true; },
+    onSeason: s => { snow.setWinter(s === 'winter'); if (s === 'winter') winterSea(); sea?.setWinter(s === 'winter'); winter = s === 'winter'; hexes?.setWinter(winter && !!sea); labels.setSnow(s === 'winter' ? shut : new Set()); dirty = true; },
     onSight: now => {
       // He never forgets ground, so more hexes is the only way it can change.
       if (now !== seen && now.size !== seen.size) { known = h => now.has(h); showKnown(); fadeHexes(); }
@@ -367,7 +379,8 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
   window.addEventListener('orientationchange', () => setTimeout(() => { if (!gone.aborted) onResize(); }, 200), { signal: gone });
 
   // Draw only when something changed, to spare the phone's battery while the map sits still.
-  let last = performance.now(), paused = false;
+  let last = performance.now(), paused = false, lastDrawn = last;
+  const draw = (): void => { const now = performance.now(); sea?.tick((now - lastDrawn) / 1000, camera.dist); lastDrawn = now; scene.render(); };
   const frame = (): void => {
     const now = performance.now();
     const dt = Math.min(0.1, (now - last) / 1000);
@@ -376,12 +389,12 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
     input.update(dt);
     const moved = armies?.update(dt);
     if (moved === 'move') dirty = true;
-    if (!dirty) { if (moved === 'wave') scene.render(); return; } // only the banners stir
+    if (!dirty) { if (moved === 'wave') draw(); return; } // only the banners and the sea stir
     armies?.pose(moved === 'move' ? 0 : dt);
     // One tile's picture a frame, then draw again while more wait.
     if (towns?.more) fadeHexes();
     dirty = (relief?.pump() ?? false) || (towns?.more ?? false);
-    scene.render();
+    draw();
     armies?.overlay(); // the tags first, so that the names keep clear of them
     if (armies) { labels.armies = armies.standing(); labels.keepClear = armies.boxes(); }
     labels.quays = towns && towns.view >= 0 && size === NETWORK_SIZE ? quays : [];
@@ -405,7 +418,7 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
         if (!relief?.sharpAt(g.x, g.z)) { out.bad++; out.near = Math.min(out.near, Math.round(d)); }
       }
       return out;
-    }, get detail() { return { ...relief?.detail, trees: trees?.count, buildings: towns?.count }; }, lakes, groundY: ctx.groundY, lakeLevels: () => lakeShapes.map(s => [s.rec.id, s.levelM]), ready: true };
+    }, get detail() { return { ...relief?.detail, trees: trees?.count, sea: !!sea, buildings: towns?.count }; }, lakes, groundY: ctx.groundY, lakeLevels: () => lakeShapes.map(s => [s.rec.id, s.levelM]), ready: true };
   return {
     camera,
     redraw() { dirty = true; },

@@ -6,7 +6,7 @@ import { MIST, Mist } from './mist';
 
 const grid = JSON.parse(readFileSync('data/hex/grid-10mi.json', 'utf8')) as HexGridFile, R = grid.meta.radiusM;
 const [w, s, e, n] = (JSON.parse(readFileSync('data/hex/heightmap.json', 'utf8')) as HeightmapMeta).boundsM.map(x => x / 1000) as [number, number, number, number];
-const mist = new Mist(new Set(grid.hexes.map(h => h.id)), R, { minX: w, maxX: e, minZ: s, maxZ: n });
+const mist = new Mist(new Set(grid.hexes.map(h => h.id)), R, { minX: w, maxX: e, minZ: s, maxZ: n }, () => true);
 
 describe('the mist at the edge of the map', () => {
   it('lies on no hex of the grid, not even on its corners', () => {
