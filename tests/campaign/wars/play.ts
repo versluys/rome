@@ -1,0 +1,136 @@
+// Plays whole campaigns to see what the stewards' wars do (#326): who holds how much land, how many battles there are, whether
+// the tin road lives, and how often the player is attacked. Every battle is settled by the engine's own rule.
+import * as rules from '../../../src/campaign/rules';
+import { createCampaign } from '../../../src/campaign';
+import { isGeneral } from '../../../src/campaign/armies';
+import { bronzeOf, caravansOf, drives, roadsFor } from '../../../src/campaign/caravans';
+import { mined } from '../../../src/campaign/metal';
+import { News } from '../../../src/campaign/news';
+import { holderOf } from '../../../src/campaign/places';
+import { garrisonSize } from '../../../src/campaign/start';
+import type { CampaignOrder, CampaignState } from '../../../src/shared/campaign';
+import type { FactionCode } from '../../../src/shared/hexmap';
+import { reach } from '../../../src/shared/march';
+import { TYPES } from '../../../src/data/units';
+import { land } from '../tin';
+import { count, realWorld } from '../world';
+
+export type Kind = 'idle' | 'average';
+export type By = Record<FactionCode, number>;
+const zero = (): By => ({ valley: 0, basin: 0, southland: 0, cascadia: 0 });
+export interface Row {
+  level: string; player: FactionCode; kind: Kind; seed: number;
+  /** Regions of each faction at the start of every turn, and whether each still holds its seat. */
+  land: By[]; seats: By[];
+  /** Battles between two others and places they took from each other, all together and by who took them. Men (to battle, flight, hunger and winter alike) and generals each faction has lost. */
+  others: number; taken: number; gains: By; men: By; generals: By;
+  /** Times a steward's army attacked the player, places he lost, and battles he fought in all. */
+  attacked: number; lost: number; fought: number;
+  /** Tin sent to Tallas, turns in which a road for it was open, and turns that began with bronze for fewer than two units. */
+  tin: number; open: number; short: number;
+  /** Tin that Tallas got from anybody but Almadena. */
+  stray: number;
+  /** Lines of news at the end of a turn: all of them, the most in one, and those about what others took or fought. */
+  lines: number; most: number; wars: number;
+  /** Milliseconds of the ends of turns: all together and the longest. */
+  ms: number; worst: number;
+}
+
+/** Nobody is told of a battle between two others that he does not see, so they are counted where the news asks. An engine from before #326 has none. */
+const seen = { battles: 0, taken: 0 };
+let gains: By = zero();
+const proto = News.prototype as unknown as Record<string, ((...a: never[]) => unknown) | undefined>;
+for (const [name, k] of [['sees', 'battles'], ['won', 'taken']] as const) { const old = proto[name]; if (old) proto[name] = function (this: News, ...a: never[]) { seen[k]++; if (k === 'taken') gains[(a as unknown as [unknown, FactionCode])[1]]++; return old.apply(this, a); }; }
+
+const unitsOf = (s: CampaignState) => [...s.armies.flatMap(a => a.units.map(u => ({ u, f: a.faction }))), ...land.places.flatMap(p => (s.garrisons?.[p.id] ?? []).map(u => ({ u, f: holderOf(s, p) })))];
+let api: ReturnType<typeof createCampaign> | undefined;
+
+export function play(level: string, player: FactionCode, kind: Kind, seed: number, turns = 40): Row {
+  const R = rules as unknown as { STEWARD_WAR?: object; WARLIKE?: Record<string, object> };
+  if (R.STEWARD_WAR && R.WARLIKE?.[level]) Object.assign(R.STEWARD_WAR, R.WARLIKE[level]);
+  const engine = (api ??= createCampaign(realWorld())), start = { ...seen };
+  gains = zero();
+  let s = engine.newGame({ seed, faction: player, ...(player === 'valley' && { heir: 'tavian' as const }) });
+  const row: Row = { level, player, kind, seed, land: [], seats: [], others: 0, taken: 0, gains: zero(), men: zero(), generals: zero(), attacked: 0, lost: 0, fought: 0, tin: 0, open: 0, short: 0, stray: 0, lines: 0, most: 0, wars: 0, ms: 0, worst: 0 };
+  const look = (): void => { const n = zero(), seat = zero(); for (const f of Object.values(s.regions)) n[f]++; for (const p of land.places) if (p.seat && holderOf(s, p) === p.home) seat[p.home]++; row.land.push(n); row.seats.push(seat); };
+  const tally = (was: CampaignState): void => {
+    const now = new Map(unitsOf(s).map(x => [x.u.id, x.u.men]));
+    for (const { u, f } of unitsOf(was)) { row.men[f] += Math.max(0, u.men - (now.get(u.id) ?? 0)); if (isGeneral(u) && !now.has(u.id)) row.generals[f]++; }
+    for (const p of land.places) if (holderOf(was, p) === player && holderOf(s, p) !== player) row.lost++;
+  };
+  /** Gives an order if it is allowed, and settles what comes of it. */
+  const go = (o: CampaignOrder): boolean => {
+    const was = s, from = performance.now(), r = engine.apply(s, o), ms = performance.now() - from;
+    if (!r.ok) return false;
+    s = r.state;
+    tally(was);
+    if (o.kind === 'endTurn') {
+      const n = r.events.filter(e => e.text).length;
+      row.ms += ms; row.worst = Math.max(row.worst, ms); row.lines += n; row.most = Math.max(row.most, n);
+      row.wars += r.events.filter(e => (e.kind === 'taken' && / from /.test(e.text)) || e.kind === 'battle').length;
+    }
+    if (s.battle) {
+      row.fought++;
+      if (s.armies.find(a => a.id === s.battle!.attacker)!.faction !== player) row.attacked++;
+      go(engine.settling!(s)!.order);
+    }
+    return true;
+  };
+  const open = (): boolean => {
+    const from = land.places.filter(p => holderOf(s, p) === 'southland' && mined(land, s, p, 'tin') > 1), to = land.places.filter(p => holderOf(s, p) === 'basin' && mined(land, s, p, 'copper') > 0), map = roadsFor(land, s, { from: 'southland', to: 'basin' });
+    return from.some(p => { const c = reach(map, p.hex, Infinity, drives(s, 'southland')); return to.some(q => c.has(q.hex)); });
+  };
+
+  /**
+   * An average player, simpler than any real one. He feeds, taxes by what is short, trains in his three best cities, makes
+   * up losses, drives enemies from his land and takes back what he lost, joins what stands together, leaves a unit of foot in every empty capital he
+   * comes through, and from the second year on goes for the nearest capital that looks weak.
+   */
+  const act = (): void => {
+    const mine = () => s.armies.filter(a => a.faction === player), size = START.get(player)!;
+    const realm = engine.realm(s), men = land.places.filter(p => p.kind === 'capital' && holderOf(s, p) === player);
+    go({ kind: 'tax', level: realm.treasury.coin < 600 ? 'high' : realm.treasury.coin > 2500 ? 'low' : 'normal' });
+    if (realm.missing) go({ kind: 'buyGrain', grain: Math.max(1, Math.min(2 * realm.missing, realm.room, Math.floor(realm.treasury.coin / 3))) });
+    for (const p of men) {
+      const offer = engine.city(s, p.id)!;
+      if (offer.refill && offer.refill.ok === true) go({ kind: 'refill', place: p.id, units: offer.refill.units });
+      const inside = s.garrisons?.[p.id] ?? [], out = inside.filter(u => !isGeneral(u)).slice(garrisonSize(p)).concat(inside.filter(isGeneral));
+      if (count({ units: out } as never) >= 150) go({ kind: 'muster', place: p.id, units: out.slice(0, 20).map(u => u.id) });
+    }
+    const field = mine().reduce((n, a) => n + a.units.length, 0) + s.economy!.training.length;
+    let room = 2 * size - field;
+    for (const p of [...men].sort((a, b) => (b.size ?? 0) - (a.size ?? 0)).slice(0, 3)) for (const o of engine.city(s, p.id)!.offers) if (room > 0 && s.economy!.treasury[player].coin > 500 && engine.city(s, p.id)!.offers.find(x => x.t === o.t)!.ok === true && go({ kind: 'recruit', place: p.id, t: o.t })) room--;
+    // Those who stand together become one army, up to about the size of a main army and a half.
+    for (const { id } of mine()) { const x = s.armies.find(y => y.id === id); if (!x) continue; for (const y of mine()) if (y.id !== id && y.hex === x.hex && s.armies.find(z => z.id === id)!.units.length + y.units.length <= Math.ceil(1.5 * size)) go({ kind: 'join', army: y.id, into: id }); }
+    for (const { id } of mine()) {
+      const a = s.armies.find(x => x.id === id);
+      if (!a || s.turn < 2) continue;
+      const here = land.placeAt.get(a.hex), foot = a.units.filter(u => TYPES[u.t as keyof typeof TYPES].cls === 'inf').at(-1);
+      if (here?.kind === 'capital' && holderOf(s, here) === player && !s.garrisons?.[here.id] && foot && a.units.length > 3) go({ kind: 'garrison', army: id, units: [foot.id] });
+      const sight = engine.sight(s), ways = (hexes: string[]) => hexes.flatMap(hex => { const w = hex === a.hex ? null : engine.plan(s, id, hex); return w && w.hexes[w.hexes.length - 1] === hex ? [{ hex, turns: w.stops.length }] : []; }).sort((x, y) => x.turns - y.turns);
+      const foes = s.armies.filter(x => x.faction !== player && sight.has(x.id) && s.regions[land.regionOf.get(x.hex)!] === player && engine.canAttack(s, id, x.id) === true && count(x) <= count(a)).map(x => x.hex);
+      const back = land.places.filter(p => p.home === player && holderOf(s, p) !== player && p.kind === 'capital' && engine.canTake(s, id, p.id) === true).map(p => p.hex);
+      const weak = s.turn > 4 && count(a) >= 300 ? land.places.filter(p => p.kind === 'capital' && holderOf(s, p) !== player && engine.canTake(s, id, p.id) === true).filter(p => { const v = engine.places(s).get(p.id)!.garrison; return !v?.units || count({ units: v.units } as never) * 2 < count(a); }).map(p => p.hex) : [];
+      const near = (hexes: string[]) => ways(hexes).filter(w => w.turns <= 3)[0];
+      const to = near(foes) ?? near(back) ?? near(weak);
+      if (to) go({ kind: 'march', army: id, to: to.hex });
+      // What is left of an army goes home to be made whole.
+      else { const home = land.posts[player].find(p => holderOf(s, p) === player); if (home && home.hex !== a.hex && !a.goal && count(a) < 300) go({ kind: 'march', army: id, to: home.hex }); }
+    }
+  };
+
+  look();
+  const sent = new Set<number>();
+  for (let t = 0; t < turns; t++) {
+    if (kind === 'average') act();
+    go({ kind: 'endTurn' });
+    for (const c of caravansOf(s)) if (c.to === 'basin' && c.load.tin && !sent.has(c.id)) { sent.add(c.id); row.tin += c.load.tin; if (c.from !== 'southland') row.stray += c.load.tin; }
+    if (open()) row.open++;
+    if (bronzeOf(land, s, 'basin') < 16) row.short++;
+    look();
+  }
+  row.others = seen.battles - start.battles; row.taken = seen.taken - start.taken; row.gains = gains;
+  return row;
+}
+/** Units of the main army each faction starts with. */
+const START = new Map((Object.entries(rules.START_LIST) as [FactionCode, { units: readonly unknown[] }][]).map(([f, x]) => [f, x.units.length]));

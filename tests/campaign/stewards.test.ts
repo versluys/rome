@@ -1,11 +1,13 @@
-// The stewards of the other three factions: they defend, take back what they lost, and go home. Nothing more.
+// The stewards of the other three factions: they defend, take back what they lost, and go home. What they do when they look for a war is in wars.test.ts.
 import { describe, expect, it } from 'vitest';
 import { createCampaign } from '../../src/campaign';
 import { apart, readLand } from '../../src/campaign/land';
 import { STEWARD_ODDS_PERCENT, STEWARD_SALLY, STEWARD_WATCH } from '../../src/campaign/rules';
 import { postOf } from '../../src/campaign/stewards';
 import { FACTIONS, type CampaignArmy, type CampaignState, type CampaignUnit } from '../../src/shared/campaign';
-import { count, Game, mainOnly, put, realWorld, reload, row, small, type Small } from './world';
+import { count, Game, mainOnly, put, realWorld, reload, row, small, warlike, type Small } from './world';
+
+warlike('never'); // the wars they start are in wars.test.ts
 
 const foot = (id: number, n: number): CampaignUnit[] => Array.from({ length: Math.ceil(n / 100) }, (_, i) => ({ id: id + i, t: 'warband', name: `Foot ${i}`, men: Math.min(100, n - i * 100) }));
 /** Tallas at the left end; Morivik's seat at 30,0, Hood at 20,0 and Rogue at 40,0 with land round each. Aquilar is far away. */
@@ -37,7 +39,7 @@ describe('a steward', () => {
     }
   });
 
-  it('leaves everybody alone who leaves his land alone', () => {
+  it('leaves everybody alone who leaves his land alone, as long as he looks for no war', () => {
     const g = at(game(), '14,0'), s = g.s.armies;
     for (let i = 0; i < 8; i++) end(g);
     expect(g.s.armies.map(a => a.hex)).toEqual(s.map(a => a.hex));

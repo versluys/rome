@@ -8,7 +8,10 @@ import { roster } from '../../src/campaign/recruit';
 import { COURT_PERCENT, HOARD, START_COIN, TAKEN_MEN_PERCENT } from '../../src/campaign/rules';
 import { FACTIONS, type AccountLine, type CampaignState, type CityView, type Economy } from '../../src/shared/campaign';
 import type { FactionCode } from '../../src/shared/hexmap';
-import { armyOf, Game, put, realWorld, reload } from './world';
+import { armyOf, Game, put, realWorld, reload, warlike } from './world';
+
+warlike('never'); // the accounts and the hunger of a realm nobody attacks: a lost place or battle would change every sum
+
 
 const world = realWorld(), api = createCampaign(world), land = readLand(world);
 const game = (faction: FactionCode, seed = 1): Game => new Game(api, api.newGame({ seed, faction, ...(faction === 'valley' && { heir: 'tavian' as const }) }));

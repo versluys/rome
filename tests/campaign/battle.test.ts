@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { createCampaign } from '../../src/campaign';
 import { deploy, frontOf, widthOf } from '../../src/campaign/deploy';
 import { apart } from '../../src/campaign/land';
-import { FLED_BACK_PERCENT, SLIP_LEAST, SLIP_MOST, UNIT_GAP } from '../../src/campaign/rules';
+import { FLED_BACK_PERCENT, SLIP_LEAST, SLIP_MOST, STEWARD_WAR, UNIT_GAP } from '../../src/campaign/rules';
 import { ARMIES, TYPES } from '../../src/data/units';
 import type { FactionCode } from '../../src/shared/hexmap';
 import { neighbours } from '../../src/shared/march';
@@ -123,7 +123,9 @@ describe('the result', () => {
   it('a beaten defender can march away in his own turn before he is caught again', () => {
     const g = game({ hexes: disc(9), seats: { basin: '0,0', cascadia: '-2,0' } }), foe = g.army('cascadia').id;
     g.s = put(g.s, foe, { goal: '0,0' });
-    g.do({ kind: 'endTurn' });
+    const { sure } = STEWARD_WAR;
+    STEWARD_WAR.sure = 0; // a steward gives up a war he is not sure of (#326), and this one has to attack
+    try { g.do({ kind: 'endTurn' }); } finally { STEWARD_WAR.sure = sure; }
     expect(g.s.battle).toMatchObject({ attacker: foe, defender: g.army('basin').id });
     g.fight(0, [0.8, 0.6]);
     const at = g.army('basin');

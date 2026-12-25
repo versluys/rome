@@ -89,12 +89,15 @@ describe('the marches of others', () => {
     expect(at(20)).toBe('Winter catches the Morivik army of General Torvald on Donner Pass. It loses men and can still march out.');
     expect(at(28)).toMatch(/It loses \d+ men/);
   });
-  it('two other factions do not fight each other yet, so no battle the player cannot see ever stops him', () => {
+  it('two other factions fight each other, and a battle the player cannot see neither stops him nor is told', () => {
     const g = game({ hexes: row(60), seats: { valley: '59,0', basin: '0,0', cascadia: '40,0' }, rules: { allowance: 30 } });
-    g.s = put(g.s, g.army('valley').id, { goal: '40,0' });
+    // Morivik's army stands in Aquilar's land.
+    g.s = put(g.s, g.army('cascadia').id, { hex: '53,0', units: g.army('cascadia').units.slice(0, 5) });
+    const men = count(g.army('valley')) + count(g.army('cascadia'));
     g.do({ kind: 'endTurn' });
     expect(g.s.battle).toBeUndefined();
-    expect(g.army('valley').hex).toBe('41,0');
+    expect(g.s.armies.filter(a => a.faction !== 'basin').reduce((n, a) => n + count(a), 0)).toBeLessThan(men);
+    expect([g.s.won, g.s.lost]).toEqual([0, 0]);
     expect(g.events.map(e => e.kind)).toEqual(['turn']);
   });
 });

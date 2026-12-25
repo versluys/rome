@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { FACTIONS, type CampaignApi, type CampaignArmy, type CampaignEvent, type CampaignOrder, type CampaignState, type CampaignWorld, type Economy, type SeaOrder } from '../../src/shared/campaign';
 import type { FactionCode, Harbor, HexMovement, MovementRules, SnowPass, TownRecord, WaterKind } from '../../src/shared/hexmap';
+import { STEWARD_WAR, WARLIKE } from '../../src/campaign/rules';
 import { roomOf } from '../../src/campaign/ships';
 import { INTERIM_RULES } from '../../src/shared/march';
 
@@ -65,6 +66,8 @@ export const withPrey = (s: CampaignState): CampaignState => {
 };
 /** Everybody has bread for this turn, also a faction with no land left. */
 export const fed = (s: CampaignState): CampaignState => ({ ...s, economy: { ...s.economy!, treasury: Object.fromEntries(FACTIONS.map(f => [f, { ...s.economy!.treasury[f], grain: 100_000 }])) as unknown as Economy['treasury'] } });
+/** How often stewards start wars, for a scene or a file that is about something else. They still defend and take back what was theirs. Each test file has its own copy of the rules. */
+export const warlike = (level: keyof typeof WARLIKE | 'never'): void => { Object.assign(STEWARD_WAR, level === 'never' ? { looks: 0 } : WARLIKE[level]); };
 /** The state with an army changed by hand, to set a scene. */
 export const put = (s: CampaignState, id: number, c: Partial<CampaignArmy>): CampaignState => ({ ...s, armies: s.armies.map(a => (a.id === id ? { ...a, ...c } : a)) });
 
