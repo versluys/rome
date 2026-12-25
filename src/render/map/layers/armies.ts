@@ -181,6 +181,7 @@ export class ArmyFigure {
 
   /** A ship's shapes for a size on the screen and a hull, made before they are wanted. */
   warm(px: number, hull: number): void { this.hull?.warm(px, hull); }
+  trim(): void { this.hull?.trim(); }
 
   get hasMan(): boolean { return this.lods.length > 0; }
 

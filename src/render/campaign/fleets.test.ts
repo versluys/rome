@@ -35,7 +35,7 @@ vi.mock('./squall', () => ({ Squall: class { constructor() { page.squalls++; } p
 vi.mock('./sea-caption', () => ({ SeaCaption: class { constructor() { page.strips++; } set(): void {} gone(): void { page.strips--; } } }));
 // The figures, without 3D: whether each is shown, and the battles that are drawn.
 vi.mock('../map/layers/armies', () => ({ armyMaker: async () => Object.assign(
-  (_: string, ship?: object) => { const id = `${ship ? 'ship' : 'army'}${page.drawn.size}`; return { hasMan: !ship, selected: false, wear: 100, warm: () => undefined, setVisible: (on: boolean) => { page.drawn.set(id, on); }, update: () => undefined, dispose: () => { page.drawn.delete(id); } }; },
+  (_: string, ship?: object) => { const id = `${ship ? 'ship' : 'army'}${page.drawn.size}`; return { hasMan: !ship, selected: false, wear: 100, warm: () => undefined, trim: () => undefined, setVisible: (on: boolean) => { page.drawn.set(id, on); }, update: () => undefined, dispose: () => { page.drawn.delete(id); } }; },
   { fight: async () => { page.fights++; return { hidden: new Set<number>(), wind: () => undefined, stand: () => ({ x: 0, z: 0, facing: 0, hull: 100, clock: 0 }), draw: (t: number) => { page.times.push(t); }, prepare: () => false, settle: () => undefined, leave: () => { page.fights--; return []; } }; } }) }));
 
 const world = realWorld(), full = createCampaign(world), api = full as typeof full & { sea: SeaApi };

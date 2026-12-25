@@ -307,7 +307,7 @@ export class SeaShow {
       c.nearest = null; c.apply();
     }
     if (this.next?.event === f.event) this.next = null;
-    this.spent.push(...f.scene.leave());
+    this.spent.push(...f.scene.leave(), ...[...f.open, ...f.close].map(({ u }) => () => u.fig?.trim()));
     if (f.done) { for (const id of f.gone) this.d.drop(id); f.done(); }
   }
 }

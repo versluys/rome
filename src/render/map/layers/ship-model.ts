@@ -53,6 +53,8 @@ export class ShipModel {
   }
   /** Makes the pieces it will need at a size and with a hull, ahead of time. */
   warm(px: number, hull: number): void { const was = this.shown; this.parts(levelAt(px), wearOf(hull)); if (was) this.turnOn(was); }
+  /** Lets go of the pieces that are not on show: after a battle there are some for each size and wear it was seen in. */
+  trim(): void { for (const [k, l] of [...this.made]) if (k !== this.shown) { this.made.delete(k); for (const m of Object.values(l)) m.dispose(); } }
   private turnOn(key: string): void { this.shown = key; for (const [k, l] of this.made) for (const m of Object.values(l)) m.setEnabled(k === key); }
   private parts(level: Level, wear: Wear): Parts {
     const key = `${level}${wear}`;
