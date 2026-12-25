@@ -444,6 +444,27 @@ An army without `stand` in a battle without walls plays bit for bit as before #3
 - **No turning away.** A unit that stormed the gate and is sent further in, once or again and again, fights on against the enemy in its way up to 45 m inside, and goes on when he is beaten. This ends once it has been out of the fight for 15 s (`STORM_PRESS`).
 - Missile units with ammunition do not storm. They wait beside the way in, not on it, and shoot.
 
+**The next wave** (#319, `orderNextWave`, `nextWave`, `wavePlan`). One press calls the player's tired units out of a gate fight and sends in as many fresh ones as there is room for, at the same enemy. It is one order in the log, and a replay works out the same units again.
+
+- **Tired** (`WAVE_TIRED`): Wavering, or morale under 5 (the line under which a unit is shaken), or a fifth of its men gone. There is no separate tiredness in the battle. In a gate fight Heavy Infantry in front reach a fifth after 75 to 180 s, a Warband after 60 to 90 s, and those behind them much later. The general is never called out.
+- **Who counts as a reserve** (`WAVE_NEAR`). Foot that is out of the fight and not shaken. Within a walk of 130 m of the gate whatever its order is. Further off only if it stands idle: no order under way, not on Guard, and not told to halt. So reserves that stand where they deployed count, and one press never pulls away a unit that was sent somewhere else. A unit that has arrived where it was sent, and stands there, is idle.
+- **Fresh ones first.** Units that are not tired, the nearest first. When there are none left, a rested unit goes in for one that has lost at least a tenth more of its men (`WAVE_FRESHER`), so waves can go on.
+- **How many.** One goes out for each that takes a place, the most worn first. As many go in as the gate has room for (12 men for each metre of the gap, `GATE_CROWD`), also when nobody is tired yet. They run, attack the enemy that the unit they relieve was fighting, and charge.
+- **No hole in the gate** (`WAVE_CLOSE`, `waveStep`). A tired unit fights on until its relief is within 40 m of the gate, or waits there for room. If the relief breaks, or gets another order on the way, the tired unit stays. If the enemy the relief was sent at falls meanwhile, it goes for the next one at the gate. Any order that the player gives the tired unit wins over the wave.
+- **Where they rest** (`WAVE_BACK`). Those called out leave by the rule "Getting out" and stand 60 m or more in front of the gate, left and right of the way in, facing it.
+- `nextWave` says who would go, and is null when nobody fights within 45 m of a gate or nobody can take a place. It changes nothing, uses no dice, and does nothing for the same units while an earlier wave is still on its way.
+
+Waves have no price, because they do not beat a push. The attacker starts where he deployed and presses as soon as he can, against a garrison that stands in the gate, 10 battles a line:
+
+| Units, attacker against garrison | All attack at once: wins, men lost | Waves: wins, men lost |
+|---|---|---|
+| 3 against 3 | 3 of 10, 139 | 6 of 10, 129 |
+| 4 against 3 | 10 of 10, 88 | 10 of 10, 105 |
+| 4 against 4 | 9 of 10, 125 | 7 of 10, 144 |
+| 5 against 5 | 9 of 10, 163 | 7 of 10, 206 |
+| 8 against 4 | 10 of 10, 126 | 10 of 10, 139 |
+| 6 against 6, mixed foot | 5 of 10, 268 | 3 of 10, 308 |
+
 **A free gate is passed in a column.** With no enemy at it, the units that want through form a queue in front of it (Eric, Dec 24: units "churn in circles right outside"). The nearest has its turn and keeps it until it is through (`hasTurn`); if it does not get in within 40 s (`QUEUE_PATIENCE`) the next one tries. The others stand in up to three files, 32 m apart and in rows of 20 m, and a file closes up when the place ahead is free (`waitSlot`). Near the gate a unit faces it and steps sideways into its place, because turning a whole unit makes its men run circles. The next unit follows 4 m behind the last rank of the one before (`gatePass`, `QUEUE_GAP`), so eight units pass in about two and a half minutes. For missile units a friend who fights within 22 m of the gate closes it (`gateFight`), until he is down to 60% of his men (`GATE_WORN`) or wavers.
 
 **A new order to the same side of the gate** keeps the queue as it is, so tapping twice costs nothing. A unit that fights in the very gate it is sent through does not turn its back on that enemy (`pressing`); it goes on when the fight is over. In a group no unit is given a place behind a wall or a gate from the point that was tapped, or in the way of those still to come (`groupPlace`, `GATE_EXIT`).
@@ -591,6 +612,11 @@ Charges, men killed and lost in the first 8 s of contact (30 seeds):
 
 - **Takes high ground.** Before the attack its line stands where the enemy has the steepest climb in front of it, among places up to 80 m to the side and 60 m forward (`groundPlan`).
 - **Lets him come.** If the last 40 m in front of its foot climb more than 3 degrees (`HOLD_GRADE`) it does not attack after 50 s, but waits up to 100 s longer (`HOLD_WAIT`). The whole line charges down together when an enemy is within 25 m (`HOLD_NEAR`; it is 75 m on level ground). It stops waiting early if it loses the exchange of missiles, runs out of arrows, or the enemy goes round to where he need not climb.
+- **Charging troops use a hill their own way** (#319). An army whose foot has on average a charge of 8 or more (`HOLD_CHARGERS`; warbands have 10, legions 5) changes four things while it waits on high ground:
+  - Its riders do not wait. They ride at archers and skirmishers whom nobody guards, up to 260 m away (`HOLD_SORTIE`). His foot turns after them and comes up in pieces.
+  - Its archers stand 16 m behind the line (`HOLD_ARCHERS`), where they reach furthest down the slope. Before, they stopped where the first skirmisher came in range, 60 m back, and hardly shot.
+  - Its foot opens its ranks under arrows and closes them again when he is within 40 m.
+  - It charges when an enemy who fights hand to hand is within 45 m of its foot (`HOLD_RUN`). He is on the slope then, and there is room to run. Skirmishers do not set it off.
 - **Avoids attacking uphill.** An enemy uphill counts as further away when a unit picks whom to attack (`UPHILL_AWAY`). If the last 80 m to the enemy's foot climb more than about 3.4 degrees (`ROUND_GRADE`), the whole line first marches round to the side where the climb is easiest, if the longer way is worth it (`ROUND_WALK`), for at most 100 s (`ROUND_TIME`). A unit that an enemy comes for on the way turns and fights.
 - **Does not freeze.** Against a player who sits on a hill and does nothing it shoots after about 50 s, and its foot is in the fight before 150 s.
 - Riders and the general do not try to ride round a unit when steep ground is in the way.
@@ -600,35 +626,48 @@ Whole default armies, both led by the computer, 16 seeds (24 on the flat and at 
 | Ground | Republic wins |
 |---|---|
 | Made-up field; level ground | 4 of 12; 12 of 24 |
-| The Republic stands on a round hill 18 m high | 15 of 16 |
-| The Clans stand on that hill | 11 of 16 |
+| The Republic stands on a round hill 18 m high | 18 of 24 |
+| The Clans stand on that hill | 14 of 48 (18 of 24 before #319) |
+| Level ground, the same 48 battles | 27 of 48 |
 | The whole field slopes 10 degrees, Republic above | 16 of 24 |
 | The same, Clans above | 13 of 24 |
 
-So a hill helps the Republic much, and the Clans gain nothing from one when the computer leads them. On an even slope over the whole field the gain is small even for the Republic, because the lower army marches round until it no longer has to climb. Warbands live from a long charge with everybody at once, and on a hill they wait under arrows for a short one. In single fights they do gain from the slope (table above). This is open.
+So a hill now helps both. The Clans win 34 of 48 from it and 21 of 48 on level ground. Before #319 they won 6 of 24 from it. They stood under arrows for 90 s, lost 50 men for 15, and met the legions at the foot of the hill. Leaving out one rule at a time, the Clans win 11 of 24 without the riders' ride, 10 of 24 with the archers in their old place, and 25 of 48 without open ranks. Two things did not work: sending all their foot at his foot (2 of 16; probably because his archers then shoot in peace), and the same early ride on level ground (5 of 24). The Republic does not use these rules: with them it won only 10 of 24 from its hill. On an even slope over the whole field the gain is small, because the lower army marches round until it no longer has to climb.
 
 ### Holding a pass
 
 A pass falls out of rule 1: ground steeper than 20 degrees on both sides, from one edge of the field to the other or as far as nobody walks round, and a gap. No walls are needed.
 
-An army of the computer that makes a stand looks for the narrowest place on the enemy's way, up to 90 m from where it started. If that is 90 m wide or less (`PASS_WIDE`, `PASS_NEAR`), its strongest foot fills it and the others stand in rows close behind, missile troops behind them (`holdPass`). An army without a stand does not look for a pass. A player holds one by placing his units.
+**Good foot can hold a gap about as wide as one unit** (#319). Before, a pass never saved the smaller side (0 of 44 battles at 3 to 2 and 2 to 1). The battles showed four reasons, and each has its rule. All of them read the ground and the units, hold for both sides and for player and computer, and none gives anything for the place itself.
 
-Measured on a test ground (a ridge across the field with a level gap; `ridge` in `tests/sim/ground.test.ts`), 520 men attack, 8 seeds, both led by the computer:
+1. *The press shoved the defenders out of the pass*, up to 20 m a minute, although a stand gives no ground. Now a unit of a standing army whose flanks are covered is not shoved back while the stand lasts.
+2. *Men slipped past the ends of the line and struck at its sides and backs.* A unit counted as surrounded (flank pressure of 40 and more) with every enemy unit in front of it. Now foot that stands in a pass spreads out until it fills it, as long as it keeps three ranks (`fitLand`; not after the player has set its width himself). And a unit in a pass is struck in flank or rear only by an enemy unit that stands there, the same test that riders have had since #87.
+3. *The odds frightened them.* The last unit lost 10 morale to being the last and to the odds, and ran as soon as the first had fallen, with nine tenths of its men left. A unit in a pass (`pent`: steep ground within `PASS_COVER`, 6 m, of both its flanks, and no enemy unit behind it) now ignores the odds and being the last. This also takes the lift of 1.5 for great odds from attackers who fight in the pass.
+4. *Four units fought on one spot as well as one.* Men packed into a gap too narrow for them cannot swing or step aside. A unit loses up to 5 points of attack (`CROWD_ATK`) when the units of its side within 8 m in depth are together three times as wide as the gap, half of that at twice the width, and nothing when they fit side by side (`crowd`). It counts only between steep slopes less than 90 m apart.
 
-| Defenders, making a stand | Ground | Attackers killed | Defenders killed | Length | Defender wins |
-|---|---|---|---|---|---|
-| 160 Palm Shields | open and level | 57 | 92 | 222 s | 0 of 8 |
-| | pass 60 m wide | 60 | 88 | 271 s | 0 |
-| | pass 30 m wide | 76 | 88 | 271 s | 0 |
-| 260 with archers and javelins | open and level | 116 | 139 | 354 s | 0 |
-| | pass 60 m wide | 135 | 142 | 373 s | 0 |
-| | pass 30 m wide | 188 | 139 | 426 s | 0 |
+Wins of the defenders in a gap 23 m wide with flanks on steep ground, heavy infantry on both sides unless it says otherwise, all told to stand:
 
-A pass has to be about as wide as one unit to matter. Then a small force takes a third to 60% more with it, but it does not win at two to one.
+| Attackers against defenders | Computer defends | Player defends |
+|---|---|---|
+| 3 against 2 | 6 of 8 | 8 of 8 |
+| 4 against 2 | 6 of 12 | 8 of 12 |
+| 6 against 2 | 0 of 8 | 0 of 8 |
+| 4 against 2, gap of 60 m, or level ground | 0 of 16 | 0 of 16 |
+| 4 against 2 River Marines | 0 of 8 | 0 of 8 |
+| 4 against 2, a second gap 40 m wide 220 m away | 0 of 8 | 0 of 8 |
+| 4 Warbands against 2 Heavy Infantry and Archers | 3 of 8 | 0 of 8 |
 
-The gate rules (storming, queues, the half circle) do not apply in a pass. Attackers press in as units do in the open that attack the same enemy.
+With missile troops behind them the few do a little better: 2 Palm Shields, Archers and Skirmishers (260 men) in a gap of 30 m won 4 of 6 against 520, and 0 of 6 before. Such battles are long, 11 to 15 minutes against 6 to 7 before.
 
-**Real battlefields.** All nine fields, 5 seeds each, computer against computer: all 45 battles end, the longest after 709 s, and nobody is out of a fight and out of range for more than 23 s. Some fields favour the side that the battle square puts on them: at Caliente Gate side 0 wins none of 5, on the Grapevine all 5. Also 60 seeded rough grounds made by formula, a quarter of them with walls: all end.
+Each of the first three rules was left out in turn, 12 battles at 4 against 2 for the computer and 12 for the player: the defenders then won 0 to 1 of 12, or 0 and 5 of 12 without filling the gap. The result turns quickly with rule 4: with 4 points the defenders won 0 of 12 (6 battles each for computer and player), with 6 they won 9 of 12.
+
+**Behind them an enemy undoes all this.** The unit is no longer `pent` then: flanks, odds and shoving count again.
+
+**How the computer holds a pass** (`holdPass`). An army that makes a stand looks for the narrowest place on the enemy's way, up to 90 m from where it started. If that is 90 m wide or less (`PASS_WIDE`, `PASS_NEAR`), its strongest foot stands in the middle of the narrow stretch. The others stand in rows close behind, missile troops behind them. They wait there as long as a friend fills the pass in front of them, because they would only crowd him. An army without a stand does not look for a pass. A player holds one by placing his units.
+
+**How the computer attacks a pass** (`byway`). It goes straight at the men who hold it. Once its units there are together 1.6 times as wide as the gap (`BYWAY_FRONT`), the others look for another way to a place 50 m behind the enemy, of 600 m at most (`BYWAY_FAR`), march there and fall on him from behind. Without such a way they press in behind the first.
+
+**Real battlefields.** All nine fields, 4 seeds each, computer against computer, some armies told to stand (#319): all 36 battles end, the longest after 1025 s (814 s before #319). Some fields favour the side that the battle square puts on them: at Caliente Gate side 0 wins none of 5, on the Grapevine all 5. Before #319 also 60 seeded rough grounds made by formula, a quarter of them with walls: all ended. With #319, of 24 very steep ones without walls 23 ended within 1500 s; in the last a broken army is still being chased round the slopes.
 
 **Missing.** Rule 3 (water and fords) and rule 5 (tiredness); rules for forest and marsh. Missile troops do not see that a ridge is in the way: arrows hit it. The computer's riders charge uphill without a second thought.
 
@@ -645,6 +684,7 @@ Unit fields beyond the contract:
 - `waverT` (#123): seconds the unit has been in its wavering stage, in half-second steps; 0 when it is not wavering. It is above 0 exactly while `mlabel` is `Wavering`.
 - `waverRun` and `waverMin` (#123): how far the stage's countdown has run and how long it is, in seconds. `waverRun / waverMin` goes from 0 to 1 over the stage (faster under a heavy flank attack); at 1 the unit routs unless a lift has ended the stage. A unit can also rout earlier (a friend routing beside it, morale at minus 6), so a cue should not promise the full countdown.
 - `gate` (#301): null, or the unit is on its way through a gate; `gate.on` is true while it goes through and false while it forms up or waits outside.
+- `pent` (#319): true while the unit stands in a pass with both flanks covered and nobody behind it (see Holding a pass).
 - The rear-rank drift of a wavering unit is already in the soldiers' positions (`waverDrift`); nothing extra is needed to draw it.
 
 Real ground (#229): `SIM.H` and `SIM.tooSteep` answer for the current battle, and `S.ground` is the ground as given (undefined on the made-up field). On a unit, `high` is the average height of its men in metres, and `slim` is above 0 while steep ground keeps it narrower than it wants to be.

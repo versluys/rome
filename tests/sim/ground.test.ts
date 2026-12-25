@@ -195,7 +195,7 @@ describe('a pass', () => {
       let k = 0;
       for (const seed of [1, 2, 3]) {
         begin({ seed, ground, armies: [foot(['heavy', 'heavy', 'heavy', 'rr_marine', 'skirm', 'archer', 'archer', 'rr_horse'], -100, -130), foot(['al_palm', 'al_palm', 'archer', 'skirm'], 100, 130, true)] }, true, true);
-        run(900); expect(SIM.S.over).toBe(true);
+        run(1200); expect(SIM.S.over).toBe(true); // a pass that is held well takes up to a quarter of an hour (#319)
         for (const u of units()) if (u.side === 0) k += u.killed;
       }
       return k / 3;
