@@ -10,6 +10,7 @@
 //   input.ts       mouse, touch and keys mapped to camera moves, hover and tap
 //   png16.ts       reads the 16-bit heightmap PNG from its bytes (a canvas would cut it to 8 bits)
 //   heightfield.ts heights in world units, with the vertical exaggeration
+//   mist.ts        the mist at the edge of the world, painted into the ground
 //   ground.ts      close-up ground tiles: loading, colors and fine texture
 //   smooth.ts      hex edges to natural border lines
 //   ribbon.ts      strips laid on the relief (roads, rivers, region borders)
@@ -27,12 +28,13 @@
 import { Engine } from '@babylonjs/core/Engines/engine';
 import { Scene } from '@babylonjs/core/scene';
 import { Color4 } from '@babylonjs/core/Maths/math.color';
-import { MapCamera, tiltFromUrl, type Rect } from './camera';
+import { MapCamera, tiltFromUrl } from './camera';
 import { startArmies, type ArmiesInput, type MapArmies } from './army';
 import { loadBoundaries, loadGrid, loadHeightfield, loadLakes, loadMovement, loadNetwork, loadSettlements, loadTerrain, MAP_HEX_SIZES, NETWORK_SIZE, type HexSize, type Network } from './data';
 import { HEIGHT_EXAGGERATION } from './heightfield';
 import { hexAt } from './hexmath';
 import { MapInput } from './input';
+import { Mist, MIST } from './mist';
 import { albers, parseProj } from './projection';
 import { BarrierLayer } from './layers/barriers';
 import { BaseLayer } from './layers/base';
@@ -60,8 +62,6 @@ import { MapUi } from './ui';
 import { riverPlaces } from './river-places';
 import { HEX_MILES, type FactionCode, type HexRecord, type HexTerrain, type RegionsFile } from '../../shared/hexmap';
 
-/** Geography painted on the ground: a lon/lat box around the play area with room for the sea hexes. */
-const GROUND_BOX = { west: -129.5, east: -108.5, south: 30.8, north: 50.6 };
 /** Opening size: the campaign's. `?hex=15` opens another; the toggle keeps the rest for comparison. */
 const DEFAULT_SIZE: HexSize = MAP_HEX_SIZES.find(s => s === HEX_MILES) ?? 10;
 
@@ -136,7 +136,7 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
   } catch (e) { ui.setLoading('WebGL is not available on this device.'); throw e; }
   engine.setHardwareScalingLevel(1 / Math.min(window.devicePixelRatio || 1, small ? 2 : 1.75));
   const scene = new Scene(engine);
-  scene.clearColor = new Color4(0.11, 0.16, 0.2, 1);
+  scene.clearColor = new Color4(MIST[0] / 255, MIST[1] / 255, MIST[2] / 255, 1); // the sky is mist too
   scene.skipPointerMovePicking = true;
   scene.autoClear = true;
 
@@ -148,14 +148,7 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
   const network = o ? { ...found, regions: o.regions } : found;
   const project = albers(parseProj(first.meta.projection));
   const toWorld = (lon: number, lat: number): [number, number] => { const [x, y] = project(lon, lat); return [x / 1000, y / 1000]; };
-  const rect: Rect = { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity };
-  for (let i = 0; i <= 40; i++) {
-    const f = i / 40;
-    const lon = GROUND_BOX.west + (GROUND_BOX.east - GROUND_BOX.west) * f, lat = GROUND_BOX.south + (GROUND_BOX.north - GROUND_BOX.south) * f;
-    for (const [x, z] of [toWorld(lon, GROUND_BOX.south), toWorld(lon, GROUND_BOX.north), toWorld(GROUND_BOX.west, lat), toWorld(GROUND_BOX.east, lat)]) {
-      rect.minX = Math.min(rect.minX, x); rect.maxX = Math.max(rect.maxX, x); rect.minZ = Math.min(rect.minZ, z); rect.maxZ = Math.max(rect.maxZ, z);
-    }
-  }
+  const mist = new Mist(new Set(networkGrid.hexes.map(h => h.id)), networkGrid.meta.radiusM, { minX: hf.west, maxX: hf.east, minZ: hf.south, maxZ: hf.north }), { rect } = mist;
   const ctx: MapContext = { scene, toWorld, rect, small, groundY: (x, z) => hf.yAt(x, z), metresAt: (x, z) => hf.metresAt(x, z), isSea: (x, z) => hf.isSea(x, z) };
 
   const camera = new MapCamera(scene, ui.canvas, tiltFromUrl(o ? '' : location.search));
@@ -183,8 +176,8 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
   camera.onChange = () => { dirty = true; fadeHexes(); };
 
   // The flat base sits below the lowest ground (Death Valley), so it only shows past the relief's edge.
-  new BaseLayer(ctx, bounds, hf.minY - 2);
-  relief = new ReliefLayer(ctx, hf, ground);
+  new BaseLayer(ctx, bounds, mist, hf.minY - 2);
+  relief = new ReliefLayer(ctx, hf, ground, mist);
   relief.onReady = () => { dirty = true; };
   // Lakes are painted into the ground at 125 m a pixel; the layer stays for finding the lake under the pointer.
   const lakes = new LakeLayer(ctx, lakeShapes, exaggeration);

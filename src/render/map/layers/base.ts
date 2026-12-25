@@ -2,7 +2,7 @@
 // painted into one texture (sea, then neighbours, then the five states). No state lines or state
 // names (Eric, Dec 21).
 // Since spiral 1 the relief layer covers the heightmap's extent; this plane sits under it and only
-// shows in the margin beyond the heightmap.
+// shows in the margin beyond the heightmap, where the mist closes over it (mist.ts).
 import { CreateGround } from '@babylonjs/core/Meshes/Builders/groundBuilder';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture';
@@ -11,13 +11,14 @@ import { Color3 } from '@babylonjs/core/Maths/math.color';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import type { Boundaries } from '../data';
 import { decodeTopo, type Ring } from '../topo';
+import type { Mist } from '../mist';
 import { COLORS, FIVE_FIPS, GROUP, type MapContext, type MapLayer } from './layer';
 
 export class BaseLayer implements MapLayer {
   private readonly ground: Mesh;
   private readonly tex: DynamicTexture;
 
-  constructor(ctx: MapContext, bounds: Boundaries, y = 0) {
+  constructor(ctx: MapContext, bounds: Boundaries, mist: Mist, y = 0) {
     const { rect, scene } = ctx;
     const W = rect.maxX - rect.minX, H = rect.maxZ - rect.minZ;
     const maxTex = Math.min(scene.getEngine().getCaps().maxTextureSize, ctx.small ? 2048 : 4096);
@@ -51,6 +52,11 @@ export class BaseLayer implements MapLayer {
     g.beginPath();
     for (const s of states) if (FIVE_FIPS[s.id]) for (const p of s.polygons) path(p);
     g.fill('evenodd');
+    // The mist covers the same ground as this picture, in far fewer points, so it is drawn over it enlarged.
+    const veil = mist.picture();
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+    g.drawImage(veil, 0, 0, tw, th);
+    veil.width = veil.height = 0;
     this.tex.update(true);
 
     this.ground = CreateGround('mapGround', { width: W, height: H }, scene);
