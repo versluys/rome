@@ -95,7 +95,7 @@ export function fightAtSea(l: Land, s: CampaignState, attacker: number, defender
   if (beaten) {
     const ran = away(l, state, beaten);
     state = withFleets(state, state.fleets!.flatMap(f => (f.id === beaten.id ? ran ?? [] : [f])));
-    if (beaten.faction === s.player) news.add({ kind: 'sailed', hex: ran?.hex ?? beaten.hex, fleet: beaten.id, text: ran ? `The ${beaten.name} runs for harbor and lies ${news.at(ran.hex)}.` : `The ${beaten.name} has no harbor to run to and is lost with all aboard.` });
+    if (beaten.faction === s.player) news.add({ kind: 'sailed', hex: ran?.hex ?? beaten.hex, fleet: beaten.id, text: ran ? `The ${beaten.name} runs to ${l.water.portAt.get(ran.hex)?.name ?? 'its own shore'} and lies in harbor there.` : `The ${beaten.name} has no harbor to run to and is lost with all aboard.` });
   }
   return state;
 }

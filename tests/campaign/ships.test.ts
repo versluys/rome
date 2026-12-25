@@ -214,6 +214,7 @@ describe('an army and a fleet', () => {
     g.do({ kind: 'sail', fleet: 900, to: '30,0' });
     expect(ship(g, 900)).toMatchObject({ left: 2300 - 510, army: { left: 2300 - 510 } });
     g.do({ kind: 'land', fleet: 900, to: '30,0' });
+    expect(g.events.filter(e => e.kind === 'spotted')).toEqual([]); // his own army does not come into sight
     expect(g.s.armies.find(a => a.id === id)).toMatchObject({ hex: '30,0', left: 1790 - 300, faction: 'cascadia' }); // an open shore: 3 points
     expect(ship(g, 900).army).toBeUndefined();
     expect(count(g.army('cascadia'))).toBe(600);
@@ -280,6 +281,12 @@ describe('a sea battle', () => {
     expect(does('sunbeak', 'span', true)).toBeGreaterThan(2 * does('span', 'sunbeak', true));
     expect(does('span', 'sunbeak', false)).toBeGreaterThan(1.3 * does('sunbeak', 'span', false));
     expect(does('span', 'fin', false)).toBeGreaterThan(1.3 * does('fin', 'span', false));
+  });
+
+  it('names the harbor a beaten fleet of his runs to', () => {
+    const g = float(game(), fleet(900, 'cascadia', '14,-1', 'fin', 3), fleet(950, 'valley', '16,-1', 'span', 6)); g.do({ kind: 'sail', fleet: 900, to: '16,-1' });
+    expect(g.text).toContain('beats off the Fleet 900'); expect(ship(g, 900).hex).toBe('10,0');
+    expect(g.text).toContain('The Fleet 900 runs to Port cove and lies in harbor there.');
   });
 
   it('Morivik outruns: at sea a slower fleet that is worth more does not catch it, and in its harbor it does', () => {

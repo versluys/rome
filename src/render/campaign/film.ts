@@ -39,9 +39,7 @@ const BOLT = 4;
 const runs = (e: CampaignEvent | undefined): boolean => e?.kind === 'slipped' || e?.kind === 'sheltered';
 
 /** `before`: the armies on the map now. `seen`: those in sight in the state `after` the order. `was`: the state before it. */
-export function film(all: readonly CampaignEvent[], before: readonly SeenArmy[], after: CampaignState, seen: readonly SeenArmy[], was?: CampaignState): Shot[] {
-  // The engine also tells of his own army as one that comes into sight, when it has just come off a ship.
-  const events = all.filter((e, i) => !(e.kind === 'spotted' && e.army !== undefined && all.slice(0, i).some(x => x.kind === 'sailed' && x.army === e.army)));
+export function film(events: readonly CampaignEvent[], before: readonly SeenArmy[], after: CampaignState, seen: readonly SeenArmy[], was?: CampaignState): Shot[] {
   const told = (e: CampaignEvent): SeenArmy | null => toldOf(e, after, seen, before, was);
   const at = new Map(before.map(a => [a.id, a.hex]));
   const mine = (id: number | undefined): boolean => after.armies.find(a => a.id === id)?.faction === after.player || before.some(a => a.id === id && a.mine);
