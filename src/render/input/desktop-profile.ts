@@ -40,11 +40,13 @@ export const MOUSE_CONTROLS: readonly (readonly [string, string])[] = [
 export interface DesktopDeps {
   readonly canvas: HTMLCanvasElement; readonly scene: Scene; readonly camera: BattleCamera;
   readonly session: Session; readonly sel: Selection; readonly prefs: InputPrefs; readonly H: (x: number, z: number) => number;
+  /** Why no unit in ranks can go to a spot, as a name and a sentence, or null when it can (#229). */ readonly closed: (x: number, z: number) => readonly [string, string] | null;
 }
 
 export interface DesktopProfile {
   /** Per frame: edge scrolling and the hover card. */ frame(dt: number): void;
   /** True while a mouse button is down on the battlefield. */ pointersDown(): boolean;
+  /** Drawing a line for the selected units, or pointing with them at ground they cannot enter (#229). */ warns(): boolean;
   /** Drop any press in progress (the profile was switched). */ reset(): void;
 }
 
@@ -70,7 +72,7 @@ export function installDesktopProfile(act: BattleActions, d: DesktopDeps): Deskt
   let lastClick: ClickRecord | null = null;
   let placements: Placement[] = [];
   const mouse = { x: -1, y: -1, overCanvas: false, inWindow: false };
-  let hoverT = 0;
+  let hoverT = 0, overClosed = false;
 
   const live = (): boolean => session.S.started && !startShown();
   const pick = (cx: number, cy: number) => { const rc = canvas.getBoundingClientRect(); return pickAt(scene, camera.cam, session.S, cx - rc.left, cy - rc.top, camera.eyeLevel); };
@@ -187,13 +189,17 @@ export function installDesktopProfile(act: BattleActions, d: DesktopDeps): Deskt
 
   // ---------- hover card ----------
   const hover = (): void => {
+    overClosed = false;
     if (!mouse.overCanvas || !mouse.inWindow || press || !live()) { tip.hidden = true; return; }
-    const u = pick(mouse.x, mouse.y).unit;
-    if (!u) { tip.hidden = true; return; }
-    const mine = u.side === session.me, side = mine ? 'Yours' : 'Enemy', st = u.state === 'routing' ? 'Routing' : u.mlabel;
+    const at = pick(mouse.x, mouse.y), u = at.unit, shut = !u && at.point && sel.ready().length ? d.closed(at.point.x, at.point.z) : null;
+    overClosed = !!shut;
+    if (!u && !shut) { tip.hidden = true; return; }
     const name = document.createElement('b'), line = document.createElement('span');
-    name.className = mine ? 's0' : 's1'; name.textContent = u.name;
-    line.textContent = `${side}. ${u.n} of ${u.start} men. ${st}.${sel.has(u) ? ' Selected.' : ''}`;
+    if (u) {
+      const mine = u.side === session.me, side = mine ? 'Yours' : 'Enemy', st = u.state === 'routing' ? 'Routing' : u.mlabel;
+      name.className = mine ? 's0' : 's1'; name.textContent = u.name;
+      line.textContent = `${side}. ${u.n} of ${u.start} men. ${st}.${sel.has(u) ? ' Selected.' : ''}`;
+    } else [name.textContent, line.textContent] = shut!;
     tip.replaceChildren(name, line);
     const w = tip.offsetWidth || 180, h = tip.offsetHeight || 44;
     tip.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, mouse.x + 16)) + 'px';
@@ -215,6 +221,7 @@ export function installDesktopProfile(act: BattleActions, d: DesktopDeps): Deskt
       // Units move while the line is held: keep the ghosts on the line as they do.
       if (press?.mode === 'line' && placements.length) preview.show(placements);
     },
+    warns: () => press?.mode === 'line' || (overClosed && !press),
     pointersDown: () => press !== null,
     reset() { endPress(); tip.hidden = true; },
   };

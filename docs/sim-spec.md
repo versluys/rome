@@ -615,7 +615,7 @@ The gate and the stand help a small garrison take more with it, but it never won
 
 ## Real ground (issue #229, Phase 4, first slice)
 
-`BattleConfig.ground` gives a battle real ground: a square grid of heights in whole centimetres, with cover and water classes that no rule reads yet. Everything in this section applies only when it is given. Without it the battle uses the made-up rolling field and plays bit for bit as before: 28 seeded battles (open field, Almadena, walls, stands, walls with stands) end with the same `SIM.hash` as commit 65843a6. The geometry is in `src/sim/ground.ts`.
+`BattleConfig.ground` gives a battle real ground: a square grid of heights in whole centimetres, with cover classes that no rule reads yet and water (rule 3). Everything in this section applies only when it is given. Without it the battle uses the made-up rolling field and plays bit for bit as before: 28 seeded battles (open field, Almadena, walls, stands, walls with stands) end with the same `SIM.hash` as commit 65843a6. The geometry is in `src/sim/ground.ts`.
 
 Every number here is a guess for Eric to judge. Each is a named constant in `src/sim/battle.ts` or `src/sim/ground.ts`.
 
@@ -671,6 +671,63 @@ Charges, men killed and lost in the first 8 s of contact (30 seeds):
 | Cornel Lances into the front of Heavy Infantry | 5.4, 3.8 | 9.4, 4.7 | 3.7, 3.6 |
 | Warband into Heavy Infantry | 2.5, 3.6 | 3.5, 3.2 | 2.6, 3.7 |
 
+### Rule 3: water and fords
+
+Eric's rule: "Deep water blocks. Fords slow men and break up their formation, so a crossing under attack is dangerous." It reads `Ground.water`: dry, ford or deep.
+
+**Where water is deep.** `cutGround` makes cover `water` deep, except inside a ford of the field (`FieldGrid.fords`: middle in metres east and north of the field's middle, and radius), where men can wade. Fords shrink with everything else. A field with water but no list of fords can be waded everywhere, because nobody has looked where it is deep. An empty list means that all of it is deep. A pool of less than 200 square metres can be waded.
+
+**Deep water blocks** as steep ground does: the middle of a unit, places in the ranks, men near their place, and the way round. A ford between deep water works as a pass: units narrow, they crowd each other, and their flanks are covered. An order into deep water ends at the nearest bank.
+
+- **It never keeps the armies apart.** If it would, it becomes a ford 20 m to each side of the shortest way through it (`FORD_OPEN`), and nowhere else.
+- **Men in flight, and men more than 15 m from their place, swim** at 0.35 of their speed (`SWIM`). Nobody drowns and nobody is stuck, but whoever runs with a river behind him is slow.
+- `SIM.tooSteep` is false in water, so it is not drawn as a cliff.
+
+**In a ford:**
+
+- Men and units move at half speed (`FORD_PACE`), and a unit waits for its last man to come out. On the way a metre of ford counts double.
+- The ranks loosen: cohesion falls by 0.12 a second to 0.2 (`FORD_LOOSE`, `FORD_COH`) and comes back on dry land. A phalanx, shield wall or testudo falls apart when 30% of the men wade (`FORD_BREAK`) and cannot be formed there. This also happens to the player's units, and he has to form it again.
+- A unit whose men all wade has 4 points less defense (`FORD_DEF`), and for part of them that part of it.
+- Nobody charges out of the water: no charge starts there and no strike from there has the charge bonus.
+- Men who wade cannot shove those who stand on the bank. A unit without an order to attack does not follow an enemy into the water.
+
+One unit attacks another, 24 seeds. "At the edge" the second stands right behind the water.
+
+| First against second | Ground | First wins | Lost, killed |
+|---|---|---|---|
+| Heavy Infantry, Heavy Infantry | flat | 13 of 24 | 43, 48 |
+| | out of a ford, second at the edge | 0 | 52, 32 |
+| | out of a ford, second 7 m back | 9 | 49, 45 |
+| Warband, Heavy Infantry | flat | 5 | 66, 42 |
+| | out of a ford, second at the edge | 0 | 70, 38 |
+| Citizen Horse, Heavy Infantry | flat | 0 | 24, 9 |
+| | out of a ford, second at the edge | 0 | 23, 4 |
+
+So the place to stand is the very edge. A few steps back the enemy forms up on dry land and the ford costs him little.
+
+**How the computer uses it.**
+
+- *It takes another ford if it can.* A metre of ford within 45 m of enemy melee troops counts as 15 m more (`FORD_RISK`, `FORD_WATCH`). It looks three times, 40 s apart (`FORD_LOOK`, `FORD_LOOKS`), and then takes the shortest way, so that two armies do not follow each other along a river for ever.
+- *It holds the bank* (`bankToHold`) when the enemy's way crosses a ford within 130 m of its place (`BANK_NEAR`). A standing army does. So does the weaker of two computer armies, and any computer army against a player, for a while. Its foot stands right behind the water, does not go in, and the units beside the ford wheel to face whoever comes out.
+- *It does not freeze.* An army without a stand goes over to the attack after 150 s if nobody has fought for 45 s (`BANK_QUIET`), or earlier if the enemy shoots it down.
+- Its missile troops do not wade ahead of its foot in the first minute of an attack (`FORD_SHOTS`). Skirmishers do not run from an enemy on the other side of deep water.
+
+Whole battles, computer on both sides, river 30 m wide, 12 seeds:
+
+| Battle | Attackers or side 0 killed | Side 1 killed | Side 1 wins |
+|---|---|---|---|
+| 4 Heavy Infantry against 2 that stand, level ground | 78 | 92 | 0 |
+| the same, one ford of 40 m | 117 | 93 | 0 |
+| the same, a second ford 200 m away | 87 | 93 | 0 |
+| 3 against 3, one ford, side 1 holds | 125 | 92 | 12 |
+| Default armies, level ground | 294 | 304 | 7 |
+| the same, one ford, side 0 holds as the weaker one | 187 | 255 | 2 |
+| the same, two fords 240 m apart | 287 | 340 | 4 |
+
+Real rivers, default armies, computer on both sides, made-up fords, no fords and no list of fords, 20 battles each: all 180 battles at Redding Ford, Kern Bend and Iron Canyon end, 178 of them within 12 minutes, the longest after 807 s. Nobody fights or shoots for 44 s at most.
+
+**Not done.** A computer army that holds a bank does not move to another ford when the enemy goes there. A player can wait on his own bank until the computer comes. Missiles are not affected by water.
+
 ### Rule 4: how the computer uses it (slope and high ground)
 
 - **Takes high ground.** Before the attack its line stands where the enemy has the steepest climb in front of it, among places up to 80 m to the side and 60 m forward (`groundPlan`).
@@ -708,7 +765,7 @@ A pass falls out of rule 1: ground steeper than 20 degrees on both sides, from o
 3. *The odds frightened them.* The last unit lost 10 morale to being the last and to the odds, and ran as soon as the first had fallen, with nine tenths of its men left. A unit in a pass (`pent`: steep ground within `PASS_COVER`, 6 m, of both its flanks, and no enemy unit behind it) now ignores the odds and being the last. This also takes the lift of 1.5 for great odds from attackers who fight in the pass.
 4. *Four units fought on one spot as well as one.* Men packed into a gap too narrow for them cannot swing or step aside. A unit loses up to 5 points of attack (`CROWD_ATK`) when the units of its side within 8 m in depth are together three times as wide as the gap, half of that at twice the width, and nothing when they fit side by side (`crowd`). It counts only between steep slopes less than 90 m apart.
 
-Wins of the defenders in a gap 23 m wide with flanks on steep ground, heavy infantry on both sides unless it says otherwise, all told to stand:
+Wins of the defenders in a gap 23 m wide with flanks on steep ground, heavy infantry on both sides unless it says otherwise, all told to stand. Measured before the changes against the standstill below; since then 4 against 2 was won by 5 of 8 computer defenders and 6 against 2 by 0 of 8, the same as before them, and the other lines were not measured again:
 
 | Attackers against defenders | Computer defends | Player defends |
 |---|---|---|
@@ -724,6 +781,34 @@ With missile troops behind them the few do a little better: 2 Palm Shields, Arch
 
 Each of the first three rules was left out in turn, 12 battles at 4 against 2 for the computer and 12 for the player: the defenders then won 0 to 1 of 12, or 0 and 5 of 12 without filling the gap. The result turns quickly with rule 4: with 4 points the defenders won 0 of 12 (6 battles each for computer and player), with 6 they won 9 of 12.
 
+**No standstill in a pass** (#229, Phase 4). A pass held well could take 16 minutes, and in 90 s of it only 5 men fell. Three things caused it, and each has a rule for passes only:
+
+1. *The losing line backed out of reach and stopped there.* A line that gives ground steps back until the enemy no longer comes after it. A standing army keeps its place and does not follow, so the attackers stood half a metre out of its reach for minutes. Now a line in a pass gives ground only as far as the enemy comes after it (`holdLine`).
+2. *Attackers who had beaten the front unit had no order left.* The computer gives no orders to a unit in a fight. Its men stood before the second unit and did not close in. Now they go for the enemy they are fighting (`pressOn`). The player's units still wait for his order.
+3. *Three units in a gap for one struck badly and died slowly.* Men who are crushed together cannot step aside or lift a shield either, so a crowded unit now also has up to 3 points less defense (`CROWD_DEF`), on top of the 5 points of attack.
+
+Also, the computer's second unit of a standing army steps up once the one in front of it is down to 35% of its men (`PASS_WORN`). It used to watch the last man fall. The player's units never do this by themselves. Nothing here counts time, and nobody dies or wins by a clock.
+
+Computer on both sides, gaps of 20 and 30 m, Heavy Infantry and Warbands, with and without a stand. Before: 10 seeds a line. Now: 20.
+
+| Attackers against defenders | Median and longest before | Now | Attackers killed for each defender, before | Now |
+|---|---|---|---|---|
+| Heavy Infantry, 20 m, 3 against 2, stand | 920 s, 1064 | 596, 691 | 1.55 | 1.90 |
+| the same without a stand | 760, 927 | 701, 882 | 1.13 | 1.67 |
+| Heavy Infantry, 20 m, 2 against 3, stand | 740, 795 | 557, 643 | 1.05 | 1.26 |
+| the same without a stand | 530, 627 | 519, 629 | 0.95 | 0.94 |
+| Heavy Infantry, 30 m, 3 against 2, stand | 617, 719 | 432, 599 | 1.54 | 1.86 |
+| the same without a stand | 596, 735 | 460, 589 | 1.32 | 1.52 |
+| Heavy Infantry, 30 m, 2 against 3, stand | 612, 711 | 460, 677 | 1.04 | 1.12 |
+| the same without a stand | 520, 578 | 396, 651 | 0.75 | 0.67 |
+| Warbands, all eight lines | 287 to 591, longest 650 | 276 to 461, longest 506 | 0.97 to 1.56 | 0.92 to 1.85 |
+
+Of 160 battles 136 ended within 12 minutes before, and 315 of 320 do now; the longest takes 14:42. In 90 s of a fight between Heavy Infantry at least 21 men fall (6 seeds). Without a stand the bigger army on the defending side pays a little more than before, because its own units crowd in the gap too. Shield units are still slow: 3 Palm Shields against 2 in a gap of 20 m have a median of 17 minutes and a longest of just over 20 (19 and 28 before), Ward Shields 15 and 17 (16 and 23 before), 5 seeds a line, without a stand. Whole armies in a gap of 20 or 30 m mostly end within 12 minutes; the longest of 36 took 776 s.
+
+On the Grapevine nothing changed, battle for battle: the armies meet there where the ground is wider than 90 m, so these rules do not act. Three heavy units against two end after 163 to 560 s there, whole armies after 281 to 1008 s.
+
+What was tried and not taken: the computer sending in only as many units as fit, the others waiting behind for their turn. It looks orderly, but the front is as narrow as before and nobody is crushed, so the same battle took 18 minutes instead of 10, and holding the pass paid less.
+
 **Behind them an enemy undoes all this.** The unit is no longer `pent` then: flanks, odds and shoving count again.
 
 **How the computer holds a pass** (`holdPass`). An army that makes a stand looks for the narrowest place on the enemy's way, up to 90 m from where it started. If that is 90 m wide or less (`PASS_WIDE`, `PASS_NEAR`), its strongest foot stands in the middle of the narrow stretch. The others stand in rows close behind, missile troops behind them. They wait there as long as a friend fills the pass in front of them, because they would only crowd him. An army without a stand does not look for a pass. A player holds one by placing his units.
@@ -732,7 +817,7 @@ Each of the first three rules was left out in turn, 12 battles at 4 against 2 fo
 
 **Real battlefields.** All nine fields, 4 seeds each, computer against computer, some armies told to stand (#319): all 36 battles end, the longest after 1025 s (814 s before #319). Some fields favour the side that the battle square puts on them: at Caliente Gate side 0 wins none of 5, on the Grapevine all 5. Before #319 also 60 seeded rough grounds made by formula, a quarter of them with walls: all ended. With #319, of 24 very steep ones without walls 23 ended within 1500 s; in the last a broken army is still being chased round the slopes.
 
-**Missing.** Rule 3 (water and fords) and rule 5 (tiredness); rules for forest and marsh. Missile troops do not see that a ridge is in the way: arrows hit it. The computer's riders charge uphill without a second thought.
+**Missing.** Rule 5 (tiredness); rules for forest and marsh. Missile troops do not see that a ridge is in the way: arrows hit it. The computer's riders charge uphill without a second thought.
 
 ## What Render can draw
 
@@ -750,6 +835,8 @@ Unit fields beyond the contract:
 - `pent` (#319): true while the unit stands in a pass with both flanks covered and nobody behind it (see Holding a pass).
 - The rear-rank drift of a wavering unit is already in the soldiers' positions (`waverDrift`); nothing extra is needed to draw it.
 
+Water (#229): `S.ground.water` says where a ford and where deep water is, one number for each point. If the armies could not meet, more of it can be waded, which only the sim knows (`S.land.wet`, on points 5 m apart). `wade` on a unit is the share of its men who stand in a ford. Men in flight may be in deep water: they swim.
+
 Real ground (#229): `SIM.H` and `SIM.tooSteep` answer for the current battle, and `S.ground` is the ground as given (undefined on the made-up field). On a unit, `high` is the average height of its men in metres, and `slim` is above 0 while steep ground keeps it narrower than it wants to be.
 
 Battle fields beyond the contract (#301): `S.walls`, the walls as given (an empty list in the open); `S.stand`, for each side whether its army's stand still holds.
@@ -763,6 +850,10 @@ Events (`S.events`, `{ side, text, t, kind }`) Render may style by kind:
 
 ## Open questions for Eric
 
+- Does a fight for a pass now feel like a push that goes somewhere, and is 7 to 12 minutes right for it?
+- A river with one ford decides a battle between equal computer armies: the side that held the bank won 12 of 12 with three heavy units each and 10 of 12 with the default armies. Is a crossing too dangerous (`FORD_DEF`), or is that what a river should do?
+- Should a phalanx or shield wall fall apart in a ford, so that the player has to form it again on the other side?
+- Should men in flight drown in deep water? Now they swim, slowly.
 - Does the phalanx feel right: safe to stand behind from the front, and gone in about 20 s when its side is hit?
 - The computer's Palm Shields and Warbands raise the wall only for horse. Should foot that lives from its shields also raise it against foot, as it already does when an army makes a stand?
 - Should the general's guard get the line cavalry charge rules (flank and rear multipliers, braced fronts, the charge surge)? Today they apply to `cav` only, so `cap` plays as before #18, except that strikes on any riders are judged unit to unit (#87).

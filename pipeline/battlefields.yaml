@@ -79,6 +79,28 @@ fields:
     changes:
       - Streets, a freeway and gravel pits taken out; the built land south of the wash is grass.
       - The land cover's wetland along the wash is drawn as scrub, which is what grows on this gravel.
+  swarthout-canyon:
+    name: Swarthout Canyon
+    area: cajon
+    at: [34.2701, -117.4577]  # far enough down the canyon to lie in the hex of Cajon Pass, which armies can enter
+    box: {x: -800, y: 600, sizeM: 1500, facing: 335}
+    # Eric, Dec 25: Swarthout Canyon or Vincent Gap. Vincent Gap was measured and left out (pipeline/README.md).
+    why: >-
+      Swarthout Canyon comes down along the San Andreas Fault to Cajon Wash. A smooth shelf about 600 m wide lies between
+      a gullied creek bed and a wall of broken hills. The attacker climbs it from the wash; the defender holds it from side to side.
+    changes:
+      - The freeway, three railways, their cuts and banks, and the camp and roads on the shelf taken out.
+  wrightwood:
+    name: Wrightwood
+    area: cajon
+    at: [34.3610, -117.6330]
+    box: {x: -300, y: 0, sizeM: 1500, facing: 330}
+    # Eric, Dec 25: look at where Wrightwood sits. It is also the one field with pine forest.
+    why: >-
+      The San Andreas Fault cut Swarthout Valley between two mountain walls, and Wrightwood lies on its floor, below the
+      Big Horn gold mine. Pines come down both slopes, so an army can hide its flanks but has only the valley floor to form a line on.
+    changes:
+      - The town, the highway and the ski and camp roads taken out. The flat valley floor is drawn as open meadow and the built slopes as pine, by rule; how open the floor was before the town is a guess.
   iron-canyon:
     name: Iron Canyon Bend
     area: shasta-redding

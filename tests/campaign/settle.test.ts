@@ -1,13 +1,15 @@
 // Settling a battle without playing it (Eric, Dec 24; every battle since #326): the odds, what it costs, that it
 // repeats, and that everything after it is what follows a played battle. How near the rule comes to real battles is
 // measured by settling/run.ts, not here.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { createCampaign } from '../../src/campaign';
-import { SETTLE_SURE } from '../../src/campaign/rules';
+import { siteKey } from '../../src/campaign/fields';
+import { SETTLE_GROUND, SETTLE_SURE } from '../../src/campaign/rules';
 import { chances, strength } from '../../src/campaign/settle';
 import { TYPES } from '../../src/data/units';
 import type { CampaignState, CampaignUnit, SettleOffer } from '../../src/shared/campaign';
-import type { FactionCode } from '../../src/shared/hexmap';
+import type { BattlefieldsFile, BattleSquare, BattleTagsFile, FactionCode } from '../../src/shared/hexmap';
 import { SIM } from '../../src/sim';
 import { count, Game, mainOnly, put, reload, row, small } from './world';
 
@@ -125,6 +127,33 @@ describe('settling a battle', () => {
     const bows = units('archer', 600, 50);
     expect(strength([...bows, ...foot]) - strength(foot)).toBeGreaterThan(strength(bows));
     expect(strength([...bows, ...units('archer', 60, 80)])).toBeGreaterThan(strength(bows));
+  });
+
+  describe('on real ground (#229; Eric, Dec 25)', () => {
+    const file = JSON.parse(readFileSync('data/hex/battlefields/index.json', 'utf8')) as BattlefieldsFile;
+    const squares: BattleSquare[] = [...file.fields.map(f => ({ field: f.id, box: f.box })), ...Object.values(file.averages ?? {}).flat()], by = [...squares].sort((a, b) => SETTLE_GROUND[siteKey(a)]! - SETTLE_GROUND[siteKey(b)]!);
+    /** The same armies, with every hex of the kind of country that this one square stands for. */
+    const on = (q: BattleSquare | null, how: 'stand' | 'open' | 'gate', men: number): SettleOffer => {
+      const g = met({ men, how }), world = small({ hexes: row(60), seats: { valley: '59,0', basin: '0,0', cascadia: '40,0' }, rules: { allowance: 30 }, more: [{ name: 'Hood', faction: 'cascadia', hex: '8,0', hexes: ['7,0', '9,0', '10,0'] }] });
+      const tags = { hexes: row(60).map(id => ({ id, maps: ['open-plain'] })) } as unknown as BattleTagsFile, fields = { ...file, fields: [], averages: { 'open-plain': q ? [q] : [] } } as BattlefieldsFile;
+      return createCampaign({ ...world, tags, fields }).settling!(g.s)!;
+    };
+    it('has a number for every ground a battle can be fought on, and for no other', () => {
+      // A new field or square has to be measured: tests/campaign/settling/ground.ts says how.
+      expect(Object.keys(SETTLE_GROUND).sort()).toEqual([...new Set(squares.map(siteKey))].sort());
+      for (const n of Object.values(SETTLE_GROUND)) { expect(n).toBeGreaterThan(70); expect(n).toBeLessThan(145); }
+    });
+    it('gives the defenders better odds on ground that helps them, and nobody any on the open field or at a gate', () => {
+      const best = by.at(-1)!, worst = by[0]!, sum = (q: BattleSquare | null, how: 'stand' | 'open' | 'gate'): number => Array.from({ length: 25 }, (_, i) => 360 + 20 * i).reduce((n, men) => n + on(q, how, men).odds!, 0);
+      for (const how of ['open', 'stand'] as const) { expect(sum(best, how)).toBeLessThan(sum(null, how)); expect(sum(worst, how)).toBeGreaterThan(sum(null, how)); }
+      expect(on(best, 'gate', 400)).toEqual(on(null, 'gate', 400));
+      expect(on(null, 'open', 480)).toEqual(offer(met({ men: 480, how: 'open' })));
+    });
+    it('counts for as much as so many more men of the same kind', () => {
+      const foot = units('heavy', 800, 1), more = units('heavy', 960, 1);
+      expect(chances(foot, foot, 'open', 120).chance).toBeCloseTo(chances(foot, more, 'open').chance, -2);
+      expect(chances(foot, foot, 'open', 100)).toEqual(chances(foot, foot, 'open'));
+    });
   });
 
   it('lets a beaten general fall now and then, more often when his guard was thin before', () => {

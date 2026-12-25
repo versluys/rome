@@ -7,12 +7,13 @@ export interface FieldGround {
   readonly n: number; readonly cell: number; readonly half: number; readonly base: number;
   /** Metres above the field's lowest point, row by row from the north-west. */ readonly h: Float32Array;
   readonly cover: Uint8Array;
+  /** The heights as the file has them, for the sim: `raw * step` metres above the lowest point. */ readonly raw: Uint16Array; readonly step: number;
 }
 
 export function fieldGround(f: BattlefieldRecord, height: GreyImage, cover: GreyImage, codeStep: number): FieldGround {
   const n = height.width;
   if (height.height !== n || cover.width !== n || cover.height !== n) throw new Error(`field ${f.id}: pictures differ in size`);
-  return { n, cell: f.cellM, half: f.sizeM / 2, base: f.elevMinM, h: Float32Array.from(height.data, v => v * f.heightStepM), cover: Uint8Array.from(cover.data, v => Math.round(v / codeStep)) };
+  return { n, cell: f.cellM, half: f.sizeM / 2, base: f.elevMinM, h: Float32Array.from(height.data, v => v * f.heightStepM), cover: Uint8Array.from(cover.data, v => Math.round(v / codeStep)), raw: height.data, step: f.heightStepM };
 }
 
 /** Height at x, z, between the four nearest cells. */

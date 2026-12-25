@@ -1,0 +1,187 @@
+# Average battle maps and fords (issue #229). `python3 -m pipeline build --battlefields averages` writes both into
+# data/hex/battlefields/index.json from the committed fields; a full `--battlefields build` ends with the same step.
+#
+# averages (Eric, Dec 10: a fixed set of average maps, a few for each kind of country): squares cut from the real
+#   fields. box: as in battlefields.yaml. The first side stands on the near edge and faces `facing`; the second is the
+#   defender. look: what the square is, for people. The rules a square must pass are in averages.py (LOOKS and faults).
+#
+#   One kind has no square: coast (no field touches the sea). Pine forest comes from Wrightwood, the one field with conifers.
+#   Desert-scrub meets the tag's rule (40 percent scrub and bare ground), but neither square is in the Great Basin or the
+#   Mojave: one is a gravel wash by the San Gabriel Mountains, the other scrub on the mounds of the Shasta Valley.
+averages:
+  open-plain:
+    - {field: grapevine, box: {x: -700, y: 600, sizeM: 1500, facing: 150}, look: "the gravel fan north of the Grapevine, an even slope of 2 degrees"}
+    - {field: redding-ford, box: {x: 1200, y: -800, sizeM: 1500, facing: 90}, look: "the level terrace east of the Sacramento at Redding"}
+    - {field: sutter-buttes, box: {x: 800, y: -100, sizeM: 1500, facing: 240}, look: "the flat between the Sutter Buttes and the tule marsh, with the first spurs on one flank"}
+  rolling-hills:
+    - {field: grapevine, box: {x: 500, y: 100, sizeM: 1500, facing: 270}, look: "the edge of the fan at the foot of the hills"}
+    - {field: kern-bend, box: {x: -850, y: 750, sizeM: 1500, facing: 170}, look: "gullied benches west of the Kern River"}
+    - {field: cahuenga, box: {x: 950, y: -850, sizeM: 1500, facing: 180}, look: "low hills with a wide valley between the armies, by the north mouth of Cahuenga Pass"}
+    - {field: sutter-buttes, box: {x: -400, y: 1000, sizeM: 1500, facing: 70}, look: "grass spurs of the Sutter Buttes that run across the front"}
+  steep-hills:
+    - {field: grapevine, box: {x: 600, y: -800, sizeM: 1500, facing: 210}, look: "the broken ground at the mouth of the Grapevine, a hillside on one flank"}
+    - {field: grapevine, box: {x: 1250, y: -550, sizeM: 1500, facing: 270}, look: "the high grass slopes east of the Grapevine"}
+    - {field: cahuenga, box: {x: 450, y: -1000, sizeM: 1500, facing: 270}, look: "the hills beside Cahuenga Pass, under brush and oak"}
+  mountain-pass:
+    - {field: grapevine, box: {x: 400, y: -1050, sizeM: 1500, facing: 180}, look: "the mouth of Grapevine canyon; the defender stands uphill in the canyon"}
+    - {field: caliente-gate, box: {x: -600, y: 550, sizeM: 1500, facing: 90}, look: "the lower defile of Caliente Creek"}
+    - {field: caliente-gate, box: {x: 800, y: -800, sizeM: 1500, facing: 90}, look: "the bend of Caliente Creek above the gate, a wide floor"}
+    - {field: tujunga-wash, box: {x: 250, y: 350, sizeM: 1500, facing: 60}, look: "the narrows of Big Tujunga Wash, a hill on one side and the mountain wall on the other"}
+  oak-savanna:
+    - {field: iron-canyon, box: {x: -600, y: 900, sizeM: 1500, facing: 150}, look: "the plain west of the Sacramento, groves along the streams"}
+    - {field: iron-canyon, box: {x: 700, y: -450, sizeM: 1500, facing: 70}, look: "the tableland inside the river bend, groves in front of one army"}
+    - {field: iron-canyon, box: {x: 400, y: -1200, sizeM: 1500, facing: 0}, look: "the neck of the river bend, the thickest oaks"}
+  pine-forest:
+    - {field: wrightwood, box: {x: -300, y: -150, sizeM: 1500, facing: 135}, look: "the upper valley at Wrightwood, level meadow between pine slopes"}
+    - {field: wrightwood, box: {x: 750, y: -750, sizeM: 1500, facing: 150}, look: "the lower valley at Wrightwood, pines behind one army and on both flanks"}
+  desert-scrub:
+    - {field: tujunga-wash, box: {x: -600, y: 150, sizeM: 1500, facing: 290}, look: "scrub on the gravel of Tujunga Wash, with the dry bed on one flank"}
+    - {field: shasta-hummocks, box: {x: 550, y: 400, sizeM: 1500, facing: 100}, look: "scrub-covered mounds in the Shasta Valley"}
+  marsh:
+    - {field: shasta-hummocks, box: {x: -800, y: -1000, sizeM: 1500, facing: 90}, look: "the edge of the wet meadows of the Shasta Valley"}
+    - {field: sutter-buttes, box: {x: -1200, y: -850, sizeM: 1500, facing: 90}, look: "the shore of the tule marsh south of the Sutter Buttes; half of each army stands in it"}
+    - {field: sutter-buttes, box: {x: 700, y: -1100, sizeM: 1500, facing: 0}, look: "an arm of the tule marsh between the armies, with the slough behind the attacker"}
+  river-crossing:
+    - {field: kern-bend, box: {x: 500, y: 1200, sizeM: 1500, facing: 180}, look: "the northern loop of the Kern; the defender stands inside it"}
+    - {field: kern-bend, box: {x: -500, y: -800, sizeM: 1500, facing: 210}, look: "the southern loop of the Kern under a bluff"}
+    - {field: iron-canyon, box: {x: -550, y: -500, sizeM: 1500, facing: 110}, look: "the Sacramento above Red Bluff, the defender on the higher bank"}
+    - {field: redding-ford, box: {x: -400, y: -500, sizeM: 1500, facing: 90}, look: "the Sacramento below Redding, a wide river between belts of trees"}
+
+# fords: where men can wade, middle in metres east and north of the field's middle, and radius. A JUDGMENT, not a record:
+#   no source here gives depth, because the elevation survey sees only the surface of the water. So each ford stands where
+#   the river looks shallow: where its surface falls fastest (a riffle, given in metres of fall a kilometre from the
+#   committed heights), where it is widest, or on the straight between two bends. The radius leaves at least 110 m of bank
+#   open on both sides, 45 m in a battle. The Los Angeles River and the Shasta River are drawn 10 to 20 m wide.
+fords:
+  kern-bend:
+    - {x: 1735, y: 925, r: 65}  # 2.5 m a km
+    - {x: 1065, y: 1035, r: 65}  # inflection
+    - {x: 435, y: 1315, r: 65}  # bend
+    - {x: -40, y: 970, r: 65}  # 2 to 3 m a km
+    - {x: -5, y: 445, r: 65}  # under the bluff, between two bends
+    - {x: 155, y: 235, r: 65}  # between two bends
+    - {x: 375, y: -75, r: 65}  # 3 m a km
+    - {x: 255, y: -615, r: 65}  # 3 m a km
+    - {x: -85, y: -975, r: 65}  # bend
+    - {x: -535, y: -695, r: 65}  # between two bends
+    - {x: -1045, y: -755, r: 65}  # 2 m a km
+  cahuenga:
+    - {x: -1595, y: -245, r: 60}
+    - {x: -675, y: -55, r: 60}
+    - {x: -265, y: 45, r: 60}
+    - {x: 325, y: 15, r: 60}
+    - {x: 775, y: 5, r: 60}
+    - {x: 1355, y: -35, r: 60}
+  iron-canyon:  # none in the canyon to the east, where both banks are cliffs
+    - {x: -165, y: 185, r: 100}  # 1.7 m a km
+    - {x: -485, y: -275, r: 100}  # a straight, 0.5 m a km
+    - {x: -655, y: -660, r: 100}  # 2 m a km; the riffle upstream at 3 m a km lies under a bank too steep to climb
+    - {x: -845, y: -1235, r: 100}  # a straight, 0.5 m a km
+    - {x: -1045, y: -1755, r: 100}  # 1.8 m a km
+  redding-ford:
+    - {x: 565, y: 1405, r: 105}  # wide, 1.3 m a km
+    - {x: 205, y: 835, r: 90}  # 1.5 m a km, the upper end of the crossing the record tells of
+    - {x: -95, y: 590, r: 90}  # a riffle, 4.8 m a km, in the middle of that crossing
+    - {x: -465, y: -325, r: 100}  # wide, 1.2 m a km
+    - {x: -355, y: -825, r: 95}  # between two wide pools
+    - {x: -465, y: -1415, r: 95}  # the steepest riffle, 5.6 m a km
+  shasta-hummocks:
+    - {x: -295, y: 1775, r: 60}  # 3.4 m a km
+    - {x: -75, y: 1235, r: 60}  # 2.3 m a km
+    - {x: -195, y: 635, r: 60}  # 4.9 m a km
+    - {x: -485, y: -245, r: 60}  # 3.3 m a km
+    - {x: 35, y: -485, r: 60}  # 2.7 m a km
+    - {x: 705, y: -1125, r: 60}  # 3.7 m a km
+    - {x: 1165, y: -1165, r: 60}  # 3.6 m a km
+  sutter-buttes:
+    - {x: -1495, y: 375, r: 65}  # 2 m a km
+    - {x: -735, y: 105, r: 65}  # 1.8 m a km
+    - {x: -535, y: -355, r: 65}  # 1.8 m a km
+
+# armies: where 20 units stand when a battle opens, a copy of what `deploy` in src/campaign/deploy.ts gives for side 0.
+#   [x, z, front, depth] of each unit in battle metres, its first rank at z. The tests measure the squares under them.
+armies:
+  valley:
+    - [0, -200, 19.2, 6.4]
+    - [-153, -110, 23, 5.4]
+    - [-102, -110, 23, 5.4]
+    - [-51, -110, 23, 5.4]
+    - [0, -110, 23, 5.4]
+    - [51, -110, 23, 5.4]
+    - [102, -110, 23, 5.4]
+    - [153, -110, 23, 5.4]
+    - [-51, -140, 23, 5.4]
+    - [0, -140, 23, 5.4]
+    - [51, -140, 23, 5.4]
+    - [-89, -80, 46, 5.2]
+    - [89, -80, 46, 5.2]
+    - [-87, -170, 30, 5.1]
+    - [-29, -170, 30, 5.1]
+    - [29, -170, 30, 5.1]
+    - [87, -170, 30, 5.1]
+    - [205, -120, 24, 12.8]
+    - [-204, -120, 24, 12.8]
+    - [257, -120, 24, 12.8]
+  clans:
+    - [0, -200, 19.2, 6.4]
+    - [-141, -110, 28.6, 6.5]
+    - [-85, -110, 28.6, 6.5]
+    - [-28, -110, 28.6, 6.5]
+    - [28, -110, 28.6, 6.5]
+    - [85, -110, 28.6, 6.5]
+    - [142, -110, 28.6, 6.5]
+    - [-68, -140, 28.6, 6.5]
+    - [-17, -140, 17.3, 5.4]
+    - [28, -140, 17.3, 5.4]
+    - [74, -140, 17.3, 5.4]
+    - [-113, -80, 46, 5.2]
+    - [0, -80, 46, 5.2]
+    - [113, -80, 46, 5.2]
+    - [-58, -170, 30, 5.1]
+    - [0, -170, 30, 5.1]
+    - [58, -170, 30, 5.1]
+    - [198, -120, 28.8, 12.8]
+    - [-198, -120, 28.8, 12.8]
+    - [255, -120, 28.8, 12.8]
+  tallas:
+    - [0, -200, 19.2, 6.4]
+    - [-137, -110, 27.6, 5.4]
+    - [-81, -110, 27.6, 5.4]
+    - [-26, -110, 27.6, 5.4]
+    - [30, -110, 27.6, 5.4]
+    - [86, -110, 27.6, 5.4]
+    - [139, -110, 23, 5.4]
+    - [-81, -140, 23, 5.4]
+    - [-30, -140, 23, 5.4]
+    - [23, -140, 27.5, 5.2]
+    - [79, -140, 27.5, 5.2]
+    - [-82, -80, 46, 5.2]
+    - [82, -80, 46, 5.2]
+    - [-58, -170, 30, 5.1]
+    - [0, -170, 30, 5.1]
+    - [58, -170, 30, 5.1]
+    - [191, -120, 24, 12.8]
+    - [-190, -120, 24, 12.8]
+    - [243, -120, 24, 12.8]
+    - [-242, -120, 24, 12.8]
+  almadena:
+    - [0, -200, 19.2, 6.4]
+    - [-144, -110, 23, 5.4]
+    - [-93, -110, 23, 5.4]
+    - [-42, -110, 23, 5.4]
+    - [9, -110, 23, 5.4]
+    - [57, -110, 17.3, 5.4]
+    - [102, -110, 17.3, 5.4]
+    - [147, -110, 17.3, 5.4]
+    - [-51, -140, 23, 5.4]
+    - [0, -140, 23, 5.4]
+    - [51, -140, 23, 5.4]
+    - [-113, -80, 46, 5.2]
+    - [0, -80, 46, 5.2]
+    - [113, -80, 46, 5.2]
+    - [-91, -170, 33, 5.1]
+    - [-30, -170, 33, 5.1]
+    - [31, -170, 33, 5.1]
+    - [92, -170, 33, 5.1]
+    - [193, -120, 19.2, 12.8]
+    - [-193, -120, 19.2, 12.8]

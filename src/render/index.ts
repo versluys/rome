@@ -4,6 +4,7 @@
 // Layout:
 //   scene/     engine, lights, terrain, trees, a city's walls, mesh helpers, order marker
 //   camera/    the orbit camera and its movement (no input handling)
+//   land/      real ground (#229): fetched and cut (site.ts), its shape, colors, plants and water, its words
 //   soldiers/  thin-instance soldiers, corpses, missiles, banners
 //   hud/       bars, cards, order buttons, log, toast, minimap, start and end screens
 //   input/     battle actions defined once (actions.ts) and the profiles that map devices to them:
@@ -12,10 +13,10 @@
 //   setup.ts   armies, sides and colors: the sandbox's, or a campaign battle's (campaign/fight.ts)
 import { SIM } from '../sim';
 import { h } from '../ui/aar/dom';
-import { mark } from '../ui/tip';
+import { mark, term } from '../ui/tip';
 import { $, $canvas } from './dom';
 import { createEngine, createLights, createScene } from './scene/scene';
-import { buildTerrain, buildTrees } from './scene/terrain';
+import { buildTerrain, buildTrees, groundMaterial } from './scene/terrain';
 import { createMeshKit } from './scene/mesh-kit';
 import { buildCity } from './scene/walls';
 import { OrderMarker } from './scene/marker';
@@ -41,6 +42,12 @@ import { Selection } from './selection';
 import { Session } from './session';
 import { joinSound } from './sound';
 import { SANDBOX, type BattleSetup } from './setup';
+import { openGround, type LandGround } from './land/site';
+import { deepIn, drawLand, type LandScene } from './land/view';
+import { closedAt, landPaint } from './land/closed';
+import { groundWords, LOST_GROUND } from './land/words';
+import { offerGrounds, siteAsked } from './land/picker';
+import type { BattleSite } from '../shared/campaign';
 import { resultOf } from './campaign/outcome';
 import { lockOrdersDuringReplay, ReplayMode } from './replay-mode';
 
@@ -61,12 +68,17 @@ export async function startBattleView(setup: BattleSetup = SANDBOX): Promise<Bat
   if (campaign) dressForCampaign(setup);
   offerKeepWatching(!campaign);
   // The baked figures (#201) of the units that fight, and no others (#319). Without them the battle runs with the box figures.
-  const baked = await loadTroops(figuresOf(setup.config().armies ?? SIM.ARMIES, setup.factions, SIM.TYPES));
+  const [baked, asked] = await Promise.all([loadTroops(figuresOf(setup.config().armies ?? SIM.ARMIES, setup.factions, SIM.TYPES)), campaign ? setup.site ?? null : siteAsked()]);
+  // The real ground of this battle (#229). If it does not come, the battle is fought on the open field, and the card says so.
+  let ground: LandGround | null = asked && await openGround(asked);
   if (page.gone.aborted) return { pause: () => undefined, close: () => undefined }; // closed while they loaded
   dressSides(setup.factions);
   applySideCss(me); // faction colors from src/render/style/ for the page and the battle log
-  const H = SIM.H, active = SIM.active;
-  const session = new Session(setup);
+  const active = SIM.active;
+  const session = new Session(setup, ground?.ground);
+  /** The ground as it is drawn. The open field is the sim's own height. */
+  let land: LandScene | null = null;
+  const H = (x: number, z: number): number => (land ? land.H(x, z) : SIM.H(x, z));
   const state = () => session.S;
 
   const canvas = $canvas('c');
@@ -75,9 +87,18 @@ export async function startBattleView(setup: BattleSetup = SANDBOX): Promise<Bat
   const camera = new BattleCamera(scene, canvas, H, active, me, session.S.walls.length > 0);
   createLights(scene);
 
-  buildTerrain(scene, H);
-  const kit = createMeshKit(scene);
-  buildTrees(kit, H, buildCity(kit, session.S, H));
+  const gm = groundMaterial(scene), small = Math.min(canvas.clientWidth, canvas.clientHeight) < 520;
+  let kit!: ReturnType<typeof createMeshKit>, open: { dispose(): void }[] = [];
+  /** Draw the ground the battle is on now. The sim has to be on it already. */
+  const layGround = (): void => {
+    land?.dispose(); land = null; for (const m of open) m.dispose(); open = [];
+    if (ground) land = drawLand(scene, gm, ground, session.S.units, small);
+    else open.push(buildTerrain(scene, SIM.H, gm));
+    kit ??= createMeshKit(scene);
+    if (!ground) open.push(buildTrees(kit, SIM.H, buildCity(kit, session.S, SIM.H)));
+    camera.setLand(ground && session.S.units);
+  };
+  layGround();
   const armies = new Armies(kit, H, baked);
 
   const sel = new Selection(state, active, () => !session.replaying);
@@ -85,15 +106,24 @@ export async function startBattleView(setup: BattleSetup = SANDBOX): Promise<Bat
   const marker = new OrderMarker(scene, H);
   const hud = new Hud(state, sel, me);
   const minimap = new Minimap(state, sel, () => camera.footprint());
+  let deep: (x: number, z: number) => boolean = () => false, warn = 0;
+  const closed = (x: number, z: number) => (ground ? closedAt(SIM.tooSteep, deep, x, z) : null);
+  const readGround = (): void => { deep = ground ? deepIn(ground) : () => false; minimap.setPaint(ground && landPaint(ground, SIM.tooSteep, deep, SIM.HALF), ground && ground.site.box.facing); };
+  readGround();
 
   // ---------- input: two profiles and the keyboard, all mapping to the same actions ----------
   const prefs = new InputPrefs();
   // Orders are locked during a post-battle replay (issue #71): every action that would give an order
   // is wrapped before any profile reads the actions, and ReplayMode owns the replay's own buttons.
-  const actions = lockOrdersDuringReplay(createActions({ session, sel, hud, camera, minimap, marker, armies, banners }), session);
+  const actions = lockOrdersDuringReplay(createActions({ session, sel, hud, camera, minimap, marker, armies, banners, ordered: spots => {
+    if (!ground) return;
+    const at = spots.map(p => closed(p.x, p.z)).find(Boolean);
+    if (at) hud.toast(at[1]);
+    if (at || spots.some(p => [0, 1, 2, 3, 4, 5, 6, 7].some(k => closed(p.x + 26 * Math.cos(k * 0.785), p.z + 26 * Math.sin(k * 0.785))))) warn = 1.6;
+  } }), session);
   const replay = new ReplayMode({ session, sel, hud, camera, armies, banners }, actions);
   const touch = installDefaultProfile(actions, { canvas, scene, camera, session, sel, hud, minimap, prefs });
-  const desk = installDesktopProfile(actions, { canvas, scene, camera, session, sel, prefs, H });
+  const desk = installDesktopProfile(actions, { canvas, scene, camera, session, sel, prefs, H, closed });
   const help = new HelpOverlay(prefs);
   const visible = (id: string): boolean => { const el = document.getElementById(id); return !!el && !el.classList.contains('hide'); };
   const keyboard = installKeyboard({
@@ -154,6 +184,8 @@ export async function startBattleView(setup: BattleSetup = SANDBOX): Promise<Bat
     banners.frame(H, active, eye ? EYE_BANNERS : camera.radius, S.t, eye?.unit);
     hud.showFirstPerson(camera.riding);
     marker.frame(dt);
+    // What no formation can enter is marked while the player sends units somewhere (#229).
+    if (land) { warn -= dt; land.mark(S.started && !S.over && !session.replaying && sel.ready().length > 0 && (warn > 0 || desk.warns())); land.frame(dt); }
     hud.frame(dt);
     hudT -= dt; if (hudT <= 0) { hudT = 0.2; hud.update(); minimap.place(); replay.update(); }
     minimap.frame(dt);
@@ -164,6 +196,15 @@ export async function startBattleView(setup: BattleSetup = SANDBOX): Promise<Bat
   });
 
   armies.rebuild(session.S, banners); hud.buildCards(); hud.refreshSel(); hud.update();
+  if (campaign) sayGround(setup.site ? ground ? groundWords(ground.site) : LOST_GROUND : null);
+  else offerGrounds(asked && !ground ? null : asked, async (site: BattleSite | null) => {
+    const next = site && await openGround(site);
+    if (page.gone.aborted || (site && !next)) return !site;
+    ground = next; session.ground = next?.ground;
+    actions.restart(); // the sim starts again on the new ground, so it can be drawn
+    layGround(); readGround();
+    return true;
+  });
   const draw = (): void => scene.render(), fit = (): void => { engine.resize(); camera.fitFov(); minimap.place(); };
   engine.runRenderLoop(draw);
   window.addEventListener('resize', fit, whileOpen());
@@ -172,6 +213,7 @@ export async function startBattleView(setup: BattleSetup = SANDBOX): Promise<Bat
   // Hook for QA scripts (scripts/qa/visual.ts) and debugging in the browser console.
   (window as unknown as { __battle: unknown }).__battle = {
     get S() { return session.S; }, scene, cam: camera.cam, SIM, setSpeed: actions.setSpeed, begin: actions.begin,
+    get land() { return ground && { id: ground.site.field, map: ground.site.map, H, closed }; },
     profile: () => prefs.profile, project: (x: number, y: number, z: number) => camera.project(x, y, z),
     get inside() { return camera.riding; }, get ground() { const e = camera.eye; return e && [e.x, e.z, e.yaw]; },
     // Post-battle replay: enter() and leave() are what the end screen and Exit replay buttons call;
@@ -198,6 +240,11 @@ export async function startBattleView(setup: BattleSetup = SANDBOX): Promise<Bat
       closeBattlePage();
     },
   };
+}
+
+/** Where a campaign battle is fought, on its first card. Nothing is said when the campaign names no ground. */
+function sayGround(w: { readonly place: string; readonly tip: string } | null): void {
+  if (w) battlePage().root.querySelector('#startOv .vs')!.before(h('p', { class: 'where' }, 'Fought on: ', term(w.place, w.tip, true)));
 }
 
 /** The page's words and buttons for a campaign battle. Everything else is the sandbox's. */

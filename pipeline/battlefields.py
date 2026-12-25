@@ -376,8 +376,8 @@ SOURCES = ["USGS 3DEP 1/3 arc-second DEM (heights)", "Annual NLCD Collection 1.1
 
 
 def build(root: Path, cache: Path) -> dict[Path, bytes]:
+    from . import averages
     from .__main__ import _landcover_source
-    from .network import dumps
 
     cfg, d = config(), root / "data" / "hex"
     recs = json.loads((d / "rivers.json").read_text(encoding="utf-8"))["rivers"]
@@ -394,7 +394,7 @@ def build(root: Path, cache: Path) -> dict[Path, bytes]:
         print(k, rec["hex"], boxes[k], {n: len(b) for n, b in images.items()}, flush=True)
     meta = {"format": "rome-battlefields/1", "projection": project.PROJ, "cover": list(COVER), "codeStep": CODE_STEP, "sources": SOURCES, "boxes": boxes,
             "note": "heights in metres above NAVD88; north is grid north; no modern works are drawn (rules in pipeline/README.md)"}
-    out[d / "battlefields" / "index.json"] = dumps(meta, fields=fields).encode()
+    out[d / "battlefields" / "index.json"] = averages.dumps(meta, *averages.add(fields)).encode()
     return out
 
 
@@ -493,6 +493,13 @@ def build_tags(root: Path) -> dict[Path, bytes]:
 
 
 def run(root: Path, cache: Path | None, mode: str) -> int:
+    if mode == "averages":  # from the committed fields, no downloads (issue #229)
+        from . import averages
+
+        for path, data in averages.build(root).items():
+            path.write_bytes(data)
+            print(f"wrote {path} ({len(data):,} bytes)")
+        return 0
     cfg = config()
     d = root / "data" / "hex" / "battlefields"
     d.mkdir(parents=True, exist_ok=True)

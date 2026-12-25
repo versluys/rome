@@ -10,6 +10,7 @@
 //   ranks.ts     splitting, joining, garrisons
 //   battles.ts   the armies of a battle, and its result
 //   settle.ts    the odds and the result of a battle on land that nobody plays: the player settles it, or he is not in it
+//   fields.ts    the ground a battle is fought on
 //   deploy.ts    where units stand when a battle opens
 //   economy.ts   coin, grain and men: what land gives, what armies eat, the accounts and closing them
 //   recruit.ts   training, making up losses, sending men home, taxes, buying grain, and what a city shows
@@ -37,6 +38,7 @@ import { leaderOf, led, named } from './commanders';
 import { battleArmies, battleWalls, settle } from './battles';
 import { realm, warn, withEconomy } from './economy';
 import { allShips, fleets, harbors, ownFleet, shipwork, sighted, takeOn } from './fleets';
+import { battleSite } from './fields';
 import { explore, ground } from './ground';
 import { hashState } from './hash';
 import { readLand } from './land';
@@ -174,6 +176,7 @@ export const createCampaign: CreateCampaign = world => {
     plan: (s, army, to) => plan(land, fitMen(s), army, to),
     battleArmies: s => battleArmies(land, fit(s)),
     battleWalls,
+    battleSite: s => battleSite(world, s),
     settling: s => settling(land, fitMen(s)),
     leader: leaderOf,
     realm: s => realm(land, withEconomy(land, fitMen(s))),

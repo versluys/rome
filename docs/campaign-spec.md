@@ -622,6 +622,17 @@ Every army of another faction is an enemy until there are treaties.
 - **A dead general is not replaced in his army** (Eric, Dec 5). A captain leads it on: `led` is then `captain` and `captain` is empty (Eric, Dec 24).
 - **The general is dead when his unit has no men left.** The contract does not say whether the man himself fell.
 
+## The ground of a battle
+
+From issue #229 (Phase 4). `battleSite` in `src/campaign/fields.ts` says where the pending battle is fought. The rules for slope and high ground are the battle's, in `docs/sim-spec.md`.
+
+- **A real battlefield in the hex** (eleven hexes have one) is where the battle is fought.
+- **Any other hex** has one to three kinds of country, the likeliest first. The battle is fought on one of the average maps of one of them (Eric, Dec 10: a fixed set of average maps, a few for each hex). Six ways in ten lead to the first kind. A mountain pass is always fought in a pass.
+- **The step decides, not chance.** The same attack, from the same hex into the same hex, always meets the same ground. From another side it may be another.
+- **At a capital or town** the battle keeps the level field with the wall.
+- **Settling** takes the ground into account (Eric, Dec 25): see `SETTLE_GROUND` under "Settling a battle".
+- **The map of the battle** has the first army's front at the top, not north. On real ground a compass rose shows where north is (Eric, Dec 25), and the card says where each side stands by the same compass. The open field has no compass, because it is no place in the world. The card then has the attacker in the south.
+
 ## The result of a battle
 
 - Every unit's `left`, `killed` and `fled` must add up to the men it brought. Otherwise the result is refused and the battle still waits.
@@ -646,6 +657,7 @@ Eric, Dec 24, wanted to settle hopeless battles without playing them. Since #326
   - **Shooters without cover.** Archers and skirmishers beyond two for every other man count for 59 in a hundred (`SETTLE_SHOOTERS`). An army of nothing but archers is weak.
   - **A general** makes an army count 14 in a hundred more (`SETTLE_GENERAL`). His guard is not counted besides, unless it is all there is.
   - **A stand** counts 15 in a hundred more, and the gate of a city 16 (`SETTLE_HOLDS`). In a city they make a stand too, so the wall itself hardly changes who wins: the computer's attackers know how to storm a gate. It makes them pay more.
+  - **The ground** (`SETTLE_GROUND`; Eric, Dec 25). On each piece of real ground the defenders count for a little more or less, from 97 to 103 for 100 on the open field. That moves an even battle by at most 7 in a hundred. A gate keeps the level field. The generals of the other factions do not look at the ground when they weigh a battle.
 - **The odds** of the two sides are as their strengths, multiplied by themselves 10 times over (`SETTLE_POWER`). With equal strengths each wins about half the battles. A side a tenth stronger wins 72 in a hundred, one half as strong again 98.
 - **What he is told** is `odds`, in whole tens: of a hundred battles like this one, so many are won by the attackers. The luck itself is drawn by the exact chance.
 - **0 and 100 are only for a battle that one side cannot win:** one side has 2.5 times the strength of the other or more (`SETTLE_SURE`). In the measured battles nobody lost with more than 2.1 times. Below 2.5 he is told 10 to 90, though at twice the strength the weaker side really wins about 1 battle in a hundred. This takes the place of the older rule for hopeless battles, which asked for three times the men and 3.5 times their worth.
@@ -940,6 +952,18 @@ Each pair is the real battles first and the settled ones after. Lost means lost 
 `npx tsx tests/campaign/settling/run.ts <folder> 1700 25 800 600 4 write`
 
 It takes about an hour and a half with 4 workers, goes on where it stopped, writes the numbers into `src/campaign/rules.ts` and prints the comparison above. With only a folder it fights 8 battles in a few seconds and changes nothing. The top of the script says what each number is. The raw results are not in the repo. The numbers quoted here and in "Settling a battle" are then to be brought up to date by hand.
+
+### Settling: what the ground does
+
+Dec 25: 3,840 battles, the same 48 pairs of armies in the open and 48 against a stand, on the open field and on each of the 39 squares a campaign battle can be fought on. All were pairs that either side can win. The table by ground is in `reports/balance/2026-12-25-ground.md`.
+
+- **The ground changes little about who wins,** with the computer on both sides. Its grounds differ by about 2 in a hundred of the defenders' strength, 5 battles in a hundred. That is more than luck (p = 0.005), and the numbers make the rule a little better for armies they were not read from.
+- **The losses are the same** as on the open field, within 2 in a hundred.
+- **No pattern held.** Height, a slope just in front of the defenders, width, fords and the kind of country were each tried on the first half of the battles. The two clearest, a slope in front and the eleven named places, were gone in the second half. So each ground has its own number and there is no rule for passes or hills.
+- **Horse on rough ground** did worse in both halves, but a number for it did not make the rule better for other armies. It is left out.
+- **This says how the computer fights.** A player who uses the ground well can do better than the odds he is told.
+
+**To measure again** after the units, the battle rules or the fields have changed, with an empty folder outside the repo: `npx tsx tests/campaign/settling/ground.ts <folder> 48 8 write`. It takes about an hour with 8 workers and goes on where it stopped. A new field or square needs this: a test fails while a ground has no number.
 
 ### Chases
 

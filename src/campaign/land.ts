@@ -38,6 +38,8 @@ export interface Place {
 }
 
 export interface Land {
+  /** What the hexes are like and the ground battles are fought on (fields.ts). */
+  readonly world: Pick<CampaignWorld, 'tags' | 'fields'>;
   readonly map: MarchMap;
   readonly regionIds: readonly string[];
   /** Every hex of the map, row by row, each row from the smallest q. */
@@ -107,6 +109,7 @@ export function readLand(w: CampaignWorld): Land {
   const placeOf = new Map(spots.map((x, i) => [x.id, i])), rows = new Map<number, number>();
   spots.forEach((x, i) => { if (!rows.has(x.r)) rows.set(x.r, i); });
   return {
+    world: w,
     regionOf, regionIds: regions.map(r => r.id), spots, rows, spot: hex => { const i = placeOf.get(hex); return i === undefined ? spot(hex) : spots[i]!; },
     goods: {
       region: new Map(w.resources.regions.map(r => [r.id, r])), ores: new Map(w.resources.ores.map(o => [o.id, o])),

@@ -2,6 +2,7 @@
 // looks. The sandbox at `/` uses SANDBOX. The campaign makes its own (src/render/campaign/fight.ts, #253).
 import { SIM } from '../sim';
 import type { BattleConfig, Side } from '../shared/battle';
+import type { BattleSite } from '../shared/campaign';
 import type { BattleResult } from './campaign/outcome';
 import { ARMY_FACTION } from './style/palettes';
 import type { FactionId } from './style';
@@ -15,6 +16,8 @@ export interface BattleSetup {
   readonly names: readonly [string, string];
   /** Armies and seed of the next battle. The sandbox takes a fresh seed each time. */
   config(): BattleConfig;
+  /** The real ground it is fought on (#229). Missing or null means the open field, and so does ground that will not load. */
+  readonly site?: BattleSite | null;
   /** Only in a campaign battle. */
   readonly campaign?: CampaignBattle;
 }

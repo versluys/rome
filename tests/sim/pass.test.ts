@@ -59,6 +59,21 @@ describe('few against many in a pass (#319)', () => {
     expect(tight.ratio).toBeGreaterThan(1.3); // it was under 1
     expect(wide.wins).toBe(0);
   }, 240_000);
+  it('three against two never stand and look at each other: men fall all the time, and it is over in 12 minutes (#229)', () => {
+    for (const seed of [1, 2]) {
+      hold(seed, ridge(20), foot(3), foot(2), false);
+      const dead: number[] = []; let slow = 1e9;
+      run(1500, () => { if (SIM.S.tick % 30) return; dead.push(killed(0) + killed(1)); if (SIM.S.t > 210) slow = Math.min(slow, dead.at(-1)! - dead.at(-91)!); });
+      expect(SIM.S.over).toBe(true); expect(SIM.S.t).toBeLessThan(720); // 16 minutes before
+      expect(slow).toBeGreaterThan(15); // the fewest who fell in 90 s: 5 and 6 before
+      expect(killed(0) / killed(1)).toBeGreaterThan(1.45); // what it cost them before
+    }
+  }, 120_000);
+  it('the player\'s men hold on where he put them, whoever weakens in front of them (#229)', () => {
+    hold(1, ridge(20), foot(3), foot(2), true); let off = 0;
+    run(600, () => { for (const u of units(1)) if (u.state === 'ready' && SIM.S.t > 60) off = Math.max(off, Math.abs(u.cz - 45 - (u.id - 3) * 14)); });
+    expect(units(1).every(u => u.state !== 'ready' || u.order.kind === 'hold')).toBe(true); expect(off).toBeLessThan(20);
+  }, 60_000);
   it('the computer goes round by another way when there is one, and takes them from behind', () => {
     hold(1, ridge(23, 40), foot(4), foot(2), false);
     let round = 0; run(1000, () => { round = Math.max(round, units(0).filter(u => u.by).length); });

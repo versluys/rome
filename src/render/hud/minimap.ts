@@ -6,6 +6,7 @@ import type { Selection } from '../selection';
 import { bannerHolder, type BattleStateView } from '../sim-view';
 import { HORSE_D, STAR_D } from './icons';
 import { MAP_SELECTED, SIDE } from './faction-colors';
+import { drawRose, northOn } from './rose';
 
 /** Half-width of the area the map shows, metres. */
 const ME = SIM.HALF + 20;
@@ -17,16 +18,26 @@ export class Minimap {
   private glyphs: { cap: Path2D; cav: Path2D } | null = null;
   private mmT = 0;
 
+  /** Real ground (#229): its color at a spot, 0 to 1, before sun and shade. Null draws the open field. */
+  private paint: ((x: number, z: number) => readonly [number, number, number]) | null = null;
+  /** Which way the top of the map faces, degrees clockwise from north. Null on the open field, which has no north. */
+  private facing: number | null = null;
+  setPaint(p: Minimap['paint'], facing: number | null): void {
+    this.paint = p; this.facing = facing; this.tCache.clear();
+    $('mmBigC').setAttribute('aria-label', `Full map, tap to move the camera${facing === null ? '' : `. North is ${northOn(facing)}`}`);
+  }
+
   constructor(private readonly state: () => BattleStateView, private readonly sel: Selection, private readonly footprint: () => [number, number][]) {}
 
   private terrainImg(n: number): HTMLCanvasElement {
     const hit = this.tCache.get(n); if (hit) return hit;
-    const H = SIM.H, c = document.createElement('canvas'); c.width = c.height = n;
+    const H = SIM.H, paint = this.paint, c = document.createElement('canvas'); c.width = c.height = n;
     const g = c.getContext('2d')!, img = g.createImageData(n, n), d = img.data;
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
       const x = -ME + (i + 0.5) / n * 2 * ME, z = ME - (j + 0.5) / n * 2 * ME, h = H(x, z);
       const sh = Math.max(0.62, Math.min(1.35, 1 + ((H(x - 3, z) - H(x + 3, z)) + (H(x, z + 3) - H(x, z - 3))) * 0.09));
       const o = (j * n + i) * 4;
+      if (paint) { const c = paint(x, z), k = 235 * Math.max(0.5, Math.min(1.25, 1 + ((H(x - 4, z) - H(x + 4, z)) + (H(x, z + 4) - H(x, z - 4))) * 0.14)); d[o] = c[0] * k; d[o + 1] = c[1] * k; d[o + 2] = c[2] * k; d[o + 3] = 255; continue; }
       d[o] = (78 + h * 2.2) * sh; d[o + 1] = (112 + h * 3) * sh; d[o + 2] = (58 + h) * sh; d[o + 3] = 255;
     }
     g.putImageData(img, 0, 0); this.tCache.set(n, c); return c;
@@ -40,6 +51,8 @@ export class Minimap {
     g.drawImage(this.terrainImg(Math.min(512, W)), 0, 0, W, W);
     const [ex0, ez0] = toMap(-SIM.HALF, SIM.HALF, W), [ex1, ez1] = toMap(SIM.HALF, -SIM.HALF, W);
     g.strokeStyle = 'rgba(20,16,10,.45)'; g.lineWidth = Math.max(1, W / 200); g.setLineDash([W / 60, W / 80]); g.strokeRect(ex0, ez0, ex1 - ex0, ez1 - ez0); g.setLineDash([]);
+    // The compass lies on the ground, under the men, in the corner where the fewest of them come.
+    if (this.facing !== null) { const full = cv.id === 'mmBigC', r = full ? Math.min(W * 0.075, 34 * dpr) : W * 0.095, at = r * 1.62 + (full ? W * 0.035 : W * 0.03); drawRose(g, at, W - at, r, this.facing, full); }
     // A city's wall (#301): a clay line with a dark edge, a color no army has. Its ends are cut square, so that the gate stays a gap.
     if (S.walls.length) {
       g.beginPath(); for (const w of S.walls) { g.moveTo(...toMap(w.x1, w.z1, W)); g.lineTo(...toMap(w.x2, w.z2, W)); }

@@ -1,6 +1,12 @@
 {
  "files": [
   {
+   "bytes": 422435036,
+   "path": "USGS_13_n35w118_20260610.tif",
+   "sha256": "7e660831c5b6a2a6b7ded4215886df8ad393f4303500086880350cd94badf986",
+   "url": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/13/TIFF/historical/n35w118/USGS_13_n35w118_20260610.tif"
+  },
+  {
    "bytes": 454839551,
    "path": "USGS_13_n35w119_20250916.tif",
    "sha256": "28fb065b1f33a57bee117377c65558e004488b97d5c61ec4f13c763b9b837afb",

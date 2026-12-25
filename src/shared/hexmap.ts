@@ -537,7 +537,7 @@ export type FieldCover = 'grass' | 'scrub' | 'forest' | 'oak' | 'marsh' | 'water
 export interface BattlefieldRecord {
   id: string;
   name: string;
-  area: 'bakersfield' | 'san-fernando' | 'shasta-redding' | 'yuba';
+  area: 'bakersfield' | 'san-fernando' | 'cajon' | 'shasta-redding' | 'yuba';
   /** True when the place rests on a story draft Eric has not approved. */
   draft?: true;
   /** Middle of the field. */
@@ -556,13 +556,23 @@ export interface BattlefieldRecord {
   coverMap: string;
   /** Proposed battle square: its middle in metres east and north of the field's middle, edge, and the compass bearing the first side faces. */
   box: { x: number; y: number; sizeM: number; facing: number };
+  /** Where men can wade the river (#229): middle in metres east and north of the field's middle, and radius. Water elsewhere is too deep to cross. */
+  fords?: { x: number; y: number; r: number }[];
   /** Why armies would meet here, in a sentence or two. */
   why: string;
   /** Real things changed: modern works taken out, a drained water body put back. */
   changes: string[];
 }
 
+/** A square to fight in, cut from one of the fields. The same shape as `BattlefieldRecord.box`. */
+export interface BattleSquare { field: string; box: BattlefieldRecord['box'] }
+
 export interface BattlefieldsFile {
+  /**
+   * The average battle maps (Eric, Dec 10): for each kind of country a few squares cut from the real fields (#229).
+   * A kind without squares, or a file without the list, means the open field as before.
+   */
+  averages?: Partial<Record<BattleMap, BattleSquare[]>>;
   meta: { format: 'rome-battlefields/1'; projection: string; cover: FieldCover[]; codeStep: number; sources: string[]; [extra: string]: unknown };
   fields: BattlefieldRecord[];
 }

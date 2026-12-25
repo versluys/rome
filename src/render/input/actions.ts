@@ -89,6 +89,7 @@ export interface BattleActions {
 export interface ActionDeps {
   readonly session: Session; readonly sel: Selection; readonly hud: Hud; readonly camera: BattleCamera;
   readonly minimap: Minimap; readonly marker: OrderMarker; readonly armies: Armies; readonly banners: Banners;
+  /** The player has sent units to these spots: show what stands in their way there (#229). */ ordered?(spots: readonly { readonly x: number; readonly z: number }[]): void;
 }
 
 const SPEEDS = [1, 2, 4];
@@ -123,7 +124,7 @@ export function createActions(d: ActionDeps): BattleActions {
     selectNone() { sel.clear(); refresh(); },
     inspect(u) { hud.toast(`${u.name}: ${u.n} men, ${u.mlabel}`); },
 
-    move(x, z, run) { const us = ready(); if (!us.length) return; SIM.orderMove(us, x, z, run); marker.show(x, z, false); },
+    move(x, z, run) { const us = ready(); if (!us.length) return; SIM.orderMove(us, x, z, run); marker.show(x, z, false); d.ordered?.([{ x, z }]); },
     attack(target) { const us = ready(); if (!us.length) return; SIM.orderAttack(us, target); marker.show(target.mx, target.mz, true); hud.toast(`Attack ${target.name}`); },
     charge(target) {
       const us = ready(); if (!us.length || !SIM.active(target)) return;
@@ -192,7 +193,7 @@ export function createActions(d: ActionDeps): BattleActions {
         const da = angleTo(u.ta, p.face);
         if (Math.abs(da) > 1e-3) SIM.turnUnits([u], da);
       }
-      if (ps.length) { const m = ps[Math.floor(ps.length / 2)]!; marker.show(m.x, m.z, false); }
+      if (ps.length) { const m = ps[Math.floor(ps.length / 2)]!; marker.show(m.x, m.z, false); d.ordered?.(ps); }
       refresh();
     },
 

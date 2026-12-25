@@ -41,6 +41,15 @@ describe('the pending battle', () => {
     }
     expect(battleTitle('Yuba region')).toBe('Battle in the Yuba region');
   });
+  it('hands the real ground of the place to the battle, and none where the campaign names none (#229)', () => {
+    const g = met('basin'), site = { field: 'cahuenga', box: { x: 0, y: 0, sizeM: 1500, facing: 0 }, map: 'mountain-pass' as const };
+    expect(setupOf(api, g.s, 'Yuba', on)).not.toHaveProperty('site');
+    expect(setupOf({ ...api, battleSite: () => null }, g.s, 'Yuba', on)).not.toHaveProperty('site');
+    expect(setupOf({ ...api, battleSite: () => site }, g.s, 'Yuba', on).site).toBe(site);
+    // The card says where they stand by the same compass that is on the map.
+    const words = (facing: number): string[] => setupOf({ ...api, battleSite: () => ({ ...site, box: { ...site.box, facing } }) }, g.s, 'Yuba', on).campaign!.sides.map(x => x.stand.replace(' Yours.', ''));
+    expect(words(0)).toEqual(['Attacks from the south.', 'Holds the north.']); expect(words(330)).toEqual(['Attacks from the south-east.', 'Holds the north-west.']); expect(words(90)).toEqual(['Attacks from the west.', 'Holds the east.']);
+  });
   it('counts men still running: fled on the beaten side, back in the ranks on the winning one', () => {
     const units = [{ side: 0 as const, n: 5, killed: 3, fled: 2 }, { side: 1 as const, n: 4, killed: 6, fled: 0 }];
     expect(resultOf(units, 0).units).toEqual([[{ left: 5, killed: 3, fled: 2 }], [{ left: 0, killed: 6, fled: 4 }]]);

@@ -9,7 +9,7 @@ import { Rng } from './rng';
 import { PI, sq, hypot, sin, cos, atan2, exp, log } from './dmath';
 import { TYPES, ARMIES } from '../data/units';
 import { OFFICERS } from '../data/officers';
-import { clear, clipLand, findWay, gradeAt, heightAt, openSpot, pointAt, readGround, roomAlong, steepAt, stepLand } from './ground';
+import { LATTICE, clear, clipLand, dryLand, findWay, gradeAt, heightAt, openSpot, overWater, pointAt, readGround, roomAlong, steepAt, stepLand, wetAt } from './ground';
 import { blocked, buildNav, clip, gateDepth, gateOnLine, gateSide, nearWall, open, route, slide, throughGate, walk, WALL_CLEAR } from './walls';
 
 /** Body radius of a foot soldier, metres. Weapon reach values in TYPES are tuned against it. */
@@ -585,11 +585,43 @@ const FILL_EDGE = 3.5;
  * than PASS_WIDE metres apart, because in the open the crowd spreads out.
  */
 export const CROWD_ATK = 5, CROWD_NEAR = 8;
+/** Nor can they step aside or lift a shield: at worst a crowded unit also has CROWD_DEF points less defense. Without it, battles in a pass took up to 18 minutes (#229). A guess. */
+export const CROWD_DEF = 3;
+/** The computer's standing army: once the unit that fills the pass is down to this share of its men, the next one steps up beside it. */
+export const PASS_WORN = 0.35;
 /**
  * The computer in front of a held pass: once the units that go at it are together BYWAY_FRONT times as wide as the gap, the others
  * look every BYWAY_LOOK seconds for another way of at most BYWAY_FAR metres to a place BYWAY_BACK metres behind him.
  */
 export const BYWAY_FRONT = 1.6, BYWAY_LOOK = 10, BYWAY_FAR = 600, BYWAY_BACK = 50;
+// ---------- water (issue #229, rule 3) ----------
+// "Deep water blocks. Fords slow men and break up their formation, so a crossing under attack is dangerous" (Eric). Every number is a guess for him to judge.
+/** Men, horses and whole units wade at FORD_PACE of their speed. Men in flight, and men who got lost, swim deep water at SWIM of it. */
+export const FORD_PACE = 0.5, SWIM = 0.35;
+/**
+ * A unit with all its men in a ford has FORD_DEF points less defense in a melee, and for part of them that part of it. A man who stands in the water gets no charge bonus.
+ * So a line that holds the bank does well, and it does not follow an enemy into the water by itself (holdLine).
+ */
+export const FORD_DEF = 4;
+/**
+ * The ranks loosen in a ford: a unit's cohesion falls by FORD_LOOSE a second, for the share of its men who stand in the water, down to FORD_COH, and
+ * comes back on dry land. A phalanx, shield wall or testudo falls apart once FORD_BREAK of its men wade, and cannot be formed there.
+ */
+export const FORD_LOOSE = 0.12, FORD_COH = 0.2, FORD_BREAK = 0.3;
+/**
+ * The computer counts a metre of a ford as FORD_RISK metres more when enemies who fight hand to hand stand within FORD_WATCH metres of it, so it takes another
+ * one if it is not too far. It looks at the fords every FORD_LOOK seconds, FORD_LOOKS times. After that it crosses where it is shortest: two armies must not follow each other along a river for ever.
+ */
+export const FORD_RISK = 15, FORD_WATCH = 45, FORD_LOOK = 40, FORD_LOOKS = 3;
+/**
+ * The computer holds the bank if the enemy's way crosses a ford within BANK_NEAR metres of its place: its foot stands BANK_BACK metres behind the water, in rows
+ * BANK_WIDE metres wide. An army that makes no stand goes over to the attack when nobody has fought for BANK_QUIET seconds and the usual wait on good ground is over.
+ */
+export const BANK_NEAR = 130, BANK_BACK = 3, BANK_WIDE = 70, BANK_QUIET = 45;
+/** The computer's unit that touches an enemy with less than THIN of its front for this many seconds, where there is water, turns on him. One that holds the bank wheels at most BANK_TURN radians to face him. */
+export const THIN_TIME = 5, BANK_TURN = 0.8;
+/** The computer's missile troops do not wade ahead of its foot: they stay on this bank until this many seconds after the attack has begun. */
+export const FORD_SHOTS = 60;
 /** Where units wait to storm a gate: [files aside, rows back], the nearest to it first (#315). */
 const STORM_PLACES = [0, -1, 1, -2, 2].flatMap(c => [0, 1, 2, 3, 4, 5, 6, 7].map(row => [c, row])).sort((a, b) => hypot(a[0] * QUEUE_SIDE, a[1] * STORM_ROW) - hypot(b[0] * QUEUE_SIDE, b[1] * STORM_ROW) || a[0] - b[0]);
 
@@ -679,7 +711,7 @@ export const SIM = (() => {
     else if (u.loose) { f.sp = 1.75; f.rk = 1.35; f.def = -2; }
     return f;
   }
-  function refreshForm(u, full) { u.F = formMods(u); if (!u.F.run) u.running = false; assignSlots(u, full); }
+  function refreshForm(u, full) { if (u.wade > FORD_BREAK) u.form = 'normal'; u.F = formMods(u); if (!u.F.run) u.running = false; assignSlots(u, full); }
 
   function assignSlots(u, full) {
     const al = u.soldiers.filter(s => s.alive && s.state !== 'rout');
@@ -737,7 +769,7 @@ export const SIM = (() => {
       pursueT: 0, moving: false, soldiers: [], homeX: d.x, homeZ: d.z, formN: men, dirty: false, lag: 0, lagSum: 0, lagN: 0,
       skT: rnd() * 0.4, fireTarget: null, fireTarget0: null, lineSet: false, meleeT: 0, flankSide: 0, cavWait: 0,
       coh: cohesionCap(discipline(T)), closeT: 0, shake: 0, volN: 1, volT: 0, volPost: null, give: 0, surgeA: 0, surged: false, waverT: 0, waverRun: 0, waverMin: 0,
-      high: H(d.x, d.z), slim: 0, way: null, pent: false, crowd: 0, room: 0, kept: false, opened: false, by: null, byT: 0, // real ground (#229)
+      high: H(d.x, d.z), slim: 0, way: null, pent: false, crowd: 0, room: 0, wade: 0, thinT: 0, firm: false, kept: false, opened: false, by: null, byT: 0, // real ground (#229)
       told: 0, halted: false, nerve: 0, post: null, gate: null, wide: 0, stale: 0, stormT: -99, pressT: -99 }; // the stand and the walls (#301)
     u.F = formMods(u);
     for (let i = 0; i < men; i++) {
@@ -1085,7 +1117,7 @@ export const SIM = (() => {
     }
     let sp = (u.running && u.F.run ? u.T.run : u.T.walk) * u.F.speed;
     if (u.order.maxSp) sp = Math.min(sp, u.order.maxSp);
-    if (S.land) sp *= slopePace(gradeAt(S.land, u.cx, u.cz, dx / d, dz / d));
+    if (S.land) sp *= slopePace(gradeAt(S.land, u.cx, u.cz, dx / d, dz / d)) * (1 - (1 - FORD_PACE) * (wetAt(S.land, u.cx, u.cz) ? 1 : u.wade)); // as slow as its men who still wade
     if (u.lag > 3) sp *= 0.6; if (u.lag > 6) sp *= 0.4;
     const st = Math.min(d, sp * dt), ox = u.cx, oz = u.cz;
     u.cx += dx / d * st; u.cz += dz / d * st; u.moving = true;
@@ -1110,14 +1142,15 @@ export const SIM = (() => {
   /** Where the unit's anchor heads now on its way to (x, z), or null for straight there: the next point of the way round steep ground. */
   function landWay(u, x, z) {
     const L = S.land;
-    if (!L.any) return null;
+    if (!L.any && !L.wet) return null;
     const steep = steepAt(L, x, z); // an enemy may stand where the unit cannot: then to the nearest place where it can
     if (steep) { openSpot(L, x, z); x = L.x; z = L.z; }
-    if (clear(L, u.cx, u.cz, x, z)) { u.way = null; return steep ? [x, z] : null; }
+    if (clear(L, u.cx, u.cz, x, z) && !(L.wet && overWater(L, u.cx, u.cz, x, z, 1))) { u.way = null; return steep ? [x, z] : null; }
     let w = u.way;
-    if (!w || (S.t - w.t > 1 && (hypot(w.x - x, w.z - z) > 12 || S.t - w.t > 5))) w = u.way = { x, z, t: S.t, i: 0, pts: findWay(L, u.cx, u.cz, x, z, WAY_CLIMB) };
+    if (!w || (S.t - w.t > 1 && (hypot(w.x - x, w.z - z) > 12 || S.t - w.t > 5))) w = u.way = { x, z, t: S.t, i: 0, pts: findWay(L, u.cx, u.cz, x, z, WAY_CLIMB, undefined, S.aiSides[u.side] && !wetAt(L, u.cx, u.cz) ? S.ai[u.side].risk : null) };
     if (!w.pts.length) return null;
-    while (w.i < w.pts.length - 1 && (hypot(w.pts[w.i][0] - u.cx, w.pts[w.i][1] - u.cz) < 3 || clear(L, u.cx, u.cz, w.pts[w.i + 1][0], w.pts[w.i + 1][1], 6))) w.i++;
+    while (w.i < w.pts.length - 1 && (hypot(w.pts[w.i][0] - u.cx, w.pts[w.i][1] - u.cz) < 3 || (clear(L, u.cx, u.cz, w.pts[w.i + 1][0], w.pts[w.i + 1][1], 6) && !(L.wet && overWater(L, u.cx, u.cz, w.pts[w.i + 1][0], w.pts[w.i + 1][1], 1))))) w.i++;
+    if (L.wet && !steep && w.i === w.pts.length - 1 && w.x === x && w.z === z) return null; // the last leg, or an order that ends in a ford would never be done
     return w.pts[w.i];
   }
   /** Three times a second: a unit between two steep slopes takes no more width than there is, in the middle of it, and spreads out again behind. */
@@ -1146,7 +1179,7 @@ export const SIM = (() => {
   }
   /** Three times a second: does u stand in a pass (`pent`: steep ground close to both its flanks and no enemy behind it), and how crowded is it there (`crowd`, 0 to 1)? */
   function lookPass(u) {
-    const L = S.land; u.pent = false; u.crowd = 0;
+    const L = S.land; u.pent = false; u.crowd = 0; u.room = 0;
     const w = unitWidth(u) / 2;
     if (!L.any || L.near[pointAt(L, u.cx, u.cz)] > PASS_WIDE / 2) return;
     const fx = sin(u.a), fz = cos(u.a), right = roomAlong(L, u.cx, u.cz, fz, -fx, PASS_WIDE), left = roomAlong(L, u.cx, u.cz, -fz, fx, PASS_WIDE);
@@ -1211,6 +1244,16 @@ export const SIM = (() => {
   /** Does the unit stand in a gateway, so that at its full width it would stick out over the walls? */
   function inGateway(u) {
     return S.nav.gates.some(g => Math.abs(gateDepth(g, u.cx, u.cz)) < halfDepth(u) + 3 && Math.abs(gateSide(g, u.cx, u.cz)) < g.width / 2 + 3);
+  }
+  /** In a fight with only a corner of its front. */
+  const thin = u => u.pContactN < u.curFiles * THIN;
+  /** The computer's unit in a pass has beaten the enemy it was sent at and is in a fight with the next one: it goes for him, instead of standing there without an order. */
+  function pressOn(u) {
+    // or it touches one enemy with a corner on its way to another, on a bank: after THIN_TIME it turns on the one it touches (#229)
+    u.thinT = S.land.wet && thin(u) ? u.thinT + 1 : 0;
+    if (u.order.kind !== 'hold' && !(u.thinT > THIN_TIME && u.order.kind === 'attack')) return;
+    const f = meleeFoe(u); if (!f || !ready(f) || f === u.order.target) return;
+    u.order = { kind: 'attack', target: f }; u.pursueT = 0; u.charged = true;
   }
   /** Files that fit side by side through gate g. */
   const gateFiles = (u, g) => Math.max(1, Math.floor(2 * g.half / (u.T.sp * u.F.sp)));
@@ -1448,7 +1491,7 @@ export const SIM = (() => {
     let threat = null, td = u.T.cls === 'skirm' ? SKIRM_EVADE : 42;
     for (const o of S.units) {
       if (o.side === u.side || !ready(o) || o.T.mis) continue;
-      const ns = nearestOf(o, u.mx, u.mz); if (!ns || (S.nav && blocked(S.nav, ns.x, ns.z, u.mx, u.mz))) continue;
+      const ns = nearestOf(o, u.mx, u.mz); if (!ns || (S.nav && blocked(S.nav, ns.x, ns.z, u.mx, u.mz)) || (S.land && overWater(S.land, ns.x, ns.z, u.mx, u.mz))) continue;
       const d = hypot(ns.x - u.mx, ns.z - u.mz);
       if (d < td) { td = d; threat = o; }
     }
@@ -1486,7 +1529,7 @@ export const SIM = (() => {
     let best = null, bd = 1e9;
     for (const o of S.units) {
       if (o.side === u.side || !ready(o) || o.T.mis) continue;
-      const ns = nearestOf(o, x, z); if (!ns || (S.nav && blocked(S.nav, ns.x, ns.z, x, z))) continue;
+      const ns = nearestOf(o, x, z); if (!ns || (S.nav && blocked(S.nav, ns.x, ns.z, x, z)) || (S.land && overWater(S.land, ns.x, ns.z, x, z))) continue;
       const d = hypot(ns.x - x, ns.z - z);
       if (d < bd) { bd = d; best = o; }
     }
@@ -1559,9 +1602,12 @@ export const SIM = (() => {
     let st = 0;
     // give ground (#4): a losing line steps back as a whole, still facing the enemy, as long as the
     // enemy front keeps pressing; the winner's line closes at `speed` and follows it
-    if (u.give > 0 && gap < 0.5) st = -u.give * dt;
+    // In a pass it steps back only as far as he comes after it: half a metre out of his reach, before a man who keeps his place, two lines stood and looked at each other for minutes
+    if (u.give > 0 && !u.firm && gap < (u.room > 0 || (S.land && S.land.wet) ? 0.05 : 0.5)) st = -u.give * dt;
     else if (gap > 0.05) st = Math.min(gap, speed * dt);
-    else if (gap < -0.3 && u.T.cls !== 'cav' && !(u.pent && S.stand[u.side])) st = Math.max(gap + 0.3, -0.25 * dt); // crowded: ease back (line cavalry holds where its charge carried it, #87)
+    else if (gap < -0.3 && u.T.cls !== 'cav' && !u.firm && !(u.pent && S.stand[u.side])) st = Math.max(gap + 0.3, -0.25 * dt); // crowded: ease back (line cavalry holds where its charge carried it, #87)
+    // who holds the bank does not follow him into the water (#229): one step more and his own front rank would stand in it
+    if (st > 0 && S.land && S.land.wet && u.order.kind === 'hold' && u.wade < 0.25) { const k = halfDepth(u) + 1; if (wetAt(S.land, u.cx + sin(u.a) * k, u.cz + cos(u.a) * k)) st = 0; }
     // the computer's standing units keep to their place and do not follow an enemy who gives ground (#301)
     if (u.post && st > 0 && (u.cx - u.post.x) * sin(u.a) + (u.cz - u.post.z) * cos(u.a) > u.post.slack) st = 0;
     if (st) { const ox = u.cx, oz = u.cz; u.cx += sin(u.a) * st; u.cz += cos(u.a) * st; if (S.nav) keepAnchor(u, ox, oz); if (S.land) footing(u, ox, oz); }
@@ -1633,11 +1679,11 @@ export const SIM = (() => {
               // close in: stop the anchor so the front rank meets the enemy
               const stand = halfDepth(u) + T.reach * 0.6;
               u.ta = atan2(dx, dz);
-              const wall = S.nav && blocked(S.nav, u.cx, u.cz, ns.x, ns.z); // no charge through a wall (#301)
+              const wall = (S.nav && blocked(S.nav, u.cx, u.cz, ns.x, ns.z)) || (S.land && overWater(S.land, u.cx, u.cz, ns.x, ns.z)); // no charge through a wall (#301) or deep water (#229)
               if (((dd < 45 && !wall) || T.cls === 'cav') && u.F.run) u.running = true;
               if (wall) moveAnchor(u, ns.x, ns.z, dt, true);
               else moveAnchor(u, ns.x - dx / dd * stand, ns.z - dz / dd * stand, dt, true, ns);
-              if (!wall && dd - halfDepth(u) < 12 && u.running && !u.charged && u.F.chg > 0) {
+              if (!wall && dd - halfDepth(u) < 12 && u.running && !u.charged && u.F.chg > 0 && !(S.land && wetAt(S.land, u.cx, u.cz))) {
                 u.charged = true; u.surged = false;
                 // line cavalry keeps its charge longer, so riders who wheel round the end of the line
                 // they hit still arrive at the gallop (#87)
@@ -1701,7 +1747,7 @@ export const SIM = (() => {
     // judged unit to unit, from where the striker's unit stands (#87): foot that riders have charged
     // into are in front of them even when some of those men end up behind a rider.
     const dotU = E.mounted || (S.land && e.u.pent) ? unitDot(e.u, u.mx, u.mz) : (dx * sin(e.u.a) + dz * cos(e.u.a)) / d;
-    const charging = s.chg > 0;
+    const charging = s.chg > 0 && !(S.land && wetAt(S.land, s.x, s.z)); // nobody charges through a ford (#229)
     // a mounted charge lands by where it hits: harder in the flank and rear, blunted by a braced
     // front, heavy against light rider against rider (#18)
     const mc = charging && T.cls === 'cav' && e.state !== 'rout'
@@ -1719,6 +1765,8 @@ export const SIM = (() => {
       def = E.dsk + E.arm + Fd.def + (dotS > 0.2 ? E.shd : 0) + (points ? PHX_FRONT : 0);
       if (dotU < -0.4) { def -= E.dsk * 0.7; press(e.u, 1.5); } else if (dotU < 0.2) press(e.u, 0.5);
       if (E.cls === 'cav') def -= cavBogPenalty(e.u.meleeT)[1];
+      def -= FORD_DEF * e.u.wade; // a unit that is partly in a ford has no firm footing and no line (#229). 0 without water
+      def -= CROWD_DEF * e.u.crowd; // nor can he step aside in the crush of a pass (#229). 0 without real ground
     }
     const p = Math.max(0.05, Math.min(0.92, 0.5 + (atk - def) * 0.035)) * S.kMelee * (mc ? mc[2] : 1) * counter
       * meleePace(!!T.mounted, !!E.mounted, charging, dotU, counter) // the pace of melee (#123)
@@ -1778,6 +1826,11 @@ export const SIM = (() => {
     s.a = atan2(dx, dz);
   }
 
+  /** What the ground under a man leaves of his speed on real ground: he climbs a steep slope, wades a ford or swims deep water (#229). */
+  function footPace(s) {
+    const L = S.land, k = pointAt(L, s.x, s.z), wet = L.wet ? L.wet[k] : 0;
+    return wet === 2 ? SWIM : L.steep[k] ? SCRAMBLE : wet ? FORD_PACE : 1;
+  }
   function soldierStep(s, dt) {
     const u = s.u, T = u.T;
     let dvx = 0, dvz = 0, faceA = null;
@@ -1917,7 +1970,7 @@ export const SIM = (() => {
 
     if (S.land && !(s.surge > 0)) {
       const v = hypot(dvx, dvz); // slope changes speed (#229)
-      if (v > 0.01) { const f = slopePace(gradeAt(S.land, s.x, s.z, dvx / v, dvz / v)) * (steepAt(S.land, s.x, s.z) ? SCRAMBLE : 1); dvx *= f; dvz *= f; }
+      if (v > 0.01) { const f = slopePace(gradeAt(S.land, s.x, s.z, dvx / v, dvz / v)) * footPace(s); dvx *= f; dvz *= f; }
     }
     const k = Math.min(1, dt * 7);
     s.vx += (dvx - s.vx) * k; s.vz += (dvz - s.vz) * k;
@@ -2024,6 +2077,7 @@ export const SIM = (() => {
     m -= Math.min(3, u.fire * 0.06);
     m -= Math.min(T.mounted ? 4 : FLANK_CAP, u.flank * 0.2) * (1 + COH_FLANK * disorder(u)); // a crowd fears its flanks more (#70)
     const foe = u.engaged ? meleeFoe(u) : null;
+    u.firm = !!foe && foe.wade > FORD_BREAK && u.wade < FORD_BREAK; // men who stand in a ford have no footing to shove those on the bank (#229)
     if (T.mis && foe && !foe.T.mis) m -= MIS_MELEE; // missile troops caught by melee troops (#4)
     if (u.recentK > u.recent * 1.5 && u.recentK > 3) m += 1.5;
     // inspired by the banner: the general's aura, or the weaker one of the officer who took it up (#43)
@@ -2283,7 +2337,7 @@ export const SIM = (() => {
     A.held = gateToHold(side, foes);
     const put = (u, x, z, fa, slack) => { u.post = { x: clampXY(x), z: clampXY(z), fa, slack }; };
     if (!A.held) {
-      if (S.land && A.pass === undefined) A.pass = passToHold(side, me, foes);
+      if (S.land && A.pass === undefined) A.pass = bankToHold(me, foes) || passToHold(side, me, foes);
       if (A.pass) { holdPass(me, A.pass, put); return; }
       if (!A.shift) A.shift = goodGround(side, me, foes);
       for (const u of me) put(u, u.homeX + A.shift[0], u.homeZ + A.shift[1], undefined, 6);
@@ -2326,10 +2380,12 @@ export const SIM = (() => {
    * attack), or it has gone over to the attack because the enemy is beaten or does not come.
    */
   function standing(side, me, foes, A) {
-    if (!S.armies[side].stand || S.armies[1 - side].stand || A.sally) return false;
+    const stand = S.armies[side].stand;
+    if (S.armies[1 - side].stand || A.sally || !(stand || holdsBank(side, me, foes, A))) return false;
     const t = S.t;
+    if (me.some(u => !u.T.mis && fighting(u))) A.meleeT = t;
     if (me.some(u => fighting(u) || u.fire > 0.5 || u.fireTarget)) A.hotT = t;
-    if ((S.aiSides[1 - side] && t - (A.hotT || 0) > STAND_QUIET && t > 2 * STAND_QUIET) || (S.aiSides[1 - side] && t > LAST_LEG && (t > 2 * LAST_LEG || S.str[side] >= S.str[1 - side])) || S.str[1 - side] < S.str[side] * STAND_SALLY) {
+    if ((!stand && bankOver(side, A)) || (S.aiSides[1 - side] && t - (A.hotT || 0) > STAND_QUIET && t > 2 * STAND_QUIET) || (S.aiSides[1 - side] && t > LAST_LEG && (t > 2 * LAST_LEG || S.str[side] >= S.str[1 - side])) || S.str[1 - side] < S.str[side] * STAND_SALLY) {
       A.sally = true; A.hold = false; A.engage = true; A.engageT = t;
       for (const u of me) { u.guard = false; u.post = null; if (u.T.cls === 'skirm') u.skirmish = true; else if (u.loose) { u.loose = false; refreshForm(u, false); } }
       return false;
@@ -2343,7 +2399,8 @@ export const SIM = (() => {
     // may u go for f: an enemy close by, or at a gate one who has got in, never one behind a wall
     // (for a half circle of foot, one whose front rank has come through the gateway, or who is fighting in it)
     const inside = f => gateDepth(G, f.mx, f.mz) * held.dir + (A.pocket ? halfDepth(f) : 0) > (A.pocket ? (f.engaged ? -6 : 1) : 5) && Math.abs(gateSide(G, f.mx, f.mz)) < 150;
-    const reach = (u, f, r) => hypot(f.mx - u.post.x, f.mz - u.post.z) < r && !(S.nav && (held ? blocked : (...p) => !open(...p))(S.nav, u.mx, u.mz, f.mx, f.mz)) && !(held && !inside(f));
+    const bank = !held && A.pass && A.pass[7]; // it holds a bank: nobody goes into the water after the enemy, he has to come out
+    const reach = (u, f, r) => hypot(f.mx - u.post.x, f.mz - u.post.z) < r && !(bank && (f.wade > FORD_BREAK || overWater(S.land, u.mx, u.mz, f.mx, f.mz, 1))) && !(S.nav && (held ? blocked : (...p) => !open(...p))(S.nav, u.mx, u.mz, f.mx, f.mz)) && !(held && !inside(f));
     if (held && !A.manned) A.manned = foes.some(f => !(f.T.mis && unitAmmo(f) > 0) && walk(S.nav, f.mx, f.mz, G.x + G.nx * held.dir * 4, G.z + G.nz * held.dir * 4) < STAND_READY);
     for (const u of me) {
       const T = u.T;
@@ -2372,11 +2429,15 @@ export const SIM = (() => {
           if (f && capPullOut(u.meleeT, !!f.T.mounted, f.state === 'ready' && f.mlabel !== 'Wavering', u.n * T.val, f.n * f.T.val, !!f.T.mis)) { cavRideClear(u, f.mx, f.mz, u.mx - f.mx, u.mz - f.mz, 55); continue; }
         }
       }
+      if (bank && T.cls === 'inf' && u.order.kind === 'hold' && (!u.engaged || thin(u))) { // he comes out beside it, at a friend: it wheels to face him, with its feet dry
+        let f = null, fd = STAND_HELP; for (const o of foes) if (o.engaged) { const n = nearestOf(o, u.mx, u.mz), d = n ? hypot(n.x - u.mx, n.z - u.mz) : 1e9; if (d < fd) { fd = d; f = n; } }
+        if (f) { u.ta = p.fa + Math.max(-BANK_TURN, Math.min(BANK_TURN, angDiff(p.fa, atan2(f.x - u.mx, f.z - u.mz)))); if (u.engaged) continue; }
+      }
       if (fighting(u)) continue;
       const cur = u.order.kind === 'attack' ? u.order.target : null;
       if (cur && ready(cur) && reach(u, cur, STAND_LEASH)) continue;
       // help a friend who is fighting close by; go for an enemy who has come right up
-      const full = T.cls === 'inf' && !A.held && A.pass && me.some(m => m !== u && m.pent && m.T.cls === 'inf' && (m.post.x - u.post.x) * sin(u.a) + (m.post.z - u.post.z) * cos(u.a) > 5); // a friend fills the pass in front of it: it would only get in his way
+      const full = T.cls === 'inf' && !A.held && A.pass && me.some(m => m !== u && m.pent && m.T.cls === 'inf' && left(m) > PASS_WORN && (m.post.x - u.post.x) * sin(u.a) + (m.post.z - u.post.z) * cos(u.a) > 5); // a friend fills the pass in front of it: it would only get in his way
       if (!full && (!T.mis || (unitAmmo(u) <= 0 && !me.some(m => m.T.cls === 'inf')))) {
         let best = null, bd = 1e9;
         for (const f of foes) {
@@ -2396,7 +2457,7 @@ export const SIM = (() => {
         const n = Math.max(1, Math.min(gateFiles(u, G), Math.ceil(u.n / 3)));
         if (u.files !== n) { u.files = n; assignSlots(u, true); }
       }
-      if (p.fa !== undefined) { if (!u.fireTarget) u.ta = p.fa; } else if (!u.fireTarget) { const f = foe || foes[0]; u.ta = atan2(f.mx - u.mx, f.mz - u.mz); }
+      if (p.fa !== undefined) { if (!u.fireTarget && !(bank && foes.some(f => f.engaged && udist(u, f) < STAND_HELP))) u.ta = p.fa; } else if (!u.fireTarget) { const f = foe || foes[0]; u.ta = atan2(f.mx - u.mx, f.mz - u.mz); }
     }
     return true;
   }
@@ -2418,13 +2479,13 @@ export const SIM = (() => {
     const L = S.land, dir = side === 0 ? 1 : -1, foot = me.filter(u => u.T.cls === 'inf'), e = middle(footOf(foes)), inside = (x, z) => x === clampXY(x) && z === clampXY(z);
     if (!foot.length) return;
     if (!A.engage && !A.line && S.t > 5) {
-      let bs = -1e9; A.line = [0, dir * 40];
+      let bs = -1e9; A.line = [0, L.wet ? 0 : dir * 40]; // never through water before the attack
       for (const oz of [40, 20, 60, 0]) for (const ox of [0, -40, 40, -80, 80]) {
         // what counts is the climb in front of the line, then how much ground it covers to get there
         let sc = -Math.abs(ox) * 0.0006 - Math.abs(oz - 40) * 0.0004, ok = true;
         for (const u of foot) {
           const x = u.homeX + ox, z = u.homeZ + dir * oz, dx = e[0] - x, dz = e[1] - z, d = hypot(dx, dz) || 1;
-          if (!inside(x, z) || steepAt(L, x, z) || !sight(u.mx, u.mz, x, z)) { ok = false; break; }
+          if (!inside(x, z) || steepAt(L, x, z) || !sight(u.mx, u.mz, x, z) || overWater(L, u.mx, u.mz, x, z, 1)) { ok = false; break; }
           sc += (H(x, z) - H(x + dx / d * 40, z + dz / d * 40)) / 40 / foot.length;
         }
         if (ok && sc > bs) { bs = sc; A.line = [ox, dir * oz]; }
@@ -2511,6 +2572,47 @@ export const SIM = (() => {
     }
     return best;
   }
+  /**
+   * The bank to hold (#229, rule 3): if the enemy's way crosses a ford close to this army's place, the dry ground behind it. In the form of passToHold.
+   * There he comes out of the water wet, slow and out of order, between men who stand on dry land.
+   */
+  function bankToHold(me, foes) {
+    const L = S.land; if (!L.wet) return null;
+    const home = us => { let x = 0, z = 0; for (const u of us) { x += u.homeX; z += u.homeZ; } openSpot(L, x / us.length, z / us.length); return [L.x, L.z]; };
+    const a = home(me), b = home(foes), way = [a, ...findWay(L, a[0], a[1], b[0], b[1], WAY_CLIMB)];
+    let gone = 0, near = null;
+    for (let i = 0; i + 1 < way.length; i++) {
+      const dx = way[i + 1][0] - way[i][0], dz = way[i + 1][1] - way[i][1], d = hypot(dx, dz) || 1;
+      for (let k = 0; k < d; k += 2.5) {
+        const x = way[i][0] + dx / d * k, z = way[i][1] + dz / d * k, wet = wetAt(L, x, z);
+        if (wet && !near) { if (gone + k > BANK_NEAR || gone + k < 1) return null; near = [x, z]; }
+        if (near && !wet) { // over on the other side: he comes from there
+          const fx = x - near[0], fz = z - near[1], f = hypot(fx, fz) || 1;
+          clipLand(L, near[0], near[1], near[0] - fx / f * BANK_BACK, near[1] - fz / f * BANK_BACK);
+          return [L.x, L.z, atan2(fx, fz), BANK_WIDE, 0, 0, 0, true];
+        }
+      }
+      gone += d;
+    }
+    return null;
+  }
+  /** Does an army that makes no stand hold the bank for a while? If both are the computer's the weaker one does, because somebody has to cross. Settled once. */
+  function holdsBank(side, me, foes, A) {
+    if (!S.land || !S.land.wet || S.nav) return false;
+    if (A.bank === undefined) A.bank = (S.str[side] < S.str[1 - side] || !S.aiSides[1 - side] || (side === 1 && S.str[0] === S.str[1])) && !!bankToHold(me, foes);
+    return A.bank;
+  }
+  /** It has waited long enough: nobody comes, or the enemy shoots it down from the other side. */
+  const bankOver = (side, A) => S.t - (A.meleeT || 0) > BANK_QUIET && (S.t > 50 + HOLD_WAIT || losingShoot(side));
+  /** The computer looks which fords the enemy watches (FORD_RISK). Kept as a cost for every point of the ground, for the search of the way. */
+  function watchFords(foes, A) {
+    const L = S.land, wet = L.wet; if (!wet || S.t < (A.lookT || 0)) return;
+    A.lookT = S.t + FORD_LOOK; A.looks = (A.looks || 0) + 1; A.risk = null;
+    if (A.looks > FORD_LOOKS) { A.lookT = 1e9; return; }
+    const risk = new Float64Array(L.n * L.n), near = foes.filter(f => melee(f));
+    for (let k = 0; k < risk.length; k++) if (wet[k] === 1) { const x = k % L.n * LATTICE - L.half, z = (k - k % L.n) / L.n * LATTICE - L.half; if (near.some(f => hypot(f.mx - x, f.mz - z) < FORD_WATCH)) risk[k] = FORD_RISK; }
+    A.risk = risk;
+  }
   /** Foot across a pass, the strongest in front, as many side by side as it is wide. The others in rows close behind, missile troops above them, riders last. */
   function holdPass(me, pass, put) {
     const [px, pz, out, width] = pass, fx = sin(out), fz = cos(out), rx = cos(out), rz = -sin(out);
@@ -2539,6 +2641,8 @@ export const SIM = (() => {
       else [x, z] = thisSide(u, x, z);
       if (hypot(x - u.mx, z - u.mz) < 5) return; // up against it: this will have to do
     }
+    const A = S.ai[u.side];
+    if (S.land && S.land.wet && !(A.engage && S.t > A.engageT + FORD_SHOTS)) { dryLand(S.land, u.mx, u.mz, x, z); x = S.land.x; z = S.land.z; if (hypot(x - u.mx, z - u.mz) < 5) return; } // not through a ford ahead of the foot (#229)
     moveTo(u, x, z, undefined, false);
   }
   /** The computer raises and lowers the phalanx and the shield wall of one unit of foot (#277). */
@@ -2596,6 +2700,7 @@ export const SIM = (() => {
     }
 
     if (standing(side, me, foes, A)) return;
+    if (S.land && A.engage) watchFords(foes, A);
     if (S.land) groundPlan(side, me, foes, A);
 
     for (const u of me) {
@@ -2686,7 +2791,7 @@ export const SIM = (() => {
         } else {
           if (u.form === 'testudo' || u.opened) { u.form = 'normal'; if (u.opened) u.loose = u.opened = false; refreshForm(u, false); }
           if (T.special && T.special !== 'testudo') formUp(u, foes);
-          if (fighting(u)) continue;
+          if (fighting(u)) { if (u.room > 0 || (S.land && S.land.wet)) pressOn(u); continue; }
           if (A.round && marchRound(u, foes, A)) continue;
           if (u.form === 'phalanx') {
             // it turns too slowly to go for one enemy while another walks up to its side: it faces whoever is nearest (#277)
@@ -2774,7 +2879,7 @@ export const SIM = (() => {
       let sx = 0, sz = 0, c = 0;
       for (const s of u.soldiers) if (s.alive) { sx += s.x; sz += s.z; c++; }
       if (c) { u.mx = sx / c; u.mz = sz / c; }
-      if (c && S.land && (S.tick + u.id) % 5 === 0) { let h = 0; for (const s of u.soldiers) if (s.alive) h += H(s.x, s.z); u.high = h / c; }
+      if (c && S.land && (S.tick + u.id) % 5 === 0) { let h = 0, w = 0; for (const s of u.soldiers) if (s.alive) { h += H(s.x, s.z); if (S.land.wet && wetAt(S.land, s.x, s.z) === 1) w++; } u.high = h / c; u.wade = w / c; if (u.wade > FORD_BREAK && u.form !== 'normal' && ready(u)) refreshForm(u, false); }
       if (u.n <= 0) {
         u.state = u.fled > 0 ? 'gone' : 'destroyed'; u.mlabel = u.fled > 0 ? 'Fled' : 'Destroyed';
         if (u.fled === 0) event(u.side, `${u.name} ${verb(u, 'has', 'have')} been destroyed`);
@@ -2784,7 +2889,8 @@ export const SIM = (() => {
       u.recent *= e7; u.recentK *= e7; u.fire *= exp(-dt / 5); u.flank *= exp(-dt / 6);
       u.rallyBonus *= exp(-dt / 20); u.capShock *= exp(-dt / 90);
       if (u.nerve) u.nerve *= exp(-dt / NERVE_FADE);
-      if (!u.T.mounted) u.coh = cohesionStep(u.coh, discipline(u.T), u.engaged, dt);
+      if (u.wade && !u.T.mounted) u.coh = Math.max(Math.min(u.coh, FORD_COH), u.coh - FORD_LOOSE * u.wade * dt); // the ranks loosen in a ford (#229)
+      else if (!u.T.mounted) u.coh = cohesionStep(u.coh, discipline(u.T), u.engaged, dt);
       if (u.dirty && (u.closeT -= dt) <= 0 && u.state === 'ready') assignSlots(u, false);
     }
   }
@@ -2849,7 +2955,7 @@ export const SIM = (() => {
     orderNextWave: wrap('orderNextWave'), nextWave,
     setRun: wrap('setRun'), setFire: wrap('setFire'), setSkirm: wrap('setSkirm'), setGuard: wrap('setGuard'),
     setLoose: wrap('setLoose'), setSpecial: wrap('setSpecial'), setWidth: wrap('setWidth'),
-    tooSteep: (x, z) => !!(S && S.land && steepAt(S.land, x, z)),
+    tooSteep: (x, z) => !!(S && S.land && S.land.steep[pointAt(S.land, x, z)]), // deep water is not steep
     turnUnits: wrap('turnUnits'), setGroup: wrap('setGroup'), applyPreset: wrap('applyPreset'),
     captainRally: wrap('captainRally'), start: wrap('start'), setAI: wrap('setAI'),
     get S() { return S; },

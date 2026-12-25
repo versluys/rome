@@ -5,7 +5,7 @@
 // as an optional field. SAVE_FORMAT goes up only when an existing field changes meaning or goes away,
 // and then src/saves/ gets a step that upgrades the older format.
 import type { ArmySpec, Side, Wall } from './battle';
-import type { FactionCode, HexGridFile, HexTerrainFile, MovementFile, RegionsFile, ResourcesFile, RiverHexesFile, RoadsFile, Season, SettlementsFile } from './hexmap';
+import type { BattlefieldsFile, BattleMap, BattleSquare, BattleTagsFile, FactionCode, HexGridFile, HexTerrainFile, MovementFile, RegionsFile, ResourcesFile, RiverHexesFile, RoadsFile, Season, SettlementsFile } from './hexmap';
 import { SEASONS } from './march';
 
 // ---- Names ----
@@ -471,6 +471,17 @@ export interface CampaignWorld {
   readonly movement: MovementFile;
   readonly settlements: SettlementsFile;
   readonly resources: ResourcesFile;
+  /** What country each hex is, and the real fields (#229). Without both, every battle is fought on the open field. */
+  readonly tags?: BattleTagsFile;
+  readonly fields?: BattlefieldsFile;
+}
+
+/** Where a battle is fought (#229): a square of real ground, which the battle view cuts out of the field's files. */
+export interface BattleSite extends BattleSquare {
+  /** The kind of country it stands for, for the words on the card. */
+  readonly map: BattleMap;
+  /** The name of the real place, when the battle is fought at one: "Cahuenga Pass". */
+  readonly name?: string;
 }
 
 export interface NewCampaign { readonly seed: number; readonly faction: FactionCode; /** Aquilar only, and required there. */ readonly heir?: HeirId }
@@ -584,6 +595,11 @@ export interface CampaignApi {
   battleArmies(s: CampaignState): readonly [ArmySpec, ArmySpec] | null;
   /** The walls on the field of the pending battle: those of `place`, with one narrow gate. Empty in the open. */
   battleWalls(s: CampaignState): readonly Wall[];
+  /**
+   * The ground of the pending battle (#229), or null for the open field: at a city, and wherever no field fits.
+   * The same step from hex to hex always leads to the same ground, so where to fight is a choice he can learn. May be missing, as `settling` may.
+   */
+  battleSite?(s: CampaignState): BattleSite | null;
   /** How the pending battle can be settled without playing it, or null when none is pending or it has to be fought. May be missing: an engine without it never offers it. */
   settling?(s: CampaignState): SettleOffer | null;
   /** Who leads an army: "General Theron", or "Captain Nikandros" for one without a general. The same army keeps its captain. */

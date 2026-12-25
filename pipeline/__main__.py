@@ -9,6 +9,7 @@
     python3 -m pipeline movement                 # what each hex costs to cross, and harbors (no downloads needed)
     python3 -m pipeline resources                # yields, ore sites, claims (no downloads needed)
     python3 -m pipeline settlements              # towns, villages and starting sizes (no downloads needed)
+    python3 -m pipeline build --battlefields averages   # average battle maps and fords (no downloads needed)
     python3 -m pipeline check                    # rebuild in memory, fail if data/hex/ is stale
 
 Run from the repo root (it reads node_modules/ and writes data/hex/ and pipeline/out/).
@@ -245,7 +246,7 @@ def main(argv=None) -> int:
         s.add_argument("--ground-sample", default=None, help="only raw arrays for these tiles, 'col,row;col,row' (for tuning)")
         s.add_argument("--rivers-only", action="store_true", help="only read the rivers from --cache (issue #204)")
         s.add_argument("--resources-only", action="store_true", help="only read soils, climate, wine and ores from --cache (issue #216)")
-        s.add_argument("--battlefields", choices=("scout", "raw", "build", "tags"), help="only the battlefields, from --cache; tags needs no cache (issue #218)")
+        s.add_argument("--battlefields", choices=("scout", "raw", "build", "averages", "tags"), help="only the battlefields, from --cache; averages and tags need no cache (issues #218, #229)")
         s.add_argument("--rules", type=json.loads, default={},
                        help="JSON object overriding terrain.RULES values")
     a = p.parse_args(argv)
