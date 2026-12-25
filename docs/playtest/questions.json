@@ -1213,6 +1213,43 @@
           ]
         }
       ]
+    },
+    "317": {
+      "changed": [
+        "Talassa is now called Tallas. Armies in your older campaigns get the new name too.",
+        "Every army on the map is led by its faction's hero, with the banner in his hand: Tallas and Almadena had only a banner.",
+        "The game saves right before you settle a battle, so you can go back and fight it."
+      ],
+      "watch": [
+        "Zoom in on a Tallas and an Almadena army on the map, then march one: the hero should walk with his banner and hold nothing else in that hand.",
+        "Settle a battle, then load \"Just before a battle\" from the menu: you should stand at the same battle with both choices open."
+      ],
+      "questions": [
+        {
+          "id": "heroes",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "Can you tell the four factions' heroes apart at the zoom you play at?",
+          "options": [
+            "Yes, at once",
+            "Only by the banner",
+            "Only when I zoom in",
+            "No"
+          ]
+        },
+        {
+          "id": "settle-save",
+          "type": "choice",
+          "ref": "watch.1",
+          "text": "Did the save from before you settled bring you back to the battle?",
+          "options": [
+            "Yes",
+            "No",
+            "I did not find the save",
+            "I did not try it"
+          ]
+        }
+      ]
     }
   }
 }
