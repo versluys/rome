@@ -114,7 +114,7 @@ export function wordsHtml(s: PanelState, mini = false): string {
   return `<h2>${esc(s.title ?? s.name)}<span>${small}</span></h2>${facts && `<p class="mfacts">${facts}</p>`}${s.lines.map(l => `<p${s.blocked ? ' class="no"' : ''}>${esc(l)}</p>`).join('')}`;
 }
 /** What a small panel says: whom he has picked, his men and movement, and the way he looks at. Its words are one place to press, which opens it, and its mark still explains all of it. */
-export const smallState = (s: PanelState): PanelState => ({ ...s, ...(s.title && { name: s.name.replace(/ army$/, ''), tight: true }), note: s.note ?? s.brief, facts: s.facts?.filter(f => !f.more), passing: true });
+export const smallState = (s: PanelState): PanelState => ({ ...s, ...(s.title && { tight: true }), note: s.note ?? s.brief, facts: s.facts?.filter(f => !f.more), passing: true });
 /** The mark and the buttons beside the words. On a small panel there is no Done, and the main order and Hold are there too. */
 export function sideHtml(s: PanelState, touch: boolean, folds = false, small = false): string {
   const main = small ? s.acts?.filter(a => a.main || a.small) : undefined, button = (what: string, label: string, cls = '') => `<button data-do="${what}"${cls && ` class="${cls}"`}>${esc(label)}</button>`;

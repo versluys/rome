@@ -85,7 +85,7 @@ describe('settling a hopeless battle', () => {
       expect(g.s.battle).toBeUndefined();
       expect([g.s.won, g.s.lost]).toEqual(player === 'basin' ? [1, 0] : [0, 1]);
       expect(before - count(g.army('basin'))).toBe(lost(o, 0));
-      expect(g.text).toContain(`The Tallas army loses ${lost(o, 0)} men, the garrison of Hood ${lost(o, 1)} men.`);
+      expect(g.text).toContain(`The ${player === 'basin' ? '' : 'Tallas '}army of General Theron loses ${lost(o, 0)} men, the garrison of Hood ${lost(o, 1)} men.`);
       // Another faction only takes back what was its own. The garrison is out either way, and those who got away are in the next capital.
       if (player === 'basin') expect(g.s.regions['r-Hood']).toBe('basin');
       expect(g.s.garrisons).not.toHaveProperty([HOOD]);
