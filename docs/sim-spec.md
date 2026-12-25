@@ -724,6 +724,18 @@ With missile troops behind them the few do a little better: 2 Palm Shields, Arch
 
 Each of the first three rules was left out in turn, 12 battles at 4 against 2 for the computer and 12 for the player: the defenders then won 0 to 1 of 12, or 0 and 5 of 12 without filling the gap. The result turns quickly with rule 4: with 4 points the defenders won 0 of 12 (6 battles each for computer and player), with 6 they won 9 of 12.
 
+**No standstill in a pass** (#229, Phase 4). A pass held well could take 16 minutes, and in 90 s of it only 5 men fell. Three things caused it, and each has a rule for passes only:
+
+1. *The losing line backed out of reach and stopped there.* A line that gives ground steps back until the enemy no longer comes after it. A standing army keeps its place and does not follow, so the attackers stood half a metre out of its reach for minutes. Now a line in a pass gives ground only as far as the enemy comes after it (`holdLine`).
+2. *Attackers who had beaten the front unit had no order left.* The computer gives no orders to a unit in a fight. Its men stood before the second unit and did not close in. Now they go for the enemy they are fighting (`pressOn`). The player's units still wait for his order.
+3. *Three units in a gap for one struck badly and died slowly.* Men who are crushed together cannot step aside or lift a shield either, so a crowded unit now also has up to 3 points less defense (`CROWD_DEF`), on top of the 5 points of attack.
+
+Also, the computer's second unit of a standing army steps up once the one in front of it is down to 35% of its men (`PASS_WORN`). It used to watch the last man fall. The player's units never do this by themselves. Nothing here counts time, and nobody dies or wins by a clock.
+
+@@TABLE@@
+
+What was tried and not taken: the computer sending in only as many units as fit, the others waiting behind for their turn. It looks orderly, but the front is as narrow as before and nobody is crushed, so the same battle took 18 minutes instead of 10, and holding the pass paid less.
+
 **Behind them an enemy undoes all this.** The unit is no longer `pent` then: flanks, odds and shoving count again.
 
 **How the computer holds a pass** (`holdPass`). An army that makes a stand looks for the narrowest place on the enemy's way, up to 90 m from where it started. If that is 90 m wide or less (`PASS_WIDE`, `PASS_NEAR`), its strongest foot stands in the middle of the narrow stretch. The others stand in rows close behind, missile troops behind them. They wait there as long as a friend fills the pass in front of them, because they would only crowd him. An army without a stand does not look for a pass. A player holds one by placing his units.

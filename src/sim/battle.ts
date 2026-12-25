@@ -585,6 +585,10 @@ const FILL_EDGE = 3.5;
  * than PASS_WIDE metres apart, because in the open the crowd spreads out.
  */
 export const CROWD_ATK = 5, CROWD_NEAR = 8;
+/** Nor can they step aside or lift a shield: at worst a crowded unit also has CROWD_DEF points less defense. Without it, battles in a pass took up to 18 minutes (#229). A guess. */
+export const CROWD_DEF = 3;
+/** The computer's standing army: once the unit that fills the pass is down to this share of its men, the next one steps up beside it. */
+export const PASS_WORN = 0.35;
 /**
  * The computer in front of a held pass: once the units that go at it are together BYWAY_FRONT times as wide as the gap, the others
  * look every BYWAY_LOOK seconds for another way of at most BYWAY_FAR metres to a place BYWAY_BACK metres behind him.
@@ -1146,7 +1150,7 @@ export const SIM = (() => {
   }
   /** Three times a second: does u stand in a pass (`pent`: steep ground close to both its flanks and no enemy behind it), and how crowded is it there (`crowd`, 0 to 1)? */
   function lookPass(u) {
-    const L = S.land; u.pent = false; u.crowd = 0;
+    const L = S.land; u.pent = false; u.crowd = 0; u.room = 0;
     const w = unitWidth(u) / 2;
     if (!L.any || L.near[pointAt(L, u.cx, u.cz)] > PASS_WIDE / 2) return;
     const fx = sin(u.a), fz = cos(u.a), right = roomAlong(L, u.cx, u.cz, fz, -fx, PASS_WIDE), left = roomAlong(L, u.cx, u.cz, -fz, fx, PASS_WIDE);
@@ -1211,6 +1215,12 @@ export const SIM = (() => {
   /** Does the unit stand in a gateway, so that at its full width it would stick out over the walls? */
   function inGateway(u) {
     return S.nav.gates.some(g => Math.abs(gateDepth(g, u.cx, u.cz)) < halfDepth(u) + 3 && Math.abs(gateSide(g, u.cx, u.cz)) < g.width / 2 + 3);
+  }
+  /** The computer's unit in a pass has beaten the enemy it was sent at and is in a fight with the next one: it goes for him, instead of standing there without an order. */
+  function pressOn(u) {
+    if (u.order.kind !== 'hold') return;
+    const f = meleeFoe(u); if (!f || !ready(f)) return;
+    u.order = { kind: 'attack', target: f }; u.pursueT = 0; u.charged = true;
   }
   /** Files that fit side by side through gate g. */
   const gateFiles = (u, g) => Math.max(1, Math.floor(2 * g.half / (u.T.sp * u.F.sp)));
@@ -1559,7 +1569,8 @@ export const SIM = (() => {
     let st = 0;
     // give ground (#4): a losing line steps back as a whole, still facing the enemy, as long as the
     // enemy front keeps pressing; the winner's line closes at `speed` and follows it
-    if (u.give > 0 && gap < 0.5) st = -u.give * dt;
+    // In a pass it steps back only as far as he comes after it: half a metre out of his reach, before a man who keeps his place, two lines stood and looked at each other for minutes
+    if (u.give > 0 && gap < (u.room > 0 ? 0.05 : 0.5)) st = -u.give * dt;
     else if (gap > 0.05) st = Math.min(gap, speed * dt);
     else if (gap < -0.3 && u.T.cls !== 'cav' && !(u.pent && S.stand[u.side])) st = Math.max(gap + 0.3, -0.25 * dt); // crowded: ease back (line cavalry holds where its charge carried it, #87)
     // the computer's standing units keep to their place and do not follow an enemy who gives ground (#301)
@@ -1719,6 +1730,7 @@ export const SIM = (() => {
       def = E.dsk + E.arm + Fd.def + (dotS > 0.2 ? E.shd : 0) + (points ? PHX_FRONT : 0);
       if (dotU < -0.4) { def -= E.dsk * 0.7; press(e.u, 1.5); } else if (dotU < 0.2) press(e.u, 0.5);
       if (E.cls === 'cav') def -= cavBogPenalty(e.u.meleeT)[1];
+      def -= CROWD_DEF * e.u.crowd; // nor can he step aside in the crush of a pass (#229). 0 without real ground
     }
     const p = Math.max(0.05, Math.min(0.92, 0.5 + (atk - def) * 0.035)) * S.kMelee * (mc ? mc[2] : 1) * counter
       * meleePace(!!T.mounted, !!E.mounted, charging, dotU, counter) // the pace of melee (#123)
@@ -2376,7 +2388,7 @@ export const SIM = (() => {
       const cur = u.order.kind === 'attack' ? u.order.target : null;
       if (cur && ready(cur) && reach(u, cur, STAND_LEASH)) continue;
       // help a friend who is fighting close by; go for an enemy who has come right up
-      const full = T.cls === 'inf' && !A.held && A.pass && me.some(m => m !== u && m.pent && m.T.cls === 'inf' && (m.post.x - u.post.x) * sin(u.a) + (m.post.z - u.post.z) * cos(u.a) > 5); // a friend fills the pass in front of it: it would only get in his way
+      const full = T.cls === 'inf' && !A.held && A.pass && me.some(m => m !== u && m.pent && m.T.cls === 'inf' && left(m) > PASS_WORN && (m.post.x - u.post.x) * sin(u.a) + (m.post.z - u.post.z) * cos(u.a) > 5); // a friend fills the pass in front of it: it would only get in his way
       if (!full && (!T.mis || (unitAmmo(u) <= 0 && !me.some(m => m.T.cls === 'inf')))) {
         let best = null, bd = 1e9;
         for (const f of foes) {
@@ -2686,7 +2698,7 @@ export const SIM = (() => {
         } else {
           if (u.form === 'testudo' || u.opened) { u.form = 'normal'; if (u.opened) u.loose = u.opened = false; refreshForm(u, false); }
           if (T.special && T.special !== 'testudo') formUp(u, foes);
-          if (fighting(u)) continue;
+          if (fighting(u)) { if (u.room > 0) pressOn(u); continue; }
           if (A.round && marchRound(u, foes, A)) continue;
           if (u.form === 'phalanx') {
             // it turns too slowly to go for one enemy while another walks up to its side: it faces whoever is nearest (#277)
