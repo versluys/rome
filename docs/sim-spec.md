@@ -601,6 +601,11 @@ Charges, men killed and lost in the first 8 s of contact (30 seeds):
 
 - **Takes high ground.** Before the attack its line stands where the enemy has the steepest climb in front of it, among places up to 80 m to the side and 60 m forward (`groundPlan`).
 - **Lets him come.** If the last 40 m in front of its foot climb more than 3 degrees (`HOLD_GRADE`) it does not attack after 50 s, but waits up to 100 s longer (`HOLD_WAIT`). The whole line charges down together when an enemy is within 25 m (`HOLD_NEAR`; it is 75 m on level ground). It stops waiting early if it loses the exchange of missiles, runs out of arrows, or the enemy goes round to where he need not climb.
+- **Charging troops use a hill their own way** (#319). An army whose foot has on average a charge of 8 or more (`HOLD_CHARGERS`; warbands have 10, legions 5) changes four things while it waits on high ground:
+  - Its riders do not wait. They ride at archers and skirmishers whom nobody guards, up to 260 m away (`HOLD_SORTIE`). His foot turns after them and comes up in pieces.
+  - Its archers stand 16 m behind the line (`HOLD_ARCHERS`), where they reach furthest down the slope. Before, they stopped where the first skirmisher came in range, 60 m back, and hardly shot.
+  - Its foot opens its ranks under arrows and closes them again when he is within 40 m.
+  - It charges when an enemy who fights hand to hand is within 45 m of its foot (`HOLD_RUN`). He is on the slope then, and there is room to run. Skirmishers do not set it off.
 - **Avoids attacking uphill.** An enemy uphill counts as further away when a unit picks whom to attack (`UPHILL_AWAY`). If the last 80 m to the enemy's foot climb more than about 3.4 degrees (`ROUND_GRADE`), the whole line first marches round to the side where the climb is easiest, if the longer way is worth it (`ROUND_WALK`), for at most 100 s (`ROUND_TIME`). A unit that an enemy comes for on the way turns and fights.
 - **Does not freeze.** Against a player who sits on a hill and does nothing it shoots after about 50 s, and its foot is in the fight before 150 s.
 - Riders and the general do not try to ride round a unit when steep ground is in the way.
@@ -610,12 +615,13 @@ Whole default armies, both led by the computer, 16 seeds (24 on the flat and at 
 | Ground | Republic wins |
 |---|---|
 | Made-up field; level ground | 4 of 12; 12 of 24 |
-| The Republic stands on a round hill 18 m high | 15 of 16 |
-| The Clans stand on that hill | 11 of 16 |
+| The Republic stands on a round hill 18 m high | 18 of 24 |
+| The Clans stand on that hill | 14 of 48 (18 of 24 before #319) |
+| Level ground, the same 48 battles | 27 of 48 |
 | The whole field slopes 10 degrees, Republic above | 16 of 24 |
 | The same, Clans above | 13 of 24 |
 
-So a hill helps the Republic much, and the Clans gain nothing from one when the computer leads them. On an even slope over the whole field the gain is small even for the Republic, because the lower army marches round until it no longer has to climb. Warbands live from a long charge with everybody at once, and on a hill they wait under arrows for a short one. In single fights they do gain from the slope (table above). This is open.
+So a hill now helps both. The Clans win 34 of 48 from it and 21 of 48 on level ground. Before #319 they won 6 of 24 from it. They stood under arrows for 90 s, lost 50 men for 15, and met the legions at the foot of the hill. Leaving out one rule at a time, the Clans win 11 of 24 without the riders' ride, 10 of 24 with the archers in their old place, and 25 of 48 without open ranks. Two things did not work: sending all their foot at his foot (2 of 16; probably because his archers then shoot in peace), and the same early ride on level ground (5 of 24). The Republic does not use these rules: with them it won only 10 of 24 from its hill. On an even slope over the whole field the gain is small, because the lower army marches round until it no longer has to climb.
 
 ### Holding a pass
 
@@ -628,7 +634,19 @@ A pass falls out of rule 1: ground steeper than 20 degrees on both sides, from o
 3. *The odds frightened them.* The last unit lost 10 morale to being the last and to the odds, and ran as soon as the first had fallen, with nine tenths of its men left. A unit in a pass (`pent`: steep ground within `PASS_COVER`, 6 m, of both its flanks, and no enemy unit behind it) now ignores the odds and being the last. This also takes the lift of 1.5 for great odds from attackers who fight in the pass.
 4. *Four units fought on one spot as well as one.* Men packed into a gap too narrow for them cannot swing or step aside. A unit loses up to 5 points of attack (`CROWD_ATK`) when the units of its side within 8 m in depth are together three times as wide as the gap, half of that at twice the width, and nothing when they fit side by side (`crowd`). It counts only between steep slopes less than 90 m apart.
 
-Each of the first three was left out in turn, 12 battles at 2 to 1 for the computer and 12 for the player: the defenders then won 0 to 1 of 12, or 0 and 5 of 12 without filling the gap. At 2 to 1 the result turns quickly with rule 4: with 4 points the defenders won 0 of 12, with 6 they won 9 of 12.
+Wins of the defenders in a gap 23 m wide with flanks on steep ground, heavy infantry on both sides unless it says otherwise, all told to stand:
+
+| Attackers against defenders | Computer defends | Player defends |
+|---|---|---|
+| 3 against 2 | 6 of 8 | 8 of 8 |
+| 4 against 2 | 6 of 12 | 8 of 12 |
+| 6 against 2 | 0 of 8 | 0 of 8 |
+| 4 against 2, gap of 60 m, or level ground | 0 of 16 | 0 of 16 |
+| 4 against 2 River Marines | 0 of 8 | 0 of 8 |
+| 4 against 2, a second gap 40 m wide 220 m away | 0 of 8 | not run in full |
+| 4 Warbands against 2 Heavy Infantry and Archers | 3 of 8 | 0 of 8 |
+
+Each of the first three rules was left out in turn, 12 battles at 4 against 2 for the computer and 12 for the player: the defenders then won 0 to 1 of 12, or 0 and 5 of 12 without filling the gap. The result turns quickly with rule 4: with 4 points the defenders won 0 of 12 (6 battles each for computer and player), with 6 they won 9 of 12.
 
 **Behind them an enemy undoes all this.** The unit is no longer `pent` then: flanks, odds and shoving count again.
 
@@ -653,6 +671,7 @@ Unit fields beyond the contract:
 - `waverT` (#123): seconds the unit has been in its wavering stage, in half-second steps; 0 when it is not wavering. It is above 0 exactly while `mlabel` is `Wavering`.
 - `waverRun` and `waverMin` (#123): how far the stage's countdown has run and how long it is, in seconds. `waverRun / waverMin` goes from 0 to 1 over the stage (faster under a heavy flank attack); at 1 the unit routs unless a lift has ended the stage. A unit can also rout earlier (a friend routing beside it, morale at minus 6), so a cue should not promise the full countdown.
 - `gate` (#301): null, or the unit is on its way through a gate; `gate.on` is true while it goes through and false while it forms up or waits outside.
+- `pent` (#319): true while the unit stands in a pass with both flanks covered and nobody behind it (see Holding a pass).
 - The rear-rank drift of a wavering unit is already in the soldiers' positions (`waverDrift`); nothing extra is needed to draw it.
 
 Real ground (#229): `SIM.H` and `SIM.tooSteep` answer for the current battle, and `S.ground` is the ground as given (undefined on the made-up field). On a unit, `high` is the average height of its men in metres, and `slim` is above 0 while steep ground keeps it narrower than it wants to be.

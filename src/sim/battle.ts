@@ -525,6 +525,16 @@ export function highRange(range: number, dh: number): number { return range + Ma
 export const HOLD_GRADE = 0.05, HOLD_WAIT = 100;
 /** On high ground the computer's whole line charges down together once an enemy is this near to one of its units (metres). On level ground it goes at 75 m. */
 export const HOLD_NEAR = 25;
+/**
+ * An army whose foot has on average a charge of HOLD_CHARGERS or more (warbands 10, legions 5) lives from its charge and uses a hill its own way (#319).
+ * It goes as soon as an enemy who fights hand to hand is within HOLD_RUN metres of its foot: he is on the slope then, and there is room to run.
+ */
+export const HOLD_CHARGERS = 8, HOLD_RUN = 45;
+/**
+ * While such a line waits on high ground its riders do not wait: they ride at missile troops nobody guards up to HOLD_SORTIE metres away, so that
+ * he cannot shoot the line down at his ease, and his foot comes on piecemeal. Its archers stand HOLD_ARCHERS metres behind the line.
+ */
+export const HOLD_SORTIE = 260, HOLD_ARCHERS = 16;
 /** The computer: an enemy uphill counts as this much further away per unit of grade when it picks whom to attack. */
 export const UPHILL_AWAY = 4;
 /** The computer marches round to an easier side when the last ROUND_DIST metres to the enemy climb more than ROUND_GRADE. It walks ROUND_WALK metres further for each unit of grade it saves, and gives up marching after ROUND_TIME seconds. */
@@ -698,7 +708,7 @@ export const SIM = (() => {
       pursueT: 0, moving: false, soldiers: [], homeX: d.x, homeZ: d.z, formN: men, dirty: false, lag: 0, lagSum: 0, lagN: 0,
       skT: rnd() * 0.4, fireTarget: null, fireTarget0: null, lineSet: false, meleeT: 0, flankSide: 0, cavWait: 0,
       coh: cohesionCap(discipline(T)), closeT: 0, shake: 0, volN: 1, volT: 0, volPost: null, give: 0, surgeA: 0, surged: false, waverT: 0, waverRun: 0, waverMin: 0,
-      high: H(d.x, d.z), slim: 0, way: null, pent: false, crowd: 0, room: 0, kept: false, by: null, byT: 0, // real ground (#229)
+      high: H(d.x, d.z), slim: 0, way: null, pent: false, crowd: 0, room: 0, kept: false, opened: false, by: null, byT: 0, // real ground (#229)
       told: 0, halted: false, nerve: 0, post: null, gate: null, wide: 0, stale: 0, stormT: -99, pressT: -99 }; // the stand and the walls (#301)
     u.F = formMods(u);
     for (let i = 0; i < men; i++) {
@@ -2167,7 +2177,7 @@ export const SIM = (() => {
 
     // 5. Pick a job.
     const guarded = f => foes.some(g => g !== f && (g.T.cls === 'inf' || g.T.cls === 'cav') && udist(g, f) < 35);
-    const soft = byD(foes.filter(f => f.T.mis && !guarded(f) && udist(u, f) < (A.engage || u.fire > 3 ? 200 : f.T.mis.range + 30)));
+    const soft = byD(foes.filter(f => f.T.mis && !guarded(f) && udist(u, f) < (A.eager && !A.engage ? HOLD_SORTIE : A.engage || u.fire > 3 ? 200 : f.T.mis.range + 30)));
     if (soft) { cavCharge(u, soft); return; }
     const riders = byD(foes.filter(f => f.T.mounted && !f.engaged && udist(u, f) < 70
       && !(u.T.weight !== 'heavy' && f.T.weight === 'heavy')));
@@ -2510,8 +2520,14 @@ export const SIM = (() => {
     for (const u of me) if (u.T.cls === 'inf' || u.T.cls === 'cav') for (const f of foes) minD = Math.min(minD, udist(u, f));
     const archers = me.filter(u => u.T.cls === 'archer');
     const ammo = archers.reduce((a, u) => a + unitAmmo(u), 0);
-    if (S.land && !A.engage) A.high = holdsHigh(side, me, foes); // on high ground it lets the enemy come (#229)
-    if (!A.engage && (t > (A.high ? 50 + HOLD_WAIT : 50) || minD < (A.high ? HOLD_NEAR : 75) || (archers.length && ammo === 0) || losingShoot(side))) { A.engage = true; A.engageT = t; }
+    if (S.land && !A.engage) {
+      // on high ground it lets the enemy come (#229). Charging troops go when he is on the slope (#319)
+      const foot = me.filter(u => u.T.cls === 'inf'), men = foot.reduce((a, u) => a + u.n, 0), rush = men > 0 && foot.reduce((a, u) => a + u.n * u.T.chg, 0) / men >= HOLD_CHARGERS;
+      let far = 1e9; if (rush) for (const u of foot) for (const f of foes) if (!f.T.mis) far = Math.min(far, udist(u, f));
+      A.high = holdsHigh(side, me, foes);
+      A.eager = rush && A.high; if (A.eager) minD = far;
+    }
+    if (!A.engage && (t > (A.high ? 50 + HOLD_WAIT : 50) || minD < (A.eager ? HOLD_RUN : A.high ? HOLD_NEAR : 75) || (archers.length && ammo === 0) || losingShoot(side))) { A.engage = true; A.engageT = t; }
 
     // captain: rally first
     // the general, or the officer holding his banner (#43), rallies first
@@ -2600,10 +2616,14 @@ export const SIM = (() => {
       }
       if (T.cls === 'inf') {
         if (!A.engage) {
-          if (T.special) { const want = u.fire > 2 ? T.special : 'normal'; if (u.form !== want) { u.form = want; refreshForm(u, false); } }
+          if (A.eager && T.special !== 'testudo') {
+            // it waits on high ground under arrows: loose order gives them fewer men to hit. It closes up as he comes near
+            const open = !u.moving && minD > STAND_READY && (u.fire > 2 || (u.loose && u.fire > 0.5));
+            if (u.form !== 'normal' || u.loose !== open) { u.form = 'normal'; u.loose = u.opened = open; refreshForm(u, false); }
+          } else if (T.special) { const want = u.fire > 2 ? T.special : 'normal'; if (u.form !== want) { u.form = want; refreshForm(u, false); } }
           if (!u.lineSet && t > 6 && !(S.nav && !open(S.nav, u.mx, u.mz, u.homeX, -dir * 70))) { u.lineSet = true; if (A.line) moveTo(u, u.homeX + A.line[0], u.homeZ + A.line[1], dir > 0 ? 0 : PI, false); else moveTo(u, u.homeX, -dir * 70, dir > 0 ? 0 : PI, false); }
         } else {
-          if (u.form !== 'normal') { u.form = 'normal'; refreshForm(u, false); }
+          if (u.form !== 'normal' || u.opened) { u.form = 'normal'; if (u.opened) u.loose = u.opened = false; refreshForm(u, false); }
           if (fighting(u)) continue;
           if (A.round && marchRound(u, foes, A)) continue;
           const ot = u.order.kind === 'attack' ? u.order.target : null;
@@ -2633,6 +2653,11 @@ export const SIM = (() => {
         let near = null, nd = 1e9; for (const f of foes) { const d = udist(u, f); if (d < nd) { nd = d; near = f; } }
         if (!near) continue;
         const R = rangeTo(u, near);
+        if (A.eager && !A.engage && A.line && T.cls === 'archer') {
+          // the line waits on high ground: its archers stand close behind it, where they reach furthest down the slope, and not where the first skirmisher comes in range
+          const x = clampXY(u.homeX + A.line[0]), z = clampXY(me.filter(m => m.T.cls === 'inf').reduce((z, m, i, l) => z + m.homeZ / l.length, 0) + A.line[1] - dir * HOLD_ARCHERS);
+          if (hypot(u.mx - x, u.mz - z) > 8) { if (u.order.kind !== 'move') shootFrom(u, x, z); continue; }
+        }
         if (nd > R * 0.95) {
           if (u.order.kind !== 'move') { const k = (nd - R * 0.8) / nd; shootFrom(u, u.mx + (near.mx - u.mx) * k, u.mz + (near.mz - u.mz) * k); }
         } else if (u.order.kind === 'move') halt(u);
