@@ -1,0 +1,147 @@
+/* Firelight: the look of every screen, picked by Eric on Dec 25 out of three (#327). The screens are slabs of dark
+   stone in the blue of dusk, and a fire burns below them. Heat is the state: what can be pressed is warm at its foot,
+   what is picked burns, what is off is cold. Loaded after screens.css, which has the layout.
+
+   Every rule starts at the page, a question, a note or the waiting page, never at .room, so the map and the battle
+   under them are not touched. `.sierra.sierra` makes a rule win from the plain one in screens.css.
+
+   A button has four parts: fill, ink, line, sh (shadow). Each state is one set of the four:
+     --b-   at rest          --bh-  under the pointer     --bp-  held down
+     --m-   the main one     --mh-  under the pointer     --mp-  held down
+     --d-   deletes          --dh-  under the pointer
+     --s-   picked           --o-   off
+   Rows that can be pressed, like a city or a unit, use --r-, --rh- and --s-. */
+
+.sierra.sierra>:not(.room){color:var(--text);--warn:#F49B6B;--focus:var(--light);--ring:3px;--off:2px}
+.sierra.sierra>.sheet,.sierra.sierra>.sheet.over,.sierra.sierra>.sheet.over:has(.house){background:var(--ground)}
+.sierra.sierra>:not(.room) :is(.top,.foot),.sierra.sierra>.sheet.over .top{background:var(--bar);border-color:var(--rule)}
+.sierra.sierra>:not(.room) .foot{background:var(--bar-foot,var(--bar))}
+
+/* Buttons */
+.sierra.sierra>:not(.room) :is(button,.btn){border:var(--b-w,1px) solid var(--line,var(--b-line));border-radius:var(--b-r);background:var(--fill,var(--b-fill));color:var(--ink,var(--b-ink));box-shadow:var(--sh,var(--b-sh));transition:background-color .12s,box-shadow .12s,border-color .12s,transform .08s}
+.sierra.sierra>:not(.room) :is(button,.btn).main{--fill:var(--m-fill);--ink:var(--m-ink);--line:var(--m-line);--sh:var(--m-sh)}
+.sierra.sierra>:not(.room) button.danger{--fill:var(--d-fill);--ink:var(--d-ink);--line:var(--d-line);--sh:var(--d-sh)}
+.sierra.sierra>:not(.room) button:is(.who,.city){--fill:var(--r-fill);--ink:var(--text);--line:var(--r-line);--sh:var(--r-sh)}
+@media (hover:hover){
+.sierra.sierra>:not(.room) :is(button,.btn):hover{--fill:var(--bh-fill);--ink:var(--bh-ink);--line:var(--bh-line);--sh:var(--bh-sh)}
+.sierra.sierra>:not(.room) :is(button,.btn).main:hover{--fill:var(--mh-fill);--ink:var(--m-ink);--line:var(--m-line);--sh:var(--mh-sh)}
+.sierra.sierra>:not(.room) button.danger:hover{--fill:var(--dh-fill);--ink:var(--dh-ink);--line:var(--d-line);--sh:var(--dh-sh)}
+.sierra.sierra>:not(.room) button:is(.who,.city):hover{--fill:var(--rh-fill);--ink:var(--text);--line:var(--r-line);--sh:var(--r-sh)}
+}
+.sierra.sierra>:not(.room) :is(button,.btn):active{--fill:var(--bp-fill);--ink:var(--bp-ink);--line:var(--bh-line);--sh:var(--bp-sh);transform:var(--bp-move,none)}
+.sierra.sierra>:not(.room) :is(button,.btn).main:active{--fill:var(--mp-fill);--ink:var(--m-ink);--line:var(--m-line);--sh:var(--mp-sh)}
+.sierra.sierra>:not(.room) button.danger:active{--fill:var(--dh-fill);--ink:var(--dh-ink);--line:var(--d-line);--sh:var(--bp-sh)}
+/* Picked. Stays so under the pointer. */
+.sierra.sierra>:not(.room) button:is(.picked,.on),.sierra.sierra>:not(.room) button:is(.picked,.on):is(:hover,:active){--fill:var(--s-fill);--ink:var(--s-ink);--line:var(--s-line);--sh:var(--s-sh);border-width:var(--b-w,1px)}
+/* Off. Nothing moves and nothing lights up. Said four times over, so that it wins from the main button under the pointer. */
+.sierra.sierra>:not(.room) button:disabled:disabled:disabled:disabled{--fill:var(--o-fill);--ink:var(--quiet);--line:var(--o-line);--sh:var(--o-sh);border-style:var(--o-style,solid);transform:none}
+
+/* Focus is the same ring everywhere. Only the keyboard shows it. */
+.sierra.sierra>:not(.room) :is(button,a,input):focus-visible,.sierra.sierra>:not(.room) label:has(input:focus-visible){outline:var(--ring) solid var(--focus);outline-offset:var(--off)}
+.sierra.sierra>:not(.room) label:has(input:focus-visible) input{outline:none}
+
+/* Things to pick in a form */
+.sierra.sierra>:not(.room) :is(.faction,.choice,.heirs label){border:var(--b-w,1px) solid var(--c-line);border-radius:var(--c-r);background:var(--c-fill);box-shadow:var(--c-sh);transition:background-color .12s,box-shadow .12s,border-color .12s}
+@media (hover:hover){.sierra.sierra>:not(.room) :is(.faction,.choice,.heirs label):hover{background:var(--ch-fill)}}
+.sierra.sierra>:not(.room) :is(.faction,.choice,.heirs label):has(input:checked){background:var(--s-fill);border-color:var(--s-line);box-shadow:var(--s-sh)}
+.sierra.sierra>:not(.room) :is(input[type=radio],input[type=checkbox]){appearance:none;-webkit-appearance:none;width:22px;height:22px;margin:1px 0 0;border:2px solid var(--quiet);border-radius:50%;background:var(--dot-fill)}
+.sierra.sierra>:not(.room) input[type=checkbox]{border-radius:var(--box-r,5px)}
+.sierra.sierra>:not(.room) .choice input{margin:0}
+.sierra.sierra>:not(.room) :is(input[type=radio],input[type=checkbox]):checked{border-color:var(--dot-on-line);background:var(--dot-on)}
+.sierra.sierra>:not(.room) input[type=checkbox]:checked{background:var(--box-on)}
+.sierra.sierra>:not(.room) :is(input[type=text],input[type=email]){border:var(--i-line);border-radius:var(--i-r);background:var(--i-fill);box-shadow:var(--i-sh)}
+
+/* Panels */
+.sierra.sierra>:not(.room) :is(.panel,.copy),.sierra.sierra>:is(dialog,.note){border:var(--p-line);border-radius:var(--p-r);background:var(--p-fill);box-shadow:var(--p-sh)}
+.sierra.sierra>.wait{background:var(--ground)}
+.sierra.sierra>dialog::backdrop{background:var(--veil)}
+
+/* Words that warn: ember lifted with body text 35%, because plain ember is too dark to read on a warm ground. */
+.sierra.sierra>:not(.room) :is(.trouble,.flag,.purse .low,.purse .low i){color:var(--warn)}
+
+/* Lines between rows */
+.sierra.sierra>:not(.room) :is(.train tbody tr,.units li){border-top-color:var(--rule)}
+
+/* The purse in the bar is a reading, and a button only on the page of a city. */
+.sierra.sierra>:not(.room) button.purse{--line:var(--u-line,var(--b-line))}
+.sierra.sierra>:not(.room) .step{line-height:1}
+
+/* ---- The colors and the stone ---- */
+.sierra.sierra>:not(.room){
+  --coin:#141318;       /* icon ground 20% over the coin field, in shadow */
+  --panel:#1E232E;      /* icon ground 55% over the coin field */
+  --raised:#36344C;     /* dusk 40% over the panel */
+  --rule:rgb(12 11 16/.75);
+  --ground:radial-gradient(90% 46% at 50% 112%,rgb(238 106 44/.42),rgb(238 106 44/.12) 55%,transparent),linear-gradient(#1B2334,#17161F 62%,#1D1416);
+  --bar:linear-gradient(#1B2334 80%,transparent);--veil:rgb(12 11 16/.82);
+
+  --b-r:3px;
+  --b-fill:linear-gradient(#141821,#1A1E29 70%,#33241F);--b-ink:var(--text);--b-line:#0E1016;
+  --b-sh:inset 0 2px 3px rgb(0 0 0/.55),inset 0 -2px 0 rgb(238 106 44/.75),0 1px 0 rgb(255 245 224/.1);
+  --bh-fill:linear-gradient(#1C1C26,#4A2B21 70%,#7A3A20);--bh-ink:var(--text);--bh-line:#0E1016;
+  --bh-sh:inset 0 -3px 0 var(--ember),0 4px 18px -4px rgb(238 106 44/.6);
+  --bp-fill:linear-gradient(#5A2C1B,#A54A20);--bp-ink:var(--text);--bp-sh:inset 0 0 0 1px var(--light),0 0 22px rgb(238 106 44/.55);
+  --m-fill:linear-gradient(var(--light),var(--gold) 45%,var(--ember));--m-ink:var(--coin);--m-line:transparent;
+  --m-sh:inset 0 1px 0 rgb(255 245 224/.6),0 2px 16px -2px rgb(238 106 44/.55);
+  --mh-fill:linear-gradient(#FFE9B8,var(--light) 50%,#F28A3A);--mh-sh:inset 0 1px 0 rgb(255 245 224/.8),0 2px 26px rgb(238 106 44/.75);
+  --mp-fill:linear-gradient(var(--ember),var(--gold));--mp-sh:inset 0 2px 6px rgb(20 19 24/.5);
+  --hatch:repeating-linear-gradient(135deg,rgb(238 106 44/.17) 0 5px,transparent 5px 11px);
+  --d-fill:var(--hatch),#15161D;--d-ink:var(--warn);--d-line:var(--ember);--d-sh:none;
+  --dh-fill:repeating-linear-gradient(135deg,rgb(20 19 24/.14) 0 5px,transparent 5px 11px),var(--ember);--dh-ink:var(--coin);--dh-sh:none;
+  --r-fill:linear-gradient(#171B25,#1B1F2A);--r-line:transparent;--r-sh:inset 0 1px 2px rgb(0 0 0/.5),0 1px 0 rgb(255 245 224/.07);--rh-fill:linear-gradient(#1D1F2A,#3D2822);
+  --s-fill:radial-gradient(90% 90% at 50% 115%,rgb(238 106 44/.55),rgb(224 169 58/.14) 70%,transparent),#231C22;--s-ink:var(--light);--s-line:var(--gold);--s-sh:inset 0 -3px 0 var(--light),0 0 14px -2px rgb(238 106 44/.55);
+  --o-fill:transparent;--o-line:#3C4356;--o-sh:none;
+
+  --c-r:3px;--c-line:transparent;--c-fill:linear-gradient(#232936,#1C212C);--c-sh:inset 0 1px 0 rgb(255 245 224/.09),0 2px 4px rgb(0 0 0/.35);--ch-fill:linear-gradient(#262B38,#3A2A28);
+  --dot-fill:#101218;--dot-on:radial-gradient(circle,#FFF5E0 0 2px,var(--light) 4px,var(--ember) 9px);--dot-on-line:var(--light);--box-on:var(--dot-on);
+  --i-line:1px solid #4A526A;--i-r:3px;--i-fill:#101218;--i-sh:inset 0 2px 5px rgb(0 0 0/.6);
+
+  --p-line:0;--p-r:0;--p-fill:transparent;--p-sh:none;
+}
+/* A slab with its corners cut, and the fire on its lower edge */
+.sierra.sierra>:not(.room) .panel{position:relative;isolation:isolate;background:none}
+.sierra.sierra>:not(.room) .panel::before{content:'';position:absolute;inset:0;z-index:-1;--n:11px;clip-path:polygon(var(--n) 0,calc(100% - var(--n)) 0,100% var(--n),100% calc(100% - var(--n)),calc(100% - var(--n)) 100%,var(--n) 100%,0 calc(100% - var(--n)),0 var(--n));
+  background:linear-gradient(rgb(255 245 224/.16),rgb(255 245 224/.16)) 0 0/100% 1px no-repeat,linear-gradient(90deg,transparent,var(--edge,rgb(238 106 44/.85)) 25% 75%,transparent) 0 100%/100% 2px no-repeat,radial-gradient(70% 46px at 50% 100%,rgb(238 106 44/.2),transparent),url(./stone.svg),linear-gradient(#262C3A,#1C202B)}
+.sierra.sierra>dialog:not(.room){border:1px solid #4A526A;border-bottom:3px solid var(--ember);background:url(./stone.svg),linear-gradient(#262C3A,#1C202B);box-shadow:0 18px 60px -8px rgb(238 106 44/.4)}
+.sierra.sierra>.note{border:0;border-bottom:3px solid var(--ember);border-radius:3px;background:#262C3A;box-shadow:0 10px 40px -4px rgb(238 106 44/.5)}
+.sierra.sierra>:not(.room) .notice{border-left:0;border-bottom:2px solid var(--ember);background:var(--panel)}
+
+/* Slabs are laid close, like masonry */
+.sierra.sierra>:not(.room) :is(.cols,.cols>div,.saves,.factions,.title .ways){gap:5px}
+.sierra.sierra>.sheet>main{gap:8px}
+
+.sierra.sierra>:not(.room) .foot{padding-inline:14px;border:0;border-bottom:2px solid var(--ember);border-radius:3px;background:url(./stone.svg),#1C202B;box-shadow:0 -8px 24px rgb(12 11 16/.5)}
+
+/* Rows are courses of stone */
+.sierra.sierra>:not(.room) .train table{border-collapse:separate;border-spacing:0 3px}
+.sierra.sierra>:not(.room) .train tbody :is(td,th){background:#171B25;box-shadow:0 1px 0 rgb(255 245 224/.07)}
+.sierra.sierra>:not(.room) .train tbody th{padding-left:12px;border-radius:3px 0 0 3px}
+.sierra.sierra>:not(.room) .train tbody td:last-child{padding-right:5px;border-radius:0 3px 3px 0}
+.sierra.sierra>:not(.room) .units{gap:3px}
+.sierra.sierra>:not(.room) .units li{border:0;border-radius:3px;padding:5px 5px 5px 12px;background:#171B25;box-shadow:0 1px 0 rgb(255 245 224/.07)}
+.sierra.sierra>:not(.room) .units li:has(.who){padding-left:0;padding-block:4px}
+.sierra.sierra>:not(.room) .units button.who{padding-left:12px;--r-fill:transparent;--r-sh:none}
+.sierra.sierra>:not(.room) .units button.who.on::before{border-color:var(--light);background:var(--dot-on);box-shadow:none}
+.sierra.sierra>:not(.room) .cities ul{gap:3px}
+.sierra.sierra>:not(.room) .copy{background:#171B25;border-radius:3px}
+.sierra.sierra>:not(.room) .swatch{border-radius:1px}
+
+/* Fire is the light here, so what warns is also hatched */
+.sierra.sierra>:not(.room) .hunger::before{background:var(--hatch),linear-gradient(var(--ember),var(--ember)) 0 0/100% 3px no-repeat,#1A1B23}
+.sierra.sierra>:not(.room) .waiting{--edge:var(--light)}
+
+/* The title is the ridge at night. Three fires burn and one is cold. */
+.sierra.sierra>.sheet:has(.title){background:url(./ridge.svg) 0 100%/100% 56% no-repeat,radial-gradient(70% 60% at 26% 84%,rgb(238 106 44/.5),rgb(89 77 120/.5) 55%,transparent),linear-gradient(#141B2B,#22304A 45%,#594D78)}
+.sierra.sierra>.sheet .title .name{align-self:flex-start;padding-top:max(20px,13vh)}
+.sierra.sierra>.sheet .title h1{color:var(--light);text-shadow:0 2px 0 rgb(20 19 24/.6),0 10px 34px rgb(238 106 44/.55)}
+.sierra.sierra>.sheet .title .name p{color:var(--text)}
+/* The glow over the ridge breathes, unless the player asked his device for less motion. */
+.sierra.sierra>.sheet:has(.title){isolation:isolate}
+.sierra.sierra>.sheet .title::before{content:'';position:fixed;left:0;bottom:0;z-index:-1;width:60%;height:56%;pointer-events:none;background:radial-gradient(50% 50% at 42% 58%,rgb(238 106 44/.2),transparent);opacity:.5}
+@media (prefers-reduced-motion:no-preference){.sierra.sierra>.sheet .title::before{animation:fire 4s ease-in-out infinite alternate}}
+@keyframes fire{0%{opacity:.25}35%{opacity:.8}60%{opacity:.45}100%{opacity:1}}
+@media (max-height:520px){
+.sierra.sierra>.sheet .title .name{padding-top:26px}
+.sierra.sierra>:not(.room) .train tbody th{padding-left:8px}
+}
+@media (max-width:700px){.sierra.sierra>.sheet .title .name{align-self:stretch;padding-top:20px}}
