@@ -619,22 +619,20 @@ So a hill helps the Republic much, and the Clans gain nothing from one when the 
 
 A pass falls out of rule 1: ground steeper than 20 degrees on both sides, from one edge of the field to the other or as far as nobody walks round, and a gap. No walls are needed.
 
-An army of the computer that makes a stand looks for the narrowest place on the enemy's way, up to 90 m from where it started. If that is 90 m wide or less (`PASS_WIDE`, `PASS_NEAR`), its strongest foot fills it and the others stand in rows close behind, missile troops behind them (`holdPass`). An army without a stand does not look for a pass. A player holds one by placing his units.
+**Good foot can hold a gap about as wide as one unit** (#319). Before, a pass never saved the smaller side (0 of 44 battles at 3 to 2 and 2 to 1). The battles showed four reasons, and each has its rule. All of them read the ground and the units, hold for both sides and for player and computer, and none gives anything for the place itself.
 
-Measured on a test ground (a ridge across the field with a level gap; `ridge` in `tests/sim/ground.test.ts`), 520 men attack, 8 seeds, both led by the computer:
+1. *The press shoved the defenders out of the pass*, up to 20 m a minute, although a stand gives no ground. Now a unit of a standing army whose flanks are covered is not shoved back while the stand lasts.
+2. *Men slipped past the ends of the line and struck at its sides and backs.* A unit counted as surrounded (flank pressure of 40 and more) with every enemy unit in front of it. Now foot that stands in a pass spreads out until it fills it, as long as it keeps three ranks (`fitLand`; not after the player has set its width himself). And a unit in a pass is struck in flank or rear only by an enemy unit that stands there, the same test that riders have had since #87.
+3. *The odds frightened them.* The last unit lost 10 morale to being the last and to the odds, and ran as soon as the first had fallen, with nine tenths of its men left. A unit in a pass (`pent`: steep ground within `PASS_COVER`, 6 m, of both its flanks, and no enemy unit behind it) now ignores the odds and being the last. This also takes the lift of 1.5 for great odds from attackers who fight in the pass.
+4. *Four units fought on one spot as well as one.* Men packed into a gap too narrow for them cannot swing or step aside. A unit loses up to 5 points of attack (`CROWD_ATK`) when the units of its side within 8 m in depth are together three times as wide as the gap, half of that at twice the width, and nothing when they fit side by side (`crowd`). It counts only between steep slopes less than 90 m apart.
 
-| Defenders, making a stand | Ground | Attackers killed | Defenders killed | Length | Defender wins |
-|---|---|---|---|---|---|
-| 160 Palm Shields | open and level | 57 | 92 | 222 s | 0 of 8 |
-| | pass 60 m wide | 60 | 88 | 271 s | 0 |
-| | pass 30 m wide | 76 | 88 | 271 s | 0 |
-| 260 with archers and javelins | open and level | 116 | 139 | 354 s | 0 |
-| | pass 60 m wide | 135 | 142 | 373 s | 0 |
-| | pass 30 m wide | 188 | 139 | 426 s | 0 |
+Each of the first three was left out in turn, 12 battles at 2 to 1 for the computer and 12 for the player: the defenders then won 0 to 1 of 12, or 0 and 5 of 12 without filling the gap. At 2 to 1 the result turns quickly with rule 4: with 4 points the defenders won 0 of 12, with 6 they won 9 of 12.
 
-A pass has to be about as wide as one unit to matter. Then a small force takes a third to 60% more with it, but it does not win at two to one.
+**Behind them an enemy undoes all this.** The unit is no longer `pent` then: flanks, odds and shoving count again.
 
-The gate rules (storming, queues, the half circle) do not apply in a pass. Attackers press in as units do in the open that attack the same enemy.
+**How the computer holds a pass** (`holdPass`). An army that makes a stand looks for the narrowest place on the enemy's way, up to 90 m from where it started. If that is 90 m wide or less (`PASS_WIDE`, `PASS_NEAR`), its strongest foot stands in the middle of the narrow stretch. The others stand in rows close behind, missile troops behind them. They wait there as long as a friend fills the pass in front of them, because they would only crowd him. An army without a stand does not look for a pass. A player holds one by placing his units.
+
+**How the computer attacks a pass** (`byway`). It goes straight at the men who hold it. Once its units there are together 1.6 times as wide as the gap (`BYWAY_FRONT`), the others look for another way to a place 50 m behind the enemy, of 600 m at most (`BYWAY_FAR`), march there and fall on him from behind. Without such a way they press in behind the first.
 
 **Real battlefields.** All nine fields, 5 seeds each, computer against computer: all 45 battles end, the longest after 709 s, and nobody is out of a fight and out of range for more than 23 s. Some fields favour the side that the battle square puts on them: at Caliente Gate side 0 wins none of 5, on the Grapevine all 5. Also 60 seeded rough grounds made by formula, a quarter of them with walls: all end.
 

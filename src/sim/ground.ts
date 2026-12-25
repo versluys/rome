@@ -123,13 +123,19 @@ export function roomAlong(L: Land, x: number, z: number, dx: number, dz: number,
   return max;
 }
 
+/** Does the straight line from a to b touch the circle? */
+function passes(c: { x: number; z: number; r: number }, ax: number, az: number, bx: number, bz: number): boolean {
+  const dx = bx - ax, dz = bz - az, k = Math.max(0, Math.min(1, ((c.x - ax) * dx + (c.z - az) * dz) / (dx * dx + dz * dz || 1)));
+  return hypot(ax + dx * k - c.x, az + dz * k - c.z) < c.r;
+}
 const DI = [1, 1, 0, -1, -1, -1, 0, 1], DJ = [0, 1, 1, 1, 0, -1, -1, -1];
 /**
  * The way from a to b round steep ground, as a list of points to walk straight between, b last. Empty when there is
  * no way. A* search on the lattice (it tries the points that look nearest to the goal first): a step costs its
- * length, `climb` times more for each metre of rise per metre, and more close to steep ground.
+ * length, `climb` times more for each metre of rise per metre, and more close to steep ground. With `avoid` the way
+ * keeps out of that circle.
  */
-export function findWay(L: Land, ax: number, az: number, bx: number, bz: number, climb: number): [number, number][] {
+export function findWay(L: Land, ax: number, az: number, bx: number, bz: number, climb: number, avoid?: { x: number; z: number; r: number }): [number, number][] {
   const n = L.n, a = pointAt(L, ax, az), b = pointAt(L, bx, bz), bi = b % n, bj = (b - bi) / n;
   if (++L.turn > 2e9) { L.seen.fill(0); L.turn = 1; }
   const T = L.turn, heap: number[] = [], key: number[] = [];
@@ -160,6 +166,7 @@ export function findWay(L: Land, ax: number, az: number, bx: number, bz: number,
       if (x < 0 || z < 0 || x >= n || z >= n) continue;
       const o = z * n + x;
       if (L.shut[o] || (q % 2 && (L.shut[j * n + x] || L.shut[z * n + i]))) continue; // no squeezing through between two corners
+      if (avoid && hypot(x * LATTICE - L.half - avoid.x, z * LATTICE - L.half - avoid.z) < avoid.r) continue;
       const len = q % 2 ? Math.SQRT2 : 1, up = (L.gx[o]! * DI[q]! + L.gz[o]! * DJ[q]!) / len;
       const c = gk + LATTICE * len * (1 + climb * Math.max(0, up) + Math.max(0, 1 - L.near[o]! / ROOM) + (L.wall[o] ? WALL_COST : 0));
       if (L.seen[o] === T && L.g[o]! <= c) continue;
@@ -175,7 +182,7 @@ export function findWay(L: Land, ax: number, az: number, bx: number, bz: number,
   let x = ax, z = az, i = 0;
   while (i < pts.length) {
     let j = i;
-    for (let k = pts.length - 1; k > i; k--) if (clear(L, x, z, pts[k]![0], pts[k]![1], LATTICE + 1)) { j = k; break; }
+    for (let k = pts.length - 1; k > i; k--) if (clear(L, x, z, pts[k]![0], pts[k]![1], LATTICE + 1) && !(avoid && passes(avoid, x, z, pts[k]![0], pts[k]![1]))) { j = k; break; }
     [x, z] = pts[j]!; out.push([x, z]); i = j + 1;
   }
   return out;
