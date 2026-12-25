@@ -223,11 +223,14 @@ def rout_break(s, kind, seed):
 
 
 def pain(s):
-    """Ten cries by seven men, none longer than about a second. Sharp ends are faded, never drawn out."""
-    takes = [("marc", 7.92, 0.50, -1), ("unfa", 12.68, 0.85, 0), ("fossy5", 0, 0.32, -2), ("nox", 3.78, 0.36, -1), ("marc", 10.95, 0.61, -2),
+    """Nine cries by six men, none longer than about a second. Sharp ends are faded, never drawn out. A tenth sounded like "No!" to the recognizer and is out."""
+    takes = [("marc", 7.92, 0.50, -1), ("unfa", 12.68, 0.85, 0), ("fossy5", 0, 0.32, -2), None, ("marc", 10.95, 0.61, -2),
              ("hurtman", 0, 0.40, 0), ("pujol", 0.33, 0.80, -2), ("archeos", 10.30, 0.70, -1), ("unfa", 19.27, 0.75, -1), ("fossy8", 0, 0.50, -1)]
     out = []
-    for i, (k, at, n, semis) in enumerate(takes):
+    for i, take in enumerate(takes):
+        if not take:      # its place is kept, so the others come out as they were
+            continue
+        k, at, n, semis = take
         x = np.pad(pitch(s.bit(k, at, n, min(0.35, n * 0.4)), semis, 0), (0, int(0.5 * SR)))
         x = dsp.bell(dsp.filt(outdoors(dsp.far(x, 7), 80 + i, 0.14, 0.4), "highpass", 150), 1500, 5, 0.7)
         out.append(ready(soft(x, 0.9), max(0.5, n + 0.18), 0.16))

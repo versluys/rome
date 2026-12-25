@@ -1,6 +1,6 @@
 # Spiral 1: battle effects (#272)
 
-Eleven cues, 48 files, and two pairs on the listening page. Together they take 1.71 MB of the 2 MB allowed. No agent can hear. Everything here is a measurement or a design choice, and only Eric can say whether it sounds right.
+Eleven cues, 47 files, and two pairs on the listening page. Together they take 1.7 MB of the 2 MB allowed. No agent can hear. Everything here is a measurement or a design choice, and only Eric can say whether it sounds right.
 
 ## Rebuild it
 
@@ -27,7 +27,7 @@ Every recording is CC0 from Freesound or the VCSL library. The build reads each 
 - **`rout.break`** (4). Scrap metal, planks and shields go down in the first tenth of a second and keep falling for about a second. Over them two recordings of frightened crowds and six men cry out. Each voice climbs 2 to 5.5 half-steps in under a second, where the charge keeps its pitch.
 - **`rout.crowd`** (loop). Ninety men out of step on grass and dirt, about three steps a second each, with gear knocking. A frightened crowd is cut into pieces of 0.28 to 0.5 seconds, lowered and shuffled. About once a second one man cries out farther off.
 - **`hooves.run`** (loop). A dozen horses in one recording and six at Palmyra in another, cut into pieces of 1 to 2.4 seconds and laid three deep. Buckles and gear shake over them.
-- **`pain.near`** (10). One cry each, by seven men. All are under 0.9 seconds.
+- **`pain.near`** (9). One cry each, by six men. All are under 0.9 seconds.
 - **`bow.loose`** (5). Six to eight single bow shots within a fifth of a second, about half of them a real longbow, and arrows leaving.
 - **`arrow.pass`** (5). Arrows recorded in flight, and swung bamboo sticks. The pitch falls as each goes by.
 - **`arrow.hit`** (8). 1 to 4 go into earth: arrows into a target with a step on dirt. 5 to 8 go into a shield: arrow strikes with struck wood.
@@ -84,13 +84,12 @@ Taken from the finished files with ffmpeg's ebur128 meter. "Phone" is the share 
 | pain-near-1.mp3 | 0.48 | -20.0 | -9.5 | 89 | 100 | -0, +3, +2 |
 | pain-near-2.mp3 | 0.86 | -20.0 | -10.5 | 100 | 77 | +1, +8, +0 |
 | pain-near-3.mp3 | 0.46 | -20.0 | -8.5 | 99 | 100 | -3, +5, +1 |
-| pain-near-4.mp3 | 0.46 | -20.0 | -7.8 | 87 | 100 | +2, +1, +3 |
-| pain-near-5.mp3 | 0.62 | -20.0 | -10.2 | 97 | 99 | +5, +4, -4 |
-| pain-near-6.mp3 | 0.46 | -20.1 | -7.7 | 80 | 100 | +4, -0, -0 |
-| pain-near-7.mp3 | 0.85 | -20.0 | -11.8 | 99 | 57 | +2, +5, +2 |
-| pain-near-8.mp3 | 0.77 | -19.9 | -11.7 | 100 | 71 | +1, +6, -1 |
-| pain-near-9.mp3 | 0.75 | -20.0 | -8.9 | 99 | 93 | +5, +6, -4 |
-| pain-near-10.mp3 | 0.49 | -20.1 | -10.1 | 99 | 100 | -5, +4, +2 |
+| pain-near-4.mp3 | 0.62 | -20.0 | -10.2 | 97 | 99 | +5, +4, -4 |
+| pain-near-5.mp3 | 0.46 | -20.1 | -7.7 | 80 | 100 | +4, -0, -0 |
+| pain-near-6.mp3 | 0.85 | -20.0 | -11.8 | 99 | 57 | +2, +5, +2 |
+| pain-near-7.mp3 | 0.77 | -19.9 | -11.7 | 100 | 71 | +1, +6, -1 |
+| pain-near-8.mp3 | 0.75 | -20.0 | -8.9 | 99 | 93 | +5, +6, -4 |
+| pain-near-9.mp3 | 0.49 | -20.1 | -10.1 | 99 | 100 | -5, +4, +2 |
 | rout-break-1.mp3 | 2.80 | -18.0 | -10.0 | 86 | 35 | +6, +7, +7 |
 | rout-break-2.mp3 | 2.30 | -18.0 | -9.5 | 90 | 37 | +4, +7, +9 |
 | rout-break-3.mp3 | 2.70 | -18.0 | -9.7 | 87 | 39 | +5, +7, +9 |
@@ -123,7 +122,7 @@ Like the march, the loops are 0.25 seconds longer than they play. If FOLD change
 
 ### Words
 
-An open speech recognizer, told to expect English, listened to every file with voices except the listening pairs. In the finished `rout.crowd`, `charge.roar` and `rout.break` it writes nothing. It is not steady: on earlier runs of `battle-try` it wrote "You" for two of the same files, which it is known to do for sound without speech. For `pain.near` it writes "Oh!", "Ugh.", "Agh!" and the like. It wrote "No!" for number 4 this time, and "YAH!" the two times before. Its author calls the source attacking and grunting.
+An open speech recognizer, told to expect English, listened to every file with voices except the listening pairs. In the finished `rout.crowd`, `charge.roar` and `rout.break` it writes nothing. It is not steady: on earlier runs of `battle-try` it wrote "You" for two of the same files, which it is known to do for sound without speech. For `pain.near` it writes "Oh!", "Ugh.", "Agh!" and the like. There were ten. For one of them it wrote "No!" once and "YAH!" twice, so that one is out and the others were numbered again.
 
 ## Tried and dropped
 
@@ -144,5 +143,5 @@ An open speech recognizer, told to expect English, listened to every file with v
 - **`wind.field` is very even.** Its level moves half a decibel from one tenth of a second to the next, so it could be taken for hiss.
 - **`arrow.hit` is short.** The blow is over in about 0.2 seconds, and a shaft quivering in wood was not found.
 - **`arrow.pass` 1, 2 and 5 hold real arrows,** and 2 and 5 are thin and high. 3 and 4 are only sticks.
-- **`pain.near` is seven men acting.** With ten files, a long fight will repeat them.
+- **`pain.near` is six men acting.** With nine files, a long fight will repeat them.
 - **License rows list every recording a cue may draw from,** so a few rows name a take that did not end up in that file.

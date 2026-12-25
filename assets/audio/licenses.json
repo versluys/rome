@@ -3890,12 +3890,6 @@
           "license": "CC0 1.0"
         },
         {
-          "source": "https://freesound.org/s/474651/",
-          "title": "Voice_Male_Attack_Mono.wav",
-          "author": "Nox_Sound",
-          "license": "CC0 1.0"
-        },
-        {
           "source": "https://freesound.org/s/547204/",
           "title": "Voice_AdultMale_PainGrunts_08.wav",
           "author": "MrFossy",
@@ -3938,69 +3932,6 @@
       }
     },
     {
-      "file": "cues/pain-near-10.mp3",
-      "sources": [
-        {
-          "source": "https://freesound.org/s/221544/",
-          "title": "Wounded man scream",
-          "author": "joseppujol",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/325548/",
-          "title": "Man screaming.wav",
-          "author": "Archeos",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/474651/",
-          "title": "Voice_Male_Attack_Mono.wav",
-          "author": "Nox_Sound",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/547204/",
-          "title": "Voice_AdultMale_PainGrunts_08.wav",
-          "author": "MrFossy",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/547207/",
-          "title": "Voice_AdultMale_PainGrunts_05.wav",
-          "author": "MrFossy",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/556976/",
-          "title": "Male Screams [1]",
-          "author": "marc3122",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/610998/",
-          "title": "Medium Male Pain Grunts",
-          "author": "unfa",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/839522/",
-          "title": "Video Game Character Grunt",
-          "author": "iampatrick",
-          "license": "CC0 1.0"
-        }
-      ],
-      "license": "CC0 1.0",
-      "changes": "One cry of one man, lowered a little, shortened, set a few metres away out of doors.",
-      "measured": {
-        "seconds": 0.49,
-        "lufs": -20.1,
-        "dbtp": -10.1,
-        "head_ms": 2,
-        "tail_ms": 86,
-        "kb": 6
-      }
-    },
-    {
       "file": "cues/pain-near-2.mp3",
       "sources": [
         {
@@ -4013,12 +3944,6 @@
           "source": "https://freesound.org/s/325548/",
           "title": "Man screaming.wav",
           "author": "Archeos",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/474651/",
-          "title": "Voice_Male_Attack_Mono.wav",
-          "author": "Nox_Sound",
           "license": "CC0 1.0"
         },
         {
@@ -4079,12 +4004,6 @@
           "license": "CC0 1.0"
         },
         {
-          "source": "https://freesound.org/s/474651/",
-          "title": "Voice_Male_Attack_Mono.wav",
-          "author": "Nox_Sound",
-          "license": "CC0 1.0"
-        },
-        {
           "source": "https://freesound.org/s/547204/",
           "title": "Voice_AdultMale_PainGrunts_08.wav",
           "author": "MrFossy",
@@ -4142,75 +4061,6 @@
           "license": "CC0 1.0"
         },
         {
-          "source": "https://freesound.org/s/474651/",
-          "title": "Voice_Male_Attack_Mono.wav",
-          "author": "Nox_Sound",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/547204/",
-          "title": "Voice_AdultMale_PainGrunts_08.wav",
-          "author": "MrFossy",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/547207/",
-          "title": "Voice_AdultMale_PainGrunts_05.wav",
-          "author": "MrFossy",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/556976/",
-          "title": "Male Screams [1]",
-          "author": "marc3122",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/610998/",
-          "title": "Medium Male Pain Grunts",
-          "author": "unfa",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/839522/",
-          "title": "Video Game Character Grunt",
-          "author": "iampatrick",
-          "license": "CC0 1.0"
-        }
-      ],
-      "license": "CC0 1.0",
-      "changes": "One cry of one man, lowered a little, shortened, set a few metres away out of doors.",
-      "measured": {
-        "seconds": 0.46,
-        "lufs": -20.0,
-        "dbtp": -7.8,
-        "head_ms": 1,
-        "tail_ms": 99,
-        "kb": 6
-      }
-    },
-    {
-      "file": "cues/pain-near-5.mp3",
-      "sources": [
-        {
-          "source": "https://freesound.org/s/221544/",
-          "title": "Wounded man scream",
-          "author": "joseppujol",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/325548/",
-          "title": "Man screaming.wav",
-          "author": "Archeos",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/474651/",
-          "title": "Voice_Male_Attack_Mono.wav",
-          "author": "Nox_Sound",
-          "license": "CC0 1.0"
-        },
-        {
           "source": "https://freesound.org/s/547204/",
           "title": "Voice_AdultMale_PainGrunts_08.wav",
           "author": "MrFossy",
@@ -4253,7 +4103,7 @@
       }
     },
     {
-      "file": "cues/pain-near-6.mp3",
+      "file": "cues/pain-near-5.mp3",
       "sources": [
         {
           "source": "https://freesound.org/s/221544/",
@@ -4265,12 +4115,6 @@
           "source": "https://freesound.org/s/325548/",
           "title": "Man screaming.wav",
           "author": "Archeos",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/474651/",
-          "title": "Voice_Male_Attack_Mono.wav",
-          "author": "Nox_Sound",
           "license": "CC0 1.0"
         },
         {
@@ -4316,7 +4160,7 @@
       }
     },
     {
-      "file": "cues/pain-near-7.mp3",
+      "file": "cues/pain-near-6.mp3",
       "sources": [
         {
           "source": "https://freesound.org/s/221544/",
@@ -4328,12 +4172,6 @@
           "source": "https://freesound.org/s/325548/",
           "title": "Man screaming.wav",
           "author": "Archeos",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/474651/",
-          "title": "Voice_Male_Attack_Mono.wav",
-          "author": "Nox_Sound",
           "license": "CC0 1.0"
         },
         {
@@ -4379,7 +4217,7 @@
       }
     },
     {
-      "file": "cues/pain-near-8.mp3",
+      "file": "cues/pain-near-7.mp3",
       "sources": [
         {
           "source": "https://freesound.org/s/221544/",
@@ -4391,12 +4229,6 @@
           "source": "https://freesound.org/s/325548/",
           "title": "Man screaming.wav",
           "author": "Archeos",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/474651/",
-          "title": "Voice_Male_Attack_Mono.wav",
-          "author": "Nox_Sound",
           "license": "CC0 1.0"
         },
         {
@@ -4442,7 +4274,7 @@
       }
     },
     {
-      "file": "cues/pain-near-9.mp3",
+      "file": "cues/pain-near-8.mp3",
       "sources": [
         {
           "source": "https://freesound.org/s/221544/",
@@ -4454,12 +4286,6 @@
           "source": "https://freesound.org/s/325548/",
           "title": "Man screaming.wav",
           "author": "Archeos",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/474651/",
-          "title": "Voice_Male_Attack_Mono.wav",
-          "author": "Nox_Sound",
           "license": "CC0 1.0"
         },
         {
@@ -4502,6 +4328,63 @@
         "head_ms": 0,
         "tail_ms": 79,
         "kb": 10
+      }
+    },
+    {
+      "file": "cues/pain-near-9.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/221544/",
+          "title": "Wounded man scream",
+          "author": "joseppujol",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/325548/",
+          "title": "Man screaming.wav",
+          "author": "Archeos",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547204/",
+          "title": "Voice_AdultMale_PainGrunts_08.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/547207/",
+          "title": "Voice_AdultMale_PainGrunts_05.wav",
+          "author": "MrFossy",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/556976/",
+          "title": "Male Screams [1]",
+          "author": "marc3122",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/610998/",
+          "title": "Medium Male Pain Grunts",
+          "author": "unfa",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/839522/",
+          "title": "Video Game Character Grunt",
+          "author": "iampatrick",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "One cry of one man, lowered a little, shortened, set a few metres away out of doors.",
+      "measured": {
+        "seconds": 0.49,
+        "lufs": -20.1,
+        "dbtp": -10.1,
+        "head_ms": 2,
+        "tail_ms": 86,
+        "kb": 6
       }
     },
     {
