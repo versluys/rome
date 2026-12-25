@@ -295,7 +295,7 @@ export interface FigureMaker {
 }
 /** Load the figures, and make armies of any faction with them. */
 export async function armyMaker(ctx: MapContext): Promise<FigureMaker> {
-  const figures = await loadTroops();
+  const figures = await loadTroops(Object.values(FIGURE));
   let kit: Kit | null = null;
   const make = (c: FactionCode, ship?: { readonly type: string | undefined }): ArmyFigure => {
     kit ??= new Kit(ctx);
