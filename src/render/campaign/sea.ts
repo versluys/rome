@@ -49,6 +49,8 @@ export const harborName = (h: Pick<HarborView, 'name'>): string => (/ harbor$/i.
 /** How hurt a squadron is, in a word. */
 export const damage = (x: Pick<SeenShip, 'hull'>): '' | 'Damaged' | 'Wrecked' => (x.hull <= 50 ? 'Wrecked' : x.hull < 90 ? 'Damaged' : '');
 const DAMAGE = { Damaged: 'More than a tenth of its hulls are gone.', Wrecked: 'Half of its hulls or more are gone.' } as const;
+/** ", 1 wrecked" for a fleet with hurt squadrons, the worst kind only, where there is no room for their cards. */
+export const hurt = (ships: readonly SeenShip[]): string => { for (const w of ['Wrecked', 'Damaged'] as const) { const n = ships.filter(x => damage(x) === w).length; if (n) return `, ${n} ${w.toLowerCase()}`; } return ''; };
 const MEND = 'In a harbor of your own it is mended a little at the start of every turn.';
 export const shipTips = (ships: readonly SeenShip[]): string => joinTips(...(['Damaged', 'Wrecked'] as const).map(w => ships.some(x => damage(x) === w) && `${w}\t${DAMAGE[w]} ${MEND}`));
 

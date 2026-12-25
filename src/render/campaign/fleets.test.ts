@@ -1,5 +1,6 @@
 // Fleets and harbors on the page (#316). The real map and the real engine, and a page that only writes down what it is
 // told: an enemy fleet out of sight leaves no trace, one seen roughly gets no number, and every order is one press.
+import { hurt } from './sea';
 import { describe, expect, it, vi } from 'vitest';
 import { createCampaign } from '../../campaign';
 import type { CampaignEvent, CampaignFleet, CampaignState, SeaApi } from '../../shared/campaign';
@@ -256,5 +257,15 @@ describe('a sea battle', () => {
     const wreck = { ships: [{ id: 1, t: 'span', name: 'x', hull: 1 }] }, s = scene(1, fleet(900, 'valley', '-31,29', 'span', 8), fleet(901, 'southland', '-33,28', 'span', 1, wreck)), r = done(s, { kind: 'sail', fleet: 900, to: '-33,28' });
     expect(r.events.find(e => e.sea)?.sea?.sides[1]).toMatchObject({ fleet: 901, ships: 1, sunk: 1 });
     expect(film(r.events, [], r.state, look(api, r.state), s)).toContainEqual({ do: 'sink', fleet: 901 });
+  });
+});
+
+describe('the short panel of a fleet', () => {
+  const of = (...hulls: number[]) => hurt(hulls.map((hull, i) => ({ id: i, t: 'span', name: `S${i}`, hull })));
+  it('tells how many squadrons are hurt, the worst kind only', () => {
+    expect(of(100, 90)).toBe('');
+    expect(of(100, 80, 51)).toBe(', 2 damaged');
+    expect(of(13)).toBe(', 1 wrecked');
+    expect(of(80, 50, 13)).toBe(', 2 wrecked');
   });
 });

@@ -16,7 +16,7 @@ import type { FigureMaker } from '../map/layers/armies';
 import { HarborMarks } from '../map/layers/harbor-marks';
 import type { MarchLayer } from '../map/layers/march';
 import { FACTION_COLORS } from '../map/layers/regions';
-import { boardOffers, fleetCards, fleetTag, harborName, harborWords, inspectFleet, kindOf, lookFleets, passageRow, seaAim, seaAimWords, seaTabs, shipTips, shores, squadrons, type OwnFleet, type SeaOffer, type SeenFleet } from './sea';
+import { boardOffers, fleetCards, fleetTag, harborName, harborWords, hurt, inspectFleet, kindOf, lookFleets, passageRow, seaAim, seaAimWords, seaTabs, shipTips, shores, squadrons, type OwnFleet, type SeaOffer, type SeenFleet } from './sea';
 import { SeaReports } from './sea-report';
 import { Squall } from './squall';
 import { count, menOf, type OwnArmy, type SeenPlace } from './seen';
@@ -263,7 +263,7 @@ export class Fleets {
         help: joinTips(left < 0.4 ? 'It has no movement left. End the turn to rest the crews.' : `${tap} the water to ${touch ? 'see the way there, and again to sail' : 'sail there'}. The pale area is as far as it gets this turn.`, shipTips(f.ships)) };
     }
     delete out.note;
-    out.brief = squadrons(f.ships.length);
+    out.brief = squadrons(f.ships.length) + hurt(f.ships);
     const { plan, foe, friend } = way, passing = !!this.look && !touch;
     if (way.ashore) return { ...out, passing, title: `Go ashore ${this.landWords(way.to)}`, facts: [load], ...(touch ? { march: 'Go ashore', help: 'Tap the same hex again, or the gold button, to give the order.' } : { help: 'Click to go ashore here.' }), ...(this.shore && { acts: [{ id: 'aboard', label: 'Stay aboard', small: true as const }] }) };
     if (!plan) return { ...out, passing, title: foe ? `Cannot attack the ${foe.name}` : this.shore ? 'Cannot go ashore there' : this.look ? 'No way there' : `Waiting to sail on to ${this.waters(way.to)}`, lines: [way.why ?? 'There is no way there by water.'], blocked: true, stop: !this.look, ...(this.shore && { acts: [{ id: 'aboard', label: 'Stay aboard', small: true as const }] }) };
@@ -286,7 +286,7 @@ export class Fleets {
     return out;
   }
   /** "3 squadrons of Span Galleys", or only how many when they are of several kinds. */
-  private made(f: OwnFleet): string { const t = f.ships.every(x => x.t === f.ships[0]!.t) ? this.types.get(f.ships[0]!.t) : undefined; return `${squadrons(f.ships.length)}${t ? ` of ${t.label}` : ''}`; }
+  private made(f: OwnFleet): string { const t = f.ships.every(x => x.t === f.ships[0]!.t) ? this.types.get(f.ships[0]!.t) : undefined; return `${squadrons(f.ships.length)}${t ? ` of ${t.label}` : ''}${hurt(f.ships)}`; }
   /** Who guards the water where a way ends too soon. Named only when there can be no doubt. */
   private barred(hexes: readonly string[]): string {
     const near = new Set(neighbours(hexes[hexes.length - 1]!).flatMap(h => [h, ...neighbours(h)])), foes = this.units.filter(x => !x.fleet.mine && near.has(x.fleet.hex));
