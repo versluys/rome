@@ -36,6 +36,10 @@ body.fpv #toast{margin-top:62px}
 #bottom>*{pointer-events:auto}
 #orders{display:flex;gap:6px;flex-wrap:wrap;align-self:center;padding:6px;justify-content:center}
 #orders button{white-space:nowrap}
+/* The next wave at a gate (#319), near the right thumb. It hangs on the minimap, which stays clear of the orders as they grow: on top of it, and on a phone, where the sound button is there, to its left and over the formation menu. */
+#oWave{position:absolute;right:-1px;bottom:calc(100% + 10px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:136px;min-height:56px;padding:0 16px;border-color:var(--bronze2);background:linear-gradient(180deg,#a5803e,#6a5024);color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.45);white-space:nowrap}
+#oWave b{font:700 17px/1 "Cinzel",serif}#oWave span{font-size:15px}
+body.replaying #oWave{display:none}
 #fmenu{display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:center;align-self:center;padding:8px}#fmenu.hide{display:none}#fmenu span{font:600 15px 'Cinzel',serif;color:var(--bronze2);margin-right:4px}
 .card .gb{position:absolute;top:3px;right:4px;font:700 13px/1 'Alegreya Sans',sans-serif;color:#ffd970}.card.insp .ic{box-shadow:inset 0 0 0 2px #ffd970}
 #cards{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px;align-self:center;max-width:100%}
@@ -88,6 +92,7 @@ body.fpv #toast{margin-top:62px}
 @media(max-width:600px){#mm{width:112px;height:112px}}
 @media (orientation:landscape) and (max-height:520px){
 #mm{width:116px;height:116px}
+#oWave{right:calc(100% + 9px);bottom:calc(100% - 14px)}
 #top{top:max(6px,env(safe-area-inset-top));flex-wrap:nowrap}
 .pow{padding:3px 8px;max-width:none;gap:2px}.pow b{font-size:13px}.lb{font-size:13px;width:4.2em}.track{height:9px}.track.thin{height:6px}
 .clock{padding:3px 4px;gap:4px}.clock button{min-height:34px;min-width:34px;padding:0 7px;font-size:13px}.clock span{font-size:14px}
@@ -156,7 +161,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;font:600 16p
    controls list. body.desk is set by src/render/index.ts when the mouse follows the desktop scheme. */
 /* The key sits as a small tab on the button's top edge, so the buttons keep their size and the bar its layout. */
 body.desk #orders button[data-key],body.desk #fmenu button[data-key]{position:relative}
-body.desk #orders button[data-key]::after,body.desk #fmenu button[data-key]::after{content:attr(data-key);position:absolute;top:-7px;right:3px;padding:0 3px;font:700 10px/12px "Alegreya Sans",sans-serif;color:var(--bronze2);background:#1c2018;border:1px solid rgba(185,146,79,.6);border-radius:3px;pointer-events:none;white-space:nowrap}
+body.desk #oWave::after,body.desk #orders button[data-key]::after,body.desk #fmenu button[data-key]::after{content:attr(data-key);position:absolute;top:-7px;right:3px;padding:0 3px;font:700 10px/12px "Alegreya Sans",sans-serif;color:var(--bronze2);background:#1c2018;border:1px solid rgba(185,146,79,.6);border-radius:3px;pointer-events:none;white-space:nowrap}
 #selBox{position:fixed;z-index:3;pointer-events:none;border:1px solid var(--bronze2);background:rgba(225,194,126,.12);box-shadow:0 0 0 1px rgba(0,0,0,.35)}
 #selBox[hidden],#hoverTip[hidden]{display:none}
 #hoverTip{position:fixed;z-index:3;pointer-events:none;padding:6px 10px;max-width:280px;display:flex;flex-direction:column;gap:2px;font-size:14px;line-height:1.25}

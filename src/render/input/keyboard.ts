@@ -55,6 +55,7 @@ export const HOTKEYS: readonly Hotkey[] = [
   { section: 'Orders', keys: 'Z', does: 'Fire at will', buttons: ['oFire'], match: key('z'), run: c => c.act.toggleFireAtWill() },
   { section: 'Orders', keys: 'C', does: 'Skirmish: missile units fall back from melee', buttons: ['oSkirm'], match: key('c'), run: c => c.act.toggleSkirmish() },
   { section: 'Orders', keys: 'R', does: 'Captain rallies routing units near him', buttons: ['oRally'], match: key('r'), run: c => c.act.rally() },
+  { section: 'Orders', keys: 'N', does: 'Next wave at a gate: tired units out, fresh ones in', buttons: ['oWave'], match: key('n'), run: c => c.act.nextWave() },
   { section: 'Orders', keys: ']', does: 'Wider: more men in the front rank', buttons: ['oWide'], match: key(']'), run: c => c.act.wider() },
   { section: 'Orders', keys: '[', does: 'Deeper: more ranks', buttons: ['oDeep'], match: key('['), run: c => c.act.deeper() },
   { section: 'Orders', keys: ',', does: 'Turn left 45 degrees', buttons: ['oTL'], match: key(',', '<'), run: c => c.act.turnLeft() },

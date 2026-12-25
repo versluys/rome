@@ -19,7 +19,7 @@ export const RULES: readonly (readonly [string, string])[] = [
   ['Men, Strength', 'The bars at the top: men alive on the field, and how much fight is left in each army.'],
 ];
 /** Every order button with its own words, without the key. */
-const buttonRows = (): [string, string][] => [...document.querySelectorAll<HTMLElement>('#orders button')].map(b => [b.dataset.name || b.textContent || '', (b.dataset.base || b.dataset.tip || '').trim()] as [string, string]).filter(([, tip]) => tip);
+const buttonRows = (): [string, string][] => [...document.querySelectorAll<HTMLElement>('#orders button, #oWave')].map(b => [b.dataset.name || b.textContent || '', (b.dataset.base || b.dataset.tip || '').trim()] as [string, string]).filter(([, tip]) => tip);
 
 function rows(list: readonly (readonly [string, string])[]): HTMLTableElement {
   const t = document.createElement('table'), body = document.createElement('tbody');

@@ -29,7 +29,7 @@ export const ACTION_KIND: Readonly<Record<keyof BattleActions, 'order' | 'view'>
   move: 'order', attack: 'order', charge: 'order', faceToward: 'order', halt: 'order', toggleRun: 'order', toggleGuard: 'order', toggleLoose: 'order',
   toggleTestudo: 'order', toggleShieldWall: 'order', toggleFireAtWill: 'order', toggleSkirmish: 'order',
   wider: 'order', deeper: 'order', turnLeft: 'order', turnRight: 'order', toggleFormationMenu: 'order',
-  closeFormationMenu: 'view', applyFormation: 'order', toggleGroup: 'order', rally: 'order', toggleAuto: 'order',
+  closeFormationMenu: 'view', applyFormation: 'order', toggleGroup: 'order', rally: 'order', nextWave: 'order', toggleAuto: 'order',
   toggleSpecial: 'order', deploy: 'order',
   selectUnits: 'view', saveGroup: 'view', recallGroup: 'view', cycleUnit: 'view',
   focus: 'view', focusSelection: 'view', jumpTo: 'view', pan: 'view', rotate: 'view', zoom: 'view', spin: 'view',
