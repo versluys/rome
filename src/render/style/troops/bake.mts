@@ -1,7 +1,8 @@
 // Offline baker for the troop figures (North Star troops, #201). Owned by the Art agent.
 //   npx tsx src/render/style/troops/bake.mts [figure ...]
 // Builds every figure, bakes color, gloss and ambient shading into its vertices, makes three levels
-// of detail with meshoptimizer (a mesh simplifier), and writes assets/troops/troops.bin (see format.ts).
+// of detail with meshoptimizer (a mesh simplifier), and writes assets/troops/troop-<figure>.bin (see format.ts).
+// With figures named it bakes only those, into /tmp.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { MeshoptSimplifier } from 'meshoptimizer';
 import { encode, FOOT_TRIS, RIDER_TRIS } from './format';
@@ -90,6 +91,7 @@ function bake(id: FigureId): LodMesh[] {
 }
 
 for (const id of FIGURES) if (!only.length || only.includes(id)) all[id] = bake(id);
-const buf = encode(all, Object.fromEntries(FIGURES.flatMap(id => { const l = troop(id).like; return l && all[id] ? [[id, l]] : []; })));
-mkdirSync(dir, { recursive: true }); writeFileSync(`${dir}/troops.bin`, buf);
-console.log(`${dir}/troops.bin ${(buf.length / 1e6).toFixed(2)} MB`);
+mkdirSync(dir, { recursive: true });
+let sum = 0;
+for (const id of Object.keys(all) as FigureId[]) { const like = troop(id).like, buf = encode({ [id]: all[id]! }, like ? { [id]: like } : {}); writeFileSync(`${dir}/troop-${id}.bin`, buf); sum += buf.length; }
+console.log(`${dir}: ${Object.keys(all).length} files, ${(sum / 1e6).toFixed(2)} MB`);

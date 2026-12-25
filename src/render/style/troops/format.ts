@@ -1,8 +1,9 @@
-// File format of assets/troops/troops.bin: baked soldier meshes (North Star troops, #201).
+// File format of assets/troops/troop-<figure>.bin: baked soldier meshes (North Star troops, #201), one file
+// for each figure since #319, so a battle loads only the men who fight in it.
 // uint32 header length, a JSON header, then each mesh's arrays on 4-byte boundaries: positions as
 // int16 (1/8192 m), normals as int8, colors as uint8 RGBA (alpha is gloss), three bones and their
 // weights as uint8 (#207, see rig.ts), indices as uint16. A figure that is another one in new colors
-// (`of` in its header entry, #284) stores only its colors.
+// (`of` in its header entry, #284) stores only its colors; that other one has a file of its own.
 export interface LodMesh { readonly pos: Float32Array; readonly nrm: Float32Array; readonly col: Float32Array; /** Four per vertex: three bone numbers and a spare. */ readonly bone: Uint8Array; /** Their weights, 0 to 255. */ readonly wgt: Uint8Array; readonly idx: Uint16Array }
 /** Triangle targets for the near, middle and far level, on foot and mounted. */
 export const FOOT_TRIS = [12000, 2400, 560] as const;
@@ -33,14 +34,16 @@ export function encode(all: Readonly<Record<string, readonly LodMesh[]>>, like: 
   return out;
 }
 
-export function decode(buf: ArrayBuffer): Record<string, LodMesh[]> {
-  const n = new DataView(buf).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))) as Record<string, Entry[]>, base = 4 + n, out: Record<string, LodMesh[]> = {};
-  const colors = (o: number, v: number): Float32Array => Float32Array.from(new Uint8Array(buf, o, v * 4), x => x / 255);
+/** `base` answers with a figure that is decoded already, for one that is only new colors. */
+export function decode(buf: ArrayBuffer, base: (id: string) => readonly LodMesh[] | undefined = () => undefined): Record<string, LodMesh[]> {
+  const n = new DataView(buf).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))) as Record<string, Entry[]>, from = 4 + n, out: Record<string, LodMesh[]> = {};
+  const scaled = (a: ArrayLike<number>, by: number): Float32Array => { const f = new Float32Array(a.length); for (let i = 0; i < f.length; i++) f[i] = a[i]! / by; return f; };
+  const colors = (o: number, v: number): Float32Array => scaled(new Uint8Array(buf, o, v * 4), 255);
   for (const [id, es] of Object.entries(head)) out[id] = es.map((e, k) => {
-    let o = base + e.at;
-    if (e.of) return { ...out[e.of]![k]!, col: colors(o, e.v) }; // its model comes earlier in the file
-    const pos = Float32Array.from(new Int16Array(buf, o, e.v * 3), x => x / Q); o += pad(e.v * 6);
-    const nrm = Float32Array.from(new Int8Array(buf, o, e.v * 3), x => x / 127); o += pad(e.v * 3);
+    let o = from + e.at;
+    if (e.of) { const m = (out[e.of] ?? base(e.of))?.[k]; if (!m) throw new Error(`${id} needs ${e.of}, which is not loaded`); return { ...m, col: colors(o, e.v) }; }
+    const pos = scaled(new Int16Array(buf, o, e.v * 3), Q); o += pad(e.v * 6);
+    const nrm = scaled(new Int8Array(buf, o, e.v * 3), 127); o += pad(e.v * 3);
     const col = colors(o, e.v); o += e.v * 4;
     const bone = new Uint8Array(buf.slice(o, o + e.v * 4)); o += e.v * 4;
     const wgt = new Uint8Array(buf.slice(o, o + e.v * 4)); o += e.v * 4;

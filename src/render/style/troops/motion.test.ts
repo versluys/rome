@@ -1,6 +1,5 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { decode } from './format';
+import { readBaked } from './baked';
 import { ACTIONS, FOOT_SPEEDS, HORSE_SPEEDS, motionTable, STEPS } from './motion';
 import type { MotionTable } from './motion';
 import { B, rigOf } from './rig';
@@ -8,7 +7,7 @@ import { buildFigure, FIGURES, troop } from './roster';
 import type { FigureId } from './roster';
 import type { V3 } from './shapes';
 
-const file = readFileSync('assets/troops/troops.bin'), data = decode(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength) as ArrayBuffer);
+const data = readBaked();
 const tables = new Map<FigureId, MotionTable>(FIGURES.map(id => [id, motionTable(id)]));
 const at = (T: MotionTable, row: number, b: number, p: V3): V3 => { const o = (row * T.bones + b) * 12, d = T.data; return [0, 4, 8].map(k => d[o + k]! * p[0] + d[o + k + 1]! * p[1] + d[o + k + 2]! * p[2] + d[o + k + 3]!) as unknown as V3; };
 /** Lowest and highest point of a body in one frame, at the far level of detail. A shield, a weapon or a cloak may stand on edge or lie under him. */

@@ -2,10 +2,10 @@ import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
 import { Scene } from '@babylonjs/core/scene';
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
-import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { CrowdView, DESKTOP_LOD, levelFor, nextNear, TroopCrowd } from './crowd';
-import { loadTroops, troopsReady } from '../style/troops/load';
+import { diskFetch } from '../style/troops/baked';
+import { loadTroops } from '../style/troops/load';
 import { setY } from '../scene/matrices';
 
 describe('level of detail (#201)', () => {
@@ -16,10 +16,9 @@ describe('level of detail (#201)', () => {
   });
   it('draws every living man in view exactly once and skips empty slots', async () => {
     vi.stubGlobal('fetch', () => { throw new Error('offline'); });
-    expect(await loadTroops()).toBe(false); expect(troopsReady()).toBe(false); // the battle then keeps the box figures
-    const f = readFileSync('assets/troops/troops.bin');
-    vi.stubGlobal('fetch', async () => ({ ok: true, arrayBuffer: async () => f.buffer.slice(f.byteOffset, f.byteOffset + f.byteLength) }));
-    expect(await loadTroops()).toBe(true); vi.unstubAllGlobals();
+    expect(await loadTroops(['heavy', 'warband'])).toBe(false); // the battle then keeps the box figures
+    vi.stubGlobal('fetch', diskFetch().fetch);
+    expect(await loadTroops(['heavy', 'warband'])).toBe(true); vi.unstubAllGlobals();
     const scene = new Scene(new NullEngine()); const cam = new FreeCamera('c', new Vector3(0, 5, -20), scene); cam.setTarget(new Vector3(0, 0, 40)); cam.maxZ = 3000; scene.render();
     const view = new CrowdView(scene, DESKTOP_LOD), c = new TroopCrowd(view, 'heavy', 60);
     for (let i = 0; i < 60; i++) if (i % 10) setY(c.buf, i * 16, 0, 0, i < 50 ? i * 3 : -400, 0); // every tenth slot is empty, the last ten stand behind the camera

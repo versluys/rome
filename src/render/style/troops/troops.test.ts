@@ -1,14 +1,17 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ARMIES, TYPES } from '../../../data/units';
-import { decode, FOOT_TRIS, RIDER_TRIS } from './format';
+import { readBaked } from './baked';
+import { FOOT_TRIS, RIDER_TRIS } from './format';
 import { buildFigure, figureFor, FIGURES, troop } from './roster';
 import type { FactionId } from '../types';
 
-const file = readFileSync('assets/troops/troops.bin');
-const data = decode(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength) as ArrayBuffer);
+const data = readBaked();
 
 describe('troop figures (#201)', () => {
+  it('has one file for each figure, and none that nobody draws (#319)', () => {
+    expect(readdirSync('assets/troops').filter(f => f.endsWith('.bin')).sort()).toEqual(FIGURES.map(id => `troop-${id}.bin`).sort());
+  });
   it('has a baked figure for every unit both armies field, on its own side', () => {
     ARMIES.forEach((a, side) => { for (const u of a.units) { const T = TYPES[u.t as keyof typeof TYPES], id = figureFor(T.key, T.cls, side as 0 | 1); expect(data[id], u.t).toBeDefined(); expect(troop(id).side).toBe(side); expect(!!troop(id).horse).toBe('mounted' in T); } });
   });

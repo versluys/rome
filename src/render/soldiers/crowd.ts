@@ -1,12 +1,12 @@
 // Draws a crowd of one figure with thin instances (#201). The caller writes one matrix per man into
 // `buf`; an empty slot is all zeros. A baked figure is split over three levels of detail by distance
 // from the camera, men outside the view are skipped, and each man gets his own height and shade. A box
-// figure (the fallback when the troop file did not load) is drawn as one mesh.
+// figure (the fallback when the figures did not load) is drawn as one mesh.
 import type { Scene } from '@babylonjs/core/scene';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import '@babylonjs/core/Meshes/thinInstanceMesh';
 import type { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
-import { LODS, motionOf, troopMaterial, troopMesh, troopsReady } from '../style/troops/load';
+import { LODS, motionOf, troopMaterial, troopMesh } from '../style/troops/load';
 import type { FigureId } from '../style/troops/roster';
 import type { MotionTable } from '../style/troops/motion';
 
@@ -103,4 +103,3 @@ export class TroopCrowd implements Crowd {
   }
   dispose(): void { for (const l of this.lod) l.mesh.dispose(); this.mat.dispose(); }
 }
-export { troopsReady };
