@@ -26,11 +26,12 @@ export function drawRose(g: CanvasRenderingContext2D, cx: number, cy: number, r:
     g.beginPath(); g.moveTo(0, 0); g.lineTo(...left); g.lineTo(...tip); g.lineTo(...right); g.closePath(); g.strokeStyle = EDGE; g.lineWidth = Math.max(0.6, r * 0.035); g.stroke();
   };
   if (all) for (const d of [45, 135, 225, 315]) point(d, r * 0.62, r * 0.17, LIGHT, DARK);
-  for (const d of [90, 180, 270, 0]) point(d, r, r * 0.24, d ? LIGHT : NORTH, d ? DARK : NORTH_DARK);
-  g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${Math.round(r * (all ? 0.5 : 0.78))}px Cinzel, serif`;
+  // On the small one the red point is shorter, to leave room for a letter that can be read.
+  for (const d of [90, 180, 270, 0]) point(d, all || d ? r : r * 0.7, r * 0.24, d ? LIGHT : NORTH, d ? DARK : NORTH_DARK);
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${Math.round(r * (all ? 0.5 : 1))}px Cinzel, serif`;
   for (const [d, c] of [[0, 'N'], [90, 'E'], [180, 'S'], [270, 'W']] as const) {
     if (d && !all) continue;
-    const [x, y] = pointAt(facing, d, r * 1.31);
+    const [x, y] = pointAt(facing, d, r * (all ? 1.31 : 1.2));
     g.lineWidth = Math.max(2, r * 0.14); g.strokeStyle = EDGE; g.strokeText(c, x, y); g.fillStyle = d ? LIGHT : '#ff9a7d'; g.fillText(c, x, y);
   }
   g.restore();
