@@ -51,6 +51,22 @@ export const SETTLE_GENERAL = 114;
 type By<T> = Readonly<Record<'open' | 'stand' | 'gate', T>>;
 /** Defenders are worth so much, for 100 of the attackers: in the open, when they make a stand, and behind the gate of a city, where they make one too. */
 export const SETTLE_HOLDS: By<number> = { open: 99, stand: 115, gate: 116 };
+/**
+ * What the defenders are worth on a piece of real ground, for 100 on the open field, give or take 2. By the name of the ground
+ * (`siteKey` in fields.ts). Read off 96 battles on each by tests/campaign/settling/ground.ts, and kept near 100 as far as luck could explain them.
+ */
+export const SETTLE_GROUND: Readonly<Record<string, number>> = {
+  'kern-bend@0,300,30': 97, 'grapevine@100,250,170': 100, 'caliente-gate@600,-300,150': 99, 'cahuenga@100,0,330': 99,
+  'tujunga-wash@-300,-100,90': 101, 'swarthout-canyon@-800,600,335': 101, 'wrightwood@-300,0,330': 99, 'iron-canyon@400,-850,0': 101,
+  'redding-ford@-136,636,315': 98, 'shasta-hummocks@600,750,150': 98, 'sutter-buttes@150,0,110': 99, 'grapevine@-700,600,150': 101,
+  'redding-ford@1200,-800,90': 100, 'sutter-buttes@800,-100,240': 100, 'grapevine@500,100,270': 99, 'kern-bend@-850,750,170': 101,
+  'cahuenga@950,-850,180': 102, 'sutter-buttes@-400,1000,70': 100, 'grapevine@600,-800,210': 100, 'grapevine@1250,-550,270': 100,
+  'cahuenga@450,-1000,270': 99, 'grapevine@400,-1050,180': 102, 'caliente-gate@-600,550,90': 102, 'caliente-gate@800,-800,90': 100,
+  'tujunga-wash@250,350,60': 100, 'wrightwood@-300,-150,135': 99, 'wrightwood@750,-750,150': 102, 'iron-canyon@-600,900,150': 103,
+  'iron-canyon@700,-450,70': 102, 'iron-canyon@400,-1200,0': 100, 'tujunga-wash@-600,150,290': 100, 'shasta-hummocks@550,400,100': 101,
+  'shasta-hummocks@-800,-1000,90': 98, 'sutter-buttes@-1200,-850,90': 98, 'sutter-buttes@700,-1100,0': 100, 'kern-bend@500,1200,180': 102,
+  'kern-bend@-500,-800,210': 101, 'iron-canyon@-550,-500,110': 100, 'redding-ford@-400,-500,90': 100,
+};
 type Pair = readonly [number, number];
 /**
  * What the winner pays, in a hundred of as many of his own men as are worth what the beaten side is worth: when the

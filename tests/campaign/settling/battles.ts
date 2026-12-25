@@ -6,7 +6,7 @@ import { ARMY_UNITS, GARRISON_KINDS, SECOND_ARMY, START_LIST } from '../../../sr
 import type { Circumstance } from '../../../src/campaign/settle';
 import { TYPES } from '../../../src/data/units';
 import { resultOf } from '../../../src/render/campaign/outcome';
-import type { UnitType } from '../../../src/shared/battle';
+import type { Ground, UnitType } from '../../../src/shared/battle';
 import { FACTION_NAMES, type CampaignState } from '../../../src/shared/campaign';
 import type { FactionCode } from '../../../src/shared/hexmap';
 import { SIM } from '../../../src/sim';
@@ -127,9 +127,10 @@ export function met(c: Case): CampaignState {
   const armies = [{ id: 1, faction: 'basin' as const, name: '', hex: gate ? '7,0' : '19,0', left: 0, units: units(c.a) }, { id: 2, faction: 'cascadia' as const, name: '', hex: at, left: 0, units: units(c.d), ...(c.how === 'stand' && { stand: true }) }];
   return api.open!({ ...fresh, armies, garrisons: {}, nextId: 5000, battle: { attacker: 1, defender: 2, hex: at, seed: c.seed, ...(gate && { place: HOOD }) } });
 }
-export function fight(c: Case): Fought {
+/** `ground`: real ground to fight it on, else the open field. */
+export function fight(c: Case, ground?: Ground): Fought {
   const s = met(c), walls = api.battleWalls(s);
-  SIM.init({ seed: c.seed, armies: api.battleArmies(s)!, ...(walls.length && { walls }) });
+  SIM.init({ seed: c.seed, armies: api.battleArmies(s)!, ...(walls.length && { walls }), ...(ground && { ground }) });
   SIM.setAI(0, true); SIM.setAI(1, true); SIM.start();
   while (!SIM.S.over && SIM.S.t < LIMIT) SIM.step();
   const { over } = SIM.S, winner = over ? SIM.S.winner : -1, { units } = resultOf(SIM.S.units, winner);

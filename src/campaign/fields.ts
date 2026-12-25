@@ -1,12 +1,15 @@
 // The ground a battle is fought on (#229, Phase 4). A hex with a real battlefield in it is fought over there. Any other
 // takes one of the average battle maps of its kind of country (Eric, Dec 10: "a fixed set of average maps, a few per hex").
 import type { BattleSite, CampaignState, CampaignWorld } from '../shared/campaign';
-import type { BattleMap } from '../shared/hexmap';
+import type { BattleMap, BattleSquare } from '../shared/hexmap';
 import { armyById } from './armies';
 import { hashState } from './hash';
 
 /** Of ten ways into a hex, how many lead to its first map, the likeliest one. The others share the rest. */
 const FIRST = 6;
+
+/** What the rules call a piece of ground: "wrightwood@-300,0,330". */
+export const siteKey = ({ field, box: { x, y, facing } }: BattleSquare): string => `${field}@${x},${y},${facing}`;
 
 /** A number from 0 to n - 1 that is always the same for the same words. */
 const pick = (n: number, ...words: string[]): number => parseInt(hashState(words).slice(0, 8), 16) % n;
