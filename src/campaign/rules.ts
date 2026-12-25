@@ -67,8 +67,8 @@ export const SETTLE_GENERAL_FALLS = { full: 3, lacks: 2 } as const;
 export const SETTLE_LUCK: Readonly<Record<'winner' | 'beaten', Pair>> = { winner: [10, 190], beaten: [50, 150] };
 /** A winner never loses more than this for good, in a hundred of his men. One battle in a hundred cost more. */
 export const SETTLE_MOST = 72;
-/** From this strength on, for 100 of the other side's, one side cannot lose. On the safe side of every battle that the stronger side lost. */
-export const SETTLE_SURE = 350;
+/** From this strength on, for 100 of the other side's, one side cannot lose. By eye: of about 4,000 battles nobody lost with more than 210. */
+export const SETTLE_SURE = 250;
 
 // ---- The fog of war (Eric, Dec 23), in hexes of 10 miles. All first guesses. ----
 

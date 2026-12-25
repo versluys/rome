@@ -625,19 +625,20 @@ Eric, Dec 24, wanted to settle hopeless battles without playing them. Since #326
 
 - **It is his choice each time.** Fight stays. `settling` says how the pending battle can be settled, or null when none is pending. It is the same whichever side he is on.
 - **The game saves right before it is settled** (Eric, Dec 24), in the same slot as before a battle he plays: "Just before a battle". The save stands at the battle with both choices open.
-- **Strength** (`strength` in `src/campaign/settle.ts`) is what decides. It is the men of a side, each by the battle value of his unit (`val` in `src/data/units.ts`).
-  - Among many units a type can be worth more or less than that value, which comes from single units. `SETTLE_WORTH` has a number for each type, 100 being its value. Foot with little armor counts for about four fifths: Hinge Guards 79, Hide Shields 83, Warband 81, Quarry Swords 78, River Marines 80. Heavy horse counts for more: Kiln Riders 166, Cornel Lances 133. A type without a number counts as 100. Rules for which kind beats which made the odds no better, so there are none.
-  - A worn unit fights better than the men it has left: each man it lacks still counts for 7 in a hundred (`SETTLE_WORN`).
-  - An army with a general counts 13 in a hundred more (`SETTLE_GENERAL`). His guard is not counted besides, unless it is all there is.
-  - Defenders who make a stand count 15 in a hundred more, and behind the gate of a city 16 more (`SETTLE_HOLDS`). In a city they make a stand too, so the wall itself hardly changes who wins: the computer's attackers know how to storm a gate. It makes them pay more.
+- **Strength** (`strength` in `src/campaign/settle.ts`) is what decides. It is the men of a side, each by the battle value of his unit (`val` in `src/data/units.ts`), with these corrections:
+  - **Its type** (`SETTLE_WORTH`, 100 being its value). That value comes from single units, and among many a type can be worth more or less. Foot with little armor counts for less than four fifths, and Hide Shields for 81. Heavy horse counts for more: Kiln Riders 164, Cornel Lances 131. So do Skirmishers, 153. A type without a number counts as 100. Rules for which kind beats which made the odds no better, so there are none.
+  - **Losses.** A worn unit fights better than the men it has left: each man it lacks still counts for 7 in a hundred (`SETTLE_WORN`).
+  - **Shooters without cover.** Archers and skirmishers beyond two for every other man count for 59 in a hundred (`SETTLE_SHOOTERS`). An army of nothing but archers is weak.
+  - **A general** makes an army count 14 in a hundred more (`SETTLE_GENERAL`). His guard is not counted besides, unless it is all there is.
+  - **A stand** counts 15 in a hundred more, and the gate of a city 16 (`SETTLE_HOLDS`). In a city they make a stand too, so the wall itself hardly changes who wins: the computer's attackers know how to storm a gate. It makes them pay more.
 - **The odds** of the two sides are as their strengths, multiplied by themselves 10 times over (`SETTLE_POWER`). With equal strengths each wins about half the battles. A side a tenth stronger wins 72 in a hundred, one half as strong again 98.
 - **What he is told** is `odds`, in whole tens: of a hundred battles like this one, so many are won by the attackers. The luck itself is drawn by the exact chance.
-- **0 and 100 are only for a battle that one side cannot win:** one side has @SURE@ times the strength of the other or more (`SETTLE_SURE`). In the measured battles nobody lost with so much. Below that he is told 10 to 90, though at twice the strength the weaker side really wins less than 1 battle in a hundred. This takes the place of the older rule for hopeless battles, which asked for three times the men and 3.5 times their worth.
+- **0 and 100 are only for a battle that one side cannot win:** one side has 2.5 times the strength of the other or more (`SETTLE_SURE`). In the measured battles nobody lost with more than 2.1 times. Below 2.5 he is told 10 to 90, though at twice the strength the weaker side really wins about 1 battle in a hundred. This takes the place of the older rule for hopeless battles, which asked for three times the men and 3.5 times their worth.
 - **What the winner pays** is a share of as many of his own men as are worth what the beaten side is worth (`SETTLE_PRICE`). So the same enemy costs him the same, however many more he brings, and a hopeless battle costs him by the same rule as a close one. He never loses more than 72 in a hundred.
 - **The beaten side:** a share is killed (`SETTLE_KILLED`). The others run, and half of them come back, as after any battle.
 - **Who dies** goes by the size of a unit, by its kind (horse and foot most, archers least, `SETTLE_BLEEDS`) and by luck. No unit of the winner loses more than half of its men, or twice the share his whole side loses, whichever is more.
 - **Generals.** The rule after a battle is the same as ever: a general is dead when nobody of his guard is left. A general who wins lives. A beaten one falls 3 times in a hundred when his guard was whole before the battle, and 2 times more for each man it lacked (`SETTLE_GENERAL_FALLS`). When he lives, at least one man of the guard comes home with him.
-- **It never ends in a draw.** A played battle has no time limit. It ends in a draw only when both sides break in the same moment, which happened in @DRAWN@.
+- **It never ends in a draw.** A played battle has no time limit. It ends in a draw only when both sides break in the same moment, which happened in 4 of the 4,264 measured battles.
 - **He is told a range beforehand** for each side: the men it loses for good, at least and at most. The result is always inside it. When both sides can win, one range has to hold both his victory and his defeat, so it is wide.
 - **It repeats.** The luck comes from the seed of the battle, not from the campaign's own numbers. Asking changes nothing, and a loaded save gives the same result.
 - **What follows is the same as after a played battle,** because it is the same `battle` order: the place falls, survivors run, generals, news, and the count of battles won and lost.
@@ -654,7 +655,7 @@ All in `src/campaign/rules.ts`, except the six hexes round an army, which are in
 | Men who fled and come back | 50% | Nothing to measure it by yet. At 100% a rout costs little, at 0% every defeat ends an army |
 | Far bigger | 3 to 1 in men | The Lead's guess |
 | Units in an army | at most 20 | Eric, Dec 24, for now |
-| Settling: one side cannot win | from @SURE@ times the strength | Above every measured battle that the stronger side lost, with some room |
+| Settling: one side cannot win | from 2.5 times the strength | Above every measured battle that the stronger side lost, with some room |
 | Settling: the luck of one unit | 10 to 190 in a hundred for the winner, 50 to 150 for the beaten | By eye. The other numbers of the rule are measured |
 | Garrisons | 1, 2 and 3 units at sizes 3, 4 and 5, and one more in the seat | The Lead's guess. He can settle every one of them since #326 |
 | The second army | 2 foot, 1 skirmishers, 1 archers | Big enough that a main army has to fight it |
@@ -841,33 +842,43 @@ Dec 24, on the real map: 24 campaigns of 14 turns, each faction against each oth
 
 ### Settling: the measured battles
 
-Dec 24: 432 battles fought by the Sim with the computer on both sides, 24 for each row: three main armies (Aquilar's, Morivik's and Almadena's), each against the men of another faction, 8 seeds each, on the field the campaign gives them (gates are stormed, #315). The defenders are either foot and archers, as in a garrison, or a main army worn down to that size, with its general and horse. The attackers won all 432.
+Dec 25: 4,264 battles fought by the Sim with the computer on both sides, between armies as the campaign makes and places them, with the unit numbers proposed in #326. The numbers of the rule are read off 1,712 of them: starting armies, second armies, garrisons and armies of any units a player could raise, from 3 to 20 units, most of them with losses, from about 1 to 3 up to more than 3 to 1, in the open, against a stand and at a gate. One number, for shooters without cover, comes from 359 armies of only one or two kinds of unit. The other 2,193 were held back, and these are the ones below. Which kinds of number the rule has was decided while many of the held-back battles could be seen already, all but the last row. None of them went into the numbers.
 
-| Where | Defenders | Men | Attackers lost for good, average (least to most) | The range for that battle | Defenders killed, average |
-|---|---|---|---|---|---|
-| Open field, no stand | garrison's units | 590 against 196 | 28 (9 to 57) | 19 to 103 | 67 |
-|  |  | 590 against 131 | 15 (4 to 32) | 13 to 69 | 55 |
-|  |  | 590 against 73 | 0 | 8 to 43 | 6 |
-|  | worn army | 590 against 197 | 81 (47 to 136) | 20 to 108 | 110 |
-|  |  | 590 against 131 | 53 (27 to 86) | 13 to 72 | 82 |
-|  |  | 590 against 73 | 36 (11 to 73) | 7 to 40 | 51 |
-| Stand in the open | garrison's units | 590 against 196 | 55 (30 to 102) | 37 to 121 | 111 |
-|  |  | 590 against 131 | 42 (11 to 80) | 25 to 81 | 75 |
-|  |  | 590 against 73 | 20 (7 to 38) | 16 to 51 | 46 |
-|  | worn army | 590 against 197 | 96 (57 to 183) | 39 to 128 | 131 |
-|  |  | 590 against 131 | 72 (33 to 132) | 26 to 85 | 99 |
-|  |  | 590 against 73 | 46 (27 to 71) | 15 to 48 | 60 |
-| City wall, 30 m gate, stand | garrison's units | 590 against 196 | 96 (44 to 207) | 47 to 177 | 105 |
-|  |  | 590 against 131 | 68 (31 to 119) | 31 to 119 | 72 |
-|  |  | 590 against 73 | 30 (7 to 62) | 20 to 74 | 41 |
-|  | worn army | 590 against 197 | 113 (63 to 180) | 49 to 186 | 115 |
-|  |  | 590 against 131 | 101 (61 to 168) | 33 to 124 | 80 |
-|  |  | 590 against 73 | 73 (43 to 117) | 18 to 69 | 48 |
+Each pair is the real battles first and the settled ones after. Lost means lost for good, in a hundred of the men who came.
 
-- **Three measured battles in four are inside the range** (321 of 432). By design one in ten is below and one in ten above. Most of the others are bands of 73 without an order to stand, who ran at once and cost nothing.
-- **A worn army with its general costs more than a garrison** of the same size, up to twice as much. The range does not tell the two apart.
-- **At three to one or worse no garrison and no stand ever held,** as in "Cities and stands".
-- **Men alone do not decide it.** 240 more battles, 4 seeds each, with attackers of one kind against the best foot of three factions. The attackers lost 31 of them, all with Archers or Hide Shields: 29 where their men were worth 1.5 to 1.8 times the defenders', and 2 at 2.7 and 2.8. Then 96 battles of Archers and Hide Shields worth exactly 3 times the defenders, 8 seeds each: they won them all, though Hide Shields paid up to nearly twice the most the range allows. So the limit is 3.5.
+| Battles held back | Number | Attackers win | Attackers lose | Defenders lose |
+|---|---|---|---|---|
+| Armies of all sorts and sizes | 581 | 61%, 61% | 48%, 48% | 60%, 61% |
+| of these in the open | 262 | 55%, 53% | 50%, 51% | 55%, 54% |
+| against a stand | 108 | 59%, 59% | 49%, 49% | 63%, 65% |
+| at a gate | 211 | 69%, 72% | 44%, 43% | 66%, 68% |
+| Two starting armies, open | 317 | 56%, 51% | 61%, 57% | 64%, 58% |
+| Two starting armies, stand | 100 | 9%, 20% | 75%, 72% | 54%, 52% |
+| Starting army against 70% of one, stand | 103 | 83%, 86% | 48%, 42% | 82%, 81% |
+| Starting army against 70% of one, gate | 100 | 82%, 85% | 50%, 48% | 76%, 77% |
+| Starting army against 50% of one, gate | 112 | 100%, 99% | 30%, 33% | 79%, 81% |
+| Starting army against second army and garrison, gate | 100 | 87%, 98% | 45%, 35% | 73%, 80% |
+| Second army against a garrison of 2, gate | 103 | 100%, 97% | 24%, 34% | 77%, 80% |
+| 70% of a starting army against a whole one, open | 100 | 2%, 4% | 77%, 75% | 32%, 30% |
+| Starting army against second army, open | 112 | 100%, 100% | 8%, 15% | 69%, 76% |
+| Two second armies, open | 100 | 39%, 50% | 55%, 56% | 47%, 56% |
+| Armies of one or two kinds of unit | 363 | 56%, 57% | 49%, 49% | 60%, 59% |
+
+- **Over all sorts of battles the settled result is as good as the real one,** on average. When he is told 80 or 90 in a hundred, the real battles are won that often.
+- **For one pair of armies the odds can be off by more.** Of 48 pairs with 25 to 29 battles each, 11 differ by more than 10 in a hundred. Chance alone gives some of these. Three are too far off for that: Tallas's starting army is worse at a gate than the rule says (against Almadena's second army and garrison it won 60 in a hundred and not 98, against Morivik's army at 70% it won 56 and not 85), and Morivik's second army is worse against Aquilar's (12 and not 48).
+- **Horse at a gate is part of it.** Where three in ten of the attackers' men or more ride, they won 60 battles in a hundred at a gate, and the rule says 75.
+- **A very strong army in the open pays less than he is told.** A starting army that meets a second army loses 8 in a hundred, and the rule says 15.
+- **Between two whole starting armies a stand holds more often than the rule says,** 91 in a hundred against 80. In the open the attackers do a little better: 56 against 51. The same army on both sides gave the attackers 88 of 160.
+- **Generals.** In the battles the numbers come from, 7 of 1,318 winning generals fell and 122 of 1,018 beaten ones. The rule lets 122 fall there in all. In the named battles it lets 71 fall where 39 did.
+- **The losses lie inside the ranges he is told** 93 times in a hundred in all sorts of battles, and about 3 times in 4 where one side cannot win, because there is then only one range.
+- **Draws:** 4 of 4,264. Both sides broke at the same moment. No battle went on for longer than 25 minutes.
+- **One side cannot lose from 2.5 times the strength on.** The strongest side that lost had 2.1 times. From 2.25 times on nobody lost, in about 670 battles. In 97 more, masses of poor troops had 1.5 to 3.5 times the strength of a little of the best foot, and won them all.
+
+**To measure again,** after the units or the battle rules have changed, with an empty folder of your own outside the repo:
+
+`npx tsx tests/campaign/settling/run.ts <folder> 1700 25 800 600 4 write`
+
+It takes about an hour and a half with 4 workers, goes on where it stopped, writes the numbers into `src/campaign/rules.ts` and prints the comparison above. With only a folder it fights 8 battles in a few seconds and changes nothing. The top of the script says what each number is. The raw results are not in the repo. The numbers quoted here and in "Settling a battle" are then to be brought up to date by hand.
 
 ### Chases
 

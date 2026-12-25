@@ -116,6 +116,12 @@ describe('settling a battle', () => {
     expect(strength([...units('rr_legate', 5, 90), ...foot])).toBe(strength([...guard, ...foot]));
     expect(strength(guard)).toBeGreaterThan(strength(units('rr_legate', 5, 90)));
     for (const how of ['stand', 'gate'] as const) expect(chances(foot, foot, how).chance).toBeLessThan(3500);
+    // Two thin units are worth more than one whole one with as many men, and archers less when nobody stands before them.
+    const [whole] = units('heavy', 80, 1);
+    expect(strength([{ ...whole!, men: 40 }, { ...whole!, id: 2, men: 40 }])).toBeGreaterThan(strength([whole!]));
+    const bows = units('archer', 600, 50);
+    expect(strength([...bows, ...foot]) - strength(foot)).toBeGreaterThan(strength(bows));
+    expect(strength([...bows, ...units('archer', 60, 80)])).toBeGreaterThan(strength(bows));
   });
 
   it('lets a beaten general fall now and then, more often when his guard was thin before', () => {
