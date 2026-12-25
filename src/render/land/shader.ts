@@ -106,20 +106,23 @@ export class GroundPlugin extends LandPluginBase {
   // where no formation can stand: the sim's word inside the square, the slope outside it
   float side = max(abs(P.x), abs(P.y)), inside = smoothstep(landShift.z + 1.0, landShift.z - 9.0, side);
   vec4 sh = texture2D(landShut, P / (2.0 * landShift.w) + 0.5);
-  float shut = mix(smoothstep(${f(STEEP - 0.06)}, ${f(STEEP + 0.06)}, slope), sh.r, inside);
+  // past the edge the sim's word fades out raggedly, so that no line shows where the square ends
+  float fade = smoothstep(landShift.z + 62.0, landShift.z - 4.0, side + (g2.g - 0.5) * 90.0 * step(landShift.z - 4.0, side) + (g3.g - 0.5) * 24.0 * step(landShift.z - 4.0, side));
+  float shut = mix(smoothstep(${f(STEEP - 0.06)}, ${f(STEEP + 0.06)}, slope), sh.r, max(fade, inside));
   float rock = smoothstep(0.40, 0.60, shut + ((g3.b - 0.5) * 0.30 + (g2.g - 0.5) * 0.24) * (1.0 - abs(2.0 * shut - 1.0) * 0.55));
   float loose = smoothstep(${f(STEEP * 0.52)}, ${f(STEEP)}, slope + (g3.g - 0.5) * 0.16) * smoothstep(0.35, 0.62, g3.b * 0.6 + g4.b * 0.25 + g2.b * 0.2) * (1.0 - bank);
   col = mix(col, gravel * 0.96, loose * 0.7);
   vec2 bump = vec2(0.0); float lift = 0.0;
   if (rock > 0.01) {
-    // beds of stone that lie nearly level, broken by gullies that run down the slope
-    float h = vPositionW.y; vec2 down = grad / max(slope, 0.05); float along = dot(P, vec2(-down.y, down.x));
-    vec4 gu = texture2D(landGrain, vec2(along / 26.0, h / 90.0)), be = texture2D(landGrain, vec2(along / 90.0, h / 13.0 + g2.r * 0.10));
-    float seam = smoothstep(0.52, 0.66, be.g), crack = smoothstep(0.70, 0.95, gu.b);
-    vec3 stone = mix(${v3(T.rockA)}, ${v3(T.rockC)}, clamp(g1.g * 1.6 - 0.45 + (be.r - 0.5) * 0.9, 0.0, 1.0));
-    stone = mix(stone, ${v3(T.rockB)}, clamp(seam * 0.30 + crack * 0.60 + (0.45 - g2.g) * 0.8, 0.0, 0.85));
+    // beds of stone that lie nearly level, and gullies that run down the slope: two fixed directions, mixed by which way it falls
+    float h = vPositionW.y; vec2 down = grad / max(slope, 0.05); float ew = smoothstep(0.25, 0.75, down.x * down.x);
+    float gully = mix(texture2D(landGrain, vec2(P.x + g2.r * 9.0, P.y * 0.42) / 43.0).g, texture2D(landGrain, vec2(P.y + g2.r * 9.0, P.x * 0.42) / 43.0 + 0.4).g, ew);
+    gully = mix(0.5, gully, 0.35 + 0.65 * smoothstep(0.35, 0.65, g1.b)) * 0.72 + g3.b * 0.28;
+    float bed = texture2D(landGrain, vec2((P.x + P.y) / 160.0, h / 19.0 + g2.r * 0.16)).g, crack = smoothstep(0.60, 0.30, gully);
+    vec3 stone = mix(${v3(T.rockA)}, ${v3(T.rockC)}, clamp(g1.g * 1.5 - 0.40 + (bed - 0.5) * 0.7 + (g3.r - 0.5) * 0.35, 0.0, 1.0));
+    stone = mix(stone, ${v3(T.rockB)}, clamp(crack * 0.34 + (0.48 - g2.g) * 0.8, 0.0, 0.75));
     stone *= 0.92 + 0.16 * g4.g + (g3.g - 0.5) * 0.10;
-    col = mix(col, stone, rock); lift = rock * (crack * -0.16 + (be.g - 0.5) * 0.25);
+    col = mix(col, stone, rock); lift = rock * ((gully - 0.5) * 0.50 + (bed - 0.5) * 0.18);
     float e = 0.035; bump = vec2(texture2D(landGrain, P / 13.0 + vec2(e, 0.0)).g - g3.g, texture2D(landGrain, P / 13.0 + vec2(0.0, e)).g - g3.g) * 0.8 * rock;
   }
   bump += vec2(texture2D(landGrain, P.yx / 3.1 + vec2(0.0, 0.03)).g - g4.g, texture2D(landGrain, P.yx / 3.1 + vec2(0.03, 0.0)).g - g4.g) * close * 0.55;
