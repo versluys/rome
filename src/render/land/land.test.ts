@@ -11,6 +11,7 @@ import { choicesOf } from './picker';
 import { FEW, plantsOf, shadePicture, SHADE_M, SHADE_PX, zonesOf } from './plants';
 import { around, fold, fromField, LEVELS, LEVELS_SMALL, shapeLand, strike, toField, triangles, type Land } from './shape';
 import { openGround, siteFromUrl, siteOfField, type LandGround } from './site';
+import { DEEP, waterSheet } from './water';
 import { groundWords, LOST_GROUND, OPEN_FIELD } from './words';
 
 const site = (id: string) => siteOfField(list.fields.find(f => f.id === id)!);
@@ -108,6 +109,12 @@ describe('what is on the land', () => {
     expect(trees.length).toBeGreaterThan(20); expect(trees.length).toBeLessThan(410_000 / 200);
     const forest = plantsOf({ ...soil, cover: () => 'forest', steep: () => false }, zones, FEW).filter(o => o.kind === 'pine' && Math.max(Math.abs(o.x), Math.abs(o.z)) < SIM.HALF);
     expect(forest.length).toBeGreaterThan(400); expect(forest.length).toBeLessThan(410_000 / 130);
+  });
+  it('lays water on the bed of a river, never deeper than a man\'s shins and never up a bluff, and none where the land is dry', async () => {
+    const g = await open('redding-ford'), out = around(g.field, g.covers, g.site.box, SIM.HALF), land = shapeLand(SIM.H, SIM.tooSteep, out), w = waterSheet(land, g, out)!, P = w.positions!;
+    let wet = 0; for (let i = 0; i < P.length; i += 3) { const d = P[i + 1]! - land.at(P[i]!, P[i + 2]!); expect(d).toBeLessThan(DEEP + 0.01); if (d > 0.1) wet++; }
+    expect(wet).toBeGreaterThan(500); expect(Math.max(...w.indices!)).toBeLessThan(P.length / 3);
+    expect(waterSheet(land, { ...g, covers: g.covers.map(c => (c === 'water' ? 'grass' : c)) }, out)).toBeNull();
   });
   it('lays shade away from the sun', () => {
     const s = shadePicture([{ kind: 'oak', x: 0, z: 0, size: 7, turn: 0, color: [1, 1, 1] }]), at = (x: number, z: number) => s[Math.floor((z + SHADE_M / 2) / SHADE_M * SHADE_PX) * SHADE_PX + Math.floor((x + SHADE_M / 2) / SHADE_M * SHADE_PX)]!;
