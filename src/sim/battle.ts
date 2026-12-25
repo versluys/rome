@@ -886,8 +886,8 @@ export const SIM = (() => {
 
   // ---------- unit logic ----------
   function moveAnchor(u, x, z, dt, attack, aim) {
-    let via = false;
-    if (S.nav) { const w = wayPoint(u, x, z, aim); if (w) { via = true; x = w[0]; z = w[1]; } }
+    let via = false, wall = false; // on the way round steep ground, or by a gate
+    if (S.nav) { const w = wayPoint(u, x, z, aim); if (w) { via = wall = true; x = w[0]; z = w[1]; } }
     if (S.land) { const w = landWay(u, x, z); if (w) { via = true; x = w[0]; z = w[1]; } }
     const dx = x - u.cx, dz = z - u.cz, d = hypot(dx, dz);
     if (d < 0.4) {
@@ -902,7 +902,7 @@ export const SIM = (() => {
     const st = Math.min(d, sp * dt), ox = u.cx, oz = u.cz;
     u.cx += dx / d * st; u.cz += dz / d * st; u.moving = true;
     if (S.nav) keepAnchor(u, ox, oz);
-    if (S.land) { footing(u, ox, oz); if (via && !S.nav && d > 3) u.ta = atan2(dx, dz); }
+    if (S.land) { footing(u, ox, oz); if (via && !wall && d > 3) u.ta = atan2(dx, dz); }
     if (!via && !attack && d > 3 && u.order.fa === undefined) u.ta = atan2(dx, dz);
   }
 

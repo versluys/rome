@@ -65,6 +65,20 @@ describe('a march to the foot of a cliff', () => {
     while (u.order.kind === 'move' && SIM.S.t < 120) SIM.step();
     expect(u.order.kind).toBe('hold'); expect(Math.abs(u.cz)).toBeLessThan(2); expect(Math.abs(u.cx - 25 + gap)).toBeLessThan(12);
   });
+  it('and goes round a corner of steep ground when the battle has walls', () => {
+    // QC's rough field number 11: hills by formula, 40 points along an edge
+    let r = 11 * 9301 + 49297; const q = () => { r = (Math.imul(r, 1103515245) + 12345) & 0x7fffffff; return r / 0x7fffffff; };
+    const hills = Array.from({ length: 3 + Math.floor(q() * 8) }, () => ({ x: q() * 640 - 320, z: q() * 640 - 320, h: (q() - 0.35) * 60, r: 25 + q() * 110 })), tilt = (q() - 0.5) * 0.4;
+    const n = 40, cell = 640 / 39, height: number[] = [];
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const x = i * cell - 320, z = 320 - j * cell;
+      height.push(Math.round(100 * (tilt * z + hills.reduce((sum, k) => sum + k.h * Math.max(0, 1 - ((x - k.x) ** 2 + (z - k.z) ** 2) / k.r ** 2), 0))));
+    }
+    begin({ seed: 11, ground: { n, cell, height }, walls: [{ x1: -200, z1: -200, x2: -150, z2: -200 }], armies: [one('heavy', 185, 250, 80), one('archer', -310, 310, 1)] });
+    const u = units()[0]!; SIM.orderMove([u], 183.7, 204.2, false);
+    while (u.order.kind === 'move' && SIM.S.t < 200) SIM.step();
+    expect(u.order.kind).toBe('hold'); expect(Math.hypot(u.cx - 183.7, u.cz - 204.2)).toBeLessThan(12); // the goal is beside the slope, so it stops a little short; stuck, it stood 37 m away
+  });
   for (const gap of [15, 40]) it(`and at the side of a pass ${gap} m wide`, () => {
     begin({ seed: 1, ground: ridge(gap), armies: [one('heavy', -20, -50), one('archer', -310, 310, 1)] });
     const u = units()[0]!; SIM.orderMove([u], gap / 2 - 3, 100, false);
