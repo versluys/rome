@@ -47,7 +47,7 @@ import { planVoyage, reachBySea, refuge, setSail } from './sailing';
 import { stormHere } from './weather';
 import { nextTurn, walkOn } from './season';
 import { settling } from './settle';
-import { buysMetal } from './caravans';
+import { buysMetal, idle } from './caravans';
 import { openTo, partners, tradeRoads, viewCaravans } from './trade';
 import { eyes, posts, sight } from './sight';
 import { newGame } from './start';
@@ -187,6 +187,6 @@ export const createCampaign: CreateCampaign = world => {
       harbors: s => harbors(land, withEconomy(land, s), ground(land, s).known),
       passages: s => land.water.passages.map(p => ({ id: p.id, name: p.name, hex: p.hex, holder: holdsPort(s, p.port) })),
     },
-    trade: { caravans: s => viewCaravans(land, withEconomy(land, s)), roads: s => tradeRoads(land, withEconomy(land, s)), buying: s => buysMetal(s, s.player), partners: s => partners(land, withEconomy(land, s)) },
+    trade: { caravans: s => viewCaravans(land, withEconomy(land, s)), roads: s => tradeRoads(land, withEconomy(land, s)), buying: s => buysMetal(s, s.player), idle: s => idle(land, withEconomy(land, s)), partners: s => partners(land, withEconomy(land, s)) },
   };
 };

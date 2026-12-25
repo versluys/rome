@@ -594,7 +594,7 @@ export interface CampaignApi {
 
 /** A caravan the player sees. `load` is there when it is his, or near enough to count. `way` and `turns` only for his own; no `turns` while snow closes the way. */
 export interface CaravanView { readonly id: number; readonly from: FactionCode; readonly to: FactionCode; readonly hex: string; readonly mine: boolean; readonly load?: Goods; readonly way?: readonly string[]; readonly turns?: number }
-/** A road that metal can take between two factions, as the player knows it. `price`: the freight alone, for a full load of tin. `cut`: why nothing gets through now, in plain words, and `cutAt` the hex on the road where. */
+/** A road that metal can take between two factions, as the player knows it. `used`: the cheapest open one, while one of the two sells to the other and that one buys. `price`: the freight alone, for a full load of tin. `cut`: why nothing gets through now, in plain words, and `cutAt` the hex on the road where. */
 export interface TradeRoad { readonly id: string; readonly name: string; readonly between: readonly [FactionCode, FactionCode]; readonly hexes: readonly string[]; readonly turns: number; readonly price: number; readonly used: boolean; readonly cut?: string; readonly cutAt?: string }
 /** The tin road (#257). Never tells of a caravan or an army the player cannot see. */
 export interface TradeApi {
@@ -603,6 +603,8 @@ export interface TradeApi {
   roads(s: CampaignState): readonly TradeRoad[];
   /** Whether his cities buy metal from others. Off after `trade` with his own faction and `open: false`. */
   buying(s: CampaignState): boolean;
+  /** Why none of his cities will send for metal at the end of this turn, in plain words. Undefined when one will, or when none of his men need bronze. */
+  idle(s: CampaignState): string | undefined;
   /** For each other faction: whether he sells to it and it to him, and what a load of tin or copper costs now, metal and freight together. */
   partners(s: CampaignState): readonly { readonly faction: FactionCode; readonly sells: boolean; readonly buys: boolean; readonly prices: Goods; readonly why?: string }[];
 }
@@ -629,7 +631,7 @@ export interface CampaignView {
   /** False while a battle is open: there is no saving during one (Eric, Dec 22). */
   canSave(): boolean;
   /** What a panel shows, worked out by the engine from the state of this moment. */
-  readonly books: { realm(): RealmView; city(place: PlaceId): CityView | null; places(): ReadonlyMap<PlaceId, PlaceView> };
+  readonly books: { realm(): RealmView; city(place: PlaceId): CityView | null; places(): ReadonlyMap<PlaceId, PlaceView>; readonly trade?: { readonly [K in keyof TradeApi]: () => ReturnType<TradeApi[K]> } };
   /** Carries out an order from a panel at once, and the map follows. True, or why it was refused, in plain words. */
   keep(o: HouseOrder): true | string;
   /** True while the menu covers the map: it stops drawing and takes no input. */

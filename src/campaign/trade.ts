@@ -3,7 +3,7 @@
 import { FACTION_NAMES, FACTIONS, type CampaignState, type CaravanView, type TradeApi, type TradeRoad } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
 import { findPath, stepCost, turnStops, type MarchMap, type Path } from '../shared/march';
-import { caravansOf, dangers, drives, freight, offers, other, roadMap, sells } from './caravans';
+import { buysMetal, caravansOf, dangers, drives, freight, offers, other, roadMap, sells } from './caravans';
 import { change, held } from './economy';
 import type { Land, Place } from './land';
 import { fieldsBronze, METALS, mined, type Metal } from './metal';
@@ -68,7 +68,7 @@ function between(l: Land, s: CampaignState, tin: FactionCode, copper: FactionCod
     closed.add(via[0]!);
   }
   // Two ways that share a name are one road: the first of them that is open.
-  const one = out.filter((r, i) => (r.cut ? !out.some((x, j) => x.name === r.name && (!x.cut || j < i)) : out.findIndex(x => x.name === r.name && !x.cut) === i)), first = one.find(r => !r.cut);
+  const one = out.filter((r, i) => (r.cut ? !out.some((x, j) => x.name === r.name && (!x.cut || j < i)) : out.findIndex(x => x.name === r.name && !x.cut) === i)), goes = (from: FactionCode, to: FactionCode): boolean => fieldsBronze(to) && buysMetal(s, to) && sells(l, s, from, to), first = goes(tin, copper) || goes(copper, tin) ? one.find(r => !r.cut) : undefined;
   return one.map(r => ({ ...r, used: r === first }));
 }
 export function tradeRoads(l: Land, s: CampaignState): readonly TradeRoad[] {

@@ -51,6 +51,6 @@ export const openCampaign: OpenCampaign = async (root, start, host) => {
     h('div', { class: 'row' }, h('button', { type: 'button', class: 'main', text: 'End turn', onclick: () => void end() }), h('button', { type: 'button', text: 'Menu', onclick: () => host.menu() })),
     news));
   draw();
-  const t = api.trade!, trade: TradeBook = { caravans: () => t.caravans(s), roads: () => t.roads(s), buying: () => t.buying(s), partners: () => t.partners(s) }, books = { realm: () => api.realm(s), city: (p: string) => api.city(s, p), places: () => api.places(s), trade };
+  const t = api.trade!, trade: TradeBook = { caravans: () => t.caravans(s), roads: () => t.roads(s), buying: () => t.buying(s), idle: () => t.idle(s), partners: () => t.partners(s) }, books = { realm: () => api.realm(s), city: (p: string) => api.city(s, p), places: () => api.places(s), trade };
   return { state: () => s, canSave: () => true, books, keep: o => { const r = api.apply(s, o); if (!r.ok) return r.reason; s = r.state; draw(); host.changed(s, r.events); return true; }, pause: () => undefined, close: () => root.replaceChildren() };
 };

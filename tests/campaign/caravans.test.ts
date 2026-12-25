@@ -151,6 +151,18 @@ describe('whom he sells to', () => {
     g.do({ kind: 'trade', to: 'basin', open: true }).do(end);
     expect(api.trade!.buying(g.s)).toBe(true); expect(on(g)).toHaveLength(1);
   });
+  it('he is told why no caravan will set out, and a road is in use only while somebody buys', () => {
+    const g = noCopper(game('basin')), t = api.trade!, live = () => t.roads(g.s).some(r => r.used), start = g.s;
+    expect(t.idle(g.s)).toBeUndefined(); expect(live()).toBe(true);
+    g.do({ kind: 'trade', to: 'basin', open: false });
+    expect(t.idle(g.s)).toBe('You have told your cities to buy none.'); expect(live()).toBe(false);
+    g.s = eco(start, { treasury: { ...start.economy!.treasury, basin: { coin: METAL_RESERVE, grain: 900 } } });
+    expect(t.idle(g.s)).toMatch(/^The next load costs \d+ coin\. Your cities send for it once that leaves 300 in your treasury\.$/);
+    g.do(end); expect(on(g)).toEqual([]);
+    g.s = eco(start, { stores: { ...start.economy!.stores, 'capital:r-basin': { bronze: 40 } } });
+    expect(t.idle(g.s)).toBe('Your cities have bronze enough.');
+    expect(t.idle(game('valley').s)).toBeUndefined();
+  });
   it('a steward sells nothing to a player who holds a place that was his', () => {
     const g = game('basin');
     expect(api.trade!.partners({ ...g.s, regions: { ...g.s.regions, 'r-southland': 'basin' } }).find(p => p.faction === 'southland')).toMatchObject({ buys: false, why: 'Almadena sells you nothing.' });

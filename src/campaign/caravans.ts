@@ -100,11 +100,24 @@ export function offers(l: Land, s: CampaignState, to: FactionCode, metal: Metal,
 export const buysMetal = (s: CampaignState, f: FactionCode): boolean => !s.economy?.shut?.[f]?.includes(f);
 /** What a faction sends for at the end of this turn, if anything. The same rule for the player and the stewards. */
 export function deal(l: Land, s: CampaignState, f: FactionCode): Deal | undefined {
-  if (!fieldsBronze(f)) return undefined;
-  const want = Math.min(LOAD[1], Math.ceil((BRONZE_AIM - bronzeOf(l, s, f)) / BATCH.bronze));
-  if (want < LOAD[0]) return undefined;
-  const best = METALS.flatMap(m => offers(l, s, f, m, want)).filter(d => d.from === f || buysMetal(s, f)).reduce<Deal | undefined>((a, b) => (a && a.price * b.batches <= b.price * a.batches ? a : b), undefined);
+  const best = cheapest(l, s, f);
   return best && s.economy!.treasury[f].coin - best.price >= METAL_RESERVE ? best : undefined;
+}
+/** Whether a faction is short of bronze, and by how many batches. */
+const wanted = (l: Land, s: CampaignState, f: FactionCode): number => (fieldsBronze(f) ? Math.min(LOAD[1], Math.ceil((BRONZE_AIM - bronzeOf(l, s, f)) / BATCH.bronze)) : 0);
+function cheapest(l: Land, s: CampaignState, f: FactionCode): Deal | undefined {
+  const want = wanted(l, s, f);
+  if (want < LOAD[0]) return undefined;
+  return METALS.flatMap(m => offers(l, s, f, m, want)).filter(d => d.from === f || buysMetal(s, f)).reduce<Deal | undefined>((a, b) => (a && a.price * b.batches <= b.price * a.batches ? a : b), undefined);
+}
+/** Why the player's cities send for nothing at the end of this turn. */
+export function idle(l: Land, s: CampaignState): string | undefined {
+  const f = s.player;
+  if (!fieldsBronze(f)) return undefined;
+  if (wanted(l, s, f) < LOAD[0]) return 'Your cities have bronze enough.';
+  const best = cheapest(l, s, f);
+  if (!best) return buysMetal(s, f) ? 'Nobody you can reach has metal to sell you.' : 'You have told your cities to buy none.';
+  return s.economy!.treasury[f].coin - best.price >= METAL_RESERVE ? undefined : `The next load costs ${best.price} coin. Your cities send for it once that leaves ${METAL_RESERVE} in your treasury.`;
 }
 
 // ---- The end of the turn ----

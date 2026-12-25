@@ -22,7 +22,7 @@ const api = createCampaign(realWorld()), t = api.trade!, SEAT = 'capital:payette
 function table(faction: FactionCode, change: (s: CampaignState) => CampaignState = s => s, told = true) {
   let s = change(api.newGame({ seed: 7, faction, ...(faction === 'valley' && { heir: 'livara' as const }) })), page: Page | null = null;
   const given: HouseOrder[] = [], asked: string[] = [];
-  const trade = { caravans: () => t.caravans(s), roads: () => t.roads(s), buying: () => t.buying(s), partners: () => t.partners(s) };
+  const trade = { caravans: () => t.caravans(s), roads: () => t.roads(s), buying: () => t.buying(s), idle: () => t.idle(s), partners: () => t.partners(s) };
   const view = {
     state: () => s, books: { realm: () => api.realm(s), city: (p: string) => api.city(s, p), places: () => api.places(s), ...(told && { trade }) },
     keep: (o: HouseOrder) => { const r = api.apply(s, o); if (!r.ok) return r.reason; given.push(o); s = r.state; return true; },
@@ -186,7 +186,7 @@ describe('what explains is in a tooltip (#300)', () => {
       for (let turn = 0; turn < 3; turn++) {
         if (turn) g.end();
         if (g.state().battle) break;
-        const why = new Set(t.partners(g.state()).map(p => p.why)), check = (e: FakeEl | undefined) => { for (const x of e?.all() ?? []) { const own = x.kids.filter(k => typeof k === 'string').join('').trim(); if (own && !why.has(own)) expect(allowed.some(r => r.test(own)), `${f}: "${own}"`).toBe(true); } };
+        const why = new Set([...t.partners(g.state()).map(p => p.why), t.idle(g.state())]), check = (e: FakeEl | undefined) => { for (const x of e?.all() ?? []) { const own = x.kids.filter(k => typeof k === 'string').join('').trim(); if (own && !why.has(own)) expect(allowed.some(r => r.test(own)), `${f}: "${own}"`).toBe(true); } };
         g.house.open(null); check(g.panel('trade'));
         for (const p of api.places(g.state()).values()) if (p.faction === f) { g.house.open(p.id); check(g.panel('stores')); }
       }

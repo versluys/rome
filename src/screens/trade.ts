@@ -9,8 +9,7 @@ import { explained } from './page';
 
 /** `TradeApi` for the state of this moment. */
 export type TradeBook = { readonly [K in keyof TradeApi]: () => ReturnType<TradeApi[K]> };
-/** The map hands it over beside its other books. Missing while the map does not: then the panels show what the city's own view tells. */
-export const tradeOf = (view: CampaignView): TradeBook | undefined => (view.books as CampaignView['books'] & { readonly trade?: TradeBook }).trade;
+export const tradeOf = (view: CampaignView): TradeBook | undefined => view.books.trade;
 
 const cap = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
 /** Where a caravan of his goes. Its way ends there. */
@@ -76,7 +75,9 @@ export function tradeSection(i: TradeInput): HTMLElement | false {
 
   const load = (c: CaravanView): string => loadWords(c.load as Goods), goal = (c: CaravanView): string => names.get(goalOf(c)) ?? FACTION_NAMES[c.to];
   const going = (c: CaravanView): string => (c.to !== player ? `${load(c)} to ${FACTION_NAMES[c.to]}` : c.from === player ? `${load(c)} to ${goal(c)}` : `${load(c)} from ${FACTION_NAMES[c.from]} to ${goal(c)}`);
+  const why = trade.idle();
   const road: (HTMLElement | false)[] = [h('div', { class: 'headline' }, h('h3', { text: 'On the road' }), !mine.length && h('span', { class: 'quiet', text: 'Nothing' })),
+    !mine.length && !!why && h('small', { class: 'quiet', text: why }),
     mine.length > 0 && h('ul', { class: 'units' }, ...mine.map(c => h('li', {}, h('span', { text: going(c) }), h('span', { text: cap(when(c)) }))))];
 
   const partner = (p: (typeof partners)[number]): HTMLElement => {
