@@ -994,7 +994,7 @@ export const SIM = (() => {
    */
   function called(u) {
     const g = u.gate, G = S.nav.gates[g.k], q = others(u).filter(melee), dist = o => hypot(o.cx - G.x, o.cz - G.z), mine = dist(u);
-    if (u.engaged) g.call = true; // he is in the fight already
+    if (u.engaged) g.call = true; // it was in already, and was pushed back into the mouth of the gate
     if (g.call || q.some(o => !o.gate.call && !o.engaged && (dist(o) < mine || (dist(o) === mine && o.gate.seq < g.seq)))) return g.call;
     const men = [...stormers(u, g.k), ...q.filter(o => o.gate.call)];
     g.call = !men.length || men.reduce((n, o) => n + o.n, u.n) <= G.width * GATE_CROWD;
@@ -1260,8 +1260,8 @@ export const SIM = (() => {
     if (u.post && st > 0 && (u.cx - u.post.x) * sin(u.a) + (u.cz - u.post.z) * cos(u.a) > u.post.slack) st = 0;
     if (st) { const ox = u.cx, oz = u.cz; u.cx += sin(u.a) * st; u.cz += cos(u.a) * st; if (S.nav) keepAnchor(u, ox, oz); }
   }
-  /** Does u storm a gate it stands in, with only a few of its front rank in contact? Then it presses on past them, or two men at the corners would stop every unit in the mouth of the gate (#315). */
-  const surging = u => !!S.nav && S.t - u.pressT < STORM_PRESS && u.pContactN < u.curFiles * THIN && !(u.gate && u.gate.out) && S.nav.gates.some(g => Math.abs(gateDepth(g, u.cx, u.cz)) < GATE_BUSY && Math.abs(gateSide(g, u.cx, u.cz)) < g.width / 2);
+  /** Does u storm a gate it stands in, with only a few of its front rank in contact? Then it presses on past them, or two men at the corners would stop every unit in the mouth of the gate (#315). One that still waits for room fights from where it stands. */
+  const surging = u => !!S.nav && S.t - u.pressT < STORM_PRESS && u.pContactN < u.curFiles * THIN && (!u.gate || ((u.gate.on || u.gate.call) && !u.gate.out)) && S.nav.gates.some(g => Math.abs(gateDepth(g, u.cx, u.cz)) < GATE_BUSY && Math.abs(gateSide(g, u.cx, u.cz)) < g.width / 2);
   function giveCharge(u, seconds) { for (const s of u.soldiers) if (s.alive && s.state !== 'rout') s.chg = seconds; }
   /** A unit that runs into a gate the enemy holds charges him there, also when it was sent to a place behind him and not at him (#315). */
   function stormCharge(u) {
