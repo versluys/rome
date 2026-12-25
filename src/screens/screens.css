@@ -160,6 +160,19 @@
 .sierra .cities .n small{color:var(--quiet)}
 .sierra .cities .busy{grid-column:1/-1;text-align:left;color:var(--quiet)}
 
+/* Metal (#257): the stores of a city, and trade in the panel of the realm */
+.sierra .train.stores tbody tr{height:38px}
+@media (pointer:coarse){.sierra .train thead .tipt{position:relative}.sierra .train thead .tipt::after{content:"";position:absolute;inset:-14px -4px}}
+.sierra .stores .about{justify-content:flex-start}
+.sierra .lies{display:flex;flex-wrap:wrap;gap:0 14px}
+.sierra .lies i{font-style:normal;color:var(--quiet)}
+.sierra .trade .units li{flex-wrap:wrap}
+.sierra .trade .partner{flex:1;min-width:0}
+.sierra .trade .ways{flex-basis:100%;margin-top:-8px}
+.sierra .trade .near{justify-content:flex-start}
+.sierra .trade .choice{flex:none}
+.sierra .trade .units li>span:last-child{flex:none}
+
 /* The stand-in map. Goes with src/screens/standin/. */
 .sierra .standin{position:absolute;inset:0;overflow-y:auto;touch-action:pan-y;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
 .sierra .standin p{max-width:560px}
