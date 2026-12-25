@@ -1,8 +1,10 @@
-// Settling a battle that one side cannot win, without playing it (Eric, Dec 24): when it is offered, what it costs,
-// and that everything after it is what follows a played battle.
+// Settling a battle without playing it (Eric, Dec 24; every battle since #326): the odds, what it costs, that it
+// repeats, and that everything after it is what follows a played battle. How near the rule comes to real battles is
+// measured by settling/run.ts, not here.
 import { describe, expect, it } from 'vitest';
 import { createCampaign } from '../../src/campaign';
-import { SETTLE_WORTH_PERCENT } from '../../src/campaign/rules';
+import { SETTLE_SURE } from '../../src/campaign/rules';
+import { chances, strength } from '../../src/campaign/settle';
 import { TYPES } from '../../src/data/units';
 import type { CampaignState, CampaignUnit, SettleOffer } from '../../src/shared/campaign';
 import type { FactionCode } from '../../src/shared/hexmap';
@@ -31,7 +33,7 @@ function met({ men, how = 'gate', player = 'basin', seed = 9, army, foot = 'heav
 const offer = (g: Game): SettleOffer | null => g.api.settling!(g.s);
 const lost = (o: SettleOffer, k: 0 | 1): number => o.order.units[k].reduce((n, u) => n + u.killed + u.fled - Math.floor(u.fled / 2), 0);
 
-describe('settling a hopeless battle', () => {
+describe('settling a battle', () => {
   it('is offered for a garrison, a stand and an army shut in, whichever side is his', () => {
     for (const how of ['gate', 'stand', 'open'] as const) for (const player of ['basin', 'cascadia'] as const) {
       const o = offer(met({ men: 100, how, player }))!;
@@ -40,20 +42,21 @@ describe('settling a hopeless battle', () => {
     }
   });
 
-  it('is not offered when no battle waits, or when both sides could win', () => {
+  it('is offered for every battle that waits, and for none that does not', () => {
     const g = met({ men: 100 });
     expect(offer(new Game(api, g.fight(0, [0.9, 0.1]).s))).toBeNull();
-    for (const how of ['gate', 'stand', 'open'] as const) expect(offer(met({ men: 250, how }))).toBeNull();
+    for (const how of ['gate', 'stand', 'open'] as const) for (const men of [250, 400, 700, 1200]) expect(offer(met({ men, how })), `${how} ${men}`).not.toBeNull();
   });
 
-  it('asks for more than three to one in men: what they are worth counts too', () => {
+  it('says 0 or 100 only when one side cannot win: what the men are worth decides, not how many they are', () => {
     // 400 Archers against 100 Heavy Infantry can lose, 700 cannot be stopped.
     const worth = (n: number): number => (100 * n * TYPES.archer.val) / (100 * TYPES.heavy.val);
-    expect([worth(400) < SETTLE_WORTH_PERCENT, worth(700) > SETTLE_WORTH_PERCENT]).toEqual([true, true]);
-    expect(offer(met({ men: 100, army: units('archer', 400, 1000) }))).toBeNull();
-    expect(offer(met({ men: 100, army: units('archer', 700, 1000) }))).not.toBeNull();
-    // Worth enough, but not three to one in men.
-    expect(offer(met({ men: 100, foot: 'ta_levy', army: units('rr_horse', 280, 1000) }))).toBeNull();
+    expect([worth(400) < SETTLE_SURE, worth(700) > SETTLE_SURE]).toEqual([true, true]);
+    const odds = (o: Scene): number => offer(met({ how: 'open', ...o }))!.odds!;
+    expect(odds({ men: 100, army: units('archer', 400, 1000) })).toBe(90);
+    expect(odds({ men: 100, army: units('archer', 700, 1000) })).toBe(100);
+    expect(odds({ men: 100, foot: 'ta_levy', army: units('rr_horse', 280, 1000) })).toBe(100);
+    expect(odds({ men: 700, army: units('archer', 240, 1000) })).toBe(0);
   });
 
   it('costs what he was told, and is the same each time he asks, also after a reload', () => {
@@ -72,9 +75,68 @@ describe('settling a hopeless battle', () => {
     expect(seen.size).toBeGreaterThan(40);
   });
 
-  it('a gate costs more than a stand, and a stand more than the open field', () => {
-    const [gate, stand, open] = (['gate', 'stand', 'open'] as const).map(how => offer(met({ men: 130, how }))!.losses[0]) as [SettleOffer['losses'][0], SettleOffer['losses'][0], SettleOffer['losses'][0]];
-    expect(gate.least).toBeGreaterThan(stand.least); expect(stand.least).toBeGreaterThan(open.least);
+  it('stays inside what he was told in close battles too, whoever wins, and wins about as often as the odds say', () => {
+    for (const how of ['gate', 'stand', 'open'] as const) for (const men of [240, 400, 520, 640, 900, 1300]) {
+      const g = met({ men, how }), won = Array.from({ length: 200 }, (_, seed) => {
+        const o = offer({ ...g, s: { ...g.s, battle: { ...g.s.battle!, seed } } } as Game)!, [a, d] = api.battleArmies(g.s)!;
+        for (const k of [0, 1] as const) {
+          expect(lost(o, k), `${how} ${men} ${seed}`).toBeGreaterThanOrEqual(o.losses[k].least); expect(lost(o, k)).toBeLessThanOrEqual(o.losses[k].most);
+          o.order.units[k].forEach((u, i) => expect(u.left + u.killed + u.fled).toBe((k ? d : a).units[i]!.men));
+          expect(o.order.units[k].some(u => u.left > 0)).toBe(o.order.winner === k);
+        }
+        // Whoever wins keeps his general.
+        if (o.order.winner === 0) expect(o.order.units[0][0]!.left).toBeGreaterThan(0);
+        return { o, first: o.order.winner === 0 };
+      }), share = won.filter(x => x.first).length / 2, { odds } = won[0]!.o;
+      expect(won.every(x => x.o.odds === odds)).toBe(true);
+      expect(odds! % 10).toBe(0);
+      if (odds === 100 || odds === 0) expect(share).toBe(odds); else expect(Math.abs(share - odds!), `${how} ${men}: ${share} for ${odds}`).toBeLessThan(15);
+    }
+  });
+
+  it('keeps every man in his place for the smallest armies too', () => {
+    const few = (sizes: readonly number[], t: keyof typeof TYPES, id: number): CampaignUnit[] => sizes.map((men, i) => ({ id: id + i, t, name: `${t} ${i}`, men }));
+    for (const how of ['gate', 'stand', 'open'] as const) for (const mine of [[1], [2], [3], [16], [4, 1]]) for (const his of [[1], [2], [5], [16], [1, 1, 1]]) for (const guards of [true, false]) {
+      const g = met({ men: 60, how }), foe = few(his, guards ? 'hc_hearth' : 'archer', 900), s: CampaignState = { ...g.s, garrisons: how === 'gate' ? { [HOOD]: foe } : {}, armies: g.s.armies.map(a => (a.id === 2 ? { ...a, units: few(mine, guards ? 'rr_legate' : 'heavy', 1000) } : a.id === 3 ? { ...a, units: foe } : a)) };
+      for (let seed = 0; seed < 60; seed++) {
+        const at = { ...s, battle: { ...s.battle!, seed } }, o = api.settling!(at)!;
+        for (const k of [0, 1] as const) { expect(lost(o, k), `${how} ${mine} ${his} ${seed}`).toBeGreaterThanOrEqual(o.losses[k].least); expect(lost(o, k)).toBeLessThanOrEqual(o.losses[k].most); }
+        expect(o.order.units[o.order.winner as 0 | 1].some(u => u.left > 0)).toBe(true);
+        expect(api.apply(at, o.order).ok).toBe(true);
+      }
+    }
+  });
+
+  it('gives the better odds to the stronger side, to a general, to a stand and to a wall', () => {
+    const foot = units('heavy', 400, 1), more = units('heavy', 480, 1), guard = units('rr_legate', 16, 90);
+    expect(Math.abs(chances(foot, foot, 'open').chance - 5000)).toBeLessThan(500);
+    expect(chances(more, foot, 'open').chance).toBeGreaterThan(6500);
+    expect(strength([...guard, ...foot])).toBeGreaterThan(strength(foot));
+    // His guard counts for its horsemen only when nobody else is there.
+    expect(strength([...units('rr_legate', 5, 90), ...foot])).toBe(strength([...guard, ...foot]));
+    expect(strength(guard)).toBeGreaterThan(strength(units('rr_legate', 5, 90)));
+    for (const how of ['stand', 'gate'] as const) expect(chances(foot, foot, how).chance).toBeLessThan(3500);
+    // Two thin units are worth more than one whole one with as many men, and archers less when nobody stands before them.
+    const [whole] = units('heavy', 80, 1);
+    expect(strength([{ ...whole!, men: 40 }, { ...whole!, id: 2, men: 40 }])).toBeGreaterThan(strength([whole!]));
+    const bows = units('archer', 600, 50);
+    expect(strength([...bows, ...foot]) - strength(foot)).toBeGreaterThan(strength(bows));
+    expect(strength([...bows, ...units('archer', 60, 80)])).toBeGreaterThan(strength(bows));
+  });
+
+  it('lets a beaten general fall now and then, more often when his guard was thin before', () => {
+    const fallen = (men: number): number => {
+      const g = met({ men: 300, how: 'open' }), s = { ...g.s, armies: g.s.armies.map(a => (a.id === 3 ? { ...a, units: [{ ...units('hc_hearth', 16, 950)[0]!, men }, ...a.units] } : a)) };
+      return Array.from({ length: 400 }, (_, seed) => api.settling!({ ...s, battle: { ...s.battle!, seed } })!.order).filter(o => o.winner === 0 && Math.floor(o.units[1][0]!.fled / 2) === 0).length / 4;
+    };
+    const [whole, thin] = [fallen(16), fallen(6)];
+    expect(whole).toBeGreaterThan(0); expect(whole).toBeLessThan(8);
+    expect(thin).toBeGreaterThan(12); expect(thin).toBeLessThan(35);
+  });
+
+  it('a gate costs more than a stand, and a stand more than the open field: on average and at most', () => {
+    const [gate, stand, open] = (['gate', 'stand', 'open'] as const).map(how => { const g = met({ men: 130, how }), os = Array.from({ length: 300 }, (_, seed) => api.settling!({ ...g.s, battle: { ...g.s.battle!, seed } })!); return { most: os[0]!.losses[0].most, mean: os.reduce((n, o) => n + lost(o, 0), 0) / os.length }; }) as [{ most: number; mean: number }, { most: number; mean: number }, { most: number; mean: number }];
+    expect(gate.mean).toBeGreaterThan(stand.mean); expect(stand.mean).toBeGreaterThan(open.mean);
     expect(gate.most).toBeGreaterThan(stand.most); expect(stand.most).toBeGreaterThan(open.most);
   });
 

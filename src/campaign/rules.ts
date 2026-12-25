@@ -24,24 +24,51 @@ export const FAR_BIGGER = 3;
 /** How far a far smaller army slips away, in hexes (Eric, Dec 23: "Slips but farther. 8-10 hexes"). */
 export const SLIP_LEAST = 8, SLIP_MOST = 10;
 
-// ---- Settling a hopeless battle without playing it (Eric, Dec 24). Read off real battles: "Settling a hopeless battle" in docs/campaign-spec.md. ----
+// ---- Settling a battle without playing it (Eric, Dec 24; #326). ----
+// Read off battles in the real rules with the computer on both sides. tests/campaign/settling/run.ts fights them and prints what
+// these rest on. Only SETTLE_LUCK and SETTLE_SURE are set by eye. "Settling: the measured battles" in docs/campaign-spec.md says how
+// to read them again after the units change.
 
+/** The chances of the two sides are as their strengths multiplied by themselves so many times over: at 10, a side a tenth stronger wins 72 in 100. */
+export const SETTLE_POWER = 10;
 /**
- * The bigger army has FAR_BIGGER times the men, and its men are worth at least this much in battle for 100 of the
- * other's (men times `val` in src/data/units.ts). A guess on the safe side: armies of nothing but archers or
- * poor foot lost some battles at up to 280.
+ * What a man of each type is worth in a battle of whole armies, for 100 of his `val` in src/data/units.ts. That value comes
+ * from single units, and among many heavy horse is worth more and light foot less. A type that is not here counts as 100.
  */
-export const SETTLE_WORTH_PERCENT = 350;
-type Settled = Readonly<Record<'open' | 'stand' | 'gate', readonly [number, number]>>;
+export const SETTLE_WORTH: Readonly<Record<string, number>> = {
+  al_axe: 111, al_kiln: 164, al_palm: 113, al_quarry: 75, al_shade: 128, archer: 112, cl_lance: 131, cl_ward: 102, hc_riders: 103,
+  hc_torc: 116, heavy: 93, rr_horse: 98, rr_marine: 78, skirm: 153, ta_dust: 106, ta_hinge: 78, ta_levy: 81, warband: 77,
+};
+/** A worn unit fights better than the men it has left: of each man it lacks, so much still counts, in a hundred. */
+export const SETTLE_WORN = 7;
 /**
- * What the winner pays, in a hundred of as many of his own men as are worth what the losers are. In open field, against a
- * stand, and at the gate of a city. The middle 80 of 100 measured battles, but at least 10 in the open, where a few men who ran at once cost nothing.
+ * Archers and skirmishers need others to stand in front of them. Up to `each` of them for every other man count in full,
+ * those beyond that `rest` in a hundred. The general's guard is no cover.
  */
-export const SETTLE_PRICE: Settled = { open: [10, 55], stand: [20, 65], gate: [25, 95] };
-/** Of the beaten, so many in a hundred are killed. The others run. The middle 80 of 100 measured battles. */
-export const SETTLE_KILLED: Settled = { open: [35, 75], stand: [55, 88], gate: [53, 75] };
-/** Who does the dying, man for man. Rounded from the same battles: archers hardly fight, and the general stays behind the foot. */
-export const SETTLE_BLEEDS: Readonly<Record<UnitClass, number>> = { inf: 4, cav: 3, cap: 2, skirm: 2, archer: 1 };
+export const SETTLE_SHOOTERS = { each: 2, rest: 59 } as const;
+/** An army with a general is worth so much, for 100 without one. His guard is not counted besides. */
+export const SETTLE_GENERAL = 114;
+type By<T> = Readonly<Record<'open' | 'stand' | 'gate', T>>;
+/** Defenders are worth so much, for 100 of the attackers: in the open, when they make a stand, and behind the gate of a city, where they make one too. */
+export const SETTLE_HOLDS: By<number> = { open: 99, stand: 115, gate: 116 };
+type Pair = readonly [number, number];
+/**
+ * What the winner pays, in a hundred of as many of his own men as are worth what the beaten side is worth: when the
+ * attackers win, and when the defenders do. The middle 80 of 100 battles.
+ */
+export const SETTLE_PRICE: By<readonly [Pair, Pair]> = { open: [[20, 60], [20, 58]], stand: [[33, 69], [23, 64]], gate: [[31, 90], [17, 62]] };
+/** Of the beaten, so many in a hundred are killed, again when the attackers win and when the defenders do. The others run. The middle 80 of 100 battles. */
+export const SETTLE_KILLED: By<readonly [Pair, Pair]> = { open: [[35, 69], [31, 70]], stand: [[56, 83], [40, 66]], gate: [[52, 70], [36, 61]] };
+/** Who does the dying, man for man, foot being 4: among the winners archers hardly fight, among the beaten they are ridden down. */
+export const SETTLE_BLEEDS: Readonly<Record<'winner' | 'beaten', Readonly<Record<UnitClass, number>>>> = { winner: { inf: 4, cav: 5, cap: 3, skirm: 3, archer: 1 }, beaten: { inf: 4, cav: 4, cap: 3, skirm: 3, archer: 2 } };
+/** Of a hundred beaten generals so many fall when the guard is at full strength, and so many more for each man it lacks. A general who wins lives: 7 of 1318 fell. */
+export const SETTLE_GENERAL_FALLS = { full: 3, lacks: 2 } as const;
+/** The luck of a single unit, in a hundred of what it would lose without any. By eye, from how far units differed. */
+export const SETTLE_LUCK: Readonly<Record<'winner' | 'beaten', Pair>> = { winner: [10, 190], beaten: [50, 150] };
+/** A winner never loses more than this for good, in a hundred of his men. One battle in a hundred cost more. */
+export const SETTLE_MOST = 72;
+/** From this strength on, for 100 of the other side's, one side cannot lose. By eye: of about 4,000 battles nobody lost with more than 210. */
+export const SETTLE_SURE = 250;
 
 // ---- The fog of war (Eric, Dec 23), in hexes of 10 miles. All first guesses. ----
 
@@ -75,7 +102,7 @@ export const START_LIST: Readonly<Record<FactionCode, { readonly units: ArmySpec
 type Kind = 'inf' | 'skirm' | 'archer';
 /** The second army: these kinds, in the order of the faction's list. 242 to 320 men, more than a third of any main army, so that the two would fight. First guess. */
 export const SECOND_ARMY: readonly Kind[] = ['inf', 'inf', 'skirm', 'archer'];
-/** Units in a capital's garrison at the start, by its size, taken from the front of GARRISON_KINDS. First guess (the Lead's): small, because he fights every one of them by hand until auto-resolve. */
+/** Units in a capital's garrison at the start, by its size, taken from the front of GARRISON_KINDS. First guess (the Lead's): small, from when he had to fight every one of them by hand. */
 export const GARRISON_UNITS: Readonly<Record<SettlementSize, number>> = { 1: 0, 2: 0, 3: 1, 4: 2, 5: 3 };
 /** A faction's seat has this many more. First guess. */
 export const GARRISON_SEAT = 1;
