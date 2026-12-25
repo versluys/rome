@@ -474,6 +474,13 @@ export const QUEUE_GAP = 4;
 export const QUEUE_PATIENCE = 40;
 /** A group sent to a point close behind a gate keeps the ground this near to the gate free, for those still to come (metres). */
 export const GATE_EXIT = 24;
+/**
+ * The next wave at a gate (#319). A unit is tired once it has lost this share of its men, or is shaken (morale under SHAKEN)
+ * or Wavering. It is called out only for one that has at least WAVE_FRESHER more of its men left, as a share.
+ */
+export const WAVE_TIRED = 0.2, WAVE_FRESHER = 0.1;
+/** Units of foot within this walk of the gate count as near (metres). Those who are called out go to places WAVE_BACK or more in front of it. */
+export const WAVE_NEAR = 130, WAVE_BACK = 60;
 /** Until the enemy comes for the gate, the men who will hold it wait this much further in (metres), where archers have to walk up to the wall to reach them. */
 export const GATE_WAIT = 60;
 /** Enemy foot or riders this near (walking distance, metres): a standing unit closes its ranks and the gate is manned. */
@@ -826,6 +833,79 @@ export const SIM = (() => {
     for (const u of us) { if (!ready(u) || u.side === target.side) continue; u.order = { kind: 'attack', target }; u.volPost = null; u.pursueT = 0; u.charged = false; }
   }
   function orderHalt(us) { for (const u of us) if (ready(u)) halt(u); }
+
+  // ---------- the next wave at a gate (#319) ----------
+  const left = u => u.n / u.start;
+  const shaken = u => u.waverT > 0 || u.morale < SHAKEN;
+  const tired = u => shaken(u) || left(u) <= 1 - WAVE_TIRED;
+  /**
+   * Who changes places at the gates where units of `us` fight: [{ out, in: [unit, enemy][], g, dir }], one entry for each gate.
+   * Reads the state and changes nothing. A unit on its way in counts as in, and one on its way out as out, so a second press at once does nothing more.
+   */
+  function wavePlan(us) {
+    const N = S.nav, plan = [], used = new Set();
+    if (!N || !S.started || S.over) return plan;
+    us = us.filter(ready); if (!us.length) return plan;
+    const side = us[0].side; us = us.filter(u => u.side === side);
+    const leaving = u => (u.gate && u.gate.out) || (u.order.kind === 'move' && S.t < u.order.disengage);
+    N.gates.forEach((G, k) => {
+      const at = u => hypot(u.mx - G.x, u.mz - G.z);
+      const fight = us.filter(u => fighting(u) && !leaving(u) && !used.has(u) && at(u) < GATE_STORM);
+      if (!fight.length) return;
+      const foes = holders(side, k); if (!foes.length) return;
+      // out of the fight is where they came from: the side of the gate that is the shorter walk from their first places
+      const from = d => fight.reduce((n, u) => n + walk(N, u.homeX, u.homeZ, G.x + G.nx * d, G.z + G.nz * d), 0), dir = from(10) < from(-10) ? 1 : -1;
+      const coming = S.units.filter(u => u.side === side && ready(u) && !fight.includes(u) && !leaving(u)
+        && ((u.order.wave === k && !u.engaged) || (u.gate && u.gate.k === k && u.gate.storm && (u.gate.on || u.gate.call))));
+      // foot that is out of the fight, not shaken and close by: the unworn first, then the nearest
+      const near = us.filter(u => u.T.cls === 'inf' && !u.engaged && !u.pFightN && !leaving(u) && !shaken(u) && !coming.includes(u) && !used.has(u))
+        .map(u => ({ u, d: walk(N, u.mx, u.mz, G.x, G.z) })).filter(e => e.d < WAVE_NEAR)
+        .sort((a, b) => tired(a.u) - tired(b.u) || (tired(a.u) ? left(b.u) - left(a.u) : 0) || a.d - b.d || a.u.id - b.u.id).map(e => e.u);
+      const worn = fight.filter(u => tired(u) && u.T.cls !== 'cap').sort((a, b) => shaken(b) - shaken(a) || left(a) - left(b) || a.id - b.id);
+      const out = []; // one goes out for each that can take a place
+      for (const u of worn) { const o = near[out.length]; if (!o) break; if (shaken(u) || left(o) >= left(u) + WAVE_FRESHER) out.push(u); }
+      // room as in `called`, for as many men as the gate holds
+      let men = 0; const stay = [...fight.filter(u => !out.includes(u) && gateDepth(G, u.mx, u.mz) * -dir < GATE_DEEP), ...coming];
+      for (const u of stay) men += u.n;
+      const come = [], first = foes.reduce((a, b) => (at(b) < at(a) ? b : a));
+      for (const u of near) {
+        if (come.length >= out.length && tired(u)) break; // worn units only take the place of more worn ones
+        if ((stay.length || come.length) && men + u.n > G.width * GATE_CROWD) break;
+        const f = meleeFoe(out[come.length] || fight[come.length % fight.length]);
+        men += u.n; come.push([u, f && ready(f) ? f : first]);
+      }
+      if (!come.length) return;
+      for (const u of out) used.add(u);
+      for (const [u] of come) used.add(u);
+      plan.push({ out, in: come, k, dir });
+    });
+    return plan;
+  }
+  /** What the next wave would do (see SimApi). Null when nobody fights at a gate, or nobody can take his place. */
+  function nextWave(us) {
+    const p = wavePlan(us);
+    return p.length ? { out: p.flatMap(w => w.out), in: p.flatMap(w => w.in.map(e => e[0])) } : null;
+  }
+  /** Where a unit that is called out rests: the nearest free place outside gate G, clear of the others and of the way in. */
+  function restPlace(u, G, dir, taken) {
+    const N = S.nav, x0 = G.x + G.nx * dir * 10, z0 = G.z + G.nz * dir * 10, side = gateSide(G, u.mx, u.mz) < 0 ? -1 : 1;
+    for (let row = 0; row < 6; row++) for (const c of [side, -side, 2 * side, -2 * side, 0]) {
+      const x = G.x + G.nx * dir * (WAVE_BACK + row * QUEUE_ROW) + G.tx * c * QUEUE_SIDE, z = G.z + G.nz * dir * (WAVE_BACK + row * QUEUE_ROW) + G.tz * c * QUEUE_SIDE;
+      if (x !== clampXY(x) || z !== clampXY(z) || !open(N, x0, z0, x, z) || nearWall(N, x, z, 8) || (S.land && steepAt(S.land, x, z))) continue;
+      if (taken.some(t => hypot(t[0] - x, t[1] - z) < QUEUE_ROW - 1)) continue;
+      return [x, z];
+    }
+    clip(N, x0, z0, G.x + G.nx * dir * WAVE_BACK, G.z + G.nz * dir * WAVE_BACK, WALL_CLEAR + 4);
+    return [N.x, N.z];
+  }
+  function orderNextWave(us) {
+    for (const w of wavePlan(us)) {
+      const G = S.nav.gates[w.k], side = w.in[0][0].side, taken = [];
+      for (const o of S.units) if (o.side === side && ready(o) && !w.out.includes(o) && !w.in.some(e => e[0] === o)) taken.push(o.order.kind === 'move' ? [o.order.x, o.order.z] : [o.mx, o.mz]);
+      for (const u of w.out) { const p = restPlace(u, G, w.dir, taken); taken.push(p); moveTo(u, p[0], p[1], atan2(-G.nx * w.dir, -G.nz * w.dir), true); }
+      for (const [u, foe] of w.in) { orderAttack([u], foe); u.order.wave = w.k; u.running = u.F.run; }
+    }
+  }
   function setRun(us, v) { for (const u of us) { u.runToggle = v; if (u.order.kind !== 'attack') u.running = v && u.F.run; } }
   function setFire(us, v) { for (const u of us) if (u.T.mis) u.fireAtWill = v; }
   function setSkirm(us, v) { for (const u of us) if (u.T.mis) u.skirmish = v; }
@@ -2520,7 +2600,7 @@ export const SIM = (() => {
   // ---------- order log and replay ----------
   // Every order a player gives goes through issue(), which stamps it with the current tick.
   // Replaying the log from the same seed reproduces the battle exactly.
-  const ORDER_FNS = { orderMove, orderAttack, orderHalt, setRun, setFire, setSkirm, setGuard, setLoose,
+  const ORDER_FNS = { orderMove, orderAttack, orderHalt, orderNextWave, setRun, setFire, setSkirm, setGuard, setLoose,
     setSpecial, setWidth, turnUnits, setGroup, applyPreset, captainRally, start, setAI };
   const isUnit = a => a && typeof a === 'object' && Array.isArray(a.soldiers);
   function encode(a) {
@@ -2569,6 +2649,7 @@ export const SIM = (() => {
   return {
     DT, HALF, TYPES, ARMIES, H, init, step, replay, hash, unitAmmo, active,
     orderMove: wrap('orderMove'), orderAttack: wrap('orderAttack'), orderHalt: wrap('orderHalt'),
+    orderNextWave: wrap('orderNextWave'), nextWave,
     setRun: wrap('setRun'), setFire: wrap('setFire'), setSkirm: wrap('setSkirm'), setGuard: wrap('setGuard'),
     setLoose: wrap('setLoose'), setSpecial: wrap('setSpecial'), setWidth: wrap('setWidth'),
     tooSteep: (x, z) => !!(S && S.land && steepAt(S.land, x, z)),
