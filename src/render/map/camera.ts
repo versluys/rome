@@ -65,6 +65,10 @@ export class MapCamera {
   private fitting = false;
   /** Screen space (CSS px) the whole-map view keeps clear at the top and bottom, for the page's bars. */
   insets = { top: 0, bottom: 0 };
+  /** A film may come nearer than the player can: this near, km. */
+  nearest: number | null = null;
+  /** The tilt at a distance, radians. */
+  tiltAt(dist: number): number { return this.fixedTilt ?? (tiltForDistance(dist, this.maxDist, this.nearDist) * Math.PI) / 180; }
   /** Called after every move, so the view can redraw only when something changed. */
   onChange: () => void = () => {};
 
@@ -161,7 +165,7 @@ export class MapCamera {
 
   apply(): void {
     const b = this.bounds;
-    this.dist = Math.min(this.maxDist, Math.max(this.minDist, this.dist));
+    this.dist = Math.min(this.maxDist, Math.max(Math.min(this.minDist, this.nearest ?? Infinity), this.dist));
     this.tx = Math.min(b.maxX, Math.max(b.minX, this.tx));
     this.tz = Math.min(b.maxZ, Math.max(b.minZ, this.tz));
     this.place();

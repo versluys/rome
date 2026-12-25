@@ -100,6 +100,14 @@ describe('the next wave at a gate (#319)', () => {
     expect(worn(r => SIM.orderHalt(r)).w).toBeNull();
     const m = worn(() => {}); SIM.orderMove([m.r], 250, -250, false); m.a.run(1); expect(SIM.nextWave!(m.a.us())).toBeNull();
   });
+  it('whatever the moment of the press, nobody leaves before the relief is close', () => {
+    for (let k = 0; k < 10; k++) {
+      const p = worn(() => {}); p.a.run((k + 0.5) / 30);
+      const w = SIM.nextWave!(p.a.us())!, t = w.out[0] as Inner, by = w.in[0]!; SIM.orderNextWave!(p.a.us());
+      expect(p.a.run(90, () => t.order.kind === 'move'), `press ${k}`).toBe(true);
+      expect(Math.hypot(by.mx, by.mz - 60), `press ${k}`).toBeLessThan(60);
+    }
+  });
   it('the tired fight on until the relief is close, stay if it is lost, and an order of the player wins', () => {
     const go = () => { const p = worn(() => {}), t = p.w!.out[0] as Inner; SIM.orderNextWave!(p.a.us()); p.a.run(8); return { ...p, t }; };
     const ok = go(); expect(ok.t.engaged).toBe(true); expect(ok.t.order.kind).not.toBe('move'); // the relief has 200 m to run

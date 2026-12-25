@@ -18,6 +18,7 @@ import { SHIP_PARTS, SHIPS, shipFor, shipMeshes, shipPose, waterline, wearOf, ty
 const NEARER = 62, NEAREST = 190;
 
 type Level = 0 | 1 | 2;
+const levelAt = (px: number): Level => (px > NEAREST ? 0 : px > NEARER ? 1 : 2);
 type Parts = Partial<Record<ShipPart, Mesh>>;
 const made = new WeakMap<Scene, Map<string, Parts>>();
 /** The shapes all ships of a navy share. They are never drawn themselves. */
@@ -42,13 +43,19 @@ export class ShipModel {
   private line: Mesh | null = null;
   private readonly mats = new Float32Array(16 * SHIP_PARTS.length);
   private readonly one = new Matrix();
-  private readonly start = Math.random() * 60; // a fleet does not row as one with another
-  private time = 0; private shown = '';
+  /** What its oars and its rocking go by, seconds. A fleet does not row as one with another. */
+  clock = Math.random() * 60;
+  private shown = '';
 
   constructor(private readonly scene: Scene, private readonly id: ShipId, private readonly lit: (m: Mesh) => void) {
     this.node = new TransformNode(`ship-${id}`, scene);
     this.mast = id === 'span_galley' ? (SAIL_Z * LONG[id]) / SHIPS[id].length : 0;
   }
+  /** Makes the pieces it will need at a size and with a hull, ahead of time. */
+  warm(px: number, hull: number): void { const was = this.shown; this.parts(levelAt(px), wearOf(hull)); if (was) this.turnOn(was); }
+  /** Lets go of the pieces that are not on show: after a battle there are some for each size and wear it was seen in. */
+  trim(): void { for (const [k, l] of [...this.made]) if (k !== this.shown) { this.made.delete(k); for (const m of Object.values(l)) m.dispose(); } }
+  private turnOn(key: string): void { this.shown = key; for (const [k, l] of this.made) for (const m of Object.values(l)) m.setEnabled(k === key); }
   private parts(level: Level, wear: Wear): Parts {
     const key = `${level}${wear}`;
     let parts = this.made.get(key);
@@ -57,17 +64,17 @@ export class ShipModel {
       this.lit(c);
       return [p, c];
     })) as Parts);
-    if (key !== this.shown) { this.shown = key; for (const [k, l] of this.made) for (const m of Object.values(l)) m.setEnabled(k === key); }
+    if (key !== this.shown) this.turnOn(key);
     return parts;
   }
   /** One frame. `way`: 0 it lies still, 1 it is under way. `px`: how big a man is on the screen. `sink`: 0 afloat, 1 gone under, in the way of her navy. */
   update(dt: number, way: number, px: number, sink = 0): void {
-    const level: Level = px > NEAREST ? 0 : px > NEARER ? 1 : 2, wear = wearOf(this.hull), wet = wear !== 'whole' || sink > 0, parts = this.parts(level, wear);
+    const level = levelAt(px), wear = wearOf(this.hull), wet = wear !== 'whole' || sink > 0, parts = this.parts(level, wear);
     if (wet && !this.line) { this.line = waterline(this.scene); this.line.parent = this.node.parent; this.line.renderingGroupId = GROUP.highlight; }
     this.line?.setEnabled(wet);
     this.line?.scaling.setAll(LONG[this.id] * (sink ? 3 : 0.75)); // seen at a slant, what is deep under shows past the edge of a small one
-    this.time += dt;
-    shipPose(this.id, { x: 0, y: 0, z: 0, heading: 0, scale: LONG[this.id] / SHIPS[this.id].length, time: this.start + this.time, speed: sink ? 0 : way, hull: this.hull, sink }, this.mats);
+    this.clock += dt;
+    shipPose(this.id, { x: 0, y: 0, z: 0, heading: 0, scale: LONG[this.id] / SHIPS[this.id].length, time: this.clock, speed: sink ? 0 : way, hull: this.hull, sink }, this.mats);
     SHIP_PARTS.forEach((p, i) => { const m = parts[p]; if (m) m.setPreTransformMatrix(Matrix.FromArrayToRef(this.mats, i * 16, this.one)); });
   }
 }
