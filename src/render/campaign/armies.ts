@@ -257,7 +257,10 @@ export class CampaignArmies implements MapArmies {
     this.later = new Set(seen.map(a => a.id));
     this.countIdle(seen, after);
     const was = this.base;
-    await this.run(film(events, this.units.map(u => u.army), after, seen, was));
+    const shots = film(events, this.units.map(u => u.army), after, seen, was), fight = shots.find(x => x.do === 'fight');
+    if (fight) this.sea?.expect(fight.event);
+    await this.run(shots);
+    this.sea?.expect(null);
     this.playing = false; this.stopped = performance.now();
     if (this.i.gone.aborted) return;
     const { follow, prey } = this;

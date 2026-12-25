@@ -20,7 +20,7 @@ import type { FigureId } from '../../style/troops/roster';
 import type { FactionCode } from '../../../shared/hexmap';
 import { CLOTH, paintFlag } from '../army/flag';
 import { GROUP, type MapContext } from './layer';
-import type { Fight, Ground } from '../../campaign/sea-film';
+import type { Fight } from '../../campaign/sea-film';
 import type { SeaFight } from './sea-fight';
 import { shipModel, type ShipModel } from './ship-model';
 
@@ -291,7 +291,7 @@ export class Kit {
 export interface FigureMaker {
   (c: FactionCode, ship?: { readonly type: string | undefined }): ArmyFigure;
   /** The ships of a battle at sea, for its film (#319). Loaded when the first battle is shown. */
-  readonly fight?: (fight: Fight, ground: Ground, sides: readonly [FactionCode, FactionCode], shipPx: number) => Promise<SeaFight>;
+  readonly fight?: (fight: Fight, sides: readonly [FactionCode, FactionCode], shipPx: number) => Promise<SeaFight>;
 }
 /** Load the figures, and make armies of any faction with them. */
 export async function armyMaker(ctx: MapContext): Promise<FigureMaker> {

@@ -81,6 +81,8 @@ export class Fleets {
   private lit = ''; private sinceLook = 0;
   /** The battle on show. `cam`: where this left the camera, or null once he has moved it himself. */
   private show_: { fight: Fight; ground: Ground; scene: SeaFight; caption: SeaCaption; /** Side 0 is on the right in the window. */ turned: boolean; t: number; cam: { x: number; z: number; dist: number } | null; to: { x: number; z: number; dist: number }; aside: readonly Figure[]; done: () => void } | null = null;
+  /** The next battle, made ready while the fleets still sail to it. */
+  private ready_: { event: CampaignEvent; fight: Fight; scene: Promise<SeaFight | null>; made: SeaFight | null; more: boolean; scale: number; dist: number; px: number; frames: number } | null = null;
   /** The camera goes back out to where he had it before the battle. */
   private back_: { dist: number; to: number } | null = null;
 
@@ -381,13 +383,13 @@ export class Fleets {
     const b = e.sea!, { i, stage, water } = this.d, c = i.camera, drop = (): void => { for (const id of gone) { const u = this.unit(id); if (u) this.drop(u); } };
     if (skip() || i.gone.aborted) { drop(); return; }
     if (!this.make?.fight) { for (const id of gone) await this.suffer(id, true, false, skip()); return; }
-    const fight = seaFight(b.film!, b.winner), at = this.net.stand(b.hex), one = this.unit(b.sides[0].fleet), W = i.root.clientWidth, H = i.root.clientHeight, tan = Math.tan(c.cam.fov / 2);
-    // As near as the map lets him go, or nearly: the ships are then no bigger than a hex, and the whole fight is in the window.
-    const dist = Math.min(c.dist, c.minDist * 1.15), px = H / (2 * dist * tan), scale = Math.min((W * 0.46) / (fight.half[0] * px), (H * 0.4) / (fight.half[1] * px * Math.cos((65 * Math.PI) / 180)), 5.2);
+    if (this.ready_?.event !== e) this.expect(e);
+    const { fight, scale, dist, px, scene: making } = this.ready_!, at = this.net.stand(b.hex), one = this.unit(b.sides[0].fleet), H = i.root.clientHeight;
     const from = one && Math.hypot(one.pos[0] - at[0], one.pos[1] - at[1]) > 1 ? one.pos : [at[0] - 1, at[1]] as const, ground = berth(at, from, fight.half, scale, water.wet), turned = Math.abs(ground.turn) > Math.PI / 2;
-    let scene: SeaFight;
-    try { scene = await this.make.fight(fight, ground, [b.sides[0].faction, b.sides[1].faction], 2.9 * scale * px * Math.min(2, window.devicePixelRatio || 1)); } catch (x) { console.warn('map: the battle could not be shown', x); drop(); return; }
-    if (skip() || i.gone.aborted) { scene.dispose(); drop(); return; }
+    const scene = await making;
+    if (!scene || skip() || i.gone.aborted) { this.expect(null); drop(); return; }
+    scene.settle(ground);
+    // The fight stands a little above the middle, clear of the strip under it.
     // The fleets that fight, and whoever else stands there, make room for it.
     const wide = fight.half[0] * scale * 1.25, deep = fight.half[1] * scale * 1.4, fights = (u: Figure): boolean => isSailor(u) && (b.sides.some(x => x.fleet === u.fleet.id) || (u.fleet.faction === b.sides[1].faction && u.fleet.hex === b.hex));
     const aside = this.d.figures().filter(u => { const [x, z] = stage.at(u); return fights(u) || (Math.abs(x - ground.x) < wide && Math.abs(z - ground.z) < deep); });
@@ -397,17 +399,33 @@ export class Fleets {
     const caption = new SeaCaption(i.root, turned ? [named(1), named(0)] : [named(0), named(1)], order(b.film!.hulls[0]!));
     this.back_ = null;
     const was = c.dist;
-    await new Promise<void>(done => { this.show_ = { fight, ground, scene, caption, turned, t: 0, cam: { x: c.tx, z: c.tz, dist: c.dist }, to: { x: ground.x, z: ground.z, dist }, aside, done }; });
-    drop();
+    await new Promise<void>(done => { this.show_ = { fight, ground, scene, caption, turned, t: 0, cam: { x: c.tx, z: c.tz, dist: c.dist }, to: { x: ground.x, z: ground.z - ((i.small ? 0.08 : 0.03) * H) / (px * Math.cos((65 * Math.PI) / 180)), dist }, aside, done }; });
+    this.expect(null); drop();
     if (Math.abs(c.dist - dist) < dist * 0.12 && was > c.dist) { if (skip()) { c.dist = was; c.apply(); } else this.back_ = { dist: c.dist, to: was }; }
   }
+  /** A battle is coming: make its ships ready. Null: none is, and what was made for one goes. */
+  expect(e: CampaignEvent | null): void {
+    const old = this.ready_; this.ready_ = null;
+    if (old) void old.scene.then(x => x?.dispose());
+    const b = e?.sea, { i } = this.d, c = i.camera;
+    if (!e || !b?.film || !this.make?.fight) return;
+    const fight = seaFight(b.film, b.winner), W = i.root.clientWidth, H = i.root.clientHeight;
+    // As near as the map lets him go, or nearly: the ships are then no bigger than a hex, and the whole fight is in the window.
+    const dist = Math.min(c.dist, c.minDist * 1.15), px = H / (2 * dist * Math.tan(c.cam.fov / 2)), scale = Math.min((W * 0.46) / (fight.half[0] * px), (H * 0.4) / (fight.half[1] * px * Math.cos((65 * Math.PI) / 180)), 5.2);
+    const scene = this.make.fight(fight, [b.sides[0].faction, b.sides[1].faction], 2.9 * scale * px * Math.min(2, window.devicePixelRatio || 1)).catch(x => { console.warn('map: the battle could not be shown', x); return null; });
+    const mine = this.ready_ = { event: e, fight, scene, made: null as SeaFight | null, more: true, scale, dist, px, frames: 0 };
+    void scene.then(x => { mine.made = x; });
+  }
+  /** One more piece of it, every few frames. At once when it is time for the film. */
+  private prepare(): void { const r = this.ready_; if (r?.made && r.more && (this.show_ || ++r.frames % 5 === 0)) r.more = r.made.prepare(); }
   /** For the QA scripts: the film stands still at this second. */
   still: number | null = null;
   /** How far the film is, for the QA scripts, or null. */
   get filming(): { t: number; length: number } | null { return this.show_ && { t: this.show_.t, length: this.show_.fight.length }; }
   private roll(dt: number): void {
     const f = this.show_!, c = this.d.i.camera;
-    f.t = this.still ?? Math.min(f.fight.length, f.t + dt);
+    // It waits for the last of its ships, while the camera comes near.
+    if (!this.ready_?.more) f.t = this.still ?? Math.min(f.fight.length, f.t + dt);
     const same = f.cam && Math.abs(c.tx - f.cam.x) + Math.abs(c.tz - f.cam.z) + Math.abs(c.dist - f.cam.dist) < 1e-6;
     if (!same) f.cam = null; // he moves the map himself
     else {
@@ -425,7 +443,7 @@ export class Fleets {
     const f = this.show_;
     if (!f) return;
     this.show_ = null;
-    f.scene.dispose(); f.caption.gone();
+    f.caption.gone(); this.expect(null);
     for (const u of f.aside) { delete u.aside; u.fig?.setVisible(this.d.stage.visible); }
     this.marks.setVisible(this.d.stage.visible);
     f.done();
@@ -450,6 +468,7 @@ export class Fleets {
   step(dt: number, see: () => void): boolean {
     let any = false, turned = false;
     this.sinceLook += dt;
+    this.prepare();
     if (this.show_) { any = true; this.roll(dt); }
     if (this.back_) { any = true; this.zoomOut(dt); }
     for (const u of [...this.units]) if (u.fate) { any = true; this.endure(u, dt); }

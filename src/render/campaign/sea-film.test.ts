@@ -31,14 +31,14 @@ describe('what the film tells', () => {
       for (const s of [0, 1] as const) { let was = f.hulls(s, 0); expect(was).toEqual(film.hulls[0]![s]); for (let t = 0; t <= f.length; t += 0.1) { const now = f.hulls(s, t); now.forEach((h, i) => expect(h).toBeLessThanOrEqual(was[i]!)); was = now; } }
     }
   });
-  it('is over in about ten seconds, however long the battle was', () => { for (const { film, winner } of battles) expect(seaFight(film, winner).length).toBeLessThan(11.5); expect(bouts(20)).toEqual([1, 7, 14, 20]); expect(bouts(1)).toEqual([1]); expect(bouts(0)).toEqual([]); });
+  it("is over in about eleven seconds, however long the battle was", () => { for (const { film, winner } of battles) expect(seaFight(film, winner).length).toBeLessThan(11.5); expect(bouts(20)).toEqual([1, 11, 20]); expect(bouts(1)).toEqual([1]); expect(bouts(0)).toEqual([]); });
   it('boards only from Span Galleys, and only a ship that is taken keeps their men', () => {
     let kept = 0;
     for (const { film, winner } of battles) { const f = seaFight(film, winner); for (const b of f.boardings) { expect(f.ships[b.from]!.kind).toBe('span'); expect(f.ships[b.to]!.side).not.toBe(f.ships[b.from]!.side); if (b.end === Infinity) { kept++; expect(f.ships[b.to]!.strikes).toBeDefined(); } } }
     expect(kept).toBeGreaterThan(0);
   });
   it('lets the beaten row off, and the winners stay', () => {
-    for (const { film, winner } of battles) if (winner !== -1) { const f = seaFight(film, winner); f.ships.forEach((x, n) => { if (x.sinks !== undefined || x.strikes !== undefined) return; const from = Math.abs(at(f, n, f.length - 2.1).x - at(f, n, f.length).x); if (x.side === winner) expect(from).toBeLessThan(5); else expect(from).toBeGreaterThan(5); }); }
+    for (const { film, winner } of battles) if (winner !== -1) { const f = seaFight(film, winner); f.ships.forEach((x, n) => { if (x.sinks !== undefined || x.strikes !== undefined) return; const from = Math.abs(at(f, n, f.length - 2.2).x - at(f, n, f.length).x); if (x.side === winner) expect(from).toBeLessThan(5); else expect(from).toBeGreaterThan(5); }); }
   });
 });
 

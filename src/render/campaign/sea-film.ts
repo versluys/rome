@@ -17,11 +17,13 @@ const HALF: Readonly<Record<Kind, number>> = { span: 0.42, sunbeak: 0.38, fin: 0
 /** More squadrons than this on one side are not drawn. Those to whom something happens come first. */
 export const MOST = 12;
 /** Seconds: rowing at each other, one bout, the end, and the time a ship takes to sink. */
-export const APPROACH_S = 1.9, BOUT_S = 1.8, END_S = 2.2, SINK_S = 2.4;
+export const APPROACH_S = 2, BOUT_S = 2.3, END_S = 2.3, SINK_S = 2.4;
 /** Bouts after the charge. More rounds than that are shown together. */
-const BOUTS = 3;
+const BOUTS = 2;
 /** When in a bout the ram hits, as a share of it, and when the ship backs out again. */
-const HIT = 0.44, BACK = 0.8;
+const HIT = 0.5, BACK = 0.8;
+/** Farther than this no ship rows for a blow, and those who only join in not even that far. Radians a second she turns at most. */
+const FAR = 8.5, JOIN = 7, TURN = 4.5;
 
 export interface Ship {
   readonly side: Side; readonly kind: Kind;
@@ -30,7 +32,7 @@ export interface Ship {
 }
 /** Where one ship is and how it does, at a moment. */
 export interface Now {
-  x: number; z: number; /** Radians from +z toward +x. */ heading: number; /** 0 lies still, 1 rows hard. */ speed: number;
+  x: number; z: number; /** Radians from +z toward +x. */ heading: number; /** 0 lies still, 1 rows hard, and less than 0 backs water. */ speed: number;
   hull: number; /** 0 afloat, 1 gone. */ sink: number; /** 0 sail set, 1 taken. */ strike: number; /** 0 the bridge is up, 1 on the enemy's deck. */ bridge: number;
   /** Its men are over there. */ away: boolean; /** Thrown about by a hit, 0 to 1. */ jolt: number; lean: 1 | -1;
 }
@@ -66,6 +68,25 @@ export function bouts(rounds: number): number[] {
   return out;
 }
 
+/** Along a leg: a curve that leaves by the bow and comes in by the bow, so that a ship turns as she rows. Hard: she gathers way to the end. */
+function curve(l: Leg, u: number, out: { x: number; z: number }): void {
+  const e = l.hard ? 0.6 * u + 0.4 * u * u : u * (1.5 - 0.5 * u * u), m = Math.hypot(l.x1 - l.x0, l.z1 - l.z0) * 0.9, a = 2 * e ** 3 - 3 * e ** 2 + 1, b = (e ** 3 - 2 * e ** 2 + e) * m, c = 1 - a, f = (e ** 3 - e ** 2) * m;
+  out.x = a * l.x0 + b * Math.sin(l.h0) + c * l.x1 + f * Math.sin(l.h1); out.z = a * l.z0 + b * Math.cos(l.h0) + c * l.z1 + f * Math.cos(l.h1);
+}
+/** Where her bow points along a leg, in even steps. It follows her way, but no faster than a ship turns; where the curve doubles back she backs water; and she comes in as she is meant to lie. */
+const STEPS = 32;
+function bow(l: Leg): number[] {
+  const out = [l.h0], a = { x: 0, z: 0 }, b = { x: 0, z: 0 }, most = (TURN * (l.to - l.from)) / STEPS;
+  if (l.back) return out;
+  for (let k = 1; k <= STEPS; k++) {
+    curve(l, (k - 1) / STEPS, a); curve(l, k / STEPS, b);
+    const was = out[k - 1]!, d = Math.hypot(b.x - a.x, b.z - a.z) > 0.004 ? turn(Math.atan2(b.x - a.x, b.z - a.z) - was) : 0;
+    out.push(was + (Math.abs(d) > 2.1 ? 0 : Math.max(-most, Math.min(most, d))));
+  }
+  const left = turn(l.h1 - out[STEPS]!);
+  return out.map((h, k) => h + left * ease((k / STEPS - 0.35) / 0.65));
+}
+
 export function seaFight(film: SeaFilm, winner: Side | -1): Fight {
   const last = film.hulls.length - 1, ends = bouts(last), lost = (s: Side, i: number): boolean => film.hulls[last]![s][i] === 0, isTaken = (s: Side, i: number): boolean => film.taken.some(([a, b]) => a === s && b === i);
   const drawn = ([0, 1] as const).map(s => film.ships[s].map((_, i) => i).sort((a, b) => Number(lost(s, b)) - Number(lost(s, a)) || film.hulls[last]![s][a]! - film.hulls[last]![s][b]! || a - b).slice(0, MOST).sort((a, b) => a - b));
@@ -77,7 +98,7 @@ export function seaFight(film: SeaFilm, winner: Side | -1): Fight {
     const [x, z] = start(s, k, drawn[s]!.length), h = s ? -Math.PI / 2 : Math.PI / 2;
     ships.push({ side: s, kind: kindOf(film.ships[s][i]!), index: i });
     // They come from outside the window and form their line as they come.
-    legs.push([{ from: 0, to: APPROACH_S, x0: x * 1.75, z0: z * 1.12, h0: h, x1: x * 0.62, z1: z, h1: h }]);
+    legs.push([{ from: 0, to: APPROACH_S, x0: x * 1.75, z0: z * 1.12, h0: h, x1: x * 0.44, z1: z, h1: h }]);
     blows.push([]); spans.push([]);
   });
   const splashes: Splash[] = [], boardings: Boarding[] = [];
@@ -96,7 +117,7 @@ export function seaFight(film: SeaFilm, winner: Side | -1): Fight {
     for (const n of struck) {
       if (role.has(n)) continue;
       const free = foes(n).filter(m => !role.has(m)), taken = dies(n) && isTaken(ships[n]!.side, ships[n]!.index), able = taken ? free.filter(m => ships[m]!.kind === 'span') : [], by = nearest(n, able.length ? able : free);
-      if (by === undefined) continue;
+      if (by === undefined || Math.hypot(place(by).x - place(n).x, place(by).z - place(n).z) > FAR) continue;
       role.set(n, 'struck'); role.set(by, 'strikes'); pairs.push({ by, to: n });
     }
     // The others join in, two or three on one ship, and what is too many circles about.
@@ -104,6 +125,12 @@ export function seaFight(film: SeaFilm, winner: Side | -1): Fight {
       if (role.has(n)) continue;
       const open = foes(n).filter(m => role.get(m) !== 'strikes' && pairs.filter(p => p.to === m).length < 3), to = nearest(n, open);
       if (to === undefined) continue;
+      const p = place(n), q = place(to), d = Math.hypot(q.x - p.x, q.z - p.z);
+      if (d > JOIN) { // too far off for this bout: she rows nearer
+        const h = Math.atan2(q.x - p.x, q.z - p.z), k = Math.min(3, d - 4) / d;
+        role.set(n, 'strikes'); go(n, t0, t1, p.x + (q.x - p.x) * k, p.z + (q.z - p.z) * k, h);
+        continue;
+      }
       if (!role.has(to)) role.set(to, 'struck');
       role.set(n, 'strikes'); pairs.push({ by: n, to });
     }
@@ -160,22 +187,19 @@ export function seaFight(film: SeaFilm, winner: Side | -1): Fight {
 
   const hullOf = (n: number, t: number): number => { let h = hullAt(0, n); for (const x of blows[n]!) if (t >= x.t) h = Math.min(h, x.to); return h; };
   const rank = Math.ceil(most / perRank);
+  const bows = legs.map(all => all.map(bow));
   return {
     ships, length, splashes: splashes.sort((a, b) => a.t - b.t), boardings, half: [8.4 + (rank - 1) * 2.2, Math.max(5.2, ((Math.min(most, perRank) - 1) / 2) * lane + 2.6)],
     at: (n, t, out) => {
-      const all = legs[n]!, s = ships[n]!; let l = all[0]!;
-      for (const x of all) if (x.from <= t) l = x;
-      const u = clamp((t - l.from) / (l.to - l.from)), dx = l.x1 - l.x0, dz = l.z1 - l.z0, d = Math.hypot(dx, dz), still = t >= l.to;
-      if (l.back) { const e = ease(u); out.x = l.x0 + dx * e; out.z = l.z0 + dz * e; out.heading = l.h0; out.speed = still ? 0 : 0.55; }
+      const all = legs[n]!, s = ships[n]!; let i = 0;
+      for (let j = 0; j < all.length; j++) if (all[j]!.from <= t) i = j;
+      const l = all[i]!, u = clamp((t - l.from) / (l.to - l.from)), dx = l.x1 - l.x0, dz = l.z1 - l.z0, d = Math.hypot(dx, dz), still = t >= l.to;
+      if (l.back) { const e = ease(u); out.x = l.x0 + dx * e; out.z = l.z0 + dz * e; out.heading = l.h0; out.speed = still ? 0 : -0.7; }
       else {
-        // A curve that leaves by the bow and comes in by the bow, so that a ship turns as she rows. Hard: she gathers way to the end.
-        const e = l.hard ? 0.45 * u + 0.55 * u * u : u * (1.5 - 0.5 * u * u), m = Math.max(0.2, d) * 1.05, a = 2 * e ** 3 - 3 * e ** 2 + 1, b = e ** 3 - 2 * e ** 2 + e, c = 1 - a, f = e ** 3 - e ** 2;
-        const sx = Math.sin(l.h0) * m, sz = Math.cos(l.h0) * m, ex = Math.sin(l.h1) * m, ez = Math.cos(l.h1) * m;
-        out.x = a * l.x0 + b * sx + c * l.x1 + f * ex; out.z = a * l.z0 + b * sz + c * l.z1 + f * ez;
-        const da = 6 * e * e - 6 * e, db = 3 * e * e - 4 * e + 1, df = 3 * e * e - 2 * e, vx = da * l.x0 + db * sx - da * l.x1 + df * ex, vz = da * l.z0 + db * sz - da * l.z1 + df * ez;
-        // Where she hardly moves she turns on the spot, and the bow never jumps.
-        const way = Math.hypot(vx, vz) > 0.05 && d > 0.6 ? Math.atan2(vx, vz) : l.h0, w = ease(e / 0.12) * ease((1 - e) / 0.12), flat = l.h0 + turn(l.h1 - l.h0) * ease(e);
-        out.heading = flat + turn(way - flat) * w;
+        curve(l, u, out);
+        const at = u * STEPS, k = Math.min(STEPS - 1, Math.floor(at)), h = bows[n]![i]!;
+        out.heading = h[k]! + (h[k + 1]! - h[k]!) * (at - k);
+        const e = l.hard ? u : 0.5;
         out.speed = still ? 0.12 : clamp((d / (l.to - l.from)) * (l.hard ? 0.5 + 0.6 * e : 1.25 - 0.8 * e) * 0.3);
       }
       out.hull = hullOf(n, t); out.lean = some(n, 21) < 0.5 ? -1 : 1;
