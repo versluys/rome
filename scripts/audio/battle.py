@@ -27,7 +27,7 @@ SPEC = {
     "rout.crowd":    {"files": (1, 1), "seconds": (10, 16.5), "lufs": -20, "phone": 55, "kbps": 128, "loop": True},
     "wind.field":    {"files": (1, 1), "seconds": (20, 30), "lufs": -26, "phone": 45, "kbps": 96, "loop": True},
 }
-TAKES = {"charge": (0, 1, 2, 3, 4), "roar": (1, 2, 3, 5), "break": (1, 2, 3, 5)}      # which seeds ship; in others the recognizer heard a word
+TAKES = {"charge": (0, 1, 2, 3, 4), "roar": (1, 2, 3, 5), "break": (1, 2, 3, 5)}      # which throws of the dice ship. Dropped ones: the recognizer wrote "no" and "wow"
 PICK = {"charge": "a", "break": "a"}         # the version that ships as a cue, until Eric chooses
 LIMIT_MB = 2.0
 
@@ -207,13 +207,13 @@ def rout_break(s, kind, seed):
         c = crowds[(k + seed) % 6]
         x = dsp.rms_norm(even(s.bit(*c, out=0.5), 0.6, 0.35), 0.1)
         base = r.uniform(-6, -3) if c[0] == "panic" else r.uniform(-5, -2)              # both crowds are of all voices: lowered towards men's
-        v.add(dsp.fade(glide(x, base, base + r.uniform(3, 5.5), 0.9), 0.02, 0.5), (0.0 if k < 5 else r.uniform(0.1, 0.5)) if a else r.uniform(0.25, 0.6), 1.0 if a else 0.8)
+        v.add(dsp.fade(glide(x, base, base + r.uniform(3, 5.5), 0.9), 0.02, 0.5), (0.0 if k < 5 else r.uniform(0.1, 0.5)) if a else r.uniform(0.5, 0.9), 1.0 if a else 0.8)
     for k in range(6 if a else 11):
         x = dsp.rms_norm(even(men["long"][(seed * 3 + k) % 10], 0.6, 0.35), 0.1)
         base = r.uniform(-5, -2)
         lead = not a and k == 0
-        t = 0.0 if lead else r.uniform(0.0, 0.2) if a else 0.1 + r.exponential(0.28)
-        v.add(dsp.far(glide(x, base, base + r.uniform(2, 5), 0.7), 6 if lead else r.uniform(7, 20)), t, 1.7 if lead else 0.9)
+        t = 0.0 if lead else r.uniform(0.0, 0.2) if a else 0.28 + r.exponential(0.3)
+        v.add(dsp.far(glide(x, base, base + r.uniform(2, 5), 0.7), 6 if lead else r.uniform(7, 20)), t, 3.0 if lead else 0.9)
     x = 1.1 * dsp.norm(soft(m.x[:int(seconds * SR)], 1.0)) + 0.6 * dsp.norm(soft(v.x[:int(seconds * SR)], 1.2))
     x = outdoors(x, 60 + seed, 0.1, 0.7)
     x = dsp.shelf(dsp.bell(dsp.filt(x, "highpass", 130), 2300, 5, 0.6), 5500, -4)
