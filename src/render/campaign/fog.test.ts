@@ -24,7 +24,7 @@ vi.mock('../map/army/panel', async real => ({ ...await real<object>(), ArmyPanel
   nameTag(id: string, t: string): void { page.tags.set(id, t); page.said.push(t); }
   show(s: unknown): void { page.panel = s; page.said.push(JSON.stringify(s)); }
   setFlags(f: unknown[]): void { page.flags = f.length; }
-  topAt(): null { return null; }
+  topAt(): null { return null; } tagAt(): undefined { return undefined; }
   rest(at: { text: string } | null): void { if (at) page.said.push(at.text); }
   setTurn(): void {} setButton(): void {} setNext(n: { label: string } | null): void { page.next = n; } update(_: unknown, t: Map<string, unknown>): void { page.said.push(JSON.stringify([...t])); }
 } }));

@@ -442,7 +442,9 @@ Eric, Dec 24: "winter is more dangerous on the ocean. Work out what that looks l
 
 ### An army aboard
 
-- **`embark`:** an army goes aboard a fleet in the same hex, all of it, if the fleet has room for its men. A fleet carries one army.
+- **`embark`:** an army goes aboard a fleet if the fleet has room for its men. With `units` only those go, and the others stay as an army. Men who come later join the army that is aboard, by the rules for joining (at most 20 units, and the one with the general keeps its name), so a fleet always carries one army.
+- **From another hex** the army marches to the fleet first (Eric, Dec 25). It remembers the fleet in `boards`, goes aboard when it is there, this turn or later, and follows the fleet to another shore. When the fleet sails to where no army can walk, or the army is halted, marches elsewhere or is told to hold, that ends. A fleet at sea cannot be boarded.
+- **With too little of the season left** it waits beside the fleet and goes aboard at the start of the next turn.
 - **`land`:** it goes ashore in the fleet's hex or one beside it that ships can reach, on ground an army can stand on.
 - **The price** is in the movement file: 1 point in a harbor of its own, 3 on any other shore, each time.
 - **The season is spent once for both.** Going aboard leaves army and fleet with what the more tired of the two has, less the price. A voyage costs the army what it costs the fleet. So nobody marches, sails and marches again on three allowances.

@@ -21,6 +21,8 @@ describe('the small panel', () => {
     const beside = { ...idle, acts: [{ id: 'go:1,1', label: 'Attack General Theron', main: true }, { id: 'join:2', label: 'Join with Captain Valerio' }] };
     expect(words(sideHtml(beside, true, true, true))).toBe('Attack General Theron');
     expect(words(sideHtml(beside, true, true, false))).toBe('Done');
+    // One of his own keeps every press on the map, so Deselect is there on both and beside every order.
+    for (const small of [true, false]) for (const s of [idle, way]) expect(words(sideHtml({ ...s, held: true }, true, true, small))).toMatch(/(^| )Deselect$/);
     // Hold is on both, and what he is doing stands before his men, so it takes no line (#301).
     const holds = { ...idle, state: { text: 'Holding', tip: 'He does not run.' }, acts: [{ id: 'hold', label: 'Stop holding', small: true as const }, { id: 'join:2', label: 'Join with Captain Valerio' }] };
     expect(words(wordsHtml(smallState(holds)))).toBe('General Aurelio Holding, 576 men in 10 units, 24.0 of 24 movement');
