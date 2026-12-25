@@ -439,10 +439,12 @@ export type OrderResult =
   /** Refused; the state has not changed. `reason` is plain words, ready to show. */
   | { readonly ok: false; readonly reason: string };
 
-/** What settling the pending battle without playing it brings (Eric, Dec 24). Only for a battle that one side cannot win. */
+/** What settling the pending battle without playing it brings (Eric, Dec 24). Offered for a battle that one side cannot win, and from #326 for every land battle. */
 export interface SettleOffer {
   /** Men each side loses for good, at least and at most, side 0 first: the killed, and those who run and do not come back. For the player to see beforehand. */
   readonly losses: readonly [SettleLoss, SettleLoss];
+  /** Out of a hundred battles like this one, how many side 0 wins, in whole tens. 0 and 100 are only for battles that one side cannot win. Missing in an engine that settles only those: then `order.winner` wins. The player sees this and `losses`, and never the winner in `order`. */
+  readonly odds?: number;
   /** The order that settles it, the same each time it is asked for. A played battle ends with the same kind of order, so what follows is the same. */
   readonly order: Extract<CampaignOrder, { kind: 'battle' }>;
 }
@@ -573,7 +575,7 @@ export interface CampaignApi {
   battleArmies(s: CampaignState): readonly [ArmySpec, ArmySpec] | null;
   /** The walls on the field of the pending battle: those of `place`, with one narrow gate. Empty in the open. */
   battleWalls(s: CampaignState): readonly Wall[];
-  /** How the pending battle can be settled without playing it, or null when none is pending or both sides could win it. May be missing: an engine without it never offers it. */
+  /** How the pending battle can be settled without playing it, or null when none is pending or it has to be fought. May be missing: an engine without it never offers it. */
   settling?(s: CampaignState): SettleOffer | null;
   /** Who leads an army: "General Theron", or "Captain Nikandros" for one without a general. The same army keeps its captain. */
   leader(a: Pick<CampaignArmy, 'id' | 'faction' | 'units' | 'captain'>): string;
