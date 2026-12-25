@@ -56,7 +56,7 @@ interface Running {
   ground: Ground; caption: SeaCaption | null; /** Side 0 is on the right in the window. */ turned: boolean;
   open: readonly Pair[]; close: Pair[]; hero: number; /** What is still to be made ready for the end, one thing a frame. */ todo: (() => void)[];
   others: readonly Figure[]; frames: number;
-  keys: Key[]; from: Shot; home: Shot; /** Where this left the camera, or null once he has moved it himself. */ cam: Shot | null;
+  /** The camera's way, and what of it is still to be worked out, one shot a frame. */ keys: Key[]; plan: (() => Key)[]; from: Shot; home: Shot; /** Where this left the camera, or null once he has moved it himself. */ cam: Shot | null;
   done: (() => void) | null;
 }
 const ease = (x: number): number => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); };
@@ -108,7 +108,7 @@ export class SeaShow {
     if (!r || !scene) { this.next = null; return false; }
     if (skip() || i.gone.aborted) { this.expect(null); return true; }
     const nil: Shot = { x: 0, z: 0, dist: 0 };
-    await new Promise<void>(done => { this.on = { fight: r.fight, scene, event: e, after, gone, stage: 'ready', clock: 0, t: 0, ground: { x: 0, z: 0, turn: 0, scale: r.scale }, caption: null, turned: false, open: [], close: [], hero: -1, todo: [], others: [], frames: 0, keys: [], from: nil, home: nil, cam: null, done }; });
+    await new Promise<void>(done => { this.on = { fight: r.fight, scene, event: e, after, gone, stage: 'ready', clock: 0, t: 0, ground: { x: 0, z: 0, turn: 0, scale: r.scale }, caption: null, turned: false, open: [], close: [], hero: -1, todo: [], others: [], frames: 0, keys: [], plan: [], from: nil, home: nil, cam: null, done }; });
     return true;
   }
 
@@ -133,7 +133,7 @@ export class SeaShow {
     i.root.classList.add('film');
     const s = b.sides, hulls = b.film!.hulls[0]!, name = (k: Side) => ({ name: s[k].name, faction: s[k].faction });
     f.caption = new SeaCaption(i.root, f.turned ? [name(1), name(0)] : [name(0), name(1)], f.turned ? [hulls[1], hulls[0]] : [hulls[0], hulls[1]]);
-    f.keys = this.way(f);
+    f.plan = this.way(f); f.keys = [f.plan.shift()!()];
     f.stage = 'in'; f.clock = 0;
     f.from = f.cam = { x: c.tx, z: c.tz, dist: c.dist };
   }
@@ -145,14 +145,19 @@ export class SeaShow {
         const u = this.d.unit(id), later = f.after.fleets?.find(x => x.id === id); if (!u?.fig || (end && f.gone.includes(id))) continue;
         const kind = end && later ? kindOf({ ...u.fleet, ships: later.ships } as Sailor['fleet']) : kindOf(u.fleet);
         // At the end not one with her bridge on another, and rather one in front, with the others behind her.
-        const deep = all.map(o => onMap({ ...f.ground, scale: 1 }, o.x, o.z)[1]), front = Math.min(...deep.filter((_, n) => f.fight.ships[n]!.side === k && all[n]!.sink < 1));
-        const score = (n: number): number => { const q = all[n]!, room = Math.min(3, ...all.map((o, m) => (m === n || o.sink >= 1 ? 3 : Math.hypot(o.x - q.x, o.z - q.z)))); return (f.fight.ships[n]!.kind === kind ? 0 : 100) + Math.abs(q.z) * (end ? 0 : 3) + (end ? 100 - q.hull : Math.abs(q.x)) * 0.1 + (end ? (deep[n]! - front) * 4 - room * 2 : 0) + q.bridge * 60; };
+        const lie = all.map(o => onMap({ ...f.ground, scale: 1 }, o.x, o.z)[1]), front = Math.min(...lie.filter((_, n) => f.fight.ships[n]!.side === k && all[n]!.sink < 1));
+        const score = (n: number): number => { const q = all[n]!, room = Math.min(3, ...all.map((o, m) => (m === n || o.sink >= 1 ? 3 : Math.hypot(o.x - q.x, o.z - q.z)))); return (f.fight.ships[n]!.kind === kind ? 0 : 100) + Math.abs(q.z) * (end ? 0 : 3) + (end ? 100 - q.hull : Math.abs(q.x)) * 0.1 + (end ? (lie[n]! - front) * 2 + this.before(f, n).length * 9 - room * 2 : 0) + q.bridge * 60; };
         const ship = f.fight.ships.map((x, n) => (x.side === k && !taken.has(n) && (!end || (x.sinks === undefined && x.strikes === undefined)) ? n : -1)).filter(n => n >= 0).sort((a, b) => score(a) - score(b))[0];
         if (ship === undefined) continue;
         taken.add(ship); out.push({ u, ship });
       }
     });
     return out;
+  }
+  /** Who lies between a ship and the camera at the end. */
+  private before(f: Running, n: number): number[] {
+    const flat = { ...f.ground, scale: 1 }, at = f.fight.ships.map((_, m) => { const q = f.fight.at(m, f.fight.length, blank()), [x, z] = onMap(flat, q.x, q.z); return { x, z, on: q.sink < 1 }; }), me = at[n]!;
+    return at.flatMap((p, m) => (m !== n && p.on && me.z - p.z > 0.2 && me.z - p.z < 5 && Math.abs(p.x - me.x) < 4.5 ? [m] : []));
   }
   /** The ship that has the last picture: the winner's, or after a draw his own. */
   private winner(f: Running): number {
@@ -171,7 +176,7 @@ export class SeaShow {
     return [W * 0.03, H * 0.03, W * 0.97, low - (small ? 6 : 14)];
   }
   private lens(): Lens { const { camera: c, root } = this.d.i; return { w: root.clientWidth, h: root.clientHeight, fov: c.cam.fov, tilt: d => c.tiltAt(d) }; }
-  private way(f: Running): Key[] {
+  private way(f: Running): (() => Key)[] {
     const { fight, ground } = f, c = this.d.i.camera, lens = this.lens(), free = this.free(), { length } = fight, end = length - END_S, near = c.minDist * NEAREST, q = blank();
     const hull = (n: number, t: number, high: number): Point[] => {
       fight.at(n, t, q);
@@ -185,11 +190,14 @@ export class SeaShow {
       return out.length ? frame(out, lens, free, near, c.maxDist) : { x: ground.x, z: ground.z, dist: c.minDist };
     };
     const times = (a: number, b: number): number[] => { const out: number[] = []; for (let t = a; t < b; t += 0.35) out.push(t); return [...out, b]; };
-    const hero = f.hero < 0 ? all(length) : frame(hull(f.hero, length, BANNER), lens, [lens.w * 0.2, lens.h * 0.07, lens.w * 0.8, Math.min(free[3], lens.h * 0.86)], near, c.maxDist);
-    if (this.calm) return [{ t: 0, shot: all(...times(0, end)) }, { t: length - 0.001, shot: all(...times(0, end)) }, { t: length, shot: hero }];
-    const keys: Key[] = [{ t: 0, shot: all(0, 0.3) }, { t: APPROACH_S + 0.3, shot: all(...times(APPROACH_S, APPROACH_S + BOUT_S * 0.7)) }];
-    for (let t = APPROACH_S + BOUT_S; t < end - 0.1; t += BOUT_S) keys.push({ t: t + BOUT_S * 0.4, shot: all(...times(t, t + BOUT_S * 0.8)) });
-    keys.push({ t: end + LEAVES_S, shot: all(end, end + 0.5, end + 0.9) }, { t: length + 0.25, shot: hero }, { t: length + HOLD_S, shot: { ...hero, dist: hero.dist * 0.94 } });
+    // The winner's ship, with whoever lies between it and the camera, so that nobody is cut in two there.
+    const hero = (): Shot => f.hero < 0 ? all(length) : frame([...hull(f.hero, length, BANNER), ...this.before(f, f.hero).slice(0, 2).flatMap(n => hull(n, length, 0))], lens, [lens.w * 0.2, lens.h * 0.07, lens.w * 0.8, Math.min(free[3] - lens.h * 0.05, lens.h * 0.84)], near, c.maxDist);
+    if (this.calm) { const wide = all(...times(0, end)); return [() => ({ t: 0, shot: wide }), () => ({ t: length - 0.001, shot: wide }), () => ({ t: length, shot: hero() })]; }
+    const keys: (() => Key)[] = [() => ({ t: 0, shot: all(0, 0.3) }), () => ({ t: APPROACH_S * 0.6, shot: all(...times(APPROACH_S * 0.45, APPROACH_S + 0.3)) })], step = BOUT_S / 2;
+    // Each shot has in it what happens from the one before it to the one after it, so nobody leaves the picture on the way.
+    for (let t = APPROACH_S + 0.3; t < end; t += step) keys.push(() => ({ t, shot: all(...times(Math.max(APPROACH_S * 0.8, t - step), t + step)) }));
+    let last: Shot | null = null;
+    keys.push(() => ({ t: end + LEAVES_S, shot: all(end, end + 0.5, end + 0.9) }), () => ({ t: length + 0.25, shot: last = hero() }), () => ({ t: length + HOLD_S, shot: { ...last!, dist: last!.dist * 0.94 } }));
     return keys;
   }
   /** Puts the camera there, unless he has moved it himself. */
@@ -225,6 +233,7 @@ export class SeaShow {
     return [0, 1].map(k => { const p = pairs.find(x => f.fight.ships[x.ship]!.side === k); return { share, at: p ? this.d.stage.at(p.u) : null }; }) as unknown as [Fold, Fold];
   }
   private open(f: Running): void {
+    for (let n = this.calm || f.clock >= IN_S ? f.plan.length : 1; n && f.plan.length; n--) f.keys.push(f.plan.shift()!());
     const u = this.calm ? 1 : Math.min(1, f.clock / IN_S), k = ease(u), first = f.keys[0]!.shot;
     if (u < 1) {
       for (const p of f.open) { this.glide(f, p, k, 1 - ease(u * 1.8)); f.scene.hidden.add(p.ship); }

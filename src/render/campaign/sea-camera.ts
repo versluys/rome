@@ -24,7 +24,7 @@ export function frame(points: readonly Point[], lens: Lens, free: Free, near: nu
     let from = -Infinity, to = Infinity;
     for (const [, z, y] of points) { from = Math.max(from, z - (up * dist - y * (up * c + s * F)) / (c * F - up * s)); to = Math.min(to, z - (down * dist - y * (down * c + s * F)) / (c * F - down * s)); }
     // As far from the upper edge as from the lower one.
-    for (let i = 0; i < 18 && from < to; i++) {
+    for (let i = 0; i < 9 && from < to; i++) {
       const mid = (from + to) / 2; let top = -Infinity, low = Infinity;
       for (const [, z, y] of points) { const v = (F * (y * s + (z - mid) * c)) / (dist + (z - mid) * s - y * c); top = Math.max(top, v); low = Math.min(low, v); }
       if (up - top < low - down) from = mid; else to = mid;
@@ -36,7 +36,7 @@ export function frame(points: readonly Point[], lens: Lens, free: Free, near: nu
   };
   let lo = near, hi = Math.max(near, far);
   if (look(lo).fits) return look(lo).shot;
-  for (let i = 0; i < 24; i++) { const mid = (lo + hi) / 2; if (look(mid).fits) hi = mid; else lo = mid; }
+  for (let i = 0; i < 16; i++) { const mid = (lo + hi) / 2; if (look(mid).fits) hi = mid; else lo = mid; }
   return look(hi).shot;
 }
 

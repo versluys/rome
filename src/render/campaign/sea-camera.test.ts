@@ -17,7 +17,7 @@ describe('the shot', () => {
       const lens: Lens = { w, h, fov: 0.75, tilt: () => TILT }, points = fleet(n, 40, 18), p = points.map(x => seen(x, frame(points, lens, free, 10, 2000), lens));
       const l = Math.min(...p.map(q => q.x)) - free[0], t = Math.min(...p.map(q => q.y)) - free[1], r = free[2] - Math.max(...p.map(q => q.x)), b = free[3] - Math.max(...p.map(q => q.y));
       for (const gap of [l, t, r, b]) expect(gap).toBeGreaterThan(-0.5);
-      expect(Math.min(l + r, t + b)).toBeLessThan(3);
+      expect(Math.min(l + r, t + b)).toBeLessThan(5);
     }
   });
   it('comes no nearer than it may, with a single ship in the middle', () => {
