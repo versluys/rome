@@ -97,7 +97,7 @@ export function fightAtSea(l: Land, s: CampaignState, attacker: number, defender
   const r = roll(s.rng), before = [[one], others] as const, { fleets, winner, rounds, film } = clash(one, asOne(others), r.value), hex = lead.hex;
   const after = before.map((all, i) => all.map((f): CampaignFleet => { const { army, goal: _, ...rest } = f, left = f.ships.flatMap(x => fleets[i]!.find(y => y.id === x.id) ?? []), saved = army && drown(army, roomOf(f), roomOf({ ships: left })); return { ...rest, ships: left, ...(saved && { army: saved }) }; }));
   const aboard = (all: readonly CampaignFleet[]): number => all.reduce((n, f) => n + (f.army ? menOf(f.army) : 0), 0);
-  const sides = before.map((all, i): SeaSide => { const f = all[0]!, n = asOne(all).ships.length; return { fleet: f.id, faction: f.faction, name: f.name, ships: n, sunk: n - fleets[i]!.length, aboard: aboard(all), drowned: aboard(all) - aboard(after[i]!) }; }) as [SeaSide, SeaSide];
+  const sides = before.map((all, i): SeaSide => { const f = all[0]!, n = asOne(all).ships.length; return { fleet: f.id, ...(all.length > 1 && { fleets: all.map(x => x.id) }), faction: f.faction, name: f.name, ships: n, sunk: n - fleets[i]!.length, aboard: aboard(all), drowned: aboard(all) - aboard(after[i]!) }; }) as [SeaSide, SeaSide];
   let state = swap({ ...s, rng: r.rng }, after.flat());
   const back = fleetById(state, attacker);
   if (back) state = withFleet(state, attacker, { left: 0, ...(back.army && { army: { ...back.army, left: 0 } }) });
