@@ -1,0 +1,5 @@
+# Response headers for the static files (Cloudflare Workers static assets, wrangler.toml [assets]).
+# Cloudflare compresses a file only when its content type is on its list, and .bin gets application/octet-stream, which
+# is not. This binary type is on the list. The game reads the bytes with fetch and never looks at the type.
+/assets/*.bin
+  Content-Type: application/x-protobuf
