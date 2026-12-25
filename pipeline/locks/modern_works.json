@@ -13,6 +13,12 @@
    "url": "https://www2.census.gov/geo/tiger/TIGER2023/ROADS/tl_2023_06037_roads.zip"
   },
   {
+   "bytes": 18208349,
+   "path": "tl_2023_06071_roads.zip",
+   "sha256": "31438922cdf3c3608b22fb9a95694a7117dcf93a4c471c4d2b4006642d3fb767",
+   "url": "https://www2.census.gov/geo/tiger/TIGER2023/ROADS/tl_2023_06071_roads.zip"
+  },
+  {
    "bytes": 7931803,
    "path": "tl_2023_06089_roads.zip",
    "sha256": "ba3652095a712bc7c966e7abf5307acf0974819112bfe349c81728a20acbe420",
