@@ -157,7 +157,7 @@ export interface BattleEvent { readonly side: Side | -1; readonly text: string; 
 export interface StampedOrder { readonly tick: number; readonly kind: OrderKind; readonly args: readonly unknown[]; }
 
 export type OrderKind =
-  | 'orderMove' | 'orderAttack' | 'orderHalt' | 'setRun' | 'setFire' | 'setSkirm' | 'setGuard'
+  | 'orderMove' | 'orderAttack' | 'orderHalt' | 'orderNextWave' | 'setRun' | 'setFire' | 'setSkirm' | 'setGuard'
   | 'setLoose' | 'setSpecial' | 'setWidth' | 'turnUnits' | 'setGroup' | 'applyPreset'
   | 'captainRally' | 'start' | 'setAI';
 
@@ -210,6 +210,13 @@ export interface SimApi {
   orderMove(us: Units, x: number, z: number, run?: boolean): void;
   orderAttack(us: Units, target: Unit): void;
   orderHalt(us: Units): void;
+  /**
+   * The next wave at a gate (#315). Of his units `us`, those that are tired and fight at a gate are called back out, and as many
+   * fresh ones as there is room for go in at the same enemy. `nextWave` tells who would: null when nobody fights at a gate
+   * or no fresh unit is near. Logged and replayed as one order.
+   */
+  orderNextWave?(us: Units): void;
+  nextWave?(us: Units): { readonly out: Units; readonly in: Units } | null;
   setRun(us: Units, on: boolean): void;
   setFire(us: Units, on: boolean): void;
   setSkirm(us: Units, on: boolean): void;

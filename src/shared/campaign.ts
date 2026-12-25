@@ -157,6 +157,17 @@ export interface SeaBattleReport {
   readonly sides: readonly [SeaSide, SeaSide];
   /** -1 is a draw. */
   readonly winner: Side | -1;
+  /** For the short film on the map. Missing in reports of older saves. */
+  readonly film?: SeaFilm;
+}
+/** What happened to every squadron, round by round. It shows a result that is settled already: nothing is decided while it plays. */
+export interface SeaFilm {
+  /** The kind of ship of each squadron of each side, in the order of the fleet when the battle began. */
+  readonly ships: readonly [readonly string[], readonly string[]];
+  /** The hull in a hundred of each squadron, before the first round and after every round. 0 is sunk or taken. */
+  readonly hulls: readonly (readonly [readonly number[], readonly number[]])[];
+  /** Those of the squadrons lost that were boarded and taken and not sunk, as [side, index]. */
+  readonly taken: readonly (readonly [Side, number])[];
 }
 
 /** Two armies have met. Nothing else can be ordered until a `battle` order settles it. */
@@ -257,7 +268,9 @@ export type SeaOrder =
   /** The army goes aboard the fleet in its own hex, all of it. */
   | { readonly kind: 'embark'; readonly army: number; readonly fleet: number }
   /** The army aboard goes ashore in the fleet's hex or one beside it. */
-  | { readonly kind: 'land'; readonly fleet: number; readonly to: string };
+  | { readonly kind: 'land'; readonly fleet: number; readonly to: string }
+  /** These squadrons (`ships` ids, some but not all) leave the fleet and become one of their own in the same hex, with the movement it has left. An army aboard stays with the old fleet, which must still be able to carry it. */
+  | { readonly kind: 'detach'; readonly fleet: number; readonly ships: readonly number[] };
 
 /** Orders that keep house: nobody walks far and no battle comes of them. `muster` sends men out of a place under a captain, or a general who is among them. The panels over the map give these. */
 export type HouseOrder = Extract<CampaignOrder, { kind: 'muster' | 'tax' | 'recruit' | 'cancel' | 'refill' | 'disband' | 'buyGrain' }>;
@@ -466,6 +479,8 @@ export interface SeaApi {
   plan(s: CampaignState, fleet: number, to: string): VoyagePlan | null;
   /** The chance in a hundred that a winter storm strikes one of his fleets if it stays where it is until this turn ends. 0 in harbor, in sheltered water and outside winter. */
   storm?(s: CampaignState, fleet: number): number;
+  /** The harbor or sheltered water one of his fleets reaches with the least danger of a storm, and the way there. Null when it lies safe already or there is none. For one press on "Run for harbor": the order is `sail` to `to`. */
+  refuge?(s: CampaignState, fleet: number): { readonly to: string; readonly name: string; readonly plan: VoyagePlan } | null;
   /** Every type of warship there is. */
   ships(): readonly ShipView[];
   /** Every harbor he has found, by id. */
