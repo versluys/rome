@@ -1,0 +1,66 @@
+/* What the three looks share (#327): which part of a screen reads which variable. A look sets the variables and
+   adds a few rules of its own. Loaded only with ?look=, after screens.css.
+
+   Every rule starts at the page, a question, a note or the waiting page, never at .room, so the map and the
+   battle under them are not touched.
+
+   A button has four parts: fill, ink, line, sh (shadow). Each state is one set of the four:
+     --b-   at rest          --bh-  under the pointer     --bp-  held down
+     --m-   the main one     --mh-  under the pointer     --mp-  held down
+     --d-   deletes          --dh-  under the pointer
+     --s-   picked           --o-   off
+   Rows that can be pressed, like a city or a unit, use --r-, --rh- and --s-. */
+
+.sierra[data-look]>:not(.room){color:var(--text);--warn:#F49B6B;--focus:var(--light);--ring:3px;--off:2px}
+.sierra[data-look]>.sheet,.sierra[data-look]>.sheet.over,.sierra[data-look]>.sheet.over:has(.house){background:var(--ground)}
+.sierra[data-look]>:not(.room) :is(.top,.foot),.sierra[data-look]>.sheet.over .top{background:var(--bar);border-color:var(--rule)}
+.sierra[data-look]>:not(.room) .foot{background:var(--bar-foot,var(--bar))}
+
+/* Buttons */
+.sierra[data-look]>:not(.room) :is(button,.btn){border:var(--b-w,1px) solid var(--line,var(--b-line));border-radius:var(--b-r);background:var(--fill,var(--b-fill));color:var(--ink,var(--b-ink));box-shadow:var(--sh,var(--b-sh));transition:background-color .12s,box-shadow .12s,border-color .12s,transform .08s}
+.sierra[data-look]>:not(.room) :is(button,.btn).main{--fill:var(--m-fill);--ink:var(--m-ink);--line:var(--m-line);--sh:var(--m-sh)}
+.sierra[data-look]>:not(.room) button.danger{--fill:var(--d-fill);--ink:var(--d-ink);--line:var(--d-line);--sh:var(--d-sh)}
+.sierra[data-look]>:not(.room) button:is(.who,.city){--fill:var(--r-fill);--ink:var(--text);--line:var(--r-line);--sh:var(--r-sh)}
+@media (hover:hover){
+.sierra[data-look]>:not(.room) :is(button,.btn):hover{--fill:var(--bh-fill);--ink:var(--bh-ink);--line:var(--bh-line);--sh:var(--bh-sh)}
+.sierra[data-look]>:not(.room) :is(button,.btn).main:hover{--fill:var(--mh-fill);--ink:var(--m-ink);--line:var(--m-line);--sh:var(--mh-sh)}
+.sierra[data-look]>:not(.room) button.danger:hover{--fill:var(--dh-fill);--ink:var(--dh-ink);--line:var(--d-line);--sh:var(--dh-sh)}
+.sierra[data-look]>:not(.room) button:is(.who,.city):hover{--fill:var(--rh-fill);--ink:var(--text);--line:var(--r-line);--sh:var(--r-sh)}
+}
+.sierra[data-look]>:not(.room) :is(button,.btn):active{--fill:var(--bp-fill);--ink:var(--bp-ink);--line:var(--bh-line);--sh:var(--bp-sh);transform:var(--bp-move,none)}
+.sierra[data-look]>:not(.room) :is(button,.btn).main:active{--fill:var(--mp-fill);--ink:var(--m-ink);--line:var(--m-line);--sh:var(--mp-sh)}
+.sierra[data-look]>:not(.room) button.danger:active{--fill:var(--dh-fill);--ink:var(--dh-ink);--line:var(--d-line);--sh:var(--bp-sh)}
+/* Picked. Stays so under the pointer. */
+.sierra[data-look]>:not(.room) button:is(.picked,.on),.sierra[data-look]>:not(.room) button:is(.picked,.on):is(:hover,:active){--fill:var(--s-fill);--ink:var(--s-ink);--line:var(--s-line);--sh:var(--s-sh);border-width:var(--b-w,1px)}
+/* Off. Nothing moves and nothing lights up. Said four times over, so that it wins from the main button under the pointer. */
+.sierra[data-look]>:not(.room) button:disabled:disabled:disabled:disabled{--fill:var(--o-fill);--ink:var(--quiet);--line:var(--o-line);--sh:var(--o-sh);border-style:var(--o-style,solid);transform:none}
+
+/* Focus is the same ring everywhere. Only the keyboard shows it. */
+.sierra[data-look]>:not(.room) :is(button,a,input):focus-visible,.sierra[data-look]>:not(.room) label:has(input:focus-visible){outline:var(--ring) solid var(--focus);outline-offset:var(--off)}
+.sierra[data-look]>:not(.room) label:has(input:focus-visible) input{outline:none}
+
+/* Things to pick in a form */
+.sierra[data-look]>:not(.room) :is(.faction,.choice,.heirs label){border:var(--b-w,1px) solid var(--c-line);border-radius:var(--c-r);background:var(--c-fill);box-shadow:var(--c-sh);transition:background-color .12s,box-shadow .12s,border-color .12s}
+@media (hover:hover){.sierra[data-look]>:not(.room) :is(.faction,.choice,.heirs label):hover{background:var(--ch-fill)}}
+.sierra[data-look]>:not(.room) :is(.faction,.choice,.heirs label):has(input:checked){background:var(--s-fill);border-color:var(--s-line);box-shadow:var(--s-sh)}
+.sierra[data-look]>:not(.room) :is(input[type=radio],input[type=checkbox]){appearance:none;-webkit-appearance:none;width:22px;height:22px;margin:1px 0 0;border:2px solid var(--quiet);border-radius:50%;background:var(--dot-fill)}
+.sierra[data-look]>:not(.room) input[type=checkbox]{border-radius:var(--box-r,5px)}
+.sierra[data-look]>:not(.room) .choice input{margin:0}
+.sierra[data-look]>:not(.room) :is(input[type=radio],input[type=checkbox]):checked{border-color:var(--dot-on-line);background:var(--dot-on)}
+.sierra[data-look]>:not(.room) input[type=checkbox]:checked{background:var(--box-on)}
+.sierra[data-look]>:not(.room) :is(input[type=text],input[type=email]){border:var(--i-line);border-radius:var(--i-r);background:var(--i-fill);box-shadow:var(--i-sh)}
+
+/* Panels */
+.sierra[data-look]>:not(.room) :is(.panel,.copy),.sierra[data-look]>:is(dialog,.note){border:var(--p-line);border-radius:var(--p-r);background:var(--p-fill);box-shadow:var(--p-sh)}
+.sierra[data-look]>.wait{background:var(--ground)}
+.sierra[data-look]>dialog::backdrop{background:var(--veil)}
+
+/* Words that warn: ember lifted with body text 35%, because plain ember is too dark to read on a warm ground. */
+.sierra[data-look]>:not(.room) :is(.trouble,.flag,.purse .low,.purse .low i){color:var(--warn)}
+
+/* Lines between rows */
+.sierra[data-look]>:not(.room) :is(.train tbody tr,.units li){border-top-color:var(--rule)}
+
+/* The purse in the bar is a reading, and a button only on the page of a city. */
+.sierra[data-look]>:not(.room) button.purse{--line:var(--u-line,var(--b-line))}
+.sierra[data-look]>:not(.room) .step{line-height:1}

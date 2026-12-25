@@ -6,6 +6,7 @@
 import { h } from '../ui/aar/dom';
 import { App, brokenNodes } from './app';
 import { dress } from './look';
+import { wear } from './looks';
 import { findStore } from './seams';
 import './screens.css';
 
@@ -15,6 +16,8 @@ export async function startGame(): Promise<void> {
   for (const el of document.body.children) if (el instanceof HTMLElement) el.inert = true;
   const root = h('div', { class: 'sierra' });
   dress(root);
+  // One of three looks on trial (#327). If its file does not come, the plain screens are there.
+  await wear(root, location.search).catch(() => undefined);
   document.body.append(root);
   try {
     await new App(root, await findStore()).title();

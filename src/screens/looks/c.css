@@ -1,0 +1,74 @@
+/* Look C, Firelight. The screens are slabs of dark stone in the blue of dusk, and a fire burns below them. Heat
+   is the state: what can be pressed is warm at its foot, what is picked burns, what is off is cold. */
+.sierra[data-look=c]>:not(.room){
+  --coin:#141318;       /* icon ground 20% over the coin field, in shadow */
+  --panel:#1E232E;      /* icon ground 55% over the coin field */
+  --raised:#36344C;     /* dusk 40% over the panel */
+  --rule:rgb(12 11 16/.75);
+  --ground:radial-gradient(90% 46% at 50% 112%,rgb(238 106 44/.42),rgb(238 106 44/.12) 55%,transparent),linear-gradient(#1B2334,#17161F 62%,#1D1416);
+  --bar:linear-gradient(#1B2334 80%,transparent);--veil:rgb(12 11 16/.82);
+
+  --b-r:3px;
+  --b-fill:linear-gradient(#141821,#1A1E29 70%,#33241F);--b-ink:var(--text);--b-line:#0E1016;
+  --b-sh:inset 0 2px 3px rgb(0 0 0/.55),inset 0 -2px 0 rgb(238 106 44/.75),0 1px 0 rgb(255 245 224/.1);
+  --bh-fill:linear-gradient(#1C1C26,#4A2B21 70%,#7A3A20);--bh-ink:var(--text);--bh-line:#0E1016;
+  --bh-sh:inset 0 -3px 0 var(--ember),0 4px 18px -4px rgb(238 106 44/.6);
+  --bp-fill:linear-gradient(#5A2C1B,#A54A20);--bp-ink:var(--text);--bp-sh:inset 0 0 0 1px var(--light),0 0 22px rgb(238 106 44/.55);
+  --m-fill:linear-gradient(var(--light),var(--gold) 45%,var(--ember));--m-ink:var(--coin);--m-line:transparent;
+  --m-sh:inset 0 1px 0 rgb(255 245 224/.6),0 2px 16px -2px rgb(238 106 44/.55);
+  --mh-fill:linear-gradient(#FFE9B8,var(--light) 50%,#F28A3A);--mh-sh:inset 0 1px 0 rgb(255 245 224/.8),0 2px 26px rgb(238 106 44/.75);
+  --mp-fill:linear-gradient(var(--ember),var(--gold));--mp-sh:inset 0 2px 6px rgb(20 19 24/.5);
+  --hatch:repeating-linear-gradient(135deg,rgb(238 106 44/.17) 0 5px,transparent 5px 11px);
+  --d-fill:var(--hatch),#15161D;--d-ink:var(--warn);--d-line:var(--ember);--d-sh:none;
+  --dh-fill:repeating-linear-gradient(135deg,rgb(20 19 24/.14) 0 5px,transparent 5px 11px),var(--ember);--dh-ink:var(--coin);--dh-sh:none;
+  --r-fill:linear-gradient(#171B25,#1B1F2A);--r-line:transparent;--r-sh:inset 0 1px 2px rgb(0 0 0/.5),0 1px 0 rgb(255 245 224/.07);--rh-fill:linear-gradient(#1D1F2A,#3D2822);
+  --s-fill:radial-gradient(90% 90% at 50% 115%,rgb(238 106 44/.55),rgb(224 169 58/.14) 70%,transparent),#231C22;--s-ink:var(--light);--s-line:var(--gold);--s-sh:inset 0 -3px 0 var(--light),0 0 14px -2px rgb(238 106 44/.55);
+  --o-fill:transparent;--o-line:#3C4356;--o-sh:none;
+
+  --c-r:3px;--c-line:transparent;--c-fill:linear-gradient(#232936,#1C212C);--c-sh:inset 0 1px 0 rgb(255 245 224/.09),0 2px 4px rgb(0 0 0/.35);--ch-fill:linear-gradient(#262B38,#3A2A28);
+  --dot-fill:#101218;--dot-on:radial-gradient(circle,#FFF5E0 0 2px,var(--light) 4px,var(--ember) 9px);--dot-on-line:var(--light);--box-on:var(--dot-on);
+  --i-line:1px solid #4A526A;--i-r:3px;--i-fill:#101218;--i-sh:inset 0 2px 5px rgb(0 0 0/.6);
+
+  --p-line:0;--p-r:0;--p-fill:transparent;--p-sh:none;
+}
+/* A slab with its corners cut, and the fire on its lower edge */
+.sierra[data-look=c]>:not(.room) .panel{position:relative;isolation:isolate;background:none}
+.sierra[data-look=c]>:not(.room) .panel::before{content:'';position:absolute;inset:0;z-index:-1;--n:11px;clip-path:polygon(var(--n) 0,calc(100% - var(--n)) 0,100% var(--n),100% calc(100% - var(--n)),calc(100% - var(--n)) 100%,var(--n) 100%,0 calc(100% - var(--n)),0 var(--n));
+  background:linear-gradient(rgb(255 245 224/.16),rgb(255 245 224/.16)) 0 0/100% 1px no-repeat,linear-gradient(90deg,transparent,var(--edge,rgb(238 106 44/.85)) 25% 75%,transparent) 0 100%/100% 2px no-repeat,radial-gradient(70% 46px at 50% 100%,rgb(238 106 44/.2),transparent),url(./stone.svg),linear-gradient(#262C3A,#1C202B)}
+.sierra[data-look=c]>dialog:not(.room){border:1px solid #4A526A;border-bottom:3px solid var(--ember);background:url(./stone.svg),linear-gradient(#262C3A,#1C202B);box-shadow:0 18px 60px -8px rgb(238 106 44/.4)}
+.sierra[data-look=c]>.note{border:0;border-bottom:3px solid var(--ember);border-radius:3px;background:#262C3A;box-shadow:0 10px 40px -4px rgb(238 106 44/.5)}
+.sierra[data-look=c]>:not(.room) .notice{border-left:0;border-bottom:2px solid var(--ember);background:var(--panel)}
+
+/* Slabs are laid close, like masonry */
+.sierra[data-look=c]>:not(.room) :is(.cols,.cols>div,.saves,.factions,.title .ways){gap:5px}
+.sierra[data-look=c]>.sheet>main{gap:8px}
+
+.sierra[data-look=c]>:not(.room) .foot{padding-inline:14px;border:0;border-bottom:2px solid var(--ember);border-radius:3px;background:url(./stone.svg),#1C202B;box-shadow:0 -8px 24px rgb(12 11 16/.5)}
+
+/* Rows are courses of stone */
+.sierra[data-look=c]>:not(.room) .train table{border-collapse:separate;border-spacing:0 3px}
+.sierra[data-look=c]>:not(.room) .train tbody :is(td,th){background:#171B25;box-shadow:0 1px 0 rgb(255 245 224/.07)}
+.sierra[data-look=c]>:not(.room) .train tbody th{padding-left:12px;border-radius:3px 0 0 3px}
+.sierra[data-look=c]>:not(.room) .train tbody td:last-child{padding-right:5px;border-radius:0 3px 3px 0}
+.sierra[data-look=c]>:not(.room) .units{gap:3px}
+.sierra[data-look=c]>:not(.room) .units li{border:0;border-radius:3px;padding:5px 5px 5px 12px;background:#171B25;box-shadow:0 1px 0 rgb(255 245 224/.07)}
+.sierra[data-look=c]>:not(.room) .units li:has(.who){padding-left:0;padding-block:4px}
+.sierra[data-look=c]>:not(.room) .units button.who{padding-left:12px;--r-fill:transparent;--r-sh:none}
+.sierra[data-look=c]>:not(.room) .units button.who.on::before{border-color:var(--light);background:var(--dot-on);box-shadow:none}
+.sierra[data-look=c]>:not(.room) .cities ul{gap:3px}
+.sierra[data-look=c]>:not(.room) .copy{background:#171B25;border-radius:3px}
+.sierra[data-look=c]>:not(.room) .swatch{border-radius:1px}
+
+/* Fire is the light here, so what warns is also hatched */
+.sierra[data-look=c]>:not(.room) .hunger::before{background:var(--hatch),linear-gradient(var(--ember),var(--ember)) 0 0/100% 3px no-repeat,#1A1B23}
+.sierra[data-look=c]>:not(.room) .waiting{--edge:var(--light)}
+
+/* The title is the ridge at night. Three fires burn and one is cold. */
+.sierra[data-look=c]>.sheet:has(.title){background:url(./ridge.svg) 0 100%/100% 56% no-repeat,radial-gradient(70% 60% at 26% 84%,rgb(238 106 44/.5),rgb(89 77 120/.5) 55%,transparent),linear-gradient(#141B2B,#22304A 45%,#594D78)}
+.sierra[data-look=c]>.sheet .title .name{align-self:flex-start;padding-top:max(20px,13vh)}
+.sierra[data-look=c]>.sheet .title h1{color:var(--light);text-shadow:0 2px 0 rgb(20 19 24/.6),0 10px 34px rgb(238 106 44/.55)}
+.sierra[data-look=c]>.sheet .title .name p{color:var(--text)}
+@media (max-height:520px){
+.sierra[data-look=c]>.sheet .title .name{padding-top:26px}
+.sierra[data-look=c]>:not(.room) .train tbody th{padding-left:8px}
+}
