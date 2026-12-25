@@ -21,6 +21,8 @@ const WAVE_FPS = 15, WAVE_FPS_SMALL = 9, WAVE_REST_S = 25;
 
 /** In a film a ship of the map is drawn as finely as those of the film, not finer: as for a man of this size on the screen. */
 export const FILM_PX = 180;
+/** A fleet is drawn at this share of the size of an army's figure (Eric, Dec 25: the ships were huge, "shrink .5"). The film of a battle has its own size. */
+export const SHIP_SIZE = 0.5;
 /** From the middle of a ship to its stern, in halves of the room it takes: nothing is written on its hull. */
 const LONG = 1.5;
 
@@ -36,7 +38,7 @@ export interface Figure {
   fig?: ArmyFigure;
   /** Half the width of a ship, metres of the figure. Missing for a man. */
   readonly beam?: number;
-  /** Drawn at this share of its size, while there is something to see around it. */
+  /** Drawn at this share of an army's size, while there is something to see around it. Else a man is 1 and a ship `SHIP_SIZE`. */
   size?: number;
   /** A storm shakes it: 1 at its worst, 0 when it is over. */
   rough?: number;
@@ -76,13 +78,16 @@ export class Stage<U extends Figure> {
   scale(): number { return ((NEAR_KM * (this.i.small ? 1.25 : 1)) / MAN_M) * (this.i.camera.dist / NEAR_DIST) ** GROW; }
   /** How tall a man of an army is on the screen, device pixels. */
   manPx(): number { const c = this.i.camera; return (this.scale() * MAN_M * this.i.root.clientHeight * 0.9) / (2 * c.dist * Math.tan(c.cam.fov / 2)) * Math.min(2, window.devicePixelRatio || 1); }
+  /** The same for a ship, which is drawn smaller: which of its shapes are wanted goes by this. */
+  shipPx(): number { return this.manPx() * SHIP_SIZE; }
   /** The pace for a march of `km`. */
   pace(km: number): number { return Math.min(JOG, Math.max(WALK, km / (this.scale() * MARCH_S))); }
 
   /** Where he is drawn: beside a town he stands in, so his hex and his line stay as they are. */
   at(u: U): Pt { const p = this.own(u), g = u.glide; return g ? [p[0] + (g.x - p[0]) * g.share, p[1] + (g.z - p[1]) * g.share] : p; }
+  private share(u: U): number { return u.size ?? (u.beam ? SHIP_SIZE : 1); }
   /** Km for each metre of this one. */
-  private size(u: U): number { const k = this.scale() * (u.size ?? 1), g = u.glide; return g ? k + (g.scale - k) * g.share : k; }
+  private size(u: U): number { const k = this.scale() * this.share(u), g = u.glide; return g ? k + (g.scale - k) * g.share : k; }
   private own(u: U): Pt {
     const p = this.foot(u);
     if (!this.i.apart) return p;
@@ -91,7 +96,7 @@ export class Stage<U extends Figure> {
     let dx = 0;
     for (const o of this.units()) {
       if (o === u) continue;
-      const [x, z] = this.foot(o), gap = p[0] - x, far = Math.abs(p[1] - z), room = (APART_M + Math.max(0, (u.beam ?? 0) + (o.beam ?? 0) - 0.4)) * k;
+      const [x, z] = this.foot(o), gap = p[0] - x, far = Math.abs(p[1] - z), room = (APART_M + Math.max(0, ((u.beam ?? 0) + (o.beam ?? 0)) * SHIP_SIZE - 0.4)) * k;
       if (Math.abs(gap) >= room || far >= room) continue;
       const east = gap ? Math.sign(gap) : this.units().indexOf(u) > this.units().indexOf(o) ? 1 : -1;
       dx += (east * (room - Math.abs(gap)) * (1 - far / room)) / 2;
@@ -109,13 +114,13 @@ export class Stage<U extends Figure> {
     const step = Math.round(Math.log(k) * 10), big = Math.exp(step / 10), still = this.units().filter(u => u.beam && !u.walking && !u.aside), key = `${step}|${still.map(u => `${u.pos[0].toFixed(1)},${u.pos[1].toFixed(1)}`).join()}`;
     if (key !== this.aimed) {
       this.aimed = key; this.aims = new Map();
-      const room = (a: U, b: U): number => (APART_M + a.beam! + b.beam! - 0.4) * big, left = new Set(still);
+      const room = (a: U, b: U): number => (APART_M + a.beam! + b.beam! - 0.4) * SHIP_SIZE * big, left = new Set(still);
       for (const u of still) {
         if (!left.delete(u)) continue;
         const crowd = [u];
         for (let i = 0; i < crowd.length; i++) for (const o of left) if (Math.hypot(o.pos[0] - crowd[i]!.pos[0], o.pos[1] - crowd[i]!.pos[1]) < room(crowd[i]!, o)) { left.delete(o); crowd.push(o); }
         if (crowd.length < 2) continue;
-        berths(crowd.map(x => ({ at: x.pos, facing: x.ease ?? x.facing })), room(u, u), LONG * u.beam! * 0.95 * big, wet).forEach((p, i) => { const x = crowd[i]!; this.aims.set(x, [p[0] - x.pos[0], p[1] - x.pos[1]]); });
+        berths(crowd.map(x => ({ at: x.pos, facing: x.ease ?? x.facing })), room(u, u), LONG * u.beam! * 0.95 * SHIP_SIZE * big, wet).forEach((p, i) => { const x = crowd[i]!; this.aims.set(x, [p[0] - x.pos[0], p[1] - x.pos[1]]); });
       }
     }
     let moving = false;
@@ -206,7 +211,7 @@ export class Stage<U extends Figure> {
     // Frames may be far apart when only the banner moves, so the wind gets the time that has really passed.
     const wind = Math.max(dt, Math.min(0.12, this.sinceWave));
     this.sinceWave = 0;
-    for (const u of this.units()) { if (u.aside) continue; const [x, z] = this.at(u); u.fig?.update({ x, y: this.i.ctx.groundY(x, z), z, scale: this.size(u), facing: u.glide && u.glide.share > 0.35 ? u.glide.facing : u.facing, speed: u.speed, ferry: !!u.route && u.walking && onFerry(u.route, u.s), px: u.glide ? Math.min(px * this.size(u) / k, FILM_PX) : px, ...(u.rough && { rough: u.rough }), ...(u.sunk && { sunk: u.sunk }), ...(u.glide && { rise: u.glide.rise }) }, wind); }
+    for (const u of this.units()) { if (u.aside) continue; const [x, z] = this.at(u); u.fig?.update({ x, y: this.i.ctx.groundY(x, z), z, scale: this.size(u), facing: u.glide && u.glide.share > 0.35 ? u.glide.facing : u.facing, speed: u.speed, ferry: !!u.route && u.walking && onFerry(u.route, u.s), px: u.glide ? Math.min(px * this.size(u) / k, FILM_PX) : px * this.share(u), ...(u.rough && { rough: u.rough }), ...(u.sunk && { sunk: u.sunk }), ...(u.glide && { rise: u.glide.rise }) }, wind); }
   }
 
   /** Hexes with an army in them: how much room its man takes beside his feet and where they are, CSS px. Capital names there step aside for him. */
@@ -214,7 +219,7 @@ export class Stage<U extends Figure> {
     const out = new Map<string, { room: number; x: number }>();
     if (!this.visible) return out;
     const px = (this.scale() * this.i.root.clientHeight) / (2 * this.i.camera.dist * Math.tan(this.i.camera.cam.fov / 2));
-    for (const u of this.units()) if (!u.walking && !u.aside) out.set(u.hex, { room: Math.max(14, px * Math.max(0.75, (u.beam ?? 0) * LONG) * (u.size ?? 1)), x: this.frame(u)?.foot.x ?? 0 });
+    for (const u of this.units()) if (!u.walking && !u.aside) out.set(u.hex, { room: Math.max(14, px * Math.max(0.75, (u.beam ?? 0) * LONG) * this.share(u)), x: this.frame(u)?.foot.x ?? 0 });
     return out;
   }
 

@@ -1,4 +1,4 @@
-// Where ships of the map that lie close to each other are drawn (#319). A ship is drawn far larger than its hex, so two in one
+// Where ships of the map that lie close to each other are drawn (#319). A ship is drawn larger than its hex, so two in one
 // harbor have to lie apart to be seen, and none of them may lie on dry land for it. Plain sums, tested by themselves.
 import type { Pt } from './route';
 
