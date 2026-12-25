@@ -454,6 +454,17 @@ An army without `stand` in a battle without walls plays bit for bit as before #3
 - **Where they rest** (`WAVE_BACK`). Those called out leave by the rule "Getting out" and stand 60 m or more in front of the gate, left and right of the way in, facing it.
 - `nextWave` says who would go, and is null when nobody fights within 45 m of a gate or nobody can take a place. It changes nothing, uses no dice, and does nothing for the same units while an earlier wave is still on its way.
 
+Waves have no price, because they do not beat a push. The attacker starts where he deployed and presses as soon as he can, against a garrison that stands in the gate, 10 battles a line:
+
+| Units, attacker against garrison | All attack at once: wins, men lost | Waves: wins, men lost |
+|---|---|---|
+| 3 against 3 | 3 of 10, 139 | 6 of 10, 129 |
+| 4 against 3 | 10 of 10, 88 | 10 of 10, 105 |
+| 4 against 4 | 9 of 10, 125 | 7 of 10, 144 |
+| 5 against 5 | 9 of 10, 163 | 7 of 10, 206 |
+| 8 against 4 | 10 of 10, 126 | 10 of 10, 139 |
+| 6 against 6, mixed foot | 5 of 10, 268 | 3 of 10, 308 |
+
 **A free gate is passed in a column.** With no enemy at it, the units that want through form a queue in front of it (Eric, Dec 24: units "churn in circles right outside"). The nearest has its turn and keeps it until it is through (`hasTurn`); if it does not get in within 40 s (`QUEUE_PATIENCE`) the next one tries. The others stand in up to three files, 32 m apart and in rows of 20 m, and a file closes up when the place ahead is free (`waitSlot`). Near the gate a unit faces it and steps sideways into its place, because turning a whole unit makes its men run circles. The next unit follows 4 m behind the last rank of the one before (`gatePass`, `QUEUE_GAP`), so eight units pass in about two and a half minutes. For missile units a friend who fights within 22 m of the gate closes it (`gateFight`), until he is down to 60% of his men (`GATE_WORN`) or wavers.
 
 **A new order to the same side of the gate** keeps the queue as it is, so tapping twice costs nothing. A unit that fights in the very gate it is sent through does not turn its back on that enemy (`pressing`); it goes on when the fight is over. In a group no unit is given a place behind a wall or a gate from the point that was tapped, or in the way of those still to come (`groupPlace`, `GATE_EXIT`).
@@ -646,6 +657,8 @@ Wins of the defenders in a gap 23 m wide with flanks on steep ground, heavy infa
 | 4 against 2, a second gap 40 m wide 220 m away | 0 of 8 | not run in full |
 | 4 Warbands against 2 Heavy Infantry and Archers | 3 of 8 | 0 of 8 |
 
+With missile troops behind them the few do a little better: 2 Palm Shields, Archers and Skirmishers (260 men) in a gap of 30 m won 4 of 6 against 520, and 0 of 6 before. Such battles are long, 11 to 15 minutes against 6 to 7 before.
+
 Each of the first three rules was left out in turn, 12 battles at 4 against 2 for the computer and 12 for the player: the defenders then won 0 to 1 of 12, or 0 and 5 of 12 without filling the gap. The result turns quickly with rule 4: with 4 points the defenders won 0 of 12 (6 battles each for computer and player), with 6 they won 9 of 12.
 
 **Behind them an enemy undoes all this.** The unit is no longer `pent` then: flanks, odds and shoving count again.
@@ -654,7 +667,7 @@ Each of the first three rules was left out in turn, 12 battles at 4 against 2 fo
 
 **How the computer attacks a pass** (`byway`). It goes straight at the men who hold it. Once its units there are together 1.6 times as wide as the gap (`BYWAY_FRONT`), the others look for another way to a place 50 m behind the enemy, of 600 m at most (`BYWAY_FAR`), march there and fall on him from behind. Without such a way they press in behind the first.
 
-**Real battlefields.** All nine fields, 5 seeds each, computer against computer: all 45 battles end, the longest after 709 s, and nobody is out of a fight and out of range for more than 23 s. Some fields favour the side that the battle square puts on them: at Caliente Gate side 0 wins none of 5, on the Grapevine all 5. Also 60 seeded rough grounds made by formula, a quarter of them with walls: all end.
+**Real battlefields.** All nine fields, 4 seeds each, computer against computer, some armies told to stand (#319): all 36 battles end, the longest after 1025 s (814 s before #319). Some fields favour the side that the battle square puts on them: at Caliente Gate side 0 wins none of 5, on the Grapevine all 5. Before #319 also 60 seeded rough grounds made by formula, a quarter of them with walls: all ended. With #319, of 24 very steep ones without walls 23 ended within 1500 s; in the last a broken army is still being chased round the slopes.
 
 **Missing.** Rule 3 (water and fords) and rule 5 (tiredness); rules for forest and marsh. Missile troops do not see that a ridge is in the way: arrows hit it. The computer's riders charge uphill without a second thought.
 
