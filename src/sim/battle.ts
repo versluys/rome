@@ -479,8 +479,12 @@ export const GATE_EXIT = 24;
  * or Wavering. It is called out only for one that has at least WAVE_FRESHER more of its men left, as a share.
  */
 export const WAVE_TIRED = 0.2, WAVE_FRESHER = 0.1;
-/** Units of foot within this walk of the gate count as near (metres). Those who are called out go to places WAVE_BACK or more in front of it. */
-export const WAVE_NEAR = 130, WAVE_BACK = 60;
+/**
+ * Foot within this walk of the gate can be sent in whatever order it has (metres). Further off only foot that stands idle: no order under
+ * way, not on Guard and not told to halt. A unit that is called out fights on until its relief is within WAVE_CLOSE of the gate, or waits
+ * there for room. Then it goes to a place WAVE_BACK or more in front of the gate.
+ */
+export const WAVE_NEAR = 130, WAVE_CLOSE = 40, WAVE_BACK = 60;
 /** Until the enemy comes for the gate, the men who will hold it wait this much further in (metres), where archers have to walk up to the wall to reach them. */
 export const GATE_WAIT = 60;
 /** Enemy foot or riders this near (walking distance, metres): a standing unit closes its ranks and the gate is manned. */
@@ -695,7 +699,7 @@ export const SIM = (() => {
       skT: rnd() * 0.4, fireTarget: null, fireTarget0: null, lineSet: false, meleeT: 0, flankSide: 0, cavWait: 0,
       coh: cohesionCap(discipline(T)), closeT: 0, shake: 0, volN: 1, volT: 0, volPost: null, give: 0, surgeA: 0, surged: false, waverT: 0, waverRun: 0, waverMin: 0,
       high: H(d.x, d.z), slim: 0, way: null, pent: false, crowd: 0, room: 0, kept: false, by: null, byT: 0, // real ground (#229)
-      nerve: 0, post: null, gate: null, wide: 0, stale: 0, stormT: -99, pressT: -99 }; // the stand and the walls (#301)
+      told: 0, halted: false, nerve: 0, post: null, gate: null, wide: 0, stale: 0, stormT: -99, pressT: -99 }; // the stand and the walls (#301)
     u.F = formMods(u);
     for (let i = 0; i < men; i++) {
       const s = { u, side, alive: true, fled: false, state: 'form', x: 0, z: 0, vx: 0, vz: 0, a, file: -1, rank: i,
@@ -723,7 +727,7 @@ export const SIM = (() => {
     S.matchup = !!opts.matchup;
     S.walls = opts.walls ?? [];
     S.nav = buildNav(S.walls, HALF);
-    S.gateSeq = 0;
+    S.gateSeq = 0; S.waves = [];
     S.ground = opts.ground;
     S.land = readGround(opts.ground, HALF, S.armies.flatMap(A => A.units.map(d => [d.x, d.z])), S.nav);
     S.armies.forEach((A, side) => A.units.forEach(d => makeUnit(side, d)));
@@ -836,8 +840,11 @@ export const SIM = (() => {
     u.running = (!!run || u.runToggle) && u.F.run;
     if (fa !== undefined) u.ta = fa;
   }
+  /** An order from outside: it ends what a wave had in mind for these units (#319). */
+  function told(us, halted) { for (const u of us) { u.told++; u.halted = halted; } }
   function orderMove(us, x, z, run, auto) {
     us = us.filter(ready); if (!us.length) return;
+    told(us, false);
     let gx = 0, gz = 0; for (const u of us) { gx += u.mx; gz += u.mz; } gx /= us.length; gz /= us.length;
     const far = hypot(x - gx, z - gz) > 4, fa = far ? atan2(x - gx, z - gz) : undefined;
     const grp = us.length > 1 && us.every(u => u.group && u.group === us[0].group);
@@ -851,9 +858,9 @@ export const SIM = (() => {
   }
   function orderAttack(us, target) {
     if (!target || !active(target)) return;
-    for (const u of us) { if (!ready(u) || u.side === target.side) continue; u.order = { kind: 'attack', target }; u.volPost = null; u.pursueT = 0; u.charged = false; }
+    for (const u of us) { if (!ready(u) || u.side === target.side) continue; told([u], false); u.order = { kind: 'attack', target }; u.volPost = null; u.pursueT = 0; u.charged = false; }
   }
-  function orderHalt(us) { for (const u of us) if (ready(u)) halt(u); }
+  function orderHalt(us) { told(us, true); for (const u of us) if (ready(u)) halt(u); }
 
   // ---------- the next wave at a gate (#319) ----------
   const left = u => u.n / u.start;
@@ -869,6 +876,8 @@ export const SIM = (() => {
     us = us.filter(ready); if (!us.length) return plan;
     const side = us[0].side; us = us.filter(u => u.side === side);
     const leaving = u => (u.gate && u.gate.out) || (u.order.kind === 'move' && S.t < u.order.disengage);
+    const relieved = u => S.waves.some(w => w.out === u); // called out already, and still in the fight until his relief is there
+    const idle = u => u.order.kind === 'hold' && !u.order.resume && !u.gate && !u.guard && !u.halted;
     N.gates.forEach((G, k) => {
       const at = u => hypot(u.mx - G.x, u.mz - G.z);
       const fight = us.filter(u => fighting(u) && !leaving(u) && !used.has(u) && at(u) < GATE_STORM);
@@ -878,15 +887,15 @@ export const SIM = (() => {
       const from = d => fight.reduce((n, u) => n + walk(N, u.homeX, u.homeZ, G.x + G.nx * d, G.z + G.nz * d), 0), dir = from(10) < from(-10) ? 1 : -1;
       const coming = S.units.filter(u => u.side === side && ready(u) && !fight.includes(u) && !leaving(u)
         && ((u.order.wave === k && !u.engaged) || (u.gate && u.gate.k === k && u.gate.storm && (u.gate.on || u.gate.call))));
-      // foot that is out of the fight, not shaken and close by: the unworn first, then the nearest
+      // foot that is out of the fight, not shaken, and close by or idle: the unworn first, then the nearest
       const near = us.filter(u => u.T.cls === 'inf' && !u.engaged && !u.pFightN && !leaving(u) && !shaken(u) && !coming.includes(u) && !used.has(u))
-        .map(u => ({ u, d: walk(N, u.mx, u.mz, G.x, G.z) })).filter(e => e.d < WAVE_NEAR)
+        .map(u => ({ u, d: walk(N, u.mx, u.mz, G.x, G.z) })).filter(e => e.d < WAVE_NEAR || (e.d < Infinity && idle(e.u)))
         .sort((a, b) => tired(a.u) - tired(b.u) || (tired(a.u) ? left(b.u) - left(a.u) : 0) || a.d - b.d || a.u.id - b.u.id).map(e => e.u);
-      const worn = fight.filter(u => tired(u) && u.T.cls !== 'cap').sort((a, b) => shaken(b) - shaken(a) || left(a) - left(b) || a.id - b.id);
+      const worn = fight.filter(u => tired(u) && u.T.cls !== 'cap' && !relieved(u)).sort((a, b) => shaken(b) - shaken(a) || left(a) - left(b) || a.id - b.id);
       const out = []; // one goes out for each that can take a place
       for (const u of worn) { const o = near[out.length]; if (!o) break; if (shaken(u) || left(o) >= left(u) + WAVE_FRESHER) out.push(u); }
       // room as in `called`, for as many men as the gate holds
-      let men = 0; const stay = [...fight.filter(u => !out.includes(u) && gateDepth(G, u.mx, u.mz) * -dir < GATE_DEEP), ...coming];
+      let men = 0; const stay = [...fight.filter(u => !out.includes(u) && !relieved(u) && gateDepth(G, u.mx, u.mz) * -dir < GATE_DEEP), ...coming];
       for (const u of stay) men += u.n;
       const come = [], first = foes.reduce((a, b) => (at(b) < at(a) ? b : a));
       for (const u of near) {
@@ -896,6 +905,7 @@ export const SIM = (() => {
         men += u.n; come.push([u, f && ready(f) ? f : first]);
       }
       if (!come.length) return;
+      out.length = Math.min(out.length, come.length); // nobody leaves without a relief
       for (const u of out) used.add(u);
       for (const [u] of come) used.add(u);
       plan.push({ out, in: come, k, dir });
@@ -921,11 +931,32 @@ export const SIM = (() => {
   }
   function orderNextWave(us) {
     for (const w of wavePlan(us)) {
-      const G = S.nav.gates[w.k], side = w.in[0][0].side, taken = [];
-      for (const o of S.units) if (o.side === side && ready(o) && !w.out.includes(o) && !w.in.some(e => e[0] === o)) taken.push(o.order.kind === 'move' ? [o.order.x, o.order.z] : [o.mx, o.mz]);
-      for (const u of w.out) { const p = restPlace(u, G, w.dir, taken); taken.push(p); moveTo(u, p[0], p[1], atan2(-G.nx * w.dir, -G.nz * w.dir), true); }
       for (const [u, foe] of w.in) { orderAttack([u], foe); u.order.wave = w.k; u.running = u.F.run; }
+      // the first who come relieve those who go out, one for one
+      w.out.forEach((u, i) => { const by = w.in[i][0]; S.waves.push({ out: u, by, k: w.k, dir: w.dir, told: u.told, byTold: by.told }); });
     }
+    waveStep();
+  }
+  /**
+   * Three times a second while a wave is on its way: a unit that is called out leaves the fight when its relief is there, so that the gate is
+   * never empty. It stays if the relief is lost or gets another order, and an order that the player gives it wins over the wave.
+   */
+  function waveStep() {
+    S.waves = S.waves.filter(w => {
+      const { out: u, by, k, dir } = w, N = S.nav, G = N.gates[k];
+      if (!ready(u) || u.told !== w.told || !ready(by) || by.told !== w.byTold) return false;
+      if (!by.engaged && by.order.wave !== k) { // the enemy he was sent at is beaten: on to the next one at the gate
+        const foes = holders(u.side, k); if (!foes.length) return false;
+        const at = o => hypot(o.mx - G.x, o.mz - G.z);
+        by.order = { kind: 'attack', target: foes.reduce((a, b) => (at(b) < at(a) ? b : a)), wave: k }; by.charged = false; by.running = by.F.run;
+      }
+      if (!(by.gate && by.gate.k === k && by.gate.storm && !by.moving) && walk(N, by.mx, by.mz, G.x, G.z) > WAVE_CLOSE) return true;
+      const taken = [];
+      for (const o of S.units) if (o.side === u.side && ready(o) && o !== u && o !== by) taken.push(o.order.kind === 'move' ? [o.order.x, o.order.z] : [o.mx, o.mz]);
+      const p = restPlace(u, G, dir, taken);
+      moveTo(u, p[0], p[1], atan2(-G.nx * dir, -G.nz * dir), true);
+      return false;
+    });
   }
   function setRun(us, v) { for (const u of us) { u.runToggle = v; if (u.order.kind !== 'attack') u.running = v && u.F.run; } }
   function setFire(us, v) { for (const u of us) if (u.T.mis) u.fireAtWill = v; }
@@ -950,6 +981,7 @@ export const SIM = (() => {
   }
   function applyPreset(us, kind) {
     us = us.filter(ready); if (us.length < 2) return;
+    told(us, false);
     let gx = 0, gz = 0; for (const u of us) { gx += u.mx; gz += u.mz; } gx /= us.length; gz /= us.length;
     let ex = 0, ez = 0, en = 0; for (const o of S.units) if (o.side !== us[0].side && ready(o)) { ex += o.mx; ez += o.mz; en++; }
     const fa = en ? atan2(ex / en - gx, ez / en - gz) : us[0].a;
@@ -2633,6 +2665,7 @@ export const SIM = (() => {
     if (S.mT <= 0) { S.mT = 0.5; computeStrength(); for (let sd = 0; sd < 2; sd++) if (S.stand[sd]) endStand(sd); for (const u of S.units) morale(u); }
     S.aT -= dt;
     if (S.aT <= 0) { S.aT = 1; for (let sd = 0; sd < 2; sd++) if (S.aiSides[sd] && !S.over) aiThink(sd); checkVictory(); }
+    if (S.waves.length && S.tick % 10 === 0) waveStep();
     for (const u of S.units) { u.lagSum = 0; u.lagN = 0; if (active(u)) unitStep(u, dt); u.fightN = 0; u.contactN = 0; u.tgx = 0; u.tgz = 0; u.fN = 0; u.fL = 0; u.fR = 0; }
     if (S.nav || S.land) for (const s of S.soldiers) { s.ox = s.x; s.oz = s.z; }
     for (const s of S.soldiers) if (s.alive) soldierStep(s, dt);

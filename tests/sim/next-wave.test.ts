@@ -38,10 +38,10 @@ describe('the next wave at a gate (#319)', () => {
     SIM.orderNextWave!(a.us());
     for (const u of w.in) { const e = (u as Inner).order.target as Inner; expect(e.engaged).toBe(true); expect(Math.hypot(e.mx, e.mz - (side ? -60 : 60))).toBeLessThan(50); } // the enemy who fights there
     let empty = 0;
-    a.run(30, () => { if (!a.us().some(u => u.engaged)) empty++; });
+    a.run(45, () => { if (!a.us().some(u => u.engaged)) empty++; });
     for (const u of w.out) { expect(u.state).toBe('ready'); expect(a.z(u), `${u.name} is out`).toBeLessThan(40); }
     expect(w.in.filter(u => (u as Inner).engaged).length).toBe(w.in.length);
-    expect(empty).toBeLessThan(4 * 30);
+    expect(empty).toBeLessThan(2 * 30);
   });
   it('a second press at once does nothing more', () => {
     const a = siege(0, 5, 3, 1);
@@ -49,7 +49,7 @@ describe('the next wave at a gate (#319)', () => {
     const w = swap(a.us())!; SIM.orderNextWave!(a.us());
     const was = a.us().map(u => u.order);
     for (let i = 0; i < 5; i++) { a.run(0.4); const again = SIM.nextWave!(a.us()); if (again) for (const u of [...again.out, ...again.in]) expect([...w.out, ...w.in]).not.toContain(u); }
-    a.us().forEach((u, i) => expect(u.order).toBe(was[i]));
+    a.us().forEach((u, i) => { if (!w.out.includes(u)) expect(u.order).toBe(was[i]); }); // those called out leave when their relief is there
   });
   it('asking changes nothing, and the order plays again exactly', () => {
     const play = (ask: boolean) => {
@@ -63,11 +63,49 @@ describe('the next wave at a gate (#319)', () => {
     SIM.replay(quiet.cfg, JSON.parse(JSON.stringify(quiet.log)), quiet.ticks);
     expect(SIM.hash()).toBe(quiet.hash);
   });
-  it('is not offered without a gate, before the fight, or with nobody fresh near', () => {
+  it('is not offered without a gate, before the fight, or without a reserve', () => {
     SIM.init({ seed: 1 }); SIM.start(); expect(SIM.nextWave!(units().filter(u => u.side === 0))).toBeNull();
     const a = siege(0, 4, 2, 1); expect(SIM.nextWave!(a.us())).toBeNull(); expect(SIM.nextWave!([])).toBeNull();
-    const far = siege(0, 4, 2, 1, 2, 330);
-    let offered = false; far.run(150, () => { offered ||= !!SIM.nextWave!(far.us()); });
-    expect(far.us().some(u => u.engaged)).toBe(true); expect(offered).toBe(false);
+    const all = siege(0, 2, 2, 1); all.run(90); expect(all.us().some(u => u.engaged)).toBe(true); expect(SIM.nextWave!(all.us())).toBeNull();
+  });
+
+  // Render's finding: four legions stood where they had deployed, 130 m and more from the gate, and the button never came while two were ground down in it.
+  const DEPLOYED = 200;
+  it('is there for reserves that stand where they deployed, leaves no hole in the gate, and wins ground', () => {
+    const fight = (press: boolean) => {
+      const a = siege(0, 6, 3, 2, 2, DEPLOYED); let empty = 0, met = false, first: string[] = [], late = 0;
+      a.run(420, () => {
+        const inside = a.us().some(u => u.engaged); met ||= inside; if (met && !inside && units().some(u => u.side === 1 && u.state === 'ready' && Math.hypot(u.mx, u.mz - 60) < 45)) empty++;
+        if (!press || SIM.S.tick % 30) return;
+        const w = SIM.nextWave!(a.us()); if (!w) return;
+        if (!first.length) { first = w.in.map(u => u.name); late = SIM.S.t; }
+        SIM.orderNextWave!(a.us());
+      });
+      return { empty, first, late, dead: units().filter(u => u.side === 1).reduce((n, u) => n + u.killed, 0), worst: Math.min(...a.us().map(u => u.n)) };
+    };
+    const without = fight(false), waves = fight(true);
+    console.log('two in the gate, four deployed 200 m off, 420 s: alone', without, 'with the button', waves);
+    expect(waves.first.length).toBeGreaterThan(0); expect(waves.late).toBeLessThan(90);
+    expect(waves.empty).toBeLessThan(3 * 30); expect(waves.dead).toBeGreaterThan(without.dead * 1.3);
+  });
+  /** Two units fight at the gate until one is tired; the reserve waits far off with the orders `give` gives it. */
+  const worn = (give: (r: Inner[]) => void) => {
+    const a = siege(0, 3, 3, 1, 2, DEPLOYED), rest = a.us().slice(2); give(rest);
+    a.run(400, () => a.us().slice(0, 2).some(u => u.engaged && u.n <= 0.75 * u.start));
+    return { a, r: rest[0]!, w: SIM.nextWave!(a.us()) };
+  };
+  it('does not pull a distant unit that has an order of its own, stands on Guard or was told to halt', () => {
+    expect(worn(() => {}).w!.in).toHaveLength(1);
+    expect(worn(r => SIM.setGuard(r, true)).w).toBeNull();
+    expect(worn(r => SIM.orderHalt(r)).w).toBeNull();
+    const m = worn(() => {}); SIM.orderMove([m.r], 250, -250, false); m.a.run(1); expect(SIM.nextWave!(m.a.us())).toBeNull();
+  });
+  it('the tired fight on until the relief is close, stay if it is lost, and an order of the player wins', () => {
+    const go = () => { const p = worn(() => {}), t = p.w!.out[0] as Inner; SIM.orderNextWave!(p.a.us()); p.a.run(8); return { ...p, t }; };
+    const ok = go(); expect(ok.t.engaged).toBe(true); expect(ok.t.order.kind).not.toBe('move'); // the relief has 200 m to run
+    expect(SIM.nextWave!(ok.a.us())).toBeNull(); // the same units are not called twice
+    ok.a.run(90, () => ok.t.order.kind === 'move'); expect(ok.t.order.kind).toBe('move'); expect(Math.hypot(ok.r.mx, ok.r.mz - 60)).toBeLessThan(45);
+    const lost = go(); SIM.orderMove([lost.r], 250, -250, false); lost.a.run(60); expect(lost.t.order.kind).not.toBe('move');
+    const own = go(); SIM.orderAttack([own.t], units().find(u => u.side === 1 && u.state === 'ready')!); own.a.run(70); expect(own.t.order.kind).not.toBe('move');
   });
 });
