@@ -8,6 +8,7 @@ import { apart, type Land } from './land';
 import type { News } from './news';
 import { STEWARD_COIN, STEWARD_FLEET, STEWARD_ODDS_PERCENT, STEWARD_SEA_WATCH } from './rules';
 import { sail, sailOn } from './sailing';
+import { asOne, beside } from './seabattle';
 import { crewEats, SHIP_LIST, shipType, worthOf } from './ships';
 import { holds, type Port } from './water';
 
@@ -48,7 +49,7 @@ export function sendOut(l: Land, start: CampaignState, news: News): CampaignStat
   return s;
 }
 function command(l: Land, s: CampaignState, f: CampaignFleet, news: News): CampaignState {
-  const own = portsOf(l, s, f.faction), beats = (x: CampaignFleet): boolean => worthOf(f) * 100 >= worthOf(x) * STEWARD_ODDS_PERCENT, post = seaPost(l, s, f.faction);
+  const own = portsOf(l, s, f.faction), beats = (x: CampaignFleet): boolean => worthOf(f) * 100 >= worthOf(asOne(beside(s, x))) * STEWARD_ODDS_PERCENT, post = seaPost(l, s, f.faction);
   // In winter he hunts nobody and brings his ships home.
   const prey = (seasonOf(s.turn) === 'winter' ? [] : fleetsOf(s, s.player)).filter(x => beats(x) && own.some(p => apart(p.hex, x.hex) <= STEWARD_SEA_WATCH)).sort((a, b) => apart(f.hex, a.hex) - apart(f.hex, b.hex) || a.id - b.id);
   for (const to of [...prey.map(x => x.hex), ...(post && post.hex !== f.hex && !shutIn(l, s, post) ? [post.hex] : [])]) { const next = sail(l, s, f, to, news); if (typeof next !== 'string') return fleetById(next, f.id)?.goal ? withFleet(next, f.id, { goal: null }) : next; }

@@ -1,4 +1,4 @@
-// Fleets (#316): building ships, going aboard and ashore, what the player sees of other fleets, and what happens to
+// Fleets (#316): building ships, splitting a fleet (#319), going aboard and ashore, what the player sees of other fleets, and what happens to
 // ships at the start of a turn. Sailing is in sailing.ts, sea battles in seabattle.ts, the stewards' ships in admirals.ts.
 import { FACTION_NAMES, MARCH_UNIT, type CampaignArmy, type CampaignFleet, type CampaignState, type HarborView, type SeaApi, type SeaOrder, type Ship, type ShipBuild, type ShipView, type Sighting } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
@@ -43,6 +43,8 @@ function fleetName(s: CampaignState, f: FactionCode): string {
   return name(i);
 }
 
+/** With no land near. */
+export const FAR = 'on the open sea';
 /** "off the Willapa region", or what the hex is called on land and on rivers. */
 export function atSea(l: Land, news: News, hex: string): string {
   if (l.map.parts.has(hex)) return news.at(hex);
@@ -53,7 +55,7 @@ export function atSea(l: Land, news: News, hex: string): string {
     const land = edge.find(h => l.map.parts.has(h) && l.regionOf.has(h));
     if (land) return `off the ${l.placeById.get(`capital:${l.regionOf.get(land)!}`)!.name} region`;
   }
-  return 'on the open sea';
+  return FAR;
 }
 
 /** The water a fleet keeps others out of: its own hex and those beside it that it could sail into. */
@@ -106,11 +108,25 @@ export function putToSea(l: Land, start: CampaignState, news: News): CampaignSta
     }
     if (b.ready > s.turn) continue;
     s = withYards(s, s.shipyards!.filter(x => x.id !== b.id));
-    const ship: Ship = { id: b.id, t: b.t, name: b.name, hull: 100 }, there = fleetsOf(s, b.faction).find(f => f.hex === p.hex);
+    const ship: Ship = { id: b.id, t: b.t, name: b.name, hull: 100 }, lie = fleetsOf(s, b.faction).filter(f => f.hex === p.hex), there = lie.find(f => !f.goal) ?? lie[0]; // of several, the oldest that is not about to sail
     s = there ? withFleet(s, there.id, { ships: [...there.ships, ship] }) : { ...withFleets(s, [...(s.fleets ?? []), { id: s.nextId, faction: b.faction, name: fleetName(s, b.faction), hex: p.hex, left: l.full, ships: [ship] }]), nextId: s.nextId + 1 };
     if (mine) news.add({ kind: 'ships', hex: p.hex, text: `The ${b.name} are afloat ${news.at(p.hex)}.` });
   }
   return s;
+}
+
+// ---- Splitting ----
+
+/** These squadrons become a fleet of their own in the same hex, with the season the old one has left. What it was told to do stays with the old one, and so does the army aboard. */
+function detach(s: CampaignState, f: CampaignFleet, ids: readonly number[], news: News): CampaignState | string {
+  if (!ids.length) return 'Pick at least one squadron.';
+  if (new Set(ids).size !== ids.length || ids.some(id => !f.ships.some(x => x.id === id))) return `Not all of those squadrons are in the ${f.name}.`;
+  const out = f.ships.filter(x => ids.includes(x.id)), stay = f.ships.filter(x => !ids.includes(x.id)), room = roomOf({ ships: stay });
+  if (!stay.length) return `At least one squadron has to stay with the ${f.name}.`;
+  if (f.army && menOf(f.army) > room) return `The ${f.army.name} aboard has ${men(menOf(f.army))}, and the squadrons that stay have room for ${room}.`;
+  const made: CampaignFleet = { id: s.nextId, faction: f.faction, name: fleetName(s, f.faction), hex: f.hex, left: f.left, ships: out }, next = withFleet(s, f.id, { ships: stay });
+  news.add({ kind: 'sailed', hex: f.hex, fleet: made.id, text: `${out.length === 1 ? '1 squadron leaves' : `${out.length} squadrons leave`} the ${f.name}. The ${made.name} lies beside it.` });
+  return { ...withFleets(next, [...next.fleets!, made]), nextId: s.nextId + 1 };
 }
 
 // ---- Aboard and ashore ----
@@ -149,7 +165,7 @@ function land(l: Land, s: CampaignState, f: CampaignFleet, to: string, news: New
 }
 
 /** The orders to ships that are not voyages, for the player. Words when refused. */
-export function shipwork(l: Land, s: CampaignState, o: Of<'build' | 'embark' | 'land'>, ownArmy: (id: number) => CampaignArmy | string, news: News): CampaignState | string {
+export function shipwork(l: Land, s: CampaignState, o: Of<'build' | 'embark' | 'land' | 'detach'>, ownArmy: (id: number) => CampaignArmy | string, news: News): CampaignState | string {
   if (o.kind === 'build') {
     const p = l.water.ports.find(x => x.id === o.harbor);
     if (!p || !news.knew(p.hex)) return 'There is no such harbor.';
@@ -160,6 +176,7 @@ export function shipwork(l: Land, s: CampaignState, o: Of<'build' | 'embark' | '
   const f = ownFleet(l, s, o.fleet);
   if (typeof f === 'string') return f;
   if (o.kind === 'land') return land(l, s, f, o.to, news);
+  if (o.kind === 'detach') return detach(s, f, o.ships, news);
   const a = ownArmy(o.army);
   return typeof a === 'string' ? a : embark(l, s, a, f, news);
 }

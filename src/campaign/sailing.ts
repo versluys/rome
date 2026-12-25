@@ -1,14 +1,14 @@
 // Voyages (#316): the way a fleet takes, the water enemies guard, passage at the mouths, joining and attacking.
-import { FACTION_NAMES, seasonOf, type CampaignFleet, type CampaignState, type VoyagePlan } from '../shared/campaign';
-import { atSea, fleetById, fleetSight, foesOf, guarded, withFleet, withFleets } from './fleets';
+import { FACTION_NAMES, seasonOf, type CampaignFleet, type CampaignState, type SeaApi, type VoyagePlan } from '../shared/campaign';
+import { atSea, FAR, fleetById, fleetSight, foesOf, guarded, withFleet, withFleets } from './fleets';
 import { apart, type Land } from './land';
-import type { News } from './news';
+import { News } from './news';
 import { holderOf } from './places';
 import { SIGHT_ARMY } from './rules';
 import { fightAtSea } from './seabattle';
 import { paceOf } from './ships';
-import { brave, outside, storms } from './weather';
-import { chart, holds, mayEnter, price, type Sailor, type Voyage } from './water';
+import { atMercy, brave, exposed, outside, risk, storms } from './weather';
+import { chart, holds, mayEnter, price, type Port, type Sailor, type Voyage } from './water';
 
 const sailor = (s: CampaignState, f: CampaignFleet): Sailor => ({ faction: f.faction, speed: paceOf(f), season: seasonOf(s.turn) });
 /** No fleet lies in the hex of a capital or town that others hold. It may pass by. */
@@ -16,15 +16,18 @@ export const berth = (l: Land, s: CampaignState, f: CampaignFleet, hex: string):
 
 interface Course extends Voyage { /** The fleet in the goal, attacked from the last hex. `strike` is what the last step at it costs. */ readonly foe?: CampaignFleet; readonly strike?: number; /** Whose guarded water ends it. */ readonly bar?: CampaignFleet }
 
-/** The cheapest way that keeps out of the water `foes` guard. With no such way, up to that water. An `aimed` fleet in the goal is attacked. */
+/** The cheapest way that keeps out of the water `foes` guard. With no such way, up to that water. An `aimed` fleet in the goal is attacked, from water that no other hex of theirs guards if there is any: so fleets that guard each other can still be attacked, one hex after the other. */
 function course(l: Land, s: CampaignState, f: CampaignFleet, to: string, foes: readonly CampaignFleet[], aimed: boolean): Course | null {
   const w = l.water, who = sailor(s, f), leave = (h: string): boolean => mayEnter(w, s, f.faction, h), foe = foes.find(x => x.hex === to);
   const guards = new Map<string, CampaignFleet>();
   for (const x of foes) for (const h of guarded(l, s, x)) if (h !== f.hex && !guards.has(h)) guards.set(h, x);
   if (foe && aimed) {
-    const others = new Set(foes.filter(x => x.id !== foe.id).flatMap(x => guarded(l, s, x))), hits = [...w.steps].flatMap(([h, all]) => { const x = all.find(y => y.to === to); return x && (h === f.hex || berth(l, s, f, h)) ? [{ h, cost: price(w, x, who) }] : []; });
-    const map = chart(w, f.hex, who, h => h !== to && !others.has(h) && leave(h)), best = hits.filter(x => map.cost.has(x.h)).sort((a, b) => map.cost.get(a.h)! + a.cost - map.cost.get(b.h)! - b.cost || (a.h < b.h ? -1 : 1))[0];
-    if (best) return { ...map.to(best.h)!, foe, strike: best.cost };
+    const others = new Set(foes.filter(x => x.hex !== to).flatMap(x => guarded(l, s, x))), hits = [...w.steps].flatMap(([h, all]) => { const x = all.find(y => y.to === to); return x && (h === f.hex || berth(l, s, f, h)) ? [{ h, cost: price(w, x, who) }] : []; });
+    const ends = new Set(hits.map(x => x.h).filter(h => others.has(h)));
+    for (const edge of ends.size ? [undefined, ends] : [undefined]) {
+      const map = chart(w, f.hex, who, h => h !== to && (!others.has(h) || !!edge?.has(h)) && leave(h), edge), best = hits.filter(x => map.cost.has(x.h)).sort((a, b) => map.cost.get(a.h)! + a.cost - map.cost.get(b.h)! - b.cost || (a.h < b.h ? -1 : 1))[0];
+      if (best) return { ...map.to(best.h)!, foe, strike: best.cost };
+    }
   }
   const round = guards.has(to) ? null : chart(w, f.hex, who, h => !guards.has(h) && leave(h)).to(to);
   if (round) return round;
@@ -54,9 +57,18 @@ function noWater(l: Land, s: CampaignState, f: CampaignFleet, to: string, news: 
   return free && bar ? `The ${bar.name} is in the way ${atSea(l, news, bar.hex)}. Attack it, or sail another way.` : 'There is no way there by water.';
 }
 
-/** Two fleets of one faction become one. The one that lay there keeps its name. Not when both carry an army. */
-function join(s: CampaignState, from: number, into: number): CampaignState {
+/**
+ * Two fleets of one faction in one hex become one. The one that lay there keeps its name. Not when both carry an army.
+ * Together they have what the more tired of the two has left. The other has waited for it, and out at sea in winter
+ * waiting is as dangerous as sailing: a storm may take it first, and then there is nobody to join.
+ */
+function join(l: Land, start: CampaignState, from: number, into: number, news: News): CampaignState {
+  const least = Math.min(fleetById(start, from)!.left, fleetById(start, into)!.left);
+  let s = start;
+  for (const { id, hex, left } of [fleetById(start, from)!, fleetById(start, into)!]) if (left > least && exposed(l, hex)) s = brave(l, s, id, left - least, news);
+  if (!fleetById(s, from) || !fleetById(s, into)) return s;
   const a = fleetById(s, from)!, b = fleetById(s, into)!, army = a.army ?? b.army, left = Math.min(a.left, b.left);
+  if (a.faction === s.player) news.add({ kind: 'sailed', hex: b.hex, fleet: into, text: `The ${a.name} joins the ${b.name}.` });
   return withFleet(withFleets(s, s.fleets!.filter(f => f.id !== from)), into, { ships: [...b.ships, ...a.ships].sort((x, y) => x.id - y.id), left, ...(army && { army: { ...army, left: Math.min(army.left, left) } }) });
 }
 const mate = (s: CampaignState, f: CampaignFleet, hex: string): CampaignFleet | undefined => s.fleets!.find(x => x.id !== f.id && x.hex === hex && x.faction === f.faction && !(x.army && f.army));
@@ -103,8 +115,7 @@ export function sail(l: Land, s: CampaignState, start: CampaignFleet, to: string
   if (lost) return state;
   if (strikes) return fightAtSea(l, state, f.id, way!.foe!.id, news);
   const friend = there ? mate(state, fleetById(state, f.id)!, at) : undefined;
-  if (friend) { state = join(state, f.id, friend.id); if (mine) news.add({ kind: 'sailed', hex: at, fleet: friend.id, text: `The ${f.name} joins the ${friend.name}.` }); }
-  return state;
+  return friend ? join(l, state, f.id, friend.id, news) : state;
 }
 
 /** The order `sail`, for the player. */
@@ -112,7 +123,7 @@ export function setSail(l: Land, s: CampaignState, f: CampaignFleet, to: string,
   if (to !== f.hex) return sail(l, s, f, to, news);
   if (f.goal) return withFleet(s, f.id, { goal: null });
   const friend = mate(s, f, to);
-  return friend ? join(s, f.id, friend.id) : `The ${f.name} lies there already.`;
+  return friend ? join(l, s, f.id, friend.id, news) : `The ${f.name} lies there already.`;
 }
 
 /** The player's fleets with a far goal sail on when the turn begins. One that cannot loses its goal and he is told why. */
@@ -125,11 +136,8 @@ export function sailOn(l: Land, start: CampaignState, f: CampaignFleet, news: Ne
 
 // ---- What a screen asks, for the player's own fleets ----
 
-export function planVoyage(l: Land, s: CampaignState, id: number, to: string): VoyagePlan | null {
-  const f = fleetById(s, id);
-  if (f?.faction !== s.player || to === f.hex) return null;
-  const foes = known(l, s), attack = foes.some(x => x.hex === to), c = attack || berth(l, s, f, to) ? course(l, s, f, to, foes, true) : null;
-  if (!c || (c.hexes.length < 2 && !c.foe)) return null;
+/** Where each turn of a voyage ends, as places on the way, or null when it can never go on from one of them. */
+function legs(l: Land, s: CampaignState, f: CampaignFleet, c: Voyage): number[] | null {
   const stops: number[] = [], last = c.hexes.length - 1;
   for (let at = 0, left = f.left; at < last;) {
     const paid = c.costs[at]!, end = Math.max(at, stopOn(l, s, f, { hexes: c.hexes, costs: c.costs.map(x => x - paid) }, left));
@@ -137,8 +145,16 @@ export function planVoyage(l: Land, s: CampaignState, id: number, to: string): V
     if (end > at || !stops.length) stops.push(end);
     at = end; left = l.full;
   }
-  const all = stops.length ? stops : [last], danger = storms(l, s, f, c, all, !!c.foe);
-  return { hexes: c.hexes, stops: all, ...(danger.some(x => x) && { storms: danger }) };
+  return stops.length ? stops : [last];
+}
+const told = (l: Land, s: CampaignState, f: CampaignFleet, c: Course, stops: readonly number[]): VoyagePlan => { const danger = storms(l, s, f, c, stops, !!c.foe); return { hexes: c.hexes, stops, ...(danger.some(x => x) && { storms: danger }) }; };
+export function planVoyage(l: Land, s: CampaignState, id: number, to: string): VoyagePlan | null {
+  const f = fleetById(s, id);
+  if (f?.faction !== s.player || to === f.hex) return null;
+  const foes = known(l, s), attack = foes.some(x => x.hex === to), c = attack || berth(l, s, f, to) ? course(l, s, f, to, foes, true) : null;
+  if (!c || (c.hexes.length < 2 && !c.foe)) return null;
+  const stops = legs(l, s, f, c);
+  return stops && told(l, s, f, c, stops);
 }
 export function reachBySea(l: Land, s: CampaignState, id: number): Map<string, number> {
   const f = fleetById(s, id);
@@ -147,4 +163,27 @@ export function reachBySea(l: Land, s: CampaignState, id: number): Map<string, n
   const out = new Map([...cost].filter(([h, c]) => c <= f.left && berth(l, s, f, h)));
   for (const x of foes) { const c = course(l, s, f, x.hex, foes, true), all = c?.foe ? c.costs.at(-1)! + c.strike! : Infinity; if (all <= f.left) out.set(x.hex, all); }
   return out;
+}
+
+/**
+ * Where a fleet of his is safe from storms soonest: of all harbors he has found and all sheltered water and rivers it
+ * can sail to, the one with the least chance of a storm on the whole way, by the way `sail` takes. Of equals the one it
+ * reaches in the fewest turns, then a harbor of his own, then any harbor, then the nearest. Null when it lies safe.
+ */
+export function refuge(l: Land, s: CampaignState, id: number): ReturnType<NonNullable<SeaApi['refuge']>> {
+  const f = fleetById(s, id);
+  if (f?.faction !== s.player || !exposed(l, f.hex)) return null;
+  const news = new News(l, s), port = (h: string): Port | undefined => { const p = l.water.portAt.get(h); return p && news.knew(h) ? p : undefined; }, sheltered = (h: string): boolean => !!port(h) || !atMercy(l, h);
+  const guards = new Set(known(l, s).flatMap(x => guarded(l, s, x)).filter(h => h !== f.hex)), map = chart(l.water, f.hex, sailor(s, f), h => !guards.has(h) && mayEnter(l.water, s, f.faction, h));
+  let best: { to: string; rank: readonly number[]; way: Voyage; stops: readonly number[] } | undefined;
+  for (const [to, cost] of map.cost) {
+    if (!sheltered(to) || !berth(l, s, f, to)) continue;
+    const way = map.to(to)!, stops = legs(l, s, f, way), p = port(to);
+    if (!stops) continue;
+    const rank = [risk(l, s, f, way, stops), stops.length, p ? (holds(s, p) === f.faction ? 0 : 1) : 2, cost], by = best ? rank.findIndex((x, i) => x !== best!.rank[i]) : 0;
+    if (!best || (by < 0 ? to < best.to : rank[by]! < best.rank[by]!)) best = { to, rank, way, stops };
+  }
+  if (!best) return null;
+  const where = atSea(l, news, best.to), water = `the ${l.water.kinds.has(best.to) ? 'sheltered water' : 'river'}`;
+  return { to: best.to, name: port(best.to)?.name ?? `${water} ${where === FAR ? 'nearby' : where}`, plan: told(l, s, f, best.way, best.stops) };
 }
