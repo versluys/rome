@@ -435,7 +435,10 @@ An army without `stand` in a battle without walls plays bit for bit as before #3
 
 **A gate the enemy holds is stormed** (Eric, Dec 24: "I do not like having the whole army queue up at a gate and let each unit die off in turn. I need to be able to order charges and surges into the gate. And the soldiers dont use the full width of the gate."). A gate is held when enemy melee troops stand within 45 m of its middle (`GATE_STORM`, `contested`). Then melee units that are sent through it, or at an enemy behind it, do not wait for each other (`storms`):
 
-- **Together.** They go in side by side and through each other, as units do that attack one enemy in the open. There is room for 12 men for each metre of the gap (`GATE_CROWD`, `crowded`): 360 at a gate of 30 m, about four or five units. Those over that stand close behind and surge in as soon as there is room. Without this limit eight units stood in one heap: one man in seven was pushed deep into his neighbour, against one in 40 in the open.
+- **Together.** They go in side by side and through each other, as units do that attack one enemy in the open. There is room for 12 men for each metre of the gap (`GATE_CROWD`, `crowded`): 360 at a gate of 30 m, about four or five units. A unit that fights 18 m inside or more no longer counts, because there is room behind it (`GATE_DEEP`). Without this limit eight units stood in one heap: one man in seven was pushed deep into his neighbour, against one in 40 in the open.
+- **Waiting for room.** The units nearest to the gate are called in first (`called`). Every other one has a place of its own (`stormPlace`): in rows of 10 m (`STORM_ROW`) behind the last man of those who are in, and in files 32 m to the left and right of that. When a better place falls free the unit nearest to it moves up. Missile troops keep the places they shoot from.
+- **Pressing on.** A unit in the mouth of the gate goes on until a quarter of its front rank is in contact (`surging`, `THIN`). Before, one enemy in reach at a corner of the gate stopped the whole unit there, and it blocked the way for the others.
+- **Getting out.** A unit that is sent back through the gate, with no enemy in its way (`bars`), is on its way out of the fight (`gateMode`). It waits for nobody and does not count against the room in the gate, so a fresh unit can take its place. One order is enough: it does not stop to fight until 4 s after it is through (`BREAK_OFF`). Its men turn and run, but the line keeps its facing until it is out, because a line that wheels about in the gate blocks it. Enemies strike the men in reach from behind. With an enemy in its way it fights its way through.
 - **The whole gap.** A unit spreads out until it is as wide as the gate, as long as it keeps three ranks (`fitGate`, `GATE_RANKS`). It takes its old width again when it is through and out of the fight.
 - **Charges.** An attack order charges from 12 m, as in the open. So does a running move to a place behind the gate (`stormCharge`). The men keep the charge for 6 s and not 2.5 (`STORM_CHARGE`), so that those who come in behind friends still hit with it. A walking move goes in without a charge.
 - **No turning away.** A unit that stormed the gate and is sent further in, once or again and again, fights on against the enemy in its way up to 45 m inside, and goes on when he is beaten. This ends once it has been out of the fight for 15 s (`STORM_PRESS`).
@@ -496,7 +499,31 @@ The table is from before gates were stormed (#315). **Storming, measured** again
 | Player, 12 units of foot (1,040 men) attack 160 (same seeds) | queue | 139 | 87 | 1.9 | 76% | 342 s |
 | | storm | 84 | 94 | 4.6 | 98% | 149 s |
 
-The attackers won all but one of these battles under both rules (one queue battle was not over after 420 s). A garrison still takes a price, but a big army now pays about a third less for a small one.
+**Waiting and getting out, measured** (Dec 24, against the first version of storming). City ring, heavy infantry sent to a place behind the gate, garrison led by the computer, both armies as attacker. "Deep" is the share of the men outside the gate who stand nearer than 0.7 of both bodies to a neighbour.
+
+| Attackers against defenders | Version | Waiting units on one spot, average and most | Deep | In the fight | Length | Attackers killed |
+|---|---|---|---|---|---|---|
+| 4 against 1 (8 battles) | first | 0.1, 2 | 1% | 3.9 | 118 s | 36 |
+| | now | 0.1, 2 | 0% | 3.9 | 110 s | 32 |
+| 8 against 2 (8 battles) | first | 2.2, 4 | 1% | 4.8 | 178 s | 76 |
+| | now | 0.5, 2 | 0% | 5.2 | 164 s | 75 |
+| 12 against 2 (8 battles) | first | 5.0, 8 | 60% | 5.5 | 170 s | 80 |
+| | now | 0.7, 3 | 0% | 6.5 | 145 s | 77 |
+| 12 mixed foot against 4 (6 battles) | first | 5.0, 10 | 49% | 5.8 | 418 s | 218 |
+| | now | 1.0, 2 | 0% | 4.7 | 278 s | 162 |
+| 20 against 4 (6 battles) | first | 12.0, 17 | 87% | 7.0 | 368 s | 138 |
+| | now | 0.9, 2 | 0% | 10.8 | 316 s | 175 |
+
+Units in the fight that are sent back once after a minute, garrison of 3 (20 attackers: 5): how many are out within 30 s. "Half" means that the others in the fight go on.
+
+| Attackers | Sent back | First version | Now |
+|---|---|---|---|
+| 8 | all that fight | 7 of 48 | 66 of 66 |
+| 8 | half | 13 of 24 | 39 of 39 |
+| 12 | half | 8 of 16 | 28 of 28 |
+| 20 | half | 12 of 32 | 18 of 18 |
+
+The attackers won all but one of the battles in the first table under both rules (one queue battle was not over after 420 s). A garrison still takes a price, but a big army now pays about a third less for a small one.
 
 Other layouts, 547 attack 260, 8 seeds, attackers killed: a 25 m gate 126, 30 m 135, 40 m 132; a half ring of six pieces with a 30 m gate 136 and with 36 m 135; the wall 8 m in front of the defenders' first row 160, and 40 m in front 133. (Taken just before the last small changes to the attackers' and defenders' places.) So the shape and the width hardly matter in that range. A 12 m gate works, but a battle of 14 units there takes up to 27 minutes.
 

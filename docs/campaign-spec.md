@@ -35,15 +35,9 @@ The state, the orders and the engine's surface are the contract in `src/shared/c
 - **Names.** The leading unit is called "General" in every army. The leaders in Notion are drafts Eric has not approved.
 - **The ground the player sees on turn 1** is noted as seen. See "The ground he knows".
 
-### Stand-in: a small army to chase
+### No scouting party
 
-Eric, Dec 23: "Put a nominal army on the field. I need to see chasing other than having to beat the other army by 3x." This goes when spiral 2 brings recruiting. It is one block with the same name in `src/campaign/rules.ts` and in `src/campaign/start.ts`, and `tests/campaign/scouts.test.ts`.
-
-- **Whose.** The Morivik scouting party, or the Aquilar scouting party when he plays Morivik. No general.
-- **Its men.** One unit of horse, one of skirmishers and one of archers, the first of each in that faction's list: 148 men of Morivik, 140 of Aquilar. The smallest starting army (Almadena's) has 547, so it can lose 103 men and still be three times as big. That is why it can be chased at once.
-- **Where.** 6 hexes from his capital, where he sees its banner and not its numbers. Of the hexes that far off that he can reach on turn 1, the cheapest to march to, not in a town or on a pass, and with at least half the ground within 10 hexes open to an army. On a map with no such place there is none.
-- **It does not march by itself.** It only runs when it is attacked. Its steward knows it by its name ("scouting party") and leaves it where it is. It holds ground like any army, so it can block a road.
-- **Ids.** It takes the ids after everybody else's, so the other armies and their units keep theirs.
+Until Dec 24, 2026 a small Morivik army stood near the player's capital, so that he could see a chase at once. It was a stand-in until recruiting, and Eric took it out. A campaign saved before that keeps it: its steward knows it by its name ("scouting party") and leaves it where it is.
 
 ## Marching
 
@@ -241,6 +235,9 @@ All of it happens in the army's own hex, costs nothing, and is refused while a b
 | `gather` | as for a march, and as for `join` when they meet | the way to the army they join | as for `join` |
 | `muster` | all of it, or none when one of the units went in this turn | none | comes out when his unit does |
 
+- **At most 20 units in an army** (Eric, Dec 24: "for now", to be looked at again in the last phase). `join`, `gather` and `muster` are refused when it would be more, and the panel says so. `gather` counts whoever is on the way already. An army that finds no room when it arrives stands beside the other one, and the player is told. The stewards keep to the same limit.
+  - A garrison has no limit, and neither has a hex. So a full army and a garrison can still defend a city together with more than 20.
+  - An army of an older save that is bigger keeps its units and takes in nobody.
 - **Names.** A new army gets the first free one of "Talassa army", "Second Talassa army", "Third Talassa army" and so on.
 - **The general** comes first in every list. An army or a garrison without him goes on without one.
 - **At least one unit stays** when an army is split. When all go into a garrison, the army is gone from the field.
@@ -410,6 +407,21 @@ Every army of another faction is an enemy until there are treaties.
 - **No battle starts again by itself.** The attacker has no march left and no goal, so another attack needs another order in another turn.
 - `won` and `lost` count the player's battles. A draw counts as neither.
 
+## Settling a hopeless battle
+
+Eric, Dec 24: asked whether he wants to settle hopeless battles without playing them, sooner than spiral 4, he said yes. This is only for battles one side cannot win. It is not the auto-resolve of spiral 4, which has to price every battle.
+
+- **It is his choice each time.** Fight stays, and stays the first choice. `settling` says how the pending battle can be settled, or null when it cannot. It is the same whichever side he is on.
+- **When it is offered:** the attackers have 3 times the men or more (`FAR_BIGGER`, the rule of "Uneven armies"), and their men are also worth at least 3.5 times as much in battle (`SETTLE_WORTH_PERCENT`; worth is men times `val` in `src/data/units.ts`). Men alone are not enough: 480 Archers lost to 160 Heavy Infantry. The bigger side is always the attacker, because an army far smaller than its enemy may not attack.
+- **So these battles:** a small garrison or a small army in its city, an army that was told to make a stand, and an army that is shut in and cannot run.
+- **The bigger army always wins.** There is no surprise in it.
+- **What it pays** is a share of as many of its own men as are worth what the beaten side is worth: 10 to 55 in a hundred in the open, 20 to 65 against a stand, 25 to 95 at a gate (`SETTLE_PRICE`). No unit of it loses more than half of its men, so its general lives.
+- **The beaten side:** 35 to 75 in a hundred are killed in the open, 55 to 88 in a stand, 53 to 75 behind a gate (`SETTLE_KILLED`). The others run, and half of them come back, as after any battle.
+- **Who dies** goes by the size of a unit, by its kind (foot most, archers least, `SETTLE_BLEEDS`) and by luck.
+- **He is told a range beforehand,** for each side: the men it loses for good, at least and at most. The result is always inside it.
+- **It repeats.** The luck comes from the seed of the battle, not from the campaign's own numbers. Asking changes nothing, and a loaded save gives the same result.
+- **What follows is the same as after a played battle,** because it is the same `battle` order: the place falls, survivors run, generals, news, and the count of battles won and lost.
+
 ## Numbers that are first guesses
 
 All in `src/campaign/rules.ts`, except the six hexes round an army, which are in `src/campaign/blocks.ts`.
@@ -420,7 +432,9 @@ All in `src/campaign/rules.ts`, except the six hexes round an army, which are in
 | The longest way round | half a turn's allowance more | The Lead's guess |
 | Men who fled and come back | 50% | Nothing to measure it by yet. At 100% a rout costs little, at 0% every defeat ends an army |
 | Far bigger | 3 to 1 in men | The Lead's guess |
-| Garrisons | 1, 2 and 3 units at sizes 3, 4 and 5, and one more in the seat | The Lead's guess. Every one is a battle by hand until auto-resolve |
+| Units in an army | at most 20 | Eric, Dec 24, for now |
+| Settling: worth in battle | 3.5 to 1, beside 3 to 1 in men | On the safe side. In the measured battles nobody lost at 3 to 1 or more, and at 2.8 some did |
+| Garrisons | 1, 2 and 3 units at sizes 3, 4 and 5, and one more in the seat | The Lead's guess. Every one is a battle by hand until auto-resolve, unless it is hopeless and he settles it |
 | The second army | 2 foot, 1 skirmishers, 1 archers | Big enough that a main army has to fight it |
 | Stewards: can beat | 80 men for each 100 | At 100, Talassa's 576 would never come out against Morivik's 647 |
 | Stewards: how far they go for an army | 3 turns of marching | Beyond that he is gone before they arrive |
@@ -428,7 +442,6 @@ All in `src/campaign/rules.ts`, except the six hexes round an army, which are in
 | Stewards: men who come out of a capital | 200 more than the garrison | So that a chased band stays inside |
 | Where an army is seen in full, and roughly | 3 and 12 hexes | See "The fog of war" |
 | Round his land | 4 hexes | The same |
-| The stand-in scouts | 6 hexes from the capital, half the ground round them open | So that the first chase fits into turn 1 |
 | The city wall | 400 m across, gate 30 m, 14 m in front of the first row, rows of at most 240 m | The Sim measured that the shape and a gate of 25 to 40 m hardly matter |
 | Coin from a capital, sizes 1 to 5 | 5, 10, 38, 48, 120 a turn | Brings Almadena, with little land, to where it can buy its grain. From a town 3, 6, 15 |
 | Coin from the land | cattle 4, timber 4, wine 6 a point, 1,000 to the coin | Wine fetches more. The land is a fifth to a quarter of an income, and little for Almadena |
@@ -559,6 +572,36 @@ Dec 24, on the real map: 24 campaigns of 14 turns, each faction against each oth
 - **More battles have to be fought by hand.** 41 of the 107 were at three to one or worse. A few men in a city used to be gone in half a minute, or ran if they were an army. Now they take 2 to 4 minutes.
 - **A bigger side than any in these runs:** 14 units inside against 10, and 18 against 14, two seeds each. The city held all four, in 227 to 777 s.
 - **An end of turn** took at most 252 ms.
+
+### Settling: the measured battles
+
+Dec 24: 432 battles fought by the Sim with the computer on both sides, 24 for each row: three main armies (Aquilar's, Morivik's and Almadena's), each against the men of another faction, 8 seeds each, on the field the campaign gives them (gates are stormed, #315). The defenders are either foot and archers, as in a garrison, or a main army worn down to that size, with its general and horse. The attackers won all 432.
+
+| Where | Defenders | Men | Attackers lost for good, average (least to most) | The range for that battle | Defenders killed, average |
+|---|---|---|---|---|---|
+| Open field, no stand | garrison's units | 590 against 196 | 28 (9 to 57) | 19 to 103 | 67 |
+|  |  | 590 against 131 | 15 (4 to 32) | 13 to 69 | 55 |
+|  |  | 590 against 73 | 0 | 8 to 43 | 6 |
+|  | worn army | 590 against 197 | 81 (47 to 136) | 20 to 108 | 110 |
+|  |  | 590 against 131 | 53 (27 to 86) | 13 to 72 | 82 |
+|  |  | 590 against 73 | 36 (11 to 73) | 7 to 40 | 51 |
+| Stand in the open | garrison's units | 590 against 196 | 55 (30 to 102) | 37 to 121 | 111 |
+|  |  | 590 against 131 | 42 (11 to 80) | 25 to 81 | 75 |
+|  |  | 590 against 73 | 20 (7 to 38) | 16 to 51 | 46 |
+|  | worn army | 590 against 197 | 96 (57 to 183) | 39 to 128 | 131 |
+|  |  | 590 against 131 | 72 (33 to 132) | 26 to 85 | 99 |
+|  |  | 590 against 73 | 46 (27 to 71) | 15 to 48 | 60 |
+| City wall, 30 m gate, stand | garrison's units | 590 against 196 | 96 (44 to 207) | 47 to 177 | 105 |
+|  |  | 590 against 131 | 68 (31 to 119) | 31 to 119 | 72 |
+|  |  | 590 against 73 | 30 (7 to 62) | 20 to 74 | 41 |
+|  | worn army | 590 against 197 | 113 (63 to 180) | 49 to 186 | 115 |
+|  |  | 590 against 131 | 101 (61 to 168) | 33 to 124 | 80 |
+|  |  | 590 against 73 | 73 (43 to 117) | 18 to 69 | 48 |
+
+- **Three measured battles in four are inside the range** (321 of 432). By design one in ten is below and one in ten above. Most of the others are bands of 73 without an order to stand, who ran at once and cost nothing.
+- **A worn army with its general costs more than a garrison** of the same size, up to twice as much. The range does not tell the two apart.
+- **At three to one or worse no garrison and no stand ever held,** as in "Cities and stands".
+- **Men alone do not decide it.** 240 more battles, 4 seeds each, with attackers of one kind against the best foot of three factions. The attackers lost 31 of them, all with Archers or Hide Shields: 29 where their men were worth 1.5 to 1.8 times the defenders', and 2 at 2.7 and 2.8. Then 96 battles of Archers and Hide Shields worth exactly 3 times the defenders, 8 seeds each: they won them all, though Hide Shields paid up to nearly twice the most the range allows. So the limit is 3.5.
 
 ### Chases
 

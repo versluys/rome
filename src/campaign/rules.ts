@@ -1,7 +1,7 @@
 // Every number and stand-in the campaign's rules use, each with where it comes from. The march's numbers
 // (allowance, costs, snow loss) are not here: they come from data/hex/movement-10mi.json.
 import { ARMIES, FACTION_LISTS } from '../data/units';
-import type { ArmySpec } from '../shared/battle';
+import type { ArmySpec, UnitClass } from '../shared/battle';
 import type { TaxLevel } from '../shared/campaign';
 import type { FactionCode, Ore, SettlementSize, Yield } from '../shared/hexmap';
 
@@ -11,12 +11,37 @@ export const FLED_BACK_PERCENT = 50;
 /** The unit that leads every starting army. The leaders in Notion are drafts Eric has not approved, so no names. */
 export const GENERAL_NAME = 'General';
 
+/**
+ * The most units in one army, the computer's too (Eric, Dec 24: 20 for now, to be looked at again in the last phase).
+ * A garrison has no limit. An army of a save from before this keeps what it has, and takes in nobody.
+ */
+export const ARMY_UNITS = 20;
+
 // ---- Uneven armies (Eric, Dec 23: "Small means the difference between the two armies.") ----
 
 /** This many times the other's men is far bigger. A far bigger attacker makes the defender flee, a far smaller one may not attack. First guess. */
 export const FAR_BIGGER = 3;
 /** How far a far smaller army slips away, in hexes (Eric, Dec 23: "Slips but farther. 8-10 hexes"). */
 export const SLIP_LEAST = 8, SLIP_MOST = 10;
+
+// ---- Settling a hopeless battle without playing it (Eric, Dec 24). Read off real battles: "Settling a hopeless battle" in docs/campaign-spec.md. ----
+
+/**
+ * The bigger army has FAR_BIGGER times the men, and its men are worth at least this much in battle for 100 of the
+ * other's (men times `val` in src/data/units.ts). A guess on the safe side: armies of nothing but archers or
+ * poor foot lost some battles at up to 280.
+ */
+export const SETTLE_WORTH_PERCENT = 350;
+type Settled = Readonly<Record<'open' | 'stand' | 'gate', readonly [number, number]>>;
+/**
+ * What the winner pays, in a hundred of as many of his own men as are worth what the losers are. In open field, against a
+ * stand, and at the gate of a city. The middle 80 of 100 measured battles, but at least 10 in the open, where a few men who ran at once cost nothing.
+ */
+export const SETTLE_PRICE: Settled = { open: [10, 55], stand: [20, 65], gate: [25, 95] };
+/** Of the beaten, so many in a hundred are killed. The others run. The middle 80 of 100 measured battles. */
+export const SETTLE_KILLED: Settled = { open: [35, 75], stand: [55, 88], gate: [53, 75] };
+/** Who does the dying, man for man. Rounded from the same battles: archers hardly fight, and the general stays behind the foot. */
+export const SETTLE_BLEEDS: Readonly<Record<UnitClass, number>> = { inf: 4, cav: 3, cap: 2, skirm: 2, archer: 1 };
 
 // ---- The fog of war (Eric, Dec 23), in hexes of 10 miles. All first guesses. ----
 
@@ -117,19 +142,11 @@ export const STEWARD_COIN = { short: 600, plenty: 2500 } as const;
 /** He raises men as long as the grain he has to buy for all of them costs at most this share of the coin that comes in, in a hundred. */
 export const STEWARD_FEED_PERCENT = 40;
 
-// ---- STAND-IN SCOUTS, until recruiting in spiral 2 (#286; Eric, Dec 23: "Put a nominal army on the field"). ----
-// One small army of another faction near the player's capital, so that he can see a chase at once. To take it
-// out, delete this block, the block with the same name in start.ts and tests/campaign/scouts.test.ts.
-/** Whose scouts he finds. Morivik's (Eric), or Aquilar's when he plays Morivik. Both have their own list. */
-export const SCOUTS_OF: Readonly<Record<FactionCode, FactionCode>> = { valley: 'cascadia', basin: 'cascadia', southland: 'cascadia', cascadia: 'valley' };
-/** What its name ends in. A steward leaves an army of this name where it is. */
+/**
+ * A small army that stood near the player's capital in campaigns started before Dec 24, 2026, for him to chase.
+ * New campaigns have none (Eric, Dec 24). In a saved one a steward still leaves an army whose name ends so where it is.
+ */
 export const SCOUTS_NAME = 'scouting party';
-/** One unit of each of these, the first in their list: 148 men of Morivik or 140 of Aquilar. A third of the smallest army is 182. */
-export const SCOUT_UNITS = ['cav', 'skirm', 'archer'] as const;
-/** This many hexes from his capital: he sees its banner there, but cannot count it from where he stands. First guess. */
-export const SCOUTS_OUT = 6;
-/** At least this share of the hexes within SLIP_MOST of it, in a hundred, is ground an army can stand on, so that it has somewhere to go. First guess. */
-export const SCOUTS_ROOM_PERCENT = 50;
 
 // ---- Where units stand when a battle opens, metres. Read off ARMIES in src/data/units.ts, which Eric has played. ----
 

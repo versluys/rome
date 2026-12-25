@@ -451,8 +451,18 @@ export const STORM_PRESS = 15;
 export const STORM_CHARGE = 6;
 /** Men who storm a gate at the same time, for each metre of its width. Units over that stand close behind and surge in as soon as there is room (#315). */
 export const GATE_CROWD = 12;
+/** Units that fight at least this far inside no longer count for that: there is room behind them for the next ones (metres). */
+export const GATE_DEEP = 18;
+/** A unit that storms a gate presses on until this share of its front rank is in contact. */
+export const THIN = 0.25;
 /** A unit makes itself as wide as the gate it goes through, but keeps at least this many ranks. */
 export const GATE_RANKS = 3;
+/** Units that wait to storm a gate stand this far behind each other (metres), so that the next one is in as soon as there is room. */
+export const STORM_ROW = 10;
+/** An enemy up to this far on u's side of a gate's line still stands in the gate; and one this much nearer to the gate than u, and right in front of it, bars its way (metres). */
+export const GATE_MOUTH = 5;
+/** A unit that is told to leave a fight does not strike or stop for this long (seconds). On the way out through a gate it lasts until this long after it is through. */
+export const BREAK_OFF = 4;
 /** Units that wait for a gate stand three abreast in front of it: this far apart from side to side, and from row to row (metres). */
 export const QUEUE_SIDE = 32;
 export const QUEUE_ROW = 20;
@@ -510,6 +520,8 @@ export const UPHILL_AWAY = 4;
 export const ROUND_GRADE = 0.06, ROUND_DIST = 80, ROUND_WALK = 1200, ROUND_TIME = 100;
 /** The computer's standing army holds a pass if the way the enemy must come narrows to this width or less (metres) within PASS_NEAR metres of its place. */
 export const PASS_WIDE = 90, PASS_NEAR = 90;
+/** Where units wait to storm a gate: [files aside, rows back], the nearest to it first (#315). */
+const STORM_PLACES = [0, -1, 1, -2, 2].flatMap(c => [0, 1, 2, 3, 4, 5, 6, 7].map(row => [c, row])).sort((a, b) => hypot(a[0] * QUEUE_SIDE, a[1] * STORM_ROW) - hypot(b[0] * QUEUE_SIDE, b[1] * STORM_ROW) || a[0] - b[0]);
 
 export const SIM = (() => {
   const DT = 1 / 30, G = 9.81, HALF = 320, CELL = 3;
@@ -775,7 +787,7 @@ export const SIM = (() => {
 
   // ---------- orders ----------
   /** Stop. `resume`: a fight at a gate stopped him on his way through; he goes on when it is over (#301). */
-  function halt(u, resume) { u.order = resume ? { kind: 'hold', resume } : { kind: 'hold' }; u.cx = u.mx; u.cz = u.mz; settle(u); u.running = u.runToggle && u.F.run; u.pursueT = 0; u.moving = false; u.charged = false; u.volPost = null; }
+  function halt(u, resume) { if (!resume) u.gate = null; u.order = resume ? { kind: 'hold', resume } : { kind: 'hold' }; u.cx = u.mx; u.cz = u.mz; settle(u); u.running = u.runToggle && u.F.run; u.pursueT = 0; u.moving = false; u.charged = false; u.volPost = null; }
   function disengage(u) { for (const s of u.soldiers) if (s.alive && s.state === 'fight') { s.state = 'form'; s.target = null; s.chasing = false; } u.engaged = false; }
   function moveTo(u, x, z, fa, run, extra) {
     if (!ready(u)) return;
@@ -785,7 +797,7 @@ export const SIM = (() => {
       u.running = (!!run || u.runToggle) && u.F.run;
       return;
     }
-    const dis = u.engaged ? S.t + 4 : 0;
+    const dis = u.engaged ? S.t + BREAK_OFF : 0;
     if (u.engaged) disengage(u);
     u.surgeA = 0; for (const s of u.soldiers) s.surge = 0; // a new order ends a charge surge (#87)
     u.order = Object.assign({ kind: 'move', x: clampXY(x), z: clampXY(z), fa, disengage: dis }, extra || {});
@@ -1018,13 +1030,24 @@ export const SIM = (() => {
     if (!u.wide) u.wide = u.files;
     u.files = n; assignSlots(u, true);
   }
-  /** Are the enemy's melee troops at gate k? */
-  function contested(side, k) {
-    const g = S.nav.gates[k];
-    return S.units.some(o => o.side !== side && ready(o) && !(o.T.mis && unitAmmo(o) > 0) && hypot(o.mx - g.x, o.mz - g.z) < GATE_STORM);
+  const melee = u => !(u.T.mis && unitAmmo(u) > 0);
+  /** The enemy's melee troops at gate k. */
+  const holders = (side, k) => { const g = S.nav.gates[k]; return S.units.filter(o => o.side !== side && ready(o) && melee(o) && hypot(o.mx - g.x, o.mz - g.z) < GATE_STORM); };
+  const contested = (side, k) => holders(side, k).length > 0;
+  /** Does enemy o bar u's way through g in direction dir? He does in the gate, beyond it, or right between u and the gate. One who stands beside u or behind it does not. */
+  const bars = (g, u, o, dir) => {
+    const dep = gateDepth(g, u.mx, u.mz) * dir, e = gateDepth(g, o.mx, o.mz) * dir;
+    return e > dep && (e > -GATE_MOUTH || (e > dep + GATE_MOUTH && Math.abs(gateSide(g, o.mx, o.mz) - gateSide(g, u.mx, u.mz)) < 2 * GATE_MOUTH));
+  };
+  /**
+   * How u goes through its gate when enemy melee troops are at it (#315). `storm`: they bar the way, and its melee
+   * troops go in together instead of one after another. `out`: they do not, so u is on its way out of the fight; it waits for nobody.
+   */
+  function gateMode(u, g) {
+    const G = S.nav.gates[g.k], foes = holders(u.side, g.k), barred = foes.some(o => bars(G, u, o, g.dir));
+    g.storm = foes.length > 0 && melee(u) && (g.storm || barred);
+    g.out = foes.length > 0 && !g.storm && !barred;
   }
-  /** Does u storm gate k? Melee troops do when the enemy holds it: they go in together instead of one after another (#315). */
-  const storms = (u, k) => !(u.T.mis && unitAmmo(u) > 0) && contested(u.side, k);
   /** In a fight, with somebody in reach. Without walls or a stand this is `engaged`, as ever. */
   const fighting = u => u.engaged && !(u.stale > STALE && (S.nav || S.land || S.armies.some(a => a.stand)));
   /** Is u in a fight at a gate that leads to (x, z)? */
@@ -1032,7 +1055,7 @@ export const SIM = (() => {
     return S.nav.gates.some(g => {
       const dep = gateDepth(g, u.cx, u.cz), to = gateDepth(g, x, z);
       return Math.abs(dep) < (S.t - u.pressT < STORM_PRESS ? GATE_STORM : GATE_BUSY) && Math.abs(gateSide(g, u.cx, u.cz)) < g.width / 2 + 6 && Math.abs(to) > 1 && to * (to - dep) > 0
-        && S.units.some(o => o.side !== u.side && ready(o) && udist(u, o) < 30 && (gateDepth(g, o.mx, o.mz) - gateDepth(g, u.mx, u.mz)) * to > 0);
+        && S.units.some(o => o.side !== u.side && ready(o) && udist(u, o) < 30 && bars(g, u, o, to > 0 ? 1 : -1));
     });
   }
   /**
@@ -1069,11 +1092,45 @@ export const SIM = (() => {
     return S.units.some(o => o !== u && o.side === u.side && ready(o) && o.gate && o.gate.k === k && o.gate.on && S.t - o.gate.t < 25
       && (o.gate.dir !== u.gate.dir || (gateDepth(g, o.cx, o.cz) - gateDepth(g, u.cx, u.cz)) * o.gate.dir < halfDepth(o) + halfDepth(u) + QUEUE_GAP));
   }
-  /** Is the gate full of friends who storm it, so that u would only crush them? He who is in stays in. */
-  function crowded(u, k) {
-    const g = S.nav.gates[k]; let men = u.n;
-    for (const o of S.units) if (o !== u && o.side === u.side && ready(o) && ((o.gate && o.gate.k === k && o.gate.on) || (o.engaged && Math.abs(gateDepth(g, o.mx, o.mz)) < GATE_BUSY && Math.abs(gateSide(g, o.mx, o.mz)) < g.width / 2 + 12))) men += o.n;
-    return men > g.width * GATE_CROWD && men > u.n;
+  /** The friends who storm gate k with u: those on their way in, and those who fight at it. Not those on their way out, or well inside. */
+  function stormers(u, k) {
+    const g = S.nav.gates[k], deep = o => gateDepth(g, o.mx, o.mz) * u.gate.dir;
+    return S.units.filter(o => o !== u && o.side === u.side && ready(o) && !(o.gate && o.gate.out) && deep(o) < GATE_DEEP && ((o.gate && o.gate.k === k && o.gate.on)
+      || (o.engaged && Math.abs(gateDepth(g, o.mx, o.mz)) < GATE_BUSY && Math.abs(gateSide(g, o.mx, o.mz)) < g.width / 2 + 12)));
+  }
+  /** The other units that go through u's gate the same way and are not in it yet. */
+  const others = u => S.units.filter(o => o !== u && o.side === u.side && ready(o) && o.gate && !o.gate.on && o.gate.k === u.gate.k && o.gate.dir === u.gate.dir);
+  /**
+   * May u storm its gate now? As many go in as there is room for, the nearest first (`call`), and he who is called
+   * goes in. The others would only crush them: they wait close behind (stormPlace).
+   */
+  function called(u) {
+    const g = u.gate, G = S.nav.gates[g.k], q = others(u).filter(melee), dist = o => hypot(o.cx - G.x, o.cz - G.z), mine = dist(u);
+    if (u.engaged) g.call = true; // it was in already, and was pushed back into the mouth of the gate
+    if (g.call || q.some(o => !o.gate.call && !o.engaged && (dist(o) < mine || (dist(o) === mine && o.gate.seq < g.seq)))) return g.call;
+    const men = [...stormers(u, g.k), ...q.filter(o => o.gate.call)];
+    g.call = !men.length || men.reduce((n, o) => n + o.n, u.n) <= G.width * GATE_CROWD;
+    if (g.call) g.place = -1;
+    return g.call;
+  }
+  /**
+   * Where u waits until there is room for it in the gate: [aside, depth]. Every unit has a place of its own, in rows
+   * behind those who are in, then left and right of them. When a better place falls free the unit nearest to it moves up.
+   */
+  function stormPlace(u, start) {
+    const g = u.gate, G = S.nav.gates[g.k], wait = others(u), q = wait.filter(o => melee(o) && !o.gate.call), shots = wait.filter(o => o.gate.at);
+    let rear = start; // the row behind the last man of those who are in
+    for (const o of stormers(u, g.k)) rear = Math.min(rear, gateDepth(G, o.mx, o.mz) * g.dir - halfDepth(o) - halfDepth(u) - 3);
+    const at = i => { const [c, row] = STORM_PLACES[i]; return [c * QUEUE_SIDE, (c ? start : Math.max(rear, start - GATE_BUSY)) - row * STORM_ROW]; };
+    const taken = i => { const [a, d] = at(i); return shots.some(o => Math.abs(o.gate.at[0] - a) < 1 && Math.abs(o.gate.at[1] - d) < STORM_ROW - 1); }; // missile troops keep the places they shoot from
+    const far = (o, p) => hypot(gateSide(G, o.cx, o.cz) - p[0], gateDepth(G, o.cx, o.cz) * g.dir - p[1]), rank = o => (o.gate.place < 0 ? STORM_PLACES.length : o.gate.place);
+    if (g.place >= 0 && taken(g.place)) g.place = -1;
+    for (let i = 0; i < rank(u); i++) {
+      if (q.some(o => o.gate.place === i) || taken(i)) continue;
+      const p = at(i), mine = far(u, p);
+      if (!q.some(o => rank(o) > i && (far(o, p) < mine || (far(o, p) === mine && o.gate.seq < g.seq)))) g.place = i;
+    }
+    return g.place < 0 ? [0, start] : at(g.place);
   }
   /** The units of u's side that wait for the same gate, u among them. */
   const queueOf = u => S.units.filter(o => o.side === u.side && ready(o) && o.gate && !o.gate.on && !o.gate.storm && o.gate.k === u.gate.k && o.gate.dir === u.gate.dir);
@@ -1115,6 +1172,14 @@ export const SIM = (() => {
    * then it goes through, one unit at a time. The others stand and wait their turn, so that they do not crush each other.
    */
   function wayPoint(u, x, z, aim) {
+    const w = gateWay(u, x, z, aim);
+    if (u.gate && u.gate.out) { // on its way out of the fight it goes on until it is through (#315). Its men turn and run, but the line keeps its facing: wheeling it about in the gate would block the way
+      if (u.order.kind === 'move') u.order.disengage = S.t + BREAK_OFF;
+      u.ta = u.a;
+    }
+    return w;
+  }
+  function gateWay(u, x, z, aim) {
     const N = S.nav;
     let g = u.gate;
     if (g && g.order !== u.order) { // a new order: to the same side of the gate he keeps his turn, or a second tap would send everybody to the back of the queue
@@ -1122,11 +1187,12 @@ export const SIM = (() => {
     }
     if (g && g.on) {
       const G = N.gates[g.k], dep = gateDepth(G, u.cx, u.cz) * g.dir, end = halfDepth(u) + 4, want = gateDepth(G, x, z) * g.dir, past = aim ? gateDepth(G, aim.x, aim.z) * g.dir : want;
+      if (g.out) gateMode(u, g);
       if (dep >= end - 0.5) {
         u.gate = null; g = null;
         if (u.order.kind === 'move' && u.order.fa !== undefined) u.ta = u.order.fa;
       } else if (past < 0 && dep < 0) { u.gate = null; g = null; } // what it was after has come out to this side
-      else if (!g.storm && dep < -halfDepth(u) && !u.engaged && gateFight(u, g.k)) { g.on = false; g.lead = true; g.t = S.t; } // the one ahead has met the enemy: back to the front of the queue
+      else if (!g.storm && !g.out && dep < -halfDepth(u) && !u.engaged && gateFight(u, g.k)) { g.on = false; g.lead = true; g.t = S.t; } // the one ahead has met the enemy: back to the front of the queue
       else {
         const room = Math.max(0, G.half - unitWidth(u) / 2), side = Math.max(-room, Math.min(room, gateSide(G, x, z)));
         const d = (want < end ? want : end) * g.dir;
@@ -1147,24 +1213,30 @@ export const SIM = (() => {
       return [h.x, h.z];
     }
     const G = N.gates[k], to = gateDepth(G, h ? h.fx : ax, h ? h.fz : az), from = gateDepth(G, u.cx, u.cz), dir = (to * from > 0 && Math.abs(to) < 8 ? -from : to) > 0 ? 1 : -1;
-    if (!g || g.k !== k || g.dir !== dir) g = u.gate = { k, dir, on: false, order: u.order, seq: ++S.gateSeq, t: 0, lead: false, late: 0, slot: null, tick: S.tick, storm: false };
+    if (!g || g.k !== k || g.dir !== dir) g = u.gate = { k, dir, on: false, order: u.order, seq: ++S.gateSeq, t: 0, lead: false, late: 0, slot: null, tick: S.tick, storm: false, out: false, call: false, place: -1, at: null };
     const dep = gateDepth(G, u.cx, u.cz) * dir, side = gateSide(G, u.cx, u.cz), face = atan2(G.nx * dir, G.nz * dir);
-    g.storm = storms(u, k);
+    gateMode(u, g);
     if (g.storm) u.stormT = u.pressT = S.t;
     if (hypot(u.cx - G.x, u.cz - G.z) < 60) fitGate(u, G);
     if (g.tick === S.tick) return [u.cx, u.cz]; // the queue forms when everybody who got this order is in it
     const start = -(halfDepth(u) + 4), room = Math.max(0, G.half - unitWidth(u) / 2) + 1.5;
-    const fight = gateFight(u, k), busy = g.storm ? crowded(u, k) : fight || gatePass(u, k), turn = g.storm || hasTurn(u, busy);
-    if (turn && !busy && dep > start - 1.5 && (dep > -1 || (Math.abs(side) <= room && Math.abs(angDiff(u.a, face)) < 0.3))) {
+    const free = g.out || (g.storm && called(u)), fight = !free && gateFight(u, k), busy = !free && (g.storm || fight || gatePass(u, k)), turn = free || (!g.storm && hasTurn(u, busy));
+    if (turn && !busy && (dep > start - 1.5 || g.out) && (dep > -1 || (Math.abs(side) <= room && (g.out || Math.abs(angDiff(u.a, face)) < 0.3)))) {
       g.on = true; g.t = S.t; g.lead = false; u.ta = face;
       return [u.cx + G.nx * dir, u.cz + G.nz * dir];
     }
     let px = G.x + G.nx * dir * start, pz = G.z + G.nz * dir * start;
-    if (!turn || (fight && !g.storm)) {
+    g.at = null;
+    if (g.storm && !turn) {
+      const [aside, d] = stormPlace(u, start);
+      clip(N, px, pz, G.x + G.nx * dir * d + G.tx * aside, G.z + G.nz * dir * d + G.tz * aside, WALL_CLEAR + 2);
+      px = N.x; pz = N.z;
+    } else if (!turn || fight) {
       // while a friend fights in the gate the next one stands a little behind him, the others in rows behind that
       const mid = turn && !contested(u.side, k), [c, row] = mid ? [0, 0] : waitSlot(u), back = start - QUEUE_BACK - (mid ? 0 : QUEUE_ROW * row + (c ? 0 : QUEUE_ROW));
       clip(N, px, pz, G.x + G.nx * dir * back + G.tx * c * QUEUE_SIDE, G.z + G.nz * dir * back + G.tz * c * QUEUE_SIDE, WALL_CLEAR + 2);
       px = N.x; pz = N.z;
+      g.at = [c * QUEUE_SIDE, back];
     }
     // close to the gate he faces it and steps sideways into his place: turning the whole unit makes the men run circles round its middle
     u.ta = dep < 0 && hypot(u.cx - G.x, u.cz - G.z) < 80 ? face : atan2(px - u.cx, pz - u.cz);
@@ -1303,6 +1375,8 @@ export const SIM = (() => {
     if (u.post && st > 0 && (u.cx - u.post.x) * sin(u.a) + (u.cz - u.post.z) * cos(u.a) > u.post.slack) st = 0;
     if (st) { const ox = u.cx, oz = u.cz; u.cx += sin(u.a) * st; u.cz += cos(u.a) * st; if (S.nav) keepAnchor(u, ox, oz); if (S.land) footing(u, ox, oz); }
   }
+  /** Does u storm a gate it stands in, with only a few of its front rank in contact? Then it presses on past them, or two men at the corners would stop every unit in the mouth of the gate (#315). One that still waits for room fights from where it stands. */
+  const surging = u => !!S.nav && S.t - u.pressT < STORM_PRESS && u.pContactN < u.curFiles * THIN && (!u.gate || ((u.gate.on || u.gate.call) && !u.gate.out)) && S.nav.gates.some(g => Math.abs(gateDepth(g, u.cx, u.cz)) < GATE_BUSY && Math.abs(gateSide(g, u.cx, u.cz)) < g.width / 2);
   function giveCharge(u, seconds) { for (const s of u.soldiers) if (s.alive && s.state !== 'rout') s.chg = seconds; }
   /** A unit that runs into a gate the enemy holds charges him there, also when it was sent to a place behind him and not at him (#315). */
   function stormCharge(u) {
@@ -1334,10 +1408,10 @@ export const SIM = (() => {
     if (S.land && (S.tick + u.id) % 10 === 0) fitLand(u);
     u.stale = u.engaged && !u.pContactN ? u.stale + dt : 0;
     if (u.wide && !u.gate && !u.engaged && !inGateway(u)) { u.files = u.wide; u.wide = 0; assignSlots(u, true); } // through the gate: form up again (#301)
-    if (S.nav && u.order.resume && !u.engaged && u.noFightT > 1.5) u.order = u.order.resume; // the fight at the gate is over: on through it (#301)
+    if (u.order.resume && ((!u.engaged && u.noFightT > 1.5) || surging(u))) u.order = u.order.resume; // the fight at the gate is over: on through it (#301)
     const o = u.order;
     if (o.kind === 'move') {
-      if (u.engaged && !(o.disengage && S.t < o.disengage)) halt(u, S.nav && pressing(u, o.x, o.z) ? o : undefined);
+      if (u.engaged && !(o.disengage && S.t < o.disengage) && !surging(u)) halt(u, S.nav && pressing(u, o.x, o.z) ? o : undefined);
       else {
         moveAnchor(u, o.x, o.z, dt, false);
         if (S.nav) stormCharge(u);

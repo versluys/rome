@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createCampaign } from '../../campaign';
 import { FACTION_NAMES, type CampaignArmy, type CampaignEvent, type CampaignState } from '../../shared/campaign';
 import { neighbours } from '../../shared/march';
-import { armyOf, mainOnly, put, realWorld } from '../../../tests/campaign/world';
+import { armyOf, mainOnly, put, realWorld, withPrey } from '../../../tests/campaign/world';
 import type { ArmiesInput } from '../map/army';
 import type { PanelState } from '../map/army/panel';
 import { aimAt, aimWords, RECKON } from './aim';
@@ -33,7 +33,7 @@ vi.mock('../map/layers/held', () => ({ HeldLayer: class { show(h: Map<string, un
 vi.mock('../map/layers/fog', () => ({ FogLayer: class { show(s: Set<string>, fade = false): void { page.fog = s; page.fades.push(fade); } update(): boolean { return false; } setVisible(): void {} } }));
 
 const world = realWorld(), api = createCampaign(world), land = world.regions.regions.flatMap(r => r.hexes);
-/** Without the stand-in scouts (#286), so each scene has only the armies it sets. */
+/** Only the main armies, so each scene has only the armies it sets. */
 const fresh = (): CampaignState => mainOnly(api.newGame({ seed: 3, faction: 'valley', heir: 'livara' }));
 const apart = (a: string, b: string): number => { const [q, r] = a.split(',').map(Number) as [number, number], [x, y] = b.split(',').map(Number) as [number, number]; return Math.max(Math.abs(q - x), Math.abs(r - y), Math.abs(q + r - x - y)); };
 /** The Talassa army in the nearest hex where the engine shows it so. */
@@ -341,7 +341,7 @@ describe('the ground', () => {
   });
 
   it('shows a chase: the small army runs when he comes near, and he has it in his sights again at once', async () => {
-    const s = api.newGame({ seed: 1, faction: 'valley', heir: 'livara' }), me = armyOf(s, 'valley'), foe = s.armies.find(a => a.faction === 'cascadia' && api.sight(s).has(a.id))!, m = open(s);
+    const s = withPrey(api.newGame({ seed: 1, faction: 'valley', heir: 'livara' })), me = armyOf(s, 'valley'), foe = s.armies.find(a => a.faction === 'cascadia' && api.sight(s).has(a.id))!, m = open(s);
     m.press(me.hex); m.point(foe.hex);
     expect(m.panel()!.title).toBe('Chase the Morivik scouting party');
     expect(m.facts()[1]).toBe('Likely to flee');
@@ -657,6 +657,14 @@ describe('more than one army at a time (Eric, Dec 24: "Press and hold is one way
     m.armies.back();
     expect(m.panel()!.name).toBe(one.name);
     expect(m.orders).toEqual([]);
+  });
+  it('offers no march when the armies would be more than 20 units together, and says so', () => {
+    const big = { ...two, units: [...two.units, ...Array.from({ length: 21 - one.units.length - two.units.length }, (_, i) => ({ ...two.units[1]!, id: 90_000 + i }))] };
+    const m = open({ ...s, armies: [one, big], nextId: 91_000 });
+    m.press(one.hex);
+    m.armies.hold(...m.at(two.hex), false);
+    expect(m.panel()!.acts!.map(a => a.label)).toEqual(['Cancel']);
+    expect(m.panel()!.lines).toEqual(['An army has at most 20 units, and this would be 21.']);
   });
   it('held with nothing picked it is simply picked, and there is nothing to hold on open ground', () => {
     const m = open(s);

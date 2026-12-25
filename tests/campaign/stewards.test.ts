@@ -124,6 +124,12 @@ describe('a steward', () => {
     expect(g.s.garrisons).toEqual({});
     expect(out(STEWARD_SALLY - 1, ['0,0', 500]).s.armies).toHaveLength(2);
     expect(out(STEWARD_SALLY, ['44,0', 5000]).s.garrisons).toHaveProperty(['capital:r-Rogue']);
+    // No more than twenty units at a time. The others wait inside.
+    const many = at(game(), '0,0'); size(many, 'basin', 500);
+    many.s = { ...many.s, garrisons: { ...many.s.garrisons, 'capital:r-Rogue': Array.from({ length: 26 }, (_, i) => foot(4000 + i, 60)[0]!) }, nextId: 4100 };
+    end(many);
+    expect(many.s.armies.at(-1)!.units).toHaveLength(20);
+    expect(many.s.garrisons!['capital:r-Rogue']).toHaveLength(6);
     // On the real map the starting garrison stays.
     const api = createCampaign(realWorld()), s = api.newGame({ seed: 1, faction: 'southland' }), hood = 'capital:hood', real = new Game(api, { ...s, garrisons: { ...s.garrisons, [hood]: [...s.garrisons![hood]!, ...foot(5000, 300)] }, nextId: 6000 });
     end(real);

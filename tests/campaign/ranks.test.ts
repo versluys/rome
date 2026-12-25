@@ -87,6 +87,60 @@ describe('joining', () => {
   });
 });
 
+describe('at most 20 units in an army (Eric, Dec 24)', () => {
+  /** The main army with so many units, and a second one of so many in the hex `at`. */
+  const two = (one: number, other: number, at = '0,0') => {
+    const g = game(), a = g.army('basin'), foot = (n: number, from: number) => Array.from({ length: n }, (_, i) => ({ ...a.units[1]!, id: from + i, name: `Foot ${from + i}` }));
+    const second: CampaignArmy = { id: 100, faction: 'basin', name: 'Second Talassa army', hex: at, left: 400, units: foot(other, 101) };
+    g.s = { ...put(g.s, a.id, { units: [a.units[0]!, ...foot(one - 1, 200)] }), nextId: 300 };
+    g.s = { ...g.s, armies: [...g.s.armies, second] };
+    return { g, id: a.id };
+  };
+  const units = (g: Game, id: number): number | undefined => byId(g, id)?.units.length;
+
+  it('joins up to twenty, and says why not when it would be more', () => {
+    const fits = two(12, 8);
+    fits.g.do({ kind: 'join', army: 100, into: fits.id });
+    expect(units(fits.g, fits.id)).toBe(20);
+    const { g, id } = two(12, 9);
+    for (const o of [{ kind: 'join', army: 100, into: id }, { kind: 'join', army: id, into: 100 }, { kind: 'gather', into: id, armies: [100] }] as const) expect(g.no(o)).toBe('An army has at most 20 units, and this would be 21.');
+  });
+  it('counts whoever is on the way already when armies gather', () => {
+    const { g, id } = two(10, 6, '9,0');
+    g.s = { ...g.s, armies: [...g.s.armies, { ...byId(g, 100)!, id: 150, name: 'Third Talassa army', units: byId(g, 100)!.units.slice(0, 5).map((u, i) => ({ ...u, id: 151 + i })) }] };
+    g.do({ kind: 'gather', into: id, armies: [100] });
+    expect(byId(g, 100)).toMatchObject({ joins: id });
+    expect(g.no({ kind: 'gather', into: id, armies: [150] })).toContain('this would be 21');
+  });
+  it('an army that comes too late for a place stands beside the other one, and he is told', () => {
+    const { g, id } = two(10, 6, '6,0');
+    g.do({ kind: 'gather', into: id, armies: [100] });
+    g.s = put(g.s, id, { units: [...byId(g, id)!.units, ...Array.from({ length: 6 }, (_, i) => ({ ...byId(g, id)!.units[1]!, id: 250 + i }))] });
+    for (let i = 0; i < 3 && byId(g, 100)!.joins !== undefined; i++) g.do({ kind: 'endTurn' });
+    expect(byId(g, 100)).toMatchObject({ hex: '0,0' });
+    expect(byId(g, 100)).not.toHaveProperty('joins');
+    expect([units(g, id), units(g, 100)]).toEqual([16, 6]);
+    expect(g.text).toContain('stands beside it. An army has at most 20 units, and this would be 22.');
+  });
+  it('a garrison takes any number, but no more than twenty come out as one army', () => {
+    const { g, id } = two(18, 6), seat = 'capital:r-basin';
+    for (const a of [id, 100]) g.do({ kind: 'garrison', army: a, units: byId(g, a)!.units.map(u => u.id) });
+    const inside = g.s.garrisons![seat]!.map(u => u.id);
+    expect(inside).toHaveLength(24);
+    expect(g.no({ kind: 'muster', place: seat, units: inside })).toBe('An army has at most 20 units, and this would be 24.');
+    g.do({ kind: 'muster', place: seat, units: inside.slice(0, 20) });
+    expect(g.s.armies.at(-1)!.units).toHaveLength(20);
+  });
+  it('a bigger army from an older save stays whole and can be split, but takes in nobody', () => {
+    const { g, id } = two(25, 1);
+    g.do({ kind: 'endTurn' });
+    expect(units(g, id)).toBe(25);
+    expect(g.no({ kind: 'join', army: 100, into: id })).toContain('this would be 26');
+    g.do({ kind: 'split', army: id, units: byId(g, id)!.units.slice(20).map(u => u.id) });
+    expect(units(g, id)).toBe(20);
+  });
+});
+
 describe('a garrison', () => {
   it('takes some of the units, or all of them, and then there is no army any more', () => {
     const g = game(), id = g.army('basin').id, men = roll(g.s);

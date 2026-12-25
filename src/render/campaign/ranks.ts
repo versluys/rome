@@ -6,7 +6,7 @@ import type { PanelAct } from '../map/army/panel';
 import type { OwnArmy, SeenPlace } from './seen';
 
 export interface Offer extends PanelAct { readonly order: Extract<CampaignOrder, { kind: 'split' | 'join' | 'garrison' | 'muster' | 'stand' }> }
-export interface Offers { readonly list: readonly Offer[]; /** Why the units he picked can do nothing. What an order does is in its `tip`. */ readonly no?: string }
+export interface Offers { readonly list: readonly Offer[]; /** Why the units he picked can do nothing, or why an army beside this one cannot join it. What an order does is in its `tip`. */ readonly no?: string }
 
 const refusal = (api: Pick<CampaignApi, 'apply'>, s: CampaignState, order: CampaignOrder): string | null => { const r = api.apply(s, order); return r.ok ? null : r.reason; };
 
@@ -22,6 +22,7 @@ function holdOffer(api: Pick<CampaignApi, 'apply'>, s: CampaignState, army: OwnA
 /** With units of an army picked: a new army, or into the place it stands in. With none: together with another army there. */
 export function armyOffers(api: Pick<CampaignApi, 'apply'>, s: CampaignState, army: OwnArmy, picked: readonly number[], others: readonly OwnArmy[], place?: SeenPlace): Offers {
   const list: Offer[] = [];
+  let full = '';
   if (picked.length) {
     const split: Offer['order'] = { kind: 'split', army: army.id, units: picked }, no = refusal(api, s, split);
     if (!no) list.push({ id: 'split', label: 'Split off', order: split, tip: 'The units you picked become an army of their own.' });
@@ -35,12 +36,12 @@ export function armyOffers(api: Pick<CampaignApi, 'apply'>, s: CampaignState, ar
     // The army with the general keeps its name, or else the older one, so men split off and joined again are who they were.
     const led = (a: OwnArmy): boolean => a.units.some(u => u.general), into = led(other) !== led(army) ? (led(other) ? other : army) : other.id < army.id ? other : army, from = into === other ? army : other;
     const order: Offer['order'] = { kind: 'join', army: from.id, into: into.id }, r = api.apply(s, order);
-    if (!r.ok) continue;
+    if (!r.ok) { full ||= `The ${other.name} cannot join: ${r.reason[0]!.toLowerCase()}${r.reason.slice(1)}`; continue; }
     // Movement he is about to lose is no explanation: the number stands on the button.
     const left = r.state.armies.find(a => a.id === into.id)?.left ?? army.left, tired = left < army.left;
     list.push({ id: `join:${other.id}`, label: `Join with the ${other.name}${tired ? `, ${(left / MARCH_UNIT).toFixed(1)} movement` : ''}`, order, tip: `The two become one army, the ${into.name}.${tired ? ' It has only the movement of the more tired of the two.' : ''}` });
   }
-  return { list };
+  return { list, ...(full && { no: full }) };
 }
 
 /** With units of a garrison picked: out of the place, as an army. */

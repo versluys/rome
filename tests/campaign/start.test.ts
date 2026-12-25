@@ -50,6 +50,10 @@ describe('a new campaign on the real map', () => {
     }
   });
 
+  it('has no scouting party any more (Eric, Dec 24)', () => {
+    for (const faction of FACTIONS) expect(api.newGame({ seed: 1, faction, ...(faction === 'valley' && { heir: 'tavian' as const }) }).armies.filter(a => /scouting party$/.test(a.name))).toEqual([]);
+  });
+
   it('puts a small garrison of foot and archers in every capital by its size, and nobody in the towns', () => {
     const size = world.settlements.capitals;
     expect(Object.keys(s.garrisons!).sort()).toEqual(world.regions.regions.map(r => `capital:${r.id}`).sort());
