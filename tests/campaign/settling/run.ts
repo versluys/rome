@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import { chances, strength, type Circumstance } from '../../../src/campaign/settle';
 import * as rules from '../../../src/campaign/rules';
 import type { UnitClass } from '../../../src/shared/battle';
-import { api, cases, clsOf, count, fight, groupOf, menIn, met, SETS, type Fought } from './battles';
+import { api, cases, clsOf, count, fight, groupOf, met, SETS, typeIn, type Fought } from './battles';
 
 const [folder, ...given] = process.argv.slice(2), [random = 8, each = 0, lopsided = 0, workers = 4] = given.map(Number), part = process.env.SETTLING_PART;
 if (!folder) throw new Error('Say in which folder the battles go.');
@@ -40,12 +40,17 @@ function report(all: readonly Fought[]): void {
 function numbers(bs: readonly Fought[]): void {
   if (bs.length < 200) { console.log('Too few random battles to read numbers off them.'); return; }
   const raw = bs.map(b => ({ b, a: b.a.map(u => ({ ...u, id: 0, name: '' })), d: b.d.map(u => ({ ...u, id: 0, name: '' })) }));
-  const bare = raw.map(({ b, a, d }) => { const g = (us: typeof a): number => +us.some(u => clsOf(u) === 'cap'), s = (us: typeof a): number => strength(us) / (g(us) ? rules.SETTLE_GENERAL / 100 : 1); return { r: Math.log(s(a) / s(d)), g: g(a) - g(d), how: b.how, won: b.winner === 0 }; });
-  // The likeliest numbers, one after the other, until none moves.
-  const off = (p: Record<'power' | 'general' | 'stand' | 'gate', number>): number => bare.reduce((n, x) => { const z = p.power * (x.r + x.g * Math.log(p.general / 100) - (x.how === 'open' ? 0 : Math.log(p[x.how] / 100))); return n + Math.log(1 + Math.exp(x.won ? -z : z)); }, 0) / bare.length;
-  let p = { power: rules.SETTLE_POWER as number, general: rules.SETTLE_GENERAL as number, stand: rules.SETTLE_HOLDS.stand as number, gate: rules.SETTLE_HOLDS.gate as number };
-  for (let moved = true; moved;) { moved = false; for (const k of ['power', 'general', 'stand', 'gate'] as const) for (const by of [-1, 1]) for (let q = { ...p, [k]: p[k] + by }; q.power > 0 && off(q) < off(p) - 1e-9; q = { ...q, [k]: q[k] + by }) { p = q; moved = true; } }
-  console.log(`\nSETTLE_POWER ${p.power}, SETTLE_GENERAL ${p.general}, SETTLE_HOLDS stand ${p.stand}, gate ${p.gate}.`);
+  // The likeliest numbers, one after the other, until none moves. A side is its light foot, its heavy horse, the others, and whether it has a general.
+  type Numbers = Record<'power' | 'general' | 'stand' | 'gate' | 'lightFoot' | 'heavyHorse', number>;
+  const parts = (us: typeof raw[0]['a']) => { const n = { light: 0, heavy: 0, rest: 0, general: false }; for (const u of us) { const T = typeIn(u.t), w = u.men * T.val; if (T.cls === 'cap') n.general = true; else if (T.cls === 'inf' && T.arm + T.shd < rules.SETTLE_WORTH.armor) n.light += w; else if (T.weight === 'heavy') n.heavy += w; else n.rest += w; } return n; };
+  const bare = raw.map(({ b, a, d }) => ({ a: parts(a), d: parts(d), how: b.how, won: b.winner === 0 })).filter(x => x.a.light + x.a.heavy + x.a.rest && x.d.light + x.d.heavy + x.d.rest);
+  const off = (p: Numbers): number => {
+    const force = (x: ReturnType<typeof parts>): number => (x.light * p.lightFoot + x.heavy * p.heavyHorse + x.rest * 100) * (x.general ? p.general : 100);
+    return bare.reduce((n, x) => { const z = p.power * Math.log((force(x.a) * 100) / (force(x.d) * (x.how === 'open' ? 100 : p[x.how]))); return n + Math.log(1 + Math.exp(x.won ? -z : z)); }, 0) / bare.length;
+  };
+  let p: Numbers = { power: rules.SETTLE_POWER, general: rules.SETTLE_GENERAL, stand: rules.SETTLE_HOLDS.stand, gate: rules.SETTLE_HOLDS.gate, lightFoot: rules.SETTLE_WORTH.lightFoot, heavyHorse: rules.SETTLE_WORTH.heavyHorse };
+  for (let moved = true; moved;) { moved = false; for (const k of Object.keys(p) as (keyof Numbers)[]) for (const by of [-1, 1]) for (let q = { ...p, [k]: p[k] + by }; q[k] > 0 && off(q) < off(p) - 1e-9; q = { ...q, [k]: q[k] + by }) { p = q; moved = true; } }
+  console.log(`\nSETTLE_POWER ${p.power}, SETTLE_GENERAL ${p.general}, SETTLE_HOLDS stand ${p.stand}, gate ${p.gate}, SETTLE_WORTH light foot ${p.lightFoot}, heavy horse ${p.heavyHorse}. The lines below go by the numbers in rules.ts now: put these in first, then read them.`);
   const lost = [...raw.map(x => ({ ...x, r: chances(x.a, x.d, x.b.how).ratio }))].map(x => (x.r >= 100 ? { r: x.r, upset: x.b.winner === 1 } : { r: 10000 / x.r, upset: x.b.winner === 0 }));
   console.log(`The stronger side lost, by how much stronger it was: ${[100, 125, 150, 175, 200, 250, 300, 350].map((from, i, all) => { const xs = lost.filter(x => x.r >= from && x.r < (all[i + 1] ?? Infinity)); return `${from}+: ${xs.filter(x => x.upset).length} of ${xs.length}`; }).join(', ')}.`);
   for (const how of HOWS) for (const w of [0, 1] as const) {
@@ -55,7 +60,7 @@ function numbers(bs: readonly Fought[]): void {
   for (const who of ['winner', 'beaten'] as const) {
     const side = (b: Fought): 0 | 1 => ((who === 'winner') === (b.winner === 0) ? 0 : 1), units = bs.flatMap(b => { const k = side(b), us = k ? b.d : b.a, all = killed(b, k) / count(us); return all < 0.02 ? [] : us.map((u, i) => ({ cls: clsOf(u), x: b.k[k]![i]! / u.men / all })); });
     const foot = mean(units.filter(u => u.cls === 'inf').map(u => u.x));
-    const generals = bs.flatMap(b => { const k = side(b); return (k ? b.d : b.a).flatMap((u, i) => (clsOf(u) === 'cap' ? [{ lacks: menIn(u.t) - u.men, fell: falls(b, k, i) }] : [])); }), fell = (gs: typeof generals): string => `${gs.filter(g => g.fell).length} of ${gs.length}`;
+    const generals = bs.flatMap(b => { const k = side(b); return (k ? b.d : b.a).flatMap((u, i) => (clsOf(u) === 'cap' ? [{ lacks: typeIn(u.t).men - u.men, fell: falls(b, k, i) }] : [])); }), fell = (gs: typeof generals): string => `${gs.filter(g => g.fell).length} of ${gs.length}`;
     console.log(`SETTLE_BLEEDS ${who}: ${KINDS.map(c => { const xs = units.filter(u => u.cls === c).map(u => u.x); return `${c} ${((4 * mean(xs)) / foot).toFixed(1)} (${[0.1, 0.5, 0.9].map(q => at(xs, q).toFixed(1)).join(' ')})`; }).join(', ')}. Generals: ${fell(generals)} fell; by the men the guard lacked before: ${[[0, 0], [1, 5], [6, 9], [10, 12], [13, 15]].map(([a, z]) => `${a}-${z} ${fell(generals.filter(g => g.lacks >= a! && g.lacks <= z!))}`).join(', ')}.`);
   }
   const most = bs.map(b => gone(b, b.winner) / count(b.winner ? b.d : b.a));

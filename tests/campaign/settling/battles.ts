@@ -21,7 +21,7 @@ export interface Fought extends Case { readonly winner: 0 | 1 | -1; readonly ove
 
 const T = TYPES as Readonly<Record<string, UnitType>>, LIMIT = 3600, SOME: readonly FactionCode[] = ['valley', 'basin', 'southland', 'cascadia'];
 export const clsOf = (u: Men): UnitType['cls'] => T[u.t]!.cls;
-export const menIn = (t: string): number => T[t]!.men;
+export const typeIn = (t: string): UnitType => T[t]!;
 export const count = (us: Army): number => us.reduce((n, u) => n + u.men, 0);
 const worth = (us: Army): number => us.reduce((n, u) => n + u.men * T[u.t]!.val, 0);
 const isCap = (u: Men): boolean => clsOf(u) === 'cap', full = (t: string): Men => ({ t, men: T[t]!.men });

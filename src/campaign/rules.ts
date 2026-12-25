@@ -28,29 +28,34 @@ export const SLIP_LEAST = 8, SLIP_MOST = 10;
 // Read off battles in the real rules with the computer on both sides. tests/campaign/settling/run.ts fights them and prints all
 // of these but the last three; "Settling a battle" in docs/campaign-spec.md says how to run it again after the units change.
 
-/** The chances of the two sides are as their strengths multiplied by themselves so many times over: at 6, a side a tenth stronger wins 64 in 100. */
-export const SETTLE_POWER = 7;
+/** The chances of the two sides are as their strengths multiplied by themselves so many times over: at 8, a side a tenth stronger wins 68 in 100. */
+export const SETTLE_POWER = 8;
+/**
+ * What a man is worth in a battle of whole armies, for 100 of his `val` in src/data/units.ts, where that differs clearly: foot whose
+ * armor and shield together are under `armor`, and heavy horse. Nothing else was worth a number of its own.
+ */
+export const SETTLE_WORTH = { lightFoot: 72, armor: 8, heavyHorse: 151 } as const;
 /** An army with a general is worth so much, for 100 without one. His guard is not counted besides. */
-export const SETTLE_GENERAL = 120;
+export const SETTLE_GENERAL = 119;
 type By<T> = Readonly<Record<'open' | 'stand' | 'gate', T>>;
 /** Defenders are worth so much, for 100 in the open: when they make a stand, and behind the gate of a city, where they make one too. */
-export const SETTLE_HOLDS: By<number> = { open: 100, stand: 117, gate: 117 };
+export const SETTLE_HOLDS: By<number> = { open: 100, stand: 115, gate: 117 };
 type Pair = readonly [number, number];
 /**
  * What the winner pays, in a hundred of as many of his own men as are worth what the beaten side is worth: when the
  * attackers win, and when the defenders do. The middle 80 of 100 battles.
  */
-export const SETTLE_PRICE: By<readonly [Pair, Pair]> = { open: [[18, 61], [19, 60]], stand: [[26, 73], [22, 66]], gate: [[32, 90], [14, 64]] };
+export const SETTLE_PRICE: By<readonly [Pair, Pair]> = { open: [[19, 61], [20, 61]], stand: [[31, 74], [23, 65]], gate: [[33, 97], [17, 65]] };
 /** Of the beaten, so many in a hundred are killed, again when the attackers win and when the defenders do. The others run. The middle 80 of 100 battles. */
-export const SETTLE_KILLED: By<readonly [Pair, Pair]> = { open: [[35, 69], [33, 70]], stand: [[55, 82], [40, 67]], gate: [[52, 71], [37, 61]] };
+export const SETTLE_KILLED: By<readonly [Pair, Pair]> = { open: [[35, 69], [31, 70]], stand: [[56, 83], [40, 66]], gate: [[52, 70], [36, 61]] };
 /** Who does the dying, man for man, foot being 4: among the winners archers hardly fight, among the beaten they are ridden down. */
-export const SETTLE_BLEEDS: Readonly<Record<'winner' | 'beaten', Readonly<Record<UnitClass, number>>>> = { winner: { inf: 4, cav: 5, cap: 3, skirm: 3, archer: 1 }, beaten: { inf: 4, cav: 4, cap: 4, skirm: 3, archer: 2 } };
-/** Of a hundred beaten generals so many fall when the guard is at full strength, and so many more for each man it lacks. A general who wins lives: 4 of 797 fell. */
+export const SETTLE_BLEEDS: Readonly<Record<'winner' | 'beaten', Readonly<Record<UnitClass, number>>>> = { winner: { inf: 4, cav: 5, cap: 3, skirm: 3, archer: 1 }, beaten: { inf: 4, cav: 4, cap: 3, skirm: 3, archer: 2 } };
+/** Of a hundred beaten generals so many fall when the guard is at full strength, and so many more for each man it lacks. A general who wins lives: 7 of 1318 fell. */
 export const SETTLE_GENERAL_FALLS = { full: 3, lacks: 2 } as const;
 /** The luck of a single unit, in a hundred of what it would lose without any. By eye, from how far units differed. */
 export const SETTLE_LUCK: Readonly<Record<'winner' | 'beaten', Pair>> = { winner: [10, 190], beaten: [50, 150] };
 /** A winner never loses more than this for good, in a hundred of his men. One battle in a hundred cost more. */
-export const SETTLE_MOST = 75;
+export const SETTLE_MOST = 72;
 /** From this strength on, for 100 of the other side's, one side cannot lose. On the safe side of every battle that the stronger side lost. */
 export const SETTLE_SURE = 350;
 
