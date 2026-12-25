@@ -8,7 +8,7 @@ import { closedAt, landPaint } from './closed';
 import { files, list } from './fixture';
 import { fieldPictures, grainPicture, shareOf, STREAM } from './paint';
 import { choicesOf } from './picker';
-import { FEW, plantsOf, shadePicture, SHADE_M, SHADE_PX, zonesOf } from './plants';
+import { loneTree, PLENTY, FEW, plantsOf, shadePicture, SHADE_M, SHADE_PX, zonesOf } from './plants';
 import { around, fold, fromField, LEVELS, LEVELS_SMALL, shapeLand, strike, toField, triangles, type Land } from './shape';
 import { openGround, siteFromUrl, siteOfField, type LandGround } from './site';
 import { DEEP, waterSheet } from './water';
@@ -109,6 +109,12 @@ describe('what is on the land', () => {
     expect(trees.length).toBeGreaterThan(20); expect(trees.length).toBeLessThan(410_000 / 200);
     const forest = plantsOf({ ...soil, cover: () => 'forest', steep: () => false }, zones, FEW).filter(o => o.kind === 'pine' && Math.max(Math.abs(o.x), Math.abs(o.z)) < SIM.HALF);
     expect(forest.length).toBeGreaterThan(400); expect(forest.length).toBeLessThan(410_000 / 130);
+  });
+  it('covers the slopes of Wrightwood in pine, and stands pines and not oaks alone in its meadow (Eric, Dec 25)', async () => {
+    const g = await open('wrightwood'), out = around(g.field, g.covers, g.site.box, SIM.HALF), soil = { half: SIM.HALF, H: SIM.H, cover: out.cover, steep: SIM.tooSteep, green: () => 0.5 };
+    expect(loneTree(soil)).toBe('pine'); expect(groundWords(g.site).tip).toBe('Trees hide men from your eye, but they do not slow them.');
+    for (const plan of [PLENTY, FEW]) { const ps = plantsOf(soil, zonesOf(SIM.S.units), plan); expect(ps.filter(o => o.kind === 'pine').length).toBeGreaterThan(plan.around * 0.6); expect(ps.some(o => o.kind === 'oak' && out.cover(o.x, o.z) === 'grass')).toBe(false); }
+    const oaks = await open('iron-canyon'); expect(loneTree({ half: SIM.HALF, cover: around(oaks.field, oaks.covers, oaks.site.box, SIM.HALF).cover })).toBe('oak');
   });
   it('lays water on the bed of a river, never deeper than a man\'s shins and never up a bluff, and none where the land is dry', async () => {
     const g = await open('redding-ford'), out = around(g.field, g.covers, g.site.box, SIM.HALF), land = shapeLand(SIM.H, SIM.tooSteep, out), w = waterSheet(land, g, out)!, P = w.positions!;

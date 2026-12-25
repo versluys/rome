@@ -27,10 +27,17 @@ export interface Soil {
   /** Where no formation can stand. */ steep(x: number, z: number): boolean;
 }
 export interface PlantPlan { /** Trees and bushes round the square, at most. */ readonly around: number; /** Grass tufts in the square, at most. */ readonly tufts: number; /** How far out trees stand, metres. */ readonly far: number }
-export const PLENTY: PlantPlan = { around: 3200, tufts: 14000, far: 1150 }, FEW: PlantPlan = { around: 1500, tufts: 6000, far: 900 };
+export const PLENTY: PlantPlan = { around: 5200, tufts: 14000, far: 1150 }, FEW: PlantPlan = { around: 2400, tufts: 6000, far: 900 };
 
 const LEAF: Record<'pine' | 'oak' | 'bush', readonly [C3, C3]> = { pine: [[0.8, 0.95, 0.85], [1.12, 1.1, 0.92]], oak: [[0.85, 0.92, 0.8], [1.2, 1.12, 0.9]], bush: [[0.85, 0.9, 0.85], [1.35, 1.15, 0.95]] };
 const slopeAt = (H: HeightFn, x: number, z: number): number => Math.hypot(H(x + 3, z) - H(x - 3, z), H(x, z + 3) - H(x, z - 3)) / 6;
+
+/** The tree that stands alone in the grass: a pine where the woods round the field are pine, else an oak. */
+export function loneTree({ half, cover }: Pick<Soil, 'half' | 'cover'>): 'pine' | 'oak' {
+  let pines = 0, oaks = 0;
+  for (let j = -8; j <= 8; j++) for (let i = -8; i <= 8; i++) { const c = cover((i * half) / 5, (j * half) / 5); if (c === 'forest') pines++; else if (c === 'oak') oaks++; }
+  return pines > oaks ? 'pine' : 'oak';
+}
 
 /** `zones`: where the armies start. */
 export function plantsOf(soil: Soil, zones: readonly Zone[], plan: PlantPlan = PLENTY): Plant[] {
@@ -39,6 +46,7 @@ export function plantsOf(soil: Soil, zones: readonly Zone[], plan: PlantPlan = P
     const t = hash(i, j, 86), color = kind === 'pine' || kind === 'oak' || kind === 'bush' ? mixC(...LEAF[kind], t) : kind === 'rock' ? mixC(TONES.rockA, TONES.rockC, t * 0.7) : [1, 1, 1] as const;
     out.push({ kind, x, z, size, turn: hash(i, j, 87) * 6.28, color });
   };
+  const lone = loneTree(soil);
   /** One spot of a loose grid: what stands there, if anything. */
   const spot = (i: number, j: number, step: number, dense: number, inside: boolean): void => {
     const x = (i + hash(i, j, 81)) * step, z = (j + hash(i, j, 82)) * step;
@@ -49,7 +57,7 @@ export function plantsOf(soil: Soil, zones: readonly Zone[], plan: PlantPlan = P
     // chances for a square of `step`, from trees to the hectare
     const p = (perHa: number): number => perHa * lot / 1e4;
     if (steep) {
-      const a = p(inside ? 34 : 9), b = a + p(16 * grove), d = b + (c === 'forest' ? p(26) : c === 'oak' ? p(7) : 0);
+      const a = p(inside ? 34 : 9), b = a + p(16 * grove), d = b + (c === 'forest' ? p(80) : c === 'oak' ? p(7) : 0);
       if (r < a) add('rock', x, z, 0.7 + 1.9 * s * s, i, j); else if (r < b) add('bush', x, z, 0.8 + 0.8 * s, i, j); else if (r < d) add(c === 'oak' ? 'oak' : 'pine', x, z, 6 + 4 * s, i, j);
       return;
     }
@@ -59,7 +67,7 @@ export function plantsOf(soil: Soil, zones: readonly Zone[], plan: PlantPlan = P
     else if (c === 'scrub') { const a = p(24 + 95 * grove); if (r < a) add('bush', x, z, 0.5 + 0.9 * s, i, j); else if (r < a + p(8)) add('rock', x, z, 0.35 + 0.7 * s, i, j); }
     else if (c === 'marsh') { const a = p(60 + 240 * grove); if (r < a) add('reed', x, z, 1.1 + 0.7 * s, i, j); }
     else if (c === 'bare') { if (r < p(26)) add('rock', x, z, 0.25 + 0.7 * s * s, i, j); }
-    else if (r < p(1.3 * grove)) add('oak', x, z, 5 + 2.5 * s, i, j); else if (r < p(6)) add(s < 0.5 ? 'rock' : 'bush', x, z, 0.35 + 0.5 * s, i, j);
+    else if (r < p(1.3 * grove)) lone === 'pine' ? add('pine', x, z, 7 + 4 * s, i, j) : add('oak', x, z, 5 + 2.5 * s, i, j); else if (r < p(6)) add(s < 0.5 ? 'rock' : 'bush', x, z, 0.35 + 0.5 * s, i, j);
   };
   const near = 7, k = Math.ceil(half / near);
   for (let j = -k; j < k; j++) for (let i = -k; i < k; i++) spot(i, j, near, 1, true);
