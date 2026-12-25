@@ -60,10 +60,10 @@ export class Hud {
     const sel = this.sel, S = this.state();
     sel.prune();
     for (const el of $('cards').children) el.classList.toggle('sel', sel.has(this.cardUnits.get(el)!));
-    const us = sel.ready(), has = us.length > 0, mis = us.filter(u => u.T.mis), hv = us.filter(u => u.T.special === 'testudo'), wb = us.filter(u => u.T.special === 'wall');
+    const us = sel.ready(), has = us.length > 0, mis = us.filter(u => u.T.mis), hv = us.filter(u => u.T.special === 'testudo'), wb = us.filter(u => u.T.special === 'wall'), px = us.filter(u => u.T.special === 'phalanx');
     const ln = us.filter(u => u.T.cls !== 'cap');
     for (const id of BASIC_ORDERS) show(id, has);
-    show('oLoose', ln.length > 0); show('oTest', hv.length > 0); show('oWall', wb.length > 0);
+    show('oLoose', ln.length > 0); show('oTest', hv.length > 0); show('oWall', wb.length > 0); show('oPhx', px.length > 0);
     show('oFire', mis.length > 0); show('oSkirm', mis.length > 0);
     show('oForm', us.length >= 2);
     const grouped = has && !!us[0]!.group && us.every(u => u.group === us[0]!.group);
@@ -73,6 +73,7 @@ export class Hud {
     $('oLoose').classList.toggle('on', ln.length > 0 && ln.every(u => u.loose && u.form === 'normal'));
     $('oTest').classList.toggle('on', hv.length > 0 && hv.every(u => u.form === 'testudo'));
     $('oWall').classList.toggle('on', wb.length > 0 && wb.every(u => u.form === 'wall'));
+    $('oPhx').classList.toggle('on', px.length > 0 && px.every(u => u.form === 'phalanx'));
     $('oFire').classList.toggle('on', mis.length > 0 && mis.every(u => u.fireAtWill));
     $('oSkirm').classList.toggle('on', mis.length > 0 && mis.every(u => u.skirmish));
     $('oAuto').classList.toggle('on', S.aiSides[this.me]);

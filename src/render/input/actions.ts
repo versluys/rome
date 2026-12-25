@@ -37,6 +37,7 @@ export interface BattleActions {
   toggleLoose(): void;
   toggleTestudo(): void;
   toggleShieldWall(): void;
+  togglePhalanx(): void;
   toggleFireAtWill(): void;
   toggleSkirmish(): void;
   wider(): void;
@@ -50,7 +51,7 @@ export interface BattleActions {
   /** The captain rallies routing units near him. */ rally(): void;
   /** At a gate, tired units out and fresh ones in (#319). Goes by the whole army, not the selection. */ nextWave(): void;
   /** Hand the player's army to the AI, or take it back. */ toggleAuto(): void;
-  /** Testudo or shield wall, whichever the selected units can form. */ toggleSpecial(): void;
+  /** Testudo, shield wall or phalanx, whichever the selected units can form. */ toggleSpecial(): void;
   /** Send each unit to its placement from a right-drag: move, turn to face, set its front rank. */ deploy(ps: readonly Placement[], run: boolean): void;
 
   // Selection helpers for the mouse and keyboard
@@ -152,6 +153,7 @@ export function createActions(d: ActionDeps): BattleActions {
     toggleLoose() { const us = ready().filter(u => u.T.cls !== 'cap'); if (!us.length) return; SIM.setLoose(us, !us.every(u => u.loose && u.form === 'normal')); refresh(); },
     toggleTestudo() { const us = ready().filter(u => u.T.special === 'testudo'); if (!us.length) return; SIM.setSpecial(us, !us.every(u => u.form === 'testudo')); refresh(); },
     toggleShieldWall() { const us = ready().filter(u => u.T.special === 'wall'); if (!us.length) return; SIM.setSpecial(us, !us.every(u => u.form === 'wall')); refresh(); },
+    togglePhalanx() { const us = ready().filter(u => u.T.special === 'phalanx'); if (!us.length) return; SIM.setSpecial(us, !us.every(u => u.form === 'phalanx')); refresh(); },
     toggleFireAtWill() { const us = ready().filter(u => u.T.mis); if (!us.length) return; SIM.setFire(us, !us.every(u => u.fireAtWill)); refresh(); },
     toggleSkirmish() { const us = ready().filter(u => u.T.mis); if (!us.length) return; SIM.setSkirm(us, !us.every(u => u.skirmish)); refresh(); },
     wider() { const us = ready(); if (us.length) SIM.setWidth(us, 4); },
@@ -177,6 +179,7 @@ export function createActions(d: ActionDeps): BattleActions {
       const us = ready();
       if (us.some(u => u.T.special === 'testudo')) a.toggleTestudo();
       if (us.some(u => u.T.special === 'wall')) a.toggleShieldWall();
+      if (us.some(u => u.T.special === 'phalanx')) a.togglePhalanx();
     },
     deploy(ps, run) {
       const byId = new Map(ready().map(u => [u.id, u]));

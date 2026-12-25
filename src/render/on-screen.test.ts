@@ -258,7 +258,7 @@ it('the page of the battle has names and buttons, and its rules behind the "?" b
   expect(html).not.toMatch(/ title="/);
   const [first, rest] = [html.slice(0, html.indexOf('<div id="startOv"')), html.slice(html.indexOf('<div id="startOv"'))];
   expect(texts(first)).toEqual(['Men', '0', '0', 'Strength', '100%', '100%', 'Replay', '0:00', 'II', '1x', '2x', '4x', 'Restart', 'Results', 'Exit replay', '?', 'In the ranks:', 'Exit first person',
-    'Halt', 'Run', 'First person', 'Guard', 'Loose', 'Testudo', 'Shield wall', 'Fire at will', 'Skirmish', 'Rally', 'Wider', 'Deeper', '\u21ba', '\u21bb', 'Formation', 'Group', 'All', 'None', 'Zoom to', 'Auto',
+    'Halt', 'Run', 'First person', 'Guard', 'Loose', 'Testudo', 'Shield wall', 'Phalanx', 'Fire at will', 'Skirmish', 'Rally', 'Wider', 'Deeper', '\u21ba', '\u21bb', 'Formation', 'Group', 'All', 'None', 'Zoom to', 'Auto',
     'Arrange selected units', 'Battle line', 'Double line', 'Missiles forward', 'Cancel', 'Next wave', 'Battlefield', 'Close', 'Your army', 'Clans', 'Selected', 'Camera view'].filter(t => /[a-z0-9]/i.test(t)));
   expect(texts(rest)).toEqual(['Battle of the Ford', 'Battle sandbox v0.3', 'River Republic', 'You. Legate Cassian and his mounted guard, 3 legions of heavy infantry, 2 bowmen, 2 javelin skirmishers.',
     'Highland Clans', 'AI. Chief Brannoc and his riders, 3 big warbands, 2 archer units, 2 javelin skirmishers.', 'Begin battle', 'Watch AI vs AI', '?', 'Campaign',
