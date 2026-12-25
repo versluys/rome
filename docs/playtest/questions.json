@@ -1436,8 +1436,8 @@
     "330": {
       "changed": [
         "Sea battles are shown on the map for about 12 seconds, with Skip. Ships on the map are half as large, and the winter sea looks dangerous.",
-        "You can split a fleet, and send one to the nearest harbor before a storm with one button.",
-        "At a gate, Next wave calls your tired units out and sends fresh ones in."
+        "With a unit picked, every tap on the map orders it, and Deselect lets it go. Tap a fleet to send troops aboard.",
+        "You can split a fleet and run from a storm with one button. At a gate, Next wave sends fresh units in."
       ],
       "watch": [
         "Let two fleets meet and watch the whole battle once, on the phone too.",
@@ -1476,14 +1476,14 @@
           ]
         },
         {
-          "id": "winter-sea",
+          "id": "boarding",
           "type": "choice",
-          "ref": "changed.0",
-          "text": "Does the winter sea make you keep your fleet in harbor?",
+          "ref": "changed.1",
+          "text": "Is it clear now how to get troops onto a fleet?",
           "options": [
             "Yes",
-            "I sailed anyway",
-            "I did not see it"
+            "I found it after a while",
+            "No"
           ]
         }
       ]

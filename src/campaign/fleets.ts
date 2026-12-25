@@ -1,13 +1,15 @@
 // Fleets (#316): building ships, splitting a fleet (#319), going aboard and ashore, what the player sees of other fleets, and what happens to
 // ships at the start of a turn. Sailing is in sailing.ts, sea battles in seabattle.ts, the stewards' ships in admirals.ts.
-import { FACTION_NAMES, MARCH_UNIT, type CampaignArmy, type CampaignFleet, type CampaignState, type HarborView, type SeaApi, type SeaOrder, type Ship, type ShipBuild, type ShipView, type Sighting } from '../shared/campaign';
+import { FACTION_NAMES, MARCH_UNIT, type CampaignArmy, type CampaignFleet, type CampaignState, type CampaignUnit, type HarborView, type SeaApi, type SeaOrder, type Ship, type ShipBuild, type ShipView, type Sighting } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
 import { neighbours } from '../shared/march';
-import { armyById, enemies, men, menOf, withoutArmy } from './armies';
+import { armyById, enemies, inOrder, isGeneral, men, menOf, withArmy, withoutArmy } from './armies';
 import { draw, pay } from './economy';
 import type { Land } from './land';
+import { noWay, walk } from './marching';
 import type { News } from './news';
 import { atWar, garrisonOf, holderOf, mayTake, take } from './places';
+import { newArmy, pick, tooMany } from './ranks';
 import { FLEET_SIZES, REFIT } from './rules';
 import { crewEats, roomOf, SHIP_LIST, SHIPS, shipType } from './ships';
 import { eyes } from './sight';
@@ -134,15 +136,55 @@ function detach(s: CampaignState, f: CampaignFleet, ids: readonly number[], news
 /** What it takes to go aboard or ashore in a hex, in hundredths (`board` in the movement file). */
 export const boarding = (l: Land, s: CampaignState, f: FactionCode, hex: string): number => { const p = l.water.portAt.get(hex); return Math.round(l.water.rules.board[p && holds(s, p) === f ? 'harbor' : 'shore'] * MARCH_UNIT); };
 
-function embark(l: Land, s: CampaignState, a: CampaignArmy, f: CampaignFleet, news: News): CampaignState | string {
-  if (a.hex !== f.hex) return `The ${a.name} and the ${f.name} are not in the same place.`;
-  if (f.army) return `The ${f.army.name} is aboard the ${f.name} already. Join the two armies first.`;
-  const room = roomOf(f), cost = boarding(l, s, a.faction, a.hex), left = Math.min(a.left, f.left) - cost;
-  if (menOf(a) > room) return `The ${f.name} has room for ${men(room)}. The ${a.name} has ${menOf(a)}.`;
-  if (left < 0) return 'Too little of the season is left to go aboard. They can do it next turn.';
-  const { goal: _, joins: __, stand: ___, ...army } = a;
-  news.add({ kind: 'sailed', hex: f.hex, fleet: f.id, army: a.id, text: `The ${a.name} goes aboard the ${f.name} ${news.at(f.hex)}.` });
-  return withFleet(withoutArmy(s, a.id), f.id, { left, army: { ...army, left } });
+/** Why these men do not all find room on the fleet, beside those who are aboard already. */
+function noRoom(f: CampaignFleet, who: string, units: readonly CampaignUnit[]): string | undefined {
+  const room = roomOf(f), on = f.army ? menOf(f.army) : 0, come = menOf({ units });
+  if (on + come > room) return `The ${f.name} has room for ${men(room)}${on ? `, and ${on} are aboard already` : ''}. ${who} ${come}.`;
+  return tooMany(units.length + (f.army?.units.length ?? 0));
+}
+/** An army beside the fleet goes aboard, and becomes one with the army that is there already. With too little of the season left it waits for the next. */
+function goAboard(l: Land, s: CampaignState, a: CampaignArmy, f: CampaignFleet, news: News): CampaignState {
+  const left = Math.min(a.left, f.left) - boarding(l, s, a.faction, a.hex);
+  if (left < 0) {
+    if (a.boards !== f.id || a.goal) news.add({ kind: 'ranks', hex: a.hex, army: a.id, text: `The ${a.name} waits beside the ${f.name} and goes aboard next turn.` });
+    return withArmy(s, a.id, { goal: null, joins: null, boards: f.id });
+  }
+  const { goal: _, joins: __, stand: ___, boards: ____, ...army } = a, on = f.army, general = (x: CampaignArmy): boolean => x.units.some(isGeneral);
+  // As when two armies join: the one with the general keeps its name, or else the one that was aboard first.
+  const into = on && !(general(army) && !general(on)) ? on : army, units = on ? inOrder([...on.units, ...army.units]) : army.units;
+  news.add({ kind: 'sailed', hex: f.hex, fleet: f.id, army: a.id, text: `The ${a.name} goes aboard the ${f.name} ${news.at(f.hex)}${on ? ` and joins the ${on.name}` : ''}.` });
+  return withFleet(withoutArmy(s, a.id), f.id, { left, army: { ...into, units, left } });
+}
+function embark(l: Land, s: CampaignState, a: CampaignArmy, f: CampaignFleet, ids: readonly number[] | undefined, news: News): CampaignState | string {
+  const got = ids ? pick(a.units, ids, `in the ${a.name}`) : { out: a.units, stay: [] };
+  if (typeof got === 'string') return got;
+  const full = noRoom(f, got.stay.length ? 'The units you picked have' : `The ${a.name} has`, got.out);
+  if (full) return full;
+  if (f.hex !== a.hex && l.noGround(f.hex)) return `The ${f.name} lies at sea, where no army can walk. Bring it to a harbor or a coast first.`;
+  const parted = got.stay.length ? newArmy(withArmy(s, a.id, { units: got.stay }), a.faction, a.hex, a.left, got.out) : { state: s, army: a };
+  if (f.hex === a.hex) return goAboard(l, parted.state, parted.army, f, news);
+  const next = walk(l, parted.state, parted.army, f.hex, news);
+  return next ? withArmy(next, parted.army.id, { joins: null, boards: f.id }) : noWay(l, s, a, f.hex, news);
+}
+/**
+ * Armies on their way aboard a fleet (Eric, Dec 25), looked at after every order, like those on their way to another army
+ * (ranks.ts). One that has reached it goes aboard, and one that stands beside it goes as soon as it has the movement. One that
+ * was stopped, or whose fleet has sailed where no army can walk, stands on its own again.
+ */
+export function takeOn(l: Land, start: CampaignState, news: News): CampaignState {
+  let s = start;
+  for (const { id } of start.armies) {
+    const a = armyById(s, id), f = a && a.boards !== undefined ? fleetById(s, a.boards) : undefined, alone = (why?: string): void => {
+      s = withArmy(s, id, { boards: null, ...(f && a!.goal === f.hex && { goal: null }) });
+      if (why) news.add({ kind: 'ranks', hex: a!.hex, army: id, text: why });
+    };
+    if (s.battle || !a || a.boards === undefined) continue;
+    if (!f || f.faction !== a.faction) alone(`The ships the ${a.name} was to board are gone.`);
+    else if (f.hex === a.hex) { const full = noRoom(f, `The ${a.name} has`, a.units); if (full) alone(`The ${a.name} cannot go aboard. ${full}`); else s = goAboard(l, s, a, f, news); }
+    else if (!a.goal) alone();
+    else if (a.goal !== f.hex) { if (l.noGround(f.hex)) alone(`The ${f.name} has sailed without the ${a.name}.`); else s = withArmy(s, id, { goal: f.hex }); }
+  }
+  return s;
 }
 
 function land(l: Land, s: CampaignState, f: CampaignFleet, to: string, news: News): CampaignState | string {
@@ -178,7 +220,7 @@ export function shipwork(l: Land, s: CampaignState, o: Of<'build' | 'embark' | '
   if (o.kind === 'land') return land(l, s, f, o.to, news);
   if (o.kind === 'detach') return detach(s, f, o.ships, news);
   const a = ownArmy(o.army);
-  return typeof a === 'string' ? a : embark(l, s, a, f, news);
+  return typeof a === 'string' ? a : embark(l, s, a, f, o.units, news);
 }
 
 // ---- What the player sees ----

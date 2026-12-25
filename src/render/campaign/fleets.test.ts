@@ -21,7 +21,7 @@ vi.mock('../map/army/panel', async real => ({ ...await real<object>(), ArmyPanel
   nameTag(id: string, t: string): void { page.tags.set(id, t); page.said.push(t); }
   show(s: unknown): void { page.panel = s; page.said.push(JSON.stringify(s)); }
   setFlags(f: { goal: boolean; storm?: string }[]): void { page.flags = f; }
-  topAt(): null { return null; }
+  topAt(): null { return null; } tagAt(): undefined { return undefined; }
   rest(at: { text: string } | null): void { if (at) page.said.push(at.text); }
   setTurn(): void {} setButton(): void {} setNext(n: { label: string; waiting: boolean } | null): void { page.next = n; } update(): void {}
 } }));
@@ -165,13 +165,27 @@ describe('sailing', () => {
 
 describe('aboard and ashore', () => {
   const s0 = scene(1, fleet(900, 'valley', GATE, 'span', 6)), me = armyOf(s0, 'valley'), s = put(s0, me.id, { hex: GATE });
-  it('goes aboard with one press, or says there is no room', () => {
+  it('goes aboard with one press, and as many as find room when not all do', () => {
     const m = open(s); m.armies.qa.select(me.id);
     m.armies.panel.onAct(`embark:${me.id}:900`);
     expect(m.orders).toEqual([{ kind: 'embark', army: me.id, fleet: 900 }]);
     const tight = open({ ...s, fleets: [fleet(900, 'valley', GATE, 'span', 1)] }); tight.armies.qa.fleet(900);
-    expect(tight.acts().join()).not.toContain('aboard');
-    expect(tight.panel()!.lines.join()).toMatch(/room/i);
+    const some = tight.acts().find(a => /^Take \d+ men aboard$/.test(a));
+    expect(some).toBeDefined();
+    expect(tight.panel()!.lines.join()).toMatch(/find room/);
+    tight.armies.panel.onAct(`embark:${me.id}:900`);
+    const o = tight.orders[0] as { units: number[] }, went = me.units.filter(u => o.units.includes(u.id)).reduce((n, u) => n + u.men, 0);
+    expect(went).toBeLessThanOrEqual(200); expect(some).toContain(String(went));
+    done({ ...s, fleets: [fleet(900, 'valley', GATE, 'span', 1)] }, o as never);
+  });
+  it('sends the units he picked, and says when they are too many', () => {
+    const m = open({ ...s, fleets: [fleet(900, 'valley', GATE, 'span', 1)] }), one = me.units[1]!; m.armies.qa.select(me.id);
+    m.armies.panel.onUnit(one.id);
+    m.armies.panel.onAct(`embark:${me.id}:900`);
+    expect(m.orders).toEqual([{ kind: 'embark', army: me.id, fleet: 900, units: [one.id] }]);
+    for (const u of me.units.slice(2)) m.armies.panel.onUnit(u.id);
+    expect(m.acts().join()).not.toContain('aboard');
+    expect(m.panel()!.lines.join()).toMatch(/room for 200 men/);
   });
   it('shows exactly the hexes where the engine lets it ashore, and lands with a press on one', () => {
     const on = done(s, { kind: 'embark', army: me.id, fleet: 900 }).state, m = open(on), can = [GATE, ...neighbours(GATE)].filter(to => api.apply(on, { kind: 'land', fleet: 900, to }).ok);
@@ -186,6 +200,43 @@ describe('aboard and ashore', () => {
     expect(m.told.map(e => e.text).join()).toContain('goes ashore');
     expect(m.told.filter(e => e.kind === 'spotted' && e.army === me.id)).toEqual([]);
     expect(m.armies.qa.state().figures).toHaveLength(r.state.armies.filter(a => api.sight(r.state).has(a.id)).length);
+  });
+});
+
+describe('with one of his own picked, a press on the map is an order to it (Eric, Dec 25)', () => {
+  const s0 = scene(1, fleet(900, 'valley', GATE, 'span', 6)), me = armyOf(s0, 'valley'), NEAR = '-26,31', two = { ...me, id: 8000, name: 'army', captain: 'Captain Two', hex: NEAR, units: me.units.slice(1, 3).map((u, i) => ({ ...u, id: 8100 + i })) };
+  const s = done({ ...s0, armies: [...s0.armies.map(a => (a.id === me.id ? { ...a, hex: '-27,30' } : a)), two] }, { kind: 'tax', level: 'high' }).state, sel = (m: ReturnType<typeof open>) => m.armies.qa.state().selected;
+  for (const touch of [true, false]) it(`${touch ? 'a finger: the first press shows it, the second' : 'a mouse: one press'} joins another army or goes aboard`, () => {
+    const m = open(s, { touch }); m.armies.qa.select(me.id);
+    m.press(NEAR);
+    if (touch) { expect(m.panel()!.title).toMatch(/^Join /); expect(m.panel()!.march).toBe('Join'); expect(m.orders).toEqual([]); m.press(NEAR); }
+    expect(m.orders).toEqual([{ kind: 'gather', into: 8000, armies: [me.id] }]);
+    expect(sel(m)).toBe(me.id);
+    m.orders.length = 0; m.press(GATE);
+    if (touch) { expect(m.panel()!).toMatchObject({ title: 'Go aboard the Fleet 900', march: 'Go aboard' }); m.armies.panel.onMarch(); }
+    expect(m.orders).toEqual([{ kind: 'embark', army: me.id, fleet: 900 }]);
+    expect(sel(m)).toBe(me.id);
+  });
+  it('a fleet calls an army aboard', () => {
+    const m = open(s, { touch: true }); m.armies.qa.fleet(900);
+    m.press(NEAR);
+    expect(m.panel()!.march).toBe('Take aboard');
+    m.press(NEAR);
+    expect(m.orders).toEqual([{ kind: 'embark', army: 8000, fleet: 900 }]);
+  });
+  it('is let go by Deselect only: not by a press on itself, its own ground, a city or the open sea', () => {
+    const m = open(s, { touch: true }); m.armies.qa.select(me.id);
+    for (const hex of ['-27,30', NEAR, SEA, '-24,30', '-27,30']) { m.press(hex); expect(sel(m)).toBe(me.id); expect(m.panel()!.held).toBe(true); }
+    m.armies.panel.onClose();
+    expect(sel(m)).toBeNull();
+    m.press(NEAR);
+    expect(sel(m)).toBe(8000);
+  });
+  it('a way that was looked at is not ordered by a press on something else', () => {
+    const m = open(s, { touch: true }); m.armies.qa.select(me.id);
+    m.press(NEAR); m.press(GATE); m.press(NEAR); m.press('-27,30');
+    expect(m.orders).toEqual([]);
+    expect(m.panel()!.title).toBeUndefined();
   });
 });
 

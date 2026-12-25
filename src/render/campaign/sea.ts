@@ -8,7 +8,7 @@ import { joinTips, tipAttr } from '../../ui/tip';
 import type { PanelAct, PanelFact, PanelState, PanelTab } from '../map/army/panel';
 import { FACTION_COLORS } from '../style/palettes';
 import { upper } from './roster';
-import { count, called, menOf, unitsOf, type SeenUnit } from './seen';
+import { count, called, menOf, unitsOf, type OwnArmy, type SeenUnit } from './seen';
 
 export interface SeenShip { readonly id: number; readonly name: string; readonly t: string; readonly hull: number }
 interface Known { readonly id: number; readonly faction: FactionCode; readonly name: string; readonly hex: string; /** The engine's words for how many. */ readonly size: string }
@@ -133,13 +133,39 @@ export interface SeaOffer extends PanelAct { readonly order: SeaOrder }
 export interface SeaOffers { readonly list: readonly SeaOffer[]; readonly no: readonly string[] }
 const refusal = (api: Pick<CampaignApi, 'apply'>, s: CampaignState, order: SeaOrder): string | null => { const r = api.apply(s, order); return r.ok ? null : r.reason; };
 
-/** An army and the fleets in its hex: which of them it can go aboard. `from`: the panel is the fleet's, so the army is named. */
-export function boardOffers(api: Pick<CampaignApi, 'apply'>, s: CampaignState, armies: readonly { readonly id: number; readonly name: string; readonly goal?: string }[], fleets: readonly OwnFleet[], from: 'army' | 'fleet'): SeaOffers {
+/** An army on its way aboard a fleet: the order, and how many of its men go. `why`: it cannot, and nor can a part of it. */
+export type Boarding = { readonly order: SeaOrder; readonly men: number; readonly of: number; /** Who goes, when not everybody does. */ readonly part?: readonly SeenUnit[]; /** Too little of this turn is left. */ readonly waits: boolean } | { readonly order?: undefined; readonly why: string };
+/**
+ * What becomes of an army that is to board a fleet, in the same hex or another. All of it goes, or the units he `picked`. When
+ * they do not all find room, as many go as do, the general first, so that one press is enough for an army of any size (Eric, Dec 25).
+ */
+export function boardPlan(api: Pick<CampaignApi, 'apply'>, s: CampaignState, a: Pick<OwnArmy, 'id' | 'units'>, f: OwnFleet, room: number, picked: ReadonlySet<number> = new Set()): Boarding {
+  const chosen = a.units.filter(u => picked.has(u.id)), want = chosen.length ? chosen : a.units, sum = (us: readonly SeenUnit[]): number => us.reduce((n, u) => n + u.men, 0);
+  const go = (us: readonly SeenUnit[]): Boarding => {
+    const all = us.length === a.units.length, order: SeaOrder = { kind: 'embark', army: a.id, fleet: f.id, ...(!all && { units: us.map(u => u.id) }) }, r = api.apply(s, order);
+    return r.ok ? { order, men: sum(us), of: sum(a.units), ...(!all && { part: us }), waits: r.state.armies.some(x => x.boards === f.id && x.hex === f.hex && !x.goal && !s.armies.some(y => y.id === x.id && y.boards === f.id)) } : { why: r.reason };
+  };
+  const first = go(want);
+  if (first.order || chosen.length) return first;
+  let free = room - (f.army ? sum(f.army.units as readonly SeenUnit[]) : 0);
+  const fit = want.filter(u => u.men <= free && ((free -= u.men), true));
+  if (fit.length === want.length) return first;
+  // An army has a most of units, as a fleet has of men: then the last of them stay. When not even one can go, it is not for want of room.
+  if (!fit.length || !go(fit.slice(0, 1)).order) return fit.length ? go(fit.slice(0, 1)) : first;
+  for (;; fit.pop()) { const part = go(fit); if (part.order) return part; }
+}
+export const boardTip = (b: Extract<Boarding, { men: number }>, f: { readonly name: string }): string => `${b.part ? `${b.part.map(u => u.name).join(', ')} go aboard, and the others stay here as an army of their own.` : 'The whole army goes aboard and sails with the fleet.'} They can go ashore again wherever the ${f.name} lies, or right beside it.`;
+
+/** Armies and the fleets in their hex: who can go aboard. `from`: the panel is the fleet's, so the army is named. */
+export function boardOffers(api: Pick<CampaignApi, 'apply'>, s: CampaignState, armies: readonly (Pick<OwnArmy, 'id' | 'name' | 'units'>)[], fleets: readonly OwnFleet[], from: 'army' | 'fleet', roomOn: (f: OwnFleet) => number, picked?: ReadonlySet<number>): SeaOffers {
   const list: SeaOffer[] = [], no: string[] = [];
   for (const f of fleets) for (const a of armies) {
-    const order: SeaOrder = { kind: 'embark', army: a.id, fleet: f.id }, why = refusal(api, s, order);
-    if (why) no.push(why);
-    else list.push({ id: `embark:${a.id}:${f.id}`, order, small: true, label: from === 'army' ? `Go aboard the ${f.name}` : `Take ${called(a.name)} aboard`, tip: `The whole army goes aboard and sails with the fleet. It can go ashore again wherever the fleet lies, or right beside it.${a.goal ? ' The march it is on is called off.' : ''}` });
+    if (s.armies.some(x => x.id === a.id && x.boards === f.id)) continue; // it waits for its turn, and the panel says so
+    const b = boardPlan(api, s, a, f, roomOn(f), picked);
+    if (!b.order) { no.push(b.why); continue; }
+    const who = b.part ? count(b.men, 'man', 'men') : called(a.name), what = from === 'fleet' ? `Take ${who} aboard` : fleets.length > 1 ? `${b.part ? `${upper(who)} aboard` : 'Go aboard'} the ${f.name}` : b.part ? `Send ${who} aboard` : 'Go aboard';
+    list.push({ id: `embark:${a.id}:${f.id}`, order: b.order, small: true, ...(!list.length && { main: true as const }), label: `${what}${b.waits ? ' next turn' : ''}`, tip: boardTip(b, f) });
+    if (b.part && !picked?.size) no.push(`${from === 'fleet' ? upper(called(a.name)) : 'This army'} has ${b.of.toLocaleString('en-US')} men, and ${b.men.toLocaleString('en-US')} find room${from === 'army' ? '. Pick units to choose who goes' : ''}.`);
   }
   return { list, no };
 }
