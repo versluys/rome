@@ -1595,6 +1595,61 @@
           ]
         }
       ]
+    },
+    "335": {
+      "changed": [
+        "Battles outside cities are fought on real ground. Two new places: Wrightwood and Swarthout Canyon.",
+        "The battle map has a compass rose. North is where it is in the real place.",
+        "Settling takes the ground into account. It moves the odds only a little."
+      ],
+      "watch": [
+        "Open the battle sandbox, pick Wrightwood from the list of grounds, and fight there. Open the big map for the compass.",
+        "In a campaign, fight an army in the hex south of the Cajon marker. The card names the ground."
+      ],
+      "questions": [
+        {
+          "id": "wrightwood-look",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "Does Wrightwood look like the place you know?",
+          "options": [
+            "Yes",
+            "The valley is right, the trees are not",
+            "The trees are right, the valley is not",
+            "No"
+          ]
+        },
+        {
+          "id": "ground-odds",
+          "type": "choice",
+          "ref": "changed.2",
+          "text": "The computer hardly gains from good ground. Should ground matter more?",
+          "options": [
+            "Yes, high ground and passes should count for more",
+            "It is fine as it is",
+            "I cannot tell yet"
+          ]
+        },
+        {
+          "id": "ground-clear",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "Could you tell where your men could not go?",
+          "options": [
+            "Yes",
+            "Only after they went round",
+            "No"
+          ]
+        },
+        {
+          "id": "pass-length",
+          "type": "scale",
+          "ref": "watch.1",
+          "text": "How long did a fight in the hills take?",
+          "low": "Too short",
+          "high": "Too long"
+        }
+      ]
     }
   }
 }
