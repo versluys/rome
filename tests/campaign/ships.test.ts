@@ -283,6 +283,32 @@ describe('a sea battle', () => {
     expect(does('span', 'fin', false)).toBeGreaterThan(1.3 * does('fin', 'span', false));
   });
 
+  it('the film shows every squadron after every round, and ends with what the battle left', () => {
+    let pursued = 0;
+    for (let seed = 0; seed < 300; seed++) for (const [mine, his] of [['span', 'fin'], ['fin', 'sunbeak'], ['sunbeak', 'span']] as const) {
+      const a = { ships: ships(1, mine, 4, 1 + (seed % 100)) }, b = { ships: ships(50, his, 6) }, { film, fleets, rounds, winner } = clash(a, b, seed * 7919), last = film.hulls.at(-1)!;
+      expect(film.ships).toEqual([a.ships.map(x => x.t), b.ships.map(x => x.t)]);
+      expect(film.hulls[0]).toEqual([a.ships.map(x => x.hull), b.ships.map(x => x.hull)]);
+      // One picture more when the winner is faster and strikes whoever runs.
+      expect([rounds + 1, rounds + 2]).toContain(film.hulls.length);
+      if (film.hulls.length === rounds + 2) { pursued++; expect(film.hulls.at(-1)![winner as 0 | 1]).toEqual(film.hulls.at(-2)![winner as 0 | 1]); }
+      for (const i of [0, 1] as const) {
+        // By id, so that a squadron keeps its place when one before it is lost.
+        expect(last[i]).toEqual([a, b][i]!.ships.map(x => fleets[i].find(y => y.id === x.id)?.hull ?? 0));
+        for (let n = 1; n < film.hulls.length; n++) film.hulls[n]![i].forEach((h, k) => expect(h).toBeLessThanOrEqual(film.hulls[n - 1]![i][k]!));
+      }
+      for (const [i, k] of film.taken) expect(last[i][k]).toBe(0);
+      expect(new Set(film.taken.map(String)).size).toBe(film.taken.length);
+    }
+    expect(pursued).toBeGreaterThan(0);
+  });
+
+  it('Aquilar takes ships and Almadena sinks them, and nobody boards in the charge', () => {
+    const taken = (by: string, of: string): number => { let all = 0, lost = 0; for (let i = 0; i < 300; i++) { const { film } = clash({ ships: ships(1, by, 8) }, { ships: ships(50, of, 8) }, i * 7919); lost += film.hulls.at(-1)![1].filter(h => !h).length; all += film.taken.filter(([side]) => side === 1).length; for (const [side, k] of film.taken) expect(film.hulls[1]![side][k]).toBeGreaterThan(0); } return all / lost; };
+    expect(taken('span', 'fin')).toBeGreaterThan(0.6);
+    expect(taken('sunbeak', 'span')).toBeLessThan(0.2);
+  });
+
   it('names the harbor a beaten fleet of his runs to', () => {
     const g = float(game(), fleet(900, 'cascadia', '14,-1', 'fin', 3), fleet(950, 'valley', '16,-1', 'span', 6)); g.do({ kind: 'sail', fleet: 900, to: '16,-1' });
     expect(g.text).toContain('beats off the Fleet 900'); expect(ship(g, 900).hex).toBe('10,0');
@@ -331,6 +357,8 @@ describe('a sea battle', () => {
       if (sea!.winner === 1 && now) expect(['0,0', '10,0']).toContain(now.hex);
       if (now) expect(now.left).toBe(0);
       expect(g.s.battle).toBeUndefined();
+      expect(sea!.film!.hulls.at(-1)!.map(x => x.filter(h => !h).length)).toEqual([a.sunk, d.sunk]);
+      expect(JSON.stringify(g.s)).not.toMatch(/film|hulls/); // the report goes to the screen and is in no save
     }
     expect(drowned).toBeGreaterThan(0);
   });

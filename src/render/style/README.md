@@ -105,7 +105,7 @@ The Legionary (`heavy`), Torcbearer (`hc_torc`), Ward Shield (`cl_ward`) and Sun
 
 ## Warships (`ships/`, #316)
 
-One ship per navy: the Span Galley (Aquilar, `valley`), the Sunbeak (Almadena, `southland`) and the Fin Boat (Morivik, `cascadia`). Talassa has none, so `shipFor('basin')` is null. Nothing in the game draws them yet.
+One ship per navy: the Span Galley (Aquilar, `valley`), the Sunbeak (Almadena, `southland`) and the Fin Boat (Morivik, `cascadia`). Tallas has none, so `shipFor('basin')` is null. `src/render/map/layers/ship-model.ts` draws them on the campaign map.
 
 - `fleet.ts` is the catalog: names, sizes, the triangle budgets, and `shipPose()`, which works out where every piece of a ship is.
 - `build.ts` models the ships in code, in metres, with the bow to +z and the waterline at y = 0. The colors sit in the vertices.
@@ -119,3 +119,15 @@ npx tsx src/render/style/ships/capture.ts   # the screenshots in assets/ships/
 ```
 
 A ship is at most 8,000 triangles close up, 3,000 at the middle level and 650 on the campaign map. It has up to five pieces that move on their own: the hull, a bank of oars on each side, the sail, and the boarding bridge. Each piece is one mesh for all the ships of a navy, so a fleet of any size costs four or five draw calls a navy.
+
+Damage (#319). `hurt.ts` has the tools: cloth cut along a ragged line, holes, scorched wood, broken spars. It is all in the shapes, so a hurt ship uses the same materials and pictures as a whole one, and nothing is loaded or compiled when a ship is hit. A whole ship is the ship of #316 to the last number, and a test holds that.
+
+- `shipMeshes(scene, id, lod, { wear: wearOf(hull) })` gives the shapes: whole, damaged (hull under 90) or wrecked (50 or less). Add `struck: true` for a ship that is taken.
+- `shipPose(id, { ..., hull, lean, sink, strike }, out)`: `hull` sets how low she lies and how far she leans, `sink` runs from 0 afloat to 1 gone, `strike` from 0 sail set to 1 sail on the deck.
+- `prizeFlag(scene, winner)` and `flagPose()` hoist the winner's colors on a ship he has taken.
+- `waterline(scene)` hides what is under the water. The campaign map draws its figures over the map, so the sea there cannot do it.
+
+```
+/src/render/style/ships/index.html?map=1&sheet=wear&over=1   # every state of every navy, as the map draws them
+/src/render/style/ships/index.html?hull=35                   # also sink=, strike=, flag=valley, lean=-1
+```
