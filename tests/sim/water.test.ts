@@ -73,6 +73,11 @@ describe('deep water blocks', () => {
     expect(u.cz).toBeGreaterThan(17); expect(u.cz).toBeLessThan(30);
     expect(SIM.tooSteep(150, 0)).toBe(false); // it is water, not a cliff
   });
+  it('a march that ends in a ford is done when the unit is there', () => {
+    begin({ seed: 1, ground: ONE, armies: [army(['heavy'], -60), { ...army(['archer'], 300), units: [{ t: 'archer', n: 'a', x: 300, z: 300, men: 1 }] }] });
+    const u = units(0)[0]!; SIM.orderMove([u], 0, 0, false); march(120, () => u.order.kind === 'hold');
+    expect(u.order.kind).toBe('hold'); expect(Math.hypot(u.cx, u.cz)).toBeLessThan(2); // it stayed on the march for ever, and the computer gives such a unit no new order
+  });
   it('men in flight swim it, so nobody is stuck on the wrong bank', () => {
     begin({ seed: 1, ground: ONE, armies: [army(['heavy', 'heavy'], -200), { ...army(foot(3), 0), units: [60, 100, 140].map((x, i) => ({ t: 'heavy', n: `h${i}`, x, z: -60 })) }] }, true, true);
     run(900); expect(SIM.S.over).toBe(true); const s = SIM.S.t, lost = units().filter(u => u.state === 'routing' && u.side === 1);

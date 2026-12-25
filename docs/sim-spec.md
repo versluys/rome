@@ -717,12 +717,14 @@ Whole battles, computer on both sides, river 30 m wide, 12 seeds:
 | Battle | Attackers or side 0 killed | Side 1 killed | Side 1 wins |
 |---|---|---|---|
 | 4 Heavy Infantry against 2 that stand, level ground | 78 | 92 | 0 |
-| the same, one ford of 40 m | 111 | 92 | 0 |
+| the same, one ford of 40 m | 117 | 93 | 0 |
 | the same, a second ford 200 m away | 87 | 93 | 0 |
-| 3 against 3, one ford, side 1 holds | 125 | 103 | 9 |
+| 3 against 3, one ford, side 1 holds | 125 | 92 | 12 |
 | Default armies, level ground | 294 | 304 | 7 |
-| the same, one ford, side 0 holds as the weaker one | 154 | 229 | 0 |
-| the same, two fords 240 m apart | 306 | 339 | 6 |
+| the same, one ford, side 0 holds as the weaker one | 187 | 255 | 2 |
+| the same, two fords 240 m apart | 287 | 340 | 4 |
+
+Real rivers, default armies, computer on both sides, made-up fords, no fords and no list of fords, 20 battles each: all 180 battles at Redding Ford, Kern Bend and Iron Canyon end, 178 of them within 12 minutes, the longest after 807 s. Nobody fights or shoots for 44 s at most.
 
 **Not done.** A computer army that holds a bank does not move to another ford when the enemy goes there. A player can wait on his own bank until the computer comes. Missiles are not affected by water.
 
@@ -849,7 +851,7 @@ Events (`S.events`, `{ side, text, t, kind }`) Render may style by kind:
 ## Open questions for Eric
 
 - Does a fight for a pass now feel like a push that goes somewhere, and is 7 to 12 minutes right for it?
-- A river with one ford decides a battle between equal computer armies: whoever holds the bank won 12 of 12. Is a crossing too dangerous (`FORD_DEF`), or is that what a river should do?
+- A river with one ford decides a battle between equal computer armies: the side that held the bank won 12 of 12 with three heavy units each and 10 of 12 with the default armies. Is a crossing too dangerous (`FORD_DEF`), or is that what a river should do?
 - Should a phalanx or shield wall fall apart in a ford, so that the player has to form it again on the other side?
 - Should men in flight drown in deep water? Now they swim, slowly.
 - Does the phalanx feel right: safe to stand behind from the front, and gone in about 20 s when its side is hit?

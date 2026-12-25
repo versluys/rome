@@ -1150,6 +1150,7 @@ export const SIM = (() => {
     if (!w || (S.t - w.t > 1 && (hypot(w.x - x, w.z - z) > 12 || S.t - w.t > 5))) w = u.way = { x, z, t: S.t, i: 0, pts: findWay(L, u.cx, u.cz, x, z, WAY_CLIMB, undefined, S.aiSides[u.side] && !wetAt(L, u.cx, u.cz) ? S.ai[u.side].risk : null) };
     if (!w.pts.length) return null;
     while (w.i < w.pts.length - 1 && (hypot(w.pts[w.i][0] - u.cx, w.pts[w.i][1] - u.cz) < 3 || (clear(L, u.cx, u.cz, w.pts[w.i + 1][0], w.pts[w.i + 1][1], 6) && !(L.wet && overWater(L, u.cx, u.cz, w.pts[w.i + 1][0], w.pts[w.i + 1][1], 1))))) w.i++;
+    if (L.wet && !steep && w.i === w.pts.length - 1 && w.x === x && w.z === z) return null; // the last leg, or an order that ends in a ford would never be done
     return w.pts[w.i];
   }
   /** Three times a second: a unit between two steep slopes takes no more width than there is, in the middle of it, and spreads out again behind. */
