@@ -158,7 +158,7 @@ export class Caravans {
     const p = pointAt(w.route, w.end); [u.bx, u.bz] = p;
     if (w.then === 'arrives') {
       const { view } = u;
-      if (view.to === this.d.state().player && view.load && this.d.stage.inWindow(p)) this.marks?.fate(() => this.spot3(p), this.over_, loadWords(view.load!), `${this.d.placeAt(view.way?.[view.way.length - 1] ?? '')?.name ?? 'Arrived'}`, false);
+      if (view.to === this.d.state().player && view.load && this.d.stage.inWindow(p)) this.marks?.fate(() => this.spot3(p), () => 30, loadWords(view.load!), `${this.d.placeAt(view.way?.[view.way.length - 1] ?? '')?.name ?? 'Arrived'}`, false);
       this.leave(u, true);
     } else if (w.then === 'gone') this.leave(u, true);
     w.done();
@@ -319,7 +319,7 @@ export class Caravans {
       let [x, z] = p;
       for (let b = 0; b < a; b++) { const o = this.units[b]!, gx = Math.abs(x - o.x), gz = z - o.z; if (gx < 4.6 * S && Math.abs(gz) < ROW * S) z += (gz > 0 ? 1 : -1) * (ROW * S - Math.abs(gz)) * Math.min(1, (1 - gx / (4.6 * S)) * 2.5); }
       for (let b = 0; b < this.crowded; b++) {
-        const o = b * 3, gap = x + mx - this.crowd[o]!, far = Math.abs(z - this.crowd[o + 1]!), room = half + this.crowd[o + 2]!, deep = 1.5 * k;
+        const o = b * 3, gap = x + mx - this.crowd[o]!, back = z - this.crowd[o + 1]!, far = Math.abs(back), room = half + this.crowd[o + 2]!, deep = (back > 0 ? 2.6 : 1.4) * k; // behind him he hides more of it
         if (Math.abs(gap) < room && far < deep) x += (gap > 0 ? 1 : -1) * (room - Math.abs(gap)) * Math.min(1, (1 - far / deep) * 2);
       }
       const ox = x - u.bx, oz = z - u.bz, e = u.walk ? 0.12 : ease;
