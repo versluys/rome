@@ -9,28 +9,30 @@ import { roll } from './rng';
 import { STORM } from './rules';
 import { drown } from './seabattle';
 import { roomOf, shipType } from './ships';
-import { menOf } from './armies';
+import { men, menOf } from './armies';
 
 /** Whether a storm can strike a fleet in this hex. Any harbor gives shelter, whoever holds it. */
 export const exposed = (l: Land, hex: string): boolean => { const k = l.water.kinds.get(hex); return (k === 'open' || k === 'coastal') && !l.water.portAt.has(hex); };
 /** The part of a way that is out at sea, in hundredths of a point. `costs` is what the way has cost up to each hex. */
 export const outside = (l: Land, hexes: readonly string[], costs: readonly number[]): number => hexes.reduce((n, h, i) => n + (i && exposed(l, h) ? costs[i]! - costs[i - 1]! : 0), 0);
-/** The chance of a storm in a hundred, for so many hundredths of a point out at sea. */
-export const stormOdds = (l: Land, season: Season, points: number): number => (season === 'winter' ? Math.floor((STORM.percent * Math.min(points, l.full)) / l.full) : 0);
+/** The chance of a storm for so many hundredths of a point out at sea, out of 100 times a full turn. Never rounded, or a voyage in many short orders would be safe. */
+const danger = (l: Land, season: Season, points: number): number => (season === 'winter' ? STORM.percent * Math.min(points, l.full) : 0);
+/** The same in a hundred, for the player to read. A small danger is 1 and never 0. */
+export const stormOdds = (l: Land, season: Season, points: number): number => { const d = danger(l, season, points); return d ? Math.max(1, Math.floor(d / l.full)) : 0; };
 
 /** The dice for a fleet that was out for so long. Every squadron is damaged, the light ones most. One without hull left sinks, and its share of the men aboard drowns. */
 export function brave(l: Land, s: CampaignState, id: number, points: number, news: News): CampaignState {
-  const f = fleetById(s, id)!, odds = stormOdds(l, seasonOf(s.turn), points);
+  const f = fleetById(s, id)!, odds = danger(l, seasonOf(s.turn), points);
   if (!odds) return s;
   let rng = s.rng;
   const die = (n: number): number => { const r = roll(rng); rng = r.rng; return r.value % n; };
-  if (die(100) >= odds) return { ...s, rng };
+  if (die(100 * l.full) >= odds) return { ...s, rng };
   const ships = f.ships.map(x => ({ ...x, hull: x.hull - Math.floor(((STORM.least + die(STORM.most - STORM.least + 1)) * 8) / (shipType(x.t).hull + 3)) })).filter(x => x.hull > 0);
   const army = f.army && drown(f.army, roomOf(f), roomOf({ ships })), sunk = f.ships.length - ships.length, drowned = f.army ? menOf(f.army) - (army ? menOf(army) : 0) : 0;
   if (f.faction === s.player) {
-    const men = `${drowned.toLocaleString('en-US')} ${drowned === 1 ? 'man' : 'men'} aboard drown`, where = atSea(l, news, f.hex);
-    news.add({ kind: 'ships', hex: f.hex, fleet: id, text: !ships.length ? `The ${f.name} is lost in a winter storm ${where}${drowned ? `, and ${men}` : ''}.`
-      : `A winter storm strikes the ${f.name} ${where}. ${sunk ? `It loses ${sunk} of ${f.ships.length} squadrons${drowned ? `, and ${men}` : ''}. The others are damaged.` : 'Its ships are damaged, and none is lost.'}` });
+    const toll = `${men(drowned)} aboard drown`, where = atSea(l, news, f.hex);
+    news.add({ kind: 'ships', hex: f.hex, fleet: id, text: !ships.length ? `The ${f.name} is lost in a winter storm ${where}${drowned ? `, and ${toll}` : ''}.`
+      : `A winter storm strikes the ${f.name} ${where}. ${sunk ? `It loses ${sunk} of ${f.ships.length} squadrons${drowned ? `, and ${toll}` : ''}. The others are damaged.` : 'Its ships are damaged, and none is lost.'}` });
   }
   const next = { ...s, rng };
   return ships.length ? withFleet(next, id, { ships, ...(f.army && { army: army ?? null }) }) : withFleets(next, next.fleets!.filter(x => x.id !== id));

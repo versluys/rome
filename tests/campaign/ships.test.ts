@@ -149,6 +149,14 @@ describe('winter at sea', () => {
     expect(Math.abs(hit / RUNS.length - STORM.percent / 100)).toBeLessThan(0.08);
   });
 
+  it('many short orders are as dangerous as one long one', () => {
+    const hits = (legs: readonly string[]): number => RUNS.filter(rng => { const g = lone('0,-1', 'span', 3, {}, rng); for (const to of legs) if (g.s.fleets?.some(f => f.id === 900)) g.do({ kind: 'sail', fleet: 900, to }); return hull(g) < 300; }).length / RUNS.length;
+    const one = hits(['36,-1']), many = hits(Array.from({ length: 36 }, (_, i) => `${i + 1},-1`));
+    expect(one).toBeGreaterThan(0.15); // 36 hexes are 9 of the 24 points of the season: 22 in 100
+    expect(Math.abs(many - one)).toBeLessThan(0.08);
+    expect(lone('0,0').api.sea!.plan(lone('0,0').s, 900, '1,0')!.storms![0]).toBeGreaterThan(0);
+  });
+
   it('the plan tells the danger of each turn, and only when there is any', () => {
     const g = lone('0,0'), plan = (to: string) => g.api.sea!.plan(g.s, 900, to)!;
     expect(plan('10,0').storms).toEqual([Math.floor((STORM.percent * 9 * 25) / 2400)]); // nine hexes of sea into the harbor of Cove
