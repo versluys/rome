@@ -141,6 +141,8 @@ export class CampaignHud {
   private readonly news: HTMLElement;
   private card: HTMLElement | null = null;
   private timer = 0;
+  /** The lines about armies that walk, since the last order. */
+  private readonly walked = new Map<string, HTMLElement>();
 
   constructor(private readonly i: HudInput) {
     const tools = h('button', { type: 'button', 'aria-expanded': 'false', text: 'Show', 'data-tip': SHOW_TIP, onclick: () => { const on = i.root.classList.toggle('tools'); tools.classList.toggle('on', on); tools.setAttribute('aria-expanded', String(on)); } });
@@ -158,19 +160,24 @@ export class CampaignHud {
   // ---- news ----
 
   /** A new order: what happened before it is old. */
-  clear(): void { this.list.replaceChildren(); this.news.hidden = true; }
+  clear(): void { this.list.replaceChildren(); this.walked.clear(); this.news.hidden = true; }
   tell(e: CampaignEvent): void {
-    const { hex } = e;
-    this.add(hex ? h('button', { type: 'button', class: 'go', 'data-tip': 'Shows it on the map.', text: e.text, onclick: () => this.i.goTo(hex) }) : h('span', { text: e.text }));
+    const { hex } = e, walks = e.kind === 'marched' || e.kind === 'spotted' ? `${e.army}|${e.text}` : '';
+    // An army that goes in and out of sight is told of each time. The last one stays: it shows where the army is now.
+    this.walked.get(walks)?.remove();
+    const line = this.add(hex ? h('button', { type: 'button', class: 'go', 'data-tip': 'Shows it on the map.', text: e.text, onclick: () => this.i.goTo(hex) }) : h('span', { text: e.text }));
+    if (walks) this.walked.set(walks, line);
   }
   /** The engine will not do that, and says why. */
   refuse(reason: string): void { this.clear(); this.add(h('span', { class: 'no', role: 'alert', text: reason })); }
-  private add(n: Node): void {
-    this.list.append(h('li', {}, n));
+  private add(n: Node): HTMLElement {
+    const line = h('li', {}, n);
+    this.list.append(line);
     this.news.hidden = false;
     this.news.scrollTop = this.news.scrollHeight;
     clearTimeout(this.timer);
     if (this.i.small) this.timer = window.setTimeout(() => this.quiet(), NEWS_MS);
+    return line;
   }
   private quiet(): void { this.news.hidden = true; }
 
