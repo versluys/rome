@@ -124,7 +124,7 @@ export class SeaShow {
     f.home = { x: c.tx, z: c.tz, dist: Math.max(c.dist, c.minDist) };
     f.scene.settle(f.ground);
     f.open = this.pairs(f, 0); f.close = this.pairs(f, f.fight.length); f.hero = this.winner(f);
-    f.todo = f.close.flatMap(({ u, ship }) => { const { hull } = f.scene.stand(ship, f.fight.length), px = stage.manPx(); return [() => this.d.dress(u, f.after), () => u.fig?.warm(FILM_PX, hull), () => u.fig?.warm(px, hull), () => u.fig?.warm(px, u.fig.wear)]; });
+    f.todo = f.close.flatMap(({ u, ship }) => { const { hull } = f.scene.stand(ship, f.fight.length), px = stage.shipPx(); return [() => this.d.dress(u, f.after), () => u.fig?.warm(FILM_PX, hull), () => u.fig?.warm(px, hull), () => u.fig?.warm(px, u.fig.wear)]; });
     for (const { u, ship } of f.open) f.scene.wind(ship, u.fig?.clock ?? ship * 3.7);
     // Whoever else stands there makes room for the fight.
     const wide = f.fight.half[0] * f.ground.scale * 1.35, deep = f.fight.half[1] * f.ground.scale * 1.5, fights = new Set<Figure>(f.open.map(p => p.u));

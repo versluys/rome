@@ -1400,11 +1400,44 @@
         }
       ]
     },
+    "329": {
+      "changed": [
+        "Every screen wears the look you picked: firelight, dark stone with a fire below it. The map and the battle keep theirs."
+      ],
+      "watch": [
+        "Open the title, New game, a city and the realm on your phone.",
+        "Press something, pick something, and find a button that is off."
+      ],
+      "questions": [
+        {
+          "id": "look-states",
+          "type": "choice",
+          "ref": "watch.1",
+          "text": "Could you tell at once what is picked, what is off and what is a warning?",
+          "options": [
+            "Yes",
+            "Mostly",
+            "No"
+          ]
+        },
+        {
+          "id": "look-map",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "Should the map's own panels and the battle's follow the same look?",
+          "options": [
+            "Yes, both",
+            "The map only",
+            "No, leave them"
+          ]
+        }
+      ]
+    },
     "330": {
       "changed": [
-        "Sea battles are shown on the map for about 12 seconds, with Skip. Damaged ships look damaged, and the winter sea looks dangerous.",
-        "You can split a fleet, and send one to the nearest harbor before a storm with one button.",
-        "At a gate, Next wave calls your tired units out and sends fresh ones in."
+        "Sea battles are shown on the map for about 12 seconds, with Skip. Ships on the map are half as large, and the winter sea looks dangerous.",
+        "With a unit picked, every tap on the map orders it, and Deselect lets it go. Tap a fleet to send troops aboard.",
+        "You can split a fleet and run from a storm with one button. At a gate, Next wave sends fresh units in."
       ],
       "watch": [
         "Let two fleets meet and watch the whole battle once, on the phone too.",
@@ -1443,14 +1476,122 @@
           ]
         },
         {
-          "id": "winter-sea",
+          "id": "boarding",
           "type": "choice",
-          "ref": "changed.0",
-          "text": "Does the winter sea make you keep your fleet in harbor?",
+          "ref": "changed.1",
+          "text": "Is it clear now how to get troops onto a fleet?",
           "options": [
             "Yes",
-            "I sailed anyway",
-            "I did not see it"
+            "I found it after a while",
+            "No"
+          ]
+        }
+      ]
+    },
+    "332": {
+      "changed": [
+        "Tallas has its own army, with a phalanx and heavy lances, instead of Aquilar's.",
+        "Those units need bronze. Tallas gets its tin by caravan from Almadena, over two desert roads.",
+        "A trade panel shows your stores, what is on the road, and who sells to whom."
+      ],
+      "watch": [
+        "Play Tallas: train Ward Shields, follow a caravan on the map, and raise the phalanx in a battle.",
+        "Play Aquilar: put an army on a desert road and take a caravan."
+      ],
+      "questions": [
+        {
+          "id": "tin-matters",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "Playing Tallas, did you feel that you need Almadena's tin?",
+          "options": [
+            "Yes, I guarded the road",
+            "I noticed, but it never hurt",
+            "No"
+          ]
+        },
+        {
+          "id": "phalanx-feel",
+          "type": "scale",
+          "ref": "watch.0",
+          "text": "How strong does the phalanx feel?",
+          "low": "Too weak",
+          "high": "Too strong"
+        },
+        {
+          "id": "raid-worth",
+          "type": "choice",
+          "ref": "watch.1",
+          "text": "Was taking a caravan worth sending an army?",
+          "options": [
+            "Yes",
+            "It should bring more",
+            "I never caught one"
+          ]
+        },
+        {
+          "id": "trade-clear",
+          "type": "choice",
+          "ref": "changed.2",
+          "text": "Did the trade panel tell you what you wanted to know?",
+          "options": [
+            "Yes",
+            "Too much at once",
+            "Something was missing"
+          ]
+        }
+      ]
+    },
+    "333": {
+      "changed": [
+        "You can settle any land battle without playing it. The card shows your odds, and what winning or losing would cost.",
+        "The other three factions fight each other now, and take places from each other and from you."
+      ],
+      "watch": [
+        "Settle an even battle, then load the save from just before it and fight it yourself.",
+        "Play five years and see whether the wars between the others feel alive."
+      ],
+      "questions": [
+        {
+          "id": "settle-trust",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "Do you trust the settled result enough to use it?",
+          "options": [
+            "Yes, for most battles",
+            "Only for small ones",
+            "No, I fight them all"
+          ]
+        },
+        {
+          "id": "settle-compare",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "When you fought the same battle, how did you do?",
+          "options": [
+            "Better than settled",
+            "About the same",
+            "Worse",
+            "I did not try it"
+          ]
+        },
+        {
+          "id": "wars-pace",
+          "type": "scale",
+          "ref": "watch.1",
+          "text": "How warlike are the other factions?",
+          "low": "Too quiet",
+          "high": "Too fierce"
+        },
+        {
+          "id": "wars-news",
+          "type": "choice",
+          "ref": "changed.1",
+          "text": "How much do you hear of the wars between others?",
+          "options": [
+            "Right",
+            "Too much",
+            "Too little"
           ]
         }
       ]

@@ -21,7 +21,7 @@ vi.mock('../map/army/panel', async real => ({ ...await real<object>(), ArmyPanel
   boxes = [];
   addTag(): void {} dropTag(): void {} nameTag(): void {} setFlags(): void {} setTurn(): void {} setButton(): void {} setNext(): void {} update(): void {}
   show(s: unknown): void { page.panel = s; page.said.push(JSON.stringify(s)); }
-  topAt(): null { return null; }
+  topAt(): null { return null; } tagAt(): undefined { return undefined; }
   rest(at: { text: string } | null): void { if (at) page.said.push(at.text); }
 } }));
 vi.mock('../map/layers/march', () => ({ MarchLayer: class { setReach(): void {} setWay(): void {} setZoom(): void {} } }));

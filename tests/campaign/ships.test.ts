@@ -279,13 +279,64 @@ describe('an army and a fleet', () => {
     expect(count(g.army('cascadia'))).toBe(600);
   });
 
-  it('is refused without room, without time, in another place, and with an army aboard', () => {
-    const g = carried(), id = g.army('cascadia').id, no = (s: CampaignState): string => new Game(g.api, s).no({ kind: 'embark', army: id, fleet: 900 });
+  const sent = (more: object = {}) => (g: Game): object => ({ kind: 'embark', army: g.army('cascadia').id, fleet: 900, ...more });
+
+  it('is refused without room, at sea, and for units that are not its own', () => {
+    const g = carried(), no = (s: CampaignState, more: object = {}): string => { const h = new Game(g.api, s); return h.no(sent(more)(g) as never); };
     expect(no({ ...g.s, fleets: [fleet(900, 'cascadia', '0,0', 'fin', 3)] })).toBe('The Fleet 900 has room for 480 men. The army of Captain Brennic has 600.');
-    expect(no(put(g.s, id, { left: 99 }))).toContain('Too little of the season is left');
-    expect(no(put(g.s, id, { hex: '1,0' }))).toContain('not in the same place');
-    expect(no({ ...g.s, fleets: [fleet(900, 'cascadia', '0,0', 'fin', 10, { army: { ...g.army('cascadia'), id: 4000, units: foot(4001, 10) } })] })).toContain('aboard the Fleet 900 already');
+    expect(no({ ...g.s, fleets: [fleet(900, 'cascadia', '4,-1', 'fin', 10)] })).toBe('The Fleet 900 lies at sea, where no army can walk. Bring it to a harbor or a coast first.');
+    expect(no({ ...g.s, fleets: [fleet(900, 'cascadia', '0,0', 'fin', 4, { army: { ...g.army('cascadia'), id: 4000, units: foot(4001, 100) } })] })).toBe('The Fleet 900 has room for 640 men, and 100 are aboard already. The army of Captain Brennic has 600.');
+    expect(no(g.s, { units: [1] })).toContain('Not all of those units');
+    expect(no(g.s, { units: [] })).toBe('Pick at least one unit.');
     expect(g.no({ kind: 'land', fleet: 900, to: '0,0' })).toBe('The Fleet 900 carries no army.');
+  });
+
+  it('a part of it goes aboard and the others stay, and a second group joins the men aboard (Eric, Dec 25)', () => {
+    const g = carried(), id = g.army('cascadia').id, two = [...foot(700, 300), ...foot(720, 250)];
+    g.s = put({ ...g.s, fleets: [fleet(900, 'cascadia', '0,0', 'fin', 3)] }, id, { units: two });
+    const all = g.army('cascadia').units.map(u => u.id), first = all.slice(0, 1), men = (ids: readonly number[]): number => two.filter(u => ids.includes(u.id)).reduce((n, u) => n + u.men, 0);
+    g.do({ kind: 'embark', army: id, fleet: 900, units: first });
+    expect(ship(g, 900).army!.units.map(u => u.id)).toEqual(first);
+    expect(g.s.armies.find(a => a.id === id)!.units.map(u => u.id)).toEqual(all.slice(1));
+    const next = all.slice(1, 2);
+    g.do({ kind: 'embark', army: id, fleet: 900, units: next });
+    expect(ship(g, 900).army!.units.map(u => u.id)).toEqual([...first, ...next]);
+    expect(count(ship(g, 900).army!)).toBe(men([...first, ...next]));
+    expect(g.text).toContain('and joins the army of');
+    expect(new Set([...g.s.armies.filter(a => a.faction === 'cascadia'), ship(g, 900).army!].flatMap(a => a.units).map(u => u.id)).size).toBe(all.length);
+  });
+
+  it('marches to a fleet in another hex and goes aboard when it is there', () => {
+    const g = carried(), id = g.army('cascadia').id;
+    g.s = put(g.s, id, { hex: '2,0' });
+    g.do({ kind: 'embark', army: id, fleet: 900 });
+    expect(g.s.armies.some(a => a.id === id)).toBe(false);
+    expect(ship(g, 900).army!.id).toBe(id);
+    const far = carried();
+    far.s = put(far.s, id, { hex: '3,0', left: 100 });
+    far.do({ kind: 'embark', army: id, fleet: 900 });
+    expect(far.s.armies.find(a => a.id === id)).toMatchObject({ boards: 900 });
+    end(far);
+    expect(ship(far, 900).army!.id).toBe(id);
+  });
+
+  it('waits beside the fleet with too little of the season left, and goes aboard next turn unless it is told otherwise', () => {
+    const g = carried(), id = g.army('cascadia').id;
+    g.s = put(g.s, id, { left: 99 });
+    g.do({ kind: 'embark', army: id, fleet: 900 });
+    expect(g.s.armies.find(a => a.id === id)).toMatchObject({ hex: '0,0', left: 99, boards: 900 });
+    expect(g.text).toContain('goes aboard next turn');
+    const waits = g.s;
+    end(g);
+    expect(ship(g, 900)).toMatchObject({ left: 2300, army: { id, left: 2300 } });
+    const stop = new Game(g.api, waits);
+    stop.do({ kind: 'halt', army: id });
+    end(stop);
+    expect(stop.s.armies.find(a => a.id === id)!.boards).toBeUndefined();
+    const gone = new Game(g.api, waits);
+    gone.do({ kind: 'sail', fleet: 900, to: '30,0' });
+    expect(gone.s.armies.find(a => a.id === id)!.boards).toBeUndefined();
+    expect(ship(gone, 900).army).toBeUndefined();
   });
 
   it('takes an empty town from the sea, and not one with men in it or beside an enemy\'s army in the hex', () => {
