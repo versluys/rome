@@ -196,7 +196,9 @@ LOOKS = {
 WAY_M = 30  # a way between the armies at least this wide, in battle metres
 WADE = 0.03  # at most this share of an army's ground in deep water
 STEEP_HOME = {"steep-hills": 0.15, "mountain-pass": 0.15}  # at most this share on steep ground, elsewhere a tenth
-RISE_M = {"mountain-pass": (-5, 20)}  # how much higher the second side stands, in battle metres; elsewhere 5 m either way
+# How much higher the second side stands, in battle metres; elsewhere 5 m either way. Hills are never quite even: with 7 m
+# between them equal armies still won about as often from below (11 of 24 battles on the first of the steep hills).
+RISE_M = {"mountain-pass": (-5, 20), "steep-hills": (-7, 7)}
 APART_M, TURNED = 750, 60  # two squares of one field and kind lie this far apart, or are turned this many degrees
 
 

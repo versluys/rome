@@ -324,7 +324,8 @@ What this cannot do: it does not know what a hill looked like before it was grad
 
 - It looks like its kind by the rules for the tags. Slope is measured between 250 m cells, as in the hex files. At 10 m the same hills read steeper, up to twice as steep where they are finely cut.
 - 20 units of each faction fit: at most 10% of an army's places on ground over 20 degrees (15% in steep hills and passes), at most 3% in deep water.
-- The armies stand level within 5 m. In a pass the defender may stand up to 20 m higher.
+- The armies stand level within 5 m, or 7 m in steep hills. In a pass the defender may stand up to 20 m higher.
+- Battles between two computers do not favor a side. Measuring cannot promise that: two squares passed every rule above and side 0 still won 14 and 13 of 16 battles there, so they were changed. A new square needs 16 battles or more, equal armies, both ways round.
 - A way at least 30 m wide joins the armies without steep ground or deep water. Where a river parts them, each of two fords or more gives such a way alone.
 - Two squares of one field and kind lie 750 m apart, or are turned by 60 degrees.
 

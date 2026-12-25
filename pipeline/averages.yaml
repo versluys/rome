@@ -17,9 +17,9 @@ averages:
     - {field: grapevine, box: {x: 500, y: 100, sizeM: 1500, facing: 270}, look: "the edge of the fan at the foot of the hills"}
     - {field: kern-bend, box: {x: -850, y: 750, sizeM: 1500, facing: 170}, look: "gullied benches west of the Kern River"}
     - {field: cahuenga, box: {x: 950, y: -850, sizeM: 1500, facing: 180}, look: "low hills with a wide valley between the armies, by the north mouth of Cahuenga Pass"}
-    - {field: sutter-buttes, box: {x: -250, y: 950, sizeM: 1500, facing: 80}, look: "grass spurs of the Sutter Buttes that run across the front"}
+    - {field: sutter-buttes, box: {x: -400, y: 1000, sizeM: 1500, facing: 70}, look: "grass spurs of the Sutter Buttes that run across the front"}
   steep-hills:
-    - {field: grapevine, box: {x: 450, y: -900, sizeM: 1500, facing: 230}, look: "the canyon side above the Grapevine, one army on each side of a valley"}
+    - {field: grapevine, box: {x: 600, y: -800, sizeM: 1500, facing: 210}, look: "the broken ground at the mouth of the Grapevine, a hillside on one flank"}
     - {field: grapevine, box: {x: 1250, y: -550, sizeM: 1500, facing: 270}, look: "the high grass slopes east of the Grapevine"}
     - {field: cahuenga, box: {x: 450, y: -1000, sizeM: 1500, facing: 270}, look: "the hills beside Cahuenga Pass, under brush and oak"}
   mountain-pass:
