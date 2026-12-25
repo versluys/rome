@@ -12,6 +12,14 @@ export const rand = (i: number, k: number): number => { const x = Math.sin(i * 1
 const near = (v: readonly number[], x: number): number => { let b = 0; for (let i = 1; i < v.length; i++) if (Math.abs(v[i]! - x) < Math.abs(v[b]! - x)) b = i; return b; };
 const toward = (x: number, to: number, step: number): number => (x < to ? Math.min(to, x + step) : Math.max(to, x - step));
 
+/**
+ * The first rows of a phalanx hold their spears level, and while the unit fights those behind the front row thrust too, over the
+ * shoulders of the men before them (Eric, Dec 25). Only drawn: in the sim these points are the defence of the front (PHX_FRONT).
+ */
+export const PHALANX_ROWS = 3;
+/** Seconds between two thrusts of a man in the rows behind the front, from the first to the first plus the second. */
+const THRUST_S = [1.5, 1.6] as const;
+
 /** What the mover needs from a crowd. */
 export interface Body { readonly anim: Float32Array; readonly dirt: Float32Array; readonly size: Float32Array; readonly motion: MotionTable }
 
@@ -23,7 +31,7 @@ export interface Marks {
 export class Mover {
   private readonly v: Float32Array; private readonly ph: Float32Array; private readonly level: Uint8Array; private readonly prev: Float32Array; private readonly fade: Float32Array;
   private readonly cd: Float32Array; private readonly mcd: Float32Array; private readonly lunge: Float32Array;
-  private readonly act: (Action | null)[]; private readonly at: Float32Array; private readonly stall: Float32Array;
+  private readonly act: (Action | null)[]; private readonly at: Float32Array; private readonly stall: Float32Array; private readonly wait: Float32Array;
   private readonly up: Float32Array; private readonly low: Float32Array; private readonly row: Float32Array;
   readonly mud: Float32Array; readonly blood: Float32Array;
   private readonly down0: Float32Array; private readonly downLast: Float32Array; private readonly dir: Int8Array;
@@ -31,7 +39,7 @@ export class Mover {
   constructor(n: number) {
     const f = (): Float32Array => new Float32Array(n);
     this.v = f(); this.ph = f().map((_, i) => rand(i, 7)); this.level = new Uint8Array(n); this.prev = f(); this.fade = f(); this.cd = f(); this.mcd = f(); this.lunge = f();
-    this.act = new Array<Action | null>(n).fill(null); this.at = f(); this.stall = f(); this.up = f(); this.low = f(); this.row = f(); this.mud = f().map((_, i) => 0.05 + 0.07 * rand(i, 8)); this.blood = f();
+    this.act = new Array<Action | null>(n).fill(null); this.at = f(); this.stall = f(); this.wait = f().map((_, i) => THRUST_S[1] * rand(i, 12)); this.up = f(); this.low = f(); this.row = f(); this.mud = f().map((_, i) => 0.05 + 0.07 * rand(i, 8)); this.blood = f();
     this.down0 = f(); this.downLast = f(); this.dir = new Int8Array(n);
   }
 
@@ -69,8 +77,11 @@ export class Mover {
       up = low = 1; this.up[i] = this.low[i] = Math.min(1, Math.max(this.up[i]!, since * 9));
     } else {
       this.downLast[i] = 0;
-      const charge = (s.surge > 0 || s.u.order?.kind === 'attack') && v > (mt ? 5 : 3.2), set = s.u.form === 'wall' || s.u.form === 'phalanx', fight = s.state === 'fight' || charge || (set && s.rank === 0);
+      const charge = (s.surge > 0 || s.u.order?.kind === 'attack') && v > (mt ? 5 : 3.2), phx = s.u.form === 'phalanx' && s.state !== 'rout', fight = s.state === 'fight' || charge || (phx ? s.rank < PHALANX_ROWS : s.u.form === 'wall' && s.rank === 0);
       this.advance(i, s, M, dt, ticking, struck, aiming, loosed);
+      if (phx && fight && s.rank > 0 && s.state !== 'fight' && s.u.engaged && !this.act[i] && (this.wait[i] = this.wait[i]! - dt) <= 0) { // his turn to thrust
+        this.act[i] = 'strikeA'; this.at[i] = 0; this.wait[i] = THRUST_S[0] + THRUST_S[1] * rand(i, 40 + (this.seq++ & 1023));
+      }
       const a = this.act[i]!;
       if (a) { row = this.pick(M, a, this.at[i]! / ACTIONS[a].s); up = 1; }
       else if (fight && s.state !== 'rout') { row = this.pick(M, 'guard', ph); up = 1; }
