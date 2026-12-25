@@ -1,13 +1,14 @@
 // A battle's result: losses come off, whoever lost runs, a place changes hands, the count of battles goes up.
 import type { ArmySpec, Side, Wall } from '../shared/battle';
 import { FACTION_NAMES, type CampaignArmy, type CampaignOrder, type CampaignState, type UnitOutcome } from '../shared/campaign';
-import { armyById, enemies, farBigger, isGeneral, men, menOf, officersOf, strongest, withArmy, withoutArmy } from './armies';
+import { armyById, enemies, farBigger, isGeneral, men, menOf, strongest, withArmy, withoutArmy } from './armies';
+import { leaderOf, led, officersOf } from './commanders';
 import { deploy } from './deploy';
 import { abandon, run } from './flight';
 import type { Land } from './land';
 import type { News } from './news';
 import { asArmy, asOne, atWar, garrisoned, garrisonOf, holderOf, holdsOut, mayTake, sideOf, take, withGarrison } from './places';
-import { CITY_WALL, FLED_BACK_PERCENT, GENERAL_NAME } from './rules';
+import { CITY_WALL, FLED_BACK_PERCENT } from './rules';
 
 type BattleOrder = Extract<CampaignOrder, { kind: 'battle' }>;
 
@@ -26,11 +27,9 @@ export function fighters(l: Land, s: CampaignState): Sides | null {
 /** An army as the battle wants it. Its units keep their order, so the outcomes come back in the same order. */
 function spec(all: readonly CampaignArmy[], side: Side, city: boolean): ArmySpec {
   const a = asOne(all), spots = deploy(a.units, side, city), stand = side === 1 && (city || !!a.stand), name = FACTION_NAMES[a.faction], general = a.units.find(isGeneral);
-  // Both sides' generals are called "General" until the leaders have names. The battle's log needs to tell them apart.
   // Joined armies may have two generals, of whom the first leads, and two units of one name.
   const times = new Map<string, number>(), apartFrom = (n: string): string => { const k = (times.get(n) ?? 0) + 1; times.set(n, k); return k > 1 ? `${n} (${k})` : n; };
-  const called = (u: { readonly name: string }) => (u.name === GENERAL_NAME ? `${name} ${GENERAL_NAME}` : u.name);
-  return { name, captain: general ? called(general) : '', officers: officersOf(a), ...(!general && { led: 'captain' as const }), units: a.units.map((u, i) => ({ t: u.t, n: apartFrom(called(u)), ...spots[i]!, men: u.men })), ...(stand && { stand }) };
+  return { name, captain: general?.name ?? '', officers: officersOf(a), ...(!general && { led: 'captain' as const }), units: a.units.map((u, i) => ({ t: u.t, n: apartFrom(u.name), ...spots[i]!, men: u.men })), ...(stand && { stand }) };
 }
 export function battleArmies(l: Land, s: CampaignState): readonly [ArmySpec, ArmySpec] | null {
   const f = fighters(l, s);
@@ -70,6 +69,14 @@ export function settle(l: Land, s: CampaignState, o: BattleOrder, news: News): C
   news.add({ kind: 'battle', hex: pending.hex, army: a.id, ...(place && { place: place.id }), text: `${how}${named ? '' : ` ${news.at(pending.hex)}`}. The ${one.name} loses ${men(lost[0]!)}, the ${foe.name} ${men(lost[1]!)}.` });
   const gone = (x: CampaignArmy, why: string) => news.add({ kind: 'battle', hex: x.hex, ...(x.id ? { army: x.id } : { place: place!.id }), text: `The ${x.name} ${why}.` });
   [mine, ...his].forEach(x => { if (!x.units.length) gone(x, 'is destroyed'); });
+  // An army takes the name of its next leader at once, and somebody has to say why (#321).
+  state = led(state);
+  [...f[0]!, ...side1].forEach((was, i) => {
+    const x = [mine, ...his][i]!, dead = was.units.filter(u => isGeneral(u) && !x.units.some(y => y.id === u.id)), now = x.id ? armyById(state, x.id) : undefined;
+    if (!x.units.length || !dead.length) return;
+    const next = now && leaderOf(now) !== leaderOf(was) ? ` ${leaderOf(now)} leads the army now.` : '';
+    news.add({ kind: 'general', hex: pending.hex, ...(x.id ? { army: x.id } : { place: place!.id }), text: `${dead.map(u => u.name).join(' and ')} ${dead.length > 1 ? 'are' : 'is'} dead.${next}` });
+  });
 
   // Whoever lost runs, if there is somebody to run from.
   if (o.winner === 1 && mine.units.length && left.length) state = run(l, state, armyById(state, a.id)!, pending.hex, { ...asOne(left), hex: pending.hex }, true, news) ?? state;
@@ -90,7 +97,7 @@ export function settle(l: Land, s: CampaignState, o: BattleOrder, news: News): C
     const at = l.placeAt.get(pending.hex), inside = at && atWar(state, a.faction, holderOf(state, at)) && garrisonOf(state, at.id).length > 0;
     if (!others().length && !inside) {
       state = withArmy(state, a.id, { hex: pending.hex });
-      news.walked(state, a, [a.hex, pending.hex], `The ${a.name} takes the ground ${news.at(pending.hex)}.`);
+      news.walked(state, won, [a.hex, pending.hex], `The ${won.name} takes the ground ${news.at(pending.hex)}.`);
       if (at && mayTake(state, a.faction, at)) state = take(l, state, at, won, news);
     }
   }

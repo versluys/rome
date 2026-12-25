@@ -1,6 +1,7 @@
 // A new campaign: who holds what, the armies, the heir, and the hash.
 import { describe, expect, it } from 'vitest';
 import { createCampaign } from '../../src/campaign';
+import { GENERALS } from '../../src/data/officers';
 import { START_LIST } from '../../src/campaign/rules';
 import { FACTION_LISTS, TYPES } from '../../src/data/units';
 import { FACTIONS, FACTION_NAMES } from '../../src/shared/campaign';
@@ -17,7 +18,7 @@ describe('a new campaign on the real map', () => {
     for (const t of world.settlements.towns) expect(s.towns[t.id]).toBe(s.regions[t.region]);
   });
 
-  it('puts the main army of each faction at its seat, general first, at full strength, with no invented names', () => {
+  it('puts the main army of each faction at its seat, general first, at full strength, each under a general of its own faction', () => {
     const main = mainOnly(s).armies;
     expect(main.map(a => [a.id, a.faction])).toEqual(FACTIONS.map((f, i) => [i + 1, f]));
     for (const a of main) {
@@ -25,10 +26,10 @@ describe('a new campaign on the real map', () => {
       expect(a.hex).toBe(world.regions.regions.find(r => r.seat && r.faction === a.faction)!.hex);
       // The others march when the turn ends, and have nothing left in the player's own turn.
       expect(a.left).toBe(a.faction === 'valley' ? world.movement.rules.allowance * 100 : 0);
-      expect(a.name).toBe(`${FACTION_NAMES[a.faction]} army`);
+      expect(a.name).toBe(`${a.faction === 'valley' ? '' : `${FACTION_NAMES[a.faction]} `}army of ${a.units[0]!.name}`);
       expect(a.units.map(u => u.t).sort()).toEqual(list.map(u => u.t).sort());
       expect(TYPES[a.units[0]!.t as keyof typeof TYPES].cls).toBe('cap');
-      expect(a.units[0]!.name).toBe('General');
+      expect(a.units[0]!.name).toBe(`General ${GENERALS[a.faction][0]!}`);
       for (const u of a.units) expect(u.men).toBe(TYPES[u.t as keyof typeof TYPES].men);
     }
     expect(JSON.stringify(s)).not.toMatch(/Cassian|Brannoc/);
@@ -37,7 +38,7 @@ describe('a new campaign on the real map', () => {
   });
 
   it('puts a second, smaller army at the border, one a main army would have to fight', () => {
-    const second = s.armies.filter(a => a.name.startsWith('Second')), at = (hex: string) => world.regions.regions.find(r => r.hex === hex)!;
+    const second = s.armies.filter(a => a.name.includes('Captain')), at = (hex: string) => world.regions.regions.find(r => r.hex === hex)!;
     expect(second.map(a => a.faction)).toEqual([...FACTIONS]);
     for (const a of second) {
       const r = at(a.hex), abroad = r.neighbours.filter(n => world.regions.regions.find(x => x.id === n)!.faction !== a.faction).length, main = armyOf(s, a.faction);
@@ -46,7 +47,7 @@ describe('a new campaign on the real map', () => {
       expect(a.units.some(u => TYPES[u.t as keyof typeof TYPES].cls === 'cap')).toBe(false);
       expect(count(a) * 3).toBeGreaterThan(count(main));
       expect(count(a) * 1.5).toBeLessThan(count(main));
-      expect(a.name).toBe(`Second ${FACTION_NAMES[a.faction]} army`);
+      expect(a.name).toBe(`${a.faction === 'valley' ? '' : `${FACTION_NAMES[a.faction]} `}army of ${api.leader(a)}`);
     }
   });
 

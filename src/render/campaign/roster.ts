@@ -5,7 +5,7 @@ import { joinTips, tipAttr } from '../../ui/tip';
 import type { PanelState, PanelTab } from '../map/army/panel';
 import { FACTION_COLORS } from '../style/palettes';
 import { FACTION_NAMES } from '../../shared/campaign';
-import { count, garrisonAs, menOf, strengthOf, type Force, type SeenArmy, type SeenPlace, type SeenUnit } from './seen';
+import { count, garrisonAs, menOf, strengthOf, type Force, type SeenArmy, type SeenPlace, type SeenUnit, called } from './seen';
 
 const esc = (t: string): string => t.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 export const upper = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
@@ -41,8 +41,8 @@ export function rosterHtml(a: Force, pick = false): string | undefined {
 export const cards = (a: Force, pick = false): Pick<PanelState, 'note' | 'roster'> => ({ roster: rosterHtml(a, pick), ...(a.detail === 'full' && { note: total(a) }) });
 const CLOSER = 'Bring an army closer to count them.';
 
-/** "Second Aquilar" for the Second Aquilar army. */
-export const shortName = (a: Pick<SeenArmy, 'name'>): string => a.name.replace(/ army$/, '');
+/** Who leads it, which is what an army is called on the map (Eric, #321). */
+export const shortName = (a: Pick<SeenArmy, 'name'>): string => called(a.name).replace(/^the /, '');
 /** The tag over an army on the map: the size of a rough sighting on a line of its own, so the tag stays narrow. */
 export const tagText = (a: SeenArmy): string => (a.detail === 'full' ? `${shortName(a)}, ${menOf(a).toLocaleString('en-US')}` : a.size ? `${shortName(a)}\n${a.size}` : shortName(a));
 
@@ -55,8 +55,8 @@ export function tabs(armies: readonly SeenArmy[], place: SeenPlace | undefined, 
 
 /** The panel for an army that is not his. */
 export function inspect(a: SeenArmy): PanelState {
-  return a.detail === 'full' ? { name: a.name, ...cards(a), lines: [], help: cardTips(a.units) }
-    : { name: a.name, note: `under ${FACTION_NAMES[a.faction]}`, facts: [{ text: upper(strengthOf(a)), tip: `Its units cannot be made out yet. ${CLOSER}` }], lines: [] };
+  return a.detail === 'full' ? { name: shortName(a), ...cards(a), note: `${FACTION_NAMES[a.faction]}, ${cards(a).note}`, lines: [], help: cardTips(a.units) }
+    : { name: shortName(a), note: FACTION_NAMES[a.faction], facts: [{ text: upper(strengthOf(a)), tip: `Its units cannot be made out yet. ${CLOSER}` }], lines: [] };
 }
 
 /** What the card of a hex says of the garrison there. */

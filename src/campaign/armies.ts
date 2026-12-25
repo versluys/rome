@@ -1,8 +1,7 @@
 // Small helpers on the state's armies. Nothing here changes a state: each returns a new one.
-import { OFFICERS } from '../data/officers';
 import { TYPES } from '../data/units';
 import type { UnitCost, UnitType } from '../shared/battle';
-import { FACTION_NAMES, seasonOf, type CampaignArmy, type CampaignState, type CampaignUnit } from '../shared/campaign';
+import { seasonOf, type CampaignArmy, type CampaignState, type CampaignUnit } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
 import type { March } from '../shared/march';
 import { FAR_BIGGER } from './rules';
@@ -18,35 +17,8 @@ const FREE: UnitCost = { coin: 0, grain: 0, manpower: 0 };
 export const costOf = (key: string): UnitCost => typeOf(key).cost ?? FREE;
 export const isGeneral = (u: { readonly t: string }): boolean => typeOf(u.t).cls === 'cap';
 
-const CAPTAINS = Object.fromEntries(Object.entries(OFFICERS).map(([f, list]) => [f, list.map(n => n.replace(/^\S+/, 'Captain'))])) as Record<FactionCode, string[]>;
 /** Armies at sea. They are in no hex of the land, so they are not in `armies`. */
 export const aboard = (s: Pick<CampaignState, 'fleets'>): CampaignArmy[] => (s.fleets ?? []).flatMap(f => f.army ?? []);
-type Led = Pick<CampaignArmy, 'id' | 'faction' | 'units' | 'captain'>;
-/** Who leads: the general, or the captain of an army without one (Eric, Dec 24). An army that has not been given one yet, such as a garrison, takes a name by its number. */
-export const leaderOf = (a: Led): string => a.units.find(isGeneral)?.name ?? a.captain ?? CAPTAINS[a.faction][a.id % CAPTAINS[a.faction].length]!;
-/** The officers of an army for a battle: its captain first when it has no general, then the others in their order. */
-export function officersOf(a: Led): readonly string[] {
-  const all = OFFICERS[a.faction];
-  if (a.units.some(isGeneral)) return all;
-  const captain = leaderOf(a), n = CAPTAINS[a.faction].indexOf(captain);
-  return [captain, ...all.filter((_, i) => i !== n)];
-}
-/** Every army without a general has a captain of its own, and one that a general has joined has none. */
-export function captained(s: CampaignState): CampaignState {
-  let changedAny = false;
-  const used = new Set([...s.armies, ...aboard(s)].map(a => a.captain).filter(Boolean));
-  const armies = s.armies.map(a => {
-    const general = a.units.some(isGeneral);
-    if (general === !a.captain) return a;
-    changedAny = true;
-    if (general) { const { captain: _, ...rest } = a; return rest; }
-    const captain = CAPTAINS[a.faction].find(n => !used.has(n)) ?? leaderOf(a);
-    used.add(captain);
-    return { ...a, captain };
-  });
-  return changedAny ? { ...s, armies } : s;
-}
-
 export const armyById = (s: CampaignState, id: number): CampaignArmy | undefined => s.armies.find(a => a.id === id);
 export const whoMarches = (s: CampaignState, a: CampaignArmy): March => ({ season: seasonOf(s.turn), faction: a.faction });
 export const menOf = (a: { readonly units: readonly CampaignUnit[] }): number => a.units.reduce((n, u) => n + u.men, 0);
@@ -82,14 +54,6 @@ export const goneIn = (units: readonly CampaignUnit[], turn: number): CampaignUn
 
 /** Generals first, the others in the order they were in. */
 export const inOrder = (units: readonly CampaignUnit[]): CampaignUnit[] => [...units.filter(isGeneral), ...units.filter(u => !isGeneral(u))];
-const ORDINALS = ['', 'Second ', 'Third ', 'Fourth ', 'Fifth ', 'Sixth ', 'Seventh ', 'Eighth ', 'Ninth ', 'Tenth '];
-/** "Tallas army", "Second Tallas army": the first name none of the faction's armies has now. */
-export function freshName(s: Pick<CampaignState, 'armies' | 'fleets'>, f: FactionCode): string {
-  const used = new Set([...s.armies, ...aboard(s)].map(a => a.name)), name = (i: number): string => (i < ORDINALS.length ? `${ORDINALS[i]!}${FACTION_NAMES[f]} army` : `${FACTION_NAMES[f]} army no. ${i + 1}`);
-  let i = 0;
-  while (used.has(name(i))) i++;
-  return name(i);
-}
 
 /**
  * An old save may hold units with more men than their type allows today, after a rebalance. The battle cuts

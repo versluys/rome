@@ -48,7 +48,7 @@ const heldBy = (f: RegionsFile, owner: Readonly<Record<string, FactionCode>>): R
 
 export const openCampaign: OpenCampaign = async (root, start, host) => {
   const files = await loadMapFiles().catch((e: unknown) => { console.warn(e); throw new Error('The map files could not be loaded. Check the signal and try again.'); });
-  const api = createCampaign(worldOf(files)), game = new OpenGame(root, host, files, api, 'turn' in start ? start : api.newGame(start satisfies NewCampaign));
+  const api = createCampaign(worldOf(files)), game = new OpenGame(root, host, files, api, 'turn' in start ? (api.open?.(start) ?? start) : api.newGame(start satisfies NewCampaign));
   try { await game.open(); } catch (e) { game.close(); throw e; }
   return game;
 };

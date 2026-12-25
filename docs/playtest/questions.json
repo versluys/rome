@@ -1343,6 +1343,63 @@
         }
       ]
     },
+    "328": {
+      "changed": [
+        "Every army on the map is called after the general or captain who leads it, and so are the panels, buttons and news.",
+        "Generals have names now. They keep them for life, and the news says who takes over when one dies or leaves.",
+        "Saves you already have get the names when you open them."
+      ],
+      "watch": [
+        "Look at the labels on the map with several armies close together, on the phone too.",
+        "Split an army or lose a general in a battle, and see whether you can still tell your armies apart."
+      ],
+      "questions": [
+        {
+          "id": "names-clear",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "Can you tell whose army is whose from the name, the color and the banner?",
+          "options": [
+            "Yes",
+            "Mine yes, the enemy's not always",
+            "No, put the faction back too"
+          ]
+        },
+        {
+          "id": "names-change",
+          "type": "choice",
+          "ref": "watch.1",
+          "text": "When a leader changed, did you still know which army it was?",
+          "options": [
+            "Yes",
+            "Only after looking for it",
+            "No",
+            "It did not happen"
+          ]
+        },
+        {
+          "id": "names-list",
+          "type": "choice",
+          "ref": "changed.1",
+          "text": "Do the generals' names fit their factions? The lists are a draft for you to edit.",
+          "options": [
+            "Yes, keep them",
+            "Mostly, I will change a few",
+            "No, I will write my own"
+          ]
+        },
+        {
+          "id": "names-fleets",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "Should fleets be called after a captain too? Today they are \"Aquilar fleet\".",
+          "options": [
+            "Yes",
+            "No, leave them"
+          ]
+        }
+      ]
+    },
     "329": {
       "changed": [
         "The screens can wear one of three looks. Without ?look in the address nothing has changed."

@@ -8,7 +8,7 @@ import type { FactionCode, Ore, SettlementSize, Yield } from '../shared/hexmap';
 /** Of the men who fled the field, how many in a hundred come back to the army. First guess. */
 export const FLED_BACK_PERCENT = 50;
 
-/** The unit that leads every starting army. The leaders in Notion are drafts Eric has not approved, so no names. */
+/** What a general is called before the name (`GENERALS` in src/data/officers.ts). A save from before #321 has the word alone. */
 export const GENERAL_NAME = 'General';
 
 /**
