@@ -500,9 +500,7 @@ export class CampaignArmies implements MapArmies {
     return !!u || !!boat || (!this.playing && !this.own() && ((!!hex && (this.placeAt.has(hex.id) || !!sea?.harborIn(hex.id))) || !!sea?.badge(px, py, false)));
   }
   /** The tooltip at the mouse, where it first came to this hex. */
-  private point(x: number, y: number, same: boolean): void { this.panel.rest(this.said ? { ...(same && this.resting ? this.resting : (this.resting = { x, y })), text: this.said, below: this.crowded(x, y) } : null); }
-  /** A figure or its name stands where the words at the mouse would go. */
-  private crowded(x: number, y: number): boolean { return [...this.panel.boxes, ...this.stage.boxes()].some(b => b[0] < x + 90 && b[2] > x - 90 && b[1] < y - 22 && b[3] > y - 100); }
+  private point(x: number, y: number, same: boolean): void { this.panel.rest(this.said ? { ...(same && this.resting ? this.resting : (this.resting = { x, y })), text: this.said, avoid: [...this.panel.boxes, ...this.stage.boxes()] } : null); }
   hoverEnd(): void { this.panel.rest(null); if (!this.playing) this.preview(undefined); }
 
   // ---- orders ----

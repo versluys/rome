@@ -95,7 +95,7 @@ export interface PanelState {
 }
 export interface PanelTab { readonly id: string; readonly label: string; readonly on: boolean; readonly place?: boolean }
 export interface PanelAct { readonly id: string; readonly label: string; /** The most likely choice. */ readonly main?: boolean; /** Also on a small panel. */ readonly small?: true; /** What it does beyond its name. */ readonly tip?: string }
-export interface PanelFact { readonly text: string; readonly tip?: string; /** Not on a small panel: its heading or the map says as much. */ readonly more?: true; /** A danger. */ readonly bad?: true }
+export interface PanelFact { readonly text: string; readonly tip?: string; /** Not on a small panel: its heading or the map says as much. */ readonly more?: true; /** A danger. */ readonly bad?: true; /** Only on a small panel: the open one has it on a card. */ readonly mini?: true }
 
 /** Behind the movement in the heading. */
 export const MOVEMENT = 'What is left of his march this turn. A hex of flat open ground takes 1, rough or dry ground, forest, rivers and winter more, a road less. Next turn it is full again.';
@@ -106,9 +106,9 @@ export const restTips = (s: PanelState): string => joinTips(...(s.facts ?? []).m
 
 const esc = (t: string): string => t.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 /** The words of the panel. Apart from the page, so that a test can read what stands on it. */
-export function wordsHtml(s: PanelState): string {
+export function wordsHtml(s: PanelState, mini = false): string {
   const small = [s.state ? termHtml(s.state.text, s.passing ? undefined : s.state.tip) : '', s.title ? esc(s.name) : '', esc(s.note ?? ''), s.left === undefined ? '' : termHtml(`${s.left.toFixed(1)}${s.tight ? '' : ` of ${s.allowance}`} movement`, s.passing ? undefined : s.moves ?? MOVEMENT)].filter(Boolean).join(', ');
-  const facts = (s.facts ?? []).map(f => `<span${f.bad ? ' class="bad"' : ''}>${termHtml(f.text, s.passing ? undefined : f.tip)}</span>`).join('');
+  const facts = (s.facts ?? []).filter(f => mini || !f.mini).map(f => `<span${f.bad ? ' class="bad"' : ''}>${termHtml(f.text, s.passing ? undefined : f.tip)}</span>`).join('');
   return `<h2>${esc(s.title ?? s.name)}<span>${small}</span></h2>${facts && `<p class="mfacts">${facts}</p>`}${s.lines.map(l => `<p${s.blocked ? ' class="no"' : ''}>${esc(l)}</p>`).join('')}`;
 }
 /** What a small panel says: whom he has picked, his men and movement, and the way he looks at. Its words are one place to press, which opens it, and its mark still explains all of it. */
@@ -232,7 +232,7 @@ export class ArmyPanel {
     if (!s) return;
     const small = this.folds && this.folded;
     this.box.classList.toggle('mini', small);
-    const html = wordsHtml(small ? smallState(s) : s), side = sideHtml(s, this.touch, this.folds, small);
+    const html = wordsHtml(small ? smallState(s) : s, small), side = sideHtml(s, this.touch, this.folds, small);
     if (html !== this.shownHtml) { this.words.innerHTML = html; this.shownHtml = html; }
     if (side !== this.shownSide) { this.side.innerHTML = side; this.shownSide = side; }
     // Beside the tabs when there are some, so that the button takes no room of its own.
@@ -261,10 +261,11 @@ export class ArmyPanel {
   }
 
   /** The mouse has come to rest there on the map, over something the panel speaks of. Null: it has moved on. */
-  rest(at: { x: number; y: number; text: string; below?: boolean } | null): void {
+  rest(at: { x: number; y: number; text: string; avoid?: readonly (readonly [number, number, number, number])[] } | null): void {
     if (at && (this.spot.style.left !== `${at.x}px` || this.spot.style.top !== `${at.y}px`)) restOn(null); // another hex
-    if (at) { this.spot.style.left = `${at.x}px`; this.spot.style.top = `${at.y}px`; this.spot.dataset.tip = at.text; this.spot.toggleAttribute('data-tip-below', !!at.below); }
-    restOn(at?.text ? this.spot : null);
+    if (at) { this.spot.style.left = `${at.x}px`; this.spot.style.top = `${at.y}px`; this.spot.dataset.tip = at.text; }
+    const o = this.root.getBoundingClientRect();
+    restOn(at?.text ? this.spot : null, at?.avoid?.map(([l, t, r, b]) => ({ x: l + o.left, y: t + o.top, w: r - l, h: b - t })));
   }
 
   /** Where the panel begins on the screen, px from the top, or null when it is hidden or `x` is beside it. */

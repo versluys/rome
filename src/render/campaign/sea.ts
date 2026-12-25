@@ -104,6 +104,7 @@ export function harborWords(h: HarborView, s: CampaignState, passage: PassageVie
   if (passage) facts.push({ text: `Holds ${passage.name}`, tip: MOUTH });
   for (const o of h.offers ?? []) {
     if (o.ok !== true) { lines.push(`No ${o.label}: ${o.ok[0]!.toLowerCase()}${o.ok.slice(1)}`); continue; }
+    facts.push({ text: `${o.label}: ${o.coin} coin, ${o.men} men, ${count(o.turns, 'turn')}`, mini: true });
     const id = `build:${o.t}`;
     orders.set(id, { kind: 'build', harbor: h.id, t: o.t });
     acts.push({ id, label: `Build ${o.label}`, small: true, ...(!acts.length && { main: true }), tip: `One squadron for ${o.coin} coin and ${o.men} men. It is afloat here ${inTurns(o.turns)}, and joins a fleet of yours that lies in the harbor.` });

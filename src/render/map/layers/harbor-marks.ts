@@ -66,7 +66,11 @@ export class HarborMarks {
     this.boxes = [];
     for (const it of this.items) {
       const { m, el } = it, s = this.camera.toScreen(m.x, this.ctx.groundY(m.x, m.z), m.z), half = (m.gate ? 13 : m.mine ? 12 : 10) * (small ? 0.8 : 1);
-      if (s && m.gate) for (let k = 0; k < 3; k++) { const b = over.find(b => s.x + half > b[0] && s.x - half < b[2] && s.y + half > b[1] && s.y - half < b[3]); if (!b) break; s.x = b[0] - half - 3; }
+      let right = false;
+      if (s && m.gate) {
+        const hit = (x: number) => over.find(b => x + half > b[0] && x - half < b[2] && s.y + half > b[1] && s.y - half < b[3]), first = hit(s.x);
+        if (first) { const west = first[0] - half - 3, east = Math.max(...over.filter(b => b[1] < s.y + half && b[3] > s.y - half && b[0] < first[2] && b[2] > first[0]).map(b => b[2])) + half + 3; right = !!hit(west) && !hit(east); s.x = right ? east : west; }
+      }
       it.at = s && (m.gate || !over.some(b => s.x > b[0] && s.x < b[2] && s.y > b[1] && s.y < b[3])) && s.x > -20 && s.x < w + 20 && s.y > -20 && s.y < h + 20 ? { x: s.x, y: s.y } : null;
       el.style.display = it.at ? '' : 'none';
       if (!it.at) continue;
@@ -75,12 +79,12 @@ export class HarborMarks {
       if (name && name.hidden === named) { name.hidden = !named; it.w = 0; }
       if (!it.w) it.w = el.offsetWidth;
       // The name stands on the seaward side, so that it covers no town.
-      const left = m.gate && named;
-      const from = it.at.x + half - it.w, bare = left && over.some(b => from < b[2] && it.at!.x - half > b[0] && it.at!.y + half > b[1] && it.at!.y - half < b[3]);
+      const left = m.gate && named && !right;
+      const from = left ? it.at.x + half - it.w : it.at.x + half, to = left ? it.at.x - half : it.at.x - half + it.w, bare = !!m.gate && named && over.some(b => from < b[2] && to > b[0] && it.at!.y + half > b[1] && it.at!.y - half < b[3]);
       if (name) name.style.visibility = bare ? 'hidden' : ''; // never half under a ship or its name
       el.style.flexDirection = left ? 'row-reverse' : '';
       el.style.transform = `translate(${(left ? it.at.x + half - it.w : it.at.x - half).toFixed(1)}px,${(it.at.y - half).toFixed(1)}px)`;
-      this.boxes.push([left && !bare ? it.at.x + half - it.w : it.at.x - half, it.at.y - half, it.at.x + half, it.at.y + half]);
+      this.boxes.push([left && !bare ? from : it.at.x - half, it.at.y - half, right && named && !bare ? to : it.at.x + half, it.at.y + half]);
     }
   }
   /** The harbor whose badge is under a point. */

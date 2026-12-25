@@ -35,11 +35,23 @@ export interface Box { readonly x: number; readonly y: number; readonly w: numbe
 export interface Placed { readonly side: 'above' | 'below' | 'right' | 'left'; readonly x: number; readonly y: number; /** Less than its own height when it fits on no side whole: then it scrolls. */ readonly h: number }
 /** Between it and what it explains, px. */
 const GAP = 8;
-/** Beside `at` and inside `win`: over it if there is room, else under it, else beside it, else where there is most room. `under`: under it first, because over it lies something he looks at. */
-export function placeTip(at: Box, tip: { readonly w: number; readonly h: number }, win: Box, under = false): Placed {
+/** Beside `at` and inside `win`: over it if there is room, else under it, else beside it, else where there is most room. `avoid`: what he looks at as well, so of the sides with room the one that covers least of it. */
+export function placeTip(at: Box, tip: { readonly w: number; readonly h: number }, win: Box, avoid: readonly Box[] = []): Placed {
   const right = win.x + win.w, foot = win.y + win.h, w = Math.min(tip.w, win.w), into = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
   const x = into(at.x + at.w / 2 - w / 2, win.x, right - w), above = at.y - GAP - win.y, below = foot - (at.y + at.h + GAP);
-  if (under && tip.h <= below) return { side: 'below', x, y: at.y + at.h + GAP, h: tip.h };
+  if (avoid.length && tip.h <= win.h) {
+    const mid = into(at.y + at.h / 2 - tip.h / 2, win.y, foot - tip.h), sides: Placed[] = [];
+    if (tip.h <= above) sides.push({ side: 'above', x, y: at.y - GAP - tip.h, h: tip.h });
+    if (tip.h <= below) sides.push({ side: 'below', x, y: at.y + at.h + GAP, h: tip.h });
+    if (at.x + at.w + GAP + w <= right) sides.push({ side: 'right', x: at.x + at.w + GAP, y: mid, h: tip.h });
+    if (at.x - GAP - w >= win.x) sides.push({ side: 'left', x: at.x - GAP - w, y: mid, h: tip.h });
+    // Beside it, and past what lies right there.
+    const near = avoid.filter(b => b.y < mid + tip.h && b.y + b.h > mid && b.x < at.x + at.w + GAP && b.x + b.w > at.x - GAP), l = Math.min(at.x, ...near.map(b => b.x)) - GAP - w, r = Math.max(at.x + at.w, ...near.map(b => b.x + b.w)) + GAP;
+    if (r + w <= right) sides.push({ side: 'right', x: r, y: mid, h: tip.h });
+    if (l >= win.x) sides.push({ side: 'left', x: l, y: mid, h: tip.h });
+    const hides = (p: Placed): number => avoid.reduce((n, b) => n + Math.max(0, Math.min(p.x + w, b.x + b.w) - Math.max(p.x, b.x)) * Math.max(0, Math.min(p.y + p.h, b.y + b.h) - Math.max(p.y, b.y)), 0);
+    if (sides.length) return sides.reduce((a, b) => (hides(b) < hides(a) ? b : a));
+  }
   if (tip.h <= above) return { side: 'above', x, y: at.y - GAP - tip.h, h: tip.h };
   if (tip.h <= below) return { side: 'below', x, y: at.y + at.h + GAP, h: tip.h };
   const y = into(at.y + at.h / 2 - tip.h / 2, win.y, foot - tip.h);
@@ -89,6 +101,7 @@ export class Tips {
   private opening = 0; private closing = 0; private frame = 0;
   private wentAt = -Infinity;
   /** What is about to open. */ private next: HTMLElement | null = null;
+  /** What the words at the spot should not cover, on the page. */ private avoid: readonly Box[] = [];
   /** The spot on the map the mouse rests on. */ private spot: HTMLElement | null = null;
   /** Pressed or put away with Escape: it stays quiet until the mouse has been elsewhere. */
   private quiet: Element | null = null;
@@ -136,7 +149,8 @@ export class Tips {
   /** Nothing is about to open any more. */
   private wait(): void { clearTimeout(this.opening); this.next = null; }
   /** The mouse rests on something that is no element, like a hex of the map. `el` stands in its place. Null: it rests no more. */
-  rest(el: HTMLElement | null): void {
+  rest(el: HTMLElement | null, avoid: readonly Box[] = []): void {
+    this.avoid = avoid;
     if (this.on?.how === 'spot') { if (el === this.on.el && this.on.text === el.dataset.tip) return; this.hide(); }
     if (el || this.next === this.spot) this.wait();
     this.spot = this.next = el;
@@ -247,7 +261,7 @@ export class Tips {
     box.classList.remove('wide');
     // A mark explains its whole panel, so its words keep off the panel when there is room beyond it.
     const card = isMark(on.el) ? on.el.closest('.panel')?.getBoundingClientRect() : undefined, clear: Box | undefined = card && { ...at, y: card.top, h: card.height };
-    const fit = (): Placed => { const b = box.getBoundingClientRect(), size = { w: Math.ceil(b.width), h: Math.ceil(b.height) }, p = clear && placeTip(clear, size, inside); return p && (p.side === 'above' || p.side === 'below') && p.h === size.h ? p : placeTip(at, size, inside, on.el.hasAttribute('data-tip-below')); };
+    const fit = (): Placed => { const b = box.getBoundingClientRect(), size = { w: Math.ceil(b.width), h: Math.ceil(b.height) }, p = clear && placeTip(clear, size, inside); return p && (p.side === 'above' || p.side === 'below') && p.h === size.h ? p : placeTip(at, size, inside, on.how === 'spot' ? this.avoid : []); };
     p = fit();
     const tall = box.getBoundingClientRect().height;
     if (p.h < tall || tall > inside.h * 0.4) { box.classList.add('wide'); p = fit(); }
@@ -276,4 +290,4 @@ let tips: Tips | null = null;
 /** Once, before anything else listens to the page, so that the tap or the Escape that closes a tip does nothing more. */
 export function installTips(): void { tips ??= new Tips(document, window as Window & typeof globalThis); }
 /** See Tips.rest. */
-export const restOn = (el: HTMLElement | null): void => { tips?.rest(el); };
+export const restOn = (el: HTMLElement | null, avoid?: readonly Box[]): void => { tips?.rest(el, avoid); };
