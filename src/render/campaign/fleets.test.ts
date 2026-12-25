@@ -1,0 +1,229 @@
+// Fleets and harbors on the page (#316). The real map and the real engine, and a page that only writes down what it is
+// told: an enemy fleet out of sight leaves no trace, one seen roughly gets no number, and every order is one press.
+import { describe, expect, it, vi } from 'vitest';
+import { createCampaign } from '../../campaign';
+import type { CampaignEvent, CampaignFleet, CampaignState, SeaApi } from '../../shared/campaign';
+import type { FactionCode } from '../../shared/hexmap';
+import { neighbours } from '../../shared/march';
+import { armyOf, mainOnly, put, realWorld } from '../../../tests/campaign/world';
+import type { ArmiesInput } from '../map/army';
+import type { PanelState } from '../map/army/panel';
+import { CampaignArmies } from './armies';
+import { film } from './film';
+import { look } from './seen';
+
+const page = vi.hoisted(() => ({ said: [] as string[], tags: new Map<string, string>(), panel: null as unknown, flags: [] as { goal: boolean; storm?: string }[], lit: [] as string[], next: null as { label: string; waiting: boolean } | null, cards: [] as string[], marks: [] as { id: string; gate?: string }[], squalls: 0 }));
+vi.mock('../map/army/panel', async real => ({ ...await real<object>(), ArmyPanel: class {
+  boxes = [];
+  addTag(id: string): void { page.tags.set(id, ''); }
+  dropTag(id: string): void { page.tags.delete(id); }
+  nameTag(id: string, t: string): void { page.tags.set(id, t); page.said.push(t); }
+  show(s: unknown): void { page.panel = s; page.said.push(JSON.stringify(s)); }
+  setFlags(f: { goal: boolean; storm?: string }[]): void { page.flags = f; }
+  topAt(): null { return null; }
+  rest(at: { text: string } | null): void { if (at) page.said.push(at.text); }
+  setTurn(): void {} setButton(): void {} setNext(n: { label: string; waiting: boolean } | null): void { page.next = n; } update(): void {}
+} }));
+vi.mock('../map/layers/march', () => ({ MarchLayer: class { setReach(h: Iterable<string> | null): void { page.lit = h ? [...h] : []; } setWay(): void {} setZoom(): void {} } }));
+vi.mock('../map/layers/held', () => ({ HeldLayer: class { show(): void {} setZoom(): void {} } }));
+vi.mock('../map/layers/fog', () => ({ FogLayer: class { show(): void {} update(): boolean { return false; } setVisible(): void {} } }));
+vi.mock('../map/layers/harbor-marks', () => ({ HarborMarks: class { boxes = []; set(m: { id: string }[]): void { page.marks = m; } setVisible(): void {} update(): void {} hit(): null { return null; } } }));
+vi.mock('./sea-report', () => ({ SeaReports: class { add(b: { hex: string }): void { page.cards.push(b.hex); } clear(): void { page.cards = []; } update(): void {} } }));
+vi.mock('./squall', () => ({ Squall: class { constructor() { page.squalls++; } put(): void {} gone(): void { page.squalls--; } } }));
+
+const world = realWorld(), full = createCampaign(world), api = full as typeof full & { sea: SeaApi };
+/** One army a side, plenty of men and coin, and the fleets of the scene. */
+const scene = (turn: number, ...fleets: CampaignFleet[]): CampaignState => {
+  const s = mainOnly(api.newGame({ seed: 3, faction: 'valley', heir: 'livara' })), e = s.economy!;
+  return { ...s, turn, nextId: 9000, fleets, economy: { ...e, men: Object.fromEntries(Object.keys(e.men).map(r => [r, 3000])), treasury: Object.fromEntries(Object.keys(e.treasury).map(f => [f, { coin: 9000, grain: 9000 }])) as typeof e.treasury } };
+};
+const fleet = (id: number, faction: FactionCode, hex: string, t: string, n: number, more: Partial<CampaignFleet> = {}): CampaignFleet => ({ id, faction, name: `Fleet ${id}`, hex, left: 2400, ships: Array.from({ length: n }, (_, i) => ({ id: id * 10 + i, t, name: `Testport ${t} ${i}`, hull: 100 })), ...more });
+/** Moraga's harbor in the Golden Gate, open sea outside it, and a coast in the north. */
+const GATE = '-28,29', SEA = '-33,31', NORTH = '-39,-40', BEHIND = '-26,-26';
+
+function open(start: CampaignState, o: { api?: object; touch?: boolean } = {}) {
+  Object.assign(page, { said: [], panel: null, flags: [], lit: [], cards: [], marks: [], squalls: 0 }); page.tags.clear();
+  vi.stubGlobal('window', { devicePixelRatio: 1 }); vi.stubGlobal('document', { hidden: false });
+  let s = start;
+  const orders: object[] = [], told: CampaignEvent[] = [], touch = !!o.touch;
+  const camera = { apply: () => undefined, dist: 100, tx: 0, tz: 0, cam: { fov: 0.8 }, toScreen: (x: number, y: number, z: number) => ({ x: x * 40, y: -z * 40 - y * 4 }), groundAt: () => null, panBy: () => undefined };
+  const armies = new CampaignArmies({
+    ctx: { groundY: () => 0, toWorld: () => [0, 0], isSea: () => false }, camera, root: { clientWidth: 1440, clientHeight: 900 }, touch, small: touch,
+    grid: world.grid, network: { regions: world.regions, roads: world.roads, riverHexes: world.rivers }, terrain: world.terrain, movement: world.movement,
+    isLand: () => true, lakeAt: () => undefined, beside: (x: number, z: number) => [x, z], mark: () => undefined, onSeason: () => undefined, gone: new AbortController().signal,
+    water: { wet: () => true, rivers: [], ports: [] },
+  } as unknown as ArmiesInput, (o.api ?? api) as typeof full, { state: () => s, march: () => undefined, halt: () => undefined, city: () => undefined, endTurn: () => undefined, tell: e => { told.push(e); }, order: x => { orders.push(x); } });
+  const at = (hex: string): [number, number] => { const [x, z] = armies.ground.net.centre(hex); return [x * 40, -z * 40]; };
+  const play = async (events: readonly CampaignEvent[], after: CampaignState, each?: () => void): Promise<void> => {
+    s = after;
+    let over = false;
+    void armies.play(events, after).then(() => { over = true; });
+    for (let i = 0; i < 4000 && !over; i++) { each?.(); armies.update(0.05); await new Promise(f => setImmediate(f)); }
+    expect(over).toBe(true);
+  };
+  return {
+    armies, orders, told, play, panel: () => page.panel as PanelState | null, facts: () => ((page.panel as PanelState).facts ?? []).map(f => f.text), acts: () => ((page.panel as PanelState).acts ?? []).map(a => a.label),
+    point: (hex: string) => armies.hover(...at(hex), { id: hex } as never), press: (hex: string) => armies.tap(...at(hex), { id: hex } as never, touch),
+  };
+}
+const done = (s: CampaignState, o: Parameters<typeof full.apply>[1]) => { const r = api.apply(s, o); if (!r.ok) throw new Error(r.reason); return r; };
+
+describe('a campaign without ships', () => {
+  it('has nothing of ships on the page when the engine has none', () => {
+    const { sea: _, ...land } = api, m = open(scene(1), { api: land });
+    m.press(GATE);
+    expect(page.marks).toEqual([]);
+    expect(m.acts()).not.toContain('Harbor');
+  });
+  it('counts his armies as before', () => { open(scene(1)); expect(page.next).toMatchObject({ label: '1 army not moved', waiting: true }); });
+});
+
+describe('the fog over the water', () => {
+  const near = '-33,28';
+  it('a fleet out of sight leaves no trace', () => {
+    const own = fleet(900, 'valley', GATE, 'span', 2), show = (s: CampaignState) => {
+      const m = open(s), out: unknown[] = [];
+      m.armies.qa.fleet(900);
+      for (const hex of [NORTH, ...neighbours(NORTH)]) { m.point(hex); out.push(page.panel, [...page.lit], page.flags); }
+      return JSON.stringify([out, [...page.tags], page.said, page.next]);
+    };
+    const s = scene(1, own, fleet(901, 'cascadia', NORTH, 'fin', 6));
+    expect(api.sea.fleets(s).has(901)).toBe(false);
+    expect(show(s)).toBe(show(scene(1, own)));
+  });
+  it('one seen roughly gets no number and no kind, wherever he looks', () => {
+    const s = scene(1, fleet(900, 'valley', GATE, 'span', 2), fleet(901, 'cascadia', near, 'fin', 7));
+    expect(api.sea.fleets(s).get(901)!.detail).toBe('rough');
+    const m = open(s);
+    expect(page.tags.get('f901')).toBe(`Fleet 901\n${api.sea.fleets(s).get(901)!.size}`);
+    m.armies.qa.fleet(901);
+    m.armies.qa.fleet(900); m.point(near);
+    expect(m.panel()!.title).toBe('Attack the Fleet 901');
+    expect(page.said.join()).not.toMatch(/7 squadrons|Fin Boats|Testport fin/);
+  });
+});
+
+describe('a harbor', () => {
+  it('builds with one press, and says why not when it cannot', () => {
+    const s = scene(1), m = open(s);
+    m.armies.qa.harbor('san-francisco-bay');
+    expect(m.panel()!.name).toBe('San Francisco Bay harbor');
+    m.armies.panel.onAct('build:span');
+    expect(m.orders).toEqual([{ kind: 'build', harbor: 'san-francisco-bay', t: 'span' }]);
+    const poor = { ...s, economy: { ...s.economy!, treasury: { ...s.economy!.treasury, valley: { coin: 10, grain: 500 } } } }, p = open(poor);
+    p.armies.qa.harbor('san-francisco-bay');
+    expect(p.acts()).not.toContain('Build Span Galleys');
+    expect(p.panel()!.lines.join()).toContain('it costs 540 coin, and you have 10');
+  });
+  it('marks both mouths with their names', () => { open(scene(1)); expect(page.marks.map(m => m.gate).filter(Boolean).sort()).toEqual(['Golden Gate', 'Mouth of the Columbia']); });
+});
+
+describe('sailing', () => {
+  const s = scene(1, fleet(900, 'valley', GATE, 'span', 2));
+  it('with a mouse one press sails, and with a finger the second', () => {
+    const m = open(s); m.armies.qa.fleet(900); m.point(SEA);
+    expect(m.facts()[0]).toMatch(/^Arrives this turn, \d/);
+    m.press(SEA);
+    expect(m.orders).toEqual([{ kind: 'sail', fleet: 900, to: SEA }]);
+    const t = open(s, { touch: true }); t.armies.qa.fleet(900); t.press(SEA);
+    expect(t.orders).toEqual([]);
+    expect(t.panel()!.march).toBe('Sail');
+    t.press(SEA);
+    expect(t.orders).toHaveLength(1);
+  });
+  it('keeps the reach lit while he looks at a way', () => { const m = open(s); m.armies.qa.fleet(900); const lit = page.lit.length; expect(lit).toBeGreaterThan(100); m.point(SEA); expect(page.lit).toHaveLength(lit); });
+  it('is refused at a mouth in the words of the engine', () => {
+    const m = open(scene(1, fleet(900, 'valley', '-33,-24', 'span', 1))); m.armies.qa.fleet(900); m.point(BEHIND);
+    expect(m.panel()).toMatchObject({ title: 'No way there', blocked: true, lines: ['Morivik holds the mouth of the Columbia, and lets nobody else through.'] });
+    m.press(BEHIND);
+    expect(m.orders).toEqual([]);
+  });
+  it('shows a flag for each turn of a far voyage, the storm of its winter turn, and Stop on the way', () => {
+    const far = scene(3, fleet(900, 'valley', SEA, 'span', 1, { left: 2280 })), plan = api.sea.plan(far, 900, NORTH)!, m = open(far);
+    m.armies.qa.fleet(900); m.point(NORTH);
+    expect(plan.stops).toHaveLength(2);
+    expect(page.flags.map(f => [f.goal, f.storm])).toEqual([[false, undefined], [true, `Storm ${plan.storms![1]}%`]]);
+    expect(m.facts()).toContain(`Storm danger: ${plan.storms![1]}% on turn 2`);
+    const under = open(done(far, { kind: 'sail', fleet: 900, to: NORTH }).state); under.armies.qa.fleet(900);
+    expect(under.panel()!.stop).toBe(true);
+  });
+  it('joins a fleet of his that he holds or Shift-clicks', () => {
+    const m = open(scene(1, fleet(900, 'valley', '-31,27', 'span', 2), fleet(901, 'valley', SEA, 'span', 1)));
+    m.armies.qa.fleet(900);
+    const u = m.armies.qa.ships().at.find(f => f.id === 901)!;
+    m.armies.hold(u.pos[0] * 40, -u.pos[1] * 40, false);
+    expect(m.orders).toEqual([{ kind: 'sail', fleet: 900, to: SEA }]);
+  });
+});
+
+describe('aboard and ashore', () => {
+  const s0 = scene(1, fleet(900, 'valley', GATE, 'span', 6)), me = armyOf(s0, 'valley'), s = put(s0, me.id, { hex: GATE });
+  it('goes aboard with one press, or says there is no room', () => {
+    const m = open(s); m.armies.qa.select(me.id);
+    m.armies.panel.onAct(`embark:${me.id}:900`);
+    expect(m.orders).toEqual([{ kind: 'embark', army: me.id, fleet: 900 }]);
+    const tight = open({ ...s, fleets: [fleet(900, 'valley', GATE, 'span', 1)] }); tight.armies.qa.fleet(900);
+    expect(tight.acts().join()).not.toContain('aboard');
+    expect(tight.panel()!.lines.join()).toMatch(/room/i);
+  });
+  it('shows exactly the hexes where the engine lets it ashore, and lands with a press on one', () => {
+    const on = done(s, { kind: 'embark', army: me.id, fleet: 900 }).state, m = open(on), can = [GATE, ...neighbours(GATE)].filter(to => api.apply(on, { kind: 'land', fleet: 900, to }).ok);
+    m.armies.qa.fleet(900); m.armies.panel.onAct('ashore');
+    expect([...page.lit].sort()).toEqual([...can].sort());
+    m.point('-28,30'); m.press('-28,30');
+    expect(m.orders).toEqual([{ kind: 'land', fleet: 900, to: '-28,30' }]);
+  });
+});
+
+describe('winter at sea', () => {
+  const out = fleet(900, 'valley', '-31,27', 'span', 3);
+  it('reminds him of a fleet that lies out, and not of one in harbor or in summer', () => {
+    open(scene(4, out)); expect(page.next!.label).toBe('1 army not moved\n1 fleet in danger');
+    open(scene(4, { ...out, hex: GATE })); expect(page.next!.label).toBe('1 army not moved');
+    open(scene(2, out)); expect(page.next!.label).toBe('1 army not moved');
+  });
+  /** The first campaign of many in which the storm does what the scene needs. */
+  const luck = (s: CampaignState, want: (after: CampaignState) => boolean) => { for (let k = 0; k < 600; k++) { const t = { ...s, rng: (s.rng + k * 7919) >>> 0 }, r = api.apply(t, { kind: 'sail', fleet: 900, to: '-38,10' }); if (r.ok && want(r.state)) return { s: t, r }; } throw new Error('no such luck'); };
+  const frail = { ...out, ships: out.ships.map(x => ({ ...x, hull: 5 })) };
+
+  it('sails first, then is lost: it goes down, its tag goes, and nothing of it is left', async () => {
+    const { s, r } = luck(scene(4, frail), a => !a.fleets?.some(f => f.id === 900)), shots = film(r.events, [], r.state, look(api, r.state), s);
+    expect(shots.map(x => x.do)).toEqual(['sail', 'tell', 'storm']);
+    expect(shots[2]).toEqual({ do: 'storm', fleet: 900, sinks: true });
+    const m = open(s); let most = 0;
+    m.armies.qa.fleet(900);
+    await m.play(r.events, r.state, () => { most = Math.max(most, page.squalls); });
+    expect(most).toBe(1);
+    expect([page.squalls, page.tags.has('f900'), m.armies.qa.ships().at]).toEqual([0, false, []]);
+    expect(m.told.map(e => e.text).join()).toContain('is lost in a winter storm');
+  });
+  it('is shaken and sails on when it lives through it, and Skip ends that too', async () => {
+    const { s, r } = luck(scene(4, out), a => a.fleets?.some(f => f.id === 900 && f.ships.some(x => x.hull < 100)) ?? false);
+    expect(film(r.events, [], r.state, look(api, r.state), s).filter(x => x.do === 'storm')).toEqual([{ do: 'storm', fleet: 900 }]);
+    const m = open(s);
+    await m.play(r.events, r.state, () => m.armies.skip());
+    expect(page.squalls).toBe(0);
+    expect(m.armies.qa.ships().at).toMatchObject([{ id: 900, hex: '-38,10' }]);
+  });
+  it('does not take a fleet for lost that joined another after the storm', () => {
+    const { s, r } = luck(scene(4, out, fleet(901, 'valley', '-38,10', 'span', 1)), a => !a.fleets?.some(f => f.id === 900) && a.fleets!.find(f => f.id === 901)!.ships.some(x => x.hull < 100));
+    expect(JSON.stringify(film(r.events, [], r.state, look(api, r.state), s))).not.toContain('"sinks"');
+  });
+});
+
+describe('a sea battle', () => {
+  it('puts a card where it was, tells it in the news, and the ships that sail play their path', async () => {
+    const s = scene(1, fleet(900, 'valley', '-31,29', 'span', 6), fleet(901, 'southland', '-33,28', 'sunbeak', 3)), r = done(s, { kind: 'sail', fleet: 900, to: '-33,28' }), hexes = new Set<string>(), m = open(s);
+    const at = r.events.find(e => e.kind === 'seaBattle')!;
+    await m.play(r.events, r.state, () => { hexes.add(m.armies.qa.ships().at.find(f => f.id === 900)?.hex ?? ''); });
+    expect(page.cards).toEqual([at.sea!.hex]);
+    expect(m.told).toContain(at);
+    expect(hexes.size).toBeGreaterThan(1);
+  });
+  it('a side without a ship left goes down', () => {
+    // Of the same speed, so it cannot slip away.
+    const wreck = { ships: [{ id: 1, t: 'span', name: 'x', hull: 1 }] }, s = scene(1, fleet(900, 'valley', '-31,29', 'span', 8), fleet(901, 'southland', '-33,28', 'span', 1, wreck)), r = done(s, { kind: 'sail', fleet: 900, to: '-33,28' });
+    expect(r.events.find(e => e.sea)?.sea?.sides[1]).toMatchObject({ fleet: 901, ships: 1, sunk: 1 });
+    expect(film(r.events, [], r.state, look(api, r.state), s)).toContainEqual({ do: 'sink', fleet: 901 });
+  });
+});

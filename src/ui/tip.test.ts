@@ -208,6 +208,11 @@ describe('its place', () => {
     }
     expect([...sides].sort()).toEqual(['above', 'below', 'left', 'right']);
   });
+  it('is under it when something he looks at lies over it, and only while there is room', () => {
+    const win = { x: 8, y: 8, w: 828, h: 374 }, tip = { w: 300, h: 60 };
+    expect(placeTip({ x: 400, y: 200, w: 80, h: 44 }, tip, win, true)).toEqual({ side: 'below', x: 290, y: 252, h: 60 });
+    expect(placeTip({ x: 400, y: 300, w: 80, h: 44 }, tip, win, true).side).toBe('above');
+  });
   it('is over it when there is room', () => { expect(placeTip({ x: 400, y: 300, w: 80, h: 44 }, { w: 300, h: 60 }, { x: 8, y: 8, w: 828, h: 374 })).toEqual({ side: 'above', x: 290, y: 232, h: 60 }); });
 });
 
