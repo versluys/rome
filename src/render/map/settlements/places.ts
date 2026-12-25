@@ -28,9 +28,11 @@ export function harborsOf(list: readonly Harbor[], regions: RegionsFile, towns: 
 /** Lines cut into short pieces and filed by square, for asking how far the nearest one is. */
 export class LineIndex {
   private readonly cells = new Map<number, number[]>(); // ax, az, bx, bz, half width, ...
+  private readonly rounds = new Map<number, Float64Array>();
   private readonly key = (c: number, r: number) => (c + 5000) * 10000 + r + 5000;
   constructor(private readonly km: number) {}
   add(ax: number, az: number, bx: number, bz: number, half = 0): void {
+    this.rounds.clear();
     const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / this.km));
     for (let i = 0; i < n; i++) {
       const x0 = ax + ((bx - ax) * i) / n, z0 = az + ((bz - az) * i) / n, x1 = ax + ((bx - ax) * (i + 1)) / n, z1 = az + ((bz - az) * (i + 1)) / n, k = this.key(Math.floor((x0 + x1) / 2 / this.km), Math.floor((z0 + z1) / 2 / this.km));
@@ -38,16 +40,22 @@ export class LineIndex {
       a.push(x0, z0, x1, z1, half);
     }
   }
+  /** All the pieces in a square and the two rows of squares around it. Neighbors ask again and again, so it is gathered once. */
+  private round(c: number, r: number): Float64Array {
+    const key = this.key(c, r);
+    let a = this.rounds.get(key);
+    if (!a) { const all: number[] = []; for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) for (const v of this.cells.get(this.key(c + i, r + j)) ?? []) all.push(v); this.rounds.set(key, a = Float64Array.from(all)); }
+    return a;
+  }
   /** Km from a point to the edge of the nearest line, or Infinity past about one square away. */
   edge(x: number, z: number): number {
-    const c = Math.floor(x / this.km), r = Math.floor(z / this.km);
+    const a = this.round(Math.floor(x / this.km), Math.floor(z / this.km));
     let best = Infinity;
-    for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) {
-      const a = this.cells.get(this.key(c + i, r + j));
-      if (a) for (let k = 0; k < a.length; k += 5) {
-        const ux = a[k + 2]! - a[k]!, uz = a[k + 3]! - a[k + 1]!, t = Math.min(1, Math.max(0, ((x - a[k]!) * ux + (z - a[k + 1]!) * uz) / (ux * ux + uz * uz || 1)));
-        best = Math.min(best, Math.hypot(x - a[k]! - t * ux, z - a[k + 1]! - t * uz) - a[k + 4]!);
-      }
+    for (let k = 0; k < a.length; k += 5) {
+      const ax = a[k]!, az = a[k + 1]!, ux = a[k + 2]! - ax, uz = a[k + 3]! - az, t = Math.min(1, Math.max(0, ((x - ax) * ux + (z - az) * uz) / (ux * ux + uz * uz || 1)));
+      // Asked a great many times while the map opens, and most pieces are farther off than one before: only those that may be nearer are measured.
+      const px = x - ax - t * ux, pz = z - az - t * uz, far = best + a[k + 4]!;
+      if (far > 0 && px * px + pz * pz < far * far * (1 + 1e-9)) best = Math.min(best, Math.hypot(px, pz) - a[k + 4]!);
     }
     return best;
   }

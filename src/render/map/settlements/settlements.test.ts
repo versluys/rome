@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { FactionCode, SettlementSize } from '../../../shared/hexmap';
 import { KIT, PARTS, ROOM } from './kit';
 import { clash, floorOf, floorY, HOMES, layout, matrix, type Place, type Site } from './layout';
+import { LineIndex } from './places';
 import { FOOT_KM } from './solid';
 
 const STYLES: FactionCode[] = ['valley', 'southland', 'cascadia', 'basin'], SIZES: SettlementSize[] = [1, 2, 3, 4, 5];
@@ -51,5 +52,21 @@ describe('settlements', () => {
     matrix({ part: 'wall', x: 0, z: 0, to: [0, 2], turn: Math.PI / 2, scale: 1, tone: 0 }, (_x, z) => z, m, 0);
     const end = (k: number) => [m[12]! + k * m[0]!, m[13]! + k * m[1]!, m[14]! + k * m[2]!];
     expect(end(-0.5)).toEqual([0, 0, 0]); expect(end(0.5)).toEqual([0, 2, 2]);
+  });
+});
+
+describe('how far the nearest line is', () => {
+  it('leaves nothing out to be fast: the same number as measuring every piece near by', () => {
+    const at = (k: number): number => ((k * 7919) % 1000) / 100, lines = Array.from({ length: 60 }, (_, k) => [at(k), at(k + 61), at(k) + at(k + 7) / 8 - 0.6, at(k + 61) + at(k + 23) / 8 - 0.6, k % 3 ? 0 : at(k + 5) / 20] as const), km = 2.5, all = new LineIndex(km);
+    for (const l of lines) all.add(...l);
+    let within = 0;
+    for (let i = 0; i < 40; i++) for (let j = 0; j < 40; j++) {
+      const x = i / 4, z = j / 4;
+      let best = Infinity;
+      for (const [ax, az, bx, bz, half] of lines) { const ux = bx - ax, uz = bz - az, t = Math.min(1, Math.max(0, ((x - ax) * ux + (z - az) * uz) / (ux * ux + uz * uz || 1))); best = Math.min(best, Math.hypot(x - ax - t * ux, z - az - t * uz) - half); }
+      if (best < 0) within++;
+      expect(all.edge(x, z)).toBeCloseTo(best, 12);
+    }
+    expect(within).toBeGreaterThan(20); // some of the points are in the water
   });
 });

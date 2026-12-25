@@ -12,7 +12,7 @@ import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import type { LakeRecord, LakesFile } from '../../../shared/hexmap';
 import type { Heightfield } from '../heightfield';
-import { inRings, triangulate, type Pt } from '../triangulate';
+import { crossings, inRings, triangulate, type Pt } from '../triangulate';
 import { GROUP, type MapContext, type MapLayer } from './layer';
 
 /** Water colors (draft; Art may restyle). Historic lakes look like any other water. */
@@ -52,13 +52,19 @@ export function prepareLakes(file: LakesFile, hf: Heightfield, bandPx: number): 
     const bw = i1 - i0 + 1, bh = j1 - j0 + 1;
     const inside = new Uint8Array(bw * bh), seed = new Uint8Array(bw * bh);
     let minInside = Infinity;
-    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-      const cx = west + (i + 0.5) * cellM, cy = north - (j + 0.5) * cellM;
-      if (cx < x0 || cx > x1 || cy < y0 || cy > y1) continue;
-      if (rec.polygons.some(p => inRings(cx, cy, p as Pt[][]))) {
-        const o = (j - j0) * bw + (i - i0);
-        inside[o] = 1; seed[o] = 1;
-        if (!hf.sea[j * W + i]) minInside = Math.min(minInside, hf.metres[j * W + i]!);
+    for (let j = j0; j <= j1; j++) {
+      const cy = north - (j + 0.5) * cellM;
+      if (cy < y0 || cy > y1) continue;
+      for (const poly of rec.polygons) {
+        const cuts = crossings(cy, poly as Pt[][]);
+        if (cuts.length) for (let i = i0, k = 0; i <= i1; i++) {
+          const cx = west + (i + 0.5) * cellM;
+          while (k < cuts.length && cuts[k]! <= cx) k++;
+          if (cx < x0 || cx > x1 || !((cuts.length - k) % 2)) continue;
+          const o = (j - j0) * bw + (i - i0);
+          inside[o] = 1; seed[o] = 1;
+          if (!hf.sea[j * W + i]) minInside = Math.min(minInside, hf.metres[j * W + i]!);
+        }
       }
     }
     // Cells holding a shore point count too, so lakes narrower than a cell are carved.
