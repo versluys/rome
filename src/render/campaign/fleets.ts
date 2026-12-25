@@ -178,6 +178,8 @@ export class Fleets {
   /** A button of the panel. True when it was one of these. */
   act(id: string): boolean {
     const u = this.own(), o = this.orders.get(id);
+    // A finger has no tooltip, so an attack first shows who is stronger, as a tap on the enemy does. The order goes out from there.
+    if (o?.kind === 'sail' && this.d.i.touch && this.units.some(x => !x.fleet.mine && x.fleet.hex === o.to)) { this.preview(o.to); return true; }
     if (o) { this.d.order(o); return true; }
     if (id === 'ashore' && u) { this.look = null; this.shore = this.shores(u).hexes; this.lit = ''; u.size = SHORE_SIZE; return true; }
     if (id === 'aboard') { this.back(); return true; }

@@ -227,6 +227,19 @@ describe('an attack on a phone', () => {
     expect(small[1]).toMatch(/^(Will fight|Will slip away|May fight or slip away)$/);
     expect(small).toHaveLength(2);
   });
+  it('shows the odds before the button of an offer attacks, and with a mouse attacks at once', () => {
+    const s = scene(1, fleet(900, 'valley', '-31,29', 'span', 6), fleet(901, 'southland', '-33,28', 'sunbeak', 3)), m = open(s, { touch: true });
+    m.armies.qa.fleet(900);
+    expect(m.acts()).toContain('Attack the Fleet 901');
+    m.armies.panel.onAct('sail:901');
+    expect(m.orders).toEqual([]);
+    expect(m.armies.qa.ships().look).toBe('-33,28');
+    expect(m.facts()[0]).toMatch(/^6 squadrons against /);
+    m.armies.qa.go();
+    expect(m.orders).toEqual([{ kind: 'sail', fleet: 900, to: '-33,28' }]);
+    const d = open(s); d.armies.qa.fleet(900); d.armies.panel.onAct('sail:901');
+    expect(d.orders).toHaveLength(1);
+  });
 });
 
 describe('a sea battle', () => {
