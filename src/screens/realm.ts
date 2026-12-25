@@ -1,14 +1,19 @@
 // The panel of his whole realm (#306): hunger, his cities and who can train, taxes, buying grain, and the accounts.
-import { FACTION_NAMES, TAX_LEVELS, type HouseOrder, type PlaceId, type RealmView, type TaxLevel } from '../shared/campaign';
+import { FACTION_NAMES, TAX_LEVELS, type HouseOrder, type PlaceId, type PlaceView, type RealmView, type TaxLevel } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
 import { h } from '../ui/aar/dom';
 import { accounts, heading, many, num, purse, signed, sum, unitLabel, type Holding } from './household';
 import { button, explained, keyed, type Button, type Page } from './page';
+import { tradeSection, type TradeBook } from './trade';
 
 export interface RealmInput {
   readonly player: FactionCode;
   readonly realm: RealmView;
   readonly all: readonly Holding[];
+  /** Every place he knows, for where a caravan goes. */
+  readonly places: ReadonlyMap<PlaceId, PlaceView>;
+  /** Missing while the map does not tell of trade. */
+  readonly trade?: TradeBook;
   readonly wrong: string;
   order(o: HouseOrder): void;
   go(place: PlaceId): void;
@@ -57,8 +62,10 @@ export function realmPage(i: RealmInput): Page {
   const grain = h('section', { class: 'panel' }, explained(heading('Buy grain', 'grain'), 'Traders sell at a poor price, and nobody buys grain from you yet. Your granaries hold only so much: what is over that at the end of the turn rots.'),
     !room ? h('p', { text: 'Your granaries are full.' }) : h('div', { class: 'three' }, ...AMOUNTS.map(n => buy(n, `${n} grain`, `grain:${n}`)), most > 0 && !AMOUNTS.some(n => n === most) && buy(most, `${num(most)} grain, ${most === room ? 'all that fits' : 'all you can pay'}`, 'grain:most', 'all')));
 
+  const trade = i.trade && tradeSection({ player: i.player, all, places: i.places, trade: i.trade, turn: (to, open) => i.order({ kind: 'trade', to, open }) });
+
   return {
     title: FACTION_NAMES[i.player], backLabel: 'Back to map', cls: 'house', wrong: i.wrong, tools: [purse(r)],
-    body: [...(hunger ? [hunger] : []), h('div', { class: 'cols' }, h('div', {}, cities), h('div', {}, taxes, grain, accounts(r.coin, r.grain)))],
+    body: [...(hunger ? [hunger] : []), h('div', { class: 'cols' }, h('div', {}, cities), h('div', {}, taxes, grain, trade, accounts(r.coin, r.grain)))],
   };
 }

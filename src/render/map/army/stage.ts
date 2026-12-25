@@ -67,6 +67,8 @@ export class Stage<U extends Figure> {
 
   /** km drawn per metre of the figure, at the camera's distance. */
   scale(): number { return ((NEAR_KM * (this.i.small ? 1.25 : 1)) / MAN_M) * (this.i.camera.dist / NEAR_DIST) ** GROW; }
+  /** How tall a man of an army is on the screen, device pixels. */
+  manPx(): number { const c = this.i.camera; return (this.scale() * MAN_M * this.i.root.clientHeight * 0.9) / (2 * c.dist * Math.tan(c.cam.fov / 2)) * Math.min(2, window.devicePixelRatio || 1); }
   /** The pace for a march of `km`. */
   pace(km: number): number { return Math.min(JOG, Math.max(WALK, km / (this.scale() * MARCH_S))); }
 
@@ -154,7 +156,7 @@ export class Stage<U extends Figure> {
 
   /** Stand every figure in its place at the size the camera asks for. Called again whenever the camera moves. */
   pose(dt: number): void {
-    const k = this.scale(), c = this.i.camera, px = (k * MAN_M * this.i.root.clientHeight * 0.9) / (2 * c.dist * Math.tan(c.cam.fov / 2)) * Math.min(2, window.devicePixelRatio || 1);
+    const k = this.scale(), px = this.manPx();
     // Frames may be far apart when only the banner moves, so the wind gets the time that has really passed.
     const wind = Math.max(dt, Math.min(0.12, this.sinceWave));
     this.sinceWave = 0;

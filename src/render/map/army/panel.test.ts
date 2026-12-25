@@ -5,25 +5,25 @@ import { fitVisible } from '..';
 import { sideHtml, smallState, swipe, wasFolded, wordsHtml, type PanelState } from './panel';
 
 const words = (html: string): string => html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
-const idle: PanelState = { name: 'Aquilar army', note: '576 men in 10 units', left: 24, allowance: 24, lines: [], help: 'Tap a hex.' };
+const idle: PanelState = { name: 'General Aurelio', note: '576 men in 10 units', left: 24, allowance: 24, lines: [], help: 'Tap a hex.' };
 const way: PanelState = { ...idle, note: undefined, brief: '576 men', title: 'Attack Antelope', facts: [{ text: 'Will fight', tip: 'A garrison always fights.', more: true }, { text: 'Arrives this turn, 8.7 movement', tip: 'Road all the way.' }], march: 'Attack' };
 
 describe('the small panel', () => {
   afterEach(() => { vi.unstubAllGlobals(); });
 
   it('has the army, its men, its movement and the way, with the order when there is one', () => {
-    expect(words(wordsHtml(smallState(idle)))).toBe('Aquilar army 576 men in 10 units, 24.0 of 24 movement');
-    expect(words(wordsHtml(smallState(way)))).toBe('Attack Antelope Aquilar, 576 men, 24.0 movement Arrives this turn, 8.7 movement');
+    expect(words(wordsHtml(smallState(idle)))).toBe('General Aurelio 576 men in 10 units, 24.0 of 24 movement');
+    expect(words(wordsHtml(smallState(way)))).toBe('Attack Antelope General Aurelio, 576 men, 24.0 movement Arrives this turn, 8.7 movement');
     expect(sideHtml(way, true, true, true)).toContain('A garrison always fights.');
     expect(words(sideHtml(idle, true, true, true))).toBe('');
     expect(words(sideHtml(way, true, true, true))).toBe('Attack');
     // An enemy beside him is one tap away on the small panel too, the other orders are on the open one.
-    const beside = { ...idle, acts: [{ id: 'go:1,1', label: 'Attack the Tallas army', main: true }, { id: 'join:2', label: 'Join with the Second Aquilar army' }] };
-    expect(words(sideHtml(beside, true, true, true))).toBe('Attack the Tallas army');
+    const beside = { ...idle, acts: [{ id: 'go:1,1', label: 'Attack General Theron', main: true }, { id: 'join:2', label: 'Join with Captain Valerio' }] };
+    expect(words(sideHtml(beside, true, true, true))).toBe('Attack General Theron');
     expect(words(sideHtml(beside, true, true, false))).toBe('Done');
     // Hold is on both, and what he is doing stands before his men, so it takes no line (#301).
-    const holds = { ...idle, state: { text: 'Holding', tip: 'He does not run.' }, acts: [{ id: 'hold', label: 'Stop holding', small: true as const }, { id: 'join:2', label: 'Join with the Second Aquilar army' }] };
-    expect(words(wordsHtml(smallState(holds)))).toBe('Aquilar army Holding, 576 men in 10 units, 24.0 of 24 movement');
+    const holds = { ...idle, state: { text: 'Holding', tip: 'He does not run.' }, acts: [{ id: 'hold', label: 'Stop holding', small: true as const }, { id: 'join:2', label: 'Join with Captain Valerio' }] };
+    expect(words(wordsHtml(smallState(holds)))).toBe('General Aurelio Holding, 576 men in 10 units, 24.0 of 24 movement');
     expect(words(sideHtml(holds, true, true, true))).toBe('Stop holding');
     expect(sideHtml(holds, true, true, true)).toContain('He does not run.'); expect(wordsHtml(holds)).toContain('data-tip="He does not run."');
     expect(sideHtml(idle, true, true, true)).toContain('The arrow makes this small and opens it again');

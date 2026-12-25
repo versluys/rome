@@ -254,6 +254,16 @@ export class MapCamera {
     return { x: ((v.x + 1) / 2) * this.wide, y: ((1 - v.y) / 2) * this.high };
   }
 
+  /** The same into `out`, with nothing made anew, for what is asked many times a frame. False when it is behind the camera. */
+  project(x: number, y: number, z: number, out: { x: number; y: number }): boolean {
+    const v = this.cam.getViewMatrix().m, p = this.cam.getProjectionMatrix().m;
+    const a = x * v[0]! + y * v[4]! + z * v[8]! + v[12]!, b = x * v[1]! + y * v[5]! + z * v[9]! + v[13]!, c = x * v[2]! + y * v[6]! + z * v[10]! + v[14]!;
+    if (c <= 0) return false;
+    const w = a * p[3]! + b * p[7]! + c * p[11]! + p[15]!;
+    out.x = (((a * p[0]! + b * p[4]! + c * p[8]! + p[12]!) / w + 1) / 2) * this.wide; out.y = ((1 - (a * p[1]! + b * p[5]! + c * p[9]! + p[13]!) / w) / 2) * this.high;
+    return true;
+  }
+
   panBy(dx: number, dz: number): void { this.tx += dx; this.tz += dz; this.apply(); }
 
   /** Zoom by a factor (below 1 moves in), keeping the ground point under px, py where it is. */

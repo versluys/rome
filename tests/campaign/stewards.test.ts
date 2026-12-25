@@ -30,7 +30,8 @@ describe('a steward', () => {
       g.s = { ...g.s, armies: [...g.s.armies.filter(a => a.faction !== 'cascadia'), ...all] };
       end(g);
       const left = g.s.armies.filter(a => a.faction === 'cascadia');
-      expect(left.map(a => a.name), `${n} armies, the general in ${who}`).toEqual([`Host ${Math.max(who, 0)}`]);
+      expect(left.map(a => a.id), `${n} armies, the general in ${who}`).toEqual([800 + Math.max(who, 0)]);
+      expect(left[0]!.name).toMatch(who < 0 ? /^Morivik army of Captain / : /^Morivik army of General /);
       expect(left[0]!.units.map(u => u.id).sort()).toEqual(all.flatMap(a => a.units.map(u => u.id)).sort());
       end(g); // and the campaign goes on
     }
@@ -55,7 +56,7 @@ describe('a steward', () => {
   });
 
   it('acts once, when the player ends his turn: a battle in the player\'s own turn sets nobody marching', () => {
-    const g = at(game(), '22,0'), twin: CampaignArmy = { ...g.army('cascadia'), id: 800, name: 'Second Morivik army', hex: '24,0', units: foot(810, 300) };
+    const g = at(game(), '22,0'), twin: CampaignArmy = { ...g.army('cascadia'), id: 800, name: 'Morivik army of Captain Brennic', hex: '24,0', units: foot(810, 300) };
     g.s = { ...g.s, armies: [...g.s.armies, twin] };
     g.do({ kind: 'march', army: g.army('basin').id, to: '24,0' }).fight(-1, [0.9, 0.9]);
     expect(g.s.battle).toBeUndefined();
@@ -133,7 +134,7 @@ describe('a steward', () => {
   it('calls a beaten army out of a capital again when nobody stronger is near, and leaves small bands and the garrison inside', () => {
     const out = (men: number, foe: [string, number]): Game => { const g = at(game(), foe[0]); size(g, 'basin', foe[1]); inside(g, 'capital:r-Rogue', men); return end(g); };
     const g = out(STEWARD_SALLY, ['0,0', 500]);
-    expect(g.s.armies.at(-1)).toMatchObject({ faction: 'cascadia', name: 'Second Morivik army', hex: '40,0', left: 0 });
+    expect(g.s.armies.at(-1)).toMatchObject({ faction: 'cascadia', name: 'Morivik army of Captain Brennic', hex: '40,0', left: 0 });
     expect(g.s.garrisons).toEqual({});
     expect(out(STEWARD_SALLY - 1, ['0,0', 500]).s.armies).toHaveLength(2);
     expect(out(STEWARD_SALLY, ['44,0', 5000]).s.garrisons).toHaveProperty(['capital:r-Rogue']);
@@ -148,7 +149,7 @@ describe('a steward', () => {
     end(real);
     expect(real.s.garrisons![hood]).toEqual(s.garrisons![hood]);
     expect(count(real.s.armies.at(-1)!)).toBeGreaterThanOrEqual(300); // and their losses are made up while they are inside
-    expect(real.events).toHaveLength(1); // and nobody is told
+    expect(real.events.map(e => e.kind).filter(k => k !== 'caravan')).toEqual(['turn']); // and nobody is told. His own caravan setting out is another matter (#257)
   });
 });
 

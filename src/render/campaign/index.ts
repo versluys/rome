@@ -8,6 +8,8 @@
 //   seen.ts     the armies as the player sees them: everything drawn or said goes through here (#280)
 //   fleets.ts   the fleets and harbors on the map, for armies.ts (#316)
 //   sea.ts      ships as the player sees them, and every word about them (tested)
+//   caravans.ts the caravans of the tin road, for armies.ts, and the roads they take (#257)
+//   tin-road.ts every word about them, and the way one has walked (tested)
 //   film.ts     what is shown after an order, in which order
 //   roster.ts   an army's unit cards, its tag, and the words for another faction's army
 //   aim.ts      whether an army may attack another or a place, and whether that one would stand
@@ -48,7 +50,7 @@ const heldBy = (f: RegionsFile, owner: Readonly<Record<string, FactionCode>>): R
 
 export const openCampaign: OpenCampaign = async (root, start, host) => {
   const files = await loadMapFiles().catch((e: unknown) => { console.warn(e); throw new Error('The map files could not be loaded. Check the signal and try again.'); });
-  const api = createCampaign(worldOf(files)), game = new OpenGame(root, host, files, api, 'turn' in start ? start : api.newGame(start satisfies NewCampaign));
+  const api = createCampaign(worldOf(files)), game = new OpenGame(root, host, files, api, 'turn' in start ? (api.open?.(start) ?? start) : api.newGame(start satisfies NewCampaign));
   try { await game.open(); } catch (e) { game.close(); throw e; }
   return game;
 };
@@ -106,7 +108,8 @@ class OpenGame implements CampaignView, Table {
 
   state(): CampaignState { return this.turns.state; }
   canSave(): boolean { return !this.turns.fighting; }
-  readonly books: CampaignView['books'] = { realm: () => this.api.realm(this.state()), city: p => this.api.city(this.state(), p), places: () => this.api.places(this.state()) };
+  readonly books: CampaignView['books'] = { realm: () => this.api.realm(this.state()), city: p => this.api.city(this.state(), p), places: () => this.api.places(this.state()),
+    trade: { caravans: () => this.api.trade!.caravans(this.state()), roads: () => this.api.trade!.roads(this.state()), buying: () => this.api.trade!.buying(this.state()), idle: () => this.api.trade!.idle(this.state()), partners: () => this.api.trade!.partners(this.state()) } };
   keep(o: HouseOrder): true | string { return this.turns.keep(o); }
   pause(on: boolean): void { this.paused = on; this.map?.pause(on); this.battle?.pause(on); }
   close(): void {

@@ -44,7 +44,7 @@ export const TYPES = {
   // so Tallas has no army list yet. Its Archers and Skirmishers are the shared units below.
   // Cornel Lances were approved at 40 men and charge 15; 36 and 12 keep Torcbearers a match for them.
   cl_lance:  { key: 'cl_lance', label: 'Cornel Lances', cls: 'cav', mounted: true, weight: 'heavy', men: 36, files: 10, sp: 2.4, rk: 3.2, walk: 3.0, run: 8.5, atk: 11, dsk: 5, arm: 5, shd: 0, chg: 12, mor: 13, disc: 0.75, val: 2.12, rad: 0.95, reach: 1.9,
-    cost: { coin: 555, grain: 15, manpower: 108 } },
+    cost: { coin: 555, grain: 15, manpower: 108, bronze: 8 } },
   ta_hinge:  { key: 'ta_hinge', label: 'Hinge Guards', cls: 'inf', men: 80, files: 20, sp: 1.15, rk: 1.35, walk: 2.3, run: 4.9, atk: 9, dsk: 6, arm: 3, shd: 4, chg: 5, mor: 12, disc: 0.75, val: 1.01, rad: 0.4, reach: 1.15,
     cost: { coin: 490, grain: 8, manpower: 80 } },
   ta_levy:   { key: 'ta_levy', label: 'Hide Shields', cls: 'inf', men: 100, files: 25, sp: 1.1, rk: 1.3, walk: 2.1, run: 4.6, atk: 8, dsk: 4, arm: 1, shd: 4, chg: 3, mor: 10, disc: 0.4, val: 0.73, rad: 0.4, reach: 1.15, special: 'wall',
@@ -65,7 +65,7 @@ export const TYPES = {
     mis: { atk: 6, ap: false, range: 150, ammo: 30, reload: 5.2, hs: 38, kind: 0 },
     cost: { coin: 340, grain: 8, manpower: 72 } },
   al_kiln:   { key: 'al_kiln', label: 'Kiln Riders', cls: 'cav', mounted: true, weight: 'heavy', men: 25, files: 8, sp: 2.4, rk: 3.2, walk: 3.0, run: 6.8, atk: 9, dsk: 5, arm: 11, shd: 0, chg: 9, mor: 14, disc: 0.8, val: 2.2, rad: 0.95, reach: 1.9,
-    cost: { coin: 520, grain: 10, manpower: 75 } },
+    cost: { coin: 520, grain: 10, manpower: 75, bronze: 10 } },
   al_noon:   { key: 'al_noon', label: 'Noon Guard', cls: 'cap', mounted: true, men: 16, files: 8, sp: 2.4, rk: 3.2, walk: 3.0, run: 7.4, atk: 8, dsk: 5, arm: 8, shd: 2, chg: 8, mor: 15, disc: 0.9, val: 2.05, rad: 0.95, reach: 1.9,
     cost: { coin: 0, grain: 7, manpower: 0 } },
 

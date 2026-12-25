@@ -281,7 +281,7 @@ describe('an army and a fleet', () => {
 
   it('is refused without room, without time, in another place, and with an army aboard', () => {
     const g = carried(), id = g.army('cascadia').id, no = (s: CampaignState): string => new Game(g.api, s).no({ kind: 'embark', army: id, fleet: 900 });
-    expect(no({ ...g.s, fleets: [fleet(900, 'cascadia', '0,0', 'fin', 3)] })).toBe('The Fleet 900 has room for 480 men. The Morivik army has 600.');
+    expect(no({ ...g.s, fleets: [fleet(900, 'cascadia', '0,0', 'fin', 3)] })).toBe('The Fleet 900 has room for 480 men. The army of Captain Brennic has 600.');
     expect(no(put(g.s, id, { left: 99 }))).toContain('Too little of the season is left');
     expect(no(put(g.s, id, { hex: '1,0' }))).toContain('not in the same place');
     expect(no({ ...g.s, fleets: [fleet(900, 'cascadia', '0,0', 'fin', 10, { army: { ...g.army('cascadia'), id: 4000, units: foot(4001, 10) } })] })).toContain('aboard the Fleet 900 already');
@@ -459,7 +459,7 @@ describe('a fleet that is split', () => {
     expect(g.no({ kind: 'detach', fleet: 950, ships: [951] })).toContain('is not yours to command');
     expect(g.no({ kind: 'detach', fleet: 1, ships: [951] })).toBe('That fleet is no more.');
     g.s = { ...g.s, armies: g.s.armies.filter(a => a.id !== army.id), fleets: g.s.fleets!.map(f => (f.id === 900 ? { ...f, army } : f)) };
-    expect(g.no({ kind: 'detach', fleet: 900, ships: [901] })).toBe('The Morivik army aboard has 330 men, and the squadrons that stay have room for 320.');
+    expect(g.no({ kind: 'detach', fleet: 900, ships: [901] })).toBe('The army of Captain Brennic aboard has 330 men, and the squadrons that stay have room for 320.');
   });
 
   it('leaves the army aboard with the old fleet, and both sail their own way', () => {

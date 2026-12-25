@@ -1,7 +1,7 @@
 // What becomes of a march at another army (#280), or at a capital or town of another faction (#297), asked of the
 // engine and never worked out here.
 import type { CampaignApi, CampaignState } from '../../shared/campaign';
-import { menOf, strengthOf, garrisonAs, inCity, type Force, type OwnArmy, type SeenArmy, type SeenPlace } from './seen';
+import { menOf, strengthOf, garrisonAs, inCity, called, type Force, type OwnArmy, type SeenArmy, type SeenPlace } from './seen';
 import type { PanelFact } from '../map/army/panel';
 
 export type Aim =
@@ -96,7 +96,7 @@ export function cityWords(army: OwnArmy, foe: SeenArmy, p: SeenPlace, seen: read
 export function aimWords(army: OwnArmy, foe: SeenArmy, aim: Exclude<Aim, { kind: 'no' }>): AimWords {
   const sure = aim.kind === 'fights', flees = aim.kind === 'flees', rough = foe.detail === 'rough';
   return {
-    title: `${sure ? 'Attack' : flees ? 'Chase' : 'March on'} the ${foe.name}`, go: sure ? 'Attack' : flees ? 'Chase' : 'March',
+    title: `${sure ? 'Attack' : flees ? 'Chase' : 'March on'} ${called(foe.name)}`, go: sure ? 'Attack' : flees ? 'Chase' : 'March',
     facts: [odds(army, foe), sure ? { text: 'Will fight', tip: 'It stands and gives battle. An army that is far outnumbered would slip away.' }
       : flees ? rough ? { text: 'Likely to flee', tip: 'It looks far outnumbered. Expect it to slip away rather than fight.' } : { text: 'Will flee', tip: 'It is far outnumbered and slips away, so expect no battle.' }
         : rough ? { text: 'May fight or flee', tip: 'It may give battle, or slip away if your army is far bigger.' } : { text: 'May be gone', tip: 'It may have moved by the time you get there.' }],

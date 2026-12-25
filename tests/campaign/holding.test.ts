@@ -53,10 +53,10 @@ describe('a march at held ground', () => {
     expect(me).toMatchObject({ hex: p.hexes.at(-1), left: 1500 });
     expect(me).not.toHaveProperty('goal');
     expect(g.s.battle).toBeUndefined();
-    expect(g.text).toMatch(/The Morivik army is in its way\.$/);
+    expect(g.text).toMatch(/The Morivik army of General Torvald is in its way\.$/);
     // From there the far goal is refused, the attack is one step, and going back is free.
     expect(g.api.plan(g.s, id, '20,0')).toBeNull();
-    expect(g.no({ kind: 'march', army: id, to: '20,0' })).toBe('The Morivik army bars the way at Seat cascadia. Attack it, or march another way.');
+    expect(g.no({ kind: 'march', army: id, to: '20,0' })).toBe('The Morivik army of General Torvald bars the way at Seat cascadia. Attack it, or march another way.');
     expect(new Game(g.api, g.s).do({ kind: 'march', army: id, to: '5,0' }).army('basin').left).toBe(1500 - 400);
     g.do({ kind: 'march', army: id, to: '10,0' });
     expect(g.s.battle).toMatchObject({ attacker: id, defender: foe });

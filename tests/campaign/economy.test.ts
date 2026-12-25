@@ -34,9 +34,9 @@ describe('the accounts', () => {
         if (o) g.do({ kind: 'recruit', place: c.place, t: o.t });
         const r = api.realm(g.s), cities = [...api.places(g.s).values()].filter(p => p.faction === faction).map(p => api.city(g.s, p.id)!), men = heads(g.s, faction);
         expect(r.treasury).toEqual(chest(g));
-        // The cities add up to the realm.
+        // The cities add up to the realm. The court and the trade in metal (#257) belong to no city, and no tax changes them.
         expect(cities.reduce((n, x) => n + total(x.coin), 0)).toBe(r.taxes[r.tax].coin);
-        expect(total(r.coin.filter(l => l.label !== 'Court'))).toBe(r.taxes[r.tax].coin);
+        expect(total(r.coin.filter(l => !['Court', 'Metal bought', 'Metal sold'].includes(l.label)))).toBe(r.taxes[r.tax].coin);
         expect(cities.filter(x => x.place.startsWith('capital:')).reduce((n, x) => n + x.men.grows, 0)).toBe(r.taxes[r.tax].men);
         const joins = g.s.economy!.training.filter(t => t.ready === g.s.turn + 1 && api.city(g.s, t.place)).reduce((n, t) => n + (TYPES as unknown as Record<string, { men: number }>)[t.t]!.men, 0);
         const pools = cities.filter(x => x.place.startsWith('capital:')).map(x => [x.place.slice(8), x.men.now + x.men.grows] as const);

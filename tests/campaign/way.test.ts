@@ -22,8 +22,8 @@ describe('an army that comes into sight on the march', () => {
     expect(g.army('basin')).toMatchObject({ hex: '30,0', left: 0, goal: '40,0' });
     expect(g.events).toEqual([
       { kind: 'marched', hex: `${first},0`, army: id, path: span(0, first), text: '' },
-      { kind: 'spotted', hex: '20,3', army: foe, text: 'The Morivik army comes into sight at Seat cascadia: several hundred men.' },
-      { kind: 'marched', hex: '30,0', army: id, path: span(first, 30), text: 'The Tallas army is on the march in the Seat valley region.' },
+      { kind: 'spotted', hex: '20,3', army: foe, text: 'The Morivik army of General Torvald comes into sight at Seat cascadia: several hundred men.' },
+      { kind: 'marched', hex: '30,0', army: id, path: span(first, 30), text: 'The army of General Theron is on the march in the Seat valley region.' },
     ]);
   });
 
@@ -38,8 +38,8 @@ describe('an army that comes into sight on the march', () => {
     expect(g.s.rng).toBe(rng);
     expect(g.events.map(e => [e.kind, e.path?.[0], e.hex, e.text])).toEqual([
       ['marched', '0,0', '8,0', ''],
-      ['spotted', undefined, '20,0', 'The Morivik army comes into sight at Seat cascadia: several hundred men.'],
-      ['marched', '8,0', '19,0', 'The Tallas army stops in the Seat valley region. The Morivik army is in its way.'],
+      ['spotted', undefined, '20,0', 'The Morivik army of General Torvald comes into sight at Seat cascadia: several hundred men.'],
+      ['marched', '8,0', '19,0', 'The army of General Theron stops in the Seat valley region. The Morivik army of General Torvald is in its way.'],
     ]);
     g.do({ kind: 'march', army: id, to: '20,0' });
     expect(kinds(g)).toEqual(['met']);
@@ -104,7 +104,7 @@ describe('an army that comes into sight on the march', () => {
     g.do({ kind: 'march', army: id, to: '10,0' });
     expect(g.events.map(e => [e.kind, e.path?.[0], e.hex])).toEqual([['marched', '0,0', '7,0'], ['spotted', undefined, '19,0'], ['slipped', '10,0', '18,0'], ['marched', '7,0', '10,0']]);
     expect(g.events[0]!.text).toBe('');
-    expect(g.events.at(-1)!.text).toBe('The Tallas army arrives in the Seat southland region.');
+    expect(g.events.at(-1)!.text).toBe('The army of General Theron arrives in the Seat southland region.');
   });
 });
 
@@ -123,7 +123,7 @@ describe('a goal several turns away', () => {
       const g = new Game(start.api, start.s).do({ kind: 'march', army: id, to: goal });
       expect(g.army('basin')).toMatchObject({ hex: '6,0', left: 0, goal: now });
       if (goal === now) expect(kinds(g)).toEqual(['marched', 'spotted', 'marched']);
-      else expect(g.events.at(-1)).toEqual({ kind: 'spotted', hex: '16,0', army: foe, text: 'The Morivik army is in the way of the Tallas army, which will stop before it.' });
+      else expect(g.events.at(-1)).toEqual({ kind: 'spotted', hex: '16,0', army: foe, text: 'The Morivik army of General Torvald is in the way of the army of General Theron, which will stop before it.' });
       g.do({ kind: 'endTurn' }); // autumn
       expect(g.events.some(e => e.kind === 'spotted')).toBe(false); // said once is enough
       g.s = reload(g.s);
@@ -158,12 +158,12 @@ describe('a goal several turns away', () => {
     by.do({ kind: 'endTurn' });
     expect(by.army('basin').hex).toBe('8,0');
     expect(by.army('basin')).not.toHaveProperty('goal');
-    expect(by.events.at(-1)!.text).toBe('The Tallas army stops on its way to the Seat cascadia region. The Aquilar army bars the way in the Seat cascadia region. Attack it, or march another way.');
+    expect(by.events.at(-1)!.text).toBe('The army of General Theron stops on its way to the Seat cascadia region. The Aquilar army of General Aurelio bars the way in the Seat cascadia region. Attack it, or march another way.');
   });
 
   it('of a second army ends before him too when the first one meets its enemy', () => {
     const g = game({ hexes: [...row(60), ...row(60, 9)], seats: { southland: '59,0', basin: '0,0', cascadia: '3,0', valley: '40,9' }, rules: { allowance: 8 } }), me = g.army('basin'), foe = g.army('valley').id;
-    const second: CampaignArmy = { ...me, id: 70, name: 'Second Tallas army', hex: '10,9', goal: '20,9', units: me.units.map((u, i) => ({ ...u, id: 71 + i })) };
+    const second: CampaignArmy = { ...me, id: 70, name: 'army of Captain Nikandros', hex: '10,9', goal: '20,9', units: me.units.map((u, i) => ({ ...u, id: 71 + i })) };
     g.s = put({ ...g.s, armies: [...g.s.armies, second], nextId: 99 }, me.id, { goal: '3,0' });
     g.s = put(g.s, foe, { hex: '26,9', goal: '20,9' }); // comes into sight before the battle stops the walking
     g.do({ kind: 'endTurn' });

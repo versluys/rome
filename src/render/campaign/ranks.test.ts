@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { createCampaign } from '../../campaign';
 import { Game, row, small } from '../../../tests/campaign/world';
 import { armyOffers, placeOffers } from './ranks';
+import { shortName } from './roster';
 import { look, lookPlaces, type OwnArmy } from './seen';
 
 const api = createCampaign(small({ hexes: row(14), seats: { basin: '0,0', valley: '9,0' } }));
@@ -16,10 +17,10 @@ describe('the orders a panel offers', () => {
     expect(offers.list.map(o => o.id)).toEqual(['split', 'garrison']);
     g.do(offers.list[0]!.order);
     const [one, two] = mine(g) as [OwnArmy, OwnArmy], join = armyOffers(api, g.s, two, [], [one], seat(g));
-    expect(join.list.map(o => o.label)).toEqual([`Join with the ${one.name}`]);
+    expect(join.list.map(o => o.label)).toEqual([`Join with ${shortName(one)}`]);
     expect(join.list[0]!.order).toEqual({ kind: 'join', army: two.id, into: one.id }); // whoever has the general keeps the name
     expect(join.no).toBeUndefined();
-    expect(join.list[0]!.tip).toBe(`The two become one army, the ${one.name}.`);
+    expect(join.list[0]!.tip).toBe(`The two become one army under ${shortName(one)}.`);
     g.do(join.list[0]!.order);
     const back = mine(g)[0]!, put = armyOffers(api, g.s, back, ids, [], seat(g)).list.find(o => o.id === 'garrison')!;
     g.do(put.order);
@@ -37,7 +38,7 @@ describe('the orders a panel offers', () => {
     g.do({ kind: 'split', army: a.id, units: [a.units[1]!.id] });
     g.s = { ...g.s, armies: g.s.armies.map(x => (x.id === a.id ? { ...x, units: [...x.units, ...Array.from({ length: 21 - x.units.length }, (_, i) => ({ ...x.units[1]!, id: 5000 + i }))] } : x)), nextId: 5100 };
     const [one, two] = mine(g) as [OwnArmy, OwnArmy];
-    expect(armyOffers(api, g.s, two, [], [one], seat(g))).toEqual({ list: [], no: `The ${one.name} cannot join: an army has at most 20 units, and this would be 22.` });
+    expect(armyOffers(api, g.s, two, [], [one], seat(g))).toEqual({ list: [], no: `${shortName(one)} cannot join: an army has at most 20 units, and this would be 22.` });
   });
   it('lets an army hold its ground, and go again, but asks nothing in his own city, where it holds anyway (#301)', () => {
     const g = game();

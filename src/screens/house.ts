@@ -6,6 +6,7 @@ import type { Question } from './dialog';
 import { holding, holdings, many } from './household';
 import type { Page } from './page';
 import { realmPage } from './realm';
+import { tradeOf } from './trade';
 
 export interface HouseUi {
   view(): CampaignView | null;
@@ -58,10 +59,10 @@ export class House {
   }
 
   private page(view: CampaignView): Page {
-    const { player } = view.state(), all = holdings(view, player), here = this.at === null ? undefined : all.find(x => x.at.id === this.at), order = (o: HouseOrder) => this.order(o);
+    const { player } = view.state(), trade = tradeOf(view), all = holdings(view, player), here = this.at === null ? undefined : all.find(x => x.at.id === this.at), order = (o: HouseOrder) => this.order(o);
     const realm = view.books.realm(), go = (place: PlaceId | null, key?: string) => this.open(place, key);
-    if (!here) { this.at = null; return realmPage({ player, realm, all, wrong: this.wrong, order, go }); }
-    return cityPage({ here, all, realm, wrong: this.wrong, order, go, picked: this.picked, pick: us => this.pick(us), sendOut: () => this.sendOut(), dismiss: u => void this.dismiss(u), cancel: (id, name) => void this.cancel(id, name) });
+    if (!here) { this.at = null; return realmPage({ player, realm, all, places: view.books.places(), ...(trade && { trade }), wrong: this.wrong, order, go }); }
+    return cityPage({ here, all, realm, ...(trade && { trade }), wrong: this.wrong, order, go, picked: this.picked, pick: us => this.pick(us), sendOut: () => this.sendOut(), dismiss: u => void this.dismiss(u), cancel: (id, name) => void this.cancel(id, name) });
   }
 
   private async dismiss(u: CampaignUnit): Promise<void> {
@@ -71,7 +72,7 @@ export class House {
   private async cancel(id: number, name: string): Promise<void> {
     const view = this.ui.view(), place = view && this.at !== null ? view.books.places().get(this.at) : undefined, c = place && holding(view!, place)?.city, t = c?.training.find(x => x.id === id);
     if (!c || !t) return;
-    const fresh = c.offers.find(o => o.t === t.t)?.turns === t.turnsLeft;
-    if (fresh || await this.ui.ask({ title: `Stop training the ${name}?`, body: ['The men come back. The coin does not.'], buttons: [{ value: 'yes', label: 'Stop training', look: 'danger' }] }) === 'yes') this.order({ kind: 'cancel', training: id });
+    const offer = c.offers.find(o => o.t === t.t), fresh = offer?.turns === t.turnsLeft;
+    if (fresh || await this.ui.ask({ title: `Stop training the ${name}?`, body: [`The men come back. The coin ${offer?.bronze ? 'and the bronze do' : 'does'} not.`], buttons: [{ value: 'yes', label: 'Stop training', look: 'danger' }] }) === 'yes') this.order({ kind: 'cancel', training: id });
   }
 }

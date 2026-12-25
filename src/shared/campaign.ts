@@ -46,6 +46,7 @@ export interface CampaignUnit {
 export interface CampaignArmy {
   readonly id: number;
   readonly faction: FactionCode;
+  /** After whoever leads it (Eric, #321): "army of Captain Serrano", and for another faction than the player's "Tallas army of General Theron". "The" goes before it. */
   readonly name: string;
   readonly hex: string;
   /** March allowance left this turn, in hundredths (MARCH_UNIT). */
@@ -86,7 +87,37 @@ export interface Training {
 }
 
 /** Spiral 2 (#306). For all four factions, by the same rules. A screen reads it through `realm` and `city`, which know the fog of war. */
+// ---- The tin road (spiral 3, #257, first slice). Every field is optional: a save from before it holds none of them. ----
+
+/** What travels. Copper and tin come out of the mines, and bronze is made of both. Grain, wine, cattle and timber may follow. */
+export type Good = 'copper' | 'tin' | 'bronze';
+export type Goods = Readonly<Partial<Record<Good, number>>>;
+
+/** A load on its way over land, hex by hex. Whoever's army stands in its way can stop or take it. */
+export interface Caravan {
+  /** Unique in the campaign, never reused. */
+  readonly id: number;
+  /** Whose people drive it, and who paid for it. The same when a faction moves its own goods. */
+  readonly from: FactionCode;
+  readonly to: FactionCode;
+  readonly load: Goods;
+  /** Where it set out and where it is going. */
+  readonly start: PlaceId;
+  readonly goal: PlaceId;
+  readonly hex: string;
+  /** The hexes still ahead, in order. The last is the goal's. */
+  readonly way: readonly string[];
+  /** What it carries was paid with, given back when it never arrives, if the rules say so. */
+  readonly paid?: number;
+}
+
 export interface Economy {
+  /** What lies in the stores of each capital and town, by place id. A cut road hurts when these run out. */
+  readonly stores?: Readonly<Record<PlaceId, Goods>>;
+  /** By id, smallest first. Those of others are in it too: ask `TradeApi.caravans`, never read it. */
+  readonly caravans?: readonly Caravan[];
+  /** Whom each faction sells no metal to. Itself in its own list: it buys none. Missing means it sells to everybody it can reach, and buys. */
+  readonly shut?: Readonly<Partial<Record<FactionCode, readonly FactionCode[]>>>;
   readonly treasury: Readonly<Record<FactionCode, Treasury>>;
   readonly taxes: Readonly<Record<FactionCode, TaxLevel>>;
   /** Men who can still be recruited, by region id. Whoever holds the region draws on them. */
@@ -215,6 +246,8 @@ export interface CampaignState {
   readonly economy?: Economy;
   /** The turn in which the next general of each faction comes of age (Eric, Dec 24). Missing in older saves. */
   readonly generals?: Readonly<Record<FactionCode, number>>;
+  /** How many generals of each faction have been given a name, so that no name comes back (#321). Missing in older saves. */
+  readonly namedGenerals?: Readonly<Partial<Record<FactionCode, number>>>;
   /** By id, smallest first. Missing while nobody has any. Other factions' fleets are in it too: ask `SeaApi.fleets`, never read it. */
   readonly fleets?: readonly CampaignFleet[];
   /** By id, smallest first. Missing while nobody builds any. */
@@ -247,6 +280,8 @@ export type CampaignOrder =
   | { readonly kind: 'muster'; readonly place: PlaceId; readonly units: readonly number[] }
   /** The setting for the whole realm. It counts from the end of this turn. */
   | { readonly kind: 'tax'; readonly level: TaxLevel }
+  /** Sell metal to this faction, or no longer (#257). With `to` his own faction: buy metal from others, or no longer. Caravans already on the road go on. */
+  | { readonly kind: 'trade'; readonly to: FactionCode; readonly open: boolean }
   /** Train a new unit in one of his places. */
   | { readonly kind: 'recruit'; readonly place: PlaceId; readonly t: string }
   /** Stop a training that has not finished. Started this turn, all of it comes back. Later the men do, and the coin does not. */
@@ -275,7 +310,7 @@ export type SeaOrder =
   | { readonly kind: 'detach'; readonly fleet: number; readonly ships: readonly number[] };
 
 /** Orders that keep house: nobody walks far and no battle comes of them. `muster` sends men out of a place under a captain, or a general who is among them. The panels over the map give these. */
-export type HouseOrder = Extract<CampaignOrder, { kind: 'muster' | 'tax' | 'recruit' | 'cancel' | 'refill' | 'disband' | 'buyGrain' }>;
+export type HouseOrder = Extract<CampaignOrder, { kind: 'muster' | 'tax' | 'recruit' | 'cancel' | 'refill' | 'disband' | 'buyGrain' | 'trade' }>;
 
 /**
  * How much the player knows of another faction's army (Eric, Dec 23: the fog of war is real). An army he
@@ -322,7 +357,7 @@ export interface RealmView {
   readonly treasury: Treasury;
   readonly tax: TaxLevel;
   /** What each tax level would bring in coin next turn, and how many men would grow up in the whole realm. */
-  readonly taxes: Readonly<Record<TaxLevel, { readonly coin: number; readonly men: number }>>;
+  readonly taxes: Readonly<Record<TaxLevel, { readonly coin: number; readonly men: number }>>; // of his places: without the court and the metal
   /** Next turn. The sum of the lines is the change. */
   readonly coin: readonly AccountLine[];
   readonly grain: readonly AccountLine[];
@@ -344,6 +379,8 @@ export interface RecruitOffer {
   /** Eaten every turn once it is trained. */
   readonly grain: number;
   readonly turns: number;
+  /** Bronze (#257), out of this place's stores and then those of his nearest places joined to it over his own land. Missing means it needs none. */
+  readonly bronze?: number;
   /** True, or why not now, in plain words. */
   readonly ok: true | string;
 }
@@ -361,7 +398,9 @@ export interface CityView {
   /** How many it can train at a time. */
   readonly slots: number;
   /** What making up all losses here costs, or null when nobody here has any. */
-  readonly refill: { readonly coin: number; readonly men: number; readonly units: readonly number[]; readonly ok: true | string } | null;
+  readonly refill: { readonly coin: number; readonly men: number; readonly units: readonly number[]; readonly bronze?: number; readonly ok: true | string } | null;
+  /** Its stores, what they gain or lose next turn, and what is on the road to it (#257). */
+  readonly stores?: readonly { readonly good: Good; readonly now: number; readonly change: number; readonly coming: number }[];
 }
 
 /**
@@ -378,13 +417,17 @@ export interface CampaignEvent {
    * into a place or called out of one. `trained`: a new unit is ready. `hungry`: men left or died for want of
    * grain, or will at the end of this turn. `sailed`: a fleet of the player's moved, or took an army aboard or put it
    * ashore. `ships`: a ship is ready, lost with its harbor, or another faction's fleet came into sight. `seaBattle`: see `sea`.
+   * `caravan`: one of his set out, came in, was stopped or was taken, or he took another's.
    */
-  readonly kind: 'marched' | 'met' | 'battle' | 'snow' | 'turn' | 'spotted' | 'slipped' | 'sheltered' | 'taken' | 'ranks' | 'trained' | 'hungry' | 'general' | 'sailed' | 'ships' | 'seaBattle';
+  readonly kind: 'marched' | 'met' | 'battle' | 'snow' | 'turn' | 'spotted' | 'slipped' | 'sheltered' | 'taken' | 'ranks' | 'trained' | 'hungry' | 'general' | 'sailed' | 'ships' | 'seaBattle' | 'caravan';
   readonly text: string;
   readonly hex?: string;
   readonly army?: number;
   readonly place?: PlaceId;
   readonly fleet?: number;
+  /** For `caravan`: which one, and what became of it. `raided`: he took it from others. */
+  readonly caravan?: number;
+  readonly fate?: 'sets out' | 'arrives' | 'turns back' | 'taken' | 'raided';
   /** For `seaBattle`. */
   readonly sea?: SeaBattleReport;
   /** For `marched`, `slipped`, `sheltered` and `sailed`: the hexes walked, start included, so the map can show it. */
@@ -532,7 +575,7 @@ export interface CampaignApi {
   battleWalls(s: CampaignState): readonly Wall[];
   /** How the pending battle can be settled without playing it, or null when none is pending or both sides could win it. May be missing: an engine without it never offers it. */
   settling?(s: CampaignState): SettleOffer | null;
-  /** Who leads an army: "General", or the name of the captain who leads one without a general. The same army keeps its captain. */
+  /** Who leads an army: "General Theron", or "Captain Nikandros" for one without a general. The same army keeps its captain. */
   leader(a: Pick<CampaignArmy, 'id' | 'faction' | 'units' | 'captain'>): string;
   /** The player's treasury, taxes and accounts. */
   realm(s: CampaignState): RealmView;
@@ -541,8 +584,29 @@ export interface CampaignApi {
   summary(s: CampaignState): CampaignSummary;
   /** Same state, same text, on every browser. */
   hash(s: CampaignState): string;
+  /** A state from a save, before it is shown: one from an older version gets what it lacks, such as the names of its generals. Optional only for the stub, as `sea` is. */
+  open?(s: CampaignState): CampaignState;
   /** Ships (#316). Optional only until the stub in tests/gates/campaign.test.ts has it. */
   readonly sea?: SeaApi;
+  /** Trade (#257). Optional for the same reason. */
+  readonly trade?: TradeApi;
+}
+
+/** A caravan the player sees. `load` is there when it is his, or near enough to count. `way` and `turns` only for his own; no `turns` while snow closes the way. */
+export interface CaravanView { readonly id: number; readonly from: FactionCode; readonly to: FactionCode; readonly hex: string; readonly mine: boolean; readonly load?: Goods; readonly way?: readonly string[]; readonly turns?: number }
+/** A road that metal can take between two factions, as the player knows it. `used`: the cheapest open one, while one of the two sells to the other and that one buys. `price`: the freight alone, for a full load of tin. `cut`: why nothing gets through now, in plain words, and `cutAt` the hex on the road where. */
+export interface TradeRoad { readonly id: string; readonly name: string; readonly between: readonly [FactionCode, FactionCode]; readonly hexes: readonly string[]; readonly turns: number; readonly price: number; readonly used: boolean; readonly cut?: string; readonly cutAt?: string }
+/** The tin road (#257). Never tells of a caravan or an army the player cannot see. */
+export interface TradeApi {
+  caravans(s: CampaignState): ReadonlyMap<number, CaravanView>;
+  /** The roads to and from the player's lands, the one in use first. */
+  roads(s: CampaignState): readonly TradeRoad[];
+  /** Whether his cities buy metal from others. Off after `trade` with his own faction and `open: false`. */
+  buying(s: CampaignState): boolean;
+  /** Why none of his cities will send for metal at the end of this turn, in plain words. Undefined when one will, or when none of his men need bronze. */
+  idle(s: CampaignState): string | undefined;
+  /** For each other faction: whether he sells to it and it to him, and what a load of tin or copper costs now, metal and freight together. */
+  partners(s: CampaignState): readonly { readonly faction: FactionCode; readonly sells: boolean; readonly buys: boolean; readonly prices: Goods; readonly why?: string }[];
 }
 
 export type CreateCampaign = (world: CampaignWorld) => CampaignApi;
@@ -567,7 +631,7 @@ export interface CampaignView {
   /** False while a battle is open: there is no saving during one (Eric, Dec 22). */
   canSave(): boolean;
   /** What a panel shows, worked out by the engine from the state of this moment. */
-  readonly books: { realm(): RealmView; city(place: PlaceId): CityView | null; places(): ReadonlyMap<PlaceId, PlaceView> };
+  readonly books: { realm(): RealmView; city(place: PlaceId): CityView | null; places(): ReadonlyMap<PlaceId, PlaceView>; readonly trade?: { readonly [K in keyof TradeApi]: () => ReturnType<TradeApi[K]> } };
   /** Carries out an order from a panel at once, and the map follows. True, or why it was refused, in plain words. */
   keep(o: HouseOrder): true | string;
   /** True while the menu covers the map: it stops drawing and takes no input. */

@@ -5,12 +5,15 @@ import { h } from '../ui/aar/dom';
 import { term } from '../ui/tip';
 import { accounts, around, fullMen, heading, many, num, purse, signed, unitLabel, type Holding } from './household';
 import { button, explained, keyed, type Page } from './page';
+import { storesOf, type TradeBook } from './trade';
 
 export interface CityInput {
   readonly here: Holding;
   /** All his places, in the order of `holdings`. */
   readonly all: readonly Holding[];
   readonly realm: RealmView;
+  /** What is on the road to it. Missing while the map does not tell. */
+  readonly trade?: TradeBook;
   /** Why the last order was refused. */
   readonly wrong: string;
   order(o: HouseOrder): void;
@@ -37,19 +40,19 @@ export function sortOffers(offers: readonly RecruitOffer[]): { readonly rows: re
 
 export function cityPage(i: CityInput): Page {
   const { at, city: c, free } = i.here, near = around(i.all, at.id), lord = i.all.find(x => x.at.kind === 'capital' && x.at.region === at.region);
-  const { rows, notes, own } = sortOffers(c.offers);
+  const { rows, notes, own } = sortOffers(c.offers), bronze = rows.some(o => o.bronze);
   const offer = (o: RecruitOffer) => {
     const go = keyed(button('Train', () => i.order({ kind: 'recruit', place: at.id, t: o.t }), 'main'), `train:${o.t}`);
     go.disabled = o.ok !== true;
     go.setAttribute('aria-label', `Train ${unitLabel(o.t)}`);
     return h('tr', {}, h('th', { scope: 'row' }, unitLabel(o.t), own.has(o) && h('small', { class: 'why', text: String(o.ok) })),
-      h('td', { text: num(o.coin) }), h('td', { text: num(o.men) }), h('td', { text: num(o.grain) }), h('td', { text: num(o.turns) }), h('td', {}, go));
+      h('td', { text: num(o.coin) }), bronze && h('td', { text: o.bronze ? num(o.bronze) : '' }), h('td', { text: num(o.men) }), h('td', { text: num(o.grain) }), h('td', { text: num(o.turns) }), h('td', {}, go));
   };
   const head = (text: string, tip: string) => h('th', { scope: 'col' }, term(text, tip, true));
-  const train = h('section', { class: 'panel train' }, c.slots ? h('table', {}, h('thead', {}, h('tr', {}, h('td', {}, heading('Train', 'train')), head('Coin', 'Paid once, when the training begins.'), head('Men', 'How many men of the region it takes. Horsemen and nobles count for more than one.'), head('Grain', 'What the unit eats every turn once it is trained.'), head('Turns', 'After so many turns the unit joins the garrison here. Call it out on the map.'), h('td', {}))), h('tbody', {}, ...rows.map(offer))) : heading('Train', 'train'),
+  const train = h('section', { class: 'panel train' }, c.slots ? h('table', {}, h('thead', {}, h('tr', {}, h('td', {}, heading('Train', 'train')), head('Coin', 'Paid once, when the training begins.'), bronze && head('Bronze', 'Taken once, when the training begins: out of the stores here, and then out of those of your nearest cities that your own land joins to this one.'), head('Men', 'How many men of the region it takes. Horsemen and nobles count for more than one.'), head('Grain', 'What the unit eats every turn once it is trained.'), head('Turns', 'After so many turns the unit joins the garrison here. Call it out on the map.'), h('td', {}))), h('tbody', {}, ...rows.map(offer))) : heading('Train', 'train'),
     ...notes.map(t => h('p', { class: 'why', text: t })));
   const next = near.free && keyed(button(`Next that can train: ${near.free.at.name}`, () => i.go(near.free!.at.id, 'training:next'), 'wide'), 'training:next');
-  const training = h('section', { class: 'panel' }, explained(h('div', { class: 'headline' }, heading('In training', 'training'), c.slots > 0 && h('b', { class: i.here.can ? 'good' : 'quiet', text: free ? `${num(free)} of ${num(c.slots)} free` : 'None free' })), 'How many units can train here at a time depends on the size of the city.\nCancel\tIn the turn it began, coin and men come back. Later the men do, and the coin does not.'),
+  const training = h('section', { class: 'panel' }, explained(h('div', { class: 'headline' }, heading('In training', 'training'), c.slots > 0 && h('b', { class: i.here.can ? 'good' : 'quiet', text: free ? `${num(free)} of ${num(c.slots)} free` : 'None free' })), `How many units can train here at a time depends on the size of the city.\nCancel\tIn the turn it began, ${bronze ? 'coin, bronze' : 'coin'} and men come back. Later the men do, and the coin${bronze ? ' and the bronze do' : ' does'} not.`),
     c.training.length > 0 && h('ul', { class: 'units' }, ...c.training.map(t => {
       const stop = keyed(button('Cancel', () => i.cancel(t.id, t.name)), `training:${t.id}`);
       stop.setAttribute('aria-label', `Cancel the ${t.name}`);
@@ -60,9 +63,9 @@ export function cityPage(i: CityInput): Page {
   let refill: Node | false = false;
   if (c.refill) {
     const r = c.refill, b = keyed(button('', () => i.order({ kind: 'refill', place: at.id, units: r.units })), 'refill:all');
-    b.append('Make up losses', h('small', { text: `${many(r.coin, 'coin', 'coin')}, ${many(r.men, 'man', 'men')}` }));
+    b.append('Make up losses', h('small', { text: `${many(r.coin, 'coin', 'coin')}, ${r.bronze ? `${num(r.bronze)} bronze, ` : ''}${many(r.men, 'man', 'men')}` }));
     b.disabled = r.ok !== true;
-    refill = h('section', { class: 'panel' }, explained(h('div', { class: 'headline' }, heading('Losses', 'refill'), b), 'Fills up the units inside and your armies that stand here, at once. If coin or men run short, as many as there are. An army that takes in men marches no more this turn.'), r.ok !== true && h('p', { class: 'why', text: r.ok }));
+    refill = h('section', { class: 'panel' }, explained(h('div', { class: 'headline' }, heading('Losses', 'refill'), b), `Fills up the units inside and your armies that stand here, at once. If ${r.bronze ? 'coin, bronze' : 'coin'} or men run short, as many as there are. An army that takes in men marches no more this turn.`), r.ok !== true && h('p', { class: 'why', text: r.ok }));
   }
   const units = at.garrison?.units ?? [], picked = units.filter(u => i.picked.has(u.id)), led = picked.some(u => TYPES[u.t as keyof typeof TYPES]?.cls === 'cap') ? 'under a general' : 'under a captain';
   // Send men out (Eric, Dec 24): pick them, and one press puts them on the map as an army.
@@ -91,6 +94,6 @@ export function cityPage(i: CityInput): Page {
     title: at.name, backLabel: 'Back to map', cls: 'house', wrong: i.wrong,
     under: at.kind === 'capital' ? 'Capital' : lord ? `Town in the ${lord.at.name} region` : 'Town',
     tools: [...steps, purse(i.realm, () => i.go(null))],
-    body: [h('div', { class: 'cols' }, h('div', {}, train), h('div', {}, ...[c.slots > 0 && training, men, refill, inside, brings].filter((x): x is HTMLElement => !!x)))],
+    body: [h('div', { class: 'cols' }, h('div', {}, train, storesOf(i.here, i.trade)), h('div', {}, ...[c.slots > 0 && training, men, refill, inside, brings].filter((x): x is HTMLElement => !!x)))],
   };
 }
