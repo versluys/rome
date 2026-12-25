@@ -130,7 +130,7 @@ export class MarchWords {
       return `Too high to cross.${d < 160 ? ` Nearest way through: ${name}.` : ''}`;
     }
     if (ground.lake) return `${ground.lake} is in the way. Armies march on land.`;
-    if (ground.sea) return 'Open sea. Armies march on land; ships come in a later version.';
+    if (ground.sea) return 'Open sea. An army crosses it aboard a fleet.';
     if (!this.regionOf.has(goal)) return 'Off the edge of the map.';
     if (!this.f.map.parts.has(goal)) return 'No ground here an army can stand on.';
     const pass = snowbound(this.f.map, goal, who.season) ?? this.snowed(from, goal, who, Infinity);
@@ -141,7 +141,7 @@ export class MarchWords {
       const best = this.f.rivers.crossings.filter(c => c.river === wall.river).sort((a, b) => Math.hypot(a.xy[0] / 1000 - x, a.xy[1] / 1000 - z) - Math.hypot(b.xy[0] / 1000 - x, b.xy[1] / 1000 - z))[0];
       return `${cap(riverName(wall.river))} is in the way. ${best ? `Nearest crossing: the ${this.crossing(best)}.` : 'It has no crossing.'}`;
     }
-    return 'No way there by land. It needs ships, which come in a later version.';
+    return 'No way there by land. It needs a fleet.';
   }
 
   /** Cost of the next step of a way, for "not enough left". */

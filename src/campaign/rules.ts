@@ -142,6 +142,57 @@ export const STEWARD_COIN = { short: 600, plenty: 2500 } as const;
 /** He raises men as long as the grain he has to buy for all of them costs at most this share of the coin that comes in, in a hundred. */
 export const STEWARD_FEED_PERCENT = 40;
 
+// ---- Ships (#316). What each type costs and does is in ships.ts. All first guesses, except what a voyage costs: that is in data/hex/movement-10mi.json. ----
+
+/**
+ * The mouths that decide who passes (Eric, Dec 22; "The tin road" in ROADMAP.md). `gate` and `inside` are harbors of the
+ * movement file: whoever holds the first decides, and the water behind it is the part that holds the second.
+ */
+export const PASSAGES = [
+  { id: 'columbia', name: 'the mouth of the Columbia', gate: 'columbia-mouth', inside: 'multnomah' },
+  { id: 'golden-gate', name: 'the Golden Gate', gate: 'san-francisco-bay', inside: 'carquinez' },
+] as const;
+/** ERIC'S QUESTION, switched off: should the summer wind slow ships that sail north? When on, a step north at sea in summer costs `percent` in a hundred. Not on rivers or in sheltered water. */
+export const SUMMER_WIND = { on: false, percent: 150 } as const;
+/** Ships a harbor builds at a time, by its natural shelter. */
+export const YARD_SLOTS = { great: 3, good: 2, poor: 1 } as const;
+/** What a ship in a harbor of its own gets back at the start of a turn, in a hundred of its hull. Free. */
+export const REFIT = 50;
+/**
+ * The pace of a voyage at sea, in a hundred of what the movement file sets, from a squadron's speed: 40 at speed 4, 60
+ * at speed 8. So the coast from end to end takes every fleet two seasons (Eric, Dec 24).
+ */
+export const SEA_PACE = { base: 20, each: 5 } as const;
+/** On a river the same ships make so much of their pace at sea, in a hundred. Eric's two seasons are about the coast, so rivers stay as they were. */
+export const RIVER_PACE = 200;
+/**
+ * Winter at sea (Eric, Dec 24). `percent` is the chance of a storm in a hundred for a whole winter turn out on open or
+ * coastal water, and less in step with the time. A storm takes `least` to `most` in a hundred off a squadron with hull
+ * 5: lighter ships suffer more and sturdy ones less (weather.ts). First guesses.
+ */
+export const STORM = { percent: 60, least: 10, most: 110 } as const;
+/** A sea battle is a draw after so many rounds. */
+export const SEA_ROUNDS = 20;
+/**
+ * How a sea battle goes. Of a hundred strokes `lands` reach the enemy, and `quick` more for each point of speed over
+ * his. One that does takes `ram` times ram over hull off him, in a hundred, and after the first round `board` times
+ * marines over marines. The first round is the charge: later a ram has only `later` in a hundred of its weight.
+ * Chosen from a few hundred sets with the ships in ships.ts, so that each navy has a way to win (docs/campaign-spec.md).
+ */
+export const SEA_STROKE = { lands: 50, quick: 2, ram: 55, later: 50, board: 15 } as const;
+/** Luck of each stroke, at least and at most, in a hundred. */
+export const SEA_LUCK = [60, 140] as const;
+/** A fleet that is attacked by a slower one and is worth less than this of it, in a hundred, slips away, unless it lies in a harbor of its own. */
+export const SEA_SLIP_PERCENT = 100;
+/** A side breaks off when it has less than this left of what it came with, in a hundred, and less than the other. */
+export const SEA_BREAK = 35;
+/** A fleet's size in words, never a number: fewer ships than this, and what the player reads. */
+export const FLEET_SIZES: readonly (readonly [number, string])[] = [[3, 'a ship or two'], [6, 'a few ships'], [12, 'a strong fleet'], [Infinity, 'a great fleet']];
+/** A steward builds warships only while the player has some, up to the same worth in coin and never more than this. */
+export const STEWARD_FLEET = 3000;
+/** He goes for a player's fleet that is this near one of his harbors, in hexes, and that he can beat by STEWARD_ODDS_PERCENT. */
+export const STEWARD_SEA_WATCH = 12;
+
 /**
  * A small army that stood near the player's capital in campaigns started before Dec 24, 2026, for him to chase.
  * New campaigns have none (Eric, Dec 24). In a saved one a steward still leaves an army whose name ends so where it is.

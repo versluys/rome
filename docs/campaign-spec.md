@@ -4,14 +4,14 @@ Owned by the Campaign agent. Every rule of the campaign in plain words. A rule c
 
 The state, the orders and the engine's surface are the contract in `src/shared/campaign.ts`. The rules draw nothing: the map and the panels read the state and change it only by orders.
 
-**What is built so far: spirals 0 to 2.** A new game, marching, seasons, the fog of war, ground that armies hold, battles, whoever loses runs, capitals and towns with garrisons, splitting and joining armies, coin, grain and men, and stewards who run the other three factions. There is no trade, no bronze and no road building yet. The campaign has no end, also not when a faction has nothing left.
+**What is built so far: spirals 0 to 2, and a first slice of the ships of spiral 5** (rules only, nothing on screen: see "Ships"). A new game, marching, seasons, the fog of war, ground that armies hold, battles, whoever loses runs, capitals and towns with garrisons, splitting and joining armies, coin, grain and men, and stewards who run the other three factions. There is no trade, no bronze and no road building yet. The campaign has no end, also not when a faction has nothing left.
 
 ## What holds for every rule
 
 - **It repeats exactly.** The same seed and the same orders give the same campaign on every browser. The engine keeps nothing between calls, so a loaded save plays on as if the player had never left.
 - **Whole numbers.** The state is plain JSON with whole numbers only. What an army has left of its march is kept in hundredths of a point.
 - **Fixed order.** Factions go Aquilar, Tallas, Almadena, Morivik. Armies go by id, smallest first.
-- **Random numbers** come from the campaign's own generator, whose state is the `rng` field. For now only the seed of a battle uses it.
+- **Random numbers** come from the campaign's own generator, whose state is the `rng` field. The seed of a battle on land or at sea, the storms of winter and the dates of new generals use it.
 - **The fingerprint** (`hash`) sorts the keys of the state first, so it does not matter in what order a save lists them.
 - **An order is obeyed or refused.** A refusal changes nothing and says why in a sentence the player can read.
 - **Nothing gives a hidden army away,** nor a garrison, nor what a steward means to do. See "The fog of war".
@@ -362,17 +362,150 @@ Before the books are closed at the end of a turn (`src/campaign/treasurer.ts`), 
 
 He still attacks nobody who has taken nothing from him.
 
+## Ships
+
+Spiral 5, first slice (#316). Eric, Dec 24: "Set up subagents to start working on spiral 5 (naval)". Rules only: nothing is drawn, no panel asks for it. **Not in it:** trade fleets, cities on islands and remote coast, naval supply, the lake fleet on Lake Pend Oreille.
+
+**A campaign in which nobody builds a ship is exactly the campaign it was.** The state then has no `fleets` and no `shipyards`, and older saves load as they are.
+
+### The types
+
+Eric approved the kind of ship each navy has, Aquilar's on Dec 24: option A of `docs/units/warship-options.md`. **The numbers of all three are first guesses.** Nobody has played with them. They are plain data in `src/campaign/ships.ts`: one line a type, and one list that says who builds what. One line is one squadron, bought like a unit of soldiers. The four ratings run from 1, poor, to 10, best.
+
+| Squadron | Who | Hull | Speed | Ram | Marines | Coin | Men | Grain a turn | Turns to build | Carries |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Sunbeaks | Almadena: few and costly. They ram | 8 | 4 | 9 | 5 | 860 | 120 | 12 | 3 | 200 men |
+| Fin Boats | Morivik: many, light, fast. They outrun | 3 | 8 | 3 | 3 | 460 | 60 | 6 | 1 | 160 men |
+| Span Galleys | Aquilar: River Marines and a boarding bridge. They board | 5 | 4 | 2 | 9 | 540 | 140 | 14 | 2 | 200 men |
+
+- **The designer proposed** the ratings, coin and men. Turns to build and men carried are the Campaign agent's.
+- **Tallas has no navy and no shipwrights.** At Lewiston it builds nothing. In a harbor it has taken it builds what the people there built before, so with the Columbia mouth it can build Fin Boats. *That last rule is a guess Eric has not seen.* A faction with ships of its own builds those everywhere.
+- **No ship needs bronze.** Bronze for the Sunbeaks' rams is proposed and not approved.
+
+### Harbors and building
+
+- **The 35 harbors** are those of `data/hex/movement-10mi.json`. Whoever holds the town that sits on a harbor holds it. A harbor without a town belongs to whoever holds its region.
+- **`build`** takes coin from the treasury and the crew from the men of the region at once. The ship is afloat at the start of the turn when its time is up. It joins the fleet that lies there, or is a fleet of its own.
+- **At a time** a great harbor builds 3, a good one 2, a poor one 1.
+- **Nobody builds** while an enemy army stands in or beside the harbor or an enemy fleet guards its water. Nor in a region whose capital somebody else holds.
+- **A ship on the stocks** is lost when the harbor is no longer his when a turn begins.
+- **Crews eat** 1 grain a turn for ten men, rounded up for each ship. It is a line of its own in the accounts. Crews never leave for hunger. An army aboard eats and goes hungry like any other.
+- **Mending.** At the start of a turn a ship in a harbor of its own gets back 50 of its hull of 100, for nothing.
+
+### Voyages
+
+- **Where.** Every hex with `water` in the movement file and the rivers boats go up in `rivers-10mi.json`. On a river a ship goes only from hex to hex along it.
+- **What it costs** comes from the movement file: 0.12 a hex at sea and along the coast, 0.10 in sheltered water, 0.36 up a river and 0.15 down. The faction's river trait counts (Aquilar pays 60 in 100). A fleet has the pace of its slowest squadron. At sea that is 40 in 100 at speed 4 and 60 at speed 8 (`SEA_PACE`), and on a river twice as much (`RIVER_PACE`). The cost is divided by it and rounded up to a hundredth for each step. A turn has the same 24 points as for an army.
+- **The whole coast takes two seasons** (Eric, Dec 24: "2 seasons, end to end"). From Esquimalt to San Diego Bay is 16.8 points at pace 100: 28 for Fin Boats and 42 for the others, of 24 a turn. Before that every fleet crossed it in one. His words are about the coast, so the pace on rivers stayed.
+- **`sail`** goes as far as the turn allows and keeps a far goal. It sails on when the next turn begins, before the armies march. To its own hex it means: stop.
+- **A fleet of his own in the goal** is joined, unless both carry an army.
+- **A fleet does not lie** in the hex of a capital or town that others hold. It may pass by.
+- **The summer wind is Eric's question** ("Should summer wind slow ships going north?"). It is built and switched off: `SUMMER_WIND` in `src/campaign/rules.ts`. On, a step north on open or coastal water in summer costs half as much again.
+
+### Winter at sea
+
+Eric, Dec 24: "winter is more dangerous on the ocean. Work out what that looks like and how it works." He has not seen the numbers yet: they are `STORM` in `src/campaign/rules.ts`, and first guesses.
+
+- **The danger is time.** In winter every point of the season that a fleet spends on open or coastal water brings a storm nearer. A whole winter turn out there means a storm 60 times in 100, a quarter of it 15 times. Lying still at sea until the turn ends counts like sailing. The dice are never rounded, so many short orders are as dangerous as one long one. Only the number he reads is.
+- **Where it is safe:** in any harbor, whoever holds it, in sheltered water such as the bays and Puget Sound, and on rivers. So a winter voyage is best made in short legs from harbor to harbor, and harbors on the way are worth holding.
+- **A storm damages every squadron** by 10 to 110 in 100 of its hull at hull rating 5, times 8 over the rating plus 3. Whole Sunbeaks always live through one, Span Galleys sink about 1 time in 10, Fin Boats about 1 in 3. A damaged squadron sinks sooner, and only a harbor of its own mends it.
+- **An army aboard** loses the men on the squadrons that sink, as in a sea battle.
+- **It strikes on the way:** before the fleet arrives or attacks. A fleet that is lost does neither.
+- **He is told before he sails.** `plan` gives the chance for each turn of the voyage (`storms`), so an autumn voyage that runs into winter says so. `storm` gives it for a fleet that stays where it is.
+- **It is the same for everybody.** A steward hunts nobody in winter and brings his ships home.
+
+### An army aboard
+
+- **`embark`:** an army goes aboard a fleet in the same hex, all of it, if the fleet has room for its men. A fleet carries one army.
+- **`land`:** it goes ashore in the fleet's hex or one beside it that ships can reach, on ground an army can stand on.
+- **The price** is in the movement file: 1 point in a harbor of its own, 3 on any other shore, each time.
+- **The season is spent once for both.** Going aboard leaves army and fleet with what the more tired of the two has, less the price. A voyage costs the army what it costs the fleet. So nobody marches, sails and marches again on three allowances.
+- **At sea it is in no list of armies:** nobody meets it, it holds no ground and guards nothing. Its far goal, its order to stand and its way to join another end.
+- **An empty town or capital** can be taken straight from the sea. One with a garrison cannot, nor a hex with an enemy army in it: the army goes ashore beside it and attacks by land.
+
+### Passage
+
+Eric, Dec 22: whoever holds the mouth of a river or bay decides what passes ("The tin road" in `ROADMAP.md`).
+
+- **There are two mouths,** `PASSAGES` in `src/campaign/rules.ts`: the Columbia, held with the harbor Columbia Mouth, which is the town of Astoria, and the Golden Gate, held with San Francisco Bay, which is the capital Moraga. At the start Morivik holds the first and Aquilar the second.
+- **Only its holder sails into a mouth,** from either side. There are no treaties yet, so nobody else is let through.
+- **There is no way round it.** Hexes are 10 miles wide, so the bay and the sea touch across land in the data. Every such step is closed. The tests close each mouth and find no other way in.
+- **Taking the harbor by land opens it** at once. A fleet that lies in the mouth when it changes hands may still leave to either side: it had leave when it went in.
+- **It is one function,** `mayEnter` in `src/campaign/water.ts`. Trade by sea in a later slice has to ask it too.
+- **Tin still comes from Almadena.** Ships carry no goods. With the mouth in Morivik's hands no water leads from any harbor outside the river to a hex of Tallas's, for Almadena, Tallas or Aquilar. The tests hold this.
+
+### Enemy fleets
+
+- **A fleet guards** its own hex and the water hexes beside it. An enemy's voyage goes round guarded water. With no other way it stops before it and loses its goal.
+- **A battle comes only of an attack:** the order to sail at an enemy fleet in sight. It has to have enough of the season left to reach it.
+- **The fog** is that of the armies, with fleets as lookouts too: he counts ships within 3 hexes, sees a banner within 12 hexes or near his land, and nothing else. A fleet that is not in sight is in no answer. It is noticed on the way, and the voyage then picks its way again. It is never attacked by surprise.
+- **Like the armies,** two factions of the computer do not fight each other.
+
+### Sea battles
+
+Settled at once, with no 3D view (Eric, Dec 11). `clash` in `src/campaign/seabattle.ts`. The seed comes from the campaign's own random numbers, so the same campaign has the same battle.
+
+1. **Slipping away.** A fleet that is attacked by a slower one and is worth less coin than it does not fight. It runs to its nearest harbor, and the attacker's turn at sea is over all the same. A fleet that lies in a harbor of its own is caught there.
+2. **In each round** every squadron strikes one of the other side, picked at random, all at the same moment. 50 strokes in 100 reach the enemy, and 2 more or fewer for each point of speed between the two.
+3. **The first round is the charge.** A stroke takes 55 in 100 times ram over hull. From the second round on the ram has half that weight, and the men on deck fight too: 15 in 100 times marines over marines. Luck makes it 0.6 to 1.4 of that, and a damaged squadron strikes for less.
+4. **A side breaks off** when what it has left is worth under 35 in 100 of what it came with, and less than the other side has. If the winner is faster it strikes once more. After 20 rounds it is a draw.
+5. **Men aboard** do not fight. As many drown as were on the squadrons that were lost, spread evenly over all units, the general's guard too.
+6. **The beaten fleet runs** to the nearest harbor of its own with no enemy before it, at any distance, through no mouth that is shut to it. With none it stays in the harbor it lies in, or is lost with all aboard.
+7. **The attacker** sails no more that turn. The defender stays where it is if it wins.
+8. **The report** is on the event `seaBattle`. `won` and `lost` count sea battles too. A fleet that slips away is no battle.
+
+The 3 to 1 rule of the armies does not hold at sea: a small fleet may attack a big one.
+
+**Each navy has a way to win.** Coin destroyed in a round for each 100 coin of ships, by the rule with average luck:
+
+| | In the charge | In each round after it |
+|---|---|---|
+| Sunbeaks against Span Galleys | 28 and 11 | 18 and 26 |
+| Sunbeaks against Fin Boats | 22 and 22 | 21 and 20 |
+| Span Galleys against Fin Boats | 13 and 22 | 22 and 14 |
+
+- **Almadena rams:** it does 2.5 times Aquilar's damage in the charge, and loses fewer than half as many squadrons as its enemy, whoever that is.
+- **Aquilar boards:** it does about 1.5 times its enemy's damage in every round after the charge, against both.
+- **Morivik outruns:** it fights only when it is worth more, or when it is caught in harbor. In an even battle it loses to Aquilar a little more often than not.
+
+**About the same coin,** 2,000 battles for each line, with no slipping away:
+
+| | Won by the first | Squadrons lost, of each side |
+|---|---|---|
+| 3 Sunbeaks against 5 Span Galleys | 41% | 0.6 and 1.5 |
+| 5 against 8 | 44% | 1.1 and 2.7 |
+| 10 against 16 | 43% | 2.4 and 5.8 |
+| 6 Span Galleys against 7 Fin Boats | 60% | 1.1 and 2.2 |
+| 11 against 13 | 58% | 2.4 and 4.3 |
+| 3 Sunbeaks against 6 Fin Boats | 38% | 0.8 and 2.2 |
+| 5 against 9 | 57% | 0.9 and 4.0 |
+| 10 against 19 | 40% | 2.6 and 8.2 |
+
+The fleets do not cost quite the same (2,580 and 2,760 in the line with 38%, 4,300 and 4,140 in the one with 57%), and that shows. The numbers of the rule were chosen for these ships out of a few hundred sets. Other ships need them chosen again. Damaged squadrons are mended for nothing, so a long war favors Almadena.
+
+### The stewards' ships
+
+- **None before the player has some.** A steward with ships of his own builds up to the worth of the player's fleet, and never beyond 3,000 coin. He keeps 600 coin and two turns' grain money.
+- **They lie** in the mouth he holds, or else in his best harbor nearest the seat: Morivik at the Columbia, Aquilar in San Francisco Bay, Almadena in San Diego Bay.
+- **They go for** a player's fleet within 12 hexes of one of his harbors that they can beat (80 in 100 of its worth), and go home after it.
+- **They never** carry an army or attack a harbor. Tallas's steward has no ships.
+
+### What the ship numbers rest on
+
+Guesses, all of them: everything in the table of types, the pace by speed, how many a harbor builds, 50 hull a turn, all the numbers of the sea battle, 3,000 coin, 12 hexes, the wind's 150 in 100. Not guesses: the costs of sailing, boarding and landing, the harbors, the rivers and who holds what, which come from the map data.
+
 ## End of turn
 
 In this order:
 
 1. The stewards spend: see "How a steward keeps house".
 2. The books are closed for everybody: coin and grain come in, everybody eats, men leave where there is no grain, men come of age, and whoever has trained long enough joins the garrison.
-3. The next season begins.
+3. The next season begins. New generals come of age. Fleets are rested and mended, and ships that are ready are afloat.
 4. If it is winter, every army standing on a closed pass loses 15% of each unit, rounded to the nearest man (`snowLoss` in the movement file; Eric, Dec 22). This happens once a winter, to every faction, and the army may then march out.
 5. Every army gets a full allowance back. Nothing is carried over.
 6. Men come out of the other factions' capitals (see "Stewards").
-7. By id, the player's armies with a goal walk on and the others do what their steward says. If one meets an enemy, the walking stops there.
+7. Fleets sail, by id: the player's toward their goals, the others as their steward says. Their battles are settled at once.
+8. By id, the player's armies with a goal walk on and the others do what their steward says. If one meets an enemy, the walking stops there.
 
 **Battles met while walking on.** The turn has already changed, and the battle has to be settled first. Then the armies that were still waiting go on, as part of the `battle` order. The engine knows them by their full allowance, because an army that has had its turn never has a full one. Nothing extra is stored, so a save made before the battle loses nothing. If a second army meets an enemy, there is a second battle, and so on. Each army attacks at most once a turn.
 
