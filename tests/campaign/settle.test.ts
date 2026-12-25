@@ -129,6 +129,16 @@ describe('settling a battle', () => {
     expect(strength([...bows, ...units('archer', 60, 80)])).toBeGreaterThan(strength(bows));
   });
 
+  it('counts horse for less at a gate, on both sides, and foot the same', () => {
+    const horse = units('rr_horse', 200, 1), foot = units('heavy', 400, 1);
+    expect(strength(horse, 'gate')).toBeLessThan(strength(horse, 'open') * 0.8);
+    expect(strength(horse, 'stand')).toBe(strength(horse, 'open'));
+    expect(strength(foot, 'gate')).toBe(strength(foot, 'open'));
+    // The same defenders, and riders in place of foot worth the same in the open.
+    expect(chances([...horse, ...foot], foot, 'gate').ratio / chances([...horse, ...foot], foot, 'stand').ratio).toBeLessThan(chances(foot, foot, 'gate').ratio / chances(foot, foot, 'stand').ratio);
+    expect(chances(foot, [...horse, ...foot], 'gate').ratio / chances(foot, [...horse, ...foot], 'stand').ratio).toBeGreaterThan(chances(foot, foot, 'gate').ratio / chances(foot, foot, 'stand').ratio);
+  });
+
   describe('on real ground (#229; Eric, Dec 25)', () => {
     const file = JSON.parse(readFileSync('data/hex/battlefields/index.json', 'utf8')) as BattlefieldsFile;
     const squares: BattleSquare[] = [...file.fields.map(f => ({ field: f.id, box: f.box })), ...Object.values(file.averages ?? {}).flat()], by = [...squares].sort((a, b) => SETTLE_GROUND[siteKey(a)]! - SETTLE_GROUND[siteKey(b)]!);
