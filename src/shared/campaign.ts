@@ -116,7 +116,7 @@ export interface Economy {
   readonly stores?: Readonly<Record<PlaceId, Goods>>;
   /** By id, smallest first. Those of others are in it too: ask `TradeApi.caravans`, never read it. */
   readonly caravans?: readonly Caravan[];
-  /** Whom each faction sells no metal to. Missing means it sells to everybody it can reach. */
+  /** Whom each faction sells no metal to. Itself in its own list: it buys none. Missing means it sells to everybody it can reach, and buys. */
   readonly shut?: Readonly<Partial<Record<FactionCode, readonly FactionCode[]>>>;
   readonly treasury: Readonly<Record<FactionCode, Treasury>>;
   readonly taxes: Readonly<Record<FactionCode, TaxLevel>>;
@@ -280,7 +280,7 @@ export type CampaignOrder =
   | { readonly kind: 'muster'; readonly place: PlaceId; readonly units: readonly number[] }
   /** The setting for the whole realm. It counts from the end of this turn. */
   | { readonly kind: 'tax'; readonly level: TaxLevel }
-  /** Sell metal to this faction, or no longer (#257). Caravans already on the road go on. */
+  /** Sell metal to this faction, or no longer (#257). With `to` his own faction: buy metal from others, or no longer. Caravans already on the road go on. */
   | { readonly kind: 'trade'; readonly to: FactionCode; readonly open: boolean }
   /** Train a new unit in one of his places. */
   | { readonly kind: 'recruit'; readonly place: PlaceId; readonly t: string }
@@ -357,7 +357,7 @@ export interface RealmView {
   readonly treasury: Treasury;
   readonly tax: TaxLevel;
   /** What each tax level would bring in coin next turn, and how many men would grow up in the whole realm. */
-  readonly taxes: Readonly<Record<TaxLevel, { readonly coin: number; readonly men: number }>>;
+  readonly taxes: Readonly<Record<TaxLevel, { readonly coin: number; readonly men: number }>>; // of his places: without the court and the metal
   /** Next turn. The sum of the lines is the change. */
   readonly coin: readonly AccountLine[];
   readonly grain: readonly AccountLine[];
@@ -379,7 +379,7 @@ export interface RecruitOffer {
   /** Eaten every turn once it is trained. */
   readonly grain: number;
   readonly turns: number;
-  /** Bronze out of this place's stores (#257). Missing means it needs none. */
+  /** Bronze (#257), out of this place's stores and then those of his nearest places joined to it over his own land. Missing means it needs none. */
   readonly bronze?: number;
   /** True, or why not now, in plain words. */
   readonly ok: true | string;
@@ -591,16 +591,18 @@ export interface CampaignApi {
   readonly trade?: TradeApi;
 }
 
-/** A caravan the player sees. `load` is there when it is his, or near enough to count. */
+/** A caravan the player sees. `load` is there when it is his, or near enough to count. `way` and `turns` only for his own; no `turns` while snow closes the way. */
 export interface CaravanView { readonly id: number; readonly from: FactionCode; readonly to: FactionCode; readonly hex: string; readonly mine: boolean; readonly load?: Goods; readonly way?: readonly string[]; readonly turns?: number }
-/** A road that metal can take between two factions, as the player knows it. `cut`: why nothing gets through now, in plain words. */
+/** A road that metal can take between two factions, as the player knows it. `price`: the freight alone, for a full load of tin. `cut`: why nothing gets through now, in plain words. */
 export interface TradeRoad { readonly id: string; readonly name: string; readonly between: readonly [FactionCode, FactionCode]; readonly hexes: readonly string[]; readonly turns: number; readonly price: number; readonly used: boolean; readonly cut?: string }
 /** The tin road (#257). Never tells of a caravan or an army the player cannot see. */
 export interface TradeApi {
   caravans(s: CampaignState): ReadonlyMap<number, CaravanView>;
   /** The roads to and from the player's lands, the one in use first. */
   roads(s: CampaignState): readonly TradeRoad[];
-  /** For each other faction: whether he sells to it and it to him, and what a load of tin or copper costs now. */
+  /** Whether his cities buy metal from others. Off after `trade` with his own faction and `open: false`. */
+  buying(s: CampaignState): boolean;
+  /** For each other faction: whether he sells to it and it to him, and what a load of tin or copper costs now, metal and freight together. */
   partners(s: CampaignState): readonly { readonly faction: FactionCode; readonly sells: boolean; readonly buys: boolean; readonly prices: Goods; readonly why?: string }[];
 }
 

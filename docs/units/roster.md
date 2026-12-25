@@ -373,7 +373,7 @@ Its two best units need bronze, and bronze needs tin, which comes only from Alma
 - **Strengths:** about +4 defence against attacks from the front; frontal charges get no charge bonus or knock-back.
 - **Weaknesses:** turns at about 0.4 times normal and walks at about 0.7 times in phalanx; double flank shock to morale from the side or rear.
 - **Beats:** Torcbearers, Warband, River Marines, Archers and Skirmishers (once they run dry), light cavalry and Cornel Lances from the front, both guards. **Even with:** Heavy Infantry. **Loses to:** anything on its flank while its front is engaged, which a one-on-one test does not show.
-- **Stats (provisional, not in the game yet):** 96 men, atk 9, dsk 5, arm 6, shd 5, chg 3, mor 12, run 4.0, 24 files (4 deep), `special: 'phalanx'`. Approved at attack 8 and eight deep; see 'Built in #256'. **Cost:** 710 coin, 10 grain, 96 manpower (rate 1; citizens, not nobles), and 10 bronze once the field exists (#283).
+- **Stats (provisional, not in the game yet):** 96 men, atk 9, dsk 5, arm 6, shd 5, chg 3, mor 12, run 4.0, 24 files (4 deep), `special: 'phalanx'`. Approved at attack 8 and eight deep; see 'Built in #256'. **Cost:** 710 coin, 10 grain, 96 manpower (rate 1; citizens, not nobles), and 10 bronze.
 - **Why this is the simplest phalanx option** (Eric's "simplest is best"): Ward Shields need R10 and nothing else. Long Pikes need R10 plus a second change letting ranks 2 to 5 strike past the front rank, and a 6 m pike mesh. Sworn Pairs need R10 plus an optional morale floor to play as described, and as a small elite unit they would leave the league without a mass line. Ward Shields are the plain version of the formation that the league's line needs anyway.
 - **Phalanx control:** a toggle, like the shield wall. The player drops it to move faster and raises it to hold (Eric, 2026-12-04, PR #16). The sim's formation toggle already sets the formation from `special`, so no new order is needed.
 - **Build:** Sim: the rest of R10 (#276) and an AI that raises the phalanx (#277). **The unit waits for both.** Art: the Tallas hero at battle weight (#284).
@@ -385,7 +385,7 @@ Its two best units need bronze, and bronze needs tin, which comes only from Alma
 - **Strengths:** charge 12, the hardest in the game; beats light cavalry head-on.
 - **Weaknesses:** no shield; loses to formed infantry from the front and to a phalanx front; 3 manpower per rider.
 - **Beats:** Citizen Horse, Clan Riders, River Marines, Archers, Skirmishers, both guards. **Loses to:** Heavy Infantry, Torcbearers, Warband and Ward Shields from the front.
-- **Stats:** 36 men, atk 11, dsk 5, arm 5, shd 0, chg 12, mor 13, run 8.5, mounted, class `cav`, `weight: 'heavy'`. Approved at 40 men and charge 15; see 'Built in #256'. **Cost:** 555 coin, 15 grain, 108 manpower (horsemen, rate 3), and 8 bronze once the field exists (#283).
+- **Stats:** 36 men, atk 11, dsk 5, arm 5, shd 0, chg 12, mor 13, run 8.5, mounted, class `cav`, `weight: 'heavy'`. Approved at 40 men and charge 15; see 'Built in #256'. **Cost:** 555 coin, 15 grain, 108 manpower (horsemen, rate 3), and 8 bronze.
 - **Build:** the head-on part of R11 is in the game; the rest (#278) is optional. Art: a lancer with no shield (#284).
 - **Decision:** Eric, 2026-12-04, PR #16 (heavy cavalry: Cornel Lances). Moved to Tallas, needs bronze: Eric, 2026-12-22, #256.
 
@@ -481,7 +481,7 @@ Only the Kiln Riders need bronze (Eric, Dec 22), so a cut road hurts both sides.
 - **Beats:** River Marines, Clan Riders, Dust Riders, light foot, missile troops, the guards.
 - **Loses to:** Heavy Infantry, Warband, Cornel Lances.
 - **Stats:** 25 men, atk 9, dsk 5, arm 11, shd 0, chg 9, mor 14, run 6.8, mounted, class `cav`, `weight: 'heavy'`.
-- **Cost:** 520 coin, 10 grain, 75 manpower (horsemen, rate 3), and 10 bronze once the field exists (#283).
+- **Cost:** 520 coin, 10 grain, 75 manpower (horsemen, rate 3), and 10 bronze.
 - **Build:** Art: armor for the horse (#284). The rest of R11 (#278) is optional.
 - **Decision:** Eric, 2026-12-22, #256.
 

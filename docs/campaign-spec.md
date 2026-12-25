@@ -329,7 +329,7 @@ Eric, Dec 24: "New generals show up every year or two at the main Capitol (timin
 
 ## The tin road
 
-Spiral 3, first slice (#257). Eric, Dec 22: Tallas has to depend on Almadena for tin, through a supply network that travels over the desert. Copper, tin and bronze only. **Not in it:** trade fleets, other goods, an order to buy, loot for a raid.
+Spiral 3, first slice (#257). Eric, Dec 22: Tallas has to depend on Almadena for tin, through a supply network that travels over the desert. Copper, tin and bronze only. **Not in it:** trade fleets, other goods, an order to buy a certain load, loot for a raid.
 
 **It sleeps until the unit data wakes it.** A faction sends for metal only when a unit of its list has `bronze` in its cost (`src/data/units.ts`). Today none has: the amounts approved in `docs/units/roster.md` (Cornel Lances 8, Kiln Riders 10) are not in the file, and Tallas borrows Aquilar's list, which has no bronze unit. Until then the mines fill the stores and nobody trades. The tests put both in for themselves (`tests/campaign/bronze.ts`).
 
@@ -354,7 +354,7 @@ At the end of a turn each faction that needs bronze sends for one load, by the s
 - **How much.** 2 to 4 batches: 2 to 4 tin, or 6 to 12 copper.
 - **Price.** 12 coin a batch for the metal, and freight: the march cost of the road in this season, times the land freight of the movement file (52), over 100, for each metal carried. The buyer pays when the caravan sets out. The seller gets the 12 a batch when it is there.
 - **Bread first.** Nobody sends for metal when it would leave him under 300 coin.
-- **Who sells.** Everybody to everybody he can reach, unless he has shut a faction out (order `trade`). A steward also sells nothing to a player who holds a place that was his from the start. Caravans on the road go on.
+- **Who sells.** Everybody to everybody he can reach, unless he has shut a faction out (order `trade`). The same order with his own faction stops his cities from buying. A steward also sells nothing to a player who holds a place that was his from the start. Caravans on the road go on.
 - **A faction that needs bronze itself** sells from its large mines only, and keeps 2 batches back there. *Why:* a cut between Mojave and Vegas would otherwise leave the small mine at Vegas feeding Tallas, and cutting both roads would not stop the tin.
 
 ### Caravans

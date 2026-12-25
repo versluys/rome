@@ -15,7 +15,8 @@ type Partner = ReturnType<TradeApi['partners']>[number];
 /** The order `trade`. Words when refused. */
 export function openTo(s: CampaignState, to: FactionCode, open: boolean): CampaignState | string {
   const now = s.economy!.shut ?? {}, his = now[s.player] ?? [];
-  if (to === s.player || !FACTIONS.includes(to)) return 'Pick one of the other factions.';
+  if (!FACTIONS.includes(to)) return 'Pick one of the factions.';
+  if (to === s.player && open !== his.includes(to)) return open ? 'Your cities buy metal already.' : 'Your cities buy no metal already.';
   if (open !== his.includes(to)) return open ? `You sell to ${FACTION_NAMES[to]} already.` : `You sell nothing to ${FACTION_NAMES[to]} already.`;
   return change(s, { shut: { ...now, [s.player]: FACTIONS.filter(f => (f === to ? !open : his.includes(f))) } });
 }

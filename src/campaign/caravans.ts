@@ -96,12 +96,14 @@ export function offers(l: Land, s: CampaignState, to: FactionCode, metal: Metal,
     return best ? [best] : [];
   });
 }
+/** A faction that is in its own list of whom it shuts out buys nothing. Its own mines still send to its own smiths. */
+export const buysMetal = (s: CampaignState, f: FactionCode): boolean => !s.economy?.shut?.[f]?.includes(f);
 /** What a faction sends for at the end of this turn, if anything. The same rule for the player and the stewards. */
 export function deal(l: Land, s: CampaignState, f: FactionCode): Deal | undefined {
   if (!fieldsBronze(f)) return undefined;
   const want = Math.min(LOAD[1], Math.ceil((BRONZE_AIM - bronzeOf(l, s, f)) / BATCH.bronze));
   if (want < LOAD[0]) return undefined;
-  const best = METALS.flatMap(m => offers(l, s, f, m, want)).reduce<Deal | undefined>((a, b) => (a && a.price * b.batches <= b.price * a.batches ? a : b), undefined);
+  const best = METALS.flatMap(m => offers(l, s, f, m, want)).filter(d => d.from === f || buysMetal(s, f)).reduce<Deal | undefined>((a, b) => (a && a.price * b.batches <= b.price * a.batches ? a : b), undefined);
   return best && s.economy!.treasury[f].coin - best.price >= METAL_RESERVE ? best : undefined;
 }
 

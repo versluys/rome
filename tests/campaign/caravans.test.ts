@@ -134,13 +134,22 @@ describe('whom he sells to', () => {
   it('is an order, caravans on the road go on, and Tallas gets no more', () => {
     const g = noCopper(game('southland')).do(end), id = on(g)[0]!.id;
     expect(g.no({ kind: 'trade', to: 'basin', open: true })).toBe('You sell to Tallas already.');
-    expect(g.no({ kind: 'trade', to: 'southland', open: false })).toBe('Pick one of the other factions.');
     g.do({ kind: 'trade', to: 'basin', open: false });
     expect(api.trade!.partners(g.s).find(p => p.faction === 'basin')!.sells).toBe(false);
     for (let i = 0; i < 12; i++) { g.do(end); expect(on(g).every(c => c.id === id)).toBe(true); }
     expect(on(g)).toEqual([]);
     g.do({ kind: 'trade', to: 'basin', open: true });
     expect(api.trade!.partners(g.s).find(p => p.faction === 'basin')!.sells).toBe(true);
+  });
+  it('he can stop buying, and start again', () => {
+    const g = noCopper(game('basin'));
+    expect(g.no({ kind: 'trade', to: 'basin', open: true })).toBe('Your cities buy metal already.');
+    g.do({ kind: 'trade', to: 'basin', open: false });
+    expect(api.trade!.buying(g.s)).toBe(false);
+    expect(api.realm(g.s).coin.find(l => l.label === 'Metal bought')).toBeUndefined();
+    g.do(end); expect(on(g)).toEqual([]);
+    g.do({ kind: 'trade', to: 'basin', open: true }).do(end);
+    expect(api.trade!.buying(g.s)).toBe(true); expect(on(g)).toHaveLength(1);
   });
   it('a steward sells nothing to a player who holds a place that was his', () => {
     const g = game('basin');
