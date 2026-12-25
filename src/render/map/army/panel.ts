@@ -127,7 +127,7 @@ const keepFold = (folded: boolean): void => { try { localStorage.setItem(FOLD_KE
 export const swipe = (dx: number, dy: number): 'small' | 'open' | null => (Math.abs(dy) < 28 || Math.abs(dy) < Math.abs(dx) * 1.3 ? null : dy > 0 ? 'small' : 'open');
 export const actsHtml = (s: PanelState): string => (s.acts ?? []).map(a => `<button data-act="${esc(a.id)}"${a.main ? ' class="on"' : ''}${tipAttr(a.tip)}>${esc(a.label)}</button>`).join('');
 
-export interface Tag { x: number; y: number; z: number; /** What is left of its march. Missing for an army whose march is not the player's to know. */ left?: number; selected: boolean; /** Over its banner, this many px above its feet, and not under them: an army that runs, so that the one behind it stays in the open. */ above?: number }
+export interface Tag { x: number; y: number; z: number; /** What is left of its march. Missing for an army whose march is not the player's to know. */ left?: number; selected: boolean; /** Over its banner, this many px above its feet, and not under them: an army that runs, so that the one behind it stays in the open. */ above?: number; /** It gets its place before all others: the enemy he is about to attack. */ first?: true; /** From its feet to the top of its banner, px. Its tag goes over the banner when others take the room under its feet. */ tall?: number }
 
 export class ArmyPanel {
   private readonly box: HTMLDivElement;
@@ -318,13 +318,13 @@ export class ArmyPanel {
     // A tag gives way to a flag, so that the end of the way can be read beside an enemy.
     if (this.stack) for (const f of this.flags) { const s = camera.toScreen(...f.at); if (s) placed.push({ x: s.x - 4 + f.w / 2, y: s.y - 29, w: f.w, h: 30 }); }
     // The picked one first: it keeps its place.
-    for (const [code, t] of this.stack ? [...tags].sort((a, b) => Number(b[1].selected) - Number(a[1].selected)) : tags) {
+    for (const [code, t] of this.stack ? [...tags].sort((a, b) => Number(!!b[1].first) - Number(!!a[1].first) || Number(b[1].selected) - Number(a[1].selected)) : tags) {
       const el = this.tags.get(code);
       if (!el) continue;
       let down = t.above === undefined ? 10 : -t.above - sizeOf(code, el).h - 4;
       if (this.stack) {
         const s = camera.toScreen(t.x, t.y, t.z);
-        if (s) { const { w, h } = sizeOf(code, el), hit = (p: (typeof placed)[number]) => Math.abs(p.x - s.x) < (p.w + w) / 2 + TAG_GAP && s.y + down < p.y + p.h + TAG_ROW && p.y < s.y + down + h + TAG_ROW; while (placed.some(hit)) down += 4; placed.push({ x: s.x, y: s.y + down, w, h }); this.boxes.push([s.x - w / 2, s.y + down, s.x + w / 2, s.y + down + h]); }
+        if (s) { const { w, h } = sizeOf(code, el), hit = (p: (typeof placed)[number]) => Math.abs(p.x - s.x) < (p.w + w) / 2 + TAG_GAP && s.y + down < p.y + p.h + TAG_ROW && p.y < s.y + down + h + TAG_ROW, from = down; while (placed.some(hit)) down += 4; if (t.tall !== undefined && down - from > h * 0.6) { const under = down; down = -t.tall - h - 4; if (placed.some(hit) || s.y + down < 0) down = under; } placed.push({ x: s.x, y: s.y + down, w, h }); this.boxes.push([s.x - w / 2, s.y + down, s.x + w / 2, s.y + down + h]); }
       }
       el.classList.toggle('sel', t.selected);
       const bar = el.querySelector('i') as HTMLElement;

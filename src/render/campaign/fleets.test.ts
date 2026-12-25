@@ -7,7 +7,7 @@ import type { FactionCode } from '../../shared/hexmap';
 import { neighbours } from '../../shared/march';
 import { armyOf, mainOnly, put, realWorld } from '../../../tests/campaign/world';
 import type { ArmiesInput } from '../map/army';
-import type { PanelState } from '../map/army/panel';
+import { smallState, type PanelState } from '../map/army/panel';
 import { CampaignArmies } from './armies';
 import { film } from './film';
 import { look } from './seen';
@@ -208,6 +208,17 @@ describe('winter at sea', () => {
   it('does not take a fleet for lost that joined another after the storm', () => {
     const { s, r } = luck(scene(4, out, fleet(901, 'valley', '-38,10', 'span', 1)), a => !a.fleets?.some(f => f.id === 900) && a.fleets!.find(f => f.id === 901)!.ships.some(x => x.hull < 100));
     expect(JSON.stringify(film(r.events, [], r.state, look(api, r.state), s))).not.toContain('"sinks"');
+  });
+});
+
+describe('an attack on a phone', () => {
+  it('says on the small panel who is stronger and whether the enemy will fight', () => {
+    const m = open(scene(1, fleet(900, 'valley', '-31,29', 'span', 6), fleet(901, 'southland', '-33,28', 'sunbeak', 3)), { touch: true });
+    m.armies.qa.fleet(900); m.press('-33,28');
+    const small = smallState(m.panel()!).facts!.map(f => f.text);
+    expect(small[0]).toMatch(/^6 squadrons against /);
+    expect(small[1]).toMatch(/^(Will fight|Will slip away|May fight or slip away)$/);
+    expect(small).toHaveLength(2);
   });
 });
 

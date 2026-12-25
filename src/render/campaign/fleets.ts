@@ -266,10 +266,11 @@ export class Fleets {
     if (way.ashore) return { ...out, passing, title: `Go ashore ${this.landWords(way.to)}`, facts: [load], ...(touch ? { march: 'Go ashore', help: 'Tap the same hex again, or the gold button, to give the order.' } : { help: 'Click to go ashore here.' }), ...(this.shore && { acts: [{ id: 'aboard', label: 'Stay aboard', small: true as const }] }) };
     if (!plan) return { ...out, passing, title: foe ? `Cannot attack the ${foe.name}` : this.shore ? 'Cannot go ashore there' : this.look ? 'No way there' : `Waiting to sail on to ${this.waters(way.to)}`, lines: [way.why ?? 'There is no way there by water.'], blocked: true, stop: !this.look, ...(this.shore && { acts: [{ id: 'aboard', label: 'Stay aboard', small: true as const }] }) };
     const turns = plan.stops.length, moves = plan.stops[0]! > 0, now = !!foe && this.strikes(u, way.to), aim = foe && seaAimWords(f, foe, seaAim(api, s, f, foe, now));
-    const facts: PanelFact[] = (aim?.facts ?? []).map(x => ({ ...x, ...(x.text !== 'Out of reach this turn' && { more: true as const }) }));
+    const facts: PanelFact[] = [...(aim?.facts ?? [])];
     if (way.bar) facts.push({ text: 'Stops short of it', tip: 'An enemy fleet guards its own hex and the water around it. The voyage ends before that water. Attack that fleet, or sail another way.' });
     const cost = turns === 1 || foe ? api.sea.reach(s, f.id).get(foe ? way.to : plan.hexes[plan.hexes.length - 1]!) : undefined;
-    if (!foe || now) facts.push({ text: `${turns <= 1 ? 'Arrives this turn' : `${turns} turns, arrives in ${SEASONS[(s.turn - 1 + turns - 1) % SEASONS.length]!}`}${cost === undefined ? '' : `, ${(cost / (cost > 0 ? MARCH_UNIT : 1)).toFixed(1)} movement`}` });
+    // On a small panel an attack says who is stronger and whether he will fight, which is what is to be decided.
+    if (!foe || now) facts.push({ ...(foe && { more: true as const }), text: `${turns <= 1 ? 'Arrives this turn' : `${turns} turns, arrives in ${SEASONS[(s.turn - 1 + turns - 1) % SEASONS.length]!}`}${cost === undefined ? '' : `, ${(cost / (cost > 0 ? MARCH_UNIT : 1)).toFixed(1)} movement`}` });
     const worst = worstOf(plan.storms);
     if (worst >= 0) facts.push({ text: `Storm danger: ${plan.storms![worst]}%${turns > 1 ? ` on turn ${worst + 1}` : ''}`, tip: STORMS, bad: true });
     if (!moves && !now) facts.push({ text: 'Sets out next turn', tip: 'It has too little movement left for the first step.' });
@@ -382,7 +383,7 @@ export class Fleets {
   setVisible(on: boolean): void { for (const u of this.units) u.fig?.setVisible(on); this.marks.setVisible(on); }
   boxes(): [number, number, number, number][] { return this.marks.boxes; }
   overlay(tags: Map<string, Tag>): void {
-    for (const u of this.units) { const [x, z] = this.d.stage.at(u); tags.set(`f${u.fleet.id}`, { x, y: this.d.i.ctx.groundY(x, z), z, ...(u.fleet.mine && { left: u.fleet.left / MARCH_UNIT }), ...(u.size && { above: this.d.stage.tall(u) }), selected: u === this.sel }); }
+    for (const u of this.units) { const [x, z] = this.d.stage.at(u); tags.set(`f${u.fleet.id}`, { x, y: this.d.i.ctx.groundY(x, z), z, ...(u.fleet.mine && { left: u.fleet.left / MARCH_UNIT }), ...(u.size ? { above: this.d.stage.tall(u) } : { tall: this.d.stage.tall(u) }), ...(this.look?.foe?.id === u.fleet.id && { first: true as const }), selected: u === this.sel }); }
     this.marks.picked = this.port; this.marks.names = this.commands;
     this.marks.update([...this.d.stage.boxes(), ...this.d.panel.boxes]);
     for (const u of this.units) if (u.fate?.sky) { const [x, z] = this.d.stage.at(u); u.fate.sky.put(this.d.i.camera.toScreen(x, this.d.i.ctx.groundY(x, z), z)); }
