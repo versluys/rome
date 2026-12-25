@@ -15,6 +15,7 @@ import { Color3 } from '@babylonjs/core/Maths/math.color';
 import type { HexGridFile, HexTerrainFile, TerrainClass } from '../../../shared/hexmap';
 import type { Heightfield } from '../heightfield';
 import { addGrain, mix, type GroundPixels, type GroundSource } from '../ground';
+import type { Mist } from '../mist';
 import { hexAt, hexCenter, hexCorners } from '../hexmath';
 import { GROUP, type MapContext, type MapLayer } from './layer';
 
@@ -79,7 +80,7 @@ export class ReliefLayer implements MapLayer {
   /** Called when a tile's picture has arrived and is waiting for `pump`. */
   onReady: () => void = () => {};
 
-  constructor(private readonly ctx: MapContext, private readonly hf: Heightfield, private readonly source: GroundSource) {
+  constructor(private readonly ctx: MapContext, private readonly hf: Heightfield, private readonly source: GroundSource, private readonly mist: Mist) {
     this.mat = this.unlit('mapReliefMat');
     this.tileKm = (source.index.cellM * source.index.tilePx) / 1000;
     this.span = Math.round(this.tileKm / hf.cellKm);
@@ -234,7 +235,8 @@ export class ReliefLayer implements MapLayer {
     if (this.walls && this.grid && this.terrain) this.paintWalls(g, this.grid, this.terrain, {
       mx: x => (x / 1000 - at.x) * pxPerKm, my: y => (at.z - y / 1000) * pxPerKm, pxPerKm, x0: at.x, x1: at.x + W / pxPerKm, z0: at.z - H / pxPerKm, z1: at.z,
     });
-    const data = g.getImageData(0, 0, W, H).data;
+    const done = g.getImageData(0, 0, W, H), { data } = done;
+    this.mist.paint(done, at.x, at.z, 1 / pxPerKm);
     src.width = src.height = c.width = c.height = 0; // phones hold on to canvas memory otherwise
     const tex = RawTexture.CreateRGBATexture(new Uint8Array(data.buffer), W, H, this.ctx.scene, true, false, Texture.TRILINEAR_SAMPLINGMODE);
     tex.wrapU = Texture.CLAMP_ADDRESSMODE; tex.wrapV = Texture.CLAMP_ADDRESSMODE;
