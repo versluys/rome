@@ -154,7 +154,7 @@ export const STORE_MOST = 40;
 export const START_BRONZE = 16;
 /** So many turns of metal lie at every mine at the start, so that the first caravan can go at once. */
 export const START_MINED = 3;
-/** A faction sends for metal while it has less bronze than this, counted with what its metal will make and what is on the road. Three units: a cut road hurts after two or three seasons. */
+/** A faction sends for metal while it has less bronze than this, counted with what its metal will make and what is on the road. Three units, so a cut road hurts only when those are lost. */
 export const BRONZE_AIM = 28;
 /** Batches in one caravan, at least and at most. Each faction sends for one caravan a turn. */
 export const LOAD = [2, 4] as const;
