@@ -1402,30 +1402,18 @@
     },
     "329": {
       "changed": [
-        "The screens can wear one of three looks. Without ?look in the address nothing has changed."
+        "Every screen wears the look you picked: firelight, dark stone with a fire below it. The map and the battle keep theirs."
       ],
       "watch": [
-        "Open /play?look=a, /play?look=b and /play?look=c on your phone: the title, New game, a city, the realm.",
-        "In each, press something, pick something, and find a button that is off."
+        "Open the title, New game, a city and the realm on your phone.",
+        "Press something, pick something, and find a button that is off."
       ],
       "questions": [
-        {
-          "id": "look-pick",
-          "type": "choice",
-          "ref": "watch.0",
-          "text": "Which look do you want for every screen?",
-          "options": [
-            "A, struck metal",
-            "B, the ledger",
-            "C, firelight",
-            "None of them yet"
-          ]
-        },
         {
           "id": "look-states",
           "type": "choice",
           "ref": "watch.1",
-          "text": "In the look you like best, could you tell at once what is picked, what is off and what is a warning?",
+          "text": "Could you tell at once what is picked, what is off and what is a warning?",
           "options": [
             "Yes",
             "Mostly",

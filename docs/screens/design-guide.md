@@ -82,6 +82,12 @@ Plain on purpose, until the last spiral. The pictures are `city-*.jpg` and `real
 - **Bright and quiet.** A free training slot is in last light when there are coin and men for a unit, and in the quiet color when there are not.
 - **Ember** answers an order that was refused, in the top bar, and warns of hunger. A button that is off has its reason in the quiet color under the unit's name, so a poor turn does not turn the page red. A reason that several units share stands once, under the table.
 
-## Three looks to pick from (#327)
+## The look: firelight (Eric, Dec 25, #327)
 
-Buttons, panels, tables, spacing and states, in three ways: `docs/screens/looks/README.md`. Nothing in it is a rule until Eric picks.
+Eric picked C out of three looks. The screens are slabs of dusk-blue stone with a fire burning below them. The rules are in `src/screens/firelight.css`, and the pictures in `docs/screens/looks/`.
+
+- **Heat is the state.** What can be pressed is warm at its foot, what is picked burns, and what is off is cold.
+- **Fire means "go"**, so whatever warns or deletes carries diagonal hatching as well.
+- **Gold is for what matters.** The stone is blue so that it stands out.
+- **Every button and field is at least 44 pixels**, and text has a contrast of at least 4.5 to 1.
+- **Not yet in this look:** the map's own panels and the battle.
