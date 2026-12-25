@@ -46,6 +46,11 @@ export const unitsOf = (a: { readonly units: readonly CampaignUnit[] }): SeenUni
   return { id: u.id, name: u.name, kind: t?.label ?? '', cls: t?.cls ?? 'inf', men: Math.min(u.men, full), full, general: t?.cls === 'cap' };
 });
 
+/** "Captain Serrano" for "army of Captain Serrano" (#321). Anything else, such as "garrison of Hood" or two armies side by side, stays as it is, with "the" before it. */
+export function called(name: string): string {
+  const [, leader] = /^(?:\S+ )?army of ((?:General|Captain) \S+(?: (?:[IVX]+|\d+))?)$/.exec(name) ?? [];
+  return leader ?? `the ${name}`;
+}
 /** Every army the player sees, by id. */
 export function look(api: Pick<CampaignApi, 'sight'>, s: CampaignState): SeenArmy[] {
   const sight = api.sight(s), out: SeenArmy[] = [];

@@ -3,13 +3,16 @@
 import type { ArmySlot } from '../shared/battle';
 import { FACTION_NAMES, FACTIONS, HEIR_NAMES, type CampaignArmy, type CampaignState, type CampaignUnit, type NewCampaign, type PlaceId } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
-import { freshName, inOrder, isGeneral, typeOf } from './armies';
+import { inOrder, isGeneral, typeOf } from './armies';
 import { withEconomy } from './economy';
 import { explore } from './ground';
 import { type Land, type Place } from './land';
 import { GARRISON_KINDS, GARRISON_NAMES, GARRISON_SEAT, GARRISON_UNITS, GENERAL_NAME, SECOND_ARMY, START_LIST } from './rules';
 
 /** Throws, in plain words, when the choices are not allowed: the contract gives a new game no other way to refuse. */
+/** `led` names an army after its leader before anybody sees it. */
+const UNNAMED = 'army';
+
 export function newGame(land: Land, o: NewCampaign): CampaignState {
   if (!FACTIONS.includes(o.faction)) throw new Error('Pick one of the four factions.');
   if (!Number.isSafeInteger(o.seed)) throw new Error('The seed of a campaign has to be a whole number.');
@@ -24,10 +27,10 @@ export function newGame(land: Land, o: NewCampaign): CampaignState {
   // The main armies take the first ids, their units the ones after. Then the second armies, then the garrisons.
   const seats = FACTIONS.flatMap(faction => land.posts[faction].slice(0, 1).filter(p => p.seat).map(({ hex }) => ({ faction, hex })));
   let nextId = seats.length + 1;
-  seats.forEach(({ faction, hex }, i) => armies.push({ id: i + 1, faction, name: `${FACTION_NAMES[faction]} army`, hex, left: rested(faction), units: inOrder(list(faction).map(u => fresh(0, u))).map(u => ({ ...u, id: nextId++ })) }));
+  seats.forEach(({ faction, hex }, i) => armies.push({ id: i + 1, faction, name: UNNAMED, hex, left: rested(faction), units: inOrder(list(faction).map(u => fresh(0, u))).map(u => ({ ...u, id: nextId++ })) }));
   for (const faction of FACTIONS) for (const { hex } of land.posts[faction].filter(p => !p.seat)) {
     const units = picked(list(faction), SECOND_ARMY);
-    if (units.length) armies.push({ id: nextId++, faction, name: freshName({ armies }, faction), hex, left: rested(faction), units: units.map(u => fresh(nextId++, u)) });
+    if (units.length) armies.push({ id: nextId++, faction, name: UNNAMED, hex, left: rested(faction), units: units.map(u => fresh(nextId++, u)) });
   }
   for (const p of land.places) {
     if (p.kind !== 'capital' || !p.size) continue;
