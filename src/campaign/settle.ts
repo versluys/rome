@@ -3,7 +3,7 @@
 // The rule is a few numbers in rules.ts, read off battles the computer fought against itself in the real rules.
 // tests/campaign/settling/ fights such battles, reads the numbers off them and compares.
 import type { Side } from '../shared/battle';
-import type { CampaignArmy, CampaignState, CampaignUnit, SettleLoss, SettleOffer, UnitOutcome } from '../shared/campaign';
+import type { CampaignArmy, CampaignState, CampaignUnit, SettleLoss, SettleLosses, SettleOffer, UnitOutcome } from '../shared/campaign';
 import { isGeneral, menOf, typeOf } from './armies';
 import { fighters } from './battles';
 import type { Land } from './land';
@@ -72,13 +72,13 @@ export function settling(l: Land, s: CampaignState): SettleOffer | null {
   };
   // Of those who run, FLED_BACK_PERCENT come back, rounded down for each unit.
   const gone = (b: Side, dead: number): number => men[b] - Math.floor(((men[b] - dead) * FLED_BACK_PERCENT) / 100);
-  const told = (k: Side): SettleLoss => {
-    const all = ([0, 1] as const).filter(w => chance !== (w ? 10000 : 0)).map(w => {
-      const { paid, fallen, price, killed } = cost(w);
-      return k === w ? [paid(price[0]), paid(price[1])] as const : [gone(k, fallen(killed[0])), Math.min(men[k], gone(k, fallen(killed[1])) + sides[k].units.length)] as const;
-    });
-    return { least: Math.min(...all.map(x => x[0])), most: Math.max(...all.map(x => x[1])) };
-  };
+  /** What each side loses if side `w` wins, or null when it cannot. */
+  const told = (w: Side): SettleLosses | null => {
+    if (chance === (w ? 10000 : 0)) return null;
+    const { b, paid, fallen, price, killed } = cost(w), mine = { least: paid(price[0]), most: paid(price[1]) }, his = { least: gone(b, fallen(killed[0])), most: Math.min(men[b], gone(b, fallen(killed[1])) + sides[b].units.length) };
+    return w ? [his, mine] : [mine, his];
+  }, byWinner = [told(0), told(1)] as const;
+  const span = (k: Side): SettleLoss => { const all = byWinner.flatMap(x => x?.[k] ?? []); return { least: Math.min(...all.map(x => x.least)), most: Math.max(...all.map(x => x.most)) }; };
 
   // Drawn from the seed of the battle and not from the campaign's own numbers, so asking changes nothing and the answer stays the same.
   let rng = s.battle.seed >>> 0;
@@ -95,7 +95,7 @@ export function settling(l: Land, s: CampaignState): SettleOffer | null {
   units[w] = won.map((u, i) => ({ left: u.men - winners[i]!, killed: winners[i]!, fled: 0 }));
   units[b] = lost.map((u, i) => ({ left: 0, killed: losers[i]!, fled: u.men - losers[i]! }));
   return {
-    losses: [told(0), told(1)],
+    losses: [span(0), span(1)], byWinner,
     odds: chance === 0 || chance === 10000 ? chance / 100 : Math.min(90, Math.max(10, Math.round(chance / 1000) * 10)),
     order: { kind: 'battle', winner: w, units },
   };

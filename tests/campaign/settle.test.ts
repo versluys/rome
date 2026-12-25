@@ -80,7 +80,10 @@ describe('settling a battle', () => {
       const g = met({ men, how }), won = Array.from({ length: 200 }, (_, seed) => {
         const o = offer({ ...g, s: { ...g.s, battle: { ...g.s.battle!, seed } } } as Game)!, [a, d] = api.battleArmies(g.s)!;
         for (const k of [0, 1] as const) {
-          expect(lost(o, k), `${how} ${men} ${seed}`).toBeGreaterThanOrEqual(o.losses[k].least); expect(lost(o, k)).toBeLessThanOrEqual(o.losses[k].most);
+          const told = o.byWinner![o.order.winner as 0 | 1]![k];
+          expect(lost(o, k), `${how} ${men} ${seed}`).toBeGreaterThanOrEqual(told.least); expect(lost(o, k)).toBeLessThanOrEqual(told.most);
+          expect(o.losses[k].least).toBeLessThanOrEqual(told.least); expect(o.losses[k].most).toBeGreaterThanOrEqual(told.most);
+          expect([o.byWinner![0] === null, o.byWinner![1] === null]).toEqual([o.odds === 0, o.odds === 100]);
           o.order.units[k].forEach((u, i) => expect(u.left + u.killed + u.fled).toBe((k ? d : a).units[i]!.men));
           expect(o.order.units[k].some(u => u.left > 0)).toBe(o.order.winner === k);
         }

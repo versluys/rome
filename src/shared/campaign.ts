@@ -443,12 +443,15 @@ export type OrderResult =
 export interface SettleOffer {
   /** Men each side loses for good, at least and at most, side 0 first: the killed, and those who run and do not come back. For the player to see beforehand. */
   readonly losses: readonly [SettleLoss, SettleLoss];
+  /** The same two, apart for each way it can end: if side 0 wins, and if side 1 does. Null for a side that cannot win. `losses` spans both, so it says little about a close battle. */
+  readonly byWinner?: readonly [SettleLosses | null, SettleLosses | null];
   /** Out of a hundred battles like this one, how many side 0 wins, in whole tens. 0 and 100 are only for battles that one side cannot win. Missing in an engine that settles only those: then `order.winner` wins. The player sees this and `losses`, and never the winner in `order`. */
   readonly odds?: number;
   /** The order that settles it, the same each time it is asked for. A played battle ends with the same kind of order, so what follows is the same. */
   readonly order: Extract<CampaignOrder, { kind: 'battle' }>;
 }
 export interface SettleLoss { readonly least: number; readonly most: number }
+export type SettleLosses = readonly [SettleLoss, SettleLoss];
 
 // ---- The engine's surface: src/campaign/index.ts exports `createCampaign: CreateCampaign`. ----
 
