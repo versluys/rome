@@ -258,9 +258,9 @@ export class CampaignArmies implements MapArmies {
     this.countIdle(seen, after);
     const was = this.base;
     const shots = film(events, this.units.map(u => u.army), after, seen, was), fight = shots.find(x => x.do === 'fight');
-    if (fight) this.sea?.expect(fight.event);
+    if (fight) this.sea?.show_.expect(fight.event);
     await this.run(shots);
-    this.sea?.expect(null);
+    this.sea?.show_.expect(null);
     this.playing = false; this.stopped = performance.now();
     if (this.i.gone.aborted) return;
     const { follow, prey } = this;
@@ -292,7 +292,7 @@ export class CampaignArmies implements MapArmies {
       if (shot.do === 'tell') this.tell(shot.event);
       else if (shot.do === 'sail') await this.sail(shot.sails);
       else if (shot.do === 'storm' || shot.do === 'sink') { const u = this.sea?.unit(shot.fleet); if (u) this.show(u.pos); this.changed = true; await this.sea?.suffer(shot.fleet, shot.do === 'sink' || !!shot.sinks, shot.do === 'storm', this.skipping); }
-      else if (shot.do === 'fight') await this.sea?.film(shot.event, shot.gone, () => this.skipping);
+      else if (shot.do === 'fight') await this.sea?.film(shot.event, shot.gone, this.after!, () => this.skipping);
       else if (shot.do === 'stand') { const u = this.place(shot.army); if (u.army.mine) { this.posts.set(u.army.id, u.army.hex); this.lookAbout(u); } }
       else if (shot.do === 'walk') await this.walk(shot.walks);
       else { const u = this.units.find(x => x.army.id === shot.army); if (u) this.drop(u); }
@@ -302,7 +302,7 @@ export class CampaignArmies implements MapArmies {
   private tell(e: CampaignEvent): void {
     if (e.kind === 'ships' && e.fleet !== undefined && this.after) this.sea?.reveal(e.fleet, this.after);
     const at = e.kind === 'seaBattle' ? this.sea?.battle(e) : null;
-    if (at) { this.changed = true; this.show([at[0], at[1]]); }
+    if (at) { this.changed = true; if (!this.sea?.show_.busy) this.show([at[0], at[1]]); return; } // its card says it, beside the ships
     this.on.tell(e);
   }
   /** Bring a place into the window when it is outside. */
@@ -399,6 +399,7 @@ export class CampaignArmies implements MapArmies {
     this.zoom = c.dist;
   }
   get walking(): boolean { return this.playing; }
+  get film(): number { return this.sea?.show_.share ?? 0; }
 
   // ---- what the pointer does ----
 
@@ -832,7 +833,7 @@ export class CampaignArmies implements MapArmies {
     select: (id: number | null) => this.select(this.units.find(u => u.army.id === id) ?? null),
     look: (hex: string) => this.preview(hex), place: (id: PlaceId) => this.pickPlace(id), unit: (id: number) => this.panel.onUnit(id), act: (id: string) => this.act(id), go: () => this.go(), skip: () => this.skip(), hold: (on: boolean) => { this.held = on; this.changed = true; },
     fleet: (id: number | null) => this.pickFleet(id === null ? null : this.sea?.unit(id) ?? null), harbor: (id: string) => this.openHarbor(id),
-    ships: () => ({ selected: this.sea?.sel?.fleet.id ?? null, harbor: this.sea?.port ?? null, look: this.sea?.look?.to ?? null, landing: !!this.sea?.landing, at: (this.sea?.units ?? []).map(u => ({ id: u.fleet.id, name: u.fleet.name, hex: u.fleet.hex, pos: u.pos, sailing: !!u.sail })), film: this.sea?.filming ?? null }), still: (t: number | null) => { if (this.sea) this.sea.still = t; },
+    ships: () => ({ selected: this.sea?.sel?.fleet.id ?? null, harbor: this.sea?.port ?? null, look: this.sea?.look?.to ?? null, landing: !!this.sea?.landing, at: (this.sea?.units ?? []).map(u => ({ id: u.fleet.id, name: u.fleet.name, hex: u.fleet.hex, pos: u.pos, sailing: !!u.sail })), film: this.sea?.show_.filming ?? null }), still: (t: number | null) => { if (this.sea) this.sea.show_.still = t; },
     state: () => ({ selected: this.sel?.army.id ?? null, place: this.city, picks: [...this.picks], offers: this.offers.list.map((o: Offer) => o.id), playing: this.playing, look: this.look?.to ?? null, figures: this.units.map(u => u.fig?.hasMan ?? null), at: this.units.map(u => ({ id: u.army.id, hex: u.army.hex, pos: u.pos, walking: !!u.walk })) }),
   };
 }

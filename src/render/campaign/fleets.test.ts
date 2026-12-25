@@ -36,7 +36,7 @@ vi.mock('./sea-caption', () => ({ SeaCaption: class { constructor() { page.strip
 // The figures, without 3D: whether each is shown, and the battles that are drawn.
 vi.mock('../map/layers/armies', () => ({ armyMaker: async () => Object.assign(
   (_: string, ship?: object) => { const id = `${ship ? 'ship' : 'army'}${page.drawn.size}`; return { hasMan: !ship, selected: false, wear: 100, setVisible: (on: boolean) => { page.drawn.set(id, on); }, update: () => undefined, dispose: () => { page.drawn.delete(id); } }; },
-  { fight: async () => { page.fights++; return { draw: (t: number) => { page.times.push(t); }, prepare: () => false, settle: () => undefined, dispose: () => { page.fights--; } }; } }) }));
+  { fight: async () => { page.fights++; return { hidden: new Set<number>(), wind: () => undefined, stand: () => ({ x: 0, z: 0, facing: 0, hull: 100, clock: 0 }), draw: (t: number) => { page.times.push(t); }, prepare: () => false, settle: () => undefined, leave: () => { page.fights--; return []; } }; } }) }));
 
 const world = realWorld(), full = createCampaign(world), api = full as typeof full & { sea: SeaApi };
 /** One army a side, plenty of men and coin, and the fleets of the scene. */
@@ -53,9 +53,9 @@ function open(start: CampaignState, o: { api?: object; touch?: boolean } = {}) {
   vi.stubGlobal('window', { devicePixelRatio: 1 }); vi.stubGlobal('document', { hidden: false });
   let s = start;
   const orders: object[] = [], told: CampaignEvent[] = [], touch = !!o.touch;
-  const camera = { apply: () => undefined, dist: 100, tx: 0, tz: 0, cam: { fov: 0.8 }, minDist: 50, tiltDeg: 60, toScreen: (x: number, y: number, z: number) => ({ x: x * 40, y: -z * 40 - y * 4 }), groundAt: () => null, panBy: () => undefined };
+  const camera = { apply: () => undefined, dist: 100, tx: 0, tz: 0, cam: { fov: 0.8 }, minDist: 50, maxDist: 900, nearest: null, tiltDeg: 60, tiltAt: () => 1.1, toScreen: (x: number, y: number, z: number) => ({ x: x * 40, y: -z * 40 - y * 4 }), groundAt: () => null, panBy: () => undefined };
   const armies = new CampaignArmies({
-    ctx: { groundY: () => 0, toWorld: () => [0, 0], isSea: () => false }, camera, root: { clientWidth: 1440, clientHeight: 900 }, touch, small: touch,
+    ctx: { groundY: () => 0, toWorld: () => [0, 0], isSea: () => false }, camera, root: { clientWidth: 1440, clientHeight: 900, classList: { add: () => undefined, remove: () => undefined }, querySelector: () => null, getBoundingClientRect: () => ({ top: 0, left: 0 }) }, touch, small: touch,
     grid: world.grid, network: { regions: world.regions, roads: world.roads, riverHexes: world.rivers }, terrain: world.terrain, movement: world.movement,
     isLand: () => true, lakeAt: () => undefined, beside: (x: number, z: number) => [x, z], mark: () => undefined, onSeason: () => undefined, gone: new AbortController().signal,
     water: { wet: () => true, rivers: [], ports: [] },
@@ -255,7 +255,7 @@ describe('a sea battle', () => {
     const at = r.events.find(e => e.kind === 'seaBattle')!;
     await m.play(r.events, r.state, () => { hexes.add(m.armies.qa.ships().at.find(f => f.id === 900)?.hex ?? ''); });
     expect(page.cards).toEqual([at.sea!.hex]);
-    expect(m.told).toContain(at);
+    expect(m.told).not.toContain(at); // the card says it, and once is enough
     expect(hexes.size).toBeGreaterThan(1);
   });
   it('a side without a ship left goes down', () => {
@@ -273,7 +273,7 @@ describe('a sea battle', () => {
 
 describe('the film of a battle (#319)', () => {
   const s = scene(1, fleet(900, 'valley', '-31,29', 'span', 6), fleet(901, 'southland', '-33,28', 'sunbeak', 3)), r = done(s, { kind: 'sail', fleet: 900, to: '-33,28' });
-  const show = async (each: (m: ReturnType<typeof open>) => void) => { const m = open(s); await m.armies.load(); await m.play(r.events, r.state, () => each(m)); return m; };
+  const show = async (each: (m: ReturnType<typeof open>) => void) => { const m = open(s); await m.armies.load(); await m.play(r.events, r.state, () => each(m)); for (let i = 0; i < 60; i++) m.armies.update(0.05); return m; }; // the ships go back to their places on the map after it
   it('runs to its end before the card comes, with the ships of the map out of the way, and leaves nothing behind', async () => {
     let early = 0, hidden = 0, most = 0;
     const m = await show(() => { if (page.fights) { most = Math.max(most, page.strips); if (page.cards.length) early++; if ([...page.drawn].filter(([id, on]) => id.startsWith('ship') && !on).length === 2) hidden++; } });
@@ -300,8 +300,8 @@ describe('the film of a battle (#319)', () => {
     expect(film(events, [], after, look(api, after), both).find(x => x.do === 'fight')).toMatchObject({ gone: [903] });
     const m = open(both); await m.armies.load();
     const away: number[] = [], rest: number[][] = [];
-    await m.play(events, after, () => { const on = [...page.drawn].filter(([id, x]) => id.startsWith('ship') && x).length; if (page.fights && page.times.length > 1) away.push(on); if (page.cards.length) rest.push(m.armies.qa.ships().at.map(x => x.id)); });
-    expect(Math.max(...away.slice(0, -1))).toBe(0); // all three make room for the film
+    await m.play(events, after, () => { const on = [...page.drawn].filter(([id, x]) => id.startsWith('ship') && x).length; if (m.armies.qa.ships().film?.stage === 'fight') away.push(on); if (page.cards.length) rest.push(m.armies.qa.ships().at.map(x => x.id)); });
+    expect(Math.max(...away)).toBe(0); // all three make room for the film
     for (const ids of rest) expect(ids).not.toContain(903);
   });
   it('counts the fleets of his own that helped, and none that comes through or fights again', () => {
@@ -311,6 +311,13 @@ describe('the film of a battle (#319)', () => {
     expect(gone([hit(2)], left(900, 901, 905))).toEqual([[904]]);
     expect(gone([hit(0)], left(900, 901, 905))).toEqual([[]]); // it has joined another fleet since: that is no loss
     expect(gone([hit(1), hit(3)], left(901))).toEqual([[], [900, 904, 905]]);
+  });
+  it('ends with the winner on the map again, his banner up, while the others are still away', async () => {
+    const last: number[] = [];
+    const m = await show(m => { if (m.armies.qa.ships().film?.stage === 'hold') last.push([...page.drawn].filter(([id, on]) => id.startsWith('ship') && on).length); });
+    expect(last.length * 0.05).toBeGreaterThan(1); expect(last.length * 0.05).toBeLessThan(2.1);
+    expect(new Set(last.slice(1))).toEqual(new Set([1]));
+    expect(m.armies.film).toBe(0);
   });
   it('is not there for a report without one, and the card comes all the same', async () => {
     const m = open(s); await m.armies.load();

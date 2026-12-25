@@ -110,7 +110,7 @@ function boat(ctx: MapContext): Mesh {
 /** Turn an angle toward another by at most `step`, the short way round. */
 const turnTo = (a: number, to: number, step: number) => { let d = (to - a) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; return a + Math.max(-step, Math.min(step, d)); };
 
-export interface Pose { x: number; y: number; z: number; /** km drawn per metre of the figure. */ scale: number; /** Radians from north toward east. */ facing: number; /** Ground speed, km a second. */ speed: number; ferry: boolean; /** His height on the screen, in the device's own pixels. */ px: number; /** A ship in a storm, 0 to 1. */ rough?: number; /** A ship that goes down, 0 to 1. */ sunk?: number }
+export interface Pose { x: number; y: number; z: number; /** km drawn per metre of the figure. */ scale: number; /** Radians from north toward east. */ facing: number; /** Ground speed, km a second. */ speed: number; ferry: boolean; /** His height on the screen, in the device's own pixels. */ px: number; /** A ship in a storm, 0 to 1. */ rough?: number; /** A ship that goes down, 0 to 1. */ sunk?: number; /** How far the banner is up, when it is not a figure of the map but one of a film: 0 to 1. */ rise?: number }
 
 /** One army: its man, his banner, and the marks under him. */
 export class ArmyFigure {
@@ -174,6 +174,10 @@ export class ArmyFigure {
   /** How whole the ship is, in a hundred. */
   set wear(hull: number) { if (this.hull) this.hull.hull = hull; }
 
+  /** What its oars and its rocking go by, seconds, so that it can take the place of a ship of the film in the middle of a stroke. */
+  get clock(): number { return this.hull?.clock ?? 0; }
+  set clock(t: number) { if (this.hull) this.hull.clock = t; }
+
   get hasMan(): boolean { return this.lods.length > 0; }
 
   /** Share of the cloth's length that column i covers in row j: a swallowtail is cut short in the middle. */
@@ -234,8 +238,9 @@ export class ArmyFigure {
       this.hull.node.rotation.set(r * 0.2 * Math.sin(this.wind * 5.3), 0, r * 0.3 * Math.sin(this.wind * 4.1));
       bob = MAST_FOOT - (POLE + 0.6) * d ** 1.6; hx = Math.sin(this.facing) * this.hull.mast; hz = Math.cos(this.facing) * this.hull.mast;
     }
-    this.pole.position.set(hx, bob, hz);
-    this.cloth.position.set(hx, bob + POLE - 0.17, hz);
+    const up = q.rise ?? 1;
+    this.pole.position.set(hx, bob, hz); this.pole.scaling.y = Math.max(0.001, up); this.pole.setEnabled(up > 0.01);
+    this.cloth.position.set(hx, bob + (POLE - 0.17) * up, hz); this.cloth.scaling.setAll(Math.max(0.001, up)); this.cloth.setEnabled(up > 0.01);
     // He leans the pole forward a little as he marches.
     const lean = M ? 0.07 * this.stream : 0;
     this.pole.rotation.set(lean * Math.cos(this.facing), 0, -lean * Math.sin(this.facing));
@@ -251,7 +256,7 @@ export class ArmyFigure {
       this.shadow.place(q.x, q.y, q.z, s * (this.hull ? 1.1 : M ? 1 : 0.7));
       if (this.selected) this.ring.place(q.x, q.y, q.z, s * (this.hull ? 1.35 : 1));
     }
-    this.shadow.mesh.setEnabled(this.shown && !q.ferry && !q.sunk); this.ring.mesh.setEnabled(this.shown && this.selected && !q.ferry && !q.sunk);
+    this.shadow.mesh.setEnabled(this.shown && !q.ferry && !q.sunk); this.ring.mesh.setEnabled(this.shown && this.selected && !q.ferry && !q.sunk && q.rise === undefined);
   }
 
   /** This army is no more. */
@@ -262,7 +267,7 @@ export class ArmyFigure {
   }
 
   private shown = true;
-  setVisible(on: boolean): void { this.shown = on; this.root.setEnabled(on); if (!on) { this.shadow.mesh.setEnabled(false); this.ring.mesh.setEnabled(false); } }
+  setVisible(on: boolean): void { if (!on) this.facing = null; this.shown = on; this.root.setEnabled(on); if (!on) { this.shadow.mesh.setEnabled(false); this.ring.mesh.setEnabled(false); } }
 }
 
 /** What all the figures share: the light, and plain materials. The rest of the map is unlit, so the light touches only them. */

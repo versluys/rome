@@ -10,7 +10,7 @@ import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import type { FactionCode } from '../../../shared/hexmap';
-import type { Fight, Ground, Now } from '../../campaign/sea-film';
+import { onMap, type Fight, type Ground, type Now } from '../../campaign/sea-film';
 import { flagPose, marineMesh, prizeFlag, SHIP_PARTS, shipMeshes, shipPose, SHIPS, waterline, wearOf, type Sailing, type ShipId } from '../../style/ships/load';
 import { GROUP, type MapContext } from './layer';
 import { LONG, LOOKS } from './ship-size';
@@ -53,15 +53,25 @@ function spot(ctx: MapContext, name: string, ring: boolean): Mesh {
 }
 function shape(ctx: MapContext, name: string, pos: number[], col: number[], idx: number[]): Mesh { const m = new Mesh(name, ctx.scene), vd = new VertexData(); vd.positions = pos; vd.colors = col; vd.indices = idx; vd.applyToMesh(m); return m; }
 
+/** Besides what the fight does: the ships of a side come out of a fleet of the map, or go into it. */
+export interface Fold { /** 0 the fight, 1 all of them in that one place. */ readonly share: number; /** Its place on the map, km, or none: then each is gone where it is. */ readonly at: readonly [number, number] | null }
+const NO_FOLD: Fold = { share: 0, at: null };
+/** Seconds in which they fall into their stroke at the start. */
+const START_S = 0.5;
+
 /** All ships that look alike: one mesh for each piece. */
 interface Squad { parts: { mesh: Mesh; at: number; mats: Float32Array }[]; n: number }
 
 export class SeaFight {
   private readonly squads = new Map<string, Squad>();
   private readonly plain: StandardMaterial; private readonly soft: StandardMaterial;
-  private readonly foam: Many; private readonly rings: Many; private readonly drops: Many; private readonly wood: Many; private readonly men: Many;
+  private foam!: Many; private rings!: Many; private drops!: Many; private wood!: Many; private men!: Many;
   private readonly flags: (Many | null)[] = [null, null];
-  private readonly line: Mesh;
+  private line!: Mesh;
+  /** What the oars and the rocking of each ship go by at the start, seconds. */
+  private readonly clocks: number[];
+  /** Those that are not drawn, because a figure of the map stands for them. */
+  readonly hidden = new Set<number>();
   private readonly mats = new Float32Array(16 * SHIP_PARTS.length); private readonly one = new Float32Array(16);
   private readonly now: Now[]; private readonly past: Now;
   private ground: Ground = { x: 0, z: 0, turn: 0, scale: 1 };
@@ -79,12 +89,15 @@ export class SeaFight {
     const flat = (name: string): StandardMaterial => { const m = new StandardMaterial(name, scene); m.disableLighting = true; m.backFaceCulling = false; m.emissiveColor = Color3.White(); m.diffuseColor = Color3.Black(); m.specularColor = Color3.Black(); return m; };
     this.plain = flat('sea-fight-plain'); this.plain.transparencyMode = 0; this.soft = flat('sea-fight-soft'); this.soft.disableDepthWrite = true;
     const soft = (m: Mesh, order: number): Mesh => { m.material = this.soft; m.hasVertexAlpha = true; m.alphaIndex = order; return m; }, hard = (m: Mesh): Mesh => { m.material = this.plain; m.hasVertexAlpha = true; return m; };
-    const crew = marineMesh(scene, 2); lit(crew);
-    this.foam = new Many(soft(spot(ctx, 'sea-fight-foam', false), 1), n * (WAKE + 10) + 8); this.rings = new Many(soft(spot(ctx, 'sea-fight-rings', true), 2), 24); this.drops = new Many(soft(spot(ctx, 'sea-fight-drops', false), 3), 8 * DROPS);
-    this.wood = new Many(hard(spot(ctx, 'sea-fight-wood', false)), 8 * WOOD); this.men = new Many(crew, Math.max(1, fight.boardings.length * CREW));
-    this.line = waterline(scene); this.line.renderingGroupId = GROUP.highlight; this.line.alwaysSelectAsActiveMesh = true;
-    this.line.setEnabled(false);
-    for (const s of [0, 1] as const) if (fight.ships.some(x => x.side !== s && x.strikes !== undefined)) { const m = prizeFlag(scene, sides[s]); lit(m); this.flags[s] = new Many(m, n); }
+    this.clocks = fight.ships.map((_, i) => i * 3.7);
+    // A piece at a time (`prepare`), because each new kind takes the graphics card a while.
+    this.todo.push(
+      () => { this.foam = new Many(soft(spot(ctx, 'sea-fight-foam', false), 1), n * (WAKE + 10) + 8); },
+      () => { this.rings = new Many(soft(spot(ctx, 'sea-fight-rings', true), 2), 24); this.drops = new Many(soft(spot(ctx, 'sea-fight-drops', false), 3), 8 * DROPS); },
+      () => { this.wood = new Many(hard(spot(ctx, 'sea-fight-wood', false)), 8 * WOOD); },
+      () => { const crew = marineMesh(scene, 2); lit(crew); this.men = new Many(crew, Math.max(1, fight.boardings.length * CREW)); },
+      () => { this.line = waterline(scene); this.line.renderingGroupId = GROUP.highlight; this.line.alwaysSelectAsActiveMesh = true; this.line.setEnabled(false); });
+    for (const s of [0, 1] as const) if (fight.ships.some(x => x.side !== s && x.strikes !== undefined)) this.todo.push(() => { const m = prizeFlag(scene, sides[s]); lit(m); this.flags[s] = new Many(m, n); });
     const ids = new Set(fight.ships.map(x => LOOKS[x.kind]!));
     for (const id of ids) this.todo.push(() => this.squad(id, 100, false, false));
     for (const id of ids) for (const hull of [70, 30]) this.todo.push(() => this.squad(id, hull, false, false));
@@ -103,26 +116,33 @@ export class SeaFight {
     return q;
   }
 
-  /** From the film's own ground to the map: km. */
-  private put(x: number, z: number): [number, number] { const { turn, scale } = this.ground, c = Math.cos(turn) * scale, s = Math.sin(turn) * scale; return [this.ground.x + x * c - z * s, this.ground.z + x * s + z * c]; }
+  private put(x: number, z: number): [number, number] { return onMap(this.ground, x, z); }
 
   /**
    * Makes the next of the shapes it will need, drawn once at no size, so that the graphics card has it before it is wanted.
    * False when all are there. Called every few frames while the fleets still sail, so that the film does not begin with a stutter.
    */
   prepare(): boolean { this.todo.shift()?.(); return this.todo.length > 0; }
-  /** Where it is. */
+  /** Where one ship is on the map now, which way it lies, its hull and its clock: for the figure that takes its place. */
+  stand(n: number, t: number): { x: number; z: number; facing: number; hull: number; clock: number } { const q = this.fight.at(n, t, this.past), [x, z] = this.put(q.x, q.z); return { x, z, facing: q.heading - this.ground.turn, hull: q.hull, clock: t * 1.5 + this.clocks[n]! }; }
+  /** A ship goes on as the figure did whose place it takes. */
+  wind(n: number, clock: number): void { this.clocks[n] = clock; }
+  /** Where it is. Only when `prepare` is done. */
   settle(ground: Ground): void { this.ground = ground; this.line.setEnabled(true); this.line.scaling.setAll(Math.max(...this.fight.half) * ground.scale * 1.6); this.line.position.set(ground.x, this.y, ground.z); }
 
   /** One moment. `tilt`: the camera's angle from straight down, radians, so that the drops face it. */
-  draw(t: number, tilt: number): void {
+  draw(t: number, tilt: number, folds: readonly [Fold, Fold] = [NO_FOLD, NO_FOLD]): void {
+    const back = folds.map(({ at }) => { if (!at) return null; const { x, z, turn, scale } = this.ground, c = Math.cos(turn) / scale, s = Math.sin(turn) / scale, a = at[0] - x, b = at[1] - z; return [a * c + b * s, -a * s + b * c] as const; });
     const { fight, ground } = this, k = ground.scale, y0 = this.y, { ships } = fight;
     const flatSpot = (many: Many, x: number, z: number, r: number, a: number, long = 1, h = 0, c: readonly [number, number, number] = [0.93, 0.97, 1]): void => {
       const [px, pz] = this.put(x, z), w = h - ground.turn, s = Math.sin(w), o = Math.cos(w), wide = r * k;
       many.add(o * wide, 0, -s * wide, 0, wide, 0, s * wide * long, 0, o * wide * long, px, y0 + 0.03 * k * (0.2 + 0.05 * (many.n % 7)), pz, c[0], c[1], c[2], a);
     };
     ships.forEach((x, n) => {
-      const q = fight.at(n, t, this.now[n]!), id = LOOKS[x.kind]!, long = LONG[id], metre = long / SHIPS[id].length;
+      const q = fight.at(n, t, this.now[n]!), id = LOOKS[x.kind]!, own = LONG[id], metre = own / SHIPS[id].length;
+      const fold = folds[x.strikes === undefined || t < x.strikes ? x.side : x.side ? 0 : 1]!, in_ = back[folds.indexOf(fold)], big = 1 - fold.share, long = own * big; // a ship that is taken goes with those who took it
+      if (in_ && fold.share) { q.x += (in_[0] - q.x) * fold.share; q.z += (in_[1] - q.z) * fold.share; }
+      if (big < 0.02) return;
       // The dark under a hull, and the foam along it.
       const up = 1 - q.sink;
       if (up > 0) flatSpot(this.foam, q.x, q.z, long * 0.2 * (0.5 + 0.5 * up), 0.42 * up, 2.9, q.heading, [0.02, 0.06, 0.1]);
@@ -131,14 +151,14 @@ export class SeaFight {
       // One mark reaches to the next, so that the wake is a band and not a row of spots.
       let wx = q.x - Math.sin(q.heading) * long * 0.4, wz = q.z - Math.cos(q.heading) * long * 0.4;
       for (let j = 1; j <= WAKE; j++) {
-        const at = t - j * WAKE_S; if (at < 0) break;
+        const at = t - j * WAKE_S; if (at < 0 || fold.share) break;
         const p = fight.at(n, at, this.past), age = j / WAKE, ox = p.x - Math.sin(p.heading) * long * 0.4, oz = p.z - Math.cos(p.heading) * long * 0.4, gap = Math.hypot(wx - ox, wz - oz), r = long * (0.05 + 0.12 * age);
         if (p.speed > 0.12 && !p.sink) flatSpot(this.foam, (wx + ox) / 2, (wz + oz) / 2, r, 0.4 * p.speed * (1 - age) ** 1.2, Math.max(1.3, (0.95 * gap) / r), gap > 0.02 ? Math.atan2(wx - ox, wz - oz) : p.heading);
         wx = ox; wz = oz;
       }
-      if (q.sink >= 1) return;
+      if (q.sink >= 1 || this.hidden.has(n)) return;
       const [px, pz] = this.put(q.x, q.z), shake = q.jolt * Math.sin(t * 19 + n);
-      const sail: Sailing = { x: px, y: y0, z: pz, heading: q.heading - ground.turn + shake * 0.05, scale: metre * k, time: t * 1.5 + n * 3.7, speed: q.strike > 0 || q.sink > 0 ? 0 : 0.2 + 0.8 * Math.abs(q.speed), ...(q.speed < 0 && { oars: [q.speed, q.speed] as const }), heel: q.jolt * 0.3 * Math.cos(t * 6 + n) * q.lean, bridge: q.bridge, hull: q.hull - q.jolt * 6, lean: q.lean, sink: q.sink, strike: q.strike };
+      const sail: Sailing = { x: px, y: y0, z: pz, heading: q.heading - ground.turn + shake * 0.05, scale: metre * k * big, time: t * 1.5 + this.clocks[n]!, speed: q.strike > 0 || q.sink > 0 ? 0 : (0.2 + 0.8 * Math.abs(q.speed)) * Math.min(1, t / START_S) * Math.min(1, Math.max(0, (fight.length - t) / START_S + (Math.abs(q.speed) > 0.2 ? 1 : 0))), ...(q.speed < 0 && { oars: [q.speed, q.speed] as const }), heel: q.jolt * 0.3 * Math.cos(t * 6 + n) * q.lean, bridge: q.bridge, hull: q.hull - q.jolt * 6, lean: q.lean, sink: q.sink, strike: q.strike };
       shipPose(id, sail, this.mats);
       const g = this.squad(id, q.hull, q.strike > 0.02, q.away);
       for (const p of g.parts) p.mats.set(this.mats.subarray(p.at, p.at + 16), g.n * 16);
@@ -163,7 +183,7 @@ export class SeaFight {
       }
     });
     for (const b of fight.boardings) {
-      if (t < b.t || t > b.end + 0.35) continue;
+      if (t < b.t || t > b.end + 0.35 || folds[0].share || folds[1].share) continue;
       const from = this.now[b.from]!, to = this.now[b.to]!; if (to.sink > 0.15) continue;
       const me = LOOKS[ships[b.from]!.kind]!, he = LOOKS[ships[b.to]!.kind]!, a = LONG[me] / SHIPS[me].length, e = LONG[he] / SHIPS[he].length;
       const spotOn = (p: Now, m: number, x: number, z: number): [number, number] => [p.x + (Math.cos(p.heading) * x + Math.sin(p.heading) * z) * m, p.z + (-Math.sin(p.heading) * x + Math.cos(p.heading) * z) * m];
@@ -179,9 +199,11 @@ export class SeaFight {
     for (const m of [this.foam, this.rings, this.drops, this.wood, this.men, ...this.flags]) m?.show();
   }
 
-  dispose(): void {
-    for (const g of this.squads.values()) for (const p of g.parts) p.mesh.dispose();
-    for (const m of [this.foam, this.rings, this.drops, this.wood, this.men, ...this.flags]) m?.mesh.dispose();
-    this.line.dispose(); this.plain.dispose(); this.soft.dispose();
+  /** Out of sight at once, and what is left to throw away, a small piece at a time: all of it in one frame would be seen. */
+  leave(): (() => void)[] {
+    const all = [...[...this.squads.values()].flatMap(g => g.parts.map(p => p.mesh)), ...[this.foam, this.rings, this.drops, this.wood, this.men, ...this.flags].flatMap(m => m?.mesh ?? []), ...(this.line ? [this.line] : [])];
+    this.todo.length = 0;
+    for (const m of all) m.setEnabled(false);
+    return [...all.map(m => () => m.dispose()), () => { this.plain.dispose(); this.soft.dispose(); }];
   }
 }

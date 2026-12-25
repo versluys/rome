@@ -127,6 +127,9 @@ export class HexLayer implements MapLayer {
     if (this.landLines) this.landLines.alpha = land;
     if (this.shoreLines) this.shoreLines.alpha = this.winter ? WINTER_ALPHA : land;
   }
+  private visible = true; private bare = false;
+  /** No lines while the film of a battle runs. */
+  setBare(on: boolean): void { if (on !== this.bare) { this.bare = on; this.setVisible(this.visible); } }
   /** The sea is dark and rough now, or calm again: its lines stay as easy to read. */
   setWinter(on: boolean): void {
     this.winter = on;
@@ -150,7 +153,7 @@ export class HexLayer implements MapLayer {
   /** Look up a hex by id (used by the info panel). */
   get(id: string): HexRecord | undefined { return this.byId.get(id); }
 
-  setVisible(on: boolean): void { for (const m of this.meshes) m.setEnabled(on); }
+  setVisible(on: boolean): void { this.visible = on; for (const m of this.meshes) m.setEnabled(on && !this.bare); }
   dispose(): void {
     this.setHover(undefined); this.setSelected(undefined);
     for (const m of this.meshes) { m.material?.dispose(); m.dispose(); }

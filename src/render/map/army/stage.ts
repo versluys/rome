@@ -41,6 +41,8 @@ export interface Figure {
   aside?: boolean;
   /** How far it has gone down: 0 afloat, 1 under the water. */
   sunk?: number;
+  /** In the film of a battle: where one of its ships is, and how much it is there and not at its place on the map, 0 to 1. `scale`: km for each metre. `rise`: how far its banner is up. */
+  glide?: { x: number; z: number; scale: number; facing: number; share: number; rise: number };
   /** How it stands when it stands still, instead of a man's `AT_EASE`. */
   readonly ease?: number;
 }
@@ -71,7 +73,10 @@ export class Stage<U extends Figure> {
   pace(km: number): number { return Math.min(JOG, Math.max(WALK, km / (this.scale() * MARCH_S))); }
 
   /** Where he is drawn: beside a town he stands in, so his hex and his line stay as they are. */
-  at(u: U): Pt {
+  at(u: U): Pt { const p = this.own(u), g = u.glide; return g ? [p[0] + (g.x - p[0]) * g.share, p[1] + (g.z - p[1]) * g.share] : p; }
+  /** Km for each metre of this one. */
+  private size(u: U): number { const k = this.scale() * (u.size ?? 1), g = u.glide; return g ? k + (g.scale - k) * g.share : k; }
+  private own(u: U): Pt {
     const p = this.foot(u);
     if (!this.i.apart) return p;
     const k = this.scale();
@@ -158,7 +163,7 @@ export class Stage<U extends Figure> {
     // Frames may be far apart when only the banner moves, so the wind gets the time that has really passed.
     const wind = Math.max(dt, Math.min(0.12, this.sinceWave));
     this.sinceWave = 0;
-    for (const u of this.units()) { if (u.aside) continue; const [x, z] = this.at(u); u.fig?.update({ x, y: this.i.ctx.groundY(x, z), z, scale: k * (u.size ?? 1), facing: u.facing, speed: u.speed, ferry: !!u.route && u.walking && onFerry(u.route, u.s), px, ...(u.rough && { rough: u.rough }), ...(u.sunk && { sunk: u.sunk }) }, wind); }
+    for (const u of this.units()) { if (u.aside) continue; const [x, z] = this.at(u); u.fig?.update({ x, y: this.i.ctx.groundY(x, z), z, scale: this.size(u), facing: u.glide && u.glide.share > 0.35 ? u.glide.facing : u.facing, speed: u.speed, ferry: !!u.route && u.walking && onFerry(u.route, u.s), px, ...(u.rough && { rough: u.rough }), ...(u.sunk && { sunk: u.sunk }), ...(u.glide && { rise: u.glide.rise }) }, wind); }
   }
 
   /** Hexes with an army in them: how much room its man takes beside his feet and where they are, CSS px. Capital names there step aside for him. */
@@ -173,7 +178,7 @@ export class Stage<U extends Figure> {
   /** His feet and the top of his banner on the screen, and how many CSS px one metre of him takes. */
   private frame(u: U): { foot: { x: number; y: number }; top: { x: number; y: number }; m: number } | null {
     if (u.aside) return null;
-    const c = this.i.camera, [x, z] = this.at(u), g = this.i.ctx.groundY(x, z), foot = c.toScreen(x, g, z), top = c.toScreen(x, g + 3.6 * this.scale() * (u.size ?? 1), z);
+    const c = this.i.camera, [x, z] = this.at(u), g = this.i.ctx.groundY(x, z), foot = c.toScreen(x, g, z), top = c.toScreen(x, g + 3.6 * this.size(u), z);
     return foot && top && { foot, top, m: (foot.y - top.y) / 3.6 };
   }
 

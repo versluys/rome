@@ -42,8 +42,9 @@ export class ShipModel {
   private line: Mesh | null = null;
   private readonly mats = new Float32Array(16 * SHIP_PARTS.length);
   private readonly one = new Matrix();
-  private readonly start = Math.random() * 60; // a fleet does not row as one with another
-  private time = 0; private shown = '';
+  /** What its oars and its rocking go by, seconds. A fleet does not row as one with another. */
+  clock = Math.random() * 60;
+  private shown = '';
 
   constructor(private readonly scene: Scene, private readonly id: ShipId, private readonly lit: (m: Mesh) => void) {
     this.node = new TransformNode(`ship-${id}`, scene);
@@ -66,8 +67,8 @@ export class ShipModel {
     if (wet && !this.line) { this.line = waterline(this.scene); this.line.parent = this.node.parent; this.line.renderingGroupId = GROUP.highlight; }
     this.line?.setEnabled(wet);
     this.line?.scaling.setAll(LONG[this.id] * (sink ? 3 : 0.75)); // seen at a slant, what is deep under shows past the edge of a small one
-    this.time += dt;
-    shipPose(this.id, { x: 0, y: 0, z: 0, heading: 0, scale: LONG[this.id] / SHIPS[this.id].length, time: this.start + this.time, speed: sink ? 0 : way, hull: this.hull, sink }, this.mats);
+    this.clock += dt;
+    shipPose(this.id, { x: 0, y: 0, z: 0, heading: 0, scale: LONG[this.id] / SHIPS[this.id].length, time: this.clock, speed: sink ? 0 : way, hull: this.hull, sink }, this.mats);
     SHIP_PARTS.forEach((p, i) => { const m = parts[p]; if (m) m.setPreTransformMatrix(Matrix.FromArrayToRef(this.mats, i * 16, this.one)); });
   }
 }

@@ -408,6 +408,8 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
     input.update(dt);
     const went = armies?.update(dt);
     if (went === 'move') dirty = true;
+    const film = armies?.film ?? 0;
+    hexes?.setBare(film > 0.4);
     if (moved) look();
     if (work(Math.max(now + WORK_MS, performance.now() + 2))) dirty = true;
     // Shaders compile in the background; keep drawing until every mesh is ready.
@@ -420,7 +422,7 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
     armies?.overlay(); // the tags first, so that the names keep clear of them
     if (armies) { labels.armies = armies.standing(); labels.keepClear = armies.boxes(); }
     labels.quays = towns && towns.view >= 0 && size === NETWORK_SIZE ? quays : [];
-    labels.update();
+    if (film < 1) labels.update(); // no name is shown in a film
     survey.update();
   };
   engine.runRenderLoop(frame);
