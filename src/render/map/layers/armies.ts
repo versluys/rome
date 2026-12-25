@@ -202,7 +202,7 @@ export class ArmyFigure {
     const s = q.scale, M = this.motion;
     this.facing = this.facing === null ? q.facing : turnTo(this.facing, q.facing, dt * 5);
     this.lift += ((q.ferry ? 0.2 : 0) - this.lift) * Math.min(1, dt * 8);
-    this.root.position.set(q.x, q.y + this.lift * s, q.z); this.root.scaling.setAll(s * (1 - 0.96 * (q.sunk ?? 0) ** 2)); // figures are drawn over the map, so no water can close over a ship: it dwindles
+    this.root.position.set(q.x, q.y + this.lift * s, q.z); this.root.scaling.setAll(s);
     this.body.rotation.y = this.facing;
     this.wind += dt * (1 + 0.35 * this.stream);
     this.stream += ((q.speed > 0 ? 1 : 0) - this.stream) * Math.min(1, dt * 2);
@@ -233,11 +233,11 @@ export class ArmyFigure {
       bob = Math.max(0.02, (g[1] - 1.05) * 0.6);
     }
     if (this.hull) {
-      // The model rows and rocks by itself. In a storm it is thrown about, and one that is lost heels over.
+      // The model rows and rocks by itself. In a storm it is thrown about, and one that is lost goes down, its banner last.
       const r = q.rough ?? 0, d = q.sunk ?? 0;
-      this.hull.update(dt, this.stream, q.px);
-      this.hull.node.rotation.set(r * 0.2 * Math.sin(this.wind * 5.3) - d * 0.5, 0, r * 0.3 * Math.sin(this.wind * 4.1) + d * 0.9);
-      bob = MAST_FOOT; hx = Math.sin(this.facing) * this.hull.mast; hz = Math.cos(this.facing) * this.hull.mast;
+      this.hull.update(dt, this.stream, q.px, d);
+      this.hull.node.rotation.set(r * 0.2 * Math.sin(this.wind * 5.3), 0, r * 0.3 * Math.sin(this.wind * 4.1));
+      bob = MAST_FOOT - (POLE + 0.6) * d ** 1.6; hx = Math.sin(this.facing) * this.hull.mast; hz = Math.cos(this.facing) * this.hull.mast;
     }
     this.pole.position.set(hx, bob, hz);
     this.cloth.position.set(hx, bob + POLE - 0.17, hz);

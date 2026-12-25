@@ -8,7 +8,7 @@
 //
 // An army that runs into a capital (#297) walks there and is gone from the map: it is part of the garrison.
 // Other factions' armies that march while the turn ends walk together where they can, so he does not wait long.
-import type { CampaignEvent, CampaignState } from '../../shared/campaign';
+import type { CampaignEvent, CampaignState, SeaSide } from '../../shared/campaign';
 import { toldOf, type SeenArmy } from './seen';
 
 /** Shown while an army walks, when it comes to the hex numbered `at` on its path. */
@@ -38,6 +38,9 @@ export type Shot =
 /** An army slips away when its hunter is this many hexes from the end of his march, so that both are on the screen and he sees it run. */
 const BOLT = 4;
 
+/** The fleets of one side of a battle, the leading one first. */
+export const fleetsOf = (x: SeaSide): readonly number[] => x.fleets ?? [x.fleet];
+const fought = (e: CampaignEvent, fleet: number): boolean => !!e.sea?.sides.some(x => fleetsOf(x).includes(fleet));
 const runs = (e: CampaignEvent | undefined): boolean => e?.kind === 'slipped' || e?.kind === 'sheltered';
 
 /** `before`: the armies on the map now. `seen`: those in sight in the state `after` the order. `was`: the state before it. */
@@ -80,9 +83,11 @@ export function film(events: readonly CampaignEvent[], before: readonly SeenArmy
   /** The fleets that are gone with this event. One that has joined another is gone too, but not lost. */
   const lost = (i: number): number[] => {
     const e = events[i]!;
-    if (e.sea) return e.sea.sides.filter(x => (x.faction === after.player ? fleetOf(was, x.fleet) && !fleetOf(after, x.fleet) : x.sunk === x.ships)).map(x => x.fleet);
+    // Every fleet that fought, those that helped too. Of another faction's it matters only for the ships he has on his map.
+    // One that fights again afterwards is not lost yet.
+    if (e.sea) return e.sea.sides.flatMap(x => (x.sunk ? fleetsOf(x) : []).filter(id => (x.faction === after.player ? fleetOf(was, id) && !fleetOf(after, id) : x.sunk === x.ships || !after.fleets?.some(f => f.id === id)) && !events.slice(i + 1).some(n => fought(n, id))));
     if (!storm(e) || fleetOf(after, e.fleet!)) return [];
-    return events.slice(i + 1).some(n => n.sea?.sides.some(x => x.fleet === e.fleet) || (n.kind === 'sailed' && n.fleet !== e.fleet && n.army === undefined && !n.path && n.hex === e.hex)) ? [] : [e.fleet!];
+    return events.slice(i + 1).some(n => fought(n, e.fleet!) || (n.kind === 'sailed' && n.fleet !== e.fleet && n.army === undefined && !n.path && n.hex === e.hex)) ? [] : [e.fleet!];
   };
 
   const roll = (from: number, to: number): Shot[] => {

@@ -18,6 +18,7 @@ import { HarborMarks } from '../map/layers/harbor-marks';
 import type { MarchLayer } from '../map/layers/march';
 import { FACTION_COLORS } from '../map/layers/regions';
 import { boardOffers, fleetCards, fleetTag, harborName, harborWords, hurt, inspectFleet, kindOf, lookFleets, passageRow, seaAim, seaAimWords, seaTabs, shipTips, shores, splitOffers, squadrons, wearOn, type OwnFleet, type SeaOffer, type SeenFleet, type SeenShip } from './sea';
+import { fleetsOf } from './film';
 import { SeaCaption } from './sea-caption';
 import { berth, seaFight, type Fight, type Ground } from './sea-film';
 import { SeaReports } from './sea-report';
@@ -306,10 +307,13 @@ export class Fleets {
    * A fleet of his in danger of a storm: the harbor it reaches with the least danger, what it risks on the way, and the button that sends it there (#319).
    * The way is on the map before he presses anything, so one press is enough, for a finger too.
    */
+  private run_: { s: CampaignState; id: number; r: ReturnType<NonNullable<SeaApi['refuge']>> } | null = null;
   private refuge(u: Own): { way: Voyage | null; acts: PanelAct[]; facts: PanelFact[]; lines: string[] } {
     const { api } = this.d, s = this.d.state(), f = u.fleet, none = { way: null, acts: [], facts: [], lines: [] };
     if (!api.sea.refuge || !api.sea.storm?.(s, f.id)) return none;
-    const r = api.sea.refuge(s, f.id);
+    // The panel is drawn again for every hex he points at, and the search is not free: once for a fleet in each state.
+    if (this.run_?.s !== s || this.run_.id !== f.id) this.run_ = { s, id: f.id, r: api.sea.refuge(s, f.id) };
+    const { r } = this.run_;
     if (!r) return { ...none, lines: ['There is no safe harbor it can run to.'] };
     if (r.to === f.goal) return none;
     const { plan } = r, turns = plan.stops.length, worst = worstOf(plan.storms), risk = worst < 0 ? 0 : plan.storms![worst]!, when = turns <= 1 ? 'this turn' : `in ${turns} turns`;
@@ -391,7 +395,7 @@ export class Fleets {
     scene.settle(ground);
     // The fight stands a little above the middle, clear of the strip under it.
     // The fleets that fight, and whoever else stands there, make room for it.
-    const wide = fight.half[0] * scale * 1.25, deep = fight.half[1] * scale * 1.4, fights = (u: Figure): boolean => isSailor(u) && (b.sides.some(x => x.fleet === u.fleet.id) || (u.fleet.faction === b.sides[1].faction && u.fleet.hex === b.hex));
+    const wide = fight.half[0] * scale * 1.25, deep = fight.half[1] * scale * 1.4, fights = (u: Figure): boolean => isSailor(u) && b.sides.some(x => fleetsOf(x).includes(u.fleet.id));
     const aside = this.d.figures().filter(u => { const [x, z] = stage.at(u); return fights(u) || (Math.abs(x - ground.x) < wide && Math.abs(z - ground.z) < deep); });
     for (const u of aside) { u.aside = true; u.fig?.setVisible(false); }
     this.marks.setVisible(false);

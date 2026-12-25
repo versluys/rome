@@ -292,6 +292,26 @@ describe('the film of a battle (#319)', () => {
       expect([...page.drawn.values()].every(Boolean)).toBe(true);
     }
   });
+  it('takes a fleet that helped and is lost down with the one it stood beside, and it does not come back', async () => {
+    const both = scene(1, fleet(900, 'valley', '-31,29', 'span', 8), fleet(901, 'southland', '-33,28', 'sunbeak', 2), fleet(903, 'southland', '-33,28', 'sunbeak', 2)), won = done(both, { kind: 'sail', fleet: 900, to: '-33,28' }), report = won.events.find(e => e.sea)!;
+    expect(report.sea!.sides[1].fleets).toEqual([901, 903]);
+    // The leading fleet lives, and the one beside it does not.
+    const after = { ...won.state, fleets: [...won.state.fleets!.filter(f => f.id < 901), { ...both.fleets![1]!, hex: '-33,28' }] }, events = won.events.map(e => (e.sea ? { ...e, sea: { ...e.sea, sides: [e.sea.sides[0], { ...e.sea.sides[1], sunk: 2 }] as const } } : e));
+    expect(film(events, [], after, look(api, after), both).find(x => x.do === 'fight')).toMatchObject({ gone: [903] });
+    const m = open(both); await m.armies.load();
+    const away: number[] = [], rest: number[][] = [];
+    await m.play(events, after, () => { const on = [...page.drawn].filter(([id, x]) => id.startsWith('ship') && x).length; if (page.fights && page.times.length > 1) away.push(on); if (page.cards.length) rest.push(m.armies.qa.ships().at.map(x => x.id)); });
+    expect(Math.max(...away.slice(0, -1))).toBe(0); // all three make room for the film
+    for (const ids of rest) expect(ids).not.toContain(903);
+  });
+  it('counts the fleets of his own that helped, and none that comes through or fights again', () => {
+    const his = scene(1, fleet(900, 'valley', '-33,28', 'span', 2), fleet(904, 'valley', '-33,28', 'span', 1), fleet(905, 'valley', '-33,28', 'span', 1), fleet(901, 'southland', '-31,29', 'sunbeak', 6)), e = r.events.find(e => e.sea)!;
+    const hit = (sunk: number): CampaignEvent => ({ ...e, fleet: 901, sea: { ...e.sea!, winner: 0, sides: [{ ...e.sea!.sides[1], fleet: 901, sunk: 0 }, { ...e.sea!.sides[0], fleet: 900, fleets: [900, 904, 905], sunk }] } }), left = (...ids: number[]): CampaignState => ({ ...his, fleets: his.fleets!.filter(f => ids.includes(f.id)) });
+    const gone = (events: CampaignEvent[], after: CampaignState): unknown[] => film(events, [], after, look(api, after), his).flatMap(x => (x.do === 'fight' ? [x.gone] : []));
+    expect(gone([hit(2)], left(900, 901, 905))).toEqual([[904]]);
+    expect(gone([hit(0)], left(900, 901, 905))).toEqual([[]]); // it has joined another fleet since: that is no loss
+    expect(gone([hit(1), hit(3)], left(901))).toEqual([[], [900, 904, 905]]);
+  });
   it('is not there for a report without one, and the card comes all the same', async () => {
     const m = open(s); await m.armies.load();
     await m.play(r.events.map(e => { if (!e.sea) return e; const { film: _, ...sea } = e.sea; return { ...e, sea }; }), r.state);
@@ -384,6 +404,13 @@ describe('run for harbor (#319)', () => {
     expect(lost.panel()!.lines).toContain('There is no safe harbor it can run to.');
     const old = open(s, { api: with_(undefined) }); old.armies.qa.fleet(900);
     expect(old.acts()).not.toContain('Run for harbor');
+  });
+  it('is looked for once for a fleet, however often the panel is drawn', () => {
+    let asked = 0;
+    const m = open(s, { api: { ...api, sea: { ...api.sea, refuge: (x: CampaignState, id: number) => { asked++; return api.sea.refuge!(x, id); } } } });
+    m.armies.qa.fleet(900);
+    for (let k = 0; k < 5; k++) { m.armies.qa.fleet(900); }
+    expect(asked).toBe(1);
   });
   it('takes the refuge of the engine as it is', () => {
     const r = api.sea.refuge!(s, 900)!, m = open(s); m.armies.qa.fleet(900);

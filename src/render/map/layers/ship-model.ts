@@ -38,7 +38,7 @@ export class ShipModel {
   hull = 100;
   /** The pieces it has been drawn with so far, by level and wear. */
   private readonly made = new Map<string, Parts>();
-  /** Hides what of a hurt hull is under the water, which the map cannot, because ships are drawn over it. */
+  /** Hides what of a hurt or sinking hull is under the water, which the map cannot, because ships are drawn over it. */
   private line: Mesh | null = null;
   private readonly mats = new Float32Array(16 * SHIP_PARTS.length);
   private readonly one = new Matrix();
@@ -60,13 +60,14 @@ export class ShipModel {
     if (key !== this.shown) { this.shown = key; for (const [k, l] of this.made) for (const m of Object.values(l)) m.setEnabled(k === key); }
     return parts;
   }
-  /** One frame. `way`: 0 it lies still, 1 it is under way. `px`: how big a man is on the screen. */
-  update(dt: number, way: number, px: number): void {
-    const level: Level = px > NEAREST ? 0 : px > NEARER ? 1 : 2, wear = wearOf(this.hull), parts = this.parts(level, wear);
-    if (wear !== 'whole' && !this.line) { this.line = waterline(this.scene); this.line.parent = this.node.parent; this.line.scaling.setAll(LONG[this.id] * 0.75); this.line.renderingGroupId = GROUP.highlight; }
-    this.line?.setEnabled(wear !== 'whole');
+  /** One frame. `way`: 0 it lies still, 1 it is under way. `px`: how big a man is on the screen. `sink`: 0 afloat, 1 gone under, in the way of her navy. */
+  update(dt: number, way: number, px: number, sink = 0): void {
+    const level: Level = px > NEAREST ? 0 : px > NEARER ? 1 : 2, wear = wearOf(this.hull), wet = wear !== 'whole' || sink > 0, parts = this.parts(level, wear);
+    if (wet && !this.line) { this.line = waterline(this.scene); this.line.parent = this.node.parent; this.line.renderingGroupId = GROUP.highlight; }
+    this.line?.setEnabled(wet);
+    this.line?.scaling.setAll(LONG[this.id] * (sink ? 3 : 0.75)); // seen at a slant, what is deep under shows past the edge of a small one
     this.time += dt;
-    shipPose(this.id, { x: 0, y: 0, z: 0, heading: 0, scale: LONG[this.id] / SHIPS[this.id].length, time: this.start + this.time, speed: way, hull: this.hull }, this.mats);
+    shipPose(this.id, { x: 0, y: 0, z: 0, heading: 0, scale: LONG[this.id] / SHIPS[this.id].length, time: this.start + this.time, speed: sink ? 0 : way, hull: this.hull, sink }, this.mats);
     SHIP_PARTS.forEach((p, i) => { const m = parts[p]; if (m) m.setPreTransformMatrix(Matrix.FromArrayToRef(this.mats, i * 16, this.one)); });
   }
 }
