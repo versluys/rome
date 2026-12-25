@@ -173,6 +173,13 @@ describe('aboard and ashore', () => {
     m.point('-28,30'); m.press('-28,30');
     expect(m.orders).toEqual([{ kind: 'land', fleet: 900, to: '-28,30' }]);
   });
+  it('does not tell him that his own army comes into sight when it lands', async () => {
+    const on = done(s, { kind: 'embark', army: me.id, fleet: 900 }).state, r = done(on, { kind: 'land', fleet: 900, to: '-28,30' }), m = open(on);
+    await m.play(r.events, r.state);
+    expect(m.told.map(e => e.text).join()).toContain('goes ashore');
+    expect(m.told.filter(e => e.kind === 'spotted' && e.army === me.id)).toEqual([]);
+    expect(m.armies.qa.state().figures).toHaveLength(r.state.armies.filter(a => api.sight(r.state).has(a.id)).length);
+  });
 });
 
 describe('winter at sea', () => {
