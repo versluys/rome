@@ -7,7 +7,7 @@
 // NOTHING GOES BY WATER YET. When trade fleets come, their ways belong in `offers`, next to `roadsFor`, and have to ask
 // who holds each passage (`passages` and `holds` in water.ts): whoever holds the Columbia mouth or the Golden Gate
 // decides what metal passes (Eric, Dec 22). Without that Tallas would have its tin by sea and leave the desert empty.
-import { FACTION_NAMES, FACTIONS, seasonOf, type CampaignArmy, type CampaignState, type Caravan, type Goods } from '../shared/campaign';
+import { FACTION_NAMES, FACTIONS, seasonOf, type CampaignArmy, type CampaignEvent, type CampaignState, type Caravan, type Goods } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
 import { findPath, reach, stepCost, type March, type MarchMap } from '../shared/march';
 import { groundOf } from './blocks';
@@ -120,8 +120,8 @@ export interface Trade { readonly bought: number; readonly sold: number }
 function sendFor(l: Land, s: CampaignState, d: Deal, news?: News): CampaignState {
   const way = findPath(roadsFor(l, s, d), d.start.hex, d.goal.hex, drives(s, d.from))!.hexes, load: Goods = { [d.metal]: d.batches * BATCH[d.metal] };
   const c: Caravan = { id: s.nextId, from: d.from, to: d.to, load, start: d.start.id, goal: d.goal.id, hex: d.start.hex, way: way.slice(1), paid: d.price };
-  if (d.to === s.player) news?.add({ kind: 'caravan', hex: c.hex, caravan: c.id, text: `A caravan with ${loadText(load)} sets out from ${news.place(c.hex)} for ${d.goal.name}. It costs ${d.price} coin.` });
-  else if (d.from === s.player) news?.add({ kind: 'caravan', hex: c.hex, caravan: c.id, text: `${FACTION_NAMES[d.to]} buys ${loadText(load)} in ${d.start.name}. The caravan sets out for ${news.place(d.goal.hex)}.` });
+  if (d.to === s.player) news?.add({ kind: 'caravan', fate: 'sets out', hex: c.hex, caravan: c.id, text: `A caravan with ${loadText(load)} sets out from ${news.place(c.hex)} for ${d.goal.name}. It costs ${d.price} coin.` });
+  else if (d.from === s.player) news?.add({ kind: 'caravan', fate: 'sets out', hex: c.hex, caravan: c.id, text: `${FACTION_NAMES[d.to]} buys ${loadText(load)} in ${d.start.name}. The caravan sets out for ${news.place(d.goal.hex)}.` });
   return { ...setCaravans(stock(pay(s, d.to, -d.price), d.start.id, { [d.metal]: -load[d.metal]! }), [...caravansOf(s), c]), nextId: s.nextId + 1 };
 }
 
@@ -136,14 +136,14 @@ function wayOf(l: Land, s: CampaignState, c: Caravan): { goal: Place; way: reado
 
 function moveOn(l: Land, start: CampaignState, c: Caravan, news?: News): { s: CampaignState; left?: Caravan } {
   let s = start;
-  const mine = c.from === s.player || c.to === s.player, text = loadText(c.load), tell = (hex: string, words: string): void => news?.add({ kind: 'caravan', hex, caravan: c.id, text: words });
+  const mine = c.from === s.player || c.to === s.player, text = loadText(c.load), tell = (fate: CampaignEvent['fate'] & string, hex: string, words: string): void => news?.add({ kind: 'caravan', fate, hex, caravan: c.id, text: words });
   const danger = dangers(l, s, c, false), next = wayOf(l, s, c), who = drives(s, c.from), full = l.map.rules.allowance;
   const lost = (hex: string, a: CampaignArmy): { s: CampaignState } => {
     const to = held(l, s, a.faction).reduce<Place | undefined>((x, y) => (x && apart(x.hex, hex) <= apart(y.hex, hex) ? x : y), undefined);
     if (to) s = stock(s, to.id, c.load);
-    if (a.faction === s.player) tell(hex, `The ${a.name} takes a caravan of ${FACTION_NAMES[c.to]} ${news?.at(hex)}. Its ${text} ${to ? `goes to ${to.name}` : 'is lost'}.`);
+    if (a.faction === s.player) tell('raided', hex, `The ${a.name} takes a caravan of ${FACTION_NAMES[c.to]} ${news?.at(hex)}. Its ${text} ${to ? `goes to ${to.name}` : 'is lost'}.`);
     // He knows where his caravan was, but only whom he can see.
-    else if (mine) tell(hex, `The caravan with ${text} for ${news?.place(l.placeById.get(c.goal)!.hex)} is taken ${news?.at(hex)}${eyes(l, s)(a.hex) ? ` by the ${a.name}` : ''}.`);
+    else if (mine) tell('taken', hex, `The caravan with ${text} for ${news?.place(l.placeById.get(c.goal)!.hex)} is taken ${news?.at(hex)}${eyes(l, s)(a.hex) ? ` by the ${a.name}` : ''}.`);
     return { s };
   };
   if (danger.has(c.hex)) return lost(c.hex, danger.get(c.hex)!);
@@ -151,7 +151,7 @@ function moveOn(l: Land, start: CampaignState, c: Caravan, news?: News): { s: Ca
     const home = l.placeById.get(c.start)!;
     s = pay(s, c.to, c.paid ?? 0);
     if (holderOf(s, home) === c.from) s = stock(s, home.id, c.load);
-    if (mine) tell(c.hex, `The caravan with ${text} finds no open road ${news?.at(c.hex)} and turns back.${c.to === s.player && c.paid ? ` You have your ${c.paid} coin again.` : ''}`);
+    if (mine) tell('turns back', c.hex, `The caravan with ${text} finds no open road ${news?.at(c.hex)} and turns back.${c.to === s.player && c.paid ? ` You have your ${c.paid} coin again.` : ''}`);
     return { s };
   }
   let hex = c.hex, have = full, i = 0;
@@ -164,8 +164,8 @@ function moveOn(l: Land, start: CampaignState, c: Caravan, news?: News): { s: Ca
   if (i < next.way.length) return { s, left: { ...c, goal: next.goal.id, hex, way: next.way.slice(i) } };
   s = stock(s, next.goal.id, c.load);
   if (c.from !== c.to) s = pay(s, c.from, worth(c.load));
-  if (c.to === s.player) tell(hex, `A caravan brings ${text} to ${next.goal.name}.`);
-  else if (c.from === s.player) tell(hex, `${FACTION_NAMES[c.to]} has its ${text}, and pays ${worth(c.load)} coin.`);
+  if (c.to === s.player) tell('arrives', hex, `A caravan brings ${text} to ${next.goal.name}.`);
+  else if (c.from === s.player) tell('arrives', hex, `${FACTION_NAMES[c.to]} has its ${text}, and pays ${worth(c.load)} coin.`);
   return { s };
 }
 /** What the seller gets. */

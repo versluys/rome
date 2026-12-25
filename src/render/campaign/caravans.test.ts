@@ -14,7 +14,7 @@ import { CampaignArmies } from './armies';
 import { packsOf } from './caravans';
 import { film } from './film';
 import { look } from './seen';
-import { byRoad, caravanWords, fateOf, loadWords, roadFacts, roadsAt, roadsOf, walked, type Fate } from './tin-road';
+import { byRoad, caravanWords, loadWords, roadFacts, roadsAt, roadsOf, walked, type Fate } from './tin-road';
 
 const page = vi.hoisted(() => ({ panel: null as unknown, said: [] as string[], drawn: [] as object[][], lines: [] as { state: string; at?: number }[] }));
 vi.mock('../map/army/panel', async real => ({ ...await real<object>(), ArmyPanel: class {
@@ -51,11 +51,11 @@ const scene = (player: FactionCode, k = 4, more: Partial<Economy> = {}): Campaig
 };
 const stand = (s: CampaignState, f: FactionCode, hex: string): CampaignState => put(s, armyOf(s, f).id, { hex });
 const run = (s: CampaignState) => { const r = api.apply(s, end); if (!r.ok) throw new Error(r.reason); return r; };
-const fates = (e: readonly CampaignEvent[]) => e.flatMap(x => (x.kind === 'caravan' ? [fateOf(x)] : []));
+const fates = (e: readonly CampaignEvent[]) => e.flatMap(x => (x.kind === 'caravan' ? [x.fate] : []));
 
 describe('what the news says became of a caravan', () => {
-  const told = (s: CampaignState): (Fate | null)[] => fates(run(s).events);
-  it('is read from the sentences the engine writes', () => {
+  const told = (s: CampaignState): (Fate | undefined)[] => fates(run(s).events);
+  it('is its fate: it arrives, is taken, or he takes it', () => {
     expect(told(scene('basin', 36))).toEqual(['arrives']);
     expect(told(scene('southland', 36))).toEqual(['arrives']);
     expect(told(stand(scene('basin', 10), 'valley', '16,1'))).toEqual(['taken']);
@@ -66,7 +66,6 @@ describe('what the news says became of a caravan', () => {
     const s = scene('basin', 10), lost = { ...s, regions: { ...s.regions, 'r-basin': 'valley' as const } };
     for (const f of fates(run(lost).events)) expect(f).toBe('turns back');
   });
-  it('and other news is not of a caravan', () => { expect(fateOf({ kind: 'news', text: 'The city is taken by nobody.' } as never)).toBeNull(); });
   it('is a moment on the map only when one is taken', () => {
     const shots = (s: CampaignState) => { const r = run(s); return film(r.events, look(api, s), r.state, look(api, r.state), s).filter(x => x.do === 'seize').length; };
     expect(shots(stand(scene('basin', 10), 'valley', '16,1'))).toBe(1);
@@ -159,7 +158,7 @@ describe('caravans on the map', () => {
     await m.turn(); await m.tick(200);
     expect(m.at()).toEqual([]);
     const n = await open(stand(scene('basin', 10), 'valley', '16,1')), s = await n.turn();
-    expect(n.told.map(fateOf)).toContain('taken');
+    expect(n.told.map(e => e.fate)).toContain('taken');
     expect(s).toBeGreaterThan(1); expect(s).toBeLessThan(6);
     expect(n.at()).toEqual([]);
   });

@@ -425,8 +425,9 @@ export interface CampaignEvent {
   readonly army?: number;
   readonly place?: PlaceId;
   readonly fleet?: number;
-  /** For `caravan`. */
+  /** For `caravan`: which one, and what became of it. `raided`: he took it from others. */
   readonly caravan?: number;
+  readonly fate?: 'sets out' | 'arrives' | 'turns back' | 'taken' | 'raided';
   /** For `seaBattle`. */
   readonly sea?: SeaBattleReport;
   /** For `marched`, `slipped`, `sheltered` and `sailed`: the hexes walked, start included, so the map can show it. */
@@ -593,8 +594,8 @@ export interface CampaignApi {
 
 /** A caravan the player sees. `load` is there when it is his, or near enough to count. `way` and `turns` only for his own; no `turns` while snow closes the way. */
 export interface CaravanView { readonly id: number; readonly from: FactionCode; readonly to: FactionCode; readonly hex: string; readonly mine: boolean; readonly load?: Goods; readonly way?: readonly string[]; readonly turns?: number }
-/** A road that metal can take between two factions, as the player knows it. `price`: the freight alone, for a full load of tin. `cut`: why nothing gets through now, in plain words. */
-export interface TradeRoad { readonly id: string; readonly name: string; readonly between: readonly [FactionCode, FactionCode]; readonly hexes: readonly string[]; readonly turns: number; readonly price: number; readonly used: boolean; readonly cut?: string }
+/** A road that metal can take between two factions, as the player knows it. `price`: the freight alone, for a full load of tin. `cut`: why nothing gets through now, in plain words, and `cutAt` the hex on the road where. */
+export interface TradeRoad { readonly id: string; readonly name: string; readonly between: readonly [FactionCode, FactionCode]; readonly hexes: readonly string[]; readonly turns: number; readonly price: number; readonly used: boolean; readonly cut?: string; readonly cutAt?: string }
 /** The tin road (#257). Never tells of a caravan or an army the player cannot see. */
 export interface TradeApi {
   caravans(s: CampaignState): ReadonlyMap<number, CaravanView>;

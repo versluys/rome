@@ -11,18 +11,7 @@ export const goodsOf = (g: Goods | undefined): Good[] => GOODS.filter(k => g?.[k
 export const loadWords = (g: Goods): string => goodsOf(g).map(k => `${g[k]} ${k}`).join(' and ');
 const cap = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
 
-/**
- * What an event says became of a caravan. The contract has no field for it (#257), so it is read from the engine's
- * sentence. caravans.test.ts plays each of them with the real engine, so a sentence that changes fails there.
- */
-export type Fate = 'sets out' | 'arrives' | 'turns back' | 'taken' | 'raided';
-export function fateOf(e: Pick<CampaignEvent, 'kind' | 'text'>): Fate | null {
-  if (e.kind !== 'caravan') return null;
-  if (/ takes a caravan of /.test(e.text)) return 'raided';
-  if (/ is taken /.test(e.text)) return 'taken';
-  if (/ turns back\./.test(e.text)) return 'turns back';
-  return / sets out /.test(e.text) ? 'sets out' : 'arrives';
-}
+export type Fate = NonNullable<CampaignEvent['fate']>;
 
 /** The hexes one of his has walked along the way it had, both ends included. Null when it has taken another way. */
 export function walked(was: CaravanView, to: string): readonly string[] | null {

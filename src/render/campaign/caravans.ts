@@ -16,7 +16,7 @@ import type { CaravanLayer, Train } from '../map/layers/caravans';
 import type { RoadLine, TradeRoadLayer } from '../map/layers/trade-roads';
 import { CaravanMarks, type RoadName, type Spot3 } from './caravan-marks';
 import type { SeenPlace } from './seen';
-import { byRoad, caravanFact, caravanTab, caravanWords, fateOf, goodsOf, loadWords, roadFacts, roadsAt, roadsOf, stateOf, walked } from './tin-road';
+import { byRoad, caravanFact, caravanTab, caravanWords, goodsOf, loadWords, roadFacts, roadsAt, roadsOf, stateOf, walked } from './tin-road';
 
 /** As in ../map/layers/caravans.ts, which is loaded with the figures: size beside an army, and where its two ends are, metres of its own. */
 const SIZE = 0.52, HEAD = 2.15, TAIL = 3.5, NEXT = 2.5;
@@ -131,7 +131,7 @@ export class Caravans {
   setOut(after: CampaignState, events: readonly CampaignEvent[]): void {
     const now = this.later = this.d.api.trade.caravans(after), road = this.d.ground.map.road;
     for (const u of [...this.units]) {
-      const was = u.view, v = now.get(was.id), e = events.find(x => x.kind === 'caravan' && x.caravan === was.id), fate = e ? fateOf(e) : null;
+      const was = u.view, v = now.get(was.id), e = events.find(x => x.kind === 'caravan' && x.caravan === was.id), fate = e?.fate;
       this.arrive(u); // it may still be on its way from the turn before
       if (!this.units.includes(u)) continue;
       const taken = fate === 'taken' || fate === 'raided', home = fate === 'arrives', to = taken ? e!.hex : home ? was.way?.[was.way.length - 1] : v?.hex;
@@ -148,7 +148,7 @@ export class Caravans {
     }
   }
   /** The news of one that sets out: it is there now. */
-  told(e: CampaignEvent): void { const v = e.caravan === undefined ? undefined : this.later?.get(e.caravan); if (v && fateOf(e) === 'sets out' && !this.unit(v.id)) this.add(v, true); }
+  told(e: CampaignEvent): void { const v = e.caravan === undefined ? undefined : this.later?.get(e.caravan); if (v && e.fate === 'sets out' && !this.unit(v.id)) this.add(v, true); }
   private put(u: Carter, hex: string): void { [u.bx, u.bz] = this.d.ground.stand(hex); this.stirred = true; }
   /** It is where it was going. */
   private arrive(u: Carter): void {
@@ -174,7 +174,7 @@ export class Caravans {
     this.d.show(at);
     await u?.doom;
     if (skip() || this.d.i.gone.aborted) { if (u) this.drop(u); return; }
-    const load = u?.view.load, own = fateOf(e) === 'taken';
+    const load = u?.view.load, own = e.fate === 'taken';
     if (u) { u.fade = 0; u.taken = 0; }
     this.marks?.fate(() => (u ? this.spot3([u.x, u.z]) : this.spot3(at)), this.over_, 'Caravan taken', load ? (own ? `${loadWords(load)} lost` : `You take ${loadWords(load)}`) : own ? 'Its load is lost' : 'Its load is yours', own);
     await new Promise<void>(done => { this.over = { left: TAKEN_S, done }; });
@@ -239,20 +239,8 @@ export class Caravans {
     this.lines?.show(lines); this.marks?.roads(names);
   }
   private drawn(r: TradeRoad): Drawn { const { drawn } = this.roads(); let d = drawn.get(r.id); if (!d) drawn.set(r.id, d = { road: r, route: this.d.line(r.hexes) }); return d; }
-  /**
-   * Where a road is cut, km along it. The contract gives the reason in words only, so the place is looked for: the army
-   * the words name, or the first land of somebody else. Both are on his map already.
-   */
-  private cutAt({ road, route }: Drawn): number {
-    const { hexes, between, cut } = road, s = this.d.state(), army = this.d.armies().find(a => cut!.includes(a.name)), c = (h: string) => this.d.ground.net.centre(h);
-    let k = hexes.length >> 1;
-    if (army) { const [x, z] = c(army.hex); let d = Infinity; hexes.forEach((h, i) => { const [a, b] = c(h), e = Math.hypot(a - x, b - z); if (e < d) { d = e; k = i; } }); }
-    else {
-      const foreign = hexes.map(h => { const f = s.regions[this.regionOf.get(h) ?? '']; return !!f && !between.includes(f); }), i = foreign.indexOf(true);
-      if (i >= 0) { let n = i; while (foreign[n + 1]) n++; k = (i + n) >> 1; } // the middle of that stretch
-    }
-    return route.marks[k]!;
-  }
+  /** Where a road is cut, km along it. */
+  private cutAt({ road, route }: Drawn): number { return route.marks[Math.max(0, road.hexes.indexOf(road.cutAt ?? ''))]!; }
 
   // ---- the panel ----
 

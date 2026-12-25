@@ -57,10 +57,12 @@ function between(l: Land, s: CampaignState, tin: FactionCode, copper: FactionCod
     const m = map(), best = goals.map(g => findPath(m, start.hex, g.hex, who)).reduce<Path | null>((a, b) => (a && (!b || a.total <= b.total) ? a : b), null);
     if (!best) break;
     const via = through(l, best), taken = [...new Set(best.hexes.map(h => l.regionOf.get(h)!))].find(r => !ours(s.regions[r])), foe = best.hexes.map(h => risk.get(h)).find(a => a);
+    // Where: the middle of the first stretch that somebody else holds, or the first hex the army shuts.
+    const lost = best.hexes.map(h => !ours(s.regions[l.regionOf.get(h)!])), first = lost.indexOf(true), end = lost.indexOf(false, first), at = taken ? best.hexes[(first + (end < 0 ? lost.length : end) - 1) >> 1]! : best.hexes.find(h => risk.has(h));
     const name = ROAD_NAMES.find(([r]) => via.includes(r))?.[1] ?? (via.length ? `the road through ${region(via[0]!).name}` : `the road from ${start.name}`);
     out.push({
       id: `${tin}-${copper}:${via.join('+') || 'direct'}`, name, between: [tin, copper], hexes: best.hexes, turns: turnsOf(l, best), price: freight(l, best.total, LOAD[1] * BATCH.tin), used: false,
-      ...(taken ? { cut: `${FACTION_NAMES[s.regions[taken]!]} holds ${region(taken).name}.` } : foe && { cut: `The ${foe.name} stands on it.` }),
+      ...(taken ? { cut: `${FACTION_NAMES[s.regions[taken]!]} holds ${region(taken).name}.`, cutAt: at } : foe && { cut: `The ${foe.name} stands on it.`, cutAt: at }),
     });
     if (!via.length) break;
     closed.add(via[0]!);

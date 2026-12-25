@@ -10,7 +10,6 @@
 // Other factions' armies that march while the turn ends walk together where they can, so he does not wait long.
 import type { CampaignEvent, CampaignState, SeaSide } from '../../shared/campaign';
 import { toldOf, type SeenArmy } from './seen';
-import { fateOf } from './tin-road';
 
 /** Shown while an army walks, when it comes to the hex numbered `at` on its path. */
 export interface Cue { readonly at: number; readonly shots: readonly Shot[] }
@@ -102,7 +101,7 @@ export function film(events: readonly CampaignEvent[], before: readonly SeenArmy
       if (shown) shots.push({ do: 'fight', event, gone });
       if (event.text) shots.push({ do: 'tell', event });
       if (shown) return;
-      const fate = fateOf(event);
+      const fate = event.fate;
       if (fate === 'taken' || fate === 'raided') shots.push({ do: 'seize', event });
       if (storm(event)) shots.push({ do: 'storm', fleet: event.fleet!, ...(gone.length && { sinks: true as const }) });
       else for (const fleet of gone) shots.push({ do: 'sink', fleet });
