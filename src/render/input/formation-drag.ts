@@ -27,6 +27,7 @@ export const DEPLOY_GAP = 3;
 export function formSpacing(form: string, loose: boolean): { sp: number; rk: number } {
   if (form === 'testudo') return { sp: 0.78, rk: 0.8 };
   if (form === 'wall') return { sp: 0.85, rk: 0.9 };
+  if (form === 'phalanx') return { sp: 0.9, rk: 0.9 };
   return loose ? { sp: 1.75, rk: 1.35 } : { sp: 1, rk: 1 };
 }
 

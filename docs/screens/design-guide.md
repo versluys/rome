@@ -82,6 +82,16 @@ Plain on purpose, until the last spiral. The pictures are `city-*.jpg` and `real
 - **Bright and quiet.** A free training slot is in last light when there are coin and men for a unit, and in the quiet color when there are not.
 - **Ember** answers an order that was refused, in the top bar, and warns of hunger. A button that is off has its reason in the quiet color under the unit's name, so a poor turn does not turn the page red. A reason that several units share stands once, under the table.
 
+## Proposed for the tin road in the panels (#257)
+
+No new colors, and only the parts the panels already have.
+
+- **Stores of a city** are a table under the units it can train, so that a unit that lacks bronze and the next load of tin are in sight together.
+- **Bronze** is a column of its own beside coin, only in cities whose list has a unit that needs it. The other units leave it empty.
+- **To buy or to sell is a box to tick**, the same as in the settings. A tick means that it goes on.
+- **A road that is cut** is in the quiet color while another one is open, and in ember when none is left.
+- **Trade is left out** for a faction that needs no bronze and that no road leads to. One that only sells has no price list and no box for buying.
+
 ## The look: firelight (Eric, Dec 25, #327)
 
 Eric picked C out of three looks. The screens are slabs of dusk-blue stone with a fire burning below them. The rules are in `src/screens/firelight.css`, and the pictures in `docs/screens/looks/`.

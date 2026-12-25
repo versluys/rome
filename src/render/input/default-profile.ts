@@ -131,7 +131,7 @@ export function installDefaultProfile(act: BattleActions, d: ProfileDeps): Input
   // ---------- order buttons ----------
   const on = (id: string, f: () => void): void => { $(id).onclick = f; };
   on('oHalt', act.halt); on('oRun', act.toggleRun); on('oGuard', act.toggleGuard); on('oLoose', act.toggleLoose);
-  on('oTest', act.toggleTestudo); on('oWall', act.toggleShieldWall); on('oFire', act.toggleFireAtWill); on('oSkirm', act.toggleSkirmish);
+  on('oTest', act.toggleTestudo); on('oWall', act.toggleShieldWall); on('oPhx', act.togglePhalanx); on('oFire', act.toggleFireAtWill); on('oSkirm', act.toggleSkirmish);
   on('oRally', act.rally); on('oWave', act.nextWave); on('oWide', act.wider); on('oDeep', act.deeper); on('oTL', act.turnLeft); on('oTR', act.turnRight);
   on('oForm', act.toggleFormationMenu); on('fClose', act.closeFormationMenu);
   for (const b of document.querySelectorAll<HTMLElement>('[data-pre]')) b.onclick = () => act.applyFormation(b.dataset.pre ?? '', b.textContent ?? '');

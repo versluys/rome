@@ -4,7 +4,7 @@ Owned by the Campaign agent. Every rule of the campaign in plain words. A rule c
 
 The state, the orders and the engine's surface are the contract in `src/shared/campaign.ts`. The rules draw nothing: the map and the panels read the state and change it only by orders.
 
-**What is built so far: spirals 0 to 2, and a first slice of the ships of spiral 5** (rules only, nothing on screen: see "Ships"). A new game, marching, seasons, the fog of war, ground that armies hold, battles, whoever loses runs, capitals and towns with garrisons, splitting and joining armies, coin, grain and men, and stewards who run the other three factions. There is no trade, no bronze and no road building yet. The campaign has no end, also not when a faction has nothing left.
+**What is built so far: spirals 0 to 2, a first slice of the tin road of spiral 3, and a first slice of the ships of spiral 5** (rules only, nothing on screen: see "The tin road" and "Ships"). A new game, marching, seasons, the fog of war, ground that armies hold, battles, whoever loses runs, capitals and towns with garrisons, splitting and joining armies, coin, grain and men, and stewards who run the other three factions. There is no road building yet, and nothing but copper, tin and bronze is traded. The campaign has no end, also not when a faction has nothing left.
 
 ## What holds for every rule
 
@@ -30,8 +30,7 @@ The state, the orders and the engine's surface are the contract in `src/shared/c
 - **Towns** start empty.
 - The player's armies have a full march allowance. The others have none until he ends his turn.
 - Whoever plays Aquilar picks an heir. The other three may not. Choices that are not allowed throw an error, because the contract gives a new game no other way to refuse.
-- **Units.** Aquilar starts with the River Republic list and Morivik with the Highland Clans list, both from `ARMIES` in `src/data/units.ts`, and Almadena with its own from `FACTION_LISTS`.
-- **Stand-in until #276 and #277.** Tallas borrows Aquilar's list until its phalanx works. This is one table, `START_LIST` in `src/campaign/rules.ts`. Aquilar and Tallas are neighbours and fight with the same units.
+- **Units.** Aquilar starts with the River Republic list and Morivik with the Highland Clans list, both from `ARMIES` in `src/data/units.ts`, and Almadena and Tallas with their own from `FACTION_LISTS` (#326). The table is `START_LIST` in `src/campaign/rules.ts`.
 - **Names (Eric, #321).** An army is called after whoever leads it, its general or its captain (`src/campaign/commanders.ts`). On the map, in panels and on buttons that is the name alone, "General Aurelio". In sentences it is "the army of General Aurelio", and for another faction's "the Tallas army of General Theron". A general takes the next name of its faction's list and keeps it for life. The lists are the Lead's draft in `src/data/officers.ts`, for Eric to edit. An older save gets its names when it is opened; its scouting parties keep theirs.
 - **The ground the player sees on turn 1** is noted as seen. See "The ground he knows".
 
@@ -248,7 +247,7 @@ All of it happens in the army's own hex, costs nothing, and is refused while a b
 
 Spiral 2 (#306). The question it has to answer is Eric's: is there a real choice every turn, or one right answer? What the three costs of a unit mean is in `docs/units/costs.md`: coin once, grain every turn, men from the region. The rules are the same for all four factions.
 
-**Bronze is left out.** `UnitCost.bronze` belongs to spiral 3 with trade. Nothing reads it yet, so Kiln Riders cost only coin, grain and men for now.
+**Bronze** is the fourth cost of a few units: see "The tin road".
 
 ### What a place gives
 
@@ -256,7 +255,7 @@ Every capital and town gives coin and grain at the end of each turn to whoever h
 
 - **Cities.** The people of a capital or town pay by its size.
 - **Land.** Cattle, timber and wine, from the yields of the region in `data/hex/resources-10mi.json`.
-- **Mines.** Gold and silver pay the most. Copper, iron and tin pay a little until there is trade. Tin pays twice what copper does, and only Almadena has it.
+- **Mines.** Gold and silver pay the most. Copper, iron and tin pay a little, and copper and tin also go into the stores. Tin pays twice what copper does, and only Almadena has it.
 - **Farms.** Grain, from the same file, and so by the real soil.
 - **A town takes its share** of the region's land and grain (`share` in the settlement file) and the mines it sits on. The capital has the rest. So a town that holds out, or was taken alone, costs the region exactly that.
 - **The same in every season.** I tried on paper to let grain come in at the autumn harvest. I left it out: the one thing a player asks is "can I go on feeding this army?", and with a harvest the number for next turn no longer answers it. It can come back as a choice for Eric.
@@ -282,7 +281,7 @@ All in a hundred of what normal gives. High taxes therefore also drain a region 
 
 ### Recruiting
 
-- **Who.** Each faction trains only the types of its own list (`START_LIST`). Tallas borrows Aquilar's until its phalanx works. The general's guard is not recruited.
+- **Who.** Each faction trains only the types of its own list (`START_LIST`). All eight types of Tallas are in its list. The general's guard is not recruited.
 - **Where.**
 
 | Place | Trains | At a time | 
@@ -326,6 +325,55 @@ Eric, Dec 24: "New generals show up every year or two at the main Capitol (timin
 - **An army without a general has a captain.** His name comes from the faction's list (`src/data/officers.ts`) and goes with the army (`CampaignArmy.captain`): the first name that no other army of the faction has. He steps back when a general joins (`leader`). In a battle he is the first of the officers and leads from the strongest foot (`ArmySpec.led`).
 - **Gathering** (`gather`; Eric, Dec 24). One order sends several armies to one, and each joins it when it is there, this turn or later (`CampaignArmy.joins`). If that army moves on, they follow it. A march, a halt or an order to hold of its own ends it, and so does an enemy who stops the march for good. The army with the general keeps its name, whichever of the two did the walking.
 - **Rested men march at once** when they are sent out. A unit that went into a place this turn, or fled there, marches next turn (`CampaignUnit.since`). Otherwise an army could rest in a city and march on in the same turn.
+
+## The tin road
+
+Spiral 3, first slice (#257). Eric, Dec 22: Tallas has to depend on Almadena for tin, through a supply network that travels over the desert. Copper, tin and bronze only. **Not in it:** trade fleets, other goods, an order to buy a certain load, loot for a raid.
+
+**Who trades.** A faction sends for metal only when a unit of its list has `bronze` in its cost (`src/data/units.ts`): Tallas for its Ward Shields (10) and Cornel Lances (8), Almadena for its Kiln Riders (10). Aquilar and Morivik need none.
+
+### Metal and stores
+
+- **Mines.** At the end of a turn a large copper mine gives 6 and a small one 2, a large tin mine 3 and a small one 1. It goes into the stores of the capital of the region. A town that sits on the mine keeps it when somebody else holds the capital.
+- **Bronze.** Where copper and tin lie together, 3 copper and 1 tin become 4 bronze, as often as they go in. Real bronze has nearer nine parts to one. With three, a load of tin is worth a raid and copper is not nine times the freight.
+- **A place keeps at most 40** of each. Over that its mines stand still. What lies in a place goes to whoever takes it.
+- **Start.** Three turns of metal lie at every mine, and 16 bronze in the seat of each faction that needs it. A save from before the tin road gets the same.
+
+### Arming men
+
+- **Recruiting** a type with `bronze` takes it when the training starts. A stop in the same turn gives it back, later it is lost with the coin. **Making up losses** takes the same share, rounded up, and goes as far as the bronze does. Other types never need any.
+- **Which stores.** A city takes from its own stores first, and then from the nearest of its faction's cities that it is joined to through land of its own. *Why:* the alternative was that bronze has to lie in the very city. Then the player would have to push small loads between ten cities, and there is no order for it. The best units train for three turns, so the metal has time to travel. A city that is cut off draws on nothing but its own stores.
+
+### Sending for metal
+
+At the end of a turn each faction that needs bronze sends for one load, by the same rule for the player and the stewards.
+
+- **When.** When it has less than 28 bronze, counting what its metal will make and what is on the road.
+- **Which.** Tallas has copper and sends for tin. Almadena has tin and sends for copper, from Tallas or Aquilar. The load goes to a city where the other metal is mined, and to the one that is cheapest to reach. A faction with both brings its own together, and pays only the freight.
+- **How much.** 2 to 4 batches: 2 to 4 tin, or 6 to 12 copper.
+- **Price.** 12 coin a batch for the metal, and freight: the march cost of the road in this season, times the land freight of the movement file (52), over 100, for each metal carried. The buyer pays when the caravan sets out. The seller gets the 12 a batch when it is there.
+- **Bread first.** Nobody sends for metal when it would leave him under 300 coin.
+- **Who sells.** Everybody to everybody he can reach, unless he has shut a faction out (order `trade`). The same order with his own faction stops his cities from buying. A steward also sells nothing to a player who holds a place that was his from the start. Caravans on the road go on.
+- **A faction that needs bronze itself** sells from its large mines only, and keeps 2 batches back there. *Why:* a cut between Mojave and Vegas would otherwise leave the small mine at Vegas feeding Tallas, and cutting both roads would not stop the tin.
+
+### Caravans
+
+- **By road, through land of the seller and the buyer only,** hex by hex, as far each turn as an army marches. A caravan stands in its first city for a turn before it leaves, so that it can be seen.
+- **Two roads.** The Mojave road by Vegas and the Owens road by Inyo. They are found on the map, not written down: only their names are in `rules.ts`. With one cut the next caravan takes the other. With both cut none sets out.
+- **An army takes a caravan** that is in the ground it holds (its hex and those round it) or comes into it, when it belongs to neither side and is at war with one of them. The load goes to the nearest place of the army's faction. The buyer has lost his coin and the seller gets none.
+- **An escort.** Where an army of the seller or the buyer holds the same ground, the caravan passes. In a city of theirs it is safe.
+- **Land stops it.** When a region on its way gets another holder, or snow closes a pass, it looks for another road from where it is. When there is none it turns back at once: the load is in its first city again, and the buyer has his coin.
+- **It does not know what lies ahead.** A new caravan goes round armies that are known to stand on the road. One that is already on its way does not.
+
+### Water stays shut
+
+No metal goes by water. When trade fleets come, their ways belong in `offers` (`src/campaign/caravans.ts`, the note at the top), and they have to ask who holds each passage: Morivik at the Columbia mouth, Aquilar at the Golden Gate (see "Passage").
+
+### What the player is told
+
+- **His own caravans,** bought or sold, always, with load, way and turns. **Others** as armies are seen: from 12 hexes or near his land, and the load from 3.
+- **Plans use only what he sees.** Every plan and price leaves out armies he cannot see, also when a steward buys from him or sells to him. So a caravan that does not come never gives a hidden army away. If one takes his caravan he hears where, and by whom only if he sees it.
+- **The accounts** have "Metal bought" and "Metal sold". They are exact unless an army he cannot see takes a caravan.
 
 ## Stewards
 
@@ -530,14 +578,15 @@ Guesses, all of them: everything in the table of types, the pace by speed, how m
 
 In this order:
 
-1. The stewards spend: see "How a steward keeps house".
-2. The books are closed for everybody: coin and grain come in, everybody eats, men leave where there is no grain, men come of age, and whoever has trained long enough joins the garrison.
-3. The next season begins. New generals come of age. Fleets are rested and mended, and ships that are ready are afloat.
-4. If it is winter, every army standing on a closed pass loses 15% of each unit, rounded to the nearest man (`snowLoss` in the movement file; Eric, Dec 22). This happens once a winter, to every faction, and the army may then march out.
-5. Every army gets a full allowance back. Nothing is carried over.
-6. Men come out of the other factions' capitals (see "Stewards").
-7. Fleets sail, by id: the player's toward their goals, the others as their steward says. Their battles are settled at once.
-8. By id, the player's armies with a goal walk on and the others do what their steward says. If one meets an enemy, the walking stops there.
+1. Metal: every faction that is short of bronze sends for a load, the player first. Caravans already on the road go on. Then the mines and smiths work (see "The tin road").
+2. Winter storms strike ships at sea, and the stewards spend: see "How a steward keeps house".
+3. The books are closed for everybody: coin and grain come in, everybody eats, men leave where there is no grain, men come of age, and whoever has trained long enough joins the garrison.
+4. The next season begins. New generals come of age. Fleets are rested and mended, and ships that are ready are afloat.
+5. If it is winter, every army standing on a closed pass loses 15% of each unit, rounded to the nearest man (`snowLoss` in the movement file; Eric, Dec 22). This happens once a winter, to every faction, and the army may then march out.
+6. Every army gets a full allowance back. Nothing is carried over.
+7. Men come out of the other factions' capitals (see "Stewards").
+8. Fleets sail, by id: the player's toward their goals, the others as their steward says. Their battles are settled at once.
+9. By id, the player's armies with a goal walk on and the others do what their steward says. If one meets an enemy, the walking stops there.
 
 **Battles met while walking on.** The turn has already changed, and the battle has to be settled first. Then the armies that were still waiting go on, as part of the `battle` order. The engine knows them by their full allowance, because an army that has had its turn never has a full one. Nothing extra is stored, so a save made before the battle loses nothing. If a second army meets an enemy, there is a second battle, and so on. Each army attacks at most once a turn.
 
@@ -624,6 +673,14 @@ All in `src/campaign/rules.ts`, except the six hexes round an army, which are in
 | Training | 1, 2 and 3 turns | With one turn less a player with savings had his army back after 2 turns |
 | The court | a quarter of what is over 4,000 | See "A full treasury" |
 | Stewards: coin and food | 600, 2,500, 40 in 100 | So that they neither starve nor grow into an opponent |
+| A mine in a turn | copper 6 and 2, tin 3 and 1 | Large to small is 3 to 1, as in the data. Groom's copper then keeps one bronze unit a turn supplied |
+| Bronze | 3 copper and 1 tin make 4 | See "The tin road" |
+| Stores | 40 of each in a place | So that a hoard does not outlast a cut road |
+| Bronze a faction aims at | 28, and 16 at the start | Three units and two. How long a cut takes to hurt depends on how fast those are lost |
+| A load | 2 to 4 batches, one a turn | |
+| Metal kept when selling | 2 batches, and all of the small mines | So that cutting both roads stops the tin |
+| Price | 12 coin a batch, and 1 coin for 100 of freight | In summer bronze then adds about an eighth to the price of Cornel Lances and a fifth to that of Kiln Riders |
+| Coin kept | 300 | So that metal never takes the money for bread |
 | The words for a size | 8 steps | So that a full starting army is "several hundred men" |
 | Widest line of foot, horse on each wing | 340 m, 2 units | So that the horse fits inside the field |
 
@@ -709,6 +766,42 @@ The armies of one kind cost about as much as the main armies they met. So the ch
 **With real battles.** Seven campaigns of 14 turns with all 73 battles fought by the Sim, the computer on both sides. Regions at the end with army first (normal taxes) and growth first: Aquilar 15 and 14, Tallas 17 and 18, Morivik 11 and 13, Almadena with growth first 15 (its other campaign did not finish in the time I had). Nobody went hungry, and treasuries stayed between 800 and 3,700 coin. So the stand-in does not tell a different story, but seven campaigns are few.
 
 **Time.** An end of turn took at most 183 ms in four campaigns of 40 turns with nothing else running. A save of a new campaign is about 14 KB, one after 40 turns up to 32 KB. The server takes 512 KB.
+
+### The tin road
+
+Dec 24, on the real map (`tests/campaign/tin.test.ts` prints it). Aquilar or Morivik is the player and does nothing. Tallas has a stand-in list with two units of Cornel Lances, and the bronze of `docs/units/roster.md` is put in. **The war is a stand-in:** every few turns each steward's army loses its bronze horse and half the men of its other units. The roads are cut by two armies of 1,600 men that no steward attacks. The stewards roll no dice, so a seed changes only when the losses fall.
+
+24 turns, losses every sixth, three seeds:
+
+| Roads | Lances begun | Tin sent | Coin for one tin, freight included |
+|---|---|---|---|
+| Open | 16, 17, 17 | 33, 37, 37 | 35.6 |
+| Mojave road cut | 15, 17, 15 | 33, 35, 33 | 38.7 |
+| Owens road cut | 16, 17, 17 | 33, 37, 37 | 35.6 |
+| Both cut from the start | 2, 2, 2 | 0 | none |
+
+- **One cut costs little.** The Owens road is 9 to 11 in 100 dearer than the Mojave road in freight, and 31 in 100 in summer. Cutting the Owens road alone changes nothing. Whether that is worth a player's army is Eric's to judge.
+- **Both cut on turn 13:** the stores and what was on the road arm three more units. The last begin at the end of turn 19, and none in the 13 turns after.
+- **It binds Almadena too.** Played with coin to spare, it trains 15 units of Kiln Riders in 24 turns with copper and 1 without.
+- **Almadena's steward trains no Kiln Riders** with these rules or without them: his grain does not allow it. So he hardly feels a shut road.
+
+40 turns, losses every fifth, for #246. The figures are the same whether Aquilar or Morivik is played, except for the one who is. Coin, then men in the field and in garrisons:
+
+| | Seed | These rules | Freight free | No bronze rule |
+|---|---|---|---|---|
+| Tallas | 1 | 6,676, 3,197 | 6,770, 3,197 | 6,900, 3,253 |
+| Tallas | 2 | 6,678, 3,140 | 6,784, 3,140 | 6,428, 3,384 |
+| Almadena | 1 | 2,168, 2,072 | 2,276, 2,072 | 2,074, 2,068 |
+| Almadena | 2 | 2,565, 2,068 | 2,675, 2,068 | 2,525, 2,064 |
+| Aquilar | 1 | 5,576, 2,382 | 5,578, 2,382 | 5,576, 2,382 |
+| Aquilar | 2 | 5,315, 2,566 | 5,316, 2,566 | 5,315, 2,566 |
+| Morivik | 1 | 2,835, 2,225 | 2,835, 2,225 | 2,835, 2,225 |
+| Morivik | 2 | 2,696, 2,418 | 2,696, 2,418 | 2,696, 2,418 |
+
+- **Nobody collapses,** and everybody keeps all regions, because stewards start no wars.
+- **The price of freight does not hold Tallas back.** It has the most coin and men either way, and free freight brings it about 100 coin in ten years. What holds it is a cut road, and that takes its best horse, not its coin.
+
+A turn takes 13 ms at most with these rules, and `realm` about 9 ms.
 
 ### Cities and stands
 

@@ -180,6 +180,7 @@ describe('rule 4: the computer uses the ground', () => {
   it('picks the enemy it need not climb to, of two at the same distance', () => {
     begin({ seed: 1, ground: make(x => (x > 0 ? 25 * Math.min(1, x / 90) : 0)), armies: [
       { name: 'a', captain: '', units: [{ t: 'heavy', n: 'up', x: 80, z: 0 }, { t: 'heavy', n: 'level', x: -80, z: 0 }] }, one('heavy', 0, 60)] }, false, true);
+    (mind(1) as { engage?: boolean }).engage = true; // it has gone over to the attack. One unit against two used to do that in the first second (#266)
     run(60, () => units()[2]!.order.kind === 'attack');
     expect(units()[2]!.order.target!.name).toBe('level');
   });

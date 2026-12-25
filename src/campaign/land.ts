@@ -63,6 +63,8 @@ export interface Land {
   readonly water: Waters;
   /** A full march allowance, in hundredths. */
   readonly full: number;
+  /** The Roman price of freight over land, beside 1 by sea (`supply` of the movement file). */
+  readonly freight: number;
   /**
    * What a hex is called. "Yuba", "Donner Pass", "the Yuba region" after "to" or "toward"; "at Yuba", "on Donner
    * Pass", "in the Yuba region". Not for the player's ears: a town he has not found is in it. Ask `News`.
@@ -111,7 +113,7 @@ export function readLand(w: CampaignWorld): Land {
       towns: new Map(w.settlements.towns.map(t => [t.id, { share: Math.round((t.share ?? 0) * 100), ores: (t.holds ?? []).flatMap(h => (h.kind === 'ore' && h.id) || []) }])),
     },
     capitals: regions.flatMap(r => placeOf.get(r.hex) ?? []),
-    map, full: Math.round(w.movement.rules.allowance * MARCH_UNIT),
+    map, full: Math.round(w.movement.rules.allowance * MARCH_UNIT), freight: (w.movement.meta.supply as { land?: number } | undefined)?.land ?? 0,
     water: readWaters(w, places),
     places, placeAt, placeById: new Map(places.map(p => [p.id, p])), posts,
     name: (hex, town) => (town ? towns.get(hex) : undefined) ?? names.get(hex) ?? ['in', 'open country'],

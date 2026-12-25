@@ -1487,6 +1487,60 @@
           ]
         }
       ]
+    },
+    "332": {
+      "changed": [
+        "Tallas has its own army, with a phalanx and heavy lances, instead of Aquilar's.",
+        "Those units need bronze. Tallas gets its tin by caravan from Almadena, over two desert roads.",
+        "A trade panel shows your stores, what is on the road, and who sells to whom."
+      ],
+      "watch": [
+        "Play Tallas: train Ward Shields, follow a caravan on the map, and raise the phalanx in a battle.",
+        "Play Aquilar: put an army on a desert road and take a caravan."
+      ],
+      "questions": [
+        {
+          "id": "tin-matters",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "Playing Tallas, did you feel that you need Almadena's tin?",
+          "options": [
+            "Yes, I guarded the road",
+            "I noticed, but it never hurt",
+            "No"
+          ]
+        },
+        {
+          "id": "phalanx-feel",
+          "type": "scale",
+          "ref": "watch.0",
+          "text": "How strong does the phalanx feel?",
+          "low": "Too weak",
+          "high": "Too strong"
+        },
+        {
+          "id": "raid-worth",
+          "type": "choice",
+          "ref": "watch.1",
+          "text": "Was taking a caravan worth sending an army?",
+          "options": [
+            "Yes",
+            "It should bring more",
+            "I never caught one"
+          ]
+        },
+        {
+          "id": "trade-clear",
+          "type": "choice",
+          "ref": "changed.2",
+          "text": "Did the trade panel tell you what you wanted to know?",
+          "options": [
+            "Yes",
+            "Too much at once",
+            "Something was missing"
+          ]
+        }
+      ]
     }
   }
 }

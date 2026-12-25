@@ -19,7 +19,7 @@ jobs:
   checks:
     name: build, gates, ownership, preview
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45  # 25 was cut off in PR 332: the tests alone took 23 minutes on GitHub's machine
     outputs:
       battle: ${{ steps.paths.outputs.battle }}
       visual: ${{ steps.paths.outputs.visual }}

@@ -126,6 +126,9 @@ export function check(s: CampaignState): void {
   if (e) {
     if (Object.values(e.treasury).some(t => t.coin < 0 || t.grain < 0) || Object.values(e.men).some(n => n < 0)) throw new Error('somebody owes coin, grain or men');
     if (e.training.some((t, i) => ids.includes(t.id) || t.id >= s.nextId || (i > 0 && t.id <= e.training[i - 1]!.id))) throw new Error('training out of order');
+    const on = e.caravans ?? [], amounts = [...Object.values(e.stores ?? {}), ...on.map(c => c.load)];
+    if (e.caravans?.length === 0 || amounts.some(g => !Object.values(g).length || Object.values(g).some(n => !Number.isSafeInteger(n) || n < 1))) throw new Error('an empty store, load or list of caravans');
+    if (on.some((c, i) => !c.way.length || c.id >= s.nextId || [...ids, ...afloat, ...e.training.map(t => t.id)].includes(c.id) || (i > 0 && c.id <= on[i - 1]!.id))) throw new Error('caravans out of order');
   }
   const b = s.battle, met = b && s.armies.find(a => a.id === b.defender);
   if (b && !(s.armies.some(a => a.id === b.attacker) && (met ? met.hex === b.hex : b.defender === 0 && !!b.place && !!s.garrisons?.[b.place]))) throw new Error('a battle without its armies');

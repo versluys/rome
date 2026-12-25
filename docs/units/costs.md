@@ -120,20 +120,20 @@ Eric picked these armies on Dec 22, 2026. Prices come from the formula above wit
 
 | Unit | Faction | Men | atk | dsk | arm | shd | chg | mor | run | val | Coin | Grain | Rate | Manpower | Bronze |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Ward Shields | Tallas | 96 | 9 | 5 | 6 | 5 | 3 | 12 | 4 | 1.11 | 710 | 10 | 1 | 96 | 10 |
+| Ward Shields | Tallas | 92 | 8 | 5 | 4 | 5 | 3 | 12 | 4 | 1.00 | 600 | 10 | 1 | 92 | 10 |
 | Cornel Lances | Tallas | 36 | 11 | 5 | 5 | 0 | 12 | 13 | 8.5 | 2.12 | 555 | 15 | 3 | 108 | 8 |
-| Hinge Guards | Tallas | 80 | 9 | 6 | 3 | 4 | 5 | 12 | 4.9 | 1.01 | 490 | 8 | 1 | 80 |  |
-| Hide Shields | Tallas | 100 | 8 | 4 | 1 | 4 | 3 | 10 | 4.6 | 0.73 | 445 | 10 | 1 | 100 |  |
-| Dust Riders | Tallas | 40 | 8 | 4 | 1 | 3 | 8 | 10 | 9 | 1.49 | 510 | 16 | 3 | 120 |  |
+| Hinge Guards | Tallas | 75 | 9 | 6 | 3 | 4 | 5 | 12 | 4.9 | 1.01 | 460 | 8 | 1 | 75 |  |
+| Hide Shields | Tallas | 95 | 8 | 4 | 1 | 4 | 3 | 10 | 4.6 | 0.73 | 425 | 10 | 1 | 95 |  |
+| Dust Riders | Tallas | 33 | 8 | 4 | 1 | 3 | 8 | 10 | 9 | 1.49 | 425 | 14 | 3 | 99 |  |
 | White Manes | Tallas | 16 | 9 | 5 | 6 | 2 | 11 | 15 | 8.5 | 2.16 | 0 | 7 | 0 | 0 |  |
 | Sun Axes | Almadena | 50 | 11 | 6 | 9 | 4 | 5 | 14 | 3.9 | 1.33 | 455 | 5 | 2 | 100 |  |
-| Palm Shields | Almadena | 80 | 7 | 6 | 5 | 6 | 2 | 12 | 4.1 | 0.99 | 565 | 8 | 1 | 80 |  |
+| Palm Shields | Almadena | 75 | 7 | 6 | 5 | 6 | 2 | 12 | 4.1 | 0.99 | 530 | 8 | 1 | 75 |  |
 | Quarry Swords | Almadena | 72 | 10 | 6 | 3 | 2 | 8 | 12 | 5 | 1.02 | 410 | 8 | 1 | 72 |  |
-| Shade Bows | Almadena | 72 | 3 | 2 | 3 | 0 | 1 | 9 | 4.2 | 0.77 | 340 | 8 | 1 | 72 |  |
-| Kiln Riders | Almadena | 25 | 9 | 5 | 11 | 0 | 9 | 14 | 6.8 | 2.2 | 520 | 10 | 3 | 75 | 10 |
+| Shade Bows | Almadena | 66 | 3 | 2 | 3 | 0 | 1 | 9 | 4.2 | 0.77 | 315 | 7 | 1 | 66 |  |
+| Kiln Riders | Almadena | 25 | 9 | 6 | 11 | 0 | 9 | 14 | 6.8 | 2.26 | 525 | 10 | 3 | 75 | 10 |
 | Noon Guard | Almadena | 16 | 8 | 5 | 8 | 2 | 8 | 15 | 7.4 | 2.05 | 0 | 7 | 0 | 0 |  |
 
-Ward Shields are not in `src/data/units.ts` yet (#276, #277), so their row is provisional.
+**Proposed in #326, until Eric approves the pull request:** the row of Ward Shields, the men of Hinge Guards (80 before), Hide Shields (100), Dust Riders (40), Palm Shields (80) and Shade Bows (72), and defence skill 6 for Kiln Riders (5 before). Their coin, grain, manpower and `val` follow from the formula. Ward Shields cost 110 coin less than the provisional 710, because they have two points less armour, one point less attack and four men fewer. Their bronze stays at 10. The formula has no term for the shield wall, so taking it from Hide Shields does not change their price a man.
 
 **Bronze** (Eric, Dec 22). Only these three units need it: 1 bronze arms 10 foot or 5 riders, rounded up, and horse armour counts the same again. Replacing losses costs the same share, rounded up. Coin does not change, because coin pays the smith and bronze is the metal. The numbers go into `src/data/units.ts` when the contract has the field (#283). The amounts are first guesses that spiral 3 tests.
 

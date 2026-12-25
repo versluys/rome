@@ -13,6 +13,9 @@
 //   deploy.ts    where units stand when a battle opens
 //   economy.ts   coin, grain and men: what land gives, what armies eat, the accounts and closing them
 //   recruit.ts   training, making up losses, sending men home, taxes, buying grain, and what a city shows
+//   metal.ts     copper, tin and bronze: the mines, the stores, arming units out of them
+//   caravans.ts  who sends for metal, by which road, what it costs, and what becomes of the caravan
+//   trade.ts     what the player sees of all that, and whom he sells to
 //   season.ts    end of turn
 //   generals.ts  a new general every year or two
 //   stewards.ts  who moves the other factions' armies
@@ -44,6 +47,8 @@ import { planVoyage, reachBySea, refuge, setSail } from './sailing';
 import { stormHere } from './weather';
 import { nextTurn, walkOn } from './season';
 import { settling } from './settle';
+import { buysMetal, idle } from './caravans';
+import { openTo, partners, tradeRoads, viewCaravans } from './trade';
 import { eyes, posts, sight } from './sight';
 import { newGame } from './start';
 import { holds as holdsPort } from './water';
@@ -119,6 +124,7 @@ export const createCampaign: CreateCampaign = world => {
       return set ? yes(state) : no(why);
     }
 
+    if (o.kind === 'trade') { const done = openTo(s, o.to, o.open); return typeof done === 'string' ? no(done) : yes(done); }
     const a = own(s, o.army);
     if (typeof a === 'string') return no(a);
     if (o.kind === 'stand') {
@@ -181,5 +187,6 @@ export const createCampaign: CreateCampaign = world => {
       harbors: s => harbors(land, withEconomy(land, s), ground(land, s).known),
       passages: s => land.water.passages.map(p => ({ id: p.id, name: p.name, hex: p.hex, holder: holdsPort(s, p.port) })),
     },
+    trade: { caravans: s => viewCaravans(land, withEconomy(land, s)), roads: s => tradeRoads(land, withEconomy(land, s)), buying: s => buysMetal(s, s.player), idle: s => idle(land, withEconomy(land, s)), partners: s => partners(land, withEconomy(land, s)) },
   };
 };
