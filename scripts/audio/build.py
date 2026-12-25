@@ -154,8 +154,12 @@ def do_battle(src, book, cache):
         hits = [dsp.norm(battle.charge_hit(s, kind, i)) for i in range(3)]
         credit = src.credits() + blows + [c for cue in ("hooves.run", "charge.roar") for c in book.rows[f"cues/{cue.replace('.', '-')}{'-2' if cue == 'charge.roar' else ''}.mp3"]["sources"]]
         book.ship(battle.scene_charge(hits, dsp.norm(run), roar), f"listen/charge-{kind}.mp3", LISTEN_LUFS["clash"], once(credit), f"Hooves and a shout, then three blows of version {kind}. " + battle.DID["charge.hit"], kbps=96)
-        breaks = [dsp.norm(battle.rout_break(s, kind, i)) for i in range(2)]
+        breaks = [dsp.norm(battle.rout_break(s, kind, i)) for i in battle.TAKES["break"][:2]]
         book.ship(battle.scene_break(breaks, fight), f"listen/break-{kind}.mp3", LISTEN_LUFS["clash"], once(src.credits() + blows + fight_credit), f"Two breaks of version {kind} inside the sound of a fight. " + battle.DID["rout.break"], kbps=96)
+        for name, x, cue in (("charge.hit", hits[0], "charge.hit"), ("rout.break", breaks[0], "rout.break")):
+            f = cache / "tries" / f"{name}-{kind}.mp3"
+            dsp.ship(x, f, battle.SPEC[cue]["lufs"], peak=battle.SPEC[cue]["peak"])
+            print(f"  {name}, version {kind}: over the clash by {battle.over(f, OUT / 'cues/clash-crowd.mp3')} dB in 500-1000, 1000-2000, 2000-4000 Hz; first 0.4 s {battle.front(f)}%, phone {dsp.share(f, 500, 4000)}%; {battle.shape(f)}")
     words = [f"cues/{c}.mp3" for c in ("rout-crowd", "charge-roar-1", "charge-roar-2", "charge-roar-3", "charge-roar-4", "rout-break-1", "rout-break-2", "rout-break-3", "rout-break-4", *(f"pain-near-{i}" for i in range(1, 11)))]
     heard = voices.hear(cache, [(book.out / f, lang) for f in words for lang in ("en",)])
     for f in words:

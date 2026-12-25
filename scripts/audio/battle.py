@@ -27,6 +27,7 @@ SPEC = {
     "rout.crowd":    {"files": (1, 1), "seconds": (10, 16.5), "lufs": -20, "phone": 55, "kbps": 128, "loop": True},
     "wind.field":    {"files": (1, 1), "seconds": (20, 30), "lufs": -26, "phone": 45, "kbps": 96, "loop": True},
 }
+TAKES = {"charge": (0, 1, 2, 3, 4), "roar": (1, 2, 3, 5), "break": (1, 2, 3, 5)}      # which seeds ship; in others the recognizer heard a word
 PICK = {"charge": "a", "break": "a"}         # the version that ships as a cue, until Eric chooses
 LIMIT_MB = 2.0
 
@@ -205,7 +206,7 @@ def rout_break(s, kind, seed):
     for k in range(7 if a else 4):
         c = crowds[(k + seed) % 6]
         x = dsp.rms_norm(even(s.bit(*c, out=0.5), 0.6, 0.35), 0.1)
-        base = r.uniform(-7, -4) if c[0] == "panic" else r.uniform(-6, -3)              # both crowds are of all voices: lowered towards men's
+        base = r.uniform(-6, -3) if c[0] == "panic" else r.uniform(-5, -2)              # both crowds are of all voices: lowered towards men's
         v.add(dsp.fade(glide(x, base, base + r.uniform(3, 5.5), 0.9), 0.02, 0.5), (0.0 if k < 5 else r.uniform(0.1, 0.5)) if a else r.uniform(0.25, 0.6), 1.0 if a else 0.8)
     for k in range(6 if a else 11):
         x = dsp.rms_norm(even(men["long"][(seed * 3 + k) % 10], 0.6, 0.35), 0.1)
@@ -215,9 +216,9 @@ def rout_break(s, kind, seed):
         v.add(dsp.far(glide(x, base, base + r.uniform(2, 5), 0.7), 6 if lead else r.uniform(7, 20)), t, 1.7 if lead else 0.9)
     x = 1.1 * dsp.norm(soft(m.x[:int(seconds * SR)], 1.0)) + 0.6 * dsp.norm(soft(v.x[:int(seconds * SR)], 1.2))
     x = outdoors(x, 60 + seed, 0.1, 0.7)
-    x = dsp.shelf(dsp.bell(dsp.filt(x, "highpass", 130), 1700, 4, 0.6), 5000, -4)
+    x = dsp.shelf(dsp.bell(dsp.filt(x, "highpass", 130), 2300, 5, 0.6), 5500, -4)
     t = np.arange(len(x)) / SR
-    x = soft(x * np.interp(t, [0, 0.4, 0.9, 1.5, seconds], [1.3, 1.1, 0.7, 0.45, 0.12]), 1.5)
+    x = soft(x * np.interp(t, [0, 0.4, 0.9, 1.5, seconds], [1.4, 1.1, 0.65, 0.4, 0.12]), 1.5)
     return ready(x, seconds, 0.9)
 
 
@@ -244,7 +245,7 @@ def bow(s, seed):
         t = 0.0 if k == 0 else r.uniform(0.01, 0.2)
         m.add(dsp.far(tune(x, r.uniform(-7, 1)), r.uniform(4, 9)), t, r.uniform(0.6, 1))
         m.add(tune(away[k % 2], r.uniform(-9, -4)), t + 0.02, 0.12)
-    x = dsp.shelf(dsp.bell(dsp.filt(outdoors(m.x, seed, 0.1, 0.35), "highpass", 110), 1300, 6, 0.6), 5000, -5)
+    x = dsp.shelf(dsp.bell(dsp.filt(outdoors(m.x, seed, 0.1, 0.35), "highpass", 120), 1300, 8, 0.6), 5000, -5)
     return ready(soft(x, 1.4), r.uniform(0.6, 0.75), 0.25)
 
 
@@ -256,7 +257,7 @@ def arrow_pass(s, i):
         y = tune(s.bit("bamboo", 0.10, 0.42, 0.1), 3)
         x = np.pad(x, (0, max(0, len(y) - len(x))))
         x[:len(y)] += (0.5, 0.8, 0.3)[(1, 3, 4).index(i)] * y
-    base = (-5, -8, 2, 6, -11)[i]
+    base = (-2, -8, 2, 6, -11)[i]
     x = glide(np.pad(x, (0, SR // 5)), base + 3, base - 4)
     n = int((0.58, 0.56, 0.48, 0.46, 0.62)[i] * SR)
     x = np.pad(x, (0, max(0, n - len(x))))[:n]
@@ -289,8 +290,8 @@ def javelin(s, i):
     m = Mix(1.0)
     grunt = pitch(s.bit(*(("fighter", 2.06, 0.24), ("halgrimm", 6.93, 0.35), ("fighter", 21.31, 0.24), ("halgrimm", 5.79, 0.37))[i], out=0.12), (-4, 0, -5, 1)[i], 0)
     m.add(dsp.bell(dsp.filt(grunt, "highpass", 180), 1300, 8, 0.7), 0.0, 1.0)
-    m.add(glide(s.bit("bamboo" if i % 2 else "swish", 0.10 if i % 2 else 0, 0.4, 0.15), 6, 1), 0.10, 0.9)
-    m.add(tune(s.bit("fly", 0, 0.5, 0.3), -9), 0.16, 0.15)
+    m.add(glide(s.bit("bamboo" if i % 2 else "swish", 0.10 if i % 2 else 0, 0.4, 0.15), 6, 1), 0.12, 1.2)
+    m.add(tune(s.bit("fly", 0, 0.5, 0.3), -9), 0.18, 0.4)
     x = dsp.bell(dsp.filt(outdoors(m.x, 100 + i, 0.1, 0.3), "highpass", 150), 1600, 5, 0.6)
     return ready(soft(x, 1.1), r.uniform(0.58, 0.68), 0.2)
 
@@ -318,11 +319,11 @@ def finish(x, seconds, drive=0.8):
 
 
 def hooves(s, seed=31, seconds=14.0):
-    """Two herds at full run, a dozen horses in one and six in the other, laid four deep, with gear shaking."""
+    """Two herds at full run, a dozen horses in one and six in the other, laid three deep, with gear shaking."""
     r = np.random.default_rng(seed)
     long = seconds + 2 * LEAD
     herds = [dsp.rms_norm(even(dsp.filt(s(k, at, n, 2), "highpass", 60), 1.0, 0.7), 0.1) for k, at, n in (("herd", 9.4, 6.8), ("six", 5.2, 6.6))]
-    bus = carpet(herds, long, r, 4, 1.1, 2.4, (-3, 2))
+    bus = carpet(herds, long, r, 3, 1.1, 2.4, (-3, 2))
     print("    level swing of the herds as recorded, dB:", [life(x) for x in herds], "| laid together:", life(bus.b))
     gear = slices(dsp.filt(s("gear"), "highpass", 200), gap=0.12, longest=0.45, floor=0.1) + slices(dsp.filt(s("plates"), "highpass", 200), gap=0.12, longest=0.45, floor=0.1) + [s.bit("buckle")]
     level = np.sqrt((bus.b ** 2).mean())
@@ -397,16 +398,16 @@ USES_KIT = {"charge.hit", "rout.break", "arrow.hit"}          # shields and step
 def build(s, cue):
     """All files of one cue."""
     return {
-        "hooves.run": lambda: [hooves(s)], "charge.hit": lambda: [charge_hit(s, PICK["charge"], i) for i in range(5)],
-        "charge.roar": lambda: [charge_roar(s, i) for i in range(4)], "bow.loose": lambda: [bow(s, 200 + i) for i in range(5)],
+        "hooves.run": lambda: [hooves(s)], "charge.hit": lambda: [charge_hit(s, PICK["charge"], i) for i in TAKES["charge"]],
+        "charge.roar": lambda: [charge_roar(s, i) for i in TAKES["roar"]], "bow.loose": lambda: [bow(s, 200 + i) for i in range(5)],
         "arrow.pass": lambda: [arrow_pass(s, i) for i in range(5)], "arrow.hit": lambda: [arrow_hit(s, i) for i in range(8)],
         "javelin.throw": lambda: [javelin(s, i) for i in range(4)], "pain.near": lambda: pain(s),
-        "rout.break": lambda: [rout_break(s, PICK["break"], i) for i in range(4)], "rout.crowd": lambda: [flight(s)], "wind.field": lambda: [wind(s)],
+        "rout.break": lambda: [rout_break(s, PICK["break"], i) for i in TAKES["break"]], "rout.crowd": lambda: [flight(s)], "wind.field": lambda: [wind(s)],
     }[cue]()
 
 
 DID = {
-    "hooves.run": "Pieces of two herds at a run laid four deep, their swells evened out, with gear shaken over them; made to loop.",
+    "hooves.run": "Pieces of two herds at a run laid three deep, their swells evened out, with gear shaken over them; made to loop.",
     "charge.hit": "A body against a door, slammed and dropped timber, falls, shields and winded men, lowered in pitch and set within a thirtieth of a second, with the ranks behind following.",
     "charge.roar": "Three shouts of a re-enactment crowd copied at many pitches, with a rugby crowd lowered behind them and a few men close by.",
     "bow.loose": "Six to eight single bow shots lowered in pitch and set within a fifth of a second, with arrows leaving.",
@@ -460,3 +461,14 @@ def shape(path):
         p = np.abs(np.fft.rfft(x[i:i + k] * np.hanning(k))) ** 2
         out.append(f"{10 * np.log10(np.mean(x[i:i + k] ** 2) + 1e-12):.0f}/{(p * f).sum() / (p.sum() + 1e-12):.0f}")
     return " ".join(out)
+
+
+def over(path, bed, seconds=0.5):
+    """How far the start of a sound stands over another sound that is already playing, in dB, in three bands a
+    phone can play. Both are taken at the level of their files."""
+    x, y = dsp.load(path)[:int(seconds * SR)], dsp.load(bed)
+    out = []
+    for lo, hi in ((500, 1000), (1000, 2000), (2000, 4000)):
+        a, b = (np.mean(dsp.filt(dsp.filt(z, "highpass", lo, 4), "lowpass", hi, 4) ** 2) for z in (x, y))
+        out.append(round(float(10 * np.log10(a / b)), 1))
+    return out
