@@ -89,6 +89,7 @@ export const createCampaign: CreateCampaign = world => {
       const done = shipwork(land, s, o, id => own(s, id), news);
       return typeof done === 'string' ? no(done) : yes(done);
     }
+    if (o.kind === 'detach') return no('A fleet cannot be split yet.'); // #319: the campaign agent builds it
     if (o.kind === 'sail') {
       const f = ownFleet(land, s, o.fleet), done = typeof f === 'string' ? f : setSail(land, s, f, o.to, news);
       return typeof done === 'string' ? no(done) : yes(done);
