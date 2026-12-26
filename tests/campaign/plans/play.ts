@@ -5,11 +5,12 @@ import { costOf, isGeneral, kitPercent, menOf, typeOf } from '../../../src/campa
 import { marketCoin, mostMen } from '../../../src/campaign/economy';
 import { apart, type Place } from '../../../src/campaign/land';
 import { drawsOn, mined } from '../../../src/campaign/metal';
-import { holderOf } from '../../../src/campaign/places';
+import { fighters } from '../../../src/campaign/battles';
+import { asOne, holderOf } from '../../../src/campaign/places';
 import { strength } from '../../../src/campaign/settle';
 import { garrisonSize } from '../../../src/campaign/start';
 import { BUILD, GROW_FULL, SETTLE_WORTH } from '../../../src/campaign/rules';
-import { FACTIONS, type Building, type CampaignArmy, type CampaignOrder, type CampaignUnit, type Goods } from '../../../src/shared/campaign';
+import { FACTIONS, type Building, type CampaignArmy, type CampaignOrder, type CampaignState, type CampaignUnit, type Goods } from '../../../src/shared/campaign';
 import type { FactionCode } from '../../../src/shared/hexmap';
 import { land } from '../tin';
 import { realWorld } from '../world';
@@ -29,29 +30,38 @@ export interface Row {
   built: Record<string, number>; /** Every place that has grown: the turn, whether it is a town, and its size since. */ grew: [turn: number, town: boolean, size: number][]; /** How many of his capitals have each size, 3 to 5, at the end. */ sizes: number[]; spent: number; took: number; lost: number; fought: number; hungry: number; ms: number; worst: number;
   /** For every faction (#359): the turn in which its first armed unit is in the field with an army, or 0, and at the start of every turn its units with arms, with armor, and all. */
   marches: Record<FactionCode, number>; armed: Record<FactionCode, [arms: number, armor: number, all: number][]>;
+  /** For every faction at the start of every turn: its armies in the field of FIELD units and more, those of them in which every unit but the guard has arms, those in which every one has both, those in which half have both, and how many units, with both and all, its best such army has. */
+  field: Record<FactionCode, [armies: number, arms: number, both: number, half: number, best: number, of: number][]>;
+  /** Battles he fought against armies or cities: when, whom, whether he attacked, how many in a hundred of his units and of theirs have both pieces and how many have one, and whether he won. */
+  met: [turn: number, foe: FactionCode, attacks: boolean, both: number, one: number, hisBoth: number, hisOne: number, won: boolean][];
   /** Coin he paid for fitting, and pieces he bought and iron he bought. */ fitted: number; bought: Goods;
   /** Why his cities sent for nothing, with the numbers cut out, and in how many turns. */ idle: Record<string, number>;
 }
 
+/** An army is one of so many units and more, the general's guard not counted. */
+const FIELD = 5;
 /** Of his coin he puts at most HOLD into buildings in a turn, and keeps KEEP. A market has to pay for itself in SOON turns, and QUICK ones come before all else in the mixed plan. The front: the FRONTS capitals nearest to somebody else's, at most FRONT hexes away. */
 const HOLD = 0.5, KEEP = 300, FRONT = 14, FRONTS = 3, SOON = 20, QUICK = 12;
 /** Whoever grows cities lays aside SAVED of what comes in for it, spends it on nothing else, and grows only what is worth its price in LATE turns. He spares the NEXT regions he wants to grow. */
 const SAVED = 0.4, LATE = 60, NEXT = 3;
-const worth = (us: readonly CampaignUnit[]): number => us.reduce((n, u) => n + (u.men * typeOf(u.t).val * (SETTLE_WORTH[u.t] ?? 100) * kitPercent(u.kit)) / 10000, 0);
+const worth = (us: readonly CampaignUnit[]): number => us.reduce((n, u) => n + (u.men * typeOf(u.t).val * (SETTLE_WORTH[u.t] ?? 100) * kitPercent(u)) / 10000, 0);
 const kindOf = (t: string): 'foot' | 'horse' | 'shot' => { const { cls } = typeOf(t); return cls === 'inf' ? 'foot' : cls === 'cav' ? 'horse' : 'shot'; };
 const SHARE = { foot: 50, horse: 25, shot: 25 } as const;
 let api: ReturnType<typeof createCampaign> | undefined;
 
-export function play(plan: Plan, player: FactionCode, seed: number, turns = 40): Row {
+/** `watch` is given the state at the start of every turn. */
+export function play(plan: Plan, player: FactionCode, seed: number, turns = 40, watch?: (s: CampaignState) => void): Row {
   const engine = (api ??= createCampaign(realWorld()));
   let s = engine.newGame({ seed, faction: player, ...(player === 'valley' && { heir: 'tavian' as const }) });
-  const row: Row = { plan, player, seed, land: [], coin: [], army: [], chest: [], built: {}, grew: [], sizes: [], spent: 0, took: 0, lost: 0, fought: 0, hungry: 0, ms: 0, worst: 0, marches: { valley: 0, basin: 0, southland: 0, cascadia: 0 }, armed: { valley: [], basin: [], southland: [], cascadia: [] }, fitted: 0, bought: {}, idle: {} };
+  const row: Row = { plan, player, seed, land: [], coin: [], army: [], chest: [], built: {}, grew: [], sizes: [], spent: 0, took: 0, lost: 0, fought: 0, hungry: 0, ms: 0, worst: 0, marches: { valley: 0, basin: 0, southland: 0, cascadia: 0 }, armed: { valley: [], basin: [], southland: [], cascadia: [] }, field: { valley: [], basin: [], southland: [], cascadia: [] }, met: [], fitted: 0, bought: {}, idle: {} };
   const purse = (): number => s.economy!.treasury[player].coin, inside = (p: Place): readonly CampaignUnit[] => s.garrisons?.[p.id] ?? [];
   const mine = (): CampaignArmy[] => s.armies.filter(a => a.faction === player), held = (): Place[] => land.of(s).places.filter(p => holderOf(s, p) === player), capitals = (): Place[] => held().filter(p => p.kind === 'capital');
-  const look = (): void => { row.land.push(capitals().length); row.coin.push(engine.realm(s).taxes.normal.coin); row.army.push(Math.round(worth([...mine().flatMap(a => a.units), ...held().flatMap(inside)]))); row.chest.push(purse());
+  const look = (): void => { watch?.(s); row.land.push(capitals().length); row.coin.push(engine.realm(s).taxes.normal.coin); row.army.push(Math.round(worth([...mine().flatMap(a => a.units), ...held().flatMap(inside)]))); row.chest.push(purse());
     for (const f of FACTIONS) {
       const field = s.armies.filter(a => a.faction === f), all = [...field.flatMap(a => a.units), ...land.of(s).places.filter(p => holderOf(s, p) === f).flatMap(inside)];
       row.armed[f].push([all.filter(u => u.kit?.arms).length, all.filter(u => u.kit?.armor).length, all.length]);
+      const armies = field.map(a => a.units.filter(u => !isGeneral(u))).filter(us => us.length >= FIELD), both = (us: readonly CampaignUnit[]): number => us.filter(u => u.kit?.arms && u.kit.armor).length, best = armies.reduce<readonly CampaignUnit[]>((a, b) => (both(b) > both(a) ? b : a), []);
+      row.field[f].push([armies.length, armies.filter(us => us.every(u => u.kit?.arms)).length, armies.filter(us => both(us) === us.length).length, armies.filter(us => 2 * both(us) >= us.length).length, both(best), best.length]);
       if (!row.marches[f] && field.some(a => a.units.some(u => u.kit) && !land.placeAt.has(a.hex))) row.marches[f] = s.turn;
     } };
   const go = (o: CampaignOrder): boolean => {
@@ -60,7 +70,12 @@ export function play(plan: Plan, player: FactionCode, seed: number, turns = 40):
     s = r.state;
     if (o.kind === 'endTurn') { row.ms += ms; row.worst = Math.max(row.worst, ms); if (r.events.some(e => e.kind === 'hungry' && /no grain left/.test(e.text))) row.hungry++; for (const c of s.economy!.caravans ?? []) if (c.to === player && c.from !== player && !was.economy!.caravans?.some(x => x.id === c.id)) for (const [k, n] of Object.entries(c.load) as [keyof Goods, number][]) row.bought = { ...row.bought, [k]: (row.bought[k] ?? 0) + n }; for (const e of r.events) if (e.works === 'grown') { const p = land.of(s).placeById.get(e.place!)!; row.grew.push([s.turn, p.kind === 'town', p.size!]); } }
     for (const p of land.places) if (p.kind === 'capital') { const a = holderOf(was, p), b = holderOf(s, p); if (a !== b && a === player) row.lost++; if (a !== b && b === player) row.took++; }
-    if (s.battle) { row.fought++; go(engine.settling!(s)!.order); }
+    if (s.battle) {
+      row.fought++;
+      const f = fighters(land.of(s), s)!, k = asOne(f[0]).faction === player ? 0 : 1, part = (i: number, n: number): number => { const us = asOne(f[i]!).units.filter(u => !isGeneral(u)); return Math.round((100 * us.filter(u => (u.kit?.arms ? 1 : 0) + (u.kit?.armor ? 1 : 0) === n).length) / Math.max(1, us.length)); }, { order } = engine.settling!(s)!;
+      row.met.push([s.turn, asOne(f[1 - k]!).faction, k === 0, part(k, 2), part(k, 1), part(1 - k, 2), part(1 - k, 1), order.winner === k]);
+      go(order);
+    }
     return true;
   };
   const front = (p: Place): number => Math.min(...land.places.filter(x => x.kind === 'capital' && holderOf(s, x) !== player).map(x => apart(x.hex, p.hex)));

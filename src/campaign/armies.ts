@@ -4,7 +4,7 @@ import type { Kit, UnitCost, UnitType } from '../shared/battle';
 import { seasonOf, type CampaignArmy, type CampaignState, type CampaignUnit } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
 import type { March } from '../shared/march';
-import { FAR_BIGGER, KIT_WORTH } from './rules';
+import { FAR_BIGGER, KIT_PLATED, KIT_WORTH } from './rules';
 
 const types: Readonly<Record<string, UnitType>> = TYPES;
 export function typeOf(key: string): UnitType {
@@ -22,10 +22,14 @@ export const aboard = (s: Pick<CampaignState, 'fleets'>): CampaignArmy[] => (s.f
 export const armyById = (s: CampaignState, id: number): CampaignArmy | undefined => s.armies.find(a => a.id === id);
 export const whoMarches = (s: CampaignState, a: CampaignArmy): March => ({ season: seasonOf(s.turn), faction: a.faction });
 export const menOf = (a: { readonly units: readonly CampaignUnit[] }): number => a.units.reduce((n, u) => n + u.men, 0);
-/** What men are worth with what a forge gave them, for 100 without (#359). Everybody who compares armies asks this. */
-export const kitPercent = (k: Kit | undefined): number => (!k ? 100 : k.arms ? (k.armor ? KIT_WORTH.both : KIT_WORTH.arms) : k.armor ? KIT_WORTH.armor : 100);
+/** What men of a type are worth with what a forge gave them, for 100 without (#359). Everybody who compares armies asks this. */
+export function kitPercent({ t, kit }: { readonly t: string; readonly kit?: Kit }): number {
+  if (!kit) return 100;
+  const is = typeOf(t).arm >= KIT_PLATED ? KIT_WORTH.plated : KIT_WORTH.plain;
+  return kit.arms ? (kit.armor ? is.both : is.arms) : kit.armor ? is.armor : 100;
+}
 /** The men of an army, each counted by his arms and armor, in hundredths of a man without. */
-export const weightOf = (a: { readonly units: readonly CampaignUnit[] }): number => a.units.reduce((n, u) => n + u.men * kitPercent(u.kit), 0);
+export const weightOf = (a: { readonly units: readonly CampaignUnit[] }): number => a.units.reduce((n, u) => n + u.men * kitPercent(u), 0);
 /** So much bigger that there is no battle between them: the smaller one may not attack, and flees when attacked. */
 export const farMore = (men: number, than: number): boolean => men >= FAR_BIGGER * than;
 export const farBigger = (a: CampaignArmy, b: CampaignArmy): boolean => farMore(weightOf(a), weightOf(b));

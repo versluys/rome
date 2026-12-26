@@ -41,7 +41,7 @@ function feed(l: Land, start: CampaignState, f: FactionCode): CampaignState {
     const short = books(l, s, f).short;
     if (!short) return s;
     const all = [...s.armies.filter(a => a.faction === f).flatMap(a => a.units.map(u => ({ u, region: l.regionOf.get(a.hex)! }))), ...held(l, s, f).flatMap(p => garrisonOf(s, p.id).map(u => ({ u, region: p.region })))].filter(x => !isGeneral(x.u));
-    const worth = (u: CampaignUnit): number => { const t = typeOf(u.t); return (t.val * t.men * kitPercent(u.kit)) / costOf(u.t).grain; };
+    const worth = (u: CampaignUnit): number => { const t = typeOf(u.t); return (t.val * t.men * kitPercent(u)) / costOf(u.t).grain; };
     if (!all.length) return s;
     s = dismiss(l, s, f, [all.reduce((a, b) => (worth(b.u) < worth(a.u) ? b : a))]);
   }

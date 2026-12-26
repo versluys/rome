@@ -8,7 +8,7 @@ import { caravansOf, goalsFor, offers, tradeTurn } from '../../src/campaign/cara
 import { kitFor, menFor } from '../../src/campaign/kit';
 import { readLand, type Place } from '../../src/campaign/land';
 import { fieldsBronze, mined, pitsOf, storeOf, workAll } from '../../src/campaign/metal';
-import { BATCH, FORGE_LEAVES, FORGE_MAKES, FOUNDRY_BATCHES, KIT_COIN, KIT_KEEPS, KIT_WORTH, START_MINED, STEWARD_SMITHS, STORE_MOST, WARES } from '../../src/campaign/rules';
+import { BATCH, FORGE_LEAVES, FORGE_MAKES, FOUNDRY_BATCHES, KIT_COIN, KIT_KEEPS, KIT_PLATED, KIT_WORTH, START_MINED, STEWARD_SMITHS, STORE_MOST, WARES } from '../../src/campaign/rules';
 import { chances, strength } from '../../src/campaign/settle';
 import { FACTIONS, type Built, type CampaignArmy, type CampaignState, type CampaignUnit, type Economy, type Goods } from '../../src/shared/campaign';
 import type { Kit } from '../../src/shared/battle';
@@ -179,6 +179,11 @@ describe('arming men', () => {
   });
   it('making up losses takes the same share again, as far as it lasts', () => {
     const worn = (arms: number): Game => camp(game('valley', { [GABRIEL.id]: { arms } }, { [GABRIEL.id]: standing(start('valley'), GABRIEL) }), GABRIEL, [['heavy', { arms: true }, 45]]);
+    // He reads beforehand what it takes, and that is what is taken: 35 men lack, and three arms are enough for 30 of them.
+    expect(api.city(worn(10).s, GABRIEL.id)!.refill).toMatchObject({ arms: 4, men: 35 });
+    expect(api.city(worn(10).s, GABRIEL.id)!.refill).not.toHaveProperty('armor');
+    expect(api.city(worn(3).s, GABRIEL.id)!.refill).toMatchObject({ arms: 3, men: 30 });
+    expect(api.city(worn(0).s, GABRIEL.id)!.refill).toMatchObject({ arms: 4, men: 35 });
     const full = worn(10); full.do({ kind: 'refill', place: GABRIEL.id, units: ids(full) });
     expect(full.army('valley').units[0]).toMatchObject({ men: 80, kit: { arms: true } });
     expect(store(full, GABRIEL).arms).toBe(10 - 4);
@@ -232,12 +237,14 @@ describe('arming men', () => {
 });
 
 describe('what arms are worth', () => {
-  const unit = (kit?: Kit, men = 80, id = 1): CampaignUnit => ({ id, t: 'heavy', name: 'Foot', men, ...(kit && { kit }) }), army = (id: number, us: CampaignUnit[]): CampaignArmy => ({ id, faction: 'valley', name: `Army ${id}`, hex: '0,0', left: 0, units: us });
+  const unit = (kit?: Kit, men = 80, id = 1, t = 'heavy'): CampaignUnit => ({ id, t, name: 'Foot', men, ...(kit && { kit }) }), army = (id: number, us: CampaignUnit[]): CampaignArmy => ({ id, faction: 'valley', name: `Army ${id}`, hex: '0,0', left: 0, units: us });
   it('counts wherever armies are compared, by one set of numbers', () => {
-    const bare = strength([unit()]);
-    expect(Math.round((strength([unit({ arms: true })]) * 100) / bare)).toBe(KIT_WORTH.arms);
-    expect(Math.round((strength([unit({ armor: true })]) * 100) / bare)).toBe(KIT_WORTH.armor);
-    expect(Math.round((strength([unit({ arms: true, armor: true })]) * 100) / bare)).toBe(KIT_WORTH.both);
+    // Whoever wears heavy armor anyway gains less from more of it. That is read off the type, and not off a list.
+    for (const [t, is] of [['heavy', KIT_WORTH.plain], ['al_axe', KIT_WORTH.plated], ['al_kiln', KIT_WORTH.plated]] as const) {
+      expect(typeOf(t).arm >= KIT_PLATED, t).toBe(is === KIT_WORTH.plated);
+      const at = (kit?: Kit): number => strength([unit(kit, 50, 1, t)]);
+      for (const [kit, worth] of [[{ arms: true }, is.arms], [{ armor: true }, is.armor], [{ arms: true, armor: true }, is.both]] as const) expect(Math.round((at(kit) * 100) / at()), t).toBe(worth);
+    }
     expect(chances([unit({ arms: true })], [unit()], 'open').chance).toBeGreaterThan(chances([unit()], [unit()], 'open').chance + 2000);
     expect(strongest([army(1, [unit(undefined, 80)]), army(2, [unit({ arms: true }, 75)])])!.id).toBe(2);
     // Twice as many men, and arms on one side or the other of the line.
