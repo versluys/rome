@@ -60,8 +60,8 @@ def pitch_of(x):
     k = int(0.06 * SR)
     if len(x) < 2 * k:
         return 0, 0.0
-    e = np.convolve(x ** 2, np.ones(k), "valid")
-    i = min(int(np.argmax(e)), len(x) - k)
+    e = np.diff(np.cumsum(np.concatenate([[0], x ** 2]))[::k])          # level of each 0.06 s
+    i = min(int(np.argmax(e)) * k, len(x) - k)
     y = x[i:i + k] - x[i:i + k].mean()
     a = np.correlate(y, y, "full")[k - 1:] / (np.sum(y ** 2) + 1e-12)
     lo, hi = SR // 700, SR // 70

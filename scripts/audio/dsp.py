@@ -180,7 +180,12 @@ def write_raw(x, path, codec):
 
 
 def loudness(path):
-    """Integrated loudness (LUFS) and true peak (dBTP) of a finished file, by ffmpeg's ebur128 meter."""
+    """Integrated loudness (LUFS) and true peak (dBTP) of a finished file, by ffmpeg's ebur128 meter. The meter
+    needs 0.4 s of sound. A shorter file is set in silence, and its loudest 0.4 s counts."""
+    probe = run(["ffmpeg", "-v", "error", "-i", path, "-ac", "1", "-ar", SR, "-f", "f32le", "-"]).stdout
+    if len(probe) / 4 < 0.4 * SR:
+        err = run(["ffmpeg", "-hide_banner", "-nostats", "-i", path, "-af", "adelay=500:all=1,apad=pad_dur=0.5,ebur128=peak=true:framelog=info", "-f", "null", "-"]).stderr.decode()
+        return max(float(v) for v in re.findall(r"M:\s*(-?[\d.]+)", err)), float(re.search(r"Peak:\s+(-?[\d.]+|-inf) dBFS", err[err.rindex("Summary:"):])[1])
     err = run(["ffmpeg", "-hide_banner", "-nostats", "-i", path, "-af", "ebur128=peak=true:framelog=verbose", "-f", "null", "-"]).stderr.decode()
     s = err[err.rindex("Summary:"):]
     return float(re.search(r"I:\s+(-?[\d.]+|-inf) LUFS", s)[1]), float(re.search(r"Peak:\s+(-?[\d.]+|-inf) dBFS", s)[1])
@@ -238,9 +243,14 @@ def seam(path, pad=0.0):
             "fold_vs_loop_db": round(float(db(y[:f]) - db(y)), 1)}
 
 
-def share(path, low, high):
-    """Percent of a file's energy between two frequencies."""
-    f, p = signal.welch(load(path), SR, nperseg=8192)
+def share(path, low, high, short=False):
+    """Percent of a file's energy between two frequencies. `short` counts every sample alike, for a file of one
+    blow: the usual reading weighs the first and last tenth of a second less, and the blow is in the first."""
+    x = load(path)
+    if short:
+        p, f = np.abs(np.fft.rfft(x)) ** 2, np.fft.rfftfreq(len(x), 1 / SR)
+    else:
+        f, p = signal.welch(x, SR, nperseg=min(8192, len(x)))
     return round(float(100 * p[(f >= low) & (f < high)].sum() / p.sum()))
 
 

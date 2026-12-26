@@ -3,6 +3,7 @@ pinned to a sound number and to a checksum in freesound.sha256.json. When one is
 read again, and the build stops if the page no longer says Creative Commons 0."""
 import hashlib
 import json
+import ssl
 import time
 import urllib.error
 import urllib.parse
@@ -106,15 +107,15 @@ UA = {"User-Agent": "Mozilla/5.0 (audio build script)"}
 
 
 def get(url):
-    """Fetch a page or file. A busy server (429 or 5xx) or a broken connection gets six more tries, further and
-    further apart, about seven minutes in all."""
-    for wait in (3, 10, 25, 60, 120, 200, None):
+    """Fetch a page or file. A busy server (429 or 5xx) or a broken connection gets nine more tries, further and
+    further apart, about six minutes in all: GitHub's file server often says 503 and is well again a second later."""
+    for wait in (1, 2, 4, 8, 15, 30, 60, 90, 150, None):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=90) as r:
                 return r.read()
         except (urllib.error.URLError, OSError) as e:           # an HTTPError is a URLError too
             code = getattr(e, "code", None)
-            if wait is None or (code is not None and code != 429 and code < 500):
+            if wait is None or isinstance(getattr(e, "reason", None), ssl.SSLCertVerificationError) or (code is not None and code != 429 and code < 500):
                 raise
             print(f"  waiting {wait} s, {e}: {url[:120]}", flush=True)
             time.sleep(wait)
