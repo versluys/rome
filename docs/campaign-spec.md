@@ -940,6 +940,16 @@ All in `src/campaign/rules.ts`, except the six hexes round an army, which are in
 | Stewards: coin and food | 600, 2,500, 40 in 100 | So that they neither starve nor grow into an opponent |
 | A mine in a turn | copper 6 and 2, tin 3 and 1 | Large to small is 3 to 1, as in the data. Groom's copper then keeps one bronze unit a turn supplied |
 | Bronze | 3 copper and 1 tin make 4 | See "The tin road" |
+| Iron from a mine in a turn | 6 and 2 | As copper. Tallas and Almadena have plenty, Aquilar enough for one forge of level 1, and Morivik has to buy |
+| Foundry | 300 and 450 coin, 16 and 32 bronze a turn | Less than any mine country needs at once, so it is a cost and not a brake |
+| Forge | 400 and 600 coin, 6 and 10 pieces a turn | Pays for itself after 8 or 9 units with arms. Armor needs the second level and about 18 units |
+| Arms, armor | 1 iron; 1 iron and 1 bronze | One iron a piece, so that a player can count it |
+| Men to a piece | 10 on foot, 5 riders | A unit of infantry takes one turn or two of a forge |
+| Fitting | 3 coin for arms, 5 for armor | Arms for Heavy Infantry are then 24 coin and 8 iron, on a unit of 595 coin |
+| What a kit is worth | 112 with arms, 115 with armor, 128 with both | The Lead's guess, until the Sim has measured it |
+| Bronze a forge leaves for men | 16 | Two units |
+| Finished pieces | batches of 4, 32 coin for arms and 56 for armor, sold over 24 | Dearer than the iron, so a forge of his own pays |
+| Pieces a faction aims at | 16 of each | Two units. Whoever arms nobody stops paying soon |
 | Stores | 40 of each in a place | So that a hoard does not outlast a cut road |
 | Bronze a faction aims at | 28, and 16 at the start | Three units and two. How long a cut takes to hurt depends on how fast those are lost |
 | A load | 2 to 4 batches, one a turn, and one more for forges | |
@@ -1135,6 +1145,52 @@ A step is one size, so a capital that goes from 3 to 5 counts twice.
 - **So low taxes are a choice** for a player who has the coin and wants a certain city soon, or wants men from the region meanwhile. They are not a better way for the whole realm.
 - **A founded town** of size 1, 2 and 3 brings the realm 2 to 3, 5 to 6 and 14 to 15 coin a turn in land of his own, and 3 to 9, 6 to 12 and 15 to 21 in the land of others. With growing it has cost 850 coin, so size 3 pays that back in 40 to 60 turns, and without growing the 400 come back in 45 to 200. As a way to earn coin it is still weak. What is left is the harbor, a foothold, and a place that can train men once it has barracks.
 - **Time.** With nobody growing anything, 12 campaigns of 40 turns are the same state for state and word for word as before this rule, apart from the count. An end of turn takes as long as before (25 and 28 ms on average, at most 124 and 128), and `realm` too (2.0 and 2.3 ms). In the campaigns in which cities grow it takes 30 to 39 ms with all his battles, and the longest was 237.
+
+### What better arms are worth
+
+Dec 26, on the real map, the same stand-in player as in "What buildings are worth" (`tests/campaign/plans/`), 8 seeds of ten years for each faction and plan. Three plans beside each other, all of which rebuild what he takes. **Repair** makes no arms. **Arms** builds one forge as soon as he can and gives arms to his best units. **Smithy** adds a foundry where he has none and the forge's second level, for armor. All three pay for it out of the same coin.
+
+Mean, beside repair the same seed, and one standard error. "Army" is what all his men are worth in battle, arms and armor counted.
+
+| | Plan | First unit with arms marches, turn | Units with arms and armor after 5 years | After 10 | Army beside repair after 5 years | After 10 | Regions beside repair after 10 |
+|---|---|---|---|---|---|---|---|
+| Aquilar | arms | 8.4 (6-15) | 20 and 0 of 68 | 39 and 0 of 83 | +256 ± 145 of 2,646 | +198 ± 334 of 2,635 | +0.2 ± 1.0 |
+| | smithy | 8.1 (6-13) | 17 and 7 of 60 | 27 and 13 of 73 | +201 ± 135 | -11 ± 326 | -1.0 ± 1.3 |
+| Tallas | arms | 10.2 (8-12) | 19 and 0 of 95 | 40 and 0 of 126 | +126 ± 226 of 3,193 | +263 ± 404 of 3,768 | +0.8 ± 1.7 |
+| | smithy | 9.2 (8-10) | 23 and 4 of 97 | 52 and 7 of 142 | +287 ± 224 | +348 ± 394 | +2.4 ± 1.9 |
+| Almadena | arms | 6.9 (5-10) | 15 and 0 of 28 | 23 and 0 of 28 | +99 ± 79 of 1,609 | +86 ± 85 of 1,534 | -0.2 ± 0.5 |
+| | smithy | 6.9 (5-10) | 16 and 10 of 29 | 22 and 19 of 27 | +189 ± 82 | +386 ± 94 | +0.1 ± 0.5 |
+| Morivik | arms | 8.4 (7-10) | 12 and 0 of 44 | 18 and 0 of 51 | -223 ± 223 of 2,340 | -264 ± 157 of 2,364 | -0.4 ± 0.4 |
+| | smithy | 8.4 (7-10) | 10 and 5 of 48 | 18 and 14 of 58 | -192 ± 205 | -55 ± 84 | +0.0 ± 0.6 |
+
+- **Only Almadena clearly gains.** Its first forge is free, its iron is its own, and it has few men and much coin, so a better unit is worth more to it than one more unit.
+- **For Aquilar and Tallas it is close.** Most differences are within two standard errors, so these runs do not say which plan is better.
+- **Morivik gains nothing here.** It digs 2 iron a turn and buys the rest by ship, 12 iron for 184 to 208 coin. Eight arms then cost about 150 coin with the fitting, a quarter of the price of a unit of 595 coin, for 12 in a hundred more. It loses its sellers too when it takes land from them.
+- **No plan wins more land for certain.** The largest difference in regions is 1.3 standard errors.
+- **Rebuilding costs more than arming.** A fourth player who builds nothing at all and spends it all on men ends with 4.2 ± 0.9 more regions than repair as Tallas, and within 0.8 of it as the others.
+- **The stand-in arms men who already stand in a city.** He does not train them with arms at once, which these numbers leave out.
+
+**The other factions** in the same campaigns, where the computer runs them:
+
+| | First unit with arms marches, turn | Units with arms and armor after 5 years | After 10 |
+|---|---|---|---|
+| Aquilar | 16.9 (8-35) | 11 and 2 of 63 | 26 and 14 of 67 |
+| Tallas | 13.6 (8-33) | 12 and 3 of 73 | 27 and 11 of 77 |
+| Almadena | 5.9 (3-18) | 17 and 11 of 40 | 25 and 20 of 44 |
+| Morivik | 17.0 (10-35), in 87 campaigns of 96 | 7 and 1 of 49 | 15 and 5 of 49 |
+
+**The wars among them** are about the same as before (`tests/campaign/wars/`, 48 campaigns of ten years for each kind of player, middle setting, against the rules from before #359):
+
+| | Idle, before | Idle, now | Playing, before | Playing, now |
+|---|---|---|---|---|
+| Land at the end, Aquilar | 13.9 | 13.6 | 13.6 | 13.8 |
+| Tallas | 14.3 | 14.5 | 14.6 | 14.9 |
+| Almadena | 14.8 | 14.7 | 14.4 | 14.2 |
+| Morivik | 11.0 | 11.3 | 11.4 | 11.2 |
+| Places taken from each other | 14.5 | 15.0 | 14.5 | 14.0 |
+| Tin sent to Tallas | 33.5 | 51.7 | 40.2 | 52.6 |
+| Of it from others than Almadena | 0.0 | 0.0 | 0.4 | 0.9 |
+| Turns Tallas is short of bronze | 7.1 | 5.7 | 4.7 | 3.7 |
 
 ### The tin road
 
@@ -1441,3 +1497,5 @@ It gets away 8 to 10 hexes each time until it is caught in its own land. In 146 
 ### Time
 
 An end of turn took 53 to 59 ms on average and at most 373 ms in the 96 campaigns with war aims, with five running at once. Most of it is looking for ways on the map. The aim is under 500.
+
+With foundries, forges and two loads a turn (#359, Dec 26) it takes 54 ms on average against 38 before, over 160 turns of four campaigns with an idle player, and at most 172 against 172. More factions look for a seller each turn. The looking stops as soon as a way costs more than the best so far.

@@ -112,7 +112,9 @@ export function offers(l: Land, s: CampaignState, to: FactionCode, ware: Ware, w
   return FACTIONS.flatMap((from): Deal[] => {
     if (from !== to && !sells(l, s, from, to)) return [];
     const sources = isPiece(ware) ? (from === to ? [] : makers(l, s, from, ware)) : miners(l, s, from, to, ware), keeps = isPiece(ware) ? KIT_KEEPS / batch : from !== to && usesUp(l, s, from, ware) ? SELL_KEEPS : 0;
-    const loads = sources.map(start => ({ start, batches: Math.min(want, Math.floor((storeOf(s, start.id)[ware] ?? 0) / batch) - keeps) })).filter(x => x.batches >= LOAD[0]);
+    /** What a smith can draw on already nobody has to send him. */
+    const there = new Map(goals.map(g => [g, from === to ? new Set(drawsOn(l, s, g)) : undefined] as const)), needless = (start: Place, goal: Place): boolean => goal === start || !!there.get(goal)?.has(start);
+    const loads = sources.filter(p => goals.some(g => !needless(p, g))).map(start => ({ start, batches: Math.min(want, Math.floor((storeOf(s, start.id)[ware] ?? 0) / batch) - keeps) })).filter(x => x.batches >= LOAD[0]);
     let best: Deal | undefined;
     if (!loads.length) return [];
     const offer = (start: Place, goal: Place, batches: number, cost: number, passage?: Passage): void => {
@@ -120,15 +122,15 @@ export function offers(l: Land, s: CampaignState, to: FactionCode, ware: Ware, w
       if (!best || d.price * best.batches < best.price * d.batches) best = d;
     };
     const map = roadsFor(l, s, { from, to }), sea = waysBySea(l, s, { from, to });
-    /** What a smith can draw on already nobody has to send him. */
-    const there = new Map(goals.map(g => [g, from === to ? new Set(drawsOn(l, s, g)) : undefined] as const)), needless = (start: Place, goal: Place): boolean => goal === start || !!there.get(goal)?.has(start);
+    /** The heaviest way on which so many batches still cost less each than the best so far. */
+    const most = (n: number): number => (best ? (((best.price * n) / best.batches - (from === to ? 0 : n * coin)) * FREIGHT_PER_COIN) / (n * batch) : Infinity);
     for (const { start, batches } of loads) {
-      const cost = reach(map, start.hex, Infinity, drives(s, from));
+      const cost = reach(map, start.hex, most(batches) / l.freight, drives(s, from));
       for (const goal of goals) { const c = needless(start, goal) ? undefined : cost.get(goal.hex); if (c !== undefined) offer(start, goal, batches, c); }
     }
     if (sea) for (const { start, batches } of loads) {
       const by = sea.overland(start.hex);
-      for (const goal of goals) { const p = needless(start, goal) ? undefined : by(goal.hex); if (p) offer(start, goal, batches, p.cost, p); }
+      for (const goal of goals) { const p = needless(start, goal) ? undefined : by(goal.hex, most(batches)); if (p) offer(start, goal, batches, p.cost, p); }
     }
     return best ? [best] : [];
   });
@@ -307,7 +309,11 @@ const worth = (g: Goods): number => (Object.keys(WARES) as Ware[]).reduce((n, k)
 export function tradeTurn(l: Land, start: CampaignState, news?: News): { s: CampaignState; trade: Trade } {
   let s = start;
   const coin = (): number => s.economy!.treasury[s.player].coin, had = coin(), going = caravansOf(s);
-  for (const f of [s.player, ...FACTIONS.filter(x => x !== s.player)]) for (const want of [forBronze, forForges]) { const d = affordable(s, f, want(l, s, f)); if (d) s = sendFor(l, s, d, news); }
+  for (const f of [s.player, ...FACTIONS.filter(x => x !== s.player)]) for (const want of [forBronze, forForges]) {
+    // No load is free, so with nothing over there is no need to look for ways.
+    if (s.economy!.treasury[f].coin <= METAL_RESERVE) break;
+    const d = affordable(s, f, want(l, s, f)); if (d) s = sendFor(l, s, d, news);
+  }
   const bought = coin() - had, set = caravansOf(s).slice(going.length), left: Caravan[] = [];
   for (const c of going) { const done = moveOn(l, s, c, news); s = done.s; if (done.left) left.push(done.left); }
   const sold = coin() - had - bought;

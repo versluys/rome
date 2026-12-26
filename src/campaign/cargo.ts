@@ -67,8 +67,8 @@ function lanes(l: Land, s: CampaignState, c: Pair, from: string, season: Season,
 /** `cost`: march points on land, loading and unloading among them. `water`: freight by water for one metal. `hexes`: the way, the start left out. */
 export interface Passage { readonly cost: number; readonly water: number; readonly ship: readonly string[]; hexes(): readonly string[] }
 export interface Shipping {
-  /** From a hex on land, to a city of the buyer. */
-  overland(from: string): (goal: string) => Passage | undefined;
+  /** From a hex on land, to a city of the buyer. A way that weighs more than `most` is of no use, so nobody has to look for it. */
+  overland(from: string): (goal: string, most?: number) => Passage | undefined;
   /** From a hex at sea. */
   afloat(from: string): (goal: string) => Passage | undefined;
 }
@@ -83,11 +83,14 @@ export function shipping(l: Land, s: CampaignState, c: Pair, who: March, roads: 
   const road = (a: string, b: string): readonly string[] => findPath(map(), a, b, who)!.hexes.slice(1);
   const weigh = (p: { cost: number; water: number }): number => p.cost * l.freight + p.water;
   /** The best harbor to land in for each city, when these are the ways to the harbors. */
-  const ashore = (to: ReadonlyMap<string, Passage>) => (goal: string): Passage | undefined => {
+  const ashore = (to: ReadonlyMap<string, Passage>) => (goal: string, most = Infinity): Passage | undefined => {
     let best: Passage | undefined;
     for (const p of ins) {
-      const way = to.get(p.hex), on_ = way && from(p.hex).get(goal);
-      if (!way || on_ === undefined) continue;
+      const way = to.get(p.hex), least = way ? weigh({ cost: way.cost + board, water: way.water }) : Infinity;
+      // Looking for the roads from a harbor takes long, and the voyage alone may weigh too much.
+      if (!way || least > most || (best && least >= weigh(best))) continue;
+      const on_ = from(p.hex).get(goal);
+      if (on_ === undefined) continue;
       const all: Passage = { cost: way.cost + board + on_, water: way.water, ship: way.ship, hexes: () => [...way.hexes(), ...road(p.hex, goal)] };
       if (!best || weigh(all) < weigh(best)) best = all;
     }
