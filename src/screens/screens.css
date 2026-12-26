@@ -159,6 +159,7 @@
 .sierra .endcard .facts li{display:flex;justify-content:space-between;gap:12px;padding:4px 0;border-top:1px solid var(--dusk)}
 .sierra .endcard .stack{margin-top:14px}
 .sierra .endcard{align-items:start}
+.sierra .top .towin{margin-left:auto}
 .sierra .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .sierra .three button{padding:6px 4px}
 .sierra .three small{white-space:nowrap}

@@ -23,7 +23,7 @@ function table(faction: FactionCode, change: (s: CampaignState) => CampaignState
   const given: HouseOrder[] = [], asked: string[] = [], keys: (string | undefined)[] = [];
   const game = { page: null as unknown as Page, answer: 'yes' as 'yes' | null, drawn: [] as string[], seen: [] as string[] };
   const view = {
-    state: () => s, books: { realm: () => api.realm(s), city: (p: string) => api.city(s, p), places: () => api.places(s) },
+    state: () => s, books: { realm: () => api.realm(s), city: (p: string) => api.city(s, p), places: () => api.places(s), standing: () => api.standing!(s) },
     keep: (o: HouseOrder) => { const r = api.apply(s, o); if (!r.ok) return r.reason; given.push(o); s = r.state; return true; },
   } as unknown as CampaignView;
   const house = new House({
