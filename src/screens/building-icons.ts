@@ -21,6 +21,12 @@ export const BUILDING_ICON: Readonly<Record<Building, string>> = {
   // The head of a horse.
   stables: svg(`<path fill-rule="evenodd" d="M11 46c0-9 4-13.5 6.5-18.5-2.5.8-4.5 2-6.5 3.3C8.5 32.5 5 30.5 4.5 27.5 4.3 25 6 22.5 8 20L15.5 10.5C16.5 9 18 8 20 7.5L20.5 1.5 26 6.8C36 9.5 43 21 43 46zM18 14.5a1.9 1.9 0 1 0 .01 0z" opacity=".62"/>
     <path d="M20.5 1.5 26 6.8C36 9.5 43 21 43 46H33c1-15-2-27-13-38.5z"/>`),
+  // A crucible that pours into a mold.
+  foundry: svg(`<g transform="rotate(38 20 18)"><path d="M9 8h23l-3 17.5c-.6 3.2-2.6 4.5-5.6 4.5h-5.8c-3 0-5-1.3-5.6-4.5z" opacity=".55"/><path d="M9 8h8l1.3 22h-.7c-3 0-5-1.3-5.6-4.5z"/><path d="M6.5 5.5h28v4.5h-28z"/></g>
+    <path d="M33.5 20.5c3 1.2 4.3 3.5 4.3 7V37h-5V28c0-2.5-.4-3.8-2.3-4.8z"/><path d="M20 36.5h27L43.5 46h-20z"/>${line('M7 40.5h8M3.5 45.5H16', 2.6, 'opacity=".62"')}`),
+  // An anvil under a hammer, and the sparks it strikes.
+  forge: svg(`<path d="M12 23h33v4.5c-7 .3-11 2.7-12 7.5l5 6v5H14v-5l5-6c-.8-3.6-3-5.7-7-6.3z" opacity=".62"/><path d="M12 23h33v4.5c-3 .1-5.5.6-7.5 1.5H12z"/><path d="M12 24c-4.5 0-8 .4-10.5 1.3C3.5 29.5 7 32 12 32z"/><path d="M14 41h24v5H14z"/>
+    <g transform="rotate(-24 27 11)"><path d="M18 6h14v10H18z"/><path d="M32 9h15v4H32z" opacity=".62"/></g>${line('M13.5 17.5 9.5 14.5M15.5 12 13 7M11 21l-5-1', 2.4)}`),
   // A stall under a striped awning.
   market: svg(`<path d="M10 5h28l7 14H3z" opacity=".5"/><path d="M10 5h5.6L11.4 19H3zM21.2 5h5.6l1 14h-7.6zM32.4 5H38l7 14h-8.4z"/>
     <path d="M3 19h8.4a4.2 4.2 0 0 1-8.4 0zM19.8 19h8.4a4.2 4.2 0 0 1-8.4 0zM36.6 19H45a4.2 4.2 0 0 1-8.4 0z"/><path d="M11.4 19h8.4a4.2 4.2 0 0 1-8.4 0zM28.2 19h8.4a4.2 4.2 0 0 1-8.4 0z" opacity=".5"/>
@@ -41,5 +47,15 @@ export const WANT_ICON: Readonly<Record<Want['want'], string>> = {
 export const FLAME = svg(`<path fill-rule="evenodd" d="M25 2c2 9 13 15 13 28 0 9-6 16-14 16S10 39 10 30c0-6 3-10 6-14 1 4 2 6 4 7 2-6 6-12 5-21zM24 42c4 0 7-3 7-7 0-5-4-7-6-11-1 5-8 7-8 12 0 4 3 6 7 6z"/>`);
 /** A town: it can grow, or is growing. */
 export const TOWN = svg(`<path d="M19 46V15L25.5 4 32 15v31z" opacity=".62"/><path fill-rule="evenodd" d="M2 46V28l9-9 9 9v18zM8.5 46h5v-9h-5zM28 46V31l9-9 9 9v15zM34.5 46h5v-8h-5z"/>`);
+/** What a forge gives the men (#359): a short sword, and a breastplate. */
+export const KIT_ICON: Readonly<Record<'arms' | 'armor', string>> = {
+  arms: svg(`<path d="M24 1.5l6.5 8L28.5 30h-9L17.5 9.5z" opacity=".55"/><path d="M24 1.5V30h-4.5L17.5 9.5z"/><path d="M12.5 29.5h23v5h-23z"/><path d="M21.5 34.5h5V41h-5z"/><circle cx="24" cy="43.5" r="3.7"/>`),
+  armor: svg(`<path d="M12.5 2.5h6c1 5 10 5 11 0h6c.3 5 1.5 8.5 4.5 11.5-2.6 3-3.3 8-2.5 14 .3 2.5.5 4.5.5 7H10c0-2.5.2-4.5.5-7 .8-6 .1-11-2.5-14 3-3 4.2-6.5 4.5-11.5z" opacity=".5"/><path d="M12.5 2.5h6c.6 3 3 4 5.5 4V35H10c0-2.5.2-4.5.5-7 .8-6 .1-11-2.5-14 3-3 4.2-6.5 4.5-11.5z"/>
+    <path d="M9.5 37h6l-.8 9H8.5zM17.3 37h6V46h-6.3zM25 37h6l.3 9H25zM32.7 37h6l1 9h-6.2z"/><path d="M12.5 17.5c3.5 4 8 4.2 11.5 1 3.5 3.2 8 3 11.5-1" fill="none" stroke="#000" stroke-width="2.6"/>`),
+};
+/** The mouth of a mine under its mountain, with the timber that holds it. */
+export const MINE = svg(`<path fill-rule="evenodd" d="M1 45 15 17l5 6L30 5l17 40zM16 45h16V32a8 8 0 0 0-16 0z" opacity=".55"/><path d="M1 45 15 17l5 6L30 5v18.5A11 11 0 0 0 13 32v13z"/><path fill-rule="evenodd" d="M13 45V32a11 11 0 0 1 22 0v13h-3.5V32a7.5 7.5 0 0 0-15 0v13z"/><path d="M20 45c0-4 2-6 4.5-6s4.5 2 4.5 6z"/>`);
+/** Two carts of a caravan: something is on the road. */
+export const CARAVAN = svg(`<path d="M3 17h26l-3 13H6z" opacity=".62"/><path d="M3 17h26l-1 4H4z"/><path d="M8 17c1-6 4-8 8-8s7 2 8 8z"/><path fill-rule="evenodd" d="M10 28a6 6 0 1 0 .01 0zM10 32a2 2 0 1 1-.01 0zM23 28a6 6 0 1 0 .01 0zM23 32a2 2 0 1 1-.01 0z"/><path d="M29 24h8v3h-8z"/><path d="M35 22c1-4 3-5 5-5l1-4 3 3c2 1 3 3 3 5l-4 1v17h-3v-8h-3v8h-3z"/>`);
 /** A hammer: something can be built, or is going up. */
 export const HAMMER = svg(`<path d="M9 7h23c5 0 8 3 9 8H32v6H9z"/><path d="M17 21h8v21a4 4 0 0 1-8 0z" opacity=".7"/>`);

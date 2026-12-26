@@ -109,6 +109,8 @@ export interface Training {
   readonly name: string;
   /** The turn at whose start the unit joins the garrison of the place. */
   readonly ready: number;
+  /** Arms and armor taken out of the stores for it when the training began (#359). It joins with them. */
+  readonly kit?: Kit;
 }
 
 // ---- Buildings (#352; Eric, Dec 25: "All three parts, buildings first, and knock them down one if captured"). ----
@@ -613,6 +615,8 @@ export interface CityView {
   readonly growth?: GrowthView;
   /** What units standing here can still be given (#359), by unit id. */
   readonly equip?: Readonly<Record<number, readonly KitOffer[]>>;
+  /** All units standing here that lack a piece and could have it, together (#359): who they are, and what it takes. When it does not reach, those it would reach, in the order they should get it. */
+  readonly equipAll?: Readonly<Partial<Record<'arms' | 'armor', { readonly units: readonly number[]; readonly need: number; readonly coin?: number; readonly ok: true | string }>>>;
   /** What the foundry and forge here make next turn, and why one stands still, in plain words. */
   readonly smiths?: readonly { readonly building: 'foundry' | 'forge'; readonly makes: Goods; readonly uses: Goods; readonly why?: string }[];
   /** What making up all losses here costs, or null when nobody here has any. */
@@ -919,11 +923,13 @@ export interface CampaignView {
   /** False while a battle is open: there is no saving during one (Eric, Dec 22). */
   canSave(): boolean;
   /** What a panel shows, worked out by the engine from the state of this moment. */
-  readonly books: { realm(): RealmView; city(place: PlaceId): CityView | null; places(): ReadonlyMap<PlaceId, PlaceView>; forces?(): readonly ForceView[]; readonly trade?: { readonly [K in keyof TradeApi]: () => ReturnType<TradeApi[K]> } };
+  readonly books: { realm(): RealmView; city(place: PlaceId): CityView | null; places(): ReadonlyMap<PlaceId, PlaceView>; forces?(): readonly ForceView[]; readonly trade?: { readonly [K in keyof TradeApi]: () => ReturnType<NonNullable<TradeApi[K]>> } };
   /** Carries out an order from a panel at once, and the map follows. True, or why it was refused, in plain words. */
   keep(o: HouseOrder): true | string;
   /** Moves the map to one of his forces and picks it, as a tap on it would (#341). The caller has closed its panel. */
   showForce?(f: Pick<ForceView, 'kind' | 'id' | 'hex'>): void;
+  /** Moves the map to a hex, near enough to see what lies there, and shows its card. The caller has closed its panel. */
+  showHex?(hex: string): void;
   /** True while the menu covers the map: it stops drawing and takes no input. */
   pause(on: boolean): void;
   /** Take everything off the page and free it, so another campaign can open. */

@@ -1,12 +1,16 @@
 // The panels over the map (#306): which one is open, and what happens after an order. An order goes to the engine
 // at once, and the page is drawn anew in place from what the engine says then.
-import type { Building, CampaignUnit, CampaignView, ForceView, HouseOrder, PlaceId } from '../shared/campaign';
+import { TYPES } from '../data/units';
+import type { Kit } from '../shared/battle';
+import { BUILDINGS, FACTION_NAMES, type Building, type CampaignUnit, type CampaignView, type ForceView, type HouseOrder, type PlaceId } from '../shared/campaign';
 import { armiesPage } from './armies';
+import { arsenalPage, type Step } from './arsenal';
 import { cityPage } from './city';
 import type { Question } from './dialog';
 import { holding, holdings, many, num } from './household';
 import type { Page } from './page';
 import { realmPage } from './realm';
+import { kitOf, type Piece } from './smiths';
 import { tradeOf } from './trade';
 
 export interface HouseUi {
@@ -21,7 +25,12 @@ export interface HouseUi {
 }
 
 /** A way that leads to a part of a page, and not to its top. */
-const WAYS: ReadonlySet<string> = new Set(['building', 'growth', 'tax']);
+const WAYS: ReadonlySet<string> = new Set(['building', 'growth', 'tax', 'arming', 'trade']);
+/** A window of its own beside the pages of the cities and the realm: all his armies (#341), or the supply chain (#359). */
+type Window = 'armies' | 'arsenal';
+/** A page he came from. `key`: the button that led on, where the keyboard goes when he is back. */
+interface Behind { readonly win: Window | null; readonly at: PlaceId | null; readonly key?: string }
+type Shows = CampaignView;
 
 export class House {
   private at: PlaceId | null = null;
@@ -30,41 +39,64 @@ export class House {
   private picked: ReadonlySet<number> = new Set();
   /** The building he looks at in the open city. */
   private building: Building | null = null;
-  /** The window with his armies (#341): showing, or behind the city he opened from it. Null when he came from the map. */
-  private war: { showing: boolean; from?: string } | null = null;
+  /** The window that is showing. Null: the page of a city or of the realm. */
+  private win: Window | null = null;
+  /** The pages behind this one, the last one next. None: the map is. */
+  private behind: Behind[] = [];
+  /** What the men he trains get besides. It stays while he goes from city to city. */
+  private kit: Kit = {};
+  /** All who can be armed in the open city are listed. */
+  private allArmed = false;
+  /** What he looks at in the supply chain. */
+  private step: Step | null = null;
   /** What is unfolded in that window, and the empty town he picked. Kept while he looks at a city. */
   private unfolded: ReadonlySet<string> = new Set();
   private empty: PlaceId | null = null;
   constructor(private readonly ui: HouseUi) {}
 
-  open(place: PlaceId | null, key?: string): void { this.war = null; this.go(place, key); }
+  open(place: PlaceId | null, key?: string): void { this.clear(); this.go(place, key); }
+  private clear(): void { this.win = null; this.behind = []; }
 
   /** The window with all his armies. */
   armies(): void {
     this.unfolded = new Set();
     this.empty = null;
-    this.toArmies();
+    this.clear();
+    this.toWindow('armies');
   }
-  private toArmies(back?: string): void {
+  /** The window with the whole supply chain (#359), over the page he is on. `key`: the button that led here. When it lies behind this page already, he goes back to it. */
+  arsenal(key?: string): void {
+    const at = this.behind.findIndex(b => b.win === 'arsenal');
+    if (at >= 0) this.behind.length = at; else { this.step = null; if (this.win !== 'arsenal') this.behind.push({ win: this.win, at: this.at, ...(key !== undefined && { key }) }); }
+    this.toWindow('arsenal');
+  }
+  private toWindow(win: Window, back?: string): void {
     const view = this.ui.view();
     if (!view) return;
-    this.war = { showing: true };
+    this.win = win;
     this.wrong = '';
     this.ui.show(this.page(view), back, back !== undefined);
   }
-  /** Where the way back leads: to the window with his armies when he came from there, else to the map. */
+  /** Where the way back leads: to the page he came from, else to the map. */
   back(): void {
-    if (this.war && !this.war.showing) this.toArmies(this.war.from); else { this.war = null; this.ui.leave(); }
+    const to = this.behind.pop();
+    if (!to) { this.clear(); this.ui.leave(); return; }
+    this.win = to.win;
+    if (to.win) this.toWindow(to.win, to.key); else this.go(to.at, to.key, true);
   }
+  /** From a window to the page of a city or of the realm. */
+  private into(place: PlaceId | null, from: string, key?: string): void { this.behind.push({ win: this.win, at: this.at, key: from }); this.win = null; this.go(place, key); }
 
-  private go(place: PlaceId | null, key?: string): void {
+  private go(place: PlaceId | null, key?: string, back = false): void {
     const view = this.ui.view();
     if (!view) return;
     this.at = place;
     this.wrong = '';
     this.picked = new Set();
-    this.building = null;
-    this.ui.show(this.page(view), key, key !== undefined && WAYS.has(key));
+    // From the arsenal straight to the foundry or forge there.
+    this.building = BUILDINGS.find(b => key === `building:${b}`) ?? null;
+    this.allArmed = false;
+    this.ui.show(this.page(view), key, key !== undefined && (back || this.building !== null || WAYS.has(key)));
   }
 
   private order(o: HouseOrder, see?: string): void {
@@ -74,6 +106,18 @@ export class House {
     this.wrong = done === true ? '' : done;
     this.ui.again(this.page(view), see);
   }
+
+  /** Arms or armor for units that stand there. When there is not enough for all of them, the first ones get theirs. */
+  private equip(units: readonly number[], piece: Piece): void {
+    const view = this.ui.view(), place = this.at;
+    if (!view || place === null) return;
+    const give = (us: readonly number[]): true | string => view.keep({ kind: 'equip', place, units: us, kit: kitOf([piece]) }), all = give(units);
+    let some = 0;
+    if (all !== true && units.length > 1) while (some < units.length && give([units[some]!]) === true) some++;
+    this.wrong = all === true || some ? '' : all;
+    this.ui.again(this.page(view));
+  }
+  private draw(see?: string): void { const view = this.ui.view(); if (view) this.ui.again(this.page(view), see); }
 
   private pick(units: readonly number[]): void {
     const view = this.ui.view();
@@ -100,39 +144,55 @@ export class House {
     const view = this.ui.view(), place = this.at;
     if (!view || place === null) return;
     const done = view.keep({ kind: 'muster', place, units: [...this.picked] });
-    if (done === true) { this.picked = new Set(); this.war = null; this.ui.leave(); return; }
+    if (done === true) { this.picked = new Set(); this.clear(); this.ui.leave(); return; }
     this.wrong = done;
     this.ui.again(this.page(view));
   }
 
   private page(view: CampaignView): Page {
-    if (this.war?.showing) return this.armiesPage(view);
-    const p = this.housePage(view);
-    return this.war ? { ...p, backLabel: 'Back to armies' } : p;
+    const p = this.win === 'armies' ? this.armiesPage(view) : this.win === 'arsenal' ? this.arsenalPage(view) : this.housePage(view), to = this.behind[this.behind.length - 1];
+    if (!to) return p;
+    return { ...p, backLabel: `Back to ${to.win ?? (to.at !== null && view.books.places().get(to.at)?.name || FACTION_NAMES[view.state().player])}` };
   }
 
   private armiesPage(view: CampaignView): Page {
-    const s = view.state(), forces = view.books.forces?.(), draw = () => { const v = this.ui.view(); if (v) this.ui.again(this.page(v)); };
+    const s = view.state(), forces = view.books.forces?.(), draw = () => this.draw();
     return armiesPage({
       player: s.player, places: view.books.places(), open: this.unfolded, empty: this.empty, ...(forces && { forces }), ...(view.showForce && { show: (f: ForceView) => this.toForce(f) }),
       fold: key => { const open = new Set(this.unfolded); if (!open.delete(key)) open.add(key); this.unfolded = open; draw(); },
       pickEmpty: place => { this.empty = this.empty === place ? null : place; draw(); },
-      city: (place, key) => { this.war = { showing: false, from: key }; this.go(place); },
+      city: (place, key) => this.into(place, key),
     });
   }
   /** The window closes first, so that the map draws again before it moves. */
   private toForce(f: ForceView): void {
-    this.war = null;
+    this.clear();
     this.ui.leave();
     this.ui.view()?.showForce?.({ kind: f.kind, hex: f.hex, ...(f.id !== undefined && { id: f.id }) });
   }
 
+  private arsenalPage(view: Shows): Page {
+    const { player } = view.state(), trade = tradeOf(view), chain = trade?.chain?.(), places = view.books.places(), at = new Map([...places.values()].map(p => [p.hex, p.id])), forces = view.books.forces, army = (hex: string) => forces?.().find(f => f.kind === 'army' && f.hex === hex);
+    return arsenalPage({
+      player, places, ...(chain && { chain }), ...(trade && { trade }), bronzeMen: holdings(view, player).some(x => x.city.offers.some(o => o.bronze)), step: this.step, pick: step => { this.step = this.step === step ? null : step; this.draw('arsenal:step'); },
+      city: (place, from, part) => this.into(place, from, part), realm: (from, part) => this.into(null, from, part),
+      ...(forces && { armies: from => { this.behind.push({ win: 'arsenal', at: null, key: from }); this.toWindow('armies'); } }),
+      // A hex with a place or an army of his on it can be shown today, any other one once the map offers it.
+      shows: hex => !!view.showHex || (!!view.showForce && (at.has(hex) || army(hex) !== undefined)),
+      show: hex => { const f = army(hex); this.clear(); this.ui.leave(); const v: Shows | null = this.ui.view(); if (v?.showForce && (f || at.has(hex))) v.showForce(f && !at.has(hex) ? { kind: 'army', id: f.id!, hex } : { kind: 'garrison', hex }); else v?.showHex?.(hex); },
+    });
+  }
+
   private housePage(view: CampaignView): Page {
     const { player } = view.state(), trade = tradeOf(view), all = holdings(view, player), here = this.at === null ? undefined : all.find(x => x.at.id === this.at), order = (o: HouseOrder) => this.order(o);
+    const chain = trade?.chain, arsenal = chain && ((from: string) => this.arsenal(from));
     const realm = view.books.realm(), go = (place: PlaceId | null, key?: string) => this.go(place, key);
-    if (!here) { this.at = null; return realmPage({ player, realm, all, places: view.books.places(), ...(trade && { trade }), wrong: this.wrong, order, go, ...(view.books.forces && { armies: () => this.armies() }) }); }
+    if (!here) { this.at = null; return realmPage({ player, realm, all, places: view.books.places(), ...(trade && { trade }), wrong: this.wrong, order, go, ...(arsenal && { arsenal }), ...(view.books.forces && { armies: () => this.armies() }) }); }
+    // Generals last: when arms run short, the men get theirs first.
+    const leads = (u: CampaignUnit): number => Number(TYPES[u.t as keyof typeof TYPES]?.cls === 'cap'), present = [...(here.at.garrison?.units ?? []), ...view.state().armies.filter(a => a.faction === player && a.hex === here.at.hex).flatMap(a => a.units)].sort((a, b) => leads(a) - leads(b));
     return cityPage({ here, all, realm, ...(trade && { trade }), wrong: this.wrong, order, go, picked: this.picked, pick: us => this.pick(us), sendOut: () => this.sendOut(), dismiss: u => void this.dismiss(u), cancel: (id, name) => void this.cancel(id, name),
-      building: this.building, look: (b, jump) => this.look(b, jump), erect: b => this.erect(b), grow: () => this.grow(), toGrowth: () => this.toGrowth(), abandon: () => void this.abandon() });
+      building: this.building, look: (b, jump) => this.look(b, jump), erect: b => this.erect(b), grow: () => this.grow(), toGrowth: () => this.toGrowth(), abandon: () => void this.abandon(),
+      kit: this.kit, pickKit: k => { this.kit = k; this.draw(); }, present, equip: (us, p) => this.equip(us, p), allArmed: this.allArmed, unfoldArming: () => { this.allArmed = true; this.draw(); }, ...(arsenal && { arsenal }) });
   }
 
   private async dismiss(u: CampaignUnit): Promise<void> {

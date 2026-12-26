@@ -20,6 +20,8 @@ export interface RealmInput {
   go(place: PlaceId, key?: string): void;
   /** The window with all his armies (#341). Missing while the map does not tell of them. */
   readonly armies?: () => void;
+  /** The window with the whole supply chain (#359), from this button. Missing while the map does not tell of it. */
+  readonly arsenal?: (from: string) => void;
 }
 
 const TAX_WORDS: Readonly<Record<TaxLevel, string>> = { low: 'Low', normal: 'Normal', high: 'High' };
@@ -81,10 +83,10 @@ export function realmPage(i: RealmInput): Page {
   const grain = h('section', { class: 'panel' }, explained(heading('Buy grain', 'grain'), 'Traders sell at a poor price, and nobody buys grain from you yet. Your granaries hold only so much: what is over that at the end of the turn rots.'),
     !room ? h('p', { text: 'Your granaries are full.' }) : h('div', { class: 'three' }, ...AMOUNTS.map(n => buy(n, `${n} grain`, `grain:${n}`)), most > 0 && !AMOUNTS.some(n => n === most) && buy(most, `${num(most)} grain, ${most === room ? 'all that fits' : 'all you can pay'}`, 'grain:most', 'all')));
 
-  const trade = i.trade && tradeSection({ player: i.player, all, places: i.places, trade: i.trade, turn: (to, open) => i.order({ kind: 'trade', to, open }) });
+  const trade = i.trade && tradeSection({ player: i.player, all, places: i.places, trade: i.trade, turn: (to, open) => i.order({ kind: 'trade', to, open }), ...(i.arsenal && { arsenal: () => i.arsenal!('trade:arsenal') }) });
 
   return {
-    title: FACTION_NAMES[i.player], backLabel: 'Back to map', cls: 'house', wrong: i.wrong, tools: [...(i.armies ? [keyed(button('Armies', i.armies, 'toarmies'), 'armies', 'Your generals, armies and fleets, and who is inside your cities.')] : []), purse(r)],
+    title: FACTION_NAMES[i.player], backLabel: 'Back to map', cls: 'house', wrong: i.wrong, tools: [...(i.arsenal ? [keyed(button('Arsenal', () => i.arsenal!('arsenal'), 'toarmies'), 'arsenal', 'Your metal from the mine to the men: what flows, what is missing, and what would mend it.')] : []), ...(i.armies ? [keyed(button('Armies', i.armies, 'toarmies'), 'armies', 'Your generals, armies and fleets, and who is inside your cities.')] : []), purse(r)],
     body: [...(hunger ? [hunger] : []), h('div', { class: 'cols' }, h('div', {}, cities), h('div', {}, work, taxes, grain, trade, accounts(r.coin, r.grain)))],
   };
 }
