@@ -585,7 +585,7 @@ describe('what explains is in a tooltip (#300)', () => {
       // Arming those who stand there.
       /^Arm the men$/, /^\d+ units?$/, /^\d+ can be armed$/, /^(Arms|Armor) for (all \d+|\d+ of \d+)$/, /^\d+ (arms|armor), \d+ coin$/, /^For all: It takes \d+ (arms|armor), and \w+ can draw on \d+\.$/, /^Show \d+ more$/, /^(Armor for |Arms for |\d+ more units?\. )?[A-Z][\w ]+: It takes \d+ (arms|armor), and \w+ can draw on (none|\d+)\.$/,
       // The elites: who they are, and how many generals lead one.
-      /^(Your general|\d+ of \d+ generals?|All your generals) (has room for|leads?) one$/, /^ (coin|bronze|arms|armor|men|grain a turn|turns)$/,
+      /^With level \d it trains the [A-Z][\w ]+\.$/, /^(Your general|\d+ of \d+ generals?|All your generals) (has room for|leads?) one$/, /^ (coin|bronze|arms|armor|men|grain a turn|turns)$/,
       // Why an order is refused.
       /^([A-Z][\w ,]+: )?(It takes \d+ men, and the region has \d+\.|It costs \d+ coin, and you have \d+\.|It takes \d+ (bronze|copper|tin|iron|arms|armor)( for \d+ (bronze|arms|armor))?, and \w+ can draw on (none|\d+)\.|It takes (a range|barracks|stables), and [\w ]+ has none\.|It takes (barracks|stables) of level 2, and [\w ]+ has (none|level 1)\.|It takes a forge of level 2, and [\w ]+ has (none|level 1)\.|Only a capital can train them\.|\w+ can train no more at a time\.)$/];
     const units = new Set<string>(Object.values(TYPES).map(t => t.label)), lore = Object.values(TYPES).flatMap(t => { const l = loreOf(t.key); return l ? [l.is, l.loses, l.saying] : []; });

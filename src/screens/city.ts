@@ -182,7 +182,7 @@ export function cityPage(i: CityInput): Page {
   const garden: Garden = { kind: at.kind, grow: () => i.grow(), jump: () => i.toGrowth(), ...(i.realm.tax !== 'low' && { taxes: () => i.go(null, 'tax') }) };
   // Only the arsenal tells a smithy that is full from one that lacks something.
   const full = new Set(c.smiths?.some(s => s.why) ? i.trade?.chain?.().works.filter(w => w.place === at.id && w.full).map(w => w.building) : []);
-  const growth = growthOf(c, garden), building = buildingsOf(c, { garden, picked: i.building, pick: b => i.look(b), erect: b => i.erect(b), abandon: () => i.abandon(), full, ...(i.arsenal && { arsenal: () => i.arsenal!('building') }) });
+  const growth = growthOf(c, garden), building = buildingsOf(c, { garden, picked: i.building, pick: b => i.look(b), erect: b => i.erect(b), abandon: () => i.abandon(), full, ...(best?.lacks?.here && { elite: { building: best.lacks.building, line: () => h('p', { class: 'crowns' }, wreath(), `With level ${best.lacks!.level} it trains ${theElite(best.t)}.`) } }), ...(i.arsenal && { arsenal: () => i.arsenal!('building') }) });
   // On a phone the third column is no box of its own: buildings stand between the units in training and the rest, beside the table.
   const rest = [c.slots > 0 && training, arming, men, refill, inside, brings].filter((x): x is HTMLElement => !!x);
   return {
