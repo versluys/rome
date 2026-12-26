@@ -173,7 +173,7 @@ export class MapUi {
         ${(/[?&]hex=(?!10\b)|[?&]sizes\b/.test(location.search) ? MAP_HEX_SIZES : []).map(s => `<button data-size="${s}">${s} mi</button>`).join('')}
         ${MAP_BUTTONS.map(([name, cls, on, tip]) => `<button class="${cls}${on ? ' on' : ''}"${tipAttr(tip)}>${name}</button>`).join('')}<button class="mcbtn"${tipAttr(COUNTS)}>Counts</button>
         ${markHtml(joinTips(...(host ? [] : [moveTip(touch), touch ? 'Tap a hex to see what is there.' : 'Point at a hex to see what is there, and click to keep its card open.']), ...(touch ? [...MAP_BUTTONS.map(([name, , , tip]) => `${name}\t${tip}`), ...(host ? [] : [`Counts\t${COUNTS}`]), `Survey\t${SURVEY_TIP}`] : host ? ['The gold ones are on show.'] : []), !host && 'The names of ranges and passes are approximate.'))}
-        ${host ? '' : '<a href="./">Battle</a><a href="/play">Campaign</a>'}</div>
+        ${host ? '' : '<a href="/battle">Battle</a><a href="/">Main menu</a>'}</div>
       <div class="mcounts panel closed"></div>
       <div class="minfo panel empty"></div>
       <div class="mload panel">Loading map</div>`;

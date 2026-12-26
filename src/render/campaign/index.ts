@@ -1,4 +1,4 @@
-// The campaign on the map (issue #253). The screens at /play call openCampaign() with a new or loaded
+// The campaign on the map (issue #253). The main menu calls openCampaign() with a new or loaded
 // campaign. It shows the state, gives the player's orders to the engine in src/campaign/ and never works
 // out a rule itself.
 //

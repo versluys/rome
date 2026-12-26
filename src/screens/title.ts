@@ -6,10 +6,10 @@ import { choices, mayPlay, says, type Choice, type Who } from './access';
 import { explained } from './page';
 import { seasonText, whoText } from './words';
 
-export const SIGN_IN = `/api/signin?back=${encodeURIComponent('/play')}`;
-/** Their own pages, outside /play, with no sign-in (Eric, Dec 22). */
+export const SIGN_IN = `/api/signin?back=${encodeURIComponent('/')}`;
+/** Their own pages, outside the menu, with no sign-in (Eric, Dec 22). */
 export const OPEN_PAGES: readonly { readonly href: string; readonly label: string; readonly says: string }[] = [
-  { href: '/', label: 'Sandbox battle', says: 'One battle, with no campaign around it.' },
+  { href: '/battle', label: 'Sandbox battle', says: 'One battle, with no campaign around it.' },
   { href: '/?view=field', label: 'Battlefields', says: 'The nine places where battles will be fought.' },
   { href: '/?view=map', label: 'The map', says: 'The five states, to look at.' },
 ];
