@@ -1000,11 +1000,23 @@ Without this rule it hardly mattered what the player ordered: an army that waite
 | Backed | A friend with the order `support` for this army is within 160 m (`BACK_R`) | plus 3 (`BACKED`) |
 | Struck | An army has been in a fight for 20 s (`STRUCK_AFTER`), and another with the order `round` comes into its side or rear with its foot | minus 10 (`STRUCK`) for its units within 100 m of the hit, back to 0 evenly over 60 s |
 
-A blow of 10 makes units break that have lost a quarter of their men. The others hold. Men who run from a blow run on: for the first 42 s nobody rallies them, not even their general (`NO_RALLY`). Before that rule he brought a whole army back after 16 s, and the blow was wasted.
+In the battles traced, a blow of 10 broke units that were already worn and the fresher ones held. Men who run from a blow run on: for up to 42 s nobody rallies them, not even their general (`NO_RALLY`). Before that rule he once brought four units back 16 s after they broke, and the blow was wasted.
 
 What follows from it: an army that attacks an equal one that is set has the worse of it. Two against one, one from the front and one round the side, beats an army that is set. An army that goes round an enemy who has nobody else to fight is met on the way and has the worse of it. So the enemy is held first and struck then.
 
 Only the order `round` strikes. An army that attacks, and laps round the end of an enemy's line on the way, does what it always did there. The one who strikes gets nothing himself, and he strikes once for each order. All three rules are the same for both sides and for an enemy without `commands`, who can be struck but is never set or backed.
+
+**Do orders decide a battle?** Measured with equal armies against the computer's commander, sides swapped. Won or lost means that one side was down to 30% of the other's strength within 900 s; the rest were open. Share is the own part of all strength left at the end, with its 95% margin.
+
+| Orders | Before the rule: won, lost, open (40) | Share | With the rule, on seeds not used to choose the numbers (60) | Share |
+|---|---|---|---|---|
+| None | 6, 14, 20 | 0.44 | 16, 21, 23 | 0.48 +-0.07 |
+| Two hold, the third stays in support of the one who needs it | 10, 20, 10 | 0.41 | 34, 15, 11 | 0.59 +-0.06 |
+| Two hold, the third stands behind one and goes round its enemy once they fight | 11, 20, 9 | 0.45 | 27, 16, 17 | 0.56 +-0.06 |
+| All three only hold | 17, 14, 9 | 0.51 | 9, 34, 17 | 0.38 +-0.06 |
+| Bad: one attacks alone, the others go back and come one after another | 2, 34, 4 | 0.27 | 6, 41, 13 | 0.33 +-0.06 |
+
+These are battles of 840 men a side. With 5,000 a side there are only 8 battles for each plan. In the line-up of the test battle (first lines 220 m apart) the lines meet after about a minute, before an army of that width can get behind another, and support did not help: share 0.37 +-0.15 against 0.46 +-0.07 without orders. With both sides 140 m further back it was 0.58 +-0.21 with support, 0.47 +-0.13 without orders and 0.30 +-0.10 with bad ones. That is the same direction, but too few battles to prove it.
 
 ### What he tells
 
