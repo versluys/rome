@@ -180,6 +180,13 @@ describe('the ram', () => {
     SIM.orderSiege!([units()[2]!], { kind: 'engine', id: 0 }); run(150, () => ram().state === 'burned'); expect(ram().state).toBe('burned');
     run(90); expect(units()[2]!.mz).toBeGreaterThan(80); expect(siege().gate.state).toBe('shut');
   });
+
+  it('stands still while a sally is among its crew, and works on as soon as some of them are free, though the fight goes on in the door', () => {
+    begin([at('heavy', 0, 10), at('heavy', 40, -20)], [at('al_palm', 0, 110), at('heavy', 0, 90)], { gate: 1500, ram: true }); calm(); SIM.orderSiege!([units()[0]!], { kind: 'gate' }); run(120, () => ram().state === 'working');
+    SIM.orderSiege!([units()[2]!], { kind: 'gate' }); let stopped = 0, on = 0, was = siege().gate.strength;
+    run(70, () => { const now = siege().gate.strength; if (units()[0]!.engaged) { if (ram().crew < 8 && now === was) stopped++; if (ram().crew >= 8 && now < was) on++; } was = now; return false; });
+    expect(stopped).toBeGreaterThan(300); expect(on).toBeGreaterThan(200);
+  });
 });
 
 describe('sappers', () => {

@@ -979,7 +979,15 @@ Setting up (#124): `S.zones` holds the two zones. They say nothing about steep g
 
 Battle fields beyond the contract (#301): `S.walls`, the walls as given (an empty list in the open); `S.stand`, for each side whether its army's stand still holds.
 
+Sieges (#373), beyond `BattleState.siege` in the contract:
+
+- `S.siege.falling`: stones and jars in the air, `{ kind: 'stone' | 'jar', x, z, tx, tz, t, land, down }`, from (x, z) on the gate to (tx, tz), thrown at `t` and down at `land`. Each stays in the list for 2 s after that. `S.siege.blazes`: burning ground, `{ x, z, r, until }`.
+- A soldier's `job` (`{ e, i }`) is his place at an engine, with `i` from 0 to 23. The last eight of a roof's crew carry earth to the heap, 8 m to the right of the roof. A unit's `tow` is its engine, and its `wait` is set while it waits before the shut gate.
+- `S.walls` changes when a hole falls, so draw the walls again when `S.siege.breaches` grows.
+
 Events (`S.events`, `{ side, text, t, kind }`) Render may style by kind:
+
+- `gate`, `wall`, `fire`, `engine`, `smoke`, `heard` (#373): the gate or a wall falls, an engine burns or is lost, the props are lit, and digging is heard (side 1 only).
 
 - `cap`: the general or an officer is dead ("Legate Cassian is dead", "Captain Valerio is dead"). Rally calls also use `cap` ("Legate Cassian rallies 2 units!"), as before #43; a death message always ends in "is dead".
 - `handoff`: an officer takes the banner ("Captain Valerio takes command"), 3 s after the death message.
@@ -987,6 +995,8 @@ Events (`S.events`, `{ side, text, t, kind }`) Render may style by kind:
 - No kind: a unit routs ("<unit> is routing!"), rallies on its own ("<unit> has rallied") or is destroyed ("<unit> has been destroyed"). Side 0's unit names take the singular verb and side 1's the plural ("Bear Warband are routing!"), except the general's guard, which is named for one man and takes the singular on both sides ("Chief Brannoc is routing!", then "Chief Brannoc's Guard is routing!") (#97).
 
 ## Open questions for Eric
+
+- Do the four minutes with axes feel like a siege or like waiting (#373)?
 
 - Is it right that an army with better arms and armor on every unit beats an equal one 93 times in a hundred (#359), or should a kit be worth less?
 - Are the zones the right size, and should an attacker be allowed to set up beside a city as well as in front of it?

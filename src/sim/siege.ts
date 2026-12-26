@@ -323,7 +323,7 @@ export function siegeRules(B: Host) {
     if (e.tunnel) listen(e, dt);
     if (!e.u) return;
     const o = e.u.order;
-    if (o.kind === 'siege' || e.tunnel) { if (!e.u.engaged) (e.kind === 'ram' ? ram : roof)(e, dt); }
+    if (o.kind === 'siege' || e.tunnel) { if (!e.u.engaged || (e.kind === 'ram' && e.there)) (e.kind === 'ram' ? ram : roof)(e, dt); }
     else if (!e.tunnel) { // it goes where its unit goes, a little ahead of it
       const k = B.halfDepth(e.u) + ENGINE_AHEAD, x = e.u.cx + sin(e.u.a) * k, z = e.u.cz + cos(e.u.a) * k;
       clip(S.nav!, e.u.cx, e.u.cz, x, z, RAM_AT); e.there = false;
@@ -417,7 +417,7 @@ export function siegeRules(B: Host) {
       if (g.cutter && (!all.includes(g.cutter) || (g.cutter.n < g.cutter.start * CUT_WORN && all.some(u => u.n / u.start > g.cutter!.n / g.cutter!.start + 0.1)))) g.cutter = null;
       if (!g.cutter && all.length) g.cutter = all.reduce((a, b) => (worn(b) - worn(a) || at(b) - at(a)) < 0 ? b : a);
       g.axes = countAxes(); g.rate = CUT_RATE * g.axes / CUT_MEN;
-      for (const e of the().engines) if (e.kind === 'ram' && e.there && e.state === 'working' && e.u && !e.u.engaged) g.rate += RAM_RATE * hands(e) / CREW;
+      for (const e of the().engines) if (e.kind === 'ram' && e.there && e.state === 'working' && e.u) g.rate += RAM_RATE * hands(e) / CREW;
       g.eta = g.rate > 0 ? g.strength / g.rate : null;
     }
     g.strength -= g.rate * dt; if (g.eta !== null) g.eta = Math.max(0, g.eta - dt);
