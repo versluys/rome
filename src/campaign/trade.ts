@@ -3,11 +3,11 @@
 import { FACTION_NAMES, FACTIONS, seasonOf, type CampaignState, type CaravanView, type TradeApi, type TradeRoad } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
 import { findPath, stepCost, turnStops, type MarchMap, type Path } from '../shared/march';
-import { buysMetal, caravansOf, dangers, drives, freight, offers, other, sells, waysBySea } from './caravans';
+import { buysMetal, caravansOf, dangers, drives, freight, hasForge, needsBronze, offers, other, sells, waysBySea, type Ware } from './caravans';
 import { isAfloat, stage, turnsLeft, type Passage } from './cargo';
 import { change, held } from './economy';
 import type { Land, Place } from './land';
-import { fieldsBronze, METALS, mined, type Metal } from './metal';
+import { METALS, mined, PIECES, type Dug, type Metal } from './metal';
 import { roadMap } from './roads';
 import { BATCH, LOAD, ROAD_NAMES } from './rules';
 import { eyes } from './sight';
@@ -85,7 +85,7 @@ function between(l: Land, s: CampaignState, tin: FactionCode, copper: FactionCod
   }
   const sea = bySea(l, s, tin, copper, start, goals);
   // Two ways that share a name are one road: the first of them that is open.
-  const one = out.filter((r, i) => (r.cut ? !out.some((x, j) => x.name === r.name && (!x.cut || j < i)) : out.findIndex(x => x.name === r.name && !x.cut) === i)), goes = (from: FactionCode, to: FactionCode): boolean => fieldsBronze(to) && buysMetal(s, to) && sells(l, s, from, to), road = one.find(r => !r.cut), first = goes(tin, copper) || goes(copper, tin) ? (sea && (!road || sea.price < road.price) ? sea : road) : undefined, mark = (r: TradeRoad): TradeRoad => ({ ...r, used: r === first });
+  const one = out.filter((r, i) => (r.cut ? !out.some((x, j) => x.name === r.name && (!x.cut || j < i)) : out.findIndex(x => x.name === r.name && !x.cut) === i)), goes = (from: FactionCode, to: FactionCode): boolean => needsBronze(l, s, to) && buysMetal(s, to) && sells(l, s, from, to), road = one.find(r => !r.cut), first = goes(tin, copper) || goes(copper, tin) ? (sea && (!road || sea.price < road.price) ? sea : road) : undefined, mark = (r: TradeRoad): TradeRoad => ({ ...r, used: r === first });
   return { roads: one.map(mark), lanes: sea ? [mark(sea)] : [] };
 }
 /** The roads of the player, or his ways by sea. */
@@ -95,11 +95,15 @@ export function tradeRoads(l: Land, s: CampaignState, of: keyof Ways = 'roads'):
 }
 
 export function partners(l: Land, s: CampaignState): readonly Partner[] {
-  const f = s.player, mines = (x: FactionCode, m: Metal): boolean => held(l, s, x).some(p => mined(l, s, p, m));
+  const f = s.player, bronze = needsBronze(l, s, f), forge = hasForge(l, s, f), digs = (x: FactionCode, m: Dug): boolean => held(l, s, x).some(p => mined(l, s, p, m));
   return FACTIONS.filter(x => x !== f).map((x): Partner => {
-    const buys = sells(l, s, x, f), prices: Partial<Record<Metal, number>> = {}, use = METALS.filter(m => mines(x, m) && mines(f, other(m)));
-    for (const m of use) { const d = offers(l, s, f, m, LOAD[1]).find(o => o.from === x); if (d) prices[m] = d.price; }
-    const why = !buys ? `${FACTION_NAMES[x]} sells you nothing.` : !use.length ? `${FACTION_NAMES[x]} has no metal that your own would make bronze with.` : !fieldsBronze(f) ? 'None of your men are armed with bronze, so your cities do not send for metal.' : !Object.keys(prices).length ? `No load of their ${use.join(' or ')} is ready, or no road to you is open.` : '';
+    const buys = sells(l, s, x, f), prices: Partial<Record<Ware, number>> = {}, metals = METALS.filter(m => digs(x, m) && digs(f, other(m)));
+    // Arms and armor are listed only while there is a load of them: nobody could say what others have in their stores.
+    const use: Ware[] = [...(bronze ? metals : []), ...(forge && digs(x, 'iron') ? ['iron' as const] : [])];
+    for (const m of [...use, ...(forge ? PIECES : [])]) { const d = offers(l, s, f, m, LOAD[1]).find(o => o.from === x); if (d) prices[m] = d.price; }
+    const why = !buys ? `${FACTION_NAMES[x]} sells you nothing.` : Object.keys(prices).length ? ''
+      : !bronze && !forge ? 'You have no forge, and none of your men are armed with bronze, so your cities do not send for metal.'
+      : !use.length ? `${FACTION_NAMES[x]} has no metal that your own would make bronze with${forge ? ', and no iron' : ''}.` : `No load of their ${use.join(' or ')} is ready, or no road to you is open.`;
     return { faction: x, sells: sells(l, s, f, x), buys, prices, ...(why && { why }) };
   });
 }

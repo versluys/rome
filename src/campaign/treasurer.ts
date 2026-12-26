@@ -5,12 +5,13 @@
 //   3. He lays down warships while the player has some (admirals.ts).
 //   4. He makes up losses, fills empty garrisons, and trains what his two armies have lost, then one more army. While he has
 //      a war aim (#342) he raises more, first where the armies meet. Then, or with a full treasury, he may spend more on their bread.
-//   5. With coin left over he builds up again what a capital of his lost when it was taken (#352).
+//   5. With coin left over he builds up again what a capital of his lost when it was taken (#352), and arms his men (#359, armory.ts).
 // He raises nobody he could not go on feeding. Nothing of it is told to the player.
 import { FACTIONS, type CampaignState, type CampaignUnit } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
 import { layDown } from './admirals';
-import { costOf, isGeneral, typeOf } from './armies';
+import { costOf, isGeneral, kitPercent, typeOf } from './armies';
+import { armory } from './armory';
 import { rebuild, teaches } from './buildings';
 import { books, change, eats, granary, held, mostMen, pay, priceOf } from './economy';
 import type { Land, Place } from './land';
@@ -40,7 +41,7 @@ function feed(l: Land, start: CampaignState, f: FactionCode): CampaignState {
     const short = books(l, s, f).short;
     if (!short) return s;
     const all = [...s.armies.filter(a => a.faction === f).flatMap(a => a.units.map(u => ({ u, region: l.regionOf.get(a.hex)! }))), ...held(l, s, f).flatMap(p => garrisonOf(s, p.id).map(u => ({ u, region: p.region })))].filter(x => !isGeneral(x.u));
-    const worth = (u: CampaignUnit): number => { const t = typeOf(u.t); return (t.val * t.men) / costOf(u.t).grain; };
+    const worth = (u: CampaignUnit): number => { const t = typeOf(u.t); return (t.val * t.men * kitPercent(u.kit)) / costOf(u.t).grain; };
     if (!all.length) return s;
     s = dismiss(l, s, f, [all.reduce((a, b) => (worth(b.u) < worth(a.u) ? b : a))]);
   }
@@ -83,5 +84,6 @@ function raiseMen(l: Land, start: CampaignState, f: FactionCode): CampaignState 
     if (n) { have.set(t, n - 1); continue; }
     cities.some(p => attempt(p, t));
   }
-  return rebuild(l, s, cities, 2 * priceOf(Math.max(0, deficit(l, s, f))));
+  const bread = 2 * priceOf(Math.max(0, deficit(l, s, f))), again = rebuild(l, s, cities, bread);
+  return armory(l, again, f, cities, bread, again !== s);
 }

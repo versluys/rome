@@ -11,7 +11,7 @@ import type { Land, Place } from './land';
 import { list, type News } from './news';
 import { holderOf, ownPlace } from './places';
 import { bestFoot, besieged, NEAR, roster } from './recruit';
-import { BUILD, GRANARY_MORE, ROOM, SLOTS, STEWARD_COIN, TOWN_LEVEL, YARD_MORE } from './rules';
+import { BATCH, BUILD, FORGE_MAKES, FOUNDRY_BATCHES, GRANARY_MORE, ROOM, SLOTS, STEWARD_COIN, TOWN_LEVEL, YARD_MORE } from './rules';
 
 type Erect = Extract<CampaignOrder, { kind: 'erect' | 'abandon' }>;
 
@@ -106,6 +106,8 @@ function does(l: Land, s: CampaignState, p: Place, b: Building, level: 1 | 2, fr
   const f = holderOf(s, p), more = <T>(of: (n: Level) => number, words: (n: number) => T): T => words(of(level) - of(from));
   if (b === 'market') return more(n => (n ? marketCoin(l, s, p, n) : 0), n => `Brings ${n} more coin a turn.`);
   if (b === 'granary') return more(n => (n ? GRANARY_MORE[n - 1]! : 0), n => `Stores ${n} more grain.`);
+  if (b === 'foundry') return `Makes up to ${FOUNDRY_BATCHES[level - 1]! * BATCH.bronze} bronze a turn out of copper and tin.`;
+  if (b === 'forge') return `${level > 1 ? 'Makes armor of iron and bronze too' : 'Makes arms of iron'}, up to ${FORGE_MAKES[level - 1]} ${level > 1 ? 'pieces' : 'arms'} a turn.`;
   if (b === 'shipyard') { const at = portsAt(l, p).map(x => x.name); return at.length ? `Builds ${YARD_MORE} more squadron at a time in ${list(at)}.` : 'Its harbor belongs to a town now.'; }
   const names = (ts: readonly string[]): string => list(ts.map(t => typeOf(t).label)), old = trainsAt(f, b, from), now = trainsAt(f, b, level).filter(t => !old.includes(t));
   if (now.length) return from && old.length ? `Trains ${names(now)} too.` : `Trains ${names(now)}.`;
@@ -128,14 +130,17 @@ export const idlePlaces = (l: Land, s: CampaignState): PlaceId[] => l.places.fil
 
 // ---- The other factions ----
 
+/** A steward begins a level where he can, if it leaves him so much coin. Null when it cannot be. */
+export const raises = (l: Land, s: CampaignState, p: Place, b: Building, level: 1 | 2, least: number): CampaignState | null => (nextOf(l, s, p, b) === level && canErect(s, p, b, level) === true && s.economy!.treasury[holderOf(s, p)].coin - priceOf(b, level).coin >= least ? begin(s, p, b, level) : null);
+
 /**
  * A steward gives a capital back what it began the campaign with, and builds nothing else. One work a turn for each faction, in
  * the first of `order` that lacks something, the first levels before the second. Only with coin that his men and their `bread` leave over.
  */
 export function rebuild(l: Land, s: CampaignState, order: readonly Place[], bread: number): CampaignState {
   for (const p of order) for (const level of [1, 2] as const) for (const b of BUILDINGS) {
-    if ((startOf(p)[b] ?? 0) < level || nextOf(l, s, p, b) !== level || canErect(s, p, b, level) !== true) continue;
-    if (s.economy!.treasury[holderOf(s, p)].coin - priceOf(b, level).coin >= STEWARD_COIN.short + bread) return begin(s, p, b, level);
+    const next = (startOf(p)[b] ?? 0) < level ? null : raises(l, s, p, b, level, STEWARD_COIN.short + bread);
+    if (next) return next;
   }
   return s;
 }

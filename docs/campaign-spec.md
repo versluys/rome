@@ -338,7 +338,7 @@ Spiral 3, first slice (#257). Eric, Dec 22: Tallas has to depend on Almadena for
 ### Metal and stores
 
 - **Mines.** At the end of a turn a large copper mine gives 6 and a small one 2, a large tin mine 3 and a small one 1. It goes into the stores of the capital of the region. A town that sits on the mine keeps it when somebody else holds the capital.
-- **Bronze.** Where copper and tin lie together, 3 copper and 1 tin become 4 bronze, as often as they go in. Real bronze has nearer nine parts to one. With three, a load of tin is worth a raid and copper is not nine times the freight.
+- **Bronze.** A foundry makes 4 bronze of 3 copper and 1 tin (#359, see "Foundries, forges and better arms"). Before Dec 25 it was made wherever both lay together. Real bronze has nearer nine parts to one. With three, a load of tin is worth a raid and copper is not nine times the freight.
 - **A place keeps at most 40** of each. Over that its mines stand still. What lies in a place goes to whoever takes it.
 - **Start.** Three turns of metal lie at every mine, and 16 bronze in the seat of each faction that needs it. A save from before the tin road gets the same.
 
@@ -352,7 +352,7 @@ Spiral 3, first slice (#257). Eric, Dec 22: Tallas has to depend on Almadena for
 At the end of a turn each faction that needs bronze sends for one load, by the same rule for the player and the stewards.
 
 - **When.** When it has less than 28 bronze, counting what its metal will make and what is on the road.
-- **Which.** Tallas has copper and sends for tin. Almadena has tin and sends for copper, from Tallas or Aquilar. The load goes to a city where the other metal is mined, and to the one that is cheapest to reach. A faction with both brings its own together, and pays only the freight.
+- **Which.** Tallas has copper and sends for tin. Almadena has tin and sends for copper, from Tallas or Aquilar. The load goes to a foundry that can draw on a mine of the other metal, and to the one that is cheapest to reach. A faction with both brings its own together, and pays only the freight.
 - **How much.** 2 to 4 batches: 2 to 4 tin, or 6 to 12 copper.
 - **Price.** 12 coin a batch for the metal, and freight: the march cost of the road in this season, times the land freight of the movement file (52), over 100, for each metal carried. The buyer pays when the caravan sets out. The seller gets the 12 a batch when it is there.
 - **Bread first.** Nobody sends for metal when it would leave him under 300 coin.
@@ -643,7 +643,7 @@ Guesses, all of them: everything in the table of types, the pace by speed, how m
 
 In this order:
 
-1. Metal: every faction that is short of bronze sends for a load, the player first. Caravans already on the road or at sea go on, and storms strike trade ships. Then the mines and smiths work (see "The tin road").
+1. Metal: every faction that is short of bronze sends for a load, and one whose forges want iron or arms for another, the player first. Caravans already on the road or at sea go on, and storms strike trade ships. Then the mines give, the foundries work, and then the forges (see "The tin road" and "Foundries, forges and better arms").
 2. Winter storms strike ships at sea, and the stewards spend: see "How a steward keeps house".
 3. Good turns are counted for every region, and an enemy in a region holds up what grows there (see "How a city grows").
 4. The books are closed for everybody: coin and grain come in, everybody eats, men leave where there is no grain, men come of age, and whoever has trained long enough joins the garrison.
@@ -730,6 +730,8 @@ The rules are in `src/campaign/built.ts` (what stands, and what a capture leaves
 | Market | 2 | More coin from the place: a share of all it gives, so it is worth most where a city is rich |
 | Granary | 2 | More grain can be stored |
 | Shipyard | 1 | One more squadron at a time in each harbor the place holds |
+| Foundry | 2 | Bronze of copper and tin, 16 and 32 a turn |
+| Forge | 2 | 1: arms of iron, 6 a turn. 2: also armor of iron and bronze, 10 pieces a turn |
 
 - **At the start** every place has what it needs to train what it trained before this rule: a capital of size 3 barracks 1 and a range, one of size 4 or 5 barracks 2, a range and stables 2, a town of size 2 or 3 barracks 1. Towns of size 1 and founded towns have nothing. An older save counts as this.
 - **Room.** A place has room for so many levels, by its size, and a town goes no higher than level 1. So a small capital can become a place that trains the best foot or horse, but not one that does everything. That is the choice.
@@ -740,7 +742,7 @@ The rules are in `src/campaign/built.ts` (what stands, and what a capture leaves
 - **One at a time** in each place. Coin is paid when it begins. It stands at the start of a turn, after the books of the old one are closed, so a market pays from the end of its first turn on. `abandon` in the same turn gives it back, later not. Nobody builds with an enemy at the gate, but what has begun goes on.
 - **Captured.** Whoever takes a place finds every building one level lower, and a building of level 1 is gone (Eric, Dec 25). What was going up is lost, and its coin. This holds for every way a place changes hands, also for towns that fall with their capital, and for a place that is taken back. It is done where training is lost too (`fallen` in `src/campaign/economy.ts`), which looks at who held what before and after, so no way can be forgotten.
 - **What he is told** of it is one line, after the one that says who took the place: "The sack of Yuba destroys its range and leaves its barracks and stables a level lower. Empire lost buildings too." Work that a capture ends he is told of only when it was his own. Of places that two others take from each other he hears nothing about buildings.
-- **The other factions** build nothing new until Phase 5 gives them reasons. They do rebuild what a capital began the campaign with, or one that was taken twice would never train a man again: one work a turn for each faction, in the order in which it trains its men, first levels first, and only with 600 coin left over after its men and two turns of bread (`rebuild` in `src/campaign/buildings.ts`). They leave their towns alone, because they train nobody there.
+- **The other factions** build nothing new but smithies (#359) until Phase 5 gives them reasons. They do rebuild what a capital began the campaign with, or one that was taken twice would never train a man again: one work a turn for each faction, in the order in which it trains its men, first levels first, and only with 600 coin left over after its men and two turns of bread (`rebuild` in `src/campaign/buildings.ts`). They leave their towns alone, because they train nobody there.
 - **In the state** (`built`, `works`) are only places that are no longer as they began, so a campaign in which nobody builds and nothing is taken is the same as before.
 - **No walls:** measured battles show that a wall hardly changes who wins.
 
@@ -775,14 +777,53 @@ The rules are in `src/campaign/growth.ts`, the numbers in `src/campaign/rules.ts
 
 Issue #359. Eric, Dec 25: "We could use foundries and forges to combine mined metals into new objects for towns to be able to create more advanced units", and "forges: both, arms first": better arms and armor for the present troops first, then one new elite type for each faction.
 
-- **Iron is mined, stored and sent for** like copper and tin.
-- **A foundry** makes bronze of copper and tin. Without one the metals lie still. Every city that makes bronze when a campaign begins has a foundry of level 1 then, so that nobody loses anything. Level 2 makes twice as much a turn.
-- **A forge** makes arms of iron. At level 2 it also makes armor, of iron and bronze. Iron never takes the place of bronze: Tallas goes on needing Almadena's tin, and now for armor too (Eric, Dec 22).
-- **Arms and armor** lie in the stores of a city. A city draws on its own stores first and then on those of the nearest cities it is joined to, as with bronze. They can be sent, sold, raided and cut off.
-- **Whom to arm is the player's choice.** Any type can be trained with arms, armor or both, and a unit standing in a city can be given what it lacks. It keeps them. Making up its losses takes its share again. A unit that is gone takes them with it.
-- **What they do in battle** is the Sim's rule (`docs/sim-spec.md`), and a battle settled without playing counts them too.
-- **Foundry and forge drop a level when the city is taken,** like every building, and what lies in its stores goes to whoever takes it.
-- **It must not become work.** Metal, arms and armor move by themselves. He decides where to build and whom to arm.
+The rules are in `src/campaign/metal.ts` (mines, foundries, forges), `caravans.ts` (what is sent for), `kit.ts` (arming men) and `armory.ts` (what a steward does). All numbers are in `rules.ts` and are first guesses.
+
+### Iron, foundries and forges
+
+- **Iron is mined and stored** like copper and tin, 6 a turn from a large mine and 2 from a small one. All four factions have some: Almadena 16 a turn, Tallas 14, Aquilar 6, Morivik 2.
+- **A foundry** makes bronze of copper and tin, up to 16 a turn at level 1 and 32 at level 2. Without one the metals lie still.
+- **A forge** makes 1 arms of 1 iron, up to 6 a turn. At level 2 it makes 10 pieces a turn, and also armor, 1 of 1 iron and 1 bronze.
+- **Arms or armor?** One piece after the other, each time the one its city has less of, and arms when it has as many of both. When only one can be made, because there is no bronze or no room, it makes that one.
+- **Bronze for men comes first.** Where a faction has men who need bronze, a forge leaves the last 16 it can draw on.
+- **Smiths take metal as cities take arms:** from their own store first, then from the nearest cities of the faction they are joined to through land of its own. So a forge need not stand at the mine, and one forge can work the iron of a whole country. Each foundry first uses what lies in its own city, so that no city loses its metal to a neighbor who could have used his own. Then foundries, and after them forges, go in the order of the places.
+- **At most 40 of each good in a place,** as ever. A forge with 40 arms in its city stops.
+- **At the start** a foundry of level 1 stands in every capital with a copper or tin mine in its region that belongs to a people whose men need bronze. That is read off the map and the unit list: six for Tallas and four for Almadena. Those are all the cities where metal was made into bronze or could be sent, so nobody makes less than before, whatever road is cut. Almadena's seat has a forge besides (see "What each faction begins with"). A steward builds them up again like the rest of the start.
+- **An old save** counts as having them. In a save where something was built before there were foundries, the buildings of such a city are listed, and the list lacks its foundry. It is added once, when no iron, arms or armor lie anywhere in the campaign, because every campaign since then has some. Such a city may then have more levels than room, and simply builds nothing more. Three turns of iron lie at the mines then, as in a new campaign.
+
+### Arming men
+
+- **How many.** 1 arms for 10 men on foot or 5 riders, rounded up, and 1 armor the same. Armor counts twice for a unit whose horses wear it, which is read off its bronze: Kiln Riders. Fitting costs 3 coin for an arms and 5 for an armor.
+- **Any unit standing in a place** of his can be given what it lacks (`equip`), if the place can draw on enough: all of the units named, or none. Units that have a piece already are not counted for it. Not with an enemy at the gate, as with recruiting. An army that is armed can still march this turn.
+- **It keeps them.** Making up its losses takes the same share of arms and armor for the new men, and goes only as far as those last. A unit that is gone, sent home or settled in a new town takes them with it.
+- **A new unit** is to be trained with arms out of the stores in one order (`recruit` with `kit`). **This waits for a field in the contract:** `Training` cannot say what was set aside. Until then the order is refused with the reason, and the unit is armed when it is ready.
+
+### What they are worth
+
+- **In a battle on the field** the kit goes with the unit (`ArmySlot.kit`), and the Sim's rule says what it does (`docs/sim-spec.md`).
+- **Where the campaign compares armies** men count for 112 in a hundred with arms, 115 with armor and 128 with both (`KIT_WORTH`), until the Sim has measured it. One function says it (`kitPercent`), for a battle that is settled, for what a steward dares, for who is far too big to be attacked, who runs, who comes out of a hex to fight, and the order in the armies window. Nobody's kit changes anything as long as nobody has one.
+- **This is a lot.** Settled battles go by the tenth power of the strengths, so an army with arms wins 3 of 4 against its equal, and one with both 12 of 13.
+- **The words for the size** of an army in the fog go by men alone. Kits of others he sees only where he sees their units one by one. When a march is refused because an army is far too big and only the kits make it so, the reason says so.
+
+### Iron, arms and armor on the road
+
+- **A second load.** Besides the load for bronze each faction with a forge sends for one load a turn for its forges, by the same price rule, over the same roads and ships, open to the same raids.
+- **When.** When it has fewer than 16 of a piece its forges make, on the way included, the scarcest first. So whoever arms nobody soon stops paying.
+- **Iron** comes in batches of 3 for 12 coin, when his forges would work up more in two turns than he has and digs. His own iron needs no caravan where a forge can draw on it.
+- **Finished arms and armor** come when they cost less a piece than the iron, or when nobody sells iron. Armor also when his forge has no bronze to spare. In batches of 4, for 32 and 56 coin. A city sells only what it has over 24.
+- **Bronze for armor.** A faction with a forge of level 2 sends for metal until it has 16 bronze more than before, while it has fewer than 16 armor. So Aquilar and Morivik, whose men need no bronze, begin to trade in tin once they want armor.
+- **Tin in armor is still tin** (Eric, Dec 22). A steward sells armor only from a city that can draw on a tin mine that was his from the start. So Tallas has it from Almadena, over the same desert, and from nobody else.
+- **A caravan whose foundry or forge is gone** when it is still on the road goes to another that can use the load, and when there is none it goes where it was sent.
+- **To shut a faction out** stops all of it, metal and arms, and so does the order to buy nothing.
+
+### The other factions
+
+- **A steward builds** a forge in the first of his capitals that can draw on an iron mine, then a foundry if he has none, then the forge's second level. One building a turn in all, after his men, his repairs and two turns of bread, and with 600 coin left over.
+- **He arms** what stands in his cities, the best units first, arms before armor, with the same coin left over.
+
+### What each faction begins with
+
+`SEAT_STARTS` in `rules.ts`. Almadena begins with a forge at its seat, because its army is called The Forge and it digs the most iron. The others have to build one.
 
 ## Settling a battle
 
@@ -873,7 +914,7 @@ All in `src/campaign/rules.ts`, except the six hexes round an army, which are in
 | Bronze | 3 copper and 1 tin make 4 | See "The tin road" |
 | Stores | 40 of each in a place | So that a hoard does not outlast a cut road |
 | Bronze a faction aims at | 28, and 16 at the start | Three units and two. How long a cut takes to hurt depends on how fast those are lost |
-| A load | 2 to 4 batches, one a turn | |
+| A load | 2 to 4 batches, one a turn, and one more for forges | |
 | Metal kept when selling | 2 batches, and all of the small mines | So that cutting both roads stops the tin |
 | Price | 12 coin a batch, and 1 coin for 100 of freight | In summer bronze then adds about an eighth to the price of Cornel Lances and a fifth to that of Kiln Riders |
 | Trade ships | pace 40, hull 5 | The slowest warships, so two seasons for the whole coast, and the middle hull for a storm. The freight is no guess |

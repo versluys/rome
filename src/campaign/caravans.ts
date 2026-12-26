@@ -1,24 +1,26 @@
-// The tin road (#257): who sends for metal, by which road, what it costs, and what becomes of the caravan.
-// At the end of a turn, in this order: every faction that is short of bronze sends for one load (the player first,
-// so that his accounts are exact), the caravans already on the road go on, and the mines and smiths work (metal.ts).
+// The tin road (#257, #359): who sends for metal, by which road, what it costs, and what becomes of the caravan.
+// At the end of a turn, in this order: every faction that is short of bronze sends for one load, and one whose forges want iron or
+// whose cities want finished arms for another (the player first, so that his accounts are exact), the caravans already on the road
+// go on, and the mines and smiths work (metal.ts).
 //   - Metal goes by road, through land of the seller and the buyer only, or part of the way by ship where that is cheaper (cargo.ts).
 //   - A new caravan goes round an army it would lose to. One on its way does not know, and is taken.
 //   - The buyer pays metal and freight when it sets out. The seller has his coin when it is there.
 //   - Whoever holds the Columbia mouth or the Golden Gate decides what metal passes (Eric, Dec 22). Without that Tallas would
 //     have its tin by sea and leave the desert empty.
-import { FACTION_NAMES, FACTIONS, seasonOf, type CampaignArmy, type CampaignEvent, type CampaignFleet, type CampaignState, type Caravan, type Goods } from '../shared/campaign';
+import { FACTION_NAMES, FACTIONS, seasonOf, type CampaignArmy, type CampaignEvent, type CampaignFleet, type CampaignState, type Caravan, type Good, type Goods } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
 import { findPath, reach, stepCost, type March, type MarchMap } from '../shared/march';
 import { groundOf } from './blocks';
 import { isAfloat, moved, pirates, shipping, stage, type Passage, type Shipping } from './cargo';
+import { levelOf } from './built';
 import { change, held, pay } from './economy';
 import { apart, type Land, type Place } from './land';
-import { fieldsBronze, METALS, mined, stock, storeOf, workAll, type Metal } from './metal';
+import { drawsOn, fieldsBronze, GOODS, lies, METALS, mined, PIECES, pitsOf, stock, storeOf, workAll, type Metal, type Piece } from './metal';
 import { atSea } from './fleets';
 import type { News } from './news';
 import { holderOf, withPlayer } from './places';
 import { roadMap } from './roads';
-import { BATCH, BATCH_COIN, BRONZE_AIM, FREIGHT_PER_COIN, LOAD, METAL_RESERVE, MINE_METAL, SELL_KEEPS, TRADE_SHIP } from './rules';
+import { ARMOR_BRONZE, BATCH, BRONZE_AIM, FOUNDRY_BATCHES, FORGE_MAKES, FREIGHT_PER_COIN, IRON_TURNS, KIT_AIM, KIT_KEEPS, LOAD, METAL_RESERVE, MINE_METAL, SELL_KEEPS, TRADE_SHIP, WARES } from './rules';
 import { eyes } from './sight';
 import { holds, mayEnter } from './water';
 import { founders } from './weather';
@@ -27,7 +29,12 @@ type Pair = Pick<Caravan, 'from' | 'to'>;
 export const other = (m: Metal): Metal => (m === 'tin' ? 'copper' : 'tin');
 export const caravansOf = (s: CampaignState): readonly Caravan[] => s.economy?.caravans ?? [];
 /** "4 tin", "6 copper and 2 tin". */
-export const loadText = (g: Goods): string => (['copper', 'tin', 'bronze'] as const).filter(k => g[k]).map(k => `${g[k]} ${k}`).join(' and ');
+export const loadText = (g: Goods): string => GOODS.filter(k => g[k]).map(k => `${g[k]} ${k}`).join(' and ');
+/** What caravans are sent for: metal for a smith, and what a forge has made. */
+export type Ware = Exclude<Good, 'bronze'>;
+const isPiece = (g: Ware): g is Piece => g === 'arms' || g === 'armor';
+/** A caravan carries one kind. */
+const wareOf = (g: Goods): Ware => (Object.keys(WARES) as Ware[]).find(k => g[k]) ?? 'tin';
 
 /** A faction sells to everybody, but not to one it has shut out, and a steward not to anybody who holds a place that was his. */
 export const sells = (l: Land, s: CampaignState, from: FactionCode, to: FactionCode): boolean =>
@@ -63,70 +70,125 @@ export function waysBySea(l: Land, s: CampaignState, c: Pair): Shipping | undefi
 
 // ---- Sending for metal ----
 
-/** Places where a metal can be made into bronze: the other one is mined there. */
-const smithies = (l: Land, s: CampaignState, f: FactionCode, metal: Metal): Place[] => held(l, s, f).filter(p => mined(l, s, p, other(metal)) > 0);
+const forgeAt = (s: CampaignState, p: Place): number => levelOf(s, p, 'forge');
+/** Whose men need bronze, or whose forge makes armor of it. Only he sends for copper and tin. */
+export const needsBronze = (l: Land, s: CampaignState, f: FactionCode): boolean => fieldsBronze(f) || held(l, s, f).some(p => forgeAt(s, p) > 1);
+export const hasForge = (l: Land, s: CampaignState, f: FactionCode): boolean => held(l, s, f).some(p => forgeAt(s, p) > 0);
+/**
+ * Cities of a faction where a ware can go. Copper and tin go to a foundry that can draw on a mine of the other metal, so nothing
+ * lands where nobody can use it. Iron and arms go to a forge, and armor to one that can make it.
+ */
+export function goalsFor(l: Land, s: CampaignState, f: FactionCode, ware: Ware): Place[] {
+  if (ware !== 'copper' && ware !== 'tin') return held(l, s, f).filter(p => forgeAt(s, p) > (ware === 'armor' ? 1 : 0));
+  const of = other(ware);
+  return held(l, s, f).filter(p => levelOf(s, p, 'foundry') > 0 && (mined(l, s, p, of) > 0 || drawsOn(l, s, p).some(x => mined(l, s, x, of) > 0)));
+}
 /** Bronze a faction has, with what its metal will make and what is on the road to it. */
 export function bronzeOf(l: Land, s: CampaignState, f: FactionCode): number {
+  // The cities whose tin, and whose copper, a foundry can take that has the other metal from a mine.
+  const within = (m: Metal): Set<string> => new Set(goalsFor(l, s, f, m).flatMap(p => drawsOn(l, s, p).map(x => x.id))), tin = within('tin'), copper = within('copper');
   let n = 0;
-  for (const p of held(l, s, f)) {
-    const has = storeOf(s, p.id), tin = mined(l, s, p, 'copper') > 0, copper = mined(l, s, p, 'tin') > 0;
-    n += (has.bronze ?? 0) + BATCH.bronze * Math.max(tin ? has.tin ?? 0 : 0, copper ? Math.floor((has.copper ?? 0) / BATCH.copper) : 0);
-  }
+  for (const p of held(l, s, f)) { const has = storeOf(s, p.id); n += (has.bronze ?? 0) + BATCH.bronze * Math.max(tin.has(p.id) ? has.tin ?? 0 : 0, copper.has(p.id) ? Math.floor((has.copper ?? 0) / BATCH.copper) : 0); }
   for (const c of caravansOf(s)) if (c.to === f) n += BATCH.bronze * ((c.load.tin ?? 0) / BATCH.tin + Math.floor((c.load.copper ?? 0) / BATCH.copper));
   return n;
 }
+/** So much of a good a faction has in all its stores and on the road to it. */
+const owned = (l: Land, s: CampaignState, f: FactionCode, g: Good): number => held(l, s, f).reduce((n, p) => n + (storeOf(s, p.id)[g] ?? 0), 0) + caravansOf(s).reduce((n, c) => n + (c.to === f ? c.load[g] ?? 0 : 0), 0);
 
-export interface Deal extends Pair { readonly start: Place; readonly goal: Place; readonly metal: Metal; readonly batches: number; readonly price: number; /** Part of the way is by sea. */ readonly passage?: Passage }
-/** The cheapest way for a faction to get up to so many batches of a metal, for each one that sells it. By sea only when that costs less than every road. */
-export function offers(l: Land, s: CampaignState, to: FactionCode, metal: Metal, want: number): Deal[] {
-  const goals = smithies(l, s, to, metal);
+export interface Deal extends Pair { readonly start: Place; readonly goal: Place; readonly ware: Ware; readonly batches: number; readonly price: number; /** Part of the way is by sea. */ readonly passage?: Passage }
+/** The cheapest way for a faction to get up to so many batches of a ware, for each one that sells it. By sea only when that costs less than every road. */
+export function offers(l: Land, s: CampaignState, to: FactionCode, ware: Ware, want: number): Deal[] {
+  const goals = goalsFor(l, s, to, ware), { batch, coin } = WARES[ware];
   if (!goals.length) return [];
   return FACTIONS.flatMap((from): Deal[] => {
     if (from !== to && !sells(l, s, from, to)) return [];
-    // Who arms his own men with bronze sells from his large mines only. The small ones are for himself.
-    const own = from !== to && fieldsBronze(from), keeps = own ? SELL_KEEPS : 0, // A steward sells no metal of mines he has taken from others, nor what he finds in a store (#342). Else Tallas would have tin from whoever holds a mine of Almadena's (Eric, Dec 22: it comes from Almadena).
-      sources = held(l, s, from).filter(p => (from === to || from === s.player || (p.home === from && mined(l, s, p, metal) > 0)) && (own ? mined(l, s, p, metal) >= MINE_METAL[metal].major : storeOf(s, p.id)[metal]));
-    const loads = sources.map(start => ({ start, batches: Math.min(want, Math.floor((storeOf(s, start.id)[metal] ?? 0) / BATCH[metal]) - keeps) })).filter(x => x.batches >= LOAD[0]);
+    const sources = isPiece(ware) ? (from === to ? [] : makers(l, s, from, ware)) : miners(l, s, from, to, ware), keeps = isPiece(ware) ? KIT_KEEPS / batch : from !== to && usesUp(l, s, from, ware) ? SELL_KEEPS : 0;
+    const loads = sources.map(start => ({ start, batches: Math.min(want, Math.floor((storeOf(s, start.id)[ware] ?? 0) / batch) - keeps) })).filter(x => x.batches >= LOAD[0]);
     let best: Deal | undefined;
     if (!loads.length) return [];
     const offer = (start: Place, goal: Place, batches: number, cost: number, passage?: Passage): void => {
-      const d: Deal = { from, to, start, goal, metal, batches, price: (from === to ? 0 : batches * BATCH_COIN) + freight(l, cost, batches * BATCH[metal], passage?.water), ...(passage && { passage }) };
+      const d: Deal = { from, to, start, goal, ware, batches, price: (from === to ? 0 : batches * coin) + freight(l, cost, batches * batch, passage?.water), ...(passage && { passage }) };
       if (!best || d.price * best.batches < best.price * d.batches) best = d;
     };
     const map = roadsFor(l, s, { from, to }), sea = waysBySea(l, s, { from, to });
+    /** What a smith can draw on already nobody has to send him. */
+    const there = new Map(goals.map(g => [g, from === to ? new Set(drawsOn(l, s, g)) : undefined] as const)), needless = (start: Place, goal: Place): boolean => goal === start || !!there.get(goal)?.has(start);
     for (const { start, batches } of loads) {
       const cost = reach(map, start.hex, Infinity, drives(s, from));
-      for (const goal of goals) { const c = goal === start ? undefined : cost.get(goal.hex); if (c !== undefined) offer(start, goal, batches, c); }
+      for (const goal of goals) { const c = needless(start, goal) ? undefined : cost.get(goal.hex); if (c !== undefined) offer(start, goal, batches, c); }
     }
     if (sea) for (const { start, batches } of loads) {
       const by = sea.overland(start.hex);
-      for (const goal of goals) { const p = goal === start ? undefined : by(goal.hex); if (p) offer(start, goal, batches, p.cost, p); }
+      for (const goal of goals) { const p = needless(start, goal) ? undefined : by(goal.hex); if (p) offer(start, goal, batches, p.cost, p); }
     }
     return best ? [best] : [];
   });
 }
+/** His own smiths want this metal too. Then he sells from his large mines only, and the small ones are for himself. */
+const usesUp = (l: Land, s: CampaignState, f: FactionCode, metal: Metal | 'iron'): boolean => (metal === 'iron' ? hasForge(l, s, f) : needsBronze(l, s, f));
+/**
+ * Places that send a metal. A steward sells none of mines he has taken from others, nor what he finds in a store (#342). Else Tallas
+ * would have tin from whoever holds a mine of Almadena's (Eric, Dec 22: it comes from Almadena).
+ */
+function miners(l: Land, s: CampaignState, from: FactionCode, to: FactionCode, metal: Metal | 'iron'): Place[] {
+  const own = from !== to && usesUp(l, s, from, metal);
+  return held(l, s, from).filter(p => (from === to || from === s.player || (p.home === from && mined(l, s, p, metal) > 0)) && (own ? mined(l, s, p, metal) >= MINE_METAL[metal].major : storeOf(s, p.id)[metal]));
+}
+/** Places that send finished pieces, out of what they have over KIT_KEEPS. Armor has bronze in it, so only a city that can draw on a tin mine sells it: by the rule above, or Tallas would have Almadena's tin as armor from others. */
+const makers = (l: Land, s: CampaignState, from: FactionCode, piece: Piece): Place[] => held(l, s, from).filter(p => (storeOf(s, p.id)[piece] ?? 0) > KIT_KEEPS && (piece === 'arms' || drawsOn(l, s, p).some(x => (from === s.player || x.home === from) && mined(l, s, x, 'tin') > 0)));
+
 /** A faction that is in its own list of whom it shuts out buys nothing. Its own mines still send to its own smiths. */
 export const buysMetal = (s: CampaignState, f: FactionCode): boolean => !s.economy?.shut?.[f]?.includes(f);
-/** What a faction sends for at the end of this turn, if anything. The same rule for the player and the stewards. */
-export function deal(l: Land, s: CampaignState, f: FactionCode): Deal | undefined {
-  const best = cheapest(l, s, f);
-  return best && s.economy!.treasury[f].coin - best.price >= METAL_RESERVE ? best : undefined;
+type Cost = (d: Deal) => number;
+/** The cheapest of some deals, by what one piece of what it wants costs that way. */
+const cheapestOf = (s: CampaignState, f: FactionCode, all: readonly Deal[], each: Cost): Deal | undefined => all.filter(d => d.from === f || buysMetal(s, f)).reduce<Deal | undefined>((a, b) => (a && each(a) <= each(b) ? a : b), undefined);
+
+/** Whether a faction is short of bronze, and by how many batches. A foundry of level 2 has work for a load twice as large. */
+function wanted(l: Land, s: CampaignState, f: FactionCode): number {
+  const armor = held(l, s, f).some(p => forgeAt(s, p) > 1) && owned(l, s, f, 'armor') < KIT_AIM, aim = (fieldsBronze(f) ? BRONZE_AIM : 0) + (armor ? ARMOR_BRONZE : 0);
+  if (!aim) return 0;
+  const most = held(l, s, f).some(p => levelOf(s, p, 'foundry') > 1) ? (LOAD[1] * FOUNDRY_BATCHES[1]) / FOUNDRY_BATCHES[0] : LOAD[1];
+  return Math.min(most, Math.ceil((aim - bronzeOf(l, s, f)) / BATCH.bronze));
 }
-/** Whether a faction is short of bronze, and by how many batches. */
-const wanted = (l: Land, s: CampaignState, f: FactionCode): number => (fieldsBronze(f) ? Math.min(LOAD[1], Math.ceil((BRONZE_AIM - bronzeOf(l, s, f)) / BATCH.bronze)) : 0);
-function cheapest(l: Land, s: CampaignState, f: FactionCode): Deal | undefined {
+function forBronze(l: Land, s: CampaignState, f: FactionCode): Deal | undefined {
   const want = wanted(l, s, f);
-  if (want < LOAD[0]) return undefined;
-  return METALS.flatMap(m => offers(l, s, f, m, want)).filter(d => d.from === f || buysMetal(s, f)).reduce<Deal | undefined>((a, b) => (a && a.price * b.batches <= b.price * a.batches ? a : b), undefined);
+  return want < LOAD[0] ? undefined : cheapestOf(s, f, METALS.flatMap(m => offers(l, s, f, m, want)), d => d.price / d.batches);
 }
+/** What the forges of a faction have fewer of than KIT_AIM, the scarcest first. */
+function lacks(l: Land, s: CampaignState, f: FactionCode): Piece[] {
+  const level = held(l, s, f).reduce((n, p) => Math.max(n, forgeAt(s, p)), 0), n = { arms: owned(l, s, f, 'arms'), armor: owned(l, s, f, 'armor') };
+  return PIECES.filter((x, i) => level > i && n[x] < KIT_AIM).sort((a, b) => n[a] - n[b]);
+}
+/** Batches of iron his forges would work up beyond what he has and digs. */
+function ironWanted(l: Land, s: CampaignState, f: FactionCode): number {
+  const makes = held(l, s, f).reduce((n, p) => n + (forgeAt(s, p) ? FORGE_MAKES[forgeAt(s, p) - 1]! : 0), 0), digs = pitsOf(l).length ? held(l, s, f).reduce((n, p) => n + mined(l, s, p, 'iron'), 0) : 0;
+  return Math.min(LOAD[1], Math.ceil((IRON_TURNS * (makes - digs) - owned(l, s, f, 'iron')) / WARES.iron.batch));
+}
+/**
+ * The load for his forges: iron when they want some, or the finished pieces themselves when those cost less than the iron for them, or
+ * when nobody sells him iron. Finished armor too when his forge has no bronze for it.
+ */
+function forForges(l: Land, s: CampaignState, f: FactionCode): Deal | undefined {
+  if (!hasForge(l, s, f)) return undefined;
+  const iron = ironWanted(l, s, f), raw = iron < LOAD[0] ? [] : offers(l, s, f, 'iron', iron);
+  for (const piece of lacks(l, s, f)) {
+    const dry = piece === 'armor' && !goalsFor(l, s, f, piece).some(p => lies(l, s, p, 'bronze') > (fieldsBronze(f) ? ARMOR_BRONZE : 0)), short = Math.min(LOAD[1], Math.ceil((KIT_AIM - owned(l, s, f, piece)) / WARES[piece].batch));
+    const made = (iron < LOAD[0] && !dry) || short < LOAD[0] ? [] : offers(l, s, f, piece, short), best = cheapestOf(s, f, [...(dry ? [] : raw), ...made], d => d.price / (d.batches * WARES[d.ware].batch));
+    if (best) return best;
+  }
+  return undefined;
+}
+const affordable = (s: CampaignState, f: FactionCode, d: Deal | undefined): Deal | undefined => (d && s.economy!.treasury[f].coin - d.price >= METAL_RESERVE ? d : undefined);
 /** Why the player's cities send for nothing at the end of this turn. */
 export function idle(l: Land, s: CampaignState): string | undefined {
-  const f = s.player;
-  if (!fieldsBronze(f)) return undefined;
-  if (wanted(l, s, f) < LOAD[0]) return 'Your cities have bronze enough.';
-  const best = cheapest(l, s, f);
-  if (!best) return buysMetal(s, f) ? 'Nobody you can reach has metal to sell you.' : 'You have told your cities to buy none.';
-  return s.economy!.treasury[f].coin - best.price >= METAL_RESERVE ? undefined : `The next load costs ${best.price} coin. Your cities send for it once that leaves ${METAL_RESERVE} in your treasury.`;
+  const f = s.player, bronze = needsBronze(l, s, f), forge = hasForge(l, s, f);
+  if (!bronze && !forge) return undefined;
+  const best = forBronze(l, s, f) ?? forForges(l, s, f), full = wanted(l, s, f) < LOAD[0], iron = forge && lacks(l, s, f).length > 0 && ironWanted(l, s, f) >= LOAD[0];
+  if (affordable(s, f, best)) return undefined;
+  if (best) return `The next load costs ${best.price} coin. Your cities send for it once that leaves ${METAL_RESERVE} in your treasury.`;
+  if (full && !iron) return bronze && forge ? 'Your cities have metal enough.' : bronze ? 'Your cities have bronze enough.' : 'Your forges have iron and arms enough.';
+  if (!full && !METALS.some(m => goalsFor(l, s, f, m).length)) return held(l, s, f).some(p => levelOf(s, p, 'foundry')) ? 'None of your foundries can draw on copper or tin from a mine of yours.' : 'You have no foundry to make bronze in.';
+  return buysMetal(s, f) ? `Nobody you can reach has ${full ? 'iron' : 'metal'} to sell you.` : 'You have told your cities to buy none.';
 }
 
 // ---- The end of the turn ----
@@ -143,26 +205,28 @@ export interface Trade { readonly bought: number; readonly sold: number }
 const harbor = (l: Land, news: News, hex: string): string => (news.knows(hex) ? l.water.portAt.get(hex)!.name : `a harbor ${news.at(hex)}`);
 
 function sendFor(l: Land, s: CampaignState, d: Deal, news?: News): CampaignState {
-  const way = d.passage?.hexes() ?? findPath(roadsFor(l, s, d), d.start.hex, d.goal.hex, drives(s, d.from))!.hexes.slice(1), load: Goods = { [d.metal]: d.batches * BATCH[d.metal] }, ship = d.passage?.ship;
+  const way = d.passage?.hexes() ?? findPath(roadsFor(l, s, d), d.start.hex, d.goal.hex, drives(s, d.from))!.hexes.slice(1), load: Goods = { [d.ware]: d.batches * WARES[d.ware].batch }, ship = d.passage?.ship;
   const by = ship && news ? ` It goes by ship from ${harbor(l, news, ship[0]!)} to ${harbor(l, news, ship[1]!)}.` : '';
   const c: Caravan = { id: s.nextId, from: d.from, to: d.to, load, start: d.start.id, goal: d.goal.id, hex: d.start.hex, way, paid: d.price, ...(ship && { ship }) };
   if (d.to === s.player) news?.add({ kind: 'caravan', fate: 'sets out', hex: c.hex, caravan: c.id, text: `A caravan with ${loadText(load)} sets out from ${news.place(c.hex)} for ${d.goal.name}. It costs ${d.price} coin.${by}` });
   else if (d.from === s.player) news?.add({ kind: 'caravan', fate: 'sets out', hex: c.hex, caravan: c.id, text: `${FACTION_NAMES[d.to]} buys ${loadText(load)} in ${d.start.name}. The caravan sets out for ${news.place(d.goal.hex)}.${by}` });
-  return { ...setCaravans(stock(pay(s, d.to, -d.price), d.start.id, { [d.metal]: -load[d.metal]! }), [...caravansOf(s), c]), nextId: s.nextId + 1 };
+  return { ...setCaravans(stock(pay(s, d.to, -d.price), d.start.id, { [d.ware]: -load[d.ware]! }), [...caravansOf(s), c]), nextId: s.nextId + 1 };
 }
 
 /** The way that is left, or a new one when it no longer goes through, by road or by sea, whichever is cheaper. Null when there is none. */
 function wayOf(l: Land, s: CampaignState, c: Caravan): Caravan | null {
   const open = theirLand(s, c), who = drives(s, c.from), aboard = isAfloat(c), { ship: _, ...bare } = c;
-  if (holderOf(s, l.placeById.get(c.goal)!) === c.to && goesThrough(l, s, c, open)) return c;
+  // It goes on as planned. When what it was sent for is gone from there, such as a foundry the city lost to an enemy, it looks for another, and with none it goes on too.
+  const goals = goalsFor(l, s, c.to, wareOf(c.load)), goes = holderOf(s, l.placeById.get(c.goal)!) === c.to && goesThrough(l, s, c, open);
+  if (goes && (!goals.length || goals.some(p => p.id === c.goal))) return c;
   const map = roadsFor(l, s, c), cost = aboard ? new Map<string, number>() : reach(map, c.hex, Infinity, who), sea = waysBySea(l, s, c), by = aboard ? sea?.afloat(c.hex) : sea?.overland(c.hex);
   let best: { goal: Place; weight: number; passage?: Passage } | undefined;
-  for (const goal of smithies(l, s, c.to, c.load.tin ? 'tin' : 'copper')) {
+  for (const goal of goals) {
     const road = cost.get(goal.hex), passage = by?.(goal.hex);
     if (road !== undefined && (!best || road * l.freight < best.weight)) best = { goal, weight: road * l.freight };
     if (passage && (!best || passage.cost * l.freight + passage.water < best.weight)) best = { goal, weight: passage.cost * l.freight + passage.water, passage };
   }
-  if (!best) return null;
+  if (!best) return goes ? c : null;
   const { goal, passage } = best;
   return { ...bare, goal: goal.id, way: passage?.hexes() ?? findPath(map, c.hex, goal.hex, who)!.hexes.slice(1), ...(passage?.ship.length && { ship: passage.ship }) };
 }
@@ -227,17 +291,17 @@ function moveOn(l: Land, start: CampaignState, c: Caravan, news?: News): { s: Ca
   return { s };
 }
 /** What the seller gets. */
-const worth = (g: Goods): number => BATCH_COIN * ((g.tin ?? 0) / BATCH.tin + Math.floor((g.copper ?? 0) / BATCH.copper));
+const worth = (g: Goods): number => (Object.keys(WARES) as Ware[]).reduce((n, k) => n + WARES[k].coin * Math.floor((g[k] ?? 0) / WARES[k].batch), 0);
 
 /** `news` is missing when the accounts only want to know what it will bring. */
 export function tradeTurn(l: Land, start: CampaignState, news?: News): { s: CampaignState; trade: Trade } {
   let s = start;
   const coin = (): number => s.economy!.treasury[s.player].coin, had = coin(), going = caravansOf(s);
-  for (const f of [s.player, ...FACTIONS.filter(x => x !== s.player)]) { const d = deal(l, s, f); if (d) s = sendFor(l, s, d, news); }
+  for (const f of [s.player, ...FACTIONS.filter(x => x !== s.player)]) for (const want of [forBronze, forForges]) { const d = affordable(s, f, want(l, s, f)); if (d) s = sendFor(l, s, d, news); }
   const bought = coin() - had, set = caravansOf(s).slice(going.length), left: Caravan[] = [];
   for (const c of going) { const done = moveOn(l, s, c, news); s = done.s; if (done.left) left.push(done.left); }
   const sold = coin() - had - bought;
-  return { s: workAll(l, setCaravans(s, [...left, ...set])), trade: { bought, sold } };
+  return { s: workAll(l, setCaravans(s, [...left, ...set])).s, trade: { bought, sold } };
 }
 /** The same as far as the player knows: without the armies, the fleets and the caravans that he cannot see. */
 export function expected(l: Land, s: CampaignState): { s: CampaignState; trade: Trade } {

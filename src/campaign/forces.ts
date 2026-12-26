@@ -1,7 +1,7 @@
 // Everything the player has under arms, in one list (#341): his armies, those aboard ship, his fleets and what is
 // inside each of his cities. The armies window shows it. Only his own, so nothing here could tell of others.
 import type { CampaignArmy, CampaignState, CampaignUnit, ForceView } from '../shared/campaign';
-import { isGeneral } from './armies';
+import { isGeneral, weightOf } from './armies';
 import { leaderOf } from './commanders';
 import { atSea } from './fleets';
 import type { Land } from './land';
@@ -10,9 +10,8 @@ import { garrisonOf, holderOf } from './places';
 import { roomOf, shipType } from './ships';
 
 const generals = (units: readonly CampaignUnit[]): string[] => units.filter(isGeneral).map(u => u.name);
-const men = (f: ForceView): number => f.units.reduce((n, u) => n + u.men, 0);
-/** Under a general first, then the bigger one, then the older one. */
-const byWeight = (a: ForceView, b: ForceView): number => b.generals.length - a.generals.length || men(b) - men(a) || (a.id ?? 0) - (b.id ?? 0);
+/** Under a general first, then the bigger one, arms and armor counted, then the older one. */
+const byWeight = (a: ForceView, b: ForceView): number => b.generals.length - a.generals.length || weightOf(b) - weightOf(a) || (a.id ?? 0) - (b.id ?? 0);
 
 export function forces(l: Land, s: CampaignState): readonly ForceView[] {
   const news = new News(l, s), fleets = (s.fleets ?? []).filter(f => f.faction === s.player), mine = s.armies.filter(a => a.faction === s.player);

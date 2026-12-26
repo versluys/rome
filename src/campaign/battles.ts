@@ -30,7 +30,7 @@ function spec(all: readonly CampaignArmy[], side: Side, city: boolean): ArmySpec
   const a = asOne(all), spots = deploy(a.units, side, city), stand = side === 1 && (city || !!a.stand), name = FACTION_NAMES[a.faction], general = a.units.find(isGeneral);
   // Joined armies may have two generals, of whom the first leads, and two units of one name.
   const times = new Map<string, number>(), apartFrom = (n: string): string => { const k = (times.get(n) ?? 0) + 1; times.set(n, k); return k > 1 ? `${n} (${k})` : n; };
-  return { name, captain: general?.name ?? '', officers: officersOf(a), ...(!general && { led: 'captain' as const }), units: a.units.map((u, i) => ({ t: u.t, n: apartFrom(u.name), ...spots[i]!, men: u.men })), ...(stand && { stand }) };
+  return { name, captain: general?.name ?? '', officers: officersOf(a), ...(!general && { led: 'captain' as const }), units: a.units.map((u, i) => ({ t: u.t, n: apartFrom(u.name), ...spots[i]!, men: u.men, ...(u.kit && { kit: u.kit }) })), ...(stand && { stand }) };
 }
 export function battleArmies(l: Land, s: CampaignState): readonly [ArmySpec, ArmySpec] | null {
   const f = fighters(l, s);

@@ -2,7 +2,7 @@
 // (allowance, costs, snow loss) are not here: they come from data/hex/movement-10mi.json.
 import { ARMIES, FACTION_LISTS } from '../data/units';
 import type { ArmySpec, UnitClass } from '../shared/battle';
-import type { Building, Built, TaxLevel } from '../shared/campaign';
+import type { Building, Built, Good, TaxLevel } from '../shared/campaign';
 import type { FactionCode, Ore, SettlementSize, Yield } from '../shared/hexmap';
 
 /** Of the men who fled the field, how many in a hundred come back to the army. First guess. */
@@ -140,7 +140,7 @@ export const CITY_COIN: Readonly<Record<'capital' | 'town', Readonly<Record<Sett
 /** What a point of each good in data/hex/resources-10mi.json is worth beside the others, and how many points make 1 coin a turn. */
 export const COIN_WORTH: Readonly<Record<Exclude<Yield, 'grain'>, number>> = { cattle: 4, timber: 4, wine: 6 };
 export const GOODS_PER_COIN = 1000;
-/** What a mine brings in a turn. Copper and tin also go into the stores (MINE_METAL). */
+/** What a mine brings in a turn. Copper, tin and iron also go into the stores (MINE_METAL). */
 export const MINE_COIN: Readonly<Record<Ore, Readonly<Record<'major' | 'minor', number>>>> = { gold: { major: 45, minor: 18 }, silver: { major: 32, minor: 14 }, copper: { major: 10, minor: 5 }, iron: { major: 10, minor: 5 }, tin: { major: 20, minor: 12 } };
 /** So many points of grain feed ten men on foot for a turn (1 grain, docs/units/costs.md). */
 export const YIELD_PER_GRAIN = 60;
@@ -176,7 +176,7 @@ export const STARTS: Readonly<Record<'capital' | 'town', readonly (readonly [Set
 };
 /** Coin and turns of each building, for level 1 and level 2. */
 export const BUILD: Readonly<Record<Building, readonly (readonly [coin: number, turns: number])[]>> = {
-  barracks: [[250, 2], [500, 3]], range: [[200, 2]], stables: [[300, 2], [500, 3]], market: [[350, 3], [600, 4]], granary: [[250, 2], [450, 3]], shipyard: [[400, 3]],
+  barracks: [[250, 2], [500, 3]], range: [[200, 2]], stables: [[300, 2], [500, 3]], market: [[350, 3], [600, 4]], granary: [[250, 2], [450, 3]], shipyard: [[400, 3]], foundry: [[300, 2], [450, 3]], forge: [[400, 3], [600, 3]],
 };
 /** Levels a place has room for, by its size. */
 export const ROOM: Readonly<Record<'capital' | 'town', Readonly<Record<SettlementSize, number>>>> = { capital: { 1: 2, 2: 3, 3: 5, 4: 8, 5: 10 }, town: { 1: 2, 2: 3, 3: 4, 4: 5, 5: 6 } };
@@ -188,6 +188,36 @@ export const MARKET_PERCENT = [35, 75] as const;
 export const GRANARY_MORE = [150, 350] as const;
 /** Squadrons more that a harbor builds at a time. */
 export const YARD_MORE = 1;
+
+// ---- Foundries, forges, arms and armor (#359). All first guesses, tried out with tests/campaign/plans/run.ts. See "Foundries, forges and better arms" in docs/campaign-spec.md. ----
+
+/** Besides STARTS: what the seat of a faction begins with. Almadena's army is called The Forge, and it has the most iron and the least of everything else. */
+export const SEAT_STARTS: Readonly<Partial<Record<FactionCode, Built>>> = { southland: { forge: 1 } };
+/** Batches of bronze (BATCH) a foundry makes in a turn, at level 1 and 2. Level 1 is a whole caravan of tin, so nobody makes less than before there were foundries. */
+export const FOUNDRY_BATCHES = [4, 8] as const;
+/** Pieces a forge makes in a turn, at level 1 and 2, arms and armor together. Six arms are what a large mine gives. */
+export const FORGE_MAKES = [6, 10] as const;
+/** What goes into one of each. */
+export const FORGED = { arms: { iron: 1 }, armor: { iron: 1, bronze: 1 } } as const;
+/** A forge makes no armor out of the last bronze of a faction whose men need it for their own arms: two units of it, as at the start. */
+export const FORGE_LEAVES = 16;
+/** One of arms or armor is for so many men, as with bronze (docs/units/costs.md). Armor for a horse that wears it counts the same again. */
+export const KIT_MEN = { foot: 10, riders: 5 } as const;
+/** Coin for fitting one piece to the men. */
+export const KIT_COIN = { arms: 3, armor: 5 } as const;
+/**
+ * What men are worth with arms, with armor and with both, for 100 without: wherever armies are compared or a battle is settled.
+ * The Lead's stand-ins until the Sim has measured them (Dec 25).
+ */
+export const KIT_WORTH = { arms: 112, armor: 115, both: 128 } as const;
+/** Who has a forge sends for iron, or for finished pieces, while he has fewer than this of what it makes. Two units on foot. So whoever arms nobody soon stops paying. */
+export const KIT_AIM = 16;
+/** He sends for as much iron as his forges work up in so many turns, less what he has and what his mines bring in that time. */
+export const IRON_TURNS = 2;
+/** Whether stewards build forges and arm their men. Off only in tests and measurements that are about something else. */
+export const STEWARD_SMITHS = { on: true };
+/** Finished arms and armor are sold only from what a city has over this: three units on foot. */
+export const KIT_KEEPS = 24;
 
 // ---- How a city grows (#352). All first guesses, tried out with tests/campaign/plans/run.ts. See "How a city grows" in docs/campaign-spec.md. ----
 
@@ -256,7 +286,7 @@ export const STEWARD_FEED_PERCENT = 40;
 // ---- The tin road (#257). What bronze a unit takes is in src/data/units.ts, what a road costs in data/hex/movement-10mi.json. All first guesses. ----
 
 /** What a mine gives in a turn. Large to small is 3 to 1, as src/shared/hexmap.ts weighs them. */
-export const MINE_METAL = { copper: { major: 6, minor: 2 }, tin: { major: 3, minor: 1 } } as const;
+export const MINE_METAL = { copper: { major: 6, minor: 2 }, tin: { major: 3, minor: 1 }, iron: { major: 6, minor: 2 } } as const;
 /** Bronze is made in batches of so much. Real bronze has nearer nine parts of copper to one of tin. With three, a load of tin is still worth a raid and copper is not nine times the freight. */
 export const BATCH = { copper: 3, tin: 1, bronze: 4 } as const;
 /** The most of each metal one capital or town keeps. Over that its mines stand still. */
@@ -267,12 +297,18 @@ export const START_BRONZE = 16;
 export const START_MINED = 3;
 /** A faction sends for metal while it has less bronze than this, counted with what its metal will make and what is on the road. Three units, so a cut road hurts only when those are lost. */
 export const BRONZE_AIM = 28;
-/** Batches in one caravan, at least and at most. Each faction sends for one caravan a turn. */
+/** Batches in one caravan, at least and at most. Each faction sends for one caravan a turn for its foundries, and one for its forges. */
 export const LOAD = [2, 4] as const;
 /** A faction that needs bronze itself sells from its large mines only, and keeps so many batches back there. So the small tin mine at Vegas does not feed Tallas when the road from Almadena's heart is cut. */
 export const SELL_KEEPS = 2;
 /** Coin for the metal of one batch, before the freight. The seller gets it when the caravan is there. */
 export const BATCH_COIN = 12;
+/** What caravans are sent for (#359): how much is one batch, and the coin for it before the freight. Iron costs what copper does. Arms cost twice their iron, and armor its iron and bronze and as much again. */
+export const WARES: Readonly<Record<Exclude<Good, 'bronze'>, { readonly batch: number; readonly coin: number }>> = {
+  copper: { batch: BATCH.copper, coin: BATCH_COIN }, tin: { batch: BATCH.tin, coin: BATCH_COIN }, iron: { batch: 3, coin: BATCH_COIN }, arms: { batch: 4, coin: 32 }, armor: { batch: 4, coin: 56 },
+};
+/** Bronze on top of BRONZE_AIM, or alone, that a faction sends for while its forge makes armor and has little of it. */
+export const ARMOR_BRONZE = 16;
 /** So much of the movement file's land freight, times what the road costs to march, is 1 coin for each metal carried. */
 export const FREIGHT_PER_COIN = 100;
 /** Nobody sends for metal when it would leave him with less coin than this. So bread and wages come first. */

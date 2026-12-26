@@ -2,7 +2,7 @@
 // What a step costs and where a turn ends come from src/shared/march.ts. Nothing here prices a step.
 import { MARCH_UNIT, seasonOf, type CampaignArmy, type CampaignState, type PlannedMarch } from '../shared/campaign';
 import { findPath, neighbours, reach as reachable, snowbound, stepCost, turnStops, type MarchMap, type Path } from '../shared/march';
-import { armyById, enemies, farBigger, men, menOf, strongest, whoMarches, withArmy } from './armies';
+import { armyById, enemies, farBigger, farMore, men, menOf, strongest, whoMarches, withArmy } from './armies';
 import { allBlocks, heldBy, hostAt, knownBlocks, tooBig, type Block } from './blocks';
 import { run } from './flight';
 import { passName, type Land } from './land';
@@ -15,7 +15,7 @@ import { trample } from './towns';
 
 /** Why the player's army may not attack a side he can see: an army, a garrison, or all who are in a city together. Numbers only when he can count them. */
 export const outnumbered = (l: Land, s: CampaignState, a: CampaignArmy, side: readonly CampaignArmy[], foe = asOne(side)): string => (eyes(l, s)(foe.hex) === 'full'
-  ? `The ${foe.name} ${side.length > 1 ? 'have' : 'has'} ${men(menOf(foe))}. The ${a.name} has ${menOf(a)}, far too few to attack it.`
+  ? `The ${foe.name} ${side.length > 1 ? 'have' : 'has'} ${men(menOf(foe))}. The ${a.name} has ${menOf(a)}, far too few to attack it${farMore(menOf(foe), menOf(a)) ? '' : ', with the arms and armor of both'}.`
   : `The ${a.name} is far too small to attack a host the size of the ${foe.name}.`);
 /** What the army has left, on the scale of the costs. */
 const budget = (l: Land, a: CampaignArmy): number => (a.left >= l.full ? l.map.rules.allowance : a.left / MARCH_UNIT);

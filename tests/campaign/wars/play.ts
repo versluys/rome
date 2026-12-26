@@ -53,7 +53,7 @@ export interface Row {
   bare: number;
 }
 export interface Hit { turn: number; by: FactionCode; men: number; units: number; foe: number; place: boolean; seat: boolean; won: boolean }
-export interface South { copper: number; tin: number; bronze: number; ships: number; short: boolean; aim: boolean; coin: number; why?: string }
+export interface South { copper: number; tin: number; bronze: number; iron: number; arms: number; armor: number; ships: number; short: boolean; aim: boolean; coin: number; why?: string }
 export interface Load { id: number; turn: number; from: FactionCode; tin: number; sea: boolean }
 export interface Ended { by: FactionCode; on: FactionCode; place: string; from: number; to: number; marched: boolean; how: 'taken' | 'late' | 'dropped' | 'running' }
 /** Turns after which an aim that ends without its place counts as too slow. */
@@ -79,7 +79,7 @@ export function play(level: string, player: FactionCode, kind: Kind, seed: numbe
   const row: Row = { level, player, kind, seed, land: [], seats: [], others: 0, taken: 0, gains: zero(), men: zero(), generals: zero(), attacked: 0, lost: 0, fought: 0, tin: 0, open: 0, short: 0, stray: 0, lines: 0, most: 0, wars: 0, ms: 0, worst: 0, hits: [], aims: [], loads: [], mouth: [], bronze: [], force: [], south: [], bare: 0 };
   const running = new Map<FactionCode, { aim: WarAim; on: FactionCode; marched: boolean }>();
   const south = (): South => {
-    const f = 'southland', n = { copper: 0, tin: 0, bronze: 0 };
+    const f = 'southland', n = { copper: 0, tin: 0, iron: 0, bronze: 0, arms: 0, armor: 0 };
     for (const p of land.places) if (holderOf(s, p) === f) for (const g of GOODS) n[g] += storeOf(s, p.id)[g] ?? 0;
     const short = f !== player && navy(s, f) < Math.min(navy(s, player), rules.STEWARD_FLEET * 100), oks = short ? land.water.ports.filter(p => holds(s, p) === f).map(p => canBuild(land, s, p, buildable(p, f)[0]!)) : [];
     return { ...n, ships: (s.fleets ?? []).reduce((k, x) => k + (x.faction === f ? x.ships.length : 0), 0) + (s.shipyards ?? []).filter(b => b.faction === f).length, short, aim: !!s.aims?.[f], coin: s.economy!.treasury[f].coin, ...(short && { why: oks.includes(true) ? 'coin or food' : String(oks[0] ?? 'no harbor') }) };

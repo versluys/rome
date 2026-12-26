@@ -3,7 +3,7 @@
 // garrison holds only the hex of its place.
 import type { CampaignArmy, CampaignState } from '../shared/campaign';
 import { neighbours, stepCost } from '../shared/march';
-import { enemies, farMore, menOf, whoMarches } from './armies';
+import { enemies, farMore, weightOf, whoMarches } from './armies';
 import type { Land, Place } from './land';
 import { asArmy, asOne, friends, garrisonOf, holderOf, sideOf } from './places';
 import { eyes } from './sight';
@@ -16,7 +16,8 @@ export interface Block {
   readonly ground: ReadonlySet<string>;
   /** Everybody who fights when he is attacked: he alone, or all who stand in the city with him. */
   readonly side: readonly CampaignArmy[];
-  readonly men: number;
+  /** Its men, arms and armor counted (`weightOf`). */
+  readonly weight: number;
   /** The army, or the garrison as if it were one. */
   readonly army: CampaignArmy;
   /** For a garrison: its place. */
@@ -28,8 +29,8 @@ export const groundOf = (l: Land, s: CampaignState, x: CampaignArmy): Set<string
 /** Everybody who holds ground against an army, whoever knows of him: armies by id, then garrisons. A garrison lets the army of a friend through. */
 export function allBlocks(l: Land, s: CampaignState, a: CampaignArmy): Block[] {
   const out: Block[] = [];
-  for (const x of s.armies) if (enemies(x.faction, a.faction)) { const side = sideOf(l, s, x); out.push({ key: String(x.id), hex: x.hex, ground: groundOf(l, s, x), side, men: menOf(asOne(side)), army: x }); }
-  if (s.garrisons) for (const p of l.places) if (garrisonOf(s, p.id).length && enemies(holderOf(s, p), a.faction) && !friends(l, s, holderOf(s, p), a.faction)) { const army = asArmy(s, p); out.push({ key: p.id, hex: p.hex, ground: new Set([p.hex]), side: [army], men: menOf(army), army, place: p }); }
+  for (const x of s.armies) if (enemies(x.faction, a.faction)) { const side = sideOf(l, s, x); out.push({ key: String(x.id), hex: x.hex, ground: groundOf(l, s, x), side, weight: weightOf(asOne(side)), army: x }); }
+  if (s.garrisons) for (const p of l.places) if (garrisonOf(s, p.id).length && enemies(holderOf(s, p), a.faction) && !friends(l, s, holderOf(s, p), a.faction)) { const army = asArmy(s, p); out.push({ key: p.id, hex: p.hex, ground: new Set([p.hex]), side: [army], weight: weightOf(army), army, place: p }); }
   return out;
 }
 /** Those an army's faction knows of. The player knows only the ones he sees, so no answer to him can give another away. */
@@ -41,7 +42,7 @@ export function knownBlocks(l: Land, s: CampaignState, a: CampaignArmy): Block[]
 /** Who leads those that have to be fought first in a hex: the largest army there, the oldest of equals. A garrison only when no army is there. */
 export function hostAt(blocks: readonly Block[], hex: string): Block | undefined {
   let best: Block | undefined;
-  for (const b of blocks) if (b.hex === hex && (!best || (!b.place && (best.place || menOf(b.army) > menOf(best.army))))) best = b;
+  for (const b of blocks) if (b.hex === hex && (!best || (!b.place && (best.place || weightOf(b.army) > weightOf(best.army))))) best = b;
   return best;
 }
 /** Hex to whoever holds it. In the hex somebody stands in it is he; elsewhere the first of the list. */
@@ -52,4 +53,4 @@ export function heldBy(blocks: readonly Block[]): Map<string, Block> {
   return out;
 }
 /** Far too big for the army to attack. */
-export const tooBig = (b: Block, a: CampaignArmy): boolean => farMore(b.men, menOf(a));
+export const tooBig = (b: Block, a: CampaignArmy): boolean => farMore(b.weight, weightOf(a));
