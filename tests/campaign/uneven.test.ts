@@ -106,8 +106,8 @@ describe('an army attacked by one far bigger', () => {
 
   it('does the same for the player\'s army, which drops its goal and keeps its march, so nobody can pin it', () => {
     const g = field(), id = g.army('basin').id, foe = g.army('cascadia').id;
-    // Morivik marches after Tallas in the order of ids, so Tallas's army has a goal and has not got far.
-    g.s = cut(put(put(g.s, id, { hex: '-2,1' }), foe, { goal: '-2,1' }), id, 35);
+    // He stands in Morivik's land, and its army comes for him.
+    g.s = cut(put({ ...g.s, regions: { ...g.s.regions, 'r-valley': 'cascadia' } }, id, { hex: '-2,1' }), id, 35);
     g.do({ kind: 'endTurn' });
     expect(g.s.battle).toBeUndefined();
     expect(g.army('basin')).toMatchObject({ left: 400 });

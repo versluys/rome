@@ -203,9 +203,9 @@ export const GROW: Readonly<Record<'capital' | 'town', Readonly<Partial<Record<S
   capital: { 2: [300, 3], 3: [500, 4], 4: [800, 4], 5: [2500, 6] }, town: { 2: [150, 3], 3: [300, 4] },
 };
 
-// ---- Stewards, who run the other factions until Phase 5. All first guesses. ----
+// ---- Stewards, who run the factions nobody plays. All first guesses. ----
 
-/** A steward's army goes for an enemy when it has at least this many men for a hundred of his. */
+/** A steward's fleet goes for a player's when it has at least this much of its worth, in a hundred. Armies go by STEWARD_EVEN. */
 export const STEWARD_ODDS_PERCENT = 80;
 /** It goes for an army in its land that is at most this many turns of marching away. */
 export const STEWARD_TURNS = 3;
@@ -215,15 +215,37 @@ export const STEWARD_WATCH = 12;
 export const STEWARD_SALLY = 200;
 
 /**
- * How warlike the stewards are (#326). In a hundred turns in which an army of his stands idle at its post outside winter, he
- * looks round `looks` times for a weak place next to his land. He goes for one within `turns` turns of marching where he wins at
- * least `sure` battles in a hundred by the rule that settles them. All first guesses, measured over ten years, see "Wars between the others" in the spec.
+ * How strong the stewards play (#326, #342): the one place to turn them up or down. In a hundred turns outside winter without a
+ * war aim a faction chooses one in `looks`. It wants places within `turns` turns of marching, and sets out when it wins at least
+ * `sure` battles in a hundred by the rule that settles them. All first guesses, measured over ten years, see "Wars between the others" in the spec.
  */
-export const WARLIKE = { quiet: { looks: 6, sure: 95, turns: 2 }, middle: { looks: 15, sure: 90, turns: 3 }, fierce: { looks: 40, sure: 75, turns: 3 } } as const;
+export const WARLIKE = { quiet: { looks: 12, sure: 95, turns: 2 }, middle: { looks: 50, sure: 90, turns: 3 }, fierce: { looks: 70, sure: 75, turns: 3 } } as const;
 export const STEWARD_WAR: { looks: number; sure: number; turns: number } = { ...WARLIKE.middle };
-/** First guess. Nobody starts a war on a faction with less than this of the regions it began with, in a hundred. It can still be driven out of what it took. */
+/** First guess. Nobody wants a place of a faction with less than this of the regions it began with, in a hundred, unless it was his own. */
 export const STEWARD_SPARES = 60;
-/** First guess: a little better than even. Against another steward's men he goes by the odds of the rule that settles the battle, and wants to win so many in a hundred. Against the player's he counts men (STEWARD_ODDS_PERCENT). */
+
+// ---- War aims (#342). All first guesses unless a line says otherwise. ----
+
+/** An aim is given up after this many turns: two and a half years. */
+export const AIM_TURNS = 10;
+/** With a smaller chance than this, in a hundred, for all the men he could bring together, a place is hopeless. It is low because more men are raised while they gather. */
+export const AIM_HOPE = 40;
+/**
+ * What a place is worth besides what it pays, in coin a turn. `region`: a capital brings its region, which pays about as much again
+ * and will count for winning (Eric, Dec 25, #344). `harbor`: by its shelter. `goal`: the faction's own goal, about three good regions.
+ * In a hundred: `own` for what was his from the start, `seat` for his own seat.
+ */
+export const AIM_WORTH = { region: 100, harbor: { great: 60, good: 30, poor: 10 }, goal: 400, own: 200, seat: 600 } as const;
+/** Distance counts as if every place were this many turns farther, or the next village would always win. */
+export const AIM_AWAY = 2;
+/** Places worth at least so much of the best, in a hundred, are left to the lot. */
+export const AIM_CLOSE = 75;
+/** An enemy army within this many hexes of a seat could be there next turn. About a summer's march on fair ground. */
+export const AIM_GUARD = 24;
+/** While he has an aim, or more coin than STEWARD_COIN.plenty, the grain he buys may cost this share of the coin that comes in, in a hundred, instead of STEWARD_FEED_PERCENT. Without it Almadena, which buys most of its bread, sat on 6,000 coin and could not make good its losses. */
+export const AIM_FEED_PERCENT = 75;
+
+/** First guess: a little better than even. Against anybody's men he goes by the odds of the rule that settles the battle, garrison, wall and stand counted, and wants to win so many in a hundred. */
 export const STEWARD_EVEN = 55;
 
 /** With less coin than `short` he raises taxes, with more than `plenty` he lowers them. */

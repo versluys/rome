@@ -3,6 +3,7 @@
 import { seasonOf, yearOf, type CampaignState } from '../shared/campaign';
 import { snowbound } from '../shared/march';
 import { sendOut } from './admirals';
+import { setAims } from './aims';
 import { armyById, men, menOf, withArmy } from './armies';
 import { tradeTurn } from './caravans';
 import { closeBooks } from './economy';
@@ -41,7 +42,7 @@ export function nextTurn(was: Land, s: CampaignState, news: News): CampaignState
     if (detail) news.add({ kind: 'snow', hex: a.hex, army: a.id, text: `Winter catches the ${a.name} on ${passName(pass)}. It loses ${detail === 'full' ? men(lost) : 'men'}${now ? ' and can still march out' : ' and is no more'}.` });
   }
   // Ships first: their battles are settled at once, and nobody has to wait for them.
-  return walkOn(l, sendOut(l, gather(l, comeOut(l, state)), news), news, true);
+  return walkOn(l, sendOut(l, setAims(l, gather(l, comeOut(l, state))), news), news, true);
 }
 
 /** A battle neither side of which is the player's is settled inside the turn by the rule that settles any battle (#326), and what follows is the same. */

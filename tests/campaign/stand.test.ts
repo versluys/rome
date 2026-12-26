@@ -255,7 +255,7 @@ describe('an army and the garrison of its city', () => {
     const run = (guard: number): string => {
       const g = spot('9,0');
       g.s = { ...put(g.s, 2, { hex: '8,0' }), regions: { ...g.s.regions, 'r-Hood': 'basin' } };
-      size(g, 2, 240); size(g, 3, 240);
+      size(g, 2, 160); size(g, 3, 240);
       if (guard) inside(g, HOOD, guard);
       g.do({ kind: 'endTurn' });
       return g.s.battle ? 'fights' : 'keeps away';

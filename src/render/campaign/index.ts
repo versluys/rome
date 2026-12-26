@@ -29,6 +29,7 @@ import { h } from '../../ui/aar/dom';
 import type { BattleView } from '../index';
 import { groundWords } from '../land/words';
 import { loadMapFiles, openMap, type MapFiles, type MapPlace, type MapView } from '../map';
+import { joinMapSound } from '../map/sound';
 import { closeBattlePage } from '../page';
 import type { NewTown } from '../map/settlements/works';
 import { CampaignArmies } from './armies';
@@ -63,6 +64,8 @@ class OpenGame implements CampaignView, Table {
   private map: MapView | null = null;
   private armies: CampaignArmies | null = null;
   private hud: CampaignHud | null = null;
+  /** The map's sound (#340). It listens only. */
+  private sound: ReturnType<typeof joinMapSound> | null = null;
   private battle: BattleView | null = null;
   /** Between the map and a battle, when neither is open. */
   private cover: HTMLElement | null = null;
@@ -115,8 +118,8 @@ class OpenGame implements CampaignView, Table {
   canSave(): boolean { return !this.turns.fighting; }
   readonly books: CampaignView['books'] = { realm: () => this.api.realm(this.state()), city: p => this.api.city(this.state(), p), places: () => this.api.places(this.state()), forces: () => this.api.forces?.(this.state()) ?? [],
     trade: { caravans: () => this.api.trade!.caravans(this.state()), roads: () => this.api.trade!.roads(this.state()), buying: () => this.api.trade!.buying(this.state()), idle: () => this.api.trade!.idle(this.state()), partners: () => this.api.trade!.partners(this.state()) } };
-  keep(o: HouseOrder): true | string { return this.turns.keep(o); }
-  pause(on: boolean): void { this.paused = on; this.map?.pause(on); this.battle?.pause(on); }
+  keep(o: HouseOrder): true | string { const r = this.turns.keep(o); if (r !== true) this.sound?.refused(); return r; }
+  pause(on: boolean): void { this.paused = on; this.map?.pause(on); this.sound?.quiet(on); this.battle?.pause(on); }
   close(): void {
     if (this.closed) return;
     this.closed = true;
@@ -155,7 +158,7 @@ class OpenGame implements CampaignView, Table {
           endTurn: () => { void this.turns.give({ kind: 'endTurn' }); },
           order: o => { void this.turns.give(o); },
           city: place => { if (!this.turns.waiting) this.host.city(place); },
-          tell: e => { this.hud?.tell(e); if (e.kind === 'taken' && e.place) this.taken(e.place); if (e.kind === 'town') this.showTowns(townTold(this.founded, newTowns(this.api, this.state()), e)); },
+          tell: e => { this.hud?.tell(e); this.sound?.told(e); if (e.kind === 'taken' && e.place) this.taken(e.place); if (e.kind === 'town') this.showTowns(townTold(this.founded, newTowns(this.api, this.state()), e)); },
         });
         this.hud = new CampaignHud({ root: i.root, small: i.small, touch: i.touch, menu: () => this.host.menu(), realm: () => { if (!this.turns.waiting) this.host.city(null); }, ...(this.host.armies && { armies: () => { if (!this.turns.waiting) this.host.armies!(); } }), goTo: hex => this.goTo(hex) });
         this.hud.setState(s, this.books.realm());
@@ -167,8 +170,9 @@ class OpenGame implements CampaignView, Table {
     });
     if (this.closed) { map.close(); return; }
     this.map = map;
+    this.sound = joinMapSound(this.files, map.camera, { root: this.root, state: () => this.state(), places: () => this.api.places(this.state()).values(), armies: this.armies! });
     this.cover?.remove(); this.cover = null;
-    if (this.paused) map.pause(true);
+    if (this.paused) { map.pause(true); this.sound.quiet(true); }
   }
   private goTo(hex: string): void { const c = this.map?.camera, at = this.armies?.ground.net.centre(hex); if (c && at) c.panBy(at[0] - c.tx, at[1] - c.tz); }
   showForce(f: Pick<ForceView, 'kind' | 'id' | 'hex'>): void { this.armies?.showForce(f); }
@@ -194,6 +198,7 @@ class OpenGame implements CampaignView, Table {
     clearTimeout(this.redraw); this.redraw = 0;
     const c = this.map?.camera;
     if (c) this.place = { x: c.tx, z: c.tz, dist: c.dist };
+    this.sound?.close(); this.sound = null;
     this.hud?.close(); this.hud = null;
     this.map?.close(); this.map = null;
     this.armies = null;
@@ -208,6 +213,7 @@ class OpenGame implements CampaignView, Table {
     this.hud.clear();
     this.showTowns(this.founded.filter(t => !t.burnt)); // the smoke of the last order has blown away
     this.hud.setState(after, this.api.realm(after));
+    this.sound?.ordered(events, after);
     await this.armies.play(events, after);
     if (this.closed || !this.map) return;
     const same = (a: Readonly<Record<string, FactionCode>>, b: Readonly<Record<string, FactionCode>>): boolean => a === b || Object.keys(b).every(k => a[k] === b[k]);
@@ -221,7 +227,7 @@ class OpenGame implements CampaignView, Table {
     this.fought = null;
     if (id !== null && !after.battle && !this.armies.picked) this.armies.qa.select(id);
   }
-  refuse(reason: string): void { this.hud?.refuse(reason); }
+  refuse(reason: string): void { this.hud?.refuse(reason); this.sound?.refused(); }
   ready(): void { /* The map shows the state already. */ }
 
   async meet(s: CampaignState): Promise<Choice> {

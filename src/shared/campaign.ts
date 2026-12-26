@@ -307,6 +307,23 @@ export interface PendingBattle {
   readonly seed: number;
 }
 
+/**
+ * What a faction nobody plays is at war for (Phase 5, #342): one place, kept over several turns. The player is never told, on the
+ * screen, in news or in a refusal.
+ */
+export interface WarAim {
+  /** The capital or town it wants. */
+  readonly place: PlaceId;
+  /** The turn it chose this aim. */
+  readonly since: number;
+  /** 'gather': its armies are meeting at `muster`. 'attack': they are marching on the place. */
+  readonly stage: 'gather' | 'attack';
+  /** The hex where they meet. */
+  readonly muster: string;
+  /** The armies taking part, by id, smallest first. The others guard. One may be gone until the next turn begins, because it was beaten or joined another, so check that it is there. */
+  readonly armies: readonly number[];
+}
+
 export interface CampaignState {
   readonly seed: number;
   /** State of the campaign's own random numbers, so a loaded save rolls on where it stopped. */
@@ -341,6 +358,8 @@ export interface CampaignState {
   readonly fleets?: readonly CampaignFleet[];
   /** By id, smallest first. Missing while nobody builds any. */
   readonly shipyards?: readonly ShipBuild[];
+  /** War aims of the factions nobody plays (#342). A faction without one is not in it. Missing in older saves: then each chooses when its turn comes. */
+  readonly aims?: Readonly<Partial<Record<FactionCode, WarAim>>>;
   /** The player's battles, those at sea among them. */
   readonly won: number;
   readonly lost: number;
