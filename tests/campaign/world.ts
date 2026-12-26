@@ -22,7 +22,7 @@ export interface Small {
   rules?: Partial<MovementRules>;
   /** Water: hexes of `hexes` get it beside their land, all others are sea and nothing else. */
   water?: Record<string, WaterKind>;
-  harbors?: { id: string; hex: string; quality?: Harbor['quality']; town?: string }[];
+  harbors?: { id: string; hex: string; name?: string; quality?: Harbor['quality']; town?: string }[];
   /** Rivers boats go up, from the sea to the head. */
   boats?: string[][];
 }
@@ -141,6 +141,9 @@ export function check(s: CampaignState): void {
   }
   const b = s.battle, met = b && s.armies.find(a => a.id === b.defender);
   if (b && !(s.armies.some(a => a.id === b.attacker) && (met ? met.hex === b.hex : b.defender === 0 && !!b.place && !!s.garrisons?.[b.place]))) throw new Error('a battle without its armies');
+  const sites = Object.entries(s.founded ?? {});
+  if (s.founded && !sites.length) throw new Error('an empty list of founded towns');
+  if (sites.some(([id, x]) => (s.towns[id] === undefined) !== (x.ready > s.turn))) throw new Error('a town that stands too early or too late');
   if (s.armies.some(a => a.stand === false)) throw new Error('an order to stand that is none');
   if (!FACTIONS.includes(s.player)) throw new Error('no player');
 }

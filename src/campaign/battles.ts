@@ -9,6 +9,7 @@ import type { Land } from './land';
 import type { News } from './news';
 import { asArmy, asOne, garrisoned, garrisonOf, holderOf, holdsOut, mayTake, sideOf, take, withGarrison } from './places';
 import { CITY_WALL, FLED_BACK_PERCENT } from './rules';
+import { trample } from './towns';
 
 type BattleOrder = Extract<CampaignOrder, { kind: 'battle' }>;
 
@@ -106,6 +107,7 @@ export function settle(l: Land, s: CampaignState, o: BattleOrder, news: News): C
     if (!there().length && !inside) {
       state = withArmy(state, a.id, { hex: pending.hex });
       news.walked(state, won, [a.hex, pending.hex], `The ${won.name} takes the ground ${news.at(pending.hex)}.`);
+      state = trample(l, state, won, [pending.hex], news);
       if (at && mayTake(l, state, a.faction, at, place?.hex)) state = take(l, state, at, won, news);
     }
   }

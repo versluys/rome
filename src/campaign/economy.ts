@@ -22,20 +22,20 @@ type Source = 'city' | 'land' | 'mines';
 interface Gives { readonly city: number; readonly land: number; readonly mines: number; readonly grain: number; readonly pits: readonly string[] }
 const read = new WeakMap<Land, ReadonlyMap<PlaceId, Gives>>();
 
-/** A town has its share of the region's land and the mines it sits on. The capital has the rest. */
+/** A town has its share of the region's land and the mines it sits on. The capital has the rest. What a founded town has comes off the capital's part to the last bit, so the region gives as much as before. */
 function gives(l: Land, p: Place): Gives {
   let all = read.get(l);
   if (!all) read.set(l, all = new Map(l.places.map(x => [x.id, worth(l, x)] as const)));
   return all.get(p.id)!;
 }
 function worth(l: Land, p: Place): Gives {
-  const { region, towns, ores } = l.goods, r = region.get(p.region), mine = towns.get(p.key), others = l.places.filter(t => t.kind === 'town' && t.region === p.region).map(t => towns.get(t.key)!);
-  const share = p.kind === 'town' ? mine!.share : Math.max(0, 100 - others.reduce((n, t) => n + t.share, 0)), taken = new Set(others.flatMap(t => t.ores));
+  const { region, towns, ores } = l.goods, r = region.get(p.region), mine = towns.get(p.key), others = l.places.filter(t => t.kind === 'town' && !t.founded && t.region === p.region).map(t => towns.get(t.key)!);
+  const share = p.kind === 'town' ? mine!.share : Math.max(0, 100 - others.reduce((n, t) => n + t.share, 0)), less = p.kind === 'capital' ? l.places.filter(t => t.founded && t.region === p.region).map(t => worth(l, t)) : [], taken = new Set(others.flatMap(t => t.ores));
   const pits = (p.kind === 'town' ? mine!.ores : (r?.ores ?? []).filter(o => !taken.has(o))).flatMap(o => ores.get(o) ?? []), goods = GOODS.reduce((n, g) => n + (r?.yields[g] ?? 0) * COIN_WORTH[g], 0);
   return {
-    city: p.size ? CITY_COIN[p.kind][p.size] * 10_000 : 0, land: Math.floor((goods * share * 100) / GOODS_PER_COIN),
+    city: p.size ? CITY_COIN[p.kind][p.size] * 10_000 : 0, land: Math.floor((goods * share * 100) / GOODS_PER_COIN) - less.reduce((n, t) => n + t.land, 0),
     mines: pits.reduce((n, o) => n + MINE_COIN[o.ore][o.size], 0) * 10_000,
-    grain: Math.floor(((r?.yields.grain ?? 0) * share) / (100 * YIELD_PER_GRAIN)), pits: pits.map(o => `${o.name} (${o.ore})`),
+    grain: Math.floor(((r?.yields.grain ?? 0) * share) / (100 * YIELD_PER_GRAIN)) - less.reduce((n, t) => n + t.grain, 0), pits: pits.map(o => `${o.name} (${o.ore})`),
   };
 }
 const coinOf = (l: Land, p: Place, from: Source, tax: TaxLevel): number => Math.floor((gives(l, p)[from] * TAX[tax].coin) / 1_000_000);

@@ -1,11 +1,11 @@
 // The land the campaign is played on, read once from the hex files: the marching map every rule shares
 // (src/shared/march.ts), and what places are called.
-import type { CampaignWorld, PlaceId } from '../shared/campaign';
+import type { CampaignState, CampaignWorld, PlaceId } from '../shared/campaign';
 import { FACTIONS, MARCH_UNIT } from '../shared/campaign';
 import type { FactionCode, OreSite, SettlementSize, Yield } from '../shared/hexmap';
 import { marchHexes, marchMap, neighbours, type MarchMap } from '../shared/march';
-import { SIGHT_LAND } from './rules';
-import { readWaters, type Waters } from './water';
+import { FOUND, SIGHT_LAND } from './rules';
+import { readWaters, type Port, type Waters } from './water';
 
 /** "Donner Pass", "White Pass". */
 export const passName = (n: string): string => (/Pass$/.test(n) ? n : `${n} Pass`);
@@ -35,9 +35,17 @@ export interface Place {
   readonly size?: SettlementSize;
   /** The capital of a whole faction. */
   readonly seat: boolean;
+  /** Founded in this campaign (towns.ts): it is in no file, only in the Land of a state in which it stands. */
+  readonly founded?: true;
 }
 
+/**
+ * It never changes. A state in which founded towns stand has a Land of its own (`of`), with them among the places, so every rule
+ * treats them like the others. The engine asks for it once for each state (index.ts), and again where a turn begins (season.ts).
+ */
 export interface Land {
+  /** This land with the towns that were founded and stand in a state. The same object as long as those are the same. */
+  of(s: CampaignState): Land;
   /** What the hexes are like and the ground battles are fought on (fields.ts). */
   readonly world: Pick<CampaignWorld, 'tags' | 'fields'>;
   readonly map: MarchMap;
@@ -78,6 +86,29 @@ export interface Land {
   noGround(hex: string): string | null;
 }
 
+/** Harbors where a town could be founded: none holds it, none stands there, and an army can. */
+export const sitesOf = (l: Land): Port[] => l.water.ports.filter(p => !p.town && !l.placeAt.has(p.hex) && !l.noGround(p.hex));
+/**
+ * The town at a harbor, once it stands. It has the harbor's name without "Bay" or the like. Not when "Grays" would be left, which
+ * is no name, nor when a place is called that already, so that no two have one name.
+ */
+export function townAt(l: Land, p: Port, by: FactionCode = p.home): Place {
+  const taken = (n: string): boolean => l.places.some(x => x.name === n), short = p.name.replace(/ (Harbor|Bay|Mouth|Inlet)$/, ''), name = [...(/^\S+s$/.test(short) ? [] : [short]), p.name].find(n => !taken(n)) ?? `${p.name} Harbor`;
+  return { id: `town:${p.id}`, kind: 'town', key: p.id, name, hex: p.hex, region: p.region, home: by, size: FOUND.size, seat: false, founded: true };
+}
+/** `l` is the land of the files. Nothing that only the ground decides changes. */
+function grown(l: Land, up: readonly { readonly port: Port; readonly by: FactionCode }[]): Land {
+  const added = up.map(x => townAt(l, x.port, x.by)), at = new Map(added.map(p => [p.hex, p])), places = [...l.places, ...added];
+  // The harbor stays the harbor of the people it was: they build its ships.
+  const ports = l.water.ports.map(p => { const town = at.get(p.hex); return town ? { ...p, town } : p; }), portAt = new Map(ports.map(p => [p.hex, p]));
+  return {
+    ...l, places, placeAt: new Map(places.map(p => [p.hex, p])), placeById: new Map(places.map(p => [p.id, p])),
+    goods: { ...l.goods, towns: new Map([...l.goods.towns, ...added.map(p => [p.key, { share: FOUND.share, ores: [] }] as const)]) },
+    water: { ...l.water, ports, portAt, passages: l.water.passages.map(p => ({ ...p, port: portAt.get(p.hex)! })) },
+    name: (hex, town) => { const p = town ? at.get(hex) : undefined; return p ? ['at', p.name] : l.name(hex, town); },
+  };
+}
+
 export function readLand(w: CampaignWorld): Land {
   const { regions } = w.regions, terrain = new Map(w.terrain.hexes.map(t => [t.id, t])), playable = regions.flatMap(r => r.hexes);
   // Built exactly as the map view builds it (src/render/map/army/index.ts), so both agree on every step.
@@ -111,7 +142,14 @@ export function readLand(w: CampaignWorld): Land {
   const spot = (id: string): Spot => ({ id, ...read(id), near: near.get(id) ?? [] }), spots = [...known].map(spot).sort((a, b) => a.r - b.r || a.q - b.q);
   const placeOf = new Map(spots.map((x, i) => [x.id, i])), rows = new Map<number, number>();
   spots.forEach((x, i) => { if (!rows.has(x.r)) rows.set(x.r, i); });
-  return {
+  const lands = new Map<string, Land>(), land: Land = {
+    of(s) {
+      if (!s.founded) return land;
+      const up = sitesOf(land).flatMap(port => { const f = s.founded![port.id]; return f && s.towns[port.id] !== undefined ? [{ port, by: f.by }] : []; }), key = up.map(x => `${x.port.id}:${x.by}`).join();
+      let l = key ? lands.get(key) : land;
+      if (!l) lands.set(key, l = grown(land, up));
+      return l;
+    },
     world: w,
     regionOf, regionIds: regions.map(r => r.id), spots, rows, spot: hex => { const i = placeOf.get(hex); return i === undefined ? spot(hex) : spots[i]!; },
     goods: {
@@ -130,4 +168,5 @@ export function readLand(w: CampaignWorld): Land {
       return known.has(hex) ? 'That is open sea or beyond the edge of the land you can play on.' : 'That is off the edge of the map.';
     },
   };
+  return land;
 }

@@ -2,7 +2,7 @@
 // asks this for everything that has to do with ships: a fleet is picked, sent and shown in the same way as an army.
 // Where a fleet can go, the way it takes and why it cannot come from the engine (`api.sea`, and the refusals of `apply`).
 // What is seen of other fleets comes through sea.ts, and nothing here reads the state's own list for them.
-import { MARCH_UNIT, type CampaignApi, type CampaignEvent, type CampaignState, type HarborView, type PassageView, type SeaApi, type SeaOrder, type ShipView } from '../../shared/campaign';
+import { MARCH_UNIT, type CampaignApi, type CampaignEvent, type CampaignState, type HarborView, type PassageView, type SeaApi, type SeaOrder, type ShipView, type SiteView } from '../../shared/campaign';
 import { neighbours, SEASONS } from '../../shared/march';
 import { joinTips } from '../../ui/tip';
 import type { ArmiesInput, ArmyGround } from '../map/army';
@@ -16,6 +16,7 @@ import type { FigureMaker } from '../map/layers/armies';
 import { HarborMarks } from '../map/layers/harbor-marks';
 import type { MarchLayer } from '../map/layers/march';
 import { FACTION_COLORS } from '../map/layers/regions';
+import { harborSite, landFacts } from './found';
 import { boardOffers, fleetCards, fleetTag, harborName, harborWords, hurt, inspectFleet, kindOf, lookFleets, passageRow, seaAim, seaAimWords, seaTabs, shipTips, shores, splitOffers, squadrons, wearOn, type OwnFleet, type SeaOffer, type SeenFleet, type SeenShip } from './sea';
 import { SeaReports } from './sea-report';
 import { SeaShow } from './sea-show';
@@ -58,6 +59,7 @@ export interface Deck {
   /** The capital or town in a hex. */ placeAt(hex: string): SeenPlace | undefined;
   /** His armies in a hex. */ armiesAt(hex: string): readonly OwnArmy[];
   /** Everybody and everything in a hex. */ tabs(hex: string): PanelTab[];
+  /** The harbor in a hex, when a town can be founded there or is being built (#316). */ site(hex: string): SiteView | undefined;
   /** The figures on the stage are others now. */ changed(): void;
   /** Everybody on the stage, armies too. */ figures(): readonly Figure[];
 }
@@ -229,7 +231,8 @@ export class Fleets {
       if (this.sel) return { ...inspectFleet(this.sel.fleet, this.types), tabs: this.d.tabs(this.sel.fleet.hex) };
       const h = this.harbors.get(this.port!)!, w = harborWords(h, s, this.passages.find(p => p.hex === h.hex));
       this.orders = w.orders;
-      return { ...w.state, tabs: this.d.tabs(h.hex) };
+      const site = harborSite(this.d.site(h.hex), s.player), { state } = w;
+      return { ...state, facts: [...site.facts, ...(state.facts ?? [])], lines: [...site.lines, ...state.lines], acts: [...site.acts, ...(state.acts ?? []).map(a => (site.acts.length ? { ...a, main: false } : a))], tabs: this.d.tabs(h.hex) };
     }
     const key = `${u.fleet.id}|${u.fleet.hex}|${u.fleet.left}|${s.turn}|${this.shore?.join() ?? ''}`;
     if (key !== this.lit) {
@@ -275,7 +278,7 @@ export class Fleets {
       const offers = this.offers(u);
       this.orders = new Map(offers.list.map(o => [o.id, o.order]));
       const storm = api.sea.storm?.(s, f.id), run = this.refuge(u);
-      return { ...out, facts: [...(storm ? [{ text: `Storm danger: ${storm}% if it stays at sea`, tip: STORMS, bad: true as const }] : []), ...run.facts, { ...load, ...(run.facts.length && { more: true as const }) }], lines: [...run.lines, ...offers.no], acts: [...run.acts, ...offers.acts.map(a => (run.acts.length ? { id: a.id, label: a.label, ...(a.tip && { tip: a.tip }) } : a))],
+      return { ...out, facts: [...(storm ? [{ text: `Storm danger: ${storm}% if it stays at sea`, tip: STORMS, bad: true as const }] : []), ...run.facts, { ...load, ...(run.facts.length && { more: true as const }) }, ...(f.army ? landFacts(this.d.site(f.hex)) : [])], lines: [...run.lines, ...offers.no], acts: [...run.acts, ...offers.acts.map(a => (run.acts.length ? { id: a.id, label: a.label, ...(a.tip && { tip: a.tip }) } : a))],
         help: joinTips(left < 0.4 ? 'It has no movement left. End the turn to rest the crews.' : `${tap} the water to ${touch ? 'see the way there, and again to sail' : 'sail there'}. The pale area is as far as it gets this turn.`, this.pickable().length > 0 && `${tap} squadrons to split them off.`, shipTips(f.ships)) };
     }
     delete out.note;

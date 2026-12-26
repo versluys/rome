@@ -11,6 +11,7 @@ import { asArmy, asOne, cityOf, friends, garrisoned, garrisonOf, holderOf, holds
 import { roll } from './rng';
 import { ROUND_PERCENT } from './rules';
 import { eyes, posts } from './sight';
+import { trample } from './towns';
 
 /** Why the player's army may not attack a side he can see: an army, a garrison, or all who are in a city together. Numbers only when he can count them. */
 export const outnumbered = (l: Land, s: CampaignState, a: CampaignArmy, side: readonly CampaignArmy[], foe = asOne(side)): string => (eyes(l, s)(foe.hex) === 'full'
@@ -224,6 +225,7 @@ export function walk(l: Land, s: CampaignState, a: CampaignArmy, to: string, new
     if (n || text) news.walked(s, a, p.hexes.slice(from, n + 1), text ?? words(hex));
     cuts.forEach(c => c.who.forEach(x => news.spot(x)));
     news.look(next);
+    next = trample(l, next, a, p.hexes.slice(1, n + 1), news);
     // Whoever walks into a place of the enemy with nobody inside has taken it.
     for (const h of p.hexes.slice(1, n + 1)) { const x = l.placeAt.get(h); if (x && mayTake(l, next, a.faction, x, to) && !garrisonOf(next, x.id).length) next = take(l, next, x, a, news); }
     return next;

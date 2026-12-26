@@ -474,7 +474,7 @@ Before the books are closed at the end of a turn (`src/campaign/treasurer.ts`), 
 
 ## Ships
 
-Spiral 5, first slice (#316). Eric, Dec 24: "Set up subagents to start working on spiral 5 (naval)". The map, the harbor panel and the drawing came on later branches, and trade ships after them: "Metal by ship". **Not in it:** cities on islands and remote coast, naval supply, the lake fleet on Lake Pend Oreille.
+Spiral 5, first slice (#316). Eric, Dec 24: "Set up subagents to start working on spiral 5 (naval)". The map, the harbor panel and the drawing came on later branches, and trade ships after them: "Metal by ship". Then new towns: "Founding a town". **Not in it:** naval supply, the lake fleet on Lake Pend Oreille.
 
 **A campaign in which nobody builds a ship is exactly the campaign it was.** The state then has no `fleets` and no `shipyards`, and older saves load as they are.
 
@@ -695,6 +695,24 @@ From issue #229 (Phase 4). `battleSite` in `src/campaign/fields.ts` says where t
 - **No battle starts again by itself.** The attacker has no march left and no goal, so another attack needs another order in another turn.
 - `won` and `lost` count the player's battles. A draw counts as neither.
 
+## Founding a town
+
+Spiral 5 (#316). Eric, Dec 25: "Found new towns. Land men at a harbor without a town and pay coin; a small town starts there." `sites` in `src/shared/campaign.ts`, the order `found`.
+
+- **Where.** At a harbor that no town holds and whose hex has no capital or town. There are 13 on the map. Three lie two or more hexes from any place: Bodega Harbor, Cuyler Harbor and Grays Harbor.
+- **In anybody's region.** The region can be another faction's. The town is then a foothold there, like a town that holds out when its capital falls.
+- **What it takes.** An army in the harbor's hex, by sea or on foot, with no army of another faction in it. Whole units of it stay as settlers, 60 to 160 men together. No general and no guard settles. They leave the army for good, and an army that settles whole is gone. 400 coin, paid at once. All numbers are first guesses (`FOUND` in `src/campaign/rules.ts`). An army aboard a fleet has to land first. Of two armies in the hex one settles, so men of both have to join first.
+- **It stands four turns later,** at the start of the turn, as a town of size 1 with nobody inside. The books of the old turn are closed before, so it pays from the end of its first turn on.
+- **Its name** is the harbor's without "Harbor", "Bay", "Mouth" or "Inlet". Not when a single word with an s at its end would be left (Grays, Bechers), nor when a place is called that already (Humboldt, Umpqua, Willapa). Multnomah is the name of a capital too, so its harbor's town is Multnomah Harbor.
+- **While it is being built** it is no place yet: nothing is held, paid or built there. An army of another faction that ends a step in the hex destroys it, and coin and settlers are lost. That goes for a march through it, a flight, a battle won there and a landing. Men of a fallen garrison who run past are no army, and two factions that trade metal and never fight leave each other's alone. Whoever sees it is told who it was. The founder is told in any case. An army of the founder can stand there and guard it.
+- **What it gives.** What any town of size 1 does: a little coin, and the harbor with its yard. It takes 15 in a hundred of what the region's land gives, from whoever has the capital's part. What it has comes off that part exactly, so the region gives as much as before. Mines and the men of the region stay with the capital. At size 1 it trains nobody.
+- **Its harbor** belongs to whoever holds the town. Ships others were building there are lost when it stands. It builds ships only while its holder has the region too, as in every town, and it builds those of the people whose harbor it was.
+- **Tin still comes over the desert** (Eric, Dec 22). A town of Tallas at San Diego or San Pedro opens a way that is partly by sea, but it goes on by road through Vegas or Inyo and costs more than the road. Whoever holds those two still shuts it. The tests hold this for all 13.
+- **From then on it is a town like any other:** it is garrisoned, taken, seen and lost by the same rules.
+- **Who.** Only the player founds towns for now. A steward defends one he holds. He takes back what his faction founded or began with. One that the player founded in his land he goes for only as he goes for any weak place next door, now and then.
+- **How the rules know it.** `Land` in `src/campaign/land.ts` is the map and its places as the files have them, and never changes. `Land.of(state)` gives the same with the founded towns that stand among the places, the harbors and the shares. Every rule is handed that one, so none has to ask whether a town was founded. It is made once for each set of towns.
+- **Old saves** have none, and load as before.
+
 ## Settling a battle
 
 Eric, Dec 24, wanted to settle hopeless battles without playing them. Since #326 every battle on land can be settled. The aim: a settled battle is won as often, and costs as many men, as the same battle fought in the real battle rules with the computer on both sides. The rule and its numbers are read off such battles: "Settling: the measured battles".
@@ -738,6 +756,7 @@ All in `src/campaign/rules.ts`, except the six hexes round an army, which are in
 | Settling: the luck of one unit | 10 to 190 in a hundred for the winner, 50 to 150 for the beaten | By eye. The other numbers of the rule are measured |
 | Garrisons | 1, 2 and 3 units at sizes 3, 4 and 5, and one more in the seat | The Lead's guess. He can settle every one of them since #326 |
 | The second army | 2 foot, 1 skirmishers, 1 archers | Big enough that a main army has to fight it |
+| Founding a town | 400 coin, 60 to 160 settlers, 4 turns, size 1, 15 in a hundred of the land | The Lead's guesses. In land of his own it brings about 3 coin a turn more, in the land of others 3 to 9 |
 | Stewards: how far they go for an army | 3 turns of marching | Beyond that he is gone before they arrive |
 | Stewards: near a post | 12 hexes | The distance at which the player sees an army |
 | Stewards: men who come out of a capital | 200 more than the garrison | So that a chased band stays inside |

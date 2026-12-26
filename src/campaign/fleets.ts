@@ -14,6 +14,7 @@ import { newArmy, pick, tooMany } from './ranks';
 import { FLEET_SIZES, REFIT } from './rules';
 import { crewEats, roomOf, SHIP_LIST, SHIPS, shipType } from './ships';
 import { eyes } from './sight';
+import { trample } from './towns';
 import { holds, mayEnter, type Port } from './water';
 
 type Of<K extends SeaOrder['kind']> = Extract<SeaOrder, { kind: K }>;
@@ -209,7 +210,7 @@ function land(l: Land, s: CampaignState, f: CampaignFleet, to: string, news: New
   news.trod.add(to);
   news.add({ kind: 'sailed', hex: to, fleet: f.id, army: a.id, text: `The ${a.name} goes ashore ${news.at(to)}.` });
   news.look(state);
-  return theirs ? take(l, state, theirs, ashore, news) : state;
+  return theirs ? take(l, state, theirs, ashore, news) : trample(l, state, ashore, [to], news);
 }
 
 /** The orders to ships that are not voyages, for the player. Words when refused. */

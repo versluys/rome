@@ -211,7 +211,7 @@ it('the card of a hex has names and numbers, and what they mean behind them', ()
     expect(placeCard(h, terrain.get(h.id), undefined, { region: of.get(h.id), sight: m.sightOf(h.id) }, false)).not.toContain('data-tip');
   });
   expect(tipped).toBeGreaterThan(100);
-  expect([...labels].sort()).toEqual(['Copper', 'Garrison', 'Gold', 'Ground', 'Ground held', 'Harbor', 'Held by', 'Holds', 'Iron', 'Marching cost', 'Movement', 'Pass', 'Region', 'Sight', 'Silver', 'Tin', 'Worth', 'Yields'].filter(l => l !== 'Ground held' || labels.has(l)));
+  expect([...labels].sort()).toEqual(['Copper', 'Garrison', 'Gold', 'Ground', 'Ground held', 'Harbor', 'Held by', 'Holds', 'Iron', 'Marching cost', 'Movement', 'New town', 'Pass', 'Region', 'Sight', 'Silver', 'Tin', 'Worth', 'Yields'].filter(l => l !== 'Ground held' || labels.has(l)));
 });
 
 it('the key of a survey is colors and names', () => {

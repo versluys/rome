@@ -31,6 +31,9 @@ const CSS = `
 #mapRoot .mlabels .cap.held::before{display:none}
 #mapRoot .mlabels .town{font:600 12.5px/1 "Cinzel",Georgia,serif;color:#fdf3dc;text-shadow:0 0 2px #1a1008,0 0 4px #1a1008,0 1px 5px rgba(0,0,0,.9)}
 #mapRoot .mlabels .town.of{padding:2px 5px 2px 5px;border-left:4px solid var(--fc);border-radius:3px;background:rgba(24,16,8,.55)}
+#mapRoot .mlabels .town.works{border:1px dashed #ffe9b0;border-left:4px solid var(--fc);padding:3px 6px 3px 4px;background:rgba(24,16,8,.74)}
+#mapRoot .mlabels .town.works b{margin-left:6px;font:700 1em/1 "Alegreya Sans",system-ui,sans-serif;color:#ffd970}
+#mapRoot .mlabels .town.works .ham{margin:0 5px 0 0;height:.95em;width:.95em;stroke-width:2.4}
 #mapRoot .mlabels .cap.none::before{background:rgba(24,16,8,.55);border-color:var(--fc)}
 #mapRoot .mlabels svg{width:.92em;height:1.05em;margin:0 0 0 6px;vertical-align:-.12em;overflow:visible;fill:none;stroke:#ffe9b0;stroke-width:2.2;stroke-linejoin:round}
 #mapRoot .mlabels svg.in{fill:#ffe9b0}
@@ -78,7 +81,8 @@ type Kind = 'cap' | 'town' | 'peak' | 'pass' | 'range' | 'river' | 'xing';
 interface Placed { el: HTMLDivElement; x: number; y: number; z: number; minor: boolean; kind: Kind; w: number; h: number; /** Rivers: a point downstream that sets the slant, and how far out the name still shows (share of the farthest view). */ to?: [number, number, number]; upTo?: number; /** Capitals: their hex and region. */ hex?: string; region?: string; /** Towns: km from the middle to the edge as drawn, 0 when not drawn. */ edge?: () => number; town?: TownName; /** Whose it is and whether anybody guards it, as the name shows it now. */ mark?: string; /** The flag of the generals inside, and what it shows. */ flag?: { readonly el: HTMLDivElement; readonly key: string; readonly w: number; readonly h: number; at?: FlagSpot } }
 /** Whether anybody guards a place: a full shield, a dashed empty one, or none when he cannot see in from here (#297). */
 export interface PlaceMark { readonly faction: FactionCode; readonly guard?: 'in' | 'no'; /** How many generals he sees inside: each has a flag with a star over the place (#341). */ readonly generals?: number }
-export interface TownName { /** `town:<id>` */ id?: string; hex?: string; name: string; x: number; z: number; edge: () => number }
+export interface TownName { /** `town:<id>` */ id?: string; hex?: string; name: string; x: number; z: number; edge: () => number; /** Founded in this campaign (#316), so it lies right at its harbor, whose mark takes the place under it. */ founded?: true; /** Still being built (#316): its founder's color, and how long. It can be read from farther off, as long as the buildings are drawn. */ building?: { readonly color: string; readonly says: string } }
+const HAMMER = '<svg class="ham" viewBox="0 0 18 18"><path d="M10.2 7.8L3.4 14.6M6.4 4.6L9 2L15.6 8.6L13 11.2Z"/></svg>';
 
 export class LabelLayer implements MapLayer {
   private readonly root: HTMLDivElement;
@@ -154,6 +158,7 @@ export class LabelLayer implements MapLayer {
       if (have) { this.items.push(have); old.delete(t); continue; }
       const el = this.add(t.name, [t.x, t.z], 'town', 'town', false), it = this.items[this.items.length - 1]!;
       it.town = t; it.edge = t.edge;
+      if (t.building) { el.classList.add('works', 'of'); el.style.setProperty('--fc', t.building.color); el.insertAdjacentHTML('afterbegin', HAMMER); const b = document.createElement('b'); b.textContent = t.building.says; el.append(b); }
       this.dress(it); this.fly(it);
       it.w = el.offsetWidth; it.h = el.offsetHeight;
     }
@@ -238,13 +243,17 @@ export class LabelLayer implements MapLayer {
     for (const it of this.items) {
       if (it.edge) {
         // Under the town, or over it when that place is taken; otherwise not at all.
-        const e = kmPx > TOWN_NAME_PX && this.capitals ? it.edge() : 0, f = e ? this.camera.toScreen(it.x, this.ctx.groundY(it.x, it.z - e), it.z - e) : null, n = e ? this.camera.toScreen(it.x, this.ctx.groundY(it.x, it.z + e), it.z + e) : null;
-        const open = f && n && f.x > -60 && f.x < w + 60 && f.y > 0 && f.y < h + 20 ? [f.y + 3, n.y - it.h - 8].filter(t => !hits([f.x - it.w / 2, t, f.x + it.w / 2, t + it.h])) : [];
-        const spot = open.find(t => !quays.some(q => Math.abs(q.x - f!.x) < it.w / 2 + 12 && q.y > t - 6 && q.y < t + it.h + 14)) ?? open[0];
+        const e = (kmPx > TOWN_NAME_PX || it.town?.building) && this.capitals ? it.edge() : 0, f = e ? this.camera.toScreen(it.x, this.ctx.groundY(it.x, it.z - e), it.z - e) : null, n = e ? this.camera.toScreen(it.x, this.ctx.groundY(it.x, it.z + e), it.z + e) : null;
+        const under = f && n && f.x > -60 && f.x < w + 60 && f.y > 0 && f.y < h + 20 ? [[f.x - it.w / 2, f.y + 3], [f.x - it.w / 2, n.y - it.h - 8]] as [number, number][] : [];
+        // Under a new town is its harbor, and over it an army or the flag of a general inside. Its name then goes beside it.
+        if (under.length && it.town?.founded) { const r = this.camera.toScreen(it.x + e, it.y, it.z), c = this.camera.toScreen(it.x, it.y, it.z); if (r && c) { const right = r.x + 6, left = 2 * c.x - right - it.w; for (const top of [r.y - it.h / 2, n!.y - it.h - 8, f!.y + 3]) under.push([right, top], [left, top], [left - 24, top]); } } // the last is past its own harbor's mark
+        const open = under.filter(([l, t]) => !hits([l, t, l + it.w, t + it.h]));
+        const spot = open.find(([l, t]) => !quays.some(q => q.x > l - 12 && q.x < l + it.w + 12 && q.y > t - 6 && q.y < t + it.h + 14)) ?? open[0];
         it.el.style.display = spot === undefined ? 'none' : '';
         if (spot === undefined) continue;
-        boxes.push([f!.x - it.w / 2, spot, f!.x + it.w / 2, spot + it.h]);
-        it.el.style.transform = `translate(${f!.x - it.w / 2}px,${spot}px)`;
+        const [l, t] = spot;
+        boxes.push([l, t, l + it.w, t + it.h]);
+        it.el.style.transform = `translate(${l}px,${t}px)`;
         continue;
       }
       const on = it.kind === 'cap' ? this.capitals : it.kind === 'river' ? this.rivers && this.visible : it.kind === 'xing' ? this.rivers && this.crossings : this.visible;

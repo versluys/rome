@@ -4,6 +4,7 @@ import type { Place, Site } from './layout';
 import type { HarborPlace, HarborSite } from './harbor';
 import { hexAt } from '../hexmath';
 import { halfKm } from '../rivers';
+import type { NewTown } from './works';
 
 /** Capitals, towns and villages in the style of the faction that holds their region. `radiusM`: of a hex, because the file has none for a village. */
 export function placesOf(f: SettlementsFile, regions: RegionsFile, radiusM: number): Place[] {
@@ -15,13 +16,13 @@ export function placesOf(f: SettlementsFile, regions: RegionsFile, radiusM: numb
   ];
 }
 
-/** Harbors in the style of the faction that holds their hex, or the nearest capital's. */
-export function harborsOf(list: readonly Harbor[], regions: RegionsFile, towns: SettlementsFile['towns']): HarborPlace[] {
+/** Harbors in the style of the faction that holds their hex, or the nearest capital's. A town founded there (#316) gives its harbor its own look. The landing stays where it is, also in a campaign that is loaded. */
+export function harborsOf(list: readonly Harbor[], regions: RegionsFile, towns: SettlementsFile['towns'], founded: readonly NewTown[] = []): HarborPlace[] {
   const by = new Map(regions.regions.flatMap(r => r.hexes.map(h => [h, r] as const)));
   return list.map(h => {
     const near = () => regions.regions.reduce((a, b) => (Math.hypot(a.xy[0] - h.xy[0], a.xy[1] - h.xy[1]) <= Math.hypot(b.xy[0] - h.xy[0], b.xy[1] - h.xy[1]) ? a : b));
     const town = towns.find(t => t.holds.some(o => o.kind === 'harbor' && o.id === h.id)), cap = near(), beside = Math.hypot(cap.xy[0] - h.xy[0], cap.xy[1] - h.xy[1]) < 17000, home = town ?? (beside ? cap : undefined);
-    return { ...(home && { home: [home.xy[0] / 1000, home.xy[1] / 1000] as const }), id: h.id, hex: h.hex, x: h.xy[0] / 1000, z: h.xy[1] / 1000, quality: h.quality, style: (by.get(h.hex) ?? near()).faction };
+    return { ...(home && { home: [home.xy[0] / 1000, home.xy[1] / 1000] as const }), id: h.id, hex: h.hex, x: h.xy[0] / 1000, z: h.xy[1] / 1000, quality: h.quality, style: founded.find(t => t.id === h.id && t.turns === undefined)?.by ?? (by.get(h.hex) ?? near()).faction };
   });
 }
 

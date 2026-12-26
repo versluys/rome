@@ -5,7 +5,7 @@
 // as an optional field. SAVE_FORMAT goes up only when an existing field changes meaning or goes away,
 // and then src/saves/ gets a step that upgrades the older format.
 import type { ArmySpec, Side, Wall } from './battle';
-import type { BattlefieldsFile, BattleMap, BattleSquare, BattleTagsFile, FactionCode, HexGridFile, HexTerrainFile, MovementFile, RegionsFile, ResourcesFile, RiverHexesFile, RoadsFile, Season, SettlementsFile } from './hexmap';
+import type { BattlefieldsFile, BattleMap, BattleSquare, BattleTagsFile, FactionCode, HexGridFile, HexTerrainFile, MovementFile, RegionsFile, ResourcesFile, RiverHexesFile, RoadsFile, Season, SettlementsFile, SettlementSize } from './hexmap';
 import { SEASONS } from './march';
 
 // ---- Names ----
@@ -74,6 +74,27 @@ export type PlaceId = string;
  */
 export type TaxLevel = 'low' | 'normal' | 'high';
 export const TAX_LEVELS: readonly TaxLevel[] = ['low', 'normal', 'high'];
+
+/** A town that did not stand when the campaign began. */
+export interface FoundedTown {
+  readonly by: FactionCode;
+  /** The turn at whose start it stands. Before that it is a building site, which any army of an enemy that comes in destroys. */
+  readonly ready: number;
+}
+
+/** A harbor where a town could be founded, or is being built (#316). Once it stands it is a place like any other, in `places`. */
+export interface SiteView {
+  /** The harbor's id, which the town will have too: its `PlaceId` is `town:` and this. */
+  readonly id: string;
+  /** What the town will be called. */
+  readonly name: string;
+  readonly hex: string;
+  readonly region: string;
+  /** While it is being built. */
+  readonly building?: { readonly by: FactionCode; readonly turns: number };
+  /** For the player: what it costs, and for each of his armies in that hex which units may settle, or why not in plain words. Missing while it is being built. */
+  readonly offer?: { readonly coin: number; /** The fewest and the most settlers. */ readonly men: readonly [number, number]; readonly turns: number; readonly armies: readonly { readonly army: number; readonly units: readonly number[]; readonly ok: true | string }[] };
+}
 
 /** What a faction owns. Never below 0. */
 export interface Treasury { readonly coin: number; readonly grain: number }
@@ -251,6 +272,8 @@ export interface CampaignState {
   /** Owner by region id, then by town id. */
   readonly regions: Readonly<Record<string, FactionCode>>;
   readonly towns: Readonly<Record<string, FactionCode>>;
+  /** Towns founded in this campaign, by the harbor they stand at (`HarborView.id`), which is the town's id in `towns` too (#316). Not in `towns` while it is being built. Missing when there is none, and in older saves. */
+  readonly founded?: Readonly<Record<string, FoundedTown>>;
   /** By id, smallest first. */
   readonly armies: readonly CampaignArmy[];
   /** The men inside capitals and towns (spiral 1). A place that is not in it stands empty. Missing in older saves: then every place does. Ask `places`, never read it. */
@@ -315,6 +338,11 @@ export type CampaignOrder =
   | { readonly kind: 'disband'; readonly units: readonly number[] }
   /** Buy this much grain with coin, at a poor price. For land that cannot feed its army before there is trade (Eric, Dec 23). */
   | { readonly kind: 'buyGrain'; readonly grain: number }
+  /**
+   * Found a town at a harbor that has none (Eric, Dec 25, #316): the army stands in the harbor's hex. `settlers` are units
+   * of it whose men put down their arms and stay for good. Coin is paid at once, and the town stands some turns later.
+   */
+  | { readonly kind: 'found'; readonly army: number; readonly settlers: readonly number[] }
   /** How the pending battle ended. winner -1 is a draw. */
   | { readonly kind: 'battle'; readonly winner: Side | -1; readonly units: readonly [readonly UnitOutcome[], readonly UnitOutcome[]] }
   | { readonly kind: 'endTurn' };
@@ -372,6 +400,10 @@ export interface PlaceView {
   readonly region: string;
   /** Who holds it. Common knowledge, like the borders. */
   readonly faction: FactionCode;
+  /** How big it is now, from 1 to 5. */
+  readonly size?: SettlementSize;
+  /** Founded in this campaign (#316): it is not in the settlement file, so the map draws it from here. */
+  readonly founded?: true;
   /** The garrison, by the rules of `Sighting`: `units` only at `full`, an empty list when nobody is inside. Missing when he cannot see the place now. */
   readonly garrison?: Sighting & { readonly units?: readonly CampaignUnit[] };
 }
@@ -446,7 +478,7 @@ export interface CampaignEvent {
    * ashore. `ships`: a ship is ready, lost with its harbor, or another faction's fleet came into sight. `seaBattle`: see `sea`.
    * `caravan`: one of his set out, came in, was stopped or was taken, or he took another's.
    */
-  readonly kind: 'marched' | 'met' | 'battle' | 'snow' | 'turn' | 'spotted' | 'slipped' | 'sheltered' | 'taken' | 'ranks' | 'trained' | 'hungry' | 'general' | 'sailed' | 'ships' | 'seaBattle' | 'caravan';
+  readonly kind: 'marched' | 'met' | 'battle' | 'snow' | 'turn' | 'spotted' | 'slipped' | 'sheltered' | 'taken' | 'ranks' | 'trained' | 'hungry' | 'general' | 'sailed' | 'ships' | 'seaBattle' | 'caravan' | 'town';
   readonly text: string;
   readonly hex?: string;
   readonly army?: number;
@@ -454,6 +486,8 @@ export interface CampaignEvent {
   readonly fleet?: number;
   /** For `caravan`: which one, and what became of it. `raided`: he took it from others. `sunk`: a winter storm took the ship it was on (#316). */
   readonly caravan?: number;
+  /** For `town` (#316): a town was begun, stands now, or was destroyed while it was being built. */
+  readonly town?: 'begun' | 'stands' | 'lost';
   readonly fate?: 'sets out' | 'arrives' | 'turns back' | 'taken' | 'raided' | 'sunk';
   /** For `seaBattle`. */
   readonly sea?: SeaBattleReport;
@@ -634,6 +668,8 @@ export interface CampaignApi {
   /** One of the player's own places, or null when it is not his: what he cannot see of another's is not told. */
   city(s: CampaignState, place: PlaceId): CityView | null;
   summary(s: CampaignState): CampaignSummary;
+  /** The harbors he has found where a town could be founded or is being built (#316). Optional only until the stub in tests/gates/campaign.test.ts has it. */
+  sites?(s: CampaignState): readonly SiteView[];
   /** Everything the player has under arms (#341): armies, those under a general first, then fleets, then what is inside his places. Optional only until the stub in tests/gates/campaign.test.ts has it. */
   forces?(s: CampaignState): readonly ForceView[];
   /** Same state, same text, on every browser. */

@@ -13,7 +13,7 @@ const ROCK = rgb('#8d8475'), ROCK_LIT = rgb('#a89d8a'), ROCK_DARK = rgb('#6d6558
 const DYED = rgb('#ffffff'), DYED_DARK = rgb('#c9c9c9');
 
 /** A squared timber from one point to another. */
-function beam(s: Solid, a: P3, b: P3, w: number, c: Rgb): void {
+export function beam(s: Solid, a: P3, b: P3, w: number, c: Rgb): void {
   const m: P3 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
   for (const k of [-w, w]) {
     s.face([[a[0] - w, a[1], a[2] + k], [a[0] + w, a[1], a[2] + k], [b[0] + w, b[1], b[2] + k], [b[0] - w, b[1], b[2] + k]], c, m);
