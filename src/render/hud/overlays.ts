@@ -6,6 +6,7 @@ import type { BattleSetup } from '../setup';
 import type { BattleStateView } from '../sim-view';
 import { fmtTime, tickSeconds } from './hud';
 import { SIDE } from './faction-colors';
+import { kitHtml } from './kit-marks';
 
 export function showStart(): void { $('startOv').classList.remove('hide'); }
 /** A campaign battle ends when it is decided, so it does not offer Keep watching. */
@@ -17,7 +18,7 @@ export function hideEnd(): void { $('endOv').classList.add('hide'); }
 export function endVisible(): boolean { return !$('endOv').classList.contains('hide'); }
 
 /** The numbers of a unit the results show. */
-export type UnitCount = Pick<Unit, 'side' | 'name' | 'start' | 'killed' | 'fled' | 'n'> & { readonly kills: number };
+export type UnitCount = Pick<Unit, 'side' | 'name' | 'start' | 'killed' | 'fled' | 'n' | 'kit'> & { readonly kills: number };
 export interface BattleEnd { readonly units: readonly UnitCount[]; readonly winner: Side | -1; readonly tick: number }
 
 function verdict(S: BattleEnd, me: Side): string {
@@ -35,7 +36,7 @@ function table(S: BattleEnd, side: Side, name: string, campaign: boolean): strin
   const row = (n: string, a: number, b: number, c: number, d: number, e: number) => `<tr><td>${n}</td><td>${a}</td><td>${b}</td><td>${c}</td><td>${d}</td><td>${e}</td></tr>`;
   const sum = (k: 'start' | 'killed' | 'fled' | 'n' | 'kills') => us.reduce((a, u) => a + u[k], 0);
   return `<h2 style="color:${SIDE[side].light}">${name}</h2><table><thead><tr><th>Unit</th><th>Start</th><th>Killed</th><th>${termHtml('Fled', campaign ? FLED : undefined, true)}</th><th>Left</th><th>Kills</th></tr></thead><tbody>`
-    + us.map(u => row(u.name, u.start, u.killed, u.fled, u.n, u.kills)).join('')
+    + us.map(u => row(u.name + kitHtml(u.kit, true), u.start, u.killed, u.fled, u.n, u.kills)).join('')
     + `<tr class="tot"><td>Total</td><td>${sum('start')}</td><td>${sum('killed')}</td><td>${sum('fled')}</td><td>${sum('n')}</td><td>${sum('kills')}</td></tr></tbody></table>`;
 }
 

@@ -56,6 +56,8 @@ export interface Commands {
   city(place: string): void;
   /** An event is on show now: say it. */
   tell(e: CampaignEvent): void;
+  /** He picks something, or lets go of it. */
+  picks?(): void;
 }
 
 type Own = Marcher & { army: OwnArmy };
@@ -624,6 +626,7 @@ export class CampaignArmies implements MapArmies {
   // ---- orders ----
 
   select(u: Marcher | null): void {
+    this.on.picks?.();
     if (u === this.sel && !this.city && !this.sea?.active && !this.tin?.sel) return;
     this.sea?.clear(); this.tin?.clear();
     for (const x of this.units) if (x.fig) x.fig.selected = false;

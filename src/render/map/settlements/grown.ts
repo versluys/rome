@@ -28,7 +28,7 @@ const ON_LAND: readonly Craft[] = ['foundry', 'forge', 'barracks', 'market', 'st
 /** These need room or make smoke, so they would rather stand outside a wall. */
 const OUTSIDE: ReadonlySet<Craft> = new Set(['stables', 'range', 'foundry', 'forge']);
 /** That a city makes bronze and arms is to be seen from afar (#359): its smiths choose first, stand at one of its sides where nothing hides them, and are drawn this much larger, by the size of the place. */
-const SMITHS: ReadonlySet<Craft> = new Set(['foundry', 'forge']), LARGE: Readonly<Record<SettlementSize, number>> = { 1: 1.2, 2: 1.25, 3: 1.35, 4: 1.5, 5: 1.55 };
+const SMITHS: ReadonlySet<Craft> = new Set(['foundry', 'forge']), LARGE: Readonly<Record<SettlementSize, number>> = { 1: 1.05, 2: 1.15, 3: 1.35, 4: 1.5, 5: 1.55 };
 /** East and west, a little to the front, in degrees. Rather east, so that it is the same side at every zoom and the wind takes the smoke off the city. */
 const SIDES = [-8, -172] as const;
 /** The people's wall, for one that is still going up. */
@@ -77,7 +77,7 @@ function quarters(p: Place, l: Layout, site: Site, view: View): Map<Craft, Spot>
     let best: Choice | undefined;
     for (const k of smith ? [1, 0.8, 0.62, 0.45] : [1, 0.8, 0.62]) {
       const scale = SCALE * g * k * (smith ? LARGE[p.size] : 1), deep = Math.max(...ROOM[part]) * scale;
-      for (let r = R * 0.3; r <= R + deep * (smith ? 3.6 : 2.3); r += 0.42 * g) for (let q = 0, n = Math.max(8, Math.round((r * 5) / g)); q < n; q++) {
+      for (let r = R * 0.3; r <= R + deep * (OUTSIDE.has(c) ? 3.6 : 2.3); r += 0.42 * g) for (let q = 0, n = Math.max(8, Math.round((r * 5) / g)); q < n; q++) {
         const a = from + (2 * Math.PI * q) / n, x = p.x + r * Math.cos(a), z = p.z + r * Math.sin(a), deg = degrees(p, x, z), w = wall(x, z);
         const out = w ? r > w : r > R * 0.95;
         // Houses need no gate toward the camera hidden, so nothing stands before the front of a wall or on the name under the place.
@@ -94,6 +94,7 @@ function quarters(p: Place, l: Layout, site: Site, view: View): Map<Craft, Spot>
         if (site.road(x, z) < 0.55 + ROOM[part][1] * scale * 0.8 || f.some(([u, v]) => !site.dry(u, v) || site.taken?.(u, v) || site.outside?.(u, v) || site.road(u, v) < 0.5)) continue;
         const y = f.map(([u, v]) => site.groundY(u, v)), drop = Math.max(...y) - Math.min(...y);
         if (drop > FOOT_KM * scale * 0.9) continue;
+        if (smith) for (const o of found.values()) if (Math.abs(x - o.x) < 2.1 * scale) s += 2.2; // not one behind the other
         s += drop / g + (smith ? 5 * veiled(site, x, z, deep) : 0);
         if (!best || s < best.s) best = { s, spot: { ...it, out }, down };
       }
