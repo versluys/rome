@@ -946,8 +946,8 @@ export interface CampaignView {
   keep(o: HouseOrder): true | string;
   /** Moves the map to one of his forces and picks it, as a tap on it would (#341). The caller has closed its panel. */
   showForce?(f: Pick<ForceView, 'kind' | 'id' | 'hex'>): void;
-  /** Moves the map to a hex, near enough to see what lies there, and shows its card. The caller has closed its panel. */
-  showHex?(hex: string): void;
+  /** Moves the map to a hex, near enough to see what lies there, and shows its card. The caller has closed its panel. `back`: opens it again where he left it; the map offers that until he does something else. */
+  showHex?(hex: string, back?: () => void): void;
   /** True while the menu covers the map: it stops drawing and takes no input. */
   pause(on: boolean): void;
   /** Take everything off the page and free it, so another campaign can open. */
