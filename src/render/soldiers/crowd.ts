@@ -50,6 +50,8 @@ export class CrowdView {
     const p = this.pl; for (let i = 0; i < this.planes; i++) if (p[i * 4]! * x + p[i * 4 + 1]! * (y + 1) + p[i * 4 + 2]! * z + p[i * 4 + 3]! < -5) return false;
     return true;
   }
+  /** The squared distance from the camera. */
+  off(x: number, y: number, z: number): number { const dx = x - this.cx, dy = y - this.cy, dz = z - this.cz; return dx * dx + dy * dy + dz * dz; }
 }
 
 export interface Crowd { readonly buf: Float32Array; /** Draw what is in buf. */ frame(): void; dispose(): void }

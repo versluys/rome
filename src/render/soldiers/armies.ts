@@ -49,6 +49,15 @@ interface MissileMesh { readonly mesh: Mesh; readonly buf: Float32Array; readonl
 /** A baked figure falling: which fall it is, when it began and how far into it a man already down starts. */
 interface Fall { readonly crowd: TroopCrowd; readonly idx: number; readonly t0: number; readonly from: number; readonly act: Action; readonly x: number; readonly z: number; readonly a: number; readonly gx: number; readonly gz: number }
 
+/**
+ * Above this many men, dead or alive, a battle is drawn with savings that change the picture a little: far men and men out of
+ * view move less often, and so on (#369). Up to it every picture is the one it always was. The sandbox has 1,223.
+ */
+export const MANY = 1300;
+/** Metres from the camera over which shadows shrink away in such a battle. Beyond, a man is a few pixels high and his shadow less than one. */
+const SHADOW_FADE = [150, 230] as const;
+const shadowAt = (d2: number): number => Math.max(0, Math.min(1, (SHADOW_FADE[1] - Math.sqrt(d2)) / (SHADOW_FADE[1] - SHADOW_FADE[0])));
+
 export class Armies {
   private live: LiveMesh[] = [];
   private corpses: CorpseMesh[] = [];
@@ -83,7 +92,7 @@ export class Armies {
     const phone = typeof matchMedia === 'function' && matchMedia('(orientation: landscape) and (max-height: 520px), (max-width: 600px)').matches;
     this.dust = new Dust(kit.scene, phone ? 120 : 240);
     this.view = baked ? new CrowdView(kit.scene, phone ? PHONE_LOD : DESKTOP_LOD) : null;
-    this.shadows = this.view ? new Shadows(kit.scene, 2500) : null;
+    this.shadows = this.view ? new Shadows(kit.scene, 4000) : null;
     this.mire = this.view ? new Mire(kit.scene, half) : null; this.pools = this.view ? new Pools(kit.scene, 1500) : null; this.bits = this.view ? new Bits(kit.scene, phone ? 260 : 600) : null;
     this.flyM = [this.missile(0.85, 0.035, 2500, [0.25, 0.18, 0.1]), this.javelin(600, 1.35)];
     this.stuckM = [this.missile(0.80, 0.020, 1800, [0.25, 0.18, 0.1], 3), this.javelin(400, 1)];
@@ -148,43 +157,47 @@ export class Armies {
   frame(S: BattleStateView): void {
     const dt = Math.min(0.5, Math.max(0, S.t - this.lastT)); this.lastT = S.t;
     const H = this.H, t = S.t, dust = this.dust, downPose = this.downPose, shadows = this.shadows;
-    const lead = this.lead;
+    const lead = this.lead, many = S.soldiers.length > MANY;
     this.view?.begin(); shadows?.begin();
     for (const L of this.live) {
       const list = L.list, lb = L.crowd.buf, ab = L.alt ? L.alt.buf : null;
       for (let i = 0; i < list.length; i++) {
         const s = list[i]!, o = i * 16;
         if (!s.alive) { if (!L.zeroed[i]) { lb.fill(0, o, o + 16); if (ab) ab.fill(0, o, o + 16); L.zeroed[i] = 1; } continue; }
-        shadows?.add(H, s.x + s.vx * lead, s.z + s.vz * lead, s.u.T.mounted ? 1.15 : 0.55, s.a, !!s.u.T.mounted);
+        const y = H(s.x, s.z);
+        if (shadows && this.view!.sees(s.x, y, s.z)) { // nobody sees the shadow of a man who is out of view
+          const k = many ? shadowAt(this.view!.off(s.x, y, s.z)) : 1;
+          if (k > 0) shadows.add(H, s.x + s.vx * lead, s.z + s.vz * lead, (s.u.T.mounted ? 1.15 : 0.55) * k, s.a, !!s.u.T.mounted);
+        }
         const dn = s.down > 0 ? s.down : 0;
         const useAlt = !!ab && s.u.form === 'testudo' && s.rank > 0 && s.state !== 'rout' && !dn;
         if (useAlt !== !!L.usingAlt[i]) { (useAlt ? lb : ab!).fill(0, o, o + 16); L.usingAlt[i] = useAlt ? 1 : 0; }
         const b = useAlt ? ab! : lb;
-        if (L.mover) { this.pose(L, L.mover, i, s, (useAlt ? L.alt : L.crowd) as TroopCrowd, dt, t); continue; }
+        if (L.mover) { this.pose(L, L.mover, i, s, (useAlt ? L.alt : L.crowd) as TroopCrowd, dt, t, y); continue; }
         if (dn > 0) {
           // knocked down by a charging rider (#95): falls the way he was thrown, lies, gets up
           if (dn > L.downLast[i]! + 1e-3) {
             L.downT[i] = dn; L.fall[i] = fallSign(s.vx, s.vz, s.a);
-            if (dn > L.downLast[i]! + 0.5) dust.puff(s.x, H(s.x, s.z), s.z, t, 3); // the moment he is hit
+            if (dn > L.downLast[i]! + 0.5) dust.puff(s.x, y, s.z, t, 3); // the moment he is hit
           }
           L.downLast[i] = dn;
           const k = downAmount(L.downT[i]!, dn), p = L.fall[i]! * LIE_PITCH * k;
-          setYP(b, o, s.x, H(s.x, s.z) + LIE_LIFT * k + thrownHeight(L.downT[i]! - dn), s.z, s.a, p);
+          setYP(b, o, s.x, y + LIE_LIFT * k + thrownHeight(L.downT[i]! - dn), s.z, s.a, p);
           downPose.set(s, p);
           continue;
         }
         if (L.downLast[i]) { L.downLast[i] = 0; downPose.delete(s); }
         const sp = Math.hypot(s.vx, s.vz), mt = s.u.T.mounted;
-        const y = H(s.x, s.z) + (sp > 0.4 ? Math.abs(Math.sin(t * (sp > 3.2 ? (mt ? 9 : 13) : 8) + s.phase)) * (mt ? 0.16 : 0.09) : 0);
+        const bob = y + (sp > 0.4 ? Math.abs(Math.sin(t * (sp > 3.2 ? (mt ? 9 : 13) : 8) + s.phase)) * (mt ? 0.16 : 0.09) : 0);
         const l = s.lunge * (mt ? 0.5 : 0.32);
         if (mt && s.surge > 0) {
           // a rider driving into a formation (#95): leans into it, hooves throwing up dust behind
           if (t >= L.dustT[i]! || t < L.dustT[i]! - 1) {
             L.dustT[i] = t + 0.1;
-            dust.puff(s.x - Math.sin(s.a) * 0.9, H(s.x, s.z), s.z - Math.cos(s.a) * 0.9, t, 2);
+            dust.puff(s.x - Math.sin(s.a) * 0.9, y, s.z - Math.cos(s.a) * 0.9, t, 2);
           }
-          setYP(b, o, s.x + Math.sin(s.a) * l, y, s.z + Math.cos(s.a) * l, s.a, 0.1);
-        } else setY(b, o, s.x + Math.sin(s.a) * l, y, s.z + Math.cos(s.a) * l, s.a);
+          setYP(b, o, s.x + Math.sin(s.a) * l, bob, s.z + Math.cos(s.a) * l, s.a, 0.1);
+        } else setY(b, o, s.x + Math.sin(s.a) * l, bob, s.z + Math.cos(s.a) * l, s.a);
       }
       L.crowd.frame(); L.alt?.frame();
     }
@@ -236,8 +249,8 @@ export class Armies {
   }
 
   /** One living man of the baked figures: where he stands, what his body does, what he does to the ground. */
-  private pose(L: LiveMesh, m: Mover, i: number, s: SoldierView, crowd: TroopCrowd, dt: number, t: number): void {
-    const H = this.H, mt = !!s.u.T.mounted, mire = this.mire!, y = H(s.x, s.z), churn = mire.at(s.x, s.z), sp = Math.hypot(s.vx, s.vz);
+  private pose(L: LiveMesh, m: Mover, i: number, s: SoldierView, crowd: TroopCrowd, dt: number, t: number, y: number): void {
+    const H = this.H, mt = !!s.u.T.mounted, mire = this.mire!, churn = mire.at(s.x, s.z), sp = Math.hypot(s.vx, s.vz);
     const threw = m.frame(i, s, crowd, dt, churn, this.marks), dn = s.down > 0 ? s.down : 0;
     if (threw) this.dust.puff(s.x, y, s.z, t, 3);
     if (dn) { if (threw) L.downT[i] = dn; setY(crowd.buf, i * 16, s.x, y + thrownHeight(L.downT[i]! - dn), s.z, s.a); return; }
