@@ -34,6 +34,9 @@ export const ELITE_POSES = {
   /** Feet apart, both arms held off the iron. */
   pillar: { ...HEADS, ...arms(clasped(1, [0.455, 1.03, 0.20], [0.10, 0.92, 0.36], 0.0175, [0.7, -0.4, -0.6]), clasped(-1, [-0.455, 0.965, 0.12], [0.05, 0.20, 1], 0.017, [-0.7, -0.4, -0.6])),
     hipR: [0.105, 0.94, 0], kneeR: [0.145, 0.515, 0.02], ankleR: [0.165, 0.085, -0.04], footYawR: 0.22, hipL: [-0.105, 0.94, 0], kneeL: [-0.145, 0.515, 0.04], ankleL: [-0.165, 0.085, 0.05], footYawL: -0.20 },
+  /** Behind the machine, both fists on bars that lie across. motion.ts bends him down to it. */
+  bolt: { ...HEADS, ...arms(clasped(1, [0.20, 1.14, 0.36], [1, 0, 0.05], 0.016, [0.8, -0.8, -0.3]), clasped(-1, [-0.20, 1.14, 0.36], [1, 0, -0.05], 0.016, [-0.8, -0.8, -0.3])),
+    hipR: [0.095, 0.94, 0], kneeR: [0.115, 0.515, 0.0], ankleR: [0.13, 0.085, -0.12], footYawR: 0.32, hipL: [-0.095, 0.94, 0], kneeL: [-0.11, 0.525, 0.10], ankleL: [-0.12, 0.085, 0.11], footYawL: -0.10 },
   maul: { ...HEADS, ...arms(clasped(1, CLUB.c, CLUB.g, CLUB.r, [0.8, -0.7, -0.2]), clasped(-1, add(CLUB.c, mul(CLUB.g, CLUB.left)), CLUB.g, CLUB.r, [-0.8, -0.7, -0.2])),
     hipR: [0.095, 0.94, 0], kneeR: [0.115, 0.515, 0.0], ankleR: [0.135, 0.085, -0.13], footYawR: 0.35, hipL: [-0.095, 0.94, 0], kneeL: [-0.11, 0.525, 0.12], ankleL: [-0.125, 0.085, 0.13], footYawL: -0.08 },
 } satisfies Record<string, Pose>;
@@ -218,4 +221,62 @@ export function beakClub(m: Fig, C: V3, d: V3, n: N, lod: number): void {
   tube(m.p('cord'), t => { const a = t * TAU * 7; return add(at(mix(-0.34, 0.12, t)), mul(add(mul(th, Math.cos(a)), mul(w, Math.sin(a))), 0.0185)); }, () => 0.0052, n(4), n(lod ? 40 : 90), d);
   // the beak
   tube(m.p('iron'), spline([[-0.125, 0.745], [0.02, 0.752], [0.15, 0.750], [0.255, 0.715], [0.335, 0.645]].map(([o, s]) => add(at(s!), mul(w, o!)))), (t, a) => fat * (t < 0.12 ? 0.026 : 0.038 * Math.pow(1 - (t - 0.12) / 0.88, 0.75) + 0.001) / Math.hypot(Math.cos(a) / 0.72, Math.sin(a) / 1.15), n(9, 4), n(18), d);
+}
+
+// ------------------------------------------------------------------ Long Bolts
+/** Where the machine turns on its post, the axle of the windlass and the middle of the string at rest, with the machine set up. */
+export const MACHINE_AT = { pivot: [0, 1.06, 0.62] as V3, axle: [0, 1.10, 0.14] as V3, crank: 0.135, grip: 0.235, string: 1.02, draw: 0.62, bolt: 0.66 } as const;
+/**
+ * A bolt shooter small enough for one man: a dark stock on a post, two bundles of cord wound tight between bronze
+ * washers, and long dark arms, which are what one sees of it from above. Drawn from what is known of such machines
+ * (docs/units/elite-options.md, A); this frame is our own.
+ */
+export function boltShooter(m: Fig, n: N, lod: number): void {
+  const fat = lod === 2 ? 2.7 : lod ? 1.7 : 1, Y = 1.10, box = (g: ReturnType<Fig['p']>, c: V3, h: V3): void => { // a beam with its edges broken
+    surface(g, 12, 6, (u, v) => { const a = (u + 0.125 / 3) * TAU, e = capped(v, 0.05, 0.05), k = 1 / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))); return [c[0] + h[0] * Math.cos(a) * k * mix(0.86, 1, e) * (e > 0 ? 1 : 0), c[1] + h[1] * Math.sin(a) * k * mix(0.86, 1, e) * (e > 0 ? 1 : 0), c[2] + h[2] * (2 * v - 1)]; }, { closedU: true, size: [0.3, 0.6] });
+  };
+  m.at('mFrame');
+  box(m.p('oak'), [0, Y - 0.005, 0.59], [0.034 * Math.min(fat, 1.5), 0.042, 0.56]); box(m.p('shaft'), [0, Y + 0.044, 0.60], [0.021, 0.011, 0.54]); // the stock and the groove the bolt lies in
+  for (const y of [Y - 0.135, Y + 0.175]) { box(m.p('oak'), [0, y, 0.94], [0.265, 0.017, 0.062]); for (const s of [1, -1]) box(m.p('iron'), [s * 0.17, y, 0.94], [0.080, 0.021, 0.068]); }
+  for (const s of [1, -1]) {
+    for (const x of [0.075, 0.262]) box(m.p('iron'), [s * x, Y + 0.02, 0.94], [0.010, 0.155, 0.045]);
+    // the cord, wound tight, between its two washers of bronze
+    tube(m.p('rope'), t => [s * 0.17, mix(Y - 0.15, Y + 0.19, t), 0.94], (t, a) => 0.052 * (1 - 0.18 * Math.sin(Math.PI * t)) * (1 + 0.07 * Math.sin(a * 8 + s * t * 16)), n(24, 6), n(20, 3), [1, 0, 0], { col: (u, t) => 0.72 + 0.28 * Math.sin(u * TAU * 8 + s * t * 16) });
+    for (const [y, d] of [[Y + 0.196, 1], [Y - 0.156, -1]] as const) { lathe(m.p('bronze'), v => [knots([0, 0.1, 0.35, 0.55, 0.8, 1], [0.079, 0.082, 0.078, 0.064, 0.058, 0])(v), knots([0, 0.1, 0.35, 0.55, 0.8, 1], [0, 0.006, 0.020, 0.030, 0.050, 0.054])(v)], n(22, 6), n(9, 3), d > 0 ? translate(s * 0.17, y, 0.94) : basis([1, 0, 0], [0, -1, 0], [0, 0, 1], [s * 0.17, y, 0.94])); box(m.p('iron'), [s * 0.17, y + d * 0.056, 0.94], [0.062, 0.010, 0.012]); }
+    // bronze shells in front of the cords
+    surface(m.p('bronze'), n(16, 4), n(14, 3), (u, v) => { const a = mix(0.25, Math.PI - 0.25, u); return [s * 0.17 + 0.086 * Math.cos(a), mix(Y - 0.112, Y + 0.152, v), 0.935 + 0.086 * Math.sin(a) + 0.008 * bump(v - 0.5, 0.12)]; }, { inside: [s * 0.17, Y, 0.90], size: [0.3, 0.3] });
+  }
+  tube(m.p('bronze'), t => [mix(-0.10, 0.10, t), Y + 0.150 + 0.055 * Math.sin(Math.PI * t), 1.005], () => 0.013, n(7, 4), n(12, 4), [0, 0, 1]); // the arch he looks through
+  box(m.p('iron'), [0, Y - 0.066, 0.62], [0.030, 0.026, 0.040]);
+  tube(m.p('iron'), t => [mix(-0.12, 0.12, t), MACHINE_AT.axle[1], MACHINE_AT.axle[2]], () => 0.022, n(8, 4), 2, [0, 1, 0]);
+  if (lod < 2) for (const s of [1, -1]) tube(m.p('rope'), t => [s * 0.012, Y + 0.056, mix(0.14, 0.40, t)], () => 0.0055, 4, 2, [0, 1, 0]);
+  m.at('mArms'); for (const s of [1, -1]) {
+    tube(m.p('oak'), t => [s * mix(0.12, 0.875, t), Y + 0.02, mix(0.935, MACHINE_AT.string + 0.028, t)], t => fat * mix(0.031, 0.017, t) * capped(t, 0.02, 0.03), n(9, 4), n(14, 4), [0, 1, 0]);
+    for (const x of [0.30, 0.58, 0.85]) tube(m.p('iron'), t => { const q = (x + 0.028 * t - 0.12) / 0.755; return [s * (x + 0.028 * t), Y + 0.02, mix(0.935, MACHINE_AT.string + 0.028, q)]; }, () => fat * mix(0.034, 0.020, (x - 0.12) / 0.755), n(8, 4), 1, [0, 1, 0]);
+  }
+  m.at('mString'); for (const s of [1, -1]) tube(m.p('rope'), t => [s * mix(0.865, 0, t), mix(Y + 0.02, Y + 0.062, t), MACHINE_AT.string], () => 0.0062 * Math.min(fat, 1.5), 4, n(10, 3), [0, 1, 0]);
+  box(m.p('iron'), [0, Y + 0.066, MACHINE_AT.string - 0.022], [0.017, 0.018, 0.030]); // the claw
+  m.at('mBolt'); heavyBolt(m, n, [0, Y + 0.068, MACHINE_AT.string], lod);
+  m.at('mCrank'); for (const s of [1, -1]) {
+    const X = s * 0.135; for (let k = 0; k < 4; k++) { const a = (k / 4) * TAU; tube(m.p('shaft'), t => [X, MACHINE_AT.axle[1] + Math.cos(a) * MACHINE_AT.crank * 1.12 * t, MACHINE_AT.axle[2] + Math.sin(a) * MACHINE_AT.crank * 1.12 * t], () => 0.0105 * fat, n(6, 3), 2, [1, 0, 0]); }
+    tube(m.p('oak'), t => [X + s * mix(-0.02, 0.17, t), MACHINE_AT.axle[1] + MACHINE_AT.crank * s, MACHINE_AT.axle[2]], () => 0.0150 * fat, n(7, 3), 2, [0, 1, 0]);
+  }
+  m.at('mPost');
+  tube(m.p('oak'), t => [0, mix(0.10, 1.03, t), 0.62], t => Math.min(fat, 1.6) * mix(0.030, 0.023, t), n(9, 4), n(8, 3), [0, 0, 1]);
+  tube(m.p('iron'), t => [0, mix(0.96, 1.055, t), 0.62], () => 0.034 * Math.min(fat, 1.3), n(9, 4), 2, [0, 0, 1]); tube(m.p('iron'), t => [0, mix(0.0, 0.13, t), 0.62], t => 0.004 + 0.028 * t, n(7, 4), 2, [0, 0, 1]);
+  for (let k = 0; k < 3; k++) { const a = Math.PI / 2 + Math.PI + (k / 3) * TAU, c = Math.cos(a), s = Math.sin(a); tube(m.p('oak'), t => [c * 0.30 * t, mix(0.44, 0.02, t), 0.62 + s * 0.30 * t], () => 0.017 * Math.min(fat, 1.6), n(7, 3), n(4, 2), [0, 1, 0]); blob(m.p('iron'), 0.026, 0.022, 0.026, translate(c * 0.30, 0.02, 0.62 + s * 0.30), n(7, 4), n(5, 3)); }
+}
+/** The bolt itself: a finger thick, with a square iron head and three red vanes. Its tail is at p and it points along +z. */
+function heavyBolt(m: Fig, n: N, p: V3, lod: number): void {
+  const f = lod === 2 ? 1.6 : 1, L = MACHINE_AT.bolt, at = (t: number): V3 => [p[0], p[1], p[2] + t * L];
+  tube(m.p('shaft'), t => at(mix(0, 0.86, t)), () => 0.0125 * f, n(7, 4), 3, [0, 1, 0]);
+  tube(m.p('steel'), t => at(mix(0.82, 1.08, t)), t => (t < 0.3 ? 0.016 : 0.027 * Math.pow(1 - (t - 0.3) / 0.7, 0.9) + 0.001) * f, 4, n(6, 4), [0, 1, 0]);
+  for (let k = 0; k < 3; k++) { const a = Math.PI / 2 + (k / 3) * TAU, c = Math.cos(a), s = Math.sin(a); surface(m.p('vane'), 6, n(6, 3), (u, v) => { const q = u * TAU, h = 0.012 + (Math.cos(q) > 0 ? 0.034 * capped(v, 0.05, 0.5) * f : 0), w = 0.0022 * Math.sin(q); return [p[0] + c * h - s * w, p[1] + s * h + c * w, p[2] + mix(0.03, 0.22, v) * L]; }, { closedU: true }); }
+}
+/** A stiff leather case of bolts at his right hip. */
+export function boltCase(m: Fig, n: N): void {
+  const d = norm([0.10, 1, 0.16]), foot: V3 = [0.235, 0.66, -0.10], at = (s: number, x = 0, z = 0): V3 => add(add(foot, mul(d, s)), [x, 0, z]);
+  tube(m.p('leather'), t => at(0.36 * t), (t, a) => capped(t, 0.02, 0.01) / Math.hypot(Math.cos(a) / 0.050, Math.sin(a) / 0.068), n(12, 5), n(6, 3), [1, 0, 0]);
+  tube(m.p('leatherDark'), t => at(0.33 + 0.03 * t), (_t, a) => 1 / Math.hypot(Math.cos(a) / 0.054, Math.sin(a) / 0.072), n(12, 5), 1, [1, 0, 0]);
+  for (let k = 0; k < 6; k++) { const x = (k % 2 ? 0.020 : -0.020), z = (Math.floor(k / 2) - 1) * 0.038; tube(m.p('shaft'), t => at(mix(0.3, 0.54, t), x, z), () => 0.009, n(5, 3), 1, [1, 0, 0]); tube(m.p('vane'), t => at(mix(0.40, 0.53, t), x, z), t => 0.020 * capped(t, 0.3, 0.05), 3, 3, [1, 0, 0]); }
 }

@@ -174,6 +174,8 @@ function slots(id: FigureId): Record<string, Slot> {
     iron: metal('ir', '#8d9097', '#4a4640', 0.7, 21), steel: metal('st', '#c3c7cf', '#7c8088', 1, 23),
     scale: metal('sc', id === 'rr_legate' ? '#cfccc2' : '#c8924a', id === 'rr_legate' ? '#77756f' : '#5f3c1a', 0.8, 29),
     mail: metal('ma', '#70737a', '#33343a', 0.42, 31),
+    // Long Bolts: bog oak, bronze, pale cord, red vanes
+    ...(id === 'rr_bolts' && { oak: { tex: () => memo('oak', () => woodTex(S, hexc('#33241a'), 43).albedo), tile: 0.3, gloss: 0.14 }, rope: { rgb: hexc('#d6c49a'), gloss: 0.05 }, vane: { rgb: hexc('#c62530'), gloss: 0.08 } }),
     // the Mourned: chalk for skin (elite.ts paints the black), limed hair, yew, whalebone, black cord
     ...(id === 'hc_mourned' && { skin: { rgb: hexc('#f0ece2'), gloss: 0.05 }, hair: { rgb: hexc('#f1ecdf'), gloss: 0.06 }, yew: { tex: () => memo('yew', () => woodTex(S, hexc('#7d3d20'), 41).albedo), tile: 0.3, gloss: 0.16 }, bone: { rgb: hexc('#efe8d4'), gloss: 0.16 }, cord: { rgb: hexc('#1b1a1c'), gloss: 0.05 }, leather: { rgb: hexc('#232024'), gloss: 0.1 }, iron: metal('bk', '#5b616b', '#2e323a', 0.7, 42), linen: cl('gl', '#ddd5c2', 52) }),
     crest: { rgb: hexc('#c8202a'), gloss: 0.1 },

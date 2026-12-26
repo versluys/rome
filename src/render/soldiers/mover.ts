@@ -5,6 +5,8 @@
 import type { SoldierView } from '../sim-view';
 import { STEPS } from '../style/troops/motion';
 import type { Action, MotionTable } from '../style/troops/motion';
+import { Crew } from './crew';
+import type { CrewPose } from './crew';
 import { fallSign } from './knockdown';
 
 /** Noise that is the same every time for the same man. */
@@ -36,7 +38,9 @@ export class Mover {
   readonly mud: Float32Array; readonly blood: Float32Array;
   private readonly down0: Float32Array; private readonly downLast: Float32Array; private readonly dir: Int8Array;
   private seq = 0;
-  constructor(n: number) {
+  /** Men with machines (#359); null for every other unit. */ private readonly crew: Crew | null;
+  constructor(n: number, machines = false) {
+    this.crew = machines ? new Crew(n) : null;
     const f = (): Float32Array => new Float32Array(n);
     this.v = f(); this.ph = f().map((_, i) => rand(i, 7)); this.level = new Uint8Array(n); this.prev = f(); this.fade = f(); this.cd = f(); this.mcd = f(); this.lunge = f();
     this.act = new Array<Action | null>(n).fill(null); this.at = f(); this.stall = f(); this.wait = f().map((_, i) => THRUST_S[1] * rand(i, 12)); this.up = f(); this.low = f(); this.row = f(); this.mud = f().map((_, i) => 0.05 + 0.07 * rand(i, 8)); this.blood = f();
@@ -45,6 +49,9 @@ export class Mover {
 
   /** Lying from a knock-down: 1 on his face, -1 on his back, 0 not down. */
   lying(i: number): number { return this.downLast[i]! > 0 ? this.dir[i]! : 0; }
+
+  /** Does he stand at a machine that is set up? Then it goes down with him. */
+  atMachine(i: number): boolean { return !!this.crew?.planted(i); }
 
   /**
    * Man i this frame, dt sim seconds after the last. `mire` is how churned the ground under him is.
@@ -63,18 +70,21 @@ export class Mover {
     // dirt: mud from marching, more where the ground is churned; it dries off a clean man slowly
     const soil = (sp * 0.0011 * (1 + 5 * mire) + (s.state === 'fight' ? 0.0035 + 0.006 * mire : 0)) * dt; this.mud[i] = Math.min(0.5, this.mud[i]! + soil * (0.6 + 0.8 * rand(i, 9)));
 
-    let hit = false, up = 0, low = 0, row = this.row[i]!;
+    let hit = false, up = 0, low = 0, row = this.row[i]!, own: CrewPose | null = null;
     const cdNow = s.cd ?? 0, mcdNow = s.mcd ?? 0, ticking = cdNow < this.cd[i]! - 1e-6, aiming = mcdNow < this.mcd[i]! - 1e-6, struck = s.lunge > this.lunge[i]! + 0.3, loosed = mcdNow > this.mcd[i]! + 0.5;
     this.cd[i] = cdNow; this.mcd[i] = mcdNow; this.lunge[i] = s.lunge;
     if (struck) { marks.blow(s, i); if (rand(i, 20 + (this.seq++ & 1023)) < 0.35) this.blood[i] = Math.min(0.85, this.blood[i]! + 0.05); }
     const dn = s.down > 0 ? s.down : 0;
     if (dn > 0 && !mt) {
+      this.crew?.down(i);
       if (dn > this.downLast[i]! + 1e-3) { hit = dn > this.downLast[i]! + 0.5; this.down0[i] = dn; this.dir[i] = fallSign(s.vx, s.vz, s.a); if (hit) this.mud[i] = Math.min(0.6, this.mud[i]! + 0.35); }
       this.downLast[i] = dn; this.act[i] = null;
       const face = this.dir[i]! > 0, since = this.down0[i]! - dn, rise = M.time.riseBack.s;
       if (dn < rise) row = this.pick(M, face ? 'riseFront' : 'riseBack', 1 - dn / rise);
       else row = this.pick(M, face ? 'dieFront' : 'dieBack', 0.18 + since / 0.42); // thrown: over in under half a second
       up = low = 1; this.up[i] = this.low[i] = Math.min(1, Math.max(this.up[i]!, since * 9));
+    } else if (this.crew && (own = this.crew.frame(i, s, M, dt, v, loosed))) { // both hands and all his mind on the machine
+      this.downLast[i] = 0; this.act[i] = null; row = own.a; up = 1; low = own.whole ? 1 : 1 - Math.min(1, Math.max(0, (v - 0.25) / 0.5)); this.up[i] = 1; this.low[i] = low;
     } else {
       this.downLast[i] = 0;
       const charge = (s.surge > 0 || s.u.order?.kind === 'attack') && v > (mt ? 5 : 3.2), phx = s.u.form === 'phalanx' && s.state !== 'rout', fight = s.state === 'fight' || charge || (phx ? s.rank < PHALANX_ROWS : s.u.form === 'wall' && s.rank === 0);
@@ -91,7 +101,8 @@ export class Mover {
     this.row[i] = row;
     const A = b.anim, w = this.up[i]!, l = this.low[i]!;
     A[o] = gait;
-    if (w < 0.01 && l < 0.01) { A[o + 1] = this.prev[i]! * STEPS + step; A[o + 2] = A[o + 3] = this.fade[i]!; } // easing between two paces
+    if (own?.whole) { A[o] = own.a; A[o + 1] = own.b; A[o + 2] = A[o + 3] = own.k; } // between two frames, so slow work runs smooth
+    else if (w < 0.01 && l < 0.01) { A[o + 1] = this.prev[i]! * STEPS + step; A[o + 2] = A[o + 3] = this.fade[i]!; } // easing between two paces
     else { A[o + 1] = row; A[o + 2] = w; A[o + 3] = l; }
     b.dirt[o] = this.mud[i]!; b.dirt[o + 1] = this.blood[i]!; b.dirt[o + 2] = rand(i, 11) * 9;
     return hit;
@@ -99,7 +110,7 @@ export class Mover {
 
   /** Start, run and end his current action. */
   private advance(i: number, s: SoldierView, M: MotionTable, dt: number, ticking: boolean, struck: boolean, aiming: boolean, loosed: boolean): void {
-    const TIME = M.time, a = this.act[i]!, blow = a === 'strikeA' || a === 'strikeB', miss: Action | null = M.at.shoot ? 'shoot' : M.at.throw ? 'throw' : null;
+    const TIME = M.time, a = this.act[i]!, blow = a === 'strikeA' || a === 'strikeB', miss: Action | null = this.crew ? null : M.at.shoot ? 'shoot' : M.at.throw ? 'throw' : null;
     if (a) { this.at[i] = this.at[i]! + dt; if (this.at[i]! >= TIME[a].s) this.act[i] = null; }
     if (s.state === 'rout') { if (a !== 'block') this.act[i] = null; return; }
     // a blow is wound up so that it lands when the sim says it does

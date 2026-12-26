@@ -17,7 +17,9 @@ export const B = {
   /** A prop that can leave the hand: the javelin, or the middle of the bow string. */ prop1: 16,
   hBody: 17, hNeck: 18, hHead: 19, tail1: 20, tail2: 21, /** Then upper, lower and hoof for each leg: fore right, fore left, hind right, hind left. */ hLegs: 22,
 } as const;
-export const MAN_BONES = 17, RIDER_BONES = 34;
+/** The machine of a Long Bolt, on the bones a rider has for his horse: its frame is on prop1 and its string on prop2. */
+export const MACHINE = { bolt: 17, sword: 18, post: 19, crank: 20 } as const;
+export const MAN_BONES = 17, CREW_BONES = 21, RIDER_BONES = 34;
 /** Bones that follow an action (a strike, a throw) while the legs keep walking. */
 export const isUpper = (b: number): boolean => (b >= 1 && b <= 8) || b === 15 || b === 16;
 
@@ -42,7 +44,7 @@ export function rigOf(id: FigureId): Rig {
     return i < 2 ? { a: q(s * 0.15, 1.12, 0.46), b: q(s * 0.155, 0.50, 0.50 + f), c: q(s * 0.155, 0.16, 0.47 + f) } : { a: q(s * 0.13, 1.18, -0.55), b: q(s * 0.155, 0.56, -0.74 + h), c: q(s * 0.155, 0.17, -0.68 + h) };
   }) } : null;
   return {
-    id, bones: t.horse ? RIDER_BONES : MAN_BONES, pelvis: o([0, 0.94, 0]), waist: o([0, 1.05, -0.01]), neck: o([0, 1.48, -0.02]),
+    id, bones: t.horse ? RIDER_BONES : t.man.stance === 'bolt' ? CREW_BONES : MAN_BONES, pelvis: o([0, 0.94, 0]), waist: o([0, 1.05, -0.01]), neck: o([0, 1.48, -0.02]),
     armR: { a: o(P.shoulderR), b: o(P.elbowR), c: o(P.handR.wrist) }, armL: { a: o(P.shoulderL), b: o(P.elbowL), c: o(P.handL.wrist) },
     legR: { a: o(P.hipR), b: o(P.kneeR), c: o(P.ankleR) }, legL: { a: o(P.hipL), b: o(P.kneeL), c: o(P.ankleL) },
     handR: hand(1), handL: hand(-1), cloak: !!t.man.cloak, weapon: t.man.weapon ?? '', stance: t.man.stance,
@@ -50,6 +52,8 @@ export function rigOf(id: FigureId): Rig {
   };
 }
 
+/** How far the tips of the bow arms come back, as a share of the way of the string. */
+const ARM_GIVE = 0.42;
 /** Up to three bones and their weights, summing to 1. */
 export type Weights = readonly (readonly [number, number])[];
 const two = (a: number, b: number, k: number): Weights => (k <= 0.004 ? [[a, 1]] : k >= 0.996 ? [[b, 1]] : [[a, 1 - k], [b, k]]);
@@ -95,6 +99,14 @@ export function weigh(R: Rig, part: Part, p: V3): Weights {
     case 'cloak': return two(B.chest, B.prop2, smooth(1.36, 0.95, y));
     case 'prop1': return R.weapon === 'bow' ? two(B.handL, B.prop1, clamp(1 - Math.abs(p[1] - R.nock[1]) / 0.72, 0, 1)) : [[B.prop1, 1]];
     case 'prop2': return [[B.prop2, 1]];
+    // the machine: the arms bend by following the string a part of the way, more toward their tips
+    case 'mFrame': return [[B.prop1, 1]];
+    case 'mArms': return two(B.prop1, B.prop2, ARM_GIVE * clamp((Math.abs(x) - 0.17) / 0.70));
+    case 'mString': return two(B.prop1, B.prop2, ARM_GIVE + (1 - ARM_GIVE) * (1 - clamp(Math.abs(x) / 0.87)));
+    case 'mBolt': return [[MACHINE.bolt, 1]];
+    case 'mPost': return [[MACHINE.post, 1]];
+    case 'mCrank': return [[MACHINE.crank, 1]];
+    case 'mSword': return [[MACHINE.sword, 1]];
     default: break;
   }
   const h = R.horse!, k = h.k, hy = p[1] / k, hz = p[2] / k;

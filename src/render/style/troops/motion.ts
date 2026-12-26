@@ -3,7 +3,8 @@
 // Inverse kinematics (solving an elbow or a knee from the two ends of the limb) does the rest, so a
 // planted foot stays planted. motionTable() writes every frame of every motion once, at load, as
 // bone matrices; the graphics chip then poses each man from two rows of that table (load.ts).
-import { B, MAN_BONES, rigOf } from './rig';
+import { MACHINE_AT } from './elite';
+import { B, MACHINE, MAN_BONES, rigOf } from './rig';
 import type { Limb, Rig } from './rig';
 import type { FigureId } from './roster';
 import { add, apply, basis, chain, clamp, cross, dot, lerp3, mix, mul, norm, rotX, rotY, rotZ, smooth, sub, TAU, translate } from './shapes';
@@ -41,7 +42,11 @@ interface Pose {
   /** Both fists are on the one shaft: the left goes where the right takes it, this many metres nearer the head of it. */ readonly both?: number;
   /** Which props show. */ readonly p1?: boolean; readonly p2?: boolean;
   /** Middle of the bow string and the way the arrow points, in the world; the arrow's tail sits on the string. */ readonly nock?: V3; readonly arrow?: V3;
+  /** The bolt shooter of a Long Bolt. */ readonly mach?: Machine;
 }
+/** Where a man's machine is and what it does. A place is a turn in degrees and where its pivot is; `slung` places go with his chest. */
+interface MachinePlace { readonly at: V3; readonly turn: V3; readonly slung?: boolean }
+interface Machine { readonly frame: MachinePlace; readonly post: MachinePlace; /** Metres the string is drawn. */ readonly draw: number; /** Degrees the windlass has turned. */ readonly crank?: number; /** The bolt: on the string, gone, or in the world. */ readonly bolt: boolean | MachinePlace; readonly sword?: boolean }
 
 /** Two-bone limb: place its joints so the end reaches `end`, bending toward `pole`. Returns the end it could reach. */
 function reach(out: Float32Array, o: number, l: Limb, b0: number, a: V3, end: V3, pole: V3): { end: V3; low: Xf } {
@@ -85,6 +90,12 @@ function solve(R: Rig, out: Float32Array, o: number, q: Pose): void {
     put(out, o, s > 0 ? B.footR : B.footL, chain(translate(-l.c[0], -l.c[1], -l.c[2]), spin(r), translate(...e)));
   }
   const [gR, gL] = grips as [Xf, Xf];
+  if (R.stance === 'bolt') {
+    const k = q.mach ?? SLUNG, set = (p: MachinePlace, pivot: V3): Xf => chain(about(pivot, euler(p.turn), sub(p.at, pivot)), p.slung ? ch : ID), frame = set(k.frame, MACHINE_AT.pivot), pull = chain(translate(0, 0, -k.draw), frame), here = apply(gR, R.handR.c);
+    put(out, o, B.prop1, frame); put(out, o, B.prop2, pull); put(out, o, MACHINE.post, set(k.post, POST_AT)); put(out, o, MACHINE.crank, chain(about(MACHINE_AT.axle, rotX((k.crank ?? 0) * D)), frame));
+    put(out, o, MACHINE.bolt, k.bolt === true ? pull : k.bolt ? set(k.bolt, BOLT_AT) : gone(apply(frame, MACHINE_AT.pivot))); put(out, o, MACHINE.sword, k.sword ? gR : gone(here));
+    return;
+  }
   if (R.weapon === 'bow') {
     put(out, o, B.prop1, q.nock ? chain(translate(-R.nock[0], -R.nock[1], -R.nock[2]), translate(...q.nock)) : gL);
     const tail = add(R.handR.c, mul(R.handR.g, -0.12));
@@ -134,6 +145,9 @@ function stride(R: Rig, v: number, ph: number): Pose {
   // the Mourned: bent low, the club across him at a walk and up over the shoulder at a run
   if (R.stance === 'maul') return { ...p, chR: [p.chR![0] + 9 * run + 4, p.chR![1] * 1.7, p.chR![2] * 1.6], hdR: [p.hdR![0] - 9 * run - 3, p.hdR![1] * 2, 5 * s * go], both: 0,
     hR: { c: add(lerp3(R.handR.c, [0.15, 1.33, 0.29], run), [0.012 * s * go, 0.02 * Math.cos(2 * ph * TAU) * go, -0.05 * swing * go * run]), aim: lerp3(R.handR.g, [0.52, 0.82, -0.52], run), edge: lerp3([0, 0, 1], [0, 0.45, 0.9], run) } };
+  // the Long Bolt on the march: leaning into the straps, the machine across his back, a hand on each strap
+  if (R.stance === 'bolt') return { ...p, chR: add(p.chR!, [9 + 3 * run, 0, 0]), hdR: add(p.hdR!, [-8 - 2 * run, 0, 0]), hR: { c: add(lerp3([0.145, 1.30, 0.17], [0.27, 1.20, 0.20], run), [0, 0, -0.10 * swing * go * run]), aim: [0.7, 0.6, 0.2] }, hL: { c: add(lerp3([-0.145, 1.30, 0.17], [-0.27, 1.20, 0.20], run), [0, 0, 0.10 * swing * go * run]), aim: [0.7, -0.6, -0.2] },
+    mach: { ...SLUNG, frame: { ...BACK, turn: add(BACK.turn, [0, 0, 1.5 * s * go]) } } };
   return p;
 }
 function strideOf(R: Rig, v: number, ph: number): Pose {
@@ -208,9 +222,11 @@ export const ACTIONS = {
   shoot: { s: 2.6, hit: 1.75 }, throw: { s: 1.5, hit: 0.72 },
   dieBack: { s: 1.15, hit: 0 }, dieFront: { s: 1.35, hit: 0 }, dieSide: { s: 1.3, hit: 0 }, dieSpin: { s: 1.2, hit: 0 },
   riseBack: { s: 0.85, hit: 0 }, riseFront: { s: 0.85, hit: 0 }, fallL: { s: 1.5, hit: 0 }, fallR: { s: 1.5, hit: 0 },
+  // a man with a machine: takes it from his back and sets it down, winds it and lays a bolt on it, looks along it, and falls beside it
+  plant: { s: 1.3, hit: 0 }, wind: { s: 5.0, hit: 0 }, aim: { s: 2.6, hit: 0 }, dieMachine: { s: 1.4, hit: 0 },
 } as const;
 export type Action = keyof typeof ACTIONS;
-const FRAMES: Record<Action, number> = { guard: 16, strikeA: 34, strikeB: 36, block: 18, shoot: 72, throw: 46, dieBack: 36, dieFront: 40, dieSide: 40, dieSpin: 38, riseBack: 26, riseFront: 26, fallL: 42, fallR: 42 };
+const FRAMES: Record<Action, number> = { guard: 16, strikeA: 34, strikeB: 36, block: 18, shoot: 72, throw: 46, dieBack: 36, dieFront: 40, dieSide: 40, dieSpin: 38, riseBack: 26, riseFront: 26, fallL: 42, fallR: 42, plant: 34, wind: 100, aim: 12, dieMachine: 40 };
 
 const STANCE_R: V3 = [0.15, 0.085, -0.24], STANCE_L: V3 = [-0.13, 0.085, 0.22];
 /** A foot fighter's body for a blow: how far back he winds (wind) and how far into it he goes (hit). */
@@ -231,6 +247,7 @@ const ready = (R: Rig): HandPose => (R.weapon === 'axe' ? { c: [0.33, 1.30, 0.04
 /** Seconds of the elites' own actions, where they are not the common ones: iron and whalebone are slow to lift. */
 const SLOW: Readonly<Record<string, Partial<Record<Action, { readonly s: number; readonly hit: number }>>>> = {
   pillar: { strikeA: { s: 1.16, hit: 0.60 }, strikeB: { s: 1.12, hit: 0.54 }, dieBack: { s: 1.45, hit: 0 }, dieFront: { s: 1.5, hit: 0 }, dieSide: { s: 1.5, hit: 0 }, dieSpin: { s: 1.5, hit: 0 } },
+  bolt: { shoot: { s: 0.95, hit: 0.20 } },
   maul: { strikeA: { s: 1.10, hit: 0.58 }, strikeB: { s: 1.04, hit: 0.50 } },
 };
 /** Length and moment of a figure's actions. */
@@ -289,7 +306,68 @@ function maul(R: Rig, a: Action, t: number): Pose | null {
   }
 }
 
-function act(R: Rig, a: Action, t: number): Pose { return (R.stance === 'pillar' ? pillar(R, a, t) : R.stance === 'maul' ? maul(R, a, t) : null) ?? common(R, a, t); }
+const POST_AT: V3 = [0, 0, 0.62], BOLT_AT: V3 = [0, 1.168, MACHINE_AT.string];
+/** On his back: the stock upright, the bow arms level behind his shoulders, the post beside it. */
+const BACK: MachinePlace = { at: [0.02, 1.07, -0.255], turn: [-94, 0, 5], slung: true }, BACK_POST: MachinePlace = { at: [0.03, 0.44, -0.385], turn: [4, 0, 3], slung: true };
+const SLUNG: Machine = { frame: BACK, post: BACK_POST, draw: 0, bolt: false };
+/** Set up in front of him. `kick` throws it back on its post, `lay` points it a little up or to the side. */
+const planted = (draw: number, bolt: Machine['bolt'], crank = 0, kick = 0, lay: V3 = [0, 0, 0]): Machine => ({ frame: { at: add(MACHINE_AT.pivot, [0, 0.012 * kick, -0.085 * kick]), turn: add(lay, [-7.5 * kick, 0, 0]) }, post: { at: POST_AT, turn: [-3 * kick, 0, 0] }, draw, bolt, crank });
+const onFrame = (k: Machine, p: V3): V3 => apply(about(MACHINE_AT.pivot, euler(k.frame.turn), sub(k.frame.at, MACHINE_AT.pivot)), p);
+/** Turns of the windlass from slack to full. */
+const TURNS = 5;
+/** The Long Bolt: bent behind his machine, both hands on it. */
+function crew(R: Rig, a: Action, t: number): Pose | null {
+  const D0 = MACHINE_AT.draw, T = timesOf(R)[a], h = T.hit / T.s, across: V3 = [1, 0, 0];
+  /** `down` 0 to 1: how far he is bent to the stock. */
+  const behind = (down: number, k: Machine, x: Partial<Pose> = {}): Pose => ({
+    pel: [0.02, mix(-0.05, -0.155, down), mix(-0.20, -0.29, down)], pelR: [mix(4, 10, down), 6, 0], chR: [mix(10, 30, down), -4, 0], hdR: [mix(-8, -34, down), 0, mix(0, 4, down)],
+    fR: { p: [0.17, 0.085, -0.52], pitch: 12, yaw: 30 }, fL: { p: [-0.14, 0.085, -0.02], yaw: -6 }, mach: k,
+    hR: { c: onFrame(k, [0.035, 1.055, 0.20]), aim: [0.35, 0.94, 0.0], world: true, pole: [0.9, -0.5, -0.4] }, hL: { c: onFrame(k, [-0.03, 1.035, 0.40]), aim: across, world: true, pole: [-0.8, -0.8, -0.2] }, ...x });
+  switch (a) {
+    case 'aim': { const s = Math.sin(t * TAU), c = Math.cos(t * TAU), k = planted(D0, true, TURNS * 360, 0, [-1.6 + 0.25 * c, 0.9 * s, 0]), p = behind(1, k); return { ...p, pel: add(p.pel!, [0.006 * s, 0.003 * c, 0]), chR: add(p.chR!, [0.5 * c, 0.9 * s, 0]) }; }
+    case 'shoot': { // looses, and the machine jumps back on its post into his shoulder
+      const k = t < h ? 0 : keys(t, [h, 0], [h + 0.07, 1], [h + 0.30, 0.25], [1, 0]), snap = t < h ? 0 : 1, ring = snap * 0.05 * Math.sin((t - h) * 70) * Math.exp(-(t - h) * 9), gone_ = t >= h, M = planted(gone_ ? ring : D0, !gone_, TURNS * 360, k, [-1.6 * (1 - snap * smooth(h, 1, t)), 0, 0]), p = behind(1 - 0.35 * smooth(0.6, 1, t), M);
+      return { ...p, pel: add(p.pel!, [0, 0.012 * k, -0.075 * k]), chR: add(p.chR!, [-13 * k, 5 * k, 0]), hdR: add(p.hdR!, [9 * k, 0, 0]) };
+    }
+    case 'wind': { // both hands round and round on the windlass, his back going with them; then a bolt from the case at his hip
+      const e = 0.78, u = clamp(t / e), spun = TURNS * 360 * u, th = spun * D, load = clamp((t - e) / (1 - e)), M0 = planted(D0 * u, false, spun, 0, [0, 0, 0]);
+      if (load <= 0) {
+        const c = Math.cos(th), s = Math.sin(th), hold = (side: 1 | -1): V3 => onFrame(M0, add(MACHINE_AT.axle, [side * MACHINE_AT.grip, side * MACHINE_AT.crank * c, side * MACHINE_AT.crank * s])), start = smooth(0, 0.05, t), p = behind(0.42, M0);
+        return { ...p, pel: add(p.pel!, [0.012 * s, 0.018 * c, -0.02 - 0.02 * s]), chR: [mix(p.chR![0], 20 - 7 * c, start), -8 * s, -7 * c], hdR: [-16 + 5 * c, 5 * s, 0], hR: { c: hold(1), aim: across, world: true, pole: [0.9, -0.5, -0.5] }, hL: { c: hold(-1), aim: across, world: true, pole: [-0.9, -0.5, -0.5] } };
+      }
+      const case_: V3 = [0.34, 0.98, -0.30], lift: V3 = [0.24, 1.26, 0.20], seat = onFrame(M0, [0.02, 1.20, 0.62]), hand = keys<V3>(load, [0, [0.235, 1.23, 0.14]], [0.26, case_], [0.34, case_], [0.56, lift], [0.80, seat], [1, onFrame(M0, [0.035, 1.055, 0.20])]);
+      const way = keys<V3>(load, [0.30, [0.15, 0.9, 0.3]], [0.56, [-0.1, 0.5, 0.85]], [0.78, [0, 0, 1]]), held = load > 0.30 && load < 0.80, nrm = norm(way), turn: V3 = [-Math.asin(nrm[1]) / D, Math.atan2(nrm[0], nrm[2]) / D, 0];
+      const bolt: Machine['bolt'] = load < 0.30 ? false : held ? { at: sub(hand, mul(nrm, 0.18)), turn } : true, k = planted(D0, bolt, TURNS * 360), p = behind(mix(0.42, 1, smooth(0.6, 1, load)), k), bend = 1 - smooth(0.6, 1, load);
+      return { ...p, chR: add(p.chR!, [0, 16 * bump4(load, 0.05, 0.3, 0.5), 0]), hdR: add(p.hdR!, [6 * bend, 18 * bump4(load, 0.05, 0.3, 0.5), 0]), hR: { c: hand, aim: norm(lerp3([1, 0, 0], [0.35, 0.94, 0], smooth(0.7, 1, load))), world: true, pole: [0.9, -0.4, -0.6] } };
+    }
+    case 'plant': { // off his back, over the right shoulder and down on its foot, and he drops in behind it
+      const world = (p: MachinePlace): MachinePlace => ({ at: p.at, turn: p.turn }), b = world(BACK), bp = world(BACK_POST), over = keys<V3>(t, [0, b.at], [0.16, [0.10, 1.22, -0.34]], [0.42, [0.20, 1.92, -0.06]], [0.66, [0.08, 1.52, 0.50]], [0.84, MACHINE_AT.pivot]), roll = keys<V3>(t, [0, b.turn], [0.42, [-62, 18, 8]], [0.70, [-12, 4, 0]], [0.84, [0, 0, 0]]);
+      const post: MachinePlace = { at: keys<V3>(t, [0, bp.at], [0.22, [-0.30, 0.52, -0.22]], [0.46, [-0.22, 0.24, 0.42]], [0.62, POST_AT]), turn: keys<V3>(t, [0, bp.turn], [0.22, [0, 0, 14]], [0.46, [8, 0, 6]], [0.62, [0, 0, 0]]) }, k: Machine = { frame: { at: over, turn: roll }, post, draw: 0, bolt: false }, s = keys(t, [0, 0], [0.45, 0.25], [0.86, 1]), up = R.handR.c, p = behind(0.45, k), on = smooth(0.06, 0.2, t);
+      const m = (x: V3 | undefined): V3 => lerp3([0, 0, 0], x ?? [0, 0, 0], s), rest = (l: Limb, f: FootPose): FootPose => ({ p: add(lerp3(l.c, f.p, s), [0, 0.05 * Math.sin(Math.PI * s), 0]), pitch: (f.pitch ?? 0) * s, yaw: (f.yaw ?? 0) * s });
+      return { ...p, pel: m(p.pel), pelR: m(p.pelR), chR: add(m(p.chR), [-9 * bump4(t, 0.1, 0.36, 0.6), 0, 0]), hdR: m(p.hdR), fR: rest(R.legR, p.fR!), fL: rest(R.legL, p.fL!),
+        hR: { c: lerp3(up, onFrame(k, [0.06, 1.05, 0.34]), on), aim: across, world: true, pole: [0.9, -0.3, -0.4] }, hL: { c: lerp3(R.handL.c, t < 0.62 ? add(post.at, [0, 0.72, 0]) : lerp3(add(POST_AT, [0, 0.72, 0]), onFrame(k, [-0.03, 1.035, 0.40]), smooth(0.62, 0.8, t)), on), aim: across, world: true, pole: [-0.9, -0.4, -0.3] } };
+    }
+    case 'dieMachine': { // he sinks onto the stock, it tips, and they go down together on their right side
+      const e = keys(t, [0.12, 0], [0.42, 0.22], [0.78, 1]), y = keys(t, [0, -0.155], [0.34, -0.34], [0.78, -0.72]), k = smooth(0.15, 0.7, t), drop = Math.sin(Math.PI * clamp((t - 0.78) / 0.14)) * 0.03;
+      const p = fallen(R, { pel: [0.62 * e, y + drop, -0.29], pelR: [mix(10, 0, e), 0, -86 * e], chR: [keys(t, [0, 30], [0.3, 46], [0.8, 30], [1, 24]), 0, 0], hdR: [keys(t, [0, -34], [0.3, 12], [1, 8]), 0, 0], k, hR: { c: keys<V3>(t, [0, [0.10, 1.10, 0.42]], [0.8, [0.20, 1.34, 0.46]]), aim: across }, hL: { c: keys<V3>(t, [0, [-0.06, 1.12, 0.46]], [0.8, [0.02, 1.10, 0.42]]), aim: across }, fR: [0.12, 0.34, 0.02], fL: [-0.06, 0.26, 0.26], kneeL: 1, kneeR: 1 });
+      return { ...p, mach: { frame: { at: [0.34 * e, 1.06 - 0.86 * e + 2 * drop, 0.62 + 0.42 * e], turn: [7 * e, 34 * e, -52 * Math.sin(Math.PI * e) - 11 * e] }, post: { at: [-0.05 * e, 0.12 * e, 0.62 + 0.03 * e], turn: [20 * e, 0, 82 * e] }, draw: D0 * (1 - smooth(0.3, 0.34, t)), bolt: false, crank: 0 } };
+    }
+    case 'guard': case 'strikeA': case 'strikeB': case 'block': { // no use any more: the machine is on his back and the short sword out
+      const g: HandPose = { c: [0.31, 1.15, 0.20], ...swung(34, 0.05) }, base = common(R, a, t), wind = keys(t, [0, 0], [h * 0.6, 1], [h, 0]);
+      const stab: HandPose = { c: keys<V3>(t, [0, g.c], [h * 0.6, [0.33, 1.14, -0.14]], [h, [0.12, 1.28, 0.58]], [h + 0.13, [0.13, 1.26, 0.54]], [1, g.c]), ...swung(keys(t, [0, 34], [h * 0.6, 84], [h, 74], [h + 0.13, 76], [1, 34]), 0.05) };
+      const cut: HandPose = { c: keys<V3>(t, [0, g.c], [h * 0.62, [0.34, 1.70, -0.08]], [h, [0.12, 1.32, 0.52]], [h + 0.16, [-0.04, 1.02, 0.42]], [1, g.c]), ...swung(keys(t, [0, 34], [h * 0.62, -46], [h, 74], [h + 0.16, 104], [1, 34]), 0.1), pole: [1, -0.3, -0.4] };
+      return { ...base, hR: a === 'strikeA' ? stab : a === 'strikeB' ? cut : g, hL: { c: [-0.30, 1.20 + 0.10 * wind, 0.26], aim: [0.3, 0.9, 0.2] }, mach: { ...SLUNG, sword: true } };
+    }
+    case 'dieBack': case 'dieFront': case 'dieSide': case 'dieSpin': { // the strap breaks: the machine lies beside him
+      const p = common(R, a, t), e = smooth(0.12, 0.72, t), out = a === 'dieFront' ? -1 : 1, to: V3 = [out * -0.95, 0.13, a === 'dieFront' ? 0.45 : -0.5], lie: V3 = [0, 24 * out, 0], from: V3 = [0.02, 1.07, -0.255], hop = 0.12 * Math.sin(Math.PI * e);
+      return { ...p, hR: { c: p.hR!.c, aim: a === 'dieSide' ? [0, 0.5, 0.85] : [0.6, 0.8, 0] }, mach: { frame: { at: add(lerp3(from, to, e), [0, hop, 0]), turn: lerp3([-94, 0, 5], lie, e) }, post: { at: lerp3([0.03, 0.44, -0.385], [out * -0.80, 0.24, 0.10], e), turn: lerp3([4, 0, 3], [84, 30, 0], e) }, draw: 0, bolt: false, sword: true } };
+    }
+    default: return null;
+  }
+}
+const bump4 = (t: number, a: number, m: number, b: number): number => smooth(a, m, t) * (1 - smooth(m, b, t));
+
+function act(R: Rig, a: Action, t: number): Pose { return (R.stance === 'bolt' ? crew(R, a, t) : R.stance === 'pillar' ? pillar(R, a, t) : R.stance === 'maul' ? maul(R, a, t) : null) ?? common(R, a, t); }
 function common(R: Rig, a: Action, t: number): Pose {
   const g = ready(R), rot = (...k: (readonly [number, number])[]): V3 => [keys(t, ...k), 0, 0], long = longArm(R), T = ACTIONS[a], h = T.hit / T.s, flat = -Math.atan2(R.handR.g[2], R.handR.g[1]) / D; // flat: the turn that lays his weapon along the ground beside him
   switch (a) {
@@ -346,9 +424,9 @@ function common(R: Rig, a: Action, t: number): Pose {
         fR: [0.12, 0.34, 0.02], fL: [-0.06, 0.26, 0.26], kneeL: 1, kneeR: 1 });
     }
     case 'riseBack': case 'riseFront': { // up through one knee
-      const back = a === 'riseBack', lie = act(R, back ? 'dieBack' : 'dieFront', 1), up = R.stance === 'pillar' || R.stance === 'maul' ? { ...act(R, 'guard', 0), both: undefined } : fighting(R, 0, 0, g), e = keys(t, [0, 0], [0.5, 0.62], [1, 1]), m = (x: V3 | undefined, y: V3 | undefined): V3 => lerp3(x ?? [0, 0, 0], y ?? [0, 0, 0], e), hump = Math.sin(Math.PI * clamp(t / 0.9));
+      const back = a === 'riseBack', lie = act(R, back ? 'dieBack' : 'dieFront', 1), up = R.stance === 'pillar' || R.stance === 'maul' || R.stance === 'bolt' ? { ...act(R, 'guard', 0), both: undefined } : fighting(R, 0, 0, g), e = keys(t, [0, 0], [0.5, 0.62], [1, 1]), m = (x: V3 | undefined, y: V3 | undefined): V3 => lerp3(x ?? [0, 0, 0], y ?? [0, 0, 0], e), hump = Math.sin(Math.PI * clamp(t / 0.9));
       const ft = (x: FootPose, y: FootPose): FootPose => ({ p: add(lerp3(x.p, y.p, smooth(0.05, 0.6, t)), [0, 0.05 * hump, 0]), pitch: (y.pitch ?? 0) * e, knee: lerp3([0, 0.9, 0.6], [0, 0, 1], e) });
-      return { pel: m(lie.pel, up.pel), pelR: add(m(lie.pelR, up.pelR), [back ? 30 * hump : 0, 0, 0]), chR: add(m(lie.chR, up.chR), [26 * hump, 0, 0]), hdR: m(lie.hdR, up.hdR), hR: lie.hR!.aim ? { c: m(lie.hR!.c, up.hR!.c), aim: m(lie.hR!.aim, up.hR!.aim), edge: m(lie.hR!.edge ?? [0, 0, 1], up.hR!.edge) } : { c: m(lie.hR!.c, up.hR!.c), rot: m(lie.hR!.rot, up.hR!.rot) }, hL: { c: m(lie.hL!.c, up.hL?.c ?? R.handL.c), rot: m(lie.hL!.rot, up.hL?.rot) }, fR: ft(lie.fR!, up.fR!), fL: ft(lie.fL!, up.fL!), p1: true, p2: true };
+      return { pel: m(lie.pel, up.pel), pelR: add(m(lie.pelR, up.pelR), [back ? 30 * hump : 0, 0, 0]), chR: add(m(lie.chR, up.chR), [26 * hump, 0, 0]), hdR: m(lie.hdR, up.hdR), hR: lie.hR!.aim ? { c: m(lie.hR!.c, up.hR!.c), aim: m(lie.hR!.aim, up.hR!.aim), edge: m(lie.hR!.edge ?? [0, 0, 1], up.hR!.edge) } : { c: m(lie.hR!.c, up.hR!.c), rot: m(lie.hR!.rot, up.hR!.rot) }, hL: { c: m(lie.hL!.c, up.hL?.c ?? R.handL.c), rot: m(lie.hL!.rot, up.hL?.rot) }, fR: ft(lie.fR!, up.fR!), fL: ft(lie.fL!, up.fL!), p1: true, p2: true, ...(R.stance === 'bolt' && { mach: { ...SLUNG, sword: true } }) };
     }
     default: return {};
   }
@@ -398,7 +476,7 @@ export interface MotionTable {
 const MOUNTED: readonly Action[] = ['guard', 'strikeA', 'strikeB', 'fallL', 'fallR'];
 const ON_FOOT: readonly Action[] = ['guard', 'strikeA', 'strikeB', 'block', 'dieBack', 'dieFront', 'dieSide', 'dieSpin', 'riseBack', 'riseFront'];
 
-export function actionsOf(R: Rig): readonly Action[] { return R.horse ? MOUNTED : R.weapon === 'bow' ? [...ON_FOOT, 'shoot'] : R.weapon === 'javelins' ? [...ON_FOOT, 'throw'] : ON_FOOT; }
+export function actionsOf(R: Rig): readonly Action[] { return R.horse ? MOUNTED : R.stance === 'bolt' ? [...ON_FOOT, 'shoot', 'plant', 'wind', 'aim', 'dieMachine'] : R.weapon === 'bow' ? [...ON_FOOT, 'shoot'] : R.weapon === 'javelins' ? [...ON_FOOT, 'throw'] : ON_FOOT; }
 
 export function motionTable(id: FigureId): MotionTable {
   const R = rigOf(id), speeds: readonly number[] = R.horse ? HORSE_SPEEDS : FOOT_SPEEDS, acts = actionsOf(R), at: Partial<Record<Action, readonly [number, number]>> = {};
@@ -408,7 +486,7 @@ export function motionTable(id: FigureId): MotionTable {
     const o = (k * STEPS + i) * w, ph = i / STEPS;
     if (R.horse) { const h = horseGait(R, v, ph); solveHorse(R, data, o, h); solve(R, data, o, riding(R, v, ph, h)); } else solve(R, data, o, stride(R, v, ph));
   } });
-  for (const a of acts) { const [r, n] = at[a]!; for (let i = 0; i < n; i++) { const t = a === 'guard' ? i / n : i / (n - 1), o = (r + i) * w; if (R.horse) mounted(R, a, t, data, o); else solve(R, data, o, act(R, a, t)); } }
+  for (const a of acts) { const [r, n] = at[a]!; for (let i = 0; i < n; i++) { const t = a === 'guard' || a === 'aim' ? i / n : i / (n - 1), o = (r + i) * w; if (R.horse) mounted(R, a, t, data, o); else solve(R, data, o, act(R, a, t)); } }
   return { id, bones: R.bones, rows, data, speeds, strides: speeds.map(R.horse ? horseStride : footStride), at, time: timesOf(R) };
 }
 export { MAN_BONES };

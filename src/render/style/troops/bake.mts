@@ -51,7 +51,7 @@ const kept = new Map<FigureId, number[][]>();
 function bake(id: FigureId): LodMesh[] {
   const like = troop(id).like as FigureId | undefined, same = like ? kept.get(like) : undefined;
   if (like && !same) throw new Error(`${id}: ${like} must be baked first`);
-  const levels = !!troop(id).levels, built = [0, 1, 2].map(lod => (lod && !levels ? null : model(id, lod))), white = troop(id).faction === 'southland', out: LodMesh[] = [], want = troop(id).horse ? RIDER_TRIS : FOOT_TRIS, paint = painter(id);
+  const levels = !!troop(id).levels, built = [0, 1, 2].map(lod => (lod && !levels ? null : model(id, lod))), white = troop(id).faction === 'southland', out: LodMesh[] = [], want = (troop(id).horse ? RIDER_TRIS : FOOT_TRIS).map(n => Math.round(n * (troop(id).rich ?? 1))), paint = painter(id);
   want.forEach((target, lod) => {
     const { pos, nrm, idx, src, W, string, ao } = built[lod] ?? built[0]!;
     // a bow string merged with its neighbors tears open when it is drawn, so its points stay (the first two armies' archers keep their old bake)

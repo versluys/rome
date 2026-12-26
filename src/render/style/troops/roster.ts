@@ -19,6 +19,7 @@ interface Troop {
   readonly horse?: HorseOpts & { readonly coat: 'bay' | 'dark' | 'grey' | 'dun' | 'black' | 'white' | 'sand' | 'sorrel'; /** Mane and tail, if not the color of the legs. */ readonly mane?: string };
   /** The same model as this figure in other colors: the file stores only the colors (#284). */ readonly like?: string;
   /** Built anew for each level of detail, thicker and plainer far off, instead of simplified from one model (the elites, #359). */ readonly levels?: boolean;
+  /** Triangles he may have, as a share of the common budget: a man and a machine in one. */ readonly rich?: number;
   /** His armor is burnished like a mirror (load.ts). */ readonly mirror?: boolean;
   /** Metres he may stand and run away from his place in the ranks. Only drawn: the battle knows nothing of it. */ readonly loose?: number;
 }
@@ -31,6 +32,8 @@ export const TROOPS = {
   heavyT: { side: 0, faction: 'valley', man: { stance: 'roof', helmet: 'crest', armour: 'scale', legs: 'greaves', apron: true, scarf: true, shield: 'tall', weapon: 'javelin', scabbard: true } },
   rr_marine: { side: 0, faction: 'valley', man: { stance: 'sword', helmet: 'pot', armour: 'none', legs: 'bare', hem: 0.66, sash: true, shield: 'round', weapon: 'sword' } },
   rr_archer: { side: 0, faction: 'valley', man: ARCHER },
+  /** Elite (#359): one man, one machine. */
+  rr_bolts: { side: 0, faction: 'valley', man: { stance: 'bolt', helmet: 'pot', armour: 'mail', doublers: false, legs: 'bare', hem: 0.62, scarf: true, arms: 'bracers', machine: true }, levels: true, rich: 1.22 },
   rr_skirm: { side: 0, faction: 'valley', man: SKIRM },
   rr_horse: { side: 0, faction: 'valley', man: { stance: 'ride', helmet: 'pot', armour: 'mail', doublers: false, legs: 'bare', scarf: true, cloak: 'short', shield: 'round', weapon: 'spear' }, horse: { coat: 'bay', cloth: { z0: -0.40, z1: 0.17, drop: 1.05 } } },
   rr_legate: { side: 0, faction: 'valley', man: { stance: 'rideLance', helmet: 'plume', armour: 'scale', legs: 'bare', cloak: 'long', scabbard: true, weapon: 'lance' }, horse: { coat: 'grey', cloth: { z0: -0.55, z1: 0.17, drop: 1.35 } } },

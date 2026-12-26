@@ -10,7 +10,7 @@ import { add, apply, basis, blob, bump, capped, chain, clamp, cross, curve, dot,
 import type { V3, Xf } from './shapes';
 import { Fig } from './fig';
 import { armHoops, bracers, cone, curvedSword, faceCloth, harness, headCloth, lamellarCoat, linoCuirass, longAxe, peakCap, pennon, quilt, SHIELDS, sunHat, turban, wideShield } from './gear';
-import { beakClub, cleaver, ELITE_POSES, graveLinen, limedHair, mournedPaint, sealedMan } from './elite';
+import { beakClub, boltCase, boltShooter, cleaver, ELITE_POSES, graveLinen, limedHair, mournedPaint, sealedMan } from './elite';
 import type { EliteStance } from './elite';
 
 type PlainStance = 'line' | 'sword' | 'spear' | 'throw' | 'bow' | 'roof' | 'ride' | 'rideLance' | 'axe';
@@ -34,6 +34,7 @@ export interface ManOpts {
   readonly cloak?: 'long' | 'short'; readonly torc?: boolean; readonly sash?: boolean; readonly apron?: boolean;
   readonly shield?: 'tall' | 'oval' | 'round' | 'small' | keyof typeof SHIELDS;
   readonly weapon?: 'javelin' | 'spear' | 'sword' | 'javelins' | 'bow' | 'lance' | /** The phalanx spear. */ 'pike' | 'axe' | 'chopper' | 'shortSword' | 'longLance' | 'cleaver' | 'beakClub';
+  /** He serves a bolt shooter (elite.ts). */ readonly machine?: boolean;
   /** White and black from head to foot, and grave linen on the limbs (the Mourned). */ readonly mourned?: boolean;
   /** A wolf pelt over the shoulders and fur round the shins. */ readonly fur?: boolean; /** Fir green war paint across the eyes. */ readonly warPaint?: boolean;
   /** A rolled scarf at the neck. */ readonly scarf?: boolean;
@@ -204,6 +205,7 @@ export function man(m: Fig, o: ManOpts, lod = 0): void {
   if (o.faceCloth) faceCloth(m.at('head'), H, n);
   // the weapon is a part of its own, not of the hand, so the campaign map can fold it away and give him the banner
   if (o.mourned) { graveLinen(m, b, P, n, lod); mournedPaint(m, P); }
+  if (o.machine) { boltShooter(m, n, lod); boltCase(m.at('pelvis'), n); weapon(m.at('mSword'), { ...o, weapon: 'sword' }, b, n); }
   if (o.weapon) weapon(m.at(o.weapon === 'bow' ? 'handR' : 'prop1'), o, b, n, lod);
   // the Legion fights with the sword: a second weapon in the same grip, drawn when the lines close
   if (o.weapon === 'javelin' && o.stance !== 'roof') weapon(m.at('prop2'), { ...o, weapon: 'sword' }, b, n);

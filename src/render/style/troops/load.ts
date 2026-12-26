@@ -15,6 +15,7 @@ import { decode } from './format';
 import type { LodMesh } from './format';
 import { motionTable } from './motion';
 import type { MotionTable } from './motion';
+import { CREW_BONES } from './rig';
 import { FIGURES, troop } from './roster';
 import type { FigureId } from './roster';
 
@@ -58,9 +59,10 @@ export function motionOf(id: FigureId): MotionTable { let t = tables.get(id); if
  */
 class MotionPlugin extends MaterialPluginBase {
   tex: RawTexture | null = null;
-  constructor(m: StandardMaterial) { super(m, 'TroopMotion', 190, { TROOPMOTION: false }); this._enable(true); }
+  /** `crew`: the bones past a man's own are his machine, and go with his upper body (#359). A horse's go with the legs. */
+  constructor(m: StandardMaterial, private readonly crew = false) { super(m, 'TroopMotion', 190, { TROOPMOTION: false, TROOPCREW: false }); this._enable(true); }
   override getClassName(): string { return 'MotionPlugin'; }
-  override prepareDefines(d: Record<string, unknown>): void { d.TROOPMOTION = true; }
+  override prepareDefines(d: Record<string, unknown>): void { d.TROOPMOTION = true; d.TROOPCREW = this.crew; }
   override getAttributes(a: string[]): void { a.push('bone', 'wgt', 'anim', 'dirt'); }
   override getSamplers(s: string[]): void { s.push('motion'); }
   override bindForSubMesh(u: UniformBuffer): void { if (this.tex) u.setTexture('motion', this.tex); }
@@ -74,6 +76,9 @@ varying vec3 vRest; varying vec4 vDirt;
 void addBone(float b, float w, inout vec4 r0, inout vec4 r1, inout vec4 r2) {
   if (w <= 0.0) return;
   bool up = (b > 0.5 && b < 8.5) || (b > 14.5 && b < 16.5);
+#ifdef TROOPCREW
+  up = up || b > 16.5;
+#endif
   float k = up ? anim.z : anim.w; int x = int(b + 0.5) * 3, ra = int(anim.x + 0.5), rb = int(anim.y + 0.5);
   if (k < 0.999) { float q = w * (1.0 - k); r0 += q * texelFetch(motion, ivec2(x, ra), 0); r1 += q * texelFetch(motion, ivec2(x + 1, ra), 0); r2 += q * texelFetch(motion, ivec2(x + 2, ra), 0); }
   if (k > 0.001) { float q = w * k; r0 += q * texelFetch(motion, ivec2(x, rb), 0); r1 += q * texelFetch(motion, ivec2(x + 1, rb), 0); r2 += q * texelFetch(motion, ivec2(x + 2, rb), 0); }
@@ -168,7 +173,7 @@ export function troopMaterial(scene: Scene, id: FigureId, dead = false): Standar
   const name = `motion-${id}`, had = scene.getTextureByName(name) as RawTexture | null;
   const tex = had ?? new RawTexture(t.data, t.bones * 3, t.rows, Constants.TEXTUREFORMAT_RGBA, scene, false, false, Texture.NEAREST_SAMPLINGMODE, Constants.TEXTURETYPE_FLOAT);
   tex.name = name;
-  new MotionPlugin(m).tex = tex; new SurfacePlugin(m, !!troop(id).mirror);
+  new MotionPlugin(m, t.bones === CREW_BONES).tex = tex; new SurfacePlugin(m, !!troop(id).mirror);
   return m;
 }
 
