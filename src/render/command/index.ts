@@ -263,7 +263,7 @@ export class Command implements FieldTaps {
   }
 
   /** The order a tap on `m` gives. An army that is broken cannot be attacked any more, so to drive off what is left of it he takes the ground it stands on. */
-  private asks(m: Mark, k: number): ArmyOrder { const f = m.on === 'foe' ? this.foe[m.army]! : null; return orderFor(f?.state === 'broken' ? { on: 'ground', x: f.x, z: f.z } : m, k, this.own[k]!); }
+  private asks(m: Mark, k: number): ArmyOrder { const f = m.on === 'foe' ? this.foe[m.army]! : null; return f?.state === 'broken' ? { kind: 'advance', x: f.x, z: f.z } : orderFor(m, k, this.own[k]!); }
 
   tap(x: number, y: number): boolean {
     if (this.leading !== null) return false;
