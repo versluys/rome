@@ -6,13 +6,14 @@ instruments in mapmusic.py.
 Loops are stereo where they are a place and mono where the game sets them left or right (carts and oars).
 They are made FOLD longer than they play, because the player folds their end into their start (march.py)."""
 import numpy as np
+from scipy import signal
 
 import dsp
 import mapmusic
 from battle import Mix, even, ready, soft, tune
 from clash import IDIO, MEM, choke, pitch, slices
 from dsp import SR
-from look import levels, stands_out
+from look import levels
 from march import FOLD
 
 # What the contract on issue #340 asks. As in battle.py: fewest and most files, shortest and longest in seconds,
@@ -144,11 +145,12 @@ def quilt(pools, seconds, r, layers, lo, hi, semis=(-1, 1), join=1.6):
     return out
 
 
-def split(x):
-    """Four bands that add up to x again."""
+def split(x, edges=(400, 1200, 3500)):
+    """Bands that add up to x again. The cuts are steep: with gentle ones, most of what is in the top band of a dull
+    sound comes from the bands below it, and turning it up or down does something else than was meant."""
     parts = []
-    for f in (400, 1200, 3500):
-        parts.append(dsp.filt(x, "lowpass", f, 1))
+    for f in edges:
+        parts.append(signal.sosfiltfilt(signal.butter(3, f, "lowpass", fs=SR, output="sos"), x, axis=0))
         x = x - parts[-1]
     return parts + [x]
 
@@ -156,8 +158,8 @@ def split(x):
 def flat(x, amount, seconds=1.0):
     """Take out swells in each of four bands on its own, so that neither a gust nor a passing hiss is left to know the loop by.
     What is above 3.5 kHz is watched more closely: a rustle there is over in a moment."""
-    low, mid, high, top = split(x)
-    return even(low, amount, seconds) + even(mid, amount, seconds) + even(high, amount, 0.7 * seconds) + even(top, (1 + amount) / 2, 0.4 * seconds)
+    how = ((amount, seconds), (amount, seconds), (amount, 0.7 * seconds), ((1 + amount) / 2, 0.4 * seconds))
+    return sum(even(p, a, t) for p, (a, t) in zip(split(x), how))
 
 
 def alike(pools):
@@ -174,10 +176,8 @@ def swells(x, seconds, count, depth, seed, rise=2.5, fall=3.5, lag=0.4):
     r, t = np.random.default_rng(seed), np.arange(len(x)) / SR
     gap = seconds / count
     at, height = np.arange(count) * gap + r.uniform(-0.13, 0.13, count) * gap, r.uniform(0.88, 1.0, count)
-    out, rest = 0, x
-    for f, part, late in ((500, 0.55, -lag), (1800, 1.0, 0), (None, 1.2, lag)):
-        band = rest if f is None else dsp.filt(rest, "lowpass", f, 1)
-        rest = rest - band
+    out = 0
+    for band, part, late in zip(split(x, (500, 1800)), (0.55, 1.0, 1.2), (-lag, 0, lag)):
         up = np.zeros(len(x))
         for a, h in zip(at, height):
             d = (t - a - late + seconds / 2) % seconds - seconds / 2          # seconds from the top of this wave, round the loop
@@ -192,10 +192,13 @@ def close(x, seconds, drive=0.5, low=False):
     n, f = int(round(seconds * SR)), int(FOLD * SR)
     e = levels(x.mean(1))                               # quarter seconds; FOLD is one of them
     k = n // (SR // 4)
-    best = None
+    best, one, w = None, x.mean(1), SR // 10
+    db = lambda j: 10 * np.log10((one[j:j + w] ** 2).mean() + 1e-12)
     for i in range(1, e.shape[1] - k - 2):
         after, before = e[:, i:i + 4].mean(1), e[:, i + k - 3:i + k + 1].mean(1)
         off = np.abs(after - before).sum() + abs(e[:, i + 1] - e[:, i + k - 1]).sum() * 0.5 + 0.5 * np.abs(after - np.median(e[:, i:i + k], 1)).sum()
+        j = i * (SR // 4) + n
+        off += 3 * abs(db(j) - db(j - w))                                       # the tenth of a second on each side of the join
         if low:
             off += 4 * max(0, np.mean(after - np.percentile(e[:, i:i + k], 15, axis=1)))
         if best is None or off < best[0]:
