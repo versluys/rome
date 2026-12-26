@@ -12,7 +12,7 @@ import { FACTIONS, type CampaignArmy, type CampaignState, type CampaignUnit, typ
 import type { FactionCode } from '../../src/shared/hexmap';
 import { land } from './tin';
 import { play } from './wars/play';
-import { count, fed, Game, mainOnly, put, realWorld, reload, row, small, warlike, type Small } from './world';
+import { count, fed, Game, mainOnly, put, realWorld, reload, row, sent, small, warlike, type Small } from './world';
 
 const foot = (id: number, n: number, t = 'warband'): CampaignUnit[] => Array.from({ length: Math.ceil(n / 80) }, (_, i) => ({ id: id + i, t, name: `Foot ${id + i}`, men: Math.min(80, n - i * 80) }));
 const end = { kind: 'endTurn' } as const;
@@ -76,8 +76,9 @@ describe('what was theirs', () => {
   it('nobody loses a place to an army that only passes: it takes what it set out for', () => {
     // Groom stands empty on the way to Tallas's seat, which Morivik is after.
     const g = drop(scene('southland', { rules: { allowance: 40 } }), 'valley', 'basin');
-    warlike('fierce');
-    set(g, 'cascadia', { hex: '60,0', goal: '30,0', units: foot(1000, 800) }).do(end);
+    set(g, 'cascadia', { hex: '60,0', units: foot(1000, 800) });
+    g.s = sent(g.s, g.army('cascadia').id, 'capital:r-basin');
+    g.do(end);
     expect([g.s.regions['r-basin'], g.s.regions['r-Groom']]).toEqual(['cascadia', 'basin']);
   });
   it('a town he has not found that changes hands is not told', () => {
