@@ -1,0 +1,245 @@
+// The naval battle (#379), first part: squadrons follow the course that is drawn for them, ram, scrape and sink. The same seed and
+// the same orders give the same battle on every machine: only + - * / and sqrt, the numbers of dmath.ts, and one Rng.
+import { cos, hypot, PI, sin } from '../sim/dmath';
+import { Rng } from '../sim/rng';
+import { captain } from './captain';
+import { away, carrot, circle, clamp, meet, passed, round, row, toward } from './sailing';
+import { ASTERN, BACK_PACE, BACKS, BITE, BOW_ON, BUMP, CRAFT, FLEES, GAP, OARS_LEAST, PER_SQUAD, SCRAPE, SEA, SINKS, STUCK } from './ships';
+import type { Crossing, Foretold, Mark, Navy, Point, SeaEvent, SeaOrder, SeaSetup, Side, Squad, Strike, Vessel, Wind } from './types';
+
+export const DT = 1 / 30;
+/** Points a course may have. A finger draws more: the screen thins them out. */
+export const POINTS = 60;
+
+export interface Ship extends Vessel {
+  x: number; z: number; heading: number; speed: number; hull: number; oars: [number, number]; sink: number; lean: 1 | -1; struckAgo: number;
+  /** Seconds its ram still sticks and then backs out, counted down. */ backs: number;
+  /** It was too close to turn onto its prey and rows on until it has room. */ opens: boolean;
+}
+export interface Band extends Squad { course: Point[]; target: number | null }
+
+export class SeaBattle {
+  readonly ships: Ship[] = [];
+  readonly squads: Band[] = [];
+  readonly wind: Wind;
+  readonly log: { readonly tick: number; readonly order: SeaOrder }[] = [];
+  tick = 0;
+  /** Null while it is being fought. -1: nobody is left. */
+  winner: Side | -1 | null = null;
+  /** For two hulls that scraped, the tick from which it counts again. */
+  private readonly scraped = new Map<number, number>();
+  private news: SeaEvent[] = [];
+  private readonly rng: Rng;
+
+  constructor(readonly setup: SeaSetup) {
+    const rng = this.rng = new Rng(setup.seed), to = rng.range(-PI, PI), force = rng.range(0.35, 0.9);
+    this.wind = setup.wind ?? { to, force };
+    setup.fleets.forEach((navies, n) => {
+      const side = n as Side, heading = side ? PI : 0;
+      navies.forEach((navy, i) => {
+        // From each side's own left to its right, facing the other.
+        const id = this.squads.length, x0 = (i - (navies.length - 1) / 2) * 150 * (side ? -1 : 1), z0 = (side ? 1 : -1) * (230 + (i % 2) * 40), mates: number[] = [];
+        for (let k = 0; k < PER_SQUAD; k++) {
+          const s: Ship = { id: this.ships.length, squad: id, side, navy, x: x0 + slot(k)[0] * (side ? -1 : 1), z: z0 + slot(k)[1] * (side ? -1 : 1), heading, speed: 0, hull: 100, oars: [1, 1], sink: 0, lean: 1, struckAgo: 1e9, backs: 0, opens: false };
+          this.ships.push(s); mates.push(s.id);
+        }
+        this.squads.push({ id, side, navy, ships: mates, course: [], target: null });
+      });
+    });
+  }
+
+  /** The ships of a squadron that are still afloat, its leader first. */
+  afloat(squad: number): Ship[] { return this.squads[squad]!.ships.map(i => this.ships[i]!).filter(s => s.hull > 0); }
+
+  /** Gives an order, or says in plain words why it cannot be given. The player's orders are kept, so that the battle can be fought again. */
+  order(o: SeaOrder, kept = true): string | null {
+    const q = this.squads[o.squad];
+    if (!q) return 'There is no such squadron.';
+    if (this.winner !== null) return 'The battle is over.';
+    if (!this.afloat(q.id).length) return 'This squadron is lost.';
+    if (o.kind === 'halt') { q.course = []; q.target = null; } else {
+      const foe = o.target === undefined ? undefined : this.squads[o.target];
+      if (o.target !== undefined && (!foe || foe.side === q.side)) return 'It can only ram an enemy.';
+      if (foe && !this.afloat(foe.id).length) return 'That squadron is gone.';
+      if (!o.points.length && !foe) return 'This course goes nowhere.';
+      if (o.points.length > POINTS || !o.points.every(p => Number.isFinite(p[0]) && Number.isFinite(p[1]))) return 'This course cannot be read.';
+      q.course = o.points.map(([x, z]) => [clamp(x, -SEA[0], SEA[0]), clamp(z, -SEA[1], SEA[1])] as const);
+      q.target = foe?.id ?? null;
+    }
+    for (const s of this.afloat(q.id)) s.opens = false;
+    if (kept) this.log.push({ tick: this.tick, order: o });
+    return null;
+  }
+
+  /** One thirtieth of a second. */
+  step(): void {
+    this.tick++;
+    for (const side of [0, 1] as const) if (this.setup.computer?.[side] && this.winner === null) captain(this, side, this.rng);
+    for (const q of this.squads) this.sail(q);
+    this.touch();
+    for (const s of this.ships) {
+      s.struckAgo += DT;
+      if (s.hull <= 0 && s.sink < 1) s.sink = Math.min(1, s.sink + DT / SINKS);
+    }
+    if (this.winner !== null) return;
+    const [a, b] = [0, 1].map(side => this.ships.filter(s => s.side === side && s.hull > 0).length) as [number, number];
+    const beaten = (mine: number, theirs: number, side: Side): boolean => !mine || (mine <= FLEES * PER_SQUAD * this.setup.fleets[side].length && theirs >= 2 * mine), lost = [beaten(a, b, 0), beaten(b, a, 1)];
+    if (!lost[0] && !lost[1]) return;
+    this.winner = lost[0] && lost[1] ? -1 : lost[0] ? 1 : 0;
+    this.news.push({ kind: 'over', tick: this.tick, winner: this.winner });
+  }
+  /** What has happened since this was last asked. */
+  events(): readonly SeaEvent[] { const e = this.news; this.news = []; return e; }
+
+  private sail(q: Band): void {
+    const all = this.afloat(q.id), lead = all[0];
+    for (const i of q.ships) { const s = this.ships[i]!; if (s.hull <= 0) { s.speed *= 0.985; row(s, null, 0, this.wind, DT); } }
+    if (!lead) return;
+    const foes = q.target === null ? [] : this.afloat(q.target);
+    if (q.target !== null && !foes.length) q.target = null;
+    passed(lead, q.course);
+    const along = q.course.length > 0, head = along ? toward(lead, carrot(lead, q.course)) : lead.heading;
+    all.forEach((s, k) => {
+      if (s.backs > 0) { // its ram sticks, then it backs out
+        s.backs -= DT;
+        const pace = s.backs > BACKS ? 0 : BACK_PACE;
+        s.speed += clamp(pace - s.speed, -3 * DT, 3 * DT);
+        s.x += sin(s.heading) * s.speed * DT; s.z += cos(s.heading) * s.speed * DT;
+        return;
+      }
+      if (!along && foes.length) return this.hunt(s, foes[Math.min(k, foes.length - 1)]!);
+      if (!k) return row(s, along ? head : null, along ? 0.92 : 0, this.wind, DT);
+      // The others keep their place beside the leader, on his heading: ahead of it they row easy, behind it they pull.
+      const [dx, dz] = slot(k), c = cos(lead.heading), n = sin(lead.heading), at: Point = [lead.x + dx * c + dz * n, lead.z - dx * n + dz * c];
+      const off = (at[0] - s.x) * sin(s.heading) + (at[1] - s.z) * cos(s.heading), far = away(s, at);
+      if (!along) { const near = far < 12; return row(s, near ? round(lead.heading - s.heading) > 0.1 || round(lead.heading - s.heading) < -0.1 ? lead.heading : null : toward(s, at), near ? 0.02 : clamp(far / 60, 0.15, 0.8), this.wind, DT); }
+      const reach = 30 + Math.abs(lead.speed) * 4, aim: Point = [at[0] + sin(head) * reach, at[1] + cos(head) * reach];
+      row(s, toward(s, far > 90 ? at : aim), clamp(0.92 + off / 45, 0.35, 1), this.wind, DT);
+    });
+  }
+
+  /** Steers to meet its prey at full speed. Too close to turn, it rows on until it has room, and comes about. */
+  private hunt(s: Ship, foe: Ship): void {
+    const p = meet(s, foe), off = Math.abs(round(toward(s, p) - s.heading)), d = away(s, [foe.x, foe.z]), r = circle(s.navy);
+    if (s.opens ? d > 2.6 * r : d < 1.7 * r && off > 1.1) s.opens = !s.opens;
+    row(s, s.opens ? (inside(s, 40) ? null : toward(s, [0, 0])) : toward(s, p), 1, this.wind, DT);
+  }
+
+  /** Rams, and hulls that touch. */
+  private touch(): void {
+    const on = this.ships.filter(s => s.hull > 0);
+    for (let i = 0; i < on.length; i++) for (let j = i + 1; j < on.length; j++) {
+      const a = on[i]!, b = on[j]!, A = CRAFT[a.navy], B = CRAFT[b.navy];
+      if (hypot(a.x - b.x, a.z - b.z) > (A.length + B.length) / 2 + 6) continue;
+      // Both blows are worked out before either is dealt, so that neither fleet strikes first.
+      if (a.side !== b.side) { const first = this.blow(a, b), second = this.blow(b, a); first?.(); second?.(); if (first || second) continue; }
+      if (a.hull <= 0 || b.hull <= 0) continue;
+      const m = nearest(a, b), room = A.beam + B.beam;
+      if (m.d >= room + 3) continue;
+      // Oars break when two pass side by side. Hulls that touch push each other off.
+      const vx = sin(a.heading) * a.speed - sin(b.heading) * b.speed, vz = cos(a.heading) * a.speed - cos(b.heading) * b.speed, v = hypot(vx, vz), nx = m.d > 0.01 ? m.x / m.d : 1, nz = m.d > 0.01 ? m.z / m.d : 0;
+      const pair = a.id * 1000 + b.id, again = (this.scraped.get(pair) ?? 0) > this.tick;
+      if (again) this.scraped.set(pair, this.tick + 90); // one long pass is one scrape
+      else if (v > 1 && Math.abs(sin(a.heading - b.heading)) < 0.5 && Math.abs(m.x * sin(a.heading) + m.z * cos(a.heading)) < m.d * 0.7 && a.backs <= 0 && b.backs <= 0) {
+        for (const [s, e] of [[a, 1], [b, -1]] as const) { const right = (cos(s.heading) * nx - sin(s.heading) * nz) * e > 0 ? 0 : 1; s.oars[right] = Math.max(OARS_LEAST, s.oars[right] - SCRAPE * v); s.speed *= 0.8; }
+        this.scraped.set(pair, this.tick + 90);
+        this.news.push({ kind: 'scrape', tick: this.tick, by: a.id, ship: b.id });
+      }
+      if (m.d < room) { const push = Math.min(room - m.d, 0.5) / 2; a.x -= nx * push; a.z -= nz * push; b.x += nx * push; b.z += nz * push; }
+    }
+  }
+  /** What the ram of `a` does to `b` now, to be dealt by calling it. Null when it does not reach. */
+  private blow(a: Ship, b: Ship): (() => void) | null {
+    if (a.backs > 0) return null;
+    const c = CRAFT[a.navy], tip: Point = [a.x + sin(a.heading) * c.length / 2, a.z + cos(a.heading) * c.length / 2], m = toHull(tip, b);
+    if (m.d > c.beam + CRAFT[b.navy].beam) return null;
+    const pace = a.speed - b.speed * cos(b.heading - a.heading);
+    if (pace < 0.3) return null;
+    if (pace < BUMP) return () => { a.speed = 0; a.backs = BACKS * 0.7; a.opens = true; };
+    const { harm, square } = wound(a, b, m.along, pace), n = sin(a.heading), e = cos(a.heading), lean = (tip[0] - b.x) * cos(b.heading) - (tip[1] - b.z) * sin(b.heading) > 0 ? 1 : -1;
+    return () => {
+      b.hull = Math.max(0, b.hull - harm); b.struckAgo = 0;
+      b.lean = lean;
+      // The blow shoves it sideways and takes its way off.
+      b.x += n * pace * 0.25; b.z += e * pace * 0.25; b.speed *= 1 - 0.6 * square;
+      a.speed = 0; a.backs = STUCK + BACKS; a.opens = true;
+      this.news.push({ kind: 'ram', tick: this.tick, by: a.id, ship: b.id, harm, square });
+      if (b.hull <= 0) this.news.push({ kind: 'sinks', tick: this.tick, ship: b.id });
+    };
+  }
+
+  /** Where the leader would be with this course, moment by moment, and how it would strike the target if that holds its heading. */
+  foretell(squad: number, points: readonly Point[], target?: number): Foretold {
+    const lead = this.afloat(squad)[0], prey = target === undefined ? undefined : this.afloat(target)[0];
+    if (!lead) return { track: [], strike: null };
+    const s: Ship = { ...lead, oars: [...lead.oars] }, foe = prey && { ...prey, oars: [...prey.oars] as [number, number] }, course = [...points], track: Mark[] = [], dt = 0.1;
+    const mark = (t: number): void => { track.push({ x: s.x, z: s.z, t, pace: pace(s, this.wind) }); };
+    mark(0);
+    for (let i = 1; i <= 1800; i++) {
+      const t = i * dt;
+      passed(s, course);
+      if (foe) { foe.x += sin(foe.heading) * foe.speed * dt; foe.z += cos(foe.heading) * foe.speed * dt; }
+      if (!course.length && !foe) { mark(t); break; }
+      row(s, course.length ? toward(s, carrot(s, course)) : toward(s, meet(s, foe!)), course.length ? 0.92 : 1, this.wind, dt);
+      if (i % 5 === 0) mark(t);
+      if (!foe) continue;
+      const c = CRAFT[s.navy], m = toHull([s.x + sin(s.heading) * c.length / 2, s.z + cos(s.heading) * c.length / 2], foe);
+      if (m.d <= c.beam + CRAFT[foe.navy].beam) { mark(t); const v = s.speed - foe.speed * cos(foe.heading - s.heading), w = wound(s, foe, m.along, Math.max(0, v)); return { track, strike: { part: w.part, square: w.square, harm: w.harm, t } }; }
+    }
+    return { track, strike: null };
+  }
+  /** Squadrons of one side whose courses bring them together at the same moment. `drawn`: a course not yet given. */
+  crossings(side: Side, drawn?: { readonly squad: number; readonly points: readonly Point[] }): Crossing[] {
+    const all = this.squads.filter(q => q.side === side && this.afloat(q.id).length && (q.course.length || q.id === drawn?.squad)).map(q => ({ id: q.id, track: this.foretell(q.id, q.id === drawn?.squad ? drawn.points : q.course).track.filter((_, i) => i % 2 === 0) })), out: Crossing[] = [];
+    for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
+      const a = all[i]!, b = all[j]!;
+      for (let k = 1; k < Math.min(a.track.length, b.track.length); k++) { const p = a.track[k]!, q = b.track[k]!; if (hypot(p.x - q.x, p.z - q.z) < GAP * 1.4) { out.push({ a: a.id, b: b.id, x: (p.x + q.x) / 2, z: (p.z + q.z) / 2, t: p.t }); break; } }
+    }
+    return out;
+  }
+
+  /** One number for the whole battle: two copies that have it are the same. */
+  hash(): number {
+    const f = new Float64Array(1), u = new Uint32Array(f.buffer);
+    let h = 2166136261;
+    const add = (x: number): void => { f[0] = x; h = Math.imul(h ^ u[0]!, 16777619); h = Math.imul(h ^ u[1]!, 16777619); };
+    add(this.tick);
+    for (const s of this.ships) for (const x of [s.x, s.z, s.heading, s.speed, s.hull, s.oars[0], s.oars[1], s.sink, s.backs]) add(x);
+    return h >>> 0;
+  }
+}
+
+/** Fights a battle again from its setup and the orders that were given. */
+export function replay(setup: SeaSetup, log: SeaBattle['log'], ticks: number): SeaBattle {
+  const b = new SeaBattle(setup);
+  let k = 0;
+  while (b.tick < ticks) { while (k < log.length && log[k]!.tick === b.tick) b.order(log[k++]!.order); b.step(); }
+  return b;
+}
+
+/** Where the ships of a squadron are beside their leader: across, and ahead. */
+const slot = (k: number): readonly [number, number] => (k ? [GAP * (k % 2 ? 1 : -1) * Math.ceil(k / 2), -GAP * 0.45 * Math.ceil(k / 2)] : [0, 0]);
+const inside = (s: Ship, m: number): boolean => Math.abs(s.x) < SEA[0] - m && Math.abs(s.z) < SEA[1] - m;
+const pace = (s: Ship, w: Wind): number => 1 + 0.6 * w.force * cos(s.heading - w.to);
+type Lies = { readonly x: number; readonly z: number; readonly heading: number; readonly navy: Navy };
+/** How far a point is from the middle line of a hull, and where along it: 1 the bow, -1 the stern. */
+function toHull(p: Point, b: Lies): { readonly d: number; readonly along: number } {
+  const half = CRAFT[b.navy].length / 2, n = sin(b.heading), c = cos(b.heading), t = clamp((p[0] - b.x) * n + (p[1] - b.z) * c, -half, half);
+  return { d: hypot(p[0] - b.x - n * t, p[1] - b.z - c * t), along: t / half };
+}
+/** The shortest way from hull `a` to hull `b`, tried at five places along each. */
+function nearest(a: Lies, b: Lies): { readonly d: number; readonly x: number; readonly z: number } {
+  let best = { d: Infinity, x: 0, z: 0 };
+  for (const [s, o, e] of [[a, b, 1], [b, a, -1]] as const) for (let i = -2; i <= 2; i++) {
+    const half = CRAFT[s.navy].length / 2, n = sin(s.heading), c = cos(s.heading), px = s.x + n * half * i / 2, pz = s.z + c * half * i / 2, on = sin(o.heading), oc = cos(o.heading), oh = CRAFT[o.navy].length / 2, t = clamp((px - o.x) * on + (pz - o.z) * oc, -oh, oh);
+    const x = o.x + on * t - px, z = o.z + oc * t - pz, d = hypot(x, z);
+    if (d < best.d) best = { d, x: x * e, z: z * e };
+  }
+  return best;
+}
+/** What a ram does: by the ram and the pace, less by the hull it strikes, and by the angle. */
+function wound(a: Lies, b: Lies, along: number, v: number): { harm: number; square: number; part: Strike['part'] } {
+  const across = Math.abs(sin(b.heading - a.heading)), with_ = cos(b.heading - a.heading), part = across > 0.5 && along < 0.85 ? 'side' : with_ < 0 ? 'bow' : 'stern', low = with_ < 0 ? BOW_ON : ASTERN;
+  const square = part === 'side' ? across : Math.min(across, 0.5);
+  return { harm: BITE * CRAFT[a.navy].ram * v / CRAFT[b.navy].hull * (low + (1 - low) * square * square), square, part };
+}
