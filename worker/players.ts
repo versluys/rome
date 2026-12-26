@@ -88,9 +88,9 @@ export async function endSession(req: Request, db: Db): Promise<void> {
 // ---- Admin ----
 
 interface Listed extends Player { readonly stored_at?: number | null; readonly summary?: string | null }
-/** With the last save's time and summary. The save itself is never read here. */
+/** With the last save's time and summary. The copy from the start of a turn is sent after the newer one, so it counts only when it is all there is. The save itself is never read here. */
 const LISTED = `SELECT ${COLS}, s.stored_at, s.summary FROM players p LEFT JOIN saves s ON s.player_id = p.id
-  AND s.id = (SELECT id FROM saves WHERE player_id = p.id ORDER BY stored_at DESC, rowid DESC LIMIT 1)`;
+  AND s.id = (SELECT id FROM saves WHERE player_id = p.id ORDER BY kind = 'auto' AND name IS NOT NULL, stored_at DESC, rowid DESC LIMIT 1)`;
 
 const row = (p: Listed): PlayerRow => ({
   id: p.id, email: p.email, status: p.status, ...(p.name ? { name: p.name } : {}),

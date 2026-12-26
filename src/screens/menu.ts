@@ -26,7 +26,7 @@ export function menuPage(on: MenuActions): Page {
     } catch (e) { wrong.textContent = errorText(e); } finally { busy = false; }
   };
   const form = h('form', { onsubmit: e => { e.preventDefault(); void save(); } },
-    explained(h('label', { for: 'sgName', text: 'Save under a name' }), `For example "Before the march north". ${SAVE_NAME_MAX} characters at most.\nThe game also saves by itself at the end of every turn and just before each battle.`), h('div', { class: 'row' }, box, h('button', { type: 'submit', class: 'main', text: 'Save' })));
+    explained(h('label', { for: 'sgName', text: 'Save under a name' }), `For example "Before the march north". ${SAVE_NAME_MAX} characters at most.\nThe game also saves by itself after your orders, at the end of every turn and just before each battle. It keeps the start of the turn as well.`), h('div', { class: 'row' }, box, h('button', { type: 'submit', class: 'main', text: 'Save' })));
   return {
     title: 'Menu', backLabel: 'Back to the map',
     body: [

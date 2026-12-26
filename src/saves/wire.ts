@@ -1,5 +1,5 @@
-// What the browser and the Worker have to agree on beyond src/shared/campaign.ts. No code runs from here,
-// so the Worker can import it.
+// What the browser and the Worker have to agree on beyond src/shared/campaign.ts. Nothing here needs a page or
+// a server, so both can import it.
 import type { Me, SaveFile, SaveMeta } from '../shared/campaign';
 
 /**
@@ -10,6 +10,14 @@ import type { Me, SaveFile, SaveMeta } from '../shared/campaign';
 export const SAVE_BYTES_MAX = 512 * 1024;
 /** Saves one player can have on the server. */
 export const SAVES_MAX = 200;
+
+/**
+ * The name of the second automatic save of a campaign: how the turn began, before his first order in it. The
+ * other one has no name and holds his last orders. It is stored in the saves, so it is never changed. What the
+ * player reads is saveTitle() in src/screens/words.ts.
+ */
+export const START_OF_TURN = 'Start of the turn';
+export const isStart = (m: Pick<SaveMeta, 'kind' | 'name'>): boolean => m.kind === 'auto' && m.name !== undefined;
 
 /**
  * Sent with every request for saves: the player this page belongs to. Somebody else may have signed in from
