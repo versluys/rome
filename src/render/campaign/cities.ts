@@ -54,24 +54,14 @@ export function citiesOf(api: Engine, s: CampaignState, first: First, all = SHOW
  * The same while the news of an order is told: only the place that this news is about has changed. Where a city was sacked, what
  * it lost burns until the next order: what he knew to stand there, or some houses where he did not know.
  */
-export function cityTold(shown: readonly City[], after: readonly City[], e: CampaignEvent, size: (id: PlaceId) => SettlementSize | undefined, places: Iterable<Pick<PlaceView, 'id' | 'name' | 'region' | 'kind'>> = []): readonly City[] {
+export function cityTold(shown: readonly City[], after: readonly City[], e: CampaignEvent, size: (id: PlaceId) => SettlementSize | undefined): readonly City[] {
   const id = e.place;
   if (!id || e.kind !== 'works') return shown;
   if (e.works !== 'lost') { const now = after.find(c => c.id === id), rest = shown.filter(c => c.id !== id); return now ? [...rest, now] : rest; }
-  return [id, ...fellWith(e, [...places])].reduce((list: readonly City[], id) => {
+  return [id, ...(e.also ?? [])].reduce((list: readonly City[], id) => {
     const was = list.find(c => c.id === id), now = after.find(c => c.id === id), at = now?.size ?? was?.size ?? size(id), burnt = BUILDINGS.filter(b => was?.stands?.[b] && !now?.stands?.[b]);
     return at ? [...list.filter(c => c.id !== id), { ...(now ?? { id, size: at }), burnt }] : list;
   }, shown);
-}
-/**
- * The towns that fell with a capital and lost buildings as well. The news tells of all of them in one line and carries only the
- * capital as its place, so they are read from its words: they are all he may know about it.
- */
-export function fellWith(e: CampaignEvent, places: readonly Pick<PlaceView, 'id' | 'name' | 'region' | 'kind'>[]): PlaceId[] {
-  const said = /([^.]+) lost buildings too\./.exec(e.text)?.[1], region = places.find(p => p.id === e.place)?.region;
-  if (!said) return [];
-  const names = new Set(said.split(/, and |, | and /).map(n => n.trim()));
-  return places.filter(p => p.kind === 'town' && p.id !== e.place && p.region === region && names.has(p.name)).map(p => p.id);
 }
 const turns = (n: number): string => (n === 1 ? '1 turn' : `${n} turns`);
 /**

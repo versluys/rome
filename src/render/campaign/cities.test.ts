@@ -4,7 +4,7 @@ import { createCampaign } from '../../campaign/index';
 import type { CampaignEvent, CampaignState, PlaceId } from '../../shared/campaign';
 import type { SettlementSize } from '../../shared/hexmap';
 import { realWorld } from '../../../tests/campaign/world';
-import { citiesOf, cityTold, cooled, fellWith, firstOf, shownOf, sizeWords } from './cities';
+import { citiesOf, cityTold, cooled, firstOf, shownOf, sizeWords } from './cities';
 
 const api = createCampaign(realWorld()), begin = api.newGame({ seed: 3, faction: 'valley', heir: 'livara' }), sizes = new Map([...api.places(begin).values()].map(p => [p.id, p.size!] as const)), first = firstOf(api, sizes);
 const own = [...api.places(begin).values()].filter(p => p.faction === 'valley' && p.kind === 'capital').sort((a, b) => a.size! - b.size!), other = [...api.places(begin).values()].find(p => p.faction === 'basin' && p.kind === 'capital')!;
@@ -47,12 +47,9 @@ describe('the line on the card of a place', () => {
 describe('the news of a city', () => {
   it('of a capital that is sacked lets the towns burn that lost buildings with it, and no others', () => {
     const list = [...api.places(begin).values()], cap = list.find(p => p.kind === 'capital' && list.filter(q => q.kind === 'town' && q.region === p.region).length > 1)!, [a, b] = list.filter(q => q.kind === 'town' && q.region === cap.region);
-    const e = (text: string): CampaignEvent => ({ kind: 'works', works: 'lost', place: cap.id, hex: cap.hex, text }), size = (id: PlaceId) => sizes.get(id);
-    expect(fellWith(e(`The sack of ${cap.name} destroys its market. ${a!.name} lost buildings too. ${b!.name} no longer grows.`), list)).toEqual([a!.id]);
-    expect(fellWith(e(`The sack of ${cap.name} destroys its market. ${a!.name} and ${b!.name} lost buildings too.`), list).sort()).toEqual([a!.id, b!.id].sort());
-    expect(fellWith(e(`The sack of ${cap.name} destroys its market.`), list)).toEqual([]);
-    const shown = cityTold([{ id: a!.id, size: 2, stands: { market: 1, range: 1 } }], [], e(`The sack of ${cap.name} destroys its market. ${a!.name} lost buildings too.`), size, list);
-    expect(shown.find(c => c.id === a!.id)?.burnt).toEqual(['range', 'market']); expect(shown.find(c => c.id === cap.id)?.burnt).toEqual([]);
+    const e: CampaignEvent = { kind: 'works', works: 'lost', place: cap.id, hex: cap.hex, also: [a!.id], text: '' }, size = (id: PlaceId) => sizes.get(id);
+    const shown = cityTold([{ id: a!.id, size: 2, stands: { market: 1, range: 1 } }, { id: b!.id, size: 2, stands: { market: 1 } }], [], e, size);
+    expect(shown.find(c => c.id === a!.id)?.burnt).toEqual(['range', 'market']); expect(shown.find(c => c.id === cap.id)?.burnt).toEqual([]); expect(shown.find(c => c.id === b!.id)?.burnt).toBeUndefined();
   });
   const told = (place: PlaceId, works: 'stands' | 'lost' | 'grown'): CampaignEvent => ({ kind: 'works', works, place, text: '' }) as unknown as CampaignEvent, size = (id: PlaceId) => sizes.get(id);
   it('changes only the city it is about', () => {

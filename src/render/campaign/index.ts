@@ -179,7 +179,7 @@ class OpenGame implements CampaignView, Table {
           endTurn: () => { void this.turns.give({ kind: 'endTurn' }); },
           order: o => { void this.turns.give(o); },
           city: place => { if (!this.turns.waiting) this.host.city(place); },
-          tell: e => { this.hud?.tell(e); this.told.push(e); this.sound?.told(e); if (e.kind === 'taken' && e.place) this.taken(e.place); if (e.kind === 'town') this.showTowns(townTold(this.founded, newTowns(this.api, this.state()), e)); if (e.kind === 'works') { this.was.set(e.place ?? '', this.cities.find(c => c.id === e.place)); this.showCities(cityTold(this.cities, citiesOf(this.api, this.state(), this.first), e, id => this.first.size(id), this.api.places(this.state()).values())); } },
+          tell: e => { this.hud?.tell(e); this.told.push(e); this.sound?.told(e); if (e.kind === 'taken' && e.place) this.taken(e.place); if (e.kind === 'town') this.showTowns(townTold(this.founded, newTowns(this.api, this.state()), e)); if (e.kind === 'works') { this.was.set(e.place ?? '', this.cities.find(c => c.id === e.place)); this.showCities(cityTold(this.cities, citiesOf(this.api, this.state(), this.first), e, id => this.first.size(id))); } },
         });
         this.hud = new CampaignHud({ root: i.root, small: i.small, touch: i.touch, menu: () => this.host.menu(), realm: () => { if (!this.turns.waiting) this.host.city(null); }, ...(this.host.armies && { armies: () => { if (!this.turns.waiting) this.host.armies!(); } }), goTo: e => this.goTo(e) });
         this.hud.setState(s, this.books.realm());

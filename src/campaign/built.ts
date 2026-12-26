@@ -74,5 +74,5 @@ export function tellSack(l: Land, before: CampaignState, s: CampaignState, first
   if (!p) return;
   const had = BUILDINGS.filter(b => levelOf(before, p, b)), gone = had.filter(b => !levelOf(s, p, b)), less = had.filter(b => levelOf(s, p, b)), w = half(p);
   const parts = [...(gone.length ? [`destroys its ${list(gone)}`] : []), ...(less.length ? [`leaves its ${list(less)} a level lower`] : []), ...(w ? [w] : [])];
-  news.add({ kind: 'works', works: 'lost', hex: p.hex, place: p.id, text: `The sack of ${p.name} ${list(parts)}.${too.length ? ` ${list(too.map(x => x.name))} lost buildings too.` : ''}${still.length ? ` ${list(still.map(x => x.name))} no longer ${still.length > 1 ? 'grow' : 'grows'}.` : ''}` });
+  news.add({ kind: 'works', works: 'lost', hex: p.hex, place: p.id, ...(too.length && { also: too.map(x => x.id) }), text: `The sack of ${p.name} ${list(parts)}.${too.length ? ` ${list(too.map(x => x.name))} lost buildings too.` : ''}${still.length ? ` ${list(still.map(x => x.name))} no longer ${still.length > 1 ? 'grow' : 'grows'}.` : ''}` });
 }
