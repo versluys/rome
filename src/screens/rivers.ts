@@ -32,7 +32,7 @@ const el = (tag: string, attrs: Readonly<Record<string, string | number>>, ...ki
 };
 /** The places on a field of 1000 by 400. */
 const AT = {
-  copper: [108, 70], tin: [108, 202], iron: [108, 334], 'copper:store': [246, 70], 'tin:store': [246, 202], 'iron:store': [246, 334],
+  copper: [112, 70], tin: [112, 202], iron: [112, 334], 'copper:store': [246, 70], 'tin:store': [246, 202], 'iron:store': [246, 334],
   foundry: [408, 134], bronze: [572, 134], forge: [622, 312], arms: [800, 238], armor: [800, 344], men: [928, 262],
 } as const;
 type Place = keyof typeof AT;
@@ -65,12 +65,13 @@ function river(f: Flow): SVGElement {
 const steps = (d: string, lit: boolean): SVGElement => line(d, lit ? 'steps lit' : 'steps', 4);
 
 /** The mountain the mines go into, in front of where the rivers begin. */
+const EDGE = '92 0 84 20 100 40 114 56 114 90 98 104 88 118 100 134 92 150 104 172 114 188 114 222 98 238 86 252 96 268 90 284 104 304 114 320 114 352 100 368 92 384 98 400';
 const CLIFF: readonly (readonly [string, string])[] = [
-  ['cliff', 'M0 0H92L84 20 100 40 112 56V92L98 104 88 118 100 134 92 150 104 172 112 188V224L98 238 86 252 96 268 90 284 104 304 112 318V354L100 368 92 384 98 400H0z'],
-  // What lies in the shade, and the edges that the fire below still reaches.
-  ['shade', 'M92 0 84 20 100 40 112 56V92L98 104 88 118 100 134 92 150 104 172 112 188V224L98 238 86 252 96 268 90 284 104 304 112 318V354L100 368 92 384 98 400H78L72 380 86 360 94 344V318L80 300 68 286 74 268 62 252 80 234 94 218V190L82 172 70 148 78 132 64 116 80 98 94 86V58L80 44 62 28 70 12 60 0z'],
-  ['shade', 'M0 118 26 104 48 122 30 140 0 134zM0 252 22 242 44 256 18 276 0 270zM0 0H34L22 18 0 24zM0 372 28 362 50 382 44 400H0z'],
-  ['rim', 'M92 0 84 20 100 40 112 56M98 104 88 118 100 134M104 172 112 188M98 238 86 252 96 268M104 304 112 318M100 368 92 384 98 400'],
+  ['cliff', `M0 0H92L${EDGE}H0z`],
+  // Faces of the rock that lie in the shade, the ones nearest to the edge darkest.
+  ['face', 'M0 0H58L40 34 0 52zM0 96 44 108 62 128 30 160 0 150zM0 236 40 246 58 262 34 290 0 282zM0 366 46 376 60 400H0z'],
+  ['shade', 'M92 0 84 20 100 40 114 56V90L98 104 88 118 100 134 92 150 104 172 114 188V222L98 238 86 252 96 268 90 284 104 304 114 320V352L100 368 92 384 98 400H74L80 378 70 366 92 340V318L78 296 64 280 74 264 60 250 78 232 94 212V190L80 168 66 146 76 130 62 114 78 98 94 82V58L78 38 62 20 72 0z'],
+  ['rim', `M${EDGE}`],
 ];
 const rock = (d: string, cls: string): SVGElement => el('path', { d, class: cls });
 
@@ -158,7 +159,7 @@ export function chainPicture(i: PictureInput): HTMLElement {
 
   const mines = (['copper', 'tin', 'iron'] as const).flatMap(g => {
     const x = good(g), of = own.filter(m => m.metal === g), big = of.filter(m => m.major).length;
-    return [node(g, g, `mine ${g} ${x.mined ? 'flows' : 'dry'}`, `${cap(g)}. ${of.length ? `${many(of.length, 'mine')} ${of.length === 1 ? 'gives' : 'give'} ${num(x.mined)} a turn.` : 'You have no mine of it.'} ${stock(x)}${gapsAt(g)}`,
+    return [node(g, g, `mine ${g} ${x.mined ? 'flows' : gapsAt(g) ? 'dry' : 'bare'}`, `${cap(g)}. ${of.length ? `${many(of.length, 'mine')} ${of.length === 1 ? 'gives' : 'give'} ${num(x.mined)} a turn.` : 'You have no mine of it.'} ${stock(x)}${gapsAt(g)}`,
       h('span', { class: 'tag' }, h('span', { class: 'nm', text: cap(g) }), x.mined ? h('b', { text: `+${num(x.mined)}` }) : h('b', { class: 'none', text: 'No mine' }), of.length > 0 && h('small', { class: 'long', text: `${many(of.length, 'mine')}${big ? `, ${num(big)} large` : ''}` })), h('span', { class: 'adit', 'aria-hidden': 'true', style: adit(g, x.mined > 0) }), seals(g)),
     node(`${g}:store`, g, `store ${x.now ? '' : 'empty'}`, '', h('span', { class: 'pile', style: pile(g, x.now) }), h('span', { class: 'tag' }, h('b', { text: num(x.now) }), cart(x.coming)))];
   });

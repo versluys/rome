@@ -6,17 +6,20 @@
 .sierra .chain{--k:1;--art:41px;position:relative;height:clamp(286px,calc(100dvh - 76px),318px);isolation:isolate;font-variant-numeric:lining-nums tabular-nums}
 .sierra .chain::before{content:'';position:absolute;inset:0;z-index:-2;clip-path:polygon(11px 0,calc(100% - 11px) 0,100% 11px,100% calc(100% - 11px),calc(100% - 11px) 100%,11px 100%,0 calc(100% - 11px),0 11px);
   background:linear-gradient(rgb(255 245 224/.16),rgb(255 245 224/.16)) 0 0/100% 1px no-repeat,linear-gradient(90deg,transparent,rgb(238 106 44/.85) 25% 75%,transparent) 0 100%/100% 2px no-repeat,radial-gradient(60% 60% at 52% 104%,rgb(238 106 44/.26),transparent),radial-gradient(34% 80% at 100% 50%,rgb(224 169 58/.12),transparent),url(./stone.svg),linear-gradient(100deg,#141823,#20273A 38%,#1C202B)}
+.sierra .chain.whole::after{opacity:.5!important}
+.sierra .chain.whole::before{background-color:transparent;filter:drop-shadow(0 0 12px rgb(224 169 58/.45))}
 .sierra .chain::after{content:'';position:absolute;inset:auto 0 2px 9%;height:62%;z-index:-2;opacity:.28;background:url(./ridge.svg) 0 100%/100% 100% no-repeat}
 .sierra .rivers{position:absolute;inset:0;width:100%;height:100%;z-index:-1;overflow:hidden;clip-path:polygon(11px 0,calc(100% - 11px) 0,100% 11px,100% calc(100% - 11px),calc(100% - 11px) calc(100% - 2px),11px calc(100% - 2px),0 calc(100% - 13px),0 11px)}
-.sierra .rivers path{fill:none;vector-effect:non-scaling-stroke;stroke-width:calc(var(--w)*var(--k))}
+.sierra .rivers path{fill:none;vector-effect:non-scaling-stroke;stroke-width:calc(var(--w)*var(--k));stroke-linecap:round}
 .sierra .rivers .bank{stroke:#0C0E14;stroke-width:calc(var(--w)*var(--k) + 2px)}
 .sierra .rivers .glow{opacity:.16}
 .sierra .rivers .soft{opacity:.42}
 .sierra .rivers .core{opacity:.85}
 .sierra .rivers .run{stroke:#FFF5E0;opacity:.2;stroke-dasharray:26 64 9 41;stroke-linecap:round}
 .sierra .rivers .late{opacity:.7;stroke-dasharray:12 77 20 51 6 114}
-.sierra .rivers :is(.cliff,.shade){stroke:none}.sierra .rivers .cliff{fill:#2B3244}.sierra .rivers .shade{fill:#1D2230}
-.sierra .rivers .rim{stroke:#C97A3A;stroke-width:1.5px;opacity:.75}
+.sierra .rivers :is(.cliff,.face,.shade){stroke:none}.sierra .rivers .cliff{fill:#2C3345}.sierra .rivers .face{fill:#272D3D}.sierra .rivers .shade{fill:#1E2331}
+.sierra .rivers .rim{stroke:#B36B38;stroke-width:1.5px;opacity:.5;stroke-linejoin:round}
+.sierra .rivers .bed path,.sierra .rivers .steps{stroke-linecap:butt}
 .sierra .rivers .bed .bank{stroke:#465070;stroke-dasharray:19 3 31 4 11 3}
 .sierra .rivers .floor{stroke:#0F1219}
 .sierra .rivers .crack{stroke:#3C455E;stroke-dasharray:1.2 13 1.2 22 1.2 8 1.2 17}
@@ -45,9 +48,9 @@
 .sierra .node.on .tag{box-shadow:0 0 0 1px var(--gold),inset 0 -3px 0 var(--light),0 0 16px rgb(238 106 44/.7)}
 @media (hover:hover){.sierra .node:hover .tag{box-shadow:0 0 0 1px var(--gold)}}
 .sierra .node .art,.sierra .node .ranks{background:#737C95}
-.sierra.sierra>:not(.room) button.mine,.sierra.sierra>:not(.room) button.mine:is(:hover,:active,.on){left:0!important;width:calc(10.8% + var(--art)*.5);padding:0 0 0 8px;transform:translate(0,-50%);flex-direction:row;justify-content:space-between}
+.sierra.sierra>:not(.room) button.mine,.sierra.sierra>:not(.room) button.mine:is(:hover,:active,.on){left:0!important;width:calc(11.2% + var(--art)*.45);padding:0 0 0 7px;transform:translate(0,-50%);flex-direction:row;justify-content:space-between}
 .sierra .mine .tag{align-items:flex-start;padding:2px 6px 3px 5px;margin-left:-3px;background:none;box-shadow:none;text-shadow:0 1px 3px #0C0E14}
-.sierra .adit{flex:none;width:var(--art);height:var(--art);background:var(--i) center/contain no-repeat;filter:drop-shadow(0 2px 3px rgb(0 0 0/.7))}
+.sierra .adit{flex:none;width:calc(var(--art)*.9);height:calc(var(--art)*.9);background:var(--i) center/contain no-repeat;filter:drop-shadow(0 2px 3px rgb(0 0 0/.7))}
 .sierra .mine .seals{top:auto;bottom:-3px;left:calc(100% - 4px);right:auto}
 .sierra .pile{display:block;width:calc(var(--art)*1.28);height:calc(var(--art)*.64);background:var(--i) 50% 100%/contain no-repeat;filter:drop-shadow(0 2px 3px rgb(0 0 0/.6))}
 .sierra .store .tag{margin-top:-2px}
@@ -73,7 +76,7 @@
 
 .sierra .yields{position:absolute;right:2%;top:5%;display:flex;flex-wrap:wrap;align-items:baseline;gap:0;font:600 17px/1.1 Cinzel,Georgia,serif;color:var(--gold);white-space:pre;text-shadow:0 1px 4px #0C0E14}
 .sierra .yields b{font:700 26px/1 "Alegreya Sans",system-ui,sans-serif;color:var(--light)}
-.sierra .yields small{font:500 15px/1 "Alegreya Sans",system-ui,sans-serif;color:var(--quiet)}
+.sierra .yields small{margin-left:6px;font:500 15px/1 "Alegreya Sans",system-ui,sans-serif;color:var(--quiet)}
 .sierra .yields.none{color:#8A92A8}
 
 /* The number of a gap, on the picture and in the list */

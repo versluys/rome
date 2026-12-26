@@ -61,6 +61,7 @@ export function arsenalPage(i: ArsenalInput): Page {
   const gaps = h('section', { class: `panel gaps${whole ? ' fine' : ''}` }, explained(h('div', { class: 'headline' }, h2.gaps, !whole && h('span', { class: 'quiet', text: 'The worst first' })), whole ? undefined : 'The same numbers stand on the picture, where the chain is broken.'),
     whole ? h('ul', { class: 'parts' }, ...strength) : h('ol', {}, ...c.gaps.map((g, n) => gap(g, n + 1))));
 
+  const partners = i.trade?.partners() ?? [];
   // ---- what he has: in a few rows, or one step of it in full ----
   const mines = c.mines.filter(m => m.by === i.player), foreign = c.mines.filter(m => m.by !== i.player);
   const mine = (m: SupplyMine): HTMLElement => h('li', {}, h('span', { class: `pic site-pic ${m.metal}`, 'aria-hidden': 'true', style: MINE }), h('span', { class: 'what' }, h('b', { text: m.name }), h('small', { text: `${m.major ? 'Large' : 'Small'} ${m.metal} mine${m.to !== undefined ? `, to ${name(m.to)}` : ''}` })), m.gives !== undefined && h('b', { class: 'gives', text: `+${num(m.gives)}` }), toMap(m.hex, `mine:${m.site}`, m.name));
@@ -85,14 +86,18 @@ export function arsenalPage(i: ArsenalInput): Page {
   const digs = (g: 'copper' | 'tin' | 'iron'): HTMLElement[] => { const of = mines.filter(m => m.metal === g); return of.length ? [sum(g, g, MINE, `${many(of.length, `${g} mine`)}`, three(of.map(m => m.name)), `+${num(good(g)?.mined ?? 0)}`)] : []; };
   const rows: readonly HTMLElement[] = !s ? [...shops('foundry'), ...shops('forge'), ...digs('copper'), ...digs('tin'), ...digs('iron')]
     : s === 'foundry' || s === 'forge' ? at(s).map(shop) : s === 'men' ? [] : [...[good(s)].flatMap(x => (x ? [store(x)] : [])), ...mines.filter(m => m.metal === s).map(mine), ...(s === 'bronze' ? at('foundry') : s === 'arms' || s === 'armor' ? at('forge') : []).map(shop)];
+  /** For a metal he looks at: what is done about it where he digs none, who sells it, and where others dig it. */
+  const metal = s === 'copper' || s === 'tin' || s === 'iron' ? s : null, sold = metal ? partners.flatMap(p => (p.prices[metal] ? [`${FACTION_NAMES[p.faction]} sells it for ${num(p.prices[metal]!)} coin a load.`] : [])) : [];
+  const wants = metal && !good(metal)?.mined && !good(metal)?.coming && (i.bronzeMen || at('forge').length > 0) ? i.trade?.idle() ?? (sold.length ? 'The next caravan sets out when you end the turn.' : '') : '';
+  const market = [...sold, ...(wants ? [wants] : [])].map(text => h('p', { class: 'quiet', text })), theirs = metal ? foreign.filter(m => m.metal === metal).map(m => h('li', {}, h('span', { class: `pic site-pic ${m.metal}`, 'aria-hidden': 'true', style: MINE }), h('span', { class: 'what' }, h('b', { text: m.name }), h('small', { text: `${m.major ? 'Large' : 'Small'} mine of ${FACTION_NAMES[m.by]}` })), toMap(m.hex, `their:${m.site}`, m.name))) : [];
   const none = s === 'men' ? `${carry('arms')}, and ${num(men.armor)} wear armor.` : s === 'foundry' ? 'You have no foundry.' : s === 'forge' ? 'You have no forge.' : 'You have no mine and no smithy.';
   const armies = i.armies && keyed(button('Your armies', () => i.armies!('arsenal:armies'), 'wide'), 'arsenal:armies');
   const here = c.gaps.flatMap((g, n) => (s && placeOf(g) === s ? [gap(g, n + 1, `here:${n + 1}`)] : []));
   // On a phone one step lies over the picture, on the side away from it.
-  const has = h('section', { class: `panel has${s ? ` one${LEFT.has(s) ? ' right' : ''}` : ''}` }, h('div', { class: 'headline' }, h2.step, s && keyed(button('Close', () => i.pick(s), 'way'), 'arsenal:close')), here.length > 0 && h('ol', {}, ...here), rows.length ? h('ul', { class: 'parts' }, ...rows) : h('p', { text: none }), s === 'men' && armies);
+  const has = h('section', { class: `panel has${s ? ` one${LEFT.has(s) ? ' right' : ''}` : ''}` }, h('div', { class: 'headline' }, h2.step, s && keyed(button('Close', () => i.pick(s), 'way'), 'arsenal:close')), here.length > 0 && h('ol', {}, ...here), rows.length ? h('ul', { class: 'parts' }, ...rows) : h('p', { text: none }), ...market, theirs.length > 0 && h('ul', { class: 'parts' }, ...theirs), s === 'men' && armies);
 
   // ---- the others ----
-  const partners = i.trade?.partners() ?? [], same = partners.length > 1 && partners.every(p => p.why && p.why === partners[0]!.why) ? partners[0]!.why : undefined;
+  const same = partners.length > 1 && partners.every(p => p.why && p.why === partners[0]!.why) ? partners[0]!.why : undefined;
   const other = (f: FactionCode): HTMLElement | false => {
     const p = partners.find(x => x.faction === f), seen = foreign.filter(m => m.by === f), sells = goodsOf(p?.prices);
     if ((!p || same) && !seen.length) return false;

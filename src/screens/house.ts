@@ -171,14 +171,14 @@ export class House {
   }
 
   private arsenalPage(view: Shows): Page {
-    const { player } = view.state(), trade = tradeOf(view), chain = trade?.chain?.(), places = view.books.places(), at = new Map([...places.values()].map(p => [p.hex, p.id])), forces = view.books.forces;
+    const { player } = view.state(), trade = tradeOf(view), chain = trade?.chain?.(), places = view.books.places(), at = new Map([...places.values()].map(p => [p.hex, p.id])), forces = view.books.forces, army = (hex: string) => forces?.().find(f => f.kind === 'army' && f.hex === hex);
     return arsenalPage({
       player, places, ...(chain && { chain }), ...(trade && { trade }), bronzeMen: holdings(view, player).some(x => x.city.offers.some(o => o.bronze)), step: this.step, pick: step => { this.step = this.step === step ? null : step; this.draw('arsenal:step'); },
       city: (place, from, part) => this.into(place, from, part), realm: (from, part) => this.into(null, from, part),
       ...(forces && { armies: from => { this.behind.push({ win: 'arsenal', at: null, key: from }); this.toWindow('armies'); } }),
-      // A hex with a place on it can be shown today, any other one once the map offers it.
-      shows: hex => !!view.showHex || (!!view.showForce && at.has(hex)),
-      show: hex => { this.clear(); this.ui.leave(); const v: Shows | null = this.ui.view(); if (at.has(hex) && v?.showForce) v.showForce({ kind: 'garrison', hex }); else v?.showHex?.(hex); },
+      // A hex with a place or an army of his on it can be shown today, any other one once the map offers it.
+      shows: hex => !!view.showHex || (!!view.showForce && (at.has(hex) || army(hex) !== undefined)),
+      show: hex => { const f = army(hex); this.clear(); this.ui.leave(); const v: Shows | null = this.ui.view(); if (v?.showForce && (f || at.has(hex))) v.showForce(f && !at.has(hex) ? { kind: 'army', id: f.id!, hex } : { kind: 'garrison', hex }); else v?.showHex?.(hex); },
     });
   }
 
