@@ -22,6 +22,12 @@ export const NAVIES = Object.keys(CRAFT) as Navy[];
 export const PER_SQUAD = 3, GAP = 30;
 /** Half the width and half the depth of the water, in metres. */
 export const SEA = [900, 650] as const;
+/** Metres from the edge of the map where a ship that is after another turns back. */
+export const EDGE = 40;
+/** Metres before an enemy where a drawn course ends and the attack begins. */
+export const LAST = 70;
+/** The run-up a ram needs, in lengths of the ship. */
+export const RUN_UP = 2.4;
 /** Hull that a ram of rating 1 costs a hull of rating 1 at one metre a second, square on. */
 export const BITE = 20;
 /** How much of that is left bow to bow, and into the stern. */

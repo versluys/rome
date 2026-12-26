@@ -100,7 +100,7 @@ class Game {
     for (const [id, el] of this.cards) {
       const q = this.battle.squads[id]!, all = q.ships.map(i => this.battle.ships[i]!), on = all.filter(s => s.hull > 0);
       [...el.querySelectorAll('u')].forEach((u, i) => { u.style.setProperty('--h', `${all[i]!.hull}%`); });
-      el.querySelector('small')!.textContent = !on.length ? 'Lost' : q.target !== null && !q.course.length ? 'Attacks' : q.course.length ? 'Rows' : 'Waits';
+      el.querySelector('small')!.textContent = !on.length ? 'Lost' : q.target !== null ? 'Attacks' : q.course.length ? 'Rows' : 'Waits';
       el.classList.toggle('on', id === this.picked); el.disabled = !on.length; el.setAttribute('aria-pressed', String(id === this.picked));
     }
     const left = [0, 1].map(side => this.battle.ships.filter(s => s.side === side && s.hull > 0).length);

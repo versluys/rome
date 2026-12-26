@@ -2,8 +2,8 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { circle, CRAFT, DT, favor, NAVIES, replay, SeaBattle, type Navy, type SeaSetup, type Wind } from '../../src/naval';
-import { row, type Hull } from '../../src/naval/sailing';
+import { circle, CRAFT, DT, favor, LAST, NAVIES, replay, SEA, SeaBattle, type Navy, type SeaSetup, type Wind } from '../../src/naval';
+import { round, row, type Hull } from '../../src/naval/sailing';
 import { SHIPS } from '../../src/render/style/ships/fleet';
 
 const CALM: Wind = { to: 0, force: 0 }, six = (n: Navy): Navy[] => Array<Navy>(6).fill(n);
@@ -155,5 +155,90 @@ describe('the computer', () => {
     expect(g.winner).not.toBeNull();
     for (const s of g.ships) expect(Number.isFinite(s.x + s.z + s.heading + s.speed)).toBe(true);
     expect(g.order({ kind: 'halt', squad: 0 })).toBe('The battle is over.');
+  });
+});
+
+// Eric on the first preview (#385): "Ship routes tend to not stick with their targets but go into some very sinuous routes and
+// sometimes end as a straight line off the map."
+describe('a squadron that is after another', () => {
+  const NAVY_PAIRS = NAVIES.flatMap(a => NAVIES.map(b => [a, b] as const));
+  it.each(NAVY_PAIRS)('%s after %s: every line stays on the map, ends in a ram and does not wander', (a, b) => {
+    let lines = 0, open = 0, turns = 0;
+    for (const seed of [1, 2]) {
+      const g = new SeaBattle({ seed, fleets: [six(a), six(b)], computer: [false, true] });
+      for (let i = 0; i < 6; i++) g.order({ kind: 'course', squad: i, points: [], target: 11 - i });
+      while (g.winner === null && g.tick < 180 / DT) {
+        g.step();
+        if (g.tick % 300) continue;
+        for (const q of g.squads) {
+          if (q.side !== 0 || q.target === null || !g.afloat(q.id).length) continue;
+          const { track, strike } = g.foretell(q.id, q.course, q.target); lines++;
+          if (!strike) open++;
+          for (const m of track) if (Math.abs(m.x) > SEA[0] || Math.abs(m.z) > SEA[1]) throw new Error(`squadron ${q.id} is led off the map at ${m.x}, ${m.z}`);
+          let was: number | null = null;
+          for (let i = 1; i < track.length; i++) {
+            const [p, r] = [track[i - 1]!, track[i]!]; if (Math.hypot(r.x - p.x, r.z - p.z) < 0.3) continue;
+            const h = Math.atan2(r.x - p.x, r.z - p.z); if (was !== null) turns += Math.abs(round(h - was)) / (2 * Math.PI); was = h;
+          }
+        }
+      }
+    }
+    expect(lines).toBeGreaterThan(20);
+    expect(open / lines).toBeLessThan(0.04);
+    expect(turns / lines).toBeLessThan(0.6);
+  });
+  it('stays with one ship until that sinks', () => {
+    const g = new SeaBattle({ seed: 4, fleets: [six('sunbeak'), six('sunbeak')], computer: [false, true] });
+    for (let i = 0; i < 6; i++) g.order({ kind: 'course', squad: i, points: [], target: 11 - i });
+    const prey = new Map<number, number>(); let changes = 0;
+    while (g.winner === null && g.tick < 180 / DT) {
+      const target = g.squads.map(q => q.target); g.step();
+      for (const s of g.ships) {
+        if (s.side !== 0 || s.hull <= 0 || s.prey === null) continue;
+        const had = prey.get(s.id);
+        if (had !== undefined && had !== s.prey && target[s.squad] === g.squads[s.squad]!.target) { changes++; expect(g.ships[had]!.hull).toBeLessThanOrEqual(0); }
+        prey.set(s.id, s.prey);
+      }
+    }
+    expect(prey.size).toBeGreaterThan(12); expect(changes).toBeGreaterThan(0);
+  });
+  it('takes its drawn line along with an enemy who moves', () => {
+    const g = new SeaBattle({ seed: 1, fleets: [['fin'], ['span']], wind: CALM }), me = g.ships[0]!, foe = g.ships[3]!;
+    g.order({ kind: 'course', squad: 1, points: [[SEA[0], foe.z]] });
+    g.order({ kind: 'course', squad: 0, points: [[me.x - 120, (me.z + foe.z) / 2], [foe.x, foe.z - LAST - 60]], target: 1 });
+    const x = foe.x, last = (): number => g.squads[0]!.course.at(-1)![0];
+    const from = last(); run(g, 18);
+    expect(foe.x - x).toBeGreaterThan(20); expect(last() - from).toBeGreaterThan((foe.x - x) * 0.6);
+    expect(g.squads[0]!.target).toBe(1); expect(g.foretell(0, g.squads[0]!.course, 1).strike).not.toBeNull();
+  });
+  it('drawn round to the side of an enemy who moves, nearly always promises a ram and keeps to its place', () => {
+    let lines = 0, open = 0, jump = 0, jumps = 0, gap = 0;
+    for (const seed of [1, 2, 3]) {
+      const g = new SeaBattle({ seed, fleets: [six('sunbeak'), six('fin')], computer: [false, true] }), end = new Map<number, readonly [number, number]>();
+      for (let i = 0; i < 6; i++) {
+        const s = g.afloat(i)[0]!, e = g.afloat(11 - i)[0]!, side = i % 2 ? 140 : -140;
+        g.order({ kind: 'course', squad: i, target: 11 - i, points: Array.from({ length: 11 }, (_, j) => { const u = (j + 1) / 15; return [s.x + (e.x - s.x) * u + side * Math.sin(Math.PI * u), s.z + (e.z - s.z) * u] as const; }) });
+      }
+      while (g.winner === null && g.tick < 90 / DT) {
+        g.step(); if (g.tick % 90) continue;
+        for (let i = 0; i < 6; i++) {
+          if (g.squads[i]!.target === null || !g.afloat(i).length) continue;
+          const f = g.foretell(i, g.squads[i]!.course, g.squads[i]!.target!), m = f.track.at(-1)!, was = end.get(i); lines++; if (!f.strike) open++;
+          gap = Math.max(gap, Math.min(...g.afloat(g.squads[i]!.target!).map(e => Math.hypot(m.x - e.x, m.z - e.z))));
+          if (was) { jump += Math.hypot(m.x - was[0], m.z - was[1]); jumps++; } end.set(i, [m.x, m.z]);
+        }
+      }
+    }
+    expect(lines).toBeGreaterThan(100); expect(open / lines).toBeLessThan(0.05); expect(jump / jumps).toBeLessThan(40); expect(gap).toBeLessThan(75);
+  });
+  it('waits where it is when its enemy has sunk before the line was rowed', () => {
+    const g = duel('sunbeak', 'span'); g.order({ kind: 'course', squad: 0, points: [[200, 0], [0, 100]], target: 1 }); run(g, 2);
+    for (const s of g.afloat(1)) s.hull = 0;
+    g.step(); expect([g.squads[0]!.target, g.squads[0]!.course]).toEqual([null, []]);
+  });
+  it('turns back at the edge of the map when it chases a ship along it', () => {
+    const g = pair('fin', 'span', { x: 60, z: SEA[1] - 25, heading: 0.3, speed: 5 });
+    Object.assign(g.ships[0]!, { x: 0, z: SEA[1] - 60 }); g.order({ kind: 'course', squad: 0, points: [], target: 1 });
+    for (let i = 0; i < 60 / DT; i++) { g.step(); expect(Math.abs(g.ships[0]!.z)).toBeLessThanOrEqual(SEA[1]); }
   });
 });

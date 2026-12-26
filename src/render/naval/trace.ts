@@ -1,5 +1,5 @@
 // From a finger to a course (#379): what is drawn on the water becomes a few points a squadron can row by. No Babylon here, so it is tested headless.
-import { POINTS, type Point } from '../../naval';
+import { LAST, POINTS, type Point } from '../../naval';
 
 /** Metres between two points of a course at the least. */
 const STEP = 16;
@@ -15,7 +15,7 @@ export function thin(line: readonly Point[]): Point[] {
   }
 }
 /** A course that ends on an enemy: the last stretch before him is left to the squadron, which steers to meet him wherever he has got to. */
-export function untilNear(line: readonly Point[], foe: Point, near = 70): Point[] { const out = [...line]; while (out.length && far(out[out.length - 1]!, foe) < near) out.pop(); return out; }
+export function untilNear(line: readonly Point[], foe: Point, near = LAST): Point[] { const out = [...line]; while (out.length && far(out[out.length - 1]!, foe) < near) out.pop(); return out; }
 /** The color of a stretch by the pace the wind leaves: green with it, amber across, red against it. */
 export const paceColor = (pace: number): string => (pace >= 1.05 ? '#7fd08a' : pace >= 0.8 ? '#f0cf6a' : '#f07a5a');
 /** How a ram would go, in a few words. */
