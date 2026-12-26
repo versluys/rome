@@ -60,6 +60,11 @@ Nothing is called from the map's frame loop. Sound looks at the map ten times a 
 - Battle and map share one sound system, one button and one set of volumes (`src/audio/desk.ts`). Whoever opens next puts the other out and frees its sounds. Marching feet are the only cue both load.
 - The map unpacks a loop only when it is wanted and drops it 20 seconds after it was last heard. All of them unpacked would take about 80 MB.
 - `src/audio/map-cues.ts` lists the map's cues and how loud their files must be. `src/audio/map-mix.ts` says how loud each is heard from which height. The names and numbers come from issue #340.
+- **Music needs no line of its own.** `startMapSound` does it all: two pieces, `music.calm` and `music.travel`, take turns, with 40 to 75 seconds of silence between. The first begins 6 to 10 seconds after the map can be heard. `src/audio/map-music.ts` decides when, `src/audio/tune.ts` plays it.
+  - It has a way of its own to the speaker, past the limiter of the effects, and takes none of their places. The Music slider governs it and nothing else does, besides the mute.
+  - It is heard at -34 LUFS (`MUSIC` in `map-mix.ts`). While a season or news sounds it steps back 16 dB, and none begins until 4 seconds after one.
+  - Under the menu or a city (`quiet`) it plays on to its end, 4 dB softer, and none begins. When a sea battle is on show, or the map closes, it fades out over 2.5 seconds. That was its turn: the other piece is next, also when the map opens anew after a battle.
+  - A piece is fetched and unpacked 5 seconds before it begins and let go when it is over. One takes 17 MB, and there is never a second one.
 - One piece of good news and one of bad play in a turn. The rest of that turn's news is silent, also after a battle that opened the map anew.
 
 - Neither call can throw into the frame loop. After an unexpected error sound turns itself off with one console warning.
@@ -71,7 +76,7 @@ Nothing is called from the map's frame loop. Sound looks at the map ten times a 
 - A file that does not load or that the browser cannot play is skipped: the console warns, `window.__sound.skipped` lists it, and the sound panel says "Some sounds did not load on this device."
 - `src/audio/mix.ts` lists every battle cue, how loud its files must be (LUFS, loudness as the ear judges it), how important it is, and how loud it is heard at each distance. A file made louder or quieter than its number there is heard that much louder or quieter. The names and numbers come from issue #272.
 - A cue the manifest does not name is silent, and nothing else changes for it.
-- `window.__sound` (`of`, `state`, `playing`, `peak`, `held`, `skipped`) is there for QA scripts, beside `window.__battle` and `window.__map`. `of` says whether the battle or the map plays, and `held` how many MB of sound are unpacked. `heard` gives the loudness of each cue where the player hears it now, and `moments` the last charges and breaks, or on the map the last orders, seasons and news: how loud, how far above the rest (dB), and from which side (-1 left, 1 right).
+- `window.__sound` (`of`, `state`, `playing`, `peak`, `held`, `tune`, `skipped`) is there for QA scripts, beside `window.__battle` and `window.__map`. `of` says whether the battle or the map plays, `held` how many MB of sound are unpacked, and `tune` which piece of music is on. `playing` and `peak` leave music out. `heard` gives the loudness of each cue where the player hears it now, and `moments` the last charges and breaks, or on the map the last orders, seasons and news: how loud, how far above the rest (dB), and from which side (-1 left, 1 right).
 
 ## Seeing the levels
 

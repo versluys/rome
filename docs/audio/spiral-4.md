@@ -1,6 +1,6 @@
 # Spiral 4, first part: the campaign map (#340)
 
-Nineteen cues in 28 files, and two pairs on the listening page. Together they take 2.48 MB of the 2.5 MB allowed. No agent can hear. Everything here is a measurement or a design choice, and only Eric can say whether it sounds right.
+Twenty-one cues in 30 files, two of them music, and one pair on the listening page. Together they take 2.48 MB of the 2.5 MB allowed. No agent can hear. Everything here is a measurement or a design choice, and only Eric can say whether it sounds right.
 
 ## Rebuild it
 
@@ -11,7 +11,7 @@ python scripts/audio/build.py <target> --cache <dir>
 
 | Target | What it does |
 |---|---|
-| `campaign` | builds the nineteen cues and the two pairs, and nothing else. No file of the battle changes. Needs Freesound, so it runs in the `audio-build` workflow, 4 to 20 minutes |
+| `campaign` | builds the cues and the pair, and nothing else. No file of the battle changes. Needs Freesound, so it runs in the `audio-build` workflow, 4 to 20 minutes |
 | `campaign-try` | the same into the cache only, with every measurement in the log |
 | `search`, `look` | list and measure candidate recordings. The lists are in `look.py` |
 | `check` | measures the files on disk and fails if one leaves the contract. Runs anywhere |
@@ -52,11 +52,17 @@ Every recording is CC0, from Freesound, VSCO 2 CE or VCSL. The build reads each 
 - **`news.battle`** (2). Roman horns in a bare fifth, called twice over drums. Then a sliding war horn with beaten wood.
 - **`news.good`** (2) climbs and ends high, with claps. **`news.bad`** (2) falls and ends low.
 
-## The two choices
+**The music** is two pieces that take turns. Both use the four notes of the seasons.
 
-Both are first on the listening page. `charge-1` and `break-1` are off it, because Eric answered them on Dec 25.
+- **`music.calm`** is calm and wide, 44.5 seconds: a low held D, a harp chord every four seconds, a flute, a far horn.
+- **`music.travel`** is a slow pulse of travel, 43.2 seconds: plucked strings, a hand drum and a few claps, with horn and then flute above.
 
-- **`map-music-1`.** A is calm and wide, 44.5 seconds: a low held D, a harp chord every four seconds, a flute, a far horn. B is a slow pulse of travel, 43.2 seconds: plucked strings, a hand drum and a few claps, with horn and then flute above. Both use the four notes of the seasons. Neither is a cue.
+They were the pair `map-music-1` on the listening page. On Dec 25 Eric asked for background music without choosing one, so he hears both on the map. The files were moved, not encoded again.
+
+## The one choice
+
+`map-seasons-1` is first on the listening page. `charge-1` and `break-1` are off it, because Eric answered them on Dec 25, and `map-music-1` because both pieces are in the game.
+
 - **`map-seasons-1`.** The figure in spring, then in winter. A is carried by horns, and is what the cues hold. B is carried by plucked strings and a flute.
 
 ## Measurements
@@ -93,8 +99,25 @@ Taken from the finished files with ffmpeg's ebur128 meter. "Phone" is the share 
 | news-good-2.mp3 | 2.30 | -21.0 | -5.9 | 52 | 763 | 23 |
 | news-bad-1.mp3 | 2.30 | -21.0 | -9.8 | 68 | 647 | 23 |
 | news-bad-2.mp3 | 2.40 | -21.1 | -7.4 | 69 | 544 | 24 |
+| music-calm-1.mp3 | 44.50 | -18.0 | -2.1 | 44 | 471 | 435 |
+| music-travel-1.mp3 | 43.20 | -18.0 | -1.5 | 43 | 760 | 422 |
 
-On the listening page: `map-music-a` -18.0 LUFS, peak -2.1 dBTP. `map-music-b` -18.0, -1.5. `map-seasons-a` -18.0, -6.6. `map-seasons-b` -18.2, -3.4.
+On the listening page: `map-seasons-a` -18.0, -6.6 dBTP peak. `map-seasons-b` -18.2, -3.4.
+
+### The music against the rest
+
+Recorded in Chrome from the running map at 1440 x 900 and at 844 x 390, with the sliders where they start, effects and music each by itself. LUFS at the player's ear. "At that moment" compares the loudest 0.4 seconds of a sound with the music under it.
+
+| | Desktop | Phone size |
+|---|---|---|
+| Two places together, a town by the sea | -32.4 | -31.8 |
+| `music.calm`, the whole piece, with a season in it | -34.6 | -34.9 |
+| An order over the music, at that moment | 5.6 dB | 5.2 dB |
+| A season over the music, at that moment | 32.6 dB | 32.4 dB |
+| News of a battle over the music, at that moment | 29.6 dB | 30.3 dB |
+| Highest sample of everything together | -9.2 dBFS | -10.3 dBFS |
+
+By design the music is heard at -34. An order stands 7.5 dB above that, a season 9.5, good and bad news 11, a battle 12. For a season or news the music also steps back 16 dB. Worked out from the files, in third octaves from 250 Hz to 8 kHz with the map at its opening height: a place and the wind are louder than the music in 88 to 89 parts of 100 for `music.calm` and 70 to 76 for `music.travel`, while at least one band of the music stands 3 dB clear in 67 to 81 parts of the time. So the numbers say that both can be heard at once. From high up, over the bare wind, the music leads.
 
 ### How the loops join, and what stands out
 
@@ -134,6 +157,6 @@ The join is checked by repeating in Python what `src/audio/loop.ts` does, with a
 - **`map.wagons` has horse hooves,** lowered, because no clean recording of an ox walking was found. The wheel creaks are floor boards.
 - **`map.oars` is built from small splashes,** a paddle, a ferry's mooring rope and floor boards. No recording of a galley exists. It could pass for waves on a jetty.
 - **`turn.winter` is lifted by 8 dB near 1.2 kHz** so that a phone can play it. That may cost it some of its darkness.
-- **Size.** Only about 25 KB of the 2.5 MB is left. The loops are at 48 and 56 kbit/s and the music at 80, where the battle's music has 160. When Eric has chosen, the pairs leave the page and free about 1 MB.
+- **Size.** Only about 25 KB of the 2.5 MB is left. The loops are at 48 and 56 kbit/s and the music at 80, where the battle's music has 160. When Eric has chosen a season, that pair leaves the page and frees 0.13 MB. If he drops one of the two pieces of music, that frees 0.43 MB.
 - **One wind does not say how it was made.** The page of "winter wind 01c" (Freesound 117513), used in `map.winter` and `map.storm`, says CC0 and nothing about the method. The page of "river rushing rapids" (454154) in `map.river` has no description either.
 - **License rows list every recording a cue may draw from,** so a few rows name a take that did not end up in that file.
