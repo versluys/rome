@@ -12,6 +12,7 @@ import '@babylonjs/core/Culling/ray';
 import { SIM } from '../../sim';
 import type { ArmyOrder, ArmyReport, CommandView, OrderPreview } from '../../shared/battle';
 import type { BattleCamera } from '../camera/camera';
+import type { View } from '../camera/over-land';
 import type { Hud } from '../hud/hud';
 import { fmtTime, tickSeconds } from '../hud/hud';
 import { ICONS } from '../hud/icons';
@@ -24,6 +25,7 @@ import type { UnitView } from '../sim-view';
 import type { Banners } from '../soldiers/banners';
 import { backOf, orderFor, sameMark, type Mark } from './aim';
 import { even, hull, inside, leave, len, reach, strike, together, type P } from './geometry';
+import { bestView, clearest, grown, meet, shadow, size, standards, type Rect, type Room, type Stood } from './frame';
 import { Labels, type Flown } from './labels';
 import { Marks } from './marks';
 import { button, esc, face, flip, Panel, PILES, sign, signFor, words, write, type Sign } from './panel';
@@ -106,12 +108,38 @@ export class Command implements FieldTaps {
   }
   /** From the first card to the field, where the armies stand ready. */
   takeField(): void { hideStart(); this.high(false); this.pollT = this.drawT = 0; }
-  /** The whole field at once, clear of the panels. */
-  high(fly = true): void {
-    const at = this.S.units.flatMap(u => { const b = u.army === undefined ? null : this.strips.block(u); return b ? corners(b) : []; });
-    // Below them a strip of ground stays free, where a tap means Fall back.
-    this.d.camera.high(at, this.phone ? 1.06 : 1.02, this.phone ? { top: 106, bottom: 112, side: 12 } : { top: 140, bottom: 150, side: 26 }, fly);
+  /** All the armies at once, as large as fits, with their standards clear of the panels. Only when he asks: the camera never moves by itself. */
+  high(fly = true): void { this.outline(); this.d.camera.high(this.best(), fly); this.staleT = 2; flip(this.panel.q('[data-do=high]'), 'stale', false); }
+  /** The armies as the view has to show them: their men, and a standard over each. One that has broken no longer counts. */
+  private stoodNow(): Stood[] {
+    const { H } = this.d, all = ([0, 1] as const).flatMap(side => this.S.commands![side].map((c, k) => ({ c, own: side === this.me, shape: this.hulls[side]![k] ?? [] }))).filter(a => a.c.men > 0), whole = all.filter(a => a.c.state !== 'broken');
+    return (whole.length ? whole : all).map(({ c, own, shape }) => ({ shape: shape.map(([x, z]) => [x, H(x, z), z] as const), at: [c.x, H(c.x, c.z), c.z] as const, ...(this.phone ? own ? { w: 108, h: c.foe === null ? 64 : 78, up: 26 } : { w: 104, h: mood(c) !== 'quiet' ? 24 : 54, up: 26 } : own ? { w: 126, h: 98, up: 40 } : { w: 114, h: 62, up: 40 }) }));
   }
+  private room(): Room & { alpha: number; most: number } { const f = this.d.camera.frame; return { ...f, roof: this.roof, bottom: this.phone ? 98 : 160, side: this.phone ? 12 : 26 }; } // below them a strip of ground stays free, where a tap means Fall back
+  private best(): View {
+    const o = this.room(), armies = this.stoodNow(), { H } = this.d, look = (blocks: readonly Rect[]): View => bestView(armies, o.alpha, H, o, o.most, blocks);
+    if (this.before) { const r = this.panel.q('.stands').getBoundingClientRect(); return look(r.width ? [{ l: r.left - 6, t: 0, r: o.w, b: r.bottom + 4 }] : []); }
+    let v = look([]); const cry = !!this.cry && this.above, at = cry ? this.places() : [];
+    if (cry) {
+      // The cry goes where no standard lies under it, nor the men of the one who cries. If there is no such place, the armies make room, unless that makes them small.
+      const him = this.own[this.cry!.k]!, under = (w: View): { box: Rect; weight: number }[] => { const y = H(w.x, w.z) + 1; return [...standards(w, y, armies, o).map(box => ({ box: grown(box, 3), weight: 1 })), ...armies.map(a => ({ box: shadow(w, y, a.shape, o), weight: a.at[0] === him.x && a.at[2] === him.z ? 1 : 0.2 }))]; };
+      const bad = (w: View, i: number): boolean => under(w).some(f => (f.weight === 1 && meet(f.box, at[i]!)) || f.box.l < -20 || f.box.r > o.w + 20); this.seat = clearest(at, under(v)); this.seatT = this.now;
+      if (bad(v, this.seat)) for (const i of [0, 1]) { const w = look([grown(at[i]!, 5)]); if (size(w) > size(v) * 0.5 && !bad(w, i)) { v = w; this.seat = i; break; } }
+      return v;
+    }
+    // Room for what the generals say, as long as it costs next to nothing.
+    const [l, t] = this.corner(), w = look([{ l, t, r: l + (this.phone ? 270 : 364), b: t + (this.phone ? 52 : 114) }]); return size(w) > size(v) * 0.9 ? w : v;
+  }
+  /** What lies under the bar at the top is hard to see and cannot be tapped, so no standard stands there. */
+  private get roof(): number { return this.phone ? 63 : this.leading === null ? 74 : this.d.canvas.clientWidth > 1420 ? 94 : 162; }
+  private staleT = 0;
+  /** The High view button lights up when the armies have moved so that pressing it would show them much larger. */
+  private stale(): void {
+    this.staleT = 2; const { cam } = this.d.camera, r = cam.radius; if (!this.above || this.before || this.S.over || r < 215 || this.picked !== null) { flip(this.panel.q('[data-do=high]'), 'stale', false); return; }
+    const o = this.room(), v = bestView(this.stoodNow(), o.alpha, this.d.H, o, o.most, [], [cam.beta]); flip(this.panel.q('[data-do=high]'), 'stale', size(v) > 1.4 * size({ ...v, radius: r }));
+  }
+  /** Where the armies stand. */
+  private outline(): void { this.hulls = ([0, 1] as const).map(side => (this.S.commands![side]).map(c => hull(together(c.units.flatMap(i => this.strips.block(this.S.units[i]!) ?? [])).flatMap(b => corners(b)), 9))); }
 
   // ---------- what he picks and orders ----------
   private pick(k: number | null): void { this.picked = k; this.aimed = null; this.info = null; if (k !== null) this.given = null; this.drawT = this.pollT = 0; }
@@ -258,10 +286,11 @@ export class Command implements FieldTaps {
     flip(this.panel.root, 'under', false);
     if ((this.pollT -= dt) <= 0) { this.pollT = POLL; this.poll(); }
     if ((this.aimT -= dt) <= 0) { this.aimT = 0.07; this.point(); }
+    if ((this.staleT -= dt) <= 0) this.stale();
     if ((this.drawT -= dt) <= 0) { this.drawT = REDRAW; this.draw(); }
     const list = this.flown(); if (this.dressT !== this.drawn) { this.dressT = this.drawn; this.labels.dress(list); }
     const g = this.aimed?.on === 'ground' && this.mouse && this.picked !== null ? orderFor(this.aimed, this.picked, this.own[this.picked]!) : null;
-    this.labels.place(list, this.phone, this.d.canvas.clientWidth, g && this.mouse ? { x: this.mouse.x, y: this.mouse.y, says: [signFor(g), targetWords(g, this.names, false)] } : null);
+    this.labels.place(list, this.phone, this.d.canvas.clientWidth, this.roof, g && this.mouse ? { x: this.mouse.x, y: this.mouse.y, says: [signFor(g), targetWords(g, this.names, false)] } : null);
     if (session.replaying && this.leading !== null) this.stepOut();
     this.away();
   }
@@ -303,7 +332,7 @@ export class Command implements FieldTaps {
   private poll(): void {
     this.seatSound(); this.drawn++; const { panel, S, me, names, phone } = this, q = (s: string): HTMLElement => panel.q(s), before = this.before, live = S.started && !this.d.session.replaying;
     // Where the armies stand.
-    this.hulls = ([0, 1] as const).map(side => (S.commands![side]).map(c => hull(together(c.units.flatMap(i => this.strips.block(S.units[i]!) ?? [])).flatMap(b => corners(b)), 9)));
+this.outline();
     if (live) this.listen();
     // The bar at the top.
     let a = 0, b = 0, na = 0, nb = 0; for (const u of S.units) { const v = u.state === 'ready' ? u.n * u.T.val : 0; if (u.side === me) { a += v; na += u.n; } else { b += v; nb += u.n; } }
@@ -348,7 +377,7 @@ export class Command implements FieldTaps {
     for (; this.heard < all.length; this.heard++) {
       const r = all[this.heard]!; if (r.side !== this.me || this.S.t - r.t > 12) continue;
       const c = this.own[r.army]!, text = saying(r, r.kind === 'done' || r.kind === 'cannot' ? this.was[r.army] ?? c.order : c.order, c.foe, this.names);
-      if (r.kind === 'help' && this.leading !== r.army) { this.cry = { k: r.army, text }; this.news = this.news.filter(n => n.k !== r.army); continue; }
+      if (r.kind === 'help' && this.leading !== r.army) { if (this.cry?.k !== r.army) this.seatT = -9; this.cry = { k: r.army, text }; this.news = this.news.filter(n => n.k !== r.army); continue; }
       this.news.unshift({ k: r.army, text, at: fmtTime(r.t), t: this.now }); this.news.length = Math.min(this.news.length, 4);
     }
     this.was = this.own.map(c => c.order);
@@ -362,8 +391,11 @@ export class Command implements FieldTaps {
       const helper = this.own[c.k]!.helper;
       cry = `<div class="cry"><div class="in">${face(c.k)}<div class="tx"><button class="go" data-do="fly:${c.k}"><h2>${esc(names.own[c.k]!)}</h2><p>${esc(c.text)}</p></button><div class="row">${button('lead:' + c.k, 'Lead him', { cls: 'main', tip: 'Go down to his men and order any unit yourself. He leads the others.' })}${helper === null ? '' : button(`send:${helper}:${c.k}`, phone ? names.own[helper]! : `Send ${names.own[helper]}`, { sign: 'support', label: `Send ${names.own[helper]}`, tip: ORDER_TIPS.support })}${button('back:' + c.k, phone ? '' : 'Fall back', { ...(phone && { sign: 'down' as const }), label: 'Fall back', tip: ORDER_TIPS.fallBack })}</div></div></div></div>`;
     }
-    write(panel.q('.cries'), cry);
+    if (write(panel.q('.cries'), cry) && cry && !this.shown) this.seatT = -9; this.shown = !!cry; const seat = this.sit();
     // Each message is one element for as long as it stays, so that a new one slides in and the others only move.
+    // A line that would lie over a standard, or over a target he may want, does not show, nor do the older ones below it.
+    const had = new Set(([...panel.q('.news').children] as HTMLElement[]).map(e => e.dataset.id)), [left, top] = this.corner(), wide_ = phone ? 262 : 360, tall = phone ? 46 : 54, start = top + (seat && this.seat === 0 ? seat.b - seat.t + 7 : 0);
+    const cut = list.findIndex((n, i) => { const r = grown({ l: left, r: left + wide_, t: start + i * (tall + 7), b: start + i * (tall + 7) + tall }, had.has(`${n.k}${n.at}${n.text}`) ? -3 : 4); return this.labels.all.some(b => meet(r, b)); }); if (cut >= 0) list.length = cut;
     const box = panel.q('.news'), want = new Set(list.map(n => `${n.k}${n.at}${n.text}`));
     for (const e of [...box.children] as HTMLElement[]) if (!want.has(e.dataset.id!)) e.remove();
     list.forEach((n, i) => {
@@ -371,7 +403,23 @@ export class Command implements FieldTaps {
       if (!e) { e = document.createElement('button'); e.className = 'say'; e.dataset.id = id; e.dataset.do = 'fly:' + n.k; e.innerHTML = `<span class="in">${face(n.k)}<span class="tx"><time>${n.at}</time><b>${esc(names.own[n.k]!)}</b>${esc(n.text)}</span></span>`; }
       if (box.children[i] !== e) box.insertBefore(e, box.children[i] ?? null); flip(e, 'old', this.now - n.t > 6);
     });
-    this.low = cry || list.length ? panel.q('.left').getBoundingClientRect().bottom : 0;
+    this.low = list.length ? start + list.length * (tall + 7) : seat && this.seat === 0 ? seat.b : 0;
+  }
+  /** Where the cry stands: at the left as long as it covers no standard there. */
+  private seat = 0; private seatT = -9; private shown = false;
+  /** The left top corner of what the generals say. */
+  private corner(): [number, number] { const e = this.panel.q('.left'); return [e.offsetLeft, e.offsetTop]; }
+  /** The places it can stand: under the bar at the left and at the right, and above the cards at the left and at the right. */
+  private places(): Rect[] {
+    const e = this.panel.q('.cries'), [l, t] = this.corner(), w = e.offsetWidth || (this.phone ? 318 : 446), h = e.offsetHeight || (this.phone ? 112 : 127), W = this.d.canvas.clientWidth, low = this.d.canvas.clientHeight - (this.phone ? 80 : 134), at = (x: number, y: number): Rect => ({ l: x, t: y, r: x + w, b: y + h });
+    return [at(l, t), at(W - l - w, t), at(l, low - h), at(W - l - w, low - h)];
+  }
+  /** Puts it there. It moves only when it would hide the army that cries, and never from under his hand. */
+  private sit(): Rect | null {
+    const e = this.panel.q('.cries'), left = this.panel.q('.left'), c = this.cry; if (!c || !e.firstElementChild) { left.style.paddingTop = '0'; return null; }
+    const places = this.places(), all = this.labels.stood.map(s => ({ box: grown(s.box, 3), weight: s.on === 'foe' ? 2 : s.army === c.k ? 10 : 3 })), hides = all.some(s => s.weight === 10 && meet(places[this.seat]!, s.box));
+    if (!this.above) this.seat = 0; else if (this.seatT < 0 || (hides && this.now - this.seatT > 2.5 && !e.matches(':hover'))) { this.seat = clearest(places, all); this.seatT = this.now; }
+    const p = places[this.seat]!; e.style.transform = `translate(${p.l}px,${p.t}px)`; left.style.paddingTop = this.seat === 0 ? p.b - p.t + 7 + 'px' : '0'; return p;
   }
   /** An arrow at the edge of the screen toward an army that needs him and is out of sight. */
   private away(): void {
@@ -381,7 +429,8 @@ export class Command implements FieldTaps {
     e ??= this.awayEl = this.panel.mark('away', '');
     e.hidden = false; write(e, button('fly:' + k, c.general, { sign: 'to' }));
     const cam = this.d.camera.cam.target, [fx, fz] = this.d.camera.forward(), dx = c.x - cam.x, dz = c.z - cam.z, r = dx * fz - dz * fx, f = dx * fx + dz * fz, m = Math.hypot(r, f) || 1, ux = r / m, uy = -f / m, iw = W / 2 - 78, ih = Hh / 2 - (this.phone ? 86 : 150), t = Math.min(iw / Math.max(1e-3, Math.abs(ux)), ih / Math.max(1e-3, Math.abs(uy)));
-    const x = W / 2 + ux * t, low = this.low, y = low && x < (this.phone ? 400 : 510) ? Math.max(Hh / 2 + uy * t, low + 30) : Hh / 2 + uy * t; // clear of what he says
+    const x = W / 2 + ux * t, low = this.low; let y = Hh / 2 + uy * t; if (low && x < (this.phone ? 400 : 510)) y = Math.max(y, low + 30); // clear of what he says
+    if (this.cry && this.above && this.seat) { const p = this.places()[this.seat]!; if (meet(p, { l: x - 80, r: x + 80, t: y - 28, b: y + 28 })) y = this.seat === 1 ? p.b + 30 : p.t - 30; }
     e.style.transform = `translate(${x.toFixed(0)}px,${y.toFixed(0)}px)`; e.style.setProperty('--turn', Math.atan2(uy, ux).toFixed(2) + 'rad');
   }
   private awayEl: HTMLElement | null = null; /** The lower edge of what the generals say, or 0. */ private low = 0;

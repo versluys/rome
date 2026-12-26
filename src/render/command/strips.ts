@@ -23,7 +23,8 @@ export function blockOf(u: Pick<UnitView, 'a'> & { readonly soldiers: readonly {
   const far = Math.hypot((xx - zz) / 2, xz), mean = (xx + zz) / 2; let a = u.a;
   if (far > mean * 0.25) { a = Math.atan2(2 * xz, zz - xx) / 2; a += Math.round((u.a - a) / (Math.PI / 2)) * (Math.PI / 2); }
   const s = Math.sin(a), c = Math.cos(a), rr = xx * c * c + zz * s * s - 2 * xz * s * c, ff = xx * s * s + zz * c * c + 2 * xz * s * c;
-  return { x: mx, z: mz, a, w: Math.min(95, Math.sqrt(rr / n * 12) + 2.5), d: Math.min(45, Math.sqrt(ff / n * 12) + 2.5) };
+  // Men exactly in one line come out a hair below 0.
+  return { x: mx, z: mz, a, w: Math.min(95, Math.sqrt(Math.max(0, rr) / n * 12) + 2.5), d: Math.min(45, Math.sqrt(Math.max(0, ff) / n * 12) + 2.5) };
 }
 /** Its four corners, `pad` metres farther out. */
 export function corners(b: Block, pad = 0): P[] {

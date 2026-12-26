@@ -39,9 +39,9 @@ export const PILES: readonly (readonly [UnitClass, string])[] = [['cap', 'Guard'
 
 const HTML = `<div class="field"></div><div class="rim"></div>
 <div class="slab pow" data-tip="Men&#9;Men alive on the field, yours on the left. The bar is the fighting strength of the two sides."><div class="in"><b class="s0" data-t="men0"></b><span class="track"><i class="f0" data-w="str"></i><i class="f1"></i></span><b class="s1" data-t="men1"></b></div></div>
-<div class="slab ctl"><div class="in"><span class="cz" data-t="clock"></span>${button('pause', '', { sign: 'pause', label: 'Pause' })}<span class="speeds">${[1, 2, 4].map(v => button('speed:' + v, v + 'x')).join('')}</span>${button('speed', '1x', { cls: 'cycle on', label: 'Speed' })}${button('high', 'High view', { sign: 'eye', cls: 'eye' })}${button('menu', 'Menu', { sign: 'menu', cls: 'more' })}</div></div>
+<div class="slab ctl"><div class="in"><span class="cz" data-t="clock"></span>${button('pause', '', { sign: 'pause', label: 'Pause' })}<span class="speeds">${[1, 2, 4].map(v => button('speed:' + v, v + 'x')).join('')}</span>${button('speed', '1x', { cls: 'cycle on', label: 'Speed' })}${button('high', 'High view', { sign: 'eye', cls: 'eye', tip: 'Every army at once, as large as fits.' })}${button('menu', 'Menu', { sign: 'menu', cls: 'more' })}</div></div>
 <div class="slab menu" hidden><div class="in">${button('auto', 'Auto', { tip: 'The computer commands the three generals in your place. Any order of yours takes command back.' })}${button('map', 'Battlefield map')}${button('keys', 'Controls')}${button('restart', 'Restart')}</div></div>
-<div class="left"><div class="cries"></div><div class="news" aria-live="polite"></div></div>
+<div class="cries"></div><div class="left"><div class="news" aria-live="polite"></div></div>
 <div class="slab stands"><div class="in"><h2>How they stand</h2>${STANDS.map(([k, t, tip]) => button('stand:' + k, t, { tip })).join('')}</div></div>
 <div class="slip slab" hidden></div><div class="lead slab" hidden></div>
 <div class="gens"></div><div class="unitbar"></div>
