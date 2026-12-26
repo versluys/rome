@@ -26,11 +26,11 @@ const CSS = `
 #sndTest{flex:none;padding:0 10px;font-size:13px;white-space:nowrap}
 @media (orientation:landscape) and (max-height:520px){#sndBox{right:122px;padding:5px 10px 6px}body.fpv #sndBox{top:52px}#sndBox .row{min-height:26px}#sndBox input{height:26px}#sndBox button{min-height:36px}#sndBox .say,#sndBox .say button{min-height:34px}}
 /* The map gives every button a size of its own (#mapRoot.play button), so these are said twice as strongly. */
-#snd.onmap{position:relative;top:auto!important;right:auto;z-index:auto;flex:none}
+#snd.onmap{position:relative;top:auto!important;right:auto;z-index:auto;flex:none;width:46px;height:46px}
 #snd.onmap #sndBtn{width:46px;height:46px;min-width:0;min-height:0;padding:0}
 #snd.onmap #sndBox{left:auto;right:0;top:calc(100% + 12px);z-index:6}
 #snd.onmap #sndBox button{min-width:36px;padding:0 10px}
-@media (max-height:500px){#snd.onmap #sndBtn{width:44px;height:44px}}
+@media (max-height:500px){#snd.onmap,#snd.onmap #sndBtn{width:44px;height:44px}}
 `;
 const NAME: Record<Bus, string> = { fx: 'Effects', music: 'Music', voice: 'Voices' };
 

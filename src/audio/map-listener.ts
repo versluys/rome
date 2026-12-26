@@ -122,7 +122,7 @@ export class MapListener {
     const rated = all.map(s => ({ s, score: s.score + (live(s.cue) ? HELD : 0) })).filter(x => x.score >= ENOUGH).sort((a, b) => b.score - a.score), want = rated.slice(0, 2).map(x => x.s);
     // A new one comes in as soon as there is room for it. Until then, and until it can be played, what is there holds on.
     for (const s of want) if (slots.length < 2 && !live(s.cue)) slots.push({ ...s, v: 0, level: gainFor(s.cue, s.lufs), rateNow: s.rate });
-    const missing = want.some(s => !live(s.cue)), fresh = slots.some(s => out.has(s.cue) !== 'yes');
+    const missing = want.some(s => !live(s.cue)), fresh = slots.some(s => out.has(s.cue, true) !== 'yes');
     const goes = slots.filter(s => !want.some(w => w.cue === s.cue)).sort((a, b) => a.v * a.level - b.v * b.level);
     for (const s of [...slots]) {
       const w = want.find(x => x.cue === s.cue), stays = !!w || (goes.length === 2 && s === goes[1] && missing) || (goes.length === 1 && fresh && s === goes[0]);
@@ -149,7 +149,7 @@ export class MapListener {
       if (!s && !m) continue;
       if (!m) moves.set(cue, m = { v: 0, pan: 0.75 * (s!.x / s!.p), gain: 0 });
       if (s) { m.pan = ease(m.pan, 0.75 * (s.x / s.p), dt, 0.3, 0.3); m.gain = gainFor(cue, top + Math.min(CROWD_MOST, 10 * Math.log10(s.p))); }
-      m.v = ease(m.v, s && out.has(cue) === 'yes' ? 1 : 0, dt, MOVE_UP, MOVE_DOWN);
+      m.v = ease(m.v, s && out.has(cue, true) === 'yes' ? 1 : 0, dt, MOVE_UP, MOVE_DOWN);
       out.bed(cue, m.v < 0.02 ? 0 : m.v * m.gain, m.pan);
       if (!s && m.v < 0.02) { out.rest(cue); moves.delete(cue); }
     }
@@ -182,7 +182,7 @@ export class MapListener {
     // What the end of a turn brings belongs to the turn that ends.
     const { heard } = this, turn = `${this.was.seed}|${this.was.turn}`;
     if (heard.turn !== turn) { heard.turn = turn; heard.good = heard.bad = false; }
-    if (heard[news]) return;
+    if (heard[news] || this.covered) return;
     heard[news] = true;
     this.say({ cue: news === 'good' ? GOOD : BAD, back: BACK.news, room: ROOM.news, until: this.clock + WAITS, news });
   }

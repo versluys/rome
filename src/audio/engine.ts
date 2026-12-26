@@ -35,8 +35,8 @@ export interface SoundOut {
 }
 /** What the map's listener needs besides: it holds few loops of many, and only for as long as they are heard. */
 export interface MapOut extends SoundOut {
-  /** Whether a cue can be played now ('yes'), once it has loaded ('soon'), or never ('no'). A loop starts to load when this or `bed` first asks for it. */
-  has(cue: string): 'yes' | 'soon' | 'no';
+  /** Whether a cue can be played now ('yes'), once it has loaded ('soon'), or never ('no'). load: it is wanted, so a loop that is not there yet starts to load. */
+  has(cue: string, load?: boolean): 'yes' | 'soon' | 'no';
   /** Take a loop that is silent by now off at once, so that it holds no place. */
   rest(cue: string): void;
 }
@@ -191,11 +191,11 @@ export class SoundEngine implements MapOut {
 
   private lazy(cue: string): boolean { return !!this.deps.lazy && this.loops.includes(cue); }
 
-  has(cue: string): 'yes' | 'soon' | 'no' {
+  has(cue: string, load = false): 'yes' | 'soon' | 'no' {
     const files = this.cues[cue], ctx = this.ctx;
     if (this.closed || this.refused || !files?.length || files.every(f => this.skipped.includes(f))) return 'no';
     if (this.ready.get(cue)?.length) return 'yes';
-    if (ctx && this.lazy(cue) && !this.asked.has(cue)) { this.asked.add(cue); void this.decode(ctx, cue).finally(() => this.asked.delete(cue)); }
+    if (load && ctx && this.lazy(cue) && !this.asked.has(cue)) { this.asked.add(cue); void this.decode(ctx, cue).finally(() => this.asked.delete(cue)); }
     return 'soon';
   }
 
@@ -212,7 +212,7 @@ export class SoundEngine implements MapOut {
   bed(cue: string, gain: number, pan: number, rate = 1): void {
     const ctx = this.ctx, buf = this.ready.get(cue)?.[0];
     if (!ctx) return;
-    if (this.deps.lazy) { if (gain > 0) { this.wanted.set(cue, ctx.currentTime); if (!buf) this.has(cue); } this.tidy(ctx.currentTime); }
+    if (this.deps.lazy) { if (gain > 0) { this.wanted.set(cue, ctx.currentTime); if (!buf) this.has(cue, true); } this.tidy(ctx.currentTime); }
     if (!buf) return;
     let b = this.beds.get(cue);
     if (!b) {
