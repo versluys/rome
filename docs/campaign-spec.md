@@ -850,7 +850,7 @@ Eric, Dec 26: "All four picks: A, D, G and J, one per general. Horse archers com
 - **What nobody ordered is never undone.** When a general falls, his elite stays with the captain, and the news says so. The captain can march with it, bring it into a city with room, or to a general with room. A beaten army that runs into a city stays there whole, also when that is one elite too many.
 - **The other factions** train one for each general they have, after the men and repairs they need, and lay aside the arms and armor for it. For its bread they spend the larger share they spend for a war aim. A general who stands in the city takes it along. It is never left behind as a garrison, and goes to war only with a general.
 - **In the supply chain,** when all of it lies ready and a general has none: "8 armor and 4 arms make one unit of Sealed Men, and they lie ready in Coronado."
-- **Settling** counts an elite by its value in the unit list, as 100 in `SETTLE_WORTH`, until the Sim has measured it.
+- **Settling** counts an elite by its value in the unit list times its number in `SETTLE_WORTH`, which the Sim measured on Dec 26: Long Bolts 97, Whistling Bows 73, Sealed Men 186, the Mourned 114. Each is uncertain by 23 to 37.
 - **An old save** has none, and everything else in it stays as it was.
 
 ### What each faction begins with
