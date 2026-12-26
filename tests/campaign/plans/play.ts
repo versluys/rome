@@ -2,30 +2,35 @@
 // He is simpler than any real one, and every battle is settled by the engine's own rule, never fought in 3D.
 import { createCampaign } from '../../../src/campaign';
 import { costOf, isGeneral, menOf, typeOf } from '../../../src/campaign/armies';
-import { marketCoin } from '../../../src/campaign/economy';
+import { marketCoin, mostMen } from '../../../src/campaign/economy';
 import { apart, type Place } from '../../../src/campaign/land';
 import { holderOf } from '../../../src/campaign/places';
 import { strength } from '../../../src/campaign/settle';
 import { garrisonSize } from '../../../src/campaign/start';
-import { SETTLE_WORTH } from '../../../src/campaign/rules';
+import { GROW_FULL, SETTLE_WORTH } from '../../../src/campaign/rules';
 import type { Building, CampaignArmy, CampaignOrder, CampaignUnit } from '../../../src/shared/campaign';
 import type { FactionCode } from '../../../src/shared/hexmap';
 import { land } from '../tin';
 import { realWorld } from '../world';
 
-/** `none` never builds. `repair` only gives large capitals and those at the front their barracks and range back. The others do that too, and besides build only markets, only barracks, ranges and stables at the front, only granaries, or in `mixed` the quickest markets, then the front, then other markets. */
-export type Plan = 'none' | 'repair' | 'markets' | 'troops' | 'mixed' | 'granary';
-export const PLANS: readonly Plan[] = ['none', 'repair', 'markets', 'troops', 'mixed', 'granary'];
+/** `none` never builds. `repair` only gives large capitals and those at the front their barracks and range back. The others do that too, and besides build only markets, only barracks, ranges and stables at the front, only granaries, or in `mixed` the quickest markets, then the front, then other markets.
+ * `low` is `repair` with low taxes all along. `grow` puts his coin into growing cities, what pays soonest first, and in the regions he wants to grow next he raises only men they can spare.
+ * `growlow` does the same with low taxes all along, and `both` with his own taxes and after the quickest markets.
+ */
+export type Plan = 'none' | 'repair' | 'markets' | 'troops' | 'mixed' | 'granary' | 'low' | 'grow' | 'growlow' | 'both';
+export const PLANS: readonly Plan[] = ['none', 'repair', 'markets', 'troops', 'mixed', 'granary', 'low', 'grow', 'growlow', 'both'];
 export interface Row {
   plan: Plan; player: FactionCode; seed: number;
   /** At the start of every turn: his regions, what his places bring in at normal taxes, what all his men are worth in battle, and his coin. */
   land: number[]; coin: number[]; army: number[]; chest: number[];
   /** Begun, by building and level, and the coin that went into them. */
-  built: Record<string, number>; spent: number; took: number; lost: number; fought: number; hungry: number; ms: number; worst: number;
+  built: Record<string, number>; /** Every place that has grown: the turn, whether it is a town, and its size since. */ grew: [turn: number, town: boolean, size: number][]; /** How many of his capitals have each size, 3 to 5, at the end. */ sizes: number[]; spent: number; took: number; lost: number; fought: number; hungry: number; ms: number; worst: number;
 }
 
 /** Of his coin he puts at most HOLD into buildings in a turn, and keeps KEEP. A market has to pay for itself in SOON turns, and QUICK ones come before all else in the mixed plan. The front: the FRONTS capitals nearest to somebody else's, at most FRONT hexes away. */
 const HOLD = 0.5, KEEP = 300, FRONT = 14, FRONTS = 3, SOON = 20, QUICK = 12;
+/** Whoever grows cities lays aside SAVED of what comes in for it, spends it on nothing else, and grows only what is worth its price in LATE turns. He spares the NEXT regions he wants to grow. */
+const SAVED = 0.4, LATE = 60, NEXT = 3;
 const worth = (us: readonly CampaignUnit[]): number => us.reduce((n, u) => n + (u.men * typeOf(u.t).val * (SETTLE_WORTH[u.t] ?? 100)) / 100, 0);
 const kindOf = (t: string): 'foot' | 'horse' | 'shot' => { const { cls } = typeOf(t); return cls === 'inf' ? 'foot' : cls === 'cav' ? 'horse' : 'shot'; };
 const SHARE = { foot: 50, horse: 25, shot: 25 } as const;
@@ -34,15 +39,15 @@ let api: ReturnType<typeof createCampaign> | undefined;
 export function play(plan: Plan, player: FactionCode, seed: number, turns = 40): Row {
   const engine = (api ??= createCampaign(realWorld()));
   let s = engine.newGame({ seed, faction: player, ...(player === 'valley' && { heir: 'tavian' as const }) });
-  const row: Row = { plan, player, seed, land: [], coin: [], army: [], chest: [], built: {}, spent: 0, took: 0, lost: 0, fought: 0, hungry: 0, ms: 0, worst: 0 };
+  const row: Row = { plan, player, seed, land: [], coin: [], army: [], chest: [], built: {}, grew: [], sizes: [], spent: 0, took: 0, lost: 0, fought: 0, hungry: 0, ms: 0, worst: 0 };
   const purse = (): number => s.economy!.treasury[player].coin, inside = (p: Place): readonly CampaignUnit[] => s.garrisons?.[p.id] ?? [];
-  const mine = (): CampaignArmy[] => s.armies.filter(a => a.faction === player), held = (): Place[] => land.places.filter(p => holderOf(s, p) === player), capitals = (): Place[] => held().filter(p => p.kind === 'capital');
+  const mine = (): CampaignArmy[] => s.armies.filter(a => a.faction === player), held = (): Place[] => land.of(s).places.filter(p => holderOf(s, p) === player), capitals = (): Place[] => held().filter(p => p.kind === 'capital');
   const look = (): void => { row.land.push(capitals().length); row.coin.push(engine.realm(s).taxes.normal.coin); row.army.push(Math.round(worth([...mine().flatMap(a => a.units), ...held().flatMap(inside)]))); row.chest.push(purse()); };
   const go = (o: CampaignOrder): boolean => {
     const was = s, from = performance.now(), r = engine.apply(s, o), ms = performance.now() - from;
     if (!r.ok) return false;
     s = r.state;
-    if (o.kind === 'endTurn') { row.ms += ms; row.worst = Math.max(row.worst, ms); if (r.events.some(e => e.kind === 'hungry' && /no grain left/.test(e.text))) row.hungry++; }
+    if (o.kind === 'endTurn') { row.ms += ms; row.worst = Math.max(row.worst, ms); if (r.events.some(e => e.kind === 'hungry' && /no grain left/.test(e.text))) row.hungry++; for (const e of r.events) if (e.works === 'grown') { const p = land.of(s).placeById.get(e.place!)!; row.grew.push([s.turn, p.kind === 'town', p.size!]); } }
     for (const p of land.places) if (p.kind === 'capital') { const a = holderOf(was, p), b = holderOf(s, p); if (a !== b && a === player) row.lost++; if (a !== b && b === player) row.took++; }
     if (s.battle) { row.fought++; go(engine.settling!(s)!.order); }
     return true;
@@ -56,17 +61,31 @@ export function play(plan: Plan, player: FactionCode, seed: number, turns = 40):
       if (!next || next.ok !== true) continue;
       const it = { place: p.id, building, coin: next.coin, level: next.level }, troops = building === 'barracks' || building === 'range' || building === 'stables';
       if (kind === 'repair' && (p.size! >= 4 || near.includes(p)) && p.kind === 'capital' && !level && (building === 'barracks' || building === 'range')) out.push({ ...it, rank: building === 'barracks' ? 0 : 1 });
-      if (kind === 'markets' && building === 'market') { const back = next.coin / Math.max(1, marketCoin(land, s, p, next.level) - (level ? marketCoin(land, s, p, 1) : 0)) + next.turns; if (back <= most) out.push({ ...it, rank: back }); }
+      if (kind === 'markets' && building === 'market') { const back = next.coin / Math.max(1, marketCoin(land.of(s), s, p, next.level) - (level ? marketCoin(land.of(s), s, p, 1) : 0)) + next.turns; if (back <= most) out.push({ ...it, rank: back }); }
       if (kind === 'granary' && building === 'granary' && p.kind === 'capital') out.push({ ...it, rank: next.coin });
       if (kind === 'troops' && troops && near.includes(p)) out.push({ ...it, rank: next.level * 100 + front(p) });
     }
     return out.sort((a, b) => a.rank - b.rank || (a.place < b.place ? -1 : 1));
   };
+  const grows = plan === 'grow' || plan === 'growlow' || plan === 'both';
+  /** What he would let grow, what pays soonest first: a man more a turn is worth two coin to him, as when he recruits. */
+  const plots = (): { place: string; region: string; coin: number; ok: boolean; rank: number }[] => held().flatMap(p => {
+    const g = engine.city(s, p.id)!.growth!, more = (w: RegExp): number => +(g.next?.does.map(x => w.exec(x)?.[1]).find(Boolean) ?? 0);
+    return g.next && !g.now ? [{ place: p.id, region: p.region, coin: g.next.coin, ok: g.next.ok === true || g.next.ok.startsWith('It costs'), rank: g.next.coin / (more(/Brings (\d+)/) + (2 * more(/holds (\d+)/)) / 7 + 0.1) }] : [];
+  }).sort((a, b) => a.rank - b.rank || (a.place < b.place ? -1 : 1));
+  /** The regions he raises men in only as far as enough are left for growing. */
+  let spared = new Set<string>(), fund = 0;
+  const growCities = (): void => {
+    fund = Math.max(0, Math.min(purse() - KEEP, fund + Math.floor(SAVED * engine.realm(s).taxes[s.economy!.taxes[player]].coin)));
+    // He saves for the best that could grow now, and does not spend on a worse one meanwhile.
+    for (const w of plots()) { if (!w.ok || w.rank > LATE) continue; if (w.coin > fund || !go({ kind: 'grow', place: w.place })) break; fund -= w.coin; row.spent += w.coin; }
+    spared = new Set(plots().filter(w => w.place.startsWith('capital:')).slice(0, NEXT).map(w => w.region));
+  };
   const build = (): void => {
     if (plan === 'none') return;
     let left = Math.floor(purse() * HOLD);
     for (;;) {
-      const [m, t] = [() => wishes('markets'), () => wishes('troops')], order = plan === 'markets' ? [m] : plan === 'troops' ? [t] : plan === 'mixed' ? [() => wishes('markets', QUICK), t, m] : plan === 'granary' ? [() => wishes('granary')] : [];
+      const [m, t] = [() => wishes('markets'), () => wishes('troops')], order = plan === 'markets' ? [m] : plan === 'troops' ? [t] : plan === 'mixed' ? [() => wishes('markets', QUICK), t, m] : plan === 'granary' ? [() => wishes('granary')] : plan === 'both' ? [() => wishes('markets', QUICK)] : [];
       const all = [() => wishes('repair'), ...order];
       let done = false;
       for (const f of all) { const w = f().find(x => x.coin <= left && purse() - x.coin >= KEEP); if (w && go({ kind: 'erect', place: w.place, building: w.building })) { left -= w.coin; row.spent += w.coin; const k = `${w.building} ${w.level}`; row.built[k] = (row.built[k] ?? 0) + 1; done = true; break; } }
@@ -79,19 +98,21 @@ export function play(plan: Plan, player: FactionCode, seed: number, turns = 40):
     for (let n = 0; n < 12; n++) {
       const all = [...mine().flatMap(a => a.units), ...held().flatMap(inside)].filter(u => !isGeneral(u)).map(u => u.t).concat(s.economy!.training.filter(t => holderOf(s, land.placeById.get(t.place)!) === player).map(t => t.t)), r = engine.realm(s);
       const net = r.grain.filter(x => x.label !== 'Missing' && x.label !== 'Does not fit').reduce((k, x) => k + x.amount, 0) - s.economy!.training.reduce((k, t) => k + (holderOf(s, land.placeById.get(t.place)!) === player ? costOf(t.t).grain : 0), 0);
-      if (purse() < KEEP + 150 || Math.max(0, 10 - net) * 3 > 0.35 * r.taxes.normal.coin) return;
-      const lack = (['foot', 'horse', 'shot'] as const).map(k => ({ k, n: SHARE[k] * (all.length + 1) - 100 * all.filter(t => kindOf(t) === k).length })).sort((a, b) => b.n - a.n), offers = capitals().flatMap(p => engine.city(s, p.id)!.offers.filter(o => o.ok === true).map(o => ({ p, o })));
+      if (purse() < KEEP + fund + 150 || Math.max(0, 10 - net) * 3 > 0.35 * r.taxes.normal.coin) return;
+      const lack = (['foot', 'horse', 'shot'] as const).map(k => ({ k, n: SHARE[k] * (all.length + 1) - 100 * all.filter(t => kindOf(t) === k).length })).sort((a, b) => b.n - a.n), tax = s.economy!.taxes[player], leaves = (p: Place): number => (spared.has(p.region) ? s.economy!.men[p.region]! - (mostMen(land.of(s), p.region, 'normal') * GROW_FULL[tax]) / 100 : Infinity);
+      const offers = capitals().flatMap(p => engine.city(s, p.id)!.offers.filter(o => o.ok === true && o.men <= leaves(p)).map(o => ({ p, o })));
       const value = (o: { t: string; coin: number; men: number }): number => worth([{ id: 0, t: o.t, name: '', men: typeOf(o.t).men }]) / (o.coin + 2 * o.men);
-      const pick = lack.flatMap(({ k }) => offers.filter(x => kindOf(x.o.t) === k && purse() - x.o.coin >= KEEP).sort((a, b) => value(b.o) - value(a.o) || front(a.p) - front(b.p))).at(0);
+      const pick = lack.flatMap(({ k }) => offers.filter(x => kindOf(x.o.t) === k && purse() - x.o.coin >= KEEP + fund).sort((a, b) => value(b.o) - value(a.o) || front(a.p) - front(b.p))).at(0);
       if (!pick || !go({ kind: 'recruit', place: pick.p.id, t: pick.o.t })) return;
     }
   };
 
   const act = (): void => {
     const r = engine.realm(s);
-    go({ kind: 'tax', level: purse() < 600 ? 'high' : purse() > 2500 ? 'low' : 'normal' });
+    go({ kind: 'tax', level: plan === 'low' || plan === 'growlow' ? 'low' : purse() < 600 ? 'high' : purse() > 2500 ? 'low' : 'normal' });
     if (r.missing) go({ kind: 'buyGrain', grain: Math.max(1, Math.min(2 * r.missing, r.room, Math.floor(purse() / 3))) });
     build();
+    if (grows) growCities();
     for (const p of capitals()) {
       const c = engine.city(s, p.id)!;
       if (c.refill?.ok === true) go({ kind: 'refill', place: p.id, units: c.refill.units });
@@ -120,5 +141,6 @@ export function play(plan: Plan, player: FactionCode, seed: number, turns = 40):
 
   look();
   for (let t = 0; t < turns; t++) { act(); go({ kind: 'endTurn' }); look(); }
+  row.sizes = [3, 4, 5].map(n => capitals().filter(p => p.size === n).length);
   return row;
 }

@@ -27,5 +27,7 @@ if (part !== undefined) {
     const rs = has.filter(r => r.player === f && r.plan === plan);
     if (!rs.length) continue;
     console.log(`${FACTION_NAMES[f].padEnd(9)} ${plan.padEnd(8)} n${rs.length}  land ${span(rs.map(r => r.land[half]!))} | ${span(rs.map(r => r.land.at(-1)!))}  coin ${mean(rs.map(r => r.coin.at(-1)!)).toFixed(0)}  army ${mean(rs.map(r => r.army[half]!)).toFixed(0)} | ${mean(rs.map(r => r.army.at(-1)!)).toFixed(0)}  spent ${mean(rs.map(r => r.spent)).toFixed(0)}  lost ${mean(rs.map(r => r.lost)).toFixed(1)}  hungry ${mean(rs.map(r => r.hungry)).toFixed(1)}  turn ${mean(rs.map(r => r.ms / +turns)).toFixed(0)} ms, longest ${Math.max(...rs.map(r => r.worst)).toFixed(0)}`);
+    const by = (t: number, town: boolean): string => span(rs.map(r => r.grew.filter(g => g[0] <= t && g[1] === town).length)), first = rs.map(r => r.grew[0]?.[0] ?? Infinity);
+    if (rs.some(r => r.grew.length)) console.log(`          grew: the first in turn ${Math.min(...first)}-${Math.max(...first)}, capitals by year 5, 10, 20 ${[20, 40, 80].filter(t => t <= +turns).map(t => by(t, false)).join(' | ')}, towns ${[20, 40, 80].filter(t => t <= +turns).map(t => by(t, true)).join(' | ')}. Capitals of size 3, 4, 5 at the end ${[0, 1, 2].map(i => mean(rs.map(r => r.sizes[i]!)).toFixed(1)).join(', ')}`);
   }
 }

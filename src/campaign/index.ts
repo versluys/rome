@@ -15,6 +15,7 @@
 //   deploy.ts    where units stand when a battle opens
 //   built.ts     the buildings that stand, and what a capture leaves of them
 //   buildings.ts who trains what, building, and how the others repair
+//   growth.ts    how a city grows: the good turns, the order, and what the panel shows of it
 //   economy.ts   coin, grain and men: what land gives, what armies eat, the accounts and closing them
 //   recruit.ts   training, making up losses, sending men home, taxes, buying grain, and what a city shows
 //   metal.ts     copper, tin and bronze: the mines, the stores, arming units out of them
@@ -47,6 +48,7 @@ import { realm, warn, withEconomy } from './economy';
 import { allShips, fleets, harbors, ownFleet, shipwork, sighted, takeOn } from './fleets';
 import { battleSite } from './fields';
 import { explore, ground } from './ground';
+import { grow } from './growth';
 import { hashState } from './hash';
 import { readLand } from './land';
 import { holds, noWay, outnumbered, plan, reach, shorten, walk } from './marching';
@@ -68,7 +70,7 @@ import { holds as holdsPort } from './water';
 const no = (reason: string): OrderResult => ({ ok: false, reason });
 
 export const createCampaign: CreateCampaign = world => {
-  /** The land of a state, with the towns founded in it. `bare` has none, and is only for a new campaign. */
+  /** The land of a state, with the towns founded in it and the sizes of its cities. `bare` has none, and is only for a new campaign. */
   const bare = readLand(world), land = bare.of;
   /** A state from an older save, with what today's rules expect of it. Any other comes back as it is. */
   const fit = (s: CampaignState): CampaignState => led(named(land(s), fitMen(s)));
@@ -107,6 +109,7 @@ export const createCampaign: CreateCampaign = world => {
       return typeof done === 'string' ? no(done) : yes(done);
     }
 
+    if (o.kind === 'grow') { const done = grow(land(s), s, o.place, news); return typeof done === 'string' ? no(done) : yes(done); }
     if (o.kind === 'erect' || o.kind === 'abandon') { const done = construct(land(s), s, o, news); return typeof done === 'string' ? no(done) : yes(done); }
     if (o.kind === 'build' || o.kind === 'embark' || o.kind === 'land' || o.kind === 'detach') {
       const done = shipwork(land(s), s, o, id => own(s, id), news);

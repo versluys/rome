@@ -4,8 +4,9 @@
 import { BUILDINGS, type Building, type BuildingView, type CampaignOrder, type CampaignState, type CityView, type PlaceId, type RecruitOffer, type Work } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
 import { isGeneral, typeOf } from './armies';
-import { levelOf, levels, many, portsAt, standing, startOf, withWork, workAt, type Level } from './built';
+import { growingAt, levelOf, levels, many, portsAt, standing, startOf, withWork, workAt, type Level } from './built';
 import { marketCoin, pay } from './economy';
+import { growthOf, mayGrow, stopGrowing } from './growth';
 import type { Land, Place } from './land';
 import { list, type News } from './news';
 import { holderOf, ownPlace } from './places';
@@ -59,6 +60,7 @@ const nextOf = (l: Land, s: CampaignState, p: Place, b: Building): 1 | 2 | null 
 /** Whether the holder can begin the next level now, or why not. */
 function canErect(s: CampaignState, p: Place, b: Building, level: 1 | 2): true | string {
   const w = workAt(s, p), { coin } = priceOf(b, level), has = s.economy!.treasury[holderOf(s, p)].coin;
+  if (growingAt(s, p)) return `${p.name} is growing, and nothing else goes up there meanwhile.`;
   if (w) return w.building === b ? 'It is going up now.' : `${p.name} builds one thing at a time, and is at work on its ${w.building}.`;
   if (used(s, p) >= roomOf(p)) return `${p.name} has no room for more.`;
   if (besieged(s, p)) return NEAR;
@@ -85,6 +87,7 @@ export function construct(l: Land, s: CampaignState, o: Erect, news: News): Camp
   if (typeof p === 'string') return p;
   if (o.kind === 'abandon') {
     const w = workAt(s, p);
+    if (growingAt(s, p)) return stopGrowing(s, p);
     if (!w) return `Nothing is going up in ${p.name}.`;
     const { coin, turns } = priceOf(w.building, w.level), next = withWork(s, p, undefined);
     return w.ready - turns === s.turn ? pay(next, s.player, coin) : next;
@@ -109,18 +112,18 @@ function does(l: Land, s: CampaignState, p: Place, b: Building, level: 1 | 2, fr
   return 'Trains nobody for you.';
 }
 /** What the panel of one of his places shows of its buildings. */
-export function site(l: Land, s: CampaignState, p: Place): Required<Pick<CityView, 'buildings' | 'room' | 'work'>> {
-  const work = workAt(s, p);
+export function site(l: Land, s: CampaignState, p: Place): Pick<CityView, 'buildings' | 'room' | 'work' | 'growth'> {
+  const work = workAt(s, p), growth = growthOf(l, s, p);
   return {
     buildings: BUILDINGS.map((building): BuildingView => {
       const level = levelOf(s, p, building), next = nextOf(l, s, p, building);
       return { building, level, does: level ? does(l, s, p, building, level) : '', next: next && { level: next, ...priceOf(building, next), does: does(l, s, p, building, next, level), ok: canErect(s, p, building, next) }, ...(!next && { end: noMore(l, s, p, building) }) };
     }),
-    room: { used: used(s, p), most: roomOf(p) }, work: work ? { ...work, turnsLeft: work.ready - s.turn } : null,
+    room: { used: used(s, p), most: roomOf(p) }, work: work ? { ...work, turnsLeft: work.ready - s.turn } : null, ...(growth && { growth }),
   };
 }
-/** The player's places where nothing is going up and something could begin now, the largest first. */
-export const idlePlaces = (l: Land, s: CampaignState): PlaceId[] => l.places.filter(p => holderOf(s, p) === s.player && !workAt(s, p) && BUILDINGS.some(b => { const n = nextOf(l, s, p, b); return n && canErect(s, p, b, n) === true; }))
+/** The player's places where nothing is going up and something could begin now, a building or the next size, the largest first. */
+export const idlePlaces = (l: Land, s: CampaignState): PlaceId[] => l.places.filter(p => holderOf(s, p) === s.player && !workAt(s, p) && (BUILDINGS.some(b => { const n = nextOf(l, s, p, b); return n && canErect(s, p, b, n) === true; }) || mayGrow(l, s, p) === true))
   .sort((a, b) => (b.size ?? 0) - (a.size ?? 0) || (a.kind === b.kind ? 0 : a.kind === 'capital' ? -1 : 1) || (a.id < b.id ? -1 : 1)).map(p => p.id);
 
 // ---- The other factions ----

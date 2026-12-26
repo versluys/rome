@@ -7,7 +7,7 @@ import type { Land, Place } from './land';
 import { fieldsBronze, METALS, pitsOf, type Metal } from './metal';
 import { roadMap } from './roads';
 
-const pairs = new WeakMap<Land, ReadonlySet<string>>();
+const pairs = new WeakMap<object, ReadonlySet<string>>();
 const key = (a: FactionCode, b: FactionCode): string => (a < b ? `${a}|${b}` : `${b}|${a}`);
 
 /** A faction that arms its men with bronze and lacks one of the two metals has it from the faction whose mines are nearest by road to where it digs the other. */
@@ -28,7 +28,7 @@ function read(l: Land): ReadonlySet<string> {
 }
 /** Whether one of the two factions has its copper or tin from the other. */
 export function trades(l: Land, a: FactionCode, b: FactionCode): boolean {
-  let all = pairs.get(l);
-  if (!all) pairs.set(l, all = read(l));
+  let all = pairs.get(l.ground);
+  if (!all) pairs.set(l.ground, all = read(l));
   return all.has(key(a, b));
 }

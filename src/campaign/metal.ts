@@ -73,14 +73,14 @@ export function workAll(l: Land, start: CampaignState): CampaignState {
 
 // ---- Arming ----
 
-const borders = new WeakMap<Land, ReadonlyMap<string, ReadonlySet<string>>>();
+const borders = new WeakMap<object, ReadonlyMap<string, ReadonlySet<string>>>();
 /** Regions an army can step between. */
 export function bordersOf(l: Land): ReadonlyMap<string, ReadonlySet<string>> {
-  let all = borders.get(l);
+  let all = borders.get(l.ground);
   if (!all) {
     const out = new Map(l.regionIds.map(r => [r, new Set<string>()] as const));
     for (const h of l.map.parts.keys()) for (const n of neighbours(h)) { const a = l.regionOf.get(h), b = l.regionOf.get(n); if (a && b && a !== b && Number.isFinite(stepCost(l.map, h, n, { season: 'summer' }))) out.get(a)!.add(b); }
-    borders.set(l, all = out);
+    borders.set(l.ground, all = out);
   }
   return all;
 }
