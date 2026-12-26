@@ -454,7 +454,7 @@ He moves each army once, when the player ends his turn, in the order of their id
 - **What he takes.** A steward's army takes a place that was its faction's from the start whenever it walks in, and otherwise only the place it set out for. Nobody loses a town to an army that was passing.
 - **A garrison stays.** Before it leaves a capital that was never its faction's, the army leaves as many units of foot there as such a place has at the start, if at least two units go on. A capital he has taken back stands empty until he has trained a garrison for it.
 - **The battle** is settled inside the turn, by the rule in "Settling a battle", with a seed of the campaign. All that follows is the same as after any battle. It never stops the player and is not in his count of battles. If the player is on either side, it waits for him as ever.
-- **Not in it:** fleets that carry armies, battles at sea between others, treaties, levels of difficulty, how a campaign ends, and raids on each other's caravans.
+- **Not in it:** fleets that carry armies, battles at sea between others, treaties, levels of difficulty, and raids on each other's caravans.
 
 ### How a steward keeps house
 
@@ -892,6 +892,22 @@ Eric, Dec 24, wanted to settle hopeless battles without playing them. Since #326
 - **What follows is the same as after a played battle,** because it is the same `battle` order: the place falls, survivors run, generals, news, and the count of battles won and lost.
 - **Between two other factions** the same rule settles every battle at once (#326), and nobody is asked.
 - **Not settled this way:** battles at sea, which have their own rule.
+
+## How a campaign ends
+
+Eric, Dec 26 (#344). `src/campaign/ending.ts` looks after every order, as soon as no battle waits.
+
+- **Won by regions:** the player holds 27 of the 54 regions, his own seat is among them, and at least one other faction is eliminated.
+- **Won by the faction's own goal:** he holds the place his faction is after, his seat and 14 regions, all at the same time. Nobody has to be eliminated for it. Only Tallas has a goal, the port at the mouth of the Columbia. The other three get theirs with the story.
+- **He may play on after a win.** The win is told once and stays in the save, whatever he loses later.
+- **Another faction is eliminated** when its seat is held by somebody else and it has no general left in the field. A general at sea counts as in the field, one inside a city does not. Without a general the steward gets no new one, because a general comes out of the seat only.
+- **The cities of an eliminated faction stand alone.** They keep their garrisons and their colors, pay nobody, build, train and trade nothing, send out no army, and anybody may take them. An army of that faction that stands in a city of its own goes inside. All others scatter. Its fleets, caravans and unfinished towns are gone.
+- **Lost:** the player holds no capital and has no army left, on land or at sea. Men inside a town of his still count, because they can march out. After that every order is refused, and he can load an earlier save or look at the map.
+- **The seat alone does not end it.** He is told when he loses it and when he has it back, because he cannot win without it. He is also told when his last capital falls.
+- **Computer factions do not win,** and there is no last turn.
+- **An older save** goes on as it is. If something of this is true in it already, he is told after his next order.
+
+Events are of the kind `end`. `standing` in the engine says how near the player is, for the page of his realm.
 
 ## Numbers that are first guesses
 

@@ -30,7 +30,7 @@ function table() {
     return { state: () => map.s, canSave: () => !map.fighting, books: { realm: () => api.realm(map.s), city: x => api.city(map.s, x), places: () => api.places(map.s) }, keep: () => true, pause: () => undefined, close: () => { map.closed++; } };
   };
   const room = () => { map.rooms++; return { remove: () => { map.rooms--; } } as unknown as HTMLElement; };
-  const p = new Playing(store, async () => open, { room, menu: () => undefined, city: () => undefined, armies: () => undefined, note: t => map.notes.push(t) }, () => new Date(time.now), clock);
+  const p = new Playing(store, async () => open, { room, menu: () => undefined, city: () => undefined, armies: () => undefined, ended: () => undefined, note: t => map.notes.push(t) }, () => new Date(time.now), clock);
   const turn = async (save = true) => { const r = api.apply(map.s, { kind: 'endTurn' }); if (!r.ok) throw new Error(r.reason); map.s = r.state; map.host.changed(map.s, r.events); if (save) await map.host.save(map.s, 'auto'); time.now += 1000; };
   /** An order of his. Taxes will do: the state is another one afterwards. */
   const order = (o: HouseOrder = { kind: 'tax', level: api.realm(map.s).tax === 'high' ? 'low' : 'high' }) => { const r = api.apply(map.s, o); if (!r.ok) throw new Error(r.reason); map.s = r.state; map.host.changed(map.s, r.events); return map.s; };
@@ -129,7 +129,7 @@ describe('the open campaign', () => {
 
   it('leaves nothing behind when the map does not open', async () => {
     let rooms = 0;
-    const p = new Playing(table().store, async () => async () => { throw new Error('No map.'); }, { room: () => { rooms++; return { remove: () => { rooms--; } } as unknown as HTMLElement; }, menu: () => undefined, city: () => undefined, armies: () => undefined, note: () => undefined });
+    const p = new Playing(table().store, async () => async () => { throw new Error('No map.'); }, { room: () => { rooms++; return { remove: () => { rooms--; } } as unknown as HTMLElement; }, menu: () => undefined, city: () => undefined, armies: () => undefined, ended: () => undefined, note: () => undefined });
     await expect(p.begin({ seed: 1, faction: 'basin' })).rejects.toThrow('No map.');
     expect([p.on, rooms]).toEqual([false, 0]);
   });

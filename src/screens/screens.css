@@ -146,6 +146,20 @@
 .sierra .account h3,.sierra .account li{display:flex;justify-content:space-between;gap:8px}
 .sierra .account h3 b{font:700 17px/1.2 "Alegreya Sans",system-ui,sans-serif;color:var(--text)}
 .sierra .account li{padding:3px 0}
+.sierra .ending li{display:grid;grid-template-columns:minmax(0,1fr) auto 18px;align-items:center;gap:4px 10px;padding:5px 0}
+.sierra .ending li b{font:700 17px/1.2 "Alegreya Sans",system-ui,sans-serif;color:var(--text)}
+.sierra .ending li.done b{color:var(--light)}
+.sierra .ending .tick{width:14px;height:14px;border:2px solid var(--quiet);border-radius:50%}
+.sierra .ending .done .tick{border-color:var(--gold);background:var(--gold)}
+.sierra .ending .bar{grid-column:1/-1;height:5px;border-radius:3px;background:rgb(255 245 224/.12);overflow:hidden}
+.sierra .ending .bar i{display:block;height:100%;background:var(--gold)}
+.sierra .ending h3{margin-top:10px}
+.sierra .endcard{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:14px;width:min(860px,100%);margin:auto}
+.sierra .endcard .pic{width:100%;height:100%;max-height:64vh;object-fit:cover;object-position:50% 0;border-left:8px solid var(--lead)}
+.sierra .endcard .facts li{display:flex;justify-content:space-between;gap:12px;padding:4px 0;border-top:1px solid var(--dusk)}
+.sierra .endcard .stack{margin-top:14px}
+.sierra .endcard{align-items:start}
+.sierra .top .towin{margin-left:auto}
 .sierra .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .sierra .three button{padding:6px 4px}
 .sierra .three small{white-space:nowrap}
@@ -379,6 +393,11 @@
 .sierra .top .step{width:46px}
 .sierra .purse{font-size:15px;padding:2px 10px}
 .sierra .cols,.sierra .cols>div{gap:10px}
+.sierra .endcard{grid-template-columns:minmax(0,2fr) minmax(0,5fr)}
+.sierra .endcard .facts{display:grid;grid-template-columns:1fr 1fr;gap:0 20px}
+.sierra .endcard .facts li{padding:2px 0}
+.sierra .endcard .stack{display:grid;grid-template-columns:1fr 1fr;margin-top:10px}
+.sierra .endcard .stack>.main:not(:nth-last-child(2)){grid-column:1/-1}
 .sierra .train :is(td,th){padding:2px 0 2px 8px;font-size:16px}
 .sierra .train tbody tr{height:52px}
 .sierra .train tbody button{padding:4px 10px}

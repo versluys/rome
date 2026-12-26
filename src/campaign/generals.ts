@@ -24,6 +24,7 @@ export function comeOfAge(l: Land, start: CampaignState, news: News): CampaignSt
   let s = start;
   const draw = (f: FactionCode): void => { const r = roll(s.rng); s = { ...s, rng: r.rng }; due[f] = s.turn + least + (r.value % (most - least + 1)); };
   for (const f of FACTIONS) {
+    if (s.out?.[f] !== undefined) continue;
     if (due[f] === undefined) { draw(f); continue; }
     if (due[f]! > s.turn) continue;
     const at = court(l, s, f), t = START_LIST[f].units.find(isGeneral)?.t;

@@ -43,7 +43,7 @@ export const garrisoned = (side: readonly CampaignArmy[]): boolean => side.some(
 /** The player against another faction. Only then do fleets fight and do armies take caravans: two others leave each other's ships and metal alone. */
 export const withPlayer = (s: CampaignState, a: FactionCode, b: FactionCode): boolean => a !== b && (a === s.player || b === s.player);
 /** Two factions the player does not run, one of which has its metal from the other. They never fight, or the tin road would die of it (#326). */
-export const friends = (l: Land, s: CampaignState, a: FactionCode, b: FactionCode): boolean => a !== b && !withPlayer(s, a, b) && trades(l, a, b);
+export const friends = (l: Land, s: CampaignState, a: FactionCode, b: FactionCode): boolean => a !== b && !withPlayer(s, a, b) && s.out?.[a] === undefined && s.out?.[b] === undefined && trades(l, a, b);
 /**
  * Whether a faction's army takes a place it walks into. The player takes every one. The others take what was theirs from
  * the start, and else only the one they set out for (`aim`), so nobody loses a town to an army that was passing.

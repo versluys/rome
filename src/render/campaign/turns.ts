@@ -21,6 +21,8 @@ export interface Table {
   ready(): void;
 }
 
+const lost = (s: CampaignState): boolean => s.out?.[s.player] !== undefined;
+
 export type PlayerOrder = Exclude<CampaignOrder, { kind: 'battle' }> | SeaOrder;
 
 export class Turns {
@@ -52,15 +54,23 @@ export class Turns {
     if (this.closed || this.busy || this.inBattle || this.s.battle) return 'Something else has to be settled on the map first.';
     const r = this.api.apply(this.s, o);
     if (!r.ok) return r.reason;
+    const was = this.s;
     this.s = r.state;
     this.host.changed(this.s, r.events);
-    void this.table.show(r.events, this.s);
+    void this.table.show(r.events, this.s).then(() => this.tellEnd(was));
     return true;
   }
 
   private async run(what: () => Promise<void>): Promise<void> {
+    const was = this.s;
     this.busy = true;
     try { await what(); } finally { this.busy = false; if (!this.closed) this.table.ready(); }
+    this.tellEnd(was);
+  }
+  /** The screens hear of the end once he has seen it on the map (#344). */
+  private tellEnd(was: CampaignState): void {
+    if (this.closed) return;
+    if (lost(this.s) && !lost(was)) this.host.ended?.('lost'); else if (this.s.victory && !was.victory) this.host.ended?.('won');
   }
 
   /** The state moves on at once and is saved; the map catches up while the player watches. */

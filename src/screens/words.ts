@@ -19,7 +19,7 @@ export const seasonText = (turn: number): string => { const s = seasonOf(turn); 
 /** "Aquilar, heir Livara". */
 export const whoText = (s: CampaignSummary): string => `${FACTION_NAMES[s.faction] ?? 'Unknown faction'}${s.heir ? `, heir ${HEIR_NAMES[s.heir] ?? 'unknown'}` : ''}`;
 
-export const recordText = (s: CampaignSummary): string => `${count(s.regions, 'region')}, ${count(s.won, 'battle')} won, ${s.lost} lost`;
+export const recordText = (s: CampaignSummary): string => `${s.ended === 'won' ? 'Campaign won. ' : s.ended === 'lost' ? 'Campaign lost. ' : ''}${count(s.regions, 'region')}, ${count(s.won, 'battle')} won, ${s.lost} lost`;
 
 export const saveTitle = (m: SaveMeta): string => (m.kind === 'named' ? m.name || 'Save without a name' : m.kind === 'battle' ? 'Just before a battle' : isStart(m) ? 'Automatic save, start of the turn' : 'Automatic save, your last orders');
 
@@ -38,6 +38,7 @@ export const STATUS_TEXT: Readonly<Record<PlayerStatus, string>> = { waiting: 'W
 export const summaryOf = (s: CampaignState): CampaignSummary => ({
   faction: s.player, ...(s.heir && { heir: s.heir }), turn: s.turn,
   regions: Object.values(s.regions).filter(f => f === s.player).length, won: s.won, lost: s.lost,
+  ...((s.victory || s.out?.[s.player] !== undefined) && { ended: s.victory ? 'won' as const : 'lost' as const }),
 });
 
 export const SAVE_NAME_MAX = 40;
