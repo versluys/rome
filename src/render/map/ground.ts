@@ -55,7 +55,7 @@ async function pair(name: string, step: number, turn = NOW): Promise<GroundPixel
 }
 
 /** Km a pixel of the overview: the heightmap's own cells (pipeline/ground.py). */
-const OVERVIEW_KM = 0.5;
+export const OVERVIEW_KM = 0.5;
 
 export class GroundSource {
   private readonly have: Set<string>;
