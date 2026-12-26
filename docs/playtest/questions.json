@@ -1488,6 +1488,62 @@
         }
       ]
     },
+    "338": {
+      "changed": [
+        "Charges, hooves, arrows, the wounded, units breaking and wind now have sounds.",
+        "A charge that hits home and a unit that breaks are heard from anywhere on the field, from the side they happen on."
+      ],
+      "watch": [
+        "Send your horse round and charge an enemy unit that is already fighting. Listen from the opening view, then close up.",
+        "Zoom in on one wing and leave the other alone. Listen for a unit breaking there."
+      ],
+      "questions": [
+        {
+          "id": "charge-weight",
+          "type": "scale",
+          "ref": "watch.0",
+          "text": "Do charges land harder than before?",
+          "low": "No difference",
+          "high": "Much harder"
+        },
+        {
+          "id": "flank-heard",
+          "type": "choice",
+          "ref": "watch.1",
+          "text": "Did you hear a unit break before you saw it?",
+          "options": [
+            "Yes, and I knew which side",
+            "Yes, but not which side",
+            "No"
+          ]
+        },
+        {
+          "id": "effects-level",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "How loud is the battle as a whole?",
+          "options": [
+            "Right",
+            "Too loud",
+            "Too quiet",
+            "The new sounds hide the clash"
+          ]
+        },
+        {
+          "id": "effects-wrong",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "Which new sound is the least good?",
+          "options": [
+            "Charge or hooves",
+            "Shouts and cries",
+            "Arrows and javelins",
+            "A unit breaking",
+            "None, all fit"
+          ]
+        }
+      ]
+    },
     "332": {
       "changed": [
         "Tallas has its own army, with a phalanx and heavy lances, instead of Aquilar's.",

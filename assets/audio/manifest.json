@@ -2,6 +2,48 @@
   "version": 1,
   "listen": [
     {
+      "id": "charge-1",
+      "title": "New: a charge goes home",
+      "about": "Hooves and a shout, then the blow, then two more blows alone.",
+      "versions": [
+        {
+          "id": "a",
+          "label": "A",
+          "how": "One heavy blow: a body against timber, shields and planks, and the ranks behind running in.",
+          "file": "listen/charge-a.mp3",
+          "loop": false
+        },
+        {
+          "id": "b",
+          "label": "B",
+          "how": "Longer and deeper, with more of the horse: hooves plunge on and the animal cries out.",
+          "file": "listen/charge-b.mp3",
+          "loop": false
+        }
+      ]
+    },
+    {
+      "id": "break-1",
+      "title": "New: a unit breaks",
+      "about": "The noise of a fight, and a unit gives way in it twice.",
+      "versions": [
+        {
+          "id": "a",
+          "label": "A",
+          "how": "The whole unit cries out at once as shields and spears go down.",
+          "file": "listen/break-a.mp3",
+          "loop": false
+        },
+        {
+          "id": "b",
+          "label": "B",
+          "how": "One man cries out first, then the men around him, as shields and spears go down.",
+          "file": "listen/break-b.mp3",
+          "loop": false
+        }
+      ]
+    },
+    {
       "id": "voice-hold-3",
       "title": "\"Hold the line!\"",
       "about": "An officer shouts across the field.",
@@ -254,6 +296,75 @@
     ],
     "march.murmur": [
       "cues/march-murmur.mp3"
+    ],
+    "hooves.run": [
+      "cues/hooves-run.mp3"
+    ],
+    "charge.hit": [
+      "cues/charge-hit-1.mp3",
+      "cues/charge-hit-2.mp3",
+      "cues/charge-hit-3.mp3",
+      "cues/charge-hit-4.mp3",
+      "cues/charge-hit-5.mp3"
+    ],
+    "charge.roar": [
+      "cues/charge-roar-1.mp3",
+      "cues/charge-roar-2.mp3",
+      "cues/charge-roar-3.mp3",
+      "cues/charge-roar-4.mp3"
+    ],
+    "bow.loose": [
+      "cues/bow-loose-1.mp3",
+      "cues/bow-loose-2.mp3",
+      "cues/bow-loose-3.mp3",
+      "cues/bow-loose-4.mp3",
+      "cues/bow-loose-5.mp3"
+    ],
+    "arrow.pass": [
+      "cues/arrow-pass-1.mp3",
+      "cues/arrow-pass-2.mp3",
+      "cues/arrow-pass-3.mp3",
+      "cues/arrow-pass-4.mp3",
+      "cues/arrow-pass-5.mp3"
+    ],
+    "arrow.hit": [
+      "cues/arrow-hit-1.mp3",
+      "cues/arrow-hit-2.mp3",
+      "cues/arrow-hit-3.mp3",
+      "cues/arrow-hit-4.mp3",
+      "cues/arrow-hit-5.mp3",
+      "cues/arrow-hit-6.mp3",
+      "cues/arrow-hit-7.mp3",
+      "cues/arrow-hit-8.mp3"
+    ],
+    "javelin.throw": [
+      "cues/javelin-throw-1.mp3",
+      "cues/javelin-throw-2.mp3",
+      "cues/javelin-throw-3.mp3",
+      "cues/javelin-throw-4.mp3"
+    ],
+    "pain.near": [
+      "cues/pain-near-1.mp3",
+      "cues/pain-near-2.mp3",
+      "cues/pain-near-3.mp3",
+      "cues/pain-near-4.mp3",
+      "cues/pain-near-5.mp3",
+      "cues/pain-near-6.mp3",
+      "cues/pain-near-7.mp3",
+      "cues/pain-near-8.mp3",
+      "cues/pain-near-9.mp3"
+    ],
+    "rout.break": [
+      "cues/rout-break-1.mp3",
+      "cues/rout-break-2.mp3",
+      "cues/rout-break-3.mp3",
+      "cues/rout-break-4.mp3"
+    ],
+    "rout.crowd": [
+      "cues/rout-crowd.mp3"
+    ],
+    "wind.field": [
+      "cues/wind-field.mp3"
     ]
   }
 }
