@@ -76,8 +76,8 @@ export function offers(l: Land, s: CampaignState, to: FactionCode, metal: Metal,
   return FACTIONS.flatMap((from): Deal[] => {
     if (from !== to && !sells(l, s, from, to)) return [];
     // Who arms his own men with bronze sells from his large mines only. The small ones are for himself.
-    const own = from !== to && fieldsBronze(from), keeps = own ? SELL_KEEPS : 0, // A steward sells no metal of mines he has taken from others. Else Tallas would have tin from whoever holds a mine of Almadena's (Eric, Dec 22: it comes from Almadena).
-      sources = held(l, s, from).filter(p => (from === to || from === s.player || p.home === from) && (own ? mined(l, s, p, metal) >= MINE_METAL[metal].major : storeOf(s, p.id)[metal]));
+    const own = from !== to && fieldsBronze(from), keeps = own ? SELL_KEEPS : 0, // A steward sells no metal of mines he has taken from others, nor what he finds in a store (#342). Else Tallas would have tin from whoever holds a mine of Almadena's (Eric, Dec 22: it comes from Almadena).
+      sources = held(l, s, from).filter(p => (from === to || from === s.player || (p.home === from && mined(l, s, p, metal) > 0)) && (own ? mined(l, s, p, metal) >= MINE_METAL[metal].major : storeOf(s, p.id)[metal]));
     let map: MarchMap | undefined, best: Deal | undefined;
     for (const start of sources) {
       const batches = Math.min(want, Math.floor((storeOf(s, start.id)[metal] ?? 0) / BATCH[metal]) - keeps);

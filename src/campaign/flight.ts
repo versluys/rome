@@ -19,7 +19,8 @@ export function shelter(l: Land, s: CampaignState, a: CampaignArmy, shut: Readon
   const who: March = whoMarches(s, a), foes = new Set(s.armies.filter(x => enemies(x.faction, a.faction)).map(x => x.hex)), here = l.regionOf.get(a.hex);
   const open = l.places.filter(p => p.kind === 'capital' && holderOf(s, p) === a.faction && !shut.has(p.hex) && !foes.has(p.hex) && !neighbours(p.hex).some(h => foes.has(h)));
   if (!open.length) return null;
-  const map = without(l.map, shut, a.hex), cost = reach(map, a.hex, Infinity, who);
+  // Near by first: the nearest is the nearest however far one looks, and most of the time it is less than a turn away.
+  const map = without(l.map, shut, a.hex), close = reach(map, a.hex, l.map.rules.allowance, who), cost = open.some(p => close.has(p.hex)) ? close : reach(map, a.hex, Infinity, who);
   let best: Place | undefined;
   const far = (p: Place): number => cost.get(p.hex) ?? Infinity;
   for (const p of open) if (far(p) < Infinity && (!best || far(p) < far(best) - 1e-9 || (far(p) <= far(best) + 1e-9 && p.region === here))) best = p;
