@@ -296,6 +296,27 @@
         }
       ]
     },
+    "371": {
+      "changed": [
+        "When you settle a battle in the field, worn units count for a little more. A fresh army is less sure to win. Battles you fight are the same."
+      ],
+      "watch": [
+        "Settle a battle in the open between a fresh army and a tired one."
+      ],
+      "questions": [
+        {
+          "id": "worn",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "Did the tired army do as well as you expected?",
+          "options": [
+            "Yes",
+            "It did too well",
+            "It did too badly"
+          ]
+        }
+      ]
+    },
     "52": {
       "changed": [
         "Nothing changes in this battle. The four new unit looks only appear once the new roster is built."
