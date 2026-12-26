@@ -18,6 +18,9 @@ const LABELS: Readonly<Record<Choice, string>> = {
   continue: 'Continue', new: 'New game', load: 'Load', signin: 'Sign in with Google', again: 'Check again', players: 'Players', settings: 'Settings', signout: 'Sign out',
 };
 
+/** Where the three fires burn in the painting behind the title. */
+const FIRES = ['left:16.9%;top:45.5%', 'left:30.9%;top:42.5%', 'left:43.9%;top:49%'];
+
 export interface TitleView {
   readonly who: Who;
   /** The save Continue opens: the first the store lists. */
@@ -36,6 +39,7 @@ export function titleNodes(v: TitleView): Node[] {
       c === 'continue' && v.latest && h('small', { text: `${whoText(v.latest.summary)}. ${seasonText(v.latest.summary.turn)}` }));
   });
   return [h('main', { class: 'title' },
+    h('div', { class: 'sky', 'aria-hidden': 'true' }, ...FIRES.map(at => h('i', { style: at }))),
     h('div', { class: 'name' }, h('h1', { tabindex: '-1', text: GAME_NAME }), h('p', { text: GAME_SUBTITLE })),
     h('div', { class: 'ways' },
       v.notice && h('p', { class: 'notice', role: 'status', text: v.notice }),

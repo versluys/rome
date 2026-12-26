@@ -1,4 +1,9 @@
 // New game: pick a faction, and for Aquilar an heir. The seed is made when the campaign starts, not asked for.
+import almadena from '../../assets/paintings/almadena.webp';
+import aquilar from '../../assets/paintings/aquilar.webp';
+import livara from '../../assets/paintings/livara.webp';
+import morivik from '../../assets/paintings/morivik.webp';
+import tallas from '../../assets/paintings/tallas.webp';
 import { FACTION_NAMES, FACTIONS, HEIR_NAMES, type HeirId } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
 import { h } from '../ui/aar/dom';
@@ -7,6 +12,10 @@ import { FACTION_FACTS } from './words';
 
 export interface Picked { readonly faction?: FactionCode; readonly heir?: HeirId }
 const HEIRS = Object.keys(HEIR_NAMES) as HeirId[];
+/** Eric's paintings. Almadena and Morivik have no figure yet, so theirs is a piece of the ridge at dusk. */
+const PICTURES: Readonly<Record<FactionCode, string>> = { valley: aquilar, basin: tallas, southland: almadena, cascadia: morivik };
+/** The heirs who have been painted. */
+const FACES: Partial<Record<HeirId, string>> = { livara };
 /** Only this faction picks an heir (Eric, Dec 21). */
 export const picksHeir = (f: FactionCode | undefined): boolean => f === 'valley';
 
@@ -20,7 +29,7 @@ export function newGamePage(start: (faction: FactionCode, heir?: HeirId) => Prom
   let picked: Picked = {};
   const say = h('p', { role: 'status' }), wrong = trouble(), begin = button('Begin', () => void go(), 'main');
   const heirs = h('fieldset', { class: 'heirs' }, h('legend', { text: 'Heir' }), ...HEIRS.map(id =>
-    h('label', {}, h('input', { type: 'radio', name: 'heir', value: id, onchange: () => { picked = { ...picked, heir: id }; draw(); } }), h('span', { text: HEIR_NAMES[id] }))));
+    h('label', {}, h('input', { type: 'radio', name: 'heir', value: id, onchange: () => { picked = { ...picked, heir: id }; draw(); } }), FACES[id] && h('img', { class: 'face', src: FACES[id], alt: '' }), h('span', { text: HEIR_NAMES[id] }))));
   function draw(): void {
     const need = missing(picked);
     heirs.hidden = !picksHeir(picked.faction);
@@ -35,7 +44,7 @@ export function newGamePage(start: (faction: FactionCode, heir?: HeirId) => Prom
   }
   const cards = FACTIONS.map(f => h('label', { class: 'faction', style: `--lead:var(--${f}-lead);--trim:var(--${f}-trim)` },
     h('input', { type: 'radio', name: 'faction', value: f, onchange: () => { picked = { ...picked, faction: f }; draw(); } }),
-    h('i', { class: 'swatch' }), h('span', { class: 'facts' },
+    h('img', { class: 'pic', src: PICTURES[f], alt: '' }), h('i', { class: 'swatch' }), h('span', { class: 'facts' },
       h('strong', { text: FACTION_NAMES[f] }), h('span', { class: 'quiet', text: FACTION_FACTS[f].home }),
       h('span', {}, h('b', { text: 'Strong: ' }), FACTION_FACTS[f].strong), h('span', {}, h('b', { text: 'Weak: ' }), FACTION_FACTS[f].weak))));
   draw();

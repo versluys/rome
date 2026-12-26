@@ -53,7 +53,7 @@
 
 /* Panels */
 .sierra.sierra>:not(.room) :is(.panel,.copy),.sierra.sierra>:is(dialog,.note){border:var(--p-line);border-radius:var(--p-r);background:var(--p-fill);box-shadow:var(--p-sh)}
-.sierra.sierra>.wait{background:var(--ground)}
+.sierra.sierra>.wait{background:linear-gradient(rgb(20 19 24/.35),rgb(20 19 24/.6)),url(../../assets/paintings/ridge.webp) 0 0/cover #1B2030}
 .sierra.sierra>dialog::backdrop{background:var(--veil)}
 
 /* Words that warn: ember lifted with body text 35%, because plain ember is too dark to read on a warm ground. */
@@ -125,6 +125,15 @@
 .sierra.sierra>:not(.room) .cities ul{gap:3px}
 .sierra.sierra>:not(.room) .copy{background:#171B25;border-radius:3px}
 .sierra.sierra>:not(.room) .swatch{border-radius:1px}
+/* New game: each people has a picture, with its colors beside it. The dot lies on the picture, below the face. */
+.sierra.sierra>:not(.room) .faction{--pic:132px;position:relative;isolation:isolate;gap:0;min-height:204px;padding:12px 16px 12px calc(var(--pic) + 20px);overflow:hidden}
+.sierra.sierra>:not(.room) .faction input{position:absolute;left:8px;bottom:9px;z-index:1;box-shadow:0 0 0 3px rgb(20 19 24/.6)}
+.sierra.sierra>:not(.room) .faction .pic{position:absolute;left:0;top:0;width:var(--pic);height:100%;object-fit:cover;object-position:50% 0;opacity:.85;transition:opacity .12s}
+.sierra.sierra>:not(.room) .faction:is(:hover,:has(input:checked)) .pic{opacity:1}
+.sierra.sierra>:not(.room) .faction .swatch{position:absolute;left:var(--pic);top:0;bottom:0;width:8px;border:0;border-radius:0}
+.sierra.sierra>:not(.room) .foot{z-index:1}
+@media (max-height:520px),(max-width:700px){.sierra.sierra>:not(.room) .faction{--pic:74px;min-height:0;padding:8px 12px 8px calc(var(--pic) + 18px)}}
+.sierra.sierra>:not(.room) .heirs .face{width:40px;height:40px;margin:-2px 0;border:1px solid var(--gold);border-radius:50%;object-fit:cover}
 .sierra.sierra>:not(.room) :is(.force,.post){border-radius:3px;background:#171B25;box-shadow:0 1px 0 rgb(255 245 224/.07)}
 .sierra.sierra>:not(.room) .force.led{background:linear-gradient(90deg,rgb(224 169 58/.13),transparent 60%),#171B25;box-shadow:inset 3px 0 0 var(--gold),0 1px 0 rgb(255 245 224/.07)}
 .sierra.sierra>:not(.room) .war strong,.sierra.sierra>:not(.room) .hurt>:is(.says,.ct){color:var(--warn)}
@@ -165,15 +174,16 @@
 .sierra.sierra>:not(.room) .hunger::before{background:var(--hatch),linear-gradient(var(--ember),var(--ember)) 0 0/100% 3px no-repeat,#1A1B23}
 .sierra.sierra>:not(.room) .waiting{--edge:var(--light)}
 
-/* The title is the ridge at night. Three fires burn and one is cold. */
-.sierra.sierra>.sheet:has(.title){background:url(./ridge.svg) 0 100%/100% 56% no-repeat,radial-gradient(70% 60% at 26% 84%,rgb(238 106 44/.5),rgb(89 77 120/.5) 55%,transparent),linear-gradient(#141B2B,#22304A 45%,#594D78)}
+/* The title is Eric's painting of the ridge at dusk. Three fires burn and one is cold. `.sky` covers the page and keeps the
+   painting's own shape, so the glow of a fire stays on its fire. */
+.sierra.sierra>.sheet:has(.title){isolation:isolate;background:#1B2030}
+.sierra.sierra>.sheet .sky{position:fixed;left:0;top:0;z-index:-1;width:max(100vw,177.8vh);aspect-ratio:16/9;pointer-events:none;background:url(../../assets/paintings/ridge.webp) 0 0/100% 100%}
+.sierra.sierra>.sheet .sky i{position:absolute;width:15%;aspect-ratio:1;translate:-50% -50%;background:radial-gradient(closest-side,rgb(255 168 72/.5),rgb(238 106 44/.22) 40%,transparent);mix-blend-mode:screen;opacity:.6}
 .sierra.sierra>.sheet .title .name{align-self:flex-start;padding-top:max(20px,13vh)}
 .sierra.sierra>.sheet .title h1{color:var(--light);text-shadow:0 2px 0 rgb(20 19 24/.6),0 10px 34px rgb(238 106 44/.55)}
-.sierra.sierra>.sheet .title .name p{color:var(--text)}
-/* The glow over the ridge breathes, unless the player asked his device for less motion. */
-.sierra.sierra>.sheet:has(.title){isolation:isolate}
-.sierra.sierra>.sheet .title::before{content:'';position:fixed;left:0;bottom:0;z-index:-1;width:60%;height:56%;pointer-events:none;background:radial-gradient(50% 50% at 42% 58%,rgb(238 106 44/.2),transparent);opacity:.5}
-@media (prefers-reduced-motion:no-preference){.sierra.sierra>.sheet .title::before{animation:fire 4s ease-in-out infinite alternate}}
+.sierra.sierra>.sheet .title .name p{color:var(--text);text-shadow:0 1px 6px rgb(20 19 24/.8)}
+/* The fires breathe, each in its own time, unless the player asked his device for less motion. */
+@media (prefers-reduced-motion:no-preference){.sierra.sierra>.sheet .sky i{animation:fire 4s ease-in-out infinite alternate}.sierra.sierra>.sheet .sky i:nth-child(2){animation-duration:5.3s;animation-delay:-2s}.sierra.sierra>.sheet .sky i:nth-child(3){animation-duration:4.6s;animation-delay:-3.1s}}
 @keyframes fire{0%{opacity:.25}35%{opacity:.8}60%{opacity:.45}100%{opacity:1}}
 @media (max-height:520px){
 .sierra.sierra>.sheet .title .name{padding-top:26px}
