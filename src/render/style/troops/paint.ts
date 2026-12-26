@@ -136,6 +136,8 @@ function eastSlots(id: FigureId): Record<string, Slot> {
     shaft: { tex: () => memo('wo', () => woodTex(S, hexc('#94704a'), 39).albedo), tile: 0.3, gloss: 0.06 }, bone: { rgb: hexc('#d8cdb0'), gloss: 0.1 }, fletch: { rgb: ba ? TURQ : SUN, gloss: 0 },
     bronze: metal('br', '#c48f42', '#5e3f1c', 0.9, 25), gold: metal('go', '#eeb038', '#96661c', 0.9, 27), silver: metal('si', '#d3d5d8', '#80848c', 0.95, 28),
     iron: metal('ir', '#8d9097', '#4a4640', 0.7, 21), steel: metal('st', '#c3c7cf', '#7c8088', 1, 23), mail: metal('ma', '#7d8087', '#3c3d44', 0.42, 31), bard: metal('bd', '#e2e3e4', '#a3a6ab', 0.62, 24),
+    // Whistling Bows: black from cap to saddle cloth, horn and sinew in the bow, a black tail on the cap
+    ...(id === 'ta_whistle' && { tunic: cl('t', '#24242b', 43), trousers: cl('p', '#33323a', 51), fur: { rgb: hexc('#57493d'), gloss: 0.04 }, tail: { rgb: hexc('#1b181a'), gloss: 0.22 }, horn: { rgb: hexc('#7a4a26'), gloss: 0.45 }, sinew: { rgb: hexc('#e0d3b2'), gloss: 0.10 }, grip: { rgb: hexc('#27aaa0'), gloss: 0.05 }, leather: { rgb: hexc('#1e1c20'), gloss: 0.16 } }),
     // Sealed Men: the brightest iron on the field, and no skin: what shows of the hands is a gauntlet
     ...(id === 'al_sealed' && { skin: metal('gau', '#aeb4c0', '#6c727e', 0.9, 33), plate: metal('pl', '#dfe7f3', '#97a3b7', 1, 34), strap: metal('sp', '#8a909c', '#4e535d', 0.8, 35), rivet: metal('rv', '#c9ced8', '#7c828e', 1, 36), hole: { rgb: hexc('#08090b'), gloss: 0 } }),
     crest: { rgb: hexc(ba ? (general ? '#f0ece2' : '#1c1a1e') : sun), gloss: 0.1 },

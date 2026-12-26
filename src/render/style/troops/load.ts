@@ -78,6 +78,8 @@ void addBone(float b, float w, inout vec4 r0, inout vec4 r1, inout vec4 r2) {
   bool up = (b > 0.5 && b < 8.5) || (b > 14.5 && b < 16.5);
 #ifdef TROOPCREW
   up = up || b > 16.5;
+#else
+  up = up || b > 33.5;
 #endif
   float k = up ? anim.z : anim.w; int x = int(b + 0.5) * 3, ra = int(anim.x + 0.5), rb = int(anim.y + 0.5);
   if (k < 0.999) { float q = w * (1.0 - k); r0 += q * texelFetch(motion, ivec2(x, ra), 0); r1 += q * texelFetch(motion, ivec2(x + 1, ra), 0); r2 += q * texelFetch(motion, ivec2(x + 2, ra), 0); }

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { readBaked } from './baked';
-import { ACTIONS, FOOT_SPEEDS, HORSE_SPEEDS, motionTable, STEPS } from './motion';
+import { ACTIONS, FOOT_SPEEDS, HORSE_SPEEDS, motionTable, SHOTS, STEPS } from './motion';
 import type { MotionTable } from './motion';
-import { B, rigOf } from './rig';
+import { B, CREW_BONES, MACHINE, MAN_BONES, rigOf } from './rig';
 import { buildFigure, FIGURES, troop } from './roster';
 import type { FigureId } from './roster';
 import type { V3 } from './shapes';
@@ -13,7 +13,7 @@ const at = (T: MotionTable, row: number, b: number, p: V3): V3 => { const o = (r
 /** Lowest and highest point of a body in one frame, at the far level of detail. A shield, a weapon or a cloak may stand on edge or lie under him. */
 function reach(id: FigureId, row: number): [number, number] {
   const T = tables.get(id)!, m = data[id]![2]!; let lo = 9, hi = -9;
-  for (let v = 0; v < m.pos.length / 3; v++) { const held = m.bone[v * 4]!; if (held === B.handR || held === B.handL || held === B.prop1 || held === B.prop2) continue; const p: V3 = [m.pos[v * 3]!, m.pos[v * 3 + 1]!, m.pos[v * 3 + 2]!]; let y = 0; for (let j = 0; j < 3; j++) { const w = m.wgt[v * 4 + j]! / 255; if (w) y += w * at(T, row, m.bone[v * 4 + j]!, p)[1]; } lo = Math.min(lo, y); hi = Math.max(hi, y); }
+  for (let v = 0; v < m.pos.length / 3; v++) { const held = m.bone[v * 4]!; if (held === B.handR || held === B.handL || held === B.prop1 || held === B.prop2 || (T.bones === CREW_BONES && held >= MAN_BONES)) continue; const p: V3 = [m.pos[v * 3]!, m.pos[v * 3 + 1]!, m.pos[v * 3 + 2]!]; let y = 0; for (let j = 0; j < 3; j++) { const w = m.wgt[v * 4 + j]! / 255; if (w) y += w * at(T, row, m.bone[v * 4 + j]!, p)[1]; } lo = Math.min(lo, y); hi = Math.max(hi, y); }
   return [lo, hi];
 }
 
@@ -34,7 +34,8 @@ describe('soldier motion (#207)', () => {
   it('leaves the fallen lying on the ground, not in it or over it', () => {
     for (const id of FIGURES) { if (id === 'heavyT') continue; // the shield-roof figure never falls: the standing Legionary takes his place
       const T = tables.get(id)!, mt = !!troop(id).horse;
-      for (const a of mt ? ['fallL', 'fallR'] as const : ['dieBack', 'dieFront', 'dieSide', 'dieSpin'] as const) { const r = T.at[a]!, [lo, hi] = reach(id, r[0] + r[1] - 1); expect(lo, `${id} ${a}`).toBeGreaterThan(-0.2); expect(lo, `${id} ${a}`).toBeLessThan(0.08); expect(hi, `${id} ${a}`).toBeLessThan(0.75); } }
+      const under = id === 'ta_whistle' ? -0.36 : -0.2; // his bow case, his quiver and the tail on his cap hang behind him, and he lies on them
+      for (const a of mt ? ['fallL', 'fallR'] as const : ['dieBack', 'dieFront', 'dieSide', 'dieSpin', ...(id === 'rr_bolts' ? ['dieMachine'] as const : [])] as const) { const r = T.at[a]!, [lo, hi] = reach(id, r[0] + r[1] - 1); expect(lo, `${id} ${a}`).toBeGreaterThan(under); expect(lo, `${id} ${a}`).toBeLessThan(0.08); expect(hi, `${id} ${a}`).toBeLessThan(0.75); } }
   });
   it('levels the phalanx spears, and swings an axe from above down (#284)', () => {
     const tilt = (id: FigureId, row: number): number => { const T = tables.get(id)!, R = rigOf(id), c = R.handR.c, a = at(T, row, B.handR, c), b = at(T, row, B.handR, [c[0] + R.handR.g[0], c[1] + R.handR.g[1], c[2] + R.handR.g[2]]); return b[1] - a[1]; }; // how far the shaft points up: 1 is upright
@@ -74,5 +75,18 @@ describe('soldier motion (#207)', () => {
     const T = tables.get('hc_mourned')!, R = rigOf('hc_mourned'), grip = (o: number, b: number, c: readonly number[]): number[] => [0, 1, 2].map(i => { const q = o + b * 12 + i * 4, d = T.data; return d[q]! * c[0]! + d[q + 1]! * c[1]! + d[q + 2]! * c[2]! + d[q + 3]!; });
     const rows = [...Array.from({ length: T.speeds.length * STEPS }, (_, i) => i), ...(['guard', 'strikeA', 'strikeB', 'block'] as const).flatMap(a => Array.from({ length: T.at[a]![1] }, (_, i) => T.at[a]![0] + i))];
     for (const row of rows) { const o = row * T.bones * 12, l = grip(o, B.handL, R.handL.c), c = grip(o, B.prop1, R.handL.c); expect(Math.hypot(l[0]! - c[0]!, l[1]! - c[1]!, l[2]! - c[2]!), `row ${row}`).toBeLessThan(0.05); }
+  });
+  it('lets a horse archer shoot any way, with the arrow on the string and the bow in his fist (#359)', () => {
+    const T = tables.get('ta_whistle')!, R = rigOf('ta_whistle');
+    for (const [a, deg] of Object.entries(SHOTS) as [keyof typeof SHOTS, number][]) {
+      const [r, n] = T.at[a]!, row = r + Math.floor((ACTIONS[a].hit / ACTIONS[a].s) * (n - 1)) - 1, bow = at(T, row, B.handL, R.handL.c), nock = at(T, row, B.prop1, R.nock), tail = at(T, row, B.prop2, [0, 1, 2].map(i => R.handR.c[i]! - 0.12 * R.handR.g[i]!) as unknown as V3), d: V3 = [bow[0] - nock[0], bow[1] - nock[1], bow[2] - nock[2]];
+      const off = Math.atan2(d[0], d[2]) * 180 / Math.PI - deg; expect(Math.abs(off - 360 * Math.round(off / 360)), `${a} goes its way`).toBeLessThan(14); expect(Math.hypot(...d), `${a} is drawn`).toBeGreaterThan(0.40);
+      expect(Math.hypot(tail[0] - nock[0], tail[1] - nock[1], tail[2] - nock[2]), a).toBeLessThan(0.03); const fist = at(T, row, B.handR, R.handR.c); expect(Math.hypot(fist[0] - nock[0], fist[1] - nock[1], fist[2] - nock[2]), `${a} fist on the string`).toBeLessThan(0.08);
+    }
+  });
+  it('keeps the bolt shooter on its post and his hands on the windlass', () => {
+    const T = tables.get('rr_bolts')!, R = rigOf('rr_bolts'), post: V3 = [0, 1.0, 0.62];
+    for (const a of ['aim', 'wind', 'shoot'] as const) { const [r, n] = T.at[a]!; for (let i = 0; i < n; i++) { const p = at(T, r + i, B.prop1, post), q = at(T, r + i, MACHINE.post, post); expect(Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]), `${a} ${i}`).toBeLessThan(0.11); } }
+    const [r, n] = T.at.wind!; for (let i = 6; i < n * 0.75; i++) for (const [b, c, s] of [[B.handR, R.handR.c, 1], [B.handL, R.handL.c, -1]] as const) { const h = at(T, r + i, b, c), k = at(T, r + i, MACHINE.crank, [s * 0.235, 1.10 + s * 0.135, 0.14]); expect(Math.hypot(h[0] - k[0], h[1] - k[1], h[2] - k[2]), `frame ${i}`).toBeLessThan(0.05); }
   });
 });

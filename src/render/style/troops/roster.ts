@@ -54,6 +54,8 @@ export const TROOPS = {
   ta_levy: { side: 0, faction: 'basin', man: { stance: 'spear', helmet: 'hat', hair: 'short', beard: 'full', armour: 'none', legs: 'bare', hem: 0.62, sash: true, shield: 'hide', weapon: 'spear' } },
   ta_dust: { side: 0, faction: 'basin', man: { stance: 'ride', helmet: 'riderHat', hair: 'short', faceCloth: true, armour: 'none', legs: 'trousers', sash: true, shield: 'small', weapon: 'spear' }, horse: { coat: 'dun', pony: true, cloth: { z0: -0.30, z1: 0.15, drop: 0.70 }, breast: false } },
   ta_manes: { side: 0, faction: 'basin', man: { stance: 'rideLance', helmet: 'mane', beard: 'full', armour: 'lino', legs: 'greaves', arms: 'bracers', cloak: 'long', scabbard: true, pennon: true, weapon: 'lance' }, horse: { coat: 'black', mane: '#eeeae0', cloth: { z0: -0.55, z1: 0.17, drop: 1.3 } } },
+  /** Elite (#359): archers who never get off their horses. */
+  ta_whistle: { side: 0, faction: 'basin', man: { stance: 'rideBow', helmet: 'tail', beard: 'moustache', armour: 'none', legs: 'trousers', sash: true, arms: 'bracers', weapon: 'hornBow' }, horse: { coat: 'dark', cloth: { z0: -0.50, z1: 0.17, drop: 0.95 } }, levels: true },
   ta_archer: { side: 0, faction: 'basin', man: ARCHER, like: 'rr_archer' },
   ta_skirm: { side: 0, faction: 'basin', man: SKIRM, like: 'rr_skirm' },
 
@@ -85,7 +87,7 @@ const FALLBACK: Readonly<Record<FactionId, ByClass>> = {
 const BORROWED: Partial<Record<FactionId, Readonly<Record<string, FigureId>>>> = {
   // horse archers are Tallas's own; the others ride what they have
   valley: { ta_whistle: 'rr_horse' }, cascadia: { ta_whistle: 'hc_riders' },
-  basin: { ta_whistle: 'ta_dust', heavy: 'cl_ward', hc_torc: 'cl_ward', warband: 'ta_levy', rr_marine: 'ta_hinge', rr_horse: 'cl_lance', hc_riders: 'ta_dust' },
+  basin: { heavy: 'cl_ward', hc_torc: 'cl_ward', warband: 'ta_levy', rr_marine: 'ta_hinge', rr_horse: 'cl_lance', hc_riders: 'ta_dust' },
   southland: { ta_whistle: 'al_kiln', heavy: 'al_palm', hc_torc: 'al_axe', warband: 'al_palm', rr_marine: 'al_quarry', rr_horse: 'al_kiln', hc_riders: 'al_kiln' },
 };
 const SIDE_FACTION: readonly [FactionId, FactionId] = ['valley', 'cascadia'];

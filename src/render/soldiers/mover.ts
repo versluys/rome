@@ -3,7 +3,7 @@
 // writes the two motion rows and blends the figure's shader needs, and his mud and blood.
 // Runs on sim time, so everything freezes when the battle is paused and replays the same way.
 import type { SoldierView } from '../sim-view';
-import { STEPS } from '../style/troops/motion';
+import { SHOTS, STEPS } from '../style/troops/motion';
 import type { Action, MotionTable } from '../style/troops/motion';
 import { Crew } from './crew';
 import type { CrewPose } from './crew';
@@ -12,6 +12,13 @@ import { fallSign } from './knockdown';
 /** Noise that is the same every time for the same man. */
 export const rand = (i: number, k: number): number => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
 const near = (v: readonly number[], x: number): number => { let b = 0; for (let i = 1; i < v.length; i++) if (Math.abs(v[i]! - x) < Math.abs(v[b]! - x)) b = i; return b; };
+/** x brought into -PI to PI. */
+const turn = (x: number): number => x - Math.PI * 2 * Math.round(x / (Math.PI * 2));
+/** What the sim tells of a horse archer's last shot: battle time, and the way it went. */
+type RiderShot = SoldierView & { readonly shotT?: number; readonly shotA?: number };
+const RIDING = Object.keys(SHOTS) as (keyof typeof SHOTS)[];
+/** The horse archer's shot whose direction is nearest to `rel`, radians clockwise from the horse's nose. Far round on the right he turns over the left instead. */
+export function shotFor(rel: number): keyof typeof SHOTS { const deg = turn(rel) * 180 / Math.PI; let best: keyof typeof SHOTS = 'shootB', d = 999; for (const a of RIDING) { const e = Math.abs(turn((deg - SHOTS[a]) * Math.PI / 180)); if (e < d) { d = e; best = a; } } return deg > 112 ? 'shootB' : best; }
 const toward = (x: number, to: number, step: number): number => (x < to ? Math.min(to, x + step) : Math.max(to, x - step));
 
 /**
@@ -36,10 +43,15 @@ export class Mover {
   private readonly act: (Action | null)[]; private readonly at: Float32Array; private readonly stall: Float32Array; private readonly wait: Float32Array;
   private readonly up: Float32Array; private readonly low: Float32Array; private readonly row: Float32Array;
   readonly mud: Float32Array; readonly blood: Float32Array;
+  /** Which way each horse archer's horse is heading. The sim turns the man to his target when he shoots; the horse keeps its way (#359). */
+  private readonly head: Float32Array | null;
+  /** The time of each horse archer's last shot, where the sim tells it. */
+  private readonly shot: Float32Array | null;
   private readonly down0: Float32Array; private readonly downLast: Float32Array; private readonly dir: Int8Array;
   private seq = 0;
   /** Men with machines (#359); null for every other unit. */ private readonly crew: Crew | null;
-  constructor(n: number, machines = false) {
+  constructor(n: number, machines = false, archers = false) {
+    this.head = archers ? new Float32Array(n).fill(NaN) : null; this.shot = archers ? new Float32Array(n).fill(NaN) : null;
     this.crew = machines ? new Crew(n) : null;
     const f = (): Float32Array => new Float32Array(n);
     this.v = f(); this.ph = f().map((_, i) => rand(i, 7)); this.level = new Uint8Array(n); this.prev = f(); this.fade = f(); this.cd = f(); this.mcd = f(); this.lunge = f();
@@ -50,6 +62,9 @@ export class Mover {
   /** Lying from a knock-down: 1 on his face, -1 on his back, 0 not down. */
   lying(i: number): number { return this.downLast[i]! > 0 ? this.dir[i]! : 0; }
 
+  /** Which way he is drawn: as the sim has him, or along his horse's way. */
+  heading(i: number, s: SoldierView): number { const h = this.head?.[i]; return h === undefined || Number.isNaN(h) ? s.a : h; }
+
   /** Does he stand at a machine that is set up? Then it goes down with him. */
   atMachine(i: number): boolean { return !!this.crew?.planted(i); }
 
@@ -58,7 +73,7 @@ export class Mover {
    * Returns true in the frame a rider's charge first knocks him down.
    */
   frame(i: number, s: SoldierView, b: Body, dt: number, mire: number, marks: Marks): boolean {
-    const M = b.motion, mt = !!s.u.T.mounted, sp = Math.hypot(s.vx, s.vz), fwd = s.vx * Math.sin(s.a) + s.vz * Math.cos(s.a), o = i * 4;
+    const M = b.motion, mt = !!s.u.T.mounted, sp = Math.hypot(s.vx, s.vz), face = this.steer(i, s, sp, dt), fwd = s.vx * Math.sin(face) + s.vz * Math.cos(face), o = i * 4;
     // stride: the phase moves with the ground he covers, so a planted foot stays where it is
     const v = this.v[i]! + (sp - this.v[i]!) * Math.min(1, dt * 9); this.v[i] = v;
     let lv = this.level[i]!; const want = near(M.speeds, v);
@@ -87,7 +102,7 @@ export class Mover {
       this.downLast[i] = 0; this.act[i] = null; row = own.a; up = 1; low = own.whole ? 1 : 1 - Math.min(1, Math.max(0, (v - 0.25) / 0.5)); this.up[i] = 1; this.low[i] = low;
     } else {
       this.downLast[i] = 0;
-      const charge = (s.surge > 0 || s.u.order?.kind === 'attack') && v > (mt ? 5 : 3.2), phx = s.u.form === 'phalanx' && s.state !== 'rout', fight = s.state === 'fight' || charge || (phx ? s.rank < PHALANX_ROWS : s.u.form === 'wall' && s.rank === 0);
+      const charge = (s.surge > 0 || (s.u.order?.kind === 'attack' && !this.head)) && v > (mt ? 5 : 3.2), phx = s.u.form === 'phalanx' && s.state !== 'rout', fight = s.state === 'fight' || charge || (phx ? s.rank < PHALANX_ROWS : s.u.form === 'wall' && s.rank === 0);
       this.advance(i, s, M, dt, ticking, struck, aiming, loosed);
       if (phx && fight && s.rank > 0 && s.state !== 'fight' && s.u.engaged && !this.act[i] && (this.wait[i] = this.wait[i]! - dt) <= 0) { // his turn to thrust
         this.act[i] = 'strikeA'; this.at[i] = 0; this.wait[i] = THRUST_S[0] + THRUST_S[1] * rand(i, 40 + (this.seq++ & 1023));
@@ -108,9 +123,21 @@ export class Mover {
     return hit;
   }
 
+  /** A horse archer's horse follows the way it goes and turns no faster than a horse can. */
+  private steer(i: number, s: SoldierView, sp: number, dt: number): number {
+    const H = this.head; if (!H) return s.a;
+    const want = sp > 1.2 ? Math.atan2(s.vx, s.vz) : s.a, was = H[i]!;
+    return (H[i] = Number.isNaN(was) ? want : was + Math.max(-5 * dt, Math.min(5 * dt, turn(want - was))));
+  }
+  /** The shot that points at the unit he shoots at. */
+  private aimed(i: number, s: SoldierView): Action {
+    const t = (s.u as unknown as { fireTarget?: { mx: number; mz: number } | null }).fireTarget ?? null, h = this.head![i]!;
+    return shotFor(t ? Math.atan2(t.mx - s.x, t.mz - s.z) - h : s.a - h);
+  }
+
   /** Start, run and end his current action. */
   private advance(i: number, s: SoldierView, M: MotionTable, dt: number, ticking: boolean, struck: boolean, aiming: boolean, loosed: boolean): void {
-    const TIME = M.time, a = this.act[i]!, blow = a === 'strikeA' || a === 'strikeB', miss: Action | null = this.crew ? null : M.at.shoot ? 'shoot' : M.at.throw ? 'throw' : null;
+    const TIME = M.time, a = this.act[i]!, blow = a === 'strikeA' || a === 'strikeB', riding = !!this.head, miss: Action | null = this.crew ? null : riding ? (a && a in SHOTS ? (this.at[i]! < TIME.shootF.hit - 0.05 ? this.aimed(i, s) : a) : this.aimed(i, s)) : M.at.shoot ? 'shoot' : M.at.throw ? 'throw' : null;
     if (a) { this.at[i] = this.at[i]! + dt; if (this.at[i]! >= TIME[a].s) this.act[i] = null; }
     if (s.state === 'rout') { if (a !== 'block') this.act[i] = null; return; }
     // a blow is wound up so that it lands when the sim says it does
@@ -118,11 +145,19 @@ export class Mover {
     if (struck && !(blow && Math.abs(this.at[i]! - TIME[a].hit) < 0.25)) { this.act[i] = next; this.at[i] = TIME[next].hit; }
     else if (ticking && !blow && s.cd > 0 && s.cd < TIME[next].hit) { this.act[i] = next; this.at[i] = TIME[next].hit - s.cd; }
     if (!miss) return;
+    if (riding) {
+      const r = s as RiderShot, t = r.shotT, was = this.shot![i]!;
+      if (t !== undefined) { // the sim says when he shot and which way: his clock alone does not, it starts again when the captain calls
+        this.shot![i] = Math.fround(t); if (Math.fround(t) > was) { this.act[i] = shotFor(r.shotA! - this.head![i]!); this.at[i] = TIME.shootF.hit; return; }
+        if (loosed && this.act[i] && this.act[i]! in SHOTS && this.at[i]! < TIME.shootF.hit) { this.act[i] = null; return; }
+      }
+      if (this.act[i] && this.act[i]! in SHOTS) this.act[i] = miss; // he follows his mark round
+    }
     const T = TIME[miss];
     if (loosed && this.act[i] === miss) { this.at[i] = T.hit; return; }
     if (this.act[i] === miss && this.at[i]! < T.hit) { // holds his aim until the sim lets fly; gives up if the target is gone
       this.at[i] = Math.min(this.at[i]!, T.hit - 0.03); this.stall[i] = aiming ? 0 : this.stall[i]! + dt; if (this.stall[i]! > 0.6) this.act[i] = null;
-    } else if (!this.act[i] && aiming && s.mcd > 0 && s.mcd < T.hit && this.v[i]! < 1.2) { this.act[i] = miss; this.at[i] = T.hit - s.mcd; this.stall[i] = 0; }
+    } else if (!this.act[i] && aiming && s.mcd > 0 && s.mcd < T.hit && (riding || this.v[i]! < 1.2)) { this.act[i] = miss; this.at[i] = T.hit - s.mcd; this.stall[i] = 0; }
   }
 
   /** Raise the shield against a blow, if he is free to. */

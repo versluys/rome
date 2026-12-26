@@ -77,8 +77,8 @@ export function horse(m: Fig, o: HorseOpts = {}): void {
   }, { size: [0.8, 0.15], inside: [0, 1.4, 0.75], col: u => streak(u) });
   m.at('hHead');
   tube(m.p('mane'), spline([[0, 1.90, 1.0], [0, 1.88, 1.09], [0, 1.78, 1.17]]), t => 0.034 * capped(t, 0.2, 0.4), n(8), n(8));
-  m.at('hTail');
-  tube(m.p('mane'), spline([[0, 1.36, -0.76], [0, 1.30, -0.90], [0, 1.00, -0.98], [0, 0.66, -0.95], [0, 0.46, -0.93]]), (t, a) => (0.03 + 0.055 * bump(t - 0.6, 0.35) + 0.012 * Math.sin(a * 5) * t) * capped(t, 0.05, 0.12) * (o.pony ? 1.25 : 1), n(20), n(22), [0, 0, 1], { size: [0.3, 1], col: u => streak(u) });
+  m.at('hTail'); // it starts inside the rump, or it comes off him at a gallop
+  tube(m.p('mane'), spline([[0, 1.32, -0.64], [0, 1.36, -0.76], [0, 1.30, -0.90], [0, 1.00, -0.98], [0, 0.66, -0.95], [0, 0.46, -0.93]]), (t, a) => (0.034 + 0.052 * bump(t - 0.63, 0.33) + 0.012 * Math.sin(a * 5) * t) * capped(t, 0.05, 0.12) * (o.pony ? 1.25 : 1), n(20), n(22), [0, 0, 1], { size: [0.3, 1], col: u => streak(u) });
 
   // tack: bridle, reins, girth, breast strap, saddle cloth
   m.at('hHead'); const strap = m.p('leatherDark');

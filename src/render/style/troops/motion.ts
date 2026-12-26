@@ -3,8 +3,8 @@
 // Inverse kinematics (solving an elbow or a knee from the two ends of the limb) does the rest, so a
 // planted foot stays planted. motionTable() writes every frame of every motion once, at load, as
 // bone matrices; the graphics chip then poses each man from two rows of that table (load.ts).
-import { MACHINE_AT } from './elite';
-import { B, MACHINE, MAN_BONES, rigOf } from './rig';
+import { HORN, MACHINE_AT } from './elite';
+import { B, MACHINE, MAN_BONES, RIDER_SWORD, rigOf } from './rig';
 import type { Limb, Rig } from './rig';
 import type { FigureId } from './roster';
 import { add, apply, basis, chain, clamp, cross, dot, lerp3, mix, mul, norm, rotX, rotY, rotZ, smooth, sub, TAU, translate } from './shapes';
@@ -42,6 +42,7 @@ interface Pose {
   /** Both fists are on the one shaft: the left goes where the right takes it, this many metres nearer the head of it. */ readonly both?: number;
   /** Which props show. */ readonly p1?: boolean; readonly p2?: boolean;
   /** Middle of the bow string and the way the arrow points, in the world; the arrow's tail sits on the string. */ readonly nock?: V3; readonly arrow?: V3;
+  /** The sword of a horse archer is out. */ readonly sword?: boolean;
   /** The bolt shooter of a Long Bolt. */ readonly mach?: Machine;
 }
 /** Where a man's machine is and what it does. A place is a turn in degrees and where its pivot is; `slung` places go with his chest. */
@@ -96,7 +97,8 @@ function solve(R: Rig, out: Float32Array, o: number, q: Pose): void {
     put(out, o, MACHINE.bolt, k.bolt === true ? pull : k.bolt ? set(k.bolt, BOLT_AT) : gone(apply(frame, MACHINE_AT.pivot))); put(out, o, MACHINE.sword, k.sword ? gR : gone(here));
     return;
   }
-  if (R.weapon === 'bow') {
+  if (R.weapon === 'bow' || R.weapon === 'hornBow') {
+    if (R.stance === 'rideBow') put(out, o, RIDER_SWORD, q.sword ? gR : gone(apply(gR, R.handR.c)));
     put(out, o, B.prop1, q.nock ? chain(translate(-R.nock[0], -R.nock[1], -R.nock[2]), translate(...q.nock)) : gL);
     const tail = add(R.handR.c, mul(R.handR.g, -0.12));
     put(out, o, B.prop2, q.p2 === false ? gone(apply(gR, R.handR.c)) : q.arrow && q.nock ? carry(frame(tail, R.handR.g, R.handR.e), frame(q.nock, q.arrow, [0, -1, 0])) : gR);
@@ -210,6 +212,8 @@ const lay = (R: Rig, down: number, lean: number): number => 90 + down - lean - M
 /** The rider over a horse moving at speed v: deep in the saddle, leaning in as it gathers pace. */
 function riding(R: Rig, v: number, ph: number, h: HorsePose): Pose {
   const go = smooth(0, 1, v), fast = smooth(4.8, 8.5, v), a = ph * TAU, post = gaitOf(v) === 'trot' ? 0.03 * (1 + Math.cos(a + 1.2)) : 0.022 * Math.sin(a + 2.2) * go;
+  if (R.stance === 'rideBow') return { root: h.body, pel: [0, post + 0.03 * fast, 0.03 * fast], pelR: [5 * fast, 0, 0], chR: [4 * go + 15 * fast + 2.5 * Math.sin(a + 1.8) * go, -6 * fast, 0], hdR: [-3 * go - 15 * fast, 6 * fast, 0], p2: false,
+    hR: { c: add(R.handR.c, [0, 0, 0.05 * fast]) }, hL: { c: add(R.handL.c, [0.02 * fast, 0.03 * fast + 0.018 * Math.sin(a + 0.8) * go, 0.03 * fast]), rot: [10 * fast + 3 * Math.sin(a + 1) * go, 0, 0] }, fR: { p: R.legR.c, knee: dir(h.body, [0.8, 0.3, 1]) }, fL: { p: R.legL.c, knee: dir(h.body, [-0.8, 0.3, 1]) } };
   return { root: h.body, pel: [0, post + 0.02 * fast, 0.02 * fast], pelR: [6 * fast, 0, 0], chR: [4 * go + 20 * fast + 2.5 * Math.sin(a + 1.8) * go, 0, 0], hdR: [-3 * go - 20 * fast, 0, 0],
     hR: { c: add(R.handR.c, [0, 0.015 * Math.sin(a + 0.8) * go, 0.05 * fast]), rot: [mix(0, R.stance === 'rideLance' ? lay(R, 5, 30) : 14, fast), 0, 0] }, hL: { c: add(R.handL.c, [0, 0, 0.06 * fast]) },
     fR: { p: R.legR.c, knee: dir(h.body, [0.8, 0.3, 1]) }, fL: { p: R.legL.c, knee: dir(h.body, [-0.8, 0.3, 1]) }, cloak: 4 * go + 34 * fast + 6 * Math.sin(2 * a) * go };
@@ -224,9 +228,13 @@ export const ACTIONS = {
   riseBack: { s: 0.85, hit: 0 }, riseFront: { s: 0.85, hit: 0 }, fallL: { s: 1.5, hit: 0 }, fallR: { s: 1.5, hit: 0 },
   // a man with a machine: takes it from his back and sets it down, winds it and lays a bolt on it, looks along it, and falls beside it
   plant: { s: 1.3, hit: 0 }, wind: { s: 5.0, hit: 0 }, aim: { s: 2.6, hit: 0 }, dieMachine: { s: 1.4, hit: 0 },
+  // a horse archer's shot: ahead, half left, left, back over the left leg, back over the tail, half right and right
+  shootF: { s: 1.8, hit: 1.12 }, shootL1: { s: 1.8, hit: 1.12 }, shootL2: { s: 1.8, hit: 1.12 }, shootL3: { s: 1.8, hit: 1.12 }, shootB: { s: 1.8, hit: 1.12 }, shootR1: { s: 1.8, hit: 1.12 }, shootR2: { s: 1.8, hit: 1.12 },
 } as const;
 export type Action = keyof typeof ACTIONS;
-const FRAMES: Record<Action, number> = { guard: 16, strikeA: 34, strikeB: 36, block: 18, shoot: 72, throw: 46, dieBack: 36, dieFront: 40, dieSide: 40, dieSpin: 38, riseBack: 26, riseFront: 26, fallL: 42, fallR: 42, plant: 34, wind: 100, aim: 12, dieMachine: 40 };
+const FRAMES: Record<Action, number> = { guard: 16, strikeA: 34, strikeB: 36, block: 18, shoot: 72, throw: 46, dieBack: 36, dieFront: 40, dieSide: 40, dieSpin: 38, riseBack: 26, riseFront: 26, fallL: 42, fallR: 42, plant: 34, wind: 100, aim: 12, dieMachine: 40, shootF: 42, shootL1: 42, shootL2: 42, shootL3: 42, shootB: 42, shootR1: 42, shootR2: 42 };
+/** Degrees each of those shots goes, clockwise from where the horse is heading. */
+export const SHOTS = { shootF: 0, shootL1: -45, shootL2: -90, shootL3: -135, shootB: -180, shootR1: 45, shootR2: 90 } as const;
 
 const STANCE_R: V3 = [0.15, 0.085, -0.24], STANCE_L: V3 = [-0.13, 0.085, 0.22];
 /** A foot fighter's body for a blow: how far back he winds (wind) and how far into it he goes (hit). */
@@ -440,6 +448,27 @@ function fallen(R: Rig, f: { pel: V3; pelR: V3; chR: V3; hdR: V3; k: number; hR:
   return { pel: f.pel, pelR: f.pelR, chR: f.chR, hdR: f.hdR, hR: f.hR, hL: f.hL, fR: foot(f.fR, STANCE_R, f.kneeR ?? 0, 1), fL: foot(f.fL, STANCE_L, f.kneeL ?? 0, -1), cloak: 0, p1: true, p2: R.weapon !== 'bow' && R.weapon !== 'javelin' };
 }
 
+/** A horse archer in the saddle: his hips stay with the horse and the rest of him turns to the shot. */
+function bowman(R: Rig, a: Action, t: number, base: Pose): Pose {
+  const seat = (v: V3): V3 => add(v, [0, R.pelvis[1] - 0.94, R.pelvis[2]]), T = ACTIONS[a], h = T.hit / T.s;
+  if (a === 'guard' || a === 'strikeA' || a === 'strikeB') { // the bow away from the horse, the curved sword out
+    const g: HandPose = { c: seat([0.38, 1.18, 0.12]), ...swung(12, 0.12) }, wind = keys(t, [0, 0], [h * 0.6, 1], [h, 0]), hit = keys(t, [0, 0], [h * 0.58, 0], [h, 1], [h + 0.14, 0.9], [1, 0]); if (a === 'guard') return { ...base, p2: false, sword: true, hR: g, chR: [8, 0, 0] };
+    const down = a === 'strikeA', hR: HandPose = down ? { c: keys<V3>(t, [0, seat([0.38, 1.18, 0.12])], [h * 0.6, seat([0.42, 1.74, -0.10])], [h, seat([0.40, 1.22, 0.46])], [h + 0.16, seat([0.42, 0.98, 0.24])], [1, seat([0.38, 1.18, 0.12])]), ...swung(keys(t, [0, 12], [h * 0.6, -62], [h, 88], [h + 0.16, 128], [1, 12]), 0.14), pole: [1, -0.2, -0.4] }
+      : { c: keys<V3>(t, [0, seat([0.38, 1.18, 0.12])], [h * 0.6, seat([0.10, 1.46, 0.36])], [h, seat([0.46, 1.34, 0.44])], [h + 0.16, seat([0.62, 1.22, 0.02])], [1, seat([0.38, 1.18, 0.12])]), aim: keys<V3>(t, [0, [0.12, 0.98, 0.2]], [h * 0.6, [-0.7, 0.7, 0.1]], [h, [0.35, 0.05, 1]], [h + 0.16, [0.9, -0.15, -0.35]], [1, [0.12, 0.98, 0.2]]), edge: keys<V3>(t, [0, [0, -0.2, 1]], [h * 0.6, [0.6, 0.5, 0.6]], [h, [1, -0.2, -0.3]], [h + 0.16, [-0.3, -0.2, -1]], [1, [0, -0.2, 1]]), pole: [1, -0.5, -0.3] };
+    return { ...base, p2: false, sword: true, chR: [8 + 14 * hit - 6 * wind, (down ? 10 : -14) * wind - (down ? 16 : -22) * hit, -14 * keys(t, [0, 0], [h, 1], [1, 0])], hR };
+  }
+  const to = SHOTS[a as keyof typeof SHOTS] ?? 0, th = to * D, side = keys(t, [0, 0], [0.30, 1], [0.74, 1], [1, 0]), draw = t < h ? keys(t, [0.32, 0], [0.55, 1]) : 0, on = t > 0.25 && t < h;
+  const turn = to > 60 ? 96 : to > 20 ? 92 : Math.max(-108, to + 62), lift = 11 * D, d: V3 = [Math.sin(th) * Math.cos(lift), Math.sin(lift), Math.cos(th) * Math.cos(lift)], off: V3 = [Math.cos(th), 0, -Math.sin(th)]; // off: to the right of the arrow
+  const lean = to < -120 ? -9 : to < -60 ? -2 : 5, chR: V3 = [mix(4, lean, side), turn * side, (to < -120 ? 6 : 0) * side], ch = about(R.waist, euler(chR)), shL = apply(ch, R.armL.a), neck = apply(ch, add(R.neck, [0, 0.10, 0.02])), cheek = add(neck, add(mul(off, 0.062), mul(d, 0.035)));
+  let far = 0.72; while (far > 0.42 && Math.hypot(...sub(add(cheek, mul(d, far)), shL)) > 0.56) far -= 0.01;
+  // the bow stands across the arrow, its top tipped to the right a little, as it has to be over a horse's back
+  const bow = add(cheek, mul(d, far)), up = norm(add([0, 1, 0], mul(off, 0.30))), g = norm(sub(up, mul(d, dot(up, d)))), mid = add(bow, mul(d, -HORN.brace)), nock = lerp3(mid, cheek, draw), k = keys(t, [0.05, 0], [0.30, 1], [0.76, 1], [0.97, 0]), restR = R.handR.c, case_ = apply(ch, seat([0.27, 1.10, -0.10])), loose = apply(ch, seat([0.40, 1.46, -0.22]));
+  const right = t < h ? keys<V3>(t, [0, restR], [0.10, case_], [0.14, case_], [0.25, nock], [0.26, nock]) : keys<V3>(t, [h, cheek], [h + 0.06, loose], [0.80, apply(ch, seat([0.36, 1.20, 0.0]))], [1, restR]), hold = on || (t >= h && t < h + 0.04);
+  return { ...base, chR, hdR: [mix(-3, -lean * 0.7, side), Math.max(-78, Math.min(20, to - turn)) * side, 0], p2: t > 0.12 && t < h,
+    hL: { c: lerp3(R.handL.c, bow, k), aim: norm(lerp3(R.handL.g, g, k)), edge: norm(lerp3([0, 0, 1], d, k)), world: true, pole: [-0.7, -0.7, -0.2] },
+    hR: { c: on ? nock : right, world: true, pole: [0.9, 0.15, -0.6], ...(hold ? { aim: d } : {}) }, ...(on ? { nock, arrow: d } : {}) };
+}
+
 /** A rider's actions. The horse's legs come from its gait except when it falls. */
 function mounted(R: Rig, a: Action, t: number, out: Float32Array, o: number): void {
   const T = ACTIONS[a], h = T.hit / T.s, y = R.pelvis[1] - 0.94, z = R.pelvis[2], at = (v: V3): V3 => add(v, [0, y, z]), stand = horseGait(R, 0, 0.1), base = riding(R, 0, 0.1, stand);
@@ -455,6 +484,7 @@ function mounted(R: Rig, a: Action, t: number, out: Float32Array, o: number): vo
     return;
   }
   solveHorse(R, out, o, stand);
+  if (R.stance === 'rideBow') { solve(R, out, o, bowman(R, a, t, base)); return; }
   let wind = 0, hit = 0, hR = rest; const drop = -16 * keys(t, [0, 0], [h, 1], [1, 0]);
   if (a === 'strikeA' || a === 'strikeB') {
     wind = keys(t, [0, 0], [h * 0.6, 1], [h, 0]); hit = keys(t, [0, 0], [h * 0.58, 0], [h, 1], [h + 0.14, 0.9], [1, 0]);
@@ -476,7 +506,7 @@ export interface MotionTable {
 const MOUNTED: readonly Action[] = ['guard', 'strikeA', 'strikeB', 'fallL', 'fallR'];
 const ON_FOOT: readonly Action[] = ['guard', 'strikeA', 'strikeB', 'block', 'dieBack', 'dieFront', 'dieSide', 'dieSpin', 'riseBack', 'riseFront'];
 
-export function actionsOf(R: Rig): readonly Action[] { return R.horse ? MOUNTED : R.stance === 'bolt' ? [...ON_FOOT, 'shoot', 'plant', 'wind', 'aim', 'dieMachine'] : R.weapon === 'bow' ? [...ON_FOOT, 'shoot'] : R.weapon === 'javelins' ? [...ON_FOOT, 'throw'] : ON_FOOT; }
+export function actionsOf(R: Rig): readonly Action[] { return R.stance === 'rideBow' ? [...MOUNTED, ...(Object.keys(SHOTS) as (keyof typeof SHOTS)[])] : R.horse ? MOUNTED : R.stance === 'bolt' ? [...ON_FOOT, 'shoot', 'plant', 'wind', 'aim', 'dieMachine'] : R.weapon === 'bow' ? [...ON_FOOT, 'shoot'] : R.weapon === 'javelins' ? [...ON_FOOT, 'throw'] : ON_FOOT; }
 
 export function motionTable(id: FigureId): MotionTable {
   const R = rigOf(id), speeds: readonly number[] = R.horse ? HORSE_SPEEDS : FOOT_SPEEDS, acts = actionsOf(R), at: Partial<Record<Action, readonly [number, number]>> = {};

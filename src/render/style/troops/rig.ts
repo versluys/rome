@@ -2,11 +2,12 @@
 // Each figure is modelled standing still in its rest pose. rigOf() gives the joints of that pose, and
 // weigh() says which bones move a point of the model and by how much. motion.ts poses the bones.
 import { Body } from '../hero/body';
+import { HORN, HORN_OUT } from './elite';
 import type { Part } from './fig';
 import { POSES } from './men';
 import { troop } from './roster';
 import type { FigureId } from './roster';
-import { add, clamp, dot, smooth, sub } from './shapes';
+import { add, clamp, dot, mul, smooth, sub } from './shapes';
 import type { V3 } from './shapes';
 
 /** Bone numbers. A man has 17, a rider's figure adds the horse's 17. */
@@ -19,7 +20,9 @@ export const B = {
 } as const;
 /** The machine of a Long Bolt, on the bones a rider has for his horse: its frame is on prop1 and its string on prop2. */
 export const MACHINE = { bolt: 17, sword: 18, post: 19, crank: 20 } as const;
-export const MAN_BONES = 17, CREW_BONES = 21, RIDER_BONES = 34;
+/** The sword of a rider who has both hands full with his bow. */
+export const RIDER_SWORD = 34;
+export const MAN_BONES = 17, CREW_BONES = 21, BOWMAN_BONES = 35, RIDER_BONES = 34;
 /** Bones that follow an action (a strike, a throw) while the legs keep walking. */
 export const isUpper = (b: number): boolean => (b >= 1 && b <= 8) || b === 15 || b === 16;
 
@@ -44,14 +47,16 @@ export function rigOf(id: FigureId): Rig {
     return i < 2 ? { a: q(s * 0.15, 1.12, 0.46), b: q(s * 0.155, 0.50, 0.50 + f), c: q(s * 0.155, 0.16, 0.47 + f) } : { a: q(s * 0.13, 1.18, -0.55), b: q(s * 0.155, 0.56, -0.74 + h), c: q(s * 0.155, 0.17, -0.68 + h) };
   }) } : null;
   return {
-    id, bones: t.horse ? RIDER_BONES : t.man.stance === 'bolt' ? CREW_BONES : MAN_BONES, pelvis: o([0, 0.94, 0]), waist: o([0, 1.05, -0.01]), neck: o([0, 1.48, -0.02]),
+    id, bones: t.horse ? (t.man.stance === 'rideBow' ? BOWMAN_BONES : RIDER_BONES) : t.man.stance === 'bolt' ? CREW_BONES : MAN_BONES, pelvis: o([0, 0.94, 0]), waist: o([0, 1.05, -0.01]), neck: o([0, 1.48, -0.02]),
     armR: { a: o(P.shoulderR), b: o(P.elbowR), c: o(P.handR.wrist) }, armL: { a: o(P.shoulderL), b: o(P.elbowL), c: o(P.handL.wrist) },
     legR: { a: o(P.hipR), b: o(P.kneeR), c: o(P.ankleR) }, legL: { a: o(P.hipL), b: o(P.kneeL), c: o(P.ankleL) },
     handR: hand(1), handL: hand(-1), cloak: !!t.man.cloak, weapon: t.man.weapon ?? '', stance: t.man.stance,
-    nock: o(add(L.C, [0, 0, 0.06 - 0.30 * 0.97 ** 2 + 0.09 * 0.97 ** 6])), horse,
+    nock: t.man.stance === 'rideBow' ? o(add(L.C, mul(HORN_OUT, -HORN.brace))) : o(add(L.C, [0, 0, 0.06 - 0.30 * 0.97 ** 2 + 0.09 * 0.97 ** 6])), horse,
   };
 }
 
+/** The same for the tips of a horn bow; and how far along it a point is, 0 at the grip, 1 at a tip. */
+const HORN_GIVE = 0.17, along = (R: Rig, p: V3): number => Math.min(1, Math.abs(dot(sub(p, R.handL.c), R.handL.g)) / HORN.half);
 /** How far the tips of the bow arms come back, as a share of the way of the string. */
 const ARM_GIVE = 0.42;
 /** Up to three bones and their weights, summing to 1. */
@@ -106,7 +111,9 @@ export function weigh(R: Rig, part: Part, p: V3): Weights {
     case 'mBolt': return [[MACHINE.bolt, 1]];
     case 'mPost': return [[MACHINE.post, 1]];
     case 'mCrank': return [[MACHINE.crank, 1]];
-    case 'mSword': return [[MACHINE.sword, 1]];
+    case 'mSword': return [[R.horse ? RIDER_SWORD : MACHINE.sword, 1]];
+    case 'hornBow': return two(B.handL, B.prop1, HORN_GIVE * smooth(0.30, 1, along(R, p)));
+    case 'hornString': return two(B.handL, B.prop1, HORN_GIVE + (1 - HORN_GIVE) * clamp(1 - along(R, p) / 0.93));
     default: break;
   }
   const h = R.horse!, k = h.k, hy = p[1] / k, hz = p[2] / k;

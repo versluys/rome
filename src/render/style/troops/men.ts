@@ -10,7 +10,7 @@ import { add, apply, basis, blob, bump, capped, chain, clamp, cross, curve, dot,
 import type { V3, Xf } from './shapes';
 import { Fig } from './fig';
 import { armHoops, bracers, cone, curvedSword, faceCloth, harness, headCloth, lamellarCoat, linoCuirass, longAxe, peakCap, pennon, quilt, SHIELDS, sunHat, turban, wideShield } from './gear';
-import { beakClub, boltCase, boltShooter, cleaver, ELITE_POSES, graveLinen, limedHair, mournedPaint, sealedMan } from './elite';
+import { beakClub, boltCase, boltShooter, cleaver, ELITE_POSES, graveLinen, hornBow, limedHair, mournedPaint, riderCases, ridingCoat, sealedMan, tailCap } from './elite';
 import type { EliteStance } from './elite';
 
 type PlainStance = 'line' | 'sword' | 'spear' | 'throw' | 'bow' | 'roof' | 'ride' | 'rideLance' | 'axe';
@@ -23,7 +23,9 @@ export interface ManOpts {
     // Almadena: steel cones (linen roll and mail; plain; closed mail over the face; a gold sun on top), a turban, a head cloth
     | 'cone' | 'steelCap' | 'mask' | 'sun' | 'turban' | 'cloth'
     // the elites: hair stiffened with lime
-    | 'limed';
+    | 'limed'
+    // a black cap with a flying horse's tail
+    | 'tail';
   readonly hair?: 'short' | 'wild' | 'braids'; readonly beard?: 'moustache' | 'full';
   readonly armour: 'scale' | 'mail' | 'none' | 'lino' | 'lamellar' | 'quilt' | 'harness' | /** Closed in iron from head to foot, helm and all. */ 'sealed';
   readonly doublers?: boolean;
@@ -33,7 +35,7 @@ export interface ManOpts {
   /** Steel hoops over the arms, or leather wrist guards. */ readonly arms?: 'hoops' | 'bracers'; /** Cloth over nose and mouth. */ readonly faceCloth?: boolean; /** A flag on the lance. */ readonly pennon?: boolean;
   readonly cloak?: 'long' | 'short'; readonly torc?: boolean; readonly sash?: boolean; readonly apron?: boolean;
   readonly shield?: 'tall' | 'oval' | 'round' | 'small' | keyof typeof SHIELDS;
-  readonly weapon?: 'javelin' | 'spear' | 'sword' | 'javelins' | 'bow' | 'lance' | /** The phalanx spear. */ 'pike' | 'axe' | 'chopper' | 'shortSword' | 'longLance' | 'cleaver' | 'beakClub';
+  readonly weapon?: 'javelin' | 'spear' | 'sword' | 'javelins' | 'bow' | 'lance' | /** The phalanx spear. */ 'pike' | 'axe' | 'chopper' | 'shortSword' | 'longLance' | 'cleaver' | 'beakClub' | 'hornBow';
   /** He serves a bolt shooter (elite.ts). */ readonly machine?: boolean;
   /** White and black from head to foot, and grave linen on the limbs (the Mourned). */ readonly mourned?: boolean;
   /** A wolf pelt over the shoulders and fur round the shins. */ readonly fur?: boolean; /** Fir green war paint across the eyes. */ readonly warPaint?: boolean;
@@ -76,7 +78,7 @@ const CAP: Bowl = { rx: 0.097, ry: 0.15, rzF: 0.112, rzB: 0.124, cy: 0, cz: -0.0
 
 /** `lod`: the level of detail he is built for. Only the elites are built anew for each level. */
 export function man(m: Fig, o: ManOpts, lod = 0): void {
-  const P = POSES[o.stance], b = new Body(P), H = b.headXf, n = (k: number, min = 4) => m.n(k, min), seated = o.stance === 'ride' || o.stance === 'rideLance', trousers = o.legs === 'trousers' || o.legs === 'plated', east = o.armour === 'lino' || o.armour === 'lamellar' || o.armour === 'quilt' || o.armour === 'harness';
+  const P = POSES[o.stance], b = new Body(P), H = b.headXf, n = (k: number, min = 4) => m.n(k, min), seated = o.stance === 'ride' || o.stance === 'rideLance' || o.stance === 'rideBow', trousers = o.legs === 'trousers' || o.legs === 'plated', east = o.armour === 'lino' || o.armour === 'lamellar' || o.armour === 'quilt' || o.armour === 'harness';
   DETAIL.small = true;
   const g = (slot: string) => m.p(slot);
   if (o.armour === 'sealed') { sealedMan(m, b, P, n, lod); const G = b.grip(1); cleaver(m.at('prop1'), G.C, G.g, n, lod === 2 ? 1.6 : 1); return; }
@@ -206,6 +208,7 @@ export function man(m: Fig, o: ManOpts, lod = 0): void {
   // the weapon is a part of its own, not of the hand, so the campaign map can fold it away and give him the banner
   if (o.mourned) { graveLinen(m, b, P, n, lod); mournedPaint(m, P); }
   if (o.machine) { boltShooter(m, n, lod); boltCase(m.at('pelvis'), n); weapon(m.at('mSword'), { ...o, weapon: 'sword' }, b, n); }
+  if (o.weapon === 'hornBow') { riderCases(m.at('pelvis'), n); ridingCoat(m, b, n); weapon(m.at('mSword'), { ...o, weapon: 'chopper' }, b, n); }
   if (o.weapon) weapon(m.at(o.weapon === 'bow' ? 'handR' : 'prop1'), o, b, n, lod);
   // the Legion fights with the sword: a second weapon in the same grip, drawn when the lines close
   if (o.weapon === 'javelin' && o.stance !== 'roof') weapon(m.at('prop2'), { ...o, weapon: 'sword' }, b, n);
@@ -232,6 +235,7 @@ function head(m: Fig, o: ManOpts, H: Xf, b: Body, n: N, lod: number): void {
   if (o.hair === 'braids') for (const s of [1, -1]) tube(m.at('neck').p('hair'), spline([apply(H, [s * 0.07, -0.05, 0.0]), [s * 0.115, 1.49, 0.05], [s * 0.115, 1.39, 0.125], [s * 0.10, 1.27, 0.145]]), t => 0.0135 * (1 + 0.28 * Math.sin(t * 60)) * capped(t, 0.02, 0.06), n(7), n(40));
 
   m.at('head');
+  if (hel === 'tail') tailCap(m, H, n, lod);
   if (hel === 'limed') limedHair(m, H, n, lod);
   if (hel === 'cone') cone(m, H, n, { wrap: true, mail: 'open', sun: false, tuft: false });
   if (hel === 'steelCap') cone(m, H, n, { wrap: true, mail: 'none', sun: false, tuft: false });
@@ -355,6 +359,11 @@ function shield(m: Fig, o: ManOpts, b: Body, n: N): void {
   if (kind === 'tall' || kind === 'oval') for (const s of [1, -1]) tube(g(kind === 'tall' ? 'bronze' : 'shaft'), t => at(0, s * mix(0.10, hh - 0.05, t), 0.003), t => 0.012 * (1 - 0.4 * t) * capped(t, 0.02, 0.05), n(6), n(14), X);
 }
 
+/** An arrow in the right hand. */
+function arrow(m: Fig, C: V3, d: V3, n: N, f: number): void {
+  const s = (k: number): V3 => add(C, mul(d, k));
+  tube(m.p('shaft'), t => s(mix(-0.12, 0.6, t)), () => 0.0056 * f, n(5), n(4)); tube(m.p('steel'), t => s(mix(0.585, 0.665, t)), t => (0.013 * (1 - t) + 0.0005) * f, 3, n(4)); tube(m.p('fletch'), t => s(mix(-0.12, 0.02, t)), () => 0.015 * f, 3, n(3));
+}
 function weapon(m: Fig, o: ManOpts, b: Body, n: N, lod = 0): void {
   const g = (slot: string) => m.p(slot), { C, g: ax0, e2 } = b.grip(1), w = o.weapon!;
   /** A shaft along the grip from s0 to s1 with a leaf point of length p. */
@@ -389,6 +398,7 @@ function weapon(m: Fig, o: ManOpts, b: Body, n: N, lod = 0): void {
     tube(g('bronze'), t => add(at(0.062), mul(wd, mix(-0.048, 0.048, t))), t => 0.0125 * capped(t, 0.1, 0.1), n(7), n(8), ax0);
     blob(g('bronze'), 0.024, 0.024, 0.018, translate(...at(-0.075)), n(12), n(8));
   }
+  if (w === 'hornBow') { hornBow(m, b.grip(-1).C, n, lod); arrow(m.at('prop2'), C, ax0, n, lod === 2 ? 1.8 : 1); }
   if (w === 'bow') {
     m.at('handL');
     const L = b.grip(-1), at = (t: number): V3 => { const k = 2 * t - 1; return add(add(L.C, mul(L.g, k * 0.78)), [0, 0, 0.06 - 0.30 * k * k + 0.09 * k ** 6]); };

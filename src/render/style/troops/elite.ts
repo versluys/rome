@@ -30,6 +30,10 @@ const arms = (R: ReturnType<typeof clasped>, L: ReturnType<typeof clasped>): Pic
 
 /** How the Mourned hold the club at rest: across the body, the left fist this far below the right. */
 export const CLUB = { c: [0.05, 1.20, 0.36] as V3, g: norm([0.72, 0.68, -0.08]), left: -0.22, r: 0.0185 } as const;
+/** The horn bow of the Whistling Bows at rest: where the fist holds it, its long axis, half its length and how far the string stands behind the grip. */
+export const HORN = { c: [-0.44, 1.17, 0.27] as V3, g: norm([-0.20, 0.92, 0.30]), half: 0.60, brace: 0.17 } as const;
+/** The way an arrow leaves the bow at rest. */
+export const HORN_OUT: V3 = norm(sub([0, 0, 1], mul(HORN.g, HORN.g[2])));
 export const ELITE_POSES = {
   /** Feet apart, both arms held off the iron. */
   pillar: { ...HEADS, ...arms(clasped(1, [0.455, 1.03, 0.20], [0.10, 0.92, 0.36], 0.0175, [0.7, -0.4, -0.6]), clasped(-1, [-0.455, 0.965, 0.12], [0.05, 0.20, 1], 0.017, [-0.7, -0.4, -0.6])),
@@ -37,6 +41,9 @@ export const ELITE_POSES = {
   /** Behind the machine, both fists on bars that lie across. motion.ts bends him down to it. */
   bolt: { ...HEADS, ...arms(clasped(1, [0.20, 1.14, 0.36], [1, 0, 0.05], 0.016, [0.8, -0.8, -0.3]), clasped(-1, [-0.20, 1.14, 0.36], [1, 0, -0.05], 0.016, [-0.8, -0.8, -0.3])),
     hipR: [0.095, 0.94, 0], kneeR: [0.115, 0.515, 0.0], ankleR: [0.13, 0.085, -0.12], footYawR: 0.32, hipL: [-0.095, 0.94, 0], kneeL: [-0.11, 0.525, 0.10], ankleL: [-0.12, 0.085, 0.11], footYawL: -0.10 },
+  /** In the saddle, the bow upright in the left fist, the right on the reins. */
+  rideBow: { ...HEADS, ...arms(clasped(1, [0.10, 1.10, 0.33], [0.7, 0.5, 0.2], 0.014, [0.8, -0.8, -0.3]), clasped(-1, HORN.c, HORN.g, 0.0155, [-0.8, -0.7, -0.3])),
+    hipR: [0.10, 0.92, 0.0], kneeR: [0.335, 0.60, 0.24], ankleR: [0.335, 0.19, 0.10], footYawR: 0.25, hipL: [-0.10, 0.92, 0.0], kneeL: [-0.335, 0.60, 0.24], ankleL: [-0.335, 0.19, 0.10], footYawL: -0.25 },
   maul: { ...HEADS, ...arms(clasped(1, CLUB.c, CLUB.g, CLUB.r, [0.8, -0.7, -0.2]), clasped(-1, add(CLUB.c, mul(CLUB.g, CLUB.left)), CLUB.g, CLUB.r, [-0.8, -0.7, -0.2])),
     hipR: [0.095, 0.94, 0], kneeR: [0.115, 0.515, 0.0], ankleR: [0.135, 0.085, -0.13], footYawR: 0.35, hipL: [-0.095, 0.94, 0], kneeL: [-0.11, 0.525, 0.12], ankleL: [-0.125, 0.085, 0.13], footYawL: -0.08 },
 } satisfies Record<string, Pose>;
@@ -280,3 +287,40 @@ export function boltCase(m: Fig, n: N): void {
   tube(m.p('leatherDark'), t => at(0.33 + 0.03 * t), (_t, a) => 1 / Math.hypot(Math.cos(a) / 0.054, Math.sin(a) / 0.072), n(12, 5), 1, [1, 0, 0]);
   for (let k = 0; k < 6; k++) { const x = (k % 2 ? 0.020 : -0.020), z = (Math.floor(k / 2) - 1) * 0.038; tube(m.p('shaft'), t => at(mix(0.3, 0.54, t), x, z), () => 0.009, n(5, 3), 1, [1, 0, 0]); tube(m.p('vane'), t => at(mix(0.40, 0.53, t), x, z), t => 0.020 * capped(t, 0.3, 0.05), 3, 3, [1, 0, 0]); }
 }
+
+// ------------------------------------------------------------------ Whistling Bows
+/** A short bow of horn and sinew: the limbs sweep back and the stiff tips turn forward again. Arrow in the right hand, sword for when it comes to that. */
+export function hornBow(m: Fig, C: V3, n: N, lod: number): void {
+  const fat = lod === 2 ? 2.1 : lod ? 1.45 : 1, out = HORN_OUT, side = cross(HORN.g, out), Z = knots([0, 0.12, 0.45, 0.72, 0.86, 1], [0, -0.004, -0.105, -0.205, -0.195, -0.120]), Yk = knots([0, 0.5, 0.8, 1], [0, 0.33, 0.51, 0.60]);
+  const at = (k: number): V3 => { const q = Math.abs(k); return add(add(C, mul(HORN.g, Math.sign(k) * Yk(q))), mul(out, Z(q))); };
+  m.at('hornBow');
+  tube(m.p('horn'), t => at(2 * t - 1), (t, a) => { const q = Math.abs(2 * t - 1); return fat * mix(1, 0.72, smooth(0.8, 1, q)) / Math.hypot(Math.cos(a) / mix(0.0165, 0.0125, q), Math.sin(a) / (0.0100 + 0.009 * bump(q - 0.45, 0.25))); }, n(9, 4), n(44, 8), side);
+  for (const s of [1, -1]) for (const k of [0.16, 0.74, 0.97]) tube(m.p('sinew'), t => at(s * (k + 0.035 * t)), () => fat * 0.0205 * (k > 0.9 ? 0.7 : 1), n(8, 4), 1, side);
+  tube(m.p('grip'), t => at(mix(-0.13, 0.13, t)), () => 0.0195 * Math.min(fat, 1.4), n(8, 4), n(4, 2), side);
+  m.at('hornString'); for (const s of [1, -1]) { const tip = at(s * 0.93), mid = add(C, mul(out, -HORN.brace)); tube(m.p('sinew'), t => lerp3(tip, mid, t), () => 0.0036 * Math.min(fat, 1.6), 4, n(4, 2), side); }
+}
+/** The bow case and a flat quiver on the belt, black with a turquoise edge. */
+export function riderCases(m: Fig, n: N): void {
+  const flat = (a0: V3, b0: V3, w: (t: number) => number, d: number): void => { const T = norm(sub(b0, a0)), x = norm(cross(T, [1, 0, 0])); for (const [slot, k, t0, t1] of [['leather', 1, 0, 1], ['trim', 1.09, 0.86, 1.01], ['trim', 1.07, 0.0, 0.05]] as const) tube(m.p(slot), t => lerp3(a0, b0, mix(t0, t1, t)), (t, a) => k * capped(t, slot === 'leather' ? 0.04 : 0, 0.001) / Math.hypot(Math.cos(a) / w(mix(t0, t1, t)), Math.sin(a) / d), n(12, 5), n(slot === 'leather' ? 8 : 1, 1), x); };
+  flat([0.300, 0.64, -0.36], [0.245, 1.00, -0.10], t => mix(0.055, 0.075, t), 0.034); // arrows, right
+  for (let k = 0; k < 7; k++) { const b: V3 = [0.247 + 0.010 * (k % 2), 0.99 + 0.012 * k, -0.155 + 0.017 * k], e = add(b, [-0.022, 0.155, 0.105]); tube(m.p('shaft'), t => lerp3(b, e, t), () => 0.0055, n(4, 3), 1, [1, 0, 0]); tube(m.p('fletch'), t => lerp3(b, e, mix(0.35, 0.95, t)), t => 0.0155 * capped(t, 0.3, 0.05), 3, 3, [1, 0, 0]); }
+  flat([-0.320, 0.58, -0.40], [-0.250, 0.98, -0.12], t => mix(0.050, 0.105, t), 0.030); // the empty bow case, left
+}
+/** A low black cap of felt and fur, a bronze point on it, and from the point a horse's tail that flies behind him. */
+export function tailCap(m: Fig, H: Xf, n: N, lod: number): void {
+  const fat = lod === 2 ? 1.7 : lod ? 1.25 : 1, up = (p: V3): V3 => apply(H, p), ring = (t: number): V3 => { const a = t * TAU; return up([Math.cos(a) * 0.111, 0.050 + 0.02 * Math.sin(a), 0.002 + Math.sin(a) * 0.129]); };
+  lathe(m.p('bronze'), v => [knots([0, 0.25, 0.55, 0.8, 0.93, 1], [0.108, 0.104, 0.078, 0.036, 0.016, 0.0])(v), knots([0, 0.25, 0.55, 0.8, 0.93, 1], [0.045, 0.090, 0.150, 0.198, 0.232, 0.240])(v)], n(30, 8), n(16, 5), H);
+  tube(m.p('fur'), ring, t => 0.030 * fat ** 0.4 * (1 + 0.10 * Math.sin(t * 90)), n(9, 4), n(48, 10), [0, 1, 0], { col: (u, t) => 0.5 + 0.35 * Math.abs(Math.sin(t * 160 + u * 9)) });
+  surface(m.p('fur'), n(30, 6), n(8, 3), (u, v) => { const a = mix(0.10, -Math.PI - 0.10, u), y = mix(0.045, -0.150, v), p = Body.headRaw(a, Math.max(-0.09, y)); return up(add([p[0], y, p[2]], mul(norm([p[0], 0, p[2]]), 0.018 + 0.030 * v * Math.max(0, -Math.sin(a))))); }, { size: [0.5, 0.2], inside: up([0, -0.05, 0]), col: (u, v) => 0.5 + 0.3 * Math.abs(Math.sin(u * 50 + v * 5)) });
+  tube(m.p('trim'), t => up([0, mix(0.205, 0.240, t), 0]), () => 0.021 * fat, n(8, 4), 1, [1, 0, 0]);
+  const tail = spline([[0, 0.236, 0], [0, 0.300, -0.060], [0, 0.262, -0.190], [0, 0.120, -0.300], [0, -0.080, -0.335]].map(p => up(p as V3)));
+  const locks = lod === 2 ? 1 : lod ? 3 : 7; for (let k = 0; k < locks; k++) { const a = (k / locks) * TAU, w = lod === 2 ? 0 : 0.014; tube(m.p('tail'), t => add(tail(t), [Math.cos(a) * w * (0.5 + 1.6 * t), Math.sin(a) * w * (0.5 + 1.6 * t) + 0.012 * Math.sin(t * 9 + k), 0.010 * Math.sin(t * 7 + k * 2)]), t => (lod === 2 ? 0.050 : 0.021) * capped(t, 0.10, 0.001) * (1 - 0.72 * t), n(6, 3), n(16, 5), [1, 0, 0], { col: () => 0.75 + 0.3 * ((k * 0.37) % 1) }); }
+}
+/** His riding coat: crossed over the breast and edged in turquoise, full at the shoulders so he can draw, with a collar of fur. */
+export function ridingCoat(m: Fig, b: Body, n: N): void {
+  for (const s of [1, -1] as const) { blob(m.at(s > 0 ? 'armR' : 'armL').p('tunic'), 0.104, 0.092, 0.100, translate(s * 0.222, 1.392, -0.014), n(18, 7), n(12, 5)); armBand(m, b, s, n); }
+  m.at('torso'); const edge = (t: number): V3 => { const a = mix(Math.PI / 2 - 0.62, Math.PI / 2 + 0.80, t), y = mix(1.46, 1.02, t); return b.torso(a, y, 0.017); };
+  tube(m.p('trim'), edge, (t, a) => capped(t, 0.01, 0.01) / Math.hypot(Math.cos(a) / 0.022, Math.sin(a) / 0.007), n(8, 4), n(24, 6), [0, 0, 1]);
+  m.at('chest'); tube(m.p('fur'), t => { const a = t * TAU, s = Math.sin(a); return [Math.cos(a) * 0.108, 1.468 + 0.012 * Math.abs(Math.cos(a)) - 0.020 * Math.max(0, s), -0.012 + s * 0.100]; }, t => 0.034 * (1 + 0.10 * Math.sin(t * 80)), n(9, 4), n(40, 9), [0, 1, 0], { col: (u, t) => 0.6 + 0.4 * Math.abs(Math.sin(t * 140 + u * 9)) });
+}
+function armBand(m: Fig, b: Body, s: 1 | -1, n: N): void { m.at(s > 0 ? 'armR' : 'armL'); tube(m.p('trim'), t => b.round(s, 0, 0.50, t * TAU, 0.022).p, () => 0.011, n(6, 3), n(22, 7), [0, 1, 0]); }
