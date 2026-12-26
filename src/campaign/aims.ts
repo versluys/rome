@@ -15,6 +15,7 @@ import { apart, type Land, type Place } from './land';
 import { trades } from './partners';
 import { asOne, cityOf, friends, garrisonOf, holderOf, sideOf, withGarrison } from './places';
 import { roll } from './rng';
+import { isElite, ledOnly } from './elites';
 import { AIM_AWAY, AIM_CLOSE, AIM_GUARD, AIM_HOPE, AIM_TURNS, AIM_WORTH, ARMY_UNITS, SCOUTS_NAME, STEWARD_EVEN, STEWARD_SPARES, STEWARD_WAR, STEWARD_WATCH } from './rules';
 import { chances, strength, type Circumstance } from './settle';
 import { garrisonSize } from './start';
@@ -74,10 +75,10 @@ export function worth(l: Land, s: CampaignState, f: FactionCode, p: Place): numb
 
 // ---- How strong he is, and they are ----
 
-/** The best units there is room for in one army, generals first. */
+/** The best units there is room for in one army: generals first, then the elites they lead, one each. */
 function best(units: Units): CampaignUnit[] {
-  const rank = new Map(units.map(u => [u.id, isGeneral(u) ? Infinity : strength([u])]));
-  return [...units].sort((a, b) => rank.get(b.id)! - rank.get(a.id)! || a.id - b.id || 0).slice(0, ARMY_UNITS);
+  const rank = new Map(units.map(u => [u.id, isGeneral(u) ? Infinity : isElite(u) ? Number.MAX_SAFE_INTEGER : strength([u])]));
+  return ledOnly([...units].sort((a, b) => (rank.get(b.id)! === rank.get(a.id)! ? 0 : rank.get(b.id)! - rank.get(a.id)!) || a.id - b.id)).slice(0, ARMY_UNITS);
 }
 const unitsOf = (all: readonly CampaignArmy[]): CampaignUnit[] => all.flatMap(a => a.units);
 /** Who fights for a place: the armies of its holder in it and the garrison. */
@@ -164,7 +165,7 @@ function join(l: Land, start: CampaignState, f: FactionCode, aim: WarAim): Campa
     s = rest.length ? withArmy(s, b.id, { units: inOrder(rest), left }) : withoutArmy(s, b.id);
   }
   if (!at || holderOf(s, at) !== f) return s;
-  const all = garrisonOf(s, at.id), stay = all.filter(u => !isGeneral(u)).slice(0, garrisonSize(at)), a = s.armies.find(x => x.id === into.id)!, come = all.filter(u => !stay.includes(u) && u.since !== s.turn).slice(0, Math.max(0, ARMY_UNITS - a.units.length));
+  const all = garrisonOf(s, at.id), stay = all.filter(u => !isGeneral(u) && !isElite(u)).slice(0, garrisonSize(at)), a = s.armies.find(x => x.id === into.id)!, fit = ledOnly([...a.units, ...all.filter(u => !stay.includes(u) && u.since !== s.turn)]), come = all.filter(u => fit.includes(u)).slice(0, Math.max(0, ARMY_UNITS - a.units.length));
   return come.length ? withArmy(withGarrison(s, at.id, all.filter(u => !come.includes(u))), a.id, { units: inOrder([...a.units, ...come.map(({ since: _, ...u }) => u)]) }) : s;
 }
 

@@ -166,7 +166,16 @@ export const START_COIN = 1000, START_GRAIN_PERCENT = 50, MEN_START_PERCENT = 50
 /** Units in training at a time, by size. */
 export const SLOTS: Readonly<Record<'capital' | 'town', Readonly<Record<SettlementSize, number>>>> = { capital: { 1: 0, 2: 0, 3: 1, 4: 2, 5: 3 }, town: { 1: 0, 2: 1, 3: 1, 4: 1, 5: 1 } };
 /** Turns of training: archers and skirmishers, other foot, and horse and the best foot. So a full treasury alone does not bring an army back at once. */
-export const TRAIN_TURNS = { light: 1, foot: 2, best: 3 } as const;
+export const TRAIN_TURNS = { light: 1, foot: 2, best: 3, elite: 4 } as const;
+
+// ---- The elites (#359). Who they are Eric picked, Dec 26. What they cost is in src/data/units.ts. ----
+
+/** The elite of each faction (docs/units/elite-options.md: A, D, G and J). */
+export const ELITES: Readonly<Record<FactionCode, string>> = { valley: 'rr_bolts', basin: 'ta_whistle', southland: 'al_sealed', cascadia: 'hc_mourned' };
+/** Whether elites that shoot while they ride can be trained. False until the Sim has their rule (Eric, Dec 26: "Horse archers come last, they need a new rule"). */
+export const HORSE_ARCHERS = false;
+/** Elites a city has room for besides one for each general in it: the one it trained, until a general fetches it. By Eric's rule of one for each general. */
+export const ELITE_CITY = 1;
 
 // ---- Buildings (#352). All first guesses, tried out with tests/campaign/plans/run.ts. See "Buildings" in docs/campaign-spec.md. ----
 

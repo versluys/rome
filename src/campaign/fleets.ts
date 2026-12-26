@@ -8,6 +8,7 @@ import { yardSlots } from './built';
 import { draw, pay } from './economy';
 import type { Land, Place } from './land';
 import { noWay, walk } from './marching';
+import { misled, unled } from './elites';
 import { arm, bronzeAt } from './metal';
 import type { News } from './news';
 import { garrisonOf, holderOf, mayTake, take, withPlayer } from './places';
@@ -148,7 +149,7 @@ export const boarding = (l: Land, s: CampaignState, f: FactionCode, hex: string)
 function noRoom(f: CampaignFleet, who: string, units: readonly CampaignUnit[]): string | undefined {
   const room = roomOf(f), on = f.army ? menOf(f.army) : 0, come = menOf({ units });
   if (on + come > room) return `The ${f.name} has room for ${men(room)}${on ? `, and ${on} are aboard already` : ''}. ${who} ${come}.`;
-  return tooMany(units.length + (f.army?.units.length ?? 0));
+  return tooMany(units.length + (f.army?.units.length ?? 0)) ?? (f.army && misled([...f.army.units, ...units]));
 }
 /** An army beside the fleet goes aboard, and becomes one with the army that is there already. With too little of the season left it waits for the next. */
 function goAboard(l: Land, s: CampaignState, a: CampaignArmy, f: CampaignFleet, news: News): CampaignState {
@@ -166,7 +167,7 @@ function goAboard(l: Land, s: CampaignState, a: CampaignArmy, f: CampaignFleet, 
 function embark(l: Land, s: CampaignState, a: CampaignArmy, f: CampaignFleet, ids: readonly number[] | undefined, news: News): CampaignState | string {
   const got = ids ? pick(a.units, ids, `in the ${a.name}`) : { out: a.units, stay: [] };
   if (typeof got === 'string') return got;
-  const full = noRoom(f, got.stay.length ? 'The units you picked have' : `The ${a.name} has`, got.out);
+  const was = unled(a.units), full = noRoom(f, got.stay.length ? 'The units you picked have' : `The ${a.name} has`, got.out) ?? misled(got.stay, was) ?? misled(got.out, was);
   if (full) return full;
   if (f.hex !== a.hex && l.noGround(f.hex)) return `The ${f.name} lies at sea, where no army can walk. Bring it to a harbor or a coast first.`;
   const parted = got.stay.length ? newArmy(withArmy(s, a.id, { units: got.stay }), a.faction, a.hex, a.left, got.out) : { state: s, army: a };

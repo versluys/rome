@@ -5,7 +5,8 @@
 //   3. He lays down warships while the player has some (admirals.ts).
 //   4. He makes up losses, fills empty garrisons, and trains what his two armies have lost, then one more army. While he has
 //      a war aim (#342) he raises more, first where the armies meet. Then, or with a full treasury, he may spend more on their bread.
-//   5. With coin left over he builds up again what a capital of his lost when it was taken (#352), and arms his men (#359, armory.ts).
+//   5. While he has a general without one, he trains his elite in a city with a forge of level 2 (#359).
+//   6. With coin left over he builds up again what a capital of his lost when it was taken (#352), and arms his men (#359, armory.ts).
 // He raises nobody he could not go on feeding. Nothing of it is told to the player.
 import { FACTIONS, type CampaignState, type CampaignUnit } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
@@ -14,7 +15,10 @@ import { costOf, isGeneral, kitPercent, typeOf } from './armies';
 import { armory } from './armory';
 import { rebuild, teaches } from './buildings';
 import { books, change, eats, granary, held, mostMen, pay, priceOf } from './economy';
+import { eliteOf, elitesOf, isElite } from './elites';
+import { generalsOf } from './generals';
 import type { Land, Place } from './land';
+import { metalFor } from './metal';
 import { garrisonOf } from './places';
 import { besieged, canTrain, dismiss, refill, roster, train } from './recruit';
 import { AIM_FEED_PERCENT, GARRISON_KINDS, SECOND_ARMY, START_LIST, STEWARD_COIN, STEWARD_FEED_PERCENT } from './rules';
@@ -54,7 +58,7 @@ function setTaxes(l: Land, s: CampaignState, f: FactionCode): CampaignState {
 }
 
 /** Units inside over the starting garrison: they are on their way into an army. */
-const spare = (s: CampaignState, p: Place): readonly CampaignUnit[] => garrisonOf(s, p.id).filter(u => !isGeneral(u)).slice(garrisonSize(p));
+const spare = (s: CampaignState, p: Place): readonly CampaignUnit[] => garrisonOf(s, p.id).filter(u => !isGeneral(u) && !isElite(u)).slice(garrisonSize(p));
 
 function raiseMen(l: Land, start: CampaignState, f: FactionCode): CampaignState {
   let s = start;
@@ -70,12 +74,12 @@ function raiseMen(l: Land, start: CampaignState, f: FactionCode): CampaignState 
     if (worn.length && !besieged(s, p) && s.economy!.treasury[f].coin > 2 * priceOf(Math.max(0, deficit(l, s, f)))) s = refill(l, s, p, worn)?.state ?? s;
   }
   for (const p of cities) {
-    const has = [...garrisonOf(s, p.id).filter(u => !isGeneral(u)), ...s.economy!.training.filter(t => t.place === p.id)];
+    const has = [...garrisonOf(s, p.id).filter(u => !isGeneral(u)), ...s.economy!.training.filter(t => t.place === p.id)].filter(u => !isElite(u));
     for (const kind of GARRISON_KINDS.slice(has.length, garrisonSize(p))) { const t = roster(f).find(x => typeOf(x).cls === kind && canTrain(l, s, p, x) === true); if (t) attempt(p, t); }
   }
   // What the two armies of the start are short of, then a third as big as the first, and for a war aim two more like them. Counted by type.
   const main = START_LIST[f].units.map(u => u.t).filter(t => !isGeneral({ t })), second = SECOND_ARMY.flatMap(k => main.find(t => typeOf(t).cls === k) ?? []);
-  const filling = new Set(cities.filter(p => garrisonOf(s, p.id).filter(u => !isGeneral(u)).length < garrisonSize(p)).map(p => p.id));
+  const filling = new Set(cities.filter(p => garrisonOf(s, p.id).filter(u => !isGeneral(u) && !isElite(u)).length < garrisonSize(p)).map(p => p.id));
   const have = new Map<string, number>(), add = (t: string) => have.set(t, (have.get(t) ?? 0) + 1);
   for (const a of s.armies) if (a.faction === f) a.units.forEach(u => add(u.t));
   for (const p of cities) { if (rank(p) < posts.length) spare(s, p).forEach(u => add(u.t)); if (!filling.has(p.id)) s.economy!.training.filter(t => t.place === p.id).forEach(t => add(t.t)); }
@@ -84,6 +88,8 @@ function raiseMen(l: Land, start: CampaignState, f: FactionCode): CampaignState 
     if (n) { have.set(t, n - 1); continue; }
     cities.some(p => attempt(p, t));
   }
+  // After the men he needs, so that no city stands empty for it. What its arms still lack is not given to others meanwhile.
+  const elite = eliteOf(f), wants = elite && elitesOf(l, s, f) < generalsOf(l, s, f) && cities.some(p => teaches(s, p, f, elite) === true), trains = wants && cities.some(p => attempt(p, elite));
   const bread = 2 * priceOf(Math.max(0, deficit(l, s, f))), again = rebuild(l, s, cities, bread);
-  return armory(l, again, f, cities, bread, again !== s);
+  return armory(l, again, f, cities, bread, again !== s, wants && !trains ? metalFor(elite, typeOf(elite).men) : {});
 }

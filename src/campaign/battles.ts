@@ -4,6 +4,7 @@ import { FACTION_NAMES, type CampaignArmy, type CampaignOrder, type CampaignStat
 import { armyById, enemies, farBigger, isGeneral, men, menOf, strongest, withArmy, withoutArmy } from './armies';
 import { leaderOf, led, officersOf } from './commanders';
 import { deploy } from './deploy';
+import { isElite, theElite, unled } from './elites';
 import { abandon, run } from './flight';
 import type { Land } from './land';
 import type { News } from './news';
@@ -83,8 +84,8 @@ export function settle(l: Land, s: CampaignState, o: BattleOrder, news: News): C
   [...f[0]!, ...side1].forEach((was, i) => {
     const x = [mine, ...his][i]!, dead = was.units.filter(u => isGeneral(u) && !x.units.some(y => y.id === u.id)), now = x.id ? armyById(state, x.id) : undefined;
     if (others || !x.units.length || !dead.length) return;
-    const next = now && leaderOf(now) !== leaderOf(was) ? ` ${leaderOf(now)} leads the army now.` : '';
-    news.add({ kind: 'general', hex: pending.hex, ...(x.id ? { army: x.id } : { place: place!.id }), text: `${dead.map(u => u.name).join(' and ')} ${dead.length > 1 ? 'are' : 'is'} dead.${next}` });
+    const next = now && leaderOf(now) !== leaderOf(was) ? ` ${leaderOf(now)} leads the army now.` : '', lone = x.id && unled(x.units) ? ` ${theElite(x.units.find(isElite)!.t).replace('the', 'The')} stay with the army until you bring them to a general or a city.` : '';
+    news.add({ kind: 'general', hex: pending.hex, ...(x.id ? { army: x.id } : { place: place!.id }), text: `${dead.map(u => u.name).join(' and ')} ${dead.length > 1 ? 'are' : 'is'} dead.${next}${lone}` });
   });
 
   // Whoever lost runs, if there is somebody to run from.

@@ -28,6 +28,10 @@ export const amount = (n: number, g: Good): string => (n === 1 && g === 'arms' ?
 
 /** Bronze it takes to arm so many men of a type. */
 export const bronzeFor = (t: string, n: number): number => Math.ceil(((costOf(t).bronze ?? 0) * n) / typeOf(t).men);
+/** The metal in the price of so many men of a type, without what a forge gave them on top. Each good rounded up. */
+export const metalFor = (t: string, n: number): Partial<Record<Metalwork, number>> => { const c = costOf(t), out: Partial<Record<Metalwork, number>> = {}; for (const g of ['bronze', 'arms', 'armor'] as const) if (c[g]) out[g] = Math.ceil((c[g]! * n) / typeOf(t).men); return out; };
+/** Goods men can be armed with. */
+export type Metalwork = 'bronze' | Piece;
 /** The faction fields units that are armed with bronze. */
 export const fieldsBronze = (f: FactionCode): boolean => START_LIST[f].units.some(u => costOf(u.t).bronze);
 
