@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { createCampaign } from '../../src/campaign';
 import { siteKey } from '../../src/campaign/fields';
-import { SETTLE_GROUND, SETTLE_SURE } from '../../src/campaign/rules';
+import { SETTLE_GROUND, SETTLE_SURE, SETTLE_WORN } from '../../src/campaign/rules';
 import { chances, strength } from '../../src/campaign/settle';
 import { TYPES } from '../../src/data/units';
 import type { CampaignState, CampaignUnit, SettleOffer } from '../../src/shared/campaign';
@@ -59,6 +59,12 @@ describe('settling a battle', () => {
     expect(odds({ men: 100, army: units('archer', 700, 1000) })).toBe(100);
     expect(odds({ men: 100, foot: 'ta_levy', army: units('rr_horse', 280, 1000) })).toBe(100);
     expect(odds({ men: 700, army: units('archer', 240, 1000) })).toBe(0);
+  });
+
+  it('counts something for the men a unit has lost, and more of it in the field than at a gate', () => {
+    const half = units('heavy', TYPES.heavy.men, 1).map(u => ({ ...u, men: TYPES.heavy.men / 2 })), whole = units('heavy', TYPES.heavy.men, 1), share = (how: 'open' | 'stand' | 'gate'): number => strength(half, how) / strength(whole, how);
+    for (const [how, n] of [['open', SETTLE_WORN.field], ['stand', SETTLE_WORN.field], ['gate', SETTLE_WORN.gate]] as const) expect(share(how), how).toBeCloseTo(0.5 + n / 200, 3);
+    expect(share('open')).toBeGreaterThan(share('gate'));
   });
 
   it('costs what he was told, and is the same each time he asks, also after a reload', () => {

@@ -16,7 +16,7 @@ export type Circumstance = 'open' | 'stand' | 'gate';
 type Units = readonly CampaignUnit[];
 
 /** What a unit is worth in battle: its men, and a little for those it lacks, each by what a man of its type is worth with the arms and armor it has. In ten thousandths of a plain man. */
-const worth = (u: CampaignUnit): number => (u.men * 100 + (typeOf(u.t).men - u.men) * SETTLE_WORN) * Math.round((typeOf(u.t).val * (SETTLE_WORTH[u.t] ?? 100) * kitPercent(u)) / 100);
+const worth = (u: CampaignUnit, how: Circumstance): number => (u.men * 100 + (typeOf(u.t).men - u.men) * (how === 'gate' ? SETTLE_WORN.gate : SETTLE_WORN.field)) * Math.round((typeOf(u.t).val * (SETTLE_WORTH[u.t] ?? 100) * kitPercent(u)) / 100);
 const shoots = (u: CampaignUnit): boolean => typeOf(u.t).cls === 'archer' || typeOf(u.t).cls === 'skirm';
 /** How much of the worth of its shooters a side keeps, 0 to 1: less than all when they have too few others in front of them. */
 export function covered(shooters: number, others: number, rest: number = SETTLE_SHOOTERS.rest): number {
@@ -28,7 +28,7 @@ export function covered(shooters: number, others: number, rest: number = SETTLE_
  * counted besides, unless it is all there is. At a gate horse is worth less.
  */
 export function strength(units: Units, how: Circumstance = 'open'): number {
-  const all = (us: Units): number => us.reduce((n, u) => n + (how === 'gate' && typeOf(u.t).cls === 'cav' ? (worth(u) * SETTLE_GATE_HORSE) / 100 : worth(u)), 0), rank = units.filter(u => !isGeneral(u)), line = rank.filter(u => !shoots(u)), shooters = rank.filter(shoots);
+  const all = (us: Units): number => us.reduce((n, u) => n + (how === 'gate' && typeOf(u.t).cls === 'cav' ? (worth(u, how) * SETTLE_GATE_HORSE) / 100 : worth(u, how)), 0), rank = units.filter(u => !isGeneral(u)), line = rank.filter(u => !shoots(u)), shooters = rank.filter(shoots);
   const force = rank.length ? all(line) + all(shooters) * covered(menOf({ units: shooters }), menOf({ units: line })) : all(units);
   return Math.round(rank.length === units.length ? force : (force * SETTLE_GENERAL) / 100);
 }
