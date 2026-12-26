@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { POINTS, type Point } from '../../naval';
 import { ripples } from './sea';
-import { paceColor, strikeWords, thin, untilNear, windWords } from './trace';
+import { clear, paceColor, strikeWords, thin, untilNear, windWords } from './trace';
 
 describe('a drawn line', () => {
   const scribble: Point[] = Array.from({ length: 3000 }, (_, i) => [i * 0.9, 200 * Math.sin(i / 40)] as const);
@@ -22,10 +22,18 @@ describe('a drawn line', () => {
 describe('what the chart says', () => {
   it('colors a stretch by the wind', () => { expect(new Set([paceColor(1.4), paceColor(0.9), paceColor(0.5)]).size).toBe(3); });
   it('names the ram and the wind', () => {
-    expect(strikeWords({ part: 'side', harm: 140 })).toBe('Ram into the side, sinks a whole ship');
-    expect(strikeWords({ part: 'bow', harm: 12.4 })).toBe('Ram into the bow, 12 of 100 hull');
+    expect(strikeWords({ part: 'side', harm: 140, t: 5 })).toBe('Rams the side, can sink a ship');
+    expect(strikeWords({ part: 'bow', harm: 12.4, t: 5 })).toBe('Rams the bow, about 10 of 100 hull');
+    // Far off nobody knows where the enemy will be: it says what it aims at, and no harm.
+    expect(strikeWords({ part: 'side', harm: 140, t: 42 })).toBe('Aims at the side, about 40 s');
+    expect(strikeWords({ part: 'side', harm: 140, t: 130 })).toBe('Aims at the side, a long way');
     expect([0, 0.3, 0.6, 0.9].map(windWords)).toEqual(['Calm', 'Light wind', 'Fresh wind', 'Strong wind']);
   });
+});
+it('finds room for a sign over the others, or leaves it out', () => {
+  expect(clear([0, 0, 40, 18], [])).toEqual([0, 0, 40, 18]);
+  expect(clear([0, 0, 40, 18], [[10, 0, 60, 18]])).toEqual([0, -18, 40, 0]);
+  expect(clear([0, 0, 40, 18], [[0, -100, 40, 18]])).toBeNull();
 });
 it('has ripples whose edges meet, so that the water shows no seams', () => {
   const n = 64, p = ripples(n, 0.7, 0.8), step = (a: number, b: number): number => Math.abs(p[a * 4 + 1]! - p[b * 4 + 1]!);

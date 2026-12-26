@@ -30,23 +30,44 @@ export function row(s: Hull, heading: number | null, share: number, w: Wind, dt:
   s.x = clamp(s.x + sin(s.heading) * s.speed * dt, -SEA[0], SEA[0]); s.z = clamp(s.z + cos(s.heading) * s.speed * dt, -SEA[1], SEA[1]);
 }
 
-/** Takes off the points it has reached or passed. */
+/** Radius of the circle it turns in at this share of full speed. */
+const bend = (navy: Navy, share: number): number => share * circle(navy) / (0.45 + 0.55 * share);
+/** Radius of the circle that starts on its heading and goes through a point. */
+function through(s: Hull, p: Point): number {
+  const off = Math.abs(round(toward(s, p) - s.heading));
+  return off < 0.12 || off > PI - 0.12 ? Infinity : away(s, p) / (2 * sin(off));
+}
+/**
+ * The share of its best speed at which its turning circle still reaches a point. At full speed a ship would row round and round a point
+ * that lies inside the circle, so it slows down as much as the turn needs, and no more.
+ */
+export function pace(s: Hull, p: Point, w: Wind): number {
+  const c = CRAFT[s.navy], behind = Math.abs(round(toward(s, p) - s.heading)) > PI / 2;
+  // A point behind it could be reached in a wide loop too, but a tight one is there sooner.
+  const r = Math.min(through(s, p), behind ? away(s, p) / 2 : Infinity);
+  if (r === Infinity) return 1;
+  // A little less, to be sure. Lost oars make the turn wider.
+  const k = r * 0.8 * (0.5 + 0.25 * (s.oars[0] + s.oars[1])) * c.turn, left = 1 - 0.55 * k / c.speed;
+  return left <= 0 ? 1 : clamp(0.45 * k / left / Math.max(0.5, topSpeed(s, w)), 0.06, 1);
+}
+
+/** Takes off the points it has reached or passed, and the corners of a scribble that are too tight for any ship to round. */
 export function passed(s: Hull, course: Point[]): void {
   const near = 8 + circle(s.navy) * 0.25;
   while (course.length) {
     const p = course[0]!, q = course[1], d = away(s, p);
-    if (d < near || (q && d < near * 4 && (s.x - p[0]) * (q[0] - p[0]) + (s.z - p[1]) * (q[1] - p[1]) > 0)) course.shift(); else break;
+    if (d < near || (q && through(s, p) < bend(s.navy, 0.3)) || (q && d < near * 4 && (s.x - p[0]) * (q[0] - p[0]) + (s.z - p[1]) * (q[1] - p[1]) > 0)) course.shift(); else break;
   }
 }
 /**
- * A course that ends on an enemy goes along with him: when he moves by `dx`, `dz` its end moves as much, and the points before it the less
- * the nearer they are to the ship. The last stretch before him is not rowed by the line: there each ship steers for its own prey.
+ * A course that ends on an enemy goes along with him: when he moves by `dx`, `dz` its end goes with him, and the points before it much less
+ * the nearer they are to the ship, so that none runs away from it. The last stretch before him is not rowed by the line: there each ship steers for its own prey.
  */
 export function follow(s: Hull, course: Point[], foe: { readonly x: number; readonly z: number }, dx: number, dz: number): void {
   let x = s.x, z = s.z, all = 0;
   const far = course.map(p => { all += hypot(p[0] - x, p[1] - z); [x, z] = p; return all; });
   all += hypot(foe.x - x, foe.z - z);
-  course.forEach((p, i) => { const k = all > 1 ? far[i]! / all : 0; course[i] = onMap([p[0] + dx * k, p[1] + dz * k], 0); });
+  course.forEach((p, i) => { const k = all > 1 ? far[i]! / all : 0; course[i] = onMap([p[0] + dx * k * k, p[1] + dz * k * k], 0); });
   if (away(s, [foe.x, foe.z]) < LAST) course.length = 0;
   while (course.length && hypot(course[course.length - 1]![0] - foe.x, course[course.length - 1]![1] - foe.z) < LAST) course.pop();
 }
@@ -73,15 +94,23 @@ export function meet(s: Hull, foe: Prey, w: Wind): Point {
 }
 export const onMap = (p: Point, m = EDGE): Point => [clamp(p[0], m - SEA[0], SEA[0] - m), clamp(p[1], m - SEA[1], SEA[1] - m)];
 
-/**
- * One step of a ship that is after another. It turns hard at half pace, which makes its circle small, and pulls when its bow points at
- * the prey. Only when it lies too close to gather way does it row on first (`opens`), and no farther than it needs.
- */
-export function chase(s: Hull & { opens: boolean }, foe: Prey, w: Wind, dt: number): void {
-  const p = meet(s, foe, w), to = toward(s, p), off = Math.abs(round(to - s.heading)), d = away(s, [foe.x, foe.z]), run = CRAFT[s.navy].length * RUN_UP;
-  if (s.opens) { if (d > run) s.opens = false; } else if (d < run * 0.6 && off > 1) s.opens = true;
-  // Rowing on, it still keeps off the edge of the map.
-  const ahead: Point = [s.x + sin(s.heading) * 60, s.z + cos(s.heading) * 60], [ax, az] = onMap(ahead), edge = ax !== ahead[0] || az !== ahead[1];
-  if (s.opens) row(s, edge ? toward(s, [0, 0]) : null, edge ? 0.5 : 1, w, dt);
-  else row(s, to, off > 0.7 ? 0.5 : 1, w, dt);
+/** One step toward a point, as fast as `share` and the turn allow. */
+export const steer = (s: Hull, p: Point, share: number, w: Wind, dt: number): void => row(s, toward(s, p), Math.min(share, pace(s, p, w)), w, dt);
+
+/** One step along a course. How fast it may go it judges by the first point that is not right before it, or it would creep from one to the next. */
+export function along(s: Hull, course: readonly Point[], w: Wind, dt: number): void {
+  const far = 2 * bend(s.navy, 0.5), judge = course.find(p => away(s, p) >= far) ?? course[course.length - 1]!;
+  row(s, toward(s, carrot(s, course)), Math.min(0.92, pace(s, judge, w)), w, dt);
+}
+
+/** One step of a ship that is after another. After a ram it first makes room for a new run-up, but only for a few seconds (`room`). */
+export function chase(s: Hull & { room: number }, foe: Prey, w: Wind, dt: number): void {
+  if (s.room > 0) {
+    const d = away(s, [foe.x, foe.z]), ahead: Point = [s.x + sin(s.heading) * 60, s.z + cos(s.heading) * 60], [ax, az] = onMap(ahead), edge = ax !== ahead[0] || az !== ahead[1];
+    s.room -= dt;
+    if (d > CRAFT[s.navy].length * RUN_UP || edge) s.room = 0;
+    // With the prey right ahead there is nothing to make room for.
+    else if (Math.abs(round(toward(s, [foe.x, foe.z]) - s.heading)) > 0.8) return row(s, null, 1, w, dt);
+  }
+  steer(s, meet(s, foe, w), 1, w, dt);
 }

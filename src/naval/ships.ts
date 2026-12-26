@@ -26,6 +26,8 @@ export const SEA = [900, 650] as const;
 export const EDGE = 40;
 /** Metres before an enemy where a drawn course ends and the attack begins. */
 export const LAST = 70;
+/** Seconds it makes room for the next ram at the most, and metres at which a squadron without an order turns its bow to an enemy. */
+export const ROOM = 8, WARY = 160;
 /** The run-up a ram needs, in lengths of the ship. */
 export const RUN_UP = 2.4;
 /** Hull that a ram of rating 1 costs a hull of rating 1 at one metre a second, square on. */

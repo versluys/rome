@@ -60,6 +60,6 @@ export interface Mark {
 }
 /** How the ram would strike if the other holds its heading. */
 export interface Strike { readonly part: 'side' | 'bow' | 'stern'; readonly square: number; /** Hull it would cost, in a hundred. */ readonly harm: number; readonly t: number }
-export interface Foretold { readonly track: readonly Mark[]; readonly strike: Strike | null }
+export interface Foretold { readonly track: readonly Mark[]; readonly strike: Strike | null; /** It gets there. If not, the way is longer than the line looks ahead. */ readonly ends: boolean }
 /** Two squadrons of one side would come this close at the same moment. */
 export interface Crossing { readonly a: number; readonly b: number; readonly x: number; readonly z: number; readonly t: number }

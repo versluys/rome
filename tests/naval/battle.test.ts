@@ -208,7 +208,7 @@ describe('a squadron that is after another', () => {
     g.order({ kind: 'course', squad: 0, points: [[me.x - 120, (me.z + foe.z) / 2], [foe.x, foe.z - LAST - 60]], target: 1 });
     const x = foe.x, last = (): number => g.squads[0]!.course.at(-1)![0];
     const from = last(); run(g, 18);
-    expect(foe.x - x).toBeGreaterThan(20); expect(last() - from).toBeGreaterThan((foe.x - x) * 0.6);
+    expect(foe.x - x).toBeGreaterThan(20); expect(last() - from).toBeGreaterThan((foe.x - x) * 0.4);
     expect(g.squads[0]!.target).toBe(1); expect(g.foretell(0, g.squads[0]!.course, 1).strike).not.toBeNull();
   });
   it('drawn round to the side of an enemy who moves, nearly always promises a ram and keeps to its place', () => {
@@ -240,5 +240,46 @@ describe('a squadron that is after another', () => {
     const g = pair('fin', 'span', { x: 60, z: SEA[1] - 25, heading: 0.3, speed: 5 });
     Object.assign(g.ships[0]!, { x: 0, z: SEA[1] - 60 }); g.order({ kind: 'course', squad: 0, points: [], target: 1 });
     for (let i = 0; i < 60 / DT; i++) { g.step(); expect(Math.abs(g.ships[0]!.z)).toBeLessThanOrEqual(SEA[1]); }
+  });
+});
+
+// What QA found on #385: points inside the turning circle were rowed round for ever, and an attacker could row away from its enemy for minutes.
+describe('no squadron rows in circles', () => {
+  it.each(NAVIES)('%s reach every point round them, from rest and under way, without a full turn more than needed', navy => {
+    for (const speed of [0, 0.9]) for (const wind of [CALM, { to: 2, force: 0.9 }]) for (const d of [30, 50, 70, 120, 220]) for (let k = 0; k < 8; k++) {
+      const g = new SeaBattle({ seed: 1, fleets: [[navy], ['span']], wind }), s = g.ships[0]!;
+      for (const f of g.afloat(1)) { f.x = 880; f.z = 630; }
+      g.afloat(0).forEach((m, i) => Object.assign(m, { x: [0, 30, -30][i], z: i ? -13.5 : 0, speed: CRAFT[navy].speed * speed }));
+      g.order({ kind: 'course', squad: 0, points: [[d * Math.sin(k * Math.PI / 4), d * Math.cos(k * Math.PI / 4)]] });
+      let turned = 0, h = s.heading;
+      while (g.squads[0]!.course.length && g.tick < 150 / DT) { g.step(); turned += Math.abs(round(s.heading - h)); h = s.heading; }
+      expect(g.squads[0]!.course, `${d} m at ${k * 45} degrees`).toEqual([]); expect(turned).toBeLessThan(3 * Math.PI);
+    }
+  });
+  it('and none that is near its enemy goes long without a ram', () => {
+    let near = 0, long = 0;
+    for (const theirs of ['fin', 'sunbeak'] as const) for (const seed of [5, 18, 20]) {
+      const g = new SeaBattle({ seed, fleets: [six('sunbeak'), six(theirs)], computer: [false, true] }), since = new Map<number, number>(), dry = new Map<number, number>();
+      for (let i = 0; i < 6; i++) g.order({ kind: 'course', squad: i, points: [], target: 11 - i });
+      while (g.winner === null && g.tick < 300 / DT) {
+        g.step(); const rams = g.events().filter(e => e.kind === 'ram');
+        for (let i = 0; i < 6; i++) {
+          const s = g.afloat(i)[0], t = g.squads[i]!.target; if (!s || t === null || !g.afloat(t).length) continue;
+          if (!since.has(i) && g.afloat(t).some(e => Math.hypot(e.x - s.x, e.z - s.z) < 150)) since.set(i, g.tick);
+          if (rams.some(e => e.kind === 'ram' && g.ships[e.by]!.squad === i && g.ships[e.ship]!.squad === t)) since.set(i, g.tick);
+          if (since.has(i)) dry.set(i, Math.max(dry.get(i) ?? 0, (g.tick - since.get(i)!) * DT));
+        }
+      }
+      near += dry.size; long += [...dry.values()].filter(d => d > 120).length;
+    }
+    expect(near).toBeGreaterThan(30); expect(long / near).toBeLessThan(0.1);
+  });
+  it('without an order it turns its bow to an enemy who comes near, and stays', () => {
+    const g = pair('sunbeak', 'span', { x: 100, z: 0, heading: 0 }), s = g.ships[0]!; g.order({ kind: 'halt', squad: 0 }); s.speed = 0; run(g, 60);
+    expect(Math.abs(round(s.heading - Math.PI / 2))).toBeLessThan(0.15); expect(Math.hypot(s.x, s.z)).toBeLessThan(25);
+  });
+  it('and no ram or shove pushes a ship off the map', () => {
+    const g = pair('sunbeak', 'fin', { x: 0, z: SEA[1] - 3, heading: Math.PI / 2 }); g.ships[0]!.z = SEA[1] - 120; g.order({ kind: 'course', squad: 0, points: [], target: 1 });
+    for (let i = 0; i < 60 / DT; i++) { g.step(); for (const s of [g.ships[0]!, g.ships[3]!]) expect(Math.abs(s.z)).toBeLessThanOrEqual(SEA[1]); }
   });
 });

@@ -3,8 +3,8 @@
 import { cos, hypot, PI, sin } from '../sim/dmath';
 import { Rng } from '../sim/rng';
 import { captain } from './captain';
-import { away, carrot, chase, clamp, favor, follow, onMap, passed, round, row, toward } from './sailing';
-import { ASTERN, BACK_PACE, BACKS, BITE, BOW_ON, BUMP, CRAFT, FLEES, GAP, OARS_LEAST, PER_SQUAD, SCRAPE, SEA, SINKS, STUCK } from './ships';
+import { along, away, carrot, chase, clamp, favor, follow, onMap, pace as able, passed, round, row, toward } from './sailing';
+import { ASTERN, BACK_PACE, BACKS, BITE, BOW_ON, BUMP, CRAFT, FLEES, GAP, OARS_LEAST, PER_SQUAD, ROOM, SCRAPE, SEA, SINKS, STUCK, WARY } from './ships';
 import type { Crossing, Foretold, Mark, Navy, Point, SeaEvent, SeaOrder, SeaSetup, Side, Squad, Strike, Vessel, Wind } from './types';
 
 export const DT = 1 / 30;
@@ -12,11 +12,13 @@ export const DT = 1 / 30;
 export const POINTS = 60;
 /** Seconds a foretold line takes its prey to row on. Short, so that the line ends at the enemy and not where he might be one day. */
 const HOLDS = 3;
+/** Seconds it looks ahead at the most. */
+const FORETOLD = 240;
 
 export interface Ship extends Vessel {
   x: number; z: number; heading: number; speed: number; hull: number; oars: [number, number]; sink: number; lean: 1 | -1; struckAgo: number;
   /** Seconds its ram still sticks and then backs out, counted down. */ backs: number;
-  /** It lies too close to its prey to gather way and rows on until it has room. */ opens: boolean;
+  /** Seconds it still rows on after a ram to have room for the next. */ room: number;
   /** The ship it is after. It keeps to this one until that sinks. */ prey: number | null;
 }
 export interface Band extends Squad { course: Point[]; target: number | null }
@@ -43,7 +45,7 @@ export class SeaBattle {
         // From each side's own left to its right, facing the other.
         const id = this.squads.length, x0 = (i - (navies.length - 1) / 2) * 150 * (side ? -1 : 1), z0 = (side ? 1 : -1) * (230 + (i % 2) * 40), mates: number[] = [];
         for (let k = 0; k < PER_SQUAD; k++) {
-          const s: Ship = { id: this.ships.length, squad: id, side, navy, x: x0 + slot(k)[0] * (side ? -1 : 1), z: z0 + slot(k)[1] * (side ? -1 : 1), heading, speed: 0, hull: 100, oars: [1, 1], sink: 0, lean: 1, struckAgo: 1e9, backs: 0, opens: false, prey: null };
+          const s: Ship = { id: this.ships.length, squad: id, side, navy, x: x0 + slot(k)[0] * (side ? -1 : 1), z: z0 + slot(k)[1] * (side ? -1 : 1), heading, speed: 0, hull: 100, oars: [1, 1], sink: 0, lean: 1, struckAgo: 1e9, backs: 0, room: 0, prey: null };
           this.ships.push(s); mates.push(s.id);
         }
         this.squads.push({ id, side, navy, ships: mates, course: [], target: null });
@@ -69,7 +71,7 @@ export class SeaBattle {
       q.course = o.points.map(([x, z]) => [clamp(x, -SEA[0], SEA[0]), clamp(z, -SEA[1], SEA[1])] as const);
       q.target = foe?.id ?? null;
     }
-    for (const s of this.afloat(q.id)) { s.opens = false; s.prey = null; }
+    for (const s of this.afloat(q.id)) { s.room = 0; s.prey = null; }
     if (kept) this.log.push({ tick: this.tick, order: o });
     return null;
   }
@@ -80,6 +82,7 @@ export class SeaBattle {
     for (const side of [0, 1] as const) if (this.setup.computer?.[side] && this.winner === null) captain(this, side, this.rng);
     for (const q of this.squads) this.sail(q);
     this.touch();
+    for (const s of this.ships) [s.x, s.z] = onMap([s.x, s.z], 0) as [number, number];
     for (const s of this.ships) {
       s.struckAgo += DT;
       if (s.hull <= 0 && s.sink < 1) s.sink = Math.min(1, s.sink + DT / SINKS);
@@ -103,7 +106,7 @@ export class SeaBattle {
     if (q.target !== null && !foes.length) { q.target = null; q.course = []; }
     if (foes.length && q.course.length) { const f = foes[0]!; follow(lead, q.course, f, sin(f.heading) * f.speed * DT, cos(f.heading) * f.speed * DT); }
     passed(lead, q.course);
-    const along = q.course.length > 0, head = along ? toward(lead, carrot(lead, q.course)) : lead.heading;
+    const rows = q.course.length > 0, head = rows ? toward(lead, carrot(lead, q.course)) : lead.heading;
     all.forEach((s, k) => {
       if (s.backs > 0) { // its ram sticks, then it backs out
         s.backs -= DT;
@@ -112,15 +115,22 @@ export class SeaBattle {
         s.x += sin(s.heading) * s.speed * DT; s.z += cos(s.heading) * s.speed * DT;
         return;
       }
-      if (!along && foes.length) return chase(s, this.prey(s, k, foes), this.wind, DT);
-      if (!k) return row(s, along ? head : null, along ? 0.92 : 0, this.wind, DT);
+      if (!rows && foes.length) return chase(s, this.prey(s, k, foes), this.wind, DT);
+      if (!k) return rows ? along(s, q.course, this.wind, DT) : this.wait(s);
       // The others keep their place beside the leader, on his heading: ahead of it they row easy, behind it they pull.
       const [dx, dz] = slot(k), c = cos(lead.heading), n = sin(lead.heading), at: Point = [lead.x + dx * c + dz * n, lead.z - dx * n + dz * c];
       const off = (at[0] - s.x) * sin(s.heading) + (at[1] - s.z) * cos(s.heading), far = away(s, at);
-      if (!along) { const near = far < 12; return row(s, near ? round(lead.heading - s.heading) > 0.1 || round(lead.heading - s.heading) < -0.1 ? lead.heading : null : toward(s, at), near ? 0.02 : clamp(far / 60, 0.15, 0.8), this.wind, DT); }
+      if (!rows) { const near = far < 12; return row(s, near ? round(lead.heading - s.heading) > 0.1 || round(lead.heading - s.heading) < -0.1 ? lead.heading : null : toward(s, at), near ? 0.02 : Math.min(clamp(far / 60, 0.15, 0.8), able(s, at, this.wind)), this.wind, DT); }
       const reach = 30 + Math.abs(lead.speed) * 4, aim: Point = [at[0] + sin(head) * reach, at[1] + cos(head) * reach];
       row(s, toward(s, far > 90 ? at : aim), clamp(0.92 + off / 45, 0.35, 1), this.wind, DT);
     });
+  }
+
+  /** Without an order it stays where it is, but it turns its bow to an enemy who comes near: a ram into the bow does little. */
+  private wait(s: Ship): void {
+    let near: Ship | null = null, d = WARY;
+    for (const f of this.ships) { const r = f.side === s.side || f.hull <= 0 ? Infinity : away(s, [f.x, f.z]); if (r < d) { d = r; near = f; } }
+    row(s, near && toward(s, [near.x, near.z]), near ? 0.02 : 0, this.wind, DT);
   }
 
   /** The ship of the target it is after: at first each takes one of its own, and when that sinks, the nearest that is left. */
@@ -160,14 +170,14 @@ export class SeaBattle {
     if (m.d > c.beam + CRAFT[b.navy].beam) return null;
     const pace = a.speed - b.speed * cos(b.heading - a.heading);
     if (pace < 0.3) return null;
-    if (pace < BUMP) return () => { a.speed = 0; a.backs = BACKS * 0.7; a.opens = true; };
+    if (pace < BUMP) return () => { a.speed = 0; a.backs = BACKS * 0.7; a.room = ROOM; };
     const { harm, square } = wound(a, b, m.along, pace), n = sin(a.heading), e = cos(a.heading), lean = (tip[0] - b.x) * cos(b.heading) - (tip[1] - b.z) * sin(b.heading) > 0 ? 1 : -1;
     return () => {
       b.hull = Math.max(0, b.hull - harm); b.struckAgo = 0;
       b.lean = lean;
       // The blow shoves it sideways and takes its way off.
       b.x += n * pace * 0.25; b.z += e * pace * 0.25; b.speed *= 1 - 0.6 * square;
-      a.speed = 0; a.backs = STUCK + BACKS; a.opens = true;
+      a.speed = 0; a.backs = STUCK + BACKS; a.room = ROOM;
       this.news.push({ kind: 'ram', tick: this.tick, by: a.id, ship: b.id, harm, square });
       if (b.hull <= 0) this.news.push({ kind: 'sinks', tick: this.tick, ship: b.id });
     };
@@ -176,25 +186,25 @@ export class SeaBattle {
   /** Where the leader would be with this course, moment by moment, and how it would strike the target if that holds its heading. */
   foretell(squad: number, points: readonly Point[], target?: number): Foretold {
     const lead = this.afloat(squad)[0], foes = target === undefined ? [] : this.afloat(target), prey = foes.find(f => f.id === lead?.prey && this.squads[squad]!.target === target) ?? foes[0];
-    if (!lead) return { track: [], strike: null };
+    if (!lead) return { track: [], strike: null, ends: false };
     const s: Ship = { ...lead, oars: [...lead.oars] }, foe = prey && { ...prey, oars: [...prey.oars] as [number, number] }, course = [...points], track: Mark[] = [], dt = 0.1;
     const mark = (t: number): void => { track.push({ x: s.x, z: s.z, t, pace: favor(s.heading, this.wind) }); };
     mark(0);
-    for (let i = 1; i <= 1800; i++) {
+    for (let i = 1; i <= FORETOLD * 10; i++) {
       const t = i * dt;
       if (foe && course.length) follow(s, course, foe, sin(foe.heading) * foe.speed * dt, cos(foe.heading) * foe.speed * dt);
       passed(s, course);
       // The prey is taken to row on for a moment and then to stay there. The line is worked out anew as it moves.
       if (foe && foe.speed) { if (t > HOLDS) foe.speed = 0; const [x, z] = onMap([foe.x + sin(foe.heading) * foe.speed * dt, foe.z + cos(foe.heading) * foe.speed * dt], 0); foe.x = x; foe.z = z; }
-      if (!course.length && !foe) { mark(t); break; }
+      if (!course.length && !foe) { mark(t); return { track, strike: null, ends: true }; }
       if (s.backs > 0) s.backs -= dt;
-      else if (course.length) row(s, toward(s, carrot(s, course)), 0.92, this.wind, dt); else chase(s, foe!, this.wind, dt);
+      else if (course.length) along(s, course, this.wind, dt); else chase(s, foe!, this.wind, dt);
       if (i % 5 === 0) mark(t);
       if (!foe || s.backs > 0) continue;
       const c = CRAFT[s.navy], m = toHull([s.x + sin(s.heading) * c.length / 2, s.z + cos(s.heading) * c.length / 2], foe);
-      if (m.d <= c.beam + CRAFT[foe.navy].beam) { mark(t); const v = s.speed - foe.speed * cos(foe.heading - s.heading), w = wound(s, foe, m.along, Math.max(0, v)); return { track, strike: { part: w.part, square: w.square, harm: w.harm, t } }; }
+      if (m.d <= c.beam + CRAFT[foe.navy].beam) { mark(t); const v = s.speed - foe.speed * cos(foe.heading - s.heading), w = wound(s, foe, m.along, Math.max(0, v)); return { track, strike: { part: w.part, square: w.square, harm: w.harm, t }, ends: true }; }
     }
-    return { track, strike: null };
+    return { track, strike: null, ends: false };
   }
   /** Squadrons of one side whose courses bring them together at the same moment. `drawn`: a course not yet given. */
   crossings(side: Side, drawn?: { readonly squad: number; readonly points: readonly Point[] }): Crossing[] {

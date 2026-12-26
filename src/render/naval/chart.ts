@@ -5,12 +5,13 @@ import { FACTION_COLORS } from '../style/palettes';
 import { SHIPS } from '../style/ships/fleet';
 import { SEA, type Crossing, type Foretold, type Navy, type Point, type SeaBattle } from '../../naval';
 import { MODEL, type Seen } from './ships';
-import { paceColor, strikeWords } from './trace';
+import { clear, paceColor, strikeWords, SURE, type Box } from './trace';
 
 export const MINE = '#ffe08a', THEIRS = '#ff7a5c';
 export interface Drawn { readonly squad: number; readonly line: readonly Point[]; readonly told: Foretold; readonly target: number | null }
 export interface Look {
   readonly battle: SeaBattle; readonly seen: readonly Seen[]; readonly picked: number | null; readonly drawn: Drawn | null;
+  /** Pixels at the top that the bar covers. */ readonly top: number;
   readonly courses: ReadonlyMap<number, Foretold>; readonly crossings: readonly Crossing[];
   /** Words that rise from a place on the water, and the seconds since. */
   readonly calls: readonly { readonly x: number; readonly z: number; readonly text: string; readonly color: string; readonly ago: number }[];
@@ -37,6 +38,7 @@ export class Chart {
     this.path(Array.from({ length: 33 }, (_, i) => [x + r * Math.cos(i * Math.PI / 16), z + r * Math.sin(i * Math.PI / 16)] as const));
     this.c.setLineDash(dash); this.c.strokeStyle = color; this.c.lineWidth = wide; this.c.stroke(); this.c.setLineDash([]);
   }
+  private wide(text: string, size: number): number { this.c.font = `700 ${size}px "Alegreya Sans",system-ui,sans-serif`; return this.c.measureText(text).width; }
   private words(x: number, y: number, text: string, color = '#fff', size = 14): void {
     const c = this.c; c.font = `700 ${size}px "Alegreya Sans",system-ui,sans-serif`; c.textAlign = 'center'; c.lineJoin = 'round'; c.lineWidth = 4; c.strokeStyle = 'rgba(12,20,28,.85)'; c.strokeText(text, x, y); c.fillStyle = color; c.fillText(text, x, y);
   }
@@ -51,7 +53,8 @@ export class Chart {
     }
     c.setLineDash([]);
     const end = t[t.length - 1]!, p = this.at(end.x, end.z), before = t[Math.max(0, t.length - 4)]!, q = this.at(before.x, before.z);
-    if (p && q) { const a = Math.atan2(p[1] - q[1], p[0] - q[0]), r = strong ? 13 : 9; c.beginPath(); for (const [i, d] of [0, 2.6, -2.6].entries()) { const x = p[0] + r * Math.cos(a + d), y = p[1] + r * Math.sin(a + d); if (i) c.lineTo(x, y); else c.moveTo(x, y); } c.closePath(); c.fillStyle = paceColor(end.pace); c.fill(); }
+    // Without an arrow the way goes on: it is longer than the line looks ahead.
+    if (f.ends && p && q) { const a = Math.atan2(p[1] - q[1], p[0] - q[0]), r = strong ? 13 : 9; c.beginPath(); for (const [i, d] of [0, 2.6, -2.6].entries()) { const x = p[0] + r * Math.cos(a + d), y = p[1] + r * Math.sin(a + d); if (i) c.lineTo(x, y); else c.moveTo(x, y); } c.closePath(); c.fillStyle = paceColor(end.pace); c.fill(); }
     c.globalAlpha = 1;
   }
   draw(l: Look): void {
@@ -62,20 +65,34 @@ export class Chart {
     if (l.drawn) {
       if (this.path(l.drawn.line)) { c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 2; c.setLineDash([3, 6]); c.stroke(); c.setLineDash([]); }
       this.course(l.drawn.told, true);
-      const s = l.drawn.told.strike, end = l.drawn.told.track.at(-1), p = end && this.at(end.x, end.z);
-      if (s && p) this.words(p[0], p[1] - 62, strikeWords(s), s.square > 0.7 && s.part === 'side' ? '#9be8a4' : s.part === 'bow' ? '#ff9c80' : '#ffe08a', 16);
     }
     for (const x of l.crossings) { this.ring(x.x, x.z, 26, '#ff5a3c', 3); const p = this.at(x.x, x.z); if (p) this.words(p[0], p[1] + 5, '!', '#ff8a6c', 20); }
+    const flags: Box[] = [];
     for (const q of b.squads) {
       const on = b.afloat(q.id); if (!on.length) continue;
       const mine = q.side === 0, color = mine ? MINE : THEIRS, sel = q.id === l.picked, aimed = l.drawn?.target === q.id || (l.picked !== null && b.squads[l.picked]!.target === q.id);
       for (const s of on) this.ring(l.seen[s.id]!.x, l.seen[s.id]!.z, s.navy === 'fin' ? 11 : 17, sel || aimed ? color : `${color}77`, sel || aimed ? 3 : 1.5);
       const lead = l.seen[on[0]!.id]!, p = this.at(lead.x, lead.z, 17); if (!p) continue;
       const hull = on.reduce((n, s) => n + s.hull, 0) / (100 * q.ships.length), { lead: a, trim } = colorsOf(q.navy), w = 30, x = Math.round(p[0] - w / 2), y = Math.round(p[1] - 22);
+      flags.push([x - 2, y - 2, x + w + 2, y + 18]);
       c.fillStyle = 'rgba(12,20,28,.8)'; c.fillRect(x - 2, y - 2, w + 4, 20); c.fillStyle = a; c.fillRect(x, y, w, 10); c.fillStyle = trim; c.fillRect(x + w - 9, y, 9, 10);
       c.fillStyle = '#39423a'; c.fillRect(x, y + 12, w, 4); c.fillStyle = hull > 0.6 ? '#7fd08a' : hull > 0.3 ? '#f0cf6a' : '#f07a5a'; c.fillRect(x, y + 12, w * hull, 4);
       c.strokeStyle = color; c.lineWidth = sel ? 3 : 1.5; c.strokeRect(x - 2, y - 2, w + 4, 20);
     }
-    for (const w of l.calls) { const p = this.at(w.x, w.z, 14); if (p) { c.globalAlpha = Math.max(0, Math.min(1, 2.6 - w.ago)); this.words(p[0], p[1] - 34 - w.ago * 14, w.text, w.color, 16); c.globalAlpha = 1; } }
+    // What a ram will do: for the line that is being drawn, and for the picked squadron shortly before it strikes.
+    const told = l.drawn?.told ?? (l.picked === null ? undefined : l.courses.get(l.picked)), s = told?.strike, end = told?.track.at(-1), p = end && this.at(end.x, end.z), taken: Box[] = [];
+    if (s && p && (l.drawn || s.t <= SURE)) {
+      const text = strikeWords(s), half = this.wide(text, 16) / 2 + 6, x = Math.max(half, Math.min(W - half, p[0]));
+      // Over the enemy's sign, or under his ships when the bar is in the way.
+      let y = p[1] - 62; while (y > l.top + 18 && flags.some(o => o[0] < x + half && x - half < o[2] && o[1] < y + 5 && y - 15 < o[3])) y -= 12;
+      if (y < l.top + 18) y = Math.max(l.top + 18, p[1] + 40);
+      taken.push([x - half, y - 15, x + half, y + 5]); this.words(x, y, text, s.square > 0.7 && s.part === 'side' ? '#9be8a4' : s.part === 'bow' ? '#ff9c80' : '#ffe08a', 16);
+    }
+    // The newest first, and what finds no room is left out.
+    for (const w of [...l.calls].sort((a, b) => a.ago - b.ago)) {
+      const at = this.at(w.x, w.z, 14); if (!at) continue;
+      const half = this.wide(w.text, 16) / 2 + 2, y = at[1] - 34 - w.ago * 14, box = clear([at[0] - half, y - 14, at[0] + half, y + 4], taken); if (!box) continue;
+      taken.push(box); c.globalAlpha = Math.max(0, Math.min(1, 2.6 - w.ago)); this.words(at[0], box[3] - 4, w.text, w.color, 16); c.globalAlpha = 1;
+    }
   }
 }
