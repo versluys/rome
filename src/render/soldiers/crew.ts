@@ -28,7 +28,7 @@ export class Crew {
 
   /** His pose this frame, or null if the machine is on his back and he moves like anybody else. */
   frame(i: number, s: SoldierView, M: MotionTable, dt: number, v: number, loosed: boolean): CrewPose | null {
-    const at = M.at, T = M.time, r = (s.u as unknown as { rested?: number }).rested, was = this.rested[i]!, hurry = s.state === 'fight' || s.state === 'rout' || s.u.engaged;
+    const at = M.at, T = M.time, r = s.u.rested, was = this.rested[i]!, hurry = s.state === 'fight' || s.state === 'rout' || s.u.engaged;
     let set = this.set[i]!;
     const stand = !hurry && v < (set > 0.5 ? 0.9 : 0.35) && (r === undefined || r >= 1 || r > was || (r === was ? r > 0 && set > 0.5 : r > 0.34)); // packing up, he lifts it in the last of the time the sim gives him
     if (r !== undefined) this.rested[i] = r;

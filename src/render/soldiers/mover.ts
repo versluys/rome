@@ -14,8 +14,6 @@ export const rand = (i: number, k: number): number => { const x = Math.sin(i * 1
 const near = (v: readonly number[], x: number): number => { let b = 0; for (let i = 1; i < v.length; i++) if (Math.abs(v[i]! - x) < Math.abs(v[b]! - x)) b = i; return b; };
 /** x brought into -PI to PI. */
 const turn = (x: number): number => x - Math.PI * 2 * Math.round(x / (Math.PI * 2));
-/** What the sim tells of a horse archer's last shot: battle time, and the way it went. */
-type RiderShot = SoldierView & { readonly shotT?: number; readonly shotA?: number };
 const RIDING = Object.keys(SHOTS) as (keyof typeof SHOTS)[];
 /** The horse archer's shot whose direction is nearest to `rel`, radians clockwise from the horse's nose. Far round on the right he turns over the left instead. */
 export function shotFor(rel: number): keyof typeof SHOTS { const deg = turn(rel) * 180 / Math.PI; let best: keyof typeof SHOTS = 'shootB', d = 999; for (const a of RIDING) { const e = Math.abs(turn((deg - SHOTS[a]) * Math.PI / 180)); if (e < d) { d = e; best = a; } } return deg > 112 ? 'shootB' : best; }
@@ -131,7 +129,7 @@ export class Mover {
   }
   /** The shot that points at the unit he shoots at. */
   private aimed(i: number, s: SoldierView): Action {
-    const t = (s.u as unknown as { fireTarget?: { mx: number; mz: number } | null }).fireTarget ?? null, h = this.head![i]!;
+    const t = s.u.fireTarget ?? null, h = this.head![i]!;
     return shotFor(t ? Math.atan2(t.mx - s.x, t.mz - s.z) - h : s.a - h);
   }
 
@@ -146,7 +144,7 @@ export class Mover {
     else if (ticking && !blow && s.cd > 0 && s.cd < TIME[next].hit) { this.act[i] = next; this.at[i] = TIME[next].hit - s.cd; }
     if (!miss) return;
     if (riding) {
-      const r = s as RiderShot, t = r.shotT, was = this.shot![i]!;
+      const r = s, t = r.shotT, was = this.shot![i]!;
       if (t !== undefined) { // the sim says when he shot and which way: his clock alone does not, it starts again when the captain calls
         this.shot![i] = Math.fround(t); if (Math.fround(t) > was) { this.act[i] = shotFor(r.shotA! - this.head![i]!); this.at[i] = TIME.shootF.hit; return; }
         if (loosed && this.act[i] && this.act[i]! in SHOTS && this.at[i]! < TIME.shootF.hit) { this.act[i] = null; return; }

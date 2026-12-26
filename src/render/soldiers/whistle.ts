@@ -14,7 +14,6 @@ import type { Projectile } from '../sim-view';
 const STREAK = 7, RING_EVERY = 0.075, RING_S = 0.75, RING_W = 1.25;
 const CAP = 160, TAU = Math.PI * 2;
 /** The sim marks the arrow with which a captain calls a new enemy. */
-type Shot = Projectile & { readonly whistle?: boolean };
 
 export class Whistle {
   private readonly mesh: Mesh; private readonly m = new Float32Array(CAP * 16); private readonly c = new Float32Array(CAP * 4);
@@ -30,7 +29,7 @@ export class Whistle {
   }
   clear(): void { this.rings = []; this.loud.clear(); this.mesh.thinInstanceCount = 0; this.mesh.isVisible = false; }
   /** Does this arrow whistle? Asked for every missile in the air, every frame. */
-  hears(p: Shot): boolean { if (!p.whistle) return false; if (!this.loud.has(p)) this.loud.set(p, -1); return true; }
+  hears(p: Projectile): boolean { if (!p.whistle) return false; if (!this.loud.has(p)) this.loud.set(p, -1); return true; }
   frame(proj: readonly Projectile[], t: number): void {
     if (t < this.last) this.clear(); this.last = t; let n = 0;
     const put = (x: number, y: number, z: number, yaw: number, pitch: number, w: number, len: number, alpha: number): void => {
