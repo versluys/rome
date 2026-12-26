@@ -80,15 +80,15 @@
           ]
         },
         {
-          "id": "ram",
+          "id": "together",
           "type": "choice",
           "ref": "watch.0",
           "text": "Do your squadrons now do what the line shows, and stay together?",
           "options": [
             "Yes",
             "Mostly",
-            "No",
-            "I never hit the side"
+            "They still wander",
+            "They still scatter"
           ]
         },
         {
