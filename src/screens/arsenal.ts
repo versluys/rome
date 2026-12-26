@@ -7,8 +7,8 @@ import { h } from '../ui/aar/dom';
 import { BUILDING_ICON, KIT_ICON, MINE } from './building-icons';
 import { heading, many, num } from './household';
 import { button, explained, keyed, type Button, type Page } from './page';
-import { chainPicture, pile, placeOf, type Step } from './rivers';
-import { cap, goodsOf, goodsWords } from './smiths';
+import { chainPicture, pile, placeOf, totals, type Step } from './rivers';
+import { cap, goodsOf, goodsWords, listed } from './smiths';
 import type { TradeBook } from './trade';
 
 export type { Step } from './rivers';
@@ -36,6 +36,8 @@ export interface ArsenalInput {
 const see = (e: HTMLElement): void => { e.scrollIntoView({ block: 'start' }); e.focus({ preventScroll: true }); };
 /** The part of a city's page where a gap is mended. */
 const partOf = (g: SupplyGap): string | undefined => (g.kind === 'works' || g.kind === 'idle' ? 'building' : g.kind === 'men' ? 'arming' : undefined);
+/** The steps on the left half of the picture. */
+const LEFT: ReadonlySet<Step> = new Set(['copper', 'tin', 'iron', 'foundry']);
 const NAMES: Readonly<Record<Step, string>> = { copper: 'Copper', tin: 'Tin', iron: 'Iron', bronze: 'Bronze', arms: 'Arms', armor: 'Armor', foundry: 'Foundries', forge: 'Forges', men: 'Men' };
 
 export function arsenalPage(i: ArsenalInput): Page {
@@ -46,45 +48,60 @@ export function arsenalPage(i: ArsenalInput): Page {
   const toMap = (hex: string, key: string, what: string): Button | false => { if (!i.shows(hex)) return false; const b = keyed(button('Map', () => i.show(hex), 'go'), key); b.setAttribute('aria-label', `Show ${what} on the map`); return b; };
 
   // ---- the gaps ----
-  const gap = (g: SupplyGap, n: number): HTMLElement => {
-    const to = g.place !== undefined && i.places.get(g.place)?.faction === i.player ? toCity(g.place, `gap:${n}`, partOf(g), name(g.place)) : g.hex !== undefined ? toMap(g.hex, `gap:${n}`, 'the place') : undefined;
-    const sellers = g.kind === 'source' && !to && i.trade ? keyed(button('Trade', () => i.realm(`gap:${n}`, 'trade'), 'go'), `gap:${n}`) : false;
-    return h('li', {}, h('i', { class: 'seal', 'aria-hidden': 'true' }, h('span', { text: num(n) })), h('div', {}, h('p', { class: 'wrong', text: g.text }), h('p', { class: 'mend', text: g.mend })), to || sellers);
+  const gap = (g: SupplyGap, n: number, key = `gap:${n}`): HTMLElement => {
+    const to = g.place !== undefined && i.places.get(g.place)?.faction === i.player ? toCity(g.place, key, partOf(g), name(g.place)) : g.hex !== undefined ? toMap(g.hex, key, 'the place') : undefined;
+    const sellers = g.kind === 'source' && !to && i.trade ? keyed(button('Trade', () => i.realm(key, 'trade'), 'go'), key) : false;
+    return h('li', {}, h('i', { class: 'seal' }, h('span', { text: num(n) })), h('div', {}, h('p', { class: 'wrong', text: g.text }), h('p', { class: 'mend', text: g.mend })), to || sellers);
   };
-  const h2 = { gaps: heading(whole ? 'The chain is whole' : 'Gaps', 'gaps'), step: heading(i.step ? NAMES[i.step] : 'What you have', 'arsenal:step'), others: heading('What others have', 'others') };
-  const gaps = h('section', { class: `panel gaps${whole ? ' whole' : ''}` }, explained(h('div', { class: 'headline' }, h2.gaps, !whole && h('span', { class: 'quiet', text: 'The worst first' })), whole ? undefined : 'The numbers stand on the picture where the chain is broken.'),
-    whole ? h('p', { text: 'Every metal you need flows, every smith has work, and your men are armed with what they make.' }) : h('ol', {}, ...c.gaps.map((g, n) => gap(g, n + 1))));
+  const s = i.step, h2 = { gaps: heading(whole ? 'The chain is whole' : 'Gaps', 'gaps'), step: heading(s ? NAMES[s] : 'What you have', 'arsenal:step'), others: heading('What others have', 'others') };
+  const good = (g: string) => c.goods.find(x => x.good === g), at = (b: 'foundry' | 'forge') => c.works.filter(w => w.building === b);
+  const { men } = c, carry = (p: 'arms' | 'armor'): string => `${num(men[p])} of ${many(men.units, 'unit')} ${p === 'arms' ? 'carry' : 'wear'} ${p}`;
+  /** What a whole chain gives: the reward for closing the last gap. */
+  const strength = (['arms', 'armor', 'bronze'] as const).flatMap(g => { const x = good(g); return x && (x.made || x.now) ? [h('li', {}, h('span', { class: 'pic site-pic', 'aria-hidden': 'true', style: g === 'bronze' ? BUILDING_ICON.foundry : KIT_ICON[g] }), h('span', { class: 'what' }, h('b', { text: `${num(x.made)} ${g} a turn` }), h('small', { text: `${num(x.now)} in store${g === 'bronze' ? '' : `, ${carry(g)}`}` })))] : []; });
+  const gaps = h('section', { class: `panel gaps${whole ? ' fine' : ''}` }, explained(h('div', { class: 'headline' }, h2.gaps, !whole && h('span', { class: 'quiet', text: 'The worst first' })), whole ? undefined : 'The same numbers stand on the picture, where the chain is broken.'),
+    whole ? h('ul', { class: 'parts' }, ...strength) : h('ol', {}, ...c.gaps.map((g, n) => gap(g, n + 1))));
 
-  // ---- what he has ----
+  // ---- what he has: in a few rows, or one step of it in full ----
   const mines = c.mines.filter(m => m.by === i.player), foreign = c.mines.filter(m => m.by !== i.player);
   const mine = (m: SupplyMine): HTMLElement => h('li', {}, h('span', { class: `pic site-pic ${m.metal}`, 'aria-hidden': 'true', style: MINE }), h('span', { class: 'what' }, h('b', { text: m.name }), h('small', { text: `${m.major ? 'Large' : 'Small'} ${m.metal} mine${m.to !== undefined ? `, to ${name(m.to)}` : ''}` })), m.gives !== undefined && h('b', { class: 'gives', text: `+${num(m.gives)}` }), toMap(m.hex, `mine:${m.site}`, m.name));
   const shop = (w: SupplyWorks): HTMLElement => {
-    const key = `works:${w.building}:${w.place}`, makes = goodsOf(w.makes).length > 0;
-    return h('li', { class: makes ? 'works' : w.level ? 'still' : 'rises' }, h('span', { class: 'pic site-pic', 'aria-hidden': 'true', style: BUILDING_ICON[w.building] }), h('span', { class: 'what' }, h('b', { text: `${cap(w.building)} at ${name(w.place)}` }),
-      h('small', { text: w.level === 0 ? `Ready in ${many(w.turnsLeft ?? 1, 'turn')}` : makes ? `${cap(goodsWords(w.makes))} out of ${goodsWords(w.uses)}` : w.why ?? 'Stands still.' }), makes && w.why && h('small', { class: 'why', text: w.why })), toCity(w.place, key, 'building'));
+    const makes = goodsOf(w.makes).length > 0;
+    return h('li', {}, h('span', { class: `pic site-pic ${makes ? 'works' : w.level ? 'still' : 'rises'}`, 'aria-hidden': 'true', style: BUILDING_ICON[w.building] }), h('span', { class: 'what' }, h('b', { text: `${name(w.place)}${w.level ? `, level ${w.level}` : ''}` }),
+      h('small', { text: w.level === 0 ? `Ready in ${many(w.turnsLeft ?? 1, 'turn')}` : makes ? `${cap(goodsWords(w.makes))} out of ${goodsWords(w.uses)}` : w.why ?? 'Stands still.' }), makes && w.why && h('small', { class: 'why', text: w.why })), toCity(w.place, `works:${w.building}:${w.place}`, 'building'));
   };
   const store = (g: SupplyView['goods'][number]): HTMLElement => h('li', {}, g.good === 'arms' || g.good === 'armor' ? h('span', { class: 'pic site-pic', 'aria-hidden': 'true', style: KIT_ICON[g.good] }) : h('span', { class: 'pile', 'aria-hidden': 'true', style: pile(g.good, g.now) }),
     h('span', { class: 'what' }, h('b', { text: `${num(g.now)} in store` }), h('small', { text: [g.coming && `${num(g.coming)} on the road`, g.mined && `${num(g.mined)} mined a turn`, g.made && `${num(g.made)} made a turn`, g.used && `${num(g.used)} used a turn`, g.lasts !== undefined && `lasts ${many(g.lasts, 'turn')} if nothing comes`].filter(Boolean).join(', ') || 'Nothing comes or goes' })));
-  const good = (g: string) => c.goods.filter(x => x.good === g), at = (b: 'foundry' | 'forge') => c.works.filter(w => w.building === b);
+  /** One row for all of a kind. A press shows each of them. */
+  const sum = (to: Step, look: string, style: string, what: string, says: string, gives: string): HTMLElement => {
+    const b = keyed(button('', () => i.pick(to), 'opens'), `has:${to}`);
+    b.append(h('span', { class: `pic site-pic ${look}`, 'aria-hidden': 'true', style }), h('span', { class: 'what' }, h('b', { text: what }), h('small', { text: says })), h('b', { class: 'gives', text: gives }));
+    return h('li', { class: 'whole-row' }, b);
+  };
+  const three = (of: readonly string[]): string => (of.length > 4 ? `${of.slice(0, 3).join(', ')} and ${num(of.length - 3)} more` : listed(of));
+  const shops = (b: 'foundry' | 'forge'): HTMLElement[] => {
+    const all = at(b), run = all.filter(w => goodsOf(w.makes).length), rest = all.filter(w => w.level > 0 && !run.includes(w)), up = all.filter(w => !w.level), out = totals(run.map(w => w.makes));
+    return all.length ? [sum(b, run.length ? 'works' : rest.length ? 'still' : 'rises', BUILDING_ICON[b], b === 'foundry' ? many(all.length, 'foundry', 'foundries') : many(all.length, 'forge'), [run.length && `At work: ${three(run.map(w => name(w.place)))}`, rest.length && `standing still: ${three(rest.map(w => name(w.place)))}`, up.length && `going up: ${three(up.map(w => name(w.place)))}`].filter((x): x is string => !!x).map((x, k) => (k ? x : cap(x))).join('. ').replace(/\. ([a-z])/g, (_, x: string) => `. ${x.toUpperCase()}`), goodsOf(out).map(g => `+${num(out[g]!)}`).join(' '))] : [];
+  };
+  const digs = (g: 'copper' | 'tin' | 'iron'): HTMLElement[] => { const of = mines.filter(m => m.metal === g); return of.length ? [sum(g, g, MINE, `${many(of.length, `${g} mine`)}`, three(of.map(m => m.name)), `+${num(good(g)?.mined ?? 0)}`)] : []; };
+  const rows: readonly HTMLElement[] = !s ? [...shops('foundry'), ...shops('forge'), ...digs('copper'), ...digs('tin'), ...digs('iron')]
+    : s === 'foundry' || s === 'forge' ? at(s).map(shop) : s === 'men' ? [] : [...[good(s)].flatMap(x => (x ? [store(x)] : [])), ...mines.filter(m => m.metal === s).map(mine), ...(s === 'bronze' ? at('foundry') : s === 'arms' || s === 'armor' ? at('forge') : []).map(shop)];
+  const none = s === 'men' ? `${carry('arms')}, and ${num(men.armor)} wear armor.` : s === 'foundry' ? 'You have no foundry.' : s === 'forge' ? 'You have no forge.' : 'You have no mine and no smithy.';
   const armies = i.armies && keyed(button('Your armies', () => i.armies!('arsenal:armies'), 'wide'), 'arsenal:armies');
-  const s = i.step, rows: readonly (HTMLElement | false | undefined)[] = !s ? [...[...c.works].sort((a, b) => Number(!goodsOf(a.makes).length) - Number(!goodsOf(b.makes).length)).map(shop), ...mines.map(mine)]
-    : s === 'foundry' || s === 'forge' ? at(s).map(shop) : s === 'men' ? [] : [...good(s).map(store), ...mines.filter(m => m.metal === s).map(mine), ...(s === 'bronze' ? at('foundry') : s === 'arms' || s === 'armor' ? at('forge') : []).map(shop)];
-  const none = s === 'men' ? `${num(c.men.arms)} of ${many(c.men.units, 'unit')} carry arms, and ${num(c.men.armor)} wear armor.` : s === 'foundry' ? 'You have no foundry.' : s === 'forge' ? 'You have no forge.' : 'You have no mine and no smithy.';
-  const all = s && keyed(button('Show all', () => i.pick(s), 'way'), 'arsenal:all');
-  const here = c.gaps.flatMap((g, n) => (s && placeOf(g) === s ? [h('li', { class: 'gapped' }, h('i', { class: 'seal', 'aria-hidden': 'true' }, h('span', { text: num(n + 1) })), h('span', { class: 'what' }, h('small', { text: `${g.text} ${g.mend}` })))] : []));
-  const has = h('section', { class: 'panel has' }, h('div', { class: 'headline' }, h2.step, all), here.length > 0 && h('ul', { class: 'parts' }, ...here), rows.length ? h('ul', { class: 'parts' }, ...rows) : h('p', { text: none }), s === 'men' && armies);
+  const here = c.gaps.flatMap((g, n) => (s && placeOf(g) === s ? [gap(g, n + 1, `here:${n + 1}`)] : []));
+  // On a phone one step lies over the picture, on the side away from it.
+  const has = h('section', { class: `panel has${s ? ` one${LEFT.has(s) ? ' right' : ''}` : ''}` }, h('div', { class: 'headline' }, h2.step, s && keyed(button('Close', () => i.pick(s), 'way'), 'arsenal:close')), here.length > 0 && h('ol', {}, ...here), rows.length ? h('ul', { class: 'parts' }, ...rows) : h('p', { text: none }), s === 'men' && armies);
 
   // ---- the others ----
-  const partners = i.trade?.partners() ?? [];
+  const partners = i.trade?.partners() ?? [], same = partners.length > 1 && partners.every(p => p.why && p.why === partners[0]!.why) ? partners[0]!.why : undefined;
   const other = (f: FactionCode): HTMLElement | false => {
     const p = partners.find(x => x.faction === f), seen = foreign.filter(m => m.by === f), sells = goodsOf(p?.prices);
-    if (!p && !seen.length) return false;
+    if ((!p || same) && !seen.length) return false;
     return h('li', {}, h('i', { class: 'swatch', 'aria-hidden': 'true', style: `--lead:var(--${f}-lead);--trim:var(--${f}-trim)` }), h('div', {}, h('b', { class: 'who', text: FACTION_NAMES[f] }),
-      p && h('p', { class: sells.length ? '' : 'quiet', text: sells.length ? `Sells you ${sells.map(g => `${g} for ${num(p.prices[g]!)} coin a load`).join(', ')}.` : p.why ?? 'Sells you nothing now.' }),
+      p && !same && h('p', { class: sells.length ? '' : 'quiet', text: sells.length ? `Sells you ${sells.map(g => `${g} for ${num(p.prices[g]!)} coin a load`).join(', ')}.` : p.why ?? 'Sells you nothing now.' }),
       seen.length > 0 && h('p', { class: 'seen' }, ...seen.map(m => { const on = i.shows(m.hex), says = `${m.name}, ${m.major ? 'large' : 'small'} ${m.metal} mine`; if (!on) return h('span', { class: `chip ${m.metal}` }, h('span', { class: 'pic', 'aria-hidden': 'true', style: MINE }), m.name, h('small', { text: ` ${m.metal}` })); const b = keyed(button('', () => i.show(m.hex), `chip ${m.metal}`), `seen:${m.site}`); b.setAttribute('aria-label', `${says}. Show it on the map`); b.append(h('span', { class: 'pic', 'aria-hidden': 'true', style: MINE }), m.name, h('small', { text: ` ${m.metal}` })); return b; }))));
   };
   const rivals = (['valley', 'basin', 'southland', 'cascadia'] as const).filter(f => f !== i.player).map(other).filter((x): x is HTMLElement => !!x);
-  const others = rivals.length > 0 && h('section', { class: 'panel others' }, explained(h('div', { class: 'headline' }, h2.others, i.trade && keyed(button('Trade', () => i.realm('others:trade', 'trade'), 'way'), 'others:trade')), 'Mines stand here once somebody of yours has seen the land. What lies in the stores of others nobody can tell.'), h('ul', {}, ...rivals));
+  const others = (rivals.length > 0 || same) && h('section', { class: 'panel others' }, explained(h('div', { class: 'headline' }, h2.others, i.trade && keyed(button('Trade', () => i.realm('others:trade', 'trade'), 'way'), 'others:trade')), 'Mines stand here once somebody of yours has seen the land. What lies in the stores of others nobody can tell.'), same && h('p', { class: 'why', text: same }), rivals.length > 0 && h('ul', {}, ...rivals));
 
   const total = (n: string, word: string, says: string, to: HTMLElement, key: string, cls = ''): Button => { const b = keyed(button('', () => see(to), `total ${cls}`.trim()), `to:${key}`); b.append(h('span', {}, h('b', { text: n }), word), h('small', { text: says })); return b; };
   return {

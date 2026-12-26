@@ -4,20 +4,23 @@
 // so letters and pictures keep their size on a phone and on a desktop.
 import type { Good, Goods, SupplyGood, SupplyView } from '../shared/campaign';
 import { h } from '../ui/aar/dom';
-import { BUILDING_ICON, CARAVAN, KIT_ICON, MINE } from './building-icons';
+import { BUILDING_ICON, CARAVAN, KIT_ICON } from './building-icons';
 import { many, num } from './household';
 import { keyed, button, type Button } from './page';
-import { cap, goodsOf, goodsWords, listed } from './smiths';
+import { cap, goodsOf, goodsWords } from './smiths';
 
 /** What he can look at more closely. */
 export type Step = Good | 'foundry' | 'forge' | 'men';
 
 /** The colors of the metals: mixes of the five of the design guide. Fire for copper, pale light for tin, dusk stone for iron, gold for bronze. */
-interface Hue { readonly body: string; readonly core: string }
+interface Hue { readonly deep: string; readonly body: string; readonly core: string }
 const HUE: Readonly<Record<Good, Hue>> = {
-  copper: { body: '#E2662F', core: '#FFB385' }, tin: { body: '#A9A3BC', core: '#FFF5E0' }, iron: { body: '#6F7DA6', core: '#CDD6EE' },
-  bronze: { body: '#D99B2F', core: '#FFE3A0' }, arms: { body: '#F2BC55', core: '#FFF5E0' }, armor: { body: '#F2BC55', core: '#FFF5E0' },
+  copper: { deep: '#8A3216', body: '#E2622B', core: '#FFB27F' }, tin: { deep: '#5E5877', body: '#A9A3BC', core: '#F4EEE4' }, iron: { deep: '#36405F', body: '#6F7DA6', core: '#C6D1EE' },
+  bronze: { deep: '#7E4F12', body: '#D6962A', core: '#FFE09A' }, arms: { deep: '#8A5A1C', body: '#EDB64E', core: '#FFF1CC' }, armor: { deep: '#8A5A1C', body: '#EDB64E', core: '#FFF1CC' },
 };
+
+/** Pictures that are drawn once. */
+const urls = new Map<string, string>();
 
 // ---- the rivers ----
 
@@ -29,8 +32,8 @@ const el = (tag: string, attrs: Readonly<Record<string, string | number>>, ...ki
 };
 /** The places on a field of 1000 by 400. */
 const AT = {
-  copper: [70, 66], tin: [70, 200], iron: [70, 334], 'copper:store': [236, 66], 'tin:store': [236, 200], 'iron:store': [236, 334],
-  foundry: [405, 133], bronze: [572, 133], forge: [622, 318], arms: [806, 250], armor: [806, 350], men: [934, 236],
+  copper: [108, 70], tin: [108, 202], iron: [108, 334], 'copper:store': [246, 70], 'tin:store': [246, 202], 'iron:store': [246, 334],
+  foundry: [408, 134], bronze: [572, 134], forge: [622, 312], arms: [800, 238], armor: [800, 344], men: [928, 262],
 } as const;
 type Place = keyof typeof AT;
 const [W, H] = [1000, 400];
@@ -38,29 +41,53 @@ const at = (p: Place): string => `left:${(AT[p][0] / W) * 100}%;top:${(AT[p][1] 
 /** From place to place, level at both ends, or falling onto the second from above. */
 function way(from: Place, to: Place, falls = false): string {
   const [a, b] = AT[from], [c, d] = AT[to];
-  if (falls) return `M${a} ${b}C${c + 34} ${b} ${c + 14} ${b + 60} ${c} ${d}`;
-  if (b === d) return `M${a} ${b}H${c}`;
+  if (falls) return `M${a} ${b}C${c + 40} ${b} ${c + 26} ${b + 62} ${c + 6} ${b + 96}S${c - 6} ${d - 40} ${c} ${d}`;
   const m = (c - a) * 0.5;
-  return `M${a} ${b}C${a + m} ${b} ${c - m} ${d} ${c} ${d}`;
+  if (Math.abs(d - b) > 30) return `M${a} ${b}C${a + m} ${b} ${c - m} ${d} ${c} ${d}`;
+  // One that runs level winds a little, as water does.
+  const x = (a + c) / 2, y = (b + d) / 2, bend = Math.min(13, (c - a) / 20);
+  return `M${a} ${b}C${a + m * 0.35} ${b} ${a + m * 0.45} ${y - bend} ${x - m * 0.25} ${y - bend * 0.7}S${x + m * 0.3} ${y + bend} ${x + m * 0.55} ${y + bend * 0.8}S${c - m * 0.2} ${d} ${c} ${d}`;
 }
 
 /** Px of width for each that flows in a turn, on a phone. CSS makes all of it wider on a desktop. The scale stays the same from turn to turn and from realm to realm, so a strong one looks strong. */
 const WIDE = 1.15, LEAST = 3.5, MOST = 40;
 const width = (n: number): number => Math.min(MOST, LEAST + n * WIDE);
 
-interface Flow { readonly good: Good; readonly from: Place; readonly to: Place; readonly n: number; /** Something is on the road where nothing flows of itself. */ readonly carts?: boolean; readonly falls?: boolean }
+interface Flow { readonly good: Good; readonly from: Place; readonly to: Place; readonly n: number; /** Something is on the road where nothing flows of itself. */ readonly carts?: boolean; readonly falls?: boolean; /** A gap is why nothing flows. */ readonly hurts?: boolean }
 const line = (d: string, cls: string, w: number, color?: string): SVGElement => el('path', { d, class: cls, style: `--w:${Math.round(w * 10) / 10}px${color ? `;stroke:${color}` : ''}` });
 function river(f: Flow): SVGElement {
   const d = way(f.from, f.to, f.falls), hue = HUE[f.good], w = width(f.n);
-  if (!f.n) return el('g', { class: f.carts ? 'bed carts' : 'bed' }, line(d, 'bank', 11), line(d, 'floor', 8), line(d, 'crack', 8), ...(f.carts ? [line(d, 'cart', 6, hue.core)] : []));
-  return el('g', { class: 'river' }, line(d, 'glow', w + 16, hue.body), line(d, 'bank', w + 6), line(d, 'metal', w, hue.body), line(d, 'core', Math.max(1.4, w * 0.36), hue.core), line(d, 'run', Math.max(1.2, w * 0.62)));
+  if (!f.n) return el('g', { class: `bed${f.carts ? ' carts' : ''}${f.hurts ? ' hurts' : ''}` }, line(d, 'bank', 11), line(d, 'floor', 8.5), line(d, 'crack', 8.5), line(d, 'crack more', 4), ...(f.carts ? [line(d, 'cart', 6, hue.core)] : []));
+  // From the dark skin at the banks to the light in the middle, as metal that has just been poured.
+  return el('g', { class: 'river' }, line(d, 'glow', w + 12, hue.body), line(d, 'bank', w + 5), line(d, 'metal', w, hue.deep), line(d, 'metal', w * 0.8, hue.body), line(d, 'soft', w * 0.5, hue.core), line(d, 'core', Math.max(1.2, w * 0.17), hue.core), line(d, 'run', Math.max(1.6, w * 0.34)), line(d, 'run late', Math.max(1, w * 0.12)));
 }
 /** From the stores to the men nothing flows by itself: he hands it out in his cities. So it is a path of steps, lit while there is something to hand out. */
 const steps = (d: string, lit: boolean): SVGElement => line(d, lit ? 'steps lit' : 'steps', 4);
 
+/** The mountain the mines go into, in front of where the rivers begin. */
+const CLIFF: readonly (readonly [string, string])[] = [
+  ['cliff', 'M0 0H92L84 20 100 40 112 56V92L98 104 88 118 100 134 92 150 104 172 112 188V224L98 238 86 252 96 268 90 284 104 304 112 318V354L100 368 92 384 98 400H0z'],
+  // What lies in the shade, and the edges that the fire below still reaches.
+  ['shade', 'M92 0 84 20 100 40 112 56V92L98 104 88 118 100 134 92 150 104 172 112 188V224L98 238 86 252 96 268 90 284 104 304 112 318V354L100 368 92 384 98 400H78L72 380 86 360 94 344V318L80 300 68 286 74 268 62 252 80 234 94 218V190L82 172 70 148 78 132 64 116 80 98 94 86V58L80 44 62 28 70 12 60 0z'],
+  ['shade', 'M0 118 26 104 48 122 30 140 0 134zM0 252 22 242 44 256 18 276 0 270zM0 0H34L22 18 0 24zM0 372 28 362 50 382 44 400H0z'],
+  ['rim', 'M92 0 84 20 100 40 112 56M98 104 88 118 100 134M104 172 112 188M98 238 86 252 96 268M104 304 112 318M100 368 92 384 98 400'],
+];
+const rock = (d: string, cls: string): SVGElement => el('path', { d, class: cls });
+
+/** The mouth of a mine in the rock: lit from within when metal comes out of it, boarded up when there is none. */
+export function adit(good: Good, open: boolean): string {
+  const key = `adit:${good}:${open}`, had = urls.get(key);
+  if (had) return had;
+  const { body, core } = HUE[good], wood = open ? ['#E0A93A', '#8F6420'] : ['#737C95', '#474F66'], arch = 'M9 46V24C9 13 16 7 24 7s15 6 15 17v22z';
+  const url = `--i:url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><radialGradient id="g" cx=".5" cy=".9" r=".9"><stop offset="0" stop-color="${core}"/><stop offset=".45" stop-color="${body}"/><stop offset="1" stop-color="#12151D"/></radialGradient>
+    <path d="${arch}" fill="${open ? 'url(#g)' : '#0E1016'}"/>${open ? '' : '<path d="M9 22l30 9v5L9 27zM9 38l30-12v5L9 43z" fill="#5C6580"/>'}
+    <path d="M3.5 46V22h6.5v24zM38 46V22h6.5v24z" fill="${wood[0]}"/><path d="M8 46V22h2v24zM42.5 46V22h2v24z" fill="${wood[1]}"/><path d="M1.5 21.5 16 2.5h16l14.5 19-5 3.5L29 8.5H19L6.5 25z" fill="${wood[0]}"/><path d="M6.5 25 19 8.5h10L41.5 25l-1.8 1.2L28 10.5h-8L8.3 26.2z" fill="${wood[1]}"/></svg>`)}")`;
+  urls.set(key, url);
+  return url;
+}
+
 // ---- what lies in store ----
 
-const urls = new Map<string, string>();
 /** A pile, one piece for each four that lie there, so that a full store looks full. */
 export function pile(good: Good, now: number): string {
   const n = Math.min(10, Math.ceil(now / 4)), key = `${good}:${n}`, had = urls.get(key);
@@ -105,7 +132,7 @@ export function chainPicture(i: PictureInput): HTMLElement {
   const { chain: c } = i, good = (g: Good): SupplyGood => c.goods.find(x => x.good === g) ?? { good: g, now: 0, coming: 0, mined: 0, made: 0, used: 0 };
   const own = c.mines.filter(m => m.gives !== undefined), works = { foundry: c.works.filter(w => w.building === 'foundry'), forge: c.works.filter(w => w.building === 'forge') };
   const does = { foundry: { makes: totals(works.foundry.map(w => w.makes)), uses: totals(works.foundry.map(w => w.uses)) }, forge: { makes: totals(works.forge.map(w => w.makes)), uses: totals(works.forge.map(w => w.uses)) } };
-  const f = (g: Good, from: Place, to: Place, n: number | undefined, more: Partial<Flow> = {}): Flow => ({ good: g, from, to, n: n ?? 0, ...more });
+  const f = (g: Good, from: Place, to: Place, n: number | undefined, more: Partial<Flow> = {}): Flow => ({ good: g, from, to, n: n ?? 0, hurts: c.gaps.some(x => (x.kind === 'source' && x.good === g && from !== 'bronze') || (x.kind === 'works' && (x.good === to || (from === placeOf(x) && x.good !== 'armor' && x.good !== 'arms')))), ...more });
   const raw = (['copper', 'tin', 'iron'] as const).map(g => f(g, g, `${g}:store`, good(g).mined, { carts: good(g).coming > 0 }));
   const flows: Flow[] = [...raw,
     f('copper', 'copper:store', 'foundry', does.foundry.uses.copper), f('tin', 'tin:store', 'foundry', does.foundry.uses.tin), f('bronze', 'foundry', 'bronze', does.foundry.makes.bronze),
@@ -113,7 +140,8 @@ export function chainPicture(i: PictureInput): HTMLElement {
   const lit = (g: Good): boolean => good(g).now > 0;
   const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'none', 'aria-hidden': 'true', class: 'rivers' },
     // Beds first, so that a river that meets one runs over it.
-    ...flows.filter(x => !x.n).map(river), steps(`M${AT.arms}C870 250 870 262 934 262`, lit('arms')), steps(`M${AT.armor}C884 350 884 276 934 276`, lit('armor')), ...(i.bronzeMen ? [steps(`M${AT.bronze}C700 104 850 96 934 200`, lit('bronze'))] : []), ...flows.filter(x => x.n).map(river));
+    ...flows.filter(x => !x.n).map(river), steps(`M${AT.arms}C856 238 870 262 928 262`, lit('arms')), steps(`M${AT.armor}C868 344 880 290 928 290`, lit('armor')), ...(i.bronzeMen ? [steps(`M${AT.bronze}C690 116 860 110 928 220`, lit('bronze'))] : []), ...flows.filter(x => x.n).map(river),
+    ...CLIFF.map(([cls, d]) => rock(d, cls)));
 
   const seals = (s: Step): HTMLElement | false => { const n = c.gaps.flatMap((g, k) => (placeOf(g) === s ? [k + 1] : [])); return n.length > 0 && h('span', { class: 'seals' }, ...n.map(k => h('i', { class: 'seal' }, h('span', { text: num(k) })))); };
   const gapsAt = (s: Step): string => c.gaps.filter(g => placeOf(g) === s).map(g => ` ${g.text}`).join('');
@@ -131,7 +159,7 @@ export function chainPicture(i: PictureInput): HTMLElement {
   const mines = (['copper', 'tin', 'iron'] as const).flatMap(g => {
     const x = good(g), of = own.filter(m => m.metal === g), big = of.filter(m => m.major).length;
     return [node(g, g, `mine ${g} ${x.mined ? 'flows' : 'dry'}`, `${cap(g)}. ${of.length ? `${many(of.length, 'mine')} ${of.length === 1 ? 'gives' : 'give'} ${num(x.mined)} a turn.` : 'You have no mine of it.'} ${stock(x)}${gapsAt(g)}`,
-      h('span', { class: 'pic art', 'aria-hidden': 'true', style: MINE }), h('span', { class: 'tag' }, h('span', { class: 'nm', text: cap(g) }), x.mined ? h('b', { text: `+${num(x.mined)}` }) : h('b', { class: 'none', text: 'No mine' }), of.length > 0 && h('small', { class: 'long', text: `${many(of.length, 'mine')}${big ? `, ${num(big)} large` : ''}` })), seals(g)),
+      h('span', { class: 'tag' }, h('span', { class: 'nm', text: cap(g) }), x.mined ? h('b', { text: `+${num(x.mined)}` }) : h('b', { class: 'none', text: 'No mine' }), of.length > 0 && h('small', { class: 'long', text: `${many(of.length, 'mine')}${big ? `, ${num(big)} large` : ''}` })), h('span', { class: 'adit', 'aria-hidden': 'true', style: adit(g, x.mined > 0) }), seals(g)),
     node(`${g}:store`, g, `store ${x.now ? '' : 'empty'}`, '', h('span', { class: 'pile', style: pile(g, x.now) }), h('span', { class: 'tag' }, h('b', { text: num(x.now) }), cart(x.coming)))];
   });
   const smithy = (b: 'foundry' | 'forge'): Button => {
@@ -149,10 +177,11 @@ export function chainPicture(i: PictureInput): HTMLElement {
   const { units, arms, armor } = c.men, part = (n: number): number => (units ? Math.round((n / units) * 100) : 0);
   const men = node('men', 'men', `men ${arms || armor ? 'armed' : ''}`, `Your men. ${num(arms)} of ${many(units, 'unit')} carry arms, and ${num(armor)} wear armor.${gapsAt('men')}`,
     h('span', { class: 'ranks', 'aria-hidden': 'true', style: `${RANKS};--p:${part(arms)}%` }), h('span', { class: 'tag' }, h('span', { class: 'nm', text: 'Men' }),
-      ...(['arms', 'armor'] as const).map(p => h('span', { class: 'share' }, h('span', { class: 'pic', 'aria-hidden': 'true', style: KIT_ICON[p] }), h('b', { text: num(p === 'arms' ? arms : armor) }), h('small', { text: `of ${num(units)}` })))), seals('men'));
+      ...(['arms', 'armor'] as const).map(p => h('span', { class: (p === 'arms' ? arms : armor) ? 'share' : 'share none' }, h('span', { class: 'pic', 'aria-hidden': 'true', style: KIT_ICON[p] }), h('b', { text: num(p === 'arms' ? arms : armor) }), h('small', { text: `of ${num(units)}` })))), seals('men'));
 
+  // What all of it is for, in one line.
+  const out = goodsOf(totals(c.works.map(w => w.makes))).filter(g => g !== 'bronze' || !does.forge.makes.arms), all = totals(c.works.map(w => w.makes));
+  const yields = h('p', { class: `yields${out.length ? '' : ' none'}` }, ...(out.length ? out.flatMap((g, k): (Node | string)[] => [...(k ? [' and '] : []), h('b', { text: num(all[g]!) }), ` ${g}`]) : ['Nothing made yet']), out.length > 0 && h('small', { text: 'a turn' }));
   return h('div', { class: `chain${c.gaps.length ? '' : ' whole'}`, role: 'group', 'aria-label': `Your metal from the mine to the men. ${c.gaps.length ? `${many(c.gaps.length, 'gap')}.` : 'Nothing is missing.'}` },
-    svg as unknown as HTMLElement, ...mines, smithy('foundry'), store('bronze'), smithy('forge'), store('arms'), store('armor'), men);
+    svg as unknown as HTMLElement, yields, ...mines, smithy('foundry'), store('bronze'), smithy('forge'), store('arms'), store('armor'), men);
 }
-/** "Bronze, arms": what his smiths make now. */
-export const makesNow = (c: SupplyView): string => listed(goodsOf(totals(c.works.map(w => w.makes))));
