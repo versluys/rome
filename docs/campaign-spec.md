@@ -717,6 +717,17 @@ The rules are in `src/campaign/built.ts` (what stands, and what a capture leaves
 - **In the state** (`built`, `works`) are only places that are no longer as they began, so a campaign in which nobody builds and nothing is taken is the same as before.
 - **No walls:** measured battles show that a wall hardly changes who wins.
 
+## How a city grows
+
+Issue #352, the second part. Eric, Dec 25: "how do cities grow and improve?", then "All three parts, buildings first".
+
+- **Three things have to go well in its region,** all at once, for some turns in a row: the pool of men is full or nearly so, everybody of the faction is fed, and no army of an enemy stands in the region. One bad turn starts the count again. So low taxes are the way to grow, because they fill the region sooner, and high taxes the way to pay for a war now.
+- **Then he pays,** and the place grows by one size some turns later. It takes the place's one work, so nothing else goes up in it meanwhile. An enemy in the region stops the work for that turn and does not end it. A place that is taken loses the work and its coin, and keeps its size.
+- **How far.** A town to size 3, a capital to size 5. A town never becomes a capital.
+- **What it brings** is what size brings everywhere: coin from its people, men, room for buildings and grain, training places, a larger garrison in a steward's hands. A place that grows begins with no new building.
+- **New towns** (#316) grow by the same rule. This is what makes one worth its price.
+- **The other factions** do not grow their cities yet. That is #353. The rule is written for any faction.
+
 ## Settling a battle
 
 Eric, Dec 24, wanted to settle hopeless battles without playing them. Since #326 every battle on land can be settled. The aim: a settled battle is won as often, and costs as many men, as the same battle fought in the real battle rules with the computer on both sides. The rule and its numbers are read off such battles: "Settling: the measured battles".
