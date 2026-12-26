@@ -3,6 +3,7 @@
 // 3D code, and Babylon's engine is a layer over the same browser calls that gives none of the three.
 //
 //   cue -> its own volume and left/right -> under -> trim -> limiter -> effects volume -> master -> speaker
+//   piece of music -> its own volume -> aside -> music volume -> master (tune.ts)
 //
 // `under` steps back for a moment when something big lands (a charge going home, a unit breaking). The
 // big sounds themselves go straight to the trim. Which sounds are big, and which gives way when every
@@ -13,8 +14,9 @@
 import { openContext, type OpenContext } from './device';
 import { loopBuffer } from './loop';
 import { urlOf } from './manifest';
-import { BIG, db, LOOP, lufsOf, NOTED, rankOf as rankIn, STEP, together, volume } from './mix';
+import { BIG, db, LOOP, lufsOf, NOTED, OUT, rankOf as rankIn, STEP, together, volume } from './mix';
 import { BUSES, type Bus, type SoundSettings } from './settings';
+import { StepBack, Tune } from './tune';
 
 /**
  * The limiter catches the peaks when many blows land at once. A browser's limiter also makes everything
@@ -41,6 +43,22 @@ export interface MapOut extends SoundOut {
   rest(cue: string): void;
 }
 
+/** What music needs of the engine: one piece at a time. */
+export interface MusicOut {
+  has(cue: string, load?: boolean): 'yes' | 'soon' | 'no';
+  /** Sound is on, not muted, and the music slider is not at the bottom. */
+  readonly hears: boolean;
+  /** A season or a piece of news sounds now. */
+  readonly calling: boolean;
+  /** The piece that is on. */
+  readonly tune: string | null;
+  beginTune(cue: string, gain: number): boolean;
+  levelTune(gain: number): void;
+  endTune(seconds: number): void;
+  /** The piece that was loaded is not wanted after all. */
+  letGo(): void;
+}
+
 interface Voice { readonly src: AudioBufferSourceNode; readonly gain: GainNode }
 interface Shot extends Voice { readonly cue: string; readonly g: number; readonly from: number; readonly until: number }
 interface Bed extends Voice { readonly pan: StereoPannerNode; g: number; p: number; r: number; /** Since when it has been silent. */ idle: number }
@@ -55,26 +73,28 @@ const GIVE_WAY = 0.02;
 /** What a big moment did, for QA: how loud it was heard, and how far above the crowd, the blows and all else that is smaller, dB. */
 export interface Moment { readonly cue: string; /** Seconds since sound began. */ readonly at: number; readonly lufs: number; readonly over: number; readonly pan: number }
 
-export interface EngineDeps { open?: OpenContext; fetchBytes?: (url: string) => Promise<ArrayBuffer>; resolve?: (path: string) => string | undefined; /** Unpack a loop only when it is first asked for, and drop it when it has not been heard for a while. For the map, which has many and plays few. */ lazy?: boolean }
+export interface EngineDeps { open?: OpenContext; fetchBytes?: (url: string) => Promise<ArrayBuffer>; resolve?: (path: string) => string | undefined; /** Unpack a loop only when it is first asked for, and drop it when it has not been heard for a while. For the map, which has many and plays few. */ lazy?: boolean; /** Pieces of music. They take no place, are loaded only when asked for, and at most one is unpacked. */ music?: readonly string[] }
 
 const fetchFile = async (url: string): Promise<ArrayBuffer> => { const r = await fetch(url); if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.arrayBuffer(); };
 
-export class SoundEngine implements MapOut {
+export class SoundEngine implements MapOut, MusicOut {
   private ctx: AudioContext | null = null;
   private refused = false;
   private bus: Record<Bus, GainNode> | null = null;
   private master: GainNode | null = null;
   private sum: AudioNode | null = null;
   private under: GainNode | null = null;
-  /** The step back as it was asked for, to know its level at any moment: down at `at`, up again from `end`. */
-  private step = { at: 0, end: 0, from: 1, to: 1 };
+  private step: StepBack | null = null;
+  private music: Tune | null = null;
+  /** The piece of music that is wanted: loading, unpacked or playing. */
+  private piece: string | null = null;
   private readonly bytes = new Map<string, Promise<ArrayBuffer | null>>();
   private readonly decoded = new Map<string, Promise<AudioBuffer | null>>();
   /** Decoded recordings per cue, filled as they load. */
   private readonly ready = new Map<string, AudioBuffer[]>();
   private readonly voices = new Set<Shot>();
   private readonly beds = new Map<string, Bed>();
-  /** Lazy loops that are being unpacked, and when each that is ready was last wanted. */
+  /** Lazy sounds that are being unpacked, and when each loop that is ready was last wanted. */
   private readonly asked = new Set<string>(); private readonly wanted = new Map<string, number>();
   private closed = false;
   private readonly forget: () => void;
@@ -107,21 +127,16 @@ export class SoundEngine implements MapOut {
 
   private rank(cue: string): number { return this.loops.includes(cue) ? LOOP : rankIn(cue); }
 
-  /** How far everything smaller has stepped back at a time, 1 is not at all. */
-  private stepped(t: number): number {
-    const { at, end, from, to } = this.step, down = (x: number): number => to + (from - to) * Math.exp(-(x - at) / STEP.down);
-    return t < at ? from : t < end ? down(t) : 1 + (down(end) - 1) * Math.exp(-(t - end) / STEP.back);
-  }
-
   /**
    * How loud each cue is heard at a moment (now, unless told), LUFS, from the loudness of its files and
    * the volumes in force. It does not count what the limiter takes off.
    */
   heard(t = this.ctx?.currentTime ?? 0): Record<string, number> {
-    const all: Record<string, number[]> = {}, fx = this.settings.mute ? 0 : this.settings.gain('fx'), under = this.stepped(t);
+    const all: Record<string, number[]> = {}, fx = this.settings.mute ? 0 : this.settings.gain('fx'), under = this.step?.level(t) ?? 1, { tune } = this, music = this.settings.mute ? 0 : this.settings.gain('music') * (this.music?.gainAt(t) ?? 0);
     const add = (cue: string, g: number): void => { if (g * fx > 1e-4) (all[cue] ??= []).push(lufsOf(cue) + db(g * fx * (this.rank(cue) < BIG ? under : 1))); };
     for (const [cue, b] of this.beds) add(cue, b.g);
     for (const v of this.voices) if (v.from <= t && t < v.until) add(v.cue, v.g);
+    if (tune && music > 1e-4) all[tune] = [lufsOf(tune) + db(music)];
     return Object.fromEntries(Object.entries(all).map(([cue, l]) => [cue, together(l)]));
   }
 
@@ -137,7 +152,7 @@ export class SoundEngine implements MapOut {
   }
 
   /** Fetch the files ahead of the first tap, so the first blow can already be heard. */
-  preload(): void { for (const files of Object.values(this.cues)) for (const f of files) void this.fetch(f); }
+  preload(): void { for (const [cue, files] of Object.entries(this.cues)) if (!this.isMusic(cue)) for (const f of files) void this.fetch(f); }
 
   /** Call from a tap, click or key: browsers allow sound only from there. Safe to call every time. */
   wake(): void {
@@ -170,16 +185,14 @@ export class SoundEngine implements MapOut {
     this.voices.add(v); this.peak = Math.max(this.peak, this.playing);
     src.start(from);
     if (o.stepBack) this.stepBack(volume(-o.stepBack), Math.max(ctx.currentTime, from - STEP.lead));
+    if (rank >= BIG) this.music?.stepAside(from, v.until);
     if (rank >= BIG || NOTED.has(cue)) this.note(v, o.pan);
     return true;
   }
 
   /** Everything smaller goes down to this volume at a moment, holds, and comes back. */
   private stepBack(to: number, at: number): void {
-    const s = this.step, p = this.under!.gain, from = this.stepped(at);
-    if (at < s.end) to = Math.min(to, s.to); // never up in the middle of a deeper one
-    this.step = { at, end: at + STEP.hold, from, to };
-    p.cancelScheduledValues(this.ctx!.currentTime); p.setTargetAtTime(to, at, STEP.down); p.setTargetAtTime(1, at + STEP.hold, STEP.back);
+    this.step!.go(to, at, at + STEP.hold, this.ctx!.currentTime);
   }
 
   private note(v: Shot, pan: number): void {
@@ -189,12 +202,15 @@ export class SoundEngine implements MapOut {
     if (this.moments.length > 40) this.moments.shift();
   }
 
-  private lazy(cue: string): boolean { return !!this.deps.lazy && this.loops.includes(cue); }
+  private isMusic(cue: string): boolean { return this.deps.music?.includes(cue) === true; }
+  /** Unpacked only when it is asked for. */
+  private lazy(cue: string): boolean { return this.isMusic(cue) || (!!this.deps.lazy && this.loops.includes(cue)); }
 
   has(cue: string, load = false): 'yes' | 'soon' | 'no' {
     const files = this.cues[cue], ctx = this.ctx;
     if (this.closed || this.refused || !files?.length || files.every(f => this.skipped.includes(f))) return 'no';
     if (this.ready.get(cue)?.length) return 'yes';
+    if (load && this.isMusic(cue) && this.piece !== cue) { this.letGo(); if (this.piece) return 'soon'; this.piece = cue; } // one at a time
     if (load && ctx && this.lazy(cue) && !this.asked.has(cue)) { this.asked.add(cue); void this.decode(ctx, cue).finally(() => this.asked.delete(cue)); }
     return 'soon';
   }
@@ -229,20 +245,40 @@ export class SoundEngine implements MapOut {
     if (Math.abs(b.r - rate) > 0.004) { b.r = rate; glide(b.src.playbackRate, rate, ctx.currentTime, 0.4); }
   }
 
+  // ---- music ----
+
+  get hears(): boolean { return !this.closed && this.state === 'on' && !this.settings.mute && this.settings.gain('music') > 0; }
+  get calling(): boolean { for (const v of this.voices) if (this.rank(v.cue) >= BIG) return true; return false; }
+  get tune(): string | null { return this.music?.cue ?? null; }
+  beginTune(cue: string, gain: number): boolean {
+    const buf = this.ready.get(cue)?.[0];
+    if (!buf || !this.music || this.music.left > 0 || !this.hears) return false;
+    this.music.begin(cue, buf, gain, () => this.drop());
+    return true;
+  }
+  levelTune(gain: number): void { this.music?.level(gain); }
+  endTune(seconds: number): void { this.music?.end(seconds); }
+  letGo(): void { if (!this.music?.left) this.drop(); }
+  /** Nothing holds the unpacked piece any longer. Its packed file stays, half a megabyte. */
+  private drop(): void { const cue = this.piece; if (!cue) return; this.piece = null; this.ready.delete(cue); for (const f of this.cues[cue] ?? []) this.decoded.delete(f); }
+
+  /** Everything but the music, which goes its own way (map-music.ts). */
   silence(): void {
     const now = this.ctx?.currentTime ?? 0;
     for (const v of this.voices) { glide(v.gain.gain, 0, now, 0.02); v.src.stop(now + 0.12); }
     for (const b of this.beds.values()) if (b.g !== 0) { b.g = 0; glide(b.gain.gain, 0, now, 0.03); }
   }
 
-  /** Fade out, stop everything and let go of every sound. It cannot be opened again. */
+  /** Fade out, stop everything and let go of every sound. It cannot be opened again. Music takes longer to fade, over whatever comes next. */
   close(): void {
     if (this.closed) return;
-    this.closed = true; this.forget(); this.onSkip = () => undefined;
-    const { ctx, master } = this;
-    try { this.silence(); if (ctx) for (const b of this.beds.values()) b.src.stop(ctx.currentTime + 0.2); } finally {
-      this.voices.clear(); this.beds.clear(); this.ready.clear(); this.decoded.clear(); this.bytes.clear(); this.wanted.clear(); this.ctx = null;
-      if (master) setTimeout(() => master.disconnect(), 300); // after the fade
+    this.closed = true; this.onSkip = () => undefined;
+    const { ctx, master, music } = this; let left = 0;
+    // The volumes and the mute hold until the last of it is gone.
+    const gone = (): void => { this.forget(); master?.disconnect(); this.ctx = this.music = null; };
+    try { this.silence(); if (ctx) for (const b of this.beds.values()) b.src.stop(ctx.currentTime + 0.2); music?.end(OUT); left = music?.left ?? 0; } finally {
+      this.voices.clear(); this.beds.clear(); this.ready.clear(); this.decoded.clear(); this.bytes.clear(); this.wanted.clear(); this.piece = null;
+      if (master) setTimeout(gone, 300 + left * 1000); else gone();
     }
   }
 
@@ -254,7 +290,8 @@ export class SoundEngine implements MapOut {
     for (const k of ['threshold', 'knee', 'ratio', 'attack', 'release'] as const) lim[k].value = LIMITER[k];
     trim.gain.value = 10 ** (-LIMITER.lift / 20);
     trim.connect(lim).connect(this.bus.fx); this.sum = trim;
-    this.under = ctx.createGain(); this.under.connect(trim);
+    this.under = ctx.createGain(); this.under.connect(trim); this.step = new StepBack(this.under.gain, STEP.down, STEP.back);
+    if (this.deps.music) this.music = new Tune(ctx, this.bus.music);
     this.applyVolumes();
   }
 
@@ -279,8 +316,8 @@ export class SoundEngine implements MapOut {
   private decodeFile(ctx: AudioContext, file: string): Promise<AudioBuffer | null> {
     let p = this.decoded.get(file);
     if (!p) {
-      // Unpacking uses the packed bytes up. A lazy loop may be wanted again, so it gives away a copy.
-      const again = !!this.deps.lazy && this.loops.some(c => this.cues[c]?.includes(file));
+      // Unpacking uses the packed bytes up. A loop of the map or a piece of music may be wanted again, so it gives away a copy.
+      const again = Object.keys(this.cues).some(c => this.lazy(c) && this.cues[c]!.includes(file));
       p = this.fetch(file).then(raw => (raw && !this.closed ? ctx.decodeAudioData(again ? raw.slice(0) : raw) : null)).catch(e => this.skip(file, 'this browser cannot play it', e))
         .finally(() => { if (!again) this.bytes.delete(file); }); // the packed bytes are no longer needed
       this.decoded.set(file, p);
@@ -291,7 +328,7 @@ export class SoundEngine implements MapOut {
   private async decode(ctx: AudioContext, cue: string): Promise<void> {
     const loop = this.loops.includes(cue);
     await Promise.all(this.cues[cue]!.map(async file => {
-      const buf = await this.decodeFile(ctx, file); if (!buf || this.closed) return;
+      const buf = await this.decodeFile(ctx, file); if (!buf || this.closed || (this.isMusic(cue) && this.piece !== cue)) return; // let go while it was loading
       const at = this.ready.get(cue) ?? [];
       at.push(loop ? loopBuffer(ctx, buf, file) : buf); this.ready.set(cue, at);
     }));

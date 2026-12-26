@@ -5,7 +5,7 @@
 // loses anything below about -35 in a normal room. "Heard" is what leaves the speaker with the effects
 // slider where it starts.
 import { MAP_SORTS } from './map-cues';
-import { DEFAULT_FX } from './settings';
+import { DEFAULT_FX, DEFAULT_MUSIC } from './settings';
 
 export const NEAR = 'clash.near', CROWD = 'clash.crowd', FEET = 'march.feet', MURMUR = 'march.murmur';
 export const HOOVES = 'hooves.run', HIT = 'charge.hit', ROAR = 'charge.roar', BOW = 'bow.loose', JAVELIN = 'javelin.throw';
@@ -39,6 +39,8 @@ const db = (v: number): number => 20 * Math.log10(v);
 export const volume = (decibels: number): number => 10 ** (decibels / 20);
 /** The effects slider starts at 0.8, which lets 0.64 through: 3.9 dB down (settings.ts). */
 export const START_DB = db(DEFAULT_FX);
+/** The music slider starts at 0.7, which lets 0.49 through: 6.2 dB down. */
+export const START_MUSIC_DB = db(DEFAULT_MUSIC);
 /** Ten times the men sound this much louder, dB. Ten times the sound would be 10; a little less lets 40 men be heard. */
 const PER_TENFOLD = 7;
 /** Turns loudness into shares that can be added up, man by man, and back. */
@@ -107,6 +109,14 @@ export const STEP_BACK = { hit: 11, break: 10 } as const;
  * Then how fast it goes down, how long it stays there, and how fast it comes back.
  */
 export const STEP = { lead: 0.07, down: 0.012, hold: 0.47, back: 0.4 } as const;
+
+/**
+ * Music steps back this much, dB, for as long as a big sound lasts: a season or news on the map. Seconds: it begins `lead`
+ * before the sound, slowly enough to be no cut, and starts to come back `early` before the sound has died away.
+ */
+export const ASIDE = { by: 16, lead: 0.07, down: 0.15, early: 0.6, back: 0.9 } as const;
+/** Music that has to go fades out over this long, seconds. */
+export const OUT = 2.5;
 
 /** One step of a value easing toward where it should be. */
 export const ease = (v: number, to: number, dt: number, up: number, down: number): number => v + (to - v) * (1 - Math.exp(-dt / (to > v ? up : down)));

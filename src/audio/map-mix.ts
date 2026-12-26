@@ -39,6 +39,12 @@ export const SAID: Readonly<Record<string, number>> = {
 /** While these land the rest steps back this much, dB. */
 export const BACK = { news: 9, season: 5 } as const;
 
+/**
+ * Music, LUFS, with the music slider where it starts. Under the place and the wind together near the ground (-31.4) and
+ * at the height the map opens at (-32.9), over the bare wind from high up. Under a city or the menu this much softer, dB.
+ */
+export const MUSIC = -34, COVERED = 4;
+
 /** Seconds in which one place fades into the next, and in which what moves is there and gone. */
 export const FADE = 1.6, MOVE_UP = 0.25, MOVE_DOWN = 0.6;
 /** Over dry country it is the same wind, played slower: lower and emptier. */
