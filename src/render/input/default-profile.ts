@@ -25,6 +25,7 @@ import type { BattleActions } from './actions';
 import { pickAt } from './pick';
 import type { Placer } from './placer';
 import type { InputPrefs } from './prefs';
+import { guardSecondPress } from './second-press';
 
 /** The touch controls, for the controls overlay. Keep in step with the code below. */
 export const TOUCH_CONTROLS: readonly (readonly [string, string])[] = [
@@ -60,6 +61,8 @@ export function installDefaultProfile(act: BattleActions, d: ProfileDeps): Input
   const { canvas, scene, camera, session, sel, hud, minimap, prefs, placer } = d;
   /** With the desktop profile on, the mouse belongs to desktop-profile.ts; touch and pen stay here. */
   const ignored = (pointerType: string | undefined): boolean => pointerType === 'mouse' && prefs.desktop;
+
+  const pressed = guardSecondPress(); // before every other listener, so that they never see the press it stops
 
   // ---------- battlefield pointer gestures: camera ----------
   const ptrs = new Map<number, Ptr>();
@@ -115,6 +118,25 @@ export function installDefaultProfile(act: BattleActions, d: ProfileDeps): Input
   canvas.addEventListener('lostpointercapture', ptrEnd);
   canvas.addEventListener('contextmenu', e => e.preventDefault());
 
+  // A second finger on a button, a card or the small map puts the held units back too (#124). The first finger is then
+  // forgotten, so it does not drag the map away. A browser makes no click of a tap while another finger is down, so the
+  // tap is passed on here; should one come after all, it is not counted twice.
+  let tap: { id: number; x: number; y: number; on: Element } | null = null, passed: { on: Element; t: number } | null = null;
+  window.addEventListener('pointerdown', e => {
+    if (!grab || e.pointerId === grab.id || e.target === canvas) return;
+    letGo(); ptrs.clear(); lastMid = null;
+    if (e.pointerType === 'touch' && !e.isPrimary && e.target instanceof Element && !e.target.closest(':disabled')) tap = { id: e.pointerId, x: e.clientX, y: e.clientY, on: e.target };
+  }, whileOpen({ capture: true }));
+  const tapEnd = (e: PointerEvent): void => {
+    const t = tap; if (t?.id !== e.pointerId) return;
+    tap = null;
+    if (e.type !== 'pointerup' || Math.hypot(e.clientX - t.x, e.clientY - t.y) > GRAB_PX) return;
+    passed = { on: t.on, t: e.timeStamp };
+    t.on.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: e.clientX, clientY: e.clientY, detail: 1 }));
+  };
+  window.addEventListener('pointerup', tapEnd, whileOpen()); window.addEventListener('pointercancel', tapEnd, whileOpen());
+  window.addEventListener('click', e => { if (e.isTrusted && passed && e.target === passed.on && e.timeStamp - passed.t < 400) { passed = null; e.stopImmediatePropagation(); } }, whileOpen({ capture: true }));
+
   // ---------- battlefield taps: selection and orders ----------
   const handleTap = (evt: IMouseEvent, dbl: boolean): void => {
     if (!session.commanding || startShown()) return;
@@ -161,7 +183,9 @@ export function installDefaultProfile(act: BattleActions, d: ProfileDeps): Input
   for (const b of document.querySelectorAll<HTMLElement>('[data-sp]')) b.onclick = () => act.setSpeed(Number(b.dataset.sp));
 
   // ---------- overlays ----------
-  on('bBegin', () => act.begin(false)); on('bSetup', act.setUp); on('sBegin', () => act.begin(false)); on('sReset', act.resetLayout); on('bWatch', () => act.begin(true));
+  // These change what lies under the finger or the cursor, so the second half of a double press must not count.
+  const turnsPage = (id: string, f: () => void): void => { $(id).onclick = e => { pressed(e); f(); }; };
+  turnsPage('bBegin', () => act.begin(false)); turnsPage('bSetup', act.setUp); turnsPage('sBegin', () => act.begin(false)); turnsPage('bWatch', () => act.begin(true)); on('sReset', act.resetLayout);
   on('bKeep', act.closeEndScreen); on('bAgain', () => { act.closeEndScreen(); act.restart(); }); on('restart', act.restart);
 
   // ---------- minimap: tap to fly there; the corner button opens the full map ----------
