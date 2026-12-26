@@ -213,10 +213,11 @@ export const KIT_MEN = { foot: 10, riders: 5 } as const;
 export const KIT_COIN = { arms: 3, armor: 5 } as const;
 /**
  * What men are worth with arms, with armor and with both, for 100 without: wherever armies are compared or a battle is settled.
- * `plated`: types that wear KIT_PLATED points of armor anyway. Measured by the Sim ("Arms and armor" in docs/sim-spec.md) for
- * strengths to the tenth power, and checked on armies out of campaigns with tests/campaign/settling/kits.ts.
+ * `plated`: types that wear KIT_PLATED points of armor anyway. The Sim measured 115, 115 and 132 between equal armies, and 106 and
+ * 122 for `plated` ("Arms and armor" in docs/sim-spec.md). Armies out of campaigns that are fewer and better armed than their enemy
+ * win less than that says: the battles fit 108, 106 and 120. These are between the two ("Settling" in docs/campaign-spec.md).
  */
-export const KIT_WORTH = { plain: { arms: 115, armor: 115, both: 132 }, plated: { arms: 115, armor: 106, both: 122 } } as const;
+export const KIT_WORTH = { plain: { arms: 111, armor: 111, both: 124 }, plated: { arms: 111, armor: 104, both: 115 } } as const;
 export const KIT_PLATED = 8;
 /** Who has a forge sends for iron, or for finished pieces, while he has fewer than this of what it makes. Two units on foot. So whoever arms nobody soon stops paying. */
 export const KIT_AIM = 16;
