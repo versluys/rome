@@ -212,7 +212,7 @@ class OpenGame implements CampaignView, Table {
   }
   private pan(hex: string): void { const c = this.map?.camera, at = this.armies?.ground.net.centre(hex); if (c && at) c.panBy(at[0] - c.tx, at[1] - c.tz); }
   /** Any hex, near enough to see what lies there: a mine, or a gap in the supply chain (#359). */
-  showHex(hex: string): void { this.map?.visit('', hex); }
+  showHex(hex: string): void { this.armies?.select(null); this.map?.visit('', hex); this.map?.pin(hex); }
   showForce(f: Pick<ForceView, 'kind' | 'id' | 'hex'>): void { this.armies?.showForce(f); }
   private showTowns(list: readonly NewTown[]): void {
     const now = [...list].sort((a, b) => (a.id < b.id ? -1 : 1));

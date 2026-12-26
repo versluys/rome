@@ -125,6 +125,7 @@ export interface MapView {
   /** Towns founded in this campaign, and those being built (#316): these and no others. */ setFounded(list: readonly NewTown[]): void;
   /** The places that have grown or built something, or are at it (#352): these and no others. Each changes before his eyes once it is on the screen. */ setCities(list: readonly City[]): void;
   /** Go near enough to a place to see it, with its name, and show once more how it changed last (#352). `hex`: where to go when nothing is drawn of it. */ visit(id: string, hex: string, what?: Moment): void;
+  /** Put up the card of a hex, as a tap on it would. */ pin(hex: string): void;
   /** A card lies over the map: changes wait until it is gone. */ cover(on: boolean): void;
   /** The places whose last change he has not seen on the map. */ unseen(): string[];
   /** Stop drawing and input while something covers the map. */ pause(on: boolean): void;
@@ -294,11 +295,11 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
   const showOwn = (live: boolean): void => {
     const holder = new Map(placesNow(regionsNow, heldNow).map(p => [p.id, p.style])), of = new Map(cities.map(c => [c.id, c])), list: Place[] = [];
     const one = (id: string, about: unknown, make: () => Place): void => { const key = JSON.stringify(about), have = made.get(id); if (have?.key === key) { list.push(have.p); return; } const p = make(); made.set(id, { key, p }); list.push(p); };
-    const life = ({ id: _, size: __, ...rest }: City): Pick<Place, 'city'> => { const { shipyard, ...stands } = rest.stands ?? {}, land = { ...rest, stands, ...(rest.work?.building === 'shipyard' && { work: undefined }) }; return Object.keys(stands).length || land.work || land.grows || land.burnt ? { city: land } : {}; };
+    const life = ({ id: _, size: __, lit: ___, ...rest }: City): Pick<Place, 'city'> => { const { shipyard, ...stands } = rest.stands ?? {}, land = { ...rest, stands, ...(rest.work?.building === 'shipyard' && { work: undefined }) }; return Object.keys(stands).length || land.work || land.grows || land.burnt ? { city: land } : {}; };
     for (const t of newTowns) {
       const c = of.get(`town:${t.id}`);
       const size = c?.size ?? t.size;
-      one(`town:${t.id}`, [t.by, size, t.turns, t.burnt, c], () => {
+      one(`town:${t.id}`, [t.by, size, t.turns, t.burnt, c && life(c)], () => {
         const [x, z] = spotOf(t), works = t.burnt ? { turns: t.turns ?? 1, burnt: true as const } : t.turns === undefined ? undefined : { turns: t.turns }, [cx, cz] = hexCenter(...(t.hex.split(',').map(Number) as [number, number]), networkGrid.meta.radiusM);
         return { post: [cx / 1000, cz / 1000], id: `town:${t.id}`, x, z, size, style: t.by, hex: t.hex, founded: true, color: FACTION_COLORS[t.by], ...(size > 1 && { born: 1 as const }), ...(c && !works && life(c)), ...(works && { works }) };
       });
@@ -318,6 +319,7 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
       if (q) one(`slip:${q.h.id}`, [yard, by], () => ({ id: `slip:${q.h.id}`, slip: q.h.id, x: q.at.x, z: q.at.z, size: 1, style: by, ...(q.h.hex && { hex: q.h.hex }), city: yard }));
     }
     towns?.setOwn(list, live);
+    towns?.setLit(new Map(cities.flatMap(c => (c.lit ? [[c.id, c.lit] as const] : []))));
     clearTrees();
     moved = dirty = true;
   };
@@ -497,7 +499,7 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
 
   // Draw only when something changed, to spare the phone's battery while the map sits still.
   let last = performance.now(), paused = false, lastDrawn = last, unready = true;
-  const draw = (): void => { const now = performance.now(); sea?.tick((now - lastDrawn) / 1000, camera.dist); lastDrawn = now; scene.render(); };
+  const draw = (rested = false): void => { const now = performance.now(); sea?.tick((now - lastDrawn) / 1000, camera.dist); towns?.burn(Math.min(0.25, (now - lastDrawn) / 1000), rested); lastDrawn = now; scene.render(); };
   const frame = (): void => {
     const now = performance.now();
     const dt = Math.min(0.1, (now - last) / 1000);
@@ -514,7 +516,7 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
     moments.tick(dt);
     // Shaders compile in the background; keep drawing until every mesh is ready.
     if (!dirty && unready) { unready = !scene.isReady(); dirty = unready; }
-    if (!dirty) { if (went === 'wave') draw(); return; } // only the banners and the sea stir
+    if (!dirty) { if (towns?.stirs(dt, small) || went === 'wave') draw(true); return; } // only the banners, the sea and the smoke stir
     if (moved) look();
     armies?.pose(went === 'move' ? 0 : dt);
     dirty = false; unready = true;
@@ -567,6 +569,7 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
       const to: [number, number] = yard ? [(at[0] + yard.x) / 2, (at[1] + yard.z) / 2] : [at[0], at[1]];
       if (armies?.visit) armies.visit(to, Math.max(camera.minDist, ui.canvas.clientHeight / (2 * Math.tan(camera.cam.fov / 2) * (small ? VISIT_PX_SMALL : VISIT_PX))), there); else there();
     },
+    pin,
     cover(on) { towns?.hold(on ? 'all' : null); },
     unseen: () => towns?.unseen() ?? [],
     pause(on) {

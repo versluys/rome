@@ -14,7 +14,7 @@ import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { FactionCode } from '../../../shared/hexmap';
 import { craftShape, isCraft } from '../settlements/crafts';
-import { altered, cityLayout, citySteps, clearing } from '../settlements/grown';
+import { altered, cityLayout, citySteps, clearing, keyOf } from '../settlements/grown';
 import { KIT, type AnyPart, type MinePart, type Part, type WorkPart } from '../settlements/kit';
 import { findMine, MINE_KIT, mineLayout, mineRadius, type MineLayout, type MinePlace } from '../settlements/mines';
 import { floorOf, layout, matrix, RADIUS, stream, VIEWS, type Item, type Layout, type Place, type Site } from '../settlements/layout';
@@ -23,6 +23,7 @@ import type { Rgb } from '../settlements/solid';
 import { WORK_KIT, worksLayout } from '../settlements/works';
 import { ALL, type Known } from '../holdings';
 import { momentOf, type Moment } from './moment';
+import { Hearths } from './hearths';
 import { rise, type Riser } from './rise';
 import { GROUP, markBuildings, skipBuildings, type MapContext, type MapLayer } from './layer';
 
@@ -40,7 +41,7 @@ const EARTH: Record<FactionCode, readonly [Rgb, Rgb]> = { valley: [[0.76, 0.69, 
 const MINE_EARTH: Rgb = [0.55, 0.49, 0.4];
 const CROPS: readonly Rgb[] = [[0.8, 0.67, 0.3], [0.45, 0.52, 0.24], [0.5, 0.38, 0.25]];
 /** Drawn height of each part's shadow caster, km. */
-const TALL: Partial<Record<AnyPart, number>> = { cut: 0.7, seam: 0, adit: 0.8, vein: 0, frame: 1.7, windlass: 0.6, heap: 0.35, sluice: 0.4, kiln: 0.9, landmark: 1.9, second: 0.9, market: 0.45, hall: 0.8, tower: 1.2, gate: 1.1, plant: 0.6, beacon: 1.7, wall: 0.7, ship: 0.7, skiff: 0.1, hut: 0.45, plot: 0.12, bones: 0.5, shell: 0.6, cover: 0, tent: 0.45, band: 0, lumber: 0.35, hoist: 0.9, pole: 1.3, flag: 0, char: 0.25, smoke: 0, scaffold: 0.9, course: 0.35, limekiln: 0.55, dust: 0, barracks: 0.6, barracks2: 0.5, range: 0.4, stables: 0.5, stables2: 0.45, stalls: 0.45, stalls2: 0.6, granary: 0.95, granary2: 0.95, slip: 0.6, foundry: 0.95, forge: 0.8 };
+const TALL: Partial<Record<AnyPart, number>> = { cut: 0.7, seam: 0, adit: 0.8, vein: 0, frame: 1.7, windlass: 0.6, heap: 0.35, sluice: 0.4, kiln: 0.9, bloom: 0.75, landmark: 1.9, second: 0.9, market: 0.45, hall: 0.8, tower: 1.2, gate: 1.1, plant: 0.6, beacon: 1.7, wall: 0.7, ship: 0.7, skiff: 0.1, hut: 0.45, plot: 0.12, bones: 0.5, shell: 0.6, cover: 0, tent: 0.45, band: 0, lumber: 0.35, hoist: 0.9, pole: 1.3, flag: 0, char: 0.25, smoke: 0, scaffold: 0.9, course: 0.35, limekiln: 0.55, dust: 0, barracks: 0.6, barracks2: 0.5, range: 0.4, stables: 0.5, stables2: 0.45, stalls: 0.45, stalls2: 0.6, granary: 0.95, granary2: 0.95, slip: 0.6, foundry: 0.95, foundry2: 1.1, forge: 0.8, forge2: 0.7 };
 
 /** Where an army stands beside a place, degrees from east toward north, the best first. Beside a small new town he stands to one side, for he is taller than all of it. */
 const FRONT = [-48, -70, -25, -95, -120, -140, 0, -165, 25, 180, 60, 120], SIDES = [-14, -166, 4, 176, -30, -150, 20, 160, -60, -120, -90];
@@ -193,7 +194,7 @@ export class SettlementLayer implements MapLayer {
       const s = rise(other ? after.items.filter(i => i.part !== 'char' && i.part !== 'smoke') : before?.items ?? [], after.items, p, p.style);
       if (s.risers.length) this.shows_.push({ own: o, view, kept: this.packed(s.kept, p, view, false), risers: s.risers, t: 0, end: s.end, old, from, foot }); else old?.dispose();
     } else old?.dispose();
-    this.shown = '';
+    this.shown = ''; this.stoke = true;
     this.onChange();
     const what = view < 0 || !known ? null : prior ? momentOf(prior, p) : p.works?.burnt ? 'lost' : p.works || p.city?.work ? null : p.slip ? 'shipyard' : p.founded ? 'founded' : null;
     if (what) this.onMoment(p, what, this.radius(p) || RADIUS[p.size]);
@@ -232,6 +233,36 @@ export class SettlementLayer implements MapLayer {
       m.setEnabled(true);
     }
     return true;
+  }
+  /** The foundries and forges at work, by place (#359). They glow and smoke; all others are dark. */
+  setLit(lit: ReadonlyMap<string, readonly ('foundry' | 'forge')[]>): void { this.lit = lit; this.stoke = true; }
+  private lit: ReadonlyMap<string, readonly ('foundry' | 'forge')[]> = new Map();
+  private readonly hearths: Hearths;
+  /** What is lit has to be looked up anew. */ private stoke = false;
+  private since = 0; private rests = 0;
+  /** Some time passes over the fires, before a frame is drawn. `rested`: nothing but them and the banners has moved. */
+  burn(dt: number, rested: boolean): void {
+    this.since = 0; if (!rested) this.rests = 0;
+    if (this.stoke) {
+      this.stoke = false;
+      const at = new Map<string, Item>();
+      if (this.visible && this.view >= 0) for (const [id, works] of this.lit) {
+        const o = this.owns.get(id); if (!o || !this.seen(o.p) || o.p.city?.burnt) continue;
+        const new_ = new Set(this.shows_.find(s => s.own === o)?.risers.map(r => keyOf(r.item)));
+        for (const i of this.layouts.get(`${this.view}|${id}`)?.items ?? []) if (works.some(w => i.part === w || i.part === `${w}2`) && !new_.has(keyOf(i))) at.set(`${this.view}|${id}|${i.part}`, i);
+      }
+      this.hearths.set(at, this.calm);
+    }
+    if (this.hearths.any || this.burning) this.hearths.tick(this.calm ? 0 : dt, BRIGHT[Math.max(0, this.view)]!);
+    this.burning = this.hearths.any;
+  }
+  private burning = false;
+  /** Whether the smoke asks for a frame of its own: a few times a second, where it can be seen, and on a phone not for ever. */
+  stirs(dt: number, small: boolean): boolean {
+    this.since += dt; this.rests += dt;
+    if (!this.burning || this.calm || document.hidden || this.since < 1 / (small ? 9 : 15) || (small && this.rests > 25)) return false;
+    for (const [x, z] of this.hearths.spots()) if (this.inSight(x, z)) return true;
+    return false;
   }
   /** The numbers of what rises, by kind. */
   private readonly stage = new Map<string, { m: Float32Array; c: Float32Array }>();
@@ -303,6 +334,7 @@ export class SettlementLayer implements MapLayer {
     const last = (s: { getMesh(): { name: string } }) => (s.getMesh().name.startsWith('mapTown:') ? 1 : 0);
     ctx.scene.setRenderingOrder(GROUP.ground, (a, b) => last(a) - last(b));
     for (const g of [GROUP.hexFill, GROUP.lines, GROUP.highlight]) ctx.scene.setRenderingAutoClearDepthStencil(g, true, true, false);
+    this.hearths = new Hearths(ctx, this.solid, this.lights);
     this.setPlaces(places, harbors, mines);
   }
 
@@ -448,7 +480,7 @@ export class SettlementLayer implements MapLayer {
     near.sort((a, b) => this.tiles.indexOf(a) - this.tiles.indexOf(b));
     const key = `${view}:${near.map(t => `${this.tiles.indexOf(t)}${as.get(t) === view ? '' : `/${as.get(t)}`}`).join()}`;
     if (key === this.shown) return;
-    this.shown = key;
+    this.shown = key; this.stoke = true;
     const all = new Map<string, { m: Float32Array; c: Float32Array }[]>();
     for (const t of this.tiles) t.built.forEach((b, v) => b?.ground?.setEnabled(as.get(t) === v && this.bare(b)));
     for (const t of near) for (const s of t.built[as.get(t)!]!.shares) if (this.drawn(s)) for (const [k, v] of this.shows_.find(x => x.own.tile === t && x.view === as.get(t))?.kept ?? s.packs) { const a = all.get(k); if (a) a.push(v); else all.set(k, [v]); }
@@ -521,9 +553,9 @@ export class SettlementLayer implements MapLayer {
 
   /** Buildings drawn now, for the QA scripts. */
   get count(): number { let n = 0; for (const m of this.protos.values()) if (m.isEnabled()) n += m.thinInstanceCount; return n; }
-  setVisible(on: boolean): void { this.visible = on; this.shown = ''; }
+  setVisible(on: boolean): void { this.visible = on; this.shown = ''; this.stoke = true; }
   private drop(): void { for (const t of this.tiles) for (const b of t.built) b?.ground?.dispose(); for (const o of this.owns.values()) this.cancel(o); this.finish(); this.tiles.length = 0; this.owns.clear(); this.gone.clear(); this.wait = []; this.building = null; this.shown = ''; this.layouts.clear(); this.feet.clear(); this.asides.clear(); this.docks.clear(); this.ports.length = 0; this.digs.clear(); this.mines.length = 0; }
-  dispose(): void { this.drop(); for (const m of this.protos.values()) m.dispose(); for (const m of [this.solid, this.flat, this.solidV, this.flatV]) m.dispose(); for (const l of this.lights) l.dispose(); }
+  dispose(): void { this.drop(); this.hearths.dispose(); for (const m of this.protos.values()) m.dispose(); for (const m of [this.solid, this.flat, this.solidV, this.flatV]) m.dispose(); for (const l of this.lights) l.dispose(); }
 }
 
 /** Matrices and a small spread of brightness for a list of buildings. */

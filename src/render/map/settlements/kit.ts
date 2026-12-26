@@ -12,20 +12,20 @@ import { FOOT_KM as FOOT, rgb, Solid, type P3, type Rgb, type Shape } from './so
 export const PARTS = ['hut', 'house', 'house2', 'hall', 'market', 'landmark', 'second', 'wall', 'tower', 'gate', 'plant', 'shed', 'jetty', 'ship', 'skiff', 'beacon'] as const;
 export type Part = (typeof PARTS)[number];
 /** Parts of a mine, the same for every faction (mines.ts). */
-export type MinePart = 'cut' | 'seam' | 'adit' | 'vein' | 'frame' | 'windlass' | 'heap' | 'sluice' | 'kiln';
+export type MinePart = 'cut' | 'seam' | 'adit' | 'vein' | 'frame' | 'windlass' | 'heap' | 'sluice' | 'kiln' | 'bloom';
 /** Parts of a town that is being built, the same for every faction (works.ts). */
 export type WorkPart = 'plot' | 'bones' | 'shell' | 'cover' | 'tent' | 'band' | 'lumber' | 'hoist' | 'pole' | 'flag' | 'char' | 'smoke' | 'scaffold' | 'course' | 'limekiln' | 'dust';
 /** What a city builds to train, feed and arm its people (crafts.ts). The ones with a 2 are what the second level adds. */
-export type CraftPart = 'barracks' | 'barracks2' | 'range' | 'stables' | 'stables2' | 'stalls' | 'stalls2' | 'granary' | 'granary2' | 'slip' | 'foundry' | 'forge';
+export type CraftPart = 'barracks' | 'barracks2' | 'range' | 'stables' | 'stables2' | 'stalls' | 'stalls2' | 'granary' | 'granary2' | 'slip' | 'foundry' | 'foundry2' | 'forge' | 'forge2';
 export type AnyPart = Part | MinePart | WorkPart | CraftPart;
 /** Room each part takes on the ground, km: half its width and half its depth. */
 export const ROOM: Record<AnyPart, readonly [number, number]> = {
   hut: [0.5, 0.4], house: [0.66, 0.47], house2: [0.62, 0.64], hall: [1.08, 0.68], market: [1.15, 0.95], landmark: [1.45, 1.35], second: [1.35, 1.1],
   wall: [0.5, 0.15], tower: [0.34, 0.34], gate: [0.8, 0.35], plant: [0.22, 0.22], shed: [0.62, 0.44], jetty: [0.5, 0.17], ship: [0.8, 0.3], skiff: [0.36, 0.15], beacon: [0.4, 0.4],
-  cut: [1.2, 1.0], seam: [1.2, 1.0], adit: [0.8, 0.9], vein: [0.8, 0.9], frame: [0.44, 0.44], windlass: [0.46, 0.32], heap: [0.6, 0.5], sluice: [0.88, 0.2], kiln: [0.42, 0.42],
+  cut: [1.2, 1.0], seam: [1.2, 1.0], adit: [0.8, 0.9], vein: [0.8, 0.9], frame: [0.44, 0.44], windlass: [0.46, 0.32], heap: [0.6, 0.5], sluice: [0.88, 0.2], kiln: [0.42, 0.42], bloom: [0.66, 0.44],
   plot: [0.66, 0.47], bones: [0.66, 0.47], shell: [0.66, 0.47], cover: [0.66, 0.47], tent: [0.42, 0.46], band: [0.42, 0.46], lumber: [0.56, 0.38], hoist: [0.42, 0.46], pole: [0.2, 0.2], flag: [0.2, 0.2], char: [0.66, 0.47], smoke: [0.3, 0.3],
   scaffold: [1.15, 0.9], course: [0.5, 0.2], limekiln: [0.42, 0.42], dust: [0.3, 0.3],
-  barracks: [1.18, 0.92], barracks2: [1.18, 0.92], range: [1.18, 0.86], stables: [1.18, 0.92], stables2: [1.18, 0.92], stalls: [1.14, 0.88], stalls2: [1.14, 0.88], granary: [1.14, 0.8], granary2: [1.14, 0.8], slip: [1.1, 0.62], foundry: [1.12, 0.86], forge: [0.92, 0.72],
+  barracks: [1.18, 0.92], barracks2: [1.18, 0.92], range: [1.18, 0.86], stables: [1.18, 0.92], stables2: [1.18, 0.92], stalls: [1.14, 0.88], stalls2: [1.14, 0.88], granary: [1.14, 0.8], granary2: [1.14, 0.8], slip: [1.1, 0.62], foundry: [1.12, 0.86], foundry2: [1.12, 0.86], forge: [0.92, 0.72], forge2: [0.92, 0.72],
 };
 type Kit = Record<Part, () => Shape>;
 

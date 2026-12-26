@@ -18,6 +18,7 @@ import { Mire } from './mire';
 import { Mover, rand } from './mover';
 import type { Marks } from './mover';
 import { Pools } from './pools';
+import { kitCode } from './smithed';
 import { ACTIONS } from '../style/troops/motion';
 import type { Action } from '../style/troops/motion';
 import { downAmount, fallSign, LIE_LIFT, LIE_PITCH, thrownHeight } from './knockdown';
@@ -120,16 +121,17 @@ export class Armies {
     for (const side of [0, 1] as const) for (const T of types) {
       const tk = T.key, list = S.soldiers.filter(s => s.side === side && s.u.T.key === tk);
       if (!list.length) continue;
-      const n = list.length, view = this.view, { man, roof } = drawn(T, side, SIDE[side].faction);
+      const n = list.length, view = this.view, kitted = list.some(s => kitCode(s.u.kit) > 0), { man, roof } = drawn(T, side, SIDE[side].faction);
       // separate geometry for corpses: thin-instance buffers live on the geometry
       const crowd = (dead: boolean): Crowd => {
-        if (view) return new TroopCrowd(view, man, n, dead);
+        if (view) { const c = new TroopCrowd(view, man, n, dead, kitted); if (c.kit && !dead) list.forEach((s, i) => { c.kit![i] = kitCode(s.u.kit); }); return c; }
         const m = soldierMesh(this.kit, tk, T.cls, side); if (dead) m.material = this.kit.deadMat;
         return new BoxCrowd(m, n);
       };
       const corpse: CorpseMesh = { crowd: crowd(true), n: 0 };
       for (const s of list) this.corpseOf.set(s, corpse);
-      const alt = !roof ? null : view ? new TroopCrowd(view, roof, n) : new BoxCrowd(buildSoldier(this.kit, 'heavyT', side), n);
+      const alt = !roof ? null : view ? new TroopCrowd(view, roof, n, false, kitted) : new BoxCrowd(buildSoldier(this.kit, 'heavyT', side), n);
+      if (alt instanceof TroopCrowd && alt.kit) list.forEach((s, i) => { alt.kit![i] = kitCode(s.u.kit); });
       const lm: LiveMesh = {
         mover: view ? new Mover(n) : null,
         crowd: crowd(false), list, alt, usingAlt: new Uint8Array(n), zeroed: new Uint8Array(n),
@@ -262,6 +264,7 @@ export class Armies {
     const H = this.H, h = H(s.x, s.z), q = this.slot.get(s), mt = !!s.u.T.mounted, m = q?.[0].mover, lying = m && q ? m.lying(q[1]) : 0, pick = rand(idx, 3), o = idx * 4;
     const act: Action = mt ? (s.dieDir > 0 ? 'fallL' : 'fallR') : lying ? (lying > 0 ? 'dieFront' : 'dieBack') : s.dieDir > 0 ? (pick < 0.6 ? 'dieFront' : 'dieSide') : pick < 0.45 ? 'dieBack' : pick < 0.8 ? 'dieSpin' : 'dieSide';
     this.falls.push({ crowd, idx, t0: t, from: lying ? 0.85 : 0, act, x: s.x, z: s.z, a: s.a, gx: (H(s.x + 0.7, s.z) - H(s.x - 0.7, s.z)) / 1.4, gz: (H(s.x, s.z + 0.7) - H(s.x, s.z - 0.7)) / 1.4 });
+    if (crowd.kit) crowd.kit[idx] = kitCode(s.u.kit); // he falls in what he wore
     crowd.dirt[o] = Math.min(1, (m && q ? m.mud[q[1]]! : 0.1) + 0.22); crowd.dirt[o + 1] = Math.min(1, (m && q ? m.blood[q[1]]! : 0) + 0.35); crowd.dirt[o + 2] = rand(idx, 11) * 9; crowd.dirt[o + 3] = 0.6 + 0.5 * rand(idx, 4);
     this.mire!.bleed(s.x, s.z, mt ? 0.36 : 0.20); this.pools!.add(s.x - Math.sin(s.a) * (act === 'dieBack' ? 0.6 : 0) + Math.sin(s.a) * (act === 'dieFront' ? 0.6 : 0), s.z - Math.cos(s.a) * (act === 'dieBack' ? 0.6 : 0) + Math.cos(s.a) * (act === 'dieFront' ? 0.6 : 0), t, mt ? 1.25 : 0.68);
     this.bits!.blood(s.x, h, mt ? 1.5 : 1.2, s.z, s.a + (s.dieDir > 0 ? 0 : Math.PI), t, 12);

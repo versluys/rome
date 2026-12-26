@@ -11,7 +11,7 @@ import { clash, layout, VIEWS, type Item, type Place, type Site } from './layout
 const site: Site = { groundY: () => 0, dry: () => true, road: x => Math.abs(x) };
 const PEOPLES: readonly FactionCode[] = ['valley', 'southland', 'cascadia', 'basin'];
 const city = (style: FactionCode, born: SettlementSize, size: SettlementSize, life?: CityLife): Place => ({ id: `capital:${style}`, x: 0, z: 0, size, style, ...(born < size && { born }), ...(life && { city: life }) });
-const ALL: Readonly<Partial<Record<Craft, 1 | 2>>> = { barracks: 2, range: 1, stables: 2, market: 2, granary: 2, foundry: 1, forge: 1 };
+const ALL: Readonly<Partial<Record<Craft, 1 | 2>>> = { barracks: 2, range: 1, stables: 2, market: 2, granary: 2, foundry: 2, forge: 2 };
 const homes = (l: readonly Item[]): Item[] => l.filter(i => ['hut', 'house', 'house2'].includes(i.part));
 const crafts = (l: readonly Item[]): Item[] => l.filter(i => isCraft(i.part));
 
@@ -51,7 +51,7 @@ describe('what it has built', () => {
   it('stands there in every view, on no house, no hall, no wall and no other building', () => {
     for (const style of PEOPLES) for (const view of [0, 1, 2]) for (const s of [3, 4, 5] as const) {
       const l = cityLayout(city(style, s, s, { stands: ALL }), site, VIEWS[view]), has = new Set(crafts(l.items).map(i => i.part)), at = `${style} ${s}, view ${view}`;
-      for (const p of ['barracks', 'barracks2', 'range', 'stables', 'stables2', 'stalls', 'stalls2', 'granary', 'granary2', 'foundry', 'forge'] as const) expect(has, `${p}, ${at}`).toContain(p);
+      for (const p of ['barracks', 'barracks2', 'range', 'stables', 'stables2', 'stalls', 'stalls2', 'granary', 'granary2', 'foundry', 'foundry2', 'forge', 'forge2'] as const) expect(has, `${p}, ${at}`).toContain(p);
       for (const c of crafts(l.items)) for (const o of l.items) if (!o.to && !isCraft(o.part) && o.part !== 'plant') expect(clash(c, o), `${c.part} on ${o.part}, ${at}`).toBe(false);
     }
   });
@@ -105,7 +105,7 @@ describe('the shapes', () => {
     for (const part of CRAFTS as readonly CraftPart[]) {
       const all = PEOPLES.map(f => craftShape(f, part));
       for (const s of all) { expect(s.indices.length, part).toBeGreaterThan(0); expect(s.indices.length / 3, part).toBeLessThan(1200); expect([...s.positions, ...s.normals].every(Number.isFinite), part).toBe(true); expect(Math.max(...s.indices)).toBeLessThan(s.positions.length / 3); }
-      if (part !== 'foundry') expect(new Set(all.map(s => JSON.stringify([...s.colors].slice(0, 4000)))).size, part).toBeGreaterThan(1);
+      expect(new Set(all.map(s => JSON.stringify(s.colors))).size, part).toBeGreaterThan(part.startsWith('fo') ? 3 : 1);
     }
   });
 });

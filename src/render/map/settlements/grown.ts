@@ -9,7 +9,7 @@ import { B, C, ROOM, S, V, type AnyPart, type CraftPart, type WorkPart } from '.
 import { box, clash, floorOf, layout, overlap, RADIUS, stream, VIEWS, type Item, type Layout, type Place, type Site, type View } from './layout';
 import { FOOT_KM, rgb, type Rgb } from './solid';
 
-/** The buildings the map can draw. A foundry and a forge come with the metals (#352, third part). */
+/** The buildings the map can draw. */
 export type Craft = Building | 'foundry' | 'forge';
 /** What the player sees of a place besides its size. Of a city he cannot see into there is nothing of it. */
 export interface CityLife {
@@ -19,10 +19,10 @@ export interface CityLife {
   /** It has just been sacked: these burn, or some of its houses when it is not known what did. */ readonly burnt?: readonly Craft[];
 }
 /** One place of the campaign that is not as its file has it, as the map is told of it. */
-export interface City extends CityLife { /** `capital:<region>` or `town:<id>` */ readonly id: string; readonly size: SettlementSize }
+export interface City extends CityLife { /** `capital:<region>` or `town:<id>` */ readonly id: string; readonly size: SettlementSize; /** Which of its smiths work now: these glow and smoke (#359). */ readonly lit?: readonly ('foundry' | 'forge')[] }
 
 /** The shapes of a building (crafts.ts), the first level's first. */
-const PARTS: Readonly<Record<Craft, readonly CraftPart[]>> = { barracks: ['barracks', 'barracks2'], range: ['range'], stables: ['stables', 'stables2'], market: ['stalls', 'stalls2'], granary: ['granary', 'granary2'], shipyard: ['slip'], foundry: ['foundry'], forge: ['forge'] };
+const PARTS: Readonly<Record<Craft, readonly CraftPart[]>> = { barracks: ['barracks', 'barracks2'], range: ['range'], stables: ['stables', 'stables2'], market: ['stalls', 'stalls2'], granary: ['granary', 'granary2'], shipyard: ['slip'], foundry: ['foundry', 'foundry2'], forge: ['forge', 'forge2'] };
 /** In the order in which they pick their ground. A shipyard stands at the harbor (harbor.ts). */
 const ON_LAND: readonly Craft[] = ['barracks', 'market', 'stables', 'granary', 'range', 'foundry', 'forge'];
 /** These need room or make smoke, so they would rather stand outside a wall. */
