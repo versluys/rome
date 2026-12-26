@@ -9,7 +9,7 @@ import { Rng } from './rng';
 import { PI, sq, hypot, sin, cos, atan2, exp, log } from './dmath';
 import { TYPES, ARMIES } from '../data/units';
 import { OFFICERS } from '../data/officers';
-import { FIT_FAR, layZones, reach, readPens, spot } from './deploy';
+import { FIT_FAR, layZones, reach, readPens, spot, stay } from './deploy';
 import { LATTICE, clear, clipLand, dryLand, findWay, gradeAt, heightAt, openSpot, overWater, pointAt, readGround, roomAlong, steepAt, stepLand, wetAt } from './ground';
 import { blocked, buildNav, clip, gateDepth, gateOnLine, gateSide, nearWall, open, route, slide, throughGate, walk, WALL_CLEAR } from './walls';
 
@@ -1132,21 +1132,31 @@ export const SIM = (() => {
     u.way = null; u.moving = false; u.lineSet = false; u.volPost = null; u.post = null;
     if (S.land && S.land.wet) { let w = 0; for (const s of u.soldiers) if (wetAt(S.land, s.x, s.z) === 1) w++; u.wade = w / u.n; }
   }
+  function wide(u, files) { u.files = files; u.slim = 0; u.kept = true; assignSlots(u, true); }
   function orderPlace(u, x, z, facing, files) {
     if (S.started || !isUnit(u) || !ready(u) || !Number.isFinite(x) || !Number.isFinite(z)) return;
     const a = angle(facing) ?? u.ta, nf = Number.isFinite(files) ? Math.max(MIN_FILES, Math.min(Math.max(MIN_FILES, u.n), Math.round(files))) : wants(u);
     const p = findSpot(u, x, z, a, nf); if (!p) return;
-    if (nf !== wants(u)) { u.files = nf; u.slim = 0; u.kept = true; assignSlots(u, true); }
+    if (p[2] < Math.min(nf, u.n) || nf !== wants(u)) wide(u, p[2] < Math.min(nf, u.n) ? p[2] : nf);
     told([u], false);
     u.order = { kind: 'hold' }; u.running = u.runToggle && u.F.run;
     standAt(u, p[0], p[1], a);
   }
-  /** Before the start a new width, facing or formation shows at once. A unit that the army list put outside its zone stays where it is. */
+  /**
+   * Before the start a new width, facing or formation shows at once. The unit slides as far as it must to have all its men inside its zone. One that
+   * stands squeezed on bad ground does not jump away from there because it raised its shields: it stays if it can do so inside the zone.
+   * A unit that the army list put outside its zone stays where it is.
+   */
   function reform(u) {
     if (S.started || !ready(u)) return;
-    const Z = S.zones[u.side], inside = u.cx >= Z.x1 && u.cx <= Z.x2 && u.cz >= Z.z1 && u.cz <= Z.z2, p = inside ? findSpot(u, u.cx, u.cz, u.ta, wants(u)) : null;
-    const go = p && (S.nav || hypot(p[0] - u.cx, p[1] - u.cz) <= 2 * FIT_FAR); // nor does one that started squeezed on bad ground jump away because it raised its shields
-    standAt(u, go ? p[0] : u.cx, go ? p[1] : u.cz, u.ta);
+    const Z = S.zones[u.side], inside = u.cx >= Z.x1 && u.cx <= Z.x2 && u.cz >= Z.z1 && u.cz <= Z.z2;
+    let p = inside ? findSpot(u, u.cx, u.cz, u.ta, wants(u)) : null;
+    if (p && p[2] < Math.min(wants(u), u.n)) wide(u, p[2]); // too wide for any place in the zone
+    else if (p && S.land && !S.nav) {
+      const q = stay(bodyOf(u, u.ta, wants(u)), u.cx, u.cz, Z, S.land, HALF - 30);
+      if (q && hypot(p[0] - q[0], p[1] - q[1]) > 2 * FIT_FAR) p = q;
+    }
+    standAt(u, p ? p[0] : u.cx, p ? p[1] : u.cz, u.ta);
   }
   /** Units in a formation, [unit, x, z] each: the whole of it moves into the zone, so that its rows keep their distances. */
   function placeAll(list, a) {
