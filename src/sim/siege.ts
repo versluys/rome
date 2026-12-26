@@ -215,7 +215,7 @@ export function siegeRules(B: Host) {
    */
   function goIn(us: Sq[]): void {
     const S = B.S(), g = the().gate, with_ = S.units.some(u => u.side === 0 && ready(u) && !us.includes(u) && (u.order.kind === 'move' || u.order.kind === 'attack') && u.wait && u.wait.tick >= S.tick - 1);
-    if (us.length < 2 && !with_) { for (const u of us) B.halt(u); return; }
+    if (S.aiSides[0] || (us.length < 2 && !with_)) { for (const u of us) B.halt(u); return; } // the computer sends its men in by itself within a second, the fresh ones first
     const d = (u: Sq) => hypot(u.mx - g.x, u.mz - g.z);
     us.sort((a, b) => d(a) - d(b) || a.id - b.id).forEach((u, i) => { const [x, z] = before(-(GO_IN + B.halfDepth(u)), (i % 2 ? 1 : -1) * Math.ceil(i / 2) * GO_IN_SIDE); B.moveTo(u, x, z, facing(true), true); });
   }
