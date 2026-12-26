@@ -1,9 +1,9 @@
-"""What the campaign map plays on instruments: the season figure, the news, and two calm pieces for the
-listening page. All of it is written here as notes and played by the sample player in music.py on the same
+"""What the campaign map plays on instruments: the season figure, the news, and the two pieces of
+music it plays in turn. All of it is written here as notes and played by the sample player in music.py on the same
 free instruments (VSCO 2 CE and VCSL, both CC0).
 
 THE FIGURE is four notes: up a fourth, up a third, down a step: A, D, F, E. Both long pieces are built on it
-as well, so that a season turning on the map will one day sound like the music under it. In spring and summer
+as well, so that a season turning on the map sounds like the music. In spring and summer
 its third note is F sharp, which makes it major. In autumn and winter it is F, which makes it minor."""
 import numpy as np
 

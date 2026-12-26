@@ -2025,6 +2025,66 @@
         }
       ]
     },
+    "360": {
+      "changed": [
+        "The campaign map has background music: a calm piece and one with a walking beat, in turn, with about a minute of silence between.",
+        "The music steps back for a new season and for news, and plays on softly under the menu or a city.",
+        "It fades out when a battle opens. Back on the map, the other piece is next."
+      ],
+      "watch": [
+        "Stay with the campaign for about three minutes, so that you hear both pieces.",
+        "End a turn while music plays, and listen to how it makes room."
+      ],
+      "questions": [
+        {
+          "id": "music",
+          "type": "choice",
+          "text": "Which music fits the map? The calm one has harp and flute, the other plucked strings and a hand drum.",
+          "options": [
+            "Both",
+            "Only the calm one",
+            "Only the walking one",
+            "Neither",
+            "Heard no music"
+          ],
+          "ref": "changed.0"
+        },
+        {
+          "id": "level",
+          "type": "choice",
+          "text": "How loud is the music against the wind, the sea and the towns?",
+          "options": [
+            "Too quiet",
+            "Right",
+            "Too loud"
+          ],
+          "ref": "changed.0"
+        },
+        {
+          "id": "often",
+          "type": "choice",
+          "text": "How often does music play?",
+          "options": [
+            "Too seldom",
+            "Right",
+            "Too often"
+          ],
+          "ref": "watch.0"
+        },
+        {
+          "id": "room",
+          "type": "choice",
+          "text": "How does the music make room for a new season or news?",
+          "options": [
+            "Good",
+            "Drops too much",
+            "Still in the way",
+            "Did not notice"
+          ],
+          "ref": "changed.1"
+        }
+      ]
+    },
     "357": {
       "changed": [
         "Each of the other factions now wants one place at a time, gathers its armies and comes with one strong army.",

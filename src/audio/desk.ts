@@ -14,6 +14,8 @@ export interface Guest {
   /** Which cues of the manifest it plays, and which of them loop. */
   uses(cue: string): boolean;
   readonly loops: readonly string[];
+  /** Its pieces of music. They take no place, and at most one is unpacked. */
+  readonly music?: readonly string[];
   /** Sounds at once. */
   readonly cap: number;
   /** See EngineDeps.lazy. */
@@ -67,7 +69,7 @@ export class Desk {
     void (this.list ??= loadManifest()).then(m => {
       if (!here()) return; // closed while it was loading
       const cues = Object.fromEntries(Object.entries(m.cues).filter(([c]) => guest.uses(c)));
-      const e = seat.engine = new SoundEngine(cues, this.settings, guest.cap, guest.loops, { open: () => this.ctx, ...(guest.lazy && { lazy: true }) });
+      const e = seat.engine = new SoundEngine(cues, this.settings, guest.cap, guest.loops, { open: () => this.ctx, ...(guest.lazy && { lazy: true }), ...(guest.music && { music: guest.music }) });
       guest.ready(e);
       e.preload();
       this.panel.ready(e, Object.keys(cues));
@@ -90,7 +92,7 @@ export class Desk {
     const e = (): SoundEngine | null => this.seat?.engine ?? null, seat = () => this.seat, ctx = () => this.ctx;
     (window as unknown as { __sound: unknown }).__sound = {
       get of() { return seat()?.guest.name ?? null; }, get playing() { return e()?.playing ?? 0; }, get peak() { return e()?.peak ?? 0; }, get state() { return e()?.state ?? 'waiting'; }, get skipped() { return [...e()?.skipped ?? []]; },
-      get levels() { return Object.fromEntries((seat()?.guest.loops ?? []).map(c => [c, e()?.levelOf(c) ?? 0])); }, /** Sounds unpacked in memory, MB. */ get held() { return e()?.held ?? 0; },
+      get levels() { return Object.fromEntries((seat()?.guest.loops ?? []).map(c => [c, e()?.levelOf(c) ?? 0])); }, /** Sounds unpacked in memory, MB. */ get held() { return e()?.held ?? 0; }, /** The piece of music that is on. */ get tune() { return e()?.tune ?? null; },
       /** Loudness of each cue where the player hears it, LUFS, and the last big moments with how far each stood above the rest, dB. */
       get heard() { return e()?.heard() ?? {}; }, get moments() { return [...e()?.moments ?? []]; }, get session() { return audioSessionType(); }, get context() { return ctx()?.state; },
     };
