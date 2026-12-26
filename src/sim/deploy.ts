@@ -157,7 +157,8 @@ export function spot(b: Body, x: number, z: number, zone: DeployZone, land: Land
       const files = Math.min(b.files, Math.max(b.least, Math.floor((left + right) / b.sp))), need = files * b.sp / 2, R = room(files);
       const nx1 = Math.max(x1, R[0]), nx2 = Math.min(x2, R[1]), nz1 = Math.max(z1, R[2]), nz2 = Math.min(z2, R[3]);
       const k = right < need ? -Math.min(need - right, Math.max(0, left - need)) : left < need ? Math.min(need - left, Math.max(0, right - need)) : 0;
-      if (Math.abs(k) < 0.5 && mx >= nx1 && mx <= nx2 && mz >= nz1 && mz <= nz2) return clearOfWalls(mx, mz, files) ? [mx, mz] : null;
+      // the room is measured in steps of half a lattice cell, so in a tight gap the middle is known to half of that
+      if (Math.abs(k) < LATTICE / 4 && mx >= nx1 && mx <= nx2 && mz >= nz1 && mz <= nz2) return clearOfWalls(mx, mz, files) ? [mx, mz] : null;
       clipLand(land, mx, mz, within(mx + c * k, nx1, nx2), within(mz - s * k, nz1, nz2));
       if (!middle(land.x, land.z)) return null;
       mx = land.x; mz = land.z;
