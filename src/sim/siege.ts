@@ -23,6 +23,33 @@ export const RUBBLE_PACE = 0.5, RUBBLE_DEEP = 4;
 /** Whoever stands this near to a wall when it falls may die under it (metres), with this chance. */
 export const FALL_NEAR = 5, FALL_KILLS = 0.35;
 
+/**
+ * The watch above the gate drops stones on enemies within STONE_DEEP metres of it, one every STONE_EVERY seconds on average, STONE_FALL seconds in the air. A stone
+ * kills the man it comes down on with STONE_KILLS, half as often under the shields of a testudo.
+ */
+export const STONE_DEEP = 9, STONE_EVERY = 1.1, STONE_FALL = 1, STONE_KILLS = 0.5;
+/** Arrows and javelins sent at the watch keep its heads down: each counts for up to 1, less from far away, and fades over PIN_FADE seconds. From PIN_DOWN on nobody up there throws a stone. */
+export const PIN_DOWN = 15, PIN_FADE = 5, PIN_FAR = 250;
+/** Those who shoot at the watch stand this share of their range away. */
+export const SHOOT_FROM = 0.82;
+/** Height of the walk above the gate (metres). */
+export const WATCH_HEIGHT = 7;
+/** A jar of fire: seconds in the air, seconds until the next, the ground it sets on fire (radius, metres), how long that burns, and the chance a second that a man in it dies. */
+export const JAR_FALL = 1, JAR_NEXT = 6, BLAZE_WIDE = 3.5, BLAZE_TIME = 9, BLAZE_KILLS = 0.09;
+/** The door for a sally shuts this long after the last friend is through (seconds), and never on anybody who stands within DOOR_CLEAR metres of its line. */
+export const DOOR_WAIT = 10, DOOR_CLEAR = 3;
+/** The door opens for a unit that is this near to it (metres). */
+export const DOOR_NEAR = 26;
+/** A sally looks for enemies this far round the gate or the engine it goes for (metres). */
+export const SALLY_NEAR = 35;
+/** It forms up this far before the door (metres), and goes on when four men in five are out, or after so many seconds. */
+export const SALLY_FORM = 6, SALLY_TIME = 15;
+
+/** Something that falls from the gate, for Render: from (x, z) to (tx, tz), thrown at `t` and down at `land`. It stays in the list for 2 seconds after that. */
+export interface Falling { readonly kind: 'stone' | 'jar'; readonly x: number; readonly z: number; readonly tx: number; readonly tz: number; readonly t: number; readonly land: number; down: boolean }
+/** Ground that burns, for Render. */
+export interface Blaze { readonly x: number; readonly z: number; readonly r: number; readonly until: number }
+
 /** One man, as this file needs him. battle.ts makes him. */
 export interface Man {
   readonly u: Sq; readonly side: Side; alive: boolean; state: string; x: number; z: number; a: number; vx: number; vz: number; readonly rad: number; hp: number;
@@ -30,18 +57,18 @@ export interface Man {
   /** Where a man in flight runs who cannot get home, and until when that holds. */ away?: { x: number; z: number; t: number } | null;
 }
 /** What a unit was told to do. `siege`: work at a gate or an engine. */
-export interface Order { kind: string; x?: number; z?: number; target?: Sq; fa?: number; does?: SiegeWork['does']; auto?: boolean }
+export interface Order { kind: string; x?: number; z?: number; target?: Sq; fa?: number; does?: SiegeWork['does']; auto?: boolean; /** A sally: when its men began to stream out, and whether they are out. */ t?: number; past?: boolean }
 /** One unit, as this file needs it. */
 export interface Sq {
   readonly id: number; readonly side: Side; readonly name: string; readonly T: UnitType; readonly K: { readonly val: number }; state: string; mlabel: string; morale: number;
   n: number; readonly start: number; killed: number; cx: number; cz: number; mx: number; mz: number; a: number; ta: number; readonly soldiers: Man[];
-  order: Order; engaged: boolean; moving: boolean; running: boolean; runToggle: boolean; waverT: number; files: number; curFiles: number; depth: number;
+  order: Order; engaged: boolean; moving: boolean; running: boolean; charged: boolean; runToggle: boolean; waverT: number; files: number; curFiles: number; depth: number;
   homeX: number; homeZ: number; fire: number; form: string; told: number; gate: { k: number } | null; pContactN: number;
   /** Its place before a shut gate, while it waits there. */ wait?: { tick: number; col: number; row: number; sgn: number } | null;
 }
 /** The battle, as this file needs it. */
 export interface Field {
-  readonly t: number; readonly tick: number; readonly started: boolean; readonly over: boolean; readonly units: Sq[]; readonly soldiers: Man[]; walls: readonly Wall[]; nav: Nav | null;
+  readonly t: number; readonly tick: number; readonly started: boolean; readonly over: boolean; readonly units: Sq[]; readonly soldiers: Man[]; readonly proj: object[]; walls: readonly Wall[]; nav: Nav | null;
   readonly aiSides: readonly boolean[]; siege?: Siege;
 }
 /** What the computer has in mind for one side (`S.ai`), or for one of the ways into the city it holds. */
@@ -57,10 +84,10 @@ export interface Host {
 }
 
 type Open<T> = { -readonly [K in keyof T]: T[K] };
-export interface SiegeGate extends Open<GateView> { state: GateState; /** The unit whose turn it is to cut. */ cutter: Sq | null; /** Strength it loses a second just now, and the men with axes at it. */ rate: number; axes: number }
+export interface SiegeGate extends Open<GateView> { state: GateState; /** The unit whose turn it is to cut. */ cutter: Sq | null; /** Strength it loses a second just now, and the men with axes at it. */ rate: number; axes: number; /** How hard the watch is shot at (PIN_DOWN). */ pin: number; /** Seconds until the next stone, and the times of the last jar and of the last friend at the door. */ stoneT: number; jarT: number; doorT: number }
 /** `S.siege`: what the contract shows of it, and what this file remembers. */
 export interface Siege {
-  readonly gate: SiegeGate; engines: never[]; breaches: BreachView[]; readonly spec: SiegeSpec;
+  readonly gate: SiegeGate; engines: never[]; breaches: BreachView[]; readonly spec: SiegeSpec; falling: Falling[]; blazes: Blaze[];
   /** The side of the gate's line where the attacker stands: +1 where its normal points, else -1. */ readonly out: number;
 }
 
@@ -90,8 +117,8 @@ export function siegeRules(B: Host) {
     const gates = S.nav!.gates.slice().sort((a, b) => hypot(a.x, a.z) - hypot(b.x, b.z)), G = gates[0]!, full = Math.max(1, spec.gate);
     S.nav = siegeNav(S.walls, B.half(), gates, 'shut');
     return {
-      gate: { x: G.x, z: G.z, width: G.width, state: 'shut', strength: full, full, eta: null, watch: true, jars: spec.jars ?? 2, cutter: null, rate: 0, axes: 0 },
-      engines: [], breaches: [], spec, out: gateDepth(G, 0, -B.half()) > 0 ? 1 : -1, // side 0 comes from the south, as ever
+      gate: { x: G.x, z: G.z, width: G.width, state: 'shut', strength: full, full, eta: null, watch: true, jars: spec.jars ?? 2, cutter: null, rate: 0, axes: 0, pin: 0, stoneT: 0, jarT: -99, doorT: -99 },
+      engines: [], breaches: [], spec, falling: [], blazes: [], out: gateDepth(G, 0, -B.half()) > 0 ? 1 : -1, // side 0 comes from the south, as ever
     };
   }
   /** The ways through the walls have changed. */
@@ -113,6 +140,78 @@ export function siegeRules(B: Host) {
     for (const s of u.soldiers) if (s.alive && s.state === 'form') { const d = out(s.x, s.z); if (d > 0 && d < CUT_DEEP && Math.abs(side(s.x, s.z)) < g.width / 2) { k++; if ((B.S().tick + s.file * 13 + s.rank * 29) % 60 < 10) s.lunge = 1; } }
     return Math.min(CUT_MEN, k);
   }
+  // ---------- the watch above it ----------
+  /** Enemies of the holder who stand under the gate. */
+  const under = (): Man[] => { const g = the().gate; return B.S().soldiers.filter(s => { if (!s.alive || s.side !== 0 || s.state === 'rout') return false; const d = out(s.x, s.z); return d > 0 && d < STONE_DEEP && Math.abs(side(s.x, s.z)) < g.width / 2 + 3; }); };
+  function drop(kind: Falling['kind'], x: number, z: number, fall: number): void {
+    const S = B.S(), [fx, fz] = before(0.5, Math.max(-the().gate.width / 2, Math.min(the().gate.width / 2, side(x, z))));
+    the().falling.push({ kind, x: fx, z: fz, tx: x, tz: z, t: S.t, land: S.t + fall, down: false });
+  }
+  function watchStep(dt: number): void {
+    const S = B.S(), Z = the(), g = Z.gate;
+    if (g.pin > 0) g.pin *= Math.max(0, 1 - dt / PIN_FADE);
+    g.watch = g.state !== 'down' && g.pin < PIN_DOWN;
+    if (g.watch && (g.stoneT -= dt) <= 0) {
+      const men = under(); g.stoneT = STONE_EVERY * (0.5 + B.rnd());
+      if (men.length) { const m = men[Math.floor(B.rnd() * men.length)]!; drop('stone', m.x + (B.rnd() - 0.5) * 0.8, m.z + (B.rnd() - 0.5) * 0.8, STONE_FALL); }
+    }
+    for (const f of Z.falling) if (!f.down && S.t >= f.land) { f.down = true; if (f.kind === 'stone') stoneLands(f); else jarLands(f); }
+    if (Z.falling.length && S.t > Z.falling[0]!.land + 2) Z.falling.shift();
+    if (Z.blazes.length && S.tick % 10 === 0) {
+      Z.blazes = Z.blazes.filter(b => S.t < b.until);
+      for (const b of Z.blazes) B.query(b.x, b.z, b.r, s => { if (s.alive && hypot(s.x - b.x, s.z - b.z) < b.r) { if (B.rnd() < BLAZE_KILLS / 3) B.kill(s, null); else s.u.fire += 0.05; } });
+    }
+  }
+  function stoneLands(f: Falling): void {
+    let hit = null as Man | null, hd = 0.8;
+    B.query(f.tx, f.tz, 1, s => { const d = hypot(s.x - f.tx, s.z - f.tz); if (s.alive && d < hd) { hd = d; hit = s; } });
+    if (!hit) return;
+    const m: Man = hit; m.u.fire += 1;
+    if (B.rnd() < STONE_KILLS * (m.u.form === 'testudo' ? 0.5 : 1)) B.kill(m, null);
+  }
+  function jarLands(f: Falling): void { the().blazes.push({ x: f.tx, z: f.tz, r: BLAZE_WIDE, until: B.S().t + BLAZE_TIME }); }
+  /** Where a jar would come down now: where the enemies under the gate stand thickest. Null when nobody is there. */
+  function jarAt(): [number, number] | null {
+    const men = under(); let best: [number, number] | null = null, bn = 0;
+    for (let i = 0; i < men.length; i += Math.max(1, Math.floor(men.length / 12))) { const m = men[i]!, k = men.filter(o => hypot(o.x - m.x, o.z - m.z) < BLAZE_WIDE).length; if (k > bn) { bn = k; best = [m.x, m.z]; } }
+    return best;
+  }
+  function orderFire(sd: Side): void {
+    const S = B.S(), Z = S.siege; if (!Z || sd !== 1 || !S.started || S.over) return;
+    const g = Z.gate; if (g.state === 'down' || g.jars < 1 || S.t - g.jarT < JAR_NEXT) return;
+    const p = jarAt(); if (!p) return;
+    g.jars--; g.jarT = S.t; drop('jar', p[0], p[1], JAR_FALL);
+  }
+  /** Men of unit u send what they have at the watch. */
+  function shootWatch(u: Sq, dt: number): void {
+    const S = B.S(), g = the().gate, M = u.T.mis!;
+    for (const s of u.soldiers) {
+      if (!s.alive || s.state !== 'form' || s.ammo <= 0 || (s.mcd -= dt) > 0) continue;
+      const [x, z] = before(0, (B.rnd() - 0.5) * g.width), dx = x - s.x, dz = z - s.z, d = hypot(dx, dz) || 1, tf = d / M.hs, sy = B.H(s.x, s.z) + 1.5, ty = B.H(x, z) + WATCH_HEIGHT + (B.rnd() - 0.5) * 2;
+      S.proj.push({ x: s.x, y: sy, z: s.z, vx: dx / tf, vy: (ty - sy + 0.5 * 9.81 * tf * tf) / tf, vz: dz / tf, kind: M.kind, u, atk: M.atk, ap: M.ap, tested: false, life: tf + 2 });
+      s.ammo--; s.mcd = M.reload * (0.75 + B.rnd() * 0.5); s.a = atan2(dx, dz);
+      g.pin += Math.max(0.3, 1 - d / PIN_FAR);
+    }
+  }
+
+  // ---------- the door ----------
+  /** The door opens for a unit of the holder that wants out for a sally, or back in, and shuts behind it, but on nobody. */
+  function doorStep(): void {
+    const S = B.S(), g = the().gate; if (g.state === 'down' || S.tick % 10) return;
+    let want = false;
+    for (const u of S.units) {
+      if (u.side !== 1 || !ready(u) || hypot(u.mx - g.x, u.mz - g.z) > 60) continue;
+      let near = false, ins = 0, outs = 0; // of its men close by
+      for (const s of u.soldiers) if (s.alive && hypot(s.x - g.x, s.z - g.z) < DOOR_NEAR) { near = true; if (out(s.x, s.z) > 0) outs++; else ins++; }
+      if (!near) continue;
+      const sally = u.order.kind === 'siege' && u.order.does === 'sally', home = !!u.wait && u.wait.tick >= S.tick - 1 && u.wait.sgn > 0;
+      if ((sally && ins > 0) || home || (g.state === 'door' && ins > 0 && outs > 0)) want = true;
+    }
+    if (want) g.doorT = S.t;
+    if (want && g.state === 'shut') { g.state = 'door'; ways(); }
+    else if (g.state === 'door' && S.t - g.doorT > DOOR_WAIT && !S.soldiers.some(s => s.alive && Math.abs(out(s.x, s.z)) < DOOR_CLEAR && Math.abs(side(s.x, s.z)) < g.width / 2)) { g.state = 'shut'; ways(); }
+  }
+
   /** May this unit be the one at the gate? */
   const fit = (u: Sq) => ready(u) && u.order.kind === 'siege' && u.order.does === 'cut' && u.waverT <= 0;
   function gateStep(dt: number): void {
@@ -135,6 +234,7 @@ export function siegeRules(B: Host) {
    */
   function waitPlace(u: Sq): [number, number] {
     const S = B.S(), sgn = out(u.cx, u.cz) >= 0 ? 1 : -1;
+    if (u.side === 1 && sgn > 0) { u.wait = { tick: S.tick, col: 0, row: 0, sgn }; return before(B.halfDepth(u) + 5, 0); } // back from a sally: right to the door
     if (!u.wait || u.wait.tick < S.tick - 1 || u.wait.sgn !== sgn) {
       const taken = S.units.filter(o => o !== u && o.side === u.side && o.wait && o.wait.tick >= S.tick - 1 && o.wait.sgn === sgn).map(o => o.wait!);
       let best = { tick: S.tick, col: 0, row: 0, sgn }, bd = 1e9;
@@ -207,12 +307,52 @@ export function siegeRules(B: Host) {
     const S = B.S(), Z = S.siege; if (!Z || !u || !ready(u) || S.over || !at) return null;
     const g = Z.gate;
     if (at.kind === 'gate') {
-      if (g.state === 'down' || u.side !== 0) return null;
+      if (g.state === 'down') return null;
+      if (u.side === 1) return out(u.cx, u.cz) < 0 && prey(u) ? { does: 'sally', eta: null } : null;
+      if (u.T.mis && B.unitAmmo(u) > 0) return { does: 'shoot', eta: null };
       const [x, z] = before(4, 0); if (!reaches(u, x, z)) return null;
       if (foot(u) || noFoot(u)) return { does: 'cut', eta: secondsTo(u, x, z) + g.strength / (CUT_RATE * Math.min(1, u.n / CUT_MEN)) };
     }
     return null;
   }
+  /** The nearest enemy unit outside for a sally at the gate. */
+  function prey(u: Sq): Sq | null {
+    const S = B.S(), g = the().gate; let best: Sq | null = null, bd = 1e9;
+    for (const o of S.units) { if (o.side === u.side || !ready(o) || out(o.mx, o.mz) < 0 || hypot(o.mx - g.x, o.mz - g.z) > SALLY_NEAR) continue; const d = hypot(o.mx - u.cx, o.mz - u.cz); if (d < bd) { bd = d; best = o; } }
+    return best;
+  }
+  /** Go for unit f, and charge it from 12 m, as an attack order does. */
+  function goAt(u: Sq, f: Sq, dt: number): void {
+    let n: Man | null = null, bd = 1e9; for (const s of f.soldiers) if (s.alive) { const d = hypot(s.x - u.cx, s.z - u.cz); if (d < bd) { bd = d; n = s; } }
+    if (!n) return;
+    const dx = n.x - u.cx, dz = n.z - u.cz, shut = blocked(B.S().nav!, u.cx, u.cz, n.x, n.z), stand = shut ? 0 : B.halfDepth(u) + u.T.reach * 0.6, d = bd || 1;
+    u.running = u.form !== 'phalanx'; if (!shut) u.ta = atan2(dx, dz);
+    B.moveAnchor(u, n.x - dx / d * stand, n.z - dz / d * stand, dt, true);
+    if (!shut && bd - B.halfDepth(u) < 12 && !u.charged && u.running) { u.charged = true; B.giveCharge(u, u.T.mounted ? 4 : 2.5); }
+  }
+  /**
+   * A sally: up to the door, out, at the enemy, and home when there is nobody left to go for. In a column the riders would be 60 m long at a door this
+   * narrow, and the first enemy would stop all of them in it. So the unit forms up outside and its men stream through to their places, each for himself.
+   */
+  function sally(u: Sq, dt: number): void {
+    const g = the().gate, o = u.order, d = B.halfDepth(u);
+    if (!o.past && out(u.cx, u.cz) > 0 && !u.engaged && o.t === undefined) o.past = true; // it stands outside already
+    if (!o.past) {
+      if (o.t === undefined) {
+        const [x, z] = before(-(d + 4), 0); u.running = u.form === 'normal'; B.moveAnchor(u, x, z, dt, true); u.ta = facing(false);
+        if (!prey(u)) { goHome(u); return; }
+        if (g.state === 'shut' || hypot(u.cx - x, u.cz - z) > 6) return;
+        o.t = B.S().t;
+      }
+      const p = before(d + SALLY_FORM, 0); u.cx = p[0]; u.cz = p[1]; u.ta = u.a = facing(false); u.moving = true; u.running = true;
+      let n = 0; for (const s of u.soldiers) if (s.alive && out(s.x, s.z) > 1) n++;
+      if (n < u.n * 0.8 && B.S().t - o.t < SALLY_TIME) return;
+      o.past = true; u.charged = false;
+    }
+    if (u.engaged) { u.moving = false; B.holdLine(u, dt, 0.6); return; }
+    const f = prey(u); if (f) goAt(u, f, dt); else goHome(u);
+  }
+  function goHome(u: Sq): void { B.moveTo(u, u.homeX, u.homeZ, facing(false), true); }
   function orderSiege(us: readonly Sq[], at: SiegeTarget): void {
     if (!B.S().siege || !Array.isArray(us)) return;
     for (const u of us) {
@@ -226,7 +366,15 @@ export function siegeRules(B: Host) {
   /** One tick of a unit whose order is work at the gate. */
   function work(u: Sq, dt: number): void {
     const Z = the(), g = Z.gate, o = u.order;
+    if (o.does === 'sally') { sally(u, dt); return; }
     if (u.engaged) { u.moving = false; B.holdLine(u, dt, 0.6); return; }
+    if (o.does === 'shoot') {
+      if (g.state === 'down' || B.unitAmmo(u) <= 0) { B.halt(u); return; }
+      const d = hypot(u.cx - g.x, u.cz - g.z), R = u.T.mis!.range, dx = g.x - u.cx, dz = g.z - u.cz;
+      if (d > R * 0.9 || (u.moving && d > R * SHOOT_FROM + 1)) { const k = (d - R * SHOOT_FROM) / d; B.moveAnchor(u, u.cx + dx * k, u.cz + dz * k, dt, true); } else u.moving = false;
+      u.ta = atan2(dx, dz); if (!u.moving) shootWatch(u, dt);
+      return;
+    }
     if (o.does === 'cut') {
       if (g.state === 'down') { B.halt(u); return; }
       if (g.cutter !== u) { const [x, z] = wait(u); B.moveAnchor(u, x, z, dt, true); return; }
@@ -238,10 +386,10 @@ export function siegeRules(B: Host) {
   }
 
   /** Every tick of a battle with a siege, before the units move. */
-  function step(dt: number): void { gateStep(dt); }
+  function step(dt: number): void { watchStep(dt); doorStep(); gateStep(dt); }
   /** What a replay has to get right as well. */
-  function sum(num: (v: number) => void): void { const Z = the(); num(Z.gate.strength); num(Z.breaches.length); for (const b of Z.breaches) num(b.x); }
+  function sum(num: (v: number) => void): void { const Z = the(); num(Z.gate.strength); num(Z.gate.jars); num(Z.gate.pin); num(Z.breaches.length); for (const b of Z.breaches) num(b.x); }
 
-  return { make, inward, step, work, wait, pace, rubble, flee, siegeWork, orderSiege, orderBreach, wallPiece, sum, before, out, side, facing, breach };
+  return { make, inward, step, work, wait, pace, rubble, flee, siegeWork, orderSiege, orderBreach, orderFire, under, prey, goHome, wallPiece, sum, before, out, side, facing, breach };
 }
 export type SiegeRules = ReturnType<typeof siegeRules>;

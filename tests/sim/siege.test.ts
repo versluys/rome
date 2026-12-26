@@ -6,6 +6,7 @@ import type { CampaignState } from '../../src/shared/campaign';
 import { SIM } from '../../src/sim';
 
 interface Inner extends Unit { a: number; engaged: boolean; moving: boolean; curFiles: number; order: { kind: string; does?: string }; gate: { k: number } | null }
+interface Gate2 { pin: number; stoneT: number }
 interface Ways { gates: { x: number; z: number; width: number; shut?: boolean }[] }
 const CITY = battleWalls({ battle: { place: 'capital:x' } } as unknown as CampaignState);
 const units = () => SIM.S.units as unknown as Inner[], nav = () => SIM.S.nav as Ways, siege = () => SIM.S.siege!;
@@ -47,7 +48,7 @@ describe('a shut gate', () => {
     const [a, b, horse] = units();
     expect(SIM.siegeWork!(horse!, { kind: 'gate' })).toBeNull();
     expect(SIM.siegeWork!(a!, { kind: 'gate' })!.does).toBe('cut'); expect(SIM.siegeWork!(units()[3]!, { kind: 'gate' })).toBeNull();
-    SIM.orderSiege!([a!, b!], { kind: 'gate' });
+    SIM.orderSiege!([a!, b!], { kind: 'gate' }); (siege().gate as unknown as Gate2).stoneT = 1e9; // no stones here
     run(60, () => siege().gate.eta !== null); const from = SIM.S.t; run(20);
     expect(siege().gate.eta!).toBeGreaterThan(150);
     expect(b!.mz).toBeLessThan(40);
@@ -85,5 +86,50 @@ describe('a hole in the wall', () => {
     begin([at('heavy', -60, 0)]); SIM.orderBreach!(-60, 62); expect(siege().breaches).toHaveLength(0);
     begin([at('heavy', -60, 0)], FAR, null); SIM.orderBreach!(-60, 62); SIM.orderSiege!([units()[0]!], { kind: 'gate' });
     expect(SIM.S.siege).toBeUndefined(); expect(SIM.S.walls).toHaveLength(CITY.length); expect(units()[0]!.order.kind).toBe('hold'); expect(SIM.siegeWork!(units()[0]!, { kind: 'gate' })).toBeNull(); expect(SIM.wallPiece!(-60, 62)).toBeNull();
+  });
+});
+
+const killed = (side: number) => units().filter(u => u.side === side).reduce((n, u) => n + u.killed, 0);
+
+describe('the gate fights back', () => {
+  it('stones fall on men under the gate only, and arrows at the watch stop them', () => {
+    begin([at('heavy', -10, 30), at('archer', 40, -60), at('heavy', -60, 30)]);
+    const [axes, bows] = units();
+    SIM.orderSiege!([axes!], { kind: 'gate' }); SIM.setFire([bows!], false); run(70);
+    const first = axes!.killed; expect(first).toBeGreaterThan(5); expect(units()[2]!.killed).toBe(0); expect(killed(1)).toBe(0);
+    expect(SIM.siegeWork!(bows!, { kind: 'gate' })!.does).toBe('shoot');
+    SIM.orderSiege!([bows!], { kind: 'gate' }); run(20); expect(siege().gate.watch).toBe(false);
+    const quiet = axes!.killed; run(50); expect(axes!.killed - quiet).toBeLessThan(3); expect(siege().gate.watch).toBe(false);
+    SIM.orderHalt([bows!]); run(25); expect(siege().gate.watch).toBe(true);
+  });
+
+  it('a jar of fire burns men under the gate, there are two, and none is wasted on empty ground', () => {
+    begin([at('heavy', 0, 30)]);
+    SIM.orderFire!(1); expect(siege().gate.jars).toBe(2);
+    SIM.orderSiege!([units()[0]!], { kind: 'gate' }); run(40, () => siege().gate.eta !== null); run(3);
+    (siege().gate as unknown as Gate2).stoneT = 99; const was = killed(0);
+    SIM.orderFire!(0); expect(siege().gate.jars).toBe(2);
+    SIM.orderFire!(1); SIM.orderFire!(1); expect(siege().gate.jars).toBe(1); run(15);
+    expect(killed(0) - was).toBeGreaterThan(2); expect(killed(0) - was).toBeLessThan(25);
+    SIM.orderFire!(1); expect(siege().gate.jars).toBe(0); run(10); SIM.orderFire!(1); expect(siege().gate.jars).toBe(0);
+  });
+
+  it('a sally goes out by the door, the door shuts behind it, and lets it in again', () => {
+    begin([at('archer', 0, 20), at('heavy', 0, -200)], [at('rr_horse', 0, 120), at('heavy', 0, 280, 20)]);
+    const horse = units()[2]!; SIM.setFire([units()[0]!], false); expect(SIM.siegeWork!(horse, { kind: 'gate' })).toBeNull();
+    SIM.orderMove([units()[0]!], 0, 45, true); run(15); expect(SIM.siegeWork!(horse, { kind: 'gate' })!.does).toBe('sally');
+    SIM.orderSiege!([horse], { kind: 'gate' });
+    const seen: string[] = []; let outside = false, back = false;
+    run(220, () => { const s = siege().gate.state; if (seen.at(-1) !== s) seen.push(s); outside ||= horse.soldiers.every(m => !m.alive || m.z < 66); back = outside && horse.soldiers.every(m => !m.alive || m.z > 66); return back && s === 'shut'; });
+    expect(outside).toBe(true); expect(back).toBe(true); expect(units()[0]!.killed).toBeGreaterThan(20);
+    expect(seen).toEqual(['shut', 'door', 'shut', 'door', 'shut']);
+  });
+
+  it('the door does not shut on an enemy who stands in it', () => {
+    begin([at('heavy', 0, 38)], [at('rr_horse', 0, 100), at('heavy', 0, 280, 20)]);
+    SIM.orderSiege!([units()[1]!], { kind: 'gate' }); run(20, () => siege().gate.state === 'door'); expect(siege().gate.state).toBe('door');
+    SIM.orderMove([units()[0]!], 0, 66, true); run(60, () => units()[0]!.soldiers.some(s => s.alive && Math.abs(s.z - 66) < 1.5));
+    let shut = 0; run(40, () => { if (siege().gate.state === 'shut' && units().some(u => u.soldiers.some(s => s.alive && Math.abs(s.z - 66) < 1.4 && Math.abs(s.x) < 15))) shut++; return false; });
+    expect(shut).toBe(0);
   });
 });
