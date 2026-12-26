@@ -809,7 +809,7 @@ The rules are in `src/campaign/metal.ts` (mines, foundries, forges), `caravans.t
 
 - **A second load.** Besides the load for bronze each faction with a forge sends for one load a turn for its forges, by the same price rule, over the same roads and ships, open to the same raids.
 - **When.** When it has fewer than 16 of a piece its forges make, on the way included, the scarcest first. So whoever arms nobody soon stops paying.
-- **Iron** comes in batches of 3 for 12 coin, when his forges would work up more in two turns than he has and digs. His own iron needs no caravan where a forge can draw on it.
+- **Iron** comes in batches of 3 for 12 coin, when his forges would work up more in two turns than he has and digs. His own iron needs no caravan where a forge can draw on it. Whoever has a forge sells iron from any of his mines, over 2 batches he keeps in each. With large mines only, as for tin, the desert's forge emptied Eagle while 40 iron lay in each of its small mines, and Morivik could buy none.
 - **Finished arms and armor** come when they cost less a piece than the iron, or when nobody sells iron. Armor also when his forge has no bronze to spare. In batches of 4, for 32 and 56 coin. A city sells only what it has over 24.
 - **Bronze for armor.** A faction with a forge of level 2 sends for metal until it has 16 bronze more than before, while it has fewer than 16 armor. So Aquilar and Morivik, whose men need no bronze, begin to trade in tin once they want armor.
 - **Tin in armor is still tin** (Eric, Dec 22). A steward sells armor only from a city that can draw on a tin mine that was his from the start. So Tallas has it from Almadena, over the same desert, and from nobody else.
@@ -818,7 +818,7 @@ The rules are in `src/campaign/metal.ts` (mines, foundries, forges), `caravans.t
 
 ### The other factions
 
-- **A steward builds** a forge in the first of his capitals that can draw on an iron mine, then a foundry if he has none, then the forge's second level. One building a turn in all, after his men, his repairs and two turns of bread, and with 600 coin left over.
+- **A steward builds** a forge in his seat, or in the first of his other capitals that can draw on an iron mine, then a foundry if he has none, then the forge's second level. One building a turn in all, after his men and his repairs, with one turn of bread and 300 coin left over. With what he keeps for repairs, two turns of bread and 600 coin, Morivik had no forge before the seventh year.
 - **He arms** what stands in his cities, the best units first, arms before armor, with the same coin left over.
 
 ### What each faction begins with

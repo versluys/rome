@@ -124,14 +124,15 @@ export function offers(l: Land, s: CampaignState, to: FactionCode, ware: Ware, w
     return best ? [best] : [];
   });
 }
-/** His own smiths want this metal too. Then he sells from his large mines only, and the small ones are for himself. */
+/** His own smiths want this metal too. Then he keeps some back, and sells copper and tin from his large mines only: the small ones are for himself. */
 const usesUp = (l: Land, s: CampaignState, f: FactionCode, metal: Metal | 'iron'): boolean => (metal === 'iron' ? hasForge(l, s, f) : needsBronze(l, s, f));
 /**
  * Places that send a metal. A steward sells none of mines he has taken from others, nor what he finds in a store (#342). Else Tallas
  * would have tin from whoever holds a mine of Almadena's (Eric, Dec 22: it comes from Almadena).
  */
 function miners(l: Land, s: CampaignState, from: FactionCode, to: FactionCode, metal: Metal | 'iron'): Place[] {
-  const own = from !== to && usesUp(l, s, from, metal);
+  // Iron comes from every mine: his forges empty the nearest store first, and there the rest would pile up for nobody.
+  const own = metal !== 'iron' && from !== to && usesUp(l, s, from, metal);
   return held(l, s, from).filter(p => (from === to || from === s.player || (p.home === from && mined(l, s, p, metal) > 0)) && (own ? mined(l, s, p, metal) >= MINE_METAL[metal].major : storeOf(s, p.id)[metal]));
 }
 /** Places that send finished pieces, out of what they have over KIT_KEEPS. Armor has bronze in it, so only a city that can draw on a tin mine sells it: by the rule above, or Tallas would have Almadena's tin as armor from others. */

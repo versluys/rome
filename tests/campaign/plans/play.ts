@@ -30,6 +30,7 @@ export interface Row {
   /** For every faction (#359): the turn in which its first armed unit is in the field with an army, or 0, and at the start of every turn its units with arms, with armor, and all. */
   marches: Record<FactionCode, number>; armed: Record<FactionCode, [arms: number, armor: number, all: number][]>;
   /** Coin he paid for fitting, and pieces he bought and iron he bought. */ fitted: number; bought: Goods;
+  /** Why his cities sent for nothing, with the numbers cut out, and in how many turns. */ idle: Record<string, number>;
 }
 
 /** Of his coin he puts at most HOLD into buildings in a turn, and keeps KEEP. A market has to pay for itself in SOON turns, and QUICK ones come before all else in the mixed plan. The front: the FRONTS capitals nearest to somebody else's, at most FRONT hexes away. */
@@ -44,7 +45,7 @@ let api: ReturnType<typeof createCampaign> | undefined;
 export function play(plan: Plan, player: FactionCode, seed: number, turns = 40): Row {
   const engine = (api ??= createCampaign(realWorld()));
   let s = engine.newGame({ seed, faction: player, ...(player === 'valley' && { heir: 'tavian' as const }) });
-  const row: Row = { plan, player, seed, land: [], coin: [], army: [], chest: [], built: {}, grew: [], sizes: [], spent: 0, took: 0, lost: 0, fought: 0, hungry: 0, ms: 0, worst: 0, marches: { valley: 0, basin: 0, southland: 0, cascadia: 0 }, armed: { valley: [], basin: [], southland: [], cascadia: [] }, fitted: 0, bought: {} };
+  const row: Row = { plan, player, seed, land: [], coin: [], army: [], chest: [], built: {}, grew: [], sizes: [], spent: 0, took: 0, lost: 0, fought: 0, hungry: 0, ms: 0, worst: 0, marches: { valley: 0, basin: 0, southland: 0, cascadia: 0 }, armed: { valley: [], basin: [], southland: [], cascadia: [] }, fitted: 0, bought: {}, idle: {} };
   const purse = (): number => s.economy!.treasury[player].coin, inside = (p: Place): readonly CampaignUnit[] => s.garrisons?.[p.id] ?? [];
   const mine = (): CampaignArmy[] => s.armies.filter(a => a.faction === player), held = (): Place[] => land.of(s).places.filter(p => holderOf(s, p) === player), capitals = (): Place[] => held().filter(p => p.kind === 'capital');
   const look = (): void => { row.land.push(capitals().length); row.coin.push(engine.realm(s).taxes.normal.coin); row.army.push(Math.round(worth([...mine().flatMap(a => a.units), ...held().flatMap(inside)]))); row.chest.push(purse());
@@ -78,11 +79,11 @@ export function play(plan: Plan, player: FactionCode, seed: number, turns = 40):
     return out.sort((a, b) => a.rank - b.rank || (a.place < b.place ? -1 : 1));
   };
   const smith = plan === 'arms' || plan === 'smithy' || plan === 'smithmix';
-  /** The forge where iron can be had, nearest the front, then a foundry if he has none, then the forge's second level. */
+  /** The forge where iron can be had, farthest from the front so that nobody sacks it, then a foundry if he has none, then the forge's second level. */
   const smithies = (): { place: string; building: Building; coin: number; level: number }[] => {
     const all = capitals().map(p => ({ p, b: engine.city(s, p.id)!.buildings!, w: engine.city(s, p.id)!.work })), top = (x: Building): number => Math.max(...all.map(c => (c.w?.building === x ? c.w.level : c.b.find(y => y.building === x)!.level)));
     const want: [Building, number] | undefined = !top('forge') ? ['forge', 1] : plan === 'arms' ? undefined : !top('foundry') ? ['foundry', 1] : top('forge') < 2 ? ['forge', 2] : undefined;
-    return !want ? [] : all.filter(({ p, b }) => { const n = b.find(y => y.building === want[0])!.next; return n?.level === want[1] && n.ok === true && (want[0] === 'foundry' || want[1] === 2 || drawsOn(land.of(s), s, p).some(x => mined(land.of(s), s, x, 'iron'))); }).sort((x, y) => front(x.p) - front(y.p) || (x.p.id < y.p.id ? -1 : 1)).map(({ p }) => ({ place: p.id, building: want[0], coin: BUILD[want[0]][want[1] - 1]![0], level: want[1] }));
+    return !want ? [] : all.filter(({ p, b }) => { const n = b.find(y => y.building === want[0])!.next; return n?.level === want[1] && n.ok === true && (want[0] === 'foundry' || want[1] === 2 || drawsOn(land.of(s), s, p).some(x => mined(land.of(s), s, x, 'iron'))); }).sort((x, y) => front(y.p) - front(x.p) || (x.p.id < y.p.id ? -1 : 1)).map(({ p }) => ({ place: p.id, building: want[0], coin: BUILD[want[0]][want[1] - 1]![0], level: want[1] }));
   };
   /** The best men first, arms before armor, as long as coin for the next unit is left. */
   const arm = (): void => {
@@ -165,7 +166,7 @@ export function play(plan: Plan, player: FactionCode, seed: number, turns = 40):
   };
 
   look();
-  for (let t = 0; t < turns; t++) { act(); go({ kind: 'endTurn' }); look(); }
+  for (let t = 0; t < turns; t++) { act(); const why = engine.trade!.idle(s)?.replace(/\d+/, 'N') ?? 'sent'; row.idle[why] = (row.idle[why] ?? 0) + 1; go({ kind: 'endTurn' }); look(); }
   row.sizes = [3, 4, 5].map(n => capitals().filter(p => p.size === n).length);
   return row;
 }
