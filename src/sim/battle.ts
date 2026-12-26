@@ -2491,7 +2491,7 @@ export const SIM = (() => {
    * attack), or it has gone over to the attack because the enemy is beaten or does not come.
    */
   function standing(side, me, foes, A) {
-    const stand = S.armies[side].stand;
+    const stand = S.armies[side].stand || !!S.siege; // whoever holds a shut gate lets him come (#373)
     if (S.armies[1 - side].stand || A.sally || !(stand || holdsBank(side, me, foes, A))) return false;
     const t = S.t;
     if (me.some(u => !u.T.mis && fighting(u))) A.meleeT = t;
@@ -2815,7 +2815,7 @@ export const SIM = (() => {
     if (S.land) groundPlan(side, me, foes, A);
 
     for (const u of me) {
-      if (u.order.kind === 'move' && u.order.auto) continue;
+      if ((u.order.kind === 'move' && u.order.auto) || (S.siege && u.minded === S.tick)) continue;
       const T = u.T;
       if (T.cls === 'cav') { cavThink(u, me, foes, A); continue; }
       if (A.engage && u.idleT > 25 && T.cls !== 'cap') {

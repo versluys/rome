@@ -1,26 +1,235 @@
 // What the computer does in a siege (issue #373), as attacker and as holder of the walls. Owned by the Sim agent.
 // The rules it plays by are in siege.ts, and it gives the same orders as a player. Only battle.ts calls this file, and only in a battle with a siege.
+// Units it has dealt with this second are marked (`minded`); the usual computer in battle.ts leads the others.
 import type { Side } from '../shared/battle';
-import type { Host, Plan, SiegeRules, Sq } from './siege';
+import { hypot } from './dmath';
+import { STONE_DEEP, type Engine, type Host, type Plan, type SiegeRules, type Sq } from './siege';
+import { gateDepth, gateSide, walk, type Gate } from './walls';
+
+/** The attacker keeps the men who wait this far from the gate, out of reach of bows on the other side, and calls them up SOON seconds before a way opens. */
+export const HOLD_OFF = 80, SOON = 22;
+/** A unit with fewer men than this, or this share of its start, gives the ram to a fresh one. */
+export const SPENT = 30, SPENT_SHARE = 0.4;
+/** One more unit may use a way while the men sent there are fewer than this for each metre of its width. */
+export const WAY_CROWD = 12;
+/** Behind a way into the city its defenders are counted this far round a point DEEP metres inside (metres). */
+export const WAY_NEAR = 42, WAY_DEEP = 18;
+/** The holder thinks again about who stands where when his answer has been a different one for this many seconds. */
+export const SPLIT_CALM = 3;
+/** A sally goes out when its riders are worth at least SALLY_ODDS of the enemies near the engine, not again within SALLY_REST seconds, and turns back after SALLY_LONG seconds of fighting or with SALLY_LEFT of its men left. */
+export const SALLY_ODDS = 0.75, SALLY_REST = 45, SALLY_LONG = 14, SALLY_LEFT = 0.6;
+
+interface Mind { /** The guard beside the engines. */ guard?: Sq; /** The unit that is out on a sally, since when, with how many men, and since when it fights. */ out?: { u: Sq; t: number; n: number; fight: number } | undefined; outT?: number; /** How many units of foot hold the hole, and since when he thinks of another number. */ split?: number; doubt?: number; first?: number; plans?: Map<number, Plan>; ordered?: Map<number, number> }
+/** A way into the city: the gate or a hole, and whether men can go through now. */
+interface Way { k: number; g: Gate; free: boolean; /** Points just outside and just inside. */ ox: number; oz: number; ix: number; iz: number }
 
 export function siegeMind(B: Host, R: SiegeRules) {
-  const ready = (u: Sq) => u.state === 'ready';
+  const ready = (u: Sq) => u.state === 'ready', isFoot = (u: Sq) => u.T.cls === 'inf', worth = (u: Sq) => u.n * u.K.val, dist = (u: Sq, x: number, z: number) => hypot(u.mx - x, u.mz - z);
+  const melee = (u: Sq) => !(u.T.mis && B.unitAmmo(u) > 0), sum = (us: readonly Sq[]) => us.reduce((n, u) => n + worth(u), 0);
+  const mindOf = (A: Plan): Mind => ((A as Plan & { siege?: Mind }).siege ??= {});
+  const inward = (k: number) => R.inward(k);
+  const mark = (u: Sq) => { u.minded = B.S().tick; };
   /** The way into the city this plan is for. */
-  function held(_side: Side, A: Plan): { k: number; dir: number } { return { k: A.way ?? 0, dir: R.inward(A.way ?? 0) }; }
+  function held(_side: Side, A: Plan): { k: number; dir: number } { return { k: A.way ?? 0, dir: inward(A.way ?? 0) }; }
 
-  /** Once a second. True when this side needs no other thoughts. */
-  function think(side: Side, me: readonly Sq[], foes: readonly Sq[], A: Plan): boolean {
-    const Z = B.S().siege!;
-    if (side === 1) { if (Z.gate.jars && (R.under().length > 24 || Z.engines.some(e => e.state === 'working'))) R.orderFire(1); return B.standing(side, me, foes, A); }
-    if (Z.gate.state === 'down') return false;
-    const foot = me.filter(u => u.T.cls === 'inf' && ready(u)), able = foot.length ? foot : me;
-    if (B.S().t > 5 && !me.some(u => u.order.kind === 'siege')) {
-      const best = able.find(u => u.tow) ?? able.reduce((a, b) => (b.n * b.K.val > a.n * a.K.val ? b : a));
-      R.orderSiege([best], { kind: 'gate' });
+  function waysIn(): Way[] {
+    const S = B.S(), Z = S.siege!;
+    return S.nav!.gates.map((g, k) => { const d = inward(k); return { k, g, free: k > 0 || Z.gate.state === 'down', ox: g.x - g.nx * d * 25, oz: g.z - g.nz * d * 25, ix: g.x + g.nx * d * WAY_DEEP, iz: g.z + g.nz * d * WAY_DEEP }; });
+  }
+  /** An order to walk there, unless it is on its way or there already. */
+  function go(u: Sq, x: number, z: number, run: boolean, fa?: number, near = 6): void {
+    mark(u); if (u.engaged) return;
+    const o = u.order; if (o.kind === 'move' && hypot(o.x! - x, o.z! - z) < near) return;
+    if (o.kind === 'hold' && hypot(u.cx - x, u.cz - z) < near) { if (fa !== undefined) u.ta = fa; return; }
+    B.moveTo(u, B.clampXY(x), B.clampXY(z), fa, run);
+  }
+  function fall(u: Sq, f: Sq): void { mark(u); if (u.order.kind !== 'attack' || u.order.target !== f) B.orderAttack([u], f); }
+  const nearestOf = (us: readonly Sq[], x: number, z: number) => us.reduce<Sq | null>((b, u) => (!b || dist(u, x, z) < dist(b, x, z) ? u : b), null);
+
+  // ---------- the attacker ----------
+  function attack(me: readonly Sq[], foes: readonly Sq[], A: Plan): boolean {
+    const S = B.S(), Z = S.siege!, g = Z.gate, M = mindOf(A), ways = waysIn(), t = S.t;
+    const foot = me.filter(isFoot), hands = foot.length ? foot : me.some(u => !u.T.mounted) ? me.filter(u => !u.T.mounted) : me.slice();
+    const used = new Set<Sq>(), free = (u: Sq) => !used.has(u) && !u.engaged;
+    const engines = Z.engines.filter(e => !R.over(e)), ram = engines.find(e => e.kind === 'ram');
+
+    // enemies who have come out: whoever is near and has his hands free goes for them, riders first
+    const outside = foes.filter(f => R.out(f.mx, f.mz) > 0 && !(f.T.mis && !f.engaged && f.T.cls === 'archer'));
+    for (const f of outside) {
+      let have = sum(me.filter(u => (u.order.kind === 'attack' && u.order.target === f) || u.engaged && dist(u, f.mx, f.mz) < 20));
+      for (const u of me) if (u.order.kind === 'attack' && u.order.target === f) { used.add(u); mark(u); }
+      const help = me.filter(u => free(u) && !u.tow && u.T.cls !== 'cap' && melee(u) && u.order.does !== 'cut' && dist(u, f.mx, f.mz) < (u.T.mounted ? 160 : 80)).sort((a, b) => dist(a, f.mx, f.mz) / a.T.run - dist(b, f.mx, f.mz) / b.T.run || a.id - b.id);
+      for (const u of help) { if (have > worth(f) * 1.6) break; have += worth(u); used.add(u); fall(u, f); }
     }
-    const bows = me.filter(u => u.T.cls === 'archer' && B.unitAmmo(u) > 0);
-    if (Z.gate.rate > 0 && bows.length && !bows.some(u => u.order.does === 'shoot')) R.orderSiege([bows[0]!], { kind: 'gate' });
+
+    // the ram: somebody brings it, and a fresh unit takes over from one that is spent
+    if (ram && g.state !== 'down') crew(ram, hands, used, true);
+    engines.forEach(e => { if (e.u) { used.add(e.u); mark(e.u); } });
+    // without a ram: axes, two units that take turns
+    if (!ram && g.state !== 'down' && t > 3) {
+      const at = hands.filter(u => u.order.does === 'cut' && !used.has(u));
+      const able = hands.filter(u => free(u) && !at.includes(u) && u.waverT <= 0 && u.n > Math.min(SPENT, u.start * SPENT_SHARE)).sort((a, b) => b.n * (6 + b.T.arm + b.T.shd) - a.n * (6 + a.T.arm + a.T.shd) || a.id - b.id);
+      while (at.length < Math.min(2, Math.max(1, hands.length - 1)) && able.length) { const u = able.shift()!; R.orderSiege([u], { kind: 'gate' }); if (u.order.does !== 'cut') { if (u.order.does === 'shoot') { at.push(u); } else break; } else at.push(u); }
+      at.forEach(u => { used.add(u); mark(u); });
+    }
+    bows(me, ram, used);
+
+    if (ways.some(w => w.free) && !(ways.every(w => w.k === 0) && !me.some(u => u.tow))) A.engage = true;
+    if (ways.some(w => w.free)) {
+      if (!A.engage) A.engage = true;
+      if (!M.first) { M.first = t; A.engageT = t; }
+      if (ways.length === 1) { for (const u of me) if (u.minded === S.tick && !used.has(u)) u.minded = -1; return false; } // the gate is the only way: that storm battle.ts knows
+      split(ways, foot.filter(u => !used.has(u)), foes);
+      return false;
+    }
+    // no way in yet
+    A.engage = false;
+    const soon = (g.eta !== null && g.eta < SOON) || (g.state === 'door' && S.soldiers.some(s => s.alive && s.side === 0 && s.state !== 'rout' && Math.abs(R.out(s.x, s.z)) < 4 && Math.abs(R.side(s.x, s.z)) < 5));
+    const rest = foot.filter(u => !used.has(u));
+    // one unit guards the engine at work
+    const watchOver = engines.filter(e => e.u && R.out(e.x, e.z) < 75), big = foes.some(f => f.T.cls === 'cav') || foes.filter(isFoot).length > 3;
+    if (watchOver.length && big && rest.length > 1 && !soon) {
+      if (!M.guard || !rest.includes(M.guard)) M.guard = nearestOf(rest, watchOver[0]!.x, watchOver[0]!.z)!;
+      const e = watchOver.find(k => k.kind === 'ram') ?? watchOver[0]!, sd = R.side(M.guard.mx, M.guard.mz) < R.side(e.x, e.z) ? -1 : 1, [x, z] = R.before(Math.max(R.out(e.x, e.z), STONE_DEEP + 14) + 8, R.side(e.x, e.z) + sd * 24);
+      go(M.guard, x, z, false, R.facing(true)); used.add(M.guard);
+    }
+    if (soon) { const [x, z] = R.before(-30, 0); for (const u of rest) if (!used.has(u)) go(u, x, z, true, undefined, 1); }
+    else line(rest.filter(u => !used.has(u)), HOLD_OFF);
+    line(me.filter(u => u.T.cls === 'skirm' && !used.has(u)), HOLD_OFF + 22);
+    me.filter(u => u.T.cls === 'cav' && free(u)).forEach((u, i) => { const [x, z] = R.before(HOLD_OFF + 5, (i % 2 ? -1 : 1) * 95); go(u, x, z, false, R.facing(true)); });
+    me.filter(u => u.T.cls === 'cap' && free(u)).forEach(u => { const [x, z] = R.before(HOLD_OFF + 45, 0); go(u, x, z, false, R.facing(true)); });
     return false;
   }
+  /** Somebody works this engine: the unit that has it, or the nearest fit one. */
+  function crew(e: Engine, hands: readonly Sq[], used: Set<Sq>, atGate: boolean): void {
+    const spent = (u: Sq) => u.waverT > 0 || u.n < Math.min(SPENT, u.start * 0.8) || u.n < u.start * SPENT_SHARE;
+    if (e.u && !spent(e.u)) { if (atGate && e.u.order.does !== 'bring' && !e.u.engaged) R.orderSiege([e.u], { kind: 'gate' }); used.add(e.u); return; }
+    const coming = hands.find(u => u.order.does === 'take' && u.order.e === e && !spent(u)); if (coming) { used.add(coming); mark(coming); return; }
+    const best = nearestOf(hands.filter(u => !used.has(u) && !u.engaged && !u.tow && !spent(u)), e.x, e.z) ?? (e.u ? null : nearestOf(hands.filter(u => !used.has(u) && !u.engaged && !u.tow), e.x, e.z));
+    if (best) { R.orderSiege([best], { kind: 'engine', id: e.id }); used.add(best); mark(best); }
+  }
+  /** One unit of archers keeps the watch down while men work at the gate, and saves its arrows for that. */
+  function bows(me: readonly Sq[], ram: Engine | undefined, used: Set<Sq>): void {
+    const g = B.S().siege!.gate, all = me.filter(u => u.T.cls === 'archer' && B.unitAmmo(u) > 0 && !u.engaged && !used.has(u)); if (g.state === 'down') { for (const u of me) if (u.saves) { u.saves = false; u.fireAtWill = true; } return; }
+    const at = all.find(u => u.order.does === 'shoot'), work = (ram && R.out(ram.x, ram.z) < 14) || (!!g.cutter && R.out(g.cutter.mx, g.cutter.mz) < 25);
+    const one = at ?? all.find(u => u.saves) ?? all.slice().sort((a, b) => B.unitAmmo(b) - B.unitAmmo(a) || a.id - b.id)[0]; if (!one) return;
+    if (!one.saves) { one.saves = true; one.fireAtWill = false; }
+    if (work) { if (!at) R.orderSiege([one], { kind: 'gate' }); mark(one); }
+    else { const [x, z] = R.before(118, 30); go(one, x, z, false, R.facing(true)); }
+  }
+  /** Units side by side, `d` metres before the gate, the first in the middle; a second row behind when they are many. */
+  function line(us: readonly Sq[], d: number): void {
+    const n = 5; us.slice().sort((a, b) => a.homeX - b.homeX || a.id - b.id).forEach((u, i) => { const row = Math.floor(i / n), k = Math.min(n, us.length - row * n), [x, z] = R.before(d + row * 18, ((i % n) - (k - 1) / 2) * 38 * (R.side(1, 0) > R.side(0, 0) ? 1 : -1)); go(u, x, z, false, R.facing(true)); });
+  }
+  /** The enemy's strength behind a way. */
+  const behind = (w: Way, foes: readonly Sq[]) => sum(foes.filter(f => melee(f) && hypot(f.mx - w.ix, f.mz - w.iz) < WAY_NEAR));
+  /** Two ways or more are open: each unit goes where it finds the best odds, where there is still room, and not too far away. */
+  function split(ways: readonly Way[], foot: readonly Sq[], foes: readonly Sq[]): void {
+    const S = B.S(), open_ = ways.filter(w => w.free), def = open_.map(w => behind(w, foes)), men = open_.map(() => 0), load = open_.map(() => 0);
+    const inside = (u: Sq) => open_.every(w => gateDepth(w.g, u.mx, u.mz) * inward(w.k) > 4 || Math.abs(gateSide(w.g, u.mx, u.mz)) > 150);
+    const add = (i: number, u: Sq) => { men[i]! += u.n; load[i]! += worth(u); };
+    const idle: Sq[] = [];
+    for (const u of foot) {
+      mark(u);
+      if (inside(u) || u.engaged) { // it is in: at the nearest enemy, one whom not everybody goes for
+        const i = u.way === undefined ? -1 : open_.findIndex(w => w.k === u.way); if (i >= 0) add(i, u);
+        const o = u.order; if (u.engaged || (o.kind === 'attack' && ready(o.target!))) continue;
+        let best: Sq | null = null, bs = 1e9;
+        for (const f of foes) { let sc = walk(S.nav!, u.mx, u.mz, f.mx, f.mz) * (1 + 0.35 * foot.filter(k => k !== u && k.order.kind === 'attack' && k.order.target === f).length); if (f.T.mounted && !f.engaged) sc *= 2.5; if (sc < bs) { bs = sc; best = f; } }
+        if (best) fall(u, best);
+      } else idle.push(u);
+    }
+    idle.sort((a, b) => Math.min(...open_.map(w => dist(a, w.ox, w.oz))) - Math.min(...open_.map(w => dist(b, w.ox, w.oz))) || a.id - b.id);
+    for (const u of idle) {
+      let bi = 0, bs = -1e9;
+      open_.forEach((w, i) => {
+        const sc = Math.min(3, (load[i]! + worth(u)) / (def[i]! + 40)) - walk(S.nav!, u.mx, u.mz, w.ox, w.oz) / 150 - (men[i]! && men[i]! + u.n > w.g.width * WAY_CROWD ? 2 : 0) + (u.way === w.k ? 0.5 : 0);
+        if (sc > bs) { bs = sc; bi = i; }
+      });
+      const w = open_[bi]!; u.way = w.k; add(bi, u);
+      // through that way and no other: to a point right behind it
+      go(u, w.ix, w.iz, true, undefined, 1);
+    }
+  }
+
+  // ---------- the holder ----------
+  function hold(me: readonly Sq[], foes: readonly Sq[], A: Plan): boolean {
+    const S = B.S(), Z = S.siege!, g = Z.gate, M = mindOf(A);
+    fire(M);
+    if (Z.engines.some(e => e.u && !R.over(e)) || g.rate > 0) (A as Plan & { hotT?: number }).hotT = S.t; // men work at it: he does come
+    sallyOut(me, foes, A, M);
+    let mine = me.filter(u => u.minded !== S.tick);
+    if (!mine.length) return true;
+    if (A.sally) { Z.march = true; return false; } // it has gone over to the attack: out by the door
+    if (g.eta !== null && g.eta < SOON) A.manned = true; else if (g.state !== 'down') A.manned = false;
+    const ways = waysIn(), holes = ways.filter(w => w.k > 0);
+    if (!holes.length) return B.standing(1, mine, foes, A);
+    // two ways to hold, or more: foot goes where the enemy masses. Each way has a plan of its own, and the rules for holding a gate do the rest.
+    const danger = ways.map(w => {
+      let d = 20; for (const f of foes) if (melee(f)) { const near = ways.reduce((b, o) => (dist(f, o.ox, o.oz) < dist(f, b.ox, b.oz) ? o : b)), r = dist(f, w.ox, w.oz); if (near === w) d += worth(f) * (r < 60 ? 1 : r < 110 ? 0.6 : 0.25); else if (r < 70) d += worth(f) * 0.25; }
+      return w.free || (g.eta !== null && g.eta < SOON) ? d : d * 0.15;
+    });
+    const foot = mine.filter(isFoot), all = danger.reduce((a, b) => a + b, 0), plans = (M.plans ??= new Map<number, Plan>([[0, A]])), group = new Map<number, Sq[]>(ways.map(w => [w.k, []]));
+    const want = ways.map((w, i) => Math.floor(foot.length * danger[i]! / all));
+    for (let rest = foot.length - want.reduce((a, b) => a + b, 0); rest > 0; rest--) { let b = 0; ways.forEach((_, i) => { if (danger[i]! / (want[i]! + 0.5) > danger[b]! / (want[b]! + 0.5)) b = i; }); want[b]!++; }
+    ways.forEach((w, i) => { if (!want[i] && w.free && foot.length >= ways.filter(o => o.free).length) { const most = want.indexOf(Math.max(...want)); want[most]!--; want[i]!++; } });
+    // nobody runs to and fro: the numbers change only when they have been wrong for a while
+    const have = ways.map(w => foot.filter(u => u.way === w.k).length), wrong = have.some((n, i) => n !== want[i]) , fresh = foot.some(u => u.way === undefined || !ways.some(w => w.k === u.way));
+    M.doubt = wrong ? (M.doubt ?? 0) + 1 : 0;
+    if (fresh || M.doubt > SPLIT_CALM) {
+      M.doubt = 0;
+      const left = foot.slice();
+      ways.forEach((w, i) => { for (const u of left.filter(o => o.engaged && o.way === w.k)) { left.splice(left.indexOf(u), 1); want[i]!--; } });
+      ways.map((w, i) => ({ w, i })).sort((a, b) => danger[b.i]! - danger[a.i]!).forEach(({ w, i }) => {
+        left.sort((a, b) => (b.way === w.k ? 1 : 0) - (a.way === w.k ? 1 : 0) || dist(a, w.ix, w.iz) - dist(b, w.ix, w.iz) || a.id - b.id);
+        while (want[i]! > 0 && left.length) { left.shift()!.way = w.k; want[i]!--; }
+      });
+      for (const u of left) if (u.way === undefined) u.way = ways[0]!.k;
+    }
+    for (const u of foot) group.get(u.way!)!.push(u);
+    const main = ways[danger.indexOf(Math.max(...danger))]!.k;
+    for (const u of mine) if (!isFoot(u)) group.get(u.T.cls === 'archer' || u.T.cls === 'cav' ? 0 : main)!.push(u);
+    let any = true;
+    for (const w of ways) {
+      const us = group.get(w.k)!; if (!us.length) continue;
+      let P = plans.get(w.k); if (!P) plans.set(w.k, P = { engage: false, engageT: 0, way: w.k });
+      (P as Plan & { hotT?: number }).hotT = S.t; if (w.k) P.manned = true;
+      if (!B.standing(1, us, foes, P)) any = false;
+      if (P.sally) A.sally = true;
+    }
+    if (A.sally) { for (const P of plans.values()) P.sally = true; }
+    return any;
+  }
+  /** Fire: the first jar when the ram is at work or men stand thick at the gate, the second when it does the most harm. One jar is kept while a ram is still to come. */
+  function fire(M: Mind): void {
+    const Z = B.S().siege!, g = Z.gate, t = B.S().t; if (!g.jars || g.state === 'down') return;
+    const e = Z.engines.find(k => k.kind === 'ram' && !R.over(k));
+    if (e && e.there) { if (e.fire <= 0 && e.state === 'working' && (g.strength < g.full * 0.85 || e.crew < 14) && (g.jars > 1 || e.strength < 300 || (g.eta !== null && g.eta < 25) || e.crew < 14)) R.orderFire(1); return; }
+    if (e && e.u && g.jars < 2) return;
+    if (R.under().length >= 25 && (!M.ordered || t - (M.ordered.get(0) ?? -99) > 40)) { R.orderFire(1); (M.ordered ??= new Map()).set(0, t); }
+  }
+  /** Riders go out at an engine that is badly guarded, or at the men with axes, and come home before they are caught. */
+  function sallyOut(me: readonly Sq[], foes: readonly Sq[], A: Plan, M: Mind): void {
+    const S = B.S(), Z = S.siege!, g = Z.gate, O = M.out;
+    if (O) {
+      const u = O.u, home = R.out(u.mx, u.mz) < -4;
+      if (!ready(u) || (home && u.order.kind !== 'siege')) { M.out = undefined; M.outT = S.t; return; }
+      mark(u); O.fight = u.engaged ? O.fight + 1 : 0;
+      const e = u.order.e, near = sum(foes.filter(f => melee(f) && !f.tow && dist(f, u.mx, u.mz) < 45));
+      if (u.order.kind === 'siege' && !home && (O.fight > SALLY_LONG || u.n < O.n * SALLY_LEFT || near > worth(u) * 2 || (e && e.fire > 0 && near > worth(u)) || (g.eta !== null && g.eta < 12) || g.state === 'down')) R.goHome(u);
+      else if (u.order.kind !== 'siege' && !home && !u.engaged && u.order.kind !== 'move') R.goHome(u);
+      return;
+    }
+    if (g.state !== 'shut' || S.t - (M.outT ?? -99) < SALLY_REST || A.sally || (g.eta !== null && g.eta < 25)) return;
+    const riders = me.filter(u => u.T.cls === 'cav' && u.n > u.start * 0.5 && u.waverT <= 0 && !u.engaged), foot = me.filter(isFoot);
+    const force = riders.length ? riders.reduce((a, b) => (worth(b) > worth(a) ? b : a)) : foot.length > 4 ? foot.reduce((a, b) => (worth(b) * b.T.run > worth(a) * a.T.run ? b : a)) : null;
+    if (!force || !(force.T.mounted || !force.engaged)) return;
+    const at = Z.engines.filter(e => !R.over(e) && R.out(e.x, e.z) < 60 && e.u), guards = (x: number, z: number, own: Sq | null) => sum(foes.filter(f => melee(f) && dist(f, x, z) < 50)) - (own ? worth(own) * 0.4 : 0);
+    for (const e of at) if (worth(force) > SALLY_ODDS * guards(e.x, e.z, e.u)) { R.orderSiege([force], { kind: 'engine', id: e.id }); if (force.order.kind === 'siege') { mark(force); M.out = { u: force, t: S.t, n: force.n, fight: 0 }; } return; }
+    if (!at.length && g.cutter && R.under().length > 10 && worth(force) > SALLY_ODDS * guards(g.x, g.z, g.cutter)) { R.orderSiege([force], { kind: 'gate' }); if (force.order.kind === 'siege') { mark(force); M.out = { u: force, t: S.t, n: force.n, fight: 0 }; } }
+  }
+
+  /** Once a second for each side the computer leads. True when battle.ts has nothing more to think about for it. */
+  function think(side: Side, me: readonly Sq[], foes: readonly Sq[], A: Plan): boolean { return side === 0 ? attack(me, foes, A) : hold(me, foes, A); }
   return { think, held };
 }

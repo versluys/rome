@@ -87,7 +87,8 @@ export interface Sq {
   readonly id: number; readonly side: Side; readonly name: string; readonly T: UnitType; readonly K: { readonly val: number }; state: string; mlabel: string; morale: number;
   n: number; readonly start: number; killed: number; cx: number; cz: number; mx: number; mz: number; a: number; ta: number; readonly soldiers: Man[];
   order: Order; engaged: boolean; moving: boolean; running: boolean; charged: boolean; runToggle: boolean; waverT: number; files: number; curFiles: number; depth: number;
-  homeX: number; homeZ: number; fire: number; form: string; readonly F: { readonly speed: number }; told: number; /** The engine it has. */ tow?: Engine | null; gate: { k: number } | null; pContactN: number;
+  homeX: number; homeZ: number; fire: number; form: string; readonly F: { readonly speed: number }; told: number; /** The engine it has. */ tow?: Engine | null; fireAtWill: boolean;
+  /** Set by the computer (siege-ai.ts): the tick it dealt with this unit, the way into the city it uses or holds, and whether it saves its arrows for the watch. */ minded?: number; way?: number; saves?: boolean; gate: { k: number } | null; pContactN: number;
   /** Its place before a shut gate, while it waits there. */ wait?: { tick: number; col: number; row: number; sgn: number } | null;
 }
 /** The battle, as this file needs it. */
@@ -112,7 +113,7 @@ type Open<T> = { -readonly [K in keyof T]: T[K] };
 export interface SiegeGate extends Open<GateView> { state: GateState; /** The unit whose turn it is to cut. */ cutter: Sq | null; /** Strength it loses a second just now, and the men with axes at it. */ rate: number; axes: number; /** How hard the watch is shot at (PIN_DOWN). */ pin: number; /** Seconds until the next stone, and the times of the last jar and of the last friend at the door. */ stoneT: number; jarT: number; doorT: number }
 /** `S.siege`: what the contract shows of it, and what this file remembers. */
 export interface Siege {
-  readonly gate: SiegeGate; engines: Engine[]; breaches: BreachView[]; readonly spec: SiegeSpec; falling: Falling[]; blazes: Blaze[];
+  readonly gate: SiegeGate; engines: Engine[]; breaches: BreachView[]; readonly spec: SiegeSpec; /** The computer's garrison marches out by the door. */ march?: boolean; falling: Falling[]; blazes: Blaze[];
   /** The side of the gate's line where the attacker stands: +1 where its normal points, else -1. */ readonly out: number;
 }
 
@@ -343,7 +344,7 @@ export function siegeRules(B: Host) {
       let near = false, ins = 0, outs = 0; // of its men close by
       for (const s of u.soldiers) if (s.alive && hypot(s.x - g.x, s.z - g.z) < DOOR_NEAR) { near = true; if (out(s.x, s.z) > 0) outs++; else ins++; }
       if (!near) continue;
-      const sally = u.order.kind === 'siege' && u.order.does === 'sally', home = !!u.wait && u.wait.tick >= S.tick - 1 && u.wait.sgn > 0;
+      const sally = u.order.kind === 'siege' && u.order.does === 'sally', home = !!u.wait && u.wait.tick >= S.tick - 1 && (u.wait.sgn > 0 || !!the().march);
       if ((sally && ins > 0) || home || (g.state === 'door' && ins > 0 && outs > 0)) want = true;
     }
     if (want) g.doorT = S.t;
@@ -374,7 +375,7 @@ export function siegeRules(B: Host) {
    */
   function waitPlace(u: Sq): [number, number] {
     const S = B.S(), sgn = out(u.cx, u.cz) >= 0 ? 1 : -1;
-    if (u.side === 1 && sgn > 0) { u.wait = { tick: S.tick, col: 0, row: 0, sgn }; return before(B.halfDepth(u) + 5, 0); } // back from a sally: right to the door
+    if (u.side === 1 && (sgn > 0 || the().march)) { u.wait = { tick: S.tick, col: 0, row: 0, sgn }; return before(sgn * (B.halfDepth(u) + 5), 0); } // back from a sally, or on its way out: right to the door
     if (!u.wait || u.wait.tick < S.tick - 1 || u.wait.sgn !== sgn) {
       const taken = S.units.filter(o => o !== u && o.side === u.side && o.wait && o.wait.tick >= S.tick - 1 && o.wait.sgn === sgn).map(o => o.wait!);
       let best = { tick: S.tick, col: 0, row: 0, sgn }, bd = 1e9;
