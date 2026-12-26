@@ -255,6 +255,27 @@
         }
       ]
     },
+    "374": {
+      "changed": [
+        "The game's address opens the main menu. The sandbox battle has its own address, /battle, and a button on the menu."
+      ],
+      "watch": [
+        "Open the address, start or continue a campaign, then come back to the menu."
+      ],
+      "questions": [
+        {
+          "id": "way",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "Did you find your way to the campaign and back?",
+          "options": [
+            "Yes",
+            "I got lost once",
+            "No"
+          ]
+        }
+      ]
+    },
     "55": {
       "changed": [
         "When two infantry lines meet, they now fight along a straight front instead of melting into a crowd.",
