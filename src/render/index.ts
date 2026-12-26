@@ -43,7 +43,7 @@ import { battlePage, closeBattlePage, mountBattlePage, whileOpen } from './page'
 import { Selection } from './selection';
 import { Session } from './session';
 import { joinSound } from './sound';
-import { SANDBOX, type BattleSetup } from './setup';
+import { sandboxSetup, type BattleSetup } from './setup';
 import { openGround, type LandGround } from './land/site';
 import { deepIn, drawLand, type LandScene } from './land/view';
 import { closedAt, landPaint } from './land/closed';
@@ -53,6 +53,8 @@ import type { BattleSite } from '../shared/campaign';
 import { resultOf } from './campaign/outcome';
 import { lockOrdersDuringReplay, ReplayMode } from './replay-mode';
 
+/** Half the width of the ordinary field, metres. A grand battle's is wider, and what is drawn around the men goes with it (#369). */
+const FIELD = 320;
 /** Banner size in first person, as a drone distance: big enough to read across the field. */
 const EYE_BANNERS = 110;
 
@@ -64,13 +66,14 @@ export interface BattleView {
 }
 
 /** Opens a battle: the sandbox's at `/`, or the one a campaign gives it. */
-export async function startBattleView(setup: BattleSetup = SANDBOX): Promise<BattleView> {
+export async function startBattleView(setup: BattleSetup = sandboxSetup()): Promise<BattleView> {
   mountBattlePage();
   const page = battlePage(), { me, campaign } = setup;
   if (campaign) dressForCampaign(setup);
+  if (setup.grand) dressForGrand(setup);
   offerKeepWatching(!campaign);
   // The baked figures (#201) of the units that fight, and no others (#319). Without them the battle runs with the box figures.
-  const [baked, asked] = await Promise.all([loadTroops(figuresOf(setup.config().armies ?? SIM.ARMIES, setup.factions, SIM.TYPES)), campaign ? setup.site ?? null : siteAsked()]);
+  const [baked, asked] = await Promise.all([loadTroops(figuresOf(setup.config().armies ?? SIM.ARMIES, setup.factions, SIM.TYPES)), campaign || setup.grand ? setup.site ?? null : siteAsked()]);
   // The real ground of this battle (#229). If it does not come, the battle is fought on the open field, and the card says so.
   let ground: LandGround | null = asked && await openGround(asked);
   if (page.gone.aborted) return { pause: () => undefined, close: () => undefined }; // closed while they loaded
@@ -85,8 +88,8 @@ export async function startBattleView(setup: BattleSetup = SANDBOX): Promise<Bat
 
   const canvas = $canvas('c');
   const engine = createEngine(canvas);
-  const scene = createScene(engine);
-  const camera = new BattleCamera(scene, canvas, H, active, me, session.S.walls.length > 0);
+  const scene = createScene(engine, SIM.HALF / FIELD);
+  const camera = new BattleCamera(scene, canvas, H, active, me, session.S.walls.length > 0, SIM.HALF / FIELD);
   createLights(scene);
 
   const gm = groundMaterial(scene), small = Math.min(canvas.clientWidth, canvas.clientHeight) < 520;
@@ -95,13 +98,13 @@ export async function startBattleView(setup: BattleSetup = SANDBOX): Promise<Bat
   const layGround = (): void => {
     land?.dispose(); land = null; for (const m of open) m.dispose(); open = [];
     if (ground) land = drawLand(scene, gm, ground, session.S.units, small);
-    else open.push(buildTerrain(scene, SIM.H, gm));
+    else open.push(buildTerrain(scene, SIM.H, gm, SIM.HALF / FIELD));
     kit ??= createMeshKit(scene);
-    if (!ground) open.push(buildTrees(kit, SIM.H, buildCity(kit, session.S, SIM.H)));
+    if (!ground) open.push(buildTrees(kit, SIM.H, buildCity(kit, session.S, SIM.H), SIM.HALF / FIELD));
     camera.setLand(ground && session.S.units);
   };
   layGround();
-  const armies = new Armies(kit, H, baked);
+  const armies = new Armies(kit, H, baked, SIM.HALF);
 
   const sel = new Selection(state, active, () => !session.replaying);
   const banners = new Banners(scene, u => sel.has(u));
@@ -224,7 +227,7 @@ export async function startBattleView(setup: BattleSetup = SANDBOX): Promise<Bat
 
   // Hook for QA scripts (scripts/qa/visual.ts) and debugging in the browser console.
   (window as unknown as { __battle: unknown }).__battle = {
-    get S() { return session.S; }, scene, cam: camera.cam, SIM, setSpeed: actions.setSpeed, begin: actions.begin, get placing() { return session.placing; }, selected: () => sel.all().map(u => u.id),
+    get S() { return session.S; }, scene, cam: camera.cam, armies, SIM, setSpeed: actions.setSpeed, begin: actions.begin, get placing() { return session.placing; }, selected: () => sel.all().map(u => u.id),
     get land() { return ground && { id: ground.site.field, map: ground.site.map, H, closed }; },
     profile: () => prefs.profile, project: (x: number, y: number, z: number) => camera.project(x, y, z),
     get inside() { return camera.riding; }, get ground() { const e = camera.eye; return e && [e.x, e.z, e.yaw]; },
@@ -258,6 +261,14 @@ export async function startBattleView(setup: BattleSetup = SANDBOX): Promise<Bat
 /** Where a campaign battle is fought, on its first card. Nothing is said when the campaign names no ground. */
 function sayGround(w: { readonly place: string; readonly tip: string } | null): void {
   if (w) battlePage().root.querySelector('#startOv .vs')!.before(h('p', { class: 'where' }, 'Fought on: ', term(w.place, w.tip, true)));
+}
+
+/** The first card of a grand battle (#369). */
+function dressForGrand({ grand }: BattleSetup): void {
+  const box = battlePage().root.querySelector('#startOv .box')!, men = (grand ?? 0).toLocaleString('en-US');
+  box.querySelector('h1')!.textContent = 'Grand battle';
+  box.querySelector('.sub')!.textContent = `A test: about ${men} men against ${men}`;
+  box.querySelectorAll('.vs > div').forEach((d, k) => { d.lastChild!.textContent = k ? 'AI. Three armies side by side.' : 'Yours, on Auto until you take command. Three armies side by side.'; });
 }
 
 /** The page's words and buttons for a campaign battle. Everything else is the sandbox's. */

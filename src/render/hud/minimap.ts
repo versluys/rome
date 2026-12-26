@@ -10,8 +10,8 @@ import { HORSE_D, STAR_D } from './icons';
 import { MAP_SELECTED, SIDE } from './faction-colors';
 import { drawRose, northOn } from './rose';
 
-/** Half-width of the area the map shows, metres. */
-const ME = SIM.HALF + 20;
+/** Half-width of the area the map shows, metres: the field and a little more. Not every battle's field is as wide (#369). */
+let ME = SIM.HALF + 20;
 const toMap = (x: number, z: number, W: number): [number, number] => [(x + ME) / (2 * ME) * W, (ME - z) / (2 * ME) * W];
 
 export class Minimap {
@@ -29,7 +29,7 @@ export class Minimap {
     $('mmBigC').setAttribute('aria-label', `Full map, tap to move the camera${facing === null ? '' : `. North is ${northOn(facing)}`}`);
   }
 
-  constructor(private readonly state: () => BattleStateView, private readonly sel: Selection, private readonly footprint: () => [number, number][]) {}
+  constructor(private readonly state: () => BattleStateView, private readonly sel: Selection, private readonly footprint: () => [number, number][]) { ME = SIM.HALF + 20; }
 
   /** Where the player may set up his army, while he does (#124). */
   zone: Outline | null = null;

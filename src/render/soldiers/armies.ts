@@ -77,14 +77,14 @@ export class Armies {
   lead = 0;
   set clear(m: number) { if (this.view) this.view.clear = m; }
 
-  /** `baked`: the figures of these armies are loaded. If not, everybody is a box figure. */
-  constructor(private readonly kit: MeshKit, private readonly H: HeightFn, baked: boolean) {
+  /** `baked`: the figures of these armies are loaded. If not, everybody is a box figure. `half`: half the width of the field. */
+  constructor(private readonly kit: MeshKit, private readonly H: HeightFn, baked: boolean, half = 320) {
     // a phone gets fewer puffs at once; the cue is the same
     const phone = typeof matchMedia === 'function' && matchMedia('(orientation: landscape) and (max-height: 520px), (max-width: 600px)').matches;
     this.dust = new Dust(kit.scene, phone ? 120 : 240);
     this.view = baked ? new CrowdView(kit.scene, phone ? PHONE_LOD : DESKTOP_LOD) : null;
     this.shadows = this.view ? new Shadows(kit.scene, 2500) : null;
-    this.mire = this.view ? new Mire(kit.scene) : null; this.pools = this.view ? new Pools(kit.scene, 1500) : null; this.bits = this.view ? new Bits(kit.scene, phone ? 260 : 600) : null;
+    this.mire = this.view ? new Mire(kit.scene, half) : null; this.pools = this.view ? new Pools(kit.scene, 1500) : null; this.bits = this.view ? new Bits(kit.scene, phone ? 260 : 600) : null;
     this.flyM = [this.missile(0.85, 0.035, 2500, [0.25, 0.18, 0.1]), this.javelin(600, 1.35)];
     this.stuckM = [this.missile(0.80, 0.020, 1800, [0.25, 0.18, 0.1], 3), this.javelin(400, 1)];
   }

@@ -308,7 +308,8 @@ export function createActions(d: ActionDeps): BattleActions {
       else a.setSpeed(SPEEDS[Math.max(0, Math.min(SPEEDS.length - 1, (i < 0 ? 0 : i) + dir))]!);
       hud.toast(`Speed ${session.speed}x`);
     },
-    begin(auto) {
+    begin(watch) {
+      const auto = watch || !!session.setup.grand; // a grand battle is on Auto until he takes over (#369)
       setPlacing(false);
       SIM.setAI(session.me, auto);
       // The sim gives side 1 to the AI unless told otherwise. When that is the player's, the AI takes side 0.
