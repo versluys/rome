@@ -5,7 +5,7 @@ import { apart } from '../../src/campaign/land';
 import { SIGHT_ARMY, SIGHT_FULL, SIGHT_LAND, SIZES } from '../../src/campaign/rules';
 import { FACTIONS, type CampaignArmy, type CampaignOrder, type CampaignState } from '../../src/shared/campaign';
 import type { FactionCode } from '../../src/shared/hexmap';
-import { armyOf, count, Game, mainOnly, put, realWorld, reload, row, small, type Small } from './world';
+import { armyOf, count, Game, mainOnly, put, realWorld, reload, row, sent, small, type Small } from './world';
 
 /** Tallas plays. The first capital's faction owns all the land except the other capitals' own hexes. */
 const game = (o: Small, turn = 2): Game => { const api = createCampaign(small(o)); return new Game(api, { ...mainOnly(api.newGame({ seed: 9, faction: 'basin' })), turn }); };
@@ -59,13 +59,13 @@ describe('the marches of others', () => {
   /** Morivik marches from one hex toward another while Tallas stands at 20,0, away from its land. */
   const pass = (from: number, to: number): Game => {
     const g = lane(1, { rules: { allowance: 30 } });
-    g.s = put(put(g.s, g.army('basin').id, { hex: '20,0' }), g.army('cascadia').id, { hex: `${from},4`, goal: `${to},4` });
+    g.s = put(put(g.s, g.army('basin').id, { hex: '20,0' }), g.army('cascadia').id, { hex: `${from},4` });
     // Without Aquilar's army, whose steward would come for his in its land.
     g.s = { ...g.s, armies: g.s.armies.filter(a => a.faction !== 'valley') };
     return g;
   };
   const world = { hexes: [...row(60), ...row(60, 4)] };
-  const wide = (from: number, to: number): Game => { const g = pass(from, to); return new Game(createCampaign(small({ ...world, seats: { valley: '59,0', basin: '0,0', cascadia: '1,0' }, rules: { allowance: 30 } })), g.s).do({ kind: 'endTurn' }); };
+  const wide = (from: number, to: number): Game => { const g = pass(from, to); return new Game(createCampaign(small({ ...world, towns: [{ id: 'there', name: 'There', hex: `${to},4` }], seats: { valley: '59,0', basin: '0,0', cascadia: '1,0' }, rules: { allowance: 30 } })), sent(g.s, g.army('cascadia').id, 'town:there')).do({ kind: 'endTurn' }); };
 
   it('are cut to the part he saw, and do not say where they are going', () => {
     const across = wide(1, 31), seen = (q: number) => apart(`${q},4`, '20,0') <= SIGHT_ARMY, qs = Array.from({ length: 31 }, (_, i) => i + 1).filter(seen);

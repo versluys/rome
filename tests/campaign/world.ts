@@ -71,6 +71,12 @@ export const warlike = (level: keyof typeof WARLIKE | 'never'): void => { Object
 /** The state with an army changed by hand, to set a scene. */
 export const put = (s: CampaignState, id: number, c: Partial<CampaignArmy>): CampaignState => ({ ...s, armies: s.armies.map(a => (a.id === id ? { ...a, ...c } : a)) });
 
+/** The state with a steward's army on its way to a place, for a scene that needs him to come. An army nobody plays goes nowhere by a `goal` alone (#342). */
+export const sent = (s: CampaignState, id: number, place: string): CampaignState => {
+  const a = s.armies.find(x => x.id === id)!;
+  return { ...s, aims: { ...s.aims, [a.faction]: { place, since: s.turn, stage: 'attack', muster: a.hex, armies: [id] } } };
+};
+
 /** Gives orders one after the other. A refusal fails the test. */
 export class Game {
   events: readonly CampaignEvent[] = [];

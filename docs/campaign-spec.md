@@ -4,7 +4,7 @@ Owned by the Campaign agent. Every rule of the campaign in plain words. A rule c
 
 The state, the orders and the engine's surface are the contract in `src/shared/campaign.ts`. The rules draw nothing: the map and the panels read the state and change it only by orders.
 
-**What is built so far: spirals 0 to 2, a first slice of the tin road of spiral 3, and two slices of the ships of spiral 5: warships, and metal by ship** (see "The tin road", "Ships" and "Metal by ship"). A new game, marching, seasons, the fog of war, ground that armies hold, battles, whoever loses runs, capitals and towns with garrisons, splitting and joining armies, coin, grain and men, and stewards who run the other three factions and fight each other. There is no road building yet, and nothing but copper, tin and bronze is traded. The campaign has no end, also not when a faction has nothing left.
+**What is built so far: spirals 0 to 2, a first slice of the tin road of spiral 3, and two slices of the ships of spiral 5: warships, and metal by ship** (see "The tin road", "Ships" and "Metal by ship"). A new game, marching, seasons, the fog of war, ground that armies hold, battles, whoever loses runs, capitals and towns with garrisons, splitting and joining armies, coin, grain and men, and stewards who run the other three factions, each with a war aim of its own. There is no road building yet, and nothing but copper, tin and bronze is traded. The campaign has no end, also not when a faction has nothing left.
 
 ## What holds for every rule
 
@@ -356,8 +356,8 @@ At the end of a turn each faction that needs bronze sends for one load, by the s
 - **Price.** 12 coin a batch for the metal, and freight: the march cost of the road in this season, times the land freight of the movement file (52), over 100, for each metal carried. The buyer pays when the caravan sets out. The seller gets the 12 a batch when it is there.
 - **Bread first.** Nobody sends for metal when it would leave him under 300 coin.
 - **Who sells.** Everybody to everybody he can reach, unless he has shut a faction out (order `trade`). The same order with his own faction stops his cities from buying. A steward also sells nothing to anybody who holds a place that was his from the start. Caravans on the road go on.
-- **A steward sells no metal from a mine he has taken.** Otherwise Tallas would have its tin from whoever holds one of Almadena's mines, and not always over the desert (Eric, Dec 22: tin comes from Almadena). The player who takes a tin mine may still sell from it, as before.
-- **The road outlives the wars.** Two stewards who trade metal never fight: see "Wars of their own".
+- **A steward sells no metal from a mine he has taken,** nor from a place that has no such mine and only has some in store (#342). Otherwise Tallas would have its tin from whoever holds one of Almadena's mines, and not always over the desert (Eric, Dec 22: tin comes from Almadena). The player who takes a tin mine may still sell from it, as before.
+- **The road outlives the wars.** Two stewards who trade metal never fight: see "Those who trade metal" under "War aims".
 - **A faction that needs bronze itself** sells from its large mines only, and keeps 2 batches back there. *Why:* a cut between Mojave and Vegas would otherwise leave the small mine at Vegas feeding Tallas, and cutting both roads would not stop the tin.
 
 ### Caravans
@@ -398,36 +398,62 @@ At the end of a turn each faction that needs bronze sends for one load, by the s
 
 ## Stewards
 
-Eric, Dec 23: the other factions "defend, and retake lost ground". A steward runs each faction the player does not. Since #326 the stewards fight each other too, by the same rules as they fight the player. A steward knows where everybody is. He is no opponent, and grows no further until Phase 5.
+Eric, Dec 23: the other factions "defend, and retake lost ground". Since #326 they also fight each other, and since #342 (Phase 5, Dec 25) each of them has a war aim. A steward runs each faction the player does not, by the same rules toward the player as toward the others. He pays the same coin, grain, men and bronze, and marches and fights by the same rules. One thing he has that the player has not: he knows where everybody is.
 
 He moves each army once, when the player ends his turn, in the order of their ids together with the player's own armies that walk on. For each army he takes the first of these that applies:
 
-1. **Its post is in danger:** an enemy within 12 hexes of it that this army cannot beat. It stays at its post or goes back there. So no capital that is threatened loses its army. The player's armies count wherever they stand, those of others only in his land: two neighbors at their posts would otherwise keep each other there for ever.
-2. **There is something to march at:** the nearest by march of
+1. **It is marching on the war aim:** it goes on as long as it still expects to win, see "Attacking" below. The seat is looked after before that, see "Defense comes first".
+2. **Its post is in danger:** an enemy within 12 hexes of it that this army cannot beat. It stays at its post or goes back there. So no capital that is threatened loses its army. The player's armies count wherever they stand, those of others only in his land: two neighbors at their posts would otherwise keep each other there for ever.
+3. **There is something to march at:** the nearest by march of
    - an enemy army in his faction's land (every region it holds or held at the start), at most 3 turns away, that this army can beat;
    - a capital somebody has taken from his faction, or a town in a region that is still its own, with nobody inside or a garrison this army can beat.
 
-   What it is already marching at comes first as long as it is on this list, so an army never turns to and fro between two.
-3. **It finishes a march it has begun,** and then goes back to its post. A march to a war of its own it gives up as soon as it would not start it any more.
-4. **It has nothing to do,** and now and then sets out for a war of its own.
+   What it is already marching at comes first as long as it is on this list, so an army never turns to and fro between two. An army that is called to a war aim leaves the place of that aim alone until all have met, and still defends its land otherwise. While the main force is away, the army that guards the seat goes no farther than one turn for either.
+4. **It is called to the war aim:** it goes to where the armies meet, unless somebody has taken that city this turn.
+5. **It goes back to its post.**
 
-- **It can beat** the player's men when it has at least 80 for each 100 of theirs. For an army in its city he counts everybody inside. He does not allow for the wall or the stand. Against another steward's men he asks the rule that settles the battle, and wants to win 55 in a hundred.
-- **The post** of a faction's first army is its seat, of the second the border capital it started at, of any other the seat. When that is lost, the seat, and then any capital the faction still has.
+- **It can beat** those whom it would beat 55 times in a hundred by the rule that settles battles, the player's men like anybody's. For an army in its city he counts everybody inside and the wall, and for one that was ordered to make a stand the stand. An army that is near his post he judges in the open, because it would have to come to him. *Before (#342):* against the player he counted men, 80 for each 100. One attack in six on a player who plays was then hopeless.
+- **The posts** are the faction's seat and then the border capital its second army started at. Each has one army: whoever stands there, or else whoever is on the way there, or else the first by id who has no post yet. So nobody changes places when an army marches out or comes home. All others belong at the seat. Armies that are out for the war aim hold no post, so whoever stays behind goes to the seat first. When a post is lost, the seat, and then any capital the faction still has.
 - **Winter.** His armies do not walk onto a closed pass, do not end the autumn on one, and take another target or go home when the way is shut.
 - **Men who fled into a capital** come out again as an army when they are at least 200 more than the garrison such a place has at the start, and no enemy near is too strong for them. That garrison never leaves. Fewer men stay inside for good, so a chased band ends as part of a garrison.
 - **In the player's own turn nobody else marches.** An army that has had its turn has no march left, also when it stayed where it was.
 
-### Wars of their own
+### War aims
 
-- **How often.** In each turn outside winter, an army that stands idle at its post looks round 15 times in a hundred (`STEWARD_WAR`). While one army of a faction is in a war of its own, no other of it starts one.
-- **For what.** A capital or town in a region next to land he holds, at most 3 turns of marching away, where this army wins at least 90 battles in a hundred by the rule that settles them. It has to be as sure of beating every army of the holder within 12 hexes. Of all the places it could go for, the lot decides. The player's places are among them like anybody's.
-- **Never against** a faction with less than 60 in a hundred of the regions it began with, nor against one that another steward's army is marching on at that moment. So nobody has all the others against him at once, and nobody is finished off by stewards. He can still be driven out of what he took.
+#342. A faction the computer runs has at most one war aim: a capital or town it wants. It is saved with the campaign (`aims`). He looks at it when a turn begins, before anybody marches (`src/campaign/aims.ts`), and an army on its way looks again before it marches. This took the place of the single army that now and then set out for a weak place.
+
+**Choosing.** Without an aim he looks for one in some of the turns outside winter (`STEWARD_WAR.looks`), so there are pauses. He weighs every place at most `STEWARD_WAR.turns` turns of marching from his strongest army.
+
+- **What it is worth,** in coin a turn. What it pays, its mines among that. For a capital its region counts besides, and so do the towns that fall with it: a region is what a campaign will be won by, so a capital is always worth clearly more than a town. A harbor adds something by its shelter. What was his from the start counts double. His own lost seat counts far more than anything else.
+- **A faction's own goal** counts for much more. The one Eric has set is Tallas's: a sea port at the Columbia mouth. It is read off the map: a mouth that decides who passes, held by another, with a faction's own land on the water behind it. That is true of Tallas alone. The place is the town with the harbor, or the capital of its region when the town would fall with it. It is never forced: when he cannot win there, he wants something else. *What holding the mouth gives now (#316):* Almadena's tin may come to Lewiston by ship, for about three quarters of what the desert road costs, and still comes when that road is cut. Ships can be built there too.
+- **How strong the holder is there:** the chance to win at the gate against everybody inside, and in the open against each of the holder's armies within 12 hexes, whichever is worst. He reckons with the best 20 units he could bring together now, leaving an army at home. Under 40 in a hundred the place is out of the question.
+- **How far it is,** in turns.
+- Of those nearly as good as the best, the lot decides. So two campaigns are not alike.
+
+**Whom he leaves alone.** The partner he has his metal from or sells it to, as in "Those who trade metal" below, also in places a third has taken from the partner. So Tallas cannot come by Almadena's tin mines that way. A faction with less than 60 in a hundred of the regions it began with. A faction another steward has a war aim against at the moment, so nobody has all the others against him at once. Neither of the last two holds for a place that was his own from the start: that he may always take back.
+
+**Gathering.** His strongest army takes part, and more of them, strongest first, until together they are sure enough. They meet in a capital of his on the way, as far forward as is safe from armies too strong for them. There they become one army of at most 20 units, the best of them, because one army attacks at a time. Men in that city who are not part of its garrison join too. Whoever finds no room stays behind.
+
+**Defense comes first.** One army always stays, and stands at the seat before the others leave. It may only be missing when no enemy army within 24 hexes could take the seat from its garrison. When an enemy comes near the seat who would take it from those who stayed, the aim is given up and the army turns back.
+
+**Attacking.** The army sets out when it expects to win at least `STEWARD_WAR.sure` battles in a hundred, by the rule that settles them, never in winter. Then it goes straight for the place. It asks again each time before it marches, because a battle may have come first or the place may have changed hands: it goes on only while it wins 55 in a hundred there and he may still want the place from whoever holds it now. When an enemy bars the way and there is no way round, it attacks him if it is as sure of that.
+
+**Giving up.** The aim ends when the place is his. He drops it when the chance has fallen under 55 in a hundred on the march or 40 while gathering, when nobody is left to go, when somebody he cannot beat, or snow, bars every way, when he may no longer want the place, and after 10 turns in any case. Armies then go back to their posts, and he may choose again.
+
+**Holding on.** An army in a capital it has won stays there while an enemy within 12 hexes could take it from the garrison, as long as another army guards the seat. In the place of his own goal it stays for nothing else either: elsewhere it may be called to the next aim.
+
+**Raising men for it.** While he has an aim he trains more than in peace: another main army and a small one, first in the city where they meet. Then, and whenever he has more than 2,500 coin, he may spend a larger share of his income on their grain. Coin, grain, men and bronze set the limit as ever.
+
+**Nothing tells the player.** No aim is in news, a refusal or anything the engine answers. He sees armies when he sees them.
+
+**An older save** has no aims. Each faction chooses when its turn comes. An aim that does not fit, such as one on a place that is not on the map or with armies that are no more, is put right or dropped.
+
 - **Those who trade metal** (`friends` and `trades`). A faction that arms its men with bronze and lacks copper or tin has it from the faction whose mines are nearest by road. This is read off the map once, so an empty store or a cut road changes nothing. Today it is one pair, Tallas and Almadena. Between two stewards of such a pair there is no war at all: their armies do not attack each other, garrisons let them through, and neither takes a place that was the other's from the start. So Tallas can never win tin mines by itself.
 - **The player as one of the pair** decides for himself. His partner starts no war on him as long as both sell to each other. That ends when he shuts the trade, or holds a place that was the partner's. The partner defends itself against him in any case.
 - **What he takes.** A steward's army takes a place that was its faction's from the start whenever it walks in, and otherwise only the place it set out for. Nobody loses a town to an army that was passing.
 - **A garrison stays.** Before it leaves a capital that was never its faction's, the army leaves as many units of foot there as such a place has at the start, if at least two units go on. A capital he has taken back stands empty until he has trained a garrison for it.
 - **The battle** is settled inside the turn, by the rule in "Settling a battle", with a seed of the campaign. All that follows is the same as after any battle. It never stops the player and is not in his count of battles. If the player is on either side, it waits for him as ever.
-- **Not in it:** battles at sea between others, treaties, and raids on each other's caravans.
+- **Not in it:** fleets that carry armies, battles at sea between others, treaties, levels of difficulty, how a campaign ends, and raids on each other's caravans.
 
 ### How a steward keeps house
 
@@ -437,7 +463,7 @@ Before the books are closed at the end of a turn (`src/campaign/treasurer.ts`), 
 2. **He sets taxes:** low when he has over 2,500 coin or less than a quarter of his men left, high when he has under 600 coin and more than half his men, otherwise normal.
 3. **He makes up losses** of units in his cities.
 4. **He fills the garrisons** of the capitals he holds up to what such a place starts with, those he has taken among them.
-5. **He trains what his armies are short of:** first his two armies of the start, then a third as big as the main one. At his seat first, then at his border post, then in his largest capitals. He stops when the grain he has to buy for all of them would cost more than 40 in 100 of the coin that comes in.
+5. **He trains what his armies are short of:** first his two armies of the start, then a third as big as the main one, and with a war aim another small one and another main one. First in the city where the armies meet for the aim, then at his seat, at his border post and in his largest capitals. He stops when the grain he has to buy for all of them would cost more than 40 in 100 of the coin that comes in, or 75 with a war aim or over 2,500 coin. *Why more then:* Almadena, which buys most of its bread, otherwise sat on 6,000 coin and could not make good its losses.
 6. **Men over the garrison come out as an army** once there are 200, as before, and go to their post. Two armies of his in one of his cities become one, as long as it has no more units than his main army started with.
 
 ## The list of forces
@@ -621,7 +647,7 @@ In this order:
 4. The next season begins. New generals come of age. Fleets are rested and mended, and ships that are ready are afloat.
 5. If it is winter, every army standing on a closed pass loses 15% of each unit, rounded to the nearest man (`snowLoss` in the movement file; Eric, Dec 22). This happens once a winter, to every faction, and the army may then march out.
 6. Every army gets a full allowance back. Nothing is carried over.
-7. Men come out of the other factions' capitals (see "Stewards").
+7. Men come out of the other factions' capitals (see "Stewards"), and each steward looks at his war aim (see "War aims").
 8. Fleets sail, by id: the player's toward their goals, the others as their steward says. Their battles are settled at once.
 9. By id, the player's armies with a goal walk on and the others do what their steward says. A battle between two others is settled at once and the walking goes on. If the player is in it, the walking stops there.
 
@@ -712,14 +738,20 @@ All in `src/campaign/rules.ts`, except the six hexes round an army, which are in
 | Settling: the luck of one unit | 10 to 190 in a hundred for the winner, 50 to 150 for the beaten | By eye. The other numbers of the rule are measured |
 | Garrisons | 1, 2 and 3 units at sizes 3, 4 and 5, and one more in the seat | The Lead's guess. He can settle every one of them since #326 |
 | The second army | 2 foot, 1 skirmishers, 1 archers | Big enough that a main army has to fight it |
-| Stewards: can beat | 80 men for each 100 | At 100, Tallas's 576 would never come out against Morivik's 647 |
 | Stewards: how far they go for an army | 3 turns of marching | Beyond that he is gone before they arrive |
 | Stewards: near a post | 12 hexes | The distance at which the player sees an army |
 | Stewards: men who come out of a capital | 200 more than the garrison | So that a chased band stays inside |
-| Stewards: how often an idle army looks for a war | 15 turns in a hundred | The middle one of three that were measured: see "Wars between the others" |
-| Stewards: how sure of a war of their own | 90 battles in a hundred, at most 3 turns away | The same |
-| Stewards: whom they spare | under 60 in a hundred of the land it began with | So that nobody is finished off by them |
-| Stewards: can beat another steward | 55 battles in a hundred | A little better than even |
+| Stewards: how often one without a war aim chooses one | 50 turns in a hundred outside winter | 35, 50 and 60 were measured: see "Wars between the others". This row and the next are the one place to turn the stewards up or down (`WARLIKE`) |
+| Stewards: how sure before the army sets out | 90 battles in a hundred, at most 3 turns away | As before #342 |
+| War aims: how long | 10 turns | Two and a half years. A guess |
+| War aims: hopeless | under 40 in a hundred with all he could bring | Low, because he raises more men while they gather. A guess |
+| War aims: what a place is worth besides what it pays | 100 for a region, 60, 30 and 10 for a harbor by its shelter, 400 for the faction's own goal, twice as much for what was his, six times for his seat | In coin a turn. A region pays about as much again. All guesses |
+| War aims: distance | as if every place were 2 turns farther | Or the next village would always win. A guess |
+| War aims: left to the lot | places worth 75 in a hundred of the best | So that campaigns differ. A guess |
+| War aims: a seat without a guard | no enemy within 24 hexes who could take it | About a summer's march on fair ground |
+| War aims: bread | 75 in 100 of the coin that comes in | See "How a steward keeps house" |
+| Stewards: whom they spare | under 60 in a hundred of the land it began with | So that nobody is finished off by them. Kept from #326 |
+| Stewards: an army can beat | 55 battles in a hundred | A little better than even. The same against the player since #342, where it was 80 men for each 100 |
 | Where an army is seen in full, and roughly | 3 and 12 hexes | See "The fog of war" |
 | Round his land | 4 hexes | The same |
 | The city wall | 400 m across, gate 30 m, 14 m in front of the first row, rows of at most 240 m | The Sim measured that the shape and a gate of 25 to 40 m hardly matter |
@@ -772,7 +804,7 @@ Dec 23, on the real map: 20 campaigns of 24 turns, each faction against each of 
 
 - **A war is short.** The neighbour's main army comes within two or three turns. The two main armies meet once or twice, and whoever loses has no army that can attack. He could not recruit then, so nothing happened after that. These runs are from before spiral 2.
 - **The stewards do take ground back.** Most of what they take back stands empty, so they march in without a battle.
-- **It comes to rest.** When the player stops, every other army is back at its post within the 24 turns and stays there (`tests/campaign/stewards.test.ts`), as long as it does not set out for a war of its own.
+- **It comes to rest.** When the player stops, every other army is back at its post within the 24 turns and stays there (`tests/campaign/stewards.test.ts`), as long as no war aim calls it.
 
 The table is from before the last stand (#301). The next one is from after it.
 
@@ -907,6 +939,98 @@ What the freight for 6 copper to Almadena costs, in coin. The metal itself is 24
 - **Time.** An end of turn takes 1.5 to 2 ms longer on average (26 to 28 ms, and 21 to 23), and the longest is the same, 85 ms.
 
 ### Wars between the others
+
+**With war aims (#342), Dec 25.** On the real map, 48 campaigns of 60 turns (15 years) for each kind of player: 12 seeds for each of the four factions as the player, at the middle setting. The same seeds were played with the rules from before #342. The columns "now" are with trade ships (#316) in the game, and since stewards ask the odds before every attack. The idle player only ends his turns. The other one is a script, simpler than any player: he feeds and trains, joins his armies, takes back what he lost and goes for weak capitals.
+
+| | Idle, before | Idle, now | Playing, before | Playing, now |
+|---|---|---|---|---|
+| Land of a player's Aquilar after 5, 10 and 15 years (starts with 14) | 12.8, 11.1, 9.1 | 10.3, 8.2, 8.0 | 15.2, 14.9, 15.3 | 14.4, 13.8, 12.5 |
+| Of a player's Tallas (15) | 13.8, 12.8, 11.6 | 11.4, 8.6, 8.0 | 15.6, 15.4, 16.1 | 14.6, 14.4, 14.2 |
+| Of a player's Almadena (14) | 13.2, 12.0, 11.0 | 12.5, 11.4, 9.6 | 14.6, 14.8, 14.1 | 14.0, 13.8, 13.5 |
+| Of a player's Morivik (11) | 10.5, 9.5, 8.8 | 9.5, 7.9, 7.2 | 11.5, 11.5, 11.4 | 11.8, 11.3, 11.3 |
+| Attacks on the player in a campaign | 3.2 | 5.3 | 38.0 | 26.5 |
+| Of these won by the attacker, in a hundred | 100 | 99 | 79 | 97 |
+| Attacker and defender, men (middle one) | 453 on 93 | 716 on 140 | 337 on 141 | 512 on 135 |
+| Attacks on his seat, all 48 campaigns | 1 | 36 | 7 | 29 |
+| Campaigns that ended with the player's seat lost | 1 | 34 | 0 | 10 |
+| Campaigns that ended with a steward's seat lost | 0 | 0 | 1 | 0 |
+| Longest time without an attack on him, turns (middle, longest) | 32, 55 | 27, 48 | 7, 11 | 8, 23 |
+| Fewest regions of any faction at any time | 7 | 6 | 7 | 6 |
+| Places the stewards take from each other in a campaign | 23.1 | 24.1 | 19.8 | 22.0 |
+| Turns of 60 with a road open for tin (fewest) | 57.4 (17) | 45.6 (5) | 58.1 (43) | 58.0 (50) |
+| An end of turn, ms (longest) | 37 (264) | 52 (328) | 49 (491) | 59 (294) |
+
+**What becomes of a war aim.** There are about 31 in a campaign, all stewards together. Of a hundred 58 end with the place taken, 38 are dropped and 4 take too long. One lasts 3.5 turns. Against an idle player 92 in a hundred succeed, against one who plays 77. Tallas wanted its port at the Columbia mouth or that port's region 280 times and took it 122 times, at least once in 67 of the 72 campaigns in which a steward runs it.
+
+**How many regions the largest faction holds,** of 54, for the number that will win a campaign (#344). Per campaign:
+
+| | Least | A tenth | A quarter | Half | Three quarters | Nine tenths | Most |
+|---|---|---|---|---|---|---|---|
+| Idle player, after 5 years | 15 | 15 | 15 | 16 | 17 | 18 | 19 |
+| After 10 years | 15 | 15 | 16 | 17 | 19 | 20 | 21 |
+| After 15 years | 15 | 16 | 17 | 18 | 20 | 20 | 20 |
+| Playing, after 5 years | 14 | 14 | 15 | 15 | 15 | 16 | 17 |
+| After 10 years | 14 | 14 | 15 | 15 | 16 | 16 | 17 |
+| After 15 years | 14 | 15 | 15 | 15 | 16 | 17 | 19 |
+
+- **An idle player loses ground within five years,** most as Aquilar and Tallas, least as Almadena. Almadena's neighbor to the north is its partner Tallas, which does not attack it, so mostly only Aquilar comes.
+- **A player who plays is not wiped out.** The script keeps about what it began with. Before, it gained a little. It is attacked less often, by larger armies that nearly always win.
+- **The script that plays Tallas loses its seat for good in about 3 of 10 campaigns,** mostly to Morivik. With 12 seeds it was 2 before trade ships and 8 with them, which looked like an effect. With 48 other seeds it was 16 before and 14 with them, so it was chance. With the 12 seeds in the table it is 2 again. Aquilar's 4 of 12 in the table are chance too: with 40 other seeds it is 8 now and was 7 before stewards asked the odds.
+- **No steward was driven under 60 in a hundred** of its land by the end of any campaign.
+- **An idle player's Tallas cuts its own tin road,** because Aquilar takes Groom and Lahontan from it. That is where the few turns with an open road are. When a steward runs Tallas, a road was open in at least 29 of 60 turns and at least 31 tin came in every campaign.
+- **Tin comes from Almadena only,** or from a player who holds one of its mines, as before. The harness also counts loads Tallas moves between its own cities.
+- **The stewards take many places and lose many again.** Between them the front goes back and forth, and the averages hardly move.
+
+**Asking the odds before every attack.** Until then a steward counted men against the player, and an army on its way to its aim did not look again before it marched. 120 campaigns of 40 turns with the same seeds before and after:
+
+| | Playing (96 campaigns), before | After | Idle (24), before | After |
+|---|---|---|---|---|
+| Attacks on the player | 2,068 | 1,854 | 114 | 100 |
+| Of these the attacker had less than 40 in a hundred | 341 | 0 | 0 | 0 |
+| By armies on their way to the aim | 1 of 347 | 0 of 372 | 0 | 0 |
+| By armies still gathering | 81 of 528 | 0 of 413 | none | none |
+| By armies with no part in an aim | 259 of 1,193 | 0 of 1,069 | none | none |
+| Attacks on the aim's place by an army still gathering | 78 | 0 | 0 | 0 |
+| Won by the attacker, in a hundred | 81 | 97 | 99 | 100 |
+| Capitals stewards lost to the player, and took back | 1,162, 96% | 1,259, 96% | none | none |
+| To each other, and took back | 731, 94% | 664, 91% | 192, 92% | 171, 91% |
+
+- **It is not duller.** The player who plays is attacked about a tenth less often, and what is gone are attacks that could not succeed. Those that win are a few more than before, 1,801 where it was 1,694.
+- **Stewards still take back what they lost,** nine times in ten or more, and mostly within two turns.
+- **Not covered:** the script never orders a stand, so an attack on one is only in the tests.
+
+**What trade ships changed (#316).** This and the next two parts were measured before stewards asked the odds before every attack. Hardly a campaign went the same way as before, and the averages did not move beyond chance. The same 96 campaigns without trade ships: an idle player ended with 8.0, 7.9, 9.8 and 6.8 regions, the script with 14.4, 14.0, 14.2 and 11.2.
+
+**What the Columbia mouth gives Tallas.** In the 72 campaigns in which a steward runs Tallas, it held the mouth for some time in 66, for 10 turns in the middle one of those, and at the end in 25.
+
+| Tallas held the mouth | Campaigns | Tin by sea, mean and most | All tin | Turns short of bronze | Land at the end: Aquilar, Tallas, Almadena, Morivik | Men in Tallas's armies at the end | Tallas's land against the same seeds without trade ships |
+|---|---|---|---|---|---|---|---|
+| Never | 6 | 1.7, 10 | 71.7 | 13.8 | 15.7, 15.0, 12.5, 10.8 | 2,508 | 0.2 less |
+| 1 to 9 turns | 31 | 3.9, 14 | 66.6 | 11.9 | 14.3, 14.8, 13.6, 11.3 | 2,743 | 0.1 less |
+| 10 turns or more | 35 | 13.7, 45 | 57.7 | 7.3 | 12.1, 16.5, 15.9, 9.4 | 2,695 | 0.2 more |
+
+- **Tin does come by sea,** 604 of Almadena's 4,460 in 53 campaigns. While Tallas holds the mouth, three quarters of what it sends for goes by ship, about one tin in two turns. The rest of the 604 went to harbors it had taken from Aquilar, or was sent for when it did not hold the mouth. In all there is no more tin than before, 62.7 a campaign against 62.0. While it holds the mouth it even sends for less, and has more bronze lying ready.
+- **Tallas does not run away with the game.** With the mouth it is larger, but no larger than in the same campaigns without trade ships, and its armies are no bigger. It has the land because it took Morivik's, not because of the tin. It never held more than 20 regions at the end, where it was 21 before.
+- **The tin is still Almadena's.** The one exception is as before: a player's Aquilar that has taken tin mines sells it 48, 7 of them by sea. No steward but Almadena's sold any.
+
+**Almadena's ships and a war aim.** A steward lays down ships only while the player has some, and neither player above builds any. So 24 more campaigns of 60 turns were played for each column: an idle player of Aquilar or Morivik, 12 seeds each, who in the first two columns lays down warships worth 3,000 coin.
+
+| Almadena, run by a steward | With war aims | Without | With war aims, player without ships |
+|---|---|---|---|
+| Squadrons after 5, 10 and 15 years | 1.1, 2.3, 2.8 | 3.0, 4.0, 4.0 | none |
+| Campaigns in which it ever matched the player's navy | 15 of 24 | 24 of 24 | |
+| What held it back, of a hundred turns behind him: coin or food, men, bronze | 84, 11, 5 | 81, 12, 7 | |
+| Bronze in store, mean | 19.7 | 18.5 | 25.1 |
+| Turns with less than the 12 a squadron takes, in a hundred | 13 | 11 | 2 |
+| Turns without any bronze, of 1,440 | 35 | 63 | 0 |
+| Tin in store, mean and least | 120, 21 | 121, 21 | 120, 21 |
+
+- **It still builds, but slower:** the first squadron is laid down in turn 7 in the middle campaign, where it is 5 without war aims, and after five years it has a third as many. In 1 of 24 it never built any. The reserve of coin and grain money stops it, because an aim spends more on men and their bread. Bronze seldom does.
+- **The stores do not run dry.** Tin piles up. It has no copper of its own, and what it buys becomes bronze at once, so none in store is normal: that was so in two turns of three with ships and without.
+
+**The other two settings** were only checked, before trade ships, with 12 campaigns of ten years for each kind of player. Quiet (12 in a hundred turns, 95 battles in a hundred, 2 turns) is clearly milder: an idle player lost 0.3 to 4.3 regions in ten years, and there were 7 to 9 aims a campaign. Fierce (70, 75, 3 turns) hardly differs from the middle one: he lost 2 to 7, and at the middle setting 3 to 6.
+
+**Before war aims (#326).** The numbers from here to the end of this section were measured then and are kept to compare.
 
 Dec 25, on the real map: 384 campaigns of 40 turns (ten years), 12 seeds for each of the four factions as the player, with three settings of how warlike the stewards are, and the same campaigns with the rules from before #326. Every battle is settled by the rule in "Settling a battle". The idle player only ends his turns. The other one is a script, simpler than any player: he feeds and trains, joins his armies, takes back what he lost and goes for weak capitals.
 
@@ -1045,4 +1169,4 @@ It gets away 8 to 10 hexes each time until it is caught in its own land. In 146 
 
 ### Time
 
-An end of turn took at most 143 ms in the campaigns above. With five regions taken from every other faction and an army of the player's in each of their lands, so that every steward has something to do, the longest took 355 ms. The aim is under 500.
+An end of turn took 53 to 59 ms on average and at most 373 ms in the 96 campaigns with war aims, with five running at once. Most of it is looking for ways on the map. The aim is under 500.

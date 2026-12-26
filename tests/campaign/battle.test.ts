@@ -4,14 +4,14 @@ import { describe, expect, it } from 'vitest';
 import { createCampaign } from '../../src/campaign';
 import { deploy, frontOf, widthOf } from '../../src/campaign/deploy';
 import { apart } from '../../src/campaign/land';
-import { FLED_BACK_PERCENT, SLIP_LEAST, SLIP_MOST, STEWARD_WAR, UNIT_GAP } from '../../src/campaign/rules';
+import { FLED_BACK_PERCENT, SLIP_LEAST, SLIP_MOST, UNIT_GAP } from '../../src/campaign/rules';
 import { ARMIES, TYPES } from '../../src/data/units';
 import type { FactionCode } from '../../src/shared/hexmap';
 import { neighbours } from '../../src/shared/march';
 import { resultOf } from '../../src/render/campaign/outcome';
 import { SIM } from '../../src/sim';
 import { startFiles } from '../../src/sim/battle';
-import { armyOf, count, Game, put, reload, row, small, type Small } from './world';
+import { armyOf, count, Game, put, reload, row, sent, small, type Small } from './world';
 
 /** A round patch of flat land. */
 const disc = (n: number): string[] => { const out: string[] = []; for (let q = -n; q <= n; q++) for (let r = -n; r <= n; r++) if (Math.abs(q + r) <= n) out.push(`${q},${r}`); return out; };
@@ -122,10 +122,10 @@ describe('the result', () => {
 
   it('a beaten defender can march away in his own turn before he is caught again', () => {
     const g = game({ hexes: disc(9), seats: { basin: '0,0', cascadia: '-2,0' } }), foe = g.army('cascadia').id;
-    g.s = put(g.s, foe, { goal: '0,0' });
-    const { sure } = STEWARD_WAR;
-    STEWARD_WAR.sure = 0; // a steward gives up a war he is not sure of (#326), and this one has to attack
-    try { g.do({ kind: 'endTurn' }); } finally { STEWARD_WAR.sure = sure; }
+    // A steward gives up an aim when the odds are against him or his seat is left open (#342), and this one has to attack.
+    g.s = { ...g.s, garrisons: { 'capital:r-cascadia': g.army('cascadia').units.map((u, i) => ({ ...u, id: 900 + i })) }, nextId: 1000 };
+    g.s = sent(put(g.s, foe, { units: [0, 800].flatMap(n => g.army('cascadia').units.map(u => ({ ...u, id: n + u.id }))) }), foe, 'capital:r-basin');
+    g.do({ kind: 'endTurn' });
     expect(g.s.battle).toMatchObject({ attacker: foe, defender: g.army('basin').id });
     g.fight(0, [0.8, 0.6]);
     const at = g.army('basin');
