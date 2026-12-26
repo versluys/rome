@@ -44,6 +44,66 @@
     }
   ],
   "builds": {
+    "385": {
+      "changed": [
+        "The first naval battle. Add /naval to the address of the preview to open it. You choose both fleets and the wind.",
+        "Press a squadron and draw its course. Green stretches run with the wind, red ones against it.",
+        "End the line on an enemy to ram him. Into the side sinks, bow to bow does little."
+      ],
+      "watch": [
+        "Row out to the side of an enemy squadron and turn in on it. The line tells you how the ram would strike.",
+        "Play once with Sunbeaks and once with Fin Boats. Leave Span Galleys for later: they cannot board yet."
+      ],
+      "questions": [
+        {
+          "id": "steer",
+          "type": "choice",
+          "ref": "changed.1",
+          "text": "How does it feel to steer by drawing a course?",
+          "options": [
+            "Good",
+            "Good, but too fiddly",
+            "I would rather only tap",
+            "Bad"
+          ]
+        },
+        {
+          "id": "wind",
+          "type": "choice",
+          "ref": "changed.1",
+          "text": "How much does the wind matter?",
+          "options": [
+            "Too little",
+            "Right",
+            "Too much",
+            "I did not notice it"
+          ]
+        },
+        {
+          "id": "ram",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "Did the rams do what the line had told you?",
+          "options": [
+            "Yes",
+            "Mostly",
+            "No",
+            "I never hit the side"
+          ]
+        },
+        {
+          "id": "pace",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "How fast is the battle?",
+          "options": [
+            "Too slow",
+            "Right",
+            "Too fast"
+          ]
+        }
+      ]
+    },
     "381": {
       "changed": [
         "You win with 27 of the 54 regions and your own seat, once another faction is eliminated. Tallas can also win with the port at the Columbia mouth, its seat and 14 regions.",
