@@ -95,10 +95,13 @@ export const RATING_TIPS = joinTips('The four ratings run from 1, poor, to 10, b
 const ratings = (t: ShipView): string => `${t.label}\t${RATINGS.map(([k, label]) => `${label} ${t[k]}`).join(', ')}.`;
 const inTurns = (n: number): string => (n <= 1 ? 'next turn' : `in ${n} turns`);
 
+/** "860 coin, 12 bronze, 120 men": what a squadron costs, in the words of the city panel for soldiers. */
+const cost = (o: ShipView): string => `${o.coin} coin, ${o.bronze ? `${o.bronze} bronze, ` : ''}${o.men} men`;
+const BRONZE = 'The bronze is taken out of the stores here, and then out of those of your nearest cities that your own land joins to this one.';
 /** One kind of ship as a card: what it is good at, and what it costs. */
 function offerCard(o: ShipView): string {
   const bar = ([k, label, tip]: (typeof RATINGS)[number]): string => `<span class="rt"${tipAttr(`${label} ${o[k]} of 10\t${tip}`)}><span>${label}</span><i aria-hidden="true"><b style="width:${o[k] * 10}%"></b></i><em>${o[k]}</em></span>`;
-  return `<li class="yc"><span class="hd"><span class="ic" aria-hidden="true">${SHIP_ICON}</span><b>${esc(o.label)}</b></span><span class="pr">${o.coin} coin, ${o.men} men, ${count(o.turns, 'turn')}</span><span class="pr">Carries ${o.carries} men, eats ${o.grain} grain a turn</span><span class="rts">${RATINGS.map(bar).join('')}</span></li>`;
+  return `<li class="yc"><span class="hd"><span class="ic" aria-hidden="true">${SHIP_ICON}</span><b>${esc(o.label)}</b></span><span class="pr">${cost(o)}, ${count(o.turns, 'turn')}</span><span class="pr">Carries ${o.carries} men, eats ${o.grain} grain a turn</span><span class="rts">${RATINGS.map(bar).join('')}</span></li>`;
 }
 
 const MOUTH = 'Whoever holds this harbor decides who sails through. Only the fleets of its holder pass.';
@@ -114,17 +117,17 @@ export function harborWords(h: HarborView, s: CampaignState, passage: PassageVie
   if (passage) facts.push({ text: `Holds ${passage.name}`, tip: MOUTH });
   for (const o of h.offers ?? []) {
     if (o.ok !== true) { lines.push(`No ${o.label}: ${o.ok[0]!.toLowerCase()}${o.ok.slice(1)}`); continue; }
-    facts.push({ text: `${o.label}: ${o.coin} coin, ${o.men} men, ${count(o.turns, 'turn')}`, mini: true });
+    facts.push({ text: `${o.label}: ${cost(o)}, ${count(o.turns, 'turn')}`, mini: true });
     const id = `build:${o.t}`;
     orders.set(id, { kind: 'build', harbor: h.id, t: o.t });
-    acts.push({ id, label: `Build ${o.label}`, small: true, ...(!acts.length && { main: true }), tip: `One squadron for ${o.coin} coin and ${o.men} men. It is afloat here ${inTurns(o.turns)}, and joins a fleet of yours that lies in the harbor.` });
+    acts.push({ id, label: `Build ${o.label}`, small: true, ...(!acts.length && { main: true }), tip: `One squadron for ${o.coin} coin${o.bronze ? `, ${o.bronze} bronze` : ''} and ${o.men} men. It is afloat here ${inTurns(o.turns)}, and joins a fleet of yours that lies in the harbor.${o.bronze ? ` ${BRONZE}` : ''}` });
   }
   if (mine && !h.offers?.length) lines.push('Nobody here knows how to build ships.');
   const all = h.offers ?? [], busy = h.building?.length ?? 0;
   return { orders, state: {
     name: harborName(h), note: `held by ${FACTION_NAMES[h.faction]}`, facts: [...facts, ...(mine && all.length ? [{ text: busy ? `${busy} of ${h.slots} slips in use` : `Room to build ${h.slots}`, tip: `This harbor builds ${count(h.slots, 'squadron')} at a time. A better harbor builds more.`, more: true as const }] : [])],
     lines, ...(all.length && { roster: `<ul class="yard" tabindex="0" aria-label="Ships this harbor builds" style="${colors(h.faction)}">${all.map(offerCard).join('')}</ul>` }),
-    help: mine ? joinTips('Ships are paid for at once: coin from your treasury, and men from the region.', all.length > 0 && RATING_TIPS) : 'A harbor belongs to whoever holds its town, or else its region.', acts } };
+    help: mine ? joinTips(`Ships are paid for at once: coin from your treasury, ${all.some(o => o.bronze) ? 'bronze from your stores, ' : ''}and men from the region.`, all.length > 0 && RATING_TIPS) : 'A harbor belongs to whoever holds its town, or else its region.', acts } };
 }
 
 // ---- orders ----
