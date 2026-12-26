@@ -771,6 +771,19 @@ The rules are in `src/campaign/growth.ts`, the numbers in `src/campaign/rules.ts
 - **How the rules know it.** `Land.of(state)` gives every place the size it has now, as it gives the founded towns, so whoever reads a size gets the new one and nobody has to ask. What does not depend on sizes, such as roads and sea lanes, is shared (`ground`) and not read again.
 - **In the state** are only sizes that have changed, what grows, and the count of good turns where there are any. Older saves have none of it and load as before.
 
+## Foundries, forges and better arms
+
+Issue #359. Eric, Dec 25: "We could use foundries and forges to combine mined metals into new objects for towns to be able to create more advanced units", and "forges: both, arms first": better arms and armor for the present troops first, then one new elite type for each faction.
+
+- **Iron is mined, stored and sent for** like copper and tin.
+- **A foundry** makes bronze of copper and tin. Without one the metals lie still. Every city that makes bronze when a campaign begins has a foundry of level 1 then, so that nobody loses anything. Level 2 makes twice as much a turn.
+- **A forge** makes arms of iron. At level 2 it also makes armor, of iron and bronze. Iron never takes the place of bronze: Tallas goes on needing Almadena's tin, and now for armor too (Eric, Dec 22).
+- **Arms and armor** lie in the stores of a city. A city draws on its own stores first and then on those of the nearest cities it is joined to, as with bronze. They can be sent, sold, raided and cut off.
+- **Whom to arm is the player's choice.** Any type can be trained with arms, armor or both, and a unit standing in a city can be given what it lacks. It keeps them. Making up its losses takes its share again. A unit that is gone takes them with it.
+- **What they do in battle** is the Sim's rule (`docs/sim-spec.md`), and a battle settled without playing counts them too.
+- **Foundry and forge drop a level when the city is taken,** like every building, and what lies in its stores goes to whoever takes it.
+- **It must not become work.** Metal, arms and armor move by themselves. He decides where to build and whom to arm.
+
 ## Settling a battle
 
 Eric, Dec 24, wanted to settle hopeless battles without playing them. Since #326 every battle on land can be settled. The aim: a settled battle is won as often, and costs as many men, as the same battle fought in the real battle rules with the computer on both sides. The rule and its numbers are read off such battles: "Settling: the measured battles".
