@@ -425,7 +425,7 @@ He moves each army once, when the player ends his turn, in the order of their id
 **Choosing.** Without an aim he looks for one in some of the turns outside winter (`STEWARD_WAR.looks`), so there are pauses. He weighs every place at most `STEWARD_WAR.turns` turns of marching from his strongest army.
 
 - **What it is worth,** in coin a turn. What it pays, its mines among that. For a capital its region counts besides, and so do the towns that fall with it: a region is what a campaign will be won by, so a capital is always worth clearly more than a town. A harbor adds something by its shelter. What was his from the start counts double. His own lost seat counts far more than anything else.
-- **A faction's own goal** counts for much more. The one Eric has set is Tallas's: a sea port at the Columbia mouth. It is read off the map: a mouth that decides who passes, held by another, with a faction's own land on the water behind it. That is true of Tallas alone. The place is the town with the harbor, or the capital of its region when the town would fall with it. It is never forced: when he cannot win there, he wants something else.
+- **A faction's own goal** counts for much more. The one Eric has set is Tallas's: a sea port at the Columbia mouth. It is read off the map: a mouth that decides who passes, held by another, with a faction's own land on the water behind it. That is true of Tallas alone. The place is the town with the harbor, or the capital of its region when the town would fall with it. It is never forced: when he cannot win there, he wants something else. *What holding the mouth gives now (#316):* Almadena's tin may come to Lewiston by ship, for about three quarters of what the desert road costs, and still comes when that road is cut. Ships can be built there too.
 - **How strong the holder is there:** the chance to win at the gate against everybody inside, and in the open against each of the holder's armies within 12 hexes, whichever is worst. He reckons with the best 20 units he could bring together now, leaving an army at home. Under 40 in a hundred the place is out of the question.
 - **How far it is,** in turns.
 - Of those nearly as good as the best, the lot decides. So two campaigns are not alike.
@@ -935,47 +935,77 @@ What the freight for 6 copper to Almadena costs, in coin. The metal itself is 24
 
 ### Wars between the others
 
-**With war aims (#342), Dec 25.** On the real map, 48 campaigns of 60 turns (15 years) for each kind of player: 12 seeds for each of the four factions as the player, at the middle setting. The same seeds were played with the rules from before #342. The idle player only ends his turns. The other one is a script, simpler than any player: he feeds and trains, joins his armies, takes back what he lost and goes for weak capitals.
+**With war aims (#342), Dec 25.** On the real map, 48 campaigns of 60 turns (15 years) for each kind of player: 12 seeds for each of the four factions as the player, at the middle setting. The same seeds were played with the rules from before #342. The columns "now" are with trade ships (#316) in the game. The idle player only ends his turns. The other one is a script, simpler than any player: he feeds and trains, joins his armies, takes back what he lost and goes for weak capitals.
 
 | | Idle, before | Idle, now | Playing, before | Playing, now |
 |---|---|---|---|---|
-| Land of a player's Aquilar after 5, 10 and 15 years (starts with 14) | 12.8, 11.1, 9.1 | 9.9, 8.0, 8.0 | 15.2, 14.9, 15.3 | 14.3, 14.2, 14.4 |
-| Of a player's Tallas (15) | 13.8, 12.8, 11.6 | 11.5, 9.1, 7.9 | 15.6, 15.4, 16.1 | 14.8, 14.6, 14.0 |
-| Of a player's Almadena (14) | 13.2, 12.0, 11.0 | 12.7, 11.2, 9.8 | 14.6, 14.8, 14.1 | 14.7, 14.8, 14.2 |
-| Of a player's Morivik (11) | 10.5, 9.5, 8.8 | 9.6, 7.9, 6.8 | 11.5, 11.5, 11.4 | 11.8, 11.2, 11.2 |
-| Attacks on the player in a campaign | 3.2 | 5.3 | 38.0 | 32.2 |
-| Of these won by the attacker, in a hundred | 100 | 100 | 79 | 81 |
-| Attacker and defender, men (middle one) | 453 on 93 | 707 on 140 | 337 on 141 | 401 on 152 |
-| Attacks on his seat, all 48 campaigns | 1 | 30 | 7 | 28 |
-| Campaigns that ended with the player's seat lost | 1 | 30 | 0 | 5 |
+| Land of a player's Aquilar after 5, 10 and 15 years (starts with 14) | 12.8, 11.1, 9.1 | 10.2, 8.0, 8.0 | 15.2, 14.9, 15.3 | 14.3, 14.6, 13.8 |
+| Of a player's Tallas (15) | 13.8, 12.8, 11.6 | 11.6, 9.0, 8.1 | 15.6, 15.4, 16.1 | 15.1, 13.8, 12.5 |
+| Of a player's Almadena (14) | 13.2, 12.0, 11.0 | 12.5, 11.2, 10.3 | 14.6, 14.8, 14.1 | 14.5, 14.9, 14.0 |
+| Of a player's Morivik (11) | 10.5, 9.5, 8.8 | 9.6, 7.9, 7.1 | 11.5, 11.5, 11.4 | 11.8, 11.2, 11.4 |
+| Attacks on the player in a campaign | 3.2 | 5.1 | 38.0 | 31.2 |
+| Of these won by the attacker, in a hundred | 100 | 99 | 79 | 81 |
+| Attacker and defender, men (middle one) | 453 on 93 | 716 on 140 | 337 on 141 | 417 on 155 |
+| Attacks on his seat, all 48 campaigns | 1 | 35 | 7 | 26 |
+| Campaigns that ended with the player's seat lost | 1 | 33 | 0 | 12 |
 | Campaigns that ended with a steward's seat lost | 0 | 2 | 1 | 0 |
-| Longest time without an attack on him, turns (middle, longest) | 32, 55 | 28, 60 | 7, 11 | 7, 17 |
-| Fewest regions of any faction at any time | 7 | 6 | 7 | 6 |
-| Places the stewards take from each other in a campaign | 23.1 | 26.8 | 19.8 | 24.8 |
-| Turns of 60 with a road open for tin (fewest) | 57.4 (17) | 44.5 (5) | 58.1 (43) | 58.5 (48) |
-| An end of turn, ms (longest) | 37 (264) | 53 (359) | 49 (491) | 63 (377) |
+| Longest time without an attack on him, turns (middle, longest) | 32, 55 | 27, 48 | 7, 11 | 8, 16 |
+| Fewest regions of any faction at any time | 7 | 6 | 7 | 7 |
+| Places the stewards take from each other in a campaign | 23.1 | 27.3 | 19.8 | 25.1 |
+| Turns of 60 with a road open for tin (fewest) | 57.4 (17) | 45.4 (5) | 58.1 (43) | 57.2 (44) |
+| An end of turn, ms (longest) | 37 (264) | 53 (373) | 49 (491) | 59 (280) |
 
-**What becomes of a war aim.** There are about 31 in a campaign, all stewards together. Of a hundred 60 end with the place taken, 36 are dropped and 4 take too long. One lasts 3.5 turns. Against an idle player 93 in a hundred succeed, against one who plays 73. Tallas wanted its port at the Columbia mouth or that port's region 308 times and took it 112 times, at least once in 61 of the 72 campaigns in which a steward runs it.
+**What becomes of a war aim.** There are about 31 in a campaign, all stewards together. Of a hundred 60 end with the place taken, 36 are dropped and 4 take too long. One lasts 3.5 turns. Against an idle player 91 in a hundred succeed, against one who plays 71. Tallas wanted its port at the Columbia mouth or that port's region 327 times and took it 121 times, at least once in 65 of the 72 campaigns in which a steward runs it.
 
 **How many regions the largest faction holds,** of 54, for the number that will win a campaign (#344). Per campaign:
 
 | | Least | A tenth | A quarter | Half | Three quarters | Nine tenths | Most |
 |---|---|---|---|---|---|---|---|
-| Idle player, after 5 years | 15 | 15 | 15 | 16 | 17 | 18 | 19 |
-| After 10 years | 15 | 16 | 17 | 18 | 19 | 20 | 21 |
+| Idle player, after 5 years | 14 | 15 | 16 | 16 | 17 | 18 | 19 |
+| After 10 years | 15 | 16 | 16 | 17 | 20 | 20 | 21 |
 | After 15 years | 15 | 16 | 17 | 18 | 20 | 20 | 21 |
 | Playing, after 5 years | 14 | 14 | 15 | 15 | 15 | 16 | 17 |
-| After 10 years | 14 | 14 | 15 | 15 | 16 | 16 | 18 |
-| After 15 years | 14 | 14 | 15 | 15 | 16 | 16 | 17 |
+| After 10 years | 14 | 14 | 15 | 15 | 16 | 16 | 19 |
+| After 15 years | 14 | 14 | 15 | 15 | 15 | 16 | 17 |
 
-- **An idle player loses ground within five years,** most as Aquilar and Tallas, least as Almadena. Almadena's neighbor to the north is its partner Tallas, which does not attack it, so mostly only Aquilar comes. In one campaign nobody came in 15 years.
-- **A player who plays is not wiped out.** The script keeps about what it began with. Before, it gained a little. It is attacked a little less often, by larger armies.
+- **An idle player loses ground within five years,** most as Aquilar and Tallas, least as Almadena. Almadena's neighbor to the north is its partner Tallas, which does not attack it, so mostly only Aquilar comes.
+- **A player who plays is not wiped out.** The script keeps about what it began with, but for Tallas. Before, it gained a little. It is attacked a little less often, by larger armies.
+- **The script that plays Tallas loses its seat for good in about 3 of 10 campaigns,** mostly to Morivik. With 12 seeds it was 2 before trade ships and 8 with them, which looked like an effect. With 48 other seeds it was 16 before and 14 with them, so it is chance, and the 12 seeds in the table are unlucky ones.
 - **No steward was driven under 60 in a hundred** of its land by the end of any campaign.
-- **An idle player's Tallas cuts its own tin road,** because Aquilar takes Groom and Lahontan from it. That is where the few turns with an open road are. When a steward runs Tallas, a road was open in at least 20 of 60 turns and at least 29 tin came in every campaign.
+- **An idle player's Tallas cuts its own tin road,** because Aquilar takes Groom and Lahontan from it. That is where the few turns with an open road are. When a steward runs Tallas, a road was open in at least 16 of 60 turns and at least 28 tin came in every campaign.
 - **Tin comes from Almadena only,** or from a player who holds one of its mines, as before. The harness also counts loads Tallas moves between its own cities.
 - **The stewards take many places and lose many again.** Between them the front goes back and forth, and the averages hardly move.
 
-**The other two settings** were only checked, with 12 campaigns of ten years for each kind of player. Quiet (12 in a hundred turns, 95 battles in a hundred, 2 turns) is clearly milder: an idle player lost 0.3 to 4.3 regions in ten years, and there were 7 to 9 aims a campaign. Fierce (70, 75, 3 turns) hardly differs from the middle one: he lost 2 to 7, and at the middle setting 3 to 6.
+**What trade ships changed (#316).** Hardly a campaign went the same way as before, and the averages did not move beyond chance. The same 96 campaigns without trade ships: an idle player ended with 8.0, 7.9, 9.8 and 6.8 regions, the script with 14.4, 14.0, 14.2 and 11.2.
+
+**What the Columbia mouth gives Tallas.** In the 72 campaigns in which a steward runs Tallas, it held the mouth for some time in 66, for 10 turns in the middle one of those, and at the end in 25.
+
+| Tallas held the mouth | Campaigns | Tin by sea, mean and most | All tin | Turns short of bronze | Land at the end: Aquilar, Tallas, Almadena, Morivik | Men in Tallas's armies at the end | Tallas's land against the same seeds without trade ships |
+|---|---|---|---|---|---|---|---|
+| Never | 6 | 1.7, 10 | 71.7 | 13.8 | 15.7, 15.0, 12.5, 10.8 | 2,508 | 0.2 less |
+| 1 to 9 turns | 31 | 3.9, 14 | 66.6 | 11.9 | 14.3, 14.8, 13.6, 11.3 | 2,743 | 0.1 less |
+| 10 turns or more | 35 | 13.7, 45 | 57.7 | 7.3 | 12.1, 16.5, 15.9, 9.4 | 2,695 | 0.2 more |
+
+- **Tin does come by sea,** 604 of Almadena's 4,460 in 53 campaigns. While Tallas holds the mouth, three quarters of what it sends for goes by ship, about one tin in two turns. The rest of the 604 went to harbors it had taken from Aquilar, or was sent for when it did not hold the mouth. In all there is no more tin than before, 62.7 a campaign against 62.0. While it holds the mouth it even sends for less, and has more bronze lying ready.
+- **Tallas does not run away with the game.** With the mouth it is larger, but no larger than in the same campaigns without trade ships, and its armies are no bigger. It has the land because it took Morivik's, not because of the tin. It never held more than 20 regions at the end, where it was 21 before.
+- **The tin is still Almadena's.** The one exception is as before: a player's Aquilar that has taken tin mines sells it 48, 7 of them by sea. No steward but Almadena's sold any.
+
+**Almadena's ships and a war aim.** A steward lays down ships only while the player has some, and neither player above builds any. So 24 more campaigns of 60 turns were played for each column: an idle player of Aquilar or Morivik, 12 seeds each, who in the first two columns lays down warships worth 3,000 coin.
+
+| Almadena, run by a steward | With war aims | Without | With war aims, player without ships |
+|---|---|---|---|
+| Squadrons after 5, 10 and 15 years | 1.1, 2.3, 2.8 | 3.0, 4.0, 4.0 | none |
+| Campaigns in which it ever matched the player's navy | 15 of 24 | 24 of 24 | |
+| What held it back, of a hundred turns behind him: coin or food, men, bronze | 84, 11, 5 | 81, 12, 7 | |
+| Bronze in store, mean | 19.7 | 18.5 | 25.1 |
+| Turns with less than the 12 a squadron takes, in a hundred | 13 | 11 | 2 |
+| Turns without any bronze, of 1,440 | 35 | 63 | 0 |
+| Tin in store, mean and least | 120, 21 | 121, 21 | 120, 21 |
+
+- **It still builds, but slower:** the first squadron is laid down in turn 7 in the middle campaign, where it is 5 without war aims, and after five years it has a third as many. In 1 of 24 it never built any. The reserve of coin and grain money stops it, because an aim spends more on men and their bread. Bronze seldom does.
+- **The stores do not run dry.** Tin piles up. It has no copper of its own, and what it buys becomes bronze at once, so none in store is normal: that was so in two turns of three with ships and without.
+
+**The other two settings** were only checked, before trade ships, with 12 campaigns of ten years for each kind of player. Quiet (12 in a hundred turns, 95 battles in a hundred, 2 turns) is clearly milder: an idle player lost 0.3 to 4.3 regions in ten years, and there were 7 to 9 aims a campaign. Fierce (70, 75, 3 turns) hardly differs from the middle one: he lost 2 to 7, and at the middle setting 3 to 6.
 
 **Before war aims (#326).** The numbers from here to the end of this section were measured then and are kept to compare.
 
@@ -1116,4 +1146,4 @@ It gets away 8 to 10 hexes each time until it is caught in its own land. In 146 
 
 ### Time
 
-An end of turn took 53 to 63 ms on average and at most 377 ms in the 96 campaigns with war aims, with four running at once. Most of it is looking for ways on the map. The aim is under 500.
+An end of turn took 53 to 59 ms on average and at most 373 ms in the 96 campaigns with war aims, with five running at once. Most of it is looking for ways on the map. The aim is under 500.
