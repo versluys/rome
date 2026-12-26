@@ -68,7 +68,7 @@ export function completed(l: Land, start: CampaignState, turn: number, news: New
     const w = workAt(s, p);
     if (!w || w.ready > turn) continue;
     s = withBuilt(withWork(s, p, undefined), p, { ...standing(s, p), [w.building]: w.level });
-    if (holderOf(s, p) === s.player) news.add({ kind: 'works', works: 'stands', hex: p.hex, place: p.id, text: `The ${w.building} in ${p.name} ${many(w.building) ? 'are' : 'is'} finished${w.level > 1 ? `, now level ${w.level}` : ''}.` });
+    if (holderOf(s, p) === s.player) news.add({ kind: 'works', works: 'stands', hex: p.hex, place: p.id, building: w.building, text: `The ${w.building} in ${p.name} ${many(w.building) ? 'are' : 'is'} finished${w.level > 1 ? `, now level ${w.level}` : ''}.` });
   }
   return s;
 }

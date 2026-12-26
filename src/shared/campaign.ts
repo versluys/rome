@@ -620,7 +620,7 @@ export interface CityView {
   /** What the foundry and forge here make next turn, and why one stands still, in plain words. */
   readonly smiths?: readonly { readonly building: 'foundry' | 'forge'; readonly makes: Goods; readonly uses: Goods; readonly why?: string }[];
   /** What making up all losses here costs, or null when nobody here has any. */
-  readonly refill: { readonly coin: number; readonly men: number; readonly units: readonly number[]; readonly bronze?: number; readonly ok: true | string } | null;
+  readonly refill: { readonly coin: number; readonly men: number; readonly units: readonly number[]; readonly bronze?: number; /** Out of the stores for men who join units with a kit (#359). */ readonly arms?: number; readonly armor?: number; readonly ok: true | string } | null;
   /** Its stores, what they gain or lose next turn, and what is on the road to it (#257). */
   readonly stores?: readonly { readonly good: Good; readonly now: number; readonly change: number; readonly coming: number }[];
 }
@@ -653,6 +653,8 @@ export interface CampaignEvent {
   readonly works?: 'stands' | 'lost' | 'grown';
   /** For `works` `lost`: the towns that fell with `place` and lost buildings too. The line names them. */
   readonly also?: readonly PlaceId[];
+  /** For `works` `stands`: which building. */
+  readonly building?: Building;
   /** For `town` (#316): a town was begun, stands now, or was destroyed while it was being built. */
   readonly town?: 'begun' | 'stands' | 'lost';
   readonly fate?: 'sets out' | 'arrives' | 'turns back' | 'taken' | 'raided' | 'sunk';
