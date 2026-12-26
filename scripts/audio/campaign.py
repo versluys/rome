@@ -124,7 +124,7 @@ def hush(x, above=1200, most=2.0):
     for c in range(x.shape[1]):
         f, _, z = signal.stft(x[:, c], SR, nperseg=1024)
         size = np.abs(z)
-        usual = ndimage.median_filter(size, (41, 13)) + 1e-9
+        usual = ndimage.median_filter(ndimage.median_filter(size, (41, 1)), (1, 13)) + 1e-9
         g = np.where(f[:, None] >= above, np.minimum(1, most * usual / (size + 1e-9)), 1)
         y = signal.istft(z * g, SR, nperseg=1024)[1][:len(x)]
         out[:len(y), c] = y
@@ -407,7 +407,7 @@ def town(s, src, seed=9):
         while t < long:
             for k in range(r.integers(5, 9)):
                 y = dsp.rms_norm(tune(pool[r.integers(len(pool))], r.uniform(*semis)), 0.1)
-                bus.add(dsp.far(dsp.filt(np.clip(y, -0.9, 0.9), "lowpass", 2800, 1), d, 40), t, g * r.uniform(0.75, 1.0), pan + r.uniform(-0.05, 0.05))
+                bus.add(dsp.far(dsp.filt(np.clip(y, -0.9, 0.9), "lowpass", 2400, 1), d, 40), t, g * r.uniform(0.75, 1.0), pan + r.uniform(-0.05, 0.05))
                 t += rate * r.uniform(0.96, 1.04)
             t += r.uniform(0.6, 1.6)
     x = x + 0.9 * bus.b[:len(x)]
