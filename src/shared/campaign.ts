@@ -587,6 +587,8 @@ export interface SupplyGap {
   readonly text: string; readonly mend: string;
   /** Where to go for it. */
   readonly place?: PlaceId; readonly hex?: string;
+  /** For `men`: the unit that `mend` names, the first in `equipAll` of that place. */
+  readonly unit?: number;
 }
 export interface SupplyView {
   readonly mines: readonly SupplyMine[];
@@ -631,7 +633,7 @@ export interface CityView {
   /** All units standing here that lack a piece and could have it, together (#359): who they are, and what it takes. When it does not reach, those it would reach, in the order they should get it. */
   readonly equipAll?: Readonly<Partial<Record<'arms' | 'armor', { readonly units: readonly number[]; readonly need: number; readonly coin?: number; readonly ok: true | string }>>>;
   /** What the foundry and forge here make next turn, and why one stands still, in plain words. */
-  readonly smiths?: readonly { readonly building: 'foundry' | 'forge'; readonly makes: Goods; readonly uses: Goods; readonly why?: string }[];
+  readonly smiths?: readonly { readonly building: 'foundry' | 'forge'; readonly makes: Goods; readonly uses: Goods; readonly why?: string; readonly full?: true }[];
   /** What making up all losses here costs, or null when nobody here has any. */
   readonly refill: { readonly coin: number; readonly men: number; readonly units: readonly number[]; readonly bronze?: number; /** Out of the stores for men who join units with a kit (#359). */ readonly arms?: number; readonly armor?: number; readonly ok: true | string } | null;
   /** Its stores, what they gain or lose next turn, and what is on the road to it (#257). */
