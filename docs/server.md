@@ -231,15 +231,33 @@ The server refuses more than 512 KB. One database row holds 2,000,000 bytes (htt
 
 **Where.** `localStorage`, the browser's small store for a site, about 5 MB. One key for each save, `sierra.save.<player>.<id>`, written whole or not at all. A save is there before `save` returns. Then it is sent.
 
+**Which automatic saves a campaign has.**
+
+| Save | Kind and name in the table | What is in it | Written |
+|---|---|---|---|
+| Automatic save, your last orders | `auto`, no name | What Continue opens | At the end of a turn, after a battle, 3 seconds after his last order (every 20 seconds while he gives one after the other), when a page such as the menu opens over the map, and at once when the page is hidden or closed |
+| Automatic save, start of the turn | `auto`, named `Start of the turn` | The turn before his first order in it, with the battles that came with it already fought | Once a turn, together with his first order |
+| Just before a battle | `battle`, no name | | When a battle opens or is settled |
+
+- The name is fixed (`START_OF_TURN` in `src/saves/wire.ts`). The server takes no other name on an automatic save. The table needed no change.
+- A turn without orders has no save of its start: the automatic save is that. So a campaign from before this gets its second save with its first order.
+- A campaign takes up to three of a player's 200 saves. When there is no room, his orders are still sent and only the start of the turn waits, with the reason in the list.
+- Nothing is kept during a battle. The save just before it has his orders.
+- Loading the start of the turn changes nothing yet. With the first order after it, that line takes the place of the orders he took back.
+
+**When it is sent.** The end of a turn, a battle, a save under a name and the first order of a turn go at once. More orders in the same turn wait up to a minute (`SOON_MS`), and go at once when the page is hidden or closed, when he opens the list of saves, or with anything else that is sent. Measured on Dec 26, 2026, in Chrome against the Worker on the same machine: 30 orders in 58 seconds were 4 saves of his orders in the browser and 2 requests, and one more for the end of the turn. A turn of five minutes sends about five more. One save is 15 KB in a new campaign and 23 KB after 40 turns, and takes under 1 ms of the page's time, under 3 ms with the processor slowed down six times.
+
 | What happens | What the store does |
 |---|---|
 | No signal, or the server is in trouble | Keeps the save as waiting. Tries again after 10 seconds, then less often, up to every 5 minutes, and at once when the signal or the page comes back. |
 | Phone put to sleep in the middle of sending | The stamp shows whether it arrived. No question to the player. |
 | Two devices moved on separately | Fetches the other copy first, then asks. Until he answers both stay as they are. "Keep both" sends the other copy as a save named "From the other device" before this one takes its place. |
+| Two devices went on from the same turn | One question, about his orders. The start of the turn is the same on both and is one save. If the starts differ, both stay, and nobody is asked. |
 | Deleted on one device, played on at the other | What was played becomes a save of its own. |
 | Two windows with the same campaign | The second one to save gets a save of its own. No question. |
 | An older save is loaded and played on | The newer automatic save stays. The older line gets its own automatic save. |
 | Loaded and played on from the same turn or a later one | The automatic save is replaced, as it always is. Refighting a battle from the save just before it replaces the save made after it. |
+| His orders cannot be kept | He is told once, not again with every order. Each new order tries again. |
 | The store is full | Copies the server already has make room, oldest first. Never one that waits, and never in a preview. |
 | The browser refuses storage | The save counts only once the server has it. If neither has it, the player is told, and the page holds it while it is open. |
 | Somebody else signs in on this browser | He sees and sends only his own. The first player's waiting saves stay until he signs in here again. |
