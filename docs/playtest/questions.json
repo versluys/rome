@@ -1660,6 +1660,38 @@
         }
       ]
     },
+    "367": {
+      "changed": [
+        "Your orders are saved some seconds after you give them, and when you leave the page.",
+        "The start of the turn is a save of its own, so you can still take back a mistake."
+      ],
+      "watch": [
+        "Give some orders, lock the phone or close the page, and press Continue."
+      ],
+      "questions": [
+        {
+          "id": "stay",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "Was everything still there when you came back?",
+          "options": [
+            "Yes",
+            "Some orders were gone",
+            "All of them were gone"
+          ]
+        },
+        {
+          "id": "names",
+          "type": "choice",
+          "ref": "changed.1",
+          "text": "Is it clear in the list which automatic save is which?",
+          "options": [
+            "Yes",
+            "No"
+          ]
+        }
+      ]
+    },
     "332": {
       "changed": [
         "Tallas has its own army, with a phalanx and heavy lances, instead of Aquilar's.",
