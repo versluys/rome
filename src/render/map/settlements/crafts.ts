@@ -221,7 +221,7 @@ const MAKE: Record<CraftPart, (f: FactionCode) => Shape> = {
   forge: f => {
     const s = yard(rgb('#8a7862'), 0.88, 0.68), { cloth, trim } = LOOK[f], low = f === 'cascadia';
     lodge(s, f, -0.8, 0.8, 0.1, 0.62, 0.52); s.door(-0.22, 0.1, 0.8, 0.03, low ? 0.29 : 0.42, COAL).door(0.5, 0.1, 0.2, 0.03, low ? 0.26 : 0.34, LOOK[f].door); s.box(-0.44, 0, 0.02, 0.07, 0.05, 0.1, LOOK[f].stone);
-    chimney(s, f, CHIMNEY[0], CHIMNEY[1], 0.12, CHIMNEY[2]);
+    chimney(s, f, CHIMNEY[0], CHIMNEY[1], 0.16, CHIMNEY[2]);
     // The anvil on its block, a hammer on it, and the trough to quench in.
     s.drum(-0.2, -0.24, 0.085, 0.08, 0.03, 0.12, 7, TIMBER).box(-0.25, -0.15, 0.12, 0.15, -0.275, -0.205, IRON).box(-0.33, -0.1, 0.15, 0.2, -0.29, -0.19, rgb('#aab2ba')).box(-0.4, -0.33, 0.165, 0.19, -0.265, -0.215, rgb('#aab2ba')); beam(s, [-0.2, 0.22, -0.26], [-0.02, 0.24, -0.2], 0.013, TIMBER); s.box(-0.24, -0.17, 0.2, 0.25, -0.29, -0.23, IRON);
     s.box(0.04, 0.26, 0.03, 0.14, -0.3, -0.18, TIMBER, rgb('#5f9db8'));
@@ -235,7 +235,7 @@ const MAKE: Record<CraftPart, (f: FactionCode) => Shape> = {
   // A second hearth in a wing of its own under a taller chimney, and the armorer's posts with what he has made.
   forge2: f => {
     const s = new Solid(), { trim, stone } = LOOK[f], metal = f === 'basin' ? BRONZE : f === 'cascadia' ? rgb('#7f8791') : rgb('#b9c1c9');
-    lodge(s, f, -0.84, -0.42, -0.2, 0.2, 0.44, 'z'); mouth(s, -0.63, -0.2, 0.24, 0.05, 0.24, stone); chimney(s, f, CHIMNEY2[0], CHIMNEY2[1], 0.13, CHIMNEY2[2]);
+    lodge(s, f, -0.84, -0.42, -0.2, 0.2, 0.44, 'z'); mouth(s, -0.63, -0.2, 0.24, 0.05, 0.24, stone); chimney(s, f, CHIMNEY2[0], CHIMNEY2[1], 0.17, CHIMNEY2[2]);
     for (const [x, z] of [[-0.12, -0.54], [0.1, -0.58], [0.3, -0.56]] as const) cuirass(s, x, z, metal, trim);
     return s.out;
   },
