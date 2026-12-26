@@ -112,7 +112,7 @@ ${ROSTER_CSS}${SEA_CSS}${REPORT_CSS}${SQUALL_CSS}${CAPTION_CSS}${SHOW_CSS}${CARA
 const SHOW_TIP = 'Picks what the map shows: regions, rivers, roads and names, or a survey of the land.';
 const ARMIES_TIP = 'All your armies and fleets, your generals, and who guards your cities and towns.';
 /** Behind the mark on the bar: what a player who has picked nothing yet can do. */
-const howTip = (touch: boolean): string => joinTips(`${touch ? 'Tap' : 'Click'} an army, a fleet, a caravan, a harbor, a capital or a town to pick it. ${touch ? 'Tap' : 'Point at'} any other hex to see what is there.`, moveTip(touch),
+const howTip = (touch: boolean): string => joinTips(`${touch ? 'Tap' : 'Click'} an army, a fleet, a caravan, a trade ship, a harbor, a capital or a town to pick it. ${touch ? 'Tap' : 'Point at'} any other hex to see what is there.`, moveTip(touch),
   touch ? `Show\t${SHOW_TIP}` : 'Escape lets go of what you picked, and opens the menu when nothing is.', `Next army\t${nextTip(touch)}`, `End turn\t${END_TURN}`);
 
 const sum = (lines: readonly AccountLine[]): number => lines.reduce((n, l) => n + l.amount, 0);

@@ -55,9 +55,9 @@ describe('the desert', () => {
   it('prints what the runs showed', () => {
     for (const k of Object.keys(cuts) as (keyof typeof cuts)[]) console.log(`${k}: ${played[k].map(({ g, tally }) => `lances ${sum(tally.trained)} (${tally.trained.join('')}), tin ${sum(tally.tin)}, coin ${sum(tally.paid)}, ${g.s.economy!.treasury.basin.coin} left`).join(' | ')}; ${each(k).toFixed(1)} coin a tin`);
   });
-  it('no metal goes by water or through the land of others: every step of every caravan is on a road in the land of its buyer or its seller', () => {
+  it('no tin for Tallas goes by water, and no metal through the land of others: every step of a caravan without a ship is on a road in the land of its buyer or its seller', () => {
     const on = new Set(realWorld().roads.roads.flatMap(r => r.hexes));
-    for (const player of ['valley', 'cascadia'] as const) run(api, { seed: 4, player, turns: 24, wear: 4, each: g => { for (const c of g.s.economy!.caravans ?? []) for (const h of [c.hex, ...c.way]) { expect(on.has(h)).toBe(true); expect([c.from, c.to]).toContain(g.s.regions[land.regionOf.get(h)!]); } } });
+    for (const player of ['valley', 'cascadia'] as const) run(api, { seed: 4, player, turns: 24, wear: 4, each: g => { for (const c of g.s.economy!.caravans ?? []) if (c.to === 'basin' || !c.ship) for (const h of [c.hex, ...c.way]) { expect(c.ship).toBeUndefined(); expect(on.has(h) || (c.to !== 'basin' && land.water.portAt.has(h))).toBe(true); expect([c.from, c.to]).toContain(g.s.regions[land.regionOf.get(h)!]); } } });
   });
   it('a player who holds Vegas and Inyo shuts it, and the list of roads says who does', () => {
     const g = fresh('basin'), s = { ...g.s, regions: { ...g.s.regions, vegas: 'valley' as const, inyo: 'valley' as const } };
@@ -92,7 +92,7 @@ describe('it binds both sides', () => {
       }
       return n;
     };
-    const open = riders({}), shut = riders({ valley: ['southland'], basin: ['southland'] });
+    const open = riders({}), shut = riders({ valley: ['southland'], basin: ['southland'], cascadia: ['southland'] });
     console.log(`Kiln Riders in 24 turns: ${open} with copper, ${shut} without`);
     expect(shut).toBe(1); // the stores of the start
     expect(open).toBeGreaterThan(shut + 3);

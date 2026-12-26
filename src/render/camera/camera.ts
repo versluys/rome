@@ -221,6 +221,9 @@ export class BattleCamera {
     this.flyTo(x, z, Math.max(38, Math.min(260, spread * 2.2 + 38)), Math.atan2(-Math.cos(a), -Math.sin(a)), 1.1);
   }
 
+  /** The start-of-battle view from farther out, for setting up the whole army (#124). */
+  overview(): void { const h = this.home; this.flyTo(h.x, h.z, h.radius * 1.4, h.alpha, h.beta); }
+
   /** Back to the start-of-battle view. */
   reset(): void {
     const c = this.cam, HOME = this.home;

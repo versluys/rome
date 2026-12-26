@@ -40,6 +40,8 @@ function seg(x1: number, z1: number, x2: number, z2: number): Seg | null {
   return { x1, z1, len, ux, uz, nx: -uz, nz: ux, minX: Math.min(x1, x2), maxX: Math.max(x1, x2), minZ: Math.min(z1, z2), maxZ: Math.max(z1, z2) };
 }
 
+/** The line across the gap of a gate, as if it were a wall. */
+export const gateLine = (g: Gate): Seg => seg(g.x - g.tx * g.width / 2, g.z - g.tz * g.width / 2, g.x + g.tx * g.width / 2, g.z + g.tz * g.width / 2)!;
 /** How far through gate `g` a point lies: 0 on its line, positive on the side its n points to. */
 export const gateDepth = (g: Gate, x: number, z: number): number => (x - g.x) * g.nx + (z - g.z) * g.nz;
 /** How far to the side of the gate's centre a point lies, along the gap. */

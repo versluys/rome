@@ -133,6 +133,12 @@ export interface Ground {
   readonly water?: readonly number[];
 }
 
+/**
+ * Where a side may set up its army before the battle starts (Phase 4, #124): a rectangle on the field, in metres.
+ * x1 < x2 and z1 < z2. Inside it steep ground, deep water and the far side of a wall are still closed.
+ */
+export interface DeployZone { readonly x1: number; readonly z1: number; readonly x2: number; readonly z2: number }
+
 export interface Soldier {
   readonly side: Side; readonly alive: boolean; readonly state: string;
   readonly x: number; readonly z: number; readonly a: number; readonly isCap: boolean;
@@ -159,7 +165,7 @@ export interface StampedOrder { readonly tick: number; readonly kind: OrderKind;
 export type OrderKind =
   | 'orderMove' | 'orderAttack' | 'orderHalt' | 'orderNextWave' | 'setRun' | 'setFire' | 'setSkirm' | 'setGuard'
   | 'setLoose' | 'setSpecial' | 'setWidth' | 'turnUnits' | 'setGroup' | 'applyPreset'
-  | 'captainRally' | 'start' | 'setAI';
+  | 'captainRally' | 'start' | 'setAI' | 'orderPlace';
 
 /** Battle state. Read freely; change it only through SimApi orders. */
 export interface BattleState {
@@ -168,6 +174,8 @@ export interface BattleState {
   readonly units: readonly Unit[]; readonly soldiers: readonly Soldier[];
   readonly events: readonly BattleEvent[]; readonly orderLog: readonly StampedOrder[];
   readonly aiSides: readonly [boolean, boolean];
+  /** Where each side may set up, side 0 first (#124). Fixed when the battle is set up. Optional until the Sim has it. */
+  readonly zones?: readonly [DeployZone, DeployZone];
   /** Fighting strength per side, weighted by unit quality. */
   readonly str: readonly [number, number];
   readonly [internal: string]: unknown;
@@ -204,9 +212,22 @@ export interface SimApi {
   active(u: Unit): boolean;
   readonly S: BattleState;
 
+  /**
+   * Where `orderPlace` would put this unit if it were asked for (x, z): the point itself, or the nearest one its side's zone and
+   * the ground allow. Null when the battle has started or there is no such place. Changes nothing. For drawing while the player drags.
+   */
+  placeAt?(u: Unit, x: number, z: number, facing?: number): { readonly x: number; readonly z: number } | null;
+
   // Orders. Each is logged with the current tick.
   start(): void;
   setAI(side: Side, on: boolean): void;
+  /**
+   * Set up one unit before the battle starts (#124): it stands at `placeAt(u, x, z, facing)` at once, men and all, with nobody
+   * walking. `facing` in radians, forward is (sin, cos); missing keeps the way it faces. `files` is the men in its front rank;
+   * missing keeps them. After `start` it does nothing. Logged and replayed like any order. Until `start`, setWidth, turnUnits,
+   * setLoose, setSpecial and applyPreset also show at once.
+   */
+  orderPlace?(u: Unit, x: number, z: number, facing?: number, files?: number): void;
   orderMove(us: Units, x: number, z: number, run?: boolean): void;
   orderAttack(us: Units, target: Unit): void;
   orderHalt(us: Units): void;

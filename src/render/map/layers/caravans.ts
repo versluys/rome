@@ -34,14 +34,15 @@ export interface Train {
   /** From the first animal to the second, length 1. */ tx: number; tz: number;
   /** Km a second over the ground. */ speed: number;
   /** 1 full size, 0 gone. */ grow: number;
+  /** How much of it is on land: less than 1 while it goes aboard a ship or comes ashore, 0 at sea. Left out, all of it. */ ashore?: number;
   readonly faction: FactionCode;
   packs: readonly [Pack, Pack];
   selected: boolean;
   /** How far each stride is, 0 to 1. */ pony: number; man: number;
 }
 
-/** A mesh that is drawn many times, and its buffers. */
-class Many {
+/** A mesh that is drawn many times, and its buffers. The trade ships (traders.ts) are drawn with it too. */
+export class Many {
   private readonly bufs: { readonly kind: string; readonly size: number; data: Float32Array }[];
   n = 0;
   constructor(readonly mesh: Mesh, kinds: readonly (readonly [string, number])[]) { this.bufs = [['matrix', 16] as const, ...kinds].map(([kind, size]) => ({ kind, size, data: new Float32Array(0) })); mesh.setEnabled(false); }
@@ -149,8 +150,9 @@ export class CaravanLayer {
     for (const p of packs.values()) { p.room(N * 2); p.n = 0; }
     let a = 0, b = 0, r = 0, w = 0;
     for (const t of trains) {
-      if (t.grow <= 0) continue;
-      const g = s * t.grow, v = t.speed / s, pl = levelOf(pt, v), ml = levelOf(mt, v), c = this.tint.get(t.faction)!;
+      const all = t.grow * (t.ashore ?? 1);
+      if (all <= 0) continue;
+      const g = s * all, v = t.speed / s, pl = levelOf(pt, v), ml = levelOf(mt, v), c = this.tint.get(t.faction)!;
       // The stride goes on with the ground they cover, so a hoof stays where it is put down.
       t.pony += pl ? (v * dt) / pt.strides[pl]! : dt * REST; t.pony -= Math.floor(t.pony);
       t.man += ml ? (v * dt) / mt.strides[ml]! : dt * REST; t.man -= Math.floor(t.man);

@@ -23,6 +23,14 @@
 .rpexit{background:linear-gradient(180deg,#a5803e,#6a5024);border-color:var(--bronze2)}
 .rpprog{position:absolute;left:6px;right:6px;bottom:2px;height:3px;border-radius:2px;background:var(--bronze2);transform:scaleX(0);transform-origin:left;pointer-events:none}
 .clock [hidden]{display:none}
+/* Setting up the army (#124): its bar stands where the clock's speeds were, which mean nothing before the battle. */
+#setBar{display:flex;align-items:center;gap:8px;padding:4px 6px 4px 14px;white-space:nowrap;border-color:var(--bronze2)}
+#setBar[hidden],#placeTip[hidden]{display:none}
+#setBar b{font:700 15px/1 "Cinzel",serif;color:var(--bronze2)}
+#setBar button{min-height:44px;font-size:15px;padding:0 16px}
+#setBar .pri{background:linear-gradient(180deg,#a5803e,#6a5024);border-color:var(--bronze2);color:#fff}
+body.placing .clock>[data-sp],body.placing #clock,body.placing #oHalt,body.placing #oFpv,body.placing #oRally,body.placing #oAuto,body.placing #oWave{display:none}
+#placeTip{position:fixed;z-index:3;pointer-events:none;padding:6px 10px;font-weight:700;font-size:15px;line-height:1.2;color:#ff9a6b;white-space:nowrap}
 body.replaying #orders,body.replaying #fmenu,body.replaying #restart{display:none}
 body.replaying .card{cursor:default}
 #toast{position:fixed;left:50%;top:calc(max(8px,env(safe-area-inset-top)) + 62px);transform:translateX(-50%);padding:8px 14px;border-radius:6px;background:rgba(18,20,15,.88);font-size:15px;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
@@ -98,6 +106,7 @@ body.replaying #oWave{display:none}
 .clock{padding:3px 4px;gap:4px}.clock button{min-height:34px;min-width:34px;padding:0 7px;font-size:13px}.clock span{font-size:14px}
 #toast{top:calc(max(6px,env(safe-area-inset-top)) + 48px);font-size:14px}
 #fpBar{top:calc(max(6px,env(safe-area-inset-top)) + 46px)}#fpBar b{font-size:14px}body.fpv #toast{margin-top:56px}
+#setBar{padding:2px 4px 2px 8px;gap:6px}#setBar b{display:none}#setBar button{min-height:40px;font-size:14px;padding:0 12px}
 #bottom{flex-direction:row;align-items:flex-end;gap:6px;padding-bottom:max(6px,env(safe-area-inset-bottom))}
 #cards{order:1;flex:1;align-self:auto;padding:4px;gap:4px}
 #orders{order:2;flex:none;display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-auto-columns:max-content;justify-content:start;gap:4px;padding:4px;align-self:auto;overflow-x:auto;max-width:50vw}#fmenu{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);z-index:4}

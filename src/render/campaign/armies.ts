@@ -24,7 +24,8 @@ import { FACTION_COLORS } from '../map/layers/regions';
 import { aimAt, aimWords, cityWords, placeAim, placeWords, type Aim, type AimWords, type PlaceAim } from './aim';
 import { Caravans, type Carter } from './caravans';
 import { Fleets, isSailor, type Sailor } from './fleets';
-import { boardPlan, boardTip, squadrons, type OwnFleet } from './sea';
+import { boardPlan, boardTip, harborName, squadrons, type OwnFleet } from './sea';
+import { seaMap } from './tin-road';
 import { film, type Cue, type Shot, type Walk } from './film';
 import { armyOffers, HOLD, placeOffers, type Offer, type Offers } from './ranks';
 import { cards, cardTips, garrisonWords, inspect, inspectPlace, shortName, tabs, tagText, upper } from './roster';
@@ -137,8 +138,12 @@ export class CampaignArmies implements MapArmies {
       i, water: i.water, api: { ...api, sea }, ground: this.ground, panel: this.panel, stage: this.stage, layer: this.layer, state: () => on.state(), order: o => on.order(o), picks: () => this.picks, figures: () => this.all, changed: () => this.crowd(),
       placeAt: hex => this.placeAt.get(hex), armiesAt: hex => this.units.flatMap(u => (this.mine(u) && u.army.hex === hex ? [u.army] : [])), tabs: hex => this.tabsOf(hex),
     });
-    const { trade } = api;
+    const { trade } = api, { water } = i, fleets = this.sea;
     if (trade) this.tin = new Caravans({
+      water: water && sea && fleets ? {
+        map: seaMap(new Set(i.movement?.hexes.flatMap(h => (h.water ? [h.id] : [])) ?? []), water.rivers, new Set(i.movement?.harbors.map(h => h.hex) ?? [])), stand: h => fleets.net.stand(h), route: hexes => fleets.net.route(hexes), wet: water.wet, waters: h => fleets.waters(h),
+        port: h => { const p = fleets.harborIn(h); return p && harborName(p); }, lanes: s => sea.lanes?.(s) ?? [],
+      } : null,
       i, api: { ...api, trade }, ground: this.ground, stage: this.stage, state: () => on.state(), figures: () => this.all, sees: hex => this.sight.has(hex), placeAt: hex => this.placeAt.get(hex), armies: () => this.units.map(u => u.army),
       line: hexes => this.along(this.ground.stand(hexes[0]!), hexes), tabs: hex => this.tabsOf(hex), show: at => this.show(at),
     });
@@ -575,7 +580,7 @@ export class CampaignArmies implements MapArmies {
     if (flag && !this.playing && !this.gathering && !own && !sea?.commands) { this.named = true; this.panel.rest({ x: (flag.box[0]! + flag.box[2]!) / 2, y: flag.box[1]! + 18, text: insideWords(flag.place) }); return true; }
     if (this.named) { this.named = false; this.panel.rest(null); }
     if (this.gathering) return !!u && this.mine(u);
-    if (cart && !this.playing && !own && !sea?.commands) { this.preview(undefined); this.panel.rest(null); return true; }
+    if (cart && !this.playing && !own && !sea?.commands) { this.preview(undefined); this.panel.rest(cart === this.tin!.sel ? null : { x: (cart.box[0] + cart.box[2]) / 2, y: cart.box[1] - 4, text: this.tin!.tip(cart) }); return true; }
     const friend = this.playing || sea?.landing || this.picks.size || !(sea?.commands || this.own()) ? null : boat?.fleet.mine ? boat : u && this.mine(u) ? u : null;
     if (friend && friend !== this.sel && friend !== sea?.sel) {
       const was = this.meet?.with;
@@ -622,7 +627,7 @@ export class CampaignArmies implements MapArmies {
   /** Pick a fleet, his own or another's, or let go. */
   private pickFleet(u: Sailor | null): void { this.select(null); if (!u || this.playing || !this.sea) return; this.sea.pick(u); this.refresh(); this.uncover(this.stage.at(u)); }
   /** Pick a caravan, or let go. */
-  private pickCaravan(u: Carter | null): void { this.select(null); if (!u || this.playing || !this.tin) return; this.tin.pick(u); this.refresh(); this.uncover([u.x, u.z]); }
+  private pickCaravan(u: Carter | null): void { this.select(null); if (!u || this.playing || !this.tin) return; this.tin.pick(u); this.refresh(); this.uncover(this.tin.spot()!); }
   /** Open the panel of a harbor. */
   private openHarbor(id: string): void { this.select(null); if (this.playing || !this.sea?.open(id)) return; this.i.pin?.(this.sea.hex); this.refresh(); this.uncover(this.sea.spot()!); }
   /** The hex of the place or harbor he has picked: its card stays up. */
@@ -747,7 +752,8 @@ export class CampaignArmies implements MapArmies {
     if (this.sea?.active && !this.playing) {
       if (this.holds.size) { this.holds = new Map(); this.heldLayer.show(new Map()); }
       this.lit = '';
-      const said = this.sea.show();
+      const said = this.sea.show(), aim = this.sea.landing ? undefined : this.sea.look?.to, carts = aim ? this.tin?.factsIn(aim) ?? [] : [];
+      if (carts.length) said.facts = [...(said.facts ?? []), ...carts];
       if (this.meet) this.drawWay(this.look);
       this.speak(this.meet ? this.meetWords(said, this.meet) : said);
       return;
@@ -968,7 +974,7 @@ export class CampaignArmies implements MapArmies {
     fleet: (id: number | null) => this.pickFleet(id === null ? null : this.sea?.unit(id) ?? null), harbor: (id: string) => this.openHarbor(id),
     ships: () => ({ selected: this.sea?.sel?.fleet.id ?? null, harbor: this.sea?.port ?? null, look: this.sea?.look?.to ?? null, landing: !!this.sea?.landing, at: (this.sea?.units ?? []).map(u => ({ id: u.fleet.id, name: u.fleet.name, hex: u.fleet.hex, pos: u.pos, sailing: !!u.sail })), film: this.sea?.show_.filming ?? null }), still: (t: number | null) => { if (this.sea) this.sea.show_.still = t; },
     caravan: (id: number | null) => this.pickCaravan(id === null ? null : this.tin?.unit(id) ?? null),
-    caravans: () => ({ selected: this.tin?.sel?.view.id ?? null, at: (this.tin?.units ?? []).map(u => ({ id: u.view.id, hex: u.view.hex, pos: [u.x, u.z], grow: u.grow, walking: !!u.walk, taken: u.taken !== null, box: [...u.box] })) }),
+    caravans: () => ({ selected: this.tin?.sel?.view.id ?? null, at: (this.tin?.units ?? []).map(u => ({ id: u.view.id, hex: u.view.hex, pos: u.sea && u.boat ? [u.boat.x, u.boat.z] : [u.x, u.z], sea: u.sea, grow: u.grow, walking: !!u.walk, taken: u.taken !== null, box: [...u.box] })) }),
     state: () => ({ selected: this.sel?.army.id ?? null, place: this.city, picks: [...this.picks], offers: this.offers.list.map((o: Offer) => o.id), playing: this.playing, look: this.look?.to ?? null, figures: this.units.map(u => u.fig?.hasMan ?? null), at: this.units.map(u => ({ id: u.army.id, hex: u.army.hex, pos: u.pos, walking: !!u.walk })) }),
   };
 }

@@ -736,6 +736,37 @@ describe('the real map', () => {
     expect(g.s.economy).toEqual(had);
   });
 
+  it('Sunbeaks take bronze from the stores the harbor can draw on, and are refused without it', () => {
+    const store = (s: CampaignState, bronze: number): CampaignState => ({ ...s, economy: { ...s.economy!, stores: { 'capital:bernardino': { bronze } } } }), need = SHIPS.sunbeak!.bronze!;
+    const g = new Game(api, store(rich(start('southland')), need + 3)), build = { kind: 'build', harbor: 'san-diego-bay', t: 'sunbeak' } as const, offer = () => api.sea!.harbors(g.s).find(h => h.id === 'san-diego-bay')!.offers![0]!;
+    expect(offer()).toMatchObject({ t: 'sunbeak', bronze: need, ok: true });
+    g.do(build);
+    expect(g.s.economy!.stores).toEqual({ 'capital:bernardino': { bronze: 3 } });
+    expect(offer().ok).toBe(`It takes ${need} bronze, and Coronado can draw on 3.`);
+    expect(g.no(build)).toBe(offer().ok);
+    // An island no road reaches is told of the men it lacks first: bronze would not help it.
+    const few = store(rich(start('southland')), 40);
+    expect(new Game(api, { ...few, economy: { ...few.economy!, men: { ...few.economy!.men, avalon: 100 } } }).no({ kind: 'build', harbor: 'avalon', t: 'sunbeak' })).toBe('It takes 120 men, and the region has 100.');
+    // The others' ships need none.
+    for (const t of ['fin', 'span']) expect(SHIPS[t]!.bronze).toBeUndefined();
+  });
+
+  it('a navy of Sunbeaks brings copper over the sea, and without one hardly any comes', () => {
+    /** Loads for Almadena by sea in five years, when its player lays down so many squadrons a year. */
+    const loads = (each: number): number => {
+      const g = new Game(api, start('southland')), seen = new Set<number>();
+      for (let i = 0; i < 20; i++) {
+        g.s = { ...g.s, economy: { ...fed(g.s).economy!, treasury: { ...fed(g.s).economy!.treasury, southland: { coin: 5000, grain: 100_000 } } } };
+        if (i % 4 === 0) for (let k = 0; k < each; k++) if (api.sea!.harbors(g.s).find(h => h.id === 'san-diego-bay')!.offers![0]!.ok === true) g.do({ kind: 'build', harbor: 'san-diego-bay', t: 'sunbeak' });
+        end(g);
+        for (const c of g.s.economy!.caravans ?? []) if (c.to === 'southland' && c.ship) seen.add(c.id);
+      }
+      return seen.size;
+    };
+    expect(loads(0)).toBeLessThanOrEqual(2);
+    expect(loads(1)).toBeGreaterThanOrEqual(6);
+  });
+
   it('Tallas builds nothing at Lewiston, and what the people there build in a harbor it has taken', () => {
     const s = rich(start('basin')), g = new Game(api, s);
     expect(g.no({ kind: 'build', harbor: 'lewiston', t: 'fin' })).toContain('has no shipwrights');

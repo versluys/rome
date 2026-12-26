@@ -20,6 +20,8 @@ import { DragPreview } from './drag-preview';
 import { formSpacing, layoutLine, lineFacing, type Placement } from './formation-drag';
 import { clickIntent, dragMode, nextClick, pressMode, type ClickRecord, type DragMode, type Hit } from './mouse-map';
 import { pickAt } from './pick';
+import { OUTSIDE, simPlaces, type Placer } from './placer';
+import { lineInside, seatLine, within } from './placing';
 import type { InputPrefs } from './prefs';
 
 /** The mouse controls, for the controls overlay. Keep in step with mouse-map.ts. */
@@ -27,6 +29,7 @@ export const MOUSE_CONTROLS: readonly (readonly [string, string])[] = [
   ['Left click', 'Your unit: select it (Shift or Ctrl adds or removes it). Ground: move there. Enemy: attack it. Missile units shoot from range.'],
   ['Double left click', 'Ground: run there. Enemy: charge it. Your unit: fly the camera to it.'],
   ['Left drag', 'Draw a box: select every unit of yours inside it. Shift adds to the selection; an empty box clears it.'],
+  ['Setting up', 'Before the battle, left drag one of your units to put it somewhere else, with the others you have selected. A click on the ground or a drawn line places them at once too. Esc puts back what you hold.'],
   ['Right drag', 'Draw the line the selected units form up on. Its length sets how wide they stand; they face across it, away from you.'],
   ['Right click', 'The selected units turn to face that spot where they stand'],
   ['Wheel', 'Zoom toward the cursor'],
@@ -39,7 +42,7 @@ export const MOUSE_CONTROLS: readonly (readonly [string, string])[] = [
 
 export interface DesktopDeps {
   readonly canvas: HTMLCanvasElement; readonly scene: Scene; readonly camera: BattleCamera;
-  readonly session: Session; readonly sel: Selection; readonly prefs: InputPrefs; readonly H: (x: number, z: number) => number;
+  readonly session: Session; readonly sel: Selection; readonly prefs: InputPrefs; readonly placer: Placer; readonly H: (x: number, z: number) => number;
   /** Why no unit in ranks can go to a spot, as a name and a sentence, or null when it can (#229). */ readonly closed: (x: number, z: number) => readonly [string, string] | null;
 }
 
@@ -47,6 +50,7 @@ export interface DesktopProfile {
   /** Per frame: edge scrolling and the hover card. */ frame(dt: number): void;
   /** True while a mouse button is down on the battlefield. */ pointersDown(): boolean;
   /** Drawing a line for the selected units, or pointing with them at ground they cannot enter (#229). */ warns(): boolean;
+  /** The line he draws runs out of his zone (#124). */ outside(): boolean;
   /** Drop any press in progress (the profile was switched). */ reset(): void;
 }
 
@@ -62,19 +66,20 @@ type Mode = 'press' | DragMode;
 interface Press {
   id: number; button: number; x0: number; y0: number; x: number; y: number; mode: Mode;
   shift: boolean; ctrl: boolean; ground: { x: number; z: number } | null;
+  /** Setting up (#124): the unit of his under the press, and whether it was its banner. */ own: UnitView | null; banner: boolean;
 }
 
 export function installDesktopProfile(act: BattleActions, d: DesktopDeps): DesktopProfile {
-  const { canvas, scene, camera, session, sel, prefs } = d;
+  const { canvas, scene, camera, session, sel, prefs, placer } = d;
   const box = $('selBox'), tip = $('hoverTip');
   const preview = new DragPreview(scene, d.H);
   let press: Press | null = null;
   let lastClick: ClickRecord | null = null;
   let placements: Placement[] = [];
   const mouse = { x: -1, y: -1, overCanvas: false, inWindow: false };
-  let hoverT = 0, overClosed = false;
+  let hoverT = 0, overClosed = false, lineOut = false;
 
-  const live = (): boolean => session.S.started && !startShown();
+  const live = (): boolean => session.commanding && !startShown();
   const pick = (cx: number, cy: number) => { const rc = canvas.getBoundingClientRect(); return pickAt(scene, camera.cam, session.S, cx - rc.left, cy - rc.top, camera.eyeLevel); };
 
   // ---------- clicks (the mapping itself is in mouse-map.ts) ----------
@@ -115,19 +120,25 @@ export function installDesktopProfile(act: BattleActions, d: DesktopDeps): Deskt
 
   // ---------- right-drag line ----------
   const linePlacements = (p: Press): Placement[] => {
-    const a = p.ground, b = pick(p.x, p.y).point;
+    let a = p.ground, b: { x: number; z: number } | undefined = pick(p.x, p.y).point;
     if (!a || !b) return [];
     const [fx, fz] = camera.forward(), face = lineFacing(a.x, a.z, b.x, b.z, fx, fz);
+    // Before the battle the line counts only as far as his zone goes (#124).
+    const zone = session.placing ? session.S.zones?.[session.me] : undefined;
+    lineOut = !!zone && !(within(session.mayStand, a.x, a.z) && within(session.mayStand, b.x, b.z));
+    if (zone) { const [ax, az, bx, bz] = lineInside(a.x, a.z, b.x, b.z, zone); a = { x: ax, z: az }; b = { x: bx, z: bz }; }
     const us = sel.ready().map(u => {
       const f = formSpacing(u.form, u.loose);
       return { id: u.id, n: u.n, sp: u.T.sp * f.sp, rk: u.T.rk * f.rk, mx: u.mx, mz: u.mz };
     });
-    return layoutLine(us, a.x, a.z, b.x, b.z, face);
+    const ps = layoutLine(us, a.x, a.z, b.x, b.z, face);
+    return zone ? seatLine(ps, simPlaces(session)) : ps;
   };
 
   // ---------- one press at a time ----------
   const finish = (p: Press, e: { clientX: number; clientY: number; shiftKey: boolean; ctrlKey: boolean; metaKey: boolean }): void => {
-    if (p.mode === 'box') act.selectUnits(unitsInBox(p), p.shift || e.shiftKey);
+    if (p.mode === 'place') placer.drop();
+    else if (p.mode === 'box') act.selectUnits(unitsInBox(p), p.shift || e.shiftKey);
     else if (p.mode === 'line') { const ps = linePlacements(p); if (ps.length) act.deploy(ps, false); }
     else if (p.mode === 'press' && p.button !== 1) click(p.button, e);
   };
@@ -136,7 +147,8 @@ export function installDesktopProfile(act: BattleActions, d: DesktopDeps): Deskt
     const p = press; if (!p) return;
     press = null; placements = []; box.hidden = true; preview.hide();
     try { if (canvas.hasPointerCapture(p.id)) canvas.releasePointerCapture(p.id); } catch { /* already released */ }
-    if (e) finish(p, e);
+    if (p.mode === 'line') placer.say('');
+    if (e) finish(p, e); else if (p.mode === 'place') placer.cancel();
   };
 
   // ---------- pointer events (mouse only; touch and pen go to the touch profile) ----------
@@ -146,7 +158,8 @@ export function installDesktopProfile(act: BattleActions, d: DesktopDeps): Deskt
     // A new press while one is tracked means its end was lost: drop it, never finish it.
     endPress();
     const mode: Mode = pressMode(e.button, { alt: e.altKey, ctrl: e.ctrlKey || e.metaKey });
-    press = { id: e.pointerId, button: e.button, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, mode, shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey, ground: null };
+    press = { id: e.pointerId, button: e.button, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, mode, shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey, ground: null, own: null, banner: false };
+    if (e.button === 0 && session.placing && live()) { const at = pick(e.clientX, e.clientY); if (at.unit?.side === session.me && at.unit.state === 'ready') { press.own = at.unit; press.banner = !at.point; } }
     if (e.button === 2 && live() && sel.ready().length) { const pt = pick(e.clientX, e.clientY).point; press.ground = pt ? { x: pt.x, z: pt.z } : null; }
     try { canvas.setPointerCapture(e.pointerId); } catch { /* the pointer may already be gone */ }
     camera.stopMotion(); tip.hidden = true;
@@ -164,12 +177,14 @@ export function installDesktopProfile(act: BattleActions, d: DesktopDeps): Deskt
     if (p.mode === 'pan') { act.pan(dx, dy, e.clientX, e.clientY); return; }
     if (p.mode === 'press' && Math.hypot(p.x - p.x0, p.y - p.y0) > DRAG_PX) {
       // A right drag with nothing to order turns the view instead of drawing a line.
-      p.mode = dragMode(p.button, { alt: false, ctrl: p.ctrl || e.ctrlKey || e.metaKey, live: live(), canLine: !!p.ground, look: !!camera.riding });
+      p.mode = dragMode(p.button, { alt: false, ctrl: p.ctrl || e.ctrlKey || e.metaKey, live: live(), canLine: !!p.ground, look: !!camera.riding, own: !!p.own });
+      if (p.mode === 'place') { if (!sel.has(p.own!)) act.select(p.own!); placer.begin(p.x0, p.y0, p.banner ? p.own : null); }
       if (p.mode === 'rotate') { act.rotate(p.x - p.x0, p.y - p.y0); return; }
       if (p.mode === 'pan') { act.pan(p.x - p.x0, p.y - p.y0, p.x, p.y); return; }
     }
+    if (p.mode === 'place') placer.move(p.x, p.y);
     if (p.mode === 'box') drawBox(p);
-    if (p.mode === 'line') { placements = linePlacements(p); preview.show(placements); }
+    if (p.mode === 'line') { placements = linePlacements(p); preview.show(placements, lineOut); placer.say(lineOut ? OUTSIDE : '', p.x, p.y); }
   }, whileOpen({ passive: true }));
   // Heard on the window, so a release over the HUD or outside the canvas still ends the press.
   window.addEventListener('pointerup', e => { if (press && e.pointerId === press.id) endPress(e); }, whileOpen());
@@ -210,7 +225,7 @@ export function installDesktopProfile(act: BattleActions, d: DesktopDeps): Deskt
   return {
     frame(dt) {
       if (!prefs.desktop) { tip.hidden = true; return; }
-      if (prefs.edgeScroll && mouse.inWindow && mouse.overCanvas && !press && document.hasFocus()) {
+      if (prefs.edgeScroll && mouse.inWindow && mouse.overCanvas && (!press || press.mode === 'place') && document.hasFocus()) {
         const w = window.innerWidth, h = window.innerHeight;
         const r = mouse.x <= EDGE_PX ? -1 : mouse.x >= w - 1 - EDGE_PX ? 1 : 0;
         const f = mouse.y <= EDGE_PX ? 1 : mouse.y >= h - 1 - EDGE_PX ? -1 : 0;
@@ -219,9 +234,10 @@ export function installDesktopProfile(act: BattleActions, d: DesktopDeps): Deskt
       hoverT -= dt;
       if (hoverT <= 0) { hoverT = 0.1; hover(); }
       // Units move while the line is held: keep the ghosts on the line as they do.
-      if (press?.mode === 'line' && placements.length) preview.show(placements);
+      if (press?.mode === 'line' && placements.length) preview.show(placements, lineOut);
     },
     warns: () => press?.mode === 'line' || (overClosed && !press),
+    outside: () => press?.mode === 'line' && lineOut,
     pointersDown: () => press !== null,
     reset() { endPress(); tip.hidden = true; },
   };
