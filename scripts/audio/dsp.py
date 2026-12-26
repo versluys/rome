@@ -173,7 +173,7 @@ def write_raw(x, path, codec):
     ch = 1 if x.ndim == 1 else x.shape[1]
     path.parent.mkdir(parents=True, exist_ok=True)
     p = subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", str(ch), "-i", "-",
-                        "-map_metadata", "-1", "-fflags", "+bitexact", "-flags:a", "+bitexact", *codec, str(path)],
+                        "-map_metadata", "-1", "-fflags", "+bitexact", "-flags:a", "+bitexact", *map(str, codec), str(path)],
                        input=x.astype("<f4").tobytes(), capture_output=True)
     if p.returncode:
         raise RuntimeError(p.stderr.decode(errors="replace")[-2000:])
@@ -191,10 +191,11 @@ def loudness(path):
     return float(re.search(r"I:\s+(-?[\d.]+|-inf) LUFS", s)[1]), float(re.search(r"Peak:\s+(-?[\d.]+|-inf) dBFS", s)[1])
 
 
-def ship(x, path, lufs, kbps=128, peak=-1.0, wrap=False):
-    """Write x at the wanted loudness with its true peak under `peak`, measured after compression."""
+def ship(x, path, lufs, kbps=128, peak=-1.0, wrap=False, rate=None):
+    """Write x at the wanted loudness with its true peak under `peak`, measured after compression. A lower sample
+    `rate` spends a small file's bits on what is under 16 kHz."""
     path = Path(path)
-    codec = ["-c:a", "flac", "-compression_level", "12", "-sample_fmt", "s16"] if path.suffix == ".flac" else ["-c:a", "libmp3lame", "-b:a", f"{kbps}k"]
+    codec = ["-c:a", "flac", "-compression_level", "12", "-sample_fmt", "s16"] if path.suffix == ".flac" else ["-c:a", "libmp3lame", "-b:a", f"{kbps}k", *(["-ar", rate] if rate else [])]
     gain, ceil = 1.0, peak - 0.6
     x = rms_norm(x, 0.08)
     for _ in range(9):

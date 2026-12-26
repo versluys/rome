@@ -3,12 +3,14 @@
 
     python scripts/audio/build.py <target> --cache <dir>
 
-Targets: music, clash, cues, march, battle, battle-try, voices (or voices-qwen, voices-chatterbox for one tool's
+Targets: music, clash, cues, march, battle, battle-try, campaign, campaign-try, voices (or voices-qwen, voices-chatterbox for one tool's
 takes, then voices), all, and check, which measures the files and changes nothing. battle-try builds the
-battle effects into the cache only, and prints what they measure. search and look find and measure candidate
-recordings (see look.py). clash, cues, march, battle and voices need Freesound and Hugging Face, so they run in the audio-build workflow."""
+battle effects into the cache only, and prints what they measure; campaign-try does the same for the campaign
+map. search and look find and measure candidate
+recordings (see look.py). clash, cues, march, battle, campaign and voices need Freesound and Hugging Face, so they run in the audio-build workflow."""
 import argparse
 import json
+import shutil
 import sys
 from pathlib import Path
 
@@ -20,9 +22,11 @@ OUT = HERE.parents[1] / "assets" / "audio"
 import numpy as np  # noqa: E402
 
 import battle  # noqa: E402
+import campaign  # noqa: E402
 import clash  # noqa: E402
 import dsp  # noqa: E402
 import look  # noqa: E402
+import mapmusic  # noqa: E402
 import march  # noqa: E402
 import music  # noqa: E402
 import sources  # noqa: E402
@@ -33,15 +37,13 @@ OURS = {"source": "scripts/audio/", "title": "Made in code for this game", "auth
 SR_TOP = dsp.SR / 2
 LISTEN_LUFS = {"clash": -18.0, "music": -18.0, "voice": -16.0}
 
-# Spiral 1: two questions for Eric's ears.
-CHOICES = [("charge", "New: a charge goes home", "Hooves and a shout, then the blow, then two more blows alone."),
-           ("break", "New: a unit breaks", "The noise of a fight, and a unit gives way in it twice.")]
+# Questions for Eric's ears, newest first. How each version was made, by its letter.
+CHOICES = [("map-music", 1, "New: music for the campaign map", "It would play now and then while you look at the map, with silence between. Not in the game yet."),
+           ("map-seasons", 1, "New: a season begins", "The same four notes, first in spring, then in winter. The game now uses A.")]
 CHOICE_HOW = {
-    "charge": [("a", "One heavy blow: a body against timber, shields and planks, and the ranks behind running in."), ("b", "Longer and deeper, with more of the horse: hooves plunge on and the animal cries out.")],
-    "break": [("a", "The whole unit cries out at once as shields and spears go down."), ("b", "One man cries out first, then the men around him, as shields and spears go down.")],
+    "map-music": [("a", "Calm and wide, few notes: a harp, a flute, a far horn over a low held note."), ("b", "A slow pulse of travel: plucked strings, a hand drum and claps, with horn and flute above.")],
+    "map-seasons": [("a", "Carried by horns."), ("b", "Carried by plucked strings and a flute.")],
 }
-
-# Round three: only the voices are a choice. The rest is listed because the build keeps it.
 PICKED = "Kept from round one, unchanged."
 NEW = [
     {"id": "new-marching", "title": "New: marching", "about": "Plays while troops are on the move.", "loop": True,
@@ -147,19 +149,6 @@ def do_battle(src, book, cache):
             book.ship(x, name, want["lufs"], credit, battle.DID[cue], kbps=want["kbps"], peak=want.get("peak", -1.0))
         for r in old:
             (book.out / r).unlink(missing_ok=True)
-    # Eric's choice: the same scene twice, with only the blow or the shout changed.
-    run, roar, fight = made["hooves.run"][0].mean(1), dsp.norm(made["charge.roar"][1]), dsp.norm(dsp.load(OUT / "cues/clash-crowd.mp3"))
-    fight_credit = book.rows.get("cues/clash-crowd.mp3", {}).get("sources", [])
-    for kind in "ab":
-        hits = [dsp.norm(battle.charge_hit(s, kind, i)) for i in range(3)]
-        credit = src.credits() + blows + [c for cue in ("hooves.run", "charge.roar") for c in book.rows[f"cues/{cue.replace('.', '-')}{'-2' if cue == 'charge.roar' else ''}.mp3"]["sources"]]
-        book.ship(battle.scene_charge(hits, dsp.norm(run), roar), f"listen/charge-{kind}.mp3", LISTEN_LUFS["clash"], once(credit), f"Hooves and a shout, then three blows of version {kind}. " + battle.DID["charge.hit"], kbps=96)
-        breaks = [dsp.norm(battle.rout_break(s, kind, i)) for i in battle.TAKES["break"][:2]]
-        book.ship(battle.scene_break(breaks, fight), f"listen/break-{kind}.mp3", LISTEN_LUFS["clash"], once(src.credits() + blows + fight_credit), f"Two breaks of version {kind} inside the sound of a fight. " + battle.DID["rout.break"], kbps=96)
-        for name, x, cue in (("charge.hit", hits[0], "charge.hit"), ("rout.break", breaks[0], "rout.break")):
-            f = cache / "tries" / f"{name}-{kind}.mp3"
-            dsp.ship(x, f, battle.SPEC[cue]["lufs"], peak=battle.SPEC[cue]["peak"])
-            print(f"  {name}, version {kind}: over the clash by {battle.over(f, OUT / 'cues/clash-crowd.mp3')} dB in 500-1000, 1000-2000, 2000-4000 Hz; first 0.4 s {battle.front(f)}%, phone {dsp.share(f, 500, 4000)}%; {battle.shape(f)}")
     words = [f"cues/{f.name}" for c in ("rout-crowd", "charge-roar", "rout-break", "pain-near") for f in sorted((book.out / "cues").glob(f"{c}*.mp3"))]
     heard = voices.hear(cache, [(book.out / f, lang) for f in words for lang in ("en",)])
     for f in words:
@@ -215,9 +204,84 @@ def spiral_1(out, got):
                     print(f"  loop join with {pad} s of silence at the ends:", j)
                     if j["step_vs_typical"] > 4 or abs(j["level_change_db"]) > max(1.5, 2 * j["usual_change_db"]):
                         bad.append(f"{f}: the loop does not join cleanly")
-    size += sum(f.stat().st_size for k in ("charge", "break") for f in (out / "listen").glob(f"{k}-?.mp3"))
-    print(f"battle effects, with their two listening pairs: {size / 1e6:.2f} MB")
+    print(f"battle effects: {size / 1e6:.2f} MB")
     return bad + ([f"battle effects are {size / 1e6:.2f} MB, over {battle.LIMIT_MB} MB"] if size > battle.LIMIT_MB * 1e6 else [])
+
+
+def do_campaign(src, book, cache):
+    """Spiral 4: the campaign map, and the two listening pairs that go with it. No file of the battle is touched."""
+    band = mapmusic.Band(src)
+    played = {f"turn.{k}": [mapmusic.turn(band, k)] for k in ("spring", "summer", "autumn", "winter")}
+    played |= {f"news.{k}": [mapmusic.news(band, k, i) for i in range(2)] for k in ("battle", "good", "bad")}
+    music = {"a": mapmusic.wide(src), "b": mapmusic.travel(src)}
+    seasons = {kind: mapmusic.scene_seasons([mapmusic.turn(band, k, kind) for k in ("spring", "winter")]) for kind in "ab"}
+    band_credit = src.credits() + [OURS]
+    kit = campaign.Kit(src)
+    kit_credit = src.credits()
+    s = battle.Shelf(src, None)
+    for cue, want in campaign.SPEC.items():
+        print(cue, flush=True)
+        made = played.get(cue) or campaign.build(s, kit, src, cue)
+        credit = band_credit if cue in played else once(src.credits() + (kit_credit if cue in campaign.USES_KIT else []))
+        stem = cue.replace(".", "-")
+        names = [f"cues/{stem}{'' if want.get('loop') else f'-{i + 1}'}.mp3" for i in range(len(made))]
+        for x, name in zip(made, names):
+            book.ship(x, name, want["lufs"], credit, campaign.DID.get(cue) or campaign.DID[cue.split(".")[0]], kbps=want["kbps"], rate=32000 if want.get("loop") else None)
+        for r in [r for r in book.rows if r.startswith(f"cues/{stem}") and r not in names]:
+            (book.out / r).unlink(missing_ok=True)
+    how = "Original score written in scripts/audio/mapmusic.py; single notes from the libraries retuned, shaped, mixed and given an echo."
+    for k in "ab":
+        book.ship(music[k], f"listen/map-music-{k}.mp3", LISTEN_LUFS["music"], band_credit, how, kbps=80)
+        book.ship(seasons[k], f"listen/map-seasons-{k}.mp3", LISTEN_LUFS["music"], band_credit, how, kbps=64)
+    town = book.out / "cues/map-town.mp3"
+    for lang in ("en", "nl", "it", "es", "de"):
+        print(f"  the recognizer, told to expect {lang}, hears in the town: {voices.hear(cache, [(town, lang)])[str(town)]!r}")
+    for cue in ("map.wagons", "map.oars", "map.town"):
+        x = dsp.load(book.out / f"cues/{cue.replace('.', '-')}.mp3")
+        k = dsp.SR // 5
+        print(f"  {cue}, level of each fifth of a second, dB:", " ".join(f"{10 * np.log10(np.mean(x[i:i + k] ** 2) + 1e-12):.0f}" for i in range(0, len(x) - k, k)))
+
+
+def try_campaign(src, book, cache):
+    out = cache / "try-map"
+    shutil.rmtree(out, ignore_errors=True)
+    book = Book(out)
+    do_campaign(src, book, cache)
+    book.save()
+    print("\n".join(["PROBLEMS:"] + p) if (p := spiral_4(out, {f: r["measured"] for f, r in book.rows.items()})) else "The sounds of the campaign map keep to the contract.")
+
+
+def spiral_4(out, got):
+    """What in the sounds of the campaign map breaks the contract on issue #340. got: measurements by file."""
+    bad, size = [], sum(f.stat().st_size for f in (out / "listen").glob("map-*.mp3"))
+    for cue, want in campaign.SPEC.items():
+        files = sorted(f.relative_to(out).as_posix() for f in (out / "cues").glob(f"{cue.replace('.', '-')}*.mp3"))
+        if not want["files"][0] <= len(files) <= want["files"][1]:
+            bad.append(f"{cue}: {len(files)} files, wanted {want['files'][0]} to {want['files'][1]}")
+        for f in files:
+            # A file of one blow is read both ways: see dsp.share.
+            m, phone = got[f], min(dsp.share(out / f, 500, 4000, short) for short in ((False,) if want.get("loop") else (False, True)))
+            size += (out / f).stat().st_size
+            seconds = dsp.seam(out / f)["seconds"] if want.get("loop") else m["seconds"]
+            print(f"{cue:12s} {f:24s} {seconds:6.2f} s {m['lufs']:6.1f} LUFS {m['dbtp']:6.1f} dBTP {phone:3d}% from 500 Hz to 4 kHz, silent ends {m['head_ms']} and {m['tail_ms']} ms, {m['kb']} KB")
+            if not want["seconds"][0] - 0.005 <= seconds <= want["seconds"][1] + 0.03:
+                bad.append(f"{f}: {seconds} s, wanted {want['seconds'][0]} to {want['seconds'][1]}")
+            if abs(m["lufs"] - want["lufs"]) > 0.5:
+                bad.append(f"{f}: {m['lufs']} LUFS, wanted {want['lufs']}")
+            if phone < want["phone"]:
+                bad.append(f"{f}: {phone}% of its energy where a phone speaks, wanted {want['phone']}%")
+            if want.get("loop"):
+                rise = look.stands_out(dsp.load(out / f))
+                print("  loudest quarter second over the usual level, dB, in 100-400, 400-1200, 1200-3500, 3500-9000 Hz:", rise)
+                if max(rise) > want["rise"]:
+                    bad.append(f"{f}: a moment stands out by {max(rise)} dB, our limit is {want['rise']}")
+                for pad in (0.0, 0.05):
+                    j = dsp.seam(out / f, pad)
+                    print(f"  loop join with {pad} s of silence at the ends:", j)
+                    if j["step_vs_typical"] > 4 or abs(j["level_change_db"]) > max(1.5, 2 * j["usual_change_db"]):
+                        bad.append(f"{f}: the loop does not join cleanly")
+    print(f"campaign map, with its listening pairs: {size / 1e6:.2f} MB")
+    return bad + ([f"campaign map sounds are {size / 1e6:.2f} MB, over {campaign.LIMIT_MB} MB"] if size > campaign.LIMIT_MB * 1e6 else [])
 
 
 def do_voices(src, book, cache, only=None):
@@ -277,10 +341,10 @@ def manifest():
     """The list the game reads: only files that exist get in."""
     rows = {r["file"]: r for r in json.loads((OUT / "licenses.json").read_text())["files"]}
     listen = []
-    for k, title, about in CHOICES:
+    for k, n, title, about in CHOICES:
         vs = [{"id": v, "label": v.upper(), "how": how, "file": f"listen/{k}-{v}.mp3", "loop": False} for v, how in CHOICE_HOW[k] if (OUT / f"listen/{k}-{v}.mp3").exists()]
         if vs:
-            listen.append({"id": f"{k}-1", "title": title, "about": about, "versions": vs})
+            listen.append({"id": f"{k}-{n}", "title": title, "about": about, "versions": vs})
     for k, L in voices.LINES.items():
         crowd, vs = L.get("crowd"), []
         for letter, (ending, what) in VERSIONS.items():
@@ -299,7 +363,7 @@ def manifest():
     cues = {"clash.near": rel(near), "clash.crowd": rel(sorted((OUT / "cues").glob("clash-crowd.*"))),
             "march.feet": rel(sorted((OUT / "cues").glob("march-feet.*"))), "march.murmur": rel(sorted((OUT / "cues").glob("march-murmur.*")))}
     order = lambda p: int(p.stem.split("-")[-1]) if p.stem[-1].isdigit() else 0
-    cues |= {cue: rel(sorted((OUT / "cues").glob(f"{cue.replace('.', '-')}*.mp3"), key=order)) for cue in battle.SPEC}
+    cues |= {cue: rel(sorted((OUT / "cues").glob(f"{cue.replace('.', '-')}*.mp3"), key=order)) for cue in (*battle.SPEC, *campaign.SPEC)}
     dsp.dump({"version": 1, "listen": listen, "cues": {k: v for k, v in cues.items() if v}}, OUT / "manifest.json")
 
 
@@ -322,7 +386,7 @@ def check():
         l = [got[v["file"]]["lufs"] for v in g["versions"] if v["file"] in got]
         if max(l) - min(l) > 1:
             bad.append(f"{g['id']}: versions differ by {max(l) - min(l):.1f} LU")
-    bad += spiral_1(OUT, got)
+    bad += spiral_1(OUT, got) + spiral_4(OUT, got)
     for f in [f for cue in ("clash.crowd", "march.feet", "march.murmur") for f in man["cues"].get(cue, [])]:
         joins(OUT / f)
     size = sum(p.stat().st_size for p in OUT.rglob("*") if p.is_file())
@@ -336,7 +400,7 @@ def check():
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     tools = {f"voices-{t}": (lambda s, b, c, t=t: do_voices(s, b, c, t)) for t in voices.TOOLS}
-    steps = {"music": do_music, "clash": do_clash, "cues": do_cues, "march": do_march, "battle": do_battle, "charge": do_charge, "battle-try": try_battle, "voices": do_voices, **tools}
+    steps = {"music": do_music, "clash": do_clash, "cues": do_cues, "march": do_march, "battle": do_battle, "charge": do_charge, "battle-try": try_battle, "campaign": do_campaign, "campaign-try": try_campaign, "voices": do_voices, **tools}
     ap.add_argument("target", choices=[*steps, "all", "check", "look", "search"])
     ap.add_argument("--cache", default=".audio-cache")
     a = ap.parse_args()
@@ -349,10 +413,10 @@ def main():
     if a.target == "search":
         return look.search()
     src, book = sources.Sources(cache), Book()
-    for t in (["music", "clash", "cues", "march", "battle", "voices"] if a.target == "all" else [a.target]):
+    for t in (["music", "clash", "cues", "march", "battle", "campaign", "voices"] if a.target == "all" else [a.target]):
         print(f"== {t}", flush=True)
         steps[t](src, book, cache)
-        if t == "battle-try":
+        if t.endswith("-try"):
             return
         if not t.startswith("voices-"):          # those only record takes
             book.save()
