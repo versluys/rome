@@ -96,6 +96,12 @@ export function reach(b: Body, files = b.files): [number, number] {
   return [c * w + s * d + EDGE, s * w + c * d + EDGE];
 }
 
+/** The part of the zone where the middle of the body can be when all of it is inside, with so many files: x1, x2, z1, z2. */
+function roomIn(b: Body, files: number, zone: DeployZone, limit: number): readonly [number, number, number, number] {
+  const [ex, ez] = reach(b, files);
+  return [Math.max(-limit, zone.x1 + ex), Math.min(limit, zone.x2 - ex), Math.max(-limit, zone.z1 + ez), Math.min(limit, zone.z2 - ez)];
+}
+
 /** Does the straight line from (x1, z1) to (x2, z2) touch a box round the origin that reaches `w` and `d` metres each way? */
 function touches(x1: number, z1: number, x2: number, z2: number, w: number, d: number): boolean {
   let t0 = 0, t1 = 1;
@@ -115,11 +121,12 @@ const within = (v: number, lo: number, hi: number): number => (lo > hi ? (lo + h
  * The nearest place to (x, z) in the zone where the body can stand: (x, z) itself if it can. Where steep ground or deep water leaves no room for
  * all of it within FIT_FAR metres more, the nearest place where it can stand narrower, in the middle of the room there is, as fitLand (battle.ts)
  * would have it. So it does not move by itself when the battle starts. Null when there is nothing. `limit`: no order leads further out than that.
+ * The third number is the files it stands with there: fewer than it wants only if it is too wide for any place in the zone.
  */
-export function spot(b: Body, x: number, z: number, zone: DeployZone, land: Land | null, pens: Pens | null, limit: number): [number, number] | null {
+export function spot(b: Body, x: number, z: number, zone: DeployZone, land: Land | null, pens: Pens | null, limit: number): [number, number, number] | null {
   const c = cos(b.a), s = sin(b.a), wide = b.files * b.sp / 2, far = deep(b, b.files), size = hypot(wide, far);
   /** The part of the zone where its middle can be, with so many files. */
-  const room = (files: number) => { const [ex, ez] = reach(b, files); return [Math.max(-limit, zone.x1 + ex), Math.min(limit, zone.x2 - ex), Math.max(-limit, zone.z1 + ez), Math.min(limit, zone.z2 - ez)] as const; };
+  const room = (files: number) => roomIn(b, files, zone, limit);
   const [x1, x2, z1, z2] = room(b.files), px = within(x, x1, x2) + 0, pz = within(z, z1, z2) + 0;
   /** Can its middle stand here? */
   const middle = (mx: number, mz: number): boolean => {
@@ -165,7 +172,10 @@ export function spot(b: Body, x: number, z: number, zone: DeployZone, land: Land
     }
     return null;
   };
-  if (middle(px, pz) && whole(px, pz)) return [px, pz];
+  /** It does not fit anywhere: a tenth narrower, until it does. */
+  const slimmer = () => (b.files > b.least ? spot({ ...b, files: Math.max(b.least, Math.floor(b.files * 0.9)) }, x, z, zone, land, pens, limit) : null);
+  if (x1 > x2 || z1 > z2) { const p = slimmer(); if (p) return p; }
+  if (middle(px, pz) && whole(px, pz)) return [px, pz, b.files];
 
   // the point itself, and then rings of lattice points round it: the nearest place of each kind, and the nearest for only its middle
   let near: [number, number] | null = null, slim: [number, number] | null = null, full: [number, number] | null = null, dn = 1e9, ds = 1e9, df = 1e9;
@@ -190,6 +200,26 @@ export function spot(b: Body, x: number, z: number, zone: DeployZone, land: Land
     }
     return [qx, qz];
   };
-  if (full && df <= ds + FIT_FAR) return closer(full, (qx, qz) => (whole(qx, qz) ? [qx, qz] : null));
-  return slim ? closer(slim, narrow) : near;
+  if (full && df <= ds + FIT_FAR) return [...closer(full, (qx, qz) => (whole(qx, qz) ? [qx, qz] : null)), b.files];
+  if (slim) return [...closer(slim, narrow), b.files];
+  return slimmer() ?? (near && [...near as [number, number], b.files]);
+}
+
+/**
+ * Where a unit stays that stands on bad ground and is not to leave it: (x, z), or only as far from there as it takes to have all its ranks in the
+ * zone when it is as narrow as the room between the slopes. Null if it cannot stay there.
+ */
+export function stay(b: Body, x: number, z: number, zone: DeployZone, land: Land, limit: number): [number, number] | null {
+  const c = cos(b.a), s = sin(b.a), wide = b.files * b.sp / 2, W = roomIn(b, b.files, zone, limit);
+  let mx = within(x, W[0], W[1]), mz = within(z, W[2], W[3]);
+  for (let i = 0; i < 4; i++) {
+    if (steepAt(land, mx, mz)) return null;
+    const side = roomAlong(land, mx, mz, c, -s, wide + 40) + roomAlong(land, mx, mz, -c, s, wide + 40);
+    const R = roomIn(b, Math.min(b.files, Math.max(b.least, Math.floor(side / b.sp))), zone, limit);
+    const x1 = Math.max(W[0], R[0]), x2 = Math.min(W[1], R[1]), z1 = Math.max(W[2], R[2]), z2 = Math.min(W[3], R[3]);
+    if (x1 > x2 || z1 > z2) return null;
+    if (mx >= x1 && mx <= x2 && mz >= z1 && mz <= z2) return [mx, mz];
+    mx = within(mx, x1, x2); mz = within(mz, z1, z2);
+  }
+  return null;
 }

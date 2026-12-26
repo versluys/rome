@@ -16,7 +16,7 @@ import { bannerHolder, type UnitView } from '../sim-view';
 import type { Armies } from '../soldiers/armies';
 import type { Banners } from '../soldiers/banners';
 import { angleTo, type Placement } from './formation-drag';
-import { outlineOf, seatShift, spotOf, within, type Spot } from './placing';
+import { outlineOf, seatShift, spotOf, touches, within, type Spot } from './placing';
 import { OUTSIDE, simPlaces } from './placer';
 
 export interface BattleActions {
@@ -101,6 +101,8 @@ export interface ActionDeps {
 }
 
 const SPEEDS = [1, 2, 4];
+/** How near an enemy a click counts as meant for him, pixels. */
+const FOE_PX = 22;
 
 /** The sim knows where this player may set up his army (#124). */
 export const canSetUp = (session: Pick<Session, 'S' | 'me'>): boolean => !!SIM.placeAt && !!SIM.orderPlace && !!session.S.zones?.[session.me];
@@ -127,6 +129,14 @@ export function createActions(d: ActionDeps): BattleActions {
     if (camera.closest && factor < 1 && session.S.started && toRide()) { if (pushIn.push(1 / factor, now)) a.toggleFirstPerson(); return true; }
     return false;
   };
+  /**
+   * Setting up (#124): whether a spot on the ground is so near an enemy on the screen that the player pointed at him. Seen
+   * from his own lines a whole unit is a few pixels high, so most clicks meant for it land between or behind its men.
+   */
+  const atFoe = (x: number, z: number): boolean => {
+    const p = camera.project(x, SIM.H(x, z), z);
+    return !!p && touches(function* () { for (const s of session.S.soldiers) if (s.alive && s.side !== session.me) { const y = SIM.H(s.x, s.z); yield camera.project(s.x, y, s.z); yield camera.project(s.x, y + 1.8, s.z); } }(), p[0], p[1], FOE_PX);
+  };
   const setPlacing = (on: boolean): void => { if (session.placing === on) return; session.placing = on; d.placing?.(on); };
   const a: BattleActions = {
     select(u) { sel.clear(); sel.add(u); refresh(); },
@@ -141,7 +151,7 @@ export function createActions(d: ActionDeps): BattleActions {
       if (session.placing) {
         // A click has no preview to show where the units will end up, so outside the zone it does nothing but say so.
         const zone = session.S.zones?.[session.me], at = us.map(spotOf); if (!zone) return;
-        if (!within(session.mayStand, x, z)) { hud.toast(OUTSIDE); return; }
+        if (!within(session.mayStand, x, z)) { if (!atFoe(x, z)) hud.toast(OUTSIDE); return; }
         const mid = (k: 'x' | 'z'): number => at.reduce((s, p) => s + p[k], 0) / at.length;
         a.place(seatShift(at, x - mid('x'), z - mid('z'), zone, simPlaces(session)));
         return;
