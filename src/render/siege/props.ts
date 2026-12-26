@@ -15,6 +15,7 @@ import { Pieces, softShadow } from '../style/siege/pieces';
 import { RAM, RAM_ROPES, RAM_WHEELS, ramSolid } from '../style/siege/ram';
 import { ROOF, ROOF_WHEELS, roofSolid } from '../style/siege/roof';
 import { hash, type Col, type Shape } from './shape';
+import { SPOIL, SPREAD, spoilSolid } from '../style/siege/spoil';
 import { gateSolid, type GateTimber, type Make } from '../style/siege/gate';
 import { after, between, loosePose, toppled, turnAbout, type Loose, type Quat } from './tumble';
 
@@ -52,7 +53,7 @@ class DrawnEngine implements EngineProp {
     const ram = kind === 'ram', p = ram ? RAM : ROOF; this.root = new TransformNode(kind, kit.scene); this.count = p.count; this.heapAt = p.heap;
     this.wheels = [-1, 1].flatMap(x => (ram ? RAM_WHEELS : ROOF_WHEELS).map(z => [x * (ENGINE.wide + 0.32), z] as const));
     this.parts = new Pieces(kit.scene, kind, ram ? ramSolid(ENGINE, cloth) : roofSolid(ENGINE, cloth), p.count, [-4.2, -0.6, -6], [4.2, 4.6, 6]); this.parts.mesh.parent = this.root;
-    this.shadow = softShadow(kit.scene, ram ? 2.7 : 3.1, ram ? 4.3 : 4.8, 0.52); this.shadow.parent = this.root; this.shadow.position.y = 0.1;
+    this.shadow = softShadow(kit.scene, ram ? 2.7 : 3.1, ram ? 4.3 : 4.8, 0.52); this.shadow.parent = this.root; this.shadow.position.y = 0.16;
     this.lay(); this.show({ rolled: 0, swing: 0, char: 0, heap: false });
   }
   /** Whole, or the heap that is left. */
@@ -76,6 +77,27 @@ class DrawnEngine implements EngineProp {
   dispose(): void { this.parts.dispose(); this.shadow.material?.dispose(); this.root.dispose(false, false); }
 }
 export const makeEngine = (kit: MeshKit, kind: 'ram' | 'roof', cloth: Cloth): EngineProp => new DrawnEngine(kit, kind, cloth);
+
+// ---------- the earth out of the tunnel ----------
+
+export interface SpoilProp {
+  /** Its middle on the ground, and the way the roof beside it faces. */ place(x: number, y: number, z: number, facing: number): void;
+  /** How much of the tunnel is dug, 0 to 1. */ show(dug: number): void;
+  dispose(): void;
+}
+class DrawnSpoil implements SpoilProp {
+  private readonly parts: Pieces; private dug = -1;
+  constructor(kit: MeshKit) { this.parts = new Pieces(kit.scene, 'earth', spoilSolid(), SPOIL.count, [-6, -0.5, -6], [6, 3, 6]); this.show(0); }
+  place(x: number, y: number, z: number, facing: number): void { this.parts.mesh.position.set(x, y, z); this.parts.mesh.rotation.y = facing; }
+  show(dug: number): void {
+    if (dug === this.dug) return; this.dug = dug; this.parts.mesh.setEnabled(dug > 0.01); if (dug <= 0.01) return;
+    // the same earth for every metre of tunnel, so its height grows with the cube root
+    const high = 2.15 * Math.cbrt(dug), wide = high * SPREAD; this.parts.set(SPOIL.mound, 0, 0, 0, NONE, high);
+    this.parts.set(SPOIL.shovel, wide * 0.42, high * 0.5, -wide * 0.3, turnAbout(0, 0, 1, -0.25)); this.parts.set(SPOIL.baskets, -wide * 0.2, 0, wide * 1.08, NONE); this.parts.send();
+  }
+  dispose(): void { this.parts.dispose(); }
+}
+export const makeSpoil = (kit: MeshKit): SpoilProp => new DrawnSpoil(kit);
 
 /** The swing of the trunk, metres, at tick `tick` of the battle. The men of the crew heave one after the other from rank to rank (docs/sim-spec.md), and it strikes as the middle of them do. */
 export const STROKE = 75, STRIKES_AT = 66, BACK = -1.15, FORTH = 0.42;
@@ -153,11 +175,11 @@ export function timbers(width: number, ground: (x: number, z: number) => number)
       const x = s * (i + 0.5) * 0.5, seed = 300 + i * 4 + (s > 0 ? 2 : 0), r = (k: number): number => hash(i, k + s), w = 0.496;
       if (i < 4) {
         const c1 = 0.6 + 0.12 * i + 0.25 * r(20), c2 = 2.35 - 0.16 * i + 0.4 * r(21), weak = 0.24 + 0.17 * i + 0.1 * r(22);
-        add('door', 'leaf', x, c1 / 2, 0, w, c1, 0.21, { high: seed, weak: weak + 0.12, holds: 'foot', loose: i < 2 }); add('door', 'leaf', x, (c1 + c2) / 2, 0, w, c2 - c1, 0.21, { low: seed, high: seed + 1, weak, holds: 'none', loose: true }); add('door', 'leaf', x, (c2 + top) / 2, 0, w, top - c2, 0.21, { low: seed + 1, weak: weak + 0.08, holds: 'head', loose: i === 0 });
+        add('door', 'leaf', x, c1 / 2, 0, w, c1, 0.21, { high: seed, weak: weak + 0.12, holds: 'foot', loose: i < 2 }); add('door', 'leaf', x, (c1 + c2) / 2, 0, w, c2 - c1, 0.21, { low: seed, high: seed + 1, weak, holds: 'none', loose: true }); add('door', 'leaf', x, (c2 + top) / 2, 0, w, top - c2, 0.21, { low: seed + 1, weak: 0.42 + 0.13 * i + 0.1 * r(24), holds: 'head', loose: i === 0 });
       } else { const c = 1.6 + 1.2 * r(20); add('door', 'leaf', x, c / 2, 0, w, c, 0.21, { high: seed, weak: 0.55 + 0.07 * i + 0.1 * r(22), holds: 'foot' }); add('door', 'leaf', x, (c + top) / 2, 0, w, top - c, 0.21, { low: seed, weak: 0.5 + 0.07 * i + 0.1 * r(23), holds: 'head' }); }
     }
-    for (const [j, y] of [0.5, 2.1, 3.8].entries()) { add('door', 'band', s * 0.98, y, -0.15, 1.5, 0.25, 0.08, { weak: [0.62, 0.3, 0.82][j]!, holds: 'side' }); add('door', 'band', s * 2.3, y, -0.15, 1.1, 0.25, 0.08, { weak: [0.9, 0.72, 2][j]!, holds: 'side' }); add('door', 'hinge', s * 3.66, y, -0.16, 1.66, 0.24, 0.08); }
-    add('door', 'plate', s * 0.12, 1.12, -0.14, 0.22, 2.2, 0.09, { weak: 0.4 + 0.06 * s, holds: 'none', loose: true }); add('door', 'plate', s * 0.12, 3.35, -0.14, 0.22, 2.1, 0.09, { weak: 0.8 + 0.05 * s, holds: 'head' });
+    for (const [j, y] of [0.5, 2.1, 3.8].entries()) { add('door', 'band', s * 0.98, y, -0.15, 1.5, 0.25, 0.08, { weak: [0.62, 0.3, 0.6][j]!, holds: 'side' }); add('door', 'band', s * 2.3, y, -0.15, 1.1, 0.25, 0.08, { weak: [0.9, 0.72, 2][j]!, holds: 'side' }); add('door', 'hinge', s * 3.66, y, -0.16, 1.66, 0.24, 0.08); }
+    add('door', 'plate', s * 0.12, 1.12, -0.14, 0.22, 2.2, 0.09, { weak: 0.4 + 0.06 * s, holds: 'none', loose: true }); add('door', 'plate', s * 0.12, 3.35, -0.14, 0.22, 2.1, 0.09, { weak: 0.66 + 0.05 * s, holds: 'head' });
     add('door', 'ring', s * 1.75, 2.95, -0.11, 0.5, 0.5, 0.16);
     add('door', 'beam', s * 2.3, 1.3, 0.18, 4.3, 0.24, 0.15, { q: turnAbout(0, 0, 1, s * -0.42) }); add('door', 'beam', s * 2.3, 3.0, 0.18, 4.3, 0.24, 0.15, { q: turnAbout(0, 0, 1, s * -0.42) });
     // two bars across the back
@@ -190,7 +212,7 @@ class DrawnGate implements GateProp {
       const p = this.standing(t, i, s.fallen === null ? s : LAST), e = s.fallen === null ? p : this.falling(t, i, s.fallen, p), away = Math.hypot(t.x, (t.y - 1.4) * 0.8);
       this.parts.set(i, e.x, e.y, e.z, e.q);
       // pale scars where the ram and the axes have been at it, most around the place it strikes
-      this.parts.hurt(i, 0, t.part === 'door' ? Math.max(0, Math.min(0.85, wear * 1.15 - away * 0.2)) : t.part === 'front' ? Math.max(0, wear * 0.3 - Math.max(0, away - 4) * 0.08) : 0, 0, s.fallen === null ? 1 - 0.12 * wear : 0.86);
+      this.parts.hurt(i, 0, t.part === 'door' ? Math.max(0, Math.min(0.85, wear * 1.2 - away * 0.13)) : t.part === 'front' ? Math.max(0, wear * 0.3 - Math.max(0, away - 4) * 0.08) : 0, 0, s.fallen === null ? 1 - 0.12 * wear : 0.86);
     });
     this.parts.send();
   }
@@ -201,13 +223,13 @@ class DrawnGate implements GateProp {
       // a board that is knocked out lies inside, at the foot of the gate
       if (k && t.holds === 'none') { const x = t.x + (r(1) - 0.5) * 2, z = 0.9 + 2.1 * r(2); return { x, y: this.ground(x, z) + 0.12, z, q: after(turnAbout(1, 0, 0, Math.PI / 2 + 0.12 * (r(3) - 0.5)), turnAbout(0, 1, 0, (r(4) - 0.5) * 2.4)) }; }
       if (k) {
-        if (t.holds === 'foot') p = bend(p, [0, -t.h / 2, 0], [1, 0, 0], k * (0.08 + 0.3 * r(5))); else if (t.holds === 'head') p = bend(p, [0, t.h / 2, 0], [1, 0, 0], -k * (0.05 + 0.24 * r(5)));
+        if (t.holds === 'foot') p = bend(p, [0, -t.h / 2, 0], [1, 0, 0], k * (0.08 + 0.3 * r(5))); else if (t.holds === 'head') p = bend(p, [0, t.h / 2, 0], [1, 0, 0], -k * (0.1 + 0.3 * r(5)));
         else { p = bend(p, [(e * t.w) / 2, 0, 0], [0, 1, 0], e * k * (t.make === 'bar' ? 0.09 : 0.1 + 0.22 * r(5))); if (t.make === 'band') p = bend(p, [(e * t.w) / 2, 0, 0], [0, 0, 1], e * Math.max(0, k - 0.6) * (0.3 + 1.2 * r(6))); }
         if (t.make === 'leaf') p.q = after(p.q, turnAbout(0, 0, 1, (r(7) - 0.5) * 0.16 * k));
       }
-      const mid = Math.max(0, 1 - Math.abs(t.x) / leaf), high = Math.max(0, Math.min(1, t.y / 4)), bar = t.make === 'bar', give = (0.45 * s.wear ** 1.7 + s.shake) * (0.15 + 0.85 * mid) * (1 - 0.35 * Math.abs(high - 0.35)) * (bar ? 0.6 : 1);
+      const mid = Math.max(0, 1 - Math.abs(t.x) / leaf), high = Math.max(0, Math.min(1, t.y / 4)), bar = t.make === 'bar', give = (0.75 * s.wear ** 1.5 + s.shake) * (0.05 + 0.95 * mid) * (1 - 0.2 * Math.abs(high - 0.35)) * (bar ? 0.6 : 1);
       p.z += give; if (!bar) p.q = after(p.q, turnAbout(0, 1, 0, e * give * 0.16));
-      const sag = 0.05 * Math.max(0, s.wear - 0.7) / 0.3; p.y -= sag * (leaf - Math.abs(t.x)) * 0.6; p.q = after(p.q, turnAbout(0, 0, 1, e * sag * 0.6)); // the upper hinge gives, and the leaf hangs
+      const sag = 0.07 * Math.max(0, s.wear - 0.55) / 0.45; p.y -= sag * (leaf - Math.abs(t.x)) * 0.6; p.q = after(p.q, turnAbout(0, 0, 1, e * sag * 0.6)); // the upper hinge gives, and the leaf hangs
       if (s.open > 0 && bar) { p.x += e * 4.95 * Math.min(1, s.open * 4); p.z -= 0.12 * Math.min(1, s.open * 4); } // the bars are drawn back to the sides
       else if (s.open > 0) { const hx = e * leaf, a = e * s.open * 1.5, dx = p.x - hx, c = Math.cos(a), n = Math.sin(a), z = p.z; p.x = hx + dx * c + z * n; p.z = -dx * n + z * c; p.q = after(p.q, turnAbout(0, 1, 0, a)); }
     } else if (t.part === 'front') {

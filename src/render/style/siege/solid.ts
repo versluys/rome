@@ -112,7 +112,7 @@ export class Solid {
   sheet(nu: number, nv: number, f: (u: number, v: number) => V, s: Stuff | ((u: number, v: number) => Stuff), up: V, back: Stuff | null = null, size: readonly [number, number] | ((p: V) => readonly [number, number]) = [1, 1]): this {
     const at = (i: number, j: number): V => f(i / nu, j / nv), rows: number[] = [], under: number[] = [], g = this.seed++, ou = rnd(g) * 3, ov = rnd(g, 1) * 3;
     for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
-      const du = sub(at(Math.min(nu, i + 1), j), at(Math.max(0, i - 1), j)), dv = sub(at(i, Math.min(nv, j + 1)), at(i, Math.max(0, j - 1))); let n = unit(cross(du, dv)); if (long(n) < 0.5) n = up; if (dot(n, up) < 0) n = [-n[0], -n[1], -n[2]];
+      const du = sub(at(Math.min(nu, i + 1), j), at(Math.max(0, i - 1), j)), dv = sub(at(i, Math.min(nv, j + 1)), at(i, Math.max(0, j - 1))); let n = unit(cross(du, dv)); if (long(n) < 0.5) n = unit(up); if (dot(n, up) < 0) n = [-n[0], -n[1], -n[2]];
       const p = at(i, j), st = typeof s === 'function' ? s(i / nu, j / nv) : s, [mu, mv] = typeof size === 'function' ? size(p) : [(i / nu) * size[0], (j / nv) * size[1]]; rows.push(this.corner(p, n, ou + mu, ov + mv, st));
       if (back) under.push(this.corner(plus(p, n, -0.02), [-n[0], -n[1], -n[2]], mu, mv, back));
     }

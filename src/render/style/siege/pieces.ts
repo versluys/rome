@@ -71,8 +71,8 @@ float sGloss = 1.0, sHeat = 0.0;
       baseColor.rgb *= 1.0 - 0.75 * smoothstep(0.93 - vHurt.y * 0.35, 0.98 - vHurt.y * 0.35, run) * step(fine, 0.62);
     }
     // burnt: black from the top down, cracked like the back of a lizard, with fire still in the cracks
-    float c = vHurt.x, k = smoothstep(0.0, 0.42, c * 1.55 - (n * 0.85 + fine * 0.2)) * step(0.004, vHurt.x), metal = lay == 4.0 ? 0.45 : 1.0;
-    k = max(k, smoothstep(0.0, 1.0, vHurt.x) * 0.5) * mix(1.0, metal, 0.75);
+    float c = vHurt.x, k = smoothstep(0.0, 0.5, c * 2.0 - (n * 1.1 + fine * 0.25)) * step(0.004, vHurt.x), metal = lay == 4.0 ? 0.45 : 1.0;
+    k = max(k, smoothstep(0.0, 1.0, vHurt.x) * 0.35) * mix(1.0, metal, 0.75);
     float scale = smoothstep(0.35, 0.7, fine);
     baseColor.rgb = mix(baseColor.rgb, vec3(0.055, 0.050, 0.048) + vec3(0.10, 0.10, 0.105) * scale * n, k); sGloss *= 1.0 - 0.8 * k;
     sHeat = vHurt.z * k * step(0.9, metal) * (1.0 - smoothstep(0.28, 0.52, fine)) * smoothstep(0.38, 0.62, n);
@@ -132,10 +132,10 @@ const STILL = [0, 0, 0, 1] as const;
 
 /** The soft shadow that something heavy stands in: `wide` and `long` are half its sides. */
 export function softShadow(scene: Scene, wide: number, long: number, dark = 0.5): Mesh {
-  const m = new Mesh('siege-shadow', scene), vd = new VertexData(), pos: number[] = [], nrm: number[] = [], col: number[] = [], idx: number[] = [], xs = [-1.45, -1, -0.8, 0, 0.8, 1, 1.45], n = xs.length;
-  const fade = (k: number, w: number): number => { const over = (Math.abs(k) - 0.75) * w; return over <= 0 ? 1 : Math.max(0, 1 - over / (0.7 * Math.min(wide, long))); };
+  const m = new Mesh('siege-shadow', scene), vd = new VertexData(), pos: number[] = [], nrm: number[] = [], col: number[] = [], idx: number[] = [], xs = [-1.35, -1.15, -1, -0.8, 0, 0.8, 1, 1.15, 1.35], n = xs.length;
+  const fade = (k: number, w: number): number => { const over = (Math.abs(k) - 0.75) * w; return over <= 0 ? 1 : Math.max(0, 1 - over / (0.56 * Math.min(wide, long))) ** 1.6; };
   for (const j of xs) for (const i of xs) { pos.push(i * wide, 0, j * long); nrm.push(0, 1, 0); col.push(0.05, 0.045, 0.03, dark * fade(i, wide) * fade(j, long)); }
   for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) { const o = j * n + i; idx.push(o, o + 1, o + n + 1, o, o + n + 1, o + n); }
   vd.positions = pos; vd.normals = nrm; vd.colors = col; vd.indices = idx; vd.applyToMesh(m); m.hasVertexAlpha = true;
-  const mat = new StandardMaterial('siege-shadow', scene); mat.disableLighting = true; mat.emissiveColor = Color3.White(); mat.specularColor = Color3.Black(); mat.zOffset = -2; mat.backFaceCulling = false; m.material = mat; m.isPickable = false; return m;
+  const mat = new StandardMaterial('siege-shadow', scene); mat.disableLighting = true; mat.emissiveColor = Color3.White(); mat.specularColor = Color3.Black(); mat.zOffset = -14; mat.zOffsetUnits = -40; mat.backFaceCulling = false; m.material = mat; m.isPickable = false; return m;
 }
