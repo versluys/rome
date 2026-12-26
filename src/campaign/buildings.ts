@@ -11,7 +11,8 @@ import type { Land, Place } from './land';
 import { list, type News } from './news';
 import { holderOf, ownPlace } from './places';
 import { bestFoot, besieged, NEAR, roster } from './recruit';
-import { BATCH, BUILD, FORGE_MAKES, FOUNDRY_BATCHES, GRANARY_MORE, ROOM, SLOTS, STEWARD_COIN, TOWN_LEVEL, YARD_MORE } from './rules';
+import { forgeMakes } from './metal';
+import { BATCH, BUILD, FOUNDRY_BATCHES, GRANARY_MORE, ROOM, SLOTS, STEWARD_COIN, TOWN_LEVEL, YARD_MORE } from './rules';
 
 type Erect = Extract<CampaignOrder, { kind: 'erect' | 'abandon' }>;
 
@@ -107,7 +108,7 @@ function does(l: Land, s: CampaignState, p: Place, b: Building, level: 1 | 2, fr
   if (b === 'market') return more(n => (n ? marketCoin(l, s, p, n) : 0), n => `Brings ${n} more coin a turn.`);
   if (b === 'granary') return more(n => (n ? GRANARY_MORE[n - 1]! : 0), n => `Stores ${n} more grain.`);
   if (b === 'foundry') return `Makes up to ${FOUNDRY_BATCHES[level - 1]! * BATCH.bronze} bronze a turn out of copper and tin.`;
-  if (b === 'forge') return `${level > 1 ? 'Makes armor of iron and bronze too' : 'Makes arms of iron'}, up to ${FORGE_MAKES[level - 1]} ${level > 1 ? 'pieces' : 'arms'} a turn.`;
+  if (b === 'forge') return `${level > 1 ? 'Makes armor of iron and bronze too' : 'Makes arms of iron'}, up to ${forgeMakes(f, level)} ${level > 1 ? 'pieces' : 'arms'} a turn.`;
   if (b === 'shipyard') { const at = portsAt(l, p).map(x => x.name); return at.length ? `Builds ${YARD_MORE} more squadron at a time in ${list(at)}.` : 'Its harbor belongs to a town now.'; }
   const names = (ts: readonly string[]): string => list(ts.map(t => typeOf(t).label)), old = trainsAt(f, b, from), now = trainsAt(f, b, level).filter(t => !old.includes(t));
   if (now.length) return from && old.length ? `Trains ${names(now)} too.` : `Trains ${names(now)}.`;

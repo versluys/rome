@@ -180,7 +180,7 @@ describe('nothing gives a hidden army away', () => {
           for (const x of before.armies) if (x.faction !== faction && e.text.includes(`The ${x.name}`) && !seenBefore.has(x.id) && !after.has(x.id) && e.army !== x.id) throw new Error(`${faction} was told of the ${x.name}: ${e.text}`);
           const a = before.armies.find(x => x.id === e.army);
           if (!a || a.faction === faction || e.kind === 'battle' || e.kind === 'met') continue;
-          if (seenBefore.get(a.id)?.detail !== 'full' && after.get(a.id)?.detail !== 'full') expect(e.text).not.toMatch(/\d/);
+          if (seenBefore.get(a.id)?.detail !== 'full' && after.get(a.id)?.detail !== 'full') expect(e.kind === 'taken' ? e.text.split('. ')[0] : e.text).not.toMatch(/\d/); // what he loses with a place is his own to count
           for (const h of e.path ?? [e.hex!]) if (!visible(before, h, walked) && !visible(g.s, h)) throw new Error(`${faction} was told of ${h}: ${e.text}`);
           if (a.goal && world.settlements.towns.some(t => t.hex === a.goal && e.text.includes(t.name) && e.hex !== a.goal)) throw new Error(`where it is going: ${e.text}`);
         }

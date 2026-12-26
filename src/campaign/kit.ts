@@ -1,13 +1,13 @@
 // Arms and armor for the men (#359): what it takes, who can have it, the order `equip`, and what the panel offers.
 // What a piece is worth where armies are compared is in armies.ts, and the forge that makes it in metal.ts.
 import type { Kit } from '../shared/battle';
-import type { CampaignOrder, CampaignState, CampaignUnit, CityView, Goods, KitOffer } from '../shared/campaign';
+import type { CampaignOrder, CampaignState, CampaignUnit, CityView, Good, Goods, KitOffer } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
 import { costOf, isGeneral, men, typeOf, withArmy } from './armies';
 import { levelOf } from './built';
 import { held, pay } from './economy';
 import type { Land, Place } from './land';
-import { lies, PIECES, storeOf, takeOut, type Piece } from './metal';
+import { amount, lies, PIECES, storeOf, takeOut, type Piece } from './metal';
 import type { News } from './news';
 import { garrisonOf, holderOf, ownPlace, withGarrison } from './places';
 import { besieged, NEAR, present } from './recruit';
@@ -36,9 +36,10 @@ export function kitOf(units: readonly CampaignUnit[], pieces: readonly Piece[]):
   for (const u of units) for (const x of pieces) if (!u.kit?.[x]) n[x] += kitFor(u.t, u.men, x);
   return { ...(n.arms && { arms: n.arms }), ...(n.armor && { armor: n.armor }) };
 }
+export const lacksOf = (need: number, g: Good, city: string, has: number): string => `It takes ${amount(need, g)}, and ${city} can draw on ${has || 'none'}.`;
 /** Whether a city can hand out so much, or why not: with the coin for fitting, and `besides` for whatever else is paid at once. */
 export function canArm(l: Land, s: CampaignState, p: Place, goods: Goods, besides = 0): true | string {
-  for (const x of PIECES) { const need = goods[x] ?? 0, has = need ? lies(l, s, p, x) : 0; if (has < need) return `It takes ${need} ${x}, and ${p.name} can draw on ${has || 'none'}.`; }
+  for (const x of PIECES) { const need = goods[x] ?? 0, has = need ? lies(l, s, p, x) : 0; if (has < need) return lacksOf(need, x, p.name, has); }
   const coin = fitting(goods) + besides, has = s.economy!.treasury[holderOf(s, p)].coin;
   return has >= coin || `It costs ${coin} coin, and you have ${has}.`;
 }

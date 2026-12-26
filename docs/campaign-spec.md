@@ -789,21 +789,21 @@ The rules are in `src/campaign/metal.ts` (mines, foundries, forges), `caravans.t
 - **Smiths take metal as cities take arms:** from their own store first, then from the nearest cities of the faction they are joined to through land of its own. So a forge need not stand at the mine, and one forge can work the iron of a whole country. Each foundry first uses what lies in its own city, so that no city loses its metal to a neighbor who could have used his own. Then foundries, and after them forges, go in the order of the places.
 - **At most 40 of each good in a place,** as ever. A forge with 40 arms in its city stops.
 - **At the start** a foundry of level 1 stands in every capital with a copper or tin mine in its region that belongs to a people whose men need bronze. That is read off the map and the unit list: six for Tallas and four for Almadena. Those are all the cities where metal was made into bronze or could be sent, so nobody makes less than before, whatever road is cut. Almadena's seat has a forge besides (see "What each faction begins with"). A steward builds them up again like the rest of the start.
-- **An old save** counts as having them. In a save where something was built before there were foundries, the buildings of such a city are listed, and the list lacks its foundry. It is added once, when no iron, arms or armor lie anywhere in the campaign, because every campaign since then has some. Such a city may then have more levels than room, and simply builds nothing more. Three turns of iron lie at the mines then, as in a new campaign.
+- **An old save** counts as having them. In a save where something was built before there were foundries, the buildings of such a city are listed, and the list lacks its foundry. It is added once, together with three turns of iron at every iron mine, as in a new campaign: when copper or tin lie at half of their mines or more, and no iron, arms or armor anywhere, because every campaign since then has some. Such a city may then have more levels than room, and simply builds nothing more.
 
 ### Arming men
 
 - **How many.** 1 arms for 10 men on foot or 5 riders, rounded up, and 1 armor the same. Armor counts twice for a unit whose horses wear it, which is read off its bronze: Kiln Riders. Fitting costs 3 coin for an arms and 5 for an armor.
 - **Any unit standing in a place** of his can be given what it lacks (`equip`), if the place can draw on enough: all of the units named, or none. Units that have a piece already are not counted for it. Not with an enemy at the gate, as with recruiting. An army that is armed can still march this turn.
-- **It keeps them.** Making up its losses takes the same share of arms and armor for the new men, and goes only as far as those last. A unit that is gone, sent home or settled in a new town takes them with it.
+- **It keeps them.** Making up its losses takes the same share of arms and armor for the new men, and goes only as far as those last. When not one man can join for want of them, it says how many all would take: "It takes 10 armor, and Gabriel can draw on none." A unit that is gone, sent home or settled in a new town takes them with it.
 - **A new unit** can be trained with arms, armor or both in one order (`recruit` with `kit`). The pieces and the coin for them leave the stores when the training starts, and the unit joins with them. A stop in the same turn gives them back. Later they are lost with the coin, like bronze.
 - **All at once.** A city also says, for each piece, who stands there without it and what it takes to arm all of them (`equipAll`). When it does not reach for all, it names those it reaches, one after the other, and why not all. The most valuable units come first, and generals with their guards after all others. The supply chain counts the same units, guards too.
 
 ### What they are worth
 
 - **In a battle on the field** the kit goes with the unit (`ArmySlot.kit`), and the Sim's rule says what it does (`docs/sim-spec.md`).
-- **Where the campaign compares armies** men count for 112 in a hundred with arms, 115 with armor and 128 with both (`KIT_WORTH`), until the Sim has measured it. One function says it (`kitPercent`), for a battle that is settled, for what a steward dares, for who is far too big to be attacked, who runs, who comes out of a hex to fight, and the order in the armies window. Nobody's kit changes anything as long as nobody has one.
-- **This is a lot.** Settled battles go by the tenth power of the strengths, so an army with arms wins 3 of 4 against its equal, and one with both 12 of 13.
+- **Where the campaign compares armies** men count for 115 in a hundred with arms, 115 with armor and 132 with both (`KIT_WORTH`). Types that wear much armor already, 8 points or more (`KIT_PLATED`), count for 106 with armor and 122 with both. The Sim measured these (`docs/sim-spec.md`, "Arms and armor"). One function says it (`kitPercent`), for a battle that is settled, for what a steward dares, for who is far too big to be attacked, who runs, who comes out of a hex to fight, and the order in the armies window. Nobody's kit changes anything as long as nobody has one.
+- **This is a lot.** Settled battles go by the tenth power of the strengths, so an army with one piece on every unit wins 4 of 5 against its equal, and one with both 94 in 100.
 - **The words for the size** of an army in the fog go by men alone. Kits of others he sees only where he sees their units one by one. When a march is refused because an army is far too big and only the kits make it so, the reason says so.
 
 ### Iron, arms and armor on the road
@@ -822,6 +822,11 @@ The rules are in `src/campaign/metal.ts` (mines, foundries, forges), `caravans.t
 - **A steward builds** a forge in his seat, or in the first of his other capitals that can draw on an iron mine, then a foundry if he has none, then the forge's second level. One building a turn in all, after his men and his repairs, with one turn of bread and 300 coin left over. With what he keeps for repairs, two turns of bread and 600 coin, Morivik had no forge before the seventh year in the run we looked at.
 - **He arms** what stands in his cities, the best units first, arms before armor, with the same coin left over.
 
+### What he is told
+
+- **The first arms and the first armor** that his smiths make, when nobody of his has any yet. After that no news of smiths.
+- **A place that changes hands** says in its own line what goes with it: mines with what they give a turn, and what lies in its stores. "A mine of 6 iron a turn is lost with it. In its stores you lose 34 iron."
+
 ### What each faction begins with
 
 `SEAT_STARTS` in `rules.ts`. Almadena begins with a forge at its seat, because its army is called The Forge and it digs the most iron. The others have to build one.
@@ -837,9 +842,14 @@ Eric, Dec 25: "I want to have a panel to be able to view the entire known supply
 The rules are in `src/campaign/chain.ts` (`TradeApi.chain`). It changes nothing, and asks the same functions as the end of the turn.
 
 - **Only what matters to his army.** Copper and tin count only for a faction whose men need bronze or that has a forge of level 2. So Aquilar reads nothing of tin until it wants armor, and nobody is told of copper that lies unused.
-- **In this order:** a metal he neither mines nor can buy, a smithy that stands still for want of coin, no foundry, no forge, one road left and the other cut, men who could be armed, one mine and no seller, more iron than his only level of forge works up, one seller.
+- **Whatever stands still for want of something is a gap, and comes first,** also when somebody could sell it to him. "You lost your only iron mine, and the forge in Gabriel stands still." What mends it names the place to retake, and what his cities do by themselves at the end of the turn: which load sets out and for how much, what they have to save first, or who sells for how much and when they will send for it. A smithy is not a gap when it is full, or when what it lacks is on the road to it.
+- **What he only has to wait for** is told apart (`waits`), the soonest first: a foundry or forge that goes up, and each caravan with the turns it still takes. "6 copper reaches Antelope in 2 turns." A foundry that waits for one says so too.
+- **Whole** (`whole`) only when his forges can make both arms and armor next turn, or have a full store of them. For each of bronze, arms and armor that he cannot make, `takes` says what it takes.
+- **What finds no room** (`spilt`) is counted apart from what is mined, so nobody reads of 14 copper more when nothing is added. A smithy whose city is full is `full`.
+- **How long a store lasts** is told only when it holds for a turn or more. With less the smiths live on what comes in.
+- **In this order:** what stands still, a metal he neither mines nor can buy, no foundry, no forge, one road left and the other cut, men who could be armed, one mine and no seller, more iron than his only level of forge works up, one seller.
 - **What mends it can be done now.** A building is named with a city that has room, no enemy at the gate, and the coin for it, or with what he has to save. A cut road is named with the first region that closes it, or the army he sees on it. A metal nobody sells him is named with the nearest mine he knows of.
-- **What is no gap:** a foundry that stands still while another works or metal is on the way, and full stores.
+- **What is no gap:** full stores.
 - **Not in it:** a city of his own that is cut off from his smiths, and arms and armor he could buy.
 - **Others' goods and buildings are never asked,** so a seller is one whose land has a mine that could sell, not one who has a load ready today. Whether a load is ready is what `idle` and `partners` say.
 
