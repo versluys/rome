@@ -27,6 +27,7 @@
 //   season.ts    end of turn
 //   peace.ts     war, peace and truces, and whose land is closed to whom
 //   envoys.ts    who walks to a foreign city, what he offers, and what they think of it
+//   log.ts       the news of the whole campaign, from the events he hears
 //   ending.ts    who is out, and how the campaign is won or lost
 //   generals.ts  a new general every year or two
 //   forces.ts    all he has under arms, for the armies window
@@ -59,6 +60,7 @@ import { isOut, judge, standing } from './ending';
 import { canOffer, envoyViews, offer, recall, relations, route, send } from './envoys';
 import { atPeace, declare, mayDeclare, stanceOf } from './peace';
 import { equip } from './kit';
+import { logged } from './log';
 import { readLand } from './land';
 import { holds, noWay, outnumbered, plan, reach, shorten, walk } from './marching';
 import { News } from './news';
@@ -100,7 +102,7 @@ export const createCampaign: CreateCampaign = world => {
       sighted(l, s, state, news);
       if (!state.battle && !over) warn(l, s, state, o.kind === 'endTurn', news);
       // An older save starts from what he saw when he gave the order.
-      return { ok: true, state: { ...state, explored: explore(l, state, [...news.trod, ...posts(s)]) }, events: news.events };
+      return { ok: true, state: logged(l, s, { ...state, explored: explore(l, state, [...news.trod, ...posts(s)]) }, news.events), events: news.events };
     };
     if (isOut(s, s.player)) return no('This campaign is lost. Load an earlier save, or begin a new one.');
     if (o.kind === 'battle') {

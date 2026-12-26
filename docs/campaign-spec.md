@@ -908,6 +908,17 @@ Eric, Dec 26, 2026 (#378). `src/campaign/peace.ts` and `envoys.ts`, numbers in `
 
 Measured in 24 campaigns of 60 turns that begin at peace: 7 wars declared and 4 truces in each, the first war in turn 2 (the middle one), the first on the player in turn 4, and no attack on him in the first year. Land and battles stay close to those of campaigns that begin at war. This was before a second truce had a price.
 
+## The news of the campaign
+
+Eric, Dec 26 (#382): a continuous log of the game, with the season, the year and the colors of the faction.
+
+- `state.log` keeps the lines from the first turn on, so every save has them. `log.ts` makes them from the events of an order after the fog of war has been over them: **the log never says more than the player was told at the time.**
+- **What gets in:** battles, places taken, treaties and declared wars, caravans, buildings, towns, new units, ships, hunger, generals, eliminated factions. **What does not:** marches, armies coming into sight, flights and the player's own orders to units.
+- Each line has its turn, its kind (war, treaty, realm, trade), the faction it is about and, where there is one, the hex.
+- A log keeps at most `LOG_MOST` lines. When it is full, old lines about cities and trade go first, then the oldest of the rest. A campaign of 60 turns has about 200 to 230 lines, 35 KB of the 512 KB a save may have.
+- A save from before this begins its log with the next news.
+- **The window:** "News" on the bar of the map. The newest season is on top, and each season reads in the order it happened. It can be narrowed to a kind and to a faction, and a line with a place leads there on the map.
+
 ## How a campaign ends
 
 Eric, Dec 26 (#344). `src/campaign/ending.ts` looks after every order, as soon as no battle waits.

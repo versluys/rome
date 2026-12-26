@@ -52,6 +52,7 @@ export class App {
       city: place => this.house.open(place),
       armies: () => this.house.armies(),
       treaties: () => this.house.treaties(),
+      news: () => this.house.news(),
       ended: how => this.ended(how),
       note: t => this.note(t),
     });

@@ -4,7 +4,9 @@ import type { Kit } from '../shared/battle';
 import { BUILDINGS, FACTION_NAMES, type Building, type CampaignEvent, type CampaignUnit, type CampaignView, type ForceView, type HouseOrder, type PlaceId, type RelationView } from '../shared/campaign';
 import { armiesPage } from './armies';
 import { arsenalPage, type Step } from './arsenal';
+import { chroniclePage, LINES, type About } from './chronicle';
 import { cityPage } from './city';
+import type { FactionCode } from '../shared/hexmap';
 import type { Question } from './dialog';
 import { holding, holdings, many, num } from './household';
 import type { Page } from './page';
@@ -31,8 +33,8 @@ function lost(bronze: boolean, kit: Kit | undefined): string {
 }
 /** A way that leads to a part of a page, and not to its top. */
 const WAYS: ReadonlySet<string> = new Set(['building', 'growth', 'tax', 'arming', 'trade']);
-/** A window of its own beside the pages of the cities and the realm: all his armies (#341), the supply chain (#359), or the other factions (#378). */
-type Window = 'armies' | 'arsenal' | 'treaties';
+/** A window of its own beside the pages of the cities and the realm: all his armies (#341), the supply chain (#359), the other factions (#378), or the news (#382). */
+type Window = 'armies' | 'arsenal' | 'treaties' | 'news';
 /** A page he came from. `key`: the button that led on, where the keyboard goes when he is back. */
 interface Behind { readonly win: Window | null; readonly at: PlaceId | null; readonly key?: string }
 
@@ -58,6 +60,8 @@ export class House {
   private step: Step | null = null;
   /** What they answered to the offer he made just now. */
   private answer: CampaignEvent | null = null;
+  /** What he picked to read of the news. */
+  private reading: { readonly about: About | null; readonly by: FactionCode | null; readonly shown: number } = { about: null, by: null, shown: LINES };
   /** What is unfolded in that window, and the empty town he picked. Kept while he looks at a city. */
   private unfolded: ReadonlySet<string> = new Set();
   private empty: PlaceId | null = null;
@@ -81,6 +85,8 @@ export class House {
   }
   /** The window with the other factions (#378). */
   treaties(): void { this.answer = null; this.clear(); this.toWindow('treaties'); }
+  /** The news of the whole campaign (#382), from the newest. */
+  news(): void { this.reading = { about: null, by: null, shown: LINES }; this.clear(); this.toWindow('news'); }
   private toWindow(win: Window, back?: string): void {
     const view = this.ui.view();
     if (!view) return;
@@ -171,11 +177,17 @@ export class House {
   }
 
   private page(view: CampaignView): Page {
-    const p = this.win === 'armies' ? this.armiesPage(view) : this.win === 'arsenal' ? this.arsenalPage(view) : this.win === 'treaties' ? this.treatiesPage(view) : this.housePage(view), to = this.behind[this.behind.length - 1];
+    const p = this.win === 'armies' ? this.armiesPage(view) : this.win === 'arsenal' ? this.arsenalPage(view) : this.win === 'treaties' ? this.treatiesPage(view) : this.win === 'news' ? this.newsPage(view) : this.housePage(view), to = this.behind[this.behind.length - 1];
     if (!to) return p;
     return { ...p, backLabel: `Back to ${to.win ?? (to.at !== null && view.books.places().get(to.at)?.name || FACTION_NAMES[view.state().player])}` };
   }
 
+  private newsPage(view: CampaignView): Page {
+    return chroniclePage({
+      ...this.reading, log: view.state().log ?? [], pick: (about, by) => { this.reading = { about, by, shown: LINES }; this.draw(); }, more: () => { this.reading = { ...this.reading, shown: this.reading.shown + LINES }; this.draw(); },
+      ...(view.showHex && { show: (hex: string) => { this.clear(); this.ui.leave(); view.showHex!(hex); } }),
+    });
+  }
   private treatiesPage(view: CampaignView): Page {
     const book = view.books.diplomacy;
     if (!book) return this.housePage(view);

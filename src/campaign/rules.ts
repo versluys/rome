@@ -437,3 +437,6 @@ export const FIELD_EDGE = 290;
  * So many regions before he wins (`near`) nobody makes a new truce with the player.
  */
 export const TREATY = { least: 4, most: 20, usual: 8, fresh: 3, long: 8, remembers: 12, stronger: 130, ends: 8, near: 5 } as const;
+
+/** Lines of news a campaign keeps (#382). A line takes about 120 bytes, and a save may have 512 KB. */
+export const LOG_MOST = 1200;
