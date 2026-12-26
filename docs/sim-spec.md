@@ -581,6 +581,76 @@ In the campaign's rule (`src/campaign/settle.ts`, strengths to the tenth power) 
 - The numbers are a little higher than the worth above (112 and 111), because a whole army in which every unit is a tenth stronger wins more often than one such unit does.
 - Not measured: armies with losses, a stand, a gate. The general's guard is not counted in that rule, so his kit is not either.
 
+## The elites (issue #359)
+
+Eric, Dec 26: "All four picks: A, D, G and J, one per general. Horse archers come last, they need a new rule." Four types carry `elite` in `src/data/units.ts`. What the design wants of them is in `docs/units/elite-options.md`. A battle without an elite is bit for bit what it was before: 112 battles compared by `SIM.hash` with the code before, 48 of all four armies in the open, 22 on the eleven real battlefields, 12 at a gate and 30 between single units.
+
+**No kit.** An elite wears the best there is, so better arms and armor on its slot change nothing, and `Unit.kit` stays empty.
+
+### Sealed Men: a fight with men in iron ends
+
+One against one with a Legion they fought for 9 to 12 minutes, and with each other as long. Left alone they won every one of these (24 of 24 against a Legion, Palm Shields and a Warband): the draws in the design are the ten-minute clock. The cause was the line that gives ground. The Legion stepped back all the time, the Sealed Men are too slow to press it, and only 5 of their 13 files were in contact. Two rules end it, and both are only about an elite of 14 points of armor or more (`inIron`, `IRON`):
+
+- **Foot gives no ground to them** before it wavers. So the whole front fights.
+- **Nobody moves in such a weight for ever.** After 60 s of fighting without a rest (`WEARY_FREE`) the Sealed Men lose defense, up to 6 points over the next 2 minutes (`WEARY_DEF`, `WEARY_GROW`). Rest brings it back twice as fast as it went (`WEARY_REST`). `weary` on a unit counts the seconds.
+
+| Sealed Men against | Before (38 men, 8 duels): won, length | Now (40 men, 10 duels): won, length |
+|---|---|---|
+| Heavy Infantry | 8, 623 s | 3, 351 s |
+| Palm Shields | 8, 637 s | 9, 373 s |
+| Sealed Men | 604 s | 335 s |
+
+These lengths count the 50 s the computer waits before it attacks. They stay the hardest foot to kill, but a Legion that holds them long enough wears them down. An earlier version tired both sides. Then the Sealed Men's army won 76 battles in 100 with them, because every enemy near them tired too.
+
+**The computer.** Heavy horse rides at men in iron within 220 m before anybody else (`PREY`), and it charges them at once from whatever side. They carry no shield, so their front is no worse than their flank. Riding round, it was caught at the walk by men who only had to turn: Lances and Kiln Riders then won none of 20, and one rider and one Sealed Man circled each other for ever.
+
+**Every small fight ends.** Each elite against every type, 1, 3, 7 and 15 men each, both ways round, with and without the penalty for the last unit on the field: 1728 fights, the longest 527 s.
+
+### The Mourned: one charge
+
+They have no rule in a fight. What was missing was judgement (`oneCharge`: an elite on foot with a charge of 8 or more). The computer sent them in with the first line, bare under the arrows, and its army won less often with them than without. Now it does what a player would:
+
+- They stay 22 m behind the line (`RESERVE`) until it has met the enemy, for at most 60 s of the attack, or until an enemy who fights hand to hand is within 30 m.
+- Then they pick: foot that is in a fight already counts as 0.6 times as far away, foot with 5 points of armor or more as 0.7 times, a unit that can form a phalanx as 2.5 times.
+
+That alone took Morivik from 39 to 76 wins in 100 with the numbers of the design (51 and 72 battles).
+
+### Long Bolts: a flat shot, and a machine that rests
+
+**How a bolt lands** (`boltHits`; kind 2 only). An arrow or a javelin is judged at the one place where it falls below 1.8 m. A fast, flat one is still up to 10 m short of its man there. A bolt is judged along its whole way instead: it strikes the first man it reaches below his height (1.8 m, a rider 2.4 m), friend or foe, but nobody of the unit that shot it, and is spent on him. It is aimed at the chest and not at the feet. A wall of 5 m stops one that flies lower.
+
+Nearly every bolt now finds somebody in a deep unit, so it needs a much lower chance to kill than the numbers of the design, which were set for bolts that mostly fell short.
+
+**Arrows and javelins have the same fault.** Archers who shoot at a unit 50 m away hit about 7 m short of the man they aimed at, which only counts because somebody of a deep unit stands there. Mending it would be right, and would change every battle of today, so it is left as it is. It would need all missile numbers set again.
+
+**The machine rests on the ground** (`rested`, 0 to 1). It takes 5 s to set up once the unit stands (`BOLT_SET`), and 3 s to pack up before it walks or turns (`BOLT_PACK`). On its rest it turns 35 degrees to either side, so the men keep their places while the target moves. It is wound also when there is nobody to shoot at. In a melee the men let go of it.
+
+**A clear line** (`lineClear`, `sees`). Nobody shoots through his friends. Where the bolt would fly lower than a rider no friend may stand within 0.9 m of its way, or 2.5 m on the second half, where it may stray. Neither may a rise in the ground or a wall. So from far off they shoot over the heads of their own line, and close by they cannot. By themselves they pick the nearest enemy unit that is in no fight and that most of them see clearly. `masked` is true while there are enemies in range and friends or the ground are in the way.
+
+**The computer with them** (`boltThink`). It keeps them 14 m or more behind the middle of its foot. When friends have been in their way for 6 s it looks for another place 25 to 80 m aside. It does not run from whoever comes: packing up takes too long. Its riders, and its foot when it picks an enemy, turn on whoever comes within 65 m of them (`BOLT_GUARD`).
+
+**The computer against them** (`underBolts`). Nobody stands still under bolts he cannot answer. 20 s after the first hit an army without machines of its own goes over to the attack (`BOLT_WAIT`), and an army that makes a stand in the open leaves its place after 40 s (`BOLT_STAND`). Behind a gate it stays. That is the guard against passive battles: to sit behind bolts is to be attacked at once.
+
+### Whistling Bows: horse archers
+
+`MissileStats.riding`. The rules are the same for the player and the computer, as long as skirmish mode is on, which it is from the start.
+
+- **They shoot while they ride,** also backward. Every 0.4 s the unit picks its next 28 m (`ridePlace`): round its enemy at three quarters of its range, 38 m clear of foot that fights hand to hand and 65 m of horse, out of the reach of archers it does not hunt and outside the enemy army rather than through the middle of it. Steep ground, water, walls and gates are closed, and it turns away 60 m before the edge of the field. With horse after it, it draws back toward its own foot. No rule reads woods yet, so it does not avoid them.
+- **Who shoots cannot gallop flat out:** 0.75 of the running speed (`RIDE_PACE`). Citizen Horse is faster than that and Kiln Riders are not.
+- **The captain's arrow** (`whistle`). At a new enemy he shoots alone, and the others when his arrow has landed. All shoot at that one until he is beaten, in a fight or out of range.
+- **The player points at one unit** with an attack order. They hunt it until it is beaten or their arrows are gone. Then they stop: nobody charges for a hunt. A second order sends them in hand to hand. On a march they shoot at whoever is in range. When they stand they draw away from whoever comes, and do not come back by themselves.
+
+**What answers them.**
+
+| Counter | Why it works |
+|---|---|
+| Archers on foot | They reach 150 m against 90, and aim ahead of a rider (`RIDE_LEAD`). They shoot at horse archers before others (`SHOOT_RIDERS`) |
+| Shields | Foot that stands and is in no fight turns its shields to them wherever they ride. A testudo hardly loses anybody |
+| Fast horse | It gains on them while they shoot. The computer's horse chases for 30 s at most and then leaves them alone for 20 s, unless nothing else is left. Horse that is too slow does not try |
+| Waiting | They have few arrows. Foot of the computer does not chase them (`kiting`), and their riding up does not pull its line into an early attack |
+
+**The computer with them** (`rideThink`). From the start it hunts one unit, slow foot with little shield at the end of the line if it can, never archers while there are others, and nobody who is in a fight. It looks again every 25 s, breaks off a melee after 2.5 s, and brings them home when nobody is worth an arrow.
+
 ## A last stand (issue #301)
 
 Eric, Dec 23: "My men hold their ground and take out as many invaders as possible. Thermopolae." At Thermopylae, in 480 BC, a small Greek force held a narrow pass against a far larger army. He decided that they hold until half are dead and may break after that, that the survivors still get away, that cities get one narrow gate, and that it applies to garrisons and to any army he orders to hold.
@@ -963,8 +1033,13 @@ Soldier fields the sim exposes beyond the contract (Render lists them in `src/re
 - `surge`: metres of charge surge a rider has left; above 0 means he is driving into the enemy formation (#87). His position already moves through the ranks; nothing extra is needed to show that.
 - `officer`: on a rider of the general's guard who has taken up the banner, his rank and name ("Captain Valerio"); empty for everyone else (#43). The banner holder is the guard unit's `capSoldier` (see The general's death and the banner).
 
+For the elites (#359), on a soldier: `mcd`, seconds until his next shot, with `T.mis.reload` for how far a machine is wound; `shotT` and `shotA`, when a horse archer last shot and in which direction (his own `a` stays the way he rides, so he turns in the saddle by the difference). On a missile in `S.proj`: `whistle` is true on the captain's arrow.
+
 Unit fields beyond the contract:
 
+- `rested` (#359): 1 while the machines of Long Bolts rest on the ground, 0 while they are carried, between the two while they are set up or packed. `masked`: true while friends or the ground keep them from shooting. The player ought to be told.
+- `mark` (#359): on horse archers, null or `{ target, t, by }`: the unit the captain's arrow called, when it flew and who shot it.
+- `weary` (#359): seconds the Sealed Men have fought without a rest, 0 to 180. Above 60 their guard sinks. 0 for everybody else.
 - `waverT` (#123): seconds the unit has been in its wavering stage, in half-second steps; 0 when it is not wavering. It is above 0 exactly while `mlabel` is `Wavering`.
 - `waverRun` and `waverMin` (#123): how far the stage's countdown has run and how long it is, in seconds. `waverRun / waverMin` goes from 0 to 1 over the stage (faster under a heavy flank attack); at 1 the unit routs unless a lift has ended the stage. A unit can also rout earlier (a friend routing beside it, morale at minus 6), so a cue should not promise the full countdown.
 - `gate` (#301): null, or the unit is on its way through a gate; `gate.on` is true while it goes through and false while it forms up or waits outside.
@@ -983,11 +1058,15 @@ Events (`S.events`, `{ side, text, t, kind }`) Render may style by kind:
 
 - `cap`: the general or an officer is dead ("Legate Cassian is dead", "Captain Valerio is dead"). Rally calls also use `cap` ("Legate Cassian rallies 2 units!"), as before #43; a death message always ends in "is dead".
 - `handoff`: an officer takes the banner ("Captain Valerio takes command"), 3 s after the death message.
+- `whistle` (#359): the captain's arrow of horse archers flies at a new enemy ("<unit>: the arrow calls <unit>").
 - `stand` (#301): half of a standing army are dead ("Half of <army> are dead. The rest may break now"), once per army.
 - No kind: a unit routs ("<unit> is routing!"), rallies on its own ("<unit> has rallied") or is destroyed ("<unit> has been destroyed"). Side 0's unit names take the singular verb and side 1's the plural ("Bear Warband are routing!"), except the general's guard, which is named for one man and takes the singular on both sides ("Chief Brannoc is routing!", then "Chief Brannoc's Guard is routing!") (#97).
 
 ## Open questions for Eric
 
+- Do the Whistling Bows annoy more than they please, on either side of the field (#359)?
+- Are Long Bolts worth guarding, and is the attack they provoke too quick at 20 s?
+- After three minutes the Sealed Men are tired and a Legion wears them down. Does the end of that fight look earned?
 - Is it right that an army with better arms and armor on every unit beats an equal one 93 times in a hundred (#359), or should a kit be worth less?
 - Are the zones the right size, and should an attacker be allowed to set up beside a city as well as in front of it?
 - Does a fight for a pass now feel like a push that goes somewhere, and is 7 to 12 minutes right for it?
