@@ -25,6 +25,7 @@ import { BattleCamera } from './camera/camera';
 import { CLEAR_FOOT, CLEAR_SADDLE } from './camera/first-person';
 import { Armies } from './soldiers/armies';
 import { figuresOf } from './soldiers/figures';
+import { gridded } from './soldiers/heights';
 import { loadTroops } from './style/troops/load';
 import { Banners } from './soldiers/banners';
 import { Hud } from './hud/hud';
@@ -83,7 +84,7 @@ export async function startBattleView(setup: BattleSetup = sandboxSetup()): Prom
   const session = new Session(setup, ground?.ground);
   /** The ground as it is drawn. The open field is the sim's own height. */
   let land: LandScene | null = null;
-  const H = (x: number, z: number): number => (land ? land.H(x, z) : SIM.H(x, z));
+  const field = setup.grand ? gridded(SIM.H, SIM.HALF) : SIM.H, H = (x: number, z: number): number => (land ? land.H(x, z) : field(x, z));
   const state = () => session.S;
 
   const canvas = $canvas('c');
