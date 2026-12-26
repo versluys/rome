@@ -825,6 +825,14 @@ The rules are in `src/campaign/metal.ts` (mines, foundries, forges), `caravans.t
 
 `SEAT_STARTS` in `rules.ts`. Almadena begins with a forge at its seat, because its army is called The Forge and it digs the most iron. The others have to build one.
 
+### The supply chain at a glance
+
+Eric, Dec 25: "I want to have a panel to be able to view the entire known supply chain and where I have capabilities and gaps."
+
+- **It shows the whole chain:** the mines he has and those he knows of, his foundries and forges, what lies in store and what is on the road, and how many of his men carry arms and armor.
+- **It names the gaps,** the worst first and at most six, each with what would mend it: a metal nobody brings him, metal without a foundry or forge, one that stands still, a good that hangs on one road, one seller or one mine, men who could be armed and are not reached.
+- **It tells no secret.** Mines of others show only where he has seen the land, and nobody's stores but his own.
+
 ## Settling a battle
 
 Eric, Dec 24, wanted to settle hopeless battles without playing them. Since #326 every battle on land can be settled. The aim: a settled battle is won as often, and costs as many men, as the same battle fought in the real battle rules with the computer on both sides. The rule and its numbers are read off such battles: "Settling: the measured battles".
