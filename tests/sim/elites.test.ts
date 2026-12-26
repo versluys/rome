@@ -44,7 +44,7 @@ describe('Sealed Men: a fight with men in iron ends (#359)', () => {
     begin({ seed: 5, matchup: true, armies: [army(at('al_sealed', 0, -12)), army(at('heavy', 0, 12))] });
     const [iron, foe] = units() as [Inner, Inner]; SIM.orderAttack([iron], foe); SIM.orderAttack([foe], iron); run(100);
     expect(iron.weary).toBeGreaterThan(WEARY_FREE); expect(foe.weary).toBe(0);
-    const was = iron.weary; for (const s of foe.soldiers) s.alive = false; run(120); expect(iron.weary).toBeLessThan(was - 20);
+    const was = iron.weary; for (const s of foe.soldiers as unknown as { alive: boolean }[]) s.alive = false; run(120); expect(iron.weary).toBeLessThan(was - 20);
   });
   it('nobody else tires', () => {
     begin({ seed: 5, armies: [FACTION_LISTS.basin, north(FACTION_LISTS.southland)] }, true); run(200, () => { if (SIM.S.tick % 30 === 0) for (const u of units()) expect(u.weary).toBe(0); });
