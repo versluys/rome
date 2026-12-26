@@ -6,7 +6,9 @@ import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { Placement } from './formation-drag';
+import type { Spot } from './placing';
 
 const GOLD = new Color3(1, 0.85, 0.45), EMBER = new Color3(0.93, 0.42, 0.17);
 interface Ghost { body: Mesh; front: Mesh }
@@ -16,6 +18,7 @@ const BAR = 0.8;
 
 export class DragPreview {
   private readonly pool: Ghost[] = [];
+  private readonly ways: Mesh[] = [];
   private readonly bodyMat: StandardMaterial;
   private readonly frontMat: StandardMaterial;
 
@@ -59,5 +62,16 @@ export class DragPreview {
     for (let i = ps.length; i < this.pool.length; i++) { this.pool[i]!.body.setEnabled(false); this.pool[i]!.front.setEnabled(false); }
   }
 
-  hide(): void { for (const g of this.pool) { g.body.setEnabled(false); g.front.setEnabled(false); } }
+  /** A line over the ground from where he points to where the unit lands, for each that lands far off. */
+  lead(from: readonly (readonly [Spot, Spot])[]): void {
+    from.forEach(([a, b], i) => {
+      let m = this.ways[i];
+      if (!m) { m = CreateBox('dragW' + i, { size: 1 }, this.scene); m.material = this.frontMat; m.isPickable = false; m.renderingGroupId = 1; this.ways.push(m); }
+      const p = new Vector3(a.x, this.H(a.x, a.z) + 0.4, a.z), q = new Vector3(b.x, this.H(b.x, b.z) + 0.4, b.z);
+      m.position.copyFrom(p.add(q).scale(0.5)); m.lookAt(q); m.scaling.set(0.7, 0.1, Vector3.Distance(p, q)); m.setEnabled(true);
+    });
+    for (let i = from.length; i < this.ways.length; i++) this.ways[i]!.setEnabled(false);
+  }
+
+  hide(): void { this.lead([]); for (const g of this.pool) { g.body.setEnabled(false); g.front.setEnabled(false); } }
 }

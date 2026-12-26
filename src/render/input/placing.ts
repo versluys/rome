@@ -100,6 +100,13 @@ export function blockAt(u: UnitView, x: number, z: number): Placement {
   return { id: u.id, x, z, face: u.a, files, width: files * sp, depth: Math.ceil(n / files) * rk };
 }
 
+/** How far from the spot he points at a unit may land before a line shows the way to it, metres. */
+const FAR = 8;
+/** The units that will land well away from where he drags them, as on steep ground (#124): from the spot he asks for to the spot they get. */
+export function strays(us: readonly Spot[], got: readonly Spot[], dx: number, dz: number, may: Outline): [from: Spot, to: Spot][] {
+  return us.map((u, i): [Spot, Spot] => [{ id: u.id, x: u.x + dx, z: u.z + dz }, got[i]!]).filter(([a, b]) => within(may, a.x, a.z) && Math.hypot(a.x - b.x, a.z - b.z) > FAR);
+}
+
 /** Whether a finger at (x, y) is on one of these screen points, give or take `reach` pixels. */
 export function touches(pts: Iterable<readonly [number, number] | null>, x: number, y: number, reach: number): boolean {
   for (const p of pts) if (p && Math.hypot(p[0] - x, p[1] - y) <= reach) return true;

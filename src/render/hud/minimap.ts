@@ -1,6 +1,7 @@
 // Minimap and full map: shaded terrain, every soldier as a dot, icons for mounted units, the
 // battlefield edge and the camera's view. Drawing only; taps are handled in src/render/input/.
 import { SIM } from '../../sim';
+import type { Placement } from '../input/formation-drag';
 import type { Outline } from '../input/placing';
 import { $, $canvas } from '../dom';
 import type { Selection } from '../selection';
@@ -32,6 +33,8 @@ export class Minimap {
 
   /** Where the player may set up his army, while he does (#124). */
   zone: Outline | null = null;
+  /** Where the units he is dragging will stand: on a small screen the spot itself can lie behind a panel. */
+  ghosts: readonly Placement[] = [];
 
   private terrainImg(n: number): HTMLCanvasElement {
     const hit = this.tCache.get(n); if (hit) return hit;
@@ -78,6 +81,10 @@ export class Minimap {
       g.fillStyle = 'rgba(255,255,255,.12)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = Math.max(1.2, W / 140); g.stroke();
     }
     this.drawGlyphs(g, W);
+    for (const p of this.ghosts) {
+      const [x, y] = toMap(p.x, p.z, W), w = Math.max(p.width / (2 * ME) * W, W / 26), d = Math.max(p.depth / (2 * ME) * W, W / 36);
+      g.save(); g.translate(x, y); g.rotate(p.face); g.fillStyle = '#ffd473'; g.strokeStyle = 'rgba(20,16,10,.9)'; g.lineWidth = Math.max(1, W / 160); g.fillRect(-w / 2, -d / 2, w, d); g.strokeRect(-w / 2, -d / 2, w, d); g.restore();
+    }
   }
 
   // Mounted units get an icon on the map so the general (star) and line cavalry (horse head) can be

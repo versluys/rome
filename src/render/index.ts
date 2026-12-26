@@ -130,7 +130,7 @@ export async function startBattleView(setup: BattleSetup = SANDBOX): Promise<Bat
     if (at || spots.some(p => [0, 1, 2, 3, 4, 5, 6, 7].some(k => closed(p.x + 26 * Math.cos(k * 0.785), p.z + 26 * Math.sin(k * 0.785))))) warn = 1.6;
   } }), session);
   const replay = new ReplayMode({ session, sel, hud, camera, armies, banners }, actions);
-  const placer = new Placer(actions, { canvas, scene, camera, session, sel, H, closed });
+  const placer = new Placer(actions, { canvas, scene, camera, session, sel, minimap, H, closed });
   const touch = installDefaultProfile(actions, { canvas, scene, camera, session, sel, hud, minimap, prefs, placer });
   const desk = installDesktopProfile(actions, { canvas, scene, camera, session, sel, prefs, placer, H, closed });
   const help = new HelpOverlay(prefs);

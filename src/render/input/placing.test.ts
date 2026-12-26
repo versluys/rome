@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { UnitView } from '../sim-view';
 import { layoutLine } from './formation-drag';
-import { blockAt, lineInside, outlineOf, seatLine, seatShift, shiftInside, touches, within, type PlaceAt, type Spot } from './placing';
+import { blockAt, lineInside, outlineOf, seatLine, seatShift, shiftInside, strays, touches, within, type PlaceAt, type Spot } from './placing';
 
 const zone = { x1: -100, z1: -150, x2: 100, z2: -40 };
 const inZone = (o: typeof zone, x: number, z: number): boolean => x >= o.x1 && x <= o.x2 && z >= o.z1 && z <= o.z2;
@@ -71,6 +71,12 @@ describe('the ground he may use', () => {
       expect(o).toHaveLength(5); expect(within(o, 95, -45)).toBe(false); expect(within(o, 80, -60)).toBe(true); expect(within(o, -95, -45)).toBe(true);
     }
   });
+});
+
+it('a line leads only to units that land far from where he points, inside the zone', () => {
+  const may = outlineOf(zone, [], { x: 0, z: -100 }), at = [{ id: 1, x: 0, z: -100 }, { id: 2, x: 30, z: -100 }, { id: 3, x: 90, z: -100 }];
+  const got = [{ id: 1, x: 22, z: -100 }, { id: 2, x: 50, z: -130 }, { id: 3, x: 90, z: -100 }];
+  expect(strays(at, got, 20, 0, may)).toEqual([[{ id: 2, x: 50, z: -100 }, got[1]]]);
 });
 
 it('the ghost has the ground a unit covers as it stands', () => {

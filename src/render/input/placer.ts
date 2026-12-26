@@ -4,6 +4,7 @@
 import type { Scene } from '@babylonjs/core/scene';
 import type { BattleCamera } from '../camera/camera';
 import { $ } from '../dom';
+import type { Minimap } from '../hud/minimap';
 import type { Selection } from '../selection';
 import type { Session } from '../session';
 import type { UnitView } from '../sim-view';
@@ -11,10 +12,10 @@ import { SIM } from '../../sim';
 import type { BattleActions } from './actions';
 import { DragPreview } from './drag-preview';
 import { groundUnder } from './pick';
-import { blockAt, seatShift, spotOf, touches, within, type PlaceAt, type Spot } from './placing';
+import { blockAt, seatShift, spotOf, strays, touches, within, type PlaceAt, type Spot } from './placing';
 
 export interface PlacerDeps {
-  readonly canvas: HTMLCanvasElement; readonly scene: Scene; readonly camera: BattleCamera; readonly session: Session; readonly sel: Selection;
+  readonly canvas: HTMLCanvasElement; readonly scene: Scene; readonly camera: BattleCamera; readonly session: Session; readonly sel: Selection; readonly minimap: Minimap;
   readonly H: (x: number, z: number) => number;
   /** Why no unit in ranks can stand on a spot (#229). */ readonly closed: (x: number, z: number) => readonly [string, string] | null;
 }
@@ -68,8 +69,9 @@ export class Placer {
     const p = this.ground(g.x - g.ox, g.y - g.oy), us = sel.ready();
     if (p) g.to = p;
     this.outside = !p || !within(session.mayStand, p.x, p.z);
-    g.spots = seatShift(us.map(spotOf), g.to.x - g.from.x, g.to.z - g.from.z, zone, simPlaces(session));
-    this.preview.show(g.spots.map((s, i) => blockAt(us[i]!, s.x, s.z)), this.outside);
+    const at = us.map(spotOf), dx = g.to.x - g.from.x, dz = g.to.z - g.from.z, blocks = (g.spots = seatShift(at, dx, dz, zone, simPlaces(session))).map((s, i) => blockAt(us[i]!, s.x, s.z));
+    this.preview.show(blocks, this.outside); this.d.minimap.ghosts = blocks;
+    this.preview.lead(this.outside ? [] : strays(at, g.spots, dx, dz, session.mayStand));
     this.say(this.outside ? OUTSIDE : this.d.closed(g.to.x, g.to.z)?.[0] ?? '', g.x, g.y);
   }
 
@@ -84,5 +86,5 @@ export class Placer {
   /** Let go: the units stand where the ghosts are. */
   drop(): void { this.frame(); const g = this.drag; this.cancel(); if (g) this.act.place(g.spots); }
   /** Leave the units where they were. */
-  cancel(): void { this.drag = null; this.outside = false; this.preview.hide(); this.say(''); }
+  cancel(): void { this.drag = null; this.outside = false; this.preview.hide(); this.d.minimap.ghosts = []; this.say(''); }
 }
