@@ -297,6 +297,28 @@ export interface SeaFilm {
   readonly taken: readonly (readonly [Side, number])[];
 }
 
+// ---- How a campaign ends (Eric, Dec 26, #344) ----
+
+/** The player has won. By `regions`: enough of them with his own seat, and another faction out. By `goal`: his faction's own. */
+export interface Victory { readonly how: 'regions' | 'goal'; readonly turn: number }
+
+/** How near the player is to winning or losing. All of it is common knowledge, so a screen may show every word. */
+export interface Standing {
+  /** His own seat, and who holds it now. */
+  readonly seat: { readonly place: PlaceId; readonly name: string; readonly hex: string; readonly holder: FactionCode };
+  /** Regions he holds, how many it takes, and how many there are. */
+  readonly regions: { readonly now: number; readonly need: number; readonly of: number };
+  /** His faction's own goal: a place to hold together with his seat and so many regions. Missing for a faction that has none yet. */
+  readonly goal?: { readonly name: string; readonly hex: string; readonly holder: FactionCode; readonly need: number };
+  /** The others. `out`: the turn in which it was eliminated. */
+  readonly rivals: readonly { readonly faction: FactionCode; readonly regions: number; readonly seat: { readonly name: string; readonly hex: string; readonly holder: FactionCode }; readonly out?: number }[];
+  /** He holds no capital: with his last army the campaign is lost. */
+  readonly lastArmy?: true;
+  readonly victory?: Victory;
+  /** The turn in which he lost. No order is taken after it. */
+  readonly lost?: number;
+}
+
 /** Two armies have met. Nothing else can be ordered until a `battle` order settles it. */
 export interface PendingBattle {
   /** Side 0 in the battle, the army that marched. */
@@ -367,6 +389,13 @@ export interface CampaignState {
   readonly shipyards?: readonly ShipBuild[];
   /** War aims of the factions nobody plays (#342). A faction without one is not in it. Missing in older saves: then each chooses when its turn comes. */
   readonly aims?: Readonly<Partial<Record<FactionCode, WarAim>>>;
+  /** Set once, and kept while he plays on after it (#344). */
+  readonly victory?: Victory;
+  /**
+   * Who is out, and since which turn (#344). Another faction: its seat was captured and it had no general left in the field. Its
+   * cities stand alone from then on. The player: he held no capital and had no army left, and the campaign is lost.
+   */
+  readonly out?: Readonly<Partial<Record<FactionCode, number>>>;
   /** The player's battles, those at sea among them. */
   readonly won: number;
   readonly lost: number;
@@ -654,10 +683,13 @@ export interface CampaignEvent {
    * into a place or called out of one. `trained`: a new unit is ready. `hungry`: men left or died for want of
    * grain, or will at the end of this turn. `sailed`: a fleet of the player's moved, or took an army aboard or put it
    * ashore. `ships`: a ship is ready, lost with its harbor, or another faction's fleet came into sight. `seaBattle`: see `sea`.
-   * `caravan`: one of his set out, came in, was stopped or was taken, or he took another's.
+   * `caravan`: one of his set out, came in, was stopped or was taken, or he took another's. `end`: see `end` (#344).
    */
-  readonly kind: 'marched' | 'met' | 'battle' | 'snow' | 'turn' | 'spotted' | 'slipped' | 'sheltered' | 'taken' | 'ranks' | 'trained' | 'hungry' | 'general' | 'sailed' | 'ships' | 'seaBattle' | 'caravan' | 'town' | 'works';
+  readonly kind: 'marched' | 'met' | 'battle' | 'snow' | 'turn' | 'spotted' | 'slipped' | 'sheltered' | 'taken' | 'ranks' | 'trained' | 'hungry' | 'general' | 'sailed' | 'ships' | 'seaBattle' | 'caravan' | 'town' | 'works' | 'end';
   readonly text: string;
+  /** For `end`. `won`, `lost`: the campaign. `out`: `faction` is eliminated. `seat`, `seatBack`: he lost his seat, or has it again. `lastArmy`: he holds no capital any more. */
+  readonly end?: 'won' | 'lost' | 'out' | 'seat' | 'seatBack' | 'lastArmy';
+  readonly faction?: FactionCode;
   readonly hex?: string;
   readonly army?: number;
   readonly place?: PlaceId;
@@ -857,6 +889,8 @@ export interface CampaignApi {
   sites?(s: CampaignState): readonly SiteView[];
   /** Everything the player has under arms (#341): armies, those under a general first, then fleets, then what is inside his places. Optional only until the stub in tests/gates/campaign.test.ts has it. */
   forces?(s: CampaignState): readonly ForceView[];
+  /** How near he is to winning or losing (#344). Optional only until the stub in tests/gates/campaign.test.ts has it. */
+  standing?(s: CampaignState): Standing;
   /** Same state, same text, on every browser. */
   hash(s: CampaignState): string;
   /** A state from a save, before it is shown: one from an older version gets what it lacks, such as the names of its generals. Optional only for the stub, as `sea` is. */
@@ -935,6 +969,8 @@ export interface CampaignHost {
   armies?(): void;
   /** After every order that changed the state, so panels over the map can follow, and the screens can keep it: they save it some seconds later, or at once when the page goes out of sight. */
   changed(s: CampaignState, events: readonly CampaignEvent[]): void;
+  /** The campaign was won or lost just now, and he has seen on the map how (#344). */
+  ended?(how: 'won' | 'lost'): void;
 }
 
 /** The campaign map, open and playing. */
@@ -943,7 +979,7 @@ export interface CampaignView {
   /** False while a battle is open: there is no saving during one (Eric, Dec 22). */
   canSave(): boolean;
   /** What a panel shows, worked out by the engine from the state of this moment. */
-  readonly books: { realm(): RealmView; city(place: PlaceId): CityView | null; places(): ReadonlyMap<PlaceId, PlaceView>; forces?(): readonly ForceView[]; readonly trade?: { readonly [K in keyof TradeApi]: () => ReturnType<NonNullable<TradeApi[K]>> } };
+  readonly books: { realm(): RealmView; city(place: PlaceId): CityView | null; places(): ReadonlyMap<PlaceId, PlaceView>; forces?(): readonly ForceView[]; standing?(): Standing | undefined; readonly trade?: { readonly [K in keyof TradeApi]: () => ReturnType<NonNullable<TradeApi[K]>> } };
   /** Carries out an order from a panel at once, and the map follows. True, or why it was refused, in plain words. */
   keep(o: HouseOrder): true | string;
   /** Moves the map to one of his forces and picks it, as a tap on it would (#341). The caller has closed its panel. */
@@ -971,6 +1007,8 @@ export interface CampaignSummary {
   readonly regions: number;
   readonly won: number;
   readonly lost: number;
+  /** How the campaign ended (#344). Won and then lost counts as won. Missing while it goes on. */
+  readonly ended?: 'won' | 'lost';
 }
 
 export interface SaveMeta {

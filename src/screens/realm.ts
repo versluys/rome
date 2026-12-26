@@ -1,7 +1,8 @@
 // The panel of his whole realm (#306): hunger, his cities, who can train, build and grow, taxes, buying grain, and the accounts.
-import { FACTION_NAMES, TAX_LEVELS, type HouseOrder, type PlaceId, type PlaceView, type RealmView, type TaxLevel } from '../shared/campaign';
+import { FACTION_NAMES, TAX_LEVELS, type HouseOrder, type PlaceId, type PlaceView, type RealmView, type Standing, type TaxLevel } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
 import { h } from '../ui/aar/dom';
+import { endSection } from './ending';
 import { accounts, heading, many, num, purse, signed, sum, unitLabel, type Holding } from './household';
 import { HAMMER, TOWN } from './building-icons';
 import { button, explained, keyed, type Button, type Page } from './page';
@@ -15,6 +16,8 @@ export interface RealmInput {
   readonly places: ReadonlyMap<PlaceId, PlaceView>;
   /** Missing while the map does not tell of trade. */
   readonly trade?: TradeBook;
+  /** How near he is to winning or losing (#344). Missing while the map does not tell of it. */
+  readonly standing?: Standing;
   readonly wrong: string;
   order(o: HouseOrder): void;
   go(place: PlaceId, key?: string): void;
@@ -87,6 +90,6 @@ export function realmPage(i: RealmInput): Page {
 
   return {
     title: FACTION_NAMES[i.player], backLabel: 'Back to map', cls: 'house', wrong: i.wrong, tools: [...(i.arsenal ? [keyed(button('Arsenal', () => i.arsenal!('arsenal'), 'toarmies'), 'arsenal', 'Your metal from the mine to the men: what flows, what is missing, and what would mend it.')] : []), ...(i.armies ? [keyed(button('Armies', i.armies, 'toarmies'), 'armies', 'Your generals, armies and fleets, and who is inside your cities.')] : []), purse(r)],
-    body: [...(hunger ? [hunger] : []), h('div', { class: 'cols' }, h('div', {}, cities), h('div', {}, work, taxes, grain, trade, accounts(r.coin, r.grain)))],
+    body: [...(hunger ? [hunger] : []), h('div', { class: 'cols' }, h('div', {}, cities), h('div', {}, work, taxes, grain, trade, accounts(r.coin, r.grain), i.standing && endSection(i.standing, i.player)))],
   };
 }

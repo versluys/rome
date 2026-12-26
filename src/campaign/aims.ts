@@ -52,14 +52,14 @@ const deals = (l: Land, s: CampaignState, f: FactionCode, g: FactionCode): boole
 function mayWant(l: Land, s: CampaignState, f: FactionCode, p: Place): boolean {
   const g = holderOf(s, p);
   if (g === f || [g, p.home].some(x => friends(l, s, f, x) || deals(l, s, f, x))) return false;
-  if (p.home === f) return true;
+  if (p.home === f || s.out?.[g] !== undefined) return true; // what stands alone (#344) anybody may take
   const began = l.places.filter(x => x.kind === 'capital' && x.home === g).length, now = Object.values(s.regions).filter(x => x === g).length;
   if (now * 100 < began * STEWARD_SPARES) return false;
   return !FACTIONS.some(x => { const other = x !== f && x !== s.player ? s.aims?.[x] : undefined, q = other && l.placeById.get(other.place); return !!q && q.home !== x && holderOf(s, q) === g; });
 }
 /** A faction's own goal: the harbor in a mouth that decides who passes, when its own land lies on the water behind it and the mouth was another's from the start. Eric set it for Tallas, and on this map it is true of nobody else. */
 export const goalOf = (l: Land, f: FactionCode): Port | undefined => l.water.passages.find(p => p.port.home !== f && [...p.inside].some(h => { const r = l.regionOf.get(h); return !!r && l.placeById.get(`capital:${r}`)?.home === f; }))?.port;
-const seatOf = (l: Land, f: FactionCode): Place | undefined => l.places.find(p => p.seat && p.home === f);
+export const seatOf = (l: Land, f: FactionCode): Place | undefined => l.places.find(p => p.seat && p.home === f);
 /** Whom he takes a harbor from: the town it belongs to, or else the capital of its region. */
 const portIn = (x: Port, p: Place): boolean => (x.town ? x.town.id === p.id : p.kind === 'capital' && p.region === x.region);
 /** The town with the harbor a faction wants most, or the capital of its region. */
@@ -196,7 +196,7 @@ function pursue(l: Land, start: CampaignState, f: FactionCode, aim: WarAim): Cam
 export function setAims(l: Land, start: CampaignState): CampaignState {
   let s = start.aims?.[start.player] ? withAim(start, start.player, undefined) : start;
   for (const f of FACTIONS) {
-    if (f === s.player) continue;
+    if (f === s.player || s.out?.[f] !== undefined) continue;
     const aim = s.aims?.[f];
     if (aim) s = pursue(l, s, f, aim);
     if (!s.aims?.[f]) s = choose(l, s, f);

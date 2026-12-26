@@ -207,7 +207,8 @@ export class House {
     const { player } = view.state(), trade = tradeOf(view), all = holdings(view, player), here = this.at === null ? undefined : all.find(x => x.at.id === this.at), order = (o: HouseOrder) => this.order(o);
     const chain = trade?.chain, arsenal = chain && ((from: string) => this.arsenal(from));
     const realm = view.books.realm(), go = (place: PlaceId | null, key?: string) => this.go(place, key);
-    if (!here) { this.at = null; return realmPage({ player, realm, all, places: view.books.places(), ...(trade && { trade }), wrong: this.wrong, order, go, ...(arsenal && { arsenal }), ...(view.books.forces && { armies: () => this.armies() }) }); }
+    const standing = here ? undefined : view.books.standing?.();
+    if (!here) { this.at = null; return realmPage({ player, realm, all, places: view.books.places(), ...(standing && { standing }), ...(trade && { trade }), wrong: this.wrong, order, go, ...(arsenal && { arsenal }), ...(view.books.forces && { armies: () => this.armies() }) }); }
     return cityPage({ here, all, realm, ...(trade && { trade }), wrong: this.wrong, order, go, picked: this.picked, pick: us => this.pick(us), sendOut: () => this.sendOut(), dismiss: u => void this.dismiss(u), cancel: (id, name) => void this.cancel(id, name),
       building: this.building, look: (b, jump) => this.look(b, jump), erect: b => this.erect(b), grow: () => this.grow(), toGrowth: () => this.toGrowth(), abandon: () => void this.abandon(),
       kit: this.kit, pickKit: k => { this.kit = k; this.draw(); }, present: this.present(view, here.at.id), equip: (us, p) => this.equip(us, p), armed: this.armed, ...(this.armFirst && { armFirst: this.armFirst }), allArmed: this.allArmed, unfoldArming: () => { this.allArmed = true; this.draw(); }, ...(arsenal && { arsenal }) });

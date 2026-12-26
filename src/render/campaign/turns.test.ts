@@ -22,7 +22,7 @@ function open(start: CampaignState) {
   };
   const host: CampaignHost = {
     save: async (s, kind) => { log.push(`save ${kind}`); saved.push([kind, s]); if (slow) await new Promise<void>(done => { hold = done; }); },
-    menu: () => undefined, city: () => undefined, changed: s => { log.push('changed'); changes.push(s); },
+    menu: () => undefined, city: () => undefined, changed: s => { log.push('changed'); changes.push(s); }, ended: how => { log.push(`ended ${how}`); },
   };
   const turns = new Turns(api, host, table, start);
   return { turns, log, saved, changes, press: async (c: Choice = 'fight') => { press!(c); await tick(); }, end: async (r: BattleResult | null) => { end!(r); await tick(); }, slow: () => { slow = true; }, release: async () => { hold!(); await tick(); } };
@@ -96,7 +96,7 @@ describe('the course of a campaign', () => {
     await tick();
     const at = t.turns.state, offer = api.settling!(at)!;
     await t.press('settle');
-    expect(t.log.slice(2)).toEqual(['meet', 'save battle', 'changed', 'save auto', 'show battle,battle,marched,taken', 'ready']);
+    expect(t.log.slice(2)).toEqual(['meet', 'save battle', 'changed', 'save auto', 'show battle,battle,marched,taken,end', 'ready']);
     expect(t.log).not.toContain('fight');
     // The save from just before it still stands at the battle, with the choice open.
     expect(t.saved.map(s => s[0])).toEqual(['battle', 'auto']);
@@ -106,6 +106,22 @@ describe('the course of a campaign', () => {
     const after = api.apply(at, offer.order);
     expect(after.ok && api.hash(after.state)).toBe(api.hash(t.turns.state));
     expect([t.turns.state.won, t.turns.state.battle]).toEqual([1, undefined]);
+  });
+
+  it('tells the screens that the campaign is won or lost once, and only when the map has shown it (#344)', async () => {
+    const whole = (f: 'basin' | 'southland'): CampaignState => { const s = fresh(); return { ...s, regions: Object.fromEntries(Object.keys(s.regions).map(r => [r, f])) }; };
+    const lost = open({ ...whole('southland'), armies: fresh().armies.filter(a => a.faction !== 'basin') });
+    await lost.turns.give({ kind: 'endTurn' });
+    expect(lost.log.slice(-2)).toEqual(['ready', 'ended lost']);
+    expect(lost.log.findIndex(x => x.startsWith('show'))).toBeLessThan(lost.log.indexOf('ended lost'));
+    await lost.turns.give({ kind: 'endTurn' });
+    expect(lost.log.at(-1)).toBe('no: This campaign is lost. Load an earlier save, or begin a new one.');
+    // An order from a panel, which nobody walks for.
+    const panel = open({ ...whole('southland'), armies: fresh().armies.filter(a => a.faction !== 'basin') });
+    expect(panel.turns.keep({ kind: 'tax', level: 'low' })).toBe(true);
+    expect(panel.log).toEqual(['changed', 'show end']);
+    await tick();
+    expect(panel.log).toEqual(['changed', 'show end', 'ended lost']);
   });
 
   it('opens at the battle of a save, and offers it again when it could not be fought', async () => {

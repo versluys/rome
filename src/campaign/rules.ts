@@ -266,6 +266,11 @@ export const STEWARD_WAR: { looks: number; sure: number; turns: number } = { ...
 /** First guess. Nobody wants a place of a faction with less than this of the regions it began with, in a hundred, unless it was his own. */
 export const STEWARD_SPARES = 60;
 
+// ---- How a campaign ends (#344) ----
+
+/** Eric, Dec 26. `regions`: of the 54, with his seat and another faction out. `withGoal`: with the place of his faction's own goal and his seat, and nobody has to be out. */
+export const WIN = { regions: 27, withGoal: 14 } as const;
+
 // ---- War aims (#342). All first guesses unless a line says otherwise. ----
 
 /** An aim is given up after this many turns: two and a half years. */

@@ -38,6 +38,8 @@ export interface PlayUi {
   city(place: PlaceId | null): void;
   /** The window with all his armies (#341). */
   armies(): void;
+  /** The campaign was won or lost, and he has seen how on the map (#344). */
+  ended(how: 'won' | 'lost'): void;
   /** Tell the player something without stopping him. */
   note(text: string): void;
 }
@@ -103,6 +105,7 @@ export class Playing {
       menu: () => { if (!t.closed) this.ui.menu(); },
       city: place => { if (!t.closed) this.ui.city(place); },
       armies: () => { if (!t.closed) this.ui.armies(); },
+      ended: how => { if (!t.closed) this.ui.ended(how); },
       changed: s => this.moved(t, s), // A panel that is open gave the order itself, and draws itself anew.
     };
     try {

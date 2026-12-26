@@ -1,6 +1,7 @@
 // Armies of very different size do not fight: the far smaller one may not attack, and slips away when attacked.
 import { describe, expect, it } from 'vitest';
 import { createCampaign } from '../../src/campaign';
+import { isGeneral } from '../../src/campaign/armies';
 import { apart } from '../../src/campaign/land';
 import { FAR_BIGGER, SLIP_LEAST, SLIP_MOST } from '../../src/campaign/rules';
 import { FACTIONS, type CampaignArmy, type CampaignState } from '../../src/shared/campaign';
@@ -13,6 +14,8 @@ const disc = (n: number): string[] => { const out: string[] = []; for (let q = -
 const game = (o: Small, faction: FactionCode = 'basin'): Game => { const api = createCampaign(small(o)); return new Game(api, { ...mainOnly(api.newGame({ seed: 9, faction, ...(faction === 'valley' && { heir: 'cassor' as const }) })), turn: 2 }); };
 /** Cut an army down to this many men, all in one unit. */
 const cut = (s: CampaignState, id: number, men: number): CampaignState => { const a = s.armies.find(x => x.id === id)!; return put(s, id, { units: [{ ...a.units[1]!, t: 'warband', men }] }); };
+/** The same with a general at its head. Without one in the field its faction would be eliminated as soon as somebody walks into its empty capital (#344). */
+const led = (s: CampaignState, id: number, men: number): CampaignState => { const a = s.armies.find(x => x.id === id)!; const guard = Math.min(men, 16), rest = men - guard; return put(s, id, { units: [{ ...a.units.find(isGeneral)!, men: guard }, ...(rest ? [{ ...a.units.find(u => !isGeneral(u))!, t: 'warband', men: rest }] : [])] }); };
 /** Morivik's army in the open at 0,0, with its empty capital beside it: in the capital it would never run (#301). Or everybody in his capital, with other seats. */
 const field = (o: Partial<Small> = {}): Game => { const g = game({ hexes: disc(14), seats: { valley: '14,0', basin: '-2,0', cascadia: '0,-1' }, ...o }); if (!o.seats) g.s = put(g.s, g.army('cascadia').id, { hex: '0,0' }); return g; };
 /** The same army somewhere else. */
@@ -120,7 +123,7 @@ describe('an army attacked by one far bigger', () => {
 
   it('caught again in the same turn it slips away again, and is never destroyed', () => {
     const g = field({ rules: { allowance: 60 } }), id = g.army('basin').id, foe = g.army('cascadia').id;
-    g.s = cut(g.s, foe, 1);
+    g.s = led(g.s, foe, 1);
     let caught = 0;
     for (let turn = 0; turn < 4; turn++) {
       while (!g.s.battle && g.api.reach(g.s, id).has(g.army('cascadia').hex)) { g.do({ kind: 'march', army: id, to: g.army('cascadia').hex }); caught++; expect(count(g.army('cascadia'))).toBe(1); }
@@ -135,7 +138,7 @@ describe('an army attacked by one far bigger', () => {
   it('goes as far as it can when there is less ground than that', () => {
     for (const [n, end] of [[9, '8,0'], [4, '3,0']] as const) {
       const g = camp(game({ hexes: row(n), seats: { basin: '0,0', cascadia: '1,0' } }), 'cascadia', '2,0');
-      g.s = cut(g.s, g.army('cascadia').id, 35);
+      g.s = led(g.s, g.army('cascadia').id, 35);
       g.do({ kind: 'march', army: g.army('basin').id, to: '2,0' });
       expect(g.army('cascadia').hex).toBe(end);
     }
@@ -144,13 +147,13 @@ describe('an army attacked by one far bigger', () => {
   it('slips past the attacker when there is no other way, and stands and fights only when that is shut too', () => {
     // At the closed end of a lane.
     const g = camp(game({ hexes: row(20), seats: { basin: '17,0', cascadia: '18,0' } }), 'cascadia', '19,0'), id = g.army('basin').id, foe = g.army('cascadia').id;
-    g.s = cut(g.s, foe, 35);
+    g.s = led(g.s, foe, 35);
     g.do({ kind: 'march', army: id, to: '19,0' });
     expect(g.army('cascadia').hex).toBe('11,0'); // 8 hexes, no farther from its own land than it must
     expect(g.army('basin').hex).toBe('19,0');
     // The same with Aquilar right behind the attacker.
     const shut = camp(game({ hexes: row(4), seats: { basin: '2,0', cascadia: '0,0', valley: '1,0' } }), 'cascadia', '3,0');
-    shut.s = cut(shut.s, shut.army('cascadia').id, 35);
+    shut.s = led(shut.s, shut.army('cascadia').id, 35);
     shut.do({ kind: 'march', army: shut.army('basin').id, to: '3,0' });
     expect(shut.army('basin')).toMatchObject({ hex: '2,0', left: 0 });
     expect(shut.s.battle).toMatchObject({ attacker: shut.army('basin').id, defender: shut.army('cascadia').id });
@@ -179,7 +182,7 @@ describe('an army attacked by one far bigger', () => {
   it('a chase in land that is not its own does not end while it has no home, and it loses no men by it', () => {
     const g = field({ rules: { allowance: 12 } }), id = g.army('basin').id;
     g.s = { ...g.s, armies: g.s.armies.filter(a => a.faction !== 'valley'), regions: { ...g.s.regions, 'r-cascadia': 'southland' }, garrisons: { 'capital:r-cascadia': [{ id: 80, t: 'heavy', name: 'Guard', men: 80 }, { id: 81, t: 'heavy', name: 'Guard 2', men: 80 }, { id: 82, t: 'heavy', name: 'Guard 3', men: 80 }] }, nextId: 90 }; // it has no capital to go to, and cannot take its own back (#326)
-    g.s = cut(g.s, g.army('cascadia').id, 110);
+    g.s = led(g.s, g.army('cascadia').id, 110);
     let battles = 0, caught = 0;
     for (let turn = 0; turn < 12; turn++) {
       const foe = g.army('cascadia').hex;
@@ -196,7 +199,7 @@ describe('an army attacked by one far bigger', () => {
 
   it('does not stop beside a third enemy when there is anywhere else, and may beside one it did not know of', () => {
     const g = field(), id = g.army('basin').id, foe = g.army('cascadia').id, valley = g.army('valley').id;
-    g.s = cut(g.s, foe, 35);
+    g.s = led(g.s, foe, 35);
     const free = new Game(g.api, g.s).do({ kind: 'march', army: id, to: '0,0' }).army('cascadia').hex, [q, r] = free.split(',').map(Number) as [number, number];
     // Aquilar beside the hex it would have picked.
     const third = new Game(g.api, put(g.s, valley, { hex: `${q},${r - 1}` })).do({ kind: 'march', army: id, to: '0,0' }).army('cascadia').hex;
@@ -205,7 +208,7 @@ describe('an army attacked by one far bigger', () => {
     expect(apart(third, '0,0')).toBeGreaterThanOrEqual(SLIP_LEAST);
     // On a lane there is nowhere else: it stops beside him, and nothing happens until somebody marches.
     const lane = camp(game({ hexes: row(20), seats: { basin: '0,0', cascadia: '1,0', valley: '7,0' } }), 'cascadia', '2,0');
-    lane.s = cut(lane.s, lane.army('cascadia').id, 35);
+    lane.s = led(lane.s, lane.army('cascadia').id, 35);
     lane.do({ kind: 'march', army: lane.army('basin').id, to: '2,0' });
     expect(lane.army('cascadia').hex).toBe('6,0');
     expect(lane.s.battle).toBeUndefined();
@@ -214,7 +217,7 @@ describe('an army attacked by one far bigger', () => {
     expect(count(lane.army('cascadia'))).toBe(35);
     // The player's own army runs through the fog: a hidden army does not change its way, unless it stands on it.
     const mine = camp(game({ hexes: disc(30), seats: { valley: '-30,0', basin: '0,-1', cascadia: '-3,0' } }), 'basin', '0,0'), me = mine.army('basin').id;
-    mine.s = cut(put(put(mine.s, mine.army('cascadia').id, { goal: '0,0' }), mine.army('valley').id, { hex: '-30,30' }), me, 35);
+    mine.s = led(put(put(mine.s, mine.army('cascadia').id, { goal: '0,0' }), mine.army('valley').id, { hex: '-30,30' }), me, 35);
     const alone = new Game(mine.api, mine.s).do({ kind: 'endTurn' }).army('basin').hex, [x, y] = alone.split(',').map(Number) as [number, number];
     const near = new Game(mine.api, put(mine.s, mine.army('valley').id, { hex: `${x + 3},${y}` }));
     expect(near.api.sight(near.s).has(near.army('valley').id)).toBe(apart('0,0', `${x + 3},${y}`) <= 12);

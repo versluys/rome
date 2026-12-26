@@ -7,10 +7,17 @@ import tallas from '../../assets/paintings/tallas.webp';
 import { FACTION_NAMES, FACTIONS, HEIR_NAMES, type HeirId } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
 import { h } from '../ui/aar/dom';
-import { button, trouble, type Page } from './page';
+import { button, explained, trouble, type Page } from './page';
 import { FACTION_FACTS } from './words';
 
 export interface Picked { readonly faction?: FactionCode; readonly heir?: HeirId }
+/** The numbers are in the panel of his realm, which has them from the engine (#344). */
+const TO_WIN = [
+  'Regions\tHold half of all regions, your own seat among them, once another faction is eliminated.',
+  `${FACTION_NAMES.basin}\tCan also win by its own goal: the port at the mouth of the Columbia, its seat, and enough regions, all at the same time.`,
+  'Losing\tYou lose when you hold no capital and have no army left.',
+  'How near you are stands under Victory, on the page of your realm. After a win you may play on.',
+].join('\n');
 const HEIRS = Object.keys(HEIR_NAMES) as HeirId[];
 /** Eric's paintings. Almadena and Morivik have no figure yet, so theirs is a piece of the ridge at dusk. */
 const PICTURES: Readonly<Record<FactionCode, string>> = { valley: aquilar, basin: tallas, southland: almadena, cascadia: morivik };
@@ -49,7 +56,7 @@ export function newGamePage(start: (faction: FactionCode, heir?: HeirId) => Prom
       h('span', {}, h('b', { text: 'Strong: ' }), FACTION_FACTS[f].strong), h('span', {}, h('b', { text: 'Weak: ' }), FACTION_FACTS[f].weak))));
   draw();
   return {
-    title: 'New game', backLabel: 'Back to title',
+    title: 'New game', backLabel: 'Back to title', tools: [explained(h('span', { text: 'How to win' }), TO_WIN, 'towin')],
     body: [h('fieldset', { class: 'factions' }, h('legend', { text: 'Which people do you lead?' }), ...cards)],
     foot: h('footer', { class: 'foot' }, heirs, wrong, say, begin),
   };

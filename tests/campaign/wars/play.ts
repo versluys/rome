@@ -51,6 +51,8 @@ export interface Row {
   south: South[];
   /** Turns in which a faction the computer runs held its seat with nobody inside, neither an army nor a garrison. */
   bare: number;
+  /** The turn in which each other faction was eliminated, and how and when the campaign ended for the player (#344). */
+  out?: Partial<By>; end?: { how: 'regions' | 'goal' | 'lost'; turn: number };
 }
 export interface Hit { turn: number; by: FactionCode; men: number; units: number; foe: number; place: boolean; seat: boolean; won: boolean }
 export interface South { copper: number; tin: number; bronze: number; iron: number; arms: number; armor: number; ships: number; short: boolean; aim: boolean; coin: number; why?: string }
@@ -177,6 +179,7 @@ export function play(level: string, player: FactionCode, kind: Kind, seed: numbe
   for (let t = 0; t < turns; t++) {
     if (kind === 'average') act();
     if (kind === 'navy') for (const h of engine.sea!.harbors(s)) for (const o of h.offers ?? []) while (navy(s, player) < rules.STEWARD_FLEET * 100 && go({ kind: 'build', harbor: h.id, t: o.t })) { /* one more */ }
+    if (s.out?.[player] !== undefined) break; // lost: no order is taken any more
     go({ kind: 'endTurn' });
     for (const c of caravansOf(s)) if (c.to === 'basin' && c.load.tin) {
       if (!sent.has(c.id)) { sent.add(c.id); row.tin += c.load.tin; if (c.from !== 'southland') row.stray += c.load.tin; row.loads.push({ id: c.id, turn: s.turn, from: c.from, tin: c.load.tin, sea: false }); }
@@ -188,6 +191,9 @@ export function play(level: string, player: FactionCode, kind: Kind, seed: numbe
     look();
   }
   for (const [by, x] of running) row.aims.push({ by, on: x.on, place: land.placeById.get(x.aim.place)!.name, from: x.aim.since, to: s.turn, marched: x.marched, how: 'running' });
+  const { [player]: gone, ...others } = s.out ?? {};
+  row.out = others;
+  if (s.victory) row.end = s.victory; else if (gone !== undefined) row.end = { how: 'lost', turn: gone };
   row.others = seen.battles - start.battles; row.taken = seen.taken - start.taken; row.gains = gains;
   return row;
 }
