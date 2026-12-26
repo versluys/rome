@@ -957,7 +957,7 @@ What was tried and not taken: the computer sending in only as many units as fit,
 
 ## The generals of a grand battle (issue #369)
 
-Eric commands three armies of a side of about 5,000 men with broad orders: he points at an army, then at its target. The general of that army does the rest. The code is in `src/sim/generals.ts`. It only gives units the orders a player could give them; how units fight is unchanged.
+Eric commands three armies of a side of about 5,000 men with broad orders: he points at an army, then at its target. The general of that army does the rest. The code is in `src/sim/generals.ts`. It only gives units the orders a player could give them. One rule for units is new, and it applies only in such a battle: what the place of its army does to a unit's nerve (Set, backed, struck, below).
 
 **When it applies.** Only for a side whose army list has `commands`. A battle without them runs none of this and is the same to the last bit. An enemy without `commands` counts as one army, number 0. Each army has its own general, banner, rally, death shock and last stand: the death of a general shakes his own army only.
 
@@ -986,9 +986,25 @@ An army on its way that has an enemy within 65 m of its foot stops and fights hi
 
 **Relief in the open field.** A unit in the fight that is shaken, wavers or has lost a quarter of its men makes room for one behind it with clearly more men left. The fresh one attacks first. The tired one leaves when he is there, and rests 45 m further back for at least 30 s.
 
-**Going round.** The way is looked up on squares of 20 m. It stays 130 m from enemy units where it can, 170 m from his missile troops, and only 65 m from units that are in a fight already (`FEAR`, `FEAR_SHOT`, `FEAR_BUSY`). He strikes from a point 70 m beside the end of the enemy's line. The army goes in a narrow column and at a jog (three quarters of the run of its slowest unit). If less than 35 m is left between that point and the edge of the field, or another enemy army stands there, the way is `closed`. The end he goes for is fixed when the order comes: an enemy who turns to face him meets him in front.
+**Going round.** The way is looked up on squares of 20 m. It stays 130 m from enemy units where it can, 170 m from his missile troops, and only 65 m from units that are in a fight already (`FEAR`, `FEAR_SHOT`, `FEAR_BUSY`). He strikes from a point 70 m beside the end of the enemy's line. The army goes in a narrow column and at a jog (nine tenths of the run of its slowest unit). If less than 35 m is left between that point and the edge of the field, or another enemy army stands there, the way is `closed`. The end he goes for is fixed when the order comes: an enemy who turns to face him meets him in front.
 
 **Preview and time.** `previewArmy` gives the way he would take and the seconds until the order is carried out: for `attack` and `round` until his men strike, for the others until he stands there. It uses the same code as the order, changes nothing and takes about 0.1 ms. From the middle of a fight he cannot say when, so `eta` is null.
+
+### Set, backed, struck
+
+Without this rule it hardly mattered what the player ordered: an army that waited behind another was missing in the fight, and a fresh army that came into the side of an enemy did not win much faster than one that came on from the front. Three things now move the morale of units (`hearts`, the field `heart` on a unit). Strikes, armor and losses are untouched.
+
+| | When | Morale |
+|---|---|---|
+| Set | An army has the order `hold` and has stood in its place for 10 s (`SET_TIME`). Counts for its foot within 55 m of its place | plus 3 (`SET`) |
+| Backed | A friend with the order `support` for this army is within 160 m (`BACK_R`) | plus 3 (`BACKED`) |
+| Struck | An army has been in a fight for 20 s (`STRUCK_AFTER`), and another with the order `round` comes into its side or rear with its foot | minus 10 (`STRUCK`) for its units within 100 m of the hit, back to 0 evenly over 60 s |
+
+A blow of 10 makes units break that have lost a quarter of their men. The others hold. Men who run from a blow run on: for the first 42 s nobody rallies them, not even their general (`NO_RALLY`). Before that rule he brought a whole army back after 16 s, and the blow was wasted.
+
+What follows from it: an army that attacks an equal one that is set has the worse of it. Two against one, one from the front and one round the side, beats an army that is set. An army that goes round an enemy who has nobody else to fight is met on the way and has the worse of it. So the enemy is held first and struck then.
+
+Only the order `round` strikes. An army that attacks, and laps round the end of an enemy's line on the way, does what it always did there. The one who strikes gets nothing himself, and he strikes once for each order. All three rules are the same for both sides and for an enemy without `commands`, who can be struck but is never set or backed.
 
 ### What he tells
 
@@ -1006,6 +1022,7 @@ A general speaks at most once in 15 s. Only `help`, `broken` and `fellBack` brea
 
 With `setAI` on, a side with `commands` has a commander who gives the same six orders (`chief`). He looks round every 3 s and leaves an army alone for 30 s after an order, unless its general is through with it or an enemy army comes at one of his that nobody looks after. In this order:
 
+0. Before any of his is in a fight, and while every enemy army only stands in its place: the nearest army attacks one of them, and another goes round its open end meanwhile, if it can strike within 240 s (`CHIEF_WIDE`). He does not do this when the enemy has an army on the move or in reserve: he would be weaker everywhere while his own walks.
 1. An enemy army nobody looks after, within 170 m of one of his (`CHIEF_NEAR`): the reserve meets it, or else an idle army, or one of two that go for the same enemy.
 2. An army that is through with its order helps the friend who has it worst: round the enemy's flank if he can strike within 110 s, else straight on.
 3. Once every enemy army is in a fight, the reserve strikes the flank of the one that presses a friend hardest.

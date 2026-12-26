@@ -27,13 +27,22 @@ export const FEAR = 130, FEAR_SHOT = 170, FEAR_BUSY = 65, FLANK_OFF = 70, FLANK_
 /** Falling back with the enemy near (THREAT metres): one line walks STEP_BACK metres behind the other while that one faces him, then they change, at the latest after STEP_TIME seconds. */
 export const THREAT = 130, STEP_BACK = 45, STEP_TIME = 26;
 /** On his way round the men jog: this share of the pace of the slowest unit at a run. */
-export const JOG = 0.75;
+export const JOG = 0.9;
 /** The second line joins the fight after COMMIT seconds. As long as another enemy army that nobody fights is within LOOM metres, half of it waits for him. */
 export const COMMIT = 40, LOOM = 260;
-/** The computer's commander (setAI): see `chief`. He counts an enemy army within CHIEF_NEAR metres as coming for him, and sends nobody round a flank who needs more than CHIEF_ROUND seconds. */
-export const CHIEF_EVERY = 90, CHIEF_WAIT = 30, CHIEF_NEAR = 170, CHIEF_ROUND = 110;
+/** The computer's commander (setAI): see `chief`. He counts an enemy army within CHIEF_NEAR metres as coming for him, and sends nobody round a flank who needs more than CHIEF_ROUND seconds, or CHIEF_WIDE before the fight has begun. */
+export const CHIEF_EVERY = 90, CHIEF_WAIT = 30, CHIEF_NEAR = 170, CHIEF_ROUND = 110, CHIEF_WIDE = 240;
 /** An army that asks for help and is down to SAVE of its men goes SAVE_BACK metres back by itself, once in a battle. */
 export const SAVE = 0.5, SAVE_BACK = 140;
+/**
+ * What makes an order worth giving (`hearts`), in points of morale. An army that has stood in its place for SET_TIME seconds and holds it is set: its foot there gets SET.
+ * An army with a friend in support within BACK_R metres is backed: all of it gets BACKED.
+ * An army that goes round an enemy (`round`) and comes into his side with its foot strikes him, if he has been in a fight with somebody else for STRUCK_AFTER seconds:
+ * his units within STRUCK_R metres of the hit lose STRUCK, and get it back evenly over STRUCK_TIME seconds.
+ */
+export const SET = 3, SET_TIME = 10, BACKED = 3, BACK_R = 160, STRUCK = 10, STRUCK_R = 100, STRUCK_TIME = 60, STRUCK_AFTER = 20;
+/** Men who have just been struck run on: nobody rallies them, and they do not rally themselves, while the blow still costs them more than this. */
+export const NO_RALLY = -3;
 /** He asks for units back that the player has left standing for LEFT_TIME seconds when an enemy is within LEFT_NEAR metres of them. */
 export const LEFT_TIME = 15, LEFT_NEAR = 80;
 /** `done`: this share of the foot is within DONE_NEAR metres of its place, and no enemy is within DONE_CLEAR metres, for DONE_TIME seconds. */
@@ -59,6 +68,8 @@ interface Troop {
   homeX: number; homeZ: number; order: Order; engaged: boolean; moving: boolean; running: boolean; runToggle: boolean; fire: number; rallies: number; meleeT: number; waverT: number; told: number; halted: boolean;
   form: string; loose: boolean; guard: boolean; skirmish: boolean; fireAtWill: boolean; fireTarget: Troop | null; lastContact: number;
   post: { x: number; z: number; fa: number; slack: number } | null; soldiers: Man[];
+  /** Points of morale its army's place in the battle gives it or costs it, and when it was last struck in the side by a fresh army (`hearts`). */
+  heart?: number; struckT?: number;
 }
 interface Mind { engage: boolean; engageT: number; hold?: boolean; eager?: boolean; wing?: ((u: Troop) => void) | null }
 /** Whose banner a unit follows: a side's, or that of one of its armies. */
@@ -100,6 +111,8 @@ interface Army {
   swaps: { out: Troop; by: Troop; t: number }[]; rest: Map<Troop, number>;
   /** Seconds it has had less than BROKEN of its men; and the enemy army he attacks was broken already when the order came, so he goes on until nobody of it is left. */
   lowT: number; mop: boolean;
+  /** Since when he has stood in the place he holds (0: he does not). */
+  setT: number;
   /** His last order is done or has come to nothing; when the computer's commander last gave him one; and whether he has gone back by himself already. */
   over: boolean; toldT: number; saved: boolean;
   /** Units in the player's hand: how many orders each had, and since when it has had no new one. */
@@ -130,6 +143,7 @@ export function makeGenerals(E: Engine) {
   /** Before the units are made: a banner for each side, or for each army of a side with `commands`. The first army of a side has the side's own place in the lists. */
   function hosts(): void {
     const S = E.S;
+    alone[0] = alone[1] = 0;
     S.hosts = [{ side: 0, army: 0, spec: null }, { side: 1, army: 0, spec: null }]; S.commands = [[], []]; S.reports = []; S.generals = [];
     S.armies.forEach((A, sd) => A.commands?.forEach((spec, i) => {
       const k = i ? S.hosts.length : sd; S.hosts[k] = { side: sd as Side, army: i, spec };
@@ -150,7 +164,7 @@ export function makeGenerals(E: Engine) {
       for (const u of units) { u.army = h.army; u.inHand = false; }
       const C: Army = { slot, side: h.side, i: h.army, units, start: units.reduce((n, u) => n + u.start, 0), lines: [], across: 1, pitch: 0, lat: new Map(), key: '',
         order: { kind: 'hold', x: 0, z: 0 }, given: false, since: 0, plan: null, leg: 0, planT: -99, hot: false, hotT: 0, calm: 0, volleyT: 0, charge: false, standT: 0, x: 0, z: 0, a, men: 0,
-        sent: new Map(), swaps: [], rest: new Map(), lowT: 0, mop: false, over: false, toldT: -99, saved: false, left: new Map(), inside: false, cover: null, coverT: 0, state: 'waiting', mood: 'even', moodT: 0, balance: 0.5, foe: null, eta: null, helper: null, wants: [], said: new Map(), saidT: -99, placed: false,
+        sent: new Map(), swaps: [], rest: new Map(), lowT: 0, mop: false, setT: 0, over: false, toldT: -99, saved: false, left: new Map(), inside: false, cover: null, coverT: 0, state: 'waiting', mood: 'even', moodT: 0, balance: 0.5, foe: null, eta: null, helper: null, wants: [], said: new Map(), saidT: -99, placed: false,
         view: { general: h.spec.general, units: units.map(u => u.id), order: { kind: 'hold', x: 0, z: 0 }, state: 'waiting', men: 0, start: 0, x: 0, z: 0, facing: a, balance: 0.5, foe: null, eta: null, helper: null } };
       const m = middle(units.filter(ready)) ?? [0, 0]; [C.x, C.z] = m;
       S.generals.push(C); drawUp(C); S.commands[h.side][h.army] = C.view;
@@ -665,6 +679,17 @@ export function makeGenerals(E: Engine) {
       const ways = (['left', 'right'] as const).map(hand => ({ hand, p: planFor(C, { kind: 'round', foe: k, hand }) })).filter(w => !w.p.refused).map(w => ({ ...w, t: etaOf(C, w.p) })).sort((a, b) => a.t - b.t)[0];
       return !!ways && ways.t <= most && tell(C, { kind: 'round', foe: k, hand: ways.hand });
     };
+    // 0. an enemy who only stands and waits is not just run into from the front: the nearest of his goes for one army, and another goes round its open end meanwhile.
+    // Not when one of the enemy's armies is on the move or in reserve: he would be weaker everywhere while his own walks
+    const stands = (k: number): boolean => { const G = general(1 - side, k); return !!G && !!G.setT && S.t - G.setT >= SET_TIME; };
+    if (him.every(f => stands(f.k)) && !mine.some(C => C.hot || C.order.kind === 'round')) {
+      const free = mine.filter(C => may(C) && C.order.kind !== 'fallBack'); let best: { C: Army; D: Army; k: number; hand: 'left' | 'right' } | null = null, bt = CHIEF_WIDE;
+      if (free.length > 1) for (const f of him) {
+        const D = free.reduce((a, b) => (far(b, f) < far(a, f) ? b : a));
+        for (const C of free) if (C !== D) for (const hand of ['left', 'right'] as const) { const p = planFor(C, { kind: 'round', foe: f.k, hand }), t = p.refused ? 1e9 : etaOf(C, p); if (t < bt) { bt = t; best = { C, D, k: f.k, hand }; } }
+      }
+      if (best && tell(best.C, { kind: 'round', foe: best.k, hand: best.hand })) { if (goal(best.D) !== best.k) tell(best.D, { kind: 'attack', foe: best.k }); else best.D.toldT = S.t; }
+    }
     // 1. an enemy army nobody looks after comes up to one of his: the reserve meets it, or else an army that stands idle, or the nearest that is not in a fight yet
     for (const f of him) {
       if (on(f.k) || !mine.some(C => far(C, f) < CHIEF_NEAR)) continue;
@@ -691,11 +716,30 @@ export function makeGenerals(E: Engine) {
     return n < all * BROKEN;
   }
 
+  // ---------- set and struck ----------
+  /** Since when the foot of a side without generals has been in a fight (0: it is not). */
+  const alone = [0, 0];
+  /** What is left of a blow into its side, in points of morale. */
+  const blow = (u: Troop): number => (u.struckT === undefined ? 0 : STRUCK * Math.max(0, 1 - (E.S.t - u.struckT) / STRUCK_TIME));
+  /** C comes into the side of enemy army k at f. If that army has been busy with somebody else for a while, the blow goes through it. */
+  function strikes(C: Army, k: number, f: Troop): void {
+    const S = E.S, G = general(1 - C.side, k), long = G ? G.hot && S.t - G.hotT > STRUCK_AFTER : !!alone[1 - C.side] && S.t - alone[1 - C.side]! > STRUCK_AFTER;
+    if (long && S.units.some(o => o.side === C.side && o.host !== C.slot && ready(o) && o.engaged && (E.meleeFoe(o)?.army ?? 0) === k)) for (const o of S.units) if (o.side !== C.side && (o.army ?? 0) === k && dist(o, f) < STRUCK_R) o.struckT = S.t;
+  }
+  /** Once a second for each army: is it set or backed, and what is left of a blow? */
+  function hearts(C: Army): void {
+    const S = E.S, set = C.order.kind === 'hold' && C.placed && C.state !== 'broken'; C.setT = set ? C.setT || S.t : 0;
+    const back = S.generals.some(o => o.side === C.side && o !== C && o.order.kind === 'support' && o.order.friend === C.i && o.state !== 'broken' && hypot(o.x - C.x, o.z - C.z) < BACK_R) ? BACKED : 0;
+    const P = C.setT && S.t - C.setT >= SET_TIME ? places(C, led(C)) : null;
+    for (const u of C.units) { const p = P && u.T.cls === 'inf' && P.get(u), q = p && at(p, C.plan!); u.heart = back + (q && hypot(u.mx - q.x, u.mz - q.z) < HOLD_LEASH ? SET : 0) - blow(u); }
+  }
+
   // ---------- the general thinks ----------
   function think(C: Army): void {
     const S = E.S, us = led(C), all = C.units.filter(ready), near = foesNear(all, C.side), foot = footOf(us);
     // is he in a fight?
-    const front = foesNear(foot, C.side), gap = front.reduce((m, [f, d]) => (E.kiting(f) ? m : Math.min(m, d)), 1e9), touch = all.some(u => u.engaged);
+    // on his way round he does not stop for enemies who are busy, or for bows: he is there to pass them
+    const passes = C.order.kind === 'round' && !C.charge, front = foesNear(foot, C.side).filter(([f]) => !passes || (!f.engaged && melee(f))), gap = front.reduce((m, [f, d]) => (E.kiting(f) ? m : Math.min(m, d)), 1e9), touch = passes ? foot.some(u => u.engaged) : all.some(u => u.engaged);
     if (!C.hot && (touch || gap < MEET)) {
       meet(C, front);
     } else if (C.hot) {
@@ -718,7 +762,7 @@ export function makeGenerals(E: Engine) {
     if (!us.length) { C.eta = null; speak(C); show(C); return; }
     closeUp(C, us);
     if (!C.hot && C.state !== 'broken' && C.key) fill(C);
-    act(C, us, near, gap);
+    act(C, us, near, gap); hearts(C);
     speak(C); show(C);
   }
   /** The fight begins. */
@@ -753,7 +797,8 @@ export function makeGenerals(E: Engine) {
           if (his && S.t - C.hotT > 12) { goOver(C, { kind: 'attack', foe: o.foe }, 'cannot'); C.charge = true; }
           fight(C, us, close(130), near); return;
         }
-        const struck = us.some(u => { const f = u.engaged && u.T.cls !== 'cap' ? E.meleeFoe(u) : null; return !!f && (f.army ?? 0) === o.foe && E.facingDot(f, u.mx, u.mz) < 0.3; });
+        const hit = footOf(us).map(u => (u.engaged ? E.meleeFoe(u) : null)).find((f, i) => !!f && (f.army ?? 0) === o.foe && E.facingDot(f, footOf(us)[i]!.mx, footOf(us)[i]!.mz) < 0.3), struck = !!hit;
+        if (hit) strikes(C, o.foe, hit);
         if (struck || (us.some(u => u.engaged) && S.t - C.hotT > 25)) { goOver(C, { kind: 'attack', foe: o.foe }, struck ? 'done' : 'cannot'); C.charge = true; }
       }
       const shots = us.some(u => u.T.mis && E.unitAmmo(u) > 0);
@@ -835,6 +880,10 @@ export function makeGenerals(E: Engine) {
       if (!C.plan && S.tick === 1) { const p = planFor(C, C.order); if (!p.refused) give(C, C.order, p); }
       if (S.tick % 30 === (k * 7) % 30) think(C); else if ((S.tick + k) % 6 === 0) show(C);
     });
+    if (S.tick % 30 === 0) for (const sd of [0, 1] as const) if (!S.commands[sd].length) { // an enemy without generals
+      let busy = false; for (const u of S.units) if (u.side === sd) { busy ||= u.engaged && u.T.cls === 'inf' && ready(u); if (u.struckT !== undefined) u.heart = -blow(u); }
+      alone[sd] = busy ? alone[sd] || S.t : 0;
+    }
     for (const sd of [0, 1] as const) if (S.aiSides[sd] && S.commands[sd].length && S.tick % CHIEF_EVERY === 11 + sd * 40) chief(sd);
   }
 

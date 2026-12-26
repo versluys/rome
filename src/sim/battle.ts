@@ -12,7 +12,7 @@ import { TYPES, ARMIES } from '../data/units';
 import { OFFICERS } from '../data/officers';
 import { FIT_FAR, layZones, reach, readPens, spot, stay } from './deploy';
 import { LATTICE, clear, clipLand, dryLand, findWay, gradeAt, heightAt, openSpot, overWater, pointAt, readGround, roomAlong, steepAt, stepLand, wetAt } from './ground';
-import { makeGenerals } from './generals';
+import { NO_RALLY, makeGenerals } from './generals';
 import { blocked, buildNav, clip, gateDepth, gateOnLine, gateSide, nearWall, open, route, slide, throughGate, walk, WALL_CLEAR } from './walls';
 
 /**
@@ -1207,7 +1207,7 @@ export const SIM = (() => {
     const [, , rr, rb, rcd] = command(host), who = holderName(host, c); let k = 0;
     for (const u of S.units) {
       if (u.side !== side || u.state !== 'routing' || u.n / u.start < 0.25) continue;
-      if (hypot(u.mx - c.x, u.mz - c.z) < rr) { rally(u, rb); k++; }
+      if (hypot(u.mx - c.x, u.mz - c.z) < rr && !(u.heart < NO_RALLY)) { rally(u, rb); k++; }
     }
     S.rallyCd[host] = rcd;
     event(side, k ? `${who} rallies ${k} unit${k > 1 ? 's' : ''}!` : `${who} calls the rally, but no routing units are near`, 'cap');
@@ -2184,6 +2184,7 @@ export const SIM = (() => {
   function situation(u) {
     const T = u.T, frac = u.n / u.start;
     let m = T.mor + u.rallyBonus + u.F.mor - u.capShock;
+    if (u.heart) m += u.heart; // what its army's place in a grand battle does to it (#369, generals.ts); never set without `commands`
     m -= casualtyPenalty(1 - frac);
     m -= Math.min(5, u.recent * 0.15);
     m -= Math.min(3, u.fire * 0.06);
@@ -2244,7 +2245,7 @@ export const SIM = (() => {
     u.morale = m;
     if (u.state === 'routing') {
       if (frac < 0.3) u.mlabel = 'Shattered';
-      else if (u.routT > 10 && u.rallies < 2 && nearestEnemyUnitDist(u) > 60 && rnd() < 0.12) rally(u);
+      else if (u.routT > 10 && u.rallies < 2 && !(u.heart < NO_RALLY) && nearestEnemyUnitDist(u) > 60 && rnd() < 0.12) rally(u);
     }
   }
 
