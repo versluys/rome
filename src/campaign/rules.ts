@@ -172,7 +172,7 @@ export const TRAIN_TURNS = { light: 1, foot: 2, best: 3 } as const;
 
 // ---- Stewards, who run the factions nobody plays. All first guesses. ----
 
-/** A steward's army goes for an enemy when it has at least this many men for a hundred of his. */
+/** A steward's fleet goes for a player's when it has at least this much of its worth, in a hundred. Armies go by STEWARD_EVEN. */
 export const STEWARD_ODDS_PERCENT = 80;
 /** It goes for an army in its land that is at most this many turns of marching away. */
 export const STEWARD_TURNS = 3;
@@ -212,7 +212,7 @@ export const AIM_GUARD = 24;
 /** While he has an aim, or more coin than STEWARD_COIN.plenty, the grain he buys may cost this share of the coin that comes in, in a hundred, instead of STEWARD_FEED_PERCENT. Without it Almadena, which buys most of its bread, sat on 6,000 coin and could not make good its losses. */
 export const AIM_FEED_PERCENT = 75;
 
-/** First guess: a little better than even. Against another steward's men he goes by the odds of the rule that settles the battle, and wants to win so many in a hundred. Against the player's he counts men (STEWARD_ODDS_PERCENT). */
+/** First guess: a little better than even. Against anybody's men he goes by the odds of the rule that settles the battle, garrison, wall and stand counted, and wants to win so many in a hundred. */
 export const STEWARD_EVEN = 55;
 
 /** With less coin than `short` he raises taxes, with more than `plenty` he lowers them. */

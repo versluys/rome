@@ -1,8 +1,8 @@
 // War aims (#342): what a faction nobody plays is at war for. One place at a time, chosen by worth, strength and distance, kept
-// over several turns and saved with the campaign. Looked at once when a turn begins, before anybody marches:
+// over several turns and saved with the campaign. Looked at when a turn begins, before anybody marches:
 //   1. Without an aim he now and then chooses one.
 //   2. The armies it takes meet in a capital on the way and become one. One stays to guard the seat.
-//   3. That one sets out when it expects to win, by the rule that settles battles, and goes on while it still does.
+//   3. That one sets out when it expects to win, by the rule that settles battles, and goes on while it still does. It asks again before each march.
 //   4. The aim ends with the place taken, and is dropped when it is hopeless, takes too long, or the seat is in danger.
 // treasurer.ts raises the men, stewards.ts moves the armies. Nothing here is ever told to the player.
 import { FACTIONS, seasonOf, type CampaignArmy, type CampaignState, type CampaignUnit, type WarAim } from '../shared/campaign';
@@ -23,6 +23,8 @@ import { holds, type Port } from './water';
 type Units = readonly CampaignUnit[];
 /** Of a hundred battles so many are won by the attackers, by the rule that settles them. Nobody there is no battle. */
 export const odds = (a: Units, foe: Units, how: Circumstance): number => (foe.length ? chances(a, foe, how).chance / 100 : 100);
+/** How a battle with an army is fought: at the gate of its city, against a stand it was ordered to make, or in the open. */
+export const howWith = (l: Land, s: CampaignState, x: CampaignArmy): Circumstance => (cityOf(l, s, x) ? 'gate' : x.stand ? 'stand' : 'open');
 /** The scouts of a campaign saved before Dec 24, 2026 wait where they are to be chased. */
 export const scouts = (a: CampaignArmy): boolean => a.name.endsWith(SCOUTS_NAME);
 /** The armies of a faction that take orders, by id. */
@@ -83,7 +85,7 @@ const inside = (l: Land, s: CampaignState, p: Place): Units => { const a = stron
 /** The chance to take a place and keep the field, in a hundred: at its gate, and against each army of its holder near it, whichever is worst. */
 export function chanceAt(l: Land, s: CampaignState, units: Units, p: Place): number {
   const g = holderOf(s, p), near = s.armies.filter(x => x.faction === g && x.hex !== p.hex && apart(x.hex, p.hex) <= STEWARD_WATCH);
-  return Math.min(odds(units, inside(l, s, p), 'gate'), ...near.map(x => odds(units, x.units, cityOf(l, s, x) ? 'gate' : 'open')));
+  return Math.min(odds(units, inside(l, s, p), 'gate'), ...near.map(x => odds(units, x.units, howWith(l, s, x))));
 }
 /** The armies that go for a place: those that go already and then the strongest, until they are sure enough. One stays at home if he has more than one. */
 function band(l: Land, s: CampaignState, f: FactionCode, p: Place, had: readonly number[] = []): CampaignArmy[] {
@@ -166,13 +168,19 @@ function join(l: Land, start: CampaignState, f: FactionCode, aim: WarAim): Campa
   return come.length ? withArmy(withGarrison(s, at.id, all.filter(u => !come.includes(u))), a.id, { units: inOrder([...a.units, ...come.map(({ since: _, ...u }) => u)]) }) : s;
 }
 
+/** An army on its way still expects to win the place, and may still want it from whoever holds it now. Asked when a turn begins and again before it marches: a battle may have come in between, or the place changed hands. */
+export function worthIt(l: Land, s: CampaignState, a: CampaignArmy, aim: WarAim): boolean {
+  const p = l.placeById.get(aim.place);
+  return !!p && mayWant(l, withAim(s, a.faction, undefined), a.faction, p) && chanceAt(l, s, a.units, p) >= STEWARD_EVEN;
+}
+
 /** What has become of an aim by the start of a turn. */
 function pursue(l: Land, start: CampaignState, f: FactionCode, aim: WarAim): CampaignState {
   const p = l.placeById.get(aim.place), drop = withAim(start, f, undefined);
   if (!p || !mayWant(l, drop, f, p) || start.turn - aim.since >= AIM_TURNS) return drop;
   if (aim.stage === 'attack') {
     const out = armiesOf(start, f).filter(a => aim.armies.includes(a.id));
-    if (!out.length || inDanger(l, start, f, aim.armies) || chanceAt(l, start, out[0]!.units, p) < STEWARD_EVEN) return drop;
+    if (!out.length || inDanger(l, start, f, aim.armies) || !worthIt(l, start, out[0]!, aim)) return drop;
     return out.length === aim.armies.length ? start : withAim(start, f, { ...aim, armies: out.map(a => a.id) });
   }
   let s = join(l, start, f, aim), all = band(l, s, f, p, aim.armies), { muster } = aim;
@@ -200,6 +208,6 @@ export function setAims(l: Land, start: CampaignState): CampaignState {
 export function onward(l: Land, s: CampaignState, a: CampaignArmy, aim: WarAim): string[] {
   const p = l.placeById.get(aim.place);
   if (!p) return [];
-  const bars = s.armies.filter(x => x.faction !== a.faction && !friends(l, s, a.faction, x.faction) && apart(x.hex, a.hex) <= 2 && odds(a.units, asOne(sideOf(l, s, x)).units, cityOf(l, s, x) ? 'gate' : 'open') >= STEWARD_WAR.sure);
+  const bars = s.armies.filter(x => x.faction !== a.faction && !friends(l, s, a.faction, x.faction) && apart(x.hex, a.hex) <= 2 && odds(a.units, asOne(sideOf(l, s, x)).units, howWith(l, s, x)) >= STEWARD_WAR.sure);
   return [...new Set([p.hex, ...bars.sort((x, y) => apart(x.hex, a.hex) - apart(y.hex, a.hex) || x.id - y.id).map(x => x.hex)])];
 }

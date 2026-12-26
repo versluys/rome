@@ -402,17 +402,17 @@ Eric, Dec 23: the other factions "defend, and retake lost ground". Since #326 th
 
 He moves each army once, when the player ends his turn, in the order of their ids together with the player's own armies that walk on. For each army he takes the first of these that applies:
 
-1. **It is marching on the war aim:** it goes on. The seat is looked after before that, see "Defense comes first" below.
+1. **It is marching on the war aim:** it goes on as long as it still expects to win, see "Attacking" below. The seat is looked after before that, see "Defense comes first".
 2. **Its post is in danger:** an enemy within 12 hexes of it that this army cannot beat. It stays at its post or goes back there. So no capital that is threatened loses its army. The player's armies count wherever they stand, those of others only in his land: two neighbors at their posts would otherwise keep each other there for ever.
 3. **There is something to march at:** the nearest by march of
    - an enemy army in his faction's land (every region it holds or held at the start), at most 3 turns away, that this army can beat;
    - a capital somebody has taken from his faction, or a town in a region that is still its own, with nobody inside or a garrison this army can beat.
 
-   What it is already marching at comes first as long as it is on this list, so an army never turns to and fro between two. While the main force is away, the army that guards the seat goes no farther than one turn for either.
-4. **It is called to the war aim:** it goes to where the armies meet.
+   What it is already marching at comes first as long as it is on this list, so an army never turns to and fro between two. An army that is called to a war aim leaves the place of that aim alone until all have met, and still defends its land otherwise. While the main force is away, the army that guards the seat goes no farther than one turn for either.
+4. **It is called to the war aim:** it goes to where the armies meet, unless somebody has taken that city this turn.
 5. **It goes back to its post.**
 
-- **It can beat** the player's men when it has at least 80 for each 100 of theirs. For an army in its city he counts everybody inside. He does not allow for the wall or the stand. Against another steward's men he asks the rule that settles the battle, and wants to win 55 in a hundred. This is for defense. A war aim always goes by the rule that settles battles, against the player too.
+- **It can beat** those whom it would beat 55 times in a hundred by the rule that settles battles, the player's men like anybody's. For an army in its city he counts everybody inside and the wall, and for one that was ordered to make a stand the stand. An army that is near his post he judges in the open, because it would have to come to him. *Before (#342):* against the player he counted men, 80 for each 100. One attack in six on a player who plays was then hopeless.
 - **The posts** are the faction's seat and then the border capital its second army started at. Each has one army: whoever stands there, or else whoever is on the way there, or else the first by id who has no post yet. So nobody changes places when an army marches out or comes home. All others belong at the seat. Armies that are out for the war aim hold no post, so whoever stays behind goes to the seat first. When a post is lost, the seat, and then any capital the faction still has.
 - **Winter.** His armies do not walk onto a closed pass, do not end the autumn on one, and take another target or go home when the way is shut.
 - **Men who fled into a capital** come out again as an army when they are at least 200 more than the garrison such a place has at the start, and no enemy near is too strong for them. That garrison never leaves. Fewer men stay inside for good, so a chased band ends as part of a garrison.
@@ -420,7 +420,7 @@ He moves each army once, when the player ends his turn, in the order of their id
 
 ### War aims
 
-#342. A faction the computer runs has at most one war aim: a capital or town it wants. It is saved with the campaign (`aims`). He looks at it when a turn begins, before anybody marches (`src/campaign/aims.ts`). This took the place of the single army that now and then set out for a weak place.
+#342. A faction the computer runs has at most one war aim: a capital or town it wants. It is saved with the campaign (`aims`). He looks at it when a turn begins, before anybody marches (`src/campaign/aims.ts`), and an army on its way looks again before it marches. This took the place of the single army that now and then set out for a weak place.
 
 **Choosing.** Without an aim he looks for one in some of the turns outside winter (`STEWARD_WAR.looks`), so there are pauses. He weighs every place at most `STEWARD_WAR.turns` turns of marching from his strongest army.
 
@@ -436,7 +436,7 @@ He moves each army once, when the player ends his turn, in the order of their id
 
 **Defense comes first.** One army always stays, and stands at the seat before the others leave. It may only be missing when no enemy army within 24 hexes could take the seat from its garrison. When an enemy comes near the seat who would take it from those who stayed, the aim is given up and the army turns back.
 
-**Attacking.** The army sets out when it expects to win at least `STEWARD_WAR.sure` battles in a hundred, by the rule that settles them, never in winter. Then it goes straight for the place. When an enemy bars the way and there is no way round, it attacks him if it is as sure of that.
+**Attacking.** The army sets out when it expects to win at least `STEWARD_WAR.sure` battles in a hundred, by the rule that settles them, never in winter. Then it goes straight for the place. It asks again each time before it marches, because a battle may have come first or the place may have changed hands: it goes on only while it wins 55 in a hundred there and he may still want the place from whoever holds it now. When an enemy bars the way and there is no way round, it attacks him if it is as sure of that.
 
 **Giving up.** The aim ends when the place is his. He drops it when the chance has fallen under 55 in a hundred on the march or 40 while gathering, when nobody is left to go, when somebody he cannot beat, or snow, bars every way, when he may no longer want the place, and after 10 turns in any case. Armies then go back to their posts, and he may choose again.
 
@@ -732,7 +732,6 @@ All in `src/campaign/rules.ts`, except the six hexes round an army, which are in
 | Settling: the luck of one unit | 10 to 190 in a hundred for the winner, 50 to 150 for the beaten | By eye. The other numbers of the rule are measured |
 | Garrisons | 1, 2 and 3 units at sizes 3, 4 and 5, and one more in the seat | The Lead's guess. He can settle every one of them since #326 |
 | The second army | 2 foot, 1 skirmishers, 1 archers | Big enough that a main army has to fight it |
-| Stewards: can beat | 80 men for each 100 | At 100, Tallas's 576 would never come out against Morivik's 647 |
 | Stewards: how far they go for an army | 3 turns of marching | Beyond that he is gone before they arrive |
 | Stewards: near a post | 12 hexes | The distance at which the player sees an army |
 | Stewards: men who come out of a capital | 200 more than the garrison | So that a chased band stays inside |
@@ -746,7 +745,7 @@ All in `src/campaign/rules.ts`, except the six hexes round an army, which are in
 | War aims: a seat without a guard | no enemy within 24 hexes who could take it | About a summer's march on fair ground |
 | War aims: bread | 75 in 100 of the coin that comes in | See "How a steward keeps house" |
 | Stewards: whom they spare | under 60 in a hundred of the land it began with | So that nobody is finished off by them. Kept from #326 |
-| Stewards: can beat another steward | 55 battles in a hundred | A little better than even |
+| Stewards: an army can beat | 55 battles in a hundred | A little better than even. The same against the player since #342, where it was 80 men for each 100 |
 | Where an army is seen in full, and roughly | 3 and 12 hexes | See "The fog of war" |
 | Round his land | 4 hexes | The same |
 | The city wall | 400 m across, gate 30 m, 14 m in front of the first row, rows of at most 240 m | The Sim measured that the shape and a gate of 25 to 40 m hardly matter |
@@ -935,48 +934,66 @@ What the freight for 6 copper to Almadena costs, in coin. The metal itself is 24
 
 ### Wars between the others
 
-**With war aims (#342), Dec 25.** On the real map, 48 campaigns of 60 turns (15 years) for each kind of player: 12 seeds for each of the four factions as the player, at the middle setting. The same seeds were played with the rules from before #342. The columns "now" are with trade ships (#316) in the game. The idle player only ends his turns. The other one is a script, simpler than any player: he feeds and trains, joins his armies, takes back what he lost and goes for weak capitals.
+**With war aims (#342), Dec 25.** On the real map, 48 campaigns of 60 turns (15 years) for each kind of player: 12 seeds for each of the four factions as the player, at the middle setting. The same seeds were played with the rules from before #342. The columns "now" are with trade ships (#316) in the game, and since stewards ask the odds before every attack. The idle player only ends his turns. The other one is a script, simpler than any player: he feeds and trains, joins his armies, takes back what he lost and goes for weak capitals.
 
 | | Idle, before | Idle, now | Playing, before | Playing, now |
 |---|---|---|---|---|
-| Land of a player's Aquilar after 5, 10 and 15 years (starts with 14) | 12.8, 11.1, 9.1 | 10.2, 8.0, 8.0 | 15.2, 14.9, 15.3 | 14.3, 14.6, 13.8 |
-| Of a player's Tallas (15) | 13.8, 12.8, 11.6 | 11.6, 9.0, 8.1 | 15.6, 15.4, 16.1 | 15.1, 13.8, 12.5 |
-| Of a player's Almadena (14) | 13.2, 12.0, 11.0 | 12.5, 11.2, 10.3 | 14.6, 14.8, 14.1 | 14.5, 14.9, 14.0 |
-| Of a player's Morivik (11) | 10.5, 9.5, 8.8 | 9.6, 7.9, 7.1 | 11.5, 11.5, 11.4 | 11.8, 11.2, 11.4 |
-| Attacks on the player in a campaign | 3.2 | 5.1 | 38.0 | 31.2 |
-| Of these won by the attacker, in a hundred | 100 | 99 | 79 | 81 |
-| Attacker and defender, men (middle one) | 453 on 93 | 716 on 140 | 337 on 141 | 417 on 155 |
-| Attacks on his seat, all 48 campaigns | 1 | 35 | 7 | 26 |
-| Campaigns that ended with the player's seat lost | 1 | 33 | 0 | 12 |
-| Campaigns that ended with a steward's seat lost | 0 | 2 | 1 | 0 |
-| Longest time without an attack on him, turns (middle, longest) | 32, 55 | 27, 48 | 7, 11 | 8, 16 |
-| Fewest regions of any faction at any time | 7 | 6 | 7 | 7 |
-| Places the stewards take from each other in a campaign | 23.1 | 27.3 | 19.8 | 25.1 |
-| Turns of 60 with a road open for tin (fewest) | 57.4 (17) | 45.4 (5) | 58.1 (43) | 57.2 (44) |
-| An end of turn, ms (longest) | 37 (264) | 53 (373) | 49 (491) | 59 (280) |
+| Land of a player's Aquilar after 5, 10 and 15 years (starts with 14) | 12.8, 11.1, 9.1 | 10.3, 8.2, 8.0 | 15.2, 14.9, 15.3 | 14.4, 13.8, 12.5 |
+| Of a player's Tallas (15) | 13.8, 12.8, 11.6 | 11.4, 8.6, 8.0 | 15.6, 15.4, 16.1 | 14.6, 14.4, 14.2 |
+| Of a player's Almadena (14) | 13.2, 12.0, 11.0 | 12.5, 11.4, 9.6 | 14.6, 14.8, 14.1 | 14.0, 13.8, 13.5 |
+| Of a player's Morivik (11) | 10.5, 9.5, 8.8 | 9.5, 7.9, 7.2 | 11.5, 11.5, 11.4 | 11.8, 11.3, 11.3 |
+| Attacks on the player in a campaign | 3.2 | 5.3 | 38.0 | 26.5 |
+| Of these won by the attacker, in a hundred | 100 | 99 | 79 | 97 |
+| Attacker and defender, men (middle one) | 453 on 93 | 716 on 140 | 337 on 141 | 512 on 135 |
+| Attacks on his seat, all 48 campaigns | 1 | 36 | 7 | 29 |
+| Campaigns that ended with the player's seat lost | 1 | 34 | 0 | 10 |
+| Campaigns that ended with a steward's seat lost | 0 | 0 | 1 | 0 |
+| Longest time without an attack on him, turns (middle, longest) | 32, 55 | 27, 48 | 7, 11 | 8, 23 |
+| Fewest regions of any faction at any time | 7 | 6 | 7 | 6 |
+| Places the stewards take from each other in a campaign | 23.1 | 24.1 | 19.8 | 22.0 |
+| Turns of 60 with a road open for tin (fewest) | 57.4 (17) | 45.6 (5) | 58.1 (43) | 58.0 (50) |
+| An end of turn, ms (longest) | 37 (264) | 52 (328) | 49 (491) | 59 (294) |
 
-**What becomes of a war aim.** There are about 31 in a campaign, all stewards together. Of a hundred 60 end with the place taken, 36 are dropped and 4 take too long. One lasts 3.5 turns. Against an idle player 91 in a hundred succeed, against one who plays 71. Tallas wanted its port at the Columbia mouth or that port's region 327 times and took it 121 times, at least once in 65 of the 72 campaigns in which a steward runs it.
+**What becomes of a war aim.** There are about 31 in a campaign, all stewards together. Of a hundred 58 end with the place taken, 38 are dropped and 4 take too long. One lasts 3.5 turns. Against an idle player 92 in a hundred succeed, against one who plays 77. Tallas wanted its port at the Columbia mouth or that port's region 280 times and took it 122 times, at least once in 67 of the 72 campaigns in which a steward runs it.
 
 **How many regions the largest faction holds,** of 54, for the number that will win a campaign (#344). Per campaign:
 
 | | Least | A tenth | A quarter | Half | Three quarters | Nine tenths | Most |
 |---|---|---|---|---|---|---|---|
-| Idle player, after 5 years | 14 | 15 | 16 | 16 | 17 | 18 | 19 |
-| After 10 years | 15 | 16 | 16 | 17 | 20 | 20 | 21 |
-| After 15 years | 15 | 16 | 17 | 18 | 20 | 20 | 21 |
+| Idle player, after 5 years | 15 | 15 | 15 | 16 | 17 | 18 | 19 |
+| After 10 years | 15 | 15 | 16 | 17 | 19 | 20 | 21 |
+| After 15 years | 15 | 16 | 17 | 18 | 20 | 20 | 20 |
 | Playing, after 5 years | 14 | 14 | 15 | 15 | 15 | 16 | 17 |
-| After 10 years | 14 | 14 | 15 | 15 | 16 | 16 | 19 |
-| After 15 years | 14 | 14 | 15 | 15 | 15 | 16 | 17 |
+| After 10 years | 14 | 14 | 15 | 15 | 16 | 16 | 17 |
+| After 15 years | 14 | 15 | 15 | 15 | 16 | 17 | 19 |
 
 - **An idle player loses ground within five years,** most as Aquilar and Tallas, least as Almadena. Almadena's neighbor to the north is its partner Tallas, which does not attack it, so mostly only Aquilar comes.
-- **A player who plays is not wiped out.** The script keeps about what it began with, but for Tallas. Before, it gained a little. It is attacked a little less often, by larger armies.
-- **The script that plays Tallas loses its seat for good in about 3 of 10 campaigns,** mostly to Morivik. With 12 seeds it was 2 before trade ships and 8 with them, which looked like an effect. With 48 other seeds it was 16 before and 14 with them, so it is chance, and the 12 seeds in the table are unlucky ones.
+- **A player who plays is not wiped out.** The script keeps about what it began with. Before, it gained a little. It is attacked less often, by larger armies that nearly always win.
+- **The script that plays Tallas loses its seat for good in about 3 of 10 campaigns,** mostly to Morivik. With 12 seeds it was 2 before trade ships and 8 with them, which looked like an effect. With 48 other seeds it was 16 before and 14 with them, so it was chance. With the 12 seeds in the table it is 2 again. Aquilar's 4 of 12 in the table are chance too: with 40 other seeds it is 8 now and was 7 before stewards asked the odds.
 - **No steward was driven under 60 in a hundred** of its land by the end of any campaign.
-- **An idle player's Tallas cuts its own tin road,** because Aquilar takes Groom and Lahontan from it. That is where the few turns with an open road are. When a steward runs Tallas, a road was open in at least 16 of 60 turns and at least 28 tin came in every campaign.
+- **An idle player's Tallas cuts its own tin road,** because Aquilar takes Groom and Lahontan from it. That is where the few turns with an open road are. When a steward runs Tallas, a road was open in at least 29 of 60 turns and at least 31 tin came in every campaign.
 - **Tin comes from Almadena only,** or from a player who holds one of its mines, as before. The harness also counts loads Tallas moves between its own cities.
 - **The stewards take many places and lose many again.** Between them the front goes back and forth, and the averages hardly move.
 
-**What trade ships changed (#316).** Hardly a campaign went the same way as before, and the averages did not move beyond chance. The same 96 campaigns without trade ships: an idle player ended with 8.0, 7.9, 9.8 and 6.8 regions, the script with 14.4, 14.0, 14.2 and 11.2.
+**Asking the odds before every attack.** Until then a steward counted men against the player, and an army on its way to its aim did not look again before it marched. 120 campaigns of 40 turns with the same seeds before and after:
+
+| | Playing (96 campaigns), before | After | Idle (24), before | After |
+|---|---|---|---|---|
+| Attacks on the player | 2,068 | 1,854 | 114 | 100 |
+| Of these the attacker had less than 40 in a hundred | 341 | 0 | 0 | 0 |
+| By armies on their way to the aim | 1 of 347 | 0 of 372 | 0 | 0 |
+| By armies still gathering | 81 of 528 | 0 of 413 | none | none |
+| By armies with no part in an aim | 259 of 1,193 | 0 of 1,069 | none | none |
+| Attacks on the aim's place by an army still gathering | 78 | 0 | 0 | 0 |
+| Won by the attacker, in a hundred | 81 | 97 | 99 | 100 |
+| Capitals stewards lost to the player, and took back | 1,162, 96% | 1,259, 96% | none | none |
+| To each other, and took back | 731, 94% | 664, 91% | 192, 92% | 171, 91% |
+
+- **It is not duller.** The player who plays is attacked about a tenth less often, and what is gone are attacks that could not succeed. Those that win are a few more than before, 1,801 where it was 1,694.
+- **Stewards still take back what they lost,** nine times in ten or more, and mostly within two turns.
+- **Not covered:** the script never orders a stand, so an attack on one is only in the tests.
+
+**What trade ships changed (#316).** This and the next two parts were measured before stewards asked the odds before every attack. Hardly a campaign went the same way as before, and the averages did not move beyond chance. The same 96 campaigns without trade ships: an idle player ended with 8.0, 7.9, 9.8 and 6.8 regions, the script with 14.4, 14.0, 14.2 and 11.2.
 
 **What the Columbia mouth gives Tallas.** In the 72 campaigns in which a steward runs Tallas, it held the mouth for some time in 66, for 10 turns in the middle one of those, and at the end in 25.
 

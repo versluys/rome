@@ -10,7 +10,7 @@ import { AIM_HOPE, AIM_TURNS, ARMY_UNITS, STEWARD_SPARES, STEWARD_WAR } from '..
 import { FACTIONS, type CampaignArmy, type CampaignState, type CampaignUnit, type SaveFile, type WarAim } from '../../src/shared/campaign';
 import type { FactionCode } from '../../src/shared/hexmap';
 import { land } from './tin';
-import { fed, Game, mainOnly, put, realWorld, reload, row, small, warlike, type Small } from './world';
+import { count, fed, Game, mainOnly, put, realWorld, reload, row, small, warlike, type Small } from './world';
 
 /** Units at full strength, or with so many men. */
 const foot = (id: number, units: number, men = 110, t = 'warband'): CampaignUnit[] => Array.from({ length: units }, (_, i) => ({ id: id + i, t, name: `Foot ${id + i}`, men }));
@@ -147,6 +147,28 @@ describe('gathering', () => {
     expect(armies(g, 'cascadia')[0]!.units).toHaveLength(8);
     expect(g.s.garrisons![HOOD]).toHaveLength(1);
   });
+  it('an army on its way to the meeting does not attack the place alone, and still defends its own land', () => {
+    const g = inside(add(add(want(scene(), { place: HOOD, armies: [1], muster: '60,0' }), 1, 'cascadia', '62,0', foot(100, 10)), 3, 'cascadia', '60,0', foot(300, 2)), HOOD, foot(400, 3));
+    g.s = { ...g.s, regions: { ...g.s.regions, 'r-Hood': 'basin' } };
+    const foe = add(new Game(g.api, g.s), 4, 'basin', '70,0', foot(500, 1));
+    g.do(end);
+    expect(g.s.regions['r-Hood']).toBe('basin');
+    expect(aim(g)?.stage).toBe('gather');
+    expect(armies(g, 'cascadia')[0]!.hex).toBe('60,0');
+    expect(run(g, 1).s.regions['r-Hood']).toBe('cascadia'); // and from there it goes
+    foe.do(end);
+    expect(armies(foe, 'basin').every(a => a.hex !== '70,0')).toBe(true);
+    expect(armies(foe, 'cascadia')[0]!.hex).toBe('70,0');
+  });
+  it('does not march on the meeting place when somebody has taken it in the same turn', () => {
+    const more = [...world().more!, { name: 'Dayville', faction: 'basin' as const, hex: '24,0', size: 3 }];
+    const g = add(add(add(scene('valley', { more }), 1, 'valley', '35,0', foot(200, 12)), 2, 'cascadia', '50,0', foot(100, 10)), 3, 'cascadia', '60,0', foot(300, 4));
+    g.s = { ...g.s, regions: { ...g.s.regions, 'r-Groom': 'cascadia' } };
+    want(g, { place: 'capital:r-Dayville', armies: [2], muster: '40,0' }).do({ kind: 'march', army: 1, to: '40,0' }).do(end);
+    expect(g.s.regions['r-Groom']).toBe('valley');
+    expect(aim(g)).toMatchObject({ stage: 'gather', muster: '40,0' });
+    expect(g.s.battle).toBeUndefined();
+  });
   it('nobody leaves a seat open that an enemy could take: the guard comes first', () => {
     const near = (guard: string): Game => add(add(want(add(scene(), 1, 'cascadia', '60,0', foot(100, 10)), { armies: [1], muster: '60,0' }), 3, 'cascadia', guard, foot(300, 9)), 4, 'basin', '40,0', foot(400, 4));
     const g = near('75,0');
@@ -168,6 +190,28 @@ describe('attacking', () => {
       g.do(end);
       expect(aim(g)?.stage === 'attack', `${player}, ${n} units, ${chance} in a hundred`).toBe(chance >= STEWARD_WAR.sure);
     }
+  });
+  it('looks again before each march: an army beaten in the same turn before its own march turns home', () => {
+    const g = inside(add(add(add(want(scene('valley', { hexes: [0, 1, 2, 3, 4].flatMap(r => row(130, r)), rules: { allowance: 20 } }), { stage: 'attack', armies: [2], muster: '60,0' }), 1, 'valley', '44,4', foot(200, 14)), 2, 'cascadia', '44,0', foot(100, 10)), 3, 'cascadia', '60,0', foot(300, 4)), GROOM, foot(400, 3));
+    g.do({ kind: 'march', army: 1, to: '44,0' }).do(end);
+    expect(g.s.battle).toMatchObject({ attacker: 1, defender: 2 }); // the player's army marches first
+    g.fight(0, [0.9, 0.2]);
+    const left = armies(g, 'cascadia').find(a => a.id === 2)!;
+    expect(count(left)).toBe(220); // it has not fought again
+    expect(+left.hex.split(',')[0]!).toBeGreaterThan(44);
+    expect(aim(g)).toBeUndefined();
+  });
+  it('asks again when the place has changed hands before its march: whether it can win there, and whether it may want it from the new holder', () => {
+    const own = ['2,0', '4,0', '6,0', '8,0'].map((hex, i) => ({ name: `Farm${i}`, faction: 'valley' as const, hex, size: 3 }));
+    const after = (men: number, lost: boolean): Game => {
+      const g = add(add(add(want(scene('valley', { more: [...world().more!, ...own] }), { stage: 'attack', armies: [2] }), 1, 'valley', '35,0', foot(200, men)), 2, 'cascadia', '50,0', foot(100, 10)), 3, 'cascadia', '60,0', foot(300, 4));
+      if (lost) g.s = { ...g.s, regions: { ...g.s.regions, ...Object.fromEntries(own.map(o => [`r-${o.name}`, 'southland' as const])) } };
+      g.do({ kind: 'march', army: 1, to: '40,0' }).do(end);
+      expect(g.s.regions['r-Groom']).toBe('valley');
+      return g;
+    };
+    expect(after(2, false).s.battle).toMatchObject({ attacker: 2, defender: 1 });
+    for (const g of [after(12, false), after(2, true)]) { expect(g.s.battle).toBeUndefined(); expect(aim(g)).toBeUndefined(); }
   });
   it('comes to the player as a battle to fight, and is told as one, with not a word of what it is after before that', () => {
     const g = at(scene('basin'), 2);
