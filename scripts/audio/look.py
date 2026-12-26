@@ -12,6 +12,7 @@ import re
 import sys
 import time
 import urllib.parse
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 
@@ -131,12 +132,32 @@ def ringing(x):
     return [(round(float(f[i])), round(float(d[i]), 1)) for i in np.argsort(d)[::-1][:2]]
 
 
+def fetch(n, cache):
+    """Page and preview of one recording, kept in the cache. Freesound is slow to answer a runner, so `look` asks for three at a time."""
+    t = time.time()
+    try:
+        html = get(f"https://freesound.org/s/{n}/").decode("utf8", "replace")
+        m = re.search(rf"previews/\d+/{n}_(\d+)-", html)
+        f = cache / "freesound" / f"{n}.mp3"
+        if m and "creativecommons.org/publicdomain/zero/" in html and not f.exists():
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_bytes(get(f"https://cdn.freesound.org/previews/{n // 1000}/{n}_{m[1]}-hq.mp3"))
+    except Exception as e:
+        return e
+    print(f"  fetched {n} in {time.time() - t:.0f} s", flush=True)
+    return html
+
+
 def look(cache):
+    with ThreadPoolExecutor(3) as pool:
+        pages = {n: pool.submit(fetch, n, cache) for ids in CANDIDATES.values() for n in ids}
     for group, ids in CANDIDATES.items():
         print(f"\n### {group}", flush=True)
         for n in ids:
             try:
-                html = get(f"https://freesound.org/s/{n}/").decode("utf8", "replace")
+                html = pages[n].result()
+                if isinstance(html, Exception):
+                    raise html
                 free = "creativecommons.org/publicdomain/zero/" in html
                 m = re.search(rf"previews/\d+/{n}_(\d+)-", html)
                 title = re.search(r"<title>(.*?)</title>", html, re.S)
@@ -146,10 +167,6 @@ def look(cache):
                 if not free or not m:
                     continue
                 f = cache / "freesound" / f"{n}.mp3"
-                if not f.exists():
-                    f.parent.mkdir(parents=True, exist_ok=True)
-                    f.write_bytes(get(f"https://cdn.freesound.org/previews/{n // 1000}/{n}_{m[1]}-hq.mp3"))
-                    time.sleep(1)
                 x = dsp.load(f)
                 print(f"  sha {hashlib.sha256(f.read_bytes()).hexdigest()} | {len(x) / SR:.2f} s | peak {20 * np.log10(np.abs(x).max() + 1e-9):.1f} dB | middle, share: {about(x)}")
                 if group in WHOLE:
@@ -167,4 +184,3 @@ def look(cache):
             except Exception as e:
                 print(f"  {n}: {type(e).__name__}: {e}")
             sys.stdout.flush()
-            time.sleep(1.5)
