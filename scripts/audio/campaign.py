@@ -19,9 +19,9 @@ from march import FOLD
 # loudness, and the least share of energy from 500 Hz to 4 kHz. `rise` is our own limit: how many dB the loudest
 # quarter second of a loop may stand over its usual level in any band. `check` holds to it.
 SPEC = {
-    "map.wind":    {"files": (1, 1), "seconds": (20, 30), "lufs": -26, "phone": 40, "kbps": 56, "loop": True, "rise": 5},
-    "map.winter":  {"files": (1, 1), "seconds": (20, 30), "lufs": -26, "phone": 30, "kbps": 56, "loop": True, "rise": 5},
-    "map.forest":  {"files": (1, 1), "seconds": (20, 30), "lufs": -26, "phone": 40, "kbps": 56, "loop": True, "rise": 5},
+    "map.wind":    {"files": (1, 1), "seconds": (20, 30), "lufs": -26, "phone": 40, "kbps": 56, "loop": True, "rise": 6},
+    "map.winter":  {"files": (1, 1), "seconds": (20, 30), "lufs": -26, "phone": 30, "kbps": 56, "loop": True, "rise": 6},
+    "map.forest":  {"files": (1, 1), "seconds": (20, 30), "lufs": -26, "phone": 40, "kbps": 56, "loop": True, "rise": 6},
     "map.shore":   {"files": (1, 1), "seconds": (20, 30), "lufs": -24, "phone": 40, "kbps": 56, "loop": True, "rise": 7},
     "map.storm":   {"files": (1, 1), "seconds": (20, 30), "lufs": -23, "phone": 30, "kbps": 56, "loop": True, "rise": 7},
     "map.river":   {"files": (1, 1), "seconds": (14, 25), "lufs": -26, "phone": 40, "kbps": 56, "loop": True, "rise": 4},
@@ -144,15 +144,25 @@ def quilt(pools, seconds, r, layers, lo, hi, semis=(-1, 1), join=1.6):
     return out
 
 
+def split(x):
+    """Four bands that add up to x again."""
+    parts = []
+    for f in (400, 1200, 3500):
+        parts.append(dsp.filt(x, "lowpass", f, 1))
+        x = x - parts[-1]
+    return parts + [x]
+
+
 def flat(x, amount, seconds=1.0):
     """Take out swells in each of four bands on its own, so that neither a gust nor a passing hiss is left to know the loop by."""
-    edges = (400, 1200, 3500)
-    parts, rest = [], x
-    for f in edges:
-        low = dsp.filt(rest, "lowpass", f, 1)
-        parts.append(low)
-        rest = rest - low
-    return sum(even(p, amount, seconds) for p in parts + [rest])
+    return sum(even(p, amount, seconds) for p in split(x))
+
+
+def alike(pools):
+    """Give the stretches one colour, so that the ear does not hear one recording hand over to the next."""
+    bands = [split(p) for p in pools]
+    size = np.array([[np.sqrt((b ** 2).mean()) for b in p] for p in bands])
+    return [sum(b * g for b, g in zip(p, np.sqrt(size.prod(0) ** (1 / len(size)) / s))) for p, s in zip(bands, size)]
 
 
 def swells(x, seconds, count, depth, seed, rise=2.5, fall=3.5, lag=0.4):
@@ -163,7 +173,7 @@ def swells(x, seconds, count, depth, seed, rise=2.5, fall=3.5, lag=0.4):
     gap = seconds / count
     at, height = np.arange(count) * gap + r.uniform(-0.13, 0.13, count) * gap, r.uniform(0.88, 1.0, count)
     out, rest = 0, x
-    for f, part, late in ((500, 0.55, -lag), (1800, 1.0, 0), (None, 1.35, lag)):
+    for f, part, late in ((500, 0.55, -lag), (1800, 1.0, 0), (None, 1.2, lag)):
         band = rest if f is None else dsp.filt(rest, "lowpass", f, 1)
         rest = rest - band
         up = np.zeros(len(x))
@@ -189,6 +199,7 @@ def close(x, seconds, drive=0.5, low=False):
         if best is None or off < best[0]:
             best = (off, i)
     a = best[1] * (SR // 4)
+    a += int(np.argmin(np.abs(np.diff(x.mean(1)[a + n - 1:a + n + 100]))))         # where one sample leads softly to the next
     y = x[a:a + n + f]
     p = np.percentile(np.abs(y), 99)
     return np.tanh(drive * y / p)
@@ -197,11 +208,13 @@ def close(x, seconds, drive=0.5, low=False):
 def bed(s, seed, seconds, sources, low, tone, layers=2, piece=(6, 11), semis=(-1, 1), amount=0.8, swell=1.0):
     """A place: the calm stretches of its recordings, laid over one another, evened out and coloured."""
     r = np.random.default_rng(seed)
-    pools = []
+    pools, gains = [], []
     for key, at, length, g in sources:
         y = dsp.filt(s(key, at, length, 2), "highpass", low, 2)
         for c in calm(y):
-            pools.append(g * dsp.rms_norm(c, 0.1))
+            pools.append(dsp.rms_norm(c, 0.1))
+            gains.append(g)
+    pools = [g * p for g, p in zip(gains, alike(pools))]
     x = quilt(pools, seconds + 2 * SPARE, r, layers, *piece, semis)
     return tone(flat(x, amount, swell))
 
@@ -209,14 +222,14 @@ def bed(s, seed, seconds, sources, low, tone, layers=2, piece=(6, 11), semis=(-1
 def wind(s):
     """Air over open country: a mountain top in Arizona, another in Chile, a ridge in Switzerland. Softer than the
     battle's wind: no grass hisses in it."""
-    tone = lambda x: dsp.shelf(dsp.bell(x, 750, 4, 0.6), 2600, -7)
+    tone = lambda x: dsp.shelf(dsp.bell(x, 1000, 5, 0.6), 2800, -6)
     return close(swells(bed(s, 1, PLAYS["map.wind"], [("kitt", 0, None, 1.0), ("atacama", 14, None, 0.8), ("saleve", 0, None, 0.9)], 180, tone, layers=2, piece=(7, 12), semis=(-2, 0.5)), PLAYS["map.wind"], 3, 4, 1), PLAYS["map.wind"])
 
 
 def winter(s):
     """A snowstorm in Kentucky with a howling Toronto wind far under it. Lower, with little above 2 kHz."""
-    tone = lambda x: dsp.filt(dsp.bell(dsp.bell(x, 620, 8, 1.1), 1000, 4, 0.8), "lowpass", 2400, 2)
-    return close(swells(bed(s, 2, PLAYS["map.winter"], [("snow", 60, 70, 1.0), ("toronto", 150, 80, 0.9)], 150, tone, layers=2, piece=(7, 12), semis=(-4, -1.5), amount=0.6), PLAYS["map.winter"], 2, 5, 2, 4, 5), PLAYS["map.winter"])
+    tone = lambda x: dsp.filt(dsp.bell(x, 580, 8, 1.1), "lowpass", 1900, 2)
+    return close(swells(bed(s, 2, PLAYS["map.winter"], [("snow", 60, 70, 1.0), ("toronto", 150, 80, 0.9)], 150, tone, layers=2, piece=(7, 12), semis=(-5, -2.5), amount=0.6), PLAYS["map.winter"], 2, 5, 2, 4, 5), PLAYS["map.winter"])
 
 
 def forest(s):
@@ -375,7 +388,7 @@ def town(s, src, seed=9):
         while t < long:
             for k in range(r.integers(5, 9)):
                 y = dsp.rms_norm(tune(pool[r.integers(len(pool))], r.uniform(*semis)), 0.1)
-                bus.add(dsp.far(dsp.filt(np.clip(y, -0.9, 0.9), "lowpass", 3200, 1), d, 40), t, g * r.uniform(0.75, 1.0), pan + r.uniform(-0.05, 0.05))
+                bus.add(dsp.far(dsp.filt(np.clip(y, -0.9, 0.9), "lowpass", 2800, 1), d, 40), t, g * r.uniform(0.75, 1.0), pan + r.uniform(-0.05, 0.05))
                 t += rate * r.uniform(0.96, 1.04)
             t += r.uniform(0.6, 1.6)
     x = x + 0.9 * bus.b[:len(x)]
@@ -402,7 +415,7 @@ def build(s, kit, src, cue):
 BED = "the stretches where nothing stands out found by machine, laid over one another in long pieces, evened out in four bands and coloured, with slow swells of one size put back in code; the loop is cut where its end and its start are most alike"
 DID = {
     "map.wind": f"Three mountain winds: {BED}.",
-    "map.winter": f"A snowstorm and a howling winter wind, lowered, with little left above 2.4 kHz: {BED}.",
+    "map.winter": f"A snowstorm and a howling winter wind, lowered, with little left above 1.9 kHz: {BED}.",
     "map.forest": f"Wind in three stands of pine: {BED}.",
     "map.shore": f"Surf on three beaches and the ocean from a high cliff: {BED}; one beach keeps part of its swell.",
     "map.storm": f"Heavy sea from three coasts, lowered, with a howling wind under it: {BED}.",

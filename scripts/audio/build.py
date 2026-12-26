@@ -273,7 +273,7 @@ def spiral_4(out, got):
             if want.get("loop"):
                 x = dsp.load(out / f)
                 rise, e = look.stands_out(x), look.levels(x)
-                print("  middle of the spectrum", look.about(x)[0], "Hz; usual spread of the quarter seconds in each band, dB:", [round(float(v), 1) for v in e.std(1)])
+                print("  middle of the spectrum", look.about(x)[0], "Hz; rings at [Hz, dB over its neighbours]:", look.ringing(x), "; usual spread of the quarter seconds in each band, dB:", [round(float(v), 1) for v in e.std(1)])
                 print("  loudest quarter second over the usual level, dB, in 100-400, 400-1200, 1200-3500, 3500-9000 Hz:", rise)
                 if max(rise) > want["rise"]:
                     bad.append(f"{f}: a moment stands out by {max(rise)} dB, our limit is {want['rise']}")
