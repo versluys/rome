@@ -2,13 +2,14 @@
 // the tin road lives, and how often the player is attacked. Every battle is settled by the engine's own rule.
 import * as rules from '../../../src/campaign/rules';
 import { createCampaign } from '../../../src/campaign';
-import { isGeneral } from '../../../src/campaign/armies';
+import { isGeneral, menOf } from '../../../src/campaign/armies';
 import { bronzeOf, caravansOf, drives, roadsFor } from '../../../src/campaign/caravans';
 import { mined } from '../../../src/campaign/metal';
 import { News } from '../../../src/campaign/news';
 import { holderOf } from '../../../src/campaign/places';
 import { garrisonSize } from '../../../src/campaign/start';
-import type { CampaignOrder, CampaignState } from '../../../src/shared/campaign';
+import { FACTIONS } from '../../../src/shared/campaign';
+import type { CampaignOrder, CampaignState, WarAim } from '../../../src/shared/campaign';
 import type { FactionCode } from '../../../src/shared/hexmap';
 import { reach } from '../../../src/shared/march';
 import { TYPES } from '../../../src/data/units';
@@ -34,7 +35,17 @@ export interface Row {
   lines: number; most: number; wars: number;
   /** Milliseconds of the ends of turns: all together and the longest. */
   ms: number; worst: number;
+  /** Every attack of a steward's army on the player (#342): when, by whom, with how many men and units against how many men, on a place or not, and whether it won. */
+  hits: Hit[];
+  /** Every war aim that has ended or still runs: whose, on whom, from when to when, and how it ended. An engine from before #342 has none. */
+  aims: Ended[];
+  /** Turns in which a faction the computer runs held its seat with nobody inside, neither an army nor a garrison. */
+  bare: number;
 }
+export interface Hit { turn: number; by: FactionCode; men: number; units: number; foe: number; place: boolean; seat: boolean; won: boolean }
+export interface Ended { by: FactionCode; on: FactionCode; place: string; from: number; to: number; marched: boolean; how: 'taken' | 'late' | 'dropped' | 'running' }
+/** Turns after which an aim that ends without its place counts as too slow. */
+const LATE = (rules as unknown as { AIM_TURNS?: number }).AIM_TURNS ?? Infinity;
 
 /** Nobody is told of a battle between two others that he does not see, so they are counted where the news asks. An engine from before #326 has none. */
 const seen = { battles: 0, taken: 0 };
@@ -45,18 +56,32 @@ for (const [name, k] of [['sees', 'battles'], ['won', 'taken']] as const) { cons
 const unitsOf = (s: CampaignState) => [...s.armies.flatMap(a => a.units.map(u => ({ u, f: a.faction }))), ...land.places.flatMap(p => (s.garrisons?.[p.id] ?? []).map(u => ({ u, f: holderOf(s, p) })))];
 let api: ReturnType<typeof createCampaign> | undefined;
 
-export function play(level: string, player: FactionCode, kind: Kind, seed: number, turns = 40): Row {
+/** `watch` is given the state after every end of a turn and every battle, to read a campaign as text (watch.ts). */
+export function play(level: string, player: FactionCode, kind: Kind, seed: number, turns = 40, watch?: (s: CampaignState, was: CampaignState, order: CampaignOrder) => void): Row {
   const R = rules as unknown as { STEWARD_WAR?: object; WARLIKE?: Record<string, object> };
   if (R.STEWARD_WAR && R.WARLIKE?.[level]) Object.assign(R.STEWARD_WAR, R.WARLIKE[level]);
   const engine = (api ??= createCampaign(realWorld())), start = { ...seen };
   gains = zero();
   let s = engine.newGame({ seed, faction: player, ...(player === 'valley' && { heir: 'tavian' as const }) });
-  const row: Row = { level, player, kind, seed, land: [], seats: [], others: 0, taken: 0, gains: zero(), men: zero(), generals: zero(), attacked: 0, lost: 0, fought: 0, tin: 0, open: 0, short: 0, stray: 0, lines: 0, most: 0, wars: 0, ms: 0, worst: 0 };
+  const row: Row = { level, player, kind, seed, land: [], seats: [], others: 0, taken: 0, gains: zero(), men: zero(), generals: zero(), attacked: 0, lost: 0, fought: 0, tin: 0, open: 0, short: 0, stray: 0, lines: 0, most: 0, wars: 0, ms: 0, worst: 0, hits: [], aims: [], bare: 0 };
+  const running = new Map<FactionCode, { aim: WarAim; on: FactionCode; marched: boolean }>();
   const look = (): void => { const n = zero(), seat = zero(); for (const f of Object.values(s.regions)) n[f]++; for (const p of land.places) if (p.seat && holderOf(s, p) === p.home) seat[p.home]++; row.land.push(n); row.seats.push(seat); };
   const tally = (was: CampaignState): void => {
     const now = new Map(unitsOf(s).map(x => [x.u.id, x.u.men]));
     for (const { u, f } of unitsOf(was)) { row.men[f] += Math.max(0, u.men - (now.get(u.id) ?? 0)); if (isGeneral(u) && !now.has(u.id)) row.generals[f]++; }
     for (const p of land.places) if (holderOf(was, p) === player && holderOf(s, p) !== player) row.lost++;
+  };
+  /** Which aims have begun and ended since the last look. */
+  const aims = (): void => {
+    for (const f of FACTIONS) {
+      const was = running.get(f), now = s.aims?.[f];
+      if (was && (!now || now.place !== was.aim.place || now.since !== was.aim.since)) {
+        const p = land.placeById.get(was.aim.place)!;
+        row.aims.push({ by: f, on: was.on, place: p.name, from: was.aim.since, to: s.turn, marched: was.marched, how: holderOf(s, p) === f ? 'taken' : s.turn - was.aim.since >= LATE ? 'late' : 'dropped' });
+        running.delete(f);
+      }
+      if (now) running.set(f, { aim: now, on: running.get(f)?.on ?? holderOf(s, land.placeById.get(now.place)!), marched: (running.get(f)?.marched ?? false) || now.stage === 'attack' });
+    }
   };
   /** Gives an order if it is allowed, and settles what comes of it. */
   const go = (o: CampaignOrder): boolean => {
@@ -64,6 +89,8 @@ export function play(level: string, player: FactionCode, kind: Kind, seed: numbe
     if (!r.ok) return false;
     s = r.state;
     tally(was);
+    aims();
+    watch?.(s, was, o);
     if (o.kind === 'endTurn') {
       const n = r.events.filter(e => e.text).length;
       row.ms += ms; row.worst = Math.max(row.worst, ms); row.lines += n; row.most = Math.max(row.most, n);
@@ -71,8 +98,13 @@ export function play(level: string, player: FactionCode, kind: Kind, seed: numbe
     }
     if (s.battle) {
       row.fought++;
-      if (s.armies.find(a => a.id === s.battle!.attacker)!.faction !== player) row.attacked++;
-      go(engine.settling!(s)!.order);
+      const a = s.armies.find(x => x.id === s.battle!.attacker)!, order = engine.settling!(s)!.order;
+      if (a.faction !== player) {
+        const place = s.battle.place === undefined ? undefined : land.placeById.get(s.battle.place), foe = engine.battleArmies(s)![1].units.reduce((n, u) => n + (u.men ?? 0), 0);
+        row.attacked++;
+        row.hits.push({ turn: s.turn, by: a.faction, men: menOf(a), units: a.units.length, foe, place: !!place, seat: !!place?.seat, won: order.winner === 0 });
+      }
+      go(order);
     }
     return true;
   };
@@ -126,9 +158,11 @@ export function play(level: string, player: FactionCode, kind: Kind, seed: numbe
     go({ kind: 'endTurn' });
     for (const c of caravansOf(s)) if (c.to === 'basin' && c.load.tin && !sent.has(c.id)) { sent.add(c.id); row.tin += c.load.tin; if (c.from !== 'southland') row.stray += c.load.tin; }
     if (open()) row.open++;
+    for (const p of land.places) if (p.seat && p.home !== player && holderOf(s, p) === p.home && !s.garrisons?.[p.id] && !s.armies.some(a => a.hex === p.hex)) row.bare++;
     if (bronzeOf(land, s, 'basin') < 16) row.short++;
     look();
   }
+  for (const [by, x] of running) row.aims.push({ by, on: x.on, place: land.placeById.get(x.aim.place)!.name, from: x.aim.since, to: s.turn, marched: x.marched, how: 'running' });
   row.others = seen.battles - start.battles; row.taken = seen.taken - start.taken; row.gains = gains;
   return row;
 }

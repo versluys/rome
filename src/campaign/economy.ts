@@ -40,7 +40,7 @@ function worth(l: Land, p: Place): Gives {
 }
 const coinOf = (l: Land, p: Place, from: Source, tax: TaxLevel): number => Math.floor((gives(l, p)[from] * TAX[tax].coin) / 1_000_000);
 const SOURCES: readonly Source[] = ['city', 'land', 'mines'];
-const incomeOf = (l: Land, p: Place, tax: TaxLevel): number => SOURCES.reduce((n, x) => n + coinOf(l, p, x, tax), 0);
+export const incomeOf = (l: Land, p: Place, tax: TaxLevel): number => SOURCES.reduce((n, x) => n + coinOf(l, p, x, tax), 0);
 
 /** The most men a region can have ready, at this tax setting. */
 export function mostMen(l: Land, region: string, tax: TaxLevel): number {

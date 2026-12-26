@@ -3,7 +3,8 @@
 //   1. He buys grain when the store would not last two turns, and sends men home when he cannot.
 //   2. He sets taxes by what he is short of: high for want of coin, low when he has plenty.
 //   3. He lays down warships while the player has some (admirals.ts).
-//   4. He makes up losses, fills empty garrisons, and trains what his two armies have lost, then one more army.
+//   4. He makes up losses, fills empty garrisons, and trains what his two armies have lost, then one more army. While he has
+//      a war aim (#342) he raises more, first where the armies meet. Then, or with a full treasury, he may spend more on their bread.
 // He raises nobody he could not go on feeding. Nothing of it is told to the player.
 import { FACTIONS, type CampaignState, type CampaignUnit } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
@@ -13,7 +14,7 @@ import { books, change, eats, granary, held, mostMen, pay, priceOf } from './eco
 import type { Land, Place } from './land';
 import { garrisonOf } from './places';
 import { besieged, bigEnough, canTrain, dismiss, refill, roster, train } from './recruit';
-import { GARRISON_KINDS, SECOND_ARMY, START_LIST, STEWARD_COIN, STEWARD_FEED_PERCENT } from './rules';
+import { AIM_FEED_PERCENT, GARRISON_KINDS, SECOND_ARMY, START_LIST, STEWARD_COIN, STEWARD_FEED_PERCENT } from './rules';
 import { garrisonSize } from './start';
 
 /** Grain short in a turn once everybody in training eats too. Below 0 when some is left over. */
@@ -54,10 +55,10 @@ const spare = (s: CampaignState, p: Place): readonly CampaignUnit[] => garrisonO
 
 function raiseMen(l: Land, start: CampaignState, f: FactionCode): CampaignState {
   let s = start;
-  const income = books(l, s, f).coin, posts = l.posts[f], cities = held(l, s, f).filter(p => p.kind === 'capital').sort((a, b) => rank(a) - rank(b) || (b.size ?? 0) - (a.size ?? 0) || (a.id < b.id ? -1 : 1));
-  function rank(p: Place): number { const i = posts.indexOf(p); return i < 0 ? posts.length : i; }
+  const aim = s.aims?.[f], income = books(l, s, f).coin, posts = l.posts[f], cities = held(l, s, f).filter(p => p.kind === 'capital').sort((a, b) => rank(a) - rank(b) || (b.size ?? 0) - (a.size ?? 0) || (a.id < b.id ? -1 : 1));
+  function rank(p: Place): number { const i = posts.indexOf(p); return aim?.muster === p.hex ? -1 : i < 0 ? posts.length : i; }
   /** He can feed so many more every turn, with part of what comes in, and has two turns' grain money left. */
-  const affords = (t: string): boolean => { const d = Math.max(0, deficit(l, s, f) + costOf(t).grain); return priceOf(d) * 100 <= income * STEWARD_FEED_PERCENT && s.economy!.treasury[f].coin - costOf(t).coin >= 2 * priceOf(d); };
+  const affords = (t: string): boolean => { const d = Math.max(0, deficit(l, s, f) + costOf(t).grain); return priceOf(d) * 100 <= income * (aim || s.economy!.treasury[f].coin > STEWARD_COIN.plenty ? AIM_FEED_PERCENT : STEWARD_FEED_PERCENT) && s.economy!.treasury[f].coin - costOf(t).coin >= 2 * priceOf(d); };
   const attempt = (p: Place, t: string): boolean => { if (canTrain(l, s, p, t) !== true || !affords(t)) return false; s = train(l, s, p, t); return true; };
 
   for (const p of cities) {
@@ -69,13 +70,13 @@ function raiseMen(l: Land, start: CampaignState, f: FactionCode): CampaignState 
     const has = [...garrisonOf(s, p.id).filter(u => !isGeneral(u)), ...s.economy!.training.filter(t => t.place === p.id)];
     for (const kind of GARRISON_KINDS.slice(has.length, garrisonSize(p))) { const t = roster(f).find(x => typeOf(x).cls === kind && canTrain(l, s, p, x) === true); if (t) attempt(p, t); }
   }
-  // What the two armies of the start are short of, then a third as big as the first. Counted by type.
+  // What the two armies of the start are short of, then a third as big as the first, and for a war aim two more like them. Counted by type.
   const main = START_LIST[f].units.map(u => u.t).filter(t => !isGeneral({ t })), second = SECOND_ARMY.flatMap(k => main.find(t => typeOf(t).cls === k) ?? []);
   const filling = new Set(cities.filter(p => garrisonOf(s, p.id).filter(u => !isGeneral(u)).length < garrisonSize(p)).map(p => p.id));
   const have = new Map<string, number>(), add = (t: string) => have.set(t, (have.get(t) ?? 0) + 1);
   for (const a of s.armies) if (a.faction === f) a.units.forEach(u => add(u.t));
   for (const p of cities) { if (rank(p) < posts.length) spare(s, p).forEach(u => add(u.t)); if (!filling.has(p.id)) s.economy!.training.filter(t => t.place === p.id).forEach(t => add(t.t)); }
-  for (const t of [...main, ...second, ...main]) {
+  for (const t of [...main, ...second, ...main, ...(aim ? [...second, ...main] : [])]) {
     const n = have.get(t) ?? 0;
     if (n) { have.set(t, n - 1); continue; }
     cities.some(p => attempt(p, t));

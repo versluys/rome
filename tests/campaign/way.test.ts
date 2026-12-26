@@ -4,7 +4,7 @@ import { createCampaign } from '../../src/campaign';
 import { apart } from '../../src/campaign/land';
 import { SIGHT_ARMY } from '../../src/campaign/rules';
 import type { CampaignArmy, CampaignState } from '../../src/shared/campaign';
-import { count, Game, mainOnly, put, reload, row, small, type Small } from './world';
+import { count, Game, mainOnly, put, reload, row, sent, small, type Small } from './world';
 
 /** Tallas plays. The first capital's faction owns all the land except the other capitals' own hexes. Summer: a step costs 1. */
 const game = (o: Small): Game => { const api = createCampaign(small(o)); return new Game(api, { ...mainOnly(api.newGame({ seed: 9, faction: 'basin' })), turn: 2 }); };
@@ -146,15 +146,17 @@ describe('a goal several turns away', () => {
     // Aquilar marches first and comes to stand on the lane. Tallas's army was to walk on after it.
     const g = game({ hexes: row(60), seats: { cascadia: '59,0', basin: '0,0', valley: '17,0' } }), id = g.army('basin').id, foe = g.army('valley').id;
     g.do({ kind: 'march', army: id, to: '4,0' });
-    g.s = put(put(g.s, id, { goal: '30,0' }), foe, { goal: '7,0' });
+    g.s = { ...g.s, nextId: 2000 };
+    // Aquilar goes for Tallas's seat, strong enough not to give it up.
+    g.s = sent(put(put(g.s, id, { goal: '30,0' }), foe, { units: [0, 900].flatMap(n => g.army('valley').units.map(u => ({ ...u, id: n + u.id }))) }), foe, 'capital:r-basin');
     expect(g.api.sight(g.s).has(foe)).toBe(false);
     g.do({ kind: 'endTurn' });
     expect(g.army('basin')).toMatchObject({ hex: '8,0', left: 0, goal: '30,0' });
     expect(g.s.battle).toBeUndefined();
     expect(kinds(g)).toEqual(['turn', 'spotted', 'marched', 'marched']);
     // Right in front of it, it goes no farther.
-    const by = new Game(g.api, put(put(g.s, id, { hex: '8,0', goal: '30,0' }), foe, { hex: '13,0', goal: '9,0' }));
-    by.s = { ...by.s, turn: 1 };
+    const by = new Game(g.api, sent(put(put(g.s, id, { hex: '8,0', goal: '30,0' }), foe, { hex: '13,0' }), foe, 'capital:r-basin'));
+    by.s = { ...by.s, turn: 1, garrisons: { 'capital:r-valley': g.army('valley').units.slice(0, 10).map((u, i) => ({ ...u, id: 1500 + i })) } }; // his seat is safe
     by.do({ kind: 'endTurn' });
     expect(by.army('basin').hex).toBe('8,0');
     expect(by.army('basin')).not.toHaveProperty('goal');
@@ -162,10 +164,10 @@ describe('a goal several turns away', () => {
   });
 
   it('of a second army ends before him too when the first one meets its enemy', () => {
-    const g = game({ hexes: [...row(60), ...row(60, 9)], seats: { southland: '59,0', basin: '0,0', cascadia: '3,0', valley: '40,9' }, rules: { allowance: 8 } }), me = g.army('basin'), foe = g.army('valley').id;
+    const g = game({ hexes: [...row(60), ...row(60, 9)], seats: { southland: '59,0', basin: '0,0', cascadia: '3,0', valley: '40,9' }, towns: [{ id: 'there', name: 'There', hex: '20,9' }], rules: { allowance: 8 } }), me = g.army('basin'), foe = g.army('valley').id;
     const second: CampaignArmy = { ...me, id: 70, name: 'army of Captain Nikandros', hex: '10,9', goal: '20,9', units: me.units.map((u, i) => ({ ...u, id: 71 + i })) };
     g.s = put({ ...g.s, armies: [...g.s.armies, second], nextId: 99 }, me.id, { goal: '3,0' });
-    g.s = put(g.s, foe, { hex: '26,9', goal: '20,9' }); // comes into sight before the battle stops the walking
+    g.s = sent(put(g.s, foe, { hex: '26,9' }), foe, 'town:there'); // comes into sight before the battle stops the walking
     g.do({ kind: 'endTurn' });
     expect(g.s.battle).toMatchObject({ attacker: me.id });
     // He stands in its goal now, and it had not seen him there when the turn was ended.

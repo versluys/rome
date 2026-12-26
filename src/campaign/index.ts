@@ -22,6 +22,7 @@
 //   season.ts    end of turn
 //   generals.ts  a new general every year or two
 //   stewards.ts  who moves the other factions' armies
+//   aims.ts      what a faction nobody plays is at war for, and who goes
 //   treasurer.ts how a steward taxes, feeds and recruits
 //   ships.ts     the types of warship, as plain data
 //   water.ts     where ships go, harbors, and the mouths that decide who passes
