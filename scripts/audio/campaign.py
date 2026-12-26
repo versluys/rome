@@ -154,8 +154,10 @@ def split(x):
 
 
 def flat(x, amount, seconds=1.0):
-    """Take out swells in each of four bands on its own, so that neither a gust nor a passing hiss is left to know the loop by."""
-    return sum(even(p, amount, seconds) for p in split(x))
+    """Take out swells in each of four bands on its own, so that neither a gust nor a passing hiss is left to know the loop by.
+    What is above 3.5 kHz is watched more closely: a rustle there is over in a moment."""
+    low, mid, high, top = split(x)
+    return even(low, amount, seconds) + even(mid, amount, seconds) + even(high, amount, 0.7 * seconds) + even(top, (1 + amount) / 2, 0.4 * seconds)
 
 
 def alike(pools):
@@ -228,7 +230,7 @@ def wind(s):
 
 def winter(s):
     """A snowstorm in Kentucky with a howling Toronto wind far under it. Lower, with little above 2 kHz."""
-    tone = lambda x: dsp.filt(dsp.bell(x, 580, 8, 1.1), "lowpass", 1900, 2)
+    tone = lambda x: dsp.filt(dsp.bell(x, 500, 6, 1.0), "lowpass", 1800, 2)
     return close(swells(bed(s, 2, PLAYS["map.winter"], [("snow", 60, 70, 1.0), ("toronto", 150, 80, 0.9)], 150, tone, layers=2, piece=(7, 12), semis=(-5, -2.5), amount=0.6), PLAYS["map.winter"], 2, 5, 2, 4, 5), PLAYS["map.winter"])
 
 
@@ -415,7 +417,7 @@ def build(s, kit, src, cue):
 BED = "the stretches where nothing stands out found by machine, laid over one another in long pieces, evened out in four bands and coloured, with slow swells of one size put back in code; the loop is cut where its end and its start are most alike"
 DID = {
     "map.wind": f"Three mountain winds: {BED}.",
-    "map.winter": f"A snowstorm and a howling winter wind, lowered, with little left above 1.9 kHz: {BED}.",
+    "map.winter": f"A snowstorm and a howling winter wind, lowered, with little left above 1.8 kHz: {BED}.",
     "map.forest": f"Wind in three stands of pine: {BED}.",
     "map.shore": f"Surf on three beaches and the ocean from a high cliff: {BED}; one beach keeps part of its swell.",
     "map.storm": f"Heavy sea from three coasts, lowered, with a howling wind under it: {BED}.",
