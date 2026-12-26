@@ -9,6 +9,7 @@ import { Rng } from './rng';
 import { PI, sq, hypot, sin, cos, atan2, exp, log } from './dmath';
 import { TYPES, ARMIES } from '../data/units';
 import { OFFICERS } from '../data/officers';
+import { layZones, reach, readPens, spot } from './deploy';
 import { LATTICE, clear, clipLand, dryLand, findWay, gradeAt, heightAt, openSpot, overWater, pointAt, readGround, roomAlong, steepAt, stepLand, wetAt } from './ground';
 import { blocked, buildNav, clip, gateDepth, gateOnLine, gateSide, nearWall, open, route, slide, throughGate, walk, WALL_CLEAR } from './walls';
 
@@ -756,6 +757,9 @@ export const SIM = (() => {
   const unitWidth = u => Math.min(u.files, Math.max(1, u.n)) * u.T.sp * u.F.sp;
   const halfDepth = u => (u.depth - 1) / 2 * u.T.rk * u.F.rk;
 
+  /** Puts a man on his place in the ranks, with the small error he has had since the start, so that a line never looks ruled. */
+  function toSlot(u, s) { const p = slotPos(u, s); s.x = p[0] + s.offX; s.z = p[1] + s.offZ; }
+
   function makeUnit(side, d) {
     const T = TYPES[d.t], a = side === 0 ? 0 : PI;
     // from here on a unit's size is what it brought (`start`), never its type's full strength (#254)
@@ -782,7 +786,7 @@ export const SIM = (() => {
     }
     if (T.cls === 'cap') { const c = u.soldiers[0]; c.isCap = true; c.hp = 4; u.capSoldier = c; S.captain[side] = u; }
     assignSlots(u, true);
-    for (const s of u.soldiers) { const p = slotPos(u, s); s.x = p[0] + gauss() * 0.15; s.z = p[1] + gauss() * 0.15; }
+    for (const s of u.soldiers) { s.offX = gauss() * 0.15; s.offZ = gauss() * 0.15; toSlot(u, s); }
     S.units.push(u);
     return u;
   }
@@ -807,6 +811,9 @@ export const SIM = (() => {
     S.armies.forEach((A, side) => { if (A.led === 'captain' && !S.captain[side]) captainLeads(side); });
     // an army that makes a stand, until half of the men it brought are dead (#301)
     S.stand = S.armies.map(A => !!A.stand);
+    // where each side may set up before the start (#124)
+    const placed = S.units.map(u => ({ side: u.side, x: u.cx, z: u.cz, deep: halfDepth(u) + u.T.rad }));
+    S.pens = readPens(S.nav, placed, HALF); S.zones = layZones(placed, S.pens, HALF);
     computeStrength();
     // the share of its full strength each side brought, exactly 1 when every unit is full (#254)
     S.came = [0, 1].map(sd => {
@@ -1037,15 +1044,15 @@ export const SIM = (() => {
   function setFire(us, v) { for (const u of us) if (u.T.mis) u.fireAtWill = v; }
   function setSkirm(us, v) { for (const u of us) if (u.T.mis) u.skirmish = v; }
   function setGuard(us, v) { for (const u of us) u.guard = v; }
-  function setLoose(us, v) { for (const u of us) { if (u.form !== 'normal') u.form = 'normal'; u.loose = v; refreshForm(u, false); } }
+  function setLoose(us, v) { for (const u of us) { if (u.form !== 'normal') u.form = 'normal'; u.loose = v; refreshForm(u, false); reform(u); } }
   function setSpecial(us, v) { // testudo / shield wall
-    for (const u of us) { if (!u.T.special) continue; u.form = v ? u.T.special : 'normal'; if (v) u.loose = false; refreshForm(u, false); }
+    for (const u of us) { if (!u.T.special) continue; u.form = v ? u.T.special : 'normal'; if (v) u.loose = false; refreshForm(u, false); reform(u); }
   }
   function setWidth(us, delta) {
-    for (const u of us) { u.slim = 0; u.kept = true; const nf = Math.max(MIN_FILES, Math.min(Math.max(MIN_FILES, u.n), (u.curFiles || u.files) + delta)); if (nf !== u.files) { u.files = nf; u.wide = 0; assignSlots(u, true); } }
+    for (const u of us) { u.slim = 0; u.kept = true; const nf = Math.max(MIN_FILES, Math.min(Math.max(MIN_FILES, u.n), (u.curFiles || u.files) + delta)); if (nf !== u.files) { u.files = nf; u.wide = 0; assignSlots(u, true); } reform(u); }
   }
   function turnUnits(us, da) {
-    for (const u of us) { if (!ready(u)) continue; u.ta += da; if (u.order.kind === 'move' && u.order.fa !== undefined) u.order.fa += da; }
+    for (const u of us) { if (!ready(u)) continue; u.ta += da; if (u.order.kind === 'move' && u.order.fa !== undefined) u.order.fa += da; reform(u); }
   }
   function setGroup(us) {
     us = us.filter(active);
@@ -1063,6 +1070,7 @@ export const SIM = (() => {
     const fw = [sin(fa), cos(fa)], rt = [cos(fa), -sin(fa)];
     const by = c => us.filter(u => u.T.cls === c);
     const inf = by('inf'), arc = by('archer'), sk = by('skirm'), cap = by('cap');
+    const to = []; // [unit, x, z]
     let rows;
     if (kind === 'double') { const k = Math.ceil(inf.length / 2); rows = [[sk, 28], [inf.slice(0, k), 0], [inf.slice(k), -22], [arc, -46], [cap, -68]]; }
     else if (kind === 'missiles') rows = [[sk, 46], [arc, 22], [inf, -6], [cap, -36]];
@@ -1074,7 +1082,7 @@ export const SIM = (() => {
       let c = -W / 2;
       for (const u of list) {
         const w = unitWidth(u), lx = c + w / 2; c += w + gap;
-        moveTo(u, gx + rt[0] * lx + fw[0] * off, gz + rt[1] * lx + fw[1] * off, fa, false);
+        to.push([u, gx + rt[0] * lx + fw[0] * off, gz + rt[1] * lx + fw[1] * off]);
       }
     }
     // line cavalry goes on the wings of the infantry line, alternating right and left (#18)
@@ -1086,9 +1094,64 @@ export const SIM = (() => {
       cav.forEach((u, i) => {
         const sd = i % 2 ? -1 : 1, w = unitWidth(u), lx = sd * (edge[i % 2] + w / 2);
         edge[i % 2] += w + 8;
-        moveTo(u, gx + rt[0] * lx + fw[0] * fOff, gz + rt[1] * lx + fw[1] * fOff, fa, false);
+        to.push([u, gx + rt[0] * lx + fw[0] * fOff, gz + rt[1] * lx + fw[1] * fOff]);
       });
     }
+    if (!S.started) placeAll(to, fa);
+    else for (const [u, x, z] of to) moveTo(u, x, z, fa, false);
+  }
+
+  // ---------- setting up before the start (#124) ----------
+  // Only before `start`. The geometry is in deploy.ts. Nothing here draws a random number.
+  /** Unit u with its front rank of `files` men, facing `a`, as deploy.ts sees it. */
+  function bodyOf(u, a, files) {
+    const f = Math.max(1, Math.min(files, u.n)), sp = u.T.sp * u.F.sp;
+    return { side: u.side, a, wide: f * sp / 2, deep: (Math.ceil(u.n / f) - 1) / 2 * u.T.rk * u.F.rk + u.T.rad, sp, least: Math.min(f, PASS_FILES) };
+  }
+  const wants = u => u.slim || u.files; // as wide as it was told to be, also where steep ground keeps it narrower
+  /** An angle as it came, or brought back to one turn. Null for anything that is no number. */
+  const angle = v => { if (!Number.isFinite(v)) return null; if (Math.abs(v) > 2 * PI) v -= 2 * PI * Math.round(v / (2 * PI)); return v + 0; };
+  const findSpot = (u, x, z, a, files) => spot(bodyOf(u, a, files), x, z, S.zones[u.side], S.land, S.pens, HALF - 30);
+  /** Where orderPlace would put it (see SimApi). Reads the state and changes nothing. */
+  function placeAt(u, x, z, facing) {
+    if (!S || S.started || !isUnit(u) || !ready(u) || !Number.isFinite(x) || !Number.isFinite(z)) return null;
+    const p = findSpot(u, x, z, angle(facing) ?? u.ta, wants(u));
+    return p && { x: p[0], z: p[1] };
+  }
+  /** Unit u stands at (x, z), men and all, and remembers it as the place where it started. */
+  function standAt(u, x, z, a) {
+    u.a = u.ta = a; u.cx = u.mx = u.homeX = x; u.cz = u.mz = u.homeZ = z;
+    if (u.slim) { u.files = u.slim; u.slim = 0; assignSlots(u, true); }
+    if (S.land) fitLand(u, true);
+    for (const s of u.soldiers) { toSlot(u, s); s.a = a; }
+    if (S.nav) keepClear(u);
+    if (S.land) stand(u); else u.high = H(x, z);
+    u.way = null; u.moving = false; u.lineSet = false; u.volPost = null; u.post = null;
+    if (S.land && S.land.wet) { let w = 0; for (const s of u.soldiers) if (wetAt(S.land, s.x, s.z) === 1) w++; u.wade = w / u.n; }
+  }
+  function orderPlace(u, x, z, facing, files) {
+    if (S.started || !isUnit(u) || !ready(u) || !Number.isFinite(x) || !Number.isFinite(z)) return;
+    const a = angle(facing) ?? u.ta, nf = Number.isFinite(files) ? Math.max(MIN_FILES, Math.min(Math.max(MIN_FILES, u.n), Math.round(files))) : wants(u);
+    const p = findSpot(u, x, z, a, nf); if (!p) return;
+    if (nf !== wants(u)) { u.files = nf; u.slim = 0; u.kept = true; assignSlots(u, true); }
+    told([u], false);
+    u.order = { kind: 'hold' }; u.running = u.runToggle && u.F.run;
+    standAt(u, p[0], p[1], a);
+  }
+  /** Before the start a new width, facing or formation shows at once. A unit that the army list put outside its zone stays where it is. */
+  function reform(u) {
+    if (S.started || !ready(u)) return;
+    const Z = S.zones[u.side], inside = u.cx >= Z.x1 && u.cx <= Z.x2 && u.cz >= Z.z1 && u.cz <= Z.z2, p = inside ? findSpot(u, u.cx, u.cz, u.ta, wants(u)) : null;
+    standAt(u, p ? p[0] : u.cx, p ? p[1] : u.cz, u.ta);
+  }
+  /** Units in a formation, [unit, x, z] each: the whole of it moves into the zone, so that its rows keep their distances. */
+  function placeAll(list, a) {
+    if (!list.length) return;
+    const Z = S.zones[list[0][0].side]; let x1 = 1e9, x2 = -1e9, z1 = 1e9, z2 = -1e9;
+    for (const [u, x, z] of list) { const [ex, ez] = reach(bodyOf(u, a, wants(u))); x1 = Math.min(x1, x - ex); x2 = Math.max(x2, x + ex); z1 = Math.min(z1, z - ez); z2 = Math.max(z2, z + ez); }
+    const shift = (lo, hi, from, to) => hi - lo > to - from ? (from + to - lo - hi) / 2 : Math.max(0, from - lo) + Math.min(0, to - hi);
+    const dx = shift(x1, x2, Z.x1, Z.x2), dz = shift(z1, z2, Z.z1, Z.z2);
+    for (const [u, x, z] of list) orderPlace(u, x + dx, z + dz, a);
   }
   function captainRally(side) {
     // the general rallies; after his death the officer holding the banner does, less well (#43)
@@ -1153,8 +1216,8 @@ export const SIM = (() => {
     if (L.wet && !steep && w.i === w.pts.length - 1 && w.x === x && w.z === z) return null; // the last leg, or an order that ends in a ford would never be done
     return w.pts[w.i];
   }
-  /** Three times a second: a unit between two steep slopes takes no more width than there is, in the middle of it, and spreads out again behind. */
-  function fitLand(u) {
+  /** Three times a second: a unit between two steep slopes takes no more width than there is, in the middle of it, and spreads out again behind. `still`: only its width, because it is being set up (#124). */
+  function fitLand(u, still) {
     const L = S.land, sp = u.T.sp * u.F.sp, full = u.slim || u.files, W = Math.min(full, Math.max(1, u.n)) * sp;
     if (!L.any || u.gate || u.wide || (!u.slim && L.near[pointAt(L, u.cx, u.cz)] > W / 2 + 10)) return;
     const rx = cos(u.a), rz = -sin(u.a), max = W / 2 + 40, right = roomAlong(L, u.cx, u.cz, rx, rz, max), left = roomAlong(L, u.cx, u.cz, -rx, -rz, max);
@@ -1168,7 +1231,7 @@ export const SIM = (() => {
     const fill = Math.min(Math.floor(u.n / GATE_RANKS), Math.floor((left + right + FILL_EDGE) / sp));
     if (u.pent && u.order.kind === 'hold' && !u.engaged && !u.kept && !u.T.mounted && fill > u.files) { if (!u.slim) u.slim = u.files; u.files = fill; assignSlots(u, true); }
     const need = unitWidth(u) / 2, k = right < need ? -Math.min(need - right, Math.max(0, left - need)) : left < need ? Math.min(need - left, Math.max(0, right - need)) : 0;
-    if (Math.abs(k) < 0.5) return;
+    if (still || Math.abs(k) < 0.5) return;
     const ox = u.cx, oz = u.cz, st = Math.max(-0.7, Math.min(0.7, k));
     u.cx += rx * st; u.cz += rz * st; footing(u, ox, oz);
     // The end of a march gives way too, sideways only: at a spot where its front has no room the unit would never arrive.
@@ -2904,7 +2967,7 @@ export const SIM = (() => {
   // Every order a player gives goes through issue(), which stamps it with the current tick.
   // Replaying the log from the same seed reproduces the battle exactly.
   const ORDER_FNS = { orderMove, orderAttack, orderHalt, orderNextWave, setRun, setFire, setSkirm, setGuard, setLoose,
-    setSpecial, setWidth, turnUnits, setGroup, applyPreset, captainRally, start, setAI };
+    setSpecial, setWidth, turnUnits, setGroup, applyPreset, captainRally, start, setAI, orderPlace };
   const isUnit = a => a && typeof a === 'object' && Array.isArray(a.soldiers);
   function encode(a) {
     if (Array.isArray(a)) return { units: a.map(u => u.id) };
@@ -2958,6 +3021,7 @@ export const SIM = (() => {
     tooSteep: (x, z) => !!(S && S.land && S.land.steep[pointAt(S.land, x, z)]), // deep water is not steep
     turnUnits: wrap('turnUnits'), setGroup: wrap('setGroup'), applyPreset: wrap('applyPreset'),
     captainRally: wrap('captainRally'), start: wrap('start'), setAI: wrap('setAI'),
+    placeAt, orderPlace: wrap('orderPlace'),
     get S() { return S; },
   };
 })();
