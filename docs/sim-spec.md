@@ -749,6 +749,73 @@ Other layouts, 547 attack 260, 8 seeds, attackers killed: a 25 m gate 126, 30 m 
 
 The gate and the stand help a small garrison take more with it, but it never won at 1.5 to 1 or worse. An army about as strong as its attackers gains much more from the stand, since it cannot break before half are dead and its enemy can: in the open it went from 4 of 8 to 8 of 8. With equal armies the fight at a gate is long.
 
+## Sieges (issue #373)
+
+Eric, Dec 26: "Gate, test hole. Shut gates and the ram, plus a sandbox button that drops a wall. Machines later. Sappers too." The design is `docs/units/siege-options.md`. The rules are in `src/sim/siege.ts` and what the computer does in `src/sim/siege-ai.ts`. The numbers are constants at the top of those files. All are guesses from the design or were tuned from there by measuring.
+
+`BattleConfig.siege` turns the rules on: side 0 attacks, side 1 holds the walls, and gate 0 of the wall is shut. Without it none of this runs, no random number is drawn, and a battle is the same to the last bit as before.
+
+**The shut gate.** Nobody goes through it and no way leads through it (`Gate.shut`), and missiles fly over it as over a wall. It has a strength (`SiegeSpec.gate`). When that is gone it falls and is a gate as in "Walls and gates". It keeps its number in the list of gates, and holes come after it.
+
+- **Waiting.** A unit sent beyond a shut gate keeps its order. It waits in rows of three from 28 m before the gate (`WAIT_BACK`), out of reach of the stones, and goes on by itself when the gate falls. Archers who wait there shoot.
+- **Axes** (`cut`). 40 men at the gate take 2.5 of its strength a second (`CUT_RATE`, `CUT_MEN`), so 600 takes four minutes. One unit cuts at a time. When it is under half its men, or wavers, the next unit that was sent takes over. Riders cut only when their side has no foot left.
+- **Stones** fall by themselves on enemies within 9 m, one every 2.4 s on average, and half of them kill. A testudo halves that.
+- **Shooting at the watch** (`shoot`). Archers or skirmishers sent at the gate shoot at the men above it. About 15 arrows in the last seconds (`PIN_DOWN`, `PIN_FADE`) keep the heads down, and no stone falls.
+- **The lee of the wall.** Arrows from inside hit half as often within 12 m outside a shut gate (`LEE`), because they have to clear the wall.
+- **Fire** (`orderFire`). The holder's jars fall on an engine at the gate, or else where the enemy stands thickest. The ground burns 8 s in a circle of 3.5 m.
+
+**The door** opens for the holder's own units and shuts 10 s after the last one is through (`DOOR_WAIT`), but never while an enemy stands in it. Then he can get in. A unit on a sally (`sally`) goes out through it, forms up outside, attacks the men at the engine or at the gate within 35 m, and comes home by itself. Five men with torches set an engine on fire in 3 s, unless twice as many of its own men are there.
+
+**The ram** belongs to a unit of foot and rolls at 1.1 m/s in front of it. Its crew is 24 men of that unit. With fewer it is slower, and under 8 it stands still. At the gate it takes 10 a second, so 600 takes one minute. Men of the crew who have to fight do not work, and the others go on. So a sally stops the ram only while it is really among the crew. The unit leaves it when it routs, gets an order to attack or to do something else in the siege, or by `orderDrop`. Any foot unit can take it up (`take`). Under the roof arrows and fire kill a fifth as often (`ROOF_COVER`). A ram on fire loses 8 of its 500 a second. Twelve men put the fire out in 10 s and do not work meanwhile.
+
+**Sappers.** Their roof stops 40 m before the piece of wall they are sent to, at most 30 m to the side of its middle, so the garrison sees roughly where they dig but not exactly. A full crew digs 0.15 m a second, 24 men, and the tunnel takes about four and a half to five and a half minutes. If the crew leaves, the tunnel waits. If the roof burns before the props are lit, it is lost.
+
+- From half way on, a unit of the holder's foot that stands within 15 m of the end for 20 s **hears** them. While it stays they dig half as fast.
+- When the tunnel is ready the attacker lights the props (`orderLight`). Everybody sees the smoke. 60 s later the wall falls, and nothing stops it.
+
+**A hole** is 14 m wide and becomes a gate of its own. Men climb the rubble at half pace, and nobody charges on it. One man in three within 5 m of the wall dies when it falls. The sandbox button (`orderBreach`) works only with `SiegeSpec.trial`.
+
+**How the computer attacks.** Its strongest foot goes to the gate with axes, or its nearest fit unit rolls the ram, with a second beside it as a guard. One unit of archers saves its arrows for the watch. The rest wait 80 m out (`HOLD_OFF`) and come up 22 s before the gate falls. It gives a fight in the open door 12 s, presses if it is stronger there, and otherwise steps back so that the door shuts. It digs 55 m beside the gate, on the side with fewer defenders. It starts at the gate only when the gate would fall together with the wall, and counts on 70 s of delay by listeners (`HEARD_MARGIN`, never later than 500 s, `TOGETHER`). Its general stays 40 m behind the foot (`GENERAL_BACK`), because a few riders in a gate are soon dead and an army without its general breaks. With two ways open each unit goes where it finds the best odds, as long as there is room. If all its foot already fights at one way and the other is empty, the unit with the fewest men in contact goes out, round, and in by the other. Riders alone take the axes, also when a ram stands there, since they cannot roll it.
+
+**How the computer holds.** Its foot stands ready behind the gate 22 s before it falls. It throws the first jar at a working ram and the second when the crew is thin or the gate nearly gone, and keeps one while a ram is still coming. Its riders sally at an engine when they are worth at least half of the enemies near it (`SALLY_ODDS`), and at the men with axes only when those are worn. When a roof stops before the wall and its heap has grown, one unit walks along the wall opposite and listens. It knows only what a player in its place could see: the roof, the heap, and the place once it is heard or smoke rises. With smoke a third of its foot goes there. **With two ways in** it splits its foot by the enemy strength before each way, with a plan of its own for each, and changes the split only after it has been wrong for 3 s.
+
+### What was measured
+
+All four factions attack each other's garrison, computer against computer, in the campaign's city. The armies are the factions' own lists (591 men on average) against about 474. Each line has every pairing twice, 24 battles, so a share of wins is good to about 20 points either way. "Dead before it falls" counts all the attacker's dead until the gate is down. A gate of 600, two jars.
+
+| | attacker wins | dead, attacker and holder | dead before the gate falls | gate falls | battle lasts |
+|---|---|---|---|---|---|
+| open gate, as today | 67% | 253, 259 | | | 452 s |
+| shut, axes only | 50% | 318, 239 | 59 | 345 s | 735 s |
+| ram | 58% | 282, 240 | 33 | 233 s | 624 s |
+| ram, and a hole at 260 s | 71% | 296, 254 | 34 | 233 s | 653 s |
+| sappers and axes | 50% | 321, 233 | 62 | 547 s | 885 s |
+| sappers and ram | 71% | 293, 268 | 76 | 580 s | 969 s |
+
+The two lines with a ram and no sappers use seeds 27 to 32, the others 21 to 26. The walk to the gate takes 90 to 160 s of these times. Axes then need about 4 minutes and the ram about 1. Without a sally 24 die before the ram is through.
+
+**Is a hole worth having?** Probably, and not much. On 48 pairs of the same battle with and without it, before the computer sallied, the attacker won 69% with it and 56% without: 8 losses became wins and 2 wins became losses (sign test, p = 0.11). 24 of those pairs played again on the final code gave 71% and 58%, 4 against 1. It was worth nothing as long as all the foot was already fighting in the gate and nobody went through. What helps is a unit that goes round and comes in at the defenders' side. A hole of 22 m with rubble at 0.8 of the pace won 69% too, so width and rubble are not what matters, and the design's 14 m and half pace stay. A shock to morale was not tried: a garrison that makes a stand ignores morale until half are dead, and Eric decided that.
+
+**The holder's answers**, 48 battles a line:
+
+| | attacker's dead before the gate falls | gate falls |
+|---|---|---|
+| axes: all answers | 57 | 343 s |
+| axes, no fire | 46 | 334 s |
+| axes, no stones | 38 | 330 s |
+| ram: stones and fire, no sally | 24 | 219 s |
+| ram, no fire | 20 | 208 s |
+| ram, no stones | 23 | 219 s |
+| ram, a sally in every battle | 60 | 266 s |
+
+Over the whole battle a sally in every siege cost the attacker 30 more dead and the holder 9, and changed no share of wins (54% against 56%). With `SALLY_ODDS` 0.5 he sallies in about half of the sieges with a ram.
+
+**Every battle ends.** None of the sieges above was open after 30 minutes. 70 more with odd armies (only riders, only archers, one unit, a general alone, against five garrisons) all ended within 40 minutes. Two of them did not at first: riders waited for ever for a ram they cannot roll.
+
+**Old battles** are the same: 30 battles without a siege on six seeds (open field, a stand, an open gate, real ground, a player at the gate) have the hashes of `main`. **Cost:** the siege code takes 2.3% of a step with all it calls. A siege's step costs more than that in its long fights at the gate, as any crowded fight does.
+
+**Weak or untested:** the computer has only been measured against itself, on the city wall on flat ground, with one size of garrison. The sappers' gain over the ram alone (8 points on 24 pairs) is within chance, and they make the battle six minutes longer.
+
 ## Real ground (issue #229, Phase 4, first slice)
 
 `BattleConfig.ground` gives a battle real ground: a square grid of heights in whole centimetres, with cover classes that no rule reads yet and water (rule 3). Everything in this section applies only when it is given. Without it the battle uses the made-up rolling field and plays bit for bit as before: 28 seeded battles (open field, Almadena, walls, stands, walls with stands) end with the same `SIM.hash` as commit 65843a6. The geometry is in `src/sim/ground.ts`.
@@ -997,6 +1064,8 @@ Events (`S.events`, `{ side, text, t, kind }`) Render may style by kind:
 ## Open questions for Eric
 
 - Do the four minutes with axes feel like a siege or like waiting (#373)?
+- With sappers and a ram the attacker waits about six minutes before the ram rolls (#373). Is that a siege, or too long for a phone?
+- Should a wall that falls also shake a garrison that makes a stand? Today nothing does until half are dead (#373, #301).
 
 - Is it right that an army with better arms and armor on every unit beats an equal one 93 times in a hundred (#359), or should a kit be worth less?
 - Are the zones the right size, and should an attacker be allowed to set up beside a city as well as in front of it?

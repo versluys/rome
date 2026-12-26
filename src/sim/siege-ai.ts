@@ -11,7 +11,9 @@ export const HOLD_OFF = 80, SOON = 22;
 /** A unit with fewer men than this, or this share of its start, gives the ram to a fresh one. */
 export const SPENT = 30, SPENT_SHARE = 0.4;
 /** With sappers the attacker keeps his men from the gate until it would fall together with the wall, at most this long (seconds). */
-export const TOGETHER = 420;
+export const TOGETHER = 500;
+/** He counts on this many seconds of delay from listeners. */
+export const HEARD_MARGIN = 70;
 /** How far the attacker's general stays behind his foot once there is a way in (metres). */
 export const GENERAL_BACK = 40;
 /** With foot at one way and none at another, he calls the unit with the fewest men in contact out of the fight, not again within CALL_OUT seconds. */
@@ -33,7 +35,7 @@ export const LISTEN_FROM = 0.42, LISTEN_TIME = 24, LISTEN_STEP = 22;
 /** Before a wall falls the units that will go in, or hold the hole, stand this far from it (metres). */
 export const FALL_STAND = 30;
 /** A sally goes out when its riders are worth at least SALLY_ODDS of the enemies near the engine, or SALLY_AXES of those at the gate once the men with axes are worn, not again within SALLY_REST seconds, and turns back after SALLY_LONG seconds of fighting or with SALLY_LEFT of its men left. */
-export const SALLY_ODDS = 0.75, SALLY_AXES = 1.2, SALLY_REST = 45, SALLY_LONG = 14, SALLY_LEFT = 0.6;
+export const SALLY_ODDS = 0.5, SALLY_AXES = 1.2, SALLY_REST = 45, SALLY_LONG = 14, SALLY_LEFT = 0.6;
 
 interface Mind { /** The guard beside the engines. */ guard?: Sq; /** The unit that is out on a sally, since when, with how many men, and since when it fights. */ out?: { u: Sq; t: number; n: number; fight: number } | undefined; outT?: number; /** How many units of foot hold the hole, and since when he thinks of another number. */ split?: number; doubt?: number; first?: number; /** How long men have fought in the open door (seconds), and until when the attacker keeps away from it. */ brawl?: number; /** The work at the gate has begun. */ begun?: boolean; /** When a unit was last called out of a fight for an empty way. */ called?: number; /** That unit, the way it was called to, and whether it is round yet. */ sent?: { u: Sq; k: number; t: number; round: boolean } | undefined; back?: number; plans?: Map<number, Plan>; /** When the tunnel was ready, who listens, where along the wall and since when. */ lit?: number; ear?: { u: Sq; i: number; t: number } | undefined; ordered?: Map<number, number> }
 /** A way into the city: the gate or a hole, and whether men can go through now. */
@@ -67,7 +69,7 @@ export function siegeMind(B: Host, R: SiegeRules) {
     const S = B.S(), Z = S.siege!, g = Z.gate, M = mindOf(A), ways = waysIn(), t = S.t;
     const foot = me.filter(isFoot), hands = foot.length ? foot : me.some(u => !u.T.mounted) ? me.filter(u => !u.T.mounted) : me.slice();
     const used = new Set<Sq>(), free = (u: Sq) => !used.has(u) && !u.engaged;
-    const engines = Z.engines.filter(e => !R.over(e)), ram = engines.find(e => e.kind === 'ram');
+    const engines = me.some(u => !u.T.mounted) ? Z.engines.filter(e => !R.over(e)) : [], ram = engines.find(e => e.kind === 'ram');
 
     // a fight in the open door is a way in for whoever is stronger there, and a trap for everybody else
     const mouth = g.state === 'door' && S.soldiers.some(s => s.alive && s.side === 0 && s.state !== 'rout' && Math.abs(R.out(s.x, s.z)) < 5 && Math.abs(R.side(s.x, s.z)) < 6);
@@ -88,7 +90,7 @@ export function siegeMind(B: Host, R: SiegeRules) {
 
     // with sappers both ways are to open together: the men at the gate start when it will last as long as the wall, but not after TOGETHER seconds
     const roof = engines.find(e => e.kind === 'roof'); if (roof) dig(roof, hands, foes, used, M);
-    if (!M.begun && (t > TOGETHER || wallIn(roof, t) < gateIn(ram, hands))) M.begun = true;
+    if (!M.begun && (t > TOGETHER || wallIn(roof, t) + (roof ? HEARD_MARGIN : 0) < gateIn(ram, hands))) M.begun = true;
     // the ram: somebody brings it, and a fresh unit takes over from one that is spent
     if (ram && g.state !== 'down' && M.begun) crew(ram, hands, used, true);
     else if (ram?.u) { used.add(ram.u); mark(ram.u); }

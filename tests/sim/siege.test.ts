@@ -239,6 +239,11 @@ describe('the computer in a siege', () => {
     if (spec.trial) expect(two).toBe(true);
   }, 60_000);
 
+  it('does not wait for ever for a ram that nobody can roll: riders take the axes', () => {
+    begin([at('rr_horse', -40, -80), at('rr_horse', 40, -80)], [at('rr_horse', -30, 90), at('rr_horse', 30, 90)], { gate: 600, ram: true, roof: true }, 9, [true, true]);
+    run(1200); expect(SIM.S.over).toBe(true);
+  }, 30_000);
+
   it('holds both ways when there is a hole: foot of his stands behind each', () => {
     begin([at('heavy', -80, -60), at('heavy', -40, -60), at('heavy', 40, -60), at('heavy', 0, -60)], DEF, { gate: 600, trial: true }, 3, [false, true]);
     run(5); SIM.orderBreach!(-55, 66); SIM.orderMove(units().slice(0, 2), -55, 45, true); (siege().gate as { strength: number }).strength = 0; SIM.orderMove(units().slice(2, 4), 0, 30, true);
