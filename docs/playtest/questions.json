@@ -44,6 +44,65 @@
     }
   ],
   "builds": {
+    "384": {
+      "changed": [
+        "A new campaign begins at peace. War has to be declared, and it begins with the next turn. At peace your armies may not enter their land.",
+        "Treaties, a new button on the map's bar, shows how you stand with each faction. From there you send an envoy to offer a truce, or declare war.",
+        "Start a new campaign for this: an older save stays at war with everybody."
+      ],
+      "watch": [
+        "Send an envoy to a neighbor, follow him on the map, and offer a truce when he is there. Then try for a second truce with somebody else.",
+        "Declare war on somebody and see what the others do in the years after."
+      ],
+      "questions": [
+        {
+          "id": "truce",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "How hard was it to get a truce?",
+          "options": [
+            "Too easy",
+            "Right",
+            "Too hard",
+            "I did not try"
+          ]
+        },
+        {
+          "id": "why",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "Did you understand why they said yes or no?",
+          "options": [
+            "Yes",
+            "Only in part",
+            "No"
+          ]
+        },
+        {
+          "id": "envoy",
+          "type": "choice",
+          "ref": "changed.1",
+          "text": "How does it feel that an envoy has to walk there first?",
+          "options": [
+            "Good",
+            "Too quick to matter",
+            "Too slow",
+            "I did not notice him"
+          ]
+        },
+        {
+          "id": "peace",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "How was the time at peace at the start?",
+          "options": [
+            "Too short",
+            "Right",
+            "Too long"
+          ]
+        }
+      ]
+    },
     "381": {
       "changed": [
         "You win with 27 of the 54 regions and your own seat, once another faction is eliminated. Tallas can also win with the port at the Columbia mouth, its seat and 14 regions.",
