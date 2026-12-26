@@ -44,6 +44,64 @@
     }
   ],
   "builds": {
+    "345": {
+      "changed": [
+        "Metal can go by sea: a round merchant ship with one square sail carries it along the coast.",
+        "A squadron of Almadena's Sunbeaks takes 12 bronze as well as coin and men.",
+        "Sea routes show on the water, together with the trade roads."
+      ],
+      "watch": [
+        "Play Almadena and build Sunbeaks every year. Watch the coast between San Francisco and San Pedro Bay.",
+        "With a fleet picked, tap an enemy's trade ship. The fleet sails there and takes it when the turn ends."
+      ],
+      "questions": [
+        {
+          "id": "tell",
+          "type": "choice",
+          "ref": "changed.1",
+          "text": "Could you tell a trade ship from a warship at a glance?",
+          "options": [
+            "Yes, at once",
+            "Only close up",
+            "No"
+          ]
+        },
+        {
+          "id": "size",
+          "type": "choice",
+          "ref": "changed.1",
+          "text": "How is the size of the trade ship on the map?",
+          "options": [
+            "Too small",
+            "Right",
+            "Too big"
+          ]
+        },
+        {
+          "id": "bronze",
+          "type": "choice",
+          "ref": "changed.2",
+          "text": "How does 12 bronze for a squadron feel?",
+          "options": [
+            "Too cheap",
+            "About right",
+            "Too dear",
+            "I did not notice it"
+          ]
+        },
+        {
+          "id": "sail",
+          "type": "choice",
+          "ref": "changed.1",
+          "text": "Whose color should the sail have?",
+          "options": [
+            "The seller's, as now",
+            "The buyer's",
+            "I do not mind"
+          ]
+        }
+      ]
+    },
     "39": {
       "changed": [
         "Line cavalry now has its own icon: a horse head on the unit card, the banner and the minimap.",

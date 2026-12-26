@@ -32,7 +32,7 @@ export type Shot =
   | { readonly do: 'sink'; readonly fleet: number }
   /** The film of a battle at sea (#319), before its card. `gone`: the fleets that are no more when it is over. */
   | { readonly do: 'fight'; readonly event: CampaignEvent; readonly gone: readonly number[] }
-  /** A caravan is taken, his own or by his army (#257). */
+  /** A caravan is taken, his own or by his army (#257), or a trade ship goes down in a storm (#316). */
   | { readonly do: 'seize'; readonly event: CampaignEvent }
   /** It has left sight. */
   | { readonly do: 'hide'; readonly army: number };
@@ -102,7 +102,7 @@ export function film(events: readonly CampaignEvent[], before: readonly SeenArmy
       if (event.text) shots.push({ do: 'tell', event });
       if (shown) return;
       const fate = event.fate;
-      if (fate === 'taken' || fate === 'raided') shots.push({ do: 'seize', event });
+      if (fate === 'taken' || fate === 'raided' || fate === 'sunk') shots.push({ do: 'seize', event });
       if (storm(event)) shots.push({ do: 'storm', fleet: event.fleet!, ...(gone.length && { sinks: true as const }) });
       else for (const fleet of gone) shots.push({ do: 'sink', fleet });
     };
