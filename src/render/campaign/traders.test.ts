@@ -150,7 +150,7 @@ describe('a trade ship on the map', () => {
     const m = await open(scene('southland', 12));
     m.armies.tap(...m.body(), { id: m.at()!.hex } as never, false);
     expect(m.panel()!.name).toBe('Trade ship of Aquilar');
-    expect(m.facts()).toEqual(expect.arrayContaining(['6 copper', 'The sea way to the Solano region: in use']));
+    expect(m.facts()).toEqual(expect.arrayContaining(['6 copper', 'The sea way between Angeles and Solano: in use']));
     await m.tick(2);
     expect(page.lines.some(l => l.sea && l.state === 'used')).toBe(true); expect(page.lines.some(l => l.sea && l.state === 'way')).toBe(true); expect(page.lines.some(l => !l.sea && l.state === 'open')).toBe(true);
     m.armies.tap(...m.body(), { id: m.at()!.hex } as never, false);
