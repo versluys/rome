@@ -10,7 +10,7 @@ Build order: (1) battle sandbox, (2) data pipeline, (3) campaign loop, (4) battl
 | 2. Data pipeline | 100% | Done. Eric closed it on Dec 22, 2026. All spirals approved by Eric: 0 to 3 on Dec 21, and 4 to 6 (resources, movement and coast, battlefields) on Dec 22, with a hero army that marches on the map (#226). Eric accepted the map as played and closed the speed question on Dec 22, so no survey is needed. Facts were checked the same day. Still unconfirmed: a second source for the peak heights, San Pedro and Hueneme harbors, and the Buena Vista Lake note. |
 | 3. Campaign loop | 57% | Spirals 0, 1, 2 and 3 are approved. The tin road, with an army of Tallas's own (#257, #332), was approved and merged on Dec 25. Also live since that day: firelight, the look of every screen (#329), QC's nine improvements (#319, #330), settling any land battle, with wars between the other factions (#326, #333), and horse that counts for less at a gate (#337). Spiral 4 counts once its weak spots are gone: three of 48 pairs of armies are still settled wrongly. Spiral 5 (ships, #316) counts once trade ships and island cities are in. Trade ships are being built. Spiral 6 waits for Eric's own version of the heirs and the opening. Each approved spiral counts one seventh. |
 | 4. Battles on campaign terrain | 40% | Two of five steps are approved and live: the battle rules for slope, high ground and passes (#330), and real ground, with water, fords, a compass and settling that knows the ground (#335, Dec 25). Being built: placing your army before a battle (#124). Still to come: holding a pass from the campaign map, and map size with army size. Each step counts one fifth. The Lead chose the five steps on Dec 25; Eric can change them. |
-| 5. AI factions and balance | 0% | Started Dec 25 (Eric). Spiral 0, factions with a war aim (#342), is being built. Each approved spiral counts one sixth. The spirals are the Lead's draft; Eric can change them. |
+| 5. AI factions and balance | 0% | Started Dec 25 (Eric). Spiral 0, factions with a war aim (#342), is being built. Each approved spiral counts one seventh. The spirals are the Lead's draft; Eric can change them. |
 | 6. Sound | 17% | Spiral 0 done (Dec 22): the clash, marching and murmur play in the live battle (#245), and Eric has picked the officer's voice (#269). Spiral 1 (battle effects, #338) is approved and counts once it is live. Sound for the campaign map is next (Eric, Dec 25). Each approved spiral counts one sixth. |
 
 The status page (`docs/status/roadmap.html`) shows the same figures. The Lead updates both at the end of each cycle.
@@ -390,7 +390,7 @@ A battle loads terrain for the hex where the armies meet.
 
 Invented factions with Eric's backstories, campaign AI (including fleets), long-run balance.
 
-**Spirals (the Lead's draft, Eric can change it).** Same method as Phase 3: each ends with one preview and two or three questions, and the next starts after he answers. Each approved spiral counts one sixth.
+**Spirals (the Lead's draft, Eric can change it).** Same method as Phase 3: each ends with one preview and two or three questions, and the next starts after he answers. Each approved spiral counts one seventh.
 
 | Spiral | Builds | Eric checks | Agents |
 |---|---|---|---|
@@ -398,8 +398,9 @@ Invented factions with Eric's backstories, campaign AI (including fleets), long-
 | 1. Battle AI | Uses its formations (#277), does not throw a small army away (#266), light and heavy horse (#278) | Does the computer fight like somebody who wants to win? | Sim, QA |
 | 2. War at sea | Fleets that carry armies, guard mouths and go for ports | Do you have to watch your coast? | Campaign, QA |
 | 3. Four characters | Each faction wants different things and fights in its own way, from Eric's story | Can you tell who you are up against? | Campaign, Lore Keeper; waits for Eric's story |
-| 4. The long game | Ten years and more: how a campaign ends, how hard it is, and a player who runs away with it | Is year eight still worth playing? | Campaign, Interface, QA |
-| 5. Balance | All four factions, all rosters, economy and traits, measured over many campaigns | Is every faction worth picking? | QA, Designer |
+| 4. Victory and defeat (#344; Eric, Dec 25) | How a campaign is won and lost, for the player and for the computer's factions, with a screen for each. Today it never ends | Did the end feel earned? Did you know how close you were? | Campaign, Interface, QA; waits for his picks in the issue |
+| 5. The long game | Ten years and more: how hard it is, and a player who runs away with it | Is year eight still worth playing? | Campaign, Interface, QA |
+| 6. Balance | All four factions, all rosters, economy and traits, measured over many campaigns | Is every faction worth picking? | QA, Designer |
 
 **What holds:** the computer pays the same costs and follows the same rules as the player. Today it knows where every army stands, which the player does not; whether it may is Eric's call.
 
