@@ -102,6 +102,27 @@
         }
       ]
     },
+    "368": {
+      "changed": [
+        "When you settle a battle without fighting, arms and armor count a little less than before. Battles you fight are the same."
+      ],
+      "watch": [
+        "Settle a battle in which one side has arms or armor and the other has more men."
+      ],
+      "questions": [
+        {
+          "id": "fair",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "Did the settled battle end as you expected?",
+          "options": [
+            "Yes",
+            "Arms should count for more",
+            "Numbers should count for more"
+          ]
+        }
+      ]
+    },
     "345": {
       "changed": [
         "Metal can go by sea: a round merchant ship with one square sail carries it along the coast.",
