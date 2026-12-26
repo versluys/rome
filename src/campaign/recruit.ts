@@ -5,7 +5,7 @@ import type { FactionCode } from '../shared/hexmap';
 import { neighbours } from '../shared/march';
 import { costOf, enemies, isGeneral, men, typeOf, withArmy } from './armies';
 import { caravansOf } from './caravans';
-import { site, slotsOf, teaches } from './buildings';
+import { lacking, site, slotsOf, teaches } from './buildings';
 import { change, draw, drawn, eats, granary, growth, mostMen, pay, placeCoin, placeGrain, priced, priceOf } from './economy';
 import type { Land, Place } from './land';
 import { arm, bronzeAt, bronzeFor, GOODS, stock, storeOf, works } from './metal';
@@ -161,7 +161,7 @@ export function city(l: Land, s: CampaignState, id: PlaceId): CityView | null {
   if (!p || holderOf(s, p) !== f) return null;
   const e = s.economy!, tax: TaxLevel = e.taxes[f], now = pool(s, p), worn = present(s, p).filter(missing), ok = canRefill(s, p, worn), able = typeof ok === 'string' ? worn : ok;
   const coin = able.reduce((n, u) => n + priced(u.t, missing(u)), 0), need = able.reduce((n, u) => n + drawn(u.t, missing(u)), 0), bronze = able.reduce((n, u) => n + bronzeFor(u.t, missing(u)), 0), stores = shelves(l, s, p);
-  const offer = (t: string): RecruitOffer => { const cost = costOf(t), full = typeOf(t).men; return { t, coin: cost.coin, men: cost.manpower, grain: eats({ t, men: full }), turns: turnsFor(f, t), ...(cost.bronze && { bronze: cost.bronze }), ok: canTrain(l, s, p, t) }; };
+  const offer = (t: string): RecruitOffer => { const cost = costOf(t), full = typeOf(t).men, lacks = lacking(s, p, f, t); return { ...(lacks && { lacks }), t, coin: cost.coin, men: cost.manpower, grain: eats({ t, men: full }), turns: turnsFor(f, t), ...(cost.bronze && { bronze: cost.bronze }), ok: canTrain(l, s, p, t) }; };
   return {
     place: id, coin: placeCoin(l, s, p), grain: placeGrain(l, s, p), men: s.regions[p.region] === f ? { now, most: mostMen(l, p.region, tax), grows: growth(l, p.region, now, tax) } : { now: 0, most: 0, grows: 0 },
     offers: roster(f).map(offer), training: inTraining(s, p).map(t => ({ ...t, turnsLeft: t.ready - s.turn })), slots: slotsOf(s, p), ...site(l, s, p),

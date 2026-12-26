@@ -134,6 +134,8 @@ export interface BuildingView {
   readonly does: string;
   /** The next level, or null when there is none in a place like this. `ok` is why it cannot begin now. */
   readonly next: { readonly level: 1 | 2; readonly coin: number; readonly turns: number; /** What it will do, in plain words. */ readonly does: string; readonly ok: true | string } | null;
+  /** Why it goes no higher here, in plain words, when `next` is null. */
+  readonly end?: string;
 }
 
 /** Spiral 2 (#306). For all four factions, by the same rules. A screen reads it through `realm` and `city`, which know the fog of war. */
@@ -460,6 +462,8 @@ export interface RecruitOffer {
   readonly bronze?: number;
   /** True, or why not now, in plain words. */
   readonly ok: true | string;
+  /** The building level it takes, when that does not stand (#352). `here`: whether this place could ever have it. */
+  readonly lacks?: { readonly building: Building; readonly level: 1 | 2; readonly here: boolean };
 }
 
 /** One of the player's own places and the region round it. */

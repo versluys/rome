@@ -17,8 +17,6 @@ export interface Yard {
 
 export const buildingName = (b: Building): string => b.charAt(0).toUpperCase() + b.slice(1);
 export const picture = (b: Building): HTMLElement => h('span', { class: 'pic site-pic', 'aria-hidden': 'true', style: BUILDING_ICON[b] });
-/** The building a refusal names. The engine writes all six in small letters, and the names of places never are. A test asks it of every refusal there is. */
-export const buildingIn = (why: true | string): Building | null => (why === true ? null : BUILDINGS.find(b => new RegExp(`\\b${b}\\b`).test(why)) ?? null);
 
 const TIPS: Readonly<Record<Building, string>> = {
   barracks: 'Foot soldiers train here. The best of them need level 2, and only a capital can build that.',
@@ -70,7 +68,7 @@ export function buildingsOf(c: CityView, y: Yard): HTMLElement | false {
     }
     return h('li', { class: `site ${state(b)}`, 'data-k': `building:${b.building}`, tabindex: '-1' }, picture(b.building),
       h('div', { class: 'tells' }, h('div', { class: 'name' }, h('h3', {}, term(name, joinTips(TIPS[b.building]), true)), pips(b, b === up)), b.does && h('p', { text: b.does }),
-        next ? h('p', { class: 'then' }, h('b', { text: `Level ${next.level}` }), ` ${next.does}`) : h('p', { class: 'quiet', text: b.level ? 'It goes no higher here.' : 'It cannot be built here.' }),
+        next ? h('p', { class: 'then' }, h('b', { text: `Level ${next.level}` }), ` ${next.does}`) : h('p', { class: 'quiet', text: b.end ?? 'It goes no higher.' }),
         next && next.ok !== true && next.ok !== shared && b !== up && h('p', { class: 'why', text: next.ok })), build);
   };
   return h('section', { class: 'panel build' }, head,

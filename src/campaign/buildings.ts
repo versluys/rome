@@ -1,7 +1,7 @@
 // Buildings (#352; Eric, Dec 25: "in RTW the cities would build features like barracks, foundries, etc to improve the capabilities").
 // They decide who trains what. Here are that rule, the orders `erect` and `abandon`, what the panel shows, and how a steward
 // repairs. What stands, and what a capture does to it, is in built.ts.
-import { BUILDINGS, type Building, type BuildingView, type CampaignOrder, type CampaignState, type CityView, type PlaceId, type Work } from '../shared/campaign';
+import { BUILDINGS, type Building, type BuildingView, type CampaignOrder, type CampaignState, type CityView, type PlaceId, type RecruitOffer, type Work } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
 import { isGeneral, typeOf } from './armies';
 import { levelOf, levels, many, portsAt, standing, startOf, withWork, workAt, type Level } from './built';
@@ -32,6 +32,12 @@ export function teaches(s: CampaignState, p: Place, f: FactionCode, t: string): 
   if (p.kind === 'town' && level > TOWN_LEVEL) return 'Only a capital can train them.';
   // Without the name of the type, so that the panel says it once for all who lack the same.
   return level > 1 ? `It takes ${b} of level ${level}, and ${p.name} has ${now ? `level ${now}` : 'none'}.` : `It takes ${many(b) ? b : `a ${b}`}, and ${p.name} has none.`;
+}
+
+/** The building level a type still takes in this place, or nothing when it stands. */
+export function lacking(s: CampaignState, p: Place, f: FactionCode, t: string): RecruitOffer['lacks'] {
+  const [building, level] = needs(f, t);
+  return levelOf(s, p, building) >= level ? undefined : { building, level, here: p.kind === 'capital' || level <= TOWN_LEVEL };
 }
 
 // ---- Building ----
@@ -68,7 +74,7 @@ function noMore(l: Land, s: CampaignState, p: Place, b: Building): string {
   const now = levelOf(s, p, b), f = holderOf(s, p);
   if (b === 'shipyard' && !portsAt(l, p).length) return `${p.name} has no harbor.`;
   if (!p.size) return `${p.name} has no room for more.`;
-  if (now >= (p.kind === 'town' ? TOWN_LEVEL : BUILD[b].length)) return p.kind === 'town' && now < BUILD[b].length ? `${p.name} is a town, and only a capital builds higher.` : `${p.name} cannot build more of that.`;
+  if (now >= (p.kind === 'town' ? TOWN_LEVEL : BUILD[b].length)) return p.kind === 'town' && now < BUILD[b].length ? `${p.name} is a town, and only a capital builds higher.` : 'It goes no higher.';
   const all = trainsAt(f, b, 2);
   return all.length && !now ? `Only a capital can train ${list(all.map(t => typeOf(t).label))}.` : 'It would train nobody more for you.';
 }
@@ -108,7 +114,7 @@ export function site(l: Land, s: CampaignState, p: Place): Required<Pick<CityVie
   return {
     buildings: BUILDINGS.map((building): BuildingView => {
       const level = levelOf(s, p, building), next = nextOf(l, s, p, building);
-      return { building, level, does: level ? does(l, s, p, building, level) : '', next: next && { level: next, ...priceOf(building, next), does: does(l, s, p, building, next, level), ok: canErect(s, p, building, next) } };
+      return { building, level, does: level ? does(l, s, p, building, level) : '', next: next && { level: next, ...priceOf(building, next), does: does(l, s, p, building, next, level), ok: canErect(s, p, building, next) }, ...(!next && { end: noMore(l, s, p, building) }) };
     }),
     room: { used: used(s, p), most: roomOf(p) }, work: work ? { ...work, turnsLeft: work.ready - s.turn } : null,
   };

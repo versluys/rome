@@ -88,7 +88,7 @@ describe('building', () => {
     wait(g, 1);
     expect(lines(g)).toEqual(['The barracks in Fresno are finished, now level 2.']);
     expect(g.events.find(e => e.kind === 'works')).toMatchObject({ works: 'stands', place: id, hex: FRESNO.hex });
-    expect(view(g, FRESNO, 'barracks')).toEqual({ building: 'barracks', level: 2, does: 'Trains Heavy Infantry and River Marines.', next: null });
+    expect(view(g, FRESNO, 'barracks')).toEqual({ building: 'barracks', level: 2, does: 'Trains Heavy Infantry and River Marines.', next: null, end: 'It goes no higher.' });
     expect(city(g, FRESNO)).toMatchObject({ work: null, room: { used: 3, most: 5 } });
     g.do({ kind: 'recruit', place: id, t: 'heavy' });
     expect(g.no(erect(FRESNO, 'barracks'))).toBe('Fresno cannot build more of that.');
@@ -216,7 +216,7 @@ describe('what they do', () => {
     expect(view(h, a, 'shipyard').next!.does).toContain('Catalina Harbor');
     // No harbor, no next level: Fresno inland, and Joaquin, whose harbor is the town of Morro's.
     const v = game();
-    for (const p of [FRESNO, named('Joaquin'), TRINITY]) { expect(view(v, p, 'shipyard')).toEqual({ building: 'shipyard', level: 0, does: '', next: null }); expect(v.no(erect(p, 'shipyard'))).toBe(`${p.name} has no harbor.`); }
+    for (const p of [FRESNO, named('Joaquin'), TRINITY]) { expect(view(v, p, 'shipyard')).toEqual({ building: 'shipyard', level: 0, does: '', next: null, end: `${p.name} has no harbor.` }); expect(v.no(erect(p, 'shipyard'))).toBe(`${p.name} has no harbor.`); }
     expect(view(v, named('Morro'), 'shipyard').next!.level).toBe(1);
   });
 

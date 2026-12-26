@@ -4,7 +4,7 @@ import { TYPES } from '../data/units';
 import { h } from '../ui/aar/dom';
 import { term } from '../ui/tip';
 import { accounts, around, fullMen, heading, many, num, purse, signed, unitLabel, type Holding } from './household';
-import { buildingIn, buildingsOf, picture } from './buildings';
+import { buildingsOf, picture } from './buildings';
 import { button, explained, keyed, type Page } from './page';
 import { storesOf, type TradeBook } from './trade';
 
@@ -42,8 +42,6 @@ export interface Offers {
   /** The rows with a reason of their own. */
   readonly own: ReadonlySet<RecruitOffer>;
 }
-/** Who can never be trained in a place like this. */
-const NEVER = /^Only a /;
 /**
  * The table holds whom this place can train, now or once there is coin or men for them. Whoever lacks a building stands under it,
  * with the way to that building. Of the rest, those refused for one and the same reason share a line. If that is all of the rest, their rows
@@ -51,8 +49,8 @@ const NEVER = /^Only a /;
  */
 export function sortOffers(offers: readonly RecruitOffer[]): Offers {
   const group = (of: readonly RecruitOffer[]): [string, RecruitOffer[]][] => { const same = new Map<string, RecruitOffer[]>(); for (const o of of) if (o.ok !== true) same.set(o.ok, [...(same.get(o.ok) ?? []), o]); return [...same]; };
-  const note = ([why, os]: [string, RecruitOffer[]]): Offers['notes'][number] => ({ who: os.map(o => unitLabel(o.t)).join(', '), why, building: buildingIn(why) });
-  const lacks = (o: RecruitOffer): boolean => o.ok !== true && (buildingIn(o.ok) !== null || NEVER.test(o.ok)), rest = offers.filter(o => !lacks(o));
+  const note = ([why, os]: [string, RecruitOffer[]]): Offers['notes'][number] => ({ who: os.map(o => unitLabel(o.t)).join(', '), why, building: os[0]!.lacks?.here ? os[0]!.lacks.building : null });
+  const lacks = (o: RecruitOffer): boolean => !!o.lacks, rest = offers.filter(o => !lacks(o));
   // What he can do something about comes first.
   const missing = group(offers.filter(lacks)).map(note), under = [...missing.filter(n => n.building), ...missing.filter(n => !n.building)], shared = group(rest).filter(([, os]) => os.length > 1), all = shared.find(([, os]) => os.length === rest.length);
   if (all) return { rows: rest, notes: [{ who: '', why: all[0], building: null }, ...under], own: new Set() };

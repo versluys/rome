@@ -4,7 +4,6 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { TYPES } from '../../src/data/units';
 import { createCampaign } from '../../src/campaign';
 import { sortOffers } from '../../src/screens/city';
-import { buildingIn } from '../../src/screens/buildings';
 import { House } from '../../src/screens/house';
 import { around, holdings, num, signed, sum } from '../../src/screens/household';
 import { pageNodes, type Page } from '../../src/screens/page';
@@ -118,7 +117,7 @@ describe('the panel of a city', () => {
     expect(sortOffers(full)).toMatchObject({ rows: full, notes: [{ who: '', why: 'Full.' }] });
     expect(sortOffers([...full, { ...o, t: 'skirm', ok: true }]).notes).toEqual([{ who: 'Heavy Infantry, Archers', why: 'Full.', building: null }]);
     // The last slot is taken, and one type lacks a building besides: the rows of the others still stay.
-    const some = sortOffers([...full, { ...o, t: 'rr_horse', ok: 'It takes stables, and Carmel has none.' }]);
+    const some = sortOffers([...full, { ...o, t: 'rr_horse', ok: 'It takes stables, and Carmel has none.', lacks: { building: 'stables', level: 1, here: true } }]);
     expect(some.rows).toEqual(full);
     expect(some.notes).toEqual([{ who: '', why: 'Full.', building: null }, { who: 'Citizen Horse', why: 'It takes stables, and Carmel has none.', building: 'stables' }]);
   });
@@ -231,14 +230,14 @@ describe('the buildings of a city (#352)', () => {
     expect(api.city(g.state(), CARMEL)!.training.map(t => t.t)).toEqual(['heavy']);
   });
 
-  it('finds the building in every refusal of the engine that names one, and in no other', () => {
+  it('is told of a building exactly when the refusal names one', () => {
     let named = 0;
     for (const f of ['valley', 'basin', 'southland', 'cascadia'] as const) for (const coin of [0, 5000]) {
       const g = table(f, s => purse(s, f, coin, 500));
       for (const x of holdings(g.view, f)) for (const s of [g.state(), built(g.state(), x.at.id, {})]) for (const o of api.city(s, x.at.id)!.offers) {
-        const b = buildingIn(o.ok);
+        const b = o.lacks?.here && o.lacks.building;
         // The only sentences without one are about coin, men, bronze, or a town.
-        if (b) { named++; expect(o.ok).toMatch(new RegExp(`^It takes (a )?${b}( of level 2)?, and `)); } else if (o.ok !== true) expect(o.ok).toMatch(/\d.*\d|^Only a capital/);
+        if (o.lacks && !o.lacks.here) expect(o.ok).toMatch(/^Only a capital/); else if (b) { named++; expect(o.ok).toMatch(new RegExp(`^It takes (a )?${b}( of level 2)?, and `)); } else if (o.ok !== true) expect(o.ok).toMatch(/\d.*\d/);
       }
     }
     expect(named).toBeGreaterThan(100);
@@ -362,7 +361,7 @@ describe('what explains is in a tooltip (#300)', () => {
       /^\d+ grain, all (that fits|you can pay)$/, /^[\d,]+ coin, \d+ men$/, /^([A-Z][\w ]+, )?\d+( of \d+)? men$/, /^Nobody guards it\.$/, /^Your granaries are full\.$/, /^The grain runs out at the end of this turn\. \d+ men will leave\.$/, /^Buy the \d+ grain that is missing$/,
       // Buildings (#352): names, how many levels, and what the engine says of them.
       /^(Buildings|Barracks|Range|Stables|Market|Granary|Shipyard|Build|Stop)$/, /^\d+ can build now$/, /^ of \d+$/, /^\d+ coin$/, /^\d+ turns?$/, /^Level \d$/, /^(Barracks|Range|Stables|Market|Granary|Shipyard), level \d$/, /^Building [a-z]+, \d+ turns?$/, /^Level \d is ready in \d+ turns?\.$/,
-      /^Room for \d+ more\. What you build stays\.$/, /^It goes no higher here\.$/, /^It cannot be built here\.$/, /^ ?(Trains [A-Z][\w ,]+\.|Brings \d+ more coin a turn\.|Stores \d+ more grain\.|Builds 1 more squadron at a time in [A-Z][\w ,]+\.)$/, /^\w+ builds one thing at a time, and is at work on its [a-z]+\.$/,
+      /^Room for \d+ more\. What you build stays\.$/, /^It goes no higher\.$/, /^[A-Z][\w ]+ (has no harbor|is a town, and only a capital builds higher)\.$/, /^Only a capital can train [A-Z][\w ,]+\.$/, /^It would train nobody more for you\.$/, /^ ?(Trains [A-Z][\w ,]+\.|Brings \d+ more coin a turn\.|Stores \d+ more grain\.|Builds 1 more squadron at a time in [A-Z][\w ,]+\.)$/, /^\w+ builds one thing at a time, and is at work on its [a-z]+\.$/,
       // Why an order is refused.
       /^([A-Z][\w ,]+: )?(It takes \d+ men, and the region has \d+\.|It costs \d+ coin, and you have \d+\.|It takes \d+ bronze, and \w+ can draw on \d+\.|It takes (a range|barracks|stables), and [\w ]+ has none\.|It takes (barracks|stables) of level 2, and [\w ]+ has (none|level 1)\.|Only a capital can train them\.|\w+ can train no more at a time\.)$/];
     const units = new Set<string>(Object.values(TYPES).map(t => t.label));
