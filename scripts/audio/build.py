@@ -160,7 +160,7 @@ def do_battle(src, book, cache):
             f = cache / "tries" / f"{name}-{kind}.mp3"
             dsp.ship(x, f, battle.SPEC[cue]["lufs"], peak=battle.SPEC[cue]["peak"])
             print(f"  {name}, version {kind}: over the clash by {battle.over(f, OUT / 'cues/clash-crowd.mp3')} dB in 500-1000, 1000-2000, 2000-4000 Hz; first 0.4 s {battle.front(f)}%, phone {dsp.share(f, 500, 4000)}%; {battle.shape(f)}")
-    words = [f"cues/{c}.mp3" for c in ("rout-crowd", "charge-roar-1", "charge-roar-2", "charge-roar-3", "charge-roar-4", "rout-break-1", "rout-break-2", "rout-break-3", "rout-break-4", *(f"pain-near-{i}" for i in range(1, 11)))]
+    words = [f"cues/{f.name}" for c in ("rout-crowd", "charge-roar", "rout-break", "pain-near") for f in sorted((book.out / "cues").glob(f"{c}*.mp3"))]
     heard = voices.hear(cache, [(book.out / f, lang) for f in words for lang in ("en",)])
     for f in words:
         print(f"  the recognizer, told to expect English, hears in {f}: {heard[str(book.out / f)]!r}")
@@ -171,6 +171,16 @@ def do_battle(src, book, cache):
 
 def once(credits):
     return list({c["source"]: c for c in credits}.values())
+
+
+def do_charge(src, book, cache):
+    """Only the blow of a charge, after Eric has chosen its version. The other cues stay as he heard them."""
+    s, cue, want = battle.Shelf(src, clash.Recorded(src, 3)), "charge.hit", battle.SPEC["charge.hit"]
+    blows = battle.build(s, cue)
+    for i, x in enumerate(blows):
+        name = f"cues/charge-hit-{i + 1}.mp3"
+        book.ship(x, name, want["lufs"], src.credits(), battle.DID[cue], kbps=want["kbps"], peak=want["peak"])
+        print(f"  over the clash by {battle.over(book.out / name, OUT / 'cues/clash-crowd.mp3')} dB in 500-1000, 1000-2000, 2000-4000 Hz; {battle.shape(book.out / name)}")
 
 
 def try_battle(src, book, cache):
@@ -326,7 +336,7 @@ def check():
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     tools = {f"voices-{t}": (lambda s, b, c, t=t: do_voices(s, b, c, t)) for t in voices.TOOLS}
-    steps = {"music": do_music, "clash": do_clash, "cues": do_cues, "march": do_march, "battle": do_battle, "battle-try": try_battle, "voices": do_voices, **tools}
+    steps = {"music": do_music, "clash": do_clash, "cues": do_cues, "march": do_march, "battle": do_battle, "charge": do_charge, "battle-try": try_battle, "voices": do_voices, **tools}
     ap.add_argument("target", choices=[*steps, "all", "check", "look"])
     ap.add_argument("--cache", default=".audio-cache")
     a = ap.parse_args()

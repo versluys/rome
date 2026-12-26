@@ -28,7 +28,7 @@ SPEC = {
     "wind.field":    {"files": (1, 1), "seconds": (20, 30), "lufs": -26, "phone": 45, "kbps": 96, "loop": True},
 }
 TAKES = {"charge": (0, 1, 2, 3, 4), "roar": (1, 2, 3, 5), "break": (1, 2, 3, 5)}      # which throws of the dice ship. In roar 0 the recognizer wrote "no"
-PICK = {"charge": "a", "break": "a"}         # the version that ships as a cue, until Eric chooses
+PICK = {"charge": "b", "break": "a"}         # the version that ships as a cue: Eric's choice of Dec 25 on PR #338
 LIMIT_MB = 2.0
 
 
@@ -411,7 +411,7 @@ def build(s, cue):
 
 DID = {
     "hooves.run": "Pieces of two herds at a run laid three deep, their swells evened out, with gear shaken over them; made to loop.",
-    "charge.hit": "A body against a door, slammed and dropped timber, falls, shields and winded men, lowered in pitch and set within a thirtieth of a second, with the ranks behind following.",
+    "charge.hit": "A body against a door, slammed and dropped timber, falls, shields and winded men, lowered in pitch and set within a thirtieth of a second, with the ranks behind following; in version b hoofbeats and a horse's cry over them.",
     "charge.roar": "Three shouts of a re-enactment crowd copied at many pitches, with a rugby crowd lowered behind them and a few men close by.",
     "bow.loose": "Six to eight single bow shots lowered in pitch and set within a fifth of a second, with arrows leaving.",
     "arrow.pass": "One pass of an arrow or a swung stick, its pitch made to fall as it goes by.",
