@@ -484,6 +484,24 @@ Why the rule was needed: the last unit on the field loses 6 morale and an army u
 
 An army without `stand` in a battle without walls plays bit for bit as before #301.
 
+## Setting up before the battle (issue #124)
+
+Until `start`, a unit can be put anywhere inside its side's zone, and stands there at once. The geometry is in `src/sim/deploy.ts`, the orders are in `src/sim/battle.ts`.
+
+**The zones** (`S.zones`, worked out in `init`). In the open and on real ground they are two equal rectangles, 600 m wide and 225 m deep: from 75 m in front of the middle of the field (`ZONE_FRONT`) back to 20 m inside its edge (`ZONE_EDGE`). All default starting places lie inside. An archer unit at the front edge stands about 157 m from the default front of the enemy, and its bows reach 150 m on level ground. From higher ground they reach up to 180 m, so there it can shoot from the first second. An army list that starts nearer to the middle, as in tests, moves both zones up as far.
+
+With a wall between the armies, side 1 is the defender. Its zone is all the ground inside the wall (behind the wall of a campaign city 390 m wide and 230 m deep). The attacker keeps the rectangle of the open field. The line of a gate counts as closed, so nobody starts in the gateway or on the other side of it.
+
+**Where a unit can stand** (`placeAt`, `spot`). The point that was asked for, or the nearest one where the whole unit, as wide, as deep and turned as it is, is inside the zone, clear of walls, off steep ground and out of deep water. A ford is allowed. If steep ground or deep water leaves no such place within 10 m more (`FIT_FAR`), the unit stands narrower in the middle of the room there is, by the same rule as in battle (`fitLand`), so it can be set up in a pass. It takes its full width again when it is put on open ground. `placeAt` changes nothing and uses no dice. It takes about 0.01 ms.
+
+**Placing** (`orderPlace`). The unit stands exactly where `placeAt` says, with all its men in their places, and its order is to hold. That place becomes its starting place (`homeX`, `homeZ`), which the computer and the rules for gates use. A unit that is put on its default place gives exactly the battle it would have given untouched. After `start`, or with a point that is no number, the order does nothing.
+
+**Other orders before the start.** Width, facing, loose order, the shield formations and the presets show at once. If the unit no longer fits where it stands, it moves to the nearest place where it does. A preset moves into the zone as a whole, so its rows keep their distances. A unit that an army list put outside its zone does not move until it is placed. An `orderMove` before the start is still a march that begins at the start, and placing the unit cancels it.
+
+**Units on top of each other** are allowed. After the start their men push each other aside: two units are untangled within 5 s and then stand still, mixed together in one crowd, and each goes its own way when it gets an order. With all ten units of an army on one spot half of the men still overlap after 30 s, but they part as soon as they are sent apart. Nobody dies of it.
+
+**The computer** keeps the layout of its army list. Placements are in the order log, and a replay of 0 ticks gives an army that is set up and has not started.
+
 ## Walls and gates (issue #301)
 
 `BattleConfig.walls` is a list of straight pieces of wall. Nobody walks through one. Missiles fly over it. A gate is the gap between two pieces. The geometry is in `src/sim/walls.ts`.
@@ -839,6 +857,8 @@ Water (#229): `S.ground.water` says where a ford and where deep water is, one nu
 
 Real ground (#229): `SIM.H` and `SIM.tooSteep` answer for the current battle, and `S.ground` is the ground as given (undefined on the made-up field). On a unit, `high` is the average height of its men in metres, and `slim` is above 0 while steep ground keeps it narrower than it wants to be.
 
+Setting up (#124): `S.zones` holds the two zones. They say nothing about steep ground, water or walls inside them, so ask `placeAt` where a unit really can stand.
+
 Battle fields beyond the contract (#301): `S.walls`, the walls as given (an empty list in the open); `S.stand`, for each side whether its army's stand still holds.
 
 Events (`S.events`, `{ side, text, t, kind }`) Render may style by kind:
@@ -850,6 +870,7 @@ Events (`S.events`, `{ side, text, t, kind }`) Render may style by kind:
 
 ## Open questions for Eric
 
+- Are the zones the right size, and should an attacker be allowed to set up beside a city as well as in front of it?
 - Does a fight for a pass now feel like a push that goes somewhere, and is 7 to 12 minutes right for it?
 - A river with one ford decides a battle between equal computer armies: the side that held the bank won 12 of 12 with three heavy units each and 10 of 12 with the default armies. Is a crossing too dangerous (`FORD_DEF`), or is that what a river should do?
 - Should a phalanx or shield wall fall apart in a ford, so that the player has to form it again on the other side?
