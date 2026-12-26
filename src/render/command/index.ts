@@ -4,6 +4,7 @@
 //   panel.ts, command.css  the panels                 labels.ts  standards and targets over the field
 //   strips.ts              color under every unit     marks.ts   arrows and lines on the ground (geometry.ts)
 //   words.ts               every sentence             aim.ts     which order a tap is       stands.ts  before the battle
+//   struck.ts, blow.ts     the blow into a side
 // It works out nothing about the battle. How an army is doing, how long an order takes and who can help all come from
 // `S.commands` and `SIM.previewArmy`.
 import type { Scene } from '@babylonjs/core/scene';
@@ -27,11 +28,14 @@ import { backOf, orderFor, sameMark, type Mark } from './aim';
 import { even, hull, inside, leave, len, reach, smooth, strike, together, type P } from './geometry';
 import { bestView, clearest, grown, meet, shadow, size, standards, type Rect, type Room, type Stood } from './frame';
 import { Labels, LIFT, type Flown } from './labels';
-import { Marks } from './marks';
-import { button, esc, face, flip, Panel, PILES, sign, signFor, words, write, type Sign } from './panel';
-import { corners, Strips } from './strips';
+import { LAST, Marks, type Rgba } from './marks';
+import { button, esc, face, flip, Panel, PILES, pip, sign, signFor, words, write, type Sign } from './panel';
+import { markHtml } from '../../ui/tip';
+import { corners, rgb, Strips } from './strips';
 import { placesOf, type Stand } from './stands';
-import { mood, ORDER_TIPS, orderHead, orderShort, orderWords, promise, REFUSED, saying, stateWords, targetWords, wentOver, willBe, type Names } from './words';
+import { Struck } from './struck';
+import { SIDE } from '../hud/faction-colors';
+import { FIRM, firmTips, held, mood, ORDER_TIPS, orderHead, orderShort, orderWords, promise, REFUSED, saying, shaken, stateWords, targetWords, wentOver, willBe, type Names } from './words';
 
 /** What the touch and mouse profiles ask before they do anything of their own. */
 export interface FieldTaps {
@@ -57,7 +61,7 @@ interface Said { readonly k: number; readonly text: string; readonly at: string;
 export const hasCommands = (S: Session['S'], me: 0 | 1): boolean => !!SIM.orderArmy && !!SIM.previewArmy && (S.commands?.[me].length ?? 0) > 0;
 
 export class Command implements FieldTaps {
-  private readonly panel: Panel; private readonly labels: Labels; private readonly marks: Marks; private readonly strips: Strips;
+  private readonly panel: Panel; private readonly labels: Labels; private readonly marks: Marks; private readonly strips: Strips; private readonly struck: Struck;
   private readonly names: Names;
   private picked: number | null = null; private leading: number | null = null; private given: Given | null = null;
   /** The mouse over the field, and what it points at. */ private mouse: { x: number; y: number } | null = null; private aimed: Mark | null = null; private aimT = 0;
@@ -72,6 +76,7 @@ export class Command implements FieldTaps {
     this.names = { own: C[me].map(c => c.general), foe: C[me ? 0 : 1].map(c => c.general) };
     this.panel = new Panel(this.names.own, me, w => this.hear(w));
     this.labels = new Labels(this.panel); this.marks = new Marks(d.scene, d.H); this.strips = new Strips(d.scene, d.H);
+    this.struck = new Struck({ scene: d.scene, H: d.H, me, names: this.names, panel: this.panel, canvas: d.canvas, block: u => this.strips.block(u), project: (x, y, z) => d.camera.project(x, y, z) });
     const b = document.body, more = document.createElement('button'); b.classList.add('grand'); whileOpen().signal!.addEventListener('abort', () => b.classList.remove('grand', 'leads', 'more', 'ph'));
     more.textContent = 'More'; more.id = 'oMore'; more.onclick = () => b.classList.toggle('more'); const bar = document.getElementById('orders')!; bar.append(more);
     for (const e of bar.children) if (!['oHalt', 'oRun', 'oGuard', 'oMore'].includes(e.id)) e.classList.add('extra');
@@ -102,20 +107,24 @@ export class Command implements FieldTaps {
   private seen: Session['S'] | null = null;
   reset(): void {
     this.seen = this.S; this.leading = null; this.sync();
-    this.picked = this.leading = this.given = this.aimed = this.held = this.cry = this.info = null; this.news = []; this.heard = 0; this.stand = 'side';
-    this.marks.clear(); this.looks.clear(); this.strips.rebuild(this.S.units); this.home = this.own.map(c => [c.x, c.z]); this.was = this.own.map(c => c.order); this.went = [];
+    this.picked = this.leading = this.given = this.aimed = this.held = this.cry = this.info = this.verdict = null; this.news = []; this.heard = 0; this.stand = 'side';
+    this.marks.clear(); this.struck.clear(); this.looks.clear(); this.strips.rebuild(this.S.units); this.home = this.own.map(c => [c.x, c.z]); this.was = this.own.map(c => c.order); this.went = [];
     this.pollT = this.drawT = 0; this.high(false);
   }
   /** From the first card to the field, where the armies stand ready. */
   takeField(): void { hideStart(); this.high(false); this.pollT = this.drawT = 0; }
   /** All the armies at once, as large as fits, with their standards clear of the panels. Only when he asks: the camera never moves by itself. */
-  high(fly = true): void { this.outline(); this.d.camera.high(this.best(), fly); this.staleT = 2; flip(this.panel.q('[data-do=high]'), 'stale', false); }
+  high(fly = true): void { this.outline(); this.put = this.best(); this.d.camera.high(this.put, fly); this.staleT = 2; flip(this.panel.q('[data-do=high]'), 'stale', false); }
+  private verdict: 'foe' | 'own' | null = null;
+  private put: View | null = null;
+  /** The view is still the one that `high` gave. */
+  private get untouched(): boolean { const v = this.put, { cam } = this.d.camera; return !!v && Math.abs(cam.radius - v.radius) < 2 && Math.hypot(cam.target.x - v.x, cam.target.z - v.z) < 2 && Math.abs(cam.alpha - v.alpha) < 0.02; }
   /** The armies as the view has to show them: their men, and a standard over each. One that has broken no longer counts. */
   private stoodNow(): Stood[] {
     const { H } = this.d, all = ([0, 1] as const).flatMap(side => this.S.commands![side].map((c, k) => ({ c, own: side === this.me, shape: this.hulls[side]![k] ?? [] }))).filter(a => a.c.men > 0), whole = all.filter(a => a.c.state !== 'broken');
-    return (whole.length ? whole : all).map(({ c, own, shape }) => ({ shape: shape.map(([x, z]) => [x, H(x, z), z] as const), at: [c.x, H(c.x, c.z), c.z] as const, ...(this.phone ? own ? { w: 108, h: c.foe === null ? 64 : 78, up: LIFT } : { w: 104, h: mood(c) !== 'quiet' ? 24 : 54, up: LIFT } : own ? { w: 126, h: 98, up: 40 } : { w: 114, h: 62, up: 40 }) }));
+    return (whole.length ? whole : all).map(({ c, own, shape }) => ({ shape: shape.map(([x, z]) => [x, H(x, z), z] as const), at: [c.x, H(c.x, c.z), c.z] as const, ...(this.phone ? own ? c.foe === null ? { w: 108, h: 64, up: LIFT } : { w: 128, h: 36, up: LIFT } : { w: 112, h: 27, up: LIFT } : own ? { w: 126, h: 98, up: 40 } : { w: 114, h: 62, up: 40 }) }));
   }
-  private room(): Room & { alpha: number; most: number } { const f = this.d.camera.frame; return { ...f, roof: this.roof, bottom: this.phone ? 108 : 160, side: this.phone ? 12 : 56 }; } // below them a strip of ground stays free, where a tap means Fall back
+  private room(): Room & { alpha: number; most: number } { const f = this.d.camera.frame; return { ...f, roof: this.roof, bottom: this.phone ? 126 : 176, side: this.phone ? 12 : 56 }; } // below them a strip of ground stays free, where a tap means Fall back
   private best(): View {
     const o = this.room(), armies = this.stoodNow(), { H } = this.d, look = (blocks: readonly Rect[]): View => bestView(armies, o.alpha, H, o, o.most, blocks);
     if (this.before) { const r = this.panel.q('.stands').getBoundingClientRect(); return look(r.width ? [{ l: r.left - 6, t: 0, r: o.w, b: r.bottom + 4 }] : []); }
@@ -142,7 +151,7 @@ export class Command implements FieldTaps {
   private outline(): void { this.hulls = ([0, 1] as const).map(side => (this.S.commands![side]).map(c => hull(together(c.units.flatMap(i => this.strips.block(this.S.units[i]!) ?? [])).flatMap(b => corners(b)), 9))); }
 
   // ---------- what he picks and orders ----------
-  private pick(k: number | null): void { this.picked = k; this.aimed = null; this.info = null; if (k !== null) this.given = null; this.drawT = this.pollT = 0; }
+  private pick(k: number | null): void { if (k !== null && k !== this.picked) this.seatT = -9; /* the cry makes room for the targets */ this.picked = k; this.aimed = null; this.info = null; if (k !== null) this.given = null; this.drawT = this.pollT = 0; }
   /** A card or a number key: pick that army. Again at once: fly there. Again later: let go of it. */
   private last = { k: -1, t: 0 };
   card(k: number): void {
@@ -205,10 +214,12 @@ export class Command implements FieldTaps {
       case 'keys': this.d.help(); break;
       case 'restart': act.restart(); break;
       case 'stand': this.arrange(a as Stand); break;
-      case 'begin': this.pick(null); this.given = null; act.begin(false); this.pollT = this.drawT = 0; break;
+      case 'begin': { const same = this.untouched; this.pick(null); this.given = null; act.begin(false); if (same) this.high(); /* the panel at the right is gone */ } this.pollT = this.drawT = 0; break;
       case 'lead': this.lead(n); break;
       case 'send': this.order(n, { kind: 'support', friend: Number(b) }, { on: 'own', army: Number(b) }); break;
-      case 'back': { const c = this.own[n]; if (c) { const o = backOf(c, SIM.HALF); this.order(n, o, { on: 'ground', x: 'x' in o ? o.x : 0, z: 'z' in o ? o.z : 0 }); } break; }
+      case 'back': { const k = a === undefined ? this.picked : n, c = k === null ? undefined : this.own[k]; if (c) { const o = backOf(c, SIM.HALF); this.order(k!, o, { on: 'ground', x: 'x' in o ? o.x : 0, z: 'z' in o ? o.z : 0 }); } break; }
+      case 'see': this.d.camera.flyTo(n, Number(b), Math.min(camera.radius, 300)); break;
+      case 'foe': { const f = this.foe[n]; if (f) this.d.camera.flyTo(f.x, f.z, Math.max(camera.radius, 260)); break; }
       case 'fly': if (this.leading !== null && this.leading !== n) this.stepOut(); this.fly(n); break;
       case 'undo': this.undo(); break;
       case 'give': { const k = this.leading; if (k !== null) { const us = this.inHand(k); if (us.length) SIM.giveBack?.(us); this.stepOut(); } break; }
@@ -222,7 +233,9 @@ export class Command implements FieldTaps {
   private arrange(kind: Stand): void {
     if (!this.before || !SIM.placeArmy) return;
     const c = this.own[0]!, back = Math.cos(c.facing) > 0 ? -1 : 1, r = reach(this.hulls[this.me]![0] ?? [], c.x, c.z, c.facing), first = this.S.commands![this.me].map((_, k) => k);
-    for (const p of placesOf(kind, this.home, back, r.ahead + r.behind + 14)) SIM.placeArmy(this.me, p.army, p.at[0], p.at[1]);
+    const deep = r.ahead + r.behind, Z = this.S.zones?.[this.me], z = this.home[1]?.[1] ?? 0, up = Z ? Math.max(0, deep + r.behind - (back < 0 ? z - Z.z1 : Z.z2 - z)) : 0;
+    // Twice: the first time one of them may still stand where another is to go, and give way to it.
+    for (const p of [1, 2].flatMap(() => placesOf(kind, this.home, back, deep, up))) SIM.placeArmy(this.me, p.army, p.at[0], p.at[1]);
     const asked = new Map(placesOf(kind, this.home, back, 0).filter(p => p.order).map(p => [p.army, p.order!]));
     for (const k of first) SIM.orderArmy!(this.me, k, asked.get(k) ?? this.first(k));
     this.stand = kind; this.given = null; this.picked = null; this.moved(); this.high();
@@ -249,12 +262,15 @@ export class Command implements FieldTaps {
     const lim = SIM.HALF - 12; return { on: 'ground', x: Math.max(-lim, Math.min(lim, p[0])), z: Math.max(-lim, Math.min(lim, p[1])) };
   }
 
+  /** The order a tap on `m` gives. An army that is broken cannot be attacked any more, so to drive off what is left of it he takes the ground it stands on. */
+  private asks(m: Mark, k: number): ArmyOrder { const f = m.on === 'foe' ? this.foe[m.army]! : null; return f?.state === 'broken' ? { kind: 'advance', x: f.x, z: f.z } : orderFor(m, k, this.own[k]!); }
+
   tap(x: number, y: number): boolean {
     if (this.leading !== null) return false;
     if (!this.free) return this.d.session.replaying;
     this.panel.q('.menu').hidden = true;
     const m = this.markAt(x, y), k = this.picked;
-    if (k !== null) { if (m) this.order(k, orderFor(m, k, this.own[k]!), m); return true; }
+    if (k !== null) { if (m) this.order(k, this.asks(m, k), m); return true; }
     if (m?.on === 'own') this.pick(m.army);
     else if (m?.on === 'foe') { const f = this.foe[m.army]!; this.say('attack', f.general, `${f.men.toLocaleString('en-US')} men. ${stateWords(f, { own: this.names.foe, foe: this.names.own }, this.phone)}`, 5); }
     else { this.given = null; this.info = null; this.pollT = this.drawT = 0; }
@@ -281,7 +297,7 @@ export class Command implements FieldTaps {
   frame(dt: number): void {
     this.now += dt; const { camera, session } = this.d, S = this.S; if (S !== this.seen) this.reset();
     this.d.banners.near = Math.max(0, Math.min(1, (215 - camera.radius) / 70));
-    this.strips.frame(S.units, camera.riding ? 0 : camera.radius); this.marks.frame(dt);
+    this.strips.frame(S.units, camera.riding ? 0 : camera.radius, S.t); this.marks.frame(dt);
     if (!S.commands || startShown()) { flip(this.panel.root, 'under', true); return; }
     flip(this.panel.root, 'under', false);
     if ((this.pollT -= dt) <= 0) { this.pollT = POLL; this.poll(); }
@@ -289,9 +305,11 @@ export class Command implements FieldTaps {
     if ((this.staleT -= dt) <= 0) this.stale();
     if ((this.drawT -= dt) <= 0) { this.drawT = REDRAW; this.draw(); }
     const list = this.flown(); if (this.dressT !== this.drawn) { this.dressT = this.drawn; this.labels.dress(list); }
-    const g = this.aimed?.on === 'ground' && this.mouse && this.picked !== null ? orderFor(this.aimed, this.picked, this.own[this.picked]!) : null;
+    const g = this.aimed?.on === 'ground' && this.mouse && this.picked !== null ? this.asks(this.aimed, this.picked) : null;
     this.labels.place(list, this.phone, this.d.canvas.clientWidth, this.roof, g && this.mouse ? { x: this.mouse.x, y: this.mouse.y, says: [signFor(g), targetWords(g, this.names, false)] } : null);
     if (session.replaying && this.leading !== null) this.stepOut();
+    const told: Rect[] = this.low ? [{ l: 0, t: 0, r: this.phone ? 280 : 384, b: this.low - 4 }] : []; if (this.shown && this.cry) told.push(this.places()[this.seat]!);
+    this.struck.frame(S, dt, S.started && !S.over && session.speed > 0, camera.radius, [...this.labels.all, ...told], this.roof, this.phone);
     this.away();
   }
   /** Counts the times something on a standard may have changed. */ private drawn = 0; private dressT = -1;
@@ -314,19 +332,21 @@ export class Command implements FieldTaps {
     const at = (x: number, z: number): [number, number] | null => camera.project(x, H(x, z), z);
     this.own.forEach((c, i) => {
       const o: ArmyOrder | null = mine ? orderFor({ on: 'own', army: i }, k!, mine) : null;
-      out.push({ c, foe: false, k: i, at: at(c.x, c.z), mood: this.before ? '' : mood(c), sign: this.signOf(c), pick: i === k || i === glow, means: o && (i !== k || this.phone || this.aimedAt('own', i)) && c.state !== 'broken' ? [signFor(o), targetWords(o, this.names, this.phone)] : null, hands: null, hidden: c.men <= 0 || (!this.above && camera.radius < 170 && i === this.leading) });
+      out.push({ c, foe: false, k: i, at: at(c.x, c.z), mood: this.before ? '' : this.moodOf(c), sign: this.signOf(c), shock: c.state === 'broken' ? 0 : c.struck, pick: i === k || i === glow, means: o && (i !== k || this.phone || this.aimedAt('own', i)) && c.state !== 'broken' ? [signFor(o), targetWords(o, this.names, this.phone)] : null, hands: null, hidden: c.men <= 0 || (!this.above && camera.radius < 170 && i === this.leading) });
     });
     this.foe.forEach((c, i) => {
-      const means = mine && c.state !== 'broken'; let hands: Flown['hands'] = null;
+      const gone = c.state === 'broken', means = !!mine && !gone; let hands: Flown['hands'] = null;
       if (means) {
-        const a = Math.atan2(c.x - mine.x, c.z - mine.z), r = reach(this.hulls[this.me ? 0 : 1]![i] ?? [], c.x, c.z, a), s = Math.sin(a), o = Math.cos(a), l = at(c.x - o * r.left, c.z + s * r.left), g = at(c.x + o * r.right, c.z - s * r.right); const open = (hand: 'left' | 'right'): boolean => !this.look(k!, { kind: 'round', foe: i, hand }).refused; if (l && g) hands = { left: l, right: g, open: { left: open('left'), right: open('right') } };
+        const a = Math.atan2(c.x - mine.x, c.z - mine.z), r = reach(this.hulls[this.me ? 0 : 1]![i] ?? [], c.x, c.z, a), s = Math.sin(a), o = Math.cos(a), l = at(c.x - o * r.left, c.z + s * r.left), g = at(c.x + o * r.right, c.z - s * r.right); const open = (hand: 'left' | 'right'): boolean => !this.look(k!, { kind: 'round', foe: i, hand }).refused; if (l && g) hands = { left: l, right: g, ripe: held(c) && c.struck <= 0 && mood(mine) === 'quiet', open: { left: open('left'), right: open('right') } };
       }
-      out.push({ c, foe: true, k: i, at: at(c.x, c.z), mood: mood(c), sign: mood(c) === 'quiet' ? signFor(c.order) : 'attack', pick: false, means: means ? ['attack', targetWords({ kind: 'attack', foe: i }, this.names, this.phone)] : null, hands, hidden: c.men <= 0 });
+      out.push({ c, foe: true, k: i, at: at(c.x, c.z), mood: this.moodOf(c), sign: shaken(c) ? 'blow' : mood(c) === 'quiet' ? signFor(c.order) : 'attack', shock: c.state === 'broken' ? 0 : c.struck, pick: false, means: mine && gone ? ['advance', 'Drive off'] : means ? ['attack', targetWords({ kind: 'attack', foe: i }, this.names, this.phone)] : null, hands, hidden: c.men <= 0 });
     });
     return out;
   }
   private aimedAt(on: 'own' | 'foe', army: number): boolean { return this.aimed?.on === on && this.aimed.army === army; }
-  private signOf(c: CommandView): Sign { const m = this.before ? 'quiet' : mood(c); return m === 'bad' ? 'bad' : m === 'hot' ? 'attack' : signFor(c.order); }
+  /** A fresh blow into his side is trouble, whatever his state says. */
+  private moodOf(c: CommandView): 'quiet' | 'hot' | 'bad' { return shaken(c) ? 'bad' : mood(c); }
+  private signOf(c: CommandView): Sign { const m = this.before ? 'quiet' : mood(c); return !this.before && shaken(c) ? 'blow' : m === 'bad' ? 'bad' : m === 'hot' ? 'attack' : signFor(c.order); }
 
   /** Panels: five times a second, and at once after he did something. */
   private poll(): void {
@@ -343,13 +363,18 @@ this.outline();
     q('.stands').hidden = !SIM.placeArmy;
     // The generals.
     this.own.forEach((c, k) => {
-      const e = q(`.gen[data-do="army:${k}"]`), m = before ? 'quiet' : mood(c), n = this.inHand(k).length, badge = e.querySelector<HTMLElement>('.mine')!;
+      const e = q(`.gen[data-do="army:${k}"]`), m = before ? 'quiet' : this.moodOf(c), n = this.inHand(k).length, badge = e.querySelector<HTMLElement>('.mine')!;
       flip(e, 'sel', this.picked === k || this.given?.k === k && this.now - this.given.t < 1.4); flip(e, 'hot', m === 'hot'); flip(e, 'bad', m === 'bad'); flip(e, 'led', this.leading === k);
       words(e.querySelector('.do')!, c.state === 'broken' ? 'His men are scattered' : orderWords(c.order, names));
-      write(e.querySelector('.st')!, sign(this.signOf(c)) + esc(before ? phone ? orderShort(c.order) : willBe(c.order, this.look(k, c.order).eta, names) : stateWords(c, names, phone || this.leading !== null)));
+      write(e.querySelector('.st')!, sign(this.signOf(c)) + esc(before ? phone ? orderShort(c.order) : willBe(c.order, this.look(k, c.order).eta) : stateWords(c, names, phone || this.leading !== null)));
+      write(e.querySelector('.firm')!, before ? '' : (['set', 'backed'] as const).filter(f => c[f]).map(f => `<em class="${f}">${pip(f)}<span>${FIRM[f][0]}</span></em>`).join(''));
       const w = Math.round(c.men / Math.max(1, c.start) * 100) + '%', bar = e.querySelector<HTMLElement>('.men i')!; if (bar.style.width !== w) bar.style.width = w;
-      badge.hidden = !n; words(badge, String(n)); const tip = `Men\t${c.men.toLocaleString('en-US')} of ${c.start.toLocaleString('en-US')} still fight.${n ? `\nIn your hand\t${n === 1 ? 'You lead one unit' : `You lead ${n} units`} of this army.` : ''}\n${ORDER_TIPS[c.order.kind]}`; if (e.dataset.tip !== tip) e.dataset.tip = tip;
+      badge.hidden = !n; words(badge, String(n)); const tip = `Men\t${c.men.toLocaleString('en-US')} of ${c.start.toLocaleString('en-US')} still fight.${n ? `\nIn your hand\t${n === 1 ? 'You lead one unit' : `You lead ${n} units`} of this army.` : ''}\n${[...firmTips(c), ORDER_TIPS[c.order.kind]].join('\n')}`; if (e.dataset.tip !== tip) e.dataset.tip = tip;
     });
+    this.panel.q('.rear').hidden = !phone || before || this.picked === null || !this.above || this.own[this.picked]!.state === 'broken';
+    // All of one side's armies are broken: he hears it once, for the men who are left may stand about for long.
+    const lost = live && !S.over ? this.foe.every(c => c.state === 'broken') ? 'foe' : this.own.every(c => c.state === 'broken') ? 'own' : null : null;
+    if (lost && lost !== this.verdict) { this.verdict = lost; this.struck.say(lost === 'foe', lost === 'foe' ? 'The enemy line is broken' : 'Your line is broken', lost === 'foe' ? 'Drive off what is left' : 'What is left fights on'); }
     this.slip(); this.sayings(live); this.hand();
   }
 
@@ -363,11 +388,11 @@ this.outline();
     if (this.leading !== null || this.d.session.replaying || this.S.over) html = '';
     else if (this.info) { html = row(this.info.sign, this.info.head, this.info.text); bad = this.info.sign === 'bad'; }
     else if (k !== null && this.aimed) {
-      const o = orderFor(this.aimed, k, this.own[k]!), look = this.look(k, o, 1); bad = !!look.refused;
-      html = row(bad ? 'bad' : signFor(o), `${names.own[k]}: ${orderHead(o, names)}`, look.refused ? REFUSED[look.refused] : promise(o, look.eta, names, phone), down, ORDER_TIPS[o.kind]);
+      const o = this.asks(this.aimed, k), look = this.look(k, o, 1); bad = !!look.refused;
+      html = row(bad ? 'bad' : signFor(o), `${names.own[k]}: ${orderHead(o, names)}`, look.refused ? REFUSED[look.refused] : promise(o, look.eta, names, phone, 'foe' in o ? this.foe[o.foe] : undefined, this.own[k]), down, ORDER_TIPS[o.kind]);
     } else if (k !== null) {
-      const c = this.own[k]!; html = row(this.signOf(c), `${c.general}: ${orderHead(c.order, names)}`, this.before ? willBe(c.order, this.look(k, c.order).eta, names) : stateWords(c, names, phone), down);
-    } else if (g) html = row(signFor(g.order), `${names.own[g.k]}: ${orderHead(g.order, names)}`, promise(g.order, g.look.eta, names, phone), g.before ? button('undo', phone ? '' : 'Take back', { sign: 'undo', label: 'Take back', tip: 'He goes on with the order he had.' }) : '', ORDER_TIPS[g.order.kind]);
+      const c = this.own[k]!; html = row(this.signOf(c), `${c.general}: ${orderHead(c.order, names)}`, this.before ? willBe(c.order, this.look(k, c.order).eta) : stateWords(c, names, phone), (phone ? markHtml([...firmTips(c), ORDER_TIPS[c.order.kind]].join('\n')) : '') + down);
+    } else if (g) html = row(signFor(g.order), `${names.own[g.k]}: ${orderHead(g.order, names)}`, promise(g.order, g.look.eta, names, phone, 'foe' in g.order ? this.foe[g.order.foe] : undefined), g.before ? button('undo', phone ? '' : 'Take back', { sign: 'undo', label: 'Take back', tip: 'He goes on with the order he had.' }) : '', ORDER_TIPS[g.order.kind]);
     e.hidden = !html; if (html) write(e, html); flip(e, 'no', bad);
   }
 
@@ -418,19 +443,23 @@ this.outline();
   /** Puts it there. It moves only when it would hide the army that cries, and never from under his hand. */
   private sit(): Rect | null {
     const e = this.panel.q('.cries'), left = this.panel.q('.left'), c = this.cry; if (!c || !e.firstElementChild) { left.style.paddingTop = '0'; return null; }
-    const places = this.places(), all = this.labels.stood.map(s => ({ box: grown(s.box, 3), weight: s.on === 'foe' ? 2 : s.army === c.k ? 10 : 3 })), hides = all.some(s => s.weight === 10 && meet(places[this.seat]!, s.box));
+    const places = this.places(), all = this.labels.stood.map(s => ({ box: grown(s.box, 3), weight: s.on === 'foe' ? this.picked === null ? 2 : 4 : s.army === c.k ? 10 : 3 })), slip = this.panel.q('.slip'); if (!slip.hidden) { const r = slip.getBoundingClientRect(); all.push({ box: { l: r.left, t: r.top, r: r.right, b: r.bottom }, weight: 10 }); }
+    const hides = all.some(s => s.weight === 10 && meet(places[this.seat]!, s.box));
     if (!this.above) this.seat = 0; else if (this.seatT < 0 || (hides && this.now - this.seatT > 2.5 && !e.matches(':hover'))) { this.seat = clearest(places, all); this.seatT = this.now; }
     const p = places[this.seat]!; e.style.transform = `translate(${p.l}px,${p.t}px)`; left.style.paddingTop = this.seat === 0 ? p.b - p.t + 7 + 'px' : '0'; return p;
   }
   /** An arrow at the edge of the screen toward each of his armies that is out of sight: burning when it asks for help, quiet otherwise. */
   private away(): void {
-    const { camera, H, canvas, session } = this.d, on = this.S.started && !this.S.over && !session.replaying, W = canvas.clientWidth, Hh = canvas.clientHeight, placed: Rect[] = [], cry = this.cry && this.above && this.seat ? this.places()[this.seat]! : null;
-    const order = this.own.map((c, k) => ({ c, k, help: c.state === 'help' })).sort((a, b) => Number(b.help) - Number(a.help));
-    for (const { c, k, help } of order) {
-      let e = this.arrows[k]; const p = on ? camera.project(c.x, H(c.x, c.z), c.z) : null, seen = !!p && p[0] > 20 && p[0] < W - 20 && p[1] > 40 && p[1] < Hh - 60;
+    const { camera, canvas, session } = this.d, on = this.S.started && !this.S.over && !session.replaying, W = canvas.clientWidth, Hh = canvas.clientHeight, placed: Rect[] = [...this.struck.rects], cry = this.cry && this.above && this.seat ? this.places()[this.seat]! : null;
+    const order = this.own.map((c, k) => ({ c, k, help: c.state === 'help' || shaken(c), foe: -1 })).sort((a, b) => Number(b.help) - Number(a.help));
+    // One to the nearest enemy army, when he sees none of them.
+    const at = camera.cam.target, left = this.foe.map((c, i) => ({ c, i })).filter(f => f.c.men > 0 && f.c.state !== 'broken').sort((a, b) => Math.hypot(a.c.x - at.x, a.c.z - at.z) - Math.hypot(b.c.x - at.x, b.c.z - at.z)), up = this.labels.stood, blind = left.length > 0 && !up.some(s => s.on === 'foe');
+    const near = left[0] ?? { c: this.foe[0]!, i: 0 }; order.push({ c: near.c, k: this.own.length, help: false, foe: near.i });
+    for (const { c, k, help, foe } of order) {
+      let e = this.arrows[k]; const seen = up.some(s => s.on === 'own' && s.army === k && foe < 0 && s.box.r > 24 && s.box.l < W - 24 && s.box.t < Hh - (this.phone ? 84 : 140));
       // The quiet ones only while he looks over the field: not under his orders, and not when he leads and has the other two at the left anyway.
-      if (!on || seen || k === this.leading || c.men <= 0 || (!help && (!this.above || this.picked !== null || c.state === 'broken'))) { if (e) e.hidden = true; continue; }
-      e ??= this.arrows[k] = this.panel.mark('away', ''); e.hidden = false; flip(e, 'calm', !help); if (write(e, button('fly:' + k, c.general, { sign: 'to' }))) e.dataset.w = String((e.firstElementChild as HTMLElement).offsetWidth);
+      if (!on || seen || (foe >= 0 && !blind) || k === this.leading || c.men <= 0 || (!help && (!this.above || this.picked !== null || c.state === 'broken'))) { if (e) e.hidden = true; continue; }
+      e ??= this.arrows[k] = this.panel.mark('away', ''); e.hidden = false; flip(e, 'calm', !help); flip(e, 'them', foe >= 0); if (write(e, button(foe >= 0 ? 'foe:' + foe : 'fly:' + k, c.general, { sign: 'to' }))) e.dataset.w = String((e.firstElementChild as HTMLElement).offsetWidth);
       const cam = camera.cam.target, [fx, fz] = camera.forward(), dx = c.x - cam.x, dz = c.z - cam.z, r = dx * fz - dz * fx, f = dx * fx + dz * fz, m = Math.hypot(r, f) || 1, ux = r / m, uy = -f / m, half = Number(e.dataset.w) / 2 || 60, iw = W / 2 - half - 14, ih = Hh / 2 - (this.phone ? 104 : 160), t = Math.min(iw / Math.max(1e-3, Math.abs(ux)), ih / Math.max(1e-3, Math.abs(uy)));
       const x = W / 2 + ux * t, at = (v: number): Rect => ({ l: x - half - 4, r: x + half + 4, t: v - 26, b: v + 26 }); let y = Hh / 2 + uy * t;
       if (this.low && x < (this.phone ? 400 : 510)) y = Math.max(y, this.low + 30); // clear of what they say, of the cry, and of each other
@@ -466,8 +495,10 @@ this.outline();
     const t = near === null ? null : shape(me ? 0 : 1, near); marks.draw('target', t?.length ? i => i.target(t, w) : null);
     own.forEach((c, i) => {
       const h = shape(me, i), bad = !hide && c.state === 'help' && i !== this.leading && h.length > 0; marks.draw('trouble' + i, bad ? m => m.trouble(h, w) : null);
-      this.drawOrder(i, c, hide ? null : this.picked === i && this.aimed ? orderFor(this.aimed, i, c) : c.order, glow?.k === i || this.picked === i);
+      this.drawOrder(i, c, hide ? null : this.picked === i && this.aimed ? this.asks(this.aimed, i) : c.order, glow?.k === i || this.picked === i);
     });
+    // What makes an army stand: the wall of one that is set, the arc behind one that is backed. The enemy's too: that is where not to run into him.
+    for (const side of [0, 1] as const) S.commands![side].forEach((c, i) => this.drawFirm(side, i, c, hide ? null : shape(side, i), w));
     // The units in his hand.
     const l = this.leading; if (l === null || hide) { marks.draw('hand', null); return; }
     const us = this.unitsOf(l).filter(u => u.state === 'ready' && (u.inHand || this.d.sel.has(u))), sel = us.filter(u => this.d.sel.has(u)); this.drawT = 0.25;
@@ -476,10 +507,20 @@ this.outline();
       if (sel.length <= 6) for (const u of sel) if (u.order.kind === 'move' && u.order.x !== undefined && u.order.z !== undefined && Math.hypot(u.order.x - u.mx, u.order.z - u.mz) > 14) i.arrow([[u.mx, u.mz], [u.order.x, u.order.z]], wide(R, 0.007), 0.9);
     } : null);
   }
+  private drawFirm(side: 0 | 1, k: number, c: CommandView, h: readonly P[] | null, w: number): void {
+    const name = `firm${side}${k}`, { marks } = this, on = !!h?.length && c.state !== 'broken' && this.S.started && (c.set || c.backed); if (!on) { marks.draw(name, null); this.firm.delete(name); return; }
+    const r = reach(h, c.x, c.z, c.facing), s = Math.sin(c.facing), f = Math.cos(c.facing), across = Math.min(r.left, r.right), key = `${c.set}${c.backed}`, grow = this.firm.get(name) !== key; this.firm.set(name, key);
+    const own = side === this.me, tone: Rgba = own ? [LAST[0], LAST[1], LAST[2], 0.8] : [...rgb(SIDE[side].dot), 0.75], at = c.order.kind === 'hold' ? c.order : c, t = mood(c) === 'quiet' ? w * 0.75 : w * 0.6;
+    marks.draw(name, i => {
+      if (c.set) i.wall(at.x + s * (r.ahead + 7), at.z + f * (r.ahead + 7), c.facing, across * 0.92, t * 0.8, tone);
+      if (c.backed) i.brace(c.x - s * (r.behind + 6), c.z - f * (r.behind + 6), c.facing, across * 0.8, t, tone);
+    }, grow);
+  }
+  private firm = new Map<string, string>();
   private bold = new Map<number, string>();
   /** What an army is about, on the ground: bright while he deals with it, faint when it is only on its way. */
   private drawOrder(k: number, c: CommandView, o: ArmyOrder | null, bright: boolean): void {
-    const name = 'order' + k, { marks, S, me } = this, R = this.d.camera.radius, before = !S.started, h = this.hulls[me]![k] ?? [], m = mood(c);
+    const name = 'order' + k, { marks, S, me } = this, R = this.d.camera.radius, before = !S.started, h = this.hulls[me]![k] ?? [], m = this.moodOf(c);
     const strong = bright || before; if (!o || !h.length || c.state === 'broken' || (this.leading !== null && !strong) || (!strong && m !== 'quiet' && o.kind !== 'support')) { marks.draw(name, null); this.bold.delete(k); return; }
     const w = wide(R, strong ? 0.0105 : 0.005), a = strong ? 1 : 0.5, key = JSON.stringify([o, bright]), grow = bright && this.bold.get(k) !== key; this.bold.set(k, key);
     const r = reach(h, c.x, c.z, c.facing), s = Math.sin(c.facing), f = Math.cos(c.facing), side = Math.min(r.left, r.right) * 0.9;
@@ -491,6 +532,7 @@ this.outline();
     const fh = 'foe' in o ? this.hulls[me ? 0 : 1]![o.foe] ?? [] : [], him = 'foe' in o ? this.foe[o.foe] : undefined;
     // Round an army it bends, and turns in to the side that he strikes.
     const all = look.path.length < 2 ? [] : o.kind === 'round' && him && fh.length ? leave([...smooth([...look.path, [him.x, him.z]], 4)].reverse(), fh).reverse() : even(look.path, 4), path: P[] = all.length ? leave(all, h) : [], long = path.reduce((n, p, i) => i ? n + len(path[i - 1]!, p) : 0, 0), end = look.path[look.path.length - 1];
+    if (o.kind === 'hold' && c.set && !bright) { marks.draw(name, null); return; } // his wall stands there
     if (o.kind === 'hold' || c.state === 'inPlace') { const x = end?.[0] ?? c.x, z = end?.[1] ?? c.z; marks.draw(name, i => i.front(x + s * (r.ahead + 5), z + f * (r.ahead + 5), c.facing, side, w * 0.55, a), grow); return; }
     if (long < 20) { marks.draw(name, null); return; }
     // A line of battle where he means to stand; an arrow only touches the front of an enemy.
