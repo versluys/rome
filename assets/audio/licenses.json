@@ -3713,6 +3713,381 @@
       }
     },
     {
+      "file": "cues/map-forest.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/202989/",
+          "title": "Wind_pine.wav",
+          "author": "sinewave1kHz",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/670307/",
+          "title": "silent windy pine forest.wav",
+          "author": "bruno.auzet",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/73708/",
+          "title": "Akacie_AFW2007_01.aif",
+          "author": "Akacie",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Wind in three stands of pine: the stretches where nothing stands out found by machine, laid over one another in long pieces, evened out in four bands and coloured, with slow swells of one size put back in code; the loop is cut where its end and its start are most alike.",
+      "measured": {
+        "seconds": 20.5,
+        "lufs": -26.0,
+        "dbtp": -14.3,
+        "head_ms": 0,
+        "tail_ms": 0,
+        "kb": 141
+      }
+    },
+    {
+      "file": "cues/map-oars.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/145721/",
+          "title": "Mooring Rope.wav",
+          "author": "Rmutt",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/154655/",
+          "title": "Wood_Creeks.aif",
+          "author": "crcavol",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/166313/",
+          "title": "Sloshing.wav",
+          "author": "deleted_user_2104797",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/316598/",
+          "title": "Water_Paddle_soft_023.wav",
+          "author": "EpicWizard",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/394097/",
+          "title": "River with small rapids",
+          "author": "Bini_trns",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/414905/",
+          "title": "Rapid Wide Mountain River.wav",
+          "author": "DanGasior",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/698823/",
+          "title": "WOODFric_floor boards creaking slowly 2_Funky Audio_FASS.wav",
+          "author": "Funky_Audio",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Splashes, a paddle, a mooring rope and floor boards cut into single sounds and laid out as 26 oars pulling five strokes, over running water.",
+      "measured": {
+        "seconds": 14.25,
+        "lufs": -22.0,
+        "dbtp": -9.4,
+        "head_ms": 0,
+        "tail_ms": 0,
+        "kb": 84
+      }
+    },
+    {
+      "file": "cues/map-river.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/394097/",
+          "title": "River with small rapids",
+          "author": "Bini_trns",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/414905/",
+          "title": "Rapid Wide Mountain River.wav",
+          "author": "DanGasior",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/454154/",
+          "title": "river rushing rapids close smooth liquidy detail.flac",
+          "author": "kyles",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Six rivers: the stretches where nothing stands out found by machine, laid over one another in long pieces, evened out in four bands and coloured; the loop is cut where its end and its start are most alike.",
+      "measured": {
+        "seconds": 14.5,
+        "lufs": -26.0,
+        "dbtp": -16.1,
+        "head_ms": 0,
+        "tail_ms": 0,
+        "kb": 100
+      }
+    },
+    {
+      "file": "cues/map-shore.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/238507/",
+          "title": "San Simeon Beach at Midnight 2",
+          "author": "magnesium1",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/31435/",
+          "title": "018_OceanFrom250Feet_JMAustin_24Bit_48K.wav",
+          "author": "greysound",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/717146/",
+          "title": "Short Sand Beach: Waves 3",
+          "author": "ghosttropic",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/717147/",
+          "title": "Short Sand Beach: Waves 4",
+          "author": "ghosttropic",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Surf on three beaches and the ocean from a high cliff: the stretches where nothing stands out found by machine, laid over one another in long pieces, evened out in four bands and coloured, with slow swells of one size put back in code; the loop is cut where its end and its start are most alike; one beach keeps part of its swell.",
+      "measured": {
+        "seconds": 20.5,
+        "lufs": -24.0,
+        "dbtp": -12.9,
+        "head_ms": 0,
+        "tail_ms": 0,
+        "kb": 141
+      }
+    },
+    {
+      "file": "cues/map-storm.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/117513/",
+          "title": "winter wind 01c.aiff",
+          "author": "klangfabrik",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/426076/",
+          "title": "Storm waves breaking on sandy beach in Bournemouth - clean recording",
+          "author": "chris_dagorne",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/441008/",
+          "title": "Rough Baltic Sea",
+          "author": "GirlWithSoundRecorder",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/706466/",
+          "title": "strong waves on rocks.wav",
+          "author": "bruno.auzet",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Heavy sea from three coasts, lowered, with a howling wind under it: the stretches where nothing stands out found by machine, laid over one another in long pieces, evened out in four bands and coloured, with slow swells of one size put back in code; the loop is cut where its end and its start are most alike.",
+      "measured": {
+        "seconds": 20.5,
+        "lufs": -23.0,
+        "dbtp": -13.2,
+        "head_ms": 0,
+        "tail_ms": 0,
+        "kb": 141
+      }
+    },
+    {
+      "file": "cues/map-town.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/192035/",
+          "title": "Chickens",
+          "author": "Dann93",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/36140/",
+          "title": "Carroca na colheita do Cafe.aif",
+          "author": "plotzki",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/432331/",
+          "title": "Medium Crowd Murmering",
+          "author": "jentlemen",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/538438/",
+          "title": "horse with old cart.wav",
+          "author": "bruno.auzet",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/546676/",
+          "title": "Crowd talking / murmur",
+          "author": "trezz77",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/755876/",
+          "title": "Goats and sheep eating and bleating",
+          "author": "Garuda1982",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Two smiths, a carpenter, carts, goats, sheep and hens laid out at a distance; two talking crowds chopped into pieces of a quarter to two fifths of a second, lowered and shuffled so that no word is left.",
+      "measured": {
+        "seconds": 22.5,
+        "lufs": -26.0,
+        "dbtp": -15.0,
+        "head_ms": 0,
+        "tail_ms": 0,
+        "kb": 154
+      }
+    },
+    {
+      "file": "cues/map-wagons.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/154655/",
+          "title": "Wood_Creeks.aif",
+          "author": "crcavol",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/159498/",
+          "title": "sfx-horse-steps-1.wav",
+          "author": "davilca",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/36140/",
+          "title": "Carroca na colheita do Cafe.aif",
+          "author": "plotzki",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/538438/",
+          "title": "horse with old cart.wav",
+          "author": "bruno.auzet",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/698823/",
+          "title": "WOODFric_floor boards creaking slowly 2_Funky Audio_FASS.wav",
+          "author": "Funky_Audio",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Two real carts cut up and laid three deep; four wheels, each with its own creak at the same point of every turn; slow steps of five animals; knocks of loose wood.",
+      "measured": {
+        "seconds": 14.25,
+        "lufs": -21.8,
+        "dbtp": -8.6,
+        "head_ms": 0,
+        "tail_ms": 0,
+        "kb": 84
+      }
+    },
+    {
+      "file": "cues/map-wind.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/135193/",
+          "title": "Wind blowing in the bush on the top of Kitt Peak mountain. (USA, Arizona)",
+          "author": "felix.blume",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/156414/",
+          "title": "Wind blowing into some cactus spine, on the top of the mountain, in the desert of Atacama (Chile).",
+          "author": "felix.blume",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/816725/",
+          "title": "Wind on top of Saleve mountains Switzerland, MS",
+          "author": "YannSauvin",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Three mountain winds: the stretches where nothing stands out found by machine, laid over one another in long pieces, evened out in four bands and coloured, with slow swells of one size put back in code; the loop is cut where its end and its start are most alike.",
+      "measured": {
+        "seconds": 20.5,
+        "lufs": -26.0,
+        "dbtp": -14.8,
+        "head_ms": 0,
+        "tail_ms": 0,
+        "kb": 141
+      }
+    },
+    {
+      "file": "cues/map-winter.mp3",
+      "sources": [
+        {
+          "source": "https://freesound.org/s/117513/",
+          "title": "winter wind 01c.aiff",
+          "author": "klangfabrik",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://freesound.org/s/754256/",
+          "title": "Winter Snowstorm Ambience",
+          "author": "HECKFRICKER",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "A snowstorm and a howling winter wind, lowered, with little left above 1.8 kHz: the stretches where nothing stands out found by machine, laid over one another in long pieces, evened out in four bands and coloured, with slow swells of one size put back in code; the loop is cut where its end and its start are most alike.",
+      "measured": {
+        "seconds": 20.5,
+        "lufs": -26.0,
+        "dbtp": -15.8,
+        "head_ms": 0,
+        "tail_ms": 0,
+        "kb": 141
+      }
+    },
+    {
       "file": "cues/march-feet.mp3",
       "sources": [
         {
@@ -3872,6 +4247,204 @@
         "head_ms": 0,
         "tail_ms": 0,
         "kb": 319
+      }
+    },
+    {
+      "file": "cues/news-bad-1.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e",
+          "title": "VSCO 2 Community Edition",
+          "author": "Versilian Studios (Sam Gossner) and Simon Dalzell",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "scripts/audio/",
+          "title": "Made in code for this game",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "A short signal written in scripts/audio/mapmusic.py and played on single notes and drum strokes from the libraries.",
+      "measured": {
+        "seconds": 2.3,
+        "lufs": -21.0,
+        "dbtp": -9.8,
+        "head_ms": 1,
+        "tail_ms": 215,
+        "kb": 23
+      }
+    },
+    {
+      "file": "cues/news-bad-2.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e",
+          "title": "VSCO 2 Community Edition",
+          "author": "Versilian Studios (Sam Gossner) and Simon Dalzell",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "scripts/audio/",
+          "title": "Made in code for this game",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "A short signal written in scripts/audio/mapmusic.py and played on single notes and drum strokes from the libraries.",
+      "measured": {
+        "seconds": 2.4,
+        "lufs": -21.1,
+        "dbtp": -7.4,
+        "head_ms": 1,
+        "tail_ms": 259,
+        "kb": 24
+      }
+    },
+    {
+      "file": "cues/news-battle-1.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e",
+          "title": "VSCO 2 Community Edition",
+          "author": "Versilian Studios (Sam Gossner) and Simon Dalzell",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "scripts/audio/",
+          "title": "Made in code for this game",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "A short signal written in scripts/audio/mapmusic.py and played on single notes and drum strokes from the libraries.",
+      "measured": {
+        "seconds": 2.7,
+        "lufs": -20.0,
+        "dbtp": -9.6,
+        "head_ms": 1,
+        "tail_ms": 195,
+        "kb": 27
+      }
+    },
+    {
+      "file": "cues/news-battle-2.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e",
+          "title": "VSCO 2 Community Edition",
+          "author": "Versilian Studios (Sam Gossner) and Simon Dalzell",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "scripts/audio/",
+          "title": "Made in code for this game",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "A short signal written in scripts/audio/mapmusic.py and played on single notes and drum strokes from the libraries.",
+      "measured": {
+        "seconds": 2.9,
+        "lufs": -20.0,
+        "dbtp": -11.2,
+        "head_ms": 1,
+        "tail_ms": 218,
+        "kb": 29
+      }
+    },
+    {
+      "file": "cues/news-good-1.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e",
+          "title": "VSCO 2 Community Edition",
+          "author": "Versilian Studios (Sam Gossner) and Simon Dalzell",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "scripts/audio/",
+          "title": "Made in code for this game",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "A short signal written in scripts/audio/mapmusic.py and played on single notes and drum strokes from the libraries.",
+      "measured": {
+        "seconds": 2.0,
+        "lufs": -21.0,
+        "dbtp": -6.0,
+        "head_ms": 0,
+        "tail_ms": 271,
+        "kb": 20
+      }
+    },
+    {
+      "file": "cues/news-good-2.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e",
+          "title": "VSCO 2 Community Edition",
+          "author": "Versilian Studios (Sam Gossner) and Simon Dalzell",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "scripts/audio/",
+          "title": "Made in code for this game",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "A short signal written in scripts/audio/mapmusic.py and played on single notes and drum strokes from the libraries.",
+      "measured": {
+        "seconds": 2.3,
+        "lufs": -21.0,
+        "dbtp": -5.9,
+        "head_ms": 0,
+        "tail_ms": 256,
+        "kb": 23
       }
     },
     {
@@ -5363,6 +5936,327 @@
       }
     },
     {
+      "file": "cues/turn-autumn-1.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e",
+          "title": "VSCO 2 Community Edition",
+          "author": "Versilian Studios (Sam Gossner) and Simon Dalzell",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "scripts/audio/",
+          "title": "Made in code for this game",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Four notes written in scripts/audio/mapmusic.py and played on single notes from the libraries, in other colours for each season.",
+      "measured": {
+        "seconds": 3.2,
+        "lufs": -22.0,
+        "dbtp": -9.6,
+        "head_ms": 20,
+        "tail_ms": 331,
+        "kb": 32
+      }
+    },
+    {
+      "file": "cues/turn-spring-1.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e",
+          "title": "VSCO 2 Community Edition",
+          "author": "Versilian Studios (Sam Gossner) and Simon Dalzell",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "scripts/audio/",
+          "title": "Made in code for this game",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Four notes written in scripts/audio/mapmusic.py and played on single notes from the libraries, in other colours for each season.",
+      "measured": {
+        "seconds": 3.0,
+        "lufs": -22.0,
+        "dbtp": -10.4,
+        "head_ms": 20,
+        "tail_ms": 392,
+        "kb": 30
+      }
+    },
+    {
+      "file": "cues/turn-summer-1.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e",
+          "title": "VSCO 2 Community Edition",
+          "author": "Versilian Studios (Sam Gossner) and Simon Dalzell",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "scripts/audio/",
+          "title": "Made in code for this game",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Four notes written in scripts/audio/mapmusic.py and played on single notes from the libraries, in other colours for each season.",
+      "measured": {
+        "seconds": 2.7,
+        "lufs": -22.1,
+        "dbtp": -7.9,
+        "head_ms": 20,
+        "tail_ms": 297,
+        "kb": 27
+      }
+    },
+    {
+      "file": "cues/turn-winter-1.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e",
+          "title": "VSCO 2 Community Edition",
+          "author": "Versilian Studios (Sam Gossner) and Simon Dalzell",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "scripts/audio/",
+          "title": "Made in code for this game",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Four notes written in scripts/audio/mapmusic.py and played on single notes from the libraries, in other colours for each season.",
+      "measured": {
+        "seconds": 3.9,
+        "lufs": -22.0,
+        "dbtp": -12.0,
+        "head_ms": 20,
+        "tail_ms": 378,
+        "kb": 39
+      }
+    },
+    {
+      "file": "cues/ui-order-1.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "A struck box, a rim and a hide drum laid on one another as one knock on a board.",
+      "measured": {
+        "seconds": 0.46,
+        "lufs": -24.0,
+        "dbtp": -7.1,
+        "head_ms": 0,
+        "tail_ms": 284,
+        "kb": 5
+      }
+    },
+    {
+      "file": "cues/ui-order-2.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "A struck box, a rim and a hide drum laid on one another as one knock on a board.",
+      "measured": {
+        "seconds": 0.46,
+        "lufs": -24.0,
+        "dbtp": -7.2,
+        "head_ms": 0,
+        "tail_ms": 265,
+        "kb": 5
+      }
+    },
+    {
+      "file": "cues/ui-order-3.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "A struck box, a rim and a hide drum laid on one another as one knock on a board.",
+      "measured": {
+        "seconds": 0.44,
+        "lufs": -23.9,
+        "dbtp": -6.4,
+        "head_ms": 0,
+        "tail_ms": 243,
+        "kb": 5
+      }
+    },
+    {
+      "file": "cues/ui-order-4.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "A struck box, a rim and a hide drum laid on one another as one knock on a board.",
+      "measured": {
+        "seconds": 0.46,
+        "lufs": -24.0,
+        "dbtp": -7.3,
+        "head_ms": 0,
+        "tail_ms": 285,
+        "kb": 5
+      }
+    },
+    {
+      "file": "cues/ui-refused-1.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Two dead strokes on slack hide and a box, the second lower.",
+      "measured": {
+        "seconds": 0.32,
+        "lufs": -26.1,
+        "dbtp": -7.5,
+        "head_ms": 0,
+        "tail_ms": 119,
+        "kb": 4
+      }
+    },
+    {
+      "file": "cues/ui-refused-2.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Two dead strokes on slack hide and a box, the second lower.",
+      "measured": {
+        "seconds": 0.35,
+        "lufs": -26.0,
+        "dbtp": -6.6,
+        "head_ms": 0,
+        "tail_ms": 141,
+        "kb": 4
+      }
+    },
+    {
+      "file": "cues/ui-tap-1.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "A rim, a hide and a wood block, struck once, cut to a tenth of a second.",
+      "measured": {
+        "seconds": 0.13,
+        "lufs": -27.9,
+        "dbtp": -6.0,
+        "head_ms": 0,
+        "tail_ms": 75,
+        "kb": 2
+      }
+    },
+    {
+      "file": "cues/ui-tap-2.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "A rim, a hide and a wood block, struck once, cut to a tenth of a second.",
+      "measured": {
+        "seconds": 0.14,
+        "lufs": -28.0,
+        "dbtp": -6.9,
+        "head_ms": 0,
+        "tail_ms": 85,
+        "kb": 2
+      }
+    },
+    {
+      "file": "cues/ui-tap-3.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "A rim, a hide and a wood block, struck once, cut to a tenth of a second.",
+      "measured": {
+        "seconds": 0.12,
+        "lufs": -28.0,
+        "dbtp": -5.9,
+        "head_ms": 0,
+        "tail_ms": 71,
+        "kb": 2
+      }
+    },
+    {
       "file": "cues/wind-field.mp3",
       "sources": [
         {
@@ -5393,984 +6287,6 @@
         "head_ms": 0,
         "tail_ms": 0,
         "kb": 285
-      }
-    },
-    {
-      "file": "listen/break-a.mp3",
-      "sources": [
-        {
-          "source": "https://freesound.org/s/211450/",
-          "title": "Body Hitting Wooden Door",
-          "author": "FlatHill",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/221544/",
-          "title": "Wounded man scream",
-          "author": "joseppujol",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/266346/",
-          "title": "body falls.wav",
-          "author": "Ephisus",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/325548/",
-          "title": "Man screaming.wav",
-          "author": "Archeos",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/343164/",
-          "title": "Wood Crash.mp3",
-          "author": "benjaminpotter",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/344420/",
-          "title": "Metal Clatter 2.wav",
-          "author": "jawbutch",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/389811/",
-          "title": "Wooden Door Slamming Open.wav",
-          "author": "krnash",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/391364/",
-          "title": "Cry of fear - Collective.wav",
-          "author": "guamorims",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/427972/",
-          "title": "male grunt.wav",
-          "author": "lipalearning",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/474651/",
-          "title": "Voice_Male_Attack_Mono.wav",
-          "author": "Nox_Sound",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/477435/",
-          "title": "Copper and Metal pieces dropping on hardwood surface",
-          "author": "Rvgerxini",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/491405/",
-          "title": "Crowd in panic",
-          "author": "IENBA",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/504626/",
-          "title": "BODY FALL - V HVY - DIRT",
-          "author": "leonelmail",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/547204/",
-          "title": "Voice_AdultMale_PainGrunts_08.wav",
-          "author": "MrFossy",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/547207/",
-          "title": "Voice_AdultMale_PainGrunts_05.wav",
-          "author": "MrFossy",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/547209/",
-          "title": "Voice_AdultMale_PainGrunts_09.wav",
-          "author": "MrFossy",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/556976/",
-          "title": "Male Screams [1]",
-          "author": "marc3122",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/569714/",
-          "title": "Wood Impact Multiple Planks 1 9",
-          "author": "Sheyvan",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/569715/",
-          "title": "Wood Impact Multiple Planks 1 10",
-          "author": "Sheyvan",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/569716/",
-          "title": "Wood Impact Multiple Planks 1 11",
-          "author": "Sheyvan",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/569717/",
-          "title": "Wood Impact Multiple Planks 1 12",
-          "author": "Sheyvan",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/569718/",
-          "title": "Wood Impact Multiple Planks 1 13",
-          "author": "Sheyvan",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/569719/",
-          "title": "Wood Impact Multiple Planks 1 14",
-          "author": "Sheyvan",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/569720/",
-          "title": "Wood Impact Multiple Planks 1 15",
-          "author": "Sheyvan",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/569721/",
-          "title": "Wood Impact Multiple Planks 1 16",
-          "author": "Sheyvan",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/569722/",
-          "title": "Wood Impact Multiple Planks 1 17",
-          "author": "Sheyvan",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/587443/",
-          "title": "Scrap metal dropping / crashing",
-          "author": "SamsterBirdies",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/610998/",
-          "title": "Medium Male Pain Grunts",
-          "author": "unfa",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
-          "title": "Versilian Community Sample Library",
-          "author": "Versilian Studios (Sam Gossner) and contributors",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/182112/",
-          "title": "Shield / sword hits",
-          "author": "PixelsphereStudios",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/345308/",
-          "title": "Sword sounds compilation",
-          "author": "SamsterBirdies",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/449955/",
-          "title": "Wooden Thud (Mono)",
-          "author": "Breviceps",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/658736/",
-          "title": "Sword Clashes (Assorted)",
-          "author": "courter",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/815763/",
-          "title": "Sword hit (low metal)",
-          "author": "xkeril",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/635051/",
-          "title": "Running Footsteps on Grass",
-          "author": "sillygrizzlies",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/763821/",
-          "title": "Crowd Commotion, Battle, Riot",
-          "author": "ShangusBurger (Shane Vincent)",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/764049/",
-          "title": "Crowd Yells Charge, Continues",
-          "author": "ShangusBurger (Shane Vincent)",
-          "license": "CC0 1.0"
-        }
-      ],
-      "license": "CC0 1.0",
-      "changes": "Two breaks of version a inside the sound of a fight. Metal and wood thrown down, and frightened crowds and single men lowered in pitch and made to climb.",
-      "measured": {
-        "seconds": 7.0,
-        "lufs": -18.0,
-        "dbtp": -7.0,
-        "head_ms": 23,
-        "tail_ms": 64,
-        "kb": 83
-      }
-    },
-    {
-      "file": "listen/break-b.mp3",
-      "sources": [
-        {
-          "source": "https://freesound.org/s/211450/",
-          "title": "Body Hitting Wooden Door",
-          "author": "FlatHill",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/221544/",
-          "title": "Wounded man scream",
-          "author": "joseppujol",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/266346/",
-          "title": "body falls.wav",
-          "author": "Ephisus",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/325548/",
-          "title": "Man screaming.wav",
-          "author": "Archeos",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/343164/",
-          "title": "Wood Crash.mp3",
-          "author": "benjaminpotter",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/344420/",
-          "title": "Metal Clatter 2.wav",
-          "author": "jawbutch",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/389811/",
-          "title": "Wooden Door Slamming Open.wav",
-          "author": "krnash",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/391364/",
-          "title": "Cry of fear - Collective.wav",
-          "author": "guamorims",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/427972/",
-          "title": "male grunt.wav",
-          "author": "lipalearning",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/474651/",
-          "title": "Voice_Male_Attack_Mono.wav",
-          "author": "Nox_Sound",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/477435/",
-          "title": "Copper and Metal pieces dropping on hardwood surface",
-          "author": "Rvgerxini",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/491405/",
-          "title": "Crowd in panic",
-          "author": "IENBA",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/504626/",
-          "title": "BODY FALL - V HVY - DIRT",
-          "author": "leonelmail",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/547204/",
-          "title": "Voice_AdultMale_PainGrunts_08.wav",
-          "author": "MrFossy",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/547207/",
-          "title": "Voice_AdultMale_PainGrunts_05.wav",
-          "author": "MrFossy",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/547209/",
-          "title": "Voice_AdultMale_PainGrunts_09.wav",
-          "author": "MrFossy",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/556976/",
-          "title": "Male Screams [1]",
-          "author": "marc3122",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/569714/",
-          "title": "Wood Impact Multiple Planks 1 9",
-          "author": "Sheyvan",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/569715/",
-          "title": "Wood Impact Multiple Planks 1 10",
-          "author": "Sheyvan",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/569716/",
-          "title": "Wood Impact Multiple Planks 1 11",
-          "author": "Sheyvan",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/569717/",
-          "title": "Wood Impact Multiple Planks 1 12",
-          "author": "Sheyvan",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/569718/",
-          "title": "Wood Impact Multiple Planks 1 13",
-          "author": "Sheyvan",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/569719/",
-          "title": "Wood Impact Multiple Planks 1 14",
-          "author": "Sheyvan",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/569720/",
-          "title": "Wood Impact Multiple Planks 1 15",
-          "author": "Sheyvan",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/569721/",
-          "title": "Wood Impact Multiple Planks 1 16",
-          "author": "Sheyvan",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/569722/",
-          "title": "Wood Impact Multiple Planks 1 17",
-          "author": "Sheyvan",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/587443/",
-          "title": "Scrap metal dropping / crashing",
-          "author": "SamsterBirdies",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/610998/",
-          "title": "Medium Male Pain Grunts",
-          "author": "unfa",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
-          "title": "Versilian Community Sample Library",
-          "author": "Versilian Studios (Sam Gossner) and contributors",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/182112/",
-          "title": "Shield / sword hits",
-          "author": "PixelsphereStudios",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/345308/",
-          "title": "Sword sounds compilation",
-          "author": "SamsterBirdies",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/449955/",
-          "title": "Wooden Thud (Mono)",
-          "author": "Breviceps",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/658736/",
-          "title": "Sword Clashes (Assorted)",
-          "author": "courter",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/815763/",
-          "title": "Sword hit (low metal)",
-          "author": "xkeril",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/635051/",
-          "title": "Running Footsteps on Grass",
-          "author": "sillygrizzlies",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/763821/",
-          "title": "Crowd Commotion, Battle, Riot",
-          "author": "ShangusBurger (Shane Vincent)",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/764049/",
-          "title": "Crowd Yells Charge, Continues",
-          "author": "ShangusBurger (Shane Vincent)",
-          "license": "CC0 1.0"
-        }
-      ],
-      "license": "CC0 1.0",
-      "changes": "Two breaks of version b inside the sound of a fight. Metal and wood thrown down, and frightened crowds and single men lowered in pitch and made to climb.",
-      "measured": {
-        "seconds": 7.0,
-        "lufs": -18.0,
-        "dbtp": -7.6,
-        "head_ms": 23,
-        "tail_ms": 66,
-        "kb": 83
-      }
-    },
-    {
-      "file": "listen/charge-a.mp3",
-      "sources": [
-        {
-          "source": "https://freesound.org/s/211450/",
-          "title": "Body Hitting Wooden Door",
-          "author": "FlatHill",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/221544/",
-          "title": "Wounded man scream",
-          "author": "joseppujol",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/266346/",
-          "title": "body falls.wav",
-          "author": "Ephisus",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/325548/",
-          "title": "Man screaming.wav",
-          "author": "Archeos",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/343164/",
-          "title": "Wood Crash.mp3",
-          "author": "benjaminpotter",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/389811/",
-          "title": "Wooden Door Slamming Open.wav",
-          "author": "krnash",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/427972/",
-          "title": "male grunt.wav",
-          "author": "lipalearning",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/474651/",
-          "title": "Voice_Male_Attack_Mono.wav",
-          "author": "Nox_Sound",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/504626/",
-          "title": "BODY FALL - V HVY - DIRT",
-          "author": "leonelmail",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/547204/",
-          "title": "Voice_AdultMale_PainGrunts_08.wav",
-          "author": "MrFossy",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/547207/",
-          "title": "Voice_AdultMale_PainGrunts_05.wav",
-          "author": "MrFossy",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/547209/",
-          "title": "Voice_AdultMale_PainGrunts_09.wav",
-          "author": "MrFossy",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/556976/",
-          "title": "Male Screams [1]",
-          "author": "marc3122",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/569714/",
-          "title": "Wood Impact Multiple Planks 1 9",
-          "author": "Sheyvan",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/569715/",
-          "title": "Wood Impact Multiple Planks 1 10",
-          "author": "Sheyvan",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/569716/",
-          "title": "Wood Impact Multiple Planks 1 11",
-          "author": "Sheyvan",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/569717/",
-          "title": "Wood Impact Multiple Planks 1 12",
-          "author": "Sheyvan",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/569718/",
-          "title": "Wood Impact Multiple Planks 1 13",
-          "author": "Sheyvan",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/569719/",
-          "title": "Wood Impact Multiple Planks 1 14",
-          "author": "Sheyvan",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/569720/",
-          "title": "Wood Impact Multiple Planks 1 15",
-          "author": "Sheyvan",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/569721/",
-          "title": "Wood Impact Multiple Planks 1 16",
-          "author": "Sheyvan",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/569722/",
-          "title": "Wood Impact Multiple Planks 1 17",
-          "author": "Sheyvan",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/587443/",
-          "title": "Scrap metal dropping / crashing",
-          "author": "SamsterBirdies",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/610998/",
-          "title": "Medium Male Pain Grunts",
-          "author": "unfa",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
-          "title": "Versilian Community Sample Library",
-          "author": "Versilian Studios (Sam Gossner) and contributors",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/182112/",
-          "title": "Shield / sword hits",
-          "author": "PixelsphereStudios",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/345308/",
-          "title": "Sword sounds compilation",
-          "author": "SamsterBirdies",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/449955/",
-          "title": "Wooden Thud (Mono)",
-          "author": "Breviceps",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/658736/",
-          "title": "Sword Clashes (Assorted)",
-          "author": "courter",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/815763/",
-          "title": "Sword hit (low metal)",
-          "author": "xkeril",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/180231/",
-          "title": "armor",
-          "author": "juryduty",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/331719/",
-          "title": "Belt Buckle",
-          "author": "IndigoRay",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/467120/",
-          "title": "Armor",
-          "author": "CalGre",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/527430/",
-          "title": "6 horses gallop.wav",
-          "author": "bruno.auzet",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/547967/",
-          "title": "a_herd_of_horses.wav",
-          "author": "gurek",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/324756/",
-          "title": "Sports Crowd Various Sounds",
-          "author": "FlatHill",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/521830/",
-          "title": "Middle Ages War Cry.wav",
-          "author": "joelcarrsound",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/521831/",
-          "title": "Middle Ages War Cry 3.wav",
-          "author": "joelcarrsound",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/521832/",
-          "title": "Middle Ages War Cry 2.wav",
-          "author": "joelcarrsound",
-          "license": "CC0 1.0"
-        }
-      ],
-      "license": "CC0 1.0",
-      "changes": "Hooves and a shout, then three blows of version a. A body against a door, slammed and dropped timber, falls, shields and winded men, lowered in pitch and set within a thirtieth of a second, with the ranks behind following.",
-      "measured": {
-        "seconds": 7.0,
-        "lufs": -18.0,
-        "dbtp": -5.3,
-        "head_ms": 39,
-        "tail_ms": 298,
-        "kb": 83
-      }
-    },
-    {
-      "file": "listen/charge-b.mp3",
-      "sources": [
-        {
-          "source": "https://freesound.org/s/211450/",
-          "title": "Body Hitting Wooden Door",
-          "author": "FlatHill",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/221544/",
-          "title": "Wounded man scream",
-          "author": "joseppujol",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/266346/",
-          "title": "body falls.wav",
-          "author": "Ephisus",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/325548/",
-          "title": "Man screaming.wav",
-          "author": "Archeos",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/343164/",
-          "title": "Wood Crash.mp3",
-          "author": "benjaminpotter",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/347036/",
-          "title": "horse's whinny",
-          "author": "Kubuzz",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/389811/",
-          "title": "Wooden Door Slamming Open.wav",
-          "author": "krnash",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/427972/",
-          "title": "male grunt.wav",
-          "author": "lipalearning",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/474651/",
-          "title": "Voice_Male_Attack_Mono.wav",
-          "author": "Nox_Sound",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/504626/",
-          "title": "BODY FALL - V HVY - DIRT",
-          "author": "leonelmail",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/527430/",
-          "title": "6 horses gallop.wav",
-          "author": "bruno.auzet",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/547204/",
-          "title": "Voice_AdultMale_PainGrunts_08.wav",
-          "author": "MrFossy",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/547207/",
-          "title": "Voice_AdultMale_PainGrunts_05.wav",
-          "author": "MrFossy",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/547209/",
-          "title": "Voice_AdultMale_PainGrunts_09.wav",
-          "author": "MrFossy",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/556976/",
-          "title": "Male Screams [1]",
-          "author": "marc3122",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/569714/",
-          "title": "Wood Impact Multiple Planks 1 9",
-          "author": "Sheyvan",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/569715/",
-          "title": "Wood Impact Multiple Planks 1 10",
-          "author": "Sheyvan",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/569716/",
-          "title": "Wood Impact Multiple Planks 1 11",
-          "author": "Sheyvan",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/569717/",
-          "title": "Wood Impact Multiple Planks 1 12",
-          "author": "Sheyvan",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/569718/",
-          "title": "Wood Impact Multiple Planks 1 13",
-          "author": "Sheyvan",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/569719/",
-          "title": "Wood Impact Multiple Planks 1 14",
-          "author": "Sheyvan",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/569720/",
-          "title": "Wood Impact Multiple Planks 1 15",
-          "author": "Sheyvan",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/569721/",
-          "title": "Wood Impact Multiple Planks 1 16",
-          "author": "Sheyvan",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/569722/",
-          "title": "Wood Impact Multiple Planks 1 17",
-          "author": "Sheyvan",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/587443/",
-          "title": "Scrap metal dropping / crashing",
-          "author": "SamsterBirdies",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/610998/",
-          "title": "Medium Male Pain Grunts",
-          "author": "unfa",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
-          "title": "Versilian Community Sample Library",
-          "author": "Versilian Studios (Sam Gossner) and contributors",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/182112/",
-          "title": "Shield / sword hits",
-          "author": "PixelsphereStudios",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/345308/",
-          "title": "Sword sounds compilation",
-          "author": "SamsterBirdies",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/449955/",
-          "title": "Wooden Thud (Mono)",
-          "author": "Breviceps",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/658736/",
-          "title": "Sword Clashes (Assorted)",
-          "author": "courter",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/815763/",
-          "title": "Sword hit (low metal)",
-          "author": "xkeril",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/180231/",
-          "title": "armor",
-          "author": "juryduty",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/331719/",
-          "title": "Belt Buckle",
-          "author": "IndigoRay",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/467120/",
-          "title": "Armor",
-          "author": "CalGre",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/547967/",
-          "title": "a_herd_of_horses.wav",
-          "author": "gurek",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/324756/",
-          "title": "Sports Crowd Various Sounds",
-          "author": "FlatHill",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/521830/",
-          "title": "Middle Ages War Cry.wav",
-          "author": "joelcarrsound",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/521831/",
-          "title": "Middle Ages War Cry 3.wav",
-          "author": "joelcarrsound",
-          "license": "CC0 1.0"
-        },
-        {
-          "source": "https://freesound.org/s/521832/",
-          "title": "Middle Ages War Cry 2.wav",
-          "author": "joelcarrsound",
-          "license": "CC0 1.0"
-        }
-      ],
-      "license": "CC0 1.0",
-      "changes": "Hooves and a shout, then three blows of version b. A body against a door, slammed and dropped timber, falls, shields and winded men, lowered in pitch and set within a thirtieth of a second, with the ranks behind following.",
-      "measured": {
-        "seconds": 7.0,
-        "lufs": -18.0,
-        "dbtp": -5.9,
-        "head_ms": 39,
-        "tail_ms": 316,
-        "kb": 83
       }
     },
     {
@@ -6440,6 +6356,138 @@
         "head_ms": 30,
         "tail_ms": 145,
         "kb": 167
+      }
+    },
+    {
+      "file": "listen/map-music-a.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e",
+          "title": "VSCO 2 Community Edition",
+          "author": "Versilian Studios (Sam Gossner) and Simon Dalzell",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "scripts/audio/",
+          "title": "Made in code for this game",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Original score written in scripts/audio/mapmusic.py; single notes from the libraries retuned, shaped, mixed and given an echo.",
+      "measured": {
+        "seconds": 44.5,
+        "lufs": -18.0,
+        "dbtp": -2.1,
+        "head_ms": 290,
+        "tail_ms": 637,
+        "kb": 435
+      }
+    },
+    {
+      "file": "listen/map-music-b.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e",
+          "title": "VSCO 2 Community Edition",
+          "author": "Versilian Studios (Sam Gossner) and Simon Dalzell",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "scripts/audio/",
+          "title": "Made in code for this game",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Original score written in scripts/audio/mapmusic.py; single notes from the libraries retuned, shaped, mixed and given an echo.",
+      "measured": {
+        "seconds": 43.2,
+        "lufs": -18.0,
+        "dbtp": -1.5,
+        "head_ms": 299,
+        "tail_ms": 1166,
+        "kb": 422
+      }
+    },
+    {
+      "file": "listen/map-seasons-a.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e",
+          "title": "VSCO 2 Community Edition",
+          "author": "Versilian Studios (Sam Gossner) and Simon Dalzell",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "scripts/audio/",
+          "title": "Made in code for this game",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Original score written in scripts/audio/mapmusic.py; single notes from the libraries retuned, shaped, mixed and given an echo.",
+      "measured": {
+        "seconds": 7.95,
+        "lufs": -18.0,
+        "dbtp": -6.6,
+        "head_ms": 20,
+        "tail_ms": 1014,
+        "kb": 63
+      }
+    },
+    {
+      "file": "listen/map-seasons-b.mp3",
+      "sources": [
+        {
+          "source": "https://github.com/sgossner/VCSL/tree/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e",
+          "title": "Versilian Community Sample Library",
+          "author": "Versilian Studios (Sam Gossner) and contributors",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "https://github.com/sgossner/VSCO-2-CE/tree/440300901dfe9275fd84e0b7763af1f8443ae62e",
+          "title": "VSCO 2 Community Edition",
+          "author": "Versilian Studios (Sam Gossner) and Simon Dalzell",
+          "license": "CC0 1.0"
+        },
+        {
+          "source": "scripts/audio/",
+          "title": "Made in code for this game",
+          "author": "Rome USA project",
+          "license": "CC0 1.0"
+        }
+      ],
+      "license": "CC0 1.0",
+      "changes": "Original score written in scripts/audio/mapmusic.py; single notes from the libraries retuned, shaped, mixed and given an echo.",
+      "measured": {
+        "seconds": 7.95,
+        "lufs": -18.2,
+        "dbtp": -3.4,
+        "head_ms": 16,
+        "tail_ms": 936,
+        "kb": 63
       }
     },
     {
