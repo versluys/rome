@@ -644,6 +644,41 @@
         }
       ]
     },
+    "375": {
+      "changed": [
+        "Your painting of the four beacons is behind the main menu, and its three fires glow.",
+        "New game shows your Tallas spearman and your two portraits. Almadena and Morivik show a piece of the ridge for now."
+      ],
+      "watch": [
+        "Look at the main menu for a few seconds.",
+        "Open New game and pick Aquilar."
+      ],
+      "questions": [
+        {
+          "id": "livara",
+          "type": "choice",
+          "ref": "watch.1",
+          "text": "Are both portraits Livara?",
+          "options": [
+            "Yes, both",
+            "Only the one in armor",
+            "Only the one in the shawl",
+            "No, somebody else"
+          ]
+        },
+        {
+          "id": "glow",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "How is the glow of the fires?",
+          "options": [
+            "Good",
+            "Too strong",
+            "Too weak"
+          ]
+        }
+      ]
+    },
     "103": {
       "changed": [
         "After a general falls, his guard is renamed, for example \"Legate Cassian's Guard\", in the log and on its card, so the log no longer reads as if he were alive.",
