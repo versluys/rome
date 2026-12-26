@@ -6,6 +6,7 @@ import type { BattleSite } from '../shared/campaign';
 import type { BattleResult } from './campaign/outcome';
 import { ARMY_FACTION } from './style/palettes';
 import type { FactionId } from './style';
+import { siegeSetup } from './siege/setup';
 import { bigArmies, bigAsked, type BigConfig } from './big';
 
 export interface BattleSetup {
@@ -57,7 +58,7 @@ export const SANDBOX: BattleSetup = {
 /** The battle at `/`: the sandbox's, or with `?big=5000` a grand battle of its two armies (#369). */
 export function sandboxSetup(): BattleSetup {
   const men = bigAsked(location.search);
-  if (!men) return SANDBOX;
+  if (!men) return siegeSetup(SANDBOX, location.search);
   // As wide a field as they need, if the sim can make one. Otherwise they stand closer together on the one it has.
   const want = bigArmies(SIM.ARMIES, SIM.TYPES, men, SIM.HALF).half; SIM.init({ half: want } as BigConfig);
   const { armies, half } = bigArmies(SIM.ARMIES, SIM.TYPES, men, SIM.HALF, SIM.HALF);

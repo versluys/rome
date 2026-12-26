@@ -132,17 +132,27 @@ function block(s: Stones, x: number, z: number, ux: number, uz: number, long: nu
 
 const STONE: Rgb = [0.66, 0.58, 0.45], FOOT: Rgb = [0.5, 0.43, 0.33], PATH: Rgb = [0.76, 0.69, 0.56], MUD: readonly Rgb[] = [[0.78, 0.7, 0.57], [0.71, 0.61, 0.47], [0.82, 0.76, 0.66]], ROOF: readonly Rgb[] = [[0.56, 0.3, 0.2], [0.61, 0.35, 0.23], [0.5, 0.29, 0.21]], WOOD: Rgb = [0.3, 0.21, 0.14];
 
-/** One piece of wall on the ground: its outer and inner face, the walk on top and the parapet with its teeth on the outer side. */
-function piece(s: Stones, w: Wall, H: HeightFn, inside: P2): void {
+/** Where the holes lie in wall w, as shares of it from its first end. Holes in other walls are left out. */
+export function gapsIn(w: Wall, holes: readonly Wall[]): [number, number][] {
+  const len = dist([w.x1, w.z1], [w.x2, w.z2]) || 1, ux = (w.x2 - w.x1) / len, uz = (w.z2 - w.z1) / len, on = (x: number, z: number): number => ((x - w.x1) * ux + (z - w.z1) * uz) / len;
+  return holes.filter(h => toWall([(h.x1 + h.x2) / 2, (h.z1 + h.z2) / 2], w) < 0.5).map(h => [on(h.x1, h.z1), on(h.x2, h.z2)].sort((a, b) => a - b) as [number, number]);
+}
+
+/** One piece of wall on the ground: its outer and inner face, the walk on top and the parapet with its teeth on the outer side. `holes` in it are left open (#373). */
+function piece(s: Stones, w: Wall, H: HeightFn, inside: P2, holes: readonly Wall[] = []): void {
   const len = dist([w.x1, w.z1], [w.x2, w.z2]), ux = (w.x2 - w.x1) / len, uz = (w.z2 - w.z1) / len, n = Math.max(1, Math.round(len / STEP));
   // (-uz, ux) is one side of it. Outside is the side away from the defenders.
   const out = ((inside[0] - w.x1) * -uz + (inside[1] - w.z1) * ux) > 0 ? -1 : 1, y = Array.from({ length: n + 1 }, (_, i) => H(w.x1 + (ux * len * i) / n, w.z1 + (uz * len * i) / n));
-  const at = (i: number, d: number, up: number): P3 => [w.x1 + (ux * len * i) / n - uz * d, y[i]! + up, w.z1 + (uz * len * i) / n + ux * d];
+  const level = (i: number): number => { const k = Math.floor(i); return k === i ? y[i]! : y[k]! + (y[k + 1]! - y[k]!) * (i - k); };
+  const at = (i: number, d: number, up: number): P3 => [w.x1 + (ux * len * i) / n - uz * d, level(i) + up, w.z1 + (uz * len * i) / n + ux * d];
+  let runs: (readonly [number, number])[] = []; // the parts of this step that stand, counted in steps
   /** An upright face `d` metres to the side, seen from the side `away` points to, and a level one. */
-  const side = (i: number, d: number, lo: number, hi: number, away: number, col: Rgb): void => face(s, at(i + 1, d, lo), at(i, d, lo), at(i, d, hi), at(i + 1, d, hi), col, at(i, d - Math.sign(away), lo));
-  const flat = (i: number, d0: number, d1: number, up: number, col: Rgb): void => face(s, at(i, d0, up), at(i + 1, d0, up), at(i + 1, d1, up), at(i, d1, up), col, at(i, d0, up - 1));
-  const T = HALF_THICK, lip = out * (T - 0.55);
+  const side = (_: number, d: number, lo: number, hi: number, away: number, col: Rgb): void => { for (const [i, j] of runs) face(s, at(j, d, lo), at(i, d, lo), at(i, d, hi), at(j, d, hi), col, at(i, d - Math.sign(away), lo)); };
+  const flat = (_: number, d0: number, d1: number, up: number, col: Rgb): void => { for (const [i, j] of runs) face(s, at(i, d0, up), at(j, d0, up), at(j, d1, up), at(i, d1, up), col, at(i, d0, up - 1)); };
+  const T = HALF_THICK, lip = out * (T - 0.55), gaps = holes.length ? gapsIn(w, holes) : [];
   for (let i = 0; i < n; i++) {
+    runs = [[i, i + 1]];
+    for (const [a, b] of gaps) runs = runs.flatMap(([p, q]) => ([[p, Math.min(q, a * n)], [Math.max(p, b * n), q]] as const).filter(([u, v]) => v - u > 1e-6));
     const k = 0.96 + 0.08 * hash(w.x1 + i, w.z1), k2 = 0.96 + 0.08 * hash(w.z1 - i, w.x1);
     for (const d of [T, -T]) {
       side(i, d, -1.2, 1.1, d, shade(FOOT, k));
@@ -153,7 +163,8 @@ function piece(s: Stones, w: Wall, H: HeightFn, inside: P2): void {
     flat(i, lip, out * T, WALK + PARAPET, shade(PATH, k2));
     // Two teeth to a piece.
     for (const f of [0.25, 0.75]) {
-      const g = (i + f) / n, x = w.x1 + ux * len * g, z = w.z1 + uz * len * g, base = y[i]! * (1 - f) + y[i + 1]! * f + WALK + PARAPET, c = out * (T - 0.275);
+      const g = (i + f) / n; if (gaps.some(([a, b]) => g * len > a * len - 0.6 && g * len < b * len + 0.6)) continue;
+      const x = w.x1 + ux * len * g, z = w.z1 + uz * len * g, base = y[i]! * (1 - f) + y[i + 1]! * f + WALK + PARAPET, c = out * (T - 0.275);
       block(s, x - uz * c, z + ux * c, ux, uz, 0.55, 0.275, base - 0.3, base + MERLON, shade(STONE, k), shade(PATH, k));
     }
   }
@@ -173,12 +184,10 @@ function tower(s: Stones, t: Tower, H: HeightFn): void {
 }
 
 /** The wall with its towers. `inside`: where the defenders stand, so that the parapet looks the other way. */
-export function wallStones(p: WallPlan, H: HeightFn, inside: P2): Stones {
-  const s = noStones();
-  for (const w of p.pieces) piece(s, w, H, inside);
-  for (const t of p.towers) tower(s, t, H);
-  return s;
-}
+export function wallStones(p: WallPlan, H: HeightFn, inside: P2): Stones { return towerStones(p, H, runStones(p, H, inside)); }
+/** The wall without its towers, and with `holes` in it (#373). */
+export function runStones(p: WallPlan, H: HeightFn, inside: P2, holes: readonly Wall[] = []): Stones { const s = noStones(); for (const w of p.pieces) piece(s, w, H, inside, holes); return s; }
+export function towerStones(p: WallPlan, H: HeightFn, s = noStones()): Stones { for (const t of p.towers) tower(s, t, H); return s; }
 
 /** Half the width of the road through a gate, how far it runs in and out, and over how much of its ends it is lost in the grass. Metres. */
 const ROAD = 5, ROAD_IN = 250, ROAD_OUT = 175, ROAD_FADE = 60, DIRT: Rgb = [0.56, 0.48, 0.32];
