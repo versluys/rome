@@ -5,17 +5,19 @@
 //   3. That one sets out when it expects to win, by the rule that settles battles, and goes on while it still does. It asks again before each march.
 //   4. The aim ends with the place taken, and is dropped when it is hopeless, takes too long, or the seat is in danger.
 // treasurer.ts raises the men, stewards.ts moves the armies. Nothing here is ever told to the player.
-import { FACTIONS, seasonOf, type CampaignArmy, type CampaignState, type CampaignUnit, type WarAim } from '../shared/campaign';
+import { FACTION_NAMES, FACTIONS, seasonOf, type CampaignArmy, type CampaignState, type CampaignUnit, type WarAim } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
-import { reach } from '../shared/march';
+import { findPath, reach } from '../shared/march';
 import { inOrder, isGeneral, strongest, whoMarches, withArmy, withoutArmy } from './armies';
 import { sells } from './caravans';
 import { incomeOf } from './economy';
 import { apart, type Land, type Place } from './land';
+import type { News } from './news';
 import { trades } from './partners';
-import { asOne, cityOf, friends, garrisonOf, holderOf, sideOf, withGarrison } from './places';
+import { atPeace, declare, openMap, relationOf, stanceOf, truce, withRelation } from './peace';
+import { allies, asOne, cityOf, friends, garrisonOf, holderOf, sideOf, withGarrison } from './places';
 import { roll } from './rng';
-import { AIM_AWAY, AIM_CLOSE, AIM_GUARD, AIM_HOPE, AIM_TURNS, AIM_WORTH, ARMY_UNITS, SCOUTS_NAME, STEWARD_EVEN, STEWARD_SPARES, STEWARD_WAR, STEWARD_WATCH } from './rules';
+import { AIM_AWAY, AIM_CLOSE, AIM_GUARD, AIM_HOPE, AIM_TURNS, AIM_WORTH, ARMY_UNITS, SCOUTS_NAME, STEWARD_EVEN, STEWARD_SPARES, STEWARD_WAR, STEWARD_WATCH, TREATY } from './rules';
 import { chances, strength, type Circumstance } from './settle';
 import { garrisonSize } from './start';
 import { holds, type Port } from './water';
@@ -51,7 +53,7 @@ const deals = (l: Land, s: CampaignState, f: FactionCode, g: FactionCode): boole
 /** Whether a steward may want a place: not his partner's, nor what a third has taken from the partner, or Tallas would come by tin mines that way. Not of a faction that has lost much or that another is after. What was his own he may always want. */
 function mayWant(l: Land, s: CampaignState, f: FactionCode, p: Place): boolean {
   const g = holderOf(s, p);
-  if (g === f || [g, p.home].some(x => friends(l, s, f, x) || deals(l, s, f, x))) return false;
+  if (g === f || [g, p.home].some(x => allies(l, s, f, x) || deals(l, s, f, x)) || stanceOf(s, f, g) === 'truce') return false;
   if (p.home === f || s.out?.[g] !== undefined) return true; // what stands alone (#344) anybody may take
   const began = l.places.filter(x => x.kind === 'capital' && x.home === g).length, now = Object.values(s.regions).filter(x => x === g).length;
   if (now * 100 < began * STEWARD_SPARES) return false;
@@ -135,6 +137,9 @@ function musterFor(l: Land, s: CampaignState, a: CampaignArmy, from: ReadonlyMap
   return open.reduce<Place | undefined>((x, y) => (x && way(x) <= way(y) + 1e-9 ? x : y), undefined)?.hex;
 }
 
+/** With the land of all others he is at peace with closed to him, and that of its holder open, as it is in the war. */
+const getsThere = (l: Land, s: CampaignState, a: CampaignArmy, p: Place): boolean => { const g = holderOf(s, p); return !s.relations || !!findPath(openMap(l, withRelation(s, a.faction, g, { stance: 'war', since: s.turn }), a), a.hex, p.hex, whoMarches(s, a)); };
+
 function choose(l: Land, start: CampaignState, f: FactionCode): CampaignState {
   if (seasonOf(start.turn) === 'winter') return start;
   const first = roll(start.rng), s = { ...start, rng: first.rng }, lead = freeOf(l, s, f).reduce<CampaignArmy | undefined>((x, y) => (x && strength(x.units) >= strength(y.units) ? x : y), undefined);
@@ -146,7 +151,7 @@ function choose(l: Land, start: CampaignState, f: FactionCode): CampaignState {
     const chance = chanceAt(l, s, best(unitsOf(band(l, s, f, p))), p);
     return chance < AIM_HOPE ? [] : [{ p, score: Math.floor((worth(l, s, f, p) * chance * 100) / (100 * AIM_AWAY + far)) }];
   });
-  const most = wanted.reduce((n, x) => Math.max(n, x.score), 0), close = wanted.filter(x => x.score * 100 >= most * AIM_CLOSE);
+  const most = wanted.reduce((n, x) => Math.max(n, x.score), 0), close = wanted.filter(x => x.score * 100 >= most * AIM_CLOSE && getsThere(l, s, lead, x.p));
   if (!close.length) return s;
   const lot = roll(s.rng), { p } = close[lot.value % close.length]!, muster = musterFor(l, s, lead, cost, p), next = { ...s, rng: lot.rng };
   return muster ? withAim(next, f, { place: p.id, since: s.turn, stage: 'gather', muster, armies: band(l, s, f, p).map(a => a.id).sort((a, b) => a - b) }) : next;
@@ -175,7 +180,7 @@ export function worthIt(l: Land, s: CampaignState, a: CampaignArmy, aim: WarAim)
 }
 
 /** What has become of an aim by the start of a turn. */
-function pursue(l: Land, start: CampaignState, f: FactionCode, aim: WarAim): CampaignState {
+function pursue(l: Land, start: CampaignState, f: FactionCode, aim: WarAim, news: News): CampaignState {
   const p = l.placeById.get(aim.place), drop = withAim(start, f, undefined);
   if (!p || !mayWant(l, drop, f, p) || start.turn - aim.since >= AIM_TURNS) return drop;
   if (aim.stage === 'attack') {
@@ -188,20 +193,36 @@ function pursue(l: Land, start: CampaignState, f: FactionCode, aim: WarAim): Cam
   const ids = all.map(a => a.id).sort((a, b) => a - b), at = l.placeAt.get(muster);
   if (!at || holderOf(s, at) !== f) { const next = musterFor(l, s, all[0]!, reach(l.map, all[0]!.hex, Infinity, whoMarches(s, all[0]!)), p); if (!next) return withAim(s, f, undefined); muster = next; }
   const ready = all.filter(a => a.hex === muster).find(a => chanceAt(l, s, a.units, p) >= STEWARD_WAR.sure), goes = !!ready && seasonOf(s.turn) !== 'winter' && guarded(l, s, f, [ready.id]) && !inDanger(l, s, f, [ready.id]);
+  // War is declared first, and he sets out when it has begun (#378).
+  const g = holderOf(s, p);
+  if (goes && atPeace(s, f, g)) return withAim(relationOf(s, f, g)?.war === undefined ? declare(s, f, g, news) : s, f, { ...aim, muster, armies: ids });
   s = withAim(s, f, goes ? { ...aim, muster, stage: 'attack', armies: [ready.id] } : { ...aim, muster, armies: ids });
   return s;
 }
 
+/** Two stewards who have been at war for long, and neither of whom is after a place of the other, make a truce. */
+function tire(l: Land, start: CampaignState, news: News): CampaignState {
+  let s = start;
+  if (!s.relations) return s;
+  const after = (a: FactionCode, b: FactionCode): boolean => { const x = s.aims?.[a], p = x && l.placeById.get(x.place); return !!p && holderOf(s, p) === b; };
+  for (const a of FACTIONS) for (const b of FACTIONS) {
+    if (a >= b || a === s.player || b === s.player || s.out?.[a] !== undefined || s.out?.[b] !== undefined || stanceOf(s, a, b) !== 'war' || s.turn - relationOf(s, a, b)!.since < TREATY.ends || after(a, b) || after(b, a)) continue;
+    s = truce(s, a, b, TREATY.usual);
+    news.add({ kind: 'treaty', treaty: 'yes', faction: a, on: b, text: `${FACTION_NAMES[a]} and ${FACTION_NAMES[b]} make a truce.` });
+  }
+  return s;
+}
+
 /** When a turn begins, before anybody marches: every steward looks at his aim, or for one. */
-export function setAims(l: Land, start: CampaignState): CampaignState {
+export function setAims(l: Land, start: CampaignState, news: News): CampaignState {
   let s = start.aims?.[start.player] ? withAim(start, start.player, undefined) : start;
   for (const f of FACTIONS) {
     if (f === s.player || s.out?.[f] !== undefined) continue;
     const aim = s.aims?.[f];
-    if (aim) s = pursue(l, s, f, aim);
+    if (aim) s = pursue(l, s, f, aim, news);
     if (!s.aims?.[f]) s = choose(l, s, f);
   }
-  return s;
+  return tire(l, s, news);
 }
 
 /** Where an army goes that is on its way to the aim: the place itself, and when somebody bars every way there, whoever it is, if it is as sure of beating him. */

@@ -7,6 +7,7 @@ import { deploy } from './deploy';
 import { abandon, run } from './flight';
 import type { Land } from './land';
 import type { News } from './news';
+import { atPeace } from './peace';
 import { asArmy, asOne, garrisoned, garrisonOf, holderOf, holdsOut, mayTake, sideOf, take, withGarrison } from './places';
 import { CITY_WALL, FLED_BACK_PERCENT } from './rules';
 import { trample } from './towns';
@@ -101,7 +102,7 @@ export function settle(l: Land, s: CampaignState, o: BattleOrder, news: News): C
     }
     // Whoever else is in the hex cannot hold it alone against an army far bigger, unless he holds out whatever comes.
     const there = () => state.armies.filter(x => x.hex === pending.hex && enemies(x.faction, a.faction)), next = strongest(there());
-    if (next && farBigger(won, next)) for (const x of there()) if (!holdsOut(l, state, x)) state = run(l, state, x, a.hex, won, false, news) ?? state;
+    if (next && farBigger(won, next)) for (const x of there()) if (!holdsOut(l, state, x) && !atPeace(state, x.faction, a.faction)) state = run(l, state, x, a.hex, won, false, news) ?? state;
     // Another enemy army or a garrison may still hold the hex. Then the winner stays outside, so enemies never share one.
     const at = l.placeAt.get(pending.hex), inside = at && enemies(a.faction, holderOf(state, at)) && garrisonOf(state, at.id).length > 0;
     if (!there().length && !inside) {

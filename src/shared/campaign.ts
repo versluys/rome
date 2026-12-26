@@ -827,7 +827,7 @@ export interface BattleSite extends BattleSquare {
   readonly name?: string;
 }
 
-export interface NewCampaign { readonly seed: number; readonly faction: FactionCode; /** Aquilar only, and required there. */ readonly heir?: HeirId }
+export interface NewCampaign { readonly seed: number; readonly faction: FactionCode; /** Aquilar only, and required there. */ readonly heir?: HeirId; /** Everybody begins at peace (Eric, Dec 26, #378). Without it everybody is at war from the first turn and there are no treaties, as before. */ readonly peace?: true }
 
 export interface PlannedMarch {
   readonly hexes: readonly string[];
