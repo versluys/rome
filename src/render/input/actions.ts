@@ -6,6 +6,7 @@ import { SIM } from '../../sim';
 import type { BattleCamera } from '../camera/camera';
 import { ZoomPush } from '../camera/viewpoint';
 import type { Hud } from '../hud/hud';
+import { eliteWords } from '../hud/elite-mark';
 import { kitWords } from '../hud/kit-marks';
 import { waveOf, waveSaid } from '../hud/wave';
 import type { Minimap } from '../hud/minimap';
@@ -145,7 +146,7 @@ export function createActions(d: ActionDeps): BattleActions {
     toggleSelection(u) { if (sel.has(u)) sel.remove(u); else sel.add(u); refresh(); },
     selectAll() { sel.clear(); session.S.units.filter(u => u.side === session.me && u.state === 'ready').forEach(u => sel.addOnly(u)); refresh(); },
     selectNone() { sel.clear(); refresh(); },
-    inspect(u) { const now = [u.mlabel, kitWords(u.kit)].filter(Boolean).join(', '); hud.toast(`${u.name}: ${u.n} men, ${now}`); },
+    inspect(u) { const now = [eliteWords(u.T), u.mlabel, kitWords(u.kit)].filter(Boolean).join(', '); hud.toast(`${u.name}: ${u.n} men, ${now}`); },
 
     move(x, z, run) {
       const us = ready(); if (!us.length) return;

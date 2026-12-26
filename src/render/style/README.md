@@ -116,7 +116,7 @@ Long Bolts (`rr_bolts`), Whistling Bows (`ta_whistle`), Sealed Men (`al_sealed`)
 - **Long Bolts** carry four bones more, for the machine. `src/render/soldiers/crew.ts` decides when it is carried, set down, wound and shot. It follows `rested` of the unit if the sim gives it.
 - **Whistling Bows** have seven shots (`SHOTS` in `motion.ts`), one for each way an arrow can go from a horse. `mover.ts` picks the nearest and lets the horse keep its way. `src/render/soldiers/whistle.ts` draws the arrow the sim marks with `whistle`.
 
-`elite-sign.ts` is the one sign for all four, a wreath: `ELITE_ICON` for a card, used like `KIT_ICON`, and `drawEliteSign()` for a flag.
+`elite-sign.ts` is the one sign for all four, a wreath: `ELITE_ICON` for a card, used like `KIT_ICON`, and `drawEliteSign()` for a flag. In a battle it stands as a gold crest on top of the unit's flag (`src/render/soldiers/banners.ts`) and on the cards and lists (`src/render/hud/elite-mark.ts`).
 
 ## Warships (`ships/`, #316)
 
