@@ -9,6 +9,7 @@ Freesound has under CC0 for each line of SEARCHES, so that candidates can be fou
 import hashlib
 import html as markup
 import re
+import sys
 import time
 import urllib.parse
 
@@ -18,16 +19,14 @@ import dsp
 from dsp import SR
 from sources import get
 
-CANDIDATES = {          # those of Spiral 4, the campaign map, second round. The lists for the battle are in git at 0c3f663
-    "wind": [167684, 139337, 454092, 620099, 176252],
-    "winter": [22606, 843461, 719095, 575245, 628850, 473815],
-    "surf": [31435, 827530, 487001],
-    "boats": [588307, 234361, 249707, 451469, 174933, 166313],
-    "carts": [538438, 137843, 159498, 81724, 204961, 233345, 400703],
-    "flocks": [655349, 653949, 405308, 634880, 176252],
-    "creaks": [154655, 231438, 554651, 145721, 168717, 698823],
-    "strokes": [316598, 398032, 207371, 50623],
-    "hammers": [204946, 118341, 347841, 753925, 655325, 445520],
+CANDIDATES = {          # those of Spiral 4, the campaign map, third round. The first two, and the lists for the battle, are in git
+    "river": [414905, 394097, 588180, 831414, 454154, 557170, 869104],
+    "flocks": [583401, 192035, 234879, 87306, 755876, 88423, 613869, 703642],
+    "boats": [478973, 509322, 588308, 265553, 252670, 851577],
+    "anvil": [137836, 321889, 640197, 254370, 434339, 363169],
+    "carts": [518790, 443055, 36139, 36140, 173121],
+    "creaks": [397620, 577648, 541322, 478667, 726217],
+    "storm": [706466, 857837, 868990],
 }
 WHOLE = ("wind", "winter", "forest", "surf", "storm", "river", "flocks", "boats", "carts")          # long recordings: judged by their steadiest stretch
 BANDS = ((100, 400), (400, 1200), (1200, 3500), (3500, 9000))
@@ -159,7 +158,7 @@ def look(cache):
                     print("  bands, dB:", [round(float(v)) for v in np.median(e, 1)], "| rings at [Hz, dB]:", ringing(x), "| steadiest [score, at s, rise by band, spread]:", steadiest(x))
                 ev = events(x) if len(x) < 200 * SR else []
                 print(f"  {len(ev)} sounds [at s, length s, dB, middle Hz, share %, pitch Hz, clear]:")
-                rows = [f"{a / SR:.2f} {(b - a) / SR:.2f} {db:.0f} {about(x[a:b])[0]} {about(x[a:b])[1]} {pitch_of(x[a:b])[0]} {pitch_of(x[a:b])[1]}" for a, b, db in ev[:36]]
+                rows = ["{:.2f} {:.2f} {:.0f} {} {} {} {}".format(a / SR, (b - a) / SR, db, *about(x[a:min(b, a + 3 * SR)]), *pitch_of(x[a:min(b, a + 3 * SR)])) for a, b, db in ev[:36]]
                 for i in range(0, len(rows), 5):
                     print("   " + " | ".join(rows[i:i + 5]))
                 if group in WHOLE:
@@ -167,4 +166,5 @@ def look(cache):
                     print("  each half second, dB and middle Hz: " + " ".join(f"{10 * np.log10(np.mean(x[i:i + k] ** 2) + 1e-12):.0f}/{about(x[i:i + k])[0]}" for i in range(0, min(len(x) - k, 80 * k), k)))
             except Exception as e:
                 print(f"  {n}: {type(e).__name__}: {e}")
+            sys.stdout.flush()
             time.sleep(1.5)
