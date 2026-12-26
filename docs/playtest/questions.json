@@ -48,18 +48,17 @@
       "changed": [
         "You win with 27 of the 54 regions and your own seat, once another faction is eliminated. Tallas can also win with the port at the Columbia mouth, its seat and 14 regions.",
         "A faction is eliminated when its seat has fallen and no general of theirs is left in the field. Its cities then stand alone, and anybody can take them.",
-        "You lose when you hold no capital and have no army left.",
-        "The page of your realm has a panel, Victory, that shows how near you are."
+        "You lose when you hold no capital and have no army left."
       ],
       "watch": [
-        "Open your realm and find the Victory panel. It is under Next turn.",
+        "Open your realm and find the panel Victory, under Next turn. It shows how near you are.",
         "Go for one faction: take its seat, then hunt down its generals."
       ],
       "questions": [
         {
           "id": "clear",
           "type": "choice",
-          "ref": "changed.3",
+          "ref": "watch.0",
           "text": "Did you know at any time what you still need to win?",
           "options": [
             "Yes",
