@@ -646,7 +646,7 @@ Nearly every bolt now finds somebody in a deep unit, so it needs a much lower ch
 
 | Counter | Why it works |
 |---|---|
-| Archers on foot | They reach 150 m against 90, and aim ahead of a rider (`RIDE_LEAD`). They shoot at horse archers before others (`SHOOT_RIDERS`) |
+| Archers on foot | Shade Bows win 102 duels of 120. Plain Archers win 66 of 120, hardly more than half: before the riders got better armor and a better sword arm it was 89. They reach 150 m against 90, and aim ahead of a rider (`RIDE_LEAD`). They shoot at horse archers before others (`SHOOT_RIDERS`) |
 | Shields | Foot that stands and is in no fight turns its shields to them wherever they ride. A testudo hardly loses anybody |
 | Fast horse | It gains on them while they shoot. The computer's horse chases for 30 s at most and then leaves them alone for 20 s, unless nothing else is left. Horse that is too slow does not try |
 | Waiting | They have few arrows. Foot of the computer does not chase them (`kiting`), and their riding up does not pull its line into an early attack |
