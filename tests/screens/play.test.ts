@@ -19,7 +19,7 @@ function table() {
     return { state: () => map.s, canSave: () => !map.fighting, books: { realm: () => api.realm(map.s), city: x => api.city(map.s, x), places: () => api.places(map.s) }, keep: () => true, pause: () => undefined, close: () => { map.closed++; } };
   };
   const room = () => { map.rooms++; return { remove: () => { map.rooms--; } } as unknown as HTMLElement; };
-  const p = new Playing(store, async () => open, { room, menu: () => undefined, city: () => undefined, note: t => map.notes.push(t) });
+  const p = new Playing(store, async () => open, { room, menu: () => undefined, city: () => undefined, armies: () => undefined, note: t => map.notes.push(t) });
   const turn = async (save = true) => { const r = api.apply(map.s, { kind: 'endTurn' }); if (!r.ok) throw new Error(r.reason); map.s = r.state; if (save) await map.host.save(map.s, 'auto'); };
   return { disk, store, map, p, turn };
 }
@@ -113,7 +113,7 @@ describe('the open campaign', () => {
 
   it('leaves nothing behind when the map does not open', async () => {
     let rooms = 0;
-    const p = new Playing(table().store, async () => async () => { throw new Error('No map.'); }, { room: () => { rooms++; return { remove: () => { rooms--; } } as unknown as HTMLElement; }, menu: () => undefined, city: () => undefined, note: () => undefined });
+    const p = new Playing(table().store, async () => async () => { throw new Error('No map.'); }, { room: () => { rooms++; return { remove: () => { rooms--; } } as unknown as HTMLElement; }, menu: () => undefined, city: () => undefined, armies: () => undefined, note: () => undefined });
     await expect(p.begin({ seed: 1, faction: 'basin' })).rejects.toThrow('No map.');
     expect([p.on, rooms]).toEqual([false, 0]);
   });

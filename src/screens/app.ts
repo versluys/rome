@@ -25,7 +25,7 @@ export class App {
   private readonly playing: Playing;
   private readonly house = new House({
     view: () => this.playing.view,
-    show: (p, key) => { this.show(p, () => this.toMap()); if (key) this.focusOn(key); },
+    show: (p, key, there) => { this.show(p, () => this.house.back()); if (key) this.focusOn(key, there); },
     again: p => this.again(p),
     leave: () => this.toMap(),
     ask: q => ask(this.root, q),
@@ -49,6 +49,7 @@ export class App {
       room: () => { const room = h('div', { class: 'room' }); root.prepend(room); return room; },
       menu: () => this.menu(),
       city: place => this.house.open(place),
+      armies: () => this.house.armies(),
       note: t => this.note(t),
     });
     root.append(this.sheet, this.noteBox);
@@ -88,14 +89,16 @@ export class App {
   /** The page that is showing, drawn anew after an order. The scroll position and the keyboard stay where they were. */
   private again(p: Page): void {
     const key = document.activeElement?.closest('[data-k]')?.getAttribute('data-k'), y = this.sheet.scrollTop;
-    this.sheet.replaceChildren(...pageNodes(p, () => this.toMap()));
+    this.sheet.replaceChildren(...pageNodes(p, () => this.back?.()));
     this.sheet.scrollTop = y;
     if (key) this.focusOn(key);
   }
   /** The button of that key, or the heading of its section when the button is gone or off. */
-  private focusOn(key: string): void {
+  private focusOn(key: string, there = false): void {
     const at = (k: string) => this.sheet.querySelector<HTMLElement>(`[data-k="${CSS.escape(k)}"]:not(:disabled)`);
-    (at(key) ?? at(key.split(':')[0]!) ?? this.sheet.querySelector('h1'))?.focus({ preventScroll: true });
+    const el = at(key) ?? at(key.split(':')[0]!) ?? this.sheet.querySelector('h1');
+    el?.focus({ preventScroll: true });
+    if (there) el?.scrollIntoView({ block: 'center' });
   }
 
   /** The map cannot be reached by keyboard or read aloud while a page covers it. */
