@@ -183,7 +183,7 @@ function ready(l: Land, start: CampaignState, turn: number, news: News): Campaig
   let s = start;
   for (const t of start.economy!.training) {
     if (t.ready > turn) continue;
-    const p = l.placeById.get(t.place)!, unit: CampaignUnit = { id: t.id, t: t.t, name: t.name, men: typeOf(t.t).men };
+    const p = l.placeById.get(t.place)!, unit: CampaignUnit = { id: t.id, t: t.t, name: t.name, men: typeOf(t.t).men, ...(t.kit && { kit: t.kit }) };
     s = withGarrison(s, p.id, inOrder([...garrisonOf(s, p.id), unit]));
     if (holderOf(s, p) === s.player) news.add({ kind: 'trained', hex: p.hex, place: p.id, text: `The ${t.name} are ready in ${p.name}.` });
   }

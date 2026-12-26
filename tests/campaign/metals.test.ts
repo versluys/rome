@@ -166,7 +166,6 @@ describe('arming men', () => {
     expect(g.no(arm(FRESNO, [a, a]))).toBe('Every unit can be named once.');
     expect(g.no(arm(GABRIEL, [a]))).toBe('Not all of those units are at Gabriel.');
     expect(g.no(arm(CORONADO, [a]))).toBe('Coronado is not yours.');
-    expect(g.no({ kind: 'recruit', place: GABRIEL.id, t: 'heavy', kit: { arms: true } })).toBe('Arms and armor are handed out when the men are ready.');
     g.s = lay(rich(g.s, 5), { [FRESNO.id]: { arms: 30 } });
     expect(g.no(arm(FRESNO, [a]))).toBe('It costs 24 coin, and you have 5.');
     g.s = put(before, armyOf(before, 'basin').id, { hex: neighbours(FRESNO.hex).find(h => !land.noGround(h) && !land.placeAt.has(h))! });
@@ -188,6 +187,40 @@ describe('arming men', () => {
     const none = worn(0);
     expect(none.no({ kind: 'refill', place: GABRIEL.id, units: ids(none) })).toBe('They fight with arms, and Gabriel can draw on too little for new men.');
     expect(api.city(none.s, GABRIEL.id)!.refill!.ok).toBe('There is not enough coin or arms, or the region has no men left.');
+  });
+  it('a new unit can be trained with them, and a stop in the same turn gives them back', () => {
+    const none = game('valley', {}); expect(api.city(none.s, GABRIEL.id)!.offers[0]).not.toHaveProperty('kits');
+    const g = game('valley', { [GABRIEL.id]: { arms: 20, armor: 3 } }), was = g.s, price = costOf('heavy').coin, train = { kind: 'recruit', place: GABRIEL.id, t: 'heavy', kit: { arms: true } } as const;
+    expect(api.city(g.s, GABRIEL.id)!.offers.find(o => o.t === 'heavy')!.kits!.map(k => [k.piece, k.need, k.ok])).toEqual([['arms', 8, true], ['armor', 8, 'It takes 8 armor, and Gabriel can draw on 3.']]);
+    expect(g.no({ ...train, kit: { arms: true, armor: true } })).toBe('It takes 8 armor, and Gabriel can draw on 3.');
+    expect(new Game(api, rich(g.s, price + 10)).no(train)).toBe(`It costs ${price + 24} coin, and you have ${price + 10}.`);
+    g.do(train);
+    const t = g.s.economy!.training[0]!;
+    expect(t.kit).toEqual({ arms: true });
+    expect(store(g, GABRIEL).arms).toBe(12);
+    expect(g.s.economy!.treasury.valley.coin).toBe(9000 - price - 24);
+    const back = new Game(api, g.s).do({ kind: 'cancel', training: t.id });
+    expect(back.s.economy).toEqual(was.economy);
+    for (let i = 0; i < 4; i++) g.do(end);
+    expect(g.s.garrisons![GABRIEL.id]!.find(u => u.id === t.id)!.kit).toEqual({ arms: true });
+    // Later a stop gives nothing back.
+    const late = game('valley', { [GABRIEL.id]: { arms: 20 } }).do(train).do(end), had = store(late, GABRIEL).arms!;
+    late.do({ kind: 'cancel', training: late.s.economy!.training[0]!.id });
+    expect(store(late, GABRIEL).arms).toBe(had);
+  });
+  it('for everybody at once: all of them, or those it reaches, the best men first and generals last', () => {
+    const guard = armyOf(start('valley'), 'valley').units[0]!.t, on = (arms: number): Game => camp(game('valley', { [FRESNO.id]: { arms } }), FRESNO, [[guard], ['archer'], ['heavy'], ['heavy', { arms: true }], ['heavy']]);
+    const all = on(40), n = (t: string): number => kitFor(t, typeOf(t).men, 'arms'), need = 2 * n('heavy') + n('archer') + n(guard), us = ids(all), offer = api.city(all.s, FRESNO.id)!.equipAll!;
+    expect(offer.arms).toEqual({ units: [us[2], us[4], us[1], us[0]], need, coin: need * KIT_COIN.arms, ok: true });
+    expect(offer.armor).toMatchObject({ units: [], ok: `It takes ${need + n('heavy')} armor, and Fresno can draw on none.` });
+    all.do(arm(FRESNO, offer.arms!.units));
+    expect(api.city(all.s, FRESNO.id)!.equipAll).not.toHaveProperty('arms');
+    const some = on(2 * n('heavy') + 1), few = api.city(some.s, FRESNO.id)!.equipAll!.arms!;
+    expect(few).toEqual({ units: [us[2], us[4]], need: 2 * n('heavy'), coin: 2 * n('heavy') * KIT_COIN.arms, ok: `It takes ${need} arms, and Fresno can draw on 17.` });
+    some.do(arm(FRESNO, few.units));
+    // The chain counts them as the city does.
+    const v = on(40), men = api.trade!.chain!(v.s).gaps.find(g => g.kind === 'men')!, equip = api.city(v.s, men.place!)!.equip!;
+    expect(men.text).toBe(`${Object.values(equip).filter(k => k.some(x => x.piece === 'arms' && x.ok === true)).length} units in ${land.placeById.get(men.place!)!.name} could have arms, and 40 lie ready.`);
   });
   it('stays with the unit in a garrison, in a new army and on a save', () => {
     const g = camp(game('valley', {}), FRESNO, [['heavy', { arms: true }], ['heavy'], ['archer', { armor: true }]]), all = ids(g);

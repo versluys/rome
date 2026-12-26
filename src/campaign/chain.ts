@@ -11,12 +11,12 @@ import { nextLevel } from './buildings';
 import { buysMetal, caravansOf, goalsFor, idle, needsBronze, open, other, sells } from './caravans';
 import { held } from './economy';
 import { ground } from './ground';
-import { canArm, kitOf } from './kit';
+import { canArm, kitOf, without } from './kit';
 import { apart, type Land, type Place } from './land';
 import { drawsOn, fieldsBronze, GOODS, lies, mined, PIECES, pitsOf, storeOf, takenTo, workAll, type Dug } from './metal';
 import { list } from './news';
 import { garrisonOf, holderOf } from './places';
-import { roster } from './recruit';
+import { besieged, roster } from './recruit';
 import { BATCH, FORGE_MAKES, KIT_COIN, METAL_RESERVE, MINE_METAL } from './rules';
 import { waysBetween } from './trade';
 
@@ -153,9 +153,9 @@ function gapsOf(l: Land, s: CampaignState, places: readonly Place[], mines: read
   // ---- Men who could be armed ----
 
   const armies = s.armies.filter(a => a.faction === f), ready = places.flatMap(p => {
-    if (!PIECES.some(x => lies(l, s, p, x))) return [];
-    const here = [...garrisonOf(s, p.id), ...armies.filter(a => a.hex === p.hex).flatMap(a => a.units)].filter(u => !isGeneral(u)).sort((a, b) => typeOf(b.t).val * b.men - typeOf(a.t).val * a.men || a.id - b.id);
-    const able = PIECES.map(piece => ({ p, piece, units: here.filter(u => !u.kit?.[piece] && canArm(l, s, p, kitOf([u], [piece])) === true) })).filter(x => x.units.length);
+    if (!PIECES.some(x => lies(l, s, p, x)) || besieged(s, p)) return [];
+    // Counted as the panel of the city counts them, so a general's guard is one of them.
+    const able = PIECES.map(piece => ({ p, piece, units: without(s, p, piece).filter(u => canArm(l, s, p, kitOf([u], [piece])) === true) })).filter(x => x.units.length);
     return able.slice(0, 1);
   }).sort((a, b) => b.units.length - a.units.length || (a.p.id < b.p.id ? -1 : 1))[0];
   if (ready) {

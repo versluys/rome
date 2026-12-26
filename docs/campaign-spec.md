@@ -300,7 +300,7 @@ All in a hundred of what normal gives. High taxes therefore also drain a region 
 - **Coin and men are paid at once.** `cancel` in the same turn gives all of it back. Later the men come back and the coin does not.
 - **Nobody trains there** while an army of another faction stands in the place or in the hex next to it. Training that has begun goes on.
 - **A place that falls** takes everybody in training with it.
-- **Losses** are made up with `refill`, at once, for the same price a man, in a place that can train the type. The guard is refilled free of coin and men in any capital. An army that takes in men marches no more this turn. When coin or men run short, the units are filled one after the other in the order they stand in.
+- **Losses** are made up with `refill`, at once, for the same price a man, in a place that can train the type. The guard is refilled free of coin and men in any capital. An army that takes in men marches no more this turn. When coin or men run short, the units are filled one after the other in the order they stand in. **A general's guard alone** costs nothing and takes nobody from the region, so its army marches on. What the city tells before is what will join and what that costs, not what is missing. Only when nobody can join does it tell what all would take.
 - **`disband`** sends units home for good. In land of his own their men go back to the pool of the region they stand in, as far as it holds them. The coin is lost. The general does not go.
 
 ### Eating
@@ -796,7 +796,8 @@ The rules are in `src/campaign/metal.ts` (mines, foundries, forges), `caravans.t
 - **How many.** 1 arms for 10 men on foot or 5 riders, rounded up, and 1 armor the same. Armor counts twice for a unit whose horses wear it, which is read off its bronze: Kiln Riders. Fitting costs 3 coin for an arms and 5 for an armor.
 - **Any unit standing in a place** of his can be given what it lacks (`equip`), if the place can draw on enough: all of the units named, or none. Units that have a piece already are not counted for it. Not with an enemy at the gate, as with recruiting. An army that is armed can still march this turn.
 - **It keeps them.** Making up its losses takes the same share of arms and armor for the new men, and goes only as far as those last. A unit that is gone, sent home or settled in a new town takes them with it.
-- **A new unit** is to be trained with arms out of the stores in one order (`recruit` with `kit`). **This waits for a field in the contract:** `Training` cannot say what was set aside. Until then the order is refused with the reason, and the unit is armed when it is ready.
+- **A new unit** can be trained with arms, armor or both in one order (`recruit` with `kit`). The pieces and the coin for them leave the stores when the training starts, and the unit joins with them. A stop in the same turn gives them back. Later they are lost with the coin, like bronze.
+- **All at once.** A city also says, for each piece, who stands there without it and what it takes to arm all of them (`equipAll`). When it does not reach for all, it names those it reaches, one after the other, and why not all. The most valuable units come first, and generals with their guards after all others. The supply chain counts the same units, guards too.
 
 ### What they are worth
 
