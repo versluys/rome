@@ -155,6 +155,8 @@ export const createCampaign: CreateCampaign = world => {
       return typeof done === 'string' ? no(done) : yes(done);
     }
     if (o.kind === 'trade') { const done = openTo(s, o.to, o.open); return typeof done === 'string' ? no(done) : yes(done); }
+    // The contract is ahead of the engine (#378): `diplomacy` is missing from the API until these are built.
+    if (o.kind === 'declare' || o.kind === 'envoy' || o.kind === 'recall' || o.kind === 'offer') return no('There are no treaties in this campaign.');
     const a = own(s, o.army);
     if (typeof a === 'string') return no(a);
     if (o.kind === 'stand') {
