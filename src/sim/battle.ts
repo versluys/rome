@@ -1207,7 +1207,7 @@ export const SIM = (() => {
     const [, , rr, rb, rcd] = command(host), who = holderName(host, c); let k = 0;
     for (const u of S.units) {
       if (u.side !== side || u.state !== 'routing' || u.n / u.start < 0.25) continue;
-      if (hypot(u.mx - c.x, u.mz - c.z) < rr && !(u.heart < NO_RALLY)) { rally(u, rb); k++; }
+      if (hypot(u.mx - c.x, u.mz - c.z) < rr && !u.gaveUp && !(u.heart < NO_RALLY)) { rally(u, rb); k++; }
     }
     S.rallyCd[host] = rcd;
     event(side, k ? `${who} rallies ${k} unit${k > 1 ? 's' : ''}!` : `${who} calls the rally, but no routing units are near`, 'cap');
@@ -2245,7 +2245,7 @@ export const SIM = (() => {
     u.morale = m;
     if (u.state === 'routing') {
       if (frac < 0.3) u.mlabel = 'Shattered';
-      else if (u.routT > 10 && u.rallies < 2 && !(u.heart < NO_RALLY) && nearestEnemyUnitDist(u) > 60 && rnd() < 0.12) rally(u);
+      else if (u.routT > 10 && u.rallies < 2 && !u.gaveUp && !(u.heart < NO_RALLY) && nearestEnemyUnitDist(u) > 60 && rnd() < 0.12) rally(u);
     }
   }
 
@@ -3019,7 +3019,7 @@ export const SIM = (() => {
   // Every order a player gives goes through issue(), which stamps it with the current tick.
   // Replaying the log from the same seed reproduces the battle exactly.
   const GENERALS = makeGenerals({ get S() { return S; }, get HALF() { return HALF; }, H, moveTo, halt, orderAttack, orderPlace, applyLoose: (u, form, loose) => { u.form = form; u.loose = loose; refreshForm(u, false); },
-    unitAmmo, unitWidth, halfDepth, nearestOf, meleeFoe, kiting, fighting, formUp, evade, cavThink, cavRideClear, rally: hostRally, bannerHolder, command, facingDot, rangeTo });
+    unitAmmo, unitWidth, halfDepth, nearestOf, meleeFoe, kiting, fighting, formUp, evade, cavThink, cavRideClear, rally: hostRally, rout, event, bannerHolder, command, facingDot, rangeTo });
   const ORDER_FNS = { orderArmy: GENERALS.orderArmy, takeUnits: GENERALS.takeUnits, giveBack: GENERALS.giveBack, placeArmy: GENERALS.placeArmy, orderMove, orderAttack, orderHalt, orderNextWave, setRun, setFire, setSkirm, setGuard, setLoose,
     setSpecial, setWidth, turnUnits, setGroup, applyPreset, captainRally, start, setAI, orderPlace };
   const isUnit = a => a && typeof a === 'object' && Array.isArray(a.soldiers);
