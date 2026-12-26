@@ -12,6 +12,8 @@ import { TYPES, ARMIES } from '../data/units';
 import { OFFICERS } from '../data/officers';
 import { FIT_FAR, layZones, reach, readPens, spot, stay } from './deploy';
 import { LATTICE, clear, clipLand, dryLand, findWay, gradeAt, heightAt, openSpot, overWater, pointAt, readGround, roomAlong, steepAt, stepLand, wetAt } from './ground';
+import { RUBBLE_PACE, siegeRules } from './siege';
+import { siegeMind } from './siege-ai';
 import { blocked, buildNav, clip, gateDepth, gateOnLine, gateSide, nearWall, open, route, slide, throughGate, walk, WALL_CLEAR } from './walls';
 
 /**
@@ -824,6 +826,7 @@ export const SIM = (() => {
     S.matchup = !!opts.matchup;
     S.walls = opts.walls ?? [];
     S.nav = buildNav(S.walls, HALF);
+    S.siege = siege.make(opts.siege); // a shut gate (#373), or undefined
     S.gateSeq = 0; S.waves = [];
     S.ground = opts.ground;
     S.land = readGround(opts.ground, HALF, S.armies.flatMap(A => A.units.map(d => [d.x, d.z])), S.nav);
@@ -1216,6 +1219,7 @@ export const SIM = (() => {
     }
     let sp = (u.running && u.F.run ? u.T.run : u.T.walk) * u.F.speed;
     if (u.order.maxSp) sp = Math.min(sp, u.order.maxSp);
+    if (S.siege) sp *= siege.pace(u);
     if (S.land) sp *= slopePace(gradeAt(S.land, u.cx, u.cz, dx / d, dz / d)) * (1 - (1 - FORD_PACE) * (wetAt(S.land, u.cx, u.cz) ? 1 : u.wade)); // as slow as its men who still wade
     if (u.lag > 3) sp *= 0.6; if (u.lag > 6) sp *= 0.4;
     const st = Math.min(d, sp * dt), ox = u.cx, oz = u.cz;
@@ -1535,10 +1539,11 @@ export const SIM = (() => {
     }
     // the first stop on the way: a corner, or a gate
     const h = route(N, u.cx, u.cz, x, z);
+    if (S.siege && !h && blocked(N, u.cx, u.cz, x, z)) { u.gate = null; return siege.wait(u); } // the gate is shut (#373): it stops before it
     const ax = aim ? aim.x : x, az = aim ? aim.z : z; // an enemy just inside a gate is behind it, even if the ranks that fight him stand outside
     let k = h ? h.gate : gateOnLine(N, u.cx, u.cz, ax, az);
     // an enemy whom a friend is fighting in the gateway itself: wait for the gate, whichever side of its line he stands on just now
-    if (k < 0 && aim && !h) k = N.gates.findIndex((G, i) => Math.abs(gateDepth(G, aim.x, aim.z)) < 8 && Math.abs(gateSide(G, aim.x, aim.z)) < G.width / 2 && gateDepth(G, u.cx, u.cz) * gateDepth(G, aim.x, aim.z) > 0 && gateFight(u, i));
+    if (k < 0 && aim && !h) k = N.gates.findIndex((G, i) => !G.shut && Math.abs(gateDepth(G, aim.x, aim.z)) < 8 && Math.abs(gateSide(G, aim.x, aim.z)) < G.width / 2 && gateDepth(G, u.cx, u.cz) * gateDepth(G, aim.x, aim.z) > 0 && gateFight(u, i));
     if (k < 0) {
       u.gate = null;
       if (!h) return null;
@@ -1751,7 +1756,7 @@ export const SIM = (() => {
       else {
         moveAnchor(u, o.x, o.z, dt, false);
         if (S.nav) stormCharge(u);
-        if (S.nav && u.gate && !u.gate.on && !u.moving && T.mis && u.fireAtWill && !u.engaged && unitAmmo(u) > 0) { // he waits for the gate: he may as well shoot (#301)
+        if (S.nav && (u.gate ? !u.gate.on : u.wait && u.wait.tick === S.tick) && !u.moving && T.mis && u.fireAtWill && !u.engaged && unitAmmo(u) > 0) { // he waits for the gate: he may as well shoot (#301)
           const tg = autoTarget(u);
           if (tg) { u.ta = atan2(tg.mx - u.mx, tg.mz - u.mz); u.fireTarget = tg; }
         }
@@ -1803,7 +1808,8 @@ export const SIM = (() => {
           }
         }
       }
-    } else {
+    } else if (o.kind === 'siege') siege.work(u, dt); // at a gate or an engine (#373)
+    else {
       u.moving = false;
       if (u.engaged) holdLine(u, dt, u.guard ? 0.3 : 0.6);
       if (T.mis && u.fireAtWill && !u.engaged && unitAmmo(u) > 0) {
@@ -1846,7 +1852,7 @@ export const SIM = (() => {
     // judged unit to unit, from where the striker's unit stands (#87): foot that riders have charged
     // into are in front of them even when some of those men end up behind a rider.
     const dotU = E.mounted || (S.land && e.u.pent) ? unitDot(e.u, u.mx, u.mz) : (dx * sin(e.u.a) + dz * cos(e.u.a)) / d;
-    const charging = s.chg > 0 && !(S.land && wetAt(S.land, s.x, s.z)); // nobody charges through a ford (#229)
+    const charging = s.chg > 0 && !(S.land && wetAt(S.land, s.x, s.z)) && !(S.siege && siege.rubble(s.x, s.z)); // nobody charges through a ford (#229) or over rubble (#373)
     // a mounted charge lands by where it hits: harder in the flank and rear, blunted by a braced
     // front, heavy against light rider against rider (#18)
     const mc = charging && T.cls === 'cav' && e.state !== 'rout'
@@ -1941,10 +1947,11 @@ export const SIM = (() => {
     if (s.state === 'rout') {
       const tz = s.side === 0 ? -HALF - 20 : HALF + 20;
       let gx = s.fleeX, gz = tz;
+      if (S.siege) { const f = siege.flee(s, gx, gz); if (f) { gx = f.x; gz = f.z; } } // the gate to his home is shut (#373)
       if (S.nav && steer(s, gx, gz)) { gx = s.hx; gz = s.hz; }
       const dx = gx - s.x, dz = gz - s.z, d = hypot(dx, dz) || 1, sp = T.run * 0.92;
       dvx = dx / d * sp; dvz = dz / d * sp; faceA = atan2(dvx, dvz);
-      if (Math.abs(s.z) > HALF) { s.alive = false; s.fled = true; u.n--; u.fled++; S.dead.push(s); return; }
+      if (Math.abs(s.z) > HALF || (S.siege && Math.abs(s.x) > HALF)) { s.alive = false; s.fled = true; u.n--; u.fled++; S.dead.push(s); return; }
     } else if (s.down > 0) {
       // knocked down by a charging rider (#87): on the ground, not fighting, until he gets up
       s.down = Math.max(0, s.down - dt); s.state = 'form'; s.target = null;
@@ -2072,6 +2079,7 @@ export const SIM = (() => {
       const v = hypot(dvx, dvz); // slope changes speed (#229)
       if (v > 0.01) { const f = slopePace(gradeAt(S.land, s.x, s.z, dvx / v, dvz / v)) * footPace(s); dvx *= f; dvz *= f; }
     }
+    if (S.siege && siege.rubble(s.x, s.z)) { dvx *= RUBBLE_PACE; dvz *= RUBBLE_PACE; }
     const k = Math.min(1, dt * 7);
     s.vx += (dvx - s.vx) * k; s.vz += (dvz - s.vz) * k;
     s.x += s.vx * dt; s.z += s.vz * dt;
@@ -2435,7 +2443,7 @@ export const SIM = (() => {
   }
   /** Where each unit of a standing army belongs: [x, z, facing]. Worked out again when a unit is lost or comes back. */
   function setPosts(side, me, foes, A) {
-    A.held = gateToHold(side, foes);
+    A.held = S.siege ? mind.held(side, A) : gateToHold(side, foes);
     const put = (u, x, z, fa, slack) => { u.post = { x: clampXY(x), z: clampXY(z), fa, slack }; };
     if (!A.held) {
       if (S.land && A.pass === undefined) A.pass = bankToHold(me, foes) || passToHold(side, me, foes);
@@ -2800,7 +2808,7 @@ export const SIM = (() => {
       if (S.units.some(u => u.side === side && u.state === 'routing' && u.n / u.start >= 0.25 && hypot(u.mx - bh.x, u.mz - bh.z) < rr)) captainRally(side);
     }
 
-    if (standing(side, me, foes, A)) return;
+    if (S.siege ? mind.think(side, me, foes, A) : standing(side, me, foes, A)) return;
     if (S.land && A.engage) watchFords(foes, A);
     if (S.land) groundPlan(side, me, foes, A);
 
@@ -2964,6 +2972,7 @@ export const SIM = (() => {
     S.aT -= dt;
     if (S.aT <= 0) { S.aT = 1; for (let sd = 0; sd < 2; sd++) if (S.aiSides[sd] && !S.over) aiThink(sd); checkVictory(); }
     if (S.waves.length && S.tick % 10 === 0) waveStep();
+    if (S.siege) siege.step(dt);
     for (const u of S.units) { u.lagSum = 0; u.lagN = 0; if (active(u)) unitStep(u, dt); u.fightN = 0; u.contactN = 0; u.tgx = 0; u.tgz = 0; u.fN = 0; u.fL = 0; u.fR = 0; }
     if (S.nav || S.land) for (const s of S.soldiers) { s.ox = s.x; s.oz = s.z; }
     for (const s of S.soldiers) if (s.alive) soldierStep(s, dt);
@@ -3001,11 +3010,16 @@ export const SIM = (() => {
   function start() { S.started = true; }
   function setAI(side, v) { S.aiSides[side] = !!v; }
 
+  // ---------- a shut gate (#373) ----------
+  // The rules are in siege.ts, what the computer does in siege-ai.ts. This is all they get from here.
+  const lent = { S: () => S, half: () => HALF, rnd, H, event, kill, halt, told, moveAnchor, moveTo, holdLine, halfDepth, unitWidth, fitGate, unitAmmo, query, orderAttack, standing, giveCharge, clampXY };
+  const siege = siegeRules(lent), mind = siegeMind(lent, siege), { orderSiege, orderBreach } = siege;
+
   // ---------- order log and replay ----------
   // Every order a player gives goes through issue(), which stamps it with the current tick.
   // Replaying the log from the same seed reproduces the battle exactly.
   const ORDER_FNS = { orderMove, orderAttack, orderHalt, orderNextWave, setRun, setFire, setSkirm, setGuard, setLoose,
-    setSpecial, setWidth, turnUnits, setGroup, applyPreset, captainRally, start, setAI, orderPlace };
+    setSpecial, setWidth, turnUnits, setGroup, applyPreset, captainRally, start, setAI, orderPlace, orderSiege, orderBreach };
   const isUnit = a => a && typeof a === 'object' && Array.isArray(a.soldiers);
   function encode(a) {
     if (Array.isArray(a)) return { units: a.map(u => u.id) };
@@ -3043,6 +3057,7 @@ export const SIM = (() => {
     num(S.t); num(S.tick); num(S.winner);
     for (const u of S.units) { str(u.state); num(u.n); num(u.morale); }
     for (const s of S.soldiers) { num(s.x); num(s.z); num(s.alive ? 1 : 0); }
+    if (S.siege) siege.sum(num);
     return (h >>> 0).toString(16).padStart(8, '0');
   }
 
@@ -3058,6 +3073,7 @@ export const SIM = (() => {
     turnUnits: wrap('turnUnits'), setGroup: wrap('setGroup'), applyPreset: wrap('applyPreset'),
     captainRally: wrap('captainRally'), start: wrap('start'), setAI: wrap('setAI'),
     placeAt, orderPlace: wrap('orderPlace'),
+    orderSiege: wrap('orderSiege'), orderBreach: wrap('orderBreach'), siegeWork: siege.siegeWork, wallPiece: siege.wallPiece,
     get S() { return S; },
   };
 })();

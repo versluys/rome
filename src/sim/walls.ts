@@ -20,7 +20,10 @@ const BEFORE = 10;
 
 interface Seg { x1: number; z1: number; len: number; ux: number; uz: number; nx: number; nz: number; minX: number; maxX: number; minZ: number; maxZ: number }
 /** A gap in the wall: its centre, the direction along the gap (t), the direction through it (n), the room each side of the centre for a man's own centre (`half`), and its full width. */
-export interface Gate { x: number; z: number; tx: number; tz: number; nx: number; nz: number; half: number; width: number }
+export interface Gate {
+  x: number; z: number; tx: number; tz: number; nx: number; nz: number; half: number; width: number;
+  /** A gate that stands shut (#373): it keeps its place in the list, but no way leads through it. */ shut?: boolean;
+}
 /** A stop on the ways round: a gate (`gate`, else -1), the ground just before one (`by`, else -1), or a corner. */
 interface Node { x: number; z: number; gate: number; by: number }
 export interface Nav {
@@ -173,8 +176,11 @@ export function throughGate(n: Nav, h: Hop, x: number, z: number): void {
   n.x = g.x + g.tx * k + g.nx * d; n.z = g.z + g.tz * k + g.nz * d;
 }
 
+/** What `buildNav` changes in a siege (#373): it gets the gates it found and gives them back in the order they must have, with the bars across those that are shut. */
+export type Fit = (gates: Gate[]) => { gates: Gate[]; bars: readonly Wall[] };
+
 /** Works out the gates and the ways round `walls` on a field of `half` metres each way. Null without walls. */
-export function buildNav(walls: readonly Wall[] | undefined, half: number): Nav | null {
+export function buildNav(walls: readonly Wall[] | undefined, half: number, fit?: Fit): Nav | null {
   const list = (walls ?? []).filter(w => hypot(w.x2 - w.x1, w.z2 - w.z1) > 0.01);
   if (!list.length) return null;
   const n: Nav = { segs: [], gates: [], nodes: [], D: [], next: [], x: 0, z: 0 };
@@ -224,12 +230,13 @@ export function buildNav(walls: readonly Wall[] | undefined, half: number): Nav 
       n.gates.push({ x: (a.x + b.x) / 2, z: (a.z + b.z) / 2, tx, tz, nx: -tz, nz: tx, half: d / 2 - WALL_CLEAR, width: d });
     }
   }
+  if (fit) { const f = fit(n.gates); n.gates = f.gates; for (const b of f.bars) add(b.x1, b.z1, b.x2, b.z2); }
   const node = (x: number, z: number, gate: number, by = -1) => {
     if (gate < 0 && (Math.abs(x) > half - 2 || Math.abs(z) > half - 2 || nearWall(n, x, z, WALL_CLEAR) || n.nodes.some(p => hypot(p.x - x, p.z - z) < 1))) return;
     n.nodes.push({ x, z, gate, by });
   };
-  n.gates.forEach((g, i) => node(g.x, g.z, i));
-  n.gates.forEach((g, i) => { node(g.x + g.nx * BEFORE, g.z + g.nz * BEFORE, -1, i); node(g.x - g.nx * BEFORE, g.z - g.nz * BEFORE, -1, i); });
+  n.gates.forEach((g, i) => { if (!g.shut) node(g.x, g.z, i); });
+  n.gates.forEach((g, i) => { if (g.shut) return; node(g.x + g.nx * BEFORE, g.z + g.nz * BEFORE, -1, i); node(g.x - g.nx * BEFORE, g.z - g.nz * BEFORE, -1, i); });
   for (const e of free) if (!taken.has(e)) { node(e.x + e.ox * ROUND, e.z + e.oz * ROUND, -1); node(e.x - e.oz * ROUND, e.z + e.ox * ROUND, -1); node(e.x + e.oz * ROUND, e.z - e.ox * ROUND, -1); }
   for (const c of corners) { node(c.x + c.dx * ROUND, c.z + c.dz * ROUND, -1); node(c.x - c.dx * ROUND, c.z - c.dz * ROUND, -1); }
   // shortest ways between all the stops (Floyd and Warshall's method: try every stop as a step between two others)
@@ -246,4 +253,49 @@ export function buildNav(walls: readonly Wall[] | undefined, half: number): Nav 
     if (d < n.D[i]![j]!) { n.D[i]![j] = d; n.next[i]![j] = n.next[i]![k]!; }
   }
   return n;
+}
+
+// ---------- a gate that shuts, and holes (issue #373) ----------
+/** The small door in a shut gate, for a sally: its width in metres. */
+export const DOOR_WIDTH = 9;
+/** A hole in the wall: its width, and how far from a corner, a gate tower or another hole it stays (metres). */
+export const HOLE_WIDTH = 14, HOLE_KEEP = 10;
+/** A point this far from the middle of the nearest piece still means that piece (metres). */
+export const PIECE_NEAR = 40;
+
+/** The gate nearest to a point. */
+const nearestGate = (gates: readonly Gate[], x: number, z: number): number => gates.reduce((b, g, i) => (b < 0 || hypot(g.x - x, g.z - z) < hypot(gates[b]!.x - x, gates[b]!.z - z) ? i : b), -1);
+
+/**
+ * The ways through the walls of a city under siege. `was`: the gates as they were in the list before. They keep their places, because units remember
+ * a gate by its number, and holes that are new come after them. Gate 0 is the city's: `shut`, only its door open, or down and gone.
+ */
+export function siegeNav(walls: readonly Wall[], half: number, was: readonly Gate[], state: 'shut' | 'door' | 'down'): Nav | null {
+  return buildNav(walls, half, found => {
+    const gates: Gate[] = [], left = found.slice();
+    for (const w of was) { const i = nearestGate(left, w.x, w.z); if (i >= 0 && hypot(left[i]!.x - w.x, left[i]!.z - w.z) < 1) gates.push(...left.splice(i, 1)); }
+    gates.push(...left);
+    const g = gates[0]; if (!g || state === 'down') return { gates, bars: [] };
+    const at = (k: number): [number, number] => [g.x + g.tx * k, g.z + g.tz * k], bar = (a: number, b: number): Wall => { const [x1, z1] = at(a), [x2, z2] = at(b); return { x1, z1, x2, z2 }; };
+    if (state === 'shut') { gates[0] = { ...g, shut: true }; return { gates, bars: [bar(-g.width / 2, g.width / 2)] }; }
+    gates[0] = { ...g, width: DOOR_WIDTH, half: DOOR_WIDTH / 2 - WALL_CLEAR };
+    return { gates, bars: [bar(-g.width / 2, -DOOR_WIDTH / 2), bar(DOOR_WIDTH / 2, g.width / 2)] };
+  });
+}
+
+/** The piece of wall nearest to (x, z) that can be brought down, and which wall it is part of. Null when none is near (see `wallPiece` in the contract). */
+export function pieceAt(walls: readonly Wall[], x: number, z: number, half: number): { piece: Wall; wall: number } | null {
+  let best: { piece: Wall; wall: number } | null = null, bd = PIECE_NEAR;
+  walls.forEach((w, i) => {
+    const s = seg(w.x1, w.z1, w.x2, w.z2), keep = HOLE_KEEP + HOLE_WIDTH / 2; if (!s || s.len < 2 * keep) return;
+    const k = Math.max(keep, Math.min(s.len - keep, (x - s.x1) * s.ux + (z - s.z1) * s.uz)), mx = s.x1 + s.ux * k, mz = s.z1 + s.uz * k, d = hypot(mx - x, mz - z);
+    if (d >= bd || Math.abs(mx) > half - 40 || Math.abs(mz) > half - 40) return; // nobody would get to a hole at the edge of the field
+    const h = HOLE_WIDTH / 2; bd = d;
+    best = { piece: { x1: mx - s.ux * h, z1: mz - s.uz * h, x2: mx + s.ux * h, z2: mz + s.uz * h }, wall: i };
+  });
+  return best;
+}
+/** The walls without that piece. */
+export function without(walls: readonly Wall[], wall: number, p: Wall): Wall[] {
+  return walls.flatMap((w, i) => (i === wall ? [{ x1: w.x1, z1: w.z1, x2: p.x1, z2: p.z1 }, { x1: p.x2, z1: p.z2, x2: w.x2, z2: w.z2 }] : [w]));
 }
