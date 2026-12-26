@@ -4,6 +4,7 @@
 // LUFS is loudness as the ear judges it, 0 at the top. 6 lower is clearly quieter, and a phone speaker
 // loses anything below about -35 in a normal room. "Heard" is what leaves the speaker with the effects
 // slider where it starts.
+import { MAP_SORTS } from './map-cues';
 import { DEFAULT_FX } from './settings';
 
 export const NEAR = 'clash.near', CROWD = 'clash.crowd', FEET = 'march.feet', MURMUR = 'march.murmur';
@@ -21,6 +22,8 @@ export const BIG = 5;
 /** Rank of a cue the table does not know, and of every loop. */
 const PLAIN = 2;
 export const LOOP = 4;
+export { NOTED } from './map-cues';
+/** The battle's cues. The map's are in map-cues.ts. */
 export const SORTS: Readonly<Record<string, Sort>> = {
   [HIT]: { lufs: -16, rank: 6 }, [BREAK]: { lufs: -18, rank: 6 }, [ROAR]: { lufs: -19, rank: 5 },
   [CROWD]: { lufs: -20, rank: LOOP }, [FEET]: { lufs: -20, rank: LOOP }, [MURMUR]: { lufs: -20, rank: LOOP },
@@ -29,8 +32,8 @@ export const SORTS: Readonly<Record<string, Sort>> = {
   [NEAR]: { lufs: -19.6, rank: PLAIN }, [BOW]: { lufs: -20, rank: PLAIN }, [JAVELIN]: { lufs: -21, rank: PLAIN },
   [LAND]: { lufs: -20, rank: 1 },
 };
-export const rankOf = (cue: string): number => SORTS[cue]?.rank ?? PLAIN;
-export const lufsOf = (cue: string): number => SORTS[cue]?.lufs ?? -20;
+export const rankOf = (cue: string): number => (SORTS[cue] ?? MAP_SORTS[cue])?.rank ?? PLAIN;
+export const lufsOf = (cue: string): number => (SORTS[cue] ?? MAP_SORTS[cue])?.lufs ?? -20;
 
 const db = (v: number): number => 20 * Math.log10(v);
 export const volume = (decibels: number): number => 10 ** (decibels / 20);

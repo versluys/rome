@@ -1910,6 +1910,122 @@
         }
       ]
     },
+    "355": {
+      "changed": [
+        "The campaign map has sound: wind, forest, surf, river or town, by what is on screen, with winter wind and storms in winter.",
+        "Armies, caravans and fleets are heard when they move, louder as you zoom in.",
+        "Orders, refusals, the new season and news each have their own sound."
+      ],
+      "watch": [
+        "Zoom in on a town, a forest and the coast, and wait a few seconds at each.",
+        "On the listening page, choose the map's music and the sound of the seasons."
+      ],
+      "questions": [
+        {
+          "id": "places",
+          "type": "choice",
+          "text": "Can you tell the places apart by ear?",
+          "options": [
+            "Yes",
+            "Some of them",
+            "No, all one hiss"
+          ],
+          "ref": "changed.0"
+        },
+        {
+          "id": "loud",
+          "type": "choice",
+          "text": "How loud is the map as a whole?",
+          "options": [
+            "Too quiet",
+            "Right",
+            "Too loud"
+          ],
+          "ref": "changed.0"
+        },
+        {
+          "id": "turn",
+          "type": "choice",
+          "text": "How are the sounds at a new season and with news?",
+          "options": [
+            "Good",
+            "Too many",
+            "Wrong mood",
+            "Did not notice"
+          ],
+          "ref": "changed.2"
+        },
+        {
+          "id": "tired",
+          "type": "choice",
+          "text": "Would you leave this sound on for an hour?",
+          "options": [
+            "Yes",
+            "Only some of it",
+            "No"
+          ],
+          "ref": "watch.0"
+        }
+      ]
+    },
+    "357": {
+      "changed": [
+        "Each of the other factions now wants one place at a time, gathers its armies and comes with one strong army.",
+        "It attacks when it expects to win, and gives up when it no longer does.",
+        "Tallas goes for a sea port at the Columbia mouth."
+      ],
+      "watch": [
+        "Play at least ten turns. Leave a city near a border weak and see who comes.",
+        "Keep an army in or near your seat. They go for it now."
+      ],
+      "questions": [
+        {
+          "id": "purpose",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "Did the enemy come at you as if he meant it?",
+          "options": [
+            "Yes",
+            "Sometimes",
+            "No",
+            "Nobody came"
+          ]
+        },
+        {
+          "id": "hard",
+          "type": "choice",
+          "ref": "changed.1",
+          "text": "How hard are the other factions now?",
+          "options": [
+            "Too easy",
+            "About right",
+            "Too hard"
+          ]
+        },
+        {
+          "id": "foolish",
+          "type": "choice",
+          "ref": "changed.1",
+          "text": "Did an enemy army do something that looked foolish?",
+          "options": [
+            "No",
+            "Once or twice",
+            "Often"
+          ]
+        },
+        {
+          "id": "desert",
+          "type": "choice",
+          "ref": "changed.2",
+          "text": "With the Columbia mouth, Tallas gets much of its tin by sea and not across the desert. Is that fine?",
+          "options": [
+            "Yes, it earned that",
+            "No, keep the desert road busy",
+            "I did not see it"
+          ]
+        }
+      ]
+    },
     "356": {
       "changed": [
         "A harbor without a town can get one: bring an army there and press Found a town. 60 to 160 men stay for good.",

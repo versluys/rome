@@ -1,3 +1,20 @@
+Brass/F Horn/mute/MOHorn_mute_A#1_v1_1.wav
+Brass/F Horn/mute/MOHorn_mute_A#1_v2_1.wav
+Brass/F Horn/mute/MOHorn_mute_A#3_v1_1.wav
+Brass/F Horn/mute/MOHorn_mute_A#3_v2_1.wav
+Brass/F Horn/mute/MOHorn_mute_C3_v1_1.wav
+Brass/F Horn/mute/MOHorn_mute_C3_v2_1.wav
+Brass/F Horn/mute/MOHorn_mute_C3_v3_1.wav
+Brass/F Horn/mute/MOHorn_mute_D#2_v1_1.wav
+Brass/F Horn/mute/MOHorn_mute_D#2_v2_1.wav
+Brass/F Horn/mute/MOHorn_mute_D#3_v1_1.wav
+Brass/F Horn/mute/MOHorn_mute_D#3_v2_1.wav
+Brass/F Horn/mute/MOHorn_mute_D4_v1_1.wav
+Brass/F Horn/mute/MOHorn_mute_F2_v1_1.wav
+Brass/F Horn/mute/MOHorn_mute_F2_v2_1.wav
+Brass/F Horn/mute/MOHorn_mute_F4_v1_1.wav
+Brass/F Horn/mute/MOHorn_mute_G#3_v1_1.wav
+Brass/F Horn/mute/MOHorn_mute_G#3_v2_1.wav
 Brass/F Horn/sus/MOHorn_sus_A#1_v1_1.wav
 Brass/F Horn/sus/MOHorn_sus_A#1_v2_1.wav
 Brass/F Horn/sus/MOHorn_sus_A#1_v3_1.wav
@@ -241,6 +258,26 @@ Brass/Tenor Trombone/sus/tenortbn_sus_F2_v3_1.wav
 Brass/Tenor Trombone/sus/tenortbn_sus_F3_v1_1.wav
 Brass/Tenor Trombone/sus/tenortbn_sus_F3_v2_1.wav
 Brass/Tenor Trombone/sus/tenortbn_sus_F3_v3_1.wav
+Brass/Trumpet/sus/Sum_SHTrumpet_sus_A#3_v1_rr1.wav
+Brass/Trumpet/sus/Sum_SHTrumpet_sus_A#3_v3_rr1.wav
+Brass/Trumpet/sus/Sum_SHTrumpet_sus_A2_v1_rr1.wav
+Brass/Trumpet/sus/Sum_SHTrumpet_sus_A2_v3_rr1.wav
+Brass/Trumpet/sus/Sum_SHTrumpet_sus_A4_v1_rr1.wav
+Brass/Trumpet/sus/Sum_SHTrumpet_sus_A4_v3_rr1.wav
+Brass/Trumpet/sus/Sum_SHTrumpet_sus_C3_v1_rr1.wav
+Brass/Trumpet/sus/Sum_SHTrumpet_sus_C3_v3_rr1.wav
+Brass/Trumpet/sus/Sum_SHTrumpet_sus_C5_v1_rr1.wav
+Brass/Trumpet/sus/Sum_SHTrumpet_sus_C5_v3_rr1.wav
+Brass/Trumpet/sus/Sum_SHTrumpet_sus_D#3_v1_rr1.wav
+Brass/Trumpet/sus/Sum_SHTrumpet_sus_D#3_v3_rr1.wav
+Brass/Trumpet/sus/Sum_SHTrumpet_sus_D4_v1_rr1.wav
+Brass/Trumpet/sus/Sum_SHTrumpet_sus_D4_v3_rr1.wav
+Brass/Trumpet/sus/Sum_SHTrumpet_sus_F2_v1_rr1.wav
+Brass/Trumpet/sus/Sum_SHTrumpet_sus_F2_v3_rr1.wav
+Brass/Trumpet/sus/Sum_SHTrumpet_sus_F4_v1_rr1.wav
+Brass/Trumpet/sus/Sum_SHTrumpet_sus_F4_v3_rr1.wav
+Brass/Trumpet/sus/Sum_SHTrumpet_sus_G3_v1_rr1.wav
+Brass/Trumpet/sus/Sum_SHTrumpet_sus_G3_v3_rr1.wav
 Brass/Trumpet/susvib/Sum_SHTrumpet_susvib_A#3_v1_rr1.wav
 Brass/Trumpet/susvib/Sum_SHTrumpet_susvib_A#3_v2_rr1.wav
 Brass/Trumpet/susvib/Sum_SHTrumpet_susvib_A2_v1_rr1.wav

@@ -50,8 +50,8 @@ describe('the ground he knows', () => {
 
   it('grows with the ground his army is chased over or beaten back to', () => {
     const o = { hexes: row(80), seats: { valley: '79,0', basin: '0,0', cascadia: '43,0' }, rules: { allowance: 30 } }, lane = createCampaign(small(o));
-    const s0 = put({ ...mainOnly(lane.newGame({ seed: 1, faction: 'basin' })), turn: 2 }, 2, { hex: '40,0' }), foe = armyOf(s0, 'cascadia').id;
-    const small_ = put(s0, 2, { units: [{ ...s0.armies[1]!.units[1]!, men: 20 }] }), g = new Game(lane, put(small_, foe, { goal: '40,0' }));
+    const s0 = put({ ...mainOnly(lane.newGame({ seed: 1, faction: 'basin' })), turn: 2 }, 2, { hex: '40,0' });
+    const small_ = put(s0, 2, { units: [{ ...s0.armies[1]!.units[1]!, men: 20 }] }), g = new Game(lane, { ...small_, regions: { ...small_.regions, 'r-valley': 'cascadia' } }); // he stands in Morivik's land, and its army comes for him
     g.do({ kind: 'endTurn' });
     const end = +g.army('basin').hex.split(',')[0]!;
     expect(end).toBeLessThan(33);

@@ -2,43 +2,43 @@
   "version": 1,
   "listen": [
     {
-      "id": "charge-1",
-      "title": "New: a charge goes home",
-      "about": "Hooves and a shout, then the blow, then two more blows alone.",
+      "id": "map-music-1",
+      "title": "New: music for the campaign map",
+      "about": "It would play now and then while you look at the map, with silence between. Not in the game yet.",
       "versions": [
         {
           "id": "a",
           "label": "A",
-          "how": "One heavy blow: a body against timber, shields and planks, and the ranks behind running in.",
-          "file": "listen/charge-a.mp3",
+          "how": "Calm and wide, few notes: a harp, a flute, a far horn over a low held note.",
+          "file": "listen/map-music-a.mp3",
           "loop": false
         },
         {
           "id": "b",
           "label": "B",
-          "how": "Longer and deeper, with more of the horse: hooves plunge on and the animal cries out.",
-          "file": "listen/charge-b.mp3",
+          "how": "A slow pulse of travel: plucked strings, a hand drum and claps, with horn and flute above.",
+          "file": "listen/map-music-b.mp3",
           "loop": false
         }
       ]
     },
     {
-      "id": "break-1",
-      "title": "New: a unit breaks",
-      "about": "The noise of a fight, and a unit gives way in it twice.",
+      "id": "map-seasons-1",
+      "title": "New: a season begins",
+      "about": "The same four notes, first in spring, then in winter. The game now uses A.",
       "versions": [
         {
           "id": "a",
           "label": "A",
-          "how": "The whole unit cries out at once as shields and spears go down.",
-          "file": "listen/break-a.mp3",
+          "how": "Carried by horns.",
+          "file": "listen/map-seasons-a.mp3",
           "loop": false
         },
         {
           "id": "b",
           "label": "B",
-          "how": "One man cries out first, then the men around him, as shields and spears go down.",
-          "file": "listen/break-b.mp3",
+          "how": "Carried by plucked strings and a flute.",
+          "file": "listen/map-seasons-b.mp3",
           "loop": false
         }
       ]
@@ -365,6 +365,72 @@
     ],
     "wind.field": [
       "cues/wind-field.mp3"
+    ],
+    "map.wind": [
+      "cues/map-wind.mp3"
+    ],
+    "map.winter": [
+      "cues/map-winter.mp3"
+    ],
+    "map.forest": [
+      "cues/map-forest.mp3"
+    ],
+    "map.shore": [
+      "cues/map-shore.mp3"
+    ],
+    "map.storm": [
+      "cues/map-storm.mp3"
+    ],
+    "map.river": [
+      "cues/map-river.mp3"
+    ],
+    "map.town": [
+      "cues/map-town.mp3"
+    ],
+    "map.wagons": [
+      "cues/map-wagons.mp3"
+    ],
+    "map.oars": [
+      "cues/map-oars.mp3"
+    ],
+    "ui.tap": [
+      "cues/ui-tap-1.mp3",
+      "cues/ui-tap-2.mp3",
+      "cues/ui-tap-3.mp3"
+    ],
+    "ui.order": [
+      "cues/ui-order-1.mp3",
+      "cues/ui-order-2.mp3",
+      "cues/ui-order-3.mp3",
+      "cues/ui-order-4.mp3"
+    ],
+    "ui.refused": [
+      "cues/ui-refused-1.mp3",
+      "cues/ui-refused-2.mp3"
+    ],
+    "turn.spring": [
+      "cues/turn-spring-1.mp3"
+    ],
+    "turn.summer": [
+      "cues/turn-summer-1.mp3"
+    ],
+    "turn.autumn": [
+      "cues/turn-autumn-1.mp3"
+    ],
+    "turn.winter": [
+      "cues/turn-winter-1.mp3"
+    ],
+    "news.battle": [
+      "cues/news-battle-1.mp3",
+      "cues/news-battle-2.mp3"
+    ],
+    "news.good": [
+      "cues/news-good-1.mp3",
+      "cues/news-good-2.mp3"
+    ],
+    "news.bad": [
+      "cues/news-bad-1.mp3",
+      "cues/news-bad-2.mp3"
     ]
   }
 }

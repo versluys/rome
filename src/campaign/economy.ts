@@ -41,10 +41,12 @@ function worth(l: Land, p: Place): Gives {
 }
 const coinOf = (l: Land, p: Place, from: Source, tax: TaxLevel): number => Math.floor((gives(l, p)[from] * TAX[tax].coin) / 1_000_000);
 const SOURCES: readonly Source[] = ['city', 'land', 'mines'];
+/** What the place itself gives, without a market. A war aim goes by this: nobody knows what stands in a place he cannot see. */
+export const incomeOf = (l: Land, p: Place, tax: TaxLevel): number => SOURCES.reduce((n, x) => n + coinOf(l, p, x, tax), 0);
 /** What a market brings on top of all that (#352). */
 const market = (l: Land, p: Place, tax: TaxLevel, percent: number): number => { const g = gives(l, p); return Math.floor(((g.city + g.land + g.mines) * TAX[tax].coin * percent) / 100_000_000); };
 export const marketCoin = (l: Land, s: CampaignState, p: Place, level: 1 | 2): number => market(l, p, s.economy!.taxes[holderOf(s, p)], MARKET_PERCENT[level - 1]!);
-const incomeOf = (l: Land, s: CampaignState, p: Place, tax: TaxLevel): number => SOURCES.reduce((n, x) => n + coinOf(l, p, x, tax), market(l, p, tax, marketPercent(s, p)));
+const takeOf = (l: Land, s: CampaignState, p: Place, tax: TaxLevel): number => incomeOf(l, p, tax) + market(l, p, tax, marketPercent(s, p));
 
 /** The most men a region can have ready, at this tax setting. */
 export function mostMen(l: Land, region: string, tax: TaxLevel): number {
@@ -111,7 +113,7 @@ const leave = (units: readonly CampaignUnit[], short: number, eaten: number): nu
 export function books(l: Land, s: CampaignState, f: FactionCode): Books {
   const e = s.economy!, places = held(l, s, f), farms = places.reduce((n, p) => n + gives(l, p).grain, 0), armies = sum(armiesOf(s, f)), ships = crews(s, f), inside = places.reduce((n, p) => n + sum(garrisonOf(s, p.id)), 0);
   const left = e.treasury[f].grain + farms - armies - ships - inside, short = Math.max(0, -left), over = Math.max(0, left - granary(l, s, f));
-  return { coin: places.reduce((n, p) => n + incomeOf(l, s, p, e.taxes[f]), 0), court: Math.floor((Math.max(0, e.treasury[f].coin - HOARD) * COURT_PERCENT) / 100), farms, armies, ships, inside, short, over, leaving: short ? leave(mouths(l, s, f), short, armies + ships + inside) : 0 };
+  return { coin: places.reduce((n, p) => n + takeOf(l, s, p, e.taxes[f]), 0), court: Math.floor((Math.max(0, e.treasury[f].coin - HOARD) * COURT_PERCENT) / 100), farms, armies, ships, inside, short, over, leaving: short ? leave(mouths(l, s, f), short, armies + ships + inside) : 0 };
 }
 
 const line = (label: string, amount: number, tip: string): AccountLine[] => (amount ? [{ label, amount, tip }] : []);
@@ -134,7 +136,7 @@ export function realm(l: Land, s: CampaignState): RealmView {
   const f = s.player, e = s.economy!, { s: after, trade } = expected(l, s), b = books(l, after, f), places = held(l, s, f), regions = places.filter(p => p.kind === 'capital').map(p => p.region), full = granary(l, s, f);
   return {
     treasury: e.treasury[f], tax: e.taxes[f],
-    taxes: Object.fromEntries(TAX_LEVELS.map(t => [t, { coin: places.reduce((n, p) => n + incomeOf(l, s, p, t), 0), men: regions.reduce((n, r) => n + growth(l, r, e.men[r] ?? 0, t), 0) }])) as Record<TaxLevel, { coin: number; men: number }>,
+    taxes: Object.fromEntries(TAX_LEVELS.map(t => [t, { coin: places.reduce((n, p) => n + takeOf(l, s, p, t), 0), men: regions.reduce((n, r) => n + growth(l, r, e.men[r] ?? 0, t), 0) }])) as Record<TaxLevel, { coin: number; men: number }>,
     coin: [...coinLines(l, s, places, e.taxes[f]), ...line('Metal bought', trade.bought, 'Your cities send for copper or tin when they are short of bronze. This is the metal and its freight. Winter and bad roads make it dearer.'), ...line('Metal sold', trade.sold, 'For metal of yours that reaches its buyer, and your coin again for a caravan that has to turn back.'),
       ...line('Court', -b.court, `A full treasury is soon spent on feasts, gifts and officials: ${COURT_PERCENT} of every 100 coin over ${HOARD} each turn.`)],
     grain: [
