@@ -212,7 +212,7 @@ export async function startBattleView(setup: BattleSetup = sandboxSetup()): Prom
 
   armies.rebuild(session.S, banners); hud.buildCards(); hud.refreshSel(); hud.update();
   if (campaign) sayGround(setup.site ? ground ? groundWords(ground.site) : LOST_GROUND : null);
-  else offerGrounds(asked && !ground ? null : asked, async (site: BattleSite | null) => {
+  else if (!setup.grand) offerGrounds(asked && !ground ? null : asked, async (site: BattleSite | null) => {
     const next = site && await openGround(site);
     if (page.gone.aborted || (site && !next)) return !site;
     ground = next; session.ground = next?.ground;

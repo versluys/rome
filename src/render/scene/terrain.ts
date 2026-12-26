@@ -59,7 +59,7 @@ export function buildTrees(kit: MeshKit, H: HeightFn, taken: (x: number, z: numb
   while (M.length < most && tries < 20000 * wide) {
     tries++;
     const x = (Math.random() - 0.5) * 1300 * wide, z = (Math.random() - 0.5) * 1300 * wide;
-    if (Math.abs(x) < clear && Math.abs(z) < 215) continue;
+    if (Math.abs(x) < clear && Math.abs(z) < 215 * wide) continue;
     if (taken(x, z)) continue;
     if (Math.sin(x * 0.019) * Math.cos(z * 0.023) + Math.sin(x * 0.007 + z * 0.006) * 0.6 < 0.15) continue;
     const s = 0.8 + Math.random() * 0.7;
