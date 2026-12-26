@@ -20,8 +20,10 @@ import { startShown } from '../hud/overlays';
 import { whileOpen } from '../page';
 import type { Selection } from '../selection';
 import type { Session } from '../session';
+import type { UnitView } from '../sim-view';
 import type { BattleActions } from './actions';
 import { pickAt } from './pick';
+import type { Placer } from './placer';
 import type { InputPrefs } from './prefs';
 
 /** The touch controls, for the controls overlay. Keep in step with the code below. */
@@ -29,6 +31,7 @@ export const TOUCH_CONTROLS: readonly (readonly [string, string])[] = [
   ['Tap', 'Select a unit (its soldiers, banner or card). Tap more cards to add. Tap ground to move, an enemy to attack. Missile units shoot from range.'],
   ['Double tap', 'Ground: move at the run. Your unit or card: select it and fly the camera there.'],
   ['One finger drag', 'Move the map'],
+  ['Setting up', 'Before the battle, tap a unit and then drag it, or several, to a new place. A drag that starts anywhere else moves the map. A second finger puts them back.'],
   ['Two fingers', 'Drag to rotate and tilt, pinch to zoom'],
   ['First person', 'Select a unit, then tap First person or keep pinching in. One finger turns your head, two also look up and down. Tap the ground or an enemy to order the unit. Exit first person, or pinch out, to leave.'],
   ['Minimap', 'Tap to fly there. The corner button opens the full map.'],
@@ -45,19 +48,25 @@ export interface InputProfile {
 export interface ProfileDeps {
   readonly canvas: HTMLCanvasElement; readonly scene: Scene; readonly camera: BattleCamera;
   readonly session: Session; readonly sel: Selection; readonly hud: Hud; readonly minimap: Minimap;
-  readonly prefs: InputPrefs;
+  readonly prefs: InputPrefs; readonly placer: Placer;
 }
+
+/** Pixels a finger may move on a unit before it drags it: the engine's own limit for a tap. */
+const GRAB_PX = 10;
 
 interface Ptr { x: number; y: number; b: number; type: string; t: number }
 
 export function installDefaultProfile(act: BattleActions, d: ProfileDeps): InputProfile {
-  const { canvas, scene, camera, session, sel, hud, minimap, prefs } = d;
+  const { canvas, scene, camera, session, sel, hud, minimap, prefs, placer } = d;
   /** With the desktop profile on, the mouse belongs to desktop-profile.ts; touch and pen stay here. */
   const ignored = (pointerType: string | undefined): boolean => pointerType === 'mouse' && prefs.desktop;
 
   // ---------- battlefield pointer gestures: camera ----------
   const ptrs = new Map<number, Ptr>();
   let lastMid: { x: number; y: number } | null = null, lastDist = 0;
+  /** Setting up (#124): the finger that came down on a unit he has selected, and the banner it touched if it was one. */
+  let grab: { id: number; x: number; y: number; by: UnitView | null } | null = null;
+  const letGo = (): void => { grab = null; if (placer.active) placer.cancel(); };
   canvas.addEventListener('pointerdown', e => {
     if (ignored(e.pointerType)) return;
     // A primary pointerdown starts a fresh gesture: no other finger or button is down. Anything still
@@ -68,11 +77,23 @@ export function installDefaultProfile(act: BattleActions, d: ProfileDeps): Input
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, b: e.button, type: e.pointerType, t: performance.now() });
     try { canvas.setPointerCapture(e.pointerId); } catch { /* the pointer may already be gone */ }
     camera.stopMotion(); lastMid = null;
+    // A second finger is a camera gesture, whatever the first one had in hand.
+    letGo();
+    if (session.placing && ptrs.size === 1 && e.button === 0) {
+      const rc = canvas.getBoundingClientRect(), r = pickAt(scene, camera.cam, session.S, e.clientX - rc.left, e.clientY - rc.top), by = r.point ? null : r.unit ?? null;
+      if (placer.holds(e.clientX, e.clientY, by)) grab = { id: e.pointerId, x: e.clientX, y: e.clientY, by };
+    }
   });
   canvas.addEventListener('pointermove', e => {
     const p = ptrs.get(e.pointerId); if (!p) return;
     const dx = e.clientX - p.x, dy = e.clientY - p.y, now = performance.now(), dt = Math.max(1, now - p.t) / 1000;
     p.x = e.clientX; p.y = e.clientY; p.t = now;
+    if (grab?.id === e.pointerId) {
+      // Under the threshold it may still be a tap, which selects.
+      if (!placer.active && Math.hypot(e.clientX - grab.x, e.clientY - grab.y) > GRAB_PX && !placer.begin(grab.x, grab.y, grab.by)) grab = null;
+      placer.move(e.clientX, e.clientY);
+      return;
+    }
     if (ptrs.size === 1) {
       if (p.type === 'mouse' && p.b !== 0) act.rotate(dx, dy);
       else { act.pan(dx, dy, e.clientX, e.clientY); camera.trackPanVelocity(dx / dt, dy / dt); }
@@ -84,6 +105,7 @@ export function installDefaultProfile(act: BattleActions, d: ProfileDeps): Input
   });
   const ptrEnd = (e: PointerEvent): void => {
     const p = ptrs.get(e.pointerId); ptrs.delete(e.pointerId); lastMid = null;
+    if (p && grab?.id === e.pointerId) { if (e.type === 'pointerup' && placer.active) placer.drop(); letGo(); camera.stopInertia(); return; }
     if (p && performance.now() - p.t > 80) camera.stopInertia();
     if (ptrs.size) camera.stopInertia();
   };
@@ -95,7 +117,7 @@ export function installDefaultProfile(act: BattleActions, d: ProfileDeps): Input
 
   // ---------- battlefield taps: selection and orders ----------
   const handleTap = (evt: IMouseEvent, dbl: boolean): void => {
-    if (!session.S.started || startShown()) return;
+    if (!session.commanding || startShown()) return;
     const r = pickAt(scene, camera.cam, session.S, scene.pointerX, scene.pointerY, camera.eyeLevel), right = evt.button === 2;
     const u = r.unit;
     const mine = u?.side === session.me;
@@ -139,7 +161,7 @@ export function installDefaultProfile(act: BattleActions, d: ProfileDeps): Input
   for (const b of document.querySelectorAll<HTMLElement>('[data-sp]')) b.onclick = () => act.setSpeed(Number(b.dataset.sp));
 
   // ---------- overlays ----------
-  on('bBegin', () => act.begin(false)); on('bWatch', () => act.begin(true));
+  on('bBegin', () => act.begin(false)); on('bSetup', act.setUp); on('sBegin', () => act.begin(false)); on('sReset', act.resetLayout); on('bWatch', () => act.begin(true));
   on('bKeep', act.closeEndScreen); on('bAgain', () => { act.closeEndScreen(); act.restart(); }); on('restart', act.restart);
 
   // ---------- minimap: tap to fly there; the corner button opens the full map ----------
@@ -155,6 +177,6 @@ export function installDefaultProfile(act: BattleActions, d: ProfileDeps): Input
 
   return {
     pointersDown: () => ptrs.size > 0,
-    reset() { ptrs.clear(); lastMid = null; },
+    reset() { ptrs.clear(); lastMid = null; letGo(); },
   };
 }

@@ -12,6 +12,12 @@ function bannerUnit(md: unknown): UnitView | null {
   return md && typeof md === 'object' && 'unit' in md ? (md as BannerMetadata).unit : null;
 }
 
+/** The ground at scene pixel (px, py), whatever banners hang in front of it, or null for the sky. */
+export function groundUnder(scene: Scene, px: number, py: number): { x: number; z: number } | null {
+  const p = scene.pick(px, py, m => m.isPickable && m.isEnabled() && !bannerUnit(m.metadata))?.pickedPoint;
+  return p ? { x: p.x, z: p.z } : null;
+}
+
 /** How far off a man a look may pass and still pick him: metres, plus this much per metre of distance (a fingertip far off). */
 const BODY = 0.5, SPREAD_X = 0.014, SPREAD_Y = 0.006;
 

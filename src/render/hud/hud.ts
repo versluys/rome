@@ -102,6 +102,9 @@ export class Hud {
     if (b.dataset.tip !== tip) b.dataset.tip = tip;
   }
 
+  /** The player sets up his army (#124): a bar with Reset and Begin battle in place of the clock, and only the orders that mean something then. */
+  showSetup(on: boolean): void { document.body.classList.toggle('placing', on); show('setBar', on); this.closeFormationMenu(); }
+
   toggleFormationMenu(): void { $('fmenu').classList.toggle('hide'); }
   closeFormationMenu(): void { $('fmenu').classList.add('hide'); }
 
