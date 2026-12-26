@@ -64,7 +64,7 @@ describe('the supply chain of the realm', () => {
         const text = g.text();
         for (const x of c.gaps) { expect(text).toContain(x.text); expect(text).toContain(x.mend); }
         expect(g.has('seal')).toHaveLength(c.gaps.length * 2 + Math.min(1, c.gaps.length)); // on the picture, in the list, and the worst in words
-        for (const good of ['copper', 'tin', 'iron'] as const) { const x = c.goods.find(y => y.good === good)!; expect(g.key(`step:${good}`)!.textContent).toContain(x.mined ? `+${num(x.mined)}` : 'No mine'); }
+        for (const good of ['copper', 'tin', 'iron'] as const) { const x = c.goods.find(y => y.good === good)!; expect(g.key(`step:${good}`)!.textContent).toContain(x.mined ? `+${num(x.mined - (x.spilt ?? 0))}` : 'No mine'); }
         for (const good of ['bronze', 'arms', 'armor'] as const) expect(g.key(`step:${good}`)!.textContent).toContain(num(c.goods.find(y => y.good === good)!.now));
         expect(g.key('step:men')!.textContent).toContain(`${num(c.men.arms)}of ${num(c.men.units)}`);
         for (const m of c.mines) if (m.by !== f) expect(text).toContain(m.name);
@@ -155,6 +155,9 @@ describe('a chain with no gaps that is not whole', () => {
     expect(g.text()).toContain('Armor takes a forge of level 2, iron and bronze.');
     await g.press('wait:0');
     expect(g.game.page.title).toBe('Gabriel');
+    // Arms and armor can be made from what lies ready, but something stands still: the gaps are the news.
+    const both = await open('valley', { chain: { ...WHOLE, gaps: DEAD.gaps } });
+    expect(both.text()).not.toContain('chain is whole'); expect(both.text()).toContain('Gaps');
     // An engine that does not say yet whether it is whole gets no praise either.
     const { whole: _, ...untold } = WHOLE;
     expect((await open('valley', { chain: untold })).text()).toContain('Not whole yet');
