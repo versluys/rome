@@ -198,7 +198,7 @@ describe('one for each general', () => {
 describe('the realm speaks of it', () => {
   it('the chain says when the metal for one lies ready and a general has none, and doing it closes the gap', () => {
     const g = camp('southland', [guard('southland')]), gap = api.trade!.chain!(g.s).gaps.find(x => x.text.includes('Sealed Men'))!;
-    expect(gap).toMatchObject({ kind: 'men', good: 'armor', text: '8 armor and 4 arms make one unit of Sealed Men, and they lie ready in Coronado.', mend: 'Train them for 405 coin. One of your generals has none yet.', place: seat('southland').id });
+    expect(gap).toMatchObject({ kind: 'men', good: 'armor', text: '8 armor and 4 arms make one unit of Sealed Men, and they lie ready in Coronado.', mend: 'Train them for 475 coin. One of your generals has none yet.', place: seat('southland').id });
     g.do(train('southland'));
     expect(api.trade!.chain!(g.s).gaps.some(x => x.text.includes('Sealed Men'))).toBe(false);
     const led = camp('southland', [guard('southland'), ELITES.southland]);
