@@ -82,7 +82,7 @@ export const oakShape = () => shape([
 
 export class TreeLayer implements MapLayer {
   private readonly protos: [Mesh, Mesh];
-  private readonly tiles = new Map<string, { meshes: Mesh[]; used: number; /** The trees of its meshes. */ woods: Wood[] }>();
+  private readonly tiles = new Map<string, { meshes: Mesh[]; used: number; /** The trees of its meshes. */ woods: Wood[]; /** Its north-west corner, km. */ x: number; z: number }>();
   private known: Known = ALL;
   private readonly busyWith = new Set<string>();
   private readonly tileKm: number;
@@ -166,23 +166,32 @@ export class TreeLayer implements MapLayer {
         m.thinInstanceSetBuffer('color', cols, 4, true);
         m.thinInstanceRefreshBoundingInfo();
         const wood: Wood = { mesh: m, mats, cols, until: kind.flatMap(({ t }, i) => (t.until ? [[i, t.until] as const] : [])), down: 0 };
-        woods.push(wood); this.fell(wood);
+        woods.push(wood); this.fell(wood, x, z);
         m.setEnabled(this.visible && this.wanted.has(key));
         meshes.push(m);
         yield;
       }
-      this.tiles.set(key, { meshes, used: this.tick, woods });
+      this.tiles.set(key, { meshes, used: this.tick, woods, x, z });
   }
 
   /** Which hexes the player has seen. Forest covers the clearing of a place he has not found. */
-  setKnown(known: Known): void { this.known = known; for (const t of this.tiles.values()) for (const w of t.woods) if (w.until.length) this.fell(w); }
+  setKnown(known: Known): void { this.known = known; for (const t of this.tiles.values()) for (const w of t.woods) if (w.until.length) this.fell(w, t.x, t.z); }
   /** Where towns were founded in this campaign (#316), x, z, radius, km. Their timber comes from here, so what is felled stays felled while the map is open. */
   private cut: readonly (readonly [number, number, number])[] = [];
-  setCut(rooms: readonly (readonly [number, number, number])[]): void { if (rooms.length === this.cut.length && rooms.every((r, i) => r.every((v, k) => v === this.cut[i]![k]))) return; this.cut = rooms; for (const t of this.tiles.values()) for (const w of t.woods) this.fell(w); }
+  setCut(rooms: readonly (readonly [number, number, number])[]): void {
+    const had = new Set(this.cut.map(String)), more = rooms.filter(r => !had.has(String(r)));
+    if (!more.length && rooms.length === this.cut.length) return;
+    this.cut = rooms;
+    // Only the forest near what is new is gone through again.
+    for (const t of this.tiles.values()) if (rooms.length - more.length < had.size || this.within(more, t.x, t.z).length) for (const w of t.woods) this.fell(w, t.x, t.z);
+  }
+  /** Those that reach into the tile with this north-west corner. */
+  private within(rooms: TreeLayer['cut'], x: number, z: number): TreeLayer['cut'] { return rooms.filter(([a, b, r]) => a + r > x && a - r < x + this.tileKm && b - r < z && b + r > z - this.tileKm); }
   /** Take down the trees where a place shows now. */
-  private fell(w: Wood): void {
+  private fell(w: Wood, x: number, z: number): void {
+    const cut = this.within(this.cut, x, z);
     const down = new Set(w.until.filter(([, hexes]) => hexes.some(this.known)).map(([i]) => i));
-    if (this.cut.length) for (let i = 0; i < w.cols.length / 4; i++) { const x = w.mats[16 * i + 12]!, z = w.mats[16 * i + 14]!; if (this.cut.some(([a, b, r]) => (a - x) ** 2 + (b - z) ** 2 < r * r)) down.add(i); }
+    if (cut.length) for (let i = 0; i < w.cols.length / 4; i++) { const u = w.mats[16 * i + 12]!, v = w.mats[16 * i + 14]!; if (cut.some(([a, b, r]) => (a - u) ** 2 + (b - v) ** 2 < r * r)) down.add(i); }
     if (down.size === w.down) return;
     w.down = down.size;
     const n = w.cols.length / 4 - down.size, mats = new Float32Array(n * 16), cols = new Float32Array(n * 4);

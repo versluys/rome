@@ -13,13 +13,16 @@ import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { FactionCode } from '../../../shared/hexmap';
+import { craftShape, isCraft } from '../settlements/crafts';
+import { altered, cityLayout, citySteps, clearing } from '../settlements/grown';
 import { KIT, type AnyPart, type MinePart, type Part, type WorkPart } from '../settlements/kit';
 import { findMine, MINE_KIT, mineLayout, mineRadius, type MineLayout, type MinePlace } from '../settlements/mines';
 import { floorOf, layout, matrix, RADIUS, stream, VIEWS, type Item, type Layout, type Place, type Site } from '../settlements/layout';
-import { findLanding, harborLayout, type HarborLayout, type HarborPlace, type HarborSite, type Landing } from '../settlements/harbor';
+import { findLanding, harborLayout, slipLayout, type HarborLayout, type HarborPlace, type HarborSite, type Landing } from '../settlements/harbor';
 import type { Rgb } from '../settlements/solid';
 import { WORK_KIT, worksLayout } from '../settlements/works';
 import { ALL, type Known } from '../holdings';
+import { rise, type Riser } from './rise';
 import { GROUP, markBuildings, skipBuildings, type MapContext, type MapLayer } from './layer';
 
 const TILE_KM = 64;
@@ -36,7 +39,7 @@ const EARTH: Record<FactionCode, readonly [Rgb, Rgb]> = { valley: [[0.76, 0.69, 
 const MINE_EARTH: Rgb = [0.55, 0.49, 0.4];
 const CROPS: readonly Rgb[] = [[0.8, 0.67, 0.3], [0.45, 0.52, 0.24], [0.5, 0.38, 0.25]];
 /** Drawn height of each part's shadow caster, km. */
-const TALL: Partial<Record<AnyPart, number>> = { cut: 0.7, seam: 0, adit: 0.8, vein: 0, frame: 1.7, windlass: 0.6, heap: 0.35, sluice: 0.4, kiln: 0.9, landmark: 1.9, second: 0.9, market: 0.45, hall: 0.8, tower: 1.2, gate: 1.1, plant: 0.6, beacon: 1.7, wall: 0.7, ship: 0.7, skiff: 0.1, hut: 0.45, plot: 0.12, bones: 0.5, shell: 0.6, cover: 0, tent: 0.45, band: 0, lumber: 0.35, hoist: 0.9, pole: 1.3, flag: 0, char: 0.25, smoke: 0 };
+const TALL: Partial<Record<AnyPart, number>> = { cut: 0.7, seam: 0, adit: 0.8, vein: 0, frame: 1.7, windlass: 0.6, heap: 0.35, sluice: 0.4, kiln: 0.9, landmark: 1.9, second: 0.9, market: 0.45, hall: 0.8, tower: 1.2, gate: 1.1, plant: 0.6, beacon: 1.7, wall: 0.7, ship: 0.7, skiff: 0.1, hut: 0.45, plot: 0.12, bones: 0.5, shell: 0.6, cover: 0, tent: 0.45, band: 0, lumber: 0.35, hoist: 0.9, pole: 1.3, flag: 0, char: 0.25, smoke: 0, scaffold: 0.9, course: 0.35, limekiln: 0.55, dust: 0, barracks: 0.6, barracks2: 0.5, range: 0.4, stables: 0.5, stables2: 0.45, stalls: 0.45, stalls2: 0.6, granary: 0.95, granary2: 0.95, slip: 0.6, foundry: 0.95, forge: 0.8 };
 
 /** Where an army stands beside a place, degrees from east toward north, the best first. Beside a small new town he stands to one side, for he is taller than all of it. */
 const FRONT = [-48, -70, -25, -95, -120, -140, 0, -165, 25, 180, 60, 120], SIDES = [-14, -166, 4, 176, -30, -150, 20, 160, -60, -120, -90];
@@ -45,9 +48,13 @@ const POST_KM = [4.5, 8] as const;
 const ramp = (v: number): number => { const t = Math.min(1, Math.max(0, v)); return t * t * (3 - 2 * t); };
 interface Port { h: HarborPlace; at: Landing }
 /** What one place adds to its tile: its buildings by kind, and its pieces of the ground mesh. */
-interface Share { hex?: string | undefined; packs: Map<string, { m: Float32Array; c: Float32Array }>; ground: number[] }
+interface Share { hex?: string | undefined; /** The place it is of, when that is in no tile of its own. */ id?: string; packs: Map<string, { m: Float32Array; c: Float32Array }>; ground: number[] }
 interface Built { shares: Share[]; ground: Mesh | null; /** Which shares the ground mesh shows now. */ drawn: string }
-interface Tile { x: number; z: number; minor: boolean; places: Place[]; harbors: Port[]; mines: MinePlace[]; /** One for each view, worked out when first needed. */ built: (Built | undefined)[] }
+interface Tile { x: number; z: number; minor: boolean; places: Place[]; harbors: Port[]; mines: MinePlace[]; /** One for each view, worked out when first needed. */ built: (Built | undefined)[]; /** Laid out before it takes the place of another: the layouts by view, which count from then on. */ ahead?: Layout[] }
+/** A place in a tile of its own, because it was founded, has grown or has built something in this campaign. */
+interface Own { p: Place; tile: Tile; /** What it is to become. Until that is laid out and he can see it, it stays as it is. */ next?: { p: Place; tile: Tile }; /** It has never been on the map: all of it comes up. */ bare?: true }
+/** The buildings of one place on their way up, and those that go. */
+interface Show { own: Own; view: number; /** What stays as it was, by kind. */ kept: Share['packs']; risers: Riser[]; t: number; end: number; /** The ground from before, under the new one until that has come up. */ old: Mesh | null; from: number; foot: [number, number] | null }
 
 export class SettlementLayer implements MapLayer {
   private readonly protos = new Map<string, Mesh>();
@@ -62,39 +69,146 @@ export class SettlementLayer implements MapLayer {
   /** One more place, or part of it. True when a tile is done and setView is to be called again. */
   step(): boolean {
     let b = this.building;
+    const turn = b ? undefined : this.due();
+    if (turn) b = this.building = { t: turn.next!.tile, view: this.view, steps: this.build(turn.next!.tile, this.view) };
     if (!b) { const t = this.wait.find(x => !x.built[this.view]); if (!t || this.view < 0) { this.wait = []; return false; } b = this.building = { t, view: this.view, steps: this.build(t, this.view) }; }
     const s = b.steps.next();
     if (!s.done) return false;
-    if (this.building === b) { b.t.built[b.view] = s.value; this.building = null; }
+    if (this.building === b) { b.t.built[b.view] = s.value; this.building = null; const o = b.t.ahead && this.owns.get(b.t.places[0]!.id); if (o && o.next?.tile === b.t) this.change(o, b.view); else if (this.mine(b.t)) this.onChange(); }
     this.wait = this.wait.filter(x => x !== b.t);
     return true;
   }
-  get busy(): boolean { return this.wait.length > 0; }
+  get busy(): boolean { return this.wait.length > 0 || !!this.due() || !!this.building?.t.ahead; }
   private majors: Place[] = []; private all: readonly Place[] = [];
-  /** The towns founded in this campaign, and those being built (#316), each in a tile of its own, so that no other place is laid out again when one comes. */
-  private fresh: { p: Place; tile: Tile }[] = [];
-  /** Draw these and no others. One that has changed is on the map at once: it is small, and its place never goes bare. */
-  setFresh(list: readonly Place[]): void {
-    for (const { p, tile } of this.fresh) {
-      if (list.includes(p)) continue;
-      for (const b of tile.built) b?.ground?.dispose();
-      this.tiles.splice(this.tiles.indexOf(tile), 1); this.majors.splice(this.majors.indexOf(p), 1);
-      if (this.building?.t === tile) this.building = null;
-      this.wait = this.wait.filter(t => t !== tile);
-      this.forget(p.id);
+  /**
+   * The places that are not as their files have them, each in a tile of its own, so that no other place is laid out again when
+   * one changes: towns founded in this campaign (#316), and cities that have grown or built something, or are at it (#352).
+   */
+  private readonly owns = new Map<string, Own>();
+  /**
+   * Draw these beside what the files have, or in its place. `live`: he sees it happen. Each then stays as it was until it is on
+   * the screen, and changes before his eyes. Otherwise it is there at once.
+   */
+  setOwn(list: readonly Place[], live: boolean): void {
+    const now = new Set(list.map(p => p.id));
+    for (const [id, o] of this.owns) if (!now.has(id)) this.release(id, o);
+    for (const p of list) {
+      const o = this.owns.get(p.id), tile = (): Tile => ({ x: p.x, z: p.z, minor: false, places: [p], harbors: [], mines: [], built: [] });
+      if (o && (o.next?.p ?? o.p) === p) continue;
+      if (o?.p === p) { this.cancel(o); continue; }
+      if (o) {
+        this.cancel(o);
+        o.next = { p, tile: { ...tile(), ahead: [] } };
+        if (!live) this.change(o, -1);
+      } else {
+        const file = this.byId(p.id), made: Own = { p: file ? { ...file } : p, tile: tile() }; // a copy, because `restyle` changes the file's own
+        this.owns.set(p.id, made);
+        if (!file && !p.slip) this.majors.push(p);
+        if (live) { // what the files have is in the tile of its neighbors, and stays there for now
+          made.tile.places = []; made.next = { p, tile: { ...tile(), ahead: [] } };
+          if (!file) made.bare = true;
+          continue;
+        }
+        made.p = p; this.tiles.push(made.tile);
+        if (file) { this.gone.add(p.id); this.forget(p.id); }
+      }
     }
-    this.fresh = list.map(p => this.fresh.find(f => f.p === p) ?? this.settle(p));
     this.shown = '';
   }
-  private settle(p: Place): { p: Place; tile: Tile } {
-    const tile: Tile = { x: p.x, z: p.z, minor: false, places: [p], harbors: [], mines: [], built: [] };
-    this.tiles.push(tile); this.majors.push(p);
-    if (this.view >= 0) { const steps = this.build(tile, this.view); let s = steps.next(); while (!s.done) s = steps.next(); tile.built[this.view] = s.value; }
-    return { p, tile };
+  /** Places of the files that are drawn from a tile of their own now. */
+  private readonly gone = new Set<string>();
+  private byId(id: string): Place | undefined { return this.majors.find(p => p.id === id && !p.founded); }
+  private cancel(o: Own): void { if (!o.next) return; for (const b of o.next.tile.built) b?.ground?.dispose(); if (this.building?.t === o.next.tile) this.building = null; delete o.next; }
+  private release(id: string, o: Own): void {
+    this.cancel(o); this.finish(o);
+    for (const b of o.tile.built) b?.ground?.dispose();
+    this.drop1(o.tile); this.owns.delete(id); this.forget(id);
+    const i = this.majors.findIndex(p => p.id === id && p.founded);
+    if (i >= 0) this.majors.splice(i, 1);
+    if (this.gone.delete(id)) for (const t of this.tiles) if (t.places.some(p => p.id === id)) { for (const b of t.built) b?.ground?.dispose(); t.built = []; if (this.building?.t === t) this.building = null; }
   }
+  private drop1(tile: Tile): void { const i = this.tiles.indexOf(tile); if (i >= 0) this.tiles.splice(i, 1); if (this.building?.t === tile) this.building = null; this.wait = this.wait.filter(t => t !== tile); }
+  /** Whether a point is well inside the window. The map tells. */
+  inSight: (x: number, z: number) => boolean = () => true;
+  /** The next place that is to change before his eyes, once it shows there as it was. One at a time is laid out. */
+  private due(): Own | undefined {
+    if (this.view < 0 || !this.visible) return undefined;
+    for (const o of this.owns.values()) if (o.next && !this.shows_.some(x => x.own === o) && this.seen(o.next.p) && (o.bare || this.layouts.has(`${this.view}|${o.p.id}`)) && this.inSight(o.next.p.x, o.next.p.z)) return o;
+    return undefined;
+  }
+  private shows_: Show[] = [];
+  /** Called when a place has changed on the map, for the trees and the names. */
+  onChange: () => void = () => {};
+  /** What a place is to become takes the place of what it was. `view`: the one it was laid out for, with everything rising; -1 for no show. */
+  private change(o: Own, view: number): void {
+    const { p, tile } = o.next!, other = o.p.style !== p.style, before = view < 0 ? undefined : this.layouts.get(`${view}|${p.id}`), after = tile.ahead?.[view], had = o.tile, first = !this.tiles.includes(had);
+    this.finish(o);
+    const from = view < 0 || !before ? 0 : before.radius, foot = view < 0 || !before || p.slip ? null : this.foot(o.p);
+    let old: Mesh | null = null;
+    if (after && before && !p.slip && !other) { const g = new GroundPaint(this.ctx.groundY); this.paint(g, o.p, before, view); g.take(); old = g.mesh(this.ctx, this.flat); }
+    for (const b of had.built) b?.ground?.dispose();
+    if (!first) this.drop1(had);
+    if (this.byId(p.id)) this.gone.add(p.id);
+    const i = this.majors.findIndex(x => x.id === p.id && x.founded);
+    if (i >= 0 && p.founded) this.majors[i] = p;
+    this.forget(p.id);
+    o.p = p; o.tile = tile; delete o.next;
+    tile.ahead?.forEach((l, v) => this.layouts.set(`${v}|${p.id}`, l)); delete tile.ahead;
+    this.tiles.push(tile);
+    const known = !!before || o.bare; delete o.bare;
+    if (after && known && !this.calm) {
+      // A new holder's people do not build the city anew before his eyes: it is theirs at once, and only the fires come up.
+      const s = rise(other ? after.items.filter(i => i.part !== 'char' && i.part !== 'smoke') : before?.items ?? [], after.items, p, p.style);
+      if (s.risers.length) this.shows_.push({ own: o, view, kept: this.packed(s.kept, p, view, false), risers: s.risers, t: 0, end: s.end, old, from, foot }); else old?.dispose();
+    } else old?.dispose();
+    this.shown = '';
+    this.onChange();
+  }
+  /** Someone who wants no movement on the screen gets the new picture at once. */
+  private readonly calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  private finish(o?: Own): void {
+    const over = this.shows_.filter(s => !o || s.own === o);
+    if (!over.length) return;
+    for (const s of over) { s.old?.dispose(); const g = s.own.tile.built[s.view]?.ground; if (g) g.visibility = 1; }
+    this.shows_ = this.shows_.filter(s => !over.includes(s));
+    if (!this.shows_.length) for (const [k, m] of this.protos) if (k.startsWith('~')) m.setEnabled(false);
+    this.shown = ''; this.onChange();
+  }
+  /** One more frame of what rises. True while the map has to be drawn again. */
+  animate(dt: number): boolean {
+    if (!this.shows_.length) return false;
+    for (const s of this.shows_) s.t += dt;
+    for (const s of [...this.shows_]) if (s.t >= s.end || s.view !== this.view || !this.visible) this.finish(s.own);
+    const by = new Map<string, { r: Riser; t: number }[]>();
+    for (const s of this.shows_) {
+      const g = s.own.tile.built[s.view]?.ground;
+      if (g) g.visibility = ramp(s.t / Math.min(2.2, s.end * 0.6));
+      for (const r of s.risers) { const k = this.keyFor(r.item.part, r.style, false); const l = by.get(k); if (l) l.push({ r, t: s.t }); else by.set(k, [{ r, t: s.t }]); }
+    }
+    for (const [k, m] of this.protos) if (k.startsWith('~') && !by.has(k.slice(1))) m.setEnabled(false);
+    for (const [k, list] of by) {
+      const m = this.proto(`~${k}`), n = list.length, has = this.stage.get(k), at = has && has.m.length === n * 16 ? has : { m: new Float32Array(n * 16), c: new Float32Array(n * 4) };
+      list.forEach(({ r, t }, i) => {
+        r.at ??= pack([r.item], this.ctx.groundY, BRIGHT[this.view]!);
+        const h = r.height(t), o = i * 16, w = h > 0.003 ? r.width(t) : 0;
+        for (let q = 0; q < 16; q++) at.m[o + q] = r.at.m[q]! * (q < 4 || (q > 7 && q < 12) ? w : q < 8 ? w && h : 1);
+        at.c.set(r.at.c, i * 4);
+      });
+      if (at !== has || m.thinInstanceCount !== n) { this.stage.set(k, at); m.thinInstanceSetBuffer('matrix', at.m, 16, false); m.thinInstanceSetBuffer('color', at.c, 4, false); } else { m.thinInstanceBufferUpdated('matrix'); m.thinInstanceBufferUpdated('color'); }
+      m.setEnabled(true);
+    }
+    return true;
+  }
+  /** The numbers of what rises, by kind. */
+  private readonly stage = new Map<string, { m: Float32Array; c: Float32Array }>();
+  /** How far a place on the move has come, 0 to 1, or null. */
+  private moving(id: string): { s: Show; k: number } | null { const s = this.shows_.find(x => x.own.p.id === id); return s ? { s, k: ramp(s.t / (s.end * 0.7)) } : null; }
+  /** Ground without trees round what has changed. */
+  cuts(): [number, number, number][] { return [...this.owns.values()].flatMap(o => [0, 1, 2].flatMap(v => { const l = this.layouts.get(`${v}|${o.p.id}`); return l ? clearing(o.p, l) : []; })); }
   private forget(id: string): void { for (const m of [this.layouts, this.feet, this.docks, this.digs]) for (const v of [0, 1, 2]) m.delete(`${v}|${id}`); }
   private known: Known = ALL;
   private seen(p: { hex?: string | undefined }): boolean { return !p.hex || this.known(p.hex); }
+  private drawn(s: Share): boolean { return this.seen(s) && !(s.id && this.gone.has(s.id)); }
   /** Which hexes the player has seen. The places in all others are not drawn. */
   setKnown(known: Known): void {
     this.known = known;
@@ -122,10 +236,11 @@ export class SettlementLayer implements MapLayer {
     for (const o of this.mines) { if (o.id === m.id) break; if (Math.hypot(o.x - m.x, o.z - m.z) < 40) near.push(...this.dig(o, view).takes); }
     return near.length ? { ...this.site, taken: (x, z) => near.some(([a, b, r]) => Math.hypot(a - x, b - z) < r) } : this.site;
   }
-  /** The land as a town sees it: a harbor's quay and sheds and a mine were there first. */
-  private around(p: Place, view: number): Site {
+  /** The land as a town sees it: a harbor's quay and sheds and a mine were there first, and so was a shipyard when the town grew. */
+  private around(p: Place, view: number, slips = true): Site {
     const near = this.ports.filter(q => Math.hypot(q.at.x - p.x, q.at.z - p.z) < 30).flatMap(q => this.dock(q, view).takes);
-    if (p.founded) for (const o of this.all) if (Math.hypot(o.x - p.x, o.z - p.z) < 30) near.push([o.x, o.z, RADIUS[o.size] * (o.village ? 0.7 : 1.1)]); // they were there before it
+    if (p.founded || altered(p)) for (const o of this.all) if (o.id !== p.id && Math.hypot(o.x - p.x, o.z - p.z) < 30) near.push([o.x, o.z, RADIUS[o.size] * (o.village ? 0.7 : 1.1)]); // they were there before it
+    if (slips) for (const o of this.owns.values()) if (o.p.slip && Math.hypot(o.p.x - p.x, o.p.z - p.z) < 30) for (const i of this.slipAt(o.next?.p ?? o.p, view)) if (i.part !== 'smoke') near.push([i.x, i.z, i.scale]);
     const pits = view === 2 && p.village ? [] : this.mines.filter(q => this.shows(q, view) && Math.hypot(q.x - p.x, q.z - p.z) < 30).flatMap(q => this.dig(q, view).takes);
     const hit = (l: readonly (readonly [number, number, number])[]) => (x: number, z: number) => l.some(([a, b, r]) => Math.hypot(a - x, b - z) < r);
     return near.length || pits.length ? { ...this.site, taken: hit([...near, ...pits]), ...(pits.length && { outside: hit(pits) }) } : this.site;
@@ -182,8 +297,9 @@ export class SettlementLayer implements MapLayer {
 
   /** Places, harbors and mines in the style of whoever holds them now, by their ids. What has not changed stays as it is. */
   restyle(styles: ReadonlyMap<string, FactionCode>): void {
-    const redo = (x: { id: string; style: FactionCode }): boolean => { const s = styles.get(x.id); if (!s || s === x.style) return false; x.style = s; this.forget(x.id); return true; };
+    const redo = (x: { id: string; style: FactionCode }): boolean => { const s = styles.get(x.id); if (!s || s === x.style) return false; x.style = s; if (!this.owns.has(x.id)) this.forget(x.id); return true; };
     for (const t of this.tiles) {
+      if (this.mine(t)) continue; // the map says anew what stands there
       const hits = [...t.places, ...t.harbors.map(q => q.h), ...t.mines].filter(redo);
       if (!hits.length) continue;
       for (const b of t.built) b?.ground?.dispose();
@@ -191,11 +307,14 @@ export class SettlementLayer implements MapLayer {
     }
   }
 
+  private mine(t: Tile): boolean { for (const o of this.owns.values()) if (o.tile === t) return true; return false; }
+  private keyFor(part: AnyPart, style: FactionCode, minor: boolean): string { return part in WORK_KIT ? `works/${part}` : `${style}/${part}${minor ? '/v' : ''}`; }
+  /** One mesh for each kind of building. A `~` before its key: another of the same kind, for the ones that are on their way up. */
   private proto(key: string): Mesh {
-    const [style, part, minor] = key.split('/') as [FactionCode | 'mine' | 'works', string, string?];
+    const [style, part, minor] = key.replace('~', '').split('/') as [FactionCode | 'mine' | 'works', string, string?];
     let m = this.protos.get(key);
     if (!m) {
-      const s = style === 'mine' ? MINE_KIT[part as MinePart]() : style === 'works' ? WORK_KIT[part as WorkPart]() : KIT[style][part as Part](), vd = new VertexData();
+      const s = style === 'mine' ? MINE_KIT[part as MinePart]() : style === 'works' ? WORK_KIT[part as WorkPart]() : isCraft(part) ? craftShape(style, part) : KIT[style][part as Part](), vd = new VertexData();
       vd.positions = s.positions; vd.normals = s.normals; vd.colors = s.colors; vd.indices = s.indices;
       m = new Mesh(`mapTown:${key}`, this.ctx.scene);
       vd.applyToMesh(m);
@@ -207,21 +326,33 @@ export class SettlementLayer implements MapLayer {
   }
 
   /** Where a settlement's buildings stand in one view. */
-  plan(p: Place, view: number): Layout { return (p.works ? worksLayout : layout)(p, this.around(p, view), VIEWS[view]); }
+  plan(p: Place, view: number): Layout { return p.slip ? { items: this.slipAt(p, view), fields: [], radius: 0, wall: [] } : (p.works ? worksLayout : altered(p) ? cityLayout : layout)(p, this.around(p, view), VIEWS[view]); }
+  /** A shipyard's slip at its harbor, clear of the quay and of the town as it was when the campaign began. */
+  private slipAt(p: Place, view: number): Item[] {
+    let have = this.slips.get(p); if (!have) this.slips.set(p, have = []);
+    return have[view] ??= ((): Item[] => {
+      const q = this.ports.find(x => x.h.id === p.slip), work = p.city?.work;
+      if (!q) return [];
+      const homes = this.majors.filter(t => Math.hypot(t.x - q.at.x, t.z - q.at.z) < 16).flatMap(t => { const was: Place = { id: t.id, x: t.x, z: t.z, style: t.style, size: t.born ?? t.size }; return layout(was, this.around(was, view, false), VIEWS[view]).items; });
+      return slipLayout(q.at, this.site, VIEWS[view]!, [...this.dock(q, view).items, ...homes], { ...(work && { turns: work.turns }), burnt: !!p.city?.burnt }) ?? [];
+    })();
+  }
+  private readonly slips = new WeakMap<Place, Item[][]>();
 
   private *build(t: Tile, view: number): Generator<void, Built> {
     const shares: Share[] = [], g = new GroundPaint(this.ctx.groundY);
     let packs = new Map<string, Item[]>();
-    const share = (p: { hex?: string | undefined }): void => { shares.push({ hex: p.hex, packs: new Map([...packs].map(([k, a]) => [k, pack(a, this.ctx.groundY, BRIGHT[view]!)])), ground: g.take() }); packs = new Map(); };
+    const share = (p: { hex?: string | undefined }, id?: string): void => { shares.push({ hex: p.hex, ...(id && { id }), packs: new Map([...packs].map(([k, a]) => [k, pack(a, this.ctx.groundY, BRIGHT[view]!)])), ground: g.take() }); packs = new Map(); };
+    const own = !!t.ahead || this.mine(t);
     for (const p of t.places) {
-      const l = this.plan(p, view);
+      if (!own && this.gone.has(p.id)) continue;
+      const l = altered(p) && !p.works && !p.slip ? yield* citySteps(p, this.around(p, view), VIEWS[view]!) : this.plan(p, view);
       yield;
-      this.layouts.set(`${view}|${p.id}`, l);
+      if (t.ahead) t.ahead[view] = l; else this.layouts.set(`${view}|${p.id}`, l);
       if (!l.items.length) continue; // no room at all
-      g.earth(p, l, this.site);
-      for (const f of l.fields) g.field(f);
-      for (const i of l.items) { const tall = TALL[i.part] ?? 0.62, k = i.part in WORK_KIT ? `works/${i.part}` : `${p.style}/${i.part}${t.minor ? '/v' : ''}`; if (tall) g.shadow(i, tall, SHADE[view]!); let a = packs.get(k); if (!a) packs.set(k, a = []); a.push(i); }
-      share(p);
+      this.paint(g, p, l, view);
+      for (const i of l.items) { const k = this.keyFor(i.part, p.style, t.minor); let a = packs.get(k); if (!a) packs.set(k, a = []); a.push(i); }
+      share(p, own || p.village ? undefined : p.id);
       yield;
     }
     for (const q of t.harbors) {
@@ -242,9 +373,22 @@ export class SettlementLayer implements MapLayer {
     return { shares, ground: g.mesh(this.ctx, t.minor ? this.flatV : this.flat), drawn: '1'.repeat(shares.length) };
   }
 
+  /** The trodden ground of a place, its fields, and the shadows of its buildings. */
+  private paint(g: GroundPaint, p: Place, l: Layout, view: number): void {
+    if (!p.slip) g.earth(p, l, this.site); else for (const i of l.items) if (i.part !== 'smoke') g.yard(i.x, i.z, i.scale * 1.1, EARTH[p.style][0], this.site);
+    for (const [x, z, r] of l.yards ?? []) g.yard(x, z, r, EARTH[p.style][0], this.site);
+    for (const f of l.fields) g.field(f);
+    for (const i of l.items) { const tall = TALL[i.part] ?? 0.62; if (tall) g.shadow(i, tall, SHADE[view]!); }
+  }
+  private packed(items: readonly Item[], p: Place, view: number, minor: boolean): Share['packs'] {
+    const by = new Map<string, Item[]>();
+    for (const i of items) { const k = this.keyFor(i.part, p.style, minor), a = by.get(k); if (a) a.push(i); else by.set(k, [i]); }
+    return new Map([...by].map(([k, a]) => [k, pack(a, this.ctx.groundY, BRIGHT[view]!)]));
+  }
+
   /** Lay out the ground of the places that show, and nothing of the others. False when that is none. */
   private bare(b: Built): boolean {
-    const on = b.shares.filter(s => this.seen(s)), key = b.shares.map(s => Number(this.seen(s))).join('');
+    const on = b.shares.filter(s => this.drawn(s)), key = b.shares.map(s => Number(this.drawn(s))).join('');
     if (b.ground && key !== b.drawn) { b.drawn = key; b.ground.setIndices(on.flatMap(s => s.ground)); }
     return on.some(s => s.ground.length);
   }
@@ -273,8 +417,8 @@ export class SettlementLayer implements MapLayer {
     this.shown = key;
     const all = new Map<string, { m: Float32Array; c: Float32Array }[]>();
     for (const t of this.tiles) t.built.forEach((b, v) => b?.ground?.setEnabled(as.get(t) === v && this.bare(b)));
-    for (const t of near) for (const s of t.built[as.get(t)!]!.shares) if (this.seen(s)) for (const [k, v] of s.packs) { const a = all.get(k); if (a) a.push(v); else all.set(k, [v]); }
-    for (const [k, m] of this.protos) if (!all.has(k)) m.setEnabled(false); // keeps its instances: an empty one would not compile
+    for (const t of near) for (const s of t.built[as.get(t)!]!.shares) if (this.drawn(s)) for (const [k, v] of this.shows_.find(x => x.own.tile === t && x.view === as.get(t))?.kept ?? s.packs) { const a = all.get(k); if (a) a.push(v); else all.set(k, [v]); }
+    for (const [k, m] of this.protos) if (!all.has(k) && !k.startsWith('~')) m.setEnabled(false); // keeps its instances: an empty one would not compile
     for (const [k, parts] of all) {
       const m = this.proto(k), n = parts.reduce((s, q) => s + q.c.length / 4, 0), mats = new Float32Array(n * 16), cols = new Float32Array(n * 4);
       let o = 0;
@@ -287,12 +431,21 @@ export class SettlementLayer implements MapLayer {
   }
 
   /** Km from a settlement's middle to its edge as drawn now, or 0 when only its flat marker shows. */
-  radius(p: Place): number { return this.view < 0 || !this.visible ? 0 : (this.layouts.get(`${this.view}|${p.id}`)?.radius ?? RADIUS[p.size] * VIEWS[this.view]!.room); }
+  radius(p: Place): number {
+    if (this.view < 0 || !this.visible) return 0;
+    const now = this.layouts.get(`${this.view}|${p.id}`)?.radius ?? RADIUS[(this.owns.get(p.id)?.p ?? p).size] * VIEWS[this.view]!.room, on = this.moving(p.id);
+    return on && on.s.from ? on.s.from + (now - on.s.from) * on.k : now;
+  }
 
   private readonly feet = new Map<string, [number, number]>();
   /** Dry ground just outside a settlement, on the side toward the camera and off to the right if it can be, where an army's banner hides least. */
   private foot(p: Place): [number, number] {
-    const k = `${this.view}|${p.id}`, r = this.radius(p) + (p.founded ? 2 : 0.9) * VIEWS[this.view]!.grow, turns = p.founded ? SIDES : FRONT, at = (deg: number): [number, number] => [p.x + r * Math.cos((deg * Math.PI) / 180), p.z + r * Math.sin((deg * Math.PI) / 180)];
+    const on = this.moving(p.id);
+    if (on?.s.foot) { const [x0, z0] = on.s.foot, [x1, z1] = this.stand(p); return [x0 + (x1 - x0) * on.k, z0 + (z1 - z0) * on.k]; }
+    return this.stand(p);
+  }
+  private stand(p: Place): [number, number] {
+    const k = `${this.view}|${p.id}`, r = (this.layouts.get(k)?.radius ?? this.radius(p)) + (p.founded ? 2 : 0.9) * VIEWS[this.view]!.grow, turns = p.founded ? SIDES : FRONT, at = (deg: number): [number, number] => [p.x + r * Math.cos((deg * Math.PI) / 180), p.z + r * Math.sin((deg * Math.PI) / 180)];
     let f = this.feet.get(k);
     if (!f) { f = at(turns.find(a => this.site.dry(...at(a))) ?? -48); this.feet.set(k, f); }
     return f;
@@ -301,8 +454,9 @@ export class SettlementLayer implements MapLayer {
   beside(x: number, z: number): [number, number] {
     if (this.view < 0 || !this.visible) return [x, z];
     // A small new town lies at its harbor, often far from the middle of the hex, and he would stand right before it.
-    for (const { p } of this.fresh) {
-      const w = p.post && this.seen(p) ? 1 - ramp((Math.hypot(p.post[0] - x, p.post[1] - z) - POST_KM[0]) / (POST_KM[1] - POST_KM[0])) : 0;
+    for (const { p } of this.owns.values()) {
+      if (p.slip) continue;
+      const w = p.founded && p.post && this.seen(p) ? 1 - ramp((Math.hypot(p.post[0] - x, p.post[1] - z) - POST_KM[0]) / (POST_KM[1] - POST_KM[0])) : 0;
       if (w > 0) { const [fx, fz] = this.foot(p); return [x + w * (fx - x), z + w * (fz - z)]; }
     }
     let near: Place | null = null, d = Infinity;
@@ -315,7 +469,7 @@ export class SettlementLayer implements MapLayer {
   /** Buildings drawn now, for the QA scripts. */
   get count(): number { let n = 0; for (const m of this.protos.values()) if (m.isEnabled()) n += m.thinInstanceCount; return n; }
   setVisible(on: boolean): void { this.visible = on; this.shown = ''; }
-  private drop(): void { for (const t of this.tiles) for (const b of t.built) b?.ground?.dispose(); this.tiles.length = 0; this.fresh = []; this.wait = []; this.building = null; this.shown = ''; this.layouts.clear(); this.feet.clear(); this.docks.clear(); this.ports.length = 0; this.digs.clear(); this.mines.length = 0; }
+  private drop(): void { for (const t of this.tiles) for (const b of t.built) b?.ground?.dispose(); for (const o of this.owns.values()) this.cancel(o); this.finish(); this.tiles.length = 0; this.owns.clear(); this.gone.clear(); this.wait = []; this.building = null; this.shown = ''; this.layouts.clear(); this.feet.clear(); this.docks.clear(); this.ports.length = 0; this.digs.clear(); this.mines.length = 0; }
   dispose(): void { this.drop(); for (const m of this.protos.values()) m.dispose(); for (const m of [this.solid, this.flat, this.solidV, this.flatV]) m.dispose(); for (const l of this.lights) l.dispose(); }
 }
 
