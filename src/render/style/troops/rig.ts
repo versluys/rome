@@ -121,6 +121,8 @@ export function weigh(R: Rig, part: Part, p: V3): Weights {
   if (part === 'hHead') return [[B.hHead, 1]];
   if (part === 'hNeck') { const s = ((hy - 1.16) * 0.64 + (hz - 0.44) * 0.56) / 0.7234; return s > 0.7 ? two(B.hNeck, B.hHead, smooth(0.78, 0.95, s)) : two(B.hBody, B.hNeck, smooth(0.05, 0.42, s)); }
   if (part === 'hReins') return hz > 1.0 ? two(B.hNeck, B.hHead, smooth(1.0, 1.25, hz)) : two(B.hBody, B.hNeck, smooth(0.35, 0.95, hz));
+  if (part === 'hHair') { // held fast where it grows out of the rump, free from there on
+    const d = Math.hypot(hy - 1.33, hz + 0.72); return hy > 1.12 ? two(B.tail1, B.hBody, hz > -0.73 ? 1 : 1 - smooth(0.02, 0.17, d)) : two(B.tail1, B.tail2, smooth(1.12, 0.72, hy)); }
   if (part === 'hTail') return hy > 1.12 ? two(B.tail1, B.hBody, smooth(1.22, 1.34, hy)) : two(B.tail1, B.tail2, smooth(1.12, 0.80, hy));
   const i = Number(part.slice(4)), l = h.legs[i]!, b0 = B.hLegs + i * 3, up = i < 2 ? [0.86, 1.06] : [0.90, 1.14];
   if (hy < 0.24) return two(b0 + 1, b0 + 2, smooth(l.c[1] / k + 0.03, l.c[1] / k - 0.05, hy));

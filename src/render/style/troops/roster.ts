@@ -5,7 +5,7 @@
 // (../hero) in a fighting stance, and so are the Ward Shield and the Sun Axe (#284); the rest of the
 // roster is designed here to stand beside them. figureFor() maps a unit type and faction to a figure.
 import { Fig } from './fig';
-import { horse } from './horse';
+import { horse, horseTail } from './horse';
 import type { HorseOpts } from './horse';
 import { man } from './men';
 import type { ManOpts } from './men';
@@ -104,6 +104,10 @@ export function figureFor(tk: string, cls: string, side: Side, faction: FactionI
 }
 
 /** Build a figure's full-detail geometry. Facing +z, feet or hooves on y = 0. */
+/** The tail of his horse, on its own and in its place. */
+export function buildTail(id: FigureId, lod: number): Fig {
+  const o = troop(id).horse!, t = new Fig(1), out = new Fig(1), k = o.pony ? 0.93 : 1; horseTail(t, o, lod); out.add(t, [k, 0, 0, 0, 0, k, 0, 0, 0, 0, k, 0]); return out;
+}
 export function buildFigure(id: FigureId, detail = 1, lod = 0): Fig {
   const t = troop(id), out = new Fig(detail);
   if (!t.horse) { man(out, t.man, lod); return out; }

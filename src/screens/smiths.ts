@@ -94,7 +94,11 @@ export function armingOf(i: ArmingInput): HTMLElement | false {
   const did = i.did !== '' && h('p', { class: 'did', role: 'status', text: i.did });
   if (!lacks.length) return did && h('section', { class: 'panel arming' }, heading('Arm the men', 'arming'), did);
   /** The one that takes least says best how much is missing. */
-  const least = (of: typeof lacks): string => String(of.flatMap(x => x.k).reduce((a, b) => (b.need < a.need ? b : a)).ok);
+  const least = (of: typeof lacks, before = ''): string => {
+    const { u, k } = of.flatMap(x => x.k.map(k => ({ u: x.u, k }))).reduce((a, b) => (b.k.need < a.k.need ? b : a)), why = String(k.ok);
+    // How much it takes is that of one unit, so it says which one.
+    return /^It takes \d/.test(why) ? `${before ? `${before} for ` : ''}${u.name}: ${why}` : `${before ? `${before}: ` : ''}${why}`;
+  };
   const can = lacks.filter(x => x.k.some(k => k.ok === true)), pieces = PIECES.filter(p => can.some(x => x.k.some(k => k.piece === p && k.ok === true)));
   const tip = 'Arms let men hit harder, and armor keeps more of them alive. They come out of the stores here, and then out of those of your nearest cities that your own land joins to this one.\nThe men keep them until the unit is gone, and an army that is armed can still march this turn.\nFor 2 of 14\tWhen arms or coin run short, those who are worth most in battle get them. They stand first here.';
   const head = (n: string): Node => explained(h('div', { class: 'headline' }, heading('Arm the men', 'arming'), h('span', { class: 'quiet', text: n })), tip);
@@ -121,8 +125,8 @@ export function armingOf(i: ArmingInput): HTMLElement | false {
     h('ul', { class: 'units' }, ...shown.map(({ u, k }) => h('li', {}, h('span', {}, u.name, h('small', {}, `${u.name.includes(unitLabel(u.t)) ? '' : `${unitLabel(u.t)}, `}${many(u.men, 'man', 'men')}`, kitMarks([u]))), h('span', { class: 'gives' }, ...PIECES.flatMap(p => { const x = k.find(o => o.piece === p); return !pieces.includes(p) ? [] : [x ? give(u, x) : h('i')]; }))))),
     more > 0 && keyed(button(`Show ${num(more)} more`, i.unfold, 'wide'), 'arming:more'),
     // A piece nobody here can have is told once, and not beside each of them.
-    ...PIECES.filter(p => !pieces.includes(p)).flatMap(p => { const of = lacks.map(x => ({ u: x.u, k: x.k.filter(k => k.piece === p) })).filter(x => x.k.length); return of.length ? [h('p', { class: 'why', text: `${cap(p)}: ${least(of)}` })] : []; }),
-    rest.length > 0 && h('p', { class: 'why', text: `${many(rest.length, 'more unit')}: ${least(rest)}` }));
+    ...PIECES.filter(p => !pieces.includes(p)).flatMap(p => { const of = lacks.map(x => ({ u: x.u, k: x.k.filter(k => k.piece === p) })).filter(x => x.k.length); return of.length ? [h('p', { class: 'why', text: least(of, cap(p)) })] : []; }),
+    rest.length > 0 && h('p', { class: 'why', text: `${many(rest.length, 'more unit')}. ${least(rest)}` }));
 }
 
 // ---- in the panel of the buildings ----

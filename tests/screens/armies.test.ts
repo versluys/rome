@@ -73,7 +73,7 @@ describe('the window with all his armies', () => {
     const g = table(late);
     g.house.armies();
     const tiles = () => g.t().all('button').filter(b => b.className === 'general').map(b => b.textContent);
-    expect(tiles()).toEqual(['General AurelioAt YubaLeads 176 of 236', expect.stringMatching(/^General CassorAt Gabriel\d+ men inside$/), expect.stringMatching(/^General TavianAt Gabriel/)]);
+    expect(tiles()).toEqual(['General AurelioAt YubaLeads 176 of 236Room for an elite', expect.stringMatching(/^General CassorAt Gabriel\d+ men insideRoom for an elite$/), expect.stringMatching(/^General TavianAt Gabriel/)]);
     await g.press('general:General Tavian');
     expect(g.did.slice(-2)).toEqual(['leave', 'map']); // the window closes first
     expect(g.shown).toEqual([{ kind: 'garrison', hex: api.places(g.state()).get(SEAT)!.hex }]);

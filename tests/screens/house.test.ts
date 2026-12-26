@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { TYPES } from '../../src/data/units';
 import { createCampaign } from '../../src/campaign';
 import { sortOffers } from '../../src/screens/city';
+import { loreOf } from '../../src/screens/elites';
 import { House } from '../../src/screens/house';
 import { around, holdings, num, signed, sum } from '../../src/screens/household';
 import { pageNodes, type Page } from '../../src/screens/page';
@@ -54,7 +55,8 @@ describe('the panel of a city', () => {
     g.house.open(SEAT);
     const c = api.city(g.state(), SEAT)!, text = g.text();
     expect(g.game.page.title).toBe('Gabriel');
-    for (const o of c.offers) for (const n of [o.coin, o.men, o.grain, o.turns]) expect(text).toContain(num(n));
+    // Whoever lacks a building here has no row, only the reason.
+    for (const o of c.offers) if (o.lacks) expect(text).toContain(String(o.ok)); else for (const n of [o.coin, o.men, o.grain, o.turns]) expect(text).toContain(num(n));
     for (const l of [...c.coin, ...c.grain]) { expect(text).toContain(l.label); expect(text).toContain(signed(l.amount)); }
     expect(text).toContain(`${signed(c.men.grows)}`);
     expect(text).toContain(`3 of ${c.slots} free`);
@@ -581,12 +583,14 @@ describe('what explains is in a tooltip (#300)', () => {
       // Foundry and forge (#359): what they make, and why they stand still.
       /^(Foundry|Forge)$/, /^(Foundry|Forge), level \d$/, /^ ?Makes (up to \d+ bronze a turn out of copper and tin|arms of iron, up to \d+ arms a turn|armor of iron and bronze too, up to \d+ pieces a turn)\.$/, /^Next turn  out of \d+ [a-z]+( and \d+ [a-z]+)?\.$/, /^\d+ (copper|tin|iron|bronze|arms|armor)( and \d+ armor)?$/,
       // Arming those who stand there.
-      /^Arm the men$/, /^\d+ units?$/, /^\d+ can be armed$/, /^(Arms|Armor) for (all \d+|\d+ of \d+)$/, /^\d+ (arms|armor), \d+ coin$/, /^For all: It takes \d+ (arms|armor), and \w+ can draw on \d+\.$/, /^Show \d+ more$/, /^(Armor|Arms|\d+ more units?): It takes \d+ (arms|armor), and \w+ can draw on (none|\d+)\.$/,
+      /^Arm the men$/, /^\d+ units?$/, /^\d+ can be armed$/, /^(Arms|Armor) for (all \d+|\d+ of \d+)$/, /^\d+ (arms|armor), \d+ coin$/, /^For all: It takes \d+ (arms|armor), and \w+ can draw on \d+\.$/, /^Show \d+ more$/, /^(Armor for |Arms for |\d+ more units?\. )?[A-Z][\w ]+: It takes \d+ (arms|armor), and \w+ can draw on (none|\d+)\.$/,
+      // The elites: who they are, and how many generals lead one.
+      /^With level \d it trains the [A-Z][\w ]+\.$/, /^(Your general|\d+ of \d+ generals?|All your generals) (has room for|leads?) one$/, /^ (coin|bronze|arms|armor|men|grain a turn|turns)$/,
       // Why an order is refused.
-      /^([A-Z][\w ,]+: )?(It takes \d+ men, and the region has \d+\.|It costs \d+ coin, and you have \d+\.|It takes \d+ (bronze|copper|tin|iron|arms|armor)( for \d+ (bronze|arms|armor))?, and \w+ can draw on (none|\d+)\.|It takes (a range|barracks|stables), and [\w ]+ has none\.|It takes (barracks|stables) of level 2, and [\w ]+ has (none|level 1)\.|Only a capital can train them\.|\w+ can train no more at a time\.)$/];
-    const units = new Set<string>(Object.values(TYPES).map(t => t.label));
+      /^([A-Z][\w ,]+: )?(It takes \d+ men, and the region has \d+\.|It costs \d+ coin, and you have \d+\.|It takes \d+ (bronze|copper|tin|iron|arms|armor)( for \d+ (bronze|arms|armor))?, and \w+ can draw on (none|\d+)\.|It takes (a range|barracks|stables), and [\w ]+ has none\.|It takes (barracks|stables) of level 2, and [\w ]+ has (none|level 1)\.|It takes a forge of level 2, and [\w ]+ has (none|level 1)\.|Only a capital can train them\.|\w+ can train no more at a time\.)$/];
+    const units = new Set<string>(Object.values(TYPES).map(t => t.label)), lore = Object.values(TYPES).flatMap(t => { const l = loreOf(t.key); return l ? [l.is, l.loses, l.saying] : []; });
     for (const f of ['valley', 'basin', 'southland', 'cascadia'] as const) {
-      const g = table(f, s => (f === 'southland' ? purse(s, f, 1000, 50) : s)), all = holdings(g.view, f), names = new Set<string>(['Aquilar', 'Tallas', 'Almadena', 'Morivik']);
+      const g = table(f, s => (f === 'southland' ? purse(s, f, 1000, 50) : s)), all = holdings(g.view, f), names = new Set<string>(['Aquilar', 'Tallas', 'Almadena', 'Morivik', ...lore]);
       for (const x of all) { names.add(x.at.name); for (const u of x.at.garrison?.units ?? []) names.add(u.name); for (const l of [...x.city.coin, ...x.city.grain]) names.add(l.label); }
       for (const l of [...api.realm(g.state()).coin, ...api.realm(g.state()).grain]) names.add(l.label);
       const check = () => { for (const e of g.t().all()) { const own = e.kids.filter(k => typeof k === 'string').join('').trimEnd(); if (!own || names.has(own.trim()) || e.tag === 'th' || own.split(', ').every(x => units.has(x))) continue; expect(allowed.some(r => r.test(own) || r.test(`${own} `)), `${f}: "${own}"`).toBe(true); } };

@@ -1,7 +1,7 @@
 // The save routes (#250). Refusals first. access.test.ts has every kind of caller for every route.
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { PlayerRow } from '../../src/shared/campaign';
-import { PLAYER_HEADER, SAVES_MAX, SAVE_BYTES_MAX, type SentFile, type SentMeta } from '../../src/saves/wire';
+import { PLAYER_HEADER, SAVES_MAX, SAVE_BYTES_MAX, START_OF_TURN, type SentFile, type SentMeta } from '../../src/saves/wire';
 import { World, aSave, admin, ann, bob, openDatabase, signingKey, type Browser, type SigningKey } from './live';
 
 let w: World, key: SigningKey, database: Awaited<ReturnType<typeof openDatabase>>, boss: Browser, a: Browser, b: Browser;
@@ -130,6 +130,12 @@ describe('storing and loading', () => {
     expect((await put(a, aSave('s2', { state: { pad: '\u00e9'.repeat(room / 2 + 100) } as never }))).status).toBe(413);
   });
 
+  it('takes the automatic save of the start of a turn, by its one fixed name', async () => {
+    expect(await (await put(a, aSave('s1', { name: START_OF_TURN }))).json()).toMatchObject({ kind: 'auto', name: START_OF_TURN, rev: 1 });
+    expect((await metas(a))[0]).toMatchObject({ kind: 'auto', name: START_OF_TURN });
+    expect(await metas(b)).toEqual([]);
+  });
+
   it('stops at 200 saves, and says so', async () => {
     const { id } = await rowOf(ann.email);
     await w.db.batch(Array.from({ length: SAVES_MAX - 1 }, (_, i) => w.db.prepare("INSERT INTO saves VALUES (?1, ?2, 'c', 'auto', NULL, 1, 1, '', 1, '{}', NULL, '{}')").bind(id, `n${i}`)));
@@ -142,7 +148,7 @@ describe('storing and loading', () => {
   it('refuses what is not a save, and stores nothing of it', async () => {
     const good = aSave('s1'), { summary } = good;
     const bad: Record<string, unknown>[] = [
-      { id: 's2' }, { campaign: undefined }, { campaign: 'a b' }, { kind: 'quick' }, { kind: 'named' }, { kind: 'named', name: 'x'.repeat(201) }, { name: 'auto with a name' },
+      { id: 's2' }, { campaign: undefined }, { campaign: 'a b' }, { kind: 'quick' }, { kind: 'named' }, { kind: 'named', name: 'x'.repeat(201) }, { name: 'auto with a name' }, { kind: 'battle', name: START_OF_TURN },
       { format: 0 }, { format: '1' }, { rev: -1 }, { rev: 1.5 }, { rev: undefined }, { savedAt: 'soon' }, { stamp: 7 }, { stamp: '' }, { state: undefined }, { state: [] }, { state: 'x' },
       { summary: undefined }, { summary: { ...summary, faction: 'rome' } }, { summary: { ...summary, heir: 'toString' } }, { summary: { ...summary, turn: 0 } }, { summary: { ...summary, won: 'many' } }, { summary: { ...summary, regions: null } },
     ];
@@ -164,6 +170,10 @@ describe('what the admin sees', () => {
     const row = await rowOf(ann.email);
     // The server's clock decides which is newest, not the browser's.
     expect(row).toEqual({ id: row.id, name: 'Ann', email: ann.email, status: 'player', lastPlayed: '2026-12-22T18:01:00.000Z', summary: { faction: 'basin', turn: 2, regions: 5, won: 0, lost: 0 } });
+    // How the turn began is sent after his orders, and is older than they are.
+    w.time += 1000;
+    await put(a, aSave('s3', { name: START_OF_TURN, summary: { faction: 'basin', turn: 2, regions: 4, won: 0, lost: 0 } }));
+    expect((await rowOf(ann.email)).summary).toMatchObject({ regions: 5 });
     await a.send('DELETE', '/api/saves/s2');
     expect((await rowOf(ann.email)).summary).toEqual({ faction: 'valley', heir: 'livara', turn: 9, regions: 7, won: 2, lost: 1 });
     expect(JSON.stringify(await rows())).not.toMatch(/secret|state|typed/);

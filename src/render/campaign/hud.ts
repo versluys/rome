@@ -10,6 +10,7 @@ import { END_TURN, nextTip } from '../map/army/panel';
 import { SEASON_WORDS } from '../map/army/words';
 import { moveTip } from '../map/ui';
 import { FACTION_COLORS } from '../style/palettes';
+import { ELITE_MARK, ELITE_TIP } from '../hud/elite-mark';
 import { kitCounts } from '../hud/kit-marks';
 import { battleHelp, battleTitle, loss, NO_RETREAT, partsOf, SETTLE_LOSS, settleTip, settleWords, standsAt, type Meeting } from './fight';
 import { ROSTER_CSS, upper } from './roster';
@@ -150,8 +151,13 @@ export interface HudInput {
   goTo(e: CampaignEvent & { readonly hex: string }): void;
 }
 
-/** The two signs and how many of an army's units carry them. What he cannot count has none. */
-const arms = (f: Force): Node[] => { const k = f.detail === 'full' ? kitCounts(f.units) : null; if (!k) return []; const el = h('span', { class: 'kt', role: 'img', tabindex: '0', 'aria-label': k.text, 'data-tip': k.tip }); el.innerHTML = k.html; return [el]; };
+/** The two signs and how many of an army's units carry them, and the wreath of its elite. What he cannot count has none. */
+const arms = (f: Force): Node[] => {
+  if (f.detail !== 'full') return [];
+  const sign = (text: string, tip: string, html: string): Node => { const el = h('span', { class: 'kt', role: 'img', tabindex: '0', 'aria-label': text, 'data-tip': tip }); el.innerHTML = html; return el; };
+  const k = kitCounts(f.units), best = f.units.filter(u => u.elite), names = best.map(u => u.name).join(' and ');
+  return [...(best.length ? [sign(`Elite: ${names}`, ELITE_TIP.replace('\t', `\t${names}. `), ELITE_MARK)] : []), ...(k ? [sign(k.text, k.tip, k.html)] : [])];
+};
 
 export class CampaignHud {
   private readonly who = h('div', { class: 'who' });
