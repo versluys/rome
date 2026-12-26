@@ -581,7 +581,7 @@ describe('what explains is in a tooltip (#300)', () => {
       // Foundry and forge (#359): what they make, and why they stand still.
       /^(Foundry|Forge)$/, /^(Foundry|Forge), level \d$/, /^ ?Makes (up to \d+ bronze a turn out of copper and tin|arms of iron, up to \d+ arms a turn|armor of iron and bronze too, up to \d+ pieces a turn)\.$/, /^Next turn  out of \d+ [a-z]+( and \d+ [a-z]+)?\.$/, /^\d+ (copper|tin|iron|bronze|arms|armor)( and \d+ armor)?$/,
       // Arming those who stand there.
-      /^Arm the men$/, /^\d+ units?$/, /^\d+ can be armed$/, /^(Arms|Armor) for all you can$/, /^For all \d+: \d+ (arms|armor), \d+ coin$/, /^Show \d+ more$/, /^(Armor|Arms|\d+ more units?): It takes \d+ (arms|armor), and \w+ can draw on (none|\d+)\.$/,
+      /^Arm the men$/, /^\d+ units?$/, /^\d+ can be armed$/, /^(Arms|Armor) for (all \d+|\d+ of \d+)$/, /^\d+ (arms|armor), \d+ coin$/, /^For all: It takes \d+ (arms|armor), and \w+ can draw on \d+\.$/, /^Show \d+ more$/, /^(Armor|Arms|\d+ more units?): It takes \d+ (arms|armor), and \w+ can draw on (none|\d+)\.$/,
       // Why an order is refused.
       /^([A-Z][\w ,]+: )?(It takes \d+ men, and the region has \d+\.|It costs \d+ coin, and you have \d+\.|It takes \d+ (bronze|copper|tin|iron|arms|armor)( for \d+ (bronze|arms|armor))?, and \w+ can draw on (none|\d+)\.|It takes (a range|barracks|stables), and [\w ]+ has none\.|It takes (barracks|stables) of level 2, and [\w ]+ has (none|level 1)\.|Only a capital can train them\.|\w+ can train no more at a time\.)$/];
     const units = new Set<string>(Object.values(TYPES).map(t => t.label));

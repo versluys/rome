@@ -8,7 +8,7 @@ import { accounts, around, fullMen, heading, many, num, purse, signed, unitLabel
 import { buildingsOf, picture } from './buildings';
 import { growthOf, type Garden } from './growth';
 import { button, explained, keyed, type Page } from './page';
-import { armingOf, kitChoice, kitLines, kitMarks, kitOf, wanted, type Piece } from './smiths';
+import { armingOf, kitChoice, kitLines, kitMarks, kitOf, kitsTold, listed, wanted, type Piece } from './smiths';
 import { storesOf, type TradeBook } from './trade';
 
 export interface CityInput {
@@ -46,6 +46,10 @@ export interface CityInput {
   equip(units: readonly number[], piece: Piece): void;
   /** Whether all who can be armed are listed. */
   readonly allArmed: boolean;
+  /** The piece a gap in the arsenal sent him here for. */
+  readonly armFirst?: Piece;
+  /** What the last tap on arms or armor did. */
+  readonly armed: string;
   unfoldArming(): void;
   /** To the whole supply chain of the realm. Missing while the map does not tell of it. */
   readonly arsenal?: (from: string) => void;
@@ -103,22 +107,23 @@ export function cityPage(i: CityInput): Page {
   const train = h('section', { class: 'panel train' }, rows.length > 0 && kitChoice(rows, i.kit, i.pickKit), rows.length ? h('table', {}, h('thead', {}, h('tr', {}, h('td', {}, heading('Train', 'train')), head('Coin', 'Paid once, when the training begins.'), bronze && head('Bronze', 'Taken once, when the training begins: out of the stores here, and then out of those of your nearest cities that your own land joins to this one.'), head('Men', 'How many men of the region it takes. Horsemen and nobles count for more than one.'), head('Grain', 'What the unit eats every turn once it is trained.'), head('Turns', 'After so many turns the unit joins the garrison here. Call it out on the map.'), h('td', {}))), h('tbody', {}, ...rows.map(offer))) : heading('Train', 'train'),
     ...notes.map(wants));
   const next = near.free && keyed(button(`Next that can train: ${near.free.at.name}`, () => i.go(near.free!.at.id, 'training:next'), 'wide'), 'training:next');
-  const training = h('section', { class: 'panel' }, explained(h('div', { class: 'headline' }, heading('In training', 'training'), c.slots > 0 && h('b', { class: i.here.can ? 'good' : 'quiet', text: free ? `${num(free)} of ${num(c.slots)} free` : 'None free' })), `How many units can train here at a time depends on the size of the city.\nCancel\tIn the turn it began, ${bronze ? 'coin, bronze' : 'coin'} and men come back. Later the men do, and the coin${bronze ? ' and the bronze do' : ' does'} not.`),
+  const kitted = kitsTold(c.offers) || c.training.some(t => t.kit);
+  const training = h('section', { class: 'panel' }, explained(h('div', { class: 'headline' }, heading('In training', 'training'), c.slots > 0 && h('b', { class: i.here.can ? 'good' : 'quiet', text: free ? `${num(free)} of ${num(c.slots)} free` : 'None free' })), `How many units can train here at a time depends on the size of the city.\nCancel\tIn the turn it began, ${listed(['coin', ...(bronze ? ['bronze'] : []), ...(kitted ? ['arms', 'armor'] : []), 'men'])} come back. Later the men do, and the coin${kitted ? `, ${bronze ? 'the bronze, ' : ''}the arms and the armor do` : bronze ? ' and the bronze do' : ' does'} not.`),
     c.training.length > 0 && h('ul', { class: 'units' }, ...c.training.map(t => {
       const stop = keyed(button('Cancel', () => i.cancel(t.id, t.name)), `training:${t.id}`);
       stop.setAttribute('aria-label', `Cancel the ${t.name}`);
-      return h('li', {}, h('span', {}, t.name, h('small', { text: `Ready in ${many(t.turnsLeft, 'turn')}` })), stop);
+      return h('li', {}, h('span', {}, t.name, h('small', {}, `Ready in ${many(t.turnsLeft, 'turn')}`, kitMarks([t]))), stop);
     })), next);
   const men = c.men.most > 0 && h('section', { class: 'panel' }, explained(h('div', { class: 'headline' }, heading('Men to recruit', 'men'), h('span', {}, h('b', { text: num(c.men.now) }), ` of ${num(c.men.most)}, `, h('b', { class: c.men.grows < 0 ? 'flag' : '', text: signed(c.men.grows) }), ' next turn')),
     `${lord && lord.at.id !== at.id ? `All places in the region of ${lord.at.name} draw on the same men.` : 'All places in the region draw on the same men.'} They grow back each turn, faster with low taxes. With high taxes a region holds fewer, and those over that number leave.`));
   let refill: Node | false = false;
   if (c.refill) {
     const r = c.refill, b = keyed(button('', () => i.order({ kind: 'refill', place: at.id, units: r.units })), 'refill:all');
-    b.append('Make up losses', h('small', { text: `${many(r.coin, 'coin', 'coin')}, ${r.bronze ? `${num(r.bronze)} bronze, ` : ''}${many(r.men, 'man', 'men')}` }));
+    b.append('Make up losses', h('small', { text: `${many(r.coin, 'coin', 'coin')}, ${(['bronze', 'arms', 'armor'] as const).map(g => (r[g] ? `${num(r[g]!)} ${g}, ` : '')).join('')}${many(r.men, 'man', 'men')}` }));
     b.disabled = r.ok !== true;
-    refill = h('section', { class: 'panel' }, explained(h('div', { class: 'headline' }, heading('Losses', 'refill'), b), `Fills up the units inside and your armies that stand here, at once. If ${r.bronze ? 'coin, bronze' : 'coin'} or men run short, as many as there are. An army that takes in men marches no more this turn.`), r.ok !== true && h('p', { class: 'why', text: r.ok }));
+    refill = h('section', { class: 'panel' }, explained(h('div', { class: 'headline' }, heading('Losses', 'refill'), b), `Fills up the units inside and your armies that stand here, at once. If ${['coin', ...(['bronze', 'arms', 'armor'] as const).filter(g => r[g])].join(', ')} or men run short, as many as there are. An army that takes in men marches no more this turn.`), r.ok !== true && h('p', { class: 'why', text: r.ok }));
   }
-  const arming = armingOf({ city: c, units: i.present, open: i.allArmed, unfold: () => i.unfoldArming(), one: (u, p) => i.equip([u], p), all: (us, p) => i.equip(us, p), ...(i.arsenal && { arsenal: () => i.arsenal!('arming:arsenal') }) });
+  const arming = armingOf({ city: c, units: i.present, open: i.allArmed, unfold: () => i.unfoldArming(), one: (u, p) => i.equip([u], p), all: (us, p) => i.equip(us, p), did: i.armed, ...(i.armFirst && { first: i.armFirst }), ...(i.arsenal && { arsenal: () => i.arsenal!('arming:arsenal') }) });
   const units = at.garrison?.units ?? [], picked = units.filter(u => i.picked.has(u.id)), led = picked.some(u => TYPES[u.t as keyof typeof TYPES]?.cls === 'cap') ? 'under a general' : 'under a captain';
   // Send men out (Eric, Dec 24): pick them, and one press puts them on the map as an army.
   const everybody = keyed(button(picked.length === units.length ? 'Pick none' : 'Pick all', () => i.pick(picked.length === units.length ? [] : units.map(u => u.id))), 'pick:all');
@@ -143,7 +148,9 @@ export function cityPage(i: CityInput): Page {
   };
   const steps = [...step(near.before, '\u2039', 'The city before', 'before'), ...step(near.after, '\u203a', 'The next city', 'after')];
   const garden: Garden = { kind: at.kind, grow: () => i.grow(), jump: () => i.toGrowth(), ...(i.realm.tax !== 'low' && { taxes: () => i.go(null, 'tax') }) };
-  const growth = growthOf(c, garden), building = buildingsOf(c, { garden, picked: i.building, pick: b => i.look(b), erect: b => i.erect(b), abandon: () => i.abandon(), ...(i.arsenal && { arsenal: () => i.arsenal!('building') }) });
+  // Only the arsenal tells a smithy that is full from one that lacks something.
+  const full = new Set(c.smiths?.some(s => s.why) ? i.trade?.chain?.().works.filter(w => w.place === at.id && w.full).map(w => w.building) : []);
+  const growth = growthOf(c, garden), building = buildingsOf(c, { garden, picked: i.building, pick: b => i.look(b), erect: b => i.erect(b), abandon: () => i.abandon(), full, ...(i.arsenal && { arsenal: () => i.arsenal!('building') }) });
   // On a phone the third column is no box of its own: buildings stand between the units in training and the rest, beside the table.
   const rest = [c.slots > 0 && training, arming, men, refill, inside, brings].filter((x): x is HTMLElement => !!x);
   return {

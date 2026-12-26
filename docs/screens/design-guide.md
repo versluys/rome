@@ -127,7 +127,7 @@ The pictures are `growth-*.jpg`. No new colors but `#8089A3`, a lighter cold sto
 
 ## Proposed for metal, arms and the supply chain (#359)
 
-The pictures are `arsenal-*.jpg` and `arming-phone.jpg`. `arsenal-whole-*.jpg` show a chain written by hand, late in a good game; the others are from the engine. The window is called "Arsenal of Aquilar", or of whoever plays. Two other names were thought of: "The Sinews of War" and "From Ore to Arms".
+The pictures are `arsenal-*.jpg` and `arming-phone.jpg`. `arsenal-whole-*`, `arsenal-waiting-*` and `arsenal-dead-*` show chains written by hand; the others are from the engine. The window is called "Arsenal of Aquilar", or of whoever plays. Two other names were thought of: "The Sinews of War" and "From Ore to Arms".
 
 - **Metal is a river.** It comes out of the rock on the left and runs to the men on the right. The width is the amount a turn, on one scale for all of them, so that a thin river is a small one.
 - **Each metal has its color:** copper `#E2622B`, tin `#A9A3BC`, iron `#6F7DA6`. Bronze, arms and armor are gold. These colors are for metal only.
@@ -136,6 +136,10 @@ The pictures are `arsenal-*.jpg` and `arming-phone.jpg`. `arsenal-whole-*.jpg` s
 - **Foundries and forges burn** when they work, are dull gold when they stand still, and cold stone when there are none.
 - **A press on a part of the picture** opens it: its gap, its stores, and each mine or smithy. On a phone that lies over the half of the picture away from it.
 - **A whole chain** has no seals, a brighter range behind it, and its yield in large numbers. It says what it gives and not only that nothing is missing.
+- **No gap is not yet whole.** While he only has to wait, a gold ring holds the turns left. Otherwise it says what is still missing. Praise is for a chain that makes both arms and armor.
+- **A smithy whose city is full** is whole gold and says Full. Ember and hatching are for one that lacks something.
+- **On a phone the worst gap stands in words** in the picture, with its seal. A press tells what mends it.
+- **A price that is only for some says so:** "Arms for 2 of 14". Those who get them stand first, and afterwards their names are told.
 - **A sword is arms, a breastplate is armor**, in last light on the row of a unit. With a number when only some units of a kind have them.
 - **Plain training stays one tap.** Arms and armor are two switches over the table and stay as they are from city to city.
 - **Buildings are eight tiles** on a phone, four in a row, with the name under the picture.

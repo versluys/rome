@@ -53,7 +53,7 @@ export const START: Readonly<Record<FactionCode, SupplyView>> = { valley: AQUILA
 export const WHOLE: SupplyView = {
   mines: [...AQUILAR.mines.filter(m => m.by === 'valley'), mine('valley', 'tin', 'Gorman', '-5,38', false, 'antelope'), mine('valley', 'tin', 'Temescal', '3,41', true, 'bernardino'), mine('valley', 'iron', 'Le Cyr', '1,25', false, 'coso'), mine('valley', 'iron', 'Eagle Mountain', '16,34', true, 'eagle'), ...AQUILAR.mines.filter(m => m.by === 'basin')],
   works: [{ place: 'capital:gabriel', building: 'foundry', level: 2, makes: { bronze: 16 }, uses: { copper: 12, tin: 4 } }, { place: 'capital:shasta', building: 'forge', level: 2, makes: { arms: 6, armor: 4 }, uses: { iron: 10, bronze: 4 } }, { place: 'capital:moraga', building: 'forge', level: 1, makes: { arms: 4 }, uses: { iron: 4 } }],
-  goods: goods({ copper: [31, 0, 14, 0, 12, 2], tin: [9, 0, 4, 0, 4, 2], iron: [22, 0, 14, 0, 14, 1], bronze: [28, 0, 0, 16, 4, 7], arms: [26, 0, 0, 10, 0], armor: [14, 0, 0, 4, 0] }), men: { units: 34, arms: 29, armor: 17 }, gaps: [],
+  goods: goods({ copper: [31, 0, 14, 0, 12, 2], tin: [9, 0, 4, 0, 4, 2], iron: [22, 0, 14, 0, 14, 1], bronze: [28, 0, 0, 16, 4, 7], arms: [26, 0, 0, 10, 0], armor: [14, 0, 0, 4, 0] }), men: { units: 34, arms: 29, armor: 17 }, gaps: [], whole: true,
 };
 /** The middle of a hard one for Tallas: tin on the road and hanging on one road, one foundry at work, a forge going up. */
 export const HARD: SupplyView = {
@@ -67,3 +67,21 @@ export const HARD: SupplyView = {
 };
 /** Nothing at all, as after the last mine is lost. */
 export const NONE: SupplyView = { mines: [], works: [], goods: goods({}), men: { units: 3, arms: 0, armor: 0 }, gaps: [gap('source', 'iron', 'You have no mine, and nobody brings you iron.', 'Take a mine, or build a forge and your cities send for iron.')] };
+const iron = AQUILAR.mines.filter(m => m.by === 'valley' && m.metal === 'iron'), rest = AQUILAR.mines.filter(m => !iron.includes(m)), forge = { place: 'capital:gabriel', building: 'forge' } as const;
+const ARMOR = 'Armor takes a forge of level 2, iron and bronze.', BRONZE = 'Bronze takes a foundry, copper and tin.';
+/** Nothing is wrong, and nothing works yet: the first forge goes up. */
+export const WAITING: SupplyView = {
+  mines: AQUILAR.mines, works: [{ ...forge, level: 0, turnsLeft: 3, makes: {}, uses: {} }], goods: goods({ copper: [42, 0, 14, 0, 0], iron: [18, 0, 6, 0, 0] }), men: { units: 34, arms: 0, armor: 0 }, gaps: [], whole: false,
+  waits: [{ text: 'The forge in Gabriel is ready in 3 turns.', turns: 3, place: 'capital:gabriel' }], takes: { armor: ARMOR, bronze: BRONZE },
+};
+/** The only iron mine is lost, and the forge stands still, though somebody could sell him iron. */
+export const DEAD: SupplyView = {
+  mines: [...rest, ...iron.map(({ to: _, gives: __, ...m }) => ({ ...m, by: 'basin' as const }))], works: [{ ...forge, level: 1, makes: {}, uses: {}, why: 'It takes iron, and Gabriel can draw on none.' }],
+  goods: goods({ copper: [60, 0, 14, 0, 0], arms: [26, 0, 0, 0, 0] }), men: { units: 34, arms: 6, armor: 0 }, whole: false, takes: { arms: 'Arms take a forge and iron.', armor: ARMOR, bronze: BRONZE },
+  gaps: [gap('idle', 'iron', 'Your forge in Gabriel stands still for want of iron, and you mine none.', 'Tallas sells iron for 429 coin a load. The next caravan sets out when you end the turn.', { place: 'capital:gabriel' })],
+};
+/** Arms enough: the forge rests because the stores are full, and copper is lost for want of room. */
+export const FULL: SupplyView = {
+  mines: AQUILAR.mines, works: [{ ...forge, level: 1, makes: {}, uses: {}, full: true, why: 'Gabriel has 60 arms, and no room for more.' }],
+  goods: goods({ copper: [180, 0, 14, 0, 0], iron: [60, 0, 6, 0, 0], arms: [60, 0, 0, 0, 0] }).map(g => (g.good === 'copper' ? { ...g, spilt: 14 } : g.good === 'iron' ? { ...g, spilt: 2 } : g)), men: { units: 34, arms: 34, armor: 0 }, gaps: [], whole: false, waits: [], takes: { armor: ARMOR, bronze: BRONZE },
+};
