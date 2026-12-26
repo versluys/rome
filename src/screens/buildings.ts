@@ -22,6 +22,8 @@ export interface Yard {
   readonly arsenal?: () => void;
   /** Smithies here that make nothing because the city is full of what they make. That is well. */
   readonly full?: ReadonlySet<Building>;
+  /** What the elite still needs here: which building, and a line for its card. */
+  readonly elite?: { readonly building: Building; line(): HTMLElement };
 }
 
 export const buildingName = (b: Building): string => b.charAt(0).toUpperCase() + b.slice(1);
@@ -82,7 +84,7 @@ export function buildingsOf(c: CityView, y: Yard): HTMLElement | false {
     }
     return h('li', { class: `site ${state(b)}`, 'data-k': `building:${b.building}`, tabindex: '-1' }, picture(b.building),
       h('div', { class: 'tells' }, h('div', { class: 'name' }, h('h3', {}, term(name, joinTips(TIPS[b.building]), true)), pips(b, b === up)), b.does && h('p', { text: b.does }), ...smithLines(s, full(b)),
-        next ? h('p', { class: 'then' }, h('b', { text: `Level ${next.level}` }), ` ${next.does}`) : h('p', { class: 'quiet', text: b.end ?? 'It goes no higher.' }),
+        next ? h('p', { class: 'then' }, h('b', { text: `Level ${next.level}` }), ` ${next.does}`) : h('p', { class: 'quiet', text: b.end ?? 'It goes no higher.' }), y.elite?.building === b.building && y.elite.line(),
         next && next.ok !== true && next.ok !== shared && b !== up && h('p', { class: 'why', text: next.ok }),
         s?.why && !full(b) && y.arsenal && keyed(button('See your arsenal', y.arsenal, 'way'), `building:arsenal:${b.building}`)), build);
   };

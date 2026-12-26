@@ -99,7 +99,11 @@ export class App {
     const at = (k: string) => this.sheet.querySelector<HTMLElement>(`[data-k="${CSS.escape(k)}"]:not(:disabled)`);
     const el = at(key) ?? at(key.split(':')[0]!) ?? this.sheet.querySelector('h1');
     el?.focus({ preventScroll: true });
-    if (there) el?.scrollIntoView({ block: 'center' });
+    if (!there || !el) return;
+    el.scrollIntoView({ block: 'center' });
+    // The heading it stands under comes out from below the bar, as long as the thing itself stays in sight.
+    const over = el.closest('section')?.querySelector('h2'), bar = this.sheet.querySelector('.top')?.getBoundingClientRect().bottom ?? 0, hidden = over ? bar + 8 - over.getBoundingClientRect().top : 0;
+    if (hidden > 0 && el.getBoundingClientRect().bottom + hidden < this.sheet.getBoundingClientRect().bottom) this.sheet.scrollTop -= hidden;
   }
 
   /** The map cannot be reached by keyboard or read aloud while a page covers it. */
