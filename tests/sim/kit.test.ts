@@ -24,10 +24,10 @@ describe('what a kit does (#359)', () => {
     const stops = (t: string) => 1 - outfit(T[t]!, ARMOR).hurt;
     expect(stops('ta_levy')).toBeGreaterThan(stops('heavy')); expect(stops('heavy')).toBeGreaterThan(stops('al_axe'));
     expect(stops('ta_levy')).toBeGreaterThan(2.5 * stops('al_kiln'));
-    for (const t of Object.keys(T)) { expect(stops(t)).toBeGreaterThanOrEqual(KIT_LEAST - 1e-9); expect(stops(t)).toBeLessThan(0.2); }
+    for (const t of Object.keys(T).filter(t => !T[t]!.elite)) { expect(stops(t)).toBeGreaterThanOrEqual(KIT_LEAST - 1e-9); expect(stops(t)).toBeLessThan(0.2); }
   });
   it('arms change only blows and missiles dealt, armor only those received, and both are the two together', () => {
-    for (const t of Object.values(T)) {
+    for (const t of Object.values(T).filter(t => !t.elite)) { // an elite takes none: elites.test.ts
       const a = outfit(t, ARMS), m = outfit(t, ARMOR), b = outfit(t, BOTH);
       expect(a.hurt).toBe(1); expect(a.hit).toBe(1 + KIT_ARMS); expect([m.hit, m.shot]).toEqual([1, 1]);
       expect([b.hit, b.shot, b.hurt]).toEqual([a.hit, a.shot, m.hurt]); expect(b.val).toBeCloseTo((a.val * m.val) / t.val, 9);
