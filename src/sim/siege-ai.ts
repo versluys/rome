@@ -11,11 +11,11 @@ export function siegeMind(B: Host, R: SiegeRules) {
   /** Once a second. True when this side needs no other thoughts. */
   function think(side: Side, me: readonly Sq[], foes: readonly Sq[], A: Plan): boolean {
     const Z = B.S().siege!;
-    if (side === 1) { if (Z.gate.jars && R.under().length > 24) R.orderFire(1); return B.standing(side, me, foes, A); }
+    if (side === 1) { if (Z.gate.jars && (R.under().length > 24 || Z.engines.some(e => e.state === 'working'))) R.orderFire(1); return B.standing(side, me, foes, A); }
     if (Z.gate.state === 'down') return false;
     const foot = me.filter(u => u.T.cls === 'inf' && ready(u)), able = foot.length ? foot : me;
     if (B.S().t > 5 && !me.some(u => u.order.kind === 'siege')) {
-      const best = able.reduce((a, b) => (b.n * b.K.val > a.n * a.K.val ? b : a));
+      const best = able.find(u => u.tow) ?? able.reduce((a, b) => (b.n * b.K.val > a.n * a.K.val ? b : a));
       R.orderSiege([best], { kind: 'gate' });
     }
     const bows = me.filter(u => u.T.cls === 'archer' && B.unitAmmo(u) > 0);

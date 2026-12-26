@@ -836,6 +836,7 @@ export const SIM = (() => {
     S.armies.forEach((A, side) => { if (A.led === 'captain' && !S.captain[side]) captainLeads(side); });
     // an army that makes a stand, until half of the men it brought are dead (#301)
     S.stand = S.armies.map(A => !!A.stand);
+    if (S.siege) siege.engines();
     // where each side may set up before the start (#124)
     const placed = S.units.map(u => ({ side: u.side, x: u.cx, z: u.cz, deep: halfDepth(u) + u.T.rad }));
     S.pens = readPens(S.nav, placed, HALF); S.zones = layZones(placed, S.pens, HALF);
@@ -1156,6 +1157,7 @@ export const SIM = (() => {
     } else u.high = H(x, z);
     u.way = null; u.moving = false; u.lineSet = false; u.volPost = null; u.post = null;
     if (S.land && S.land.wet) { let w = 0; for (const s of u.soldiers) if (wetAt(S.land, s.x, s.z) === 1) w++; u.wade = w / u.n; }
+    if (S.siege) siege.placed(u); // its engine stands before it (#373)
   }
   function wide(u, files) { u.files = files; u.slim = 0; u.kept = true; assignSlots(u, true); }
   function orderPlace(u, x, z, facing, files) {
@@ -2003,7 +2005,7 @@ export const SIM = (() => {
         if (e) { s.target = e; s.state = 'fight'; }
         else { s.state = 'form'; s.target = null; }
       }
-      const p = slotPos(u, s);
+      const p = s.job ? siege.place(s) : slotPos(u, s); // at the ram or in the ranks (#373)
       if (S.nav) { clip(S.nav, u.cx, u.cz, p[0], p[1]); p[0] = S.nav.x; p[1] = S.nav.z; } // no place in the ranks on the far side of a wall
       if (S.land) { clipLand(S.land, u.cx, u.cz, p[0], p[1]); p[0] = S.land.x; p[1] = S.land.z; } // nor on steep ground (#229)
       if (s.state === 'fight' && s.target && s.target.alive) {
@@ -2130,7 +2132,7 @@ export const SIM = (() => {
           const front = dot > 0.2 && best.state !== 'rout';
           const def = (p.ap ? E.arm * 0.5 : E.arm) + (front ? E.shd + Fd.mFront : 0) + (best.state !== 'rout' ? Fd.mAll : 0);
           const pr = Math.max(0.04, Math.min(0.9, 0.55 + (p.atk - def) * 0.06)) * S.kMissile
-            * p.u.K.shot * (p.ap ? (1 + best.u.K.hurt) / 2 : best.u.K.hurt); // better arms and armor; a javelin goes through half of it (#359)
+            * (best.job ? siege.cover(best) : 1) * p.u.K.shot * (p.ap ? (1 + best.u.K.hurt) / 2 : best.u.K.hurt); // better arms and armor; a javelin goes through half of it (#359)
           best.u.fire += 1;
           if (rnd() < pr) { kill(best, p.u); S.proj.splice(i, 1); continue; }
         }
@@ -3011,15 +3013,24 @@ export const SIM = (() => {
   function setAI(side, v) { S.aiSides[side] = !!v; }
 
   // ---------- a shut gate (#373) ----------
+  /** The next point on the way of the ram or the roof: round the corners of the wall, and round steep ground and deep water. */
+  function rollWay(e, x, z, tx, tz) {
+    const h = route(S.nav, x, z, tx, tz); if (h) { tx = h.x; tz = h.z; }
+    const L = S.land; if (!L || (clear(L, x, z, tx, tz) && !(L.wet && overWater(L, x, z, tx, tz)))) return [tx, tz];
+    let w = e.path; if (!w || w.x !== tx || w.z !== tz) w = e.path = { x: tx, z: tz, i: 0, pts: findWay(L, x, z, tx, tz, WAY_CLIMB) };
+    while (w.i < w.pts.length - 1 && hypot(w.pts[w.i][0] - x, w.pts[w.i][1] - z) < 2) w.i++;
+    return w.pts[w.i] || [tx, tz];
+  }
   // The rules are in siege.ts, what the computer does in siege-ai.ts. This is all they get from here.
-  const lent = { S: () => S, half: () => HALF, rnd, H, event, kill, halt, told, moveAnchor, moveTo, holdLine, halfDepth, unitWidth, fitGate, unitAmmo, query, orderAttack, standing, giveCharge, clampXY };
-  const siege = siegeRules(lent), mind = siegeMind(lent, siege), { orderSiege, orderBreach, orderFire } = siege;
+  const lent = { S: () => S, half: () => HALF, rnd, H, event, kill, halt, told, moveAnchor, moveTo, holdLine, halfDepth, unitWidth, fitGate, unitAmmo, query, orderAttack, standing, giveCharge, clampXY,
+    ground: (x, z, dx, dz) => (S.land ? slopePace(gradeAt(S.land, x, z, dx, dz)) * (wetAt(S.land, x, z) ? FORD_PACE : 1) : 1), way: rollWay };
+  const siege = siegeRules(lent), mind = siegeMind(lent, siege), { orderSiege, orderBreach, orderFire, orderDrop } = siege;
 
   // ---------- order log and replay ----------
   // Every order a player gives goes through issue(), which stamps it with the current tick.
   // Replaying the log from the same seed reproduces the battle exactly.
   const ORDER_FNS = { orderMove, orderAttack, orderHalt, orderNextWave, setRun, setFire, setSkirm, setGuard, setLoose,
-    setSpecial, setWidth, turnUnits, setGroup, applyPreset, captainRally, start, setAI, orderPlace, orderSiege, orderBreach, orderFire };
+    setSpecial, setWidth, turnUnits, setGroup, applyPreset, captainRally, start, setAI, orderPlace, orderSiege, orderBreach, orderFire, orderDrop };
   const isUnit = a => a && typeof a === 'object' && Array.isArray(a.soldiers);
   function encode(a) {
     if (Array.isArray(a)) return { units: a.map(u => u.id) };
@@ -3073,7 +3084,7 @@ export const SIM = (() => {
     turnUnits: wrap('turnUnits'), setGroup: wrap('setGroup'), applyPreset: wrap('applyPreset'),
     captainRally: wrap('captainRally'), start: wrap('start'), setAI: wrap('setAI'),
     placeAt, orderPlace: wrap('orderPlace'),
-    orderSiege: wrap('orderSiege'), orderBreach: wrap('orderBreach'), orderFire: wrap('orderFire'), siegeWork: siege.siegeWork, wallPiece: siege.wallPiece,
+    orderSiege: wrap('orderSiege'), orderBreach: wrap('orderBreach'), orderFire: wrap('orderFire'), orderDrop: wrap('orderDrop'), siegeWork: siege.siegeWork, wallPiece: siege.wallPiece,
     get S() { return S; },
   };
 })();

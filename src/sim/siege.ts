@@ -2,9 +2,9 @@
 //
 // battle.ts calls this file from a few places, and only in a battle with `BattleConfig.siege`. Without one nothing here runs and no
 // random number is drawn, so every other battle stays the same to the last bit. What the computer does with it is in siege-ai.ts.
-import type { BreachView, GateState, GateView, SiegeSpec, SiegeTarget, SiegeWork, Side, UnitType, Wall } from '../shared/battle';
-import { atan2, hypot } from './dmath';
-import { blocked, gateDepth, gateSide, nearWall, pieceAt, route, siegeNav, walk, WALL_CLEAR, without, type Gate, type Nav } from './walls';
+import type { BreachView, EngineView, GateState, GateView, SiegeSpec, SiegeTarget, SiegeWork, Side, UnitType, Wall } from '../shared/battle';
+import { atan2, cos, hypot, PI, sin } from './dmath';
+import { blocked, clip, gateDepth, gateSide, nearWall, pieceAt, route, siegeNav, walk, WALL_CLEAR, without, type Gate, type Nav } from './walls';
 
 // Every number in this file is a guess from docs/units/siege-options.md, or was tuned from there by measuring (docs/sim-spec.md, "Sieges").
 
@@ -35,7 +35,7 @@ export const SHOOT_FROM = 0.82;
 /** Height of the walk above the gate (metres). */
 export const WATCH_HEIGHT = 7;
 /** A jar of fire: seconds in the air, seconds until the next, the ground it sets on fire (radius, metres), how long that burns, and the chance a second that a man in it dies. */
-export const JAR_FALL = 1, JAR_NEXT = 6, BLAZE_WIDE = 3.5, BLAZE_TIME = 9, BLAZE_KILLS = 0.09;
+export const JAR_FALL = 1, JAR_NEXT = 6, BLAZE_WIDE = 3.5, BLAZE_TIME = 8, BLAZE_KILLS = 0.06;
 /** The door for a sally shuts this long after the last friend is through (seconds), and never on anybody who stands within DOOR_CLEAR metres of its line. */
 export const DOOR_WAIT = 10, DOOR_CLEAR = 3;
 /** The door opens for a unit that is this near to it (metres). */
@@ -44,6 +44,29 @@ export const DOOR_NEAR = 26;
 export const SALLY_NEAR = 35;
 /** It forms up this far before the door (metres), and goes on when four men in five are out, or after so many seconds. */
 export const SALLY_FORM = 6, SALLY_TIME = 15;
+
+/** The ram takes RAM_RATE of the gate's strength a second with a full crew of CREW men, and fewer in proportion. Under CREW_LEAST nothing moves. CREW_ROLL men roll it at full pace. */
+export const RAM_RATE = 10, CREW = 24, CREW_LEAST = 8, CREW_ROLL = 16;
+/** Strength of the ram and of the sappers' roof, how fast they roll (metres a second) and turn (radians a second). */
+export const ENGINE_FULL = 500, ENGINE_PACE = 1.1, ENGINE_TURN = 0.35;
+/** From the gate's line to the middle of the ram at work, and from the middle of an engine to the front rank of the unit behind it (metres). It turns onto the road to the gate RAM_ROAD metres before it. */
+export const RAM_AT = 5.5, ENGINE_AHEAD = 7, RAM_ROAD = 30;
+/** Where the crew stands under the roof: four files and six ranks, metres from its middle. */
+const CREW_FILES = [-0.9, 0.9, -1.75, 1.75], CREW_RANK = 1.25;
+/** Under the roof an arrow or a jar of fire kills this share of the men it would kill in the open. */
+export const ROOF_COVER = 0.2;
+/** Of the stones that come down on the roof this share does it harm, and how much. As rarely a man under it dies. */
+export const ROOF_HIT = 0.25, ROOF_HURT = 20, ROOF_MAN = 0.12;
+/** An engine on fire loses BURN of its strength a second. DOWSE_MEN men beside it put the fire out in DOWSE_TIME seconds, fewer take longer; they do not work meanwhile. */
+export const BURN = 8, DOWSE_MEN = 12, DOWSE_TIME = 10;
+/** Men of a sally at an engine: this many, twice as many as its own men there, set it on fire after TORCH_TIME seconds. Each of them hacks HACK of its strength away a second. */
+export const TORCH_MEN = 5, TORCH_TIME = 3, HACK = 0.15;
+
+/** The ram or the sappers' roof: what the contract shows, and what this file remembers. */
+export interface Engine extends Open<EngineView> {
+  /** The unit that has it. */ u: Sq | null; /** How far the fire is put out, 0 to 1, and how long torches have been held to it. */ dowse: number; torch: number;
+  /** It stands where it works. */ there: boolean; /** The roof: where it stops, and the middle of the piece of wall it digs to. */ goal?: { x: number; z: number; tx: number; tz: number };
+}
 
 /** Something that falls from the gate, for Render: from (x, z) to (tx, tz), thrown at `t` and down at `land`. It stays in the list for 2 seconds after that. */
 export interface Falling { readonly kind: 'stone' | 'jar'; readonly x: number; readonly z: number; readonly tx: number; readonly tz: number; readonly t: number; readonly land: number; down: boolean }
@@ -55,15 +78,16 @@ export interface Man {
   readonly u: Sq; readonly side: Side; alive: boolean; state: string; x: number; z: number; a: number; vx: number; vz: number; readonly rad: number; hp: number;
   ammo: number; mcd: number; lunge: number; chg: number; fleeX: number; rank: number; file: number;
   /** Where a man in flight runs who cannot get home, and until when that holds. */ away?: { x: number; z: number; t: number } | null;
+  /** His place at an engine. */ job?: { e: Engine; i: number } | null;
 }
 /** What a unit was told to do. `siege`: work at a gate or an engine. */
-export interface Order { kind: string; x?: number; z?: number; target?: Sq; fa?: number; does?: SiegeWork['does']; auto?: boolean; /** A sally: when its men began to stream out, and whether they are out. */ t?: number; past?: boolean }
+export interface Order { kind: string; x?: number; z?: number; target?: Sq; fa?: number; does?: SiegeWork['does']; auto?: boolean; /** The engine it is about. */ e?: Engine; /** A sally: when its men began to stream out, and whether they are out. */ t?: number; past?: boolean }
 /** One unit, as this file needs it. */
 export interface Sq {
   readonly id: number; readonly side: Side; readonly name: string; readonly T: UnitType; readonly K: { readonly val: number }; state: string; mlabel: string; morale: number;
   n: number; readonly start: number; killed: number; cx: number; cz: number; mx: number; mz: number; a: number; ta: number; readonly soldiers: Man[];
   order: Order; engaged: boolean; moving: boolean; running: boolean; charged: boolean; runToggle: boolean; waverT: number; files: number; curFiles: number; depth: number;
-  homeX: number; homeZ: number; fire: number; form: string; told: number; gate: { k: number } | null; pContactN: number;
+  homeX: number; homeZ: number; fire: number; form: string; readonly F: { readonly speed: number }; told: number; /** The engine it has. */ tow?: Engine | null; gate: { k: number } | null; pContactN: number;
   /** Its place before a shut gate, while it waits there. */ wait?: { tick: number; col: number; row: number; sgn: number } | null;
 }
 /** The battle, as this file needs it. */
@@ -80,6 +104,7 @@ export interface Host {
   halt(u: Sq): void; told(us: readonly Sq[], halted: boolean): void; moveAnchor(u: Sq, x: number, z: number, dt: number, attack: boolean): void; holdLine(u: Sq, dt: number, speed: number): void;
   moveTo(u: Sq, x: number, z: number, fa: number | undefined, run: boolean, extra?: object): void; unitWidth(u: Sq): number; orderAttack(us: readonly Sq[], target: Sq): void;
   /** The computer's standing army at one gate (battle.ts). */ standing(side: Side, me: readonly Sq[], foes: readonly Sq[], A: Plan): boolean; giveCharge(u: Sq, seconds: number): void; clampXY(v: number): number;
+  /** What the ground leaves of a pace, on the way (dx, dz) from (x, z). */ ground(x: number, z: number, dx: number, dz: number): number; /** The next point on the way of something that rolls. */ way(e: object, x: number, z: number, tx: number, tz: number): [number, number];
   halfDepth(u: Sq): number; fitGate(u: Sq, g: Gate): void; unitAmmo(u: Sq): number; query(x: number, z: number, r: number, fn: (o: Man) => void): void;
 }
 
@@ -87,7 +112,7 @@ type Open<T> = { -readonly [K in keyof T]: T[K] };
 export interface SiegeGate extends Open<GateView> { state: GateState; /** The unit whose turn it is to cut. */ cutter: Sq | null; /** Strength it loses a second just now, and the men with axes at it. */ rate: number; axes: number; /** How hard the watch is shot at (PIN_DOWN). */ pin: number; /** Seconds until the next stone, and the times of the last jar and of the last friend at the door. */ stoneT: number; jarT: number; doorT: number }
 /** `S.siege`: what the contract shows of it, and what this file remembers. */
 export interface Siege {
-  readonly gate: SiegeGate; engines: never[]; breaches: BreachView[]; readonly spec: SiegeSpec; falling: Falling[]; blazes: Blaze[];
+  readonly gate: SiegeGate; engines: Engine[]; breaches: BreachView[]; readonly spec: SiegeSpec; falling: Falling[]; blazes: Blaze[];
   /** The side of the gate's line where the attacker stands: +1 where its normal points, else -1. */ readonly out: number;
 }
 
@@ -121,6 +146,25 @@ export function siegeRules(B: Host) {
       engines: [], breaches: [], spec, falling: [], blazes: [], out: gateDepth(G, 0, -B.half()) > 0 ? 1 : -1, // side 0 comes from the south, as ever
     };
   }
+  /** After the units are placed: the ram and the roof stand before a unit of foot each, the ram's nearest to the middle, the roof's next to it. */
+  function engines(): void {
+    const S = B.S(), Z = the(), g = Z.gate, mine = S.units.filter(u => u.side === 0 && u.n > 0 && foot(u)), inf = mine.filter(u => u.T.cls === 'inf');
+    const line = (inf.length ? inf : mine).sort((a, b) => Math.abs(side(a.cx, a.cz)) - Math.abs(side(b.cx, b.cz)) || a.id - b.id);
+    const kinds: EngineView['kind'][] = []; if (Z.spec.ram) kinds.push('ram'); if (Z.spec.roof) kinds.push('roof');
+    kinds.forEach((kind, i) => {
+      const u = line[i] ?? line[0] ?? null, free = u && !u.tow ? u : null;
+      const e: Engine = { id: i, kind, x: g.x + (i ? 12 : -12), z: g.z, facing: facing(true), state: 'idle', unit: null, crew: 0, strength: ENGINE_FULL, full: ENGINE_FULL, fire: 0, eta: null, u: null, dowse: 0, torch: 0, there: false };
+      if (!free) { const [x, z] = before(160, i * 20); e.x = x; e.z = z; }
+      Z.engines.push(e); if (free) { give(e, free); placed(free); }
+    });
+  }
+  /** Before the start: its engine stands before unit u wherever it is put, crew and all. */
+  function placed(u: Sq): void {
+    const e = u.tow; if (!e || B.S().started) return;
+    const k = B.halfDepth(u) + ENGINE_AHEAD; e.x = u.cx + sin(u.a) * k; e.z = u.cz + cos(u.a) * k; e.facing = u.a;
+    man(e); for (const s of u.soldiers) if (s.job) { const [x, z] = place(s); s.x = x; s.z = z; }
+  }
+
   /** The ways through the walls have changed. */
   function ways(): void {
     const S = B.S(); S.nav = siegeNav(S.walls, B.half(), S.nav!.gates, the().gate.state);
@@ -131,7 +175,8 @@ export function siegeRules(B: Host) {
   function gateFalls(): void {
     const g = the().gate; g.strength = 0; g.rate = 0; g.eta = null; g.state = 'down'; g.cutter = null; g.watch = false;
     ways(); B.event(0, 'The gate is down!', 'gate');
-    for (const u of B.S().units) if (u.order.kind === 'siege' && ready(u)) B.halt(u);
+    for (const e of the().engines) if (e.kind === 'ram' && !over(e)) { if (e.there) e.state = 'done'; leave(e); }
+    for (const u of B.S().units) if (u.order.kind === 'siege' && !u.order.e && ready(u)) B.halt(u);
   }
   /** Men with axes at the gate: in the ranks of a unit that cuts, close to it, and not in a fight. */
   function countAxes(): number {
@@ -159,7 +204,7 @@ export function siegeRules(B: Host) {
     if (Z.falling.length && S.t > Z.falling[0]!.land + 2) Z.falling.shift();
     if (Z.blazes.length && S.tick % 10 === 0) {
       Z.blazes = Z.blazes.filter(b => S.t < b.until);
-      for (const b of Z.blazes) B.query(b.x, b.z, b.r, s => { if (s.alive && hypot(s.x - b.x, s.z - b.z) < b.r) { if (B.rnd() < BLAZE_KILLS / 3) B.kill(s, null); else s.u.fire += 0.05; } });
+      for (const b of Z.blazes) B.query(b.x, b.z, b.r, s => { if (s.alive && hypot(s.x - b.x, s.z - b.z) < b.r) { if (B.rnd() < BLAZE_KILLS / 3 * cover(s)) B.kill(s, null); else s.u.fire += 0.05; } });
     }
   }
   function stoneLands(f: Falling): void {
@@ -167,11 +212,13 @@ export function siegeRules(B: Host) {
     B.query(f.tx, f.tz, 1, s => { const d = hypot(s.x - f.tx, s.z - f.tz); if (s.alive && d < hd) { hd = d; hit = s; } });
     if (!hit) return;
     const m: Man = hit; m.u.fire += 1;
+    if (cover(m) < 1) { if (B.rnd() < ROOF_HIT) hurt(m.job!.e, ROOF_HURT); else if (B.rnd() < ROOF_MAN) B.kill(m, null); return; }
     if (B.rnd() < STONE_KILLS * (m.u.form === 'testudo' ? 0.5 : 1)) B.kill(m, null);
   }
-  function jarLands(f: Falling): void { the().blazes.push({ x: f.tx, z: f.tz, r: BLAZE_WIDE, until: B.S().t + BLAZE_TIME }); }
+  function jarLands(f: Falling): void { for (const e of the().engines) if (hypot(e.x - f.tx, e.z - f.tz) < BLAZE_WIDE + 2) ignite(e); the().blazes.push({ x: f.tx, z: f.tz, r: BLAZE_WIDE, until: B.S().t + BLAZE_TIME }); }
   /** Where a jar would come down now: where the enemies under the gate stand thickest. Null when nobody is there. */
   function jarAt(): [number, number] | null {
+    for (const e of the().engines) if (!over(e) && e.fire <= 0 && out(e.x, e.z) < STONE_DEEP + 3 && Math.abs(side(e.x, e.z)) < the().gate.width / 2 + 3) return [e.x, e.z];
     const men = under(); let best: [number, number] | null = null, bn = 0;
     for (let i = 0; i < men.length; i += Math.max(1, Math.floor(men.length / 12))) { const m = men[i]!, k = men.filter(o => hypot(o.x - m.x, o.z - m.z) < BLAZE_WIDE).length; if (k > bn) { bn = k; best = [m.x, m.z]; } }
     return best;
@@ -192,6 +239,98 @@ export function siegeRules(B: Host) {
       s.ammo--; s.mcd = M.reload * (0.75 + B.rnd() * 0.5); s.a = atan2(dx, dz);
       g.pin += Math.max(0.3, 1 - d / PIN_FAR);
     }
+  }
+
+  // ---------- the ram, and the roof of the sappers ----------
+  const over = (e: Engine) => e.state === 'burned' || e.state === 'done' || e.state === 'lit';
+  function give(e: Engine, u: Sq): void { if (e.u) leave(e); if (u.tow) leave(u.tow); e.u = u; e.unit = u.id; u.tow = e; man(e); }
+  /** Its unit lets go of it. */
+  function leave(e: Engine): void {
+    const u = e.u; if (!u) return;
+    for (const s of u.soldiers) s.job = null;
+    u.tow = null; e.u = null; e.unit = null; e.crew = 0;
+    if (u.order.kind === 'siege' && u.order.does === 'bring' && ready(u)) B.halt(u);
+  }
+  /** Fills the places of its crew with the men of its unit who are nearest. */
+  function man(e: Engine): void {
+    const u = e.u!, used = new Set<number>(), free: Man[] = [];
+    for (const s of u.soldiers) { if (!s.alive || s.state === 'rout') { s.job = null; continue; } if (s.job) used.add(s.job.i); else free.push(s); }
+    if (used.size >= CREW || !free.length) return;
+    const far = (s: Man) => hypot(s.x - e.x, s.z - e.z); free.sort((a, b) => far(a) - far(b));
+    for (let i = 0, k = 0; i < CREW && k < free.length; i++) if (!used.has(i)) free[k++]!.job = { e, i };
+  }
+  /** Where a man of the crew has his place. */
+  function place(s: Man): [number, number] {
+    const { e, i } = s.job!, lx = CREW_FILES[i % 4]!, lz = (Math.floor(i / 4) - 2.5) * CREW_RANK, c = cos(e.facing), n = sin(e.facing);
+    return [e.x + lx * c + lz * n, e.z - lx * n + lz * c];
+  }
+  /** Is he at his place, and not in a fight? */
+  const atWork = (s: Man): boolean => { if (!s.job || !s.alive || s.state !== 'form') return false; const [x, z] = place(s); return hypot(s.x - x, s.z - z) < 3; };
+  /** What a roof over his head leaves of the chance that an arrow or fire kills him. */
+  const cover = (s: Man): number => (s.job && s.job.e.state !== 'burned' && hypot(s.x - s.job.e.x, s.z - s.job.e.z) < 5 ? ROOF_COVER : 1);
+  function ignite(e: Engine): void { if (e.fire <= 0 && !over(e)) { e.fire = e.strength / BURN; e.dowse = 0; B.event(0, e.kind === 'ram' ? 'The ram is on fire!' : "The sappers' roof is on fire!", 'fire'); } }
+  function hurt(e: Engine, by: number): void {
+    if (over(e)) return;
+    e.strength -= by; if (e.strength > 0) return;
+    e.strength = 0; e.state = 'burned'; e.fire = 0; e.eta = null; leave(e); B.event(0, e.kind === 'ram' ? 'The ram is lost' : "The sappers' roof is lost", 'engine');
+  }
+  /** Rolls e toward (x, z) as fast as its crew can. True once it stands there. */
+  function roll(e: Engine, x: number, z: number, face: number | null, dt: number): boolean {
+    const d = hypot(x - e.x, z - e.z);
+    if (d < 0.3) { if (face !== null) e.facing = turned(e.facing, face, dt); return face === null || Math.abs(diff(e.facing, face)) < 0.1; }
+    const [wx, wz] = B.way(e, e.x, e.z, x, z), dx = wx - e.x, dz = wz - e.z, l = hypot(dx, dz) || 1, want = d < 6 && face !== null ? face : atan2(dx, dz);
+    e.facing = turned(e.facing, want, dt); e.state = 'rolling';
+    if (e.crew < CREW_LEAST || (Math.abs(diff(e.facing, atan2(dx, dz))) > 0.6 && d > 3)) { e.eta = null; return false; }
+    const v = ENGINE_PACE * Math.min(1, e.crew / CREW_ROLL) * B.ground(e.x, e.z, dx / l, dz / l), st = Math.min(l, v * dt);
+    e.x += dx / l * st; e.z += dz / l * st; e.eta = d / Math.max(0.1, v);
+    return false;
+  }
+  const diff = (a: number, b: number) => { let d = b - a; while (d > PI) d -= 2 * PI; while (d < -PI) d += 2 * PI; return d; };
+  const turned = (a: number, b: number, dt: number) => a + Math.max(-ENGINE_TURN * dt, Math.min(ENGINE_TURN * dt, diff(a, b)));
+  function engineStep(e: Engine, dt: number): void {
+    const S = B.S(), slow = (S.tick + e.id * 5) % 10 === 0;
+    if (over(e)) { if (e.u) leave(e); return; }
+    // its unit is gone, or was told to fight or to do something else: the engine stands where it is
+    const u = e.u; if (u && (!ready(u) || u.order.kind === 'attack' || (u.order.kind === 'siege' && u.order.does !== 'bring'))) leave(e);
+    if (e.u && slow) { man(e); let k = 0; for (const s of e.u.soldiers) if (atWork(s)) k++; e.crew = k; }
+    if (!e.u && e.state !== 'ready') { e.state = 'idle'; e.eta = null; }
+    if (slow) heat(e, dt * 10);
+    if (e.fire > 0) { hurt(e, BURN * dt); if (over(e)) return; e.fire = e.strength / BURN; }
+    if (!e.u) return;
+    const o = e.u.order;
+    if (o.kind === 'siege') { if (!e.u.engaged) (e.kind === 'ram' ? ram : roof)(e, dt); }
+    else if (e.kind === 'ram' || !e.there) { // it goes where its unit goes, a little ahead of it
+      const k = B.halfDepth(e.u) + ENGINE_AHEAD, x = e.u.cx + sin(e.u.a) * k, z = e.u.cz + cos(e.u.a) * k;
+      clip(S.nav!, e.u.cx, e.u.cz, x, z, RAM_AT); e.there = false;
+      if (e.u.moving || hypot(S.nav!.x - e.x, S.nav!.z - e.z) > 4) roll(e, S.nav!.x, S.nav!.z, e.u.a, dt); else { e.state = 'idle'; e.eta = null; }
+    }
+  }
+  /** Fire and torches at an engine, three times a second. */
+  function heat(e: Engine, dt: number): void {
+    let own = 0, foes = 0;
+    B.query(e.x, e.z, 6, s => { if (!s.alive || s.state === 'rout' || hypot(s.x - e.x, s.z - e.z) > 6) return; if (s.side === 0) { if (s.state === 'form') own++; } else if (s.u.order.e === e) foes++; });
+    if (foes) { hurt(e, HACK * Math.min(CREW, foes) * dt); if (foes >= TORCH_MEN && foes > 2 * own) { e.torch += dt; if (e.torch >= TORCH_TIME) ignite(e); } } else e.torch = 0;
+    if (e.fire > 0 && own && foes <= own) { e.dowse += dt * Math.min(1, own / DOWSE_MEN) / DOWSE_TIME; if (e.dowse >= 1) { e.fire = 0; e.dowse = 0; } }
+  }
+  /** Its men at work, less those who fight a fire. */
+  const hands = (e: Engine) => (e.crew < CREW_LEAST ? 0 : Math.max(0, e.crew - (e.fire > 0 ? DOWSE_MEN : 0)));
+  function ram(e: Engine, dt: number): void {
+    const g = the().gate; if (g.state === 'down') { e.state = 'done'; e.eta = null; leave(e); return; }
+    if (!e.there) {
+      const d = out(e.x, e.z), k = side(e.x, e.z), [rx, rz] = before(RAM_ROAD, 0), [x, z] = before(RAM_AT, 0);
+      if (d > RAM_ROAD + 1 || (Math.abs(k) > 2 && d > RAM_AT + 1)) { roll(e, rx, rz, null, dt); if (e.eta !== null) e.eta += RAM_ROAD / ENGINE_PACE; }
+      else e.there = roll(e, x, z, facing(true), dt);
+      return;
+    }
+    e.state = 'working'; e.eta = g.eta;
+    if (hands(e)) for (const s of e.u!.soldiers) if (s.job && s.alive && (B.S().tick + s.job.i) % 75 < 4) s.lunge = 1;
+  }
+  function roof(e: Engine, _dt: number): void { e.state = 'idle'; }
+  /** The unit behind an engine: it follows, and stands a little back while the crew works. */
+  function follow(u: Sq, e: Engine, dt: number): void {
+    const k = B.halfDepth(u) + ENGINE_AHEAD, x = e.x - sin(e.facing) * k, z = e.z - cos(e.facing) * k, far = hypot(x - u.cx, z - u.cz);
+    if (far > 1.5 || u.moving) B.moveAnchor(u, x, z, dt, true); else u.moving = false;
+    u.ta = far > 15 ? atan2(x - u.cx, z - u.cz) : e.facing;
   }
 
   // ---------- the door ----------
@@ -221,6 +360,7 @@ export function siegeRules(B: Host) {
       if (g.cutter && (!all.includes(g.cutter) || (g.cutter.n < g.cutter.start * CUT_WORN && all.some(u => u.n / u.start > g.cutter!.n / g.cutter!.start + 0.1)))) g.cutter = null;
       if (!g.cutter && all.length) g.cutter = all.reduce((a, b) => (worn(b) - worn(a) || at(b) - at(a)) < 0 ? b : a);
       g.axes = countAxes(); g.rate = CUT_RATE * g.axes / CUT_MEN;
+      for (const e of the().engines) if (e.kind === 'ram' && e.there && e.state === 'working' && e.u && !e.u.engaged) g.rate += RAM_RATE * hands(e) / CREW;
       g.eta = g.rate > 0 ? g.strength / g.rate : null;
     }
     g.strength -= g.rate * dt; if (g.eta !== null) g.eta = Math.max(0, g.eta - dt);
@@ -251,6 +391,7 @@ export function siegeRules(B: Host) {
   const spotOf = (u: Sq, col: number, row: number, sgn: number): [number, number] => before(sgn * (WAIT_BACK + B.halfDepth(u) + (row + (col ? 0 : 1)) * WAIT_ROW), col * WAIT_SIDE);
   /** No way leads where u is sent: the next point on its way to its place before the gate, and it faces the gate there. */
   function wait(u: Sq): [number, number] {
+    if (u.tow?.kind === 'ram' && u.order.kind === 'move') { u.order = { kind: 'siege', does: 'bring', e: u.tow }; return [u.cx, u.cz]; } // sent through the gate with the ram: it brings it there
     const [x, z] = waitPlace(u), h = route(B.S().nav!, u.cx, u.cz, x, z), px = h ? h.x : x, pz = h ? h.z : z;
     u.ta = hypot(x - u.cx, z - u.cz) < 25 ? facing(out(u.cx, u.cz) >= 0) : atan2(px - u.cx, pz - u.cz);
     return [px, pz];
@@ -267,7 +408,7 @@ export function siegeRules(B: Host) {
     return false;
   }
   /** What the ground and its load leave of a unit's pace. */
-  const pace = (u: Sq) => (rubble(u.cx, u.cz) ? RUBBLE_PACE : 1);
+  const pace = (u: Sq) => (rubble(u.cx, u.cz) ? RUBBLE_PACE : 1) * (u.tow && u.order.kind !== 'siege' ? Math.min(1, ENGINE_PACE / ((u.running ? u.T.run : u.T.walk) * u.F.speed)) : 1);
   const wallPiece = (x: number, z: number): Wall | null => (B.S()?.siege && Number.isFinite(x) && Number.isFinite(z) ? pieceAt(B.S().walls, x, z, B.half())?.piece ?? null : null);
   /** The piece of wall at this point falls. */
   function breach(x: number, z: number, by: BreachView['by']): boolean {
@@ -309,15 +450,23 @@ export function siegeRules(B: Host) {
     if (at.kind === 'gate') {
       if (g.state === 'down') return null;
       if (u.side === 1) return out(u.cx, u.cz) < 0 && prey(u) ? { does: 'sally', eta: null } : null;
+      if (u.tow?.kind === 'ram') return { does: 'bring', eta: timeOf(u.tow) };
       if (u.T.mis && B.unitAmmo(u) > 0) return { does: 'shoot', eta: null };
       const [x, z] = before(4, 0); if (!reaches(u, x, z)) return null;
       if (foot(u) || noFoot(u)) return { does: 'cut', eta: secondsTo(u, x, z) + g.strength / (CUT_RATE * Math.min(1, u.n / CUT_MEN)) };
     }
+    if (at.kind === 'engine') {
+      const e = Z.engines.find(k => k.id === at.id); if (!e || over(e)) return null;
+      if (u.side === 0) return e.u === u || !foot(u) || !reaches(u, e.x, e.z) ? null : { does: 'take', eta: secondsTo(u, e.x, e.z) };
+      return { does: reaches(u, e.x, e.z) ? 'wreck' : 'sally', eta: null };
+    }
     return null;
   }
-  /** The nearest enemy unit outside for a sally at the gate. */
-  function prey(u: Sq): Sq | null {
-    const S = B.S(), g = the().gate; let best: Sq | null = null, bd = 1e9;
+  /** Seconds until the ram that u has breaks the gate. */
+  const timeOf = (e: Engine) => (e.there ? 0 : hypot(e.x - the().gate.x, e.z - the().gate.z) / ENGINE_PACE) + the().gate.strength / RAM_RATE;
+  /** The nearest enemy unit outside for a sally at the gate, or at engine `e`. */
+  function prey(u: Sq, e?: Engine): Sq | null {
+    const S = B.S(), g = e ?? the().gate; let best: Sq | null = null, bd = 1e9;
     for (const o of S.units) { if (o.side === u.side || !ready(o) || out(o.mx, o.mz) < 0 || hypot(o.mx - g.x, o.mz - g.z) > SALLY_NEAR) continue; const d = hypot(o.mx - u.cx, o.mz - u.cz); if (d < bd) { bd = d; best = o; } }
     return best;
   }
@@ -340,7 +489,7 @@ export function siegeRules(B: Host) {
     if (!o.past) {
       if (o.t === undefined) {
         const [x, z] = before(-(d + 4), 0); u.running = u.form === 'normal'; B.moveAnchor(u, x, z, dt, true); u.ta = facing(false);
-        if (!prey(u)) { goHome(u); return; }
+        if (o.e ? over(o.e) : !prey(u)) { goHome(u); return; }
         if (g.state === 'shut' || hypot(u.cx - x, u.cz - z) > 6) return;
         o.t = B.S().t;
       }
@@ -350,23 +499,36 @@ export function siegeRules(B: Host) {
       o.past = true; u.charged = false;
     }
     if (u.engaged) { u.moving = false; B.holdLine(u, dt, 0.6); return; }
-    const f = prey(u); if (f) goAt(u, f, dt); else goHome(u);
+    wreck(u, dt);
+  }
+  /** Outside: at the enemy who guards the engine, then with torches at the engine until it is gone. */
+  function wreck(u: Sq, dt: number): void {
+    const e = u.order.e, f = prey(u, e);
+    if (!e) { if (f) goAt(u, f, dt); else goHome(u); return; }
+    if (over(e)) { goHome(u); return; }
+    const d = hypot(e.x - u.cx, e.z - u.cz), guard = f && hypot(f.mx - e.x, f.mz - e.z) < SALLY_NEAR / 2 + 6;
+    if (guard && e.fire <= 0) { goAt(u, f, dt); return; }
+    if (d > 1.5) { u.running = true; u.ta = atan2(e.x - u.cx, e.z - u.cz); B.moveAnchor(u, e.x, e.z, dt, true); } else u.moving = false;
   }
   function goHome(u: Sq): void { B.moveTo(u, u.homeX, u.homeZ, facing(false), true); }
   function orderSiege(us: readonly Sq[], at: SiegeTarget): void {
     if (!B.S().siege || !Array.isArray(us)) return;
+    let e = at?.kind === 'engine' ? B.S().siege!.engines.find(k => k.id === at.id) : undefined;
+    if (e && us.length > 1 && us[0]!.side === 0) { const k = e, d = (u: Sq) => hypot(u.mx - k.x, u.mz - k.z); us = us.filter(u => siegeWork(u, at)).sort((a, b) => d(a) - d(b) || a.id - b.id).slice(0, 1); } // one unit takes it, the nearest
     for (const u of us) {
-      const w = siegeWork(u, at); if (!w) continue;
+      const w = siegeWork(u, at); if (!w) continue; if (w.does === 'bring') e = u.tow!;
       B.told([u], false); if (u.order.kind !== 'siege') B.halt(u);
-      u.order = { kind: 'siege', does: w.does }; u.running = u.runToggle; u.wait = null;
+      u.order = { kind: 'siege', does: w.does, ...(e && { e }) }; u.running = u.runToggle; u.wait = null;
     }
   }
+  function orderDrop(us: readonly Sq[]): void { if (B.S().siege && Array.isArray(us)) for (const u of us) if (u.tow) { const e = u.tow; B.told([u], false); leave(e); } }
   function orderBreach(x: number, z: number): void { const S = B.S(); if (S.siege?.spec.trial && !S.over && Number.isFinite(x) && Number.isFinite(z)) breach(x, z, 'trial'); }
 
   /** One tick of a unit whose order is work at the gate. */
   function work(u: Sq, dt: number): void {
     const Z = the(), g = Z.gate, o = u.order;
     if (o.does === 'sally') { sally(u, dt); return; }
+    if (o.does === 'bring' && o.e) { if (u.engaged && !(u.n <= CREW)) { u.moving = false; B.holdLine(u, dt, 0.6); } else follow(u, o.e, dt); return; }
     if (u.engaged) { u.moving = false; B.holdLine(u, dt, 0.6); return; }
     if (o.does === 'shoot') {
       if (g.state === 'down' || B.unitAmmo(u) <= 0) { B.halt(u); return; }
@@ -374,6 +536,13 @@ export function siegeRules(B: Host) {
       if (d > R * 0.9 || (u.moving && d > R * SHOOT_FROM + 1)) { const k = (d - R * SHOOT_FROM) / d; B.moveAnchor(u, u.cx + dx * k, u.cz + dz * k, dt, true); } else u.moving = false;
       u.ta = atan2(dx, dz); if (!u.moving) shootWatch(u, dt);
       return;
+    }
+    if (o.does === 'wreck') { wreck(u, dt); return; }
+    if (o.does === 'take') {
+      const e = o.e!; if (over(e)) { B.halt(u); return; }
+      const near = hypot(u.mx - e.x, u.mz - e.z) < B.halfDepth(u) + ENGINE_AHEAD + 5;
+      if (near) { const fresh = e.kind === 'ram' ? the().gate.state !== 'down' : !!e.goal; give(e, u); if (fresh) u.order = { kind: 'siege', does: 'bring', e }; else B.halt(u); return; }
+      u.ta = atan2(e.x - u.cx, e.z - u.cz); B.moveAnchor(u, e.x, e.z, dt, true); return;
     }
     if (o.does === 'cut') {
       if (g.state === 'down') { B.halt(u); return; }
@@ -386,10 +555,10 @@ export function siegeRules(B: Host) {
   }
 
   /** Every tick of a battle with a siege, before the units move. */
-  function step(dt: number): void { watchStep(dt); doorStep(); gateStep(dt); }
+  function step(dt: number): void { for (const e of the().engines) engineStep(e, dt); watchStep(dt); doorStep(); gateStep(dt); }
   /** What a replay has to get right as well. */
-  function sum(num: (v: number) => void): void { const Z = the(); num(Z.gate.strength); num(Z.gate.jars); num(Z.gate.pin); num(Z.breaches.length); for (const b of Z.breaches) num(b.x); }
+  function sum(num: (v: number) => void): void { const Z = the(); num(Z.gate.strength); num(Z.gate.jars); num(Z.gate.pin); num(Z.breaches.length); for (const b of Z.breaches) num(b.x); for (const e of Z.engines) { num(e.x); num(e.z); num(e.strength); num(e.unit ?? -1); } }
 
-  return { make, inward, step, work, wait, pace, rubble, flee, siegeWork, orderSiege, orderBreach, orderFire, under, prey, goHome, wallPiece, sum, before, out, side, facing, breach };
+  return { make, engines, placed, place, cover, over, atWork, inward, step, work, wait, pace, rubble, flee, siegeWork, orderSiege, orderBreach, orderFire, orderDrop, under, prey, goHome, wallPiece, sum, before, out, side, facing, breach };
 }
 export type SiegeRules = ReturnType<typeof siegeRules>;
