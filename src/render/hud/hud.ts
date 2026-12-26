@@ -7,6 +7,7 @@ import type { Selection } from '../selection';
 import { bannerHolder, type BattleStateView, type UnitView } from '../sim-view';
 import { BattleLog } from './battle-log';
 import { ICONS } from './icons';
+import { kitHtml, piecesOf } from './kit-marks';
 import { waveCount, waveNames, waveOf } from './wave';
 
 /** Under a side's strength while its last stand holds (#301). */
@@ -45,7 +46,7 @@ export class Hud {
   /** One card per unit of the player's army. */
   buildCards(): void {
     const cards = $('cards');
-    cards.innerHTML = this.mine().map(u => `<div class="card" data-id="${u.id}" role="button" tabindex="0"><span class="gb"></span><div class="ic">${ICONS[u.T.cls] ?? ''}</div><div class="nm"></div><div class="ct"></div><div class="ml"></div><div class="bar mo"><i></i></div>${u.T.mis ? '<div class="bar am"><i></i></div>' : ''}</div>`).join('');
+    cards.innerHTML = this.mine().map(u => `<div class="card${piecesOf(u.kit).length ? ' kitted' : ''}" data-id="${u.id}" role="button" tabindex="0"><span class="gb"></span><div class="ic">${kitHtml(u.kit, true)}${ICONS[u.T.cls] ?? ''}</div><div class="nm"></div><div class="ct"></div><div class="ml"></div><div class="bar mo"><i></i></div>${u.T.mis ? '<div class="bar am"><i></i></div>' : ''}</div>`).join('');
     this.cardUnits = new Map();
     const units = this.state().units;
     for (const el of cards.children) {
@@ -118,7 +119,7 @@ export class Hud {
     if (u === this.inside) return;
     this.inside = u;
     document.body.classList.toggle('fpv', !!u); show('fpBar', !!u); $('oFpv').classList.toggle('on', !!u);
-    if (u) $('fpName').textContent = u.name;
+    if (u) { $('fpName').textContent = u.name; $('fpName').insertAdjacentHTML('beforeend', kitHtml(u.kit, true)); }
   }
 
   /** Per frame: fade the toast out after its time; age and fade the battle log's lines. */

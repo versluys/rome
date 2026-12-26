@@ -125,6 +125,7 @@ export interface MapView {
   /** Towns founded in this campaign, and those being built (#316): these and no others. */ setFounded(list: readonly NewTown[]): void;
   /** The places that have grown or built something, or are at it (#352): these and no others. Each changes before his eyes once it is on the screen. */ setCities(list: readonly City[]): void;
   /** Go near enough to a place to see it, with its name, and show once more how it changed last (#352). `hex`: where to go when nothing is drawn of it. */ visit(id: string, hex: string, what?: Moment): void;
+  /** Put up the card of a hex, as a tap on it would. */ pin(hex: string): void;
   /** A card lies over the map: changes wait until it is gone. */ cover(on: boolean): void;
   /** The places whose last change he has not seen on the map. */ unseen(): string[];
   /** Stop drawing and input while something covers the map. */ pause(on: boolean): void;
@@ -567,6 +568,7 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
       const to: [number, number] = yard ? [(at[0] + yard.x) / 2, (at[1] + yard.z) / 2] : [at[0], at[1]];
       if (armies?.visit) armies.visit(to, Math.max(camera.minDist, ui.canvas.clientHeight / (2 * Math.tan(camera.cam.fov / 2) * (small ? VISIT_PX_SMALL : VISIT_PX))), there); else there();
     },
+    pin,
     cover(on) { towns?.hold(on ? 'all' : null); },
     unseen: () => towns?.unseen() ?? [],
     pause(on) {

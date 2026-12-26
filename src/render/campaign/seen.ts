@@ -4,7 +4,7 @@
 // engine's answer (`sight`, `places`), asked again after every order. A rough sighting has no units here at all,
 // so nothing can print them.
 import { TYPES } from '../../data/units';
-import type { UnitClass } from '../../shared/battle';
+import type { Kit, UnitClass } from '../../shared/battle';
 import type { CampaignApi, CampaignArmy, CampaignEvent, CampaignState, CampaignUnit, PlaceId } from '../../shared/campaign';
 import type { FactionCode } from '../../shared/hexmap';
 
@@ -13,6 +13,7 @@ export interface SeenUnit {
   /** "Heavy Infantry". */ readonly kind: string; readonly cls: UnitClass;
   readonly men: number; readonly full: number;
   readonly general: boolean;
+  /** Better arms and armor, for whoever can count him (#359). */ readonly kit?: Kit;
 }
 interface Known {
   readonly id: number; readonly faction: FactionCode; readonly name: string; readonly hex: string;
@@ -43,7 +44,7 @@ const types = TYPES as Readonly<Record<string, { readonly label: string; readonl
 /** An old save may hold more men than the type has today. The engine cuts them to fit, so they are shown so (#265). */
 export const unitsOf = (a: { readonly units: readonly CampaignUnit[] }): SeenUnit[] => a.units.map(u => {
   const t = types[u.t], full = t?.men ?? u.men;
-  return { id: u.id, name: u.name, kind: t?.label ?? '', cls: t?.cls ?? 'inf', men: Math.min(u.men, full), full, general: t?.cls === 'cap' };
+  return { id: u.id, name: u.name, kind: t?.label ?? '', cls: t?.cls ?? 'inf', men: Math.min(u.men, full), full, general: t?.cls === 'cap', ...(u.kit && { kit: u.kit }) };
 });
 
 /** "Captain Serrano" for "army of Captain Serrano" (#321). Anything else, such as "garrison of Hood" or two armies side by side, stays as it is, with "the" before it. */
