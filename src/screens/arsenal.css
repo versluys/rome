@@ -154,6 +154,7 @@
 .sierra .units .who>.kit{margin-left:auto}
 .sierra .units small .kit{margin-left:8px}
 .sierra .says .kit,.sierra .ct .kit,.sierra .post .kit{margin-left:7px}
+.sierra .says .kit{height:16px;line-height:1;vertical-align:-2px}
 .sierra .says .pic.piece,.sierra .post .pic.piece{width:17px;height:17px;vertical-align:-3px}
 /* Train them with */
 .sierra .with{display:flex;align-items:center;gap:6px;margin-bottom:8px}

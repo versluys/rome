@@ -1,5 +1,6 @@
 // The panels over the map (#306): which one is open, and what happens after an order. An order goes to the engine
 // at once, and the page is drawn anew in place from what the engine says then.
+import { TYPES } from '../data/units';
 import type { Kit } from '../shared/battle';
 import { BUILDINGS, FACTION_NAMES, type Building, type CampaignUnit, type CampaignView, type ForceView, type HouseOrder, type PlaceId } from '../shared/campaign';
 import { armiesPage } from './armies';
@@ -188,7 +189,8 @@ export class House {
     const chain = trade?.chain, arsenal = chain && ((from: string) => this.arsenal(from));
     const realm = view.books.realm(), go = (place: PlaceId | null, key?: string) => this.go(place, key);
     if (!here) { this.at = null; return realmPage({ player, realm, all, places: view.books.places(), ...(trade && { trade }), wrong: this.wrong, order, go, ...(arsenal && { arsenal }), ...(view.books.forces && { armies: () => this.armies() }) }); }
-    const present = [...(here.at.garrison?.units ?? []), ...view.state().armies.filter(a => a.faction === player && a.hex === here.at.hex).flatMap(a => a.units)];
+    // Generals last: when arms run short, the men get theirs first.
+    const leads = (u: CampaignUnit): number => Number(TYPES[u.t as keyof typeof TYPES]?.cls === 'cap'), present = [...(here.at.garrison?.units ?? []), ...view.state().armies.filter(a => a.faction === player && a.hex === here.at.hex).flatMap(a => a.units)].sort((a, b) => leads(a) - leads(b));
     return cityPage({ here, all, realm, ...(trade && { trade }), wrong: this.wrong, order, go, picked: this.picked, pick: us => this.pick(us), sendOut: () => this.sendOut(), dismiss: u => void this.dismiss(u), cancel: (id, name) => void this.cancel(id, name),
       building: this.building, look: (b, jump) => this.look(b, jump), erect: b => this.erect(b), grow: () => this.grow(), toGrowth: () => this.toGrowth(), abandon: () => void this.abandon(),
       kit: this.kit, pickKit: k => { this.kit = k; this.draw(); }, present, equip: (us, p) => this.equip(us, p), allArmed: this.allArmed, unfoldArming: () => { this.allArmed = true; this.draw(); }, ...(arsenal && { arsenal }) });
