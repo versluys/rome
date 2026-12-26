@@ -9,7 +9,7 @@ import { Rng } from './rng';
 import { PI, sq, hypot, sin, cos, atan2, exp, log } from './dmath';
 import { TYPES, ARMIES } from '../data/units';
 import { OFFICERS } from '../data/officers';
-import { layZones, reach, readPens, spot } from './deploy';
+import { FIT_FAR, layZones, reach, readPens, spot } from './deploy';
 import { LATTICE, clear, clipLand, dryLand, findWay, gradeAt, heightAt, openSpot, overWater, pointAt, readGround, roomAlong, steepAt, stepLand, wetAt } from './ground';
 import { blocked, buildNav, clip, gateDepth, gateOnLine, gateSide, nearWall, open, route, slide, throughGate, walk, WALL_CLEAR } from './walls';
 
@@ -1105,8 +1105,8 @@ export const SIM = (() => {
   // Only before `start`. The geometry is in deploy.ts. Nothing here draws a random number.
   /** Unit u with its front rank of `files` men, facing `a`, as deploy.ts sees it. */
   function bodyOf(u, a, files) {
-    const f = Math.max(1, Math.min(files, u.n)), sp = u.T.sp * u.F.sp;
-    return { side: u.side, a, wide: f * sp / 2, deep: (Math.ceil(u.n / f) - 1) / 2 * u.T.rk * u.F.rk + u.T.rad, sp, least: Math.min(f, PASS_FILES) };
+    const f = Math.max(1, Math.min(files, u.n));
+    return { side: u.side, a, men: u.n, files: f, least: Math.min(f, PASS_FILES), sp: u.T.sp * u.F.sp, rk: u.T.rk * u.F.rk, rad: u.T.rad };
   }
   const wants = u => u.slim || u.files; // as wide as it was told to be, also where steep ground keeps it narrower
   /** An angle as it came, or brought back to one turn. Null for anything that is no number. */
@@ -1125,7 +1125,10 @@ export const SIM = (() => {
     if (S.land) fitLand(u, true);
     for (const s of u.soldiers) { toSlot(u, s); s.a = a; }
     if (S.nav) keepClear(u);
-    if (S.land) stand(u); else u.high = H(x, z);
+    if (S.land) {
+      stand(u);
+      for (const s of u.soldiers) for (let k = 7; k >= 0 && steepAt(S.land, s.x, s.z); k--) { s.x = x + (s.x - x) * k / 8; s.z = z + (s.z - z) * k / 8; } // a corner that clipLand steps over
+    } else u.high = H(x, z);
     u.way = null; u.moving = false; u.lineSet = false; u.volPost = null; u.post = null;
     if (S.land && S.land.wet) { let w = 0; for (const s of u.soldiers) if (wetAt(S.land, s.x, s.z) === 1) w++; u.wade = w / u.n; }
   }
@@ -1142,7 +1145,8 @@ export const SIM = (() => {
   function reform(u) {
     if (S.started || !ready(u)) return;
     const Z = S.zones[u.side], inside = u.cx >= Z.x1 && u.cx <= Z.x2 && u.cz >= Z.z1 && u.cz <= Z.z2, p = inside ? findSpot(u, u.cx, u.cz, u.ta, wants(u)) : null;
-    standAt(u, p ? p[0] : u.cx, p ? p[1] : u.cz, u.ta);
+    const go = p && (S.nav || hypot(p[0] - u.cx, p[1] - u.cz) <= 2 * FIT_FAR); // nor does one that started squeezed on bad ground jump away because it raised its shields
+    standAt(u, go ? p[0] : u.cx, go ? p[1] : u.cz, u.ta);
   }
   /** Units in a formation, [unit, x, z] each: the whole of it moves into the zone, so that its rows keep their distances. */
   function placeAll(list, a) {
@@ -2986,12 +2990,10 @@ export const SIM = (() => {
   function replay(opts, log, ticks) {
     init(opts);
     let i = 0;
+    const give = () => { while (i < log.length && log[i].tick <= S.tick) { const e = log[i++]; S.orderLog.push(e); ORDER_FNS[e.kind](...e.args.map(decode)); } };
+    if (!ticks) give(); // armies that are set up and have not started yet (#124)
     while (S.tick < ticks) {
-      while (i < log.length && log[i].tick <= S.tick) {
-        const e = log[i++];
-        S.orderLog.push(e);
-        ORDER_FNS[e.kind](...e.args.map(decode));
-      }
+      give();
       if (!S.started) break;
       step(DT);
     }

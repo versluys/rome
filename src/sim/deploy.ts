@@ -14,8 +14,8 @@ export const ZONE_FRONT = 75;
 export const ZONE_EDGE = 20;
 /** However near to the middle an army list starts, a zone begins at least this far from it (metres). */
 const ZONE_LEAST = 1;
-/** A unit goes this much further to a place that is wide enough for all of it, rather than stand squeezed between steep slopes (metres). */
-export const FIT_FAR = 40;
+/** A unit goes this much further to a place that is wide enough for all of it (metres). Beyond that it stands where it was put and is as narrow as the ground there, so it can be set up in a pass. */
+export const FIT_FAR = 10;
 /** From the outermost men of a unit to the edge of its zone, and to the ground a wall keeps free (metres). */
 const EDGE = 0.5;
 
@@ -82,13 +82,18 @@ export function layZones(units: readonly Placed[], pens: Pens | null, half: numb
   return zones;
 }
 
-/** A unit that looks for a place: its side, the way it would face, half its width and depth to the edge of the outermost men, metres from file to file, and the fewest files it can narrow to. */
-export interface Body { readonly side: Side; readonly a: number; readonly wide: number; readonly deep: number; readonly sp: number; readonly least: number }
+/**
+ * A unit that looks for a place: its side, the way it would face, its men, the files it wants and the fewest it can narrow to, and metres
+ * from file to file, from rank to rank, and from a man's middle to his edge.
+ */
+export interface Body { readonly side: Side; readonly a: number; readonly men: number; readonly files: number; readonly least: number; readonly sp: number; readonly rk: number; readonly rad: number }
+const deep = (b: Body, files: number): number => (Math.ceil(b.men / files) - 1) / 2 * b.rk + b.rad;
 
 /** Half of what the body takes of the field from west to east and from south to north. */
-export function reach(b: Body): [number, number] {
+export function reach(b: Body, files = b.files): [number, number] {
   const c = Math.abs(cos(b.a)), s = Math.abs(sin(b.a));
-  return [c * b.wide + s * b.deep + EDGE, s * b.wide + c * b.deep + EDGE];
+  const w = files * b.sp / 2, d = deep(b, files);
+  return [c * w + s * d + EDGE, s * w + c * d + EDGE];
 }
 
 /** Does the straight line from (x1, z1) to (x2, z2) touch a box round the origin that reaches `w` and `d` metres each way? */
@@ -107,13 +112,15 @@ function touches(x1: number, z1: number, x2: number, z2: number, w: number, d: n
 const within = (v: number, lo: number, hi: number): number => (lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, v)));
 
 /**
- * The nearest place to (x, z) in the zone where the body can stand: (x, z) itself if it can. Rather a little further off with room for all of
- * it. If there is none within FIT_FAR metres of the nearest place for its middle, that place, in the middle of what room there is. Null when there is nothing.
+ * The nearest place to (x, z) in the zone where the body can stand: (x, z) itself if it can. Where steep ground or deep water leaves no room for
+ * all of it within FIT_FAR metres more, the nearest place where it can stand narrower, in the middle of the room there is, as fitLand (battle.ts)
+ * would have it. So it does not move by itself when the battle starts. Null when there is nothing. `limit`: no order leads further out than that.
  */
 export function spot(b: Body, x: number, z: number, zone: DeployZone, land: Land | null, pens: Pens | null, limit: number): [number, number] | null {
-  const [ex, ez] = reach(b), c = cos(b.a), s = sin(b.a), size = hypot(b.wide, b.deep);
-  const x1 = Math.max(-limit, zone.x1 + ex), x2 = Math.min(limit, zone.x2 - ex), z1 = Math.max(-limit, zone.z1 + ez), z2 = Math.min(limit, zone.z2 - ez);
-  const px = within(x, x1, x2) + 0, pz = within(z, z1, z2) + 0;
+  const c = cos(b.a), s = sin(b.a), wide = b.files * b.sp / 2, far = deep(b, b.files), size = hypot(wide, far);
+  /** The part of the zone where its middle can be, with so many files. */
+  const room = (files: number) => { const [ex, ez] = reach(b, files); return [Math.max(-limit, zone.x1 + ex), Math.min(limit, zone.x2 - ex), Math.max(-limit, zone.z1 + ez), Math.min(limit, zone.z2 - ez)] as const; };
+  const [x1, x2, z1, z2] = room(b.files), px = within(x, x1, x2) + 0, pz = within(z, z1, z2) + 0;
   /** Can its middle stand here? */
   const middle = (mx: number, mz: number): boolean => {
     if (land && steepAt(land, mx, mz)) return false;
@@ -122,52 +129,66 @@ export function spot(b: Body, x: number, z: number, zone: DeployZone, land: Land
     return pens.of[k] === pens.own[b.side] && !nearWall(pens.shut, mx, mz, WALL_CLEAR + EDGE)
       && !blocked(pens.shut, mx, mz, k % pens.n * LATTICE - pens.half, (k - k % pens.n) / pens.n * LATTICE - pens.half);
   };
-  /** And all the rest of it? */
-  const whole = (mx: number, mz: number): boolean => {
+  /** Is all of it clear of the walls and the lines of the gates? */
+  const clearOfWalls = (mx: number, mz: number, files: number): boolean => {
     if (pens) for (const w of pens.shut.segs) {
       const dx = w.x1 - mx, dz = w.z1 - mz, fx = dx + w.ux * w.len, fz = dz + w.uz * w.len;
-      if (touches(dx * c - dz * s, dx * s + dz * c, fx * c - fz * s, fx * s + fz * c, b.wide + WALL_CLEAR + EDGE, b.deep + WALL_CLEAR + EDGE)) return false;
+      if (touches(dx * c - dz * s, dx * s + dz * c, fx * c - fz * s, fx * s + fz * c, files * b.sp / 2 + WALL_CLEAR + EDGE, deep(b, files) + WALL_CLEAR + EDGE)) return false;
     }
+    return true;
+  };
+  /** Can all of it stand here, as wide as it wants to be? */
+  const whole = (mx: number, mz: number): boolean => {
+    if (!clearOfWalls(mx, mz, b.files)) return false;
     if (!land || !land.any || land.near[pointAt(land, mx, mz)]! > size + 2 * LATTICE) return true;
-    const nw = Math.ceil(b.wide / (LATTICE / 4)), nd = Math.ceil(b.deep / (LATTICE / 4));
+    const nw = Math.ceil(wide / (LATTICE / 4)), nd = Math.ceil(far / (LATTICE / 4));
     for (let j = -nd; j <= nd; j++) for (let i = -nw; i <= nw; i++) {
-      const lx = b.wide * i / nw, lz = b.deep * j / nd;
+      const lx = wide * i / nw, lz = far * j / nd;
       if (steepAt(land, mx + lx * c + lz * s, mz - lx * s + lz * c)) return false;
     }
-    // as much room as fitLand (battle.ts) wants, or it would move the unit when the battle starts
-    return roomAlong(land, mx, mz, c, -s, b.wide + LATTICE) >= b.wide && roomAlong(land, mx, mz, -c, s, b.wide + LATTICE) >= b.wide;
+    // as much room as fitLand wants
+    return roomAlong(land, mx, mz, c, -s, wide + LATTICE) >= wide && roomAlong(land, mx, mz, -c, s, wide + LATTICE) >= wide;
+  };
+  /** From here a step or two to the middle of the room there is, where fitLand would leave it alone. Null if it does not come to rest. */
+  const narrow = (mx: number, mz: number): [number, number] | null => {
+    if (!land || !land.any) return null;
+    for (let i = 0; i < 3; i++) {
+      const right = roomAlong(land, mx, mz, c, -s, wide + 40), left = roomAlong(land, mx, mz, -c, s, wide + 40);
+      const files = Math.min(b.files, Math.max(b.least, Math.floor((left + right) / b.sp))), need = files * b.sp / 2, R = room(files);
+      const nx1 = Math.max(x1, R[0]), nx2 = Math.min(x2, R[1]), nz1 = Math.max(z1, R[2]), nz2 = Math.min(z2, R[3]);
+      const k = right < need ? -Math.min(need - right, Math.max(0, left - need)) : left < need ? Math.min(need - left, Math.max(0, right - need)) : 0;
+      if (Math.abs(k) < 0.5 && mx >= nx1 && mx <= nx2 && mz >= nz1 && mz <= nz2) return clearOfWalls(mx, mz, files) ? [mx, mz] : null;
+      clipLand(land, mx, mz, within(mx + c * k, nx1, nx2), within(mz - s * k, nz1, nz2));
+      if (!middle(land.x, land.z)) return null;
+      mx = land.x; mz = land.z;
+    }
+    return null;
   };
   if (middle(px, pz) && whole(px, pz)) return [px, pz];
 
-  // rings of lattice points round it, for the nearest place of both kinds
-  let near: [number, number] | null = middle(px, pz) ? [px, pz] : null, dn = near ? 0 : 1e9, full: [number, number] | null = null, df = 1e9;
+  // the point itself, and then rings of lattice points round it: the nearest place of each kind, and the nearest for only its middle
+  let near: [number, number] | null = null, slim: [number, number] | null = null, full: [number, number] | null = null, dn = 1e9, ds = 1e9, df = 1e9;
+  const look = (qx: number, qz: number): void => {
+    const d = hypot(qx - px, qz - pz);
+    if (d >= df || d > ds + FIT_FAR || qx < x1 || qx > x2 || qz < z1 || qz > z2 || !middle(qx, qz)) return;
+    if (d < dn) { near = [qx, qz]; dn = d; }
+    if (whole(qx, qz)) { full = [qx, qz]; df = d; }
+    if (d < ds) { const p = narrow(qx, qz), dp = p ? hypot(p[0] - px, p[1] - pz) : 1e9; if (dp < ds) { slim = p; ds = dp; } }
+  };
+  look(px, pz);
   const i0 = Math.round(px / LATTICE), j0 = Math.round(pz / LATTICE), top = Math.ceil(2 * limit / LATTICE);
-  for (let r = 0; r <= top; r++) {
-    if ((r - 1) * LATTICE > Math.min(df, dn + FIT_FAR)) break;
-    for (let j = j0 - r; j <= j0 + r; j++) for (let i = i0 - r; i <= i0 + r; i += Math.abs(j - j0) === r ? 1 : 2 * r) {
-      const qx = i * LATTICE, qz = j * LATTICE, d = hypot(qx - px, qz - pz);
-      if (d >= df || d > dn + FIT_FAR || qx < x1 || qx > x2 || qz < z1 || qz > z2 || !middle(qx, qz)) continue;
-      if (d < dn) { near = [qx, qz]; dn = d; }
-      if (whole(qx, qz)) { full = [qx, qz]; df = d; }
-    }
+  for (let r = 0; r <= top && (r - 1) * LATTICE <= Math.min(df, ds + FIT_FAR); r++) {
+    for (let j = j0 - r; j <= j0 + r; j++) for (let i = i0 - r; i <= i0 + r; i += Math.abs(j - j0) === r ? 1 : 2 * r) look(i * LATTICE, j * LATTICE);
   }
-  if (!near) return null;
-  /** From a place that is good back towards the point he asked for, as far as it stays good. */
-  const closer = ([qx, qz]: [number, number], good: (x: number, z: number) => boolean): [number, number] => {
+  /** From a good place back towards the point he asked for, as far as `good` finds one. */
+  const closer = ([qx, qz]: [number, number], good: (x: number, z: number) => [number, number] | null): [number, number] => {
     for (let k = LATTICE; k > 0.1; k /= 2) {
       const d = hypot(px - qx, pz - qz); if (d < 0.05) break;
-      const t = Math.min(1, k / d), nx = qx + (px - qx) * t, nz = qz + (pz - qz) * t;
-      if (good(nx, nz)) { qx = nx; qz = nz; }
+      const t = Math.min(1, k / d), nx = qx + (px - qx) * t, nz = qz + (pz - qz) * t, p = middle(nx, nz) ? good(nx, nz) : null;
+      if (p && hypot(p[0] - px, p[1] - pz) < d) [qx, qz] = p;
     }
     return [qx, qz];
   };
-  if (full && df <= dn + FIT_FAR) return closer(full, (qx, qz) => middle(qx, qz) && whole(qx, qz));
-  const q = dn > 0 ? closer(near, middle) : near;
-  if (!land) return q;
-  // no room for all of it: to the middle of the room there is, where fitLand would lead it
-  const max = b.wide + FIT_FAR, right = roomAlong(land, q[0], q[1], c, -s, max), left = roomAlong(land, q[0], q[1], -c, s, max);
-  const need = Math.min(b.wide, Math.max(b.least * b.sp, right + left) / 2);
-  const k = right < need ? -Math.min(need - right, Math.max(0, left - need)) : left < need ? Math.min(need - left, Math.max(0, right - need)) : 0;
-  clipLand(land, q[0], q[1], within(q[0] + c * k, x1, x2), within(q[1] - s * k, z1, z2));
-  return middle(land.x, land.z) ? [land.x, land.z] : q;
+  if (full && df <= ds + FIT_FAR) return closer(full, (qx, qz) => (whole(qx, qz) ? [qx, qz] : null));
+  return slim ? closer(slim, narrow) : near;
 }
