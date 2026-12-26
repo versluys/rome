@@ -10,11 +10,12 @@ import { LODS, motionOf, troopMaterial, troopMesh } from '../style/troops/load';
 import type { FigureId } from '../style/troops/roster';
 import type { MotionTable } from '../style/troops/motion';
 import { smithed, smithedMesh } from './smithed';
+import { farMesh } from './far';
 
 /** Metres from the camera to the end of the near and the middle level, and the most men drawn near. */
-export interface LodBudget { readonly near: number; readonly mid: number; readonly nearMen: number }
-export const DESKTOP_LOD: LodBudget = { near: 30, mid: 85, nearMen: 130 };
-export const PHONE_LOD: LodBudget = { near: 20, mid: 55, nearMen: 50 };
+export interface LodBudget { readonly near: number; readonly mid: number; readonly nearMen: number; /** From here on a big battle draws the figure of far.ts. */ readonly far: number }
+export const DESKTOP_LOD: LodBudget = { near: 30, mid: 85, nearMen: 130, far: 200 };
+export const PHONE_LOD: LodBudget = { near: 20, mid: 55, nearMen: 50, far: 140 };
 
 /**
  * The near distance for the next frame: it shrinks while more men stand near than the budget allows,
@@ -37,6 +38,7 @@ export class CrowdView {
   private readonly pl = new Float32Array(24); private planes = 0;
   cx = 0; cy = 0; cz = 0;
   /** First person (#227): men within this many metres of the eye are not drawn; 0 draws everyone. */ clear = 0;
+  /** A big battle (#369): crowds made while this is on have a fourth level, for men beyond `budget.far`. */ farther = false;
   constructor(readonly scene: Scene, readonly budget: LodBudget) { this.near = budget.near; }
   /** Once per frame, before any crowd is drawn. */
   begin(): void {
@@ -67,7 +69,7 @@ export class BoxCrowd implements Crowd {
 const rand = (i: number, k: number): number => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
 
 /**
- * A baked figure at three levels of detail. Corpses skip the near level. The caller also writes each
+ * A baked figure at three levels of detail, and a fourth in a big battle. Corpses skip the near level. The caller also writes each
  * man's pose into `anim` and his mud and blood into `dirt` (four numbers each, see load.ts). `kitted`: some of them have
  * better arms or armor (#359), and `kit` says who (smithed.ts). A crowd where nobody has any is drawn as it always was.
  */
@@ -81,8 +83,8 @@ export class TroopCrowd implements Crowd {
     this.motion = motionOf(id); this.mat = troopMaterial(view.scene, id, corpse); this.anim = new Float32Array(n * 4); this.dirt = new Float32Array(n * 4); this.kit = kitted ? new Float32Array(n) : null; if (kitted) smithed(this.mat);
     this.buf = new Float32Array(n * 16); this.size = new Float32Array(n); this.tint = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) { this.size[i] = 0.965 + 0.075 * rand(i, 1); const b = 0.88 + 0.2 * rand(i, 2), w = (rand(i, 3) - 0.5) * 0.06; this.tint[i * 3] = b + w; this.tint[i * 3 + 1] = b; this.tint[i * 3 + 2] = b - w; }
-    for (let k = 0; k < LODS; k++) {
-      const mesh = (kitted ? smithedMesh : troopMesh)(view.scene, id, k); mesh.material = this.mat;
+    for (let k = 0; k < LODS + (view.farther ? 1 : 0); k++) {
+      const mesh = k === LODS ? farMesh(view.scene, id) : (kitted ? smithedMesh : troopMesh)(view.scene, id, k); mesh.material = this.mat;
       const m = new Float32Array(n * 16), c = new Float32Array(n * 4).fill(1), a = new Float32Array(n * 4), d = new Float32Array(n * 4), g = kitted ? new Float32Array(n) : null;
       mesh.thinInstanceSetBuffer('matrix', m, 16, false); mesh.thinInstanceSetBuffer('color', c, 4, false);
       mesh.thinInstanceSetBuffer('anim', a, 4, false); mesh.thinInstanceSetBuffer('dirt', d, 4, false); if (g) mesh.thinInstanceSetBuffer('kit', g, 1, false);
@@ -91,7 +93,7 @@ export class TroopCrowd implements Crowd {
     }
   }
   frame(): void {
-    const v = this.view, b = this.buf, near = v.near, mid = v.budget.mid;
+    const v = this.view, b = this.buf, near = v.near, mid = v.budget.mid, far2 = this.lod.length > LODS ? v.budget.far ** 2 : Infinity;
     for (const l of this.lod) l.n = 0;
     for (let i = 0, o = 0; o < b.length; i++, o += 16) {
       if (b[o + 15] === 0) continue;
@@ -99,7 +101,8 @@ export class TroopCrowd implements Crowd {
       if (!v.sees(x, y, z)) continue;
       const dx = x - v.cx, dy = y - v.cy, dz = z - v.cz;
       if (v.clear > 0 && dx * dx + dz * dz < v.clear * v.clear && dy > -3) continue;
-      let k = levelFor(dx * dx + dy * dy + dz * dz, near, mid); if (this.corpse && k === 0) k = 1; if (k === 0) v.men += this.kit ? KITTED : 1;
+      const d2 = dx * dx + dy * dy + dz * dz;
+      let k: number = d2 > far2 ? LODS : levelFor(d2, near, mid); if (this.corpse && k === 0) k = 1; if (k === 0) v.men += this.kit ? KITTED : 1;
       const l = this.lod[k]!, q = l.n * 16, s = this.size[i]!, m = l.m;
       for (let j = 0; j < 11; j++) m[q + j] = b[o + j]! * s;
       m[q + 11] = 0; m[q + 12] = x; m[q + 13] = y; m[q + 14] = z; m[q + 15] = 1;

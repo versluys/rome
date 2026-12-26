@@ -132,6 +132,7 @@ export class Armies {
     banners.rebuild([]);
     this.live = []; this.corpses = []; this.dying = []; this.corpseOf = new Map(); this.downPose = new Map();
     this.dust.clear(); this.falls = []; this.slot = new Map(); this.lastT = S.t; this.mire?.clear(); this.pools?.clear(); this.bits?.clear();
+    if (this.view) this.view.farther = S.soldiers.length > MANY;
     // one live and one corpse mesh per unit type on the field, in the order types first appear
     const types = [...new Map(S.soldiers.map(s => [s.u.T.key, s.u.T])).values()];
     for (const side of [0, 1] as const) for (const T of types) {
