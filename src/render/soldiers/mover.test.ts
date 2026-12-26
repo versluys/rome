@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SoldierView } from '../sim-view';
 import { ACTIONS, motionTable, STEPS } from '../style/troops/motion';
-import { Mover } from './mover';
+import { Mover, shotFor } from './mover';
 
 const M = motionTable('heavy'), A = motionTable('rr_archer');
 const man = (o: object = {}): SoldierView => ({ vx: 0, vz: 0, a: 0, state: 'form', cd: 0, mcd: 0, lunge: 0, down: 0, surge: 0, rank: 0, target: null, u: { T: { mounted: false }, form: 'normal', order: { kind: 'none' } }, ...o }) as unknown as SoldierView;
@@ -51,5 +51,17 @@ describe('what a man does with his body (#207)', () => {
     const n = 1200, m = new Mover(n), b = { anim: new Float32Array(n * 4), dirt: new Float32Array(n * 4), size: new Float32Array(n).fill(1), motion: M }, s = man({ vz: 2, state: 'fight', cd: 0.5 });
     const t = performance.now(); for (let f = 0; f < 60; f++) for (let i = 0; i < n; i++) m.frame(i, s, b, DT, 0.2, none);
     const ms = (performance.now() - t) / 60; console.log(`1,200 men posed in ${ms.toFixed(2)} ms a frame`); expect(ms).toBeLessThan(8);
+  });
+  it('lets a horse archer shoot at a gallop, over the horse\'s tail if he must, and keeps the horse on its way (#359)', () => {
+    const W = motionTable('ta_whistle'), m = new Mover(1, false, true), b = body(W); let mcd = 1.4;
+    const u = { T: { mounted: true }, form: 'normal', order: { kind: 'attack' }, fireTarget: { mx: 0, mz: 0 } };
+    for (let i = 0; i < 90; i++) { mcd -= DT; const loosed = mcd <= 0; if (loosed) mcd = 3.6; m.frame(0, man({ x: 2, z: 40 + i * DT * 8, vz: 8, a: loosed ? Math.PI : 0, mcd, u }), b, DT, 0, none); if (loosed) break; }
+    expect(inAct(b.anim[1]!, W.at.shootB)).toBe(true); expect(b.anim[2]!).toBeGreaterThan(0.9); expect(b.anim[3]).toBe(0); expect(Math.abs(m.heading(0, man({ a: Math.PI })))).toBeLessThan(0.2);
+    expect([0, -0.8, -1.6, 0.8, 1.6, 2.4, 3.1, -2.4].map(shotFor)).toEqual(['shootF', 'shootL1', 'shootL2', 'shootR1', 'shootR2', 'shootB', 'shootB', 'shootL3']);
+  });
+  it('tells the captain\'s call from a shot: he looses, the men who were drawing let down their bows (#359)', () => {
+    const W = motionTable('ta_whistle'), u = { T: { mounted: true }, form: 'normal', order: null, fireTarget: { mx: 0, mz: 0 } };
+    const run = (shotT: number): Float32Array => { const m = new Mover(1, false, true), b = body(W); for (let i = 0; i < 24; i++) m.frame(0, man({ z: 40, vz: 8, mcd: 1 - i * DT, u, shotT: -99, shotA: 0 }), b, DT, 0, none); m.frame(0, man({ z: 40, vz: 8, mcd: 3, u, shotT, shotA: Math.PI }), b, DT, 0, none); for (let i = 0; i < 12; i++) m.frame(0, man({ z: 40, vz: 8, mcd: 3 - i * DT, u, shotT, shotA: Math.PI }), b, DT, 0, none); return b.anim; };
+    const his = run(5), theirs = run(-99); expect(inAct(his[1]!, W.at.shootB)).toBe(true); expect(his[2]!).toBeGreaterThan(0.9); expect(theirs[2]!).toBeLessThan(0.5);
   });
 });

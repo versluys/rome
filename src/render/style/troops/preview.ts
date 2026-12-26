@@ -14,7 +14,7 @@ import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { createEngine, createLights, createScene } from '../../scene/scene';
 import { setY } from '../../scene/matrices';
 import { loadTroops, motionOf, troopMaterial, troopMesh } from './load';
-import { ACTIONS, STEPS } from './motion';
+import { STEPS } from './motion';
 import type { Action } from './motion';
 import { FIGURES, troop } from './roster';
 import type { FigureId } from './roster';
@@ -60,6 +60,6 @@ void loadTroops().then(() => {
     play.push(t => pose(strip ? (what.startsWith('walk') ? i / strip : i / Math.max(1, strip - 1)) : t));
   });
   document.getElementById('t')!.textContent = `${what}, level ${lod}, ${tris} triangles`;
-  const secs = what.startsWith('walk') ? 1 : ACTIONS[what as Action].s; let t = 0;
+  const secs = what.startsWith('walk') ? 1 : motionOf(ids[0]!).time[what as Action].s; let t = 0;
   engine.runRenderLoop(() => { t += engine.getDeltaTime() / 1000 / secs; for (const p of play) p(t); scene.render(); }); (window as unknown as { ready: boolean }).ready = true;
 });
