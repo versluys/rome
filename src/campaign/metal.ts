@@ -10,7 +10,7 @@ import { costOf, typeOf } from './armies';
 import { knowSmiths, levelOf } from './built';
 import { apart, type Land, type Place } from './land';
 import { holderOf } from './places';
-import { BATCH, FORGE_LEAVES, FORGE_MAKES, FORGED, FOUNDRY_BATCHES, MINE_METAL, START_BRONZE, START_LIST, START_MINED, STORE_MOST } from './rules';
+import { ARMOR_TAKES, BATCH, FORGE_LEAVES, FORGE_MAKES, FOUNDRY_BATCHES, MINE_METAL, START_BRONZE, START_LIST, SMITH_WAYS, START_MINED, STORE_MOST } from './rules';
 
 /** The two that make bronze. */
 export type Metal = 'copper' | 'tin';
@@ -129,6 +129,12 @@ export const arm = (l: Land, s: CampaignState, p: Place, bronze: number): Campai
 
 // ---- Smiths ----
 
+/** Pieces a faction makes in a turn in a forge of a level. */
+export const forgeMakes = (f: FactionCode, level: number): number => (level ? (SMITH_WAYS[f]?.makes ?? FORGE_MAKES)[level - 1]! : 0);
+/** Iron a faction needs for so many pieces, and how many pieces it gets out of so much iron. */
+export const ironFor = (f: FactionCode, pieces: number): number => Math.ceil(pieces / (SMITH_WAYS[f]?.saves ?? 1));
+export const piecesFrom = (f: FactionCode, iron: number): number => iron * (SMITH_WAYS[f]?.saves ?? 1);
+
 /** What a foundry or a forge makes in a turn and what it takes for it. `why`: why it makes nothing, or no armor though it could. `less`: why it makes less than it could. */
 export interface Shop { readonly building: 'foundry' | 'forge'; readonly makes: Goods; readonly uses: Goods; readonly why?: string; readonly less?: string }
 export type Shops = ReadonlyMap<PlaceId, readonly Shop[]>;
@@ -168,21 +174,22 @@ export function workAll(l: Land, s: CampaignState, only?: FactionCode): { readon
   for (const p of l.places) {
     const level = counts(p) ? levelOf(s, p, 'forge') : 0, from = level ? reach(p) : [], made = { arms: 0, armor: 0 };
     if (!level) continue;
-    const spare = fieldsBronze(holderOf(s, p)) ? FORGE_LEAVES : 0;
-    let iron = all(p, 'iron'), bronze = all(p, 'bronze') - spare;
-    const can = (x: Piece): boolean => iron >= FORGED[x].iron && room(p, x) > 0 && (x === 'arms' || (level > 1 && bronze >= FORGED.armor.bronze));
-    for (let n = 0; n < FORGE_MAKES[level - 1]!; n++) {
+    const f = holderOf(s, p), most = forgeMakes(f, level), spare = fieldsBronze(f) ? FORGE_LEAVES : 0, dug = all(p, 'iron');
+    let left = piecesFrom(f, dug), bronze = all(p, 'bronze') - spare;
+    const can = (x: Piece): boolean => left > 0 && room(p, x) > 0 && (x === 'arms' || (level > 1 && bronze >= ARMOR_TAKES));
+    for (let n = 0; n < most; n++) {
       const next = PIECES.filter(can).reduce<Piece | undefined>((a, b) => (a && has(p, a) <= has(p, b) ? a : b), undefined);
       if (!next) break;
-      use(from, 'iron', FORGED[next].iron); iron -= FORGED[next].iron;
-      if (next === 'armor') { use(from, 'bronze', FORGED.armor.bronze); bronze -= FORGED.armor.bronze; }
+      left--;
+      if (next === 'armor') { use(from, 'bronze', ARMOR_TAKES); bronze -= ARMOR_TAKES; }
       add(p, next, 1); made[next]++;
     }
-    const full = PIECES.filter(x => (x === 'arms' || level > 1) && !room(p, x)), noBronze = level > 1 && !made.armor && room(p, 'armor') > 0 && bronze < FORGED.armor.bronze;
+    const full = PIECES.filter(x => (x === 'arms' || level > 1) && !room(p, x)), noBronze = level > 1 && !made.armor && room(p, 'armor') > 0 && bronze < ARMOR_TAKES;
     const poor = spare && all(p, 'bronze') ? `There is no bronze to spare for armor. The last ${spare} are for your men.` : 'It takes bronze for armor, and there is none.';
-    const why = made.arms + made.armor ? (noBronze ? poor : undefined) : full.length === level ? `${p.name} has ${full.map(x => `${STORE_MOST} ${x}`).join(' and ')}, and no room for more.` : !iron ? `It takes iron, and ${p.name} can draw on none.` : poor;
-    const did = made.arms + made.armor, less = did && did < FORGE_MAKES[level - 1]! ? (!iron ? `It could make ${FORGE_MAKES[level - 1]} pieces, and there is no more iron.` : `${p.name} has no room for more.`) : undefined;
-    const n = made.arms * FORGED.arms.iron + made.armor * FORGED.armor.iron, metal = made.armor * FORGED.armor.bronze;
+    const why = made.arms + made.armor ? (noBronze ? poor : undefined) : full.length === level ? `${p.name} has ${full.map(x => `${STORE_MOST} ${x}`).join(' and ')}, and no room for more.` : !dug ? `It takes iron, and ${p.name} can draw on none.` : poor;
+    const did = made.arms + made.armor, less = did && did < most ? (!left ? `It could make ${most} pieces, and there is no more iron.` : `${p.name} has no room for more.`) : undefined;
+    const n = ironFor(f, did), metal = made.armor * ARMOR_TAKES;
+    use(from, 'iron', n);
     says(p, { building: 'forge', makes: { ...(made.arms && { arms: made.arms }), ...(made.armor && { armor: made.armor }) }, uses: { ...(n && { iron: n }), ...(metal && { bronze: metal }) }, ...(why && { why }), ...(less && { less }) });
   }
   return { s: now.size ? withShelves(s, now) : s, shops };

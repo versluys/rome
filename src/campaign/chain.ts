@@ -13,11 +13,11 @@ import { held } from './economy';
 import { ground } from './ground';
 import { canArm, kitOf, without } from './kit';
 import { apart, type Land, type Place } from './land';
-import { drawsOn, fieldsBronze, GOODS, lies, mined, PIECES, pitsOf, storeOf, takenTo, workAll, type Dug } from './metal';
+import { drawsOn, fieldsBronze, forgeMakes, GOODS, ironFor, lies, mined, PIECES, pitsOf, storeOf, takenTo, workAll, type Dug } from './metal';
 import { list } from './news';
 import { garrisonOf, holderOf } from './places';
 import { besieged, roster } from './recruit';
-import { BATCH, FORGE_MAKES, KIT_COIN, METAL_RESERVE, MINE_METAL } from './rules';
+import { BATCH, KIT_COIN, METAL_RESERVE, MINE_METAL } from './rules';
 import { waysBetween } from './trade';
 
 /** At most so many gaps: the panel is there to say what to do next. */
@@ -141,7 +141,7 @@ function gapsOf(l: Land, s: CampaignState, places: readonly Place[], mines: read
     add('forge', seller ? { kind: 'works', good: 'arms', text: `You have no forge, and could have iron from ${FACTION_NAMES[seller]}.`, ...build('forge', ['iron']) } : { kind: 'source', good: 'iron', text: 'You mine no iron, and nobody brings you any for a forge.', ...seize('iron') });
   }
   // Only the first forge can be raised: whoever has a second level already lacks men before he lacks pieces.
-  const makes = forges.reduce((n, w) => n + FORGE_MAKES[Math.max(1, w.level + (w.level && w.turnsLeft !== undefined ? 1 : 0)) - 1]!, 0);
+  const makes = forges.reduce((n, w) => n + ironFor(f, forgeMakes(f, Math.max(1, w.level + (w.level && w.turnsLeft !== undefined ? 1 : 0)))), 0);
   if (can && iron.mined > makes && count.arms < count.units && forges.every(w => w.level < 2 && w.turnsLeft === undefined)) add('more', { kind: 'works', good: 'iron', text: `You dig ${iron.mined} iron a turn, and your ${forges.length > 1 ? 'forges work' : 'forge works'} up only ${makes}.`, ...build('forge', ['iron'], true) });
 
   // ---- What stands still for want of coin ----

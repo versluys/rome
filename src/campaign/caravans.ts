@@ -15,12 +15,12 @@ import { isAfloat, moved, pirates, shipping, stage, type Passage, type Shipping 
 import { levelOf } from './built';
 import { change, held, pay } from './economy';
 import { apart, type Land, type Place } from './land';
-import { drawsOn, fieldsBronze, GOODS, lies, METALS, mined, PIECES, pitsOf, stock, storeOf, workAll, type Metal, type Piece } from './metal';
+import { drawsOn, fieldsBronze, forgeMakes, GOODS, ironFor, lies, METALS, mined, PIECES, piecesFrom, stock, storeOf, workAll, type Metal, type Piece } from './metal';
 import { atSea } from './fleets';
 import type { News } from './news';
 import { holderOf, withPlayer } from './places';
 import { roadMap } from './roads';
-import { ARMOR_BRONZE, BATCH, BRONZE_AIM, FOUNDRY_BATCHES, FORGE_MAKES, FREIGHT_PER_COIN, IRON_TURNS, KIT_AIM, KIT_KEEPS, LOAD, METAL_RESERVE, MINE_METAL, SELL_KEEPS, TRADE_SHIP, WARES } from './rules';
+import { ARMOR_BRONZE, BATCH, BRONZE_AIM, FOUNDRY_BATCHES, FREIGHT_PER_COIN, IRON_TURNS, KIT_AIM, KIT_KEEPS, LOAD, METAL_RESERVE, MINE_METAL, SELL_KEEPS, TRADE_SHIP, WARES } from './rules';
 import { eyes } from './sight';
 import { holds, mayEnter } from './water';
 import { founders } from './weather';
@@ -171,10 +171,13 @@ function lacks(l: Land, s: CampaignState, f: FactionCode): Piece[] {
   const level = held(l, s, f).reduce((n, p) => Math.max(n, forgeAt(s, p)), 0), n = { arms: owned(l, s, f, 'arms'), armor: owned(l, s, f, 'armor') };
   return PIECES.filter((x, i) => level > i && n[x] < KIT_AIM).sort((a, b) => n[a] - n[b]);
 }
-/** Batches of iron his forges would work up beyond what he has and digs. */
+/** Batches of iron his forges would work up beyond what lies and is dug where one of them can draw on it, and what is on the road. */
 function ironWanted(l: Land, s: CampaignState, f: FactionCode): number {
-  const makes = held(l, s, f).reduce((n, p) => n + (forgeAt(s, p) ? FORGE_MAKES[forgeAt(s, p) - 1]! : 0), 0), digs = pitsOf(l).length ? held(l, s, f).reduce((n, p) => n + mined(l, s, p, 'iron'), 0) : 0;
-  return Math.min(LOAD[1], Math.ceil((IRON_TURNS * (makes - digs) - owned(l, s, f, 'iron')) / WARES.iron.batch));
+  const forges = held(l, s, f).filter(p => forgeAt(s, p)), near = new Set(forges.flatMap(p => drawsOn(l, s, p))), coming = caravansOf(s).reduce((n, c) => n + (c.to === f ? c.load.iron ?? 0 : 0), 0);
+  let makes = 0, digs = 0, has = coming;
+  for (const p of forges) makes += ironFor(f, forgeMakes(f, forgeAt(s, p)));
+  for (const p of near) { digs += mined(l, s, p, 'iron'); has += storeOf(s, p.id).iron ?? 0; }
+  return Math.min(LOAD[1], Math.ceil((IRON_TURNS * (makes - digs) - has) / WARES.iron.batch));
 }
 /**
  * The load for his forges: iron when they want some, or the finished pieces themselves when those cost less than the iron for them, or
@@ -185,7 +188,7 @@ function forForges(l: Land, s: CampaignState, f: FactionCode): Deal | undefined 
   const iron = ironWanted(l, s, f), raw = iron < LOAD[0] ? [] : offers(l, s, f, 'iron', iron);
   for (const piece of lacks(l, s, f)) {
     const dry = piece === 'armor' && !goalsFor(l, s, f, piece).some(p => lies(l, s, p, 'bronze') > (fieldsBronze(f) ? ARMOR_BRONZE : 0)), short = Math.min(LOAD[1], Math.ceil((KIT_AIM - owned(l, s, f, piece)) / WARES[piece].batch));
-    const made = (iron < LOAD[0] && !dry) || short < LOAD[0] ? [] : offers(l, s, f, piece, short), best = cheapestOf(s, f, [...(dry ? [] : raw), ...made], d => d.price / (d.batches * WARES[d.ware].batch));
+    const made = (iron < LOAD[0] && !dry) || short < LOAD[0] ? [] : offers(l, s, f, piece, short), best = cheapestOf(s, f, [...(dry ? [] : raw), ...made], d => d.price / (d.ware === 'iron' ? piecesFrom(f, d.batches * WARES.iron.batch) : d.batches * WARES[d.ware].batch));
     if (best) return best;
   }
   return undefined;

@@ -108,6 +108,19 @@ describe('a forge', () => {
     expect(store(g, FRESNO).arms).toBe(6);
     expect((store(g, GABRIEL).iron ?? 0) + (store(g, named('Shasta')).iron ?? 0)).toBe(4 + dug - 6);
   });
+  it('of Morivik makes fewer pieces, and two out of each iron, and tells so', () => {
+    const p = seat('cascadia'), at = (iron: number, level: 1 | 2, bronze = 0): Game => game('cascadia', { [p.id]: { iron, bronze } }, { [p.id]: { forge: level } }), dug = mined(land, start('cascadia'), named('Multnomah'), 'iron');
+    expect(smith(at(9, 1), p, 'forge')).toEqual({ building: 'forge', makes: { arms: 4 }, uses: { iron: 2 } });
+    expect(smith(at(9, 2, 20), p, 'forge')).toEqual({ building: 'forge', makes: { arms: 4, armor: 3 }, uses: { iron: 4, bronze: 3 } });
+    // One iron is enough for two, and an odd piece costs a whole one.
+    const g = at(1, 2), before = smith(g, p, 'forge')!;
+    expect(before).toEqual({ building: 'forge', makes: { arms: 2 * (1 + dug) }, uses: { iron: 1 + dug }, why: 'It takes bronze for armor, and there is none.' });
+    g.do(end); expect(store(g, p)).toEqual({ arms: 6 });
+    expect(api.city(at(0, 1).s, p.id)!.buildings!.find(b => b.building === 'forge')!.does).toBe('Makes arms of iron, up to 4 arms a turn. Your smiths get 2 out of each iron.');
+    // The same forge in other hands works as theirs do.
+    const s = at(9, 1).s, taken = { ...s, regions: { ...s.regions, [p.region]: 'basin' as const } };
+    expect(workAll(land, taken, 'basin').shops.get(p.id)!.find(x => x.building === 'forge')!.makes).toEqual({ arms: FORGE_MAKES[0] });
+  });
   it('leaves the bronze that men need, and says why it stands still', () => {
     const p = CORONADO, at = (has: Goods, level: 1 | 2 = 2, extra: Record<string, Built> = {}): ReturnType<typeof smith> => smith(new Game(api, lay(start('southland'), { [p.id]: has }, { [p.id]: { forge: level }, ...extra })), p, 'forge');
     expect(at({ iron: 9, bronze: FORGE_LEAVES })).toMatchObject({ makes: { arms: 10 }, why: 'There is no bronze to spare for armor. The last 16 are for your men.' });
@@ -275,7 +288,7 @@ describe('on the road', () => {
     expect(caravansOf(g.s).some(x => x.id === c.id)).toBe(false);
   });
   it('finished arms go to a forge that gets no iron, out of what a city has over 24, and the maker is paid', () => {
-    const p = seat('cascadia'), s0 = start('cascadia'), base = lay(rich(s0), { [CORONADO.id]: { arms: 40 } }, { [p.id]: { forge: 1 } }), deal = offers(land, base, 'cascadia', 'arms', 4).find(d => d.from === 'southland')!;
+    const p = seat('cascadia'), s0 = start('cascadia'), base = lay(rich(s0), { [CORONADO.id]: { arms: 40 } }, { [p.id]: { forge: 2 } }), deal = offers(land, base, 'cascadia', 'arms', 4).find(d => d.from === 'southland')!;
     expect(deal).toMatchObject({ batches: Math.min(4, (STORE_MOST - KIT_KEEPS) / WARES.arms.batch), goal: p });
     expect(offers(land, lay(base, { [CORONADO.id]: { arms: KIT_KEEPS + 4 } }), 'cascadia', 'arms', 4)).toEqual([]);
     const { s } = tradeTurn(land, base), c = caravansOf(s).find(x => x.to === 'cascadia' && x.load.arms)!;

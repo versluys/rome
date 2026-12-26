@@ -197,8 +197,14 @@ export const SEAT_STARTS: Readonly<Partial<Record<FactionCode, Built>>> = { sout
 export const FOUNDRY_BATCHES = [4, 8] as const;
 /** Pieces a forge makes in a turn, at level 1 and 2, arms and armor together. Six arms are what a large mine gives. */
 export const FORGE_MAKES = [6, 10] as const;
-/** What goes into one of each. */
-export const FORGED = { arms: { iron: 1 }, armor: { iron: 1, bronze: 1 } } as const;
+/**
+ * How a people forges, where it is not like the others: pieces in a turn at level 1 and 2, and how many it gets out of the iron for one.
+ * Morivik is pre-Viking. Smiths there twisted and welded strips of little and poor iron into good blades, which took them longer. It
+ * digs 2 iron a turn and buys the rest over the sea, so a forge like everybody's was a mistake for it. Slower and thriftier, it is not.
+ */
+export const SMITH_WAYS: Readonly<Partial<Record<FactionCode, { readonly makes: readonly [number, number]; readonly saves: number }>>> = { cascadia: { makes: [4, 7], saves: 2 } };
+/** Bronze that goes into one armor, besides the iron. Each piece takes 1 iron. */
+export const ARMOR_TAKES = 1;
 /** A forge makes no armor out of the last bronze of a faction whose men need it for their own arms: two units of it, as at the start. */
 export const FORGE_LEAVES = 16;
 /** One of arms or armor is for so many men, as with bronze (docs/units/costs.md). Armor for a horse that wears it counts the same again. */
