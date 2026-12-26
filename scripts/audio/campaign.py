@@ -6,7 +6,7 @@ instruments in mapmusic.py.
 Loops are stereo where they are a place and mono where the game sets them left or right (carts and oars).
 They are made FOLD longer than they play, because the player folds their end into their start (march.py)."""
 import numpy as np
-from scipy import signal
+from scipy import ndimage, signal
 
 import dsp
 import mapmusic
@@ -117,6 +117,20 @@ def calm(x, seconds=26, best=3, step=2.0):
     return [x[i * SR // 4:i * SR // 4 + int(seconds * SR)] for _, i in out]
 
 
+def hush(x, above=1200, most=2.0):
+    """Take the birds and insects out of wind and water. Wind has no lines in its spectrum: wherever a narrow band
+    stands more than `most` times over the usual of its neighbours, a third of a second about, it is held there."""
+    out = np.zeros_like(x)
+    for c in range(x.shape[1]):
+        f, _, z = signal.stft(x[:, c], SR, nperseg=1024)
+        size = np.abs(z)
+        usual = ndimage.median_filter(size, (41, 13)) + 1e-9
+        g = np.where(f[:, None] >= above, np.minimum(1, most * usual / (size + 1e-9)), 1)
+        y = signal.istft(z * g, SR, nperseg=1024)[1][:len(x)]
+        out[:len(y), c] = y
+    return out
+
+
 def quilt(pools, seconds, r, layers, lo, hi, semis=(-1, 1), join=1.6):
     """Long pieces of recordings laid end to end, a few deep. Each join takes `join` seconds and keeps the level."""
     out = np.zeros((int(seconds * SR), 2))
@@ -217,7 +231,7 @@ def bed(s, seed, seconds, sources, low, tone, layers=2, piece=(6, 11), semis=(-1
     for key, at, length, g in sources:
         y = dsp.filt(s(key, at, length, 2), "highpass", low, 2)
         for c in calm(y):
-            pools.append(dsp.rms_norm(c, 0.1))
+            pools.append(dsp.rms_norm(hush(c), 0.1))
             gains.append(g)
     pools = [g * p for g, p in zip(gains, alike(pools))]
     x = quilt(pools, seconds + 2 * SPARE, r, layers, *piece, semis)
@@ -381,7 +395,7 @@ def town(s, src, seed=9):
     lib = lambda p: dsp.norm(dsp.load(src.lib("vcsl", p)))
     x = 1.0 * dsp.rms_norm(even(talk(s, long, r), 0.8, 0.6), 0.1)
     herd = [dsp.rms_norm(flat(dsp.filt(s(k, a, n, 2), "highpass", 250, 2), 1.0, 0.3), 0.1) for k, a, n in FLOCKS]
-    x += 0.5 * dsp.rms_norm(even(quilt(herd, long, r, 2, 4, 8, (-2, 0), 1.2), 0.9, 0.4), 0.1)
+    x += 0.5 * dsp.rms_norm(even(quilt(alike(herd), long, r, 2, 4, 8, (-2, 0), 1.2), 0.9, 0.4), 0.1)
     beds = [dsp.rms_norm(even(dsp.filt(s(k, a, n, 2), "highpass", low, 2), 1.0, 0.35), 0.1) for k, a, n, low in CARTS]
     x += 0.4 * dsp.rms_norm(quilt(beds, long, r, 2, 2, 4, (-5, -2), 0.6), 0.1)
     bus = dsp.Bus(long + 2)
@@ -417,7 +431,7 @@ def build(s, kit, src, cue):
     return [{"map.wagons": lambda: wagons(s, kit), "map.oars": lambda: oars(s, kit), "map.town": lambda: town(s, src)}[cue]()]
 
 
-BED = "the stretches where nothing stands out found by machine, laid over one another in long pieces, evened out in four bands and coloured, with slow swells of one size put back in code; the loop is cut where its end and its start are most alike"
+BED = "the stretches where nothing stands out found by machine, bird calls and insects pressed down into the noise around them, laid over one another in long pieces, evened out in four bands and coloured, with slow swells of one size put back in code; the loop is cut where its end and its start are most alike"
 DID = {
     "map.wind": f"Three mountain winds: {BED}.",
     "map.winter": f"A snowstorm and a howling winter wind, lowered, with little left above 1.8 kHz: {BED}.",
