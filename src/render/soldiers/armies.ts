@@ -33,6 +33,7 @@ type HeightFn = (x: number, z: number) => number;
  */
 interface LiveMesh {
   readonly crowd: Crowd; readonly list: readonly SoldierView[]; readonly alt: Crowd | null; readonly usingAlt: Uint8Array; readonly zeroed: Uint8Array;
+  /** Battle time each man was last moved and posed. */ readonly at: Float64Array;
   readonly downT: Float32Array; readonly downLast: Float32Array; readonly fall: Int8Array; readonly dustT: Float32Array;
   /** Poses, mud and blood of the baked figures (#207); null for the box figures, which only tip over. */ readonly mover: Mover | null;
 }
@@ -56,6 +57,11 @@ interface Fall { readonly crowd: TroopCrowd; readonly idx: number; readonly t0: 
 export const MANY = 1300;
 /** Metres from the camera over which shadows shrink away in such a battle. Beyond, a man is a few pixels high and his shadow less than one. */
 const SHADOW_FADE = [150, 230] as const;
+/**
+ * Of the men in such a battle, those within the middle distance (LodBudget.mid) and in view are posed whenever the battle has moved on. The rest take
+ * turns: every second frame, or every fourth for a man out of view or farther off than this, metres. His next pose makes up for the time he missed.
+ */
+const FAR_TURNS = 260;
 const shadowAt = (d2: number): number => Math.max(0, Math.min(1, (SHADOW_FADE[1] - Math.sqrt(d2)) / (SHADOW_FADE[1] - SHADOW_FADE[0])));
 
 export class Armies {
@@ -76,6 +82,7 @@ export class Armies {
   private readonly shadows: Shadows | null;
   /** What the battle does to the ground and throws in the air (#207). */
   private readonly mire: Mire | null; private readonly pools: Pools | null; private readonly bits: Bits | null;
+  /** Counts frames, for whose turn it is. */ private turn = 0;
   private falls: Fall[] = []; private slot = new Map<SoldierView, readonly [LiveMesh, number]>(); private lastT = 0;
 
   /**
@@ -144,7 +151,7 @@ export class Armies {
       const lm: LiveMesh = {
         mover: view ? new Mover(n) : null,
         crowd: crowd(false), list, alt, usingAlt: new Uint8Array(n), zeroed: new Uint8Array(n),
-        downT: new Float32Array(n), downLast: new Float32Array(n), fall: new Int8Array(n), dustT: new Float32Array(n),
+        at: new Float64Array(n), downT: new Float32Array(n), downLast: new Float32Array(n), fall: new Int8Array(n), dustT: new Float32Array(n),
       };
       this.live.push(lm); list.forEach((s, i) => this.slot.set(s, [lm, i]));
       this.corpses.push(corpse);
@@ -156,24 +163,30 @@ export class Armies {
   /** Per frame: pose live soldiers, start new falls, animate falls, place missiles. Drains S.dead and S.newStuck. */
   frame(S: BattleStateView): void {
     const dt = Math.min(0.5, Math.max(0, S.t - this.lastT)); this.lastT = S.t;
-    const H = this.H, t = S.t, dust = this.dust, downPose = this.downPose, shadows = this.shadows;
-    const lead = this.lead, many = S.soldiers.length > MANY;
-    this.view?.begin(); shadows?.begin();
+    const H = this.H, t = S.t, dust = this.dust, downPose = this.downPose, shadows = this.shadows, view = this.view;
+    const lead = this.lead, many = S.soldiers.length > MANY, turns = many && S.started && !!view, mid2 = view ? view.budget.mid ** 2 : 0, turn = this.turn++;
+    view?.begin(); shadows?.begin();
     for (const L of this.live) {
       const list = L.list, lb = L.crowd.buf, ab = L.alt ? L.alt.buf : null;
       for (let i = 0; i < list.length; i++) {
         const s = list[i]!, o = i * 16;
         if (!s.alive) { if (!L.zeroed[i]) { lb.fill(0, o, o + 16); if (ab) ab.fill(0, o, o + 16); L.zeroed[i] = 1; } continue; }
-        const y = H(s.x, s.z);
-        if (shadows && this.view!.sees(s.x, y, s.z)) { // nobody sees the shadow of a man who is out of view
-          const k = many ? shadowAt(this.view!.off(s.x, y, s.z)) : 1;
-          if (k > 0) shadows.add(H, s.x + s.vx * lead, s.z + s.vz * lead, (s.u.T.mounted ? 1.15 : 0.55) * k, s.a, !!s.u.T.mounted);
+        let own = dt;
+        if (many) {
+          if (turns) {
+            const at = L.usingAlt[i] ? ab! : lb, y = at[o + 13]!, off = view!.off(s.x, y, s.z), seen = view!.sees(s.x, y, s.z);
+            const waits = seen && off < mid2 ? t === L.at[i]! && !lead : (i + turn) % (seen && off < FAR_TURNS * FAR_TURNS ? 2 : 4) !== 0;
+            if (waits) { if (seen) this.shade(s, shadowAt(off)); continue; }
+          }
+          own = Math.min(0.5, Math.max(0, t - L.at[i]!)); L.at[i] = t;
         }
+        const y = H(s.x, s.z);
+        if (view && view.sees(s.x, y, s.z)) this.shade(s, many ? shadowAt(view.off(s.x, y, s.z)) : 1); // nobody sees the shadow of a man out of view
         const dn = s.down > 0 ? s.down : 0;
         const useAlt = !!ab && s.u.form === 'testudo' && s.rank > 0 && s.state !== 'rout' && !dn;
         if (useAlt !== !!L.usingAlt[i]) { (useAlt ? lb : ab!).fill(0, o, o + 16); L.usingAlt[i] = useAlt ? 1 : 0; }
         const b = useAlt ? ab! : lb;
-        if (L.mover) { this.pose(L, L.mover, i, s, (useAlt ? L.alt : L.crowd) as TroopCrowd, dt, t, y); continue; }
+        if (L.mover) { this.pose(L, L.mover, i, s, (useAlt ? L.alt : L.crowd) as TroopCrowd, own, t, y); continue; }
         if (dn > 0) {
           // knocked down by a charging rider (#95): falls the way he was thrown, lies, gets up
           if (dn > L.downLast[i]! + 1e-3) {
@@ -246,6 +259,11 @@ export class Armies {
       S.newStuck.length = 0;
       for (let k = 0; k < 2; k++) { const sm = this.stuckM[k]!, n = Math.min(this.stuckN[k]!, sm.cap); sm.mesh.thinInstanceCount = n; sm.mesh.isVisible = n > 0; if (n) sm.mesh.thinInstanceBufferUpdated('matrix'); }
     }
+  }
+
+  /** His shadow, `k` times its size. */
+  private shade(s: SoldierView, k: number): void {
+    if (k > 0) this.shadows!.add(this.H, s.x + s.vx * this.lead, s.z + s.vz * this.lead, (s.u.T.mounted ? 1.15 : 0.55) * k, s.a, !!s.u.T.mounted);
   }
 
   /** One living man of the baked figures: where he stands, what his body does, what he does to the ground. */
