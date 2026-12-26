@@ -44,7 +44,7 @@ const NAMES: Readonly<Record<Step, string>> = { copper: 'Copper', tin: 'Tin', ir
 export function arsenalPage(i: ArsenalInput): Page {
   const base = { title: `Arsenal of ${FACTION_NAMES[i.player]}`, backLabel: 'Back to map', cls: 'house arsenal' } as const, c = i.chain;
   if (!c) return { ...base, body: [h('section', { class: 'panel' }, h('p', { text: 'The map does not tell of your metal.' }))] };
-  const name = (p: PlaceId | undefined): string => (p !== undefined && i.places.get(p)?.name) || 'a city', whole = c.whole === true, waits = c.waits ?? [], gone = c.gaps.length === 0;
+  const name = (p: PlaceId | undefined): string => (p !== undefined && i.places.get(p)?.name) || 'a city', gone = c.gaps.length === 0, whole = gone && c.whole === true, waits = c.waits ?? [];
   /** What he cannot make yet and what it takes. */
   const takes = (of: readonly Good[]): string[] => of.flatMap(g => c.takes?.[g] ?? []);
   const toCity = (place: PlaceId, key: string, part?: string, label = 'City'): Button => { const b = keyed(button(label, () => i.city(place, key, part), 'go'), key); b.setAttribute('aria-label', `Open ${name(place)}`); return b; };
