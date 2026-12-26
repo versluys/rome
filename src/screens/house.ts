@@ -1,7 +1,7 @@
 // The panels over the map (#306): which one is open, and what happens after an order. An order goes to the engine
 // at once, and the page is drawn anew in place from what the engine says then.
 import type { Kit } from '../shared/battle';
-import { FACTION_NAMES, type Building, type CampaignUnit, type CampaignView, type ForceView, type HouseOrder, type PlaceId } from '../shared/campaign';
+import { BUILDINGS, FACTION_NAMES, type Building, type CampaignUnit, type CampaignView, type ForceView, type HouseOrder, type PlaceId } from '../shared/campaign';
 import { armiesPage } from './armies';
 import { arsenalPage, type Step } from './arsenal';
 import { cityPage } from './city';
@@ -93,9 +93,10 @@ export class House {
     this.at = place;
     this.wrong = '';
     this.picked = new Set();
-    this.building = null;
+    // From the arsenal straight to the foundry or forge there.
+    this.building = BUILDINGS.find(b => key === `building:${b}`) ?? null;
     this.allArmed = false;
-    this.ui.show(this.page(view), key, key !== undefined && (back || WAYS.has(key)));
+    this.ui.show(this.page(view), key, key !== undefined && (back || this.building !== null || WAYS.has(key)));
   }
 
   private order(o: HouseOrder, see?: string): void {

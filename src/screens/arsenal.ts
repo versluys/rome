@@ -35,7 +35,7 @@ export interface ArsenalInput {
 
 const see = (e: HTMLElement): void => { e.scrollIntoView({ block: 'start' }); e.focus({ preventScroll: true }); };
 /** The part of a city's page where a gap is mended. */
-const partOf = (g: SupplyGap): string | undefined => (g.kind === 'works' || g.kind === 'idle' ? 'building' : g.kind === 'men' ? 'arming' : undefined);
+const partOf = (g: SupplyGap): string | undefined => { const at = placeOf(g); return g.kind === 'men' ? 'arming' : g.kind !== 'works' && g.kind !== 'idle' ? undefined : at === 'foundry' || at === 'forge' ? `building:${at}` : 'building'; };
 /** The steps on the left half of the picture. */
 const LEFT: ReadonlySet<Step> = new Set(['copper', 'tin', 'iron', 'foundry']);
 const NAMES: Readonly<Record<Step, string>> = { copper: 'Copper', tin: 'Tin', iron: 'Iron', bronze: 'Bronze', arms: 'Arms', armor: 'Armor', foundry: 'Foundries', forge: 'Forges', men: 'Men' };
@@ -68,7 +68,7 @@ export function arsenalPage(i: ArsenalInput): Page {
   const shop = (w: SupplyWorks): HTMLElement => {
     const makes = goodsOf(w.makes).length > 0;
     return h('li', {}, h('span', { class: `pic site-pic ${makes ? 'works' : w.level ? 'still' : 'rises'}`, 'aria-hidden': 'true', style: BUILDING_ICON[w.building] }), h('span', { class: 'what' }, h('b', { text: `${name(w.place)}${w.level ? `, level ${w.level}` : ''}` }),
-      h('small', { text: w.level === 0 ? `Ready in ${many(w.turnsLeft ?? 1, 'turn')}` : makes ? `${cap(goodsWords(w.makes))} out of ${goodsWords(w.uses)}` : w.why ?? 'Stands still.' }), makes && w.why && h('small', { class: 'why', text: w.why })), toCity(w.place, `works:${w.building}:${w.place}`, 'building'));
+      h('small', { text: w.level === 0 ? `Ready in ${many(w.turnsLeft ?? 1, 'turn')}` : makes ? `${cap(goodsWords(w.makes))} out of ${goodsWords(w.uses)}` : w.why ?? 'Stands still.' }), makes && w.why && h('small', { class: 'why', text: w.why })), toCity(w.place, `works:${w.building}:${w.place}`, `building:${w.building}`));
   };
   const store = (g: SupplyView['goods'][number]): HTMLElement => h('li', {}, g.good === 'arms' || g.good === 'armor' ? h('span', { class: 'pic site-pic', 'aria-hidden': 'true', style: KIT_ICON[g.good] }) : h('span', { class: 'pile', 'aria-hidden': 'true', style: pile(g.good, g.now) }),
     h('span', { class: 'what' }, h('b', { text: `${num(g.now)} in store` }), h('small', { text: [g.coming && `${num(g.coming)} on the road`, g.mined && `${num(g.mined)} mined a turn`, g.made && `${num(g.made)} made a turn`, g.used && `${num(g.used)} used a turn`, g.lasts !== undefined && `lasts ${many(g.lasts, 'turn')} if nothing comes`].filter(Boolean).join(', ') || 'Nothing comes or goes' })));

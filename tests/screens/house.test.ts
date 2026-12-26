@@ -568,7 +568,7 @@ describe('the panel of the realm', () => {
 describe('what explains is in a tooltip (#300)', () => {
   it('leaves names, numbers, states and reasons on both pages', async () => {
     // Every text, with numbers and names taken out. A new sentence on a page has to be added here, or go into a tooltip.
-    const allowed = [/^Back to map$/, /^[\u2039\u203a]$/, /^(Capital, size \d|Town, size \d(, in the [A-Z]\w+ region)?)$/, /^(Pick units to send out|Send out \d+ units? under a (captain|general)|Pick all|Pick none)$/, /^(Train|Cancel|Send home|Make up losses|Low|Normal|High)$/, /^(In training|Men to recruit|Losses|Inside|Next turn|Cities|Towns|Taxes|Buy grain|Coin|Men|Grain|Turns|Stores|Empty|Copper|Tin|Bronze)$/,
+    const allowed = [/^Back to map$/, /^[\u2039\u203a]$/, /^(Capital, size \d|Town, size \d(, in the [A-Z]\w+ region)?)$/, /^(Pick units to send out|Send out \d+ units? under a (captain|general)|Pick all|Pick none)$/, /^(Train|Cancel|Send home|Make up losses|Low|Normal|High)$/, /^(In training|Men to recruit|Losses|Inside|Next turn|Cities|Towns|Taxes|Buy grain|Coin|Men|Grain|Turns|Stores|Empty|Copper|Tin|Iron|Bronze|Arms|Armor)$/,
       /^[+\u2212]?[\d,]+( (coin|men|grain))?$/, /^ (coin|grain) $/, /^ of [\d,]+,  next turn$/, /^\d+ of \d+ free$/, /^None free$/, /^\d+ slots? free$/, /^\d+ can train now$/, /^None can train now$/, /^Ready in \d+ turns?$/, /^Training [\w ,;]+ turns?$/, /^Next that can train: \w+$/,
       /^\d+ grain, all (that fits|you can pay)$/, /^[\d,]+ coin, \d+ men$/, /^([A-Z][\w ]+, )?\d+( of \d+)? men$/, /^Nobody guards it\.$/, /^Your granaries are full\.$/, /^The grain runs out at the end of this turn\. \d+ men will leave\.$/, /^Buy the \d+ grain that is missing$/,
       // Buildings (#352): names, how many levels, and what the engine says of them.
@@ -578,8 +578,12 @@ describe('what explains is in a tooltip (#300)', () => {
       /^(Growth|Grow|Build and grow|Can grow|Taxes)$/, /^(Size \d|Growing to size \d(, \d+ turns?)?)$/, /^ of \d+ good turns in a row$/, /^(Enough men|All are fed|At peace)$/, /^(\d+ can grow, )?\d+ can build$/, /^No (city|town) grows larger than this\.$/, /^If the turn ends like this, the count starts again\.$/,
       /^The region has \d+ men to recruit, and it takes \d+\.( At low taxes \d+ are enough\.| At high taxes it holds no more than \d+\.)?$/, /^Your people are \d+ grain short this turn\.$/, /^The region holds \d+ more men\.$/, /^Trains \d units at a time\.$/, /^Has room for \d more levels? of buildings\.$/,
       /^\w+ is growing, and nothing else goes up there meanwhile\.$/, /^\w+ is at work on its [a-z]+\. It can grow after that\.$/,
+      // Foundry and forge (#359): what they make, and why they stand still.
+      /^(Foundry|Forge)$/, /^(Foundry|Forge), level \d$/, /^ ?Makes (up to \d+ bronze a turn out of copper and tin|arms of iron, up to \d+ arms a turn|armor of iron and bronze too, up to \d+ pieces a turn)\.$/, /^Next turn  out of \d+ [a-z]+( and \d+ [a-z]+)?\.$/, /^\d+ (copper|tin|iron|bronze|arms|armor)( and \d+ armor)?$/,
+      // Arming those who stand there.
+      /^Arm the men$/, /^\d+ units?$/, /^\d+ can be armed$/, /^(Arms|Armor) for all you can$/, /^For all \d+: \d+ (arms|armor), \d+ coin$/, /^Show \d+ more$/, /^(Armor|Arms|\d+ more units?): It takes \d+ (arms|armor), and \w+ can draw on (none|\d+)\.$/,
       // Why an order is refused.
-      /^([A-Z][\w ,]+: )?(It takes \d+ men, and the region has \d+\.|It costs \d+ coin, and you have \d+\.|It takes \d+ bronze, and \w+ can draw on \d+\.|It takes (a range|barracks|stables), and [\w ]+ has none\.|It takes (barracks|stables) of level 2, and [\w ]+ has (none|level 1)\.|Only a capital can train them\.|\w+ can train no more at a time\.)$/];
+      /^([A-Z][\w ,]+: )?(It takes \d+ men, and the region has \d+\.|It costs \d+ coin, and you have \d+\.|It takes \d+ (bronze|copper|tin|iron|arms|armor)( for \d+ (bronze|arms|armor))?, and \w+ can draw on (none|\d+)\.|It takes (a range|barracks|stables), and [\w ]+ has none\.|It takes (barracks|stables) of level 2, and [\w ]+ has (none|level 1)\.|Only a capital can train them\.|\w+ can train no more at a time\.)$/];
     const units = new Set<string>(Object.values(TYPES).map(t => t.label));
     for (const f of ['valley', 'basin', 'southland', 'cascadia'] as const) {
       const g = table(f, s => (f === 'southland' ? purse(s, f, 1000, 50) : s)), all = holdings(g.view, f), names = new Set<string>(['Aquilar', 'Tallas', 'Almadena', 'Morivik']);

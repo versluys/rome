@@ -89,7 +89,7 @@ export function tradeSection(i: TradeInput): HTMLElement | false {
     const them = FACTION_NAMES[p.faction], ways = to(p.faction), shut = ways.length > 0 && ways.every(r => r.cut), cut = roadFacts(ways).lines;
     const costs = goodsOf(p.prices).length ? [h('small', { text: `A load of ${goodsOf(p.prices).map(g => `${g}: ${num(p.prices[g]!)} coin`).join(', ')}` })] : [];
     return h('li', {}, h('div', { class: 'partner' }, explained(h('b', { text: them }), ways.length ? roadsTip(ways, them) : undefined, 'near'),
-      ...(!needs || p.why === same ? [] : p.why ? [h('small', { text: p.why })] : costs)),
+      ...(!needs || (p.why !== undefined && p.why === same) ? [] : p.why ? [h('small', { text: p.why })] : costs)),
     tick('Sell', `Sell metal to ${them}`, p.sells, `trade:${p.faction}`, on => i.turn(p.faction, on)),
     ways.length > 0 && h('div', { class: 'ways' }, ...ways.filter(r => !r.cut).map(r => h('small', { text: `${roadTitle(r)}, ${many(r.turns, 'turn')}` })),
       ...cut.map(t => h('small', {}, shut ? h('b', { class: 'flag', text: t }) : t))));
