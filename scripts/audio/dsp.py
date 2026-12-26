@@ -173,23 +173,29 @@ def write_raw(x, path, codec):
     ch = 1 if x.ndim == 1 else x.shape[1]
     path.parent.mkdir(parents=True, exist_ok=True)
     p = subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", str(ch), "-i", "-",
-                        "-map_metadata", "-1", "-fflags", "+bitexact", "-flags:a", "+bitexact", *codec, str(path)],
+                        "-map_metadata", "-1", "-fflags", "+bitexact", "-flags:a", "+bitexact", *map(str, codec), str(path)],
                        input=x.astype("<f4").tobytes(), capture_output=True)
     if p.returncode:
         raise RuntimeError(p.stderr.decode(errors="replace")[-2000:])
 
 
 def loudness(path):
-    """Integrated loudness (LUFS) and true peak (dBTP) of a finished file, by ffmpeg's ebur128 meter."""
+    """Integrated loudness (LUFS) and true peak (dBTP) of a finished file, by ffmpeg's ebur128 meter. The meter
+    needs 0.4 s of sound. A shorter file is set in silence, and its loudest 0.4 s counts."""
+    probe = run(["ffmpeg", "-v", "error", "-i", path, "-ac", "1", "-ar", SR, "-f", "f32le", "-"]).stdout
+    if len(probe) / 4 < 0.4 * SR:
+        err = run(["ffmpeg", "-hide_banner", "-nostats", "-i", path, "-af", "adelay=500:all=1,apad=pad_dur=0.5,ebur128=peak=true:framelog=info", "-f", "null", "-"]).stderr.decode()
+        return max(float(v) for v in re.findall(r"M:\s*(-?[\d.]+)", err)), float(re.search(r"Peak:\s+(-?[\d.]+|-inf) dBFS", err[err.rindex("Summary:"):])[1])
     err = run(["ffmpeg", "-hide_banner", "-nostats", "-i", path, "-af", "ebur128=peak=true:framelog=verbose", "-f", "null", "-"]).stderr.decode()
     s = err[err.rindex("Summary:"):]
     return float(re.search(r"I:\s+(-?[\d.]+|-inf) LUFS", s)[1]), float(re.search(r"Peak:\s+(-?[\d.]+|-inf) dBFS", s)[1])
 
 
-def ship(x, path, lufs, kbps=128, peak=-1.0, wrap=False):
-    """Write x at the wanted loudness with its true peak under `peak`, measured after compression."""
+def ship(x, path, lufs, kbps=128, peak=-1.0, wrap=False, rate=None):
+    """Write x at the wanted loudness with its true peak under `peak`, measured after compression. A lower sample
+    `rate` spends a small file's bits on what is under 16 kHz."""
     path = Path(path)
-    codec = ["-c:a", "flac", "-compression_level", "12", "-sample_fmt", "s16"] if path.suffix == ".flac" else ["-c:a", "libmp3lame", "-b:a", f"{kbps}k"]
+    codec = ["-c:a", "flac", "-compression_level", "12", "-sample_fmt", "s16"] if path.suffix == ".flac" else ["-c:a", "libmp3lame", "-b:a", f"{kbps}k", *(["-ar", rate] if rate else [])]
     gain, ceil = 1.0, peak - 0.6
     x = rms_norm(x, 0.08)
     for _ in range(9):
@@ -238,9 +244,14 @@ def seam(path, pad=0.0):
             "fold_vs_loop_db": round(float(db(y[:f]) - db(y)), 1)}
 
 
-def share(path, low, high):
-    """Percent of a file's energy between two frequencies."""
-    f, p = signal.welch(load(path), SR, nperseg=8192)
+def share(path, low, high, short=False):
+    """Percent of a file's energy between two frequencies. `short` counts every sample alike, for a file of one
+    blow: the usual reading weighs the first and last tenth of a second less, and the blow is in the first."""
+    x = load(path)
+    if short:
+        p, f = np.abs(np.fft.rfft(x)) ** 2, np.fft.rfftfreq(len(x), 1 / SR)
+    else:
+        f, p = signal.welch(x, SR, nperseg=min(8192, len(x)))
     return round(float(100 * p[(f >= low) & (f < high)].sum() / p.sum()))
 
 
