@@ -31,7 +31,7 @@ export class FakeEl {
 /** Puts the fake page in place and returns what undoes it. */
 export function fakePage(): () => void {
   const g = globalThis as { document?: unknown }, old = g.document;
-  g.document = { createElement: (t: string) => new FakeEl(t) };
+  g.document = { createElement: (t: string) => new FakeEl(t), createElementNS: (_: string, t: string) => new FakeEl(t) };
   return () => { g.document = old; };
 }
 /** A page's nodes under one roof. */

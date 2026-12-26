@@ -48,7 +48,7 @@ describe('a city and its metal', () => {
     const none = table('valley');
     none.house.open('capital:gabriel');
     expect(cells(none.panel('train')!)[0]).not.toContain('Bronze');
-    expect(none.root().textContent).not.toMatch(/bronze/i);
+    expect(none.panel('train')!.textContent).not.toMatch(/bronze/i);
   });
 
   it('says in the engine\'s words that bronze is short, and turns the button off', () => {
@@ -106,7 +106,7 @@ describe('trade in the panel of the realm', () => {
     expect(all).toHaveLength(3);
     for (const p of all) {
       expect(text).toContain(FACTION_NAMES[p.faction]);
-      if (p.why) expect(text).toContain(p.why); else expect(text).toContain(`A load of tin: ${p.prices.tin} coin`);
+      if (p.why) expect(text).toContain(p.why); else for (const [good, coin] of Object.entries(p.prices)) expect(text).toMatch(new RegExp(`A load of [^.]*${good}: ${num(coin)} coin`));
     }
     for (const r of t.roads(g.state())) expect(text).toContain(`${roadTitle(r)}, ${r.turns} turns`);
     expect(g.tips('trade')).toContain('If it is cut\tThe next caravan takes the Owens road.');
@@ -115,7 +115,7 @@ describe('trade in the panel of the realm', () => {
   it('sums up the stores of the whole realm', () => {
     const g = table('basin', stores({ [GROOM]: { copper: 10, bronze: 4 }, [SEAT]: { copper: 5 } }));
     g.house.open(null);
-    expect(g.panel('trade')!.textContent).toMatch(/Stores15 copper \+\d+4 bronze/);
+    expect(g.panel('trade')!.textContent).toMatch(/Stores15 copper \+\d+0 iron \+\d+4 bronze/);
   });
 
   it('says why a road is cut, and that nothing comes when all are', () => {
@@ -175,9 +175,9 @@ describe('trade in the panel of the realm', () => {
 
 describe('what explains is in a tooltip (#300)', () => {
   it('leaves names, numbers, states and the engine\'s reasons in both sections', () => {
-    const faction = '(Aquilar|Tallas|Almadena|Morivik)', load = '\\d+ (copper|tin|bronze)( and \\d+ (copper|tin|bronze))?', road = 'The ([A-Z]\\w+ road|road (through|from) [A-Z]\\w+)';
-    const allowed = [`(Trade|Stores|On the road|Buy metal|Sell|Nothing|Empty|Copper|Tin|Bronze|Now|Next turn|${faction})`, '[+\\u2212]?[\\d,]+', '(copper|tin|bronze)', `${load}( from ${faction})? to [A-Z]\\w+`, '\\d+ turns?', 'Waits for the snow', '\\d+( in \\d+ turns?|, waits for the snow)?',
-      'A load of (tin|copper): [\\d,]+ coin', 'The next caravan sets out when you end the turn\\.', `${road}: (in use|open, not in use), \\d+ turns?`, `${road} is cut\\. .+\\.`].map(r => new RegExp(`^${r}$`));
+    const faction = '(Aquilar|Tallas|Almadena|Morivik)', good = '(copper|tin|iron|bronze|arms|armor)', load = `\\d+ ${good}((, \\d+ ${good})* and \\d+ ${good})?`, road = 'The ([A-Z]\\w+ road|road (through|from) [A-Z]\\w+)';
+    const allowed = [`(Trade|Stores|On the road|Buy metal|Sell|Nothing|Empty|Copper|Tin|Iron|Bronze|Arms|Armor|Now|Next turn|${faction})`, '[+\\u2212]?[\\d,]+', good, `${load}( from ${faction})? to [A-Z]\\w+`, '\\d+ turns?', 'Waits for the snow', '\\d+( in \\d+ turns?|, waits for the snow)?',
+      `A load of ${good}: [\\d,]+ coin(, ${good}: [\\d,]+ coin)*`, 'The next caravan sets out when you end the turn\\.', `${road}: (in use|open, not in use), \\d+ turns?`, `${road} is cut\\. .+\\.`].map(r => new RegExp(`^${r}$`));
     for (const f of ['valley', 'basin', 'southland', 'cascadia'] as const) for (const change of [(s: CampaignState) => s, (s: CampaignState) => held(s, 'vegas'), (s: CampaignState) => held(s, 'vegas', 'inyo')]) {
       const g = table(f, change);
       for (let turn = 0; turn < 3; turn++) {

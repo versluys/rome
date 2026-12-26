@@ -201,7 +201,7 @@ describe('growing', () => {
     grown(g, FRESNO); grown(g, FRESNO);
     expect(now(g.s, FRESNO)).toMatchObject({ size: 5, born: 3 });
     expect(standing(g.s, now(g.s, FRESNO))).toEqual(b);
-    expect(g.s.economy).not.toHaveProperty('built');
+    expect(g.s.economy!.built ?? {}).not.toHaveProperty(FRESNO.id);
     expect(roomOf(now(g.s, FRESNO))).toBe(ROOM.capital[5]);
     expect(city(g, FRESNO).slots).toBe(3);
     // Now it has room for what a small capital never had.

@@ -463,6 +463,124 @@ Enemy melee troops cut this short: riders within 38 m, or foot within 38 m once 
 
 **Effect,** with the formations rule of #70 on main: over 84 AI battles the split was 43 to 41 and battles averaged 6:58. One on one, skirmishers still lose to all foot or draw.
 
+## Arms and armor (issue #359)
+
+Eric, Dec 25: "forges: both, arms first". A forge can give a unit better arms, better armor or both. A battle gets them as `kit` on the unit's slot (`ArmySlot.kit`), and `Unit.kit` shows them to Render.
+
+**The rule.** A kit changes the chance that a blow or a missile kills, and nothing else: not the men, their pace, reach, drill or formation. `u.T` stays the plain type. All of it is in one place, `outfit` in `src/sim/battle.ts`, whose result is `u.K`.
+
+| Kit | What it does | Number |
+|---|---|---|
+| Arms | Of the man's blows, 13 in a hundred more kill, and as many more of his arrows and javelins | `KIT_ARMS`, `KIT_SHOT` 0.13 |
+| Armor | Stops a share of the blows and missiles that would have killed him: 17 in a hundred, less 1.2 for each point of armor his type wears anyway, never less than 4 | `KIT_ARMOR` 0.17, `KIT_WORN` 0.012, `KIT_LEAST` 0.04 |
+
+So armor stops 15.8 in a hundred for Hide Shields, 14.6 for Warbands, 9.8 for Heavy Infantry, 6.2 for Sun Axes and 4 for Kiln Riders.
+
+**Why a share and not points of attack and armor.** Points were tried first, 1 of attack and up to 1.8 of armor. A point is worth more to whoever is hard to hit already, so in a short first run armor was worth about 14% more men to Heavy Infantry and 8% to Hide Shields, although Hide Shields got twice as many points. A share does what it says for everybody.
+
+**Who counts it.**
+
+| Rule | Arms | Armor |
+|---|---|---|
+| Blows, charges, and the points of a braced front | yes | yes |
+| Arrows | yes | yes |
+| Javelins | yes | half: they go through armor, as they do through that of the type |
+| A man on the ground under the hooves | no, the horse does it | yes |
+| A man who runs or lies on the ground | yes | yes, in full |
+| The computer: who is stronger, who leads, who stands in the gate, when riders pull out | yes | yes |
+| The odds that morale goes by (`S.str`) | yes | yes |
+| Morale, discipline, flank pressure, knock-back | no | no |
+
+For the computer and the odds a man with arms counts for 12 in a hundred more (`KIT_VAL_ARMS`), and one with armor for as many in a hundred more as it stops (`KIT_VAL_ARMOR`).
+
+**Arms help archers and skirmishers too.** Arrowheads and javelin heads came out of the same forges as swords, and a hard, narrow head went through armor better than a soft one. It also plays better: they hardly fight hand to hand, so arms for them would be money thrown away without telling the player. Without it (100 battles) archers with arms won 51, Shade Bows 55 and Skirmishers 54. With it they won 63, 68 and 69, like everybody else.
+
+**A battle without a kit is bit for bit what it was before.** Compared by `SIM.hash` with the code before #359, all 112 the same: 48 battles of all four armies in the open, 22 on the eleven real battlefields, 12 at a gate, and 30 between single units, with phalanxes and shield walls.
+
+### How much a kit is worth
+
+**One type against itself**, computer on both sides, places swapped every other battle. Won: of 100 battles against the same unit without a kit, equal numbers. Worth: how many more men the plain unit needs to win every second battle, from 220 battles with one kit and 200 with both, some of them against 12% or 25% more men. Give or take 2 to 4.
+
+| Type | Arms: won, worth | Armor: won, worth | Both: won, worth |
+|---|---|---|---|
+| Heavy Infantry | 80, 10% | 70, 8% | 85, 24% |
+| River Marines | 71, 14% | 76, 13% | 89, 30% |
+| Citizen Horse | 66, 12% | 77, 12% | 87, 26% |
+| Legate's Horse | 68, 13% | 67, 12% | 72, 25% |
+| Torcbearers | 69, 11% | 69, 12% | 84, 19% |
+| Warband | 79, 12% | 85, 14% | 96, 25% |
+| Clan Riders | 67, 8% | 72, 12% | 89, 25% |
+| Chief's Hearth Riders | 72, 11% | 70, 9% | 78, 23% |
+| Ward Shields | 75, 31% | 77, 24% | 89, 28% |
+| Cornel Lances | 72, 9% | 67, 8% | 76, 17% |
+| Hinge Guards | 75, 12% | 74, 11% | 90, 29% |
+| Hide Shields | 71, 9% | 78, 10% | 93, 28% |
+| Dust Riders | 72, 11% | 77, 14% | 90, 32% |
+| White Manes | 73, 15% | 62, 7% | 76, 22% |
+| Sun Axes | 73, 9% | 59, 5% | 83, 14% |
+| Palm Shields | 74, 13% | 63, 9% | 80, 25% |
+| Quarry Swords | 73, 11% | 72, 12% | 90, 28% |
+| Shade Bows | 68, 8% | 61, 10% | 75, 17% |
+| Kiln Riders | 73, 10% | 57, 3% | 78, 16% |
+| Noon Guard | 67, 11% | 62, 4% | 78, 22% |
+| Archers | 63, 11% | 73, 14% | 80, 23% |
+| Skirmishers | 69, 11% | 62, 11% | 73, 19% |
+| **All, on average** | **71, 12%** | **70, 11%** | **83, 23%** |
+
+- Ward Shields against each other are the odd one out: men at the back of a phalanx are worth little, so it takes many more of them. They win no more battles than others.
+- Sun Axes, Kiln Riders and Noon Guard gain least from armor, as they should. Hide Shields gain less than the rule alone would suggest, 10%: a fight ends when morale breaks and not when the men are dead.
+
+**The counters in `docs/units/counters.json`**, 20 battles a pair and 80 for the close ones. The unit that should lose gets the kit. Wins in a hundred, without and with it:
+
+| Who gets it, against whom | Pairs | Arms | Armor | Both |
+|---|---|---|---|---|
+| Horse on heavy foot | 17 | 15 to 21 | 15 to 22 | 13 to 30 |
+| Horse on Ward Shields and Palm Shields | 7 | 0 to 0 | 0 to 0 | 0 to 0 |
+| Horse on light foot | 7 | 17 to 20 | 17 to 29 | 22 to 46 |
+| Archers and skirmishers on horse | 15 | 0 to 0 | 0 to 0 | 0 to 0 |
+| Archers and skirmishers on Ward Shields and Palm Shields | 6 | 0 to 0 | 0 to 0 | 0 to 0 |
+| Archers and skirmishers on other foot | 24 | 3 to 3 | 3 to 3 | 3 to 5 |
+| Light foot on heavy foot | 16 | 2 to 5 | 2 to 4 | 2 to 14 |
+| Light foot on Ward Shields and Palm Shields | 8 | 3 to 5 | 3 to 11 | 3 to 13 |
+| Light foot on horse | 10 | 31 to 53 | 31 to 50 | 29 to 70 |
+| Generals' guards on foot and horse | 60 | 15 to 19 | 15 to 18 | 15 to 22 |
+
+- **A clear counter holds.** One kit turned none of the pairs that the loser wins at most 1 time in 10, 146 of them.
+- **A close one can turn.** Thirteen pairs go over half with one kit. The loser won 22 to 43 in a hundred of all of them before, so they were never safe: River Marines on Quarry Swords, Citizen Horse and Cornel Lances; Hide Shields on Quarry Swords; Quarry Swords on Hinge Guards and Cornel Lances; Hinge Guards on Cornel Lances and Kiln Riders; Clan Riders on Kiln Riders, Hinge Guards and Hide Shields; Citizen Horse on Cornel Lances; Noon Guard on Kiln Riders. This comes with the size: between single units a tenth more strength turns 30 wins in a hundred into about 50.
+- **Both together** turn more of these, also Kiln Riders and Hinge Guards (22 to 75). A Warband with both still loses to Ward Shields (30).
+- Given to the unit that should win, a kit only makes it surer. In the 51 pairs that should be even, the one with arms wins 64 in a hundred, with armor 60, with both 76.
+- About 17 pairs do not match the chart without any kit. That was so before and has nothing to do with #359.
+
+**Whole armies**, the four starting lists, all six pairs of factions, one side with kits, from either faction and from either end of the field, computer against computer:
+
+| Which units have a kit | Battles | Side with kits wins | Its men killed | The other side's | Length, middle (middle 80%) |
+|---|---|---|---|---|---|
+| None | 240 | 48% | 47% | 47% | 347 s (254 to 504) |
+| A third, arms | 240 | 58% | 46% | 49% | 361 s (255 to 489) |
+| A third, armor | 240 | 63% | 45% | 48% | 358 s (257 to 522) |
+| A third, both | 240 | 71% | 44% | 50% | 349 s (258 to 514) |
+| All, arms | 240 | 80% | 44% | 51% | 339 s (254 to 501) |
+| All, armor | 240 | 81% | 41% | 51% | 361 s (246 to 487) |
+| All, both | 240 | 93% | 37% | 51% | 313 s (239 to 438) |
+
+The margin is about 3 points a line. For the side of one faction against another there are only 20 battles, 11 points either way. The side with all arms won 60 to 100 in a hundred, with all armor 65 to 90, and with both 85 to 100. The battles are about as long and as bloody as before, and even the side with everything has 37 in a hundred of its men killed.
+
+**So a whole army with both kits hardly loses to an equal one.** Each unit is worth what was aimed for, but ten units that are each a quarter stronger add up. If that is too much, the price in metal is the first place to look, then `KIT_ARMS` and `KIT_ARMOR`.
+
+### For settling a battle without playing it
+
+In the campaign's rule (`src/campaign/settle.ts`, strengths to the tenth power) a unit with arms counts for **115** in a hundred, one with armor for **115**, one with both for **132**. Types that wear 8 or more (Sun Axes, Kiln Riders, Noon Guard) count for **106** with armor and 122 with both. As a formula: armor is worth 119.5 less 1.4 for each point the type wears, at least 105.
+
+| Which units have a kit | Real battles | The rule with 115 and 115 |
+|---|---|---|
+| A third: arms, armor, both | 58, 63, 71 | 62, 62, 73 |
+| All: arms, armor, both | 80, 81, 93 | 80, 80, 94 |
+
+- That is off by 4 in a hundred at most, about what chance gives. The numbers come from the same battles, so this is a fit and no test on others.
+- One number for armor and the number by type fit these battles equally well, because every starting list has all sorts in it. That plate gains less rests on the battles of one type against itself.
+- The numbers are a little higher than the worth above (112 and 111), because a whole army in which every unit is a tenth stronger wins more often than one such unit does.
+- Not measured: armies with losses, a stand, a gate. The general's guard is not counted in that rule, so his kit is not either.
+
 ## A last stand (issue #301)
 
 Eric, Dec 23: "My men hold their ground and take out as many invaders as possible. Thermopolae." At Thermopylae, in 480 BC, a small Greek force held a narrow pass against a far larger army. He decided that they hold until half are dead and may break after that, that the survivors still get away, that cities get one narrow gate, and that it applies to garrisons and to any army he orders to hold.
@@ -870,6 +988,7 @@ Events (`S.events`, `{ side, text, t, kind }`) Render may style by kind:
 
 ## Open questions for Eric
 
+- Is it right that an army with better arms and armor on every unit beats an equal one 93 times in a hundred (#359), or should a kit be worth less?
 - Are the zones the right size, and should an attacker be allowed to set up beside a city as well as in front of it?
 - Does a fight for a pass now feel like a push that goes somewhere, and is 7 to 12 minutes right for it?
 - A river with one ford decides a battle between equal computer armies: the side that held the bank won 12 of 12 with three heavy units each and 10 of 12 with the default armies. Is a crossing too dangerous (`FORD_DEF`), or is that what a river should do?

@@ -4,7 +4,7 @@
 // It grows one spiral at a time (ROADMAP, "Phase 3"). A field a later spiral needs is added here first,
 // as an optional field. SAVE_FORMAT goes up only when an existing field changes meaning or goes away,
 // and then src/saves/ gets a step that upgrades the older format.
-import type { ArmySpec, Side, Wall } from './battle';
+import type { ArmySpec, Kit, Side, Wall } from './battle';
 import type { BattlefieldsFile, BattleMap, BattleSquare, BattleTagsFile, FactionCode, HexGridFile, HexTerrainFile, MovementFile, RegionsFile, ResourcesFile, RiverHexesFile, RoadsFile, Season, SettlementsFile, SettlementSize } from './hexmap';
 import { SEASONS } from './march';
 
@@ -41,6 +41,8 @@ export interface CampaignUnit {
   readonly men: number;
   /** The turn in which it last went into a place. It cannot march out again in that same turn. */
   readonly since?: number;
+  /** Arms and armor from a forge (#359). It keeps them until it is gone, and new men get theirs when losses are made up. */
+  readonly kit?: Kit;
 }
 
 export interface CampaignArmy {
@@ -107,13 +109,15 @@ export interface Training {
   readonly name: string;
   /** The turn at whose start the unit joins the garrison of the place. */
   readonly ready: number;
+  /** Arms and armor taken out of the stores for it when the training began (#359). It joins with them. */
+  readonly kit?: Kit;
 }
 
 // ---- Buildings (#352; Eric, Dec 25: "All three parts, buildings first, and knock them down one if captured"). ----
 
-/** What a capital or town can build. A foundry comes with better arms, the third part of #352. */
-export type Building = 'barracks' | 'range' | 'stables' | 'market' | 'granary' | 'shipyard';
-export const BUILDINGS: readonly Building[] = ['barracks', 'range', 'stables', 'market', 'granary', 'shipyard'];
+/** What a capital or town can build. A foundry makes bronze of copper and tin. A forge makes arms of iron, and at level 2 armor of iron and bronze (#359). */
+export type Building = 'barracks' | 'range' | 'stables' | 'market' | 'granary' | 'shipyard' | 'foundry' | 'forge';
+export const BUILDINGS: readonly Building[] = ['barracks', 'range', 'stables', 'foundry', 'forge', 'market', 'granary', 'shipyard'];
 /** The level of each building that stands. One that is not in it does not. */
 export type Built = Readonly<Partial<Record<Building, 1 | 2>>>;
 
@@ -165,8 +169,11 @@ export interface GrowthView {
 /** Spiral 2 (#306). For all four factions, by the same rules. A screen reads it through `realm` and `city`, which know the fog of war. */
 // ---- The tin road (spiral 3, #257, first slice). Every field is optional: a save from before it holds none of them. ----
 
-/** What travels. Copper and tin come out of the mines, and bronze is made of both. Grain, wine, cattle and timber may follow. */
-export type Good = 'copper' | 'tin' | 'bronze';
+/**
+ * What lies in stores and travels. Copper, tin and iron come out of the mines. A foundry makes bronze, a forge arms and armor (#359).
+ * 1 of arms or armor is for 10 men on foot or 5 riders, as with bronze. Grain, wine, cattle and timber may follow.
+ */
+export type Good = 'copper' | 'tin' | 'iron' | 'bronze' | 'arms' | 'armor';
 export type Goods = Readonly<Partial<Record<Good, number>>>;
 
 /** A load on its way over land, hex by hex. Whoever's army stands in its way can stop or take it. */
@@ -391,7 +398,10 @@ export type CampaignOrder =
   /** Sell metal to this faction, or no longer (#257). With `to` his own faction: buy metal from others, or no longer. Caravans already on the road go on. */
   | { readonly kind: 'trade'; readonly to: FactionCode; readonly open: boolean }
   /** Train a new unit in one of his places. */
-  | { readonly kind: 'recruit'; readonly place: PlaceId; readonly t: string }
+  /** `kit` (#359): trained with arms, armor or both out of the stores a city can draw on. */
+  | { readonly kind: 'recruit'; readonly place: PlaceId; readonly t: string; readonly kit?: Kit }
+  /** Gives units standing in a place of his the arms, armor or both that they do not have yet (#359). All of them, or it is refused. */
+  | { readonly kind: 'equip'; readonly place: PlaceId; readonly units: readonly number[]; readonly kit: Kit }
   /** Stop a training that has not finished. Started this turn, all of it comes back. Later the men do, and the coin does not. */
   | { readonly kind: 'cancel'; readonly training: number }
   /** Make up the losses of these units, as far as coin and men allow. They are in the garrison of the place, or in an army of his that stands there. */
@@ -433,7 +443,7 @@ export type SeaOrder =
   | { readonly kind: 'detach'; readonly fleet: number; readonly ships: readonly number[] };
 
 /** Orders that keep house: nobody walks far and no battle comes of them. `muster` sends men out of a place under a captain, or a general who is among them. The panels over the map give these. */
-export type HouseOrder = Extract<CampaignOrder, { kind: 'muster' | 'tax' | 'recruit' | 'cancel' | 'refill' | 'disband' | 'buyGrain' | 'trade' | 'erect' | 'abandon' | 'grow' }>;
+export type HouseOrder = Extract<CampaignOrder, { kind: 'muster' | 'tax' | 'recruit' | 'cancel' | 'refill' | 'disband' | 'buyGrain' | 'trade' | 'erect' | 'abandon' | 'grow' | 'equip' }>;
 
 /**
  * How much the player knows of another faction's army (Eric, Dec 23: the fog of war is real). An army he
@@ -514,6 +524,90 @@ export interface RecruitOffer {
   readonly ok: true | string;
   /** The building level it takes, when that does not stand (#352). `here`: whether this place could ever have it. */
   readonly lacks?: { readonly building: Building; readonly level: 1 | 2; readonly here: boolean };
+  /** Arms and armor it can be trained with (#359). Missing while no city of his has or can make any. */
+  readonly kits?: readonly KitOffer[];
+}
+
+/** What it takes to give a type or a unit arms or armor (#359), out of the same stores as bronze. */
+export interface KitOffer {
+  readonly piece: 'arms' | 'armor';
+  /** Of that good. `coin` on top, or missing. */
+  readonly need: number;
+  readonly coin?: number;
+  /** What it does for this type, in plain words. */
+  readonly does: string;
+  readonly ok: true | string;
+}
+
+// ---- The whole supply chain of the realm (#359; Eric, Dec 25: "view the entire known supply chain and where I have capabilities and gaps"). ----
+
+/** A mine he knows of. His own, and others' only where he has seen the place or the hex. */
+export interface SupplyMine {
+  /** The ore site's id in ResourcesFile. */
+  readonly site: string; readonly name: string; readonly hex: string;
+  readonly metal: 'copper' | 'tin' | 'iron';
+  readonly major: boolean;
+  /** Who has its metal now. */
+  readonly by: FactionCode;
+  /** Where its metal is taken, and how much a turn. Only for his own. */
+  readonly to?: PlaceId; readonly gives?: number;
+}
+/** One foundry or forge of his, standing or going up. */
+export interface SupplyWorks {
+  readonly place: PlaceId; readonly building: 'foundry' | 'forge';
+  /** 0 while the first level goes up. */
+  readonly level: 0 | 1 | 2; readonly turnsLeft?: number;
+  readonly makes: Goods; readonly uses: Goods;
+  /** Why it makes less than it could next turn, or nothing, in plain words. */
+  readonly why?: string;
+  /** It makes nothing because its city is full of what it makes. That is well, and no gap. */
+  readonly full?: true;
+}
+/** One good, over all his cities. All but `now` and `coming` are for a turn, as things stand. */
+export interface SupplyGood {
+  readonly good: Good;
+  readonly now: number; readonly coming: number;
+  readonly mined: number; readonly made: number;
+  /** Of what is mined and made, how much finds no room in a full city and is lost. Missing when none is. */
+  readonly spilt?: number;
+  /** What his foundries and forges take of it. */
+  readonly used: number;
+  /** For how many turns the stores last when nothing comes in. Missing when nothing uses it. */
+  readonly lasts?: number;
+}
+/** Something that is missing, or that hangs on one thread. */
+export interface SupplyGap {
+  /**
+   * `source`: he mines none of a metal and nobody brings it. `works`: metal or need, and no foundry or forge for it. `idle`: one stands
+   * still. `thread`: all of it comes by one road, one seller or one mine. `men`: men could be armed, and nothing reaches them.
+   */
+  readonly kind: 'source' | 'works' | 'idle' | 'thread' | 'men';
+  readonly good: Good;
+  /** What is wrong, and what would mend it: one short sentence each, in plain words, with numbers he can check. */
+  readonly text: string; readonly mend: string;
+  /** Where to go for it. */
+  readonly place?: PlaceId; readonly hex?: string;
+  /** For `men`: the unit that `mend` names, the first in `equipAll` of that place. */
+  readonly unit?: number;
+}
+export interface SupplyView {
+  readonly mines: readonly SupplyMine[];
+  readonly works: readonly SupplyWorks[];
+  /** In the order copper, tin, iron, bronze, arms, armor. */
+  readonly goods: readonly SupplyGood[];
+  /**
+   * The worst first, and few: at most six. Whatever stands still for want of something is one, also when somebody could sell it to him:
+   * then `mend` names the seller and the price. An empty list does not mean that the chain is whole: see `whole`.
+   */
+  readonly gaps: readonly SupplyGap[];
+  /** True only when his smiths can make both arms and armor next turn, or have them in full stores. */
+  readonly whole?: boolean;
+  /** What is on its way to mend a gap, so that there is nothing to do but wait: "The forge in Gabriel is ready in 3 turns." The soonest first. */
+  readonly waits?: readonly { readonly text: string; readonly turns?: number; readonly place?: PlaceId; readonly hex?: string }[];
+  /** What it takes to make a good he cannot make yet, in plain words: "Armor takes a forge of level 2, iron and bronze." */
+  readonly takes?: Readonly<Partial<Record<Good, string>>>;
+  /** His units in armies and cities, generals left out: all of them, and how many carry arms and armor. */
+  readonly men: { readonly units: number; readonly arms: number; readonly armor: number };
 }
 
 /** One of the player's own places and the region round it. */
@@ -534,8 +628,14 @@ export interface CityView {
   readonly room?: { readonly used: number; readonly most: number };
   readonly work?: (Work & { readonly turnsLeft: number }) | null;
   readonly growth?: GrowthView;
+  /** What units standing here can still be given (#359), by unit id. */
+  readonly equip?: Readonly<Record<number, readonly KitOffer[]>>;
+  /** All units standing here that lack a piece and could have it, together (#359): who they are, and what it takes. When it does not reach, those it would reach, in the order they should get it. */
+  readonly equipAll?: Readonly<Partial<Record<'arms' | 'armor', { readonly units: readonly number[]; readonly need: number; readonly coin?: number; readonly ok: true | string }>>>;
+  /** What the foundry and forge here make next turn, and why one stands still, in plain words. */
+  readonly smiths?: readonly { readonly building: 'foundry' | 'forge'; readonly makes: Goods; readonly uses: Goods; readonly why?: string; readonly full?: true }[];
   /** What making up all losses here costs, or null when nobody here has any. */
-  readonly refill: { readonly coin: number; readonly men: number; readonly units: readonly number[]; readonly bronze?: number; readonly ok: true | string } | null;
+  readonly refill: { readonly coin: number; readonly men: number; readonly units: readonly number[]; readonly bronze?: number; /** Out of the stores for men who join units with a kit (#359). */ readonly arms?: number; readonly armor?: number; readonly ok: true | string } | null;
   /** Its stores, what they gain or lose next turn, and what is on the road to it (#257). */
   readonly stores?: readonly { readonly good: Good; readonly now: number; readonly change: number; readonly coming: number }[];
 }
@@ -564,10 +664,13 @@ export interface CampaignEvent {
   readonly fleet?: number;
   /** For `caravan`: which one, and what became of it. `raided`: he took it from others. `sunk`: a winter storm took the ship it was on (#316). */
   readonly caravan?: number;
-  /** For `works` (#352): a building stands, a place that was taken lost some, or a place has grown. */
-  readonly works?: 'stands' | 'lost' | 'grown';
+  /** For `works` (#352): a building stands, a place that was taken lost some, or a place has grown. `first`: his smiths made the first of `good` (#359). */
+  readonly works?: 'stands' | 'lost' | 'grown' | 'first';
+  readonly good?: Good;
   /** For `works` `lost`: the towns that fell with `place` and lost buildings too. The line names them. */
   readonly also?: readonly PlaceId[];
+  /** For `works` `stands`: which building. */
+  readonly building?: Building;
   /** For `town` (#316): a town was begun, stands now, or was destroyed while it was being built. */
   readonly town?: 'begun' | 'stands' | 'lost';
   readonly fate?: 'sets out' | 'arrives' | 'turns back' | 'taken' | 'raided' | 'sunk';
@@ -778,6 +881,8 @@ export interface TradeApi {
   buying(s: CampaignState): boolean;
   /** Why none of his cities will send for metal at the end of this turn, in plain words. Undefined when one will, or when none of his men need bronze. */
   idle(s: CampaignState): string | undefined;
+  /** The whole chain from mine to men, as he knows it (#359). Tells nothing the fog of war hides. May be missing, as `settling` may. */
+  chain?(s: CampaignState): SupplyView;
   /** For each other faction: whether he sells to it and it to him, and what a load of tin or copper costs now, metal and freight together. */
   partners(s: CampaignState): readonly { readonly faction: FactionCode; readonly sells: boolean; readonly buys: boolean; readonly prices: Goods; readonly why?: string }[];
 }
@@ -838,11 +943,13 @@ export interface CampaignView {
   /** False while a battle is open: there is no saving during one (Eric, Dec 22). */
   canSave(): boolean;
   /** What a panel shows, worked out by the engine from the state of this moment. */
-  readonly books: { realm(): RealmView; city(place: PlaceId): CityView | null; places(): ReadonlyMap<PlaceId, PlaceView>; forces?(): readonly ForceView[]; readonly trade?: { readonly [K in keyof TradeApi]: () => ReturnType<TradeApi[K]> } };
+  readonly books: { realm(): RealmView; city(place: PlaceId): CityView | null; places(): ReadonlyMap<PlaceId, PlaceView>; forces?(): readonly ForceView[]; readonly trade?: { readonly [K in keyof TradeApi]: () => ReturnType<NonNullable<TradeApi[K]>> } };
   /** Carries out an order from a panel at once, and the map follows. True, or why it was refused, in plain words. */
   keep(o: HouseOrder): true | string;
   /** Moves the map to one of his forces and picks it, as a tap on it would (#341). The caller has closed its panel. */
   showForce?(f: Pick<ForceView, 'kind' | 'id' | 'hex'>): void;
+  /** Moves the map to a hex, near enough to see what lies there, and shows its card. The caller has closed its panel. `back`: opens it again where he left it; the map offers that until he does something else. */
+  showHex?(hex: string, back?: () => void): void;
   /** True while the menu covers the map: it stops drawing and takes no input. */
   pause(on: boolean): void;
   /** Take everything off the page and free it, so another campaign can open. */

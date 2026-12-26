@@ -120,7 +120,7 @@ const line = (label: string, amount: number, tip: string): AccountLine[] => (amo
 const TIPS: Readonly<Record<Source, readonly [string, string]>> = {
   city: ['Cities', 'What the people of your capitals and towns pay. A bigger city pays far more.'],
   land: ['Land', 'Cattle, timber and wine from the land round your cities. A town keeps its share for whoever holds it.'],
-  mines: ['Mines', 'Gold and silver pay the most. Copper, iron and tin pay little. Copper and tin also go into the stores of the city.'],
+  mines: ['Mines', 'Gold and silver pay the most. Copper, iron and tin pay little, and all three also go into the stores of the city.'],
 };
 const coinLines = (l: Land, s: CampaignState, places: readonly Place[], tax: TaxLevel): AccountLine[] => [...SOURCES.flatMap(x => {
   const pits = x === 'mines' && places.length === 1 ? gives(l, places[0]!).pits : [];
@@ -137,7 +137,7 @@ export function realm(l: Land, s: CampaignState): RealmView {
   return {
     treasury: e.treasury[f], tax: e.taxes[f],
     taxes: Object.fromEntries(TAX_LEVELS.map(t => [t, { coin: places.reduce((n, p) => n + takeOf(l, s, p, t), 0), men: regions.reduce((n, r) => n + growth(l, r, e.men[r] ?? 0, t), 0) }])) as Record<TaxLevel, { coin: number; men: number }>,
-    coin: [...coinLines(l, s, places, e.taxes[f]), ...line('Metal bought', trade.bought, 'Your cities send for copper or tin when they are short of bronze. This is the metal and its freight. Winter and bad roads make it dearer.'), ...line('Metal sold', trade.sold, 'For metal of yours that reaches its buyer, and your coin again for a caravan that has to turn back.'),
+    coin: [...coinLines(l, s, places, e.taxes[f]), ...line('Metal bought', trade.bought, 'Your cities send for copper or tin when they are short of bronze, and for iron, arms or armor when a forge of yours is. This is the metal and its freight. Winter and bad roads make it dearer.'), ...line('Metal sold', trade.sold, 'For metal of yours that reaches its buyer, and your coin again for a caravan that has to turn back.'),
       ...line('Court', -b.court, `A full treasury is soon spent on feasts, gifts and officials: ${COURT_PERCENT} of every 100 coin over ${HOARD} each turn.`)],
     grain: [
       ...line('Farms', b.farms, 'What your land grows. It is the same in every season.'), ...line('Armies', -b.armies, 'Ten men on foot eat 1 grain a turn. A rider and his horse eat as much as four men.'),
@@ -183,7 +183,7 @@ function ready(l: Land, start: CampaignState, turn: number, news: News): Campaig
   let s = start;
   for (const t of start.economy!.training) {
     if (t.ready > turn) continue;
-    const p = l.placeById.get(t.place)!, unit: CampaignUnit = { id: t.id, t: t.t, name: t.name, men: typeOf(t.t).men };
+    const p = l.placeById.get(t.place)!, unit: CampaignUnit = { id: t.id, t: t.t, name: t.name, men: typeOf(t.t).men, ...(t.kit && { kit: t.kit }) };
     s = withGarrison(s, p.id, inOrder([...garrisonOf(s, p.id), unit]));
     if (holderOf(s, p) === s.player) news.add({ kind: 'trained', hex: p.hex, place: p.id, text: `The ${t.name} are ready in ${p.name}.` });
   }

@@ -7,11 +7,31 @@
 // from ./dmath so Safari and Chrome compute identical battles.
 import { Rng } from './rng';
 import { PI, sq, hypot, sin, cos, atan2, exp, log } from './dmath';
+import type { Kit } from '../shared/battle';
 import { TYPES, ARMIES } from '../data/units';
 import { OFFICERS } from '../data/officers';
 import { FIT_FAR, layZones, reach, readPens, spot, stay } from './deploy';
 import { LATTICE, clear, clipLand, dryLand, findWay, gradeAt, heightAt, openSpot, overWater, pointAt, readGround, roomAlong, steepAt, stepLand, wetAt } from './ground';
 import { blocked, buildNav, clip, gateDepth, gateOnLine, gateSide, nearWall, open, route, slide, throughGate, walk, WALL_CLEAR } from './walls';
+
+/**
+ * Better arms and armor from a forge (#359). They change the chance that a blow or a missile kills, and nothing else. With arms
+ * KIT_ARMS more of a man's blows kill, and as many more of his arrows and javelins (KIT_SHOT). Armor stops KIT_ARMOR of the blows
+ * and missiles that would have killed him, less KIT_WORN for each point of armor his type wears anyway, but never less than
+ * KIT_LEAST: a man in hides gains much and a man in plate little.
+ */
+export const KIT_ARMS = 0.13, KIT_SHOT = 0.13, KIT_ARMOR = 0.17, KIT_WORN = 0.012, KIT_LEAST = 0.04;
+/** How much more a man with arms, or with armor for each blow in a hundred it stops, counts for whoever weighs units and armies: the computer, and the odds that morale goes by. */
+export const KIT_VAL_ARMS = 0.12, KIT_VAL_ARMOR = 1;
+/**
+ * What a kit does for a unit of type T: the chance that its blow (`hit`) or its missile (`shot`) kills and the chance that one
+ * against it does (`hurt`) are multiplied by these, all 1 without a kit. `val` is what one of its men is worth. This is the only
+ * place that reads a kit, and `u.T` stays the plain type.
+ */
+export function outfit(T, kit?: Kit) {
+  const stops = kit?.armor ? Math.max(KIT_LEAST, KIT_ARMOR - KIT_WORN * T.arm) : 0, arms = !!kit?.arms;
+  return { hit: arms ? 1 + KIT_ARMS : 1, shot: arms ? 1 + KIT_SHOT : 1, hurt: 1 - stops, val: T.val * (arms ? 1 + KIT_VAL_ARMS : 1) * (1 + KIT_VAL_ARMOR * stops) };
+}
 
 /** Body radius of a foot soldier, metres. Weapon reach values in TYPES are tuned against it. */
 export const FOOT_RAD = 0.4;
@@ -764,7 +784,7 @@ export const SIM = (() => {
     const T = TYPES[d.t], a = side === 0 ? 0 : PI;
     // from here on a unit's size is what it brought (`start`), never its type's full strength (#254)
     const men = menBrought(T, d.men), files = startFiles(T, men);
-    const u = { id: S.units.length, side, T, name: d.n, cx: d.x, cz: d.z, mx: d.x, mz: d.z, a, ta: a,
+    const u = { id: S.units.length, side, T, kit: d.kit, K: outfit(T, d.kit), name: d.n, cx: d.x, cz: d.z, mx: d.x, mz: d.z, a, ta: a,
       order: { kind: 'hold' }, running: false, runToggle: false, fireAtWill: true, skirmish: T.cls === 'skirm',
       guard: false, loose: T.cls === 'skirm', form: 'normal', files, curFiles: files, depth: 1, group: 0,
       state: 'ready', mlabel: 'Steady', morale: T.mor, start: men, n: men, killed: 0, fled: 0, kills: 0,
@@ -817,7 +837,7 @@ export const SIM = (() => {
     computeStrength();
     // the share of its full strength each side brought, exactly 1 when every unit is full (#254)
     S.came = [0, 1].map(sd => {
-      let full = 0; for (const u of S.units) if (u.side === sd) full += u.T.men * u.T.val;
+      let full = 0; for (const u of S.units) if (u.side === sd) full += u.T.men * u.K.val;
       return full ? S.str[sd] / full : 1;
     });
     // how strong each side is against the other at full strength (#266)
@@ -827,7 +847,7 @@ export const SIM = (() => {
 
   function computeStrength() {
     S.str = [0, 0];
-    for (const u of S.units) if (ready(u)) S.str[u.side] += u.n * u.T.val;
+    for (const u of S.units) if (ready(u)) S.str[u.side] += u.n * u.K.val;
   }
   function event(side, text, kind) { S.events.push({ side, text, t: S.t, kind: kind || '' }); }
 
@@ -878,7 +898,7 @@ export const SIM = (() => {
   function captainLeads(side) {
     const us = S.units.filter(u => u.side === side && u.n > 0), foot = us.filter(u => u.T.cls === 'inf'), from = foot.length ? foot : us;
     if (!from.length) return;
-    const cu = from.reduce((a, b) => (b.n * b.T.val > a.n * a.T.val ? b : a)), c = cu.soldiers[0], list = S.armies[side].officers || SIDE_OFFICERS[side] || [];
+    const cu = from.reduce((a, b) => (b.n * b.K.val > a.n * a.K.val ? b : a)), c = cu.soldiers[0], list = S.armies[side].officers || SIDE_OFFICERS[side] || [];
     c.officer = list[0] || BANNER_FALLBACK; c.hp = Math.max(c.hp, OFFICER_HP);
     cu.capSoldier = c; S.captain[side] = cu; S.capDead[side] = true; S.officers[side] = 1; // from the start the numbers of an officer
   }
@@ -1847,7 +1867,8 @@ export const SIM = (() => {
     }
     const p = Math.max(0.05, Math.min(0.92, 0.5 + (atk - def) * 0.035)) * S.kMelee * (mc ? mc[2] : 1) * counter
       * meleePace(!!T.mounted, !!E.mounted, charging, dotU, counter) // the pace of melee (#123)
-      * (T.cls === 'cav' && e.state === 'rout' ? 3 : 1); // riders cut down fleeing men (#18)
+      * (T.cls === 'cav' && e.state === 'rout' ? 3 : 1) // riders cut down fleeing men (#18)
+      * u.K.hit * e.u.K.hurt; // better arms and armor (#359)
     if (charging) {
       const kb = (T.mounted ? (T.weight === 'heavy' ? 3.6 : 3) : 1.6) * (mc ? mc[1] : points ? 0 : 1);
       e.vx -= dx / d * kb; e.vz -= dz / d * kb; s.chg = 0;
@@ -1882,8 +1903,8 @@ export const SIM = (() => {
     e.down = SURGE_DOWN + rnd() * SURGE_DOWN_RND; e.state = 'form'; e.target = null;
     press(e.u, 0.5);
     const T = s.u.T, E = e.u.T;
-    // trampled: the rider's charge strike against the man's armour alone
-    const p = Math.max(0.05, Math.min(0.92, 0.5 + (T.atk + T.chg - E.arm) * 0.035)) * S.kMelee;
+    // trampled: the rider's charge strike against the man's armour alone. The horse does it, so better arms do not count (#359)
+    const p = Math.max(0.05, Math.min(0.92, 0.5 + (T.atk + T.chg - E.arm) * 0.035)) * S.kMelee * e.u.K.hurt;
     s.u.lastContact = S.t; e.u.lastContact = S.t;
     if (rnd() < p) kill(e, s.u);
   }
@@ -2098,7 +2119,8 @@ export const SIM = (() => {
           const dot = (-p.vx * sin(best.a) - p.vz * cos(best.a)) / hv;
           const front = dot > 0.2 && best.state !== 'rout';
           const def = (p.ap ? E.arm * 0.5 : E.arm) + (front ? E.shd + Fd.mFront : 0) + (best.state !== 'rout' ? Fd.mAll : 0);
-          const pr = Math.max(0.04, Math.min(0.9, 0.55 + (p.atk - def) * 0.06)) * S.kMissile;
+          const pr = Math.max(0.04, Math.min(0.9, 0.55 + (p.atk - def) * 0.06)) * S.kMissile
+            * p.u.K.shot * (p.ap ? (1 + best.u.K.hurt) / 2 : best.u.K.hurt); // better arms and armor; a javelin goes through half of it (#359)
           best.u.fire += 1;
           if (rnd() < pr) { kill(best, p.u); S.proj.splice(i, 1); continue; }
         }
@@ -2309,7 +2331,7 @@ export const SIM = (() => {
       if (!foe || u.meleeT < CAV_BOG_GRACE + 2) return;
       let out = false;
       if (!foe.T.mounted) out = foe.mlabel !== 'Wavering' && foe.state === 'ready';
-      else if (foe.T.mounted) out = u.n * u.T.val < foe.n * foe.T.val * 0.8;
+      else if (foe.T.mounted) out = u.n * u.K.val < foe.n * foe.K.val * 0.8;
       if (!out) return;
       // pull out to 55 m from the foe, swinging off the field edge if it lies that way (#94)
       cavRideClear(u, foe.mx, foe.mz, u.mx - foe.mx, u.mz - foe.mz, 55);
@@ -2426,7 +2448,7 @@ export const SIM = (() => {
       clip(S.nav, x0, z0, clampXY(G.x + G.tx * side + G.nx * dir * depth), clampXY(G.z + G.tz * side + G.nz * dir * depth), WALL_CLEAR + 4);
       put(u, S.nav.x, S.nav.z, fa, slack);
     };
-    const inf = me.filter(u => u.T.cls === 'inf').sort((a, b) => (b === A.plug) - (a === A.plug) || b.n * b.T.val - a.n * a.T.val || a.id - b.id);
+    const inf = me.filter(u => u.T.cls === 'inf').sort((a, b) => (b === A.plug) - (a === A.plug) || b.n * b.K.val - a.n * a.K.val || a.id - b.id);
     // the strongest foot fills the gateway from just inside it, the others stand close behind, ready to step up
     A.plug = inf[0] || null;
     inf.forEach((u, i) => {
@@ -2503,7 +2525,7 @@ export const SIM = (() => {
         if (!alone && (riders < CAP_MIN || (u.engaged && u.order.kind !== 'attack'))) { const o0 = u.order; evade(u, true); if (u.order !== o0) continue; }
         if (u.engaged && u.order.kind === 'attack') {
           const f = meleeFoe(u);
-          if (f && capPullOut(u.meleeT, !!f.T.mounted, f.state === 'ready' && f.mlabel !== 'Wavering', u.n * T.val, f.n * f.T.val, !!f.T.mis)) { cavRideClear(u, f.mx, f.mz, u.mx - f.mx, u.mz - f.mz, 55); continue; }
+          if (f && capPullOut(u.meleeT, !!f.T.mounted, f.state === 'ready' && f.mlabel !== 'Wavering', u.n * u.K.val, f.n * f.K.val, !!f.T.mis)) { cavRideClear(u, f.mx, f.mz, u.mx - f.mx, u.mz - f.mz, 55); continue; }
         }
       }
       if (bank && T.cls === 'inf' && u.order.kind === 'hold' && (!u.engaged || thin(u))) { // he comes out beside it, at a friend: it wheels to face him, with its feet dry
@@ -2703,7 +2725,7 @@ export const SIM = (() => {
       }
       return back;
     };
-    let back = rows(me.filter(u => u.T.cls === 'inf').sort((a, b) => b.n * b.T.val - a.n * a.T.val || a.id - b.id), 0, 1, 16);
+    let back = rows(me.filter(u => u.T.cls === 'inf').sort((a, b) => b.n * b.K.val - a.n * a.K.val || a.id - b.id), 0, 1, 16);
     back = rows(me.filter(u => u.T.cls === 'skirm'), back, 3, 14);
     back = rows(me.filter(u => u.T.cls === 'archer'), back, 3, 14);
     back = rows(me.filter(u => u.T.cls === 'cap'), back + 4, 3, 14);
@@ -2819,7 +2841,7 @@ export const SIM = (() => {
           // hit and pull out (#144): the guard charges, then rides clear and charges again instead
           // of grinding in a melee until the general falls
           const foe = meleeFoe(u);
-          if (foe && capPullOut(u.meleeT, !!foe.T.mounted, foe.state === 'ready' && foe.mlabel !== 'Wavering', u.n * u.T.val, foe.n * foe.T.val, !!foe.T.mis)) {
+          if (foe && capPullOut(u.meleeT, !!foe.T.mounted, foe.state === 'ready' && foe.mlabel !== 'Wavering', u.n * u.K.val, foe.n * foe.K.val, !!foe.T.mis)) {
             cavRideClear(u, foe.mx, foe.mz, u.mx - foe.mx, u.mz - foe.mz, 55);
             continue;
           }

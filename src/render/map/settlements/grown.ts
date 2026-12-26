@@ -6,10 +6,10 @@
 import type { Building } from '../../../shared/campaign';
 import type { FactionCode, SettlementSize } from '../../../shared/hexmap';
 import { B, C, ROOM, S, V, type AnyPart, type CraftPart, type WorkPart } from './kit';
-import { box, clash, floorOf, layout, overlap, RADIUS, stream, VIEWS, type Item, type Layout, type Place, type Site, type View } from './layout';
+import { box, clash, floorOf, layout, overlap, RADIUS, stream, veiled, VIEWS, type Item, type Layout, type Place, type Site, type View } from './layout';
 import { FOOT_KM, rgb, type Rgb } from './solid';
 
-/** The buildings the map can draw. A foundry and a forge come with the metals (#352, third part). */
+/** The buildings the map can draw. */
 export type Craft = Building | 'foundry' | 'forge';
 /** What the player sees of a place besides its size. Of a city he cannot see into there is nothing of it. */
 export interface CityLife {
@@ -19,14 +19,18 @@ export interface CityLife {
   /** It has just been sacked: these burn, or some of its houses when it is not known what did. */ readonly burnt?: readonly Craft[];
 }
 /** One place of the campaign that is not as its file has it, as the map is told of it. */
-export interface City extends CityLife { /** `capital:<region>` or `town:<id>` */ readonly id: string; readonly size: SettlementSize }
+export interface City extends CityLife { /** `capital:<region>` or `town:<id>` */ readonly id: string; readonly size: SettlementSize; /** Which of its smiths work now: these glow and smoke (#359). */ readonly lit?: readonly ('foundry' | 'forge')[] }
 
 /** The shapes of a building (crafts.ts), the first level's first. */
-const PARTS: Readonly<Record<Craft, readonly CraftPart[]>> = { barracks: ['barracks', 'barracks2'], range: ['range'], stables: ['stables', 'stables2'], market: ['stalls', 'stalls2'], granary: ['granary', 'granary2'], shipyard: ['slip'], foundry: ['foundry'], forge: ['forge'] };
+const PARTS: Readonly<Record<Craft, readonly CraftPart[]>> = { barracks: ['barracks', 'barracks2'], range: ['range'], stables: ['stables', 'stables2'], market: ['stalls', 'stalls2'], granary: ['granary', 'granary2'], shipyard: ['slip'], foundry: ['foundry', 'foundry2'], forge: ['forge', 'forge2'] };
 /** In the order in which they pick their ground. A shipyard stands at the harbor (harbor.ts). */
-const ON_LAND: readonly Craft[] = ['barracks', 'market', 'stables', 'granary', 'range', 'foundry', 'forge'];
+const ON_LAND: readonly Craft[] = ['forge', 'foundry', 'barracks', 'market', 'stables', 'granary', 'range'];
 /** These need room or make smoke, so they would rather stand outside a wall. */
-const OUTSIDE: ReadonlySet<Craft> = new Set(['stables', 'range', 'foundry']);
+const OUTSIDE: ReadonlySet<Craft> = new Set(['stables', 'range', 'foundry', 'forge']);
+/** That a city makes bronze and arms is to be seen from afar (#359): its smiths choose first, stand at one of its sides where nothing hides them, and are drawn this much larger, by the size of the place. */
+const SMITHS: ReadonlySet<Craft> = new Set(['foundry', 'forge']), LARGE: Readonly<Record<SettlementSize, number>> = { 1: 1.05, 2: 1.15, 3: 1.35, 4: 1.5, 5: 1.55 };
+/** East and west, a little to the front, in degrees. Rather east, so that it is the same side at every zoom and the wind takes the smoke off the city. */
+const SIDES = [-8, -172] as const;
 /** The people's wall, for one that is still going up. */
 const WALL: Readonly<Record<FactionCode, Rgb>> = { valley: V.wall, southland: S.sand, cascadia: C.plank, basin: B.stone };
 const ROOF: Readonly<Record<FactionCode, Rgb>> = { valley: rgb('#b04c32'), southland: rgb('#e3c078'), cascadia: rgb('#6b5236'), basin: rgb('#5b7f95') };
@@ -69,16 +73,16 @@ function quarters(p: Place, l: Layout, site: Site, view: View): Map<Craft, Spot>
   const g = view.grow, R = RADIUS[p.size] * view.room, rnd = stream(`${p.id}:quarters`), wall = wallAt(p, l), found = new Map<Craft, Spot>(), homes = l.items.filter(i => HOMES.has(i.part)), firm = l.items.filter(i => GREAT.has(i.part) || RING.has(i.part));
   const lost = new Set<Item>(), spare = Math.floor(homes.length * 0.4), solid = firm.filter(i => !i.to);
   for (const c of ON_LAND) {
-    const part = PARTS[c][0]!, turn = (rnd() - 0.5) * 0.2, wants = OUTSIDE.has(c) || !l.wall.length, from = rnd() * 6.28;
+    const part = PARTS[c][0]!, smith = SMITHS.has(c), turn = (rnd() - 0.5) * 0.2, wants = OUTSIDE.has(c) || !l.wall.length, from = rnd() * 6.28;
     let best: Choice | undefined;
-    for (const k of [1, 0.8, 0.62]) {
-      const scale = SCALE * g * k, deep = Math.max(...ROOM[part]) * scale;
-      for (let r = R * 0.3; r <= R + deep * 2.3; r += 0.42 * g) for (let q = 0, n = Math.max(8, Math.round((r * 5) / g)); q < n; q++) {
+    for (const k of smith ? [1, 0.8, 0.62, 0.45] : [1, 0.8, 0.62]) {
+      const scale = SCALE * g * k * (smith ? LARGE[p.size] : 1), deep = Math.max(...ROOM[part]) * scale;
+      for (let r = R * 0.3; r <= R + deep * (OUTSIDE.has(c) ? 3.6 : 2.3); r += 0.42 * g) for (let q = 0, n = Math.max(8, Math.round((r * 5) / g)); q < n; q++) {
         const a = from + (2 * Math.PI * q) / n, x = p.x + r * Math.cos(a), z = p.z + r * Math.sin(a), deg = degrees(p, x, z), w = wall(x, z);
         const out = w ? r > w : r > R * 0.95;
         // Houses need no gate toward the camera hidden, so nothing stands before the front of a wall or on the name under the place.
         if (out && (off(deg, -90) < 38 || off(deg, -48) < 24)) continue;
-        let s = 0.35 * Math.abs(r - (out ? (w || R * 0.8) + deep : (w || R) * 0.62)) / g + (out === wants ? 0 : 1.5) + (out && w && off(deg, 90) < 40 ? 1.2 : 0) + (k < 1 ? 2.5 : 0);
+        let s = 0.35 * Math.abs(r - (out ? (w || R * 0.8) + deep : (w || R) * 0.62)) / g + (out === wants ? 0 : smith ? 4 : 1.5) + (smith ? 0.035 * Math.max(0, Math.min(...SIDES.map(a => off(deg, a))) - 12) + (Math.abs(deg) > 90 ? 1.1 : 0) : out && w && off(deg, 90) < 40 ? 1.2 : 0) + (k < 1 ? 2.5 : 0);
         if (best && s >= best.s) continue;
         const it: Item = { part, x, z, turn, scale, tone: 0.5 }, f = [...floorOf(it), [x, z] as [number, number]];
         if (w && f.some(([u, v]) => (out ? Math.hypot(u - p.x, v - p.z) < wall(u, v) + 0.35 * g : Math.hypot(u - p.x, v - p.z) > wall(u, v) - 0.3 * g))) continue;
@@ -90,10 +94,11 @@ function quarters(p: Place, l: Layout, site: Site, view: View): Map<Craft, Spot>
         if (site.road(x, z) < 0.55 + ROOM[part][1] * scale * 0.8 || f.some(([u, v]) => !site.dry(u, v) || site.taken?.(u, v) || site.outside?.(u, v) || site.road(u, v) < 0.5)) continue;
         const y = f.map(([u, v]) => site.groundY(u, v)), drop = Math.max(...y) - Math.min(...y);
         if (drop > FOOT_KM * scale * 0.9) continue;
-        s += drop / g;
+        if (smith) for (const o of found.values()) if (Math.abs(x - o.x) < 2.1 * scale) s += 2.2; // not one behind the other
+        s += drop / g + (smith ? 5 * veiled(site, x, z, deep) : 0);
         if (!best || s < best.s) best = { s, spot: { ...it, out }, down };
       }
-      if (best) break;
+      if (best && (!smith || (best as Choice).spot.out)) break; // rather a smaller one outside than a large one between the houses
     }
     const got = best as Choice | undefined;
     if (got) { found.set(c, got.spot); for (const h of got.down) lost.add(h); }

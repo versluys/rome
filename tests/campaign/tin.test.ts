@@ -125,7 +125,7 @@ describe('arming men', () => {
     full.do(order); expect(goods(full.s, 'basin', 'bronze')).toBe(14);
     poor.do(order); expect(goods(poor.s, 'basin', 'bronze')).toBe(0);
     expect(armyOf(poor.s, 'basin').units.filter(u => u.t === 'cl_lance').map(u => u.men)).toEqual([36, 30]);
-    expect(new Game(api, eco(worn, { ...rich, stores: {} })).no(order)).toBe('There is no bronze to arm them with.');
+    expect(new Game(api, eco(worn, { ...rich, stores: {} })).no(order)).toBe('It takes 6 bronze, and Payette can draw on none.');
   });
   it('nobody else needs any', () => {
     for (const f of FACTIONS) { const g = fresh(f); for (const o of api.city(g.s, seat(f))!.offers) expect(o.bronze).toBe(costOf(o.t).bronze); }

@@ -7,7 +7,7 @@ import type { FactionCode } from '../../../shared/hexmap';
 import { B, C, flatRoof, horns, hull, S, V, type CraftPart } from './kit';
 import { beam } from './mines';
 import { rgb, Solid, type P3, type Rgb, type Shape } from './solid';
-import { plume } from './works';
+import { CHIMNEY, CHIMNEY2, FURNACES, MOLDS, STACK, THIRD } from './hearths';
 
 interface Look { readonly wall: Rgb; readonly stone: Rgb; readonly door: Rgb; /** Trodden or paved yard. */ readonly yard: Rgb; /** The color of its people, for shields, banners and awnings. */ readonly cloth: Rgb; readonly trim: Rgb }
 const LOOK: Record<FactionCode, Look> = {
@@ -16,7 +16,7 @@ const LOOK: Record<FactionCode, Look> = {
   cascadia: { wall: C.log, stone: C.stone, door: C.door, yard: rgb('#a08d61'), cloth: C.green, trim: C.gold },
   basin: { wall: B.wall, stone: B.rock, door: B.black, yard: rgb('#d6d0be'), cloth: B.blue, trim: B.gold },
 };
-const TIMBER = rgb('#8a6137'), PALE = rgb('#c79f68'), HAY = rgb('#e0b64a'), HAY_LIT = rgb('#f0cf6c'), TURF = rgb('#7f9a4a'), TURF_LIT = rgb('#93ad58'), WHITE = rgb('#fffaf0'), RED = rgb('#c23a2b'), COAL = rgb('#2c2724'), EMBER = rgb('#ff9a33'), BRICK = rgb('#a8664a'), BRICK_LIT = rgb('#c08262'), BRONZE = rgb('#d08a3c'), IRON = rgb('#8d959c');
+const TIMBER = rgb('#8a6137'), PALE = rgb('#c79f68'), HAY = rgb('#e0b64a'), HAY_LIT = rgb('#f0cf6c'), TURF = rgb('#7f9a4a'), TURF_LIT = rgb('#93ad58'), WHITE = rgb('#fffaf0'), RED = rgb('#c23a2b'), COAL = rgb('#2c2724'), BRICK = rgb('#a8664a'), BRICK_LIT = rgb('#c08262'), BRONZE = rgb('#d08a3c'), IRON = rgb('#8d959c');
 
 /** A house of its people from one corner to the other, `h` high to the eaves. `along`: the way its ridge runs. */
 function lodge(s: Solid, f: FactionCode, x0: number, x1: number, z0: number, z1: number, h: number, along: 'x' | 'z' = 'x'): void {
@@ -88,10 +88,38 @@ function store(s: Solid, f: FactionCode, x: number): void {
   s.door(x, z - r - 0.005, 0.2, 0.05, 0.24, door, true);
   for (const k of [-0.07, 0.07]) beam(s, [x + k, 0.02, z - r - 0.3], [x + k, 0.34, z - r - 0.02], 0.016, PALE);
 }
-/** A smelting furnace of brick, alight at the foot and at the throat. */
-function furnace(s: Solid, x: number, z: number, r: number, h: number): void {
-  s.drum(x, z, r * 1.12, r, -0.4, 0.12, 9, LOOK.basin.stone).drum(x, z, r, r * 0.58, 0.12, h, 9, BRICK, EMBER).drum(x, z, r * 0.86, r * 0.82, h * 0.42, h * 0.52, 9, BRICK_LIT, null).drum(x, z, r * 0.7, r * 0.7, h - 0.06, h + 0.03, 9, BRICK_LIT, null);
-  s.door(x, z - r * 1.02, r * 0.95, 0.06, h * 0.36, COAL, true).door(x, z - r * 1.06, r * 0.62, 0.06, h * 0.25, EMBER, true);
+/** The dark mouth of a hearth, in a frame. What burns in it is the map's to light (hearths.ts). */
+const mouth = (s: Solid, x: number, z: number, w: number, y: number, h: number, frame: Rgb): Solid => s.door(x, z, w * 1.5, y, h * 1.28, frame, true).door(x, z - 0.012, w, y, h, COAL, true);
+/** A smelting furnace, as each people builds it: brick with iron hoops, a clay beehive, field stone in a crib of logs, or white stone with a blue band. */
+function furnace(s: Solid, f: FactionCode, [x, z, r, h]: readonly [number, number, number, number]): void {
+  const { stone, wall, trim } = LOOK[f], foot = f === 'cascadia' ? C.stone : stone;
+  if (f === 'valley') {
+    s.box(x - r * 1.12, x + r * 1.12, -0.5, 0.13, z - r * 1.08, z + r * 1.08, foot).drum(x, z, r, r * 0.55, 0.13, h, 10, BRICK, COAL).drum(x, z, r * 0.72, r * 0.72, h - 0.07, h + 0.02, 10, BRICK_LIT, COAL);
+    for (const [y, q] of [[0.36, 0.9], [0.66, 0.74]] as const) s.drum(x, z, r * q, r * q, h * y, h * y + 0.05, 10, IRON, null);
+  } else if (f === 'southland') {
+    s.drum(x, z, r * 1.2, r * 1.14, -0.5, 0.1, 12, S.sand).drum(x, z, r * 1.08, r * 1.02, 0.1, h * 0.36, 12, S.mud, null).dome(x, z, r * 1.02, h * 0.36, h * 0.44, S.white, 12).drum(x, z, r * 0.5, r * 0.4, h * 0.66, h, 10, S.mud, COAL).drum(x, z, r * 0.52, r * 0.5, h - 0.06, h + 0.02, 10, trim, COAL);
+    s.drum(x, z, r * 1.1, r * 1.09, h * 0.3, h * 0.37, 12, S.cloth, null);
+  } else if (f === 'cascadia') {
+    s.drum(x, z, r * 1.24, r * 1.16, -0.5, 0.14, 7, foot).drum(x, z, r * 1.08, r * 0.64, 0.14, h * 0.94, 7, C.stone, COAL).drum(x, z, r * 0.8, r * 0.74, h * 0.9, h + 0.02, 7, rgb('#6f6a5f'), COAL);
+    for (const a of [0, 1]) { const y = 0.2 + a * h * 0.34, q = r * (1.12 - a * 0.22); for (const k of [-1, 1]) { beam(s, [x - q * 1.25, y, z + k * q], [x + q * 1.25, y, z + k * q], 0.036, C.log); beam(s, [x + k * q, y + 0.07, z - q * 1.25], [x + k * q, y + 0.07, z + q * 1.25], 0.036, C.plank); } }
+  } else {
+    s.drum(x, z, r * 1.22, r * 1.22, -0.5, 0.07, 12, B.rock).drum(x, z, r * 1.1, r * 1.1, 0.07, 0.14, 12, B.stone).drum(x, z, r, r * 0.7, 0.14, h * 0.9, 12, wall, null).drum(x, z, r * 0.89, r * 0.86, h * 0.44, h * 0.54, 12, B.blue, null).drum(x, z, r * 0.86, r * 0.86, h * 0.88, h * 0.94, 12, B.stone, null).drum(x, z, r * 0.74, r * 0.74, h * 0.94, h + 0.02, 12, B.black, COAL);
+  }
+  mouth(s, x, z - r * 1.07, r * 0.72, 0.02, h * 0.32, f === 'valley' ? V.stone : f === 'southland' ? S.white : f === 'cascadia' ? C.log : B.blue);
+}
+/** A chimney as each people builds it. `y1`: its top. */
+function chimney(s: Solid, f: FactionCode, x: number, z: number, w: number, y1: number, y0 = 0): void {
+  if (f === 'valley') s.box(x - w, x + w, y0, y1, z - w, z + w, BRICK, COAL).box(x - w * 1.28, x + w * 1.28, y1 - 0.13, y1 - 0.04, z - w * 1.28, z + w * 1.28, V.stone).box(x - w * 1.12, x + w * 1.12, y1 - 0.04, y1, z - w * 1.12, z + w * 1.12, BRICK_LIT, COAL);
+  else if (f === 'southland') { s.box(x - w, x + w, y0, y1 - 0.2, z - w, z + w, S.white).box(x - w * 1.2, x + w * 1.2, y1 - 0.24, y1 - 0.17, z - w * 1.2, z + w * 1.2, S.cloth); for (const a of [-1, 1]) for (const b of [-1, 1]) s.box(x + a * w * 0.72 - 0.03, x + a * w * 0.72 + 0.03, y1 - 0.17, y1 - 0.03, z + b * w * 0.72 - 0.03, z + b * w * 0.72 + 0.03, S.sand); s.box(x - w * 1.1, x + w * 1.1, y1 - 0.04, y1, z - w * 1.1, z + w * 1.1, S.gold, COAL); }
+  else if (f === 'cascadia') s.drum(x, z, w * 1.6, w * 1.05, y0 - 0.02, y1 - 0.06, 6, C.stone, COAL).drum(x, z, w * 1.32, w * 1.24, y1 - 0.12, y1, 6, rgb('#6f6a5f'), COAL);
+  else s.drum(x, z, w * 1.15, w * 0.95, y0, y1 - 0.1, 10, B.wall, null).drum(x, z, w * 1.12, w * 1.1, y1 - 0.3, y1 - 0.2, 10, B.blue, null).drum(x, z, w * 1.3, w * 1.3, y1 - 0.1, y1, 10, B.stone, COAL);
+}
+/** Bars in a stack, `n` in its lowest row. */
+function bars(s: Solid, x: number, z: number, n: number, a: Rgb, b: Rgb): void { for (let y = 0; y < n; y++) for (let k = 0; k < n - y; k++) s.box(x + k * 0.15 + y * 0.075, x + 0.115 + k * 0.15 + y * 0.075, 0.03 + y * 0.075, 0.095 + y * 0.075, z - 0.12, z + 0.12, (k + y) % 2 ? a : b); }
+/** A breastplate on a post, as it is hung up to be fitted. */
+function cuirass(s: Solid, x: number, z: number, metal: Rgb, trim: Rgb): void {
+  s.box(x - 0.018, x + 0.018, 0, 0.52, z - 0.018, z + 0.018, TIMBER).box(x - 0.13, x + 0.13, 0.415, 0.445, z - 0.016, z + 0.016, TIMBER);
+  s.drum(x, z, 0.075, 0.105, 0.17, 0.34, 8, metal, null).drum(x, z, 0.105, 0.05, 0.34, 0.44, 8, metal).drum(x, z, 0.09, 0.115, 0.11, 0.17, 8, trim, null).dome(x, z, 0.055, 0.49, 0.1, metal, 7, 0.3);
 }
 const MAKE: Record<CraftPart, (f: FactionCode) => Shape> = {
   // Quarters along the back, shields on their front, posts to strike at, and the standard in the middle of the yard.
@@ -173,24 +201,42 @@ const MAKE: Record<CraftPart, (f: FactionCode) => Shape> = {
     for (let k = 0; k < 4; k++) s.box(0.56, 1.02, 0.03 + (k > 2 ? 0.09 : 0), 0.11 + (k > 2 ? 0.09 : 0), -0.52 + (k % 3) * 0.12, -0.42 + (k % 3) * 0.12, k % 2 ? PALE : TIMBER);
     return s.out;
   },
-  // Two furnaces, charcoal and ore beside them, bars of bronze, and a dark smoke that is seen from far off.
+  // Two furnaces before the hall of the founders, charcoal and ore beside them, and bars of bronze.
   foundry: f => {
     const s = yard(rgb('#7d6b58'), 1.08, 0.82);
-    lodge(s, f, -1.02, 0.1, 0.44, 0.78, 0.42); furnace(s, 0.52, 0.34, 0.4, 1.12); furnace(s, -0.28, -0.02, 0.3, 0.84);
-    heap(s, -0.82, -0.3, 0.24, 0.32, COAL, rgb('#45403b')); heap(s, -0.62, -0.62, 0.17, 0.2, rgb('#4d9a7c'), rgb('#6fb893'));
-    for (let y = 0; y < 3; y++) for (let k = 0; k < 3 - y; k++) s.box(0.3 + k * 0.17 + y * 0.085, 0.43 + k * 0.17 + y * 0.085, 0.03 + y * 0.075, 0.095 + y * 0.075, -0.68, -0.42, k % 2 ? BRONZE : rgb('#e3a654'));
-    plume(s, 0.52, 1.14, 0.34, 1, '#4f4640', '#a39a91'); plume(s, -0.28, 0.86, -0.02, 0.6, '#5a514b', '#a39a91');
+    lodge(s, f, -1.02, 0.04, 0.44, 0.78, 0.42); doors(s, f, [-0.8, -0.44], 0.44, 0.2, 0.3); for (const q of FURNACES) furnace(s, f, q);
+    heap(s, -0.84, -0.26, 0.23, 0.32, COAL, rgb('#45403b')); heap(s, -0.7, -0.62, 0.15, 0.19, rgb('#4d9a7c'), rgb('#6fb893')); heap(s, -0.95, -0.64, 0.11, 0.14, rgb('#a8a3a8'), rgb('#cdc9ce'));
+    bars(s, 0.44, -0.62, 3, BRONZE, rgb('#e3a654'));
     return s.out;
   },
-  // An open smithy: the hearth glows under its roof, an anvil before it, and what was made there on a rack.
+  // A third furnace, a great stack behind them all, and a casting floor with its crane.
+  foundry2: f => {
+    const s = new Solid(); furnace(s, f, THIRD); chimney(s, f, STACK[0], STACK[1], STACK[2], STACK[3], -0.4); s.box(0.62, 0.98, 0.2, 0.3, 0.58, 0.7, LOOK[f].stone);
+    s.box(-0.28, 0.32, 0.03, 0.05, -0.77, -0.37, rgb('#5b4b3e')); for (const [x, z] of MOLDS) s.box(x - 0.078, x + 0.078, 0.05, 0.078, z - 0.07, z + 0.07, rgb('#b79c7c'), COAL);
+    beam(s, [-0.4, 0, -0.5], [-0.4, 0.78, -0.5], 0.034, TIMBER); beam(s, [-0.44, 0.76, -0.5], [0.14, 0.86, -0.55], 0.028, PALE); beam(s, [-0.4, 0.42, -0.5], [-0.12, 0.8, -0.52], 0.02, TIMBER);
+    s.box(0.094, 0.106, 0.42, 0.85, -0.556, -0.544, WHITE).drum(0.1, -0.55, 0.05, 0.085, 0.28, 0.42, 8, IRON, COAL);
+    return s.out;
+  },
+  // An open smithy: a hearth under its roof, an anvil before it, and what was made there on a rack.
   forge: f => {
-    const s = yard(rgb('#8a7862'), 0.88, 0.68), { cloth, trim } = LOOK[f];
-    lodge(s, f, -0.8, 0.8, 0.1, 0.62, 0.52); s.door(-0.2, 0.1, 0.92, 0.05, f === 'cascadia' ? 0.27 : 0.42, COAL).door(-0.28, 0.085, 0.4, 0.05, 0.24, EMBER, true);
-    s.box(0.36, 0.62, 0, 1.18, 0.3, 0.54, BRICK, COAL).box(0.33, 0.65, 1.08, 1.18, 0.27, 0.57, BRICK_LIT, COAL);
-    s.box(-0.26, -0.14, 0.03, 0.13, -0.3, -0.18, TIMBER).box(-0.34, -0.06, 0.13, 0.2, -0.29, -0.19, IRON); s.drum(0.12, -0.24, 0.085, 0.095, 0.03, 0.17, 7, TIMBER, rgb('#5f9db8'));
-    beam(s, [0.3, 0.4, -0.42], [0.8, 0.4, -0.42], 0.02, PALE); for (const x of [0.3, 0.8]) s.box(x - 0.022, x + 0.022, 0, 0.42, -0.44, -0.4, TIMBER);
-    for (const x of [0.41, 0.68]) disc(s, x, 0.24, -0.46, 0.115, [trim, cloth, trim], 8); beam(s, [0.55, 0.08, -0.46], [0.55, 0.48, -0.46], 0.016, IRON);
-    heap(s, -0.62, -0.3, 0.15, 0.19, COAL, rgb('#45403b')); plume(s, 0.49, 1.2, 0.42, 0.55, '#8c847c', '#d6d1ca');
+    const s = yard(rgb('#8a7862'), 0.88, 0.68), { cloth, trim } = LOOK[f], low = f === 'cascadia';
+    lodge(s, f, -0.8, 0.8, 0.1, 0.62, 0.52); s.door(-0.22, 0.1, 0.8, 0.03, low ? 0.29 : 0.42, COAL).door(0.5, 0.1, 0.2, 0.03, low ? 0.26 : 0.34, LOOK[f].door); s.box(-0.44, 0, 0.02, 0.07, 0.05, 0.1, LOOK[f].stone);
+    chimney(s, f, CHIMNEY[0], CHIMNEY[1], 0.16, CHIMNEY[2]);
+    // The anvil on its block, a hammer on it, and the trough to quench in.
+    s.drum(-0.2, -0.24, 0.085, 0.08, 0.03, 0.12, 7, TIMBER).box(-0.25, -0.15, 0.12, 0.15, -0.275, -0.205, IRON).box(-0.33, -0.1, 0.15, 0.2, -0.29, -0.19, rgb('#aab2ba')).box(-0.4, -0.33, 0.165, 0.19, -0.265, -0.215, rgb('#aab2ba')); beam(s, [-0.2, 0.22, -0.26], [-0.02, 0.24, -0.2], 0.013, TIMBER); s.box(-0.24, -0.17, 0.2, 0.25, -0.29, -0.23, IRON);
+    s.box(0.04, 0.26, 0.03, 0.14, -0.3, -0.18, TIMBER, rgb('#5f9db8'));
+    // The rack: two shields and spears between them.
+    beam(s, [0.36, 0.4, -0.42], [0.82, 0.4, -0.42], 0.02, PALE); for (const x of [0.36, 0.82]) s.box(x - 0.022, x + 0.022, 0, 0.42, -0.44, -0.4, TIMBER);
+    for (const x of [0.46, 0.72]) disc(s, x, 0.23, -0.46, 0.11, [trim, cloth, trim], 8);
+    for (const x of [0.56, 0.59, 0.62]) { beam(s, [x, 0.04, -0.48], [x, 0.6, -0.41], 0.01, PALE); beam(s, [x, 0.6, -0.41], [x, 0.7, -0.4], 0.018, rgb('#c9d1d8')); }
+    heap(s, -0.7, -0.5, 0.13, 0.17, COAL, rgb('#45403b')); bars(s, -0.5, -0.52, 2, IRON, rgb('#6f7881'));
+    return s.out;
+  },
+  // A second hearth in a wing of its own under a taller chimney, and the armorer's posts with what he has made.
+  forge2: f => {
+    const s = new Solid(), { trim, stone } = LOOK[f], metal = f === 'basin' ? BRONZE : f === 'cascadia' ? rgb('#7f8791') : rgb('#b9c1c9');
+    lodge(s, f, -0.84, -0.42, -0.2, 0.2, 0.44, 'z'); mouth(s, -0.63, -0.2, 0.24, 0.05, 0.24, stone); chimney(s, f, CHIMNEY2[0], CHIMNEY2[1], 0.17, CHIMNEY2[2]);
+    for (const [x, z] of [[-0.12, -0.54], [0.1, -0.58], [0.3, -0.56]] as const) cuirass(s, x, z, metal, trim);
     return s.out;
   },
 };

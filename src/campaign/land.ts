@@ -2,7 +2,7 @@
 // (src/shared/march.ts), and what places are called.
 import type { CampaignState, CampaignWorld, PlaceId } from '../shared/campaign';
 import { FACTIONS, MARCH_UNIT } from '../shared/campaign';
-import type { FactionCode, OreSite, SettlementSize, Yield } from '../shared/hexmap';
+import type { FactionCode, Ore, OreSite, SettlementSize, Yield } from '../shared/hexmap';
 import { marchHexes, marchMap, neighbours, type MarchMap } from '../shared/march';
 import { FOUND, SIGHT_LAND } from './rules';
 import { readWaters, type Port, type Waters } from './water';
@@ -38,6 +38,8 @@ export interface Place {
   readonly born?: SettlementSize;
   /** The capital of a whole faction. */
   readonly seat: boolean;
+  /** For a capital: the kinds of ore mined in its region. */
+  readonly ores?: readonly Ore[];
   /** Founded in this campaign (towns.ts): it is in no file, only in the Land of a state in which it stands. */
   readonly founded?: true;
 }
@@ -137,7 +139,8 @@ export function readLand(w: CampaignWorld): Land {
     hexes: marchHexes(playable, terrain, new Map(w.movement.hexes.map(h => [h.id, h]))),
     roads: w.roads.roads, rivers: w.rivers, rules: w.movement.rules, straits: w.movement.meta.straits, snow: w.movement.snow,
   });
-  const homes = new Map(regions.map(r => [r.id, r.faction] as const)), places: Place[] = regions.map(r => ({ id: `capital:${r.id}`, kind: 'capital', key: r.id, name: r.name, hex: r.hex, region: r.id, home: r.faction, seat: !!r.seat, ...(w.settlements.capitals[r.id] && { size: w.settlements.capitals[r.id]! }) }));
+  const oreOf = new Map(w.resources.ores.map(o => [o.id, o.ore])), dug = new Map(w.resources.regions.map(r => [r.id, [...new Set(r.ores.flatMap(o => oreOf.get(o) ?? []))]]));
+  const homes = new Map(regions.map(r => [r.id, r.faction] as const)), places: Place[] = regions.map(r => ({ id: `capital:${r.id}`, kind: 'capital', key: r.id, name: r.name, hex: r.hex, region: r.id, home: r.faction, seat: !!r.seat, ...(dug.get(r.id)?.length && { ores: dug.get(r.id)! }), ...(w.settlements.capitals[r.id] && { size: w.settlements.capitals[r.id]! }) }));
   for (const t of w.settlements.towns) { const home = homes.get(t.region); if (!home) throw new Error(`${t.name} is in a region that is not on the map: ${t.region}.`); places.push({ id: `town:${t.id}`, kind: 'town', key: t.id, name: t.name, hex: t.hex, region: t.region, home, size: t.size, seat: false }); }
   const placeAt = new Map<string, Place>();
   for (const p of places) { const other = placeAt.get(p.hex); if (other) throw new Error(`${p.name} and ${other.name} stand in the same hex.`); placeAt.set(p.hex, p); }

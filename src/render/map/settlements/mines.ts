@@ -9,6 +9,7 @@ import { clash, floorOf, RADIUS, stream, veiled, VIEWS, type Item, type Place, t
 import { FOOT_KM, rgb, Solid, type P3, type Rgb, type Shape } from './solid';
 
 const ROCK = rgb('#8d8475'), ROCK_LIT = rgb('#a89d8a'), ROCK_DARK = rgb('#6d6558'), TIMBER = rgb('#8a6137'), BEAM = rgb('#a87c48'), DARK = rgb('#211a14'), STONE = rgb('#b3a994'), WATER = rgb('#5f9db8');
+const CLAY = rgb('#9a5f3d'), CLAY_LIT = rgb('#b97a50'), SOOT = rgb('#2b2320'), IRON = rgb('#3d424f'), IRON_LIT = rgb('#626a7d');
 /** Parts painted white here and dyed in the ore's color when they are placed. */
 const DYED = rgb('#ffffff'), DYED_DARK = rgb('#c9c9c9');
 
@@ -92,8 +93,21 @@ export const MINE_KIT: Record<MinePart, () => Shape> = {
     for (const k of [-0.14, 0.14]) s.face([[-0.85, 0.55, k], [0.85, 0.25, k], [0.85, 0.4, k], [-0.85, 0.7, k]], BEAM, [0, 0.4, 0]);
     return s.face([[-0.85, 0.58, -0.14], [0.85, 0.28, -0.14], [0.85, 0.28, 0.14], [-0.85, 0.58, 0.14]], WATER, [0, -1, 0]).out;
   },
-  // Copper and iron: a stone smelting stack, alight at the foot.
+  // Copper: a stone smelting stack, alight at the foot.
   kiln: () => new Solid().footing(-0.4, 0.4, -0.4, 0.4, STONE, 0.08).drum(0, 0, 0.36, 0.2, 0.08, 1.05, 8, STONE, DARK).drum(0, 0, 0.24, 0.24, 0.94, 1.05, 8, ROCK, null).door(0, -0.36, 0.26, 0.08, 0.32, DARK, true).door(0, -0.375, 0.16, 0.08, 0.2, rgb('#ff9a33'), true).out,
+  // Iron: two squat clay furnaces, black at the mouth and alight at the foot, and the bars drawn from them, piled crosswise.
+  bloom: () => {
+    const s = new Solid().footing(-0.64, 0.64, -0.42, 0.42, STONE, 0.06);
+    for (const [x, z, k] of [[-0.3, 0.08, 1], [0.24, 0.2, 0.72]] as const) {
+      s.drum(x, z, 0.32 * k, 0.29 * k, 0.06, 0.06 + 0.28 * k, 9, CLAY, null).drum(x, z, 0.29 * k, 0.17 * k, 0.06 + 0.28 * k, 0.06 + 0.72 * k, 9, CLAY_LIT, null).drum(x, z, 0.19 * k, 0.19 * k, 0.06 + 0.68 * k, 0.06 + 0.8 * k, 9, SOOT, rgb('#ff8a2a'));
+      s.door(x, z - 0.32 * k, 0.28 * k, 0.06, 0.3 * k, SOOT, true).door(x, z - 0.335 * k, 0.18 * k, 0.06, 0.2 * k, rgb('#ff9a33'), true);
+    }
+    for (let y = 0; y < 4; y++) for (const k of [-1, 0, 1]) {
+      const o = k * 0.125, a = 0.06 + y * 0.085, b = a + 0.075;
+      if (y % 2) s.box(0.36 + o - 0.05, 0.36 + o + 0.05, a, b, -0.4, -0.02, IRON, IRON_LIT); else s.box(0.14, 0.6, a, b, -0.21 + o - 0.05, -0.21 + o + 0.05, IRON, IRON_LIT);
+    }
+    return s.out;
+  },
 };
 
 export interface MinePlace { id: string; x: number; z: number; ore: Ore; major: boolean; /** A town or a capital draws on it. */ held: boolean; style: FactionCode; hex?: string; /** The capital or town in the same hex, if any: the mine goes to its edge. */ beside?: { x: number; z: number; r: number } }
@@ -139,13 +153,15 @@ export function mineLayout(m: MinePlace, site: Site, view: View = VIEWS[0]!): Mi
   // Where a mountain is too steep for a pit, a tunnel goes in whatever the ore.
   const works = (PIT[m.ore] && put('cut', 0, 0.7)) || put('adit', 0, 0.7);
   if (works) items.push({ ...works, part: works.part === 'cut' ? 'seam' : 'vein', tint });
+  // First of all and before the pit, because nothing else but its color tells iron from copper.
+  if (m.ore === 'iron') put('bloom', 0.05, -1.15);
   const heaps = [put('heap', -1.0, -0.75, true), put('heap', 0.95, -0.85, true)];
   const lift = put(m.major ? 'frame' : 'windlass', 1.5, 0.45);
   const sheds = [put('shed', -1.75, 0.4)];
   if (m.ore === 'gold') put('sluice', 0, -1.35);
-  if (m.ore === 'copper' || m.ore === 'iron') put('kiln', 1.75, -0.35);
+  if (m.ore === 'copper') put('kiln', 1.75, -0.35);
   if (m.ore === 'tin') put('windlass', -1.4, -0.2);
-  if (m.major) { heaps.push(put('heap', 0.05, -1.5, true), put('heap', -1.95, -0.7, true)); sheds.push(put('shed', 1.95, -1.0)); }
+  if (m.major) { heaps.push(put('heap', m.ore === 'iron' ? 1.75 : 0.05, m.ore === 'iron' ? -0.3 : -1.5, true), put('heap', -1.95, -0.7, true)); sheds.push(put('shed', 1.95, -1.0)); }
   return { items, takes: items.map(i => [i.x, i.z, Math.max(...ROOM[i.part]) * i.scale * 1.08]), whole: !!works && !!lift && heaps.filter(Boolean).length > 1 && !!sheds[0] };
 }
 

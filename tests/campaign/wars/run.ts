@@ -1,7 +1,7 @@
-// npx tsx tests/campaign/wars/run.ts <folder> [seeds] [workers] [levels] [kinds] [turns]
+// npx tsx tests/campaign/wars/run.ts <folder> [seeds] [workers] [levels] [kinds] [turns] [seconds]
 // Plays 40 turns for each player faction, each level in WARLIKE and each kind of player, and prints what the wars did, what
-// became of the war aims and how the player was attacked. The rows go into <folder> as they come, and a run that was stopped goes
-// on where it was. watch.ts plays one campaign as text.
+// became of the war aims and how the player was attacked. The rows go into <folder> as they come, and a run that was stopped, or
+// stopped by itself after so many seconds, goes on where it was. watch.ts plays one campaign as text.
 import { spawn } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -9,17 +9,17 @@ import { fileURLToPath } from 'node:url';
 import { FACTION_NAMES, FACTIONS } from '../../../src/shared/campaign';
 import { play, type By, type Kind, type Row } from './play';
 
-const [folder, seeds = '12', workers = '4', levels = 'quiet,middle,fierce', kinds = 'idle,average', turns = '40', part] = process.argv.slice(2);
+const [folder, seeds = '12', workers = '4', levels = 'quiet,middle,fierce', kinds = 'idle,average', turns = '40', seconds = '100000', part] = process.argv.slice(2);
 if (!folder) throw new Error('Give an empty folder of your own.');
 mkdirSync(folder, { recursive: true });
 const rows = (): Row[] => readdirSync(folder).filter(f => f.endsWith('.jsonl')).flatMap(f => readFileSync(join(folder, f), 'utf8').split('\n').filter(Boolean).map(x => JSON.parse(x) as Row));
 const id = (r: Pick<Row, 'level' | 'player' | 'kind' | 'seed'>): string => `${r.level} ${r.player} ${r.kind} ${r.seed}`;
 
 if (part !== undefined) {
-  const done = new Set(rows().map(id)), all = levels.split(',').flatMap(level => kinds.split(',').flatMap(kind => Array.from({ length: +seeds }, (_, i) => FACTIONS.map(player => ({ level, kind: kind as Kind, player, seed: i + 1 }))).flat()));
-  for (const [i, x] of all.entries()) if (i % +workers === +part && !done.has(id(x))) appendFileSync(join(folder, `part-${part}.jsonl`), `${JSON.stringify(play(x.level, x.player, x.kind, x.seed, +turns))}\n`);
+  const from = performance.now(), done = new Set(rows().map(id)), all = levels.split(',').flatMap(level => kinds.split(',').flatMap(kind => Array.from({ length: +seeds }, (_, i) => FACTIONS.map(player => ({ level, kind: kind as Kind, player, seed: i + 1 }))).flat()));
+  for (const [i, x] of all.entries()) if (i % +workers === +part && !done.has(id(x)) && performance.now() - from < +seconds * 1000) appendFileSync(join(folder, `part-${part}.jsonl`), `${JSON.stringify(play(x.level, x.player, x.kind, x.seed, +turns))}\n`);
 } else {
-  await Promise.all(Array.from({ length: +workers }, (_, i) => new Promise<void>((ok, no) => { const p = spawn(process.execPath, ['--import', 'tsx', fileURLToPath(import.meta.url), folder, seeds, workers, levels, kinds, turns, String(i)], { stdio: 'inherit' }); p.on('exit', c => (c ? no(new Error(`worker ${i} stopped with ${c}`)) : ok())); })));
+  await Promise.all(Array.from({ length: +workers }, (_, i) => new Promise<void>((ok, no) => { const p = spawn(process.execPath, ['--import', 'tsx', fileURLToPath(import.meta.url), folder, seeds, workers, levels, kinds, turns, seconds, String(i)], { stdio: 'inherit' }); p.on('exit', c => (c ? no(new Error(`worker ${i} stopped with ${c}`)) : ok())); })));
   const mean = (ns: readonly number[]): string => (ns.reduce((a, b) => a + b, 0) / Math.max(1, ns.length)).toFixed(1), by = (rs: Row[], f: (r: Row) => By): string => FACTIONS.map(x => mean(rs.map(r => f(r)[x]))).join(', ');
   const all = rows();
   console.log(`Factions in the order ${FACTIONS.map(f => FACTION_NAMES[f]).join(', ')}. Means of a campaign of ${turns} turns.`);

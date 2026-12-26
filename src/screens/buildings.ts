@@ -1,5 +1,5 @@
 // The buildings of a city (#352): what stands, what goes up, what could, and how much room is left. Every number and
-// sentence comes from the engine. A desktop shows all six at once. A phone shows six tiles, and the one he taps under them.
+// sentence comes from the engine. A desktop shows all eight at once. A phone shows eight tiles, and the one he taps under them.
 import { BUILDINGS, type Building, type BuildingView, type CityView } from '../shared/campaign';
 import { h } from '../ui/aar/dom';
 import { joinTips, term } from '../ui/tip';
@@ -7,6 +7,7 @@ import { BUILDING_ICON } from './building-icons';
 import { growingRow, growthRow, stepsOf, type Garden } from './growth';
 import { heading, many, num } from './household';
 import { button, explained, keyed } from './page';
+import { goodsOf, smithLines, type Smith } from './smiths';
 
 export interface Yard {
   /** The one he looks at. Null: none picked, so the first one he can build shows. */
@@ -17,6 +18,10 @@ export interface Yard {
   abandon(): void;
   /** Growing takes the same one work of a place. */
   readonly garden: Garden;
+  /** To the whole supply chain, from a smithy that stands still. Missing while the map does not tell of it. */
+  readonly arsenal?: () => void;
+  /** Smithies here that make nothing because the city is full of what they make. That is well. */
+  readonly full?: ReadonlySet<Building>;
 }
 
 export const buildingName = (b: Building): string => b.charAt(0).toUpperCase() + b.slice(1);
@@ -26,6 +31,8 @@ const TIPS: Readonly<Record<Building, string>> = {
   barracks: 'Foot soldiers train here. The best of them need level 2, and only a capital can build that.',
   range: 'Men who shoot and throw train here.',
   stables: 'Horsemen train here.',
+  foundry: 'Bronze is for the arms of your best men, and for armor. It takes copper and tin that lie in its own city first, and then from the nearest of your cities that your own land joins to this one.',
+  forge: 'Arms let men hit harder, and armor keeps more of them alive. You give them to your men in your cities. It takes iron that lies in its own city first, and then from the nearest of your cities that your own land joins to this one.\nLevel 2\tIt makes armor too, which takes bronze besides.',
   market: 'It adds a share to all the coin this place brings, so it is worth most where a city is rich.',
   granary: 'Grain over what your granaries hold rots at the end of a turn. With more room you can save for a bad year.',
   shipyard: 'You lay down ships on the map, in the harbor itself.',
@@ -53,15 +60,18 @@ export function buildingsOf(c: CityView, y: Yard): HTMLElement | false {
     total > 0 && stepsOf(total, work.turnsLeft)),
   (() => { const b = keyed(button('Stop', () => y.abandon()), 'building:stop'); b.setAttribute('aria-label', `Stop building the ${work.building}`); return b; })());
 
-  const state = (b: BuildingView): string => [b === up ? 'up' : b.level ? 'stands' : 'bare', b.next?.ok === true && 'ready', b.building === shown && 'on'].filter(Boolean).join(' ');
+  const smith = (b: BuildingView): Smith | undefined => c.smiths?.find(s => s.building === b.building), full = (b: BuildingView): boolean => !!y.full?.has(b.building), lit = (b: BuildingView): string | false => { const s = smith(b); return !!s && (goodsOf(s.makes).length ? 'works' : full(b) ? 'full' : 'still'); };
+  const state = (b: BuildingView): string => [b === up ? 'up' : b.level ? 'stands' : 'bare', lit(b), b.next?.ok === true && 'ready', b.building === shown && 'on'].filter(Boolean).join(' ');
   const tile = (b: BuildingView): HTMLElement => {
     const t = keyed(button('', () => y.pick(b.building), `tile ${state(b)}`), `building:tile:${b.building}`);
     t.setAttribute('aria-pressed', String(b.building === shown));
-    t.append(picture(b.building), h('span', {}, buildingName(b.building), pips(b, b === up)));
+    t.append(picture(b.building), h('span', {}, buildingName(b.building)), pips(b, b === up));
+    const now = lit(b);
+    if (now === 'still' || now === 'full') t.setAttribute('aria-label', `${buildingName(b.building)}, level ${b.level}, ${now === 'full' ? 'its stores are full' : 'stands still'}`);
     return t;
   };
   const card = (b: BuildingView): HTMLElement => {
-    const { next } = b, name = buildingName(b.building);
+    const { next } = b, name = buildingName(b.building), s = smith(b);
     let build: HTMLElement | false = false;
     if (next && b !== up) {
       const go = keyed(button('Build', () => y.erect(b.building), next.ok === true ? 'main' : ''), `building:erect:${b.building}`);
@@ -71,9 +81,10 @@ export function buildingsOf(c: CityView, y: Yard): HTMLElement | false {
       build = go;
     }
     return h('li', { class: `site ${state(b)}`, 'data-k': `building:${b.building}`, tabindex: '-1' }, picture(b.building),
-      h('div', { class: 'tells' }, h('div', { class: 'name' }, h('h3', {}, term(name, joinTips(TIPS[b.building]), true)), pips(b, b === up)), b.does && h('p', { text: b.does }),
+      h('div', { class: 'tells' }, h('div', { class: 'name' }, h('h3', {}, term(name, joinTips(TIPS[b.building]), true)), pips(b, b === up)), b.does && h('p', { text: b.does }), ...smithLines(s, full(b)),
         next ? h('p', { class: 'then' }, h('b', { text: `Level ${next.level}` }), ` ${next.does}`) : h('p', { class: 'quiet', text: b.end ?? 'It goes no higher.' }),
-        next && next.ok !== true && next.ok !== shared && b !== up && h('p', { class: 'why', text: next.ok })), build);
+        next && next.ok !== true && next.ok !== shared && b !== up && h('p', { class: 'why', text: next.ok }),
+        s?.why && !full(b) && y.arsenal && keyed(button('See your arsenal', y.arsenal, 'way'), `building:arsenal:${b.building}`)), build);
   };
   return h('section', { class: 'panel build' }, head,
     going, growth && growingRow(growth, () => y.abandon()), shared ? h('p', { class: busy ? 'why busy' : 'why', text: shared }) : free > 0 && !busy && waits.length > 0 && h('p', { class: 'why spare', text: `Room for ${num(free)} more. What you build stays.` }),

@@ -9,7 +9,7 @@ import { granary } from '../../src/campaign/economy';
 import { readLand, sitesOf, type Place } from '../../src/campaign/land';
 import { holderOf } from '../../src/campaign/places';
 import { roster } from '../../src/campaign/recruit';
-import { BUILD, FOUND, GRANARY_MORE, MARKET_PERCENT, ROOM, STEWARD_WAR, TAX } from '../../src/campaign/rules';
+import { BUILD, FOUND, GRANARY_MORE, MARKET_PERCENT, ROOM, STEWARD_WAR, TAX, STEWARD_SMITHS } from '../../src/campaign/rules';
 import { BUILDINGS, FACTIONS, type Building, type Built, type BuildingView, type CampaignState, type CityView, type Work } from '../../src/shared/campaign';
 import type { FactionCode } from '../../src/shared/hexmap';
 import { neighbours } from '../../src/shared/march';
@@ -37,7 +37,7 @@ function take(s: CampaignState, by: FactionCode, p: Place): { s: CampaignState; 
   expect(holderOf(g.s, p)).toBe(by);
   return { s: { ...g.s, player: s.player }, events: g.events };
 }
-const lines = (g: { events: Game['events'] }): string[] => g.events.filter(e => e.kind === 'works').map(e => e.text);
+const lines = (g: { events: Game['events'] }): string[] => g.events.filter(e => e.kind === 'works' && e.works !== 'first').map(e => e.text);
 
 /** The rule of the day before this one (`bigEnough` and `slotsOf` in recruit.ts), written out. */
 const SLOTS_THEN = { capital: [0, 0, 0, 1, 2, 3], town: [0, 0, 1, 1, 1, 1] } as const;
@@ -66,11 +66,13 @@ describe('at the start', () => {
   });
 
   it('nothing is in the state until something is built or taken, and every place has room to build', () => {
+    STEWARD_SMITHS.on = false;
     const g = game('southland', 1000);
     for (let i = 0; i < 6; i++) { g.do(end); expect(g.s.economy).not.toHaveProperty('built'); expect(g.s.economy).not.toHaveProperty('works'); }
     for (const p of places) expect(Object.values(startOf(p)).reduce((n, x) => n + x, 0), p.name).toBeLessThan(ROOM[p.kind][p.size!]);
     const old = reload(g.s);
     expect(api.apply(old, end)).toEqual(api.apply(g.s, end));
+    STEWARD_SMITHS.on = true;
   });
 });
 
@@ -112,7 +114,7 @@ describe('building', () => {
     expect(near.no(erect(FRESNO, 'market'))).toBe('An enemy army stands at the gate.');
     expect(g.no(erect(CORONADO, 'market'))).toBe('Coronado is not yours.');
     expect(g.no({ kind: 'erect', place: 'capital:nowhere', building: 'market' })).toBe('There is no such place.');
-    expect(g.no({ kind: 'erect', place: FRESNO.id, building: 'foundry' as Building })).toBe('Nobody knows how to build that.');
+    expect(g.no({ kind: 'erect', place: FRESNO.id, building: 'temple' as Building })).toBe('Nobody knows how to build that.');
     expect(g.no(drop(FRESNO))).toBe('Nothing is going up in Fresno.');
   });
 
@@ -154,7 +156,7 @@ describe('building', () => {
   it('a founded town begins with nothing and builds like any other of its size', () => {
     const p = sitesOf(land).find(x => x.id === 'humboldt-bay')!, id = `town:${p.id}`, s = start('valley'), g = new Game(api, { ...rich(s), towns: { ...s.towns, [p.id]: 'valley' }, founded: { [p.id]: { by: 'valley', ready: 1 } } }), c = api.city(g.s, id)!;
     expect(FOUND.size).toBe(1);
-    expect(c.buildings!.map(b => b.level)).toEqual([0, 0, 0, 0, 0, 0]);
+    expect(c.buildings!.map(b => b.level)).toEqual([0, 0, 0, 0, 0, 0, 0, 0]);
     expect(c.buildings!.find(b => b.building === 'shipyard')!.next).toMatchObject({ level: 1, ok: true });
     g.do({ kind: 'erect', place: id, building: 'market' });
     wait(g, BUILD.market[0]![1]);
@@ -343,6 +345,7 @@ describe('a place that is taken', () => {
 
 describe('the other factions', () => {
   it('build up again what a capital of theirs began with, one work a turn, and nothing else', () => {
+    STEWARD_SMITHS.on = false; // what they build besides is in metals.test.ts
     const p = named('Groom'), sacked = withBuilt(withBuilt(start('valley'), p, {}), named('Ruby'), { barracks: 1 }), g = new Game(api, rich(sacked, 9000, 'basin')), seen = new Set<string>();
     for (let i = 0; i < 30; i++) {
       const before = Object.keys(g.s.economy!.works ?? {}).length;
@@ -352,6 +355,7 @@ describe('the other factions', () => {
     }
     expect([...seen].sort()).toEqual([named('Groom').id, named('Ruby').id].sort());
     expect(g.s.economy).not.toHaveProperty('built'); // all as it was
+    STEWARD_SMITHS.on = true;
   });
   it('but not with coin that their men and their bread need', () => {
     const g = new Game(api, rich(withBuilt(start('valley'), named('Groom'), {}), 700, 'basin'));
@@ -369,7 +373,7 @@ describe('saves', () => {
   });
   it('one from before buildings, or from before the economy, counts as the start', () => {
     const { economy: _, ...old } = start('valley');
-    expect(api.city(old, FRESNO.id)!.buildings!.map(b => b.level)).toEqual([1, 1, 0, 0, 0, 0]);
+    expect(api.city(old, FRESNO.id)!.buildings!.map(b => b.level)).toEqual([1, 1, 0, 0, 0, 0, 0, 0]);
     expect(api.realm(old).idle).toBeDefined();
     expect(api.apply(old, erect(FRESNO, 'market')).ok).toBe(true);
   });

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { TYPES } from '../../src/data/units';
 import { createCampaign } from '../../src/campaign';
-import { eats, granary, priced } from '../../src/campaign/economy';
+import { drawn, eats, granary, priced } from '../../src/campaign/economy';
 import { readLand } from '../../src/campaign/land';
 import { roster } from '../../src/campaign/recruit';
 import { COURT_PERCENT, HOARD, START_COIN, TAKEN_MEN_PERCENT } from '../../src/campaign/rules';
@@ -166,14 +166,17 @@ describe('recruiting', () => {
     const c = api.city(g.s, place)!, ids = half.map(u => u.id);
     expect(c.refill).toMatchObject({ units: ids, ok: true });
     const some = new Game(api, g.s).do({ kind: 'refill', place, units: ids });
-    expect(chest(some).coin).toBeGreaterThanOrEqual(5000 - c.refill!.coin); // the men of the region do not reach for all of it
+    expect(chest(some).coin).toBe(5000 - c.refill!.coin); // the men of the region do not reach for all of it, and he is told so before
+    expect(some.army('valley').units.reduce((n, u, i) => n + u.men - half[i]!.men, 0)).toBe(c.refill!.men);
     expect(api.city(some.s, place)!.men.now).toBeLessThan(5);
     expect(some.army('valley').left).toBe(0);
     g.s = with_(g.s, { men: { ...g.s.economy!.men, [place.slice(8)]: 5000 } });
+    const all = api.city(g.s, place)!.refill!;
     g.do({ kind: 'refill', place, units: ids });
-    expect(chest(g).coin).toBe(5000 - c.refill!.coin);
+    expect(chest(g).coin).toBe(5000 - all.coin);
+    expect(all.men).toBe(half.reduce((n, u) => n + u.men, 0));
     expect(g.army('valley').units.map(u => u.men)).toEqual(a.units.map(u => u.men));
-    expect(api.city(g.s, place)!.men.now).toBe(5000 - c.refill!.men);
+    expect(api.city(g.s, place)!.men.now).toBe(5000 - half.reduce((n, u) => n + drawn(u.t, u.men), 0));
     expect(api.city(g.s, place)!.refill).toBeNull();
     expect(g.no({ kind: 'refill', place, units: ids })).toMatch(/has any losses/);
   });
@@ -300,4 +303,25 @@ describe('saves and stewards', () => {
       expect(turns, f).toBeGreaterThanOrEqual(3); expect(turns, f).toBeLessThanOrEqual(5);
     }
   }, 30_000);
+});
+
+describe('a guard that lacks a man', () => {
+  it('is filled up for nothing and marches on, and what is told is who will join', () => {
+    const s0 = api.newGame({ seed: 1, faction: 'valley', heir: 'tavian' }), a = armyOf(s0, 'valley'), at = land.placeAt.get(a.hex)!, full = a.units.map(u => ({ ...u }));
+    const worn = (foot: number): CampaignState => ({ ...put(s0, a.id, { units: full.map((u, i) => ({ ...u, men: u.men - (i === 0 ? 1 : i === 1 ? foot : 0) })) }), garrisons: {}, economy: { ...s0.economy!, men: { ...s0.economy!.men, [at.region]: 3 } } }), left = a.left;
+    expect(left).toBeGreaterThan(0);
+    const only = new Game(api, worn(0)), told = api.city(only.s, at.id)!.refill!;
+    expect(told).toMatchObject({ coin: 0, men: 1, ok: true });
+    only.do({ kind: 'refill', place: at.id, units: told.units });
+    expect(only.text).toBe(`1 man joins the ranks at ${at.name}, for 0 coin.`);
+    expect(only.army('valley')).toMatchObject({ left });
+    expect(only.army('valley').units[0]!.men).toBe(full[0]!.men);
+    // With others in need too: as many as the region has, and then the army rests.
+    const both = new Game(api, worn(20)), more = api.city(both.s, at.id)!.refill!, had = both.s.economy!.treasury.valley.coin, men = (g: Game): number => g.army('valley').units.reduce((n, u) => n + u.men, 0), was = men(both);
+    both.do({ kind: 'refill', place: at.id, units: more.units });
+    expect(men(both) - was).toBe(more.men);
+    expect(had - both.s.economy!.treasury.valley.coin).toBe(more.coin);
+    expect(more.men).toBeLessThan(21);
+    expect(both.army('valley').left).toBe(0);
+  });
 });

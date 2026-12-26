@@ -1604,6 +1604,60 @@
         }
       ]
     },
+    "366": {
+      "changed": [
+        "Foundries make bronze and forges make arms and armor. Arm the units you have, or train new ones with arms.",
+        "The supply chain window: your metal from mine to men, with every gap and what mends it.",
+        "Armed men show it in battle and on their cards. Foundries and forges smoke on the map."
+      ],
+      "watch": [
+        "Open the supply chain from the window of your realm. Do what the first gap advises.",
+        "Fight a battle with some armed units and some plain ones."
+      ],
+      "questions": [
+        {
+          "id": "chain",
+          "type": "choice",
+          "ref": "changed.1",
+          "text": "Is the supply chain window what you had in mind?",
+          "options": [
+            "Yes, that is it",
+            "Nearly",
+            "No"
+          ]
+        },
+        {
+          "id": "gap",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "Did you see at first glance where your chain is broken?",
+          "options": [
+            "Yes",
+            "After some looking",
+            "No"
+          ]
+        },
+        {
+          "id": "look",
+          "type": "choice",
+          "ref": "changed.2",
+          "text": "Are the soldiers still good with better arms and armor on?",
+          "options": [
+            "Yes",
+            "Too much metal",
+            "Too little to see"
+          ]
+        },
+        {
+          "id": "worth",
+          "type": "scale",
+          "ref": "changed.0",
+          "text": "Is arming your men worth the taps and the coin?",
+          "low": "Not at all: I would rather buy more men",
+          "high": "Very much: I want it for every unit"
+        }
+      ]
+    },
     "338": {
       "changed": [
         "Charges, hooves, arrows, the wounded, units breaking and wind now have sounds.",

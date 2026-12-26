@@ -9,6 +9,7 @@ import { dress } from './look';
 import { findStore } from './seams';
 import './screens.css';
 import './firelight.css';
+import './arsenal.css';
 
 export async function startGame(): Promise<void> {
   // The battle's buttons are in index.html, behind this page. Until Render moves them (#253) they must not

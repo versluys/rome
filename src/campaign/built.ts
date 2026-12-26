@@ -4,14 +4,25 @@ import { BUILDINGS, type Building, type Built, type CampaignState, type Growing,
 import type { SettlementSize } from '../shared/hexmap';
 import type { Land, Place } from './land';
 import { list, type News } from './news';
+import { fieldsBronze } from './metal';
 import { holderOf } from './places';
-import { GRANARY_MORE, MARKET_PERCENT, STARTS, YARD_MORE } from './rules';
+import { GRANARY_MORE, MARKET_PERCENT, SEAT_STARTS, STARTS, YARD_MORE } from './rules';
 import type { Port } from './water';
 
 export type Level = 0 | 1 | 2;
-const NONE: Built = {};
-/** What a place begins every campaign with, by the size it began with: growing hands out no buildings. A founded town begins with nothing. */
-export const startOf = (p: Place): Built => { const was = p.born ?? p.size; return (was && !p.founded ? STARTS[p.kind].find(([size]) => was >= size)?.[1] : undefined) ?? NONE; };
+const NONE: Built = {}, begun = new WeakMap<Place, Built>();
+/**
+ * What a place begins every campaign with, by the size it began with: growing hands out no buildings. A founded town begins with nothing.
+ * Where copper or tin is mined for a people whose men need bronze a foundry stands (#359), because bronze was made there before there were any.
+ */
+export function startOf(p: Place): Built {
+  let b = begun.get(p);
+  if (!b) {
+    const was = p.born ?? p.size, smelts = p.kind === 'capital' && !!p.ores?.some(o => o === 'copper' || o === 'tin') && fieldsBronze(p.home);
+    begun.set(p, b = p.founded ? NONE : { ...(was && STARTS[p.kind].find(([size]) => was >= size)?.[1]), ...(smelts && { foundry: 1 as const }), ...(p.seat && SEAT_STARTS[p.home]) });
+  }
+  return b;
+}
 export const standing = (s: CampaignState, p: Place): Built => s.economy?.built?.[p.id] ?? startOf(p);
 export const levelOf = (s: CampaignState, p: Place, b: Building): Level => standing(s, p)[b] ?? 0;
 export const workAt = (s: CampaignState, p: Place): Work | undefined => s.economy?.works?.[p.id];
@@ -33,6 +44,12 @@ function withBuilt(s: CampaignState, p: Place, to: Partial<Record<Building, Leve
   return set(s, 'built', p.id, same ? undefined : Object.fromEntries(BUILDINGS.flatMap(b => (to[b] ? [[b, to[b]]] : []))) as Built);
 }
 
+/** An old save (#359), told by `withStores` in metal.ts: every city that has something built also has the foundry and forge of the start. */
+export const knowSmiths = (l: Land, s: CampaignState): CampaignState => l.places.reduce((x, p) => {
+  const had = s.economy!.built?.[p.id], { foundry, forge } = startOf(p);
+  return !had || had.foundry || had.forge || !(foundry || forge) ? x : withBuilt(x, p, { ...had, ...(foundry && { foundry }), ...(forge && { forge }) });
+}, s);
+
 /** Of what a place holder gets a turn. In a hundred of the coin the place gives, more grain than its size stores, and squadrons more at a time in its harbors. */
 export const marketPercent = (s: CampaignState, p: Place): number => { const n = levelOf(s, p, 'market'); return n ? MARKET_PERCENT[n - 1]! : 0; };
 export const granaryMore = (s: CampaignState, p: Place): number => { const n = levelOf(s, p, 'granary'); return n ? GRANARY_MORE[n - 1]! : 0; };
@@ -51,7 +68,7 @@ export function completed(l: Land, start: CampaignState, turn: number, news: New
     const w = workAt(s, p);
     if (!w || w.ready > turn) continue;
     s = withBuilt(withWork(s, p, undefined), p, { ...standing(s, p), [w.building]: w.level });
-    if (holderOf(s, p) === s.player) news.add({ kind: 'works', works: 'stands', hex: p.hex, place: p.id, text: `The ${w.building} in ${p.name} ${many(w.building) ? 'are' : 'is'} finished${w.level > 1 ? `, now level ${w.level}` : ''}.` });
+    if (holderOf(s, p) === s.player) news.add({ kind: 'works', works: 'stands', hex: p.hex, place: p.id, building: w.building, text: `The ${w.building} in ${p.name} ${many(w.building) ? 'are' : 'is'} finished${w.level > 1 ? `, now level ${w.level}` : ''}.` });
   }
   return s;
 }

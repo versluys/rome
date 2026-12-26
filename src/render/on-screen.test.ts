@@ -38,7 +38,7 @@ const any = (names: Iterable<string>): string => `(?:${[...new Set(names)].map(n
 const REGIONS = world.regions.regions.map(r => r.name), TOWNS = world.settlements.towns.map(t => t.name), FACTION = any(Object.values(FACTION_NAMES));
 const WORDS: Readonly<Record<string, string>> = {
   n: '\\d[\\d,]*(?:\\.\\d)?', place: any([...REGIONS, ...TOWNS]), region: any(REGIONS), faction: FACTION, army: `(?:(?:${FACTION} )?army of (?:General|Captain) [A-Z][a-z]+)`, leader: '(?:General|Captain) [A-Z][a-z]+',
-  load: '\\d+ (?:copper|tin|bronze)(?: and \\d+ (?:copper|tin|bronze))?', road: '(?:road (?:through|from|to) [A-Z][A-Za-z ]+|[A-Z][a-z]+ road)',
+  load: '\\d+ (?:copper|tin|iron|bronze|arms|armor)(?:, \\d+ (?:copper|tin|iron|bronze|arms|armor))*(?: and \\d+ (?:copper|tin|iron|bronze|arms|armor))?', road: '(?:road (?:through|from|to) [A-Z][A-Za-z ]+|[A-Z][a-z]+ road)',
   // How big a place is, and of his own what goes up there or that it could grow (#352): a number and a state, no rule. What growing costs is in the tooltip.
   size: 'Size \\d(?:, (?:can grow to \\d|grows to \\d in \\d+ turns?|(?:larger )?[a-z]+ in \\d+ turns?))?',
   season: '(?:spring|summer|autumn|winter)', some: '(?:a handful|a few dozen|one or two hundred|a few hundred|several hundred|about a thousand|well over a thousand|thousands)', men: '(?:a handful of men|a few dozen men|one or two hundred men|a few hundred men|several hundred men|about a thousand men|well over a thousand men|thousands of men|{n} men)', unit: '[A-Z][\\w\' ]+?(?: [IVX]+)?',
@@ -223,12 +223,14 @@ it('the key of a survey is colors and names', () => {
   expect(MAP_BUTTONS.map(b => b[0])).toEqual(['Regions', 'Rivers', 'Barriers', 'Roads', 'Labels', 'Walls']);
 });
 
+/** What happens on a press, of every element that was made. */
+const press: (() => void)[] = [];
 /** The least of a page: it keeps what it is told. */
 class El {
   kids: (El | string)[] = []; attrs: Record<string, string> = {}; hidden = false; className = ''; dataset: Record<string, string> = {}; onclick: unknown = null;
   style = { setProperty: () => undefined }; classList = { toggle: () => false, add: () => undefined, remove: () => undefined, contains: () => false }; innerHTML = '';
   constructor(readonly tag: string) {}
-  setAttribute(k: string, v: string): void { this.attrs[k] = v; } addEventListener(): void {} focus(): void {} remove(): void {}
+  setAttribute(k: string, v: string): void { this.attrs[k] = v; } addEventListener(k: string, f: () => void): void { if (k === 'click') press.push(f); } focus(): void {} remove(): void {}
   append(...n: (El | string)[]): void { this.kids.push(...n); } replaceChildren(...n: (El | string)[]): void { this.kids = n; }
   set textContent(t: string) { this.kids = [t]; }
   get said(): string[] { return this.tag === 'style' ? [] : [...this.kids.flatMap(k => (typeof k === 'string' ? [k.trim()] : k.said)), ...texts(this.innerHTML)].filter(Boolean); }
@@ -255,6 +257,28 @@ it('the battle card and the first card of the battle have the two armies, and a 
   }
 });
 
+it('the card of a battle counts the units with better arms and armor, of those he can count (#359)', () => {
+  fake();
+  const s = engine.newGame({ seed: 3, faction: 'valley', heir: 'livara' }), seen = look(engine, s), mine = seen.find(a => a.mine)!, them = { ...seen.find(a => a.faction !== 'valley') ?? mine, faction: 'southland', mine: false } as const;
+  const kit = <T extends { detail: string }>(f: T): T => ({ ...f, detail: 'full', units: (mine as { units: readonly object[] }).units.map((u, i) => ({ ...u, ...(i < 2 && { kit: { arms: true } }) })) });
+  const on = (a: object, b: object): El[] => { const root = new El('div'), hud = new CampaignHud({ root: root as unknown as HTMLElement, small: true, touch: true, menu: () => undefined, realm: () => undefined, goTo: () => undefined }); void hud.meet({ armies: [a, b], me: 0 } as never, 'Yuba'); const all = (e: El): El[] => [e, ...e.kids.flatMap(k => (typeof k === 'string' ? [] : all(k)))]; return all(root).filter(e => e.className === 'kt'); };
+  const marks = on(kit(mine), kit(them));
+  expect(marks).toHaveLength(2); expect(marks[0]!.attrs['aria-label']).toMatch(/^Better arms in 2 of \d+ units$/); expect(marks[0]!.said).toEqual(['2']);
+  expect(on(kit(mine), { ...them, detail: 'rough', size: 'a few hundred men' })).toHaveLength(1);
+  expect(on(mine, them)).toHaveLength(0);
+});
+
+it('the way back to the supply chain stands on the map until he does something else (#359)', () => {
+  fake();
+  const root = new El('div'), hud = new CampaignHud({ root: root as unknown as HTMLElement, small: true, touch: true, menu: () => undefined, realm: () => undefined, goTo: () => undefined });
+  let went = 0;
+  hud.offerBack(() => { went++; });
+  const b = root.kids.at(-1) as El;
+  expect(b.said).toEqual(['\u2190 Back to the supply chain']); expect(b.tips).toEqual(['Opens the supply chain again where you left it.']);
+  const gone = vi.spyOn(b, 'remove'); press.at(-1)!();
+  expect(went).toBe(1); expect(gone).toHaveBeenCalledOnce();
+});
+
 it('the page of the battle has names and buttons, and its rules behind the "?" button', async () => {
   const html = readFileSync('src/render/page/battle.html', 'utf8');
   expect(html).not.toMatch(/ title="/);
@@ -276,6 +300,9 @@ it('the end card says what happened, and what "fled" means behind the word', asy
   showEnd({ units: [unit(0), unit(1)], winner: 0, tick: 600 }, 1, { me: 0, factions: ['valley', 'southland'], names: ['Aquilar', 'Almadena'], config: () => ({ seed: 1 }), campaign: {} } as never);
   expect(byId.get('eSub')!.said).toEqual(['The army of Almadena is broken and flees the field. Battle time 0:20.']);
   expect(new Set(byId.get('eTables')!.said.filter(t => /[a-z]/i.test(t)))).toEqual(new Set(['Aquilar', 'Almadena', 'Unit', 'Start', 'Killed', 'Fled', 'Left', 'Kills', 'Legion I', 'Total']));
+  expect(byId.get('eTables')!.innerHTML).not.toContain('class="kt"');
+  showEnd({ units: [{ ...unit(0), kit: { arms: true } }, unit(1)], winner: 0, tick: 600 }, 1, { me: 0, factions: ['valley', 'southland'], names: ['Aquilar', 'Almadena'], config: () => ({ seed: 1 }), campaign: {} } as never);
+  expect(byId.get('eTables')!.innerHTML.match(/Legion I<span class="kt" role="img" aria-label="better arms"/g)).toHaveLength(1);
   expect(byId.get('eTables')!.innerHTML).toContain('data-tip="Men of a beaten army who were still running count as fled.');
 });
 
@@ -289,7 +316,7 @@ it('nothing leans on the browser\'s own title, which a phone never shows', () =>
 
 it('the short messages in a battle say what happened', () => {
   const said = files('src/render').flatMap(f => [...readFileSync(f, 'utf8').matchAll(/\.toast\(([^\n]*?)\)[;,} ]/g)].map(m => m[1]!)).filter(t => /['`]/.test(t)).flatMap(t => [...t.matchAll(/'([^']{3,})'|`([^`]+)`/g)].map(m => m[1] ?? m[2]!));
-  expect([...new Set(said)].sort()).toEqual(['${inside.name} left the field', '${u.name}: ${u.n} men, ${u.mlabel}', 'Attack ${target.name}', 'Charge ${target.name}', 'End of replay', 'End of replay. It differs from the battle: please report this.',
+  expect([...new Set(said)].sort()).toEqual(['${inside.name} left the field', '${u.name}: ${u.n} men, ${now}', 'Attack ${target.name}', 'Charge ${target.name}', 'End of replay', 'End of replay. It differs from the battle: please report this.',
     'Group ${n} is empty', 'Grouped', 'No units selected to save', 'Saved as group ${n}', 'Select a unit first', 'Speed ${session.speed}x', 'The AI now commands your army', 'Turn to face', 'Ungrouped', 'Watching the AI fight', 'You have command'].sort());
 });
 

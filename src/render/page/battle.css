@@ -49,12 +49,18 @@ body.fpv #toast{margin-top:62px}
 #oWave b{font:700 17px/1 "Cinzel",serif}#oWave span{font-size:15px}
 body.replaying #oWave{display:none}
 #fmenu{display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:center;align-self:center;padding:8px}#fmenu.hide{display:none}#fmenu span{font:600 15px 'Cinzel',serif;color:var(--bronze2);margin-right:4px}
-.card .gb{position:absolute;top:3px;right:4px;font:700 13px/1 'Alegreya Sans',sans-serif;color:#ffd970}.card.insp .ic{box-shadow:inset 0 0 0 2px #ffd970}
+.card .gb{position:absolute;top:3px;right:4px;font:700 13px/1 'Alegreya Sans',sans-serif;color:#ffd970;text-shadow:0 0 2px #120e09,0 0 2px #120e09,0 1px 3px #120e09}.card.insp .ic{box-shadow:inset 0 0 0 2px #ffd970}
 #cards{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px;align-self:center;max-width:100%}
 .card{flex:none;scroll-snap-align:start;width:88px;padding:6px 6px 7px;border-radius:7px;background:linear-gradient(180deg,#2f3527,#1d2118);border:1px solid rgba(185,146,79,.45);cursor:pointer;position:relative;touch-action:manipulation}
 .card.sel{border-color:var(--bronze2);box-shadow:0 0 0 2px rgba(225,194,126,.55),0 0 14px rgba(225,194,126,.35);background:linear-gradient(180deg,#4a4026,#2a2617)}
 .card .ic{height:34px;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,var(--s0),var(--s0-deep));border-radius:5px;margin-bottom:4px}
 .card .ic svg{width:30px;height:30px;stroke:var(--s0-on);fill:none;stroke-width:2.2;stroke-linecap:round}
+.card.kitted .ic{justify-content:space-between;padding:0 11px 0 3px}
+/* A sword and a breastplate for better arms and armor (#359), in last light on dark, so they read on every faction's color. */
+.kt{display:inline-flex;align-items:center;flex:none;padding:2px 1px;border-radius:4px;background:rgba(18,14,9,.84);color:#ffd373}
+.kp{display:block;width:17px;height:17px;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+#fpBar .kt,#eTables .kt{margin-left:9px;vertical-align:-5px}
+#eTables .kt{margin:-3px 0 -3px 8px}
 .card .nm{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* A campaign army may have Shade Bows I and II: the end of the name has to show. */
 .campaign .card .nm{white-space:normal;height:30px;line-height:15px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
@@ -96,7 +102,7 @@ body.replaying #oWave{display:none}
 .mmhead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}.mmhead h2{margin:0}
 #mmBigC{display:block;width:min(84vw,72vh);height:min(84vw,72vh);border-radius:6px;cursor:crosshair;touch-action:none}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:8px}.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
-@media(max-width:600px){#top{top:max(6px,env(safe-area-inset-top))}.pow{flex-basis:100%;max-width:none;order:2}.clock{flex:1 1 100%;justify-content:space-between;order:1}#toast{top:calc(max(6px,env(safe-area-inset-top)) + 106px)}#fpBar{top:calc(max(6px,env(safe-area-inset-top)) + 100px)}#orders{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-auto-columns:max-content;overflow-x:auto;align-self:stretch;justify-content:start;padding:4px;gap:4px}#orders button{flex:none;padding:0 9px;font-size:13px;min-height:38px}#cards{align-self:stretch;padding:4px;gap:4px}.card{width:72px;padding:4px 5px 5px}.card .ic{height:24px;margin-bottom:2px}.card .ic svg{width:22px;height:22px}.card .ct{font-size:14px}#bottom{gap:4px}}
+@media(max-width:600px){#top{top:max(6px,env(safe-area-inset-top))}.pow{flex-basis:100%;max-width:none;order:2}.clock{flex:1 1 100%;justify-content:space-between;order:1}#toast{top:calc(max(6px,env(safe-area-inset-top)) + 106px)}#fpBar{top:calc(max(6px,env(safe-area-inset-top)) + 100px)}#orders{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-auto-columns:max-content;overflow-x:auto;align-self:stretch;justify-content:start;padding:4px;gap:4px}#orders button{flex:none;padding:0 9px;font-size:13px;min-height:38px}#cards{align-self:stretch;padding:4px;gap:4px}.card{width:72px;padding:4px 5px 5px}.card.kitted .ic{padding:0 8px 0 2px}.card .kt{padding:1px 0}.card .kp{width:14px;height:14px}.card .ic{height:24px;margin-bottom:2px}.card .ic svg{width:22px;height:22px}.card .ct{font-size:14px}#bottom{gap:4px}}
 @media(max-width:600px){#mm{width:112px;height:112px}}
 @media (orientation:landscape) and (max-height:520px){
 #mm{width:116px;height:116px}
@@ -111,7 +117,7 @@ body.replaying #oWave{display:none}
 #cards{order:1;flex:1;align-self:auto;padding:4px;gap:4px}
 #orders{order:2;flex:none;display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-auto-columns:max-content;justify-content:start;gap:4px;padding:4px;align-self:auto;overflow-x:auto;max-width:50vw}#fmenu{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);z-index:4}
 #orders button{min-height:34px;min-width:34px;padding:0 8px;font-size:13px}
-.card{width:70px;padding:4px 5px 5px}.campaign .card .nm{height:24px;font-size:12px;line-height:12px}.card .ic{height:22px;margin-bottom:2px}.card .ic svg{width:20px;height:20px}.card .ct{font-size:14px}.card .ml{font-size:13px;line-height:1.1}
+.card{width:70px;padding:4px 5px 5px}.card.kitted .ic{padding:0 8px 0 2px}.card .kt{padding:1px 0}.card .kp{width:14px;height:14px}.campaign .card .nm{height:24px;font-size:12px;line-height:12px}.card .ic{height:22px;margin-bottom:2px}.card .ic svg{width:20px;height:20px}.card .ct{font-size:14px}.card .ml{font-size:13px;line-height:1.1}
 .ov{padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
 .box{width:min(820px,100%);max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);padding:14px 18px}
 .act a.btn{min-height:44px;margin-top:-4px}

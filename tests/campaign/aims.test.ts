@@ -6,7 +6,7 @@ import { aimOf, chanceAt, goalOf, holdsOn, setAims, worth } from '../../src/camp
 import { readLand } from '../../src/campaign/land';
 import { mined } from '../../src/campaign/metal';
 import { friends, holderOf } from '../../src/campaign/places';
-import { AIM_HOPE, AIM_TURNS, ARMY_UNITS, STEWARD_SPARES, STEWARD_WAR } from '../../src/campaign/rules';
+import { AIM_HOPE, AIM_TURNS, ARMY_UNITS, STEWARD_SPARES, STEWARD_WAR, STEWARD_SMITHS } from '../../src/campaign/rules';
 import { FACTIONS, type CampaignArmy, type CampaignState, type CampaignUnit, type SaveFile, type WarAim } from '../../src/shared/campaign';
 import type { FactionCode } from '../../src/shared/hexmap';
 import { land } from './tin';
@@ -295,6 +295,7 @@ describe('what it has won', () => {
 describe('raising men for it', () => {
   const api = createCampaign(realWorld());
   it('trains more with an aim than without, out of the same coin, grain, men and bronze', () => {
+    STEWARD_SMITHS.on = false; // so that coin goes into men and nothing else
     const field = (s: CampaignState, f: FactionCode): number => s.armies.filter(a => a.faction === f).reduce((n, a) => n + a.units.length, 0) + s.economy!.training.filter(t => holderOf(s, land.placeById.get(t.place)!) === f).length + land.places.filter(p => holderOf(s, p) === f).reduce((n, p) => n + (s.garrisons?.[p.id]?.length ?? 0), 0);
     const after = (f: FactionCode, with_: boolean): { units: number; coin: number } => {
       const s0 = api.newGame({ seed: 1, faction: 'southland' }), far = land.places.find(p => p.seat && p.home === 'valley')!, g = new Game(api, s0);
@@ -307,6 +308,7 @@ describe('raising men for it', () => {
       return { units: field(g.s, f), coin: g.s.economy!.treasury[f].coin };
     };
     for (const f of ['basin', 'cascadia'] as const) { const plain = after(f, false), war = after(f, true); expect(war.units, f).toBeGreaterThan(plain.units); expect(war.coin, f).toBeLessThan(plain.coin); }
+    STEWARD_SMITHS.on = true;
   }, 60_000);
 });
 

@@ -162,7 +162,7 @@ describe('a steward', () => {
     end(real);
     expect(real.s.garrisons![hood]).toEqual(s.garrisons![hood]);
     expect(count(real.s.armies.at(-1)!)).toBeGreaterThanOrEqual(300); // and their losses are made up while they are inside
-    expect(real.events.map(e => e.kind).filter(k => k !== 'caravan')).toEqual(['turn']); // and nobody is told. His own caravan setting out is another matter (#257)
+    expect(real.events.map(e => e.kind).filter(k => k !== 'caravan' && k !== 'works')).toEqual(['turn']); // and nobody is told. His own caravan setting out is another matter (#257)
   });
 });
 

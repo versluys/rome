@@ -899,7 +899,8 @@ describe('the real map', () => {
       const play = (saved: boolean): string => {
         const home: Record<FactionCode, string> = { valley: 'san-francisco-bay', basin: 'lewiston', southland: 'san-diego-bay', cascadia: 'elliott-bay' }, aims = ['-31,31', '3,49', '-34,-30', '-37,0', '-10,46'];
         const s0 = rich(start(faction), 8000), me = s0.armies.find(a => a.faction === faction)!, t = (SHIP_LIST[faction][0] ?? 'fin');
-        const side = new Map<number, string>(), sides = (s: CampaignState): void => { for (const f of s.fleets ?? []) for (const p of [river, bay]) { const key = f.id * 2 + (p === river ? 0 : 1), now = f.hex === p.hex ? 'mouth' : p.inside.has(f.hex) ? 'in' : 'out', was = side.get(key) ?? now; if (was !== now && holds(s, p.port) !== f.faction) throw new Error(`${f.name} got from ${was} to ${now} at ${p.name}`); side.set(key, now); } };
+        // Into a mouth goes only who holds it when he sails: an army may take it from him later in the same turn. Out of it a fleet may always go.
+        const side = new Map<number, string>(), sides = (s: CampaignState, before: CampaignState): void => { for (const f of s.fleets ?? []) for (const p of [river, bay]) { const key = f.id * 2 + (p === river ? 0 : 1), now = f.hex === p.hex ? 'mouth' : p.inside.has(f.hex) ? 'in' : 'out', was = side.get(key) ?? now; if (was !== now && was !== 'mouth' && ![before, s].some(x => holds(x, p.port) === f.faction)) throw new Error(`${f.name} got from ${was} to ${now} at ${p.name}`); side.set(key, now); } };
         const g = float(new Game(api, put(s0, me.id, { hex: port(home[faction]).hex })), fleet(4000, faction, port(home[faction]).hex, t, 12));
         for (let turn = 0; turn < 12; turn++) {
           if (saved) g.s = reload(g.s);
@@ -913,10 +914,10 @@ describe('the real map', () => {
             const now = g.s.fleets?.find(x => x.id === f.id);
             if (now?.army && turn % 3 === 1) { const shore = l.water.steps.get(now.hex)!.map(x => x.to).find(h => l.map.parts.has(h)); if (shore) order({ kind: 'land', fleet: now.id, to: shore }); }
           }
-          const at = performance.now();
+          const at = performance.now(), before = g.s;
           end(g);
           worst = Math.max(worst, performance.now() - at);
-          sides(g.s);
+          sides(g.s, before);
           for (let n = 0; g.s.battle; n++) { expect(n).toBeLessThan(20); g.fight(0, [0.9, 0.5]); }
         }
         return api.hash(g.s);
