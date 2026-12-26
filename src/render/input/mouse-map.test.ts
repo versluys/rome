@@ -185,3 +185,48 @@ describe('charge and face orders', () => {
     expect(Math.abs(angleTo(u.a, Math.atan2(spot.x - dest.x, spot.z - dest.z)))).toBeLessThan(0.1);
   });
 });
+
+// ---------- setting up the army, on the real sim (#124) ----------
+
+describe('setting up the army', () => {
+  const mine = () => units().filter(u => u.side === 0 && u.T.cls === 'inf').slice(0, 2);
+  /** Placing, with the ground he may use, as the Set up button leaves the session. */
+  function setUp() {
+    SIM.init(CONFIG);
+    const z = SIM.S.zones![0], said: string[] = [];
+    const session = { me: 0, placing: true, mayStand: [[z.x1, z.z1], [z.x2, z.z1], [z.x2, z.z2], [z.x1, z.z2]], get S() { return SIM.S; } } as unknown as Session;
+    const sel = { ready: mine, all: mine, clear: noop, add: noop, has: () => true } as unknown as Selection;
+    const hud = { refreshSel: noop, update: noop, toast: (t: string) => { said.push(t); } } as unknown as Hud;
+    return { z, said, session, act: createActions({ session, sel, hud, marker: { show: noop } as unknown as OrderMarker, camera: {} as BattleCamera, minimap: {} as Minimap, armies: {} as Armies, banners: {} as Banners }) };
+  }
+  const at = () => mine().map(u => [u.cx, u.cz] as const), kinds = () => SIM.S.orderLog.map(o => o.kind);
+
+  it('a click puts the selected units there together, and outside the zone only says so', () => {
+    const { act, said, z } = setUp(), [a, b] = at();
+    act.move((a![0] + b![0]) / 2 + 12, (a![1] + b![1]) / 2 - 9, false);
+    const [a1, b1] = at();
+    expect(a1![0]).toBeCloseTo(a![0] + 12); expect(a1![1]).toBeCloseTo(a![1] - 9);
+    expect(b1![0] - a1![0]).toBeCloseTo(b![0] - a![0]); expect(b1![1] - a1![1]).toBeCloseTo(b![1] - a![1]);
+    act.move(0, z.z2 + 30, false);
+    expect(at()).toEqual([a1, b1]); expect(said).toEqual(['Outside your zone']); expect(kinds()).toEqual(['orderPlace', 'orderPlace']);
+  });
+  it('a drawn line gives place, front and facing at once', () => {
+    const { act } = setUp(), ps = mine().map((u, i) => ({ id: u.id, x: -40 + 60 * i, z: -120, face: 0.4, files: 26, width: 26, depth: 6 }));
+    act.deploy(ps, false);
+    mine().forEach((u, i) => { expect(u.cx).toBeCloseTo(ps[i]!.x); expect(u.cz).toBeCloseTo(-120); expect(u.a).toBeCloseTo(0.4); expect(u.files).toBe(26); });
+    expect(kinds()).toEqual(['orderPlace', 'orderPlace']);
+  });
+  it('gives none of the orders that belong to a battle', () => {
+    const { act } = setUp(), foe = units().find(u => u.side === 1)!;
+    act.attack(foe); act.charge(foe); act.halt(); act.rally(); act.nextWave(); act.toggleAuto(); act.togglePause(); act.speedStep(1);
+    expect(kinds()).toEqual([]);
+  });
+  it('is in the log, so the battle replays from the placed layout', () => {
+    const { act, session } = setUp(); act.move(30, -140, false); act.turnLeft(); act.wider(); act.toggleLoose();
+    const placed = at(); (session as { placing: boolean }).placing = false;
+    SIM.setAI(0, false); SIM.start(); for (let i = 0; i < 200; i++) SIM.step(SIM.DT);
+    const live = SIM.hash(), log = [...SIM.S.orderLog];
+    SIM.replay(CONFIG, log, 0); expect(at()).toEqual(placed);
+    SIM.replay(CONFIG, log, 200); expect(SIM.hash()).toBe(live);
+  });
+});

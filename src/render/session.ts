@@ -2,6 +2,7 @@
 // after a battle, its replay (issue #71).
 import { SIM } from '../sim';
 import type { BattleConfig, Ground, Side } from '../shared/battle';
+import type { Outline } from './input/placing';
 import { recordBattle, Replayer, type BattleRecord } from './replay';
 import type { BattleSetup } from './setup';
 import { viewOf, type BattleStateView } from './sim-view';
@@ -14,6 +15,8 @@ export class Session {
   speed = 1;
   /** The player is setting up his army, before the battle starts (#124). */
   placing = false;
+  /** Then: the ground where he may put his units, for drawing and for saying when the pointer is not over it. */
+  mayStand: Outline = [];
   /** The end screen has been shown for this battle. */
   endShown = false;
   /** Sim time when the battle ended, or -1. */

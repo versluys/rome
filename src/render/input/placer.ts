@@ -11,7 +11,7 @@ import { SIM } from '../../sim';
 import type { BattleActions } from './actions';
 import { DragPreview } from './drag-preview';
 import { groundUnder } from './pick';
-import { blockAt, inZone, seatShift, spotOf, touches, type PlaceAt, type Spot } from './placing';
+import { blockAt, seatShift, spotOf, touches, within, type PlaceAt, type Spot } from './placing';
 
 export interface PlacerDeps {
   readonly canvas: HTMLCanvasElement; readonly scene: Scene; readonly camera: BattleCamera; readonly session: Session; readonly sel: Selection;
@@ -67,7 +67,7 @@ export class Placer {
     if (!g || !zone) return;
     const p = this.ground(g.x - g.ox, g.y - g.oy), us = sel.ready();
     if (p) g.to = p;
-    this.outside = !p || !inZone(zone, p.x, p.z);
+    this.outside = !p || !within(session.mayStand, p.x, p.z);
     g.spots = seatShift(us.map(spotOf), g.to.x - g.from.x, g.to.z - g.from.z, zone, simPlaces(session));
     this.preview.show(g.spots.map((s, i) => blockAt(us[i]!, s.x, s.z)), this.outside);
     this.say(this.outside ? OUTSIDE : this.d.closed(g.to.x, g.to.z)?.[0] ?? '', g.x, g.y);
@@ -78,7 +78,7 @@ export class Placer {
     const el = this.note; el.hidden = !text; if (!text) return;
     if (el.textContent !== text) el.textContent = text;
     el.style.left = Math.max(8, Math.min(window.innerWidth - el.offsetWidth - 8, cx - el.offsetWidth / 2)) + 'px';
-    el.style.top = Math.max(8, cy - el.offsetHeight - 34) + 'px';
+    el.style.top = Math.max($('top').getBoundingClientRect().bottom + 6, cy - el.offsetHeight - 34) + 'px';
   }
 
   /** Let go: the units stand where the ghosts are. */

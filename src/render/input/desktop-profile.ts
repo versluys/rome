@@ -21,7 +21,7 @@ import { formSpacing, layoutLine, lineFacing, type Placement } from './formation
 import { clickIntent, dragMode, nextClick, pressMode, type ClickRecord, type DragMode, type Hit } from './mouse-map';
 import { pickAt } from './pick';
 import { OUTSIDE, simPlaces, type Placer } from './placer';
-import { inZone, lineInside, seatLine } from './placing';
+import { lineInside, seatLine, within } from './placing';
 import type { InputPrefs } from './prefs';
 
 /** The mouse controls, for the controls overlay. Keep in step with mouse-map.ts. */
@@ -125,7 +125,7 @@ export function installDesktopProfile(act: BattleActions, d: DesktopDeps): Deskt
     const [fx, fz] = camera.forward(), face = lineFacing(a.x, a.z, b.x, b.z, fx, fz);
     // Before the battle the line counts only as far as his zone goes (#124).
     const zone = session.placing ? session.S.zones?.[session.me] : undefined;
-    lineOut = !!zone && !(inZone(zone, a.x, a.z) && inZone(zone, b.x, b.z));
+    lineOut = !!zone && !(within(session.mayStand, a.x, a.z) && within(session.mayStand, b.x, b.z));
     if (zone) { const [ax, az, bx, bz] = lineInside(a.x, a.z, b.x, b.z, zone); a = { x: ax, z: az }; b = { x: bx, z: bz }; }
     const us = sel.ready().map(u => {
       const f = formSpacing(u.form, u.loose);

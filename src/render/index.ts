@@ -120,8 +120,9 @@ export async function startBattleView(setup: BattleSetup = SANDBOX): Promise<Bat
   // is wrapped before any profile reads the actions, and ReplayMode owns the replay's own buttons.
   const actions = lockOrdersDuringReplay(createActions({ session, sel, hud, camera, minimap, marker, armies, banners, placing: on => {
     const zone = on ? session.S.zones?.[me] ?? null : null;
-    placer.cancel(); hud.showSetup(on); minimap.zone = zone; minimap.place();
-    if (zone) zoneMark.show(zone, land ? H : drawnGround(SIM.H)); else zoneMark.hide();
+    placer.cancel(); hud.showSetup(on); minimap.zone = on ? session.mayStand : null; minimap.place();
+    if (zone) zoneMark.show(zone, session.mayStand, land ? H : drawnGround(SIM.H)); else zoneMark.hide();
+    if (zone) camera.overview();
   }, ordered: spots => {
     if (!ground) return;
     const at = spots.map(p => closed(p.x, p.z)).find(Boolean);

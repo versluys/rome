@@ -16,7 +16,7 @@ import { bannerHolder, type UnitView } from '../sim-view';
 import type { Armies } from '../soldiers/armies';
 import type { Banners } from '../soldiers/banners';
 import { angleTo, type Placement } from './formation-drag';
-import { inZone, seatShift, spotOf, type Spot } from './placing';
+import { outlineOf, seatShift, spotOf, within, type Spot } from './placing';
 import { OUTSIDE, simPlaces } from './placer';
 
 export interface BattleActions {
@@ -141,7 +141,7 @@ export function createActions(d: ActionDeps): BattleActions {
       if (session.placing) {
         // A click has no preview to show where the units will end up, so outside the zone it does nothing but say so.
         const zone = session.S.zones?.[session.me], at = us.map(spotOf); if (!zone) return;
-        if (!inZone(zone, x, z)) { hud.toast(OUTSIDE); return; }
+        if (!within(session.mayStand, x, z)) { hud.toast(OUTSIDE); return; }
         const mid = (k: 'x' | 'z'): number => at.reduce((s, p) => s + p[k], 0) / at.length;
         a.place(seatShift(at, x - mid('x'), z - mid('z'), zone, simPlaces(session)));
         return;
@@ -227,6 +227,8 @@ export function createActions(d: ActionDeps): BattleActions {
 
     setUp() {
       const S = session.S; if (S.started || !canSetUp(session)) return;
+      const mine = S.units.filter(u => u.side === session.me), mean = (k: 'cx' | 'cz'): number => mine.reduce((s, u) => s + u[k], 0) / mine.length;
+      session.mayStand = outlineOf(S.zones![session.me], S.walls, { x: mean('cx'), z: mean('cz') });
       hideStart(); setPlacing(true); refresh(); hud.update();
     },
     place(spots) {

@@ -2,9 +2,10 @@
 import { describe, expect, it } from 'vitest';
 import type { UnitView } from '../sim-view';
 import { layoutLine } from './formation-drag';
-import { blockAt, inZone, lineInside, seatLine, seatShift, shiftInside, touches, type PlaceAt, type Spot } from './placing';
+import { blockAt, lineInside, outlineOf, seatLine, seatShift, shiftInside, touches, within, type PlaceAt, type Spot } from './placing';
 
 const zone = { x1: -100, z1: -150, x2: 100, z2: -40 };
+const inZone = (o: typeof zone, x: number, z: number): boolean => x >= o.x1 && x <= o.x2 && z >= o.z1 && z <= o.z2;
 const us: Spot[] = [{ id: 0, x: -30, z: -90 }, { id: 1, x: 0, z: -90 }, { id: 2, x: 30, z: -100 }];
 const free: PlaceAt = (_, x, z) => ({ x, z });
 /** A sim that keeps each unit its own distance from the edge, as it does for blocks of different widths. */
@@ -55,6 +56,20 @@ describe('the drawn line', () => {
     expect(out.map(p => [p.files, p.face, p.width])).toEqual(ps.map(p => [p.files, p.face, p.width]));
     expect(out.every(p => p.z <= -50)).toBe(true);
     expect(seatLine(ps, id => (id === 1 ? null : { x: 0, z: -90 })).map(p => p.id)).toEqual([0, 2]);
+  });
+});
+
+describe('the ground he may use', () => {
+  it('is the whole rectangle in the open, and when the wall is somewhere else', () => {
+    const all = [[-100, -150], [100, -150], [100, -40], [-100, -40]], home = { x: 0, z: -100 };
+    expect(outlineOf(zone, [], home)).toEqual(all); expect(outlineOf(zone, [{ x1: -200, z1: 60, x2: 200, z2: 60 }, { x1: 200, z1: 60, x2: 260, z2: 120 }], home)).toEqual(all);
+    for (const [x, z, on] of [[0, -100, true], [100, -40, true], [99, -149, true], [101, -100, false], [0, -39, false], [0, -151, false]] as const) expect(within(outlineOf(zone, [], home), x, z), `${x}, ${z}`).toBe(on);
+  });
+  it('ends at a wall that cuts a corner off, whichever way the wall was drawn', () => {
+    for (const w of [{ x1: 60, z1: -30, x2: 110, z2: -80 }, { x1: 110, z1: -80, x2: 60, z2: -30 }]) {
+      const o = outlineOf(zone, [w], { x: 0, z: -100 });
+      expect(o).toHaveLength(5); expect(within(o, 95, -45)).toBe(false); expect(within(o, 80, -60)).toBe(true); expect(within(o, -95, -45)).toBe(true);
+    }
   });
 });
 
