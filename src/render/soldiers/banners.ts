@@ -53,6 +53,8 @@ export class Banners {
   private list: Banner[] = [];
   private sheet: FlagSheet | null = null; private turn = 0;
 
+  /** From 1, as large as ever, to 0, gone: in a grand battle the flags give way to strips of color as he goes up (#369). */ near = 1;
+
   constructor(private readonly scene: Scene, private readonly isSelected: (u: UnitView) => boolean) {
     this.poleMat = new StandardMaterial('pole', scene); this.poleMat.diffuseColor = new Color3(0.35, 0.25, 0.15);
   }
@@ -144,10 +146,10 @@ export class Banners {
    * camera distance, and hide banners of units that left the field and of the unit the player stands in.
    */
   frame(H: (x: number, z: number) => number, active: (u: UnitView) => boolean, camRadius: number, t: number, inside: UnitView | null = null): void {
-    const bs = Math.max(0.7, Math.min(4, camRadius / 110));
+    const bs = Math.max(0.7, Math.min(4, camRadius / 110)) * this.near;
     const sheet = this.sheet, turn = this.turn++; sheet?.begin();
     for (const b of this.list) {
-      const u = b.u, on = active(u) && u.n > 0 && u !== inside;
+      const u = b.u, on = this.near > 0.02 && active(u) && u.n > 0 && u !== inside;
       b.root.setEnabled(on); if (!on) continue;
       let bx = u.mx, bz = u.mz, bd = 1e12;
       const holder = bannerHolder(u); // the general's banner rides with whoever carries it
