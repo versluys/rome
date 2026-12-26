@@ -699,7 +699,7 @@ The rules are in `src/campaign/built.ts` (what stands, and what a capture leaves
 |---|---|---|
 | Barracks | 2 | 1: plain foot. 2: also the best foot of the faction |
 | Range | 1 | Archers and skirmishers |
-| Stables | 2 | 1: light horse. 2: also heavy horse |
+| Stables | 2 | 1: light horse, or heavy horse for a faction that has no light one. 2: also heavy horse |
 | Market | 2 | More coin from the place: a share of all it gives, so it is worth most where a city is rich |
 | Granary | 2 | More grain can be stored |
 | Shipyard | 1 | One more squadron at a time in each harbor the place holds |
@@ -707,8 +707,8 @@ The rules are in `src/campaign/built.ts` (what stands, and what a capture leaves
 - **At the start** every place has what it needs to train what it trained before this rule: a capital of size 3 barracks 1 and a range, one of size 4 or 5 barracks 2, a range and stables 2, a town of size 2 or 3 barracks 1. Towns of size 1 and founded towns have nothing. An older save counts as this.
 - **Room.** A place has room for so many levels, by its size, and a town goes no higher than level 1. So a small capital can become a place that trains the best foot or horse, but not one that does everything. That is the choice.
 - **How many it trains at a time** stays with the size, except that a town of size 1 with barracks, a range or stables trains one.
-- **Whose troops.** Which types a level trains is asked for the faction that holds the place now. Aquilar and Morivik have no heavy horse, so they need no stables of level 2. Almadena has nothing but heavy horse, so her stables of level 1 train nobody yet, and the panel says so.
-- **No level is offered that would do nothing** for the holder: no second level of stables for Aquilar, no stables in a town of Almadena, and no shipyard without a harbor. The panel then shows no next level. Barracks of level 2 stay with the capitals, because a town stops at level 1.
+- **Whose troops.** Which types a level trains is asked for the faction that holds the place now. Aquilar and Morivik have no heavy horse, so they need no stables of level 2. Almadena has nothing but heavy horse, so her stables train it at level 1. Otherwise she would pay for a level that does nothing.
+- **No level is offered that would do nothing** for the holder: no second level of stables for Aquilar, Morivik and Almadena, and no shipyard without a harbor. The panel then shows no next level. Barracks of level 2 stay with the capitals, because a town stops at level 1.
 - **The shipyard** goes with the harbor. A town holds the one that belongs to it, and the capital every other harbor of its region: Carquinez and Bodega are both Solano's. When a town is founded at the capital's harbor, the capital's shipyard has nothing left to do.
 - **One at a time** in each place. Coin is paid when it begins. It stands at the start of a turn, after the books of the old one are closed, so a market pays from the end of its first turn on. `abandon` in the same turn gives it back, later not. Nobody builds with an enemy at the gate, but what has begun goes on.
 - **Captured.** Whoever takes a place finds every building one level lower, and a building of level 1 is gone (Eric, Dec 25). What was going up is lost, and its coin. This holds for every way a place changes hands, also for towns that fall with their capital, and for a place that is taken back. It is done where training is lost too (`fallen` in `src/campaign/economy.ts`), which looks at who held what before and after, so no way can be forgotten.

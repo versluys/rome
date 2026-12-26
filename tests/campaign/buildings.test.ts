@@ -171,14 +171,14 @@ describe('what they do', () => {
     const says = (f: FactionCode, p: Place, b: Building): (string | undefined)[] => { const v = view(game(f), p, b); return [v.does, v.next?.does]; };
     expect(says('southland', named('Mojave'), 'barracks')).toEqual(['Trains Palm Shields and Quarry Swords.', 'Trains Sun Axes too.']);
     expect(says('southland', CORONADO, 'stables')).toEqual(['Trains Kiln Riders.', undefined]);
-    expect(says('southland', named('Mojave'), 'stables')).toEqual(['', 'Trains nobody yet. Kiln Riders need level 2.']);
+    expect(says('southland', named('Mojave'), 'stables')).toEqual(['', 'Trains Kiln Riders.']);
     expect(says('basin', named('Lamore'), 'stables')).toEqual(['', 'Trains Dust Riders.']);
     expect(says('basin', named('Payette'), 'stables')[0]).toMatch(/Cornel Lances/);
     expect(says('cascadia', named('Hood'), 'range')).toEqual(['Trains Skirmishers and Archers.', undefined]);
-    // No level is sold that would do nothing: nobody in Aquilar rides heavy horse, and stables in a town of Almadena would train nobody.
+    // No level is sold that would do nothing: nobody in Aquilar rides heavy horse. Almadena has no other, and has it from level 1 on.
     expect(view(new Game(api, withBuilt(game().s, FRESNO, { stables: 1 })), FRESNO, 'stables')).toMatchObject({ does: 'Trains Citizen Horse.', next: null });
-    expect(view(game('southland'), named('Descanso'), 'stables').next).toBeNull();
-    expect(game('southland').no(erect(named('Descanso'), 'stables'))).toBe('Only a capital can train Kiln Riders.');
+    expect(view(game('southland'), named('Descanso'), 'stables').next).toMatchObject({ level: 1, does: 'Trains Kiln Riders.' });
+    expect(view(new Game(api, withBuilt(game('southland').s, named('Mojave'), { stables: 1 })), named('Mojave'), 'stables')).toMatchObject({ does: 'Trains Kiln Riders.', next: null });
     for (const f of FACTIONS) for (const p of places.filter(x => x.home === f)) for (const b of api.city(start(f), p.id)!.buildings!) for (const t of [b.does, b.next?.does ?? '', b.next && b.next.ok !== true ? b.next.ok : '']) expect(t).toMatch(/^(|[A-Z][^\u2014]*\.)$/);
   });
 

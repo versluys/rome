@@ -18,8 +18,8 @@ type Erect = Extract<CampaignOrder, { kind: 'erect' | 'abandon' }>;
 
 /** The building that trains a type for a faction, and the level it takes. */
 export function needs(f: FactionCode, t: string): readonly [Building, 1 | 2] {
-  const { cls, weight } = typeOf(t);
-  return cls === 'cav' ? ['stables', weight === 'heavy' ? 2 : 1] : cls === 'inf' ? ['barracks', t === bestFoot(f) ? 2 : 1] : ['range', 1];
+  const { cls, weight } = typeOf(t), light = weight !== 'heavy' || !roster(f).some(x => typeOf(x).cls === 'cav' && typeOf(x).weight !== 'heavy'); // a faction with no light horse has its heavy horse from level 1 on
+  return cls === 'cav' ? ['stables', light ? 1 : 2] : cls === 'inf' ? ['barracks', t === bestFoot(f) ? 2 : 1] : ['range', 1];
 }
 const trainsAt = (f: FactionCode, b: Building, level: Level): string[] => roster(f).filter(t => { const [x, n] = needs(f, t); return x === b && n <= level; });
 /** How many a place trains at a time: by its size, and one in a small place that has a building to train in. */
@@ -98,9 +98,9 @@ function does(l: Land, s: CampaignState, p: Place, b: Building, level: 1 | 2, fr
   if (b === 'market') return more(n => (n ? marketCoin(l, s, p, n) : 0), n => `Brings ${n} more coin a turn.`);
   if (b === 'granary') return more(n => (n ? GRANARY_MORE[n - 1]! : 0), n => `Stores ${n} more grain.`);
   if (b === 'shipyard') { const at = portsAt(l, p).map(x => x.name); return at.length ? `Builds ${YARD_MORE} more squadron at a time in ${list(at)}.` : 'Its harbor belongs to a town now.'; }
-  const names = (ts: readonly string[]): string => list(ts.map(t => typeOf(t).label)), old = trainsAt(f, b, from), now = trainsAt(f, b, level).filter(t => !old.includes(t)), later = trainsAt(f, b, 2);
+  const names = (ts: readonly string[]): string => list(ts.map(t => typeOf(t).label)), old = trainsAt(f, b, from), now = trainsAt(f, b, level).filter(t => !old.includes(t));
   if (now.length) return from && old.length ? `Trains ${names(now)} too.` : `Trains ${names(now)}.`;
-  return later.length ? `Trains nobody yet. ${names(later)} need level 2.` : 'Trains nobody for you.';
+  return 'Trains nobody for you.';
 }
 /** What the panel of one of his places shows of its buildings. */
 export function site(l: Land, s: CampaignState, p: Place): Required<Pick<CityView, 'buildings' | 'room' | 'work'>> {
