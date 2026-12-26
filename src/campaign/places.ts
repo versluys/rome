@@ -77,7 +77,7 @@ export function places(l: Land, s: CampaignState): Map<PlaceId, PlaceView> {
     if (p.kind === 'town' && !known.has(p.hex)) continue;
     const faction = holderOf(s, p), units = garrisonOf(s, p.id), detail = faction === s.player || s.battle?.place === p.id ? 'full' : see(p.hex);
     out.set(p.id, {
-      id: p.id, kind: p.kind, name: p.name, hex: p.hex, region: p.region, faction,
+      id: p.id, kind: p.kind, name: p.name, hex: p.hex, region: p.region, faction, ...(p.size && { size: p.size }), ...(p.founded && { founded: true as const }),
       ...(detail && { garrison: { detail, size: units.length ? sizeOf({ units }) : 'nobody', ...(detail === 'full' && { units }) } }),
     });
   }

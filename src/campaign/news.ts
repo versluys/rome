@@ -21,11 +21,14 @@ export class News {
   /** The state as far as it has come. */
   now: CampaignState;
   private old: ReadonlySet<string> | undefined;
-  constructor(private readonly l: Land, private readonly s: CampaignState) {
+  constructor(private l: Land, private readonly s: CampaignState) {
     this.now = s;
     this.told = new Set(sight(l, s).keys());
     this.stood = new Set(s.armies.filter(a => a.faction !== s.player && this.told.has(a.id)).map(a => a.hex));
   }
+
+  /** New towns stand: from now on he is told of the land with them. */
+  onto(l: Land, s: CampaignState): void { this.l = l; this.now = s; }
 
   add(e: CampaignEvent): void { this.events.push(e); }
 

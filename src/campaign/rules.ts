@@ -246,6 +246,11 @@ export const PASSAGES = [
 export const SUMMER_WIND = { on: false, percent: 150 } as const;
 /** Ships a harbor builds at a time, by its natural shelter. */
 export const YARD_SLOTS = { great: 3, good: 2, poor: 1 } as const;
+/**
+ * Founding a town (Eric, Dec 25; #316). First guesses, all of them: the coin, the fewest and the most settlers, the turns until
+ * it stands, its size, and how much in a hundred of what the region's land gives goes to it from the capital's part.
+ */
+export const FOUND = { coin: 400, men: [60, 160], turns: 4, size: 1, share: 15 } as const;
 /** What a ship in a harbor of its own gets back at the start of a turn, in a hundred of its hull. Free. */
 export const REFIT = 50;
 /**

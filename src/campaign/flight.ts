@@ -10,6 +10,7 @@ import { without } from './marching';
 import type { News } from './news';
 import { garrisonOf, holderOf, withGarrison, withPlayer } from './places';
 import { SLIP_LEAST, SLIP_MOST } from './rules';
+import { trample } from './towns';
 
 /**
  * The nearest capital of its own, by the cost of the march and round the hexes in `shut`, that has no enemy army in
@@ -70,7 +71,7 @@ export function run(l: Land, s: CampaignState, d: CampaignArmy, from: string, by
     news.ran(s, d, path, { ...by, hex: from }, beaten, home?.place);
     const next = home ? withGarrison(withoutArmy(s, d.id), home.place.id, inOrder([...garrisonOf(s, home.place.id), ...goneIn(d.units, s.turn)])) : withArmy(s, d.id, { hex: path[path.length - 1]!, goal: null });
     news.look(next);
-    return next;
+    return trample(l, next, d, path.slice(1), news);
   }
 }
 

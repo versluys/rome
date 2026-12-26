@@ -4,6 +4,7 @@
 //   land.ts      the hex files, read once: the marching map, the places and what they are called
 //   start.ts     a new campaign
 //   places.ts    capitals and towns: who holds them, garrisons, taking one
+//   towns.ts     founding a town, the building site, and when it stands
 //   blocks.ts    the ground enemies hold against a march
 //   marching.ts  reach, plans, walking, meeting an enemy
 //   flight.ts    whoever loses runs: to a capital at home, 8 to 10 hexes elsewhere
@@ -58,55 +59,57 @@ import { buysMetal, idle } from './caravans';
 import { openTo, partners, tradeRoads, viewCaravans } from './trade';
 import { eyes, posts, sight } from './sight';
 import { newGame } from './start';
+import { afloat, found, sites } from './towns';
 import { holds as holdsPort } from './water';
 
 const no = (reason: string): OrderResult => ({ ok: false, reason });
 
 export const createCampaign: CreateCampaign = world => {
-  const land = readLand(world);
+  /** The land of a state, with the towns founded in it. `bare` has none, and is only for a new campaign. */
+  const bare = readLand(world), land = bare.of;
   /** A state from an older save, with what today's rules expect of it. Any other comes back as it is. */
-  const fit = (s: CampaignState): CampaignState => led(named(land, fitMen(s)));
+  const fit = (s: CampaignState): CampaignState => led(named(land(s), fitMen(s)));
 
   /** The player's army with this id, or why he cannot command it. An army he cannot see is answered as one that is not there. */
   function own(s: CampaignState, id: number): CampaignArmy | string {
     const a = armyById(s, id);
-    if (!a || (a.faction !== s.player && !sight(land, s).has(id))) return 'That army is no more.';
+    if (!a || (a.faction !== s.player && !sight(land(s), s).has(id))) return 'That army is no more.';
     return a.faction === s.player ? a : `The ${a.name} is not yours to command. You lead ${FACTION_NAMES[s.player]}.`;
   }
 
   function apply(given: CampaignState, o: CampaignOrder | SeaOrder): OrderResult {
-    const s = withEconomy(land, fit(given)), news = new News(land, s);
+    const s = withEconomy(land(given), fit(given)), news = new News(land(s), s);
     const yes = (done: CampaignState): OrderResult => {
-      const state = led(takeOn(land, meetUp(land, shorten(land, done, news), own, news), news));
+      const l = land(done), state = led(takeOn(l, meetUp(l, shorten(l, done, news), own, news), news)); // a town may stand now that did not before
       news.tidings();
-      sighted(land, s, state, news);
-      if (!state.battle) warn(land, s, state, o.kind === 'endTurn', news);
+      sighted(l, s, state, news);
+      if (!state.battle) warn(l, s, state, o.kind === 'endTurn', news);
       // An older save starts from what he saw when he gave the order.
-      return { ok: true, state: { ...state, explored: explore(land, state, [...news.trod, ...posts(s)]) }, events: news.events };
+      return { ok: true, state: { ...state, explored: explore(l, state, [...news.trod, ...posts(s)]) }, events: news.events };
     };
     if (o.kind === 'battle') {
-      const done = settle(land, s, o, news);
+      const done = settle(land(s), s, o, news);
       // The end of the turn may have stopped halfway for this battle. Whoever was still to march goes on now.
-      return typeof done === 'string' ? no(done) : yes(walkOn(land, done, news, false));
+      return typeof done === 'string' ? no(done) : yes(walkOn(land(s), done, news, false));
     }
     if (s.battle) return no(!s.battle.defender ? 'A garrison is under attack. Settle that battle first.' : 'Two armies have met. Settle that battle first.');
-    if (o.kind === 'endTurn') return yes(nextTurn(land, s, news));
+    if (o.kind === 'endTurn') return yes(nextTurn(land(s), s, news));
     if (o.kind === 'split' || o.kind === 'join' || o.kind === 'garrison' || o.kind === 'muster') {
-      const done = ranks(land, s, o, id => own(s, id), news);
+      const done = ranks(land(s), s, o, id => own(s, id), news);
       return typeof done === 'string' ? no(done) : yes(done);
     }
 
     if (o.kind === 'tax' || o.kind === 'recruit' || o.kind === 'cancel' || o.kind === 'refill' || o.kind === 'disband' || o.kind === 'buyGrain') {
-      const done = raise(land, s, o, news);
+      const done = raise(land(s), s, o, news);
       return typeof done === 'string' ? no(done) : yes(done);
     }
 
     if (o.kind === 'build' || o.kind === 'embark' || o.kind === 'land' || o.kind === 'detach') {
-      const done = shipwork(land, s, o, id => own(s, id), news);
+      const done = shipwork(land(s), s, o, id => own(s, id), news);
       return typeof done === 'string' ? no(done) : yes(done);
     }
     if (o.kind === 'sail') {
-      const f = ownFleet(land, s, o.fleet), done = typeof f === 'string' ? f : setSail(land, s, f, o.to, news);
+      const f = ownFleet(land(s), s, o.fleet), done = typeof f === 'string' ? f : setSail(land(s), s, f, o.to, news);
       return typeof done === 'string' ? no(done) : yes(done);
     }
 
@@ -124,14 +127,18 @@ export const createCampaign: CreateCampaign = world => {
       for (const { id } of go) {
         const x = armyById(state, id)!;
         if (state.battle) break; // it has met an enemy on the way: the rest wait for that battle
-        const next = x.hex === into.hex ? state : walk(land, state, x, into.hex, news);
-        if (!next) { why ||= noWay(land, state, x, into.hex, news); continue; }
+        const next = x.hex === into.hex ? state : walk(land(s), state, x, into.hex, news);
+        if (!next) { why ||= noWay(land(s), state, x, into.hex, news); continue; }
         state = armyById(next, id) ? withArmy(next, id, { joins: into.id }) : next;
         set++;
       }
       return set ? yes(state) : no(why);
     }
 
+    if (o.kind === 'found') {
+      const a = afloat(s, o.army) ?? own(s, o.army), done = typeof a === 'string' ? a : found(land(s), s, a, o.settlers, news);
+      return typeof done === 'string' ? no(done) : yes(done);
+    }
     if (o.kind === 'trade') { const done = openTo(s, o.to, o.open); return typeof done === 'string' ? no(done) : yes(done); }
     const a = own(s, o.army);
     if (typeof a === 'string') return no(a);
@@ -141,63 +148,64 @@ export const createCampaign: CreateCampaign = world => {
     }
     if (o.kind === 'halt') return a.goal || a.boards !== undefined ? yes(withArmy(s, a.id, { goal: null, joins: null })) : no(`The ${a.name} has no march to stop.`);
     if (o.to === a.hex) return no(`The ${a.name} already stands there.`);
-    const wrong = land.noGround(o.to);
+    const wrong = land(s).noGround(o.to);
     if (wrong) return no(wrong);
-    const next = walk(land, s, a, o.to, news);
-    return next ? yes(withArmy(next, a.id, { joins: null })) : no(noWay(land, s, a, o.to, news));
+    const next = walk(land(s), s, a, o.to, news);
+    return next ? yes(withArmy(next, a.id, { joins: null })) : no(noWay(land(s), s, a, o.to, news));
   }
 
   return {
-    newGame: o => fit(newGame(land, o)),
+    newGame: o => fit(newGame(bare, o)),
     open: fit,
     apply,
-    sight: s => sight(land, fitMen(s)),
-    ground: s => ground(land, s),
-    groundFrom: (s, army, hex) => ground(land, s, { army, hex }),
+    sight: s => sight(land(s), fitMen(s)),
+    ground: s => ground(land(s), s),
+    groundFrom: (s, army, hex) => ground(land(s), s, { army, hex }),
     canAttack(given, army, foe) {
       const s = fit(given), a = own(s, army), at = armyById(s, foe);
       if (typeof a === 'string') return a;
-      if (!at || !sight(land, s).has(foe)) return 'That army is no more.';
+      if (!at || !sight(land(s), s).has(foe)) return 'That army is no more.';
       if (!enemies(a.faction, at.faction)) return `The ${at.name} is one of your own.`;
       // Whoever comes out to fight is the largest army in that hex, or all who are in the city together.
-      const side = sideOf(land, s, strongest(s.armies.filter(x => x.hex === at.hex))!);
-      return !farBigger(asOne(side), a) || outnumbered(land, s, a, side);
+      const side = sideOf(land(s), s, strongest(s.armies.filter(x => x.hex === at.hex))!);
+      return !farBigger(asOne(side), a) || outnumbered(land(s), s, a, side);
     },
     canTake(given, army, place) {
-      const s = fit(given), a = own(s, army), p = land.placeById.get(place);
+      const s = fit(given), a = own(s, army), p = land(s).placeById.get(place);
       if (typeof a === 'string') return a;
-      if (!p || (p.kind === 'town' && !ground(land, s).known.has(p.hex))) return 'There is no such place.';
+      if (!p || (p.kind === 'town' && !ground(land(s), s).known.has(p.hex))) return 'There is no such place.';
       if (holderOf(s, p) === a.faction) return `${p.name} is yours already.`;
       // The armies in it and the garrison fight together. He is told of them only when he sees the place.
-      const host = eyes(land, s)(p.hex) ? strongest(s.armies.filter(x => x.hex === p.hex && enemies(x.faction, a.faction))) ?? (garrisonOf(s, p.id).length ? asArmy(s, p) : undefined) : undefined;
-      const side = host && sideOf(land, s, host);
-      return !side || !farBigger(asOne(side), a) || outnumbered(land, s, a, side);
+      const host = eyes(land(s), s)(p.hex) ? strongest(s.armies.filter(x => x.hex === p.hex && enemies(x.faction, a.faction))) ?? (garrisonOf(s, p.id).length ? asArmy(s, p) : undefined) : undefined;
+      const side = host && sideOf(land(s), s, host);
+      return !side || !farBigger(asOne(side), a) || outnumbered(land(s), s, a, side);
     },
-    places: s => places(land, fitMen(s)),
-    holds: (s, army) => holds(land, fitMen(s), army),
-    reach: (s, army) => reach(land, fitMen(s), army),
-    plan: (s, army, to) => plan(land, fitMen(s), army, to),
-    battleArmies: s => battleArmies(land, fit(s)),
+    places: s => places(land(s), fitMen(s)),
+    holds: (s, army) => holds(land(s), fitMen(s), army),
+    reach: (s, army) => reach(land(s), fitMen(s), army),
+    plan: (s, army, to) => plan(land(s), fitMen(s), army, to),
+    battleArmies: s => battleArmies(land(s), fit(s)),
     battleWalls,
     battleSite: s => battleSite(world, s),
-    settling: s => settling(land, fitMen(s)),
+    settling: s => settling(land(s), fitMen(s)),
     leader: leaderOf,
-    realm: s => realm(land, withEconomy(land, fitMen(s))),
-    city: (s, place) => city(land, withEconomy(land, fitMen(s)), place),
+    realm: s => realm(land(s), withEconomy(land(s), fitMen(s))),
+    city: (s, place) => city(land(s), withEconomy(land(s), fitMen(s)), place),
     summary: s => ({ faction: s.player, ...(s.heir && { heir: s.heir }), turn: s.turn, regions: Object.values(s.regions).filter(f => f === s.player).length, won: s.won, lost: s.lost }),
-    forces: s => forces(land, fitMen(s)),
+    forces: s => forces(land(s), fitMen(s)),
+    sites: s => sites(land(s), withEconomy(land(s), fitMen(s)), ground(land(s), s).known),
     hash: hashState,
     sea: {
-      fleets: s => fleets(land, s),
-      reach: (s, fleet) => reachBySea(land, s, fleet),
-      plan: (s, fleet, to) => planVoyage(land, s, fleet, to),
-      storm: (s, fleet) => stormHere(land, s, fleet),
-      refuge: (s, fleet) => refuge(land, s, fleet),
-      lanes: s => tradeRoads(land, withEconomy(land, s), 'lanes'),
+      fleets: s => fleets(land(s), s),
+      reach: (s, fleet) => reachBySea(land(s), s, fleet),
+      plan: (s, fleet, to) => planVoyage(land(s), s, fleet, to),
+      storm: (s, fleet) => stormHere(land(s), s, fleet),
+      refuge: (s, fleet) => refuge(land(s), s, fleet),
+      lanes: s => tradeRoads(land(s), withEconomy(land(s), s), 'lanes'),
       ships: allShips,
-      harbors: s => harbors(land, withEconomy(land, s), ground(land, s).known),
-      passages: s => land.water.passages.map(p => ({ id: p.id, name: p.name, hex: p.hex, holder: holdsPort(s, p.port) })),
+      harbors: s => harbors(land(s), withEconomy(land(s), s), ground(land(s), s).known),
+      passages: s => land(s).water.passages.map(p => ({ id: p.id, name: p.name, hex: p.hex, holder: holdsPort(s, p.port) })),
     },
-    trade: { caravans: s => viewCaravans(land, withEconomy(land, s)), roads: s => tradeRoads(land, withEconomy(land, s)), buying: s => buysMetal(s, s.player), idle: s => idle(land, withEconomy(land, s)), partners: s => partners(land, withEconomy(land, s)) },
+    trade: { caravans: s => viewCaravans(land(s), withEconomy(land(s), s)), roads: s => tradeRoads(land(s), withEconomy(land(s), s)), buying: s => buysMetal(s, s.player), idle: s => idle(land(s), withEconomy(land(s), s)), partners: s => partners(land(s), withEconomy(land(s), s)) },
   };
 };
