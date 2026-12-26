@@ -44,62 +44,61 @@
     }
   ],
   "builds": {
-    "385": {
+    "384": {
       "changed": [
-        "The first naval battle. Add /naval to the address of the preview to open it. You choose both fleets and the wind.",
-        "Press a squadron and draw its course. Green stretches run with the wind, red ones against it.",
-        "End the line on an enemy to ram him. Into the side sinks, bow to bow does little."
+        "A new campaign begins at peace. War has to be declared, and it begins with the next turn. At peace your armies may not enter their land.",
+        "Treaties, a new button on the map's bar, shows how you stand with each faction. From there you send an envoy to offer a truce, or declare war.",
+        "Start a new campaign for this: an older save stays at war with everybody."
       ],
       "watch": [
-        "Row out to the side of an enemy squadron and turn in on it. The line says what it aims at, and shortly before the ram what that will do.",
-        "Play once with Sunbeaks and once with Fin Boats. Leave Span Galleys for later: they cannot board yet."
+        "Send an envoy to a neighbor, follow him on the map, and offer a truce when he is there. Then try for a second truce with somebody else.",
+        "Declare war on somebody and see what the others do in the years after."
       ],
       "questions": [
         {
-          "id": "steer",
-          "type": "choice",
-          "ref": "changed.1",
-          "text": "How does it feel to steer by drawing a course?",
-          "options": [
-            "Good",
-            "Good, but too fiddly",
-            "I would rather only tap",
-            "Bad"
-          ]
-        },
-        {
-          "id": "wind",
-          "type": "choice",
-          "ref": "changed.1",
-          "text": "How much does the wind matter?",
-          "options": [
-            "Too little",
-            "Right",
-            "Too much",
-            "I did not notice it"
-          ]
-        },
-        {
-          "id": "together",
+          "id": "truce",
           "type": "choice",
           "ref": "watch.0",
-          "text": "Do your squadrons now do what the line shows, and stay together?",
+          "text": "How hard was it to get a truce?",
           "options": [
-            "Yes",
-            "Mostly",
-            "They still wander",
-            "They still scatter"
+            "Too easy",
+            "Right",
+            "Too hard",
+            "I did not try"
           ]
         },
         {
-          "id": "pace",
+          "id": "why",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "Did you understand why they said yes or no?",
+          "options": [
+            "Yes",
+            "Only in part",
+            "No"
+          ]
+        },
+        {
+          "id": "envoy",
+          "type": "choice",
+          "ref": "changed.1",
+          "text": "How does it feel that an envoy has to walk there first?",
+          "options": [
+            "Good",
+            "Too quick to matter",
+            "Too slow",
+            "I did not notice him"
+          ]
+        },
+        {
+          "id": "peace",
           "type": "choice",
           "ref": "changed.0",
-          "text": "How fast is the battle?",
+          "text": "How was the time at peace at the start?",
           "options": [
-            "Too slow",
+            "Too short",
             "Right",
-            "Too fast"
+            "Too long"
           ]
         }
       ]
@@ -2606,6 +2605,66 @@
             "No",
             "A little",
             "Yes, too much"
+          ]
+        }
+      ]
+    },
+    "385": {
+      "changed": [
+        "The first naval battle. Add /naval to the address of the preview to open it. You choose both fleets and the wind.",
+        "Press a squadron and draw its course. Green stretches run with the wind, red ones against it.",
+        "End the line on an enemy to ram him. Into the side sinks and smashes oars, bow to bow does little."
+      ],
+      "watch": [
+        "Row out to the side of an enemy squadron and turn in on it. The line says what it aims at, and shortly before the ram what that will do.",
+        "Sail Span Galleys against Span Galleys to see ships lose their oars. A dashed ring marks one that has none left."
+      ],
+      "questions": [
+        {
+          "id": "steer",
+          "type": "choice",
+          "ref": "changed.1",
+          "text": "How does it feel to steer by drawing a course?",
+          "options": [
+            "Good",
+            "Good, but too fiddly",
+            "I would rather only tap",
+            "Bad"
+          ]
+        },
+        {
+          "id": "wind",
+          "type": "choice",
+          "ref": "changed.1",
+          "text": "How much does the wind matter?",
+          "options": [
+            "Too little",
+            "Right",
+            "Too much",
+            "I did not notice it"
+          ]
+        },
+        {
+          "id": "together",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "Do your squadrons now do what the line shows, and stay together?",
+          "options": [
+            "Yes",
+            "Mostly",
+            "They still wander",
+            "They still scatter"
+          ]
+        },
+        {
+          "id": "pace",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "How fast is the battle?",
+          "options": [
+            "Too slow",
+            "Right",
+            "Too fast"
           ]
         }
       ]

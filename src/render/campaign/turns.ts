@@ -34,6 +34,8 @@ export class Turns {
   constructor(private readonly api: CampaignApi, private readonly host: CampaignHost, private readonly table: Table, start: CampaignState) { this.s = start; }
 
   get state(): CampaignState { return this.s; }
+  /** What the last order from a panel brought. */
+  told: readonly CampaignEvent[] = [];
   /** From the moment the player presses Fight until its result is in. There is no saving then. */
   get fighting(): boolean { return this.inBattle; }
   /** Armies are walking, or a battle has to be settled first. */
@@ -56,6 +58,7 @@ export class Turns {
     if (!r.ok) return r.reason;
     const was = this.s;
     this.s = r.state;
+    this.told = r.events;
     this.host.changed(this.s, r.events);
     void this.table.show(r.events, this.s).then(() => this.tellEnd(was));
     return true;
