@@ -190,6 +190,8 @@ describe('charge and face orders', () => {
 
 describe('setting up the army', () => {
   const mine = () => units().filter(u => u.side === 0 && u.T.cls === 'inf').slice(0, 2);
+  /** A view from far back: across the field 4 pixels a metre, away from him 0.5. */
+  const flat = (x: number, y: number, z: number): [number, number] => [x * 4, -z * 0.5 - y * 3];
   /** Placing, with the ground he may use, as the Set up button leaves the session. */
   function setUp() {
     SIM.init(CONFIG);
@@ -197,7 +199,7 @@ describe('setting up the army', () => {
     const session = { me: 0, placing: true, mayStand: [[z.x1, z.z1], [z.x2, z.z1], [z.x2, z.z2], [z.x1, z.z2]], get S() { return SIM.S; } } as unknown as Session;
     const sel = { ready: mine, all: mine, clear: noop, add: noop, has: () => true } as unknown as Selection;
     const hud = { refreshSel: noop, update: noop, toast: (t: string) => { said.push(t); } } as unknown as Hud;
-    return { z, said, session, act: createActions({ session, sel, hud, marker: { show: noop } as unknown as OrderMarker, camera: {} as BattleCamera, minimap: {} as Minimap, armies: {} as Armies, banners: {} as Banners }) };
+    return { z, said, session, act: createActions({ session, sel, hud, marker: { show: noop } as unknown as OrderMarker, camera: { project: flat } as unknown as BattleCamera, minimap: {} as Minimap, armies: {} as Armies, banners: {} as Banners }) };
   }
   const at = () => mine().map(u => [u.cx, u.cz] as const), kinds = () => SIM.S.orderLog.map(o => o.kind);
 
@@ -209,6 +211,12 @@ describe('setting up the army', () => {
     expect(b1![0] - a1![0]).toBeCloseTo(b![0] - a![0]); expect(b1![1] - a1![1]).toBeCloseTo(b![1] - a![1]);
     act.move(0, z.z2 + 30, false);
     expect(at()).toEqual([a1, b1]); expect(said).toEqual(['Outside your zone']); expect(kinds()).toEqual(['orderPlace', 'orderPlace']);
+  });
+  it('a click or double click meant for an enemy unit that lands between or behind its men says nothing and moves nobody', () => {
+    const { act, said } = setUp(), before = at(), foe = units().find(u => u.side === 1 && u.loose)!, [m, n] = foe.soldiers;
+    act.move((m!.x + n!.x) / 2, (m!.z + n!.z) / 2, false); act.move(m!.x, m!.z + 30, true); act.charge(foe);
+    expect(said).toEqual([]); expect(kinds()).toEqual([]); expect(at()).toEqual(before);
+    act.move(0, 0, false); expect(said).toEqual(['Outside your zone']); // the open ground between the armies
   });
   it('a drawn line gives place, front and facing at once', () => {
     const { act } = setUp(), ps = mine().map((u, i) => ({ id: u.id, x: -40 + 60 * i, z: -120, face: 0.4, files: 26, width: 26, depth: 6 }));
