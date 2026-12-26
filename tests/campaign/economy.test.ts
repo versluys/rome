@@ -126,7 +126,8 @@ describe('recruiting', () => {
         expect(c.offers.map(o => o.t)).toEqual(roster(f));
         for (const o of c.offers) expect(o.ok === true || o.ok.length > 10).toBe(true);
         const can = new Set(c.offers.filter(o => o.ok === true).map(o => o.t));
-        if (p.kind === 'town') expect(can.size).toBeLessThanOrEqual(p.size! > 1 ? 1 : 0);
+        // Barracks in a town train all plain foot (#352). Who trains what is in buildings.test.ts.
+        if (p.kind === 'town') { expect(p.size! > 1 || !can.size).toBe(true); expect(c.offers.filter(o => can.has(o.t) && o.turns !== 2)).toEqual([]); }
         else if (p.size! < 4) expect(can.has(best(c).t)).toBe(false);
       }
       expect(api.city(rich(g.s, 5000), seat(f))!.offers.find(o => o.t === best(cities[0]!.c).t)).toMatchObject({ turns: 3, ok: true });

@@ -1,0 +1,71 @@
+// What stands in capitals and towns (#352): the levels, what is going up, and what a new holder finds. The state lists only
+// places that are no longer as every campaign begins, so nobody else may read `built`: ask here. The orders and the panel are in buildings.ts.
+import { BUILDINGS, type Building, type Built, type CampaignState, type PlaceId, type Work } from '../shared/campaign';
+import type { Land, Place } from './land';
+import { list, type News } from './news';
+import { holderOf } from './places';
+import { GRANARY_MORE, MARKET_PERCENT, STARTS, YARD_MORE } from './rules';
+import type { Port } from './water';
+
+export type Level = 0 | 1 | 2;
+const NONE: Built = {};
+/** What a place begins every campaign with. A founded town begins with nothing. */
+export const startOf = (p: Place): Built => (p.size && !p.founded ? STARTS[p.kind].find(([size]) => p.size! >= size)?.[1] : undefined) ?? NONE;
+export const standing = (s: CampaignState, p: Place): Built => s.economy?.built?.[p.id] ?? startOf(p);
+export const levelOf = (s: CampaignState, p: Place, b: Building): Level => standing(s, p)[b] ?? 0;
+export const workAt = (s: CampaignState, p: Place): Work | undefined => s.economy?.works?.[p.id];
+export const levels = (b: Built): number => BUILDINGS.reduce((n, x) => n + (b[x] ?? 0), 0);
+
+/** The economy with one line of a list changed. A list with nothing in it is not there, so a campaign without buildings stays as it always was. */
+function set<K extends 'built' | 'works'>(s: CampaignState, key: K, id: PlaceId, to: NonNullable<NonNullable<CampaignState['economy']>[K]>[PlaceId] | undefined): CampaignState {
+  const { [key]: all, ...e } = s.economy!, { [id]: _, ...rest } = (all ?? {}) as Record<PlaceId, unknown>, next = to ? { ...rest, [id]: to } : rest;
+  return { ...s, economy: { ...e, ...(Object.keys(next).length && { [key]: next }) } as CampaignState['economy'] & object };
+}
+export const withWork = (s: CampaignState, p: Place, w: Work | undefined): CampaignState => set(s, 'works', p.id, w);
+function withBuilt(s: CampaignState, p: Place, to: Partial<Record<Building, Level>>): CampaignState {
+  const start = startOf(p), same = BUILDINGS.every(b => (to[b] ?? 0) === (start[b] ?? 0));
+  return set(s, 'built', p.id, same ? undefined : Object.fromEntries(BUILDINGS.flatMap(b => (to[b] ? [[b, to[b]]] : []))) as Built);
+}
+
+/** Of what a place holder gets a turn. In a hundred of the coin the place gives, more grain than its size stores, and squadrons more at a time in its harbors. */
+export const marketPercent = (s: CampaignState, p: Place): number => { const n = levelOf(s, p, 'market'); return n ? MARKET_PERCENT[n - 1]! : 0; };
+export const granaryMore = (s: CampaignState, p: Place): number => { const n = levelOf(s, p, 'granary'); return n ? GRANARY_MORE[n - 1]! : 0; };
+/** The harbors a place holds: a town its own, and a capital those of its region that have no town. */
+export const portsAt = (l: Land, p: Place): Port[] => l.water.ports.filter(x => (x.town ? x.town.id === p.id : p.kind === 'capital' && x.region === p.region));
+/** How many squadrons a harbor builds at a time. */
+export const yardSlots = (l: Land, s: CampaignState, x: Port): number => { const p = x.town ? l.placeById.get(x.town.id) : l.placeById.get(`capital:${x.region}`); return x.slots + (p && levelOf(s, p, 'shipyard') ? YARD_MORE : 0); };
+
+/** "barracks" and "stables" are many, the others one. */
+export const many = (b: Building): boolean => b === 'barracks' || b === 'stables';
+
+/** The start of a turn: what is ready stands. Works go on with an enemy at the gate. */
+export function completed(l: Land, start: CampaignState, turn: number, news: News): CampaignState {
+  let s = start;
+  for (const p of start.economy!.works ? l.places : []) {
+    const w = workAt(s, p);
+    if (!w || w.ready > turn) continue;
+    s = withBuilt(withWork(s, p, undefined), p, { ...standing(s, p), [w.building]: w.level });
+    if (holderOf(s, p) === s.player) news.add({ kind: 'works', works: 'stands', hex: p.hex, place: p.id, text: `The ${w.building} in ${p.name} ${many(w.building) ? 'are' : 'is'} finished${w.level > 1 ? `, now level ${w.level}` : ''}.` });
+  }
+  return s;
+}
+
+/**
+ * Whoever takes a place finds every building one level lower, and one of level 1 gone (Eric, Dec 25). What was going up is lost.
+ * `fallen` in economy.ts asks this for every place that has another holder than before, and it is the only one who does.
+ */
+export function sacked(s: CampaignState, taken: readonly Place[]): CampaignState {
+  let next = s;
+  for (const p of taken) next = withBuilt(withWork(next, p, undefined), p, Object.fromEntries(BUILDINGS.map(b => [b, Math.max(0, levelOf(s, p, b) - 1)])) as Partial<Record<Building, Level>>);
+  return next;
+}
+
+/** One line on the buildings, when the player took a place or lost it. The place that was marched into comes first, and towns that fell with it are only named. */
+export function tellSack(l: Land, before: CampaignState, s: CampaignState, first: Place, news: News): void {
+  const his = (p: Place): boolean => holderOf(before, p) !== holderOf(s, p) && [holderOf(before, p), holderOf(s, p)].includes(s.player), half = (p: Place): Work | undefined => (holderOf(before, p) === s.player ? workAt(before, p) : undefined);
+  const hit = [first, ...l.places.filter(p => p.kind === 'town' && p !== first && p.region === first.region && news.knows(p.hex))].filter(p => his(p) && (levels(standing(before, p)) || half(p))), [p, ...more] = hit;
+  if (!p) return;
+  const had = BUILDINGS.filter(b => levelOf(before, p, b)), gone = had.filter(b => !levelOf(s, p, b)), less = had.filter(b => levelOf(s, p, b)), w = half(p);
+  const parts = [...(gone.length ? [`destroys its ${list(gone)}`] : []), ...(less.length ? [`leaves its ${list(less)} a level lower`] : []), ...(w ? [`ends the work on its ${w.building}`] : [])];
+  news.add({ kind: 'works', works: 'lost', hex: p.hex, place: p.id, text: `The sack of ${p.name} ${list(parts)}.${more.length ? ` ${list(more.map(x => x.name))} lost buildings too.` : ''}` });
+}

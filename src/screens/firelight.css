@@ -130,6 +130,24 @@
 .sierra.sierra>:not(.room) .war strong,.sierra.sierra>:not(.room) .hurt>:is(.says,.ct){color:var(--warn)}
 .sierra.sierra>:not(.room) .singles .bad{background:var(--hatch),var(--coin)}
 
+/* Buildings (#352): struck gold when they stand, cold stone when they do not, and burning while they go up. */
+.sierra.sierra>:not(.room) .site-pic{background:#737C95}
+.sierra.sierra>:not(.room) :is(.stands,.opens)>.site-pic{background:linear-gradient(var(--light),var(--gold) 55%,var(--ember))}
+.sierra.sierra>:not(.room) :is(.going,.up)>.site-pic{background:linear-gradient(#FFE9B8,var(--light) 35%,var(--ember))}
+.sierra.sierra>:not(.room) .opens>.site-pic{opacity:.75}
+.sierra.sierra>:not(.room) :is(.pips,.stones) i{border-color:#8A92A8;background:#101218}
+.sierra.sierra>:not(.room) :is(.pips,.stones,.steps) i.full{border-color:var(--gold);background:linear-gradient(var(--light),var(--gold))}
+.sierra.sierra>:not(.room) :is(.pips,.stones,.steps) i.up{border-color:var(--ember);background:var(--ember);box-shadow:0 0 8px rgb(238 106 44/.8)}
+.sierra.sierra>:not(.room) button.tile:not(.on){--fill:var(--r-fill);--line:var(--r-line);--sh:var(--r-sh)}
+.sierra.sierra>:not(.room) button.tile.ready:not(.on){--sh:var(--r-sh),inset 0 -2px 0 rgb(238 106 44/.75)}
+.sierra.sierra>:not(.room) .site{border-radius:3px;background:#171B25;box-shadow:0 1px 0 rgb(255 245 224/.07)}
+.sierra.sierra>:not(.room) :is(.site.up,.going){border-radius:3px;background:radial-gradient(80% 120% at 12% 115%,rgb(238 106 44/.4),transparent),#171B25;box-shadow:inset 0 -2px 0 var(--ember),0 1px 0 rgb(255 245 224/.07)}
+.sierra.sierra>:not(.room) button.opens{--fill:var(--r-fill);--line:var(--r-line);--sh:var(--r-sh)}
+@media (hover:hover){.sierra.sierra>:not(.room) button:is(.tile:not(.on),.opens):hover{--fill:var(--rh-fill);--ink:var(--text)}}
+@media (min-width:1300px){.sierra.sierra>:not(.room) .site:focus{box-shadow:inset 3px 0 0 var(--light),0 0 18px -4px rgb(238 106 44/.7)}}
+@media (prefers-reduced-motion:no-preference){.sierra.sierra>:not(.room) .going>.site-pic{animation:glow 1.6s ease-in-out infinite alternate}}
+@keyframes glow{from{opacity:.72}to{opacity:1}}
+
 /* Fire is the light here, so what warns is also hatched */
 .sierra.sierra>:not(.room) .hunger::before{background:var(--hatch),linear-gradient(var(--ember),var(--ember)) 0 0/100% 3px no-repeat,#1A1B23}
 .sierra.sierra>:not(.room) .waiting{--edge:var(--light)}

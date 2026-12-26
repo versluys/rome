@@ -2,7 +2,7 @@
 // (allowance, costs, snow loss) are not here: they come from data/hex/movement-10mi.json.
 import { ARMIES, FACTION_LISTS } from '../data/units';
 import type { ArmySpec, UnitClass } from '../shared/battle';
-import type { TaxLevel } from '../shared/campaign';
+import type { Building, Built, TaxLevel } from '../shared/campaign';
 import type { FactionCode, Ore, SettlementSize, Yield } from '../shared/hexmap';
 
 /** Of the men who fled the field, how many in a hundred come back to the army. First guess. */
@@ -165,10 +165,29 @@ export const HUNGER_PERCENT = 40;
 export const START_COIN = 1000, START_GRAIN_PERCENT = 50, MEN_START_PERCENT = 50;
 /** Units in training at a time, by size. */
 export const SLOTS: Readonly<Record<'capital' | 'town', Readonly<Record<SettlementSize, number>>>> = { capital: { 1: 0, 2: 0, 3: 1, 4: 2, 5: 3 }, town: { 1: 0, 2: 1, 3: 1, 4: 1, 5: 1 } };
-/** Horse and a faction's best foot are trained only in a capital of this size or more. */
-export const BEST_SIZE = 4;
 /** Turns of training: archers and skirmishers, other foot, and horse and the best foot. So a full treasury alone does not bring an army back at once. */
 export const TRAIN_TURNS = { light: 1, foot: 2, best: 3 } as const;
+
+// ---- Buildings (#352). All first guesses, tried out with tests/campaign/plans/run.ts. See "Buildings" in docs/campaign-spec.md. ----
+
+/** What stands when a campaign begins: what a place needs to train what it trained before there were buildings. From the size named on, and nothing below it. */
+export const STARTS: Readonly<Record<'capital' | 'town', readonly (readonly [SettlementSize, Built])[]>> = {
+  capital: [[4, { barracks: 2, range: 1, stables: 2 }], [3, { barracks: 1, range: 1 }]], town: [[2, { barracks: 1 }]],
+};
+/** Coin and turns of each building, for level 1 and level 2. */
+export const BUILD: Readonly<Record<Building, readonly (readonly [coin: number, turns: number])[]>> = {
+  barracks: [[250, 2], [500, 3]], range: [[200, 2]], stables: [[300, 2], [500, 3]], market: [[350, 3], [600, 4]], granary: [[250, 2], [450, 3]], shipyard: [[400, 3]],
+};
+/** Levels a place has room for, by its size. */
+export const ROOM: Readonly<Record<'capital' | 'town', Readonly<Record<SettlementSize, number>>>> = { capital: { 1: 2, 2: 3, 3: 5, 4: 8, 5: 10 }, town: { 1: 2, 2: 3, 3: 4, 4: 5, 5: 6 } };
+/** A town builds no higher than this. */
+export const TOWN_LEVEL = 1;
+/** What a market brings on top, in a hundred of all the coin its place gives, at level 1 and 2. */
+export const MARKET_PERCENT = [35, 75] as const;
+/** Grain that can be stored on top, at level 1 and 2. */
+export const GRANARY_MORE = [150, 350] as const;
+/** Squadrons more that a harbor builds at a time. */
+export const YARD_MORE = 1;
 
 // ---- Stewards, who run the factions nobody plays. All first guesses. ----
 

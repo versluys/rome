@@ -4,7 +4,7 @@ Owned by the Campaign agent. Every rule of the campaign in plain words. A rule c
 
 The state, the orders and the engine's surface are the contract in `src/shared/campaign.ts`. The rules draw nothing: the map and the panels read the state and change it only by orders.
 
-**What is built so far: spirals 0 to 2, a first slice of the tin road of spiral 3, and two slices of the ships of spiral 5: warships, and metal by ship** (see "The tin road", "Ships" and "Metal by ship"). A new game, marching, seasons, the fog of war, ground that armies hold, battles, whoever loses runs, capitals and towns with garrisons, splitting and joining armies, coin, grain and men, and stewards who run the other three factions, each with a war aim of its own. There is no road building yet, and nothing but copper, tin and bronze is traded. The campaign has no end, also not when a faction has nothing left.
+**What is built so far: spirals 0 to 2, a first slice of the tin road of spiral 3, and two slices of the ships of spiral 5: warships, and metal by ship** (see "The tin road", "Ships" and "Metal by ship"). A new game, marching, seasons, the fog of war, ground that armies hold, battles, whoever loses runs, capitals and towns with garrisons, splitting and joining armies, coin, grain and men, founded towns, buildings, and stewards who run the other three factions, each with a war aim of its own. There is no road building yet, and nothing but copper, tin and bronze is traded. The campaign has no end, also not when a faction has nothing left.
 
 ## What holds for every rule
 
@@ -286,15 +286,16 @@ All in a hundred of what normal gives. High taxes therefore also drain a region 
 - **Who.** Each faction trains only the types of its own list (`START_LIST`). All eight types of Tallas are in its list. The general's guard is not recruited.
 - **Where.**
 
-| Place | Trains | At a time | 
+| Place | Trains when a campaign begins | At a time |
 |---|---|---|
 | Capital of size 3 | archers, skirmishers, plain foot | 1 |
 | Capital of size 4 | all | 2 |
 | Capital of size 5 | all | 3 |
-| Town of size 2 or 3 | the cheapest foot that is not the best | 1 |
-| Town of size 1 | nobody | 0 |
+| Town of size 2 or 3 | plain foot | 1 |
+| Town of size 1 | nobody | 0, and 1 once it has something to train in |
 
-- **The best foot** is the foot with the highest fighting value a man (`val`): Heavy Infantry, Torcbearers, Sun Axes. It and all horse need a capital of size 4. Almadena has only one, its seat.
+- **What a place trains** follows from its buildings since #352, see "Buildings". The table is what they allow at the start.
+- **The best foot** is the foot with the highest fighting value a man (`val`): Heavy Infantry, Hinge Guards, Sun Axes, Torcbearers. It needs barracks of level 2.
 - **How long.** Archers and skirmishers 1 turn, plain foot 2, the best foot and horse 3. The unit joins the garrison of the place when the turn begins, and marches when it is called out.
 - **Coin and men are paid at once.** `cancel` in the same turn gives all of it back. Later the men come back and the coin does not.
 - **Nobody trains there** while an army of another faction stands in the place or in the hex next to it. Training that has begun goes on.
@@ -464,7 +465,8 @@ Before the books are closed at the end of a turn (`src/campaign/treasurer.ts`), 
 3. **He makes up losses** of units in his cities.
 4. **He fills the garrisons** of the capitals he holds up to what such a place starts with, those he has taken among them.
 5. **He trains what his armies are short of:** first his two armies of the start, then a third as big as the main one, and with a war aim another small one and another main one. First in the city where the armies meet for the aim, then at his seat, at his border post and in his largest capitals. He stops when the grain he has to buy for all of them would cost more than 40 in 100 of the coin that comes in, or 75 with a war aim or over 2,500 coin. *Why more then:* Almadena, which buys most of its bread, otherwise sat on 6,000 coin and could not make good its losses.
-6. **Men over the garrison come out as an army** once there are 200, as before, and go to their post. Two armies of his in one of his cities become one, as long as it has no more units than his main army started with.
+6. **He repairs** what a capital lost when it was taken, with what coin is left: see "Buildings".
+7. **Men over the garrison come out as an army** once there are 200, as before, and go to their post. Two armies of his in one of his cities become one, as long as it has no more units than his main army started with.
 
 ## The list of forces
 
@@ -713,6 +715,34 @@ Spiral 5 (#316). Eric, Dec 25: "Found new towns. Land men at a harbor without a 
 - **How the rules know it.** `Land` in `src/campaign/land.ts` is the map and its places as the files have them, and never changes. `Land.of(state)` gives the same with the founded towns that stand among the places, the harbors and the shares. Every rule is handed that one, so none has to ask whether a town was founded. It is made once for each set of towns.
 - **Old saves** have none, and load as before.
 
+## Buildings
+
+The rules are in `src/campaign/built.ts` (what stands, and what a capture leaves) and `src/campaign/buildings.ts` (who trains what, the orders, the panel). Issue #352. Eric, Dec 25: "in RTW the cities would build features like barracks, foundries, etc to improve the capabilities", and to the proposal: "All three parts, buildings first, and knock them down one if captured". This is the first part. City growth and better troops follow.
+
+- **A building decides who trains what,** and no longer the size of a city.
+
+| Building | Levels | What it does |
+|---|---|---|
+| Barracks | 2 | 1: plain foot. 2: also the best foot of the faction |
+| Range | 1 | Archers and skirmishers |
+| Stables | 2 | 1: light horse, or heavy horse for a faction that has no light one. 2: also heavy horse |
+| Market | 2 | More coin from the place: a share of all it gives, so it is worth most where a city is rich |
+| Granary | 2 | More grain can be stored |
+| Shipyard | 1 | One more squadron at a time in each harbor the place holds |
+
+- **At the start** every place has what it needs to train what it trained before this rule: a capital of size 3 barracks 1 and a range, one of size 4 or 5 barracks 2, a range and stables 2, a town of size 2 or 3 barracks 1. Towns of size 1 and founded towns have nothing. An older save counts as this.
+- **Room.** A place has room for so many levels, by its size, and a town goes no higher than level 1. So a small capital can become a place that trains the best foot or horse, but not one that does everything. That is the choice.
+- **How many it trains at a time** stays with the size, except that a town of size 1 with barracks, a range or stables trains one.
+- **Whose troops.** Which types a level trains is asked for the faction that holds the place now. Aquilar and Morivik have no heavy horse, so they need no stables of level 2. Almadena has nothing but heavy horse, so her stables train it at level 1. Otherwise she would pay for a level that does nothing.
+- **No level is offered that would do nothing** for the holder: no second level of stables for Aquilar, Morivik and Almadena, and no shipyard without a harbor. The panel then shows no next level. Barracks of level 2 stay with the capitals, because a town stops at level 1.
+- **The shipyard** goes with the harbor. A town holds the one that belongs to it, and the capital every other harbor of its region: Carquinez and Bodega are both Solano's. When a town is founded at the capital's harbor, the capital's shipyard has nothing left to do.
+- **One at a time** in each place. Coin is paid when it begins. It stands at the start of a turn, after the books of the old one are closed, so a market pays from the end of its first turn on. `abandon` in the same turn gives it back, later not. Nobody builds with an enemy at the gate, but what has begun goes on.
+- **Captured.** Whoever takes a place finds every building one level lower, and a building of level 1 is gone (Eric, Dec 25). What was going up is lost, and its coin. This holds for every way a place changes hands, also for towns that fall with their capital, and for a place that is taken back. It is done where training is lost too (`fallen` in `src/campaign/economy.ts`), which looks at who held what before and after, so no way can be forgotten.
+- **What he is told** of it is one line, after the one that says who took the place: "The sack of Yuba destroys its range and leaves its barracks and stables a level lower. Empire lost buildings too." Work that a capture ends he is told of only when it was his own. Of places that two others take from each other he hears nothing about buildings.
+- **The other factions** build nothing new until Phase 5 gives them reasons. They do rebuild what a capital began the campaign with, or one that was taken twice would never train a man again: one work a turn for each faction, in the order in which it trains its men, first levels first, and only with 600 coin left over after its men and two turns of bread (`rebuild` in `src/campaign/buildings.ts`). They leave their towns alone, because they train nobody there.
+- **In the state** (`built`, `works`) are only places that are no longer as they began, so a campaign in which nobody builds and nothing is taken is the same as before.
+- **No walls:** measured battles show that a wall hardly changes who wins.
+
 ## Settling a battle
 
 Eric, Dec 24, wanted to settle hopeless battles without playing them. Since #326 every battle on land can be settled. The aim: a settled battle is won as often, and costs as many men, as the same battle fought in the real battle rules with the computer on both sides. The rule and its numbers are read off such battles: "Settling: the measured battles".
@@ -757,6 +787,12 @@ All in `src/campaign/rules.ts`, except the six hexes round an army, which are in
 | Garrisons | 1, 2 and 3 units at sizes 3, 4 and 5, and one more in the seat | The Lead's guess. He can settle every one of them since #326 |
 | The second army | 2 foot, 1 skirmishers, 1 archers | Big enough that a main army has to fight it |
 | Founding a town | 400 coin, 60 to 160 settlers, 4 turns, size 1, 15 in a hundred of the land | The Lead's guesses. In land of his own it brings about 3 coin a turn more, in the land of others 3 to 9 |
+| Buildings: coin and turns, level 1 | barracks 250, 2. Range 200, 2. Stables 300, 2. Market 350, 3. Granary 250, 2. Shipyard 400, 3 | Dearer ones (300 to 500, and 700 for level 2) cost land in the first runs and brought too little: see "What buildings are worth" |
+| Buildings: level 2 | barracks 500, 3. Stables 500, 3. Market 600, 4. Granary 450, 3 | The same |
+| Buildings: room | towns of size 1 to 3: 2, 3, 4 levels. Capitals of size 3 to 5: 5, 8, 10 | The Lead's guess. At the start 2 of 5, 5 of 8 and 5 of 10 are taken |
+| A market | 35 and 75 in a hundred of all the coin its place gives | The best pays for itself in 5 turns, half of the capitals in about 19, most towns hardly ever |
+| A granary | 150 and 350 more grain | As much as one and a half and three and a half capitals of size 4 store by themselves |
+| A shipyard | 1 squadron more at a time | |
 | Stewards: how far they go for an army | 3 turns of marching | Beyond that he is gone before they arrive |
 | Stewards: near a post | 12 hexes | The distance at which the player sees an army |
 | Stewards: men who come out of a capital | 200 more than the garrison | So that a chased band stays inside |
@@ -823,7 +859,7 @@ Dec 23, on the real map: 20 campaigns of 24 turns, each faction against each of 
 
 - **A war is short.** The neighbour's main army comes within two or three turns. The two main armies meet once or twice, and whoever loses has no army that can attack. He could not recruit then, so nothing happened after that. These runs are from before spiral 2.
 - **The stewards do take ground back.** Most of what they take back stands empty, so they march in without a battle.
-- **It comes to rest.** When the player stops, every other army is back at its post within the 24 turns and stays there (`tests/campaign/stewards.test.ts`), as long as no war aim calls it.
+- **It comes to rest.** When the player stops, every other army is back at its post within 32 turns (24 before buildings: a sacked capital is built up before it trains again) and stays there (`tests/campaign/stewards.test.ts`), as long as no war aim calls it.
 
 The table is from before the last stand (#301). The next one is from after it.
 
@@ -883,6 +919,48 @@ The armies of one kind cost about as much as the main armies they met. So the ch
 **With real battles.** Seven campaigns of 14 turns with all 73 battles fought by the Sim, the computer on both sides. Regions at the end with army first (normal taxes) and growth first: Aquilar 15 and 14, Tallas 17 and 18, Morivik 11 and 13, Almadena with growth first 15 (its other campaign did not finish in the time I had). Nobody went hungry, and treasuries stayed between 800 and 3,700 coin. So the stand-in does not tell a different story, but seven campaigns are few.
 
 **Time.** An end of turn took at most 183 ms in four campaigns of 40 turns with nothing else running. A save of a new campaign is about 14 KB, one after 40 turns up to 32 KB. The server takes 512 KB.
+
+### What buildings are worth
+
+Dec 25, on the real map (`tests/campaign/plans/`, `npx tsx tests/campaign/plans/run.ts <folder>`). A stand-in player with the same rules for his army in every plan, who puts at most half of his coin into buildings in a turn. Every battle is settled by the engine's rule and none is fought in 3D. He is not the script of the older tables, which is not in the repo, so the two cannot be compared.
+
+- **None** builds nothing. **Repair** gives his large capitals and those at the front their barracks and range back when a capture broke them. The others do that too, and besides: **markets** builds those that pay for themselves in 20 turns, **troops** barracks, ranges and stables in the three capitals nearest to somebody else's, **mixed** the quickest markets, then the front, then other markets, and **granary** nothing but granaries.
+
+Ten years, 18 seeds for each. Regions as the mean, and the least and most. The last two columns are what the plan has more or less than none with the same seed, and how uncertain that mean is (one standard error).
+
+| | Plan | Regions after 5 years | After 10 years | Regions beside none | Coin a turn beside none |
+|---|---|---|---|---|---|
+| Aquilar | none | 16.9 (14-23) | 17.6 (14-25) | | 1,590 in all |
+| | repair | 16.3 (14-20) | 17.2 (14-25) | -0.3 ± 1.0 | -46 ± 96 |
+| | markets | 15.9 (13-20) | 17.2 (14-24) | -0.4 ± 1.0 | +309 ± 92 |
+| | troops | 16.8 (13-22) | 18.6 (14-26) | +1.0 ± 1.0 | +56 ± 88 |
+| | mixed | 17.3 (14-22) | 18.8 (14-25) | +1.2 ± 0.7 | +452 ± 74 |
+| | granary | 15.3 (14-19) | 17.9 (14-25) | +0.4 ± 1.0 | -1 ± 76 |
+| Tallas | none | 18.6 (15-22) | 21.9 (15-29) | | 2,492 in all |
+| | repair | 17.7 (15-22) | 20.7 (15-28) | -1.3 ± 1.0 | -122 ± 79 |
+| | markets | 16.8 (15-20) | 21.0 (16-26) | -0.9 ± 1.0 | +619 ± 89 |
+| | troops | 17.8 (16-22) | 20.6 (15-27) | -1.3 ± 1.2 | -138 ± 100 |
+| | mixed | 17.2 (15-20) | 21.3 (17-25) | -0.7 ± 1.0 | +640 ± 79 |
+| | granary | 16.1 (15-17) | 19.7 (16-26) | -2.2 ± 1.0 | -206 ± 79 |
+| Morivik | none | 11.6 (10-14) | 12.0 (11-13) | | 945 in all |
+| | repair | 11.6 (10-12) | 12.1 (11-15) | +0.1 ± 0.3 | +26 ± 27 |
+| | markets | 11.8 (11-13) | 11.9 (11-13) | -0.1 ± 0.3 | +172 ± 21 |
+| | troops | 11.8 (11-13) | 11.8 (11-13) | -0.2 ± 0.2 | -12 ± 17 |
+| | mixed | 11.9 (11-14) | 11.9 (11-14) | -0.1 ± 0.4 | +201 ± 35 |
+| | granary | 11.7 (11-14) | 11.2 (11-13) | -0.8 ± 0.2 | -53 ± 17 |
+
+Twenty years, 8 seeds, regions at the end: Aquilar none 17.4, markets 17.0, troops 18.4, mixed 21.1 (+3.8 ± 1.8 beside none). Tallas none 26.9, markets 26.0, troops 25.8, mixed 23.4 (-3.5 ± 1.3).
+
+- **No plan always wins, and markets first does not.** Which one is ahead changes with the faction and the seed.
+- **In land these runs do not show that building pays.** Nearly every difference is within its own uncertainty. Four stand out by two errors or more, of 21 compared: for the worse the granaries of Tallas and of Morivik over ten years, and Tallas mixed over twenty, and for the better Aquilar mixed over twenty.
+- **In coin markets pay clearly:** 18 to 25 in a hundred more each turn after ten years. For Tallas they cost land first, 1.7 ± 0.4 regions after five years.
+- **Why more coin brings no land here.** The stand-in cannot spend it. After twenty years he has 3,000 to 7,000 coin lying idle, because the men of his regions and the grain hold him back. A player who buys what he needs may do better.
+- **Better troops are hardly measured.** He trains foot by its price, and the rule that settles battles sees little between plain and best foot. In the 3D battles it may be more.
+- **Granaries are the weakest building.** Grain is always for sale at the same price, so a store is worth little. Nobody in these runs needed one.
+- **Almadena says nothing:** it ends with its 14 regions under every plan (6 seeds, without granaries).
+- **Where a market stands matters most.** Groom pays for it in 5 turns, Gabriel in 6, Yuba and Payette in 7, a middling capital in 19, and of 84 towns only 6 in 20 turns or less.
+- **The other factions** hold as much land after ten years as before buildings, take as many places from each other (14.3 in a campaign, 14.2 before), and Tallas gets as much tin (18.3, 18.8 before). 12 campaigns each, the player idle.
+- **Time.** On the same campaigns, without wars, an end of turn takes 0.4 to 0.5 ms longer on average (1.4 to 4.7 ms before) and the longest is the same, about 105 ms. `realm` takes 0.2 to 0.4 ms, 0.15 before.
 
 ### The tin road
 

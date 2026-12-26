@@ -1,9 +1,10 @@
-// The panel of one capital or town (#306): what it can train, who is in training, its men, losses, garrison and income.
-import type { CampaignUnit, HouseOrder, PlaceId, RealmView, RecruitOffer } from '../shared/campaign';
+// The panel of one capital or town (#306): what it can train, what it builds, who is in training, its men, losses, garrison and income.
+import type { Building, CampaignUnit, HouseOrder, PlaceId, RealmView, RecruitOffer } from '../shared/campaign';
 import { TYPES } from '../data/units';
 import { h } from '../ui/aar/dom';
 import { term } from '../ui/tip';
 import { accounts, around, fullMen, heading, many, num, purse, signed, unitLabel, type Holding } from './household';
+import { buildingsOf, picture } from './buildings';
 import { button, explained, keyed, type Page } from './page';
 import { storesOf, type TradeBook } from './trade';
 
@@ -20,6 +21,12 @@ export interface CityInput {
   /** Ask before men are sent home, or before coin is lost. */
   dismiss(u: CampaignUnit): void;
   cancel(training: number, name: string): void;
+  /** The building he looks at. Null: none picked yet. `jump`: he comes from a unit that needs it, so the page goes there. */
+  readonly building: Building | null;
+  look(b: Building, jump?: boolean): void;
+  erect(b: Building): void;
+  /** Stop what is going up. */
+  abandon(): void;
   /** Units inside that he picked, to send them out as an army. */
   readonly picked: ReadonlySet<number>;
   pick(units: readonly number[]): void;
@@ -28,14 +35,27 @@ export interface CityInput {
   go(place: PlaceId | null, key?: string): void;
 }
 
-/** Offers that are refused for one and the same reason share one line under the table. If it is so for all, the prices still stand. */
-export function sortOffers(offers: readonly RecruitOffer[]): { readonly rows: readonly RecruitOffer[]; readonly notes: readonly string[]; readonly own: ReadonlySet<RecruitOffer> } {
-  const same = new Map<string, RecruitOffer[]>();
-  for (const o of offers) if (o.ok !== true) same.set(o.ok, [...(same.get(o.ok) ?? []), o]);
-  const shared = [...same].filter(([, os]) => os.length > 1), all = shared.find(([, os]) => os.length === offers.length);
-  if (all) return { rows: offers, notes: [all[0]], own: new Set() };
-  const gone = new Set(shared.flatMap(([, os]) => os));
-  return { rows: offers.filter(o => !gone.has(o)), notes: shared.map(([why, os]) => `${os.map(o => unitLabel(o.t)).join(', ')}: ${why}`), own: new Set(offers.filter(o => o.ok !== true && !gone.has(o))) };
+export interface Offers {
+  readonly rows: readonly RecruitOffer[];
+  /** Under the table: who cannot be trained, and the one reason they share. `who` is empty when it is all of them. `building`: what would open them. */
+  readonly notes: readonly { readonly who: string; readonly why: string; readonly building: Building | null }[];
+  /** The rows with a reason of their own. */
+  readonly own: ReadonlySet<RecruitOffer>;
+}
+/**
+ * The table holds whom this place can train, now or once there is coin or men for them. Whoever lacks a building stands under it,
+ * with the way to that building. Of the rest, those refused for one and the same reason share a line. If that is all of the rest, their rows
+ * and prices stay, so that nothing moves under the finger when the last slot is taken.
+ */
+export function sortOffers(offers: readonly RecruitOffer[]): Offers {
+  const group = (of: readonly RecruitOffer[]): [string, RecruitOffer[]][] => { const same = new Map<string, RecruitOffer[]>(); for (const o of of) if (o.ok !== true) same.set(o.ok, [...(same.get(o.ok) ?? []), o]); return [...same]; };
+  const note = ([why, os]: [string, RecruitOffer[]]): Offers['notes'][number] => ({ who: os.map(o => unitLabel(o.t)).join(', '), why, building: os[0]!.lacks?.here ? os[0]!.lacks.building : null });
+  const lacks = (o: RecruitOffer): boolean => !!o.lacks, rest = offers.filter(o => !lacks(o));
+  // What he can do something about comes first.
+  const missing = group(offers.filter(lacks)).map(note), under = [...missing.filter(n => n.building), ...missing.filter(n => !n.building)], shared = group(rest).filter(([, os]) => os.length > 1), all = shared.find(([, os]) => os.length === rest.length);
+  if (all) return { rows: rest, notes: [{ who: '', why: all[0], building: null }, ...under], own: new Set() };
+  const gone = new Set(shared.flatMap(([, os]) => os)), rows = rest.filter(o => !gone.has(o));
+  return { rows, notes: [...shared.map(note), ...under], own: new Set(rows.filter(o => o.ok !== true)) };
 }
 
 export function cityPage(i: CityInput): Page {
@@ -49,8 +69,14 @@ export function cityPage(i: CityInput): Page {
       h('td', { text: num(o.coin) }), bronze && h('td', { text: o.bronze ? num(o.bronze) : '' }), h('td', { text: num(o.men) }), h('td', { text: num(o.grain) }), h('td', { text: num(o.turns) }), h('td', {}, go));
   };
   const head = (text: string, tip: string) => h('th', { scope: 'col' }, term(text, tip, true));
-  const train = h('section', { class: 'panel train' }, c.slots ? h('table', {}, h('thead', {}, h('tr', {}, h('td', {}, heading('Train', 'train')), head('Coin', 'Paid once, when the training begins.'), bronze && head('Bronze', 'Taken once, when the training begins: out of the stores here, and then out of those of your nearest cities that your own land joins to this one.'), head('Men', 'How many men of the region it takes. Horsemen and nobles count for more than one.'), head('Grain', 'What the unit eats every turn once it is trained.'), head('Turns', 'After so many turns the unit joins the garrison here. Call it out on the map.'), h('td', {}))), h('tbody', {}, ...rows.map(offer))) : heading('Train', 'train'),
-    ...notes.map(t => h('p', { class: 'why', text: t })));
+  const wants = (n: Offers['notes'][number]): HTMLElement => {
+    if (!n.building || !c.buildings) return h('p', { class: 'why', text: n.who ? `${n.who}: ${n.why}` : n.why });
+    const b = n.building, go = keyed(button('', () => i.look(b, true), 'who opens'), `train:needs:${n.who}`);
+    go.append(picture(b), h('span', {}, n.who, h('small', { text: n.why }), c.work?.building === b && h('small', { class: 'soon', text: `Level ${c.work.level} is ready in ${many(c.work.turnsLeft, 'turn')}.` })));
+    return go;
+  };
+  const train = h('section', { class: 'panel train' }, rows.length ? h('table', {}, h('thead', {}, h('tr', {}, h('td', {}, heading('Train', 'train')), head('Coin', 'Paid once, when the training begins.'), bronze && head('Bronze', 'Taken once, when the training begins: out of the stores here, and then out of those of your nearest cities that your own land joins to this one.'), head('Men', 'How many men of the region it takes. Horsemen and nobles count for more than one.'), head('Grain', 'What the unit eats every turn once it is trained.'), head('Turns', 'After so many turns the unit joins the garrison here. Call it out on the map.'), h('td', {}))), h('tbody', {}, ...rows.map(offer))) : heading('Train', 'train'),
+    ...notes.map(wants));
   const next = near.free && keyed(button(`Next that can train: ${near.free.at.name}`, () => i.go(near.free!.at.id, 'training:next'), 'wide'), 'training:next');
   const training = h('section', { class: 'panel' }, explained(h('div', { class: 'headline' }, heading('In training', 'training'), c.slots > 0 && h('b', { class: i.here.can ? 'good' : 'quiet', text: free ? `${num(free)} of ${num(c.slots)} free` : 'None free' })), `How many units can train here at a time depends on the size of the city.\nCancel\tIn the turn it began, ${bronze ? 'coin, bronze' : 'coin'} and men come back. Later the men do, and the coin${bronze ? ' and the bronze do' : ' does'} not.`),
     c.training.length > 0 && h('ul', { class: 'units' }, ...c.training.map(t => {
@@ -90,10 +116,13 @@ export function cityPage(i: CityInput): Page {
     return [b];
   };
   const steps = [...step(near.before, '\u2039', 'The city before', 'before'), ...step(near.after, '\u203a', 'The next city', 'after')];
+  const building = buildingsOf(c, { picked: i.building, pick: b => i.look(b), erect: b => i.erect(b), abandon: () => i.abandon() });
+  // On a phone the third column is no box of its own: buildings stand between the units in training and the rest, beside the table.
+  const rest = [c.slots > 0 && training, men, refill, inside, brings].filter((x): x is HTMLElement => !!x);
   return {
-    title: at.name, backLabel: 'Back to map', cls: 'house', wrong: i.wrong,
+    title: at.name, backLabel: 'Back to map', cls: 'house place', wrong: i.wrong,
     under: at.kind === 'capital' ? 'Capital' : lord ? `Town in the ${lord.at.name} region` : 'Town',
     tools: [...steps, purse(i.realm, () => i.go(null))],
-    body: [h('div', { class: 'cols' }, h('div', {}, train, storesOf(i.here, i.trade)), h('div', {}, ...[c.slots > 0 && training, men, refill, inside, brings].filter((x): x is HTMLElement => !!x)))],
+    body: [h('div', { class: `cols${building ? ' built' : ''}`, style: `--n:${rest.length + 1}` }, h('div', {}, train, storesOf(i.here, i.trade)), building, h('div', {}, ...rest))],
   };
 }

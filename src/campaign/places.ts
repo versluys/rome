@@ -1,6 +1,7 @@
 // Capitals and towns: who holds them, who is inside, and what happens when one is taken.
 import { FACTION_NAMES, type CampaignArmy, type CampaignState, type CampaignUnit, type PlaceId, type PlaceView } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
+import { tellSack } from './built';
 import { fallen } from './economy';
 import { ground } from './ground';
 import type { Land, Place } from './land';
@@ -9,6 +10,8 @@ import { trades } from './partners';
 import { eyes, sizeOf } from './sight';
 
 export const holderOf = (s: CampaignState, p: Place): FactionCode => (p.kind === 'capital' ? s.regions[p.key] : s.towns[p.key]) ?? p.home;
+/** One of the player's own places, or why it is not. */
+export const ownPlace = (l: Land, s: CampaignState, id: PlaceId, news: News): Place | string => { const p = l.placeById.get(id); return !p || (p.kind === 'town' && !news.knew(p.hex)) ? 'There is no such place.' : holderOf(s, p) === s.player ? p : `${p.name} is not yours.`; };
 export const garrisonOf = (s: CampaignState, id: PlaceId): readonly CampaignUnit[] => s.garrisons?.[id] ?? [];
 /** The state with other men inside a place. A place with nobody in it is not in the list. */
 export function withGarrison(s: CampaignState, id: PlaceId, units: readonly CampaignUnit[]): CampaignState {
@@ -56,6 +59,7 @@ export function take(l: Land, s: CampaignState, p: Place, a: CampaignArmy, news:
     news.look(next);
     // Who holds what is common knowledge. Which army did it is not.
     news.add({ kind: 'taken', hex: p.hex, place: p.id, ...((by === s.player || eyes(l, s)(p.hex)) && { army: a.id }), text });
+    tellSack(l, s, next, p, news);
     return next;
   };
   /** Between two others he hears only who has lost what to whom, in one line for all of it at the end of the order. */

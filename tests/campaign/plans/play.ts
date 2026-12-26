@@ -1,0 +1,124 @@
+// Plays whole campaigns to see what buildings are worth (#352): the same stand-in player with different plans for his coin.
+// He is simpler than any real one, and every battle is settled by the engine's own rule, never fought in 3D.
+import { createCampaign } from '../../../src/campaign';
+import { costOf, isGeneral, menOf, typeOf } from '../../../src/campaign/armies';
+import { marketCoin } from '../../../src/campaign/economy';
+import { apart, type Place } from '../../../src/campaign/land';
+import { holderOf } from '../../../src/campaign/places';
+import { strength } from '../../../src/campaign/settle';
+import { garrisonSize } from '../../../src/campaign/start';
+import { SETTLE_WORTH } from '../../../src/campaign/rules';
+import type { Building, CampaignArmy, CampaignOrder, CampaignUnit } from '../../../src/shared/campaign';
+import type { FactionCode } from '../../../src/shared/hexmap';
+import { land } from '../tin';
+import { realWorld } from '../world';
+
+/** `none` never builds. `repair` only gives large capitals and those at the front their barracks and range back. The others do that too, and besides build only markets, only barracks, ranges and stables at the front, only granaries, or in `mixed` the quickest markets, then the front, then other markets. */
+export type Plan = 'none' | 'repair' | 'markets' | 'troops' | 'mixed' | 'granary';
+export const PLANS: readonly Plan[] = ['none', 'repair', 'markets', 'troops', 'mixed', 'granary'];
+export interface Row {
+  plan: Plan; player: FactionCode; seed: number;
+  /** At the start of every turn: his regions, what his places bring in at normal taxes, what all his men are worth in battle, and his coin. */
+  land: number[]; coin: number[]; army: number[]; chest: number[];
+  /** Begun, by building and level, and the coin that went into them. */
+  built: Record<string, number>; spent: number; took: number; lost: number; fought: number; hungry: number; ms: number; worst: number;
+}
+
+/** Of his coin he puts at most HOLD into buildings in a turn, and keeps KEEP. A market has to pay for itself in SOON turns, and QUICK ones come before all else in the mixed plan. The front: the FRONTS capitals nearest to somebody else's, at most FRONT hexes away. */
+const HOLD = 0.5, KEEP = 300, FRONT = 14, FRONTS = 3, SOON = 20, QUICK = 12;
+const worth = (us: readonly CampaignUnit[]): number => us.reduce((n, u) => n + (u.men * typeOf(u.t).val * (SETTLE_WORTH[u.t] ?? 100)) / 100, 0);
+const kindOf = (t: string): 'foot' | 'horse' | 'shot' => { const { cls } = typeOf(t); return cls === 'inf' ? 'foot' : cls === 'cav' ? 'horse' : 'shot'; };
+const SHARE = { foot: 50, horse: 25, shot: 25 } as const;
+let api: ReturnType<typeof createCampaign> | undefined;
+
+export function play(plan: Plan, player: FactionCode, seed: number, turns = 40): Row {
+  const engine = (api ??= createCampaign(realWorld()));
+  let s = engine.newGame({ seed, faction: player, ...(player === 'valley' && { heir: 'tavian' as const }) });
+  const row: Row = { plan, player, seed, land: [], coin: [], army: [], chest: [], built: {}, spent: 0, took: 0, lost: 0, fought: 0, hungry: 0, ms: 0, worst: 0 };
+  const purse = (): number => s.economy!.treasury[player].coin, inside = (p: Place): readonly CampaignUnit[] => s.garrisons?.[p.id] ?? [];
+  const mine = (): CampaignArmy[] => s.armies.filter(a => a.faction === player), held = (): Place[] => land.places.filter(p => holderOf(s, p) === player), capitals = (): Place[] => held().filter(p => p.kind === 'capital');
+  const look = (): void => { row.land.push(capitals().length); row.coin.push(engine.realm(s).taxes.normal.coin); row.army.push(Math.round(worth([...mine().flatMap(a => a.units), ...held().flatMap(inside)]))); row.chest.push(purse()); };
+  const go = (o: CampaignOrder): boolean => {
+    const was = s, from = performance.now(), r = engine.apply(s, o), ms = performance.now() - from;
+    if (!r.ok) return false;
+    s = r.state;
+    if (o.kind === 'endTurn') { row.ms += ms; row.worst = Math.max(row.worst, ms); if (r.events.some(e => e.kind === 'hungry' && /no grain left/.test(e.text))) row.hungry++; }
+    for (const p of land.places) if (p.kind === 'capital') { const a = holderOf(was, p), b = holderOf(s, p); if (a !== b && a === player) row.lost++; if (a !== b && b === player) row.took++; }
+    if (s.battle) { row.fought++; go(engine.settling!(s)!.order); }
+    return true;
+  };
+  const front = (p: Place): number => Math.min(...land.places.filter(x => x.kind === 'capital' && holderOf(s, x) !== player).map(x => apart(x.hex, p.hex)));
+
+  /** What he could build now, by kind of plan, the best first. */
+  const wishes = (kind: 'repair' | 'markets' | 'troops' | 'granary', most = SOON): { place: string; building: Building; coin: number; level: number }[] => {
+    const near = capitals().filter(p => front(p) <= FRONT).sort((a, b) => front(a) - front(b) || (a.id < b.id ? -1 : 1)).slice(0, FRONTS), out: { place: string; building: Building; coin: number; level: number; rank: number }[] = [];
+    for (const p of held()) for (const { building, level, next } of engine.city(s, p.id)!.buildings!) {
+      if (!next || next.ok !== true) continue;
+      const it = { place: p.id, building, coin: next.coin, level: next.level }, troops = building === 'barracks' || building === 'range' || building === 'stables';
+      if (kind === 'repair' && (p.size! >= 4 || near.includes(p)) && p.kind === 'capital' && !level && (building === 'barracks' || building === 'range')) out.push({ ...it, rank: building === 'barracks' ? 0 : 1 });
+      if (kind === 'markets' && building === 'market') { const back = next.coin / Math.max(1, marketCoin(land, s, p, next.level) - (level ? marketCoin(land, s, p, 1) : 0)) + next.turns; if (back <= most) out.push({ ...it, rank: back }); }
+      if (kind === 'granary' && building === 'granary' && p.kind === 'capital') out.push({ ...it, rank: next.coin });
+      if (kind === 'troops' && troops && near.includes(p)) out.push({ ...it, rank: next.level * 100 + front(p) });
+    }
+    return out.sort((a, b) => a.rank - b.rank || (a.place < b.place ? -1 : 1));
+  };
+  const build = (): void => {
+    if (plan === 'none') return;
+    let left = Math.floor(purse() * HOLD);
+    for (;;) {
+      const [m, t] = [() => wishes('markets'), () => wishes('troops')], order = plan === 'markets' ? [m] : plan === 'troops' ? [t] : plan === 'mixed' ? [() => wishes('markets', QUICK), t, m] : plan === 'granary' ? [() => wishes('granary')] : [];
+      const all = [() => wishes('repair'), ...order];
+      let done = false;
+      for (const f of all) { const w = f().find(x => x.coin <= left && purse() - x.coin >= KEEP); if (w && go({ kind: 'erect', place: w.place, building: w.building })) { left -= w.coin; row.spent += w.coin; const k = `${w.building} ${w.level}`; row.built[k] = (row.built[k] ?? 0) + 1; done = true; break; } }
+      if (!done) return;
+    }
+  };
+
+  /** He trains the kind he is shortest of, where the region still has the men, as long as he can go on feeding all of them. */
+  const recruit = (): void => {
+    for (let n = 0; n < 12; n++) {
+      const all = [...mine().flatMap(a => a.units), ...held().flatMap(inside)].filter(u => !isGeneral(u)).map(u => u.t).concat(s.economy!.training.filter(t => holderOf(s, land.placeById.get(t.place)!) === player).map(t => t.t)), r = engine.realm(s);
+      const net = r.grain.filter(x => x.label !== 'Missing' && x.label !== 'Does not fit').reduce((k, x) => k + x.amount, 0) - s.economy!.training.reduce((k, t) => k + (holderOf(s, land.placeById.get(t.place)!) === player ? costOf(t.t).grain : 0), 0);
+      if (purse() < KEEP + 150 || Math.max(0, 10 - net) * 3 > 0.35 * r.taxes.normal.coin) return;
+      const lack = (['foot', 'horse', 'shot'] as const).map(k => ({ k, n: SHARE[k] * (all.length + 1) - 100 * all.filter(t => kindOf(t) === k).length })).sort((a, b) => b.n - a.n), offers = capitals().flatMap(p => engine.city(s, p.id)!.offers.filter(o => o.ok === true).map(o => ({ p, o })));
+      const value = (o: { t: string; coin: number; men: number }): number => worth([{ id: 0, t: o.t, name: '', men: typeOf(o.t).men }]) / (o.coin + 2 * o.men);
+      const pick = lack.flatMap(({ k }) => offers.filter(x => kindOf(x.o.t) === k && purse() - x.o.coin >= KEEP).sort((a, b) => value(b.o) - value(a.o) || front(a.p) - front(b.p))).at(0);
+      if (!pick || !go({ kind: 'recruit', place: pick.p.id, t: pick.o.t })) return;
+    }
+  };
+
+  const act = (): void => {
+    const r = engine.realm(s);
+    go({ kind: 'tax', level: purse() < 600 ? 'high' : purse() > 2500 ? 'low' : 'normal' });
+    if (r.missing) go({ kind: 'buyGrain', grain: Math.max(1, Math.min(2 * r.missing, r.room, Math.floor(purse() / 3))) });
+    build();
+    for (const p of capitals()) {
+      const c = engine.city(s, p.id)!;
+      if (c.refill?.ok === true) go({ kind: 'refill', place: p.id, units: c.refill.units });
+      const at = inside(p), out = at.filter(u => !isGeneral(u)).slice(garrisonSize(p)).concat(at.filter(isGeneral));
+      if (out.length) go({ kind: 'muster', place: p.id, units: out.slice(0, 20).map(u => u.id) });
+    }
+    recruit();
+    for (const { id } of mine()) for (const y of mine()) { const x = s.armies.find(z => z.id === id); if (x && y.id !== id && y.hex === x.hex && s.armies.some(z => z.id === y.id)) go({ kind: 'join', army: y.id, into: id }); }
+    for (const { id } of mine().sort((a, b) => worth(b.units) - worth(a.units))) {
+      const a = s.armies.find(x => x.id === id);
+      if (!a || s.turn < 2 || s.battle) continue;
+      const here = land.placeAt.get(a.hex), foot = a.units.filter(u => kindOf(u.t) === 'foot').at(-1);
+      if (here?.kind === 'capital' && holderOf(s, here) === player && !inside(here).length && foot && a.units.length > 3) go({ kind: 'garrison', army: id, units: [foot.id] });
+      const now = s.armies.find(x => x.id === id)!, size = menOf(now), seen = engine.sight(s), might = strength(now.units), views = engine.places(s), big = size >= 400;
+      const targets = [
+        ...s.armies.filter(x => x.faction !== player && seen.has(x.id) && s.regions[land.regionOf.get(x.hex)!] === player && might > 1.15 * strength(x.units)).map(x => ({ hex: x.hex, first: 0 })),
+        ...land.places.filter(p => p.kind === 'capital' && holderOf(s, p) !== player).filter(p => { const g = views.get(p.id)!.garrison; return (p.home === player || (big && s.turn > 4)) && (!g?.units || might > 1.4 * strength(g.units, 'gate')) && !s.armies.some(x => x.hex === p.hex && x.faction !== player && seen.has(x.id) && might < 1.4 * strength([...x.units, ...(g?.units ?? [])])); }).map(p => ({ hex: p.hex, first: p.home === player ? 0 : 1 })),
+      ].map(t => ({ ...t, far: apart(t.hex, now.hex) })).filter(t => t.far > 0 && t.far <= 40).sort((x, y) => x.first - y.first || x.far - y.far).slice(0, 5);
+      const ways = targets.flatMap(t => { const w = engine.plan(s, id, t.hex); return w && w.hexes.at(-1) === t.hex && w.stops.length <= 3 ? [{ ...t, turns: w.stops.length }] : []; }).sort((x, y) => x.first - y.first || x.turns - y.turns);
+      if (ways[0]) { go({ kind: 'march', army: id, to: ways[0].hex }); continue; }
+      // The small ones go to the strongest, the strongest waits at home.
+      const lead = mine().filter(x => x.id !== id && x.units.length + now.units.length <= 20).sort((x, y) => worth(y.units) - worth(x.units))[0];
+      if (!big && lead && lead.hex !== now.hex && now.joins !== lead.id && worth(lead.units) > worth(now.units)) go({ kind: 'gather', into: lead.id, armies: [id] });
+    }
+  };
+
+  look();
+  for (let t = 0; t < turns; t++) { act(); go({ kind: 'endTurn' }); look(); }
+  return row;
+}

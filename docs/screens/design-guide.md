@@ -102,6 +102,18 @@ The pictures are `armies-*.jpg`. No new colors: the banners and badges are in th
 - **An empty capital stands first among the garrisons**, in the warning color. Empty towns share one line of names, because most towns are empty.
 - **With three armies or fewer** the garrisons lie under them over the whole width. With more they have a column of their own on a desktop.
 
+## Proposed for the buildings of a city (#352)
+
+The pictures are `city-*.jpg` and `realm-*.jpg`. No new colors but the cold stone, `#737C95`, for a building that does not stand.
+
+- **One picture for each building**, drawn for this game in `src/screens/building-icons.ts`: shield and spears, butt and arrow, horse, stall, sheaf, hull on the stocks. Struck gold when it stands, cold stone when it does not, burning while it goes up.
+- **Round marks are levels.** Full stands, hollow can still be built, ember is going up. A building that can go no higher has no hollow mark.
+- **A row of stones is the room**, one for each level that fits.
+- **Training stays first.** On a wide desktop buildings have a column of their own beside the table. Elsewhere they are six tiles beside it, and the one he taps opens under them.
+- **Whom the place cannot train for want of a building** stands under the table, with that building's picture. A press goes to it.
+- **What goes up stands on top**, with a piece of its bar for each turn.
+- **In the realm** six cities that could build stand by name, the largest first. In the list a hammer marks all of them. When there is none, nothing is said.
+
 ## The look: firelight (Eric, Dec 25, #327)
 
 Eric picked C out of three looks. The screens are slabs of dusk-blue stone with a fire burning below them. The rules are in `src/screens/firelight.css`, and the pictures in `docs/screens/looks/`.

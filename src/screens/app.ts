@@ -26,7 +26,7 @@ export class App {
   private readonly house = new House({
     view: () => this.playing.view,
     show: (p, key, there) => { this.show(p, () => this.house.back()); if (key) this.focusOn(key, there); },
-    again: p => this.again(p),
+    again: (p, see) => this.again(p, see),
     leave: () => this.toMap(),
     ask: q => ask(this.root, q),
   });
@@ -86,12 +86,13 @@ export class App {
   }
   private show(p: Page, back: () => void): void { this.put(pageNodes(p, back), back); document.title = `${p.title}: ${GAME_NAME}`; }
 
-  /** The page that is showing, drawn anew after an order. The scroll position and the keyboard stay where they were. */
-  private again(p: Page): void {
+  /** The page that is showing, drawn anew after an order. The scroll position and the keyboard stay where they were. `see`: scroll no further than it takes to show this. */
+  private again(p: Page, see?: string): void {
     const key = document.activeElement?.closest('[data-k]')?.getAttribute('data-k'), y = this.sheet.scrollTop;
     this.sheet.replaceChildren(...pageNodes(p, () => this.back?.()));
     this.sheet.scrollTop = y;
     if (key) this.focusOn(key);
+    if (see) this.sheet.querySelector(`[data-k="${CSS.escape(see)}"]`)?.scrollIntoView({ block: 'nearest' });
   }
   /** The button of that key, or the heading of its section when the button is gone or off. */
   private focusOn(key: string, there = false): void {

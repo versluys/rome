@@ -1,10 +1,10 @@
 // The panels over the map (#306): which one is open, and what happens after an order. An order goes to the engine
 // at once, and the page is drawn anew in place from what the engine says then.
-import type { CampaignUnit, CampaignView, ForceView, HouseOrder, PlaceId } from '../shared/campaign';
+import type { Building, CampaignUnit, CampaignView, ForceView, HouseOrder, PlaceId } from '../shared/campaign';
 import { armiesPage } from './armies';
 import { cityPage } from './city';
 import type { Question } from './dialog';
-import { holding, holdings, many } from './household';
+import { holding, holdings, many, num } from './household';
 import type { Page } from './page';
 import { realmPage } from './realm';
 import { tradeOf } from './trade';
@@ -13,8 +13,8 @@ export interface HouseUi {
   view(): CampaignView | null;
   /** A new page, from its top. `key`: the button the keyboard is on. `there`: scroll to it, on a page he comes back to. */
   show(p: Page, key?: string, there?: boolean): void;
-  /** The same page drawn anew: scroll position and keyboard stay. */
-  again(p: Page): void;
+  /** The same page drawn anew: scroll position and keyboard stay. `see`: what has to be in sight then. */
+  again(p: Page, see?: string): void;
   /** Close the panels: the map is in front again. */
   leave(): void;
   ask(q: Question<'yes'>): Promise<'yes' | null>;
@@ -25,6 +25,8 @@ export class House {
   private wrong = '';
   /** Units inside the open city that he picked. */
   private picked: ReadonlySet<number> = new Set();
+  /** The building he looks at in the open city. */
+  private building: Building | null = null;
   /** The window with his armies (#341): showing, or behind the city he opened from it. Null when he came from the map. */
   private war: { showing: boolean; from?: string } | null = null;
   /** What is unfolded in that window, and the empty town he picked. Kept while he looks at a city. */
@@ -58,21 +60,33 @@ export class House {
     this.at = place;
     this.wrong = '';
     this.picked = new Set();
-    this.ui.show(this.page(view), key);
+    this.building = null;
+    this.ui.show(this.page(view), key, key === 'building');
   }
 
-  private order(o: HouseOrder): void {
+  private order(o: HouseOrder, see?: string): void {
     const view = this.ui.view();
     if (!view) return;
     const done = view.keep(o);
     this.wrong = done === true ? '' : done;
-    this.ui.again(this.page(view));
+    this.ui.again(this.page(view), see);
   }
 
   private pick(units: readonly number[]): void {
     const view = this.ui.view();
     this.picked = new Set(units);
     if (view) this.ui.again(this.page(view));
+  }
+  private look(b: Building, jump = false): void {
+    const view = this.ui.view();
+    this.building = b;
+    if (view) if (jump) this.ui.show(this.page(view), `building:${b}`, true); else this.ui.again(this.page(view), `building:${b}`);
+  }
+  /** What goes up then stands on top, so the one he looked at folds away. */
+  private erect(building: Building): void {
+    if (this.at === null) return;
+    this.building = null;
+    this.order({ kind: 'erect', place: this.at, building }, 'building');
   }
   /** The map picks the new army by itself when it hears of it. */
   private sendOut(): void {
@@ -110,7 +124,8 @@ export class House {
     const { player } = view.state(), trade = tradeOf(view), all = holdings(view, player), here = this.at === null ? undefined : all.find(x => x.at.id === this.at), order = (o: HouseOrder) => this.order(o);
     const realm = view.books.realm(), go = (place: PlaceId | null, key?: string) => this.go(place, key);
     if (!here) { this.at = null; return realmPage({ player, realm, all, places: view.books.places(), ...(trade && { trade }), wrong: this.wrong, order, go, ...(view.books.forces && { armies: () => this.armies() }) }); }
-    return cityPage({ here, all, realm, ...(trade && { trade }), wrong: this.wrong, order, go, picked: this.picked, pick: us => this.pick(us), sendOut: () => this.sendOut(), dismiss: u => void this.dismiss(u), cancel: (id, name) => void this.cancel(id, name) });
+    return cityPage({ here, all, realm, ...(trade && { trade }), wrong: this.wrong, order, go, picked: this.picked, pick: us => this.pick(us), sendOut: () => this.sendOut(), dismiss: u => void this.dismiss(u), cancel: (id, name) => void this.cancel(id, name),
+      building: this.building, look: (b, jump) => this.look(b, jump), erect: b => this.erect(b), abandon: () => void this.abandon() });
   }
 
   private async dismiss(u: CampaignUnit): Promise<void> {
@@ -122,5 +137,11 @@ export class House {
     if (!c || !t) return;
     const offer = c.offers.find(o => o.t === t.t), fresh = offer?.turns === t.turnsLeft;
     if (fresh || await this.ui.ask({ title: `Stop training the ${name}?`, body: [`The men come back. The coin ${offer?.bronze ? 'and the bronze do' : 'does'} not.`], buttons: [{ value: 'yes', label: 'Stop training', look: 'danger' }] }) === 'yes') this.order({ kind: 'cancel', training: id });
+  }
+  /** The same for a building: begun this turn, its coin comes back. */
+  private async abandon(): Promise<void> {
+    const view = this.ui.view(), place = this.at, c = view && place !== null ? view.books.city(place) : null, w = c?.work, next = c?.buildings?.find(b => b.building === w?.building)?.next;
+    if (place === null || !w) return;
+    if (next?.turns === w.turnsLeft || await this.ui.ask({ title: `Stop building the ${w.building}?`, body: [`The ${next ? `${num(next.coin)} ` : ''}coin you paid does not come back.`], buttons: [{ value: 'yes', label: 'Stop building', look: 'danger' }] }) === 'yes') this.order({ kind: 'abandon', place });
   }
 }

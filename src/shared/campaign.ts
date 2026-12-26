@@ -109,6 +109,35 @@ export interface Training {
   readonly ready: number;
 }
 
+// ---- Buildings (#352; Eric, Dec 25: "All three parts, buildings first, and knock them down one if captured"). ----
+
+/** What a capital or town can build. A foundry comes with better arms, the third part of #352. */
+export type Building = 'barracks' | 'range' | 'stables' | 'market' | 'granary' | 'shipyard';
+export const BUILDINGS: readonly Building[] = ['barracks', 'range', 'stables', 'market', 'granary', 'shipyard'];
+/** The level of each building that stands. One that is not in it does not. */
+export type Built = Readonly<Partial<Record<Building, 1 | 2>>>;
+
+/** A building going up, or going up a level. Coin is paid when it starts. One at a time in each place. */
+export interface Work {
+  readonly building: Building;
+  readonly level: 1 | 2;
+  /** The turn at whose start it stands. */
+  readonly ready: number;
+}
+
+/** One building in the panel of a city, standing or not. */
+export interface BuildingView {
+  readonly building: Building;
+  /** 0 when it does not stand. */
+  readonly level: 0 | 1 | 2;
+  /** What it does now, in plain words, or empty when it does not stand. */
+  readonly does: string;
+  /** The next level, or null when there is none in a place like this. `ok` is why it cannot begin now. */
+  readonly next: { readonly level: 1 | 2; readonly coin: number; readonly turns: number; /** What it will do, in plain words. */ readonly does: string; readonly ok: true | string } | null;
+  /** Why it goes no higher here, in plain words, when `next` is null. */
+  readonly end?: string;
+}
+
 /** Spiral 2 (#306). For all four factions, by the same rules. A screen reads it through `realm` and `city`, which know the fog of war. */
 // ---- The tin road (spiral 3, #257, first slice). Every field is optional: a save from before it holds none of them. ----
 
@@ -149,6 +178,10 @@ export interface Economy {
   readonly men: Readonly<Record<string, number>>;
   /** By id, smallest first. */
   readonly training: readonly Training[];
+  /** What stands in a place, where that is no longer what every campaign begins with (#352). Missing in older saves. Ask `city`, never read it. */
+  readonly built?: Readonly<Record<PlaceId, Built>>;
+  /** What is going up, at most one in a place. */
+  readonly works?: Readonly<Record<PlaceId, Work>>;
 }
 
 // ---- Ships (spiral 5, #316, first slice). Every field is optional: a campaign where nobody has built a ship holds none of them. ----
@@ -336,6 +369,10 @@ export type CampaignOrder =
   | { readonly kind: 'refill'; readonly place: PlaceId; readonly units: readonly number[] }
   /** Send these units home for good: they eat no more. In land of his own their men can be recruited again. */
   | { readonly kind: 'disband'; readonly units: readonly number[] }
+  /** Begin a building, or its next level (#352). `build` is the order to lay down ships. */
+  | { readonly kind: 'erect'; readonly place: PlaceId; readonly building: Building }
+  /** Stop what is going up in a place. Begun this turn, the coin comes back. Later it does not. */
+  | { readonly kind: 'abandon'; readonly place: PlaceId }
   /** Buy this much grain with coin, at a poor price. For land that cannot feed its army before there is trade (Eric, Dec 23). */
   | { readonly kind: 'buyGrain'; readonly grain: number }
   /**
@@ -365,7 +402,7 @@ export type SeaOrder =
   | { readonly kind: 'detach'; readonly fleet: number; readonly ships: readonly number[] };
 
 /** Orders that keep house: nobody walks far and no battle comes of them. `muster` sends men out of a place under a captain, or a general who is among them. The panels over the map give these. */
-export type HouseOrder = Extract<CampaignOrder, { kind: 'muster' | 'tax' | 'recruit' | 'cancel' | 'refill' | 'disband' | 'buyGrain' | 'trade' }>;
+export type HouseOrder = Extract<CampaignOrder, { kind: 'muster' | 'tax' | 'recruit' | 'cancel' | 'refill' | 'disband' | 'buyGrain' | 'trade' | 'erect' | 'abandon' }>;
 
 /**
  * How much the player knows of another faction's army (Eric, Dec 23: the fog of war is real). An army he
@@ -428,6 +465,8 @@ export interface RealmView {
   readonly room: number;
   /** Coin for one grain, as a fraction: `coin` buys `grain`. */
   readonly price: { readonly coin: number; readonly grain: number };
+  /** His places where nothing is going up and something could begin this turn, the largest first (#352). */
+  readonly idle?: readonly PlaceId[];
 }
 
 /** A unit type a place can train. Never listed when his faction does not field it at all. */
@@ -442,6 +481,8 @@ export interface RecruitOffer {
   readonly bronze?: number;
   /** True, or why not now, in plain words. */
   readonly ok: true | string;
+  /** The building level it takes, when that does not stand (#352). `here`: whether this place could ever have it. */
+  readonly lacks?: { readonly building: Building; readonly level: 1 | 2; readonly here: boolean };
 }
 
 /** One of the player's own places and the region round it. */
@@ -456,6 +497,11 @@ export interface CityView {
   readonly training: readonly (Training & { readonly turnsLeft: number })[];
   /** How many it can train at a time. */
   readonly slots: number;
+  /** Every building this place could ever have, in the order of `BUILDINGS` (#352). Optional only until every stub has it, as are the two below. */
+  readonly buildings?: readonly BuildingView[];
+  /** The levels that stand or are going up, together, and the most a place of this size has room for. */
+  readonly room?: { readonly used: number; readonly most: number };
+  readonly work?: (Work & { readonly turnsLeft: number }) | null;
   /** What making up all losses here costs, or null when nobody here has any. */
   readonly refill: { readonly coin: number; readonly men: number; readonly units: readonly number[]; readonly bronze?: number; readonly ok: true | string } | null;
   /** Its stores, what they gain or lose next turn, and what is on the road to it (#257). */
@@ -478,7 +524,7 @@ export interface CampaignEvent {
    * ashore. `ships`: a ship is ready, lost with its harbor, or another faction's fleet came into sight. `seaBattle`: see `sea`.
    * `caravan`: one of his set out, came in, was stopped or was taken, or he took another's.
    */
-  readonly kind: 'marched' | 'met' | 'battle' | 'snow' | 'turn' | 'spotted' | 'slipped' | 'sheltered' | 'taken' | 'ranks' | 'trained' | 'hungry' | 'general' | 'sailed' | 'ships' | 'seaBattle' | 'caravan' | 'town';
+  readonly kind: 'marched' | 'met' | 'battle' | 'snow' | 'turn' | 'spotted' | 'slipped' | 'sheltered' | 'taken' | 'ranks' | 'trained' | 'hungry' | 'general' | 'sailed' | 'ships' | 'seaBattle' | 'caravan' | 'town' | 'works';
   readonly text: string;
   readonly hex?: string;
   readonly army?: number;
@@ -486,6 +532,8 @@ export interface CampaignEvent {
   readonly fleet?: number;
   /** For `caravan`: which one, and what became of it. `raided`: he took it from others. `sunk`: a winter storm took the ship it was on (#316). */
   readonly caravan?: number;
+  /** For `works` (#352): a building stands, or a place that was taken lost some. */
+  readonly works?: 'stands' | 'lost';
   /** For `town` (#316): a town was begun, stands now, or was destroyed while it was being built. */
   readonly town?: 'begun' | 'stands' | 'lost';
   readonly fate?: 'sets out' | 'arrives' | 'turns back' | 'taken' | 'raided' | 'sunk';

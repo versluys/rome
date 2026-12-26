@@ -5,15 +5,17 @@
 //   3. He lays down warships while the player has some (admirals.ts).
 //   4. He makes up losses, fills empty garrisons, and trains what his two armies have lost, then one more army. While he has
 //      a war aim (#342) he raises more, first where the armies meet. Then, or with a full treasury, he may spend more on their bread.
+//   5. With coin left over he builds up again what a capital of his lost when it was taken (#352).
 // He raises nobody he could not go on feeding. Nothing of it is told to the player.
 import { FACTIONS, type CampaignState, type CampaignUnit } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
 import { layDown } from './admirals';
 import { costOf, isGeneral, typeOf } from './armies';
+import { rebuild, teaches } from './buildings';
 import { books, change, eats, granary, held, mostMen, pay, priceOf } from './economy';
 import type { Land, Place } from './land';
 import { garrisonOf } from './places';
-import { besieged, bigEnough, canTrain, dismiss, refill, roster, train } from './recruit';
+import { besieged, canTrain, dismiss, refill, roster, train } from './recruit';
 import { AIM_FEED_PERCENT, GARRISON_KINDS, SECOND_ARMY, START_LIST, STEWARD_COIN, STEWARD_FEED_PERCENT } from './rules';
 import { garrisonSize } from './start';
 
@@ -62,7 +64,7 @@ function raiseMen(l: Land, start: CampaignState, f: FactionCode): CampaignState 
   const attempt = (p: Place, t: string): boolean => { if (canTrain(l, s, p, t) !== true || !affords(t)) return false; s = train(l, s, p, t); return true; };
 
   for (const p of cities) {
-    const worn = [...garrisonOf(s, p.id), ...s.armies.filter(a => a.faction === f && a.hex === p.hex).flatMap(a => a.units)].filter(u => u.men < typeOf(u.t).men && bigEnough(p, f, u.t) === true);
+    const worn = [...garrisonOf(s, p.id), ...s.armies.filter(a => a.faction === f && a.hex === p.hex).flatMap(a => a.units)].filter(u => u.men < typeOf(u.t).men && teaches(s, p, f, u.t) === true);
     // Only with coin to spare for the grain, as above. An army that has taken in men stays for the turn.
     if (worn.length && !besieged(s, p) && s.economy!.treasury[f].coin > 2 * priceOf(Math.max(0, deficit(l, s, f)))) s = refill(l, s, p, worn)?.state ?? s;
   }
@@ -81,5 +83,5 @@ function raiseMen(l: Land, start: CampaignState, f: FactionCode): CampaignState 
     if (n) { have.set(t, n - 1); continue; }
     cities.some(p => attempt(p, t));
   }
-  return s;
+  return rebuild(l, s, cities, 2 * priceOf(Math.max(0, deficit(l, s, f))));
 }

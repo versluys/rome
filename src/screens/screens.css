@@ -173,6 +173,57 @@
 .sierra .trade .choice{flex:none}
 .sierra .trade .units li>span:last-child{flex:none}
 
+/* The buildings of a city (#352). On a phone six tiles and the picked one under them, on a wide desktop all six in a column of their own. */
+.sierra .pic.site-pic{width:46px;height:46px}
+.sierra .build>*+*{margin-top:8px}
+.sierra .build h2{scroll-margin-top:84px}
+.sierra .idle .three button{padding:4px;font-weight:500}
+.sierra .build .why{line-height:1.2}
+.sierra .fits{display:flex;align-items:center;gap:10px;white-space:nowrap}
+.sierra .stones{display:flex;gap:2px}
+.sierra .stones i{width:9px;height:16px;border:1px solid var(--quiet);border-radius:1px}
+.sierra .pips{display:inline-flex;gap:4px}
+.sierra .pips i{width:11px;height:11px;border:2px solid var(--quiet);border-radius:50%}
+.sierra .going{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:0 12px;padding:8px 8px 8px 12px}
+.sierra .going small{display:block;color:var(--quiet)}
+.sierra .steps{display:flex;gap:3px;margin-top:5px}
+.sierra .steps i{flex:1;height:5px;background:var(--coin)}
+.sierra .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.sierra .tiles .tile{flex-direction:row;justify-content:flex-start;gap:7px;min-width:0;min-height:48px;padding:4px 6px;font-weight:500;font-size:16px;line-height:1.1;text-align:left}
+.sierra .tile .pic.site-pic{width:28px;height:28px}
+.sierra .tile .pips{display:flex;margin-top:4px;gap:3px;min-height:9px}
+.sierra .tile .pips i{width:9px;height:9px}
+.sierra .sites{display:flex;flex-direction:column;gap:3px}
+.sierra .site{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:0 12px;align-items:center;padding:8px 8px 8px 12px;scroll-margin:84px 0 12px}
+.sierra .site:focus{outline:none}
+.sierra .site .name{display:flex;align-items:center;gap:10px}
+.sierra .site .tells{line-height:1.22}
+.sierra .site .then b{color:var(--light)}
+.sierra .site button{align-self:center;min-width:86px;padding:6px 10px}
+.sierra .site button small{line-height:1}
+.sierra .train button.opens{display:flex;flex-direction:row;justify-content:flex-start;gap:12px;width:100%;margin-top:3px;padding:5px 30px 5px 12px;text-align:left;position:relative}
+.sierra .train .opens .pic.site-pic{width:28px;height:28px}
+.sierra .train .opens small{display:block;color:var(--quiet)}
+.sierra .train .opens .soon{color:var(--light)}
+.sierra .train .opens::after{content:'';position:absolute;right:14px;top:50%;width:8px;height:8px;margin-top:-5px;border:solid var(--quiet);border-width:2px 2px 0 0;transform:rotate(45deg)}
+.sierra .pic.hammer{width:14px;height:14px;margin-left:7px;vertical-align:-1px;color:var(--gold)}
+@media (pointer:coarse){.sierra .site .tipt{position:relative}.sierra .site .tipt::after{content:"";position:absolute;inset:-13px -10px}}
+@media (min-width:1300px){
+.sierra .top.house.place,.sierra .sheet>main.place{width:min(1400px,100%)}
+.sierra .cols.built{grid-template-columns:minmax(0,1.14fr) minmax(0,1fr) minmax(0,.92fr)}
+.sierra .tiles{display:none}
+}
+@media (max-width:1299px){
+.sierra .cols.built{grid-template-rows:repeat(var(--n),auto) 1fr}
+.sierra .cols.built>div:first-child{grid-row:1/-1}
+.sierra .cols.built>div:last-child{display:contents}
+.sierra .cols.built>div:last-child>*{grid-column:2;order:3}
+.sierra .cols.built>div:last-child>:first-child{order:1}
+.sierra .cols.built>.build{grid-column:2;order:2}
+.sierra .site:not(.on),.sierra .build:not(:has(.site.on))>.busy,.sierra .site>.site-pic{display:none}
+.sierra .site{grid-template-columns:minmax(0,1fr) auto}
+}
+
 /* The window with all his armies (#341) */
 .sierra .top.house .toarmies{order:2}
 .sierra .top.house .totals{order:2;display:flex;gap:6px;min-width:0}
@@ -299,8 +350,14 @@
 .sierra .general .n{font-size:16px}
 .sierra .force{padding:8px;gap:5px}
 .sierra .war .kinds{padding:6px 20px 7px 8px}
+.sierra .site{scroll-margin-top:66px}.sierra .build h2{scroll-margin-top:66px}.sierra .build>*+*{margin-top:6px}
+.sierra .going .pic.site-pic{width:36px;height:36px}
+.sierra .site{padding:7px 7px 7px 10px;gap:0 10px}
+.sierra .going{padding:6px 7px 6px 10px}
+.sierra .tiles .tile{gap:5px}.sierra .tile .pic.site-pic{width:25px;height:25px}
 }
 @media (max-width:700px){
+.sierra .cols.built>:is(div:first-child,.build),.sierra .cols.built>div:last-child>*{grid-area:auto}
 .sierra .sheet>main.title{flex-direction:column;align-items:stretch;justify-content:flex-start}
 .sierra .title .ways{max-width:none}
 .sierra .factions,.sierra .player,.sierra .copies,.sierra .cols{grid-template-columns:1fr}
