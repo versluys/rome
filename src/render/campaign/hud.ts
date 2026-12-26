@@ -10,6 +10,7 @@ import { END_TURN, nextTip } from '../map/army/panel';
 import { SEASON_WORDS } from '../map/army/words';
 import { moveTip } from '../map/ui';
 import { FACTION_COLORS } from '../style/palettes';
+import { kitCounts } from '../hud/kit-marks';
 import { battleHelp, battleTitle, loss, NO_RETREAT, partsOf, SETTLE_LOSS, settleTip, settleWords, standsAt, type Meeting } from './fight';
 import { ROSTER_CSS, upper } from './roster';
 import { CARAVAN_CSS } from './caravan-marks';
@@ -18,7 +19,7 @@ import { CAPTION_CSS } from './sea-caption';
 import { REPORT_CSS } from './sea-report';
 import { SHOW_CSS } from './sea-show';
 import { SQUALL_CSS } from './squall';
-import { count, menOf } from './seen';
+import { count, menOf, type Force } from './seen';
 import type { Choice } from './turns';
 
 const CSS = `
@@ -79,6 +80,12 @@ const CSS = `
 #mapRoot.play .meet .side i{flex:none;width:16px;border:1px solid var(--quiet);border-radius:3px;background:linear-gradient(90deg,var(--lead) 62%,var(--trim) 62%)}
 #mapRoot.play .meet .side strong{display:block;font:700 19px/1.15 Cinzel,Georgia,serif;color:var(--gold)}
 #mapRoot.play .meet .side b{font-size:20px}
+#mapRoot.play .meet .kt{display:inline-flex;align-items:center;gap:3px;margin-left:10px;padding:1px 7px 1px 4px;border:1px solid var(--dusk);border-radius:5px;color:var(--gold);font-weight:700;vertical-align:-4px;cursor:help}
+#mapRoot.play .meet .side .kp{display:block;width:19px;height:19px;border:0;border-radius:0;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+#mapRoot.play .meet .side .kp:not(:first-child){margin-left:5px}
+#mapRoot.play .back{position:absolute;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);z-index:3;padding:0 18px 0 14px;background:var(--gold);color:var(--coin);font:700 17px/1.15 "Alegreya Sans",system-ui,sans-serif;white-space:nowrap}
+#mapRoot.play .back.low{top:calc(max(8px,env(safe-area-inset-top)) + 68px)}
+#mapRoot.play.facing .back{display:none}
 #mapRoot.play .meet .row{display:flex;gap:10px;justify-content:flex-end}
 #mapRoot.play .meet .row button{min-width:120px}
 #mapRoot.play.facing .mturn,#mapRoot.play.facing .mmarch{display:none}
@@ -106,6 +113,8 @@ const CSS = `
   #mapRoot.play .mturn small{font-size:14px}
   #mapRoot.play .atag{font-size:13px}
   #mapRoot.play .mlabels .pass,#mapRoot.play .mlabels .xing,#mapRoot.play .mlabels .town,#mapRoot.play .mlabels .peak,#mapRoot.play .mlabels .peak small,#mapRoot.play .mlabels .river{font-size:11px}
+  #mapRoot.play .back{font-size:15px}
+  #mapRoot.play .back.low{top:calc(max(8px,env(safe-area-inset-top)) + 58px)}
   #mapRoot.play .meet{padding:12px 16px;gap:8px}
   #mapRoot.play .meet h2{font-size:20px}
   #mapRoot.play .meet .side{padding:8px 10px}
@@ -141,6 +150,9 @@ export interface HudInput {
   goTo(e: CampaignEvent & { readonly hex: string }): void;
 }
 
+/** The two signs and how many of an army's units carry them. What he cannot count has none. */
+const arms = (f: Force): Node[] => { const k = f.detail === 'full' ? kitCounts(f.units) : null; if (!k) return []; const el = h('span', { class: 'kt', role: 'img', tabindex: '0', 'aria-label': k.text, 'data-tip': k.tip }); el.innerHTML = k.html; return [el]; };
+
 export class CampaignHud {
   private readonly who = h('div', { class: 'who' });
   /** What he owns and what the end of the turn brings. Opens his realm. */
@@ -165,6 +177,19 @@ export class CampaignHud {
     this.who.style.setProperty('--fc', FACTION_COLORS[s.player].trim);
     this.who.replaceChildren(h('strong', { text: FACTION_NAMES[s.player] }), ...(this.i.small ? [] : [`${SEASON_WORDS[seasonOf(s.turn)]}, year ${yearOf(s.turn)}`])) // on a phone the season stands beside End turn only;
   }
+
+  // ---- the way back ----
+
+  private way: HTMLElement | null = null;
+  /** He was sent here from the supply chain and can go back to it, until he does something else (`stay`). */
+  offerBack(back: () => void): void {
+    this.stay();
+    this.way = h('button', { type: 'button', class: 'back', 'data-tip': 'Opens the supply chain again where you left it.', text: '\u2190 Back to the supply chain', onclick: () => { this.stay(); back(); } });
+    this.i.root.append(this.way);
+    // In the middle of the upper edge, or under the bar where that reaches so far.
+    this.way.classList.toggle('low', this.way.offsetLeft - this.way.offsetWidth / 2 < this.bar.offsetLeft + this.bar.offsetWidth + 8);
+  }
+  stay(): void { this.way?.remove(); this.way = null; }
 
   // ---- news ----
 
@@ -216,7 +241,7 @@ export class CampaignHud {
   meet(m: Meeting, place: string, offer: SettleOffer | null = null, ground: GroundWords | null = null): Promise<Choice> {
     this.unmeet();
     const side = (k: 0 | 1) => {
-      const x = m.armies[k], el = h('div', { class: 'side' }, h('i', { 'aria-hidden': 'true' }), h('div', {}, ...partsOf(x).flatMap(f => [h('strong', { text: upper(f.name) }), ...(f.detail === 'full' ? [h('b', { text: menOf(f).toLocaleString('en-US') }), ` men in ${count(f.units.length, 'unit')}`] : [upper(f.size)]), h('br')]), standsAt(m, k)));
+      const x = m.armies[k], el = h('div', { class: 'side' }, h('i', { 'aria-hidden': 'true' }), h('div', {}, ...partsOf(x).flatMap(f => [h('strong', { text: upper(f.name) }), ...(f.detail === 'full' ? [h('b', { text: menOf(f).toLocaleString('en-US') }), ` men in ${count(f.units.length, 'unit')}`, ...arms(f)] : [upper(f.size)]), h('br')]), standsAt(m, k)));
       el.style.setProperty('--lead', FACTION_COLORS[x.faction].lead); el.style.setProperty('--trim', FACTION_COLORS[x.faction].trim);
       return el;
     };

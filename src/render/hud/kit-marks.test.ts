@@ -4,7 +4,7 @@ import { cardTips, rosterHtml } from '../campaign/roster';
 import type { CampaignUnit } from '../../shared/campaign';
 import { unitsOf } from '../campaign/seen';
 import { RULES } from '../input/help';
-import { kitHtml, kitTip, kitWords, signTips } from './kit-marks';
+import { kitCounts, kitHtml, kitTip, kitWords, signTips } from './kit-marks';
 
 const both = { arms: true, armor: true } as const, unquote = (t: string): string => t.replace(/&quot;/g, '"');
 
@@ -24,6 +24,12 @@ describe('the marks for better arms and armor (#359)', () => {
     expect(cards[1]).not.toContain('class="kt"'); expect(cards[1]).not.toContain('Better');
     expect(cardTips(units)).toContain('Sword\tBetter arms.'); expect(cardTips(units)).toContain('Breastplate\tBetter armor.');
     expect(cardTips(units.slice(1))).toBe('');
+  });
+  it('are counted for the card before a battle, and not for an army that nobody can count', () => {
+    const k = kitCounts([{ kit: both }, { kit: { arms: true } }, {}])!;
+    expect(k.text).toBe('Better arms in 2 of 3 units. Better armor in 1 of 3 units'); expect(k.html.replace(/<[^>]+>/g, '')).toBe('2 1');
+    expect(k.tip.split('\n')).toEqual(['Better arms\t2 of 3 units have them. They hit harder. They keep it until the unit is gone.', 'Better armor\t1 of 3 units has it. Fewer of them fall to blows and arrows. They keep it until the unit is gone.']);
+    expect(kitCounts([{}, {}])).toBeNull();
   });
   it('are explained behind the "?" of a battle, for a finger that cannot point', () => {
     for (const line of signTips().split('\n')) expect(RULES.map(r => r.join('\t'))).toContain(line);

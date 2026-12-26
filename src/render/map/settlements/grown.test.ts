@@ -59,6 +59,16 @@ describe('what it has built', () => {
     const one = cityLayout(city('valley', 4, 4, { stands: { barracks: 1 } }), site), two = cityLayout(city('valley', 4, 4, { stands: { barracks: 1, market: 1 } }), site), had = one.items.find(i => i.part === 'barracks')!;
     expect(two.items.map(keyOf)).toContain(keyOf(had));
   });
+  it('has its smiths outside, at one of its sides, larger than the rest and under a chimney above the roofs (#359)', () => {
+    for (const style of PEOPLES) for (const view of [0, 1, 2]) for (const s of [1, 2, 3, 4, 5] as const) for (const c of ['forge', 'foundry'] as const) {
+      const l = cityLayout(city(style, s, s, { stands: { [c]: 1 } }), site, VIEWS[view]), i = l.items.find(x => x.part === c)!, at = `${c}, ${style} ${s}, view ${view}`, far = Math.hypot(i.x, i.z);
+      expect(i, at).toBeDefined(); expect(l.yards?.length, at).toBe(1);
+      for (const h of homes(l.items)) expect(Math.hypot(h.x, h.z), at).toBeLessThan(far + 0.5 * VIEWS[view]!.grow);
+      if (c === 'forge') expect(Math.abs(i.z) / far, `${at}: not behind the city`).toBeLessThan(0.75);
+      const top = (part: 'forge' | 'foundry' | 'barracks'): number => Math.max(...craftShape(style, part).positions.filter((_, k) => k % 3 === 1));
+      expect(top('forge')).toBeGreaterThan(top('barracks') * 1.1);
+    }
+  });
   it('is never before the wall, where the name of the place is', () => {
     for (const style of PEOPLES) { const l = cityLayout(city(style, 5, 5, { stands: ALL }), site), r = Math.max(...l.wall.map(([x, z]) => Math.hypot(x, z))); for (const c of crafts(l.items)) if (Math.hypot(c.x, c.z) > r) expect(c.z / Math.hypot(c.x, c.z), `${style} ${c.part}`).toBeGreaterThan(-0.79); }
   });

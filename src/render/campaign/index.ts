@@ -178,10 +178,11 @@ class OpenGame implements CampaignView, Table {
           halt: army => { void this.turns.give({ kind: 'halt', army }); },
           endTurn: () => { void this.turns.give({ kind: 'endTurn' }); },
           order: o => { void this.turns.give(o); },
-          city: place => { if (!this.turns.waiting) this.host.city(place); },
+          city: place => { if (!this.turns.waiting) { this.hud?.stay(); this.host.city(place); } },
+          picks: () => this.hud?.stay(),
           tell: e => { this.hud?.tell(e); this.told.push(e); this.sound?.told(e); if (e.kind === 'taken' && e.place) this.taken(e.place); if (e.kind === 'town') this.showTowns(townTold(this.founded, newTowns(this.api, this.state()), e)); if (e.kind === 'works') { this.was.set(e.place ?? '', this.cities.find(c => c.id === e.place)); this.showCities(cityTold(this.cities, citiesOf(this.api, this.state(), this.first), e, id => this.first.size(id))); } },
         });
-        this.hud = new CampaignHud({ root: i.root, small: i.small, touch: i.touch, menu: () => this.host.menu(), realm: () => { if (!this.turns.waiting) this.host.city(null); }, ...(this.host.armies && { armies: () => { if (!this.turns.waiting) this.host.armies!(); } }), goTo: e => this.goTo(e) });
+        this.hud = new CampaignHud({ root: i.root, small: i.small, touch: i.touch, menu: () => this.host.menu(), realm: () => { if (!this.turns.waiting) { this.hud?.stay(); this.host.city(null); } }, ...(this.host.armies && { armies: () => { if (!this.turns.waiting) { this.hud?.stay(); this.host.armies!(); } } }), goTo: e => this.goTo(e) });
         this.hud.setState(s, this.books.realm());
         const at = s.battle?.hex ?? mine?.hex ?? seat?.hex, [x, z] = at ? armies.ground.net.centre(at) : [0, 0];
         this.place ??= { x, z, dist: i.small ? OPEN_KM_SMALL : OPEN_KM };
@@ -212,7 +213,7 @@ class OpenGame implements CampaignView, Table {
   }
   private pan(hex: string): void { const c = this.map?.camera, at = this.armies?.ground.net.centre(hex); if (c && at) c.panBy(at[0] - c.tx, at[1] - c.tz); }
   /** Any hex, near enough to see what lies there: a mine, or a gap in the supply chain (#359). */
-  showHex(hex: string): void { this.armies?.select(null); this.map?.visit('', hex); this.map?.pin(hex); }
+  showHex(hex: string, back?: () => void): void { this.armies?.select(null); this.map?.visit('', hex); this.map?.pin(hex); if (back) this.hud?.offerBack(back); }
   showForce(f: Pick<ForceView, 'kind' | 'id' | 'hex'>): void { this.armies?.showForce(f); }
   private showTowns(list: readonly NewTown[]): void {
     const now = [...list].sort((a, b) => (a.id < b.id ? -1 : 1));
@@ -255,6 +256,7 @@ class OpenGame implements CampaignView, Table {
 
   async show(events: readonly CampaignEvent[], after: CampaignState): Promise<void> {
     if (!this.armies || !this.hud) return;
+    this.hud.stay();
     this.hud.clear();
     this.hud.recall(this.unread);
     this.told = []; if (!this.unread.length) this.was.clear();

@@ -176,7 +176,7 @@ export async function startBattleView(setup: BattleSetup = SANDBOX): Promise<Bat
       if (S.over && campaign && !end && session.atLiveEnd) {
         // The results show what the campaign is told, so the numbers match what the player finds on the map.
         const result = resultOf(S.units, S.winner), men = [...result.units[0], ...result.units[1]];
-        end = { units: S.units.map((u, i) => ({ side: u.side, name: u.name, start: u.start, n: men[i]!.left, killed: men[i]!.killed, fled: men[i]!.fled, kills: u.kills })), winner: S.winner, tick: S.tick };
+        end = { units: S.units.map((u, i) => ({ side: u.side, name: u.name, start: u.start, n: men[i]!.left, killed: men[i]!.killed, fled: men[i]!.fled, kills: u.kills, ...(u.kit && { kit: u.kit }) })), winner: S.winner, tick: S.tick };
         campaign.decided(result);
       }
     }
