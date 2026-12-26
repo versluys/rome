@@ -23,7 +23,7 @@
 // The briefing card and the after-battle survey (src/ui/aar/) belong to the sandbox: they ask about a
 // build, not about a campaign, so a campaign battle does not open them.
 import { createCampaign } from '../../campaign';
-import type { CampaignApi, CampaignEvent, CampaignHost, CampaignState, CampaignView, CampaignWorld, HouseOrder, NewCampaign, OpenCampaign } from '../../shared/campaign';
+import type { CampaignApi, CampaignEvent, CampaignHost, CampaignState, CampaignView, CampaignWorld, ForceView, HouseOrder, NewCampaign, OpenCampaign } from '../../shared/campaign';
 import type { FactionCode, RegionsFile } from '../../shared/hexmap';
 import { h } from '../../ui/aar/dom';
 import type { BattleView } from '../index';
@@ -109,7 +109,7 @@ class OpenGame implements CampaignView, Table {
 
   state(): CampaignState { return this.turns.state; }
   canSave(): boolean { return !this.turns.fighting; }
-  readonly books: CampaignView['books'] = { realm: () => this.api.realm(this.state()), city: p => this.api.city(this.state(), p), places: () => this.api.places(this.state()),
+  readonly books: CampaignView['books'] = { realm: () => this.api.realm(this.state()), city: p => this.api.city(this.state(), p), places: () => this.api.places(this.state()), forces: () => this.api.forces?.(this.state()) ?? [],
     trade: { caravans: () => this.api.trade!.caravans(this.state()), roads: () => this.api.trade!.roads(this.state()), buying: () => this.api.trade!.buying(this.state()), idle: () => this.api.trade!.idle(this.state()), partners: () => this.api.trade!.partners(this.state()) } };
   keep(o: HouseOrder): true | string { return this.turns.keep(o); }
   pause(on: boolean): void { this.paused = on; this.map?.pause(on); this.battle?.pause(on); }
@@ -152,7 +152,7 @@ class OpenGame implements CampaignView, Table {
           city: place => { if (!this.turns.waiting) this.host.city(place); },
           tell: e => { this.hud?.tell(e); if (e.kind === 'taken' && e.place) this.taken(e.place); },
         });
-        this.hud = new CampaignHud({ root: i.root, small: i.small, touch: i.touch, menu: () => this.host.menu(), realm: () => { if (!this.turns.waiting) this.host.city(null); }, goTo: hex => this.goTo(hex) });
+        this.hud = new CampaignHud({ root: i.root, small: i.small, touch: i.touch, menu: () => this.host.menu(), realm: () => { if (!this.turns.waiting) this.host.city(null); }, ...(this.host.armies && { armies: () => { if (!this.turns.waiting) this.host.armies!(); } }), goTo: hex => this.goTo(hex) });
         this.hud.setState(s, this.books.realm());
         const at = s.battle?.hex ?? mine?.hex ?? seat?.hex, [x, z] = at ? armies.ground.net.centre(at) : [0, 0];
         this.place ??= { x, z, dist: i.small ? OPEN_KM_SMALL : OPEN_KM };
@@ -166,6 +166,7 @@ class OpenGame implements CampaignView, Table {
     if (this.paused) map.pause(true);
   }
   private goTo(hex: string): void { const c = this.map?.camera, at = this.armies?.ground.net.centre(hex); if (c && at) c.panBy(at[0] - c.tx, at[1] - c.tz); }
+  showForce(f: Pick<ForceView, 'kind' | 'id' | 'hex'>): void { this.armies?.showForce(f); }
   /** A place has a new holder. A capital brings its region and the towns that fall with it. Several of them in one order are drawn together. */
   private taken(id: string): void {
     const s = this.state(), key = id.slice(id.indexOf(':') + 1), pick = (keys: readonly string[]) => Object.fromEntries(keys.flatMap(k => { const f = s.towns[k]; return f ? [[k, f]] : []; }));

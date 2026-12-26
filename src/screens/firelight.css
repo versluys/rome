@@ -125,6 +125,10 @@
 .sierra.sierra>:not(.room) .cities ul{gap:3px}
 .sierra.sierra>:not(.room) .copy{background:#171B25;border-radius:3px}
 .sierra.sierra>:not(.room) .swatch{border-radius:1px}
+.sierra.sierra>:not(.room) :is(.force,.post){border-radius:3px;background:#171B25;box-shadow:0 1px 0 rgb(255 245 224/.07)}
+.sierra.sierra>:not(.room) .force.led{background:linear-gradient(90deg,rgb(224 169 58/.13),transparent 60%),#171B25;box-shadow:inset 3px 0 0 var(--gold),0 1px 0 rgb(255 245 224/.07)}
+.sierra.sierra>:not(.room) .war strong,.sierra.sierra>:not(.room) .hurt>:is(.says,.ct){color:var(--warn)}
+.sierra.sierra>:not(.room) .singles .bad{background:var(--hatch),var(--coin)}
 
 /* Fire is the light here, so what warns is also hatched */
 .sierra.sierra>:not(.room) .hunger::before{background:var(--hatch),linear-gradient(var(--ember),var(--ember)) 0 0/100% 3px no-repeat,#1A1B23}
