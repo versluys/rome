@@ -186,6 +186,7 @@
 .sierra .pips i{width:11px;height:11px;border:2px solid var(--quiet);border-radius:50%}
 .sierra .going{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:0 12px;padding:8px 8px 8px 12px}
 .sierra .going small{display:block;color:var(--quiet)}
+.sierra .going .trouble{margin-top:5px;line-height:1.2}
 .sierra .steps{display:flex;gap:3px;margin-top:5px}
 .sierra .steps i{flex:1;height:5px;background:var(--coin)}
 .sierra .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
@@ -206,7 +207,7 @@
 .sierra .train .opens small{display:block;color:var(--quiet)}
 .sierra .train .opens .soon{color:var(--light)}
 .sierra .train .opens::after{content:'';position:absolute;right:14px;top:50%;width:8px;height:8px;margin-top:-5px;border:solid var(--quiet);border-width:2px 2px 0 0;transform:rotate(45deg)}
-.sierra .pic.hammer{width:14px;height:14px;margin-left:7px;vertical-align:-1px;color:var(--gold)}
+.sierra .pic.hammer{width:16px;height:16px;margin-left:7px;vertical-align:-1px;color:var(--gold)}
 @media (pointer:coarse){.sierra .site .tipt{position:relative}.sierra .site .tipt::after{content:"";position:absolute;inset:-13px -10px}}
 @media (min-width:1300px){
 .sierra .top.house.place,.sierra .sheet>main.place{width:min(1400px,100%)}
@@ -215,13 +216,56 @@
 }
 @media (max-width:1299px){
 .sierra .cols.built{grid-template-rows:repeat(var(--n),auto) 1fr}
-.sierra .cols.built>div:first-child{grid-row:1/-1}
+.sierra .cols.built>div:first-of-type{grid-row:1/-1}
 .sierra .cols.built>div:last-child{display:contents}
 .sierra .cols.built>div:last-child>*{grid-column:2;order:3}
 .sierra .cols.built>div:last-child>:first-child{order:1}
-.sierra .cols.built>.build{grid-column:2;order:2}
+.sierra .cols.built>:is(.build,.grow){grid-column:2;order:2}
+.sierra .cols.built>.grow{order:3}
 .sierra .site:not(.on),.sierra .build:not(:has(.site.on))>.busy,.sierra .site>.site-pic{display:none}
 .sierra .site{grid-template-columns:minmax(0,1fr) auto}
+}
+
+/* How a city grows (#352): a band over the columns of a desktop, and on a phone a panel under the buildings, with a row among them that leads to it. */
+.sierra .sky{display:block;background:var(--i) 50% 100%/contain no-repeat}
+.sierra .grow{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,470px) minmax(0,1.1fr) minmax(0,1fr);gap:0 28px;align-items:center;padding-block:10px 12px}
+.sierra .grow>*{margin-top:0}
+.sierra .grow .scene{position:relative;align-self:stretch;display:flex;flex-direction:column;margin-bottom:-12px}
+.sierra .grow .scene .sky{flex:1;min-height:117px;margin-top:-18px;pointer-events:none}
+.sierra .grow .scene .about{position:relative;z-index:1}
+.sierra .grow h2{scroll-margin:84px 0 260px}
+.sierra .grow .size{font:600 18px/1.2 Cinzel,Georgia,serif;color:var(--light)}
+.sierra .grow:is(.whole,.burning){grid-template-columns:minmax(0,470px) minmax(0,1fr)}
+.sierra .count{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px}
+.sierra .flames{display:inline-flex;gap:2px}
+.sierra .flames i{width:24px;height:28px;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat;background:var(--quiet)}
+.sierra .wants{display:flex;flex-wrap:wrap;gap:2px 20px;margin-top:8px}
+.sierra .wants li{display:flex;align-items:center;gap:8px;line-height:1.2}
+.sierra .wants .bad{flex-basis:100%}
+.sierra .wants .bad>span:nth-child(2){flex:1}
+.sierra .pic.want-pic{width:24px;height:24px}
+.sierra .needs .trouble{margin-top:4px;line-height:1.2}
+.sierra .wants .way{padding:4px 12px;font-weight:500}
+.sierra .larger{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 16px;align-items:center}
+.sierra .larger button{min-width:92px;padding:6px 12px}
+.sierra .larger button small{line-height:1}
+.sierra .does{line-height:1.25}
+.sierra .does li{display:inline}
+.sierra .does li+li::before{content:' '}
+.sierra .larger .why{margin-top:3px;line-height:1.2}
+.sierra .tiles .tile.town{grid-column:1/-1;gap:10px;padding-right:28px;position:relative}
+.sierra .sky.small{flex:none;width:98px;height:38px}
+.sierra .town .says{flex:1;display:flex;flex-direction:column;gap:2px}
+.sierra .town .flames i{width:15px;height:17px}
+.sierra .town .signs{display:flex;gap:6px}
+.sierra .town .pic.want-pic{width:20px;height:20px}
+.sierra .tiles .town::after{content:'';position:absolute;right:13px;top:50%;width:8px;height:8px;margin-top:-5px;border:solid var(--quiet);border-width:2px 2px 0 0;transform:rotate(45deg)}
+.sierra .idle .three button>span{display:flex;align-items:center}
+.sierra .idle .hammer{margin:0 7px 0 0;width:18px;height:18px}
+@media (max-width:1299px){
+.sierra .grow,.sierra .grow:is(.whole,.burning){grid-template-columns:minmax(0,1fr);gap:8px}
+.sierra .grow .scene{margin-bottom:0}
+.sierra .grow .scene .sky{height:84px;min-height:0;flex:none;margin-top:-14px}
 }
 
 /* The window with all his armies (#341) */
@@ -354,10 +398,15 @@
 .sierra .going .pic.site-pic{width:36px;height:36px}
 .sierra .site{padding:7px 7px 7px 10px;gap:0 10px}
 .sierra .going{padding:6px 7px 6px 10px}
-.sierra .tiles .tile{gap:5px}.sierra .tile .pic.site-pic{width:25px;height:25px}
+.sierra .tiles .tile:not(.town){gap:5px}.sierra .build .spare{display:none}
+.sierra .grow h2{scroll-margin:66px 0 290px}.sierra .tile .pic.site-pic{width:25px;height:25px}
+}
+@media (max-height:520px) and (max-width:800px){
+.sierra .tiles .tile:not(.town){gap:4px;padding:4px}.sierra .tile .pic.site-pic{width:23px;height:23px}
+.sierra .wants{gap:2px 10px}.sierra .wants li{gap:5px}.sierra .pic.want-pic{width:20px;height:20px}
 }
 @media (max-width:700px){
-.sierra .cols.built>:is(div:first-child,.build),.sierra .cols.built>div:last-child>*{grid-area:auto}
+.sierra .cols.built>:is(div:first-of-type,.build,.grow),.sierra .cols.built>div:last-child>*{grid-area:auto}
 .sierra .sheet>main.title{flex-direction:column;align-items:stretch;justify-content:flex-start}
 .sierra .title .ways{max-width:none}
 .sierra .factions,.sierra .player,.sierra .copies,.sierra .cols{grid-template-columns:1fr}

@@ -7,7 +7,7 @@ import { sortOffers } from '../../src/screens/city';
 import { House } from '../../src/screens/house';
 import { around, holdings, num, signed, sum } from '../../src/screens/household';
 import { pageNodes, type Page } from '../../src/screens/page';
-import { BUILDINGS, type CampaignState, type CampaignView, type HouseOrder } from '../../src/shared/campaign';
+import { BUILDINGS, type CampaignState, type CampaignView, type HouseOrder, type TaxLevel } from '../../src/shared/campaign';
 import type { FactionCode } from '../../src/shared/hexmap';
 import { realWorld } from '../campaign/world';
 import { FakeEl, fakePage, settle, whole } from './fake-page';
@@ -37,6 +37,16 @@ function table(faction: FactionCode, change: (s: CampaignState) => CampaignState
 }
 const SEAT = 'capital:gabriel', TOWN = 'town:sutter', SMALL = 'town:orleans';
 const purse = (s: CampaignState, f: FactionCode, coin: number, grain: number): CampaignState => ({ ...s, economy: { ...s.economy!, treasury: { ...s.economy!.treasury, [f]: { coin, grain } } } });
+
+const econ = (s: CampaignState, c: Partial<NonNullable<CampaignState['economy']>>): CampaignState => ({ ...s, economy: { ...s.economy!, ...c } });
+const tax = (s: CampaignState, level: TaxLevel): CampaignState => econ(s, { taxes: { ...s.economy!.taxes, [s.player]: level } });
+/** Every region of his is full, with so many good turns, and there is coin and bread. */
+const prosper = (s: CampaignState, good = 4, coin = 5000): CampaignState => {
+  const mine = [...api.places(s).values()].filter(p => p.faction === s.player && s.regions[p.region] === s.player);
+  return purse(econ(s, { men: { ...s.economy!.men, ...Object.fromEntries(mine.map(p => [p.region, api.city(s, p.id)!.men.most])) }, good: Object.fromEntries(mine.map(p => [p.region, good])) }), s.player, coin, 900);
+};
+/** Nobody but the player is on the map, so nobody comes. */
+const alone = (s: CampaignState): CampaignState => ({ ...s, armies: s.armies.filter(a => a.faction === s.player) });
 
 describe('the panel of a city', () => {
   it('shows what it can train, its men, who is inside and what it brings, in the engine\'s numbers', () => {
@@ -291,6 +301,208 @@ describe('the buildings of a city (#352)', () => {
   });
 });
 
+describe('how a city grows (#352)', () => {
+  const CARMEL = 'capital:carmel', FRESNO = 'capital:fresno';
+  type Table = ReturnType<typeof table>;
+  const button = (g: Table, key: string) => g.t().all('button').find(e => e.attrs['data-k'] === key);
+  const panel = (g: Table) => g.t().all('section').find(e => /\bgrow\b/.test(e.className))!;
+  const flames = (g: Table) => panel(g).all('span').filter(e => /^flames/.test(e.className)).map(e => [e.all('i').filter(i => i.className === 'full').length, e.all('i').length]);
+  const growth = (g: Table, id = CARMEL) => api.city(g.state(), id)!.growth!;
+  const coin = (g: Table) => api.realm(g.state()).treasury.coin;
+
+  it('shows the size, the next one and its price, and the three wants, in the engine\'s words', () => {
+    for (const f of ['valley', 'basin', 'southland', 'cascadia'] as const) for (const level of ['low', 'normal', 'high'] as const) {
+      const g = table(f, s => tax(s, level));
+      for (const x of holdings(g.view, f)) {
+        g.house.open(x.at.id);
+        const v = growth(g, x.at.id), text = panel(g).textContent;
+        expect(g.game.page.under).toContain(`, size ${v.size}`);
+        expect(text).toContain(`Size ${v.size}`);
+        expect(!!button(g, 'growth:grow')).toBe(!!v.next);
+        if (!v.next) { expect(flames(g)).toEqual([]); expect(text).toMatch(/No (city|town) grows larger than this\.$/); continue; }
+        for (const d of v.next.does) expect(text).toContain(d);
+        for (const w of v.wants) if (w.ok !== true) expect(text.split(w.ok)).toHaveLength(2); // once, not under the button again
+        expect(button(g, 'growth:grow')!.textContent).toBe(`Grow${num(v.next.coin)} coin${v.next.turns} turns`);
+        expect(button(g, 'growth:grow')!.disabled).toBe(v.next.ok !== true);
+        expect(flames(g)).toEqual([[v.good.turns, v.good.of]]);
+        // The way to the taxes stands beside too few men, unless they are low already.
+        expect(!!button(g, 'growth:taxes')).toBe(level !== 'low' && v.wants[0]!.ok !== true);
+      }
+    }
+  });
+
+  it('lights a flame for every good turn, and warns when this one would put them out', async () => {
+    const g = table('valley', s => alone(prosper(s, 0)));
+    for (let n = 0; n < 3; n++) { g.house.open(CARMEL); expect(flames(g)).toEqual([[n, 4]]); g.turn(); }
+    g.house.open(CARMEL);
+    expect(panel(g).textContent).toContain('3 of 4 good turns in a row');
+    expect(g.text()).not.toContain('starts again');
+    g.set(econ(g.state(), { men: { ...g.state().economy!.men, carmel: 10 } }));
+    g.house.open(CARMEL);
+    expect(panel(g).textContent).toContain('The region has 10 men to recruit');
+    expect(panel(g).textContent).toContain('If the turn ends like this, the count starts again.');
+    await g.press('growth:taxes');
+    expect([g.game.page.title, g.keys.at(-1)]).toEqual(['Aquilar', 'tax']);
+    g.turn();
+    g.house.open(CARMEL);
+    expect(flames(g)).toEqual([[0, 4]]);
+    expect(g.text()).not.toContain('starts again'); // there is nothing to lose
+  });
+
+  it('grows with one press, and stops in the same turn for all of the coin', async () => {
+    const g = table('valley', prosper);
+    g.house.open(CARMEL);
+    expect(button(g, 'building:growth')!.textContent).toBe('Can grow');
+    const { next } = growth(g);
+    await g.press('growth:grow');
+    expect(g.given).toEqual([{ kind: 'grow', place: CARMEL }]);
+    expect(coin(g)).toBe(5000 - next!.coin);
+    expect(g.game.seen).toEqual(['building']); // what goes on stands over the buildings
+    expect(g.text()).toContain(`Growing to size 4 | Ready in ${next!.turns} turns`);
+    expect(button(g, 'growth:grow')).toBeUndefined();
+    await g.press('building:stop');
+    expect(g.asked).toEqual([]);
+    expect(g.given.at(-1)).toEqual({ kind: 'abandon', place: CARMEL });
+    expect(coin(g)).toBe(5000);
+    expect(growth(g)).toMatchObject({ now: null, next: { ok: true } });
+  });
+
+  it('asks before it stops later, and names the coin that is lost', async () => {
+    const g = table('valley', s => alone(prosper(s)));
+    g.house.open(CARMEL);
+    await g.press('growth:grow');
+    g.turn();
+    g.house.open(CARMEL);
+    expect(g.text()).toContain('Ready in 3 turns');
+    const had = coin(g), ask = (g.house as unknown as { ui: { ask(q: { title: string; body?: unknown[] }): Promise<'yes' | null> } }).ui, bodies: unknown[] = [], old = ask.ask;
+    ask.ask = async q => { bodies.push(...(q.body ?? [])); return old(q); };
+    g.game.answer = null;
+    await g.press('building:stop');
+    expect(g.asked).toEqual(['Stop the growth of Carmel?']);
+    expect(bodies).toEqual(['The 800 coin you paid does not come back.']);
+    expect(growth(g).now).not.toBeNull();
+    g.game.answer = 'yes';
+    await g.press('building:stop');
+    expect(growth(g).now).toBeNull();
+    expect(coin(g)).toBe(had);
+  });
+
+  it('has grown after its turns, with a larger picture and a new next size', async () => {
+    const g = table('valley', s => alone(prosper(s)));
+    g.house.open(CARMEL);
+    await g.press('growth:grow');
+    const sky = () => panel(g).all('span').find(e => e.className === 'sky')!.attrs.style!, burns = sky();
+    for (let n = 0; n < 4; n++) g.turn();
+    g.house.open(CARMEL);
+    expect(growth(g).size).toBe(4);
+    expect(g.game.page.under).toBe('Capital, size 4');
+    expect(sky()).not.toBe(burns);
+    expect(button(g, 'growth:grow')!.textContent).toContain('2,500 coin');
+  });
+
+  it('waits while something is built, and nothing is built while it grows', async () => {
+    const g = table('valley', prosper);
+    g.house.open(CARMEL);
+    await g.press('building:erect:barracks');
+    expect(button(g, 'growth:grow')!.disabled).toBe(true);
+    expect(g.text().match(/Carmel is at work on its barracks\. It can grow after that\./g)).toHaveLength(1);
+    expect(button(g, 'building:growth')).toBeUndefined(); // the row makes room for what goes up
+    await g.press('building:stop');
+    await g.press('growth:grow');
+    for (const b of api.city(g.state(), CARMEL)!.buildings!) if (b.next) expect(button(g, `building:erect:${b.building}`)!.disabled).toBe(true);
+    expect(g.text().match(/Carmel is growing, and nothing else goes up there meanwhile\./g)).toHaveLength(1);
+    expect(g.text()).not.toContain('Room for');
+  });
+
+  it('names the enemy who holds it up, but not in the turn it begins', async () => {
+    const g = table('valley', s => alone(prosper(s))), foe = api.newGame({ seed: 7, faction: 'basin' }).armies.find(a => a.faction === 'basin')!;
+    g.house.open(CARMEL);
+    await g.press('growth:grow');
+    // Outside his gate, where he sees it.
+    const [q, r] = api.places(g.state()).get(CARMEL)!.hex.split(',').map(Number) as [number, number], come = (s: CampaignState): CampaignState => ({ ...s, armies: [...s.armies, { ...foe, hex: `${q},${r + 1}` }] });
+    const was = g.state();
+    g.set(come(was)); g.house.open(CARMEL);
+    const said = growth(g).wants.find(w => w.want === 'peace')!.ok;
+    expect(said).toMatch(/stands in the region\.$/);
+    expect(g.text()).not.toContain('nothing grows');
+    g.set(was); g.turn(); g.set(come(g.state())); g.house.open(CARMEL);
+    expect(g.text()).toContain(`${said} Until they leave, nothing grows.`);
+  });
+
+  it('says that coin is short, once everything else is there', () => {
+    const g = table('valley', s => prosper(s, 4, 500));
+    g.house.open(CARMEL);
+    expect(g.text().match(/It costs 800 coin, and you have 500\./g)).toHaveLength(1);
+  });
+
+  it('counts no turns for a town in the land of others, and asks for bread and peace only', async () => {
+    const g = table('valley', s => { const { region } = api.places(s).get(TOWN)!; return prosper(alone({ ...s, towns: { ...s.towns, sutter: 'valley' }, regions: { ...s.regions, [region]: 'basin' } })); });
+    g.house.open(TOWN);
+    expect(growth(g, TOWN)).toMatchObject({ good: { turns: 0, of: 0 }, next: { ok: true } });
+    expect(g.game.page.under).toBe('Town, size 2');
+    expect(panel(g).textContent).not.toMatch(/of 0|good turns|men/);
+    expect(panel(g).textContent).toContain('All are fedAt peace');
+    expect(flames(g)).toEqual([]);
+    await g.press('growth:grow');
+    expect(growth(g, TOWN).now).toMatchObject({ size: 3 });
+  });
+
+  it('says in a few words that a place grows no more', () => {
+    const g = table('valley', s => econ(prosper(s), { sizes: { 'town:sutter': 3 } }));
+    for (const [id, says] of [[SEAT, 'No city grows larger than this.'], [TOWN, 'No town grows larger than this.']] as const) {
+      g.house.open(id);
+      expect(panel(g).textContent).toContain(says);
+      for (const k of ['growth:grow', 'building:growth']) expect(button(g, k)).toBeUndefined();
+    }
+  });
+
+  it('leads from its row among the buildings to the panel, and keeps what he picked', async () => {
+    const g = table('valley');
+    g.house.open(CARMEL);
+    const [u] = api.places(g.state()).get(CARMEL)!.garrison!.units!;
+    await g.press(`pick:${u!.id}`);
+    await g.press('building:growth');
+    expect(g.keys.at(-1)).toBe('growth');
+    expect(g.text()).toContain('Send out 1 unit');
+  });
+
+  it('stays the panel it was when the engine tells of no growth', () => {
+    const g = table('valley'), old = g.view.books.city;
+    (g.view.books as { city: unknown }).city = (p: string) => { const { growth: _, ...c } = old(p)!; return c; };
+    g.house.open(CARMEL);
+    expect(panel(g)).toBeUndefined();
+    expect(g.game.page.under).toBe('Capital');
+    g.house.open(null);
+    expect(g.text()).toContain('can build');
+  });
+
+  it('lists in the realm who can grow, before those that can build, and never more than six', async () => {
+    const g = table('valley'), chips = () => g.t().all('button').filter(b => /^(idle|grow):/.test(b.attrs['data-k'] ?? '')).map(b => b.attrs['data-k']!);
+    g.set(econ(prosper(g.state()), { good: { carmel: 4, fresno: 4 } }));
+    g.house.open(null);
+    const { idle } = api.realm(g.state()), can = idle!.filter(p => growth(g, p).next?.ok === true);
+    expect(can.slice(0, 2)).toEqual([CARMEL, FRESNO]);
+    expect(g.text()).toContain(`${can.length} can grow, ${idle!.length} can build`);
+    expect(chips()).toEqual([...can.slice(0, 3).map(p => `grow:${p}`), ...idle!.filter(p => !can.slice(0, 3).includes(p)).slice(0, 6 - Math.min(3, can.length)).map(p => `idle:${p}`)]);
+    expect(chips()).toHaveLength(6);
+    expect(g.t().all('span').filter(e => e.attrs['aria-label'] === 'can grow')).toHaveLength(can.length);
+    await g.press(`grow:${CARMEL}`);
+    expect([g.game.page.title, g.keys.at(-1)]).toEqual(['Carmel', 'growth']);
+    await g.press('growth:grow');
+    await g.press('purse');
+    expect(chips()).not.toContain(`grow:${CARMEL}`);
+    expect(chips()).not.toContain(`idle:${CARMEL}`);
+    expect(g.text()).toContain('Growing to size 4, 4 turns');
+  });
+
+  it('explains good turns behind the mark', () => {
+    const g = table('valley');
+    g.house.open(CARMEL);
+    const tips = g.t().all().map(e => e.attrs['data-tip'] ?? '').join('\n');
+    for (const t of ['After 4 of them in a row', 'One bad turn starts the count again', 'when a turn ends', 'It keeps its size']) expect(tips).toContain(t);
+  });
+});
+
 describe('the panel of the realm', () => {
   it('changes taxes with one press, and shows what each brings', async () => {
     const g = table('basin');
@@ -356,12 +568,16 @@ describe('the panel of the realm', () => {
 describe('what explains is in a tooltip (#300)', () => {
   it('leaves names, numbers, states and reasons on both pages', async () => {
     // Every text, with numbers and names taken out. A new sentence on a page has to be added here, or go into a tooltip.
-    const allowed = [/^Back to map$/, /^[\u2039\u203a]$/, /^(Capital|Town in the [A-Z]\w+ region)$/, /^(Pick units to send out|Send out \d+ units? under a (captain|general)|Pick all|Pick none)$/, /^(Train|Cancel|Send home|Make up losses|Low|Normal|High)$/, /^(In training|Men to recruit|Losses|Inside|Next turn|Cities|Towns|Taxes|Buy grain|Coin|Men|Grain|Turns|Stores|Empty|Copper|Tin|Bronze)$/,
+    const allowed = [/^Back to map$/, /^[\u2039\u203a]$/, /^(Capital, size \d|Town, size \d(, in the [A-Z]\w+ region)?)$/, /^(Pick units to send out|Send out \d+ units? under a (captain|general)|Pick all|Pick none)$/, /^(Train|Cancel|Send home|Make up losses|Low|Normal|High)$/, /^(In training|Men to recruit|Losses|Inside|Next turn|Cities|Towns|Taxes|Buy grain|Coin|Men|Grain|Turns|Stores|Empty|Copper|Tin|Bronze)$/,
       /^[+\u2212]?[\d,]+( (coin|men|grain))?$/, /^ (coin|grain) $/, /^ of [\d,]+,  next turn$/, /^\d+ of \d+ free$/, /^None free$/, /^\d+ slots? free$/, /^\d+ can train now$/, /^None can train now$/, /^Ready in \d+ turns?$/, /^Training [\w ,;]+ turns?$/, /^Next that can train: \w+$/,
       /^\d+ grain, all (that fits|you can pay)$/, /^[\d,]+ coin, \d+ men$/, /^([A-Z][\w ]+, )?\d+( of \d+)? men$/, /^Nobody guards it\.$/, /^Your granaries are full\.$/, /^The grain runs out at the end of this turn\. \d+ men will leave\.$/, /^Buy the \d+ grain that is missing$/,
       // Buildings (#352): names, how many levels, and what the engine says of them.
-      /^(Buildings|Barracks|Range|Stables|Market|Granary|Shipyard|Build|Stop)$/, /^\d+ can build now$/, /^ of \d+$/, /^\d+ coin$/, /^\d+ turns?$/, /^Level \d$/, /^(Barracks|Range|Stables|Market|Granary|Shipyard), level \d$/, /^Building [a-z]+, \d+ turns?$/, /^Level \d is ready in \d+ turns?\.$/,
+      /^(Buildings|Barracks|Range|Stables|Market|Granary|Shipyard|Build|Stop)$/, /^ of \d+$/, /^\d+ coin$/, /^\d+ turns?$/, /^Level \d$/, /^(Barracks|Range|Stables|Market|Granary|Shipyard), level \d$/, /^Building [a-z]+, \d+ turns?$/, /^Level \d is ready in \d+ turns?\.$/,
       /^Room for \d+ more\. What you build stays\.$/, /^It goes no higher\.$/, /^[A-Z][\w ]+ (has no harbor|is a town, and only a capital builds higher)\.$/, /^Only a capital can train [A-Z][\w ,]+\.$/, /^It would train nobody more for you\.$/, /^ ?(Trains [A-Z][\w ,]+\.|Brings \d+ more coin a turn\.|Stores \d+ more grain\.|Builds 1 more squadron at a time in [A-Z][\w ,]+\.)$/, /^\w+ builds one thing at a time, and is at work on its [a-z]+\.$/,
+      // Growing (#352): how big, the good turns, what goes well or not, and what a size brings, in the engine's sentences.
+      /^(Growth|Grow|Build and grow|Can grow|Taxes)$/, /^(Size \d|Growing to size \d(, \d+ turns?)?)$/, /^ of \d+ good turns in a row$/, /^(Enough men|All are fed|At peace)$/, /^(\d+ can grow, )?\d+ can build$/, /^No (city|town) grows larger than this\.$/, /^If the turn ends like this, the count starts again\.$/,
+      /^The region has \d+ men to recruit, and it takes \d+\.( At low taxes \d+ are enough\.| At high taxes it holds no more than \d+\.)?$/, /^Your people are \d+ grain short this turn\.$/, /^The region holds \d+ more men\.$/, /^Trains \d units at a time\.$/, /^Has room for \d more levels? of buildings\.$/,
+      /^\w+ is growing, and nothing else goes up there meanwhile\.$/, /^\w+ is at work on its [a-z]+\. It can grow after that\.$/,
       // Why an order is refused.
       /^([A-Z][\w ,]+: )?(It takes \d+ men, and the region has \d+\.|It costs \d+ coin, and you have \d+\.|It takes \d+ bronze, and \w+ can draw on \d+\.|It takes (a range|barracks|stables), and [\w ]+ has none\.|It takes (barracks|stables) of level 2, and [\w ]+ has (none|level 1)\.|Only a capital can train them\.|\w+ can train no more at a time\.)$/];
     const units = new Set<string>(Object.values(TYPES).map(t => t.label));
@@ -375,6 +591,10 @@ describe('what explains is in a tooltip (#300)', () => {
       g.house.open(all[0]!.at.id);
       await g.press('train:skirm'); names.add(`${all[0]!.at.name} Skirmishers`); check();
       await g.press('building:erect:market'); check();
+      await g.press('purse'); check();
+      for (const level of ['high', 'normal'] as const) { g.set(prosper(tax(g.state(), level))); for (const l of api.realm(g.state()).coin) names.add(l.label); for (const x of all) { g.house.open(x.at.id); check(); } g.house.open(null); check(); }
+      const able = holdings(g.view, f).find(x => x.city.growth?.next?.ok === true)!;
+      g.house.open(able.at.id); await g.press('growth:grow'); check();
       await g.press('purse'); check();
     }
   });

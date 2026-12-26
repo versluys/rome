@@ -114,6 +114,17 @@ The pictures are `city-*.jpg` and `realm-*.jpg`. No new colors but the cold ston
 - **What goes up stands on top**, with a piece of its bar for each turn.
 - **In the realm** six cities that could build stand by name, the largest first. In the list a hammer marks all of them. When there is none, nothing is said.
 
+## Proposed for how a city grows (#352)
+
+The pictures are `growth-*.jpg`. No new colors but `#8089A3`, a lighter cold stone for lines.
+
+- **The city is drawn**, in `src/screens/skyline.ts`. Every size adds its own parts and keeps the old ones. What stands is struck gold, what the next size adds is a drawing in cold stone that gets clearer with every good turn, and while it grows those parts burn.
+- **A flame is a good turn.** When this turn would end the count the flames smoke, and a sentence says so.
+- **Three signs** for what it needs: a crowd, a loaf, a branch of olive. Gold when it goes well. What is wrong stands first, hatched, with the engine's sentence. Beside too few men is the way to the taxes.
+- **On a wide desktop** it is a band over the columns. On a phone it is one row among the buildings, with the city, the flames and the signs, and a press leads to the whole of it under them.
+- **While it grows** it stands over the buildings, with the turns left and Stop, where a building going up stands.
+- **In the realm** those that can grow and those that can build share six names: up to three that can grow come first, with houses, then the others with a hammer.
+
 ## The look: firelight (Eric, Dec 25, #327)
 
 Eric picked C out of three looks. The screens are slabs of dusk-blue stone with a fire burning below them. The rules are in `src/screens/firelight.css`, and the pictures in `docs/screens/looks/`.
