@@ -5,35 +5,26 @@ import type { FactionCode } from '../shared/hexmap';
 import { neighbours } from '../shared/march';
 import { costOf, enemies, isGeneral, men, typeOf, withArmy } from './armies';
 import { caravansOf } from './caravans';
+import { site, slotsOf, teaches } from './buildings';
 import { change, draw, drawn, eats, granary, growth, mostMen, pay, placeCoin, placeGrain, priced, priceOf } from './economy';
 import type { Land, Place } from './land';
 import { arm, bronzeAt, bronzeFor, GOODS, stock, storeOf, works } from './metal';
 import type { News } from './news';
-import { garrisonOf, holderOf, withGarrison } from './places';
-import { BEST_SIZE, SLOTS, START_LIST, TRAIN_TURNS } from './rules';
+import { garrisonOf, holderOf, ownPlace, withGarrison } from './places';
+import { START_LIST, TRAIN_TURNS } from './rules';
 
 type Raise = Extract<CampaignOrder, { kind: 'tax' | 'recruit' | 'cancel' | 'refill' | 'disband' | 'buyGrain' }>;
 
 /** The types a faction fields, in the order of its list. The general's guard is not recruited. */
 export const roster = (f: FactionCode): string[] => [...new Set(START_LIST[f].units.map(u => u.t))].filter(t => !isGeneral({ t }));
 const foot = (f: FactionCode): string[] => roster(f).filter(t => typeOf(t).cls === 'inf');
-/** The best foot has the highest fighting value a man. The cheapest is the one of the others that costs the least coin. Of equals the first in the list. */
-const bestFoot = (f: FactionCode): string | undefined => foot(f).reduce<string | undefined>((a, b) => (a && typeOf(a).val >= typeOf(b).val ? a : b), undefined);
-const cheapFoot = (f: FactionCode): string | undefined => foot(f).filter(t => t !== bestFoot(f)).reduce<string | undefined>((a, b) => (a && costOf(a).coin <= costOf(b).coin ? a : b), undefined);
+/** The best foot has the highest fighting value a man, the first in the list of equals. */
+export const bestFoot = (f: FactionCode): string | undefined => foot(f).reduce<string | undefined>((a, b) => (a && typeOf(a).val >= typeOf(b).val ? a : b), undefined);
 const isBest = (f: FactionCode, t: string): boolean => typeOf(t).cls === 'cav' || t === bestFoot(f);
 export const turnsFor = (f: FactionCode, t: string): number => TRAIN_TURNS[isBest(f, t) ? 'best' : typeOf(t).cls === 'inf' ? 'foot' : 'light'];
-export const slotsOf = (p: Place): number => (p.size ? SLOTS[p.kind][p.size] : 0);
-
-/** True when the place is big enough to train the type, whatever else is missing. */
-export function bigEnough(p: Place, f: FactionCode, t: string): true | string {
-  if (isGeneral({ t })) return p.kind === 'capital' || 'Only a capital finds men for the guard.';
-  if (!slotsOf(p)) return `${p.name} is too small to train anybody.`;
-  if (p.kind === 'town') return t === cheapFoot(f) || `A town trains only ${typeOf(cheapFoot(f) ?? t).label}.`;
-  return !isBest(f, t) || p.size! >= BEST_SIZE || 'Only a larger city trains them.';
-}
 /** Nobody signs up while an enemy stands in the next hex, or in this one. Those are always in sight. */
 export const besieged = (s: CampaignState, p: Place): boolean => { const f = holderOf(s, p), near = new Set([p.hex, ...neighbours(p.hex)]); return s.armies.some(a => enemies(a.faction, f) && near.has(a.hex)); };
-const NEAR = 'An enemy army stands at the gate.';
+export const NEAR = 'An enemy army stands at the gate.';
 const LORD = 'The men of the region serve whoever holds its capital.';
 /** The men of a region serve whoever holds its capital, also when a town in it has another holder. */
 const pool = (s: CampaignState, p: Place): number => (s.regions[p.region] === holderOf(s, p) ? s.economy!.men[p.region] ?? 0 : 0);
@@ -41,11 +32,11 @@ const inTraining = (s: CampaignState, p: Place) => s.economy!.training.filter(t 
 
 /** Whether the holder of a place can start training this now, or why not. */
 export function canTrain(l: Land, s: CampaignState, p: Place, t: string): true | string {
-  const f = holderOf(s, p), big = bigEnough(p, f, t), cost = costOf(t), { coin } = s.economy!.treasury[f];
-  if (big !== true) return big;
+  const f = holderOf(s, p), able = teaches(s, p, f, t), cost = costOf(t), { coin } = s.economy!.treasury[f];
+  if (able !== true) return able;
   if (s.regions[p.region] !== f) return LORD;
   if (besieged(s, p)) return NEAR;
-  if (inTraining(s, p).length >= slotsOf(p)) return `${p.name} can train no more at a time.`;
+  if (inTraining(s, p).length >= slotsOf(s, p)) return `${p.name} can train no more at a time.`;
   if (coin < cost.coin) return `It costs ${cost.coin} coin, and you have ${coin}.`;
   if (pool(s, p) < cost.manpower) return `It takes ${cost.manpower} men, and the region has ${pool(s, p)}.`;
   const has = cost.bronze ? bronzeAt(l, s, p) : 0;
@@ -95,8 +86,7 @@ const count = (n: number): string => (n === 1 ? '1 unit' : `${n} units`);
 /** The orders of the economy, for the player. Words when refused. */
 export function raise(l: Land, s: CampaignState, o: Raise, news: News): CampaignState | string {
   const e = s.economy!, f = s.player, his = e.treasury[f];
-  /** One of his own places, or why it is not. */
-  const own = (id: PlaceId): Place | string => { const p = l.placeById.get(id); return !p || (p.kind === 'town' && !news.knew(p.hex)) ? 'There is no such place.' : holderOf(s, p) === f ? p : `${p.name} is not yours.`; };
+  const own = (id: PlaceId): Place | string => ownPlace(l, s, id, news);
   if (o.kind === 'tax') {
     if (!TAX_LEVELS.includes(o.level)) return 'Taxes are low, normal or high.';
     return e.taxes[f] === o.level ? `Taxes are ${o.level} already.` : change(s, { taxes: { ...e.taxes, [f]: o.level } });
@@ -155,8 +145,8 @@ function canRefill(s: CampaignState, p: Place, worn: readonly CampaignUnit[]): r
   if (!worn.length) return 'Nobody there has any losses.';
   if (besieged(s, p)) return NEAR;
   if (s.regions[p.region] !== holderOf(s, p)) return LORD;
-  const able = worn.filter(u => bigEnough(p, holderOf(s, p), u.t) === true);
-  return able.length ? able : String(bigEnough(p, holderOf(s, p), worn[0]!.t));
+  const able = worn.filter(u => teaches(s, p, holderOf(s, p), u.t) === true);
+  return able.length ? able : String(teaches(s, p, holderOf(s, p), worn[0]!.t));
 }
 
 /** What lies in the stores of one of his places. Its own mines and smiths are in `change`, and what is on the road in `coming`. */
@@ -174,7 +164,7 @@ export function city(l: Land, s: CampaignState, id: PlaceId): CityView | null {
   const offer = (t: string): RecruitOffer => { const cost = costOf(t), full = typeOf(t).men; return { t, coin: cost.coin, men: cost.manpower, grain: eats({ t, men: full }), turns: turnsFor(f, t), ...(cost.bronze && { bronze: cost.bronze }), ok: canTrain(l, s, p, t) }; };
   return {
     place: id, coin: placeCoin(l, s, p), grain: placeGrain(l, s, p), men: s.regions[p.region] === f ? { now, most: mostMen(l, p.region, tax), grows: growth(l, p.region, now, tax) } : { now: 0, most: 0, grows: 0 },
-    offers: roster(f).map(offer), training: inTraining(s, p).map(t => ({ ...t, turnsLeft: t.ready - s.turn })), slots: slotsOf(p),
+    offers: roster(f).map(offer), training: inTraining(s, p).map(t => ({ ...t, turnsLeft: t.ready - s.turn })), slots: slotsOf(s, p), ...site(l, s, p),
     refill: worn.length ? { coin, men: need, units: able.map(u => u.id), ...(bronze && { bronze }), ok: typeof ok === 'string' ? ok : refill(l, s, p, able) ? true : `There is not enough coin${bronze ? ' or bronze' : ''}, or the region has no men left.` } : null,
     ...(stores.length > 0 && { stores }),
   };

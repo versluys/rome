@@ -13,6 +13,8 @@
 //   settle.ts    the odds and the result of a battle on land that nobody plays: the player settles it, or he is not in it
 //   fields.ts    the ground a battle is fought on
 //   deploy.ts    where units stand when a battle opens
+//   built.ts     the buildings that stand, and what a capture leaves of them
+//   buildings.ts who trains what, building, and how the others repair
 //   economy.ts   coin, grain and men: what land gives, what armies eat, the accounts and closing them
 //   recruit.ts   training, making up losses, sending men home, taxes, buying grain, and what a city shows
 //   metal.ts     copper, tin and bronze: the mines, the stores, arming units out of them
@@ -40,6 +42,7 @@ import { armyById, enemies, farBigger, fitMen, strongest, withArmy } from './arm
 import { leaderOf, led, named } from './commanders';
 import { forces } from './forces';
 import { battleArmies, battleWalls, settle } from './battles';
+import { construct, idlePlaces } from './buildings';
 import { realm, warn, withEconomy } from './economy';
 import { allShips, fleets, harbors, ownFleet, shipwork, sighted, takeOn } from './fleets';
 import { battleSite } from './fields';
@@ -104,6 +107,7 @@ export const createCampaign: CreateCampaign = world => {
       return typeof done === 'string' ? no(done) : yes(done);
     }
 
+    if (o.kind === 'erect' || o.kind === 'abandon') { const done = construct(land(s), s, o, news); return typeof done === 'string' ? no(done) : yes(done); }
     if (o.kind === 'build' || o.kind === 'embark' || o.kind === 'land' || o.kind === 'detach') {
       const done = shipwork(land(s), s, o, id => own(s, id), news);
       return typeof done === 'string' ? no(done) : yes(done);
@@ -189,7 +193,7 @@ export const createCampaign: CreateCampaign = world => {
     battleSite: s => battleSite(world, s),
     settling: s => settling(land(s), fitMen(s)),
     leader: leaderOf,
-    realm: s => realm(land(s), withEconomy(land(s), fitMen(s))),
+    realm(given) { const s = withEconomy(land(given), fitMen(given)); return { ...realm(land(s), s), idle: idlePlaces(land(s), s) }; },
     city: (s, place) => city(land(s), withEconomy(land(s), fitMen(s)), place),
     summary: s => ({ faction: s.player, ...(s.heir && { heir: s.heir }), turn: s.turn, regions: Object.values(s.regions).filter(f => f === s.player).length, won: s.won, lost: s.lost }),
     forces: s => forces(land(s), fitMen(s)),

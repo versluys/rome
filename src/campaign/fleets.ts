@@ -4,6 +4,7 @@ import { FACTION_NAMES, MARCH_UNIT, type CampaignArmy, type CampaignFleet, type 
 import type { FactionCode } from '../shared/hexmap';
 import { neighbours } from '../shared/march';
 import { armyById, enemies, inOrder, isGeneral, men, menOf, withArmy, withoutArmy } from './armies';
+import { yardSlots } from './built';
 import { draw, pay } from './economy';
 import type { Land, Place } from './land';
 import { noWay, walk } from './marching';
@@ -85,7 +86,7 @@ export function canBuild(l: Land, s: CampaignState, p: Port, t: string): true | 
   const type = shipType(t), { coin } = s.economy!.treasury[f], ready = s.economy!.men[p.region] ?? 0;
   if (s.regions[p.region] !== f) return 'The men of the region serve whoever holds its capital.';
   if (shutIn(l, s, p)) return 'An enemy lies before the harbor.';
-  if (onStocks(s, p).length >= p.slots) return `${p.name} can build no more at a time.`;
+  if (onStocks(s, p).length >= yardSlots(l, s, p)) return `${p.name} can build no more at a time.`;
   if (coin < type.coin) return `It costs ${type.coin} coin, and you have ${coin}.`;
   if (ready < type.men) return `It takes ${type.men} men, and the region has ${ready}.`;
   // Men first: no bronze would help an island that has not the men.
@@ -263,7 +264,7 @@ export function fleets(l: Land, s: CampaignState): ReturnType<SeaApi['fleets']> 
 export function harbors(l: Land, s: CampaignState, known: ReadonlySet<string>): HarborView[] {
   return l.water.ports.filter(p => known.has(p.hex)).map(p => {
     const faction = holds(s, p);
-    return { id: p.id, name: p.name, hex: p.hex, faction, slots: p.slots, ...(faction === s.player && { offers: buildable(p, faction).map(t => ({ ...view(t), ok: canBuild(l, s, p, t) })), building: onStocks(s, p) }) };
+    return { id: p.id, name: p.name, hex: p.hex, faction, slots: faction === s.player ? yardSlots(l, s, p) : p.slots, ...(faction === s.player && { offers: buildable(p, faction).map(t => ({ ...view(t), ok: canBuild(l, s, p, t) })), building: onStocks(s, p) }) };
   });
 }
 export const allShips = (): ShipView[] => Object.keys(SHIPS).map(view);

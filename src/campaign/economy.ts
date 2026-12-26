@@ -4,6 +4,7 @@
 import { FACTION_NAMES, FACTIONS, TAX_LEVELS, type AccountLine, type CampaignState, type CampaignUnit, type Economy, type PlaceId, type RealmView, type TaxLevel, type Treasury } from '../shared/campaign';
 import type { FactionCode, Yield } from '../shared/hexmap';
 import { aboard, armyById, costOf, inOrder, isGeneral, men, typeOf } from './armies';
+import { completed, granaryMore, marketPercent, sacked } from './built';
 import { expected } from './caravans';
 import type { Land, Place } from './land';
 import { withStores } from './metal';
@@ -11,7 +12,7 @@ import type { News } from './news';
 import { crews } from './ships';
 import { garrisonOf, holderOf, withGarrison } from './places';
 import {
-  CITY_COIN, COIN_WORTH, COURT_PERCENT, GOODS_PER_COIN, GRAIN_PRICE, GRANARY, HOARD, HUNGER_PERCENT, MEN_CITY, MEN_LAND, MEN_START_PERCENT, MEN_TURNS, MINE_COIN, START_COIN, START_GRAIN_PERCENT, TAX, TAKEN_MEN_PERCENT, YIELD_PER_GRAIN,
+  CITY_COIN, COIN_WORTH, COURT_PERCENT, GOODS_PER_COIN, GRAIN_PRICE, GRANARY, HOARD, HUNGER_PERCENT, MARKET_PERCENT, MEN_CITY, MEN_LAND, MEN_START_PERCENT, MEN_TURNS, MINE_COIN, START_COIN, START_GRAIN_PERCENT, TAX, TAKEN_MEN_PERCENT, YIELD_PER_GRAIN,
 } from './rules';
 
 // ---- What a place gives ----
@@ -40,7 +41,10 @@ function worth(l: Land, p: Place): Gives {
 }
 const coinOf = (l: Land, p: Place, from: Source, tax: TaxLevel): number => Math.floor((gives(l, p)[from] * TAX[tax].coin) / 1_000_000);
 const SOURCES: readonly Source[] = ['city', 'land', 'mines'];
-const incomeOf = (l: Land, p: Place, tax: TaxLevel): number => SOURCES.reduce((n, x) => n + coinOf(l, p, x, tax), 0);
+/** What a market brings on top of all that (#352). */
+const market = (l: Land, p: Place, tax: TaxLevel, percent: number): number => { const g = gives(l, p); return Math.floor(((g.city + g.land + g.mines) * TAX[tax].coin * percent) / 100_000_000); };
+export const marketCoin = (l: Land, s: CampaignState, p: Place, level: 1 | 2): number => market(l, p, s.economy!.taxes[holderOf(s, p)], MARKET_PERCENT[level - 1]!);
+const incomeOf = (l: Land, s: CampaignState, p: Place, tax: TaxLevel): number => SOURCES.reduce((n, x) => n + coinOf(l, p, x, tax), market(l, p, tax, marketPercent(s, p)));
 
 /** The most men a region can have ready, at this tax setting. */
 export function mostMen(l: Land, region: string, tax: TaxLevel): number {
@@ -66,8 +70,8 @@ export const priceOf = (grain: number): number => Math.ceil((grain * GRAIN_PRICE
 
 const each = <T>(f: (x: FactionCode) => T): Record<FactionCode, T> => Object.fromEntries(FACTIONS.map(x => [x, f(x)])) as Record<FactionCode, T>;
 export const held = (l: Land, s: CampaignState, f: FactionCode): Place[] => l.places.filter(p => holderOf(s, p) === f);
-/** The most grain a faction can keep over the end of a turn: its granaries stand in its capitals. */
-export const granary = (l: Land, s: CampaignState, f: FactionCode): number => l.places.reduce((n, p) => n + (p.kind === 'capital' && p.size && holderOf(s, p) === f ? GRANARY[p.size] : 0), 0);
+/** The most grain a faction can keep over the end of a turn: every capital stores some, and granaries that were built store more. */
+export const granary = (l: Land, s: CampaignState, f: FactionCode): number => l.places.reduce((n, p) => n + (holderOf(s, p) === f ? (p.kind === 'capital' && p.size ? GRANARY[p.size] : 0) + granaryMore(s, p) : 0), 0);
 
 /** What every faction starts with, for the regions it holds now. */
 export function freshEconomy(l: Land, s: CampaignState): Economy {
@@ -86,12 +90,12 @@ export function draw(l: Land, s: CampaignState, region: string, n: number, f: Fa
   return change(s, { men: { ...e.men, [region]: next } });
 }
 
-/** A place has a new holder: nobody finishes training for the old one, and few men of a region that was just taken want to serve. */
+/** A place has a new holder: nobody finishes training for the old one, its buildings are a level lower, and few men of a region that was just taken want to serve. */
 export function fallen(before: CampaignState, s: CampaignState, l: Land, region?: string): CampaignState {
   const e = s.economy;
   if (!e) return s;
-  const lost = e.training.filter(t => { const p = l.placeById.get(t.place)!; return holderOf(before, p) !== holderOf(s, p); });
-  return change(s, { training: e.training.filter(t => !lost.includes(t)), ...(region !== undefined && { men: { ...e.men, [region]: Math.floor(((e.men[region] ?? 0) * TAKEN_MEN_PERCENT) / 100) } }) });
+  const taken = l.places.filter(p => holderOf(before, p) !== holderOf(s, p)), lost = e.training.filter(t => taken.some(p => p.id === t.place));
+  return change(sacked(s, taken), { training: e.training.filter(t => !lost.includes(t)), ...(region !== undefined && { men: { ...e.men, [region]: Math.floor(((e.men[region] ?? 0) * TAKEN_MEN_PERCENT) / 100) } }) });
 }
 
 // ---- The accounts ----
@@ -107,7 +111,7 @@ const leave = (units: readonly CampaignUnit[], short: number, eaten: number): nu
 export function books(l: Land, s: CampaignState, f: FactionCode): Books {
   const e = s.economy!, places = held(l, s, f), farms = places.reduce((n, p) => n + gives(l, p).grain, 0), armies = sum(armiesOf(s, f)), ships = crews(s, f), inside = places.reduce((n, p) => n + sum(garrisonOf(s, p.id)), 0);
   const left = e.treasury[f].grain + farms - armies - ships - inside, short = Math.max(0, -left), over = Math.max(0, left - granary(l, s, f));
-  return { coin: places.reduce((n, p) => n + incomeOf(l, p, e.taxes[f]), 0), court: Math.floor((Math.max(0, e.treasury[f].coin - HOARD) * COURT_PERCENT) / 100), farms, armies, ships, inside, short, over, leaving: short ? leave(mouths(l, s, f), short, armies + ships + inside) : 0 };
+  return { coin: places.reduce((n, p) => n + incomeOf(l, s, p, e.taxes[f]), 0), court: Math.floor((Math.max(0, e.treasury[f].coin - HOARD) * COURT_PERCENT) / 100), farms, armies, ships, inside, short, over, leaving: short ? leave(mouths(l, s, f), short, armies + ships + inside) : 0 };
 }
 
 const line = (label: string, amount: number, tip: string): AccountLine[] => (amount ? [{ label, amount, tip }] : []);
@@ -116,11 +120,11 @@ const TIPS: Readonly<Record<Source, readonly [string, string]>> = {
   land: ['Land', 'Cattle, timber and wine from the land round your cities. A town keeps its share for whoever holds it.'],
   mines: ['Mines', 'Gold and silver pay the most. Copper, iron and tin pay little. Copper and tin also go into the stores of the city.'],
 };
-const coinLines = (l: Land, places: readonly Place[], tax: TaxLevel): AccountLine[] => SOURCES.flatMap(x => {
+const coinLines = (l: Land, s: CampaignState, places: readonly Place[], tax: TaxLevel): AccountLine[] => [...SOURCES.flatMap(x => {
   const pits = x === 'mines' && places.length === 1 ? gives(l, places[0]!).pits : [];
   return line(TIPS[x][0], places.reduce((n, p) => n + coinOf(l, p, x, tax), 0), `${TIPS[x][1]}${pits.length ? ` Here: ${pits.join(', ')}.` : ''}`);
-});
-export const placeCoin = (l: Land, s: CampaignState, p: Place): AccountLine[] => coinLines(l, [p], s.economy!.taxes[holderOf(s, p)]);
+}), ...line('Markets', places.reduce((n, p) => n + market(l, p, tax, marketPercent(s, p)), 0), 'What markets bring on top. A market brings the more, the more coin its place gives without it.')];
+export const placeCoin = (l: Land, s: CampaignState, p: Place): AccountLine[] => coinLines(l, s, [p], s.economy!.taxes[holderOf(s, p)]);
 export const placeGrain = (l: Land, s: CampaignState, p: Place): AccountLine[] => [
   ...line('Farms', gives(l, p).grain, p.kind === 'town' ? 'The town\'s share of what the region grows.' : 'What the region grows, without the shares of its towns.'),
   ...line('Garrison', -sum(garrisonOf(s, p.id)), 'What the men inside eat. Ten men on foot eat 1 grain a turn. A rider and his horse eat as much as four men.'),
@@ -130,8 +134,8 @@ export function realm(l: Land, s: CampaignState): RealmView {
   const f = s.player, e = s.economy!, { s: after, trade } = expected(l, s), b = books(l, after, f), places = held(l, s, f), regions = places.filter(p => p.kind === 'capital').map(p => p.region), full = granary(l, s, f);
   return {
     treasury: e.treasury[f], tax: e.taxes[f],
-    taxes: Object.fromEntries(TAX_LEVELS.map(t => [t, { coin: places.reduce((n, p) => n + incomeOf(l, p, t), 0), men: regions.reduce((n, r) => n + growth(l, r, e.men[r] ?? 0, t), 0) }])) as Record<TaxLevel, { coin: number; men: number }>,
-    coin: [...coinLines(l, places, e.taxes[f]), ...line('Metal bought', trade.bought, 'Your cities send for copper or tin when they are short of bronze. This is the metal and its freight. Winter and bad roads make it dearer.'), ...line('Metal sold', trade.sold, 'For metal of yours that reaches its buyer, and your coin again for a caravan that has to turn back.'),
+    taxes: Object.fromEntries(TAX_LEVELS.map(t => [t, { coin: places.reduce((n, p) => n + incomeOf(l, s, p, t), 0), men: regions.reduce((n, r) => n + growth(l, r, e.men[r] ?? 0, t), 0) }])) as Record<TaxLevel, { coin: number; men: number }>,
+    coin: [...coinLines(l, s, places, e.taxes[f]), ...line('Metal bought', trade.bought, 'Your cities send for copper or tin when they are short of bronze. This is the metal and its freight. Winter and bad roads make it dearer.'), ...line('Metal sold', trade.sold, 'For metal of yours that reaches its buyer, and your coin again for a caravan that has to turn back.'),
       ...line('Court', -b.court, `A full treasury is soon spent on feasts, gifts and officials: ${COURT_PERCENT} of every 100 coin over ${HOARD} each turn.`)],
     grain: [
       ...line('Farms', b.farms, 'What your land grows. It is the same in every season.'), ...line('Armies', -b.armies, 'Ten men on foot eat 1 grain a turn. A rider and his horse eat as much as four men.'),
@@ -169,7 +173,7 @@ export function closeBooks(l: Land, start: CampaignState, news: News): CampaignS
       for (const a of start.armies) if (a.faction === f && !armyById(s, a.id)) news.add({ kind: 'hungry', hex: a.hex, army: a.id, text: `The ${a.name} has starved away.` });
     }
   }
-  return ready(l, change(s, { men: grown }), start.turn + 1, news);
+  return completed(l, ready(l, change(s, { men: grown }), start.turn + 1, news), start.turn + 1, news);
 }
 
 /** Those who have trained long enough join the garrison of their place. */
