@@ -2,27 +2,6 @@
   "version": 1,
   "listen": [
     {
-      "id": "map-music-1",
-      "title": "New: music for the campaign map",
-      "about": "It would play now and then while you look at the map, with silence between. Not in the game yet.",
-      "versions": [
-        {
-          "id": "a",
-          "label": "A",
-          "how": "Calm and wide, few notes: a harp, a flute, a far horn over a low held note.",
-          "file": "listen/map-music-a.mp3",
-          "loop": false
-        },
-        {
-          "id": "b",
-          "label": "B",
-          "how": "A slow pulse of travel: plucked strings, a hand drum and claps, with horn and flute above.",
-          "file": "listen/map-music-b.mp3",
-          "loop": false
-        }
-      ]
-    },
-    {
       "id": "map-seasons-1",
       "title": "New: a season begins",
       "about": "The same four notes, first in spring, then in winter. The game now uses A.",
@@ -431,6 +410,12 @@
     "news.bad": [
       "cues/news-bad-1.mp3",
       "cues/news-bad-2.mp3"
+    ],
+    "music.calm": [
+      "cues/music-calm-1.mp3"
+    ],
+    "music.travel": [
+      "cues/music-travel-1.mp3"
     ]
   }
 }

@@ -15,6 +15,8 @@ function browserStore(): Store | null { try { return typeof localStorage === 'un
 
 /** What the effects slider lets through where it starts. */
 export const DEFAULT_FX = DEFAULTS.fx ** 2;
+/** The same for the music slider. */
+export const DEFAULT_MUSIC = DEFAULTS.music ** 2;
 
 export class SoundSettings {
   private s: Stored = { ...DEFAULTS };
