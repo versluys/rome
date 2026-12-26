@@ -2080,6 +2080,63 @@
           ]
         }
       ]
+    },
+    "362": {
+      "changed": [
+        "Cities can build: barracks, range, stables, market, granary and shipyard, one at a time, for coin.",
+        "Barracks, range and stables decide who trains where. A tap on a type you cannot train leads to its building.",
+        "A city that is captured keeps its buildings, each one level lower."
+      ],
+      "watch": [
+        "Open Carmel, build its barracks to level 2, and train Heavy Infantry when they stand.",
+        "Look at the realm window: it names cities that could build."
+      ],
+      "questions": [
+        {
+          "id": "read",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "Do the icons and levels read at a glance on your phone?",
+          "options": [
+            "Yes",
+            "After a while",
+            "No"
+          ]
+        },
+        {
+          "id": "choice",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "Was it a real choice what to build?",
+          "options": [
+            "Yes",
+            "One thing was always best",
+            "It did not matter"
+          ]
+        },
+        {
+          "id": "price",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "How do the prices feel?",
+          "options": [
+            "Too cheap",
+            "Right",
+            "Too dear"
+          ]
+        },
+        {
+          "id": "work",
+          "type": "choice",
+          "ref": "watch.1",
+          "text": "Is building too much work each turn?",
+          "options": [
+            "No",
+            "A little",
+            "Yes, too much"
+          ]
+        }
+      ]
     }
   }
 }
