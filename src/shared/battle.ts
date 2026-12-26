@@ -115,6 +115,75 @@ export interface ArmySpec {
 /** A straight piece of wall on the field, end to end in metres. Nobody walks through it. Arrows and javelins fly over it. */
 export interface Wall { readonly x1: number; readonly z1: number; readonly x2: number; readonly z2: number }
 
+/**
+ * A city with a shut gate and what the attacker built before it (#373; Eric, Dec 26: "Gate, test hole ... sappers too"). Side 0 attacks
+ * and side 1 holds the walls, as ever. It goes with `BattleConfig.walls`, which leave one gap: the gate. Missing means that gap stands
+ * open, and such a battle is the same to the last bit as before there were gates.
+ */
+export interface SiegeSpec {
+  /** Strength of the gate: about 300 for a town and 600 for a capital. Axes, the ram and nothing else wear it down, and all of it falls at once. */
+  readonly gate: number;
+  /** Built in a season before the city. They take no place in the army: men of its foot work them. */
+  readonly ram?: true; readonly roof?: true;
+  /** Jars of fire the holder can throw from the gate. Missing means 2. */ readonly jars?: number;
+  /** The sandbox only: `orderBreach` drops a piece of wall at once, so that Eric can judge what a hole is worth. */ readonly trial?: true;
+}
+
+/** `shut`; `door`: only the small door in it stands open, for a sally; `down`: broken, a gap like today's. */
+export type GateState = 'shut' | 'door' | 'down';
+export interface GateView {
+  /** Middle of the gap and its width, metres. */ readonly x: number; readonly z: number; readonly width: number;
+  readonly state: GateState; /** What is left of its strength, and what it had. */ readonly strength: number; readonly full: number;
+  /** Seconds until it falls at the pace of now, or null while nobody works at it. */ readonly eta: number | null;
+  /** The watch above it, some 20 men who are drawn only and counted nowhere: false while arrows keep their heads down. */ readonly watch: boolean;
+  /** Jars of fire left. */ readonly jars: number;
+}
+
+/**
+ * A thing on the field that a unit of foot works: the ram, or the same roof without the trunk, under which sappers dig.
+ * `idle`: nobody has it. `rolling`: on its way. `working`: the ram strikes, the sappers dig. `ready`: the props stand and wait for
+ * `orderLight`. `lit`: the props burn and nothing stops it. `done`: its work is finished. `burned`: a black heap, for good.
+ */
+export interface EngineView {
+  readonly id: number; readonly kind: 'ram' | 'roof';
+  readonly x: number; readonly z: number; /** Radians, forward is (sin, cos). */ readonly facing: number;
+  readonly state: 'idle' | 'rolling' | 'working' | 'ready' | 'lit' | 'done' | 'burned';
+  /** Id of the unit that has it, or null; and its men at work under the roof, 24 at most. */ readonly unit: number | null; readonly crew: number;
+  readonly strength: number; readonly full: number; /** Seconds it still burns if nobody puts it out, or 0. */ readonly fire: number;
+  /** Seconds until it is there, or until its work is done, or null when that cannot be said. */ readonly eta: number | null;
+  /** The sappers' tunnel, from the roof to the middle of the piece of wall it goes to. */
+  readonly tunnel?: TunnelView;
+}
+export interface TunnelView {
+  readonly x: number; readonly z: number; readonly tx: number; readonly tz: number;
+  /** 0 to 1: how much is dug. The heap beside the roof grows with it, and that is all the holder sees. */ readonly dug: number;
+  /** The holder has heard them, so he may be shown where it goes. */ readonly heard: boolean;
+  /** Men of his dig against them and slow them. */ readonly countered: boolean;
+  /** Seconds until the wall falls, once the props burn. */ readonly falls: number | null;
+}
+
+/** A hole in the wall. Men climb over the rubble at half their pace and without a charge. */
+export interface BreachView {
+  readonly x: number; readonly z: number; readonly width: number; /** Battle time it fell. */ readonly t: number;
+  readonly by: 'sappers' | 'trial';
+}
+
+export interface SiegeState {
+  readonly gate: GateView; readonly engines: readonly EngineView[]; readonly breaches: readonly BreachView[];
+}
+
+/** What a unit is sent to. A piece of wall is named by any point on it: `wallPiece` tells which one that is. */
+export type SiegeTarget = { readonly kind: 'gate' } | { readonly kind: 'engine'; readonly id: number } | { readonly kind: 'wall'; readonly x: number; readonly z: number };
+/**
+ * What would come of `orderSiege`. `bring`: the unit rolls the ram to the gate, or the roof to where the tunnel starts. `cut`: axes at the
+ * gate. `shoot`: at the watch above it. `take`: it goes and takes up an engine nobody has. `wreck`: it goes at the enemy's engine.
+ * `sally`: the holder's men go out by the door at that engine. Null when the order means nothing.
+ */
+export interface SiegeWork {
+  readonly does: 'bring' | 'cut' | 'shoot' | 'take' | 'wreck' | 'sally';
+  /** Seconds until it is done, or null when that cannot be said. */ readonly eta: number | null;
+}
+
 /** What grows on a piece of ground, or that it is water. The numbers in `Ground.cover` count along this list. Same names and order as the battlefield files. */
 export const GROUND_COVER = ['grass', 'scrub', 'forest', 'oak', 'marsh', 'water', 'bare'] as const;
 export type GroundCover = (typeof GROUND_COVER)[number];
@@ -175,7 +244,7 @@ export interface StampedOrder { readonly tick: number; readonly kind: OrderKind;
 export type OrderKind =
   | 'orderMove' | 'orderAttack' | 'orderHalt' | 'orderNextWave' | 'setRun' | 'setFire' | 'setSkirm' | 'setGuard'
   | 'setLoose' | 'setSpecial' | 'setWidth' | 'turnUnits' | 'setGroup' | 'applyPreset'
-  | 'captainRally' | 'start' | 'setAI' | 'orderPlace';
+  | 'captainRally' | 'start' | 'setAI' | 'orderPlace' | 'orderSiege' | 'orderDrop' | 'orderLight' | 'orderFire' | 'orderBreach';
 
 /** Battle state. Read freely; change it only through SimApi orders. */
 export interface BattleState {
@@ -188,6 +257,8 @@ export interface BattleState {
   readonly zones?: readonly [DeployZone, DeployZone];
   /** Fighting strength per side, weighted by unit quality. */
   readonly str: readonly [number, number];
+  /** The gate, the engines and the holes of a battle with `BattleConfig.siege` (#373). Missing without one. */
+  readonly siege?: SiegeState;
   readonly [internal: string]: unknown;
 }
 
@@ -199,6 +270,8 @@ export interface BattleConfig {
   readonly matchup?: boolean;
   /** Missing means the open field. A replay needs the same walls. */
   readonly walls?: readonly Wall[];
+  /** Missing means that the gate in `walls` stands open. A replay needs the same. */
+  readonly siege?: SiegeSpec;
   /** Real ground (#229). Missing means the made-up rolling field, with none of the rules for slope and high ground. A replay needs the same ground. */
   readonly ground?: Ground;
   /** Half the width of the field, metres. Missing means 320. Not with `ground` or `walls`, which are cut for 320. A replay needs the same. */
@@ -262,4 +335,20 @@ export interface SimApi {
   setGroup(us: Units): number | false;
   applyPreset(us: Units, kind: string): void;
   captainRally(side: Side): void;
+
+  // A battle with `BattleConfig.siege` (#373). Any other ignores all of these. An order to a point beyond a shut gate stops before it.
+  /** Send units to the gate, to an engine or, with the sappers' roof, to a piece of wall. `siegeWork` tells beforehand what each would do. */
+  orderSiege?(us: Units, at: SiegeTarget): void;
+  /** What `orderSiege` would come to for this unit now. Changes nothing and is not logged. */
+  siegeWork?(u: Unit, at: SiegeTarget): SiegeWork | null;
+  /** Leave the ram or the roof where it stands. */
+  orderDrop?(us: Units): void;
+  /** Light the props in a tunnel that is dug. The wall above falls a minute later. */
+  orderLight?(engine: number): void;
+  /** The holder throws a jar of fire at whatever stands at his gate, the engine first. */
+  orderFire?(side: Side): void;
+  /** Drop the piece of wall at this point at once. Only with `SiegeSpec.trial`. */
+  orderBreach?(x: number, z: number): void;
+  /** The piece of wall nearest to a point that can be brought down, 14 m wide, or null when none is near: not close to the gate, a tower, a corner or an old hole. */
+  wallPiece?(x: number, z: number): Wall | null;
 }
