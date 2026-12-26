@@ -3,7 +3,7 @@
 // writes the two motion rows and blends the figure's shader needs, and his mud and blood.
 // Runs on sim time, so everything freezes when the battle is paused and replays the same way.
 import type { SoldierView } from '../sim-view';
-import { ACTIONS, STEPS } from '../style/troops/motion';
+import { STEPS } from '../style/troops/motion';
 import type { Action, MotionTable } from '../style/troops/motion';
 import { fallSign } from './knockdown';
 
@@ -71,7 +71,7 @@ export class Mover {
     if (dn > 0 && !mt) {
       if (dn > this.downLast[i]! + 1e-3) { hit = dn > this.downLast[i]! + 0.5; this.down0[i] = dn; this.dir[i] = fallSign(s.vx, s.vz, s.a); if (hit) this.mud[i] = Math.min(0.6, this.mud[i]! + 0.35); }
       this.downLast[i] = dn; this.act[i] = null;
-      const face = this.dir[i]! > 0, since = this.down0[i]! - dn, rise = ACTIONS.riseBack.s;
+      const face = this.dir[i]! > 0, since = this.down0[i]! - dn, rise = M.time.riseBack.s;
       if (dn < rise) row = this.pick(M, face ? 'riseFront' : 'riseBack', 1 - dn / rise);
       else row = this.pick(M, face ? 'dieFront' : 'dieBack', 0.18 + since / 0.42); // thrown: over in under half a second
       up = low = 1; this.up[i] = this.low[i] = Math.min(1, Math.max(this.up[i]!, since * 9));
@@ -83,7 +83,7 @@ export class Mover {
         this.act[i] = 'strikeA'; this.at[i] = 0; this.wait[i] = THRUST_S[0] + THRUST_S[1] * rand(i, 40 + (this.seq++ & 1023));
       }
       const a = this.act[i]!;
-      if (a) { row = this.pick(M, a, this.at[i]! / ACTIONS[a].s); up = 1; }
+      if (a) { row = this.pick(M, a, this.at[i]! / M.time[a].s); up = 1; }
       else if (fight && s.state !== 'rout') { row = this.pick(M, 'guard', ph); up = 1; }
       low = up && !mt ? 1 - Math.min(1, Math.max(0, (v - 0.25) / 0.5)) : 0;
       this.up[i] = toward(this.up[i]!, up, dt * (a ? 11 : 6)); this.low[i] = toward(this.low[i]!, low, dt * 7);
@@ -99,15 +99,15 @@ export class Mover {
 
   /** Start, run and end his current action. */
   private advance(i: number, s: SoldierView, M: MotionTable, dt: number, ticking: boolean, struck: boolean, aiming: boolean, loosed: boolean): void {
-    const a = this.act[i]!, blow = a === 'strikeA' || a === 'strikeB', miss: Action | null = M.at.shoot ? 'shoot' : M.at.throw ? 'throw' : null;
-    if (a) { this.at[i] = this.at[i]! + dt; if (this.at[i]! >= ACTIONS[a].s) this.act[i] = null; }
+    const TIME = M.time, a = this.act[i]!, blow = a === 'strikeA' || a === 'strikeB', miss: Action | null = M.at.shoot ? 'shoot' : M.at.throw ? 'throw' : null;
+    if (a) { this.at[i] = this.at[i]! + dt; if (this.at[i]! >= TIME[a].s) this.act[i] = null; }
     if (s.state === 'rout') { if (a !== 'block') this.act[i] = null; return; }
     // a blow is wound up so that it lands when the sim says it does
     const next: Action = rand(i, 30 + Math.floor((s.cd ?? 0) * 997) % 97) < 0.5 ? 'strikeA' : 'strikeB';
-    if (struck && !(blow && Math.abs(this.at[i]! - ACTIONS[a].hit) < 0.25)) { this.act[i] = next; this.at[i] = ACTIONS[next].hit; }
-    else if (ticking && !blow && s.cd > 0 && s.cd < ACTIONS[next].hit) { this.act[i] = next; this.at[i] = ACTIONS[next].hit - s.cd; }
+    if (struck && !(blow && Math.abs(this.at[i]! - TIME[a].hit) < 0.25)) { this.act[i] = next; this.at[i] = TIME[next].hit; }
+    else if (ticking && !blow && s.cd > 0 && s.cd < TIME[next].hit) { this.act[i] = next; this.at[i] = TIME[next].hit - s.cd; }
     if (!miss) return;
-    const T = ACTIONS[miss];
+    const T = TIME[miss];
     if (loosed && this.act[i] === miss) { this.at[i] = T.hit; return; }
     if (this.act[i] === miss && this.at[i]! < T.hit) { // holds his aim until the sim lets fly; gives up if the target is gone
       this.at[i] = Math.min(this.at[i]!, T.hit - 0.03); this.stall[i] = aiming ? 0 : this.stall[i]! + dt; if (this.stall[i]! > 0.6) this.act[i] = null;

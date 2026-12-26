@@ -90,6 +90,7 @@ export function weigh(R: Rig, part: Part, p: V3): Weights {
       }
       return [[B.pelvis, 1 - k], [B.thighR, a], [B.thighL, c]].filter(w => w[1]! > 0.004) as unknown as Weights;
     }
+    case 'bell': { const k = 0.55 * smooth(0.98, 0.60, y), r = smooth(-0.30, 0.30, x); return [[B.pelvis, 1 - k], [B.thighR, k * r], [B.thighL, k * (1 - r)]].filter(w => w[1]! > 0.004) as unknown as Weights; }
     case 'pelt': { const k = 0.6 * smooth(0.17, 0.34, Math.abs(x)); return two(B.chest, x > 0 ? B.armR : B.armL, k); } // lies on the shoulders and gives a little with the arms
     case 'cloak': return two(B.chest, B.prop2, smooth(1.36, 0.95, y));
     case 'prop1': return R.weapon === 'bow' ? two(B.handL, B.prop1, clamp(1 - Math.abs(p[1] - R.nock[1]) / 0.72, 0, 1)) : [[B.prop1, 1]];

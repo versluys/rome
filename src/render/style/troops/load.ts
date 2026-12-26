@@ -102,9 +102,10 @@ normalUpdated = vec3(dot(mr0.xyz, normal), dot(mr1.xyz, normal), dot(mr2.xyz, no
  * and the size of his wound (0 while he lives). The stains are drawn on the model at rest, so they move with him.
  */
 class SurfacePlugin extends MaterialPluginBase {
-  constructor(m: StandardMaterial) { super(m, 'TroopSurface', 210, { TROOPSURFACE: false }); this._enable(true); }
+  /** `mirror`: burnished iron, that throws back the sky and the sun harder than any other unit's (the Sealed Men, #359). */
+  constructor(m: StandardMaterial, private readonly mirror = false) { super(m, 'TroopSurface', 210, { TROOPSURFACE: false, TROOPMIRROR: false }); this._enable(true); }
   override getClassName(): string { return 'SurfacePlugin'; }
-  override prepareDefines(d: Record<string, unknown>): void { d.TROOPSURFACE = true; }
+  override prepareDefines(d: Record<string, unknown>): void { d.TROOPSURFACE = true; d.TROOPMIRROR = this.mirror; }
   override getCustomCode(type: string): { [k: string]: string } | null {
     if (type !== 'fragment') return null;
     return {
@@ -142,7 +143,17 @@ if (vDirt.x + vDirt.y > 0.01) {
   float sun = pow(max(dot(R, normalize(vec3(0.42, 0.84, -0.34))), 0.0), mix(6.0, 42.0, g));
   float rim = pow(1.0 - max(dot(normalW, viewDirectionW), 0.0), 4.0) * 0.12;
   vec3 tint = mix(vec3(1.0), baseColor.rgb * 1.25, 0.94);
+#ifdef TROOPMIRROR
+  // a hard horizon: earth, a dark line, then a bright sky that deepens overhead; and the sun breaks on it in points
+  // (seen from high up a real mirror would show only grass: the horizon is lifted with the camera, so they stay bright pillars)
+  float ry = R.y + 0.62 * max(viewDirectionW.y - 0.15, 0.0);
+  sky = mix(vec3(0.32, 0.31, 0.22), vec3(0.15, 0.16, 0.19), smoothstep(-0.55, -0.04, ry));
+  sky = mix(sky, mix(vec3(1.46, 1.46, 1.42), vec3(0.56, 0.72, 0.98), smoothstep(0.25, 0.95, ry)), smoothstep(-0.06, 0.14, ry));
+  float sd = max(dot(R, normalize(vec3(0.42, 0.84, -0.34))), 0.0);
+  color.rgb = mix(color.rgb, color.rgb * 0.30 + sky * tint * 0.86, smoothstep(0.55, 0.95, g) * 0.86) + vec3(1.0, 0.97, 0.88) * g * (0.42 * pow(sd, 9.0) + 1.6 * pow(sd, 90.0));
+#else
   color.rgb = mix(color.rgb, color.rgb * 0.38 + sky * tint * 0.80, g * 0.72) + tint * sun * g * 0.9 + sky * rim * (0.3 + g);
+#endif
 }
 `,
     };
@@ -157,7 +168,7 @@ export function troopMaterial(scene: Scene, id: FigureId, dead = false): Standar
   const name = `motion-${id}`, had = scene.getTextureByName(name) as RawTexture | null;
   const tex = had ?? new RawTexture(t.data, t.bones * 3, t.rows, Constants.TEXTUREFORMAT_RGBA, scene, false, false, Texture.NEAREST_SAMPLINGMODE, Constants.TEXTURETYPE_FLOAT);
   tex.name = name;
-  new MotionPlugin(m).tex = tex; new SurfacePlugin(m);
+  new MotionPlugin(m).tex = tex; new SurfacePlugin(m, !!troop(id).mirror);
   return m;
 }
 

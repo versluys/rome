@@ -19,8 +19,8 @@ import { Mover, rand } from './mover';
 import type { Marks } from './mover';
 import { Pools } from './pools';
 import { kitCode } from './smithed';
-import { ACTIONS } from '../style/troops/motion';
 import type { Action } from '../style/troops/motion';
+import { troop } from '../style/troops/roster';
 import { downAmount, fallSign, LIE_LIFT, LIE_PITCH, thrownHeight } from './knockdown';
 
 type HeightFn = (x: number, z: number) => number;
@@ -34,6 +34,7 @@ type HeightFn = (x: number, z: number) => number;
 interface LiveMesh {
   readonly crowd: Crowd; readonly list: readonly SoldierView[]; readonly alt: Crowd | null; readonly usingAlt: Uint8Array; readonly zeroed: Uint8Array;
   readonly downT: Float32Array; readonly downLast: Float32Array; readonly fall: Int8Array; readonly dustT: Float32Array;
+  /** How far the men of a wild unit stray from their places, metres; and how far each has strayed now, 0 to 1. */ readonly loose: number; readonly stray: Float32Array;
   /** Poses, mud and blood of the baked figures (#207); null for the box figures, which only tip over. */ readonly mover: Mover | null;
 }
 /** Corpses of one type and side; n grows as soldiers die. */
@@ -48,6 +49,9 @@ interface MissileMesh { readonly mesh: Mesh; readonly buf: Float32Array; readonl
 
 /** A baked figure falling: which fall it is, when it began and how far into it a man already down starts. */
 interface Fall { readonly crowd: TroopCrowd; readonly idx: number; readonly t0: number; readonly from: number; readonly act: Action; readonly x: number; readonly z: number; readonly a: number; readonly gx: number; readonly gz: number }
+
+/** Units that keep no ranks (the Mourned): how far man i stands from his place, along x (0) or z (1); 2 is a turn. It fades when he fights, so blows are drawn where they fall. */
+const strayed = (L: LiveMesh, i: number, k: number): number => (L.loose ? L.loose * 2 * (rand(i, 50 + k) - 0.5) * L.stray[i]! : 0);
 
 export class Armies {
   private live: LiveMesh[] = [];
@@ -135,7 +139,7 @@ export class Armies {
       const lm: LiveMesh = {
         mover: view ? new Mover(n) : null,
         crowd: crowd(false), list, alt, usingAlt: new Uint8Array(n), zeroed: new Uint8Array(n),
-        downT: new Float32Array(n), downLast: new Float32Array(n), fall: new Int8Array(n), dustT: new Float32Array(n),
+        downT: new Float32Array(n), downLast: new Float32Array(n), fall: new Int8Array(n), dustT: new Float32Array(n), loose: view ? troop(man).loose ?? 0 : 0, stray: new Float32Array(n).fill(1),
       };
       this.live.push(lm); list.forEach((s, i) => this.slot.set(s, [lm, i]));
       this.corpses.push(corpse);
@@ -154,8 +158,9 @@ export class Armies {
       const list = L.list, lb = L.crowd.buf, ab = L.alt ? L.alt.buf : null;
       for (let i = 0; i < list.length; i++) {
         const s = list[i]!, o = i * 16;
+        if (L.loose && s.alive) L.stray[i] = Math.max(0, Math.min(1, L.stray[i]! + (s.state === 'fight' || s.down > 0 ? -3 : 1) * dt));
         if (!s.alive) { if (!L.zeroed[i]) { lb.fill(0, o, o + 16); if (ab) ab.fill(0, o, o + 16); L.zeroed[i] = 1; } continue; }
-        shadows?.add(H, s.x + s.vx * lead, s.z + s.vz * lead, s.u.T.mounted ? 1.15 : 0.55, s.a, !!s.u.T.mounted);
+        shadows?.add(H, s.x + s.vx * lead + strayed(L, i, 0), s.z + s.vz * lead + strayed(L, i, 1), s.u.T.mounted ? 1.15 : 0.55, s.a, !!s.u.T.mounted);
         const dn = s.down > 0 ? s.down : 0;
         const useAlt = !!ab && s.u.form === 'testudo' && s.rank > 0 && s.state !== 'rout' && !dn;
         if (useAlt !== !!L.usingAlt[i]) { (useAlt ? lb : ab!).fill(0, o, o + 16); L.usingAlt[i] = useAlt ? 1 : 0; }
@@ -207,7 +212,7 @@ export class Armies {
       if (p >= 1) this.dying.splice(i, 1);
     }
     for (let i = this.falls.length - 1; i >= 0; i--) {
-      const f = this.falls[i]!, p = Math.min(1, f.from + (t - f.t0) / ACTIONS[f.act].s), at = f.crowd.motion.at[f.act]!, k = Math.max(0, (p - 0.3) / 0.6), o = f.idx * 4;
+      const f = this.falls[i]!, p = Math.min(1, f.from + (t - f.t0) / f.crowd.motion.time[f.act].s), at = f.crowd.motion.at[f.act]!, k = Math.max(0, (p - 0.3) / 0.6), o = f.idx * 4;
       setG(f.crowd.buf, f.idx * 16, f.x, H(f.x, f.z), f.z, f.a, f.gx, f.gz, Math.min(1, k));
       f.crowd.anim[o] = f.crowd.anim[o + 1] = at[0] + Math.min(at[1] - 1, Math.floor(p * at[1])); f.crowd.anim[o + 2] = f.crowd.anim[o + 3] = 1;
       if (p >= 1) this.falls.splice(i, 1);
@@ -247,8 +252,8 @@ export class Armies {
       this.bits!.clods(s.x - Math.sin(s.a) * 0.8, y, s.z - Math.cos(s.a) * 0.8, s.a, t, s.surge > 0 ? 4 : churn > 0.2 ? 3 : 2);
       if (s.surge > 0) this.dust.puff(s.x - Math.sin(s.a) * 0.9, y, s.z - Math.cos(s.a) * 0.9, t, 2);
     } else if (t < L.dustT[i]! - 2) L.dustT[i] = 0;
-    const x = s.x + s.vx * this.lead, z = s.z + s.vz * this.lead;
-    setY(crowd.buf, i * 16, x, this.lead ? H(x, z) : y, z, s.a);
+    const x = s.x + s.vx * this.lead + strayed(L, i, 0), z = s.z + s.vz * this.lead + strayed(L, i, 1);
+    setY(crowd.buf, i * 16, x, this.lead || L.loose ? H(x, z) : y, z, s.a + strayed(L, i, 2) * 0.35);
   }
 
   private readonly marks: Marks = {
@@ -261,13 +266,13 @@ export class Armies {
 
   /** A man of the baked figures has died: pick his fall, open the wound, and stain whoever stands over him. */
   private fell(s: SoldierView, crowd: TroopCrowd, idx: number, t: number): void {
-    const H = this.H, h = H(s.x, s.z), q = this.slot.get(s), mt = !!s.u.T.mounted, m = q?.[0].mover, lying = m && q ? m.lying(q[1]) : 0, pick = rand(idx, 3), o = idx * 4;
+    const H = this.H, q = this.slot.get(s), X = s.x + (q ? strayed(q[0], q[1], 0) : 0), Z = s.z + (q ? strayed(q[0], q[1], 1) : 0), h = H(X, Z), mt = !!s.u.T.mounted, m = q?.[0].mover, lying = m && q ? m.lying(q[1]) : 0, pick = rand(idx, 3), o = idx * 4;
     const act: Action = mt ? (s.dieDir > 0 ? 'fallL' : 'fallR') : lying ? (lying > 0 ? 'dieFront' : 'dieBack') : s.dieDir > 0 ? (pick < 0.6 ? 'dieFront' : 'dieSide') : pick < 0.45 ? 'dieBack' : pick < 0.8 ? 'dieSpin' : 'dieSide';
-    this.falls.push({ crowd, idx, t0: t, from: lying ? 0.85 : 0, act, x: s.x, z: s.z, a: s.a, gx: (H(s.x + 0.7, s.z) - H(s.x - 0.7, s.z)) / 1.4, gz: (H(s.x, s.z + 0.7) - H(s.x, s.z - 0.7)) / 1.4 });
+    this.falls.push({ crowd, idx, t0: t, from: lying ? 0.85 : 0, act, x: X, z: Z, a: s.a, gx: (H(X + 0.7, Z) - H(X - 0.7, Z)) / 1.4, gz: (H(X, Z + 0.7) - H(X, Z - 0.7)) / 1.4 });
     if (crowd.kit) crowd.kit[idx] = kitCode(s.u.kit); // he falls in what he wore
     crowd.dirt[o] = Math.min(1, (m && q ? m.mud[q[1]]! : 0.1) + 0.22); crowd.dirt[o + 1] = Math.min(1, (m && q ? m.blood[q[1]]! : 0) + 0.35); crowd.dirt[o + 2] = rand(idx, 11) * 9; crowd.dirt[o + 3] = 0.6 + 0.5 * rand(idx, 4);
-    this.mire!.bleed(s.x, s.z, mt ? 0.36 : 0.20); this.pools!.add(s.x - Math.sin(s.a) * (act === 'dieBack' ? 0.6 : 0) + Math.sin(s.a) * (act === 'dieFront' ? 0.6 : 0), s.z - Math.cos(s.a) * (act === 'dieBack' ? 0.6 : 0) + Math.cos(s.a) * (act === 'dieFront' ? 0.6 : 0), t, mt ? 1.25 : 0.68);
-    this.bits!.blood(s.x, h, mt ? 1.5 : 1.2, s.z, s.a + (s.dieDir > 0 ? 0 : Math.PI), t, 12);
+    this.mire!.bleed(X, Z, mt ? 0.36 : 0.20); this.pools!.add(X - Math.sin(s.a) * (act === 'dieBack' ? 0.6 : 0) + Math.sin(s.a) * (act === 'dieFront' ? 0.6 : 0), Z - Math.cos(s.a) * (act === 'dieBack' ? 0.6 : 0) + Math.cos(s.a) * (act === 'dieFront' ? 0.6 : 0), t, mt ? 1.25 : 0.68);
+    this.bits!.blood(X, h, mt ? 1.5 : 1.2, Z, s.a + (s.dieDir > 0 ? 0 : Math.PI), t, 12);
     for (const [e, [L, j]] of this.slot) if (e.alive && e.side !== s.side && e.state === 'fight' && (e.x - s.x) ** 2 + (e.z - s.z) ** 2 < 4) L.mover?.splash(j, 0.06 + 0.12 * rand(j, idx));
   }
 }

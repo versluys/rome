@@ -136,6 +136,8 @@ function eastSlots(id: FigureId): Record<string, Slot> {
     shaft: { tex: () => memo('wo', () => woodTex(S, hexc('#94704a'), 39).albedo), tile: 0.3, gloss: 0.06 }, bone: { rgb: hexc('#d8cdb0'), gloss: 0.1 }, fletch: { rgb: ba ? TURQ : SUN, gloss: 0 },
     bronze: metal('br', '#c48f42', '#5e3f1c', 0.9, 25), gold: metal('go', '#eeb038', '#96661c', 0.9, 27), silver: metal('si', '#d3d5d8', '#80848c', 0.95, 28),
     iron: metal('ir', '#8d9097', '#4a4640', 0.7, 21), steel: metal('st', '#c3c7cf', '#7c8088', 1, 23), mail: metal('ma', '#7d8087', '#3c3d44', 0.42, 31), bard: metal('bd', '#e2e3e4', '#a3a6ab', 0.62, 24),
+    // Sealed Men: the brightest iron on the field, and no skin: what shows of the hands is a gauntlet
+    ...(id === 'al_sealed' && { skin: metal('gau', '#aeb4c0', '#6c727e', 0.9, 33), plate: metal('pl', '#dfe7f3', '#97a3b7', 1, 34), strap: metal('sp', '#8a909c', '#4e535d', 0.8, 35), rivet: metal('rv', '#c9ced8', '#7c828e', 1, 36), hole: { rgb: hexc('#08090b'), gloss: 0 } }),
     crest: { rgb: hexc(ba ? (general ? '#f0ece2' : '#1c1a1e') : sun), gloss: 0.1 },
     shieldWard: { at: ward, gloss: 0.16 }, shieldMid: { at: midShield, gloss: 0.12 }, shieldHide: { at: hideShield, gloss: 0.05 }, shieldSun: { at: sunShield, gloss: 0.12 }, shieldPalm: { at: palmShield, gloss: 0.06 }, shieldBuckler: { at: buckler, gloss: 0.12 },
     shieldRound: { at: ba ? smallBasin : smallSouth, gloss: 0.14 }, shieldBack: { rgb: hexc(id === 'ta_levy' ? '#6b5540' : ba ? '#2c2c34' : '#e6dcc0'), gloss: 0.04 },
@@ -172,6 +174,8 @@ function slots(id: FigureId): Record<string, Slot> {
     iron: metal('ir', '#8d9097', '#4a4640', 0.7, 21), steel: metal('st', '#c3c7cf', '#7c8088', 1, 23),
     scale: metal('sc', id === 'rr_legate' ? '#cfccc2' : '#c8924a', id === 'rr_legate' ? '#77756f' : '#5f3c1a', 0.8, 29),
     mail: metal('ma', '#70737a', '#33343a', 0.42, 31),
+    // the Mourned: chalk for skin (elite.ts paints the black), limed hair, yew, whalebone, black cord
+    ...(id === 'hc_mourned' && { skin: { rgb: hexc('#f0ece2'), gloss: 0.05 }, hair: { rgb: hexc('#f1ecdf'), gloss: 0.06 }, yew: { tex: () => memo('yew', () => woodTex(S, hexc('#7d3d20'), 41).albedo), tile: 0.3, gloss: 0.16 }, bone: { rgb: hexc('#efe8d4'), gloss: 0.16 }, cord: { rgb: hexc('#1b1a1c'), gloss: 0.05 }, leather: { rgb: hexc('#232024'), gloss: 0.1 }, iron: metal('bk', '#5b616b', '#2e323a', 0.7, 42), linen: cl('gl', '#ddd5c2', 52) }),
     crest: { rgb: hexc('#c8202a'), gloss: 0.1 },
     shieldRiver: { at: tallRiver, gloss: 0.16 },
     shieldClans: { at: ovalClan, gloss: 0.12 },

@@ -63,4 +63,16 @@ describe('soldier motion (#207)', () => {
   it('puts a blow at its furthest reach at the moment it lands', () => {
     for (const id of ['heavy', 'warband', 'hc_torc', 'cl_ward', 'ta_hinge', 'al_axe', 'al_quarry'] as const) { const T = tables.get(id)!, R = rigOf(id), [r, n] = T.at.strikeA!; let best = 0, z = -9; for (let i = 0; i < n; i++) { const q = at(T, r + i, B.handR, R.handR.c)[2]; if (q > z) { z = q; best = i; } } expect(Math.abs(best / (n - 1) - ACTIONS.strikeA.hit / ACTIONS.strikeA.s)).toBeLessThan(0.12); expect(z).toBeGreaterThan(0.5); }
   });
+  it('gives the slow weapons of the elites time to rise, and lands them when the table says (#359)', () => {
+    for (const id of ['al_sealed', 'hc_mourned'] as const) {
+      const T = tables.get(id)!, R = rigOf(id), [r, n] = T.at.strikeA!, at = (row: number): [number, number] => { const o = (r + row) * T.bones * 12 + B.prop1 * 12, d = T.data, p = [0, 1, 2].map(i => R.handR.c[i]! + 0.6 * R.handR.g[i]!); return [d[o + 4]! * p[0]! + d[o + 5]! * p[1]! + d[o + 6]! * p[2]! + d[o + 7]!, d[o + 8]! * p[0]! + d[o + 9]! * p[1]! + d[o + 10]! * p[2]! + d[o + 11]!]; };
+      expect(T.time.strikeA.hit, id).toBeGreaterThan(0.5); let top = 0, hi = -9; for (let i = 0; i < n; i++) { const y = at(i)[0]; if (y > hi) { hi = y; top = i; } }
+      const hit = Math.round(T.time.strikeA.hit / T.time.strikeA.s * (n - 1)); expect(hi, `${id} over his head`).toBeGreaterThan(1.95); expect(top, id).toBeLessThan(hit); expect(at(hit)[1], `${id} reaches ahead`).toBeGreaterThan(0.9); expect(at(hit)[0], id).toBeLessThan(1.4);
+    }
+  });
+  it('keeps both fists of the Mourned on the club, walking, running and striking', () => {
+    const T = tables.get('hc_mourned')!, R = rigOf('hc_mourned'), grip = (o: number, b: number, c: readonly number[]): number[] => [0, 1, 2].map(i => { const q = o + b * 12 + i * 4, d = T.data; return d[q]! * c[0]! + d[q + 1]! * c[1]! + d[q + 2]! * c[2]! + d[q + 3]!; });
+    const rows = [...Array.from({ length: T.speeds.length * STEPS }, (_, i) => i), ...(['guard', 'strikeA', 'strikeB', 'block'] as const).flatMap(a => Array.from({ length: T.at[a]![1] }, (_, i) => T.at[a]![0] + i))];
+    for (const row of rows) { const o = row * T.bones * 12, l = grip(o, B.handL, R.handL.c), c = grip(o, B.prop1, R.handL.c); expect(Math.hypot(l[0]! - c[0]!, l[1]! - c[1]!, l[2]! - c[2]!), `row ${row}`).toBeLessThan(0.05); }
+  });
 });
