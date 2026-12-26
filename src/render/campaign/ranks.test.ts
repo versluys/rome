@@ -40,6 +40,14 @@ describe('the orders a panel offers', () => {
     const [one, two] = mine(g) as [OwnArmy, OwnArmy];
     expect(armyOffers(api, g.s, two, [], [one], seat(g))).toEqual({ list: [], no: `${shortName(one)} cannot join: an army has at most 20 units, and this would be 22.` });
   });
+  it('names the city as the reason when it has no room for one more elite, and not the army that would be left (#359)', () => {
+    const g = game(), a = mine(g)[0]!, here = seat(g), E = 'ta_whistle', men = 30, full = /^A city has room for one elite unit, .* would have 2\.$/, army = g.s.armies.find(x => x.id === a.id)!, plain = army.units.filter(u => u.id !== army.units[0]!.id).slice(0, 2);
+    const set = (units: typeof army.units): OwnArmy => { g.s = { ...g.s, nextId: 9100, garrisons: { ...g.s.garrisons, [here.id]: [{ id: 9000, t: E, name: 'Whistling Bows', men }] }, armies: g.s.armies.map(x => (x.id === a.id ? { ...x, units } : x)) }; return mine(g).find(x => x.id === a.id)!; };
+    const elite = { id: 9001, t: E, name: 'Whistling Bows', men }, no = (x: OwnArmy, picked: number[]) => armyOffers(api, g.s, x, picked, [], here).no;
+    expect(no(set([army.units[0]!, elite, ...plain]), [9001])).toMatch(full); // beside its general
+    const led = set([elite, ...plain]);
+    expect(no(led, led.units.map(u => u.id)), 'the whole army of a captain').toMatch(full); expect(no(led, [9001]), 'the button is not just missing').toMatch(full);
+  });
   it('lets an army hold its ground, and go again, but asks nothing in his own city, where it holds anyway (#301)', () => {
     const g = game();
     expect(armyOffers(api, g.s, mine(g)[0]!, [], [], seat(g)).list).toEqual([]);

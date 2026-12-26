@@ -8,7 +8,7 @@ import { FACTION_IDS } from './style/palettes';
 import type { FactionId } from './style';
 
 /** The elite of each faction, and the unit of its starting army that makes room for it, as in the battles it was tuned in. */
-const ELITE: Readonly<Record<FactionId, readonly [elite: string, name: string, instead: string]>> = {
+export const ELITE: Readonly<Record<FactionId, readonly [elite: string, name: string, instead: string]>> = {
   valley: ['rr_bolts', 'Long Bolts', 'archer'], basin: ['ta_whistle', 'Whistling Bows', 'ta_dust'],
   southland: ['al_sealed', 'Sealed Men', 'al_axe'], cascadia: ['hc_mourned', 'The Mourned', 'hc_torc'],
 };

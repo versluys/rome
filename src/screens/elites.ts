@@ -33,7 +33,7 @@ const LORE: Readonly<Record<string, Lore>> = {
   rr_bolts: { pic: bolts, saying: 'They built the bridge at noon. At dusk they turned its winches on the far bank.', is: `Bridge builders with bolt shooters. They hit through armor from ${typeOf('rr_bolts')!.mis!.range} m, farther than any bow.`, loses: 'Beaten by horse that reaches them, and by Legions.' },
   ta_whistle: { pic: whistle, saying: 'The captain\u2019s arrow screams. Where it lands, thirty more are already on the way.', is: 'Horse archers. They shoot as they ride, and stay out of reach.', loses: 'Beaten by archers on foot, and by a phalanx or Legions they cannot get away from.' },
   al_sealed: { pic: sealed, saying: 'The smith closes them in at dawn. Only he can let them out.', is: 'Men shut in iron from head to foot. Arrows and most foot can hardly hurt them.', loses: 'Beaten by heavy horse, by clubs, and by two units at once.' },
-  hc_mourned: { pic: mourned, saying: 'Their funeral was held before they left. Nobody is waiting for them.', is: 'Clubs swung with both hands. One charge of theirs breaks the best foot there is.', loses: 'Beaten by a phalanx, and by any two units that work together.' },
+  hc_mourned: { pic: mourned, saying: 'Their funeral was held before they left. Nobody is waiting for them.', is: 'Clubs swung with both hands. They hit hardest in the charge, and most foot cannot stand it.', loses: 'Beaten by Legions, Warbands and Ward Shields that hold, and by any two units that work together.' },
 };
 export const loreOf = (t: string): Lore | undefined => LORE[t];
 /** The men themselves. */

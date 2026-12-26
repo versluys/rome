@@ -44,7 +44,7 @@ export function outfit(T, kit?: Kit) {
 export const IRON = 14, WEARY_FREE = 60, WEARY_GROW = 120, WEARY_DEF = 6, WEARY_REST = 2, IRON_UP = 3;
 /**
  * The last men of a fight with an elite (#359): once one side is down to LAST_MEN, everybody within LAST_NEAR metres goes straight at the
- * other. In their ranks a Legion and the last of the Mourned, who never run, walked round each other for ever.
+ * other. In their ranks a Legion and the last of the Mourned, who hardly ever run, walked round each other for ever.
  */
 export const LAST_MEN = 3, LAST_NEAR = 8;
 export function lastFew(a, b): boolean { return !!(a.T.elite || b.T.elite) && Math.min(a.n, b.n) <= LAST_MEN; }
@@ -1938,7 +1938,8 @@ export const SIM = (() => {
     const o = u.order;
     u.paced = false;
     if (rides(T) && u.mark && !u.engaged && o.kind === 'attack' && unitAmmo(u) <= 0) { u.mark = null; halt(u); return; } // the last arrow is gone: the hunt is over, and nobody charges for it (#359)
-    if (rides(T) && u.skirmish && !u.engaged && o.kind !== 'move' && unitAmmo(u) > 0) rideOn(u, dt);
+    // Told not to shoot, or to guard, they keep their place like everybody else. Otherwise a last unit that may not shoot would ride away without end.
+    if (rides(T) && u.skirmish && !u.engaged && o.kind !== 'move' && unitAmmo(u) > 0 && (o.kind === 'attack' || (u.fireAtWill && !u.guard))) rideOn(u, dt);
     else if (o.kind === 'move') {
       if (u.engaged && !(o.disengage && S.t < o.disengage) && !surging(u)) halt(u, S.nav && pressing(u, o.x, o.z) ? o : undefined);
       else {

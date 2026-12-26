@@ -49,6 +49,9 @@ export interface UnitView extends Unit {
   /** On the general's guard (class 'cap'): the soldier carrying the banner, the general or the officer who took it up. May be dead (#43). */
   readonly capSoldier?: SoldierView | null;
   /** How far its machines are set up, 0 to 1 (Long Bolts, #359). Always 0 for others. */ readonly rested: number;
+  /** Friends or the ground are in the way of its machines; and the tick in which it last packed them up. */ readonly masked: boolean; readonly packT: number;
+  /** On the march. */ readonly moving: boolean;
+  /** Seconds men in iron have fought without a rest (Sealed Men, #359). Above `WEARY_FREE` their guard sinks. 0 for others. */ readonly weary: number;
   /** The unit it shoots at now. */ readonly fireTarget: UnitView | null;
 }
 

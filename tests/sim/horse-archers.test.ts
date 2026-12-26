@@ -22,6 +22,17 @@ const gap = (u: Inner, o: Inner) => Math.min(...o.soldiers.filter(s => s.alive).
 const pair = (foe: string, seed = 1, z = 60): BattleConfig => ({ seed, matchup: true, armies: [army(at('ta_whistle', 0, -60)), army(at(foe, 0, z))] });
 const turn = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
 
+describe('told to stay', () => {
+  it('with Guard, or without Fire at will, they keep their place, and otherwise they ride away', () => {
+    const far = (how: (u: Unit) => void): number => { begin(pair('rr_marine')); how(asUnit(U(0))); SIM.orderAttack([asUnit(U(1))], asUnit(U(0))); const x = U(0).mx, z = U(0).mz; let d = 0; run(40, () => { if (!U(0).engaged && U(0).n === 36) d = Math.max(d, Math.hypot(U(0).mx - x, U(0).mz - z)); }); return d; };
+    expect(far(() => undefined)).toBeGreaterThan(25); expect(far(u => SIM.setGuard([u], true))).toBeLessThan(10); expect(far(u => SIM.setFire([u], false))).toBeLessThan(10);
+  });
+  it('a last unit that may not shoot does not ride away from the enemy for ever', () => {
+    begin({ seed: 1, matchup: true, armies: [army(at('ta_whistle', 0, -60)), army(at('warband', -40, 60), at('heavy', 0, 60), at('al_kiln', 60, 60))] }, false, true); SIM.setFire([asUnit(U(0))], false);
+    run(400); expect(SIM.S.over).toBe(true);
+  }, 30_000);
+});
+
 describe('shooting while they ride', () => {
   it('only the Whistling Bows do', () => { expect(Object.keys(T).filter(t => rides(T[t]!))).toEqual(['ta_whistle']); });
   it('most arrows leave from a moving horse, many of them backward, and foot that comes after them never gets there', () => {

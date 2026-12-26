@@ -7,7 +7,7 @@ import { drawEliteSign, ELITE_ICON } from '../style/elite-sign';
 import { cardTips, rosterHtml } from '../campaign/roster';
 import { unitsOf } from '../campaign/seen';
 import type { CampaignUnit } from '../../shared/campaign';
-import { eliteHtml, eliteWords } from './elite-mark';
+import { busy, ELITE_FIGHTS, eliteHtml, eliteWords } from './elite-mark';
 
 describe('the wreath of an elite (#359)', () => {
   it('stands on the four elites and on nobody else', () => {
@@ -26,5 +26,15 @@ describe('the wreath of an elite (#359)', () => {
     const put = (a: number, b: number): void => { at.push([x + a * s, y + b * s]); }, none = (): void => undefined;
     drawEliteSign({ save: none, restore: none, translate: (a, b) => { x += a * s; y += b * s; }, scale: k => { s *= k; }, beginPath: none, moveTo: put, quadraticCurveTo: (_a, _b, c, d) => put(c, d), closePath: none, fill: none, arc: none, stroke: none, fillStyle: '', strokeStyle: '', lineWidth: 1 }, 64, 40, 47);
     expect(at.length).toBeGreaterThan(20); for (const [a, b] of at) expect(Math.hypot(a - 64, b - 40)).toBeLessThan(47 + 5);
+  });
+  it('says how each of the four fights, and what a unit is busy with', () => {
+    expect(Object.keys(ELITE_FIGHTS).sort()).toEqual(['al_sealed', 'hc_mourned', 'rr_bolts', 'ta_whistle']);
+    expect(eliteHtml(TYPES.rr_bolts as UnitType)).toContain('needs a clear line'); expect(eliteHtml({ elite: true })).not.toContain('clear line');
+    const u = { state: 'ready' as const, mlabel: 'Eager' as const, engaged: false, moving: false, rested: 1, masked: false, packT: -1, weary: 0, order: { kind: 'hold' }, fireAtWill: true }, word = (x: object, tick = 500) => busy({ ...u, ...x }, tick)?.[0] ?? null;
+    expect(word({})).toBeNull(); expect(word({}, 0), 'before the battle').toBeNull(); expect(word({ rested: 0 }), 'any other unit').toBeNull();
+    expect(word({ rested: 0.4 })).toBe('Setting up'); expect(word({ rested: 0.4, packT: 499 })).toBe('Packing up'); expect(word({ rested: 0.4, moving: true })).toBeNull();
+    expect(word({ masked: true })).toBe('No clear shot'); expect(word({ masked: true, fireAtWill: false }), 'he told them not to shoot').toBeNull(); expect(word({ masked: true, fireAtWill: false, order: { kind: 'attack' } })).toBe('No clear shot');
+    expect(word({ masked: true, engaged: true })).toBeNull(); expect(word({ weary: 61, rested: 0 })).toBe('Tired'); expect(word({ weary: 59, rested: 0 })).toBeNull();
+    expect(word({ weary: 90, mlabel: 'Wavering' }), 'that matters more').toBeNull(); expect(word({ weary: 90, state: 'routing' })).toBeNull();
   });
 });

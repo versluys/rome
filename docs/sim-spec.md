@@ -640,7 +640,7 @@ Nearly every bolt now finds somebody in a deep unit, so it needs a much lower ch
 - **They shoot while they ride,** also backward. Every 0.4 s the unit picks its next 28 m (`ridePlace`): round its enemy at three quarters of its range, 38 m clear of foot that fights hand to hand and 65 m of horse, out of the reach of archers it does not hunt and outside the enemy army rather than through the middle of it. Steep ground, water, walls and gates are closed, and it turns away 60 m before the edge of the field. With horse after it, it draws back toward its own foot. No rule reads woods yet, so it does not avoid them.
 - **Who shoots cannot gallop flat out:** 0.75 of the running speed (`RIDE_PACE`). Citizen Horse is faster than that and Kiln Riders are not.
 - **The captain's arrow** (`whistle`). At a new enemy he shoots alone, and the others when his arrow has landed. All shoot at that one until he is beaten, in a fight or out of range.
-- **The player points at one unit** with an attack order. They hunt it until it is beaten or their arrows are gone. Then they stop: nobody charges for a hunt. A second order sends them in hand to hand. On a march they shoot at whoever is in range. When they stand they draw away from whoever comes, and do not come back by themselves.
+- **The player points at one unit** with an attack order. They hunt it until it is beaten or their arrows are gone. Then they stop: nobody charges for a hunt. A second order sends them in hand to hand. On a march they shoot at whoever is in range. When they stand they draw away from whoever comes, and do not come back by themselves. With Guard on, or with Fire at will off, they keep their place like other troops, unless they are sent at an enemy.
 
 **What answers them.**
 
@@ -732,7 +732,7 @@ The battles: 100 for each pairing with both elites (seeds from 1300000, and from
 
 Against two units that work together (Legion and Citizen Horse, Legion and Archers, Palm Shields and Shade Bows, Clan Riders and Archers) no elite won more than 1 of 20.
 
-**The last men go straight at each other.** Once one side of a fight with an elite is down to 3 men, everybody on foot within 8 m leaves his rank (`lastFew`). The Mourned never run, and the last of them and a Legion walked round each other for ever. Every elite against all pairs of ordinary types, 684 fights without a clock: the longest took 1363 s, the Mourned against Shade Bows and Skirmishers.
+**The last men go straight at each other.** Once one side of a fight with an elite is down to 3 men, everybody on foot within 8 m leaves his rank (`lastFew`). The Mourned hardly ever run, and the last of them and a Legion walked round each other for ever. Every elite against all pairs of ordinary types, 684 fights without a clock: the longest took 1363 s, the Mourned against Shade Bows and Skirmishers.
 
 ## A last stand (issue #301)
 
@@ -1120,7 +1120,7 @@ For the elites (#359), on a soldier: `mcd`, seconds until his next shot, with `T
 
 Unit fields beyond the contract:
 
-- `rested` (#359): 1 while the machines of Long Bolts rest on the ground, 0 while they are carried, between the two while they are set up or packed. `masked`: true while friends or the ground keep them from shooting. The player ought to be told.
+- `rested` (#359): 1 while the machines of Long Bolts rest on the ground, 0 while they are carried, between the two while they are set up or packed. `masked`: true while friends or the ground keep them from shooting. The unit's card and the card under the mouse say it (`src/render/hud/elite-mark.ts`).
 - `mark` (#359): on horse archers, null or `{ target, t, by }`: the unit the captain's arrow called, when it flew and who shot it.
 - `weary` (#359): seconds the Sealed Men have fought without a rest, 0 to 180. Above 60 their guard sinks. 0 for everybody else.
 - `waverT` (#123): seconds the unit has been in its wavering stage, in half-second steps; 0 when it is not wavering. It is above 0 exactly while `mlabel` is `Wavering`.
