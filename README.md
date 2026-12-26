@@ -7,7 +7,7 @@ Current state: the Phase 1 battle sandbox is done (Dec 22, 2026) and Phase 2, th
 - Production: https://rome.versluys.us (deployed on every push to `main`)
 - Rules for agents and humans: `CLAUDE.md`
 - How battles are meant to work: `docs/sim-spec.md`
-- Replay a specific battle: add `?seed=123` to the URL
+- The root is the main menu. The sandbox battle is at `/battle`; replay a specific one with `/battle?seed=123`
 
 ## Run locally
 

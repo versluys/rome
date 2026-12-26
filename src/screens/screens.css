@@ -1,4 +1,4 @@
-/* The screens at /play. Colors are variables set by look.ts from the design guide. Type: Cinzel for the
+/* The game's screens. Colors are variables set by look.ts from the design guide. Type: Cinzel for the
    title and headings, Alegreya Sans for the rest (both are loaded by index.html).
    Everything sits under .sierra, because index.html has the battle's own rules for button, table and .panel. */
 .sierra{position:fixed;inset:0;z-index:1000;color:var(--text);background:var(--coin);font:17px/1.4 "Alegreya Sans",system-ui,sans-serif;touch-action:auto}
