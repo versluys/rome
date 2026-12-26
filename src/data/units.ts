@@ -73,10 +73,11 @@ export const TYPES = {
     cost: { coin: 0, grain: 7, manpower: 0 } },
 
   // ---- The elites, one for each faction (docs/units/elite-options.md; Eric, Dec 26: "All four picks: A, D, G and J, one per general").
-  // Tuned in battles of whole armies: with one in the place of an ordinary unit an army wins 8 to 12 more in 100 (docs/sim-spec.md). Whoever changes them reads SETTLE_WORTH again.
+  // Tuned in battles of whole armies, first of all with an elite on both sides, where each faction wins about as often as without them (docs/sim-spec.md). Whoever changes them reads SETTLE_WORTH again.
+  // Coin, grain and metal are still those of the first numbers of men.
   // Metal is a guess: about 1 for 10 men on foot or 5 riders. The Mourned take 3 arms, because Morivik has hardly any iron.
   rr_bolts:   { key: 'rr_bolts', label: 'Long Bolts', cls: 'archer', elite: true, men: 48, files: 24, sp: 1.8, rk: 2.2, walk: 2.0, run: 3.6, atk: 5, dsk: 3, arm: 4, shd: 0, chg: 1, mor: 11, disc: 0.85, val: 1.06, rad: 0.4, reach: 1.15,
-    mis: { atk: 2, ap: true, range: 210, ammo: 9, reload: 20, hs: 60, kind: 2 },
+    mis: { atk: 1, ap: true, range: 210, ammo: 10, reload: 20, hs: 60, kind: 2 },
     cost: { coin: 305, grain: 5, manpower: 96, bronze: 4, arms: 8 } },
   ta_whistle: { key: 'ta_whistle', label: 'Whistling Bows', cls: 'archer', mounted: true, elite: true, men: 36, files: 12, sp: 2.4, rk: 3.2, walk: 3.0, run: 9.0, atk: 8, dsk: 5, arm: 4, shd: 0, chg: 8, mor: 12, disc: 0.7, val: 2.17, rad: 0.95, reach: 1.9,
     mis: { atk: 4, ap: true, range: 90, ammo: 16, reload: 3.6, hs: 27, kind: 0, riding: true },
