@@ -119,6 +119,7 @@ FREESOUND = {
     "baltic": {"id": 441008, "user": 7834424, "by": "GirlWithSoundRecorder", "title": "Rough Baltic Sea", "made": "the rough Baltic Sea at Rowy, Poland"},
     "rapid": {"id": 414905, "user": 428137, "by": "DanGasior", "title": "Rapid Wide Mountain River.wav", "made": "a rapid, wide mountain river in Poland, from about 30 m"},
     "rivers": {"id": 394097, "user": 6544544, "by": "Bini_trns", "title": "River with small rapids", "made": "four rivers, recorded and mixed by the author"},
+    "rapids": {"id": 454154, "user": 612689, "by": "kyles", "title": "river rushing rapids close smooth liquidy detail.flac", "made": "river rapids from close by"},
     "oldcart": {"id": 538438, "user": 11519060, "by": "bruno.auzet", "title": "horse with old cart.wav", "made": "a horse pulling an old cart over a bumpy path, France, 2009"},
     "oxcart": {"id": 36140, "user": 321601, "by": "plotzki", "title": "Carroca na colheita do Cafe.aif", "made": "an old cart with oxen, Brazil"},
     "steps": {"id": 159498, "user": 1177772, "by": "davilca", "title": "sfx-horse-steps-1.wav", "made": "two horses walking down a dirt road"},

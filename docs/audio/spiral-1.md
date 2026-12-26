@@ -36,12 +36,12 @@ Every recording is CC0 from Freesound or the VCSL library. The build reads each 
 
 ## The two choices
 
-Both are on the listening page.
+Eric answered on Dec 25: B for the charge, A for the break. The cues hold those. Both pairs left the listening page with #340, and `battle` no longer builds them.
 
 - **`charge-1`.** Hooves and a shout, then the blow, then two more blows alone. A is one heavy blow of wood and shields. B is longer and deeper, with hooves plunging on and a horse's cry.
 - **`break-1`.** A unit gives way twice inside the noise of the clash, which steps back for a moment. In A the whole unit cries out at once. In B one man cries out first and the rest follow about a third of a second later.
 
-A of each is what the cues hold now. If Eric picks B, change `PICK` in `battle.py` and run `battle` again.
+To change a choice, change `PICK` in `battle.py` and run `battle` again.
 
 ## Measurements
 

@@ -106,6 +106,8 @@ def calm(x, seconds=26, best=3, step=2.0):
         got.append((float((w.max(1) - np.median(w, 1)).max() + np.std(w, 1).mean()), i))
     out = []
     for score, i in sorted(got):
+        if score > 4 + (out[0][0] if out else score):
+            break
         if all(abs(i - j) >= 0.75 * n for _, j in out):
             out.append((score, i))
         if len(out) == best:
@@ -153,9 +155,28 @@ def flat(x, amount, seconds=1.0):
     return sum(even(p, amount, seconds) for p in parts + [rest])
 
 
-def close(x, seconds, drive=0.5):
+def swells(x, seconds, count, depth, seed, rise=2.5, fall=3.5, lag=0.4):
+    """Put a slow, even breath back into a bed that `flat` made level: `count` gusts or waves to each round of the
+    loop, all about as strong and none quite on time, so that no single one is known again. In each the low
+    sounds come first and move least, the high ones come `lag` seconds later and move most, as in a breaking wave."""
+    r, t = np.random.default_rng(seed), np.arange(len(x)) / SR
+    gap = seconds / count
+    at, height = np.arange(count) * gap + r.uniform(-0.13, 0.13, count) * gap, r.uniform(0.88, 1.0, count)
+    out, rest = 0, x
+    for f, part, late in ((500, 0.55, -lag), (1800, 1.0, 0), (None, 1.35, lag)):
+        band = rest if f is None else dsp.filt(rest, "lowpass", f, 1)
+        rest = rest - band
+        up = np.zeros(len(x))
+        for a, h in zip(at, height):
+            d = (t - a - late + seconds / 2) % seconds - seconds / 2          # seconds from the top of this wave, round the loop
+            up = np.maximum(up, h * np.where(d < 0, 0.5 + 0.5 * np.cos(np.pi * np.clip(d / rise, -1, 0)), 0.5 + 0.5 * np.cos(np.pi * np.clip(d / fall, 0, 1))))
+        out = out + band * 10 ** (depth * part * (up - up.mean()) / 20)[:, None]
+    return out
+
+
+def close(x, seconds, drive=0.5, low=False):
     """Cut the loop where its end and its start sound most alike in level and in colour, once the player has
-    folded one into the other. Then round off the last few spikes."""
+    folded one into the other; with `low`, also where it is quiet. Then round off the last few spikes."""
     n, f = int(round(seconds * SR)), int(FOLD * SR)
     e = levels(x.mean(1))                               # quarter seconds; FOLD is one of them
     k = n // (SR // 4)
@@ -163,6 +184,8 @@ def close(x, seconds, drive=0.5):
     for i in range(1, e.shape[1] - k - 2):
         after, before = e[:, i:i + 4].mean(1), e[:, i + k - 3:i + k + 1].mean(1)
         off = np.abs(after - before).sum() + abs(e[:, i + 1] - e[:, i + k - 1]).sum() * 0.5 + 0.5 * np.abs(after - np.median(e[:, i:i + k], 1)).sum()
+        if low:
+            off += 4 * max(0, np.mean(after - np.percentile(e[:, i:i + k], 15, axis=1)))
         if best is None or off < best[0]:
             best = (off, i)
     a = best[1] * (SR // 4)
@@ -187,29 +210,29 @@ def wind(s):
     """Air over open country: a mountain top in Arizona, another in Chile, a ridge in Switzerland. Softer than the
     battle's wind: no grass hisses in it."""
     tone = lambda x: dsp.shelf(dsp.bell(x, 750, 4, 0.6), 2600, -7)
-    return close(bed(s, 1, PLAYS["map.wind"], [("kitt", 0, None, 1.0), ("atacama", 14, None, 0.8), ("saleve", 0, None, 0.9)], 180, tone, layers=2, piece=(7, 12), semis=(-2, 0.5)), PLAYS["map.wind"])
+    return close(swells(bed(s, 1, PLAYS["map.wind"], [("kitt", 0, None, 1.0), ("atacama", 14, None, 0.8), ("saleve", 0, None, 0.9)], 180, tone, layers=2, piece=(7, 12), semis=(-2, 0.5)), PLAYS["map.wind"], 3, 4, 1), PLAYS["map.wind"])
 
 
 def winter(s):
     """A snowstorm in Kentucky with a howling Toronto wind far under it. Lower, with little above 2 kHz."""
-    tone = lambda x: dsp.filt(dsp.bell(dsp.bell(x, 480, 6, 0.9), 900, 3, 0.8), "lowpass", 2400, 2)
-    return close(bed(s, 2, PLAYS["map.winter"], [("snow", 60, 70, 1.0), ("toronto", 150, 80, 0.55)], 130, tone, layers=2, piece=(7, 12), semis=(-4, -1.5)), PLAYS["map.winter"])
+    tone = lambda x: dsp.filt(dsp.bell(dsp.bell(x, 620, 8, 1.1), 1000, 4, 0.8), "lowpass", 2400, 2)
+    return close(swells(bed(s, 2, PLAYS["map.winter"], [("snow", 60, 70, 1.0), ("toronto", 150, 80, 0.9)], 150, tone, layers=2, piece=(7, 12), semis=(-4, -1.5), amount=0.6), PLAYS["map.winter"], 2, 5, 2, 4, 5), PLAYS["map.winter"])
 
 
 def forest(s):
     """Wind in high pines, from two forests. No bird is put in: the ear would learn it."""
     tone = lambda x: dsp.shelf(dsp.bell(x, 1500, 3, 0.6), 5500, -3)
-    return close(bed(s, 3, PLAYS["map.forest"], [("pines", 100, 200, 1.0), ("tallpines", 44, 76, 0.7), ("pine", 28, None, 0.5)], 220, tone, layers=2, piece=(6, 11), semis=(-1, 1)), PLAYS["map.forest"])
+    return close(swells(bed(s, 3, PLAYS["map.forest"], [("pines", 100, 200, 1.0), ("tallpines", 44, 76, 0.7), ("pine", 28, None, 0.5)], 220, tone, layers=2, piece=(6, 11), semis=(-1, 1)), PLAYS["map.forest"], 3, 4, 3, 2.8, 4), PLAYS["map.forest"])
 
 
 def shore(s):
-    """Surf in Oregon and California, and the ocean heard from a cliff 250 feet up. The breakers of one beach are left
-    to swell; the rest are held even, so that no single wave is the one that comes back."""
+    """Surf in Oregon and California, and the ocean heard from a cliff 250 feet up. The breakers of one beach keep some
+    of their own swell; the rest are held even, and three slow waves of one size go through it all."""
     r, n = np.random.default_rng(4), PLAYS["map.shore"] + 2 * SPARE
     far = bed(s, 4, PLAYS["map.shore"], [("cliff", 20, None, 1.0), ("oregon1", 0, None, 0.8), ("oregon2", 0, None, 0.8)], 110, lambda x: x, layers=2, piece=(6, 10))
     near = [dsp.rms_norm(flat(dsp.filt(s("simeon", 0, None, 2), "highpass", 130, 2), 0.35, 1.5), 0.1)]
     x = dsp.rms_norm(far, 0.1) + 0.75 * quilt(near, n, r, 2, 9, 14, (-2, 0.5), 2.5)[:len(far)]
-    return close(dsp.shelf(dsp.bell(x, 1100, 3, 0.6), 4500, -3), PLAYS["map.shore"])
+    return close(swells(dsp.shelf(dsp.bell(x, 1100, 3, 0.6), 4500, -3), PLAYS["map.shore"], 3, 9, 4, 1.7, 4.6, 0.6), PLAYS["map.shore"])
 
 
 def storm(s):
@@ -218,13 +241,14 @@ def storm(s):
     sea = bed(s, 5, PLAYS["map.storm"], [("brittany", 0, None, 1.0), ("bournemouth", 0, None, 0.8), ("baltic", 0, None, 0.8)], 70, lambda x: x, layers=3, piece=(6, 10), semis=(-5, -1.5), amount=0.6)
     howl = quilt([dsp.rms_norm(c, 0.1) for c in calm(dsp.filt(s("toronto", 150, 80, 2), "highpass", 200, 2))], n, r, 1, 8, 12, (-4, -2))
     x = dsp.rms_norm(sea, 0.1) + 0.4 * dsp.rms_norm(howl, 0.1)[:len(sea)]
-    return close(flat(dsp.shelf(dsp.bell(x, 700, 4, 0.6), 3000, -4), 0.4), PLAYS["map.storm"], 0.7)
+    return close(swells(flat(dsp.shelf(dsp.bell(x, 700, 4, 0.6), 3000, -4), 0.4), PLAYS["map.storm"], 5, 7, 5, 1.0, 3.0, 0.3), PLAYS["map.storm"], 0.7)
 
 
 def river(s):
-    """A broad mountain river in Poland from 30 m, and four rivers of the Alps and Saxony mixed by the man who recorded them."""
+    """A broad mountain river in Poland from 30 m, four rivers of the Alps and Saxony mixed by
+    the author who recorded them, and rapids heard from close by."""
     tone = lambda x: dsp.shelf(dsp.bell(x, 900, 3, 0.6), 4000, -4)
-    return close(bed(s, 6, PLAYS["map.river"], [("rapid", 20, 110, 1.0), ("rivers", 90, 170, 0.8)], 130, tone, layers=2, piece=(5, 9), semis=(-3, 0)), PLAYS["map.river"])
+    return close(bed(s, 6, PLAYS["map.river"], [("rapid", 20, 110, 1.0), ("rivers", 90, 170, 0.8), ("rapids", 26, 60, 0.9)], 130, tone, layers=2, piece=(4, 7), semis=(-3, 0), amount=0.5), PLAYS["map.river"])
 
 
 # --- what moves ----------------------------------------------------------------------------------------
@@ -252,35 +276,37 @@ def knocks(s, kit):
 
 
 def wagons(s, kit, seed=7):
-    """Three or four carts going by at an ox's walk. Six wheels, each with its own groan at the same point of every
+    """Two or three carts going by at an ox's walk. Four wheels, each with its own groan at the same point of every
     turn, as a dry axle has; slow hooves on dirt; the rumble and rattle of a real old cart behind it."""
     r, seconds = np.random.default_rng(seed), PLAYS["map.wagons"]
     long = seconds + 2 * SPARE
     beds = [dsp.rms_norm(even(dsp.filt(s(k, a, n, 2), "highpass", low, 2), 1.0, 0.35), 0.1) for k, a, n, low in CARTS]
     x = quilt(beds, long, r, 3, 1.6, 3.2, (-4, -1), 0.4).mean(1)
     base = np.sqrt((x ** 2).mean())
+    x *= 0.6
     m = Mix(long + 2)
     groan = creaks(s)
-    for w, turns in enumerate((4, 5, 5, 6, 4, 6)):                  # whole turns in one loop, so the join is on time
+    for w, turns in enumerate((4, 5, 6, 5)):                  # whole turns in one loop, so the join is on time
         every, own = seconds / turns, [groan[(w * 2 + j) % len(groan)] for j in (0, 5)]
         first, semis, d = r.uniform(0, every), r.uniform(-6, -1), r.uniform(8, 18)
         for t in np.arange(first - every, long, every):
             for j, y in enumerate(own):
-                m.add(dsp.far(tune(np.clip(y, -0.4, 0.4), semis), d, 8), t + j * 0.45 * every + r.normal(0, 0.02), base / 0.1 * (0.9, 0.6)[j] * r.uniform(0.8, 1.1))
+                m.add(dsp.far(tune(np.clip(y, -0.4, 0.4), semis), d, 8), t + j * 0.45 * every + r.normal(0, 0.02), base / 0.1 * (2.2, 1.3)[j] * (1, 0.8, 0.6, 0.6)[w] * r.uniform(0.85, 1.1))
     steps = [dsp.rms_norm(np.clip(y, -0.6, 0.6), 0.1) for y in slices(dsp.filt(s(*HOOVES), "highpass", 90), 0.16, 0.24, 0.15)]
     print("    hoof steps cut:", len(steps))
-    for beast in range(7):
-        stride, d = seconds / r.integers(9, 12), r.uniform(8, 20)
-        for foot in range(4):
-            for t in np.arange(r.uniform(0, stride), long, stride):
-                m.add(dsp.far(tune(steps[r.integers(len(steps))], r.uniform(-8, -4)), d, 8), t + r.normal(0, 0.03), base / 0.1 * r.uniform(0.5, 0.9))
+    for beast in range(5):                                          # two near, three farther off
+        stride, d, g = seconds / (8, 9, 8, 9, 10)[beast], (8, 10, 18, 22, 25)[beast], (2.2, 1.9, 1.4, 1.4, 1.4)[beast]
+        start = r.uniform(0, stride)
+        for foot in range(4):                                       # an ox walks four beats to a stride, two and two
+            for t in np.arange(start + stride * (0, 0.22, 0.5, 0.72)[foot] - stride, long, stride):
+                m.add(dsp.far(tune(steps[r.integers(len(steps))], r.uniform(-8, -4)), d, 8), t + r.normal(0, 0.025), base / 0.1 * g * r.uniform(0.7, 1.0))
     wood = knocks(s, kit)
-    for t in np.arange(0, long, 0.23):
-        m.add(dsp.far(tune(wood[r.integers(len(wood))], r.uniform(-6, 0)), r.uniform(8, 20), 8), t + r.uniform(0, 0.2), base / 0.1 * r.uniform(0.35, 0.7))
+    for t in np.arange(0, long, 0.5):
+        m.add(dsp.far(tune(wood[r.integers(len(wood))], r.uniform(-6, 0)), r.uniform(8, 20), 8), t + r.uniform(0, 0.45), base / 0.1 * r.uniform(0.5, 1.0))
     x = x + m.x[:len(x)]
     x = dsp.echo(x, dsp.space(0.4, seed, 250, 3500, early=0.3), 0.08).mean(1)[:len(x)]
     x = dsp.shelf(dsp.bell(dsp.filt(x, "highpass", 90), 1100, 4, 0.6), 4500, -6)
-    return close(np.stack([even(x, 0.7, 0.5)] * 2, 1), seconds, 0.8)[:, 0]
+    return close(np.stack([even(x, 0.6, 1.5)] * 2, 1), seconds, 0.8)[:, 0]
 
 
 def oars(s, kit, seed=8):
@@ -310,10 +336,10 @@ def oars(s, kit, seed=8):
         for _ in range(16):                                        # out of the water, dripping
             one.add(dsp.far(level(tune(dips[r.integers(len(dips))], r.uniform(-2, 4)), 0.4), r.uniform(10, 24), 10), 1.32 + abs(r.normal(0, 0.09)), r.uniform(0.4, 0.9))
         m.add(one.x * (0.13 * SR) ** 0.5 / np.sqrt((one.x ** 2).sum()), t0 + 0.4, base / 0.1)      # every stroke weighs the same
-    x = 0.55 * x + 1.0 * m.x[int(0.4 * SR):][:len(x)] * 1.0
+    x = 1.5 * x + m.x[int(0.4 * SR):][:len(x)]
     x = dsp.echo(x, dsp.space(0.5, seed, 250, 3500, early=0.3), 0.1).mean(1)[:len(x)]
     x = dsp.shelf(dsp.bell(dsp.filt(x, "highpass", 100), 1000, 4, 0.6), 4500, -5)
-    return close(np.stack([x] * 2, 1), seconds, 0.8)[:, 0]
+    return close(np.stack([x] * 2, 1), seconds, 0.8, low=True)[:, 0]
 
 
 # --- a town --------------------------------------------------------------------------------------------
@@ -349,7 +375,7 @@ def town(s, src, seed=9):
         while t < long:
             for k in range(r.integers(5, 9)):
                 y = dsp.rms_norm(tune(pool[r.integers(len(pool))], r.uniform(*semis)), 0.1)
-                bus.add(dsp.far(np.clip(y, -0.9, 0.9), d, 40), t, g * r.uniform(0.75, 1.0), pan + r.uniform(-0.05, 0.05))
+                bus.add(dsp.far(dsp.filt(np.clip(y, -0.9, 0.9), "lowpass", 3200, 1), d, 40), t, g * r.uniform(0.75, 1.0), pan + r.uniform(-0.05, 0.05))
                 t += rate * r.uniform(0.96, 1.04)
             t += r.uniform(0.6, 1.6)
     x = x + 0.9 * bus.b[:len(x)]
@@ -373,16 +399,16 @@ def build(s, kit, src, cue):
     return [{"map.wagons": lambda: wagons(s, kit), "map.oars": lambda: oars(s, kit), "map.town": lambda: town(s, src)}[cue]()]
 
 
-BED = "the stretches where nothing stands out found by machine, laid over one another in long pieces, evened out in four bands and coloured; the loop is cut where its end and its start are most alike"
+BED = "the stretches where nothing stands out found by machine, laid over one another in long pieces, evened out in four bands and coloured, with slow swells of one size put back in code; the loop is cut where its end and its start are most alike"
 DID = {
     "map.wind": f"Three mountain winds: {BED}.",
     "map.winter": f"A snowstorm and a howling winter wind, lowered, with little left above 2.4 kHz: {BED}.",
     "map.forest": f"Wind in three stands of pine: {BED}.",
     "map.shore": f"Surf on three beaches and the ocean from a high cliff: {BED}; one beach keeps part of its swell.",
     "map.storm": f"Heavy sea from three coasts, lowered, with a howling wind under it: {BED}.",
-    "map.river": f"Five rivers: {BED}.",
+    "map.river": f"Six rivers: {BED}.".replace(", with slow swells of one size put back in code", ""),
     "map.town": "Two smiths, a carpenter, carts, goats, sheep and hens laid out at a distance; two talking crowds chopped into pieces of a quarter to two fifths of a second, lowered and shuffled so that no word is left.",
-    "map.wagons": "Two real carts cut up and laid three deep; six wheels, each with its own creak at the same point of every turn; slow steps of seven animals; knocks of loose wood.",
+    "map.wagons": "Two real carts cut up and laid three deep; four wheels, each with its own creak at the same point of every turn; slow steps of five animals; knocks of loose wood.",
     "map.oars": "Splashes, a paddle, a mooring rope and floor boards cut into single sounds and laid out as 26 oars pulling five strokes, over running water.",
     "ui.tap": "A rim, a hide and a wood block, struck once, cut to a tenth of a second.",
     "ui.order": "A struck box, a rim and a hide drum laid on one another as one knock on a board.",
