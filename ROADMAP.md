@@ -8,8 +8,8 @@ Build order: (1) battle sandbox, (2) data pipeline, (3) campaign loop, (4) battl
 |---|---|---|
 | 1. Battle sandbox | 100% | Done. Eric signed it off on Dec 22, 2026. 62 of 62 items. |
 | 2. Data pipeline | 100% | Done. Eric closed it on Dec 22, 2026. All spirals approved by Eric: 0 to 3 on Dec 21, and 4 to 6 (resources, movement and coast, battlefields) on Dec 22, with a hero army that marches on the map (#226). Eric accepted the map as played and closed the speed question on Dec 22, so no survey is needed. Facts were checked the same day. Still unconfirmed: a second source for the peak heights, San Pedro and Hueneme harbors, and the Buena Vista Lake note. |
-| 3. Campaign loop | 43% | Spirals 0, 1 and 2 are approved: Eric approved and merged spiral 2 (coin, grain and men, #306, #313) on Dec 24, with the last stand (#310). Tallas, the heroes on the map and the save before a battle is settled went live the same day (#317). The first slice of spiral 5 (ships, #316), the rows at a gate (#315) and the armies' names (#321) are approved and live since. Spiral 5 counts once trade fleets and island cities are in. Nine improvements (#319) are open for review (#330). Spiral 3 (#257) and the first part of spiral 4 (#326) are built and wait for a review place. Spiral 6 has started with three looks to pick from (#329). Each approved spiral counts one seventh. |
-| 4. Battles on campaign terrain | 0% | Started on Dec 24 at Eric's word. The battle rules for slope, high ground and passes (#229) are in review with the nine improvements (#330), but no battle he can open uses them yet. Being built now: real ground drawn in battles, a field for each hex, water and fords. The figure stays at 0% until Eric approves something he can play. |
+| 3. Campaign loop | 57% | Spirals 0, 1, 2 and 3 are approved. The tin road, with an army of Tallas's own (#257, #332), was approved and merged on Dec 25. Also live since that day: firelight, the look of every screen (#329), QC's nine improvements (#319, #330), and settling any land battle, with wars between the other factions (#326, #333). Spiral 4 counts once its weak spots are gone: a few pairs of armies are still settled wrongly. Spiral 5 (ships, #316) counts once trade fleets and island cities are in. Spiral 6 waits for Eric's own version of the heirs and the opening. Each approved spiral counts one seventh. |
+| 4. Battles on campaign terrain | 0% | Started on Dec 24 at Eric's word. The battle rules for slope, high ground and passes are on `main` (#330). Real ground, with water, fords, a compass and settling that knows the ground, is open for Eric's review (#335). The figure stays at 0% until he approves something he can play. |
 | 5. AI factions and balance | 0% | Not started. Phase 1 balanced battles only (#160). |
 | 6. Sound | 17% | Spiral 0 done (Dec 22): the clash, marching and murmur play in the live battle (#245), and Eric has picked the officer's voice (#269). Spiral 1 (battle effects) is next. Each approved spiral counts one sixth. |
 
@@ -201,10 +201,10 @@ Same method as Phase 2: each spiral is a thin slice that ends with one preview a
 | 0. The game around the battle (#236) | Sign-in, saves, title and new game screens, admin; turns and seasons; march, meet an enemy, fight, come back with the losses (#248 to #254) | Does a campaign started on the laptop open on the iPhone? Does he always know how to get back? | Lead, Server, Interface, Campaign, Render, Sim |
 | 1. Marching and holding ground | Several armies for each side; taking towns and capitals; garrisons; winter on the passes; stewards (simple rules that run the other factions) | Is the marching allowance right by feel? Does a season feel like the right length? | Campaign, Render, Interface |
 | 2. Coin, grain and men (#306, approved Dec 24) | Income by region and town, taxes, recruiting, upkeep, hunger, the city panel. Road building is its own small step, still to come | Is there a real choice every turn, or one right answer? | Campaign, Interface, Designer, QA |
-| 3. The tin road (#257, built, waits for a review place) | Goods that travel at a cost, trade between factions, caravans on the desert roads, raids and escorts, bronze | Does cutting the road hurt Tallas? Is it worth guarding? | Campaign, Render, Interface, QA |
-| 4. War (#326, first part built, waits for a review place) | Auto-resolve priced on all four rosters; all four armies in 3D battle; generals and their deaths | Does he trust auto-resolve enough to use it? Do the four armies fight differently? | Campaign, Sim, Designer, Render, Art |
+| 3. The tin road (#257, approved Dec 25, #332) | Goods that travel at a cost, trade between factions, caravans on the desert roads, raids and escorts, bronze, and Tallas's own army with the phalanx | Does cutting the road hurt Tallas? Is it worth guarding? | Campaign, Render, Interface, QA |
+| 4. War (#326, live since Dec 25, #333) | Settling any land battle, priced on all four rosters; wars between the other factions; all four armies in 3D battle; generals and their deaths. Still to come: the few pairs of armies that are settled wrongly, and unit hints | Does he trust settling enough to use it? Do the four armies fight differently? | Campaign, Sim, Designer, Render, Art |
 | 5. Ships (#316, first slice approved and live) | Fleets, sea and river movement, passage at the Columbia mouth and the Golden Gate, winter storms, sea battles without a 3D view. Still to come: trade fleets (after spiral 3) and island cities | Should summer wind slow ships going north? Is taking the Columbia mouth worth a war? | Campaign, Render, Designer, QA |
-| 6. The Fallen Empire opens (#327, three looks to pick from: #329) | Start positions from the story, the choice of heir, one design pass over every screen to the Sierra design guide, with the desktop battle layout (#63) | Which look? Does the first hour pull him in? | Interface, Art, Render, Lore Keeper |
+| 6. The Fallen Empire opens (#327, look approved Dec 25, #329) | Done: one design pass over every screen, in firelight. Still to come: start positions from the story, the choice of heir, the map's own panels and the battle in the same look if Eric wants it, and the desktop battle layout (#63) | Does the first hour pull him in? | Interface, Art, Render, Lore Keeper |
 
 **Side work that can start at once,** because later spirals wait on it: the tin sites (#255), and roster options for Tallas and Almadena (#256).
 
@@ -311,17 +311,19 @@ Spiral 2 is #306. It is built in two parts: the rules first, measured in seeded 
 
 ### QC's nine improvements (Dec 24, #319)
 
-QC checked all the work on ships, gates, ground and figures, and recommended nine improvements. Eric's answer: "All of them." In progress, none of them is on `main`:
+QC checked all the work on ships, gates, ground and figures, and recommended nine improvements. Eric's answer: "All of them." All nine are on `main` since Dec 25 (#330):
 
 1. Split a fleet.
 2. A "Run for harbor" button.
 3. A "Next wave" button at a gate (#315).
-4. Ground that decides battles: a tight pass, and Clans that use hills (#229).
+4. Ground that decides battles: a tight pass, and Clans that use hills (#229). The rules are in; the real ground they are for is in review (#335).
 5. Sea battles shown on the map for a few seconds, with Skip. They are still settled at once.
 6. A winter sea that looks dangerous.
 7. Damage you can see on ships.
 8. Load only the factions that fight in a battle, each in its own look (#285).
 9. Mist at the edge of the map.
+
+With them came what Eric asked for while he played (Dec 25): with a unit picked, every tap on the map is an order to it, until he presses Deselect; troops board a fleet by tapping one and then the other; ships on the map are half as large.
 
 ### Known risks
 
@@ -372,9 +374,10 @@ A battle loads terrain for the hex where the armies meet.
 
 **Started Dec 24, 2026 (Eric).** Step by step:
 
-- **Rules for the ground (#229), in review (#330):** slope slows, high ground helps, steep ground is closed, units march round it, and the computer uses it.
-- **Being built (Dec 25):** real ground drawn in a battle, a field for each hex (the nine battlefields, and average maps cut from them), water and fords, and an end to the standstill in a pass that is held well.
-- **Then:** holding a pass from the campaign map, the deployment phase (#124), and rules for cover, which Eric has not been asked about.
+- **Rules for the ground (#229), done (#330):** slope slows, high ground helps, steep ground is closed, units march round it, and the computer uses it.
+- **In review (#335, Dec 25):** battles outside cities are fought on real ground. Eleven real places, two of them new at Eric's word (Wrightwood and Swarthout Canyon), and 28 average squares cut from them for every other hex. Water and fords. A compass rose on the battle's map shows north, and settling takes the ground into account (both Eric, Dec 25).
+- **How much ground matters (Eric, Dec 25: "Fine as it is").** In 3,840 battles, computer against computer, the ground moved who wins by about 5 in a hundred. Eric leaves the ground rules as they are.
+- **Next:** holding a pass from the campaign map, the deployment phase (#124), and rules for cover, which Eric has not been asked about.
 
 - **Terrain model (Eric, Dec 10):** a fixed set of average battle maps. Each hex is tagged with one or a few of them, and one loads when a battle happens there. A custom map is built only where a key geographic feature must be part of the battle (a river junction, for example). This replaces "the real terrain of the hex".
 - **Deployment phase (Eric, Dec 12, #124):** before a battle starts, the player places his army inside a deployment zone, as in Rome: Total War 1, on desktop and phone. Attacker and defender zones come with campaign battles. Contract first, then Sim, then Render.
@@ -414,7 +417,7 @@ Invented factions with Eric's backstories, campaign AI (including fleets), long-
 
 ## Later
 
-Multiplayer battles (lockstep over the order log; the determinism gate must stay green the whole way), WebGPU on laptop Chrome.
+Multiplayer battles (lockstep over the order log; the determinism gate must stay green the whole way), WebGPU on laptop Chrome. Eric is collecting ideas for multiplayer in #334: together or against each other, and how turns would work. Nothing is decided.
 
 City views beyond the panel: a full screen with city art that changes as the city grows, then a 3D city to look around (Eric, Dec 22; growth options, not promised). The 3D city needs models for four cultures.
 

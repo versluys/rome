@@ -669,11 +669,12 @@ Eric, Dec 24, wanted to settle hopeless battles without playing them. Since #326
 - **It is his choice each time.** Fight stays. `settling` says how the pending battle can be settled, or null when none is pending. It is the same whichever side he is on.
 - **The game saves right before it is settled** (Eric, Dec 24), in the same slot as before a battle he plays: "Just before a battle". The save stands at the battle with both choices open.
 - **Strength** (`strength` in `src/campaign/settle.ts`) is what decides. It is the men of a side, each by the battle value of his unit (`val` in `src/data/units.ts`), with these corrections:
-  - **Its type** (`SETTLE_WORTH`, 100 being its value). That value comes from single units, and among many a type can be worth more or less. Foot with little armor counts for less than four fifths, and Hide Shields for 81. Heavy horse counts for more: Kiln Riders 164, Cornel Lances 131. So do Skirmishers, 153. A type without a number counts as 100. Rules for which kind beats which made the odds no better, so there are none.
+  - **Its type** (`SETTLE_WORTH`, 100 being its value). That value comes from single units, and among many a type can be worth more or less. Foot with little armor counts for about three quarters, and so do Hide Shields. Heavy horse counts for more: Kiln Riders 179, Cornel Lances 138. So do Skirmishers, 152. A type without a number counts as 100. Rules for which kind beats which made the odds no better, so there are none.
   - **Losses.** A worn unit fights better than the men it has left: each man it lacks still counts for 7 in a hundred (`SETTLE_WORN`).
-  - **Shooters without cover.** Archers and skirmishers beyond two for every other man count for 59 in a hundred (`SETTLE_SHOOTERS`). An army of nothing but archers is weak.
+  - **Shooters without cover.** Archers and skirmishers beyond two for every other man count for 58 in a hundred (`SETTLE_SHOOTERS`). An army of nothing but archers is weak.
   - **A general** makes an army count 14 in a hundred more (`SETTLE_GENERAL`). His guard is not counted besides, unless it is all there is.
   - **A stand** counts 15 in a hundred more, and the gate of a city 16 (`SETTLE_HOLDS`). In a city they make a stand too, so the wall itself hardly changes who wins: the computer's attackers know how to storm a gate. It makes them pay more.
+  - **Horse at a gate** counts for 58 in a hundred of what it is worth elsewhere, on both sides (`SETTLE_GATE_HORSE`). There is no room to charge.
   - **The ground** (`SETTLE_GROUND`; Eric, Dec 25). On each piece of real ground the defenders count for a little more or less, from 97 to 103 for 100 on the open field. That moves an even battle by at most 7 in a hundred. A gate keeps the level field. The generals of the other factions do not look at the ground when they weigh a battle.
 - **The odds** of the two sides are as their strengths, multiplied by themselves 10 times over (`SETTLE_POWER`). With equal strengths each wins about half the battles. A side a tenth stronger wins 72 in a hundred, one half as strong again 98.
 - **What he is told** is `odds`, in whole tens: of a hundred battles like this one, so many are won by the attackers. The luck itself is drawn by the exact chance.
@@ -964,29 +965,31 @@ Each pair is the real battles first and the settled ones after. Lost means lost 
 |---|---|---|---|---|
 | Armies of all sorts and sizes | 581 | 61%, 61% | 48%, 48% | 60%, 61% |
 | of these in the open | 262 | 55%, 53% | 50%, 51% | 55%, 54% |
-| against a stand | 108 | 59%, 59% | 49%, 49% | 63%, 65% |
+| against a stand | 108 | 59%, 60% | 49%, 49% | 63%, 65% |
 | at a gate | 211 | 69%, 72% | 44%, 43% | 66%, 68% |
-| Two starting armies, open | 317 | 56%, 51% | 61%, 57% | 64%, 58% |
-| Two starting armies, stand | 100 | 9%, 20% | 75%, 72% | 54%, 52% |
-| Starting army against 70% of one, stand | 103 | 83%, 86% | 48%, 42% | 82%, 81% |
-| Starting army against 70% of one, gate | 100 | 82%, 85% | 50%, 48% | 76%, 77% |
-| Starting army against 50% of one, gate | 112 | 100%, 99% | 30%, 33% | 79%, 81% |
-| Starting army against second army and garrison, gate | 100 | 87%, 98% | 45%, 35% | 73%, 80% |
-| Second army against a garrison of 2, gate | 103 | 100%, 97% | 24%, 34% | 77%, 80% |
+| Two starting armies, open | 317 | 56%, 52% | 61%, 57% | 64%, 58% |
+| Two starting armies, stand | 100 | 9%, 21% | 75%, 72% | 54%, 53% |
+| Starting army against 70% of one, stand | 103 | 83%, 86% | 48%, 43% | 82%, 81% |
+| Starting army against 70% of one, gate | 100 | 82%, 84% | 50%, 47% | 76%, 77% |
+| Starting army against 50% of one, gate | 112 | 100%, 99% | 30%, 32% | 79%, 81% |
+| Starting army against second army and garrison, gate | 100 | 87%, 96% | 45%, 36% | 73%, 80% |
+| Second army against a garrison of 2, gate | 103 | 100%, 97% | 24%, 33% | 77%, 80% |
 | 70% of a starting army against a whole one, open | 100 | 2%, 4% | 77%, 75% | 32%, 30% |
-| Starting army against second army, open | 112 | 100%, 100% | 8%, 15% | 69%, 76% |
+| Starting army against second army, open | 112 | 100%, 100% | 8%, 14% | 69%, 76% |
 | Two second armies, open | 100 | 39%, 50% | 55%, 56% | 47%, 56% |
-| Armies of one or two kinds of unit | 363 | 56%, 57% | 49%, 49% | 60%, 59% |
+| Armies of one or two kinds of unit | 363 | 56%, 58% | 49%, 49% | 60%, 60% |
 
 - **Over all sorts of battles the settled result is as good as the real one,** on average. When he is told 80 or 90 in a hundred, the real battles are won that often.
-- **For one pair of armies the odds can be off by more.** Of 48 pairs with 25 to 29 battles each, 11 differ by more than 10 in a hundred. Chance alone gives some of these. Three are too far off for that: Tallas's starting army is worse at a gate than the rule says (against Almadena's second army and garrison it won 60 in a hundred and not 98, against Morivik's army at 70% it won 56 and not 85), and Morivik's second army is worse against Aquilar's (12 and not 48).
-- **Horse at a gate is part of it.** Where three in ten of the attackers' men or more ride, they won 60 battles in a hundred at a gate, and the rule says 75.
-- **A very strong army in the open pays less than he is told.** A starting army that meets a second army loses 8 in a hundred, and the rule says 15.
-- **Between two whole starting armies a stand holds more often than the rule says,** 91 in a hundred against 80. In the open the attackers do a little better: 56 against 51. The same army on both sides gave the attackers 88 of 160.
+- **For one pair of armies the odds can be off by more.** Of 48 pairs with 25 to 29 battles each, 11 differ by more than 10 in a hundred. Chance alone gives some of these. Three are too far off for that. Tallas's starting army is worse at a gate than the rule says: against Almadena's second army and garrison it won 60 in a hundred and not 95, against Morivik's army at 70% it won 56 and not 79. Morivik's second army is worse against Aquilar's (12 and not 48).
+- **Tallas at a gate was looked into.** 24 more battles against the same city gave 10 won, so it is no accident. Two or three units a side fight in the gate and the rest wait behind them. Leaving out any one kind of unit made it lose more, so no unit is to blame. Other armies of Tallas do at a gate what the rule says: of 139 battles, 66 in a hundred and not 67. A number for this one army would be no rule, so there is none, and the odds he is told there are too good.
+- **Horse at a gate** has had its own number since Dec 25. In the held-back battles where three in ten of the attackers' men or more ride, they won 60 in a hundred. The rule said 71 before and says 62 now. The number was tried because such battles were off, some of the held-back ones among them, but it was read off the others only.
+- **More units in one army** seem to help a little in the open and to be in the way at a gate, about 2 in a hundred of the strength for each. That made the rule hardly better, and it would pay to split units up. It is left out.
+- **A very strong army in the open pays less than he is told.** A starting army that meets a second army loses 8 in a hundred, and the rule says 14.
+- **Between two whole starting armies a stand holds more often than the rule says,** 91 in a hundred against 79. In the open the attackers do a little better: 56 against 52. The same army on both sides gave the attackers 88 of 160.
 - **Generals.** In the battles the numbers come from, 7 of 1,318 winning generals fell and 122 of 1,018 beaten ones. The rule lets 122 fall there in all. In the named battles it lets 71 fall where 39 did.
 - **The losses lie inside the ranges he is told** 93 times in a hundred in all sorts of battles, and about 3 times in 4 where one side cannot win, because there is then only one range.
 - **Draws:** 4 of 4,264. Both sides broke at the same moment. No battle went on for longer than 25 minutes.
-- **One side cannot lose from 2.5 times the strength on.** The strongest side that lost had 2.1 times. From 2.25 times on nobody lost, in about 670 battles. In 97 more, masses of poor troops had 1.5 to 3.5 times the strength of a little of the best foot, and won them all.
+- **One side cannot lose from 2.5 times the strength on.** The strongest side that lost had 2.1 times. From 2.25 times on nobody lost, in about 700 battles. In 97 more, masses of poor troops had 1.5 to 3.5 times the strength of a little of the best foot, and won them all.
 
 **To measure again,** after the units or the battle rules have changed, with an empty folder of your own outside the repo:
 

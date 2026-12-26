@@ -10,7 +10,7 @@ import { battleSite, siteKey } from './fields';
 import type { Land } from './land';
 import { asOne } from './places';
 import { roll } from './rng';
-import { FLED_BACK_PERCENT, SETTLE_BLEEDS, SETTLE_GENERAL, SETTLE_GENERAL_FALLS, SETTLE_GROUND, SETTLE_HOLDS, SETTLE_KILLED, SETTLE_LUCK, SETTLE_MOST, SETTLE_POWER, SETTLE_PRICE, SETTLE_SHOOTERS, SETTLE_SURE, SETTLE_WORN, SETTLE_WORTH } from './rules';
+import { FLED_BACK_PERCENT, SETTLE_BLEEDS, SETTLE_GATE_HORSE, SETTLE_GENERAL, SETTLE_GENERAL_FALLS, SETTLE_GROUND, SETTLE_HOLDS, SETTLE_KILLED, SETTLE_LUCK, SETTLE_MOST, SETTLE_POWER, SETTLE_PRICE, SETTLE_SHOOTERS, SETTLE_SURE, SETTLE_WORN, SETTLE_WORTH } from './rules';
 
 export type Circumstance = 'open' | 'stand' | 'gate';
 type Units = readonly CampaignUnit[];
@@ -25,17 +25,17 @@ export function covered(shooters: number, others: number, rest: number = SETTLE_
 }
 /**
  * The strength of a side: what its units are worth. An army with a general is worth more. His guard is not
- * counted besides, unless it is all there is.
+ * counted besides, unless it is all there is. At a gate horse is worth less.
  */
-export function strength(units: Units): number {
-  const all = (us: Units): number => us.reduce((n, u) => n + worth(u), 0), rank = units.filter(u => !isGeneral(u)), line = rank.filter(u => !shoots(u)), shooters = rank.filter(shoots);
+export function strength(units: Units, how: Circumstance = 'open'): number {
+  const all = (us: Units): number => us.reduce((n, u) => n + (how === 'gate' && typeOf(u.t).cls === 'cav' ? (worth(u) * SETTLE_GATE_HORSE) / 100 : worth(u)), 0), rank = units.filter(u => !isGeneral(u)), line = rank.filter(u => !shoots(u)), shooters = rank.filter(shoots);
   const force = rank.length ? all(line) + all(shooters) * covered(menOf({ units: shooters }), menOf({ units: line })) : all(units);
   return Math.round(rank.length === units.length ? force : (force * SETTLE_GENERAL) / 100);
 }
 
 /** How the chances stand, the defenders being worth `ground` for 100 on the open field: attackers' strength for 100 of the defenders', and the attackers' chance in ten thousand. All or nothing where one side cannot win. */
 export function chances(a: Units, d: Units, how: Circumstance, ground = 100): { readonly ratio: number; readonly chance: number } {
-  const mine = strength(a), his = (strength(d) * SETTLE_HOLDS[how] * ground) / 10000, ratio = (mine * 100) / his;
+  const mine = strength(a, how), his = (strength(d, how) * SETTLE_HOLDS[how] * ground) / 10000, ratio = (mine * 100) / his;
   if (ratio >= SETTLE_SURE) return { ratio, chance: 10000 };
   if (ratio * SETTLE_SURE <= 10000) return { ratio, chance: 0 };
   let odds = 1;
@@ -63,7 +63,7 @@ export function settling(l: Land, s: CampaignState): SettleOffer | null {
   const f = fighters(l, s);
   if (!f || !s.battle) return null;
   const sides = f.map(asOne) as [CampaignArmy, CampaignArmy], how = s.battle.place !== undefined ? 'gate' : sides[1].stand ? 'stand' : 'open';
-  const force = sides.map(x => strength(x.units)) as [number, number], men = sides.map(menOf) as [number, number], site = battleSite(l.world, s), { chance } = chances(sides[0].units, sides[1].units, how, (site && SETTLE_GROUND[siteKey(site)]) ?? 100);
+  const force = sides.map(x => strength(x.units, how)) as [number, number], men = sides.map(menOf) as [number, number], site = battleSite(l.world, s), { chance } = chances(sides[0].units, sides[1].units, how, (site && SETTLE_GROUND[siteKey(site)]) ?? 100);
 
   // What it costs if side `w` wins. The winner pays a share of as many of his own men as are worth what the beaten side is worth, and of the beaten a share is killed. The rest run.
   const cost = (w: Side) => {
