@@ -9,7 +9,7 @@ interface Man extends Soldier { vx: number; vz: number; ammo: number; shotA: num
 interface Inner extends Omit<Unit, 'soldiers'> { soldiers: Man[]; kills: number; moving: boolean; engaged: boolean; mark: { target: Inner; t: number; by: Man } | null; order: { kind: string; target?: Inner } }
 const T = SIM.TYPES as Record<string, UnitType>, real = T.ta_whistle!;
 // fixed numbers, so that these tests do not follow every change of the Designer's
-beforeEach(() => { T.ta_whistle = { ...real, men: 36, run: 9, mis: { atk: 8, ap: true, range: 90, ammo: 24, reload: 3.6, hs: 27, kind: 0, riding: true } }; });
+beforeEach(() => { T.ta_whistle = { ...real, men: 36, run: 9, atk: 7, dsk: 4, arm: 3, chg: 4, mis: { atk: 8, ap: true, range: 90, ammo: 24, reload: 3.6, hs: 27, kind: 0, riding: true } }; });
 afterEach(() => { T.ta_whistle = real; });
 const units = () => SIM.S.units as unknown as Inner[], U = (i: number) => units()[i]!, asUnit = (u: Inner) => u as unknown as Unit;
 const at = (t: string, x: number, z: number): ArmySlot => ({ t, n: t, x, z });
@@ -65,6 +65,11 @@ describe('where they ride', () => {
 describe('each plain counter works', () => {
   const duel = (foe: string, n: number) => { let won = 0, lost = 0, killed = 0; for (let s = 1; s <= n; s++) { begin(pair(foe, s), true); run(600); if (SIM.S.winner === 1) won++; lost += U(1).killed / U(1).start; killed += U(0).killed / U(0).start; } return { won, lost: lost / n, killed: killed / n }; };
   it('archers on foot reach further and shoot steadier', () => { const r = duel('archer', 10); console.log('Archers against Whistling Bows, 10 duels', r); expect(r.won).toBeGreaterThanOrEqual(6); expect(r.killed).toBeGreaterThan(r.lost); }, 60_000);
+  it("and with the Designer's own numbers they win more often than not, from both sides of the field", () => {
+    T.ta_whistle = real; const won: Record<string, number> = {};
+    for (const foe of ['archer', 'al_shade']) for (let s = 1; s <= 20; s++) { const k = s % 2, two = [army(at('ta_whistle', 0, k ? 60 : -60)), army(at(foe, 0, k ? -60 : 60))]; if (k) two.reverse(); begin({ seed: s, matchup: true, armies: [two[0]!, two[1]!] }, true); run(600); won[foe] = (won[foe] ?? 0) + (SIM.S.winner === (k ? 0 : 1) ? 1 : 0); }
+    console.log('with the real numbers, won out of 20', won); expect(won.archer! + won.al_shade!).toBeGreaterThan(20);
+  }, 60_000);
   it('foot that stands turns its shields to them wherever they ride, and a Legion under its shields hardly loses anybody', () => {
     const go = (testudo: boolean) => [1, 2, 3, 4].reduce((r, seed) => { begin(pair('heavy', seed)); attack(0, 1); if (testudo) SIM.setSpecial([asUnit(U(1))], true); run(70, () => { if (SIM.S.t > 15 && SIM.S.tick % 30 === 0) for (const s of U(1).soldiers) if (s.alive) { r.n++; if (turn(s.a, Math.atan2(U(0).mx - s.x, U(0).mz - s.z)) < 1) r.faces++; } }); r.lost += U(1).killed; return r; }, { lost: 0, n: 0, faces: 0 });
     const open = go(false), under = go(true); console.log(`Legions shot at for 70 s, 4 times: ${open.lost} men lost standing, ${under.lost} in testudo; ${Math.round(100 * open.faces / open.n)}% of the men face them`);
