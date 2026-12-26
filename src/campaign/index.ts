@@ -25,6 +25,7 @@
 //   partners.ts  which two factions live on each other's metal
 //   trade.ts     what the player sees of all that, and whom he sells to
 //   season.ts    end of turn
+//   ending.ts    who is out, and how the campaign is won or lost
 //   generals.ts  a new general every year or two
 //   forces.ts    all he has under arms, for the armies window
 //   stewards.ts  who moves the other factions' armies
@@ -52,6 +53,7 @@ import { explore, ground } from './ground';
 import { grow } from './growth';
 import { hashState } from './hash';
 import { chain } from './chain';
+import { isOut, judge, standing } from './ending';
 import { equip } from './kit';
 import { readLand } from './land';
 import { holds, noWay, outnumbered, plan, reach, shorten, walk } from './marching';
@@ -88,13 +90,15 @@ export const createCampaign: CreateCampaign = world => {
   function apply(given: CampaignState, o: CampaignOrder | SeaOrder): OrderResult {
     const s = withEconomy(land(given), fit(given)), news = new News(land(s), s);
     const yes = (done: CampaignState): OrderResult => {
-      const l = land(done), state = led(takeOn(l, meetUp(l, shorten(l, done, news), own, news), news)); // a town may stand now that did not before
+      const l = land(done), after = led(takeOn(l, meetUp(l, shorten(l, done, news), own, news), news)); // a town may stand now that did not before
       news.tidings();
+      const state = judge(l, s, after, news), over = isOut(state, state.player);
       sighted(l, s, state, news);
-      if (!state.battle) warn(l, s, state, o.kind === 'endTurn', news);
+      if (!state.battle && !over) warn(l, s, state, o.kind === 'endTurn', news);
       // An older save starts from what he saw when he gave the order.
       return { ok: true, state: { ...state, explored: explore(l, state, [...news.trod, ...posts(s)]) }, events: news.events };
     };
+    if (isOut(s, s.player)) return no('This campaign is lost. Load an earlier save, or begin a new one.');
     if (o.kind === 'battle') {
       const done = settle(land(s), s, o, news);
       // The end of the turn may have stopped halfway for this battle. Whoever was still to march goes on now.
@@ -202,8 +206,9 @@ export const createCampaign: CreateCampaign = world => {
     leader: leaderOf,
     realm(given) { const s = withEconomy(land(given), fitMen(given)); return { ...realm(land(s), s), idle: idlePlaces(land(s), s) }; },
     city: (s, place) => city(land(s), withEconomy(land(s), fitMen(s)), place),
-    summary: s => ({ faction: s.player, ...(s.heir && { heir: s.heir }), turn: s.turn, regions: Object.values(s.regions).filter(f => f === s.player).length, won: s.won, lost: s.lost }),
+    summary: s => ({ faction: s.player, ...(s.heir && { heir: s.heir }), turn: s.turn, regions: Object.values(s.regions).filter(f => f === s.player).length, won: s.won, lost: s.lost, ...((s.victory || isOut(s, s.player)) && { ended: s.victory ? 'won' as const : 'lost' as const }) }),
     forces: s => forces(land(s), fitMen(s)),
+    standing: s => standing(land(s), s),
     sites: s => sites(land(s), withEconomy(land(s), fitMen(s)), ground(land(s), s).known),
     hash: hashState,
     sea: {

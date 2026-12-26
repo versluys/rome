@@ -134,7 +134,7 @@ class OpenGame implements CampaignView, Table {
 
   state(): CampaignState { return this.turns.state; }
   canSave(): boolean { return !this.turns.fighting; }
-  readonly books: CampaignView['books'] = { realm: () => this.api.realm(this.state()), city: p => this.api.city(this.state(), p), places: () => this.api.places(this.state()), forces: () => this.api.forces?.(this.state()) ?? [],
+  readonly books: CampaignView['books'] = { realm: () => this.api.realm(this.state()), city: p => this.api.city(this.state(), p), places: () => this.api.places(this.state()), forces: () => this.api.forces?.(this.state()) ?? [], standing: () => this.api.standing?.(this.state()),
     trade: { caravans: () => this.api.trade!.caravans(this.state()), roads: () => this.api.trade!.roads(this.state()), buying: () => this.api.trade!.buying(this.state()), idle: () => this.api.trade!.idle(this.state()), partners: () => this.api.trade!.partners(this.state()), chain: () => this.api.trade!.chain!(this.state()) } };
   keep(o: HouseOrder): true | string { const r = this.turns.keep(o); if (r !== true) this.sound?.refused(); return r; }
   pause(on: boolean): void { this.paused = on; this.map?.pause(on); this.sound?.quiet(on); this.battle?.pause(on); }

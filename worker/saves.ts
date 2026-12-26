@@ -21,10 +21,11 @@ const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
 /** Only the fields of the contract, each checked: this is what the admin's page shows. */
 function readSummary(v: unknown): CampaignSummary | null {
   if (!isObject(v)) return null;
-  const { faction, heir, turn, regions, won, lost } = v;
+  const { faction, heir, turn, regions, won, lost, ended } = v;
   if (!FACTIONS.includes(faction as never) || (heir !== undefined && !Object.hasOwn(HEIR_NAMES, String(heir)))) return null;
   if (!whole(turn, 1, 1e6) || !whole(regions, 0, 1e4) || !whole(won, 0, 1e6) || !whole(lost, 0, 1e6)) return null;
-  return { faction, ...(heir !== undefined && { heir }), turn, regions, won, lost } as CampaignSummary;
+  if (ended !== undefined && ended !== 'won' && ended !== 'lost') return null;
+  return { faction, ...(heir !== undefined && { heir }), turn, regions, won, lost, ...(ended !== undefined && { ended }) } as CampaignSummary;
 }
 
 /** The body of a PUT, or what is wrong with it. The state is only known to be an object: its rules are the engine's. */

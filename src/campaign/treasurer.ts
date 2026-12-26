@@ -28,7 +28,7 @@ function deficit(l: Land, s: CampaignState, f: FactionCode): number {
 
 export function keepHouse(l: Land, start: CampaignState): CampaignState {
   let s = start;
-  for (const f of FACTIONS) if (f !== s.player && held(l, s, f).length) s = raiseMen(l, layDown(l, setTaxes(l, feed(l, s, f), f), f), f);
+  for (const f of FACTIONS) if (f !== s.player && s.out?.[f] === undefined && held(l, s, f).length) s = raiseMen(l, layDown(l, setTaxes(l, feed(l, s, f), f), f), f);
   return s;
 }
 

@@ -92,7 +92,7 @@ function guard(l: Land, s: CampaignState, a: CampaignArmy): CampaignState {
 export function comeOut(l: Land, start: CampaignState): CampaignState {
   let s = start;
   for (const f of FACTIONS) for (const p of l.places) {
-    if (f === s.player || p.kind !== 'capital' || holderOf(s, p) !== f) continue;
+    if (f === s.player || s.out?.[f] !== undefined || p.kind !== 'capital' || holderOf(s, p) !== f) continue;
     const inside = garrisonOf(s, p.id), stay = inside.filter(u => !isGeneral(u)).slice(0, garrisonSize(p)), out = inside.filter(u => !stay.includes(u)).slice(0, ARMY_UNITS);
     if (!out.length || menOf({ units: out }) < STEWARD_SALLY) continue;
     if (threats(l, s, f, p.hex).some(x => !beats({ units: out }, x, 'open'))) continue;
