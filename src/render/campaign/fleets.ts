@@ -72,7 +72,8 @@ export class Fleets {
   private harbors: ReadonlyMap<string, HarborView> = new Map(); private at: ReadonlyMap<string, HarborView> = new Map();
   private passages: readonly PassageView[] = [];
   private readonly types: ReadonlyMap<string, ShipView>;
-  private readonly net: WaterNet;
+  /** Where ships lie and the lines they sail. The trade ships (caravans.ts) go by it too. */
+  readonly net: WaterNet;
   private readonly marks: HarborMarks; private readonly reports: SeaReports;
   private readonly posts = new Map<number, string>();
   private make: FigureMaker | null = null;

@@ -17,6 +17,7 @@ export const CARAVAN_CSS = `
 #mapRoot.play .fate p b{display:block;font:700 19px/1.15 Cinzel,Georgia,serif;color:var(--tone)}
 #mapRoot.play .fate svg{position:absolute;left:-90px;top:-62px;width:180px;height:110px}
 #mapRoot.play .fate circle{fill:#cdb48a;opacity:0;transform-box:fill-box;transform-origin:center;animation:fatedust 1.5s ease-out both}
+#mapRoot.play .fate.wet circle{fill:#dff1f7}
 #mapRoot.play .fate ellipse{fill:none;stroke:var(--tone);stroke-width:4;transform-box:fill-box;transform-origin:center;animation:fatering 1s ease-out both}
 @keyframes fateword{0%{opacity:0;margin-bottom:-14px}12%{opacity:1;margin-bottom:0}80%{opacity:1;margin-bottom:4px}100%{opacity:0;margin-bottom:10px}}
 @keyframes fatedust{0%{opacity:0;transform:scale(.3)}25%{opacity:.75}100%{opacity:0;transform:translate(var(--dx),-16px) scale(1.7)}}
@@ -50,11 +51,11 @@ export class CaravanMarks {
       return { n, el, cross, w: 0, h: 0 };
     });
   }
-  /** A few words over a caravan for a moment. `up`: how far over the point `at`, px. */
-  fate(at: () => Spot3, up: () => number, title: string, text: string, bad: boolean): void {
-    const el = h('div', { class: 'fate', 'aria-hidden': 'true' });
+  /** A few words over a caravan for a moment. `up`: how far over the point `at`, px. `stirs`: what flies up round one that is lost. */
+  fate(at: () => Spot3, up: () => number, title: string, text: string, bad: boolean, stirs: 'dust' | 'spray' | 'none' = 'dust'): void {
+    const el = h('div', { class: `fate${stirs === 'spray' ? ' wet' : ''}`, 'aria-hidden': 'true' });
     el.style.setProperty('--tone', bad ? 'var(--ember)' : 'var(--light)');
-    if (bad) el.innerHTML = DUST;
+    if (bad && stirs !== 'none') el.innerHTML = DUST;
     el.append(h('p', {}, h('b', { text: title }), text));
     this.root.insertBefore(el, this.root.querySelector('.aover'));
     this.fates.push({ el, at, up, left: 2.3 });
@@ -89,7 +90,7 @@ export class CaravanMarks {
           if (!over.some(o => hits(b, o)) && !this.boxes.some(o => hits(b, o))) { at = { x, y }; break; }
         }
       }
-      at ??= second;
+      if (n.state !== 'open') at ??= second; // one that is not in use is named only where there is room, and the panel has them all
       put(el, at);
       if (at) this.boxes.push([at.x - 2, at.y - 2, at.x + it.w + 2, at.y + it.h + 2]);
     }
