@@ -22,6 +22,7 @@ import { clickIntent, dragMode, nextClick, pressMode, type ClickRecord, type Dra
 import { pickAt } from './pick';
 import { OUTSIDE, simPlaces, type Placer } from './placer';
 import { lineInside, seatLine, within } from './placing';
+import type { FieldTaps } from '../command';
 import type { InputPrefs } from './prefs';
 
 /** The mouse controls, for the controls overlay. Keep in step with mouse-map.ts. */
@@ -44,6 +45,7 @@ export interface DesktopDeps {
   readonly canvas: HTMLCanvasElement; readonly scene: Scene; readonly camera: BattleCamera;
   readonly session: Session; readonly sel: Selection; readonly prefs: InputPrefs; readonly placer: Placer; readonly H: (x: number, z: number) => number;
   /** Why no unit in ranks can go to a spot, as a name and a sentence, or null when it can (#229). */ readonly closed: (x: number, z: number) => readonly [string, string] | null;
+  /** The generals hear a click first, in a battle that has them (#369). */ generals?(): FieldTaps | null;
 }
 
 export interface DesktopProfile {
@@ -61,7 +63,7 @@ const EDGE_PX = 10;
 /** MouseEvent.buttons bit for each MouseEvent.button. */
 const BUTTON_BIT = [1, 4, 2];
 
-type Mode = 'press' | DragMode;
+type Mode = 'press' | 'army' | DragMode;
 
 interface Press {
   id: number; button: number; x0: number; y0: number; x: number; y: number; mode: Mode;
@@ -89,6 +91,7 @@ export function installDesktopProfile(act: BattleActions, d: DesktopDeps): Deskt
     return p ? { kind: 'ground', x: p.x, z: p.z } : { kind: 'none' };
   };
   const click = (button: number, e: { clientX: number; clientY: number; shiftKey: boolean; ctrlKey: boolean; metaKey: boolean }): void => {
+    if (!startShown() && d.generals?.()?.tap(e.clientX, e.clientY)) return;
     if (!live()) return;
     lastClick = nextClick(lastClick, button, e.clientX, e.clientY, performance.now(), hitAt(e.clientX, e.clientY));
     const it = clickIntent(lastClick, { add: e.shiftKey || e.ctrlKey || e.metaKey, canOrder: sel.ready().length > 0 });
@@ -138,6 +141,7 @@ export function installDesktopProfile(act: BattleActions, d: DesktopDeps): Deskt
   // ---------- one press at a time ----------
   const finish = (p: Press, e: { clientX: number; clientY: number; shiftKey: boolean; ctrlKey: boolean; metaKey: boolean }): void => {
     if (p.mode === 'place') placer.drop();
+    else if (p.mode === 'army') d.generals?.()?.drop(true);
     else if (p.mode === 'box') act.selectUnits(unitsInBox(p), p.shift || e.shiftKey);
     else if (p.mode === 'line') { const ps = linePlacements(p); if (ps.length) act.deploy(ps, false); }
     else if (p.mode === 'press' && p.button !== 1) click(p.button, e);
@@ -148,7 +152,7 @@ export function installDesktopProfile(act: BattleActions, d: DesktopDeps): Deskt
     press = null; placements = []; box.hidden = true; preview.hide();
     try { if (canvas.hasPointerCapture(p.id)) canvas.releasePointerCapture(p.id); } catch { /* already released */ }
     if (p.mode === 'line') placer.say('');
-    if (e) finish(p, e); else if (p.mode === 'place') placer.cancel();
+    if (e) finish(p, e); else if (p.mode === 'place') placer.cancel(); else if (p.mode === 'army') d.generals?.()?.drop(false);
   };
 
   // ---------- pointer events (mouse only; touch and pen go to the touch profile) ----------
@@ -178,11 +182,14 @@ export function installDesktopProfile(act: BattleActions, d: DesktopDeps): Deskt
     if (p.mode === 'press' && Math.hypot(p.x - p.x0, p.y - p.y0) > DRAG_PX) {
       // A right drag with nothing to order turns the view instead of drawing a line.
       p.mode = dragMode(p.button, { alt: false, ctrl: p.ctrl || e.ctrlKey || e.metaKey, live: live(), canLine: !!p.ground, look: !!camera.riding, own: !!p.own });
+      const g = d.generals?.(); // under generals a drag moves the map, or before the battle an army
+      if (g?.above && (p.mode === 'box' || p.mode === 'line')) p.mode = !p.button && g.grab(p.x0, p.y0) ? 'army' : 'pan';
       if (p.mode === 'place') { if (!sel.has(p.own!)) act.select(p.own!); placer.begin(p.x0, p.y0, p.banner ? p.own : null); }
       if (p.mode === 'rotate') { act.rotate(p.x - p.x0, p.y - p.y0); return; }
       if (p.mode === 'pan') { act.pan(p.x - p.x0, p.y - p.y0, p.x, p.y); return; }
     }
     if (p.mode === 'place') placer.move(p.x, p.y);
+    if (p.mode === 'army') d.generals?.()?.drag(p.x, p.y);
     if (p.mode === 'box') drawBox(p);
     if (p.mode === 'line') { placements = linePlacements(p); preview.show(placements, lineOut); placer.say(lineOut ? OUTSIDE : '', p.x, p.y); }
   }, whileOpen({ passive: true }));

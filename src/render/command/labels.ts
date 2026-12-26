@@ -1,0 +1,98 @@
+// The standards over the armies, and the targets that take their place while an army is picked (#369). They lie over the
+// canvas and never take a press themselves: index.ts asks what is under the finger (`hit`), so a drag may start on one.
+import type { CommandView } from '../../shared/battle';
+import type { Mark } from './aim';
+import { cloth, esc, flip, sign, write, type Panel, type Sign } from './panel';
+
+/** One army as it is to be drawn. */
+export interface Flown {
+  readonly c: CommandView; readonly foe: boolean; readonly k: number;
+  /** A point on the ground in its middle, on the screen, or null when it is behind the eye. */ readonly at: readonly [number, number] | null;
+  /** How it is doing: '' | 'hot' | 'bad'. */ readonly mood: string; readonly sign: Sign;
+  /** It has been picked. */ readonly pick: boolean;
+  /** What a tap on it means now, or null at rest. */ readonly means: readonly [Sign, string] | null;
+  /** Its sides as the picked army sees them, on the screen, when he can be sent round it. */ readonly hands: { readonly left: readonly [number, number]; readonly right: readonly [number, number] } | null;
+  readonly hidden: boolean;
+}
+interface Box { x: number; y: number; w: number; h: number; mark: Mark }
+interface Std { el: HTMLElement; box: HTMLElement; tag: HTMLElement; bal: HTMLElement; w: number; h: number; left: HTMLElement; right: HTMLElement }
+
+const over = (a: Box, b: Box, gap = 3): boolean => Math.abs(a.x - b.x) < (a.w + b.w) / 2 + gap && Math.abs(a.y - b.y) < (a.h + b.h) / 2 + gap;
+/** Moves the two ways round an enemy army off its name, one to each side of it: from where its flanks are, but never over the name. */
+export function beside(name: { x: number; w: number }, a: number, b: number, w: number): [number, number] {
+  const off = (name.w + w) / 2 + 4, flip_ = a > b, lo = Math.min(Math.min(a, b), name.x - off), hi = Math.max(Math.max(a, b), name.x + off);
+  return flip_ ? [hi, lo] : [lo, hi];
+}
+
+export class Labels {
+  private readonly std = new Map<string, Std>(); private readonly here: HTMLElement; private boxes: Box[] = [];
+  /** The mark under the pointer, or the one he has just tapped. */ lit: Mark | null = null;
+  constructor(private readonly panel: Panel) { this.here = panel.mark('here', '<div class="tgt"></div>'); this.here.hidden = true; }
+
+  private of(f: Flown): Std {
+    const id = (f.foe ? 'f' : 'o') + f.k; let s = this.std.get(id);
+    if (!s) {
+      const side = f.foe ? 1 : 0, el = this.panel.mark('std ' + (f.foe ? 'foe' : 'own'), `<div>${cloth(this.panel.me === 0 ? side : side ? 0 : 1, !f.foe)}<div class="t"></div><span class="bal" hidden><i class="f0"></i><i class="f1"></i><s></s></span><span class="pole"></span></div>`);
+      const q = (c: string): HTMLElement => el.querySelector<HTMLElement>(c)!, hand = (h: 'left' | 'right'): HTMLElement => { const e = this.panel.mark('hand tgt', `${sign(h)}<span>${h === 'left' ? 'Left' : 'Right'}</span>`); e.hidden = true; return e; };
+      s = { el, box: el.firstElementChild as HTMLElement, tag: q('.t'), bal: q('.bal'), w: 100, h: 100, left: hand('left'), right: hand('right') }; this.std.set(id, s);
+    }
+    return s;
+  }
+
+  /** Words and looks, a few times a second. */
+  dress(list: readonly Flown[]): void {
+    for (const f of list) {
+      const s = this.of(f), fight = f.mood && f.c.foe !== null && !f.foe && !f.means;
+      flip(s.el, 'pick', f.pick); flip(s.el, 'bad', f.mood === 'bad' && !f.means); flip(s.el, 'gone', f.c.state === 'broken');
+      if (write(s.tag, f.means ? `<div class="tgt${f.foe ? '' : ' own'}">${sign(f.means[0])}<span>${esc(f.means[1])}</span></div>` : `<div class="tag">${sign(f.sign)}${esc(f.c.general)}</div>`)) s.w = 0;
+      if (s.bal.hidden !== !fight) { s.bal.hidden = !fight; s.w = 0; }
+      if (fight) (s.bal.firstElementChild as HTMLElement).style.width = Math.round(f.c.balance * 100) + '%';
+    }
+  }
+  /** Where everything is, every frame. `ground`: what a tap on the ground under the pointer would mean, and where it is. */
+  place(list: readonly Flown[], phone: boolean, W: number, ground: { readonly x: number; readonly y: number; readonly says: readonly [Sign, string] } | null): void {
+    const placed: Box[] = [], hw = phone ? 44 : 92, hh = phone ? 44 : 46; this.boxes = [];
+    const sorted = [...list].sort((a, b) => (b.at?.[1] ?? 0) - (a.at?.[1] ?? 0)), sides: { x: number; y: number; lim: number; dir: 1 | -1; el: HTMLElement; mark: Mark }[] = [];
+    for (const f of sorted) {
+      const s = this.of(f), on = !!f.at && !f.hidden && f.at[0] > -40 && f.at[0] < W + 40 && f.at[1] > -20;
+      if (s.el.hidden !== !on) { s.el.hidden = !on; if (on) s.w = 0; }
+      if (!on) { s.left.hidden = s.right.hidden = true; continue; }
+      const pole = s.box.lastElementChild as HTMLElement;
+      if (!s.w) { s.w = s.box.offsetWidth; s.h = s.box.offsetHeight - pole.offsetHeight; }
+      const [x, y] = f.at!, mark: Mark = { on: f.foe ? 'foe' : 'own', army: f.k }; let up = phone ? 26 : 40;
+      const b: Box = { x, y: 0, w: s.w, h: s.h, mark };
+      for (let n = 0; n < 8; n++) { b.y = y - up - s.h / 2; const hit = placed.find(p => over(b, p)); if (!hit) break; up = y - (hit.y - hit.h / 2 - 4); }
+      if (b.y - b.h / 2 < 2) { up -= 2 - (b.y - b.h / 2); b.y = 2 + b.h / 2; }
+      s.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; const px = Math.max(4, Math.round(up)) + 'px'; if (pole.style.height !== px) pole.style.height = px;
+      placed.push(b); this.boxes.push(b);
+      flip(s.tag.firstElementChild as HTMLElement, 'on', !!f.means && !!this.lit && this.lit.on === mark.on && 'army' in this.lit && this.lit.army === f.k);
+      const hands = f.hands; s.left.hidden = s.right.hidden = !hands; if (!hands) continue;
+      const [lx, rx] = beside({ x, w: s.w }, hands.left[0], hands.right[0], hw), ty = b.y + b.h / 2 - 23;
+      for (const [h, hx, hy] of [['left', lx, hands.left[1]], ['right', rx, hands.right[1]]] as const) {
+        const dir = hx < x ? -1 : 1, joined = x + dir * ((s.w + hw) / 2 + 4), t = Math.min(1, Math.abs(hx - joined) / 60);
+        sides.push({ x: hx, y: ty + (hy - 12 - ty) * t, lim: joined, dir, el: s[h], mark: { on: 'round', army: f.k, hand: h } });
+      }
+    }
+    sides.sort((a, b) => a.x - b.x);
+    for (let i = 0; i + 1 < sides.length; i++) for (let j = i + 1; j < sides.length; j++) { // two that touch give way, each toward its own army
+      const a = sides[i]!, b = sides[j]!, o = hw + 5 - (b.x - a.x); if (o <= 0 || Math.abs(a.y - b.y) >= hh + 4) continue;
+      const ra = a.dir > 0 ? Math.max(0, a.x - a.lim) : 0, rb = b.dir < 0 ? Math.max(0, b.lim - b.x) : 0, ga = Math.min(ra, Math.max(o / 2, o - rb)), gb = Math.min(rb, o - ga); a.x -= ga; b.x += gb;
+      if (ga + gb < o - 1) { const low = a.y > b.y ? a : b; low.y = (low === a ? b : a).y + hh + 5; }
+    }
+    for (const s of sides) {
+      const b: Box = { x: s.x, y: s.y, w: hw, h: hh, mark: s.mark }; for (let n = 0; n < 4; n++) { const hit = placed.find(p => over(b, p, 2)); if (!hit) break; b.y = hit.y + (b.y >= hit.y ? 1 : -1) * ((hit.h + b.h) / 2 + 3); }
+      s.el.hidden = b.x < 0 || b.x > W; if (s.el.hidden) continue;
+      s.el.style.transform = `translate(${b.x.toFixed(1)}px,${b.y.toFixed(1)}px)`; placed.push(b); this.boxes.push(b);
+      const l = this.lit; flip(s.el, 'on', !!l && l.on === 'round' && s.mark.on === 'round' && l.army === s.mark.army && l.hand === s.mark.hand);
+    }
+    if (this.here.hidden !== !ground) this.here.hidden = !ground;
+    if (ground) { this.here.style.transform = `translate(${ground.x}px,${ground.y}px)`; write(this.here.firstElementChild!, `${sign(ground.says[0])}<span>${esc(ground.says[1])}</span>`); }
+  }
+
+  /** The target or the standard at a point of the screen. A finger may miss it by a few pixels. */
+  hit(x: number, y: number, miss = 3): Mark | null {
+    let best: Mark | null = null, bd = Infinity;
+    for (const b of this.boxes) if (Math.abs(x - b.x) <= b.w / 2 + miss && Math.abs(y - b.y) <= b.h / 2 + miss) { const d = (b.mark.on === 'round' ? 0 : 1) + Math.hypot(x - b.x, y - b.y) / 1000; if (d < bd) { bd = d; best = b.mark; } }
+    return best;
+  }
+}

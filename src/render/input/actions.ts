@@ -309,7 +309,7 @@ export function createActions(d: ActionDeps): BattleActions {
       hud.toast(`Speed ${session.speed}x`);
     },
     begin(watch) {
-      const auto = watch || !!session.setup.grand; // a grand battle is on Auto until he takes over (#369)
+      const auto = watch || (!!session.setup.grand && !session.S.commands?.[session.me].length); // a grand battle whose sim knows no generals is on Auto until he takes over (#369)
       setPlacing(false);
       SIM.setAI(session.me, auto);
       // The sim gives side 1 to the AI unless told otherwise. When that is the player's, the AI takes side 0.

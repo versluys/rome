@@ -25,6 +25,7 @@ import { BattleCamera } from './camera/camera';
 import { CLEAR_FOOT, CLEAR_SADDLE } from './camera/first-person';
 import { Armies } from './soldiers/armies';
 import { figuresOf } from './soldiers/figures';
+import { GENERALS } from './big';
 import { gridded } from './soldiers/heights';
 import { loadTroops } from './style/troops/load';
 import { Banners } from './soldiers/banners';
@@ -40,6 +41,7 @@ import { installKeyboard, labelButtons } from './input/keyboard';
 import { InputPrefs } from './input/prefs';
 import { Placer } from './input/placer';
 import { startShown } from './hud/overlays';
+import { Command, hasCommands, underGenerals } from './command';
 import { battlePage, closeBattlePage, mountBattlePage, whileOpen } from './page';
 import { Selection } from './selection';
 import { Session } from './session';
@@ -107,7 +109,9 @@ export async function startBattleView(setup: BattleSetup = sandboxSetup()): Prom
   layGround();
   const armies = new Armies(kit, H, baked, SIM.HALF);
 
-  const sel = new Selection(state, active, () => !session.replaying);
+  /** A battle under generals (#369), when the sim can fight one. */
+  let general: Command | null = null;
+  const sel = new Selection(state, active, () => !session.replaying, u => !general || general.mayPick(u));
   const banners = new Banners(scene, u => sel.has(u));
   const marker = new OrderMarker(scene, H);
   const zoneMark = new ZoneMark(scene);
@@ -122,7 +126,7 @@ export async function startBattleView(setup: BattleSetup = sandboxSetup()): Prom
   const prefs = new InputPrefs();
   // Orders are locked during a post-battle replay (issue #71): every action that would give an order
   // is wrapped before any profile reads the actions, and ReplayMode owns the replay's own buttons.
-  const actions = lockOrdersDuringReplay(createActions({ session, sel, hud, camera, minimap, marker, armies, banners, placing: on => {
+  const actions = underGenerals(lockOrdersDuringReplay(createActions({ session, sel, hud, camera, minimap, marker, armies, banners, placing: on => {
     const zone = on ? session.S.zones?.[me] ?? null : null;
     placer.cancel(); hud.showSetup(on); minimap.zone = on ? session.mayStand : null; minimap.place();
     if (zone) zoneMark.show(zone, session.mayStand, land ? H : drawnGround(SIM.H)); else zoneMark.hide();
@@ -132,16 +136,17 @@ export async function startBattleView(setup: BattleSetup = sandboxSetup()): Prom
     const at = spots.map(p => closed(p.x, p.z)).find(Boolean);
     if (at) hud.toast(at[1]);
     if (at || spots.some(p => [0, 1, 2, 3, 4, 5, 6, 7].some(k => closed(p.x + 26 * Math.cos(k * 0.785), p.z + 26 * Math.sin(k * 0.785))))) warn = 1.6;
-  } }), session);
+  } }), session), session, () => general);
   const replay = new ReplayMode({ session, sel, hud, camera, armies, banners }, actions);
   const placer = new Placer(actions, { canvas, scene, camera, session, sel, minimap, H, closed });
-  const touch = installDefaultProfile(actions, { canvas, scene, camera, session, sel, hud, minimap, prefs, placer });
-  const desk = installDesktopProfile(actions, { canvas, scene, camera, session, sel, prefs, placer, H, closed });
+  const touch = installDefaultProfile(actions, { canvas, scene, camera, session, sel, hud, minimap, prefs, placer, generals: () => general });
+  const desk = installDesktopProfile(actions, { canvas, scene, camera, session, sel, prefs, placer, H, closed, generals: () => general });
   const help = new HelpOverlay(prefs);
   const visible = (id: string): boolean => { const el = document.getElementById(id); return !!el && !el.classList.contains('hide'); };
   const keyboard = installKeyboard({
     act: actions, sel,
-    live: () => session.commanding && !startShown(),
+    live: () => (session.commanding || !!general?.before) && !startShown(),
+    army: n => general?.key(n) ?? false, dropArmy: () => general?.back() ?? false,
     dropHeld: () => { const held = placer.active; if (held) { touch.reset(); desk.reset(); } return held; },
     blocked: () => paused || visible('briefOv') || visible('aarOv'),
     helpOpen: () => help.isOpen(), toggleHelp: () => help.toggle(), closeHelp: () => help.close(),
@@ -151,6 +156,10 @@ export async function startBattleView(setup: BattleSetup = sandboxSetup()): Prom
     ...(campaign && { menu: () => campaign.menu() }),
   });
   $('bKeys').onclick = $('bHow').onclick = () => help.toggle();
+  if (setup.grand && hasCommands(session.S, me)) {
+    general = new Command({ scene, canvas, camera, session, sel, hud, banners, act: actions, H, help: () => help.toggle() });
+    $('bBegin').textContent = 'Take the field';
+  }
   labelButtons();
   if (campaign) { $('restart').onclick = () => campaign.menu(); $('bAgain').onclick = () => campaign.leave(); }
   const applyProfile = (): void => {
@@ -195,6 +204,7 @@ export async function startBattleView(setup: BattleSetup = sandboxSetup()): Prom
     armies.clear = eye ? eye.mounted ? CLEAR_SADDLE : CLEAR_FOOT : 0;
     sound.frame(dt); // before armies.frame, which empties S.dead and S.newStuck
     armies.frame(S);
+    general?.frame(dt);
     banners.frame(H, active, eye ? EYE_BANNERS : camera.radius, S.t, eye?.unit);
     placer.frame(); if (session.placing) zoneMark.warn(placer.outside || desk.outside());
     hud.showFirstPerson(camera.riding);
@@ -225,12 +235,12 @@ export async function startBattleView(setup: BattleSetup = sandboxSetup()): Prom
   // The minimap stands on the bottom bar, whose height goes with what is selected.
   const bar = new ResizeObserver(() => minimap.place()); bar.observe($('bottom'), { box: 'border-box' }); page.gone.addEventListener('abort', () => bar.disconnect());
   window.addEventListener('resize', fit, whileOpen());
-  $('bSetup').hidden = !canSetUp(session);
+  $('bSetup').hidden = !!general || !canSetUp(session);
   $('loading').remove(); showStart();
 
   // Hook for QA scripts (scripts/qa/visual.ts) and debugging in the browser console.
   (window as unknown as { __battle: unknown }).__battle = {
-    get S() { return session.S; }, scene, cam: camera.cam, armies, SIM, setSpeed: actions.setSpeed, begin: actions.begin, get placing() { return session.placing; }, selected: () => sel.all().map(u => u.id),
+    get S() { return session.S; }, scene, cam: camera.cam, armies, SIM, setSpeed: actions.setSpeed, begin: actions.begin, get general() { return general; }, get placing() { return session.placing; }, selected: () => sel.all().map(u => u.id),
     get land() { return ground && { id: ground.site.field, map: ground.site.map, H, closed }; },
     profile: () => prefs.profile, project: (x: number, y: number, z: number) => camera.project(x, y, z),
     get inside() { return camera.riding; }, get ground() { const e = camera.eye; return e && [e.x, e.z, e.yaw]; },
@@ -271,7 +281,7 @@ function dressForGrand({ grand }: BattleSetup): void {
   const box = battlePage().root.querySelector('#startOv .box')!, men = (grand ?? 0).toLocaleString('en-US');
   box.querySelector('h1')!.textContent = 'Grand battle';
   box.querySelector('.sub')!.textContent = `A test: about ${men} men against ${men}`;
-  box.querySelectorAll('.vs > div').forEach((d, k) => { d.lastChild!.textContent = k ? 'AI. Three armies side by side.' : 'Yours, on Auto until you take command. Three armies side by side.'; });
+  box.querySelectorAll('.vs > div').forEach((d, k) => { d.lastChild!.textContent = `${k ? 'AI' : 'You'}. Three armies under ${GENERALS[k as 0 | 1].join(', ').replace(/, (?=[^,]*$)/, ' and ')}.`; });
 }
 
 /** The page's words and buttons for a campaign battle. Everything else is the sandbox's. */

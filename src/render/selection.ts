@@ -11,6 +11,7 @@ export class Selection {
   constructor(
     private readonly state: () => BattleStateView, private readonly active: (u: UnitView) => boolean,
     private readonly orderable: () => boolean = () => true,
+    /** Under generals (#369) he can only pick units of the army he leads himself. */ private readonly may: (u: UnitView) => boolean = () => true,
   ) {}
 
   get size(): number { return this.set.size; }
@@ -23,8 +24,8 @@ export class Selection {
 
   /** Add a unit, and every active unit of its group. */
   add(u: UnitView): void {
-    if (u.group) { for (const o of this.state().units) if (o.group === u.group && this.active(o)) this.set.add(o); }
-    else this.set.add(u);
+    if (u.group) { for (const o of this.state().units) if (o.group === u.group && this.active(o) && this.may(o)) this.set.add(o); }
+    else if (this.may(u)) this.set.add(u);
   }
   /** Remove a unit, and its whole group. */
   remove(u: UnitView): void {
@@ -32,7 +33,7 @@ export class Selection {
     else this.set.delete(u);
   }
   /** Add a single unit without group expansion (the All button). */
-  addOnly(u: UnitView): void { this.set.add(u); }
+  addOnly(u: UnitView): void { if (this.may(u)) this.set.add(u); }
   /** The same units in a battle that was set up anew: a unit keeps its place in the list. */
   follow(units: readonly UnitView[]): void { const ids = [...this.set].map(u => u.id); this.set.clear(); for (const i of ids) { const u = units[i]; if (u) this.set.add(u); } }
   /** Drop units that left the field. */

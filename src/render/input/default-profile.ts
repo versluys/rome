@@ -24,6 +24,7 @@ import type { UnitView } from '../sim-view';
 import type { BattleActions } from './actions';
 import { pickAt } from './pick';
 import type { Placer } from './placer';
+import type { FieldTaps } from '../command';
 import type { InputPrefs } from './prefs';
 import { guardSecondPress } from './second-press';
 
@@ -50,6 +51,7 @@ export interface ProfileDeps {
   readonly canvas: HTMLCanvasElement; readonly scene: Scene; readonly camera: BattleCamera;
   readonly session: Session; readonly sel: Selection; readonly hud: Hud; readonly minimap: Minimap;
   readonly prefs: InputPrefs; readonly placer: Placer;
+  /** The generals hear a tap first, in a battle that has them (#369). */ generals?(): FieldTaps | null;
 }
 
 /** Pixels a finger may move on a unit before it drags it: the engine's own limit for a tap. */
@@ -69,7 +71,9 @@ export function installDefaultProfile(act: BattleActions, d: ProfileDeps): Input
   let lastMid: { x: number; y: number } | null = null, lastDist = 0;
   /** Setting up (#124): the finger that came down on a unit he has selected, and the banner it touched if it was one. */
   let grab: { id: number; x: number; y: number; by: UnitView | null } | null = null;
-  const letGo = (): void => { grab = null; if (placer.active) placer.cancel(); };
+  /** Before a grand battle (#369): the finger that came down on one of his armies. */
+  let army: { id: number; x: number; y: number; on: boolean } | null = null;
+  const letGo = (): void => { grab = null; if (placer.active) placer.cancel(); if (army) { army = null; d.generals?.()?.drop(false); } };
   canvas.addEventListener('pointerdown', e => {
     if (ignored(e.pointerType)) return;
     // A primary pointerdown starts a fresh gesture: no other finger or button is down. Anything still
@@ -82,6 +86,7 @@ export function installDefaultProfile(act: BattleActions, d: ProfileDeps): Input
     camera.stopMotion(); lastMid = null;
     // A second finger is a camera gesture, whatever the first one had in hand.
     letGo();
+    if (ptrs.size === 1 && e.button === 0 && d.generals?.()?.grab(e.clientX, e.clientY)) army = { id: e.pointerId, x: e.clientX, y: e.clientY, on: false };
     if (session.placing && ptrs.size === 1 && e.button === 0) {
       const rc = canvas.getBoundingClientRect(), r = pickAt(scene, camera.cam, session.S, e.clientX - rc.left, e.clientY - rc.top), by = r.point ? null : r.unit ?? null;
       if (placer.holds(e.clientX, e.clientY, by)) grab = { id: e.pointerId, x: e.clientX, y: e.clientY, by };
@@ -91,6 +96,7 @@ export function installDefaultProfile(act: BattleActions, d: ProfileDeps): Input
     const p = ptrs.get(e.pointerId); if (!p) return;
     const dx = e.clientX - p.x, dy = e.clientY - p.y, now = performance.now(), dt = Math.max(1, now - p.t) / 1000;
     p.x = e.clientX; p.y = e.clientY; p.t = now;
+    if (army?.id === e.pointerId) { army.on ||= Math.hypot(e.clientX - army.x, e.clientY - army.y) > GRAB_PX; if (army.on) d.generals?.()?.drag(e.clientX, e.clientY); return; }
     if (grab?.id === e.pointerId) {
       // Under the threshold it may still be a tap, which selects.
       if (!placer.active && Math.hypot(e.clientX - grab.x, e.clientY - grab.y) > GRAB_PX && !placer.begin(grab.x, grab.y, grab.by)) grab = null;
@@ -108,6 +114,7 @@ export function installDefaultProfile(act: BattleActions, d: ProfileDeps): Input
   });
   const ptrEnd = (e: PointerEvent): void => {
     const p = ptrs.get(e.pointerId); ptrs.delete(e.pointerId); lastMid = null;
+    if (army?.id === e.pointerId) { const on = army.on && e.type === 'pointerup'; army = null; d.generals?.()?.drop(on); camera.stopInertia(); return; }
     if (p && grab?.id === e.pointerId) { if (e.type === 'pointerup' && placer.active) placer.drop(); letGo(); camera.stopInertia(); return; }
     if (p && performance.now() - p.t > 80) camera.stopInertia();
     if (ptrs.size) camera.stopInertia();
@@ -139,6 +146,7 @@ export function installDefaultProfile(act: BattleActions, d: ProfileDeps): Input
 
   // ---------- battlefield taps: selection and orders ----------
   const handleTap = (evt: IMouseEvent, dbl: boolean): void => {
+    if (!startShown() && d.generals?.()?.tap(evt.clientX, evt.clientY)) return;
     if (!session.commanding || startShown()) return;
     const r = pickAt(scene, camera.cam, session.S, scene.pointerX, scene.pointerY, camera.eyeLevel), right = evt.button === 2;
     const u = r.unit;
