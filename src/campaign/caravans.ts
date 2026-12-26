@@ -68,6 +68,15 @@ export function waysBySea(l: Land, s: CampaignState, c: Pair): Shipping | undefi
   return shipping(l, s, c, drives(s, c.from), also => roadMap(l, theirLand(s, c), dangers(l, s, c, true), also));
 }
 
+/** Whether a caravan could go today from one of these places to one of those, by road or by sea, past every army the player sees. */
+export function open(l: Land, s: CampaignState, c: Pair, starts: readonly Place[], goals: readonly Place[]): boolean {
+  if (!starts.length || !goals.length) return false;
+  const map = roadsFor(l, s, c), who = drives(s, c.from);
+  if (starts.some(a => { const cost = reach(map, a.hex, Infinity, who); return goals.some(g => cost.has(g.hex)); })) return true;
+  const sea = waysBySea(l, s, c);
+  return !!sea && starts.some(a => { const by = sea.overland(a.hex); return goals.some(g => by(g.hex)); });
+}
+
 // ---- Sending for metal ----
 
 const forgeAt = (s: CampaignState, p: Place): number => levelOf(s, p, 'forge');

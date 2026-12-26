@@ -833,6 +833,25 @@ Eric, Dec 25: "I want to have a panel to be able to view the entire known supply
 - **It names the gaps,** the worst first and at most six, each with what would mend it: a metal nobody brings him, metal without a foundry or forge, one that stands still, a good that hangs on one road, one seller or one mine, men who could be armed and are not reached.
 - **It tells no secret.** Mines of others show only where he has seen the land, and nobody's stores but his own.
 
+The rules are in `src/campaign/chain.ts` (`TradeApi.chain`). It changes nothing, and asks the same functions as the end of the turn.
+
+- **Only what matters to his army.** Copper and tin count only for a faction whose men need bronze or that has a forge of level 2. So Aquilar reads nothing of tin until it wants armor, and nobody is told of copper that lies unused.
+- **In this order:** a metal he neither mines nor can buy, a smithy that stands still for want of coin, no foundry, no forge, one road left and the other cut, men who could be armed, one mine and no seller, more iron than his only level of forge works up, one seller.
+- **What mends it can be done now.** A building is named with a city that has room, no enemy at the gate, and the coin for it, or with what he has to save. A cut road is named with the first region that closes it, or the army he sees on it. A metal nobody sells him is named with the nearest mine he knows of.
+- **What is no gap:** a foundry that stands still while another works or metal is on the way, and full stores.
+- **Not in it:** a city of his own that is cut off from his smiths, and arms and armor he could buy.
+- **Others' goods and buildings are never asked,** so a seller is one whose land has a mine that could sell, not one who has a load ready today. Whether a load is ready is what `idle` and `partners` say.
+
+What each faction reads in its first turn:
+
+| | Gap | What mends it |
+|---|---|---|
+| Aquilar | You dig 6 iron a turn and have no forge to make arms of it. | Build a forge in Gabriel for 400 coin. |
+| Tallas | You dig 14 iron a turn and have no forge to make arms of it. | Build a forge in Payette for 400 coin. |
+| | All your tin comes from Almadena, by the Mojave road or the Owens road. | Take none of Almadena's places, or it sells you nothing more. |
+| Almadena | You dig 16 iron a turn, and your forge works up only 6. | Raise the forge in Coronado to level 2 for 600 coin. |
+| Morivik | You dig 2 iron a turn and have no forge to make arms of it. | Build a forge in Adriatica for 400 coin. |
+
 ## Settling a battle
 
 Eric, Dec 24, wanted to settle hopeless battles without playing them. Since #326 every battle on land can be settled. The aim: a settled battle is won as often, and costs as many men, as the same battle fought in the real battle rules with the computer on both sides. The rule and its numbers are read off such battles: "Settling: the measured battles".

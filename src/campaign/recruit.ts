@@ -159,7 +159,7 @@ function canRefill(s: CampaignState, p: Place, worn: readonly CampaignUnit[]): r
 function shelves(l: Land, s: CampaignState, p: Place): { readonly stores: NonNullable<CityView['stores']>; readonly smiths: readonly Shop[] } {
   const has = storeOf(s, p.id), next = workAll(l, s, s.player), will = storeOf(next.s, p.id), due = caravansOf(s).filter(c => c.goal === p.id && c.to === s.player);
   const stores = GOODS.map(good => ({ good, now: has[good] ?? 0, change: (will[good] ?? 0) - (has[good] ?? 0), coming: due.reduce((n, c) => n + (c.load[good] ?? 0), 0) })).filter(x => x.now || x.change || x.coming);
-  return { stores, smiths: next.shops.get(p.id) ?? [] };
+  return { stores, smiths: (next.shops.get(p.id) ?? []).map(({ less: _, ...x }) => x) };
 }
 
 /** One of the player's own places, as a panel shows it. */
