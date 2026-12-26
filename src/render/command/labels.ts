@@ -12,7 +12,7 @@ export interface Flown {
   /** How it is doing: '' | 'hot' | 'bad'. */ readonly mood: string; readonly sign: Sign;
   /** It has been picked. */ readonly pick: boolean;
   /** What a tap on it means now, or null at rest. */ readonly means: readonly [Sign, string] | null;
-  /** Its sides as the picked army sees them, on the screen, when he can be sent round it. */ readonly hands: { readonly left: readonly [number, number]; readonly right: readonly [number, number] } | null;
+  /** Its sides as the picked army sees them, on the screen, when he can be sent round it. */ readonly hands: { readonly left: readonly [number, number]; readonly right: readonly [number, number]; /** Only an open way is offered. */ readonly open: { readonly left: boolean; readonly right: boolean } } | null;
   readonly hidden: boolean;
 }
 interface Box { x: number; y: number; w: number; h: number; mark: Mark }
@@ -24,6 +24,9 @@ export function beside(name: { x: number; w: number }, a: number, b: number, w: 
   const off = (name.w + w) / 2 + 4, flip_ = a > b, lo = Math.min(Math.min(a, b), name.x - off), hi = Math.max(Math.max(a, b), name.x + off);
   return flip_ ? [hi, lo] : [lo, hi];
 }
+
+/** On a phone a standard hangs lower over its army, pixels: that leaves more ground free for a thumb. */
+export const LIFT = 16;
 
 export class Labels {
   private readonly std = new Map<string, Std>(); private readonly here: HTMLElement; private boxes: Box[] = [];
@@ -60,7 +63,7 @@ export class Labels {
       if (!on) { s.left.hidden = s.right.hidden = true; continue; }
       const pole = s.box.lastElementChild as HTMLElement;
       if (!s.w) { s.w = s.box.offsetWidth; s.h = s.box.offsetHeight - pole.offsetHeight; }
-      const [x, y] = f.at!, mark: Mark = { on: f.foe ? 'foe' : 'own', army: f.k }, rise = phone ? f.pick && f.means ? -22 : 26 : 40; // on a phone the ground before the army he picked stays free for his next tap
+      const [x, y] = f.at!, mark: Mark = { on: f.foe ? 'foe' : 'own', army: f.k }, rise = phone ? f.pick && f.means ? -22 : LIFT : 40; // on a phone the ground before the army he picked stays free for his next tap
       flying.push({ f, s, pole, mark, x, y, w: s.w, h: s.h, up: rise });
     }
     const stood = stack(flying, roof);
@@ -70,10 +73,10 @@ export class Labels {
       s.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; const px = Math.max(0, Math.round(up)) + 'px'; s.box.style.bottom = up < 0 ? up + 'px' : '0'; if (pole.style.height !== px) pole.style.height = px;
       placed.push(b); this.boxes.push(b);
       flip(s.tag.firstElementChild as HTMLElement, 'on', !!f.means && !!this.lit && this.lit.on === mark.on && 'army' in this.lit && this.lit.army === f.k);
-      const hands = f.hands; s.left.hidden = s.right.hidden = !hands; if (!hands) continue;
+      const hands = f.hands; s.left.hidden = !hands?.open.left; s.right.hidden = !hands?.open.right; if (!hands) continue;
       const [lx, rx] = beside({ x, w: s.w }, hands.left[0], hands.right[0], hw), ty = b.y + b.h / 2 - 23;
       for (const [h, hx, hy] of [['left', lx, hands.left[1]], ['right', rx, hands.right[1]]] as const) {
-        const dir = hx < x ? -1 : 1, joined = x + dir * ((s.w + hw) / 2 + 4), t = Math.min(1, Math.abs(hx - joined) / 60);
+        if (!hands.open[h]) continue; const dir = hx < x ? -1 : 1, joined = x + dir * ((s.w + hw) / 2 + 4), t = Math.min(1, Math.abs(hx - joined) / 60);
         sides.push({ x: hx, y: ty + (hy - 12 - ty) * t, lim: joined, dir, el: s[h], mark: { on: 'round', army: f.k, hand: h } });
       }
     }

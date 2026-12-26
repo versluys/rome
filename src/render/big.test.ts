@@ -34,7 +34,9 @@ describe('the grand battle (#369)', () => {
       expect(half).toBeLessThanOrEqual(most); if (most === Infinity) expect(half).toBeGreaterThan(450);
       armies.forEach((a, s) => { for (const u of a.units) { expect(Math.abs(u.x)).toBeLessThan(half - 25); expect(s ? u.z : -u.z).toBeGreaterThanOrEqual(80); expect(Math.abs(u.z)).toBeLessThan(half - 30); } });
     }
-    const { armies, half } = bigArmies(SIM.ARMIES, SIM.TYPES, 5000, 320), span = 2 * (half - 45) / WINGS;
+    const { armies, half } = bigArmies(SIM.ARMIES, SIM.TYPES, 5000, 320), span = 2 * (half - 105) / WINGS;
+    // room to go round the outer armies: 70 m beside the last men, 30 m from the edge
+    for (const a of armies) expect(half - Math.max(...a.units.map(u => Math.abs(u.x)))).toBeGreaterThan(110);
     for (const a of armies) for (let w = 0; w < WINGS; w++) expect(a.units.filter(u => Math.abs(u.x - (w - 1) * span) < span / 2).length).toBeGreaterThan(20);
   });
 });

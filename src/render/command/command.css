@@ -59,7 +59,7 @@
 #gb .tgt.own{box-shadow:0 0 0 1px #0E1016,inset 0 -2px 0 var(--own-dot),0 3px 10px rgb(0 0 0/.45)}
 #gb .tgt.on{background:linear-gradient(#FFE9B8,var(--gold) 50%,var(--ember));color:var(--coin);box-shadow:0 0 24px rgb(238 106 44/.95)}
 #gb .here{position:absolute;left:0;top:0;will-change:transform}#gb .here>.tgt{position:absolute;left:20px;top:14px}
-#gb .away{position:absolute;left:0;top:0;z-index:3000;pointer-events:auto;will-change:transform}#gb .away .btn{position:absolute;transform:translate(-50%,-50%);background:var(--hatch),#231a1c;color:#FFD9C2;border-color:var(--ember);filter:drop-shadow(0 0 12px rgb(238 106 44/.9))}#gb .away svg{transform:rotate(var(--turn))}
+#gb .away{position:absolute;left:0;top:0;z-index:3000;pointer-events:auto;will-change:transform}#gb .away .btn{position:absolute;transform:translate(-50%,-50%);background:var(--hatch),#231a1c;color:#FFD9C2;border-color:var(--ember);filter:drop-shadow(0 0 12px rgb(238 106 44/.9))}#gb .away.calm .btn{background:linear-gradient(#141821,#1A1E29);color:#FFF5E0;border-color:#0E1016;box-shadow:inset 0 -2px 0 var(--own-dot);filter:drop-shadow(0 2px 5px rgb(12 11 16/.6))}#gb .away svg{transform:rotate(var(--turn))}
 
 /* what the generals say */
 #gb .field{position:absolute;inset:0;z-index:0;isolation:isolate}#gb .slab,#gb .gens,#gb .unitbar{z-index:1}#gb .ctl,#gb .menu{z-index:3}
@@ -121,7 +121,7 @@ body.replaying #gb :is(.pow,.ctl,.menu,.gens,.left,.cries,.slip,.stands),body.fp
 #gb.ph .menu{top:calc(var(--t) + 54px)}
 #gb.ph .gens{left:var(--l);right:auto;gap:6px;justify-content:flex-start}#gb.ph .gen{width:min(203px,calc((100vw - 28px)/3))}#gb.ph .gen .in{height:66px;grid-template-columns:50px 1fr;gap:0 9px;padding-right:9px;--n:7px}#gb.ph .gen .tx{padding:6px 0 7px}#gb.ph .gen .do{display:none}#gb.ph .gen .st{font-size:14.5px;margin-top:3px}#gb.ph kbd{display:none}#gb.ph .gen .nm{margin:0}#gb.ph .men{height:6px}#gb.ph .gen .mine{top:6px;right:8px}
 #gb.ph .std svg.fl{width:32px;height:43px}#gb.ph .std .tag{font-size:14px;padding:3px 8px 4px}#gb.ph .std.foe svg.fl{width:25px;height:34px}#gb.ph .std.foe .tag{padding:2px 7px 3px}
-#gb.ph .std:has(.tgt) .fl,#gb.ph .std.foe.met .fl{display:none}
+#gb .std.own:has(.tgt) .fl,#gb.ph .std:has(.tgt) .fl,#gb.ph .std.foe.met .fl{display:none}
 #gb.ph .bal{min-width:88px;height:7px}
 #gb.ph .left{top:calc(var(--t) + 50px);gap:5px}#gb.ph .say{width:262px}#gb.ph .say .in{grid-template-columns:36px 1fr;gap:0 9px;min-height:44px}#gb.ph .say .tx{font-size:14.5px;padding:5px 0 6px;line-height:1.16}#gb.ph .say time{display:none}
 #gb.ph .cry{width:318px}#gb.ph .cry .in{grid-template-columns:62px 1fr;min-height:112px;gap:0 11px;padding-right:9px}#gb.ph .cry .tx{padding:8px 0}#gb.ph .cry p{font-size:15.5px;margin:3px 0 7px}

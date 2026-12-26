@@ -11,6 +11,8 @@ export const GENERALS = [['Marcelo', 'Aurelio', 'Octavio'], ['Segomar', 'Torvald
 const MOST = 10000;
 /** Room for one foot unit in a line (side 1's warbands are wider than side 0's legions), for a wing of horse, and between two armies, metres. */
 const ROOM = [52, 57] as const, WING = 38, GAP = 24;
+/** Free ground beside the outer armies, metres, so that there is a way round them: an army that goes round one strikes from 70 m beside its last men, and stays 30 m inside the field. */
+const OUTSIDE = 105;
 /** Lines of foot in each army, one behind the other, and the metres between two of them. */
 const LINES = 3, DEEP = 30;
 /** How far from the middle of the field the skirmishers and the first line stand: where they stand in the sandbox's battle. */
@@ -44,7 +46,7 @@ const wide = (us: Units, types: Types, room: number): number => {
 /** The armies of a grand battle, `men` on each side, and half the width of the field they need: at least `least`, never over `most`. */
 export function bigArmies(lists: readonly ArmySpec[], types: Types, men: number, least: number, most = Infinity): { armies: [ArmySpec, ArmySpec]; half: number } {
   const wings = [0, 1].map(s => wing(lists[s]!.units, men / WINGS, types));
-  const span = Math.max(...wings.map((w, s) => wide(w, types, ROOM[s as 0 | 1]))) + GAP, half = Math.min(most, Math.max(least, Math.ceil((span * WINGS / 2 + 45) / 10) * 10));
+  const span = Math.max(...wings.map((w, s) => wide(w, types, ROOM[s as 0 | 1]))) + GAP, half = Math.min(most, Math.max(least, Math.ceil((span * WINGS / 2 + OUTSIDE) / 10) * 10));
   // On a field that is too small for them the armies stand closer together.
   const squeeze = Math.min(1, (2 * half - 70) / (span * WINGS));
   const side = (s: 0 | 1): ArmySpec => {
