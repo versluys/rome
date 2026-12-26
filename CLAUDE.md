@@ -52,7 +52,7 @@ Phase 1 (the battle sandbox) is done: Eric signed it off on Dec 22, 2026. Phase 
 
 The machine-readable version of this table is `.github/ownership.json`. CI fails any PR from an `agent/<role>/...` branch that writes outside its role's paths. If you need a change in someone else's area, open an issue for them instead.
 
-**One Lead at a time.** Two sessions acting as Lead on the same day produced two conflicting scaffolds (PRs #1 and #2). Before starting Lead work, check open branches and PRs. The one exception is the Sound Lead below.
+**One Lead at a time.** Two sessions acting as Lead on the same day produced two conflicting scaffolds (PRs #1 and #2). Before starting Lead work, check open branches and PRs. Since Dec 25, 2026 there are two Leads at Eric's word: one session has Phases 3 and 6, the other Phases 4 and 5. Each opens, merges and dispatches only for its own phases, and they share the limit of two `needs-eric` PRs. The Sound Lead below belongs to the first.
 
 ## Sound (Phase 6)
 
