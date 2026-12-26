@@ -103,6 +103,10 @@ New geometry needs a body part (`m.at('armR')`) before it is built, and a new ba
 
 The Legionary (`heavy`), Torcbearer (`hc_torc`), Ward Shield (`cl_ward`) and Sun Axe (`al_axe`) are Art's hero soldiers (`hero/republic.ts`, `hero/clans.ts`, `hero/basin.ts`, `hero/southland.ts`) at battle weight. Every man shares their body and `heroic()` build. The pelt and fur boots are a few hundred thick tufts instead of ten thousand hairs. When a hero changes, bring it over in `men.ts` and `paint.ts` and bake again.
 
+### Horse tails (#359)
+
+`horseTail()` in `horse.ts` builds the tail for each level of detail on its own, and the baker hangs it on after the figure is simplified, so a new tail moves no other point of horse or man. Do not bake the Legate (`rr_legate`) in full without looking at him: today's sources give him a silver breast, his file has a bronze one. `npx tsx src/render/style/troops/bake.mts --tail rr_legate` changes only his horse's tail.
+
 ### The elites (#359)
 
 Long Bolts (`rr_bolts`), Whistling Bows (`ta_whistle`), Sealed Men (`al_sealed`) and the Mourned (`hc_mourned`). `elite.ts` holds what only they wear and carry. `levels: true` in the roster builds them anew for each level of detail, with the bow, the club or the machine thicker in the far ones, so that they can be told apart at 115 m.
@@ -112,7 +116,7 @@ Long Bolts (`rr_bolts`), Whistling Bows (`ta_whistle`), Sealed Men (`al_sealed`)
 - **Long Bolts** carry four bones more, for the machine. `src/render/soldiers/crew.ts` decides when it is carried, set down, wound and shot. It follows `rested` of the unit if the sim gives it.
 - **Whistling Bows** have seven shots (`SHOTS` in `motion.ts`), one for each way an arrow can go from a horse. `mover.ts` picks the nearest and lets the horse keep its way. `src/render/soldiers/whistle.ts` draws the arrow the sim marks with `whistle`.
 
-`elite-sign.ts` is the one sign for all four, a wreath: `ELITE_ICON` for a card, used like `KIT_ICON`, and `drawEliteSign()` for a flag.
+`elite-sign.ts` is the one sign for all four, a wreath: `ELITE_ICON` for a card, used like `KIT_ICON`, and `drawEliteSign()` for a flag. In a battle it stands as a gold crest on top of the unit's flag (`src/render/soldiers/banners.ts`) and on the cards and lists (`src/render/hud/elite-mark.ts`).
 
 ## Warships (`ships/`, #316)
 
