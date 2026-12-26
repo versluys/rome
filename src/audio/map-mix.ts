@@ -19,9 +19,9 @@ export function byHeight(t: Table, km: number): number {
 export const gainFor = (cue: string, lufs: number): number => volume(lufs - lufsOf(cue) - START_DB);
 
 /** The map opens at 420 km on a computer and 370 on a phone. Nearest is about 65. The whole coast is in view from about 1,500. */
-export const PLACE: Table = [[65, -32], [150, -32.5], [420, -34], [650, -37], [950, OFF]];
+export const PLACE: Table = [[65, -33], [150, -33.5], [420, -35], [650, -38], [950, OFF]];
 /** The wind, under a place and by itself. From high up there is nothing else, and it is softer. */
-export const AIR: Table = [[65, -35.5], [420, -36], [950, -36.5], [2000, -38]];
+export const AIR: Table = [[65, -36.5], [420, -37], [950, -37.5], [2000, -39]];
 /** With nothing beside it, near the ground, the wind is this much louder, dB. */
 export const ALONE = 2.5;
 /** An army, a fleet or a caravan in the middle of the screen. */
