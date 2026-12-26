@@ -16,7 +16,7 @@ export type Circumstance = 'open' | 'stand' | 'gate';
 type Units = readonly CampaignUnit[];
 
 /** What a unit is worth in battle: its men, and a little for those it lacks, each by what a man of its type is worth with the arms and armor it has. In ten thousandths of a plain man. */
-const worth = (u: CampaignUnit): number => (u.men * 100 + (typeOf(u.t).men - u.men) * SETTLE_WORN) * Math.round((typeOf(u.t).val * (SETTLE_WORTH[u.t] ?? 100) * kitPercent(u.kit)) / 100);
+const worth = (u: CampaignUnit): number => (u.men * 100 + (typeOf(u.t).men - u.men) * SETTLE_WORN) * Math.round((typeOf(u.t).val * (SETTLE_WORTH[u.t] ?? 100) * kitPercent(u)) / 100);
 const shoots = (u: CampaignUnit): boolean => typeOf(u.t).cls === 'archer' || typeOf(u.t).cls === 'skirm';
 /** How much of the worth of its shooters a side keeps, 0 to 1: less than all when they have too few others in front of them. */
 export function covered(shooters: number, others: number, rest: number = SETTLE_SHOOTERS.rest): number {
