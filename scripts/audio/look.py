@@ -4,10 +4,13 @@
 
 For each one: does its page say CC0, how long is it, and what single sounds are in it, with their time,
 length, level, middle of the spectrum, share of energy from 500 Hz to 4 kHz, and pitch if it has one.
-Writes nothing to assets/audio/. Put the numbers to look at in CANDIDATES."""
+Writes nothing to assets/audio/. Put the numbers to look at in CANDIDATES. The target `search` lists what
+Freesound has under CC0 for each line of SEARCHES, so that candidates can be found from the workflow too."""
 import hashlib
+import html as markup
 import re
 import time
+import urllib.parse
 
 import numpy as np
 
@@ -27,6 +30,33 @@ CANDIDATES = {
     "wind": [146436, 215853, 620099, 620100, 666175, 454364, 843069, 845415],
 }
 WHOLE = ("horses", "crowd", "running", "wind")          # these get a line of levels over time as well
+
+
+SEARCHES = """high altitude wind|mountain top wind|wind open plain|desert wind|cold winter wind|blizzard wind snow|wind pine trees
+wind conifer forest|spruce fir wind|wind in trees no birds|ocean surf beach|pacific ocean waves|distant surf|stormy sea waves|rough sea|storm ocean waves rocks
+wide river flowing|big river water|river rapids|blacksmith anvil hammer|forge hammering|wooden cart wheels|horse drawn wagon|ox cart|oxen
+cattle walking hooves|horse walking slow dirt|wood creaking axle|rowing boat oars|galley rowing|oar splash|wooden ship creaking|boat hull creak water|sailing ship creak
+goat bleating|sheep flock|chickens farm|donkey|medieval market|village ambience|street market crowd|reenactment camp|coins purse|leather slap|wood tap|staff hit wooden floor|stick on wood board|crowd cheering men|hammering wood carpenter|cow mooing""".replace("\n", "|").split("|")
+
+
+def search():
+    for q in SEARCHES:
+        print(f"\n### {q}", flush=True)
+        try:
+            page = get("https://freesound.org/search/?" + urllib.parse.urlencode({"q": q, "f": 'license:"Creative Commons 0"', "s": "Downloads (most first)"})).decode("utf8", "replace")
+        except Exception as e:
+            print(f"  {type(e).__name__}: {e}")
+            continue
+        starts = [m.start() for m in re.finditer(r'<div[^>]*data-sound-id="', page)]
+        if not starts:
+            print("  no results read; the page has", len(page), "characters")
+        for a, b in zip(starts, starts[1:] + [len(page)]):
+            tag = page[a:page.index(">", a)]
+            at = lambda k: (re.search(rf'data-{k}="([^"]*)"', tag) or [0, "?"])[1]
+            user = re.search(r"/(\d+)_(\d+)-", at("mp3"))
+            words = " ".join(markup.unescape(re.sub(r"<[^>]+>|\{[^}]*\}", " ", page[a:b])).split())
+            print(f"  {at('sound-id')} u{user[2] if user else '?'} {at('duration')[:7]} s | {markup.unescape(at('title'))} | {words[-420:] if b == len(page) else words[:420]}")
+        time.sleep(3)
 
 
 def pitch_of(x):

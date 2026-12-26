@@ -5,8 +5,8 @@
 
 Targets: music, clash, cues, march, battle, battle-try, voices (or voices-qwen, voices-chatterbox for one tool's
 takes, then voices), all, and check, which measures the files and changes nothing. battle-try builds the
-battle effects into the cache only, and prints what they measure. look measures candidate recordings (see
-look.py). clash, cues, march, battle and voices need Freesound and Hugging Face, so they run in the audio-build workflow."""
+battle effects into the cache only, and prints what they measure. search and look find and measure candidate
+recordings (see look.py). clash, cues, march, battle and voices need Freesound and Hugging Face, so they run in the audio-build workflow."""
 import argparse
 import json
 import sys
@@ -337,7 +337,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     tools = {f"voices-{t}": (lambda s, b, c, t=t: do_voices(s, b, c, t)) for t in voices.TOOLS}
     steps = {"music": do_music, "clash": do_clash, "cues": do_cues, "march": do_march, "battle": do_battle, "charge": do_charge, "battle-try": try_battle, "voices": do_voices, **tools}
-    ap.add_argument("target", choices=[*steps, "all", "check", "look"])
+    ap.add_argument("target", choices=[*steps, "all", "check", "look", "search"])
     ap.add_argument("--cache", default=".audio-cache")
     a = ap.parse_args()
     if a.target == "check":
@@ -346,6 +346,8 @@ def main():
     cache.mkdir(parents=True, exist_ok=True)
     if a.target == "look":
         return look.look(cache)
+    if a.target == "search":
+        return look.search()
     src, book = sources.Sources(cache), Book()
     for t in (["music", "clash", "cues", "march", "battle", "voices"] if a.target == "all" else [a.target]):
         print(f"== {t}", flush=True)
