@@ -74,6 +74,10 @@ export function lookPlaces(api: Pick<CampaignApi, 'places'>, s: CampaignState): 
     return [id, { id, kind: p.kind, name: p.name, hex: p.hex, region: p.region, faction: p.faction, mine: p.faction === s.player, inside, size: g && inside !== 'nobody' ? g.size : '', units }];
   }));
 }
+/** The generals inside, as far as he can see who is there. */
+export const generalsIn = (p: SeenPlace): readonly string[] => p.units.filter(u => u.general).map(u => u.name);
+/** Behind the flag with the star over a place (#341): "General Theron is in the city." */
+export function insideWords(p: SeenPlace): string { const who = generalsIn(p); return who.length ? `${list(who)} ${who.length > 1 ? 'are' : 'is'} in the ${p.kind === 'capital' ? 'city' : 'town'}.` : ''; }
 /** The engine's word for the size of a garrison that is not there. */
 const NOBODY = 'nobody';
 /** The garrison as one side of a battle. */

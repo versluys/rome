@@ -22,3 +22,11 @@ it('keeps the last of the same line about an army that walks, and every other li
   hud.clear(); say('marched', 'An army of Tallas is on the march.', 4, '1,4');
   expect(news()).toHaveLength(1);
 });
+
+it('has the button for all his armies only when there is a window for it', () => {
+  let asked = 0;
+  const bar = (armies?: () => void): FakeEl => { const root = new FakeEl('div'); new CampaignHud({ root: root as unknown as HTMLElement, small: true, touch: true, menu() {}, realm() {}, goTo() {}, ...(armies && { armies }) }); return root; };
+  expect(bar().all('button').some(b => b.textContent === 'Armies')).toBe(false);
+  bar(() => { asked++; }).button('Armies').fire('click');
+  expect(asked).toBe(1);
+});
