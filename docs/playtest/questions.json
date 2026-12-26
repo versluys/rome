@@ -1967,6 +1967,64 @@
           "ref": "watch.0"
         }
       ]
+    },
+    "357": {
+      "changed": [
+        "Each of the other factions now wants one place at a time, gathers its armies and comes with one strong army.",
+        "It attacks when it expects to win, and gives up when it no longer does.",
+        "Tallas goes for a sea port at the Columbia mouth."
+      ],
+      "watch": [
+        "Play at least ten turns. Leave a city near a border weak and see who comes.",
+        "Keep an army in or near your seat. They go for it now."
+      ],
+      "questions": [
+        {
+          "id": "purpose",
+          "type": "choice",
+          "ref": "changed.1",
+          "text": "Did the enemy come at you as if he meant it?",
+          "options": [
+            "Yes",
+            "Sometimes",
+            "No",
+            "Nobody came"
+          ]
+        },
+        {
+          "id": "hard",
+          "type": "choice",
+          "ref": "changed.2",
+          "text": "How hard are the other factions now?",
+          "options": [
+            "Too easy",
+            "About right",
+            "Too hard"
+          ]
+        },
+        {
+          "id": "foolish",
+          "type": "choice",
+          "ref": "changed.2",
+          "text": "Did an enemy army do something that looked foolish?",
+          "options": [
+            "No",
+            "Once or twice",
+            "Often"
+          ]
+        },
+        {
+          "id": "desert",
+          "type": "choice",
+          "ref": "changed.3",
+          "text": "With the Columbia mouth, Tallas gets much of its tin by sea and not across the desert. Is that fine?",
+          "options": [
+            "Yes, it earned that",
+            "No, keep the desert road busy",
+            "I did not see it"
+          ]
+        }
+      ]
     }
   }
 }
