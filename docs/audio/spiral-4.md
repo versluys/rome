@@ -135,4 +135,5 @@ The join is checked by repeating in Python what `src/audio/loop.ts` does, with a
 - **`map.oars` is built from small splashes,** a paddle, a ferry's mooring rope and floor boards. No recording of a galley exists. It could pass for waves on a jetty.
 - **`turn.winter` is lifted by 8 dB near 1.2 kHz** so that a phone can play it. That may cost it some of its darkness.
 - **Size.** Only about 25 KB of the 2.5 MB is left. The loops are at 48 and 56 kbit/s and the music at 80, where the battle's music has 160. When Eric has chosen, the pairs leave the page and free about 1 MB.
+- **One wind does not say how it was made.** The page of "winter wind 01c" (Freesound 117513), used in `map.winter` and `map.storm`, says CC0 and nothing about the method. The page of "river rushing rapids" (454154) in `map.river` has no description either.
 - **License rows list every recording a cue may draw from,** so a few rows name a take that did not end up in that file.
