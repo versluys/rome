@@ -73,18 +73,18 @@ export const TYPES = {
     cost: { coin: 0, grain: 7, manpower: 0 } },
 
   // ---- The elites, one for each faction (docs/units/elite-options.md; Eric, Dec 26: "All four picks: A, D, G and J, one per general").
-  // First numbers. Those of the Long Bolts and the Whistling Bows wait for the Sim's rules on flat shots and on shooting while riding.
+  // Tuned in battles of whole armies: with one in the place of an ordinary unit an army wins 8 to 12 more in 100 (docs/sim-spec.md). Whoever changes them reads SETTLE_WORTH again.
   // Metal is a guess: about 1 for 10 men on foot or 5 riders. The Mourned take 3 arms, because Morivik has hardly any iron.
   rr_bolts:   { key: 'rr_bolts', label: 'Long Bolts', cls: 'archer', elite: true, men: 48, files: 24, sp: 1.8, rk: 2.2, walk: 2.0, run: 3.6, atk: 5, dsk: 3, arm: 4, shd: 0, chg: 1, mor: 11, disc: 0.85, val: 1.06, rad: 0.4, reach: 1.15,
-    mis: { atk: 15, ap: true, range: 210, ammo: 22, reload: 7, hs: 30, kind: 2 },
+    mis: { atk: 3, ap: true, range: 210, ammo: 9, reload: 20, hs: 60, kind: 2 },
     cost: { coin: 305, grain: 5, manpower: 96, bronze: 4, arms: 8 } },
   ta_whistle: { key: 'ta_whistle', label: 'Whistling Bows', cls: 'archer', mounted: true, elite: true, men: 36, files: 12, sp: 2.4, rk: 3.2, walk: 3.0, run: 9.0, atk: 7, dsk: 4, arm: 3, shd: 0, chg: 4, mor: 12, disc: 0.7, val: 2.17, rad: 0.95, reach: 1.9,
-    mis: { atk: 10, ap: true, range: 90, ammo: 30, reload: 3.6, hs: 27, kind: 0, riding: true },
+    mis: { atk: 7, ap: true, range: 90, ammo: 20, reload: 3.6, hs: 27, kind: 0, riding: true },
     cost: { coin: 565, grain: 15, manpower: 108, bronze: 8 } },
-  al_sealed:  { key: 'al_sealed', label: 'Sealed Men', cls: 'inf', elite: true, men: 38, files: 13, sp: 1.15, rk: 1.35, walk: 1.7, run: 2.8, atk: 11, dsk: 6, arm: 16, shd: 0, chg: 2, mor: 17, disc: 0.8, val: 1.47, rad: 0.4, reach: 1.15,
-    cost: { coin: 405, grain: 4, manpower: 76, arms: 4, armor: 8 } },
-  hc_mourned: { key: 'hc_mourned', label: 'The Mourned', cls: 'inf', elite: true, men: 54, files: 18, sp: 1.15, rk: 1.35, walk: 2.4, run: 5.4, atk: 18, dsk: 7, arm: 1, shd: 0, chg: 16, mor: 22, disc: 0.5, val: 1.83, rad: 0.4, reach: 1.15,
-    cost: { coin: 430, grain: 6, manpower: 108, arms: 3 } },
+  al_sealed:  { key: 'al_sealed', label: 'Sealed Men', cls: 'inf', elite: true, men: 39, files: 13, sp: 1.15, rk: 1.35, walk: 1.7, run: 2.8, atk: 11, dsk: 6, arm: 16, shd: 0, chg: 2, mor: 17, disc: 0.8, val: 1.47, rad: 0.4, reach: 1.15,
+    cost: { coin: 405, grain: 4, manpower: 78, arms: 4, armor: 8 } },
+  hc_mourned: { key: 'hc_mourned', label: 'The Mourned', cls: 'inf', elite: true, men: 57, files: 19, sp: 1.15, rk: 1.35, walk: 2.4, run: 5.4, atk: 19, dsk: 7, arm: 1, shd: 0, chg: 16, mor: 22, disc: 0.5, val: 1.83, rad: 0.4, reach: 1.15,
+    cost: { coin: 430, grain: 6, manpower: 114, arms: 3 } },
 
   // ---- Shared by every faction (Almadena brings its own archers)
   archer:    { key: 'archer', label: 'Archers', cls: 'archer', men: 60, files: 20, sp: 1.5, rk: 1.7, walk: 2.1, run: 4.3, atk: 3, dsk: 2, arm: 1, shd: 0, chg: 1, mor: 8, disc: 0.45, val: 0.7, rad: 0.4, reach: 1.15,

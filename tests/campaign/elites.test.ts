@@ -29,12 +29,11 @@ function camp(f: FactionCode, ts: readonly string[], inside: readonly string[] =
 const inside = (g: Game): readonly CampaignUnit[] => g.s.garrisons?.[seat(g.s.player).id] ?? [], elite = (us: readonly CampaignUnit[]): number[] => us.filter(isElite).map(u => u.id), train = (f: FactionCode) => ({ kind: 'recruit', place: seat(f).id, t: ELITES[f] }) as const;
 
 describe('training an elite', () => {
-  it('each faction has its own, and the one that shoots while it rides waits for its rule', () => {
+  it('each faction has its own, the one that shoots while it rides too', () => {
     expect(FACTIONS.map(f => typeOf(ELITES[f]).label)).toHaveLength(4);
     expect(FACTIONS.every(f => typeOf(ELITES[f]).elite)).toBe(true);
-    expect(HORSE_ARCHERS).toBe(false);
-    expect(READY).toEqual(FACTIONS.filter(f => f !== 'basin'));
-    expect(camp('basin', []).no({ kind: 'recruit', place: seat('basin').id, t: ELITES.basin })).toBe('Tallas does not field them.');
+    expect(HORSE_ARCHERS).toBe(true);
+    expect(READY).toEqual(FACTIONS);
     expect(camp('valley', [guard('valley')]).no({ kind: 'recruit', place: seat('valley').id, t: ELITES.southland })).toBe('Aquilar does not field them.');
     // It is no part of the ordinary list, so nothing that goes by that list changes.
     for (const f of FACTIONS) { expect(roster(f)).not.toContain(ELITES[f]); expect(isElite({ t: bestFoot(f)! })).toBe(false); }

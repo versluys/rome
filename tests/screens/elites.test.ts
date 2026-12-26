@@ -1,5 +1,5 @@
 // The elites on the panels (#359), on the real engine: the card in a city and what is missing, one for each general, the wreath
-// wherever one of them stands, what the supply chain is for, and the horse archers once the engine offers them.
+// wherever one of them stands, what the supply chain is for, and the horse archers, which a list without them does not show.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createCampaign } from '../../src/campaign';
 import { typeOf } from '../../src/campaign/armies';
@@ -149,7 +149,7 @@ describe('the wreath', () => {
   it('stands on every row and card with an elite in it, and on no other', async () => {
     const g = table('cascadia', { army: ['G', 'hc_mourned', 'warband'], inside: ['hc_mourned', 'warband'] });
     g.house.armies();
-    expect(g.has('kind').filter(e => e.all().some(x => x.className.includes('laurel'))).map(e => e.textContent)).toEqual(['1 The Mourned54 men']);
+    expect(g.has('kind').filter(e => e.all().some(x => x.className.includes('laurel'))).map(e => e.textContent)).toEqual(['1 The Mourned57 men']);
     expect(g.has('post').filter(e => e.all().some(x => x.className.includes('laurel')))).toHaveLength(1);
     const army = g.state().armies.find(a => a.faction === 'cascadia' && a.units.some(u => u.id === g.units[0]!.id))!;
     await g.press(`units:army:${army.id}`);
@@ -187,8 +187,8 @@ describe('what the supply chain is for', () => {
 });
 
 describe('the horse archers', () => {
-  it('show nowhere while the engine does not offer them', () => {
-    const g = table('basin');
+  it('show nowhere in the city when the engine does not offer them', () => {
+    const g = table('basin', { city: v => ({ ...v, offers: v.offers.filter(o => o.t !== ELITES.basin) }) });
     g.house.open(g.seat.id);
     expect(g.has('elite')).toEqual([]); expect(g.key('elite')).toBeUndefined();
     g.house.armies();
@@ -196,13 +196,13 @@ describe('the horse archers', () => {
     g.house.arsenal();
     expect(g.has('goal')).toEqual([]); expect(g.key('aimed')).toBeUndefined();
   });
-  it('appear everywhere once it does', () => {
-    const t = ELITES.basin, c = typeOf(t).cost!, g = table('basin', { city: v => ({ ...v, offers: [...v.offers, { t, coin: c.coin, men: c.manpower, grain: c.grain, bronze: c.bronze, turns: 4, ok: true as const }] }) });
+  it('appear everywhere now that it does', () => {
+    const g = table('basin');
     g.house.open(g.seat.id);
     expect(g.has('elite')[0]!.textContent).toContain('8 bronze');
     g.house.armies();
     expect(g.has('leads').length).toBeGreaterThan(0);
     g.house.arsenal();
-    expect(g.has('goal')[0]!.textContent).toContain(unitLabel(t));
+    expect(g.has('goal')[0]!.textContent).toContain(unitLabel(ELITES.basin));
   });
 });

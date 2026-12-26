@@ -836,7 +836,7 @@ Eric, Dec 26: "All four picks: A, D, G and J, one per general. Horse archers com
 | Faction | Elite | Metal for a unit |
 |---|---|---|
 | Aquilar | Long Bolts | 4 bronze, 8 arms |
-| Tallas | Whistling Bows | 8 bronze. **Not yet:** they wait for their rule in battle (`HORSE_ARCHERS`), and until then no list shows them |
+| Tallas | Whistling Bows | 8 bronze. They shoot as they ride, by the rule in docs/sim-spec.md (`HORSE_ARCHERS`) |
 | Almadena | Sealed Men | 4 arms, 8 armor |
 | Morivik | The Mourned | 3 arms |
 
