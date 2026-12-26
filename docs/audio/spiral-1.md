@@ -22,7 +22,7 @@ The recipes are in `scripts/audio/battle.py`. `SPEC` at its top holds the contra
 
 Every recording is CC0 from Freesound or the VCSL library. The build reads each Freesound page and stops if it no longer says CC0. Every file is pinned by checksum. Nothing is made from nothing in code. Files the game places left or right are mono. The three loops are stereo.
 
-- **`charge.hit`** (5). In the first 35 thousandths of a second: a body thrown against a door, a door slammed open, a heavy fall on dirt, a bass drum, four planks and four shields. Then blocks of wood crash down and 22 smaller blows follow, as the ranks behind run in. A few men's breath is knocked out under it.
+- **`charge.hit`** (5). In the first 35 thousandths of a second: a body thrown against a door, a door slammed open, a heavy fall on dirt, a bass drum, two planks and four shields. Then blocks of wood crash down and 22 smaller blows follow, as the ranks behind run in. A few men's breath is knocked out under it. Hooves plunge on over it, and a horse cries out: version B, the one Eric picked.
 - **`charge.roar`** (4). Three shouts recorded at a re-enactment of the Battle of Hastings, copied 26 times at different pitches. A rugby crowd from Gloucester lies behind, lowered. A few men are close by.
 - **`rout.break`** (4). Scrap metal, planks and shields go down in the first tenth of a second and keep falling for about a second. Over them two recordings of frightened crowds and six men cry out. Each voice climbs 2 to 5.5 half-steps in under a second, where the charge keeps its pitch.
 - **`rout.crowd`** (loop). Ninety men out of step on grass and dirt, about three steps a second each, with gear knocking. A frightened crowd is cut into pieces of 0.28 to 0.5 seconds, lowered and shuffled. About once a second one man cries out farther off.
@@ -41,7 +41,7 @@ Both are on the listening page.
 - **`charge-1`.** Hooves and a shout, then the blow, then two more blows alone. A is one heavy blow of wood and shields. B is longer and deeper, with hooves plunging on and a horse's cry.
 - **`break-1`.** A unit gives way twice inside the noise of the clash, which steps back for a moment. In A the whole unit cries out at once. In B one man cries out first and the rest follow about a third of a second later.
 
-A of each is what the cues hold now. If Eric picks B, change `PICK` in `battle.py` and run `battle` again.
+**Eric's choice, Dec 25 (#338): B for the charge, A for the break.** `PICK` in `battle.py` says so. The target `charge` builds only the blow, so the other files stay as he heard them.
 
 ## Measurements
 
@@ -50,11 +50,11 @@ Taken from the finished files with ffmpeg's ebur128 meter. "Phone" is the share 
 | File | Seconds | LUFS | Peak, dBTP | Phone, % | Front, % | Over the clash, dB |
 |---|---|---|---|---|---|---|
 | hooves-run.mp3 | 14.25 | -20.0 | -9.8 | 82 |  |  |
-| charge-hit-1.mp3 | 1.24 | -16.0 | -7.0 | 69 | 85 | +7, +10, +9 |
-| charge-hit-2.mp3 | 1.28 | -16.0 | -5.4 | 61 | 84 | +8, +10, +9 |
-| charge-hit-3.mp3 | 1.26 | -16.0 | -6.3 | 62 | 89 | +7, +9, +10 |
-| charge-hit-4.mp3 | 1.18 | -15.9 | -6.3 | 64 | 94 | +7, +10, +9 |
-| charge-hit-5.mp3 | 1.34 | -16.0 | -5.7 | 63 | 85 | +7, +9, +9 |
+| charge-hit-1.mp3 | 1.22 | -16.0 | -5.9 | 58 | 77 | +7, +9, +8 |
+| charge-hit-2.mp3 | 1.21 | -16.0 | -6.7 | 75 | 74 | +7, +10, +9 |
+| charge-hit-3.mp3 | 1.35 | -16.0 | -6.7 | 73 | 76 | +6, +10, +10 |
+| charge-hit-4.mp3 | 1.19 | -16.0 | -5.5 | 66 | 83 | +8, +10, +10 |
+| charge-hit-5.mp3 | 1.20 | -16.0 | -7.3 | 68 | 75 | +7, +9, +8 |
 | charge-roar-1.mp3 | 2.70 | -19.0 | -11.3 | 95 | 20 | +5, +6, +2 |
 | charge-roar-2.mp3 | 2.00 | -19.0 | -11.6 | 94 | 27 | +5, +6, +1 |
 | charge-roar-3.mp3 | 2.90 | -19.0 | -11.0 | 95 | 20 | +5, +6, +1 |
