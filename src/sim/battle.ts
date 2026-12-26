@@ -37,12 +37,13 @@ export function outfit(T, kit?: Kit) {
 /**
  * Men wholly in iron (#359): an elite with IRON or more points of armor, the Sealed Men. Foot hardly hurts them and they hardly hurt a
  * good shield line, so such a fight stood for ten minutes and more. Two things end it. Foot gives no ground to them before it wavers:
- * they are too slow to press it, and a line that steps back has only its corners in the fight. And nobody can hold up his guard for ever: once a unit has fought for WEARY_FREE seconds with men in iron, or as one of them, its men lose defense, up to WEARY_DEF points over WEARY_GROW
- * seconds more. It counts for both sides, and rest brings it back WEARY_REST times as fast as it went.
+ * they are too slow to press it, and a line that steps back has only its corners in the fight. And nobody can move in such a weight for
+ * ever: once they have fought for WEARY_FREE seconds without a rest they lose defense, up to WEARY_DEF points over WEARY_GROW seconds
+ * more. Rest brings it back WEARY_REST times as fast as it went.
  */
 export const IRON = 14, WEARY_FREE = 60, WEARY_GROW = 120, WEARY_DEF = 6, WEARY_REST = 2;
 export function inIron(T): boolean { return !!T.elite && T.arm >= IRON; }
-/** Points of defense a man has lost whose unit has fought `t` seconds with or as men in iron. */
+/** Points of defense a man has lost in iron whose unit has fought `t` seconds. */
 export function wearyLoss(t: number): number { return t > WEARY_FREE ? WEARY_DEF * Math.min(1, (t - WEARY_FREE) / WEARY_GROW) : 0; }
 
 /**
@@ -83,6 +84,7 @@ export const PREY_TIME = 25, BREAK_CLEAR = 2.5, CHASE_TIME = 30, CHASE_REST = 20
  * The computer and the elites on foot (#359). One that lives from its charge, the Mourned, has one charge in it: a phalanx counts as PICK_POINTS times as far
  * away when it picks an enemy, foot in good armor (ARMORED points or more) as PICK_ARMOR times, and foot that is in a fight already as PICK_BUSY times. Until its own line has
  * met the enemy it stays RESERVE metres behind it, for at most RESERVE_TIME seconds of the attack, unless an enemy comes within RESERVE_NEAR metres. Heavy horse rides at men in iron up to PREY metres away before anybody else.
+ * It charges them at once, from whatever side: they carry no shield, and while it looked for their flank they turned with it and caught it at the walk.
  */
 export const PICK_POINTS = 2.5, PICK_ARMOR = 0.7, PICK_BUSY = 0.6, ARMORED = 5, RESERVE = 22, RESERVE_TIME = 60, RESERVE_NEAR = 30, PREY = 220;
 /** An elite on foot that lives from its charge: the Mourned. */
@@ -2052,7 +2054,7 @@ export const SIM = (() => {
       if (dotU < -0.4) { def -= E.dsk * 0.7; press(e.u, 1.5); } else if (dotU < 0.2) press(e.u, 0.5);
       if (E.cls === 'cav') def -= cavBogPenalty(e.u.meleeT)[1];
       def -= FORD_DEF * e.u.wade; // a unit that is partly in a ford has no firm footing and no line (#229). 0 without water
-      def -= wearyLoss(e.u.weary); // his guard sinks in a long fight with men in iron (#359). 0 without them
+      def -= wearyLoss(e.u.weary); // the guard of men in iron sinks in a long fight (#359). 0 for everybody else
       def -= CROWD_DEF * e.u.crowd; // nor can he step aside in the crush of a pass (#229). 0 without real ground
     }
     const p = Math.max(0.05, Math.min(0.92, 0.5 + (atk - def) * 0.035)) * S.kMelee * (mc ? mc[2] : 1) * counter
@@ -2433,7 +2435,7 @@ export const SIM = (() => {
     if (!active(u)) return;
     const T = u.T, frac = u.n / u.start;
     let [m, foe, routNear] = situation(u);
-    if (foe && (inIron(T) || inIron(foe.T))) u.weary = Math.min(WEARY_FREE + WEARY_GROW, u.weary + 0.5);
+    if (foe && inIron(T)) u.weary = Math.min(WEARY_FREE + WEARY_GROW, u.weary + 0.5);
     else if (u.weary > 0) u.weary = Math.max(0, u.weary - 0.5 * WEARY_REST);
     if (u.state === 'ready' && S.stand[u.side]) {
       // a stand (#301): whatever the situation, it fights on. No shake, no wavering, no ground given.
@@ -2585,7 +2587,7 @@ export const SIM = (() => {
         return;
       }
       u.chaseT = 0;
-      if (formedFoot(tg) && !tg.engaged && !(alone && (u.cavWait > 30 || chasing(tg))) && facingDot(tg, u.mx, u.mz) > 0.3 && udist(u, tg) < 70) rideRound(u, tg);
+      if (formedFoot(tg) && !tg.engaged && !(u.T.weight === 'heavy' && inIron(tg.T)) && !(alone && (u.cavWait > 30 || chasing(tg))) && facingDot(tg, u.mx, u.mz) > 0.3 && udist(u, tg) < 70) rideRound(u, tg);
       return;
     }
 
@@ -2593,7 +2595,7 @@ export const SIM = (() => {
     if (A.engage) {
       const prey = u.T.weight === 'heavy' ? byD(foes.filter(f => inIron(f.T) && udist(u, f) < PREY)) : undefined; // what heavy horse is for (#359)
       const busy = prey || byD(foes.filter(f => f.engaged && f.T.cls !== 'cap' && udist(u, f) < 250));
-      if (busy) { if (!rideRound(u, busy)) cavCharge(u, busy); return; }
+      if (busy) { if (busy === prey || !rideRound(u, busy)) cavCharge(u, busy); return; }
     }
 
     // 4. Enemy foot closing on us while we stand: ride clear rather than be caught at the halt,
@@ -2769,7 +2771,7 @@ export const SIM = (() => {
         if (!alone && (riders < CAP_MIN || (u.engaged && u.order.kind !== 'attack'))) { const o0 = u.order; evade(u, true); if (u.order !== o0) continue; }
         if (u.engaged && u.order.kind === 'attack') {
           const f = meleeFoe(u);
-          if (f && capPullOut(u.meleeT, !!f.T.mounted, f.state === 'ready' && f.mlabel !== 'Wavering', u.n * u.K.val, f.n * f.K.val, !!f.T.mis)) { cavRideClear(u, f.mx, f.mz, u.mx - f.mx, u.mz - f.mz, 55); continue; }
+          if (f && !(alone && inIron(f.T)) && capPullOut(u.meleeT, !!f.T.mounted, f.state === 'ready' && f.mlabel !== 'Wavering', u.n * u.K.val, f.n * f.K.val, !!f.T.mis)) { cavRideClear(u, f.mx, f.mz, u.mx - f.mx, u.mz - f.mz, 55); continue; }
         }
       }
       if (bank && T.cls === 'inf' && u.order.kind === 'hold' && (!u.engaged || thin(u))) { // he comes out beside it, at a friend: it wheels to face him, with its feet dry
@@ -3124,7 +3126,7 @@ export const SIM = (() => {
       const T = u.T;
       if (T.cls === 'cav') { cavThink(u, me, foes, A); continue; }
       if (rides(T) && unitAmmo(u) > 0) { rideThink(u, me, foes); continue; }
-      if (A.engage && u.idleT > 25 && T.cls !== 'cap' && !machine(T) && !oneCharge(T) && !(rides(T) && me.length > 1)) {
+      if (A.engage && u.idleT > 25 && T.cls !== 'cap' && !(machine(T) && (unitAmmo(u) > 0 || me.some(m => !m.T.mis))) && !oneCharge(T) && !(rides(T) && me.length > 1)) {
         let near = null, nd = 1e9; for (const f of foes) { const d = udist(u, f); if (d < nd) { nd = d; near = f; } }
         if (near) {
           if (T.mis && unitAmmo(u) > 0) { const k = Math.max(0, (nd - T.mis.range * 0.6) / nd); shootFrom(u, u.mx + (near.mx - u.mx) * k, u.mz + (near.mz - u.mz) * k); }
@@ -3157,9 +3159,9 @@ export const SIM = (() => {
         if (riders < CAP_MIN) { if (u.order.kind !== 'move' && hypot(u.mx - u.homeX, u.mz - u.homeZ) > 20) moveTo(u, u.homeX, u.homeZ, undefined, true); continue; }
         if (u.engaged && u.order.kind === 'attack') {
           // hit and pull out (#144): the guard charges, then rides clear and charges again instead
-          // of grinding in a melee until the general falls
+          // of grinding in a melee until the general falls. Alone against men in iron he stays in: they walk up too slowly for it ever to end (#359)
           const foe = meleeFoe(u);
-          if (foe && capPullOut(u.meleeT, !!foe.T.mounted, foe.state === 'ready' && foe.mlabel !== 'Wavering', u.n * u.K.val, foe.n * foe.K.val, !!foe.T.mis)) {
+          if (foe && !(alone && inIron(foe.T)) && capPullOut(u.meleeT, !!foe.T.mounted, foe.state === 'ready' && foe.mlabel !== 'Wavering', u.n * u.K.val, foe.n * foe.K.val, !!foe.T.mis)) {
             cavRideClear(u, foe.mx, foe.mz, u.mx - foe.mx, u.mz - foe.mz, 55);
             continue;
           }

@@ -589,20 +589,22 @@ Eric, Dec 26: "All four picks: A, D, G and J, one per general. Horse archers com
 
 ### Sealed Men: a fight with men in iron ends
 
-One against one with a Legion they fought for 9 to 12 minutes, and with each other as long. Left alone they won every one of these (24 of 24 against a Legion, Palm Shields and a Warband): the draws in the design are the ten-minute clock. The cause was the line that gives ground. The Legion stepped back all the time, the Sealed Men are too slow to press it, and only 5 of their 13 files were in contact. Two rules end it, and both apply only to a fight with an elite of 14 points of armor or more (`inIron`, `IRON`):
+One against one with a Legion they fought for 9 to 12 minutes, and with each other as long. Left alone they won every one of these (24 of 24 against a Legion, Palm Shields and a Warband): the draws in the design are the ten-minute clock. The cause was the line that gives ground. The Legion stepped back all the time, the Sealed Men are too slow to press it, and only 5 of their 13 files were in contact. Two rules end it, and both are only about an elite of 14 points of armor or more (`inIron`, `IRON`):
 
 - **Foot gives no ground to them** before it wavers. So the whole front fights.
-- **Nobody holds up his guard for ever.** After 60 s of fighting (`WEARY_FREE`) the men on both sides lose defense, up to 6 points over the next 2 minutes (`WEARY_DEF`, `WEARY_GROW`). Rest brings it back twice as fast as it went (`WEARY_REST`). `weary` on a unit counts the seconds.
+- **Nobody moves in such a weight for ever.** After 60 s of fighting without a rest (`WEARY_FREE`) the Sealed Men lose defense, up to 6 points over the next 2 minutes (`WEARY_DEF`, `WEARY_GROW`). Rest brings it back twice as fast as it went (`WEARY_REST`). `weary` on a unit counts the seconds.
 
-| Sealed Men, 8 duels each | Before: won, length | Now: won, length |
+| Sealed Men against | Before (38 men, 8 duels): won, length | Now (40 men, 10 duels): won, length |
 |---|---|---|
-| Heavy Infantry | 8, 623 s | 5, 322 s |
-| Palm Shields | 8, 637 s | 8, 309 s |
-| Sealed Men | 604 s | 350 s |
+| Heavy Infantry | 8, 623 s | 3, 351 s |
+| Palm Shields | 8, 637 s | 9, 373 s |
+| Sealed Men | 604 s | 335 s |
 
-These lengths count the 50 s the computer waits before it attacks. They stay the hardest foot to kill, and a Legion that holds them long enough now has an even chance.
+These lengths count the 50 s the computer waits before it attacks. They stay the hardest foot to kill, but a Legion that holds them long enough wears them down. An earlier version tired both sides. Then the Sealed Men's army won 76 battles in 100 with them, because every enemy near them tired too.
 
-**The computer.** Heavy horse rides at men in iron within 220 m before anybody else (`PREY`).
+**The computer.** Heavy horse rides at men in iron within 220 m before anybody else (`PREY`), and it charges them at once from whatever side. They carry no shield, so their front is no worse than their flank. Riding round, it was caught at the walk by men who only had to turn: Lances and Kiln Riders then won none of 20, and one rider and one Sealed Man circled each other for ever.
+
+**Every small fight ends.** Each elite against every type, 1, 3, 7 and 15 men each, both ways round, with and without the penalty for the last unit on the field: 1728 fights, the longest 527 s.
 
 ### The Mourned: one charge
 
@@ -1037,7 +1039,7 @@ Unit fields beyond the contract:
 
 - `rested` (#359): 1 while the machines of Long Bolts rest on the ground, 0 while they are carried, between the two while they are set up or packed. `masked`: true while friends or the ground keep them from shooting. The player ought to be told.
 - `mark` (#359): on horse archers, null or `{ target, t, by }`: the unit the captain's arrow called, when it flew and who shot it.
-- `weary` (#359): seconds of fighting with men in iron, 0 to 180. Above 60 the guard sinks.
+- `weary` (#359): seconds the Sealed Men have fought without a rest, 0 to 180. Above 60 their guard sinks. 0 for everybody else.
 - `waverT` (#123): seconds the unit has been in its wavering stage, in half-second steps; 0 when it is not wavering. It is above 0 exactly while `mlabel` is `Wavering`.
 - `waverRun` and `waverMin` (#123): how far the stage's countdown has run and how long it is, in seconds. `waverRun / waverMin` goes from 0 to 1 over the stage (faster under a heavy flank attack); at 1 the unit routs unless a lift has ended the stage. A unit can also rout earlier (a friend routing beside it, morale at minus 6), so a cue should not promise the full countdown.
 - `gate` (#301): null, or the unit is on its way through a gate; `gate.on` is true while it goes through and false while it forms up or waits outside.
@@ -1064,7 +1066,7 @@ Events (`S.events`, `{ side, text, t, kind }`) Render may style by kind:
 
 - Do the Whistling Bows annoy more than they please, on either side of the field (#359)?
 - Are Long Bolts worth guarding, and is the attack they provoke too quick at 20 s?
-- After three minutes a Legion and the Sealed Men both drop their guard. Does the end of that fight look earned?
+- After three minutes the Sealed Men are tired and a Legion wears them down. Does the end of that fight look earned?
 - Is it right that an army with better arms and armor on every unit beats an equal one 93 times in a hundred (#359), or should a kit be worth less?
 - Are the zones the right size, and should an attacker be allowed to set up beside a city as well as in front of it?
 - Does a fight for a pass now feel like a push that goes somewhere, and is 7 to 12 minutes right for it?

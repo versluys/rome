@@ -40,11 +40,11 @@ describe('Sealed Men: a fight with men in iron ends (#359)', () => {
     }
     console.log('Sealed Men on side 0 against', out.join('; '));
   }, 60_000);
-  it('tires both sides, and rest brings the guard back', () => {
+  it('tires the men in iron and not who fights them, and rest brings the guard back', () => {
     begin({ seed: 5, matchup: true, armies: [army(at('al_sealed', 0, -12)), army(at('heavy', 0, 12))] });
     const [iron, foe] = units() as [Inner, Inner]; SIM.orderAttack([iron], foe); SIM.orderAttack([foe], iron); run(100);
-    expect(iron.weary).toBeGreaterThan(WEARY_FREE); expect(foe.weary).toBeGreaterThan(WEARY_FREE);
-    const was = foe.weary; SIM.orderMove([foe], 0, 200, true); run(130); expect(foe.weary).toBeLessThan(was - 20);
+    expect(iron.weary).toBeGreaterThan(WEARY_FREE); expect(foe.weary).toBe(0);
+    const was = iron.weary; for (const s of foe.soldiers) s.alive = false; run(120); expect(iron.weary).toBeLessThan(was - 20);
   });
   it('nobody else tires', () => {
     begin({ seed: 5, armies: [FACTION_LISTS.basin, north(FACTION_LISTS.southland)] }, true); run(200, () => { if (SIM.S.tick % 30 === 0) for (const u of units()) expect(u.weary).toBe(0); });
@@ -53,6 +53,18 @@ describe('Sealed Men: a fight with men in iron ends (#359)', () => {
     begin({ seed: 2, armies: [army(at('cl_lance', 60, -60), at('ta_hinge', 0, -60)), army(at('al_sealed', 40, 40), at('al_quarry', -10, 40))] }, true, false);
     let hit = false; run(110, () => { hit ||= units()[0]!.order.target === units()[2]; }); expect(hit).toBe(true);
   });
+});
+
+describe('small remnants with an elite (#359)', () => {
+  it('every pair ends: three men of each elite against three of every type', () => {
+    for (const e of Object.keys(T).filter(t => T[t]!.elite)) for (const f of Object.keys(T)) { begin({ seed: 1, armies: [army({ ...at(e, 0, -60), men: 3 }), army({ ...at(f, 0, 60), men: 3 })] }, true); run(900); expect(SIM.S.over, `${e} against ${f}`).toBe(true); }
+  }, 60_000);
+});
+describe('heavy horse is the plain answer to Sealed Men (#359)', () => {
+  it('Cornel Lances and Kiln Riders beat them more often than not', () => {
+    const won = (foe: string) => { let n = 0; for (let s = 1; s <= 10; s++) { const k = s % 2, p = [army(at('al_sealed', 0, k ? 60 : -60)), army(at(foe, 0, k ? -60 : 60))]; if (k) p.reverse(); begin({ seed: s, matchup: true, armies: [p[0]!, p[1]!] }, true); run(600); if (SIM.S.winner === (k ? 0 : 1)) n++; } return n; };
+    expect(won('cl_lance') + won('al_kiln')).toBeGreaterThan(10);
+  }, 60_000);
 });
 
 describe('the Mourned: the computer keeps their one charge (#359)', () => {
