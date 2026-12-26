@@ -604,7 +604,7 @@ These lengths count the 50 s the computer waits before it attacks. They stay the
 
 **The computer.** Heavy horse rides at men in iron within 220 m before anybody else (`PREY`), and it charges them at once from whatever side. They carry no shield, so their front is no worse than their flank. Riding round, it was caught at the walk by men who only had to turn: Lances and Kiln Riders then won none of 20, and one rider and one Sealed Man circled each other for ever.
 
-**Every small fight ends.** Each elite against every type, 1, 3, 7 and 15 men each, both ways round, with and without the penalty for the last unit on the field: 1728 fights, the longest 527 s.
+**Every small fight ends.** Each elite against every type, 1, 2 and 5 men each, both ways round, with and without the penalty for the last unit on the field, 220 m apart: 1296 fights, the longest 410 s.
 
 ### The Mourned: one charge
 
@@ -613,7 +613,7 @@ They have no rule in a fight. What was missing was judgement (`oneCharge`: an el
 - They stay 22 m behind the line (`RESERVE`) until it has met the enemy, for at most 60 s of the attack, or until an enemy who fights hand to hand is within 30 m.
 - Then they pick: foot that is in a fight already counts as 0.6 times as far away, foot with 5 points of armor or more as 0.7 times, a unit that can form a phalanx as 2.5 times.
 
-That alone took Morivik from 39 to 76 wins in 100 with the numbers of the design (51 and 72 battles).
+With the numbers of the design Morivik won 39 battles in 100 with them before this (51 battles) and 57 after (174 battles), no more than without them. Hence the stronger numbers proposed below.
 
 ### Long Bolts: a flat shot, and a machine that rests
 
@@ -650,6 +650,59 @@ Nearly every bolt now finds somebody in a deep unit, so it needs a much lower ch
 | Waiting | They have few arrows. Foot of the computer does not chase them (`kiting`), and their riding up does not pull its line into an early attack |
 
 **The computer with them** (`rideThink`). From the start it hunts one unit, slow foot with little shield at the end of the line if it can, never archers while there are others, and nobody who is in a fight. It looks again every 25 s, breaks off a melee after 2.5 s, and brings them home when nobody is worth an arrow.
+
+### How much an elite helps, and what beats it
+
+Measured with the numbers below, which stand in the report to the Designer and not yet in `src/data/units.ts`. Only what changes is listed.
+
+| Elite | Proposed | In the design |
+|---|---|---|
+| Long Bolts | `mis`: atk 3, reload 20, ammo 9, hs 60 | atk 15, reload 7, ammo 22, hs 30 |
+| Sealed Men | 39 men, 13 files | 38 men |
+| The Mourned | 57 men, 19 files, atk 19 | 54 men, 18 files, atk 18 |
+| Whistling Bows | `mis`: atk 7, ammo 20 | atk 10, ammo 30 |
+
+**One in a whole army** in place of an ordinary unit (Archers, Sun Axes, Torcbearers, Dust Riders), computer on both sides, seeds nobody tuned with. The aim was 9 points.
+
+| Elite | Army without it | With it | Gain | Against each of the others, without and with |
+|---|---|---|---|---|
+| Long Bolts (Aquilar) | 46 | 58 | 12 | Tallas 52, 55. Almadena 45, 69. Morivik 43, 51 |
+| Sealed Men (Almadena) | 51 | 62 | 11 | Aquilar 55, 67. Tallas 49, 63. Morivik 49, 55 |
+| The Mourned (Morivik) | 57 | 65 | 8 | Aquilar 57, 64. Tallas 62, 58. Almadena 51, 73 |
+| Whistling Bows (Tallas) | 46 | 58 | 12 | Aquilar 48, 36. Almadena 51, 81. Morivik 38, 57 |
+
+396 battles with and about 283 without. The margin is 5 points on each figure with an elite, 6 without, and about 8 on the gain. All battles ended, the longest after 873 s.
+
+**One against one**, 20 battles each, places swapped every other battle: battles won by the elite.
+
+| Against | Long Bolts | Sealed Men | The Mourned | Whistling Bows |
+|---|---|---|---|---|
+| Heavy Infantry | 0 | 9 | 17 | 0 |
+| River Marines | 10 | 20 | 20 | 0 |
+| Citizen Horse | 0 | 9 | 20 | 2 |
+| Torcbearers | 0 | 6 | 17 | 0 |
+| Warband | 0 | 3 | 17 | 0 |
+| Clan Riders | 0 | 16 | 19 | 5 |
+| Ward Shields | 0 | 3 | 1 | 0 |
+| Cornel Lances | 0 | 1 | 18 | 3 |
+| Hinge Guards | 2 | 20 | 20 | 2 |
+| Hide Shields | 8 | 20 | 20 | 2 |
+| Dust Riders | 1 | 19 | 19 | 15 |
+| Sun Axes | 0 | 6 | 19 | 0 |
+| Palm Shields | 0 | 18 | 20 | 0 |
+| Quarry Swords | 18 | 20 | 20 | 5 |
+| Kiln Riders | 0 | 6 | 20 | 17 |
+| Archers | 20 | 20 | 20 | 6 |
+| Shade Bows | 20 | 20 | 20 | 1 |
+| Skirmishers | 20 | 20 | 20 | 20 |
+| Long Bolts |  | 15 | 11 | 1 |
+| Sealed Men | 8 |  | 16 | 0 |
+| The Mourned | 14 | 1 |  | 0 |
+| Whistling Bows | 20 | 20 | 20 |  |
+
+Against two units that work together (Legion and Citizen Horse, Legion and Archers, Palm Shields and Shade Bows, Clan Riders and Archers) no elite won more than 1 of 20.
+
+**The last men go straight at each other.** Once one side of a fight with an elite is down to 3 men, everybody on foot within 8 m leaves his rank (`lastFew`). The Mourned never run, and the last of them and a Legion walked round each other for ever. Every elite against all pairs of ordinary types, 684 fights without a clock: the longest took 911 s.
 
 ## A last stand (issue #301)
 
