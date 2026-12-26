@@ -23,7 +23,7 @@ function table(faction: FactionCode, change: (s: CampaignState) => CampaignState
   const given: HouseOrder[] = [], asked: string[] = [], keys: (string | undefined)[] = [];
   const game = { page: null as unknown as Page, answer: 'yes' as 'yes' | null, drawn: [] as string[], seen: [] as string[] };
   const view = {
-    state: () => s, books: { realm: () => api.realm(s), city: (p: string) => api.city(s, p), places: () => api.places(s) },
+    state: () => s, books: { realm: () => api.realm(s), city: (p: string) => api.city(s, p), places: () => api.places(s), standing: () => api.standing!(s) },
     keep: (o: HouseOrder) => { const r = api.apply(s, o); if (!r.ok) return r.reason; given.push(o); s = r.state; return true; },
   } as unknown as CampaignView;
   const house = new House({
@@ -580,6 +580,8 @@ describe('what explains is in a tooltip (#300)', () => {
       /^\w+ is growing, and nothing else goes up there meanwhile\.$/, /^\w+ is at work on its [a-z]+\. It can grow after that\.$/,
       // Foundry and forge (#359): what they make, and why they stand still.
       /^(Foundry|Forge)$/, /^(Foundry|Forge), level \d$/, /^ ?Makes (up to \d+ bronze a turn out of copper and tin|arms of iron, up to \d+ arms a turn|armor of iron and bronze too, up to \d+ pieces a turn)\.$/, /^Next turn  out of \d+ [a-z]+( and \d+ [a-z]+)?\.$/, /^\d+ (copper|tin|iron|bronze|arms|armor)( and \d+ armor)?$/,
+      // How the campaign ends (#344): names and states.
+      /^(Victory|Regions|Eliminated|Nobody yet|Or your own goal|Yours|Held by [A-Z]\w+|\w+, your seat|\d+ of \d+|Columbia Mouth)$/,
       // Arming those who stand there.
       /^Arm the men$/, /^\d+ units?$/, /^\d+ can be armed$/, /^(Arms|Armor) for (all \d+|\d+ of \d+)$/, /^\d+ (arms|armor), \d+ coin$/, /^For all: It takes \d+ (arms|armor), and \w+ can draw on \d+\.$/, /^Show \d+ more$/, /^(Armor|Arms|\d+ more units?): It takes \d+ (arms|armor), and \w+ can draw on (none|\d+)\.$/,
       // Why an order is refused.

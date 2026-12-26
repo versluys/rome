@@ -163,6 +163,7 @@ export function closeBooks(l: Land, start: CampaignState, news: News): CampaignS
   let s = start;
   const grown = Object.fromEntries(Object.entries(s.economy!.men).map(([r, n]) => [r, n + growth(l, r, n, s.economy!.taxes[s.regions[r]!])]));
   for (const f of FACTIONS) {
+    if (s.out?.[f] !== undefined) continue; // its cities feed themselves and pay nobody (#344)
     const b = books(l, start, f), units = b.leaving ? mouths(l, start, f) : [];
     s = pay(s, f, b.coin - b.court, b.farms - b.armies - b.ships - b.inside + b.short - b.over);
     if (!b.leaving) continue;

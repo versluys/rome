@@ -103,7 +103,7 @@ export function partners(l: Land, s: CampaignState): readonly Partner[] {
     // Arms and armor are listed only while there is a load of them: nobody could say what others have in their stores.
     const use: Ware[] = [...(bronze ? metals : []), ...(forge && digs(x, 'iron') ? ['iron' as const] : [])];
     for (const m of [...use, ...(forge ? PIECES : [])]) { const d = offers(l, s, f, m, LOAD[1]).find(o => o.from === x); if (d) prices[m] = d.price; }
-    const why = !buys ? `${FACTION_NAMES[x]} sells you nothing.` : Object.keys(prices).length ? ''
+    const why = s.out?.[x] !== undefined ? `${FACTION_NAMES[x]} is eliminated. Nobody there trades any more.` : !buys ? `${FACTION_NAMES[x]} sells you nothing.` : Object.keys(prices).length ? ''
       : !bronze && !forge ? 'You have no forge, and none of your men are armed with bronze, so your cities do not send for metal.'
       : !use.length ? `${FACTION_NAMES[x]} has no metal that your own would make bronze with${forge ? ', and no iron' : ''}.` : `No load of their ${use.join(' or ')} is ready, or no road to you is open.`;
     return { faction: x, sells: sells(l, s, f, x), buys, prices, ...(why && { why }) };
