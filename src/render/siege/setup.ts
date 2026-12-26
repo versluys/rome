@@ -46,8 +46,8 @@ export function siegeSetup(base: BattleSetup, search: string): BattleSetup {
 const HELP = [
   'Storm a city\tYou attack and the clans hold the wall. The gate has to fall, or a piece of the wall.',
   'Hold a city\tYou stand inside and the River Republic attacks.',
-  'Ram\tBuilt before the battle. It breaks the gate in about two minutes, axes take about three times as long.',
-  'Sappers\tThey dig to a piece of wall and bring it down, after about ten minutes.',
+  'Ram\tBuilt before the battle. Once it stands there it breaks the gate in about a minute. Axes take about four.',
+  'Sappers\tThey dig to a piece of wall and bring it down. It takes nine minutes, and longer when they are heard.',
   'Test hole\tA button that drops any piece of wall at once, to see what a hole is worth.',
 ].join('\n');
 /** The choice of battle on the sandbox's first card. `again` starts the battle anew with what was changed. */
