@@ -100,6 +100,9 @@ class OpenGame implements CampaignView, Table {
 
   constructor(private readonly root: HTMLElement, private readonly host: CampaignHost, private readonly files: MapFiles, private readonly api: CampaignApi, s: CampaignState) {
     this.turns = new Turns(api, host, this, s);
+    // Whether a campaign has treaties is settled when it begins (#378).
+    const d = api.diplomacy;
+    if (d && s.relations) this.books = { ...this.books, diplomacy: { relations: () => d.relations(this.state()), envoys: () => d.envoys(this.state()), route: f => d.route(this.state(), f), canOffer: (id, terms) => d.canOffer(this.state(), id, terms) } };
     this.regions = s.regions; this.towns = s.towns;
     const f = files.settlementsFile;
     this.first = firstOf(api, new Map([...Object.entries(f?.capitals ?? {}).map(([id, n]) => [`capital:${id}`, n] as const), ...(f?.towns ?? []).map(t => [`town:${t.id}`, t.size] as const)]));
@@ -137,6 +140,7 @@ class OpenGame implements CampaignView, Table {
   readonly books: CampaignView['books'] = { realm: () => this.api.realm(this.state()), city: p => this.api.city(this.state(), p), places: () => this.api.places(this.state()), forces: () => this.api.forces?.(this.state()) ?? [], standing: () => this.api.standing?.(this.state()),
     trade: { caravans: () => this.api.trade!.caravans(this.state()), roads: () => this.api.trade!.roads(this.state()), buying: () => this.api.trade!.buying(this.state()), idle: () => this.api.trade!.idle(this.state()), partners: () => this.api.trade!.partners(this.state()), chain: () => this.api.trade!.chain!(this.state()) } };
   keep(o: HouseOrder): true | string { const r = this.turns.keep(o); if (r !== true) this.sound?.refused(); return r; }
+  answered(): readonly CampaignEvent[] { return this.turns.told; }
   pause(on: boolean): void { this.paused = on; this.map?.pause(on); this.sound?.quiet(on); this.battle?.pause(on); }
   close(): void {
     if (this.closed) return;
@@ -172,6 +176,7 @@ class OpenGame implements CampaignView, Table {
     const map = await openMap({
       host: this.root, files: this.files, regions: heldBy(this.files.network.regions, this.regions), towns: this.towns, founded: this.founded, cities: this.cities,
       armies: i => {
+        const treaties = this.host.treaties && this.books.diplomacy && (() => { if (!this.turns.waiting) { this.hud?.stay(); this.host.treaties!(); } });
         const armies = this.armies = new CampaignArmies(i, this.api, {
           state: () => this.state(),
           march: (army, to) => { void this.turns.give({ kind: 'march', army, to }); },
@@ -180,9 +185,10 @@ class OpenGame implements CampaignView, Table {
           order: o => { void this.turns.give(o); },
           city: place => { if (!this.turns.waiting) { this.hud?.stay(); this.host.city(place); } },
           picks: () => this.hud?.stay(),
+          ...(treaties && { treaties }),
           tell: e => { this.hud?.tell(e); this.told.push(e); this.sound?.told(e); if (e.kind === 'taken' && e.place) this.taken(e.place); if (e.kind === 'town') this.showTowns(townTold(this.founded, newTowns(this.api, this.state()), e)); if (e.kind === 'works') { this.was.set(e.place ?? '', this.cities.find(c => c.id === e.place)); this.showCities(cityTold(this.cities, citiesOf(this.api, this.state(), this.first), e, id => this.first.size(id))); } },
         });
-        this.hud = new CampaignHud({ root: i.root, small: i.small, touch: i.touch, menu: () => this.host.menu(), realm: () => { if (!this.turns.waiting) { this.hud?.stay(); this.host.city(null); } }, ...(this.host.armies && { armies: () => { if (!this.turns.waiting) { this.hud?.stay(); this.host.armies!(); } } }), goTo: e => this.goTo(e) });
+        this.hud = new CampaignHud({ root: i.root, ...(treaties && { treaties }), small: i.small, touch: i.touch, menu: () => this.host.menu(), realm: () => { if (!this.turns.waiting) { this.hud?.stay(); this.host.city(null); } }, ...(this.host.armies && { armies: () => { if (!this.turns.waiting) { this.hud?.stay(); this.host.armies!(); } } }), goTo: e => this.goTo(e) });
         this.hud.setState(s, this.books.realm());
         const at = s.battle?.hex ?? mine?.hex ?? seat?.hex, [x, z] = at ? armies.ground.net.centre(at) : [0, 0];
         this.place ??= { x, z, dist: i.small ? OPEN_KM_SMALL : OPEN_KM };

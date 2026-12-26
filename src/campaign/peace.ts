@@ -82,15 +82,18 @@ export function turnOf(s: CampaignState, news: News): CampaignState {
   let out = s;
   for (const [k, r] of Object.entries(s.relations)) {
     const [a, b] = k.split('|') as [FactionCode, FactionCode];
-    if (r.war !== undefined && r.war <= s.turn) out = withRelation(out, a, b, { stance: 'war', since: r.war });
+    const other = a === s.player ? b : b === s.player ? a : null, tells = other && s.out?.[other] === undefined;
+    if (r.war !== undefined && r.war <= s.turn) {
+      out = withRelation(out, a, b, { stance: 'war', since: r.war });
+      if (tells) news.add({ kind: 'treaty', treaty: 'begun', faction: other, on: s.player, text: `You are at war with ${FACTION_NAMES[other]}.` });
+    }
     else if (r.stance === 'truce' && r.until! < s.turn) {
       out = withRelation(out, a, b, { stance: 'peace', since: s.turn, ...(r.war !== undefined && { war: r.war }) });
-      const other = a === s.player ? b : b === s.player ? a : null;
-      if (other && s.out?.[other] === undefined) news.add({ kind: 'treaty', treaty: 'over', faction: other, on: s.player, text: `Your truce with ${FACTION_NAMES[other]} is over. You are at peace until one of you declares war.` });
+      if (tells) news.add({ kind: 'treaty', treaty: 'over', faction: other, on: s.player, text: `Your truce with ${FACTION_NAMES[other]} is over. You are at peace until one of you declares war.` });
     }
   }
   return out;
 }
 
-/** Ends a war, or binds two at peace, for this turn and so many after it. A war that was declared does not come. */
-export const truce = (s: CampaignState, a: FactionCode, b: FactionCode, turns: number): CampaignState => withRelation(s, a, b, { stance: 'truce', since: s.turn, until: s.turn + turns });
+/** Ends a war, or binds two at peace, for so many turns with this one. A war that was declared does not come. */
+export const truce = (s: CampaignState, a: FactionCode, b: FactionCode, turns: number): CampaignState => withRelation(s, a, b, { stance: 'truce', since: s.turn, until: s.turn + turns - 1 });

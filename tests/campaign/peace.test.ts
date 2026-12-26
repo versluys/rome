@@ -55,6 +55,7 @@ describe('war', () => {
     expect(g.no({ kind: 'declare', on: 'valley' })).toBe('You are at war with Aquilar from next turn on.');
     g.do({ kind: 'endTurn' });
     expect(stanceOf(g.s, 'basin', 'valley')).toBe('war');
+    expect(told(g.events)).toContain('begun');
     expect(stanceOf(g.s, 'basin', 'southland')).toBe('peace');
     if (!g.s.battle) expect(g.api.reach(g.s, me(g)).has('10,0')).toBe(true);
   });
@@ -105,17 +106,16 @@ describe('an army in land that has closed', () => {
 
 describe('an envoy', () => {
   const real = createCampaign(realWorld()), fresh = (faction: FactionCode = 'basin'): Game => new Game(real, real.newGame({ seed: 7, faction, peace: true, ...(faction === 'valley' && { heir: 'livara' as const }) }));
-  const seat = (f: FactionCode) => land.places.find(p => p.seat && p.home === f)!;
-  const nearest = (g: Game, f: FactionCode) => [...g.api.diplomacy!.goals(g.s, seat(g.s.player).id)].filter(([id]) => g.s.regions[land.placeById.get(id)!.region] === f).sort((a, b) => a[1] - b[1])[0]!;
+  const nearest = (g: Game, f: FactionCode) => { const r = g.api.diplomacy!.route(g.s, f)!; return [r.to, r.turns, r.from] as const; };
   /** An envoy who stands in a city of that faction, ready to speak. */
   const there = (g: Game, f: FactionCode): number => { const [id] = nearest(g, f), hex = land.placeById.get(id)!.hex; g.s = { ...g.s, nextId: g.s.nextId + 1, envoys: [{ id: g.s.nextId, faction: g.s.player, name: 'envoy', hex, goal: id, to: f, way: [] }] }; return g.s.envoys![0]!.id; };
   it('takes as many turns as he was told, then can speak', () => {
     warlike('never');
-    const g = fresh(), [to, turns] = nearest(g, 'cascadia');
-    g.do({ kind: 'envoy', from: seat('basin').id, to });
+    const g = fresh(), [to, turns, from] = nearest(g, 'cascadia');
+    g.do({ kind: 'envoy', from, to });
     const id = g.s.envoys![0]!.id;
     expect(g.api.diplomacy!.envoys(g.s).get(id)).toMatchObject({ mine: true, to: 'cascadia', turns });
-    expect(g.no({ kind: 'envoy', from: seat('basin').id, to })).toBe('You have sent an envoy to Morivik already.');
+    expect(g.no({ kind: 'envoy', from, to })).toBe('You have sent an envoy to Morivik already.');
     expect(g.no({ kind: 'offer', envoy: id, terms: [{ t: 'truce', turns: 8 }] })).toMatch(/still on the way\.$/);
     for (let i = 0; i < turns; i++) g.do({ kind: 'endTurn' });
     expect(g.api.diplomacy!.envoys(g.s).get(id)).toMatchObject({ turns: 0, hex: land.placeById.get(to)!.hex });
@@ -129,7 +129,7 @@ describe('an envoy', () => {
     g.do({ kind: 'offer', envoy: id, terms: [{ t: 'truce', turns: 8 }] });
     expect(told(g.events)).toEqual(['yes']);
     expect(stanceOf(g.s, 'basin', 'cascadia')).toBe('truce');
-    expect(g.api.diplomacy!.relations(g.s).find(r => r.faction === 'cascadia')!.turns).toBe(9);
+    expect(g.api.diplomacy!.relations(g.s).find(r => r.faction === 'cascadia')!.turns).toBe(8);
     expect(g.s.envoys![0]!.home).toBe(true);
     expect(g.no({ kind: 'offer', envoy: id, terms: [{ t: 'truce', turns: 8 }] })).toMatch(/on the way home/);
   });
@@ -140,14 +140,19 @@ describe('an envoy', () => {
     const near = (s: CampaignState): CampaignState => { let n = Object.values(s.regions).filter(f => f === 'basin').length; return { ...s, regions: Object.fromEntries(Object.entries(s.regions).map(([r, f]) => [r, f === 'southland' && n < WIN.regions - TREATY.near ? (n++, 'basin' as const) : f])) }; };
     expect(ask(near)).toBe('Morivik refuses the truce. You are close to winning.');
   });
+  it('gets one truce at peace for the asking, but not one with everybody', () => {
+    const g = fresh('cascadia'), ask = (f: FactionCode): string | undefined => { g.do({ kind: 'offer', envoy: there(g, f), terms: [{ t: 'truce', turns: 8 }] }); return told(g.events)[0]; };
+    expect([ask('valley'), ask('basin')]).toEqual(['yes', 'no']);
+    expect(g.events.at(-1)!.text).toBe('Tallas refuses the truce. Your truce with Aquilar leaves your armies free for them.');
+  });
   it('offers nothing but a truce of a fair length yet', () => {
     const g = fresh(), id = there(g, 'cascadia');
     expect(g.no({ kind: 'offer', envoy: id, terms: [{ t: 'truce', turns: 2 }] })).toBe('A truce is for 4 to 20 turns.');
     expect(g.no({ kind: 'offer', envoy: id, terms: [{ t: 'coin', by: 'basin', coin: 100 }] })).toBe('For now an envoy can offer a truce and nothing else.');
   });
   it('turns back when the city he goes to has another holder', () => {
-    const g = fresh(), [to] = nearest(g, 'cascadia');
-    g.do({ kind: 'envoy', from: seat('basin').id, to });
+    const g = fresh(), [to, , from] = nearest(g, 'cascadia');
+    g.do({ kind: 'envoy', from, to });
     g.s = { ...g.s, regions: { ...g.s.regions, [land.placeById.get(to)!.region]: 'valley' } };
     g.do({ kind: 'endTurn' });
     expect(told(g.events)).toContain('envoy');
