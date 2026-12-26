@@ -11,7 +11,7 @@ import { knowSmiths, levelOf } from './built';
 import { apart, type Land, type Place } from './land';
 import { list } from './news';
 import { holderOf } from './places';
-import { ARMOR_TAKES, BATCH, FORGE_LEAVES, FORGE_MAKES, FOUNDRY_BATCHES, MINE_METAL, START_BRONZE, START_LIST, SMITH_WAYS, START_MINED, STORE_MOST } from './rules';
+import { ARMOR_TAKES, BATCH, ELITES, FORGE_LEAVES, FORGE_MAKES, FOUNDRY_BATCHES, MINE_METAL, START_BRONZE, START_LIST, SMITH_WAYS, START_MINED, STORE_MOST } from './rules';
 
 /** The two that make bronze. */
 export type Metal = 'copper' | 'tin';
@@ -28,8 +28,14 @@ export const amount = (n: number, g: Good): string => (n === 1 && g === 'arms' ?
 
 /** Bronze it takes to arm so many men of a type. */
 export const bronzeFor = (t: string, n: number): number => Math.ceil(((costOf(t).bronze ?? 0) * n) / typeOf(t).men);
+/** The metal in the price of so many men of a type, without what a forge gave them on top. Each good rounded up. */
+export const metalFor = (t: string, n: number): Partial<Record<Metalwork, number>> => { const c = costOf(t), out: Partial<Record<Metalwork, number>> = {}; for (const g of ['bronze', 'arms', 'armor'] as const) if (c[g]) out[g] = Math.ceil((c[g]! * n) / typeOf(t).men); return out; };
+/** Goods men can be armed with. */
+export type Metalwork = 'bronze' | Piece;
 /** The faction fields units that are armed with bronze. */
 export const fieldsBronze = (f: FactionCode): boolean => START_LIST[f].units.some(u => costOf(u.t).bronze);
+/** Bronze its forges never make armor of: what its men need, or its elite alone. */
+export const keptBronze = (f: FactionCode): number => (fieldsBronze(f) ? FORGE_LEAVES : costOf(ELITES[f]).bronze ?? 0);
 
 // ---- Mines ----
 
@@ -197,7 +203,7 @@ export function workAll(l: Land, s: CampaignState, only?: FactionCode): { readon
   for (const p of l.places) {
     const level = counts(p) ? levelOf(s, p, 'forge') : 0, from = level ? reach(p) : [], made = { arms: 0, armor: 0 };
     if (!level) continue;
-    const f = holderOf(s, p), most = forgeMakes(f, level), spare = fieldsBronze(f) ? FORGE_LEAVES : 0, dug = all(p, 'iron');
+    const f = holderOf(s, p), most = forgeMakes(f, level), spare = keptBronze(f), dug = all(p, 'iron');
     let left = piecesFrom(f, dug), bronze = all(p, 'bronze') - spare;
     const can = (x: Piece): boolean => left > 0 && room(p, x) > 0 && (x === 'arms' || (level > 1 && bronze >= ARMOR_TAKES));
     const able = PIECES.filter(x => (x === 'arms' || level > 1) && (!room(p, x) || can(x)));

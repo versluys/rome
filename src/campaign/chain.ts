@@ -5,18 +5,20 @@
 //   their buildings or an army he does not see. The price of a load is the one the page of partners names too.
 import { FACTION_NAMES, FACTIONS, type CampaignState, type Good, type PlaceId, type SupplyGap, type SupplyGood, type SupplyMine, type SupplyView, type SupplyWorks, type TradeRoad } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
-import { aboard, isGeneral, men, menOf, typeOf } from './armies';
+import { aboard, costOf, isGeneral, men, menOf, typeOf } from './armies';
 import { levelOf, workAt } from './built';
 import { nextLevel } from './buildings';
 import { buysMetal, caravansOf, goalsFor, loadText, needsBronze, nextLoads, open, other, sells } from './caravans';
 import { held } from './economy';
+import { eliteOf, elitesOf, isElite } from './elites';
+import { generalsOf } from './generals';
 import { ground } from './ground';
 import { canArm, kitOf, without } from './kit';
 import { apart, type Land, type Place } from './land';
-import { amount, drawsOn, fieldsBronze, forgeMakes, GOODS, ironFor, lies, mined, PIECES, pitsOf, storeOf, takenTo, workAll, type Dug, type Piece, type Pit, type Shop } from './metal';
+import { amount, drawsOn, fieldsBronze, forgeMakes, GOODS, ironFor, lies, metalFor, mined, PIECES, pitsOf, storeOf, takenTo, workAll, type Dug, type Piece, type Pit, type Shop } from './metal';
 import { list } from './news';
 import { garrisonOf, holderOf } from './places';
-import { besieged, roster } from './recruit';
+import { besieged, canTrain, roster } from './recruit';
 import { KIT_AIM, KIT_COIN, METAL_RESERVE, MINE_METAL, WARES } from './rules';
 import { partners, viewCaravans, waysBetween } from './trade';
 
@@ -56,7 +58,7 @@ export function chain(l: Land, s: CampaignState): SupplyView {
   });
 
   const units = [...[...s.armies, ...aboard(s)].filter(a => a.faction === f).flatMap(a => a.units), ...places.flatMap(p => garrisonOf(s, p.id))].filter(u => !isGeneral(u));
-  const count = { units: units.length, arms: units.filter(u => u.kit?.arms).length, armor: units.filter(u => u.kit?.armor).length };
+  const count = { units: units.length, arms: units.filter(u => u.kit?.arms || (isElite(u) && costOf(u.t).arms)).length, armor: units.filter(u => u.kit?.armor || (isElite(u) && costOf(u.t).armor)).length }; // an elite has its own
   const shops = [...next.shops.values()].flat(), able = (x: Piece): boolean => shops.some(w => w.able?.includes(x)), smelts = works.some(w => w.building === 'foundry' && (w.makes.bronze || w.full));
   const takes = { ...(!smelts && { bronze: TAKES.bronze }), ...(!able('arms') && { arms: TAKES.arms }), ...(!able('armor') && { armor: TAKES.armor }) };
   return { mines, works, goods, gaps: gapsOf(l, s, places, mines, works, goods, count, next.shops), whole: able('arms') && able('armor'), waits: waitsOf(l, s, works), takes, men: count };
@@ -215,10 +217,15 @@ function gapsOf(l: Land, s: CampaignState, places: readonly Place[], mines: read
     add('men', { kind: 'men', good: piece, text: `${units.length === 1 ? '1 unit' : `${units.length} units`} in ${p.name} could have ${piece}, and ${ready_(lies(l, s, p, piece), piece)}.`, mend: `Give ${amount(need, piece)} to the ${u.name} for ${need * KIT_COIN[piece]} coin.`, unit: u.id, place: p.id, hex: p.hex });
   } else if (can && good('arms').now) {
     // Nobody who stands in a city can have them: then the largest army in the field goes to the nearest city that has enough for one of its units.
-    const bare = armies.map(a => ({ a, units: a.units.filter(u => !isGeneral(u) && !u.kit?.arms) })).filter(x => x.units.length && !places.some(p => p.hex === x.a.hex)).sort((x, y) => y.units.length - x.units.length || x.a.id - y.a.id)[0];
+    const bare = armies.map(a => ({ a, units: a.units.filter(u => !isGeneral(u) && !isElite(u) && !u.kit?.arms) })).filter(x => x.units.length && !places.some(p => p.hex === x.a.hex)).sort((x, y) => y.units.length - x.units.length || x.a.id - y.a.id)[0];
     const to = bare && places.filter(p => bare.units.some(u => canArm(l, s, p, kitOf([u], ['arms'])) === true)).sort((x, y) => apart(x.hex, bare.a.hex) - apart(y.hex, bare.a.hex) || (x.id < y.id ? -1 : 1))[0];
     if (bare && to) add('men', { kind: 'men', good: 'arms', text: `${ready_(good('arms').now, 'arms')}, and ${bare.units.length === 1 ? '1 unit' : `${bare.units.length} units`} of the ${bare.a.name} ${bare.units.length === 1 ? 'has' : 'have'} none.`, mend: `March it to ${to.name} and arm it there.`, place: to.id, hex: bare.a.hex });
   }
+
+  // ---- An elite for a general who has none ----
+
+  const elite = eliteOf(f), home = elite && elitesOf(l, s, f) < generalsOf(l, s, f) ? places.find(p => canTrain(l, s, p, elite) === true) : undefined;
+  if (elite && home) { const { coin, label } = { ...costOf(elite), ...typeOf(elite) }, of = metalFor(elite, typeOf(elite).men); add('men', { kind: 'men', good: of.armor ? 'armor' : of.arms ? 'arms' : 'bronze', text: `${list(GOODS.filter(g => of[g as 'arms']).reverse().map(g => amount(of[g as 'arms']!, g)))} make one unit of ${label}, and they lie ready in ${home.name}.`, mend: `Train them for ${coin} coin. One of your generals has none yet.`, place: home.id, hex: home.hex }); }
 
   return out.sort((a, b) => a.rank - b.rank).slice(0, MOST).map(({ rank: _, ...g }) => g);
 }

@@ -16,7 +16,7 @@ import { isAfloat, moved, pirates, shipping, stage, type Passage, type Shipping 
 import { levelOf } from './built';
 import { change, held, pay } from './economy';
 import { apart, type Land, type Place } from './land';
-import { amount, drawsOn, fieldsBronze, forgeMakes, GOODS, ironFor, lies, METALS, mined, PIECES, piecesFrom, stock, storeOf, workAll, type Metal, type Piece, type Shops } from './metal';
+import { amount, drawsOn, fieldsBronze, forgeMakes, GOODS, ironFor, keptBronze, lies, METALS, mined, PIECES, piecesFrom, stock, storeOf, workAll, type Metal, type Piece, type Shops } from './metal';
 import { atSea } from './fleets';
 import { list, type News } from './news';
 import { garrisonOf, holderOf, withPlayer } from './places';
@@ -158,8 +158,8 @@ const cheapestOf = (s: CampaignState, f: FactionCode, all: readonly Deal[], each
 
 /** Whether a faction is short of bronze, and by how many batches. A foundry of level 2 has work for a load twice as large. */
 function wanted(l: Land, s: CampaignState, f: FactionCode): number {
-  const armor = held(l, s, f).some(p => forgeAt(s, p) > 1) && owned(l, s, f, 'armor') < KIT_AIM, aim = (fieldsBronze(f) ? BRONZE_AIM : 0) + (armor ? ARMOR_BRONZE : 0);
-  if (!aim) return 0;
+  const fine = held(l, s, f).some(p => forgeAt(s, p) > 1), armor = fine && owned(l, s, f, 'armor') < KIT_AIM, aim = (fieldsBronze(f) ? BRONZE_AIM : 0) + (armor ? ARMOR_BRONZE : 0);
+  if (!aim) return fine && bronzeOf(l, s, f) < keptBronze(f) ? LOAD[0] : 0; // for its elite alone
   const most = held(l, s, f).some(p => levelOf(s, p, 'foundry') > 1) ? (LOAD[1] * FOUNDRY_BATCHES[1]) / FOUNDRY_BATCHES[0] : LOAD[1];
   return Math.min(most, Math.ceil((aim - bronzeOf(l, s, f)) / BATCH.bronze));
 }
@@ -188,7 +188,7 @@ function forForges(l: Land, s: CampaignState, f: FactionCode): Deal | undefined 
   if (!hasForge(l, s, f)) return undefined;
   const iron = ironWanted(l, s, f), raw = iron < LOAD[0] ? [] : offers(l, s, f, 'iron', iron);
   for (const piece of lacks(l, s, f)) {
-    const dry = piece === 'armor' && !goalsFor(l, s, f, piece).some(p => lies(l, s, p, 'bronze') > (fieldsBronze(f) ? ARMOR_BRONZE : 0)), short = Math.min(LOAD[1], Math.ceil((KIT_AIM - owned(l, s, f, piece)) / WARES[piece].batch));
+    const dry = piece === 'armor' && !goalsFor(l, s, f, piece).some(p => lies(l, s, p, 'bronze') > keptBronze(f)), short = Math.min(LOAD[1], Math.ceil((KIT_AIM - owned(l, s, f, piece)) / WARES[piece].batch));
     const made = (iron < LOAD[0] && !dry) || short < LOAD[0] ? [] : offers(l, s, f, piece, short), best = cheapestOf(s, f, [...(dry ? [] : raw), ...made], d => d.price / (d.ware === 'iron' ? piecesFrom(f, d.batches * WARES.iron.batch) : d.batches * WARES[d.ware].batch));
     if (best) return best;
   }

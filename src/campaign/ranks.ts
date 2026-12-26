@@ -3,6 +3,7 @@
 import type { CampaignArmy, CampaignOrder, CampaignState, CampaignUnit } from '../shared/campaign';
 import { armyById, goneIn, inOrder, isGeneral, withArmy, withoutArmy } from './armies';
 import { leaderOf, led } from './commanders';
+import { crowded, fetcher, misled, unled } from './elites';
 import type { Land, Place } from './land';
 import type { News } from './news';
 import { garrisonOf, holderOf, withGarrison } from './places';
@@ -65,8 +66,15 @@ export function ranks(l: Land, s: CampaignState, o: Ranks, own: (id: number) => 
     if (holderOf(s, p) !== s.player) return `${p.name} is not yours.`;
     const got = pick(garrisonOf(s, p.id), o.units, `in ${p.name}`);
     if (typeof got === 'string') return got;
-    const full = tooMany(got.out.length);
+    const full = tooMany(got.out.length) ?? crowded(p, got.stay, garrisonOf(s, p.id));
     if (full) return full;
+    // An elite leaves only with a general: with one who is inside, or into the army of one who stands at the gate.
+    if (misled(got.out)) {
+      const by = fetcher(s, p, got.out), fresh = got.out.map(({ since: _, ...u }) => u);
+      if (!by) return `${misled(got.out)!.replace(/, and this .*$/, '')}. Bring one with room for ${got.out.length === 1 ? 'them' : 'all of these'} to ${p.name}.`;
+      news.add({ kind: 'ranks', hex: p.hex, army: by.id, place: p.id, text: `${count(fresh.length, 'joins', 'join')} the ${by.name} from ${p.name}.` });
+      return withArmy(withGarrison(s, p.id, got.stay), by.id, { units: inOrder([...by.units, ...fresh]), ...(got.out.some(u => u.since === s.turn) && { left: 0 }) });
+    }
     // Rested men set out at once (Eric, Dec 24). Whoever went in this turn has marched already, and waits for the next.
     const tired = got.out.some(u => u.since === s.turn), { state, army } = newArmy(withGarrison(s, p.id, got.stay), s.player, p.hex, tired ? 0 : l.full, got.out.map(({ since: _, ...u }) => u));
     news.add({ kind: 'ranks', hex: p.hex, army: army.id, place: p.id, text: `${count(army.units.length, 'marches', 'march')} out of ${p.name} as the ${army.name}.${tired ? ' It can set out next turn.' : ''}` });
@@ -79,7 +87,7 @@ export function ranks(l: Land, s: CampaignState, o: Ranks, own: (id: number) => 
     if (typeof b === 'string') return b;
     if (a.id === b.id) return 'An army cannot join itself.';
     if (a.hex !== b.hex) return `The ${a.name} and the ${b.name} are not in the same place.`;
-    const full = tooMany(a.units.length + b.units.length);
+    const full = tooMany(a.units.length + b.units.length) ?? misled([...b.units, ...a.units]);
     if (full) return full;
     // Together they are as tired as the one that has marched farther.
     const next = withArmy(withoutArmy(s, a.id), b.id, { units: inOrder([...b.units, ...a.units]), left: Math.min(a.left, b.left) });
@@ -90,6 +98,8 @@ export function ranks(l: Land, s: CampaignState, o: Ranks, own: (id: number) => 
   if (typeof got === 'string') return got;
   if (o.kind === 'split') {
     if (!got.stay.length) return 'At least one unit has to stay in the army.';
+    const wrong = misled(got.stay, unled(a.units)) ?? misled(got.out, unled(a.units));
+    if (wrong) return wrong;
     const { state, army } = newArmy(withArmy(s, a.id, { units: got.stay }), a.faction, a.hex, a.left, got.out);
     news.add({ kind: 'ranks', hex: a.hex, army: army.id, text: leaderOf(army) === leaderOf(a)
       ? `${leaderOf(a)} leaves the army with ${army.units.length === 1 ? '1 unit' : `${army.units.length} units`}.${nowUnder(state, a)}`
@@ -99,6 +109,8 @@ export function ranks(l: Land, s: CampaignState, o: Ranks, own: (id: number) => 
   const p: Place | undefined = l.placeAt.get(a.hex);
   if (!p) return `The ${a.name} is in no town. Only a capital or a town can take a garrison.`;
   if (holderOf(s, p) !== s.player) return `${p.name} is not yours.`;
+  const wrong = misled(got.stay, unled(a.units)) ?? crowded(p, [...garrisonOf(s, p.id), ...got.out], garrisonOf(s, p.id));
+  if (wrong) return wrong;
   const next = withGarrison(got.stay.length ? withArmy(s, a.id, { units: got.stay }) : withoutArmy(s, a.id), p.id, inOrder([...garrisonOf(s, p.id), ...goneIn(got.out, s.turn)]));
   news.add({ kind: 'ranks', hex: p.hex, army: a.id, place: p.id, text: got.stay.length ? `${count(got.out.length, 'goes', 'go')} from the ${a.name} into the garrison of ${p.name}.${nowUnder(next, a)}` : `The ${a.name} joins the garrison of ${p.name}.` });
   return next;

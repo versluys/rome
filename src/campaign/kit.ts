@@ -6,6 +6,7 @@ import type { FactionCode } from '../shared/hexmap';
 import { costOf, isGeneral, men, typeOf, withArmy } from './armies';
 import { levelOf } from './built';
 import { held, pay } from './economy';
+import { isElite, theElite } from './elites';
 import type { Land, Place } from './land';
 import { amount, lies, PIECES, storeOf, takeOut, type Piece } from './metal';
 import type { News } from './news';
@@ -65,6 +66,8 @@ export function equip(l: Land, s: CampaignState, o: Extract<CampaignOrder, { kin
   if (new Set(o.units).size !== o.units.length) return 'Every unit can be named once.';
   const all = present(s, p).filter(u => o.units.includes(u.id)), units = all.filter(u => pieces.some(x => !u.kit?.[x]));
   if (all.length !== o.units.length) return `Not all of those units are at ${p.name}.`;
+  const own = all.find(isElite);
+  if (own) return `${theElite(own.t).replace('the', 'The')} have arms of their own, and a forge can give them no others.`;
   if (!units.length) return `They have ${pieces.join(' and ')} already.`;
   if (besieged(s, p)) return NEAR;
   const goods = kitOf(units, pieces), ok = canArm(l, s, p, goods), n = units.reduce((k, u) => k + u.men, 0);
@@ -82,7 +85,7 @@ function offer(l: Land, s: CampaignState, p: Place, t: string, n: number, piece:
 /** What a new unit of a type can be trained with. The price of the unit itself has to be there too. */
 export const kitsFor = (l: Land, s: CampaignState, p: Place, t: string): readonly KitOffer[] => PIECES.map(x => offer(l, s, p, t, typeOf(t).men, x, costOf(t).coin));
 /** The units in a place that lack a piece, in the order they get it: who is worth most in battle first, and generals with their guards after all others. */
-export const without = (s: CampaignState, p: Place, piece: Piece): CampaignUnit[] => present(s, p).filter(u => !u.kit?.[piece])
+export const without = (s: CampaignState, p: Place, piece: Piece): CampaignUnit[] => present(s, p).filter(u => !u.kit?.[piece] && !isElite(u))
   .sort((a, b) => Number(isGeneral(a)) - Number(isGeneral(b)) || typeOf(b.t).val * b.men - typeOf(a.t).val * a.men || a.id - b.id);
 /**
  * One piece for everybody in a place who lacks it. When it does not reach for all: the ones it reaches, one after the other, what those
@@ -103,6 +106,6 @@ export function equipAll(l: Land, s: CampaignState, p: Place): CityView['equipAl
 /** What the units that stand in a place can still be given, by their id. */
 export function equipment(l: Land, s: CampaignState, p: Place): Readonly<Record<number, readonly KitOffer[]>> | undefined {
   if (!knowsKit(l, s, holderOf(s, p))) return undefined;
-  const all = present(s, p).map(u => [u.id, PIECES.filter(x => !u.kit?.[x]).map(x => offer(l, s, p, u.t, u.men, x))] as const).filter(([, x]) => x.length);
+  const all = present(s, p).filter(u => !isElite(u)).map(u => [u.id, PIECES.filter(x => !u.kit?.[x]).map(x => offer(l, s, p, u.t, u.men, x))] as const).filter(([, x]) => x.length);
   return all.length ? Object.fromEntries(all) : undefined;
 }
