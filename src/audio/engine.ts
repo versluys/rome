@@ -13,7 +13,7 @@
 import { openContext, type OpenContext } from './device';
 import { loopBuffer } from './loop';
 import { urlOf } from './manifest';
-import { BIG, db, LOOP, lufsOf, rankOf as rankIn, STEP, together, volume } from './mix';
+import { BIG, db, LOOP, lufsOf, NOTED, rankOf as rankIn, STEP, together, volume } from './mix';
 import { BUSES, type Bus, type SoundSettings } from './settings';
 
 /**
@@ -28,29 +28,38 @@ export interface PlayOptions { /** 1 is as recorded. */ gain: number; /** -1 lef
 export interface SoundOut {
   /** Play a cue once. False if it was not played: no such cue, not loaded yet, or every place is taken by something as important. */
   play(cue: string, o: PlayOptions): boolean;
-  /** Hold a cue that loops (a crowd) at this loudness. 0 is silent. */
-  bed(cue: string, gain: number, pan: number): void;
+  /** Hold a cue that loops (a crowd) at this loudness. 0 is silent. rate: 1 is as recorded. */
+  bed(cue: string, gain: number, pan: number, rate?: number): void;
   /** Fade out everything that is sounding, now. */
   silence(): void;
+}
+/** What the map's listener needs besides: it holds few loops of many, and only for as long as they are heard. */
+export interface MapOut extends SoundOut {
+  /** Whether a cue can be played now ('yes'), once it has loaded ('soon'), or never ('no'). A loop starts to load when this or `bed` first asks for it. */
+  has(cue: string): 'yes' | 'soon' | 'no';
+  /** Take a loop that is silent by now off at once, so that it holds no place. */
+  rest(cue: string): void;
 }
 
 interface Voice { readonly src: AudioBufferSourceNode; readonly gain: GainNode }
 interface Shot extends Voice { readonly cue: string; readonly g: number; readonly from: number; readonly until: number }
-interface Bed extends Voice { readonly pan: StereoPannerNode; g: number; p: number; /** Since when it has been silent. */ idle: number }
+interface Bed extends Voice { readonly pan: StereoPannerNode; g: number; p: number; r: number; /** Since when it has been silent. */ idle: number }
 
 /** A loop that has been silent this long gives up its place, seconds. */
 const IDLE = 4;
+/** A lazy engine lets go of a loop's sound this long after it was last heard, seconds. A stereo loop of 25 s takes 10 MB. */
+const KEEP = 20;
 /** A sound that gives way fades out over this long, and the one that takes its place starts after it, seconds. */
 const GIVE_WAY = 0.02;
 
 /** What a big moment did, for QA: how loud it was heard, and how far above the crowd, the blows and all else that is smaller, dB. */
 export interface Moment { readonly cue: string; /** Seconds since sound began. */ readonly at: number; readonly lufs: number; readonly over: number; readonly pan: number }
 
-export interface EngineDeps { open?: OpenContext; fetchBytes?: (url: string) => Promise<ArrayBuffer>; resolve?: (path: string) => string | undefined }
+export interface EngineDeps { open?: OpenContext; fetchBytes?: (url: string) => Promise<ArrayBuffer>; resolve?: (path: string) => string | undefined; /** Unpack a loop only when it is first asked for, and drop it when it has not been heard for a while. For the map, which has many and plays few. */ lazy?: boolean }
 
 const fetchFile = async (url: string): Promise<ArrayBuffer> => { const r = await fetch(url); if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.arrayBuffer(); };
 
-export class SoundEngine implements SoundOut {
+export class SoundEngine implements MapOut {
   private ctx: AudioContext | null = null;
   private refused = false;
   private bus: Record<Bus, GainNode> | null = null;
@@ -65,6 +74,10 @@ export class SoundEngine implements SoundOut {
   private readonly ready = new Map<string, AudioBuffer[]>();
   private readonly voices = new Set<Shot>();
   private readonly beds = new Map<string, Bed>();
+  /** Lazy loops that are being unpacked, and when each that is ready was last wanted. */
+  private readonly asked = new Set<string>(); private readonly wanted = new Map<string, number>();
+  private closed = false;
+  private readonly forget: () => void;
   /** Files that did not load or that this browser cannot play, as named in the manifest. */
   readonly skipped: string[] = [];
   /** Called when a file joins that list. */
@@ -79,7 +92,7 @@ export class SoundEngine implements SoundOut {
    */
   constructor(private readonly cues: Readonly<Record<string, readonly string[]>>, private readonly settings: SoundSettings, private readonly cap: number,
     private readonly loops: readonly string[] = [], private readonly deps: EngineDeps = {}) {
-    settings.onChange(() => this.applyVolumes());
+    this.forget = settings.onChange(() => this.applyVolumes());
   }
 
   /** 'waiting' until the first tap, 'none' if the browser refused. */
@@ -89,6 +102,8 @@ export class SoundEngine implements SoundOut {
   /** Files named by the cues. */
   get total(): number { return Object.values(this.cues).flat().length; }
   get playing(): number { return this.voices.size + this.beds.size; }
+  /** Sounds unpacked in memory now, MB. */
+  get held(): number { const all = new Set([...this.ready.values()].flat()); let n = 0; for (const b of all) n += b.length * b.numberOfChannels * 4; return n / 1e6; }
 
   private rank(cue: string): number { return this.loops.includes(cue) ? LOOP : rankIn(cue); }
 
@@ -126,12 +141,12 @@ export class SoundEngine implements SoundOut {
 
   /** Call from a tap, click or key: browsers allow sound only from there. Safe to call every time. */
   wake(): void {
-    if (this.refused) return;
+    if (this.refused || this.closed) return;
     if (!this.ctx) {
       this.ctx = (this.deps.open ?? openContext)();
       if (!this.ctx) { this.refused = true; return; }
       try { this.wire(this.ctx); } catch (e) { console.warn('[sound] this browser refused sound', e); this.refused = true; this.ctx = null; return; }
-      for (const cue of Object.keys(this.cues)) void this.decode(this.ctx, cue);
+      for (const cue of Object.keys(this.cues)) if (!this.lazy(cue)) void this.decode(this.ctx, cue);
     }
     if (this.ctx.state !== 'running') void this.ctx.resume().catch(() => undefined);
   }
@@ -155,7 +170,7 @@ export class SoundEngine implements SoundOut {
     this.voices.add(v); this.peak = Math.max(this.peak, this.playing);
     src.start(from);
     if (o.stepBack) this.stepBack(volume(-o.stepBack), Math.max(ctx.currentTime, from - STEP.lead));
-    if (rank >= BIG) this.note(v, o.pan);
+    if (rank >= BIG || NOTED.has(cue)) this.note(v, o.pan);
     return true;
   }
 
@@ -169,32 +184,66 @@ export class SoundEngine implements SoundOut {
 
   private note(v: Shot, pan: number): void {
     const t = v.from + 0.1, own = lufsOf(v.cue) + db(v.g * this.settings.gain('fx') || 1e-4), all = this.heard(t);
-    const rest = Object.entries(all).filter(([c]) => this.rank(c) < BIG).map(([, l]) => l);
+    const rest = Object.entries(all).filter(([c]) => c !== v.cue && this.rank(c) < BIG).map(([, l]) => l);
     this.moments.push({ cue: v.cue, at: v.from, lufs: own, over: own - Math.max(-60, together(rest)), pan });
     if (this.moments.length > 40) this.moments.shift();
   }
 
-  bed(cue: string, gain: number, pan: number): void {
+  private lazy(cue: string): boolean { return !!this.deps.lazy && this.loops.includes(cue); }
+
+  has(cue: string): 'yes' | 'soon' | 'no' {
+    const files = this.cues[cue], ctx = this.ctx;
+    if (this.closed || this.refused || !files?.length || files.every(f => this.skipped.includes(f))) return 'no';
+    if (this.ready.get(cue)?.length) return 'yes';
+    if (ctx && this.lazy(cue) && !this.asked.has(cue)) { this.asked.add(cue); void this.decode(ctx, cue).finally(() => this.asked.delete(cue)); }
+    return 'soon';
+  }
+
+  rest(cue: string): void {
+    const b = this.beds.get(cue); if (!b) return;
+    b.src.stop(this.ctx!.currentTime + 0.1); this.beds.delete(cue);
+  }
+
+  /** Drop the lazy loops nobody has wanted for a while. Their packed files stay, so they are soon back. */
+  private tidy(now: number): void {
+    for (const [cue, at] of this.wanted) if (!this.beds.has(cue) && now - at > KEEP) { this.wanted.delete(cue); this.ready.delete(cue); for (const f of this.cues[cue]!) this.decoded.delete(f); }
+  }
+
+  bed(cue: string, gain: number, pan: number, rate = 1): void {
     const ctx = this.ctx, buf = this.ready.get(cue)?.[0];
-    if (!ctx || !buf) return;
+    if (!ctx) return;
+    if (this.deps.lazy) { if (gain > 0) { this.wanted.set(cue, ctx.currentTime); if (!buf) this.has(cue); } this.tidy(ctx.currentTime); }
+    if (!buf) return;
     let b = this.beds.get(cue);
     if (!b) {
       const wait = gain > 0 ? this.place(this.rank(cue)) : -1; if (wait < 0) return;
       const src = ctx.createBufferSource(), g = ctx.createGain(), p = ctx.createStereoPanner();
-      src.buffer = buf; src.loop = true; g.gain.value = 0;
+      src.buffer = buf; src.loop = true; src.playbackRate.value = rate; g.gain.value = 0;
       src.connect(g).connect(p).connect(this.under!); src.start(ctx.currentTime + wait, Math.random() * buf.duration);
-      b = { src, gain: g, pan: p, g: 0, p: 0, idle: ctx.currentTime }; this.beds.set(cue, b); this.peak = Math.max(this.peak, this.playing);
+      b = { src, gain: g, pan: p, g: 0, p: 0, r: rate, idle: ctx.currentTime }; this.beds.set(cue, b); this.peak = Math.max(this.peak, this.playing);
     }
     if (gain > 0) b.idle = ctx.currentTime;
     else if (b.g === 0 && ctx.currentTime - b.idle > IDLE) { b.src.stop(); b.pan.disconnect(); this.beds.delete(cue); return; }
     if (Math.abs(b.g - gain) > 0.004 || (gain === 0 && b.g !== 0)) { b.g = gain; glide(b.gain.gain, gain, ctx.currentTime, 0.15); }
     if (Math.abs(b.p - pan) > 0.02) { b.p = pan; glide(b.pan.pan, pan, ctx.currentTime, 0.15); }
+    if (Math.abs(b.r - rate) > 0.004) { b.r = rate; glide(b.src.playbackRate, rate, ctx.currentTime, 0.4); }
   }
 
   silence(): void {
     const now = this.ctx?.currentTime ?? 0;
     for (const v of this.voices) { glide(v.gain.gain, 0, now, 0.02); v.src.stop(now + 0.12); }
     for (const b of this.beds.values()) if (b.g !== 0) { b.g = 0; glide(b.gain.gain, 0, now, 0.03); }
+  }
+
+  /** Fade out, stop everything and let go of every sound. It cannot be opened again. */
+  close(): void {
+    if (this.closed) return;
+    this.closed = true; this.forget(); this.onSkip = () => undefined;
+    const { ctx, master } = this;
+    try { this.silence(); if (ctx) for (const b of this.beds.values()) b.src.stop(ctx.currentTime + 0.2); } finally {
+      this.voices.clear(); this.beds.clear(); this.ready.clear(); this.decoded.clear(); this.bytes.clear(); this.wanted.clear(); this.ctx = null;
+      if (master) setTimeout(() => master.disconnect(), 300); // after the fade
+    }
   }
 
   private wire(ctx: AudioContext): void {
@@ -215,7 +264,7 @@ export class SoundEngine implements SoundOut {
     glide(this.master.gain, this.settings.mute ? 0 : 1, this.ctx.currentTime, 0.03);
   }
 
-  private skip(file: string, why: string, e: unknown): null { console.warn(`[sound] skipping ${file}: ${why}`, e); this.skipped.push(file); this.onSkip(); return null; }
+  private skip(file: string, why: string, e: unknown): null { if (this.closed) return null; console.warn(`[sound] skipping ${file}: ${why}`, e); this.skipped.push(file); this.onSkip(); return null; }
 
   private fetch(file: string): Promise<ArrayBuffer | null> {
     let p = this.bytes.get(file);
@@ -230,8 +279,10 @@ export class SoundEngine implements SoundOut {
   private decodeFile(ctx: AudioContext, file: string): Promise<AudioBuffer | null> {
     let p = this.decoded.get(file);
     if (!p) {
-      p = this.fetch(file).then(raw => raw && ctx.decodeAudioData(raw)).catch(e => this.skip(file, 'this browser cannot play it', e))
-        .finally(() => this.bytes.delete(file)); // the packed bytes are no longer needed
+      // Unpacking uses the packed bytes up. A lazy loop may be wanted again, so it gives away a copy.
+      const again = !!this.deps.lazy && this.loops.some(c => this.cues[c]?.includes(file));
+      p = this.fetch(file).then(raw => (raw && !this.closed ? ctx.decodeAudioData(again ? raw.slice(0) : raw) : null)).catch(e => this.skip(file, 'this browser cannot play it', e))
+        .finally(() => { if (!again) this.bytes.delete(file); }); // the packed bytes are no longer needed
       this.decoded.set(file, p);
     }
     return p;
@@ -240,7 +291,7 @@ export class SoundEngine implements SoundOut {
   private async decode(ctx: AudioContext, cue: string): Promise<void> {
     const loop = this.loops.includes(cue);
     await Promise.all(this.cues[cue]!.map(async file => {
-      const buf = await this.decodeFile(ctx, file); if (!buf) return;
+      const buf = await this.decodeFile(ctx, file); if (!buf || this.closed) return;
       const at = this.ready.get(cue) ?? [];
       at.push(loop ? loopBuffer(ctx, buf, file) : buf); this.ready.set(cue, at);
     }));
