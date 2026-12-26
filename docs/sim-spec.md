@@ -673,6 +673,19 @@ Measured with the numbers below, which stand in the report to the Designer and n
 
 396 battles with and about 283 without. The margin is 5 points on each figure with an elite, 6 without, and about 8 on the gain. All battles ended, the longest after 873 s.
 
+**Both sides with their elite** (396 battles, 198 for each army, margin 7). Here the four do not balance: Aquilar wins 64, Almadena 29, Morivik 70 and Tallas 37, against 46, 51, 57 and 46 without elites. One reason is plain: the Mourned are made to break the Sealed Men, and beat them 16 times in 20. Whether this is wanted is open.
+
+| First against second, won by the first | Without elites | Both with one |
+|---|---|---|
+| Aquilar, Tallas | 52 | 79 |
+| Aquilar, Almadena | 45 | 71 |
+| Aquilar, Morivik | 43 | 42 |
+| Tallas, Almadena | 51 | 62 |
+| Tallas, Morivik | 38 | 27 |
+| Almadena, Morivik | 49 | 20 |
+
+These battles were no longer: half were over after 345 s (366 without elites), the longest took 795 s.
+
 **One against one**, 20 battles each, places swapped every other battle: battles won by the elite.
 
 | Against | Long Bolts | Sealed Men | The Mourned | Whistling Bows |
