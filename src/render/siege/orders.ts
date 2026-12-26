@@ -48,6 +48,7 @@ const hide = (el: HTMLElement, on: boolean): void => { if (el.hidden !== on) el.
 export class SiegeOrders {
   private readonly el: HTMLElement; private readonly rows: HTMLElement; private readonly drop: HTMLButtonElement; private lines = new Map<string, Line>(); private wait = 0;
   /** The piece of wall the sappers would dig to. */ private piece: Wall | null = null;
+  private readonly ended = new Map<string, number>();
   /** Where he sent them. */ private sent: Hit | null = null;
   /** "Drop a wall" is on: the next tap on the wall drops it. */ private dropping = false; private over: Hit | null = null; private flash: { hit: Hit; left: number } | null = null;
 
@@ -65,7 +66,7 @@ export class SiegeOrders {
   private get Z(): SiegeState | undefined { return this.d.session.S.siege; }
   private get live(): boolean { const s = this.d.session; return s.S.started && !s.S.over && !s.replaying && s.atLiveEnd; }
   /** A new battle: nothing stays marked. */
-  reset(): void { this.dropping = false; this.piece = null; this.sent = null; this.over = null; this.flash = null; this.wait = 0; this.lines.clear(); this.rows.replaceChildren(); }
+  reset(): void { this.dropping = false; this.piece = null; this.sent = null; this.over = null; this.flash = null; this.wait = 0; this.lines.clear(); this.ended.clear(); this.rows.replaceChildren(); }
 
   // ---------- what lies under a finger ----------
   private px(p: Spot): [number, number] | null { return this.d.camera.project(p[0], this.d.H(p[0], p[2]) + p[1], p[2]); }
@@ -113,9 +114,18 @@ export class SiegeOrders {
   }
 
   // ---------- tap, click and hover ----------
-  private unitAt(x: number, y: number): UnitView | null { const rc = this.d.scene.getEngine().getInputElement()?.getBoundingClientRect(); return pickAt(this.d.scene, this.d.camera.cam, this.d.session.S, x - (rc?.left ?? 0), y - (rc?.top ?? 0), this.d.camera.eyeLevel).unit ?? null; }
-  /** His own men come first, except those who are to go there. */
-  private first(u: UnitView | null, hit: Hit): boolean { return u?.side === this.me && !(this.d.sel.has(u) && this.plans(hit.at).length > 0); }
+  private unitAt(x: number, y: number): { u: UnitView | null; banner: boolean } {
+    const rc = this.d.scene.getEngine().getInputElement()?.getBoundingClientRect(), px = x - (rc?.left ?? 0), py = y - (rc?.top ?? 0), md: unknown = this.d.scene.pick(px, py, m => m.isPickable && m.isEnabled())?.pickedMesh?.metadata;
+    return { u: pickAt(this.d.scene, this.d.camera.cam, this.d.session.S, px, py, this.d.camera.eyeLevel).unit ?? null, banner: !!md && typeof md === 'object' && 'unit' in md };
+  }
+  /**
+   * Is it the unit there that he means, and not the gate or the wall? His own men, except those who are to go there. An enemy's
+   * banner always, and enemies seen over the gate once there is another way in: until then they cannot be got at.
+   */
+  private first({ u, banner }: { u: UnitView | null; banner: boolean }, hit: Hit): boolean {
+    if (!u) return false; if (u.side === this.me) return !(this.d.sel.has(u) && this.plans(hit.at).length > 0);
+    return banner || (this.me === 0 && hit.at.kind !== 'engine' && this.Z!.breaches.length > 0);
+  }
   /** A tap on the field. True when it was meant for the siege. */
   tap(x: number, y: number): boolean {
     if (!this.live) return false;
@@ -126,7 +136,7 @@ export class SiegeOrders {
     if (hit.piece && this.d.coarse()) { const now = this.aimed(); if (!now || Math.hypot(now.x - hit.x, now.z - hit.z) > 0.5) { if (this.plans(hit.at).length) { this.piece = hit.piece; this.wait = 0; this.d.hud.toast('Tap it again to dig there'); return true; } return false; } } // a finger cannot point first: one tap marks, the next one orders
     if (hit.piece) this.piece = hit.piece;
     if (this.give(hit)) return true;
-    const e = hit.at.kind === 'engine' ? this.Z!.engines[hit.at.id] : undefined, why = u && u.side !== this.me ? null : whyNot(us, hit.at, e); if (why) this.d.hud.toast(why);
+    const e = hit.at.kind === 'engine' ? this.Z!.engines[hit.at.id] : undefined, why = u.u && u.u.side !== this.me ? null : whyNot(us, hit.at, e); if (why) this.d.hud.toast(why);
     return false;
   }
   /** Under the mouse: what the click would do, for the card beside it. */
@@ -157,6 +167,8 @@ export class SiegeOrders {
   private draw(): void {
     const Z = this.Z, S = this.d.session.S; hide(this.el, !Z || !S.started); hide(this.drop, !this.live || !this.d.session.config.siege?.trial);
     this.drop.classList.toggle('on', this.dropping); put(this.drop, this.dropping ? 'Tap the wall' : 'Drop a wall'); if (!Z) return;
+    /** Work that is over leaves the panel after a while. */
+    const old = (key: string, over: boolean): boolean => { if (!over) { this.ended.delete(key); return false; } const t = this.ended.get(key) ?? S.t; this.ended.set(key, t); return S.t - t > 15; };
     const fill = (l: Line, r: { note: string; bar: number | null; mood: string }, hit: Hit | null, look: () => void): void => {
       // Sappers do not leave their work for the gate by a slip.
       const p = hit ? this.plans(hit.at) : [], s = summed(p), o = hit && offer(p, hit.at.kind, this.kindOf(hit.at)), ordered = !!hit && !!s && this.d.sel.ready().every(u => this.busy(u, hit));
@@ -166,6 +178,7 @@ export class SiegeOrders {
       l.main.setAttribute('aria-label', can ? `${l.act.textContent}. ${l.act.dataset.t}` : `${l.name.textContent}: ${r.note}`);
     };
     const g = Z.gate, gl = this.line('gate', 'Gate'); fill(gl, gateRow(g, this.me), g.state === 'down' ? null : { at: { kind: 'gate' }, x: g.x, z: g.z }, () => this.look(g.x, g.z));
+    hide(gl.el, old('gate', g.state === 'down'));
     // fire is the holder's, and only while there is a gate to throw it from
     const fire = this.me === 1 && g.state !== 'down' && this.live; hide(gl.extra, !fire);
     if (fire) { const may = SIM.mayFire!(1); put(gl.extra, `Throw fire (${g.jars})`); gl.extra.setAttribute('aria-disabled', String(may !== true)); gl.extra.dataset.tip = may === true ? 'Throw a jar of fire on whoever stands under the gate' : NO_FIRE[may]; gl.more = () => { const k = SIM.mayFire!(1); if (k === true) SIM.orderFire!(1); else this.d.hud.toast(NO_FIRE[k]); this.wait = 0; }; }
@@ -173,10 +186,12 @@ export class SiegeOrders {
       const l = this.line(`e${e.id}`, e.kind === 'ram' ? 'Ram' : 'Sappers'), u = e.unit === null ? undefined : S.units[e.unit] as UnitView, own = !!u && u.side === this.me;
       const work = e.kind === 'roof' && u && this.d.sel.has(u) && !e.tunnel ? this.aimed() : { at: { kind: 'engine', id: e.id } as const, x: e.x, z: e.z };
       fill(l, engineRow(e, this.me, u?.name ?? null), ['burned', 'done', 'lit'].includes(e.state) || (work?.at.kind === 'engine' && own && e.crew >= 8) ? null : work, () => this.look(e.x, e.z, own ? u : undefined));
+      hide(l.el, old(`e${e.id}`, e.state === 'burned' || e.state === 'done'));
       const light = this.me === 0 && e.state === 'ready' && own && e.crew > 0 && this.live, drop = !light && own && this.live && this.d.sel.has(u!); hide(l.extra, !light && !drop); l.extra.classList.toggle('hot', light);
       if (light) { put(l.extra, 'Light the props'); l.extra.dataset.tip = 'The timber that holds up the wall burns for a minute, and then the wall falls. Nothing stops it any more.'; l.more = () => { SIM.orderLight!(e.id); this.d.hud.toast('The props burn. The wall falls in a minute'); this.wait = 0; }; }
       else if (drop) { put(l.extra, 'Leave it'); l.extra.dataset.tip = e.kind === 'ram' ? 'The unit lets go of the ram. Another one can take it up.' : 'The unit comes out. The tunnel stays, and another unit can take it over.'; l.more = () => { SIM.orderDrop!([u!]); this.d.hud.toast(`${u!.name} leaves the ${e.kind === 'ram' ? 'ram' : 'digging'}`); this.wait = 0; }; }
     }
+    if ([...this.lines.values()].every(l => l.el.hidden)) hide(this.el, true);
     // the cards of units that have an engine
     for (const c of $('cards').children) { const u = this.d.hud.unitOfCard(c), k = this.me === 0 ? u?.tow?.kind : undefined, was = (c as HTMLElement).dataset.tow; if (was !== k) { if (k) (c as HTMLElement).dataset.tow = k; else delete (c as HTMLElement).dataset.tow; } }
   }
