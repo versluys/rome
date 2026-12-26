@@ -43,12 +43,12 @@ export function pirates(l: Land, s: CampaignState, c: Pair, known: boolean): Rea
 
 /** A voyage from one hex to the harbors it can reach: the hexes, the start left out, and the freight of the movement file for one metal. */
 type Lanes = ReadonlyMap<string, { readonly hexes: readonly string[]; readonly freight: number }>;
-const charts = new WeakMap<Land, Map<string, Lanes>>();
+const charts = new WeakMap<object, Map<string, Lanes>>();
 /** Every harbor a ship can reach from a hex. It takes the way a fleet would. Read once for every set of mouths that are open, unless a fleet is in the way. */
 function lanes(l: Land, s: CampaignState, c: Pair, from: string, season: Season, shut: ReadonlyMap<string, unknown>): Lanes {
   const w = l.water, open = w.passages.map(p => leave(l, s, c, p.hex)), key = shut.size ? '' : [from, c.from, ...open, SUMMER_WIND.on && season].join('|');
-  let all = charts.get(l);
-  if (!all) charts.set(l, all = new Map());
+  let all = charts.get(l.ground);
+  if (!all) charts.set(l.ground, all = new Map());
   const had = all.get(key);
   if (had) return had;
   const map = chart(w, from, skipper(c.from, season), h => !shut.has(h) && leave(l, s, c, h)), rate = l.waterFreight!, out = new Map<string, { hexes: readonly string[]; freight: number }>();

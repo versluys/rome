@@ -138,6 +138,30 @@ export interface BuildingView {
   readonly end?: string;
 }
 
+// ---- How a city grows (#352, second part). ----
+
+/** A capital or town growing by one size. Coin is paid when it begins. It takes the place's one work: nothing else goes up meanwhile. */
+export interface Growing { readonly size: SettlementSize; /** The turn at whose start it has grown. */ readonly ready: number }
+
+/** One thing that has to go well for some turns before a place can grow. */
+export interface Want {
+  readonly want: 'men' | 'bread' | 'peace';
+  /** Whether it goes well now, and what is wrong when it does not, in plain words. */
+  readonly ok: true | string;
+}
+
+/** How a place stands with growing, for its panel. */
+export interface GrowthView {
+  readonly size: SettlementSize;
+  /** While it grows. */
+  readonly now: (Growing & { readonly turnsLeft: number }) | null;
+  /** The next size, or null when a place like this grows no more. `does`: what it will be good for, each a short sentence. `ok`: why it cannot begin now. */
+  readonly next: { readonly size: SettlementSize; readonly coin: number; readonly turns: number; readonly does: readonly string[]; readonly ok: true | string } | null;
+  /** All of them have to go well for `of` turns in a row. `turns`: how many they have. */
+  readonly wants: readonly Want[];
+  readonly good: { readonly turns: number; readonly of: number };
+}
+
 /** Spiral 2 (#306). For all four factions, by the same rules. A screen reads it through `realm` and `city`, which know the fog of war. */
 // ---- The tin road (spiral 3, #257, first slice). Every field is optional: a save from before it holds none of them. ----
 
@@ -182,6 +206,11 @@ export interface Economy {
   readonly built?: Readonly<Record<PlaceId, Built>>;
   /** What is going up, at most one in a place. */
   readonly works?: Readonly<Record<PlaceId, Work>>;
+  /** The size of a place that has grown (#352), and what is growing. Missing where there is none, and in older saves. Ask `PlaceView.size`. */
+  readonly sizes?: Readonly<Record<PlaceId, SettlementSize>>;
+  readonly growing?: Readonly<Record<PlaceId, Growing>>;
+  /** For how many turns in a row all has gone well in a region, by region id. 0 is left out. */
+  readonly good?: Readonly<Record<string, number>>;
 }
 
 // ---- Ships (spiral 5, #316, first slice). Every field is optional: a campaign where nobody has built a ship holds none of them. ----
@@ -373,6 +402,8 @@ export type CampaignOrder =
   | { readonly kind: 'erect'; readonly place: PlaceId; readonly building: Building }
   /** Stop what is going up in a place. Begun this turn, the coin comes back. Later it does not. */
   | { readonly kind: 'abandon'; readonly place: PlaceId }
+  /** Let a place grow by one size (#352). `abandon` stops it. */
+  | { readonly kind: 'grow'; readonly place: PlaceId }
   /** Buy this much grain with coin, at a poor price. For land that cannot feed its army before there is trade (Eric, Dec 23). */
   | { readonly kind: 'buyGrain'; readonly grain: number }
   /**
@@ -402,7 +433,7 @@ export type SeaOrder =
   | { readonly kind: 'detach'; readonly fleet: number; readonly ships: readonly number[] };
 
 /** Orders that keep house: nobody walks far and no battle comes of them. `muster` sends men out of a place under a captain, or a general who is among them. The panels over the map give these. */
-export type HouseOrder = Extract<CampaignOrder, { kind: 'muster' | 'tax' | 'recruit' | 'cancel' | 'refill' | 'disband' | 'buyGrain' | 'trade' | 'erect' | 'abandon' }>;
+export type HouseOrder = Extract<CampaignOrder, { kind: 'muster' | 'tax' | 'recruit' | 'cancel' | 'refill' | 'disband' | 'buyGrain' | 'trade' | 'erect' | 'abandon' | 'grow' }>;
 
 /**
  * How much the player knows of another faction's army (Eric, Dec 23: the fog of war is real). An army he
@@ -502,6 +533,7 @@ export interface CityView {
   /** The levels that stand or are going up, together, and the most a place of this size has room for. */
   readonly room?: { readonly used: number; readonly most: number };
   readonly work?: (Work & { readonly turnsLeft: number }) | null;
+  readonly growth?: GrowthView;
   /** What making up all losses here costs, or null when nobody here has any. */
   readonly refill: { readonly coin: number; readonly men: number; readonly units: readonly number[]; readonly bronze?: number; readonly ok: true | string } | null;
   /** Its stores, what they gain or lose next turn, and what is on the road to it (#257). */
@@ -532,8 +564,10 @@ export interface CampaignEvent {
   readonly fleet?: number;
   /** For `caravan`: which one, and what became of it. `raided`: he took it from others. `sunk`: a winter storm took the ship it was on (#316). */
   readonly caravan?: number;
-  /** For `works` (#352): a building stands, or a place that was taken lost some. */
-  readonly works?: 'stands' | 'lost';
+  /** For `works` (#352): a building stands, a place that was taken lost some, or a place has grown. */
+  readonly works?: 'stands' | 'lost' | 'grown';
+  /** For `works` `lost`: the towns that fell with `place` and lost buildings too. The line names them. */
+  readonly also?: readonly PlaceId[];
   /** For `town` (#316): a town was begun, stands now, or was destroyed while it was being built. */
   readonly town?: 'begun' | 'stands' | 'lost';
   readonly fate?: 'sets out' | 'arrives' | 'turns back' | 'taken' | 'raided' | 'sunk';

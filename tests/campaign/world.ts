@@ -139,8 +139,9 @@ export function check(s: CampaignState): void {
     if (e.caravans?.length === 0 || amounts.some(g => !Object.values(g).length || Object.values(g).some(n => !Number.isSafeInteger(n) || n < 1))) throw new Error('an empty store, load or list of caravans');
     if (on.some((c, i) => !c.way.length || c.id >= s.nextId || [...ids, ...afloat, ...e.training.map(t => t.id)].includes(c.id) || (i > 0 && c.id <= on[i - 1]!.id))) throw new Error('caravans out of order');
   }
-  for (const [what, all] of [['built', e?.built], ['works', e?.works]] as const) if (all && !Object.keys(all).length) throw new Error(`an empty list: ${what}`);
+  for (const [what, all] of [['built', e?.built], ['works', e?.works], ['sizes', e?.sizes], ['growing', e?.growing], ['good', e?.good]] as const) if (all && !Object.keys(all).length) throw new Error(`an empty list: ${what}`);
   if (Object.values(e?.built ?? {}).some(b => Object.values(b).some(n => n !== 1 && n !== 2)) || Object.values(e?.works ?? {}).some(w => !Number.isSafeInteger(w.ready) || w.ready <= s.turn)) throw new Error('a building of no level, or a work that should be done');
+  if (Object.values(e?.sizes ?? {}).some(n => ![1, 2, 3, 4, 5].includes(n)) || Object.entries(e?.growing ?? {}).some(([id, g]) => !Number.isSafeInteger(g.ready) || g.ready <= s.turn || !!e!.works?.[id]) || Object.values(e?.good ?? {}).some(n => !Number.isSafeInteger(n) || n < 1)) throw new Error('a size that is none, a place that should have grown or builds meanwhile, or no good turns');
   const b = s.battle, met = b && s.armies.find(a => a.id === b.defender);
   if (b && !(s.armies.some(a => a.id === b.attacker) && (met ? met.hex === b.hex : b.defender === 0 && !!b.place && !!s.garrisons?.[b.place]))) throw new Error('a battle without its armies');
   const sites = Object.entries(s.founded ?? {});

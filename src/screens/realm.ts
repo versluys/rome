@@ -1,9 +1,9 @@
-// The panel of his whole realm (#306): hunger, his cities, who can train and who can build, taxes, buying grain, and the accounts.
+// The panel of his whole realm (#306): hunger, his cities, who can train, build and grow, taxes, buying grain, and the accounts.
 import { FACTION_NAMES, TAX_LEVELS, type HouseOrder, type PlaceId, type PlaceView, type RealmView, type TaxLevel } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
 import { h } from '../ui/aar/dom';
 import { accounts, heading, many, num, purse, signed, sum, unitLabel, type Holding } from './household';
-import { HAMMER } from './building-icons';
+import { HAMMER, TOWN } from './building-icons';
 import { button, explained, keyed, type Button, type Page } from './page';
 import { tradeSection, type TradeBook } from './trade';
 
@@ -42,25 +42,31 @@ export function realmPage(i: RealmInput): Page {
     short > 0 && buy(short, `Buy the ${num(short)} grain that is missing`, 'grain:short', 'main'));
 
   const capitals = all.filter(x => x.at.kind === 'capital'), towns = all.filter(x => x.at.kind === 'town'), able = all.filter(x => x.can > 0).length;
-  const idle = r.idle ?? [], idles = new Set(idle);
+  const idle = r.idle ?? [], of = new Map(all.map(x => [x.at.id, x]));
+  const grows = idle.filter(p => of.get(p)?.city.growth?.next?.ok === true), builds = idle.filter(p => of.get(p)?.city.buildings?.some(b => b.next?.ok === true) ?? true), canGrow = new Set(grows), canBuild = new Set(builds);
+  const sign = (what: 'grow' | 'build', said = true): HTMLElement => h('span', { class: 'pic hammer', ...(said ? { role: 'img', 'aria-label': `can ${what}` } : { 'aria-hidden': 'true' }), style: what === 'grow' ? TOWN : HAMMER });
   const row = (x: Holding): HTMLElement => {
     const lord = x.at.kind === 'town' ? capitals.find(c => c.at.region === x.at.region) : undefined;
     const b = keyed(button('', () => i.go(x.at.id), 'city'), `cities:${x.at.id}`);
-    b.append(h('span', { class: 'n' }, h('b', {}, x.at.name, idles.has(x.at.id) && h('span', { class: 'pic hammer', role: 'img', 'aria-label': 'can build', style: HAMMER })), lord && h('small', { text: lord.at.name })), h('span', { text: `${signed(sum(x.city.coin))} coin` }),
+    b.append(h('span', { class: 'n' }, h('b', {}, x.at.name, canGrow.has(x.at.id) && sign('grow'), canBuild.has(x.at.id) && sign('build')), lord && h('small', { text: lord.at.name })), h('span', { text: `${signed(sum(x.city.coin))} coin` }),
       h('span', { text: x.at.kind === 'capital' ? many(x.city.men.now, 'man', 'men') : '' }),
       h('span', { class: x.can ? 'good' : 'quiet', text: x.free ? `${many(x.free, 'slot')} free` : '' }));
     if (x.city.training.length) b.append(h('small', { class: 'busy', text: `Training ${x.city.training.map(t => `${unitLabel(t.t)}, ${many(t.turnsLeft, 'turn')}`).join('; ')}` }));
     if (x.city.work) b.append(h('small', { class: 'busy', text: `Building ${x.city.work.building}, ${many(x.city.work.turnsLeft, 'turn')}` }));
+    if (x.city.growth?.now) b.append(h('small', { class: 'busy', text: `Growing to size ${x.city.growth.now.size}, ${many(x.city.growth.now.turnsLeft, 'turn')}` }));
     return h('li', {}, b);
   };
   const cities = h('section', { class: 'panel cities' }, explained(h('div', { class: 'headline' }, heading('Cities', 'cities'), h('b', { class: able ? 'good' : 'quiet', text: able ? `${num(able)} can train now` : 'None can train now' })),
-    'Coin\tWhat the city brings next turn.\nMen\tWho can be recruited in the region. Its towns draw on the same men.\nSlots\tHow many more units it can train at a time. It is bright when there are coin and men for one.\nHammer\tNothing is going up there, and you can pay for a building.'),
+    'Coin\tWhat the city brings next turn.\nMen\tWho can be recruited in the region. Its towns draw on the same men.\nSlots\tHow many more units it can train at a time. It is bright when there are coin and men for one.\nHammer\tNothing is going up there, and you can pay for a building.\nHouses\tIt can grow by a size now, and you can pay for it.'),
     h('ul', {}, ...capitals.map(row)), towns.length > 0 && h('h3', { text: 'Towns' }), towns.length > 0 && h('ul', {}, ...towns.map(row)));
 
-  // The way to the next city that can build, the largest first. One he has given work drops out of it.
-  const near = new Map(all.map(x => [x.at.id, x.at.name])), build = idle.length > 0 && h('section', { class: 'panel idle' }, explained(h('div', { class: 'headline' }, heading('Buildings', 'idle'), h('b', { class: 'good', text: `${num(idle.length)} can build now` })),
-    `Nothing is going up there, and you can pay for a building. A press takes you to its buildings.${idle.length > NEXT_TO_BUILD ? '\nThe largest are here. In the list of cities, all of them have a hammer.' : ''}`),
-    h('div', { class: 'three' }, ...idle.slice(0, NEXT_TO_BUILD).map(p => keyed(button(near.get(p) ?? '', () => i.go(p, 'building')), `idle:${p}`))));
+  // The way to the next city that has nothing to do, the largest first. One he has given work drops out of it. Growing comes first,
+  // because it is rare and took turns to earn. It takes one of the two rows, so that the window stays as long as it was.
+  const first = grows.slice(0, builds.some(p => !canGrow.has(p)) ? NEXT_TO_BUILD / 2 : NEXT_TO_BUILD), then = builds.filter(p => !first.includes(p)).slice(0, NEXT_TO_BUILD - first.length);
+  const chip = (what: 'grow' | 'build') => (p: PlaceId): Button => { const b = keyed(button('', () => i.go(p, what === 'grow' ? 'growth' : 'building')), `${what === 'grow' ? 'grow' : 'idle'}:${p}`); b.append(h('span', {}, sign(what, false), of.get(p)?.at.name ?? '')); b.setAttribute('aria-label', `${of.get(p)?.at.name} can ${what}`); return b; };
+  const work = idle.length > 0 && h('section', { class: 'panel idle' }, explained(h('div', { class: 'headline' }, heading('Build and grow', 'idle'), h('b', { class: 'good', text: [grows.length && `${num(grows.length)} can grow`, builds.length && `${num(builds.length)} can build`].filter(Boolean).join(', ') })),
+    `Nothing is going up there, and you can pay for it. Houses stand for a city that can grow by a size, a hammer for one that can build. A press takes you there.${idle.length > first.length + then.length ? '\nThe largest are here. In the list of cities all of them have the same marks.' : ''}`),
+    h('div', { class: 'three' }, ...first.map(chip('grow')), ...then.map(chip('build'))));
 
   const taxes = h('section', { class: 'panel' }, explained(heading('Taxes', 'tax'), 'Coin and men are what the next turn brings at each setting. One setting holds for the whole realm. It counts when you end the turn, so until then you can change it freely.\nHigh\tMore coin now. Fewer men grow up, and each region holds fewer.\nLow\tLess coin. More men grow up, and each region holds more.'),
     h('div', { class: 'three' }, ...TAX_LEVELS.map(level => {
@@ -79,6 +85,6 @@ export function realmPage(i: RealmInput): Page {
 
   return {
     title: FACTION_NAMES[i.player], backLabel: 'Back to map', cls: 'house', wrong: i.wrong, tools: [...(i.armies ? [keyed(button('Armies', i.armies, 'toarmies'), 'armies', 'Your generals, armies and fleets, and who is inside your cities.')] : []), purse(r)],
-    body: [...(hunger ? [hunger] : []), h('div', { class: 'cols' }, h('div', {}, cities), h('div', {}, build, taxes, grain, trade, accounts(r.coin, r.grain)))],
+    body: [...(hunger ? [hunger] : []), h('div', { class: 'cols' }, h('div', {}, cities), h('div', {}, work, taxes, grain, trade, accounts(r.coin, r.grain)))],
   };
 }

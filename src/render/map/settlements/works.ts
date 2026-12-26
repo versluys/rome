@@ -34,7 +34,12 @@ function frame(s: Solid, from: number): void {
   for (let x = -0.54; x <= 0.55; x += 0.27) if (x >= from) for (const z of [-0.44, 0.44]) beam(s, [x, 0.42, z], [x, 0.84, 0], 0.032, CUT);
 }
 /** A lump of low-polygon smoke. */
-function puff(s: Solid, x: number, y: number, z: number, r: number, c: Rgb): void { s.dome(x, z, r, y, r * 0.85, c, 7).drum(x, z, r * 0.5, r, y - r * 0.55, y, 7, [c[0] * 0.8, c[1] * 0.8, c[2] * 0.8], null); }
+export function puff(s: Solid, x: number, y: number, z: number, r: number, c: Rgb): void { s.dome(x, z, r, y, r * 0.85, c, 7).drum(x, z, r * 0.5, r, y - r * 0.55, y, 7, [c[0] * 0.8, c[1] * 0.8, c[2] * 0.8], null); }
+/** Smoke from a chimney's top, one billow into the next, wider and paler as the west wind takes it. `k`: its size. */
+export function plume(s: Solid, x: number, y: number, z: number, k: number, from: string, to: string): void {
+  const a = rgb(from), b = rgb(to), n = k < 1 ? 5 : 6;
+  for (let i = 0; i < n; i++) { const t = i / (n - 1), q = t * t; puff(s, x + k * (0.02 + 0.2 * t + 0.4 * q), y + k * (0.08 + 0.225 * i), z + k * 0.07 * Math.sin(i * 2.3), k * (0.13 + 0.25 * t - 0.12 * Math.max(0, t - 0.75) * 4 * t) * (i % 2 ? 0.94 : 1.06), [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]); }
+}
 
 export const WORK_KIT: Record<WorkPart, () => Shape> = {
   // A plot marked out with stakes and cord, its corner stones laid.
@@ -101,6 +106,32 @@ export const WORK_KIT: Record<WorkPart, () => Shape> = {
     ([[0.05, 0.75, 0.2, '#3a322d'], [0.16, 1.1, 0.27, '#4a413b'], [0.36, 1.5, 0.35, '#5c534c'], [0.66, 1.92, 0.42, '#6f665f'], [1.04, 2.3, 0.46, '#857c74']] as const).forEach(([x, y, r, c]) => puff(s, x, y, 0.03 * r, r, rgb(c)));
     return s.out;
   },
+  // A great building begun: its floor laid, walls of hewn stone waist high, and a scaffold of poles and planks round them.
+  scaffold: () => {
+    const s = new Solid().footing(-1.05, 1.05, -0.8, 0.8, STONE, 0.12), wall = rgb('#d8cfba'), top = rgb('#eee6d2');
+    s.box(-0.82, 0.82, 0.12, 0.74, 0.42, 0.6, wall, top).box(-0.82, -0.64, 0.12, 0.6, -0.5, 0.42, wall, top).box(0.64, 0.82, 0.12, 0.44, -0.5, 0.42, wall, top).box(-0.82, -0.22, 0.12, 0.38, -0.5, -0.36, wall, top).box(0.26, 0.82, 0.12, 0.3, -0.5, -0.36, wall, top);
+    for (const x of [-0.98, -0.33, 0.33, 0.98]) for (const z of [-0.68, 0.74]) s.box(x - 0.035, x + 0.035, 0.1, z < 0 ? 1.12 : 1.5, z - 0.035, z + 0.035, CUT, PALE);
+    for (const [z, y] of [[-0.66, 0.56], [0.72, 0.62], [0.72, 1.12]] as const) s.box(-1.06, 1.06, y, y + 0.05, z - 0.1, z + 0.1, PALE);
+    beam(s, [-0.98, 0.14, -0.72], [-0.33, 0.58, -0.72], 0.028, POST); beam(s, [0.98, 0.14, -0.72], [0.33, 0.58, -0.72], 0.028, POST); beam(s, [-0.98, 0.66, 0.68], [-0.33, 1.14, 0.68], 0.028, POST); beam(s, [0.98, 0.66, 0.68], [0.33, 1.14, 0.68], 0.028, POST);
+    // The crane, with a block on its rope.
+    beam(s, [0.1, 0.12, 0.1], [0.1, 1.55, 0.1], 0.05, CUT); beam(s, [0.42, 1.3, 0.1], [-0.62, 1.82, -0.1], 0.045, PALE);
+    return s.box(-0.63, -0.6, 1.1, 1.8, -0.115, -0.085, ROPE).box(-0.78, -0.45, 0.9, 1.1, -0.2, 0, top).out;
+  },
+  // One km of wall going up: some courses laid, unevenly, and poles with a plank along it. Dyed in the stone or wood of its people.
+  course: () => {
+    const s = new Solid();
+    ([[-0.5, -0.26, 0.4], [-0.26, 0.02, 0.28], [0.02, 0.28, 0.36], [0.28, 0.5, 0.22]] as const).forEach(([a, b, h], i) => s.box(a, b, -FOOT_KM, h, -0.11, 0.11, i % 2 ? DYED_DARK : DYED, DYED));
+    for (const x of [-0.42, 0.1]) s.box(x - 0.025, x + 0.025, -0.3, 0.72, -0.23, -0.18, rgb('#d9ab6d'));
+    return s.box(-0.5, 0.3, 0.46, 0.5, -0.26, -0.12, rgb('#efd6a8')).out;
+  },
+  // Burning lime for the mortar: a squat kiln alight, and pale smoke that leans with the west wind.
+  limekiln: () => {
+    const s = new Solid().footing(-0.38, 0.38, -0.38, 0.38, STONE, 0.05).drum(0, 0, 0.36, 0.25, 0.05, 0.62, 8, STONE, DARK).door(0, -0.345, 0.24, 0.06, 0.28, DARK, true).door(0, -0.36, 0.15, 0.06, 0.18, rgb('#ff9a33'), true);
+    plume(s, 0.02, 0.62, 0, 0.95, '#c4bdb1', '#f3f0ea');
+    return s.out;
+  },
+  // Dust that a falling wall or a roof on its way up leaves in the air for a moment.
+  dust: () => { const s = new Solid(); ([[-0.34, 0.1, 0.24], [0.32, 0.12, 0.27], [0, 0.18, 0.3], [-0.1, 0.1, -0.24]] as const).forEach(([x, y, r], i) => puff(s, x, y, i < 3 ? 0.1 * i : 0.2, Math.abs(r), rgb(i % 2 ? '#dccfb4' : '#e8ddc6'))); return s.out; },
 };
 
 /** What stands on each plot, from the middle of the town out, by the turns that are left. */

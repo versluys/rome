@@ -122,3 +122,29 @@ export function harborLayout(h: HarborPlace, l: Landing, site: HarborSite, view:
   build('shed', k.sheds, [0.55, 0.8, 1.1, 1.5, 1.9, 2.4, 3, 3.6], h.quality === 'poor' ? 0.85 : 0.95);
   return { items, takes };
 }
+
+/**
+ * The slip of a shipyard (#352): on the shore beside the quay, on none of `there`, which is what stands at the harbor and in its
+ * town. `turns`: until it stands. Null when the shore has no room for it.
+ */
+export function slipLayout(l: Landing, site: HarborSite, view: View, there: readonly Item[], life: { readonly turns?: number; readonly burnt?: boolean } = {}): Item[] | null {
+  const g = view.grow, tx = -l.dz, tz = l.dx;
+  /** Broadside to the water that lies that way, but never edge on to the camera. */
+  const facing = (dx: number, dz: number): number => { let t = Math.atan2(dx, -dz); while (t > Math.PI / 2) t -= Math.PI; while (t <= -Math.PI / 2) t += Math.PI; return t * 0.6; };
+  const at = (x: number, z: number, dx: number, dz: number, k: number): Item | null => {
+    const i: Item = { part: 'slip', x, z, turn: facing(dx, dz), scale: 0.95 * g * k, tone: 0.5 }, f = floorOf(i), y = f.map(([a, b]) => site.groundY(a, b));
+    if (![...f, [x, z] as [number, number]].every(([a, b]) => site.dry(a, b)) || Math.max(...y) - Math.min(...y) > FOOT_KM * i.scale * 0.9 || site.road(x, z) < 0.5 + ROOM.slip[1] * i.scale || there.some(o => !o.to && clash(i, o))) return null;
+    return [0.7, 1.1, 1.6, 2.2].some(d => site.wet(x + dx * d * g, z + dz * d * g)) ? i : null; // a ship built there has to reach the water
+  };
+  const spot = (): Item | null => {
+    for (const k of [1, 0.8, 0.62]) for (const back of [0.6, 0.85, 1.15, 1.5, 2, 2.6]) for (const along of [1.5, -1.5, 2.1, -2.1, 2.8, -2.8, 3.5, -3.5, 4.3, -4.3, 5.2, -5.2, 6.1, -6.1]) { const i = at(l.x - l.dx * back * g + tx * along * g, l.z - l.dz * back * g + tz * along * g, l.dx, l.dz, k); if (i) return i; }
+    // A narrow shore, or one with a town on it: the nearest bank round about that has room, whichever way its water lies.
+    for (const k of [0.8, 0.6]) for (let r = 1.2; r <= 9; r += 0.4) for (let n = 0; n < 32; n++) { const a = (Math.PI * n) / 16, x = l.x + r * Math.cos(a), z = l.z + r * Math.sin(a); if (site.dry(x, z)) for (let m = 0; m < 8; m++) { const i = at(x, z, Math.cos((Math.PI * m) / 4), Math.sin((Math.PI * m) / 4), k); if (i) return i; } }
+    return null;
+  };
+  const i = spot();
+  if (!i) return null;
+  if (life.burnt) return [-1, 1].map((d): Item => ({ ...i, part: 'char', x: i.x + d * 0.5 * i.scale })).concat({ ...i, part: 'smoke', turn: 0, scale: i.scale * 1.1 });
+  if (life.turns === undefined) return [i];
+  return life.turns > 2 ? [{ ...i, part: 'plot', scale: i.scale * 1.5 }] : [{ ...i, part: 'scaffold', scale: i.scale * 0.85 }];
+}

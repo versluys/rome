@@ -63,6 +63,9 @@ const CSS = `
 #mapRoot.play .news{position:absolute;right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));width:min(400px,46%);max-height:46%;overflow-y:auto;touch-action:pan-y;display:flex;gap:10px;align-items:flex-start;padding:10px 8px 10px 14px}
 #mapRoot.play .news ul{flex:1;display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
 #mapRoot.play .news li{margin:0}
+#mapRoot.play .news .was{position:sticky;bottom:-10px;z-index:1;margin-top:2px;padding:4px 0 6px;border-top:1px solid var(--dusk);background:var(--panel)}
+#mapRoot.play .news .was .go{color:var(--gold);text-decoration:none}
+#mapRoot.play .news>button{position:sticky;top:0;z-index:2;background:var(--panel)}
 #mapRoot.play .news .no{color:var(--ember);font-weight:700}
 #mapRoot.play .news button{flex:none;min-width:46px;padding:0}
 #mapRoot.play .news .go{display:block;width:100%;min-height:0;padding:3px 0;border:0;border-radius:0;font:16px/1.35 "Alegreya Sans",system-ui,sans-serif;text-align:left;text-decoration:underline;text-decoration-color:var(--dusk);text-underline-offset:3px}
@@ -112,7 +115,7 @@ ${ROSTER_CSS}${SEA_CSS}${REPORT_CSS}${SQUALL_CSS}${CAPTION_CSS}${SHOW_CSS}${CARA
 const SHOW_TIP = 'Picks what the map shows: regions, rivers, roads and names, or a survey of the land.';
 const ARMIES_TIP = 'All your armies and fleets, your generals, and who guards your cities and towns.';
 /** Behind the mark on the bar: what a player who has picked nothing yet can do. */
-const howTip = (touch: boolean): string => joinTips(`${touch ? 'Tap' : 'Click'} an army, a fleet, a caravan, a trade ship, a harbor, a capital or a town to pick it. ${touch ? 'Tap' : 'Point at'} any other hex to see what is there.`, moveTip(touch), 'New towns\tAt a harbor that has no town an army of yours can found one. The panel of the harbor says what it takes.',
+const howTip = (touch: boolean): string => joinTips(`${touch ? 'Tap' : 'Click'} an army, a fleet, a caravan, a trade ship, a harbor, a capital or a town to pick it. ${touch ? 'Tap' : 'Point at'} any other hex to see what is there.`, moveTip(touch), 'Green arrow\tBeside the name of a city of yours: it can begin to grow now.', 'New towns\tAt a harbor that has no town an army of yours can found one. The panel of the harbor says what it takes.',
   touch ? `Show\t${SHOW_TIP}` : 'Escape lets go of what you picked, and opens the menu when nothing is.', `Next army\t${nextTip(touch)}`, `End turn\t${END_TURN}`);
 
 const sum = (lines: readonly AccountLine[]): number => lines.reduce((n, l) => n + l.amount, 0);
@@ -125,7 +128,7 @@ export const purseTip = (r: RealmView): string => joinTips('What you have, and w
   `Coin\t${r.coin.map(l => `${l.label} ${signed(l.amount)}`).join(', ')}.`, `Grain\t${r.grain.map(l => `${l.label} ${signed(l.amount)}`).join(', ')}.`, r.starving > 0 && `Hunger\tThe grain runs out at the end of this turn, and ${count(r.starving, 'man leaves', 'men leave')}.`);
 
 /** The phone puts the news away by itself after this long. */
-const NEWS_MS = 14000;
+const NEWS_MS = 14000, NEWS_LINE_MS = 1500;
 
 export interface HudInput {
   root: HTMLElement; small: boolean; touch: boolean;
@@ -134,8 +137,8 @@ export interface HudInput {
   realm(): void;
   /** The window with all he has under arms (#341). Without it there is no button for it. */
   armies?(): void;
-  /** Show a hex in the middle of the window. */
-  goTo(hex: string): void;
+  /** Show on the map what a line of the news is about. */
+  goTo(e: CampaignEvent & { readonly hex: string }): void;
 }
 
 export class CampaignHud {
@@ -166,26 +169,44 @@ export class CampaignHud {
   // ---- news ----
 
   /** A new order: what happened before it is old. */
-  clear(): void { this.list.replaceChildren(); this.walked.clear(); this.news.hidden = true; }
+  clear(): void { this.list.replaceChildren(); this.walked.clear(); this.before = []; this.news.hidden = true; }
+  /** What was told before a battle and may not have been read, for its card lay over it. It stands under what the battle brought. */
+  recall(events: readonly CampaignEvent[]): void {
+    if (!events.length) return;
+    // Its heading stays in sight at the lower edge while what the battle brought fills the panel, and a press goes there.
+    const head = h('li', { class: 'was' }, h('button', { type: 'button', class: 'go', text: `Before the battle, ${count(events.length, 'line')}`, onclick: () => { this.news.scrollTop = head.offsetTop - 8; } }));
+    this.before = [head, ...events.map(e => h('li', {}, this.words(e)))];
+    this.list.append(...this.before); this.shown();
+  }
+  private before: readonly HTMLElement[] = [];
+  private words(e: CampaignEvent): HTMLElement { const { hex } = e; return hex ? h('button', { type: 'button', class: 'go', 'data-tip': 'Shows it on the map.', text: e.text, onclick: () => this.i.goTo({ ...e, hex }) }) : h('span', { text: e.text }); }
   tell(e: CampaignEvent): void {
-    const { hex } = e, walks = e.kind === 'marched' || e.kind === 'spotted' ? `${e.army}|${e.text}` : '';
+    const walks = e.kind === 'marched' || e.kind === 'spotted' ? `${e.army}|${e.text}` : '';
     // An army that goes in and out of sight is told of each time. The last one stays: it shows where the army is now.
     this.walked.get(walks)?.remove();
-    const line = this.add(hex ? h('button', { type: 'button', class: 'go', 'data-tip': 'Shows it on the map.', text: e.text, onclick: () => this.i.goTo(hex) }) : h('span', { text: e.text }));
+    const line = this.add(this.words(e));
     if (walks) this.walked.set(walks, line);
   }
   /** The engine will not do that, and says why. */
   refuse(reason: string): void { this.clear(); this.add(h('span', { class: 'no', role: 'alert', text: reason })); }
   private add(n: Node): HTMLElement {
     const line = h('li', {}, n);
-    this.list.append(line);
+    for (const old of this.before) old.remove();
+    this.list.append(line, ...this.before);
+    this.shown();
+    if (this.before.length) line.scrollIntoView?.({ block: 'nearest' }); else this.news.scrollTop = this.news.scrollHeight;
+    return line;
+  }
+  private shown(): void {
     this.news.hidden = false;
     // Beside the bar, or under it where the window is too narrow for both.
     this.news.classList.toggle('low', this.i.small && this.news.offsetLeft < this.bar.offsetLeft + this.bar.offsetWidth + 6);
-    this.news.scrollTop = this.news.scrollHeight;
+    this.rest();
+  }
+  /** On a phone the news goes by itself, but not while a card lies over it, and later when there is more to read. */
+  private rest(): void {
     clearTimeout(this.timer);
-    if (this.i.small) this.timer = window.setTimeout(() => this.quiet(), NEWS_MS);
-    return line;
+    if (this.i.small && !this.card && this.list.childElementCount) this.timer = window.setTimeout(() => this.quiet(), NEWS_MS + NEWS_LINE_MS * Math.max(0, this.list.childElementCount - 4));
   }
   private quiet(): void { this.news.hidden = true; }
 
@@ -207,11 +228,11 @@ export class CampaignHud {
         h('div', { class: 'sides' }, side(0), side(1)), loss(m) && h('p', { class: 'loss', text: loss(m) }), offer && h('div', { class: 'settled' }, ...settleWords(offer, m.me).map(text => h('p', { text }))),
         h('div', { class: 'row' }, h('button', { type: 'button', text: 'Menu', onclick: () => this.i.menu() }), settle, fight));
       this.i.root.append(this.card);
-      this.i.root.classList.add('facing');
+      this.i.root.classList.add('facing'); clearTimeout(this.timer);
       fight.focus({ preventScroll: true });
     });
   }
-  unmeet(): void { this.card?.remove(); this.card = null; this.i.root.classList.remove('facing'); }
+  unmeet(): void { this.card?.remove(); this.card = null; this.i.root.classList.remove('facing'); if (!this.news.hidden) this.rest(); }
 
   close(): void { clearTimeout(this.timer); }
 }

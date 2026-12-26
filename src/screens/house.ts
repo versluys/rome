@@ -20,6 +20,9 @@ export interface HouseUi {
   ask(q: Question<'yes'>): Promise<'yes' | null>;
 }
 
+/** A way that leads to a part of a page, and not to its top. */
+const WAYS: ReadonlySet<string> = new Set(['building', 'growth', 'tax']);
+
 export class House {
   private at: PlaceId | null = null;
   private wrong = '';
@@ -61,7 +64,7 @@ export class House {
     this.wrong = '';
     this.picked = new Set();
     this.building = null;
-    this.ui.show(this.page(view), key, key === 'building');
+    this.ui.show(this.page(view), key, key !== undefined && WAYS.has(key));
   }
 
   private order(o: HouseOrder, see?: string): void {
@@ -82,12 +85,16 @@ export class House {
     this.building = b;
     if (view) if (jump) this.ui.show(this.page(view), `building:${b}`, true); else this.ui.again(this.page(view), `building:${b}`);
   }
+  /** Down to how it grows, on the page that is open. */
+  private toGrowth(): void { const view = this.ui.view(); if (view) this.ui.show(this.page(view), 'growth', true); }
   /** What goes up then stands on top, so the one he looked at folds away. */
   private erect(building: Building): void {
     if (this.at === null) return;
     this.building = null;
     this.order({ kind: 'erect', place: this.at, building }, 'building');
   }
+  /** It grows where a building would go up, so that comes into sight. */
+  private grow(): void { if (this.at !== null) { this.building = null; this.order({ kind: 'grow', place: this.at }, 'building'); } }
   /** The map picks the new army by itself when it hears of it. */
   private sendOut(): void {
     const view = this.ui.view(), place = this.at;
@@ -125,7 +132,7 @@ export class House {
     const realm = view.books.realm(), go = (place: PlaceId | null, key?: string) => this.go(place, key);
     if (!here) { this.at = null; return realmPage({ player, realm, all, places: view.books.places(), ...(trade && { trade }), wrong: this.wrong, order, go, ...(view.books.forces && { armies: () => this.armies() }) }); }
     return cityPage({ here, all, realm, ...(trade && { trade }), wrong: this.wrong, order, go, picked: this.picked, pick: us => this.pick(us), sendOut: () => this.sendOut(), dismiss: u => void this.dismiss(u), cancel: (id, name) => void this.cancel(id, name),
-      building: this.building, look: (b, jump) => this.look(b, jump), erect: b => this.erect(b), abandon: () => void this.abandon() });
+      building: this.building, look: (b, jump) => this.look(b, jump), erect: b => this.erect(b), grow: () => this.grow(), toGrowth: () => this.toGrowth(), abandon: () => void this.abandon() });
   }
 
   private async dismiss(u: CampaignUnit): Promise<void> {
@@ -138,9 +145,11 @@ export class House {
     const offer = c.offers.find(o => o.t === t.t), fresh = offer?.turns === t.turnsLeft;
     if (fresh || await this.ui.ask({ title: `Stop training the ${name}?`, body: [`The men come back. The coin ${offer?.bronze ? 'and the bronze do' : 'does'} not.`], buttons: [{ value: 'yes', label: 'Stop training', look: 'danger' }] }) === 'yes') this.order({ kind: 'cancel', training: id });
   }
-  /** The same for a building: begun this turn, its coin comes back. */
+  /** The same for a building and for growing: begun this turn, its coin comes back. */
   private async abandon(): Promise<void> {
     const view = this.ui.view(), place = this.at, c = view && place !== null ? view.books.city(place) : null, w = c?.work, next = c?.buildings?.find(b => b.building === w?.building)?.next;
+    const { now, next: size } = c?.growth ?? {};
+    if (place !== null && now && size && (size.turns === now.turnsLeft || await this.ui.ask({ title: `Stop the growth of ${view!.books.places().get(place)?.name}?`, body: [`The ${num(size.coin)} coin you paid does not come back.`], buttons: [{ value: 'yes', label: 'Stop growing', look: 'danger' }] }) === 'yes')) this.order({ kind: 'abandon', place });
     if (place === null || !w) return;
     if (next?.turns === w.turnsLeft || await this.ui.ask({ title: `Stop building the ${w.building}?`, body: [`The ${next ? `${num(next.coin)} ` : ''}coin you paid does not come back.`], buttons: [{ value: 'yes', label: 'Stop building', look: 'danger' }] }) === 'yes') this.order({ kind: 'abandon', place });
   }

@@ -4,7 +4,7 @@ Owned by the Campaign agent. Every rule of the campaign in plain words. A rule c
 
 The state, the orders and the engine's surface are the contract in `src/shared/campaign.ts`. The rules draw nothing: the map and the panels read the state and change it only by orders.
 
-**What is built so far: spirals 0 to 2, a first slice of the tin road of spiral 3, and two slices of the ships of spiral 5: warships, and metal by ship** (see "The tin road", "Ships" and "Metal by ship"). A new game, marching, seasons, the fog of war, ground that armies hold, battles, whoever loses runs, capitals and towns with garrisons, splitting and joining armies, coin, grain and men, founded towns, buildings, and stewards who run the other three factions, each with a war aim of its own. There is no road building yet, and nothing but copper, tin and bronze is traded. The campaign has no end, also not when a faction has nothing left.
+**What is built so far: spirals 0 to 2, a first slice of the tin road of spiral 3, and two slices of the ships of spiral 5: warships, and metal by ship** (see "The tin road", "Ships" and "Metal by ship"). A new game, marching, seasons, the fog of war, ground that armies hold, battles, whoever loses runs, capitals and towns with garrisons, splitting and joining armies, coin, grain and men, founded towns, buildings, cities that grow, and stewards who run the other three factions, each with a war aim of its own. There is no road building yet, and nothing but copper, tin and bronze is traded. The campaign has no end, also not when a faction has nothing left.
 
 ## What holds for every rule
 
@@ -645,13 +645,14 @@ In this order:
 
 1. Metal: every faction that is short of bronze sends for a load, the player first. Caravans already on the road or at sea go on, and storms strike trade ships. Then the mines and smiths work (see "The tin road").
 2. Winter storms strike ships at sea, and the stewards spend: see "How a steward keeps house".
-3. The books are closed for everybody: coin and grain come in, everybody eats, men leave where there is no grain, men come of age, and whoever has trained long enough joins the garrison.
-4. The next season begins. New generals come of age. Fleets are rested and mended, and ships that are ready are afloat.
-5. If it is winter, every army standing on a closed pass loses 15% of each unit, rounded to the nearest man (`snowLoss` in the movement file; Eric, Dec 22). This happens once a winter, to every faction, and the army may then march out.
-6. Every army gets a full allowance back. Nothing is carried over.
-7. Men come out of the other factions' capitals (see "Stewards"), and each steward looks at his war aim (see "War aims").
-8. Fleets sail, by id: the player's toward their goals, the others as their steward says. Their battles are settled at once.
-9. By id, the player's armies with a goal walk on and the others do what their steward says. A battle between two others is settled at once and the walking goes on. If the player is in it, the walking stops there.
+3. Good turns are counted for every region, and an enemy in a region holds up what grows there (see "How a city grows").
+4. The books are closed for everybody: coin and grain come in, everybody eats, men leave where there is no grain, men come of age, and whoever has trained long enough joins the garrison.
+5. The next season begins. Founded towns stand, and places that are done have grown. New generals come of age. Fleets are rested and mended, and ships that are ready are afloat.
+6. If it is winter, every army standing on a closed pass loses 15% of each unit, rounded to the nearest man (`snowLoss` in the movement file; Eric, Dec 22). This happens once a winter, to every faction, and the army may then march out.
+7. Every army gets a full allowance back. Nothing is carried over.
+8. Men come out of the other factions' capitals (see "Stewards"), and each steward looks at his war aim (see "War aims").
+9. Fleets sail, by id: the player's toward their goals, the others as their steward says. Their battles are settled at once.
+10. By id, the player's armies with a goal walk on and the others do what their steward says. A battle between two others is settled at once and the walking goes on. If the player is in it, the walking stops there.
 
 **Battles met while walking on.** The turn has already changed, and the battle has to be settled first. Then the armies that were still waiting go on, as part of the `battle` order. The engine knows them by their full allowance, because an army that has had its turn never has a full one. Nothing extra is stored, so a save made before the battle loses nothing. If a second army meets an enemy, there is a second battle, and so on. Each army attacks at most once a turn.
 
@@ -712,12 +713,12 @@ Spiral 5 (#316). Eric, Dec 25: "Found new towns. Land men at a harbor without a 
 - **Tin still comes over the desert** (Eric, Dec 22). A town of Tallas at San Diego or San Pedro opens a way that is partly by sea, but it goes on by road through Vegas or Inyo and costs more than the road. Whoever holds those two still shuts it. The tests hold this for all 13.
 - **From then on it is a town like any other:** it is garrisoned, taken, seen and lost by the same rules.
 - **Who.** Only the player founds towns for now. A steward defends one he holds. He takes back what his faction founded or began with. One that the player founded in his land he goes for only as he goes for any weak place next door, now and then.
-- **How the rules know it.** `Land` in `src/campaign/land.ts` is the map and its places as the files have them, and never changes. `Land.of(state)` gives the same with the founded towns that stand among the places, the harbors and the shares. Every rule is handed that one, so none has to ask whether a town was founded. It is made once for each set of towns.
+- **How the rules know it.** `Land` in `src/campaign/land.ts` is the map and its places as the files have them, and never changes. `Land.of(state)` gives the same with the founded towns that stand among the places, the harbors and the shares, and with every place of the size it has now. Every rule is handed that one, so none has to ask whether a town was founded. It is made once for each set of towns.
 - **Old saves** have none, and load as before.
 
 ## Buildings
 
-The rules are in `src/campaign/built.ts` (what stands, and what a capture leaves) and `src/campaign/buildings.ts` (who trains what, the orders, the panel). Issue #352. Eric, Dec 25: "in RTW the cities would build features like barracks, foundries, etc to improve the capabilities", and to the proposal: "All three parts, buildings first, and knock them down one if captured". This is the first part. City growth and better troops follow.
+The rules are in `src/campaign/built.ts` (what stands, and what a capture leaves) and `src/campaign/buildings.ts` (who trains what, the orders, the panel). Issue #352. Eric, Dec 25: "in RTW the cities would build features like barracks, foundries, etc to improve the capabilities", and to the proposal: "All three parts, buildings first, and knock them down one if captured". This is the first part. City growth is the next section. Better troops follow.
 
 - **A building decides who trains what,** and no longer the size of a city.
 
@@ -742,6 +743,33 @@ The rules are in `src/campaign/built.ts` (what stands, and what a capture leaves
 - **The other factions** build nothing new until Phase 5 gives them reasons. They do rebuild what a capital began the campaign with, or one that was taken twice would never train a man again: one work a turn for each faction, in the order in which it trains its men, first levels first, and only with 600 coin left over after its men and two turns of bread (`rebuild` in `src/campaign/buildings.ts`). They leave their towns alone, because they train nobody there.
 - **In the state** (`built`, `works`) are only places that are no longer as they began, so a campaign in which nobody builds and nothing is taken is the same as before.
 - **No walls:** measured battles show that a wall hardly changes who wins.
+
+## How a city grows
+
+Issue #352, the second part. Eric, Dec 25: "how do cities grow and improve?", then "All three parts, buildings first".
+
+The rules are in `src/campaign/growth.ts`, the numbers in `src/campaign/rules.ts` (`GROW`, `GROW_FULL`, `GROW_TURNS`).
+
+- **Three things have to go well in its region,** all at once, for 4 turns in a row: it has men enough to recruit, everybody of the faction is fed this turn, and no army of an enemy stands in the region. One bad turn starts the count again.
+- **Men enough** is 90 in a hundred of what the region holds at normal taxes. At low taxes 60 are enough, because people come of themselves. At high taxes a region never holds more than 70, so nothing grows. So low taxes are the way to grow soon, and to raise men in the same region meanwhile. High taxes are the way to pay for a war now. The tax that counts is the one when a turn ends, so low taxes only for the moment of the order bring nothing.
+- **When it is counted:** at the end of the turn, as the books are about to be closed. What the panel shows as fulfilled then is what counts. The count is kept for every region of every faction by whoever holds its capital, up to 4 and no further, and starts again when the capital changes hands. It is not used up: with coin for it, several places of a region grow side by side.
+- **Then he pays,** and the place grows by one size some turns later, at the start of a turn. All three have to be there when he gives the order too. It takes the place's one work, so nothing else goes up in it meanwhile. `abandon` stops it, and the coin comes back only in the same turn.
+- **An enemy in the region** when a turn ends stops the work for that turn and does not end it. Only in the turn in which it begins he does not. Hunger and empty regions no longer stop what has begun.
+
+| To size | Coin | Turns |
+|---|---|---|
+| Town, 2 and 3 | 150, 300 | 3, 4 |
+| Capital, 4 and 5 | 800, 2,500 | 4, 6 |
+
+- **How far.** A town to size 3, a capital to size 5. A town never becomes a capital.
+- **What it brings** is what size brings everywhere: coin from its people, men, room for buildings and grain, training places, a larger garrison in a steward's hands. The panel asks the same functions for the next size, so it promises what then comes. The men a capital holds rise with it, so at normal taxes its region has to fill again before the next size.
+- **It begins with no new building.** What a place began the campaign with goes by the size it had then (`born` of a `Place`), also for a steward who rebuilds. So a town of size 1 that grows still has nothing to train in, and its panel does not say otherwise.
+- **Taken.** A place that is taken loses the work and its coin, and keeps its size. Its buildings drop as ever.
+- **New towns** (#316) grow by the same rule.
+- **A town in the land of others,** where somebody else holds the capital, has no men of its own, and the count of the region is not its holder's. It needs only bread and peace, both when he gives the order, and no turns in a row: the state has a count for each region and none for such a town. Peace there means no enemy army within 4 hexes of the town, which is as far as it sees. So he is never told of an army he cannot see.
+- **The other factions** do not grow their cities yet. That is #353. The rule is written for any faction, and the count is kept for all.
+- **How the rules know it.** `Land.of(state)` gives every place the size it has now, as it gives the founded towns, so whoever reads a size gets the new one and nobody has to ask. What does not depend on sizes, such as roads and sea lanes, is shared (`ground`) and not read again.
+- **In the state** are only sizes that have changed, what grows, and the count of good turns where there are any. Older saves have none of it and load as before.
 
 ## Settling a battle
 
@@ -793,6 +821,9 @@ All in `src/campaign/rules.ts`, except the six hexes round an army, which are in
 | A market | 35 and 75 in a hundred of all the coin its place gives | The best pays for itself in 5 turns, half of the capitals in about 19, most towns hardly ever |
 | A granary | 150 and 350 more grain | As much as one and a half and three and a half capitals of size 4 store by themselves |
 | A shipyard | 1 squadron more at a time | |
+| Growing: men enough | 90 in a hundred of what the region holds at normal taxes, 60 at low ones | With 90 for both, low taxes brought a city only one or two turns sooner |
+| Growing: good turns | 4 in a row | The first capital of size 3 can have grown in turn 10 at low taxes, in turn 12 at normal ones |
+| Growing: coin and turns | towns 150, 3 and 300, 4. Capitals 800, 4 and 2,500, 6 | At 1,500 for size 5 between half and nine tenths of a keen grower's capitals had it after ten years. Towns at 300 and 500 hardly ever paid: see "What growing is worth" |
 | Stewards: how far they go for an army | 3 turns of marching | Beyond that he is gone before they arrive |
 | Stewards: near a post | 12 hexes | The distance at which the player sees an army |
 | Stewards: men who come out of a capital | 200 more than the garrison | So that a chased band stays inside |
@@ -961,6 +992,67 @@ Twenty years, 8 seeds, regions at the end: Aquilar none 17.4, markets 17.0, troo
 - **Where a market stands matters most.** Groom pays for it in 5 turns, Gabriel in 6, Yuba and Payette in 7, a middling capital in 19, and of 84 towns only 6 in 20 turns or less.
 - **The other factions** hold as much land after ten years as before buildings, take as many places from each other (14.3 in a campaign, 14.2 before), and Tallas gets as much tin (18.3, 18.8 before). 12 campaigns each, the player idle.
 - **Time.** On the same campaigns, without wars, an end of turn takes 0.4 to 0.5 ms longer on average (1.4 to 4.7 ms before) and the longest is the same, about 105 ms. `realm` takes 0.2 to 0.4 ms, 0.15 before.
+
+### What growing is worth
+
+Dec 25, on the real map, the same stand-in player as in "What buildings are worth" (`tests/campaign/plans/`). Three more plans. **Grow** lays 40 in a hundred of what comes in aside for growing, spends it on the city that pays for itself soonest, and raises men in the three regions he wants to grow next only as far as enough are left. **Grow, low taxes** does the same with low taxes all along. **Both** builds the quickest markets first and then grows. He is keener on growing than most players would be. "Low" is repair with low taxes.
+
+Mean, and the least and most. Beside repair: the same seed, and one standard error. Ten years with 10 seeds, twenty with 6.
+
+| Ten years | Plan | First city grown, turn | Capitals grown by year 5 | By year 10 | Towns by year 10 | Capitals of size 5 at the end (1 at the start) | Regions | Regions beside repair | Coin a turn beside repair |
+|---|---|---|---|---|---|---|---|---|---|
+| Aquilar | repair | | | | | | 16.5 (14-21) | | 1,475 in all |
+| | mixed | | | | | | 18.5 (14-24) | +2.0 ± 1.2 | +518 ± 115 |
+| | low | | | | | | 18.0 (14-24) | +1.5 ± 1.4 | +152 ± 152 |
+| | grow | 13 | 1.9 (1-2) | 10.1 (9-12) | 2.2 (0-5) | 5.3 (4-7) | 14.6 (14-16) | -1.9 ± 0.6 | +233 ± 71 |
+| | grow, low taxes | 13 | 1.9 (1-3) | 7.1 (5-9) | 0 | 5.7 (5-6) | 14.4 (12-16) | -2.1 ± 0.7 | +212 ± 81 |
+| | both | 13-16 | 2.0 (2-2) | 10.4 (9-12) | 1.4 (0-6) | 6.3 (5-7) | 15.4 (13-21) | -1.1 ± 0.9 | +739 ± 93 |
+| Tallas | repair | | | | | | 20.6 (16-28) | | 2,373 in all |
+| | mixed | | | | | | 21.6 (17-25) | +1.0 ± 1.6 | +779 ± 128 |
+| | low | | | | | | 18.4 (15-25) | -2.2 ± 1.9 | -192 ± 157 |
+| | grow | 12 | 3.0 (3-3) | 10.8 (8-12) | 1.3 (0-6) | 9.4 (8-10) | 17.1 (15-22) | -3.5 ± 1.7 | +342 ± 136 |
+| | grow, low taxes | 12 | 2.7 (2-3) | 8.6 (6-11) | 0 | 8.9 (8-10) | 15.5 (14-17) | -5.1 ± 1.3 | +158 ± 104 |
+| | both | 9-13 | 3.0 (3-3) | 12.4 (11-14) | 1.9 (0-4) | 10.1 (9-11) | 18.2 (16-21) | -2.4 ± 1.5 | +1,039 ± 124 |
+| Morivik | repair | | | | | | 12.2 (11-14) | | 989 in all |
+| | mixed | | | | | | 11.4 (11-13) | -0.8 ± 0.4 | +110 ± 41 |
+| | low | | | | | | 11.3 (10-12) | -0.9 ± 0.4 | -75 ± 48 |
+| | grow | 14-15 | 1.2 (1-3) | 8.0 (5-9) | 2.0 (0-5) | 4.0 (4-4) | 11.3 (11-13) | -0.9 ± 0.4 | +188 ± 34 |
+| | grow, low taxes | 16 | 1.0 (1-1) | 4.9 (3-6) | 0 | 4.0 (4-4) | 11.4 (11-12) | -0.8 ± 0.3 | +152 ± 31 |
+| | both | 14 | 1.0 (1-1) | 8.4 (6-10) | 3.2 (0-7) | 4.0 (4-4) | 11.6 (10-13) | -0.6 ± 0.5 | +409 ± 37 |
+
+A step is one size, so a capital that goes from 3 to 5 counts twice.
+
+| Twenty years | Plan | Steps of capitals by year 20 | Of towns | Capitals of size 5 | Regions | Regions beside repair | Coin a turn beside repair |
+|---|---|---|---|---|---|---|---|
+| Aquilar | repair | | | | 20.0 (14-26) | | 1,776 in all |
+| | grow | 19.2 (16-20) | 11.8 (5-17) | 11.8 (10-13) | 15.0 (12-20) | -5.0 ± 2.3 | +452 ± 238 |
+| | grow, low taxes | 18.8 (18-20) | 5.5 (4-8) | 11.3 (10-12) | 15.3 (14-16) | -4.7 ± 1.9 | +476 ± 155 |
+| | both | 25.3 (20-30) | 14.0 (8-20) | 13.8 (12-15) | 17.7 (16-19) | -2.3 ± 2.0 | +1,545 ± 98 |
+| Tallas | repair | | | | 25.7 (16-41) | | 2,796 in all |
+| | grow | 24.5 (19-32) | 18.5 (12-21) | 18.3 (14-24) | 21.0 (16-26) | -4.7 ± 3.0 | +1,049 ± 280 |
+| | grow, low taxes | 21.2 (18-27) | 18.7 (17-22) | 16.0 (14-20) | 20.5 (15-25) | -5.2 ± 2.7 | +801 ± 224 |
+| | both | 24.0 (19-31) | 20.5 (18-22) | 18.2 (15-22) | 20.3 (15-25) | -5.3 ± 3.1 | +1,664 ± 316 |
+| Morivik | repair | | | | 11.7 (11-14) | | 920 in all |
+| | grow | 15.0 (14-16) | 5.2 (0-12) | 9.2 (8-10) | 11.0 (11-11) | -0.7 ± 0.5 | +649 ± 64 |
+| | grow, low taxes | 12.3 (10-14) | 0.2 (0-1) | 8.0 (7-9) | 11.2 (11-12) | -0.5 ± 0.6 | +513 ± 41 |
+| | both | 15.5 (15-16) | 11.8 (2-20) | 10.2 (10-11) | 12.0 (11-13) | +0.3 ± 0.7 | +1,246 ± 69 |
+
+- **The pace.** The first city has grown in the third or fourth year, one to three by year 5. After ten years a third to somewhat over half of his capitals have size 5, and after twenty most of them, for a player who puts 40 in a hundred of his coin into it.
+- **Growing costs land.** That coin is missing in the army. In all three factions the growers hold fewer regions after ten years than a player who only repairs. In coin they are ahead, most with markets too. After twenty years the land has not come back in these runs.
+- **Low taxes for the whole realm do not grow more cities.** Coin is what this player is short of, and low taxes take a quarter of it. Over ten years he takes fewer steps with them, not more.
+- **For one city they are much quicker,** when the coin for it is there. The turn in which a city reaches its size, with coin and bread given and no enemy near:
+
+| | Low taxes | Normal | High |
+|---|---|---|---|
+| Fresno (3), nobody recruited there: size 4, 5 | 10, 16 | 12, 24 | never |
+| Fresno, a unit recruited there every fourth turn | 13, 24 | not within 40 turns | never |
+| Fresno just taken, a tenth of its men left | 12, 18 | 15, 27 | never |
+| Yuba (4), nobody recruited: size 5 | 12 | 14 | never |
+| Yuba, a unit every fourth turn | 12 | not within 40 turns | never |
+
+- **So low taxes are a choice** for a player who has the coin and wants a certain city soon, or wants men from the region meanwhile. They are not a better way for the whole realm.
+- **A founded town** of size 1, 2 and 3 brings the realm 2 to 3, 5 to 6 and 14 to 15 coin a turn in land of his own, and 3 to 9, 6 to 12 and 15 to 21 in the land of others. With growing it has cost 850 coin, so size 3 pays that back in 40 to 60 turns, and without growing the 400 come back in 45 to 200. As a way to earn coin it is still weak. What is left is the harbor, a foothold, and a place that can train men once it has barracks.
+- **Time.** With nobody growing anything, 12 campaigns of 40 turns are the same state for state and word for word as before this rule, apart from the count. An end of turn takes as long as before (25 and 28 ms on average, at most 124 and 128), and `realm` too (2.0 and 2.3 ms). In the campaigns in which cities grow it takes 30 to 39 ms with all his battles, and the longest was 237.
 
 ### The tin road
 

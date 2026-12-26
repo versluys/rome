@@ -4,6 +4,7 @@ import { BUILDINGS, type Building, type BuildingView, type CityView } from '../s
 import { h } from '../ui/aar/dom';
 import { joinTips, term } from '../ui/tip';
 import { BUILDING_ICON } from './building-icons';
+import { growingRow, growthRow, stepsOf, type Garden } from './growth';
 import { heading, many, num } from './household';
 import { button, explained, keyed } from './page';
 
@@ -12,7 +13,10 @@ export interface Yard {
   readonly picked: Building | null;
   pick(b: Building): void;
   erect(b: Building): void;
+  /** Stop what goes up, or stop growing. */
   abandon(): void;
+  /** Growing takes the same one work of a place. */
+  readonly garden: Garden;
 }
 
 export const buildingName = (b: Building): string => b.charAt(0).toUpperCase() + b.slice(1);
@@ -34,19 +38,19 @@ const pips = (b: BuildingView, up: boolean): HTMLElement => h('span', { class: '
 
 /** The panel, or nothing when the engine does not tell of buildings. */
 export function buildingsOf(c: CityView, y: Yard): HTMLElement | false {
-  const { buildings: all, room, work } = c;
+  const { buildings: all, room, work, growth } = c, grows = !!growth?.now, busy = !!work || grows;
   if (!all || !room) return false;
   const up = work ? all.find(b => b.building === work.building) : undefined, waits = all.filter(b => b.next && b !== up);
   // One reason for all of them stands once, over the list.
-  const [first] = waits, why = first?.next!.ok, shared = typeof why === 'string' && (waits.length > 1 || !!work) && waits.every(b => b.next!.ok === why) ? why : '';
-  const shown = y.picked ?? (work ? null : all.find(b => b.next?.ok === true)?.building ?? null), free = room.most - room.used;
+  const [first] = waits, why = first?.next!.ok, shared = typeof why === 'string' && (waits.length > 1 || busy) && waits.every(b => b.next!.ok === why) ? why : '';
+  const shown = y.picked ?? (busy ? null : all.find(b => b.next?.ok === true)?.building ?? null), free = room.most - room.used;
 
   const stones = h('span', { class: 'stones', 'aria-hidden': 'true' }, ...Array.from({ length: room.most }, (_, n) => h('i', { class: n < room.used - (work ? 1 : 0) ? 'full' : n < room.used ? 'up' : '' })));
   const head = explained(h('div', { class: 'headline' }, heading('Buildings', 'building'), h('span', { class: 'fits' }, stones, h('span', {}, h('b', { text: num(room.used) }), ` of ${num(room.most)}`))), PANEL_TIP);
 
   const total = up?.next?.turns ?? 0;
   const going = work && h('div', { class: 'going' }, picture(work.building), h('div', {}, h('b', { text: `${buildingName(work.building)}, level ${work.level}` }), h('small', { text: `Ready in ${many(work.turnsLeft, 'turn')}` }),
-    total > 0 && h('span', { class: 'steps', 'aria-hidden': 'true' }, ...Array.from({ length: total }, (_, n) => h('i', { class: n < total - work.turnsLeft ? 'full' : n === total - work.turnsLeft ? 'up' : '' })))),
+    total > 0 && stepsOf(total, work.turnsLeft)),
   (() => { const b = keyed(button('Stop', () => y.abandon()), 'building:stop'); b.setAttribute('aria-label', `Stop building the ${work.building}`); return b; })());
 
   const state = (b: BuildingView): string => [b === up ? 'up' : b.level ? 'stands' : 'bare', b.next?.ok === true && 'ready', b.building === shown && 'on'].filter(Boolean).join(' ');
@@ -72,6 +76,6 @@ export function buildingsOf(c: CityView, y: Yard): HTMLElement | false {
         next && next.ok !== true && next.ok !== shared && b !== up && h('p', { class: 'why', text: next.ok })), build);
   };
   return h('section', { class: 'panel build' }, head,
-    going, shared ? h('p', { class: work ? 'why busy' : 'why', text: shared }) : free > 0 && !work && waits.length > 0 && h('p', { class: 'why', text: `Room for ${num(free)} more. What you build stays.` }),
-    h('div', { class: 'tiles' }, ...all.map(tile)), h('ul', { class: 'sites' }, ...all.map(card)));
+    going, growth && growingRow(growth, () => y.abandon()), shared ? h('p', { class: busy ? 'why busy' : 'why', text: shared }) : free > 0 && !busy && waits.length > 0 && h('p', { class: 'why spare', text: `Room for ${num(free)} more. What you build stays.` }),
+    h('div', { class: 'tiles' }, growthRow(c, y.garden), ...all.map(tile)), h('ul', { class: 'sites' }, ...all.map(card)));
 }

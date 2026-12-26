@@ -147,6 +147,19 @@
 @media (min-width:1300px){.sierra.sierra>:not(.room) .site:focus{box-shadow:inset 3px 0 0 var(--light),0 0 18px -4px rgb(238 106 44/.7)}}
 @media (prefers-reduced-motion:no-preference){.sierra.sierra>:not(.room) .going>.site-pic{animation:glow 1.6s ease-in-out infinite alternate}}
 @keyframes glow{from{opacity:.72}to{opacity:1}}
+@keyframes flicker{from{opacity:.84}to{opacity:1}}
+
+/* Growing (#352). A good turn is a flame. When this turn would end the count they smoke, and what is wrong is hatched. */
+.sierra.sierra>:not(.room) .flames i{background:#4A5268}
+.sierra.sierra>:not(.room) .flames i.full{background:linear-gradient(#FFF5E0,var(--light) 40%,var(--ember))}
+.sierra.sierra>:not(.room) .flames.dying i.full{background:linear-gradient(#8A92A8,var(--ember))}
+.sierra.sierra>:not(.room) .want-pic{background:var(--warn)}
+.sierra.sierra>:not(.room) .want-pic.well{background:linear-gradient(var(--light),var(--gold))}
+.sierra.sierra>:not(.room) .wants .bad{padding:5px 6px 5px 10px;border-radius:3px;background:var(--hatch),#171B25}
+.sierra.sierra>:not(.room) .grow .scene::before{content:'';position:absolute;inset:auto 0 0;height:120%;z-index:-1;pointer-events:none;background:radial-gradient(50% 74% at 50% 100%,rgb(238 106 44/.3),transparent)}
+.sierra.sierra>:not(.room) .grow.burning .scene::before{background:radial-gradient(50% 84% at 50% 100%,rgb(238 106 44/.62),transparent)}
+.sierra.sierra>:not(.room) button.tile.town{--fill:radial-gradient(38% 120% at 16% 115%,rgb(238 106 44/.38),transparent),var(--r-fill)}
+@media (prefers-reduced-motion:no-preference){.sierra.sierra>:not(.room) :is(.flames:not(.dying) i.full,.grow.burning .scene::before){animation:flicker 1.6s ease-in-out infinite alternate}.sierra.sierra>:not(.room) .flames i:nth-child(even){animation-delay:-.8s}}
 
 /* Fire is the light here, so what warns is also hatched */
 .sierra.sierra>:not(.room) .hunger::before{background:var(--hatch),linear-gradient(var(--ember),var(--ember)) 0 0/100% 3px no-repeat,#1A1B23}

@@ -32,7 +32,10 @@ export interface Place {
   readonly region: string;
   /** Whose it is at the start of every campaign. */
   readonly home: FactionCode;
+  /** How big it is in this state. */
   readonly size?: SettlementSize;
+  /** Its size at the start of every campaign, only there when it has grown since (growth.ts). What a place begins with goes by this one. */
+  readonly born?: SettlementSize;
   /** The capital of a whole faction. */
   readonly seat: boolean;
   /** Founded in this campaign (towns.ts): it is in no file, only in the Land of a state in which it stands. */
@@ -40,12 +43,14 @@ export interface Place {
 }
 
 /**
- * It never changes. A state in which founded towns stand has a Land of its own (`of`), with them among the places, so every rule
- * treats them like the others. The engine asks for it once for each state (index.ts), and again where a turn begins (season.ts).
+ * It never changes. A state in which founded towns stand or places have grown has a Land of its own (`of`), with those towns among
+ * the places and every place of the size it has now, so no rule has to ask whether a town was founded or a city grew. The engine asks for it once for each state (index.ts), and again where a turn begins (season.ts).
  */
 export interface Land {
-  /** This land with the towns that were founded and stand in a state. The same object as long as those are the same. */
+  /** This land with the towns that were founded and stand in a state, and with the sizes places have in it. The same object as long as those are the same, unless many others were asked for since. */
   of(s: CampaignState): Land;
+  /** The same object in every land that differs from this one in nothing but the sizes of places. What is read once and does not ask for a size is kept by this, so that it is not read again when a city grows. */
+  readonly ground: object;
   /** What the hexes are like and the ground battles are fought on (fields.ts). */
   readonly world: Pick<CampaignWorld, 'tags' | 'fields'>;
   readonly map: MarchMap;
@@ -86,6 +91,9 @@ export interface Land {
   noGround(hex: string): string | null;
 }
 
+/** So many lands with founded towns or grown cities are kept at a time. Each campaign that is open uses two or three. */
+const LANDS = 24;
+
 /** Harbors where a town could be founded: none holds it, none stands there, and an army can. */
 export const sitesOf = (l: Land): Port[] => l.water.ports.filter(p => !p.town && !l.placeAt.has(p.hex) && !l.noGround(p.hex));
 /**
@@ -96,15 +104,28 @@ export function townAt(l: Land, p: Port, by: FactionCode = p.home): Place {
   const taken = (n: string): boolean => l.places.some(x => x.name === n), short = p.name.replace(/ (Harbor|Bay|Mouth|Inlet)$/, ''), name = [...(/^\S+s$/.test(short) ? [] : [short]), p.name].find(n => !taken(n)) ?? `${p.name} Harbor`;
   return { id: `town:${p.id}`, kind: 'town', key: p.id, name, hex: p.hex, region: p.region, home: by, size: FOUND.size, seat: false, founded: true };
 }
+/** The harbors with other places for their towns. */
+function withTowns(w: Waters, town: (p: Port) => Place | undefined): Waters {
+  const ports = w.ports.map(p => { const t = town(p); return t && t !== p.town ? { ...p, town: t } : p; }), portAt = new Map(ports.map(p => [p.hex, p]));
+  return { ...w, ports, portAt, passages: w.passages.map(p => ({ ...p, port: portAt.get(p.hex)! })) };
+}
+/** The same land with other sizes for some places. A place without a size on the map never has one, and one that is not there is left out. */
+export function resized(l: Land, sizes: Readonly<Record<PlaceId, SettlementSize>>): Land {
+  const now = (p: Place): Place => { const size = sizes[p.id]; return p.size && size && size !== p.size ? { ...p, size, born: p.born ?? p.size } : p; };
+  const places = l.places.map(now), byId = new Map(places.map(p => [p.id, p])), same = (p: Place): Place => byId.get(p.id)!;
+  return {
+    ...l, places, placeById: byId, placeAt: new Map(places.map(p => [p.hex, p])), water: withTowns(l.water, p => p.town && same(p.town)),
+    posts: Object.fromEntries(Object.entries(l.posts).map(([f, all]) => [f, all.map(same)])) as unknown as Land['posts'],
+  };
+}
 /** `l` is the land of the files. Nothing that only the ground decides changes. */
 function grown(l: Land, up: readonly { readonly port: Port; readonly by: FactionCode }[]): Land {
   const added = up.map(x => townAt(l, x.port, x.by)), at = new Map(added.map(p => [p.hex, p])), places = [...l.places, ...added];
   // The harbor stays the harbor of the people it was: they build its ships.
-  const ports = l.water.ports.map(p => { const town = at.get(p.hex); return town ? { ...p, town } : p; }), portAt = new Map(ports.map(p => [p.hex, p]));
   return {
-    ...l, places, placeAt: new Map(places.map(p => [p.hex, p])), placeById: new Map(places.map(p => [p.id, p])),
+    ...l, ground: {}, places, placeAt: new Map(places.map(p => [p.hex, p])), placeById: new Map(places.map(p => [p.id, p])),
     goods: { ...l.goods, towns: new Map([...l.goods.towns, ...added.map(p => [p.key, { share: FOUND.share, ores: [] }] as const)]) },
-    water: { ...l.water, ports, portAt, passages: l.water.passages.map(p => ({ ...p, port: portAt.get(p.hex)! })) },
+    water: withTowns(l.water, p => at.get(p.hex)),
     name: (hex, town) => { const p = town ? at.get(hex) : undefined; return p ? ['at', p.name] : l.name(hex, town); },
   };
 }
@@ -142,14 +163,22 @@ export function readLand(w: CampaignWorld): Land {
   const spot = (id: string): Spot => ({ id, ...read(id), near: near.get(id) ?? [] }), spots = [...known].map(spot).sort((a, b) => a.r - b.r || a.q - b.q);
   const placeOf = new Map(spots.map((x, i) => [x.id, i])), rows = new Map<number, number>();
   spots.forEach((x, i) => { if (!rows.has(x.r)) rows.set(x.r, i); });
-  const lands = new Map<string, Land>(), land: Land = {
+  /** Those asked for last. A campaign has another land each time a city has grown, so the oldest are let go. */
+  const lands = new Map<string, Land>(), kept = (key: string, make: () => Land): Land => {
+    const l = lands.get(key) ?? make();
+    lands.delete(key); lands.set(key, l);
+    if (lands.size > LANDS) lands.delete(lands.keys().next().value!);
+    return l;
+  };
+  const land: Land = {
     of(s) {
-      if (!s.founded) return land;
-      const up = sitesOf(land).flatMap(port => { const f = s.founded![port.id]; return f && s.towns[port.id] !== undefined ? [{ port, by: f.by }] : []; }), key = up.map(x => `${x.port.id}:${x.by}`).join();
-      let l = key ? lands.get(key) : land;
-      if (!l) lands.set(key, l = grown(land, up));
-      return l;
+      const sizes = Object.entries(s.economy?.sizes ?? {});
+      if (!s.founded && !sizes.length) return land;
+      const up = !s.founded ? [] : sitesOf(land).flatMap(port => { const f = s.founded![port.id]; return f && s.towns[port.id] !== undefined ? [{ port, by: f.by }] : []; }), key = up.map(x => `${x.port.id}:${x.by}`).join();
+      const l = key ? kept(key, () => grown(land, up)) : land;
+      return sizes.length ? kept(`${key}/${sizes.map(([id, n]) => `${id}:${n}`).sort().join()}`, () => resized(l, s.economy!.sizes!)) : l;
     },
+    ground: {},
     world: w,
     regionOf, regionIds: regions.map(r => r.id), spots, rows, spot: hex => { const i = placeOf.get(hex); return i === undefined ? spot(hex) : spots[i]!; },
     goods: {

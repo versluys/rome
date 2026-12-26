@@ -39,6 +39,8 @@ const REGIONS = world.regions.regions.map(r => r.name), TOWNS = world.settlement
 const WORDS: Readonly<Record<string, string>> = {
   n: '\\d[\\d,]*(?:\\.\\d)?', place: any([...REGIONS, ...TOWNS]), region: any(REGIONS), faction: FACTION, army: `(?:(?:${FACTION} )?army of (?:General|Captain) [A-Z][a-z]+)`, leader: '(?:General|Captain) [A-Z][a-z]+',
   load: '\\d+ (?:copper|tin|bronze)(?: and \\d+ (?:copper|tin|bronze))?', road: '(?:road (?:through|from|to) [A-Z][A-Za-z ]+|[A-Z][a-z]+ road)',
+  // How big a place is, and of his own what goes up there or that it could grow (#352): a number and a state, no rule. What growing costs is in the tooltip.
+  size: 'Size \\d(?:, (?:can grow to \\d|grows to \\d in \\d+ turns?|(?:larger )?[a-z]+ in \\d+ turns?))?',
   season: '(?:spring|summer|autumn|winter)', some: '(?:a handful|a few dozen|one or two hundred|a few hundred|several hundred|about a thousand|well over a thousand|thousands)', men: '(?:a handful of men|a few dozen men|one or two hundred men|a few hundred men|several hundred men|about a thousand men|well over a thousand men|thousands of men|{n} men)', unit: '[A-Z][\\w\' ]+?(?: [IVX]+)?',
 };
 /** `{n}` a number, `{men}` a number or a size in words, and so on. */
@@ -50,7 +52,7 @@ const PANEL = [
   'To {place}', 'To the {place} region', 'To open country', 'No way there', 'Waiting to go on to {place}', 'Waiting to go on to {place} region', '{leader} bars the way', 'The garrison of {place} bars the way',
   // Beside the name.
   'Holding', 'Holds {place}',
-  '{n} of {n} movement', '{men} in {n} units?', '{men} in {n} units?, Captain [A-Z][a-z]+', 'under {faction}', 'Capital, held by {faction}', 'Capital, held by {faction}. {men} in {n} units?', 'Town in the {region} region, held by {faction}', 'Town in the {region} region, held by {faction}. {men} in {n} units?',
+  '{n} of {n} movement', '{men} in {n} units?', '{men} in {n} units?, Captain [A-Z][a-z]+', 'under {faction}', 'Capital, held by {faction}', 'Capital, held by {faction}. {size}', 'Capital. {size}', 'Capital. {men} in {n} units?. {size}', 'Town in the {region} region. {size}', 'Town in the {region} region. {men} in {n} units?. {size}', 'Capital, held by {faction}. {men} in {n} units?', 'Capital, held by {faction}. {men} in {n} units?. {size}', 'Town in the {region} region, held by {faction}', 'Town in the {region} region, held by {faction}. {size}', 'Town in the {region} region, held by {faction}. {men} in {n} units?', 'Town in the {region} region, held by {faction}. {men} in {n} units?. {size}',
   // States.
   '{n} men against {n}', '{n} men against {men}', '{n} men against {some} and {men}', 'Will fight', 'Will flee', 'Likely to flee', 'May fight or flee', 'May be gone', '{men}', '{men} inside', 'Nobody inside', 'Nobody guards it', 'Garrison not in sight',
   'Arrives this turn', 'Arrives this turn, {n} movement', '{n} turns, arrives in {season}', 'Sets out next turn', 'Stops beside it', 'Ground held by {leader}', '{leader} bars the way on', '{n} units? picked', '{n} units? picked, {n} men',
@@ -211,7 +213,7 @@ it('the card of a hex has names and numbers, and what they mean behind them', ()
     expect(placeCard(h, terrain.get(h.id), undefined, { region: of.get(h.id), sight: m.sightOf(h.id) }, false)).not.toContain('data-tip');
   });
   expect(tipped).toBeGreaterThan(100);
-  expect([...labels].sort()).toEqual(['Copper', 'Garrison', 'Gold', 'Ground', 'Ground held', 'Harbor', 'Held by', 'Holds', 'Iron', 'Marching cost', 'Movement', 'New town', 'Pass', 'Region', 'Sight', 'Silver', 'Tin', 'Worth', 'Yields'].filter(l => l !== 'Ground held' || labels.has(l)));
+  expect([...labels].sort()).toEqual(['Copper', 'Garrison', 'Gold', 'Ground', 'Ground held', 'Harbor', 'Held by', 'Holds', 'Iron', 'Marching cost', 'Movement', 'New town', 'Pass', 'Region', 'Sight', 'Silver', 'Size', 'Tin', 'Worth', 'Yields'].filter(l => l !== 'Ground held' || labels.has(l)));
 });
 
 it('the key of a survey is colors and names', () => {

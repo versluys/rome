@@ -189,6 +189,20 @@ export const GRANARY_MORE = [150, 350] as const;
 /** Squadrons more that a harbor builds at a time. */
 export const YARD_MORE = 1;
 
+// ---- How a city grows (#352). All first guesses, tried out with tests/campaign/plans/run.ts. See "How a city grows" in docs/campaign-spec.md. ----
+
+/**
+ * A region has men enough for its cities to grow when it has so many in a hundred of the most it holds at normal taxes. At low
+ * taxes people come of themselves, so fewer will do and some can still be recruited. At high ones a region never holds so many (TAX).
+ */
+export const GROW_FULL: Readonly<Record<TaxLevel, number>> = { low: 60, normal: 90, high: 90 };
+/** So many good turns in a row before a place can grow. */
+export const GROW_TURNS = 4;
+/** Coin and turns to reach each size. A size that is not named is not reached. No capital on the map is smaller than 3. */
+export const GROW: Readonly<Record<'capital' | 'town', Readonly<Partial<Record<SettlementSize, readonly [coin: number, turns: number]>>>>> = {
+  capital: { 2: [300, 3], 3: [500, 4], 4: [800, 4], 5: [2500, 6] }, town: { 2: [150, 3], 3: [300, 4] },
+};
+
 // ---- Stewards, who run the factions nobody plays. All first guesses. ----
 
 /** A steward's fleet goes for a player's when it has at least this much of its worth, in a hundred. Armies go by STEWARD_EVEN. */

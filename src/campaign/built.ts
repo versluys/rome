@@ -1,6 +1,7 @@
 // What stands in capitals and towns (#352): the levels, what is going up, and what a new holder finds. The state lists only
 // places that are no longer as every campaign begins, so nobody else may read `built`: ask here. The orders and the panel are in buildings.ts.
-import { BUILDINGS, type Building, type Built, type CampaignState, type PlaceId, type Work } from '../shared/campaign';
+import { BUILDINGS, type Building, type Built, type CampaignState, type Growing, type Work } from '../shared/campaign';
+import type { SettlementSize } from '../shared/hexmap';
 import type { Land, Place } from './land';
 import { list, type News } from './news';
 import { holderOf } from './places';
@@ -9,19 +10,24 @@ import type { Port } from './water';
 
 export type Level = 0 | 1 | 2;
 const NONE: Built = {};
-/** What a place begins every campaign with. A founded town begins with nothing. */
-export const startOf = (p: Place): Built => (p.size && !p.founded ? STARTS[p.kind].find(([size]) => p.size! >= size)?.[1] : undefined) ?? NONE;
+/** What a place begins every campaign with, by the size it began with: growing hands out no buildings. A founded town begins with nothing. */
+export const startOf = (p: Place): Built => { const was = p.born ?? p.size; return (was && !p.founded ? STARTS[p.kind].find(([size]) => was >= size)?.[1] : undefined) ?? NONE; };
 export const standing = (s: CampaignState, p: Place): Built => s.economy?.built?.[p.id] ?? startOf(p);
 export const levelOf = (s: CampaignState, p: Place, b: Building): Level => standing(s, p)[b] ?? 0;
 export const workAt = (s: CampaignState, p: Place): Work | undefined => s.economy?.works?.[p.id];
 export const levels = (b: Built): number => BUILDINGS.reduce((n, x) => n + (b[x] ?? 0), 0);
 
 /** The economy with one line of a list changed. A list with nothing in it is not there, so a campaign without buildings stays as it always was. */
-function set<K extends 'built' | 'works'>(s: CampaignState, key: K, id: PlaceId, to: NonNullable<NonNullable<CampaignState['economy']>[K]>[PlaceId] | undefined): CampaignState {
-  const { [key]: all, ...e } = s.economy!, { [id]: _, ...rest } = (all ?? {}) as Record<PlaceId, unknown>, next = to ? { ...rest, [id]: to } : rest;
+function set<K extends 'built' | 'works' | 'sizes' | 'growing' | 'good'>(s: CampaignState, key: K, id: string, to: NonNullable<NonNullable<CampaignState['economy']>[K]>[string] | undefined): CampaignState {
+  const { [key]: all, ...e } = s.economy!, { [id]: _, ...rest } = (all ?? {}) as Record<string, unknown>, next = to ? { ...rest, [id]: to } : rest;
   return { ...s, economy: { ...e, ...(Object.keys(next).length && { [key]: next }) } as CampaignState['economy'] & object };
 }
 export const withWork = (s: CampaignState, p: Place, w: Work | undefined): CampaignState => set(s, 'works', p.id, w);
+/** How a city grows is in growth.ts. */
+export const growingAt = (s: CampaignState, p: Place): Growing | undefined => s.economy?.growing?.[p.id];
+export const withGrowing = (s: CampaignState, p: Place, g: Growing | undefined): CampaignState => set(s, 'growing', p.id, g);
+export const withSize = (s: CampaignState, p: Place, size: SettlementSize): CampaignState => set(s, 'sizes', p.id, size);
+export const withGood = (s: CampaignState, region: string, turns: number): CampaignState => ((s.economy!.good?.[region] ?? 0) === turns ? s : set(s, 'good', region, turns || undefined));
 function withBuilt(s: CampaignState, p: Place, to: Partial<Record<Building, Level>>): CampaignState {
   const start = startOf(p), same = BUILDINGS.every(b => (to[b] ?? 0) === (start[b] ?? 0));
   return set(s, 'built', p.id, same ? undefined : Object.fromEntries(BUILDINGS.flatMap(b => (to[b] ? [[b, to[b]]] : []))) as Built);
@@ -52,20 +58,21 @@ export function completed(l: Land, start: CampaignState, turn: number, news: New
 
 /**
  * Whoever takes a place finds every building one level lower, and one of level 1 gone (Eric, Dec 25). What was going up is lost.
+ * It keeps the size it has, and stops growing. With a capital the good turns of its region are counted anew.
  * `fallen` in economy.ts asks this for every place that has another holder than before, and it is the only one who does.
  */
 export function sacked(s: CampaignState, taken: readonly Place[]): CampaignState {
   let next = s;
-  for (const p of taken) next = withBuilt(withWork(next, p, undefined), p, Object.fromEntries(BUILDINGS.map(b => [b, Math.max(0, levelOf(s, p, b) - 1)])) as Partial<Record<Building, Level>>);
+  for (const p of taken) next = withBuilt(withWork(withGrowing(p.kind === 'capital' ? withGood(next, p.region, 0) : next, p, undefined), p, undefined), p, Object.fromEntries(BUILDINGS.map(b => [b, Math.max(0, levelOf(s, p, b) - 1)])) as Partial<Record<Building, Level>>);
   return next;
 }
 
 /** One line on the buildings, when the player took a place or lost it. The place that was marched into comes first, and towns that fell with it are only named. */
 export function tellSack(l: Land, before: CampaignState, s: CampaignState, first: Place, news: News): void {
-  const his = (p: Place): boolean => holderOf(before, p) !== holderOf(s, p) && [holderOf(before, p), holderOf(s, p)].includes(s.player), half = (p: Place): Work | undefined => (holderOf(before, p) === s.player ? workAt(before, p) : undefined);
-  const hit = [first, ...l.places.filter(p => p.kind === 'town' && p !== first && p.region === first.region && news.knows(p.hex))].filter(p => his(p) && (levels(standing(before, p)) || half(p))), [p, ...more] = hit;
+  const his = (p: Place): boolean => holderOf(before, p) !== holderOf(s, p) && [holderOf(before, p), holderOf(s, p)].includes(s.player), wasHis = (p: Place): boolean => holderOf(before, p) === s.player, half = (p: Place): string => (!wasHis(p) ? '' : growingAt(before, p) ? 'stops its growth' : workAt(before, p) ? `ends the work on its ${workAt(before, p)!.building}` : '');
+  const hit = [first, ...l.places.filter(p => p.kind === 'town' && p !== first && p.region === first.region && news.knows(p.hex))].filter(p => his(p) && (levels(standing(before, p)) || half(p))), [p, ...more] = hit, too = more.filter(x => levels(standing(before, x)) || workAt(before, x)), still = more.filter(x => !too.includes(x));
   if (!p) return;
   const had = BUILDINGS.filter(b => levelOf(before, p, b)), gone = had.filter(b => !levelOf(s, p, b)), less = had.filter(b => levelOf(s, p, b)), w = half(p);
-  const parts = [...(gone.length ? [`destroys its ${list(gone)}`] : []), ...(less.length ? [`leaves its ${list(less)} a level lower`] : []), ...(w ? [`ends the work on its ${w.building}`] : [])];
-  news.add({ kind: 'works', works: 'lost', hex: p.hex, place: p.id, text: `The sack of ${p.name} ${list(parts)}.${more.length ? ` ${list(more.map(x => x.name))} lost buildings too.` : ''}` });
+  const parts = [...(gone.length ? [`destroys its ${list(gone)}`] : []), ...(less.length ? [`leaves its ${list(less)} a level lower`] : []), ...(w ? [w] : [])];
+  news.add({ kind: 'works', works: 'lost', hex: p.hex, place: p.id, ...(too.length && { also: too.map(x => x.id) }), text: `The sack of ${p.name} ${list(parts)}.${too.length ? ` ${list(too.map(x => x.name))} lost buildings too.` : ''}${still.length ? ` ${list(still.map(x => x.name))} no longer ${still.length > 1 ? 'grow' : 'grows'}.` : ''}` });
 }

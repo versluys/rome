@@ -5,6 +5,7 @@ import { h } from '../ui/aar/dom';
 import { term } from '../ui/tip';
 import { accounts, around, fullMen, heading, many, num, purse, signed, unitLabel, type Holding } from './household';
 import { buildingsOf, picture } from './buildings';
+import { growthOf, type Garden } from './growth';
 import { button, explained, keyed, type Page } from './page';
 import { storesOf, type TradeBook } from './trade';
 
@@ -25,7 +26,10 @@ export interface CityInput {
   readonly building: Building | null;
   look(b: Building, jump?: boolean): void;
   erect(b: Building): void;
-  /** Stop what is going up. */
+  grow(): void;
+  /** To the panel of how it grows. */
+  toGrowth(): void;
+  /** Stop what is going up, or stop growing. */
   abandon(): void;
   /** Units inside that he picked, to send them out as an army. */
   readonly picked: ReadonlySet<number>;
@@ -116,13 +120,14 @@ export function cityPage(i: CityInput): Page {
     return [b];
   };
   const steps = [...step(near.before, '\u2039', 'The city before', 'before'), ...step(near.after, '\u203a', 'The next city', 'after')];
-  const building = buildingsOf(c, { picked: i.building, pick: b => i.look(b), erect: b => i.erect(b), abandon: () => i.abandon() });
+  const garden: Garden = { kind: at.kind, grow: () => i.grow(), jump: () => i.toGrowth(), ...(i.realm.tax !== 'low' && { taxes: () => i.go(null, 'tax') }) };
+  const growth = growthOf(c, garden), building = buildingsOf(c, { garden, picked: i.building, pick: b => i.look(b), erect: b => i.erect(b), abandon: () => i.abandon() });
   // On a phone the third column is no box of its own: buildings stand between the units in training and the rest, beside the table.
   const rest = [c.slots > 0 && training, men, refill, inside, brings].filter((x): x is HTMLElement => !!x);
   return {
     title: at.name, backLabel: 'Back to map', cls: 'house place', wrong: i.wrong,
-    under: at.kind === 'capital' ? 'Capital' : lord ? `Town in the ${lord.at.name} region` : 'Town',
+    under: `${at.kind === 'capital' ? 'Capital' : 'Town'}${c.growth ? `, size ${c.growth.size}` : ''}${lord && at.kind === 'town' ? `${c.growth ? ',' : ''} in the ${lord.at.name} region` : ''}`,
     tools: [...steps, purse(i.realm, () => i.go(null))],
-    body: [h('div', { class: `cols${building ? ' built' : ''}`, style: `--n:${rest.length + 1}` }, h('div', {}, train, storesOf(i.here, i.trade)), building, h('div', {}, ...rest))],
+    body: [h('div', { class: `cols${building ? ' built' : ''}`, style: `--n:${rest.length + 2}` }, growth, h('div', {}, train, storesOf(i.here, i.trade)), building, h('div', {}, ...rest))],
   };
 }
