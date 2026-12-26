@@ -710,7 +710,8 @@ export const FORD_SHOTS = 60;
 const STORM_PLACES = [0, -1, 1, -2, 2].flatMap(c => [0, 1, 2, 3, 4, 5, 6, 7].map(row => [c, row])).sort((a, b) => hypot(a[0] * QUEUE_SIDE, a[1] * STORM_ROW) - hypot(b[0] * QUEUE_SIDE, b[1] * STORM_ROW) || a[0] - b[0]);
 
 export const SIM = (() => {
-  const DT = 1 / 30, G = 9.81, HALF = 320, CELL = 3;
+  const DT = 1 / 30, G = 9.81, CELL = 3;
+  let HALF = 320; // half the width of the field, metres: BattleConfig.half, or this
 
   function H(x, z) {
     if (S && S.land) return heightAt(S.land, x, z);
@@ -877,6 +878,7 @@ export const SIM = (() => {
 
   function init(opts = {}) {
     const seed = (opts.seed ?? 1) >>> 0;
+    HALF = opts.half ?? 320;
     rng = new Rng(seed);
     S = { seed, tick: 0, orderLog: [], t: 0, started: false, units: [], soldiers: [], proj: [], newStuck: [], dead: [], events: [], grid: new Map(),
       over: false, winner: -1, lostT: 0, mT: 0, aT: 0, str: [1, 1], captain: [null, null], capDead: [false, false], rallyCd: [0, 0],
@@ -3381,7 +3383,7 @@ export const SIM = (() => {
   const wrap = k => (...a) => issue(k, ...a);
 
   return {
-    DT, HALF, TYPES, ARMIES, H, init, step, replay, hash, unitAmmo, active,
+    DT, get HALF() { return HALF; }, TYPES, ARMIES, H, init, step, replay, hash, unitAmmo, active,
     orderMove: wrap('orderMove'), orderAttack: wrap('orderAttack'), orderHalt: wrap('orderHalt'),
     orderNextWave: wrap('orderNextWave'), nextWave,
     setRun: wrap('setRun'), setFire: wrap('setFire'), setSkirm: wrap('setSkirm'), setGuard: wrap('setGuard'),

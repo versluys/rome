@@ -1,0 +1,74 @@
+// The grand battle, for testing (#369): `/?big=5000` sets about that many men on each side, in three armies
+// side by side, out of the sandbox's own two army lists. Both sides are on Auto until the player takes over.
+// Nothing here runs without `big` in the address.
+import type { ArmySpec, BattleConfig, UnitClass, UnitType } from '../shared/battle';
+
+/** Armies on each side, side by side. */
+export const WINGS = 3;
+/** Most men a side the address can ask for. */
+const MOST = 10000;
+/** Room for one foot unit in a line (side 1's warbands are wider than side 0's legions), for a wing of horse, and between two armies, metres. */
+const ROOM = [52, 57] as const, WING = 38, GAP = 24;
+/** Lines of foot in each army, one behind the other, and the metres between two of them. */
+const LINES = 3, DEEP = 30;
+/** How far from the middle of the field the skirmishers and the first line stand: where they stand in the sandbox's battle. */
+const SKIRMISH = 80, FRONT = 110;
+
+type Units = ArmySpec['units'];
+type Types = Readonly<Record<string, Pick<UnitType, 'men'> & { readonly cls: UnitClass }>>;
+
+/** Men a side the address asks for, or 0. */
+export function bigAsked(search: string): number {
+  const n = Number(new URLSearchParams(search).get('big'));
+  return Number.isFinite(n) && n > 0 ? Math.min(MOST, Math.max(300, Math.round(n))) : 0;
+}
+
+/** What one army is made of: the units of the list over and over, without its general, until it has its men. */
+function wing(list: Units, men: number, types: Types): Units[number][] {
+  const out: Units[number][] = [], foot = list.filter(u => types[u.t]!.cls !== 'cap');
+  for (let n = 0, k = 0; ; k++) {
+    const u = foot[k % foot.length]!, m = types[u.t]!.men;
+    if (n + m / 2 > men) return out;
+    n += m; out.push(u);
+  }
+}
+
+/** Metres an army of these units needs from side to side. */
+const wide = (us: Units, types: Types, room: number): number => {
+  const count = (c: UnitClass): number => us.filter(u => types[u.t]!.cls === c).length;
+  return Math.ceil(count('inf') / LINES) * room + (count('cav') ? 2 * WING : 0);
+};
+
+/** The armies of a grand battle, `men` on each side, and half the width of the field they need: at least `least`, never over `most`. */
+export function bigArmies(lists: readonly ArmySpec[], types: Types, men: number, least: number, most = Infinity): { armies: [ArmySpec, ArmySpec]; half: number } {
+  const wings = [0, 1].map(s => wing(lists[s]!.units, men / WINGS, types));
+  const span = Math.max(...wings.map((w, s) => wide(w, types, ROOM[s as 0 | 1]))) + GAP, half = Math.min(most, Math.max(least, Math.ceil((span * WINGS / 2 + 45) / 10) * 10));
+  // On a field that is too small for them the armies stand closer together.
+  const squeeze = Math.min(1, (2 * half - 70) / (span * WINGS));
+  const side = (s: 0 | 1): ArmySpec => {
+    const room = ROOM[s], list = lists[s]!, us = wings[s]!, dir = s ? 1 : -1, named = new Map<string, number>(), units: Units[number][] = [];
+    const lead = list.units.find(u => types[u.t]!.cls === 'cap');
+    for (let w = 0; w < WINGS; w++) {
+      const mid = (w - (WINGS - 1) / 2) * span, of = (c: UnitClass) => us.filter(u => types[u.t]!.cls === c);
+      const put = (u: Units[number], x: number, z: number): void => {
+        const name = u.n.replace(/ [IVX]+$/, ''), n = (named.get(name) ?? 0) + 1; named.set(name, n);
+        units.push({ ...u, n: `${name} ${n}`, x: (mid + x) * squeeze, z: dir * z });
+      };
+      const rows = (list: Units, perRow: number, step: number, from: number): void => list.forEach((u, i) => {
+        const row = Math.floor(i / perRow), here = Math.min(perRow, list.length - row * perRow);
+        put(u, (i % perRow - (here - 1) / 2) * step, from + row * DEEP);
+      });
+      const inf = of('inf'), across = Math.max(1, Math.ceil(inf.length / LINES)), rear = FRONT + LINES * DEEP;
+      rows(of('skirm'), across, room, SKIRMISH);
+      rows(inf, across, room, FRONT);
+      rows(of('archer'), across, room, rear);
+      of('cav').forEach((u, i) => put(u, (i % 2 ? -1 : 1) * (across * room + WING) / 2, FRONT + 10 + (i >> 1) * DEEP * 1.5));
+    }
+    if (lead) units.unshift({ ...lead, x: 0, z: dir * (FRONT + (LINES + 2) * DEEP) });
+    return { ...list, units };
+  };
+  return { armies: [side(0), side(1)], half };
+}
+
+/** The battle's config. `half` is half the width of the field. The sim reads it once the contract has it (#369); until then the field stays as it is. */
+export type BigConfig = BattleConfig & { readonly half?: number };
