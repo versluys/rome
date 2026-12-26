@@ -86,6 +86,11 @@ describe('what the map lends to sound', () => {
     for (const k of ['army', 'fleet', 'caravan'] as const) { expect(heard[k], `${k} heard`).toBeGreaterThan(0); expect(unseen[k], `${k} unseen`).toBeGreaterThan(0); }
     vi.unstubAllGlobals();
   }, 120_000);
+  it('hears a caravan on the road, and none once it is a trade ship at sea', () => {
+    const at = [{ pos: [1, 2], walking: true, grow: 1, sea: false }, { pos: [3, 4], walking: true, grow: 1, sea: true }], qa = { state: () => ({ at: [] }), ships: () => ({ at: [] }), caravans: () => ({ at }) };
+    const view = mapView(files, {} as MapCamera, { root: { querySelector: () => ({}) } as unknown as HTMLElement, state: () => ({}) as CampaignState, places: () => [], armies: { walking: false, film: 0, qa } });
+    expect([...view.moving()]).toEqual([{ kind: 'caravan', x: 1, z: 2 }]);
+  });
   it('says what lies at a point, and beyond the picture it is sea in the west and land in the east', () => {
     const at = coverOf(files);
     expect([[-0.75, 0.25], [-0.25, 0.25], [0.25, 0.25], [0.75, 0.25], [-0.75, -0.25], [-0.25, -0.25], [0.25, -0.25], [-900, 0], [900, 0]].map(([x, z]) => at(x!, z!))).toEqual(['sea', 'forest', 'dry', 'snow', 'sea', 'forest', 'open', 'sea', 'open']);

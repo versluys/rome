@@ -15,7 +15,7 @@ export interface Drawn {
   readonly qa: {
     state(): { readonly at: readonly { readonly pos: readonly number[]; readonly walking: boolean }[] };
     ships(): { readonly at: readonly { readonly pos: readonly number[]; readonly sailing: boolean }[] };
-    caravans(): { readonly at: readonly { readonly pos: readonly number[]; readonly walking: boolean; readonly grow: number }[] };
+    caravans(): { readonly at: readonly { readonly pos: readonly number[]; readonly walking: boolean; readonly grow: number; /** A trade ship. */ readonly sea?: boolean }[] };
   };
 }
 export interface Game { /** The canvas and the bar are in it. */ readonly root: HTMLElement; state(): CampaignState; /** The places he knows of. */ places(): Iterable<Pick<PlaceView, 'id' | 'hex'>>; readonly armies: Drawn }
@@ -68,7 +68,8 @@ export function mapView(files: MapFiles, camera: MapCamera, game: Game): MapView
       const at = (kind: Mover, p: readonly number[]) => ({ kind, x: p[0]!, z: p[1]! }), { qa } = armies;
       for (const a of qa.state().at) if (a.walking) yield at('army', a.pos);
       for (const s of qa.ships().at) if (s.sailing) yield at('fleet', s.pos);
-      for (const c of qa.caravans().at) if (c.walking && c.grow > 0.3) yield at('caravan', c.pos);
+      // A trade ship has a sail and no oars: around it there is only the sea.
+      for (const c of qa.caravans().at) if (c.walking && !c.sea && c.grow > 0.3) yield at('caravan', c.pos);
     },
     get showing() { return armies.walking; }, get film() { return armies.film; },
   };
