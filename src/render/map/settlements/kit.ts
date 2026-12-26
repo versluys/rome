@@ -16,7 +16,7 @@ export type MinePart = 'cut' | 'seam' | 'adit' | 'vein' | 'frame' | 'windlass' |
 /** Parts of a town that is being built, the same for every faction (works.ts). */
 export type WorkPart = 'plot' | 'bones' | 'shell' | 'cover' | 'tent' | 'band' | 'lumber' | 'hoist' | 'pole' | 'flag' | 'char' | 'smoke' | 'scaffold' | 'course' | 'limekiln' | 'dust';
 /** What a city builds to train, feed and arm its people (crafts.ts). The ones with a 2 are what the second level adds. */
-export type CraftPart = 'barracks' | 'barracks2' | 'range' | 'stables' | 'stables2' | 'stalls' | 'stalls2' | 'granary' | 'granary2' | 'slip' | 'foundry' | 'forge';
+export type CraftPart = 'barracks' | 'barracks2' | 'range' | 'stables' | 'stables2' | 'stalls' | 'stalls2' | 'granary' | 'granary2' | 'slip' | 'foundry' | 'foundry2' | 'forge' | 'forge2';
 export type AnyPart = Part | MinePart | WorkPart | CraftPart;
 /** Room each part takes on the ground, km: half its width and half its depth. */
 export const ROOM: Record<AnyPart, readonly [number, number]> = {
@@ -25,7 +25,7 @@ export const ROOM: Record<AnyPart, readonly [number, number]> = {
   cut: [1.2, 1.0], seam: [1.2, 1.0], adit: [0.8, 0.9], vein: [0.8, 0.9], frame: [0.44, 0.44], windlass: [0.46, 0.32], heap: [0.6, 0.5], sluice: [0.88, 0.2], kiln: [0.42, 0.42],
   plot: [0.66, 0.47], bones: [0.66, 0.47], shell: [0.66, 0.47], cover: [0.66, 0.47], tent: [0.42, 0.46], band: [0.42, 0.46], lumber: [0.56, 0.38], hoist: [0.42, 0.46], pole: [0.2, 0.2], flag: [0.2, 0.2], char: [0.66, 0.47], smoke: [0.3, 0.3],
   scaffold: [1.15, 0.9], course: [0.5, 0.2], limekiln: [0.42, 0.42], dust: [0.3, 0.3],
-  barracks: [1.18, 0.92], barracks2: [1.18, 0.92], range: [1.18, 0.86], stables: [1.18, 0.92], stables2: [1.18, 0.92], stalls: [1.14, 0.88], stalls2: [1.14, 0.88], granary: [1.14, 0.8], granary2: [1.14, 0.8], slip: [1.1, 0.62], foundry: [1.12, 0.86], forge: [0.92, 0.72],
+  barracks: [1.18, 0.92], barracks2: [1.18, 0.92], range: [1.18, 0.86], stables: [1.18, 0.92], stables2: [1.18, 0.92], stalls: [1.14, 0.88], stalls2: [1.14, 0.88], granary: [1.14, 0.8], granary2: [1.14, 0.8], slip: [1.1, 0.62], foundry: [1.12, 0.86], foundry2: [1.12, 0.86], forge: [0.92, 0.72], forge2: [0.92, 0.72],
 };
 type Kit = Record<Part, () => Shape>;
 

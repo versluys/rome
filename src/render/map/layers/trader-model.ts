@@ -1,13 +1,14 @@
 // The trade ship of the campaign map (#316): the round, broad ship that a caravan's load goes to sea in. Nobody should take
 // it for a warship: no ram, no oars, high round ends, one great square sail, and its cargo on deck where it can be seen.
 // The load is told as on the pack animals (caravan-model.ts): copper in orange cakes, tin in pale bars, bronze in golden
-// jars, and a load that cannot be made out is under canvas.
+// jars, iron in long dark bars, arms in sheaves of spears, armor in a row of breastplates (#359), and a load that cannot be made
+// out is under canvas.
 //
 // Metres of the ship, bow toward +z, the waterline at y 0. Built with Art's modelling kit (../../style/hero/geom), but not
 // one of Art's warships, whose shapes Eric has approved and nothing here touches. No Babylon here, so a test can run it.
 import { add, apply, Geo, lerp3, mix, spline, surface, translate, tube, TAU, type V3 } from '../../style/hero/geom';
 import type { P3, Rgb, Shape, Solid } from '../settlements/solid';
-import { Glossy, type Pack } from './caravan-model';
+import { Glossy, IRON, IRON_TOP, plate, RUST, sheaf, type Pack } from './caravan-model';
 
 /** 0 near, 2 as the map shows it from afar. */
 export type TraderLevel = 0 | 1 | 2;
@@ -135,6 +136,14 @@ export function pileShape(what: Pack, level: TraderLevel): Shape {
     if (fine) [4, 3, 2, 1].forEach((n, row) => { for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * 0.96, y = row * 0.42; s.box(x - 0.43, x + 0.43, y, y + 0.38, -0.3 + row * 0.03, D + 0.1 - row * 0.05, TIN, TIN_TOP); } });
     else { s.box(-W, W, 0, 0.62, -0.35, D + 0.05, TIN, TIN_TOP); s.box(-W * 0.66, W * 0.66, 0.62, 1.15, -0.35, D - 0.05, TIN, TIN_TOP); s.box(-W * 0.33, W * 0.33, 1.15, 1.7, -0.35, D - 0.15, TIN, TIN_TOP); }
   });
+  else if (what === 'iron') g.add(0.3, s => {
+    // Bars that lie along the ship's side, in rows, rusty at their ends.
+    const bar = (x0: number, x1: number, y: number, z: number, w: number, h: number): void => { s.box(x0 + 0.2, x1 - 0.2, y, y + h, z - w, z + w, IRON, IRON_TOP); for (const [a, b] of [[x0, x0 + 0.2], [x1 - 0.2, x1]] as const) s.box(a, b, y, y + h, z - w, z + w, RUST, RUST); };
+    if (fine) (level ? [3, 2] : [4, 3, 2]).forEach((n, row) => { for (let i = 0; i < n; i++) { const off = (((i * 5 + row * 3) % 4) - 1.5) * 0.07; bar(-W + 0.1 + off, W - 0.1 + off, row * 0.44, 0.5 + (i - (n - 1) / 2) * (level ? 0.56 : 0.42), level ? 0.25 : 0.185, 0.4); } });
+    else { bar(-W, W, 0, 0.5, 0.82, 0.7); bar(-W, W, 0.7, 0.5, 0.5, 0.7); }
+  });
+  else if (what === 'arms') g.add(0.5, s => { for (const x of fine ? [-1.25, 0, 1.25] : [0]) sheaf(s, x, 0.45, 0, 2.25, fine ? 0.36 : 0.7, level ? 4 : 7, fine ? 0.05 + level * 0.025 : 0.14); });
+  else if (what === 'armor') g.add(0.62, s => { for (const x of fine ? [-1.3, 0, 1.3] : [-0.8]) plate(s, x, 0, 0.5, fine ? 0.62 : 0.95, fine ? 1.75 : 2.1, level ? 5 : 9); });
   else g.add(0.55, s => {
     for (const x of [-1.25, 0, 1.25]) s.drum(x, 0.45, 0.3, 0.58, 0, 0.75, fine ? 9 : 5, BRONZE, null).drum(x, 0.45, 0.58, 0.24, 0.75, 1.3, fine ? 9 : 5, BRONZE_TOP, null).drum(x, 0.45, 0.24, 0.36, 1.3, 1.55, fine ? 9 : 5, BRONZE, CORD);
   });

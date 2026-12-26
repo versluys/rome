@@ -5,10 +5,17 @@ import { neighbours, stepKey } from '../../shared/march';
 import type { PanelFact, PanelState, PanelTab } from '../map/army/panel';
 import { count } from './seen';
 
-const GOODS: readonly Good[] = ['copper', 'tin', 'bronze'];
+const GOODS: readonly Good[] = ['copper', 'tin', 'iron', 'bronze', 'arms', 'armor'];
 export const goodsOf = (g: Goods | undefined): Good[] => GOODS.filter(k => g?.[k]);
-/** "4 tin", "6 copper and 2 tin". */
-export const loadWords = (g: Goods): string => goodsOf(g).map(k => `${g[k]} ${k}`).join(' and ');
+/** "4 tin", "6 copper and 2 tin", "4 iron, 2 arms and 3 armor". */
+export const loadWords = (g: Goods): string => { const w = goodsOf(g).map(k => `${g[k]} ${k}`); return w.length > 2 ? `${w.slice(0, -1).join(', ')} and ${w[w.length - 1]}` : w.join(' and '); };
+/** What each load is good for, a sentence for each kind. */
+const loadTip = (g: Goods): string => [
+  (g.copper || g.tin) && 'Copper and tin make bronze where they come together, and the best units are armed with it.',
+  g.iron && 'A forge makes arms out of iron, and armor out of iron and bronze.',
+  g.bronze && 'The best units are armed with bronze, and a forge needs it for armor.',
+  (g.arms || g.armor) && `A city gives its troops better ${g.arms && g.armor ? 'arms and armor' : g.arms ? 'arms' : 'armor'} out of these.`,
+].filter(Boolean).join(' ');
 const cap = (t: string): string => t.charAt(0).toUpperCase() + t.slice(1);
 
 export type Fate = NonNullable<CampaignEvent['fate']>;
@@ -98,7 +105,7 @@ export const seaPlace = (water: string): string => `Now ${/^the (open )?sea/.tes
 /** The panel of a caravan or a trade ship. `at`: where it is, in words. `goal`: the city it goes to. That is known only of his own. `port`: the name of a harbor. */
 export function caravanWords(c: CaravanView, at: string, goal: string | undefined, roads: readonly TradeRoad[], touch: boolean, port: (hex: string) => string = h => h): PanelState {
   const own = c.from === c.to, facts: PanelFact[] = [], r = roadFacts(roads);
-  facts.push(c.load ? { text: cap(loadWords(c.load)), tip: 'Copper and tin make bronze where they come together, and the best units are armed with it.' } : { text: 'Load not in sight', tip: 'Bring an army closer to see what it carries.' });
+  facts.push(c.load ? { text: cap(loadWords(c.load)), tip: loadTip(c.load) } : { text: 'Load not in sight', tip: 'Bring an army closer to see what it carries.' });
   facts.push(own ? { text: goal ? `To ${goal}` : `Metal of ${FACTION_NAMES[c.to]}`, tip: 'Metal of its own that goes from one of its cities to another.' }
     : { text: `From ${FACTION_NAMES[c.from]} to ${goal ? `${goal}` : FACTION_NAMES[c.to]}`, tip: `${FACTION_NAMES[c.from]} sold it and drives it. ${FACTION_NAMES[c.to]} paid when it set out.` });
   if (c.waits) facts.push({ text: 'Waits for spring', tip: 'Its ship lies in harbor. It does not sail when a winter storm could find it at sea.' });

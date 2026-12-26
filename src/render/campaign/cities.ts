@@ -44,7 +44,8 @@ export function citiesOf(api: Engine, s: CampaignState, first: First, all = SHOW
     if (!p.size) continue;
     const c = !quiet && p.faction === s.player ? api.city(s, p.id) : null, now: Stands = c ? standsIn({ city: () => c }, s, p.id) : {};
     const stands = !c || (!c.work && !Object.keys(now).length) ? {} : p.founded ? now : shownOf(now, first.stands(p.id), first.holder(p.id) !== p.faction, all), g = c?.growth?.now;
-    const city: City = { id: p.id, size: p.size, ...(Object.keys(stands).length && { stands }), ...(c?.work && { work: { building: c.work.building, level: c.work.level, turns: c.work.turnsLeft } }), ...(g && { grows: { size: g.size, turns: g.turnsLeft } }) };
+    const lit = c?.smiths?.flatMap(x => (stands[x.building] && Object.values(x.makes).some(n => n > 0) ? [x.building] : []));
+    const city: City = { id: p.id, size: p.size, ...(Object.keys(stands).length && { stands }), ...(c?.work && { work: { building: c.work.building, level: c.work.level, turns: c.work.turnsLeft } }), ...(g && { grows: { size: g.size, turns: g.turnsLeft } }), ...(lit?.length && { lit }) };
     if (city.stands || city.work || city.grows || (!p.founded && first.size(p.id) !== p.size)) out.push(city);
   }
   return out.sort((a, b) => (a.id < b.id ? -1 : 1));

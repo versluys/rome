@@ -23,6 +23,14 @@ describe('the cities the map draws anew', () => {
     const s = having({ works: { [big]: { building: 'market', level: 1, ready: begin.turn + 2 } }, growing: { [A]: { size: sizes.get(A)! + 1, ready: begin.turn + 3 } } });
     expect(of(s, big)?.work).toEqual({ building: 'market', level: 1, turns: 2 }); expect(of(s, A)?.grows).toEqual({ size: sizes.get(A)! + 1, turns: 3 });
   });
+  it('light the smiths that work in his own, and no others (#359)', () => {
+    const e = begin.economy!, stores = { ...e.stores, [big]: { copper: 30, tin: 20, iron: 40, bronze: 30 } }, built = { [big]: { foundry: 2, forge: 2 } };
+    expect(of(having({ built, stores }), big)).toMatchObject({ stands: { foundry: 2, forge: 2 }, lit: ['foundry', 'forge'] });
+    expect(of(having({ built, stores: {} }), big)?.stands).toEqual({ foundry: 2, forge: 2 }); expect(of(having({ built, stores: {} }), big)?.lit ?? []).not.toContain('foundry');
+    expect(of(having({ built: { [other.id]: { foundry: 2 } }, stores: { ...e.stores, [other.id]: { copper: 30, tin: 20 } } }), other.id)).toBeUndefined();
+    // One that has stood there since the first turn is not drawn, so nothing of it glows.
+    if (first.stands(big).foundry) expect(of(having({ built: { [big]: { ...first.stands(big), market: 1 } }, stores }), big)?.lit).toBeUndefined();
+  });
   it('show what was built since the campaign began, and what they began with only when asked', () => {
     const begins = first.stands(big), s = having({ built: { [big]: { ...begins, market: 1 } } });
     expect(Object.keys(begins).length).toBeGreaterThan(0); expect(of(s, big)?.stands).toEqual({ market: 1 }); expect(of(s, big, true)?.stands).toEqual({ ...begins, market: 1 });
