@@ -1856,6 +1856,63 @@
         }
       ]
     },
+    "364": {
+      "changed": [
+        "Cities grow. After four good turns in a row (men, bread, peace) you pay, and the city grows one size.",
+        "You see it on the map: works round the city, then new quarters that rise.",
+        "What you build shows on the map too: range, stables, market, granary, shipyard."
+      ],
+      "watch": [
+        "Set low taxes, leave a region's men alone for some turns, and let its capital grow.",
+        "Stay on the city when the turn ends in which it is done."
+      ],
+      "questions": [
+        {
+          "id": "clear",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "Was it clear why a city could not grow yet?",
+          "options": [
+            "Yes",
+            "After some looking",
+            "No"
+          ]
+        },
+        {
+          "id": "moment",
+          "type": "choice",
+          "ref": "watch.1",
+          "text": "How is the moment when a city grows?",
+          "options": [
+            "Great",
+            "Too short",
+            "Too long",
+            "Did not see it"
+          ]
+        },
+        {
+          "id": "start",
+          "type": "choice",
+          "ref": "changed.2",
+          "text": "Buildings a city begins with are not drawn, only what you build. Should they be?",
+          "options": [
+            "Draw them all",
+            "As it is now"
+          ]
+        },
+        {
+          "id": "worth",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "Is growing worth its price?",
+          "options": [
+            "Yes",
+            "Too dear",
+            "Too cheap"
+          ]
+        }
+      ]
+    },
     "347": {
       "changed": [
         "Before a battle you can press Set up your army and place your units yourself, inside the marked zone. They stand there at once.",
