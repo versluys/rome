@@ -233,13 +233,13 @@ def wind(s):
 
 def winter(s):
     """A snowstorm in Kentucky with a howling Toronto wind far under it. Lower, with little above 2 kHz."""
-    tone = lambda x: dsp.filt(dsp.bell(x, 500, 6, 1.0), "lowpass", 1800, 2)
-    return close(swells(bed(s, 2, PLAYS["map.winter"], [("snow", 60, 70, 1.0), ("toronto", 150, 80, 0.9)], 150, tone, layers=2, piece=(7, 12), semis=(-5, -2.5), amount=0.6), PLAYS["map.winter"], 2, 5, 2, 4, 5), PLAYS["map.winter"])
+    tone = lambda x: dsp.filt(dsp.bell(x, 500, 4, 0.8), "lowpass", 1800, 2)
+    return close(swells(bed(s, 2, PLAYS["map.winter"], [("snow", 60, 70, 1.0), ("toronto", 150, 80, 0.7)], 150, tone, layers=2, piece=(7, 12), semis=(-5, -2.5), amount=0.6), PLAYS["map.winter"], 2, 5, 2, 4, 5), PLAYS["map.winter"])
 
 
 def forest(s):
     """Wind in high pines, from two forests. No bird is put in: the ear would learn it."""
-    tone = lambda x: dsp.shelf(dsp.bell(x, 1500, 3, 0.6), 5500, -3)
+    tone = lambda x: dsp.filt(dsp.bell(x, 1500, 3, 0.6), "lowpass", 6500, 2)
     return close(swells(bed(s, 3, PLAYS["map.forest"], [("pines", 100, 200, 1.0), ("tallpines", 44, 76, 0.7), ("pine", 28, None, 0.5)], 220, tone, layers=2, piece=(6, 11), semis=(-1, 1)), PLAYS["map.forest"], 3, 4, 3, 2.8, 4), PLAYS["map.forest"])
 
 
