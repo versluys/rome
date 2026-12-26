@@ -314,7 +314,7 @@ export function createActions(d: ActionDeps): BattleActions {
       SIM.setAI(session.me, auto);
       // The sim gives side 1 to the AI unless told otherwise. When that is the player's, the AI takes side 0.
       if (session.me === 1) SIM.setAI(0, true);
-      SIM.start(); hideStart(); a.setSpeed(1); refresh(); if (auto) hud.toast(watch ? 'Watching the AI fight' : 'Your armies are on Auto. Press Auto to take command.');
+      SIM.start(); hideStart(); a.setSpeed(1); refresh(); if (auto) hud.toast(watch ? 'Watching the AI fight' : 'The AI now commands your army');
     },
     restart() {
       setPlacing(false);
