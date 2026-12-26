@@ -38,6 +38,7 @@ function angD(a: number, b: number): number { let d = b - a; while (d > Math.PI)
 
 export class BattleCamera {
   readonly cam: ArcRotateCamera;
+  /** `wide`: how much wider the field is than the ordinary one (#369). */
   private readonly flat: View;
   private home: View;
   /** Over real ground (#229): the units it starts from seeing. Null on the open field, where the camera is as it always was. */
@@ -50,11 +51,11 @@ export class BattleCamera {
   /** The drone distance and tilt to go back to after first person. */ private before: { r: number; beta: number };
   /** Where the drone view goes when first person ends. */ private after: Orbit | null = null;
 
-  constructor(private readonly scene: Scene, private readonly canvas: HTMLCanvasElement, private readonly H: HeightFn, private readonly active: (u: UnitView) => boolean, me: Side = 0, siege = false) {
-    const home = homeOf(me, siege), HOME = this.home = this.flat = home;
+  constructor(private readonly scene: Scene, private readonly canvas: HTMLCanvasElement, private readonly H: HeightFn, private readonly active: (u: UnitView) => boolean, me: Side = 0, siege = false, private readonly wide = 1) {
+    const home = wide > 1 ? { ...homeOf(me, siege), radius: 115 * wide * 1.7 } : homeOf(me, siege), HOME = this.home = this.flat = home;
     this.before = { r: HOME.radius, beta: HOME.beta };
     const cam = new ArcRotateCamera('cam', HOME.alpha, HOME.beta, HOME.radius, new Vector3(0, H(HOME.x, HOME.z), HOME.z), scene);
-    cam.lowerRadiusLimit = LIMITS.rMin; cam.upperRadiusLimit = LIMITS.rMax; cam.lowerBetaLimit = LIMITS.bMin; cam.upperBetaLimit = LIMITS.bMax;
+    cam.lowerRadiusLimit = LIMITS.rMin; cam.upperRadiusLimit = LIMITS.rMax * wide; cam.lowerBetaLimit = LIMITS.bMin; cam.upperBetaLimit = LIMITS.bMax;
     cam.wheelDeltaPercentage = 0.012; cam.pinchDeltaPercentage = 0.004; cam.panningSensibility = 35;
     cam.angularSensibilityX = 1100; cam.angularSensibilityY = 1100; cam.inertia = 0.82; cam.panningInertia = 0.82;
     cam.mapPanning = true; cam.minZ = NEAR; cam.maxZ = 3000;
@@ -280,7 +281,7 @@ export class BattleCamera {
     if (!this.fp) return;
     const c = this.cam, o = this.after;
     this.fp = this.after = null;
-    c.lowerRadiusLimit = LIMITS.rMin; c.upperRadiusLimit = LIMITS.rMax; c.lowerBetaLimit = LIMITS.bMin; c.upperBetaLimit = LIMITS.bMax; c.minZ = NEAR;
+    c.lowerRadiusLimit = LIMITS.rMin; c.upperRadiusLimit = LIMITS.rMax * this.wide; c.lowerBetaLimit = LIMITS.bMin; c.upperBetaLimit = LIMITS.bMax; c.minZ = NEAR;
     if (o) { c.target.x = o.x; c.target.z = o.z; c.radius = o.r; c.alpha = o.alpha; c.beta = o.beta; }
   }
 
@@ -313,7 +314,8 @@ export class BattleCamera {
     const c = this.cam;
     if (this.fp) { this.dip = 0; return; }
     if (this.land) { this.overLand(); return; }
-    c.target.x = Math.max(-600, Math.min(600, c.target.x)); c.target.z = Math.max(-600, Math.min(600, c.target.z));
+    const lim = 600 * this.wide;
+    c.target.x = Math.max(-lim, Math.min(lim, c.target.x)); c.target.z = Math.max(-lim, Math.min(lim, c.target.z));
     c.target.y = this.H(c.target.x, c.target.z) + 1;
   }
   /** Keep the target on the land and the eye above it, and look over a hill that stands in the way. */

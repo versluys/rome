@@ -17,11 +17,12 @@ export function createEngine(canvas: HTMLCanvasElement): Engine {
   return engine;
 }
 
-export function createScene(engine: Engine): Scene {
+/** `wide`: how much wider the field is than the ordinary one. The haze thins with it, or the far wing would be lost in it. */
+export function createScene(engine: Engine, wide = 1): Scene {
   const scene = new Scene(engine);
   const SKY = new Color3(0.67, 0.77, 0.87);
   scene.clearColor = new Color4(SKY.r, SKY.g, SKY.b, 1);
-  scene.fogMode = Scene.FOGMODE_EXP2; scene.fogDensity = 0.0017; scene.fogColor = SKY;
+  scene.fogMode = Scene.FOGMODE_EXP2; scene.fogDensity = 0.0017 / (wide * wide); scene.fogColor = SKY;
   scene.skipPointerMovePicking = true;
   return scene;
 }
