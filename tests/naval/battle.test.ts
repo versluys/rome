@@ -283,3 +283,31 @@ describe('no squadron rows in circles', () => {
     for (let i = 0; i < 60 / DT; i++) { g.step(); for (const s of [g.ships[0]!, g.ships[3]!]) expect(Math.abs(s.z)).toBeLessThanOrEqual(SEA[1]); }
   });
 });
+
+// Eric on #385: "It's frustrating to be controlling squadrons of 3 when they end up scattered."
+describe('a squadron stays together', () => {
+  /** How often its ships are more than 100 m apart, when every squadron that waits is sent at the nearest enemy. */
+  const torn = (mine: Navy, theirs: Navy, seeds: readonly number[]): number => {
+    let looks = 0, far = 0;
+    for (const seed of seeds) {
+      const g = new SeaBattle({ seed, fleets: [six(mine), six(theirs)], computer: [false, true] });
+      while (g.winner === null && g.tick < 300 / DT) {
+        if (g.tick % 60 === 0) for (const q of g.squads) {
+          const s = g.afloat(q.id)[0]; if (q.side !== 0 || q.target !== null || !s) continue;
+          const foe = g.squads.filter(x => x.side === 1 && g.afloat(x.id).length).map(x => ({ id: x.id, d: Math.hypot(g.afloat(x.id)[0]!.x - s.x, g.afloat(x.id)[0]!.z - s.z) })).sort((a, b) => a.d - b.d || a.id - b.id)[0];
+          if (foe) g.order({ kind: 'course', squad: q.id, points: [], target: foe.id });
+        }
+        g.step(); if (g.tick % 30) continue;
+        for (const q of g.squads) { const s = g.afloat(q.id); if (q.side !== 0 || s.length < 2) continue; looks++; if (s.some(a => s.some(b => Math.hypot(a.x - b.x, a.z - b.z) > 100))) far++; }
+      }
+    }
+    return far / looks;
+  };
+  it.each([['sunbeak', 'fin'], ['sunbeak', 'span'], ['fin', 'sunbeak'], ['fin', 'fin']] as const)('%s against %s, through a whole battle', (a, b) => { expect(torn(a, b, [1, 2, 3])).toBeLessThan(0.07); });
+  it('and closes up on the way to an enemy when it begins apart', () => {
+    const g = new SeaBattle({ seed: 1, fleets: [['sunbeak'], ['span']], wind: CALM }), [a, b, c] = [g.ships[0]!, g.ships[1]!, g.ships[2]!];
+    b.x += 110; c.x -= 90; g.order({ kind: 'course', squad: 0, points: [], target: 1 });
+    while (Math.hypot(a.x - g.ships[3]!.x, a.z - g.ships[3]!.z) > 140 && g.tick < 200 / DT) g.step();
+    for (const m of [b, c]) expect(Math.hypot(m.x - a.x, m.z - a.z)).toBeLessThan(60);
+  });
+});

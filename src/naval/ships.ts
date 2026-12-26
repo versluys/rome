@@ -20,6 +20,8 @@ export const CRAFT: Readonly<Record<Navy, Craft>> = {
 export const NAVIES = Object.keys(CRAFT) as Navy[];
 /** Ships in a squadron, and metres between them. */
 export const PER_SQUAD = 3, GAP = 30;
+/** Metres from its prey at which a ship leaves its place in the squadron to ram, and how far it may be from its leader then. */
+export const FIGHT = 90, TOGETHER = 75;
 /** Half the width and half the depth of the water, in metres. */
 export const SEA = [900, 650] as const;
 /** Metres from the edge of the map where a ship that is after another turns back. */

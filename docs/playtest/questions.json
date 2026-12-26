@@ -51,7 +51,7 @@
         "End the line on an enemy to ram him. Into the side sinks, bow to bow does little."
       ],
       "watch": [
-        "Row out to the side of an enemy squadron and turn in on it. The line tells you how the ram would strike.",
+        "Row out to the side of an enemy squadron and turn in on it. The line says what it aims at, and shortly before the ram what that will do.",
         "Play once with Sunbeaks and once with Fin Boats. Leave Span Galleys for later: they cannot board yet."
       ],
       "questions": [
@@ -83,7 +83,7 @@
           "id": "ram",
           "type": "choice",
           "ref": "watch.0",
-          "text": "Did the rams do what the line had told you?",
+          "text": "Do your squadrons now do what the line shows, and stay together?",
           "options": [
             "Yes",
             "Mostly",

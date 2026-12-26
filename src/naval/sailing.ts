@@ -98,13 +98,13 @@ export const onMap = (p: Point, m = EDGE): Point => [clamp(p[0], m - SEA[0], SEA
 export const steer = (s: Hull, p: Point, share: number, w: Wind, dt: number): void => row(s, toward(s, p), Math.min(share, pace(s, p, w)), w, dt);
 
 /** One step along a course. How fast it may go it judges by the first point that is not right before it, or it would creep from one to the next. */
-export function along(s: Hull, course: readonly Point[], w: Wind, dt: number): void {
+export function along(s: Hull, course: readonly Point[], w: Wind, dt: number, share = 0.92): void {
   const far = 2 * bend(s.navy, 0.5), judge = course.find(p => away(s, p) >= far) ?? course[course.length - 1]!;
-  row(s, toward(s, carrot(s, course)), Math.min(0.92, pace(s, judge, w)), w, dt);
+  row(s, toward(s, carrot(s, course)), Math.min(share, pace(s, judge, w)), w, dt);
 }
 
 /** One step of a ship that is after another. After a ram it first makes room for a new run-up, but only for a few seconds (`room`). */
-export function chase(s: Hull & { room: number }, foe: Prey, w: Wind, dt: number): void {
+export function chase(s: Hull & { room: number }, foe: Prey, w: Wind, dt: number, share = 1): void {
   if (s.room > 0) {
     const d = away(s, [foe.x, foe.z]), ahead: Point = [s.x + sin(s.heading) * 60, s.z + cos(s.heading) * 60], [ax, az] = onMap(ahead), edge = ax !== ahead[0] || az !== ahead[1];
     s.room -= dt;
@@ -112,5 +112,5 @@ export function chase(s: Hull & { room: number }, foe: Prey, w: Wind, dt: number
     // With the prey right ahead there is nothing to make room for.
     else if (Math.abs(round(toward(s, [foe.x, foe.z]) - s.heading)) > 0.8) return row(s, null, 1, w, dt);
   }
-  steer(s, meet(s, foe, w), 1, w, dt);
+  steer(s, meet(s, foe, w), share, w, dt);
 }

@@ -4,7 +4,7 @@ import { cos, hypot, PI, sin } from '../sim/dmath';
 import { Rng } from '../sim/rng';
 import { captain } from './captain';
 import { along, away, carrot, chase, clamp, favor, follow, onMap, pace as able, passed, round, row, toward } from './sailing';
-import { ASTERN, BACK_PACE, BACKS, BITE, BOW_ON, BUMP, CRAFT, FLEES, GAP, OARS_LEAST, PER_SQUAD, ROOM, SCRAPE, SEA, SINKS, STUCK, WARY } from './ships';
+import { ASTERN, BACK_PACE, BACKS, BITE, BOW_ON, BUMP, CRAFT, FIGHT, FLEES, GAP, OARS_LEAST, PER_SQUAD, ROOM, SCRAPE, SEA, SINKS, STUCK, TOGETHER, WARY } from './ships';
 import type { Crossing, Foretold, Mark, Navy, Point, SeaEvent, SeaOrder, SeaSetup, Side, Squad, Strike, Vessel, Wind } from './types';
 
 export const DT = 1 / 30;
@@ -106,7 +106,9 @@ export class SeaBattle {
     if (q.target !== null && !foes.length) { q.target = null; q.course = []; }
     if (foes.length && q.course.length) { const f = foes[0]!; follow(lead, q.course, f, sin(f.heading) * f.speed * DT, cos(f.heading) * f.speed * DT); }
     passed(lead, q.course);
-    const rows = q.course.length > 0, head = rows ? toward(lead, carrot(lead, q.course)) : lead.heading;
+    const rows = q.course.length > 0, prey = foes.length ? this.prey(lead, 0, foes) : null, places = all.map((_, k): Point => { const [dx, dz] = slot(k), c = cos(lead.heading), n = sin(lead.heading); return [lead.x + dx * c + dz * n, lead.z - dx * n + dz * c]; });
+    // The three fight as one: until they are at the enemy the leader goes no faster than the others can close up.
+    const apart = all.reduce((most, s, k) => Math.max(most, k ? away(s, places[k]!) : 0), 0), fight = prey !== null && away(lead, [prey.x, prey.z]) < FIGHT, share = fight ? 1 : clamp(1.25 - apart / 80, 0.35, 0.92);
     all.forEach((s, k) => {
       if (s.backs > 0) { // its ram sticks, then it backs out
         s.backs -= DT;
@@ -115,14 +117,15 @@ export class SeaBattle {
         s.x += sin(s.heading) * s.speed * DT; s.z += cos(s.heading) * s.speed * DT;
         return;
       }
-      if (!rows && foes.length) return chase(s, this.prey(s, k, foes), this.wind, DT);
-      if (!k) return rows ? along(s, q.course, this.wind, DT) : this.wait(s);
-      // The others keep their place beside the leader, on his heading: ahead of it they row easy, behind it they pull.
-      const [dx, dz] = slot(k), c = cos(lead.heading), n = sin(lead.heading), at: Point = [lead.x + dx * c + dz * n, lead.z - dx * n + dz * c];
-      const off = (at[0] - s.x) * sin(s.heading) + (at[1] - s.z) * cos(s.heading), far = away(s, at);
-      if (!rows) { const near = far < 12; return row(s, near ? round(lead.heading - s.heading) > 0.1 || round(lead.heading - s.heading) < -0.1 ? lead.heading : null : toward(s, at), near ? 0.02 : Math.min(clamp(far / 60, 0.15, 0.8), able(s, at, this.wind)), this.wind, DT); }
-      const reach = 30 + Math.abs(lead.speed) * 4, aim: Point = [at[0] + sin(head) * reach, at[1] + cos(head) * reach];
-      row(s, toward(s, far > 90 ? at : aim), clamp(0.92 + off / 45, 0.35, 1), this.wind, DT);
+      if (!k) return rows ? along(s, q.course, this.wind, DT, share) : prey ? chase(s, prey, this.wind, DT, share) : this.wait(s);
+      const at = places[k]!, far = away(s, at);
+      // A mate goes for its own prey only near that prey and near its leader. Else it closes up.
+      if (!rows && foes.length) { const own = this.prey(s, k, foes); if (away(s, [own.x, own.z]) < FIGHT && away(s, [lead.x, lead.z]) < TOGETHER) return chase(s, own, this.wind, DT); s.room = 0; }
+      const goes = rows || prey !== null;
+      if (!goes) { const near = far < 12; return row(s, near ? Math.abs(round(lead.heading - s.heading)) > 0.1 ? lead.heading : null : toward(s, at), near ? 0.02 : Math.min(clamp(far / 60, 0.15, 0.8), able(s, at, this.wind)), this.wind, DT); }
+      // It keeps its place beside the leader, on his heading: ahead of it, it rows easy, behind it, it pulls.
+      const off = (at[0] - s.x) * sin(s.heading) + (at[1] - s.z) * cos(s.heading), reach = 30 + Math.abs(lead.speed) * 4, aim: Point = far > 45 ? at : [at[0] + sin(lead.heading) * reach, at[1] + cos(lead.heading) * reach];
+      row(s, toward(s, aim), Math.min(clamp(share + off / 45, 0.1, 1), able(s, aim, this.wind)), this.wind, DT);
     });
   }
 
