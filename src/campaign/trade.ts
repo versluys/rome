@@ -59,8 +59,8 @@ function bySea(l: Land, s: CampaignState, tin: FactionCode, copper: FactionCode,
   const by = waysBySea(l, s, { from: tin, to: copper })?.overland(start.hex), weigh = (p: Passage): number => p.cost * l.freight + p.water;
   const best = goals.flatMap(g => by?.(g.hex) ?? []).reduce<Passage | undefined>((a, b) => (a && weigh(a) <= weigh(b) ? a : b), undefined);
   if (!best) return undefined;
-  const way = best.hexes(), turns = turnsLeft(l, { from: tin, hex: start.hex, way, ship: best.ship }, seasonOf(s.turn)), region = l.placeById.get(`capital:${l.water.portAt.get(best.ship[1]!)!.region}`)!;
-  return turns === undefined ? undefined : { id: `${tin}-${copper}:sea`, name: `the sea way to the ${region.name} region`, between: [tin, copper], hexes: [start.hex, ...way], turns, price: freight(l, best.cost, LOAD[1] * BATCH.tin, best.water), used: false, ship: best.ship };
+  const way = best.hexes(), turns = turnsLeft(l, { from: tin, hex: start.hex, way, ship: best.ship }, seasonOf(s.turn)), port = (hex: string): string => l.placeById.get(`capital:${l.water.portAt.get(hex)!.region}`)!.name;
+  return turns === undefined ? undefined : { id: `${tin}-${copper}:sea`, name: `the sea way between ${port(best.ship[0]!)} and ${port(best.ship[1]!)}`, between: [tin, copper], hexes: [start.hex, ...way], turns, price: freight(l, best.cost, LOAD[1] * BATCH.tin, best.water), used: false, ship: best.ship };
 }
 /** The roads between one faction's tin and another's copper: the cheapest, then the cheapest that keeps out of the region the first runs through longest, and so on. */
 function between(l: Land, s: CampaignState, tin: FactionCode, copper: FactionCode): Ways {

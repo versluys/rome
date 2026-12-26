@@ -73,7 +73,7 @@ describe('by road or by sea', () => {
   });
   it('is in the list of ways, with its harbors, and is the one in use when it is the cheapest', () => {
     const list = (supply: object) => { const t = createCampaign(world({ road: true, supply })), { s } = game('basin'); return [t.sea!.lanes!(s), t.trade!.roads(s)] as const; }, [[lane], [road]] = list(RATES);
-    expect(lane).toMatchObject({ name: 'the sea way to the Seat basin region', used: true, ship: ['2,0', '40,0'], turns: 2 });
+    expect(lane).toMatchObject({ name: 'the sea way between Seat southland and Seat basin', used: true, ship: ['2,0', '40,0'], turns: 2 });
     expect(road).toMatchObject({ used: false }); expect(road).not.toHaveProperty('ship');
     expect(lane!.price).toBeLessThan(road!.price);
     expect(list({ ...RATES, sea: 60 }).map(x => x.map(r => r.used))).toEqual([[false], [true]]);
@@ -118,7 +118,7 @@ describe('an enemy fleet', () => {
     const { g, id, ahead } = scene('valley');
     float(g, fleet(900, 'valley', ahead)).do(end);
     expect(on(g).some(c => c.id === id)).toBe(false);
-    expect(told(g)[0]).toMatch(/^The Fleet 900 takes a ship of Tallas .+\. Its 4 tin goes to Seat valley\.$/);
+    expect(told(g)[0]).toMatch(/^The Fleet 900 takes a ship of Almadena bound for Tallas .+\. Its 4 tin goes to Seat valley\.$/);
     expect(g.s.economy!.stores!['capital:r-valley']!.tin).toBe(4);
   });
   it('leaves it alone when neither of them is the player, or when a fleet of the seller or the buyer guards the same water', () => {

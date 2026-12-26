@@ -371,7 +371,7 @@ At the end of a turn each faction that needs bronze sends for one load, by the s
 
 ### Metal by ship
 
-#316, second slice. Eric, Dec 25: finish the Phase 3 work. Rules only: nothing on the map shows a ship of these yet. The code is `src/campaign/cargo.ts`, and `offers` in `caravans.ts` asks it.
+#316, second slice. Eric, Dec 25: finish the Phase 3 work. The rules are in `src/campaign/cargo.ts`, and `offers` in `caravans.ts` asks it.
 
 - **A caravan may go by sea for part of its way:** by road to a harbor the seller holds, by ship to a harbor the buyer holds, and by road on from there. It is one caravan all the way, with one price. A faction that brings its own metal together may do the same. It can load at any harbor the seller holds and land at any the buyer holds, also one inside a river or a bay.
 - **Nobody builds or commands these ships.** They belong to the people of the harbors, the freight pays for them, and no order is about them. Tallas has no navy, and its harbor Lewiston can still load and land.
@@ -442,7 +442,7 @@ Before the books are closed at the end of a turn (`src/campaign/treasurer.ts`), 
 
 ## Ships
 
-Spiral 5, first slice (#316). Eric, Dec 24: "Set up subagents to start working on spiral 5 (naval)". Rules only: nothing is drawn, no panel asks for it. Trade ships came after it: "Metal by ship". **Not in it:** cities on islands and remote coast, naval supply, the lake fleet on Lake Pend Oreille.
+Spiral 5, first slice (#316). Eric, Dec 24: "Set up subagents to start working on spiral 5 (naval)". The map, the harbor panel and the drawing came on later branches, and trade ships after them: "Metal by ship". **Not in it:** cities on islands and remote coast, naval supply, the lake fleet on Lake Pend Oreille.
 
 **A campaign in which nobody builds a ship is exactly the campaign it was.** The state then has no `fleets` and no `shipyards`, and older saves load as they are.
 

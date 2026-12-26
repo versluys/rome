@@ -188,7 +188,7 @@ function moveOn(l: Land, start: CampaignState, c: Caravan, news?: News): { s: Ca
   const lost = (x: Caravan, a: CampaignArmy | CampaignFleet): { s: CampaignState } => {
     const to = held(l, s, a.faction).reduce<Place | undefined>((p, q) => (p && apart(p.hex, x.hex) <= apart(q.hex, x.hex) ? p : q), undefined);
     if (to) s = stock(s, to.id, c.load);
-    if (a.faction === s.player) tell('raided', x.hex, `The ${a.name} takes a ${what(x)} of ${FACTION_NAMES[c.to]} ${where(x)}. Its ${text} ${to ? `goes to ${to.name}` : 'is lost'}.`);
+    if (a.faction === s.player) tell('raided', x.hex, `The ${a.name} takes a ${what(x)} of ${FACTION_NAMES[c.from]}${c.to === c.from ? '' : ` bound for ${FACTION_NAMES[c.to]}`} ${where(x)}. Its ${text} ${to ? `goes to ${to.name}` : 'is lost'}.`);
     // He knows where his caravan was, but only whom he can see.
     else if (mine) tell('taken', x.hex, `The ${what(x)} with ${text} for ${goalName()} is taken ${where(x)}${eyes(l, s)(a.hex) ? ` by the ${a.name}` : ''}.`);
     return { s };
