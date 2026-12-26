@@ -503,6 +503,8 @@ export interface ShipView {
   readonly t: string;
   readonly label: string;
   readonly coin: number;
+  /** Taken from the stores of the region's capital when it is laid down, as for soldiers. Missing when it needs none. */
+  readonly bronze?: number;
   /** Rowers and marines, from the region's pool. */
   readonly men: number;
   /** Eaten by the crew every turn. */
