@@ -18,25 +18,25 @@ import dsp
 from dsp import SR
 from sources import get
 
-CANDIDATES = {
-    "horses": [547967, 527430, 583261, 175356, 564628, 347036, 275388],
-    "blow": [211450, 369711, 343164, 325267, 325271, 250539, 389811, 504626, 346695, 266346, *range(569714, 569724)],
-    "drops": [587443, 344420, 477435, 830152, 204363],
-    "crowd": [521830, 521831, 521832, 101871, 395583, 491405, 173945, 173944, 435716, 57204, 274510, 391364, 214147, 324756],
-    "one man": [325548, 556976, 221544, 128227, 610998, 256603, 218895, 257706, 527737, 511023, 474651, 319139, 342229, 460036, 877934, 427972, 839522, 874593, *range(547198, 547210)],
-    "bows": [394180, 394178, 384918, 384917, 384916, 384915, 536068, 222608, 534945, 534948],
-    "arrows": [388036, 384908, 384909, 384910, 384911, 384912, 384913, 384914, 521242, 321129, 708223, 179996, 174633, 79391, 427823, 352719, 60013, 788990],
-    "running": [612143, 361172, 326640, 719572],
-    "wind": [146436, 215853, 620099, 620100, 666175, 454364, 843069, 845415],
+CANDIDATES = {          # those of Spiral 4, the campaign map. The lists for the battle are in git at 0c3f663
+    "wind": [156414, 135193, 321412, 759918, 816725, 402710, 802493, 724100],
+    "winter": [454365, 117513, 754256, 720876, 259968, 344887, 645305],
+    "forest": [390740, 202989, 86345, 181801, 73708, 670307, 655501, 720450],
+    "surf": [361824, 238507, 717145, 717146, 717147, 426074, 577324, 574545, 866070, 209355, 412308],
+    "storm": [867645, 441008, 426076, 574548, 706466, 857837, 207143, 868990],
+    "river": [414905, 394097, 588180, 831414, 454154, 557170, 869104],
+    "flocks": [583401, 192035, 234879, 197103, 87306, 755876, 88423, 583051, 613869, 424790, 703642],
+    "boats": [478973, 509322, 509323, 588308, 265553, 252670, 851577],
+    "anvil": [137836, 321889, 640197, 254370, 434339, 103071, 363169],
+    "beasts": [705300, 246406, 722658, 411815],
+    "carts": [518790, 443055, 36139, 36140, 173121],
+    "creaks": [397620, 577648, 541322, 478667, 726217],
+    "small": [704935, 452621, 565699, 565700, 341513, 734550, 393909, 774269, 519645, 621939],
 }
-WHOLE = ("horses", "crowd", "running", "wind")          # these get a line of levels over time as well
-
-
-SEARCHES = """high altitude wind|mountain top wind|wind open plain|desert wind|cold winter wind|blizzard wind snow|wind pine trees
-wind conifer forest|spruce fir wind|wind in trees no birds|ocean surf beach|pacific ocean waves|distant surf|stormy sea waves|rough sea|storm ocean waves rocks
-wide river flowing|big river water|river rapids|blacksmith anvil hammer|forge hammering|wooden cart wheels|horse drawn wagon|ox cart|oxen
-cattle walking hooves|horse walking slow dirt|wood creaking axle|rowing boat oars|galley rowing|oar splash|wooden ship creaking|boat hull creak water|sailing ship creak
-goat bleating|sheep flock|chickens farm|donkey|medieval market|village ambience|street market crowd|reenactment camp|coins purse|leather slap|wood tap|staff hit wooden floor|stick on wood board|crowd cheering men|hammering wood carpenter|cow mooing""".replace("\n", "|").split("|")
+WHOLE = ("wind", "winter", "forest", "surf", "storm", "river", "flocks", "boats", "carts")          # long recordings: judged by their steadiest stretch
+BANDS = ((100, 400), (400, 1200), (1200, 3500), (3500, 9000))
+SEARCHES = """horse walk|horse hooves|hooves|horse walking|cow walking|cows|wagon|cart wheel|wheelbarrow wood|cart gravel|rowboat|rowing|paddle water|water splash small|wood creak|rope creak|boat creak
+wood stress creak|wind grass|wind mountain|wind bare trees|snowstorm|arctic wind|wind plains prairie|axe chopping wood|hammer nail wood|wood knock|wooden box hit|medieval village|old market people|crowd murmur outdoor|waves distance|wind conifers|raven call""".replace("\n", "|").split("|")
 
 
 def search():
@@ -94,6 +94,48 @@ def events(x, gap=0.12):
     return [(a * k, (b + 1) * k, float(e[a:b + 1].max())) for a, b in out if b - a >= 1]
 
 
+def levels(x):
+    """Level in dB of each quarter second in each of BANDS."""
+    k = SR // 4
+    out = []
+    for lo, hi in BANDS:
+        y = dsp.filt(dsp.filt(x, "highpass", lo, 3), "lowpass", hi, 3)
+        out.append(10 * np.log10((y[:len(y) // k * k].reshape(-1, k) ** 2).mean(1) + 1e-12))
+    return np.array(out)
+
+
+def stands_out(x):
+    """How far the loudest quarter second of a bed of sound rises over its usual level, in each band, in dB: a
+    moment that rises far is one the ear will know again when a loop comes round."""
+    e = levels(x)
+    return [round(float(v), 1) for v in e.max(1) - np.median(e, 1)]
+
+
+def steadiest(x, seconds=26, step=2.0, best=3):
+    """The stretches of a long recording in which nothing stands out: start, worst rise in each band, spread."""
+    e, n, got = levels(x), int(seconds * 4), []
+    for i in range(0, max(1, e.shape[1] - n), int(step * 4)):
+        w = e[:, i:i + n]
+        rise = w.max(1) - np.median(w, 1)
+        got.append((float(rise.max() + np.std(w, 1).mean()), i / 4, [round(float(v), 1) for v in rise], round(float(np.std(w, 1).mean()), 1)))
+    got.sort()
+    out = []
+    for g in got:
+        if all(abs(g[1] - o[1]) > seconds / 2 for o in out):
+            out.append(g)
+    return out[:best]
+
+
+def ringing(x):
+    """The frequencies over 300 Hz that stand most over their neighbours: a hum, a cricket, a bird."""
+    from scipy import ndimage, signal
+    f, p = signal.welch(x, SR, nperseg=8192)
+    d = 10 * np.log10(p + 1e-20)
+    d = d - ndimage.median_filter(d, 61)
+    d[(f < 300) | (f > 10000)] = -99
+    return [(round(float(f[i])), round(float(d[i]), 1)) for i in np.argsort(d)[::-1][:2]]
+
+
 def look(cache):
     for group, ids in CANDIDATES.items():
         print(f"\n### {group}", flush=True)
@@ -115,14 +157,18 @@ def look(cache):
                     time.sleep(1)
                 x = dsp.load(f)
                 print(f"  sha {hashlib.sha256(f.read_bytes()).hexdigest()} | {len(x) / SR:.2f} s | peak {20 * np.log10(np.abs(x).max() + 1e-9):.1f} dB | middle, share: {about(x)}")
-                ev = events(x)
+                if group in WHOLE:
+                    x = x[:420 * SR]
+                    e = levels(x)
+                    print("  bands, dB:", [round(float(v)) for v in np.median(e, 1)], "| rings at [Hz, dB]:", ringing(x), "| steadiest [score, at s, rise by band, spread]:", steadiest(x))
+                ev = events(x) if len(x) < 200 * SR else []
                 print(f"  {len(ev)} sounds [at s, length s, dB, middle Hz, share %, pitch Hz, clear]:")
-                rows = [f"{a / SR:.2f} {(b - a) / SR:.2f} {db:.0f} {about(x[a:b])[0]} {about(x[a:b])[1]} {pitch_of(x[a:b])[0]} {pitch_of(x[a:b])[1]}" for a, b, db in ev[:60]]
+                rows = [f"{a / SR:.2f} {(b - a) / SR:.2f} {db:.0f} {about(x[a:b])[0]} {about(x[a:b])[1]} {pitch_of(x[a:b])[0]} {pitch_of(x[a:b])[1]}" for a, b, db in ev[:36]]
                 for i in range(0, len(rows), 5):
                     print("   " + " | ".join(rows[i:i + 5]))
                 if group in WHOLE:
                     k = SR // 2
-                    print("  each half second, dB and middle Hz: " + " ".join(f"{10 * np.log10(np.mean(x[i:i + k] ** 2) + 1e-12):.0f}/{about(x[i:i + k])[0]}" for i in range(0, min(len(x) - k, 120 * k), k)))
+                    print("  each half second, dB and middle Hz: " + " ".join(f"{10 * np.log10(np.mean(x[i:i + k] ** 2) + 1e-12):.0f}/{about(x[i:i + k])[0]}" for i in range(0, min(len(x) - k, 80 * k), k)))
             except Exception as e:
                 print(f"  {n}: {type(e).__name__}: {e}")
             time.sleep(1.5)
