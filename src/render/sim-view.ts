@@ -61,9 +61,9 @@ export function bannerHolder(u: UnitView): BannerHolder | null {
 }
 
 /** A missile in flight. kind 0 is an arrow, 1 a javelin. */
-export interface Projectile { readonly x: number; readonly y: number; readonly z: number; readonly vx: number; readonly vy: number; readonly vz: number; readonly kind: 0 | 1 }
+export interface Projectile { readonly x: number; readonly y: number; readonly z: number; readonly vx: number; readonly vy: number; readonly vz: number; readonly kind: 0 | 1 | 2 }
 /** A missile that landed this tick and stays in the ground. */
-export interface StuckMissile { readonly x: number; readonly y: number; readonly z: number; readonly yaw: number; readonly pitch: number; readonly kind: 0 | 1 }
+export interface StuckMissile { readonly x: number; readonly y: number; readonly z: number; readonly yaw: number; readonly pitch: number; readonly kind: 0 | 1 | 2 }
 
 export interface BattleStateView extends BattleState {
   readonly units: readonly UnitView[];

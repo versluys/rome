@@ -44,7 +44,7 @@ export class Near {
   /** A man of unit k has shot. */
   shot(k: number, s: SoldierView): void {
     const v = this.volleys[k]; if (!v) return;
-    if (!v.n) { v.x = v.z = 0; v.wait = Math.max(GATHER, v.rest); v.kind = s.u.T.mis!.kind; }
+    if (!v.n) { v.x = v.z = 0; v.wait = Math.max(GATHER, v.rest); v.kind = s.u.T.mis!.kind ? 1 : 0; }
     v.n++; v.x += s.x; v.z += s.z;
   }
 

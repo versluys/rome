@@ -1,6 +1,6 @@
 # Elite units: options
 
-Status: **waiting for Eric's picks** (issue #359, step 2). Nothing here is built, and no number here is in `src/data/`.
+Status: **picked.** Eric, Dec 26: "All four picks: A, D, G and J, one per general. Horse archers come last, they need a new rule." So Long Bolts, Whistling Bows, Sealed Men and the Mourned, and each general may lead one elite unit. They stand in `src/data/units.ts` (issue #359, step 2). The rest of this page is what Eric chose from.
 
 One new unit for each faction, that only a city with a forge of level 2 can train.
 

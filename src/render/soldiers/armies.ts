@@ -218,15 +218,15 @@ export class Armies {
     // missiles in flight
     const cnt = [0, 0];
     for (const p of S.proj) {
-      const m = this.flyM[p.kind]; if (cnt[p.kind]! >= m.cap) continue;
+      const kind = p.kind ? 1 : 0, m = this.flyM[kind]; if (cnt[kind]! >= m.cap) continue; // A bolt looks like a javelin until it has a shape of its own (#359).
       const hv = Math.hypot(p.vx, p.vz);
-      setYP(m.buf, cnt[p.kind]!++ * 16, p.x, p.y, p.z, Math.atan2(p.vx, p.vz), -Math.atan2(p.vy, hv));
+      setYP(m.buf, cnt[kind]!++ * 16, p.x, p.y, p.z, Math.atan2(p.vx, p.vz), -Math.atan2(p.vy, hv));
     }
     for (let k = 0; k < 2; k++) { const m = this.flyM[k]!.mesh, c = cnt[k]!; m.thinInstanceCount = c; m.isVisible = c > 0; if (c) m.thinInstanceBufferUpdated('matrix'); }
     // missiles stuck in the ground: a ring buffer per kind, oldest overwritten first
     if (S.newStuck.length) {
       for (const a of S.newStuck) {
-        const m = this.stuckM[a.kind], i = this.stuckN[a.kind] % m.cap; this.stuckN[a.kind]++;
+        const kind = a.kind ? 1 : 0, m = this.stuckM[kind], i = this.stuckN[kind] % m.cap; this.stuckN[kind]++;
         const L = a.kind ? 0.5 : 0.3;
         setYP(m.buf, i * 16, a.x - Math.sin(a.yaw) * Math.cos(a.pitch) * L, a.y + Math.sin(a.pitch) * L, a.z - Math.cos(a.yaw) * Math.cos(a.pitch) * L, a.yaw, a.pitch);
       }

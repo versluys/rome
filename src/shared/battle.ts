@@ -22,7 +22,8 @@ export interface MissileStats {
   /** Shots per soldier. */ readonly ammo: number;
   /** Seconds between shots. */ readonly reload: number;
   /** Projectile horizontal speed in m/s. */ readonly hs: number;
-  /** Projectile model: 0 arrow, 1 javelin. */ readonly kind: 0 | 1;
+  /** Projectile model: 0 arrow, 1 javelin, 2 the heavy bolt of a machine (#359). */ readonly kind: 0 | 1 | 2;
+  /** Shoots while it rides and keeps its distance (#359): it does not have to halt, and draws away from whoever comes near. Mounted units only. */ readonly riding?: true;
 }
 
 /**
@@ -35,6 +36,7 @@ export interface UnitCost {
   /** Grain eaten per campaign turn while the unit exists. */ readonly grain: number;
   /** Men drawn from the recruiting region's manpower pool. Usually equal to the unit's men. */ readonly manpower: number;
   /** Bronze to arm the unit at full strength (#283). Missing means none. Replacing losses costs the same share, rounded up. */ readonly bronze?: number;
+  /** Arms and armor the same way, for an elite (#359). It wears them already, so a forge can give it no kit on top. */ readonly arms?: number; readonly armor?: number;
 }
 
 /** Full battle and cost profile of one unit type. Owned by the Unit Designer (src/data/units.ts). */
@@ -69,6 +71,10 @@ export interface UnitType {
    * spear block with a strong front that turns slowly and breaks if flanked (rule R10, issue #11).
    */
   readonly special?: SpecialFormation;
+  /**
+   * One of the four elites (#359; Eric, Dec 26: "A, D, G and J, one per general"). Only a city with a forge of level 2 trains it, and each general leads one at most.
+   */
+  readonly elite?: true;
   /**
    * Charge weight, for mounted units only (rule R11, issue #11): heavy cavalry hits harder and
    * beats light cavalry head-on; light cavalry is faster and escapes. Missing means light.
