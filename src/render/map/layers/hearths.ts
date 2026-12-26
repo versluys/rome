@@ -15,7 +15,7 @@ import { isCraft } from '../settlements/crafts';
 import { GROUP, markBuildings, type MapContext } from './layer';
 
 /** Billows on their way from one chimney, and how long one takes, seconds. */
-const BILLOWS = 8, WAY_S = 8;
+const BILLOWS = 9, WAY_S = 8;
 const SMOKE: Readonly<Record<'sooty' | 'pale', readonly [Rgb, Rgb]>> = { sooty: [rgb('#4b423c'), rgb('#aaa198')], pale: [rgb('#857d75'), rgb('#dcd7d0')] };
 /** A fire comes up and goes out in about this time, seconds. */
 const KINDLE_S = 1.6;
@@ -83,7 +83,7 @@ export class Hearths {
         const [x, z] = at(q.at[0], q.at[2] - (q.up ? 0 : 0.035)), y = on.y + (q.at[1] + (q.up ? 0.012 : 0)) * on.k, w = q.w, h = q.h * on.k, p = on.phase * 40 + j * 2.1;
         const flick = 0.9 + 0.07 * Math.sin(this.t * 5.3 + p) + 0.05 * Math.sin(this.t * 11.7 + p * 1.7);
         this.gm.set([w * on.c, 0, w * on.s, 0, ...(q.up ? [-q.h * on.s, 0, q.h * on.c] : [0, h, 0]), 0, 0, on.k, 0, 0, x, y, z, 1], e * 16);
-        this.gc.set([flick, flick * (q.soft ? 0.8 : 1), flick * (q.soft ? 0.55 : 1), heat * (q.soft ? 0.42 * flick : 1)], e * 4);
+        this.gc.set([flick, flick * (q.soft ? 0.8 : 1), flick * (q.soft ? 0.55 : 1), heat * (q.soft ? 0.72 * flick : 1)], e * 4);
         e++;
       });
     }
