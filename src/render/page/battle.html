@@ -5,6 +5,7 @@
     <div class="pr"><span class="lb tipt">Strength</span><b id="bS" class="t0">100%</b><div class="track thin"><i id="bBar" class="f0" style="width:50%"></i><i id="rBar" class="f1" style="width:50%"></i></div><b id="rS" class="t1">100%</b></div>
     <div class="pr stands" id="stands" data-tip="None of its units breaks before half of its men are dead, whatever the odds. After that they may." hidden><span id="bStand" class="t0"></span><span id="rStand" class="t1"></span></div>
   </div>
+  <div id="setBar" class="panel" hidden><b>Your army</b><span class="tipm" role="button" tabindex="0" aria-label="What this means" data-tip="Put your units where you want them inside the marked zone. Drag one, or several you have selected. Turn, widen or close them up with the orders below. Nobody walks: they stand there at once. The enemy waits until you begin."></span><button id="sReset" data-tip="Back to the layout your army came with">Reset</button><button id="sBegin" class="pri">Begin battle</button></div>
   <div class="clock panel"><b id="rpTag" class="rptag" data-tip="The battle again, from its start. You can look around and change the speed, but not give orders." hidden>Replay</b><span id="clock">0:00</span>
     <button id="spPause" data-sp="0" aria-label="Pause">II</button><button data-sp="1" class="on">1x</button><button data-sp="2">2x</button><button data-sp="4">4x</button>
     <button id="restart">Restart</button><button id="bResults" hidden data-tip="Show the battle results again">Results</button><button id="rpExit" class="rpexit" hidden data-tip="Leave the replay and go back to the results">Exit replay</button><button id="bKeys" aria-label="Controls and orders">?</button>
@@ -35,7 +36,7 @@
     <div class="b0"><b class="tipt" tabindex="0" data-tip="Fewer men, better armour, steadier nerves.">River Republic</b><br>You. Legate Cassian and his mounted guard, 3 legions of heavy infantry, 2 bowmen, 2 javelin skirmishers.</div>
     <div class="b1"><b class="tipt" tabindex="0" data-tip="The warbands hit hard on the charge and can lock shields.">Highland Clans</b><br>AI. Chief Brannoc and his riders, 3 big warbands, 2 archer units, 2 javelin skirmishers.</div>
   </div>
-  <div class="act"><button class="pri" id="bBegin">Begin battle</button><button id="bWatch" data-sandbox>Watch AI vs AI</button><button id="bHow" aria-label="Controls and orders" data-tip="How to select, move and fight, and how a battle is won.">?</button><a class="btn" href="/play" data-sandbox>Campaign</a></div>
+  <div class="act"><button class="pri" id="bBegin">Begin battle</button><button id="bSetup" data-tip="Place your units yourself before the battle starts. Begin battle keeps the layout they come with." hidden>Set up your army</button><button id="bWatch" data-sandbox>Watch AI vs AI</button><button id="bHow" aria-label="Controls and orders" data-tip="How to select, move and fight, and how a battle is won.">?</button><a class="btn" href="/play" data-sandbox>Campaign</a></div>
 </div></div>
 <div id="keysOv" class="ov hide" role="dialog" aria-modal="true" aria-label="Controls"><div class="box panel keysbox">
   <div class="khead"><h1>Controls</h1><span class="kprof">Mouse follows <span class="tipm" role="button" tabindex="0" aria-label="What this means" data-tip="Touch gestures and the keys work in both. Your choice is remembered on this device."></span><button id="kDesk">Mouse and keyboard</button><button id="kTouch">Touch</button></span><button id="kEdge">Edge scrolling: on</button><button id="kClose">Close</button></div>
@@ -51,4 +52,5 @@
 <div id="aarOv" class="ov hide" role="dialog" aria-modal="true" aria-label="After-action report"><div class="box panel aarbox" id="aarBox"></div></div>
 <div id="selBox" hidden></div>
 <div id="hoverTip" class="panel" hidden></div>
+<div id="placeTip" class="panel" hidden></div>
 <div id="loading">Mustering the legions<small id="ldMsg">Loading the 3D engine</small></div>

@@ -10,6 +10,7 @@
 //   Right click    the selected units turn to face the spot (or the unit) under the cursor, where they stand.
 //                  With nothing selected, a unit's card.
 //   Middle drag    move the map. The wheel zooms toward the cursor; Q and E turn the view.
+//   Before the battle, while he sets up his army (#124), a left drag on a unit of his moves it.
 //   Alt drag (any button) or Ctrl + left drag turns and tilts the view.
 
 /** What is under the cursor when a button is let go. x and z are the ground spot (for a unit
@@ -86,7 +87,7 @@ export function clickIntent(c: ClickRecord, ctx: ClickContext): ClickIntent {
 }
 
 /** What a held button does once the mouse has moved far enough to count as a drag. */
-export type DragMode = 'box' | 'line' | 'rotate' | 'pan';
+export type DragMode = 'box' | 'line' | 'place' | 'rotate' | 'pan';
 
 export interface DragContext {
   /** Alt was held when the button went down. */ readonly alt: boolean;
@@ -94,6 +95,7 @@ export interface DragContext {
   /** The battle has begun: orders and selection work. */ readonly live: boolean;
   /** Units that can take orders are selected and the press started on the ground. */ readonly canLine: boolean;
   /** In first person: a left drag turns the view, since there is no box to draw from inside a unit (#227). */ readonly look?: boolean;
+  /** Setting up the army (#124), and the press began on a unit of his. */ readonly own?: boolean;
 }
 
 /** The mode a press starts in: middle and Alt presses drag the view at once, others wait to see. */
@@ -105,7 +107,7 @@ export function pressMode(button: number, ctx: Pick<DragContext, 'alt' | 'ctrl'>
 
 /** The mode a press becomes when the mouse moves past the drag threshold. */
 export function dragMode(button: number, ctx: DragContext): DragMode {
-  if (button === 0) return ctx.ctrl ? 'rotate' : ctx.live && !ctx.look ? 'box' : 'pan';
+  if (button === 0) return ctx.ctrl ? 'rotate' : ctx.own ? 'place' : ctx.live && !ctx.look ? 'box' : 'pan';
   if (button === 2) return ctx.canLine ? 'line' : 'rotate';
   return ctx.alt || ctx.ctrl ? 'rotate' : 'pan';
 }

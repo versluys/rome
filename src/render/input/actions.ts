@@ -16,6 +16,8 @@ import { bannerHolder, type UnitView } from '../sim-view';
 import type { Armies } from '../soldiers/armies';
 import type { Banners } from '../soldiers/banners';
 import { angleTo, type Placement } from './formation-drag';
+import { outlineOf, seatShift, spotOf, within, type Spot } from './placing';
+import { OUTSIDE, simPlaces } from './placer';
 
 export interface BattleActions {
   // Selection
@@ -54,6 +56,11 @@ export interface BattleActions {
   /** Testudo, shield wall or phalanx, whichever the selected units can form. */ toggleSpecial(): void;
   /** Send each unit to its placement from a right-drag: move, turn to face, set its front rank. */ deploy(ps: readonly Placement[], run: boolean): void;
 
+  // Setting up the army before the battle (#124). Then every order above that places or shapes a unit shows at once.
+  /** Close the first card and let the player place his units inside his zone. */ setUp(): void;
+  /** Stand each unit on its spot, at once. */ place(spots: readonly Spot[]): void;
+  /** Back to the layout the army came with. */ resetLayout(): void;
+
   // Selection helpers for the mouse and keyboard
   /** Select these units (a drag box); with add, keep the current selection too. */ selectUnits(units: readonly UnitView[], add: boolean): void;
   /** Remember the selection as control group n (1 to 9). */ saveGroup(n: number): void;
@@ -89,10 +96,14 @@ export interface BattleActions {
 export interface ActionDeps {
   readonly session: Session; readonly sel: Selection; readonly hud: Hud; readonly camera: BattleCamera;
   readonly minimap: Minimap; readonly marker: OrderMarker; readonly armies: Armies; readonly banners: Banners;
+  /** The player begins (true) or ends (false) setting up his army (#124). */ placing?(on: boolean): void;
   /** The player has sent units to these spots: show what stands in their way there (#229). */ ordered?(spots: readonly { readonly x: number; readonly z: number }[]): void;
 }
 
 const SPEEDS = [1, 2, 4];
+
+/** The sim knows where this player may set up his army (#124). */
+export const canSetUp = (session: Pick<Session, 'S' | 'me'>): boolean => !!SIM.placeAt && !!SIM.orderPlace && !!session.S.zones?.[session.me];
 
 export function createActions(d: ActionDeps): BattleActions {
   const { session, sel, hud, camera, minimap, marker } = d;
@@ -116,6 +127,7 @@ export function createActions(d: ActionDeps): BattleActions {
     if (camera.closest && factor < 1 && session.S.started && toRide()) { if (pushIn.push(1 / factor, now)) a.toggleFirstPerson(); return true; }
     return false;
   };
+  const setPlacing = (on: boolean): void => { if (session.placing === on) return; session.placing = on; d.placing?.(on); };
   const a: BattleActions = {
     select(u) { sel.clear(); sel.add(u); refresh(); },
     addToSelection(u) { sel.add(u); refresh(); },
@@ -124,10 +136,25 @@ export function createActions(d: ActionDeps): BattleActions {
     selectNone() { sel.clear(); refresh(); },
     inspect(u) { hud.toast(`${u.name}: ${u.n} men, ${u.mlabel}`); },
 
-    move(x, z, run) { const us = ready(); if (!us.length) return; SIM.orderMove(us, x, z, run); marker.show(x, z, false); d.ordered?.([{ x, z }]); },
-    attack(target) { const us = ready(); if (!us.length) return; SIM.orderAttack(us, target); marker.show(target.mx, target.mz, true); hud.toast(`Attack ${target.name}`); },
+    move(x, z, run) {
+      const us = ready(); if (!us.length) return;
+      if (session.placing) {
+        // A click has no preview to show where the units will end up, so outside the zone it does nothing but say so.
+        const zone = session.S.zones?.[session.me], at = us.map(spotOf); if (!zone) return;
+        if (!within(session.mayStand, x, z)) { hud.toast(OUTSIDE); return; }
+        const mid = (k: 'x' | 'z'): number => at.reduce((s, p) => s + p[k], 0) / at.length;
+        a.place(seatShift(at, x - mid('x'), z - mid('z'), zone, simPlaces(session)));
+        return;
+      }
+      SIM.orderMove(us, x, z, run); marker.show(x, z, false); d.ordered?.([{ x, z }]);
+    },
+    attack(target) {
+      const us = ready(); if (!us.length) return;
+      if (session.placing) { a.inspect(target); return; }
+      SIM.orderAttack(us, target); marker.show(target.mx, target.mz, true); hud.toast(`Attack ${target.name}`);
+    },
     charge(target) {
-      const us = ready(); if (!us.length || !SIM.active(target)) return;
+      const us = ready(); if (!us.length || !SIM.active(target) || session.placing) return;
       // Two existing orders in the same tick: a move at the run sets the units running, and the attack
       // that replaces it keeps their pace (orderAttack leaves running alone). Units already in melee
       // skip the move, which would pull them out of the fight first.
@@ -148,7 +175,7 @@ export function createActions(d: ActionDeps): BattleActions {
       }
       if (n) hud.toast('Turn to face');
     },
-    halt() { const us = ready(); if (us.length) SIM.orderHalt(us); },
+    halt() { const us = ready(); if (us.length && !session.placing) SIM.orderHalt(us); },
     toggleRun() { const us = ready(); if (!us.length) return; SIM.setRun(us, !us.every(u => u.runToggle)); refresh(); },
     toggleGuard() { const us = ready(); if (!us.length) return; SIM.setGuard(us, !us.every(u => u.guard)); refresh(); },
     toggleLoose() { const us = ready().filter(u => u.T.cls !== 'cap'); if (!us.length) return; SIM.setLoose(us, !us.every(u => u.loose && u.form === 'normal')); refresh(); },
@@ -168,14 +195,14 @@ export function createActions(d: ActionDeps): BattleActions {
     rally() {
       // The same conditions under which the Rally button is enabled, so a hotkey never logs an order that cannot act.
       const S = session.S, me = session.me, cu = S.captain[me];
-      if (!cu || cu.state !== 'ready' || !bannerHolder(cu) || S.rallyCd[me] > 0) return;
+      if (!cu || cu.state !== 'ready' || !bannerHolder(cu) || S.rallyCd[me] > 0 || session.placing) return;
       SIM.captainRally(me); hud.refreshRally();
     },
     nextWave() {
       const w = waveOf(SIM, session.me); if (!w) return;
       SIM.orderNextWave?.(session.S.units.filter(u => u.side === session.me)); hud.toast(waveSaid(w)); hud.refreshWave();
     },
-    toggleAuto() { const me = session.me; SIM.setAI(me, !session.S.aiSides[me]); refresh(); hud.toast(session.S.aiSides[me] ? 'The AI now commands your army' : 'You have command'); },
+    toggleAuto() { if (session.placing) return; const me = session.me; SIM.setAI(me, !session.S.aiSides[me]); refresh(); hud.toast(session.S.aiSides[me] ? 'The AI now commands your army' : 'You have command'); },
     toggleSpecial() {
       const us = ready();
       if (us.some(u => u.T.special === 'testudo')) a.toggleTestudo();
@@ -186,6 +213,7 @@ export function createActions(d: ActionDeps): BattleActions {
       const byId = new Map(ready().map(u => [u.id, u]));
       for (const p of ps) {
         const u = byId.get(p.id); if (!u) continue;
+        if (session.placing) { SIM.orderPlace?.(u, p.x, p.z, p.face, p.files); continue; }
         const files = u.curFiles || u.files;
         if (p.files !== files) SIM.setWidth([u], p.files - files);
         SIM.orderMove([u], p.x, p.z, run);
@@ -193,8 +221,27 @@ export function createActions(d: ActionDeps): BattleActions {
         const da = angleTo(u.ta, p.face);
         if (Math.abs(da) > 1e-3) SIM.turnUnits([u], da);
       }
-      if (ps.length) { const m = ps[Math.floor(ps.length / 2)]!; marker.show(m.x, m.z, false); d.ordered?.(ps); }
+      if (ps.length && !session.placing) { const m = ps[Math.floor(ps.length / 2)]!; marker.show(m.x, m.z, false); d.ordered?.(ps); }
       refresh();
+    },
+
+    setUp() {
+      const S = session.S; if (S.started || !canSetUp(session)) return;
+      const mine = S.units.filter(u => u.side === session.me), mean = (k: 'cx' | 'cz'): number => mine.reduce((s, u) => s + u[k], 0) / mine.length;
+      session.mayStand = outlineOf(S.zones![session.me], S.walls, { x: mean('cx'), z: mean('cz') });
+      hideStart(); setPlacing(true); refresh(); hud.update();
+    },
+    place(spots) {
+      if (!session.placing) return;
+      const byId = new Map(ready().map(u => [u.id, u]));
+      for (const p of spots) { const u = byId.get(p.id); if (u && Math.hypot(p.x - u.cx, p.z - u.cz) > 0.05) SIM.orderPlace?.(u, p.x, p.z); }
+      refresh();
+    },
+    resetLayout() {
+      if (!session.placing) return;
+      session.resetLayout(); sel.follow(session.S.units);
+      for (const [n, us] of groups) groups.set(n, us.map(u => session.S.units[u.id]!));
+      d.armies.rebuild(session.S, d.banners); hud.buildCards(); refresh(); hud.update();
     },
 
     selectUnits(units, add) {
@@ -242,20 +289,23 @@ export function createActions(d: ActionDeps): BattleActions {
     leaveFirstPerson() { camera.leaveFirstPerson(); },
 
     setSpeed(v) { session.speed = v; hud.showSpeed(v); },
-    togglePause() { a.setSpeed(session.speed ? 0 : 1); },
+    togglePause() { if (!session.placing) a.setSpeed(session.speed ? 0 : 1); },
     speedStep(dir) {
+      if (session.placing) return;
       const i = SPEEDS.indexOf(session.speed);
       if (session.speed === 0) a.setSpeed(1);
       else a.setSpeed(SPEEDS[Math.max(0, Math.min(SPEEDS.length - 1, (i < 0 ? 0 : i) + dir))]!);
       hud.toast(`Speed ${session.speed}x`);
     },
     begin(auto) {
+      setPlacing(false);
       SIM.setAI(session.me, auto);
       // The sim gives side 1 to the AI unless told otherwise. When that is the player's, the AI takes side 0.
       if (session.me === 1) SIM.setAI(0, true);
       SIM.start(); hideStart(); a.setSpeed(1); refresh(); if (auto) hud.toast('Watching the AI fight');
     },
     restart() {
+      setPlacing(false);
       session.reinit(); sel.clear(); groups.clear(); hud.reset();
       d.armies.rebuild(session.S, d.banners); hud.buildCards(); refresh(); hud.update(); a.setSpeed(1);
       camera.reset();

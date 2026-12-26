@@ -1739,6 +1739,60 @@
           ]
         }
       ]
+    },
+    "347": {
+      "changed": [
+        "Before a battle you can press Set up your army and place your units yourself, inside the marked zone. They stand there at once.",
+        "Drag one unit or several. Turn, widen and formations work as in battle. On the phone, tap a unit first and then drag it."
+      ],
+      "watch": [
+        "Move a few units and begin. Then try a city or a pass: a unit that does not fit goes to the nearest place where it does.",
+        "The size of your zone, and how near to the enemy it lets you stand."
+      ],
+      "questions": [
+        {
+          "id": "setup-drag",
+          "type": "scale",
+          "ref": "changed.1",
+          "text": "How did placing your units feel?",
+          "low": "I fought the controls",
+          "high": "They went where I wanted"
+        },
+        {
+          "id": "setup-zone",
+          "type": "choice",
+          "ref": "watch.1",
+          "text": "Is the zone the right size?",
+          "options": [
+            "Yes",
+            "Too small",
+            "Too large",
+            "Too near to the enemy"
+          ]
+        },
+        {
+          "id": "setup-overlap",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "Should two of your units be able to stand on the same spot?",
+          "options": [
+            "Yes, leave it",
+            "No, keep them apart",
+            "I did not notice"
+          ]
+        },
+        {
+          "id": "setup-use",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "Would you set up your army before most battles?",
+          "options": [
+            "Yes",
+            "Only the important ones",
+            "No, the usual layout is fine"
+          ]
+        }
+      ]
     }
   }
 }
