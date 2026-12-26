@@ -79,11 +79,19 @@ export interface UnitType {
   readonly cost?: UnitCost;
 }
 
+/**
+ * What a forge gave a unit on top of what its type wears (#359). `arms`: better swords and spearheads, so it hits harder.
+ * `armor`: mail and plate, so fewer blows and arrows kill. Both change the men's fight and nothing else: not their number, pace, reach or drill.
+ */
+export interface Kit { readonly arms?: true; readonly armor?: true }
+
 /** One unit placed in an army list: type key, display name, starting position (x east, z north, metres). */
 export interface ArmySlot {
   readonly t: string; readonly n: string; readonly x: number; readonly z: number;
   /** Men this unit brings, 1 to its type's `men`. Missing means full strength. A campaign unit keeps its losses (#254). */
   readonly men?: number;
+  /** Missing means only what its type wears. */
+  readonly kit?: Kit;
 }
 
 /** A side's army for one battle. */
@@ -147,6 +155,8 @@ export interface Soldier {
 
 export interface Unit {
   readonly id: number; readonly side: Side; readonly name: string; readonly T: UnitType;
+  /** What a forge gave it (#359). `T` stays the plain type; Render draws the men by this. */
+  readonly kit?: Kit;
   readonly state: UnitLifeState; readonly mlabel: string; readonly morale: number;
   /** Men still alive, men at the start, and men lost by cause. */
   readonly n: number; readonly start: number; readonly killed: number; readonly fled: number;
