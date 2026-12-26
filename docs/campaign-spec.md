@@ -448,7 +448,7 @@ Before the books are closed at the end of a turn (`src/campaign/treasurer.ts`), 
 
 ## Ships
 
-Spiral 5, first slice (#316). Eric, Dec 24: "Set up subagents to start working on spiral 5 (naval)". The map, the harbor panel and the drawing came on later branches, and trade ships after them: "Metal by ship". **Not in it:** cities on islands and remote coast, naval supply, the lake fleet on Lake Pend Oreille.
+Spiral 5, first slice (#316). Eric, Dec 24: "Set up subagents to start working on spiral 5 (naval)". The map, the harbor panel and the drawing came on later branches, and trade ships after them: "Metal by ship". Then new towns: "Founding a town". **Not in it:** naval supply, the lake fleet on Lake Pend Oreille.
 
 **A campaign in which nobody builds a ship is exactly the campaign it was.** The state then has no `fleets` and no `shipyards`, and older saves load as they are.
 
@@ -668,6 +668,20 @@ From issue #229 (Phase 4). `battleSite` in `src/campaign/fields.ts` says where t
 - **A draw** moves nobody.
 - **No battle starts again by itself.** The attacker has no march left and no goal, so another attack needs another order in another turn.
 - `won` and `lost` count the player's battles. A draw counts as neither.
+
+## Founding a town
+
+Spiral 5 (#316). Eric, Dec 25: "Found new towns. Land men at a harbor without a town and pay coin; a small town starts there." `sites` in `src/shared/campaign.ts`, the order `found`.
+
+- **Where.** At a harbor that no town holds and whose hex has no capital or town. There are 13 on the map. Three lie two or more hexes from any place: Bodega Harbor, Cuyler Harbor and Grays Harbor.
+- **In anybody's region.** The region can be another faction's. The town is then a foothold there, like a town that holds out when its capital falls.
+- **What it takes.** An army in the harbor's hex, by sea or on foot, with no army of another faction in it. Whole units of it stay as settlers, 60 to 160 men together. No general and no guard settles. They leave the army for good, and an army that settles whole is gone. 400 coin, paid at once. All numbers are first guesses.
+- **It stands four turns later,** at the start of the turn, as a town of size 1 with nobody inside. It has the harbor's name.
+- **While it is being built** it is no place yet: nothing is held, paid or built there. An army of another faction that ends a step in the hex destroys it, and coin and settlers are lost. An army of the founder can stand there and guard it.
+- **What it gives.** What any town of size 1 does: a little coin, and the harbor with its yard. It takes 15 in a hundred of what the region's land gives, from whoever has the capital's part.
+- **From then on it is a town like any other:** it is garrisoned, taken, seen and lost by the same rules.
+- **Who.** Only the player founds towns for now. The stewards defend them and take them back like others.
+- **Old saves** have none, and load as before.
 
 ## Settling a battle
 
