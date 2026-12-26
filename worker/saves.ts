@@ -1,7 +1,7 @@
 // The saves, in SQL. Every function takes the player that whoIsAsking found, and every statement names him,
 // so somebody else's save looks exactly like one that does not exist.
 import { FACTIONS, HEIR_NAMES, type CampaignSummary, type SaveConflict } from '../src/shared/campaign';
-import { PLAYER_HEADER, SAVES_MAX, SAVE_BYTES_MAX, type SentFile, type SentMeta } from '../src/saves/wire';
+import { PLAYER_HEADER, SAVES_MAX, SAVE_BYTES_MAX, START_OF_TURN, type SentFile, type SentMeta } from '../src/saves/wire';
 import { empty, json, readText } from './http';
 import type { Player } from './players';
 import type { Db } from './setup';
@@ -36,13 +36,13 @@ function readFile(text: string, id: string, nowMs: number): SentFile | string {
   if (v.id !== id) return 'The save and its address do not match.';
   if (typeof campaign !== 'string' || !ID.test(campaign)) return 'The save does not name its campaign.';
   if (kind !== 'auto' && kind !== 'battle' && kind !== 'named') return 'The save has a kind that is not known.';
-  if (kind === 'named' ? typeof name !== 'string' || !name || name.length > 200 : name !== undefined) return 'The name of the save is missing or too long.';
+  if (kind === 'named' ? typeof name !== 'string' || !name || name.length > 200 : name !== undefined && !(kind === 'auto' && name === START_OF_TURN)) return 'The name of the save is missing or too long.';
   if (!whole(format, 1, 9999) || !whole(rev, 0, 1e9) || !Number.isFinite(at)) return 'The save has a number or a date that is not possible.';
   if (stamp !== undefined && (typeof stamp !== 'string' || !ID.test(stamp))) return 'The save has a stamp that is not possible.';
   if (!summary) return 'The summary of the save is not complete.';
   if (!isObject(state)) return 'The save holds no campaign.';
   // Saves are listed by this date. One from a browser whose clock runs ahead would stay on top for good.
-  return { id, campaign, kind, ...(kind === 'named' && { name: name as string }), format, rev, savedAt: new Date(Math.min(at, nowMs)).toISOString(), summary, ...(stamp !== undefined && { stamp }), state: state as never };
+  return { id, campaign, kind, ...(name !== undefined && { name: name as string }), format, rev, savedAt: new Date(Math.min(at, nowMs)).toISOString(), summary, ...(stamp !== undefined && { stamp }), state: state as never };
 }
 
 /** The page says whose saves it holds. If somebody else has signed in on this browser since, nothing passes. */

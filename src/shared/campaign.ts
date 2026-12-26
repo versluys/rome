@@ -794,7 +794,7 @@ export interface CampaignHost {
   city(place: PlaceId | null): void;
   /** The player asked for the window with all his armies (#341). The map shows its button only when this is there. */
   armies?(): void;
-  /** After every order that changed the state, so panels over the map can follow. */
+  /** After every order that changed the state, so panels over the map can follow, and the screens can keep it: they save it some seconds later, or at once when the page goes out of sight. */
   changed(s: CampaignState, events: readonly CampaignEvent[]): void;
 }
 
@@ -838,7 +838,7 @@ export interface SaveMeta {
   /** The campaign it belongs to, the same for all its saves. */
   readonly campaign: string;
   readonly kind: 'auto' | 'battle' | 'named';
-  /** Given by the player for a named save. */
+  /** Given by the player for a named save. An `auto` save has none, or the one fixed name of the copy from the start of the turn (START_OF_TURN in src/saves/wire.ts). */
   readonly name?: string;
   readonly format: number;
   /** Goes up by one each time the server stores this id. 0 until it has. */

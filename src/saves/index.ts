@@ -18,6 +18,10 @@ export function createSaveStore(): SaveStore {
     later: (what, ms) => { const t = setTimeout(what, ms); return () => clearTimeout(t); },
   });
   addEventListener('online', () => store.wake());
+  // On the window, so that the open campaign, which listens on the document and before it, has kept its orders by then.
+  addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') store.leaving(); });
+  addEventListener('pagehide', () => store.leaving());
+  addEventListener('pageshow', e => { if (e.persisted) store.wake(); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') store.wake(); });
   return store;
 }

@@ -1,6 +1,7 @@
 // What the screens say about a campaign, a save or a player. Plain functions, no page.
 import { FACTION_NAMES, HEIR_NAMES, seasonOf, yearOf, type CampaignState, type CampaignSummary, type PlayerStatus, type SaveMeta } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
+import { isStart } from '../saves/wire';
 
 /** From the faction table in ROADMAP.md. Facts only: no story until Eric's canon exists. */
 export const FACTION_FACTS: Readonly<Record<FactionCode, { readonly home: string; readonly strong: string; readonly weak: string }>> = {
@@ -20,7 +21,7 @@ export const whoText = (s: CampaignSummary): string => `${FACTION_NAMES[s.factio
 
 export const recordText = (s: CampaignSummary): string => `${count(s.regions, 'region')}, ${count(s.won, 'battle')} won, ${s.lost} lost`;
 
-export const saveTitle = (m: SaveMeta): string => (m.kind === 'named' ? m.name || 'Save without a name' : m.kind === 'battle' ? 'Just before a battle' : 'Automatic save');
+export const saveTitle = (m: SaveMeta): string => (m.kind === 'named' ? m.name || 'Save without a name' : m.kind === 'battle' ? 'Just before a battle' : isStart(m) ? 'Automatic save, start of the turn' : 'Automatic save, your last orders');
 
 /** In the reader's own time zone and way of writing dates. */
 export function dateText(iso: string | undefined): string {
