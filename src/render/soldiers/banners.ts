@@ -11,12 +11,12 @@ import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTextur
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { drawUnitIcon } from '../style';
-import { bannerHolder, type UnitView } from '../sim-view';
+import { bannerHolder, type SoldierView, type UnitView } from '../sim-view';
 import { SIDE } from '../hud/faction-colors';
 import { ROUT } from '../style/palettes';
 import { FlagSheet } from './flag-sheet';
 
-export interface Banner { readonly u: UnitView; readonly root: TransformNode; readonly flag: Mesh; /** His own picture. Null in a big battle, where all pictures are on one sheet. */ readonly own: { readonly tex: DynamicTexture; readonly mat: StandardMaterial } | null; key: string; /** Place on that sheet. */ cell: number; /** Battle time the unit began to waver, or -1. */ waverAt: number }
+export interface Banner { readonly u: UnitView; readonly root: TransformNode; readonly flag: Mesh; /** His own picture. Null in a big battle, where all pictures are on one sheet. */ readonly own: { readonly tex: DynamicTexture; readonly mat: StandardMaterial } | null; key: string; /** Place on that sheet. */ cell: number; /** Who stands nearest the middle of the unit. */ by?: SoldierView; /** Battle time the unit began to waver, or -1. */ waverAt: number }
 /**
  * Banner size in metres before the camera-distance scale (#72): pole height, flag width and height,
  * and the height of the flag's centre. The flag is also the tap and click target, so it grows with it.
@@ -51,7 +51,7 @@ function icon(ctx: Ctx, cls: string, x: number, y: number, s: number): void {
 export class Banners {
   private readonly poleMat: StandardMaterial;
   private list: Banner[] = [];
-  private sheet: FlagSheet | null = null;
+  private sheet: FlagSheet | null = null; private turn = 0;
 
   constructor(private readonly scene: Scene, private readonly isSelected: (u: UnitView) => boolean) {
     this.poleMat = new StandardMaterial('pole', scene); this.poleMat.diffuseColor = new Color3(0.35, 0.25, 0.15);
@@ -145,14 +145,15 @@ export class Banners {
    */
   frame(H: (x: number, z: number) => number, active: (u: UnitView) => boolean, camRadius: number, t: number, inside: UnitView | null = null): void {
     const bs = Math.max(0.7, Math.min(4, camRadius / 110));
-    const sheet = this.sheet; sheet?.begin();
+    const sheet = this.sheet, turn = this.turn++; sheet?.begin();
     for (const b of this.list) {
       const u = b.u, on = active(u) && u.n > 0 && u !== inside;
       b.root.setEnabled(on); if (!on) continue;
       let bx = u.mx, bz = u.mz, bd = 1e12;
       const holder = bannerHolder(u); // the general's banner rides with whoever carries it
       if (holder) { bx = holder.soldier.x; bz = holder.soldier.z; }
-      else for (const s of u.soldiers) { if (!s.alive) continue; const d = (s.x - u.mx) ** 2 + (s.z - u.mz) ** 2; if (d < bd) { bd = d; bx = s.x; bz = s.z; } }
+      else if (sheet && b.by?.alive && (u.id + turn) % 6 !== 0) { bx = b.by.x; bz = b.by.z; } // in a big battle he who stood nearest carries it a tenth of a second longer
+      else for (const s of u.soldiers) { if (!s.alive) continue; const d = (s.x - u.mx) ** 2 + (s.z - u.mz) ** 2; if (d < bd) { bd = d; bx = s.x; bz = s.z; b.by = s; } }
       b.root.position.set(bx, H(bx, bz) + 0.5, bz); b.root.scaling.setAll(bs);
       this.waver(b, t);
       this.draw(b);

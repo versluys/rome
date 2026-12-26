@@ -202,7 +202,7 @@ export async function startBattleView(setup: BattleSetup = sandboxSetup()): Prom
     // What no formation can enter is marked while the player sends units somewhere (#229).
     if (land) { warn -= dt; land.mark(session.placing || (S.started && !S.over && !session.replaying && sel.ready().length > 0 && (warn > 0 || desk.warns()))); land.frame(dt); }
     hud.frame(dt);
-    hudT -= dt; if (hudT <= 0) { hudT = 0.2; hud.update(); minimap.place(); replay.update(); }
+    hudT -= dt; if (hudT <= 0) { hudT = 0.2; hud.update(); replay.update(); }
     minimap.frame(dt);
     if (S.over && !session.endShown && !session.replaying) {
       if (session.overAt < 0) session.overAt = S.t;
@@ -222,6 +222,8 @@ export async function startBattleView(setup: BattleSetup = sandboxSetup()): Prom
   });
   const draw = (): void => scene.render(), fit = (): void => { engine.resize(); camera.fitFov(); minimap.place(); };
   engine.runRenderLoop(draw);
+  // The minimap stands on the bottom bar, whose height goes with what is selected.
+  const bar = new ResizeObserver(() => minimap.place()); bar.observe($('bottom'), { box: 'border-box' }); page.gone.addEventListener('abort', () => bar.disconnect());
   window.addEventListener('resize', fit, whileOpen());
   $('bSetup').hidden = !canSetUp(session);
   $('loading').remove(); showStart();

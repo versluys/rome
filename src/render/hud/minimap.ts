@@ -69,11 +69,11 @@ export class Minimap {
       g.beginPath(); for (const w of S.walls) { g.moveTo(...toMap(w.x1, w.z1, W)); g.lineTo(...toMap(w.x2, w.z2, W)); }
       g.lineCap = 'butt'; g.strokeStyle = 'rgba(20,16,10,.85)'; g.lineWidth = Math.max(3.4, W / 58); g.stroke(); g.strokeStyle = '#d08a4e'; g.lineWidth = Math.max(1.7, W / 115); g.stroke();
     }
-    const k = Math.max(1.2, W / 170);
+    const k = Math.max(1.2, W / 170); let ink = '';
     for (const s of S.soldiers) {
       if (!s.alive) continue;
       const [px, py] = toMap(s.x, s.z, W);
-      g.fillStyle = this.sel.has(s.u) ? MAP_SELECTED : s.state === 'rout' ? SIDE[s.side].rout : SIDE[s.side].dot;
+      const col = this.sel.has(s.u) ? MAP_SELECTED : s.state === 'rout' ? SIDE[s.side].rout : SIDE[s.side].dot; if (col !== ink) g.fillStyle = ink = col;
       g.fillRect(px - k / 2, py - k / 2, k, k);
     }
     if (this.foot) {
