@@ -1,8 +1,10 @@
 // The stewards of the other three factions: they defend, take back what they lost, and go home. What they do when they look for a war is in wars.test.ts.
 import { describe, expect, it } from 'vitest';
 import { createCampaign } from '../../src/campaign';
+import { odds } from '../../src/campaign/aims';
 import { apart, readLand } from '../../src/campaign/land';
-import { STEWARD_ODDS_PERCENT, STEWARD_SALLY, STEWARD_WATCH } from '../../src/campaign/rules';
+import { STEWARD_EVEN, STEWARD_SALLY, STEWARD_WATCH } from '../../src/campaign/rules';
+import type { Circumstance } from '../../src/campaign/settle';
 import { postOf } from '../../src/campaign/stewards';
 import { FACTIONS, type CampaignArmy, type CampaignState, type CampaignUnit } from '../../src/shared/campaign';
 import { count, Game, mainOnly, put, realWorld, reload, row, small, warlike, type Small } from './world';
@@ -49,12 +51,21 @@ describe('a steward', () => {
 
   it('marches at an army in his land that he can beat, and not at one he cannot', () => {
     const run = (men: number): string => { const g = at(game(), '16,0'); size(g, 'cascadia', 400); size(g, 'basin', men); end(g); return g.s.battle ? 'fights' : g.army('cascadia').hex; };
-    expect(run(400)).toBe('20,0'); // ten steps of the fourteen: next turn
-    expect(run((400 * 100) / STEWARD_ODDS_PERCENT)).toBe('20,0');
-    expect(run((400 * 100) / STEWARD_ODDS_PERCENT + 1)).toBe('30,0');
+    expect(run(300)).toBe('20,0'); // ten steps of the fourteen: next turn
     const g = at(game(), '22,0');
+    size(g, 'basin', 300);
     end(g);
     expect(g.s.battle).toMatchObject({ attacker: g.army('cascadia').id, defender: g.army('basin').id });
+  });
+
+  it('goes for the player\'s men when the rule that settles battles says he is a little likelier to win than not: in the open, at a stand and at a gate', () => {
+    /** The most of the player's men he still goes for. */
+    const most = (how: Circumstance): number => { let n = 1; while (odds(foot(1, 400), foot(1, n + 1), how) >= STEWARD_EVEN) n++; return n; };
+    const comes = (men: number, stand: boolean): boolean => { const g = at(game(), '22,0'); size(g, 'cascadia', 400); size(g, 'basin', men); if (stand) g.s = put(g.s, g.army('basin').id, { stand: true }); return !!end(g).s.battle; };
+    const storms = (men: number): boolean => { const g = game(); size(g, 'cascadia', 400); lost(g, 'r-Hood'); inside(g, 'capital:r-Hood', men); return !!end(g).s.battle; };
+    expect(most('stand')).toBeLessThan(most('open'));
+    expect(most('gate')).toBeLessThan(most('stand'));
+    for (const [how, goes] of [['open', (n: number) => comes(n, false)], ['stand', (n: number) => comes(n, true)], ['gate', storms]] as const) expect([goes(most(how)), goes(most(how) + 1)], `${how}, ${most(how)} men`).toEqual([true, false]);
   });
 
   it('acts once, when the player ends his turn: a battle in the player\'s own turn sets nobody marching', () => {

@@ -1,5 +1,5 @@
 // Ships (#316): building, voyages, going aboard and ashore, passage at the mouths, sea battles and the stewards' ships.
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { createCampaign } from '../../src/campaign';
 import { layDown, navy, seaPost } from '../../src/campaign/admirals';
 import { readLand } from '../../src/campaign/land';
@@ -10,7 +10,10 @@ import { chart, holds, mayEnter, price } from '../../src/campaign/water';
 import { exposed, stormOdds } from '../../src/campaign/weather';
 import { FACTIONS, type CampaignFleet, type CampaignState, type CampaignUnit, type Ship } from '../../src/shared/campaign';
 import type { FactionCode, WaterKind } from '../../src/shared/hexmap';
-import { count, fed, Game, mainOnly, put, realWorld, reload, row, small, type Small } from './world';
+import { count, fed, Game, mainOnly, put, realWorld, reload, row, small, warlike, type Small } from './world';
+
+/** A scene without wars does not end them for the next one. */
+afterEach(() => warlike('middle'));
 
 const foot = (id: number, n: number): CampaignUnit[] => Array.from({ length: Math.ceil(n / 100) }, (_, i) => ({ id: id + i, t: 'warband', name: `Foot ${i}`, men: Math.min(100, n - i * 100) }));
 const ships = (id: number, t: string, n: number, hull = 100): Ship[] => Array.from({ length: n }, (_, i) => ({ id: id + i, t, name: `${t} ${id + i}`, hull }));
@@ -752,6 +755,7 @@ describe('the real map', () => {
   });
 
   it('a navy of Sunbeaks brings copper over the sea, and without one hardly any comes', () => {
+    warlike('never'); // nobody makes war on a player who only builds (#342), this is about copper
     /** Loads for Almadena by sea in five years, when its player lays down so many squadrons a year. */
     const loads = (each: number): number => {
       const g = new Game(api, start('southland')), seen = new Set<number>();
@@ -849,6 +853,7 @@ describe('the real map', () => {
     });
 
     it('build up to what the player has, but for Tallas, keep their ships in one harbor, and stay on their side of the mouths', () => {
+      warlike('never'); // Tallas would take the mouth of the Columbia from a player who only looks on (#342), and this is about ships
       const g = float(new Game(api, start('cascadia')), fleet(4000, 'cascadia', port('elliott-bay').hex, 'fin', 8));
       const most = new Map<FactionCode, number>();
       for (let i = 0; i < 16; i++) { end(g); while (g.s.battle) g.fight(0, [0.9, 0.5]); for (const f of FACTIONS) most.set(f, Math.max(most.get(f) ?? 0, navy(g.s, f))); }
