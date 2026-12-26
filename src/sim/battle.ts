@@ -12,6 +12,7 @@ import { TYPES, ARMIES } from '../data/units';
 import { OFFICERS } from '../data/officers';
 import { FIT_FAR, layZones, reach, readPens, spot, stay } from './deploy';
 import { LATTICE, clear, clipLand, dryLand, findWay, gradeAt, heightAt, openSpot, overWater, pointAt, readGround, roomAlong, steepAt, stepLand, wetAt } from './ground';
+import { makeGenerals } from './generals';
 import { blocked, buildNav, clip, gateDepth, gateOnLine, gateSide, nearWall, open, route, slide, throughGate, walk, WALL_CLEAR } from './walls';
 
 /**
@@ -781,7 +782,8 @@ export const SIM = (() => {
   /** Puts a man on his place in the ranks, with the small error he has had since the start, so that a line never looks ruled. */
   function toSlot(u, s) { const p = slotPos(u, s); s.x = p[0] + s.offX; s.z = p[1] + s.offZ; }
 
-  function makeUnit(side, d) {
+  /** `host`: whose banner it follows, a place in S.hosts. Its side, or with several armies on that side (#369) its army. */
+  function makeUnit(side, d, host = side) {
     const T = TYPES[d.t], a = side === 0 ? 0 : PI;
     // from here on a unit's size is what it brought (`start`), never its type's full strength (#254)
     const men = menBrought(T, d.men), files = startFiles(T, men);
@@ -796,7 +798,7 @@ export const SIM = (() => {
       coh: cohesionCap(discipline(T)), closeT: 0, shake: 0, volN: 1, volT: 0, volPost: null, give: 0, surgeA: 0, surged: false, waverT: 0, waverRun: 0, waverMin: 0,
       high: H(d.x, d.z), slim: 0, way: null, pent: false, crowd: 0, room: 0, wade: 0, thinT: 0, firm: false, kept: false, opened: false, by: null, byT: 0, // real ground (#229)
       told: 0, halted: false, nerve: 0, post: null, gate: null, wide: 0, stale: 0, stormT: -99, pressT: -99 }; // the stand and the walls (#301)
-    u.F = formMods(u);
+    u.host = host; u.F = formMods(u);
     for (let i = 0; i < men; i++) {
       const s = { u, side, alive: true, fled: false, state: 'form', x: 0, z: 0, vx: 0, vz: 0, a, file: -1, rank: i,
         target: null, cd: rnd(), chk: rnd() * 0.3, chg: 0, chasing: false, wrap: false, mcd: rnd() * 2.5,
@@ -805,7 +807,7 @@ export const SIM = (() => {
         strayX: sin(i * 12.9898 + 1), strayZ: sin(i * 78.233 + 2) }; // which way he strays when the ranks loosen (#70)
       u.soldiers.push(s); S.soldiers.push(s);
     }
-    if (T.cls === 'cap') { const c = u.soldiers[0]; c.isCap = true; c.hp = 4; u.capSoldier = c; S.captain[side] = u; }
+    if (T.cls === 'cap') { const c = u.soldiers[0]; c.isCap = true; c.hp = 4; u.capSoldier = c; S.captain[host] = u; }
     assignSlots(u, true);
     for (const s of u.soldiers) { s.offX = gauss() * 0.15; s.offZ = gauss() * 0.15; toSlot(u, s); }
     S.units.push(u);
@@ -825,14 +827,16 @@ export const SIM = (() => {
     S.walls = opts.walls ?? [];
     S.nav = buildNav(S.walls, HALF);
     S.gateSeq = 0; S.waves = [];
+    GENERALS.hosts(); // whose banners there are: one a side, or one for each army of a side with `commands` (#369)
     S.ground = opts.ground;
     S.land = readGround(opts.ground, HALF, S.armies.flatMap(A => A.units.map(d => [d.x, d.z])), S.nav);
-    S.armies.forEach((A, side) => A.units.forEach(d => makeUnit(side, d)));
+    S.armies.forEach((A, side) => A.units.forEach((d, i) => makeUnit(side, d, GENERALS.hostOf(side, i))));
     if (S.nav) for (const u of S.units) keepClear(u);
     if (S.land) for (const u of S.units) stand(u);
     S.armies.forEach((A, side) => { if (A.led === 'captain' && !S.captain[side]) captainLeads(side); });
+    S.hosts.forEach((h, k) => { if (h.spec && !S.captain[k]) captainLeads(k); });
     // an army that makes a stand, until half of the men it brought are dead (#301)
-    S.stand = S.armies.map(A => !!A.stand);
+    S.stand = S.hosts.map(h => !!S.armies[h.side].stand);
     // where each side may set up before the start (#124)
     const placed = S.units.map(u => ({ side: u.side, x: u.cx, z: u.cz, deep: halfDepth(u) + u.T.rad }));
     S.pens = readPens(S.nav, placed, HALF); S.zones = layZones(placed, S.pens, HALF);
@@ -844,6 +848,7 @@ export const SIM = (() => {
     });
     // how strong each side is against the other at full strength (#266)
     S.odds = [0, 1].map(sd => S.str[1 - sd] * S.came[sd] ? S.str[sd] * S.came[1 - sd] / (S.str[1 - sd] * S.came[sd]) : 1);
+    GENERALS.setup();
     return S;
   }
 
@@ -855,32 +860,33 @@ export const SIM = (() => {
 
   // ---------- the banner: the general, then an officer (#43) ----------
   /** The general's name for messages: from the army list, else the guard unit's name. */
-  const generalName = side => (S.armies[side] && S.armies[side].captain) || (S.captain[side] ? S.captain[side].name : 'The general');
+  const generalName = host => captainOf(host) || (S.captain[host] ? S.captain[host].name : 'The general');
+  const captainOf = host => { const h = S.hosts[host]; return h.spec ? h.spec.general : S.armies[h.side]?.captain; };
   /**
-   * The soldier who carries the side's banner and commands from it: the general while he lives, then
+   * The soldier who carries the banner of a side, or of one of its armies (S.hosts, #369), and commands from it: the general while he lives, then
    * the officer who took it up. Null while the guard is not fighting (routing, gone), while the
    * banner is on the ground, or once nobody is left to carry it.
    */
-  function bannerHolder(side) {
-    const cu = S.captain[side];
+  function bannerHolder(host) {
+    const cu = S.captain[host];
     if (!cu || !ready(cu)) return null;
     const c = cu.capSoldier;
     return c && c.alive ? c : null;
   }
   /** Command numbers for whoever holds the banner: [inspire bonus, inspire range, rally range, rally bonus, rally cooldown]. */
-  const command = side => S.capDead[side]
+  const command = host => S.capDead[host]
     ? [OFFICER_INSPIRE, OFFICER_INSPIRE_R, OFFICER_RALLY_R, OFFICER_RALLY_BONUS, OFFICER_RALLY_CD]
     : [CAP_INSPIRE, CAP_INSPIRE_R, CAP_RALLY_R, CAP_RALLY_BONUS, CAP_RALLY_CD];
   /** The name the holder goes by in messages. */
-  const holderName = (side, c) => c.isCap ? S.captain[side].name : c.officer;
+  const holderName = (host, c) => c.isCap ? S.captain[host].name : c.officer;
   /**
    * The guard is named after its general in the army list ("Legate Cassian"). Such a name is one man,
    * so its lines take the singular verb on both sides ("Chief Brannoc is routing!"), and once he is
    * dead the unit is renamed "Legate Cassian's Guard" so no later line reads as if he lived (#97).
    */
-  const namedForGeneral = u => u === S.captain[u.side] && !!S.armies[u.side]?.captain
-    && (u.name === S.armies[u.side].captain || u.name === guardName(u.side));
-  const guardName = side => `${S.armies[side].captain}'s Guard`;
+  const namedForGeneral = u => u === S.captain[u.host] && !!captainOf(u.host)
+    && (u.name === captainOf(u.host) || u.name === guardName(u.host));
+  const guardName = host => `${captainOf(host)}'s Guard`;
   /** Verb agreement for unit lines: side 1's unit names read as plural ("Bear Warband are routing!"), side 0's as singular. */
   const verb = (u, one, many) => (u.side === 0 || namedForGeneral(u)) ? one : many;
   /**
@@ -889,27 +895,27 @@ export const SIM = (() => {
    * lies where he fell until BANNER_PICKUP seconds later, when takeBanner hands it on.
    */
   function bannerFalls(u, e) {
-    const side = u.side;
-    if (!e.isCap) event(side, `${e.officer} is dead`, 'cap');
-    S.bannerT[side] = BANNER_PICKUP; S.bannerX[side] = e.x; S.bannerZ[side] = e.z;
+    const host = u.host;
+    if (!e.isCap) event(u.side, `${e.officer} is dead`, 'cap');
+    S.bannerT[host] = BANNER_PICKUP; S.bannerX[host] = e.x; S.bannerZ[host] = e.z;
   }
   /**
    * An army without a general is led by a captain (Eric, Dec 24): the first of its officers. He stands in its
    * strongest unit of foot, with an officer's voice and not a general's. After him the next officer takes over.
    */
-  function captainLeads(side) {
-    const us = S.units.filter(u => u.side === side && u.n > 0), foot = us.filter(u => u.T.cls === 'inf'), from = foot.length ? foot : us;
+  function captainLeads(host) {
+    const { side, spec } = S.hosts[host], us = S.units.filter(u => u.host === host && u.n > 0), foot = us.filter(u => u.T.cls === 'inf'), from = foot.length ? foot : us;
     if (!from.length) return;
     const cu = from.reduce((a, b) => (b.n * b.K.val > a.n * a.K.val ? b : a)), c = cu.soldiers[0], list = S.armies[side].officers || SIDE_OFFICERS[side] || [];
-    c.officer = list[0] || BANNER_FALLBACK; c.hp = Math.max(c.hp, OFFICER_HP);
-    cu.capSoldier = c; S.captain[side] = cu; S.capDead[side] = true; S.officers[side] = 1; // from the start the numbers of an officer
+    c.officer = spec ? spec.general : list[0] || BANNER_FALLBACK; c.hp = Math.max(c.hp, OFFICER_HP);
+    cu.capSoldier = c; S.captain[host] = cu; S.capDead[host] = true; if (!spec) S.officers[side] = 1; // from the start the numbers of an officer
   }
   /** The nearest surviving rider of the guard takes up the banner. If none is left, nobody does. */
-  function takeBanner(side) {
-    S.bannerT[side] = 0;
-    const cu = S.captain[side];
+  function takeBanner(host) {
+    S.bannerT[host] = 0;
+    const cu = S.captain[host], side = S.hosts[host].side;
     if (!cu || !active(cu)) return;
-    const c = nearestOf(cu, S.bannerX[side], S.bannerZ[side]);
+    const c = nearestOf(cu, S.bannerX[host], S.bannerZ[host]);
     if (!c) return;
     const list = S.armies[side]?.officers || SIDE_OFFICERS[side] || [];
     c.officer = list[S.officers[side]] || BANNER_FALLBACK;
@@ -1189,16 +1195,21 @@ export const SIM = (() => {
     const dx = shift(x1, x2, Z.x1, Z.x2), dz = shift(z1, z2, Z.z1, Z.z2);
     for (const [u, x, z] of list) orderPlace(u, x + dx, z + dz, a);
   }
-  function captainRally(side) {
+  /** `army`: which of the side's generals, on a side with `commands` (#369). Without it all of them do. */
+  function captainRally(side, army) {
+    let k = 0; S.hosts.forEach((h, i) => { if (h.side === side && (!h.spec || army === undefined || army === h.army)) k += hostRally(i); });
+    return k;
+  }
+  function hostRally(host) {
     // the general rallies; after his death the officer holding the banner does, less well (#43)
-    const c = bannerHolder(side);
-    if (!c || S.rallyCd[side] > 0) return 0;
-    const [, , rr, rb, rcd] = command(side), who = holderName(side, c); let k = 0;
+    const c = bannerHolder(host), side = S.hosts[host].side;
+    if (!c || S.rallyCd[host] > 0) return 0;
+    const [, , rr, rb, rcd] = command(host), who = holderName(host, c); let k = 0;
     for (const u of S.units) {
       if (u.side !== side || u.state !== 'routing' || u.n / u.start < 0.25) continue;
       if (hypot(u.mx - c.x, u.mz - c.z) < rr) { rally(u, rb); k++; }
     }
-    S.rallyCd[side] = rcd;
+    S.rallyCd[host] = rcd;
     event(side, k ? `${who} rallies ${k} unit${k > 1 ? 's' : ''}!` : `${who} calls the rally, but no routing units are near`, 'cap');
     return k;
   }
@@ -1246,7 +1257,7 @@ export const SIM = (() => {
     if (steep) { openSpot(L, x, z); x = L.x; z = L.z; }
     if (clear(L, u.cx, u.cz, x, z) && !(L.wet && overWater(L, u.cx, u.cz, x, z, 1))) { u.way = null; return steep ? [x, z] : null; }
     let w = u.way;
-    if (!w || (S.t - w.t > 1 && (hypot(w.x - x, w.z - z) > 12 || S.t - w.t > 5))) w = u.way = { x, z, t: S.t, i: 0, pts: findWay(L, u.cx, u.cz, x, z, WAY_CLIMB, undefined, S.aiSides[u.side] && !wetAt(L, u.cx, u.cz) ? S.ai[u.side].risk : null) };
+    if (!w || (S.t - w.t > 1 && (hypot(w.x - x, w.z - z) > 12 || S.t - w.t > 5))) w = u.way = { x, z, t: S.t, i: 0, pts: findWay(L, u.cx, u.cz, x, z, WAY_CLIMB, undefined, S.aiSides[u.side] && !wetAt(L, u.cx, u.cz) ? S.ai[u.host].risk : null) };
     if (!w.pts.length) return null;
     while (w.i < w.pts.length - 1 && (hypot(w.pts[w.i][0] - u.cx, w.pts[w.i][1] - u.cz) < 3 || (clear(L, u.cx, u.cz, w.pts[w.i + 1][0], w.pts[w.i + 1][1], 6) && !(L.wet && overWater(L, u.cx, u.cz, w.pts[w.i + 1][0], w.pts[w.i + 1][1], 1))))) w.i++;
     if (L.wet && !steep && w.i === w.pts.length - 1 && w.x === x && w.z === z) return null; // the last leg, or an order that ends in a ford would never be done
@@ -1704,7 +1715,7 @@ export const SIM = (() => {
     // In a pass it steps back only as far as he comes after it: half a metre out of his reach, before a man who keeps his place, two lines stood and looked at each other for minutes
     if (u.give > 0 && !u.firm && gap < (u.room > 0 || (S.land && S.land.wet) ? 0.05 : 0.5)) st = -u.give * dt;
     else if (gap > 0.05) st = Math.min(gap, speed * dt);
-    else if (gap < -0.3 && u.T.cls !== 'cav' && !u.firm && !(u.pent && S.stand[u.side])) st = Math.max(gap + 0.3, -0.25 * dt); // crowded: ease back (line cavalry holds where its charge carried it, #87)
+    else if (gap < -0.3 && u.T.cls !== 'cav' && !u.firm && !(u.pent && S.stand[u.host])) st = Math.max(gap + 0.3, -0.25 * dt); // crowded: ease back (line cavalry holds where its charge carried it, #87)
     // who holds the bank does not follow him into the water (#229): one step more and his own front rank would stand in it
     if (st > 0 && S.land && S.land.wet && u.order.kind === 'hold' && u.wade < 0.25) { const k = halfDepth(u) + 1; if (wetAt(S.land, u.cx + sin(u.a) * k, u.cz + cos(u.a) * k)) st = 0; }
     // the computer's standing units keep to their place and do not follow an enemy who gives ground (#301)
@@ -1822,14 +1833,14 @@ export const SIM = (() => {
     if (!u.dirty) { u.dirty = true; u.closeT = u.T.mounted ? 0 : closeUpDelay(discipline(u.T)); }
     if (by) { by.kills++; by.recentK += 1; }
     S.dead.push(e);
-    if (e.isCap && !S.capDead[e.side]) {
+    if (e.isCap && !S.capDead[u.host]) {
       // the general's death shocks the whole army, once; an officer's death does not (#43)
-      S.capDead[e.side] = true;
-      for (const o of S.units) if (o.side === e.side) o.capShock = 6;
-      event(e.side, `${generalName(e.side)} is dead`, 'cap');
-      if (namedForGeneral(u)) u.name = guardName(e.side);
+      S.capDead[u.host] = true;
+      for (const o of S.units) if (o.host === u.host) o.capShock = 6;
+      event(e.side, `${generalName(u.host)} is dead`, 'cap');
+      if (namedForGeneral(u)) u.name = guardName(u.host);
     }
-    if (e === u.capSoldier && u === S.captain[e.side]) bannerFalls(u, e);
+    if (e === u.capSoldier && u === S.captain[u.host]) bannerFalls(u, e);
   }
 
   /** Where (x, z) lies seen from unit f's facing, from its centre: 1 straight ahead, -1 straight behind. */
@@ -2182,7 +2193,7 @@ export const SIM = (() => {
     if (T.mis && foe && !foe.T.mis) m -= MIS_MELEE; // missile troops caught by melee troops (#4)
     if (u.recentK > u.recent * 1.5 && u.recentK > 3) m += 1.5;
     // inspired by the banner: the general's aura, or the weaker one of the officer who took it up (#43)
-    const bh = bannerHolder(u.side), cmd = command(u.side);
+    const bh = bannerHolder(u.host), cmd = command(u.host);
     u.inspired = !!(bh && bh.u !== u && hypot(bh.x - u.mx, bh.z - u.mz) < cmd[1]);
     if (u.inspired) m += cmd[0];
     let routNear = 0, steadyNear = 0;
@@ -2202,7 +2213,7 @@ export const SIM = (() => {
     if (!active(u)) return;
     const T = u.T, frac = u.n / u.start;
     let [m, foe, routNear] = situation(u);
-    if (u.state === 'ready' && S.stand[u.side]) {
+    if (u.state === 'ready' && S.stand[u.host]) {
       // a stand (#301): whatever the situation, it fights on. No shake, no wavering, no ground given.
       u.shake = 0; u.waverT = u.waverRun = 0; u.give = 0;
       u.morale = Math.max(WAVER + WAVER_OUT, m); u.mlabel = m > 9 ? 'Eager' : 'Steady';
@@ -2242,16 +2253,16 @@ export const SIM = (() => {
    * ordinary morale rules apply. Its units have been fighting under odds that would have broken them long
    * before, so each first gets the nerve to stay just above the Wavering line, and loses it again.
    */
-  function endStand(side) {
-    let start = 0, dead = 0;
-    for (const u of S.units) if (u.side === side) { start += u.start; dead += u.killed; }
+  function endStand(host) {
+    let start = 0, dead = 0; const { side, spec } = S.hosts[host];
+    for (const u of S.units) if (u.host === host) { start += u.start; dead += u.killed; }
     if (dead < start * STAND_SHARE) return;
-    S.stand[side] = false;
+    S.stand[host] = false;
     for (const u of S.units) {
-      if (u.side !== side || !ready(u)) continue;
+      if (u.host !== host || !ready(u)) continue;
       u.nerve = Math.max(0, WAVER + WAVER_OUT - situation(u)[0]) + rnd() * NERVE_RND;
     }
-    event(side, `Half of ${S.armies[side].name} are dead. The rest may break now`, 'stand');
+    event(side, `Half of ${spec ? `${spec.general}'s army` : S.armies[side].name} are dead. The rest may break now`, 'stand');
   }
 
   // ---------- line cavalry AI (issue #18) ----------
@@ -2392,6 +2403,7 @@ export const SIM = (() => {
     }
 
     // 6. Screen the flank of our line.
+    if (A.wing) { A.wing(u); return; } // under a general it stands where he wants it (#369)
     if (alone || o.kind === 'move') return;
     if (!u.flankSide) {
       let mx = 0; for (const m of me) mx += m.homeX; mx /= me.length;
@@ -2742,7 +2754,7 @@ export const SIM = (() => {
       else [x, z] = thisSide(u, x, z);
       if (hypot(x - u.mx, z - u.mz) < 5) return; // up against it: this will have to do
     }
-    const A = S.ai[u.side];
+    const A = S.ai[u.host];
     if (S.land && S.land.wet && !(A.engage && S.t > A.engageT + FORD_SHOTS)) { dryLand(S.land, u.mx, u.mz, x, z); x = S.land.x; z = S.land.z; if (hypot(x - u.mx, z - u.mz) < 5) return; } // not through a ford ahead of the foot (#229)
     moveTo(u, x, z, undefined, false);
   }
@@ -2955,14 +2967,15 @@ export const SIM = (() => {
     if (!S.started) return;
     S.tick++;
     S.t += dt;
-    S.rallyCd[0] = Math.max(0, S.rallyCd[0] - dt); S.rallyCd[1] = Math.max(0, S.rallyCd[1] - dt);
+    for (let h = 0; h < S.hosts.length; h++) S.rallyCd[h] = Math.max(0, S.rallyCd[h] - dt);
     // a fallen banner is taken up after BANNER_PICKUP seconds (#43)
-    for (let sd = 0; sd < 2; sd++) if (S.bannerT[sd] > 0 && (S.bannerT[sd] -= dt) <= 0) takeBanner(sd);
+    for (let h = 0; h < S.hosts.length; h++) if (S.bannerT[h] > 0 && (S.bannerT[h] -= dt) <= 0) takeBanner(h);
     buildGrid();
     S.mT -= dt;
-    if (S.mT <= 0) { S.mT = 0.5; computeStrength(); for (let sd = 0; sd < 2; sd++) if (S.stand[sd]) endStand(sd); for (const u of S.units) morale(u); }
+    if (S.mT <= 0) { S.mT = 0.5; computeStrength(); for (let h = 0; h < S.hosts.length; h++) if (S.stand[h]) endStand(h); for (const u of S.units) morale(u); }
     S.aT -= dt;
-    if (S.aT <= 0) { S.aT = 1; for (let sd = 0; sd < 2; sd++) if (S.aiSides[sd] && !S.over) aiThink(sd); checkVictory(); }
+    if (S.aT <= 0) { S.aT = 1; for (let sd = 0; sd < 2; sd++) if (S.aiSides[sd] && !S.over && !S.commands[sd].length) aiThink(sd); checkVictory(); }
+    GENERALS.step();
     if (S.waves.length && S.tick % 10 === 0) waveStep();
     for (const u of S.units) { u.lagSum = 0; u.lagN = 0; if (active(u)) unitStep(u, dt); u.fightN = 0; u.contactN = 0; u.tgx = 0; u.tgz = 0; u.fN = 0; u.fL = 0; u.fR = 0; }
     if (S.nav || S.land) for (const s of S.soldiers) { s.ox = s.x; s.oz = s.z; }
@@ -3004,7 +3017,9 @@ export const SIM = (() => {
   // ---------- order log and replay ----------
   // Every order a player gives goes through issue(), which stamps it with the current tick.
   // Replaying the log from the same seed reproduces the battle exactly.
-  const ORDER_FNS = { orderMove, orderAttack, orderHalt, orderNextWave, setRun, setFire, setSkirm, setGuard, setLoose,
+  const GENERALS = makeGenerals({ get S() { return S; }, get HALF() { return HALF; }, H, moveTo, halt, orderAttack, orderPlace, applyLoose: (u, form, loose) => { u.form = form; u.loose = loose; refreshForm(u, false); },
+    unitAmmo, unitWidth, halfDepth, nearestOf, meleeFoe, kiting, fighting, formUp, evade, cavThink, cavRideClear, rally: hostRally, bannerHolder, command, facingDot, rangeTo });
+  const ORDER_FNS = { orderArmy: GENERALS.orderArmy, takeUnits: GENERALS.takeUnits, giveBack: GENERALS.giveBack, placeArmy: GENERALS.placeArmy, orderMove, orderAttack, orderHalt, orderNextWave, setRun, setFire, setSkirm, setGuard, setLoose,
     setSpecial, setWidth, turnUnits, setGroup, applyPreset, captainRally, start, setAI, orderPlace };
   const isUnit = a => a && typeof a === 'object' && Array.isArray(a.soldiers);
   function encode(a) {
@@ -3058,6 +3073,7 @@ export const SIM = (() => {
     turnUnits: wrap('turnUnits'), setGroup: wrap('setGroup'), applyPreset: wrap('applyPreset'),
     captainRally: wrap('captainRally'), start: wrap('start'), setAI: wrap('setAI'),
     placeAt, orderPlace: wrap('orderPlace'),
+    orderArmy: wrap('orderArmy'), previewArmy: GENERALS.previewArmy, takeUnits: wrap('takeUnits'), giveBack: wrap('giveBack'), placeArmy: wrap('placeArmy'),
     get S() { return S; },
   };
 })();
