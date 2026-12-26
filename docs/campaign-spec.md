@@ -786,7 +786,7 @@ The rules are in `src/campaign/metal.ts` (mines, foundries, forges), `caravans.t
 - **A forge** makes 1 arms of 1 iron, up to 6 a turn. At level 2 it makes 10 pieces a turn, and also armor, 1 of 1 iron and 1 bronze.
 - **Morivik forges slower and gets 2 pieces out of each iron** (`SMITH_WAYS`): 4 arms a turn at level 1 and 7 pieces at level 2. An odd piece costs a whole iron. Smiths of its age twisted and welded strips of little and poor iron into good blades, which took them longer. It digs 2 iron a turn and has the rest over land and sea from others, so with everybody's forge smithing was a mistake for it, not only a weak side. Cheaper freight for iron alone would be a rule nobody could explain, and iron out of its bogs a mine that is not on the map.
 - **Arms or armor?** One piece after the other, each time the one its city has less of, and arms when it has as many of both. When only one can be made, because there is no bronze or no room, it makes that one.
-- **Bronze for men comes first.** Where a faction has men who need bronze, a forge leaves the last 16 it can draw on.
+- **Bronze for men comes first.** Where a faction has men who need bronze, a forge leaves the last 16 it can draw on. Aquilar's ordinary men need none and its elite does, so there it leaves the 4 of one unit, and sends for a load when it has fewer.
 - **Smiths take metal as cities take arms:** from their own store first, then from the nearest cities of the faction they are joined to through land of its own. So a forge need not stand at the mine, and one forge can work the iron of a whole country. Each foundry first uses what lies in its own city, so that no city loses its metal to a neighbor who could have used his own. Then foundries, and after them forges, go in the order of the places.
 - **At most 40 of each good in a place,** as ever. A forge with 40 arms in its city stops.
 - **At the start** a foundry of level 1 stands in every capital with a copper or tin mine in its region that belongs to a people whose men need bronze. That is read off the map and the unit list: six for Tallas and four for Almadena. Those are all the cities where metal was made into bronze or could be sent, so nobody makes less than before, whatever road is cut. Almadena's seat has a forge besides (see "What each faction begins with"). A steward builds them up again like the rest of the start.
@@ -828,6 +828,30 @@ The rules are in `src/campaign/metal.ts` (mines, foundries, forges), `caravans.t
 
 - **The first arms and the first armor** that his smiths make, when nobody of his has any yet. After that no news of smiths.
 - **A place that changes hands** says in its own line what goes with it: mines with what they give a turn, and what lies in its stores. "A mine of 6 iron a turn is lost with it. In its stores you lose 34 iron."
+
+### The elites
+
+Eric, Dec 26: "All four picks: A, D, G and J, one per general. Horse archers come last, they need a new rule." The designs are in `docs/units/elite-options.md`, their numbers and prices in `src/data/units.ts`, and the rules here in `src/campaign/elites.ts`.
+
+| Faction | Elite | Metal for a unit |
+|---|---|---|
+| Aquilar | Long Bolts | 4 bronze, 8 arms |
+| Tallas | Whistling Bows | 8 bronze. **Not yet:** they wait for their rule in battle (`HORSE_ARCHERS`), and until then no list shows them |
+| Almadena | Sealed Men | 4 arms, 8 armor |
+| Morivik | The Mourned | 3 arms |
+
+- **Training** takes a forge of level 2, coin, grain, men and the metal, and four turns. One at a time in a city. The metal comes out of the stores as bronze does, and goes back with a stop in the same turn.
+- **Making up losses** takes the same share of the metal, each good rounded up, and the same forge.
+- **No kit on top.** Arms and armor are in its price and in its own numbers. "Arm all" passes it over. The supply chain counts it as armed.
+- **An army has room for one for each general in it,** so under a captain for none.
+- **A city has room for one,** and one more for each general inside. While that room is taken it trains no other.
+- **It leaves its city only with a general:** one who comes out with it, or one with room whose army stands at the gate. That army takes it in, and has no march left if the elite went inside in the same turn.
+- **Every order that puts men together asks this,** by land and by sea: `split`, `join`, `gather`, `garrison`, `muster` and `embark`. An army goes ashore whole, so `land` changes nothing. An order is refused when it leaves more elites without a general than before, and the reason is one sentence. An army that finds no room when it arrives stands beside the other one.
+- **What nobody ordered is never undone.** When a general falls, his elite stays with the captain, and the news says so. The captain can march with it, bring it into a city with room, or to a general with room. A beaten army that runs into a city stays there whole, also when that is one elite too many.
+- **The other factions** train one for each general they have, after the men and repairs they need, and lay aside the arms and armor for it. A general who stands in the city takes it along. It is never left behind as a garrison, and goes to war only with a general.
+- **In the supply chain,** when all of it lies ready and a general has none: "8 armor and 4 arms make one unit of Sealed Men, and they lie ready in Coronado."
+- **Settling** counts an elite by its value in the unit list, as 100 in `SETTLE_WORTH`, until the Sim has measured it.
+- **An old save** has none, and everything else in it stays as it was.
 
 ### What each faction begins with
 
@@ -964,6 +988,8 @@ All in `src/campaign/rules.ts`, except the six hexes round an army, which are in
 | Pieces a faction aims at | 16 of each | Two units. Whoever arms nobody stops paying soon |
 | Stores | 40 of each in a place | So that a hoard does not outlast a cut road |
 | Bronze a faction aims at | 28, and 16 at the start | Three units and two. How long a cut takes to hurt depends on how fast those are lost |
+| Training an elite | 4 turns | One more than the best troops |
+| Elites in a city besides those of its generals | 1 | The one it trained |
 | A load | 2 to 4 batches, one a turn, and one more for forges | |
 | Metal kept when selling | 2 batches, and all of the small mines | So that cutting both roads stops the tin |
 | Price | 12 coin a batch, and 1 coin for 100 of freight | In summer bronze then adds about an eighth to the price of Cornel Lances and a fifth to that of Kiln Riders |

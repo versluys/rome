@@ -228,3 +228,16 @@ describe('the other factions', () => {
     expect(trained).toBeGreaterThan(0); expect(led).toBeGreaterThan(0);
   }, 120_000);
 });
+
+describe('bronze for the elite of a people that needs none otherwise', () => {
+  it('is left by the forge, and sent for when there is no other use for it', () => {
+    const c = costOf(ELITES.valley).bronze!, g = camp('valley', [guard('valley')], [], { iron: 20, bronze: 12 });
+    g.do(end);
+    expect(lies(land, g.s, seat('valley'), 'bronze')).toBeGreaterThanOrEqual(c);
+    expect(storeOf(g.s, seat('valley').id).armor).toBeGreaterThan(0);
+    // A store full of armor and no bronze left. The desert's mines sell tin, and its own mines bring copper.
+    const h = camp('valley', [guard('valley')], [], { iron: 20, arms: 40, armor: 40 }, { ...SMITHY, foundry: 1 });
+    h.do(end);
+    expect((h.s.economy!.caravans ?? []).some(x => x.to === 'valley' && (x.load.tin || x.load.copper))).toBe(true);
+  });
+});
