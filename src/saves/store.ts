@@ -43,7 +43,7 @@ function textOf(state: unknown): string {
   b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
   return `start-${(b >>> 0).toString(16)}-${(a >>> 0).toString(16)}`;
 }
-const alike = (a: CampaignSummary | undefined, b: CampaignSummary): boolean => !!a && a.faction === b.faction && a.heir === b.heir && a.turn === b.turn && a.regions === b.regions && a.won === b.won && a.lost === b.lost;
+const alike = (a: CampaignSummary | undefined, b: CampaignSummary): boolean => !!a && a.faction === b.faction && a.heir === b.heir && a.turn === b.turn && a.regions === b.regions && a.won === b.won && a.lost === b.lost && a.ended === b.ended;
 const stampOf = (m: SentMeta): string => m.stamp ?? `rev-${m.rev}`;
 const plain = ({ stamp: _, ...m }: SentMeta): SaveMeta => m;
 const keptFrom = ({ state, ...m }: SentFile): Kept => ({ meta: plain(m), state, stamp: stampOf(m), waiting: false, past: [] });

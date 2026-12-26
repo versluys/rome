@@ -1,0 +1,24 @@
+--- a/src/render/style/troops/roster.ts
++++ b/src/render/style/troops/roster.ts
+@@ -70,6 +70,10 @@
+   al_sealed: { side: 0, faction: 'southland', man: { stance: 'pillar', helmet: 'none', armour: 'sealed', legs: 'plated', weapon: 'cleaver' }, levels: true, mirror: true },
+   al_archer: { side: 0, faction: 'southland', man: ARCHER, like: 'rr_archer' },
+   al_skirm: { side: 0, faction: 'southland', man: SKIRM, like: 'rr_skirm' },
++  crew_v: { side: 0, faction: 'valley', man: { stance: 'bolt', helmet: 'band', hair: 'short', armour: 'none', legs: 'bare', hem: 0.62, sash: true, arms: 'bracers' } },
++  crew_c: { side: 1, faction: 'cascadia', man: { stance: 'bolt', helmet: 'none', hair: 'wild', beard: 'full', armour: 'none', chest: 'tunic', hem: 0.72, legs: 'trousers' } },
++  crew_b: { side: 0, faction: 'basin', man: { stance: 'bolt', helmet: 'hat', hair: 'short', beard: 'full', armour: 'none', legs: 'bare', hem: 0.62, sash: true } },
++  crew_s: { side: 0, faction: 'southland', man: { stance: 'bolt', helmet: 'turban', beard: 'full', chest: 'tunic', armour: 'none', hem: 0.70, legs: 'bare', arms: 'bracers', sash: true } },
+ } as const satisfies Record<string, Troop>;
+ export type FigureId = keyof typeof TROOPS;
+ export const FIGURES = Object.keys(TROOPS) as FigureId[];
+--- a/src/render/style/troops/bake.mts
++++ b/src/render/style/troops/bake.mts
+@@ -18,7 +18,7 @@
+ /** Almadena's white cloth and shields. Shaded like the other colors they turn grey far off, so they keep more of their light there. */
+ const WHITE = new Set(['tunic', 'skirt', 'linen', 'cloak', 'cloth', 'trim', 'shieldBack', 'shieldSun', 'shieldPalm', 'shieldBuckler', 'shieldRound', 'bard']);
+ await MeshoptSimplifier.ready;
+-const tailOnly = process.argv[2] === '--tail', only = process.argv.slice(tailOnly ? 3 : 2), dir = only.length ? '/tmp' : 'assets/troops', all = {} as Record<string, LodMesh[]>;
++const tailOnly = process.argv[2] === '--tail', only = process.argv.slice(tailOnly ? 3 : 2), dir = 'assets/troops', all = {} as Record<string, LodMesh[]>;
+ const CELL = 0.022;
+ 
+ /** Ambient shading: how open to the sky each vertex is, by marching rays through a voxel copy of the figure. */
