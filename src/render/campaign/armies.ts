@@ -572,9 +572,9 @@ export class CampaignArmies implements MapArmies {
   hover(px: number, py: number, hex: HexRecord | undefined): boolean {
     this.stage.touched();
     const { u, boat, cart } = this.under(px, py, false), sea = this.sea, own = this.own(), flag = this.flagged(px, py, false);
-    if (this.gathering) return !!u && this.mine(u);
-    if (flag && !this.playing && !own && !sea?.commands) { this.named = true; this.panel.rest({ x: (flag.box[0]! + flag.box[2]!) / 2, y: flag.box[1]! + 18, text: insideWords(flag.place) }); return true; }
+    if (flag && !this.playing && !this.gathering && !own && !sea?.commands) { this.named = true; this.panel.rest({ x: (flag.box[0]! + flag.box[2]!) / 2, y: flag.box[1]! + 18, text: insideWords(flag.place) }); return true; }
     if (this.named) { this.named = false; this.panel.rest(null); }
+    if (this.gathering) return !!u && this.mine(u);
     if (cart && !this.playing && !own && !sea?.commands) { this.preview(undefined); this.panel.rest(null); return true; }
     const friend = this.playing || sea?.landing || this.picks.size || !(sea?.commands || this.own()) ? null : boat?.fleet.mine ? boat : u && this.mine(u) ? u : null;
     if (friend && friend !== this.sel && friend !== sea?.sel) {
