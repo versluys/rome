@@ -398,7 +398,7 @@ Invented factions with Eric's backstories, campaign AI (including fleets), long-
 | 1. Battle AI | Uses its formations (#277), does not throw a small army away (#266), light and heavy horse (#278) | Does the computer fight like somebody who wants to win? | Sim, QA |
 | 2. War at sea | Fleets that carry armies, guard mouths and go for ports | Do you have to watch your coast? | Campaign, QA |
 | 3. Four characters | Each faction wants different things and fights in its own way, from Eric's story | Can you tell who you are up against? | Campaign, Lore Keeper; waits for Eric's story |
-| 4. Victory and defeat (#344; Eric, Dec 25) | How a campaign is won and lost, for the player and for the computer's factions, with a screen for each. Today it never ends | Did the end feel earned? Did you know how close you were? | Campaign, Interface, QA; waits for his picks in the issue |
+| 4. Victory and defeat (#344; Eric, Dec 25) | How a campaign is won and lost, for the player and for the computer's factions, with a screen for each. Today it never ends. **Decided:** you win by holding a set number of the 54 regions with your own seat among them, or by reaching your faction's own goal | Did the end feel earned? Did you know how close you were? | Campaign, Interface, QA; waits for his other picks in the issue |
 | 5. The long game | Ten years and more: how hard it is, and a player who runs away with it | Is year eight still worth playing? | Campaign, Interface, QA |
 | 6. Balance | All four factions, all rosters, economy and traits, measured over many campaigns | Is every faction worth picking? | QA, Designer |
 
