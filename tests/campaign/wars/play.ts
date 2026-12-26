@@ -2,21 +2,25 @@
 // the tin road lives, and how often the player is attacked. Every battle is settled by the engine's own rule.
 import * as rules from '../../../src/campaign/rules';
 import { createCampaign } from '../../../src/campaign';
+import { navy } from '../../../src/campaign/admirals';
 import { isGeneral, menOf } from '../../../src/campaign/armies';
 import { bronzeOf, caravansOf, drives, roadsFor } from '../../../src/campaign/caravans';
-import { mined } from '../../../src/campaign/metal';
+import { buildable, canBuild } from '../../../src/campaign/fleets';
+import { GOODS, mined, storeOf } from '../../../src/campaign/metal';
 import { News } from '../../../src/campaign/news';
 import { holderOf } from '../../../src/campaign/places';
 import { garrisonSize } from '../../../src/campaign/start';
+import { holds } from '../../../src/campaign/water';
 import { FACTIONS } from '../../../src/shared/campaign';
-import type { CampaignOrder, CampaignState, WarAim } from '../../../src/shared/campaign';
+import type { CampaignOrder, CampaignState, SeaOrder, WarAim } from '../../../src/shared/campaign';
 import type { FactionCode } from '../../../src/shared/hexmap';
 import { reach } from '../../../src/shared/march';
 import { TYPES } from '../../../src/data/units';
 import { land } from '../tin';
 import { count, realWorld } from '../world';
 
-export type Kind = 'idle' | 'average';
+/** `navy` does nothing but lay down warships up to what a steward matches at most: stewards have ships only while the player does. */
+export type Kind = 'idle' | 'average' | 'navy';
 export type By = Record<FactionCode, number>;
 const zero = (): By => ({ valley: 0, basin: 0, southland: 0, cascadia: 0 });
 export interface Row {
@@ -39,10 +43,18 @@ export interface Row {
   hits: Hit[];
   /** Every war aim that has ended or still runs: whose, on whom, from when to when, and how it ended. An engine from before #342 has none. */
   aims: Ended[];
+  /** Every load of tin sent to Tallas (#316): when, by whom, how much, and whether part of its way was by sea, at any time. */
+  loads: Load[];
+  /** At the start of every turn: whether Tallas holds the harbor at the Columbia mouth, its bronze with what its metal will make, and the men of each faction in its armies. */
+  mouth: boolean[]; bronze: number[]; force: By[];
+  /** Almadena at the start of every turn: metal in all its stores, squadrons afloat and on the stocks, whether the player's navy is worth more, so that a steward builds, and what then stops the best harbor: coin and food, or the words of the refusal. */
+  south: South[];
   /** Turns in which a faction the computer runs held its seat with nobody inside, neither an army nor a garrison. */
   bare: number;
 }
 export interface Hit { turn: number; by: FactionCode; men: number; units: number; foe: number; place: boolean; seat: boolean; won: boolean }
+export interface South { copper: number; tin: number; bronze: number; ships: number; short: boolean; aim: boolean; coin: number; why?: string }
+export interface Load { id: number; turn: number; from: FactionCode; tin: number; sea: boolean }
 export interface Ended { by: FactionCode; on: FactionCode; place: string; from: number; to: number; marched: boolean; how: 'taken' | 'late' | 'dropped' | 'running' }
 /** Turns after which an aim that ends without its place counts as too slow. */
 const LATE = (rules as unknown as { AIM_TURNS?: number }).AIM_TURNS ?? Infinity;
@@ -54,18 +66,27 @@ const proto = News.prototype as unknown as Record<string, ((...a: never[]) => un
 for (const [name, k] of [['sees', 'battles'], ['won', 'taken']] as const) { const old = proto[name]; if (old) proto[name] = function (this: News, ...a: never[]) { seen[k]++; if (k === 'taken') gains[(a as unknown as [unknown, FactionCode])[1]]++; return old.apply(this, a); }; }
 
 const unitsOf = (s: CampaignState) => [...s.armies.flatMap(a => a.units.map(u => ({ u, f: a.faction }))), ...land.places.flatMap(p => (s.garrisons?.[p.id] ?? []).map(u => ({ u, f: holderOf(s, p) })))];
+const MOUTH = land.water.passages.map(p => p.port).find(p => p.id === 'columbia-mouth')!;
 let api: ReturnType<typeof createCampaign> | undefined;
 
 /** `watch` is given the state after every end of a turn and every battle, to read a campaign as text (watch.ts). */
-export function play(level: string, player: FactionCode, kind: Kind, seed: number, turns = 40, watch?: (s: CampaignState, was: CampaignState, order: CampaignOrder) => void): Row {
+export function play(level: string, player: FactionCode, kind: Kind, seed: number, turns = 40, watch?: (s: CampaignState, was: CampaignState, order: CampaignOrder | SeaOrder) => void): Row {
   const R = rules as unknown as { STEWARD_WAR?: object; WARLIKE?: Record<string, object> };
   if (R.STEWARD_WAR && R.WARLIKE?.[level]) Object.assign(R.STEWARD_WAR, R.WARLIKE[level]);
   const engine = (api ??= createCampaign(realWorld())), start = { ...seen };
   gains = zero();
   let s = engine.newGame({ seed, faction: player, ...(player === 'valley' && { heir: 'tavian' as const }) });
-  const row: Row = { level, player, kind, seed, land: [], seats: [], others: 0, taken: 0, gains: zero(), men: zero(), generals: zero(), attacked: 0, lost: 0, fought: 0, tin: 0, open: 0, short: 0, stray: 0, lines: 0, most: 0, wars: 0, ms: 0, worst: 0, hits: [], aims: [], bare: 0 };
+  const row: Row = { level, player, kind, seed, land: [], seats: [], others: 0, taken: 0, gains: zero(), men: zero(), generals: zero(), attacked: 0, lost: 0, fought: 0, tin: 0, open: 0, short: 0, stray: 0, lines: 0, most: 0, wars: 0, ms: 0, worst: 0, hits: [], aims: [], loads: [], mouth: [], bronze: [], force: [], south: [], bare: 0 };
   const running = new Map<FactionCode, { aim: WarAim; on: FactionCode; marched: boolean }>();
-  const look = (): void => { const n = zero(), seat = zero(); for (const f of Object.values(s.regions)) n[f]++; for (const p of land.places) if (p.seat && holderOf(s, p) === p.home) seat[p.home]++; row.land.push(n); row.seats.push(seat); };
+  const south = (): South => {
+    const f = 'southland', n = { copper: 0, tin: 0, bronze: 0 };
+    for (const p of land.places) if (holderOf(s, p) === f) for (const g of GOODS) n[g] += storeOf(s, p.id)[g] ?? 0;
+    const short = f !== player && navy(s, f) < Math.min(navy(s, player), rules.STEWARD_FLEET * 100), oks = short ? land.water.ports.filter(p => holds(s, p) === f).map(p => canBuild(land, s, p, buildable(p, f)[0]!)) : [];
+    return { ...n, ships: (s.fleets ?? []).reduce((k, x) => k + (x.faction === f ? x.ships.length : 0), 0) + (s.shipyards ?? []).filter(b => b.faction === f).length, short, aim: !!s.aims?.[f], coin: s.economy!.treasury[f].coin, ...(short && { why: oks.includes(true) ? 'coin or food' : String(oks[0] ?? 'no harbor') }) };
+  };
+  const look = (): void => { const n = zero(), seat = zero(); for (const f of Object.values(s.regions)) n[f]++; for (const p of land.places) if (p.seat && holderOf(s, p) === p.home) seat[p.home]++; row.land.push(n); row.seats.push(seat);
+    const men = zero(); for (const a of s.armies) men[a.faction] += menOf(a);
+    row.force.push(men); row.bronze.push(bronzeOf(land, s, 'basin')); row.mouth.push(holds(s, MOUTH) === 'basin'); row.south.push(south()); };
   const tally = (was: CampaignState): void => {
     const now = new Map(unitsOf(s).map(x => [x.u.id, x.u.men]));
     for (const { u, f } of unitsOf(was)) { row.men[f] += Math.max(0, u.men - (now.get(u.id) ?? 0)); if (isGeneral(u) && !now.has(u.id)) row.generals[f]++; }
@@ -84,7 +105,7 @@ export function play(level: string, player: FactionCode, kind: Kind, seed: numbe
     }
   };
   /** Gives an order if it is allowed, and settles what comes of it. */
-  const go = (o: CampaignOrder): boolean => {
+  const go = (o: CampaignOrder | SeaOrder): boolean => {
     const was = s, from = performance.now(), r = engine.apply(s, o), ms = performance.now() - from;
     if (!r.ok) return false;
     s = r.state;
@@ -155,8 +176,12 @@ export function play(level: string, player: FactionCode, kind: Kind, seed: numbe
   const sent = new Set<number>();
   for (let t = 0; t < turns; t++) {
     if (kind === 'average') act();
+    if (kind === 'navy') for (const h of engine.sea!.harbors(s)) for (const o of h.offers ?? []) while (navy(s, player) < rules.STEWARD_FLEET * 100 && go({ kind: 'build', harbor: h.id, t: o.t })) { /* one more */ }
     go({ kind: 'endTurn' });
-    for (const c of caravansOf(s)) if (c.to === 'basin' && c.load.tin && !sent.has(c.id)) { sent.add(c.id); row.tin += c.load.tin; if (c.from !== 'southland') row.stray += c.load.tin; }
+    for (const c of caravansOf(s)) if (c.to === 'basin' && c.load.tin) {
+      if (!sent.has(c.id)) { sent.add(c.id); row.tin += c.load.tin; if (c.from !== 'southland') row.stray += c.load.tin; row.loads.push({ id: c.id, turn: s.turn, from: c.from, tin: c.load.tin, sea: false }); }
+      if (c.ship) row.loads.find(x => x.id === c.id)!.sea = true;
+    }
     if (open()) row.open++;
     for (const p of land.places) if (p.seat && p.home !== player && holderOf(s, p) === p.home && !s.garrisons?.[p.id] && !s.armies.some(a => a.hex === p.hex)) row.bare++;
     if (bronzeOf(land, s, 'basin') < 16) row.short++;

@@ -1,5 +1,5 @@
 // Ships (#316): building, voyages, going aboard and ashore, passage at the mouths, sea battles and the stewards' ships.
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { createCampaign } from '../../src/campaign';
 import { layDown, navy, seaPost } from '../../src/campaign/admirals';
 import { readLand } from '../../src/campaign/land';
@@ -11,6 +11,9 @@ import { exposed, stormOdds } from '../../src/campaign/weather';
 import { FACTIONS, type CampaignFleet, type CampaignState, type CampaignUnit, type Ship } from '../../src/shared/campaign';
 import type { FactionCode, WaterKind } from '../../src/shared/hexmap';
 import { count, fed, Game, mainOnly, put, realWorld, reload, row, small, warlike, type Small } from './world';
+
+/** A scene without wars does not end them for the next one. */
+afterEach(() => warlike('middle'));
 
 const foot = (id: number, n: number): CampaignUnit[] => Array.from({ length: Math.ceil(n / 100) }, (_, i) => ({ id: id + i, t: 'warband', name: `Foot ${i}`, men: Math.min(100, n - i * 100) }));
 const ships = (id: number, t: string, n: number, hull = 100): Ship[] => Array.from({ length: n }, (_, i) => ({ id: id + i, t, name: `${t} ${id + i}`, hull }));
@@ -752,6 +755,7 @@ describe('the real map', () => {
   });
 
   it('a navy of Sunbeaks brings copper over the sea, and without one hardly any comes', () => {
+    warlike('never'); // nobody makes war on a player who only builds (#342), this is about copper
     /** Loads for Almadena by sea in five years, when its player lays down so many squadrons a year. */
     const loads = (each: number): number => {
       const g = new Game(api, start('southland')), seen = new Set<number>();
@@ -863,7 +867,6 @@ describe('the real map', () => {
       expect(seaPost(l, g.s, 'valley')!.id).toBe('san-francisco-bay');
       expect(seaPost(l, g.s, 'southland')!.id).toBe('san-diego-bay');
       expect(seaPost(l, g.s, 'cascadia')!.id).toBe('columbia-mouth');
-      warlike('middle');
     });
 
     it('lay down nothing they cannot pay for', () => {
