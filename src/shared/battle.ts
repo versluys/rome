@@ -137,6 +137,7 @@ export interface GateView {
   /** Seconds until it falls at the pace of now, or null while nobody works at it. */ readonly eta: number | null;
   /** The watch above it, some 20 men who are drawn only and counted nowhere: false while arrows keep their heads down. */ readonly watch: boolean;
   /** Jars of fire left. */ readonly jars: number;
+  /** The unit whose turn it is with the axes. The others wait before the gate. */ readonly cutter: Unit | null;
 }
 
 /**
@@ -155,6 +156,7 @@ export interface EngineView {
   readonly tunnel?: TunnelView;
 }
 export interface TunnelView {
+  /** `tx`, `tz` are true from the start: a screen shows them to the holder only once `heard` is true or `falls` is set. */
   readonly x: number; readonly z: number; readonly tx: number; readonly tz: number;
   /** 0 to 1: how much is dug. The heap beside the roof grows with it, and that is all the holder sees. */ readonly dug: number;
   /** The holder has heard them, so he may be shown where it goes. */ readonly heard: boolean;
@@ -168,8 +170,17 @@ export interface BreachView {
   readonly by: 'sappers' | 'trial';
 }
 
+/** A stone or a jar on its way down from the gate: from (x, z) at time `t` to (tx, tz) at time `land`. It stays in the list for 2 s after that. */
+export interface FallingView {
+  readonly kind: 'stone' | 'jar'; readonly x: number; readonly z: number; readonly tx: number; readonly tz: number; readonly t: number; readonly land: number;
+}
+/** Ground that burns until battle time `until`. */
+export interface BlazeView { readonly x: number; readonly z: number; readonly r: number; readonly until: number }
+
 export interface SiegeState {
-  readonly gate: GateView; readonly engines: readonly EngineView[]; readonly breaches: readonly BreachView[];
+  readonly gate: GateView; readonly engines: readonly EngineView[];
+  /** Grows when a piece of wall falls. `S.walls` of the engine is another list from then on, so draw the walls anew. */ readonly breaches: readonly BreachView[];
+  readonly falling: readonly FallingView[]; readonly blazes: readonly BlazeView[];
 }
 
 /** What a unit is sent to. A piece of wall is named by any point on it: `wallPiece` tells which one that is. */
@@ -177,7 +188,7 @@ export type SiegeTarget = { readonly kind: 'gate' } | { readonly kind: 'engine';
 /**
  * What would come of `orderSiege`. `bring`: the unit rolls the ram to the gate, or the roof to where the tunnel starts. `cut`: axes at the
  * gate. `shoot`: at the watch above it. `take`: it goes and takes up an engine nobody has. `wreck`: it goes at the enemy's engine.
- * `sally`: the holder's men go out by the door at that engine. Null when the order means nothing.
+ * `sally`: the holder's men go out by the door, at that engine or, sent to the gate, at whoever cuts it. Null when the order means nothing.
  */
 export interface SiegeWork {
   readonly does: 'bring' | 'cut' | 'shoot' | 'take' | 'wreck' | 'sally';
@@ -220,6 +231,8 @@ export interface Soldier {
   readonly side: Side; readonly alive: boolean; readonly state: string;
   readonly x: number; readonly z: number; readonly a: number; readonly isCap: boolean;
   readonly u: Unit;
+  /** He works at an engine (#373): which one, and his place there, 0 to 23. In a crew that digs, 16 to 23 carry earth to the heap. */
+  readonly job?: { readonly e: EngineView; readonly i: number } | null;
 }
 
 export interface Unit {
@@ -234,8 +247,10 @@ export interface Unit {
   readonly soldiers: readonly Soldier[];
   readonly group: number; readonly form: 'normal' | SpecialFormation; readonly loose: boolean;
   readonly guard: boolean; readonly fireAtWill: boolean; readonly skirmish: boolean; readonly runToggle: boolean;
+  /** The engine this unit has (#373). */ readonly tow?: EngineView | null;
 }
 
+/** Kinds a siege adds (#373): `gate` it is down, `wall` a piece came down, `fire` an engine burns, `engine` one is lost, `smoke` the props are lit, `heard` digging under the wall. */
 export interface BattleEvent { readonly side: Side | -1; readonly text: string; readonly t: number; readonly kind: string; }
 
 /** An order stamped with the tick it takes effect. Replaying the log reproduces the battle. */
@@ -347,6 +362,8 @@ export interface SimApi {
   orderLight?(engine: number): void;
   /** The holder throws a jar of fire at whatever stands at his gate, the engine first. */
   orderFire?(side: Side): void;
+  /** Whether a jar would fly now: true, or why not. `none`: no jar left. `wait`: the next one is not lit yet. `empty`: nobody stands under the gate. `down`: the gate is broken, or there is none. */
+  mayFire?(side: Side): true | 'none' | 'wait' | 'empty' | 'down';
   /** Drop the piece of wall at this point at once. Only with `SiegeSpec.trial`. */
   orderBreach?(x: number, z: number): void;
   /** The piece of wall nearest to a point that can be brought down, 14 m wide, or null when none is near: not close to the gate, a tower, a corner or an old hole. */

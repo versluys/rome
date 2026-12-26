@@ -123,7 +123,7 @@ export interface Host {
 }
 
 type Open<T> = { -readonly [K in keyof T]: T[K] };
-export interface SiegeGate extends Open<GateView> { state: GateState; /** The unit whose turn it is to cut. */ cutter: Sq | null; /** Strength it loses a second just now, and the men with axes at it. */ rate: number; axes: number; /** How hard the watch is shot at (PIN_DOWN). */ pin: number; /** Seconds until the next stone, and the times of the last jar and of the last friend at the door. */ stoneT: number; jarT: number; doorT: number }
+export interface SiegeGate extends Open<Omit<GateView, 'cutter'>> { state: GateState; /** The unit whose turn it is to cut. */ cutter: Sq | null; /** Strength it loses a second just now, and the men with axes at it. */ rate: number; axes: number; /** How hard the watch is shot at (PIN_DOWN). */ pin: number; /** Seconds until the next stone, and the times of the last jar and of the last friend at the door. */ stoneT: number; jarT: number; doorT: number }
 /** `S.siege`: what the contract shows of it, and what this file remembers. */
 export interface Siege {
   readonly gate: SiegeGate; engines: Engine[]; breaches: BreachView[]; readonly spec: SiegeSpec; /** The computer's garrison marches out by the door. */ march?: boolean; falling: Falling[]; blazes: Blaze[];
@@ -237,10 +237,13 @@ export function siegeRules(B: Host) {
     for (let i = 0; i < men.length; i += Math.max(1, Math.floor(men.length / 12))) { const m = men[i]!, k = men.filter(o => hypot(o.x - m.x, o.z - m.z) < BLAZE_WIDE).length; if (k > bn) { bn = k; best = [m.x, m.z]; } }
     return best;
   }
+  function mayFire(sd: Side): true | 'none' | 'wait' | 'empty' | 'down' {
+    const S = B.S(), g = S.siege?.gate; if (!g || sd !== 1 || !S.started || S.over || g.state === 'down') return 'down';
+    return g.jars < 1 ? 'none' : S.t - g.jarT < JAR_NEXT ? 'wait' : jarAt() ? true : 'empty';
+  }
   function orderFire(sd: Side): void {
-    const S = B.S(), Z = S.siege; if (!Z || sd !== 1 || !S.started || S.over) return;
-    const g = Z.gate; if (g.state === 'down' || g.jars < 1 || S.t - g.jarT < JAR_NEXT) return;
-    const p = jarAt(); if (!p) return;
+    if (mayFire(sd) !== true) return;
+    const S = B.S(), g = S.siege!.gate, p = jarAt()!;
     g.jars--; g.jarT = S.t; drop('jar', p[0], p[1], JAR_FALL);
   }
   /** Men of unit u send what they have at the watch. */
@@ -620,6 +623,6 @@ export function siegeRules(B: Host) {
   /** What a replay has to get right as well. */
   function sum(num: (v: number) => void): void { const Z = the(); num(Z.gate.strength); num(Z.gate.jars); num(Z.gate.pin); num(Z.breaches.length); for (const b of Z.breaches) num(b.x); for (const e of Z.engines) { num(e.x); num(e.z); num(e.strength); num(e.unit ?? -1); num(e.tunnel?.dug ?? -1); } }
 
-  return { make, engines, placed, place, cover, lee, over, atWork, inward, step, work, wait, pace, rubble, flee, siegeWork, orderSiege, orderBreach, orderFire, orderDrop, orderLight, under, prey, goHome, wallPiece, sum, before, out, side, facing, breach };
+  return { make, engines, placed, place, cover, lee, over, atWork, inward, step, work, wait, pace, rubble, flee, siegeWork, orderSiege, orderBreach, orderFire, mayFire, orderDrop, orderLight, under, prey, goHome, wallPiece, sum, before, out, side, facing, breach };
 }
 export type SiegeRules = ReturnType<typeof siegeRules>;

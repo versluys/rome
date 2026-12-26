@@ -105,13 +105,13 @@ describe('the gate fights back', () => {
 
   it('a jar of fire burns men under the gate, there are two, and none is wasted on empty ground', () => {
     begin([at('heavy', 0, 30)]);
-    SIM.orderFire!(1); expect(siege().gate.jars).toBe(2);
+    SIM.orderFire!(1); expect(siege().gate.jars).toBe(2); expect(SIM.mayFire!(1)).toBe('empty');
     SIM.orderSiege!([units()[0]!], { kind: 'gate' }); run(40, () => siege().gate.eta !== null); run(3);
     (siege().gate as unknown as Gate2).stoneT = 99; const was = killed(0);
-    SIM.orderFire!(0); expect(siege().gate.jars).toBe(2);
-    SIM.orderFire!(1); SIM.orderFire!(1); expect(siege().gate.jars).toBe(1); run(15);
+    SIM.orderFire!(0); expect(siege().gate.jars).toBe(2); expect(SIM.mayFire!(0)).toBe('down'); expect(SIM.mayFire!(1)).toBe(true);
+    SIM.orderFire!(1); expect(SIM.mayFire!(1)).toBe('wait'); SIM.orderFire!(1); expect(siege().gate.jars).toBe(1); run(15);
     expect(killed(0) - was).toBeGreaterThan(2); expect(killed(0) - was).toBeLessThan(25);
-    SIM.orderFire!(1); expect(siege().gate.jars).toBe(0); run(10); SIM.orderFire!(1); expect(siege().gate.jars).toBe(0);
+    SIM.orderFire!(1); expect(siege().gate.jars).toBe(0); run(10); SIM.orderFire!(1); expect(siege().gate.jars).toBe(0); expect(SIM.mayFire!(1)).toBe('none');
   });
 
   it('a sally goes out by the door, the door shuts behind it, and lets it in again', () => {

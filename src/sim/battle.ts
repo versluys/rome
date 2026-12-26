@@ -3084,7 +3084,7 @@ export const SIM = (() => {
     turnUnits: wrap('turnUnits'), setGroup: wrap('setGroup'), applyPreset: wrap('applyPreset'),
     captainRally: wrap('captainRally'), start: wrap('start'), setAI: wrap('setAI'),
     placeAt, orderPlace: wrap('orderPlace'),
-    orderSiege: wrap('orderSiege'), orderBreach: wrap('orderBreach'), orderFire: wrap('orderFire'), orderDrop: wrap('orderDrop'), orderLight: wrap('orderLight'), siegeWork: siege.siegeWork, wallPiece: siege.wallPiece,
+    orderSiege: wrap('orderSiege'), orderBreach: wrap('orderBreach'), orderFire: wrap('orderFire'), orderDrop: wrap('orderDrop'), orderLight: wrap('orderLight'), siegeWork: siege.siegeWork, mayFire: siege.mayFire, wallPiece: siege.wallPiece,
     get S() { return S; },
   };
 })();

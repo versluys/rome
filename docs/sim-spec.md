@@ -1046,7 +1046,7 @@ Setting up (#124): `S.zones` holds the two zones. They say nothing about steep g
 
 Battle fields beyond the contract (#301): `S.walls`, the walls as given (an empty list in the open); `S.stand`, for each side whether its army's stand still holds.
 
-Sieges (#373), beyond `BattleState.siege` in the contract:
+Sieges (#373), what to draw (all but `wait` is in the contract, and `mayFire` says whether a jar would fly now):
 
 - `S.siege.falling`: stones and jars in the air, `{ kind: 'stone' | 'jar', x, z, tx, tz, t, land, down }`, from (x, z) on the gate to (tx, tz), thrown at `t` and down at `land`. Each stays in the list for 2 s after that. `S.siege.blazes`: burning ground, `{ x, z, r, until }`.
 - A soldier's `job` (`{ e, i }`) is his place at an engine, with `i` from 0 to 23. The last eight of a roof's crew carry earth to the heap, 8 m to the right of the roof. A unit's `tow` is its engine, and its `wait` is set while it waits before the shut gate.
