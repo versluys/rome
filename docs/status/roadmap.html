@@ -56,7 +56,7 @@ a{color:var(--bay)}
  <div class="head">
   <div>
    <h1>Your battles are fought on real ground, and the other factions fight each other.</h1>
-   <p class="lede">Live since Dec 25: the tin road with Tallas's own army, settling for any land battle, eleven real places to fight in, one look for every screen, the sounds of battle, trade ships, and setting up your army before a battle. Sound for the campaign map and a window with all armies are being built.</p>
+   <p class="lede">Live since Dec 25: the tin road with Tallas's own army, settling for any land battle, eleven real places to fight in, one look for every screen, the sounds of battle, trade ships, and setting up your army before a battle. Star flags for generals and a window with all your armies are ready for Eric to play. Sound for the campaign map is being built.</p>
    <p class="stamp" id="stamp"></p>
   </div>
   <div class="figs" id="figs"></div>
@@ -159,8 +159,8 @@ const GH="https://github.com/versluys/rome/issues/";
 const S={
  asOf:"Dec 25, 2026, evening PT",
  // Ready for Eric to play: {t, pr, issue, changed, watch, ask, note, url?}. `url` when it is merged and he only looks.
- playtests:[],
- queued:[["Star flags for generals in a city, and a window with all armies","341","being built"],["Sounds for the campaign map","340","being built"],["Computer factions with a war aim","342","built, being measured"],["Holding a pass from the campaign map","","next in Phase 4"],["Island and coast cities","316","next for ships"],["The heirs and the opening","327","waits for Eric's own version"]],
+ playtests:[{"t": "Star flags for generals in a city, and a window with all your armies", "pr": "350", "issue": "341", "changed": ["A city or town with a general inside flies a small star flag, one for each general.", "The button Armies on the map opens a window with your generals, armies, fleets and garrisons.", "Show on map closes that window, moves the map there and picks the army, fleet or city."], "watch": ["Send a general into a city, then look for the flag from far out and close in.", "Open Armies late in a campaign, when you have many armies."], "ask": "Is the star flag the right size, and does the window tell you what you want to know about your armies?", "note": "Your own request, #341."}],
+ queued:[["Sounds for the campaign map","340","being built"],["Computer factions with a war aim","342","built, being measured"],["Holding a pass from the campaign map","","next in Phase 4"],["Island and coast cities","316","next for ships"],["The heirs and the opening","327","waits for Eric's own version"]],
  goal:"Done means: two armies built from Eric's approved roster (six units per faction, with line cavalry and a general with his guard) fight on 3D terrain in a desktop browser and on an iPhone, with morale, routs, losses and a victory screen. Balance sits near 50/50 within the margin of error, and Eric says the battle feels close to Rome: Total War 1.",
  done:[
   ["Walking skeleton, determinism gate, deploy on merge","#1"],
