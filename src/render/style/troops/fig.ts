@@ -13,7 +13,7 @@ export type Part =
   // a horn bow that bends, and its string
   | 'hornBow' | 'hornString'
   | 'skirt' | /** Hoops of iron round the legs: they rock with the thighs but do not fold. */ 'bell' | 'cloak' | 'pelt' | 'prop1' | 'prop2'
-  | 'hBody' | 'hNeck' | 'hHead' | 'hReins' | 'hTail' | 'hLeg0' | 'hLeg1' | 'hLeg2' | 'hLeg3';
+  | 'hBody' | 'hNeck' | 'hHead' | 'hReins' | 'hTail' | 'hHair' | 'hLeg0' | 'hLeg1' | 'hLeg2' | 'hLeg3';
 
 export class Fig extends Model {
   /** The body part being built. rig.ts turns each part into bone weights, so the figure can move. */

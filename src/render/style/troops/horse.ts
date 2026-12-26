@@ -77,8 +77,9 @@ export function horse(m: Fig, o: HorseOpts = {}): void {
   }, { size: [0.8, 0.15], inside: [0, 1.4, 0.75], col: u => streak(u) });
   m.at('hHead');
   tube(m.p('mane'), spline([[0, 1.90, 1.0], [0, 1.88, 1.09], [0, 1.78, 1.17]]), t => 0.034 * capped(t, 0.2, 0.4), n(8), n(8));
-  m.at('hTail'); // it starts inside the rump, or it comes off him at a gallop
-  tube(m.p('mane'), spline([[0, 1.32, -0.64], [0, 1.36, -0.76], [0, 1.30, -0.90], [0, 1.00, -0.98], [0, 0.66, -0.95], [0, 0.46, -0.93]]), (t, a) => (0.034 + 0.052 * bump(t - 0.63, 0.33) + 0.012 * Math.sin(a * 5) * t) * capped(t, 0.05, 0.12) * (o.pony ? 1.25 : 1), n(20), n(22), [0, 0, 1], { size: [0.3, 1], col: u => streak(u) });
+  // This one only keeps the place: the baker takes it out and hangs horseTail() there (see hang() in bake.mts).
+  m.at('hTail');
+  tube(m.p('mane'), spline([[0, 1.36, -0.76], [0, 1.30, -0.90], [0, 1.00, -0.98], [0, 0.66, -0.95], [0, 0.46, -0.93]]), (t, a) => (0.03 + 0.055 * bump(t - 0.6, 0.35) + 0.012 * Math.sin(a * 5) * t) * capped(t, 0.05, 0.12) * (o.pony ? 1.25 : 1), n(20), n(22), [0, 0, 1], { size: [0.3, 1], col: u => streak(u) });
 
   // tack: bridle, reins, girth, breast strap, saddle cloth
   m.at('hHead'); const strap = m.p('leatherDark');
@@ -109,6 +110,25 @@ export function horse(m: Fig, o: HorseOpts = {}): void {
     };
     cloth('cloth', 0.020, 0, c.drop, c.z0, c.z1);
     cloth('trim', 0.015, 0, c.drop + 0.09, c.z0 - 0.045, c.z1 + 0.045); // hem shows all round
+  }
+}
+
+/**
+ * The tail (#359): as thick as an arm where it leaves the rump, fullest at the hocks, and ending in locks of unequal length.
+ * It is hung on a horse that is baked already, so a new tail moves no other point of him. `lod` is the level it is for: few and thick locks far off.
+ */
+export function horseTail(m: Fig, o: HorseOpts, lod: number): void {
+  const g = m.at('hHair').p('mane'), full = (o.pony ? 1.12 : 1) * [1, 1.06, 1.25][lod]!;
+  const path = spline([[0, 1.24, -0.58], [0, 1.335, -0.73], [0, 1.27, -0.885], [0, 1.03, -0.970], [0, 0.74, -0.965], [0, 0.42, -0.915]]), R = (t: number): number => full * curve([0.062, 0.066, 0.074, 0.088, 0.086, 0.060])(t);
+  if (lod === 2) { tube(g, path, t => R(t) * (1 + 0.4 * (1 - smooth(0.25, 0.55, t))) * (1 - 0.95 * smooth(0.62, 1, t)), 4, 6, [0, 0, 1], { size: [0.3, 1], col: (_u, t) => 0.72 + 0.2 * t }); return; }
+  // the body of the tail, dark between the locks
+  tube(g, t => path(t * 0.86), t => R(t * 0.86) * (lod ? 0.96 : 0.86) * (1 - 0.90 * smooth(0.72, 1, t)), lod ? 6 : 8, lod ? 6 : 9, [0, 0, 1], { size: [0.3, 1], col: (u, t) => mix(0.66, lod ? 0.9 : 0.55, t) * (0.86 + 0.14 * Math.sin(u * TAU * 3)) });
+  const locks = lod ? 3 : 10;
+  for (let i = 0; i < locks; i++) {
+    const a = (i * 0.382 + 0.07) * TAU, end = lod ? [1, 0.93, 0.88][i]! : 0.84 + 0.16 * ((i * 0.618) % 1), light = 0.62 + 0.42 * ((i * 0.382 + 0.2) % 1), wave = 2.2 + ((i * 0.618) % 1) * 1.6;
+    // each leaves the rump inside the others and works its way outward as it falls
+    const line = (t: number): V3 => { const k = mix(0.14, end, t), c = path(k), r = R(k) * mix(0.52, 0.86, smooth(0, 0.6, t)) * (1 + 0.10 * Math.sin(t * TAU * 0.9 + i * 1.7)), b = a + 0.45 * Math.sin(t * wave + i); return [c[0] + Math.cos(b) * r * 0.92, c[1], c[2] + Math.sin(b) * r]; };
+    tube(g, line, (t, q) => full * (lod ? 0.047 : 0.039) * mix(0.72, 1, smooth(0, 0.35, t)) * (1 - 0.97 * smooth(0.66, 1, t)) * (1 + 0.25 * Math.cos(2 * q)), lod ? 3 : 4, lod ? 4 : 7, [0, 0, 1], { size: [0.1, 1], col: () => light });
   }
 }
 
