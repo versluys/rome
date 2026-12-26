@@ -167,17 +167,20 @@ export interface CommandView {
   readonly eta: number | null;
   /** Which own army could best come to its help, for the button in a cry. Null when none can. */
   readonly helper: number | null;
+  /** Its foot has stood in its place for a while and holds better for it. */ readonly set: boolean;
+  /** A friend stands close behind it in support, and it holds better for it. */ readonly backed: boolean;
+  /** 0 to 1: what is left of the shock since an enemy army came into its side while it fought another. 1 just after the blow, 0 a minute later or without one. */ readonly struck: number;
 }
 
 /**
  * Something a general tells his commander. The interface writes the sentence, the Sim holds no text.
  * `met`: he has met `other`, an enemy army. `inPlace`, `done`, `cannot`: about the order he had. `relieves`: he goes in for `other`, an own army.
  * `winning`, `losing`, `help`, `broken`: his state has become this. `fellBack`: he went back on his own to save an army half lost.
- * `asksBack`: the enemy is close to units the player holds and has left standing.
+ * `asksBack`: the enemy is close to units the player holds and has left standing. `struck`: `other`, an enemy army, has come into his side while he fought another.
  */
 export interface ArmyReport {
   readonly side: Side; readonly army: number; readonly t: number;
-  readonly kind: 'met' | 'inPlace' | 'done' | 'cannot' | 'relieves' | 'winning' | 'losing' | 'help' | 'broken' | 'fellBack' | 'asksBack';
+  readonly kind: 'met' | 'inPlace' | 'done' | 'cannot' | 'relieves' | 'winning' | 'losing' | 'help' | 'broken' | 'fellBack' | 'asksBack' | 'struck';
   readonly other?: number;
 }
 

@@ -17,6 +17,8 @@ const OUTSIDE = 105;
 const LINES = 3, DEEP = 30;
 /** How far from the middle of the field the skirmishers and the first line stand: where they stand in the sandbox's battle. */
 const SKIRMISH = 80, FRONT = 110;
+/** On a wide field both sides start this much further back, so that an army has time to get round another before the lines meet (#369: at 5,000 a side the good plan won 5 of 8 battles from there, and 1 of 8 from the sandbox's distance). */
+const BACK = 140;
 
 type Units = ArmySpec['units'];
 type Types = Readonly<Record<string, Pick<UnitType, 'men'> & { readonly cls: UnitClass }>>;
@@ -48,6 +50,7 @@ export function bigArmies(lists: readonly ArmySpec[], types: Types, men: number,
   const wings = [0, 1].map(s => wing(lists[s]!.units, men / WINGS, types));
   const span = Math.max(...wings.map((w, s) => wide(w, types, ROOM[s as 0 | 1]))) + GAP, half = Math.min(most, Math.max(least, Math.ceil((span * WINGS / 2 + OUTSIDE) / 10) * 10));
   // On a field that is too small for them the armies stand closer together.
+  const away = Math.max(0, Math.min(BACK, half - 330));
   const squeeze = Math.min(1, (2 * half - 70) / (span * WINGS));
   const side = (s: 0 | 1): ArmySpec => {
     const room = ROOM[s], list = lists[s]!, us = wings[s]!, dir = s ? 1 : -1, named = new Map<string, number>(), units: Units[number][] = [], commands: CommandSpec[] = [];
@@ -56,13 +59,13 @@ export function bigArmies(lists: readonly ArmySpec[], types: Types, men: number,
       const mid = (w - (WINGS - 1) / 2) * span, first = units.length, general = GENERALS[s][w]!, of = (c: UnitClass) => us.filter(u => types[u.t]!.cls === c);
       const put = (u: Units[number], x: number, z: number): void => {
         const name = u.n.replace(/ [IVX]+$/, ''), n = (named.get(name) ?? 0) + 1; named.set(name, n);
-        units.push({ ...u, n: `${name} ${n}`, x: (mid + x) * squeeze, z: dir * z });
+        units.push({ ...u, n: `${name} ${n}`, x: (mid + x) * squeeze, z: dir * (z + away) });
       };
       const rows = (list: Units, perRow: number, step: number, from: number): void => list.forEach((u, i) => {
         const row = Math.floor(i / perRow), here = Math.min(perRow, list.length - row * perRow);
         put(u, (i % perRow - (here - 1) / 2) * step, from + row * DEEP);
       });
-      if (lead) units.push({ ...lead, n: general, x: mid * squeeze, z: dir * (FRONT + (LINES + 2) * DEEP) });
+      if (lead) units.push({ ...lead, n: general, x: mid * squeeze, z: dir * (FRONT + (LINES + 2) * DEEP + away) });
       const inf = of('inf'), across = Math.max(1, Math.ceil(inf.length / LINES)), rear = FRONT + LINES * DEEP;
       rows(of('skirm'), across, room, SKIRMISH);
       rows(inf, across, room, FRONT);

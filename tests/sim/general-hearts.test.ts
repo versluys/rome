@@ -12,12 +12,12 @@ const least = (sd: Side, i: number) => Math.min(...foot(sd, i).map(heart));
 describe('set and backed', () => {
   it('men who have stood in their place for a while are steadier, and no longer when they march', () => {
     begin(config(1, armies(0, ABREAST, holding(0)), armies(1, ABREAST, holding(1)))); run(SET_TIME - 3); expect(foot(0, 1).every(u => heart(u) === 0)).toBe(true);
-    run(SET_TIME + 25); expect(foot(0, 1).every(u => heart(u) === SET)).toBe(true); expect(unitsOf(0, 1).filter(u => u.T.cls !== 'inf').every(u => heart(u) === 0)).toBe(true);
+    run(SET_TIME + 25); expect(foot(0, 1).every(u => heart(u) === SET)).toBe(true); expect(view(0, 1)).toMatchObject({ set: true, backed: false, struck: 0 }); expect(unitsOf(0, 1).filter(u => u.T.cls !== 'inf').every(u => heart(u) === 0)).toBe(true);
     SIM.orderArmy!(0, 1, { kind: 'advance', x: 0, z: -40 }); run(SIM.S.t + 3); expect(foot(0, 1).every(u => heart(u) === 0)).toBe(true);
   });
   it('a friend in support steadies the army before him, and only that one', () => {
     const mids: Mids = [[-190, 110], [0, 110], [0, 205]]; begin(config(1, armies(0, mids, [...holding(0, mids).slice(0, 2), { kind: 'support', friend: 1 }]), armies(1, ABREAST, holding(1)))); run(SET_TIME + 25);
-    expect(foot(0, 1).every(u => heart(u) === SET + BACKED)).toBe(true); expect(foot(0, 0).every(u => heart(u) === SET)).toBe(true); expect(foot(0, 2).every(u => heart(u) === 0)).toBe(true);
+    expect(foot(0, 1).every(u => heart(u) === SET + BACKED)).toBe(true); expect(view(0, 1)).toMatchObject({ set: true, backed: true }); expect(view(0, 0).backed).toBe(false); expect(foot(0, 0).every(u => heart(u) === SET)).toBe(true); expect(foot(0, 2).every(u => heart(u) === 0)).toBe(true);
     SIM.orderArmy!(0, 2, { kind: 'advance', x: 200, z: -200 }); run(SIM.S.t + 3); expect(foot(0, 1).every(u => heart(u) === SET)).toBe(true);
   });
 });
@@ -31,6 +31,8 @@ describe('struck', () => {
   const unitsOfFoe = () => SIM.S.units.filter(u => u.side === 1);
   it('an army in a fight that a fresh one hits in the side loses heart, and finds it again', () => {
     second({ kind: 'round', foe: 0, hand: 'left' }); let low = 0, at = 0; run(SIM.S.t + 130, () => { const h = Math.min(...unitsOfFoe().map(heart)); if (h < low) { low = h; at = SIM.S.t; } return low < 0 && SIM.S.t > at + 3; });
+    // his general says it, and the screen can show it
+    expect(SIM.S.reports!.filter(r => r.kind === 'struck').map(r => [r.side, r.army, r.other])).toEqual([[1, 0, 1]]); expect(view(1, 0).struck).toBeGreaterThan(0.9); expect(view(0, 0).struck).toBe(0);
     expect(low).toBeLessThan(-STRUCK * 0.9); expect(foot(0, 0).every(u => heart(u) >= 0)).toBe(true);
     run(at + STRUCK_TIME + 2); expect(unitsOfFoe().filter(u => u.state === 'ready').every(u => heart(u) > -0.5)).toBe(true);
   });

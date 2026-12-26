@@ -54,7 +54,7 @@ export const LOSE = 0.8, HELP = 0.65, HELP_WAVER = 1 / 3, WIN = 1.4, STATE_TIME 
  * like that for BROKEN_TIME seconds, or when even with all who run and may still rally it would have less than RALLIED. Then it is final: he says it once and never takes it back.
  */
 export const BROKEN = 0.25, BROKEN_TIME = 20, RALLIED = 0.4;
-/** A general speaks at most every SAY_GAP seconds; only a cry for help, a broken army and a retreat of his own break in. The same cry waits SAY_AGAIN seconds. What he could not say for SAY_OLD seconds he does not say any more. */
+/** A general speaks at most every SAY_GAP seconds; only a cry for help, a broken army, a blow into his side and a retreat of his own break in. The same cry waits SAY_AGAIN seconds. What he could not say for SAY_OLD seconds he does not say any more. */
 export const SAY_GAP = 15, SAY_AGAIN = 60, SAY_OLD = 30;
 /** The way of an army is looked up on squares of this size (metres). It costs more near the enemy, and through an army of its own side. */
 const SQUARE = 20;
@@ -126,9 +126,9 @@ interface Army {
 type Writable<T> = { -readonly [K in keyof T]: T[K] };
 
 const angDiff = (a: number, b: number): number => { let d = b - a; while (d > PI) d -= 2 * PI; while (d < -PI) d += 2 * PI; return d; };
-const LOUD: readonly string[] = ['broken', 'help', 'fellBack'];
+const LOUD: readonly string[] = ['broken', 'help', 'fellBack', 'struck'];
 /** What is said first when there are several things to say. */
-const FIRST: readonly string[] = ['broken', 'help', 'fellBack', 'cannot', 'relieves', 'done', 'met', 'losing', 'winning', 'asksBack', 'inPlace'];
+const FIRST: readonly string[] = ['broken', 'help', 'struck', 'fellBack', 'cannot', 'relieves', 'done', 'met', 'losing', 'winning', 'asksBack', 'inPlace'];
 
 export function makeGenerals(E: Engine) {
   const ready = (u: Troop): boolean => u.state === 'ready';
@@ -165,7 +165,7 @@ export function makeGenerals(E: Engine) {
       const C: Army = { slot, side: h.side, i: h.army, units, start: units.reduce((n, u) => n + u.start, 0), lines: [], across: 1, pitch: 0, lat: new Map(), key: '',
         order: { kind: 'hold', x: 0, z: 0 }, given: false, since: 0, plan: null, leg: 0, planT: -99, hot: false, hotT: 0, calm: 0, volleyT: 0, charge: false, standT: 0, x: 0, z: 0, a, men: 0,
         sent: new Map(), swaps: [], rest: new Map(), lowT: 0, mop: false, setT: 0, over: false, toldT: -99, saved: false, left: new Map(), inside: false, cover: null, coverT: 0, state: 'waiting', mood: 'even', moodT: 0, balance: 0.5, foe: null, eta: null, helper: null, wants: [], said: new Map(), saidT: -99, placed: false,
-        view: { general: h.spec.general, units: units.map(u => u.id), order: { kind: 'hold', x: 0, z: 0 }, state: 'waiting', men: 0, start: 0, x: 0, z: 0, facing: a, balance: 0.5, foe: null, eta: null, helper: null } };
+        view: { general: h.spec.general, units: units.map(u => u.id), order: { kind: 'hold', x: 0, z: 0 }, state: 'waiting', men: 0, start: 0, x: 0, z: 0, facing: a, balance: 0.5, foe: null, eta: null, helper: null, set: false, backed: false, struck: 0 } };
       const m = middle(units.filter(ready)) ?? [0, 0]; [C.x, C.z] = m;
       S.generals.push(C); drawUp(C); S.commands[h.side][h.army] = C.view;
     });
@@ -498,7 +498,8 @@ export function makeGenerals(E: Engine) {
   }
   function show(C: Army): void {
     const all = C.units.filter(ready), m = middle(all); C.men = all.reduce((n, u) => n + u.n, 0); if (m) [C.x, C.z] = m;
-    Object.assign(C.view, { order: C.order, state: C.state, men: C.men, start: C.start, x: C.x, z: C.z, facing: C.a, balance: C.balance, foe: C.foe, eta: C.eta, helper: C.helper });
+    Object.assign(C.view, { order: C.order, state: C.state, men: C.men, start: C.start, x: C.x, z: C.z, facing: C.a, balance: C.balance, foe: C.foe, eta: C.eta, helper: C.helper,
+      set: !!C.setT && E.S.t - C.setT >= SET_TIME, backed: isBacked(C), struck: Math.max(0, ...C.units.map(u => (u.n > 0 ? blow(u) / STRUCK : 0))) }); // those who run from it count too
   }
 
   // ---------- fighting ----------
@@ -723,13 +724,15 @@ export function makeGenerals(E: Engine) {
   const blow = (u: Troop): number => (u.struckT === undefined ? 0 : STRUCK * Math.max(0, 1 - (E.S.t - u.struckT) / STRUCK_TIME));
   /** C comes into the side of enemy army k at f. If that army has been busy with somebody else for a while, the blow goes through it. */
   function strikes(C: Army, k: number, f: Troop): void {
-    const S = E.S, G = general(1 - C.side, k), long = G ? G.hot && S.t - G.hotT > STRUCK_AFTER : !!alone[1 - C.side] && S.t - alone[1 - C.side]! > STRUCK_AFTER;
+    const S = E.S, G = general(1 - C.side, k), was = G && Math.max(...G.units.map(u => u.struckT ?? -1)), long = G ? G.hot && S.t - G.hotT > STRUCK_AFTER : !!alone[1 - C.side] && S.t - alone[1 - C.side]! > STRUCK_AFTER;
     if (long && S.units.some(o => o.side === C.side && o.host !== C.slot && ready(o) && o.engaged && (E.meleeFoe(o)?.army ?? 0) === k)) for (const o of S.units) if (o.side !== C.side && (o.army ?? 0) === k && dist(o, f) < STRUCK_R) o.struckT = S.t;
+    if (G && Math.max(...G.units.map(u => u.struckT ?? -1)) !== was) say(G, 'struck', C.i);
   }
   /** Once a second for each army: is it set or backed, and what is left of a blow? */
+  const isBacked = (C: Army): boolean => E.S.generals.some(o => o.side === C.side && o !== C && o.order.kind === 'support' && o.order.friend === C.i && o.state !== 'broken' && hypot(o.x - C.x, o.z - C.z) < BACK_R);
   function hearts(C: Army): void {
     const S = E.S, set = C.order.kind === 'hold' && C.placed && C.state !== 'broken'; C.setT = set ? C.setT || S.t : 0;
-    const back = S.generals.some(o => o.side === C.side && o !== C && o.order.kind === 'support' && o.order.friend === C.i && o.state !== 'broken' && hypot(o.x - C.x, o.z - C.z) < BACK_R) ? BACKED : 0;
+    const back = isBacked(C) ? BACKED : 0;
     const P = C.setT && S.t - C.setT >= SET_TIME ? places(C, led(C)) : null;
     for (const u of C.units) { const p = P && u.T.cls === 'inf' && P.get(u), q = p && at(p, C.plan!); u.heart = back + (q && hypot(u.mx - q.x, u.mz - q.z) < HOLD_LEASH ? SET : 0) - blow(u); }
   }

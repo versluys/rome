@@ -4,7 +4,7 @@ import { goShort, inShort, inTime, mood, orderHead, orderWords, promise, saying,
 
 const n: Names = { own: ['Marcelo', 'Aurelio', 'Octavio'], foe: ['Segomar', 'Torvald', 'Hakon'] };
 const ORDERS: ArmyOrder[] = [{ kind: 'advance', x: 0, z: 0 }, { kind: 'hold', x: 0, z: 0 }, { kind: 'fallBack', x: 0, z: 0 }, { kind: 'attack', foe: 2 }, { kind: 'round', foe: 2, hand: 'right' }, { kind: 'support', friend: 1 }];
-const view = (state: ArmyState, more: Partial<CommandView> = {}): CommandView => ({ general: 'Aurelio', units: [], order: ORDERS[0]!, state, men: 10, start: 10, x: 0, z: 0, facing: 0, balance: 0.5, foe: 1, eta: null, helper: null, ...more });
+const view = (state: ArmyState, more: Partial<CommandView> = {}): CommandView => ({ general: 'Aurelio', units: [], order: ORDERS[0]!, state, men: 10, start: 10, x: 0, z: 0, facing: 0, balance: 0.5, foe: 1, eta: null, helper: null, set: false, backed: false, struck: 0, ...more });
 
 describe('the words of the generals', () => {
   it('say when, in minutes and halves', () => {
@@ -30,8 +30,9 @@ describe('the words of the generals', () => {
     expect(all.map(state => mood({ state }))).toEqual(['quiet', 'quiet', 'quiet', 'hot', 'hot', 'hot', 'bad', 'bad']);
   });
   it('turn every report into one short sentence, and never into a gap', () => {
-    const kinds: ArmyReport['kind'][] = ['met', 'inPlace', 'done', 'cannot', 'relieves', 'winning', 'losing', 'help', 'broken', 'fellBack', 'asksBack'];
+    const kinds: ArmyReport['kind'][] = ['met', 'inPlace', 'done', 'cannot', 'relieves', 'winning', 'losing', 'help', 'broken', 'fellBack', 'asksBack', 'struck'];
     for (const kind of kinds) for (const o of ORDERS) for (const now of ORDERS) for (const other of [undefined, 1]) for (const foe of [null, 2]) { const t = saying({ kind, ...(other !== undefined && { other }) }, o, now, foe, n); expect(t).toMatch(/^[A-Z].*\.$/); expect(t).not.toMatch(/undefined|null/); expect(t.length).toBeLessThan(62); }
+    expect(saying({ kind: 'struck', other: 2 }, ORDERS[1]!, ORDERS[1]!, 1, n)).toBe('Hakon is in my flank. The men waver.');
     expect(saying({ kind: 'relieves', other: 1 }, ORDERS[5]!, ORDERS[5]!, null, n)).toBe('I go in for Aurelio.');
     const [, hold, back, attack, round, support] = ORDERS as [ArmyOrder, ArmyOrder, ArmyOrder, ArmyOrder, ArmyOrder, ArmyOrder];
     expect(saying({ kind: 'done' }, round, attack, 2, n)).toBe("I am in Hakon's flank."); expect(saying({ kind: 'cannot' }, round, attack, 2, n)).toBe('I cannot get round Hakon. I attack his front.'); expect(saying({ kind: 'cannot' }, round, hold, null, n)).toBe('The way round Hakon is closed. I stop here.');

@@ -104,6 +104,7 @@ export function saying(r: Pick<ArmyReport, 'kind' | 'other'>, asked: ArmyOrder, 
     case 'help': return foe ? `${foe} is too strong for me.` : 'I cannot hold alone.';
     case 'broken': return 'My army is broken. It will not come back.';
     case 'fellBack': return 'Half my men are gone. I am going back.';
+    case 'struck': return `${n.foe[r.other ?? -1] ?? 'The enemy'} is in my flank. The men waver.`;
     case 'asksBack': return 'The enemy is close. Let me have your units back.';
   }
 }
