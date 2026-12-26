@@ -60,6 +60,9 @@ describe('small remnants with an elite (#359)', () => {
     for (const e of Object.keys(T).filter(t => T[t]!.elite)) for (const f of Object.keys(T)) { begin({ seed: 1, armies: [army({ ...at(e, 0, -60), men: 3 }), army({ ...at(f, 0, 60), men: 3 })] }, true); run(900); expect(SIM.S.over, `${e} against ${f}`).toBe(true); }
   }, 60_000);
 });
+it('the last of the Mourned does not walk round a Legion for ever (#359)', () => {
+  for (const seed of [7000, 7001, 7002, 7003]) { begin({ seed, matchup: true, armies: [army({ ...at('hc_mourned', 17, -60), men: 8 }), army(at('heavy', 17, 60), at('archer', -17, 60))] }, true); run(500); expect(SIM.S.over, `seed ${seed}`).toBe(true); }
+}, 30_000);
 describe('heavy horse is the plain answer to Sealed Men (#359)', () => {
   it('Cornel Lances and Kiln Riders beat them more often than not', () => {
     const won = (foe: string) => { let n = 0; for (let s = 1; s <= 10; s++) { const k = s % 2, p = [army(at('al_sealed', 0, k ? 60 : -60)), army(at(foe, 0, k ? -60 : 60))]; if (k) p.reverse(); begin({ seed: s, matchup: true, armies: [p[0]!, p[1]!] }, true); run(600); if (SIM.S.winner === (k ? 0 : 1)) n++; } return n; };
@@ -68,12 +71,12 @@ describe('heavy horse is the plain answer to Sealed Men (#359)', () => {
 });
 
 describe('the Mourned: the computer keeps their one charge (#359)', () => {
-  it('they stay behind the line until it has met the enemy, and then they go', () => {
+  it('they stay behind the line until it has met the enemy, or one comes near them, and then they go', () => {
     let met = 0, first = 0;
     begin({ seed: 6, armies: [swap(north(SIM.ARMIES[1]!), 'hc_torc', 'hc_mourned'), north(FACTION_LISTS.southland)] }, true);
     const me = units().filter(u => u.side === 0), m = me.find(u => u.T.key === 'hc_mourned')!;
-    run(300, () => { if (!met && me.some(u => u.engaged && u.T.key === 'warband')) met = SIM.S.t; if (!first && m.engaged) first = SIM.S.t; });
-    console.log(`the line met the enemy at ${met.toFixed(0)} s, the Mourned at ${first.toFixed(0)} s, and killed ${m.kills}`);
+    run(300, () => { if (!met && (me.some(u => u !== m && u.engaged && u.T.cls === 'inf') || units().some(f => f.side === 1 && !f.T.mis && f.n > 0 && Math.hypot(f.mx - m.mx, f.mz - m.mz) < 45))) met = SIM.S.t; if (!first && m.engaged) first = SIM.S.t; });
+    console.log(`the line met the enemy, or one came near them, at ${met.toFixed(0)} s, the Mourned at ${first.toFixed(0)} s, and killed ${m.kills}`);
     expect(met).toBeGreaterThan(0); expect(first).toBeGreaterThan(met); expect(m.kills).toBeGreaterThan(5);
   }, 30_000);
   it('they rather break good armor than run onto the points of a phalanx', () => {
