@@ -784,6 +784,7 @@ The rules are in `src/campaign/metal.ts` (mines, foundries, forges), `caravans.t
 - **Iron is mined and stored** like copper and tin, 6 a turn from a large mine and 2 from a small one. All four factions have some: Almadena 16 a turn, Tallas 14, Aquilar 6, Morivik 2.
 - **A foundry** makes bronze of copper and tin, up to 16 a turn at level 1 and 32 at level 2. Without one the metals lie still.
 - **A forge** makes 1 arms of 1 iron, up to 6 a turn. At level 2 it makes 10 pieces a turn, and also armor, 1 of 1 iron and 1 bronze.
+- **Morivik forges slower and gets 2 pieces out of each iron** (`SMITH_WAYS`): 4 arms a turn at level 1 and 7 pieces at level 2. An odd piece costs a whole iron. Smiths of its age twisted and welded strips of little and poor iron into good blades, which took them longer. It digs 2 iron a turn and has the rest over land and sea from others, so with everybody's forge smithing was a mistake for it, not only a weak side. Cheaper freight for iron alone would be a rule nobody could explain, and iron out of its bogs a mine that is not on the map.
 - **Arms or armor?** One piece after the other, each time the one its city has less of, and arms when it has as many of both. When only one can be made, because there is no bronze or no room, it makes that one.
 - **Bronze for men comes first.** Where a faction has men who need bronze, a forge leaves the last 16 it can draw on.
 - **Smiths take metal as cities take arms:** from their own store first, then from the nearest cities of the faction they are joined to through land of its own. So a forge need not stand at the mine, and one forge can work the iron of a whole country. Each foundry first uses what lies in its own city, so that no city loses its metal to a neighbor who could have used his own. Then foundries, and after them forges, go in the order of the places.
@@ -802,8 +803,9 @@ The rules are in `src/campaign/metal.ts` (mines, foundries, forges), `caravans.t
 ### What they are worth
 
 - **In a battle on the field** the kit goes with the unit (`ArmySlot.kit`), and the Sim's rule says what it does (`docs/sim-spec.md`).
-- **Where the campaign compares armies** men count for 115 in a hundred with arms, 115 with armor and 132 with both (`KIT_WORTH`). Types that wear much armor already, 8 points or more (`KIT_PLATED`), count for 106 with armor and 122 with both. The Sim measured these (`docs/sim-spec.md`, "Arms and armor"). One function says it (`kitPercent`), for a battle that is settled, for what a steward dares, for who is far too big to be attacked, who runs, who comes out of a hex to fight, and the order in the armies window. Nobody's kit changes anything as long as nobody has one.
-- **This is a lot.** Settled battles go by the tenth power of the strengths, so an army with one piece on every unit wins 4 of 5 against its equal, and one with both 94 in 100.
+- **Where the campaign compares armies** men count for 111 in a hundred with arms, 111 with armor and 124 with both (`KIT_WORTH`). Types that wear much armor already, 8 points or more (`KIT_PLATED`), count for 104 with armor and 115 with both. The type list says who they are: Sun Axes, Kiln Riders and Noon Guard. One function says it (`kitPercent`), for a battle that is settled, for what a steward dares, for who is far too big to be attacked, who runs, who comes out of a hex to fight, and the order in the armies window. Nobody's kit changes anything as long as nobody has one.
+- **Where the numbers come from:** "Settling: arms and armor". They are a little below what the Sim measured between equal armies, because a small army with better arms does not hold out against a large one as well as that says.
+- **This is a lot.** Settled battles go by the tenth power of the strengths, so an army with one piece on every unit wins 3 of 4 against its equal, and one with both 9 of 10.
 - **The words for the size** of an army in the fog go by men alone. Kits of others he sees only where he sees their units one by one. When a march is refused because an army is far too big and only the kits make it so, the reason says so.
 
 ### Iron, arms and armor on the road
@@ -952,11 +954,11 @@ All in `src/campaign/rules.ts`, except the six hexes round an army, which are in
 | Bronze | 3 copper and 1 tin make 4 | See "The tin road" |
 | Iron from a mine in a turn | 6 and 2 | As copper. Tallas and Almadena have plenty, Aquilar enough for one forge of level 1, and Morivik has to buy |
 | Foundry | 300 and 450 coin, 16 and 32 bronze a turn | Less than any mine country needs at once, so it is a cost and not a brake |
-| Forge | 400 and 600 coin, 6 and 10 pieces a turn | Pays for itself after 8 or 9 units with arms. Armor needs the second level and about 18 units |
+| Forge | 400 and 600 coin, 6 and 10 pieces a turn; Morivik 4 and 7, two from each iron | Pays for itself after 8 or 9 units with arms. Armor needs the second level and about 18 units |
 | Arms, armor | 1 iron; 1 iron and 1 bronze | One iron a piece, so that a player can count it |
 | Men to a piece | 10 on foot, 5 riders | A unit of infantry takes one turn or two of a forge |
 | Fitting | 3 coin for arms, 5 for armor | Arms for Heavy Infantry are then 24 coin and 8 iron, on a unit of 595 coin |
-| What a kit is worth | 112 with arms, 115 with armor, 128 with both | The Lead's guess, until the Sim has measured it |
+| What a kit is worth | 111 with arms, 111 with armor, 124 with both; 104 and 115 for types with 8 armor or more | Between what the Sim measured for equal armies and what armies out of campaigns won against larger ones ("Settling: arms and armor") |
 | Bronze a forge leaves for men | 16 | Two units |
 | Finished pieces | batches of 4, 32 coin for arms and 56 for armor, sold over 24 | Dearer than the iron, so a forge of his own pays |
 | Pieces a faction aims at | 16 of each | Two units. Whoever arms nobody stops paying soon |
@@ -1490,6 +1492,28 @@ Dec 25: 3,840 battles, the same 48 pairs of armies in the open and 48 against a 
 - **This says how the computer fights.** A player who uses the ground well can do better than the odds he is told.
 
 **To measure again** after the units, the battle rules or the fields have changed, with an empty folder outside the repo: `npx tsx tests/campaign/settling/ground.ts <folder> 48 8 write`. It takes about an hour with 8 workers and goes on where it stopped. A new field or square needs this: a test fails while a ground has no number.
+
+### Settling: arms and armor
+
+Dec 26. The Sim measured armies that are equal but for their arms (`docs/sim-spec.md`, "Arms and armor"): with one piece they win about 80 in 100, with both 93. That comes to 115 for one piece and 132 for both. Then battles with armies out of whole campaigns, worn and mixed as they are, all on open ground:
+
+| Battles | | Fought | Won in 100, with the Sim's numbers | With ours |
+|---|---|---|---|---|
+| Against itself without, Aquilar, Tallas and Morivik | both | 120 | 92, said 94 | 90 |
+| | arms | 120 | 81, said 80 | 74 |
+| | armor | 120 | 83, said 80 | 74 |
+| Almadena against itself without | both | 150 | 85, said 94 | 89 |
+| Against another faction about as strong with its kit | both | 179 | 34 ± 4, said 51 | 40 |
+| | arms | 90 | 43 ± 5, said 56 | 49 |
+| | armor | 90 | 34 ± 5, said 49 | 42 |
+| The same, Almadena | both | 60 | 8 ± 4, said 49 | 39 |
+| | arms | 30 | 30 ± 8, said 55 | 48 |
+| | armor | 30 | 13 ± 6, said 47 | 40 |
+| Another faction about as strong, nobody with a kit | none | 240 | 49 ± 3, said 49 | 49 |
+
+- **A kit is worth more against an equal than against a crowd.** An army that is about as strong only because of its kit has 76 to 92 men for 100, and loses more often than the rule says. The rule has one number for both, and it lies between the two: it says somewhat too little for equals, and somewhat too much for the few.
+- **Almadena's fully armed armies are still settled too well** when they are outnumbered: 39 in 100, where they win 8. Even without kits they win 37 where the rule says 49. Its armies out of late campaigns are worn and have many shooters. Whoever leads one had better not settle.
+- **To check again:** `npx tsx tests/campaign/settling/kits.ts <folder> [battles] [seconds]`.
 
 ### Chases
 
