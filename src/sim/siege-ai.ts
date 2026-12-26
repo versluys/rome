@@ -10,6 +10,10 @@ import { gateDepth, gateSide, walk, type Gate } from './walls';
 export const HOLD_OFF = 80, SOON = 22;
 /** A unit with fewer men than this, or this share of its start, gives the ram to a fresh one. */
 export const SPENT = 30, SPENT_SHARE = 0.4;
+/** How far the attacker's general stays behind his foot once there is a way in (metres). */
+export const GENERAL_BACK = 40;
+/** With foot at one way and none at another, he calls the unit with the fewest men in contact out of the fight, not again within CALL_OUT seconds. */
+export const CALL_OUT = 12;
 /** The attacker gives a fight in the open door BRAWL seconds, goes on when he is stronger there by BRAWL_ODDS, and otherwise steps back for BRAWL_BACK seconds so that it shuts. */
 export const BRAWL = 12, BRAWL_ODDS = 1.3, BRAWL_BACK = 14;
 /** The next unit with axes comes up when the first has fewer than this share of its men left. */
@@ -29,7 +33,7 @@ export const FALL_STAND = 30;
 /** A sally goes out when its riders are worth at least SALLY_ODDS of the enemies near the engine, or SALLY_AXES of those at the gate once the men with axes are worn, not again within SALLY_REST seconds, and turns back after SALLY_LONG seconds of fighting or with SALLY_LEFT of its men left. */
 export const SALLY_ODDS = 0.75, SALLY_AXES = 1.2, SALLY_REST = 45, SALLY_LONG = 14, SALLY_LEFT = 0.6;
 
-interface Mind { /** The guard beside the engines. */ guard?: Sq; /** The unit that is out on a sally, since when, with how many men, and since when it fights. */ out?: { u: Sq; t: number; n: number; fight: number } | undefined; outT?: number; /** How many units of foot hold the hole, and since when he thinks of another number. */ split?: number; doubt?: number; first?: number; /** How long men have fought in the open door (seconds), and until when the attacker keeps away from it. */ brawl?: number; back?: number; plans?: Map<number, Plan>; /** When the tunnel was ready, who listens, where along the wall and since when. */ lit?: number; ear?: { u: Sq; i: number; t: number } | undefined; ordered?: Map<number, number> }
+interface Mind { /** The guard beside the engines. */ guard?: Sq; /** The unit that is out on a sally, since when, with how many men, and since when it fights. */ out?: { u: Sq; t: number; n: number; fight: number } | undefined; outT?: number; /** How many units of foot hold the hole, and since when he thinks of another number. */ split?: number; doubt?: number; first?: number; /** How long men have fought in the open door (seconds), and until when the attacker keeps away from it. */ brawl?: number; /** When a unit was last called out of a fight for an empty way. */ called?: number; /** That unit, the way it was called to, and whether it is round yet. */ sent?: { u: Sq; k: number; t: number; round: boolean } | undefined; back?: number; plans?: Map<number, Plan>; /** When the tunnel was ready, who listens, where along the wall and since when. */ lit?: number; ear?: { u: Sq; i: number; t: number } | undefined; ordered?: Map<number, number> }
 /** A way into the city: the gate or a hole, and whether men can go through now. */
 interface Way { k: number; g: Gate; free: boolean; /** Points just outside and just inside. */ ox: number; oz: number; ix: number; iz: number }
 
@@ -96,11 +100,11 @@ export function siegeMind(B: Host, R: SiegeRules) {
 
     if (ways.some(w => w.free) && !(ways.every(w => w.k === 0) && !me.some(u => u.tow))) A.engage = true;
     if (ways.some(w => w.free)) {
-      if (!A.engage) A.engage = true;
       if (!M.first) { M.first = t; A.engageT = t; }
+      general(me, foot);
       if (ways.length === 1) atFall(foot.filter(free), used);
-      if (ways.length === 1) { for (const u of me) if (u.minded === S.tick && !used.has(u)) u.minded = -1; return false; } // the gate is the only way: that storm battle.ts knows
-      split(ways, foot.filter(u => !used.has(u)), foes);
+      if (ways.length === 1) { for (const u of me) if (u.minded === S.tick && !used.has(u) && u.T.cls !== 'cap') u.minded = -1; return false; } // the gate is the only way: that storm battle.ts knows
+      split(ways, foot.filter(u => !used.has(u)), foes, M);
       return false;
     }
     // no way in yet
@@ -120,6 +124,14 @@ export function siegeMind(B: Host, R: SiegeRules) {
     me.filter(u => u.T.cls === 'cav' && free(u)).forEach((u, i) => { const [x, z] = R.before(HOLD_OFF + 5, (i % 2 ? -1 : 1) * 95); go(u, x, z, false, R.facing(true)); });
     me.filter(u => u.T.cls === 'cap' && free(u)).forEach(u => { const [x, z] = R.before(HOLD_OFF + 45, 0); go(u, x, z, false, R.facing(true)); });
     return false;
+  }
+  /** The general stays GENERAL_BACK metres behind his foot, near enough to hearten it: a fight in a gate is no place for a few riders, and with him the army loses heart. */
+  function general(me: readonly Sq[], foot: readonly Sq[]): void {
+    const u = me.find(k => k.T.cls === 'cap'); if (!u || !foot.length) return;
+    const on = foot.filter(k => k.engaged), us = on.length ? on : foot, n = us.length, x = us.reduce((a, k) => a + k.mx, 0) / n, z = us.reduce((a, k) => a + k.mz, 0) / n;
+    const [px, pz] = R.before(Math.max(R.out(x, z) + GENERAL_BACK, -60), R.side(x, z) * 0.6);
+    mark(u); if (dist(u, px, pz) > 18) go(u, px, pz, u.engaged || dist(u, px, pz) > 60, R.facing(true), 14);
+    if (u.engaged && u.order.kind !== 'move') B.moveTo(u, px, pz, R.facing(true), true);
   }
   /** The sappers: to a piece of wall beside the gate where fewer defenders stand, and light the props when the hole will be worth most. */
   function dig(e: Engine, hands: readonly Sq[], foes: readonly Sq[], used: Set<Sq>, M: Mind): void {
@@ -166,13 +178,27 @@ export function siegeMind(B: Host, R: SiegeRules) {
   /** The enemy's strength behind a way. */
   const behind = (w: Way, foes: readonly Sq[]) => sum(foes.filter(f => melee(f) && hypot(f.mx - w.ix, f.mz - w.iz) < WAY_NEAR));
   /** Two ways or more are open: each unit goes where it finds the best odds, where there is still room, and not too far away. */
-  function split(ways: readonly Way[], foot: readonly Sq[], foes: readonly Sq[]): void {
+  function split(ways: readonly Way[], foot: readonly Sq[], foes: readonly Sq[], M: Mind): void {
     const S = B.S(), open_ = ways.filter(w => w.free), def = open_.map(w => behind(w, foes)), men = open_.map(() => 0), load = open_.map(() => 0);
     const inside = (u: Sq) => open_.every(w => gateDepth(w.g, u.mx, u.mz) * inward(w.k) > 4 || Math.abs(gateSide(w.g, u.mx, u.mz)) > 150);
     const add = (i: number, u: Sq) => { men[i]! += u.n; load[i]! += worth(u); };
     const idle: Sq[] = [];
+    let N = M.sent; if (N && (!ready(N.u) || N.u.waverT > 0 || S.t - N.t > 60 || (N.round && (N.u.engaged || inside(N.u))))) N = M.sent = undefined;
+    if (N) { // out of the gate, round, and in by the other way
+      const w = open_.find(o => o.k === N!.k)!, u = N.u; mark(u); u.way = w.k; add(open_.indexOf(w), u);
+      if (!N.round && dist(u, w.ox, w.oz) < 16) N.round = true;
+      const [x, z] = N.round ? [w.ix, w.iz] : [w.ox, w.oz]; if (u.order.kind !== 'move' || hypot(u.order.x! - x, u.order.z! - z) > 3) B.moveTo(u, x, z, undefined, true);
+    }
+    for (const u of foot) if (u.engaged && u !== N?.u) u.way = open_.reduce((b, w) => (dist(u, w.g.x, w.g.z) < dist(u, b.g.x, b.g.z) ? w : b)).k;
+    // a way that nobody uses, and all the foot in a fight: one unit from the back of it goes there, into the side of those who hold the other way
+    const empty = open_.find(w => !foot.some(u => u.way === w.k));
+    if (empty && !N && foot.length > 2 && foot.every(u => u.engaged) && S.t - (M.called ?? -99) > CALL_OUT) {
+      const u = foot.filter(k => k.waverT <= 0 && k.pContactN < k.n * 0.25 && foot.filter(o => o.way === k.way).length > 1).sort((a, b) => a.pContactN / a.n - b.pContactN / b.n || a.id - b.id)[0];
+      if (u) { M.called = S.t; M.sent = { u, k: empty.k, t: S.t, round: false }; u.way = empty.k; B.moveTo(u, empty.ox, empty.oz, undefined, true); }
+    }
     for (const u of foot) {
-      mark(u);
+      mark(u); if (u === M.sent?.u) continue;
+      if (u.order.kind === 'move' && u.way !== undefined && open_.some(w => w.k === u.way && hypot(u.order.x! - w.ix, u.order.z! - w.iz) < 8) && !u.engaged) { add(open_.findIndex(w => w.k === u.way), u); continue; } // on its way
       if (inside(u) || u.engaged) { // it is in: at the nearest enemy, one whom not everybody goes for
         const i = u.way === undefined ? -1 : open_.findIndex(w => w.k === u.way); if (i >= 0) add(i, u);
         const o = u.order; if (u.engaged || (o.kind === 'attack' && ready(o.target!))) continue;
