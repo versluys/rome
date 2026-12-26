@@ -2454,7 +2454,9 @@ export const SIM = (() => {
       for (const u of me) put(u, u.homeX + A.shift[0], u.homeZ + A.shift[1], undefined, 6);
       return;
     }
-    const G = S.nav.gates[A.held.k], dir = A.held.dir, out = atan2(-G.nx * dir, -G.nz * dir);
+    let G = S.nav.gates[A.held.k]; const dir = A.held.dir;
+    if (S.siege && !A.held.k) G = { ...G, width: S.siege.gate.width }; // while only the door in it stands open its men belong behind the whole gate, not in the doorway (#373)
+    const out = atan2(-G.nx * dir, -G.nz * dir);
     const at = (u, side, depth, fa, slack) => {
       const x0 = G.x + G.nx * dir * 4, z0 = G.z + G.nz * dir * 4; // inside whatever shape the wall has
       clip(S.nav, x0, z0, clampXY(G.x + G.tx * side + G.nx * dir * depth), clampXY(G.z + G.tz * side + G.nz * dir * depth), WALL_CLEAR + 4);
@@ -2496,7 +2498,7 @@ export const SIM = (() => {
     const t = S.t;
     if (me.some(u => !u.T.mis && fighting(u))) A.meleeT = t;
     if (me.some(u => fighting(u) || u.fire > 0.5 || u.fireTarget)) A.hotT = t;
-    if ((!stand && bankOver(side, A)) || (S.aiSides[1 - side] && t - (A.hotT || 0) > STAND_QUIET && t > 2 * STAND_QUIET) || (S.aiSides[1 - side] && t > LAST_LEG && (t > 2 * LAST_LEG || S.str[side] >= S.str[1 - side])) || S.str[1 - side] < S.str[side] * STAND_SALLY) {
+    if ((!stand && bankOver(side, A)) || (S.aiSides[1 - side] && t - (A.hotT || 0) > STAND_QUIET && t > 2 * STAND_QUIET) || (S.aiSides[1 - side] && t > LAST_LEG && (t > 2 * LAST_LEG || S.str[side] >= S.str[1 - side])) || S.str[1 - side] < S.str[side] * STAND_SALLY || (S.siege && siege.stands(S.str[side] < S.str[1 - side]))) {
       A.sally = true; A.hold = false; A.engage = true; A.engageT = t;
       for (const u of me) { u.guard = false; u.post = null; if (u.T.cls === 'skirm') u.skirmish = true; else if (u.loose) { u.loose = false; refreshForm(u, false); } }
       return false;
@@ -2979,6 +2981,7 @@ export const SIM = (() => {
     if (S.nav || S.land) for (const s of S.soldiers) { s.ox = s.x; s.oz = s.z; }
     for (const s of S.soldiers) if (s.alive) soldierStep(s, dt);
     separate();
+    if (S.siege) siege.block(); // nobody walks through the ram (#373)
     if (S.nav) keepOut();
     if (S.land) keepOff();
     projStep(dt);

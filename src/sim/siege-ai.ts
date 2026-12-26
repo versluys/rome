@@ -3,16 +3,16 @@
 // Units it has dealt with this second are marked (`minded`); the usual computer in battle.ts leads the others.
 import type { Side } from '../shared/battle';
 import { cos, hypot, PI, sin } from './dmath';
-import { CUT_RATE, DIG_RATE, ENGINE_PACE, PROPS, RAM_RATE, ROOF_AT, STONE_DEEP, type Engine, type Host, type Plan, type SiegeRules, type Sq } from './siege';
+import { CUT_RATE, DIG_RATE, ENGINE_PACE, PROPS, ROOF_AT, STONE_DEEP, type Engine, type Host, type Plan, type SiegeRules, type Sq } from './siege';
 import { gateDepth, gateSide, walk, type Gate } from './walls';
 
 /** The attacker keeps the men who wait this far from the gate, out of reach of bows on the other side, and calls them up SOON seconds before a way opens. */
 export const HOLD_OFF = 80, SOON = 22;
 /** A unit with fewer men than this, or this share of its start, gives the ram to a fresh one. */
 export const SPENT = 30, SPENT_SHARE = 0.4;
-/** With sappers the attacker keeps his men from the gate until it would fall together with the wall, at most this long (seconds). */
+/** With sappers and no ram the attacker keeps the men with axes from the gate until it would fall together with the wall, at most this long (seconds). A ram goes at once: see docs/sim-spec.md. */
 export const TOGETHER = 500;
-/** He counts on this many seconds of delay from listeners. */
+/** He counts on this many seconds of delay from listeners for a whole tunnel, and on fewer the further it is dug. */
 export const HEARD_MARGIN = 70;
 /** How far the attacker's general stays behind his foot once there is a way in (metres). */
 export const GENERAL_BACK = 40;
@@ -37,7 +37,10 @@ export const FALL_STAND = 30;
 /** A sally goes out when its riders are worth at least SALLY_ODDS of the enemies near the engine, or SALLY_AXES of those at the gate once the men with axes are worn, not again within SALLY_REST seconds, and turns back after SALLY_LONG seconds of fighting or with SALLY_LEFT of its men left. */
 export const SALLY_ODDS = 0.5, SALLY_AXES = 1.2, SALLY_REST = 45, SALLY_LONG = 14, SALLY_LEFT = 0.6;
 
-interface Mind { /** The guard beside the engines. */ guard?: Sq; /** The unit that is out on a sally, since when, with how many men, and since when it fights. */ out?: { u: Sq; t: number; n: number; fight: number } | undefined; outT?: number; /** How many units of foot hold the hole, and since when he thinks of another number. */ split?: number; doubt?: number; first?: number; /** How long men have fought in the open door (seconds), and until when the attacker keeps away from it. */ brawl?: number; /** The work at the gate has begun. */ begun?: boolean; /** When a unit was last called out of a fight for an empty way. */ called?: number; /** That unit, the way it was called to, and whether it is round yet. */ sent?: { u: Sq; k: number; t: number; round: boolean } | undefined; back?: number; plans?: Map<number, Plan>; /** When the tunnel was ready, who listens, where along the wall and since when. */ lit?: number; ear?: { u: Sq; i: number; t: number } | undefined; ordered?: Map<number, number> }
+/** In the last push archers and skirmishers who stand and hit nobody for this many seconds draw their swords. */
+export const PUSH_THROW = 45;
+
+interface Mind { /** Nothing happened for long, so everybody goes at him, and this stays so; and since when. */ push?: boolean; pushT?: number; /** The guard beside the engines. */ guard?: Sq; /** The unit that is out on a sally, since when, with how many men, and since when it fights. */ out?: { u: Sq; t: number; n: number; fight: number } | undefined; outT?: number; /** How many units of foot hold the hole, and since when he thinks of another number. */ split?: number; doubt?: number; first?: number; /** How long men have fought in the open door (seconds), and until when the attacker keeps away from it. */ brawl?: number; /** The work at the gate has begun. */ begun?: boolean; /** When a unit was last called out of a fight for an empty way. */ called?: number; /** That unit, the way it was called to, and whether it is round yet. */ sent?: { u: Sq; k: number; t: number; round: boolean } | undefined; back?: number; plans?: Map<number, Plan>; /** When the tunnel was ready, who listens, where along the wall and since when. */ lit?: number; ear?: { u: Sq; i: number; t: number } | undefined; ordered?: Map<number, number> }
 /** A way into the city: the gate or a hole, and whether men can go through now. */
 interface Way { k: number; g: Gate; free: boolean; /** Points just outside and just inside. */ ox: number; oz: number; ix: number; iz: number }
 
@@ -79,6 +82,7 @@ export function siegeMind(B: Host, R: SiegeRules) {
     const back = t < (M.back ?? -1) && g.state !== 'down';
     if (back) me.filter(u => !u.tow && R.out(u.mx, u.mz) < 34 && Math.abs(R.side(u.mx, u.mz)) < 40).forEach((u, i) => { used.add(u); mark(u); const k = ((i % 3) - 1) * 34, [x, z] = R.before(52 + 16 * Math.floor(i / 3), k); if (u.order.kind !== 'move' || hypot(u.order.x! - x, u.order.z! - z) > 40) B.moveTo(u, x, z, R.facing(true), true); });
 
+    if (ways.some(w => w.free)) lastPush(me, foes, M); for (const u of me) if (u.minded === S.tick) used.add(u);
     // enemies who have come out: whoever is near and has his hands free goes for them, riders first
     const outside = foes.filter(f => R.out(f.mx, f.mz) > (back ? 25 : 12) && !(f.T.mis && !f.engaged && f.T.cls === 'archer'));
     for (const f of outside) {
@@ -88,9 +92,10 @@ export function siegeMind(B: Host, R: SiegeRules) {
       for (const u of help) { if (have > worth(f) * 1.6) break; have += worth(u); used.add(u); fall(u, f); }
     }
 
-    // with sappers both ways are to open together: the men at the gate start when it will last as long as the wall, but not after TOGETHER seconds
+    // The ram goes at once, while the sappers dig: the hole then opens in the middle of the fight for the gate. It waited for them once, and stood there for seven minutes, and
+    // won no more often for it. Men with axes start when the gate will last as long as the wall, but not after TOGETHER seconds: they would stand under the stones for four minutes.
     const roof = engines.find(e => e.kind === 'roof'); if (roof) dig(roof, hands, foes, used, M);
-    if (!M.begun && (t > TOGETHER || wallIn(roof, t) + (roof ? HEARD_MARGIN : 0) < gateIn(ram, hands))) M.begun = true;
+    if (!M.begun && (!!ram || t > TOGETHER || wallIn(roof, t) + (roof ? HEARD_MARGIN * (1 - (roof.tunnel?.dug ?? 0)) : 0) < gateIn(hands))) M.begun = true;
     // the ram: somebody brings it, and a fresh unit takes over from one that is spent
     if (ram && g.state !== 'down' && M.begun) crew(ram, hands, used, true);
     else if (ram?.u) { used.add(ram.u); mark(ram.u); }
@@ -140,10 +145,9 @@ export function siegeMind(B: Host, R: SiegeRules) {
     const T = e.tunnel, dig = ROOF_AT / DIG_RATE;
     return PROPS + (T ? e.eta ?? (1 - T.dug) * dig : hypot(e.goal.x - e.x, e.goal.z - e.z) / ENGINE_PACE + dig);
   }
-  /** Seconds the gate will still last once the work at it begins now. */
-  function gateIn(ram: Engine | undefined, hands: readonly Sq[]): number {
-    const g = B.S().siege!.gate; if (ram) return hypot(ram.x - g.x, ram.z - g.z) / ENGINE_PACE + g.strength / RAM_RATE;
-    const u = nearestOf(hands, g.x, g.z); return (u ? dist(u, g.x, g.z) / u.T.walk : 0) + g.strength / CUT_RATE;
+  /** Seconds the gate will still last once men with axes go to it now. */
+  function gateIn(hands: readonly Sq[]): number {
+    const g = B.S().siege!.gate, u = nearestOf(hands, g.x, g.z); return (u ? dist(u, g.x, g.z) / u.T.walk : 0) + g.strength / CUT_RATE;
   }
   /** The general stays GENERAL_BACK metres behind his foot, near enough to hearten it: a fight in a gate is no place for a few riders, and with him the army loses heart. */
   function general(me: readonly Sq[], foot: readonly Sq[]): void {
@@ -240,6 +244,15 @@ export function siegeMind(B: Host, R: SiegeRules) {
     }
   }
 
+  /** Nothing has happened for long (CALM_TIME), and this side is the one that attacks. From then on whoever stands about goes for the nearest enemy he can walk to, archers without arrows and riders too. */
+  function lastPush(me: readonly Sq[], foes: readonly Sq[], M: Mind): void {
+    const S = B.S(); if (!(M.push ||= R.stands(false))) return;
+    // the last javelins are in the hands of men in the rear, who reach nobody: they would stand there with them for ever
+    if (R.stands(false) && S.t - (M.pushT ??= S.t) > PUSH_THROW) for (const u of me) if (u.T.mis && !u.engaged && !u.moving && u.order.kind === 'attack') for (const s of u.soldiers) s.ammo = 0;
+    const N = S.nav!, far = (u: Sq, f: Sq) => { const d = walk(N, u.mx, u.mz, f.mx, f.mz); return d < Infinity ? d : 1e6 + dist(u, f.mx, f.mz); };
+    for (const u of me) if (!u.tow && (!u.engaged || u.stale > 3) && u.order.kind !== 'siege') if (u.order.kind === 'attack' && ready(u.order.target!)) mark(u); else fall(u, foes.reduce((a, b) => (far(u, b) < far(u, a) ? b : a)));
+  }
+
   // ---------- the holder ----------
   function hold(me: readonly Sq[], foes: readonly Sq[], A: Plan): boolean {
     const S = B.S(), Z = S.siege!, g = Z.gate, M = mindOf(A);
@@ -249,7 +262,7 @@ export function siegeMind(B: Host, R: SiegeRules) {
     if (!A.sally) sappers(me, A, M);
     const mine = me.filter(u => u.minded !== S.tick);
     if (!mine.length) return true;
-    if (A.sally) { Z.march = true; return false; } // it has gone over to the attack: out by the door
+    if (A.sally) { Z.march = true; lastPush(me, foes, M); return false; } // it has gone over to the attack: out by the door
     if (g.eta !== null && g.eta < SOON) A.manned = true; else if (g.state !== 'down') A.manned = false;
     const ways = waysIn(), holes = ways.filter(w => w.k > 0);
     if (!holes.length) return B.standing(1, mine, foes, A);
@@ -327,7 +340,7 @@ export function siegeMind(B: Host, R: SiegeRules) {
       mark(u); O.fight = u.engaged ? O.fight + 1 : 0;
       const e = u.order.e, near = sum(foes.filter(f => melee(f) && !f.tow && dist(f, u.mx, u.mz) < 45));
       if (u.order.kind === 'siege' && !home && (O.fight > SALLY_LONG || u.n < O.n * SALLY_LEFT || near > worth(u) * 2 || (e && e.fire > 0 && near > worth(u)) || (g.eta !== null && g.eta < 12) || g.state === 'down')) R.goHome(u);
-      else if (u.order.kind !== 'siege' && !home && !u.engaged && u.order.kind !== 'move') R.goHome(u);
+      else if (u.order.kind !== 'siege' && !home && u.order.kind !== 'move' && !u.order.resume?.home) R.goHome(u); // also out of a fight that somebody else began
       return;
     }
     if (g.state !== 'shut' || S.t - (M.outT ?? -99) < SALLY_REST || A.sally || (g.eta !== null && g.eta < 25)) return;
