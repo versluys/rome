@@ -1982,7 +1982,7 @@
         {
           "id": "purpose",
           "type": "choice",
-          "ref": "changed.1",
+          "ref": "changed.0",
           "text": "Did the enemy come at you as if he meant it?",
           "options": [
             "Yes",
@@ -1994,7 +1994,7 @@
         {
           "id": "hard",
           "type": "choice",
-          "ref": "changed.2",
+          "ref": "changed.1",
           "text": "How hard are the other factions now?",
           "options": [
             "Too easy",
@@ -2005,7 +2005,7 @@
         {
           "id": "foolish",
           "type": "choice",
-          "ref": "changed.2",
+          "ref": "changed.1",
           "text": "Did an enemy army do something that looked foolish?",
           "options": [
             "No",
@@ -2016,7 +2016,7 @@
         {
           "id": "desert",
           "type": "choice",
-          "ref": "changed.3",
+          "ref": "changed.2",
           "text": "With the Columbia mouth, Tallas gets much of its tin by sea and not across the desert. Is that fine?",
           "options": [
             "Yes, it earned that",
