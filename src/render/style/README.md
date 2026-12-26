@@ -103,6 +103,17 @@ New geometry needs a body part (`m.at('armR')`) before it is built, and a new ba
 
 The Legionary (`heavy`), Torcbearer (`hc_torc`), Ward Shield (`cl_ward`) and Sun Axe (`al_axe`) are Art's hero soldiers (`hero/republic.ts`, `hero/clans.ts`, `hero/basin.ts`, `hero/southland.ts`) at battle weight. Every man shares their body and `heroic()` build. The pelt and fur boots are a few hundred thick tufts instead of ten thousand hairs. When a hero changes, bring it over in `men.ts` and `paint.ts` and bake again.
 
+### The elites (#359)
+
+Long Bolts (`rr_bolts`), Whistling Bows (`ta_whistle`), Sealed Men (`al_sealed`) and the Mourned (`hc_mourned`). `elite.ts` holds what only they wear and carry. `levels: true` in the roster builds them anew for each level of detail, with the bow, the club or the machine thicker in the far ones, so that they can be told apart at 115 m.
+
+- **Sealed Men** are the only figure with `mirror`: the shader gives them a bright sky and a dark ground to reflect. Do not give it to another unit, it is their sign.
+- **The Mourned** have `loose`: each stands and faces a little off his place in the ranks. The view does that, the sim does not know.
+- **Long Bolts** carry four bones more, for the machine. `src/render/soldiers/crew.ts` decides when it is carried, set down, wound and shot. It follows `rested` of the unit if the sim gives it.
+- **Whistling Bows** have seven shots (`SHOTS` in `motion.ts`), one for each way an arrow can go from a horse. `mover.ts` picks the nearest and lets the horse keep its way. `src/render/soldiers/whistle.ts` draws the arrow the sim marks with `whistle`.
+
+`elite-sign.ts` is the one sign for all four, a wreath: `ELITE_ICON` for a card, used like `KIT_ICON`, and `drawEliteSign()` for a flag.
+
 ## Warships (`ships/`, #316)
 
 One ship per navy: the Span Galley (Aquilar, `valley`), the Sunbeak (Almadena, `southland`) and the Fin Boat (Morivik, `cascadia`). Tallas has none, so `shipFor('basin')` is null. `src/render/map/layers/ship-model.ts` draws them on the campaign map.

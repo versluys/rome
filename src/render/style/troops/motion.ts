@@ -459,12 +459,13 @@ function bowman(R: Rig, a: Action, t: number, base: Pose): Pose {
   }
   const to = SHOTS[a as keyof typeof SHOTS] ?? 0, th = to * D, side = keys(t, [0, 0], [0.30, 1], [0.74, 1], [1, 0]), draw = t < h ? keys(t, [0.32, 0], [0.55, 1]) : 0, on = t > 0.25 && t < h;
   const turn = to > 60 ? 96 : to > 20 ? 92 : Math.max(-108, to + 62), lift = 11 * D, d: V3 = [Math.sin(th) * Math.cos(lift), Math.sin(lift), Math.cos(th) * Math.cos(lift)], off: V3 = [Math.cos(th), 0, -Math.sin(th)]; // off: to the right of the arrow
-  const lean = to < -120 ? -9 : to < -60 ? -2 : 5, chR: V3 = [mix(4, lean, side), turn * side, (to < -120 ? 6 : 0) * side], ch = about(R.waist, euler(chR)), shL = apply(ch, R.armL.a), neck = apply(ch, add(R.neck, [0, 0.10, 0.02])), cheek = add(neck, add(mul(off, 0.062), mul(d, 0.035)));
+  const lean = to < -120 ? -9 : to < -60 ? -2 : 5, pelR: V3 = [0, 0.40 * turn * side, 0], chR: V3 = [mix(4, lean, side), 0.60 * turn * side, (to < -120 ? 6 : 0) * side], ch = chain(about(R.waist, euler(chR)), about(R.pelvis, euler(pelR))), // the hips give, or his waist is wrung like a cloth
+     shL = apply(ch, R.armL.a), neck = apply(ch, add(R.neck, [0, 0.10, 0.02])), cheek = add(neck, add(mul(off, 0.062), mul(d, 0.035)));
   let far = 0.72; while (far > 0.42 && Math.hypot(...sub(add(cheek, mul(d, far)), shL)) > 0.56) far -= 0.01;
   // the bow stands across the arrow, its top tipped to the right a little, as it has to be over a horse's back
   const bow = add(cheek, mul(d, far)), up = norm(add([0, 1, 0], mul(off, 0.30))), g = norm(sub(up, mul(d, dot(up, d)))), mid = add(bow, mul(d, -HORN.brace)), nock = lerp3(mid, cheek, draw), k = keys(t, [0.05, 0], [0.30, 1], [0.76, 1], [0.97, 0]), restR = R.handR.c, case_ = apply(ch, seat([0.27, 1.10, -0.10])), loose = apply(ch, seat([0.40, 1.46, -0.22]));
   const right = t < h ? keys<V3>(t, [0, restR], [0.10, case_], [0.14, case_], [0.25, nock], [0.26, nock]) : keys<V3>(t, [h, cheek], [h + 0.06, loose], [0.80, apply(ch, seat([0.36, 1.20, 0.0]))], [1, restR]), hold = on || (t >= h && t < h + 0.04);
-  return { ...base, chR, hdR: [mix(-3, -lean * 0.7, side), Math.max(-78, Math.min(20, to - turn)) * side, 0], p2: t > 0.12 && t < h,
+  return { ...base, pelR, chR, hdR: [mix(-3, -lean * 0.7, side), Math.max(-78, Math.min(20, to - turn)) * side, 0], p2: t > 0.12 && t < h,
     hL: { c: lerp3(R.handL.c, bow, k), aim: norm(lerp3(R.handL.g, g, k)), edge: norm(lerp3([0, 0, 1], d, k)), world: true, pole: [-0.7, -0.7, -0.2] },
     hR: { c: on ? nock : right, world: true, pole: [0.9, 0.15, -0.6], ...(hold ? { aim: d } : {}) }, ...(on ? { nock, arrow: d } : {}) };
 }
