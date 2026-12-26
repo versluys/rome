@@ -7,6 +7,7 @@ import { h } from '../../ui/aar/dom';
 import { mark } from '../../ui/tip';
 import { $ } from '../dom';
 import type { BattleSetup } from '../setup';
+import { siegeStyles } from './css';
 
 /** The wall of a campaign's city: the numbers of `battleWalls` in src/campaign/battles.ts, which a test compares. The battle page does not load the campaign for them. */
 const CORNERS = [[15, 66], [130, 66], [200, 136], [200, 320]] as const;
@@ -51,6 +52,7 @@ const HELP = [
 ].join('\n');
 /** The choice of battle on the sandbox's first card. `again` starts the battle anew with what was changed. */
 export function offerSiege(again: () => void): void {
+  siegeStyles();
   const box = $('startOv').querySelector('.box')!, vs = box.querySelector('.vs')!, go = (c: SiegeChoice | null): void => { location.search = siegeSearch(location.search, c); };
   const kinds = [['', 'Open field'], ['0', 'Storm a city'], ['1', 'Hold a city']] as const, pick = h('select', { id: 'siegePick', 'aria-label': 'Battle' }, ...kinds.map(([v, t]) => h('option', { value: v, text: t })));
   pick.value = now ? String(now.side) : '';
@@ -62,6 +64,6 @@ export function offerSiege(again: () => void): void {
   }
   row.append(mark(HELP, 'About a siege')); vs.before(row);
   if (!now) return;
-  box.querySelector('h1')!.textContent = now.side === 0 ? 'Storm of the city' : 'Defence of the city';
-  vs.querySelectorAll('.b0,.b1').forEach((d, k) => { const mine = k === now!.side; d.lastChild!.textContent = `${mine ? 'You' : 'The AI'} ${k ? `hold${mine ? '' : 's'} the wall: Chief Brannoc and his riders, 3 warbands, archers, 2 javelins.` : `storm${mine ? '' : 's'} it: Legate Cassian and his guard, 3 legions, marines, horse, 2 bowmen, 2 javelins.`}`; });
+  box.querySelector('h1')!.textContent = now.side === 0 ? 'Storm of the city' : 'Defense of the city';
+  vs.querySelectorAll('.b0,.b1').forEach((d, k) => { const mine = k === now!.side; d.className = mine ? 'b0' : 'b1'; d.lastChild!.textContent = `${mine ? 'You' : 'The AI'} ${k ? `hold${mine ? '' : 's'} the wall: Chief Brannoc and his riders, 3 warbands, archers, 2 javelins.` : `storm${mine ? '' : 's'} it: Legate Cassian and his guard, 3 legions, marines, horse, 2 bowmen, 2 javelins.`}`; });
 }

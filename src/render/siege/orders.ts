@@ -16,7 +16,7 @@ import type { Session } from '../session';
 import type { UnitView } from '../sim-view';
 import type { SiegeScene } from './scene';
 import { engineRow, gateRow, helpFor, NO_FIRE, offer, said, summed, whyNot, type Plan } from './words';
-import css from './siege.css?raw';
+import { siegeStyles } from './css';
 
 /** Half of the 44 px a finger needs. */
 const FINGER = 22;
@@ -59,7 +59,7 @@ export class SiegeOrders {
     this.drop = h('button', { id: 'siegeDrop', type: 'button', hidden: true, 'data-tip': 'For testing: the piece of wall you tap next falls at once' }, 'Drop a wall');
     this.drop.addEventListener('click', () => { this.dropping = !this.dropping; this.wait = 0; if (this.dropping) this.d.hud.toast('Tap the piece of wall that should fall'); });
     // Under the cards and the first card, which come later on the page.
-    $('bottom').before(h('style', { text: css }), this.el, this.drop);
+    siegeStyles(); $('bottom').before(this.el, this.drop);
     window.addEventListener('keydown', e => { if (e.key === 'Escape' && this.dropping) { this.dropping = false; this.wait = 0; e.stopImmediatePropagation(); } }, { signal: gone, capture: true });
   }
   private get me(): Side { return this.d.session.me; }

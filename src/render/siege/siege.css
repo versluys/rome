@@ -34,6 +34,7 @@ body.replaying #siege .can .smain{background:rgba(0,0,0,.2)}
 #siege .srows{gap:3px}#siege .smain{min-height:44px;padding:3px 7px 7px;gap:1px}
 #siege .top2 b,#siege .note{font-size:13px}#siege .act2{font-size:14px}#siege .act2::after{font-size:13px;margin-top:1px}#siege .can .top2{display:none}
 #siege .sextra{min-width:50px;min-height:44px;max-width:62px;padding:0 5px;font-size:13px}
+#battle .siegerow:has(+.where){float:left;margin-right:26px}#battle .where+.vs{clear:both}
 #battle:has(#siege:not([hidden])) #toast{left:auto;right:calc(max(8px,env(safe-area-inset-right)) + 338px);transform:none}
 #siegeDrop{bottom:124px;min-height:44px;font-size:14px}
 }
