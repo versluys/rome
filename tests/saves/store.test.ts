@@ -277,8 +277,8 @@ describe('orders within a turn', () => {
     const a = await laptop.page();
     await a.save('auto', 1); await a.save('auto', 2); await quiet();
     laptop.sent.length = 0;
-    await order(a, 2, 1); await start(a, 2); await quiet();
-    expect(puts(laptop).sort(), 'the start of the turn is new, and his first order goes with it').toEqual(['PUT /api/saves/auto', 'PUT /api/saves/start']);
+    await Promise.all([order(a, 2, 1), start(a, 2)]); await quiet(); // As the page does it, in one breath.
+    expect(puts(laptop), 'the start of the turn is new, and his first order goes with it, before it').toEqual(['PUT /api/saves/auto', 'PUT /api/saves/start']);
     for (let n = 2; n <= 30; n++) {
       await order(a, 2, n); await quiet();
       expect((await a.store.load('auto')).state).toMatchObject({ orders: n });
@@ -341,8 +341,12 @@ describe('orders within a turn', () => {
     const a = await laptop.page();
     await order(a, 2, 1); await quiet();
     await a.store.load('auto');
-    await start(a, 2); await order(a, 2, 2);
-    expect((await a.see()).sort()).toEqual([`${START_OF_TURN} t2 waiting`, 'auto t2 waiting'].sort());
+    laptop.signal = 'off'; // Nothing is on its way while the test looks: the list sends what waits.
+    await Promise.all([order(a, 2, 2), start(a, 2)]); await quiet();
+    expect(await a.see()).toEqual(['auto t2 waiting', `${START_OF_TURN} t2 waiting`]);
+    expect([(await a.store.load('auto')).state, (await a.store.load('start')).state]).toEqual([{ turn: 2, seed: 1, orders: 2 }, { turn: 2, seed: 1 }]);
+    laptop.signal = 'on'; a.store.wake(); await quiet();
+    expect([await orders(laptop), await stored(), a.asked]).toEqual([2, [`${START_OF_TURN} t2 r1`, 'auto t2 r2'], []]);
   });
 
   it('two devices from the same start: one question, about the orders, and one start', async () => {
@@ -393,15 +397,15 @@ describe('orders within a turn', () => {
     const a = await laptop.page();
     await a.save('auto', 1); await quiet();
     const real = laptop.fetch.bind(laptop);
-    let go = () => {};
-    laptop.fetch = async (u, i) => { if (i.method === 'PUT') await new Promise<void>(r => { go = r; }); return real(u, i); };
-    await a.save('auto', 2); await new Promise(r => setTimeout(r, 5));
+    const held: (() => void)[] = [];
+    laptop.fetch = async (u, i) => { if (i.method === 'PUT') await new Promise<void>(r => { held.push(r); }); return real(u, i); };
+    await a.save('auto', 2); await quiet();
+    expect(held.length, 'the end of the turn is on its way').toBe(1);
     await order(a, 2, 1);
-    laptop.sent.length = 0;
-    go(); await new Promise(r => setTimeout(r, 30));
+    held[0]!(); await quiet();
     laptop.fetch = real;
-    expect(puts(laptop).length).toBe(1);
-    expect(await a.see()).toEqual(['auto t2 waiting']);
+    expect([held.length, a.timers.length], 'his order waits for its time').toEqual([1, 1]);
+    expect(await orders(laptop)).toBeUndefined();
     a.store.leaving(); await quiet();
     expect(await orders(laptop)).toBe(1);
   });
