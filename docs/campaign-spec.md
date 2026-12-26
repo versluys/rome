@@ -1162,36 +1162,48 @@ A step is one size, so a capital that goes from 3 to 5 counts twice.
 
 Dec 26, on the real map, the same stand-in player as in "What buildings are worth" (`tests/campaign/plans/`), 8 seeds of ten years for each faction and plan. Three plans beside each other, all of which rebuild what he takes. **Repair** makes no arms. **Arms** builds one forge as soon as he can and gives arms to his best units. **Smithy** adds a foundry where he has none and the forge's second level, for armor. All three pay for it out of the same coin.
 
-Mean, beside repair the same seed, and one standard error. "Army" is what all his men are worth in battle, arms and armor counted.
+Mean, beside repair the same seed, and one standard error. "Army" is what all his men are worth in battle, arms and armor counted. The numbers in brackets are from before Dec 26, when a kit counted for 112, 115 and 128 and Morivik forged like the others.
 
 | | Plan | First unit with arms marches, turn | Units with arms and armor after 5 years | After 10 | Army beside repair after 5 years | After 10 | Regions beside repair after 10 |
 |---|---|---|---|---|---|---|---|
-| Aquilar | arms | 8.4 (6-15) | 20 and 0 of 68 | 39 and 0 of 83 | +256 ± 145 of 2,646 | +198 ± 334 of 2,635 | +0.2 ± 1.0 |
-| | smithy | 8.1 (6-13) | 17 and 7 of 60 | 27 and 13 of 73 | +201 ± 135 | -11 ± 326 | -1.0 ± 1.3 |
-| Tallas | arms | 10.2 (8-12) | 19 and 0 of 95 | 40 and 0 of 126 | +126 ± 226 of 3,193 | +263 ± 404 of 3,768 | +0.8 ± 1.7 |
-| | smithy | 9.2 (8-10) | 23 and 4 of 97 | 52 and 7 of 142 | +287 ± 224 | +348 ± 394 | +2.4 ± 1.9 |
-| Almadena | arms | 6.9 (5-10) | 15 and 0 of 28 | 23 and 0 of 28 | +99 ± 79 of 1,609 | +86 ± 85 of 1,534 | -0.2 ± 0.5 |
-| | smithy | 6.9 (5-10) | 16 and 10 of 29 | 22 and 19 of 27 | +189 ± 82 | +386 ± 94 | +0.1 ± 0.5 |
-| Morivik | arms | 8.4 (7-10) | 12 and 0 of 44 | 18 and 0 of 51 | -223 ± 223 of 2,340 | -264 ± 157 of 2,364 | -0.4 ± 0.4 |
-| | smithy | 8.4 (7-10) | 10 and 5 of 48 | 18 and 14 of 58 | -192 ± 205 | -55 ± 84 | +0.0 ± 0.6 |
+| Aquilar | arms | 8.4 (6-15) | 20 and 0 of 68 | 34 and 0 of 81 | +177 ± 159 of 2,746 (+256) | +69 ± 239 of 2,857 (+198) | +0.4 ± 1.0 (+0.2) |
+| | smithy | 8.1 (6-13) | 18 and 7 of 63 | 27 and 17 of 74 | +73 ± 141 (+201) | -166 ± 257 (-11) | -0.6 ± 1.5 (-1.0) |
+| Tallas | arms | 10.2 (8-12) | 19 and 0 of 97 | 39 and 0 of 130 | +93 ± 162 of 3,315 (+126) | +136 ± 236 of 3,637 (+263) | -0.1 ± 1.8 (+0.8) |
+| | smithy | 9.2 (8-10) | 23 and 4 of 100 | 48 and 6 of 135 | +159 ± 111 (+287) | +539 ± 386 (+348) | +1.2 ± 1.9 (+2.4) |
+| Almadena | arms | 6.9 (5-10) | 15 and 0 of 28 | 21 and 0 of 27 | +92 ± 79 of 1,609 (+99) | +97 ± 64 of 1,441 (+86) | -0.4 ± 0.4 (-0.2) |
+| | smithy | 6.9 (5-10) | 16 and 10 of 29 | 22 and 19 of 28 | +162 ± 81 (+189) | +320 ± 76 (+386) | +0.0 ± 0.5 (+0.1) |
+| Morivik, 24 seeds | arms | 8.4 (7-10) | 12 and 0 of 48 | 22 and 0 of 57 | -63 ± 71 of 2,227 (-223) | +88 ± 60 of 2,316 (-264) | +0.1 ± 0.2 (-0.4) |
+| | smithy | 8.4 (7-10) | 12 and 5 of 46 | 19 and 12 of 55 | -44 ± 76 (-192) | -105 ± 90 (-55) | -0.3 ± 0.2 (+0.0) |
 
 - **Only Almadena clearly gains.** Its first forge is free, its iron is its own, and it has few men and much coin, so a better unit is worth more to it than one more unit.
 - **For Aquilar and Tallas it is close.** Most differences are within two standard errors, so these runs do not say which plan is better.
-- **Morivik gains nothing here.** It digs 2 iron a turn and buys the rest by ship, 12 iron for 184 to 208 coin. Eight arms then cost about 150 coin with the fitting, a quarter of the price of a unit of 595 coin, for 12 in a hundred more. It loses its sellers too when it takes land from them.
-- **No plan wins more land for certain.** The largest difference in regions is 1.3 standard errors.
+- **Morivik breaks even with arms, and armor costs it a little.** With everybody's forge the same 24 seeds gave an army 210 ± 89 behind repair after ten years with arms, and its own forge is 298 ± 76 better there. With armor too the two forges are about the same. It hardly buys iron any more. It is still the worst smith of the four: over the second five years its army is 47 ± 37 behind repair with arms and 66 ± 44 with armor.
+- **No plan wins more land for certain.** The largest difference in regions is 1.5 standard errors.
 - **Rebuilding costs more than arming.** A fourth player who builds nothing at all and spends it all on men ends with 4.2 ± 0.9 more regions than repair as Tallas, and within 0.8 of it as the others.
 - **The stand-in arms men who already stand in a city.** He does not train them with arms at once, which these numbers leave out.
+
+**Armies with arms and armor on every unit** are rare. Of all armies of 5 units or more in the field, in 128 campaigns:
+
+| | Smithy, after 5 years | After 10 | Campaigns with one at any time | The computer, after 5 years | After 10 | Campaigns with one |
+|---|---|---|---|---|---|---|
+| Aquilar | 0 of 2.1 | 0 of 2.8 | 2 of 8 | 0 of 3.2 | 0.01 of 3.6 | 1 of 96 |
+| Tallas | 0 of 2.8 | 0 of 5.4 | 0 of 8 | 0 of 3.4 | 0 of 3.9 | 0 of 96 |
+| Almadena | 0 of 1.0 | 0.25 of 1.0 | 4 of 8 | 0.02 of 1.7 | 0.08 of 1.8 | 19 of 96 |
+| Morivik | 0 of 1.5 | 0 of 2.1 | 0 of 8 | 0 of 2.1 | 0 of 2.5 | 0 of 96 |
+
+- **When and against whom.** The first comes about the thirtieth turn and has 12 to 13 units at most. It is nearly always Almadena's, and it meets Aquilar first, then Tallas.
+- **What holds them back** is time: a forge of level 2 makes 10 pieces a turn, a unit of infantry takes 16 for both, units fall, and only those who stand in a city are armed. So metal did not become dearer.
 
 **The other factions** in the same campaigns, where the computer runs them:
 
 | | First unit with arms marches, turn | Units with arms and armor after 5 years | After 10 |
 |---|---|---|---|
-| Aquilar | 16.9 (8-35) | 11 and 2 of 63 | 26 and 14 of 67 |
-| Tallas | 13.6 (8-33) | 12 and 3 of 73 | 27 and 11 of 77 |
-| Almadena | 5.9 (3-18) | 17 and 11 of 40 | 25 and 20 of 44 |
-| Morivik | 17.0 (10-35), in 87 campaigns of 96 | 7 and 1 of 49 | 15 and 5 of 49 |
+| Aquilar | 16.6 (8-36) | 11 and 2 of 63 | 26 and 14 of 68 |
+| Tallas | 14.1 (8-39) | 12 and 3 of 73 | 27 and 11 of 78 |
+| Almadena | 5.9 (3-18) | 17 and 11 of 40 | 24 and 19 of 43 |
+| Morivik | 18.0 (10-41), in 88 campaigns of 96 | 7 and 1 of 49 | 15 and 5 of 49 |
 
-**The wars among them** are about the same as before (`tests/campaign/wars/`, 48 campaigns of ten years for each kind of player, middle setting, against the rules from before #359):
+**The wars among them** are about the same as before, measured with the older worth of a kit (`tests/campaign/wars/`, 48 campaigns of ten years for each kind of player, middle setting, against the rules from before #359):
 
 | | Idle, before | Idle, now | Playing, before | Playing, now |
 |---|---|---|---|---|
