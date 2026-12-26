@@ -1,10 +1,12 @@
-// The grand battle, for testing (#369): `/?big=5000` sets about that many men on each side, in three armies
-// side by side, out of the sandbox's own two army lists. Both sides are on Auto until the player takes over.
+// The grand battle (#369): `/?big=5000` sets about that many men on each side, in three armies side by side, each under
+// its own general, out of the sandbox's own two army lists. The player commands the generals (src/render/command/).
 // Nothing here runs without `big` in the address.
-import type { ArmySpec, BattleConfig, UnitClass, UnitType } from '../shared/battle';
+import type { ArmySpec, BattleConfig, CommandSpec, UnitClass, UnitType } from '../shared/battle';
 
 /** Armies on each side, side by side. */
 export const WINGS = 3;
+/** The generals of each side, from the west to the east. */
+export const GENERALS = [['Marcelo', 'Aurelio', 'Octavio'], ['Segomar', 'Torvald', 'Hakon']] as const;
 /** Most men a side the address can ask for. */
 const MOST = 10000;
 /** Room for one foot unit in a line (side 1's warbands are wider than side 0's legions), for a wing of horse, and between two armies, metres. */
@@ -46,10 +48,10 @@ export function bigArmies(lists: readonly ArmySpec[], types: Types, men: number,
   // On a field that is too small for them the armies stand closer together.
   const squeeze = Math.min(1, (2 * half - 70) / (span * WINGS));
   const side = (s: 0 | 1): ArmySpec => {
-    const room = ROOM[s], list = lists[s]!, us = wings[s]!, dir = s ? 1 : -1, named = new Map<string, number>(), units: Units[number][] = [];
+    const room = ROOM[s], list = lists[s]!, us = wings[s]!, dir = s ? 1 : -1, named = new Map<string, number>(), units: Units[number][] = [], commands: CommandSpec[] = [];
     const lead = list.units.find(u => types[u.t]!.cls === 'cap');
     for (let w = 0; w < WINGS; w++) {
-      const mid = (w - (WINGS - 1) / 2) * span, of = (c: UnitClass) => us.filter(u => types[u.t]!.cls === c);
+      const mid = (w - (WINGS - 1) / 2) * span, first = units.length, general = GENERALS[s][w]!, of = (c: UnitClass) => us.filter(u => types[u.t]!.cls === c);
       const put = (u: Units[number], x: number, z: number): void => {
         const name = u.n.replace(/ [IVX]+$/, ''), n = (named.get(name) ?? 0) + 1; named.set(name, n);
         units.push({ ...u, n: `${name} ${n}`, x: (mid + x) * squeeze, z: dir * z });
@@ -58,14 +60,15 @@ export function bigArmies(lists: readonly ArmySpec[], types: Types, men: number,
         const row = Math.floor(i / perRow), here = Math.min(perRow, list.length - row * perRow);
         put(u, (i % perRow - (here - 1) / 2) * step, from + row * DEEP);
       });
+      if (lead) units.push({ ...lead, n: general, x: mid * squeeze, z: dir * (FRONT + (LINES + 2) * DEEP) });
       const inf = of('inf'), across = Math.max(1, Math.ceil(inf.length / LINES)), rear = FRONT + LINES * DEEP;
       rows(of('skirm'), across, room, SKIRMISH);
       rows(inf, across, room, FRONT);
       rows(of('archer'), across, room, rear);
       of('cav').forEach((u, i) => put(u, (i % 2 ? -1 : 1) * (across * room + WING) / 2, FRONT + 10 + (i >> 1) * DEEP * 1.5));
+      commands.push({ general, units: units.slice(first).map((_, i) => first + i) });
     }
-    if (lead) units.unshift({ ...lead, x: 0, z: dir * (FRONT + (LINES + 2) * DEEP) });
-    return { ...list, units };
+    return { ...list, captain: GENERALS[s][0], units, commands };
   };
   return { armies: [side(0), side(1)], half };
 }

@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import { SIM } from '../sim';
-import { bigArmies, bigAsked, WINGS } from './big';
+import { bigArmies, bigAsked, GENERALS, WINGS } from './big';
 
 afterAll(() => { SIM.init(); });
 const menOf = (a: { units: readonly { t: string; men?: number }[] }): number => a.units.reduce((n, u) => n + (u.men ?? SIM.TYPES[u.t]!.men), 0);
@@ -10,15 +10,23 @@ describe('the grand battle (#369)', () => {
     for (const s of ['', '?seed=7', '?big=0', '?big=x', '?big=-5']) expect(bigAsked(s)).toBe(0);
     expect(bigAsked('?seed=7&big=5000')).toBe(5000); expect(bigAsked('?big=10')).toBe(300); expect(bigAsked('?big=999999')).toBe(10000);
   });
-  it('gives each side its men within a twentieth, one general, and no name twice', () => {
+  it('gives each side its men within a twentieth, a general for each army, and no name twice', () => {
     for (const men of [1800, 3600, 5000]) {
       const { armies } = bigArmies(SIM.ARMIES, SIM.TYPES, men, 320);
       for (const a of armies) {
         expect(Math.abs(menOf(a) - men) / men, `${men}`).toBeLessThan(0.05);
-        expect(a.units.filter(u => SIM.TYPES[u.t]!.cls === 'cap').length).toBe(1);
+        expect(a.units.filter(u => SIM.TYPES[u.t]!.cls === 'cap').length).toBe(WINGS);
         expect(new Set(a.units.map(u => u.n)).size).toBe(a.units.length);
       }
     }
+  });
+  it('puts every unit in one army, under its general, from the west to the east (#369)', () => {
+    bigArmies(SIM.ARMIES, SIM.TYPES, 5000, 320).armies.forEach((a, s) => {
+      const c = a.commands!; expect(c.map(k => k.general)).toEqual([...GENERALS[s]!]);
+      expect(c.flatMap(k => [...k.units]).sort((p, q) => p - q)).toEqual(a.units.map((_, i) => i));
+      const x = c.map(k => k.units.reduce((n, i) => n + a.units[i]!.x, 0) / k.units.length); expect(x[0]).toBeLessThan(x[1]!); expect(x[1]).toBeLessThan(x[2]!);
+      for (const k of c) { const own = k.units.filter(i => SIM.TYPES[a.units[i]!.t]!.cls === 'cap'); expect(own.map(i => a.units[i]!.n)).toEqual([k.general]); }
+    });
   });
   it('stands on the field, each side on its own half, in three armies with room between them', () => {
     for (const most of [320, Infinity]) {
