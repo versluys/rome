@@ -51,14 +51,14 @@
         "Show on map closes that window, moves the map there and picks the army, fleet or city."
       ],
       "watch": [
-        "Send a general into a city, then look for his flag from far out and close in.",
+        "Send a general into a city, then look for the flag from far out and close in.",
         "Open Armies late in a campaign, when you have many armies."
       ],
       "questions": [
         {
           "id": "flag",
           "type": "choice",
-          "ref": "changed.1",
+          "ref": "changed.0",
           "text": "How is the size of the star flag?",
           "options": [
             "Too small",
@@ -69,7 +69,7 @@
         {
           "id": "window",
           "type": "choice",
-          "ref": "changed.2",
+          "ref": "changed.1",
           "text": "Did the window tell you what you wanted to know about your armies?",
           "options": [
             "Yes, all of it",
@@ -80,7 +80,7 @@
         {
           "id": "first",
           "type": "choice",
-          "ref": "changed.2",
+          "ref": "changed.1",
           "text": "What should stand first in the window?",
           "options": [
             "Generals, as now",
@@ -91,7 +91,7 @@
         {
           "id": "jump",
           "type": "choice",
-          "ref": "changed.3",
+          "ref": "changed.2",
           "text": "How did the move to the map feel?",
           "options": [
             "Right",
@@ -116,7 +116,7 @@
         {
           "id": "tell",
           "type": "choice",
-          "ref": "changed.1",
+          "ref": "changed.0",
           "text": "Could you tell a trade ship from a warship at a glance?",
           "options": [
             "Yes, at once",
@@ -127,7 +127,7 @@
         {
           "id": "size",
           "type": "choice",
-          "ref": "changed.1",
+          "ref": "changed.0",
           "text": "How is the size of the trade ship on the map?",
           "options": [
             "Too small",
@@ -138,7 +138,7 @@
         {
           "id": "bronze",
           "type": "choice",
-          "ref": "changed.2",
+          "ref": "changed.1",
           "text": "How does 12 bronze for a squadron feel?",
           "options": [
             "Too cheap",
@@ -150,7 +150,7 @@
         {
           "id": "sail",
           "type": "choice",
-          "ref": "changed.1",
+          "ref": "changed.0",
           "text": "Whose color should the sail have?",
           "options": [
             "The seller's, as now",
