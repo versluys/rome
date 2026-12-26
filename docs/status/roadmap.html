@@ -9,10 +9,10 @@
 <style>
 /* VOICE work: a status board for one builder and his agents
    IDEA six round dials, one per phase, each filled to its percent done (Eric, Dec 22)
-   PICTURE the row of dials: finished in gold, the current phase in terracotta, the rest in bay blue
-   COLOUR white ground, wheat gold field, bay blue ink, terracotta for the current phase and blockers
+   PICTURE the row of dials: finished in gold, phases in progress in terracotta, the rest in bay blue
+   COLOUR white ground, wheat gold field, bay blue ink, terracotta for phases in progress and blockers
    TYPE Cinzel (inscription capitals) for titles + Source Sans 3
-   LAYOUT laptop: title and figures over the full-width row of dials, then punchlist; phone: stacked, dials wrap two to a row */
+   LAYOUT laptop: title and figures over the full-width row of dials, then playtests, then the punchlist of each phase in progress; closed and later phases are folded (Eric, Dec 25); phone: stacked, dials wrap two to a row */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f151c);--ink:light-dark(#14212e,#e8edf2);--mute:light-dark(#5a6673,#9aa7b4);--gold:light-dark(#e2ac22,#b98a12);--goldf:light-dark(#fbf0d2,#2a2312);--bay:light-dark(#1f4e79,#7fb2e0);--terra:light-dark(#c4552d,#ef8a63);--line:light-dark(#dfe3e8,#26313c);--card:light-dark(#f6f8fa,#151d26);--ok:light-dark(#2f6f4f,#7cc9a0)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -35,7 +35,7 @@ a{color:var(--bay)}
 .head{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px;align-items:end}
 .lede{font-size:18px;margin:12px 0 0;max-width:62ch}
 .stamp{color:var(--mute);font-size:14px;margin-top:10px}
-.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:12px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(6.2em,1fr));gap:12px}
 .fg{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
 .fg b{display:block;font-size:clamp(28px,3.4vw,40px);line-height:1;font-variant-numeric:tabular-nums}
 .fg span{font-size:14px;color:var(--mute)}
@@ -55,8 +55,8 @@ a{color:var(--bay)}
 <div class="wrap">
  <div class="head">
   <div>
-   <h1>Your armies carry their generals' names, and your ships are at sea.</h1>
-   <p class="lede">Ships, rows at the gate and the armies' names are live. Sea battles you can watch, a dangerous winter sea and waves at the gate are open for review. The tin road, and settling battles with wars between the other factions, are built and wait for a review place. Three looks for every screen wait for Eric's pick. Real ground in battles is being built now.</p>
+   <h1>Your battles are fought on real ground, and the other factions fight each other.</h1>
+   <p class="lede">Live since Dec 25: the tin road with Tallas's own army, settling for any land battle, eleven real places to fight in, and one look for every screen. The new battle sounds are approved and go live once their last checks pass. Trade ships are being built now, and sound for the campaign map comes next.</p>
    <p class="stamp" id="stamp"></p>
   </div>
   <div class="figs" id="figs"></div>
@@ -89,73 +89,62 @@ a{color:var(--bay)}
  <h2>Your playtests</h2>
  <p class="note" id="ptnote"></p>
  <div class="pt" id="pt"></div>
- <div class="ptq"><h3>Coming next (no preview yet)</h3><ul id="ptq"></ul></div>
+ <div class="ptq"><h3>Coming next</h3><ul id="ptq"></ul></div>
 </div>
 </section>
 
 <style>
-.p1{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:32px}
-.goal{background:var(--card);border-left:4px solid var(--bay);padding:12px 16px;border-radius:0 8px 8px 0;margin:0 0 18px}
-table{border-collapse:collapse;width:100%;font-size:15px}
-th{text-align:left;font-weight:600;color:var(--mute);font-size:13px;border-bottom:1px solid var(--line);padding:6px 8px}
-td{border-bottom:1px solid var(--line);padding:9px 8px;vertical-align:top}
-td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
-.tag{display:inline-block;font-size:13px;padding:1px 8px;border-radius:99px;white-space:nowrap;border:1px solid var(--line)}
-.t-ready{color:var(--ok);border-color:currentColor}
-.t-blocked{color:var(--mute)}
-.t-eric{color:var(--terra);border-color:currentColor;font-weight:600}
-.gate{font-size:13px;color:var(--mute);white-space:nowrap}
-.gate.ne{color:var(--terra)}
-.side h3{font-size:17px;margin:0 0 8px}
-.side ul{margin:0 0 22px;padding-left:18px}
-.side li{margin-bottom:6px}
-.done li::marker{content:"✓  ";color:var(--ok)}
-.wait{background:color-mix(in srgb,var(--terra) 9%,var(--bg));border:1px solid color-mix(in srgb,var(--terra) 35%,var(--bg));border-radius:10px;padding:14px 16px 4px;margin-bottom:22px}
 .note{font-size:14px;color:var(--mute)}
-@media(max-width:860px){.p1{grid-template-columns:minmax(0,1fr)}}
-.p1.closed{grid-template-columns:minmax(0,1fr);gap:0}.p1.closed .done{columns:3 20em;column-gap:32px}.p1.closed .done li{break-inside:avoid}.p1.closed .wait{display:none}
-@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mute);font-size:13px;flex:none}}
-</style>
-<section class="band" id="phase1">
-<div class="wrap">
- <h2>Phase 1: battle sandbox, done</h2>
- <p class="goal" id="goal"></p>
- <div class="p1">
-  <div>
-   <div class="scroll">
-   <table class="stack">
-    <thead><tr><th>Item</th><th>Owner</th><th>After</th><th>Gate</th><th>Status</th></tr></thead>
-    <tbody id="open"></tbody>
-   </table>
-   </div>
-   <p class="note" id="pace"></p>
-  </div>
-  <aside class="side">
-   <div class="wait"><h3>Waiting on Eric</h3><ul id="eric"></ul></div>
-   <h3>Done in Phase 1</h3>
-   <ul class="done" id="done"></ul>
-  </aside>
- </div>
-</div>
-</section>
-
-<style>
-.later{background:var(--card)}
-.ph .pct{color:var(--terra);margin:.2em 0 .5em}
-.phases{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:16px}
-.ph{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:16px}
-.ph .num{font-family:Cinzel,Georgia,serif;font-size:28px;color:var(--gold);line-height:1}
-.ph h3{margin:6px 0 4px;font-size:18px}
-.ph p{margin:0 0 8px;font-size:15px}
-.ph ul{margin:0;padding-left:18px;font-size:15px}
-.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(18em,1fr));gap:24px;margin-top:28px}
+.tag{display:inline-block;font-size:13px;line-height:1.45;padding:1px 8px;border-radius:99px;white-space:nowrap;border:1px solid currentColor;color:var(--mute)}
+.current{background:var(--card)}
+.cur{display:grid;gap:20px}
+.ph{background:var(--bg);border:1px solid var(--line);border-left:5px solid var(--terra);border-radius:10px;padding:18px clamp(14px,2vw,24px)}
+.ph header,.fold summary{display:flex;align-items:baseline;gap:10px 14px;flex-wrap:wrap}
+.num{font-family:Cinzel,Georgia,serif;font-size:26px;color:var(--gold);line-height:1}
+.ph h3,.fold h3{margin:0;font-size:20px;line-height:1.25}
+.pct{font-weight:700;font-variant-numeric:tabular-nums;color:var(--terra)}
+.basis,.intro{margin:8px 0 0;font-size:15px;max-width:80ch}.basis{color:var(--mute)}
+.punch{list-style:none;margin:14px 0 0;padding:0;font-size:15px}
+.punch li{display:grid;grid-template-columns:9.5em minmax(0,1fr);gap:4px 14px;align-items:start;border-top:1px solid var(--line);padding:9px 0}
+.punch .tag{justify-self:start}
+.punch .done .tag{color:var(--ok)}
+.punch .next{font-weight:600}.punch .next .tag{color:var(--terra)}
+.folds{display:grid;gap:10px}
+.fold{border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.fold summary{cursor:pointer;list-style:none;padding:12px 16px;min-height:48px;align-items:center;border-radius:10px}
+.fold summary::-webkit-details-marker{display:none}
+.fold summary::after{content:"+";margin-left:auto;font-size:24px;line-height:1;color:var(--bay)}
+.fold[open] summary::after{content:"\2212"}
+.fold summary:focus-visible{outline:3px solid var(--bay);outline-offset:2px}
+.fold .in{padding:0 16px 16px}
+.fold ul{margin:12px 0 0;padding-left:18px;font-size:15px}
+.fold li{margin-bottom:5px;break-inside:avoid}
+.fold .long{columns:3 20em;column-gap:32px}
+.closed .fold li::marker{content:"\2713  ";color:var(--ok)}
+.closed .pct{color:var(--ok)}.todo .pct{color:var(--mute)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18em),1fr));gap:24px;margin-top:32px}
 .cols h3{font-size:17px;margin:0 0 6px}
 .cols ul{margin:0;padding-left:18px}
+@media(max-width:600px){.punch li{grid-template-columns:minmax(0,1fr)}}
 </style>
-<section class="band later" id="ahead">
+<section class="band current" id="current">
 <div class="wrap">
- <h2>After Phase 1</h2>
- <div class="phases" id="phases"></div>
+ <h2>Phases in progress</h2>
+ <div class="cur" id="cur"></div>
+</div>
+</section>
+
+<section class="band closed" id="closed">
+<div class="wrap">
+ <h2>Closed phases</h2>
+ <div class="folds" id="folds-closed"></div>
+</div>
+</section>
+
+<section class="band todo" id="todo">
+<div class="wrap">
+ <h2>Not started</h2>
+ <div class="folds" id="folds-todo"></div>
  <div class="cols">
   <div><h3>Parked</h3><ul id="parked"></ul></div>
   <div><h3>Later</h3><ul id="beyond"></ul></div>
@@ -168,9 +157,10 @@ td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
 {
 const GH="https://github.com/versluys/rome/issues/";
 const S={
- asOf:"Dec 25, 2026, afternoon PT",
- playtests:[{"t":"Battles on real ground, with a compass","pr":"335","issue":"229","changed":["Battles outside cities are fought on real ground. Two new places: Wrightwood and Swarthout Canyon.","The battle map has a compass rose. North is where it is in the real place.","Settling takes the ground into account. It moves the odds only a little."],"watch":["Open the battle sandbox, pick Wrightwood from the list of grounds, and fight there. Open the big map for the compass.","In a campaign, fight an army in the hex south of the Cajon marker. The card names the ground."],"ask":"Merge it, or say what to change.","note":"The computer hardly gains from good ground. Eric leaves that as it is (Dec 25)."}],
- queued:[["Settling: the few pairs of armies it gets wrong","326","next"],["Holding a pass from the map, and placing your army before a battle","124","next in Phase 4"],["Trade fleets and island cities","316","after that"],["The heirs and the opening","327","waits for Eric's own version"]],
+ asOf:"Dec 25, 2026, evening PT",
+ // Ready for Eric to play: {t, pr, issue, changed, watch, ask, note, url?}. `url` when it is merged and he only looks.
+ playtests:[],
+ queued:[["Battle sounds, with the charge Eric picked","272","approved, waits for its checks"],["Trade ships: Almadena's warships need bronze, so copper comes by sea","316","being built"],["Sounds for the campaign map","","next for sound"],["Holding a pass from the map, and placing your army before a battle","124","next in Phase 4"],["Island and coast cities","316","after trade ships"],["The heirs and the opening","327","waits for Eric's own version"]],
  goal:"Done means: two armies built from Eric's approved roster (six units per faction, with line cavalry and a general with his guard) fight on 3D terrain in a desktop browser and on an iPhone, with morale, routs, losses and a victory screen. Balance sits near 50/50 within the margin of error, and Eric says the battle feels close to Rome: Total War 1.",
  done:[
   ["Walking skeleton, determinism gate, deploy on merge","#1"],
@@ -236,15 +226,15 @@ const S={
    ["First-person view: stand in a formation at eye level and give it orders (Eric approved)","#228"],
    ["Eric signed off Phase 1 (Dec 22)",""]
  ],
- open:[],
- eric:[],
+ // `st` puts a phase in its place on the page: "In progress" shows its punchlist, "Done" and "Later" are folded.
+ // An item of `b` may begin with its state: "3 (done): ...", "(next): ...". Phase 1 takes its text from `goal` and its list from `done`.
  phases:[
-  {i:"I",t:"Battle sandbox",st:"Done",basis:"Signed off by Eric on Dec 22, 2026."},
+  {i:"I",t:"Battle sandbox",st:"Done",pct:100,basis:"Signed off by Eric on Dec 22, 2026."},
   {i:"II",t:"Data pipeline",st:"Done",pct:100,basis:"Closed by Eric on Dec 22, 2026. Spirals 0 to 6 are built and approved, with a hero army that marches on the map.",p:"Python scripts turn real elevation, rivers, soils, ores, harbors and ORBIS transport costs into hex files.",b:["Five states (CA, OR, WA, NV, ID) plus Vancouver Island south of 49 N","Playtest surveys reach GitHub (moved from Phase 1)","Regional capitals and the roads between them, dirt or paved, slower when wet","Likely battlefields last: Bakersfield, San Fernando Valley, Shasta and Redding","Coast data: harbors, Channel Islands, sheltered water, sea lanes","Eric's river overrides as an explicit list, never edits to source data","Confirm the facts the factions rest on: rapids, ore sites, passes","Pend Oreille: road from Lewiston plus a lake-only fleet"]},
-  {i:"III",t:"Campaign loop",st:"In progress",pct:57,basis:"Spirals 0 to 3 are approved, the last on Dec 25. Parts of spirals 4, 5 and 6 are live too: settling and wars between the others, ships, and firelight, the look of every screen. They count when they are whole. Each approved spiral counts one seventh.",p:"Turns, grain and coin, upkeep, supply by transport cost, auto-resolve.",b:["0 (done): Google sign-in, title and admin screens, marching, fog of war, and moving between map and battle (#260)","1 (done): taking cities, garrisons, armies that block the road, factions that defend, and saves on any device (#298)","2 (done): coin, grain and men, and the city panel (#313)","3 (done): the tin road: Tallas needs tin from Almadena, carried across the desert, and has an army of its own (#332)","4 (live, some pairs of armies still settled wrongly): war: settling any land battle, wars between the other factions, and all four armies in 3D battle (#333)","5 (first slice live): ships, storms, passage at the Columbia mouth, sea battles without a 3D view (#316). Trade fleets and island cities come later","6 (the look is done, #329): The Fallen Empire opening and the choice of heir wait for Eric's own version"]},
-  {i:"IV",t:"Battles on campaign terrain",st:"In progress",pct:0,basis:"Started on Dec 24. The rules for slope, high ground and passes are live, and real ground is open for review (#335). It stays at 0% until Eric approves something he can play.",p:"A battle loads terrain for the hex where the armies meet.",b:["Rules for slope, high ground and passes (done, #330)","In review: eleven real places and 28 average squares, water and fords, a compass, and settling that knows the ground (#335)","Deployment phase: place your army in a zone before the battle (#124)","A set of average battle maps, a few per hex; custom maps only for key features","Map size and army size set together by playtest"]},
+  {i:"III",t:"Campaign loop",st:"In progress",pct:57,basis:"Spirals 0 to 3 are approved. Parts of 4, 5 and 6 are live too and count when they are whole. Each approved spiral counts one seventh.",p:"Turns, grain and coin, upkeep, supply by transport cost, war and ships.",b:["0 (done): Google sign-in, title and admin screens, marching, fog of war, and moving between map and battle (#260)","1 (done): Taking cities, garrisons, armies that block the road, factions that defend, and saves on any device (#298)","2 (done): Coin, grain and men, and the city panel (#313)","3 (done): The tin road. Tallas needs tin from Almadena, carried across the desert, and has an army of its own (#332)","4 (live, not whole): War. Settle any land battle, wars between the other factions, and all four armies in 3D battle (#333). Horse counts for less at a gate (#337). Three of 48 pairs of armies are still settled wrongly","5 (being built): Ships, storms, the guarded river mouths and sea battles shown on the map are live (#324, #330). Trade ships are being built, island cities come after (#316)","6 (waits for Eric): The look of every screen is done (#329). The opening and the choice of heir wait for Eric's own version (#327)"]},
+  {i:"IV",t:"Battles on campaign terrain",st:"In progress",pct:40,basis:"Two of five steps are live and approved: the rules for the ground, and real ground.",p:"A battle is fought on the ground of the hex where the armies meet.",b:["1 (done): Rules for slope, high ground and passes (#330)","2 (done): Eleven real places and 28 average squares, water and fords, a compass, and settling that knows the ground (#335)","3 (next): Holding a pass from the campaign map","4 (next): Placing your army in a zone before the battle (#124)","5 (later): Map size and army size, set together by playtest"]},
   {i:"V",t:"AI factions and balance",st:"Later",pct:0,basis:"Not started. Phase 1 balanced battles only (#160); campaign AI and economy balance come after Phase 3.",p:"Valley, Southland, Cascadia, Basin and Plateau, with campaign AI.",b:["Story: succession inside the Valley, neighbors back rival heirs","Lore Keeper starts after Eric's pick and draft"]},
-  {i:"VI",t:"Sound",st:"In progress",pct:17,basis:"Spiral 0 is done: the clash, marching and murmur play in the live battle, and Eric has picked the officer's voice. Spiral 1 (battle effects) is next. Each approved spiral counts one sixth.",p:"Battle and campaign effects, music and voices, in six spirals.",b:["0 (done): sound engine, clash and march in the battle, sources picked","1 (next): battle effects: charges, arrows, the wounded, routs, wind","2: battle music that follows the fight","3: battle voices: English orders, war cries in older tongues","4: campaign map, finished once Phase 3 has turns and cities","5: all four cultures, speeches and the full mix","Voices from free, open-source tools only","Needs Eric's ears: no agent can hear"]}
+  {i:"VI",t:"Sound",st:"In progress",pct:17,basis:"Spiral 0 is done. Spiral 1 is approved and counts when it is live. Each approved spiral counts one sixth.",p:"Battle and campaign effects, music and voices, in six spirals. Voices come from free, open-source tools only, and only Eric can judge: no agent can hear.",b:["0 (done): Sound engine, clash and march in the battle, sources picked (#245, #269)","1 (approved): Battle effects: charges, arrows, the wounded, units breaking, wind. Waits for its last checks (#338)","4 (next): Campaign map, first part. Moved ahead of music and voices by Eric on Dec 25","2 (later): Battle music that follows the fight","3 (later): Battle voices: English orders, war cries in older tongues","5 (later): All four cultures, speeches and the full mix"]}
  ],
  parked:[["Rebrand: Sierra, Fire and Gold, Hesperia","23"],["Story: The Fallen Empire picked; heirs and history still drafts","104"],["Map design","8"],["Multiplayer: ideas wanted, nothing decided","334"]],
  beyond:["City views with art, then a 3D city","Typing the sim, pulling back without wheeling, the art style toggle (moved from Phase 1)","Real-time 3D naval battles","Multiplayer battles over the order log","WebGPU on laptop Chrome"]
@@ -252,23 +242,13 @@ const S={
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const link=n=>n?`<a href="${GH}${esc(n)}">#${esc(n)}</a>`:"";
 const refs=s=>esc(s).replace(/(?<!&)#(\d+)/g,(m,d)=>`<a href="${GH}${d}">#${d}</a>`);
-const total=S.done.length+S.open.length,pct=Math.round(S.done.length/total*100);
-const ne=S.open.filter(o=>o.g==="ne").length;
+const by=st=>S.phases.filter(p=>p.st===st);
 document.getElementById("stamp").textContent="Status as of "+S.asOf+".";
-document.getElementById("goal").textContent=S.goal;
 document.getElementById("figs").innerHTML=[
- [pct+"%","Phase 1 items done ("+S.done.length+" of "+total+")",""],
- [ne,"open items that need Eric's playtest","warn"],
- [S.open.filter(o=>o.s==="ready").length,"items ready to start now",""],
- ["Yes","PR previews working",""]
+ [S.playtests.length,"ready for Eric to play",S.playtests.length?"warn":""],
+ [by("In progress").length,"phases in progress",""],
+ [by("Done").length,"phases closed",""]
 ].map(f=>`<div class="fg ${f[2]}"><b>${esc(f[0])}</b><span>${esc(f[1])}</span></div>`).join("");
-const lab={ready:["Ready","t-ready"],blocked:["Blocked","t-blocked"],eric:["Eric","t-eric"],review:["Eric to play","t-eric"],work:["In progress","t-ready"]};
-document.getElementById("open").innerHTML=S.open.map(o=>`<tr><td data-l="Item">${esc(o.t)} ${link(o.n)}</td><td data-l="Owner">${esc(o.o)}</td><td data-l="After" class="n">${refs(o.a)||"none"}</td><td data-l="Gate"><span class="gate ${o.g==="ne"?"ne":""}">${o.g==="ne"?"Eric playtest":o.g==="ci"?"CI only":"n/a"}</span></td><td data-l="Status"><span class="tag ${lab[o.s][1]}">${lab[o.s][0]}</span></td></tr>`).join("");
-const weeks=Math.ceil(ne/4);
-document.getElementById("pace").textContent=!ne?"Nothing is left in Phase 1.":`Pace: at most 2 playtest PRs open at once and two Lead cycles a week (Tuesday, Friday) means about 4 playtest merges a week. ${ne} items means at least ${weeks} weeks if every PR passes first time. Each rejection adds half a week.`;
-document.getElementById("eric").innerHTML=S.eric.map(e=>`<li>${e}</li>`).join("")||"<li>Nothing in Phase 1.</li>";
-document.querySelector("#phase1 .stack").hidden=!S.open.length;
-document.querySelector("#phase1 .p1").classList.toggle("closed",!S.open.length&&!S.eric.length);
 document.querySelector("#playtests .ptq").hidden=!S.queued.length;
 const PV=n=>`https://pr-${n}-rome-preview.ejverslu.workers.dev`,PR=n=>`https://github.com/versluys/rome/pull/${n}`;
 document.getElementById("ptnote").textContent=`${S.playtests.length||"None"} ready to play now. Each preview runs in a desktop browser or on an iPhone in landscape.`;
@@ -279,15 +259,23 @@ document.getElementById("pt").innerHTML=S.playtests.map(p=>`<article class="pc r
 <p class="note">${refs(p.note)}</p>
 <div class="acts"><a class="btn play" href="${p.url||PV(p.pr)}">${p.url?"Open page":"Play preview"}</a><a class="btn pr" href="${PR(p.pr)}">PR #${esc(p.pr)}</a><a class="btn pr" href="${GH}${esc(p.issue)}">Issue #${esc(p.issue)}</a></div></article>`).join("");
 document.getElementById("ptq").innerHTML=S.queued.map(q=>`<li>${esc(q[0])} ${link(q[1])} <span class="note">(${esc(q[2])})</span></li>`).join("");
-document.getElementById("done").innerHTML=S.done.map(d=>`<li>${esc(d[0])} ${refs(d[1])}</li>`).join("");
-document.getElementById("phases").innerHTML=S.phases.slice(1).map(p=>`<div class="ph"><div class="num">${esc(p.i)}</div><h3>${esc(p.t)}</h3><p class="pct"><b>${esc(String(p.pct))}% done.</b> ${esc(p.basis||"")}</p><p>${esc(p.p)}</p>${p.b.length?`<ul>${p.b.map(x=>`<li>${refs(x)}</li>`).join("")}</ul>`:""}</div>`).join("");
+// Each phase goes where its `st` says: open with its punchlist, or folded.
+const title=p=>`<span class="num">${esc(p.i)}</span><h3>${esc(p.t)}</h3><span class="pct">${p.pct}%</span>`;
+const item=x=>{const m=/^(\S+ )?\(([^)]+)\): (.*)$/s.exec(x),k=!m?"":m[2]==="done"?"done":/^(next|being built)/.test(m[2])?"next":"";
+ return `<li class="${k}"><span class="tag">${esc(m?m[2]:"open")}</span><span>${m&&m[1]?`${esc(m[1].trim())}. `:""}${refs(m?m[3]:x)}</span></li>`};
+const open=p=>`<article class="ph"><header>${title(p)}</header><p class="intro">${esc(p.p)}</p><p class="basis">${esc(p.basis)}</p><ul class="punch">${p.b.map(item).join("")}</ul></article>`;
+const fold=p=>{const first=p===S.phases[0],all=first?S.done.map(d=>`${d[0]} ${d[1]}`.trim()):p.b;
+ return `<details class="fold"><summary>${title(p)}</summary><div class="in"><p class="intro">${esc(first?S.goal:p.p)}</p><p class="basis">${esc(p.basis)}</p><ul class="${all.length>12?"long":""}">${all.map(x=>`<li>${refs(x)}</li>`).join("")}</ul></div></details>`};
+document.getElementById("cur").innerHTML=by("In progress").map(open).join("");
+document.getElementById("folds-closed").innerHTML=by("Done").map(fold).join("");
+document.getElementById("folds-todo").innerHTML=by("Later").map(fold).join("");
+for(const [id,st] of [["current","In progress"],["closed","Done"]])document.getElementById(id).hidden=!by(st).length;
 document.getElementById("parked").innerHTML=S.parked.map(p=>`<li>${esc(p[0])} ${link(p[1])}</li>`).join("");
 document.getElementById("beyond").innerHTML=S.beyond.map(b=>`<li>${esc(b)}</li>`).join("");
 
-// One dial per phase. Phase 1 counts its own items; the others carry their percent in S.phases.
-const now=S.phases.findIndex(p=>p.st!=="Done");
+// One dial per phase, filled to its percent.
 document.getElementById("dials").innerHTML=S.phases.map((p,i)=>{
- const v=i===0?pct:p.pct,k=p.st==="Done"?"done":i===now?"now":"todo";
+ const v=p.pct,k=p.st==="Done"?"done":p.st==="In progress"?"now":"todo";
  return `<li class="dial ${k}"><svg viewBox="0 0 120 120" role="img" aria-label="Phase ${i+1}, ${esc(p.t)}: ${v}% done"><g fill="none" stroke-width="11" transform="rotate(-90 60 60)"><circle class="bg" cx="60" cy="60" r="52"/>${v>0?`<circle class="arc" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="${v} 100"/>`:""}</g><text class="n" x="60" y="43" text-anchor="middle">${esc(p.i)}</text><text class="v" x="60" y="73" text-anchor="middle">${v}%</text></svg><h3>${esc(p.t)}</h3><p>${esc(p.st)}</p></li>`;
 }).join("");
 }
