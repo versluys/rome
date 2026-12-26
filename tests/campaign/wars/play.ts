@@ -8,6 +8,7 @@ import { bronzeOf, caravansOf, drives, roadsFor } from '../../../src/campaign/ca
 import { buildable, canBuild } from '../../../src/campaign/fleets';
 import { GOODS, mined, storeOf } from '../../../src/campaign/metal';
 import { News } from '../../../src/campaign/news';
+import { stanceOf } from '../../../src/campaign/peace';
 import { holderOf } from '../../../src/campaign/places';
 import { garrisonSize } from '../../../src/campaign/start';
 import { holds } from '../../../src/campaign/water';
@@ -53,6 +54,8 @@ export interface Row {
   bare: number;
   /** The turn in which each other faction was eliminated, and how and when the campaign ended for the player (#344). */
   out?: Partial<By>; end?: { how: 'regions' | 'goal' | 'lost'; turn: number };
+  /** In a campaign that begins at peace (#378): every war declared and every truce, by whom and with whom, and for every turn how many pairs were at war. */
+  treaties?: { turn: number; by: FactionCode; on: FactionCode; what: 'war' | 'truce' }[]; atWar?: number[];
 }
 export interface Hit { turn: number; by: FactionCode; men: number; units: number; foe: number; place: boolean; seat: boolean; won: boolean }
 export interface South { copper: number; tin: number; bronze: number; iron: number; arms: number; armor: number; ships: number; short: boolean; aim: boolean; coin: number; why?: string }
@@ -74,10 +77,11 @@ let api: ReturnType<typeof createCampaign> | undefined;
 /** `watch` is given the state after every end of a turn and every battle, to read a campaign as text (watch.ts). */
 export function play(level: string, player: FactionCode, kind: Kind, seed: number, turns = 40, watch?: (s: CampaignState, was: CampaignState, order: CampaignOrder | SeaOrder) => void): Row {
   const R = rules as unknown as { STEWARD_WAR?: object; WARLIKE?: Record<string, object> };
-  if (R.STEWARD_WAR && R.WARLIKE?.[level]) Object.assign(R.STEWARD_WAR, R.WARLIKE[level]);
+  const war = level.replace(/-peace$/, ''), peace = war !== level;
+  if (R.STEWARD_WAR && R.WARLIKE?.[war]) Object.assign(R.STEWARD_WAR, R.WARLIKE[war]);
   const engine = (api ??= createCampaign(realWorld())), start = { ...seen };
   gains = zero();
-  let s = engine.newGame({ seed, faction: player, ...(player === 'valley' && { heir: 'tavian' as const }) });
+  let s = engine.newGame({ seed, faction: player, ...(player === 'valley' && { heir: 'tavian' as const }), ...(peace && { peace }) });
   const row: Row = { level, player, kind, seed, land: [], seats: [], others: 0, taken: 0, gains: zero(), men: zero(), generals: zero(), attacked: 0, lost: 0, fought: 0, tin: 0, open: 0, short: 0, stray: 0, lines: 0, most: 0, wars: 0, ms: 0, worst: 0, hits: [], aims: [], loads: [], mouth: [], bronze: [], force: [], south: [], bare: 0 };
   const running = new Map<FactionCode, { aim: WarAim; on: FactionCode; marched: boolean }>();
   const south = (): South => {
@@ -114,7 +118,9 @@ export function play(level: string, player: FactionCode, kind: Kind, seed: numbe
     tally(was);
     aims();
     watch?.(s, was, o);
+    if (peace) for (const e of r.events) if (e.kind === 'treaty' && e.on && e.faction && ['declared', 'broken', 'yes'].includes(e.treaty!)) (row.treaties ??= []).push({ turn: was.turn, by: e.faction, on: e.on, what: e.treaty === 'yes' ? 'truce' : 'war' });
     if (o.kind === 'endTurn') {
+      if (peace) (row.atWar ??= []).push(FACTIONS.flatMap(a => FACTIONS.filter(b => a < b && s.out?.[a] === undefined && s.out?.[b] === undefined && stanceOf(s, a, b) === 'war')).length);
       const n = r.events.filter(e => e.text).length;
       row.ms += ms; row.worst = Math.max(row.worst, ms); row.lines += n; row.most = Math.max(row.most, n);
       row.wars += r.events.filter(e => (e.kind === 'taken' && / from /.test(e.text)) || e.kind === 'battle').length;
@@ -142,6 +148,9 @@ export function play(level: string, player: FactionCode, kind: Kind, seed: numbe
    * comes through, and from the second year on goes for the nearest capital that looks weak.
    */
   const act = (): void => {
+    // From the second year on he is at war with somebody: with the one who has the fewest men in the field.
+    const others = FACTIONS.filter(f => f !== player && s.out?.[f] === undefined);
+    if (peace && s.turn > 4 && others.every(f => stanceOf(s, player, f) !== 'war')) for (const f of [...others].sort((a, b) => row.force.at(-1)![a] - row.force.at(-1)![b])) if (go({ kind: 'declare', on: f })) break;
     const mine = () => s.armies.filter(a => a.faction === player), size = START.get(player)!;
     const realm = engine.realm(s), men = land.places.filter(p => p.kind === 'capital' && holderOf(s, p) === player);
     go({ kind: 'tax', level: realm.treasury.coin < 600 ? 'high' : realm.treasury.coin > 2500 ? 'low' : 'normal' });

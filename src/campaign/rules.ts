@@ -429,3 +429,11 @@ export const CITY_WALL: readonly (readonly [number, number])[] = [[15, 66], [130
 export const CITY_ROW = 240;
 /** Nobody stands farther out than this. The battle keeps its orders inside 290 m (src/sim/battle.ts). */
 export const FIELD_EDGE = 290;
+
+/**
+ * Treaties (#378), first guesses. Turns a truce can be for, at least and at most, and up to which length nobody minds. A war
+ * is `fresh` for so many turns, and tires after `long`. A broken word is remembered for three years (Eric). Whoever has
+ * `stronger` in a hundred of the other's strength counts as stronger. Two stewards without a war aim against each other end a war after `ends` turns.
+ * So many regions before he wins (`near`) nobody makes a new truce with the player.
+ */
+export const TREATY = { least: 4, most: 20, usual: 8, fresh: 3, long: 8, remembers: 12, stronger: 130, ends: 8, near: 5 } as const;
