@@ -662,7 +662,7 @@ Measured with the numbers below, which stand in the report to the Designer and n
 | The Mourned | 57 men, 19 files, atk 19 | 54 men, 18 files, atk 18 |
 | Whistling Bows | `mis`: atk 7, ammo 20 | atk 10, ammo 30 |
 
-**One in a whole army** in place of an ordinary unit (Archers, Sun Axes, Torcbearers, Dust Riders), computer on both sides, seeds nobody tuned with. The aim was 9 points.
+**One in a whole army** in place of an ordinary unit (Archers, Sun Axes, Torcbearers, Dust Riders), computer on both sides. The aim was 9 points. The seeds are not those of the design, but the numbers above were chosen on these same seeds, so the gains may be a little flattering. They were run before the rule for the last men, below. The battles with an elite on both sides used fresh seeds and the final code.
 
 | Elite | Army without it | With it | Gain | Against each of the others, without and with |
 |---|---|---|---|---|
