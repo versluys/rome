@@ -9,7 +9,7 @@ import { levelOf, workAt } from './built';
 import { typeOf } from './armies';
 import { canArm, handOut, kitOf } from './kit';
 import type { Land, Place } from './land';
-import { drawsOn, mined, PIECES } from './metal';
+import { drawsOn, lies, mined, PIECES } from './metal';
 import { besieged, present } from './recruit';
 import { STEWARD_COIN, STEWARD_SMITHS } from './rules';
 
@@ -24,7 +24,7 @@ export function armory(l: Land, start: CampaignState, f: FactionCode, cities: re
     for (const [p, b, level] of next) { const done = raises(l, s, p, b, level, least); if (done) { s = done; break; } }
   }
   for (const p of cities) {
-    if (besieged(s, p)) continue;
+    if (!PIECES.some(x => lies(l, s, p, x)) || besieged(s, p)) continue;
     const units = [...present(s, p)].filter(u => PIECES.some(x => !u.kit?.[x])).sort((a, b) => typeOf(b.t).val - typeOf(a.t).val || a.id - b.id);
     for (const u of units) for (const x of PIECES) {
       if (u.kit?.[x] || canArm(l, s, p, kitOf([u], [x])) !== true) continue;

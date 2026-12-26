@@ -95,8 +95,17 @@ export function bordersOf(l: Land): ReadonlyMap<string, ReadonlySet<string>> {
   }
   return all;
 }
+/** What `drawsOn` has found, for as long as nobody takes a place: by who holds the regions, for one land and one list of towns. */
+const drawn = new WeakMap<object, { readonly l: Land; readonly towns: CampaignState['towns']; readonly by: Map<PlaceId, readonly Place[]> }>();
 /** The places a city can draw on: itself, then those of its faction it is joined to through the faction's own regions, nearest first. */
-export function drawsOn(l: Land, s: CampaignState, p: Place): Place[] {
+export function drawsOn(l: Land, s: CampaignState, p: Place): readonly Place[] {
+  let known = drawn.get(s.regions);
+  if (!known || known.l !== l || known.towns !== s.towns) drawn.set(s.regions, known = { l, towns: s.towns, by: new Map() });
+  let all = known.by.get(p.id);
+  if (!all) known.by.set(p.id, all = joinedTo(l, s, p));
+  return all;
+}
+function joinedTo(l: Land, s: CampaignState, p: Place): readonly Place[] {
   const f = holderOf(s, p), near = bordersOf(l), mine = (r: string): boolean => s.regions[r] === f;
   if (!mine(p.region)) return [p];
   const joined = new Set([p.region]);
