@@ -29,9 +29,49 @@ export const KIT_VAL_ARMS = 0.12, KIT_VAL_ARMOR = 1;
  * place that reads a kit, and `u.T` stays the plain type.
  */
 export function outfit(T, kit?: Kit) {
+  if (T.elite) kit = undefined; // an elite wears the best there is already
   const stops = kit?.armor ? Math.max(KIT_LEAST, KIT_ARMOR - KIT_WORN * T.arm) : 0, arms = !!kit?.arms;
   return { hit: arms ? 1 + KIT_ARMS : 1, shot: arms ? 1 + KIT_SHOT : 1, hurt: 1 - stops, val: T.val * (arms ? 1 + KIT_VAL_ARMS : 1) * (1 + KIT_VAL_ARMOR * stops) };
 }
+
+/**
+ * Men wholly in iron (#359): an elite with IRON or more points of armor, the Sealed Men. Foot hardly hurts them and they hardly hurt a
+ * good shield line, so such a fight stood for ten minutes and more. Two things end it. Foot gives no ground to them before it wavers:
+ * they are too slow to press it, and a line that steps back has only its corners in the fight. And nobody can hold up his guard for ever: once a unit has fought for WEARY_FREE seconds with men in iron, or as one of them, its men lose defense, up to WEARY_DEF points over WEARY_GROW
+ * seconds more. It counts for both sides, and rest brings it back WEARY_REST times as fast as it went.
+ */
+export const IRON = 14, WEARY_FREE = 60, WEARY_GROW = 120, WEARY_DEF = 6, WEARY_REST = 2;
+export function inIron(T): boolean { return !!T.elite && T.arm >= IRON; }
+/** Points of defense a man has lost whose unit has fought `t` seconds with or as men in iron. */
+export function wearyLoss(t: number): number { return t > WEARY_FREE ? WEARY_DEF * Math.min(1, (t - WEARY_FREE) / WEARY_GROW) : 0; }
+
+/**
+ * The heavy bolt of a machine (`MissileStats.kind` 2, #359) flies flat and fast, so it is not judged at the place where it comes down but all
+ * along its way: it strikes the first man it reaches below his height (a rider's is RIDER_HIGH), friend or foe, but never one of the unit that shot it, and is spent on him.
+ * It is aimed at BOLT_AIM metres above the ground. A wall of WALL_HIGH metres stops one that comes lower than that.
+ */
+export const MAN_HIGH = 1.8, RIDER_HIGH = 2.4, BOLT_AIM = 1, WALL_HIGH = 5;
+/**
+ * A machine rests on the ground when it shoots (#359). It takes BOLT_SET seconds to set up once the unit stands and BOLT_PACK to pack up before it walks or turns
+ * (`rested`, 0 to 1). On its rest it turns BOLT_ARC radians to either side. Nobody shoots a bolt through his friends: where it flies lower than a
+ * rider there must be none within BOLT_LANE metres of its way, or BOLT_WIDE on the second half of it, where it may stray.
+ */
+export const BOLT_SET = 5, BOLT_PACK = 3, BOLT_ARC = 0.6, BOLT_LANE = 0.9, BOLT_WIDE = 2.5;
+export function machine(T): boolean { return !!T.mis && T.mis.kind === 2; }
+/**
+ * Nobody stands still under bolts he cannot answer (#359): BOLT_WAIT seconds after the first of them hits, a computer army without machines of its own goes over to
+ * the attack, and one that makes a stand in the open leaves its place after BOLT_STAND. The computer moves its own machines when friends have been in their way for BOLT_MASKED
+ * seconds, keeps them BOLT_BEHIND metres behind the middle of its foot, and its riders and its foot turn on whoever comes within BOLT_GUARD metres of them.
+ */
+export const BOLT_WAIT = 10, BOLT_STAND = 40, BOLT_MASKED = 6, BOLT_BEHIND = 14, BOLT_GUARD = 65;
+/**
+ * The computer and the elites on foot (#359). One that lives from its charge, the Mourned, has one charge in it: a phalanx counts as PICK_POINTS times as far
+ * away when it picks an enemy, foot in good armor (ARMORED points or more) as PICK_ARMOR times, and foot that is in a fight already as PICK_BUSY times. Until its own line has
+ * met the enemy it stays RESERVE metres behind it, for at most RESERVE_TIME seconds of the attack, unless an enemy comes within RESERVE_NEAR metres. Heavy horse rides at men in iron up to PREY metres away before anybody else.
+ */
+export const PICK_POINTS = 2.5, PICK_ARMOR = 0.7, PICK_BUSY = 0.6, ARMORED = 5, RESERVE = 22, RESERVE_TIME = 60, RESERVE_NEAR = 30, PREY = 220;
+/** An elite on foot that lives from its charge: the Mourned. */
+export function oneCharge(T): boolean { return !!T.elite && T.cls === 'inf' && T.chg >= HOLD_CHARGERS; }
 
 /** Body radius of a foot soldier, metres. Weapon reach values in TYPES are tuned against it. */
 export const FOOT_RAD = 0.4;
@@ -784,7 +824,7 @@ export const SIM = (() => {
     const T = TYPES[d.t], a = side === 0 ? 0 : PI;
     // from here on a unit's size is what it brought (`start`), never its type's full strength (#254)
     const men = menBrought(T, d.men), files = startFiles(T, men);
-    const u = { id: S.units.length, side, T, kit: d.kit, K: outfit(T, d.kit), name: d.n, cx: d.x, cz: d.z, mx: d.x, mz: d.z, a, ta: a,
+    const u = { id: S.units.length, side, T, kit: T.elite ? undefined : d.kit, K: outfit(T, d.kit), name: d.n, cx: d.x, cz: d.z, mx: d.x, mz: d.z, a, ta: a,
       order: { kind: 'hold' }, running: false, runToggle: false, fireAtWill: true, skirmish: T.cls === 'skirm',
       guard: false, loose: T.cls === 'skirm', form: 'normal', files, curFiles: files, depth: 1, group: 0,
       state: 'ready', mlabel: 'Steady', morale: T.mor, start: men, n: men, killed: 0, fled: 0, kills: 0,
@@ -794,6 +834,7 @@ export const SIM = (() => {
       skT: rnd() * 0.4, fireTarget: null, fireTarget0: null, lineSet: false, meleeT: 0, flankSide: 0, cavWait: 0,
       coh: cohesionCap(discipline(T)), closeT: 0, shake: 0, volN: 1, volT: 0, volPost: null, give: 0, surgeA: 0, surged: false, waverT: 0, waverRun: 0, waverMin: 0,
       high: H(d.x, d.z), slim: 0, way: null, pent: false, crowd: 0, room: 0, wade: 0, thinT: 0, firm: false, kept: false, opened: false, by: null, byT: 0, // real ground (#229)
+      weary: 0, rested: machine(T) ? 1 : 0, packT: -1, aimT: 0, aimed: null, masked: false, maskT: 0, // a long fight with men in iron (#359)
       told: 0, halted: false, nerve: 0, post: null, gate: null, wide: 0, stale: 0, stormT: -99, pressT: -99 }; // the stand and the walls (#301)
     u.F = formMods(u);
     for (let i = 0; i < men; i++) {
@@ -817,6 +858,7 @@ export const SIM = (() => {
     S = { seed, tick: 0, orderLog: [], t: 0, started: false, units: [], soldiers: [], proj: [], newStuck: [], dead: [], events: [], grid: new Map(),
       over: false, winner: -1, lostT: 0, mT: 0, aT: 0, str: [1, 1], captain: [null, null], capDead: [false, false], rallyCd: [0, 0],
       bannerT: [0, 0], bannerX: [0, 0], bannerZ: [0, 0], officers: [0, 0],
+      boltT: [0, 0], // when the first bolt hit each side (#359)
       ai: [{ engage: false, engageT: 0 }, { engage: false, engageT: 0 }], aiSides: [false, true], kMelee: 0.15, kMissile: 0.4, groupSeq: 0, surgeSeq: 0 };
     S.armies = opts.armies ?? ARMIES;
     S.matchup = !!opts.matchup;
@@ -1212,6 +1254,7 @@ export const SIM = (() => {
       if (u.order.kind === 'move' && !via) { u.order = { kind: 'hold' }; u.running = u.runToggle && u.F.run; }
       return;
     }
+    if (packs(u, dt)) return; // a machine on its rest is packed up first (#359)
     let sp = (u.running && u.F.run ? u.T.run : u.T.walk) * u.F.speed;
     if (u.order.maxSp) sp = Math.min(sp, u.order.maxSp);
     if (S.land) sp *= slopePace(gradeAt(S.land, u.cx, u.cz, dx / d, dz / d)) * (1 - (1 - FORD_PACE) * (wetAt(S.land, u.cx, u.cz) ? 1 : u.wade)); // as slow as its men who still wade
@@ -1221,6 +1264,62 @@ export const SIM = (() => {
     if (S.nav) keepAnchor(u, ox, oz);
     if (S.land) { footing(u, ox, oz); if (via && !wall && d > 3) u.ta = atan2(dx, dz); }
     if (!via && !attack && d > 3 && u.order.fa === undefined) u.ta = atan2(dx, dz);
+  }
+
+  // ---------- machines (#359) ----------
+  /** A machine that rests on the ground has to be packed up before the unit walks or turns. True while that lasts. Always false for everybody else. */
+  function packs(u, dt) {
+    if (!(u.rested > 0) || u.engaged) return false;
+    if (u.packT !== S.tick) u.rested = Math.max(0, u.rested - dt / BOLT_PACK);
+    u.packT = S.tick; u.moving = false;
+    return u.rested > 0;
+  }
+  /** At the end of a unit's step: it sets up once it stands and faces where it should. False while it cannot turn yet. */
+  function rests(u, dt) {
+    if (u.engaged) { u.rested = 0; return true; } // they let go of the machines and draw their knives
+    if (Math.abs(angDiff(u.a, u.ta)) > 0.05) return !packs(u, dt);
+    if (!u.moving && u.packT !== S.tick) u.rested = Math.min(1, u.rested + dt / BOLT_SET);
+    return true;
+  }
+  /** Face the unit that is shot at. A machine on its rest turns a little by itself, so the men keep their places. */
+  function face(u, tg) {
+    const a = atan2(tg.mx - u.mx, tg.mz - u.mz);
+    if (!(u.rested > 0) || Math.abs(angDiff(u.ta, a)) > BOLT_ARC) u.ta = a;
+  }
+  /** Would a bolt of unit u from (ax, az) reach (bx, bz) without a friend, a rise in the ground or a wall in its way? */
+  function lineClear(u, ax, az, bx, bz) {
+    const dx = bx - ax, dz = bz - az, d = hypot(dx, dz) || 1, hs = u.T.mis.hs, tf = d / hs, y0 = H(ax, az) + 1.5, vy = (H(bx, bz) + BOLT_AIM - y0 + 0.5 * G * tf * tf) / tf;
+    const wall = S.nav && blocked(S.nav, ax, az, bx, bz);
+    let free = true, px = ax, pz = az;
+    for (let k = 1.5; k < d - 1.5 && free; k += 1.5) {
+      const t = k / hs, x = ax + dx * k / d, z = az + dz * k / d, h = y0 + vy * t - 0.5 * G * t * t - H(x, z);
+      if (h < 0 || (wall && h < WALL_HIGH && blocked(S.nav, px, pz, x, z))) return false;
+      px = x; pz = z;
+      if (h > RIDER_HIGH) continue;
+      const r = k > d / 2 ? BOLT_WIDE : BOLT_LANE;
+      query(x, z, r, o => { if (o.alive && o.side === u.side && o.u !== u && sq(o.x - x) + sq(o.z - z) < r * r) free = false; });
+    }
+    return free;
+  }
+  /** Has a line of machines of unit u at (x, z), facing o, most of its lines of shot at unit o clear? Three are tried. */
+  function sees(u, o, x = u.mx, z = u.mz) {
+    const a = atan2(o.mx - x, o.mz - z), rx = cos(a), rz = -sin(a), w = unitWidth(u) * 0.3, v = Math.min(w, unitWidth(o) * 0.3);
+    let n = 0; for (const k of [-1, 0, 1]) if (lineClear(u, x + rx * w * k, z + rz * w * k, o.mx + rx * v * k, o.mz + rz * v * k)) n++;
+    return n >= 2;
+  }
+  /** Whom the machines shoot at by themselves: the nearest unit in range that is in no fight and that they have a clear line to. Looked up twice a second. `masked`: there are some, but friends or the ground are in the way. */
+  function boltTarget(u) {
+    if (S.t < u.aimT) return u.aimed && ready(u.aimed) && !u.aimed.engaged ? u.aimed : null;
+    u.aimT = S.t + 0.5; u.aimed = null;
+    let bd = 1e9, some = false;
+    for (const o of S.units) {
+      if (o.side === u.side || !ready(o) || o.engaged) continue;
+      const d = udist(u, o); if (d >= rangeTo(u, o)) continue;
+      some = true;
+      if (d < bd && sees(u, o)) { bd = d; u.aimed = o; }
+    }
+    u.masked = some && !u.aimed;
+    return u.aimed;
   }
 
   // ---------- real ground (#229) ----------
@@ -1575,6 +1674,7 @@ export const SIM = (() => {
   }
 
   function autoTarget(u) {
+    if (machine(u.T)) return boltTarget(u);
     let best = null, bd = S.land ? 1e9 : u.T.mis.range;
     for (const o of S.units) {
       if (o.side === u.side || !ready(o) || o.engaged) continue;
@@ -1751,7 +1851,7 @@ export const SIM = (() => {
         if (S.nav) stormCharge(u);
         if (S.nav && u.gate && !u.gate.on && !u.moving && T.mis && u.fireAtWill && !u.engaged && unitAmmo(u) > 0) { // he waits for the gate: he may as well shoot (#301)
           const tg = autoTarget(u);
-          if (tg) { u.ta = atan2(tg.mx - u.mx, tg.mz - u.mz); u.fireTarget = tg; }
+          if (tg) { face(u, tg); u.fireTarget = tg; }
         }
       }
     } else if (o.kind === 'attack') {
@@ -1764,10 +1864,11 @@ export const SIM = (() => {
         const useMissile = T.mis && !u.engaged && unitAmmo(u) > 0;
         if (useMissile) {
           const d = udist(u, tg), R = rangeTo(u, tg);
-          if (d > R * 0.92) { const k = (d - R * 0.82) / d; moveAnchor(u, u.cx + (tg.mx - u.cx) * k, u.cz + (tg.mz - u.cz) * k, dt, true); }
+          if (d > (u.rested > 0 ? R : R * 0.92)) { const k = (d - R * 0.82) / d; moveAnchor(u, u.cx + (tg.mx - u.cx) * k, u.cz + (tg.mz - u.cz) * k, dt, true); }
           else u.moving = false;
-          u.ta = atan2(tg.mx - u.mx, tg.mz - u.mz);
+          face(u, tg);
           if (!u.moving) u.fireTarget = tg;
+          if (machine(T) && !u.moving && S.t >= u.aimT) { u.aimT = S.t + 0.5; u.masked = !sees(u, tg); }
         } else {
           const ns = nearestOf(tg, u.cx, u.cz);
           if (ns) {
@@ -1806,9 +1907,10 @@ export const SIM = (() => {
       if (u.engaged) holdLine(u, dt, u.guard ? 0.3 : 0.6);
       if (T.mis && u.fireAtWill && !u.engaged && unitAmmo(u) > 0) {
         const tg = autoTarget(u);
-        if (tg) { u.ta = atan2(tg.mx - u.mx, tg.mz - u.mz); u.fireTarget = tg; }
+        if (tg) { face(u, tg); u.fireTarget = tg; }
       }
     }
+    if (machine(T) && !rests(u, dt)) return;
     u.a = turn(u.a, u.ta, dt * (T.mounted ? 1.6 : 0.9) * (u.form === 'testudo' ? 0.5 : u.form === 'phalanx' ? PHX_TURN : 1));
   }
 
@@ -1863,6 +1965,7 @@ export const SIM = (() => {
       if (dotU < -0.4) { def -= E.dsk * 0.7; press(e.u, 1.5); } else if (dotU < 0.2) press(e.u, 0.5);
       if (E.cls === 'cav') def -= cavBogPenalty(e.u.meleeT)[1];
       def -= FORD_DEF * e.u.wade; // a unit that is partly in a ford has no firm footing and no line (#229). 0 without water
+      def -= wearyLoss(e.u.weary); // his guard sinks in a long fight with men in iron (#359). 0 without them
       def -= CROWD_DEF * e.u.crowd; // nor can he step aside in the crush of a pass (#229). 0 without real ground
     }
     const p = Math.max(0.05, Math.min(0.92, 0.5 + (atk - def) * 0.035)) * S.kMelee * (mc ? mc[2] : 1) * counter
@@ -1913,17 +2016,28 @@ export const SIM = (() => {
     const M = s.u.T.mis, t0 = randomAlive(tg); if (!t0) return;
     const d = hypot(t0.x - s.x, t0.z - s.z);
     if (d > (S.land ? rangeTo(s.u, tg) : M.range) * 1.05) return;
+    if (M.kind === 2 && !lineClear(s.u, s.x, s.z, t0.x, t0.z)) return;
     s.ammo--;
     const spread = M.kind === 0 ? 0.9 + d * 0.028 : 0.5 + d * 0.022;
     const lead = d / M.hs * 0.6;
     const ax = t0.x + t0.vx * lead + gauss() * spread, az = t0.z + t0.vz * lead + gauss() * spread;
-    const sy = H(s.x, s.z) + 1.5, ty = H(ax, az) + 0.3;
+    const sy = H(s.x, s.z) + 1.5, ty = H(ax, az) + (M.kind === 2 ? BOLT_AIM : 0.3);
     const dx = ax - s.x, dz = az - s.z, dh = hypot(dx, dz) || 1, tf = dh / M.hs;
     const vy = (ty - sy + 0.5 * G * tf * tf) / tf;
     S.proj.push({ x: s.x, y: sy, z: s.z, vx: dx / tf, vy, vz: dz / tf, kind: M.kind, u: s.u, atk: M.atk, ap: M.ap, tested: false, life: tf + 2 });
     s.a = atan2(dx, dz);
   }
 
+  /** One man at his machine, `d` metres from his place (#359). He winds it as long as it rests on the ground, also when there is nobody to shoot at, and waits while a friend is in the way. */
+  function boltStep(s, u, d, dt) {
+    if (u.rested < 1 || s.ammo <= 0 || d >= 3) return;
+    s.mcd -= dt;
+    if (s.mcd > 0) return;
+    if (!u.fireTarget) { s.mcd = s.phase * 0.2; return; } // wound and ready. Not all of them shoot in the same instant
+    const am = s.ammo;
+    shoot(s, u.fireTarget);
+    s.mcd = s.ammo < am ? u.T.mis.reload * (0.85 + rnd() * 0.3) : 0.4 + rnd() * 0.4;
+  }
   /** What the ground under a man leaves of his speed on real ground: he climbs a steep slope, wades a ford or swims deep water (#229). */
   function footPace(s) {
     const L = S.land, k = pointAt(L, s.x, s.z), wet = L.wet ? L.wet[k] : 0;
@@ -2037,7 +2151,8 @@ export const SIM = (() => {
         const base = (u.moving ? (u.running ? T.run : T.walk) : T.walk * (T.mounted ? 1 : 0.7 + 0.5 * discipline(T))) * u.F.speed;
         if (d > 0.08) { const sp = Math.min(Math.max(base * 1.35, T.walk * 0.6), d * 2.2 + (u.moving ? base * 0.6 : 0)); dvx = dx / d * sp; dvz = dz / d * sp; }
         faceA = (d > 1.2 && hypot(dvx, dvz) > 0.6) ? atan2(dvx, dvz) : u.a + s.strayX * 0.8 * disorder(u);
-        if (u.fireTarget && s.ammo > 0) {
+        if (machine(T)) boltStep(s, u, d, dt);
+        else if (u.fireTarget && s.ammo > 0) {
           s.mcd -= dt;
           // one javelin a man per volley in skirmish mode (#106)
           const volley = T.cls === 'skirm' && u.skirmish;
@@ -2101,12 +2216,50 @@ export const SIM = (() => {
     }
   }
 
+  /** Missile p reaches man e. True when it kills him. */
+  function struck(p, e) {
+    const E = e.u.T, Fd = e.u.F, hv = hypot(p.vx, p.vz) || 1;
+    const dot = (-p.vx * sin(e.a) - p.vz * cos(e.a)) / hv;
+    const front = dot > 0.2 && e.state !== 'rout';
+    const def = (p.ap ? E.arm * 0.5 : E.arm) + (front ? E.shd + Fd.mFront : 0) + (e.state !== 'rout' ? Fd.mAll : 0);
+    const pr = Math.max(0.04, Math.min(0.9, 0.55 + (p.atk - def) * 0.06)) * S.kMissile
+      * p.u.K.shot * (p.ap ? (1 + e.u.K.hurt) / 2 : e.u.K.hurt); // better arms and armor; a javelin goes through half of it (#359)
+    e.u.fire += 1;
+    if (p.kind === 2 && !S.boltT[e.side]) S.boltT[e.side] = S.t;
+    if (rnd() >= pr) return false;
+    kill(e, p.u);
+    return true;
+  }
+  /** The stretch bolt p flew in this tick (#359): the first man in its way takes it. True when it is gone, because it killed him or stuck in a wall. */
+  function boltHits(p, dt) {
+    const x0 = p.x - p.vx * dt, y0 = p.y - p.vy * dt, z0 = p.z - p.vz * dt, dx = p.x - x0, dz = p.z - z0, l2 = dx * dx + dz * dz;
+    if (S.nav && blocked(S.nav, x0, z0, p.x, p.z) && Math.min(y0, p.y) < H(x0, z0) + WALL_HIGH) {
+      S.newStuck.push({ x: x0, y: y0, z: z0, yaw: atan2(p.vx, p.vz), pitch: -atan2(p.vy, Math.sqrt(l2) / dt), kind: p.kind });
+      return true;
+    }
+    if (Math.min(y0, p.y) > Math.min(H(x0, z0), H(p.x, p.z)) + RIDER_HIGH + 0.5) return false;
+    let best = null, bk = 2;
+    query((x0 + p.x) / 2, (z0 + p.z) / 2, Math.sqrt(l2) / 2 + 1.2, o => {
+      if (!o.alive || o.u === p.u) return;
+      const k = Math.max(0, Math.min(1, ((o.x - x0) * dx + (o.z - z0) * dz) / (l2 || 1))), r = o.rad + 0.2;
+      if (k >= bk || sq(x0 + dx * k - o.x) + sq(z0 + dz * k - o.z) > r * r) return;
+      const y = y0 + (p.y - y0) * k - H(o.x, o.z);
+      if (y >= 0 && y < (o.down > 0 ? 0.5 : o.u.T.mounted ? RIDER_HIGH : MAN_HIGH)) { bk = k; best = o; }
+    });
+    if (!best) return false;
+    p.tested = true;
+    if (struck(p, best)) return true;
+    p.vx *= 0.1; p.vz *= 0.1; // it glances off, and falls at his feet
+    return false;
+  }
+
   function projStep(dt) {
     for (let i = S.proj.length - 1; i >= 0; i--) {
       const p = S.proj[i];
       p.vy -= G * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.life -= dt;
       const gy = H(p.x, p.z);
-      if (!p.tested && p.vy < 0 && p.y < gy + 1.8) {
+      if (p.kind === 2) { if (!p.tested && boltHits(p, dt)) { S.proj.splice(i, 1); continue; } }
+      else if (!p.tested && p.vy < 0 && p.y < gy + 1.8) {
         p.tested = true;
         let best = null, bd = 0;
         query(p.x, p.z, 2, o => {
@@ -2114,16 +2267,7 @@ export const SIM = (() => {
           const r = o.rad + (p.kind === 0 ? 0.1 : 0.2), d = sq(o.x - p.x) + sq(o.z - p.z);
           if (d < r * r && (!best || d < bd)) { bd = d; best = o; }
         });
-        if (best) {
-          const E = best.u.T, Fd = best.u.F, hv = hypot(p.vx, p.vz) || 1;
-          const dot = (-p.vx * sin(best.a) - p.vz * cos(best.a)) / hv;
-          const front = dot > 0.2 && best.state !== 'rout';
-          const def = (p.ap ? E.arm * 0.5 : E.arm) + (front ? E.shd + Fd.mFront : 0) + (best.state !== 'rout' ? Fd.mAll : 0);
-          const pr = Math.max(0.04, Math.min(0.9, 0.55 + (p.atk - def) * 0.06)) * S.kMissile
-            * p.u.K.shot * (p.ap ? (1 + best.u.K.hurt) / 2 : best.u.K.hurt); // better arms and armor; a javelin goes through half of it (#359)
-          best.u.fire += 1;
-          if (rnd() < pr) { kill(best, p.u); S.proj.splice(i, 1); continue; }
-        }
+        if (best && struck(p, best)) { S.proj.splice(i, 1); continue; }
       }
       if (p.y <= gy || p.life < 0) {
         const hv = hypot(p.vx, p.vz) || 1;
@@ -2200,6 +2344,8 @@ export const SIM = (() => {
     if (!active(u)) return;
     const T = u.T, frac = u.n / u.start;
     let [m, foe, routNear] = situation(u);
+    if (foe && (inIron(T) || inIron(foe.T))) u.weary = Math.min(WEARY_FREE + WEARY_GROW, u.weary + 0.5);
+    else if (u.weary > 0) u.weary = Math.max(0, u.weary - 0.5 * WEARY_REST);
     if (u.state === 'ready' && S.stand[u.side]) {
       // a stand (#301): whatever the situation, it fights on. No shake, no wavering, no ground given.
       u.shake = 0; u.waverT = u.waverRun = 0; u.give = 0;
@@ -2224,7 +2370,7 @@ export const SIM = (() => {
         const wav = u.waverT > 0;
         u.mlabel = wav ? 'Wavering' : m > 9 ? 'Eager' : 'Steady';
         // give ground (#4): a foot unit losing a frontal fight steps back, facing the enemy
-        u.give = !T.mounted && foe && ready(foe) && (wav || u.form !== 'phalanx') ? giveGroundSpeed(u.recent, foe.recent, m, foe.morale, wav) : 0;
+        u.give = !T.mounted && foe && ready(foe) && (wav || !inIron(foe.T)) && (wav || u.form !== 'phalanx') ? giveGroundSpeed(u.recent, foe.recent, m, foe.morale, wav) : 0;
       }
       return;
     }
@@ -2350,7 +2496,8 @@ export const SIM = (() => {
 
     // 3. The hammer: an enemy unit locked in melee, hit in the flank or rear.
     if (A.engage) {
-      const busy = byD(foes.filter(f => f.engaged && f.T.cls !== 'cap' && udist(u, f) < 250));
+      const prey = u.T.weight === 'heavy' ? byD(foes.filter(f => inIron(f.T) && udist(u, f) < PREY)) : undefined; // what heavy horse is for (#359)
+      const busy = prey || byD(foes.filter(f => f.engaged && f.T.cls !== 'cap' && udist(u, f) < 250));
       if (busy) { if (!rideRound(u, busy)) cavCharge(u, busy); return; }
     }
 
@@ -2369,6 +2516,8 @@ export const SIM = (() => {
     const guarded = f => foes.some(g => g !== f && (g.T.cls === 'inf' || g.T.cls === 'cav') && udist(g, f) < 35);
     const soft = byD(foes.filter(f => f.T.mis && !guarded(f) && udist(u, f) < (A.eager && !A.engage ? HOLD_SORTIE : A.engage || u.fire > 3 ? 200 : f.T.mis.range + 30)));
     if (soft) { cavCharge(u, soft); return; }
+    const guns = me.find(m => machine(m.T)), raider = guns && byD(foes.filter(f => !f.T.mis && !inIron(f.T) && f.form !== 'phalanx' && udist(f, guns) < BOLT_GUARD && udist(u, f) < 200)); // someone is at the machines (#359)
+    if (raider) { if (!raider.T.mounted && rideRound(u, raider)) return; cavCharge(u, raider); return; }
     const riders = byD(foes.filter(f => f.T.mounted && !f.engaged && udist(u, f) < 70
       && !(u.T.weight !== 'heavy' && f.T.weight === 'heavy')));
     if (riders) { cavCharge(u, riders); return; }
@@ -2484,7 +2633,7 @@ export const SIM = (() => {
     const t = S.t;
     if (me.some(u => !u.T.mis && fighting(u))) A.meleeT = t;
     if (me.some(u => fighting(u) || u.fire > 0.5 || u.fireTarget)) A.hotT = t;
-    if ((!stand && bankOver(side, A)) || (S.aiSides[1 - side] && t - (A.hotT || 0) > STAND_QUIET && t > 2 * STAND_QUIET) || (S.aiSides[1 - side] && t > LAST_LEG && (t > 2 * LAST_LEG || S.str[side] >= S.str[1 - side])) || S.str[1 - side] < S.str[side] * STAND_SALLY) {
+    if ((!stand && bankOver(side, A)) || (S.aiSides[1 - side] && t - (A.hotT || 0) > STAND_QUIET && t > 2 * STAND_QUIET) || (S.aiSides[1 - side] && t > LAST_LEG && (t > 2 * LAST_LEG || S.str[side] >= S.str[1 - side])) || S.str[1 - side] < S.str[side] * STAND_SALLY || (underBolts(side, me, foes, BOLT_STAND) && !A.held && !me.some(u => !u.T.mis && fighting(u)))) {
       A.sally = true; A.hold = false; A.engage = true; A.engageT = t;
       for (const u of me) { u.guard = false; u.post = null; if (u.T.cls === 'skirm') u.skirmish = true; else if (u.loose) { u.loose = false; refreshForm(u, false); } }
       return false;
@@ -2616,6 +2765,16 @@ export const SIM = (() => {
       u.roundTo = null; return false;
     }
     if (u.order.kind !== 'move' || !u.roundOn) { u.roundOn = true; moveTo(u, p[0], p[1], atan2(R.ex - p[0], R.ez - p[1]), false); }
+    return true;
+  }
+  /** The Mourned wait behind the line until it has met the enemy (#359). True while they do. */
+  function inReserve(u, me, foes, A) {
+    const foot = me.filter(o => o !== u && o.T.cls === 'inf' && !oneCharge(o.T)), dir = u.side === 0 ? 1 : -1;
+    if (!foot.length || S.t - A.engageT > RESERVE_TIME || foot.some(fighting) || foes.some(f => !f.T.mis && udist(u, f) < RESERVE_NEAR)) return false;
+    // behind whoever of the line is nearest to it from side to side
+    const f = foot.reduce((a, b) => (Math.abs(b.mx - u.mx) < Math.abs(a.mx - u.mx) ? b : a)), x = clampXY(f.mx), z = clampXY(f.mz - dir * (RESERVE + halfDepth(f) + halfDepth(u)));
+    if (!sight(u.mx, u.mz, x, z) || (S.nav && !open(S.nav, u.mx, u.mz, x, z)) || (S.land && overWater(S.land, u.mx, u.mz, x, z, 1))) return false;
+    if (hypot(u.mx - x, u.mz - z) > 8) moveTo(u, x, z, dir > 0 ? 0 : PI, false); else if (u.order.kind !== 'hold') halt(u);
     return true;
   }
   /**
@@ -2772,6 +2931,36 @@ export const SIM = (() => {
   function losingShoot(side) {
     return S.str[side] * S.came[1 - side] < S.str[1 - side] * LOSING * Math.min(1, S.odds[side] / SMALL) * S.came[side];
   }
+  /** Has this side been under bolts for so many seconds, with no machines of its own to answer (#359)? */
+  function underBolts(side, me, foes, wait) {
+    return S.boltT[side] > 0 && S.t - S.boltT[side] > wait && foes.some(f => machine(f.T) && unitAmmo(f) > 0) && !me.some(u => machine(u.T) && unitAmmo(u) > 0);
+  }
+  /**
+   * The computer and its machines (#359): behind its foot, where they have an enemy in range and a clear line to him. When friends have been in the way for a while
+   * it looks for another place. It does not run from whoever comes: packing up takes longer than he does.
+   */
+  function boltThink(u, me, foes, A) {
+    if (u.engaged || unitAmmo(u) <= 0) return;
+    let near = null, nd = 1e9; for (const f of foes) { const d = udist(u, f); if (d < nd) { nd = d; near = f; } }
+    const R = rangeTo(u, near), dir = u.side === 0 ? 1 : -1, foot = me.filter(m => m.T.cls === 'inf');
+    if (u.order.kind === 'move') { if (!u.order.lane && nd <= R * 0.9) halt(u); return; }
+    if (nd > R * 0.95) {
+      const k = (nd - R * 0.8) / nd, x = u.mx + (near.mx - u.mx) * k; let z = u.mz + (near.mz - u.mz) * k;
+      if (foot.length) { const lim = foot.reduce((n, m) => n + m.mz, 0) / foot.length - dir * BOLT_BEHIND; if ((z - lim) * dir > 0) z = lim; } // never ahead of the foot
+      if (hypot(x - u.mx, z - u.mz) > 10) shootFrom(u, x, z);
+      return;
+    }
+    if (!u.masked) { u.maskT = S.t; return; }
+    if (S.t - u.maskT < BOLT_MASKED) return;
+    u.maskT = S.t + BOLT_MASKED; // if there is no better place it looks again later
+    for (const back of [0, 20]) for (const aside of [25, -25, 50, -50, 80, -80]) {
+      const x = u.mx + aside, z = u.mz - dir * back;
+      if (x !== clampXY(x) || z !== clampXY(z) || !sight(u.mx, u.mz, x, z) || (S.nav && !open(S.nav, u.mx, u.mz, x, z)) || (S.land && overWater(S.land, u.mx, u.mz, x, z, 1))) continue;
+      if (foes.some(f => !f.T.mis && hypot(f.mx - x, f.mz - z) < 60)) continue;
+      const f = foes.find(f => !f.engaged && hypot(f.mx - x, f.mz - z) < R * 0.95 && sees(u, f, x, z));
+      if (f) { moveTo(u, x, z, atan2(f.mx - x, f.mz - z), true, { lane: true }); return; }
+    }
+  }
   function aiThink(side) {
     const me = S.units.filter(u => u.side === side && ready(u));
     const foes = S.units.filter(u => u.side !== side && ready(u));
@@ -2779,7 +2968,7 @@ export const SIM = (() => {
     const A = S.ai[side], dir = side === 0 ? 1 : -1, t = S.t;
     let minD = 1e9;
     for (const u of me) if (u.T.cls === 'inf' || u.T.cls === 'cav') for (const f of foes) minD = Math.min(minD, udist(u, f));
-    const archers = me.filter(u => u.T.cls === 'archer');
+    const archers = me.filter(u => u.T.cls === 'archer'), guns = me.find(u => machine(u.T));
     const ammo = archers.reduce((a, u) => a + unitAmmo(u), 0);
     if (S.land && !A.engage) {
       // on high ground it lets the enemy come (#229). Charging troops go when he is on the slope (#319)
@@ -2788,7 +2977,7 @@ export const SIM = (() => {
       A.high = holdsHigh(side, me, foes);
       A.eager = rush && A.high; if (A.eager) minD = far;
     }
-    if (!A.engage && (t > (A.high ? 50 + HOLD_WAIT : 50) || minD < (A.eager ? HOLD_RUN : A.high ? HOLD_NEAR : 75) || (archers.length && ammo === 0) || losingShoot(side))) { A.engage = true; A.engageT = t; }
+    if (!A.engage && (t > (A.high ? 50 + HOLD_WAIT : 50) || minD < (A.eager ? HOLD_RUN : A.high ? HOLD_NEAR : 75) || (archers.length && ammo === 0) || losingShoot(side) || underBolts(side, me, foes, BOLT_WAIT))) { A.engage = true; A.engageT = t; }
 
     // captain: rally first
     // the general, or the officer holding his banner (#43), rallies first
@@ -2806,7 +2995,7 @@ export const SIM = (() => {
       if (u.order.kind === 'move' && u.order.auto) continue;
       const T = u.T;
       if (T.cls === 'cav') { cavThink(u, me, foes, A); continue; }
-      if (A.engage && u.idleT > 25 && T.cls !== 'cap') {
+      if (A.engage && u.idleT > 25 && T.cls !== 'cap' && !machine(T) && !oneCharge(T)) {
         let near = null, nd = 1e9; for (const f of foes) { const d = udist(u, f); if (d < nd) { nd = d; near = f; } }
         if (near) {
           if (T.mis && unitAmmo(u) > 0) { const k = Math.max(0, (nd - T.mis.range * 0.6) / nd); shootFrom(u, u.mx + (near.mx - u.mx) * k, u.mz + (near.mz - u.mz) * k); }
@@ -2892,6 +3081,7 @@ export const SIM = (() => {
           if (T.special && T.special !== 'testudo') formUp(u, foes);
           if (fighting(u)) { if (u.room > 0 || (S.land && S.land.wet)) pressOn(u); continue; }
           if (A.round && marchRound(u, foes, A)) continue;
+          if (oneCharge(T) && inReserve(u, me, foes, A)) continue;
           if (u.form === 'phalanx') {
             // it turns too slowly to go for one enemy while another walks up to its side: it faces whoever is nearest (#277)
             const f = nearestMelee(u, u.mx, u.mz)[0];
@@ -2906,6 +3096,8 @@ export const SIM = (() => {
             let sc = S.nav ? wayDist(u, f) : udist(u, f); if (kiting(f)) sc *= 2.5; else if (f.T.mis) sc *= 0.85; // foot cannot catch skirmishers who throw and run either (#106)
             if (S.land) sc *= 1 + UPHILL_AWAY * Math.max(0, above(f, u)); // rather one it need not climb to (#229)
             if (f.mlabel === 'Wavering') sc *= 0.8; if (f.T.cls === 'cap') sc *= 1.3; if (f.T.cls === 'cav' && !f.engaged) sc *= 2.5; // foot cannot catch riders (#18)
+            if (guns && !f.T.mis && udist(f, guns) < BOLT_GUARD) sc *= 0.5; // he is at the machines (#359)
+            if (oneCharge(T)) sc *= (f.T.special === 'phalanx' ? PICK_POINTS : f.T.cls === 'inf' && f.T.arm >= ARMORED ? PICK_ARMOR : 1) * (f.engaged && f.T.cls === 'inf' ? PICK_BUSY : 1); // the Mourned (#359)
             const already = me.filter(m => m !== u && m.order.kind === 'attack' && m.order.target === f).length;
             sc *= 1 + already * 0.35;
             if (sc < bs) { bs = sc; best = f; }
@@ -2914,6 +3106,7 @@ export const SIM = (() => {
         }
       } else {
         if (t < (T.cls === 'skirm' ? 2 : 5)) continue;
+        if (machine(T)) { boltThink(u, me, foes, A); continue; }
         if (unitAmmo(u) <= 0) {
           if (A.engage && !u.engaged && u.order.kind !== 'attack') {
             const tg = foes.filter(f => f.T.mis).sort((a, b) => udist(u, a) - udist(u, b))[0];
