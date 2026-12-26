@@ -3,7 +3,7 @@
 import { cos, sin } from '../sim/dmath';
 import type { Rng } from '../sim/rng';
 import type { SeaBattle } from './battle';
-import { away, circle } from './sailing';
+import { away, circle, rows } from './sailing';
 import type { Point, Side } from './types';
 
 /** Seconds between two looks of one squadron. */
@@ -19,7 +19,8 @@ export function captain(b: SeaBattle, side: Side, rng: Rng): void {
     for (const x of b.squads) {
       const foe = x.side === side ? undefined : b.afloat(x.id)[0];
       if (!foe) continue;
-      const score = away(lead, [foe.x, foe.z]) + 170 * mine.filter(m => m !== q && m.target === x.id).length + rng.range(0, 60);
+      // One that only drifts can wait.
+      const score = away(lead, [foe.x, foe.z]) + 170 * mine.filter(m => m !== q && m.target === x.id).length + (rows(foe) ? 0 : 500) + rng.range(0, 60);
       if (!best || score < best.score) best = { id: x.id, score };
     }
     if (!best) return;

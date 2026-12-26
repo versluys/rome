@@ -1,7 +1,7 @@
 // How a ship moves (#379): oars and wind give it its speed, and it turns in an arc. The battle and the line that is drawn before
 // an order both use this, so the line never promises what the ship cannot do.
 import { atan2, cos, hypot, PI, sin, TAU } from '../sim/dmath';
-import { CRAFT, EDGE, LAST, RUN_UP, SEA } from './ships';
+import { CRAFT, DRIFT, EDGE, LAST, MAST, RUN_UP, SAIL, SEA } from './ships';
 import type { Navy, Point, Wind } from './types';
 
 export interface Hull { x: number; z: number; heading: number; speed: number; readonly navy: Navy; hull: number; oars: [number, number] }
@@ -14,13 +14,18 @@ export const away = (s: { readonly x: number; readonly z: number }, p: Point): n
 
 /** Speed on this heading as a share of the oars in a calm. Straight before the wind it is 1 + force * 0.6, straight against it 1 - force * 0.6. */
 export const favor = (heading: number, w: Wind): number => 1 + 0.6 * w.force * cos(heading - w.to);
+/** It still has oars. Without any it can only sail, or drift. */
+export const rows = (s: { readonly oars: readonly [number, number] }): boolean => s.oars[0] + s.oars[1] > 0;
+/** The mast stands and there is wind for it. */
+export const sails = (s: { readonly hull: number }, w: Wind): boolean => s.hull > MAST && w.force >= 0.1;
 /** The best speed this ship has on this heading, with the oars and the hull it has left. */
-export const topSpeed = (s: Hull, w: Wind): number => CRAFT[s.navy].speed * favor(s.heading, w) * (0.25 + 0.375 * (s.oars[0] + s.oars[1])) * (0.55 + 0.0045 * s.hull);
+export const topSpeed = (s: Hull, w: Wind): number => !rows(s) ? (sails(s, w) ? SAIL * w.force * Math.max(0, cos(s.heading - w.to)) : 0) : CRAFT[s.navy].speed * favor(s.heading, w) * (0.25 + 0.375 * (s.oars[0] + s.oars[1])) * (0.55 + 0.0045 * s.hull);
 /** Radius of the circle it turns in at full speed, in metres. */
 export const circle = (navy: Navy): number => CRAFT[navy].speed / CRAFT[navy].turn;
 
 /** One step: the helm goes toward `heading`, or straight on when it is null, and the oars toward `share` of the best speed. */
 export function row(s: Hull, heading: number | null, share: number, w: Wind, dt: number): void {
+  if (!rows(s)) return sail(s, heading, share, w, dt);
   const c = CRAFT[s.navy], want = topSpeed(s, w) * share, change = c.pull * dt * (want < s.speed ? 1.6 : 1);
   s.speed += clamp(want - s.speed, -change, change);
   // From a standstill one bank backs water, so it turns there too, but slowly. Lost oars pull it to the side they are missing on.
@@ -97,6 +102,19 @@ export const onMap = (p: Point, m = EDGE): Point => [clamp(p[0], m - SEA[0], SEA
 /** One step toward a point, as fast as `share` and the turn allow. */
 export const steer = (s: Hull, p: Point, share: number, w: Wind, dt: number): void => row(s, toward(s, p), Math.min(share, pace(s, p, w)), w, dt);
 
+/**
+ * One step without oars. Under sail it goes before the wind and a little to each side of it, never against it, and the rudder only bites
+ * while it moves. With its mast gone, in a calm, or without an order it drifts.
+ */
+function sail(s: Hull, heading: number | null, share: number, w: Wind, dt: number): void {
+  const c = CRAFT[s.navy], under = heading !== null && share !== 0 && sails(s, w), change = 0.3 * dt;
+  // The best it can do toward a place against the wind is to run across it.
+  const to = under ? w.to + clamp(round(heading - w.to), -1.2, 1.2) : 0;
+  s.speed += clamp((under ? topSpeed(s, w) : 0) - s.speed, -change, change);
+  if (under) { const rate = c.turn * (0.25 + 0.75 * clamp(Math.abs(s.speed) / c.speed, 0, 1)) * dt; s.heading = round(s.heading + clamp(round(to - s.heading), -rate, rate)); }
+  const drift = DRIFT * w.force;
+  s.x = clamp(s.x + (sin(s.heading) * s.speed + sin(w.to) * drift) * dt, -SEA[0], SEA[0]); s.z = clamp(s.z + (cos(s.heading) * s.speed + cos(w.to) * drift) * dt, -SEA[1], SEA[1]);
+}
 /** One step along a course. How fast it may go it judges by the first point that is not right before it, or it would creep from one to the next. */
 export function along(s: Hull, course: readonly Point[], w: Wind, dt: number, share = 0.92): void {
   const far = 2 * bend(s.navy, 0.5), judge = course.find(p => away(s, p) >= far) ?? course[course.length - 1]!;

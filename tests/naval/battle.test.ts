@@ -311,3 +311,44 @@ describe('a squadron stays together', () => {
     for (const m of [b, c]) expect(Math.hypot(m.x - a.x, m.z - a.z)).toBeLessThan(60);
   });
 });
+
+// Eric on #385: "Squadrons on the attack in tight formation should not break oars on each other. And there should be a case to lose
+// all rowing and be adrift or just sailing by the wind."
+describe('oars', () => {
+  const WEST: Wind = { to: -Math.PI / 2, force: 0.8 };
+  const lame = (hull: number, wind: Wind): SeaBattle => { const g = new SeaBattle({ seed: 1, fleets: [['span'], ['span']], wind }); for (const s of g.ships.slice(0, 3)) { s.oars = [0, 0]; s.hull = hull; } return g; };
+  const run = (g: SeaBattle, seconds: number): void => { for (let i = 0; i < seconds / DT; i++) g.step(); };
+  it('of friends never break on each other, through whole battles', () => {
+    let enemies = 0;
+    for (const [seed, a, b] of [[1, 'fin', 'fin'], [2, 'sunbeak', 'span'], [3, 'fin', 'sunbeak']] as const) {
+      const g = new SeaBattle({ seed, fleets: [six(a), six(b)], computer: [true, true] });
+      while (g.winner === null && g.tick < 300 / DT) { g.step(); for (const e of g.events()) if (e.kind === 'scrape') { expect(g.ships[e.by]!.side).not.toBe(g.ships[e.ship]!.side); enemies++; } }
+    }
+    expect(enemies).toBeGreaterThan(0);
+  });
+  it('can all be lost, and it is said once', () => {
+    let lost = 0;
+    for (const seed of [1, 2, 3]) {
+      const g = new SeaBattle({ seed, fleets: [six('span'), six('span')], computer: [true, true] }), told = new Set<number>();
+      while (g.winner === null && g.tick < 1800 / DT) { g.step(); for (const e of g.events()) if (e.kind === 'adrift') { expect(told.has(e.ship)).toBe(false); told.add(e.ship); expect(g.ships[e.ship]!.oars).toEqual([0, 0]); } }
+      expect(g.winner).not.toBeNull(); lost += told.size;
+    }
+    expect(lost).toBeGreaterThan(0);
+  });
+  it('gone, the mast still stands: it sails before the wind, and not against it', () => {
+    const g = lame(100, WEST), s = g.ships[0]!, x = s.x; expect(g.order({ kind: 'course', squad: 0, points: [[-380, s.z]] })).toBeNull(); run(g, 60); expect(s.x).toBeLessThan(x - 60);
+    const b = lame(100, WEST), t = b.ships[0]!, y = t.x; b.order({ kind: 'course', squad: 0, points: [[380, t.z]] }); run(b, 60); expect(t.x).toBeLessThan(y + 5);
+  });
+  it('gone, and the mast too or no wind: it only drifts and takes no order', () => {
+    const g = lame(30, WEST), s = g.ships[0]!, at = [s.x, s.z, s.heading]; expect(g.order({ kind: 'course', squad: 0, points: [[0, 0]] })).toMatch(/no oars/); run(g, 30);
+    expect(s.x).toBeLessThan(at[0]!); expect(s.x).toBeGreaterThan(at[0]! - 30); expect(s.heading).toBe(at[2]);
+    const c = lame(100, CALM), t = c.ships[0]!, z = [t.x, t.z]; expect(c.order({ kind: 'course', squad: 0, points: [[0, 0]] })).toMatch(/no oars/); run(c, 30); expect([t.x, t.z]).toEqual(z);
+  });
+  it('gone on the leader: the next ship that can row leads', () => {
+    const g = new SeaBattle({ seed: 1, fleets: [['span'], ['span']], wind: CALM }); g.ships[0]!.oars = [0, 0];
+    expect(g.afloat(0).map(s => s.id)).toEqual([1, 2, 0]);
+  });
+  it('gone on every ship of one side: that side has lost', () => {
+    const g = lame(100, WEST); g.step(); expect(g.winner).toBe(1);
+  });
+});

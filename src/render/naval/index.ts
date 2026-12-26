@@ -4,7 +4,7 @@ import { ArcRotateCamera } from '@babylonjs/core/Cameras/arcRotateCamera';
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { h } from '../../ui/aar/dom';
 import { mark } from '../../ui/tip';
-import { DT, NAVIES, SEA, SeaBattle, type Crossing, type Foretold, type Navy, type Point } from '../../naval';
+import { DT, NAVIES, rows, sails, SEA, SeaBattle, type Crossing, type Foretold, type Navy, type Point } from '../../naval';
 import { createEngine, createLights, createScene } from '../scene/scene';
 import { SHIPS as TYPES } from '../../campaign/ships';
 import { Chart, colorsOf, MINE, THEIRS, type Drawn, type Look } from './chart';
@@ -19,7 +19,7 @@ const TIPS: Readonly<Record<Navy, string>> = {
   sunbeak: 'Heavy, with a bronze ram. Into the side it sinks almost anything, but they turn wide.',
   fin: 'Light and fast. They turn in a tight circle and sink from one good ram.',
 };
-const HOW = 'Draw a course\tPress one of your squadrons and draw the way it shall row. Draw again at any time.\nRam\tEnd the line on an enemy. A ram into the side sinks. Into the bow it does little, but a light ship can break even there.\nWind\tGreen stretches run with the wind, red ones against it. The ripples and the arrow show where it blows to.\nQuick order\tWith a squadron picked, tap the water or an enemy.\nLook around\tDrag the water to move, turn the wheel or pinch to come closer. The right mouse button turns the view.\nKeys\tSpace pauses, 1 to 6 pick a squadron, H halts it, Escape lets go.';
+const HOW = 'Draw a course\tPress one of your squadrons and draw the way it shall row. Draw again at any time.\nRam\tEnd the line on an enemy. A ram into the side sinks. Into the bow it does little, but a light ship can break even there.\nOars\tA scrape along an enemy and a ram into the side break oars. With too few left a ship only sails before the wind. In a calm, or with its mast gone, it drifts.\nWind\tGreen stretches run with the wind, red ones against it. The ripples and the arrow show where it blows to.\nQuick order\tWith a squadron picked, tap the water or an enemy.\nLook around\tDrag the water to move, turn the wheel or pinch to come closer. The right mouse button turns the view.\nKeys\tSpace pauses, 1 to 6 pick a squadron, H halts it, Escape lets go.';
 
 interface Choice { mine: Navy; theirs: Navy; wind: number | null; seed: number }
 export async function startNavalView(): Promise<void> {
@@ -86,7 +86,7 @@ class Game {
     for (const c of this.calls) c.ago += dt; this.calls = this.calls.filter(c => c.ago < 2.6);
     if ((this.look -= dt) <= 0) { this.look = 0.25; this.ahead(); this.board(); }
     if (this.sayUntil && performance.now() > this.sayUntil) { this.sayUntil = 0; this.say.textContent = ''; }
-    this.waves(this.time); this.fleet.draw(this.battle.ships, this.seen, this.time);
+    this.waves(this.time); this.fleet.draw(this.battle.ships, this.seen, this.time, this.battle.wind);
     this.scene.render();
     const look: Look = { battle: this.battle, seen: this.seen, picked: this.picked, drawn: this.drawn, courses: this.courses, crossings: this.crossings, calls: this.calls, top: this.bar.offsetTop + this.bar.offsetHeight };
     this.chart.draw(look);
@@ -100,8 +100,9 @@ class Game {
   private board(): void {
     for (const [id, el] of this.cards) {
       const q = this.battle.squads[id]!, all = q.ships.map(i => this.battle.ships[i]!), on = all.filter(s => s.hull > 0);
-      [...el.querySelectorAll('u')].forEach((u, i) => { u.style.setProperty('--h', `${all[i]!.hull}%`); });
-      el.querySelector('small')!.textContent = !on.length ? 'Lost' : on[0]!.backs > 0 || on[0]!.room > 0 ? 'Backs off' : q.target !== null ? 'Attacks' : q.course.length ? 'Rows' : 'Waits';
+      [...el.querySelectorAll('u')].forEach((u, i) => { u.style.setProperty('--h', `${all[i]!.hull}%`); u.classList.toggle('lame', all[i]!.hull > 0 && !rows(all[i]!)); });
+      const lame = on.length > 0 && !on.some(rows), wind = this.battle.wind;
+      el.querySelector('small')!.textContent = !on.length ? 'Lost' : lame ? (on.some(s => sails(s, wind)) ? 'Under sail' : 'Adrift') : on[0]!.backs > 0 || on[0]!.room > 0 ? 'Backs off' : q.target !== null ? 'Attacks' : q.course.length ? 'Rows' : 'Waits';
       el.classList.toggle('on', id === this.picked); el.disabled = !on.length; el.setAttribute('aria-pressed', String(id === this.picked));
     }
     const left = [0, 1].map(side => this.battle.ships.filter(s => s.side === side && s.hull > 0).length);
@@ -114,6 +115,7 @@ class Game {
       const s = this.battle.ships[e.ship]!, mine = s.side === 0;
       if (e.kind === 'ram') this.calls.push({ x: s.x, z: s.z, text: e.harm >= 1 ? `−${Math.round(Math.min(100, e.harm))}` : 'Glances off', color: mine ? THEIRS : MINE, ago: 0 });
       else if (e.kind === 'sinks') this.calls.push({ x: s.x, z: s.z + 12, text: 'Sinks', color: mine ? THEIRS : MINE, ago: -0.6 });
+      else if (e.kind === 'adrift') this.calls.push({ x: s.x, z: s.z - 12, text: 'No oars left', color: mine ? THEIRS : MINE, ago: -0.6 });
       else this.calls.push({ x: s.x, z: s.z, text: 'Oars break', color: '#fff', ago: 0.6 });
     }
   }

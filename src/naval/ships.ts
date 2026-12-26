@@ -44,7 +44,13 @@ export const SINKS = 22;
 export const FLEES = 0.25;
 /** Oars broken when two hulls scrape at one metre a second. */
 export const SCRAPE = 0.05;
-/** The men shift oars across, so a bank never falls under this share. */
-export const OARS_LEAST = 0.45;
+/** Oars that a ram square into the side smashes there, as a share of that bank. */
+export const SMASH = 0.8;
+/** With no more than this left of both banks together (2 is all of them) nobody can row any more. */
+export const OARS_LEAST = 0.9;
+/** The mast stands while the hull is above this. Without oars a ship then sails by the wind; else it is adrift. */
+export const MAST = 50;
+/** Metres a second of a sail straight before a wind of force 1, and of a hull that only drifts. */
+export const SAIL = 3.4, DRIFT = 0.7;
 /** A bow that comes slower than this, in metres a second, only bumps. */
 export const BUMP = 2;

@@ -14,6 +14,7 @@ body.navalview{background:#24485a}
 .ncards{position:absolute;left:50%;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:6px;max-width:calc(100% - 16px)}
 #navalRoot .ncard{display:grid;grid-template-columns:auto auto 1fr;align-items:center;gap:4px 7px;width:112px;padding:6px 9px;text-align:left}
 #navalRoot .ncard .pips{display:flex;gap:3px;height:18px}
+#navalRoot .ncard u.lame{outline:1px dashed #ffd27a;outline-offset:-1px}
 #navalRoot .ncard u{flex:1;border-radius:2px;background:linear-gradient(0deg,#7fd08a var(--h,100%),#4a2b24 var(--h,100%))}
 #navalRoot .ncard small{grid-column:1/-1;font-size:13px;font-weight:500;color:var(--mute)}
 #navalRoot .ncard.on small{color:#fff}

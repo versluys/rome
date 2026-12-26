@@ -6,10 +6,12 @@ import '@babylonjs/core/Meshes/thinInstanceMesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
-import { CRAFT, type Navy, type Vessel } from '../../naval';
+import { CRAFT, rows, sails, type Navy, type Vessel, type Wind } from '../../naval';
 import { SHIP_PARTS, shipMeshes, shipPose, wearOf, WEARS, type ShipId, type Wear } from '../style/ships/load';
 
 export const MODEL: Readonly<Record<Navy, ShipId>> = { span: 'span_galley', sunbeak: 'sunbeak', fin: 'fin_boat' };
+/** The banks of oars among the pieces: a side that has lost all its oars is drawn without them. */
+const RIGHT = SHIP_PARTS.indexOf('oarsR'), LEFT = SHIP_PARTS.indexOf('oarsL');
 /** Where a ship is at the moment that is drawn, between two steps of the battle. */
 export interface Seen { x: number; z: number; heading: number }
 
@@ -32,15 +34,15 @@ export class Fleet {
     }
     this.wakes = new Many(wake(scene), ships.length);
   }
-  draw(ships: readonly Vessel[], seen: readonly Seen[], time: number): void {
+  draw(ships: readonly Vessel[], seen: readonly Seen[], time: number, wind: Wind): void {
     for (const k of this.kinds.values()) for (const m of k) m?.begin();
     this.wakes.begin();
     ships.forEach((s, i) => {
       if (s.sink >= 1) return;
-      const at = seen[i]!, craft = CRAFT[s.navy], share = s.speed / craft.speed, wear: Wear = wearOf(s.hull), blow = Math.max(0, 1 - s.struckAgo / 1.6);
-      shipPose(MODEL[s.navy], { x: at.x, y: 0, z: at.z, heading: at.heading, scale: 1, time: time + i * 1.7, speed: Math.min(1, Math.abs(share)), hull: s.hull, lean: s.lean, sink: s.sink, heel: s.lean * -0.16 * blow * Math.cos(s.struckAgo * 5),
-        ...(share < -0.05 && { oars: [-0.7, -0.7] as const }) }, this.one);
-      this.kinds.get(`${s.navy} ${wear}`)!.forEach((m, k) => m?.add(this.one, k * 16));
+      const at = seen[i]!, craft = CRAFT[s.navy], share = s.speed / craft.speed, wear: Wear = wearOf(s.hull), sailing = !rows(s) && sails(s, wind), blow = Math.max(0, 1 - s.struckAgo / 1.6);
+      shipPose(MODEL[s.navy], { x: at.x, y: 0, z: at.z, heading: at.heading, scale: 1, time: time + i * 1.7, speed: sailing ? 1 : Math.min(1, Math.abs(share)), hull: s.hull, lean: s.lean, sink: s.sink, heel: s.lean * -0.16 * blow * Math.cos(s.struckAgo * 5),
+        ...(!rows(s) && !sailing && s.hull > 0 && { strike: 1 }), ...(share < -0.05 && { oars: [-0.7, -0.7] as const }) }, this.one);
+      this.kinds.get(`${s.navy} ${wear}`)!.forEach((m, k) => { if (!(k === RIGHT && s.oars[0] <= 0) && !(k === LEFT && s.oars[1] <= 0)) m?.add(this.one, k * 16); });
       if (share > 0.15 && s.sink === 0) {
         const c = Math.cos(at.heading), n = Math.sin(at.heading), wide = craft.beam * 1.6, long = craft.length * (0.6 + 1.6 * Math.min(1.4, share)), back = craft.length * 0.3;
         this.one.set([c * wide, 0, -n * wide, 0, 0, 1, 0, 0, n * long, 0, c * long, 0, at.x + n * back, 0.06, at.z + c * back, 1]);

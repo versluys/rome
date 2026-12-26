@@ -41,6 +41,8 @@ export type SeaEvent =
   | { readonly kind: 'ram'; readonly tick: number; readonly by: number; readonly ship: number; readonly harm: number; readonly square: number }
   /** Two hulls scraped along each other and broke oars. */
   | { readonly kind: 'scrape'; readonly tick: number; readonly by: number; readonly ship: number }
+  /** It has lost its last oars: from now on it sails by the wind or drifts. */
+  | { readonly kind: 'adrift'; readonly tick: number; readonly ship: number }
   | { readonly kind: 'sinks'; readonly tick: number; readonly ship: number }
   | { readonly kind: 'over'; readonly tick: number; readonly winner: Side | -1 };
 

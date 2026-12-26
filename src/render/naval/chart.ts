@@ -3,7 +3,7 @@
 import type { Scene } from '@babylonjs/core/scene';
 import { FACTION_COLORS } from '../style/palettes';
 import { SHIPS } from '../style/ships/fleet';
-import { SEA, type Crossing, type Foretold, type Navy, type Point, type SeaBattle } from '../../naval';
+import { rows, SEA, type Crossing, type Foretold, type Navy, type Point, type SeaBattle } from '../../naval';
 import { MODEL, type Seen } from './ships';
 import { clear, paceColor, strikeWords, SURE, type Box } from './trace';
 
@@ -73,7 +73,7 @@ export class Chart {
       const mine = q.side === 0, color = mine ? MINE : THEIRS, sel = q.id === l.picked, aimed = l.drawn?.target === q.id || (l.picked !== null && b.squads[l.picked]!.target === q.id);
       // A thin line from the leader to his mates: these belong together.
       for (const s of on.slice(1)) if (this.path([on[0]!, s].map(m => [l.seen[m.id]!.x, l.seen[m.id]!.z] as const))) { c.strokeStyle = sel || aimed ? color : `${color}66`; c.lineWidth = sel || aimed ? 2.5 : 1.5; c.stroke(); }
-      for (const s of on) this.ring(l.seen[s.id]!.x, l.seen[s.id]!.z, s.navy === 'fin' ? 11 : 17, sel || aimed ? color : `${color}77`, sel || aimed ? 3 : 1.5);
+      for (const s of on) this.ring(l.seen[s.id]!.x, l.seen[s.id]!.z, s.navy === 'fin' ? 11 : 17, sel || aimed ? color : `${color}77`, sel || aimed ? 3 : 1.5, rows(s) ? [] : [5, 5]);
       const lead = l.seen[on[0]!.id]!, p = this.at(lead.x, lead.z, 17); if (!p) continue;
       const hull = on.reduce((n, s) => n + s.hull, 0) / (100 * q.ships.length), { lead: a, trim } = colorsOf(q.navy), w = 30, x = Math.round(p[0] - w / 2), y = Math.round(p[1] - 22);
       flags.push([x - 2, y - 2, x + w + 2, y + 18]);

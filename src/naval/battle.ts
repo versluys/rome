@@ -3,8 +3,8 @@
 import { cos, hypot, PI, sin } from '../sim/dmath';
 import { Rng } from '../sim/rng';
 import { captain } from './captain';
-import { along, away, carrot, chase, clamp, favor, follow, onMap, pace as able, passed, round, row, toward } from './sailing';
-import { ASTERN, BACK_PACE, BACKS, BITE, BOW_ON, BUMP, CRAFT, FIGHT, FLEES, GAP, OARS_LEAST, PER_SQUAD, ROOM, SCRAPE, SEA, SINKS, STUCK, TOGETHER, WARY } from './ships';
+import { along, away, carrot, chase, clamp, favor, follow, onMap, pace as able, passed, round, row, rows, sails, toward } from './sailing';
+import { ASTERN, BACK_PACE, BACKS, BITE, BOW_ON, BUMP, CRAFT, FIGHT, FLEES, GAP, OARS_LEAST, PER_SQUAD, ROOM, SCRAPE, SEA, SINKS, SMASH, STUCK, TOGETHER, WARY } from './ships';
 import type { Crossing, Foretold, Mark, Navy, Point, SeaEvent, SeaOrder, SeaSetup, Side, Squad, Strike, Vessel, Wind } from './types';
 
 export const DT = 1 / 30;
@@ -53,8 +53,8 @@ export class SeaBattle {
     });
   }
 
-  /** The ships of a squadron that are still afloat, its leader first. */
-  afloat(squad: number): Ship[] { return this.squads[squad]!.ships.map(i => this.ships[i]!).filter(s => s.hull > 0); }
+  /** The ships of a squadron that are still afloat, its leader first: the first that can still row, or else the first of all. */
+  afloat(squad: number): Ship[] { const on = this.squads[squad]!.ships.map(i => this.ships[i]!).filter(s => s.hull > 0); return on.length > 1 && !rows(on[0]!) && on.some(rows) ? [...on.filter(rows), ...on.filter(s => !rows(s))] : on; }
 
   /** Gives an order, or says in plain words why it cannot be given. The player's orders are kept, so that the battle can be fought again. */
   order(o: SeaOrder, kept = true): string | null {
@@ -66,6 +66,7 @@ export class SeaBattle {
       const foe = o.target === undefined ? undefined : this.squads[o.target];
       if (o.target !== undefined && (!foe || foe.side === q.side)) return 'It can only ram an enemy.';
       if (foe && !this.afloat(foe.id).length) return 'That squadron is gone.';
+      if (!this.afloat(q.id).some(s => rows(s) || sails(s, this.wind))) return 'This squadron has no oars left and drifts.';
       if (!o.points.length && !foe) return 'This course goes nowhere.';
       if (o.points.length > POINTS || !o.points.every(p => Number.isFinite(p[0]) && Number.isFinite(p[1]))) return 'This course cannot be read.';
       q.course = o.points.map(([x, z]) => [clamp(x, -SEA[0], SEA[0]), clamp(z, -SEA[1], SEA[1])] as const);
@@ -88,7 +89,8 @@ export class SeaBattle {
       if (s.hull <= 0 && s.sink < 1) s.sink = Math.min(1, s.sink + DT / SINKS);
     }
     if (this.winner !== null) return;
-    const [a, b] = [0, 1].map(side => this.ships.filter(s => s.side === side && s.hull > 0).length) as [number, number];
+    // A ship without oars no longer counts: it cannot win this for anybody.
+    const [a, b] = [0, 1].map(side => this.ships.filter(s => s.side === side && s.hull > 0 && rows(s)).length) as [number, number];
     const beaten = (mine: number, theirs: number, side: Side): boolean => !mine || (mine <= FLEES * PER_SQUAD * this.setup.fleets[side].length && theirs >= 2 * mine), lost = [beaten(a, b, 0), beaten(b, a, 1)];
     if (!lost[0] && !lost[1]) return;
     this.winner = lost[0] && lost[1] ? -1 : lost[0] ? 1 : 0;
@@ -106,22 +108,24 @@ export class SeaBattle {
     if (q.target !== null && !foes.length) { q.target = null; q.course = []; }
     if (foes.length && q.course.length) { const f = foes[0]!; follow(lead, q.course, f, sin(f.heading) * f.speed * DT, cos(f.heading) * f.speed * DT); }
     passed(lead, q.course);
-    const rows = q.course.length > 0, prey = foes.length ? this.prey(lead, 0, foes) : null, places = all.map((_, k): Point => { const [dx, dz] = slot(k), c = cos(lead.heading), n = sin(lead.heading); return [lead.x + dx * c + dz * n, lead.z - dx * n + dz * c]; });
+    const courses = q.course.length > 0, prey = foes.length ? this.prey(lead, 0, foes) : null, places = all.map((_, k): Point => { const [dx, dz] = slot(k), c = cos(lead.heading), n = sin(lead.heading); return [lead.x + dx * c + dz * n, lead.z - dx * n + dz * c]; });
     // The three fight as one: until they are at the enemy the leader goes no faster than the others can close up.
-    const apart = all.reduce((most, s, k) => Math.max(most, k ? away(s, places[k]!) : 0), 0), fight = prey !== null && away(lead, [prey.x, prey.z]) < FIGHT, share = fight ? 1 : clamp(1.25 - apart / 80, 0.35, 0.92);
+    const apart = all.reduce((most, s, k) => Math.max(most, k && rows(s) ? away(s, places[k]!) : 0), 0), fight = prey !== null && away(lead, [prey.x, prey.z]) < FIGHT, share = fight ? 1 : clamp(1.25 - apart / 80, 0.35, 0.92);
     all.forEach((s, k) => {
       if (s.backs > 0) { // its ram sticks, then it backs out
         s.backs -= DT;
-        const pace = s.backs > BACKS ? 0 : BACK_PACE;
+        const pace = s.backs > BACKS || !rows(s) ? 0 : BACK_PACE; // without oars nobody backs it out: it lies there
         s.speed += clamp(pace - s.speed, -3 * DT, 3 * DT);
         s.x += sin(s.heading) * s.speed * DT; s.z += cos(s.heading) * s.speed * DT;
         return;
       }
-      if (!k) return rows ? along(s, q.course, this.wind, DT, share) : prey ? chase(s, prey, this.wind, DT, share) : this.wait(s);
+      if (!k) return courses ? along(s, q.course, this.wind, DT, share) : prey ? chase(s, prey, this.wind, DT, share) : this.wait(s);
       const at = places[k]!, far = away(s, at);
+      // Without oars it cannot keep up. It sails for the enemy or for its leader as far as the wind lets it.
+      if (!rows(s)) return row(s, courses || prey ? toward(s, prey && away(s, [prey.x, prey.z]) < FIGHT * 2 ? [prey.x, prey.z] : at) : null, courses || prey ? 1 : 0, this.wind, DT);
       // A mate goes for its own prey only near that prey and near its leader. Else it closes up.
-      if (!rows && foes.length) { const own = this.prey(s, k, foes); if (away(s, [own.x, own.z]) < FIGHT && away(s, [lead.x, lead.z]) < TOGETHER) return chase(s, own, this.wind, DT); s.room = 0; }
-      const goes = rows || prey !== null;
+      if (!courses && foes.length) { const own = this.prey(s, k, foes); if (away(s, [own.x, own.z]) < FIGHT && away(s, [lead.x, lead.z]) < TOGETHER) return chase(s, own, this.wind, DT); s.room = 0; }
+      const goes = courses || prey !== null;
       if (!goes) { const near = far < 12; return row(s, near ? Math.abs(round(lead.heading - s.heading)) > 0.1 ? lead.heading : null : toward(s, at), near ? 0.02 : Math.min(clamp(far / 60, 0.15, 0.8), able(s, at, this.wind)), this.wind, DT); }
       // It keeps its place beside the leader, on his heading: ahead of it, it rows easy, behind it, it pulls.
       const off = (at[0] - s.x) * sin(s.heading) + (at[1] - s.z) * cos(s.heading), reach = 30 + Math.abs(lead.speed) * 4, aim: Point = far > 45 ? at : [at[0] + sin(lead.heading) * reach, at[1] + cos(lead.heading) * reach];
@@ -154,17 +158,25 @@ export class SeaBattle {
       if (a.hull <= 0 || b.hull <= 0) continue;
       const m = nearest(a, b), room = A.beam + B.beam;
       if (m.d >= room + 3) continue;
+      // The oars of friends give way to each other: mates in a tight formation, and squadrons that pass.
       // Oars break when two pass side by side. Hulls that touch push each other off.
       const vx = sin(a.heading) * a.speed - sin(b.heading) * b.speed, vz = cos(a.heading) * a.speed - cos(b.heading) * b.speed, v = hypot(vx, vz), nx = m.d > 0.01 ? m.x / m.d : 1, nz = m.d > 0.01 ? m.z / m.d : 0;
       const pair = a.id * 1000 + b.id, again = (this.scraped.get(pair) ?? 0) > this.tick;
-      if (again) this.scraped.set(pair, this.tick + 90); // one long pass is one scrape
+      if (a.side === b.side) { /* no oars break */ } else if (again) this.scraped.set(pair, this.tick + 90); // one long pass is one scrape
       else if (v > 1 && Math.abs(sin(a.heading - b.heading)) < 0.5 && Math.abs(m.x * sin(a.heading) + m.z * cos(a.heading)) < m.d * 0.7 && a.backs <= 0 && b.backs <= 0) {
-        for (const [s, e] of [[a, 1], [b, -1]] as const) { const right = (cos(s.heading) * nx - sin(s.heading) * nz) * e > 0 ? 0 : 1; s.oars[right] = Math.max(OARS_LEAST, s.oars[right] - SCRAPE * v); s.speed *= 0.8; }
+        for (const [s, e] of [[a, 1], [b, -1]] as const) { const right = (cos(s.heading) * nx - sin(s.heading) * nz) * e > 0 ? 0 : 1; this.breaks(s, right, SCRAPE * v); s.speed *= 0.8; }
         this.scraped.set(pair, this.tick + 90);
         this.news.push({ kind: 'scrape', tick: this.tick, by: a.id, ship: b.id });
       }
       if (m.d < room) { const push = Math.min(room - m.d, 0.5) / 2; a.x -= nx * push; a.z -= nz * push; b.x += nx * push; b.z += nz * push; }
     }
+  }
+  /** Breaks oars on one side, 0 the right and 1 the left. When too few are left on both, nobody rows this ship any more. */
+  private breaks(s: Ship, side: 0 | 1, share: number): void {
+    if (!rows(s)) return;
+    s.oars[side] = Math.max(0, s.oars[side] - share);
+    if (s.oars[0] + s.oars[1] > OARS_LEAST) return;
+    s.oars = [0, 0]; if (s.hull > 0) this.news.push({ kind: 'adrift', tick: this.tick, ship: s.id });
   }
   /** What the ram of `a` does to `b` now, to be dealt by calling it. Null when it does not reach. */
   private blow(a: Ship, b: Ship): (() => void) | null {
@@ -174,13 +186,15 @@ export class SeaBattle {
     const pace = a.speed - b.speed * cos(b.heading - a.heading);
     if (pace < 0.3) return null;
     if (pace < BUMP) return () => { a.speed = 0; a.backs = BACKS * 0.7; a.room = ROOM; };
-    const { harm, square } = wound(a, b, m.along, pace), n = sin(a.heading), e = cos(a.heading), lean = (tip[0] - b.x) * cos(b.heading) - (tip[1] - b.z) * sin(b.heading) > 0 ? 1 : -1;
+    const { harm, square, part } = wound(a, b, m.along, pace), n = sin(a.heading), e = cos(a.heading), lean = (tip[0] - b.x) * cos(b.heading) - (tip[1] - b.z) * sin(b.heading) > 0 ? 1 : -1;
     return () => {
       b.hull = Math.max(0, b.hull - harm); b.struckAgo = 0;
       b.lean = lean;
+      // It smashes the oars it goes through.
+      if (part === 'side') this.breaks(b, lean > 0 ? 0 : 1, SMASH * square);
       // The blow shoves it sideways and takes its way off.
       b.x += n * pace * 0.25; b.z += e * pace * 0.25; b.speed *= 1 - 0.6 * square;
-      a.speed = 0; a.backs = STUCK + BACKS; a.room = ROOM;
+      a.speed = 0; a.backs = rows(a) ? STUCK + BACKS : STUCK; a.room = ROOM;
       this.news.push({ kind: 'ram', tick: this.tick, by: a.id, ship: b.id, harm, square });
       if (b.hull <= 0) this.news.push({ kind: 'sinks', tick: this.tick, ship: b.id });
     };
