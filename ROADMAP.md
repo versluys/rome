@@ -9,8 +9,8 @@ Build order: (1) battle sandbox, (2) data pipeline, (3) campaign loop, (4) battl
 | 1. Battle sandbox | 100% | Done. Eric signed it off on Dec 22, 2026. 62 of 62 items. |
 | 2. Data pipeline | 100% | Done. Eric closed it on Dec 22, 2026. All spirals approved by Eric: 0 to 3 on Dec 21, and 4 to 6 (resources, movement and coast, battlefields) on Dec 22, with a hero army that marches on the map (#226). Eric accepted the map as played and closed the speed question on Dec 22, so no survey is needed. Facts were checked the same day. Still unconfirmed: a second source for the peak heights, San Pedro and Hueneme harbors, and the Buena Vista Lake note. |
 | 3. Campaign loop | 57% | Spirals 0, 1, 2 and 3 are approved. The tin road, with an army of Tallas's own (#257, #332), was approved and merged on Dec 25. Also live since that day: firelight, the look of every screen (#329), QC's nine improvements (#319, #330), settling any land battle, with wars between the other factions (#326, #333), and horse that counts for less at a gate (#337). Spiral 4 counts once its weak spots are gone: three of 48 pairs of armies are still settled wrongly. Spiral 5 (ships, #316) counts once trade ships and island cities are in. Trade ships are being built. Spiral 6 waits for Eric's own version of the heirs and the opening. Each approved spiral counts one seventh. |
-| 4. Battles on campaign terrain | 40% | Two of five steps are approved and live: the battle rules for slope, high ground and passes (#330), and real ground, with water, fords, a compass and settling that knows the ground (#335, Dec 25). Still to come: holding a pass from the campaign map, placing your army before a battle (#124), and map size with army size. Each step counts one fifth. The Lead chose the five steps on Dec 25; Eric can change them. |
-| 5. AI factions and balance | 0% | Not started. Phase 1 balanced battles only (#160). |
+| 4. Battles on campaign terrain | 40% | Two of five steps are approved and live: the battle rules for slope, high ground and passes (#330), and real ground, with water, fords, a compass and settling that knows the ground (#335, Dec 25). Being built: placing your army before a battle (#124). Still to come: holding a pass from the campaign map, and map size with army size. Each step counts one fifth. The Lead chose the five steps on Dec 25; Eric can change them. |
+| 5. AI factions and balance | 0% | Started Dec 25 (Eric). Spiral 0, factions with a war aim (#342), is being built. Each approved spiral counts one seventh. The spirals are the Lead's draft; Eric can change them. |
 | 6. Sound | 33% | Spiral 0 done (Dec 22): the clash, marching and murmur play in the live battle (#245), and Eric has picked the officer's voice (#269). Spiral 1 (battle effects, #338) is approved and live (Dec 25). Sound for the campaign map is being built (#340; Eric, Dec 25). Each approved spiral counts one sixth. |
 
 The status page (`docs/status/roadmap.html`) shows the same figures. The Lead updates both at the end of each cycle.
@@ -377,7 +377,8 @@ A battle loads terrain for the hex where the armies meet.
 - **Rules for the ground (#229), done (#330):** slope slows, high ground helps, steep ground is closed, units march round it, and the computer uses it.
 - **Real ground, done (#335, Dec 25):** battles outside cities are fought on real ground. Eleven real places, two of them new at Eric's word (Wrightwood and Swarthout Canyon), and 28 average squares cut from them for every other hex. Water and fords. A compass rose on the battle's map shows north, and settling takes the ground into account (both Eric, Dec 25).
 - **How much ground matters (Eric, Dec 25: "Fine as it is").** In 3,840 battles, computer against computer, the ground moved who wins by about 5 in a hundred. Eric leaves the ground rules as they are.
-- **Next:** holding a pass from the campaign map, the deployment phase (#124), and rules for cover, which Eric has not been asked about.
+- **Being built:** the deployment phase (#124).
+- **Next:** holding a pass from the campaign map, then map size with army size. Rules for cover wait: Eric has not been asked about them.
 
 - **Terrain model (Eric, Dec 10):** a fixed set of average battle maps. Each hex is tagged with one or a few of them, and one loads when a battle happens there. A custom map is built only where a key geographic feature must be part of the battle (a river junction, for example). This replaces "the real terrain of the hex".
 - **Deployment phase (Eric, Dec 12, #124):** before a battle starts, the player places his army inside a deployment zone, as in Rome: Total War 1, on desktop and phone. Attacker and defender zones come with campaign battles. Contract first, then Sim, then Render.
@@ -385,7 +386,25 @@ A battle loads terrain for the hex where the armies meet.
 
 ## Phase 5: AI factions and balance
 
-Invented factions with Eric's backstories, campaign AI (including fleets), long-run balance. Story direction (Eric, Dec 4): family succession inside the Valley, with the other three factions backing rival heirs. Eric picked the frame "The Fallen Empire" on Dec 10, and Basin's own goal is a sea port at the Columbia mouth. The heirs, leaders and history on his Notion pages are still Claude drafts. The Lore Keeper starts when Eric writes his own draft in `lore/`.
+**Active from Dec 25, 2026 (Eric), beside the other phases.** One Lead session has Phases 4 and 5, another has 3 and 6.
+
+Invented factions with Eric's backstories, campaign AI (including fleets), long-run balance.
+
+**Spirals (the Lead's draft, Eric can change it).** Same method as Phase 3: each ends with one preview and two or three questions, and the next starts after he answers. Each approved spiral counts one seventh.
+
+| Spiral | Builds | Eric checks | Agents |
+|---|---|---|---|
+| 0. A war aim (#342) | Each faction wants one place, gathers its armies, attacks when it expects to win, and gives up when it cannot | Does an enemy come at you as if he meant it? Too hard or too easy? | Campaign, QA |
+| 1. Battle AI | Uses its formations (#277), does not throw a small army away (#266), light and heavy horse (#278) | Does the computer fight like somebody who wants to win? | Sim, QA |
+| 2. War at sea | Fleets that carry armies, guard mouths and go for ports | Do you have to watch your coast? | Campaign, QA |
+| 3. Four characters | Each faction wants different things and fights in its own way, from Eric's story | Can you tell who you are up against? | Campaign, Lore Keeper; waits for Eric's story |
+| 4. Victory and defeat (#344; Eric, Dec 25) | How a campaign is won and lost, for the player and for the computer's factions, with a screen for each. Today it never ends. **Decided:** you win by holding a set number of the 54 regions with your own seat among them, or by reaching your faction's own goal | Did the end feel earned? Did you know how close you were? | Campaign, Interface, QA; waits for his other picks in the issue |
+| 5. The long game | Ten years and more: how hard it is, and a player who runs away with it | Is year eight still worth playing? | Campaign, Interface, QA |
+| 6. Balance | All four factions, all rosters, economy and traits, measured over many campaigns | Is every faction worth picking? | QA, Designer |
+
+**What holds:** the computer pays the same costs and follows the same rules as the player. Today it knows where every army stands, which the player does not; whether it may is Eric's call.
+
+Story direction (Eric, Dec 4): family succession inside the Valley, with the other three factions backing rival heirs. Eric picked the frame "The Fallen Empire" on Dec 10, and Basin's own goal is a sea port at the Columbia mouth. The heirs, leaders and history on his Notion pages are still Claude drafts. The Lore Keeper starts when Eric writes his own draft in `lore/`.
 
 ## Phase 6: Sound (in progress, 33%)
 
