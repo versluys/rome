@@ -91,7 +91,7 @@ describe('building', () => {
     expect(view(g, FRESNO, 'barracks')).toEqual({ building: 'barracks', level: 2, does: 'Trains Heavy Infantry and River Marines.', next: null, end: 'It goes no higher.' });
     expect(city(g, FRESNO)).toMatchObject({ work: null, room: { used: 3, most: 5 } });
     g.do({ kind: 'recruit', place: id, t: 'heavy' });
-    expect(g.no(erect(FRESNO, 'barracks'))).toBe('Fresno cannot build more of that.');
+    expect(g.no(erect(FRESNO, 'barracks'))).toBe('It goes no higher.');
   });
 
   it('one at a time in a place, and side by side in others', () => {
