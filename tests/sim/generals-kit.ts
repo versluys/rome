@@ -22,3 +22,7 @@ export const run = (seconds: number, each?: () => boolean | void): void => { whi
 export const view = (sd: Side, i: number): CommandView => SIM.S.commands![sd][i]!;
 export const unitsOf = (sd: Side, i: number): Unit[] => view(sd, i).units.map(k => SIM.S.units[k]!);
 export const said = (sd: Side, i: number, kind?: string) => SIM.S.reports!.filter(r => r.side === sd && r.army === i && (!kind || r.kind === kind));
+/** Sets the battle up and starts it with nobody in the commanders' places: the sim puts the computer on side 1 unless told otherwise. */
+export const begin = (cfg: BattleConfig): void => { SIM.init(cfg); SIM.setAI(0, false); SIM.setAI(1, false); SIM.start(); };
+/** Every army holds the ground it starts on. */
+export const holding = (sd: Side, mids: Mids = ABREAST): ArmyOrder[] => mids.map(([x, z]) => ({ kind: 'hold', x, z: (sd ? 1 : -1) * (z + 14) }));

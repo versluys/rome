@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { ARMIES } from '../../src/data/units';
 import type { Unit } from '../../src/shared/battle';
 import { SIM } from '../../src/sim';
-import { ABREAST, armies, config, run, unitsOf, view } from './generals-kit';
+import { ABREAST, armies, begin, config, run, unitsOf, view } from './generals-kit';
 
 interface Inner extends Unit { capShock: number; order: { kind: string; x: number; z: number; target?: Unit }; engaged: boolean; host: number }
 const inner = (u: Unit) => u as Inner;
@@ -55,7 +55,7 @@ describe('several armies on a side', () => {
 
 describe('orders to a general', () => {
   it('are carried out without setAI, go to the units he leads and are logged', () => {
-    SIM.init(config(1)); SIM.start(); SIM.orderArmy!(0, 1, { kind: 'advance', x: 0, z: -60 });
+    begin(config(1)); SIM.orderArmy!(0, 1, { kind: 'advance', x: 0, z: -60 });
     expect(view(0, 1).order).toEqual({ kind: 'advance', x: 0, z: -60 }); expect(view(0, 1).state).toBe('marching'); expect(view(0, 1).eta).toBeGreaterThan(10);
     expect(SIM.S.orderLog.at(-1)).toEqual({ tick: 0, kind: 'orderArmy', args: [0, 1, { kind: 'advance', x: 0, z: -60 }] });
     const z = view(0, 1).z; run(15); expect(view(0, 1).z).toBeGreaterThan(z + 15);
@@ -65,7 +65,7 @@ describe('orders to a general', () => {
     expect(play(true)).toEqual(play(false));
   });
   it('an order that makes no sense is refused, and he keeps the one he has', () => {
-    SIM.init(config(1)); SIM.start(); const was = view(0, 1).order;
+    begin(config(1)); const was = view(0, 1).order;
     expect(SIM.previewArmy!(0, 1, { kind: 'support', friend: 1 }).refused).toBe('itself');
     SIM.orderArmy!(0, 1, { kind: 'support', friend: 1 }); expect(view(0, 1).order).toEqual(was); expect(SIM.S.reports!.at(-1)).toMatchObject({ side: 0, army: 1, kind: 'cannot' });
   });
