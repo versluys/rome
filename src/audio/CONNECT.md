@@ -39,7 +39,7 @@ A campaign plays its battles one after the other with the same sound object. Tha
 
 ## 3. The campaign map (issue #340): `src/render/map/sound.ts` and `src/render/campaign/index.ts`
 
-Branch `agent/render/340-sound-map` has these lines in one commit. The new file `src/render/map/sound.ts` builds the `MapView` that sound reads: the camera, what lies at a point, km to the nearest broad river and to the nearest city he has found, the season, and who is on the move. It takes them from the map's own files and from `CampaignArmies.qa`, which lists only what is drawn. **Nothing hidden may ever get into `moving()`.** `src/render/map/sound.test.ts` plays real turns and checks it. Trade ships need one more line there, with the kind `fleet`, once they are drawn.
+These lines are on main since PR 355. The file `src/render/map/sound.ts` builds the `MapView` that sound reads: the camera, what lies at a point, km to the nearest broad river and to the nearest city he has found, the season, and who is on the move. It takes them from the map's own files and from `CampaignArmies.qa`, which lists only what is drawn. **Nothing hidden may ever get into `moving()`.** `src/render/map/sound.test.ts` plays real turns and checks it. Trade ships need one more line there, with the kind `fleet`, once they are drawn.
 
 In `src/render/campaign/index.ts`:
 
