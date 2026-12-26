@@ -17,7 +17,7 @@ const OUTSIDE = 105;
 const LINES = 3, DEEP = 30;
 /** How far from the middle of the field the skirmishers and the first line stand: where they stand in the sandbox's battle. */
 const SKIRMISH = 80, FRONT = 110;
-/** On a wide field both sides start this much further back, so that an army has time to get round another before the lines meet (#369: at 5,000 a side the good plan won 5 of 8 battles from there, and 1 of 8 from the sandbox's distance). */
+/** On a wide field both sides start this much further back, so that an army has time to get round another before the lines meet (#369). From the sandbox's distance they meet after about a minute. Whether orders decide a battle of this size is not shown yet: docs/sim-spec.md. */
 const BACK = 140;
 
 type Units = ArmySpec['units'];

@@ -1016,7 +1016,7 @@ Only the order `round` strikes. An army that attacks, and laps round the end of 
 | All three only hold | 17, 14, 9 | 0.51 | 9, 34, 17 | 0.38 +-0.06 |
 | Bad: one attacks alone, the others go back and come one after another | 2, 34, 4 | 0.27 | 6, 41, 13 | 0.33 +-0.06 |
 
-These are battles of 840 men a side. With 5,000 a side there are only 8 battles for each plan. In the line-up of the test battle (first lines 220 m apart) the lines meet after about a minute, before an army of that width can get behind another, and support did not help: share 0.37 +-0.15 against 0.46 +-0.07 without orders. With both sides 140 m further back it was 0.58 +-0.21 with support, 0.47 +-0.13 without orders and 0.30 +-0.10 with bad ones. That is the same direction, but too few battles to prove it.
+These are battles of 840 men a side. With 5,000 a side there are only 8 battles for each plan. In the line-up of the test battle (first lines 220 m apart) the lines meet after about a minute, before an army of that width can get behind another, and support did not help: share 0.37 +-0.15 against 0.46 +-0.07 without orders. With both sides 140 m further back it was 0.58 +-0.21 with support, 0.47 +-0.13 without orders and 0.30 +-0.10 with bad ones. That is the same direction, but too few battles to prove it. On 16 fresh seeds each (601 to 608, both sides) that lead went away: support 5 won, 5 lost, 6 open, share 0.51 +-0.12; without orders 5, 6 and 5, share 0.47 +-0.12. So for 5,000 a side it is not shown that good orders win.
 
 ### What he tells
 
