@@ -1,6 +1,7 @@
 // An army's units as small cards (#280), the garrison of a place as the same cards (#297), and what is said of an
 // army or a place that is not the player's. Strings only, so the tests can read every word. `rosterHtml` escapes what it prints: names come from a save.
 import { ICONS } from '../hud/icons';
+import { ELITE_TIP, eliteHtml } from '../hud/elite-mark';
 import { kitHtml, kitTip, signTips } from '../hud/kit-marks';
 import { joinTips, tipAttr } from '../../ui/tip';
 import type { PanelState, PanelTab } from '../map/army/panel';
@@ -16,7 +17,7 @@ export const hurt = (u: Pick<SeenUnit, 'men' | 'full'>): '' | 'Hurt' | 'Mauled' 
 
 const HURT = { Hurt: 'More than a tenth of its men are gone.', Mauled: 'Half of its men or more are gone.' } as const, LEADS = 'Leads the army.';
 /** What the marks on these cards mean, for whoever has no mouse to point with. */
-export const cardTips = (units: readonly SeenUnit[]): string => joinTips(units.some(u => u.general) && `Gold frame\t${LEADS}`, signTips(units), ...(['Hurt', 'Mauled'] as const).map(w => units.some(u => hurt(u) === w) && `${w}\t${HURT[w]}`));
+export const cardTips = (units: readonly SeenUnit[]): string => joinTips(units.some(u => u.general) && `Gold frame\t${LEADS}`, units.some(u => u.elite) && ELITE_TIP.replace('Elite\t', 'Wreath\tAn elite unit. '), signTips(units), ...(['Hurt', 'Mauled'] as const).map(w => units.some(u => hurt(u) === w) && `${w}\t${HURT[w]}`));
 
 /**
  * One card. The men missing show four ways: the number, a word, the hatched end of the bar, and the color.
@@ -24,8 +25,8 @@ export const cardTips = (units: readonly SeenUnit[]): string => joinTips(units.s
  */
 function card(u: SeenUnit, pick: boolean): string {
   const word = hurt(u);
-  return `<li class="uc${u.general ? ' gen' : ''}${word ? (word === 'Hurt' ? ' hurt' : ' hurt bad') : ''}"${tipAttr(joinTips(`${u.name}\t${u.kind}, ${u.men} of ${u.full} men.${u.general ? ` ${LEADS}` : ''}`, kitTip(u.kit), word && `${word}\t${HURT[word]}`))}${pick ? ` data-unit="${u.id}" role="button" tabindex="0" aria-pressed="false"` : ''}>`
-    + `<span class="ic" aria-hidden="true">${ICONS[u.cls]}</span>${kitHtml(u.kit)}<span class="nm">${esc(u.name)}</span><span class="ct"><b>${u.men}</b>/${u.full}</span>`
+  return `<li class="uc${u.general ? ' gen' : ''}${word ? (word === 'Hurt' ? ' hurt' : ' hurt bad') : ''}"${tipAttr(joinTips(`${u.name}\t${u.kind}, ${u.men} of ${u.full} men.${u.general ? ` ${LEADS}` : ''}`, u.elite && ELITE_TIP, kitTip(u.kit), word && `${word}\t${HURT[word]}`))}${pick ? ` data-unit="${u.id}" role="button" tabindex="0" aria-pressed="false"` : ''}>`
+    + `<span class="ic" aria-hidden="true">${ICONS[u.cls]}</span>${eliteHtml(u, false)}${kitHtml(u.kit)}<span class="nm">${esc(u.name)}</span><span class="ct"><b>${u.men}</b>/${u.full}</span>`
     + `<span class="bar" aria-hidden="true"><i style="width:${Math.max(u.men ? 4 : 0, Math.round((100 * u.men) / u.full))}%"></i></span><span class="wd">${word}</span></li>`;
 }
 
