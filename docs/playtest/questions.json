@@ -44,6 +44,65 @@
     }
   ],
   "builds": {
+    "381": {
+      "changed": [
+        "You win with 27 of the 54 regions and your own seat, once another faction is eliminated. Tallas can also win with the port at the Columbia mouth, its seat and 14 regions.",
+        "A faction is eliminated when its seat has fallen and no general of theirs is left in the field. Its cities then stand alone, and anybody can take them.",
+        "You lose when you hold no capital and have no army left."
+      ],
+      "watch": [
+        "Open your realm and find the panel Victory, under Next turn. It shows how near you are.",
+        "Go for one faction: take its seat, then hunt down its generals."
+      ],
+      "questions": [
+        {
+          "id": "clear",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "Did you know at any time what you still need to win?",
+          "options": [
+            "Yes",
+            "Only after looking for it",
+            "No"
+          ]
+        },
+        {
+          "id": "regions",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "How do 27 regions feel as a goal?",
+          "options": [
+            "Too few",
+            "Right",
+            "Too many",
+            "I did not get that far"
+          ]
+        },
+        {
+          "id": "out",
+          "type": "choice",
+          "ref": "watch.1",
+          "text": "How hard was it to eliminate a faction?",
+          "options": [
+            "Too easy",
+            "Right",
+            "Too hard",
+            "I did not try"
+          ]
+        },
+        {
+          "id": "alone",
+          "type": "choice",
+          "ref": "changed.1",
+          "text": "Is it right that the cities of an eliminated faction stand alone?",
+          "options": [
+            "Yes",
+            "They should fall to whoever took the seat",
+            "I have not seen it"
+          ]
+        }
+      ]
+    },
     "350": {
       "changed": [
         "A city or town with a general inside flies a small star flag, one for each general.",
@@ -251,6 +310,27 @@
             "Yes, but it looked odd",
             "No, I did not notice",
             "I did not watch him"
+          ]
+        }
+      ]
+    },
+    "374": {
+      "changed": [
+        "The game's address opens the main menu. The sandbox battle has its own address, /battle, and a button on the menu."
+      ],
+      "watch": [
+        "Open the address, start or continue a campaign, then come back to the menu."
+      ],
+      "questions": [
+        {
+          "id": "way",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "Did you find your way to the campaign and back?",
+          "options": [
+            "Yes",
+            "I got lost once",
+            "No"
           ]
         }
       ]
@@ -620,6 +700,41 @@
           "text": "Do the star, the eagle and the hollow star read as you wanted?",
           "ref": "changed.1",
           "optional": true
+        }
+      ]
+    },
+    "375": {
+      "changed": [
+        "Your painting of the four beacons is behind the main menu, and its three fires glow.",
+        "New game shows your Tallas spearman and your two portraits. Almadena and Morivik show a piece of the ridge for now."
+      ],
+      "watch": [
+        "Look at the main menu for a few seconds.",
+        "Open New game and pick Aquilar."
+      ],
+      "questions": [
+        {
+          "id": "livara",
+          "type": "choice",
+          "ref": "watch.1",
+          "text": "Are both portraits Livara?",
+          "options": [
+            "Yes, both",
+            "Only the one in armor",
+            "Only the one in the shawl",
+            "No, somebody else"
+          ]
+        },
+        {
+          "id": "glow",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "How is the glow of the fires?",
+          "options": [
+            "Good",
+            "Too strong",
+            "Too weak"
+          ]
         }
       ]
     },

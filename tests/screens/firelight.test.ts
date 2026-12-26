@@ -1,6 +1,6 @@
 // The look of the screens, firelight (#327). How it looks is checked in a real browser. Here: that nothing of it
 // reaches the map, and that the words can be read.
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { contrast } from '../../src/render/hud/faction-colors';
 import { LOOK } from '../../src/screens/look';
@@ -26,6 +26,11 @@ describe('firelight', () => {
       expect(file(f).length, f).toBeLessThan(most);
       expect(file(f).replace('http://www.w3.org/2000/svg', '')).not.toMatch(/https?:|@import|@font-face/);
     }
+  });
+
+  it('loads paintings that are small enough for a phone', () => {
+    const all = readdirSync('assets/paintings'); expect(all.length).toBeGreaterThan(0);
+    for (const f of all) expect(statSync(`assets/paintings/${f}`).size, f).toBeLessThan(f === 'ridge.webp' ? 130_000 : 30_000);
   });
 
   it('can be read: 4.5 to 1 for every pair of solid colors', () => {

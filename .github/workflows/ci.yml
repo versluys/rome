@@ -109,7 +109,7 @@ jobs:
             if [ -n "$URL" ]; then
               echo "**Play this PR on your phone:** $URL" > preview.md
               echo >> preview.md
-              echo "Campaign: $URL/play" >> preview.md
+              echo "Sandbox battle: $URL/battle" >> preview.md
               echo >> preview.md
               echo "Turn the phone to landscape. The merge-gate check says whether this PR needs your approval." >> preview.md
             else

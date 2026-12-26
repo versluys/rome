@@ -39,7 +39,7 @@ const wareOf = (g: Goods): Ware => (Object.keys(WARES) as Ware[]).find(k => g[k]
 
 /** A faction sells to everybody, but not to one it has shut out, and a steward not to anybody who holds a place that was his. */
 export const sells = (l: Land, s: CampaignState, from: FactionCode, to: FactionCode): boolean =>
-  !s.economy?.shut?.[from]?.includes(to) && !(from !== s.player && from !== to && l.places.some(p => p.home === from && holderOf(s, p) === to));
+  s.out?.[from] === undefined && s.out?.[to] === undefined && !s.economy?.shut?.[from]?.includes(to) && !(from !== s.player && from !== to && l.places.some(p => p.home === from && holderOf(s, p) === to));
 
 // ---- Roads ----
 
@@ -329,7 +329,7 @@ export function tradeTurn(l: Land, start: CampaignState, news?: News): { s: Camp
   const coin = (): number => s.economy!.treasury[s.player].coin, had = coin(), going = caravansOf(s);
   for (const f of [s.player, ...FACTIONS.filter(x => x !== s.player)]) for (const want of [forBronze, forForges]) {
     // No load is free, so with nothing over there is no need to look for ways.
-    if (s.economy!.treasury[f].coin <= METAL_RESERVE) break;
+    if (s.economy!.treasury[f].coin <= METAL_RESERVE || s.out?.[f] !== undefined) break;
     const d = affordable(s, f, want(l, s, f)); if (d) s = sendFor(l, s, d, news);
   }
   const bought = coin() - had, set = caravansOf(s).slice(going.length), left: Caravan[] = [];

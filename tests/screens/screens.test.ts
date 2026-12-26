@@ -48,7 +48,7 @@ describe('title', () => {
 
   it('signs in and comes back to the game, and says first what the admin will see', () => {
     const t = title({ status: 'out' }), a = t.all('a').find(x => x.textContent === 'Sign in with Google')!;
-    expect(a.attrs.href).toBe('/api/signin?back=%2Fplay');
+    expect(a.attrs.href).toBe('/api/signin?back=%2F');
     expect(SIGN_IN).toBe(a.attrs.href);
     // What the admin sees is said before he signs in, and the details of the summary are behind its mark (#300).
     expect(t.textContent).toContain('The admin sees your name, your email and a summary of your campaign.');
@@ -58,7 +58,7 @@ describe('title', () => {
 
   it('always leads to the battle, the battlefields and the map, with no sign-in', () => {
     for (const status of ['out', 'removed', 'unavailable', 'player'] as const)
-      expect(title({ status }).all('a').map(a => a.attrs.href).filter(h => h !== SIGN_IN)).toEqual(['/', '/?view=field', '/?view=map']);
+      expect(title({ status }).all('a').map(a => a.attrs.href).filter(h => h !== SIGN_IN)).toEqual(['/battle', '/?view=field', '/?view=map']);
   });
 
   it('takes an answer it does not know as no answer', () => {
