@@ -117,6 +117,7 @@ export class Marks {
     const old = this.layers.get(name); old?.mesh?.dispose(); if (!make) { this.layers.delete(name); return; }
     const i = new Ink(this.H); make(i); if (!i.idx.length) { this.layers.delete(name); return; }
     const mesh = new Mesh('order ' + name, this.scene); i.data.applyToMesh(mesh); mesh.material = this.ink; mesh.isPickable = false; mesh.alphaIndex = 2; // under the shadows of the men, over the strips
+    mesh.subMeshes[0]!.setBoundingInfo(mesh.getBoundingInfo()); // it has none of its own once only part of it is drawn
     this.layers.set(name, { mesh, at: grow ? this.t : -9, all: i.idx.length });
   }
   frame(dt: number): void {

@@ -40,6 +40,9 @@ export class Hud {
   /** During a replay, the tick it ends at: the clock then reads "played / total". */
   replayEnd: number | null = null;
 
+  /** Under generals (#369) he sees a card for each army, and the units only of the one he leads: src/render/command/. */
+  cards = true;
+
   /** `me`: the side the player commands. */
   constructor(private readonly state: () => BattleStateView, private readonly sel: Selection, private readonly me: Side) { this.log = new BattleLog(me); }
 
@@ -51,7 +54,7 @@ export class Hud {
   /** One card per unit of the player's army. */
   buildCards(): void {
     const cards = $('cards');
-    cards.innerHTML = this.mine().map(u => `<div class="card${piecesOf(u.kit).length ? ' kitted' : ''}" data-id="${u.id}" role="button" tabindex="0"><span class="gb"></span><div class="ic">${kitHtml(u.kit, true)}${ICONS[u.T.cls] ?? ''}</div><div class="nm"></div><div class="ct"></div><div class="ml"></div><div class="bar mo"><i></i></div>${u.T.mis ? '<div class="bar am"><i></i></div>' : ''}</div>`).join('');
+    cards.innerHTML = !this.cards ? '' : this.mine().map(u => `<div class="card${piecesOf(u.kit).length ? ' kitted' : ''}" data-id="${u.id}" role="button" tabindex="0"><span class="gb"></span><div class="ic">${kitHtml(u.kit, true)}${ICONS[u.T.cls] ?? ''}</div><div class="nm"></div><div class="ct"></div><div class="ml"></div><div class="bar mo"><i></i></div>${u.T.mis ? '<div class="bar am"><i></i></div>' : ''}</div>`).join('');
     this.cardUnits = new Map();
     const units = this.state().units;
     for (const el of cards.children) {

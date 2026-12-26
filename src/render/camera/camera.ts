@@ -12,6 +12,7 @@ import type { Side } from '../../shared/battle';
 import type { UnitView } from '../sim-view';
 import type { EyeLevel } from '../input/pick';
 import { FirstPerson, type Pose } from './first-person';
+import { highView, type Picture } from './high-view';
 import { dipFor, startView, type View } from './over-land';
 
 type HeightFn = (x: number, z: number) => number;
@@ -224,6 +225,14 @@ export class BattleCamera {
 
   /** The start-of-battle view from farther out, for setting up the whole army (#124). */
   overview(): void { const h = this.home; this.flyTo(h.x, h.z, h.radius * 1.4, h.alpha, h.beta); }
+
+  /** From high up, so that all these points can be seen between the panels (#369). `fly`: go there, and not at once. */
+  high(points: readonly (readonly [number, number])[], beta: number, panels: Pick<Picture, 'top' | 'bottom' | 'side'>, fly: boolean): void {
+    const w = this.canvas.clientWidth || 1, h = this.canvas.clientHeight || 1, across = this.cam.fovMode === Camera.FOVMODE_HORIZONTAL_FIXED, tan = Math.tan(this.cam.fov / 2) * (across ? h / w : 1);
+    const v = highView(points.map(([x, z]) => [x, this.H(x, z), z] as const), this.home.alpha, beta, this.H, { w, h, tan, ...panels }, LIMITS.rMax * this.wide);
+    if (fly) { this.flyTo(v.x, v.z, v.radius, v.alpha, v.beta); return; }
+    this.reset(); const c = this.cam; c.target.set(v.x, this.H(v.x, v.z) + 1, v.z); c.beta = v.beta; c.radius = v.radius;
+  }
 
   /** Back to the start-of-battle view. */
   reset(): void {

@@ -183,7 +183,7 @@ export function installDesktopProfile(act: BattleActions, d: DesktopDeps): Deskt
       // A right drag with nothing to order turns the view instead of drawing a line.
       p.mode = dragMode(p.button, { alt: false, ctrl: p.ctrl || e.ctrlKey || e.metaKey, live: live(), canLine: !!p.ground, look: !!camera.riding, own: !!p.own });
       const g = d.generals?.(); // under generals a drag moves the map, or before the battle an army
-      if (g?.above && (p.mode === 'box' || p.mode === 'line')) p.mode = !p.button && g.grab(p.x0, p.y0) ? 'army' : 'pan';
+      if (g?.above && p.mode !== 'rotate') p.mode = !p.button && g.grab(p.x0, p.y0) ? 'army' : 'pan';
       if (p.mode === 'place') { if (!sel.has(p.own!)) act.select(p.own!); placer.begin(p.x0, p.y0, p.banner ? p.own : null); }
       if (p.mode === 'rotate') { act.rotate(p.x - p.x0, p.y - p.y0); return; }
       if (p.mode === 'pan') { act.pan(p.x - p.x0, p.y - p.y0, p.x, p.y); return; }

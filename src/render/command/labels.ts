@@ -59,11 +59,12 @@ export class Labels {
       if (!on) { s.left.hidden = s.right.hidden = true; continue; }
       const pole = s.box.lastElementChild as HTMLElement;
       if (!s.w) { s.w = s.box.offsetWidth; s.h = s.box.offsetHeight - pole.offsetHeight; }
-      const [x, y] = f.at!, mark: Mark = { on: f.foe ? 'foe' : 'own', army: f.k }; let up = phone ? 26 : 40;
+      const [x, y] = f.at!, mark: Mark = { on: f.foe ? 'foe' : 'own', army: f.k }; let up = phone ? f.pick && f.means ? -22 : 26 : 40; // on a phone the ground before the army he picked stays free for his next tap
       const b: Box = { x, y: 0, w: s.w, h: s.h, mark };
       for (let n = 0; n < 8; n++) { b.y = y - up - s.h / 2; const hit = placed.find(p => over(b, p)); if (!hit) break; up = y - (hit.y - hit.h / 2 - 4); }
-      if (b.y - b.h / 2 < 2) { up -= 2 - (b.y - b.h / 2); b.y = 2 + b.h / 2; }
-      s.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; const px = Math.max(4, Math.round(up)) + 'px'; if (pole.style.height !== px) pole.style.height = px;
+      if (up > 0 && b.y - b.h / 2 < 2) { up -= 2 - (b.y - b.h / 2); b.y = 2 + b.h / 2; }
+      const z = String(Math.round(y)); if (s.el.style.zIndex !== z) s.el.style.zIndex = z;
+      s.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; const px = Math.max(0, Math.round(up)) + 'px'; s.box.style.bottom = up < 0 ? up + 'px' : '0'; if (pole.style.height !== px) pole.style.height = px;
       placed.push(b); this.boxes.push(b);
       flip(s.tag.firstElementChild as HTMLElement, 'on', !!f.means && !!this.lit && this.lit.on === mark.on && 'army' in this.lit && this.lit.army === f.k);
       const hands = f.hands; s.left.hidden = s.right.hidden = !hands; if (!hands) continue;
@@ -81,7 +82,7 @@ export class Labels {
     }
     for (const s of sides) {
       const b: Box = { x: s.x, y: s.y, w: hw, h: hh, mark: s.mark }; for (let n = 0; n < 4; n++) { const hit = placed.find(p => over(b, p, 2)); if (!hit) break; b.y = hit.y + (b.y >= hit.y ? 1 : -1) * ((hit.h + b.h) / 2 + 3); }
-      s.el.hidden = b.x < 0 || b.x > W; if (s.el.hidden) continue;
+      s.el.style.zIndex = '2000'; s.el.hidden = b.x < 0 || b.x > W; if (s.el.hidden) continue;
       s.el.style.transform = `translate(${b.x.toFixed(1)}px,${b.y.toFixed(1)}px)`; placed.push(b); this.boxes.push(b);
       const l = this.lit; flip(s.el, 'on', !!l && l.on === 'round' && s.mark.on === 'round' && l.army === s.mark.army && l.hand === s.mark.hand);
     }

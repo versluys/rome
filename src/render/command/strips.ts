@@ -18,9 +18,12 @@ export interface Block { readonly x: number; readonly z: number; readonly a: num
 export function blockOf(u: Pick<UnitView, 'a'> & { readonly soldiers: readonly { readonly alive: boolean; readonly x: number; readonly z: number }[] }): Block | null {
   let n = 0, mx = 0, mz = 0; for (const s of u.soldiers) if (s.alive) { n++; mx += s.x; mz += s.z; }
   if (!n) return null; mx /= n; mz /= n;
-  const s = Math.sin(u.a), c = Math.cos(u.a); let rr = 0, ff = 0;
-  for (const q of u.soldiers) if (q.alive) { const dx = q.x - mx, dz = q.z - mz; rr += (dx * c - dz * s) ** 2; ff += (dx * s + dz * c) ** 2; }
-  return { x: mx, z: mz, a: u.a, w: Math.min(95, Math.sqrt(rr / n * 12) + 2.5), d: Math.min(45, Math.sqrt(ff / n * 12) + 2.5) };
+  let xx = 0, zz = 0, xz = 0; for (const q of u.soldiers) if (q.alive) { const dx = q.x - mx, dz = q.z - mz; xx += dx * dx; zz += dz * dz; xz += dx * dz; }
+  // The way the men are really drawn up. A unit that turns faces its new front long before its men have walked round.
+  const far = Math.hypot((xx - zz) / 2, xz), mean = (xx + zz) / 2; let a = u.a;
+  if (far > mean * 0.25) { a = Math.atan2(2 * xz, zz - xx) / 2; a += Math.round((u.a - a) / (Math.PI / 2)) * (Math.PI / 2); }
+  const s = Math.sin(a), c = Math.cos(a), rr = xx * c * c + zz * s * s - 2 * xz * s * c, ff = xx * s * s + zz * c * c + 2 * xz * s * c;
+  return { x: mx, z: mz, a, w: Math.min(95, Math.sqrt(rr / n * 12) + 2.5), d: Math.min(45, Math.sqrt(ff / n * 12) + 2.5) };
 }
 /** Its four corners, `pad` metres farther out. */
 export function corners(b: Block, pad = 0): P[] {

@@ -158,7 +158,7 @@ export async function startBattleView(setup: BattleSetup = sandboxSetup()): Prom
   $('bKeys').onclick = $('bHow').onclick = () => help.toggle();
   if (setup.grand && hasCommands(session.S, me)) {
     general = new Command({ scene, canvas, camera, session, sel, hud, banners, act: actions, H, help: () => help.toggle() });
-    $('bBegin').textContent = 'Take the field';
+    hud.cards = false; $('bBegin').textContent = 'Take the field';
   }
   labelButtons();
   if (campaign) { $('restart').onclick = () => campaign.menu(); $('bAgain').onclick = () => campaign.leave(); }

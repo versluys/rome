@@ -37,6 +37,11 @@ function convex(pts: readonly P[]): P[] {
 export function hull(pts: readonly P[], pad: number): P[] {
   return convex(convex(pts).flatMap(p => Array.from({ length: 12 }, (_, k): P => [p[0] + pad * Math.cos(k * Math.PI / 6), p[1] + pad * Math.sin(k * Math.PI / 6)])));
 }
+/** Without those that stand far off by themselves, so that one unit chasing a mile away does not stretch the army's outline. */
+export function together<T extends { readonly x: number; readonly z: number }>(list: readonly T[]): T[] {
+  if (list.length < 4) return [...list]; const mid = (v: number[]): number => v.sort((a, b) => a - b)[v.length >> 1]!, x = mid(list.map(p => p.x)), z = mid(list.map(p => p.z)), far = list.map(p => Math.hypot(p.x - x, p.z - z)), lim = Math.max(90, 2.4 * mid([...far]));
+  return list.filter((_, i) => far[i]! <= lim);
+}
 /** Is (x, z) inside a convex shape that runs counterclockwise? */
 export function inside(h: readonly P[], x: number, z: number): boolean {
   return h.length > 2 && h.every((a, i) => cross(a, h[(i + 1) % h.length]!, [x, z]) >= 0);
