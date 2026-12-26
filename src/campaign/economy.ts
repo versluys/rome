@@ -6,6 +6,7 @@ import type { FactionCode, Yield } from '../shared/hexmap';
 import { aboard, armyById, costOf, inOrder, isGeneral, men, typeOf } from './armies';
 import { completed, granaryMore, marketPercent, sacked } from './built';
 import { expected } from './caravans';
+import { isElite } from './elites';
 import type { Land, Place } from './land';
 import { withStores } from './metal';
 import type { News } from './news';
@@ -185,7 +186,7 @@ function ready(l: Land, start: CampaignState, turn: number, news: News): Campaig
     if (t.ready > turn) continue;
     const p = l.placeById.get(t.place)!, unit: CampaignUnit = { id: t.id, t: t.t, name: t.name, men: typeOf(t.t).men, ...(t.kit && { kit: t.kit }) };
     s = withGarrison(s, p.id, inOrder([...garrisonOf(s, p.id), unit]));
-    if (holderOf(s, p) === s.player) news.add({ kind: 'trained', hex: p.hex, place: p.id, text: `The ${t.name} are ready in ${p.name}.` });
+    if (holderOf(s, p) === s.player) news.add({ kind: 'trained', hex: p.hex, place: p.id, text: `The ${t.name} are ready in ${p.name}.${isElite(t) ? ' They wait there for a general.' : ''}` });
   }
   return change(s, { training: start.economy!.training.filter(t => t.ready > turn) });
 }

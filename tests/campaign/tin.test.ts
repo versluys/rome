@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { TYPES } from '../../src/data/units';
 import { createCampaign } from '../../src/campaign';
 import { costOf } from '../../src/campaign/armies';
+import { roster } from '../../src/campaign/recruit';
 import { FACTIONS, type CampaignApi, type CampaignState, type CampaignWorld, type Economy, type SaveFile } from '../../src/shared/campaign';
 import type { FactionCode } from '../../src/shared/hexmap';
 import { armyOf, Game, put, realWorld, reload, warlike } from './world';
@@ -129,7 +130,8 @@ describe('arming men', () => {
   });
   it('nobody else needs any', () => {
     for (const f of FACTIONS) { const g = fresh(f); for (const o of api.city(g.s, seat(f))!.offers) expect(o.bronze).toBe(costOf(o.t).bronze); }
-    expect(FACTIONS.filter(f => api.city(fresh(f).s, seat(f))!.offers.some(o => o.bronze))).toEqual(['basin', 'southland']);
+    // An elite takes some besides (#359), and only behind a forge of level 2.
+    expect(FACTIONS.filter(f => api.city(fresh(f).s, seat(f))!.offers.some(o => o.bronze && roster(f).includes(o.t)))).toEqual(['basin', 'southland']);
   });
 });
 

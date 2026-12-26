@@ -17,6 +17,7 @@ import type { Land, Place } from './land';
 import { walk } from './marching';
 import type { News } from './news';
 import { asArmy, asOne, cityOf, friends, garrisonOf, holderOf, sideOf, withGarrison } from './places';
+import { fetch, isElite, ledOnly, misled } from './elites';
 import { newArmy } from './ranks';
 import { ARMY_UNITS, START_LIST, STEWARD_EVEN, STEWARD_SALLY, STEWARD_TURNS } from './rules';
 import type { Circumstance } from './settle';
@@ -83,7 +84,7 @@ export function steer(l: Land, start: CampaignState, was: CampaignArmy, news: Ne
 
 /** An army that has taken a capital which was never its faction's leaves a garrison there before it goes, as many units on foot as such a place has at the start. */
 function guard(l: Land, s: CampaignState, a: CampaignArmy): CampaignState {
-  const p = cityOf(l, s, a), n = p && p.home !== a.faction && !garrisonOf(s, p.id).length ? garrisonSize(p) : 0, stay = a.units.filter(u => typeOf(u.t).cls === 'inf').slice(-n);
+  const p = cityOf(l, s, a), n = p && p.home !== a.faction && !garrisonOf(s, p.id).length ? garrisonSize(p) : 0, stay = a.units.filter(u => typeOf(u.t).cls === 'inf' && !isElite(u)).slice(-n);
   if (!p || !n || !stay.length || a.units.length - stay.length < 2) return s;
   return withGarrison(withArmy(s, a.id, { units: a.units.filter(u => !stay.includes(u)) }), p.id, stay);
 }
@@ -93,7 +94,7 @@ export function comeOut(l: Land, start: CampaignState): CampaignState {
   let s = start;
   for (const f of FACTIONS) for (const p of l.places) {
     if (f === s.player || p.kind !== 'capital' || holderOf(s, p) !== f) continue;
-    const inside = garrisonOf(s, p.id), stay = inside.filter(u => !isGeneral(u)).slice(0, garrisonSize(p)), out = inside.filter(u => !stay.includes(u)).slice(0, ARMY_UNITS);
+    const inside = garrisonOf(s, p.id), stay = inside.filter(u => !isGeneral(u) && !isElite(u)).slice(0, garrisonSize(p)), out = ledOnly(inside.filter(u => !stay.includes(u))).slice(0, ARMY_UNITS);
     if (!out.length || menOf({ units: out }) < STEWARD_SALLY) continue;
     if (threats(l, s, f, p.hex).some(x => !beats({ units: out }, x, 'open'))) continue;
     s = newArmy(withGarrison(s, p.id, inside.filter(u => !out.includes(u))), f, p.hex, 0, out).state;
@@ -103,7 +104,7 @@ export function comeOut(l: Land, start: CampaignState): CampaignState {
 
 /** Two armies of a faction in one of its capitals become one, as long as it is no bigger than the one it started with. The one with a general, or else the older, takes in the other. */
 export function gather(l: Land, start: CampaignState): CampaignState {
-  let s = start;
+  let s = fetch(l, start);
   for (const { id } of start.armies) {
     const a = s.armies.find(x => x.id === id), p = a && l.placeAt.get(a.hex);
     if (!a || a.faction === s.player || scouts(a) || aimOf(s, a) || !p || holderOf(s, p) !== a.faction) continue;
@@ -111,7 +112,7 @@ export function gather(l: Land, start: CampaignState): CampaignState {
       const now = s.armies.find(x => x.id === id);
       if (!now) break; // it went into a younger army with a general, which takes in the rest when its turn comes
       const [into, from] = !now.units.some(isGeneral) && b.units.some(isGeneral) ? [b.id, a.id] : [a.id, b.id], units = [into, from].flatMap(i => s.armies.find(x => x.id === i)?.units ?? []);
-      if (units.length > Math.min(ARMY_UNITS, START_LIST[a.faction].units.length)) continue;
+      if (units.length > Math.min(ARMY_UNITS, START_LIST[a.faction].units.length) || misled(units)) continue;
       s = withArmy(withoutArmy(s, from), into, { units: inOrder(units) });
     }
   }
