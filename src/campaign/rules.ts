@@ -39,8 +39,11 @@ export const SETTLE_WORTH: Readonly<Record<string, number>> = {
   al_axe: 109, al_kiln: 179, al_palm: 104, al_quarry: 71, al_shade: 126, archer: 104, cl_lance: 138, cl_ward: 101, hc_riders: 112,
   hc_torc: 112, heavy: 88, rr_horse: 112, rr_marine: 73, skirm: 152, ta_dust: 114, ta_hinge: 75, ta_levy: 76, warband: 74,
 };
-/** A worn unit fights better than the men it has left: of each man it lacks, so much still counts, in a hundred. */
-export const SETTLE_WORN = 7;
+/**
+ * A worn unit fights better than the men it has left: of each man it lacks, so much still counts, in a hundred. In the field, a
+ * stand included, more than at the gate of a city, where two or three units a side fight at a time and many small ones are no help.
+ */
+export const SETTLE_WORN = { field: 10, gate: 7 } as const;
 /**
  * Archers and skirmishers need others to stand in front of them. Up to `each` of them for every other man count in full,
  * those beyond that `rest` in a hundred. The general's guard is no cover.

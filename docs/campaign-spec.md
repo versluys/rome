@@ -871,7 +871,7 @@ Eric, Dec 24, wanted to settle hopeless battles without playing them. Since #326
 - **The game saves right before it is settled** (Eric, Dec 24), in the same slot as before a battle he plays: "Just before a battle". The save stands at the battle with both choices open.
 - **Strength** (`strength` in `src/campaign/settle.ts`) is what decides. It is the men of a side, each by the battle value of his unit (`val` in `src/data/units.ts`), with these corrections:
   - **Its type** (`SETTLE_WORTH`, 100 being its value). That value comes from single units, and among many a type can be worth more or less. Foot with little armor counts for about three quarters, and so do Hide Shields. Heavy horse counts for more: Kiln Riders 179, Cornel Lances 138. So do Skirmishers, 152. A type without a number counts as 100. Rules for which kind beats which made the odds no better, so there are none.
-  - **Losses.** A worn unit fights better than the men it has left: each man it lacks still counts for 7 in a hundred (`SETTLE_WORN`).
+  - **Losses.** A worn unit fights better than the men it has left: each man it lacks still counts for 10 in a hundred in the field, a stand included, and for 7 at the gate of a city (`SETTLE_WORN`). In a gate only two or three units a side fight at a time, so many small ones are no help there. Before Dec 26 it was 7 everywhere.
   - **Shooters without cover.** Archers and skirmishers beyond two for every other man count for 58 in a hundred (`SETTLE_SHOOTERS`). An army of nothing but archers is weak.
   - **A general** makes an army count 14 in a hundred more (`SETTLE_GENERAL`). His guard is not counted besides, unless it is all there is.
   - **A stand** counts 15 in a hundred more, and the gate of a city 16 (`SETTLE_HOLDS`). In a city they make a stand too, so the wall itself hardly changes who wins: the computer's attackers know how to storm a gate. It makes them pay more.
@@ -1478,6 +1478,40 @@ Each pair is the real battles first and the settled ones after. Lost means lost 
 `npx tsx tests/campaign/settling/run.ts <folder> 1700 25 800 600 4 write`
 
 It takes about an hour and a half with 4 workers, goes on where it stopped, writes the numbers into `src/campaign/rules.ts` and prints the comparison above. With only a folder it fights 8 battles in a few seconds and changes nothing. The top of the script says what each number is. The raw results are not in the repo. The numbers quoted here and in "Settling a battle" are then to be brought up to date by hand.
+
+### Settling: worn armies
+
+Dec 26. Armies out of late campaigns showed that the rule thought too little of worn units. So the 1,712 battles the 7 had been read off were asked again (a sample of 38 fought again ended man for man the same), and 1,093 new ones were fought: 640 between late armies of new campaigns, in the open, against a stand and at gates, and 453 in the open between starting and late armies in all pairings.
+
+What the number should be, by each lot alone, and the range it could be in 95 of 100 such lots:
+
+| | Open | Stand | Gate |
+|---|---|---|---|
+| The battles it was read off | 10 (8 to 12) | 9 (6 to 12) | 3 (1 to 5) |
+| Held back, all sorts | 8 (2 to 14) | 6 (0 to 13) | 5 (3 to 8) |
+| Armies of one or two kinds | 8 (5 to 12) | 11 (9 to 15) | 6 (2 to 10) |
+| Late armies, the first 240 | 16 (12 to 21) | | |
+| Late armies, the second 240 | 12 (9 to 15) | | |
+| Late armies of new campaigns | 11 (8 to 15) | 9 (6 to 11) | 6 (5 to 8) |
+
+- **The old battles agree when they are asked by place.** A third of them were at a gate, which wants less, and one number for all came out at 7.
+- **In the field 10** fits every lot but the first of the late ones. `run.ts`, which finds all numbers of the rule afresh from the old battles alone, now says 10 too.
+- **At a gate it stays 7.** The old battles want less, but on those held back and the new ones a lower number is no better.
+
+How often the much fresher side wins in the field (its men 30 points nearer to full strength), in a hundred:
+
+| | Battles | Really | Said with 7 | Said with 10 |
+|---|---|---|---|---|
+| The battles it was read off | 517 | 58 | 62 | 59 |
+| Held back, all sorts and named | 199 | 71 | 72 | 70 |
+| Late armies, both lots of 240 | 146 | 34 | 52 | 45 |
+| Late armies of new campaigns, open | 62 | 35 | 51 | 43 |
+| The same, stand | 58 | 43 | 52 | 42 |
+| Starting and late armies in all pairings, open | 120 | 44 | 59 | 52 |
+
+- **What a battle costs** is told as well as before: within 1 in a hundred of what it was, for either side and in every sort.
+- **Late armies at a gate** are settled too well for the attackers: they won 37 of 100 where the rule says 48 (320 battles). That is not a matter of worn units, and nothing is changed for it.
+- **Almadena against late armies.** Its starting army beats other starting armies more often than the rule says, 60 for 46 (72 battles), and late armies less often, 25 for 47 (67). Starting armies of the other three beat late ones as often as the rule says, 47 for 46 (135). With the men of the late army put together into whole units Almadena won 36 for 46 (75). So part of it is how its few strong units fare against many small ones, above all the Kiln Riders, who kill a third fewer for each man. That is the fighting and not the settling, and no type gets another number for it.
 
 ### Settling: what the ground does
 
