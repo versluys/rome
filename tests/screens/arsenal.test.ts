@@ -171,12 +171,12 @@ describe('a chain with no gaps that is not whole', () => {
     expect(g.key('here:1')).toBeDefined();
     expect((await open('valley', { chain: WHOLE })).key('word')).toBeUndefined();
   });
-  it('calls a forge full and not still, tells what is lost, and what armor takes', async () => {
+  it('calls a forge full and not still, says that the stores are full, and what armor takes', async () => {
     const g = await open('valley', { chain: FULL });
     expect(g.key('step:forge')!.textContent).toBe('ForgeFull');
     expect(g.text()).not.toContain('Stands still');
     expect(g.text()).toContain('The stores are full');
-    expect(g.key('step:copper')!.textContent).toContain('+014 lost');
+    expect(g.key('step:copper')!.textContent).toContain('+0Stores full');
     await g.press('step:armor');
     expect(g.has('needs').map(e => e.textContent)).toEqual(['Armor takes a forge of level 2, iron and bronze.']);
     await g.press('step:foundry');

@@ -199,3 +199,69 @@
 .sierra .arming .did{margin-bottom:6px;padding:7px 12px;border-radius:3px;background:#171B25;box-shadow:inset 3px 0 0 var(--light);color:var(--light);line-height:1.22}
 .sierra .site .way{margin-top:6px;min-height:44px}
 @media (max-height:520px) and (max-width:800px){.sierra .mine .tag{padding-left:0}.sierra .mine .nm{letter-spacing:-.4px}.sierra.sierra>:not(.room) button.mine,.sierra.sierra>:not(.room) button.mine:is(:hover,:active,.on){padding-left:6px}}
+
+/* ---- the elites ---- */
+.sierra .pic.wreath{width:18px;height:18px;flex:none;color:#737C95;vertical-align:-3px}
+.sierra :is(.laurel,.leads.on,h3,.nm,.aimed,.on) .wreath,.sierra .wreath.on,.sierra .awaits .wreath{color:var(--light)}
+.sierra .leads{display:flex;align-items:center;gap:5px;color:var(--quiet)}
+.sierra .leads.on{color:var(--light)}
+.sierra .leads.alone{color:#F49B6B}.sierra .leads.alone .wreath{color:inherit}
+/* The men themselves, before a fire */
+.sierra .portrait{position:relative;display:block;overflow:hidden;border-radius:3px;background:radial-gradient(75% 60% at 50% 100%,rgb(238 106 44/.62),transparent),linear-gradient(#20273A,#3A2A32)}
+.sierra .portrait i{position:absolute;inset:0;background:center 100%/cover no-repeat}
+.sierra .elite{--edge:var(--light)}
+.sierra.sierra>:not(.room) button.who-they-are{--fill:none;--line:transparent;--sh:none;--ink:var(--text);display:grid;grid-template-columns:104px minmax(0,1fr);grid-template-rows:auto 1fr;gap:3px 12px;align-items:start;justify-items:start;width:100%;padding:0 22px 0 0;text-align:left;font-weight:500;line-height:1.22;position:relative}
+.sierra .who-they-are .portrait{grid-row:1/3;width:104px;height:96px}
+.sierra .who-they-are .nm{display:flex;align-items:center;gap:7px;font:600 19px/1.15 Cinzel,Georgia,serif;color:var(--light)}
+.sierra .who-they-are::after{content:'';position:absolute;right:4px;top:8px;width:9px;height:9px;border:solid var(--quiet);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.sierra .who-they-are[aria-expanded=true]::after{top:13px;transform:rotate(225deg)}
+.sierra .elite.whole .portrait{height:150px;width:136px}
+.sierra.sierra>:not(.room) .elite.whole button.who-they-are{grid-template-columns:136px minmax(0,1fr)}
+.sierra .elite>*+*{margin-top:8px}
+.sierra .elite .saying{color:var(--quiet);font-style:italic;line-height:1.25}
+.sierra .elite .loses{display:block;margin-top:5px}
+.sierra .price{display:flex;flex-wrap:wrap;gap:4px 13px;line-height:1.2}
+.sierra .price li{color:var(--quiet)}
+.sierra .price b{color:var(--text);font-size:18px}
+.sierra .price .pic{width:17px;height:17px;margin-right:4px;color:var(--light);vertical-align:-3px}
+.sierra .elite button:is(.main,.pips-row,.opens){width:100%}
+.sierra .general .leads{grid-column:2}
+.sierra .elite button.opens{display:flex;flex-direction:row;justify-content:flex-start;gap:12px;padding:6px 30px 6px 12px;text-align:left;position:relative;font-weight:500;line-height:1.2}
+.sierra .elite .opens::after{content:'';position:absolute;right:14px;top:50%;width:8px;height:8px;margin-top:-5px;border:solid var(--quiet);border-width:2px 2px 0 0;transform:rotate(45deg)}
+.sierra .elite .opens .pic.site-pic{width:28px;height:28px}
+.sierra .elite .opens small{font-size:inherit;color:#F49B6B}
+.sierra .elite button.pips-row{display:flex;flex-direction:row;justify-content:flex-start;gap:12px;padding:4px 12px;font-weight:500}
+.sierra .pipset{display:inline-flex;gap:4px}
+.sierra .elsewhere{display:flex;align-items:center;gap:12px}
+.sierra .elsewhere small{display:block}
+.sierra.sierra>:not(.room) .units li.best{box-shadow:inset 3px 0 0 var(--gold),0 1px 0 rgb(255 245 224/.07)}
+.sierra .kind.best .badge,.sierra .singles .best .badge{box-shadow:0 0 0 2px var(--light)!important}
+.sierra .kind.best .what{color:var(--light)}
+/* An elite that waits in a city */
+.sierra .awaits{display:flex;align-items:center;gap:12px;margin-bottom:6px;padding:7px 7px 7px 12px;border-radius:3px;background:radial-gradient(70% 140% at 0 100%,rgb(224 169 58/.22),transparent),#171B25;box-shadow:inset 3px 0 0 var(--light);line-height:1.22}
+.sierra .awaits .wreath{width:26px;height:26px}
+.sierra .awaits p{flex:1;min-width:0}
+.sierra .awaits small{display:block;color:var(--quiet)}
+.sierra .awaits button{flex:none;max-width:150px;padding:4px 12px}
+.sierra .refused{margin-bottom:6px;color:#F49B6B}
+.sierra :is(.says,.ct,.post) .laurel{height:16px;line-height:1;vertical-align:-3px}
+.sierra :is(.says,.ct,.post) .pic.wreath{width:16px;height:16px;vertical-align:0}
+/* What the chain is for */
+.sierra .under .goal{grid-column:1/-1;--edge:var(--light)}
+.sierra .aim{display:flex;gap:16px;align-items:stretch}
+.sierra .aim .portrait{flex:none;width:170px;min-height:150px}
+.sierra .aim .tells{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.sierra .aim h3{display:flex;align-items:center;gap:7px;margin:0;font-size:20px;color:var(--light)}
+.sierra .aim .go{align-self:center}
+.sierra .needs-of{display:flex;flex-wrap:wrap;gap:3px}
+.sierra .under .needs-of li{flex:1 1 170px;display:grid;grid-template-columns:28px minmax(0,1fr);gap:4px 10px;padding:6px 12px}
+.sierra .needs-of small{color:var(--quiet)}
+.sierra .needs-of .meter{grid-column:1/-1;height:5px}
+.sierra .needs-of .short small{color:#F49B6B}.sierra .needs-of .short .meter i{background:var(--ember)}
+.sierra .aim .good{color:var(--light)}
+.sierra.sierra>:not(.room) button.aimed{position:absolute;right:2%;top:92px;display:flex;flex-direction:row;gap:9px;padding:0 12px 0 0;min-height:46px;text-align:left;font-weight:500;line-height:1.1;overflow:hidden}
+.sierra .aimed .portrait{width:52px;height:46px;border-radius:2px 0 0 2px}
+.sierra .aimed .portrait i{background-size:145%;background-position:50% 12%}
+.sierra .aimed b{display:flex;align-items:center;gap:5px;font-size:16px;color:var(--light)}
+.sierra .aimed .wreath{width:15px;height:15px}
+.sierra .aimed small{color:var(--quiet)}
