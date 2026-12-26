@@ -3735,11 +3735,11 @@
         }
       ],
       "license": "CC0 1.0",
-      "changes": "Wind in three stands of pine: the stretches where nothing stands out found by machine, laid over one another in long pieces, evened out in four bands and coloured, with slow swells of one size put back in code; the loop is cut where its end and its start are most alike.",
+      "changes": "Wind in three stands of pine: the stretches where nothing stands out found by machine, bird calls and insects pressed down into the noise around them, laid over one another in long pieces, evened out in four bands and coloured, with slow swells of one size put back in code; the loop is cut where its end and its start are most alike.",
       "measured": {
         "seconds": 20.5,
         "lufs": -26.0,
-        "dbtp": -14.3,
+        "dbtp": -16.3,
         "head_ms": 0,
         "tail_ms": 0,
         "kb": 141
@@ -3831,11 +3831,11 @@
         }
       ],
       "license": "CC0 1.0",
-      "changes": "Six rivers: the stretches where nothing stands out found by machine, laid over one another in long pieces, evened out in four bands and coloured; the loop is cut where its end and its start are most alike.",
+      "changes": "Six rivers: the stretches where nothing stands out found by machine, bird calls and insects pressed down into the noise around them, laid over one another in long pieces, evened out in four bands and coloured; the loop is cut where its end and its start are most alike.",
       "measured": {
         "seconds": 14.5,
         "lufs": -26.0,
-        "dbtp": -16.1,
+        "dbtp": -16.3,
         "head_ms": 0,
         "tail_ms": 0,
         "kb": 100
@@ -3870,11 +3870,11 @@
         }
       ],
       "license": "CC0 1.0",
-      "changes": "Surf on three beaches and the ocean from a high cliff: the stretches where nothing stands out found by machine, laid over one another in long pieces, evened out in four bands and coloured, with slow swells of one size put back in code; the loop is cut where its end and its start are most alike; one beach keeps part of its swell.",
+      "changes": "Surf on three beaches and the ocean from a high cliff: the stretches where nothing stands out found by machine, bird calls and insects pressed down into the noise around them, laid over one another in long pieces, evened out in four bands and coloured, with slow swells of one size put back in code; the loop is cut where its end and its start are most alike; one beach keeps part of its swell.",
       "measured": {
         "seconds": 20.5,
         "lufs": -24.0,
-        "dbtp": -12.9,
+        "dbtp": -12.6,
         "head_ms": 0,
         "tail_ms": 0,
         "kb": 141
@@ -3909,11 +3909,11 @@
         }
       ],
       "license": "CC0 1.0",
-      "changes": "Heavy sea from three coasts, lowered, with a howling wind under it: the stretches where nothing stands out found by machine, laid over one another in long pieces, evened out in four bands and coloured, with slow swells of one size put back in code; the loop is cut where its end and its start are most alike.",
+      "changes": "Heavy sea from three coasts, lowered, with a howling wind under it: the stretches where nothing stands out found by machine, bird calls and insects pressed down into the noise around them, laid over one another in long pieces, evened out in four bands and coloured, with slow swells of one size put back in code; the loop is cut where its end and its start are most alike.",
       "measured": {
         "seconds": 20.5,
         "lufs": -23.0,
-        "dbtp": -13.2,
+        "dbtp": -13.4,
         "head_ms": 0,
         "tail_ms": 0,
         "kb": 141
@@ -3970,7 +3970,7 @@
       "measured": {
         "seconds": 22.5,
         "lufs": -26.0,
-        "dbtp": -15.0,
+        "dbtp": -15.6,
         "head_ms": 0,
         "tail_ms": 0,
         "kb": 154
@@ -4050,7 +4050,7 @@
         }
       ],
       "license": "CC0 1.0",
-      "changes": "Three mountain winds: the stretches where nothing stands out found by machine, laid over one another in long pieces, evened out in four bands and coloured, with slow swells of one size put back in code; the loop is cut where its end and its start are most alike.",
+      "changes": "Three mountain winds: the stretches where nothing stands out found by machine, bird calls and insects pressed down into the noise around them, laid over one another in long pieces, evened out in four bands and coloured, with slow swells of one size put back in code; the loop is cut where its end and its start are most alike.",
       "measured": {
         "seconds": 20.5,
         "lufs": -26.0,
@@ -4077,11 +4077,11 @@
         }
       ],
       "license": "CC0 1.0",
-      "changes": "A snowstorm and a howling winter wind, lowered, with little left above 1.8 kHz: the stretches where nothing stands out found by machine, laid over one another in long pieces, evened out in four bands and coloured, with slow swells of one size put back in code; the loop is cut where its end and its start are most alike.",
+      "changes": "A snowstorm and a howling winter wind, lowered, with little left above 1.8 kHz: the stretches where nothing stands out found by machine, bird calls and insects pressed down into the noise around them, laid over one another in long pieces, evened out in four bands and coloured, with slow swells of one size put back in code; the loop is cut where its end and its start are most alike.",
       "measured": {
         "seconds": 20.5,
         "lufs": -26.0,
-        "dbtp": -15.8,
+        "dbtp": -16.1,
         "head_ms": 0,
         "tail_ms": 0,
         "kb": 141
