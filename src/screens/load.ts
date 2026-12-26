@@ -20,7 +20,7 @@ export function loadPage(saves: readonly Listed[], backLabel: string, savesStayH
     title: 'Load', backLabel,
     body: [
       ...(savesStayHere ? [h('p', { class: 'quiet', text: 'Saves stay in this browser.' })] : []),
-      saves.length ? h('ul', { class: 'saves' }, ...saves.map(row)) : explained(h('p', { text: 'There are no saves yet.' }), 'The game saves by itself when a campaign begins and at the end of every turn.'),
+      saves.length ? h('ul', { class: 'saves' }, ...saves.map(row)) : explained(h('p', { text: 'There are no saves yet.' }), 'The game saves by itself when a campaign begins, after your orders and at the end of every turn.'),
     ],
   };
 }
