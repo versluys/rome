@@ -560,12 +560,16 @@ export interface SupplyWorks {
   readonly makes: Goods; readonly uses: Goods;
   /** Why it makes less than it could next turn, or nothing, in plain words. */
   readonly why?: string;
+  /** It makes nothing because its city is full of what it makes. That is well, and no gap. */
+  readonly full?: true;
 }
 /** One good, over all his cities. All but `now` and `coming` are for a turn, as things stand. */
 export interface SupplyGood {
   readonly good: Good;
   readonly now: number; readonly coming: number;
   readonly mined: number; readonly made: number;
+  /** Of what is mined and made, how much finds no room in a full city and is lost. Missing when none is. */
+  readonly spilt?: number;
   /** What his foundries and forges take of it. */
   readonly used: number;
   /** For how many turns the stores last when nothing comes in. Missing when nothing uses it. */
@@ -589,8 +593,17 @@ export interface SupplyView {
   readonly works: readonly SupplyWorks[];
   /** In the order copper, tin, iron, bronze, arms, armor. */
   readonly goods: readonly SupplyGood[];
-  /** The worst first, and few: at most six. Empty means the chain is whole. */
+  /**
+   * The worst first, and few: at most six. Whatever stands still for want of something is one, also when somebody could sell it to him:
+   * then `mend` names the seller and the price. An empty list does not mean that the chain is whole: see `whole`.
+   */
   readonly gaps: readonly SupplyGap[];
+  /** True only when his smiths can make both arms and armor next turn, or have them in full stores. */
+  readonly whole?: boolean;
+  /** What is on its way to mend a gap, so that there is nothing to do but wait: "The forge in Gabriel is ready in 3 turns." The soonest first. */
+  readonly waits?: readonly { readonly text: string; readonly turns?: number; readonly place?: PlaceId; readonly hex?: string }[];
+  /** What it takes to make a good he cannot make yet, in plain words: "Armor takes a forge of level 2, iron and bronze." */
+  readonly takes?: Readonly<Partial<Record<Good, string>>>;
   /** His units in armies and cities, generals left out: all of them, and how many carry arms and armor. */
   readonly men: { readonly units: number; readonly arms: number; readonly armor: number };
 }
@@ -649,8 +662,9 @@ export interface CampaignEvent {
   readonly fleet?: number;
   /** For `caravan`: which one, and what became of it. `raided`: he took it from others. `sunk`: a winter storm took the ship it was on (#316). */
   readonly caravan?: number;
-  /** For `works` (#352): a building stands, a place that was taken lost some, or a place has grown. */
-  readonly works?: 'stands' | 'lost' | 'grown';
+  /** For `works` (#352): a building stands, a place that was taken lost some, or a place has grown. `first`: his smiths made the first of `good` (#359). */
+  readonly works?: 'stands' | 'lost' | 'grown' | 'first';
+  readonly good?: Good;
   /** For `works` `lost`: the towns that fell with `place` and lost buildings too. The line names them. */
   readonly also?: readonly PlaceId[];
   /** For `works` `stands`: which building. */
@@ -932,8 +946,8 @@ export interface CampaignView {
   keep(o: HouseOrder): true | string;
   /** Moves the map to one of his forces and picks it, as a tap on it would (#341). The caller has closed its panel. */
   showForce?(f: Pick<ForceView, 'kind' | 'id' | 'hex'>): void;
-  /** Moves the map to a hex, near enough to see what lies there, and shows its card. The caller has closed its panel. */
-  showHex?(hex: string): void;
+  /** Moves the map to a hex, near enough to see what lies there, and shows its card. The caller has closed its panel. `back`: opens it again where he left it; the map offers that until he does something else. */
+  showHex?(hex: string, back?: () => void): void;
   /** True while the menu covers the map: it stops drawing and takes no input. */
   pause(on: boolean): void;
   /** Take everything off the page and free it, so another campaign can open. */

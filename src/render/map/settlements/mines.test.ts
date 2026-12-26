@@ -33,6 +33,11 @@ describe('mines', () => {
     expect(mineRadius(mine({ major: false }))).toBeLessThan(mineRadius(mine()) * 0.7);
     expect(mineRadius(mine({ held: false })) / mineRadius(mine())).toBeCloseTo(0.6);
   });
+  it('is told from the others by its works, not by color alone (#359)', () => {
+    const works = ORES.map(ore => [...new Set(mineLayout(mine({ ore }), flat).items.map(i => i.part))].sort().join());
+    expect(new Set(works).size).toBe(ORES.length);
+    expect(mineLayout(mine({ ore: 'iron' }), flat).items.some(i => i.part === 'bloom')).toBe(true);
+  });
   it('stands at the edge of a town in its hex, outside its wall', () => {
     const m = findMine(mine({ x: 1, beside: { x: 0, z: 0, r: 4.8 } }), flat, () => true), d = Math.hypot(m.x, m.z);
     expect(d).toBeGreaterThan(4.8 + mineRadius(m) * 0.8); expect(d).toBeLessThan(4.8 + mineRadius(m) * 1.6);

@@ -38,7 +38,7 @@ const any = (names: Iterable<string>): string => `(?:${[...new Set(names)].map(n
 const REGIONS = world.regions.regions.map(r => r.name), TOWNS = world.settlements.towns.map(t => t.name), FACTION = any(Object.values(FACTION_NAMES));
 const WORDS: Readonly<Record<string, string>> = {
   n: '\\d[\\d,]*(?:\\.\\d)?', place: any([...REGIONS, ...TOWNS]), region: any(REGIONS), faction: FACTION, army: `(?:(?:${FACTION} )?army of (?:General|Captain) [A-Z][a-z]+)`, leader: '(?:General|Captain) [A-Z][a-z]+',
-  load: '\\d+ (?:copper|tin|bronze)(?: and \\d+ (?:copper|tin|bronze))?', road: '(?:road (?:through|from|to) [A-Z][A-Za-z ]+|[A-Z][a-z]+ road)',
+  load: '\\d+ (?:copper|tin|iron|bronze|arms|armor)(?:, \\d+ (?:copper|tin|iron|bronze|arms|armor))*(?: and \\d+ (?:copper|tin|iron|bronze|arms|armor))?', road: '(?:road (?:through|from|to) [A-Z][A-Za-z ]+|[A-Z][a-z]+ road)',
   // How big a place is, and of his own what goes up there or that it could grow (#352): a number and a state, no rule. What growing costs is in the tooltip.
   size: 'Size \\d(?:, (?:can grow to \\d|grows to \\d in \\d+ turns?|(?:larger )?[a-z]+ in \\d+ turns?))?',
   season: '(?:spring|summer|autumn|winter)', some: '(?:a handful|a few dozen|one or two hundred|a few hundred|several hundred|about a thousand|well over a thousand|thousands)', men: '(?:a handful of men|a few dozen men|one or two hundred men|a few hundred men|several hundred men|about a thousand men|well over a thousand men|thousands of men|{n} men)', unit: '[A-Z][\\w\' ]+?(?: [IVX]+)?',
@@ -289,7 +289,7 @@ it('nothing leans on the browser\'s own title, which a phone never shows', () =>
 
 it('the short messages in a battle say what happened', () => {
   const said = files('src/render').flatMap(f => [...readFileSync(f, 'utf8').matchAll(/\.toast\(([^\n]*?)\)[;,} ]/g)].map(m => m[1]!)).filter(t => /['`]/.test(t)).flatMap(t => [...t.matchAll(/'([^']{3,})'|`([^`]+)`/g)].map(m => m[1] ?? m[2]!));
-  expect([...new Set(said)].sort()).toEqual(['${inside.name} left the field', '${u.name}: ${u.n} men, ${u.mlabel}', 'Attack ${target.name}', 'Charge ${target.name}', 'End of replay', 'End of replay. It differs from the battle: please report this.',
+  expect([...new Set(said)].sort()).toEqual(['${inside.name} left the field', '${u.name}: ${u.n} men, ${now}', 'Attack ${target.name}', 'Charge ${target.name}', 'End of replay', 'End of replay. It differs from the battle: please report this.',
     'Group ${n} is empty', 'Grouped', 'No units selected to save', 'Saved as group ${n}', 'Select a unit first', 'Speed ${session.speed}x', 'The AI now commands your army', 'Turn to face', 'Ungrouped', 'Watching the AI fight', 'You have command'].sort());
 });
 
