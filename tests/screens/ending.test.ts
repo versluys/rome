@@ -64,6 +64,7 @@ describe('the page at the end', () => {
     const s = fresh('valley');
     expect(recordText(api.summary({ ...s, out: { valley: 5 } }))).toContain('Campaign lost.');
     expect(recordText(api.summary({ ...s, victory: { how: 'regions', turn: 5 } }))).toContain('Campaign won.');
+    expect(recordText(api.summary({ ...s, victory: { how: 'regions', turn: 5 }, out: { valley: 9 } }))).toContain('Campaign lost.');
     expect(recordText(api.summary(s))).not.toContain('Campaign');
   });
   it('the new-game page says half of all regions, and that is the rule', () => { expect(2 * WIN.regions).toBe(Object.keys(fresh('valley').regions).length); });

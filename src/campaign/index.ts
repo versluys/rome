@@ -206,7 +206,7 @@ export const createCampaign: CreateCampaign = world => {
     leader: leaderOf,
     realm(given) { const s = withEconomy(land(given), fitMen(given)); return { ...realm(land(s), s), idle: idlePlaces(land(s), s) }; },
     city: (s, place) => city(land(s), withEconomy(land(s), fitMen(s)), place),
-    summary: s => ({ faction: s.player, ...(s.heir && { heir: s.heir }), turn: s.turn, regions: Object.values(s.regions).filter(f => f === s.player).length, won: s.won, lost: s.lost, ...((s.victory || isOut(s, s.player)) && { ended: s.victory ? 'won' as const : 'lost' as const }) }),
+    summary: s => ({ faction: s.player, ...(s.heir && { heir: s.heir }), turn: s.turn, regions: Object.values(s.regions).filter(f => f === s.player).length, won: s.won, lost: s.lost, ...((s.victory || isOut(s, s.player)) && { ended: isOut(s, s.player) ? 'lost' as const : 'won' as const }) }),
     forces: s => forces(land(s), fitMen(s)),
     standing: s => standing(land(s), s),
     sites: s => sites(land(s), withEconomy(land(s), fitMen(s)), ground(land(s), s).known),
