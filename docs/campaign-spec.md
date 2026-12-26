@@ -848,7 +848,7 @@ Eric, Dec 26: "All four picks: A, D, G and J, one per general. Horse archers com
 - **It leaves its city only with a general:** one who comes out with it, or one with room whose army stands at the gate. That army takes it in, and has no march left if the elite went inside in the same turn.
 - **Every order that puts men together asks this,** by land and by sea: `split`, `join`, `gather`, `garrison`, `muster` and `embark`. An army goes ashore whole, so `land` changes nothing. An order is refused when it leaves more elites without a general than before, and the reason is one sentence. An army that finds no room when it arrives stands beside the other one.
 - **What nobody ordered is never undone.** When a general falls, his elite stays with the captain, and the news says so. The captain can march with it, bring it into a city with room, or to a general with room. A beaten army that runs into a city stays there whole, also when that is one elite too many.
-- **The other factions** train one for each general they have, after the men and repairs they need, and lay aside the arms and armor for it. A general who stands in the city takes it along. It is never left behind as a garrison, and goes to war only with a general.
+- **The other factions** train one for each general they have, after the men and repairs they need, and lay aside the arms and armor for it. For its bread they spend the larger share they spend for a war aim. A general who stands in the city takes it along. It is never left behind as a garrison, and goes to war only with a general.
 - **In the supply chain,** when all of it lies ready and a general has none: "8 armor and 4 arms make one unit of Sealed Men, and they lie ready in Coronado."
 - **Settling** counts an elite by its value in the unit list, as 100 in `SETTLE_WORTH`, until the Sim has measured it.
 - **An old save** has none, and everything else in it stays as it was.
@@ -1229,18 +1229,31 @@ Mean, beside repair the same seed, and one standard error. "Army" is what all hi
 | Almadena | 5.9 (3-18) | 17 and 11 of 40 | 24 and 19 of 43 |
 | Morivik | 18.0 (10-41), in 88 campaigns of 96 | 7 and 1 of 49 | 15 and 5 of 49 |
 
-**The wars among them** are about the same as before, measured with the older worth of a kit (`tests/campaign/wars/`, 48 campaigns of ten years for each kind of player, middle setting, against the rules from before #359):
+**The wars among them** are about the same as before (`tests/campaign/wars/`, 48 campaigns of ten years for each kind of player, middle setting). First without metals and arms, then with them as they first went in, then with the measured worth of a kit and the elites:
 
-| | Idle, before | Idle, now | Playing, before | Playing, now |
-|---|---|---|---|---|
-| Land at the end, Aquilar | 13.9 | 13.6 | 13.6 | 13.8 |
-| Tallas | 14.3 | 14.5 | 14.6 | 14.9 |
-| Almadena | 14.8 | 14.7 | 14.4 | 14.2 |
-| Morivik | 11.0 | 11.3 | 11.4 | 11.2 |
-| Places taken from each other | 14.5 | 15.0 | 14.5 | 14.0 |
-| Tin sent to Tallas | 33.5 | 51.7 | 40.2 | 52.6 |
-| Of it from others than Almadena | 0.0 | 0.0 | 0.4 | 0.9 |
-| Turns Tallas is short of bronze | 7.1 | 5.7 | 4.7 | 3.7 |
+| | Idle: without | Metals | Elites | Playing: without | Metals | Elites |
+|---|---|---|---|---|---|---|
+| Land at the end, Aquilar | 13.9 | 13.7 | 13.6 | 13.6 | 14.0 | 13.9 |
+| Tallas | 14.3 | 14.3 | 14.6 | 14.6 | 14.9 | 14.7 |
+| Almadena | 14.8 | 14.6 | 14.8 | 14.4 | 14.1 | 14.2 |
+| Morivik | 11.0 | 11.4 | 11.0 | 11.4 | 11.0 | 11.2 |
+| Places taken from each other | 14.5 | 14.6 | 14.3 | 14.5 | 14.3 | 14.1 |
+| Tin sent to Tallas | 33.5 | 51.1 | 50.4 | 40.2 | 54.2 | 53.5 |
+| Of it from others than Almadena | 0.0 | 0.0 | 0.0 | 0.4 | 0.8 | 0.9 |
+| Turns Tallas is short of bronze | 7.1 | 6.2 | 6.0 | 4.7 | 3.6 | 3.3 |
+
+Tallas has no elite in these runs, and does not fall behind in them.
+
+**The elites** (Dec 26, `smithmix` as the stand-in player, 32 campaigns of 60 turns, 24 for each faction the computer runs). First turns are the middle ones, with the earliest in brackets:
+
+| | Campaigns with one | First trained | A general leads one outside his cities |
+|---|---|---|---|
+| Aquilar | 24 of 24 | 25 (13) | 19 of 24, turn 37 (23) |
+| Almadena | 23 of 24 | 15 (7) | 20 of 24, turn 23 (13) |
+| Morivik | 18 of 24 | 37 (19) | 15 of 24, turn 44 (25) |
+
+- **The player fought against one** in 23 of 32 campaigns, for the first time in turn 35 (14), and in 139 of his 1,923 battles.
+- **Bread decides it.** With no more for an elite than for other men, Almadena's computer had one in 5 of 24 campaigns.
 
 ### The tin road
 
@@ -1550,7 +1563,8 @@ Dec 26. The Sim measured armies that are equal but for their arms (`docs/sim-spe
 | Another faction about as strong, nobody with a kit | none | 240 | 49 ± 3, said 49 | 49 |
 
 - **A kit is worth more against an equal than against a crowd.** An army that is about as strong only because of its kit has 76 to 92 men for 100, and loses more often than the rule says. The rule has one number for both, and it lies between the two: it says somewhat too little for equals, and somewhat too much for the few.
-- **Almadena's fully armed armies are still settled too well** when they are outnumbered: 39 in 100, where they win 8. Even without kits they win 37 where the rule says 49. Its armies out of late campaigns are worn and have many shooters. Whoever leads one had better not settle.
+- **Almadena's armies out of late campaigns are settled too well,** with kits (39 in 100, where they win 8) and without. In two lots of 240 battles without kits they won 37 and 31 where the rule says 51 and 53. In 90 battles between starting armies made even they won 52 where it says 47. It is not their losses, their shooters, their horse or their number: in each of these groups the gap is about the same. Lower numbers for Palm Shields and Shade Bows close it and spoil the starting armies. So the reason is not found, and nothing is changed. Whoever leads such an army had better not settle.
+- **Worn armies are settled too low, for every faction.** The side that is much fresher (its units 30 points fuller) won 34 in 100 of these 480 battles where the rule says 52. With `SETTLE_WORN` at 12 in place of 7 it would say 40, with 15 it would say 34, and even starting armies stay as they are. Proposed, not built: the 7 was read off 1,712 other battles, and those have to be asked again first.
 - **To check again:** `npx tsx tests/campaign/settling/kits.ts <folder> [battles] [seconds]`.
 
 ### Chases

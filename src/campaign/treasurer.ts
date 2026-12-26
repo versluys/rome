@@ -64,8 +64,8 @@ function raiseMen(l: Land, start: CampaignState, f: FactionCode): CampaignState 
   let s = start;
   const aim = s.aims?.[f], income = books(l, s, f).coin, posts = l.posts[f], cities = held(l, s, f).filter(p => p.kind === 'capital').sort((a, b) => rank(a) - rank(b) || (b.size ?? 0) - (a.size ?? 0) || (a.id < b.id ? -1 : 1));
   function rank(p: Place): number { const i = posts.indexOf(p); return aim?.muster === p.hex ? -1 : i < 0 ? posts.length : i; }
-  /** He can feed so many more every turn, with part of what comes in, and has two turns' grain money left. */
-  const affords = (t: string): boolean => { const d = Math.max(0, deficit(l, s, f) + costOf(t).grain); return priceOf(d) * 100 <= income * (aim || s.economy!.treasury[f].coin > STEWARD_COIN.plenty ? AIM_FEED_PERCENT : STEWARD_FEED_PERCENT) && s.economy!.treasury[f].coin - costOf(t).coin >= 2 * priceOf(d); };
+  /** He can feed so many more every turn, with part of what comes in, and has two turns' grain money left. For an elite he spends as much as for a war aim: without that, Almadena's had one in 5 of 24 campaigns. */
+  const affords = (t: string): boolean => { const d = Math.max(0, deficit(l, s, f) + costOf(t).grain); return priceOf(d) * 100 <= income * (aim || isElite({ t }) || s.economy!.treasury[f].coin > STEWARD_COIN.plenty ? AIM_FEED_PERCENT : STEWARD_FEED_PERCENT) && s.economy!.treasury[f].coin - costOf(t).coin >= 2 * priceOf(d); };
   const attempt = (p: Place, t: string): boolean => { if (canTrain(l, s, p, t) !== true || !affords(t)) return false; s = train(l, s, p, t); return true; };
 
   for (const p of cities) {
