@@ -12,6 +12,8 @@ export class Session {
   S: BattleStateView;
   /** Sim seconds per real second; 0 is paused. */
   speed = 1;
+  /** The player is setting up his army, before the battle starts (#124). */
+  placing = false;
   /** The end screen has been shown for this battle. */
   endShown = false;
   /** Sim time when the battle ended, or -1. */
@@ -44,10 +46,16 @@ export class Session {
 
   get replaying(): boolean { return this.replay !== null; }
 
+  /** The player may select units and give orders: the battle has begun, or he is setting up his army. */
+  get commanding(): boolean { return this.S.started || this.placing; }
+
+  /** The same battle as it stood before anything was moved (#124). */
+  resetLayout(): void { if (!this.S.started) this.S = viewOf(SIM.init(this.config)); }
+
   /** Start a fresh battle with a new seed (or the URL seed). */
   reinit(): void {
     this.config = this.next();
-    this.S = viewOf(SIM.init(this.config)); this.endShown = false; this.overAt = -1;
+    this.S = viewOf(SIM.init(this.config)); this.endShown = false; this.overAt = -1; this.placing = false;
     this.battleNo++; this.replay = null; this.catchUp = null; this.record = null;
   }
 

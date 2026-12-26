@@ -16,10 +16,11 @@ import { h } from '../ui/aar/dom';
 import { mark, term } from '../ui/tip';
 import { $, $canvas } from './dom';
 import { createEngine, createLights, createScene } from './scene/scene';
-import { buildTerrain, buildTrees, groundMaterial } from './scene/terrain';
+import { buildTerrain, buildTrees, drawnGround, groundMaterial } from './scene/terrain';
 import { createMeshKit } from './scene/mesh-kit';
 import { buildCity } from './scene/walls';
 import { OrderMarker } from './scene/marker';
+import { ZoneMark } from './scene/zone';
 import { BattleCamera } from './camera/camera';
 import { CLEAR_FOOT, CLEAR_SADDLE } from './camera/first-person';
 import { Armies } from './soldiers/armies';
@@ -30,12 +31,13 @@ import { Hud } from './hud/hud';
 import { applySideCss, dressSides } from './hud/faction-colors';
 import { Minimap } from './hud/minimap';
 import { offerKeepWatching, showEnd, showStart, type BattleEnd } from './hud/overlays';
-import { createActions } from './input/actions';
+import { canSetUp, createActions } from './input/actions';
 import { installDefaultProfile } from './input/default-profile';
 import { installDesktopProfile } from './input/desktop-profile';
 import { HelpOverlay } from './input/help';
 import { installKeyboard, labelButtons } from './input/keyboard';
 import { InputPrefs } from './input/prefs';
+import { Placer } from './input/placer';
 import { startShown } from './hud/overlays';
 import { battlePage, closeBattlePage, mountBattlePage, whileOpen } from './page';
 import { Selection } from './selection';
@@ -104,6 +106,7 @@ export async function startBattleView(setup: BattleSetup = SANDBOX): Promise<Bat
   const sel = new Selection(state, active, () => !session.replaying);
   const banners = new Banners(scene, u => sel.has(u));
   const marker = new OrderMarker(scene, H);
+  const zoneMark = new ZoneMark(scene);
   const hud = new Hud(state, sel, me);
   const minimap = new Minimap(state, sel, () => camera.footprint());
   let deep: (x: number, z: number) => boolean = () => false, warn = 0;
@@ -115,20 +118,26 @@ export async function startBattleView(setup: BattleSetup = SANDBOX): Promise<Bat
   const prefs = new InputPrefs();
   // Orders are locked during a post-battle replay (issue #71): every action that would give an order
   // is wrapped before any profile reads the actions, and ReplayMode owns the replay's own buttons.
-  const actions = lockOrdersDuringReplay(createActions({ session, sel, hud, camera, minimap, marker, armies, banners, ordered: spots => {
+  const actions = lockOrdersDuringReplay(createActions({ session, sel, hud, camera, minimap, marker, armies, banners, placing: on => {
+    const zone = on ? session.S.zones?.[me] ?? null : null;
+    placer.cancel(); hud.showSetup(on); minimap.zone = zone; minimap.place();
+    if (zone) zoneMark.show(zone, land ? H : drawnGround(SIM.H)); else zoneMark.hide();
+  }, ordered: spots => {
     if (!ground) return;
     const at = spots.map(p => closed(p.x, p.z)).find(Boolean);
     if (at) hud.toast(at[1]);
     if (at || spots.some(p => [0, 1, 2, 3, 4, 5, 6, 7].some(k => closed(p.x + 26 * Math.cos(k * 0.785), p.z + 26 * Math.sin(k * 0.785))))) warn = 1.6;
   } }), session);
   const replay = new ReplayMode({ session, sel, hud, camera, armies, banners }, actions);
-  const touch = installDefaultProfile(actions, { canvas, scene, camera, session, sel, hud, minimap, prefs });
-  const desk = installDesktopProfile(actions, { canvas, scene, camera, session, sel, prefs, H, closed });
+  const placer = new Placer(actions, { canvas, scene, camera, session, sel, H, closed });
+  const touch = installDefaultProfile(actions, { canvas, scene, camera, session, sel, hud, minimap, prefs, placer });
+  const desk = installDesktopProfile(actions, { canvas, scene, camera, session, sel, prefs, placer, H, closed });
   const help = new HelpOverlay(prefs);
   const visible = (id: string): boolean => { const el = document.getElementById(id); return !!el && !el.classList.contains('hide'); };
   const keyboard = installKeyboard({
     act: actions, sel,
-    live: () => session.S.started && !startShown(),
+    live: () => session.commanding && !startShown(),
+    dropHeld: () => { const held = placer.active; if (held) { touch.reset(); desk.reset(); } return held; },
     blocked: () => paused || visible('briefOv') || visible('aarOv'),
     helpOpen: () => help.isOpen(), toggleHelp: () => help.toggle(), closeHelp: () => help.close(),
     formationOpen: () => visible('fmenu'),
@@ -182,10 +191,11 @@ export async function startBattleView(setup: BattleSetup = SANDBOX): Promise<Bat
     sound.frame(dt); // before armies.frame, which empties S.dead and S.newStuck
     armies.frame(S);
     banners.frame(H, active, eye ? EYE_BANNERS : camera.radius, S.t, eye?.unit);
+    placer.frame(); if (session.placing) zoneMark.warn(placer.outside || desk.outside());
     hud.showFirstPerson(camera.riding);
     marker.frame(dt);
     // What no formation can enter is marked while the player sends units somewhere (#229).
-    if (land) { warn -= dt; land.mark(S.started && !S.over && !session.replaying && sel.ready().length > 0 && (warn > 0 || desk.warns())); land.frame(dt); }
+    if (land) { warn -= dt; land.mark(session.placing || (S.started && !S.over && !session.replaying && sel.ready().length > 0 && (warn > 0 || desk.warns()))); land.frame(dt); }
     hud.frame(dt);
     hudT -= dt; if (hudT <= 0) { hudT = 0.2; hud.update(); minimap.place(); replay.update(); }
     minimap.frame(dt);
@@ -208,11 +218,12 @@ export async function startBattleView(setup: BattleSetup = SANDBOX): Promise<Bat
   const draw = (): void => scene.render(), fit = (): void => { engine.resize(); camera.fitFov(); minimap.place(); };
   engine.runRenderLoop(draw);
   window.addEventListener('resize', fit, whileOpen());
+  $('bSetup').hidden = !canSetUp(session);
   $('loading').remove(); showStart();
 
   // Hook for QA scripts (scripts/qa/visual.ts) and debugging in the browser console.
   (window as unknown as { __battle: unknown }).__battle = {
-    get S() { return session.S; }, scene, cam: camera.cam, SIM, setSpeed: actions.setSpeed, begin: actions.begin,
+    get S() { return session.S; }, scene, cam: camera.cam, SIM, setSpeed: actions.setSpeed, begin: actions.begin, get placing() { return session.placing; }, selected: () => sel.all().map(u => u.id),
     get land() { return ground && { id: ground.site.field, map: ground.site.map, H, closed }; },
     profile: () => prefs.profile, project: (x: number, y: number, z: number) => camera.project(x, y, z),
     get inside() { return camera.riding; }, get ground() { const e = camera.eye; return e && [e.x, e.z, e.yaw]; },
@@ -230,6 +241,7 @@ export async function startBattleView(setup: BattleSetup = SANDBOX): Promise<Bat
       paused = on;
       page.root.style.visibility = on ? 'hidden' : ''; page.root.inert = on;
       sound.quiet(on);
+      touch.reset(); desk.reset(); // nothing stays in hand under the menu
       if (on) engine.stopRenderLoop(draw); else { fit(); engine.runRenderLoop(draw); }
     },
     close() {

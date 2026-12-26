@@ -1,5 +1,6 @@
 // The ghost blocks shown while the player right-drags a line (issue #62): one translucent block per
 // selected unit, where it will stand, with a brighter bar along its front rank. Drawing only.
+// Also shown while he drags units to their places before a battle (#124).
 import type { Scene } from '@babylonjs/core/scene';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
@@ -7,6 +8,7 @@ import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import type { Placement } from './formation-drag';
 
+const GOLD = new Color3(1, 0.85, 0.45), EMBER = new Color3(0.93, 0.42, 0.17);
 interface Ghost { body: Mesh; front: Mesh }
 
 /** Depth of the front-rank bar, metres. */
@@ -20,7 +22,7 @@ export class DragPreview {
   constructor(private readonly scene: Scene, private readonly H: (x: number, z: number) => number) {
     const mat = (name: string, alpha: number): StandardMaterial => {
       const m = new StandardMaterial(name, scene);
-      m.emissiveColor = new Color3(1, 0.85, 0.45); m.diffuseColor = Color3.Black(); m.specularColor = Color3.Black();
+      m.emissiveColor = GOLD; m.diffuseColor = Color3.Black(); m.specularColor = Color3.Black();
       m.disableLighting = true; m.alpha = alpha; m.backFaceCulling = false;
       return m;
     };
@@ -40,8 +42,9 @@ export class DragPreview {
     return g;
   }
 
-  /** Show one ghost per placement and hide the rest. Drawn over the soldiers so it never hides in a crowd. */
-  show(ps: readonly Placement[]): void {
+  /** Show one ghost per placement and hide the rest. Drawn over the soldiers so it never hides in a crowd. `out`: the pointer is where they cannot go. */
+  show(ps: readonly Placement[], out = false): void {
+    this.bodyMat.emissiveColor = this.frontMat.emissiveColor = out ? EMBER : GOLD;
     ps.forEach((p, i) => {
       const g = this.ghost(i), fx = Math.sin(p.face), fz = Math.cos(p.face), rx = fz, rz = -fx;
       const hw = p.width / 2, hd = p.depth / 2;

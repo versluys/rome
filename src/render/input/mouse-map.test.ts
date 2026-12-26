@@ -94,6 +94,12 @@ describe('drags', () => {
     expect(dragMode(2, base)).toBe('line');
     expect(dragMode(2, { ...base, canLine: false })).toBe('rotate');
   });
+  it('while he sets up his army, a left drag that begins on a unit of his moves it (#124)', () => {
+    expect(dragMode(0, { ...base, own: true })).toBe('place');
+    expect(dragMode(0, { ...base, own: false })).toBe('box');
+    expect(dragMode(0, { ...base, own: true, ctrl: true })).toBe('rotate');
+    expect(dragMode(2, { ...base, own: true })).toBe('line');
+  });
   it('middle drag pans; Alt drag and Ctrl + left drag turn the view', () => {
     expect(pressMode(1, { alt: false, ctrl: false })).toBe('pan');
     expect(pressMode(1, { alt: true, ctrl: false })).toBe('rotate');

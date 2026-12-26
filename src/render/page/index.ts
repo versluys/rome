@@ -32,7 +32,7 @@ export function closeBattlePage(): void {
   page = null;
   end.abort();
   p.root.remove();
-  document.body.classList.remove('desk', 'fpv', 'replaying');
+  document.body.classList.remove('desk', 'fpv', 'replaying', 'placing');
 }
 
 /** The open battle page. */

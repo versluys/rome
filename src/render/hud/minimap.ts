@@ -1,6 +1,7 @@
 // Minimap and full map: shaded terrain, every soldier as a dot, icons for mounted units, the
 // battlefield edge and the camera's view. Drawing only; taps are handled in src/render/input/.
 import { SIM } from '../../sim';
+import type { DeployZone } from '../../shared/battle';
 import { $, $canvas } from '../dom';
 import type { Selection } from '../selection';
 import { bannerHolder, type BattleStateView } from '../sim-view';
@@ -29,6 +30,9 @@ export class Minimap {
 
   constructor(private readonly state: () => BattleStateView, private readonly sel: Selection, private readonly footprint: () => [number, number][]) {}
 
+  /** Where the player may set up his army, while he does (#124). */
+  zone: DeployZone | null = null;
+
   private terrainImg(n: number): HTMLCanvasElement {
     const hit = this.tCache.get(n); if (hit) return hit;
     const H = SIM.H, paint = this.paint, c = document.createElement('canvas'); c.width = c.height = n;
@@ -51,6 +55,10 @@ export class Minimap {
     g.drawImage(this.terrainImg(Math.min(512, W)), 0, 0, W, W);
     const [ex0, ez0] = toMap(-SIM.HALF, SIM.HALF, W), [ex1, ez1] = toMap(SIM.HALF, -SIM.HALF, W);
     g.strokeStyle = 'rgba(20,16,10,.45)'; g.lineWidth = Math.max(1, W / 200); g.setLineDash([W / 60, W / 80]); g.strokeRect(ex0, ez0, ex1 - ex0, ez1 - ez0); g.setLineDash([]);
+    if (this.zone) {
+      const [x, y] = toMap(this.zone.x1, this.zone.z2, W), [x1, y1] = toMap(this.zone.x2, this.zone.z1, W);
+      g.fillStyle = 'rgba(255,212,115,.16)'; g.fillRect(x, y, x1 - x, y1 - y); g.strokeStyle = '#ffd473'; g.lineWidth = Math.max(1.4, W / 110); g.strokeRect(x, y, x1 - x, y1 - y);
+    }
     // The compass lies on the ground, under the men, in the corner where the fewest of them come.
     if (this.facing !== null) { const full = cv.id === 'mmBigC', r = full ? Math.min(W * 0.075, 34 * dpr) : W * 0.095, at = r * 1.62 + (full ? W * 0.035 : W * 0.03); drawRose(g, at, W - at, r, this.facing, full); }
     // A city's wall (#301): a clay line with a dark edge, a color no army has. Its ends are cut square, so that the gate stays a gap.
