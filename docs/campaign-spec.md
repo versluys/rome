@@ -423,6 +423,10 @@ Before the books are closed at the end of a turn (`src/campaign/treasurer.ts`), 
 5. **He trains what his armies are short of:** first his two armies of the start, then a third as big as the main one. At his seat first, then at his border post, then in his largest capitals. He stops when the grain he has to buy for all of them would cost more than 40 in 100 of the coin that comes in.
 6. **Men over the garrison come out as an army** once there are 200, as before, and go to their post. Two armies of his in one of his cities become one, as long as it has no more units than his main army started with.
 
+## The list of forces
+
+#341. Eric, Dec 25: a window with the full state of his armies, with generals, places and troops, and what is in garrison. The rules side is `forces` in `src/campaign/forces.ts`: each man of the player's once, in an army, aboard a ship or inside a place. Armies under a general come first, then by men. Places come with nobody inside too, at the end. It tells only of his own.
+
 ## Ships
 
 Spiral 5, first slice (#316). Eric, Dec 24: "Set up subagents to start working on spiral 5 (naval)". Rules only: nothing is drawn, no panel asks for it. **Not in it:** trade fleets, cities on islands and remote coast, naval supply, the lake fleet on Lake Pend Oreille.

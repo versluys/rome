@@ -21,6 +21,7 @@
 //   trade.ts     what the player sees of all that, and whom he sells to
 //   season.ts    end of turn
 //   generals.ts  a new general every year or two
+//   forces.ts    all he has under arms, for the armies window
 //   stewards.ts  who moves the other factions' armies
 //   treasurer.ts how a steward taxes, feeds and recruits
 //   ships.ts     the types of warship, as plain data
@@ -35,6 +36,7 @@
 import { FACTION_NAMES, type CampaignArmy, type CampaignOrder, type CampaignState, type CreateCampaign, type OrderResult, type SeaOrder } from '../shared/campaign';
 import { armyById, enemies, farBigger, fitMen, strongest, withArmy } from './armies';
 import { leaderOf, led, named } from './commanders';
+import { forces } from './forces';
 import { battleArmies, battleWalls, settle } from './battles';
 import { realm, warn, withEconomy } from './economy';
 import { allShips, fleets, harbors, ownFleet, shipwork, sighted, takeOn } from './fleets';
@@ -182,6 +184,7 @@ export const createCampaign: CreateCampaign = world => {
     realm: s => realm(land, withEconomy(land, fitMen(s))),
     city: (s, place) => city(land, withEconomy(land, fitMen(s)), place),
     summary: s => ({ faction: s.player, ...(s.heir && { heir: s.heir }), turn: s.turn, regions: Object.values(s.regions).filter(f => f === s.player).length, won: s.won, lost: s.lost }),
+    forces: s => forces(land, fitMen(s)),
     hash: hashState,
     sea: {
       fleets: s => fleets(land, s),
