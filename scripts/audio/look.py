@@ -4,10 +4,15 @@
 
 For each one: does its page say CC0, how long is it, and what single sounds are in it, with their time,
 length, level, middle of the spectrum, share of energy from 500 Hz to 4 kHz, and pitch if it has one.
-Writes nothing to assets/audio/. Put the numbers to look at in CANDIDATES."""
+Writes nothing to assets/audio/. Put the numbers to look at in CANDIDATES. The target `search` lists what
+Freesound has under CC0 for each line of SEARCHES, so that candidates can be found from the workflow too."""
 import hashlib
+import html as markup
 import re
+import sys
 import time
+import urllib.parse
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 
@@ -15,18 +20,39 @@ import dsp
 from dsp import SR
 from sources import get
 
-CANDIDATES = {
-    "horses": [547967, 527430, 583261, 175356, 564628, 347036, 275388],
-    "blow": [211450, 369711, 343164, 325267, 325271, 250539, 389811, 504626, 346695, 266346, *range(569714, 569724)],
-    "drops": [587443, 344420, 477435, 830152, 204363],
-    "crowd": [521830, 521831, 521832, 101871, 395583, 491405, 173945, 173944, 435716, 57204, 274510, 391364, 214147, 324756],
-    "one man": [325548, 556976, 221544, 128227, 610998, 256603, 218895, 257706, 527737, 511023, 474651, 319139, 342229, 460036, 877934, 427972, 839522, 874593, *range(547198, 547210)],
-    "bows": [394180, 394178, 384918, 384917, 384916, 384915, 536068, 222608, 534945, 534948],
-    "arrows": [388036, 384908, 384909, 384910, 384911, 384912, 384913, 384914, 521242, 321129, 708223, 179996, 174633, 79391, 427823, 352719, 60013, 788990],
-    "running": [612143, 361172, 326640, 719572],
-    "wind": [146436, 215853, 620099, 620100, 666175, 454364, 843069, 845415],
+CANDIDATES = {          # those of Spiral 4, the campaign map, third round. The first two, and the lists for the battle, are in git
+    "river": [414905, 394097, 588180, 831414, 454154, 557170, 869104],
+    "flocks": [583401, 192035, 234879, 87306, 755876, 88423, 613869, 703642],
+    "boats": [478973, 509322, 588308, 265553, 252670, 851577],
+    "anvil": [137836, 321889, 640197, 254370, 434339, 363169],
+    "carts": [518790, 443055, 36139, 36140, 173121],
+    "creaks": [397620, 577648, 541322, 478667, 726217],
+    "storm": [706466, 857837, 868990],
 }
-WHOLE = ("horses", "crowd", "running", "wind")          # these get a line of levels over time as well
+WHOLE = ("wind", "winter", "forest", "surf", "storm", "river", "flocks", "boats", "carts")          # long recordings: judged by their steadiest stretch
+BANDS = ((100, 400), (400, 1200), (1200, 3500), (3500, 9000))
+SEARCHES = """horse walk|horse hooves|hooves|horse walking|cow walking|cows|wagon|cart wheel|wheelbarrow wood|cart gravel|rowboat|rowing|paddle water|water splash small|wood creak|rope creak|boat creak
+wood stress creak|wind grass|wind mountain|wind bare trees|snowstorm|arctic wind|wind plains prairie|axe chopping wood|hammer nail wood|wood knock|wooden box hit|medieval village|old market people|crowd murmur outdoor|waves distance|wind conifers|raven call""".replace("\n", "|").split("|")
+
+
+def search():
+    for q in SEARCHES:
+        print(f"\n### {q}", flush=True)
+        try:
+            page = get("https://freesound.org/search/?" + urllib.parse.urlencode({"q": q, "f": 'license:"Creative Commons 0"', "s": "Downloads (most first)"})).decode("utf8", "replace")
+        except Exception as e:
+            print(f"  {type(e).__name__}: {e}")
+            continue
+        starts = [m.start() for m in re.finditer(r'<div[^>]*data-sound-id="', page)]
+        if not starts:
+            print("  no results read; the page has", len(page), "characters")
+        for a, b in zip(starts, starts[1:] + [len(page)]):
+            tag = page[a:page.index(">", a)]
+            at = lambda k: (re.search(rf'data-{k}="([^"]*)"', tag) or [0, "?"])[1]
+            user = re.search(r"/(\d+)_(\d+)-", at("mp3"))
+            words = " ".join(markup.unescape(re.sub(r"<[^>]+>|\{[^}]*\}", " ", page[a:b])).split())
+            print(f"  {at('sound-id')} u{user[2] if user else '?'} {at('duration')[:7]} s | {markup.unescape(at('title'))} | {words[-420:] if b == len(page) else words[:420]}")
+        time.sleep(3)
 
 
 def pitch_of(x):
@@ -34,8 +60,8 @@ def pitch_of(x):
     k = int(0.06 * SR)
     if len(x) < 2 * k:
         return 0, 0.0
-    e = np.convolve(x ** 2, np.ones(k), "valid")
-    i = min(int(np.argmax(e)), len(x) - k)
+    e = np.diff(np.cumsum(np.concatenate([[0], x ** 2]))[::k])          # level of each 0.06 s
+    i = min(int(np.argmax(e)) * k, len(x) - k)
     y = x[i:i + k] - x[i:i + k].mean()
     a = np.correlate(y, y, "full")[k - 1:] / (np.sum(y ** 2) + 1e-12)
     lo, hi = SR // 700, SR // 70
@@ -64,12 +90,74 @@ def events(x, gap=0.12):
     return [(a * k, (b + 1) * k, float(e[a:b + 1].max())) for a, b in out if b - a >= 1]
 
 
+def levels(x):
+    """Level in dB of each quarter second in each of BANDS."""
+    k = SR // 4
+    out = []
+    for lo, hi in BANDS:
+        y = dsp.filt(dsp.filt(x, "highpass", lo, 3), "lowpass", hi, 3)
+        out.append(10 * np.log10((y[:len(y) // k * k].reshape(-1, k) ** 2).mean(1) + 1e-12))
+    return np.array(out)
+
+
+def stands_out(x):
+    """How far the loudest quarter second of a bed of sound rises over its usual level, in each band, in dB: a
+    moment that rises far is one the ear will know again when a loop comes round."""
+    e = levels(x)
+    return [round(float(v), 1) for v in e.max(1) - np.median(e, 1)]
+
+
+def steadiest(x, seconds=26, step=2.0, best=3):
+    """The stretches of a long recording in which nothing stands out: start, worst rise in each band, spread."""
+    e, n, got = levels(x), int(seconds * 4), []
+    for i in range(0, max(1, e.shape[1] - n), int(step * 4)):
+        w = e[:, i:i + n]
+        rise = w.max(1) - np.median(w, 1)
+        got.append((float(rise.max() + np.std(w, 1).mean()), i / 4, [round(float(v), 1) for v in rise], round(float(np.std(w, 1).mean()), 1)))
+    got.sort()
+    out = []
+    for g in got:
+        if all(abs(g[1] - o[1]) > seconds / 2 for o in out):
+            out.append(g)
+    return out[:best]
+
+
+def ringing(x):
+    """The frequencies over 300 Hz that stand most over their neighbours: a hum, a cricket, a bird."""
+    from scipy import ndimage, signal
+    f, p = signal.welch(x, SR, nperseg=8192)
+    d = 10 * np.log10(p + 1e-20)
+    d = d - ndimage.median_filter(d, 61)
+    d[(f < 300) | (f > 10000)] = -99
+    return [(round(float(f[i])), round(float(d[i]), 1)) for i in np.argsort(d)[::-1][:2]]
+
+
+def fetch(n, cache):
+    """Page and preview of one recording, kept in the cache. Freesound is slow to answer a runner, so `look` asks for three at a time."""
+    t = time.time()
+    try:
+        html = get(f"https://freesound.org/s/{n}/").decode("utf8", "replace")
+        m = re.search(rf"previews/\d+/{n}_(\d+)-", html)
+        f = cache / "freesound" / f"{n}.mp3"
+        if m and "creativecommons.org/publicdomain/zero/" in html and not f.exists():
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_bytes(get(f"https://cdn.freesound.org/previews/{n // 1000}/{n}_{m[1]}-hq.mp3"))
+    except Exception as e:
+        return e
+    print(f"  fetched {n} in {time.time() - t:.0f} s", flush=True)
+    return html
+
+
 def look(cache):
+    with ThreadPoolExecutor(3) as pool:
+        pages = {n: pool.submit(fetch, n, cache) for ids in CANDIDATES.values() for n in ids}
     for group, ids in CANDIDATES.items():
         print(f"\n### {group}", flush=True)
         for n in ids:
             try:
-                html = get(f"https://freesound.org/s/{n}/").decode("utf8", "replace")
+                html = pages[n].result()
+                if isinstance(html, Exception):
+                    raise html
                 free = "creativecommons.org/publicdomain/zero/" in html
                 m = re.search(rf"previews/\d+/{n}_(\d+)-", html)
                 title = re.search(r"<title>(.*?)</title>", html, re.S)
@@ -79,20 +167,20 @@ def look(cache):
                 if not free or not m:
                     continue
                 f = cache / "freesound" / f"{n}.mp3"
-                if not f.exists():
-                    f.parent.mkdir(parents=True, exist_ok=True)
-                    f.write_bytes(get(f"https://cdn.freesound.org/previews/{n // 1000}/{n}_{m[1]}-hq.mp3"))
-                    time.sleep(1)
                 x = dsp.load(f)
                 print(f"  sha {hashlib.sha256(f.read_bytes()).hexdigest()} | {len(x) / SR:.2f} s | peak {20 * np.log10(np.abs(x).max() + 1e-9):.1f} dB | middle, share: {about(x)}")
-                ev = events(x)
+                if group in WHOLE:
+                    x = x[:420 * SR]
+                    e = levels(x)
+                    print("  bands, dB:", [round(float(v)) for v in np.median(e, 1)], "| rings at [Hz, dB]:", ringing(x), "| steadiest [score, at s, rise by band, spread]:", steadiest(x))
+                ev = events(x) if len(x) < 200 * SR else []
                 print(f"  {len(ev)} sounds [at s, length s, dB, middle Hz, share %, pitch Hz, clear]:")
-                rows = [f"{a / SR:.2f} {(b - a) / SR:.2f} {db:.0f} {about(x[a:b])[0]} {about(x[a:b])[1]} {pitch_of(x[a:b])[0]} {pitch_of(x[a:b])[1]}" for a, b, db in ev[:60]]
+                rows = ["{:.2f} {:.2f} {:.0f} {} {} {} {}".format(a / SR, (b - a) / SR, db, *about(x[a:min(b, a + 3 * SR)]), *pitch_of(x[a:min(b, a + 3 * SR)])) for a, b, db in ev[:36]]
                 for i in range(0, len(rows), 5):
                     print("   " + " | ".join(rows[i:i + 5]))
                 if group in WHOLE:
                     k = SR // 2
-                    print("  each half second, dB and middle Hz: " + " ".join(f"{10 * np.log10(np.mean(x[i:i + k] ** 2) + 1e-12):.0f}/{about(x[i:i + k])[0]}" for i in range(0, min(len(x) - k, 120 * k), k)))
+                    print("  each half second, dB and middle Hz: " + " ".join(f"{10 * np.log10(np.mean(x[i:i + k] ** 2) + 1e-12):.0f}/{about(x[i:i + k])[0]}" for i in range(0, min(len(x) - k, 80 * k), k)))
             except Exception as e:
                 print(f"  {n}: {type(e).__name__}: {e}")
-            time.sleep(1.5)
+            sys.stdout.flush()
