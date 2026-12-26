@@ -1,6 +1,5 @@
 // The panels over the map (#306): which one is open, and what happens after an order. An order goes to the engine
 // at once, and the page is drawn anew in place from what the engine says then.
-import { TYPES } from '../data/units';
 import type { Kit } from '../shared/battle';
 import { BUILDINGS, FACTION_NAMES, type Building, type CampaignUnit, type CampaignView, type ForceView, type HouseOrder, type PlaceId } from '../shared/campaign';
 import { armiesPage } from './armies';
@@ -10,7 +9,7 @@ import type { Question } from './dialog';
 import { holding, holdings, many, num } from './household';
 import type { Page } from './page';
 import { realmPage } from './realm';
-import { kitOf, type Piece } from './smiths';
+import { kitOf, listed, type Piece } from './smiths';
 import { tradeOf } from './trade';
 
 export interface HouseUi {
@@ -24,13 +23,17 @@ export interface HouseUi {
   ask(q: Question<'yes'>): Promise<'yes' | null>;
 }
 
+/** What does not come back when a training is stopped late: "The coin, the bronze and the arms do not." */
+function lost(bronze: boolean, kit: Kit | undefined): string {
+  const all = ['coin', ...(bronze ? ['the bronze'] : []), ...(kit?.arms ? ['the arms'] : []), ...(kit?.armor ? ['the armor'] : [])];
+  return `The ${listed(all)} ${all.length > 1 ? 'do' : 'does'} not.`;
+}
 /** A way that leads to a part of a page, and not to its top. */
 const WAYS: ReadonlySet<string> = new Set(['building', 'growth', 'tax', 'arming', 'trade']);
 /** A window of its own beside the pages of the cities and the realm: all his armies (#341), or the supply chain (#359). */
 type Window = 'armies' | 'arsenal';
 /** A page he came from. `key`: the button that led on, where the keyboard goes when he is back. */
 interface Behind { readonly win: Window | null; readonly at: PlaceId | null; readonly key?: string }
-type Shows = CampaignView;
 
 export class House {
   private at: PlaceId | null = null;
@@ -47,6 +50,9 @@ export class House {
   private kit: Kit = {};
   /** All who can be armed in the open city are listed. */
   private allArmed = false;
+  /** The piece a gap sent him here for, and what the last tap on arms or armor did. */
+  private armFirst: Piece | null = null;
+  private armed = '';
   /** What he looks at in the supply chain. */
   private step: Step | null = null;
   /** What is unfolded in that window, and the empty town he picked. Kept while he looks at a city. */
@@ -96,7 +102,11 @@ export class House {
     // From the arsenal straight to the foundry or forge there.
     this.building = BUILDINGS.find(b => key === `building:${b}`) ?? null;
     this.allArmed = false;
-    this.ui.show(this.page(view), key, key !== undefined && (back || this.building !== null || WAYS.has(key)));
+    this.armed = '';
+    // From a gap to the very unit it names: the engine arms that one first.
+    const piece = key === 'arming:arms' ? 'arms' : key === 'arming:armor' ? 'armor' : null, first = piece && place !== null ? view.books.city(place)?.equipAll?.[piece]?.units[0] : undefined;
+    this.armFirst = piece;
+    this.ui.show(this.page(view), first === undefined ? key : `${key}:${first}`, key !== undefined && (back || piece !== null || this.building !== null || WAYS.has(key)));
   }
 
   private order(o: HouseOrder, see?: string): void {
@@ -107,14 +117,19 @@ export class House {
     this.ui.again(this.page(view), see);
   }
 
-  /** Arms or armor for units that stand there. When there is not enough for all of them, the first ones get theirs. */
+  /** Everybody of his who stands at a place: the garrison, and his armies there. */
+  private present(view: CampaignView, place: PlaceId): readonly CampaignUnit[] {
+    const at = view.books.places().get(place), s = view.state();
+    return [...(at?.garrison?.units ?? []), ...s.armies.filter(a => a.faction === s.player && a.hex === at?.hex).flatMap(a => a.units)];
+  }
+  /** Arms or armor for units that stand there. For all of them together the engine says whom it reaches. */
   private equip(units: readonly number[], piece: Piece): void {
     const view = this.ui.view(), place = this.at;
     if (!view || place === null) return;
-    const give = (us: readonly number[]): true | string => view.keep({ kind: 'equip', place, units: us, kit: kitOf([piece]) }), all = give(units);
-    let some = 0;
-    if (all !== true && units.length > 1) while (some < units.length && give([units[some]!]) === true) some++;
-    this.wrong = all === true || some ? '' : all;
+    const { equip } = view.books.city(place) ?? {}, who = this.present(view, place), need = units.reduce((n, id) => n + (equip?.[id]?.find(k => k.piece === piece)?.need ?? 0), 0), names = units.flatMap(id => who.find(u => u.id === id)?.name ?? []);
+    const done = view.keep({ kind: 'equip', place, units, kit: kitOf([piece]) });
+    this.wrong = done === true ? '' : done;
+    this.armed = done === true ? `${num(need)} ${piece} went to ${names.length > 3 ? `${names.slice(0, 2).join(', ')} and ${num(names.length - 2)} more` : listed(names)}.` : '';
     this.ui.again(this.page(view));
   }
   private draw(see?: string): void { const view = this.ui.view(); if (view) this.ui.again(this.page(view), see); }
@@ -171,15 +186,20 @@ export class House {
     this.ui.view()?.showForce?.({ kind: f.kind, hex: f.hex, ...(f.id !== undefined && { id: f.id }) });
   }
 
-  private arsenalPage(view: Shows): Page {
-    const { player } = view.state(), trade = tradeOf(view), chain = trade?.chain?.(), places = view.books.places(), at = new Map([...places.values()].map(p => [p.hex, p.id])), forces = view.books.forces, army = (hex: string) => forces?.().find(f => f.kind === 'army' && f.hex === hex);
+  private arsenalPage(view: CampaignView): Page {
+    const { player } = view.state(), trade = tradeOf(view), chain = trade?.chain?.(), places = view.books.places(), at = new Set([...places.values()].map(p => p.hex)), forces = view.books.forces, army = (hex: string) => forces?.().find(f => f.kind === 'army' && f.hex === hex);
     return arsenalPage({
       player, places, ...(chain && { chain }), ...(trade && { trade }), bronzeMen: holdings(view, player).some(x => x.city.offers.some(o => o.bronze)), step: this.step, pick: step => { this.step = this.step === step ? null : step; this.draw('arsenal:step'); },
       city: (place, from, part) => this.into(place, from, part), realm: (from, part) => this.into(null, from, part),
       ...(forces && { armies: from => { this.behind.push({ win: 'arsenal', at: null, key: from }); this.toWindow('armies'); } }),
       // A hex with a place or an army of his on it can be shown today, any other one once the map offers it.
       shows: hex => !!view.showHex || (!!view.showForce && (at.has(hex) || army(hex) !== undefined)),
-      show: hex => { const f = army(hex); this.clear(); this.ui.leave(); const v: Shows | null = this.ui.view(); if (v?.showForce && (f || at.has(hex))) v.showForce(f && !at.has(hex) ? { kind: 'army', id: f.id!, hex } : { kind: 'garrison', hex }); else v?.showHex?.(hex); },
+      show: (hex, key) => {
+        const f = army(hex), here = { behind: this.behind, step: this.step };
+        this.clear(); this.ui.leave();
+        if (view.showHex) view.showHex(hex, () => { this.behind = here.behind; this.step = here.step; this.toWindow('arsenal', key); });
+        else view.showForce?.(f && !at.has(hex) ? { kind: 'army', id: f.id!, hex } : { kind: 'garrison', hex });
+      },
     });
   }
 
@@ -188,11 +208,9 @@ export class House {
     const chain = trade?.chain, arsenal = chain && ((from: string) => this.arsenal(from));
     const realm = view.books.realm(), go = (place: PlaceId | null, key?: string) => this.go(place, key);
     if (!here) { this.at = null; return realmPage({ player, realm, all, places: view.books.places(), ...(trade && { trade }), wrong: this.wrong, order, go, ...(arsenal && { arsenal }), ...(view.books.forces && { armies: () => this.armies() }) }); }
-    // Generals last: when arms run short, the men get theirs first.
-    const leads = (u: CampaignUnit): number => Number(TYPES[u.t as keyof typeof TYPES]?.cls === 'cap'), present = [...(here.at.garrison?.units ?? []), ...view.state().armies.filter(a => a.faction === player && a.hex === here.at.hex).flatMap(a => a.units)].sort((a, b) => leads(a) - leads(b));
     return cityPage({ here, all, realm, ...(trade && { trade }), wrong: this.wrong, order, go, picked: this.picked, pick: us => this.pick(us), sendOut: () => this.sendOut(), dismiss: u => void this.dismiss(u), cancel: (id, name) => void this.cancel(id, name),
       building: this.building, look: (b, jump) => this.look(b, jump), erect: b => this.erect(b), grow: () => this.grow(), toGrowth: () => this.toGrowth(), abandon: () => void this.abandon(),
-      kit: this.kit, pickKit: k => { this.kit = k; this.draw(); }, present, equip: (us, p) => this.equip(us, p), allArmed: this.allArmed, unfoldArming: () => { this.allArmed = true; this.draw(); }, ...(arsenal && { arsenal }) });
+      kit: this.kit, pickKit: k => { this.kit = k; this.draw(); }, present: this.present(view, here.at.id), equip: (us, p) => this.equip(us, p), armed: this.armed, ...(this.armFirst && { armFirst: this.armFirst }), allArmed: this.allArmed, unfoldArming: () => { this.allArmed = true; this.draw(); }, ...(arsenal && { arsenal }) });
   }
 
   private async dismiss(u: CampaignUnit): Promise<void> {
@@ -203,7 +221,7 @@ export class House {
     const view = this.ui.view(), place = view && this.at !== null ? view.books.places().get(this.at) : undefined, c = place && holding(view!, place)?.city, t = c?.training.find(x => x.id === id);
     if (!c || !t) return;
     const offer = c.offers.find(o => o.t === t.t), fresh = offer?.turns === t.turnsLeft;
-    if (fresh || await this.ui.ask({ title: `Stop training the ${name}?`, body: [`The men come back. The coin ${offer?.bronze ? 'and the bronze do' : 'does'} not.`], buttons: [{ value: 'yes', label: 'Stop training', look: 'danger' }] }) === 'yes') this.order({ kind: 'cancel', training: id });
+    if (fresh || await this.ui.ask({ title: `Stop training the ${name}?`, body: [`The men come back. ${lost(!!offer?.bronze, t.kit)}`], buttons: [{ value: 'yes', label: 'Stop training', look: 'danger' }] }) === 'yes') this.order({ kind: 'cancel', training: id });
   }
   /** The same for a building and for growing: begun this turn, its coin comes back. */
   private async abandon(): Promise<void> {

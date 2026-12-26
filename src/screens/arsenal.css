@@ -64,8 +64,11 @@
 .sierra .smithy.works .art{background:linear-gradient(#FFF5E0,var(--light) 45%,var(--gold))}
 .sierra .smithy.still .art{background:linear-gradient(var(--gold),#7A6A4A)}
 .sierra .smithy.still .tag{background:repeating-linear-gradient(135deg,rgb(238 106 44/.2) 0 5px,transparent 5px 11px),rgb(16 18 24/.92)}
+.sierra.sierra>:not(.room) :is(.smithy.full .art,.under .site-pic.full,.tile.full>.site-pic,.site.full>.site-pic){background:linear-gradient(var(--light),var(--gold))}
+.sierra .smithy.full b.none{color:var(--light)}
 .sierra .smithy.rises .art{background:linear-gradient(#FFE9B8,var(--light) 35%,var(--ember))}
 .sierra .smithy.still b.none,.sierra .node.dry b.none{color:#F49B6B}
+.sierra .mine .spilt{color:#F49B6B;font-size:15px;line-height:1}
 .sierra .coming{display:inline-flex;align-items:center;gap:3px;font-size:15px;color:var(--light)}
 .sierra .coming .cart{width:20px;height:16px}
 .sierra .ranks{display:block;width:calc(var(--art)*2);height:calc(var(--art)*1.3);background:linear-gradient(90deg,var(--gold) var(--p),#737C95 var(--p))!important;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
@@ -74,7 +77,11 @@
 .sierra .share small{font-size:15px;color:var(--quiet)}
 .sierra .node .long{display:none}
 
-.sierra .yields{position:absolute;right:2%;top:5%;display:flex;flex-wrap:wrap;align-items:baseline;gap:0;font:600 17px/1.1 Cinzel,Georgia,serif;color:var(--gold);white-space:pre;text-shadow:0 1px 4px #0C0E14}
+.sierra .told{position:absolute;right:2%;top:12px;display:flex;flex-direction:column;align-items:flex-end;gap:5px;width:50%;pointer-events:none}
+.sierra .word{pointer-events:auto;display:flex;flex-direction:row;justify-content:flex-start;gap:12px;max-width:100%;padding:3px 12px 4px 14px;text-align:left;font-weight:500;font-size:15px;line-height:1.16}
+.sierra .word .seal{flex:none;width:18px;height:18px;font-size:14px}
+.sierra .top.house.arsenal{z-index:3}
+.sierra .yields{margin:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:0;font:600 17px/1.1 Cinzel,Georgia,serif;color:var(--gold);white-space:pre;text-shadow:0 1px 4px #0C0E14}
 .sierra .yields b{font:700 26px/1 "Alegreya Sans",system-ui,sans-serif;color:var(--light)}
 .sierra .yields small{margin-left:6px;font:500 15px/1 "Alegreya Sans",system-ui,sans-serif;color:var(--quiet)}
 .sierra .yields.none{color:#8A92A8}
@@ -107,6 +114,11 @@
 .sierra.sierra>:not(.room) .under .site-pic{background:linear-gradient(var(--light),var(--gold) 55%,var(--ember))}
 .sierra.sierra>:not(.room) .under .site-pic.still{background:#737C95}
 .sierra.sierra>:not(.room) .under .site-pic.copper{background:linear-gradient(#FFB27F,#E2622B)}.sierra.sierra>:not(.room) .under .site-pic.tin{background:linear-gradient(#F4EEE4,#A9A3BC)}.sierra.sierra>:not(.room) .under .site-pic.iron{background:linear-gradient(#C6D1EE,#6F7DA6)}
+.sierra .under .turns{flex:none;display:grid;place-items:center;width:30px;height:30px;border:2px solid var(--gold);border-radius:50%;color:var(--light);font:700 17px/1 "Alegreya Sans",system-ui,sans-serif}
+.sierra .under .turns:empty{border-style:dashed}
+.sierra .under h3{margin:9px 0 4px;color:var(--gold)}
+.sierra .under ul+ul{margin-top:3px}
+.sierra .has .needs{margin:0 0 6px;padding:7px 12px;border-radius:3px;background:#171B25;box-shadow:inset 3px 0 0 var(--gold)}
 .sierra .under .fine h2{color:var(--light)}
 .sierra .go{flex:none;max-width:132px;padding:4px 12px;font-weight:500}
 .sierra .way{padding:4px 12px;font-weight:500}
@@ -127,6 +139,7 @@
 .sierra .chip.copper .pic{color:#EE8A55}.sierra .chip.tin .pic{color:#D8D2DE}.sierra .chip.iron .pic{color:#9AA8CE}
 
 @media (min-width:1100px) and (min-height:521px){
+.sierra .word{display:none}.sierra .told{top:5%}
 .sierra .top.house.arsenal,.sierra .sheet>main.arsenal{width:min(1400px,100%)}
 .sierra .yields{font-size:26px}.sierra .yields b{font-size:44px}.sierra .yields small{font-size:18px}
 .sierra .chain{--k:1.75;--art:72px;height:clamp(400px,52vh,520px)}
@@ -140,6 +153,7 @@
 }
 @media (max-width:1099px),(max-height:520px){
 .sierra .sheet>main.arsenal{position:relative}
+.sierra .arsenal:has(.one:not(.right)) .word{opacity:0;pointer-events:none}
 .sierra .under:has(.one)>.gaps{grid-column:1/-1}
 .sierra .has.one{position:absolute!important;z-index:2;top:0;left:0;width:min(50%,460px);height:clamp(286px,calc(100dvh - 76px),318px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;filter:drop-shadow(0 0 22px rgb(12 11 16/.95))}
 .sierra .has.one.right{left:auto;right:0}
@@ -152,7 +166,7 @@
 .sierra .kit{display:inline-flex;align-items:center;gap:3px;color:var(--light);font-weight:700;font-size:15px;white-space:nowrap}
 .sierra .kit>span{display:inline-flex;align-items:center;gap:1px}
 .sierra .units .who>.kit{margin-left:auto}
-.sierra .units small .kit{margin-left:8px}
+.sierra .units small .kit{margin-left:8px;height:16px;line-height:1;vertical-align:-3px}
 .sierra .says .kit,.sierra .ct .kit,.sierra .post .kit{margin-left:7px}
 .sierra .says .kit{height:16px;line-height:1;vertical-align:-2px}
 .sierra .says .pic.piece,.sierra .post .pic.piece{width:17px;height:17px;vertical-align:-3px}
@@ -181,6 +195,7 @@
 .sierra.sierra>:not(.room) :is(.tile,.site).still>.site-pic{background:linear-gradient(#A8987A,#5F6478)}
 .sierra.sierra>:not(.room) .tile.works>.site-pic{filter:drop-shadow(0 0 5px rgb(238 106 44/.9))}
 .sierra.sierra>:not(.room) button.tile.works:not(.on){--fill:radial-gradient(60% 100% at 20% 110%,rgb(238 106 44/.4),transparent),var(--r-fill)}
-.sierra .site .idles{color:#F49B6B}
+.sierra .site .idles{color:#F49B6B}.sierra .site .filled{color:var(--quiet)}
+.sierra .arming .did{margin-bottom:6px;padding:7px 12px;border-radius:3px;background:#171B25;box-shadow:inset 3px 0 0 var(--light);color:var(--light);line-height:1.22}
 .sierra .site .way{margin-top:6px;min-height:44px}
 @media (max-height:520px) and (max-width:800px){.sierra .mine .tag{padding-left:0}.sierra .mine .nm{letter-spacing:-.4px}.sierra.sierra>:not(.room) button.mine,.sierra.sierra>:not(.room) button.mine:is(:hover,:active,.on){padding-left:6px}}

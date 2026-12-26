@@ -20,6 +20,8 @@ export interface Yard {
   readonly garden: Garden;
   /** To the whole supply chain, from a smithy that stands still. Missing while the map does not tell of it. */
   readonly arsenal?: () => void;
+  /** Smithies here that make nothing because the city is full of what they make. That is well. */
+  readonly full?: ReadonlySet<Building>;
 }
 
 export const buildingName = (b: Building): string => b.charAt(0).toUpperCase() + b.slice(1);
@@ -58,13 +60,14 @@ export function buildingsOf(c: CityView, y: Yard): HTMLElement | false {
     total > 0 && stepsOf(total, work.turnsLeft)),
   (() => { const b = keyed(button('Stop', () => y.abandon()), 'building:stop'); b.setAttribute('aria-label', `Stop building the ${work.building}`); return b; })());
 
-  const smith = (b: BuildingView): Smith | undefined => c.smiths?.find(s => s.building === b.building), lit = (s: Smith | undefined): string | false => !!s && (goodsOf(s.makes).length ? 'works' : 'still');
-  const state = (b: BuildingView): string => [b === up ? 'up' : b.level ? 'stands' : 'bare', lit(smith(b)), b.next?.ok === true && 'ready', b.building === shown && 'on'].filter(Boolean).join(' ');
+  const smith = (b: BuildingView): Smith | undefined => c.smiths?.find(s => s.building === b.building), full = (b: BuildingView): boolean => !!y.full?.has(b.building), lit = (b: BuildingView): string | false => { const s = smith(b); return !!s && (goodsOf(s.makes).length ? 'works' : full(b) ? 'full' : 'still'); };
+  const state = (b: BuildingView): string => [b === up ? 'up' : b.level ? 'stands' : 'bare', lit(b), b.next?.ok === true && 'ready', b.building === shown && 'on'].filter(Boolean).join(' ');
   const tile = (b: BuildingView): HTMLElement => {
     const t = keyed(button('', () => y.pick(b.building), `tile ${state(b)}`), `building:tile:${b.building}`);
     t.setAttribute('aria-pressed', String(b.building === shown));
     t.append(picture(b.building), h('span', {}, buildingName(b.building)), pips(b, b === up));
-    if (lit(smith(b)) === 'still') t.setAttribute('aria-label', `${buildingName(b.building)}, level ${b.level}, stands still`);
+    const now = lit(b);
+    if (now === 'still' || now === 'full') t.setAttribute('aria-label', `${buildingName(b.building)}, level ${b.level}, ${now === 'full' ? 'its stores are full' : 'stands still'}`);
     return t;
   };
   const card = (b: BuildingView): HTMLElement => {
@@ -78,10 +81,10 @@ export function buildingsOf(c: CityView, y: Yard): HTMLElement | false {
       build = go;
     }
     return h('li', { class: `site ${state(b)}`, 'data-k': `building:${b.building}`, tabindex: '-1' }, picture(b.building),
-      h('div', { class: 'tells' }, h('div', { class: 'name' }, h('h3', {}, term(name, joinTips(TIPS[b.building]), true)), pips(b, b === up)), b.does && h('p', { text: b.does }), ...smithLines(s),
+      h('div', { class: 'tells' }, h('div', { class: 'name' }, h('h3', {}, term(name, joinTips(TIPS[b.building]), true)), pips(b, b === up)), b.does && h('p', { text: b.does }), ...smithLines(s, full(b)),
         next ? h('p', { class: 'then' }, h('b', { text: `Level ${next.level}` }), ` ${next.does}`) : h('p', { class: 'quiet', text: b.end ?? 'It goes no higher.' }),
         next && next.ok !== true && next.ok !== shared && b !== up && h('p', { class: 'why', text: next.ok }),
-        s?.why && y.arsenal && keyed(button('See your arsenal', y.arsenal, 'way'), `building:arsenal:${b.building}`)), build);
+        s?.why && !full(b) && y.arsenal && keyed(button('See your arsenal', y.arsenal, 'way'), `building:arsenal:${b.building}`)), build);
   };
   return h('section', { class: 'panel build' }, head,
     going, growth && growingRow(growth, () => y.abandon()), shared ? h('p', { class: busy ? 'why busy' : 'why', text: shared }) : free > 0 && !busy && waits.length > 0 && h('p', { class: 'why spare', text: `Room for ${num(free)} more. What you build stays.` }),

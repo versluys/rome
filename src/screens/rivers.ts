@@ -118,6 +118,8 @@ export interface PictureInput {
   pick(s: Step): void;
   /** Some of his types need bronze besides, so it goes to the men too. */
   readonly bronzeMen: boolean;
+  /** What matters most now, in words, for a phone where the list is out of sight. */
+  readonly word?: { readonly n?: number; readonly text: string; go(): void };
 }
 /** Which place on the picture a gap belongs to. The numbers there are those of the list. */
 export function placeOf(g: Pick<SupplyView['gaps'][number], 'kind' | 'good'>): Step {
@@ -127,6 +129,8 @@ export function placeOf(g: Pick<SupplyView['gaps'][number], 'kind' | 'good'>): S
   if (g.kind === 'works' || g.kind === 'idle') return g.good === 'copper' || g.good === 'tin' || g.good === 'bronze' ? 'foundry' : 'forge';
   return g.good;
 }
+/** What really comes to the stores in a turn: what finds no room is lost. */
+export const adds = (n: number, g: SupplyGood): number => Math.max(0, n - (g.spilt ?? 0));
 export const totals = (all: readonly Goods[]): Goods => Object.fromEntries((['copper', 'tin', 'iron', 'bronze', 'arms', 'armor'] as const).map(g => [g, all.reduce((n, x) => n + (x[g] ?? 0), 0)]));
 
 export function chainPicture(i: PictureInput): HTMLElement {
@@ -159,14 +163,15 @@ export function chainPicture(i: PictureInput): HTMLElement {
 
   const mines = (['copper', 'tin', 'iron'] as const).flatMap(g => {
     const x = good(g), of = own.filter(m => m.metal === g), big = of.filter(m => m.major).length;
-    return [node(g, g, `mine ${g} ${x.mined ? 'flows' : gapsAt(g) ? 'dry' : 'bare'}`, `${cap(g)}. ${of.length ? `${many(of.length, 'mine')} ${of.length === 1 ? 'gives' : 'give'} ${num(x.mined)} a turn.` : 'You have no mine of it.'} ${stock(x)}${gapsAt(g)}`,
-      h('span', { class: 'tag' }, h('span', { class: 'nm', text: cap(g) }), x.mined ? h('b', { text: `+${num(x.mined)}` }) : h('b', { class: 'none', text: 'No mine' }), of.length > 0 && h('small', { class: 'long', text: of.length === 1 ? (big ? '1 large mine' : '1 mine') : `${many(of.length, 'mine')}${big ? `, ${num(big)} large` : ''}` })), h('span', { class: 'adit', 'aria-hidden': 'true', style: adit(g, x.mined > 0) }), seals(g)),
+    return [node(g, g, `mine ${g} ${x.mined ? 'flows' : gapsAt(g) ? 'dry' : 'bare'}`, `${cap(g)}. ${of.length ? `${many(of.length, 'mine')} ${of.length === 1 ? 'gives' : 'give'} ${num(x.mined)} a turn.${x.spilt ? ` ${num(x.spilt)} of it finds no room and is lost.` : ''}` : 'You have no mine of it.'} ${stock(x)}${gapsAt(g)}`,
+      h('span', { class: 'tag' }, h('span', { class: 'nm', text: cap(g) }), x.mined ? h('b', { text: `+${num(adds(x.mined, x))}` }) : h('b', { class: 'none', text: 'No mine' }), !!x.spilt && h('small', { class: 'spilt', text: `${num(x.spilt)} lost` }), of.length > 0 && h('small', { class: 'long', text: of.length === 1 ? (big ? '1 large mine' : '1 mine') : `${many(of.length, 'mine')}${big ? `, ${num(big)} large` : ''}` })), h('span', { class: 'adit', 'aria-hidden': 'true', style: adit(g, x.mined > 0) }), seals(g)),
     node(`${g}:store`, g, `store ${x.now ? '' : 'empty'}`, '', h('span', { class: 'pile', style: pile(g, x.now) }), h('span', { class: 'tag' }, h('b', { text: num(x.now) }), cart(x.coming)))];
   });
   const smithy = (b: 'foundry' | 'forge'): Button => {
     const all = works[b], up = all.filter(w => w.level === 0), stand = all.filter(w => w.level > 0), out = does[b].makes, makes = goodsOf(out).length > 0;
-    const state = makes ? 'works' : stand.length ? 'still' : up.length ? 'rises' : 'bare', says = makes ? goodsOf(out).map(g => `+${num(out[g]!)}`).join(' ') : stand.length ? 'Stands still' : up.length ? `In ${many(Math.min(...up.map(w => w.turnsLeft ?? 1)), 'turn')}` : 'None yet';
-    return node(b, b, `smithy ${state}`, `${stand.length > 1 ? `${num(stand.length)} ${b === 'foundry' ? 'foundries' : 'forges'}` : cap(b)}. ${makes ? `Next turn ${goodsWords(out)} out of ${goodsWords(does[b].uses)}.` : stand.length ? 'Stands still.' : up.length ? 'It is being built.' : 'You have none.'}${gapsAt(b)}`,
+    const full = stand.length > 0 && stand.every(w => w.full);
+    const state = makes ? 'works' : full ? 'full' : stand.length ? 'still' : up.length ? 'rises' : 'bare', says = makes ? goodsOf(out).map(g => `+${num(out[g]!)}`).join(' ') : full ? 'Full' : stand.length ? 'Stands still' : up.length ? `In ${many(Math.min(...up.map(w => w.turnsLeft ?? 1)), 'turn')}` : 'None yet';
+    return node(b, b, `smithy ${state}`, `${stand.length > 1 ? `${num(stand.length)} ${b === 'foundry' ? 'foundries' : 'forges'}` : cap(b)}. ${makes ? `Next turn ${goodsWords(out)} out of ${goodsWords(does[b].uses)}.` : full ? 'The city is full of what it makes.' : stand.length ? 'Stands still.' : up.length ? 'It is being built.' : 'You have none.'}${gapsAt(b)}`,
       h('span', { class: 'hearth', 'aria-hidden': 'true' }, h('span', { class: 'pic art', style: BUILDING_ICON[b] }), makes && h('span', { class: 'embers' }, ...Array.from({ length: 6 }, () => h('i')))),
       h('span', { class: 'tag' }, h('span', { class: 'nm', text: `${cap(b)}${stand.length > 1 ? ` \u00d7${stand.length}` : ''}` }), h('b', { class: makes ? '' : 'none', text: says })), seals(b));
   };
@@ -182,7 +187,9 @@ export function chainPicture(i: PictureInput): HTMLElement {
 
   // What all of it is for, in one line.
   const out = goodsOf(totals(c.works.map(w => w.makes))).filter(g => g !== 'bronze' || !does.forge.makes.arms), all = totals(c.works.map(w => w.makes));
-  const yields = h('p', { class: `yields${out.length ? '' : ' none'}` }, ...(out.length ? out.flatMap((g, k): (Node | string)[] => [...(k ? [' and '] : []), h('b', { text: num(all[g]!) }), ` ${g}`]) : ['Nothing made yet']), out.length > 0 && h('small', { text: 'a turn' }));
-  return h('div', { class: `chain${c.gaps.length ? '' : ' whole'}`, role: 'group', 'aria-label': `Your metal from the mine to the men. ${c.gaps.length ? `${many(c.gaps.length, 'gap')}.` : 'Nothing is missing.'}` },
-    svg as unknown as HTMLElement, yields, ...mines, smithy('foundry'), store('bronze'), smithy('forge'), store('arms'), store('armor'), men);
+  const stands = c.works.filter(w => w.level > 0), yields = h('p', { class: `yields${out.length ? '' : ' none'}` }, ...(out.length ? out.flatMap((g, k): (Node | string)[] => [...(k ? [' and '] : []), h('b', { text: num(all[g]!) }), ` ${g}`]) : [stands.length && stands.every(w => w.full) ? 'The stores are full' : stands.length || good('arms').now || good('armor').now ? 'Nothing next turn' : 'Nothing made yet']), out.length > 0 && h('small', { text: 'a turn' }));
+  const w = i.word, word = w && keyed(button('', () => w.go(), 'word'), 'word');
+  if (w && word) word.append(...(w.n ? [h('i', { class: 'seal', 'aria-hidden': 'true' }, h('span', { text: num(w.n) }))] : []), h('span', { text: w.text }));
+  return h('div', { class: `chain${c.whole ? ' whole' : ''}`, role: 'group', 'aria-label': `Your metal from the mine to the men. ${c.gaps.length ? `${many(c.gaps.length, 'gap')}.` : c.whole ? 'Nothing is missing.' : 'No gaps, and not whole yet.'}` },
+    svg as unknown as HTMLElement, h('div', { class: 'told' }, yields, word), ...mines, smithy('foundry'), store('bronze'), smithy('forge'), store('arms'), store('armor'), men);
 }
