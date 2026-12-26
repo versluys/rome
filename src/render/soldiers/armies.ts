@@ -299,6 +299,9 @@ export class Armies {
     crowd.dirt[o] = Math.min(1, (m && q ? m.mud[q[1]]! : 0.1) + 0.22); crowd.dirt[o + 1] = Math.min(1, (m && q ? m.blood[q[1]]! : 0) + 0.35); crowd.dirt[o + 2] = rand(idx, 11) * 9; crowd.dirt[o + 3] = 0.6 + 0.5 * rand(idx, 4);
     this.mire!.bleed(s.x, s.z, mt ? 0.36 : 0.20); this.pools!.add(s.x - Math.sin(s.a) * (act === 'dieBack' ? 0.6 : 0) + Math.sin(s.a) * (act === 'dieFront' ? 0.6 : 0), s.z - Math.cos(s.a) * (act === 'dieBack' ? 0.6 : 0) + Math.cos(s.a) * (act === 'dieFront' ? 0.6 : 0), t, mt ? 1.25 : 0.68);
     this.bits!.blood(s.x, h, mt ? 1.5 : 1.2, s.z, s.a + (s.dieDir > 0 ? 0 : Math.PI), t, 12);
-    for (const [e, [L, j]] of this.slot) if (e.alive && e.side !== s.side && e.state === 'fight' && (e.x - s.x) ** 2 + (e.z - s.z) ** 2 < 4) L.mover?.splash(j, 0.06 + 0.12 * rand(j, idx));
+    for (const L of this.live) {
+      if (!L.mover || L.list[0]!.side === s.side) continue;
+      for (let j = 0; j < L.list.length; j++) { const e = L.list[j]!; if (e.alive && e.state === 'fight' && (e.x - s.x) ** 2 + (e.z - s.z) ** 2 < 4) L.mover.splash(j, 0.06 + 0.12 * rand(j, idx)); }
+    }
   }
 }
