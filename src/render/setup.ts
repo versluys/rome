@@ -6,6 +6,7 @@ import type { BattleSite } from '../shared/campaign';
 import type { BattleResult } from './campaign/outcome';
 import { ARMY_FACTION } from './style/palettes';
 import type { FactionId } from './style';
+import { bigArmies, bigAsked, type BigConfig } from './big';
 
 export interface BattleSetup {
   /** The side the player commands. The other side is the AI's. */
@@ -18,6 +19,8 @@ export interface BattleSetup {
   config(): BattleConfig;
   /** The real ground it is fought on (#229). Missing or null means the open field, and so does ground that will not load. */
   readonly site?: BattleSite | null;
+  /** A grand battle, for testing (#369): men a side. Begin battle then hands the player's army to the AI too, until he takes it back. */
+  readonly grand?: number;
   /** Only in a campaign battle. */
   readonly campaign?: CampaignBattle;
 }
@@ -50,3 +53,13 @@ export const SANDBOX: BattleSetup = {
   me: 0, factions: ARMY_FACTION, names: [SIM.ARMIES[0]!.name, SIM.ARMIES[1]!.name],
   config: () => ({ seed: newSeed() }),
 };
+
+/** The battle at `/`: the sandbox's, or with `?big=5000` a grand battle of its two armies (#369). */
+export function sandboxSetup(): BattleSetup {
+  const men = bigAsked(location.search);
+  if (!men) return SANDBOX;
+  // As wide a field as they need, if the sim can make one. Otherwise they stand closer together on the one it has.
+  const want = bigArmies(SIM.ARMIES, SIM.TYPES, men, SIM.HALF).half; SIM.init({ half: want } as BigConfig);
+  const { armies, half } = bigArmies(SIM.ARMIES, SIM.TYPES, men, SIM.HALF, SIM.HALF);
+  return { ...SANDBOX, grand: men, config: (): BigConfig => ({ ...SANDBOX.config(), armies, half }) };
+}

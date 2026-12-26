@@ -34,12 +34,14 @@ export class Mover {
   private readonly act: (Action | null)[]; private readonly at: Float32Array; private readonly stall: Float32Array; private readonly wait: Float32Array;
   private readonly up: Float32Array; private readonly low: Float32Array; private readonly row: Float32Array;
   readonly mud: Float32Array; readonly blood: Float32Array;
+  /** How fast he gets muddy, and where on him the stains are: the same all his life. */ private readonly soils: Float64Array; private readonly stain: Float64Array;
   private readonly down0: Float32Array; private readonly downLast: Float32Array; private readonly dir: Int8Array;
   private seq = 0;
   constructor(n: number) {
     const f = (): Float32Array => new Float32Array(n);
     this.v = f(); this.ph = f().map((_, i) => rand(i, 7)); this.level = new Uint8Array(n); this.prev = f(); this.fade = f(); this.cd = f(); this.mcd = f(); this.lunge = f();
     this.act = new Array<Action | null>(n).fill(null); this.at = f(); this.stall = f(); this.wait = f().map((_, i) => THRUST_S[1] * rand(i, 12)); this.up = f(); this.low = f(); this.row = f(); this.mud = f().map((_, i) => 0.05 + 0.07 * rand(i, 8)); this.blood = f();
+    this.soils = Float64Array.from({ length: n }, (_, i) => 0.6 + 0.8 * rand(i, 9)); this.stain = Float64Array.from({ length: n }, (_, i) => rand(i, 11) * 9);
     this.down0 = f(); this.downLast = f(); this.dir = new Int8Array(n);
   }
 
@@ -61,7 +63,7 @@ export class Mover {
     const step = Math.min(STEPS - 1, Math.floor(ph * STEPS)), gait = lv * STEPS + step;
     this.fade[i] = Math.max(0, this.fade[i]! - dt * 6);
     // dirt: mud from marching, more where the ground is churned; it dries off a clean man slowly
-    const soil = (sp * 0.0011 * (1 + 5 * mire) + (s.state === 'fight' ? 0.0035 + 0.006 * mire : 0)) * dt; this.mud[i] = Math.min(0.5, this.mud[i]! + soil * (0.6 + 0.8 * rand(i, 9)));
+    const soil = (sp * 0.0011 * (1 + 5 * mire) + (s.state === 'fight' ? 0.0035 + 0.006 * mire : 0)) * dt; this.mud[i] = Math.min(0.5, this.mud[i]! + soil * this.soils[i]!);
 
     let hit = false, up = 0, low = 0, row = this.row[i]!;
     const cdNow = s.cd ?? 0, mcdNow = s.mcd ?? 0, ticking = cdNow < this.cd[i]! - 1e-6, aiming = mcdNow < this.mcd[i]! - 1e-6, struck = s.lunge > this.lunge[i]! + 0.3, loosed = mcdNow > this.mcd[i]! + 0.5;
@@ -93,7 +95,7 @@ export class Mover {
     A[o] = gait;
     if (w < 0.01 && l < 0.01) { A[o + 1] = this.prev[i]! * STEPS + step; A[o + 2] = A[o + 3] = this.fade[i]!; } // easing between two paces
     else { A[o + 1] = row; A[o + 2] = w; A[o + 3] = l; }
-    b.dirt[o] = this.mud[i]!; b.dirt[o + 1] = this.blood[i]!; b.dirt[o + 2] = rand(i, 11) * 9;
+    b.dirt[o] = this.mud[i]!; b.dirt[o + 1] = this.blood[i]!; b.dirt[o + 2] = this.stain[i]!;
     return hit;
   }
 
@@ -103,8 +105,9 @@ export class Mover {
     if (a) { this.at[i] = this.at[i]! + dt; if (this.at[i]! >= ACTIONS[a].s) this.act[i] = null; }
     if (s.state === 'rout') { if (a !== 'block') this.act[i] = null; return; }
     // a blow is wound up so that it lands when the sim says it does
-    const next: Action = rand(i, 30 + Math.floor((s.cd ?? 0) * 997) % 97) < 0.5 ? 'strikeA' : 'strikeB';
-    if (struck && !(blow && Math.abs(this.at[i]! - ACTIONS[a].hit) < 0.25)) { this.act[i] = next; this.at[i] = ACTIONS[next].hit; }
+    const next: Action | null = struck || (ticking && !blow && s.cd > 0) ? rand(i, 30 + Math.floor((s.cd ?? 0) * 997) % 97) < 0.5 ? 'strikeA' : 'strikeB' : null;
+    if (!next) { /* no blow of his is near */ }
+    else if (struck && !(blow && Math.abs(this.at[i]! - ACTIONS[a].hit) < 0.25)) { this.act[i] = next; this.at[i] = ACTIONS[next].hit; }
     else if (ticking && !blow && s.cd > 0 && s.cd < ACTIONS[next].hit) { this.act[i] = next; this.at[i] = ACTIONS[next].hit - s.cd; }
     if (!miss) return;
     const T = ACTIONS[miss];
