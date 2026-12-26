@@ -687,6 +687,29 @@ Spiral 5 (#316). Eric, Dec 25: "Found new towns. Land men at a harbor without a 
 - **How the rules know it.** `Land` in `src/campaign/land.ts` is the map and its places as the files have them, and never changes. `Land.of(state)` gives the same with the founded towns that stand among the places, the harbors and the shares. Every rule is handed that one, so none has to ask whether a town was founded. It is made once for each set of towns.
 - **Old saves** have none, and load as before.
 
+## Buildings
+
+Issue #352. Eric, Dec 25: "in RTW the cities would build features like barracks, foundries, etc to improve the capabilities", and to the proposal: "All three parts, buildings first, and knock them down one if captured". This is the first part. City growth and better troops follow.
+
+- **A building decides who trains what,** and no longer the size of a city.
+
+| Building | Levels | What it does |
+|---|---|---|
+| Barracks | 2 | 1: plain foot. 2: also the best foot of the faction |
+| Range | 1 | Archers and skirmishers |
+| Stables | 2 | 1: light horse. 2: also heavy horse |
+| Market | 2 | More coin from the place |
+| Granary | 2 | More grain can be stored |
+| Shipyard | 1 | One more squadron at a time in the harbor the place holds |
+
+- **At the start** every place has what it needs to train what it trained before this rule: a capital of size 3 barracks 1 and a range, one of size 4 or 5 barracks 2, a range and stables 2, a town of size 2 or 3 barracks 1. Towns of size 1 and founded towns have nothing. An older save counts as this.
+- **Room.** A place has room for so many levels, by its size, and a town goes no higher than level 1. So a small capital can become a place that trains the best foot or horse, but not one that does everything. That is the choice.
+- **How many it trains at a time** stays with the size, except that a town of size 1 with barracks or a range trains one.
+- **One at a time** in each place. Coin is paid when it begins. `abandon` in the same turn gives it back, later not. Nobody builds with an enemy at the gate, but what has begun goes on.
+- **Captured.** Whoever takes a place finds every building one level lower, and a building of level 1 is gone (Eric, Dec 25). What was going up is lost, and its coin. This holds for every way a place changes hands, also for towns that fall with their capital, and for a place that is taken back.
+- **The other factions** build nothing new until Phase 5 gives them reasons. They do rebuild what a place began the campaign with, or a capital that was taken twice would never train a man again.
+- **No walls:** measured battles show that a wall hardly changes who wins.
+
 ## Settling a battle
 
 Eric, Dec 24, wanted to settle hopeless battles without playing them. Since #326 every battle on land can be settled. The aim: a settled battle is won as often, and costs as many men, as the same battle fought in the real battle rules with the computer on both sides. The rule and its numbers are read off such battles: "Settling: the measured battles".
