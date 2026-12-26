@@ -4,6 +4,7 @@ import { h } from '../ui/aar/dom';
 import { mayPlay, readWho, type Choice, type Who } from './access';
 import { AdminApi } from './admin-api';
 import { askConflict } from './conflict';
+import { endPage } from './ending';
 import { ask, dialogOpen } from './dialog';
 import { loadPage, type Listed } from './load';
 import { menuPage } from './menu';
@@ -50,6 +51,7 @@ export class App {
       menu: () => this.menu(),
       city: place => this.house.open(place),
       armies: () => this.house.armies(),
+      ended: how => this.ended(how),
       note: t => this.note(t),
     });
     root.append(this.sheet, this.noteBox);
@@ -174,7 +176,12 @@ export class App {
     const wait = h('div', { class: 'wait', role: 'status' }, h('p', { text: 'Opening the map' }));
     this.root.append(wait);
     this.sheet.toggleAttribute('inert', true);
-    try { await what(); this.toMap(); } finally { wait.remove(); this.sheet.toggleAttribute('inert', false); }
+    try {
+      await what();
+      this.toMap();
+      const s = this.playing.state();
+      if (s?.out?.[s.player] !== undefined) this.ended('lost'); // nothing can be done in it but look (#344)
+    } finally { wait.remove(); this.sheet.toggleAttribute('inert', false); }
   }
 
   // ---- Load ----
@@ -196,6 +203,15 @@ export class App {
         await this.load(backLabel, back);
       }),
     }), back);
+  }
+
+  // ---- The end of a campaign ----
+
+  private ended(how: 'won' | 'lost'): void {
+    const s = this.playing.state();
+    if (!s) return;
+    const map = () => this.toMap(), again = () => this.ended(how);
+    this.show(endPage(how, s, this.playing.view?.books.standing?.(), { map, load: () => void this.run(() => this.load('Back', again)), title: () => void this.run(() => this.leave()) }), map);
   }
 
   // ---- The menu over the map ----
