@@ -30,8 +30,7 @@ const WAYS: ReadonlySet<string> = new Set(['building', 'growth', 'tax', 'arming'
 type Window = 'armies' | 'arsenal';
 /** A page he came from. `key`: the button that led on, where the keyboard goes when he is back. */
 interface Behind { readonly win: Window | null; readonly at: PlaceId | null; readonly key?: string }
-/** The map can show any hex, once the contract has it. Until then it shows places only. */
-type Shows = CampaignView & { showHex?(hex: string): void };
+type Shows = CampaignView;
 
 export class House {
   private at: PlaceId | null = null;

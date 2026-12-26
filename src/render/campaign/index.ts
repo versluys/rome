@@ -117,7 +117,7 @@ class OpenGame implements CampaignView, Table {
   state(): CampaignState { return this.turns.state; }
   canSave(): boolean { return !this.turns.fighting; }
   readonly books: CampaignView['books'] = { realm: () => this.api.realm(this.state()), city: p => this.api.city(this.state(), p), places: () => this.api.places(this.state()), forces: () => this.api.forces?.(this.state()) ?? [],
-    trade: { caravans: () => this.api.trade!.caravans(this.state()), roads: () => this.api.trade!.roads(this.state()), buying: () => this.api.trade!.buying(this.state()), idle: () => this.api.trade!.idle(this.state()), partners: () => this.api.trade!.partners(this.state()) } };
+    trade: { caravans: () => this.api.trade!.caravans(this.state()), roads: () => this.api.trade!.roads(this.state()), buying: () => this.api.trade!.buying(this.state()), idle: () => this.api.trade!.idle(this.state()), partners: () => this.api.trade!.partners(this.state()), ...(this.api.trade?.chain && { chain: () => this.api.trade!.chain!(this.state()) }) } };
   keep(o: HouseOrder): true | string { const r = this.turns.keep(o); if (r !== true) this.sound?.refused(); return r; }
   pause(on: boolean): void { this.paused = on; this.map?.pause(on); this.sound?.quiet(on); this.battle?.pause(on); }
   close(): void {
@@ -175,6 +175,7 @@ class OpenGame implements CampaignView, Table {
     if (this.paused) { map.pause(true); this.sound.quiet(true); }
   }
   private goTo(hex: string): void { const c = this.map?.camera, at = this.armies?.ground.net.centre(hex); if (c && at) c.panBy(at[0] - c.tx, at[1] - c.tz); }
+  showHex(hex: string): void { this.goTo(hex); }
   showForce(f: Pick<ForceView, 'kind' | 'id' | 'hex'>): void { this.armies?.showForce(f); }
   private showTowns(list: readonly NewTown[]): void {
     const now = [...list].sort((a, b) => (a.id < b.id ? -1 : 1));
