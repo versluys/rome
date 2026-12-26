@@ -1910,6 +1910,64 @@
         }
       ]
     },
+    "355": {
+      "changed": [
+        "The campaign map has sound: wind, forest, surf, river or town, by what is on screen, with winter wind and storms in winter.",
+        "Armies, caravans and fleets are heard when they move, louder as you zoom in.",
+        "Orders, refusals, the new season and news each have their own sound."
+      ],
+      "watch": [
+        "Zoom in on a town, a forest and the coast, and wait a few seconds at each.",
+        "On the listening page, choose the map's music and the sound of the seasons."
+      ],
+      "questions": [
+        {
+          "id": "places",
+          "type": "choice",
+          "text": "Can you tell the places apart by ear?",
+          "options": [
+            "Yes",
+            "Some of them",
+            "No, all one hiss"
+          ],
+          "ref": "changed.0"
+        },
+        {
+          "id": "loud",
+          "type": "choice",
+          "text": "How loud is the map as a whole?",
+          "options": [
+            "Too quiet",
+            "Right",
+            "Too loud"
+          ],
+          "ref": "changed.0"
+        },
+        {
+          "id": "turn",
+          "type": "choice",
+          "text": "How are the sounds at a new season and with news?",
+          "options": [
+            "Good",
+            "Too many",
+            "Wrong mood",
+            "Did not notice"
+          ],
+          "ref": "changed.2"
+        },
+        {
+          "id": "tired",
+          "type": "choice",
+          "text": "Would you leave this sound on for an hour?",
+          "options": [
+            "Yes",
+            "Only some of it",
+            "No"
+          ],
+          "ref": "watch.0"
+        }
+      ]
+    },
     "356": {
       "changed": [
         "A harbor without a town can get one: bring an army there and press Found a town. 60 to 160 men stay for good.",

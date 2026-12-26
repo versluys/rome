@@ -35,7 +35,32 @@ In the frame loop, directly above `armies.frame(S);`:
 
 `dt` is real seconds, not battle seconds, so fast speeds do not multiply the blows. Pause, restart, replay and first person need no further calls: sound reads them from `session` and `camera`.
 
+A campaign plays its battles one after the other with the same sound object. That is fine: the first `frame()` after a map has had its turn gives the battle its sounds back.
+
+## 3. The campaign map (issue #340): `src/render/map/sound.ts` and `src/render/campaign/index.ts`
+
+Branch `agent/render/340-sound-map` has these lines in one commit. The new file `src/render/map/sound.ts` builds the `MapView` that sound reads: the camera, what lies at a point, km to the nearest broad river and to the nearest city he has found, the season, and who is on the move. It takes them from the map's own files and from `CampaignArmies.qa`, which lists only what is drawn. **Nothing hidden may ever get into `moving()`.** `src/render/map/sound.test.ts` plays real turns and checks it. Trade ships need one more line there, with the kind `fleet`, once they are drawn.
+
+In `src/render/campaign/index.ts`:
+
+| Where | Line | What it is for |
+|---|---|---|
+| `openTheMap()`, after `this.map = map;` | `this.sound = joinMapSound(this.files, map.camera, { root, state, places, armies })` | Sound starts. The button goes into the bar at the top (`.cbar`) |
+| the same, where a paused map is paused | `this.sound.quiet(true)` | The map opened under the menu or a city |
+| `shutMap()`, first | `this.sound?.close(); this.sound = null;` | Every sound of the map is let go |
+| `pause(on)` | `this.sound?.quiet(on)` | The place and the news are silent under the menu or a city. Buttons and orders there still answer |
+| `show()`, before `armies.play` | `this.sound?.ordered(events, after)` | An order, or the season when the turn has moved on |
+| `tell` | `this.sound?.told(e)` | News, at the moment the player is told |
+| `refuse()`, and `keep()` when it refuses | `this.sound?.refused()` | An order that cannot be done |
+
+Nothing is called from the map's frame loop. Sound looks at the map ten times a second on a timer of its own. Buttons need no line: sound hears every click on a `button` while the map is open, and stays silent when the click was an order that has just been answered.
+
 ## What to expect
+
+- Battle and map share one sound system, one button and one set of volumes (`src/audio/desk.ts`). Whoever opens next puts the other out and frees its sounds. Marching feet are the only cue both load.
+- The map unpacks a loop only when it is wanted and drops it 20 seconds after it was last heard. All of them unpacked would take about 80 MB.
+- `src/audio/map-cues.ts` lists the map's cues and how loud their files must be. `src/audio/map-mix.ts` says how loud each is heard from which height. The names and numbers come from issue #340.
+- One piece of good news and one of bad play in a turn. The rest of that turn's news is silent, also after a battle that opened the map anew.
 
 - Neither call can throw into the frame loop. After an unexpected error sound turns itself off with one console warning.
 - With `assets/audio/` missing or empty, the build works, the battle is silent and the panel says so.
@@ -46,8 +71,8 @@ In the frame loop, directly above `armies.frame(S);`:
 - A file that does not load or that the browser cannot play is skipped: the console warns, `window.__sound.skipped` lists it, and the sound panel says "Some sounds did not load on this device."
 - `src/audio/mix.ts` lists every battle cue, how loud its files must be (LUFS, loudness as the ear judges it), how important it is, and how loud it is heard at each distance. A file made louder or quieter than its number there is heard that much louder or quieter. The names and numbers come from issue #272.
 - A cue the manifest does not name is silent, and nothing else changes for it.
-- `window.__sound` (`state`, `playing`, `peak`, `skipped`) is there for QA scripts, beside `window.__battle`. `heard` gives the loudness of each cue where the player hears it now, and `moments` the last charges and breaks: how loud, how far above the rest (dB), and from which side (-1 left, 1 right).
+- `window.__sound` (`of`, `state`, `playing`, `peak`, `held`, `skipped`) is there for QA scripts, beside `window.__battle` and `window.__map`. `of` says whether the battle or the map plays, and `held` how many MB of sound are unpacked. `heard` gives the loudness of each cue where the player hears it now, and `moments` the last charges and breaks, or on the map the last orders, seasons and news: how loud, how far above the rest (dB), and from which side (-1 left, 1 right).
 
 ## Seeing the levels
 
-Open the battle with `?sound=levels` in the address. A small box at the bottom left shows the same numbers four times a second. Tap or click once so the browser lets sound start. The numbers are worked out from the files' loudness and the volumes in force. They leave out what the limiter takes off when a lot happens at once.
+Open the battle or a campaign with `?sound=levels` in the address. A small box at the bottom left shows the same numbers four times a second. Tap or click once so the browser lets sound start. The numbers are worked out from the files' loudness and the volumes in force. They leave out what the limiter takes off when a lot happens at once.

@@ -29,7 +29,7 @@ export class SoundSettings {
   }
 
   /** Take over what the other page has saved. */
-  reload(): void { this.read(); for (const f of this.listeners) f(); }
+  reload(): void { this.read(); for (const f of [...this.listeners]) f(); }
 
   private read(): void {
     try {
@@ -50,11 +50,12 @@ export class SoundSettings {
   setLevel(b: Bus, v: number): void { this.save({ [b]: Math.max(0, Math.min(1, v)) }); }
   setMute(on: boolean): void { this.save({ mute: on }); }
   setOverSilent(on: boolean): void { this.save({ overSilent: on }); }
-  onChange(f: () => void): void { this.listeners.push(f); }
+  /** Returns what stops it. */
+  onChange(f: () => void): () => void { this.listeners.push(f); return () => { const i = this.listeners.indexOf(f); if (i >= 0) this.listeners.splice(i, 1); }; }
 
   private save(patch: Partial<Stored>): void {
     this.s = { ...this.s, ...patch };
     try { this.store?.setItem(KEY, JSON.stringify(this.s)); } catch { /* private mode: keep it for this visit */ }
-    for (const f of this.listeners) f();
+    for (const f of [...this.listeners]) f();
   }
 }
