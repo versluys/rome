@@ -1706,6 +1706,39 @@
           "high": "Too long"
         }
       ]
+    },
+    "337": {
+      "changed": [
+        "Settling at a city gate: horse counts for less there, for both sides. Your odds with many riders are lower than before."
+      ],
+      "watch": [
+        "Attack a city with an army that is mostly horse, and read the odds on the card. Then try the same with foot."
+      ],
+      "questions": [
+        {
+          "id": "gate-odds",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "Do the odds at a gate look right to you?",
+          "options": [
+            "Yes",
+            "Too high",
+            "Too low",
+            "I cannot tell yet"
+          ]
+        },
+        {
+          "id": "gate-horse",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "Would you still bring horse to a city?",
+          "options": [
+            "Yes, the same as before",
+            "Yes, but fewer",
+            "No"
+          ]
+        }
+      ]
     }
   }
 }

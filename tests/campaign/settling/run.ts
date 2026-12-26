@@ -63,15 +63,15 @@ function numbers(bs: readonly Fought[], odd: readonly Fought[]): void {
   const sides = (bs: readonly Fought[], rest?: number) => bs.map(b => ({ a: parts(b.a, rest), d: parts(b.d, rest), how: b.how, won: b.winner === 0 })).filter(x => x.a.men.some(Boolean) && x.d.men.some(Boolean));
   const bare = sides(bs);
   const off = (p: readonly number[], xs = bare): number => {
-    const force = (x: ReturnType<typeof parts>): number => { let n = 0; for (let i = 0; i < types.length; i++) n += (x.men[i]! + (x.lacks[i]! * p[5]!) / 100) * p[i + 6]!; return n * (x.general ? p[1]! : 100); };
-    const wrong = xs.reduce((n, x) => { const z = p[0]! * Math.log((force(x.a) * 100) / (force(x.d) * p[2 + HOWS.indexOf(x.how)]!)); return n + Math.log(1 + Math.exp(x.won ? -z : z)); }, 0) / xs.length;
-    return wrong + KEEP * types.reduce((n, _, i) => { const x = Math.log(p[i + 6]! / 100); return n + x * x; }, 0);
+    const force = (x: ReturnType<typeof parts>, how: Circumstance): number => { let n = 0; for (let i = 0; i < types.length; i++) n += (x.men[i]! + (x.lacks[i]! * p[5]!) / 100) * p[i + 7]! * (how === 'gate' && typeIn(types[i]!).cls === 'cav' ? p[6]! / 100 : 1); return n * (x.general ? p[1]! : 100); };
+    const wrong = xs.reduce((n, x) => { const z = p[0]! * Math.log((force(x.a, x.how) * 100) / (force(x.d, x.how) * p[2 + HOWS.indexOf(x.how)]!)); return n + Math.log(1 + Math.exp(x.won ? -z : z)); }, 0) / xs.length;
+    return wrong + KEEP * types.reduce((n, _, i) => { const x = Math.log(p[i + 7]! / 100); return n + x * x; }, 0);
   };
-  let p: number[] = [rules.SETTLE_POWER, rules.SETTLE_GENERAL, ...HOWS.map(h => rules.SETTLE_HOLDS[h]), rules.SETTLE_WORN, ...types.map(t => rules.SETTLE_WORTH[t] ?? 100)], best = off(p);
+  let p: number[] = [rules.SETTLE_POWER, rules.SETTLE_GENERAL, ...HOWS.map(h => rules.SETTLE_HOLDS[h]), rules.SETTLE_WORN, rules.SETTLE_GATE_HORSE, ...types.map(t => rules.SETTLE_WORTH[t] ?? 100)], best = off(p);
   for (let moved = true; moved;) { moved = false; for (let i = 0; i < p.length; i++) for (const by of [-1, 1]) for (;;) { const q = p.map((x, k) => (k === i ? x + by : x)), x = q[i]! > 0 ? off(q) : Infinity; if (x >= best - 1e-9) break; p = q; best = x; moved = true; } }
-  console.log(`\nSETTLE_POWER ${p[0]}, SETTLE_GENERAL ${p[1]}, SETTLE_HOLDS { open: ${p[2]}, stand: ${p[3]}, gate: ${p[4]} }, SETTLE_WORN ${p[5]}, SETTLE_WORTH { ${types.map((t, i) => `${t}: ${p[i + 6]}`).join(', ')} }.\nThe lines below go by the numbers in rules.ts now: put these in first, then read them.`);
+  console.log(`\nSETTLE_POWER ${p[0]}, SETTLE_GENERAL ${p[1]}, SETTLE_HOLDS { open: ${p[2]}, stand: ${p[3]}, gate: ${p[4]} }, SETTLE_WORN ${p[5]}, SETTLE_GATE_HORSE ${p[6]}, SETTLE_WORTH { ${types.map((t, i) => `${t}: ${p[i + 7]}`).join(', ')} }.\nThe lines below go by the numbers in rules.ts now: put these in first, then read them.`);
   const by = (n: number): string => HOWS.map((h, i) => `${h}: ${p[n + i]}`).join(', ');
-  Object.assign(found, { SETTLE_POWER: `${p[0]}`, SETTLE_GENERAL: `${p[1]}`, SETTLE_HOLDS: `{ ${by(2)} }`, SETTLE_WORN: `${p[5]}`, SETTLE_WORTH: `{\n  ${types.map((t, i) => `${t}: ${p[i + 6]}`).join(', ').replace(/(.{120,}?), /g, '$1,\n  ')},\n}` });
+  Object.assign(found, { SETTLE_POWER: `${p[0]}`, SETTLE_GENERAL: `${p[1]}`, SETTLE_HOLDS: `{ ${by(2)} }`, SETTLE_WORN: `${p[5]}`, SETTLE_GATE_HORSE: `${p[6]}`, SETTLE_WORTH: `{\n  ${types.map((t, i) => `${t}: ${p[i + 7]}`).join(', ').replace(/(.{120,}?), /g, '$1,\n  ')},\n}` });
   // The random armies have hardly any with nothing but shooters. How little those count comes from the lopsided ones.
   const rests = Array.from({ length: 61 }, (_, i) => 40 + i).map(rest => ({ rest, off: off(p, sides(odd, rest)) }));
   const { rest } = rests.reduce((a, b) => (b.off < a.off ? b : a));
@@ -81,7 +81,7 @@ function numbers(bs: readonly Fought[], odd: readonly Fought[]): void {
   console.log(`The stronger side lost, by how much stronger it was: ${[100, 125, 150, 175, 200, 250, 300, 350].map((from, i, all) => { const xs = lost.filter(x => x.r >= from && x.r < (all[i + 1] ?? Infinity)); return `${from}+: ${xs.filter(x => x.upset).length} of ${xs.length}`; }).join(', ')}.`);
   const ranges: Record<'price' | 'dead', string[][]> = { price: [], dead: [] };
   for (const how of HOWS) for (const w of [0, 1] as const) {
-    const xs = raw.filter(x => x.b.how === how && x.b.winner === w).map(({ b, a, d }) => { const [won, lose] = w ? [d, a] : [a, d]; return { price: (gone(b, w) * strength(won)) / (count(won) * strength(lose)), dead: killed(b, 1 - w) / count(lose) }; });
+    const xs = raw.filter(x => x.b.how === how && x.b.winner === w).map(({ b, a, d }) => { const [won, lose] = w ? [d, a] : [a, d]; return { price: (gone(b, w) * strength(won, how)) / (count(won) * strength(lose, how)), dead: killed(b, 1 - w) / count(lose) }; });
     for (const k of ['price', 'dead'] as const) (ranges[k][HOWS.indexOf(how)] ??= []).push(`[${pct(at(xs.map(x => x[k]), 0.1))}, ${pct(at(xs.map(x => x[k]), 0.9))}]`);
     console.log(`${how}, ${w ? 'defenders' : 'attackers'} win (${xs.length}): SETTLE_PRICE [${pct(at(xs.map(x => x.price), 0.1))}, ${pct(at(xs.map(x => x.price), 0.9))}] mean ${pct(mean(xs.map(x => x.price)))}, SETTLE_KILLED [${pct(at(xs.map(x => x.dead), 0.1))}, ${pct(at(xs.map(x => x.dead), 0.9))}] mean ${pct(mean(xs.map(x => x.dead)))}`);
   }
