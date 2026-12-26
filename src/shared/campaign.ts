@@ -237,7 +237,7 @@ export interface WarAim {
   readonly stage: 'gather' | 'attack';
   /** The hex where they meet. */
   readonly muster: string;
-  /** The armies taking part, by id, smallest first. The others guard. */
+  /** The armies taking part, by id, smallest first. The others guard. One may be gone until the next turn begins, because it was beaten or joined another, so check that it is there. */
   readonly armies: readonly number[];
 }
 
