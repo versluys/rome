@@ -390,7 +390,7 @@ export class Command implements FieldTaps {
   private hand(): void {
     const k = this.leading, lead = this.panel.q('.lead'), bar = this.panel.q('.unitbar'); lead.hidden = k === null; if (k === null) { write(bar, ''); return; }
     const us = this.unitsOf(k), mine = this.inHand(k).length, rest = us.filter(u => SIM.active(u)).length - mine, { sel } = this.d, name = this.names.own[k]!;
-    write(lead, `<div class="in">${face(k)}<div class="tx"><b>You lead ${esc(name)}'s army</b><span>${mine === 0 ? 'No units in your hand' : mine === 1 ? '1 unit in your hand' : `${mine} units in your hand`}${this.phone ? '' : `. He leads the other ${rest}`}</span></div>${button('give', 'Give back', { cls: 'main', tip: `${name} takes your units from where they stand and goes on with his order.` })}</div>`);
+    write(lead, `<div class="in">${face(k)}<div class="tx"><b>You lead ${esc(name)}'s army</b><span>${mine === 0 ? 'No units in your hand' : mine === 1 ? '1 unit in your hand' : `${mine} units in your hand`}${this.phone ? '' : `. He leads ${mine ? 'the other' : 'all'} ${rest}`}</span></div>${button('give', 'Give back', { cls: 'main', tip: `${name} takes your units from where they stand and goes on with his order.` })}</div>`);
     const look = (list: readonly UnitView[]): string => (list.some(u => sel.has(u)) ? ' mine' : list.some(u => u.inHand) ? ' held' : '') + (list.length && list.every(u => u.state === 'routing') ? ' run' : ''), share = (list: readonly UnitView[]): number => Math.round(list.reduce((s, u) => s + (u.state === 'ready' ? u.n : 0), 0) / Math.max(1, list.reduce((s, u) => s + u.start, 0)) * 100);
     const small = this.phone || innerWidth < us.length * 47 + 64;
     write(bar, PILES.map(([cls, title]) => {
