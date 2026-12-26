@@ -61,7 +61,7 @@ describe('sound changes no campaign', () => {
 describe('the place', () => {
   it.each([['forest', 'map.forest', 'spring'], ['sea', 'map.shore', 'summer'], ['sea', 'map.storm', 'winter'], ['bay', 'map.shore', 'winter'], ['open', 'map.wind', 'summer'], ['open', 'map.winter', 'winter'], ['snow', 'map.winter', 'summer']] as const)('over %s it is %s in %s', async (lie, cue, season) => {
     const r = await rig(world({ lie, season: () => season })); await r.run(5);
-    expect(r.loops()[0]).toBe(cue);
+    expect(r.loops()).toContain(cue);
   });
   it('is never more than two loops, however he drags the map about, and all of them come and go', async () => {
     const lies: Cover[] = ['forest', 'sea', 'open', 'dry', 'snow', 'bay'], w = world(), r = await rig(w), seen = new Set<string>();
@@ -87,6 +87,10 @@ describe('the place', () => {
     w.lie = 'open'; w.river = w.town = () => Infinity; await r.run(6); const low = r.engine.heard()['map.wind']!;
     Object.assign(w, { lie: 'forest', river: () => 0, town: () => 0 }); w.camera.dist = 1500; await r.run(7);
     expect(r.loops()).toEqual(['map.wind']); expect(r.engine.heard()['map.wind']!).toBeLessThan(low - 2);
+  });
+  it('winter sounds like winter in a city by a river too', async () => {
+    const at = async (season: 'summer' | 'winter') => { const r = await rig(world({ town: () => 0, river: () => 0, season: () => season })); await r.run(5); return r.loops().sort(); };
+    expect(await at('summer')).toEqual(['map.river', 'map.town']); expect(await at('winter')).toEqual(['map.town', 'map.winter']);
   });
   it('a cue without a file is silent and takes nobody the place', async () => {
     const { 'map.forest': _, ...cues } = CUES, r = await rig(world({ lie: 'forest' }), { cues }); await r.run(5);

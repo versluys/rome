@@ -75,9 +75,10 @@ export function placesAt(v: MapView): Spot[] {
   if (winter) add(STORM, 1.05 * n.sea);
   add(RIVER, 0.95 * clip(1.15 - v.river(tx, tz) / (R * 0.6)) * clip(land * 1.5));
   add(FOREST, 1.05 * n.forest);
-  // The wind blows everywhere. It is what is left when nothing else is near.
+  // The wind blows everywhere. It is what is left when nothing else is near, and in winter it is nearly always there,
+  // so that winter sounds like winter in a city and by a river too.
   const strong = out.reduce((m, s) => Math.max(m, s.score), 0), dry = n.dry > n.open + n.forest;
-  out.push({ cue: airOf(winter || n.snow > 0.5), score: 0.42 + 0.5 * (n.open + n.dry + n.snow), lufs: byHeight(AIR, dist) + (strong < ENOUGH && base > OFF ? ALONE * clip((base - OFF) / 10) : 0), rate: dry && !winter ? DRY_RATE : 1 });
+  out.push({ cue: airOf(winter || n.snow > 0.5), score: 0.42 + 0.5 * (n.open + n.dry + n.snow) + (winter ? 0.35 : 0), lufs: byHeight(AIR, dist) + (strong < ENOUGH && base > OFF ? ALONE * clip((base - OFF) / 10) : 0), rate: dry && !winter ? DRY_RATE : 1 });
   return out.sort((a, b) => b.score - a.score);
 }
 
