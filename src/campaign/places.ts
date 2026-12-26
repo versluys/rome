@@ -2,6 +2,7 @@
 import { FACTION_NAMES, type CampaignArmy, type CampaignState, type CampaignUnit, type PlaceId, type PlaceView } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
 import { tellSack } from './built';
+import { spoils } from './metal';
 import { fallen } from './economy';
 import { ground } from './ground';
 import type { Land, Place } from './land';
@@ -58,7 +59,7 @@ export function take(l: Land, s: CampaignState, p: Place, a: CampaignArmy, news:
   const tell = (next: CampaignState, text: string): CampaignState => {
     news.look(next);
     // Who holds what is common knowledge. Which army did it is not.
-    news.add({ kind: 'taken', hex: p.hex, place: p.id, ...((by === s.player || eyes(l, s)(p.hex)) && { army: a.id }), text });
+    news.add({ kind: 'taken', hex: p.hex, place: p.id, ...((by === s.player || eyes(l, s)(p.hex)) && { army: a.id }), text: `${text}${spoils(l, s, next)}` });
     tellSack(l, s, next, p, news);
     return next;
   };

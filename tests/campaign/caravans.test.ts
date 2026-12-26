@@ -157,7 +157,7 @@ describe('whom he sells to', () => {
     expect(t.idle(g.s)).toMatch(/^The next load costs \d+ coin\. Your cities send for it once that leaves 300 in your treasury\.$/);
     g.do(end); expect(on(g)).toEqual([]);
     g.s = eco(start, { stores: { ...start.economy!.stores, 'capital:r-basin': { bronze: 40 } } });
-    expect(t.idle(g.s)).toBe('Your cities have bronze enough.');
+    expect(t.idle(g.s)).toBe('Your cities send for nothing now. In store or on the road they have 40 bronze.');
     expect(t.idle(game('valley').s)).toBeUndefined();
   });
   it('a steward sells nothing to a player who holds a place that was his', () => {

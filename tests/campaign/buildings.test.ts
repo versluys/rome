@@ -37,7 +37,7 @@ function take(s: CampaignState, by: FactionCode, p: Place): { s: CampaignState; 
   expect(holderOf(g.s, p)).toBe(by);
   return { s: { ...g.s, player: s.player }, events: g.events };
 }
-const lines = (g: { events: Game['events'] }): string[] => g.events.filter(e => e.kind === 'works').map(e => e.text);
+const lines = (g: { events: Game['events'] }): string[] => g.events.filter(e => e.kind === 'works' && e.works !== 'first').map(e => e.text);
 
 /** The rule of the day before this one (`bigEnough` and `slotsOf` in recruit.ts), written out. */
 const SLOTS_THEN = { capital: [0, 0, 0, 1, 2, 3], town: [0, 0, 1, 1, 1, 1] } as const;

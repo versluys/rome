@@ -10,15 +10,16 @@
 import { FACTION_NAMES, FACTIONS, seasonOf, type CampaignArmy, type CampaignEvent, type CampaignFleet, type CampaignState, type Caravan, type Good, type Goods } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
 import { findPath, reach, stepCost, type March, type MarchMap } from '../shared/march';
+import { aboard } from './armies';
 import { groundOf } from './blocks';
 import { isAfloat, moved, pirates, shipping, stage, type Passage, type Shipping } from './cargo';
 import { levelOf } from './built';
 import { change, held, pay } from './economy';
 import { apart, type Land, type Place } from './land';
-import { drawsOn, fieldsBronze, forgeMakes, GOODS, ironFor, lies, METALS, mined, PIECES, piecesFrom, stock, storeOf, workAll, type Metal, type Piece } from './metal';
+import { amount, drawsOn, fieldsBronze, forgeMakes, GOODS, ironFor, lies, METALS, mined, PIECES, piecesFrom, stock, storeOf, workAll, type Metal, type Piece, type Shops } from './metal';
 import { atSea } from './fleets';
-import type { News } from './news';
-import { holderOf, withPlayer } from './places';
+import { list, type News } from './news';
+import { garrisonOf, holderOf, withPlayer } from './places';
 import { roadMap } from './roads';
 import { ARMOR_BRONZE, BATCH, BRONZE_AIM, FOUNDRY_BATCHES, FREIGHT_PER_COIN, IRON_TURNS, KIT_AIM, KIT_KEEPS, LOAD, METAL_RESERVE, MINE_METAL, SELL_KEEPS, TRADE_SHIP, WARES } from './rules';
 import { eyes } from './sight';
@@ -29,7 +30,7 @@ type Pair = Pick<Caravan, 'from' | 'to'>;
 export const other = (m: Metal): Metal => (m === 'tin' ? 'copper' : 'tin');
 export const caravansOf = (s: CampaignState): readonly Caravan[] => s.economy?.caravans ?? [];
 /** "4 tin", "6 copper and 2 tin". */
-export const loadText = (g: Goods): string => GOODS.filter(k => g[k]).map(k => `${g[k]} ${k}`).join(' and ');
+export const loadText = (g: Goods): string => GOODS.filter(k => g[k]).map(k => amount(g[k]!, k)).join(' and ');
 /** What caravans are sent for: metal for a smith, and what a forge has made. */
 export type Ware = Exclude<Good, 'bronze'>;
 const isPiece = (g: Ware): g is Piece => g === 'arms' || g === 'armor';
@@ -194,6 +195,15 @@ function forForges(l: Land, s: CampaignState, f: FactionCode): Deal | undefined 
   return undefined;
 }
 const affordable = (s: CampaignState, f: FactionCode, d: Deal | undefined): Deal | undefined => (d && s.economy!.treasury[f].coin - d.price >= METAL_RESERVE ? d : undefined);
+/** What the player's cities want next for bronze and for forges, in the order they send for it, and whether it sets out at the end of this turn. */
+export function nextLoads(l: Land, s: CampaignState): readonly { readonly deal: Deal; readonly goes: boolean }[] {
+  let left = s;
+  return [forBronze, forForges].flatMap(want => {
+    const deal = want(l, s, s.player), goes = !!affordable(left, s.player, deal);
+    if (goes) left = pay(left, s.player, -deal!.price);
+    return deal ? [{ deal, goes }] : [];
+  });
+}
 /** Why the player's cities send for nothing at the end of this turn. */
 export function idle(l: Land, s: CampaignState): string | undefined {
   const f = s.player, bronze = needsBronze(l, s, f), forge = hasForge(l, s, f);
@@ -201,7 +211,12 @@ export function idle(l: Land, s: CampaignState): string | undefined {
   const best = forBronze(l, s, f) ?? forForges(l, s, f), full = wanted(l, s, f) < LOAD[0], iron = forge && lacks(l, s, f).length > 0 && ironWanted(l, s, f) >= LOAD[0];
   if (affordable(s, f, best)) return undefined;
   if (best) return `The next load costs ${best.price} coin. Your cities send for it once that leaves ${METAL_RESERVE} in your treasury.`;
-  if (full && !iron) return bronze && forge ? 'Your cities have metal enough.' : bronze ? 'Your cities have bronze enough.' : 'Your forges have iron and arms enough.';
+  if (full && !iron) {
+    // With the numbers, so that nobody reads "enough" beside a store of 0.
+    const now = held(l, s, f).reduce((n, p) => n + (storeOf(s, p.id).bronze ?? 0), 0), more = bronzeOf(l, s, f) - now, short = lacks(l, s, f), level = held(l, s, f).reduce((n, p) => Math.max(n, forgeAt(s, p)), 0);
+    const has = [...(bronze ? [`${now} bronze`, ...(more > 0 ? [`metal for ${more} more`] : [])] : []), ...(forge ? (short.length ? [`${owned(l, s, f, 'iron')} iron`] : PIECES.slice(0, level).map(x => amount(owned(l, s, f, x), x))) : [])];
+    return `Your cities send for nothing now. In store or on the road they have ${list(has)}.${bronze ? '' : ' They need no copper or tin.'}`;
+  }
   if (!full && !METALS.some(m => goalsFor(l, s, f, m).length)) return held(l, s, f).some(p => levelOf(s, p, 'foundry')) ? 'None of your foundries can draw on copper or tin from a mine of yours.' : 'You have no foundry to make bronze in.';
   return buysMetal(s, f) ? `Nobody you can reach has ${full ? 'iron' : 'metal'} to sell you.` : 'You have told your cities to buy none.';
 }
@@ -320,7 +335,19 @@ export function tradeTurn(l: Land, start: CampaignState, news?: News): { s: Camp
   const bought = coin() - had, set = caravansOf(s).slice(going.length), left: Caravan[] = [];
   for (const c of going) { const done = moveOn(l, s, c, news); s = done.s; if (done.left) left.push(done.left); }
   const sold = coin() - had - bought;
-  return { s: workAll(l, setCaravans(s, [...left, ...set])).s, trade: { bought, sold } };
+  const due = setCaravans(s, [...left, ...set]), done = workAll(l, due);
+  if (news) firsts(l, due, done.shops, news);
+  return { s: done.s, trade: { bought, sold } };
+}
+/** His smiths make arms or armor, and he has none anywhere yet. */
+function firsts(l: Land, s: CampaignState, shops: Shops, news: News): void {
+  const f = s.player, places = held(l, s, f);
+  for (const good of PIECES) {
+    const p = places.find(x => shops.get(x.id)?.some(w => w.makes[good]));
+    if (!p || owned(l, s, f, good) || [...s.armies, ...aboard(s)].some(a => a.faction === f && a.units.some(u => u.kit?.[good])) || places.some(x => garrisonOf(s, x.id).some(u => u.kit?.[good])) || s.economy!.training.some(t => t.kit?.[good] && holderOf(s, l.placeById.get(t.place)!) === f)) continue;
+    const n = shops.get(p.id)!.reduce((k, w) => k + (w.makes[good] ?? 0), 0);
+    news.add({ kind: 'works', works: 'first', good, hex: p.hex, place: p.id, text: `Your smiths in ${p.name} make the first ${good}: ${n === 1 ? 'one' : n} for your men.` });
+  }
 }
 /** The same as far as the player knows: without the armies, the fleets and the caravans that he cannot see. */
 export function expected(l: Land, s: CampaignState): { s: CampaignState; trade: Trade } {

@@ -23,7 +23,7 @@ const built = (s: CampaignState, b: Record<string, Built>): CampaignState => eco
 const mine = (s: CampaignState): Place[] => places.filter(p => holderOf(s, p) === s.player);
 /** Does what a gap advises, as far as it is an order. */
 function follow(g: Game, gap: SupplyGap): boolean {
-  const b = /^(?:Build a|Raise the) (foundry|forge) in .* for (\d+) coin\.$/.exec(gap.mend), arms = /^Give (\d+) (arms|armor) to the (.*) for (\d+) coin\.$/.exec(gap.mend), had = g.s.economy!.treasury[g.s.player].coin;
+  const b = /^(?:Build a|Raise the) (foundry|forge) in .* for (\d+) coin\.$/.exec(gap.mend), arms = /^Give (\d+|a set of|a suit of) (arms|armor) to the (.*) for (\d+) coin\.$/.exec(gap.mend), had = g.s.economy!.treasury[g.s.player].coin;
   if (b) g.do({ kind: 'erect', place: gap.place!, building: b[1] as 'forge' });
   else if (arms) { const p = land.placeById.get(gap.place!)!, u = [...(g.s.garrisons?.[p.id] ?? []), ...g.s.armies.filter(a => a.faction === g.s.player && a.hex === p.hex).flatMap(a => a.units)].find(x => x.name === arms[3] && !x.kit?.[gap.good as 'arms'])!; g.do({ kind: 'equip', place: p.id, units: [u.id], kit: { [gap.good]: true } }); }
   else return false;
@@ -39,19 +39,29 @@ function check(s: CampaignState, v: SupplyView): void {
   for (const g of v.goods) {
     expect(g.now).toBe(mine(s).reduce((n, p) => n + (storeOf(s, p.id)[g.good] ?? 0), 0));
     if (g.good !== 'bronze' && g.good !== 'arms' && g.good !== 'armor') expect(g.mined).toBe(mine(s).reduce((n, p) => n + mined(land, s, p, g.good as 'iron'), 0));
-    expect(g.lasts).toBe(g.used ? Math.floor(g.now / g.used) : undefined);
+    expect(g.lasts).toBe(g.used && g.now >= g.used ? Math.floor(g.now / g.used) : undefined);
   }
   for (const w of v.works) expect(levelOf(s, land.placeById.get(w.place)!, w.building)).toBe(w.level);
+  // Nothing stands still in silence: it is full, or a gap or a wait names what it lacks.
+  const told = (g: string): boolean => v.gaps.some(x => x.good === g) || v.goods.some(x => x.good === g && x.coming > 0);
+  const smelts = v.goods[3]!.used > 0 || v.works.some(w => w.building === 'forge' && w.level > 1) || s.player === 'basin' || s.player === 'southland';
+  for (const w of v.works) if (w.level && !w.full && !Object.keys(w.makes).length) { expect(w.why, w.place).toBeTruthy(); expect(w.building === 'forge' ? ['iron', 'bronze', 'tin', 'copper'].some(told) : told('tin') || told('copper') || (!smelts && told('bronze')), `${w.building} ${w.place}: ${w.why}`).toBe(true); }
+  const makes = (g: 'arms' | 'armor'): boolean => !v.takes![g];
+  expect(v.whole).toBe(makes('arms') && makes('armor'));
+  if (v.whole) expect(v.works.some(w => w.building === 'forge' && w.level > 1)).toBe(true);
+  for (const w of v.waits!) expect(w.text).toMatch(/^[A-Z0-9].* (in \d+ turns?|once the way is open)\.$/);
+  expect(v.waits!.map(w => w.turns ?? Infinity)).toEqual(v.waits!.map(w => w.turns ?? Infinity).sort((a, b) => a - b));
   const units = [...s.armies.filter(a => a.faction === s.player).flatMap(a => a.units), ...mine(s).flatMap(p => s.garrisons?.[p.id] ?? [])].filter(u => !isGeneral(u));
   expect(v.men).toEqual({ units: units.length, arms: units.filter(u => u.kit?.arms).length, armor: units.filter(u => u.kit?.armor).length });
 }
 
 describe('the first turn', () => {
-  it('tells each faction what matters to its army, and nothing else', () => {
+  it('tells each faction what stands still, what matters to its army, and nothing else', () => {
     expect(says(start('valley'))).toEqual(['You dig 6 iron a turn and have no forge to make arms of it. Build a forge in Gabriel for 400 coin.']);
     expect(says(start('cascadia'))).toEqual(['You dig 2 iron a turn and have no forge to make arms of it. Build a forge in Adriatica for 400 coin.']);
-    expect(says(start('southland'))).toEqual(['You dig 16 iron a turn, and your forge works up only 6. Raise the forge in Coronado to level 2 for 600 coin.']);
+    expect(says(start('southland'))).toEqual([expect.stringMatching(/^You mine no copper, and your 4 foundries stand still\. The next load, \d+ copper from Morivik for \d+ coin, sets out when you end the turn\.$/), 'You dig 16 iron a turn, and your forge works up only 6. Raise the forge in Coronado to level 2 for 600 coin.']);
     expect(says(start('basin'))).toEqual([
+      expect.stringMatching(/^You mine no tin, and your 6 foundries stand still\. The next load, \d+ tin from Almadena for \d+ coin, sets out when you end the turn\.$/),
       'You dig 14 iron a turn and have no forge to make arms of it. Build a forge in Payette for 400 coin.',
       "All your tin comes from Almadena, by the Mojave road or the Owens road. Take none of Almadena's places, or it sells you nothing more.",
     ]);
@@ -78,7 +88,7 @@ describe('the gaps', () => {
   it('one road cut leaves a thread, and both cut leave no tin: what it says to take opens the road', () => {
     let s = region(start('basin'), 'Vegas', 'valley');
     expect(says(s)).toContain('All your tin comes by the Owens road, and the Mojave road is cut. Take Vegas from Aquilar to open the Mojave road.');
-    expect(chain(s).gaps.find(g => g.good === 'tin')).toMatchObject({ kind: 'thread', place: named('Vegas').id });
+    expect(chain(s).gaps.find(g => g.good === 'tin' && g.kind === 'thread')).toMatchObject({ place: named('Vegas').id });
     s = region(s, 'Inyo', 'valley');
     const shut = chain(s).gaps[0]!;
     expect(shut).toMatchObject({ kind: 'source', good: 'tin', text: 'You mine no tin, and every road for it is cut.' });
@@ -95,7 +105,7 @@ describe('the gaps', () => {
   it('a foundry no caravan can reach is a gap, and the way by sea has its own name', () => {
     const at = (name: string): CampaignState => { const A = named('Adriatica').id; return built(start('cascadia'), named(name).id === A ? { [A]: { forge: 2, foundry: 1 } } : { [A]: { forge: 2 }, [named(name).id]: { foundry: 1 } }); }, bad = chain(at('Skarvik')).gaps.find(g => g.good === 'tin')!;
     expect(bad).toMatchObject({ kind: 'works', text: 'No caravan with tin can reach your foundry in Skarvik.', mend: 'Build a foundry in Adriatica for 300 coin.' });
-    expect(chain(at('Adriatica')).gaps.find(g => g.good === 'tin')!.text).toMatch(/^All your tin comes from Almadena, by the sea way between .* and Adriatica\.$/);
+    expect(chain(at('Adriatica')).gaps.find(g => g.good === 'tin' && g.kind === 'thread')!.text).toMatch(/^All your tin comes from Almadena, by the sea way between .* and Adriatica\.$/);
   });
   it('all iron from one mine is a thread when nobody sells any', () => {
     const s = eco(built(start('cascadia'), { [named('Adriatica').id]: { forge: 1 } }), { shut: Object.fromEntries(FACTIONS.map(f => [f, ['cascadia' as const]])) });
@@ -105,11 +115,50 @@ describe('the gaps', () => {
   it('a forge that waits for coin stands still, and one whose iron is on the way does not', () => {
     const A = named('Adriatica').id, poor = eco(built(start('cascadia'), { [A]: { forge: 1 } }), { stores: { [named('Eagle').id]: { iron: 40 } }, treasury: { ...start('cascadia').economy!.treasury, cascadia: { coin: 310, grain: 900 } } }), dry = region(poor, 'Multnomah', 'valley');
     const g = chain(dry).gaps.find(x => x.kind === 'idle')!;
-    expect(g.text).toBe('The forge in Adriatica stands still for want of metal, and you have 310 coin.');
-    expect(g.mend).toMatch(/^Save up: the next load costs \d+ coin, and your cities leave 300 in the treasury\.$/);
+    expect(g.text).toBe('The forge in Adriatica stands still for want of iron.');
+    expect(g.mend).toMatch(/^Save up: the next load costs \d+ coin, and your cities leave 300 in the treasury\. You have 310\.$/);
     const on = new Game(api, rich(dry)).do(end);
     expect(chain(on.s).goods[2]!.coming).toBeGreaterThan(0);
     expect(chain(on.s).gaps.filter(x => x.kind === 'idle')).toEqual([]);
+    expect(chain(on.s).waits![0]!.text).toMatch(/^\d+ iron reaches Adriatica in \d+ turns?\.$/);
+  });
+  it('a lost mine is named first with what it takes to have iron again, also when others sell it and arms lie ready', () => {
+    const G = named('Gabriel').id, s0 = rich(built(start('valley'), { [G]: { barracks: 2, forge: 1 } })), s = stores(region(s0, 'Shasta', 'basin'), { [G]: { arms: 16 }, [named('Eagle').id]: { iron: 40 }, [named('Multnomah').id]: { iron: 40 }, [named('Shasta').id]: {} }), v = chain(s);
+    check(s, v);
+    expect(v.gaps[0]).toMatchObject({ kind: 'idle', good: 'iron', text: 'You lost your only iron mine, and the forge in Gabriel stands still.', place: named('Shasta').id });
+    const m = /^Retake Shasta, or buy from (\w+) for (\d+) coin a load: your cities send for it once fewer than 16 arms lie ready\.$/.exec(v.gaps[0]!.mend)!, all = api.trade!.partners(s).flatMap(p => p.prices.iron ?? []);
+    expect(Number(m[2])).toBe(Math.min(...all));
+    // And they do.
+    const few = new Game(api, stores(s, { [G]: { arms: 3 } }));
+    expect(chain(few.s).gaps[0]!.mend).toMatch(/^Retake Shasta\. The next load, .* from \w+ for \d+ coin, sets out when you end the turn\.$/);
+    few.do(end); expect(few.s.economy!.caravans!.some(c => c.to === 'valley')).toBe(true);
+    expect(chain(s).waits).toEqual([]);
+  });
+  it('is whole only when arms and armor can both be made, says what is missing for each, and what it waits for', () => {
+    const G = named('Gabriel').id, s = rich(start('valley')), full = { [G]: { iron: 20, bronze: 20 } };
+    expect(chain(s)).toMatchObject({ whole: false, waits: [], takes: { arms: 'Arms take a forge and iron.', armor: 'Armor takes a forge of level 2, iron and bronze.', bronze: 'Bronze takes a foundry, copper and tin.' } });
+    const g = new Game(api, s).do({ kind: 'erect', place: G, building: 'forge' }), t = chain(g.s).works[0]!.turnsLeft!;
+    expect(chain(g.s)).toMatchObject({ whole: false, waits: [{ text: `The forge in Gabriel is ready in ${t} turns.`, turns: t, place: G }] });
+    const one = chain(stores(built(s, { [G]: { barracks: 2, forge: 1 } }), full)), two = chain(stores(built(s, { [G]: { barracks: 2, forge: 2 } }), full));
+    expect(one).toMatchObject({ whole: false }); expect(Object.keys(one.takes!)).toEqual(['bronze', 'armor']);
+    expect(two).toMatchObject({ whole: true }); expect(Object.keys(two.takes!)).toEqual(['bronze']);
+    expect(chain(stores(built(s, { [G]: { barracks: 2, forge: 2 } }), { [G]: { iron: 20 } }))).toMatchObject({ whole: false });
+  });
+  it('what finds no room is counted as spilt, and a smith whose city is full is full', () => {
+    const G = named('Gabriel').id, S = named('Shasta').id, s = stores(built(start('valley'), { [G]: { barracks: 2, forge: 1 } }), { [S]: { copper: 38, iron: 40 }, [G]: { arms: 40 } }), v = chain(s), next = new Game(api, s).do(end), copper = v.goods[0]!, iron = v.goods[2]!;
+    check(s, v);
+    expect(v.works[0]).toMatchObject({ makes: {}, full: true });
+    expect(iron).toMatchObject({ mined: 6, spilt: 6 });
+    expect(api.city(s, G)!.smiths).toMatchObject([{ building: 'forge', full: true }]);
+    expect(chain(next.s).goods[0]!.now).toBe(copper.now + copper.mined - copper.spilt!);
+    expect(chain(next.s).goods[2]!.now).toBe(iron.now);
+    expect(chain(stores(s, { [S]: {} })).goods[0]).not.toHaveProperty('spilt');
+  });
+  it('a foundry says for what it waits while the metal is on the road', () => {
+    const g = new Game(api, start('southland')).do(end), v = chain(g.s), due = g.s.economy!.caravans!.find(c => c.to === 'southland')!, still = v.works.filter(w => w.building === 'foundry');
+    expect(v.gaps.filter(x => x.good === 'copper' && x.kind === 'idle')).toEqual([]);
+    for (const w of still) expect(w.why).toBe(`It waits for ${due.load.copper} copper on the road to ${land.placeById.get(due.goal)!.name}.`);
+    expect(v.waits!.map(w => w.text)).toContainEqual(expect.stringMatching(new RegExp(`^${due.load.copper} copper reaches ${land.placeById.get(due.goal)!.name} in \\d+ turns?\\.$`)));
   });
   it('men in the field are sent to the nearest city with arms for them', () => {
     const s0 = start('valley'), G = named('Gabriel'), a = s0.armies.find(x => x.faction === 'valley')!, field = [...land.regionOf].find(([h, r]) => r === G.region && !land.placeAt.has(h) && !land.noGround(h) && !s0.armies.some(x => x.hex === h))![0];
@@ -141,7 +190,9 @@ describe('the fog', () => {
         ...stores(built(s, Object.fromEntries(theirs.map(p => [p.id, { forge: 2, foundry: 2 }]))), Object.fromEntries(theirs.map(p => [p.id, { iron: 1, arms: 39 }]))),
         armies: s.armies.map(a => (a.faction === f || seen.has(a.id) ? a : { ...a, units: lift(a.units) })), garrisons: Object.fromEntries(Object.entries(s.garrisons!).map(([id, us]) => [id, holderOf(s, land.placeById.get(id)!) === f ? us : lift(us)])),
       };
-      expect(chain(other), f).toEqual(chain(s));
+      // The price of a load, and whether one is ready, is what the page of partners says too.
+      const seen_ = (v: SupplyView): SupplyView => ({ ...v, gaps: v.gaps.map(g => (g.kind === 'idle' ? { ...g, mend: '' } : g)) });
+      expect(seen_(chain(other)), f).toEqual(seen_(chain(s)));
     }
   });
   it('mines of others show where he has seen the land, and nothing of what they give', () => {

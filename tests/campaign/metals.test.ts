@@ -7,13 +7,13 @@ import { levelOf, startOf, standing } from '../../src/campaign/built';
 import { caravansOf, goalsFor, offers, tradeTurn } from '../../src/campaign/caravans';
 import { kitFor, menFor } from '../../src/campaign/kit';
 import { readLand, type Place } from '../../src/campaign/land';
-import { fieldsBronze, mined, pitsOf, storeOf, workAll } from '../../src/campaign/metal';
+import { fieldsBronze, mined, pitsOf, spoils, storeOf, withStores, workAll } from '../../src/campaign/metal';
 import { BATCH, FORGE_LEAVES, FORGE_MAKES, FOUNDRY_BATCHES, KIT_COIN, KIT_KEEPS, KIT_PLATED, KIT_WORTH, START_MINED, STEWARD_SMITHS, STORE_MOST, WARES } from '../../src/campaign/rules';
 import { chances, strength } from '../../src/campaign/settle';
 import { FACTIONS, type Built, type CampaignArmy, type CampaignState, type CampaignUnit, type Economy, type Goods } from '../../src/shared/campaign';
 import type { Kit } from '../../src/shared/battle';
 import type { FactionCode } from '../../src/shared/hexmap';
-import { neighbours } from '../../src/shared/march';
+import { neighbours, stepCost } from '../../src/shared/march';
 import { armyOf, Game, put, realWorld, reload, warlike } from './world';
 
 warlike('never');
@@ -116,7 +116,7 @@ describe('a forge', () => {
     const g = at(1, 2), before = smith(g, p, 'forge')!;
     expect(before).toEqual({ building: 'forge', makes: { arms: 2 * (1 + dug) }, uses: { iron: 1 + dug }, why: 'It takes bronze for armor, and there is none.' });
     g.do(end); expect(store(g, p)).toEqual({ arms: 6 });
-    expect(api.city(at(0, 1).s, p.id)!.buildings!.find(b => b.building === 'forge')!.does).toBe('Makes arms of iron, up to 4 arms a turn. Your smiths get 2 out of each iron.');
+    expect(api.city(at(0, 1).s, p.id)!.buildings!.find(b => b.building === 'forge')!.does).toBe('Makes arms of iron, up to 4 arms a turn.');
     // The same forge in other hands works as theirs do.
     const s = at(9, 1).s, taken = { ...s, regions: { ...s.regions, [p.region]: 'basin' as const } };
     expect(workAll(land, taken, 'basin').shops.get(p.id)!.find(x => x.building === 'forge')!.makes).toEqual({ arms: FORGE_MAKES[0] });
@@ -203,8 +203,8 @@ describe('arming men', () => {
     const some = worn(2); some.do({ kind: 'refill', place: GABRIEL.id, units: ids(some) });
     expect(some.army('valley').units[0]!.men).toBe(65);
     const none = worn(0);
-    expect(none.no({ kind: 'refill', place: GABRIEL.id, units: ids(none) })).toBe('They fight with arms, and Gabriel can draw on too little for new men.');
-    expect(api.city(none.s, GABRIEL.id)!.refill!.ok).toBe('There is not enough coin or arms, or the region has no men left.');
+    expect(none.no({ kind: 'refill', place: GABRIEL.id, units: ids(none) })).toBe('It takes 4 arms, and Gabriel can draw on none.');
+    expect(api.city(none.s, GABRIEL.id)!.refill!.ok).toBe('It takes 4 arms, and Gabriel can draw on none.');
   });
   it('a new unit can be trained with them, and a stop in the same turn gives them back', () => {
     const none = game('valley', {}); expect(api.city(none.s, GABRIEL.id)!.offers[0]).not.toHaveProperty('kits');
@@ -236,9 +236,16 @@ describe('arming men', () => {
     const some = on(2 * n('heavy') + 1), few = api.city(some.s, FRESNO.id)!.equipAll!.arms!;
     expect(few).toEqual({ units: [us[2], us[4]], need: 2 * n('heavy'), coin: 2 * n('heavy') * KIT_COIN.arms, ok: `It takes ${need} arms, and Fresno can draw on 17.` });
     some.do(arm(FRESNO, few.units));
-    // The chain counts them as the city does.
+    // The chain counts them as the city does, and names the one who is first here.
     const v = on(40), men = api.trade!.chain!(v.s).gaps.find(g => g.kind === 'men')!, equip = api.city(v.s, men.place!)!.equip!;
-    expect(men.text).toBe(`${Object.values(equip).filter(k => k.some(x => x.piece === 'arms' && x.ok === true)).length} units in ${land.placeById.get(men.place!)!.name} could have arms, and 40 lie ready.`);
+    expect(men.unit).toBe(api.city(v.s, men.place!)!.equipAll!.arms!.units[0]);
+    expect(men.text).toBe(`${Object.values(equip).filter(k => k.some(x => x.piece === 'arms' && x.ok === true)).length} units in ${land.placeById.get(men.place!)!.name} could have arms, and 40 arms lie ready.`);
+  });
+  it('the first arms and the first armor are told once', () => {
+    const g = game('valley', { [GABRIEL.id]: { iron: 40, bronze: 20 } }, { [GABRIEL.id]: { forge: 2 } }), first = (): (string | undefined)[] => g.events.filter(e => e.works === 'first').map(e => e.good);
+    g.do(end); expect(first()).toEqual(['arms', 'armor']);
+    expect(g.events.find(e => e.works === 'first')!.text).toMatch(/^Your smiths in Gabriel make the first arms: \d+ for your men\.$/);
+    for (let i = 0; i < 3; i++) { g.do(end); expect(first()).toEqual([]); }
   });
   it('stays with the unit in a garrison, in a new army and on a save', () => {
     const g = camp(game('valley', {}), FRESNO, [['heavy', { arms: true }], ['heavy'], ['archer', { armor: true }]]), all = ids(g);
@@ -344,4 +351,28 @@ describe('saves', () => {
     for (let i = 0; i < 10; i++) { a.do(end); other.do(end); b.do(end); b.s = reload(b.s); expect(b.api.hash(b.s)).toBe(a.api.hash(a.s)); }
     expect(a.s.armies.some(x => x.units.some(u => u.kit))).toBe(true);
   }, 60_000);
+});
+
+describe('metal with a place', () => {
+  it('the line on a place that is taken says what goes with it, for him and against him', () => {
+    const SHASTA = places.find(p => p.name === 'Shasta')!, beside = (s: CampaignState): string => neighbours(SHASTA.hex).find(h => land.regionOf.has(h) && !s.armies.some(a => a.hex === h) && Number.isFinite(stepCost(land.map, h, SHASTA.hex, { season: 'spring' })))!;
+    const walk = (player: FactionCode, holder: FactionCode): Game => {
+      const s0 = lay(rich(start(player)), { [SHASTA.id]: { iron: 34, arms: 1, armor: 5 } }), { [SHASTA.id]: _, ...garrisons } = s0.garrisons!, by = player === holder ? 'basin' : player;
+      const s = { ...s0, garrisons, regions: { ...s0.regions, [SHASTA.region]: holder }, armies: s0.armies.filter(a => a.faction === by).slice(0, 1) }, g = new Game(api, { ...s, armies: s.armies.map(a => ({ ...a, hex: beside(s) })) });
+      return player === by ? g.do({ kind: 'march', army: g.s.armies[0]!.id, to: SHASTA.hex }) : g;
+    };
+    const won = walk('basin', 'valley'), text = won.events.find(e => e.kind === 'taken' && e.place === SHASTA.id)!.text;
+    expect(text).toContain('6 iron'); expect(text).toMatch(/ yours now\./); expect(text).toContain('You find 34 iron, a set of arms and 5 armor in its stores.');
+    expect(store(won, SHASTA)).toMatchObject({ iron: 34, arms: 1, armor: 5 });
+    // The other way round it is the same rule.
+    const lost = walk('valley', 'valley').s, after = { ...lost, regions: { ...lost.regions, [SHASTA.region]: 'basin' as const } };
+    expect(spoils(land, lost, after)).toMatch(/^ (A mine|Mines) of .*6 iron a turn (is|are) lost with it\. In its stores you lose 34 iron, a set of arms and 5 armor\.$/);
+    expect(spoils(land, { ...lost, player: 'southland' }, { ...after, player: 'southland' })).toBe('');
+  });
+  it('an old save gets three turns of iron at every iron mine, once', () => {
+    const s = start('valley'), bare = (g: Goods): Goods => ({ ...(g.copper && { copper: g.copper }), ...(g.tin && { tin: g.tin }), ...(g.bronze && { bronze: g.bronze }) });
+    const old: CampaignState = { ...s, economy: { ...s.economy!, stores: Object.fromEntries(Object.entries(s.economy!.stores!).map(([id, g]) => [id, bare(g)] as const).filter(([, g]) => Object.keys(g).length)) } };
+    expect(withStores(land, old).economy!.stores).toEqual(s.economy!.stores);
+    expect(withStores(land, s)).toBe(s);
+  });
 });
