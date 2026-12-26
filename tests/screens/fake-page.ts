@@ -14,6 +14,9 @@ export class FakeEl {
   replaceChildren(...n: (FakeEl | string)[]): void { this.kids.length = 0; this.append(...n); }
   addEventListener(t: string, f: (e: unknown) => void): void { (this.heard[t] ??= []).push(f); }
   focus(): void { /* nothing to see */ }
+  /** How often the page scrolled to it. */
+  scrolledTo = 0;
+  scrollIntoView(): void { this.scrolledTo++; }
   fire(t: string): void { for (const f of this.heard[t] ?? []) f({ preventDefault: () => undefined }); }
   get textContent(): string { return this.kids.map(k => (typeof k === 'string' ? k : k.textContent)).join(''); }
   set textContent(t: string) { this.replaceChildren(...(t ? [t] : [])); }

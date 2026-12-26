@@ -15,6 +15,8 @@ export interface PlayUi {
   menu(): void;
   /** One of his places, or his whole realm. */
   city(place: PlaceId | null): void;
+  /** The window with all his armies (#341). */
+  armies(): void;
   /** Tell the player something without stopping him. */
   note(text: string): void;
 }
@@ -59,6 +61,7 @@ export class Playing {
       save: (s, kind) => this.keep(t, s, kind),
       menu: () => { if (!t.closed) this.ui.menu(); },
       city: place => { if (!t.closed) this.ui.city(place); },
+      armies: () => { if (!t.closed) this.ui.armies(); },
       changed: () => { /* A panel that is open gave the order itself, and draws itself anew. */ },
     };
     try {

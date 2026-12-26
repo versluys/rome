@@ -44,6 +44,8 @@ export interface ArmiesInput {
   onPlaces?: (marks: ReadonlyMap<string, PlaceMark>) => void;
   /** Pin the card of a hex, or none (a campaign, when a place is picked). */
   pin?: (hex: string | undefined) => void;
+  /** The flag of the generals in a town under a point: the hex of the town, and the edges of the flag on the screen (a campaign, #341). */
+  flagAt?: (px: number, py: number, touch: boolean) => { readonly hex: string; readonly box: readonly [number, number, number, number] } | undefined;
   /** The water, for ships (a campaign): where one can be drawn, the rivers boats go up, and every harbor's landing with the way out of it. */
   water?: { wet: (x: number, z: number) => boolean; rivers: readonly BoatRoute[]; ports: readonly PortSpot[] };
   /** Ends when the map closes. */

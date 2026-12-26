@@ -173,6 +173,89 @@
 .sierra .trade .choice{flex:none}
 .sierra .trade .units li>span:last-child{flex:none}
 
+/* The window with all his armies (#341) */
+.sierra .top.house .toarmies{order:2}
+.sierra .top.house .totals{order:2;display:flex;gap:6px;min-width:0}
+.sierra .totals .total{min-width:116px;padding:4px 12px;gap:1px;align-items:flex-start;text-align:left;white-space:nowrap;font-weight:500}
+.sierra .totals b{font-size:20px}
+.sierra .totals small{color:var(--quiet)}
+.sierra .war h2{scroll-margin-top:84px}
+.sierra .forcesof{display:flex;flex-direction:column;gap:5px}
+.sierra :is(.top.house:has(.totals),.sheet>main.war){width:min(1400px,100%)}
+.sierra .war .cols{grid-template-columns:minmax(0,2.4fr) minmax(0,1fr)}
+.sierra .war .few .cols{grid-template-columns:1fr}
+.sierra .totals .short{display:none}
+.sierra .war .none{display:flex;align-items:baseline;gap:14px}
+.sierra .war .none>*{margin-top:0}
+.sierra .war .near{justify-content:flex-start}
+.sierra .pic{flex:none;display:inline-block;width:20px;height:20px;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+.sierra .pic.star{width:17px;height:17px;color:var(--light);vertical-align:-2px;margin-right:4px}
+/* The outline of a unit on a field of the faction's color, and the banner of whoever leads an army */
+.sierra .pic:is(.badge,.pennon){position:relative;background:var(--lead);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--on) 55%,transparent);-webkit-mask:none;mask:none}
+.sierra .pic:is(.badge,.pennon)::before{content:'';position:absolute;inset:3px;background:var(--on);-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+.sierra .pic.badge{width:26px;height:24px;border-radius:3px}
+.sierra .pic.pennon{width:34px;height:46px;clip-path:polygon(0 0,100% 0,100% 100%,50% 80%,0 100%)}
+.sierra .pic.pennon::before{inset:5px 4px 14px}
+.sierra .meter{display:block;height:6px;border-radius:2px;overflow:hidden;background:repeating-linear-gradient(135deg,var(--quiet) 0 1px,transparent 1px 4px),var(--coin)}
+.sierra .meter i{display:block;height:100%;background:var(--gold)}
+.sierra .hurt>.meter i,.sierra .meter.hurt i{background:var(--ember)}
+
+/* The bar above says already how many generals there are. */
+.sierra .leaders h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.sierra .leaders h2+*{margin-top:0}
+.sierra .leaders ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:6px}
+.sierra .leaders .general{display:grid;grid-template-columns:34px minmax(0,1fr);gap:0 10px;width:100%;height:100%;align-content:center;justify-items:stretch;padding:8px 14px 10px 10px;text-align:left}
+.sierra .general .star{grid-row:1/4;align-self:center;width:34px;height:34px;margin:0}
+.sierra .general .n{font:600 18px/1.2 Cinzel,Georgia,serif}
+.sierra .general small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sierra .general .meter{grid-column:1/-1;margin-top:6px;height:4px}
+.sierra .war .at{color:var(--quiet)}
+.sierra .war .at b{color:var(--text);font-weight:500}
+
+.sierra .forces{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:6px}
+.sierra .forces:has([aria-expanded=true]){align-items:start}
+.sierra .force{display:flex;flex-direction:column;gap:7px;padding:10px;scroll-margin-top:84px}
+.sierra .force .head{display:flex;align-items:flex-start;gap:10px}
+.sierra .war .who{flex:1;min-width:0;display:flex;flex-direction:column}
+.sierra .force h3{overflow-wrap:anywhere}
+.sierra .force.led h3{font-size:18px;color:var(--light)}
+.sierra .war .tomap,.sierra .war .tocity{flex:none;flex-direction:row;gap:5px;padding:4px 11px;font-size:16px;font-weight:500}
+.sierra .tomap .pic{width:16px;height:16px}
+.sierra .force .state{display:flex;flex-wrap:wrap;align-items:flex-end;gap:4px 14px}
+.sierra .force .men{flex:1 1 150px}
+.sierra .force .men b{font-size:22px;line-height:1}
+.sierra .war strong{margin-left:8px;font-weight:700}
+.sierra .pace{flex:0 1 128px;font-size:15px;color:var(--quiet)}
+.sierra .stand{font-size:15px;color:var(--light)}
+.sierra .load{flex:1 1 150px;font-size:16px;line-height:1.2}
+.sierra .pace .meter{height:4px}
+.sierra .pace .meter i{background:var(--quiet)}
+.sierra .war .kinds{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px 6px;width:100%;padding:8px 20px 9px 8px;text-align:left;font-weight:500;align-items:start;justify-items:stretch;position:relative}
+.sierra .war .kinds::after{content:'';position:absolute;right:7px;top:50%;width:8px;height:8px;margin-top:-7px;border:solid var(--quiet);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.sierra .war .kinds[aria-expanded=true]::after{margin-top:-2px;transform:rotate(225deg)}
+.sierra .kind{display:grid;grid-template-columns:24px minmax(0,1fr);gap:0 6px;font-size:15px;line-height:1.15}
+.sierra .kind .badge{grid-row:1/3;width:24px}
+.sierra .kind .what{overflow-wrap:anywhere}
+.sierra .kind .what b{font-size:17px}
+.sierra .kind .says{color:var(--quiet)}
+.sierra .kind .meter{grid-column:1/-1;margin-top:4px;height:4px}
+.sierra .singles{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:5px}
+.sierra .singles li{display:grid;grid-template-columns:26px minmax(0,1fr);grid-template-rows:auto 1fr auto;gap:4px 6px;align-items:center;padding:6px;border-radius:3px;background:var(--coin)}
+.sierra .singles .nm{grid-column:1/-1;grid-row:2;font-size:15px;line-height:1.15}
+.sierra .singles .meter{grid-column:1/-1;align-self:end}
+.sierra .singles .ct{font-weight:700;line-height:1.1}
+
+.sierra .posts{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:3px}
+.sierra .post{display:flex;align-items:center;gap:6px;padding:5px 5px 5px 12px;scroll-margin-top:84px}
+.sierra :is(.post,.nobody) h3 small{margin-left:7px;font:500 15px/1 "Alegreya Sans",system-ui,sans-serif;color:var(--quiet)}
+.sierra .post .who>small{color:var(--quiet);line-height:1.2}
+.sierra .post .who>small b{color:var(--text)}
+.sierra .post .gs{display:flex;flex-wrap:wrap;gap:0 14px;color:var(--light);font-weight:700}
+@media (min-width:1100px){.sierra .few .posts{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.sierra .chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.sierra .chips button{flex:1 1 auto;padding:4px 10px;font-weight:500}
+.sierra .nobody h3{flex:1}
+
 /* The stand-in map. Goes with src/screens/standin/. */
 .sierra .standin{position:absolute;inset:0;overflow-y:auto;touch-action:pan-y;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
 .sierra .standin p{max-width:560px}
@@ -205,12 +288,30 @@
 .sierra .train tbody button{padding:4px 10px}
 .sierra .cities .city{padding:4px 8px;font-size:16px;grid-template-columns:minmax(0,1fr) auto minmax(66px,auto) 96px;gap:0 12px}
 .sierra .three small{font-size:15px}
+.sierra .top.house .totals{gap:4px}
+.sierra .totals .total{min-width:0;padding:2px 9px}
+.sierra .totals b{font-size:18px}
+.sierra .war :is(h2,.force,.post){scroll-margin-top:66px}
+.sierra .war .cols{grid-template-columns:1fr}
+.sierra .leaders ul{grid-template-columns:repeat(auto-fill,minmax(184px,1fr));gap:4px}
+.sierra .leaders .general{grid-template-columns:24px minmax(0,1fr);gap:0 7px;padding:5px 8px 7px 7px}
+.sierra .general .star{width:24px;height:24px}
+.sierra .general .n{font-size:16px}
+.sierra .force{padding:8px;gap:5px}
+.sierra .war .kinds{padding:6px 20px 7px 8px}
 }
 @media (max-width:700px){
 .sierra .sheet>main.title{flex-direction:column;align-items:stretch;justify-content:flex-start}
 .sierra .title .ways{max-width:none}
 .sierra .factions,.sierra .player,.sierra .copies,.sierra .cols{grid-template-columns:1fr}
 .sierra .top.house{flex-wrap:wrap}.sierra .top.house .trouble{flex-basis:100%;order:3;text-align:left}
+.sierra .top.house:has(.totals){flex-wrap:nowrap}
+.sierra .totals .total{padding:2px 7px}
+.sierra .totals .long,.sierra .general .rank{display:none}
+.sierra .totals .short{display:block}
+.sierra .top.house:has(.totals) h1{font-size:17px}
+.sierra .top.house:has(.totals) .back{padding:6px 9px}
+.sierra .leaders ul{grid-template-columns:repeat(auto-fill,minmax(146px,1fr))}
 .sierra .save{flex-direction:column;align-items:flex-start}
 .sierra .player .row{justify-content:flex-start}
 }

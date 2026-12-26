@@ -466,6 +466,12 @@ Before the books are closed at the end of a turn (`src/campaign/treasurer.ts`), 
 5. **He trains what his armies are short of:** first his two armies of the start, then a third as big as the main one, and with a war aim another small one and another main one. First in the city where the armies meet for the aim, then at his seat, at his border post and in his largest capitals. He stops when the grain he has to buy for all of them would cost more than 40 in 100 of the coin that comes in, or 75 with a war aim or over 2,500 coin. *Why more then:* Almadena, which buys most of its bread, otherwise sat on 6,000 coin and could not make good its losses.
 6. **Men over the garrison come out as an army** once there are 200, as before, and go to their post. Two armies of his in one of his cities become one, as long as it has no more units than his main army started with.
 
+## The list of forces
+
+#341. Eric, Dec 25: a window with the full state of his armies, with generals, places and troops, and what is in garrison. The rules side is `forces` in `src/campaign/forces.ts`: each man of the player's once, in an army, aboard a ship or inside a place. Armies under a general come first, then by men. Places come with nobody inside too, at the end. It tells only of his own.
+
+**On the map:** a capital or town with a general inside flies a small star flag, one for each general, stacked on one pole. The same for another faction's place, when the player sees it fully. A general whose army stands in the city has his army's banner and no flag.
+
 ## Ships
 
 Spiral 5, first slice (#316). Eric, Dec 24: "Set up subagents to start working on spiral 5 (naval)". The map, the harbor panel and the drawing came on later branches, and trade ships after them: "Metal by ship". **Not in it:** cities on islands and remote coast, naval supply, the lake fleet on Lake Pend Oreille.

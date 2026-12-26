@@ -7,6 +7,7 @@ import type { RiverName } from '../rivers';
 import type { CapitalRecord, FactionCode, PeakRecord, RiverCrossing } from '../../../shared/hexmap';
 import type { MapCamera } from '../camera';
 import { FACTION_COLORS } from './regions';
+import { flagSize, flagSpot, flagSvg, footOf, type Edges, type FlagSpot } from './star-flags';
 import type { MapContext, MapLayer } from './layer';
 
 const CSS = `
@@ -35,6 +36,9 @@ const CSS = `
 #mapRoot .mlabels svg.in{fill:#ffe9b0}
 #mapRoot .mlabels svg.no{stroke-dasharray:3.4 2.6}
 #mapRoot .mlabels .dot svg{visibility:hidden}
+#mapRoot .mlabels .gflag{filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+#mapRoot .mlabels .gflag svg{position:relative;display:block;width:auto;height:auto;margin:0;stroke:none}
+#mapRoot .mlabels .gflag i{position:absolute;left:0;top:-1px;width:4px;border:1px solid #1d120a;background:#e9d8b0}
 #mapRoot .mlabels .cap.built{padding:3px 7px 3px 6px;border-left:5px solid var(--fc);border-radius:3px;background:rgba(24,16,8,.62)}
 #mapRoot .mlabels .cap.built::before{display:none}
 #mapRoot .mlabels .cap.built.dot{width:0;padding:3px 0;overflow:hidden;background:none}
@@ -71,10 +75,10 @@ const CSS = `
 const TOWN_NAME_PX = 5.2;
 
 type Kind = 'cap' | 'town' | 'peak' | 'pass' | 'range' | 'river' | 'xing';
-interface Placed { el: HTMLDivElement; x: number; y: number; z: number; minor: boolean; kind: Kind; w: number; h: number; /** Rivers: a point downstream that sets the slant, and how far out the name still shows (share of the farthest view). */ to?: [number, number, number]; upTo?: number; /** Capitals: their hex and region. */ hex?: string; region?: string; /** Towns: km from the middle to the edge as drawn, 0 when not drawn. */ edge?: () => number; town?: TownName; /** Whose it is and whether anybody guards it, as the name shows it now. */ mark?: string }
+interface Placed { el: HTMLDivElement; x: number; y: number; z: number; minor: boolean; kind: Kind; w: number; h: number; /** Rivers: a point downstream that sets the slant, and how far out the name still shows (share of the farthest view). */ to?: [number, number, number]; upTo?: number; /** Capitals: their hex and region. */ hex?: string; region?: string; /** Towns: km from the middle to the edge as drawn, 0 when not drawn. */ edge?: () => number; town?: TownName; /** Whose it is and whether anybody guards it, as the name shows it now. */ mark?: string; /** The flag of the generals inside, and what it shows. */ flag?: { readonly el: HTMLDivElement; readonly key: string; readonly w: number; readonly h: number; at?: FlagSpot } }
 /** Whether anybody guards a place: a full shield, a dashed empty one, or none when he cannot see in from here (#297). */
-export interface PlaceMark { readonly faction: FactionCode; readonly guard?: 'in' | 'no' }
-export interface TownName { /** `town:<id>` */ id?: string; name: string; x: number; z: number; edge: () => number }
+export interface PlaceMark { readonly faction: FactionCode; readonly guard?: 'in' | 'no'; /** How many generals he sees inside: each has a flag with a star over the place (#341). */ readonly generals?: number }
+export interface TownName { /** `town:<id>` */ id?: string; hex?: string; name: string; x: number; z: number; edge: () => number }
 
 export class LabelLayer implements MapLayer {
   private readonly root: HTMLDivElement;
@@ -150,20 +154,58 @@ export class LabelLayer implements MapLayer {
       if (have) { this.items.push(have); old.delete(t); continue; }
       const el = this.add(t.name, [t.x, t.z], 'town', 'town', false), it = this.items[this.items.length - 1]!;
       it.town = t; it.edge = t.edge;
-      this.dress(it);
+      this.dress(it); this.fly(it);
       it.w = el.offsetWidth; it.h = el.offsetHeight;
     }
-    for (const it of old.values()) it.el.remove();
+    for (const it of old.values()) { it.el.remove(); it.flag?.el.remove(); }
   }
   private marks: ReadonlyMap<string, PlaceMark> = new Map();
   /** Who holds each capital and town he knows of, and whether he sees anybody inside, by place id (a campaign). */
   setPlaces(marks: ReadonlyMap<string, PlaceMark>): void {
     this.marks = marks;
+    for (const it of this.items) if (it.region || it.town) this.fly(it);
+    this.hide();
     for (const it of this.items) if ((it.region || it.town) && this.dress(it) && it.w) { const off = it.el.style.display; it.el.style.display = ''; it.w = it.el.offsetWidth || it.w; it.h = it.el.offsetHeight || it.h; it.el.style.display = off; }
+  }
+  private markOf(it: Placed): PlaceMark | undefined { return this.marks.get(it.region ? `capital:${it.region}` : it.town?.id ?? ''); }
+  /** Put up the flag of the generals inside, or take it down. */
+  private fly(it: Placed): void {
+    const m = this.markOf(it), n = m?.generals ?? 0, key = n ? `${m!.faction}${n}` : '';
+    if ((it.flag?.key ?? '') === key) return;
+    it.flag?.el.remove(); delete it.flag;
+    if (!n) return;
+    const el = document.createElement('div');
+    el.className = 'gflag'; el.innerHTML = flagSvg(n, FACTION_COLORS[m!.faction], this.ctx.small); el.style.display = 'none';
+    this.root.appendChild(el);
+    it.flag = { el, key, ...flagSize(n, this.ctx.small) };
+  }
+  /** The flags on the screen now, by the hex of their place. */
+  private flown: { readonly hex: string; readonly box: Edges }[] = [];
+  /** The hex of the place whose flag is under a point, and where that flag is. A finger gets more room. */
+  flagAt(x: number, y: number, touch: boolean): { readonly hex: string; readonly box: Edges } | undefined {
+    const pad = touch ? 8 : 2;
+    return this.root.hidden ? undefined : this.flown.find(({ box: [l, t, r, b] }) => x >= l - pad && x <= r + pad && y >= t - pad && y <= b + pad);
+  }
+  /** Stand the flags on their places, before any name is placed: a name gives way to them, and they to the armies. */
+  private raise(w: number, h: number, boxes: [number, number, number, number][]): void {
+    this.flown = [];
+    for (const it of this.items) {
+      if (!it.flag) continue;
+      const s = this.camera.toScreen(it.x, it.y, it.z), { el } = it.flag;
+      if (!s || s.x < -60 || s.x > w + 60 || s.y < -10 || s.y > h + it.flag.h) { el.style.display = 'none'; continue; }
+      const edge = it.region ? this.edge(it.region) : it.edge?.() ?? 0, side = edge ? this.camera.toScreen(it.x + edge, it.y, it.z) : null;
+      // On the roofs in the middle of the town. While no town is drawn, over the mark of its name.
+      const { box, foot } = it.flag.at = flagSpot(s.x, edge || !it.region ? s.y : s.y - it.h / 2 - 1, it.flag, footOf(this.ctx.small), side ? side.x - s.x : 0, boxes, it.flag.at);
+      boxes.push([box[0] - 1, box[1] - 1, box[2] + 1, box[3] + 1], [box[0], box[3], box[0] + 4, foot]);
+      (el.firstElementChild as HTMLElement).style.height = `${(foot - box[1] + 1).toFixed(1)}px`;
+      this.flown.push({ hex: it.hex ?? it.town!.hex!, box });
+      el.style.display = '';
+      el.style.transform = `translate(${box[0].toFixed(1)}px,${box[1].toFixed(1)}px)`;
+    }
   }
   /** Put the holder's color and the shield on a name. True when its size may have changed. */
   private dress(it: Placed): boolean {
-    const m = this.marks.get(it.region ? `capital:${it.region}` : it.town?.id ?? ''), key = m ? `${m.faction}${m.guard ?? ''}` : '', el = it.el;
+    const m = this.markOf(it), key = m ? `${m.faction}${m.guard ?? ''}` : '', el = it.el;
     if ((it.mark ?? '') === key) return false;
     it.mark = key;
     el.querySelector('svg')?.remove();
@@ -189,6 +231,7 @@ export class LabelLayer implements MapLayer {
     // Greedy declutter: a label that would overlap one already placed loses its name (a capital,
     // summit or pass keeps its marker) until the camera moves in far enough to separate them.
     const boxes: [number, number, number, number][] = [...this.keepClear];
+    this.raise(w, h, boxes);
     const hits = (b: [number, number, number, number]) => boxes.some(o => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]);
     const quays = this.quays.flatMap(([x, z]) => this.camera.toScreen(x, this.ctx.groundY(x, z), z) ?? []);
     const kmPx = h / (2 * this.camera.dist * Math.tan(this.camera.cam.fov / 2)) * (h < 500 ? 1.35 : 1);
@@ -228,7 +271,8 @@ export class LabelLayer implements MapLayer {
         const clear = tries.filter(([l, t]) => !hits([l, t, l + bw, t + bh])), free = clear.find(([l, t]) => !quays.some(q => q.x > l - 14 && q.x < l + bw + 14 && q.y > t - 6 && q.y < t + bh + 14)) ?? clear[0], [left, top] = free ?? tries[0]!;
         it.el.style.display = '';
         it.el.classList.remove('held');
-        it.el.classList.toggle('dot', !free && this.camera.dist > this.camera.maxDist * 0.12); // close in, the name always shows
+        const [l, t] = tries[0]!, flag = !free && this.flown.some(({ box: b }) => l < b[2] && l + bw > b[0] && t < b[3] && t + bh > b[1]);
+        it.el.classList.toggle('dot', flag || (!free && this.camera.dist > this.camera.maxDist * 0.12)); // close in, the name always shows, but never over the flag of another city
         if (free) boxes.push([left, top, left + bw, top + bh]);
         boxes.push([2 * s.x - e.x, n.y - 4, e.x, f.y]); // no later name over the roofs
         it.el.style.transform = `translate(${left}px,${top}px)`;
@@ -249,7 +293,8 @@ export class LabelLayer implements MapLayer {
     }
   }
 
-  private refresh(): void { this.root.hidden = !this.visible && !this.capitals && !this.rivers; this.update(); }
+  private hide(): void { this.root.hidden = !this.visible && !this.capitals && !this.rivers && !this.items.some(i => i.flag); }
+  private refresh(): void { this.hide(); this.update(); }
   /** Summits, ranges and passes. */
   setVisible(on: boolean): void { this.visible = on; this.refresh(); }
   /** Regional capitals (off for hex sizes that have no regions, or with the Regions button). */

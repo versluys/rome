@@ -634,6 +634,8 @@ export interface CampaignApi {
   /** One of the player's own places, or null when it is not his: what he cannot see of another's is not told. */
   city(s: CampaignState, place: PlaceId): CityView | null;
   summary(s: CampaignState): CampaignSummary;
+  /** Everything the player has under arms (#341): armies, those under a general first, then fleets, then what is inside his places. Optional only until the stub in tests/gates/campaign.test.ts has it. */
+  forces?(s: CampaignState): readonly ForceView[];
   /** Same state, same text, on every browser. */
   hash(s: CampaignState): string;
   /** A state from a save, before it is shown: one from an older version gets what it lacks, such as the names of its generals. Optional only for the stub, as `sea` is. */
@@ -664,6 +666,38 @@ export interface TradeApi {
 
 export type CreateCampaign = (world: CampaignWorld) => CampaignApi;
 
+/**
+ * One of the player's own forces, for the window with all of them (#341). `army`: on the map, or aboard a fleet. `garrison`:
+ * what is inside a city or town of his, with no units when nobody guards it.
+ */
+export interface ForceView {
+  readonly kind: 'army' | 'fleet' | 'garrison';
+  /** Of an army or a fleet. */
+  readonly id?: number;
+  /** Of a garrison. */
+  readonly place?: PlaceId;
+  /** Who leads the army ("General Theron", "Captain Serrano"), or what the fleet or the place is called. */
+  readonly name: string;
+  readonly hex: string;
+  /** "at Yuba", "in the Kern region", "off the Willapa region", "aboard the Almadena fleet". */
+  readonly where: string;
+  /** Where it is going over several turns, or whom it goes to join: "Yuba", "the army of General Theron". */
+  readonly going?: string;
+  /** The names of the generals in it, the one who leads first. */
+  readonly generals: readonly string[];
+  readonly units: readonly CampaignUnit[];
+  /** Of a fleet: its squadrons, each with what its kind is called. */
+  readonly ships?: readonly (Ship & { readonly label: string })[];
+  /** Of a fleet: how many men it can carry, and the army aboard, by id, which is in the list too. */
+  readonly room?: number;
+  readonly carrying?: number;
+  /** How much of this turn's march or voyage is left, in a hundred. Missing for a garrison and for an army aboard. */
+  readonly left?: number;
+  readonly aboard?: true;
+  /** Ordered to make a stand. */
+  readonly stand?: true;
+}
+
 // ---- Between the screens and the map. src/render/campaign/index.ts exports `openCampaign: OpenCampaign`. ----
 
 /** What the screens (src/screens/) do for the map while a campaign is open. */
@@ -674,6 +708,8 @@ export interface CampaignHost {
   menu(): void;
   /** The player asked for the panel of one of his places, or with null for that of his whole realm. */
   city(place: PlaceId | null): void;
+  /** The player asked for the window with all his armies (#341). The map shows its button only when this is there. */
+  armies?(): void;
   /** After every order that changed the state, so panels over the map can follow. */
   changed(s: CampaignState, events: readonly CampaignEvent[]): void;
 }
@@ -684,9 +720,11 @@ export interface CampaignView {
   /** False while a battle is open: there is no saving during one (Eric, Dec 22). */
   canSave(): boolean;
   /** What a panel shows, worked out by the engine from the state of this moment. */
-  readonly books: { realm(): RealmView; city(place: PlaceId): CityView | null; places(): ReadonlyMap<PlaceId, PlaceView>; readonly trade?: { readonly [K in keyof TradeApi]: () => ReturnType<TradeApi[K]> } };
+  readonly books: { realm(): RealmView; city(place: PlaceId): CityView | null; places(): ReadonlyMap<PlaceId, PlaceView>; forces?(): readonly ForceView[]; readonly trade?: { readonly [K in keyof TradeApi]: () => ReturnType<TradeApi[K]> } };
   /** Carries out an order from a panel at once, and the map follows. True, or why it was refused, in plain words. */
   keep(o: HouseOrder): true | string;
+  /** Moves the map to one of his forces and picks it, as a tap on it would (#341). The caller has closed its panel. */
+  showForce?(f: Pick<ForceView, 'kind' | 'id' | 'hex'>): void;
   /** True while the menu covers the map: it stops drawing and takes no input. */
   pause(on: boolean): void;
   /** Take everything off the page and free it, so another campaign can open. */
