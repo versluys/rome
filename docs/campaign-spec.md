@@ -458,7 +458,8 @@ Eric approved the kind of ship each navy has, Aquilar's on Dec 24: option A of `
 
 - **The designer proposed** the ratings, coin and men. Turns to build and men carried are the Campaign agent's.
 - **Tallas has no navy and no shipwrights.** At Lewiston it builds nothing. In a harbor it has taken it builds what the people there built before, so with the Columbia mouth it can build Fin Boats. *That last rule is a guess Eric has not seen.* A faction with ships of its own builds those everywhere.
-- **No ship needs bronze.** Bronze for the Sunbeaks' rams is proposed and not approved.
+- **Sunbeaks take bronze** (Eric, Dec 25): 12 for a squadron, for the rams. A first guess, a little more than a unit of Kiln Riders. It comes out of the stores of the capital of the harbor's region and those it can draw on, as for soldiers. The other ships need none. Mending a hull takes none either.
+- **An island gets no bronze,** because no road reaches it. It changes nothing today: the islands never have the 120 men for a crew. So a harbor names the men it lacks before the bronze.
 
 ### Harbors and building
 
@@ -866,7 +867,21 @@ A turn takes 13 ms at most with these rules, and `realm` about 9 ms.
 
 Dec 25, on the real map. The player does nothing. 24 campaigns of 40 turns, six seeds for each faction he can play.
 
-**Hardly any metal goes by sea when all are run by stewards:** 1 to 4 loads in ten years, 2 on average, all of them copper from Morivik's small mine in Rainier to Almadena, from Elliott Bay to San Pedro Bay. They save Almadena 41 coin in ten years on average, and 91 at most. Almadena's steward trains no Kiln Riders, so he needs copper only to fill his stores.
+**Sunbeaks give the trade ships work** (Dec 25, later the same day). Ten years, six seeds each, and nobody makes war. Loads for Almadena that go by sea, and squadrons it lays down:
+
+| Who plays, and what he builds | No bronze: loads, squadrons | 12 bronze: loads, squadrons |
+|---|---|---|
+| Aquilar, no ships | 1, 0 | 1, 0 |
+| Aquilar, a squadron a year | 1, 4 | 5 or 6, 4 |
+| Aquilar, two a year, and half of everybody's ships are lost every second year | 1, 6 | 7 or 8, 6 |
+| Almadena, a squadron a year | 1, 10 | 20, 10 |
+| Almadena, two a year where it can | 1, 19 | 21, 11 |
+
+- **The computer builds as many as before.** A player of Almadena who wants two squadrons a year gets about one: a load is three turns on its way, and the stores aim at 28.
+- **With 8 bronze** he gets 16 of 19, with 16 only 6. Twelve makes the navy live by its trade and does not stop it.
+- **With the sea shut to her** (Morivik and Aquilar sell her nothing) Almadena buys Tallas's copper by road, 5 to 17 loads. So the road binds both sides again, but only when the sea is closed.
+
+**Before that, hardly any metal went by sea when all were run by stewards:** 1 to 4 loads in ten years, 2 on average, all of them copper from Morivik's small mine in Rainier to Almadena, from Elliott Bay to San Pedro Bay. They save Almadena 41 coin in ten years on average, and 91 at most. Almadena's steward trains no Kiln Riders, so he needs copper only to fill his stores.
 
 What the freight for 6 copper to Almadena costs, in coin. The metal itself is 24 more:
 

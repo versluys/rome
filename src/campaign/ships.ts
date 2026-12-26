@@ -13,6 +13,8 @@ export interface ShipType {
   readonly ram: number;
   readonly marines: number;
   readonly coin: number;
+  /** For the rams. */
+  readonly bronze?: number;
   /** Rowers and marines, from the men of the region. They eat 1 grain a turn for ten men. */
   readonly men: number;
   readonly turns: number;
@@ -21,8 +23,8 @@ export interface ShipType {
 }
 
 export const SHIPS: Readonly<Record<string, ShipType>> = {
-  /** Almadena: few and costly. They ram. Bronze for the ram is not approved, so they need none. */
-  sunbeak: { label: 'Sunbeaks', hull: 8, speed: 4, ram: 9, marines: 5, coin: 860, men: 120, turns: 3, carries: 200 },
+  /** Almadena: few and costly. They ram, and the rams are bronze (Eric, Dec 25). She has no copper, so her navy lives by trade. The amount is a first guess: a little more than a unit of Kiln Riders. */
+  sunbeak: { label: 'Sunbeaks', hull: 8, speed: 4, ram: 9, marines: 5, coin: 860, bronze: 12, men: 120, turns: 3, carries: 200 },
   /** Morivik: many, light and fast. They outrun. */
   fin: { label: 'Fin Boats', hull: 3, speed: 8, ram: 3, marines: 3, coin: 460, men: 60, turns: 1, carries: 160 },
   /** Aquilar: sturdy and slow, with River Marines and a bridge to send them across. They board. */
