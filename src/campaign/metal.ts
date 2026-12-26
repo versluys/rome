@@ -4,7 +4,7 @@
 //   - Smiths, and cities that arm men, take from their own stores, and then from the nearest of their faction's cities they are
 //     joined to through land of its own. So nobody has to push metal about, and nothing is left lying where no smith is.
 import type { CampaignState, Good, Goods, PlaceId } from '../shared/campaign';
-import type { FactionCode } from '../shared/hexmap';
+import type { FactionCode, OreSite } from '../shared/hexmap';
 import { neighbours, stepCost } from '../shared/march';
 import { costOf, typeOf } from './armies';
 import { knowSmiths, levelOf } from './built';
@@ -29,18 +29,18 @@ export const fieldsBronze = (f: FactionCode): boolean => START_LIST[f].units.som
 
 // ---- Mines ----
 
-interface Pit { readonly metal: Dug; readonly gives: number; readonly capital: Place; readonly town?: Place }
+export interface Pit { readonly site: OreSite; readonly metal: Dug; readonly gives: number; readonly capital: Place; readonly town?: Place }
 const pits = new WeakMap<Land, readonly Pit[]>();
 export function pitsOf(l: Land): readonly Pit[] {
   let all = pits.get(l);
   if (!all) pits.set(l, all = l.places.filter(p => p.kind === 'capital').flatMap(capital => (l.goods.region.get(capital.region)?.ores ?? []).flatMap((id): Pit[] => {
     const o = l.goods.ores.get(id), town = l.places.find(p => p.kind === 'town' && p.region === capital.region && l.goods.towns.get(p.key)!.ores.includes(id));
-    return o && (o.ore === 'copper' || o.ore === 'tin' || o.ore === 'iron') ? [{ metal: o.ore, gives: MINE_METAL[o.ore][o.size], capital, ...(town && { town }) }] : [];
+    return o && (o.ore === 'copper' || o.ore === 'tin' || o.ore === 'iron') ? [{ site: o, metal: o.ore, gives: MINE_METAL[o.ore][o.size], capital, ...(town && { town }) }] : [];
   })));
   return all;
 }
 /** Where a mine's metal is taken, by who holds what now. */
-const takenTo = (s: CampaignState, m: Pit): Place => (m.town && holderOf(s, m.town) !== holderOf(s, m.capital) ? m.town : m.capital);
+export const takenTo = (s: CampaignState, m: Pit): Place => (m.town && holderOf(s, m.town) !== holderOf(s, m.capital) ? m.town : m.capital);
 /** What the mines bring to a place in a turn. */
 export const mined = (l: Land, s: CampaignState, p: Place, metal: Dug): number => pitsOf(l).reduce((n, m) => n + (m.metal === metal && takenTo(s, m).id === p.id ? m.gives : 0), 0);
 
@@ -129,8 +129,8 @@ export const arm = (l: Land, s: CampaignState, p: Place, bronze: number): Campai
 
 // ---- Smiths ----
 
-/** What a foundry or a forge makes in a turn and what it takes for it. `why`: why it makes nothing, or no armor though it could. */
-export interface Shop { readonly building: 'foundry' | 'forge'; readonly makes: Goods; readonly uses: Goods; readonly why?: string }
+/** What a foundry or a forge makes in a turn and what it takes for it. `why`: why it makes nothing, or no armor though it could. `less`: why it makes less than it could. */
+export interface Shop { readonly building: 'foundry' | 'forge'; readonly makes: Goods; readonly uses: Goods; readonly why?: string; readonly less?: string }
 export type Shops = ReadonlyMap<PlaceId, readonly Shop[]>;
 
 /** The end of a turn for mines and smiths, of everybody or of one faction. Mines first, then foundries, then forges, each in the order of the places. */
@@ -157,10 +157,11 @@ export function workAll(l: Land, s: CampaignState, only?: FactionCode): { readon
   };
   for (const x of foundries) pour(x, [x.p], has(x.p, 'copper'), has(x.p, 'tin'));
   for (const x of foundries) if (x.made < x.most) pour(x, reach(x.p), all(x.p, 'copper'), all(x.p, 'tin'));
-  for (const { p, made } of foundries) {
-    const copper = all(p, 'copper'), why = made ? undefined : room(p, 'bronze') < BATCH.bronze ? `${p.name} has ${has(p, 'bronze')} bronze, and no room for more.`
+  for (const { p, made, most } of foundries) {
+    const copper = all(p, 'copper'), less = !made || made === most ? undefined : room(p, 'bronze') < BATCH.bronze ? `${p.name} has no room for more bronze.` : `It could make ${most * BATCH.bronze} bronze, and there is no more ${all(p, 'tin') < BATCH.tin ? 'tin' : 'copper'}.`;
+    const why = made ? undefined : room(p, 'bronze') < BATCH.bronze ? `${p.name} has ${has(p, 'bronze')} bronze, and no room for more.`
       : all(p, 'tin') < BATCH.tin ? `It takes ${BATCH.tin} tin for ${BATCH.bronze} bronze, and ${p.name} can draw on none.` : `It takes ${BATCH.copper} copper for ${BATCH.bronze} bronze, and ${p.name} can draw on ${copper || 'none'}.`;
-    says(p, { building: 'foundry', makes: made ? { bronze: made * BATCH.bronze } : {}, uses: made ? { copper: made * BATCH.copper, tin: made * BATCH.tin } : {}, ...(why && { why }) });
+    says(p, { building: 'foundry', makes: made ? { bronze: made * BATCH.bronze } : {}, uses: made ? { copper: made * BATCH.copper, tin: made * BATCH.tin } : {}, ...(why && { why }), ...(less && { less }) });
   }
 
   // A forge makes one piece after the other, each time what its city has less of, as far as there is room and metal for it.
@@ -180,8 +181,9 @@ export function workAll(l: Land, s: CampaignState, only?: FactionCode): { readon
     const full = PIECES.filter(x => (x === 'arms' || level > 1) && !room(p, x)), noBronze = level > 1 && !made.armor && room(p, 'armor') > 0 && bronze < FORGED.armor.bronze;
     const poor = spare && all(p, 'bronze') ? `There is no bronze to spare for armor. The last ${spare} are for your men.` : 'It takes bronze for armor, and there is none.';
     const why = made.arms + made.armor ? (noBronze ? poor : undefined) : full.length === level ? `${p.name} has ${full.map(x => `${STORE_MOST} ${x}`).join(' and ')}, and no room for more.` : !iron ? `It takes iron, and ${p.name} can draw on none.` : poor;
+    const did = made.arms + made.armor, less = did && did < FORGE_MAKES[level - 1]! ? (!iron ? `It could make ${FORGE_MAKES[level - 1]} pieces, and there is no more iron.` : `${p.name} has no room for more.`) : undefined;
     const n = made.arms * FORGED.arms.iron + made.armor * FORGED.armor.iron, metal = made.armor * FORGED.armor.bronze;
-    says(p, { building: 'forge', makes: { ...(made.arms && { arms: made.arms }), ...(made.armor && { armor: made.armor }) }, uses: { ...(n && { iron: n }), ...(metal && { bronze: metal }) }, ...(why && { why }) });
+    says(p, { building: 'forge', makes: { ...(made.arms && { arms: made.arms }), ...(made.armor && { armor: made.armor }) }, uses: { ...(n && { iron: n }), ...(metal && { bronze: metal }) }, ...(why && { why }), ...(less && { less }) });
   }
   return { s: now.size ? withShelves(s, now) : s, shops };
 }

@@ -113,6 +113,8 @@ function does(l: Land, s: CampaignState, p: Place, b: Building, level: 1 | 2, fr
   if (now.length) return from && old.length ? `Trains ${names(now)} too.` : `Trains ${names(now)}.`;
   return 'Trains nobody for you.';
 }
+/** The next level of a building in a place, what it costs, and whether its holder can begin it now, or why not. Null when it goes no higher there. */
+export function nextLevel(l: Land, s: CampaignState, p: Place, b: Building): { readonly level: 1 | 2; readonly coin: number; readonly ok: true | string } | null { const level = nextOf(l, s, p, b); return level && { level, coin: priceOf(b, level).coin, ok: canErect(s, p, b, level) }; }
 /** What the panel of one of his places shows of its buildings. */
 export function site(l: Land, s: CampaignState, p: Place): Pick<CityView, 'buildings' | 'room' | 'work' | 'growth'> {
   const work = workAt(s, p), growth = growthOf(l, s, p);

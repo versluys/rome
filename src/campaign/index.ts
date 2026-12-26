@@ -51,6 +51,7 @@ import { battleSite } from './fields';
 import { explore, ground } from './ground';
 import { grow } from './growth';
 import { hashState } from './hash';
+import { chain } from './chain';
 import { equip } from './kit';
 import { readLand } from './land';
 import { holds, noWay, outnumbered, plan, reach, shorten, walk } from './marching';
@@ -216,6 +217,6 @@ export const createCampaign: CreateCampaign = world => {
       harbors: s => harbors(land(s), withEconomy(land(s), s), ground(land(s), s).known),
       passages: s => land(s).water.passages.map(p => ({ id: p.id, name: p.name, hex: p.hex, holder: holdsPort(s, p.port) })),
     },
-    trade: { caravans: s => viewCaravans(land(s), withEconomy(land(s), s)), roads: s => tradeRoads(land(s), withEconomy(land(s), s)), buying: s => buysMetal(s, s.player), idle: s => idle(land(s), withEconomy(land(s), s)), partners: s => partners(land(s), withEconomy(land(s), s)) },
+    trade: { chain: s => chain(land(s), withEconomy(land(s), fitMen(s))), caravans: s => viewCaravans(land(s), withEconomy(land(s), s)), roads: s => tradeRoads(land(s), withEconomy(land(s), s)), buying: s => buysMetal(s, s.player), idle: s => idle(land(s), withEconomy(land(s), s)), partners: s => partners(land(s), withEconomy(land(s), s)) },
   };
 };

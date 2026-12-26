@@ -88,6 +88,8 @@ function between(l: Land, s: CampaignState, tin: FactionCode, copper: FactionCod
   const one = out.filter((r, i) => (r.cut ? !out.some((x, j) => x.name === r.name && (!x.cut || j < i)) : out.findIndex(x => x.name === r.name && !x.cut) === i)), goes = (from: FactionCode, to: FactionCode): boolean => needsBronze(l, s, to) && buysMetal(s, to) && sells(l, s, from, to), road = one.find(r => !r.cut), first = goes(tin, copper) || goes(copper, tin) ? (sea && (!road || sea.price < road.price) ? sea : road) : undefined, mark = (r: TradeRoad): TradeRoad => ({ ...r, used: r === first });
   return { roads: one.map(mark), lanes: sea ? [mark(sea)] : [] };
 }
+/** Every way between one faction's tin and another's copper, by road and by sea. */
+export const waysBetween = (l: Land, s: CampaignState, tin: FactionCode, copper: FactionCode): readonly TradeRoad[] => { const { roads, lanes } = between(l, s, tin, copper); return [...roads, ...lanes]; };
 /** The roads of the player, or his ways by sea. */
 export function tradeRoads(l: Land, s: CampaignState, of: keyof Ways = 'roads'): readonly TradeRoad[] {
   const all = FACTIONS.filter(f => f !== s.player).flatMap(f => [...between(l, s, f, s.player)[of], ...between(l, s, s.player, f)[of]]);
