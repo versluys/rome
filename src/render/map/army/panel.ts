@@ -42,7 +42,10 @@ const CSS = `
 #mapRoot .mmarch .mfacts .bad{color:#ff9a5c;font-weight:700}
 #mapRoot .tflag b{position:absolute;left:30px;top:1px;padding:2px 5px;border-radius:3px;background:#b3261e;color:#fff;font:700 13px/1 "Alegreya Sans",system-ui,sans-serif;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.6)}
 #mapRoot .mini h2:has(+.mfacts){display:flex;flex-wrap:wrap;column-gap:8px}
-#mapRoot .mini .btns{flex-direction:row}
+#mapRoot .mini .btns,#mapRoot .asks .btns{flex-direction:row}
+#mapRoot .asks .mwords{align-items:flex-start}
+#mapRoot.play .asks .btns .on{background:var(--gold);color:var(--coin)}
+#mapRoot .asks .mside{align-items:center}
 #mapRoot .mini .btns button{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (max-height:500px){
   /* Never more than half of what is visible: what does not fit scrolls, and that is the cards. */
@@ -95,6 +98,7 @@ export interface PanelState {
   tabs?: readonly PanelTab[];
   /** Orders that are possible now. The main one is also on the small panel. */
   acts?: readonly PanelAct[];
+  /** It asks him something, and nothing else can be pressed until he has answered: open on a phone too, with no buttons but those of `acts`. */ asks?: true;
 }
 export interface PanelTab { readonly id: string; readonly label: string; readonly on: boolean; readonly place?: boolean }
 export interface PanelAct { readonly id: string; readonly label: string; /** The most likely choice. */ readonly main?: boolean; /** Also on a small panel. */ readonly small?: true; /** What it does beyond its name. */ readonly tip?: string }
@@ -118,8 +122,8 @@ export function wordsHtml(s: PanelState, mini = false): string {
 export const smallState = (s: PanelState): PanelState => ({ ...s, ...(s.title && { tight: true }), note: s.note ?? s.brief, facts: s.facts?.filter(f => !f.more), passing: true });
 /** The mark and the buttons beside the words. On a small panel there is no Done, only Deselect, and the main order and Hold are there too. */
 export function sideHtml(s: PanelState, touch: boolean, folds = false, small = false): string {
-  const main = small ? s.acts?.filter(a => a.main || a.small) : undefined, button = (what: string, label: string, cls = '') => `<button data-do="${what}"${cls && ` class="${cls}"`}>${esc(label)}</button>`;
-  return markHtml(s.passing ? '' : joinTips(panelTips(s, touch), folds && FOLD_TIP)) + `<div class="btns">${main?.length ? actsHtml({ ...s, acts: main }) : ''}${s.march ? button('march', s.march, 'on') : ''}${s.stop ? button('stop', 'Stop') : ''}${s.held ? button('close', 'Deselect') : !s.stop && !s.march && !small ? button('close', 'Done') : ''}</div>`;
+  const main = s.asks ? s.acts : small ? s.acts?.filter(a => a.main || a.small) : undefined, button = (what: string, label: string, cls = '') => `<button data-do="${what}"${cls && ` class="${cls}"`}>${esc(label)}</button>`;
+  return markHtml(s.passing ? '' : joinTips(panelTips(s, touch), folds && !s.asks && FOLD_TIP)) + `<div class="btns">${main?.length ? actsHtml({ ...s, acts: main }) : ''}${s.march ? button('march', s.march, 'on') : ''}${s.stop ? button('stop', 'Stop') : ''}${s.asks ? '' : s.held ? button('close', 'Deselect') : !s.stop && !s.march && !small ? button('close', 'Done') : ''}</div>`;
 }
 const FOLD_TIP = 'The arrow makes this small and opens it again. So does a swipe down or up.';
 /** On a phone the panel is small until he opens it, because sending an army is what he does most (#303). It stays as he left it, on this device. */
@@ -236,13 +240,14 @@ export class ArmyPanel {
     this.box.hidden = !s;
     this.now = s;
     if (!s) return;
-    const small = this.folds && this.folded;
-    this.box.classList.toggle('mini', small);
+    const small = this.folds && this.folded && !s.asks;
+    this.foldButton.hidden = !!s.asks;
+    this.box.classList.toggle('mini', small); this.box.classList.toggle('asks', !!s.asks);
     const html = wordsHtml(small ? smallState(s) : s, small), side = sideHtml(s, this.touch, this.folds, small);
     if (html !== this.shownHtml) { this.words.innerHTML = html; this.shownHtml = html; }
     if (side !== this.shownSide) { this.side.innerHTML = side; this.shownSide = side; }
     // Beside the tabs when there are some, so that the button takes no room of its own.
-    const above = !small && !!(s.tabs?.length || (this.folds && s.acts?.length)), row = above ? this.top : this.main;
+    const above = !small && !s.asks && !!(s.tabs?.length || (this.folds && s.acts?.length)), row = above ? this.top : this.main;
     if (this.side.parentNode !== row) row.append(this.side);
     this.top.hidden = !above;
     if (this.folds) {
@@ -261,7 +266,7 @@ export class ArmyPanel {
     const tabs = (s.tabs ?? []).map(t => `<button data-tab="${esc(t.id)}" aria-pressed="${t.on}" class="${t.on ? 'on' : ''}${t.place ? ' place' : ''}">${esc(t.label)}</button>`).join('');
     if (tabs !== this.shownTabs) { this.tabRow.innerHTML = tabs; this.shownTabs = tabs; }
     this.tabRow.hidden = !tabs;
-    const acts = actsHtml(s);
+    const acts = s.asks ? '' : actsHtml(s);
     if (acts !== this.shownActs) { this.actRow.innerHTML = acts; this.shownActs = acts; }
     this.actRow.hidden = !acts;
   }

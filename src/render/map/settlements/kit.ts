@@ -13,12 +13,15 @@ export const PARTS = ['hut', 'house', 'house2', 'hall', 'market', 'landmark', 's
 export type Part = (typeof PARTS)[number];
 /** Parts of a mine, the same for every faction (mines.ts). */
 export type MinePart = 'cut' | 'seam' | 'adit' | 'vein' | 'frame' | 'windlass' | 'heap' | 'sluice' | 'kiln';
-export type AnyPart = Part | MinePart;
+/** Parts of a town that is being built, the same for every faction (works.ts). */
+export type WorkPart = 'plot' | 'bones' | 'shell' | 'cover' | 'tent' | 'band' | 'lumber' | 'hoist' | 'pole' | 'flag' | 'char' | 'smoke';
+export type AnyPart = Part | MinePart | WorkPart;
 /** Room each part takes on the ground, km: half its width and half its depth. */
 export const ROOM: Record<AnyPart, readonly [number, number]> = {
   hut: [0.5, 0.4], house: [0.66, 0.47], house2: [0.62, 0.64], hall: [1.08, 0.68], market: [1.15, 0.95], landmark: [1.45, 1.35], second: [1.35, 1.1],
   wall: [0.5, 0.15], tower: [0.34, 0.34], gate: [0.8, 0.35], plant: [0.22, 0.22], shed: [0.62, 0.44], jetty: [0.5, 0.17], ship: [0.8, 0.3], skiff: [0.36, 0.15], beacon: [0.4, 0.4],
   cut: [1.2, 1.0], seam: [1.2, 1.0], adit: [0.8, 0.9], vein: [0.8, 0.9], frame: [0.44, 0.44], windlass: [0.46, 0.32], heap: [0.6, 0.5], sluice: [0.88, 0.2], kiln: [0.42, 0.42],
+  plot: [0.66, 0.47], bones: [0.66, 0.47], shell: [0.66, 0.47], cover: [0.66, 0.47], tent: [0.42, 0.46], band: [0.42, 0.46], lumber: [0.56, 0.38], hoist: [0.42, 0.46], pole: [0.2, 0.2], flag: [0.2, 0.2], char: [0.66, 0.47], smoke: [0.3, 0.3],
 };
 type Kit = Record<Part, () => Shape>;
 
