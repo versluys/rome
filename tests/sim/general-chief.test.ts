@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { BattleConfig } from '../../src/shared/battle';
 import { SIM } from '../../src/sim';
-import { armies, config, holding, run, view, type Mids } from './generals-kit';
+import { ABREAST, armies, config, holding, run, view, type Mids } from './generals-kit';
 
 /** Side 0 fights without a commander, side 1 with one. */
 const against = (cfg: BattleConfig): void => { SIM.init(cfg); SIM.setAI(0, false); SIM.setAI(1, true); SIM.start(); };
@@ -17,6 +17,13 @@ describe('the computer as commander', () => {
   it('sends somebody to meet an army that comes round his flank', () => {
     const mine: Mids = [[-300, 60], [0, 200], [120, 200]]; against(config(2, armies(0, mine, [{ kind: 'attack', foe: 0 }, holding(0, mine)[1]!, holding(0, mine)[2]!]), armies(1, BACK, [...holding(1, BACK).slice(0, 2), { kind: 'support', friend: 0 }])));
     let met = false; run(120, () => { met ||= [0, 1, 2].some(i => { const o = view(1, i).order; return 'foe' in o && o.foe === 0; }); return met; }); expect(met).toBe(true);
+  });
+  it('does not only run into an enemy who stands and waits: one goes for an army of his, another round its open end', () => {
+    against(config(1, armies(0, ABREAST, holding(0)), armies(1))); run(30); const os = [0, 1, 2].map(i => view(1, i).order), way = os.find(o => o.kind === 'round');
+    expect(way).toBeDefined(); expect(os.some(o => o.kind === 'attack' && o.foe === (way as { foe: number }).foe)).toBe(true);
+  });
+  it('keeps his line together against an enemy who has an army on the move or in reserve', () => {
+    against(config(1, armies(0, ABREAST, [holding(0)[0]!, { kind: 'support', friend: 0 }, holding(0)[2]!]), armies(1))); run(45); expect([0, 1, 2].every(i => view(1, i).order.kind === 'attack')).toBe(true);
   });
   it('gives no orders when the player leads the side', () => {
     const cfg = config(1, armies(0), armies(1, BACK, holding(1, BACK))); SIM.init(cfg); SIM.setAI(0, false); SIM.setAI(1, false); SIM.start(); run(60);

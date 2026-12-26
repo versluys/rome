@@ -759,7 +759,7 @@ export function makeGenerals(E: Engine) {
       const e = middle(near.filter(([, d]) => d < 90).map(([f]) => f)), d = e ? hypot(C.x - e[0], C.z - e[1]) || 1 : 0; C.saved = true;
       if (e) { const x = inside(C.x + (C.x - e[0]) / d * SAVE_BACK), z = inside(C.z + (C.z - e[1]) / d * SAVE_BACK), p = planFor(C, { kind: 'fallBack', x, z }); if (!p.refused && hypot(x - C.x, z - C.z) > 60) goOver(C, { kind: 'fallBack', x, z }, 'fellBack'); }
     }
-    if (!us.length) { C.eta = null; speak(C); show(C); return; }
+    if (!us.length) { C.eta = null; hearts(C); speak(C); show(C); return; }
     closeUp(C, us);
     if (!C.hot && C.state !== 'broken' && C.key) fill(C);
     act(C, us, near, gap); hearts(C);
