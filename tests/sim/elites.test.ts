@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { ArmySlot, ArmySpec, BattleConfig, Kit, MissileStats, Unit, UnitType, Wall } from '../../src/shared/battle';
 import { FACTION_LISTS } from '../../src/data/units';
 import { SIM } from '../../src/sim';
-import { BOLT_PACK, BOLT_SET, BOLT_STAND, BOLT_WAIT, WEARY_DEF, WEARY_FREE, WEARY_GROW, inIron, machine, oneCharge, outfit, wearyLoss } from '../../src/sim/battle';
+import { BOLT_PACK, BOLT_SET, BOLT_STAND, BOLT_WAIT, IRON_UP, SURGE_DOWN, SURGE_DOWN_RND, WEARY_DEF, WEARY_FREE, WEARY_GROW, inIron, machine, oneCharge, outfit, wearyLoss } from '../../src/sim/battle';
 
 interface Inner extends Unit { rested: number; masked: boolean; weary: number; kills: number; moving: boolean; engaged: boolean; form: Unit['form']; order: { kind: string; target?: Inner } }
 const T = SIM.TYPES as Record<string, UnitType>, BOTH: Kit = { arms: true, armor: true };
@@ -64,6 +64,13 @@ it('the last of the Mourned does not walk round a Legion for ever (#359)', () =>
   for (const seed of [7000, 7001, 7002, 7003]) { begin({ seed, matchup: true, armies: [army({ ...at('hc_mourned', 17, -60), men: 8 }), army(at('heavy', 17, 60), at('archer', -17, 60))] }, true); run(500); expect(SIM.S.over, `seed ${seed}`).toBe(true); }
 }, 30_000);
 describe('heavy horse is the plain answer to Sealed Men (#359)', () => {
+  it('whom heavy horse rides down in his iron lies three times as long as another man', () => {
+    const lies = (foe: string, by = 'cl_lance') => { const out: number[] = [], last = new Map<object, number>(); for (const seed of [1, 2]) { begin({ seed, matchup: true, armies: [army(at(by, 0, -60)), army(at(foe, 0, 30))] }); SIM.orderAttack([units()[0]!], units()[1]!); run(40, () => { for (const s of units()[1]!.soldiers as unknown as { alive: boolean; down: number }[]) { const d = s.alive ? s.down : 0; if (d > (last.get(s) ?? 0)) out.push(d); last.set(s, d); } }); } return out; };
+    const iron = lies('al_sealed'), plain = lies('ta_hinge'), dt = SIM.DT;
+    expect(iron.length).toBeGreaterThan(5); expect(plain.length).toBeGreaterThan(5);
+    expect(Math.min(...iron)).toBeGreaterThan(SURGE_DOWN * IRON_UP - 2 * dt); expect(Math.max(...iron)).toBeLessThanOrEqual((SURGE_DOWN + SURGE_DOWN_RND) * IRON_UP);
+    for (const other of [plain, lies('al_sealed', 'rr_horse')]) { expect(Math.min(...other)).toBeGreaterThan(SURGE_DOWN - 2 * dt); expect(Math.max(...other)).toBeLessThanOrEqual(SURGE_DOWN + SURGE_DOWN_RND); }
+  }, 30_000);
   it('Cornel Lances and Kiln Riders beat them more often than not', () => {
     const won = (foe: string) => { let n = 0; for (let s = 1; s <= 10; s++) { const k = s % 2, p = [army(at('al_sealed', 0, k ? 60 : -60)), army(at(foe, 0, k ? -60 : 60))]; if (k) p.reverse(); begin({ seed: s, matchup: true, armies: [p[0]!, p[1]!] }, true); run(600); if (SIM.S.winner === (k ? 0 : 1)) n++; } return n; };
     expect(won('cl_lance') + won('al_kiln')).toBeGreaterThan(10);

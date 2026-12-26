@@ -149,7 +149,7 @@ describe('the wreath', () => {
   it('stands on every row and card with an elite in it, and on no other', async () => {
     const g = table('cascadia', { army: ['G', 'hc_mourned', 'warband'], inside: ['hc_mourned', 'warband'] });
     g.house.armies();
-    expect(g.has('kind').filter(e => e.all().some(x => x.className.includes('laurel'))).map(e => e.textContent)).toEqual(['1 The Mourned57 men']);
+    expect(g.has('kind').filter(e => e.all().some(x => x.className.includes('laurel'))).map(e => e.textContent)).toEqual(['1 The Mourned48 men']);
     expect(g.has('post').filter(e => e.all().some(x => x.className.includes('laurel')))).toHaveLength(1);
     const army = g.state().armies.find(a => a.faction === 'cascadia' && a.units.some(u => u.id === g.units[0]!.id))!;
     await g.press(`units:army:${army.id}`);

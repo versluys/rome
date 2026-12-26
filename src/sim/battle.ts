@@ -39,9 +39,9 @@ export function outfit(T, kit?: Kit) {
  * good shield line, so such a fight stood for ten minutes and more. Two things end it. Foot gives no ground to them before it wavers:
  * they are too slow to press it, and a line that steps back has only its corners in the fight. And nobody can move in such a weight for
  * ever: once they have fought for WEARY_FREE seconds without a rest they lose defense, up to WEARY_DEF points over WEARY_GROW seconds
- * more. Rest brings it back WEARY_REST times as fast as it went.
+ * more. Rest brings it back WEARY_REST times as fast as it went. Whom heavy horse has ridden down lies there IRON_UP times as long as another man.
  */
-export const IRON = 14, WEARY_FREE = 60, WEARY_GROW = 120, WEARY_DEF = 6, WEARY_REST = 2;
+export const IRON = 14, WEARY_FREE = 60, WEARY_GROW = 120, WEARY_DEF = 6, WEARY_REST = 2, IRON_UP = 3;
 /**
  * The last men of a fight with an elite (#359): once one side is down to LAST_MEN, everybody within LAST_NEAR metres goes straight at the
  * other. In their ranks a Legion and the last of the Mourned, who never run, walked round each other for ever.
@@ -2100,7 +2100,7 @@ export const SIM = (() => {
     const dx = e.x - s.x, dz = e.z - s.z, d = hypot(dx, dz) || 1;
     const kb = s.u.T.weight === 'heavy' ? 3.6 : 3;
     e.vx += dx / d * kb + s.sdx * 1.5; e.vz += dz / d * kb + s.sdz * 1.5;
-    e.down = SURGE_DOWN + rnd() * SURGE_DOWN_RND; e.state = 'form'; e.target = null;
+    e.down = (SURGE_DOWN + rnd() * SURGE_DOWN_RND) * (inIron(e.u.T) && s.u.T.weight === 'heavy' ? IRON_UP : 1); e.state = 'form'; e.target = null;
     press(e.u, 0.5);
     const T = s.u.T, E = e.u.T;
     // trampled: the rider's charge strike against the man's armour alone. The horse does it, so better arms do not count (#359)
