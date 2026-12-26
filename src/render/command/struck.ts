@@ -47,9 +47,9 @@ export class Struck {
   }
 
   /** Where its lines stand on the screen. */ rects: readonly Rect[] = [];
-  private word: { el: HTMLElement; until: number } | null = null;
+  private word: { el: HTMLElement; until: number; y: number } | null = null;
   /** One line for the whole field, in the middle below the bar at the top. */
-  say(good: boolean, head: string, text: string): void { this.word?.el.remove(); const el = this.d.panel.mark(`blow verdict ${good ? 'ours' : 'theirs'}`, '<div><b></b><span></span></div>'); el.querySelector('b')!.textContent = head; el.querySelector('span')!.textContent = text; this.word = { el, until: this.t + STAY + 2 }; }
+  say(good: boolean, head: string, text: string): void { this.word?.el.remove(); const el = this.d.panel.mark(`blow verdict ${good ? 'ours' : 'theirs'}`, '<div><b></b><span></span></div>'); el.querySelector('b')!.textContent = head; el.querySelector('span')!.textContent = text; this.word = { el, until: this.t + STAY + 2, y: 0 }; }
 
   private hit(S: BattleStateView, side: 0 | 1, k: number, c: CommandView, at: number, phone: boolean): void {
     const { d } = this, other = side ? 0 : 1, them = S.commands![other], us = c.units.map(i => S.units[i]!), hurt = us.filter(u => u.struckT === at && u.n > 0), mid = (u: UnitView): P => { const b = d.block(u); return b ? [b.x, b.z] : [u.mx, u.mz]; };
@@ -65,7 +65,10 @@ export class Struck {
   }
 
   private place(S: BattleStateView, boxes: readonly Rect[], roof: number, phone: boolean): void {
-    const v = this.word; if (v) { flip(v.el, 'past', this.t > v.until); if (this.t > v.until + 0.5 || S.over) { v.el.remove(); this.word = null; } else v.el.style.transform = `translate(${this.d.canvas.clientWidth / 2}px,${roof + (phone ? 34 : 62)}px)`; }
+    const v = this.word; if (v) { flip(v.el, 'past', this.t > v.until); if (this.t > v.until + 0.5 || S.over) { v.el.remove(); this.word = null; } else {
+        // As high as it can stand without lying over a standard or over what the generals say.
+        const e = v.el.firstElementChild as HTMLElement, w = e.offsetWidth / 2, h = e.offsetHeight / 2, x = this.d.canvas.clientWidth / 2, end = this.d.canvas.clientHeight - (phone ? 84 : 200) - h, free = (y: number): boolean => !boxes.some(b => meet(b, { l: x - w, r: x + w, t: y - h - 4, b: y + h + 4 }));
+        if (!v.y || !free(v.y)) { let y = roof + h; while (y < end && !free(y)) y += 8; v.y = y < end ? y : roof + h; } v.el.style.transform = `translate(${x}px,${v.y}px)`; } }
     const W = this.d.canvas.clientWidth, Hh = this.d.canvas.clientHeight, floor = Hh - (phone ? 80 : 134), placed: Rect[] = [];
     this.lines = this.lines.filter(l => {
       const runs = l.stood.reduce((n, i) => n + (S.units[i]!.state === 'ready' ? 0 : 1), 0); if (runs > l.runs) { l.runs = runs; l.until = Math.max(l.until, Math.min(l.t + 16, this.t + MORE)); }
