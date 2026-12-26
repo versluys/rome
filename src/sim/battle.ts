@@ -3012,7 +3012,7 @@ export const SIM = (() => {
 
 
   // ---------- orders that used to be direct state writes ----------
-  function start() { S.started = true; }
+  function start() { if (!S.started) { S.started = true; GENERALS.begin(); } }
   function setAI(side, v) { S.aiSides[side] = !!v; }
 
   // ---------- order log and replay ----------

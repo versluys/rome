@@ -24,8 +24,12 @@ export const SUPPORT_IN = 30;
 export const WORN = 0.25, FRESHER = 0.12, RELIEF_NEAR = 16, RELIEF_WAIT = 14, RELIEF_BACK = 45, REST = 30;
 /** On his way round an enemy army he stays FEAR metres from its men if he can, FEAR_SHOT from its missile troops, and FEAR_BUSY from those who are in a fight already. He strikes from FLANK_OFF metres beside the end of its line; with less than FLANK_ROOM metres between that and the edge of the field the way is closed. */
 export const FEAR = 130, FEAR_SHOT = 170, FEAR_BUSY = 65, FLANK_OFF = 70, FLANK_ROOM = 35;
+/** Out of a fight he cannot go round: with more than TIED of its foot in it, or an enemy who fights nobody within TIED_NEAR metres, the way is closed. Else the few who do fight break off, and for TIED_AWAY seconds he does not turn on enemies further away than that. */
+export const TIED = 0.25, TIED_NEAR = 40, TIED_AWAY = 15;
 /** Falling back with the enemy near (THREAT metres): one line walks STEP_BACK metres behind the other while that one faces him, then they change, at the latest after STEP_TIME seconds. */
 export const THREAT = 130, STEP_BACK = 45, STEP_TIME = 26;
+/** When both of them come on, they strike this much sooner after the first javelins than when the enemy stands (seconds). */
+export const BOTH = 10;
 /** On his way round the men jog: this share of the pace of the slowest unit at a run. */
 export const JOG = 0.9;
 /** The second line joins the fight after COMMIT seconds. As long as another enemy army that nobody fights is within LOOM metres, half of it waits for him. */
@@ -103,7 +107,7 @@ interface Engine {
 
 interface Spot { x: number; z: number; a: number }
 /** What he means to do: where the army will stand, the stops on the way, and in how narrow a column. */
-interface Plan extends Spot { path: [number, number][]; narrow: boolean; /** Going round: the way from the enemy's middle to the end he goes for. It stays what it was when the order came, or he would follow a turning enemy in circles. */ axis?: [number, number]; /** Seconds from the end of the way until his men strike. */ meets?: number; refused?: 'closed' | 'broken' | 'itself' }
+interface Plan extends Spot { path: [number, number][]; narrow: boolean; /** Going round: the way from the enemy's middle to the end he goes for. It stays what it was when the order came, or he would follow a turning enemy in circles. */ axis?: [number, number]; /** Seconds from the end of the way until his men strike. */ meets?: number; foe?: number; refused?: 'closed' | 'broken' | 'itself' }
 /** One army and what its general has in mind. */
 interface Army {
   slot: number; side: Side; i: number; units: Troop[]; start: number;
@@ -119,6 +123,8 @@ interface Army {
   swaps: { out: Troop; by: Troop; t: number }[]; rest: Map<Troop, number>;
   /** Seconds it has had less than BROKEN of its men; and the enemy army he attacks was broken already when the order came, so he goes on until nobody of it is left. */
   lowT: number; mop: boolean;
+  /** On his way round: since when he has passed enemies without turning on them. */
+  awayT: number;
   /** When it broke. */
   brokenT: number;
   /** Since when he has stood in the place he holds (0: he does not). */
@@ -153,7 +159,7 @@ export function makeGenerals(E: Engine) {
   /** Before the units are made: a banner for each side, or for each army of a side with `commands`. The first army of a side has the side's own place in the lists. */
   function hosts(): void {
     const S = E.S;
-    alone[0] = alone[1] = 0; flight[0] = flight[1] = false;
+    alone[0] = alone[1] = 0; flight[0] = flight[1] = false; for (const w of walked) w.x = w.z = w.vx = w.vz = 0;
     S.hosts = [{ side: 0, army: 0, spec: null }, { side: 1, army: 0, spec: null }]; S.commands = [[], []]; S.reports = []; S.generals = [];
     S.armies.forEach((A, sd) => A.commands?.forEach((spec, i) => {
       const k = i ? S.hosts.length : sd; S.hosts[k] = { side: sd as Side, army: i, spec };
@@ -174,7 +180,7 @@ export function makeGenerals(E: Engine) {
       for (const u of units) { u.army = h.army; u.inHand = false; }
       const C: Army = { slot, side: h.side, i: h.army, units, start: units.reduce((n, u) => n + u.start, 0), lines: [], across: 1, pitch: 0, lat: new Map(), key: '',
         order: { kind: 'hold', x: 0, z: 0 }, given: false, since: 0, plan: null, leg: 0, planT: -99, hot: false, hotT: 0, calm: 0, volleyT: 0, charge: false, standT: 0, x: 0, z: 0, a, men: 0,
-        sent: new Map(), swaps: [], rest: new Map(), lowT: 0, mop: false, brokenT: 0, setT: 0, over: false, toldT: -99, saved: false, left: new Map(), inside: false, cover: null, coverT: 0, state: 'waiting', mood: 'even', moodT: 0, balance: 0.5, foe: null, eta: null, helper: null, wants: [], said: new Map(), saidT: -99, placed: false,
+        sent: new Map(), swaps: [], rest: new Map(), lowT: 0, mop: false, awayT: 0, brokenT: 0, setT: 0, over: false, toldT: -99, saved: false, left: new Map(), inside: false, cover: null, coverT: 0, state: 'waiting', mood: 'even', moodT: 0, balance: 0.5, foe: null, eta: null, helper: null, wants: [], said: new Map(), saidT: -99, placed: false,
         view: { general: h.spec.general, units: units.map(u => u.id), order: { kind: 'hold', x: 0, z: 0 }, state: 'waiting', men: 0, start: 0, x: 0, z: 0, facing: a, balance: 0.5, foe: null, eta: null, helper: null, set: false, backed: false, struck: 0 } };
       const m = middle(units.filter(ready)) ?? [0, 0]; [C.x, C.z] = m;
       S.generals.push(C); drawUp(C); S.commands[h.side][h.army] = C.view;
@@ -277,6 +283,7 @@ export function makeGenerals(E: Engine) {
     const P = places(C, us, narrow), to = new Map([...P].map(([u, p]) => [u, at(p, g)])), far = (u: Troop): number => hypot(to.get(u)!.x - u.mx, to.get(u)!.z - u.mz);
     const all = [...to.keys()].map(far).sort((a, b) => a - b), mid = all[all.length >> 1] ?? 0, jog = C.order.kind === 'round', sp = pace(us, jog);
     for (const [u, p] of to) {
+      if (u.engaged && jog && u.T.cls === 'inf') { if (!(u.order.kind === 'move' && E.S.t < (u.order.disengage ?? 0))) { C.sent.set(u, { ...p }); E.moveTo(u, p.x, p.z, p.a, true, {}); } continue; } // the few who are still in a fight break off
       if (u.engaged || (u.T.cls === 'cav' || u.T.cls === 'cap') || (u.order.kind === 'move' && u.order.auto)) continue;
       const late = far(u) - mid; u.post = null; u.guard = false; go(C, u, p, late > 15 ? undefined : sp, jog || late > 40);
     }
@@ -358,6 +365,13 @@ export function makeGenerals(E: Engine) {
   }
   /** How far ahead of the middle of the army its first line stands. */
   const lead = (C: Army, us: readonly Troop[]): number => { const P = places(C, us), u = C.lines[0]?.find(o => P.has(o)); return u ? P.get(u)![1] : 0; };
+  /** The enemies who can stop an army on its way round: those who fight nobody, and not for their bows. He is there to pass the others. */
+  const stops = (f: Troop): boolean => !f.engaged && melee(f);
+  const inMelee = (foot: readonly Troop[]): number => foot.filter(u => u.engaged).length / Math.max(1, foot.length);
+  /** Is he so deep in a fight that he cannot leave it for the way round? */
+  function tied(C: Army): boolean {
+    const foot = footOf(led(C)); return inMelee(foot) > TIED || foesNear(foot, C.side).some(([f, d]) => d < TIED_NEAR && stops(f) && !E.kiting(f));
+  }
   /** What an order comes to. Reads the battle and changes nothing. */
   function planFor(C: Army, o: ArmyOrder, axis?: [number, number], own = false): Plan {
     const no = (refused: 'closed' | 'broken' | 'itself'): Plan => ({ x: C.x, z: C.z, a: C.a, path: [], narrow: false, refused });
@@ -376,11 +390,12 @@ export function makeGenerals(E: Engine) {
       return to(inside(f.x - sin(f.a) * SUPPORT_BACK), inside(f.z - cos(f.a) * SUPPORT_BACK), f.a, u => (u.T.mis ? 150 : 110));
     }
     const foes = foeArmies(C.side)[o.foe], m = foes && middle(footOf(foes)); if (!m) return no('broken');
+    if (o.kind === 'round' && !own && tied(C)) return no('closed');
     if (o.kind === 'round') return aside(C, o.foe, o.hand === 'right' ? 1 : -1, foes, m, no, axis);
     const d = hypot(m[0] - C.x, m[1] - C.z) || 1, ux = (m[0] - C.x) / d, uz = (m[1] - C.z) / d, us = led(C);
     // his front as seen from here
     const front = foes.reduce((b, f) => (E.kiting(f) ? b : Math.max(b, (m[0] - f.mx) * ux + (m[1] - f.mz) * uz)), 0), stop = Math.min(d, front + STANDOFF - 8 + lead(C, us));
-    return { ...to(m[0] - ux * stop, m[1] - uz * stop, atan2(ux, uz), f => (f.army ?? 0) === o.foe ? 0 : 100), meets: us.some(u => u.T.mis) ? 24 : 14 };
+    return { ...to(m[0] - ux * stop, m[1] - uz * stop, atan2(ux, uz), f => (f.army ?? 0) === o.foe ? 0 : 100), meets: us.some(u => u.T.mis) ? 24 : 14, foe: o.foe };
   }
   /** The place beside the end of an enemy's line, and the wide way there. `s`: 1 for his end on the right as seen from here, -1 for the one on the left. */
   function aside(C: Army, k: number, s: number, foes: readonly Troop[], m: readonly [number, number], no: (r: 'closed') => Plan, axis?: [number, number]): Plan {
@@ -396,13 +411,40 @@ export function makeGenerals(E: Engine) {
     // not round the other end of him: from his middle out that way it is shut
     const shut = (px: number, pz: number): boolean => { const along = (px - m[0]) * ax + (pz - m[1]) * az, off = Math.abs((px - m[0]) * az - (pz - m[1]) * ax); return along < 0 && off < 16; };
     const path = way(C, C.x, C.z, x, z, f => (f.engaged ? FEAR_BUSY : f.T.mis ? FEAR_SHOT : FEAR), shut(C.x, C.z) ? undefined : shut);
-    return path ? { x, z, a: atan2(-ax, -az), path, narrow: true, axis: [ax, az], meets: 14 } : no('closed');
+    return path ? { x, z, a: atan2(-ax, -az), path, narrow: true, axis: [ax, az], meets: 14, foe: k } : no('closed');
   }
-  /** Seconds until he is there. */
+  /** Seconds until he is there; for `attack` and `round` until his men strike. */
   function etaOf(C: Army, p: Plan, from = 0): number {
-    const pts = p.path.slice(from), d = along([[C.x, C.z], ...pts.slice(from ? 0 : 1)]), L = E.S.land; let climb = 0;
+    const pts = p.path.slice(from), d = along([[C.x, C.z], ...pts.slice(from ? 0 : 1)]), L = E.S.land, v = Math.max(0.5, pace(led(C), !!p.axis)); let climb = 0;
     if (L) for (let i = 1; i < p.path.length; i++) climb += Math.max(0, E.H(...p.path[i]!) - E.H(...p.path[i - 1]!));
-    return Math.round(Math.max(0, d + climb * 3.5 - DONE_NEAR + 3) / Math.max(0.5, pace(led(C), !!p.axis)) + (d > 10 ? DONE_TIME : 0) + (p.meets ?? 0));
+    if (p.meets !== undefined) { const t = encounter(C, p, pts.slice(from ? 0 : 1), v * d / Math.max(1, d + climb * 3.5)); if (t !== null) return Math.round(t); }
+    return Math.round(Math.max(0, d + climb * 3.5 - DONE_NEAR + 3) / v + (d > 10 ? DONE_TIME : 0) + (p.meets ?? 0));
+  }
+  /** Where enemy army k is, and the stops on its way if it is on the march: its general's, or straight on as it went in the last seconds. Null when it stands or fights. */
+  function comes(side: Side, k: number): { x: number; z: number; way: [number, number][]; v: number; at: number | null } | null {
+    const S = E.S, G = general(1 - side, k);
+    if (!G) { const w = walked[1 - side]!, v = hypot(w.vx, w.vz); return v > 0.4 && !alone[1 - side] ? { x: w.x, z: w.z, way: [[w.x + w.vx * 600, w.z + w.vz * 600]], v, at: null } : null; }
+    if (G.hot || G.state === 'broken' || G.order.kind === 'hold' || G.order.kind === 'fallBack' || !led(G).length) return null;
+    const p = G.plan ?? planFor(G, G.order); if (p.refused || (S.started && G.state === 'inPlace')) return null;
+    return { x: G.x, z: G.z, way: p.path.slice(G.plan ? Math.max(1, G.leg) : 1), v: pace(led(G), G.order.kind === 'round'), at: 'foe' in G.order ? G.order.foe : null };
+  }
+  /**
+   * Seconds until C strikes when the enemy walks too. He follows his way, and from the last stop but one he makes for where that enemy is by then.
+   * On an attack another enemy who comes across his way is met just the same. Null when none of them is on the march: then the way alone counts.
+   */
+  function encounter(C: Army, p: Plan, stops: readonly [number, number][], v: number): number | null {
+    const foe = comes(C.side, p.foe!), m = middle(foeArmies(C.side)[p.foe!] ?? []); if (!m) return null;
+    const others = p.axis ? [] : E.S.commands[1 - C.side]!.map((_, k) => (k === p.foe ? null : comes(C.side, k))).filter(f => !!f); if (!foe && !others.length) return null;
+    const him: [number, number] = foe ? [foe.x, foe.z] : m, off = p.axis ? [p.x - him[0], p.z - him[1]] : [0, 0], near = p.axis ? DONE_NEAR : hypot(p.x - him[0], p.z - him[1]) + 1;
+    const walk = (q: [number, number], to: readonly number[], by: number): boolean => { const dx = to[0]! - q[0], dz = to[1]! - q[1], d = hypot(dx, dz); if (d <= by) { q[0] = to[0]!; q[1] = to[1]!; return true; } q[0] += dx / d * by; q[1] += dz / d * by; return false; };
+    const me: [number, number] = [C.x, C.z], way = stops.slice(0, -1), all = [...(foe ? [{ f: foe, at: him, way: foe.way.slice() }] : []), ...others.map(f => ({ f, at: [f.x, f.z] as [number, number], way: f.way.slice() }))];
+    for (let t = 0; t < 900; t++) {
+      if (hypot(him[0] + off[0]! - me[0], him[1] + off[1]! - me[1]) <= near) return t + p.meets! - (foe?.at === C.i ? BOTH : 0);
+      if (all.some(o => o.f !== foe && hypot(o.at[0] - me[0], o.at[1] - me[1]) <= near)) return t + p.meets!;
+      for (const o of all) if (o.way.length && hypot(o.at[0] - me[0], o.at[1] - me[1]) > near && walk(o.at, o.way[0]!, o.f.v)) o.way.shift();
+      if (way.length) { if (walk(me, way[0]!, v)) way.shift(); } else walk(me, [him[0] + off[0]!, him[1] + off[1]!], v);
+    }
+    return null;
   }
 
   // ---------- orders ----------
@@ -413,9 +455,17 @@ export function makeGenerals(E: Engine) {
     give(C, order, plan); C.given = true; show(C);
   }
   function give(C: Army, order: ArmyOrder, plan: Plan | null): void {
-    C.order = { ...order }; C.since = E.S.t; C.plan = plan; C.leg = 1; C.planT = E.S.t; C.standT = 0; C.placed = false; C.charge = false; C.volleyT = 0; C.calm = 0; C.inside = false; C.cover = null; C.over = false; C.mop = 'foe' in order && gone(C.side, order.foe);
-    if (E.S.started && C.state !== 'broken') { C.state = C.hot ? C.state : 'marching'; C.eta = plan && !C.hot ? etaOf(C, plan) : null; }
+    C.order = { ...order }; C.since = E.S.t; C.plan = plan; C.leg = 1; C.planT = C.awayT = E.S.t; C.standT = 0; C.placed = false; C.charge = false; C.volleyT = 0; C.calm = 0; C.inside = false; C.cover = null; C.over = false; C.mop = 'foe' in order && gone(C.side, order.foe);
+    if (order.kind === 'round' && C.hot && !tied(C)) C.hot = false; // he leaves the fight he stands beside
+    if (E.S.started && C.state !== 'broken') {
+      if (!C.hot) C.state = order.kind === 'hold' && plan && inPlace(C, plan) >= DONE_SHARE ? 'inPlace' : 'marching'; // at once, not when he next thinks
+      C.eta = plan && C.state === 'marching' ? etaOf(C, plan) : null;
+    }
     for (const u of led(C)) { u.guard = false; u.post = null; }
+  }
+  /** The share of his foot that stands in its place round `g`. */
+  function inPlace(C: Army, g: Spot): number {
+    const us = led(C), P = places(C, us), foot = footOf(us); return foot.filter(u => { const p = at(P.get(u) ?? [0, 0], g); return hypot(u.mx - p.x, u.mz - p.z) < DONE_NEAR; }).length / Math.max(1, foot.length);
   }
   /** The order is carried out or has come to nothing, and he goes over to another by himself. He says so. */
   function goOver(C: Army, order: ArmyOrder, kind: 'done' | 'cannot' | 'fellBack'): void {
@@ -753,6 +803,8 @@ export function makeGenerals(E: Engine) {
   // ---------- set and struck ----------
   /** Since when the foot of a side without generals has been in a fight (0: it is not). */
   const alone = [0, 0];
+  /** Where the middle of such a side is and how fast it has walked in the last seconds. */
+  const walked = [{ x: 0, z: 0, vx: 0, vz: 0 }, { x: 0, z: 0, vx: 0, vz: 0 }];
   /** What is left of a blow into its side, in points of morale. */
   const blow = (u: Troop): number => (u.struckT === undefined ? 0 : STRUCK * Math.max(0, 1 - (E.S.t - u.struckT) / STRUCK_TIME));
   /** C comes into the side of enemy army k at f. If that army has been busy with somebody else for a while, the blow goes through it. */
@@ -775,7 +827,7 @@ export function makeGenerals(E: Engine) {
     const S = E.S, us = led(C), all = C.units.filter(ready), near = foesNear(all, C.side), foot = footOf(us);
     // is he in a fight?
     // on his way round he does not stop for enemies who are busy, or for bows: he is there to pass them
-    const passes = C.order.kind === 'round' && !C.charge, front = foesNear(foot, C.side).filter(([f]) => !passes || (!f.engaged && melee(f))), gap = front.reduce((m, [f, d]) => (E.kiting(f) ? m : Math.min(m, d)), 1e9), touch = passes ? foot.some(u => u.engaged) : all.some(u => u.engaged);
+    const passes = C.order.kind === 'round' && !C.charge, front = foesNear(foot, C.side).filter(([f, d]) => !passes || (stops(f) && (d < TIED_NEAR || S.t - C.awayT > TIED_AWAY))), gap = front.reduce((m, [f, d]) => (E.kiting(f) ? m : Math.min(m, d)), 1e9), touch = passes ? inMelee(foot) > TIED : all.some(u => u.engaged);
     if (!C.hot && (touch || gap < MEET)) {
       meet(C, front);
     } else if (C.hot) {
@@ -830,6 +882,7 @@ export function makeGenerals(E: Engine) {
         if (!C.charge) {
           if (!C.hot) { march(C, us); return; }
           const his = close(60).some(f => (f.army ?? 0) === o.foe); C.eta = null; // met on the way
+          if (S.t - C.hotT > 12 && !tied(C)) { C.hot = false; C.calm = 0; C.awayT = S.t; march(C, us); return; } // they only stand near his way: he goes on
           if (his && S.t - C.hotT > 12) { goOver(C, { kind: 'attack', foe: o.foe }, 'cannot'); C.charge = true; }
           fight(C, us, close(130), near); return;
         }
@@ -909,20 +962,25 @@ export function makeGenerals(E: Engine) {
     } else C.eta = null;
     C.a = g.a; standFast(C, us, near);
   }
+  /** The battle starts: every army sets out at once, and says so. */
+  function begin(): void {
+    for (const C of E.S.generals) { const p = planFor(C, C.order); if (!p.refused) give(C, C.order, p); }
+    for (const C of E.S.generals) show(C);
+  }
   /** Every tick of a battle with generals. */
   function step(): void {
     const S = E.S; if (!S.generals.length || S.over) return;
     S.generals.forEach((C, k) => {
-      if (!C.plan && S.tick === 1) { const p = planFor(C, C.order); if (!p.refused) give(C, C.order, p); }
       if (S.tick % 30 === (k * 7) % 30) think(C); else if ((S.tick + k) % 6 === 0) show(C);
     });
     if (S.tick % 30 === 0) for (const sd of [0, 1] as const) if (!S.commands[sd].length) { // an enemy without generals
       let busy = false; for (const u of S.units) if (u.side === sd) { busy ||= u.engaged && u.T.cls === 'inf' && ready(u); if (u.struckT !== undefined) u.heart = -blow(u); }
       alone[sd] = busy ? alone[sd] || S.t : 0;
+      const m = middle(S.units.filter(u => u.side === sd && ready(u))), w = walked[sd]!; if (m) { if (S.tick > 30) { w.vx += (m[0] - w.x - w.vx) * 0.4; w.vz += (m[1] - w.z - w.vz) * 0.4; } else w.vx = w.vz = 0; w.x = m[0]; w.z = m[1]; }
     }
     if (S.tick % 30 === 15) for (const sd of [0, 1] as const) finish(sd);
     for (const sd of [0, 1] as const) if (S.aiSides[sd] && S.commands[sd].length && S.tick % CHIEF_EVERY === 11 + sd * 40) chief(sd);
   }
 
-  return { hosts, hostOf, setup, step, orderArmy, previewArmy, takeUnits, giveBack, placeArmy };
+  return { hosts, hostOf, setup, begin, step, orderArmy, previewArmy, takeUnits, giveBack, placeArmy };
 }

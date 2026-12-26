@@ -988,7 +988,15 @@ An army on its way that has an enemy within 65 m of its foot stops and fights hi
 
 **Going round.** The way is looked up on squares of 20 m. It stays 130 m from enemy units where it can, 170 m from his missile troops, and only 65 m from units that are in a fight already (`FEAR`, `FEAR_SHOT`, `FEAR_BUSY`). He strikes from a point 70 m beside the end of the enemy's line. The army goes in a narrow column and at a jog (nine tenths of the run of its slowest unit). If less than 35 m is left between that point and the edge of the field, or another enemy army stands there, the way is `closed`. The end he goes for is fixed when the order comes: an enemy who turns to face him meets him in front.
 
+**Out of a fight he does not go round.** With more than a quarter of its foot in a fight (`TIED`), or an enemy who fights nobody within 40 m (`TIED_NEAR`), an army cannot take the way round, and the preview and the order both say `closed`. An army that only stands beside a fight can. The few of its men who are in it break off, and for 15 s (`TIED_AWAY`) it turns on nobody who is further away than 40 m. If enemies come close on the way and after 12 s still do not hold it, it goes on. Until Dec 26 the preview promised a way in about 100 s to armies that then gave up after 1 to 15 s, because 12 s of fighting counted from the first contact and not from the order.
+
+He can still fail on the way, and says `cannot`: when free enemies come to meet him, when he has been at it for 25 s and only finds their front, or when another army steps into the place he strikes from. An army sent round an enemy who has only just met the friend in front of him strikes a side in about four of ten cases.
+
 **Preview and time.** `previewArmy` gives the way he would take and the seconds until the order is carried out: for `attack` and `round` until his men strike, for the others until he stands there. It uses the same code as the order, changes nothing and takes about 0.1 ms. From the middle of a fight he cannot say when, so `eta` is null.
+
+For `attack` and `round` the time counts that the enemy comes too (`encounter`): both walk their way second by second, each at the pace of his slowest unit, until they are close enough. Another enemy army who crosses the way of an attack is met just the same. Of an enemy army with a general it takes the order he has, of an enemy without generals how he has walked in the last seconds. Checked for an attack straight ahead against the computer: at 840 a side it says 50 s and they strike after 58, at 5,000 a side 118 s and 108. Before, it said 94 s and about 4 minutes. An attack slantwise across the field, past another enemy army, is the least certain.
+
+**What he is doing** (`state`) changes in the moment of the order, and in the moment the battle starts: to `marching`, or to `inPlace` if he is told to hold where he stands. `waiting` is only seen before the battle.
 
 ### Set, backed, struck
 
