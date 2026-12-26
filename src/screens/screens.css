@@ -173,7 +173,7 @@
 .sierra .trade .choice{flex:none}
 .sierra .trade .units li>span:last-child{flex:none}
 
-/* The buildings of a city (#352). On a phone six tiles and the picked one under them, on a wide desktop all six in a column of their own. */
+/* The buildings of a city (#352). On a phone eight tiles and the picked one under them, on a wide desktop all eight in a column of their own. */
 .sierra .pic.site-pic{width:46px;height:46px}
 .sierra .build>*+*{margin-top:8px}
 .sierra .build h2{scroll-margin-top:84px}
@@ -189,10 +189,11 @@
 .sierra .going .trouble{margin-top:5px;line-height:1.2}
 .sierra .steps{display:flex;gap:3px;margin-top:5px}
 .sierra .steps i{flex:1;height:5px;background:var(--coin)}
-.sierra .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
-.sierra .tiles .tile{flex-direction:row;justify-content:flex-start;gap:7px;min-width:0;min-height:48px;padding:4px 6px;font-weight:500;font-size:16px;line-height:1.1;text-align:left}
+.sierra .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.sierra .tiles .tile{display:grid;grid-template-columns:auto 1fr;justify-items:start;align-items:center;gap:1px 6px;min-width:0;min-height:52px;padding:4px 4px 5px 7px;font-weight:500;font-size:16px;line-height:1.1;text-align:left}
+.sierra .tile:not(.town)>span:nth-child(2){grid-area:2/1/3/3;white-space:nowrap}
 .sierra .tile .pic.site-pic{width:28px;height:28px}
-.sierra .tile .pips{display:flex;margin-top:4px;gap:3px;min-height:9px}
+.sierra .tile .pips{display:flex;gap:3px;min-height:9px}
 .sierra .tile .pips i{width:9px;height:9px}
 .sierra .sites{display:flex;flex-direction:column;gap:3px}
 .sierra .site{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:0 12px;align-items:center;padding:8px 8px 8px 12px;scroll-margin:84px 0 12px}
@@ -253,7 +254,7 @@
 .sierra .does li{display:inline}
 .sierra .does li+li::before{content:' '}
 .sierra .larger .why{margin-top:3px;line-height:1.2}
-.sierra .tiles .tile.town{grid-column:1/-1;gap:10px;padding-right:28px;position:relative}
+.sierra .tiles .tile.town{grid-column:1/-1;display:flex;flex-direction:row;justify-content:flex-start;gap:10px;padding-right:28px;position:relative}
 .sierra .sky.small{flex:none;width:98px;height:38px}
 .sierra .town .says{flex:1;display:flex;flex-direction:column;gap:2px}
 .sierra .town .flames i{width:15px;height:17px}
@@ -398,11 +399,11 @@
 .sierra .going .pic.site-pic{width:36px;height:36px}
 .sierra .site{padding:7px 7px 7px 10px;gap:0 10px}
 .sierra .going{padding:6px 7px 6px 10px}
-.sierra .tiles .tile:not(.town){gap:5px}.sierra .build .spare{display:none}
+.sierra .build .spare{display:none}
 .sierra .grow h2{scroll-margin:66px 0 290px}.sierra .tile .pic.site-pic{width:25px;height:25px}
 }
 @media (max-height:520px) and (max-width:800px){
-.sierra .tiles .tile:not(.town){gap:4px;padding:4px}.sierra .tile .pic.site-pic{width:23px;height:23px}
+.sierra .tiles .tile:not(.town){padding-left:5px;font-size:15px}.sierra .tile .pic.site-pic{width:23px;height:23px}
 .sierra .wants{gap:2px 10px}.sierra .wants li{gap:5px}.sierra .pic.want-pic{width:20px;height:20px}
 }
 @media (max-width:700px){

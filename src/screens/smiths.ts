@@ -26,10 +26,11 @@ export function kitWords(units: readonly CampaignUnit[]): string {
   const whole = PIECES.filter(p => units.length > 0 && having(units, p) === units.length), some = PIECES.filter(p => { const n = having(units, p); return n > 0 && n < units.length; });
   return [whole.length && `with ${listed(whole)}`, ...some.map(p => `${p} in ${num(having(units, p))} of ${num(units.length)}`)].filter(Boolean).join(', ');
 }
+export const KEEPS = 'They keep them until the unit is gone.';
 /** A sword and a breastplate, for one unit or for several of a kind. With a number when not all of them have it. Nothing when none has. */
-export function kitMarks(units: readonly CampaignUnit[]): HTMLElement | false {
+export function kitMarks(units: readonly CampaignUnit[], tip = true): HTMLElement | false {
   const words = kitWords(units);
-  return words !== '' && h('span', { class: 'kit', role: 'img', 'aria-label': words, 'data-tip': `${cap(words)}\tThey keep them until the unit is gone.` },
+  return words !== '' && h('span', { class: 'kit', role: 'img', 'aria-label': words, ...(tip && { 'data-tip': `${cap(words)}\t${KEEPS}` }) },
     ...PIECES.flatMap(p => { const n = having(units, p); return n ? [h('span', {}, pieceMark(p), n < units.length && num(n))] : []; }));
 }
 
@@ -43,20 +44,23 @@ export const kitOf = (pieces: readonly Piece[]): Kit => Object.fromEntries(PIECE
 
 /** "8 arms, 24 coin". */
 export const priceWords = (k: Pick<KitOffer, 'piece' | 'need' | 'coin'>): string => `${num(k.need)} ${k.piece}${k.coin ? `, ${num(k.coin)} coin` : ''}`;
+const sameDoes = (offers: readonly RecruitOffer[], p: Piece): string | undefined => { const all = new Set(offers.flatMap(o => o.kits?.filter(k => k.piece === p).map(k => k.does) ?? [])); return all.size === 1 ? [...all][0] : undefined; };
 /** Arms, armor or both for everybody he trains, until he takes them back. Both off is the plain way. */
 export function kitChoice(offers: readonly RecruitOffer[], kit: Kit, pick: (k: Kit) => void): HTMLElement | false {
   if (!kitsTold(offers)) return false;
   const told = PIECES.filter(p => offers.some(o => o.kits?.some(k => k.piece === p)));
+  // What a piece does is told once beside the choice, when it is the same for all of them.
+  const says = PIECES.filter(p => kit[p]).flatMap(p => { const does = sameDoes(offers, p); return does ? [does] : []; });
   return h('div', { class: 'with', role: 'group', 'aria-label': 'Train them with' }, h('span', { text: 'With' }), ...told.map(p => {
     const on = !!kit[p], b = keyed(button('', () => pick(kitOf(PIECES.filter(x => (x === p ? !on : kit[x])))), `give${on ? ' on' : ''}`), `train:with:${p}`);
     b.setAttribute('aria-pressed', String(on));
     b.append(pieceMark(p), cap(p));
     return b;
-  }));
+  }), says.length > 0 && h('small', { text: says.join(' ') }));
 }
 /** Under the name of a type, while he trains with arms or armor: what it takes and does, or why it cannot be. */
-export const kitLines = (o: RecruitOffer, kit: Kit): HTMLElement[] => wanted(o, kit).map(k => (k.ok === true
-  ? h('small', { class: 'adds' }, pieceMark(k.piece), h('span', {}, `${priceWords(k)} more. `, h('i', { text: k.does })))
+export const kitLines = (o: RecruitOffer, kit: Kit, offers: readonly RecruitOffer[]): HTMLElement[] => wanted(o, kit).map(k => (k.ok === true
+  ? h('small', { class: 'adds' }, pieceMark(k.piece), h('span', {}, priceWords(k), sameDoes(offers, k.piece) === undefined && h('i', { text: `. ${k.does}` })))
   : h('small', { class: 'why', text: k.ok })));
 
 // ---- those who stand there ----
@@ -83,8 +87,8 @@ export function armingOf(i: ArmingInput): HTMLElement | false {
   if (!lacks.length) return false;
   /** The one that takes least says best how much is missing. */
   const least = (of: typeof lacks): string => String(of.flatMap(x => x.k).reduce((a, b) => (b.need < a.need ? b : a)).ok);
-  const can = lacks.filter(x => x.k.some(k => k.ok === true)), offers = (p: Piece) => can.flatMap(x => x.k.filter(k => k.piece === p && k.ok === true).map(k => ({ id: x.u.id, k })));
-  const tip = 'Arms let men hit harder, and armor keeps more of them alive. They come out of the stores here, and then out of those of your nearest cities that your own land joins to this one.\nThe men keep them until the unit is gone, and an army that is armed can still march this turn.\nFor all\tIf arms or coin run short, the first in the list get them.';
+  const can = lacks.filter(x => x.k.some(k => k.ok === true)), pieces = PIECES.filter(p => can.some(x => x.k.some(k => k.piece === p && k.ok === true))), offers = (p: Piece) => can.flatMap(x => x.k.filter(k => k.piece === p && k.ok === true).map(k => ({ id: x.u.id, k })));
+  const tip = 'Arms let men hit harder, and armor keeps more of them alive. They come out of the stores here, and then out of those of your nearest cities that your own land joins to this one.\nThe men keep them until the unit is gone, and an army that is armed can still march this turn.\nFor all you can\tIf arms or coin run short, the first in the list get them.';
   const head = (n: string): Node => explained(h('div', { class: 'headline' }, heading('Arm the men', 'arming'), h('span', { class: 'quiet', text: n })), tip);
   if (!can.length) {
     return h('section', { class: 'panel arming' }, head(many(lacks.length, 'unit')), h('p', { class: 'why', text: least(lacks) }), i.arsenal && keyed(button('See your arsenal', i.arsenal, 'wide'), 'arming:arsenal'));
@@ -93,8 +97,8 @@ export function armingOf(i: ArmingInput): HTMLElement | false {
     const of = offers(p), need = of.reduce((n, x) => n + x.k.need, 0), coin = of.reduce((n, x) => n + (x.k.coin ?? 0), 0);
     if (of.length < 2) return [];
     const b = keyed(button('', () => i.all(of.map(x => x.id), p)), `arming:all:${p}`), words = priceWords({ piece: p, need, coin });
-    b.append(h('span', {}, pieceMark(p), `${cap(p)} for all ${num(of.length)}`), h('small', { text: words }));
-    b.setAttribute('aria-label', `${cap(p)} for all ${num(of.length)} units, ${words}`);
+    b.append(h('span', {}, pieceMark(p), `${cap(p)} for all you can`), h('small', { text: `For all ${num(of.length)}: ${words}` }));
+    b.setAttribute('aria-label', `${cap(p)} for as many as you can. For all ${num(of.length)} units: ${words}`);
     return [b];
   });
   const give = (u: CampaignUnit, k: KitOffer): Button => {
@@ -106,8 +110,10 @@ export function armingOf(i: ArmingInput): HTMLElement | false {
   };
   const shown = i.open ? can : can.slice(0, ARM_ROWS), more = can.length - shown.length, rest = lacks.filter(x => !can.includes(x));
   return h('section', { class: 'panel arming' }, head(`${num(can.length)} can be armed`), both.length > 0 && h('div', { class: 'both' }, ...both),
-    h('ul', { class: 'units' }, ...shown.map(({ u, k }) => h('li', {}, h('span', {}, u.name, h('small', {}, `${u.name.includes(unitLabel(u.t)) ? '' : `${unitLabel(u.t)}, `}${many(u.men, 'man', 'men')}`, kitMarks([u]))), h('span', { class: 'gives' }, ...k.map(x => give(u, x)))))),
+    h('ul', { class: 'units' }, ...shown.map(({ u, k }) => h('li', {}, h('span', {}, u.name, h('small', {}, `${u.name.includes(unitLabel(u.t)) ? '' : `${unitLabel(u.t)}, `}${many(u.men, 'man', 'men')}`, kitMarks([u]))), h('span', { class: 'gives' }, ...PIECES.flatMap(p => { const x = k.find(o => o.piece === p); return !pieces.includes(p) ? [] : [x ? give(u, x) : h('i')]; }))))),
     more > 0 && keyed(button(`Show ${num(more)} more`, i.unfold, 'wide'), 'arming:more'),
+    // A piece nobody here can have is told once, and not beside each of them.
+    ...PIECES.filter(p => !pieces.includes(p)).flatMap(p => { const of = lacks.map(x => ({ u: x.u, k: x.k.filter(k => k.piece === p) })).filter(x => x.k.length); return of.length ? [h('p', { class: 'why', text: `${cap(p)}: ${least(of)}` })] : []; }),
     rest.length > 0 && h('p', { class: 'why', text: `${many(rest.length, 'more unit')}: ${least(rest)}` }));
 }
 

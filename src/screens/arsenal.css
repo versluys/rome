@@ -146,3 +146,40 @@
 .sierra .has.one::before{position:absolute}
 }
 @media (max-height:520px){.sierra .arsenal h2{scroll-margin-top:66px}.sierra .sheet>main.arsenal{padding-top:0}}
+
+/* ---- arms and armor in the other panels ---- */
+.sierra .pic.piece{width:20px;height:20px;flex:none;vertical-align:-4px}
+.sierra .kit{display:inline-flex;align-items:center;gap:3px;color:var(--light);font-weight:700;font-size:15px;white-space:nowrap}
+.sierra .kit>span{display:inline-flex;align-items:center;gap:1px}
+.sierra .units .who>.kit{margin-left:auto}
+.sierra .units small .kit{margin-left:8px}
+.sierra .says .kit,.sierra .ct .kit,.sierra .post .kit{margin-left:7px}
+.sierra .says .pic.piece,.sierra .post .pic.piece{width:17px;height:17px;vertical-align:-3px}
+/* Train them with */
+.sierra .with{display:flex;align-items:center;gap:6px;margin-bottom:8px}
+.sierra .with>span:first-child{color:var(--quiet)}
+.sierra .with button{display:flex;flex-direction:row;gap:6px;padding:4px 14px 4px 10px;font-weight:500}
+.sierra .train .adds{display:flex;align-items:flex-start;gap:6px;margin-top:2px;color:var(--text);font-weight:500;line-height:1.2}
+.sierra .with small{flex:1;color:var(--light);line-height:1.15}
+.sierra .has p.next{margin-top:0}
+.sierra .train .adds i{font-style:normal;color:var(--light)}
+/* Those who stand there */
+.sierra .arming h2{scroll-margin-top:84px}
+.sierra .arming .both{display:flex;gap:6px;margin-bottom:6px}
+.sierra .arming .both button{flex:1;padding:5px 10px}
+.sierra .arming .both button>span,.sierra .arming .give>span{display:inline-flex;align-items:center;gap:6px}
+.sierra .arming .gives{display:flex;flex:none;gap:5px}
+.sierra .arming .gives>*{width:78px}
+.sierra .arming .give{padding:3px 4px;font-weight:700}
+.sierra .arming .give small{line-height:1.1;font-weight:500}
+.sierra .arming .piece{color:var(--light)}
+.sierra .arming button:disabled .piece{color:inherit}
+.sierra .arming .why{line-height:1.25;margin-top:6px}
+.sierra .arming .wide{margin-top:6px}
+/* Foundry and forge among the buildings: embers under one that works, a cold hearth under one that stands still. */
+.sierra.sierra>:not(.room) :is(.tile,.site).still>.site-pic{background:linear-gradient(#A8987A,#5F6478)}
+.sierra.sierra>:not(.room) .tile.works>.site-pic{filter:drop-shadow(0 0 5px rgb(238 106 44/.9))}
+.sierra.sierra>:not(.room) button.tile.works:not(.on){--fill:radial-gradient(60% 100% at 20% 110%,rgb(238 106 44/.4),transparent),var(--r-fill)}
+.sierra .site .idles{color:#F49B6B}
+.sierra .site .way{margin-top:6px;min-height:44px}
+@media (max-height:520px) and (max-width:800px){.sierra .mine .tag{padding-left:0}.sierra .mine .nm{letter-spacing:-.4px}.sierra.sierra>:not(.room) button.mine,.sierra.sierra>:not(.room) button.mine:is(:hover,:active,.on){padding-left:6px}}

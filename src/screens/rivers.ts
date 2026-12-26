@@ -160,7 +160,7 @@ export function chainPicture(i: PictureInput): HTMLElement {
   const mines = (['copper', 'tin', 'iron'] as const).flatMap(g => {
     const x = good(g), of = own.filter(m => m.metal === g), big = of.filter(m => m.major).length;
     return [node(g, g, `mine ${g} ${x.mined ? 'flows' : gapsAt(g) ? 'dry' : 'bare'}`, `${cap(g)}. ${of.length ? `${many(of.length, 'mine')} ${of.length === 1 ? 'gives' : 'give'} ${num(x.mined)} a turn.` : 'You have no mine of it.'} ${stock(x)}${gapsAt(g)}`,
-      h('span', { class: 'tag' }, h('span', { class: 'nm', text: cap(g) }), x.mined ? h('b', { text: `+${num(x.mined)}` }) : h('b', { class: 'none', text: 'No mine' }), of.length > 0 && h('small', { class: 'long', text: `${many(of.length, 'mine')}${big ? `, ${num(big)} large` : ''}` })), h('span', { class: 'adit', 'aria-hidden': 'true', style: adit(g, x.mined > 0) }), seals(g)),
+      h('span', { class: 'tag' }, h('span', { class: 'nm', text: cap(g) }), x.mined ? h('b', { text: `+${num(x.mined)}` }) : h('b', { class: 'none', text: 'No mine' }), of.length > 0 && h('small', { class: 'long', text: of.length === 1 ? (big ? '1 large mine' : '1 mine') : `${many(of.length, 'mine')}${big ? `, ${num(big)} large` : ''}` })), h('span', { class: 'adit', 'aria-hidden': 'true', style: adit(g, x.mined > 0) }), seals(g)),
     node(`${g}:store`, g, `store ${x.now ? '' : 'empty'}`, '', h('span', { class: 'pile', style: pile(g, x.now) }), h('span', { class: 'tag' }, h('b', { text: num(x.now) }), cart(x.coming)))];
   });
   const smithy = (b: 'foundry' | 'forge'): Button => {

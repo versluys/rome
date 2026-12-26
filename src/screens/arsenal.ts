@@ -58,7 +58,7 @@ export function arsenalPage(i: ArsenalInput): Page {
   const { men } = c, carry = (p: 'arms' | 'armor'): string => `${num(men[p])} of ${many(men.units, 'unit')} ${p === 'arms' ? 'carry' : 'wear'} ${p}`;
   /** What a whole chain gives: the reward for closing the last gap. */
   const strength = (['arms', 'armor', 'bronze'] as const).flatMap(g => { const x = good(g); return x && (x.made || x.now) ? [h('li', {}, h('span', { class: 'pic site-pic', 'aria-hidden': 'true', style: g === 'bronze' ? BUILDING_ICON.foundry : KIT_ICON[g] }), h('span', { class: 'what' }, h('b', { text: `${num(x.made)} ${g} a turn` }), h('small', { text: `${num(x.now)} in store${g === 'bronze' ? '' : `, ${carry(g)}`}` })))] : []; });
-  const gaps = h('section', { class: `panel gaps${whole ? ' fine' : ''}` }, explained(h('div', { class: 'headline' }, h2.gaps, !whole && h('span', { class: 'quiet', text: 'The worst first' })), whole ? undefined : 'The same numbers stand on the picture, where the chain is broken.'),
+  const gaps = h('section', { class: `panel gaps${whole ? ' fine' : ''}` }, explained(h('div', { class: 'headline' }, h2.gaps, c.gaps.length > 1 && h('span', { class: 'quiet', text: 'The worst first' })), whole ? undefined : 'The same numbers stand on the picture, where the chain is broken.'),
     whole ? h('ul', { class: 'parts' }, ...strength) : h('ol', {}, ...c.gaps.map((g, n) => gap(g, n + 1))));
 
   const partners = i.trade?.partners() ?? [];
@@ -89,7 +89,7 @@ export function arsenalPage(i: ArsenalInput): Page {
   /** For a metal he looks at: what is done about it where he digs none, who sells it, and where others dig it. */
   const metal = s === 'copper' || s === 'tin' || s === 'iron' ? s : null, sold = metal ? partners.flatMap(p => (p.prices[metal] ? [`${FACTION_NAMES[p.faction]} sells it for ${num(p.prices[metal]!)} coin a load.`] : [])) : [];
   const wants = metal && !good(metal)?.mined && !good(metal)?.coming && (i.bronzeMen || at('forge').length > 0) ? i.trade?.idle() ?? (sold.length ? 'The next caravan sets out when you end the turn.' : '') : '';
-  const market = [...sold, ...(wants ? [wants] : [])].map(text => h('p', { class: 'quiet', text })), theirs = metal ? foreign.filter(m => m.metal === metal).map(m => h('li', {}, h('span', { class: `pic site-pic ${m.metal}`, 'aria-hidden': 'true', style: MINE }), h('span', { class: 'what' }, h('b', { text: m.name }), h('small', { text: `${m.major ? 'Large' : 'Small'} mine of ${FACTION_NAMES[m.by]}` })), toMap(m.hex, `their:${m.site}`, m.name))) : [];
+  const market = [...sold, ...(wants ? [wants] : [])].map((text, n) => h('p', { class: n ? 'quiet next' : 'quiet', text })), theirs = metal ? foreign.filter(m => m.metal === metal).map(m => h('li', {}, h('span', { class: `pic site-pic ${m.metal}`, 'aria-hidden': 'true', style: MINE }), h('span', { class: 'what' }, h('b', { text: m.name }), h('small', { text: `${m.major ? 'Large' : 'Small'} mine of ${FACTION_NAMES[m.by]}` })), toMap(m.hex, `their:${m.site}`, m.name))) : [];
   const none = s === 'men' ? `${carry('arms')}, and ${num(men.armor)} wear armor.` : s === 'foundry' ? 'You have no foundry.' : s === 'forge' ? 'You have no forge.' : 'You have no mine and no smithy.';
   const armies = i.armies && keyed(button('Your armies', () => i.armies!('arsenal:armies'), 'wide'), 'arsenal:armies');
   const here = c.gaps.flatMap((g, n) => (s && placeOf(g) === s ? [gap(g, n + 1, `here:${n + 1}`)] : []));
@@ -111,7 +111,7 @@ export function arsenalPage(i: ArsenalInput): Page {
   const total = (n: string, word: string, says: string, to: HTMLElement, key: string, cls = ''): Button => { const b = keyed(button('', () => see(to), `total ${cls}`.trim()), `to:${key}`); b.append(h('span', {}, h('b', { text: n }), word), h('small', { text: says })); return b; };
   return {
     ...base, under: 'From the mine to the men',
-    tools: [h('nav', { class: 'totals', 'aria-label': 'Parts of this window' }, whole ? total('', 'Whole', 'No gaps', h2.gaps, 'gaps', 'fine') : total(num(c.gaps.length), c.gaps.length === 1 ? ' gap' : ' gaps', 'Worst first', h2.gaps, 'gaps', 'bad'), total(num(mines.length), mines.length === 1 ? ' mine' : ' mines', many(c.works.filter(w => w.level).length, 'smithy', 'smithies'), h2.step, 'step'),
+    tools: [h('nav', { class: 'totals', 'aria-label': 'Parts of this window' }, whole ? total('', 'Whole', 'No gaps', h2.gaps, 'gaps', 'fine') : total(num(c.gaps.length), c.gaps.length === 1 ? ' gap' : ' gaps', c.gaps.length === 1 ? 'To mend' : 'Worst first', h2.gaps, 'gaps', 'bad'), total(num(mines.length), mines.length === 1 ? ' mine' : ' mines', c.works.some(w => w.level) ? many(c.works.filter(w => w.level).length, 'smithy', 'smithies') : 'No smithy', h2.step, 'step'),
       others && total(num(foreign.length), ' seen', 'Of others', h2.others, 'others'))],
     body: [chainPicture({ chain: c, step: s, pick: x => i.pick(x), bronzeMen: i.bronzeMen }), h('div', { class: 'under' }, gaps, has, others)],
   };

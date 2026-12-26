@@ -84,11 +84,17 @@ export function cityPage(i: CityInput): Page {
     const go = keyed(button('Train', () => i.order({ kind: 'recruit', place: at.id, t: o.t, ...(with_.length > 0 && { kit }) }), 'main'), `train:${o.t}`);
     go.disabled = o.ok !== true || with_.some(k => k.ok !== true);
     go.setAttribute('aria-label', `Train ${unitLabel(o.t)}${with_.length ? ` with ${with_.map(k => k.piece).join(' and ')}` : ''}`);
-    return h('tr', {}, h('th', { scope: 'row' }, unitLabel(o.t), own.has(o) && h('small', { class: 'why', text: String(o.ok) }), ...(o.ok === true ? kitLines(o, i.kit) : [])),
+    return h('tr', {}, h('th', { scope: 'row' }, unitLabel(o.t), own.has(o) && h('small', { class: 'why', text: String(o.ok) }), ...(o.ok === true ? kitLines(o, i.kit, rows) : [])),
       h('td', { text: num(o.coin) }), bronze && h('td', { text: o.bronze ? num(o.bronze) : '' }), h('td', { text: num(o.men) }), h('td', { text: num(o.grain) }), h('td', { text: num(o.turns) }), h('td', {}, go));
   };
   const head = (text: string, tip: string) => h('th', { scope: 'col' }, term(text, tip, true));
   const wants = (n: Offers['notes'][number]): HTMLElement => {
+    // Short of bronze: the arsenal shows where it is broken.
+    if (!n.building && i.arsenal && /\bbronze\b/.test(n.why)) {
+      const go = keyed(button('', () => i.arsenal!('train:arsenal'), 'who opens'), 'train:arsenal', 'See your arsenal.');
+      go.append(picture('foundry'), h('span', {}, n.who || 'See your arsenal', h('small', { text: n.why })));
+      return go;
+    }
     if (!n.building || !c.buildings) return h('p', { class: 'why', text: n.who ? `${n.who}: ${n.why}` : n.why });
     const b = n.building, go = keyed(button('', () => i.look(b, true), 'who opens'), `train:needs:${n.who}`);
     go.append(picture(b), h('span', {}, n.who, h('small', { text: n.why }), c.work?.building === b && h('small', { class: 'soon', text: `Level ${c.work.level} is ready in ${many(c.work.turnsLeft, 'turn')}.` })));
