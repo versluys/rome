@@ -34,6 +34,7 @@ export const TOUCH_CONTROLS: readonly (readonly [string, string])[] = [
   ['Double tap', 'Ground: move at the run. Your unit or card: select it and fly the camera there.'],
   ['One finger drag', 'Move the map'],
   ['Setting up', 'Before the battle, tap a unit and then drag it, or several, to a new place. A drag that starts anywhere else moves the map. A second finger puts them back.'],
+  ['Grand battle', 'Tap one of your armies or its card, then what the order is about: an enemy army to attack it, Left or Right to go round it, another of yours to support it, open ground to take it, ground behind the army to fall back, the same army to hold. Tap the card twice to fly there. Before the battle, drag an army to move it.'],
   ['Two fingers', 'Drag to rotate and tilt, pinch to zoom'],
   ['First person', 'Select a unit, then tap First person or keep pinching in. One finger turns your head, two also look up and down. Tap the ground or an enemy to order the unit. Exit first person, or pinch out, to leave.'],
   ['Minimap', 'Tap to fly there. The corner button opens the full map.'],

@@ -102,7 +102,7 @@ export class Command implements FieldTaps {
     this.seen = this.S; this.leading = null; this.sync();
     this.picked = this.leading = this.given = this.aimed = this.held = this.cry = this.info = null; this.news = []; this.heard = 0; this.stand = 'side';
     this.marks.clear(); this.looks.clear(); this.strips.rebuild(this.S.units); this.home = this.own.map(c => [c.x, c.z]); this.was = this.own.map(c => c.order);
-    this.pollT = this.drawT = 0; if (!startShown()) this.high(false);
+    this.pollT = this.drawT = 0; this.high(false);
   }
   /** From the first card to the field, where the armies stand ready. */
   takeField(): void { hideStart(); this.high(false); this.pollT = this.drawT = 0; }

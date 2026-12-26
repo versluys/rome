@@ -36,6 +36,7 @@ export const MOUSE_CONTROLS: readonly (readonly [string, string])[] = [
   ['Wheel', 'Zoom toward the cursor'],
   ['Middle drag', 'Move the map (the ground stays under the cursor)'],
   ['Alt + drag', 'Rotate and tilt the view. With nothing selected, a right drag does the same; so does Ctrl + left drag.'],
+  ['Grand battle', 'Click one of your armies or press 1, 2 or 3, then click what the order is about: an enemy army to attack it, Left or Right to go round it, another of yours to support it, open ground to take it, ground behind the army to fall back, the same army to hold. Left drag moves the map. Esc lets go of the army.'],
   ['Window edge', 'Move the map (can be turned off below)'],
   ['First person', 'Select a unit, then press I or keep zooming in. Left or middle drag, A and D, or the window edge turn your head; Alt + drag also looks up and down. Clicks give orders as usual. Esc, I, or zooming out leaves.'],
   ['Hover', 'A small card for the unit under the cursor, without selecting it'],

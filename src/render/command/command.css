@@ -106,7 +106,7 @@ body.grand #bottom{left:0;right:0;bottom:calc(max(14px,env(safe-area-inset-botto
 body.grand #orders{background:none;border:0;box-shadow:none;display:flex;flex-wrap:wrap;justify-content:center;gap:5px;max-width:1100px;padding:0;pointer-events:none;overflow:visible}
 body.grand :is(#orders,#fmenu) button{pointer-events:auto;min-height:44px;padding:0 14px;border-radius:3px;border:1px solid #0E1016;font:700 16px "Alegreya Sans",sans-serif;color:#FFF5E0;background:linear-gradient(#141821,#1A1E29 70%,#33241F);box-shadow:inset 0 2px 3px rgb(0 0 0/.55),inset 0 -2px 0 rgb(238 106 44/.75)}
 body.grand #orders button.on{background:radial-gradient(90% 90% at 50% 115%,rgb(238 106 44/.55),rgb(224 169 58/.14) 70%,transparent),#231C22;color:#FFD373;border-color:#E0A93A}
-body.replaying #gb,body.fpv #gb :is(.std,.hand,.slip){display:none}
+body.replaying #gb :is(.pow,.ctl,.menu,.gens,.left,.slip,.stands),body.fpv #gb :is(.std,.hand,.slip){display:none}
 #gb.under{visibility:hidden}
 /* sound (src/audio/panel.ts), beside the bar at the top, or on a phone beside the open menu */
 #gb :is(.ctl,.menu) #snd{position:absolute;top:0;right:calc(100% + 8px);width:58px;height:56px;pointer-events:auto}#gb #sndBtn{justify-content:center;width:58px;height:56px;border:0;border-radius:3px;background:var(--stone);box-shadow:inset 0 -2px 0 rgb(238 106 44/.75)}#gb #sndBox{top:calc(100% + 8px);right:0}

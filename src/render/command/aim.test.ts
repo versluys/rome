@@ -3,6 +3,7 @@ import { backOf, orderFor, sameMark } from './aim';
 import { beside } from './labels';
 import { hull, inside, leave, reach, strike, together, type P } from './geometry';
 import { placesOf } from './stands';
+import { byArmy } from '../hud/overlays';
 
 // Side 0 stands in the south and looks north; side 1 the other way.
 const south = { x: 100, z: -140, facing: 0 }, north = { x: -50, z: 140, facing: Math.PI };
@@ -46,5 +47,12 @@ describe('how the armies stand', () => {
   const home: P[] = [[-300, -140], [0, -140], [300, -140]];
   it('has every army once, and the one behind supports the one before it', () => {
     for (const k of ['side', 'behind', 'left', 'right'] as const) { const p = placesOf(k, home, -1, 200); expect(p.map(q => q.army).sort()).toEqual([0, 1, 2]); for (const q of p) if (q.order) { expect(q.at[1]).toBe(-340); expect(q.order.kind).toBe('support'); } expect(p.filter(q => q.order)).toHaveLength(k === 'side' ? 0 : 1); }
+  });
+});
+
+describe('the results of a grand battle', () => {
+  it('have one line for each general, with all his men', () => {
+    const u = (side: 0 | 1, army: number, killed: number) => ({ side, army, name: 'x', start: 40, killed, fled: 1, n: 39 - killed, kills: 3 }), got = byArmy([u(0, 0, 5), u(0, 0, 6), u(0, 1, 7), u(1, 0, 8)], [['Marcelo', 'Aurelio'], ['Segomar']]);
+    expect(got.map(r => [r.side, r.name, r.start, r.killed, r.fled, r.n, r.kills])).toEqual([[0, 'Marcelo', 80, 11, 2, 67, 6], [0, 'Aurelio', 40, 7, 1, 32, 3], [1, 'Segomar', 40, 8, 1, 31, 3]]);
   });
 });
