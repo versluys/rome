@@ -4,7 +4,7 @@ import { createCampaign } from '../../campaign/index';
 import type { CampaignEvent, CampaignState, PlaceId } from '../../shared/campaign';
 import type { SettlementSize } from '../../shared/hexmap';
 import { realWorld } from '../../../tests/campaign/world';
-import { citiesOf, cityTold, cooled, firstOf, shownOf } from './cities';
+import { citiesOf, cityTold, cooled, fellWith, firstOf, shownOf, sizeWords } from './cities';
 
 const api = createCampaign(realWorld()), begin = api.newGame({ seed: 3, faction: 'valley', heir: 'livara' }), sizes = new Map([...api.places(begin).values()].map(p => [p.id, p.size!] as const)), first = firstOf(api, sizes);
 const own = [...api.places(begin).values()].filter(p => p.faction === 'valley' && p.kind === 'capital').sort((a, b) => a.size! - b.size!), other = [...api.places(begin).values()].find(p => p.faction === 'basin' && p.kind === 'capital')!;
@@ -30,7 +30,30 @@ describe('the cities the map draws anew', () => {
   });
 });
 
+describe('the line on the card of a place', () => {
+  it('says its size, and of his own what goes up, what it grows to and that it could', () => {
+    const say = (more: object, id = A) => sizeWords(api, having(more), id), n = sizes.get(A)!, rich = Object.fromEntries(Object.keys(begin.regions).map(r => [r, 9])), men = Object.fromEntries(Object.keys(begin.regions).map(r => [r, 900])), treasury = { ...begin.economy!.treasury, valley: { coin: 90000, grain: 9000 } };
+    expect(say({ growing: { [A]: { size: n + 1, ready: begin.turn + 1 } } })?.text).toBe(`${n}, grows to ${n + 1} in 1 turn`);
+    expect(say({ works: { [A]: { building: 'market', level: 1, ready: begin.turn + 2 } } })?.text).toBe(`${n}, market in 2 turns`);
+    expect(say({ works: { [A]: { building: 'market', level: 2, ready: begin.turn + 2 } } })?.text).toBe(`${n}, larger market in 2 turns`);
+    expect(say({ good: rich, men, treasury })).toMatchObject({ text: `${n}, can grow to ${n + 1}`, ready: true });
+    expect(say({})?.text).toBe(String(n)); expect(say({})?.tip).toContain(`To grow to ${n + 1}`); expect(say({})?.ready).toBeUndefined();
+  });
+  it('of a city of another says the size and no more', () => {
+    expect(sizeWords(api, having({ works: { [other.id]: { building: 'market', level: 1, ready: 9 } }, growing: { [other.id]: { size: 5, ready: 9 } } }), other.id)).toEqual({ text: String(sizes.get(other.id)) });
+  });
+});
+
 describe('the news of a city', () => {
+  it('of a capital that is sacked lets the towns burn that lost buildings with it, and no others', () => {
+    const list = [...api.places(begin).values()], cap = list.find(p => p.kind === 'capital' && list.filter(q => q.kind === 'town' && q.region === p.region).length > 1)!, [a, b] = list.filter(q => q.kind === 'town' && q.region === cap.region);
+    const e = (text: string): CampaignEvent => ({ kind: 'works', works: 'lost', place: cap.id, hex: cap.hex, text }), size = (id: PlaceId) => sizes.get(id);
+    expect(fellWith(e(`The sack of ${cap.name} destroys its market. ${a!.name} lost buildings too. ${b!.name} no longer grows.`), list)).toEqual([a!.id]);
+    expect(fellWith(e(`The sack of ${cap.name} destroys its market. ${a!.name} and ${b!.name} lost buildings too.`), list).sort()).toEqual([a!.id, b!.id].sort());
+    expect(fellWith(e(`The sack of ${cap.name} destroys its market.`), list)).toEqual([]);
+    const shown = cityTold([{ id: a!.id, size: 2, stands: { market: 1, range: 1 } }], [], e(`The sack of ${cap.name} destroys its market. ${a!.name} lost buildings too.`), size, list);
+    expect(shown.find(c => c.id === a!.id)?.burnt).toEqual(['range', 'market']); expect(shown.find(c => c.id === cap.id)?.burnt).toEqual([]);
+  });
   const told = (place: PlaceId, works: 'stands' | 'lost' | 'grown'): CampaignEvent => ({ kind: 'works', works, place, text: '' }) as unknown as CampaignEvent, size = (id: PlaceId) => sizes.get(id);
   it('changes only the city it is about', () => {
     const after = [{ id: A, size: 5 as const }, { id: big, size: 5 as const, stands: { market: 1 as const } }];

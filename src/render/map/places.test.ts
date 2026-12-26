@@ -105,6 +105,28 @@ describe('buildings', () => {
     expect(sorted(c)).toEqual(sorted(whole.c));
   });
 
+  it('a man in one stands to its side and hides nothing of it, a second one on the other side, and nobody in the water', () => {
+    const { l, view } = open(), half = 5, room = 20, stand = (p: { x: number; z: number }, side: 1 | -1, rank = 0) => l.beside(p.x, p.z, { half, room, side, rank }); view();
+    for (const p of [town, capital]) for (const side of [1, -1] as const) {
+      const [x, z] = stand(p, side), r = l.radius(p);
+      expect((x - p.x) * side).toBeGreaterThanOrEqual(r + half); expect(Math.abs(z - p.z)).toBeLessThan(r); expect(site.dry(x, z)).toBe(true);
+      expect((stand(p, side, 1)[0] - x) * side).toBeCloseTo(room); // the next one behind him
+    }
+    const [x, z] = l.beside(capital.x + 60, capital.z, { half, room, side: 1, rank: 0 }); expect([x, z]).toEqual([capital.x + 60, capital.z]); // one who only passes far off goes his way
+  });
+
+  it('one that has changed can be seen to change once more, and waits for that until it is let go of', () => {
+    const { l, view } = open(), seen: string[] = [], grown = { ...town, size: 4 as const, born: 3 as const };
+    l.onMoment = (p, what) => { seen.push(`${p.id} ${what}`); }; view();
+    l.hold('all'); l.setOwn([grown], true); view();
+    expect([l.unseen(), seen]).toEqual([['town:t'], []]); // a card lies over the map
+    l.hold(null); view();
+    expect([l.unseen(), seen]).toEqual([[], ['town:t grown']]);
+    expect(l.again('town:t')).toBe(true); view(); expect(l.drawnAt('town:t')!.km).toBeCloseTo(l.radius(town)); expect(seen).toHaveLength(1);
+    l.hold(null); view(); expect(seen).toEqual(['town:t grown', 'town:t grown']);
+    expect(l.again('capital:c')).toBe(false); // nothing has happened there
+  });
+
   it('finding one works out no layout again, only which parts are drawn', () => {
     const { l, view } = open(), known = new Set(['c']);
     l.setKnown(h => known.has(h)); view();
@@ -155,6 +177,20 @@ describe('names, cards and surveys', () => {
     l.setTowns(list); l.setTowns(list.slice(1)); l.update();
     expect(said()).not.toContain(list[0]!.name); expect(said()).toContain('Cache');
     expect(said().filter(w => w === 'Saltair')).toHaveLength(1);
+  });
+
+  it('a press on the name of a city means that city', () => {
+    const root = new El('div'), l = new LabelLayer(ctx(), root as unknown as HTMLElement, camera, [], regions.regions, [], { names: [], crossings: [] });
+    l.edge = () => 3; l.update();
+    let n = 0;
+    for (const e of root.children.flatMap(c => c.children)) {
+      const r = regions.regions.find(q => q.name === e.textContent), at = /translate\(([-\d.]+)px, ?([-\d.]+)px/.exec(e.style.transform);
+      if (!r || !at) continue;
+      const [x, y] = [Number(at[1]), Number(at[2])], hex = l.nameAt(x + 30, y + 6, false);
+      if (hex === r.hex) n++; else if (hex) expect(regions.regions.some(q => q.hex === hex)).toBe(true); // crowded out by the name that lies there
+    }
+    expect(n).toBeGreaterThan(8);
+    expect(l.nameAt(-500, -500, true)).toBeUndefined();
   });
 
   it('puts no hidden name on any card, not even on that of a capital that holds the place', () => {

@@ -22,6 +22,7 @@ import { findLanding, harborLayout, slipLayout, type HarborLayout, type HarborPl
 import type { Rgb } from '../settlements/solid';
 import { WORK_KIT, worksLayout } from '../settlements/works';
 import { ALL, type Known } from '../holdings';
+import { momentOf, type Moment } from './moment';
 import { rise, type Riser } from './rise';
 import { GROUP, markBuildings, skipBuildings, type MapContext, type MapLayer } from './layer';
 
@@ -52,9 +53,14 @@ interface Share { hex?: string | undefined; /** The place it is of, when that is
 interface Built { shares: Share[]; ground: Mesh | null; /** Which shares the ground mesh shows now. */ drawn: string }
 interface Tile { x: number; z: number; minor: boolean; places: Place[]; harbors: Port[]; mines: MinePlace[]; /** One for each view, worked out when first needed. */ built: (Built | undefined)[]; /** Laid out before it takes the place of another: the layouts by view, which count from then on. */ ahead?: Layout[] }
 /** A place in a tile of its own, because it was founded, has grown or has built something in this campaign. */
-interface Own { p: Place; tile: Tile; /** What it is to become. Until that is laid out and he can see it, it stays as it is. */ next?: { p: Place; tile: Tile }; /** It has never been on the map: all of it comes up. */ bare?: true }
+interface Own { p: Place; tile: Tile; /** What it is to become. Until that is laid out and he can see it, it stays as it is. */ next?: { p: Place; tile: Tile }; /** It has never been on the map: all of it comes up. */ bare?: true; /** How it was before it changed last, to show that once more. Null: it was not there. */ was?: Place | null }
 /** The buildings of one place on their way up, and those that go. */
 interface Show { own: Own; view: number; /** What stays as it was, by kind. */ kept: Share['packs']; risers: Riser[]; t: number; end: number; /** The ground from before, under the new one until that has come up. */ old: Mesh | null; from: number; foot: [number, number] | null }
+
+/** How an army stands beside a place. `half`: from its middle to its edge, km. `side`: 1 east, -1 west. `rank`: how many stand between it and the place, each taking `room` km. */
+export interface Berth { readonly half: number; readonly room: number; readonly side: 1 | -1; readonly rank: number }
+/** Such a place as found: the side, the rank, how far toward the camera in shares of the radius, and how much of his breadth is clear of the houses. */
+type Post = readonly [side: number, rank: number, deep: number, clear: number];
 
 export class SettlementLayer implements MapLayer {
   private readonly protos = new Map<string, Mesh>();
@@ -130,10 +136,36 @@ export class SettlementLayer implements MapLayer {
   private drop1(tile: Tile): void { const i = this.tiles.indexOf(tile); if (i >= 0) this.tiles.splice(i, 1); if (this.building?.t === tile) this.building = null; this.wait = this.wait.filter(t => t !== tile); }
   /** Whether a point is well inside the window. The map tells. */
   inSight: (x: number, z: number) => boolean = () => true;
+  /** Changes wait: `all` while a card lies over the map, or one place while the camera is on its way there. */
+  private held: 'all' | string | null = null;
+  hold(what: 'all' | string | null): void { this.held = what; }
+  /** Called when a place changes before his eyes. `km`: from its middle to its edge. */
+  onMoment: (p: Place, what: Moment, km: number) => void = () => {};
+  /** Let a place that has changed do it once more, when it is let go of (`hold`). False when there is nothing to see again; what burns is burning still. */
+  again(id: string): boolean {
+    const o = this.owns.get(id);
+    if (!o) return false;
+    this.hold(id);
+    if (o.next) return true;
+    if (o.was === undefined || o.p.city?.burnt || o.p.works?.burnt || this.calm) return false;
+    const now = o.p, tile = (p: Place | null): Tile => ({ x: now.x, z: now.z, minor: false, places: p ? [p] : [], harbors: [], mines: [], built: [] });
+    if (o.was) { 
+      const back = tile(o.was), steps = (o.next = { p: o.was, tile: back }, this.change(o, -1), this.build(back, 1));
+      // At once in the middle view, which stands in for the other two until they are worked out, so that the city is never gone.
+      for (let s = steps.next(); ; s = steps.next()) if (s.done) { back.built[1] = s.value; break; }
+    } else { this.finish(o); for (const b of o.tile.built) b?.ground?.dispose(); this.drop1(o.tile); this.forget(id); o.tile = tile(null); this.tiles.push(o.tile); o.bare = true; }
+    o.next = { p: now, tile: { ...tile(now), ahead: [] } };
+    delete o.was; this.shown = '';
+    return true;
+  }
+  /** The places whose change he has not seen yet. */
+  unseen(): string[] { return [...this.owns].flatMap(([id, o]) => (o.next ? [id] : [])); }
+  /** Where a place is drawn, as he knows it. */
+  drawnAt(id: string): { readonly x: number; readonly z: number; readonly style: FactionCode; readonly km: number } | null { const p = this.owns.get(id)?.p ?? this.majors.find(x => x.id === id); return p ? { x: p.x, z: p.z, style: p.style, km: this.radius(p) || RADIUS[p.size] } : null; }
   /** The next place that is to change before his eyes, once it shows there as it was. One at a time is laid out. */
   private due(): Own | undefined {
-    if (this.view < 0 || !this.visible) return undefined;
-    for (const o of this.owns.values()) if (o.next && !this.shows_.some(x => x.own === o) && this.seen(o.next.p) && (o.bare || this.layouts.has(`${this.view}|${o.p.id}`)) && this.inSight(o.next.p.x, o.next.p.z)) return o;
+    if (this.view < 0 || !this.visible || this.held === 'all') return undefined;
+    for (const o of this.owns.values()) if (o.next && this.held !== o.p.id && !this.shows_.some(x => x.own === o) && this.seen(o.next.p) && (o.bare || this.layouts.has(`${this.view}|${o.p.id}`)) && this.inSight(o.next.p.x, o.next.p.z)) return o;
     return undefined;
   }
   private shows_: Show[] = [];
@@ -141,7 +173,7 @@ export class SettlementLayer implements MapLayer {
   onChange: () => void = () => {};
   /** What a place is to become takes the place of what it was. `view`: the one it was laid out for, with everything rising; -1 for no show. */
   private change(o: Own, view: number): void {
-    const { p, tile } = o.next!, other = o.p.style !== p.style, before = view < 0 ? undefined : this.layouts.get(`${view}|${p.id}`), after = tile.ahead?.[view], had = o.tile, first = !this.tiles.includes(had);
+    const { p, tile } = o.next!, prior = o.bare ? undefined : o.p, other = o.p.style !== p.style, before = view < 0 ? undefined : this.layouts.get(`${view}|${p.id}`), after = tile.ahead?.[view], had = o.tile, first = !this.tiles.includes(had);
     this.finish(o);
     const from = view < 0 || !before ? 0 : before.radius, foot = view < 0 || !before || p.slip ? null : this.foot(o.p);
     let old: Mesh | null = null;
@@ -152,7 +184,7 @@ export class SettlementLayer implements MapLayer {
     const i = this.majors.findIndex(x => x.id === p.id && x.founded);
     if (i >= 0 && p.founded) this.majors[i] = p;
     this.forget(p.id);
-    o.p = p; o.tile = tile; delete o.next;
+    o.was = prior ?? null; o.p = p; o.tile = tile; delete o.next;
     tile.ahead?.forEach((l, v) => this.layouts.set(`${v}|${p.id}`, l)); delete tile.ahead;
     this.tiles.push(tile);
     const known = !!before || o.bare; delete o.bare;
@@ -163,6 +195,8 @@ export class SettlementLayer implements MapLayer {
     } else old?.dispose();
     this.shown = '';
     this.onChange();
+    const what = view < 0 || !known ? null : prior ? momentOf(prior, p) : p.works?.burnt ? 'lost' : p.works || p.city?.work ? null : p.slip ? 'shipyard' : p.founded ? 'founded' : null;
+    if (what) this.onMoment(p, what, this.radius(p) || RADIUS[p.size]);
   }
   /** Someone who wants no movement on the screen gets the new picture at once. */
   private readonly calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -205,7 +239,7 @@ export class SettlementLayer implements MapLayer {
   private moving(id: string): { s: Show; k: number } | null { const s = this.shows_.find(x => x.own.p.id === id); return s ? { s, k: ramp(s.t / (s.end * 0.7)) } : null; }
   /** Ground without trees round what has changed. */
   cuts(): [number, number, number][] { return [...this.owns.values()].flatMap(o => [0, 1, 2].flatMap(v => { const l = this.layouts.get(`${v}|${o.p.id}`); return l ? clearing(o.p, l) : []; })); }
-  private forget(id: string): void { for (const m of [this.layouts, this.feet, this.docks, this.digs]) for (const v of [0, 1, 2]) m.delete(`${v}|${id}`); }
+  private forget(id: string): void { this.asides.delete(id); for (const m of [this.layouts, this.feet, this.docks, this.digs]) for (const v of [0, 1, 2]) m.delete(`${v}|${id}`); }
   private known: Known = ALL;
   private seen(p: { hex?: string | undefined }): boolean { return !p.hex || this.known(p.hex); }
   private drawn(s: Share): boolean { return this.seen(s) && !(s.id && this.gone.has(s.id)); }
@@ -450,26 +484,45 @@ export class SettlementLayer implements MapLayer {
     if (!f) { f = at(turns.find(a => this.site.dry(...at(a))) ?? -48); this.feet.set(k, f); }
     return f;
   }
-  /** Where to draw an army that is at x, z: beside a capital or town instead of on its roofs. It moves over little by little as the army comes near. */
-  beside(x: number, z: number): [number, number] {
+  /**
+   * Where a man stands who must hide nothing of the place: to one side of it, a little toward the camera, because he is far taller
+   * than its houses and covers whatever lies behind him. On dry ground, on the other side where this one is water.
+   */
+  private aside(p: Place, m: Berth): [number, number] {
+    const r = this.radius(p), at = (side: number, rank: number, deep: number, clear: number): [number, number] => [p.x + side * (r * (p.founded ? 1.3 : 1.02) + m.half * clear + rank * m.room), p.z - deep * r];
+    const key = `${this.view}|${m.side}|${m.rank}|${Math.round(m.half)}`;
+    let had = this.asides.get(p.id); if (!had) this.asides.set(p.id, had = new Map());
+    let c = had.get(key);
+    if (c === undefined) {
+      const dry = (q: Post): boolean => { const [x, z] = at(...q); return [-0.8, 0, 0.8].every(d => this.site.dry(x + d, z)); }, far = m.rank ? m.rank + 1 : 0;
+      const clear = [0.5, 0.2, 0.8, -0.1, 1.2, 1.6], tight = [0.5, 0.9, 1.4]; // on a narrow shore he may stand closer and hide a little of it
+      c = [...clear.map((d): Post => [m.side, m.rank, d, 1]), ...clear.map((d): Post => [-m.side, far, d, 1]), ...tight.flatMap((d): Post[] => [[m.side, 0, d, 0.3], [-m.side, 0, d, 0.3]])].find(dry) ?? null;
+      had.set(key, c);
+    }
+    return c ? at(...c) : this.foot(p);
+  }
+  private readonly asides = new Map<string, Map<string, Post | null>>();
+  /** Where to draw an army that is at x, z: beside a capital or town instead of on its roofs. It moves over little by little as the army comes near. `man`: how much room he takes, and on which side of the place he stands. */
+  beside(x: number, z: number, man?: Berth): [number, number] {
     if (this.view < 0 || !this.visible) return [x, z];
     // A small new town lies at its harbor, often far from the middle of the hex, and he would stand right before it.
     for (const { p } of this.owns.values()) {
       if (p.slip) continue;
       const w = p.founded && p.post && this.seen(p) ? 1 - ramp((Math.hypot(p.post[0] - x, p.post[1] - z) - POST_KM[0]) / (POST_KM[1] - POST_KM[0])) : 0;
-      if (w > 0) { const [fx, fz] = this.foot(p); return [x + w * (fx - x), z + w * (fz - z)]; }
+      if (w > 0) { const [fx, fz] = man ? this.aside(p, man) : this.foot(p); return [x + w * (fx - x), z + w * (fz - z)]; }
     }
     let near: Place | null = null, d = Infinity;
     for (const p of this.majors) if (this.seen(p) && !p.founded) { const e = Math.hypot(p.x - x, p.z - z); if (e < d) { d = e; near = p; } }
     if (!near) return [x, z];
     const [fx, fz] = this.foot(near), r = Math.hypot(fx - near.x, fz - near.z), t = Math.min(1, Math.max(0, (d / r - 0.3) / 1.3)), w = 1 - t * t * (3 - 2 * t);
-    return [x + w * (fx - near.x), z + w * (fz - near.z)];
+    const [sx, sz] = man && w > 0 ? this.aside(near, man) : [fx, fz];
+    return [x + w * (sx - near.x), z + w * (sz - near.z)];
   }
 
   /** Buildings drawn now, for the QA scripts. */
   get count(): number { let n = 0; for (const m of this.protos.values()) if (m.isEnabled()) n += m.thinInstanceCount; return n; }
   setVisible(on: boolean): void { this.visible = on; this.shown = ''; }
-  private drop(): void { for (const t of this.tiles) for (const b of t.built) b?.ground?.dispose(); for (const o of this.owns.values()) this.cancel(o); this.finish(); this.tiles.length = 0; this.owns.clear(); this.gone.clear(); this.wait = []; this.building = null; this.shown = ''; this.layouts.clear(); this.feet.clear(); this.docks.clear(); this.ports.length = 0; this.digs.clear(); this.mines.length = 0; }
+  private drop(): void { for (const t of this.tiles) for (const b of t.built) b?.ground?.dispose(); for (const o of this.owns.values()) this.cancel(o); this.finish(); this.tiles.length = 0; this.owns.clear(); this.gone.clear(); this.wait = []; this.building = null; this.shown = ''; this.layouts.clear(); this.feet.clear(); this.asides.clear(); this.docks.clear(); this.ports.length = 0; this.digs.clear(); this.mines.length = 0; }
   dispose(): void { this.drop(); for (const m of this.protos.values()) m.dispose(); for (const m of [this.solid, this.flat, this.solidV, this.flatV]) m.dispose(); for (const l of this.lights) l.dispose(); }
 }
 

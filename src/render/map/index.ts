@@ -43,6 +43,7 @@ import { BorderLayer } from './layers/borders';
 import { HexLayer } from './layers/hexes';
 import { LabelLayer, type TownName } from './layers/labels';
 import { LakeLayer, prepareLakes, type LakeShape } from './layers/lakes';
+import { MomentLayer, type Moment } from './layers/moment';
 import { FACTION_COLORS, RegionLayer } from './layers/regions';
 import { ReliefLayer } from './layers/relief';
 import { RiverLayer } from './layers/rivers';
@@ -123,6 +124,9 @@ export interface MapView {
   /** Regions or towns have changed hands: borders, names and buildings follow. */ setHolders(f: RegionsFile, towns: Readonly<Record<string, FactionCode>>): void;
   /** Towns founded in this campaign, and those being built (#316): these and no others. */ setFounded(list: readonly NewTown[]): void;
   /** The places that have grown or built something, or are at it (#352): these and no others. Each changes before his eyes once it is on the screen. */ setCities(list: readonly City[]): void;
+  /** Go near enough to a place to see it, with its name, and show once more how it changed last (#352). `hex`: where to go when nothing is drawn of it. */ visit(id: string, hex: string, what?: Moment): void;
+  /** A card lies over the map: changes wait until it is gone. */ cover(on: boolean): void;
+  /** The places whose last change he has not seen on the map. */ unseen(): string[];
   /** Stop drawing and input while something covers the map. */ pause(on: boolean): void;
   /** Take the map off the page and free it. */ close(): void;
 }
@@ -132,6 +136,9 @@ export function fitVisible(root: HTMLElement, v: Pick<VisualViewport, 'height' |
   if (!v || Math.abs(v.scale - 1) > 0.02) return;
   root.style.setProperty('--seen', `${v.height}px`); root.style.setProperty('--seen-top', `${v.offsetTop}px`);
 }
+
+/** CSS px that a km takes when he is shown a city: near enough for its name and for what stands in it. */
+const VISIT_PX = 8, VISIT_PX_SMALL = 6;
 
 export async function startMapView(): Promise<void> { await openMap(); }
 
@@ -272,6 +279,8 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
   let cities: readonly City[] = [];
   const cleared = new Map<string, readonly [number, number, number]>();
   const clearTrees = (): void => { for (const c of towns?.cuts() ?? []) cleared.set(c.map(v => v.toFixed(1)).join(), c); trees?.setCut([...felled.values(), ...cleared.values()]); };
+  const moments = new MomentLayer(ui.root, camera, ctx.groundY, small);
+  towns.onMoment = (p, what, km) => { moments.show(p.id, p.x, p.z, p.style, what, km); dirty = true; };
   towns.onChange = () => { clearTrees(); moved = dirty = true; };
   /** Well inside the window: a place there is seen when it changes. */
   towns.inSight = (x, z) => { const s = camera.toScreen(x, hf.yAt(x, z), z), w = ui.canvas.clientWidth, h = ui.canvas.clientHeight; return !!s && s.x > 0.06 * w && s.x < 0.94 * w && s.y > 0.1 * h && s.y < 0.92 * h; };
@@ -344,7 +353,7 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
     barriers?.setVisible(on && barriersOn);
     rivers?.setVisible(riversOn); labels.setRivers(riversOn, on);
     armies?.setVisible(on);
-    towns?.setVisible(on);
+    towns?.setVisible(on); moments.setVisible(on);
     fadeHexes();
     dirty = true;
   };
@@ -410,8 +419,8 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
   ui.onSize = s => { void showGrid(s); };
 
   const under = (px: number, py: number, finger = false) => {
-    const g = camera.pickAt(px, py, hf), flag = labels.flagAt(px, py, finger);
-    if (flag && hexes) return { hex: hexes.get(flag.hex), lake: undefined }; // it stands for its town, and from far off it rises over the next hexes
+    const g = camera.pickAt(px, py, hf), sign = labels.flagAt(px, py, finger)?.hex ?? labels.nameAt(px, py, finger);
+    if (sign && hexes) return { hex: hexes.get(sign), lake: undefined }; // a flag or a name stands for its city, and may lie over the next hexes
     return { hex: g && hexes ? hexes.hexAtWorld(g.x, g.z) : undefined, lake: g ? lakes.lakeAt(g.x, g.z) : undefined };
   };
   /** A place is picked, so its card stays up, or none is any more. */
@@ -426,7 +435,7 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
   armies = (o?.armies ?? startArmies)({
     ctx, camera, root: ui.root, touch, small, grid: networkGrid, network, terrain: networkTerrain, movement,
     isLand: (x, z) => !hf.isSea(x, z) && !lakes.lakeAt(x, z), lakeAt: (x, z) => lakes.lakeAt(x, z)?.rec.name ?? (lakes.lakeAt(x, z) ? 'A lake' : undefined),
-    beside: (x, z) => towns?.beside(x, z) ?? [x, z],
+    beside: (x, z, man) => towns?.beside(x, z, man) ?? [x, z],
     mark: id => { hexes?.setHover(id ? hexes.get(id) : undefined); dirty = true; },
     onSeason: s => { snow.setWinter(s === 'winter'); if (s === 'winter') winterSea(); sea?.setWinter(s === 'winter'); winter = s === 'winter'; hexes?.setWinter(winter && !!sea); labels.setSnow(s === 'winter' ? shut : new Set()); dirty = true; },
     onSight: now => {
@@ -502,6 +511,7 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
     if (moved) look();
     if (work(Math.max(now + WORK_MS, performance.now() + 2))) dirty = true;
     if (towns?.animate(dt)) dirty = true;
+    moments.tick(dt);
     // Shaders compile in the background; keep drawing until every mesh is ready.
     if (!dirty && unready) { unready = !scene.isReady(); dirty = unready; }
     if (!dirty) { if (went === 'wave') draw(); return; } // only the banners and the sea stir
@@ -513,6 +523,7 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
     if (armies) { labels.armies = armies.standing(); labels.keepClear = armies.boxes(); }
     labels.quays = towns && towns.view >= 0 && size === NETWORK_SIZE ? quays : [];
     if (film < 1) labels.update(); // no name is shown in a film
+    moments.update();
     survey.update();
   };
   engine.runRenderLoop(frame);
@@ -544,6 +555,20 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
     },
     setFounded(list) { setFounded(list); refreshInfo(); },
     setCities(list) { setCities(list); refreshInfo(); },
+    visit(id, hex, what) {
+      const t = towns!, slip = what === 'shipyard' ? harborsAt(id).map(h => `slip:${h}`).find(s => t.drawnAt(s)) : undefined, own = slip ?? id, seat = t.drawnAt(id), [hx, hz] = hexCenter(...(hex.split(',').map(Number) as [number, number]), networkGrid.meta.radiusM), at = [seat?.x ?? hx / 1000, seat?.z ?? hz / 1000] as const, yard = slip && t.drawnAt(slip);
+      const rises = t.again(own), there = (): void => {
+        t.hold(null); moved = dirty = true;
+        if (rises || !what || size !== NETWORK_SIZE) return;
+        const p = t.drawnAt(own);
+        if (p) moments.show(own, p.x, p.z, p.style, what, p.km);
+      };
+      // A shipyard may lie some way off at its harbor. Then he sees both.
+      const to: [number, number] = yard ? [(at[0] + yard.x) / 2, (at[1] + yard.z) / 2] : [at[0], at[1]];
+      if (armies?.visit) armies.visit(to, Math.max(camera.minDist, ui.canvas.clientHeight / (2 * Math.tan(camera.cam.fov / 2) * (small ? VISIT_PX_SMALL : VISIT_PX))), there); else there();
+    },
+    cover(on) { towns?.hold(on ? 'all' : null); },
+    unseen: () => towns?.unseen() ?? [],
     pause(on) {
       if (on === paused || gone.aborted) return;
       paused = on; input.enabled = !on;

@@ -16,6 +16,7 @@ import type { Network } from '../data';
 import { FACTION_COLORS, FACTION_NAMES } from '../layers/regions';
 import type { PlaceMark } from '../layers/labels';
 import type { MapContext } from '../layers/layer';
+import type { Berth } from '../layers/settlements';
 import type { Row } from '../holdings';
 import { ArmyControl } from './control';
 import { Marches } from './march';
@@ -35,7 +36,7 @@ export interface ArmiesInput {
   isLand: (x: number, z: number) => boolean;
   lakeAt: (x: number, z: number) => string | undefined;
   /** Where to draw an army that is at a point: beside a town instead of on it. */
-  beside: (x: number, z: number) => Pt;
+  beside: (x: number, z: number, man?: Berth) => Pt;
   mark: (hex: string | undefined) => void;
   onSeason: (s: Season) => void;
   /** What the player sees of the ground has changed (a campaign). `known`: every hex he has ever seen. Towns, mines and harbors in the others are left off the map. */
@@ -68,6 +69,7 @@ export interface MapArmies {
   overlay(): void;
   /** What to say on the card of a hex the player cannot see (a campaign). */ sightOf?(hex: string): PanelFact | undefined;
   /** Lines for the card of a hex: the capital or town in it, and who holds the ground (a campaign). */ rowsOf?(hex: string): Row[];
+  /** The camera goes there and near: `km` from it at most. `there`: it has come, or he has stopped it (a campaign). */ visit?(at: readonly [number, number], km: number, there: () => void): void;
   /** The hex whose card stays up because its place is picked (a campaign). */ readonly pinned?: string | undefined;
   /** A film runs on the map (a campaign): 1 it is all there is to see, 0 there is none. */ readonly film?: number;
   readonly qa: unknown;

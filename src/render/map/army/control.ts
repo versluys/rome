@@ -5,6 +5,7 @@ import { reach, stepKey } from '../../../shared/march';
 import type { FactionCode, HexRecord, Season } from '../../../shared/hexmap';
 import type { MapCamera } from '../camera';
 import type { MapContext } from '../layers/layer';
+import type { Berth } from '../layers/settlements';
 import { MarchLayer } from '../layers/march';
 import type { ArmyFigure } from '../layers/armies';
 import { AT_EASE, Stage, type Figure } from './stage';
@@ -30,7 +31,7 @@ export interface ControlInput {
   /** What a hex with no ground for an army is. */
   water: (hex: string) => { sea: boolean; lake?: string };
   /** Where to draw an army that is at a point: beside a town instead of on it. */
-  beside: (x: number, z: number) => Pt;
+  beside: (x: number, z: number, man?: Berth) => Pt;
   /** Outline a hex as the goal. */
   mark: (hex: string | undefined) => void;
   /** The season has changed. */

@@ -23,6 +23,7 @@ import { MarchLayer } from '../map/layers/march';
 import { FACTION_COLORS } from '../map/layers/regions';
 import { aimAt, aimWords, cityWords, placeAim, placeWords, type Aim, type AimWords, type PlaceAim } from './aim';
 import { Caravans, type Carter } from './caravans';
+import { sizeWords } from './cities';
 import { Fleets, isSailor, type Sailor } from './fleets';
 import { boardPlan, boardTip, harborName, squadrons, type OwnFleet } from './sea';
 import { seaMap } from './tin-road';
@@ -188,9 +189,12 @@ export class CampaignArmies implements MapArmies {
     this.refresh();
     this.see(this.api.ground(s), fade);
   }
+  /** How big each place is, and whether it can grow. */
+  private sizes: ReadonlyMap<PlaceId, NonNullable<ReturnType<typeof sizeWords>>> = new Map();
   /** Whose each place is, whether anybody guards it, and the flags of the generals inside. */
   private markPlaces(): void {
-    this.i.onPlaces?.(new Map([...this.places].map(([id, p]) => { const generals = generalsIn(p).length; return [id, { faction: p.faction, ...(p.inside !== 'unseen' && { guard: p.inside === 'nobody' ? 'no' as const : 'in' as const }), ...(generals && { generals }) }]; })));
+    this.sizes = new Map([...this.places.keys()].flatMap(id => { const w = sizeWords(this.api, this.base, id); return w ? [[id, w] as const] : []; }));
+    this.i.onPlaces?.(new Map([...this.places].map(([id, p]) => { const generals = generalsIn(p).length; return [id, { faction: p.faction, ...(p.inside !== 'unseen' && { guard: p.inside === 'nobody' ? 'no' as const : 'in' as const }), ...(generals && { generals }), ...(this.sizes.get(id)?.ready && { grows: true as const }) }]; })));
   }
   /** A general of his who goes in, marches out or comes of age has his flag with the news of it, and not only when all have walked. */
   private manned(id: PlaceId): void {
@@ -419,15 +423,22 @@ export class CampaignArmies implements MapArmies {
     if (u) c.panBy(u.pos[0] - c.tx, u.pos[1] - c.tz);
   }
   /** The camera on its way to a closer look at a point, and back out to where he had it. `dist`: where this left it. */
-  private close: { readonly at: readonly [number, number]; readonly to: number; dist: number } | null = null; private wide = 0;
+  private close: { readonly at: readonly [number, number]; readonly to: number; dist: number; /** It has come, or he has stopped it. */ readonly there?: () => void } | null = null; private wide = 0;
+  private closed(): void { const c = this.close; this.close = null; c?.there?.(); }
+  /** Bring the camera near to a point he asked for, over a moment. */
+  visit(at: readonly [number, number], km: number, there: () => void): void {
+    this.released(); this.wide = 0;
+    const { dist } = this.i.camera;
+    this.close = { at, to: Math.min(dist, km), dist, there };
+  }
   /** Near enough that the hexes beside a fleet can be told apart and tapped. */
   private nearer(at: readonly [number, number]): void { const { dist } = this.i.camera; if (dist <= LAND_KM) return; this.wide = dist; this.close = { at, to: LAND_KM, dist }; }
   private farther(at: readonly [number, number]): void { const { dist } = this.i.camera; if (this.wide && Math.abs(dist - LAND_KM) < 1) this.close = { at, to: this.wide, dist }; this.wide = 0; }
   private approach(dt: number): void {
     const c = this.i.camera, g = this.close;
     if (!g) return;
-    if (Math.abs(c.dist - g.dist) > 1e-6) { this.close = null; this.wide = 0; return; } // he zooms himself
-    const f = 1 - Math.exp(-dt * 7), mid = this.i.root.clientWidth / 2, low = this.panel.topAt(mid) ?? this.i.root.clientHeight;
+    if (Math.abs(c.dist - g.dist) > 1e-6) { this.closed(); this.wide = 0; return; } // he zooms himself
+    const f = 1 - Math.exp(-dt * (g.there ? 4.5 : 7)), mid = this.i.root.clientWidth / 2, low = this.panel.topAt(mid) ?? this.i.root.clientHeight;
     c.dist = Math.abs(c.dist / g.to - 1) < 0.01 ? g.to : c.dist * (g.to / c.dist) ** f;
     c.apply();
     g.dist = c.dist;
@@ -436,7 +447,7 @@ export class CampaignArmies implements MapArmies {
     const { tx, tz } = c;
     if (now) c.panBy((g.at[0] - now.x) * f, (g.at[1] - now.z) * f);
     // There, or at the edge of the map, which lets it come no nearer to the middle.
-    if (c.dist === g.to && (!now || Math.hypot(g.at[0] - now.x, g.at[1] - now.z) < 1 || Math.hypot(c.tx - tx, c.tz - tz) < 0.01)) this.close = null;
+    if (c.dist === g.to && (!now || Math.hypot(g.at[0] - now.x, g.at[1] - now.z) < 1 || Math.hypot(c.tx - tx, c.tz - tz) < 0.01)) this.closed();
     this.changed = true;
   }
   /** While an army runs, move out until it and the one behind it are both well inside the window. */
@@ -455,7 +466,7 @@ export class CampaignArmies implements MapArmies {
   // ---- what the pointer does ----
 
   setVisible(on: boolean): void { if (!on) this.select(null); this.stage.visible = on; for (const u of this.units) u.fig?.setVisible(on); this.sea?.setVisible(on); this.tin?.setVisible(on); this.fog.setVisible(on); this.changed = true; }
-  released(): void { this.follow = this.prey = null; this.close = null; this.stage.touched(); }
+  released(): void { this.follow = this.prey = null; this.closed(); this.stage.touched(); }
 
   tap(px: number, py: number, hex: HexRecord | undefined, touch: boolean): boolean {
     this.stage.touched();
@@ -846,7 +857,9 @@ export class CampaignArmies implements MapArmies {
     return { picked: this.picks, ...(this.i.small ? { note: said, tabs: [] } : { facts: [{ text: said }] }), lines: this.offers.no ? [this.offers.no] : [], help: cardTips(units), acts: [...this.offers.list, ...all, { id: 'none', label: 'Pick none' }] };
   }
   private cityWords(p: SeenPlace): PanelState {
-    const region = this.i.network.regions.regions.find(r => r.id === p.region)?.name ?? p.name, out: PanelState = { ...inspectPlace(p, region), tabs: this.tabsOf(p.hex) };
+    const region = this.i.network.regions.regions.find(r => r.id === p.region)?.name ?? p.name, out: PanelState = { ...inspectPlace(p, region), tabs: this.tabsOf(p.hex) }, size = this.sizes.get(p.id);
+    // One line on a phone, beside up to three buttons: that his own city is his can be seen on its name.
+    if (size) out.note = `${this.i.small && p.mine ? out.note?.replace(`, held by ${FACTION_NAMES[p.faction]}`, '') : out.note}. Size ${size.text}`;
     if (!p.mine) return out;
     const roads = this.tin?.cityRoads(p);
     if (roads) { out.facts = [...(out.facts ?? []), ...roads.facts]; out.lines.push(...roads.lines); }
@@ -993,7 +1006,9 @@ export class CampaignArmies implements MapArmies {
   /** For the hex card: who holds the place in it, who guards it, and the army whose ground it is. */
   rowsOf(hex: string): Row[] {
     const p = this.placeAt.get(hex), region = p && this.places.get(`capital:${p.region}`), foe = this.units.find(u => u.army.id === this.holds.get(hex))?.army;
+    const size = p && this.sizes.get(p.id);
     return [
+      ...(size ? [['Size', size.text, size.tip] as Row] : []),
       ...(p?.kind === 'town' && p.faction !== region?.faction ? [['Town held by', FACTION_NAMES[p.faction]] as Row] : []),
       ...(p ? [['Garrison', garrisonWords(p)] as Row] : []),
       ...siteRows(this.sites.get(hex)),

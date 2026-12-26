@@ -76,19 +76,17 @@ function cart(s: Solid, x: number, z: number, load: Rgb): void {
 const jar = (s: Solid, x: number, z: number, c: Rgb): Solid => s.drum(x, z, 0.03, 0.075, 0.03, 0.14, 6, c, null).drum(x, z, 0.075, 0.03, 0.14, 0.27, 6, c);
 const yard = (c: Rgb, x: number, z: number): Solid => new Solid().footing(-x, x, -z, z, c, 0.035);
 
-/** A tall store for grain: buttresses, slits under the eaves, a ramp to its door. `x`: its middle. */
+/** The color of ripe grain, for all of a granary's roofs: no house on the map has it, and none is round and pointed. */
+const STRAW = rgb('#e8b23c'), STRAW_LIT = rgb('#f7d06a'), STRAW_DARK = rgb('#b98526');
+/** A round store for grain on a stone foot that keeps it dry, under a high cap of straw, with a ladder to its hatch. `x`: its middle. */
 function store(s: Solid, f: FactionCode, x: number): void {
-  if (f === 'southland') { // round stores of mud brick, whitened at the top
-    for (const [dx, z, r] of [[-0.23, 0.36, 0.3], [0.27, 0.12, 0.27]] as const) s.drum(x + dx, z, r, r * 0.94, -0.5, 0.62, 10, S.sand, null).drum(x + dx, z, r * 1.0, r * 0.98, 0.5, 0.58, 10, S.cloth, null).dome(x + dx, z, r * 0.94, 0.62, r * 1.15, S.white, 10, 0.12).door(x + dx, z - r - 0.005, 0.14, 0.04, 0.26, S.shade, true);
-    return;
-  }
-  const w = 0.42, z0 = -0.02, z1 = 0.74, h = f === 'cascadia' ? 1.0 : 0.82;
-  lodge(s, f, x - w, x + w, z0, z1, h, 'z');
-  const eaves = f === 'cascadia' ? h * 0.62 : h;
-  for (const k of [-0.36, 0, 0.36]) if (k) s.box(x + k - 0.045, x + k + 0.045, 0, eaves * 0.86, z0 - 0.09, z0, LOOK[f].stone);
-  for (const z of [0.15, 0.38, 0.61]) for (const i of [-1, 1]) s.box(x + i * w - 0.05, x + i * w + 0.05, 0, eaves * 0.8, z - 0.05, z + 0.05, LOOK[f].stone);
-  for (const k of [-0.18, 0.18]) s.door(x + k, z0, 0.07, eaves * 0.62, eaves * 0.2, LOOK[f].door);
-  s.door(x, z0, 0.22, 0.2, 0.26, LOOK[f].door).face([[x - 0.13, 0.02, z0 - 0.42], [x + 0.13, 0.02, z0 - 0.42], [x + 0.13, 0.2, z0 - 0.02], [x - 0.13, 0.2, z0 - 0.02]], PALE, [x, -3, z0]);
+  const z = 0.3, r = 0.38, { wall, stone, door, cloth, trim } = LOOK[f];
+  s.drum(x, z, r * 1.12, r * 1.06, -0.5, 0.12, 12, stone);
+  s.drum(x, z, r, r * 0.97, 0.12, 0.74, 12, wall, null).drum(x, z, r * 1.03, r * 1.03, 0.52, 0.62, 12, f === 'valley' ? stone : cloth, null);
+  // The cap in two steps, wide at the eaves, so that it reads from above as well as from the side.
+  s.drum(x, z, r * 1.34, r * 0.86, 0.68, 0.98, 12, STRAW, null).drum(x, z, r * 0.92, r * 0.1, 0.96, 1.36, 12, STRAW_LIT, null).drum(x, z, r * 1.36, r * 1.34, 0.64, 0.68, 12, STRAW_DARK, null).dome(x, z, 0.07, 1.33, 0.12, trim, 6, 0.2);
+  s.door(x, z - r - 0.005, 0.2, 0.05, 0.24, door, true);
+  for (const k of [-0.07, 0.07]) beam(s, [x + k, 0.02, z - r - 0.3], [x + k, 0.34, z - r - 0.02], 0.016, PALE);
 }
 /** A smelting furnace of brick, alight at the foot and at the throat. */
 function furnace(s: Solid, x: number, z: number, r: number, h: number): void {
@@ -156,8 +154,14 @@ const MAKE: Record<CraftPart, (f: FactionCode) => Shape> = {
     stall(s, -0.4, 0.26, HAY, rgb('#8fae46'), 0.2); stall(s, 0.38, 0.28, blue, rgb('#c9542e'), 0.2); cart(s, 0.34, -0.32, HAY);
     return s.out;
   },
-  // Threshed grain on the floor before a tall dry store.
-  granary: f => { const s = yard(LOOK[f].yard, 1.1, 0.78); store(s, f, -0.55); heap(s, 0.22, -0.34, 0.26, 0.34, HAY, HAY_LIT); heap(s, 0.62, -0.42, 0.19, 0.24, HAY, HAY_LIT); cart(s, -0.72, -0.62, HAY); for (const [x, z] of [[-0.12, -0.6], [0, -0.66], [0.1, -0.58]] as const) s.drum(x, z, 0.06, 0.045, 0.03, 0.17, 6, rgb('#e8d6ac')); return s.out; },
+  // Threshed grain in golden heaps on a round floor, sheaves beside it, and a tall dry store.
+  granary: f => {
+    const s = yard(LOOK[f].yard, 1.1, 0.78); store(s, f, -0.55);
+    s.drum(0.36, -0.3, 0.52, 0.5, 0.02, 0.06, 14, STRAW_DARK, STRAW_LIT); heap(s, 0.24, -0.26, 0.3, 0.42, STRAW, STRAW_LIT); heap(s, 0.64, -0.4, 0.2, 0.27, STRAW, STRAW_LIT);
+    cart(s, -0.62, -0.58, STRAW);
+    for (const [x, z] of [[-0.18, -0.6], [-0.1, -0.44], [0.9, -0.06]] as const) s.drum(x, z, 0.085, 0.045, 0.03, 0.17, 6, STRAW, null).drum(x, z, 0.045, 0.1, 0.17, 0.3, 6, STRAW_LIT, STRAW);
+    return s.out;
+  },
   granary2: f => { const s = new Solid(); store(s, f, 0.56); return s.out; },
   // A hull in frame on its trestles beside the water, a crane over it, and a shed for the timber.
   slip: f => {
