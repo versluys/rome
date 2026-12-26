@@ -255,6 +255,27 @@
         }
       ]
     },
+    "374": {
+      "changed": [
+        "The game's address opens the main menu. The sandbox battle has its own address, /battle, and a button on the menu."
+      ],
+      "watch": [
+        "Open the address, start or continue a campaign, then come back to the menu."
+      ],
+      "questions": [
+        {
+          "id": "way",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "Did you find your way to the campaign and back?",
+          "options": [
+            "Yes",
+            "I got lost once",
+            "No"
+          ]
+        }
+      ]
+    },
     "55": {
       "changed": [
         "When two infantry lines meet, they now fight along a straight front instead of melting into a crowd.",
@@ -620,6 +641,41 @@
           "text": "Do the star, the eagle and the hollow star read as you wanted?",
           "ref": "changed.1",
           "optional": true
+        }
+      ]
+    },
+    "375": {
+      "changed": [
+        "Your painting of the four beacons is behind the main menu, and its three fires glow.",
+        "New game shows your Tallas spearman and your two portraits. Almadena and Morivik show a piece of the ridge for now."
+      ],
+      "watch": [
+        "Look at the main menu for a few seconds.",
+        "Open New game and pick Aquilar."
+      ],
+      "questions": [
+        {
+          "id": "livara",
+          "type": "choice",
+          "ref": "watch.1",
+          "text": "Are both portraits Livara?",
+          "options": [
+            "Yes, both",
+            "Only the one in armor",
+            "Only the one in the shawl",
+            "No, somebody else"
+          ]
+        },
+        {
+          "id": "glow",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "How is the glow of the fires?",
+          "options": [
+            "Good",
+            "Too strong",
+            "Too weak"
+          ]
         }
       ]
     },

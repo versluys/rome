@@ -6,10 +6,10 @@ import { choices, mayPlay, says, type Choice, type Who } from './access';
 import { explained } from './page';
 import { seasonText, whoText } from './words';
 
-export const SIGN_IN = `/api/signin?back=${encodeURIComponent('/play')}`;
-/** Their own pages, outside /play, with no sign-in (Eric, Dec 22). */
+export const SIGN_IN = `/api/signin?back=${encodeURIComponent('/')}`;
+/** Their own pages, outside the menu, with no sign-in (Eric, Dec 22). */
 export const OPEN_PAGES: readonly { readonly href: string; readonly label: string; readonly says: string }[] = [
-  { href: '/', label: 'Sandbox battle', says: 'One battle, with no campaign around it.' },
+  { href: '/battle', label: 'Sandbox battle', says: 'One battle, with no campaign around it.' },
   { href: '/?view=field', label: 'Battlefields', says: 'The nine places where battles will be fought.' },
   { href: '/?view=map', label: 'The map', says: 'The five states, to look at.' },
 ];
@@ -17,6 +17,9 @@ export const OPEN_PAGES: readonly { readonly href: string; readonly label: strin
 const LABELS: Readonly<Record<Choice, string>> = {
   continue: 'Continue', new: 'New game', load: 'Load', signin: 'Sign in with Google', again: 'Check again', players: 'Players', settings: 'Settings', signout: 'Sign out',
 };
+
+/** Where the three fires burn in the painting behind the title. */
+const FIRES = ['left:16.9%;top:45.5%', 'left:30.9%;top:42.5%', 'left:43.9%;top:49%'];
 
 export interface TitleView {
   readonly who: Who;
@@ -36,6 +39,7 @@ export function titleNodes(v: TitleView): Node[] {
       c === 'continue' && v.latest && h('small', { text: `${whoText(v.latest.summary)}. ${seasonText(v.latest.summary.turn)}` }));
   });
   return [h('main', { class: 'title' },
+    h('div', { class: 'sky', 'aria-hidden': 'true' }, ...FIRES.map(at => h('i', { style: at }))),
     h('div', { class: 'name' }, h('h1', { tabindex: '-1', text: GAME_NAME }), h('p', { text: GAME_SUBTITLE })),
     h('div', { class: 'ways' },
       v.notice && h('p', { class: 'notice', role: 'status', text: v.notice }),
