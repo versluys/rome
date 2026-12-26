@@ -42,6 +42,12 @@ export function outfit(T, kit?: Kit) {
  * more. Rest brings it back WEARY_REST times as fast as it went.
  */
 export const IRON = 14, WEARY_FREE = 60, WEARY_GROW = 120, WEARY_DEF = 6, WEARY_REST = 2;
+/**
+ * The last men of a fight with an elite (#359): once one side is down to LAST_MEN, everybody within LAST_NEAR metres goes straight at the
+ * other. In their ranks a Legion and the last of the Mourned, who never run, walked round each other for ever.
+ */
+export const LAST_MEN = 3, LAST_NEAR = 8;
+export function lastFew(a, b): boolean { return !!(a.T.elite || b.T.elite) && Math.min(a.n, b.n) <= LAST_MEN; }
 export function inIron(T): boolean { return !!T.elite && T.arm >= IRON; }
 /** Points of defense a man has lost in iron whose unit has fought `t` seconds. */
 export function wearyLoss(t: number): number { return t > WEARY_FREE ? WEARY_DEF * Math.min(1, (t - WEARY_FREE) / WEARY_GROW) : 0; }
@@ -2193,6 +2199,10 @@ export const SIM = (() => {
           if (!e && !u.guard && u.form !== 'phalanx' && (S.t - u.lastContact < 7 || (T.cls === 'cav' && u.order.kind === 'attack' && u.order.target.state === 'routing'))) {
             // pursuit: line cavalry sent after a routing unit cuts down the fleeing men it rides into (#18)
             e = nearestEnemy(s, T.mounted ? 25 : 12, true); if (e) s.chasing = true;
+          }
+          if (!e && !u.guard && S.units.some(o => o.T.elite)) {
+            const w = nearestEnemy(s, LAST_NEAR, false);
+            if (w && lastFew(u, w.u)) { e = w; s.chasing = true; } // nobody keeps his rank for the last men (#359)
           }
         }
         if (e) { s.target = e; s.state = 'fight'; }
