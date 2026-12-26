@@ -348,7 +348,7 @@ export class Command implements FieldTaps {
     for (; this.heard < all.length; this.heard++) {
       const r = all[this.heard]!; if (r.side !== this.me || this.S.t - r.t > 12) continue;
       const c = this.own[r.army]!, text = saying(r, r.kind === 'done' || r.kind === 'cannot' ? this.was[r.army] ?? c.order : c.order, c.foe, this.names);
-      if (r.kind === 'help' && this.leading !== r.army) { this.cry = { k: r.army, text }; continue; }
+      if (r.kind === 'help' && this.leading !== r.army) { this.cry = { k: r.army, text }; this.news = this.news.filter(n => n.k !== r.army); continue; }
       this.news.unshift({ k: r.army, text, at: fmtTime(r.t), t: this.now }); this.news.length = Math.min(this.news.length, 4);
     }
     this.was = this.own.map(c => c.order);

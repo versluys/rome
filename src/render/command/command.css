@@ -58,7 +58,7 @@
 #gb .tgt.own{box-shadow:0 0 0 1px #0E1016,inset 0 -2px 0 var(--own-dot),0 3px 10px rgb(0 0 0/.45)}
 #gb .tgt.on{background:linear-gradient(#FFE9B8,var(--gold) 50%,var(--ember));color:var(--coin);box-shadow:0 0 24px rgb(238 106 44/.95)}
 #gb .here{position:absolute;left:0;top:0;will-change:transform}#gb .here>.tgt{position:absolute;left:20px;top:14px}
-#gb .away{position:absolute;left:0;top:0;pointer-events:auto;will-change:transform}#gb .away .btn{position:absolute;transform:translate(-50%,-50%);background:var(--hatch),#231a1c;color:#FFD9C2;border-color:var(--ember);filter:drop-shadow(0 0 12px rgb(238 106 44/.9))}#gb .away svg{transform:rotate(var(--turn))}
+#gb .away{position:absolute;left:0;top:0;z-index:3000;pointer-events:auto;will-change:transform}#gb .away .btn{position:absolute;transform:translate(-50%,-50%);background:var(--hatch),#231a1c;color:#FFD9C2;border-color:var(--ember);filter:drop-shadow(0 0 12px rgb(238 106 44/.9))}#gb .away svg{transform:rotate(var(--turn))}
 
 /* what the generals say */
 #gb .field{position:absolute;inset:0;z-index:0;isolation:isolate}#gb .slab,#gb .gens,#gb .unitbar{z-index:1}#gb .ctl,#gb .menu{z-index:3}
