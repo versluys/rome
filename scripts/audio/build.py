@@ -38,10 +38,8 @@ SR_TOP = dsp.SR / 2
 LISTEN_LUFS = {"clash": -18.0, "music": -18.0, "voice": -16.0}
 
 # Questions for Eric's ears, newest first. How each version was made, by its letter.
-CHOICES = [("map-music", 1, "New: music for the campaign map", "It would play now and then while you look at the map, with silence between. Not in the game yet."),
-           ("map-seasons", 1, "New: a season begins", "The same four notes, first in spring, then in winter. The game now uses A.")]
+CHOICES = [("map-seasons", 1, "New: a season begins", "The same four notes, first in spring, then in winter. The game now uses A.")]
 CHOICE_HOW = {
-    "map-music": [("a", "Calm and wide, few notes: a harp, a flute, a far horn over a low held note."), ("b", "A slow pulse of travel: plucked strings, a hand drum and claps, with horn and flute above.")],
     "map-seasons": [("a", "Carried by horns."), ("b", "Carried by plucked strings and a flute.")],
 }
 PICKED = "Kept from round one, unchanged."
@@ -209,11 +207,11 @@ def spiral_1(out, got):
 
 
 def do_campaign(src, book, cache):
-    """Spiral 4: the campaign map, and the two listening pairs that go with it. No file of the battle is touched."""
+    """Spiral 4: the campaign map with its music, and the listening pair that goes with it. No file of the battle is touched."""
     band = mapmusic.Band(src)
     played = {f"turn.{k}": [mapmusic.turn(band, k)] for k in ("spring", "summer", "autumn", "winter")}
     played |= {f"news.{k}": [mapmusic.news(band, k, i) for i in range(2)] for k in ("battle", "good", "bad")}
-    music = {"a": mapmusic.wide(src), "b": mapmusic.travel(src)}
+    played |= {"music.calm": [mapmusic.wide(src)], "music.travel": [mapmusic.travel(src)]}
     seasons = {kind: mapmusic.scene_seasons([mapmusic.turn(band, k, kind) for k in ("spring", "winter")]) for kind in "ab"}
     band_credit = src.credits() + [OURS]
     kit = campaign.Kit(src)
@@ -229,10 +227,8 @@ def do_campaign(src, book, cache):
             book.ship(x, name, want["lufs"], credit, campaign.DID.get(cue) or campaign.DID[cue.split(".")[0]], kbps=want["kbps"], rate=32000 if want.get("loop") else None)
         for r in [r for r in book.rows if r.startswith(f"cues/{stem}") and r not in names]:
             (book.out / r).unlink(missing_ok=True)
-    how = "Original score written in scripts/audio/mapmusic.py; single notes from the libraries retuned, shaped, mixed and given an echo."
     for k in "ab":
-        book.ship(music[k], f"listen/map-music-{k}.mp3", LISTEN_LUFS["music"], band_credit, how, kbps=80)
-        book.ship(seasons[k], f"listen/map-seasons-{k}.mp3", LISTEN_LUFS["music"], band_credit, how, kbps=64)
+        book.ship(seasons[k], f"listen/map-seasons-{k}.mp3", LISTEN_LUFS["music"], band_credit, campaign.DID["music"], kbps=64)
     town = book.out / "cues/map-town.mp3"
     for lang in ("en", "nl", "it", "es", "de"):
         print(f"  the recognizer, told to expect {lang}, hears in the town: {voices.hear(cache, [(town, lang)])[str(town)]!r}")
@@ -282,7 +278,7 @@ def spiral_4(out, got):
                     print(f"  loop join with {pad} s of silence at the ends:", j)
                     if j["step_vs_typical"] > 4 or abs(j["level_change_db"]) > max(1.5, 2 * j["usual_change_db"]):
                         bad.append(f"{f}: the loop does not join cleanly")
-    print(f"campaign map, with its listening pairs: {size / 1e6:.2f} MB")
+    print(f"campaign map, with its listening pair: {size / 1e6:.2f} MB")
     return bad + ([f"campaign map sounds are {size / 1e6:.2f} MB, over {campaign.LIMIT_MB} MB"] if size > campaign.LIMIT_MB * 1e6 else [])
 
 

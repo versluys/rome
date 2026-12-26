@@ -99,6 +99,9 @@ export class MapListener {
   /** For QA: the loops of the place now, and what else could be heard there. */
   get places(): readonly string[] { return this.slots.filter(s => s.v > 0).map(s => s.cue); }
 
+  /** A season or news waits for its turn. */
+  get waiting(): boolean { return this.due.length > 0; }
+
   /** dt in real seconds, about ten times a second. */
   frame(dt: number): void {
     this.clock += dt;

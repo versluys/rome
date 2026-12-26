@@ -43,6 +43,7 @@ import { BorderLayer } from './layers/borders';
 import { HexLayer } from './layers/hexes';
 import { LabelLayer, type TownName } from './layers/labels';
 import { LakeLayer, prepareLakes, type LakeShape } from './layers/lakes';
+import { MomentLayer, type Moment } from './layers/moment';
 import { FACTION_COLORS, RegionLayer } from './layers/regions';
 import { ReliefLayer } from './layers/relief';
 import { RiverLayer } from './layers/rivers';
@@ -54,8 +55,9 @@ import { loadSurveys, SurveyLayer } from './layers/survey';
 import { surveyRows } from './surveys';
 import { riverNames } from './rivers';
 import { clearKm, RADIUS, settle, type Place } from './settlements/layout';
+import type { City } from './settlements/grown';
 import { townSpot, type NewTown } from './settlements/works';
-import { ALL, holdingRows, type Known } from './holdings';
+import { ALL, capitalNear, holderOf, holdingRows, type Known } from './holdings';
 import { mineRadius, minesOf } from './settlements/mines';
 import { harborsOf, landSite, placesOf } from './settlements/places';
 import { TreeLayer, type Clear } from './layers/trees';
@@ -109,6 +111,7 @@ export interface MapOptions {
   /** The regions, each with the faction that holds it now. */ regions: RegionsFile;
   /** Who holds each town now, by town id. */ towns: Readonly<Record<string, FactionCode>>;
   /** The towns founded in this campaign and those being built, that the player knows of. */ founded?: readonly NewTown[];
+  /** The capitals and towns that are not as their files have them: grown, building, or with something built. */ cities?: readonly City[];
   /** Who moves the armies. */ armies(i: ArmiesInput): MapArmies;
   /** Where the camera starts. */ view(): MapPlace;
 }
@@ -120,6 +123,10 @@ export interface MapView {
   /** Draw again. */ redraw(): void;
   /** Regions or towns have changed hands: borders, names and buildings follow. */ setHolders(f: RegionsFile, towns: Readonly<Record<string, FactionCode>>): void;
   /** Towns founded in this campaign, and those being built (#316): these and no others. */ setFounded(list: readonly NewTown[]): void;
+  /** The places that have grown or built something, or are at it (#352): these and no others. Each changes before his eyes once it is on the screen. */ setCities(list: readonly City[]): void;
+  /** Go near enough to a place to see it, with its name, and show once more how it changed last (#352). `hex`: where to go when nothing is drawn of it. */ visit(id: string, hex: string, what?: Moment): void;
+  /** A card lies over the map: changes wait until it is gone. */ cover(on: boolean): void;
+  /** The places whose last change he has not seen on the map. */ unseen(): string[];
   /** Stop drawing and input while something covers the map. */ pause(on: boolean): void;
   /** Take the map off the page and free it. */ close(): void;
 }
@@ -129,6 +136,9 @@ export function fitVisible(root: HTMLElement, v: Pick<VisualViewport, 'height' |
   if (!v || Math.abs(v.scale - 1) > 0.02) return;
   root.style.setProperty('--seen', `${v.height}px`); root.style.setProperty('--seen-top', `${v.offsetTop}px`);
 }
+
+/** CSS px that a km takes when he is shown a city: near enough for its name and for what stands in it. */
+const VISIT_PX = 8, VISIT_PX_SMALL = 6;
 
 export async function startMapView(): Promise<void> { await openMap(); }
 
@@ -255,7 +265,7 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
    */
   let newTowns: readonly NewTown[] = [];
   let newNames: readonly TownName[] = [];
-  const spots = new Map<string, readonly [number, number]>(), made = new Map<string, { key: string; p: Place; n: TownName }>(), felled = new Map<string, readonly [number, number, number]>();
+  const spots = new Map<string, readonly [number, number]>(), made = new Map<string, { key: string; p: Place }>(), named = new Map<string, { key: string; n: TownName }>(), felled = new Map<string, readonly [number, number, number]>();
   const styles = (f: RegionsFile) => (settlementsFile && movement ? harborsOf(movement.harbors, f, settlementsFile.towns, newTowns) : []);
   const spotOf = (t: NewTown): readonly [number, number] => {
     let s = spots.get(t.id);
@@ -266,29 +276,72 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
     }
     return s;
   };
-  const setFounded = (list: readonly NewTown[]): void => {
+  let cities: readonly City[] = [];
+  const cleared = new Map<string, readonly [number, number, number]>();
+  const clearTrees = (): void => { for (const c of towns?.cuts() ?? []) cleared.set(c.map(v => v.toFixed(1)).join(), c); trees?.setCut([...felled.values(), ...cleared.values()]); };
+  const moments = new MomentLayer(ui.root, camera, ctx.groundY, small);
+  towns.onMoment = (p, what, km) => { moments.show(p.id, p.x, p.z, p.style, what, km); dirty = true; };
+  towns.onChange = () => { clearTrees(); moved = dirty = true; };
+  /** Well inside the window: a place there is seen when it changes. */
+  towns.inSight = (x, z) => { const s = camera.toScreen(x, hf.yAt(x, z), z), w = ui.canvas.clientWidth, h = ui.canvas.clientHeight; return !!s && s.x > 0.06 * w && s.x < 0.94 * w && s.y > 0.1 * h && s.y < 0.92 * h; };
+  /** The harbors that belong to a place: a town's own, and for a capital those of its region that no town holds. */
+  const harborsAt = (id: string): string[] => {
+    const key = id.slice(id.indexOf(':') + 1), all = movement?.harbors ?? [], held = [...(settlementsFile?.towns ?? []), ...newTowns.filter(t => t.turns === undefined).map(t => ({ id: t.id, holds: [{ kind: 'harbor' as const, id: t.id }] }))];
+    if (id.startsWith('town:')) return held.find(t => t.id === key)?.holds.flatMap(h => (h.kind === 'harbor' && h.id ? [h.id] : [])) ?? [];
+    return all.filter(h => !holderOf('harbor', h.id, held) && (network.regions.regions.find(r => r.hexes.includes(h.hex)) ?? capitalNear(h.hex, network.regions.regions))?.id === key).map(h => h.id);
+  };
+  /** Every place that is not as its file has it, as it is now. One that has not changed keeps its object, and is left alone. */
+  const showOwn = (live: boolean): void => {
+    const holder = new Map(placesNow(regionsNow, heldNow).map(p => [p.id, p.style])), of = new Map(cities.map(c => [c.id, c])), list: Place[] = [];
+    const one = (id: string, about: unknown, make: () => Place): void => { const key = JSON.stringify(about), have = made.get(id); if (have?.key === key) { list.push(have.p); return; } const p = make(); made.set(id, { key, p }); list.push(p); };
+    const life = ({ id: _, size: __, ...rest }: City): Pick<Place, 'city'> => { const { shipyard, ...stands } = rest.stands ?? {}, land = { ...rest, stands, ...(rest.work?.building === 'shipyard' && { work: undefined }) }; return Object.keys(stands).length || land.work || land.grows || land.burnt ? { city: land } : {}; };
+    for (const t of newTowns) {
+      const c = of.get(`town:${t.id}`);
+      const size = c?.size ?? t.size;
+      one(`town:${t.id}`, [t.by, size, t.turns, t.burnt, c], () => {
+        const [x, z] = spotOf(t), works = t.burnt ? { turns: t.turns ?? 1, burnt: true as const } : t.turns === undefined ? undefined : { turns: t.turns }, [cx, cz] = hexCenter(...(t.hex.split(',').map(Number) as [number, number]), networkGrid.meta.radiusM);
+        return { post: [cx / 1000, cz / 1000], id: `town:${t.id}`, x, z, size, style: t.by, hex: t.hex, founded: true, color: FACTION_COLORS[t.by], ...(size > 1 && { born: 1 as const }), ...(c && !works && life(c)), ...(works && { works }) };
+      });
+    }
+    // One that has changed once keeps its own drawing, also when it is again as its file has it.
+    for (const file of places) {
+      const c = of.get(file.id), style = holder.get(file.id), more = c ? life(c) : {}, size = c?.size ?? file.size;
+      if (style && (more.city || size !== file.size || made.has(file.id))) one(file.id, [size, more, style, !!c?.stands?.shipyard], () => ({ ...file, style, size, born: file.size, ...more }));
+    }
+    for (const c of cities) {
+      const style = holder.get(c.id);
+      const yard = c.stands?.shipyard ? {} : c.work?.building === 'shipyard' ? { work: c.work } : c.burnt?.includes('shipyard') ? { burnt: c.burnt } : null, by = style ?? newTowns.find(t => `town:${t.id}` === c.id)?.by;
+      if (!yard || !by) continue;
+      // One building, so one slip, at the nearest of its harbors.
+      const all = harborsAt(c.id), seat = places.find(p => p.id === c.id) ?? list.find(p => p.id === c.id), far = (q: { at: { x: number; z: number } }): number => (seat ? Math.hypot(q.at.x - seat.x, q.at.z - seat.z) : 0);
+      const q = towns!.ports.filter(p => all.includes(p.h.id)).sort((a, b) => far(a) - far(b))[0];
+      if (q) one(`slip:${q.h.id}`, [yard, by], () => ({ id: `slip:${q.h.id}`, slip: q.h.id, x: q.at.x, z: q.at.z, size: 1, style: by, ...(q.h.hex && { hex: q.h.hex }), city: yard }));
+    }
+    towns?.setOwn(list, live);
+    clearTrees();
+    moved = dirty = true;
+  };
+  const setCities = (list: readonly City[], live = true): void => { cities = list; showOwn(live); };
+  const setFounded = (list: readonly NewTown[], live = true): void => {
     newTowns = list;
-    const now = list.map(t => {
-      const key = JSON.stringify(t), have = made.get(t.id);
-      if (have?.key === key) return have;
-      const [x, z] = spotOf(t), color = FACTION_COLORS[t.by], works = t.burnt ? { turns: t.turns ?? 1, burnt: true as const } : t.turns === undefined ? undefined : { turns: t.turns };
-      const [cx, cz] = hexCenter(...(t.hex.split(',').map(Number) as [number, number]), networkGrid.meta.radiusM);
-      const p: Place = { post: [cx / 1000, cz / 1000], id: `town:${t.id}`, x, z, size: t.size, style: t.by, hex: t.hex, founded: true, color, ...(works && { works }) };
-      const n: TownName = { founded: true, id: p.id, hex: t.hex, name: t.name, x, z, edge: () => (size === NETWORK_SIZE ? towns?.radius(p) ?? 0 : 0), ...(works && { building: { color, says: t.burnt ? 'destroyed' : t.turns === 1 ? '1 turn' : `${t.turns} turns` } }) };
+    newNames = list.map(t => {
+      const key = JSON.stringify(t), have = named.get(t.id);
+      if (have?.key === key) return have.n;
+      const [x, z] = spotOf(t), id = `town:${t.id}`, at: Place = { id, x, z, size: t.size, style: t.by };
+      const n: TownName = { founded: true, id, hex: t.hex, name: t.name, x, z, edge: () => (size === NETWORK_SIZE ? towns?.radius(at) ?? 0 : 0), ...(t.turns !== undefined && { building: { color: FACTION_COLORS[t.by], says: t.burnt ? 'destroyed' : t.turns === 1 ? '1 turn' : `${t.turns} turns` } }) };
       felled.set(t.id, [x, z, RADIUS[t.size] + 1.3]);
-      const one = { key, p, n };
-      made.set(t.id, one);
-      return one;
+      named.set(t.id, { key, n });
+      return n;
     });
-    towns?.setFresh(now.map(o => o.p)); newNames = now.map(o => o.n);
+    showOwn(live);
     towns?.restyle(new Map(styles(regionsNow).map(h => [h.id, h.style])));
-    trees?.setCut([...felled.values()]);
     holdings = rowsWith(list);
     showKnown();
     moved = dirty = true;
   };
-  let regionsNow = network.regions;
-  if (o?.founded?.length) setFounded(o.founded); else showKnown();
+  let regionsNow = network.regions, heldNow = o?.towns;
+  if (o?.cities?.length) cities = o.cities;
+  if (o?.founded?.length) setFounded(o.founded, false); else { if (cities.length) showOwn(false); showKnown(); }
   let seen: ReadonlySet<string> = new Set();
   let armies: MapArmies | null = null;
   // Regions and roads are built on the campaign's hexes, so other sizes hide them.
@@ -300,7 +353,7 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
     barriers?.setVisible(on && barriersOn);
     rivers?.setVisible(riversOn); labels.setRivers(riversOn, on);
     armies?.setVisible(on);
-    towns?.setVisible(on);
+    towns?.setVisible(on); moments.setVisible(on);
     fadeHexes();
     dirty = true;
   };
@@ -366,8 +419,8 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
   ui.onSize = s => { void showGrid(s); };
 
   const under = (px: number, py: number, finger = false) => {
-    const g = camera.pickAt(px, py, hf), flag = labels.flagAt(px, py, finger);
-    if (flag && hexes) return { hex: hexes.get(flag.hex), lake: undefined }; // it stands for its town, and from far off it rises over the next hexes
+    const g = camera.pickAt(px, py, hf), sign = labels.flagAt(px, py, finger)?.hex ?? labels.nameAt(px, py, finger);
+    if (sign && hexes) return { hex: hexes.get(sign), lake: undefined }; // a flag or a name stands for its city, and may lie over the next hexes
     return { hex: g && hexes ? hexes.hexAtWorld(g.x, g.z) : undefined, lake: g ? lakes.lakeAt(g.x, g.z) : undefined };
   };
   /** A place is picked, so its card stays up, or none is any more. */
@@ -382,7 +435,7 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
   armies = (o?.armies ?? startArmies)({
     ctx, camera, root: ui.root, touch, small, grid: networkGrid, network, terrain: networkTerrain, movement,
     isLand: (x, z) => !hf.isSea(x, z) && !lakes.lakeAt(x, z), lakeAt: (x, z) => lakes.lakeAt(x, z)?.rec.name ?? (lakes.lakeAt(x, z) ? 'A lake' : undefined),
-    beside: (x, z) => towns?.beside(x, z) ?? [x, z],
+    beside: (x, z, man) => towns?.beside(x, z, man) ?? [x, z],
     mark: id => { hexes?.setHover(id ? hexes.get(id) : undefined); dirty = true; },
     onSeason: s => { snow.setWinter(s === 'winter'); if (s === 'winter') winterSea(); sea?.setWinter(s === 'winter'); winter = s === 'winter'; hexes?.setWinter(winter && !!sea); labels.setSnow(s === 'winter' ? shut : new Set()); dirty = true; },
     onSight: now => {
@@ -457,6 +510,8 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
     hexes?.setBare(film > 0.4);
     if (moved) look();
     if (work(Math.max(now + WORK_MS, performance.now() + 2))) dirty = true;
+    if (towns?.animate(dt)) dirty = true;
+    moments.tick(dt);
     // Shaders compile in the background; keep drawing until every mesh is ready.
     if (!dirty && unready) { unready = !scene.isReady(); dirty = unready; }
     if (!dirty) { if (went === 'wave') draw(); return; } // only the banners and the sea stir
@@ -468,13 +523,14 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
     if (armies) { labels.armies = armies.standing(); labels.keepClear = armies.boxes(); }
     labels.quays = towns && towns.view >= 0 && size === NETWORK_SIZE ? quays : [];
     if (film < 1) labels.update(); // no name is shown in a film
+    moments.update();
     survey.update();
   };
   engine.runRenderLoop(frame);
 
   // For QA scripts: the camera and current state, read-only by convention. The page of a campaign is public, so
   // what holds places the player has not found is there only on the open map, in the dev server and in a QA build.
-  const all = !o || import.meta.env.MODE !== 'production' ? { towns, places, trees, labels, setFounded } : {};
+  const all = !o || import.meta.env.MODE !== 'production' ? { towns, places, trees, labels, setFounded, setCities } : {};
   (window as unknown as { __map: unknown }).__map = { ...all, camera, pick: (px: number, py: number) => camera.pickAt(px, py, hf), armies: armies.qa, survey: (id: Parameters<SurveyLayer['show']>[0]) => survey.show(id), exaggeration, toWorld, get size() { return size; }, get pinned() { return pinned; }, get pinnedLake() { return pinnedLake?.rec.id; }, lakeTriangles: lakes.triangles, /** Ground in the window within 300 km that lacks its close-up picture, by picking a grid of screen points. */
     unsharp: () => {
       const out = { n: 0, bad: 0, near: Infinity }, w = ui.canvas.clientWidth, h = ui.canvas.clientHeight, e = camera.cam.position;
@@ -492,11 +548,27 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
     setHolders(f, held) {
       regions.dispose(); regions = new RegionLayer(ctx, networkGrid, f, bladeTop); labels.setOwners(f.regions);
       const now = placesNow(f, held);
-      regionsNow = f;
+      regionsNow = f; heldNow = held;
       towns?.restyle(new Map([...now, ...(settlementsFile ? [...styles(f), ...minesOf(surveyFiles.resources?.ores ?? [], f, settlementsFile.towns, now)] : [])].map(x => [x.id, x.style])));
+      if (cities.length) showOwn(true);
       showNetwork(); refreshInfo();
     },
     setFounded(list) { setFounded(list); refreshInfo(); },
+    setCities(list) { setCities(list); refreshInfo(); },
+    visit(id, hex, what) {
+      const t = towns!, slip = what === 'shipyard' ? harborsAt(id).map(h => `slip:${h}`).find(s => t.drawnAt(s)) : undefined, own = slip ?? id, seat = t.drawnAt(id), [hx, hz] = hexCenter(...(hex.split(',').map(Number) as [number, number]), networkGrid.meta.radiusM), at = [seat?.x ?? hx / 1000, seat?.z ?? hz / 1000] as const, yard = slip && t.drawnAt(slip);
+      const rises = t.again(own), there = (): void => {
+        t.hold(null); moved = dirty = true;
+        if (rises || !what || size !== NETWORK_SIZE) return;
+        const p = t.drawnAt(own);
+        if (p) moments.show(own, p.x, p.z, p.style, what, p.km);
+      };
+      // A shipyard may lie some way off at its harbor. Then he sees both.
+      const to: [number, number] = yard ? [(at[0] + yard.x) / 2, (at[1] + yard.z) / 2] : [at[0], at[1]];
+      if (armies?.visit) armies.visit(to, Math.max(camera.minDist, ui.canvas.clientHeight / (2 * Math.tan(camera.cam.fov / 2) * (small ? VISIT_PX_SMALL : VISIT_PX))), there); else there();
+    },
+    cover(on) { towns?.hold(on ? 'all' : null); },
+    unseen: () => towns?.unseen() ?? [],
     pause(on) {
       if (on === paused || gone.aborted) return;
       paused = on; input.enabled = !on;

@@ -2,6 +2,7 @@
 // the settlement's id, so nothing moves between visits. No Babylon here, so tests can run it.
 import type { FactionCode, SettlementSize } from '../../../shared/hexmap';
 import { ROOM, type AnyPart, type Part } from './kit';
+import type { CityLife } from './grown';
 import { FOOT_KM } from './solid';
 
 /** What a layout needs to know about the land, world km. */
@@ -16,7 +17,7 @@ export interface Site {
   /** Ground that must stay outside a wall: a mine. */
   outside?: (x: number, z: number) => boolean;
 }
-export interface Place { id: string; x: number; z: number; size: SettlementSize; style: FactionCode; /** A village: drawn only, and always smaller than a town. */ village?: true; /** Its hex. In a campaign it shows only once the player has seen that hex (#287). */ hex?: string; /** Founded in this campaign (works.ts). */ founded?: true; /** The middle of its hex: an army that stands there stands beside it, however far off it is drawn. */ post?: readonly [number, number]; /** Not built yet: the turns until it stands, or that it has been burnt down. */ works?: { readonly turns: number; readonly burnt?: true }; /** Its founder's color, for the flag over the building site. */ color?: string }
+export interface Place { id: string; x: number; z: number; size: SettlementSize; style: FactionCode; /** A village: drawn only, and always smaller than a town. */ village?: true; /** Its hex. In a campaign it shows only once the player has seen that hex (#287). */ hex?: string; /** Founded in this campaign (works.ts). */ founded?: true; /** The middle of its hex: an army that stands there stands beside it, however far off it is drawn. */ post?: readonly [number, number]; /** Not built yet: the turns until it stands, or that it has been burnt down. */ works?: { readonly turns: number; readonly burnt?: true }; /** Its founder's color, for the flag over the building site. */ color?: string; /** The size it began the campaign with, when it has grown since (grown.ts). */ born?: SettlementSize; /** What goes on in it, and what has been built there in this campaign, as far as he can see (grown.ts). */ city?: CityLife; /** A shipyard's slip at the harbor of this id, not a settlement (harbor.ts). */ slip?: string }
 /** How a settlement is drawn at one range of zoom: `grow` its buildings' size, `room` its radius, `homes` the share of its homes that show. */
 export interface View { grow: number; room: number; homes: number }
 /** Close in, middle and far zoom. As the camera pulls out, a settlement shows fewer and larger buildings on somewhat more ground. */
@@ -25,7 +26,7 @@ const VILLAGE: View = { grow: 0.6, room: 0.6, homes: 1 };
 /** One building. `turn`: radians, east toward north. `to` is set on wall pieces: they run from x, z to there and lean with the ground. */
 export interface Item { part: AnyPart; x: number; z: number; turn: number; scale: number; tone: number; to?: [number, number]; /** Color it is dyed in: the ore, on a mine's heaps. */ tint?: readonly [number, number, number] }
 export interface Field { x: number; z: number; w: number; d: number; turn: number; crop: number }
-export interface Layout { items: Item[]; fields: Field[]; /** Km from the middle that the settlement fills. */ radius: number; /** The wall's line, or empty. */ wall: [number, number][] }
+export interface Layout { items: Item[]; fields: Field[]; /** Km from the middle that the settlement fills. */ radius: number; /** The wall's line, or empty. */ wall: [number, number][]; /** Trodden ground outside the settlement's own, km: x, z, radius (grown.ts). */ yards?: [number, number, number][] }
 
 /** Km from the middle to the edge (to the wall from size 4), by size. Index 0 is unused. */
 export const RADIUS = [0, 1.8, 2.5, 3.5, 4.8, 6.6] as const;
@@ -41,13 +42,13 @@ export function stream(id: string): () => number {
   return () => { h = (h + 0x6d2b79f5) | 0; let t = Math.imul(h ^ (h >>> 15), 1 | h); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 
-type Box = { x: number; z: number; c: number; s: number; w: number; d: number };
-const box = (part: AnyPart, x: number, z: number, turn: number, scale: number, pad = 0): Box => ({ x, z, c: Math.cos(turn), s: Math.sin(turn), w: ROOM[part][0] * scale + pad, d: ROOM[part][1] * scale + pad });
+export type Box = { x: number; z: number; c: number; s: number; w: number; d: number };
+export const box = (part: AnyPart, x: number, z: number, turn: number, scale: number, pad = 0): Box => ({ x, z, c: Math.cos(turn), s: Math.sin(turn), w: ROOM[part][0] * scale + pad, d: ROOM[part][1] * scale + pad });
 /** The four corners of an item's floor. */
 export function corners(b: Box): [number, number][] { return ([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).map(([i, j]) => [b.x + i * b.w * b.c - j * b.d * b.s, b.z + i * b.w * b.s + j * b.d * b.c]); }
 export const floorOf = (i: Item): [number, number][] => corners(box(i.part, i.x, i.z, i.turn, i.scale));
 /** Whether two turned rectangles overlap (separating axes). */
-function overlap(a: Box, b: Box): boolean {
+export function overlap(a: Box, b: Box): boolean {
   const dx = b.x - a.x, dz = b.z - a.z;
   for (const [ux, uz] of [[a.c, a.s], [-a.s, a.c], [b.c, b.s], [-b.s, b.c]] as const) {
     const reach = (q: Box) => q.w * Math.abs(q.c * ux + q.s * uz) + q.d * Math.abs(-q.s * ux + q.c * uz);
@@ -115,31 +116,32 @@ export function settle(p: Place, site: Site, inHex: (x: number, z: number) => bo
 /**
  * Work out a settlement for one view. Larger buildings are laid out on the same land in a shrunken
  * measure, so whatever the view, nothing stands in water or on a slope it cannot take.
+ * `old`: what stood here when it was smaller. What finds room in the larger one stays where it is.
  */
-export function layout(p: Place, site: Site, view: View = VIEWS[0]!): Layout {
+export function layout(p: Place, site: Site, view: View = VIEWS[0]!, old?: readonly Item[]): Layout {
   const v = p.village ? VILLAGE : view, wanted = Math.max(2, Math.round(HOMES[p.size] * v.homes)), homes = (l: Layout) => l.items.filter(i => i.part === 'hut' || i.part === 'house' || i.part === 'house2').length;
   // On a narrow shore or in a canyon, smaller buildings if the full size leaves too few homes standing.
-  let best = fit(p, site, v, wanted);
+  let best = fit(p, site, v, wanted, old);
   for (const k of [0.8, 0.64]) {
     if (homes(best) >= wanted * 0.6) break;
-    const l = fit(p, site, { ...v, grow: v.grow * k }, wanted);
+    const l = fit(p, site, { ...v, grow: v.grow * k }, wanted, old);
     if (homes(l) > homes(best)) best = l;
   }
   return best;
 }
 
-function fit(p: Place, site: Site, v: View, wanted: number): Layout {
+function fit(p: Place, site: Site, v: View, wanted: number, old?: readonly Item[]): Layout {
   const g = v.grow, X = (x: number) => p.x + x * g, Z = (z: number) => p.z + z * g, taken = site.taken;
   const l = plan({ ...p, x: 0, z: 0 }, {
     groundY: (x, z) => site.groundY(X(x), Z(z)) / g, dry: (x, z) => site.dry(X(x), Z(z)), road: (x, z) => site.road(X(x), Z(z)) / g + Math.max(0, g - 1) * 0.3, ...(taken && { taken: (x: number, z: number) => taken(X(x), Z(z)) }), ...(site.outside && { outside: (x: number, z: number) => site.outside!(X(x), Z(z)) }),
-  }, (RADIUS[p.size] * v.room) / g, wanted);
+  }, (RADIUS[p.size] * v.room) / g, wanted, old?.filter(i => !i.to).map(i => ({ ...i, x: (i.x - p.x) / g, z: (i.z - p.z) / g, scale: i.scale / g })));
   return {
     items: l.items.map(i => ({ ...i, x: X(i.x), z: Z(i.z), scale: i.scale * g, ...(i.to && { to: [X(i.to[0]), Z(i.to[1])] as [number, number] }) })),
     fields: l.fields.map(f => ({ ...f, x: X(f.x), z: Z(f.z), w: f.w * g, d: f.d * g })), radius: l.radius * g, wall: l.wall.map(([x, z]) => [X(x), Z(z)]),
   };
 }
 
-function plan(p: Place, site: Site, R: number, wanted: number): Layout {
+function plan(p: Place, site: Site, R: number, wanted: number, old: readonly Item[] = []): Layout {
   const rnd = stream(p.id), { style, size } = p, k0 = R / RADIUS[size], lean = (rnd() - 0.5) * 0.3, kind = rnd(), items: Item[] = [], taken: Box[] = [], fields: Field[] = [];
   const walled = size >= 4, houseScale = size === 1 ? 1.05 : size >= 4 ? 0.88 : 1;
 
@@ -150,7 +152,9 @@ function plan(p: Place, site: Site, R: number, wanted: number): Layout {
     let r = R * outline(style, (2 * Math.PI * i) / steps, kind);
     if (site.outside) for (let q = R * 0.35; q < r + 0.5; q += 0.25) if (site.outside(p.x + q * Math.cos(a), p.z + q * Math.sin(a))) { r = Math.max(R * 0.35, q - 0.5); break; }
     const taken = (q: number) => site.taken?.(p.x + q * Math.cos(a), p.z + q * Math.sin(a));
-    while (r > R * 0.35 && (taken(r) || taken(r - 0.3) || taken(r + 0.3) || !(site.dry(p.x + r * Math.cos(a), p.z + r * Math.sin(a)) && site.dry(p.x + (r + 0.3) * Math.cos(a), p.z + (r + 0.3) * Math.sin(a))))) r -= 0.2;
+    /** A city that has grown toward its harbor (#352): neither the wall nor a tower on it stands in a shed. */
+    const close = (q: number): boolean => old.length > 0 && !!site.taken && [0, 1, 2, 3, 4, 5, 6, 7].some(n => site.taken!(p.x + q * Math.cos(a) + 0.5 * k0 * Math.cos(n * 0.785), p.z + q * Math.sin(a) + 0.5 * k0 * Math.sin(n * 0.785)));
+    while (r > R * 0.35 && (close(r) || taken(r) || taken(r - 0.3) || taken(r + 0.3) || !(site.dry(p.x + r * Math.cos(a), p.z + r * Math.sin(a)) && site.dry(p.x + (r + 0.3) * Math.cos(a), p.z + (r + 0.3) * Math.sin(a))))) r -= 0.2;
     reach.push(r);
     wall.push([p.x + r * Math.cos(a), p.z + r * Math.sin(a)]);
   }
@@ -182,14 +186,24 @@ function plan(p: Place, site: Site, R: number, wanted: number): Layout {
     return false;
   };
 
+  /** What it had when it was smaller, where the larger one leaves it room. */
+  const stays = (parts: readonly AnyPart[], most = Infinity): Item[] => { const l: Item[] = []; for (const i of old) if (l.length < most && parts.includes(i.part) && fits(i.part as Part, i.x, i.z, i.turn, i.scale, i.part === 'hut' || i.part === 'house' || i.part === 'house2', 0)) { items.push(i); taken.push(box(i.part, i.x, i.z, i.turn, i.scale)); l.push(i); } return l; };
+  let kept: AnyPart[] = [];
+  /** One of these, unless the one from before still stands. */
+  const have = (part: Part, dx: number, dz: number, scale: number, lanes: boolean, far: number): void => { const k = kept.indexOf(part); if (k >= 0) kept.splice(k, 1); else seek(part, dx, dz, scale, lanes, far); };
+
   // The large buildings, tall ones to the north where they hide nothing from the camera.
   const big = size >= 4 ? 1.05 : 0.95;
   // Drawn small and simple from far off: the one building that names the place, and homes.
-  if (k0 < 0.72 && size >= 3) { if (size === 5) seek('landmark', 0, 1.5, 1.05, false, 4); else seek('hall', 0, 1, 0.9, false, 3); }
-  else if (size === 5) { seek('landmark', 0, 1.9, 1.25, false, 4); seek('market', 0, -0.9, 1.05, false, 3); seek('second', style === 'southland' ? -3.4 : 3.5, style === 'basin' ? 2.2 : -0.6, 1.1, true, 4); seek('hall', -2.7, 0.9, big, true, 4); seek('hall', 2.6, -2.8, big, true, 4); }
-  else if (size === 4) { seek('hall', 0, 1.5, 1.1, true, 3); seek('market', 0, -0.6, 1, false, 3); }
-  else if (size === 3) { seek('market', 0, -0.3, 0.95, false, 3); seek('hall', 0.2, 1.6, big, true, 3); }
-  else if (size === 2 && !p.village) seek('hall', 0, 0.55, 0.9, true, 3);
+  if (k0 < 0.72 && size >= 3) { if (size === 5) seek('landmark', 0, 1.5, 1.05, false, 4); else { kept = stays(['hall']).map(i => i.part); have('hall', 0, 1, 0.9, false, 3); } }
+  else {
+    if (size === 5) seek('landmark', 0, 1.9, 1.25, false, 4);
+    if (old.length) kept = stays(['hall', 'market']).map(i => i.part);
+    if (size === 5) { have('market', 0, -0.9, 1.05, false, 3); seek('second', style === 'southland' ? -3.4 : 3.5, style === 'basin' ? 2.2 : -0.6, 1.1, true, 4); have('hall', -2.7, 0.9, big, true, 4); have('hall', 2.6, -2.8, big, true, 4); }
+    else if (size === 4) { have('hall', 0, 1.5, 1.1, true, 3); have('market', 0, -0.6, 1, false, 3); }
+    else if (size === 3) { have('market', 0, -0.3, 0.95, false, 3); have('hall', 0.2, 1.6, big, true, 3); }
+    else if (size === 2 && !p.village) have('hall', 0, 0.55, 0.9, true, 3);
+  }
 
   // Homes: each culture's own street pattern, filled from the middle out.
   const spots: { x: number; z: number; turn: number; d: number }[] = [], far = R * 1.6, add = (u: number, v: number, turn: number) => { const x = p.x + u * Math.cos(lean) - v * Math.sin(lean), z = p.z + u * Math.sin(lean) + v * Math.cos(lean); spots.push({ x, z, turn: lean + turn, d: Math.hypot(u, v * 1.1) }); };
@@ -208,7 +222,7 @@ function plan(p: Place, site: Site, R: number, wanted: number): Layout {
   const gaps: typeof spots = [], pattern = [...spots]; spots.length = 0;
   for (let v = -far; v <= far; v += 0.45) for (let u = -far; u <= far; u += 0.45) add(u + 0.3 * rnd(), v + 0.3 * rnd(), (rnd() - 0.5) * (style === 'cascadia' ? 0.9 : 0.2));
   gaps.push(...spots.sort((a, b) => a.d - b.d));
-  let homes = 0;
+  let homes = old.length ? stays(['hut', 'house', 'house2'], wanted).length : 0;
   for (const [gap, list] of [[0.1, pattern], [0.05, pattern], [0.1, gaps]] as const) for (const s of list) {
     if (homes >= wanted) break;
     const part: Part = list === gaps && homes % 4 ? 'hut' : size === 1 || p.village ? (!p.village && homes % 2 === 0 ? 'house' : 'hut') : size === 2 && homes % 3 === 2 ? 'hut' : homes % 5 === 1 || homes % 5 === 3 ? 'house2' : 'house', scale = (list === gaps ? 0.86 : houseScale) * (0.92 + 0.16 * rnd());
@@ -218,7 +232,7 @@ function plan(p: Place, site: Site, R: number, wanted: number): Layout {
 
   // Trees and stacked timber in the gaps.
   const plants = Math.round([0, 1, 3, 6, 9, 16][size]! * k0);
-  for (let i = 0, k = 0; i < 90 && k < plants; i++) { const a = rnd() * 6.28, r = Math.sqrt(rnd()) * R * 0.95, x = p.x + r * Math.cos(a), z = p.z + r * Math.sin(a), sc = 0.8 + 0.4 * rnd(); if (fits('plant', x, z, a, sc, true, 0)) { put('plant', x, z, a, sc); k++; } }
+  for (let i = 0, k = old.length ? stays(['plant'], plants).length : 0; i < 90 && k < plants; i++) { const a = rnd() * 6.28, r = Math.sqrt(rnd()) * R * 0.95, x = p.x + r * Math.cos(a), z = p.z + r * Math.sin(a), sc = 0.8 + 0.4 * rnd(); if (fits('plant', x, z, a, sc, true, 0)) { put('plant', x, z, a, sc); k++; } }
 
   if (walled) raiseWall(p, style, site, wall, items, rnd);
   else {

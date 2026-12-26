@@ -10,7 +10,7 @@ afterAll(() => undo());
 
 it('keeps the last of the same line about an army that walks, and every other line', () => {
   const root = new FakeEl('div'), went: string[] = [];
-  const hud = new CampaignHud({ root: root as unknown as HTMLElement, small: false, touch: false, menu() {}, realm() {}, goTo: hex => { went.push(hex); } });
+  const hud = new CampaignHud({ root: root as unknown as HTMLElement, small: false, touch: false, menu() {}, realm() {}, goTo: e => { went.push(e.hex); } });
   const news = (): string[] => root.all('li').map(x => x.textContent), say = (kind: CampaignEvent['kind'], text: string, army: number | undefined, hex: string): void => hud.tell({ kind, text, hex, ...(army !== undefined && { army }) });
   say('marched', 'An army of Tallas is on the march.', 4, '1,1'); say('taken', 'Tallas takes Hood.', 4, '1,2');
   say('marched', 'An army of Tallas is on the march.', 4, '1,3'); say('marched', 'An army of Tallas is on the march.', 5, '9,9');
@@ -21,6 +21,19 @@ it('keeps the last of the same line about an army that walks, and every other li
   // A new order starts a new list.
   hud.clear(); say('marched', 'An army of Tallas is on the march.', 4, '1,4');
   expect(news()).toHaveLength(1);
+});
+
+it('tells once more what was told before a battle, under what the battle brought, and lets go of it with the next order', () => {
+  const root = new FakeEl('div'), went: CampaignEvent[] = [];
+  const hud = new CampaignHud({ root: root as unknown as HTMLElement, small: false, touch: false, menu() {}, realm() {}, goTo: e => { went.push(e); } });
+  const news = (): string[] => root.all('li').map(x => x.textContent), grown: CampaignEvent = { kind: 'works', works: 'grown', place: 'capital:carmel', hex: '1,1', text: 'Carmel has grown to size 4.' };
+  hud.tell(grown); hud.clear(); hud.recall([grown]);
+  hud.tell({ kind: 'battle', text: 'The garrison holds.' }); hud.tell({ kind: 'taken', text: 'Tallas takes Hood.', hex: '2,2' });
+  expect(news()).toEqual(['The garrison holds.', 'Tallas takes Hood.', 'Before the battle, 1 line', 'Carmel has grown to size 4.']);
+  root.all('li')[3]!.all('button')[0]!.fire('click');
+  expect(went).toEqual([grown]);
+  hud.clear(); hud.tell({ kind: 'turn', text: 'Summer begins.' });
+  expect(news()).toEqual(['Summer begins.']);
 });
 
 it('has the button for all his armies only when there is a window for it', () => {

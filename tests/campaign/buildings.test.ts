@@ -292,6 +292,7 @@ describe('a place that is taken', () => {
     expect(standing(t.s, TRINITY)).toEqual({});
     expect(lines(t)).toHaveLength(1);
     expect(lines(t)[0]).toMatch(/^The sack of .* Trinity and Bluff lost buildings too\.$/);
+    expect(t.events.find(e => e.kind === 'works')?.also?.map(id => at(id).name)).toEqual(['Trinity', 'Bluff']);
   });
 
   it('tells the player what he lost when it was his, once for a place, and says nothing of wars between others', () => {

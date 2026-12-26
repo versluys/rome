@@ -4,6 +4,7 @@
 import type { MapCamera } from '../camera';
 import type { ArmyFigure } from '../layers/armies';
 import type { MapContext } from '../layers/layer';
+import type { Berth } from '../layers/settlements';
 import { berths } from './berths';
 import { facingAt, onFerry, pointAt, type Pt, type Route } from './route';
 
@@ -12,6 +13,8 @@ const NEAR_KM = 13, NEAR_DIST = 64, GROW = 0.5;
 const MAN_M = 1.8;
 /** Room between two armies side by side, metres of the figure: a man and his banner. */
 const APART_M = 2.1;
+/** From the middle of a man to the edge of his shield, metres of the figure. */
+const HALF_M = 0.5;
 /** Standing, he turns three-quarters to the camera, his shield to the side: radians from north toward east. */
 export const AT_EASE = Math.PI * 0.84;
 /** Pace on the map, metres a second of the figure: a brisk walk, up to a jog so a turn's march takes about `MARCH_S` seconds. */
@@ -55,7 +58,7 @@ export interface Figure {
 export interface StageInput {
   ctx: MapContext; camera: MapCamera; root: HTMLElement; small: boolean;
   /** Where to draw an army that is at a point: beside a town instead of on it. */
-  beside: (x: number, z: number) => Pt;
+  beside: (x: number, z: number, man?: Berth) => Pt;
   /** Armies in neighbouring hexes stand a little apart, so that both can be seen and picked: these men are far bigger than a hex. */
   apart?: boolean;
   /** Where ships can be drawn. Two that lie together keep off the land. */
@@ -139,7 +142,32 @@ export class Stage<U extends Figure> {
   }
 
   /** A ship lies on the water, which is where its hex's harbor puts it. */
-  private foot(u: U): Pt { return u.beam ? u.pos : this.i.beside(...u.pos); }
+  private foot(u: U): Pt {
+    if (u.beam) return u.pos;
+    const k = this.scale(), b = this.berth.get(u), at = (n: number): Pt => this.i.beside(...u.pos, { half: HALF_M * k, room: APART_M * k, side: n % 2 ? -1 : 1, rank: n >> 1 });
+    if (!b || b.t >= 1) return at(b?.to ?? 0);
+    const p = at(b.from), q = at(b.to), t = b.t * b.t * (3 - 2 * b.t);
+    return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+  }
+  /** Which place each army has beside a town, should it stand in one: 0 the nearest to the east, 1 to the west, then farther out by turns. It walks over to another one, `t` from 0 to 1. */
+  private readonly berth = new Map<U, { from: number; to: number; t: number }>();
+  /** Give them their places. Where somebody of the next hex stands close on one side, they take the other. True while one walks over. */
+  private post(dt: number): boolean {
+    const men = this.units().filter(u => !u.beam), room = APART_M * this.scale(), by = new Map<string, U[]>();
+    for (const u of men) { const l = by.get(u.hex); if (l) l.push(u); else by.set(u.hex, [u]); }
+    for (const u of this.berth.keys()) if (!men.includes(u)) this.berth.delete(u);
+    let moving = false;
+    for (const [hex, l] of by) {
+      const near = (side: 1 | -1): boolean => men.some(o => { const dx = (o.pos[0] - l[0]!.pos[0]) * side; return o.hex !== hex && !o.walking && dx > 2 && dx < room * 1.5 && Math.abs(o.pos[1] - l[0]!.pos[1]) < room * 0.7; }), west = near(1) && !near(-1) ? 1 : 0;
+      l.forEach((u, i) => {
+        const to = i ^ west, b = this.berth.get(u);
+        if (!b) { this.berth.set(u, { from: to, to, t: 1 }); return; }
+        if (b.to !== to) { b.from = b.t > 0.5 ? b.to : b.from; b.to = to; b.t = 0; }
+        if (b.t < 1) { b.t = Math.min(1, b.t + dt / 0.6); moving = true; }
+      });
+    }
+    return moving;
+  }
 
   /** The army drawn under a screen point. A finger gets more room than a mouse; the selected army only its body, so its flag does not cover hexes. */
   hit(px: number, py: number, touch: boolean, selected: U | null): U | null {
@@ -189,6 +217,7 @@ export class Stage<U extends Figure> {
   /** Says what must be drawn: all of it when something moved, or only the banners, or nothing. */
   draw(moved: boolean, dt: number): 'move' | 'wave' | null {
     if (this.lay(dt)) moved = true;
+    if (this.post(dt)) moved = true;
     this.turning -= dt; // a second for him to turn about and settle
     if (moved || this.turning > 0) { this.pose(dt); return 'move'; }
     // Standing still, only the banner moves, a few times a second, and only where it can be seen.

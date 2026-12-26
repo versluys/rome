@@ -39,6 +39,9 @@ SPEC = {
     "news.battle": {"files": (2, 2), "seconds": (1.5, 3), "lufs": -20, "phone": 40, "kbps": 80},
     "news.good":   {"files": (2, 2), "seconds": (1, 2.5), "lufs": -21, "phone": 40, "kbps": 80},
     "news.bad":    {"files": (2, 2), "seconds": (1, 2.5), "lufs": -21, "phone": 40, "kbps": 80},
+    # The two pieces play in turn. The browser unpacks a whole piece: 45 s take 17 MB, so they stay short.
+    "music.calm":  {"files": (1, 1), "seconds": (40, 45), "lufs": -18, "phone": 40, "kbps": 80},
+    "music.travel": {"files": (1, 1), "seconds": (40, 45), "lufs": -18, "phone": 40, "kbps": 80},
 }
 LIMIT_MB = 2.5
 
@@ -442,6 +445,7 @@ DID = {
     "map.town": "Two smiths, a carpenter, carts, goats, sheep and hens laid out at a distance; two talking crowds chopped into pieces of a quarter to two fifths of a second, lowered and shuffled so that no word is left.",
     "map.wagons": "Two real carts cut up and laid three deep; four wheels, each with its own creak at the same point of every turn; slow steps of five animals; knocks of loose wood.",
     "map.oars": "Splashes, a paddle, a mooring rope and floor boards cut into single sounds and laid out as 26 oars pulling five strokes, over running water.",
+    "music": "Original score written in scripts/audio/mapmusic.py; single notes from the libraries retuned, shaped, mixed and given an echo.",
     "ui.tap": "A rim, a hide and a wood block, struck once, cut to a tenth of a second.",
     "ui.order": "A struck box, a rim and a hide drum laid on one another as one knock on a board.",
     "ui.refused": "Two dead strokes on slack hide and a box, the second lower.",

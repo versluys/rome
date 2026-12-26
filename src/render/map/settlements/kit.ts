@@ -14,21 +14,25 @@ export type Part = (typeof PARTS)[number];
 /** Parts of a mine, the same for every faction (mines.ts). */
 export type MinePart = 'cut' | 'seam' | 'adit' | 'vein' | 'frame' | 'windlass' | 'heap' | 'sluice' | 'kiln';
 /** Parts of a town that is being built, the same for every faction (works.ts). */
-export type WorkPart = 'plot' | 'bones' | 'shell' | 'cover' | 'tent' | 'band' | 'lumber' | 'hoist' | 'pole' | 'flag' | 'char' | 'smoke';
-export type AnyPart = Part | MinePart | WorkPart;
+export type WorkPart = 'plot' | 'bones' | 'shell' | 'cover' | 'tent' | 'band' | 'lumber' | 'hoist' | 'pole' | 'flag' | 'char' | 'smoke' | 'scaffold' | 'course' | 'limekiln' | 'dust';
+/** What a city builds to train, feed and arm its people (crafts.ts). The ones with a 2 are what the second level adds. */
+export type CraftPart = 'barracks' | 'barracks2' | 'range' | 'stables' | 'stables2' | 'stalls' | 'stalls2' | 'granary' | 'granary2' | 'slip' | 'foundry' | 'forge';
+export type AnyPart = Part | MinePart | WorkPart | CraftPart;
 /** Room each part takes on the ground, km: half its width and half its depth. */
 export const ROOM: Record<AnyPart, readonly [number, number]> = {
   hut: [0.5, 0.4], house: [0.66, 0.47], house2: [0.62, 0.64], hall: [1.08, 0.68], market: [1.15, 0.95], landmark: [1.45, 1.35], second: [1.35, 1.1],
   wall: [0.5, 0.15], tower: [0.34, 0.34], gate: [0.8, 0.35], plant: [0.22, 0.22], shed: [0.62, 0.44], jetty: [0.5, 0.17], ship: [0.8, 0.3], skiff: [0.36, 0.15], beacon: [0.4, 0.4],
   cut: [1.2, 1.0], seam: [1.2, 1.0], adit: [0.8, 0.9], vein: [0.8, 0.9], frame: [0.44, 0.44], windlass: [0.46, 0.32], heap: [0.6, 0.5], sluice: [0.88, 0.2], kiln: [0.42, 0.42],
   plot: [0.66, 0.47], bones: [0.66, 0.47], shell: [0.66, 0.47], cover: [0.66, 0.47], tent: [0.42, 0.46], band: [0.42, 0.46], lumber: [0.56, 0.38], hoist: [0.42, 0.46], pole: [0.2, 0.2], flag: [0.2, 0.2], char: [0.66, 0.47], smoke: [0.3, 0.3],
+  scaffold: [1.15, 0.9], course: [0.5, 0.2], limekiln: [0.42, 0.42], dust: [0.3, 0.3],
+  barracks: [1.18, 0.92], barracks2: [1.18, 0.92], range: [1.18, 0.86], stables: [1.18, 0.92], stables2: [1.18, 0.92], stalls: [1.14, 0.88], stalls2: [1.14, 0.88], granary: [1.14, 0.8], granary2: [1.14, 0.8], slip: [1.1, 0.62], foundry: [1.12, 0.86], forge: [0.92, 0.72],
 };
 type Kit = Record<Part, () => Shape>;
 
 const DARK = rgb('#4a382a'), WOOD = rgb('#8a6641'), PALE_WOOD = rgb('#b08d5f'), HULL = rgb('#6b4527'), HOLD = rgb('#3d2a1a'), FIRE = rgb('#ffb43c');
 
 /** A ship lying along x, bow east. `ends` lifts bow and stern. */
-function hull(s: Solid, len: number, beam: number, side: number, ends: number, c = HULL, rim = PALE_WOOD): void {
+export function hull(s: Solid, len: number, beam: number, side: number, ends: number, c = HULL, rim = PALE_WOOD): void {
   const n = 6, at = (i: number) => { const t = (2 * i) / n - 1; return { x: t * len, w: beam * Math.sqrt(Math.max(0, 1 - t ** 4)), y: side + ends * Math.abs(t) ** 3 }; };
   for (let i = 0; i < n; i++) {
     const a = at(i), b = at(i + 1);
@@ -58,7 +62,7 @@ function jetty(deck: Rgb, post: Rgb): Shape {
 function skiff(c = HULL): Shape { const s = new Solid(); hull(s, 0.34, 0.12, 0.09, 0.07, c); return s.out; }
 
 // ---- valley: Roman ----
-const V = { wall: rgb('#ebdfc4'), warm: rgb('#e0c49a'), roof: rgb('#a8472f'), roof2: rgb('#bd6242'), col: rgb('#fbf4e2'), stone: rgb('#c9bfa6'), pave: rgb('#d8cdb2'), gold: rgb('#e0b03e'), green: rgb('#39502f') };
+export const V = { wall: rgb('#ebdfc4'), warm: rgb('#e0c49a'), roof: rgb('#a8472f'), roof2: rgb('#bd6242'), col: rgb('#fbf4e2'), stone: rgb('#c9bfa6'), pave: rgb('#d8cdb2'), gold: rgb('#e0b03e'), green: rgb('#39502f') };
 const valley: Kit = {
   hut: () => new Solid().footing(-0.42, 0.42, -0.3, 0.3, V.stone, 0).box(-0.42, 0.42, 0, 0.3, -0.3, 0.3, V.warm).gable(-0.42, 0.42, -0.3, 0.3, 0.3, 0.55, 'x', V.roof2, V.warm).door(0, -0.3, 0.16, 0, 0.22, DARK).out,
   house: () => new Solid().footing(-0.6, 0.6, -0.42, 0.42, V.stone).box(-0.58, 0.58, 0, 0.42, -0.4, 0.4, V.wall).gable(-0.58, 0.58, -0.4, 0.4, 0.42, 0.72, 'x', V.roof, V.wall, 0.07)
@@ -108,9 +112,9 @@ const valley: Kit = {
 };
 
 // ---- southland: Persian and Arabian ----
-const S = { sand: rgb('#dcb878'), white: rgb('#fbf3df'), top: rgb('#efdcae'), dome: rgb('#fffaf0'), gold: rgb('#eab02f'), shade: rgb('#7a4f28'), mud: rgb('#cfa566'), cloth: rgb('#f3bd2e'), palm: rgb('#5d7a34'), trunk: rgb('#8a6a42') };
+export const S = { sand: rgb('#dcb878'), white: rgb('#fbf3df'), top: rgb('#efdcae'), dome: rgb('#fffaf0'), gold: rgb('#eab02f'), shade: rgb('#7a4f28'), mud: rgb('#cfa566'), cloth: rgb('#f3bd2e'), palm: rgb('#5d7a34'), trunk: rgb('#8a6a42') };
 /** A flat roof with a low rim round it. */
-const flatRoof = (s: Solid, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, c: Rgb) => {
+export const flatRoof = (s: Solid, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, c: Rgb) => {
   const t = 0.05, h = 0.07;
   return s.box(x0, x1, y0, y1, z0, z1, c, S.top).box(x0, x1, y1, y1 + h, z0, z0 + t, c).box(x0, x1, y1, y1 + h, z1 - t, z1, c).box(x0, x0 + t, y1, y1 + h, z0 + t, z1 - t, c).box(x1 - t, x1, y1, y1 + h, z0 + t, z1 - t, c);
 };
@@ -178,9 +182,9 @@ const southland: Kit = {
 };
 
 // ---- cascadia: pre-Viking timber ----
-const C = { log: rgb('#865f3a'), plank: rgb('#a87c45'), roof: rgb('#8d8069'), moss: rgb('#788a4f'), pale: rgb('#c8a673'), gold: rgb('#f0b92f'), stone: rgb('#8f8d82'), bank: rgb('#74744a'), door: rgb('#241a12'), green: rgb('#3e7a4b') };
+export const C = { log: rgb('#865f3a'), plank: rgb('#a87c45'), roof: rgb('#8d8069'), moss: rgb('#788a4f'), pale: rgb('#c8a673'), gold: rgb('#f0b92f'), stone: rgb('#8f8d82'), bank: rgb('#74744a'), door: rgb('#241a12'), green: rgb('#3e7a4b') };
 /** The two roof boards that cross above a gable end. `along`: the way the ridge runs. */
-function horns(s: Solid, x: number, z: number, y: number, r: number, along: 'x' | 'z', c = C.pale): void {
+export function horns(s: Solid, x: number, z: number, y: number, r: number, along: 'x' | 'z', c = C.pale): void {
   for (const k of [-1, 1]) {
     const at = (w: number, h: number): P3 => (along === 'x' ? [x, y + h, z + k * w] : [x + k * w, y + h, z]);
     s.face([at(-r * 0.6, -r), at(-r * 0.6 - 0.06, -r + 0.06), at(r * 0.55, r + 0.03), at(r * 0.55 + 0.06, r - 0.03)], c, along === 'x' ? [0, y, z] : [x, y, 5]);
@@ -251,7 +255,7 @@ const cascadia: Kit = {
 };
 
 // ---- basin: Greek and Macedonian ----
-const B = { wall: rgb('#fbfaf4'), stone: rgb('#d9d8cf'), rock: rgb('#a39f92'), roof: rgb('#54747f'), roof2: rgb('#668a92'), blue: rgb('#22a3a1'), black: rgb('#2a2f36'), pave: rgb('#e6e3d8'), gold: rgb('#d9b04a'), olive: rgb('#7f8c62') };
+export const B = { wall: rgb('#fbfaf4'), stone: rgb('#d9d8cf'), rock: rgb('#a39f92'), roof: rgb('#54747f'), roof2: rgb('#668a92'), blue: rgb('#22a3a1'), black: rgb('#2a2f36'), pave: rgb('#e6e3d8'), gold: rgb('#d9b04a'), olive: rgb('#7f8c62') };
 const basin: Kit = {
   hut: () => new Solid().footing(-0.4, 0.4, -0.3, 0.3, B.rock, 0).box(-0.4, 0.4, 0, 0.32, -0.3, 0.3, B.wall).gable(-0.4, 0.4, -0.3, 0.3, 0.32, 0.45, 'x', B.roof2, B.wall).door(0.05, -0.3, 0.16, 0, 0.23, B.blue).out,
   // A two-floor wing beside a low one, with a walled yard in front.

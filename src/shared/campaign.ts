@@ -651,6 +651,8 @@ export interface CampaignEvent {
   readonly caravan?: number;
   /** For `works` (#352): a building stands, a place that was taken lost some, or a place has grown. */
   readonly works?: 'stands' | 'lost' | 'grown';
+  /** For `works` `lost`: the towns that fell with `place` and lost buildings too. The line names them. */
+  readonly also?: readonly PlaceId[];
   /** For `town` (#316): a town was begun, stands now, or was destroyed while it was being built. */
   readonly town?: 'begun' | 'stands' | 'lost';
   readonly fate?: 'sets out' | 'arrives' | 'turns back' | 'taken' | 'raided' | 'sunk';
