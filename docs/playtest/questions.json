@@ -1652,7 +1652,9 @@
           "id": "worth",
           "type": "scale",
           "ref": "changed.0",
-          "text": "Is arming your men worth the taps and the coin?"
+          "text": "Is arming your men worth the taps and the coin?",
+          "low": "Not at all: I would rather buy more men",
+          "high": "Very much: I want it for every unit"
         }
       ]
     },
