@@ -25,6 +25,7 @@ import type { CaravanLayer } from './caravans';
 import type { SeaFight } from './sea-fight';
 import { shipModel, type ShipModel } from './ship-model';
 import type { TradeRoadLayer } from './trade-roads';
+import type { TraderLayer } from './traders';
 
 /** Each faction's hero, the foot soldier Art made its sign: Legionary, Torcbearer, Ward Shield and Sun Axe (Eric, Dec 24: heroes on the map, not only the standards). */
 const FIGURE: Readonly<Record<FactionCode, FigureId>> = { valley: 'heavy', cascadia: 'hc_torc', basin: 'cl_ward', southland: 'al_axe' };
@@ -315,6 +316,8 @@ export interface FigureMaker {
   /** The caravans of the tin road and its roads (#257). Each is loaded when there is one to show. */
   readonly caravans?: () => Promise<CaravanLayer>;
   readonly roads?: () => Promise<TradeRoadLayer>;
+  /** The ships that caravans go to sea in (#316). */
+  readonly traders?: () => Promise<TraderLayer>;
 }
 /** Load the figures, and make armies of any faction with them. */
 export async function armyMaker(ctx: MapContext): Promise<FigureMaker> {
@@ -328,7 +331,8 @@ export async function armyMaker(ctx: MapContext): Promise<FigureMaker> {
   };
   return Object.assign(make, { fight: async (...a: Parameters<NonNullable<FigureMaker['fight']>>) => { const m = await import('./sea-fight'); kit ??= new Kit(ctx); return new m.SeaFight(ctx, x => kit!.lit(x), ...a); },
     caravans: async () => { const m = await import('./caravans'); kit ??= new Kit(ctx); return m.caravanLayer(ctx, x => kit!.lit(x), kit.flat); },
-    roads: async () => new (await import('./trade-roads')).TradeRoadLayer(ctx) });
+    roads: async () => new (await import('./trade-roads')).TradeRoadLayer(ctx),
+    traders: async () => { const m = await import('./traders'); kit ??= new Kit(ctx); return new m.TraderLayer(ctx, x => kit!.lit(x)); } });
 }
 
 /** Load the figures and make one army for each faction. A faction whose man is missing gets his banner alone. */

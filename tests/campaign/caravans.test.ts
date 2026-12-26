@@ -74,7 +74,7 @@ describe('an army in the way', () => {
     expect(api.trade!.caravans(g.s).get(at.id)).toMatchObject({ mine: false, hex: '10,0' });
     g.do(end);
     expect(on(g).some(c => c.id === at.id)).toBe(false);
-    expect(said(g)[0]).toBe(`The ${g.army('valley').name} takes a caravan of Tallas in the Seat southland region. Its 4 tin goes to Seat valley.`);
+    expect(said(g)[0]).toBe(`The ${g.army('valley').name} takes a caravan of Almadena bound for Tallas in the Seat southland region. Its 4 tin goes to Seat valley.`);
     expect(tin(g, 'capital:r-valley')).toBe(had + 4);
     expect(tin(g, 'capital:r-basin')).toBe(0);
   });

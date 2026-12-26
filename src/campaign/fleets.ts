@@ -5,8 +5,9 @@ import type { FactionCode } from '../shared/hexmap';
 import { neighbours } from '../shared/march';
 import { armyById, enemies, inOrder, isGeneral, men, menOf, withArmy, withoutArmy } from './armies';
 import { draw, pay } from './economy';
-import type { Land } from './land';
+import type { Land, Place } from './land';
 import { noWay, walk } from './marching';
+import { arm, bronzeAt } from './metal';
 import type { News } from './news';
 import { garrisonOf, holderOf, mayTake, take, withPlayer } from './places';
 import { newArmy, pick, tooMany } from './ranks';
@@ -85,14 +86,19 @@ export function canBuild(l: Land, s: CampaignState, p: Port, t: string): true | 
   if (shutIn(l, s, p)) return 'An enemy lies before the harbor.';
   if (onStocks(s, p).length >= p.slots) return `${p.name} can build no more at a time.`;
   if (coin < type.coin) return `It costs ${type.coin} coin, and you have ${coin}.`;
-  return ready >= type.men || `It takes ${type.men} men, and the region has ${ready}.`;
+  if (ready < type.men) return `It takes ${type.men} men, and the region has ${ready}.`;
+  // Men first: no bronze would help an island that has not the men.
+  const yard = yardOf(l, p), has = type.bronze ? bronzeAt(l, s, yard) : 0;
+  return has >= (type.bronze ?? 0) || `It takes ${type.bronze} bronze, and ${yard.name} can draw on ${has}.`;
 }
-/** Coin and men are paid, and the ship is laid down. Ask `canBuild` first. */
+/** The capital of a harbor's region. Its stores, and those it can draw on, arm the ships. */
+const yardOf = (l: Land, p: Port): Place => l.places.find(x => x.kind === 'capital' && x.region === p.region)!;
+/** Coin, men and bronze are paid, and the ship is laid down. Ask `canBuild` first. */
 export function layKeel(l: Land, s: CampaignState, p: Port, t: string): CampaignState {
   const f = holds(s, p), type = shipType(t), used = new Set([...(s.fleets ?? []).flatMap(x => x.ships), ...(s.shipyards ?? [])].map(x => x.name)), base = `${p.name} ${type.label}`;
   let name = base;
   for (let i = 2; used.has(name); i++) name = `${base} ${i}`;
-  const paid = draw(l, pay(s, f, -type.coin), p.region, type.men, f);
+  const paid = draw(l, arm(l, pay(s, f, -type.coin), yardOf(l, p), type.bronze ?? 0), p.region, type.men, f);
   return withYards({ ...paid, nextId: s.nextId + 1 }, [...(s.shipyards ?? []), { id: s.nextId, faction: f, harbor: p.id, t, name, ready: s.turn + type.turns }]);
 }
 
