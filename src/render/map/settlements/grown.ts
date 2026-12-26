@@ -24,7 +24,7 @@ export interface City extends CityLife { /** `capital:<region>` or `town:<id>` *
 /** The shapes of a building (crafts.ts), the first level's first. */
 const PARTS: Readonly<Record<Craft, readonly CraftPart[]>> = { barracks: ['barracks', 'barracks2'], range: ['range'], stables: ['stables', 'stables2'], market: ['stalls', 'stalls2'], granary: ['granary', 'granary2'], shipyard: ['slip'], foundry: ['foundry', 'foundry2'], forge: ['forge', 'forge2'] };
 /** In the order in which they pick their ground. A shipyard stands at the harbor (harbor.ts). */
-const ON_LAND: readonly Craft[] = ['foundry', 'forge', 'barracks', 'market', 'stables', 'granary', 'range'];
+const ON_LAND: readonly Craft[] = ['forge', 'foundry', 'barracks', 'market', 'stables', 'granary', 'range'];
 /** These need room or make smoke, so they would rather stand outside a wall. */
 const OUTSIDE: ReadonlySet<Craft> = new Set(['stables', 'range', 'foundry', 'forge']);
 /** That a city makes bronze and arms is to be seen from afar (#359): its smiths choose first, stand at one of its sides where nothing hides them, and are drawn this much larger, by the size of the place. */
