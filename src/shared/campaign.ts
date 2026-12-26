@@ -537,6 +537,62 @@ export interface KitOffer {
   readonly ok: true | string;
 }
 
+// ---- The whole supply chain of the realm (#359; Eric, Dec 25: "view the entire known supply chain and where I have capabilities and gaps"). ----
+
+/** A mine he knows of. His own, and others' only where he has seen the place or the hex. */
+export interface SupplyMine {
+  /** The ore site's id in ResourcesFile. */
+  readonly site: string; readonly name: string; readonly hex: string;
+  readonly metal: 'copper' | 'tin' | 'iron';
+  readonly major: boolean;
+  /** Who has its metal now. */
+  readonly by: FactionCode;
+  /** Where its metal is taken, and how much a turn. Only for his own. */
+  readonly to?: PlaceId; readonly gives?: number;
+}
+/** One foundry or forge of his, standing or going up. */
+export interface SupplyWorks {
+  readonly place: PlaceId; readonly building: 'foundry' | 'forge';
+  /** 0 while the first level goes up. */
+  readonly level: 0 | 1 | 2; readonly turnsLeft?: number;
+  readonly makes: Goods; readonly uses: Goods;
+  /** Why it makes less than it could next turn, or nothing, in plain words. */
+  readonly why?: string;
+}
+/** One good, over all his cities. All but `now` and `coming` are for a turn, as things stand. */
+export interface SupplyGood {
+  readonly good: Good;
+  readonly now: number; readonly coming: number;
+  readonly mined: number; readonly made: number;
+  /** What his foundries and forges take of it. */
+  readonly used: number;
+  /** For how many turns the stores last when nothing comes in. Missing when nothing uses it. */
+  readonly lasts?: number;
+}
+/** Something that is missing, or that hangs on one thread. */
+export interface SupplyGap {
+  /**
+   * `source`: he mines none of a metal and nobody brings it. `works`: metal or need, and no foundry or forge for it. `idle`: one stands
+   * still. `thread`: all of it comes by one road, one seller or one mine. `men`: men could be armed, and nothing reaches them.
+   */
+  readonly kind: 'source' | 'works' | 'idle' | 'thread' | 'men';
+  readonly good: Good;
+  /** What is wrong, and what would mend it: one short sentence each, in plain words, with numbers he can check. */
+  readonly text: string; readonly mend: string;
+  /** Where to go for it. */
+  readonly place?: PlaceId; readonly hex?: string;
+}
+export interface SupplyView {
+  readonly mines: readonly SupplyMine[];
+  readonly works: readonly SupplyWorks[];
+  /** In the order copper, tin, iron, bronze, arms, armor. */
+  readonly goods: readonly SupplyGood[];
+  /** The worst first, and few: at most six. Empty means the chain is whole. */
+  readonly gaps: readonly SupplyGap[];
+  /** His units in armies and cities, generals left out: all of them, and how many carry arms and armor. */
+  readonly men: { readonly units: number; readonly arms: number; readonly armor: number };
+}
+
 /** One of the player's own places and the region round it. */
 export interface CityView {
   readonly place: PlaceId;
@@ -801,6 +857,8 @@ export interface TradeApi {
   buying(s: CampaignState): boolean;
   /** Why none of his cities will send for metal at the end of this turn, in plain words. Undefined when one will, or when none of his men need bronze. */
   idle(s: CampaignState): string | undefined;
+  /** The whole chain from mine to men, as he knows it (#359). Tells nothing the fog of war hides. May be missing, as `settling` may. */
+  chain?(s: CampaignState): SupplyView;
   /** For each other faction: whether he sells to it and it to him, and what a load of tin or copper costs now, metal and freight together. */
   partners(s: CampaignState): readonly { readonly faction: FactionCode; readonly sells: boolean; readonly buys: boolean; readonly prices: Goods; readonly why?: string }[];
 }
