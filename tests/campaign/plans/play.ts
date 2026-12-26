@@ -13,7 +13,7 @@ import type { FactionCode } from '../../../src/shared/hexmap';
 import { land } from '../tin';
 import { realWorld } from '../world';
 
-/** `none` never builds. `repair` only builds up again what a capture broke. The others repair too, and then put markets first, barracks, ranges and stables near the front first, or by turns the one and the other. `granary` puts granaries first. */
+/** `none` never builds. `repair` only gives large capitals and those at the front their barracks and range back. The others do that too, and besides build only markets, only barracks, ranges and stables at the front, only granaries, or in `mixed` the quickest markets, then the front, then other markets. */
 export type Plan = 'none' | 'repair' | 'markets' | 'troops' | 'mixed' | 'granary';
 export const PLANS: readonly Plan[] = ['none', 'repair', 'markets', 'troops', 'mixed', 'granary'];
 export interface Row {
@@ -24,7 +24,8 @@ export interface Row {
   built: Record<string, number>; spent: number; took: number; lost: number; fought: number; hungry: number; ms: number; worst: number;
 }
 
-const HOLD = 0.6, KEEP = 300, FRONT = 14, FRONTS = 4, SOON = 30, QUICK = 14;
+/** Of his coin he puts at most HOLD into buildings in a turn, and keeps KEEP. A market has to pay for itself in SOON turns, and QUICK ones come before all else in the mixed plan. The front: the FRONTS capitals nearest to somebody else's, at most FRONT hexes away. */
+const HOLD = 0.5, KEEP = 300, FRONT = 14, FRONTS = 3, SOON = 20, QUICK = 12;
 const worth = (us: readonly CampaignUnit[]): number => us.reduce((n, u) => n + (u.men * typeOf(u.t).val * (SETTLE_WORTH[u.t] ?? 100)) / 100, 0);
 const kindOf = (t: string): 'foot' | 'horse' | 'shot' => { const { cls } = typeOf(t); return cls === 'inf' ? 'foot' : cls === 'cav' ? 'horse' : 'shot'; };
 const SHARE = { foot: 50, horse: 25, shot: 25 } as const;
@@ -54,22 +55,21 @@ export function play(plan: Plan, player: FactionCode, seed: number, turns = 40):
     for (const p of held()) for (const { building, level, next } of engine.city(s, p.id)!.buildings!) {
       if (!next || next.ok !== true) continue;
       const it = { place: p.id, building, coin: next.coin, level: next.level }, troops = building === 'barracks' || building === 'range' || building === 'stables';
-      if (kind === 'repair' && p.kind === 'capital' && !level && (building === 'barracks' || building === 'range')) out.push({ ...it, rank: building === 'barracks' ? 0 : 1 });
+      if (kind === 'repair' && (p.size! >= 4 || near.includes(p)) && p.kind === 'capital' && !level && (building === 'barracks' || building === 'range')) out.push({ ...it, rank: building === 'barracks' ? 0 : 1 });
       if (kind === 'markets' && building === 'market') { const back = next.coin / Math.max(1, marketCoin(land, s, p, next.level) - (level ? marketCoin(land, s, p, 1) : 0)) + next.turns; if (back <= most) out.push({ ...it, rank: back }); }
       if (kind === 'granary' && building === 'granary' && p.kind === 'capital') out.push({ ...it, rank: next.coin });
       if (kind === 'troops' && troops && near.includes(p)) out.push({ ...it, rank: next.level * 100 + front(p) });
     }
     return out.sort((a, b) => a.rank - b.rank || (a.place < b.place ? -1 : 1));
   };
-  let turn = 0;
   const build = (): void => {
     if (plan === 'none') return;
     let left = Math.floor(purse() * HOLD);
     for (;;) {
-      const [m, t] = [() => wishes('markets'), () => wishes('troops')], order = plan === 'markets' ? [m, t] : plan === 'troops' ? [t, m] : plan === 'mixed' ? (turn % 2 ? [t, m] : [() => wishes('markets', QUICK), t, m]) : plan === 'granary' ? [() => wishes('granary'), m, t] : [];
+      const [m, t] = [() => wishes('markets'), () => wishes('troops')], order = plan === 'markets' ? [m] : plan === 'troops' ? [t] : plan === 'mixed' ? [() => wishes('markets', QUICK), t, m] : plan === 'granary' ? [() => wishes('granary')] : [];
       const all = [() => wishes('repair'), ...order];
       let done = false;
-      for (const f of all) { const w = f().find(x => x.coin <= left && purse() - x.coin >= KEEP); if (w && go({ kind: 'erect', place: w.place, building: w.building })) { left -= w.coin; row.spent += w.coin; const k = `${w.building} ${w.level}`; row.built[k] = (row.built[k] ?? 0) + 1; turn++; done = true; break; } }
+      for (const f of all) { const w = f().find(x => x.coin <= left && purse() - x.coin >= KEEP); if (w && go({ kind: 'erect', place: w.place, building: w.building })) { left -= w.coin; row.spent += w.coin; const k = `${w.building} ${w.level}`; row.built[k] = (row.built[k] ?? 0) + 1; done = true; break; } }
       if (!done) return;
     }
   };

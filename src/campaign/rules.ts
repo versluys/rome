@@ -176,14 +176,14 @@ export const STARTS: Readonly<Record<'capital' | 'town', readonly (readonly [Set
 };
 /** Coin and turns of each building, for level 1 and level 2. */
 export const BUILD: Readonly<Record<Building, readonly (readonly [coin: number, turns: number])[]>> = {
-  barracks: [[300, 2], [700, 4]], range: [[300, 2]], stables: [[400, 3], [700, 4]], market: [[400, 3], [700, 4]], granary: [[300, 2], [600, 3]], shipyard: [[500, 4]],
+  barracks: [[250, 2], [500, 3]], range: [[200, 2]], stables: [[300, 2], [500, 3]], market: [[350, 3], [600, 4]], granary: [[250, 2], [450, 3]], shipyard: [[400, 3]],
 };
 /** Levels a place has room for, by its size. */
 export const ROOM: Readonly<Record<'capital' | 'town', Readonly<Record<SettlementSize, number>>>> = { capital: { 1: 2, 2: 3, 3: 5, 4: 8, 5: 10 }, town: { 1: 2, 2: 3, 3: 4, 4: 5, 5: 6 } };
 /** A town builds no higher than this. */
 export const TOWN_LEVEL = 1;
 /** What a market brings on top, in a hundred of all the coin its place gives, at level 1 and 2. */
-export const MARKET_PERCENT = [30, 60] as const;
+export const MARKET_PERCENT = [35, 75] as const;
 /** Grain that can be stored on top, at level 1 and 2. */
 export const GRANARY_MORE = [150, 350] as const;
 /** Squadrons more that a harbor builds at a time. */

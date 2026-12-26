@@ -220,6 +220,15 @@ describe('what they do', () => {
     expect(view(v, named('Morro'), 'shipyard').next!.level).toBe(1);
   });
 
+  it('the shipyard of a capital has nothing to do once a town is founded at its harbor', () => {
+    const s = start('cascadia'), p = sitesOf(land).find(x => x.id === 'multnomah')!, m = at(`capital:${p.region}`), own = new Game(api, withBuilt(rich(s), m, { ...startOf(m), shipyard: 1 }));
+    const slots = (g: Game): number => api.sea!.harbors(g.s).find(h => h.id === p.id)!.slots, was = slots(own);
+    expect(view(own, m, 'shipyard')).toMatchObject({ does: `Builds 1 more squadron at a time in ${p.name}.`, next: null });
+    const g = new Game(api, { ...own.s, towns: { ...own.s.towns, [p.id]: 'cascadia' }, founded: { [p.id]: { by: 'cascadia', ready: 1 } } });
+    expect(slots(g)).toBe(was - 1);
+    expect(view(g, m, 'shipyard')).toMatchObject({ level: 1, does: 'Its harbor belongs to a town now.', next: null });
+  });
+
   it('losses are made up where the type is trained, and the guard in any capital', () => {
     const g = game(), a = g.army('valley'), general = a.units.find(u => typeOf(u.t).cls === 'cap')!, worn = a.units.filter(u => u === general || u.t === 'heavy').map(u => ({ ...u, men: Math.ceil(u.men / 2) }));
     g.s = withBuilt(put(g.s, a.id, { hex: FRESNO.hex, units: worn }), FRESNO, { range: 1 });

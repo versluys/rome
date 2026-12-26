@@ -286,15 +286,16 @@ All in a hundred of what normal gives. High taxes therefore also drain a region 
 - **Who.** Each faction trains only the types of its own list (`START_LIST`). All eight types of Tallas are in its list. The general's guard is not recruited.
 - **Where.**
 
-| Place | Trains | At a time | 
+| Place | Trains when a campaign begins | At a time |
 |---|---|---|
 | Capital of size 3 | archers, skirmishers, plain foot | 1 |
 | Capital of size 4 | all | 2 |
 | Capital of size 5 | all | 3 |
-| Town of size 2 or 3 | the cheapest foot that is not the best | 1 |
-| Town of size 1 | nobody | 0 |
+| Town of size 2 or 3 | plain foot | 1 |
+| Town of size 1 | nobody | 0, and 1 once it has something to train in |
 
-- **The best foot** is the foot with the highest fighting value a man (`val`): Heavy Infantry, Torcbearers, Sun Axes. It and all horse need a capital of size 4. Almadena has only one, its seat.
+- **What a place trains** follows from its buildings since #352, see "Buildings". The table is what they allow at the start.
+- **The best foot** is the foot with the highest fighting value a man (`val`): Heavy Infantry, Hinge Guards, Sun Axes, Torcbearers. It needs barracks of level 2.
 - **How long.** Archers and skirmishers 1 turn, plain foot 2, the best foot and horse 3. The unit joins the garrison of the place when the turn begins, and marches when it is called out.
 - **Coin and men are paid at once.** `cancel` in the same turn gives all of it back. Later the men come back and the coin does not.
 - **Nobody trains there** while an army of another faction stands in the place or in the hex next to it. Training that has begun goes on.
@@ -438,7 +439,8 @@ Before the books are closed at the end of a turn (`src/campaign/treasurer.ts`), 
 3. **He makes up losses** of units in his cities.
 4. **He fills the garrisons** of the capitals he holds up to what such a place starts with, those he has taken among them.
 5. **He trains what his armies are short of:** first his two armies of the start, then a third as big as the main one. At his seat first, then at his border post, then in his largest capitals. He stops when the grain he has to buy for all of them would cost more than 40 in 100 of the coin that comes in.
-6. **Men over the garrison come out as an army** once there are 200, as before, and go to their post. Two armies of his in one of his cities become one, as long as it has no more units than his main army started with.
+6. **He repairs** what a capital lost when it was taken, with what coin is left: see "Buildings".
+7. **Men over the garrison come out as an army** once there are 200, as before, and go to their post. Two armies of his in one of his cities become one, as long as it has no more units than his main army started with.
 
 ## The list of forces
 
@@ -689,7 +691,7 @@ Spiral 5 (#316). Eric, Dec 25: "Found new towns. Land men at a harbor without a 
 
 ## Buildings
 
-Issue #352. Eric, Dec 25: "in RTW the cities would build features like barracks, foundries, etc to improve the capabilities", and to the proposal: "All three parts, buildings first, and knock them down one if captured". This is the first part. City growth and better troops follow.
+The rules are in `src/campaign/built.ts` (what stands, and what a capture leaves) and `src/campaign/buildings.ts` (who trains what, the orders, the panel). Issue #352. Eric, Dec 25: "in RTW the cities would build features like barracks, foundries, etc to improve the capabilities", and to the proposal: "All three parts, buildings first, and knock them down one if captured". This is the first part. City growth and better troops follow.
 
 - **A building decides who trains what,** and no longer the size of a city.
 
@@ -698,16 +700,21 @@ Issue #352. Eric, Dec 25: "in RTW the cities would build features like barracks,
 | Barracks | 2 | 1: plain foot. 2: also the best foot of the faction |
 | Range | 1 | Archers and skirmishers |
 | Stables | 2 | 1: light horse. 2: also heavy horse |
-| Market | 2 | More coin from the place |
+| Market | 2 | More coin from the place: a share of all it gives, so it is worth most where a city is rich |
 | Granary | 2 | More grain can be stored |
-| Shipyard | 1 | One more squadron at a time in the harbor the place holds |
+| Shipyard | 1 | One more squadron at a time in each harbor the place holds |
 
 - **At the start** every place has what it needs to train what it trained before this rule: a capital of size 3 barracks 1 and a range, one of size 4 or 5 barracks 2, a range and stables 2, a town of size 2 or 3 barracks 1. Towns of size 1 and founded towns have nothing. An older save counts as this.
 - **Room.** A place has room for so many levels, by its size, and a town goes no higher than level 1. So a small capital can become a place that trains the best foot or horse, but not one that does everything. That is the choice.
-- **How many it trains at a time** stays with the size, except that a town of size 1 with barracks or a range trains one.
-- **One at a time** in each place. Coin is paid when it begins. `abandon` in the same turn gives it back, later not. Nobody builds with an enemy at the gate, but what has begun goes on.
-- **Captured.** Whoever takes a place finds every building one level lower, and a building of level 1 is gone (Eric, Dec 25). What was going up is lost, and its coin. This holds for every way a place changes hands, also for towns that fall with their capital, and for a place that is taken back.
-- **The other factions** build nothing new until Phase 5 gives them reasons. They do rebuild what a place began the campaign with, or a capital that was taken twice would never train a man again.
+- **How many it trains at a time** stays with the size, except that a town of size 1 with barracks, a range or stables trains one.
+- **Whose troops.** Which types a level trains is asked for the faction that holds the place now. Aquilar and Morivik have no heavy horse, so they need no stables of level 2. Almadena has nothing but heavy horse, so her stables of level 1 train nobody yet, and the panel says so.
+- **No level is offered that would do nothing** for the holder: no second level of stables for Aquilar, no stables in a town of Almadena, and no shipyard without a harbor. The panel then shows no next level. Barracks of level 2 stay with the capitals, because a town stops at level 1.
+- **The shipyard** goes with the harbor. A town holds the one that belongs to it, and the capital every other harbor of its region: Carquinez and Bodega are both Solano's. When a town is founded at the capital's harbor, the capital's shipyard has nothing left to do.
+- **One at a time** in each place. Coin is paid when it begins. It stands at the start of a turn, after the books of the old one are closed, so a market pays from the end of its first turn on. `abandon` in the same turn gives it back, later not. Nobody builds with an enemy at the gate, but what has begun goes on.
+- **Captured.** Whoever takes a place finds every building one level lower, and a building of level 1 is gone (Eric, Dec 25). What was going up is lost, and its coin. This holds for every way a place changes hands, also for towns that fall with their capital, and for a place that is taken back. It is done where training is lost too (`fallen` in `src/campaign/economy.ts`), which looks at who held what before and after, so no way can be forgotten.
+- **What he is told** of it is one line, after the one that says who took the place: "The sack of Yuba destroys its range and leaves its barracks and stables a level lower. Empire lost buildings too." Work that a capture ends he is told of only when it was his own. Of places that two others take from each other he hears nothing about buildings.
+- **The other factions** build nothing new until Phase 5 gives them reasons. They do rebuild what a capital began the campaign with, or one that was taken twice would never train a man again: one work a turn for each faction, in the order in which it trains its men, first levels first, and only with 600 coin left over after its men and two turns of bread (`rebuild` in `src/campaign/buildings.ts`). They leave their towns alone, because they train nobody there.
+- **In the state** (`built`, `works`) are only places that are no longer as they began, so a campaign in which nobody builds and nothing is taken is the same as before.
 - **No walls:** measured battles show that a wall hardly changes who wins.
 
 ## Settling a battle
