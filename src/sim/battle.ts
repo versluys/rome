@@ -2132,7 +2132,7 @@ export const SIM = (() => {
           const front = dot > 0.2 && best.state !== 'rout';
           const def = (p.ap ? E.arm * 0.5 : E.arm) + (front ? E.shd + Fd.mFront : 0) + (best.state !== 'rout' ? Fd.mAll : 0);
           const pr = Math.max(0.04, Math.min(0.9, 0.55 + (p.atk - def) * 0.06)) * S.kMissile
-            * (best.job ? siege.cover(best) : 1) * p.u.K.shot * (p.ap ? (1 + best.u.K.hurt) / 2 : best.u.K.hurt); // better arms and armor; a javelin goes through half of it (#359)
+            * (S.siege ? siege.lee(best) : 1) * p.u.K.shot * (p.ap ? (1 + best.u.K.hurt) / 2 : best.u.K.hurt); // better arms and armor; a javelin goes through half of it (#359)
           best.u.fire += 1;
           if (rnd() < pr) { kill(best, p.u); S.proj.splice(i, 1); continue; }
         }
@@ -3024,13 +3024,13 @@ export const SIM = (() => {
   // The rules are in siege.ts, what the computer does in siege-ai.ts. This is all they get from here.
   const lent = { S: () => S, half: () => HALF, rnd, H, event, kill, halt, told, moveAnchor, moveTo, holdLine, halfDepth, unitWidth, fitGate, unitAmmo, query, orderAttack, standing, giveCharge, clampXY,
     ground: (x, z, dx, dz) => (S.land ? slopePace(gradeAt(S.land, x, z, dx, dz)) * (wetAt(S.land, x, z) ? FORD_PACE : 1) : 1), way: rollWay };
-  const siege = siegeRules(lent), mind = siegeMind(lent, siege), { orderSiege, orderBreach, orderFire, orderDrop } = siege;
+  const siege = siegeRules(lent), mind = siegeMind(lent, siege), { orderSiege, orderBreach, orderFire, orderDrop, orderLight } = siege;
 
   // ---------- order log and replay ----------
   // Every order a player gives goes through issue(), which stamps it with the current tick.
   // Replaying the log from the same seed reproduces the battle exactly.
   const ORDER_FNS = { orderMove, orderAttack, orderHalt, orderNextWave, setRun, setFire, setSkirm, setGuard, setLoose,
-    setSpecial, setWidth, turnUnits, setGroup, applyPreset, captainRally, start, setAI, orderPlace, orderSiege, orderBreach, orderFire, orderDrop };
+    setSpecial, setWidth, turnUnits, setGroup, applyPreset, captainRally, start, setAI, orderPlace, orderSiege, orderBreach, orderFire, orderDrop, orderLight };
   const isUnit = a => a && typeof a === 'object' && Array.isArray(a.soldiers);
   function encode(a) {
     if (Array.isArray(a)) return { units: a.map(u => u.id) };
@@ -3084,7 +3084,7 @@ export const SIM = (() => {
     turnUnits: wrap('turnUnits'), setGroup: wrap('setGroup'), applyPreset: wrap('applyPreset'),
     captainRally: wrap('captainRally'), start: wrap('start'), setAI: wrap('setAI'),
     placeAt, orderPlace: wrap('orderPlace'),
-    orderSiege: wrap('orderSiege'), orderBreach: wrap('orderBreach'), orderFire: wrap('orderFire'), orderDrop: wrap('orderDrop'), siegeWork: siege.siegeWork, wallPiece: siege.wallPiece,
+    orderSiege: wrap('orderSiege'), orderBreach: wrap('orderBreach'), orderFire: wrap('orderFire'), orderDrop: wrap('orderDrop'), orderLight: wrap('orderLight'), siegeWork: siege.siegeWork, wallPiece: siege.wallPiece,
     get S() { return S; },
   };
 })();

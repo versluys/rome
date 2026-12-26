@@ -2,7 +2,7 @@
 //
 // battle.ts calls this file from a few places, and only in a battle with `BattleConfig.siege`. Without one nothing here runs and no
 // random number is drawn, so every other battle stays the same to the last bit. What the computer does with it is in siege-ai.ts.
-import type { BreachView, EngineView, GateState, GateView, SiegeSpec, SiegeTarget, SiegeWork, Side, UnitType, Wall } from '../shared/battle';
+import type { BreachView, EngineView, GateState, GateView, SiegeSpec, SiegeTarget, SiegeWork, Side, TunnelView, UnitType, Wall } from '../shared/battle';
 import { atan2, cos, hypot, PI, sin } from './dmath';
 import { blocked, clip, gateDepth, gateSide, nearWall, pieceAt, route, siegeNav, walk, WALL_CLEAR, without, type Gate, type Nav } from './walls';
 
@@ -27,7 +27,9 @@ export const FALL_NEAR = 5, FALL_KILLS = 0.35;
  * The watch above the gate drops stones on enemies within STONE_DEEP metres of it, one every STONE_EVERY seconds on average, STONE_FALL seconds in the air. A stone
  * kills the man it comes down on with STONE_KILLS, half as often under the shields of a testudo.
  */
-export const STONE_DEEP = 9, STONE_EVERY = 1.1, STONE_FALL = 1, STONE_KILLS = 0.5;
+export const STONE_DEEP = 9, STONE_EVERY = 2.4, STONE_FALL = 1, STONE_KILLS = 0.5;
+/** In the lee of a shut gate, within LEE_DEEP metres outside it, arrows from inside have to clear the wall and hit LEE times as often. */
+export const LEE_DEEP = 12, LEE = 0.5;
 /** Arrows and javelins sent at the watch keep its heads down: each counts for up to 1, less from far away, and fades over PIN_FADE seconds. From PIN_DOWN on nobody up there throws a stone. */
 export const PIN_DOWN = 15, PIN_FADE = 5, PIN_FAR = 250;
 /** Those who shoot at the watch stand this share of their range away. */
@@ -62,10 +64,21 @@ export const BURN = 8, DOWSE_MEN = 12, DOWSE_TIME = 10;
 /** Men of a sally at an engine: this many, twice as many as its own men there, set it on fire after TORCH_TIME seconds. Each of them hacks HACK of its strength away a second. */
 export const TORCH_MEN = 5, TORCH_TIME = 3, HACK = 0.15;
 
+/**
+ * The sappers. Their roof stops ROOF_AT metres before the wall, at most ROOF_ASIDE metres to the side of the piece it was sent to, and they dig from there to the middle
+ * of the piece: DIG_RATE metres a second with a full crew. Once the props burn the wall falls after PROPS seconds.
+ */
+export const ROOF_AT = 40, ROOF_ASIDE = 30, DIG_RATE = 0.15, PROPS = 60;
+/** From half of the tunnel on (HEAR_FROM) a unit of the holder's foot that stands within HEAR_NEAR metres of its end for HEAR_TIME seconds hears them. While it stays they dig at DIG_AGAINST of their pace. */
+export const HEAR_FROM = 0.5, HEAR_NEAR = 15, HEAR_TIME = 20, DIG_AGAINST = 0.5;
+/** The last eight of the crew carry earth from the roof to a heap this far to its right (metres), CARRY seconds each way. */
+export const HEAP = 8, CARRY = 7;
+
 /** The ram or the sappers' roof: what the contract shows, and what this file remembers. */
 export interface Engine extends Open<EngineView> {
   /** The unit that has it. */ u: Sq | null; /** How far the fire is put out, 0 to 1, and how long torches have been held to it. */ dowse: number; torch: number;
-  /** It stands where it works. */ there: boolean; /** The roof: where it stops, and the middle of the piece of wall it digs to. */ goal?: { x: number; z: number; tx: number; tz: number };
+  /** It stands where it works. */ there: boolean; /** The roof: where it stops, and the middle of the piece of wall it digs to. */ goal?: { x: number; z: number; tx: number; tz: number; face: number };
+  tunnel?: Open<TunnelView>; /** How long somebody has listened at the right place (seconds). */ hear: number;
 }
 
 /** Something that falls from the gate, for Render: from (x, z) to (tx, tz), thrown at `t` and down at `land`. It stays in the list for 2 seconds after that. */
@@ -154,7 +167,7 @@ export function siegeRules(B: Host) {
     const kinds: EngineView['kind'][] = []; if (Z.spec.ram) kinds.push('ram'); if (Z.spec.roof) kinds.push('roof');
     kinds.forEach((kind, i) => {
       const u = line[i] ?? line[0] ?? null, free = u && !u.tow ? u : null;
-      const e: Engine = { id: i, kind, x: g.x + (i ? 12 : -12), z: g.z, facing: facing(true), state: 'idle', unit: null, crew: 0, strength: ENGINE_FULL, full: ENGINE_FULL, fire: 0, eta: null, u: null, dowse: 0, torch: 0, there: false };
+      const e: Engine = { id: i, kind, x: g.x + (i ? 12 : -12), z: g.z, facing: facing(true), state: 'idle', unit: null, crew: 0, strength: ENGINE_FULL, full: ENGINE_FULL, fire: 0, eta: null, u: null, dowse: 0, torch: 0, there: false, hear: 0 };
       if (!free) { const [x, z] = before(160, i * 20); e.x = x; e.z = z; }
       Z.engines.push(e); if (free) { give(e, free); placed(free); }
     });
@@ -243,6 +256,7 @@ export function siegeRules(B: Host) {
   }
 
   // ---------- the ram, and the roof of the sappers ----------
+  /** Nobody works at it or can harm it any more. */
   const over = (e: Engine) => e.state === 'burned' || e.state === 'done' || e.state === 'lit';
   function give(e: Engine, u: Sq): void { if (e.u) leave(e); if (u.tow) leave(u.tow); e.u = u; e.unit = u.id; u.tow = e; man(e); }
   /** Its unit lets go of it. */
@@ -262,18 +276,26 @@ export function siegeRules(B: Host) {
   }
   /** Where a man of the crew has his place. */
   function place(s: Man): [number, number] {
-    const { e, i } = s.job!, lx = CREW_FILES[i % 4]!, lz = (Math.floor(i / 4) - 2.5) * CREW_RANK, c = cos(e.facing), n = sin(e.facing);
+    const { e, i } = s.job!;
+    if (e.tunnel && e.state === 'working' && i >= CREW - 8 && Math.floor((B.S().t + i * 2.3) / CARRY) % 2) return [e.x + cos(e.facing) * HEAP - sin(e.facing) * (i % 4 - 1.5), e.z - sin(e.facing) * HEAP - cos(e.facing) * (i % 4 - 1.5)];
+    const lx = CREW_FILES[i % 4]!, lz = (Math.floor(i / 4) - 2.5) * CREW_RANK, c = cos(e.facing), n = sin(e.facing);
     return [e.x + lx * c + lz * n, e.z - lx * n + lz * c];
   }
   /** Is he at his place, and not in a fight? */
-  const atWork = (s: Man): boolean => { if (!s.job || !s.alive || s.state !== 'form') return false; const [x, z] = place(s); return hypot(s.x - x, s.z - z) < 3; };
+  const atWork = (s: Man): boolean => { if (!s.job || !s.alive || s.state !== 'form') return false; const [x, z] = place(s); return hypot(s.x - x, s.z - z) < (s.job.e.tunnel ? HEAP + 3 : 3); };
   /** What a roof over his head leaves of the chance that an arrow or fire kills him. */
+  /** What an arrow that comes down on this man is worth: under a roof, or in the lee of the shut gate. */
+  function lee(s: Man): number {
+    if (s.job) { const c = cover(s); if (c < 1) return c; }
+    if (s.side !== 0 || the().gate.state === 'down') return 1;
+    const d = out(s.x, s.z); return d > 0 && d < LEE_DEEP && Math.abs(side(s.x, s.z)) < the().gate.width ? LEE : 1;
+  }
   const cover = (s: Man): number => (s.job && s.job.e.state !== 'burned' && hypot(s.x - s.job.e.x, s.z - s.job.e.z) < 5 ? ROOF_COVER : 1);
   function ignite(e: Engine): void { if (e.fire <= 0 && !over(e)) { e.fire = e.strength / BURN; e.dowse = 0; B.event(0, e.kind === 'ram' ? 'The ram is on fire!' : "The sappers' roof is on fire!", 'fire'); } }
   function hurt(e: Engine, by: number): void {
     if (over(e)) return;
     e.strength -= by; if (e.strength > 0) return;
-    e.strength = 0; e.state = 'burned'; e.fire = 0; e.eta = null; leave(e); B.event(0, e.kind === 'ram' ? 'The ram is lost' : "The sappers' roof is lost", 'engine');
+    e.strength = 0; e.state = 'burned'; e.fire = 0; e.eta = null; delete e.tunnel; leave(e); B.event(0, e.kind === 'ram' ? 'The ram is lost' : "The sappers' roof is lost", 'engine');
   }
   /** Rolls e toward (x, z) as fast as its crew can. True once it stands there. */
   function roll(e: Engine, x: number, z: number, face: number | null, dt: number): boolean {
@@ -290,17 +312,19 @@ export function siegeRules(B: Host) {
   const turned = (a: number, b: number, dt: number) => a + Math.max(-ENGINE_TURN * dt, Math.min(ENGINE_TURN * dt, diff(a, b)));
   function engineStep(e: Engine, dt: number): void {
     const S = B.S(), slow = (S.tick + e.id * 5) % 10 === 0;
+    if (e.state === 'lit') { props(e, dt); return; }
     if (over(e)) { if (e.u) leave(e); return; }
     // its unit is gone, or was told to fight or to do something else: the engine stands where it is
-    const u = e.u; if (u && (!ready(u) || u.order.kind === 'attack' || (u.order.kind === 'siege' && u.order.does !== 'bring'))) leave(e);
+    const u = e.u; if (u && (!ready(u) || u.order.kind === 'attack' || (u.order.kind === 'siege' && u.order.does !== 'bring') || (e.tunnel && u.order.kind === 'move'))) leave(e);
     if (e.u && slow) { man(e); let k = 0; for (const s of e.u.soldiers) if (atWork(s)) k++; e.crew = k; }
     if (!e.u && e.state !== 'ready') { e.state = 'idle'; e.eta = null; }
     if (slow) heat(e, dt * 10);
     if (e.fire > 0) { hurt(e, BURN * dt); if (over(e)) return; e.fire = e.strength / BURN; }
+    if (e.tunnel) listen(e, dt);
     if (!e.u) return;
     const o = e.u.order;
-    if (o.kind === 'siege') { if (!e.u.engaged) (e.kind === 'ram' ? ram : roof)(e, dt); }
-    else if (e.kind === 'ram' || !e.there) { // it goes where its unit goes, a little ahead of it
+    if (o.kind === 'siege' || e.tunnel) { if (!e.u.engaged) (e.kind === 'ram' ? ram : roof)(e, dt); }
+    else if (!e.tunnel) { // it goes where its unit goes, a little ahead of it
       const k = B.halfDepth(e.u) + ENGINE_AHEAD, x = e.u.cx + sin(e.u.a) * k, z = e.u.cz + cos(e.u.a) * k;
       clip(S.nav!, e.u.cx, e.u.cz, x, z, RAM_AT); e.there = false;
       if (e.u.moving || hypot(S.nav!.x - e.x, S.nav!.z - e.z) > 4) roll(e, S.nav!.x, S.nav!.z, e.u.a, dt); else { e.state = 'idle'; e.eta = null; }
@@ -326,7 +350,39 @@ export function siegeRules(B: Host) {
     e.state = 'working'; e.eta = g.eta;
     if (hands(e)) for (const s of e.u!.soldiers) if (s.job && s.alive && (B.S().tick + s.job.i) % 75 < 4) s.lunge = 1;
   }
-  function roof(e: Engine, _dt: number): void { e.state = 'idle'; }
+  function roof(e: Engine, dt: number): void {
+    const p = e.goal; if (!p) { e.state = 'idle'; e.eta = null; return; }
+    if (!e.there) { e.there = roll(e, p.x, p.z, p.face, dt); if (e.there) e.tunnel = { x: e.x, z: e.z, tx: p.tx, tz: p.tz, dug: 0, heard: false, countered: false, falls: null }; return; }
+    const T = e.tunnel!; if (T.dug >= 1) { e.state = 'ready'; e.eta = null; return; }
+    const v = DIG_RATE * hands(e) / CREW * (T.countered ? DIG_AGAINST : 1) / hypot(T.tx - T.x, T.tz - T.z);
+    e.state = 'working'; T.dug = Math.min(1, T.dug + v * dt); e.eta = v > 0 ? (1 - T.dug) / v : null;
+  }
+  /** The holder's foot near the end of the tunnel hears them, and digs against them while it stays. Three times a second. */
+  function listen(e: Engine, dt: number): void {
+    const S = B.S(), T = e.tunnel!; if ((S.tick + e.id * 5) % 10) return;
+    const at = T.dug >= HEAR_FROM && T.dug < 1 && S.units.some(u => u.side === 1 && foot(u) && ready(u) && !u.engaged && hypot(u.mx - T.tx, u.mz - T.tz) < HEAR_NEAR);
+    if (!T.heard) { e.hear = at ? e.hear + dt * 10 : 0; if (e.hear >= HEAR_TIME) { T.heard = true; B.event(1, 'Digging can be heard under the wall', 'heard'); } }
+    T.countered = T.heard && at;
+  }
+  /** The props burn. Nothing stops it. */
+  function props(e: Engine, dt: number): void {
+    const T = e.tunnel!; T.countered = false; T.falls = Math.max(0, T.falls! - dt); e.eta = T.falls;
+    if (T.falls > 0) return;
+    e.state = 'done'; e.eta = null; T.falls = null; breach(T.tx, T.tz, 'sappers');
+  }
+  function orderLight(id: number): void {
+    const S = B.S(), e = S.siege?.engines.find(k => k.id === id); if (!e || S.over || e.state !== 'ready' || !e.u || !e.crew || !e.tunnel) return;
+    e.state = 'lit'; e.fire = 0; e.tunnel.falls = PROPS; leave(e); B.event(0, 'Smoke comes out of the ground before the wall', 'smoke');
+  }
+  /** Where the roof stops for a piece of wall: straight ahead of it, but not too far to the side, on the outside. Null when it cannot get there. */
+  function digFrom(e: Engine, p: Wall): Engine['goal'] | null {
+    const N = B.S().nav!, w = hypot(p.x2 - p.x1, p.z2 - p.z1), ux = (p.x2 - p.x1) / w, uz = (p.z2 - p.z1) / w, tx = (p.x1 + p.x2) / 2, tz = (p.z1 + p.z2) / 2, [fx, fz] = before(20, 0);
+    let nx = -uz, nz = ux; const far = (x: number, z: number) => walk(N, x, z, fx, fz);
+    if (far(tx - nx * 8, tz - nz * 8) < far(tx + nx * 8, tz + nz * 8)) { nx = -nx; nz = -nz; }
+    const k = Math.max(-ROOF_ASIDE, Math.min(ROOF_ASIDE, (e.x - tx) * ux + (e.z - tz) * uz)), lim = B.half() - 30;
+    for (const a of [k, k / 2, 0]) { const x = tx + nx * ROOF_AT + ux * a, z = tz + nz * ROOF_AT + uz * a; if (Math.abs(x) < lim && Math.abs(z) < lim && far(x, z) < Infinity && !nearWall(N, x, z, 20)) return { x, z, tx, tz, face: atan2(-nx, -nz) }; }
+    return null;
+  }
   /** The unit behind an engine: it follows, and stands a little back while the crew works. */
   function follow(u: Sq, e: Engine, dt: number): void {
     const k = B.halfDepth(u) + ENGINE_AHEAD, x = e.x - sin(e.facing) * k, z = e.z - cos(e.facing) * k, far = hypot(x - u.cx, z - u.cz);
@@ -461,6 +517,10 @@ export function siegeRules(B: Host) {
       if (u.side === 0) return e.u === u || !foot(u) || !reaches(u, e.x, e.z) ? null : { does: 'take', eta: secondsTo(u, e.x, e.z) };
       return { does: reaches(u, e.x, e.z) ? 'wreck' : 'sally', eta: null };
     }
+    if (at.kind === 'wall') {
+      const e = u.tow, p = e?.kind === 'roof' && !e.tunnel ? wallPiece(at.x, at.z) : null, to = p && digFrom(e!, p); if (!to) return null;
+      return { does: 'bring', eta: hypot(to.x - e!.x, to.z - e!.z) / ENGINE_PACE + hypot(to.x - to.tx, to.z - to.tz) / DIG_RATE * CREW / Math.max(1, Math.min(CREW, u.n)) + PROPS };
+    }
     return null;
   }
   /** Seconds until the ram that u has breaks the gate. */
@@ -517,7 +577,7 @@ export function siegeRules(B: Host) {
     let e = at?.kind === 'engine' ? B.S().siege!.engines.find(k => k.id === at.id) : undefined;
     if (e && us.length > 1 && us[0]!.side === 0) { const k = e, d = (u: Sq) => hypot(u.mx - k.x, u.mz - k.z); us = us.filter(u => siegeWork(u, at)).sort((a, b) => d(a) - d(b) || a.id - b.id).slice(0, 1); } // one unit takes it, the nearest
     for (const u of us) {
-      const w = siegeWork(u, at); if (!w) continue; if (w.does === 'bring') e = u.tow!;
+      const w = siegeWork(u, at); if (!w) continue; if (w.does === 'bring') { e = u.tow!; if (at.kind === 'wall') { e.goal = digFrom(e, wallPiece(at.x, at.z)!)!; e.there = false; } }
       B.told([u], false); if (u.order.kind !== 'siege') B.halt(u);
       u.order = { kind: 'siege', does: w.does, ...(e && { e }) }; u.running = u.runToggle; u.wait = null;
     }
@@ -558,8 +618,8 @@ export function siegeRules(B: Host) {
   /** Every tick of a battle with a siege, before the units move. */
   function step(dt: number): void { for (const e of the().engines) engineStep(e, dt); watchStep(dt); doorStep(); gateStep(dt); }
   /** What a replay has to get right as well. */
-  function sum(num: (v: number) => void): void { const Z = the(); num(Z.gate.strength); num(Z.gate.jars); num(Z.gate.pin); num(Z.breaches.length); for (const b of Z.breaches) num(b.x); for (const e of Z.engines) { num(e.x); num(e.z); num(e.strength); num(e.unit ?? -1); } }
+  function sum(num: (v: number) => void): void { const Z = the(); num(Z.gate.strength); num(Z.gate.jars); num(Z.gate.pin); num(Z.breaches.length); for (const b of Z.breaches) num(b.x); for (const e of Z.engines) { num(e.x); num(e.z); num(e.strength); num(e.unit ?? -1); num(e.tunnel?.dug ?? -1); } }
 
-  return { make, engines, placed, place, cover, over, atWork, inward, step, work, wait, pace, rubble, flee, siegeWork, orderSiege, orderBreach, orderFire, orderDrop, under, prey, goHome, wallPiece, sum, before, out, side, facing, breach };
+  return { make, engines, placed, place, cover, lee, over, atWork, inward, step, work, wait, pace, rubble, flee, siegeWork, orderSiege, orderBreach, orderFire, orderDrop, orderLight, under, prey, goHome, wallPiece, sum, before, out, side, facing, breach };
 }
 export type SiegeRules = ReturnType<typeof siegeRules>;

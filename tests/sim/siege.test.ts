@@ -182,8 +182,78 @@ describe('the ram', () => {
   });
 });
 
+describe('sappers', () => {
+  const ROOF: SiegeSpec = { gate: 600, roof: true }, roof = () => siege().engines[0]!;
+  /** Digs from the start; `them` stand inside. */
+  const digging = (them = FAR) => { begin([at('heavy', -40, 0), at('heavy', 200, -250)], them, ROOF); SIM.orderSiege!([units()[0]!], { kind: 'wall', x: -60, z: 66 }); run(60, () => !!roof().tunnel); };
+
+  it('stop 40 m before the wall, dig to it, wait for the fire, and the wall falls a minute after that', () => {
+    begin([at('heavy', -40, 0), at('heavy', 200, -250)], FAR, ROOF);
+    const u = units()[0]!, w = SIM.siegeWork!(u, { kind: 'wall', x: -60, z: 66 })!; expect(w.does).toBe('bring'); expect(w.eta!).toBeGreaterThan(300); expect(w.eta!).toBeLessThan(460);
+    expect(SIM.siegeWork!(units()[1]!, { kind: 'wall', x: -60, z: 66 })).toBeNull(); expect(SIM.siegeWork!(u, { kind: 'wall', x: 0, z: -200 })).toBeNull();
+    SIM.orderSiege!([u], { kind: 'wall', x: -60, z: 66 }); run(60, () => !!roof().tunnel);
+    expect(roof().z).toBeCloseTo(26, 0); expect(roof().x).toBeCloseTo(-40, 0); expect(roof().tunnel!.tx).toBeCloseTo(-60, 0);
+    const from = SIM.S.t; run(0.1); SIM.orderLight!(0); expect(roof().state).toBe('working');
+    run(500, () => roof().state === 'ready'); expect(SIM.S.t - from).toBeGreaterThan(270); expect(SIM.S.t - from).toBeLessThan(340); expect(roof().tunnel!.heard).toBe(false);
+    run(30); expect(siege().breaches).toHaveLength(0);
+    SIM.orderLight!(0); expect(roof().state).toBe('lit'); expect(roof().unit).toBeNull(); const lit = SIM.S.t;
+    run(90, () => siege().breaches.length > 0); expect(SIM.S.t - lit).toBeCloseTo(60, 0); expect(siege().breaches[0]).toMatchObject({ by: 'sappers', width: 14 }); expect(roof().state).toBe('done');
+  });
+
+  it('are heard by a unit that stands at the right place, and dig half as fast while it stays', () => {
+    digging([at('heavy', -60, 78), at('heavy', 0, 280, 20)]);
+    run(120); expect(roof().tunnel!.dug).toBeLessThan(0.5); expect(roof().tunnel!.heard).toBe(false);
+    run(100, () => roof().tunnel!.heard); expect(roof().tunnel!.heard).toBe(true); run(1); expect(roof().tunnel!.countered).toBe(true);
+    const was = roof().tunnel!.dug; run(20); const slow = roof().tunnel!.dug - was;
+    SIM.orderMove([units()[2]!], 60, 150, true); run(12); expect(roof().tunnel!.countered).toBe(false); const then = roof().tunnel!.dug; run(20); expect((roof().tunnel!.dug - then) / slow).toBeCloseTo(2, 1);
+  });
+
+  it('leave a tunnel that waits, and lose it when the roof burns before the props do', () => {
+    digging(); run(60); const dug = roof().tunnel!.dug; expect(dug).toBeGreaterThan(0.1);
+    SIM.orderMove([units()[0]!], -100, -80, true); run(20); expect(roof().unit).toBeNull(); expect(roof().state).toBe('idle'); expect(roof().tunnel!.dug).toBeCloseTo(dug, 1);
+    SIM.orderSiege!([units()[1]!], { kind: 'engine', id: 0 }); run(240, () => roof().state === 'working'); expect(roof().unit).toBe(1); run(20); expect(roof().tunnel!.dug).toBeGreaterThan(dug);
+    (roof() as { strength: number }).strength = 0.1; (roof() as { fire: number }).fire = 1; run(1);
+    expect(roof().state).toBe('burned'); expect(roof().tunnel).toBeUndefined();
+  });
+});
+
+describe('the computer in a siege', () => {
+  const ATT = [at('rr_legate', 0, -160), at('heavy', -52, -110), at('heavy', 0, -110), at('heavy', 52, -110), at('rr_marine', -104, -110), at('rr_horse', 106, -120), at('archer', -34, -140), at('archer', 34, -140)];
+  const DEF = [at('al_palm', -60, 84), at('al_quarry', 0, 84), at('al_axe', 60, 84), at('al_shade', 0, 114), at('ta_dust', 0, 144)];
+  it.each([['axes', { gate: 300 }], ['a ram', { gate: 600, ram: true }], ['a ram and a hole', { gate: 600, ram: true, trial: true }], ['sappers', { gate: 600, roof: true }], ['both', { gate: 600, ram: true, roof: true }]] as [string, SiegeSpec][])('ends the battle with %s', (name, spec) => {
+    begin(ATT, DEF, spec, 3, [true, true]); let still = 0, most = 0, two = false;
+    run(1800, () => {
+      if (spec.trial && SIM.S.t > 200 && !siege().breaches.length) SIM.orderBreach!(-55, 66);
+      if (SIM.S.tick % 30 === 0) { const Z = siege(), busy = Z.gate.eta !== null || Z.engines.some(e => ['rolling', 'working', 'lit'].includes(e.state)) || units().some(u => u.engaged || u.moving); still = busy ? 0 : still + 1; most = Math.max(most, still); two ||= units().some(u => u.side === 0 && u.mz > 72 && Math.abs(u.mx + 55) < 12); }
+      return false;
+    });
+    expect(SIM.S.over).toBe(true); expect(most).toBeLessThan(40); expect(siege().gate.jars).toBeLessThan(2);
+    if (name === 'a ram') { expect(siege().gate.state).toBe('down'); expect(SIM.S.t).toBeLessThan(1200); }
+    if (spec.trial) expect(two).toBe(true);
+  }, 60_000);
+
+  it('holds both ways when there is a hole: foot of his stands behind each', () => {
+    begin([at('heavy', -80, -60), at('heavy', -40, -60), at('heavy', 40, -60), at('heavy', 0, -60)], DEF, { gate: 600, trial: true }, 3, [false, true]);
+    run(5); SIM.orderBreach!(-55, 66); SIM.orderMove(units().slice(0, 2), -55, 45, true); (siege().gate as { strength: number }).strength = 0; SIM.orderMove(units().slice(2, 4), 0, 30, true);
+    run(35); const foot = units().filter(u => u.side === 1 && u.T.cls === 'inf'), near = (x: number) => foot.filter(u => Math.hypot(u.mx - x, u.mz - 66) < 40 && Math.abs(u.mx - x) < Math.abs(u.mx + 55 - x)).length;
+    expect(near(-55)).toBeGreaterThan(0); expect(near(0)).toBeGreaterThan(0);
+  });
+
+  it('does not know where the sappers dig before it has heard them or seen the smoke', () => {
+    // the same battle twice, the tunnel to the left and to the right of the same roof: until it is heard the garrison does the very same
+    const seen = [-1, 1].map(sd => {
+      begin([at('heavy', 0, -40), at('heavy', 0, -100), at('heavy', 60, -100)], DEF.slice(0, 4), { gate: 6000, roof: true }, 5, [false, true]);
+      SIM.orderSiege!([units()[0]!], { kind: 'wall', x: 55, z: 66 }); run(60, () => !!siege().engines[0]!.tunnel);
+      const T = siege().engines[0]!.tunnel as unknown as { tx: number; dug: number }; T.tx = siege().engines[0]!.x + sd * 25;
+      const at0: string[] = []; run(400, () => { const e = siege().engines[0]!; if (SIM.S.tick % 60 === 0 && !e.tunnel!.heard && e.tunnel!.dug < 0.5) at0.push(units().filter(u => u.side === 1).map(u => `${u.mx.toFixed(0)},${u.mz.toFixed(0)}`).join(' ')); return e.tunnel!.heard || e.state === 'ready'; });
+      return at0;
+    });
+    const n = Math.min(seen[0]!.length, seen[1]!.length); expect(n).toBeGreaterThan(20); expect(seen[0]!.slice(0, n)).toEqual(seen[1]!.slice(0, n));
+  });
+});
+
 it('a siege with every order plays again exactly from its log', () => {
-  const cfg = begin([at('heavy', -30, -20), at('heavy', 40, -20), at('archer', 0, -60), at('rr_marine', -80, -20)], [at('rr_horse', 0, 120), at('al_palm', -30, 100), at('archer', 0, 150)], { gate: 300, ram: true, trial: true }, 7);
+  const cfg = begin([at('heavy', -30, -20), at('heavy', 40, -20), at('archer', 0, -60), at('rr_marine', -80, -20)], [at('rr_horse', 0, 120), at('al_palm', -30, 100), at('archer', 0, 150)], { gate: 300, ram: true, roof: true, trial: true }, 7);
   const [a, b, bows, c, horse, palm] = units() as [Inner, Inner, Inner, Inner, Inner, Inner];
   const plan: Record<number, () => void> = { 1: () => SIM.orderSiege!([a, b, bows], { kind: 'gate' }), 40: () => SIM.orderFire!(1), 45: () => SIM.orderSiege!([horse], { kind: 'engine', id: 0 }), 50: () => SIM.orderDrop!([a, b]), 60: () => SIM.orderSiege!([c], { kind: 'engine', id: 0 }), 75: () => SIM.orderBreach!(-70, 66), 80: () => SIM.orderMove([a], -70, 110, true), 90: () => SIM.orderMove([palm], -70, 90, true) };
   for (let i = 0; i < 150 * 30; i++) { if (i % 30 === 0) plan[i / 30]?.(); SIM.step(); }
