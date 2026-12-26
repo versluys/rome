@@ -660,8 +660,11 @@ export interface ForceView {
   /** The names of the generals in it, the one who leads first. */
   readonly generals: readonly string[];
   readonly units: readonly CampaignUnit[];
-  /** Of a fleet. */
-  readonly ships?: readonly Ship[];
+  /** Of a fleet: its squadrons, each with what its kind is called. */
+  readonly ships?: readonly (Ship & { readonly label: string })[];
+  /** Of a fleet: how many men it can carry, and the army aboard, by id, which is in the list too. */
+  readonly room?: number;
+  readonly carrying?: number;
   /** How much of this turn's march or voyage is left, in a hundred. Missing for a garrison and for an army aboard. */
   readonly left?: number;
   readonly aboard?: true;

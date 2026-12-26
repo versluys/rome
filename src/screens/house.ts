@@ -92,10 +92,8 @@ export class House {
 
   private armiesPage(view: CampaignView): Page {
     const s = view.state(), forces = view.books.forces?.(), draw = () => { const v = this.ui.view(); if (v) this.ui.again(this.page(v)); };
-    // The state knows which army is aboard which fleet. It is read for his own fleets alone.
-    const aboard = new Map((s.fleets ?? []).flatMap(f => (f.faction === s.player && f.army ? [[f.id, f.army.id] as const] : [])));
     return armiesPage({
-      player: s.player, places: view.books.places(), aboard, open: this.unfolded, empty: this.empty, ...(forces && { forces }), ...(view.showForce && { show: (f: ForceView) => this.toForce(f) }),
+      player: s.player, places: view.books.places(), open: this.unfolded, empty: this.empty, ...(forces && { forces }), ...(view.showForce && { show: (f: ForceView) => this.toForce(f) }),
       fold: key => { const open = new Set(this.unfolded); if (!open.delete(key)) open.add(key); this.unfolded = open; draw(); },
       pickEmpty: place => { this.empty = this.empty === place ? null : place; draw(); },
       city: (place, key) => { this.war = { showing: false, from: key }; this.go(place); },

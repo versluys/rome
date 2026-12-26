@@ -39,7 +39,7 @@ describe('the list of forces', () => {
   it('has fleets, and an army aboard one as an army', () => {
     const g = start(), a = g.s.armies.find(x => x.faction === 'southland')!, f: CampaignFleet = { id: 900, faction: 'southland', name: 'Almadena fleet', hex: [...api.sea!.harbors(g.s).values()].find(h => h.faction === 'southland')!.hex, left: 0, ships: [{ id: 901, t: 'sunbeak', hull: 100 }] as never, army: a };
     g.s = { ...g.s, armies: g.s.armies.filter(x => x !== a), fleets: [f] };
-    expect(of(g.s, 'fleet')).toMatchObject([{ id: 900, name: 'Almadena fleet', left: 0, generals: [], units: [] }]);
+    expect(of(g.s, 'fleet')).toMatchObject([{ id: 900, name: 'Almadena fleet', left: 0, room: 200, carrying: a.id, ships: [{ label: 'Sunbeaks' }], generals: [], units: [] }]);
     const aboard = of(g.s, 'army').find(x => x.id === a.id)!;
     expect(aboard).toMatchObject({ aboard: true, hex: f.hex, where: 'aboard the Almadena fleet' }); expect(aboard.left).toBeUndefined();
   });

@@ -113,6 +113,12 @@ describe('the window with all his armies', () => {
     expect(g.shown).toEqual([{ kind: 'fleet', id: 9030, hex: g.state().fleets![0]!.hex }]);
   });
 
+  it('says how many men a fleet with nobody aboard can take', () => {
+    const g = table(s => { const x = late(s), { army: _, ...empty } = x.fleets![0]!; return { ...x, fleets: [empty] }; });
+    g.house.armies();
+    expect(g.card('Aquilar fleet').textContent).toContain('Nobody aboard, room for 400 men');
+  });
+
   it('shows who is inside each place, a capital before its towns, and empty towns together', async () => {
     const g = table(s => { const n = late(s), { 'capital:joaquin': _, ...rest } = n.garrisons!; return { ...n, garrisons: { ...rest, 'town:sutter': [unit(9050, 'heavy', 'Sutter Foot', 80)] } }; });
     g.house.armies();

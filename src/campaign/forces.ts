@@ -7,6 +7,7 @@ import { atSea } from './fleets';
 import type { Land } from './land';
 import { News } from './news';
 import { garrisonOf, holderOf } from './places';
+import { roomOf, shipType } from './ships';
 
 const generals = (units: readonly CampaignUnit[]): string[] => units.filter(isGeneral).map(u => u.name);
 const men = (f: ForceView): number => f.units.reduce((n, u) => n + u.men, 0);
@@ -31,7 +32,7 @@ export function forces(l: Land, s: CampaignState): readonly ForceView[] {
   });
   return [
     ...[...mine.map(a => army(a)), ...fleets.flatMap(f => (f.army ? [army(f.army, f)] : []))].sort(byWeight),
-    ...fleets.map((f): ForceView => ({ kind: 'fleet', id: f.id, name: f.name, hex: f.hex, where: atSea(l, news, f.hex), generals: [], units: [], ships: f.ships, ...goal(f.goal), left: Math.min(100, Math.round((f.left * 100) / l.full)) })),
+    ...fleets.map((f): ForceView => ({ kind: 'fleet', id: f.id, name: f.name, hex: f.hex, where: atSea(l, news, f.hex), generals: [], units: [], ships: f.ships.map(x => ({ ...x, label: shipType(x.t).label })), room: roomOf(f), ...(f.army && { carrying: f.army.id }), ...goal(f.goal), left: Math.min(100, Math.round((f.left * 100) / l.full)) })),
     // The strongest first, and the empty ones last: they are what he has to worry about.
     ...inside.sort(byWeight),
   ];

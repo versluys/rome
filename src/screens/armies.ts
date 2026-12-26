@@ -1,6 +1,5 @@
 // The window with everything the player has under arms (#341): his generals, armies, fleets, and who is inside his
 // cities. The list and its order come from the engine through the map. Nothing here gives an order.
-import { SHIPS } from '../campaign/ships';
 import { TYPES } from '../data/units';
 import { hurt } from '../render/campaign/roster';
 import { damage, SHIP_ICON } from '../render/campaign/sea';
@@ -19,8 +18,6 @@ export interface ArmiesInput {
   /** Missing while the map does not tell of them. */
   readonly forces?: readonly ForceView[];
   readonly places: ReadonlyMap<PlaceId, PlaceView>;
-  /** Which army each of his fleets carries, by their ids. */
-  readonly aboard: ReadonlyMap<number, number>;
   /** What is unfolded: the keys of the buttons that unfold. */
   readonly open: ReadonlySet<string>;
   /** The empty place he picked, to go to it. */
@@ -75,10 +72,10 @@ const troopTile = ({ t, of }: { t: string; of: readonly CampaignUnit[] }): HTMLE
   return tile(clsOf(t), of.length, unitLabel(t), ofFull(s), s.men / s.full, word, joinTips(`${unitLabel(t)}\t${many(of.length, 'unit')}, ${num(s.men)} of ${num(s.full)} men.`, word && `${word}\t${HURT[word]}`));
 };
 const hullOf = (ships: readonly Ship[]): number => (ships.length ? Math.round(ships.reduce((n, x) => n + x.hull, 0) / ships.length) : 0);
-const shipLabel = (t: string): string => SHIPS[t]?.label ?? 'Ships';
-const shipTile = ({ t, of }: { t: string; of: readonly Ship[] }): HTMLElement => {
-  const hull = hullOf(of), word = damage({ hull });
-  return tile('ship', of.length, shipLabel(t), `Hulls ${hull}%${word && `, ${word.toLowerCase()}`}`, hull / 100, word, joinTips(`${shipLabel(t)}\t${many(of.length, 'squadron')}, hulls at ${hull} of 100.`, word && `${word}\t${DAMAGE[word]}`));
+type Squadron = NonNullable<ForceView['ships']>[number];
+const shipTile = ({ of }: { of: readonly Squadron[] }): HTMLElement => {
+  const hull = hullOf(of), label = of[0]!.label, word = damage({ hull });
+  return tile('ship', of.length, label, `Hulls ${hull}%${word && `, ${word.toLowerCase()}`}`, hull / 100, word, joinTips(`${label}\t${many(of.length, 'squadron')}, hulls at ${hull} of 100.`, word && `${word}\t${DAMAGE[word]}`));
 };
 /** One unit or squadron, when the card is unfolded. */
 const single = (pic: keyof typeof PICTURES, name: string, says: string, part: number, word: string): HTMLElement =>
@@ -142,11 +139,11 @@ export function armiesPage(i: ArmiesInput): Page {
     armies.length ? h('ul', { class: 'forces' }, ...armies.map(army)) : h('p', { text: 'You have no army in the field.' }));
 
   const fleet = (f: ForceView): HTMLElement => {
-    const ships = f.ships ?? [], ks = kinds(ships), on = armies.find(a => a.aboard && a.id === i.aboard.get(f.id ?? -1));
+    const ships = f.ships ?? [], ks = kinds(ships), on = armies.find(a => a.aboard && a.id === f.carrying);
     return card(f, 'force',
       h('div', { class: 'head' }, picture('ship', 'pic pennon'), h('div', { class: 'who' }, h('h3', { text: f.name }), whereabouts(f, 'sails to')), toMap(f)),
-      h('div', { class: 'state' }, h('span', { class: 'load' }, ...(on ? ['Carries ', on.generals.length > 0 && star(), h('b', { text: on.name }), `, ${many(men(on.units), 'man', 'men')}`].filter((x): x is string | HTMLElement => !!x) : ['Nobody aboard'])), pace(f, 'Voyage')),
-      ...folds(f, ks.map(shipTile), words(ks, shipLabel), () => ships.map(x => single('ship', x.name, `${x.hull}%`, x.hull / 100, damage(x)))));
+      h('div', { class: 'state' }, h('span', { class: 'load' }, ...(on ? ['Carries ', on.generals.length > 0 && star(), h('b', { text: on.name }), `, ${many(men(on.units), 'man', 'men')}`].filter((x): x is string | HTMLElement => !!x) : [f.room ? `Nobody aboard, room for ${num(f.room)} men` : 'Nobody aboard'])), pace(f, 'Voyage')),
+      ...folds(f, ks.map(shipTile), words(ks, t => ships.find(x => x.t === t)!.label), () => ships.map(x => single('ship', x.name, `${x.hull}%`, x.hull / 100, damage(x)))));
   };
   const sea = h('section', { class: `panel fleets${none(fleets.length)}` }, fleets.length ? explained(h2.fleets, `Voyage left\tHow far it can still sail this turn.\nDamaged\t${DAMAGE.Damaged}\nWrecked\t${DAMAGE.Wrecked}\nPress the ships to see each squadron.`, 'near') : h2.fleets,
     fleets.length ? h('ul', { class: 'forces' }, ...fleets.map(fleet)) : h('p', { text: 'You have no fleet.' }));
