@@ -32,6 +32,13 @@ export const KITTED = 1.25;
 /** Which level a man at squared distance d2 gets. */
 export const levelFor = (d2: number, near: number, mid: number): 0 | 1 | 2 => (d2 < near * near ? 0 : d2 < mid * mid ? 1 : 2);
 
+/**
+ * How much larger than life a big battle draws a man far off. True to size, a man seen from the far end of a field a kilometre wide is a pixel
+ * or two, and ten thousand of them are specks between their flags. A little larger, the ranks close up and the lines are there to see.
+ */
+const GROWN = 0.75, GROW_M = [220, 700] as const;
+export const grown = (d2: number): number => 1 + GROWN * Math.max(0, Math.min(1, (Math.sqrt(d2) - GROW_M[0]) / (GROW_M[1] - GROW_M[0])));
+
 /** Shared by every crowd in the battle: camera view and distances. */
 export class CrowdView {
   near: number; men = 0;
@@ -103,10 +110,11 @@ export class TroopCrowd implements Crowd {
       if (v.clear > 0 && dx * dx + dz * dz < v.clear * v.clear && dy > -3) continue;
       const d2 = dx * dx + dy * dy + dz * dz;
       let k: number = d2 > far2 ? LODS : levelFor(d2, near, mid); if (this.corpse && k === 0) k = 1; if (k === 0) v.men += this.kit ? KITTED : 1;
-      const l = this.lod[k]!, q = l.n * 16, s = this.size[i]!, m = l.m;
+      const l = this.lod[k]!, q = l.n * 16, g = k === LODS ? grown(d2) : 1, s = this.size[i]! * g, m = l.m, pop = 1 + (g - 1) * 0.5; // and a little brighter
+     
       for (let j = 0; j < 11; j++) m[q + j] = b[o + j]! * s;
       m[q + 11] = 0; m[q + 12] = x; m[q + 13] = y; m[q + 14] = z; m[q + 15] = 1;
-      const w = l.n * 4; l.c[w] = this.tint[i * 3]!; l.c[w + 1] = this.tint[i * 3 + 1]!; l.c[w + 2] = this.tint[i * 3 + 2]!;
+      const w = l.n * 4; l.c[w] = this.tint[i * 3]! * pop; l.c[w + 1] = this.tint[i * 3 + 1]! * pop; l.c[w + 2] = this.tint[i * 3 + 2]! * pop;
       for (let j = 0; j < 4; j++) { l.a[w + j] = this.anim[i * 4 + j]!; l.d[w + j] = this.dirt[i * 4 + j]!; }
       if (l.k) l.k[l.n] = this.kit![i]!;
       l.n++;

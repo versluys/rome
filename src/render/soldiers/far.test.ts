@@ -7,7 +7,7 @@ import { setY } from '../scene/matrices';
 import { diskFetch } from '../style/troops/baked';
 import { loadTroops, troopMesh } from '../style/troops/load';
 import { FIGURES, troop } from '../style/troops/roster';
-import { CrowdView, DESKTOP_LOD, TroopCrowd } from './crowd';
+import { CrowdView, DESKTOP_LOD, grown, TroopCrowd } from './crowd';
 import { FAR_TRIS, farMesh } from './far';
 
 describe('men far off in a big battle (#369)', () => {
@@ -31,4 +31,5 @@ describe('men far off in a big battle (#369)', () => {
       expect([n(2), n(3)]).toEqual(big ? [1, 1] : [2, 0]); c.dispose();
     }
   });
+  it('draws a man true to size until he is far off, and never twice as large', () => { expect(grown(200 ** 2)).toBe(1); expect(grown(450 ** 2)).toBeGreaterThan(1.2); expect(grown(5000 ** 2)).toBeLessThan(2); });
 });
