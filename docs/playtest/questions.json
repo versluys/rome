@@ -419,6 +419,58 @@
         }
       ]
     },
+    "372": {
+      "changed": [
+        "A grand battle to try: add /?big=5000 to the address for 5,000 men on each side, in three armies.",
+        "Large battles are drawn much faster. Battles of today's size should look the same."
+      ],
+      "watch": [
+        "Watch the clash from above, then zoom in to the men.",
+        "Play one ordinary battle and look for anything odd."
+      ],
+      "questions": [
+        {
+          "id": "scale",
+          "type": "scale",
+          "ref": "watch.0",
+          "text": "Does it feel like ten thousand men?",
+          "low": "No, like a few small fights",
+          "high": "Yes, like a great battle"
+        },
+        {
+          "id": "smooth",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "Did it run smoothly on your device?",
+          "options": [
+            "Smooth",
+            "Some stutter",
+            "Too slow"
+          ]
+        },
+        {
+          "id": "flags",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "From far out, do you want a flag on every unit?",
+          "options": [
+            "Every unit",
+            "One for each army",
+            "I am not sure"
+          ]
+        },
+        {
+          "id": "same",
+          "type": "choice",
+          "ref": "watch.1",
+          "text": "Does an ordinary battle still look right?",
+          "options": [
+            "Yes",
+            "Something is off"
+          ]
+        }
+      ]
+    },
     "88": {
       "changed": [
         "Desktop mouse: left click selects your unit, moves to ground or attacks an enemy; left drag draws a selection box; double click runs, charges, or zooms to your unit.",
