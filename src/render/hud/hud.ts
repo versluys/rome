@@ -25,6 +25,11 @@ export function tickSeconds(tick: number): number { return tick / SIM_HZ; }
 /** m:ss. The tiny epsilon keeps a value a hair under a whole second from showing one second less. */
 export function fmtTime(t: number): string { const w = Math.floor(t + 1e-6), m = Math.floor(w / 60), s = w % 60; return m + ':' + String(s).padStart(2, '0'); }
 
+/** The page works out its layout again after every change, also to the words that were there already. With 75 cards that takes a while. */
+function say(el: HTMLElement, text: string): void { if (el.textContent !== text) el.textContent = text; }
+const shares = new WeakMap<HTMLElement, number>(); // the browser does not give a width back in the words it was given
+function fill(el: HTMLElement, share: number): void { if (shares.get(el) !== share) { shares.set(el, share); el.style.width = share + '%'; } }
+
 export class Hud {
   private cardUnits = new Map<Element, UnitView>();
   private toastT = 0;
@@ -150,11 +155,11 @@ export class Hud {
     show('stands', S.stand[0] || S.stand[1]); $('bStand').textContent = S.stand[me] ? STANDS : ''; $('rStand').textContent = S.stand[me === 0 ? 1 : 0] ? STANDS : '';
     for (const el of $('cards').children) {
       const u = this.cardUnits.get(el)!, T = u.T, q = (s: string) => el.querySelector(s) as HTMLElement;
-      q('.ct').textContent = u.n + '/' + u.start;
-      q('.ml').textContent = u.mlabel;
-      q('.mo i').style.width = (u.state === 'ready' ? Math.max(4, Math.min(100, u.morale / T.mor * 100)) : u.state === 'routing' ? 100 : 0) + '%';
-      if (T.mis) q('.am i').style.width = (u.n ? SIM.unitAmmo(u) / (u.n * T.mis.ammo) * 100 : 0) + '%';
-      q('.gb').textContent = u.group ? 'G' + u.group : ''; el.classList.toggle('insp', !!u.inspired && u.state === 'ready');
+      say(q('.ct'), u.n + '/' + u.start);
+      say(q('.ml'), u.mlabel);
+      fill(q('.mo i'), u.state === 'ready' ? Math.max(4, Math.min(100, u.morale / T.mor * 100)) : u.state === 'routing' ? 100 : 0);
+      if (T.mis) fill(q('.am i'), u.n ? SIM.unitAmmo(u) / (u.n * T.mis.ammo) * 100 : 0);
+      say(q('.gb'), u.group ? 'G' + u.group : ''); el.classList.toggle('insp', !!u.inspired && u.state === 'ready');
       el.classList.toggle('wav', u.mlabel === 'Wavering'); el.classList.toggle('rout', u.state === 'routing'); el.classList.toggle('dead', !SIM.active(u));
     }
     this.log.pull(S); this.refreshRally(); this.refreshWave();

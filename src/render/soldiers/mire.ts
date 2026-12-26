@@ -9,7 +9,7 @@ import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { Constants } from '@babylonjs/core/Engines/constants';
 import type { UniformBuffer } from '@babylonjs/core/Materials/uniformBuffer';
 
-const N = 512, SPAN = 640, CELL = SPAN / N;
+const CELL = 1.25;
 /** Seconds of sim time between uploads of the map to the graphics chip. */
 const EVERY = 0.5;
 
@@ -31,7 +31,7 @@ float mireWet = 0.0;
 `,
       CUSTOM_FRAGMENT_BEFORE_LIGHTS: `
 {
-  vec2 mw = vPositionW.xz; vec4 mm = texture2D(mireMap, mw / ${SPAN.toFixed(1)} + 0.5);
+  vec2 mw = vPositionW.xz; vec4 mm = texture2D(mireMap, mw / (vec2(textureSize(mireMap, 0)) * ${CELL.toFixed(2)}) + 0.5);
   if (mm.r + mm.g > 0.004) {
     float far = clamp(1.0 - length(vEyePosition.xyz - vPositionW) / 160.0, 0.0, 1.0);
     float a = mNoise(mw * 0.9), b = mNoise(mw * 3.7 + 9.0), c = mix(0.5, mNoise(mw * 13.0 + 3.0), far), n = a * 0.42 + b * 0.36 + c * 0.22;
@@ -54,14 +54,16 @@ if (mireWet > 0.01) { float f = pow(1.0 - max(dot(normalW, viewDirectionW), 0.0)
 
 export class Mire {
   /** Red is how churned the ground is, green how bloody, 0 to 1. */
-  private readonly val = new Float32Array(N * N * 2); private readonly px = new Uint8Array(N * N * 4);
+  private readonly val: Float32Array; private readonly px: Uint8Array; private readonly n: number;
   private readonly tex: RawTexture; private last = -1; private dirty = false;
-  constructor(scene: Scene) {
+  /** `half`: half the width of the field, metres. */
+  constructor(scene: Scene, half = 320) {
+    const N = this.n = Math.ceil(2 * half / CELL); this.val = new Float32Array(N * N * 2); this.px = new Uint8Array(N * N * 4);
     this.tex = new RawTexture(this.px, N, N, Constants.TEXTUREFORMAT_RGBA, scene, false, false, Texture.BILINEAR_SAMPLINGMODE, Constants.TEXTURETYPE_UNSIGNED_BYTE);
     this.tex.wrapU = this.tex.wrapV = Texture.CLAMP_ADDRESSMODE;
     const g = scene.getMaterialByName('gm') as StandardMaterial | null; if (g) new MirePlugin(g, this.tex);
   }
-  private cell(x: number, z: number): number { const i = Math.floor(x / CELL + N / 2), j = Math.floor(z / CELL + N / 2); return i < 1 || j < 1 || i >= N - 1 || j >= N - 1 ? -1 : (j * N + i) * 2; }
+  private cell(x: number, z: number): number { const N = this.n, i = Math.floor(x / CELL + N / 2), j = Math.floor(z / CELL + N / 2); return i < 1 || j < 1 || i >= N - 1 || j >= N - 1 ? -1 : (j * N + i) * 2; }
   private put(o: number): void { const p = o * 2; this.px[p] = this.val[o]! * 255; this.px[p + 1] = this.val[o + 1]! * 255; this.dirty = true; }
   /** How churned the ground is at (x, z). */
   at(x: number, z: number): number { const o = this.cell(x, z); return o < 0 ? 0 : this.val[o]!; }
@@ -70,7 +72,7 @@ export class Mire {
   /** Blood spilled around (x, z). */
   bleed(x: number, z: number, k: number): void {
     const c = this.cell(x, z); if (c < 0) return;
-    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const o = c + (j * N + i) * 2, w = i || j ? 0.32 : 1; this.val[o + 1] = Math.min(1, this.val[o + 1]! + k * w); this.put(o); }
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const o = c + (j * this.n + i) * 2, w = i || j ? 0.32 : 1; this.val[o + 1] = Math.min(1, this.val[o + 1]! + k * w); this.put(o); }
   }
   clear(): void { this.val.fill(0); this.px.fill(0); this.dirty = true; this.last = -1; }
   frame(t: number): void { if (!this.dirty || (t >= this.last && t < this.last + EVERY)) return; this.last = t; this.dirty = false; this.tex.update(this.px); }

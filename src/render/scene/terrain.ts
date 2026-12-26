@@ -34,8 +34,8 @@ export function grassAt(x: number, z: number, y: number): [number, number, numbe
 export function groundMaterial(scene: Scene): StandardMaterial { const gm = new StandardMaterial('gm', scene); gm.specularColor = Color3.Black(); return gm; }
 
 /** The open field: made-up rolling ground. */
-export function buildTerrain(scene: Scene, H: HeightFn, gm: StandardMaterial): Mesh {
-  const ground = CreateGround('g', { width: SIDE, height: SIDE, subdivisions: CELLS, updatable: true }, scene);
+export function buildTerrain(scene: Scene, H: HeightFn, gm: StandardMaterial, wide = 1): Mesh {
+  const cells = Math.round(CELLS * wide), side = SIDE * cells / CELLS, ground = CreateGround('g', { width: side, height: side, subdivisions: cells, updatable: true }, scene); // wider, with cells of the same size
   const pos = ground.getVerticesData(VertexBuffer.PositionKind);
   if (!pos) throw new Error('ground has no positions');
   const cols = new Float32Array(pos.length / 3 * 4);
@@ -51,15 +51,15 @@ export function buildTerrain(scene: Scene, H: HeightFn, gm: StandardMaterial): M
   ground.material = gm; return ground;
 }
 
-/** Scatter about 520 trees outside the battle area, and off the ground `taken` by a city. Uses Math.random: the view, not the sim. */
-export function buildTrees(kit: MeshKit, H: HeightFn, taken: (x: number, z: number) => boolean = () => false): Mesh {
+/** Scatter about 520 trees (more on a wider field) outside the battle area, and off the ground `taken` by a city. Uses Math.random: the view, not the sim. */
+export function buildTrees(kit: MeshKit, H: HeightFn, taken: (x: number, z: number) => boolean = () => false, wide = 1): Mesh {
   const tm = kit.merge([kit.cyl(2.2, 0.25, 0.4, 0, 1.1, 0, [0.35, 0.24, 0.14]), kit.cyl(4.5, 0, 3.6, 0, 3.8, 0, [0.16, 0.33, 0.15], 0, 0, 7), kit.cyl(3.4, 0, 2.6, 0, 5.6, 0, [0.2, 0.38, 0.17], 0, 0, 7)]);
   tm.material = kit.vmat;
-  const M: Matrix[] = []; let tries = 0;
-  while (M.length < 520 && tries < 20000) {
+  const M: Matrix[] = [], most = Math.round(520 * wide), clear = wide > 1 ? 320 * wide : 200; let tries = 0;
+  while (M.length < most && tries < 20000 * wide) {
     tries++;
-    const x = (Math.random() - 0.5) * 1300, z = (Math.random() - 0.5) * 1300;
-    if (Math.abs(x) < 200 && Math.abs(z) < 215) continue;
+    const x = (Math.random() - 0.5) * 1300 * wide, z = (Math.random() - 0.5) * 1300 * wide;
+    if (Math.abs(x) < clear && Math.abs(z) < 215 * wide) continue;
     if (taken(x, z)) continue;
     if (Math.sin(x * 0.019) * Math.cos(z * 0.023) + Math.sin(x * 0.007 + z * 0.006) * 0.6 < 0.15) continue;
     const s = 0.8 + Math.random() * 0.7;

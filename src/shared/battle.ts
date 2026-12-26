@@ -207,12 +207,15 @@ export interface BattleConfig {
   readonly walls?: readonly Wall[];
   /** Real ground (#229). Missing means the made-up rolling field, with none of the rules for slope and high ground. A replay needs the same ground. */
   readonly ground?: Ground;
+  /** Half the width of the field, metres. Missing means 320. Not with `ground` or `walls`, which are cut for 320. A replay needs the same. */
+  readonly half?: number;
 }
 
 type Units = readonly Unit[];
 
 export interface SimApi {
   readonly DT: number;
+  /** Half the width of the field `init` set up last, metres. */
   readonly HALF: number;
   readonly TYPES: Readonly<Record<string, UnitType>>;
   readonly ARMIES: readonly ArmySpec[];
