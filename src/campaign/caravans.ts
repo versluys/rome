@@ -19,7 +19,7 @@ import { apart, type Land, type Place } from './land';
 import { amount, drawsOn, fieldsBronze, forgeMakes, GOODS, ironFor, keptBronze, lies, METALS, mined, PIECES, piecesFrom, stock, storeOf, workAll, type Metal, type Piece, type Shops } from './metal';
 import { atSea } from './fleets';
 import { list, type News } from './news';
-import { garrisonOf, holderOf, withPlayer } from './places';
+import { fights, garrisonOf, holderOf } from './places';
 import { roadMap } from './roads';
 import { ARMOR_BRONZE, BATCH, BRONZE_AIM, FOUNDRY_BATCHES, FREIGHT_PER_COIN, IRON_TURNS, KIT_AIM, KIT_KEEPS, LOAD, METAL_RESERVE, MINE_METAL, SELL_KEEPS, TRADE_SHIP, WARES } from './rules';
 import { eyes } from './sight';
@@ -55,7 +55,7 @@ export const freight = (l: Land, cost: number, units: number, water = 0): number
  */
 export function dangers(l: Land, s: CampaignState, c: Pair, known: boolean): ReadonlyMap<string, CampaignArmy> {
   const see = known ? eyes(l, s) : null, out = new Map<string, CampaignArmy>(), theirs = (f: FactionCode): boolean => f === c.from || f === c.to;
-  const foes = s.armies.filter(a => !theirs(a.faction) && (withPlayer(s, a.faction, c.from) || withPlayer(s, a.faction, c.to)) && (!see || see(a.hex)));
+  const foes = s.armies.filter(a => !theirs(a.faction) && (fights(s, a.faction, c.from) || fights(s, a.faction, c.to)) && (!see || see(a.hex)));
   for (const a of foes) for (const h of groundOf(l, s, a)) if (!out.has(h)) out.set(h, a);
   // An escort counts for a plan only when the player sees it too.
   if (out.size) for (const a of s.armies) if (theirs(a.faction) && (!see || see(a.hex))) for (const h of groundOf(l, s, a)) if (!foes.some(x => x.hex === h)) out.delete(h);

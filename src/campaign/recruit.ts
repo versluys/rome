@@ -12,6 +12,7 @@ import type { Land, Place } from './land';
 import { canArm, equipAll, equipment, fitting, kitFor, kitOf, kitsFor, kitWith, knowsKit, menFor, lacksOf, piecesOf } from './kit';
 import { GOODS, lies, metalFor, PIECES, stock, storeOf, takeOut, workAll, type Metalwork, type Piece, type Shop } from './metal';
 import type { News } from './news';
+import { atPeace } from './peace';
 import { garrisonOf, holderOf, ownPlace, withGarrison } from './places';
 import { START_LIST, TRAIN_TURNS } from './rules';
 
@@ -27,7 +28,7 @@ export const bestFoot = (f: FactionCode): string | undefined => foot(f).reduce<s
 const isBest = (f: FactionCode, t: string): boolean => typeOf(t).cls === 'cav' || t === bestFoot(f);
 export const turnsFor = (f: FactionCode, t: string): number => TRAIN_TURNS[isElite({ t }) ? 'elite' : isBest(f, t) ? 'best' : typeOf(t).cls === 'inf' ? 'foot' : 'light'];
 /** Nobody signs up while an enemy stands in the next hex, or in this one. Those are always in sight. */
-export const besieged = (s: CampaignState, p: Place): boolean => { const f = holderOf(s, p), near = new Set([p.hex, ...neighbours(p.hex)]); return s.armies.some(a => enemies(a.faction, f) && near.has(a.hex)); };
+export const besieged = (s: CampaignState, p: Place): boolean => { const f = holderOf(s, p), near = new Set([p.hex, ...neighbours(p.hex)]); return s.armies.some(a => enemies(a.faction, f) && !atPeace(s, a.faction, f) && near.has(a.hex)); };
 export const NEAR = 'An enemy army stands at the gate.';
 const LORD = 'The men of the region serve whoever holds its capital.';
 /** The men of a region serve whoever holds its capital, also when a town in it has another holder. */

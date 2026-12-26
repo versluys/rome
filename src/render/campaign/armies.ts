@@ -23,6 +23,7 @@ import { MarchLayer } from '../map/layers/march';
 import { FACTION_COLORS } from '../map/layers/regions';
 import { aimAt, aimWords, cityWords, placeAim, placeWords, type Aim, type AimWords, type PlaceAim } from './aim';
 import { Caravans, type Carter } from './caravans';
+import { EnvoyMarks } from './envoy-marks';
 import { sizeWords } from './cities';
 import { Fleets, isSailor, type Sailor } from './fleets';
 import { boardPlan, boardTip, harborName, squadrons, type OwnFleet } from './sea';
@@ -58,6 +59,8 @@ export interface Commands {
   tell(e: CampaignEvent): void;
   /** He picks something, or lets go of it. */
   picks?(): void;
+  /** The window with the other factions (#378). Missing in a campaign without treaties. */
+  treaties?(): void;
 }
 
 type Own = Marcher & { army: OwnArmy };
@@ -83,6 +86,8 @@ export class CampaignArmies implements MapArmies {
   private readonly sea: Fleets | null = null;
   /** The caravans he sees (#257). Null in a world without trade. */
   private readonly tin: Caravans | null = null;
+  /** His envoys (#378). Null in a campaign without treaties. */
+  private readonly envoys: EnvoyMarks | null = null;
   /** Armies and fleets: they make room for each other. */
   private all: readonly Figure[] = [];
   private readonly stage: Stage<Figure>;
@@ -155,6 +160,7 @@ export class CampaignArmies implements MapArmies {
       i, api: { ...api, trade }, ground: this.ground, stage: this.stage, state: () => on.state(), figures: () => this.all, sees: hex => this.sight.has(hex), placeAt: hex => this.placeAt.get(hex), armies: () => this.units.map(u => u.army),
       line: hexes => this.along(this.ground.stand(hexes[0]!), hexes), tabs: hex => this.tabsOf(hex), show: at => this.show(at),
     });
+    if (on.treaties && api.diplomacy && typeof document.createElement === 'function') this.envoys = new EnvoyMarks({ root: i.root, camera: i.camera, centre: hex => this.ground.net.centre(hex), groundY: i.ctx.groundY, place: p => this.places.get(p)?.name, built: hex => this.placeAt.has(hex), press: () => on.treaties!() });
     this.panel.setButton('End turn', END_TURN);
     this.panel.onMarch = () => this.go();
     this.panel.onStop = () => { if (this.sea?.commands) this.sea.stop(); else if (this.sel) this.on.halt(this.sel.army.id); };
@@ -185,6 +191,7 @@ export class CampaignArmies implements MapArmies {
     this.picks = new Set([...this.picks].filter(id => here.has(id)));
     this.sea?.sync(s);
     this.tin?.sync(s, fade);
+    this.envoys?.sync(this.api.diplomacy!.envoys(s).values(), matchMedia('(prefers-reduced-motion:reduce)').matches);
     this.season(s);
     this.countIdle(seen, s);
     this.look = this.meet = null;
@@ -467,7 +474,7 @@ export class CampaignArmies implements MapArmies {
 
   // ---- what the pointer does ----
 
-  setVisible(on: boolean): void { if (!on) this.select(null); this.stage.visible = on; for (const u of this.units) u.fig?.setVisible(on); this.sea?.setVisible(on); this.tin?.setVisible(on); this.fog.setVisible(on); this.changed = true; }
+  setVisible(on: boolean): void { if (!on) this.select(null); this.stage.visible = on; for (const u of this.units) u.fig?.setVisible(on); this.sea?.setVisible(on); this.tin?.setVisible(on); this.envoys?.setVisible(on); this.fog.setVisible(on); this.changed = true; }
   released(): void { this.follow = this.prey = null; this.closed(); this.stage.touched(); }
 
   tap(px: number, py: number, hex: HexRecord | undefined, touch: boolean): boolean {
@@ -979,6 +986,7 @@ export class CampaignArmies implements MapArmies {
     for (const u of walkers) if (u.walk) { if (u.s >= u.walk.end - 1e-6) this.arrive(u); else this.cue(u); }
     if (this.sea?.step(dt, () => this.lookOut())) moving = true;
     if (this.tin?.step(dt)) moving = true;
+    if (this.envoys?.step(dt)) moving = true;
     if (this.follow && (this.follow.walking || this.prey)) { this.stage.follow(this.follow, dt, this.prey); this.widen(dt); }
     if (this.fog.update(dt)) moving = true;
     const drawn = this.stage.draw(moving || this.changed, dt);
@@ -996,6 +1004,7 @@ export class CampaignArmies implements MapArmies {
     this.sea?.overlay(t);
     this.panel.update(this.i.camera, t, this.allowance, this.stage.visible);
     this.tin?.overlay([...this.stage.boxes(), ...this.panel.boxes], x => this.panel.topAt(x));
+    this.envoys?.update();
   }
 
   /** For the hex card: ground he cannot see now, or has never seen, and what that means. */
@@ -1026,6 +1035,7 @@ export class CampaignArmies implements MapArmies {
     look: (hex: string) => this.preview(hex), place: (id: PlaceId) => this.pickPlace(id), unit: (id: number) => this.panel.onUnit(id), act: (id: string) => this.act(id), go: () => this.go(), skip: () => this.skip(), hold: (on: boolean) => { this.held = on; this.changed = true; },
     fleet: (id: number | null) => this.pickFleet(id === null ? null : this.sea?.unit(id) ?? null), harbor: (id: string) => this.openHarbor(id),
     ships: () => ({ selected: this.sea?.sel?.fleet.id ?? null, harbor: this.sea?.port ?? null, look: this.sea?.look?.to ?? null, landing: !!this.sea?.landing, at: (this.sea?.units ?? []).map(u => ({ id: u.fleet.id, name: u.fleet.name, hex: u.fleet.hex, pos: u.pos, sailing: !!u.sail })), film: this.sea?.show_.filming ?? null }), still: (t: number | null) => { if (this.sea) this.sea.show_.still = t; },
+    envoys: () => this.envoys?.qa ?? [],
     caravan: (id: number | null) => this.pickCaravan(id === null ? null : this.tin?.unit(id) ?? null),
     caravans: () => ({ selected: this.tin?.sel?.view.id ?? null, at: (this.tin?.units ?? []).map(u => ({ id: u.view.id, hex: u.view.hex, pos: u.sea && u.boat ? [u.boat.x, u.boat.z] : [u.x, u.z], sea: u.sea, grow: u.grow, walking: !!u.walk, taken: u.taken !== null, box: [...u.box] })) }),
     state: () => ({ selected: this.sel?.army.id ?? null, place: this.city, picks: [...this.picks], offers: this.offers.list.map((o: Offer) => o.id), founding: !!this.founding, playing: this.playing, look: this.look?.to ?? null, figures: this.units.map(u => u.fig?.hasMan ?? null), at: this.units.map(u => ({ id: u.army.id, hex: u.army.hex, pos: u.pos, walking: !!u.walk })) }),

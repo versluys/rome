@@ -12,7 +12,9 @@ import { lieOut } from './weather';
 import { comeOfAge } from './generals';
 import { passName, type Land } from './land';
 import { growUp, prosper } from './growth';
-import { goOn } from './marching';
+import { travel } from './envoys';
+import { goOn, leave } from './marching';
+import { trespasses, turnOf } from './peace';
 import type { News } from './news';
 import { sight } from './sight';
 import { settling } from './settle';
@@ -29,7 +31,7 @@ export function nextTurn(was: Land, s: CampaignState, news: News): CampaignState
   let state: CampaignState = { ...closeBooks(l, prosper(l, keepHouse(l, lieOut(l, tradeTurn(l, s, news).s, news))), news), turn: s.turn + 1 };
   ({ l, s: state } = rise(l, state, news));
   ({ l, s: state } = growUp(l, state, news));
-  state = putToSea(l, comeOfAge(l, state, news), news);
+  state = travel(l, turnOf(putToSea(l, comeOfAge(l, state, news), news), news), news);
   const percent = Math.round((l.map.rules.snowLoss ?? 0) * 100);
   for (const a of state.armies) {
     state = withArmy(state, a.id, { left: l.full });
@@ -42,7 +44,7 @@ export function nextTurn(was: Land, s: CampaignState, news: News): CampaignState
     if (detail) news.add({ kind: 'snow', hex: a.hex, army: a.id, text: `Winter catches the ${a.name} on ${passName(pass)}. It loses ${detail === 'full' ? men(lost) : 'men'}${now ? ' and can still march out' : ' and is no more'}.` });
   }
   // Ships first: their battles are settled at once, and nobody has to wait for them.
-  return walkOn(l, sendOut(l, setAims(l, gather(l, comeOut(l, state))), news), news, true);
+  return walkOn(l, sendOut(l, setAims(l, gather(l, comeOut(l, state)), news), news), news, true);
 }
 
 /** A battle neither side of which is the player's is settled inside the turn by the rule that settles any battle (#326), and what follows is the same. */
@@ -66,7 +68,8 @@ export function walkOn(l: Land, start: CampaignState, news: News, tellWaiting: b
     const a = armyById(state, id);
     if (!a || a.left < l.full) continue;
     // A steward's army has had its turn when it has none left, also when it stayed where it was. So a battle in the player's own turn never sets the others marching.
-    if (a.faction !== state.player) { const next = alone(l, steer(l, state, a, news), news); state = armyById(next, id) ? withArmy(next, id, { left: 0 }) : next; }
+    if (a.faction !== state.player) { const next = alone(l, trespasses(l, state, a) ? leave(l, state, a, news) : steer(l, state, a, news), news); state = armyById(next, id) ? withArmy(next, id, { left: 0 }) : next; }
+    else if (trespasses(l, state, a)) { const on = a.goal ? goOn(l, state, a, a.goal, news, false) : state; state = armyById(on, id)?.hex === a.hex && !on.battle ? leave(l, on, armyById(on, id)!, news) : on; }
     else if (a.goal) state = goOn(l, state, a, a.goal, news, tellWaiting);
   }
   return state;

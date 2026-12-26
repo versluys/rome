@@ -220,6 +220,59 @@ export interface Economy {
   readonly good?: Readonly<Record<string, number>>;
 }
 
+// ---- Diplomacy (Eric, Dec 26, #378). Every field of the state is optional: in a campaign saved before it, everybody is at war as it was. ----
+
+/**
+ * How two factions stand to each other. `war`: as ever. `peace`: how every campaign begins. Nobody attacks, takes a place,
+ * a ship or a caravan, or enters the other's land with an army, and either may declare war at any time without breaking his
+ * word. `truce`: the same for a set number of turns, and whoever declares war before it is over has broken his word. When it is over they are at peace.
+ */
+export type Stance = 'war' | 'peace' | 'truce';
+
+/** How one pair stands. Read it through the engine, never by hand: a declared war and a truce that ran out change with the turn. */
+export interface Relation {
+  readonly stance: Stance;
+  /** The turn it began. */
+  readonly since: number;
+  /** For a truce: the last turn it holds. */
+  readonly until?: number;
+  /** War has been declared, and begins with this turn. Until then the stance still holds, so nobody is attacked in the turn he hears of it. */
+  readonly war?: number;
+}
+
+/** One thing in an offer. `by` is whoever gives it. */
+export type Term =
+  /** Ends a war, or binds two who are at peace. */
+  | { readonly t: 'truce'; readonly turns: number }
+  /** Paid at once, or at the end of every turn for so many turns. */
+  | { readonly t: 'coin'; readonly by: FactionCode; readonly coin: number; readonly turns?: number }
+  /** The other's ships, trade ships among them, may enter this mouth (`Harbor.id`) for so many turns. */
+  | { readonly t: 'passage'; readonly by: FactionCode; readonly harbor: string; readonly turns: number }
+  /** Sells metal to the other, or no longer. */
+  | { readonly t: 'metal'; readonly by: FactionCode; readonly open: boolean };
+
+/** What runs between two factions after an offer was taken: coin every turn, and passage. The truce is in `Relation`. */
+export interface Pact { readonly by: FactionCode; readonly to: FactionCode; readonly coin?: number; readonly harbor?: string; /** The last turn it holds. */ readonly until: number }
+
+/** Somebody who walks to another faction's city to speak for his own. No army: he holds no ground, fights nobody, and eats nothing. */
+export interface Envoy {
+  /** Unique in the campaign, never reused. */
+  readonly id: number;
+  readonly faction: FactionCode;
+  readonly name: string;
+  readonly hex: string;
+  /** The city he is sent to, and whose it was then. When it changes hands on the way he turns back. */
+  readonly goal: PlaceId;
+  readonly to: FactionCode;
+  /** The hexes still ahead, in order. Empty: he is there, and can make an offer. */
+  readonly way: readonly string[];
+  /** On the way home. He is gone when he gets there. */
+  readonly home?: true;
+}
+
+/** Somebody who declared war while a truce held. Everybody remembers it for some years. */
+export interface BrokenWord { readonly by: FactionCode; readonly to: FactionCode; readonly turn: number }
+
 // ---- Ships (spiral 5, #316, first slice). Every field is optional: a campaign where nobody has built a ship holds none of them. ----
 
 /** One squadron of warships, bought like a unit of soldiers. */
@@ -389,6 +442,12 @@ export interface CampaignState {
   readonly shipyards?: readonly ShipBuild[];
   /** War aims of the factions nobody plays (#342). A faction without one is not in it. Missing in older saves: then each chooses when its turn comes. */
   readonly aims?: Readonly<Partial<Record<FactionCode, WarAim>>>;
+  /** How each pair stands (#378), by the two codes in the order of the alphabet with a | between. Missing in older saves: everybody is at war. Ask `DiplomacyApi`, never read it. */
+  readonly relations?: Readonly<Record<string, Relation>>;
+  /** By id, smallest first. Those of others are in it too: ask `DiplomacyApi.envoys`, never read it. */
+  readonly envoys?: readonly Envoy[];
+  readonly pacts?: readonly Pact[];
+  readonly broken?: readonly BrokenWord[];
   /** Set once, and kept while he plays on after it (#344). */
   readonly victory?: Victory;
   /**
@@ -450,6 +509,14 @@ export type CampaignOrder =
    * of it whose men put down their arms and stay for good. Coin is paid at once, and the town stands some turns later.
    */
   | { readonly kind: 'found'; readonly army: number; readonly settlers: readonly number[] }
+  /** War on this faction from the next turn on (#378). Needs no envoy. While a truce holds it breaks his word. */
+  | { readonly kind: 'declare'; readonly on: FactionCode }
+  /** Sends an envoy from one of his capitals to a city of another faction. */
+  | { readonly kind: 'envoy'; readonly from: PlaceId; readonly to: PlaceId }
+  /** The envoy goes home. */
+  | { readonly kind: 'recall'; readonly envoy: number }
+  /** An envoy who has arrived offers all of this together. The answer is in the events: they take all of it or nothing. He goes home afterwards. */
+  | { readonly kind: 'offer'; readonly envoy: number; readonly terms: readonly Term[] }
   /** How the pending battle ended. winner -1 is a draw. */
   | { readonly kind: 'battle'; readonly winner: Side | -1; readonly units: readonly [readonly UnitOutcome[], readonly UnitOutcome[]] }
   | { readonly kind: 'endTurn' };
@@ -472,7 +539,7 @@ export type SeaOrder =
   | { readonly kind: 'detach'; readonly fleet: number; readonly ships: readonly number[] };
 
 /** Orders that keep house: nobody walks far and no battle comes of them. `muster` sends men out of a place under a captain, or a general who is among them. The panels over the map give these. */
-export type HouseOrder = Extract<CampaignOrder, { kind: 'muster' | 'tax' | 'recruit' | 'cancel' | 'refill' | 'disband' | 'buyGrain' | 'trade' | 'erect' | 'abandon' | 'grow' | 'equip' }>;
+export type HouseOrder = Extract<CampaignOrder, { kind: 'muster' | 'tax' | 'recruit' | 'cancel' | 'refill' | 'disband' | 'buyGrain' | 'trade' | 'erect' | 'abandon' | 'grow' | 'equip' | 'declare' | 'envoy' | 'recall' | 'offer' }>;
 
 /**
  * How much the player knows of another faction's army (Eric, Dec 23: the fog of war is real). An army he
@@ -685,8 +752,12 @@ export interface CampaignEvent {
    * ashore. `ships`: a ship is ready, lost with its harbor, or another faction's fleet came into sight. `seaBattle`: see `sea`.
    * `caravan`: one of his set out, came in, was stopped or was taken, or he took another's. `end`: see `end` (#344).
    */
-  readonly kind: 'marched' | 'met' | 'battle' | 'snow' | 'turn' | 'spotted' | 'slipped' | 'sheltered' | 'taken' | 'ranks' | 'trained' | 'hungry' | 'general' | 'sailed' | 'ships' | 'seaBattle' | 'caravan' | 'town' | 'works' | 'end';
+  readonly kind: 'marched' | 'met' | 'battle' | 'snow' | 'turn' | 'spotted' | 'slipped' | 'sheltered' | 'taken' | 'ranks' | 'trained' | 'hungry' | 'general' | 'sailed' | 'ships' | 'seaBattle' | 'caravan' | 'town' | 'works' | 'end' | 'treaty';
   readonly text: string;
+  /** For `treaty` (#378): what happened between `faction` and `on`. `declared`: war begins next turn. `broken`: the same, and a truce was broken by it. `over`: a truce ran out. `yes`, `no`: the answer to an offer. `envoy`: one arrived, turned back, was stopped or came home. */
+  readonly treaty?: 'declared' | 'begun' | 'broken' | 'yes' | 'no' | 'over' | 'envoy';
+  readonly on?: FactionCode;
+  readonly envoy?: number;
   /** For `end`. `won`, `lost`: the campaign. `out`: `faction` is eliminated. `seat`, `seatBack`: he lost his seat, or has it again. `lastArmy`: he holds no capital any more. */
   readonly end?: 'won' | 'lost' | 'out' | 'seat' | 'seatBack' | 'lastArmy';
   readonly faction?: FactionCode;
@@ -756,7 +827,7 @@ export interface BattleSite extends BattleSquare {
   readonly name?: string;
 }
 
-export interface NewCampaign { readonly seed: number; readonly faction: FactionCode; /** Aquilar only, and required there. */ readonly heir?: HeirId }
+export interface NewCampaign { readonly seed: number; readonly faction: FactionCode; /** Aquilar only, and required there. */ readonly heir?: HeirId; /** Everybody begins at peace (Eric, Dec 26, #378). Without it everybody is at war from the first turn and there are no treaties, as before. */ readonly peace?: true }
 
 export interface PlannedMarch {
   readonly hexes: readonly string[];
@@ -833,6 +904,43 @@ export interface SeaApi {
 }
 
 /** Every function is pure: same input, same output, and the state passed in is never changed. */
+/** Why a faction leans to yes or no, in plain words. `leans`: above 0 to yes, below to no. The screens show the words, and never the number. */
+export interface Reason { readonly text: string; readonly leans: number }
+/** How the player stands with one other faction. */
+export interface RelationView {
+  readonly faction: FactionCode;
+  readonly stance: Stance;
+  /** For a truce: the turns it still holds, this one included. */
+  readonly turns?: number;
+  /** War is declared and begins next turn. */
+  readonly war?: true;
+  /** The others it is at war with, as everybody knows. */
+  readonly wars: readonly FactionCode[];
+  /** How it thinks of a truce with him now, the heaviest reason first. */
+  readonly mood: readonly Reason[];
+  /** Whether declaring war now would break his word. */
+  readonly bound: boolean;
+  /** Why he cannot declare war, in plain words. */
+  readonly mayDeclare: true | string;
+}
+/** An envoy as the player sees him. His own always, those of others when they are in sight. */
+export interface EnvoyView {
+  readonly id: number; readonly faction: FactionCode; readonly name: string; readonly hex: string; readonly mine: boolean;
+  /** For his own. `turns`: until he is there, 0 when he can speak. */
+  readonly to?: FactionCode; readonly goal?: PlaceId; readonly turns?: number; readonly way?: readonly string[]; readonly home?: true;
+}
+/** Diplomacy (#378). Tells nothing the fog of war hides. */
+export interface DiplomacyApi {
+  /** How two factions stand this turn. Common knowledge. */
+  stance(s: CampaignState, a: FactionCode, b: FactionCode): Stance;
+  relations(s: CampaignState): readonly RelationView[];
+  envoys(s: CampaignState): ReadonlyMap<number, EnvoyView>;
+  /** The shortest way for an envoy of his to a capital of that faction now, and how many turns it takes. Null when none can get there. */
+  route(s: CampaignState, to: FactionCode): { readonly from: PlaceId; readonly to: PlaceId; readonly turns: number } | null;
+  /** True when these terms can be offered by this envoy now, else why not. It does not tell what the answer would be. */
+  canOffer(s: CampaignState, envoy: number, terms: readonly Term[]): true | string;
+}
+
 export interface CampaignApi {
   newGame(o: NewCampaign): CampaignState;
   apply(s: CampaignState, o: CampaignOrder | SeaOrder): OrderResult;
@@ -899,6 +1007,8 @@ export interface CampaignApi {
   readonly sea?: SeaApi;
   /** Trade (#257). Optional for the same reason. */
   readonly trade?: TradeApi;
+  /** Missing in an engine without it. */
+  readonly diplomacy?: DiplomacyApi;
 }
 
 /** A caravan the player sees. `load` is there when it is his, or near enough to count. `way` and `turns` only for his own; no `turns` while snow closes the way.
@@ -967,6 +1077,8 @@ export interface CampaignHost {
   city(place: PlaceId | null): void;
   /** The player asked for the window with all his armies (#341). The map shows its button only when this is there. */
   armies?(): void;
+  /** The player asked for the window with the other factions (#378). The map shows its button only when this is there and the campaign has treaties. */
+  treaties?(): void;
   /** After every order that changed the state, so panels over the map can follow, and the screens can keep it: they save it some seconds later, or at once when the page goes out of sight. */
   changed(s: CampaignState, events: readonly CampaignEvent[]): void;
   /** The campaign was won or lost just now, and he has seen on the map how (#344). */
@@ -979,7 +1091,11 @@ export interface CampaignView {
   /** False while a battle is open: there is no saving during one (Eric, Dec 22). */
   canSave(): boolean;
   /** What a panel shows, worked out by the engine from the state of this moment. */
-  readonly books: { realm(): RealmView; city(place: PlaceId): CityView | null; places(): ReadonlyMap<PlaceId, PlaceView>; forces?(): readonly ForceView[]; standing?(): Standing | undefined; readonly trade?: { readonly [K in keyof TradeApi]: () => ReturnType<NonNullable<TradeApi[K]>> } };
+  readonly books: { realm(): RealmView; city(place: PlaceId): CityView | null; places(): ReadonlyMap<PlaceId, PlaceView>; forces?(): readonly ForceView[]; standing?(): Standing | undefined; readonly trade?: { readonly [K in keyof TradeApi]: () => ReturnType<NonNullable<TradeApi[K]>> };
+    /** The other factions (#378). Missing in a campaign that has no treaties. */
+    readonly diplomacy?: { relations(): readonly RelationView[]; envoys(): ReadonlyMap<number, EnvoyView>; route(to: FactionCode): ReturnType<DiplomacyApi['route']>; canOffer(envoy: number, terms: readonly Term[]): true | string } };
+  /** What the last order brought, for a panel that gave it. */
+  answered?(): readonly CampaignEvent[];
   /** Carries out an order from a panel at once, and the map follows. True, or why it was refused, in plain words. */
   keep(o: HouseOrder): true | string;
   /** Moves the map to one of his forces and picks it, as a tap on it would (#341). The caller has closed its panel. */

@@ -454,7 +454,7 @@ He moves each army once, when the player ends his turn, in the order of their id
 - **What he takes.** A steward's army takes a place that was its faction's from the start whenever it walks in, and otherwise only the place it set out for. Nobody loses a town to an army that was passing.
 - **A garrison stays.** Before it leaves a capital that was never its faction's, the army leaves as many units of foot there as such a place has at the start, if at least two units go on. A capital he has taken back stands empty until he has trained a garrison for it.
 - **The battle** is settled inside the turn, by the rule in "Settling a battle", with a seed of the campaign. All that follows is the same as after any battle. It never stops the player and is not in his count of battles. If the player is on either side, it waits for him as ever.
-- **Not in it:** fleets that carry armies, battles at sea between others, treaties, levels of difficulty, and raids on each other's caravans.
+- **Not in it:** fleets that carry armies, battles at sea between others, levels of difficulty, and raids on each other's caravans.
 
 ### How a steward keeps house
 
@@ -569,7 +569,7 @@ Eric, Dec 24: "winter is more dangerous on the ocean. Work out what that looks l
 Eric, Dec 22: whoever holds the mouth of a river or bay decides what passes ("The tin road" in `ROADMAP.md`).
 
 - **There are two mouths,** `PASSAGES` in `src/campaign/rules.ts`: the Columbia, held with the harbor Columbia Mouth, which is the town of Astoria, and the Golden Gate, held with San Francisco Bay, which is the capital Moraga. At the start Morivik holds the first and Aquilar the second.
-- **Only its holder sails into a mouth,** from either side. There are no treaties yet, so nobody else is let through.
+- **Only its holder sails into a mouth,** from either side. No treaty can open it to others yet (#378), so nobody else is let through.
 - **There is no way round it.** Hexes are 10 miles wide, so the bay and the sea touch across land in the data. Every such step is closed. The tests close each mouth and find no other way in.
 - **Taking the harbor by land opens it** at once. A fleet that lies in the mouth when it changes hands may still leave to either side: it had leave when it went in.
 - **It is one function,** `mayEnter` in `src/campaign/water.ts`. Metal by ship asks it for the seller and for the buyer.
@@ -658,7 +658,7 @@ In this order:
 
 ## Meeting an enemy
 
-Every army of another faction is an enemy until there are treaties.
+Whether an army of another faction is an enemy is said under "War, peace and envoys".
 
 - Marching into an enemy's hex ends the march in the hex before it. The attacker waits there and the enemy stays where he is, so two enemies never share a hex, not even while a battle waits.
 - Attacking uses up the rest of the attacker's march for this turn and drops his goal, however the battle ends.
@@ -916,6 +916,21 @@ Eric, Dec 24, wanted to settle hopeless battles without playing them. Since #326
 - **What follows is the same as after a played battle,** because it is the same `battle` order: the place falls, survivors run, generals, news, and the count of battles won and lost.
 - **Between two other factions** the same rule settles every battle at once (#326), and nobody is asked.
 - **Not settled this way:** battles at sea, which have their own rule.
+
+## War, peace and envoys
+
+Eric, Dec 26, 2026 (#378). `src/campaign/peace.ts` and `envoys.ts`, numbers in `TREATY` (`rules.ts`). First guesses, to be tuned.
+
+- **A new campaign begins at peace.** War has to be declared, and it begins with the next turn. A campaign saved before this has no `relations`: everybody in it is at war, as ever, and it has no window for treaties.
+- **At peace and in a truce** nobody attacks the other, takes his places, ships or caravans, or enters his land. Two armies may pass each other: at peace one holds only the hex it stands in.
+- **An army that is in closed land** when peace comes may only leave. Without an order it goes by itself at the end of the turn. **Nobody can declare war while an army of his stands in that land,** so nobody waits in safety before a wall.
+- **A truce** is for 4 to 20 turns, this one included. When it is over the two are at peace. Declaring war in a truce breaks a word: everybody remembers it for 12 turns.
+- **An envoy** walks from the nearest capital to the nearest capital of the other, as far in a turn as an army, also through closed land. He makes one offer there and goes home. An army at war with his faction that he meets sends him home, unless it belongs to those he is sent to. When the city has changed hands he turns back.
+- **What they answer** is a sum of reasons, and the player sees every reason but no number: who is stronger, how long the war has lasted, cities lost and won, other wars, whether they need his metal, a broken word, how near he is to winning, and that his truces with others leave his armies free for them. So he gets one truce at peace for the asking, and not one with everybody.
+- **The others** choose a war aim as before. At peace they declare war for it and set out when it has begun, never in a truce. The metal partners Tallas and Almadena never go to war while a computer runs both. Two of them end a war after 8 turns by a truce of 8 when neither is after a place of the other.
+- **Not in it yet:** coin, passage for ships, metal trade opened or closed, trade that runs thinner in a war, and offers that come to the player.
+
+Measured in 24 campaigns of 60 turns that begin at peace: 7 wars declared and 4 truces in each, the first war in turn 2 (the middle one), the first on the player in turn 4, and no attack on him in the first year. Land and battles stay close to those of campaigns that begin at war. This was before a second truce had a price.
 
 ## How a campaign ends
 

@@ -11,7 +11,8 @@ import { noWay, walk } from './marching';
 import { misled, unled } from './elites';
 import { arm, bronzeAt } from './metal';
 import type { News } from './news';
-import { garrisonOf, holderOf, mayTake, take, withPlayer } from './places';
+import { closedBy, atPeace } from './peace';
+import { fights, garrisonOf, holderOf, mayTake, take } from './places';
 import { newArmy, pick, tooMany } from './ranks';
 import { FLEET_SIZES, REFIT } from './rules';
 import { crewEats, roomOf, SHIP_LIST, SHIPS, shipType } from './ships';
@@ -67,7 +68,7 @@ export function atSea(l: Land, news: News, hex: string): string {
 /** The water a fleet keeps others out of: its own hex and those beside it that it could sail into. */
 export const guarded = (l: Land, s: CampaignState, f: CampaignFleet): string[] => [f.hex, ...(l.water.steps.get(f.hex) ?? []).map(x => x.to).filter(h => mayEnter(l.water, s, f.faction, h))];
 /** Fleets that fight those of a faction, by id. Like armies: until Phase 5 only the player and another. */
-export const foesOf = (s: CampaignState, f: FactionCode): CampaignFleet[] => (s.fleets ?? []).filter(x => withPlayer(s, x.faction, f));
+export const foesOf = (s: CampaignState, f: FactionCode): CampaignFleet[] => (s.fleets ?? []).filter(x => fights(s, x.faction, f));
 
 // ---- Building ----
 
@@ -77,7 +78,7 @@ const onStocks = (s: CampaignState, p: Port): ShipBuild[] => (s.shipyards ?? [])
 /** An enemy army in or beside the harbor, or an enemy fleet that guards its water. Both are always in sight. */
 export function shutIn(l: Land, s: CampaignState, p: Port): boolean {
   const f = holds(s, p), near = new Set([p.hex, ...neighbours(p.hex)]);
-  return s.armies.some(a => enemies(a.faction, f) && near.has(a.hex)) || foesOf(s, f).some(x => guarded(l, s, x).includes(p.hex));
+  return s.armies.some(a => enemies(a.faction, f) && !atPeace(s, a.faction, f) && near.has(a.hex)) || foesOf(s, f).some(x => guarded(l, s, x).includes(p.hex));
 }
 /** Whether the holder of a harbor can lay down this ship now, or why not. */
 export function canBuild(l: Land, s: CampaignState, p: Port, t: string): true | string {
@@ -202,6 +203,8 @@ function land(l: Land, s: CampaignState, f: CampaignFleet, to: string, news: New
   if (to !== f.hex && !(l.water.steps.get(f.hex) ?? []).some(x => x.to === to)) return `The ${a.name} can go ashore only where the ${f.name} lies, or right beside it.`;
   const wrong = l.noGround(to), there = s.armies.find(x => x.hex === to && enemies(x.faction, a.faction)), p = l.placeAt.get(to), theirs = p && holderOf(s, p) !== a.faction ? p : undefined;
   if (wrong) return wrong;
+  const shut = closedBy(l, s, a.faction, to);
+  if (shut) return `You are at peace with ${FACTION_NAMES[shut]}. Your armies may not enter its land.`;
   if (there) return `The ${there.name} stands there. Go ashore beside it.`;
   if (theirs && garrisonOf(s, theirs.id).length) return `${theirs.name} is defended. Go ashore beside it, and attack from there.`;
   if (theirs && !mayTake(l, s, a.faction, theirs)) return `${theirs.name} is not yours.`;

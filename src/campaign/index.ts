@@ -25,6 +25,8 @@
 //   partners.ts  which two factions live on each other's metal
 //   trade.ts     what the player sees of all that, and whom he sells to
 //   season.ts    end of turn
+//   peace.ts     war, peace and truces, and whose land is closed to whom
+//   envoys.ts    who walks to a foreign city, what he offers, and what they think of it
 //   ending.ts    who is out, and how the campaign is won or lost
 //   generals.ts  a new general every year or two
 //   forces.ts    all he has under arms, for the armies window
@@ -54,6 +56,8 @@ import { grow } from './growth';
 import { hashState } from './hash';
 import { chain } from './chain';
 import { isOut, judge, standing } from './ending';
+import { canOffer, envoyViews, offer, recall, relations, route, send } from './envoys';
+import { atPeace, declare, mayDeclare, stanceOf } from './peace';
 import { equip } from './kit';
 import { readLand } from './land';
 import { holds, noWay, outnumbered, plan, reach, shorten, walk } from './marching';
@@ -156,6 +160,10 @@ export const createCampaign: CreateCampaign = world => {
       return typeof done === 'string' ? no(done) : yes(done);
     }
     if (o.kind === 'trade') { const done = openTo(s, o.to, o.open); return typeof done === 'string' ? no(done) : yes(done); }
+    if (o.kind === 'declare') { const ok = mayDeclare(land(s), s, o.on); return ok === true ? yes(declare(s, s.player, o.on, news)) : no(ok); }
+    if (o.kind === 'envoy') { const done = send(land(s), s, o.from, o.to, news); return typeof done === 'string' ? no(done) : yes(done); }
+    if (o.kind === 'recall') { const done = recall(land(s), s, o.envoy); return typeof done === 'string' ? no(done) : yes(done); }
+    if (o.kind === 'offer') { const done = offer(land(s), s, o.envoy, o.terms, news); return typeof done === 'string' ? no(done) : yes(done); }
     const a = own(s, o.army);
     if (typeof a === 'string') return no(a);
     if (o.kind === 'stand') {
@@ -182,6 +190,7 @@ export const createCampaign: CreateCampaign = world => {
       if (typeof a === 'string') return a;
       if (!at || !sight(land(s), s).has(foe)) return 'That army is no more.';
       if (!enemies(a.faction, at.faction)) return `The ${at.name} is one of your own.`;
+      if (atPeace(s, a.faction, at.faction)) return `You are at peace with ${FACTION_NAMES[at.faction]}. Declare war first.`;
       // Whoever comes out to fight is the largest army in that hex, or all who are in the city together.
       const side = sideOf(land(s), s, strongest(s.armies.filter(x => x.hex === at.hex))!);
       return !farBigger(asOne(side), a) || outnumbered(land(s), s, a, side);
@@ -191,6 +200,7 @@ export const createCampaign: CreateCampaign = world => {
       if (typeof a === 'string') return a;
       if (!p || (p.kind === 'town' && !ground(land(s), s).known.has(p.hex))) return 'There is no such place.';
       if (holderOf(s, p) === a.faction) return `${p.name} is yours already.`;
+      if (atPeace(s, a.faction, holderOf(s, p))) return `You are at peace with ${FACTION_NAMES[holderOf(s, p)]}. Declare war first.`;
       // The armies in it and the garrison fight together. He is told of them only when he sees the place.
       const host = eyes(land(s), s)(p.hex) ? strongest(s.armies.filter(x => x.hex === p.hex && enemies(x.faction, a.faction))) ?? (garrisonOf(s, p.id).length ? asArmy(s, p) : undefined) : undefined;
       const side = host && sideOf(land(s), s, host);
@@ -223,6 +233,7 @@ export const createCampaign: CreateCampaign = world => {
       harbors: s => harbors(land(s), withEconomy(land(s), s), ground(land(s), s).known),
       passages: s => land(s).water.passages.map(p => ({ id: p.id, name: p.name, hex: p.hex, holder: holdsPort(s, p.port) })),
     },
+    diplomacy: { stance: (s, a, b) => stanceOf(s, a, b), relations: s => relations(land(s), fitMen(s)), envoys: s => envoyViews(land(s), s), route: (s, to) => route(land(s), s, to), canOffer: (s, envoy, terms) => canOffer(s, envoy, terms) },
     trade: { chain: s => chain(land(s), withEconomy(land(s), fitMen(s))), caravans: s => viewCaravans(land(s), withEconomy(land(s), s)), roads: s => tradeRoads(land(s), withEconomy(land(s), s)), buying: s => buysMetal(s, s.player), idle: s => idle(land(s), withEconomy(land(s), s)), partners: s => partners(land(s), withEconomy(land(s), s)) },
   };
 };

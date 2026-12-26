@@ -51,6 +51,7 @@ export class App {
       menu: () => this.menu(),
       city: place => this.house.open(place),
       armies: () => this.house.armies(),
+      treaties: () => this.house.treaties(),
       ended: how => this.ended(how),
       note: t => this.note(t),
     });
@@ -166,7 +167,7 @@ export class App {
     const home = () => void this.title();
     switch (c) {
       case 'again': return home();
-      case 'new': return this.show(newGamePage((faction, heir) => this.opening(() => this.playing.begin({ seed: newSeed(), faction, ...(heir && { heir }) }))), home);
+      case 'new': return this.show(newGamePage((faction, heir) => this.opening(() => this.playing.begin({ seed: newSeed(), faction, peace: true, ...(heir && { heir }) }))), home);
       case 'continue': return void this.run(async () => { const m = (await this.store.list())[0]; if (m) await this.opening(() => this.playing.resume(m.id)); });
       case 'load': return void this.run(() => this.load('Back to title', home));
       case 'settings': return this.show(settingsPage('Back to title'), home);
