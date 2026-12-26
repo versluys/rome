@@ -9,7 +9,7 @@ export type Pack = Good | 'hidden';
 export const PACKS: readonly Pack[] = ['tin', 'copper', 'bronze', 'hidden'];
 
 /** Faces with a gloss, 0 dull to 1 polished: the figures' material reads it from the alpha of the color. */
-class Glossy {
+export class Glossy {
   readonly out: Shape = { positions: [], normals: [], colors: [], indices: [] };
   add(gloss: number, build: (s: Solid) => void): this {
     const s = new Solid(), o = this.out, base = o.positions.length / 3;

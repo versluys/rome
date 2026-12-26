@@ -44,6 +44,64 @@
     }
   ],
   "builds": {
+    "345": {
+      "changed": [
+        "Metal can go by sea: a round merchant ship with one square sail carries it along the coast.",
+        "A squadron of Almadena's Sunbeaks takes 12 bronze as well as coin and men.",
+        "Sea routes show on the water, together with the trade roads."
+      ],
+      "watch": [
+        "Play Almadena and build Sunbeaks every year. Watch the coast between San Francisco and San Pedro Bay.",
+        "With a fleet picked, tap an enemy's trade ship. The fleet sails there and takes it when the turn ends."
+      ],
+      "questions": [
+        {
+          "id": "tell",
+          "type": "choice",
+          "ref": "changed.1",
+          "text": "Could you tell a trade ship from a warship at a glance?",
+          "options": [
+            "Yes, at once",
+            "Only close up",
+            "No"
+          ]
+        },
+        {
+          "id": "size",
+          "type": "choice",
+          "ref": "changed.1",
+          "text": "How is the size of the trade ship on the map?",
+          "options": [
+            "Too small",
+            "Right",
+            "Too big"
+          ]
+        },
+        {
+          "id": "bronze",
+          "type": "choice",
+          "ref": "changed.2",
+          "text": "How does 12 bronze for a squadron feel?",
+          "options": [
+            "Too cheap",
+            "About right",
+            "Too dear",
+            "I did not notice it"
+          ]
+        },
+        {
+          "id": "sail",
+          "type": "choice",
+          "ref": "changed.1",
+          "text": "Whose color should the sail have?",
+          "options": [
+            "The seller's, as now",
+            "The buyer's",
+            "I do not mind"
+          ]
+        }
+      ]
+    },
     "39": {
       "changed": [
         "Line cavalry now has its own icon: a horse head on the unit card, the banner and the minimap.",
@@ -1736,6 +1794,60 @@
             "Yes, the same as before",
             "Yes, but fewer",
             "No"
+          ]
+        }
+      ]
+    },
+    "347": {
+      "changed": [
+        "Before a battle you can press Set up your army and place your units yourself, inside the marked zone. They stand there at once.",
+        "Drag one unit or several. Turn, widen and formations work as in battle. On the phone, tap a unit first and then drag it."
+      ],
+      "watch": [
+        "Move a few units and begin. Then try a city or a pass: a unit that does not fit goes to the nearest place where it does.",
+        "The size of your zone, and how near to the enemy it lets you stand."
+      ],
+      "questions": [
+        {
+          "id": "setup-drag",
+          "type": "scale",
+          "ref": "changed.1",
+          "text": "How did placing your units feel?",
+          "low": "I fought the controls",
+          "high": "They went where I wanted"
+        },
+        {
+          "id": "setup-zone",
+          "type": "choice",
+          "ref": "watch.1",
+          "text": "Is the zone the right size?",
+          "options": [
+            "Yes",
+            "Too small",
+            "Too large",
+            "Too near to the enemy"
+          ]
+        },
+        {
+          "id": "setup-overlap",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "Should two of your units be able to stand on the same spot?",
+          "options": [
+            "Yes, leave it",
+            "No, keep them apart",
+            "I did not notice"
+          ]
+        },
+        {
+          "id": "setup-use",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "Would you set up your army before most battles?",
+          "options": [
+            "Yes",
+            "Only the important ones",
+            "No, the usual layout is fine"
           ]
         }
       ]

@@ -33,6 +33,8 @@ export class Selection {
   }
   /** Add a single unit without group expansion (the All button). */
   addOnly(u: UnitView): void { this.set.add(u); }
+  /** The same units in a battle that was set up anew: a unit keeps its place in the list. */
+  follow(units: readonly UnitView[]): void { const ids = [...this.set].map(u => u.id); this.set.clear(); for (const i of ids) { const u = units[i]; if (u) this.set.add(u); } }
   /** Drop units that left the field. */
   prune(): void { for (const u of [...this.set]) if (!this.active(u)) this.set.delete(u); }
 }

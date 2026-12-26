@@ -1,9 +1,10 @@
 // What the player sees of the tin road (#257): caravans, roads and partners. Everything here is worked out from the
 // armies and the caravans in his sight, so no answer hints at one that is hidden.
-import { FACTION_NAMES, FACTIONS, type CampaignState, type CaravanView, type TradeApi, type TradeRoad } from '../shared/campaign';
+import { FACTION_NAMES, FACTIONS, seasonOf, type CampaignState, type CaravanView, type TradeApi, type TradeRoad } from '../shared/campaign';
 import type { FactionCode } from '../shared/hexmap';
 import { findPath, stepCost, turnStops, type MarchMap, type Path } from '../shared/march';
-import { buysMetal, caravansOf, dangers, drives, freight, offers, other, sells } from './caravans';
+import { buysMetal, caravansOf, dangers, drives, freight, offers, other, sells, waysBySea } from './caravans';
+import { isAfloat, stage, turnsLeft, type Passage } from './cargo';
 import { change, held } from './economy';
 import type { Land, Place } from './land';
 import { fieldsBronze, METALS, mined, type Metal } from './metal';
@@ -29,11 +30,16 @@ export function viewCaravans(l: Land, s: CampaignState): ReturnType<TradeApi['ca
   for (const c of caravansOf(s)) {
     const mine = c.from === s.player || c.to === s.player, near = see(c.hex);
     if (!mine && !near) continue;
-    const { id, from, to, hex, load, way } = c;
+    const { id, from, to, hex, load, way, ship } = c, aboard = isAfloat(c) && { afloat: true as const };
+    if (mine && ship) {
+      const turns = turnsLeft(l, c, seasonOf(s.turn));
+      out.set(id, { id, from, to, hex, mine, load, way, ship, ...aboard, ...(turns !== undefined && { turns }), ...(c.ship![0] === hex && stage(l, c, seasonOf(s.turn)).waits && { waits: true as const }) });
+      continue;
+    }
     // The way of his own as it was planned. How long it still takes, if nothing stops it.
     let total = 0;
     const costs = [0, ...way.map((h, i) => (total += stepCost(l.map, i ? way[i - 1]! : hex, h, drives(s, from))))];
-    out.set(id, { id, from, to, hex, mine, ...((mine || near === 'full') && { load }), ...(mine && { way, ...(Number.isFinite(total) && { turns: turnsOf(l, { hexes: [hex, ...way], costs, total }) }) }) });
+    out.set(id, { id, from, to, hex, mine, ...aboard, ...((mine || near === 'full') && { load }), ...(mine && { way, ...(Number.isFinite(total) && { turns: turnsOf(l, { hexes: [hex, ...way], costs, total }) }) }) });
   }
   return out;
 }
@@ -47,10 +53,19 @@ function through(l: Land, p: Path): string[] {
   return [...n].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(x => x[0]);
 }
 
+interface Ways { readonly roads: readonly TradeRoad[]; readonly lanes: readonly TradeRoad[] }
+/** The cheapest way that goes by ship, when there is one: when no mouth that others hold is in the way. */
+function bySea(l: Land, s: CampaignState, tin: FactionCode, copper: FactionCode, start: Place, goals: readonly Place[]): TradeRoad | undefined {
+  const by = waysBySea(l, s, { from: tin, to: copper })?.overland(start.hex), weigh = (p: Passage): number => p.cost * l.freight + p.water;
+  const best = goals.flatMap(g => by?.(g.hex) ?? []).reduce<Passage | undefined>((a, b) => (a && weigh(a) <= weigh(b) ? a : b), undefined);
+  if (!best) return undefined;
+  const way = best.hexes(), turns = turnsLeft(l, { from: tin, hex: start.hex, way, ship: best.ship }, seasonOf(s.turn)), port = (hex: string): string => l.placeById.get(`capital:${l.water.portAt.get(hex)!.region}`)!.name;
+  return turns === undefined ? undefined : { id: `${tin}-${copper}:sea`, name: `the sea way between ${port(best.ship[0]!)} and ${port(best.ship[1]!)}`, between: [tin, copper], hexes: [start.hex, ...way], turns, price: freight(l, best.cost, LOAD[1] * BATCH.tin, best.water), used: false, ship: best.ship };
+}
 /** The roads between one faction's tin and another's copper: the cheapest, then the cheapest that keeps out of the region the first runs through longest, and so on. */
-function between(l: Land, s: CampaignState, tin: FactionCode, copper: FactionCode): TradeRoad[] {
+function between(l: Land, s: CampaignState, tin: FactionCode, copper: FactionCode): Ways {
   const start = richest(l, s, tin, 'tin'), goals = held(l, s, copper).filter(p => mined(l, s, p, 'copper')), out: TradeRoad[] = [], closed = new Set<string>();
-  if (!start) return out;
+  if (!start) return { roads: [], lanes: [] };
   const ours = (f: FactionCode | undefined): boolean => f === tin || f === copper, who = drives(s, tin), risk = dangers(l, s, { from: tin, to: copper }, true), region = (id: string) => l.placeById.get(`capital:${id}`)!;
   // Also through land that was theirs, so that a road somebody has cut is still in the list.
   const map = (): MarchMap => roadMap(l, r => !closed.has(r) && (ours(s.regions[r]) || ours(region(r).home)));
@@ -68,12 +83,14 @@ function between(l: Land, s: CampaignState, tin: FactionCode, copper: FactionCod
     if (!via.length) break;
     closed.add(via[0]!);
   }
+  const sea = bySea(l, s, tin, copper, start, goals);
   // Two ways that share a name are one road: the first of them that is open.
-  const one = out.filter((r, i) => (r.cut ? !out.some((x, j) => x.name === r.name && (!x.cut || j < i)) : out.findIndex(x => x.name === r.name && !x.cut) === i)), goes = (from: FactionCode, to: FactionCode): boolean => fieldsBronze(to) && buysMetal(s, to) && sells(l, s, from, to), first = goes(tin, copper) || goes(copper, tin) ? one.find(r => !r.cut) : undefined;
-  return one.map(r => ({ ...r, used: r === first }));
+  const one = out.filter((r, i) => (r.cut ? !out.some((x, j) => x.name === r.name && (!x.cut || j < i)) : out.findIndex(x => x.name === r.name && !x.cut) === i)), goes = (from: FactionCode, to: FactionCode): boolean => fieldsBronze(to) && buysMetal(s, to) && sells(l, s, from, to), road = one.find(r => !r.cut), first = goes(tin, copper) || goes(copper, tin) ? (sea && (!road || sea.price < road.price) ? sea : road) : undefined, mark = (r: TradeRoad): TradeRoad => ({ ...r, used: r === first });
+  return { roads: one.map(mark), lanes: sea ? [mark(sea)] : [] };
 }
-export function tradeRoads(l: Land, s: CampaignState): readonly TradeRoad[] {
-  const all = FACTIONS.filter(f => f !== s.player).flatMap(f => [...between(l, s, f, s.player), ...between(l, s, s.player, f)]);
+/** The roads of the player, or his ways by sea. */
+export function tradeRoads(l: Land, s: CampaignState, of: keyof Ways = 'roads'): readonly TradeRoad[] {
+  const all = FACTIONS.filter(f => f !== s.player).flatMap(f => [...between(l, s, f, s.player)[of], ...between(l, s, s.player, f)[of]]);
   return [...all.filter(r => r.used), ...all.filter(r => !r.used)];
 }
 

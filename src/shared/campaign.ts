@@ -111,6 +111,8 @@ export interface Caravan {
   readonly way: readonly string[];
   /** What it carries was paid with, given back when it never arrives, if the rules say so. */
   readonly paid?: number;
+  /** Part of its way is by water (#316): the hexes of the harbors where it goes aboard a ship and ashore again. Once it is aboard only the second is left, and once it is ashore neither. Missing for one that keeps to the roads. */
+  readonly ship?: readonly string[];
 }
 
 export interface Economy {
@@ -450,9 +452,9 @@ export interface CampaignEvent {
   readonly army?: number;
   readonly place?: PlaceId;
   readonly fleet?: number;
-  /** For `caravan`: which one, and what became of it. `raided`: he took it from others. */
+  /** For `caravan`: which one, and what became of it. `raided`: he took it from others. `sunk`: a winter storm took the ship it was on (#316). */
   readonly caravan?: number;
-  readonly fate?: 'sets out' | 'arrives' | 'turns back' | 'taken' | 'raided';
+  readonly fate?: 'sets out' | 'arrives' | 'turns back' | 'taken' | 'raided' | 'sunk';
   /** For `seaBattle`. */
   readonly sea?: SeaBattleReport;
   /** For `marched`, `slipped`, `sheltered` and `sailed`: the hexes walked, start included, so the map can show it. */
@@ -520,6 +522,8 @@ export interface ShipView {
   readonly t: string;
   readonly label: string;
   readonly coin: number;
+  /** Taken from the stores of the region's capital when it is laid down, as for soldiers. Missing when it needs none. */
+  readonly bronze?: number;
   /** Rowers and marines, from the region's pool. */
   readonly men: number;
   /** Eaten by the crew every turn. */
@@ -567,6 +571,8 @@ export interface SeaApi {
   storm?(s: CampaignState, fleet: number): number;
   /** The harbor or sheltered water one of his fleets reaches with the least danger of a storm, and the way there. Null when it lies safe already or there is none. For one press on "Run for harbor": the order is `sail` to `to`. */
   refuge?(s: CampaignState, fleet: number): { readonly to: string; readonly name: string; readonly plan: VoyagePlan } | null;
+  /** The ways metal can go by sea (#316): the cheapest between him and each other faction, as `TradeApi.roads` lists roads, when there is one. `ship` is always there, and none is ever `cut`: while a mouth on the way is shut there is none. */
+  lanes?(s: CampaignState): readonly TradeRoad[];
   /** Every type of warship there is. */
   ships(): readonly ShipView[];
   /** Every harbor he has found, by id. */
@@ -638,14 +644,15 @@ export interface CampaignApi {
   readonly trade?: TradeApi;
 }
 
-/** A caravan the player sees. `load` is there when it is his, or near enough to count. `way` and `turns` only for his own; no `turns` while snow closes the way. */
-export interface CaravanView { readonly id: number; readonly from: FactionCode; readonly to: FactionCode; readonly hex: string; readonly mine: boolean; readonly load?: Goods; readonly way?: readonly string[]; readonly turns?: number }
-/** A road that metal can take between two factions, as the player knows it. `used`: the cheapest open one, while one of the two sells to the other and that one buys. `price`: the freight alone, for a full load of tin. `cut`: why nothing gets through now, in plain words, and `cutAt` the hex on the road where. */
-export interface TradeRoad { readonly id: string; readonly name: string; readonly between: readonly [FactionCode, FactionCode]; readonly hexes: readonly string[]; readonly turns: number; readonly price: number; readonly used: boolean; readonly cut?: string; readonly cutAt?: string }
+/** A caravan the player sees. `load` is there when it is his, or near enough to count. `way` and `turns` only for his own; no `turns` while snow closes the way.
+ * By water (#316): `afloat` while it is aboard a ship, for others' too. Only for his own `ship`, as in `Caravan`, and `waits` while it lies in harbor until the winter is over; its `turns` count the wait. */
+export interface CaravanView { readonly id: number; readonly from: FactionCode; readonly to: FactionCode; readonly hex: string; readonly mine: boolean; readonly load?: Goods; readonly way?: readonly string[]; readonly turns?: number; readonly afloat?: true; readonly ship?: readonly string[]; readonly waits?: true }
+/** A road that metal can take between two factions, as the player knows it. `used`: the cheapest open one, while one of the two sells to the other and that one buys. `price`: the freight alone, for a full load of tin. `cut`: why nothing gets through now, in plain words, and `cutAt` the hex on the road where. `ship`: a way that goes by sea between these two harbor hexes, both of which are in `hexes` (#316). */
+export interface TradeRoad { readonly id: string; readonly name: string; readonly between: readonly [FactionCode, FactionCode]; readonly hexes: readonly string[]; readonly turns: number; readonly price: number; readonly used: boolean; readonly cut?: string; readonly cutAt?: string; readonly ship?: readonly string[] }
 /** The tin road (#257). Never tells of a caravan or an army the player cannot see. */
 export interface TradeApi {
   caravans(s: CampaignState): ReadonlyMap<number, CaravanView>;
-  /** The roads to and from the player's lands, the one in use first. */
+  /** The roads to and from the player's lands, the one in use first. None is in use between two factions whose cheapest way is by sea: ask `SeaApi.lanes`. */
   roads(s: CampaignState): readonly TradeRoad[];
   /** Whether his cities buy metal from others. Off after `trade` with his own faction and `open: false`. */
   buying(s: CampaignState): boolean;

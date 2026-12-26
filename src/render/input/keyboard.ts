@@ -3,7 +3,7 @@
 //
 // The keyboard works the same in both profiles: a keyboard plugged into an iPad gets the same keys
 // as a desktop. Keys never fire while a text field has focus or the playtest briefing or survey is
-// open. Orders and selection keys wait until the battle has begun. Browser shortcuts with Ctrl, Cmd
+// open. Orders and selection keys wait until the battle has begun or the player sets up his army. Browser shortcuts with Ctrl, Cmd
 // or Alt pass through unless a row below claims them.
 import type { BattleActions } from './actions';
 import { whileOpen } from '../page';
@@ -32,6 +32,7 @@ export interface KeyContext {
   /** Apply the n-th formation preset (1 based) from the menu. */ preset(n: number): void;
   /** A post-battle replay is playing (issue #71). */ replaying?(): boolean;
   /** Leave the replay, back to the results. */ leaveReplay?(): void;
+  /** Setting up (#124): put back the units he holds. False when he holds none. */ dropHeld?(): boolean;
   /** The full battlefield map is open. */ mapOpen?(): boolean;
   /** The player stands inside a unit (#227). */ firstPerson?(): boolean;
   /** A campaign battle: Escape opens the menu when there is nothing left to close (#253). */ menu?(): void;
@@ -69,6 +70,7 @@ export const HOTKEYS: readonly Hotkey[] = [
   { section: 'Selection', keys: 'Esc', does: 'Close this list, the menus and the map, leave first person, or clear the selection', buttons: ['oNone'], match: k => k === 'Escape',
     run: c => {
       if (c.helpOpen()) { c.closeHelp(); return; }
+      if (c.dropHeld?.()) return;
       if (c.formationOpen()) { c.act.closeFormationMenu(); return; }
       if (c.firstPerson?.()) { if (c.mapOpen?.()) c.act.closeFullMap(); else c.act.leaveFirstPerson(); return; }
       if (c.replaying?.()) { if (c.mapOpen?.()) c.act.closeFullMap(); else c.leaveReplay?.(); return; }

@@ -22,6 +22,9 @@ const danger = (l: Land, season: Season, points: number): number => (season === 
 /** The same in a hundred, for the player to read. A small danger is 1 and never 0. */
 export const stormOdds = (l: Land, season: Season, points: number): number => { const d = danger(l, season, points); return d ? Math.max(1, Math.floor(d / l.full)) : 0; };
 
+/** What a storm takes off a squadron, in a hundred of its hull, by a throw of the dice. */
+const damage = (die: number, hull: number): number => Math.floor(((STORM.least + (die % (STORM.most - STORM.least + 1))) * 8) / (hull + 3));
+
 /** The dice for a fleet that was out for so long. `weather` holds what was thrown for each hex, so fleets that lie in the same one have the same storm or none. Every squadron is damaged, the light ones most. One without hull left sinks, and its share of the men aboard drowns. */
 export function brave(l: Land, s: CampaignState, id: number, points: number, news: News, weather?: Map<string, number>): CampaignState {
   const f = fleetById(s, id)!, odds = danger(l, seasonOf(s.turn), points);
@@ -31,7 +34,7 @@ export function brave(l: Land, s: CampaignState, id: number, points: number, new
   const sky = weather?.get(f.hex) ?? die(100 * l.full);
   weather?.set(f.hex, sky);
   if (sky >= odds) return { ...s, rng };
-  const ships = f.ships.map(x => ({ ...x, hull: x.hull - Math.floor(((STORM.least + die(STORM.most - STORM.least + 1)) * 8) / (shipType(x.t).hull + 3)) })).filter(x => x.hull > 0);
+  const ships = f.ships.map(x => ({ ...x, hull: x.hull - damage(die(STORM.most - STORM.least + 1), shipType(x.t).hull) })).filter(x => x.hull > 0);
   const army = f.army && drown(f.army, roomOf(f), roomOf({ ships })), sunk = f.ships.length - ships.length, drowned = f.army ? menOf(f.army) - (army ? menOf(army) : 0) : 0;
   if (f.faction === s.player) {
     const toll = `${men(drowned)} aboard drown`, where = atSea(l, news, f.hex);
@@ -40,6 +43,16 @@ export function brave(l: Land, s: CampaignState, id: number, points: number, new
   }
   const next = { ...s, rng };
   return ships.length ? withFleet(next, id, { ships, ...(f.army && { army: army ?? null }) }) : withFleets(next, next.fleets!.filter(x => x.id !== id));
+}
+
+/** The same dice for a trade ship that was out for so long (cargo.ts). It is one ship with a whole hull: it sinks, or it sails on. */
+export function founders(l: Land, s: CampaignState, points: number, hull: number): { readonly s: CampaignState; readonly sinks: boolean } {
+  const odds = danger(l, seasonOf(s.turn), points);
+  if (!odds) return { s, sinks: false };
+  const sky = roll(s.rng), next = { ...s, rng: sky.rng };
+  if (sky.value % (100 * l.full) >= odds) return { s: next, sinks: false };
+  const hit = roll(sky.rng);
+  return { s: { ...s, rng: hit.rng }, sinks: damage(hit.value, hull) >= 100 };
 }
 
 /** At the end of a winter turn: whoever still lies out at sea has spent the rest of the season there. */

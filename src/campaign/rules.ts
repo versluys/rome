@@ -244,6 +244,13 @@ export const BATCH_COIN = 12;
 export const FREIGHT_PER_COIN = 100;
 /** Nobody sends for metal when it would leave him with less coin than this. So bread and wages come first. */
 export const METAL_RESERVE = 300;
+/**
+ * Metal by ship (#316). `pace` is that of the slowest warships (SEA_PACE at speed 4), so a trade ship too crosses the map
+ * in two seasons (Eric, Dec 24). `hull` is what a winter storm meets, the middle of the warships: about 1 in 10 of those it
+ * strikes sink. First guesses. What the freight costs is no guess: `supply` in data/hex/movement-10mi.json has 1 by sea, 10 up
+ * a river and 5 down beside 52 by land, and `board` what it takes to load and unload in a harbor.
+ */
+export const TRADE_SHIP = { pace: 40, hull: 5 } as const;
 /** What a road is called when it goes through a region, the first that fits. Eric's names (Dec 22). They are only names: the way itself comes from the map. */
 export const ROAD_NAMES: readonly (readonly [string, string])[] = [['vegas', 'the Mojave road'], ['inyo', 'the Owens road']];
 
