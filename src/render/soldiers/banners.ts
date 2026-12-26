@@ -25,7 +25,7 @@ const POLE_H = 8.4, FLAG_W = 4.5, FLAG_H = 3.23, FLAG_Y = 8.6;
 /** Flag texture: drawn on a 128 x 92 grid, at this many pixels per grid unit. */
 const TEX_W = 128, TEX_H = 92, TEX_K = 2;
 /** From this many units on, the flags are drawn together (flag-sheet.ts). */
-const TOGETHER = 60;
+const TOGETHER = 40;
 /**
  * The wavering cue (#131). The flag sags WAVER_SAG metres down its pole over the first WAVER_EASE
  * seconds, and rocks at WAVER_W radians a second by WAVER_ROCK[0] radians when the stage starts,
