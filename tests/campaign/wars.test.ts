@@ -142,6 +142,9 @@ describe('the tin road', () => {
     const taken = { ...s, regions: { ...s.regions, ...Object.fromEntries(land.places.filter(p => p.kind === 'capital' && p.home === 'southland').map(p => [p.key, 'valley' as const])) }, economy: { ...s.economy!, stores } };
     expect(offers(land, { ...s, economy: { ...s.economy!, stores } }, 'basin', 'tin', 4).map(d => d.from)).toEqual(['southland']);
     expect(offers(land, taken, 'basin', 'tin', 4)).toEqual([]);
+    // Nor what lies in store in a place of his own without such a mine (#342).
+    const own = land.places.find(p => p.home === 'valley' && p.kind === 'capital' && !mined(land, s, p, 'tin'))!;
+    expect(offers(land, { ...s, economy: { ...s.economy!, stores: { [own.id]: { tin: 40 } } } }, 'basin', 'tin', 4)).toEqual([]);
   });
   it('lives through ten years of wars, at every setting, and nobody is wiped out', () => {
     for (const level of ['quiet', 'middle', 'fierce'] as const) for (const [player, seed] of [['valley', 1], ['cascadia', 2]] as const) {

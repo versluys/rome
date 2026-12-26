@@ -2,8 +2,9 @@
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createCampaign } from '../../src/campaign';
-import { aimOf, chanceAt, goalOf, worth } from '../../src/campaign/aims';
+import { aimOf, chanceAt, goalOf, holdsOn, setAims, worth } from '../../src/campaign/aims';
 import { readLand } from '../../src/campaign/land';
+import { mined } from '../../src/campaign/metal';
 import { friends, holderOf } from '../../src/campaign/places';
 import { AIM_HOPE, AIM_TURNS, ARMY_UNITS, STEWARD_SPARES, STEWARD_WAR } from '../../src/campaign/rules';
 import { FACTIONS, type CampaignArmy, type CampaignState, type CampaignUnit, type SaveFile, type WarAim } from '../../src/shared/campaign';
@@ -99,6 +100,15 @@ describe('choosing', () => {
       const r = new Game(real, fresh('valley', seed));
       run(r, 6, () => { const a = r.s.aims?.[f]; if (a) expect(friends(land, r.s, f, holderOf(r.s, land.placeById.get(a.place)!))).toBe(false); }, s => s);
     }
+  });
+  it('wants no place that a third has taken from the partner either, so Tallas never comes by tin mines', () => {
+    looks(100);
+    // Tallas's army stands in the first of those places, and nobody guards any of them.
+    const s = fresh('valley'), mine = land.places.find(p => p.kind === 'capital' && p.home === 'southland' && mined(land, s, p, 'tin'))!, near = put(s, s.armies.find(a => a.faction === 'basin')!.id, { hex: mine.hex });
+    const lost = { ...near, garrisons: {}, armies: near.armies.filter(a => a.faction === 'basin'), turn: 2, regions: Object.fromEntries(Object.entries(s.regions).map(([k, f]) => [k, f === 'southland' ? 'cascadia' as const : f])) };
+    let aims = 0;
+    for (let rng = 1; rng < 9; rng++) { const a = setAims(land, { ...lost, rng: rng * 7919 }).aims?.basin; if (a) { aims++; expect(land.placeById.get(a.place)!.home).not.toBe('southland'); } }
+    expect(aims).toBeGreaterThan(0);
   });
   it('now and then only, and never in winter', () => {
     const g = ready();
@@ -201,6 +211,12 @@ describe('giving up', () => {
     expect(aim(even(21 - AIM_TURNS + 1))).toMatchObject({ stage: 'gather', place: GROOM });
     expect(aim(even(21 - AIM_TURNS))).toBeUndefined();
   });
+  it('drops one when somebody it cannot beat bars the only way, and does not wait there', () => {
+    const g = add(out(8), 5, 'valley', '45,0', foot(600, 14, 80, 'heavy')).do(end);
+    expect(aim(g)).toBeUndefined();
+    expect(armies(g, 'cascadia')[0]!.hex).toBe('60,0');
+    expect(aim(add(out(8), 5, 'valley', '45,0', foot(600, 1)).do(end))).toBeDefined();
+  });
   it('turns back when the seat is in danger from somebody whom those who stayed cannot stop', () => {
     const g = add(out(8), 4, 'southland', '68,0', foot(500, 9));
     expect(aim(g.do(end))).toBeUndefined();
@@ -215,6 +231,20 @@ describe('giving up', () => {
     expect(aim(g)?.muster).not.toBe('3,3');
     // The player's faction never has one.
     expect(aim(want(scene(), {}, 'southland').do(end), 'southland')).toBeUndefined();
+  });
+});
+
+describe('what it has won', () => {
+  const l = readLand(small(world())), won = (g: Game): Game => { g.s = { ...g.s, regions: { ...g.s.regions, 'r-Groom': 'cascadia' } }; return inside(add(g, 1, 'cascadia', '40,0', foot(100, 8)), GROOM, foot(400, 1)); };
+  const holds = (g: Game): boolean => holdsOn(l, g.s, g.s.armies.find(a => a.id === 1)!);
+  it('an army holds as long as an enemy near would take the place from the garrison and somebody else guards the seat', () => {
+    const guard = (g: Game): Game => add(g, 3, 'cascadia', '60,0', foot(300, 4)), foe = (g: Game, hex: string): Game => add(g, 2, 'basin', hex, foot(500, 6));
+    expect(holds(foe(guard(won(scene())), '33,0'))).toBe(true);
+    expect(holds(guard(won(scene())))).toBe(false);
+    expect(holds(foe(guard(won(scene())), '20,0'))).toBe(false);
+    expect(holds(foe(won(scene()), '33,0'))).toBe(false);
+    // With nobody near it goes home.
+    expect(armies(run(guard(won(scene())), 3), 'cascadia').every(a => a.hex === '60,0' || a.hex === '50,0')).toBe(true);
   });
 });
 
