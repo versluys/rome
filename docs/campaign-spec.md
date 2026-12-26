@@ -427,6 +427,8 @@ Before the books are closed at the end of a turn (`src/campaign/treasurer.ts`), 
 
 #341. Eric, Dec 25: a window with the full state of his armies, with generals, places and troops, and what is in garrison. The rules side is `forces` in `src/campaign/forces.ts`: each man of the player's once, in an army, aboard a ship or inside a place. Armies under a general come first, then by men. Places come with nobody inside too, at the end. It tells only of his own.
 
+**On the map:** a capital or town with a general inside flies a small star flag, one for each general, stacked on one pole. The same for another faction's place, when the player sees it fully. A general whose army stands in the city has his army's banner and no flag.
+
 ## Ships
 
 Spiral 5, first slice (#316). Eric, Dec 24: "Set up subagents to start working on spiral 5 (naval)". Rules only: nothing is drawn, no panel asks for it. **Not in it:** trade fleets, cities on islands and remote coast, naval supply, the lake fleet on Lake Pend Oreille.
