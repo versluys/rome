@@ -92,6 +92,11 @@ describe('the gaps', () => {
     const text = chain(region(s, 'Mojave', 'basin')).gaps[0]!;
     expect(text.text).toBe('You mine no tin, and Almadena sells you none while you hold Mojave.');
   });
+  it('a foundry no caravan can reach is a gap, and the way by sea has its own name', () => {
+    const at = (name: string): CampaignState => { const A = named('Adriatica').id; return built(start('cascadia'), named(name).id === A ? { [A]: { forge: 2, foundry: 1 } } : { [A]: { forge: 2 }, [named(name).id]: { foundry: 1 } }); }, bad = chain(at('Skarvik')).gaps.find(g => g.good === 'tin')!;
+    expect(bad).toMatchObject({ kind: 'works', text: 'No caravan with tin can reach your foundry in Skarvik.', mend: 'Build a foundry in Adriatica for 300 coin.' });
+    expect(chain(at('Adriatica')).gaps.find(g => g.good === 'tin')!.text).toMatch(/^All your tin comes from Almadena, by the sea way between .* and Adriatica\.$/);
+  });
   it('all iron from one mine is a thread when nobody sells any', () => {
     const s = eco(built(start('cascadia'), { [named('Adriatica').id]: { forge: 1 } }), { shut: Object.fromEntries(FACTIONS.map(f => [f, ['cascadia' as const]])) });
     const g = chain(s).gaps.find(x => x.good === 'iron')!;

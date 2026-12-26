@@ -79,11 +79,11 @@ export function play(plan: Plan, player: FactionCode, seed: number, turns = 40):
     return out.sort((a, b) => a.rank - b.rank || (a.place < b.place ? -1 : 1));
   };
   const smith = plan === 'arms' || plan === 'smithy' || plan === 'smithmix';
-  /** The forge where iron can be had, farthest from the front so that nobody sacks it, then a foundry if he has none, then the forge's second level. */
+  /** The forge where iron can be had, in the seat first as the panel advises, then farthest from the front so that nobody sacks it. After it a foundry if he has none, then the forge's second level. */
   const smithies = (): { place: string; building: Building; coin: number; level: number }[] => {
     const all = capitals().map(p => ({ p, b: engine.city(s, p.id)!.buildings!, w: engine.city(s, p.id)!.work })), top = (x: Building): number => Math.max(...all.map(c => (c.w?.building === x ? c.w.level : c.b.find(y => y.building === x)!.level)));
     const want: [Building, number] | undefined = !top('forge') ? ['forge', 1] : plan === 'arms' ? undefined : !top('foundry') ? ['foundry', 1] : top('forge') < 2 ? ['forge', 2] : undefined;
-    return !want ? [] : all.filter(({ p, b }) => { const n = b.find(y => y.building === want[0])!.next; return n?.level === want[1] && n.ok === true && (want[0] === 'foundry' || want[1] === 2 || drawsOn(land.of(s), s, p).some(x => mined(land.of(s), s, x, 'iron'))); }).sort((x, y) => front(y.p) - front(x.p) || (x.p.id < y.p.id ? -1 : 1)).map(({ p }) => ({ place: p.id, building: want[0], coin: BUILD[want[0]][want[1] - 1]![0], level: want[1] }));
+    return !want ? [] : all.filter(({ p, b }) => { const n = b.find(y => y.building === want[0])!.next; return n?.level === want[1] && (n.ok === true || / at a time, /.test(n.ok)) && (want[0] === 'foundry' || want[1] === 2 || drawsOn(land.of(s), s, p).some(x => mined(land.of(s), s, x, 'iron'))); }).sort((x, y) => Number(y.p.seat) - Number(x.p.seat) || front(y.p) - front(x.p) || (x.p.id < y.p.id ? -1 : 1)).slice(0, 1).filter(x => x.b.find(y => y.building === want[0])!.next!.ok === true).map(({ p }) => ({ place: p.id, building: want[0], coin: BUILD[want[0]][want[1] - 1]![0], level: want[1] }));
   };
   /** The best men first, arms before armor, as long as coin for the next unit is left. */
   const arm = (): void => {

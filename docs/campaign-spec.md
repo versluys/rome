@@ -818,7 +818,7 @@ The rules are in `src/campaign/metal.ts` (mines, foundries, forges), `caravans.t
 
 ### The other factions
 
-- **A steward builds** a forge in his seat, or in the first of his other capitals that can draw on an iron mine, then a foundry if he has none, then the forge's second level. One building a turn in all, after his men and his repairs, with one turn of bread and 300 coin left over. With what he keeps for repairs, two turns of bread and 600 coin, Morivik had no forge before the seventh year.
+- **A steward builds** a forge in his seat, or in the first of his other capitals that can draw on an iron mine, then a foundry if he has none, then the forge's second level. One building a turn in all, after his men and his repairs, with one turn of bread and 300 coin left over. With what he keeps for repairs, two turns of bread and 600 coin, Morivik had no forge before the seventh year in the run we looked at.
 - **He arms** what stands in his cities, the best units first, arms before armor, with the same coin left over.
 
 ### What each faction begins with

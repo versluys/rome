@@ -8,7 +8,7 @@ import type { FactionCode } from '../shared/hexmap';
 import { aboard, isGeneral, men, menOf, typeOf } from './armies';
 import { levelOf, workAt } from './built';
 import { nextLevel } from './buildings';
-import { buysMetal, caravansOf, goalsFor, idle, needsBronze, open, sells } from './caravans';
+import { buysMetal, caravansOf, goalsFor, idle, needsBronze, open, other, sells } from './caravans';
 import { held } from './economy';
 import { ground } from './ground';
 import { canArm, kitOf } from './kit';
@@ -65,9 +65,9 @@ function gapsOf(l: Land, s: CampaignState, places: readonly Place[], mines: read
   // ---- What would mend it ----
 
   /** The next level of a building in the best place for it, or what stands in the way. */
-  const build = (b: 'foundry' | 'forge', of: readonly Dug[], raise = false): Pick<SupplyGap, 'mend' | 'place' | 'hex'> => {
+  const build = (b: 'foundry' | 'forge', of: readonly Dug[], raise = false, not: readonly Place[] = []): Pick<SupplyGap, 'mend' | 'place' | 'hex'> => {
     const draws = (p: Place): boolean => drawsOn(l, s, p).some(x => of.some(m => mined(l, s, x, m) > 0));
-    const spots = (raise ? capitals.filter(p => levelOf(s, p, b) === 1) : [...capitals.filter(draws), ...capitals.filter(p => !draws(p))]).flatMap(p => { const n = nextLevel(l, s, p, b); return n ? [{ p, ...n }] : []; });
+    const spots = (raise ? capitals.filter(p => levelOf(s, p, b) === 1) : [...capitals.filter(draws), ...capitals.filter(p => !draws(p))]).filter(p => !not.includes(p)).flatMap(p => { const n = nextLevel(l, s, p, b); return n ? [{ p, ...n }] : []; });
     const best = spots.sort((x, y) => (raise ? 0 : Number(draws(y.p)) - Number(draws(x.p))) || Number(y.p.seat) - Number(x.p.seat) || (y.p.size ?? 0) - (x.p.size ?? 0) || (x.p.id < y.p.id ? -1 : 1)), has = s.economy!.treasury[f].coin;
     const go = best.find(x => x.ok === true), poor = best.find(x => x.ok !== true && x.ok.startsWith('It costs')), some = go ?? poor ?? best[0];
     if (!some) return { mend: `Take a capital with room for a ${b}.` };
@@ -113,6 +113,9 @@ function gapsOf(l: Land, s: CampaignState, places: readonly Place[], mines: read
     if (!open_.length) {
       const shut = willing.flatMap(x => waysFrom(x, metal)).filter(r => r.cut), cut = shut.sort((a, b) => lost(a) - lost(b))[0], angry = makers.find(x => buysMetal(s, f) && !willing.includes(x) && !s.economy!.shut?.[x]?.includes(f)), taken = angry && l.places.find(p => p.home === angry && holderOf(s, p) === f && (p.kind === 'capital' || p.seat)) || undefined;
       if (!buysMetal(s, f) && makers.length) return add('source', { kind: 'source', good: metal, text: `You mine no ${metal}, and your cities buy none.`, mend: 'Let your cities buy metal again.' });
+      // A smithy on an island that no caravan reaches gets nothing from anybody, however well they sell.
+      const b = metal === 'iron' ? 'forge' : 'foundry', far = capitals.filter(p => !had.includes(p));
+      if (had.length && !cut && willing.some(x => open(l, s, { from: x, to: f }, digs(x, metal), far))) return add(b, { kind: 'works', good: metal, text: `No caravan with ${metal} can reach your ${b} in ${had[0]!.name}.`, ...build(b, [metal === 'iron' ? 'iron' : other(metal)], false, had) });
       if (cut) return add('source', { kind: 'source', good: metal, text: `You mine no ${metal}, and ${shut.length > 1 ? 'every road for it' : cut.name} is cut.`, ...reopen(cut) });
       return add('source', { kind: 'source', good: metal, text: `You mine no ${metal}, and ${angry && taken ? `${FACTION_NAMES[angry]} sells you none while you hold ${taken.name}` : 'nobody brings you any'}.`, ...seize(metal) });
     }
@@ -120,7 +123,7 @@ function gapsOf(l: Land, s: CampaignState, places: readonly Place[], mines: read
     const x = open_[0]!, ways = waysFrom(x, metal), free = ways.filter(r => !r.cut), cut = ways.find(r => r.cut), name = FACTION_NAMES[x];
     if (free.length === 1 && cut) return add('oneWay', { kind: 'thread', good: metal, text: `All your ${metal} comes by ${free[0]!.name}, and ${cut.name} is cut.`, ...reopen(cut) });
     const only = free[0]?.hexes[free[0].hexes.length >> 1];
-    add('oneSeller', { kind: 'thread', good: metal, text: `All your ${metal} comes from ${name}${free.length ? `, by ${list(free.map(r => r.name)).replace(/ and (?=[^,]*$)/, ' or ')}` : ''}.`, mend: `Take none of ${name}'s places, or it sells you nothing more.`, ...(only !== undefined && { hex: only }) });
+    add('oneSeller', { kind: 'thread', good: metal, text: `All your ${metal} comes from ${name}${free.length ? `, by ${free.map(r => r.name).join(' or ')}` : ''}.`, mend: `Take none of ${name}'s places, or it sells you nothing more.`, ...(only !== undefined && { hex: only }) });
   };
 
   if (smelts) {
