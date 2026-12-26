@@ -129,7 +129,7 @@
 .sierra.sierra>:not(.room) .faction{--pic:132px;position:relative;isolation:isolate;gap:0;min-height:204px;padding:12px 16px 12px calc(var(--pic) + 20px);overflow:hidden}
 .sierra.sierra>:not(.room) .faction input{position:absolute;left:8px;bottom:9px;z-index:1;box-shadow:0 0 0 3px rgb(20 19 24/.6)}
 .sierra.sierra>:not(.room) .faction .pic{position:absolute;left:0;top:0;width:var(--pic);height:100%;object-fit:cover;object-position:50% 0;opacity:.85;transition:opacity .12s}
-.sierra.sierra>:not(.room) .faction:is(:hover,:has(input:checked)) .pic{opacity:1}
+.sierra.sierra>:not(.room) .faction:hover .pic,.sierra.sierra>:not(.room) .faction:has(input:checked) .pic{opacity:1}
 .sierra.sierra>:not(.room) .faction .swatch{position:absolute;left:var(--pic);top:0;bottom:0;width:8px;border:0;border-radius:0}
 .sierra.sierra>:not(.room) .foot{z-index:1}
 @media (max-height:520px),(max-width:700px){.sierra.sierra>:not(.room) .faction{--pic:74px;min-height:0;padding:8px 12px 8px calc(var(--pic) + 18px)}}
