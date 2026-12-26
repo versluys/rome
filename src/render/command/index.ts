@@ -109,7 +109,8 @@ export class Command implements FieldTaps {
   /** The whole field at once, clear of the panels. */
   high(fly = true): void {
     const at = this.S.units.flatMap(u => { const b = u.army === undefined ? null : this.strips.block(u); return b ? corners(b) : []; });
-    this.d.camera.high(at, 1.02, this.phone ? { top: 112, bottom: 82, side: 12 } : { top: 140, bottom: 150, side: 26 }, fly);
+    // Below them a strip of ground stays free, where a tap means Fall back.
+    this.d.camera.high(at, this.phone ? 1.06 : 1.02, this.phone ? { top: 106, bottom: 112, side: 12 } : { top: 140, bottom: 150, side: 26 }, fly);
   }
 
   // ---------- what he picks and orders ----------
@@ -329,13 +330,14 @@ export class Command implements FieldTaps {
     if (this.info && this.now > this.infoT) this.info = null;
     if (this.given && this.now - this.given.t > GLOW) { this.given = null; this.drawT = 0; }
     const row = (s: Sign, head: string, text: string, end = '', tip = ''): string => `<div class="in"${tip ? ` data-tip="${esc(tip)}"` : ''}>${sign(s)}<div class="tx"><b>${esc(head)}</b><span>${esc(text)}</span></div>${end}</div>`, g = this.given, k = this.picked;
+    const down = k === null || this.before ? '' : button('lead:' + k, phone ? 'Lead' : 'Lead him', { label: 'Lead him', tip: 'Go down to his men and order any unit yourself. He leads the others.' });
     if (this.leading !== null || this.d.session.replaying || this.S.over) html = '';
     else if (this.info) { html = row(this.info.sign, this.info.head, this.info.text); bad = this.info.sign === 'bad'; }
     else if (k !== null && this.aimed) {
       const o = orderFor(this.aimed, k, this.own[k]!), look = this.look(k, o, 1); bad = !!look.refused;
-      html = row(bad ? 'bad' : signFor(o), `${names.own[k]}: ${orderHead(o, names)}`, look.refused ? REFUSED[look.refused] : promise(o, look.eta, names, phone), '', ORDER_TIPS[o.kind]);
+      html = row(bad ? 'bad' : signFor(o), `${names.own[k]}: ${orderHead(o, names)}`, look.refused ? REFUSED[look.refused] : promise(o, look.eta, names, phone), down, ORDER_TIPS[o.kind]);
     } else if (k !== null) {
-      const c = this.own[k]!; html = row(this.signOf(c), `${c.general}: ${orderHead(c.order, names)}`, this.before ? willBe(c.order, this.look(k, c.order).eta, names) : stateWords(c, names, phone), this.before ? '' : button('lead:' + k, phone ? 'Lead' : 'Lead him', { label: 'Lead him', tip: 'Go down to his men and order any unit yourself. He leads the others.' }));
+      const c = this.own[k]!; html = row(this.signOf(c), `${c.general}: ${orderHead(c.order, names)}`, this.before ? willBe(c.order, this.look(k, c.order).eta, names) : stateWords(c, names, phone), down);
     } else if (g) html = row(signFor(g.order), `${names.own[g.k]}: ${orderHead(g.order, names)}`, promise(g.order, g.look.eta, names, phone), g.before ? button('undo', phone ? '' : 'Take back', { sign: 'undo', label: 'Take back', tip: 'He goes on with the order he had.' }) : '', ORDER_TIPS[g.order.kind]);
     e.hidden = !html; if (html) write(e, html); flip(e, 'no', bad);
   }
