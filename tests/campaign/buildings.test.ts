@@ -78,7 +78,7 @@ describe('building', () => {
   it('takes its coin at once, stands at the start of its turn, and then trains', () => {
     const g = game(), [price, turns] = BUILD.barracks[1]!, id = FRESNO.id;
     expect(view(g, FRESNO, 'barracks')).toEqual({ building: 'barracks', level: 1, does: 'Trains River Marines.', next: { level: 2, coin: price, turns, does: 'Trains Heavy Infantry too.', ok: true } });
-    expect(g.no({ kind: 'recruit', place: id, t: 'heavy' })).toBe('Fresno needs barracks of level 2 to train Heavy Infantry.');
+    expect(g.no({ kind: 'recruit', place: id, t: 'heavy' })).toBe('It takes barracks of level 2, and Fresno has level 1.');
     g.do(erect(FRESNO, 'barracks'));
     expect(coin(g)).toBe(9000 - price);
     expect(city(g, FRESNO)).toMatchObject({ work: { building: 'barracks', level: 2, turnsLeft: turns }, room: { used: 3, most: 5 } });
@@ -139,15 +139,15 @@ describe('building', () => {
     const g = game(), small = places.find(p => p.home === 'valley' && p.kind === 'town' && p.size === 1)!;
     expect(view(g, TRINITY, 'barracks')).toMatchObject({ level: 1, next: null });
     expect(g.no(erect(TRINITY, 'barracks'))).toBe('Trinity is a town, and only a capital builds higher.');
-    expect(g.no({ kind: 'recruit', place: TRINITY.id, t: 'heavy' })).toBe('Only a capital can train Heavy Infantry.');
+    expect(g.no({ kind: 'recruit', place: TRINITY.id, t: 'heavy' })).toBe('Only a capital can train them.');
     expect(city(g, small)).toMatchObject({ slots: 0, room: { used: 0, most: ROOM.town[1] } });
-    expect(g.no({ kind: 'recruit', place: small.id, t: 'archer' })).toBe(`${small.name} needs a range to train Archers.`);
+    expect(g.no({ kind: 'recruit', place: small.id, t: 'archer' })).toBe(`It takes a range, and ${small.name} has none.`);
     for (const b of ['barracks', 'range', 'stables'] as const) {
       const h = wait(game().do(erect(small, b)), BUILD[b][0]![1]);
       expect(city(h, small).slots, b).toBe(1);
       h.s = { ...h.s, economy: { ...h.s.economy!, men: { ...h.s.economy!.men, [small.region]: 500 } } };
       h.do({ kind: 'recruit', place: small.id, t: { barracks: 'rr_marine', range: 'archer', stables: 'rr_horse' }[b] });
-      expect(h.no({ kind: 'recruit', place: small.id, t: 'archer' })).toMatch(b === 'range' ? /no more at a time/ : /needs a range/);
+      expect(h.no({ kind: 'recruit', place: small.id, t: 'archer' })).toMatch(b === 'range' ? /no more at a time/ : /^It takes a range/);
     }
   });
 
@@ -233,7 +233,7 @@ describe('what they do', () => {
     const g = game(), a = g.army('valley'), general = a.units.find(u => typeOf(u.t).cls === 'cap')!, worn = a.units.filter(u => u === general || u.t === 'heavy').map(u => ({ ...u, men: Math.ceil(u.men / 2) }));
     g.s = withBuilt(put(g.s, a.id, { hex: FRESNO.hex, units: worn }), FRESNO, { range: 1 });
     expect(city(g, FRESNO).refill).toMatchObject({ ok: true, units: [general.id] });
-    expect(g.no({ kind: 'refill', place: FRESNO.id, units: [worn.find(u => u.t === 'heavy')!.id] })).toBe('Fresno needs barracks of level 2 to train Heavy Infantry.');
+    expect(g.no({ kind: 'refill', place: FRESNO.id, units: [worn.find(u => u.t === 'heavy')!.id] })).toBe('It takes barracks of level 2, and Fresno has none.');
     g.s = withBuilt(g.s, FRESNO, { barracks: 2 });
     expect(city(g, FRESNO).refill!.units).toHaveLength(worn.length);
   });

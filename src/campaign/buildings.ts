@@ -27,10 +27,11 @@ export const slotsOf = (s: CampaignState, p: Place): number => { const n = p.siz
 /** True when what stands in the place can train the type, whatever else is missing. */
 export function teaches(s: CampaignState, p: Place, f: FactionCode, t: string): true | string {
   if (isGeneral({ t })) return p.kind === 'capital' || 'Only a capital finds men for the guard.';
-  const [b, level] = needs(f, t), now = levelOf(s, p, b), { label } = typeOf(t);
+  const [b, level] = needs(f, t), now = levelOf(s, p, b);
   if (now >= level) return true;
-  if (p.kind === 'town' && level > TOWN_LEVEL) return `Only a capital can train ${label}.`;
-  return level > 1 ? `${p.name} needs ${b} of level ${level} to train ${label}.` : `${p.name} needs ${many(b) ? b : `a ${b}`} to train ${label}.`;
+  if (p.kind === 'town' && level > TOWN_LEVEL) return 'Only a capital can train them.';
+  // Without the name of the type, so that the panel says it once for all who lack the same.
+  return level > 1 ? `It takes ${b} of level ${level}, and ${p.name} has ${now ? `level ${now}` : 'none'}.` : `It takes ${many(b) ? b : `a ${b}`}, and ${p.name} has none.`;
 }
 
 // ---- Building ----

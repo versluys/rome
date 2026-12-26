@@ -174,7 +174,8 @@ describe('on the real map', () => {
     for (const faction of FACTIONS) {
       const g = new Game(api, api.newGame({ seed: 2, faction, ...(faction === 'valley' && { heir: 'tavian' as const }) })), foe = FACTIONS.find(f => f !== faction && g.s.armies.some(a => a.faction === f))!, settle = () => { for (let n = 0; g.s.battle; n++) { expect(n).toBeLessThan(20); g.fight(n % 2 ? 1 : 0, n % 2 ? [0.4, 0.8] : [0.8, 0.4]); } };
       const known = new Map<number, string[]>();
-      for (let turn = 0; turn < 24; turn++) {
+      // Eight years: a capital that was sacked is built up before it trains again (#352), so the last army comes out around turn 23 and walks to its post.
+      for (let turn = 0; turn < 32; turn++) {
         if (turn < 8) for (const { id } of g.s.armies.filter(a => a.faction === faction)) {
           const near = [...api.places(g.s).values()].filter(p => p.kind === 'capital' && p.faction === foe && api.canTake(g.s, id, p.id) === true).map(p => ({ p, way: g.s.armies.some(a => a.id === id && a.hex !== p.hex) ? api.plan(g.s, id, p.hex) : null })).filter(x => x.way).sort((x, y) => x.way!.stops.length - y.way!.stops.length)[0];
           if (near) { g.do({ kind: 'march', army: id, to: near.p.hex }); settle(); }
