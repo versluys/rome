@@ -955,6 +955,63 @@ What was tried and not taken: the computer sending in only as many units as fit,
 
 **Missing.** Rule 5 (tiredness); rules for forest and marsh. Missile troops do not see that a ridge is in the way: arrows hit it. The computer's riders charge uphill without a second thought.
 
+## The generals of a grand battle (issue #369)
+
+Eric commands three armies of a side of about 5,000 men with broad orders: he points at an army, then at its target. The general of that army does the rest. The code is in `src/sim/generals.ts`. It only gives units the orders a player could give them; how units fight is unchanged.
+
+**When it applies.** Only for a side whose army list has `commands`. A battle without them runs none of this and is the same to the last bit. An enemy without `commands` counts as one army, number 0. Each army has its own general, banner, rally, death shock and last stand: the death of a general shakes his own army only.
+
+A general thinks once a second, each on another tick, and rolls no dice. Orders to armies are in the order log, so a replay gives the same battle. What a general tells his units is not in the log, because the replay works it out again.
+
+All generals have the same steady character. Tempers are left out on purpose.
+
+### The battle order
+
+Foot stands in the lines and next to the neighbours it started with. Skirmishers stand 28 m ahead of the first line, archers 30 m behind the last, the general 45 m behind the first (`LINE_DEEP`, `SKIRM_AHEAD`, `GUARD_BACK`). The army walks at the pace of its slowest unit and keeps its lines on the way. When units are lost or taken in hand, the lines close up from behind, but not in the middle of a fight.
+
+An army on its way that has an enemy within 65 m of its foot stops and fights him (`MEET`). It goes on when nobody has been within 95 m for 4 s.
+
+### The six orders
+
+| Order | What he does | It is over when |
+|---|---|---|
+| `advance` | Walks to the place in battle order and fights whoever gets in the way | 60% of the foot is within 15 m of its place and no enemy is within 75 m, for 5 s. Then he holds there |
+| `hold` | Takes the best ground near the place and stands. A unit goes for an enemy within 35 m of its place and lets go at 55 m | Never |
+| `attack` | Goes to 78 m from that army, lets javelins and bows work for 12 s at most, then the whole line goes | That army is broken. Then he holds where he is |
+| `round` | Goes wide round the end of that army on the chosen hand and strikes from the side. After that it is an `attack` | See `attack` |
+| `support` | Stands 95 m behind the friend. Goes in when the friend is losing, asks for help or has a fifth of its units wavering, and also once the friend has fought for 30 s without winning and no free enemy army is within 260 m (`SUPPORT_IN`). Until then he only relieves tired units | Never, or the friend is broken |
+| `fallBack` | Turns and walks. With the enemy within 130 m, one line walks 45 m back while the other faces him, then they change | He is there. Then he holds |
+
+**The fight.** Each unit of the first line takes the enemy that is nearest and that has the fewest friends on him already, counted over all armies of the side. An enemy who is busy and shows his side is worth a longer walk. The second line joins after 40 s (`COMMIT`). As long as another enemy army that nobody fights is within 260 m, half of it waits for him (`LOOM`).
+
+**Relief in the open field.** A unit in the fight that is shaken, wavers or has lost a quarter of its men makes room for one behind it with clearly more men left. The fresh one attacks first. The tired one leaves when he is there, and rests 45 m further back for at least 30 s.
+
+**Going round.** The way is looked up on squares of 20 m. It stays 130 m from enemy units where it can, 170 m from his missile troops, and only 65 m from units that are in a fight already (`FEAR`, `FEAR_SHOT`, `FEAR_BUSY`). He strikes from a point 70 m beside the end of the enemy's line. The army goes in a narrow column and at a jog (three quarters of the run of its slowest unit). If less than 35 m is left between that point and the edge of the field, or another enemy army stands there, the way is `closed`. The end he goes for is fixed when the order comes: an enemy who turns to face him meets him in front.
+
+**Preview and time.** `previewArmy` gives the way he would take and the seconds until the order is carried out: for `attack` and `round` until his men strike, for the others until he stands there. It uses the same code as the order, changes nothing and takes about 0.1 ms. From the middle of a fight he cannot say when, so `eta` is null.
+
+### What he tells
+
+`balance` compares his army, and friends in the same fight, with the enemy armies in it. A state must last 10 s before he believes it: losing under 0.8 times the enemy's strength, help under 0.65 or with a third of his units wavering, winning over 1.4.
+
+A general speaks at most once in 15 s. Only `help`, `broken` and `fellBack` break in, and the same cry waits 60 s. What he could not say within 30 s he drops.
+
+**Broken is the last word.** An army is broken with less than a quarter of its men on their feet and fighting. The general says so only when it will not come back: after 20 s in that state, or at once when even with all who might still rally it would stay under 40%. He says it once, gets no more orders and never asks for help again. Before this rule an army could be "broken" and then ask for help when men rallied. Men who rally later still fight, and still count in `men`.
+
+**He saves what is left.** An army that asks for help with less than half of its men goes 140 m back by itself, once in a battle, and says `fellBack`. An army that makes a last stand does not.
+
+**Units in hand.** The general never gives an order to a unit the player has taken in hand, and closes the gap it leaves. If it stands for 15 s without a new order with an enemy within 80 m, he asks for it back (`asksBack`). A unit that is given back returns to its place in the lines.
+
+### The computer as commander
+
+With `setAI` on, a side with `commands` has a commander who gives the same six orders (`chief`). He looks round every 3 s and leaves an army alone for 30 s after an order, unless its general is through with it or an enemy army comes at one of his that nobody looks after. In this order:
+
+1. An enemy army nobody looks after, within 170 m of one of his (`CHIEF_NEAR`): the reserve meets it, or else an idle army, or one of two that go for the same enemy.
+2. An army that is through with its order helps the friend who has it worst: round the enemy's flank if he can strike within 110 s, else straight on.
+3. Once every enemy army is in a fight, the reserve strikes the flank of the one that presses a friend hardest.
+
+With `setAI` off, armies without an order from the player still do something sensible: an army behind a friend supports him, the others attack the enemy opposite.
+
 ## What Render can draw
 
 Soldier fields the sim exposes beyond the contract (Render lists them in `src/render/sim-view.ts`):
