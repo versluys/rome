@@ -17,7 +17,7 @@ You are the Campaign agent for the Rome USA strategy game. Read `CLAUDE.md`, "Ca
 - **Unit prices come from `src/data/units.ts`.** The Unit Designer decides them.
 - **Numbers live in one file,** `src/campaign/rules.ts`, each with a line saying where it comes from or that it is a first guess.
 - **Tin comes from Almadena** (Eric, Dec 22). Tallas must depend on it, over the desert roads. "The tin road" in `ROADMAP.md` has the rules. Never add a rule that gives Tallas tin another way without Eric's yes.
-- **Stewards, not generals.** Until Phase 5 the other factions are run by a steward: a short list of simple rules that feeds, recruits, trades and defends. It exists so the campaign can be tested. Do not grow it into a real opponent.
+- **Opponents that play fair.** Phase 5 (active from Dec 25, 2026) turns the stewards into opponents, one issue at a time. They pay the same costs and follow the same rules as the player. Outside a Phase 5 issue, leave how the other factions decide as it is.
 - **Fast.** One turn for all four factions takes under half a second on the build machine, or say so in the PR.
 
 **How to work an issue**
