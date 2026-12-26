@@ -1909,6 +1909,61 @@
           ]
         }
       ]
+    },
+    "356": {
+      "changed": [
+        "A harbor without a town can get one: bring an army there and press Found a town. 60 to 160 men stay for good.",
+        "It is built in four turns before your eyes. An enemy army that walks in destroys it.",
+        "Once it stands it is a town like any other. On another faction's coast it is a foothold."
+      ],
+      "watch": [
+        "Start as Aquilar and march to Bodega Harbor, north of the Golden Gate. Tap the harbor first."
+      ],
+      "questions": [
+        {
+          "id": "find",
+          "type": "choice",
+          "ref": "watch.0",
+          "text": "Was it clear how to found a town?",
+          "options": [
+            "Yes, at once",
+            "After some looking",
+            "No"
+          ]
+        },
+        {
+          "id": "price",
+          "type": "choice",
+          "ref": "changed.0",
+          "text": "How do 400 coin and 60 men feel for a small town?",
+          "options": [
+            "Too cheap",
+            "Right",
+            "Too dear"
+          ]
+        },
+        {
+          "id": "foreign",
+          "type": "choice",
+          "ref": "changed.2",
+          "text": "May you found towns on another faction's coast?",
+          "options": [
+            "Yes, as now",
+            "Only on my own land"
+          ]
+        },
+        {
+          "id": "look",
+          "type": "choice",
+          "ref": "changed.1",
+          "text": "How does the building site look on the map?",
+          "options": [
+            "Impressive",
+            "Good enough",
+            "Too small to notice"
+          ]
+        }
+      ]
     }
   }
 }

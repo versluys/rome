@@ -33,7 +33,7 @@ import { MapCamera, tiltFromUrl } from './camera';
 import { startArmies, type ArmiesInput, type MapArmies } from './army';
 import { loadBoundaries, loadGrid, loadHeightfield, loadLakes, loadMovement, loadNetwork, loadSettlements, loadTerrain, MAP_HEX_SIZES, NETWORK_SIZE, type HexSize, type Network } from './data';
 import { HEIGHT_EXAGGERATION } from './heightfield';
-import { hexAt } from './hexmath';
+import { hexAt, hexCenter } from './hexmath';
 import { MapInput } from './input';
 import { Mist, MIST } from './mist';
 import { albers, parseProj } from './projection';
@@ -41,9 +41,9 @@ import { BarrierLayer } from './layers/barriers';
 import { BaseLayer } from './layers/base';
 import { BorderLayer } from './layers/borders';
 import { HexLayer } from './layers/hexes';
-import { LabelLayer } from './layers/labels';
+import { LabelLayer, type TownName } from './layers/labels';
 import { LakeLayer, prepareLakes, type LakeShape } from './layers/lakes';
-import { RegionLayer } from './layers/regions';
+import { FACTION_COLORS, RegionLayer } from './layers/regions';
 import { ReliefLayer } from './layers/relief';
 import { RiverLayer } from './layers/rivers';
 import { RoadLayer } from './layers/roads';
@@ -53,7 +53,8 @@ import { SnowLayer } from './layers/snow';
 import { loadSurveys, SurveyLayer } from './layers/survey';
 import { surveyRows } from './surveys';
 import { riverNames } from './rivers';
-import { clearKm, settle } from './settlements/layout';
+import { clearKm, RADIUS, settle, type Place } from './settlements/layout';
+import { townSpot, type NewTown } from './settlements/works';
 import { ALL, holdingRows, type Known } from './holdings';
 import { mineRadius, minesOf } from './settlements/mines';
 import { harborsOf, landSite, placesOf } from './settlements/places';
@@ -107,6 +108,7 @@ export interface MapOptions {
   files: MapFiles;
   /** The regions, each with the faction that holds it now. */ regions: RegionsFile;
   /** Who holds each town now, by town id. */ towns: Readonly<Record<string, FactionCode>>;
+  /** The towns founded in this campaign and those being built, that the player knows of. */ founded?: readonly NewTown[];
   /** Who moves the armies. */ armies(i: ArmiesInput): MapArmies;
   /** Where the camera starts. */ view(): MapPlace;
 }
@@ -117,6 +119,7 @@ export interface MapView {
   readonly camera: MapCamera;
   /** Draw again. */ redraw(): void;
   /** Regions or towns have changed hands: borders, names and buildings follow. */ setHolders(f: RegionsFile, towns: Readonly<Record<string, FactionCode>>): void;
+  /** Towns founded in this campaign, and those being built (#316): these and no others. */ setFounded(list: readonly NewTown[]): void;
   /** Stop drawing and input while something covers the map. */ pause(on: boolean): void;
   /** Take the map off the page and free it. */ close(): void;
 }
@@ -229,7 +232,8 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
   const townNames = (settlementsFile?.towns ?? []).flatMap(t => { const p = places.find(q => q.id === `town:${t.id}`); return p ? [{ id: p.id, hex: t.hex, name: t.name, x: p.x, z: p.z, edge: () => (size === NETWORK_SIZE ? towns?.radius(p) ?? 0 : 0) }] : []; });
   labels.edge = id => { const p = capitalPlaces.get(id); return p && size === NETWORK_SIZE ? towns?.radius(p) ?? 0 : 0; };
   surveyFiles.movement = movement;
-  const cardRows = surveyRows(surveyFiles), holdings = holdingRows({ ...surveyFiles, settlements: settlementsFile, regions: network.regions });
+  const cardRows = surveyRows(surveyFiles), rowsWith = (list: readonly NewTown[]) => holdingRows({ ...surveyFiles, settlements: settlementsFile, regions: network.regions, founded: list });
+  let holdings = rowsWith([]);
   // The Survey menu's marks go where the mines are drawn, a few km from their points at most.
   const drawn = new Map(towns.mines.map(m => [m.id, m])), res = surveyFiles.resources;
   const survey = new SurveyLayer(ctx, ui.root, camera, res ? { ...surveyFiles, resources: { ...res, ores: res.ores.map(o => { const d = drawn.get(o.id); return d ? { ...o, xy: [d.x * 1000, d.z * 1000] as [number, number] } : o; }) } } : surveyFiles, networkGrid.meta.radiusM);
@@ -241,11 +245,50 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
   let known: Known = o ? () => false : ALL;
   const showKnown = () => {
     towns?.setKnown(known); trees?.setKnown(known); if (o) survey.setKnown(known);
-    labels.setTowns(townNames.filter(t => known(t.hex)));
+    labels.setTowns([...newNames, ...townNames].filter(t => known(t.hex!)));
     const { ports, mines } = towns!.sites();
     quays = [...ports.map(p => [p.at.x + p.at.dx, p.at.z + p.at.dz] as const), ...mines.flatMap(m => [-0.6, 0, 0.6].map(k => [m.x + k * mineRadius(m), m.z] as const))];
   };
-  showKnown();
+  /**
+   * The towns of this campaign (#316) are in no file. What the files say stays as it is, and these come on top of it wherever
+   * the map reads towns: drawing, names, trees, the card of a hex and the look of their harbors.
+   */
+  let newTowns: readonly NewTown[] = [];
+  let newNames: readonly TownName[] = [];
+  const spots = new Map<string, readonly [number, number]>(), made = new Map<string, { key: string; p: Place; n: TownName }>(), felled = new Map<string, readonly [number, number, number]>();
+  const styles = (f: RegionsFile) => (settlementsFile && movement ? harborsOf(movement.harbors, f, settlementsFile.towns, newTowns) : []);
+  const spotOf = (t: NewTown): readonly [number, number] => {
+    let s = spots.get(t.id);
+    if (!s) {
+      const quay = towns!.ports.find(p => p.h.id === t.id)?.at, h = movement?.harbors.find(x => x.id === t.id), at: [number, number] = quay ? [quay.x, quay.z] : h ? [h.xy[0] / 1000, h.xy[1] / 1000] : [0, 0], R = networkGrid.meta.radiusM;
+      s = townSpot(at, site, (x, z) => hexAt(x * 1000, z * 1000, R).join() === t.hex, [...places.map(p => [p.x, p.z, clearKm(p) - 0.8] as const), ...towns!.mines.map(m => [m.x, m.z, mineRadius(m)] as const)]);
+      spots.set(t.id, s);
+    }
+    return s;
+  };
+  const setFounded = (list: readonly NewTown[]): void => {
+    newTowns = list;
+    const now = list.map(t => {
+      const key = JSON.stringify(t), have = made.get(t.id);
+      if (have?.key === key) return have;
+      const [x, z] = spotOf(t), color = FACTION_COLORS[t.by], works = t.burnt ? { turns: t.turns ?? 1, burnt: true as const } : t.turns === undefined ? undefined : { turns: t.turns };
+      const [cx, cz] = hexCenter(...(t.hex.split(',').map(Number) as [number, number]), networkGrid.meta.radiusM);
+      const p: Place = { post: [cx / 1000, cz / 1000], id: `town:${t.id}`, x, z, size: t.size, style: t.by, hex: t.hex, founded: true, color, ...(works && { works }) };
+      const n: TownName = { founded: true, id: p.id, hex: t.hex, name: t.name, x, z, edge: () => (size === NETWORK_SIZE ? towns?.radius(p) ?? 0 : 0), ...(works && { building: { color, says: t.burnt ? 'destroyed' : t.turns === 1 ? '1 turn' : `${t.turns} turns` } }) };
+      felled.set(t.id, [x, z, RADIUS[t.size] + 1.3]);
+      const one = { key, p, n };
+      made.set(t.id, one);
+      return one;
+    });
+    towns?.setFresh(now.map(o => o.p)); newNames = now.map(o => o.n);
+    towns?.restyle(new Map(styles(regionsNow).map(h => [h.id, h.style])));
+    trees?.setCut([...felled.values()]);
+    holdings = rowsWith(list);
+    showKnown();
+    moved = dirty = true;
+  };
+  let regionsNow = network.regions;
+  if (o?.founded?.length) setFounded(o.founded); else showKnown();
   let seen: ReadonlySet<string> = new Set();
   let armies: MapArmies | null = null;
   // Regions and roads are built on the campaign's hexes, so other sizes hide them.
@@ -431,7 +474,7 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
 
   // For QA scripts: the camera and current state, read-only by convention. The page of a campaign is public, so
   // what holds places the player has not found is there only on the open map, in the dev server and in a QA build.
-  const all = !o || import.meta.env.MODE !== 'production' ? { towns, places, trees, labels } : {};
+  const all = !o || import.meta.env.MODE !== 'production' ? { towns, places, trees, labels, setFounded } : {};
   (window as unknown as { __map: unknown }).__map = { ...all, camera, pick: (px: number, py: number) => camera.pickAt(px, py, hf), armies: armies.qa, survey: (id: Parameters<SurveyLayer['show']>[0]) => survey.show(id), exaggeration, toWorld, get size() { return size; }, get pinned() { return pinned; }, get pinnedLake() { return pinnedLake?.rec.id; }, lakeTriangles: lakes.triangles, /** Ground in the window within 300 km that lacks its close-up picture, by picking a grid of screen points. */
     unsharp: () => {
       const out = { n: 0, bad: 0, near: Infinity }, w = ui.canvas.clientWidth, h = ui.canvas.clientHeight, e = camera.cam.position;
@@ -449,9 +492,11 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
     setHolders(f, held) {
       regions.dispose(); regions = new RegionLayer(ctx, networkGrid, f, bladeTop); labels.setOwners(f.regions);
       const now = placesNow(f, held);
-      towns?.restyle(new Map([...now, ...(settlementsFile ? [...(movement ? harborsOf(movement.harbors, f, settlementsFile.towns) : []), ...minesOf(surveyFiles.resources?.ores ?? [], f, settlementsFile.towns, now)] : [])].map(x => [x.id, x.style])));
+      regionsNow = f;
+      towns?.restyle(new Map([...now, ...(settlementsFile ? [...styles(f), ...minesOf(surveyFiles.resources?.ores ?? [], f, settlementsFile.towns, now)] : [])].map(x => [x.id, x.style])));
       showNetwork(); refreshInfo();
     },
+    setFounded(list) { setFounded(list); refreshInfo(); },
     pause(on) {
       if (on === paused || gone.aborted) return;
       paused = on; input.enabled = !on;

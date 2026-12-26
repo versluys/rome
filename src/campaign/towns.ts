@@ -68,7 +68,7 @@ export function rise(l: Land, start: CampaignState, news: News): { l: Land; s: C
   news.onto(grown, s);
   for (const p of up) {
     const { by } = s.founded![p.id]!, { id, name } = townAt(l, p);
-    if (by === s.player) news.add({ kind: 'town', town: 'stands', hex: p.hex, place: id, text: `Your new town ${name} stands. Nobody guards it yet.` });
+    if (by === s.player) news.add({ kind: 'town', town: 'stands', hex: p.hex, place: id, text: `Your new town ${name} stands.${s.armies.some(a => a.faction === by && a.hex === p.hex) ? '' : ' Nobody guards it yet.'}` });
     else if (news.knows(p.hex)) news.add({ kind: 'town', town: 'stands', hex: p.hex, place: id, text: `${FACTION_NAMES[by]} has a new town: ${name}.` });
   }
   return { l: grown, s };

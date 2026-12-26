@@ -21,7 +21,7 @@ export interface Tree { x: number; z: number; oak: boolean; size: number; tone: 
 /** Whether a spot stays open: for good, never, or once the place in one of these hexes shows. */
 export type Clear = (x: number, z: number) => boolean | readonly string[];
 
-/** The trees of one mesh, all of them, and which stand only until a place is found. `down`: how many of those are gone. */
+/** The trees of one mesh, all of them, and which stand only until a place is found. `down`: how many are gone. */
 interface Wood { mesh: Mesh; mats: Float32Array; cols: Float32Array; until: (readonly [number, readonly string[]])[]; down: number }
 
 /** Repeatable 0 to 1 from a cell, so trees never move between visits. */
@@ -82,7 +82,7 @@ export const oakShape = () => shape([
 
 export class TreeLayer implements MapLayer {
   private readonly protos: [Mesh, Mesh];
-  private readonly tiles = new Map<string, { meshes: Mesh[]; used: number; /** The meshes with trees where a hidden place is. */ over: Wood[] }>();
+  private readonly tiles = new Map<string, { meshes: Mesh[]; used: number; /** The trees of its meshes. */ woods: Wood[] }>();
   private known: Known = ALL;
   private readonly busyWith = new Set<string>();
   private readonly tileKm: number;
@@ -148,7 +148,7 @@ export class TreeLayer implements MapLayer {
   private *planting(key: string, px: GroundPixels, x: number, z: number): Generator<void, void> {
       const trees = plant(px, x, z, this.tileKm / px.w, this.clear);
       yield;
-      const meshes: Mesh[] = [], over: Wood[] = [];
+      const meshes: Mesh[] = [], woods: Wood[] = [];
       for (const oak of [false, true]) {
         // No trees in the snow, and smaller ones just below it.
         const kind = trees.filter(t => t.oak === oak).map(t => ({ t, y: this.ctx.groundY(t.x, t.z) })).map(o => ({ ...o, room: snowLine(40 + o.t.z / 111, -118 + o.t.x / 85) - 150 - this.ctx.metresAt(o.t.x, o.t.z) })).filter(o => o.room > 0);
@@ -166,19 +166,23 @@ export class TreeLayer implements MapLayer {
         m.thinInstanceSetBuffer('color', cols, 4, true);
         m.thinInstanceRefreshBoundingInfo();
         const wood: Wood = { mesh: m, mats, cols, until: kind.flatMap(({ t }, i) => (t.until ? [[i, t.until] as const] : [])), down: 0 };
-        if (wood.until.length) { over.push(wood); this.fell(wood); }
+        woods.push(wood); this.fell(wood);
         m.setEnabled(this.visible && this.wanted.has(key));
         meshes.push(m);
         yield;
       }
-      this.tiles.set(key, { meshes, used: this.tick, over });
+      this.tiles.set(key, { meshes, used: this.tick, woods });
   }
 
   /** Which hexes the player has seen. Forest covers the clearing of a place he has not found. */
-  setKnown(known: Known): void { this.known = known; for (const t of this.tiles.values()) for (const w of t.over) this.fell(w); }
+  setKnown(known: Known): void { this.known = known; for (const t of this.tiles.values()) for (const w of t.woods) if (w.until.length) this.fell(w); }
+  /** Where towns were founded in this campaign (#316), x, z, radius, km. Their timber comes from here, so what is felled stays felled while the map is open. */
+  private cut: readonly (readonly [number, number, number])[] = [];
+  setCut(rooms: readonly (readonly [number, number, number])[]): void { if (rooms.length === this.cut.length && rooms.every((r, i) => r.every((v, k) => v === this.cut[i]![k]))) return; this.cut = rooms; for (const t of this.tiles.values()) for (const w of t.woods) this.fell(w); }
   /** Take down the trees where a place shows now. */
   private fell(w: Wood): void {
     const down = new Set(w.until.filter(([, hexes]) => hexes.some(this.known)).map(([i]) => i));
+    if (this.cut.length) for (let i = 0; i < w.cols.length / 4; i++) { const x = w.mats[16 * i + 12]!, z = w.mats[16 * i + 14]!; if (this.cut.some(([a, b, r]) => (a - x) ** 2 + (b - z) ** 2 < r * r)) down.add(i); }
     if (down.size === w.down) return;
     w.down = down.size;
     const n = w.cols.length / 4 - down.size, mats = new Float32Array(n * 16), cols = new Float32Array(n * 4);

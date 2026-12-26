@@ -66,12 +66,16 @@ describe('founding a town', () => {
   });
   it('stands at the start of the turn, small and empty, and is no site any more', () => {
     const g = built(begin(scene(), 901));
-    expect(g.s.turn).toBe(1 + FOUND.turns); expect(told(g)).toMatchObject([{ town: 'stands', hex: SITE, place: TOWN, text: 'Your new town New stands. Nobody guards it yet.' }]);
+    expect(g.s.turn).toBe(1 + FOUND.turns); expect(told(g)).toMatchObject([{ town: 'stands', hex: SITE, place: TOWN, text: 'Your new town New stands.' }]);
     expect(api.places(g.s).get(TOWN)).toEqual({ id: TOWN, kind: 'town', name: 'New', hex: SITE, region: 'r-Far', faction: 'valley', size: 1, founded: true, garrison: { detail: 'full', size: 'nobody', units: [] } });
     expect(site(g)).toBeUndefined(); expect(api.sea!.harbors(g.s).find(h => h.id === KEY)!.faction).toBe('valley');
     expect(api.city(g.s, TOWN)!.coin.reduce((n, x) => n + x.amount, 0)).toBeGreaterThan(0);
     expect(api.forces!(g.s).find(f => f.place === TOWN)).toMatchObject({ kind: 'garrison', name: 'New', units: [] });
     g.do(end); expect(told(g)).toEqual([]);
+  });
+  it('is said to be without a guard only when none of his armies stands there', () => {
+    const with_ = begin(scene(), 901), army = lead(with_); expect(army.hex).toBe(SITE); expect(told(built(with_))[0]!.text).toBe('Your new town New stands.');
+    const g = begin(scene(), 901); g.s = put(g.s, lead(g).id, { hex: '0,1' }); expect(told(built(g))[0]!.text).toBe('Your new town New stands. Nobody guards it yet.');
   });
   it('an army that settles whole is gone, and whoever was on the way to it stands alone', () => {
     const g = scene(), a = lead(g), id = 1200;

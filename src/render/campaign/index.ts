@@ -30,7 +30,9 @@ import type { BattleView } from '../index';
 import { groundWords } from '../land/words';
 import { loadMapFiles, openMap, type MapFiles, type MapPlace, type MapView } from '../map';
 import { closeBattlePage } from '../page';
+import type { NewTown } from '../map/settlements/works';
 import { CampaignArmies } from './armies';
+import { newTowns, townTold } from './found';
 import { meeting, setupOf } from './fight';
 import { CampaignHud } from './hud';
 import type { BattleResult } from './outcome';
@@ -67,6 +69,8 @@ class OpenGame implements CampaignView, Table {
   private place: MapPlace | null = null;
   /** Who holds each region and town on the map now. While the news of an order is told, a place changes hands when its event is. */
   private regions: CampaignState['regions']; private towns: CampaignState['towns'];
+  /** The towns of this campaign as they are on the map: they are in no file (#316). */
+  private founded: readonly NewTown[] = [];
   private redraw = 0;
   /** His army in the battle he comes back from, to go on with. */
   private fought: number | null = null;
@@ -140,8 +144,9 @@ class OpenGame implements CampaignView, Table {
 
   private async openTheMap(): Promise<void> {
     const s = this.state(), mine = look(this.api, s).find(a => a.mine), seat = this.files.network.regions.regions.find(r => r.seat && r.faction === s.player);
+    this.founded = newTowns(this.api, s);
     const map = await openMap({
-      host: this.root, files: this.files, regions: heldBy(this.files.network.regions, this.regions), towns: this.towns,
+      host: this.root, files: this.files, regions: heldBy(this.files.network.regions, this.regions), towns: this.towns, founded: this.founded,
       armies: i => {
         const armies = this.armies = new CampaignArmies(i, this.api, {
           state: () => this.state(),
@@ -150,7 +155,7 @@ class OpenGame implements CampaignView, Table {
           endTurn: () => { void this.turns.give({ kind: 'endTurn' }); },
           order: o => { void this.turns.give(o); },
           city: place => { if (!this.turns.waiting) this.host.city(place); },
-          tell: e => { this.hud?.tell(e); if (e.kind === 'taken' && e.place) this.taken(e.place); },
+          tell: e => { this.hud?.tell(e); if (e.kind === 'taken' && e.place) this.taken(e.place); if (e.kind === 'town') this.showTowns(townTold(this.founded, newTowns(this.api, this.state()), e)); },
         });
         this.hud = new CampaignHud({ root: i.root, small: i.small, touch: i.touch, menu: () => this.host.menu(), realm: () => { if (!this.turns.waiting) this.host.city(null); }, ...(this.host.armies && { armies: () => { if (!this.turns.waiting) this.host.armies!(); } }), goTo: hex => this.goTo(hex) });
         this.hud.setState(s, this.books.realm());
@@ -167,15 +172,24 @@ class OpenGame implements CampaignView, Table {
   }
   private goTo(hex: string): void { const c = this.map?.camera, at = this.armies?.ground.net.centre(hex); if (c && at) c.panBy(at[0] - c.tx, at[1] - c.tz); }
   showForce(f: Pick<ForceView, 'kind' | 'id' | 'hex'>): void { this.armies?.showForce(f); }
+  private showTowns(list: readonly NewTown[]): void {
+    const now = [...list].sort((a, b) => (a.id < b.id ? -1 : 1));
+    if (JSON.stringify(now) === JSON.stringify(this.founded)) return;
+    this.founded = now;
+    const { towns } = this.state();
+    // A town that stands now has its holder from here on, so that it is not taken for one that has changed hands.
+    this.towns = { ...this.towns, ...Object.fromEntries(now.flatMap(t => (this.towns[t.id] === undefined && towns[t.id] !== undefined && t.turns === undefined ? [[t.id, t.by]] : []))) };
+    this.map?.setFounded(now);
+  }
   /** A place has a new holder. A capital brings its region and the towns that fall with it. Several of them in one order are drawn together. */
   private taken(id: string): void {
     const s = this.state(), key = id.slice(id.indexOf(':') + 1), pick = (keys: readonly string[]) => Object.fromEntries(keys.flatMap(k => { const f = s.towns[k]; return f ? [[k, f]] : []; }));
-    if (id.startsWith('capital:')) { this.regions = { ...this.regions, [key]: s.regions[key]! }; this.towns = { ...this.towns, ...pick(this.files.settlementsFile!.towns.filter(t => t.region === key).map(t => t.id)) }; }
+    if (id.startsWith('capital:')) { this.regions = { ...this.regions, [key]: s.regions[key]! }; this.towns = { ...this.towns, ...pick([...this.files.settlementsFile!.towns.filter(t => t.region === key).map(t => t.id), ...this.founded.filter(t => t.region === key && t.turns === undefined).map(t => t.id)]) }; }
     else this.towns = { ...this.towns, ...pick([key]) };
     clearTimeout(this.redraw);
     this.redraw = window.setTimeout(() => this.drawHolders());
   }
-  private drawHolders(): void { clearTimeout(this.redraw); this.redraw = 0; this.map?.setHolders(heldBy(this.files.network.regions, this.regions), this.towns); }
+  private drawHolders(): void { clearTimeout(this.redraw); this.redraw = 0; this.map?.setHolders(heldBy(this.files.network.regions, this.regions), this.towns); this.showTowns(this.founded.map(t => { const by = t.turns === undefined ? this.towns[t.id] : undefined; return by && by !== t.by ? { ...t, by } : t; })); }
   private shutMap(): void {
     clearTimeout(this.redraw); this.redraw = 0;
     const c = this.map?.camera;
@@ -192,6 +206,7 @@ class OpenGame implements CampaignView, Table {
   async show(events: readonly CampaignEvent[], after: CampaignState): Promise<void> {
     if (!this.armies || !this.hud) return;
     this.hud.clear();
+    this.showTowns(this.founded.filter(t => !t.burnt)); // the smoke of the last order has blown away
     this.hud.setState(after, this.api.realm(after));
     await this.armies.play(events, after);
     if (this.closed || !this.map) return;
@@ -199,6 +214,8 @@ class OpenGame implements CampaignView, Table {
     const late = this.redraw !== 0 || !same(this.regions, after.regions) || !same(this.towns, after.towns);
     this.regions = after.regions; this.towns = after.towns;
     if (late) this.drawHolders();
+    // The turns that are left, and whatever no news told of. What burns goes on burning until the next order.
+    this.showTowns([...newTowns(this.api, after), ...this.founded.filter(t => t.burnt)]);
     // One click to go on after a battle: to chase whom he has beaten, or to march on.
     const id = this.fought;
     this.fought = null;
