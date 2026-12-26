@@ -85,6 +85,17 @@ export class Ink {
     const s = Math.sin(a), c = Math.cos(a), at = (r: number, f: number): P => [x + r * c + f * s, z - r * s + f * c];
     return this.band(smooth([at(-wide, -wide * 0.13), at(-wide / 2, -wide * 0.03), at(0, 0), at(wide / 2, -wide * 0.03), at(wide, -wide * 0.13)], w * 1.2), () => w, i => [0.9, i, 0, alpha], 1, w * 2.4, 4);
   }
+  /** A line that stands like a wall, for an army that is set: whole and steady, with studs to the front. Same place as `front`. */
+  wall(x: number, z: number, a: number, wide: number, w: number, c: Rgba): this {
+    const s = Math.sin(a), o = Math.cos(a), at = (r: number, f: number): P => [x + r * o + f * s, z - r * s + f * o], bow = (r: number): number => -0.13 * wide * (r / wide) ** 2, ends: P[] = [], line: P[] = []; for (let i = 0; i <= 16; i++) { const r = (i / 8 - 1) * wide; line.push(at(r, bow(r))); }
+    this.line(line, w * 1.7, [0.06, 0.05, 0.04, 0.5 * c[3]]).line(line, w, c); const n = Math.max(4, Math.round(wide * 2 / (w * 9)));
+    for (let i = 0; i <= n; i++) { const r = (i / n * 2 - 1) * wide, k = w * 1.5, f = bow(r) + w * 0.6; ends.length = 0; ends.push(at(r, f), at(r, f + w * 3.2)); this.band(ends, j => k * (1 - j * 0.75), () => c); } return this;
+  }
+  /** The friend behind it: a gold arc that holds its rear, open to the front. */
+  brace(x: number, z: number, a: number, wide: number, w: number, c: Rgba): this {
+    const s = Math.sin(a), o = Math.cos(a), line: P[] = []; for (let i = 0; i <= 16; i++) { const r = (i / 8 - 1) * wide, f = 0.3 * wide * (r / wide) ** 2; line.push([x + r * o + f * s, z - r * s + f * o]); }
+    return this.band(line, () => w * 1.7, i => [0.06, 0.05, 0.04, 0.5 * c[3] * Math.min(1, Math.min(i, 16 - i) / 3)]).band(line, () => w, i => with_(c, c[3] * Math.min(1, Math.min(i, 16 - i) / 3)));
+  }
   /** The army he has picked. */
   picked(h: readonly P[], w: number): this { return this.fill(h, [1, 0.72, 0.3, 0.07]).fire(around(h, 4), w, 0.95); }
   /** An enemy army an order may go to. */

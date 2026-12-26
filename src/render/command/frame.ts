@@ -11,14 +11,17 @@ export interface Stood { readonly shape: readonly Point[]; readonly at: Point; r
 /** The screen, with the pixels the panels take: all of the top down to `roof`, the cards at the bottom, a little at each side. */
 export interface Room { readonly w: number; readonly h: number; readonly tan: number; readonly roof: number; readonly bottom: number; readonly side: number }
 
-/** Standards one above the other where they would lie over each other: the nearest first. Returns the middle of each, and how far it stands above its point. */
-export function stack(list: readonly { readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly up: number }[], roof: number): { y: number; up: number }[] {
+/** Standards one above the other where they would lie over each other: the nearest first. Returns the middle of each, and how far it stands above its point. Where the bar at the top leaves no room above, it steps aside. */
+export function stack(list: readonly { readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly up: number }[], roof: number): { x: number; y: number; up: number }[] {
   const done: { x: number; y: number; w: number; h: number }[] = [];
   return list.map(({ x, y, w, h, up }) => {
     const b = { x, y: 0, w, h };
     for (let n = 0; n < 8; n++) { b.y = y - up - h / 2; const hit = done.find(p => Math.abs(b.x - p.x) < (w + p.w) / 2 + 3 && Math.abs(b.y - p.y) < (h + p.h) / 2 + 3); if (!hit) break; up = y - (hit.y - hit.h / 2 - 4); }
-    if (up > 0 && b.y - h / 2 < roof) { up -= roof - (b.y - h / 2); b.y = roof + h / 2; }
-    done.push(b); return { y: b.y, up };
+    if (up > 0 && b.y - h / 2 < roof) {
+      up -= roof - (b.y - h / 2); b.y = roof + h / 2; const at = (q: number) => done.find(p => Math.abs(q - p.x) < (w + p.w) / 2 + 3 && Math.abs(b.y - p.y) < (h + p.h) / 2 + 3);
+      for (let d = 4; d <= 200 && at(b.x); d += 4) for (const s of [1, -1]) if (!at(x + s * d)) { b.x = x + s * d; break; }
+    }
+    done.push(b); return { x: b.x, y: b.y, up };
   });
 }
 export const grown = (r: Rect, by: number): Rect => ({ l: r.l - by, t: r.t - by, r: r.r + by, b: r.b + by });

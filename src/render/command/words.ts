@@ -17,6 +17,9 @@ export function inShort(s: number): string { const m = minutes(s); return s < 20
 export function toGo(s: number): string { const m = minutes(s); return s < 20 ? 'Nearly there' : m <= 0.5 ? 'Half a minute to go' : m === 1 ? 'A minute to go' : `${halves(m)} minutes to go`; }
 export function goShort(s: number): string { return s < 20 ? 'Nearly there' : `${halves(minutes(s) || 0.5)} min to go`; }
 
+/** For one who goes to an enemy: "Within 3 minutes". */
+export function atMost(s: number, short: boolean): string { return s < 20 ? 'Nearly there' : (short ? inShort : inTime)(s).replace(/^in /, 'Within '); }
+
 /** The order as a card says it. */
 export function orderWords(o: ArmyOrder, n: Names): string {
   switch (o.kind) {
@@ -31,39 +34,43 @@ export function orderWords(o: ArmyOrder, n: Names): string {
 /** After a general's name and a colon: "Octavio: round Hakon". */
 export function orderHead(o: ArmyOrder, n: Names): string { return o.kind === 'advance' ? 'take ground' : o.kind === 'round' ? `round ${n.foe[o.foe]}` : o.kind === 'hold' ? 'hold' : orderWords(o, n).replace(/^./, c => c.toLowerCase()); }
 
-/** Round an army he is there at the latest then: an enemy who moves or is busy lets him strike sooner. */
+/** To an enemy he comes at the latest then: one who walks toward him, or is busy, lets him strike sooner. */
 const within = (at: string): string => at.trim().replace(/^in (?!a moment)/, 'within ');
 
 /** Who does what, and when: the line under an order that was given, or that he is about to give. */
-export function promise(o: ArmyOrder, eta: number | null, n: Names, short: boolean): string {
+export function promise(o: ArmyOrder, eta: number | null, n: Names, short: boolean, foe?: CommandView, self?: CommandView): string {
   const at = eta === null ? '' : ' ' + (short ? inShort : inTime)(eta);
   switch (o.kind) {
     case 'advance': return at ? `He is there${at}` : 'He marches in battle order';
     case 'hold': return 'He holds, and nobody chases';
     case 'fallBack': return at ? `He is back${at}` : 'He goes back in steps';
-    case 'attack': return at ? `He charges ${n.foe[o.foe]}${at}` : `He goes for ${n.foe[o.foe]}`;
-    case 'round': return at ? short ? `Strikes ${within(at)}` : `He strikes the flank ${within(at)}` : 'He strikes the flank';
+    case 'attack': return (short ? at ? `Charges ${within(at)}` : `Goes for ${n.foe[o.foe]}` : at ? `He charges ${n.foe[o.foe]} ${within(at)}` : `He goes for ${n.foe[o.foe]}`) + (foe?.set ? '. That line is set' : '');
+    case 'round': return (at ? short ? `Strikes ${within(at)}` : `He strikes the flank ${within(at)}` : 'He strikes the flank') + (self && mood(self) !== 'quiet' ? '. But he is in a fight' : foe ? `. ${heldBy(foe, n)}` : '');
     case 'support': return short ? `Goes in when ${n.own[o.friend]} wavers` : `He goes in when ${n.own[o.friend]} wavers`;
   }
 }
+/** Who keeps that enemy busy: only one who has somebody to fight is shaken by a blow into his side. */
+export const held = (foe: CommandView): boolean => mood(foe) !== 'quiet' && foe.state !== 'broken' && foe.foe !== null;
+export const heldBy = (foe: CommandView, n: Names): string => (held(foe) ? `${n.own[foe.foe!]} holds him` : 'Nobody holds him yet');
 /** Why he cannot. */
 export const REFUSED: Readonly<Record<NonNullable<OrderPreview['refused']>, string>> = { closed: 'No way there', broken: 'His army is broken', itself: 'He cannot do that' };
 
 export const ORDER_TIPS: Readonly<Record<OrderKind, string>> = {
   advance: 'Take ground\tHe marches there in battle order, horse on both sides, and fights what stands in the way. Then he holds it.',
-  hold: 'Hold\tHe takes the best ground close by. His horse strikes what comes round the side, and nobody chases.',
+  hold: 'Hold\tHe takes the best ground close by. His horse strikes what comes round the side, and nobody chases. Once he has stood there for a while his foot is set, and much harder to break.',
   attack: 'Attack\tJavelins first, then foot. His second line relieves tired units and then joins in, until that army is broken.',
-  round: 'Go round\tHe goes wide, out of bowshot, and strikes the side. After that it is an attack. A way that another army closes is not offered.',
-  support: 'Support\tHe stands behind that army, relieves its tired units, and goes in when it wavers. This is your reserve.',
+  round: 'Go round\tHe goes wide, out of bowshot, and strikes the side. After that it is an attack.\nWhen to do it\tFirst let another of your armies hold that enemy in a fight. Then the blow shakes his men, and many of them run. An enemy who fights nobody only turns and meets him.\nLeft or right is missing\tAnother army closes that way.',
+  support: 'Support\tHe stands behind that army, relieves its tired units, and goes in when it wavers or cannot win. With him behind them its men are harder to break. This is your reserve.',
   fallBack: 'Fall back\tHe goes back in steps, one line facing the enemy while the other walks. Then he holds there. A general who has lost half his men does this by himself, once.',
 };
 
 /** How he is doing, on his card. */
 export function stateWords(c: CommandView, n: Names, short: boolean): string {
+  if (shaken(c)) return short ? 'Hit in the flank' : 'Hit in the flank. Men waver';
   const foe = c.foe === null ? '' : n.foe[c.foe]!;
   switch (c.state) {
     case 'waiting': return c.order.kind === 'support' ? short ? 'Waiting' : 'Close behind, waiting' : 'Waiting';
-    case 'marching': return c.eta === null ? 'On his way' : (short ? goShort : toGo)(c.eta);
+    case 'marching': return c.eta === null ? 'On his way' : c.order.kind === 'attack' || c.order.kind === 'round' ? atMost(c.eta, short) : (short ? goShort : toGo)(c.eta);
     case 'inPlace': return c.order.kind === 'support' ? short ? 'Waiting' : `Behind ${n.own[c.order.friend]}` : 'In place';
     case 'even': return short || !foe ? 'Fighting, even' : `Fighting ${foe}, even`;
     case 'winning': return short || !foe ? 'Winning' : `Winning against ${foe}`;
@@ -73,6 +80,8 @@ export function stateWords(c: CommandView, n: Names, short: boolean): string {
   }
 }
 
+/** The blow into his side is fresh and still costs him: about half a minute. */
+export const shaken = (c: Pick<CommandView, 'state' | 'struck'>): boolean => c.struck > 0.5 && c.state !== 'broken';
 /** Quiet, fighting or in trouble: which look his card and his standard take. */
 export const mood = (c: Pick<CommandView, 'state'>): 'quiet' | 'hot' | 'bad' => c.state === 'help' || c.state === 'broken' ? 'bad' : c.state === 'even' || c.state === 'winning' || c.state === 'losing' ? 'hot' : 'quiet';
 
@@ -112,11 +121,10 @@ export function saying(r: Pick<ArmyReport, 'kind' | 'other'>, asked: ArmyOrder, 
 /** The order in a word or two, for a card on a phone before the battle. */
 export function orderShort(o: ArmyOrder): string { return { advance: 'Take ground', hold: 'Hold', fallBack: 'Fall back', attack: 'Attack', round: 'Go round', support: 'Support' }[o.kind]; }
 /** Before the battle: when it will come to that. */
-export function willBe(o: ArmyOrder, eta: number | null, n: Names): string {
+export function willBe(o: ArmyOrder, eta: number | null): string {
   if (o.kind === 'support') return 'Your reserve';
   if (eta === null) return 'Waiting';
-  const at = inTime(eta);
-  return o.kind === 'attack' ? `Charges ${n.foe[o.foe]} ${at}` : o.kind === 'round' ? `In his flank ${within(at)}` : `There ${at}`;
+  return o.kind === 'attack' || o.kind === 'round' ? atMost(eta, false) : `There ${inTime(eta)}`;
 }
 /** What a tap on the field would mean, on the target itself. */
 export function targetWords(o: ArmyOrder, n: Names, short: boolean): string {
@@ -129,3 +137,17 @@ export function targetWords(o: ArmyOrder, n: Names, short: boolean): string {
     case 'support': return short ? n.own[o.friend]! : `Support ${n.own[o.friend]}`;
   }
 }
+
+/** What makes his men stand, on his card. */
+export const FIRM = { set: ['Set', 'Set\tHis foot has stood in its place for a while. It is much harder to break there. A new order ends it.'], backed: ['Backed', 'Backed\tA friend stands close behind in support. His men are harder to break.'] } as const;
+const SHOCK = 'Hit in the flank\tAn enemy came into his side while he fought another. His men waver, and the shock wears off within a minute.';
+/** What his card explains about how firm his men stand. */
+export const firmTips = (c: CommandView): string[] => [...(c.struck > 0 && c.state !== 'broken' ? [SHOCK] : []), ...(c.set ? [FIRM.set[1]] : []), ...(c.backed ? [FIRM.backed[1]] : [])];
+
+/** Over the place of a blow. `by`: who struck, `army`: who was struck. `ours`: one of his generals struck. */
+export function blowWords(by: number | null, army: number, ours: boolean, n: Names, short: boolean): string {
+  const who = by === null ? undefined : (ours ? n.own : n.foe)[by], whom = (ours ? n.foe : n.own)[army]!;
+  return who ? short ? `${who} hits ${whom}'s flank` : `${who} breaks into ${whom}'s flank` : `${whom} is hit in the flank`;
+}
+/** And what came of it so far. */
+export const runWords = (units: number, own: boolean): string => (units ? `${units} ${own ? 'of your units' : units === 1 ? 'unit' : 'units'} ${units === 1 ? 'runs' : 'run'}` : '');

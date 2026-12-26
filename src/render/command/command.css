@@ -38,6 +38,8 @@
 #gb .gen .st{display:flex;align-items:center;gap:6px;font-size:15.5px;color:var(--quiet);white-space:nowrap}#gb .gen .st svg{width:17px;height:17px}
 #gb .men{display:block;margin-top:auto;height:7px;border-radius:1px;background:repeating-linear-gradient(135deg,rgb(255 245 224/.55) 0 1.5px,transparent 1.5px 6px),#101218;overflow:hidden}#gb .men i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--light))}
 #gb .gen .mine{position:absolute;right:9px;top:30px;font:700 13px/1 "Alegreya Sans";color:var(--coin);background:var(--light);border-radius:2px;padding:3px 5px}
+#gb .firm{display:flex;gap:12px;margin-top:5px;height:18px}#gb .firm em{display:flex;align-items:center;gap:5px;font:700 14.5px/1 "Alegreya Sans";color:var(--light);animation:gbFirm .9s ease-out}#gb .pip{width:14px;height:14px;fill:currentColor;flex:none}
+@keyframes gbFirm{0%{opacity:0;transform:scale(1.7);filter:drop-shadow(0 0 10px #EE6A2C)}60%{opacity:1;transform:none}}
 #gb .gen.hot .st{color:var(--light)}
 #gb .gen.sel .in{background:linear-gradient(90deg,transparent,var(--light) 20% 80%,transparent) 0 100%/100% 3px no-repeat,radial-gradient(90% 95% at 50% 115%,rgb(238 106 44/.75),rgb(224 169 58/.2) 70%,transparent),#2a1e22}
 #gb .gen.sel{filter:drop-shadow(0 0 14px rgb(238 106 44/.85))}#gb .gen.sel .nm{color:var(--light)}
@@ -52,14 +54,29 @@
 #gb .std.pick .tag{color:var(--light);border-color:var(--light);box-shadow:0 0 18px rgb(238 106 44/.9)}#gb .std.pick svg.fl{filter:drop-shadow(0 0 9px #FFD373)}
 #gb .std.bad .tag{background:var(--hatch),rgb(35 20 18/.94);border-color:var(--ember);color:#FFD9C2;box-shadow:0 0 18px rgb(238 106 44/.9)}#gb .std.bad .rent{display:block}
 #gb .std.foe svg.fl{width:36px;height:49px}#gb .std.foe .tag{font-size:14px;color:var(--foe);border-color:var(--foe-dot);padding:3px 9px 4px}
-#gb .std.gone{opacity:.45}
+#gb .std.gone{opacity:.45}#gb .std .tag .pip{width:13px;height:13px;color:var(--light);margin-left:-1px}#gb .std.foe .tag .pip{color:var(--foe)}
+/* struck in the side: the standard reels, and a line shows how long the shock lasts */
+#gb .shock{display:block;width:100%;height:4px;margin-top:2px;background:rgb(16 18 24/.8)}#gb .shock i{display:block;height:100%;background:linear-gradient(90deg,var(--ember),var(--light));transition:width .3s linear}
+#gb .std.hit .rent{display:block}#gb .std.hit>div{transform-origin:50% 100%;animation:gbReel 2.6s ease-out}#gb .std.hit .tag{border-color:var(--ember);box-shadow:0 0 18px rgb(238 106 44/.9)}
+@keyframes gbReel{0%{transform:translateX(-50%) rotate(0)}6%{transform:translateX(-50%) rotate(-17deg)}18%{transform:translateX(-50%) rotate(11deg)}32%{transform:translateX(-50%) rotate(-8deg)}48%{transform:translateX(-50%) rotate(5deg)}66%{transform:translateX(-50%) rotate(-3deg)}100%{transform:translateX(-50%) rotate(0)}}
+/* over the place of the blow */
+#gb .blow{position:absolute;left:0;top:0;z-index:2500;will-change:transform;transition:opacity .5s}#gb .blow.past{opacity:0}#gb .blow>div{position:absolute;width:max-content;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:3px;padding:9px 46px 10px;white-space:nowrap;text-align:center;background:linear-gradient(90deg,transparent,rgb(20 17 20/.9) 16% 84%,transparent);animation:gbBlow .45s cubic-bezier(.2,1.5,.4,1)}
+#gb .blow>div::before,#gb .blow>div::after{content:'';position:absolute;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--gold) 25% 75%,transparent)}#gb .blow>div::before{top:0}#gb .blow>div::after{bottom:0}
+#gb .blow b{font:700 27px/1.05 Cinzel,serif;color:var(--light);text-shadow:0 0 18px rgb(238 106 44/.9),0 2px 3px #000}#gb .blow span{font-weight:700;font-size:18px;line-height:1.1}#gb .blow span:empty{display:none}#gb .verdict b{font-size:34px}#gb .verdict>div{padding:12px 70px 13px}
+#gb .blow.theirs>div{background:linear-gradient(90deg,transparent,rgb(60 18 12/.93) 16% 84%,transparent)}#gb .blow.theirs b{color:#FFB48C}#gb .blow.theirs>div:is(::before,::after){background:var(--ember)}#gb .blow .btn span{font-size:16px}
+@keyframes gbBlow{0%{opacity:0;transform:translate(-50%,-50%) scale(1.9)}}
+#gb .punch{display:none;position:absolute;inset:0}#gb .punch.gbBlow{display:block;box-shadow:inset 0 0 120px rgb(255 190 90/.75);animation:gbPunch .95s ease-out forwards}#gb .punch.gbBlow.own{box-shadow:inset 0 0 150px rgb(238 70 24/.95)}@keyframes gbPunch{to{opacity:0}}
+canvas.gbBlow{animation:gbJolt .42s linear}@keyframes gbJolt{0%,100%{transform:none}15%{transform:translate(-5px,4px)}35%{transform:translate(4px,-4px)}55%{transform:translate(-3px,-2px)}75%{transform:translate(2px,2px)}}
+@media(prefers-reduced-motion:reduce){canvas.gbBlow,#gb .std.hit>div,#gb .blow>div{animation:none}}
+/* a way round an enemy whom a friend holds: now the blow counts */
+#gb .hand.ripe{color:var(--light);box-shadow:0 0 0 1px var(--gold),inset 0 -2px 0 var(--light),0 0 18px rgb(238 106 44/.9)}
 #gb .bal{position:relative;display:flex;width:100%;min-width:118px;height:9px;background:#101218;box-shadow:0 0 0 2px rgb(20 19 24/.86),0 3px 8px rgb(0 0 0/.5);margin-top:2px}#gb .bal i{height:100%}#gb .bal .f1{flex:1}#gb .bal s{position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:#FFF5E0}
 #gb .tgt{display:flex;align-items:center;justify-content:center;gap:8px;height:46px;min-width:46px;padding:0 14px 0 11px;border-radius:3px;font-weight:700;font-size:16px;white-space:nowrap;background:linear-gradient(rgb(20 24 33/.92),rgb(51 36 31/.94));box-shadow:0 0 0 1px #0E1016,inset 0 -2px 0 var(--ember),0 3px 10px rgb(0 0 0/.45)}
 #gb .std .tgt{margin-top:-5px}#gb .hand{position:absolute;left:0;top:0;margin:-23px 0 0 -46px;width:92px;will-change:transform}
 #gb .tgt.own{box-shadow:0 0 0 1px #0E1016,inset 0 -2px 0 var(--own-dot),0 3px 10px rgb(0 0 0/.45)}
 #gb .tgt.on{background:linear-gradient(#FFE9B8,var(--gold) 50%,var(--ember));color:var(--coin);box-shadow:0 0 24px rgb(238 106 44/.95)}
 #gb .here{position:absolute;left:0;top:0;will-change:transform}#gb .here>.tgt{position:absolute;left:20px;top:14px}
-#gb .away{position:absolute;left:0;top:0;z-index:3000;pointer-events:auto;will-change:transform}#gb .away .btn{position:absolute;transform:translate(-50%,-50%);background:var(--hatch),#231a1c;color:#FFD9C2;border-color:var(--ember);filter:drop-shadow(0 0 12px rgb(238 106 44/.9))}#gb .away.calm .btn{background:linear-gradient(#141821,#1A1E29);color:#FFF5E0;border-color:#0E1016;box-shadow:inset 0 -2px 0 var(--own-dot);filter:drop-shadow(0 2px 5px rgb(12 11 16/.6))}#gb .away svg{transform:rotate(var(--turn))}
+#gb .away{position:absolute;left:0;top:0;z-index:3000;pointer-events:auto;will-change:transform}#gb .away .btn{position:absolute;transform:translate(-50%,-50%);background:var(--hatch),#231a1c;color:#FFD9C2;border-color:var(--ember);filter:drop-shadow(0 0 12px rgb(238 106 44/.9))}#gb .away.calm .btn{background:linear-gradient(#141821,#1A1E29);color:#FFF5E0;border-color:#0E1016;box-shadow:inset 0 -2px 0 var(--own-dot);filter:drop-shadow(0 2px 5px rgb(12 11 16/.6))}#gb .away.calm.them .btn{color:var(--foe);box-shadow:inset 0 -2px 0 var(--foe-dot)}#gb .away svg{transform:rotate(var(--turn))}
 
 /* what the generals say */
 #gb .field{position:absolute;inset:0;z-index:0;isolation:isolate}#gb .slab,#gb .gens,#gb .unitbar{z-index:1}#gb .ctl,#gb .menu{z-index:3}
@@ -119,18 +136,21 @@ body.replaying #gb :is(.pow,.ctl,.menu,.gens,.left,.cries,.slip,.stands),body.fp
 #gb.ph .pow{width:226px}#gb.ph .pow .in{padding:6px 11px 7px;gap:4px 8px;grid-template-columns:minmax(44px,auto) 1fr minmax(44px,auto)}#gb.ph .pow b{font-size:15px}#gb.ph .track{height:9px}
 #gb.ph .ctl .in{padding:3px;gap:3px}#gb.ph .ctl .cz{min-width:46px;font-size:15px}#gb.ph .btn{padding:0 11px;font-size:15px}#gb.ph .ctl .btn span:not(:only-child),#gb.ph .speeds{display:none}#gb.ph .cycle{display:inline-flex}#gb.ph.before .cycle{display:none}
 #gb.ph .menu{top:calc(var(--t) + 54px)}
-#gb.ph .gens{left:var(--l);right:auto;gap:6px;justify-content:flex-start}#gb.ph .gen{width:min(203px,calc((100vw - 28px)/3))}#gb.ph .gen .in{height:66px;grid-template-columns:50px 1fr;gap:0 9px;padding-right:9px;--n:7px}#gb.ph .gen .tx{padding:6px 0 7px}#gb.ph .gen .do{display:none}#gb.ph .gen .st{font-size:14.5px;margin-top:3px}#gb.ph kbd{display:none}#gb.ph .gen .nm{margin:0}#gb.ph .men{height:6px}#gb.ph .gen .mine{top:6px;right:8px}
-#gb.ph .std svg.fl{width:32px;height:43px}#gb.ph .std .tag{font-size:14px;padding:3px 8px 4px}#gb.ph .std.foe svg.fl{width:25px;height:34px}#gb.ph .std.foe .tag{padding:2px 7px 3px}
-#gb .std.own:has(.tgt) .fl,#gb.ph .std:has(.tgt) .fl,#gb.ph .std.foe.met .fl{display:none}
+#gb.ph .gens{left:var(--l);right:auto;gap:6px;justify-content:flex-start}#gb.ph .gen{width:min(203px,calc((100vw - 28px)/3))}#gb.ph .gen .in{height:66px;grid-template-columns:50px 1fr;gap:0 9px;padding-right:9px;--n:7px}#gb.ph .gen .tx{padding:6px 0 7px}#gb.ph .gen .do{display:none}#gb.ph .gen .st{font-size:14.5px;margin-top:3px}#gb.ph .firm{position:absolute;right:9px;top:7px;gap:5px;margin:0}#gb.ph .gen:has(.mine:not([hidden])) .firm{right:32px}#gb.ph .firm span{display:none}#gb.ph .firm .pip{width:16px;height:16px}#gb.ph kbd{display:none}#gb.ph .gen .nm{margin:0}#gb.ph .men{height:6px}#gb.ph .gen .mine{top:6px;right:8px}
+#gb.ph .std svg.fl{width:32px;height:43px}#gb.ph .std .tag{font-size:14px;padding:3px 8px 4px}#gb.ph .std.foe svg.fl{position:absolute;left:0;top:-7px;width:25px;height:34px;z-index:1}#gb.ph .std.foe .tag{margin:0 0 0 12px;padding:3px 8px 4px 16px}#gb.ph .std.foe .tag svg.i{display:none}
+/* once they fight, his own flags stand beside the names too: three armies in one fight would hide it under their cloth */
+#gb.ph .std.own.met svg.fl{position:absolute;left:0;top:-8px;width:27px;height:37px;z-index:1}#gb.ph .std.own.met .tag{margin:0 0 0 13px;padding-left:18px}#gb.ph .std.own.met:not(.bad):not(.hit) .tag svg.i{display:none}
+#gb .std.own:has(.tgt) .fl,#gb.ph .std:has(.tgt) .fl{display:none}
 #gb.ph .bal{min-width:88px;height:7px}
 #gb.ph .left{top:calc(var(--t) + 50px);gap:5px}#gb.ph .say{width:262px}#gb.ph .say .in{grid-template-columns:36px 1fr;gap:0 9px;min-height:44px}#gb.ph .say .tx{font-size:14.5px;padding:5px 0 6px;line-height:1.16}#gb.ph .say time{display:none}
 #gb.ph .cry{width:318px}#gb.ph .cry .in{grid-template-columns:62px 1fr;min-height:112px;gap:0 11px;padding-right:9px}#gb.ph .cry .tx{padding:8px 0}#gb.ph .cry p{font-size:15.5px;margin:3px 0 7px}
-#gb.ph .slip{left:calc(var(--l) + 232px);transform:none;bottom:auto;top:var(--t)}#gb.ph .slip .in{min-height:52px;padding:4px 5px 5px 12px;gap:11px;--n:7px}#gb.ph .slip b{font-size:15.5px}#gb.ph .slip .tx span{font-size:14.5px}#gb.ph .slip .in>svg{width:26px;height:26px}
+#gb.ph .slip{left:calc(var(--l) + 232px);transform:none;bottom:auto;top:var(--t)}#gb.ph .slip .in{min-height:52px;padding:4px 5px 5px 12px;gap:11px;--n:7px}#gb.ph .slip b{font-size:15.5px}#gb.ph .slip .tx span{font-size:14.5px}#gb.ph .slip .in>svg{width:26px;height:26px}#gb.ph .slip .in:has(.tipm){gap:7px}#gb.ph .slip .in:has(.tipm)>svg{display:none}
 #gb.ph .tgt{height:44px;min-width:44px;padding:0 10px 0 8px;font-size:14.5px;gap:6px}#gb.ph .tgt svg.i{width:20px;height:20px}#gb.ph .hand{margin:-22px 0 0 -22px;width:44px;padding:0}#gb.ph .hand span{display:none}
 #gb.ph .lead{left:calc(var(--l) + 232px)}#gb.ph.leads .more{display:none}#gb.ph .lead .in{grid-template-columns:44px auto auto;min-height:52px;gap:0 10px;padding-right:4px}#gb.ph .lead b{font-size:15.5px}#gb.ph .lead .tx span{font-size:14px}
 #gb.ph .unitbar{left:var(--l);right:auto;gap:5px}
 #gb.ph.leads .gens{top:calc(var(--t) + 56px);gap:5px}#gb.ph.leads .gen{width:158px}#gb.ph.leads .gen .in{height:46px;grid-template-columns:36px 1fr;gap:0 8px}#gb.ph.leads .gen .nm{font-size:14.5px}#gb.ph.leads .gen .tx{padding:5px 0}#gb.ph.leads .gen .st{font-size:14px;margin-top:1px}#gb.ph.leads .men{display:none}
-#gb.ph.leads .left{left:calc(var(--l) + 166px);top:calc(var(--t) + 58px)}
+#gb.leads .firm{position:absolute;right:9px;top:8px;margin:0}#gb.leads .firm span{display:none}#gb.ph .blow>div{padding:6px 30px 7px;gap:1px}#gb.ph .blow b{font-size:18px}#gb.ph .verdict b{font-size:21px}#gb.ph .blow span{font-size:15px}
+#gb .rear{display:none}#gb.ph .rear{display:inline-flex;position:absolute;right:var(--r);bottom:var(--b);height:52px;min-width:140px}#gb.ph.leads .left{left:calc(var(--l) + 166px);top:calc(var(--t) + 58px)}
 #gb.ph .stands{top:calc(var(--t) + 56px)}#gb.ph .stands .in{padding:6px;gap:5px}#gb.ph .stands h2{display:none}#gb.ph .begin{height:58px;padding:0 20px}
 body.grand.ph #bottom{left:auto;right:max(8px,env(safe-area-inset-right));bottom:max(7px,env(safe-area-inset-bottom));width:calc(100vw - 438px);justify-content:flex-end}
 body.grand.ph #orders{flex:0 1 auto;justify-content:flex-end;gap:4px;max-width:100%}body.grand.ph #orders button{min-width:44px;padding:0 11px;font-size:15px}

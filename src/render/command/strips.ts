@@ -39,11 +39,11 @@ const TURNS = 12;
 /** Metres from the camera to what it looks at, between which the strips come in. */
 const LOW = 70, HIGH = 230;
 
-const rgb = (h: string): readonly [number, number, number] => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
+export const rgb = (h: string): readonly [number, number, number] => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
 
 export class Strips {
   private readonly ink: ShaderMaterial; private mesh: Mesh | null = null; private pos = new Float32Array(0); private col = new Float32Array(0); private turn = 0;
-  private blocks: (Block | null)[] = [];
+  private blocks: (Block | null)[] = []; private t = 0;
   constructor(private readonly scene: Scene, private readonly H: (x: number, z: number) => number) { this.ink = groundInk(scene, 'strips', 0); }
 
   /** Where a unit stood when its turn last came, or null when it has left the field. */
@@ -63,11 +63,13 @@ export class Strips {
   private lay(u: UnitView): void {
     const on = u.n > 0 && (u.state === 'ready' || u.state === 'routing'), b = on ? blockOf(u) : null; this.blocks[u.id] = u.state === 'ready' ? b : null;
     const o = u.id * POINTS; if (!b) { this.col.fill(0, o * 4, (o + POINTS) * 4); return; }
-    const run = u.state === 'routing', side = SIDE[u.side], main = rgb(side.dot), rim = rgb(side.palette.banner.trim), thin = Math.min(1, (420 / (b.w * b.d)) ** 0.7), shaky = u.mlabel === 'Wavering';
-    const fill: Rgba = run ? [0.75, 0.73, 0.7, 0.35 * thin] : [main[0], main[1], main[2], 0.72 * thin], edge: Rgba = run ? [0, 0, 0, 0] : shaky ? [0.98, 0.42, 0.14, 1] : u.side ? [rim[0] * 0.6, rim[1] * 0.6, rim[2] * 0.6, 0.7 * thin] : [0.8, 0.88, 1, 0.62 * thin];
+    const run = u.state === 'routing', side = SIDE[u.side], main = rgb(side.dot), rim = rgb(side.palette.banner.trim), thin = Math.min(1, (420 / (b.w * b.d)) ** 0.7), shaky = u.mlabel === 'Wavering', since = u.struckT === undefined ? Infinity : this.t - u.struckT, hit = Math.max(0, 1 - since / 60), flash = Math.max(0, 1 - since / 2.5);
+    const lit = (c: number, to: number): number => c + (to - c) * flash, fill: Rgba = run ? [0.75, 0.73, 0.7, 0.35 * thin] : [lit(main[0], 1), lit(main[1], 0.93), lit(main[2], 0.74), 0.72 * thin + 0.28 * flash];
+    // Struck in the side: white hot at the blow, then an edge of embers for as long as it still shakes them, also under those who run from it.
+    const edge: Rgba = hit > 0 ? [1, lit(0.36, 0.93), lit(0.1, 0.74), run ? 0.7 * hit : 0.35 + 0.65 * hit] : run ? [0, 0, 0, 0] : shaky ? [0.98, 0.42, 0.14, 1] : u.side ? [rim[0] * 0.6, rim[1] * 0.6, rim[2] * 0.6, 0.7 * thin] : [0.8, 0.88, 1, 0.62 * thin];
     const s = Math.sin(b.a), c = Math.cos(b.a);
     for (let k = 0; k < 2; k++) {
-      const g = k ? 0 : shaky ? 1.6 : 1, w = b.w / 2 + g, d = b.d / 2 + g, color = k ? fill : edge;
+      const g = k ? 0 : hit > 0 ? 1.4 + 1.6 * flash : shaky ? 1.6 : 1, w = b.w / 2 + g, d = b.d / 2 + g, color = k ? fill : edge;
       for (let j = 0; j < 2; j++) for (let i = 0; i <= PARTS; i++) {
         const q = o + k * (PARTS + 1) * 2 + j * (PARTS + 1) + i, r = (i / PARTS * 2 - 1) * w, f = (j * 2 - 1) * d, x = b.x + c * r + s * f, z = b.z - s * r + c * f;
         this.pos[q * 3] = x; this.pos[q * 3 + 1] = this.H(x, z) + 0.3; this.pos[q * 3 + 2] = z; this.col.set(color, q * 4);
@@ -76,8 +78,9 @@ export class Strips {
   }
   private send(): void { this.mesh!.updateVerticesData(VertexBuffer.PositionKind, this.pos); this.mesh!.updateVerticesData(VertexBuffer.ColorKind, this.col); }
 
-  /** `radius`: how far the camera is from what it looks at. */
-  frame(units: readonly UnitView[], radius: number): void {
+  /** `radius`: how far the camera is from what it looks at. `t`: battle time. */
+  frame(units: readonly UnitView[], radius: number, t: number): void {
+    this.t = t;
     const k = Math.max(0, Math.min(1, (radius - LOW) / (HIGH - LOW))), turn = this.turn++ % TURNS;
     for (let i = turn; i < units.length; i += TURNS) this.lay(units[i]!);
     if (!this.mesh) return;

@@ -3,21 +3,22 @@
 import type { CommandView } from '../../shared/battle';
 import type { Mark } from './aim';
 import { stack, type Rect } from './frame';
-import { cloth, esc, flip, sign, write, type Panel, type Sign } from './panel';
+import { cloth, esc, flip, pip, sign, write, type Panel, type Sign } from './panel';
 
 /** One army as it is to be drawn. */
 export interface Flown {
   readonly c: CommandView; readonly foe: boolean; readonly k: number;
   /** A point on the ground in its middle, on the screen, or null when it is behind the eye. */ readonly at: readonly [number, number] | null;
-  /** How it is doing: '' | 'hot' | 'bad'. */ readonly mood: string; readonly sign: Sign;
+  /** How it is doing: '' | 'hot' | 'bad'. */ readonly mood: string; readonly sign: Sign; /** What is left of a blow into its side, 1 to 0. */ readonly shock: number;
   /** It has been picked. */ readonly pick: boolean;
   /** What a tap on it means now, or null at rest. */ readonly means: readonly [Sign, string] | null;
-  /** Its sides as the picked army sees them, on the screen, when he can be sent round it. */ readonly hands: { readonly left: readonly [number, number]; readonly right: readonly [number, number]; /** Only an open way is offered. */ readonly open: { readonly left: boolean; readonly right: boolean } } | null;
+  /** Its sides as the picked army sees them, on the screen, when he can be sent round it. */ readonly hands: { readonly left: readonly [number, number]; readonly right: readonly [number, number]; /** Only an open way is offered. */ readonly open: { readonly left: boolean; readonly right: boolean }; /** Another holds him in a fight: a blow into his side would shake him. */ readonly ripe: boolean } | null;
   readonly hidden: boolean;
 }
 interface Box { x: number; y: number; w: number; h: number; mark: Mark }
-interface Std { el: HTMLElement; box: HTMLElement; tag: HTMLElement; bal: HTMLElement; w: number; h: number; left: HTMLElement; right: HTMLElement }
+interface Std { el: HTMLElement; box: HTMLElement; tag: HTMLElement; bal: HTMLElement; shock: HTMLElement; w: number; h: number; left: HTMLElement; right: HTMLElement }
 
+const rect = (b: Box): Rect => ({ l: b.x - b.w / 2, r: b.x + b.w / 2, t: b.y - b.h / 2, b: b.y + b.h / 2 });
 const over = (a: Box, b: Box, gap = 3): boolean => Math.abs(a.x - b.x) < (a.w + b.w) / 2 + gap && Math.abs(a.y - b.y) < (a.h + b.h) / 2 + gap;
 /** Moves the two ways round an enemy army off its name, one to each side of it: from where its flanks are, but never over the name. */
 export function beside(name: { x: number; w: number }, a: number, b: number, w: number): [number, number] {
@@ -36,9 +37,9 @@ export class Labels {
   private of(f: Flown): Std {
     const id = (f.foe ? 'f' : 'o') + f.k; let s = this.std.get(id);
     if (!s) {
-      const side = f.foe ? 1 : 0, el = this.panel.mark('std ' + (f.foe ? 'foe' : 'own'), `<div>${cloth(this.panel.me === 0 ? side : side ? 0 : 1, !f.foe)}<div class="t"></div><span class="bal" hidden><i class="f0"></i><i class="f1"></i><s></s></span><span class="pole"></span></div>`);
+      const side = f.foe ? 1 : 0, el = this.panel.mark('std ' + (f.foe ? 'foe' : 'own'), `<div>${cloth(this.panel.me === 0 ? side : side ? 0 : 1, !f.foe)}<div class="t"></div><span class="shock" hidden><i></i></span><span class="bal" hidden><i class="f0"></i><i class="f1"></i><s></s></span><span class="pole"></span></div>`);
       const q = (c: string): HTMLElement => el.querySelector<HTMLElement>(c)!, hand = (h: 'left' | 'right'): HTMLElement => { const e = this.panel.mark('hand tgt', `${sign(h)}<span>${h === 'left' ? 'Left' : 'Right'}</span>`); e.hidden = true; return e; };
-      s = { el, box: el.firstElementChild as HTMLElement, tag: q('.t'), bal: q('.bal'), w: 100, h: 100, left: hand('left'), right: hand('right') }; this.std.set(id, s);
+      s = { el, box: el.firstElementChild as HTMLElement, tag: q('.t'), bal: q('.bal'), shock: q('.shock'), w: 100, h: 100, left: hand('left'), right: hand('right') }; this.std.set(id, s);
     }
     return s;
   }
@@ -48,7 +49,9 @@ export class Labels {
     for (const f of list) {
       const s = this.of(f), fight = f.mood && f.c.foe !== null && !f.foe && !f.means;
       flip(s.el, 'pick', f.pick); flip(s.el, 'bad', f.mood === 'bad' && !f.means); flip(s.el, 'gone', f.c.state === 'broken'); const met = f.mood === 'hot' || f.mood === 'bad'; if (s.el.classList.contains('met') !== met) { flip(s.el, 'met', met); s.w = 0; }
-      if (write(s.tag, f.means ? `<div class="tgt${f.foe ? '' : ' own'}">${sign(f.means[0])}<span>${esc(f.means[1])}</span></div>` : `<div class="tag">${sign(f.sign)}${esc(f.c.general)}</div>`)) s.w = 0;
+      if (write(s.tag, f.means ? `<div class="tgt${f.foe ? '' : ' own'}">${sign(f.means[0])}<span>${esc(f.means[1])}</span></div>` : `<div class="tag">${sign(f.sign)}${esc(f.c.general)}${f.c.set ? pip('set') : ''}${f.c.backed ? pip('backed') : ''}</div>`)) s.w = 0;
+      const hit = f.shock > 0; flip(s.el, 'hit', hit); if (s.shock.hidden !== (!hit || !!f.means)) { s.shock.hidden = !hit || !!f.means; s.w = 0; } if (hit) (s.shock.firstElementChild as HTMLElement).style.width = Math.round(f.shock * 100) + '%';
+      flip(s.left, 'ripe', !!f.hands?.ripe); flip(s.right, 'ripe', !!f.hands?.ripe);
       if (s.bal.hidden !== !fight) { s.bal.hidden = !fight; s.w = 0; }
       if (fight) (s.bal.firstElementChild as HTMLElement).style.width = Math.round(f.c.balance * 100) + '%';
     }
@@ -67,8 +70,8 @@ export class Labels {
       flying.push({ f, s, pole, mark, x, y, w: s.w, h: s.h, up: rise });
     }
     const stood = stack(flying, roof);
-    for (const [i, { f, s, pole, mark, x, y }] of flying.entries()) {
-      const { up } = stood[i]!, b: Box = { x, y: stood[i]!.y, w: s.w, h: s.h, mark };
+    for (const [i, { f, s, pole, mark, y }] of flying.entries()) {
+      const { up, x } = stood[i]!, b: Box = { x, y: stood[i]!.y, w: s.w, h: s.h, mark };
       const z = String(Math.round(y)); if (s.el.style.zIndex !== z) s.el.style.zIndex = z;
       s.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; const px = Math.max(0, Math.round(up)) + 'px'; s.box.style.bottom = up < 0 ? up + 'px' : '0'; if (pole.style.height !== px) pole.style.height = px;
       placed.push(b); this.boxes.push(b);
@@ -87,8 +90,9 @@ export class Labels {
       if (ga + gb < o - 1) { const low = a.y > b.y ? a : b; low.y = (low === a ? b : a).y + hh + 5; }
     }
     for (const s of sides) {
-      const b: Box = { x: s.x, y: s.y, w: hw, h: hh, mark: s.mark }; for (let n = 0; n < 4; n++) { const hit = placed.find(p => over(b, p, 2)); if (!hit) break; b.y = hit.y + (b.y >= hit.y ? 1 : -1) * ((hit.h + b.h) / 2 + 3); }
-      if (b.y - hh / 2 < roof) { b.y = roof + hh / 2; const hit = placed.find(p => over(b, p, 2)); if (hit) b.y = hit.y + (hit.h + b.h) / 2 + 3; }
+      const b: Box = { x: s.x, y: s.y, w: hw, h: hh, mark: s.mark }; b.y = Math.max(roof + hh / 2, b.y);
+      // The nearest place where it lies over nothing else.
+      if (placed.some(p => over(b, p, 2))) { const { x, y } = b; let best = Infinity, to: [number, number] = [x, y]; for (let i = -13; i <= 13; i++) for (let j = -13; j <= 13; j++) { const d = Math.hypot(i, j); if (d >= best || y + j * 9 - hh / 2 < roof) continue; b.x = x + i * 9; b.y = y + j * 9; if (!placed.some(p => over(b, p, 2))) { best = d; to = [b.x, b.y]; } } [b.x, b.y] = to; }
       s.el.style.zIndex = '2000'; s.el.hidden = b.x < 0 || b.x > W; if (s.el.hidden) continue;
       s.el.style.transform = `translate(${b.x.toFixed(1)}px,${b.y.toFixed(1)}px)`; placed.push(b); this.boxes.push(b);
       const l = this.lit; flip(s.el, 'on', !!l && l.on === 'round' && s.mark.on === 'round' && l.army === s.mark.army && l.hand === s.mark.hand);
@@ -97,11 +101,11 @@ export class Labels {
     if (ground) { this.here.style.transform = `translate(${ground.x}px,${ground.y}px)`; write(this.here.firstElementChild!, `${sign(ground.says[0])}<span>${esc(ground.says[1])}</span>`); }
   }
 
-  /** The standards as they stand on the screen now. */
-  get stood(): { readonly on: 'own' | 'foe'; readonly army: number; readonly box: Rect }[] { return this.boxes.flatMap(b => b.mark.on === 'own' || b.mark.on === 'foe' ? [{ on: b.mark.on, army: b.mark.army, box: { l: b.x - b.w / 2, r: b.x + b.w / 2, t: b.y - b.h / 2, b: b.y + b.h / 2 } }] : []); }
+  /** The standards as they stand on the screen now, and the ways round an enemy while they are offered. */
+  get stood(): { readonly on: 'own' | 'foe'; readonly army: number; readonly box: Rect }[] { return this.boxes.flatMap(b => b.mark.on === 'own' || b.mark.on === 'foe' ? [{ on: b.mark.on, army: b.mark.army, box: rect(b) }] : b.mark.on === 'round' ? [{ on: 'foe' as const, army: b.mark.army, box: rect(b) }] : []); }
 
   /** Everything of theirs on the screen, also the ways round. */
-  get all(): Rect[] { return this.boxes.map(b => ({ l: b.x - b.w / 2, r: b.x + b.w / 2, t: b.y - b.h / 2, b: b.y + b.h / 2 })); }
+  get all(): Rect[] { return this.boxes.map(rect); }
 
   /** The target or the standard at a point of the screen. A finger may miss it by a few pixels. */
   hit(x: number, y: number, miss = 3): Mark | null {
