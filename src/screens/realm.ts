@@ -17,6 +17,8 @@ export interface RealmInput {
   readonly wrong: string;
   order(o: HouseOrder): void;
   go(place: PlaceId): void;
+  /** The window with all his armies (#341). Missing while the map does not tell of them. */
+  readonly armies?: () => void;
 }
 
 const TAX_WORDS: Readonly<Record<TaxLevel, string>> = { low: 'Low', normal: 'Normal', high: 'High' };
@@ -65,7 +67,7 @@ export function realmPage(i: RealmInput): Page {
   const trade = i.trade && tradeSection({ player: i.player, all, places: i.places, trade: i.trade, turn: (to, open) => i.order({ kind: 'trade', to, open }) });
 
   return {
-    title: FACTION_NAMES[i.player], backLabel: 'Back to map', cls: 'house', wrong: i.wrong, tools: [purse(r)],
+    title: FACTION_NAMES[i.player], backLabel: 'Back to map', cls: 'house', wrong: i.wrong, tools: [...(i.armies ? [keyed(button('Armies', i.armies, 'toarmies'), 'armies', 'Your generals, armies and fleets, and who is inside your cities.')] : []), purse(r)],
     body: [...(hunger ? [hunger] : []), h('div', { class: 'cols' }, h('div', {}, cities), h('div', {}, taxes, grain, trade, accounts(r.coin, r.grain)))],
   };
 }

@@ -89,6 +89,7 @@ const CSS = `
   #mapRoot.play .mbar{top:calc(max(8px,env(safe-area-inset-top)) + 58px);max-width:min(560px,60%)}
   #mapRoot.play .msurvey{min-height:44px;font-size:15px}
   #mapRoot.play .news{width:min(300px,38%);max-height:calc(100% - 136px);font-size:14px;padding:6px 6px 6px 10px}
+  #mapRoot.play .news.low{top:calc(max(8px,env(safe-area-inset-top)) + 58px);max-height:calc(100% - 190px)}
   #mapRoot.play.army .news{max-height:112px}
   #mapRoot.play .news .go{font-size:14px;line-height:1.3;min-height:0;padding:3px 0}
   #mapRoot.play .minfo{width:240px;max-height:calc(100% - 76px)}
@@ -109,6 +110,7 @@ const CSS = `
 ${ROSTER_CSS}${SEA_CSS}${REPORT_CSS}${SQUALL_CSS}${CAPTION_CSS}${SHOW_CSS}${CARAVAN_CSS}`;
 
 const SHOW_TIP = 'Picks what the map shows: regions, rivers, roads and names, or a survey of the land.';
+const ARMIES_TIP = 'All your armies and fleets, your generals, and who guards your cities and towns.';
 /** Behind the mark on the bar: what a player who has picked nothing yet can do. */
 const howTip = (touch: boolean): string => joinTips(`${touch ? 'Tap' : 'Click'} an army, a fleet, a caravan, a trade ship, a harbor, a capital or a town to pick it. ${touch ? 'Tap' : 'Point at'} any other hex to see what is there.`, moveTip(touch),
   touch ? `Show\t${SHOW_TIP}` : 'Escape lets go of what you picked, and opens the menu when nothing is.', `Next army\t${nextTip(touch)}`, `End turn\t${END_TURN}`);
@@ -130,6 +132,8 @@ export interface HudInput {
   menu(): void;
   /** The panel of his whole realm: coin, grain and taxes. */
   realm(): void;
+  /** The window with all he has under arms (#341). Without it there is no button for it. */
+  armies?(): void;
   /** Show a hex in the middle of the window. */
   goTo(hex: string): void;
 }
@@ -140,6 +144,7 @@ export class CampaignHud {
   private readonly purse = h('button', { type: 'button', class: 'purse', onclick: () => this.i.realm() });
   private readonly list = h('ul', { role: 'log', 'aria-live': 'polite', 'aria-label': 'News' });
   private readonly news: HTMLElement;
+  private readonly bar: HTMLElement;
   private card: HTMLElement | null = null;
   private timer = 0;
   /** The lines about armies that walk, since the last order. */
@@ -148,7 +153,7 @@ export class CampaignHud {
   constructor(private readonly i: HudInput) {
     const tools = h('button', { type: 'button', 'aria-expanded': 'false', text: 'Show', 'data-tip': SHOW_TIP, onclick: () => { const on = i.root.classList.toggle('tools'); tools.classList.toggle('on', on); tools.setAttribute('aria-expanded', String(on)); } });
     this.news = h('div', { class: 'news panel', hidden: true }, this.list, h('button', { type: 'button', 'aria-label': 'Close the news', text: '\u00d7', onclick: () => this.quiet() }));
-    i.root.append(h('style', { text: CSS }), h('div', { class: 'cbar panel' }, h('button', { type: 'button', text: 'Menu', onclick: () => i.menu() }), this.who, this.purse, tools, mark(howTip(i.touch), 'How to play')), this.news);
+    i.root.append(h('style', { text: CSS }), this.bar = h('div', { class: 'cbar panel' }, h('button', { type: 'button', text: 'Menu', onclick: () => i.menu() }), this.who, this.purse, ...(i.armies ? [h('button', { type: 'button', text: 'Armies', 'data-tip': ARMIES_TIP, onclick: () => i.armies?.() })] : []), tools, mark(joinTips(howTip(i.touch), i.touch && i.armies && `Armies\t${ARMIES_TIP}`), 'How to play')), this.news);
   }
 
   setState(s: CampaignState, realm: RealmView): void {
@@ -175,6 +180,8 @@ export class CampaignHud {
     const line = h('li', {}, n);
     this.list.append(line);
     this.news.hidden = false;
+    // Beside the bar, or under it where the window is too narrow for both.
+    this.news.classList.toggle('low', this.i.small && this.news.offsetLeft < this.bar.offsetLeft + this.bar.offsetWidth + 6);
     this.news.scrollTop = this.news.scrollHeight;
     clearTimeout(this.timer);
     if (this.i.small) this.timer = window.setTimeout(() => this.quiet(), NEWS_MS);

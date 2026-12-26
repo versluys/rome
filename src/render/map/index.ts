@@ -322,8 +322,9 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
   };
   ui.onSize = s => { void showGrid(s); };
 
-  const under = (px: number, py: number) => {
-    const g = camera.pickAt(px, py, hf);
+  const under = (px: number, py: number, finger = false) => {
+    const g = camera.pickAt(px, py, hf), flag = labels.flagAt(px, py, finger);
+    if (flag && hexes) return { hex: hexes.get(flag.hex), lake: undefined }; // it stands for its town, and from far off it rises over the next hexes
     return { hex: g && hexes ? hexes.hexAtWorld(g.x, g.z) : undefined, lake: g ? lakes.lakeAt(g.x, g.z) : undefined };
   };
   /** A place is picked, so its card stays up, or none is any more. */
@@ -349,6 +350,7 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
     },
     onPlaces: marks => { labels.setPlaces(marks); refreshInfo(); dirty = true; },
     pin: id => pin(id),
+    flagAt: (x, y, finger) => labels.flagAt(x, y, finger),
     ...(o && { water: { wet: (x: number, z: number) => hf.isSea(x, z) || ground.isWater(x, z), rivers: network.riverHexes.navigable ?? [], ports: towns.ports.flatMap(p => (p.h.hex ? [{ id: p.h.id, hex: p.h.hex, ...p.at }] : [])) } }),
     gone,
   });
@@ -366,7 +368,7 @@ export async function openMap(o?: MapOptions): Promise<MapView> {
     hoverEnd: () => { armies?.hoverEnd(); hovered = undefined; hoveredLake = undefined; hexes?.setHover(undefined); refreshInfo(); dirty = true; },
     hold: (px, py, finger) => { const done = !!armies?.hold?.(px, py, finger); if (done) dirty = true; return done; },
     tap: (px, py, finger) => {
-      const { hex: h, lake } = under(px, py), mine = armies?.tap(px, py, h, finger);
+      const { hex: h, lake } = under(px, py, finger), mine = armies?.tap(px, py, h, finger);
       if (mine) { pin(armies?.pinned); return; }
       // Tapping the pinned hex again unpins it, unless the tap moved onto a different lake.
       pinned = h && (h !== pinned || lake !== pinnedLake) ? h : undefined;

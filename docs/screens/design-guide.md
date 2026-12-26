@@ -92,6 +92,16 @@ No new colors, and only the parts the panels already have.
 - **A road that is cut** is in the quiet color while another one is open, and in ember when none is left.
 - **Trade is left out** for a faction that needs no bronze and that no road leads to. One that only sells has no price list and no box for buying.
 
+## Proposed for the window with all armies (#341)
+
+The pictures are `armies-*.jpg`. No new colors: the banners and badges are in the faction's own.
+
+- **The totals are the way around.** Each one in the top bar goes to its part of the window, and stays in sight.
+- **Generals come first**, each with a gold star, where he is and the men with him. A press shows him on the map. An army under a captain has the eagle of the battle log.
+- **Gold is a whole bar, ember a hurt one.** The hatched end is who is missing. The words Hurt and Mauled mean the same as on the unit cards of the map.
+- **An empty capital stands first among the garrisons**, in the warning color. Empty towns share one line of names, because most towns are empty.
+- **With three armies or fewer** the garrisons lie under them over the whole width. With more they have a column of their own on a desktop.
+
 ## The look: firelight (Eric, Dec 25, #327)
 
 Eric picked C out of three looks. The screens are slabs of dusk-blue stone with a fire burning below them. The rules are in `src/screens/firelight.css`, and the pictures in `docs/screens/looks/`.
