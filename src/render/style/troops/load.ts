@@ -15,6 +15,7 @@ import { decode } from './format';
 import type { LodMesh } from './format';
 import { motionTable } from './motion';
 import type { MotionTable } from './motion';
+import { CREW_BONES } from './rig';
 import { FIGURES, troop } from './roster';
 import type { FigureId } from './roster';
 
@@ -58,9 +59,10 @@ export function motionOf(id: FigureId): MotionTable { let t = tables.get(id); if
  */
 class MotionPlugin extends MaterialPluginBase {
   tex: RawTexture | null = null;
-  constructor(m: StandardMaterial) { super(m, 'TroopMotion', 190, { TROOPMOTION: false }); this._enable(true); }
+  /** `crew`: the bones past a man's own are his machine, and go with his upper body (#359). A horse's go with the legs. */
+  constructor(m: StandardMaterial, private readonly crew = false) { super(m, 'TroopMotion', 190, { TROOPMOTION: false, TROOPCREW: false }); this._enable(true); }
   override getClassName(): string { return 'MotionPlugin'; }
-  override prepareDefines(d: Record<string, unknown>): void { d.TROOPMOTION = true; }
+  override prepareDefines(d: Record<string, unknown>): void { d.TROOPMOTION = true; d.TROOPCREW = this.crew; }
   override getAttributes(a: string[]): void { a.push('bone', 'wgt', 'anim', 'dirt'); }
   override getSamplers(s: string[]): void { s.push('motion'); }
   override bindForSubMesh(u: UniformBuffer): void { if (this.tex) u.setTexture('motion', this.tex); }
@@ -74,6 +76,11 @@ varying vec3 vRest; varying vec4 vDirt;
 void addBone(float b, float w, inout vec4 r0, inout vec4 r1, inout vec4 r2) {
   if (w <= 0.0) return;
   bool up = (b > 0.5 && b < 8.5) || (b > 14.5 && b < 16.5);
+#ifdef TROOPCREW
+  up = up || b > 16.5;
+#else
+  up = up || b > 33.5;
+#endif
   float k = up ? anim.z : anim.w; int x = int(b + 0.5) * 3, ra = int(anim.x + 0.5), rb = int(anim.y + 0.5);
   if (k < 0.999) { float q = w * (1.0 - k); r0 += q * texelFetch(motion, ivec2(x, ra), 0); r1 += q * texelFetch(motion, ivec2(x + 1, ra), 0); r2 += q * texelFetch(motion, ivec2(x + 2, ra), 0); }
   if (k > 0.001) { float q = w * k; r0 += q * texelFetch(motion, ivec2(x, rb), 0); r1 += q * texelFetch(motion, ivec2(x + 1, rb), 0); r2 += q * texelFetch(motion, ivec2(x + 2, rb), 0); }
@@ -102,9 +109,10 @@ normalUpdated = vec3(dot(mr0.xyz, normal), dot(mr1.xyz, normal), dot(mr2.xyz, no
  * and the size of his wound (0 while he lives). The stains are drawn on the model at rest, so they move with him.
  */
 class SurfacePlugin extends MaterialPluginBase {
-  constructor(m: StandardMaterial) { super(m, 'TroopSurface', 210, { TROOPSURFACE: false }); this._enable(true); }
+  /** `mirror`: burnished iron, that throws back the sky and the sun harder than any other unit's (the Sealed Men, #359). */
+  constructor(m: StandardMaterial, private readonly mirror = false) { super(m, 'TroopSurface', 210, { TROOPSURFACE: false, TROOPMIRROR: false }); this._enable(true); }
   override getClassName(): string { return 'SurfacePlugin'; }
-  override prepareDefines(d: Record<string, unknown>): void { d.TROOPSURFACE = true; }
+  override prepareDefines(d: Record<string, unknown>): void { d.TROOPSURFACE = true; d.TROOPMIRROR = this.mirror; }
   override getCustomCode(type: string): { [k: string]: string } | null {
     if (type !== 'fragment') return null;
     return {
@@ -142,7 +150,17 @@ if (vDirt.x + vDirt.y > 0.01) {
   float sun = pow(max(dot(R, normalize(vec3(0.42, 0.84, -0.34))), 0.0), mix(6.0, 42.0, g));
   float rim = pow(1.0 - max(dot(normalW, viewDirectionW), 0.0), 4.0) * 0.12;
   vec3 tint = mix(vec3(1.0), baseColor.rgb * 1.25, 0.94);
+#ifdef TROOPMIRROR
+  // a hard horizon: earth, a dark line, then a bright sky that deepens overhead; and the sun breaks on it in points
+  // (seen from high up a real mirror would show only grass: the horizon is lifted with the camera, so they stay bright pillars)
+  float ry = R.y + 0.62 * max(viewDirectionW.y - 0.15, 0.0);
+  sky = mix(vec3(0.32, 0.31, 0.22), vec3(0.15, 0.16, 0.19), smoothstep(-0.55, -0.04, ry));
+  sky = mix(sky, mix(vec3(1.46, 1.46, 1.42), vec3(0.56, 0.72, 0.98), smoothstep(0.25, 0.95, ry)), smoothstep(-0.06, 0.14, ry));
+  float sd = max(dot(R, normalize(vec3(0.42, 0.84, -0.34))), 0.0);
+  color.rgb = mix(color.rgb, color.rgb * 0.30 + sky * tint * 0.86, smoothstep(0.55, 0.95, g) * 0.86) + vec3(1.0, 0.97, 0.88) * g * (0.42 * pow(sd, 9.0) + 1.6 * pow(sd, 90.0));
+#else
   color.rgb = mix(color.rgb, color.rgb * 0.38 + sky * tint * 0.80, g * 0.72) + tint * sun * g * 0.9 + sky * rim * (0.3 + g);
+#endif
 }
 `,
     };
@@ -157,7 +175,7 @@ export function troopMaterial(scene: Scene, id: FigureId, dead = false): Standar
   const name = `motion-${id}`, had = scene.getTextureByName(name) as RawTexture | null;
   const tex = had ?? new RawTexture(t.data, t.bones * 3, t.rows, Constants.TEXTUREFORMAT_RGBA, scene, false, false, Texture.NEAREST_SAMPLINGMODE, Constants.TEXTURETYPE_FLOAT);
   tex.name = name;
-  new MotionPlugin(m).tex = tex; new SurfacePlugin(m);
+  new MotionPlugin(m, t.bones === CREW_BONES).tex = tex; new SurfacePlugin(m, !!troop(id).mirror);
   return m;
 }
 

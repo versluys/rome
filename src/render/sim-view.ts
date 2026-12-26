@@ -24,6 +24,8 @@ export interface SoldierView extends Soldier {
   /** The enemy he is fighting. */ readonly target: SoldierView | null;
   /** Metres a rider still drives into the enemy formation after his charge strike (#87). Above 0 he is surging. */
   readonly surge: number;
+  /** His last shot from the saddle (`MissileStats.riding`, #359): when, in seconds of the battle, and which way, radians. */
+  readonly shotT: number; readonly shotA: number;
 }
 
 export interface UnitView extends Unit {
@@ -46,6 +48,8 @@ export interface UnitView extends Unit {
   readonly files: number; readonly curFiles: number;
   /** On the general's guard (class 'cap'): the soldier carrying the banner, the general or the officer who took it up. May be dead (#43). */
   readonly capSoldier?: SoldierView | null;
+  /** How far its machines are set up, 0 to 1 (Long Bolts, #359). Always 0 for others. */ readonly rested: number;
+  /** The unit it shoots at now. */ readonly fireTarget: UnitView | null;
 }
 
 /**
@@ -61,7 +65,8 @@ export function bannerHolder(u: UnitView): BannerHolder | null {
 }
 
 /** A missile in flight. kind 0 is an arrow, 1 a javelin. */
-export interface Projectile { readonly x: number; readonly y: number; readonly z: number; readonly vx: number; readonly vy: number; readonly vz: number; readonly kind: 0 | 1 | 2 }
+export interface Projectile { readonly x: number; readonly y: number; readonly z: number; readonly vx: number; readonly vy: number; readonly vz: number; readonly kind: 0 | 1 | 2;
+  /** The captain's arrow that calls the others to one target (#359). */ readonly whistle?: true }
 /** A missile that landed this tick and stays in the ground. */
 export interface StuckMissile { readonly x: number; readonly y: number; readonly z: number; readonly yaw: number; readonly pitch: number; readonly kind: 0 | 1 | 2 }
 

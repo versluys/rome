@@ -18,6 +18,10 @@ interface Troop {
   readonly faction: FactionId; readonly man: ManOpts;
   readonly horse?: HorseOpts & { readonly coat: 'bay' | 'dark' | 'grey' | 'dun' | 'black' | 'white' | 'sand' | 'sorrel'; /** Mane and tail, if not the color of the legs. */ readonly mane?: string };
   /** The same model as this figure in other colors: the file stores only the colors (#284). */ readonly like?: string;
+  /** Built anew for each level of detail, thicker and plainer far off, instead of simplified from one model (the elites, #359). */ readonly levels?: boolean;
+  /** Triangles he may have, as a share of the common budget: a man and a machine in one. */ readonly rich?: number;
+  /** His armor is burnished like a mirror (load.ts). */ readonly mirror?: boolean;
+  /** Metres he may stand and run away from his place in the ranks. Only drawn: the battle knows nothing of it. */ readonly loose?: number;
 }
 /** The shared archers and skirmishers, one model in three liveries. */
 const ARCHER = { stance: 'bow', helmet: 'felt', hair: 'short', armour: 'none', legs: 'bare', hem: 0.60, weapon: 'bow', quiver: true } as const satisfies ManOpts;
@@ -28,6 +32,8 @@ export const TROOPS = {
   heavyT: { side: 0, faction: 'valley', man: { stance: 'roof', helmet: 'crest', armour: 'scale', legs: 'greaves', apron: true, scarf: true, shield: 'tall', weapon: 'javelin', scabbard: true } },
   rr_marine: { side: 0, faction: 'valley', man: { stance: 'sword', helmet: 'pot', armour: 'none', legs: 'bare', hem: 0.66, sash: true, shield: 'round', weapon: 'sword' } },
   rr_archer: { side: 0, faction: 'valley', man: ARCHER },
+  /** Elite (#359): one man, one machine. */
+  rr_bolts: { side: 0, faction: 'valley', man: { stance: 'bolt', helmet: 'pot', armour: 'mail', doublers: false, legs: 'bare', hem: 0.62, scarf: true, arms: 'bracers', machine: true }, levels: true, rich: 1.22 },
   rr_skirm: { side: 0, faction: 'valley', man: SKIRM },
   rr_horse: { side: 0, faction: 'valley', man: { stance: 'ride', helmet: 'pot', armour: 'mail', doublers: false, legs: 'bare', scarf: true, cloak: 'short', shield: 'round', weapon: 'spear' }, horse: { coat: 'bay', cloth: { z0: -0.40, z1: 0.17, drop: 1.05 } } },
   rr_legate: { side: 0, faction: 'valley', man: { stance: 'rideLance', helmet: 'plume', armour: 'scale', legs: 'bare', cloak: 'long', scabbard: true, weapon: 'lance' }, horse: { coat: 'grey', cloth: { z0: -0.55, z1: 0.17, drop: 1.35 } } },
@@ -38,6 +44,8 @@ export const TROOPS = {
   hc_skirm: { side: 1, faction: 'cascadia', man: { stance: 'throw', helmet: 'none', hair: 'wild', beard: 'moustache', warPaint: true, armour: 'none', chest: 'bare', hem: 0.72, legs: 'trousers', shield: 'small', weapon: 'javelins' } },
   hc_riders: { side: 1, faction: 'cascadia', man: { stance: 'ride', helmet: 'none', hair: 'wild', beard: 'moustache', armour: 'none', legs: 'trousers', cloak: 'short', shield: 'round', weapon: 'spear' }, horse: { coat: 'dun', pony: true, cloth: { z0: -0.30, z1: 0.15, drop: 0.75 }, breast: false } },
   hc_hearth: { side: 1, faction: 'cascadia', man: { stance: 'rideLance', helmet: 'knob', hair: 'braids', beard: 'full', armour: 'mail', legs: 'trousers', torc: true, cloak: 'long', scabbard: true, weapon: 'lance' }, horse: { coat: 'dark', cloth: { z0: -0.48, z1: 0.17, drop: 1.2 } } },
+  /** Elite (#359): painted for the funeral they have had already. */
+  hc_mourned: { side: 1, faction: 'cascadia', man: { stance: 'maul', helmet: 'limed', armour: 'none', chest: 'bare', hem: 0.70, legs: 'bare', sash: true, mourned: true, weapon: 'beakClub' }, levels: true, loose: 0.62 },
 
   // Tallas (#284)
   cl_ward: { side: 0, faction: 'basin', man: { stance: 'spear', helmet: 'mane', beard: 'full', armour: 'lino', legs: 'greaves', hem: 0.62, arms: 'bracers', scabbard: true, shield: 'ward', weapon: 'pike' } },
@@ -46,6 +54,8 @@ export const TROOPS = {
   ta_levy: { side: 0, faction: 'basin', man: { stance: 'spear', helmet: 'hat', hair: 'short', beard: 'full', armour: 'none', legs: 'bare', hem: 0.62, sash: true, shield: 'hide', weapon: 'spear' } },
   ta_dust: { side: 0, faction: 'basin', man: { stance: 'ride', helmet: 'riderHat', hair: 'short', faceCloth: true, armour: 'none', legs: 'trousers', sash: true, shield: 'small', weapon: 'spear' }, horse: { coat: 'dun', pony: true, cloth: { z0: -0.30, z1: 0.15, drop: 0.70 }, breast: false } },
   ta_manes: { side: 0, faction: 'basin', man: { stance: 'rideLance', helmet: 'mane', beard: 'full', armour: 'lino', legs: 'greaves', arms: 'bracers', cloak: 'long', scabbard: true, pennon: true, weapon: 'lance' }, horse: { coat: 'black', mane: '#eeeae0', cloth: { z0: -0.55, z1: 0.17, drop: 1.3 } } },
+  /** Elite (#359): archers who never get off their horses. */
+  ta_whistle: { side: 0, faction: 'basin', man: { stance: 'rideBow', helmet: 'tail', beard: 'moustache', armour: 'none', legs: 'trousers', sash: true, arms: 'bracers', weapon: 'hornBow' }, horse: { coat: 'dark', cloth: { z0: -0.50, z1: 0.17, drop: 0.95 } }, levels: true },
   ta_archer: { side: 0, faction: 'basin', man: ARCHER, like: 'rr_archer' },
   ta_skirm: { side: 0, faction: 'basin', man: SKIRM, like: 'rr_skirm' },
 
@@ -56,6 +66,8 @@ export const TROOPS = {
   al_shade: { side: 0, faction: 'southland', man: { stance: 'bow', helmet: 'cloth', beard: 'moustache', armour: 'none', hem: 0.36, legs: 'trousers', sash: true, arms: 'bracers', quiver: true, weapon: 'bow' } },
   al_kiln: { side: 0, faction: 'southland', man: { stance: 'rideLance', helmet: 'mask', armour: 'lamellar', arms: 'hoops', legs: 'plated', weapon: 'lance' }, horse: { coat: 'bay', bard: 'full', breast: false } },
   al_noon: { side: 0, faction: 'southland', man: { stance: 'rideLance', helmet: 'sun', beard: 'full', armour: 'lamellar', arms: 'hoops', legs: 'plated', cloak: 'long', scabbard: true, pennon: true, weapon: 'lance' }, horse: { coat: 'white', bard: 'front', breast: false, cloth: { z0: -0.62, z1: 0.17, drop: 1.4 } } },
+  /** Elite (#359): shut in iron from head to foot. */
+  al_sealed: { side: 0, faction: 'southland', man: { stance: 'pillar', helmet: 'none', armour: 'sealed', legs: 'plated', weapon: 'cleaver' }, levels: true, mirror: true },
   al_archer: { side: 0, faction: 'southland', man: ARCHER, like: 'rr_archer' },
   al_skirm: { side: 0, faction: 'southland', man: SKIRM, like: 'rr_skirm' },
 } as const satisfies Record<string, Troop>;
@@ -73,8 +85,10 @@ const FALLBACK: Readonly<Record<FactionId, ByClass>> = {
 };
 /** Units of the first two rosters in the hands of Tallas or Almadena, so that two types still look like two types. */
 const BORROWED: Partial<Record<FactionId, Readonly<Record<string, FigureId>>>> = {
+  // horse archers are Tallas's own; the others ride what they have
+  valley: { ta_whistle: 'rr_horse' }, cascadia: { ta_whistle: 'hc_riders' },
   basin: { heavy: 'cl_ward', hc_torc: 'cl_ward', warband: 'ta_levy', rr_marine: 'ta_hinge', rr_horse: 'cl_lance', hc_riders: 'ta_dust' },
-  southland: { heavy: 'al_palm', hc_torc: 'al_axe', warband: 'al_palm', rr_marine: 'al_quarry', rr_horse: 'al_kiln', hc_riders: 'al_kiln' },
+  southland: { ta_whistle: 'al_kiln', heavy: 'al_palm', hc_torc: 'al_axe', warband: 'al_palm', rr_marine: 'al_quarry', rr_horse: 'al_kiln', hc_riders: 'al_kiln' },
 };
 const SIDE_FACTION: readonly [FactionId, FactionId] = ['valley', 'cascadia'];
 
@@ -85,16 +99,16 @@ const SIDE_FACTION: readonly [FactionId, FactionId] = ['valley', 'cascadia'];
  */
 export function figureFor(tk: string, cls: string, side: Side, faction: FactionId = SIDE_FACTION[side]): FigureId {
   if (Object.hasOwn(TROOPS, tk) && TROOPS[tk as FigureId].faction === faction) return tk as FigureId;
-  const f = FALLBACK[faction];
-  return BORROWED[faction]?.[tk] ?? f[cls as keyof ByClass] ?? f.inf;
+  const f = FALLBACK[faction], b = BORROWED[faction];
+  return (b && Object.hasOwn(b, tk) ? b[tk] : undefined) ?? f[cls as keyof ByClass] ?? f.inf;
 }
 
 /** Build a figure's full-detail geometry. Facing +z, feet or hooves on y = 0. */
-export function buildFigure(id: FigureId, detail = 1): Fig {
+export function buildFigure(id: FigureId, detail = 1, lod = 0): Fig {
   const t = troop(id), out = new Fig(detail);
-  if (!t.horse) { man(out, t.man); return out; }
+  if (!t.horse) { man(out, t.man, lod); return out; }
   const h = new Fig(detail), r = new Fig(detail), k = t.horse.pony ? 0.93 : 1;
-  horse(h, t.horse); man(r, t.man);
+  horse(h, t.horse); man(r, t.man, lod);
   out.add(h, [k, 0, 0, 0, 0, k, 0, 0, 0, 0, k, 0]);
   // hips are at 0.94 in the man's own space; seat them just above the horse's back
   out.add(r, translate(0, 1.44 * k - 0.86, -0.06));
